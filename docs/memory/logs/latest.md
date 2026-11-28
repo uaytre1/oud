@@ -7,6 +7,16 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-28 [claude] Naming v8 final, scored once on his unseen takes: FAILED (84.5%, mark 97%)
+- Codex (review) found a leave-one-out leak (tuning and candidate keys used the held-out note): fixed in the new
+  `tools/mirror2/name_v8.py`; `tools/mirror2/name_v8_score.py`; `tools/mirror2/take_expected.mjs` rebuilds Slowly's
+  expected notes with the app's code. Rule A (sieve = pyin + 5 dB rise) chosen on the songs: 95.5-100% right, 33-64%
+  named; his plucks 100% right of 56% named. Rule F rejected (94.7% on his plucks).
+- Unseen takes, once: 132 confirmed notes in 36 takes, 58 named, 49 right = 84.5%: FAIL. After scoring: 8 of 9 wrong
+  are faults of the test (same pitch on another string; expected key not offered as a candidate). Not re-run.
+- Committed locally, NOT pushed. No song or app change. Other players' videos not tuned or used (not done).
+- Next: owner decides whether to re-score the takes with the two test faults fixed (method unchanged, no longer unseen).
+
 ## 2026-11-28 [claude] Naming v8: three witnesses agree = 99.4% right, but only 46% named (not passed)
 - v7 ("which keys start here" + learned drone) FAILED (89.6% right of named) and is rejected. v8
   (`tools/mirror2/witness_v8.py`): named only when v6, Mirror's pyin and the gate's own 5 dB rise all agree. On all four

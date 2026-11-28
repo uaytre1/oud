@@ -336,6 +336,34 @@ needed for a check on a recording never used.
   partly pyin's own work (so witness 2 agrees with the key by construction on Player 4 and Solo); extras are softer and
   shorter than the written notes, so their coverage will be lower still. Not yet run on the extra picks.
 
+## v8 final: leak fixed, rule chosen on the songs, scored once on his unseen takes: FAILED (Opus, 2026-11-28)
+Clean module `tools/mirror2/name_v8.py` (song / plucks / takes front ends), scorer `tools/mirror2/name_v8_score.py`,
+Slowly's expected notes rebuilt with the app's own code by `tools/mirror2/take_expected.mjs`. Codex review (2026-11-28)
+found a leak in name_v6/witness_v8: the tuning's first pass and the candidate keys used the held-out note; now both
+tuning passes and the candidate keys are rebuilt inside each fold, per recording (per take; one group for his plucks).
+**Design data (rule chosen here only).** Rule A = sieve = pyin and that key rises 5 dB. Named / right:
+| | A (chosen) | B sieve = top riser | C = A or B | D pyin = top riser | E all = top riser | F A, pyin void if it did not rise |
+|---|---|---|---|---|---|---|
+| حب إيه Player 4 | 51% / 95.5% | 30% / 84.6% | 53% / 91.3% | 30% / 84.6% | 28% / 91.7% | 51% / 95.5% |
+| أحب الليل Solo | 64% / 100% | 39% / 97.8% | 66% / 98.7% | 41% / 93.9% | 37% / 100% | 64% / 100% |
+| حب من تحب p1 | 33% / 100% | 32% / 97.1% | 47% / 98.1% | 20% / 100% | 18% / 100% | 48% / 98.1% |
+| حب من تحب p2 | 33% / 100% | 33% / 96.7% | 47% / 97.7% | 22% / 90.0% | 18% / 100% | 42% / 97.4% |
+| his plucks (192, other oud and mic, low octaves) | 56% / **100%** | 11% / 90.9% | 57% / 98.2% | 17% / 100% | 10% / 100% | 59% / 94.7% |
+F names more on حب من تحب but falls to 94.7% on his plucks, so A was kept. The rule was fixed before the takes run.
+**Unseen test, scored once:** his Slowly takes (54 with an expected list; 2 of a removed version skipped). A note
+counts as confirmed when a heard pick is within 0.35 half step of the note Slowly waited for (the app's walk, stricter;
+3 misses then the next note = skip); pick times shifted by the median offset to the recording's onsets. 36 takes gave
+132 confirmed notes. **Rule A: named 58 (44%), right 49 = 84.5%: FAIL (mark 97%).** The 9 wrong:
+052458 5.44 si as laHF; 091559 6.02 do as reH; 124052 8.49 sol as fa; 124246 1.96 fa as sol; 192821 20.85 miN as re;
+192821 36.18 solF4 as sol; 192905 32.66 solF4 as sol; 014750 7.09 do as reH; 014808 3.26 reH as do.
+**What the wrong ones show (found after scoring; nothing re-run):** two are faults of the test, not the method:
+(1) solF4 and sol are the same pitch on another string (2 of 9): the scorer compared key names, not pitch; (2) in 6 of 9
+the expected key was not offered at all (its rise is "nan"): the candidate keys were the OTHER notes of the take's line,
+and in a 4-note warm-up line every key appears once. For his takes the candidates should be the whole exercise's or
+song's keys (what the app knows). 1 of 9 is a real disagreement (20.85 miN expected, all three witnesses say ري, its
+rise 26 dB). A second scoring with those two test faults fixed (method unchanged) would no longer be unseen; it waits
+for the owner's word. Not pushed.
+
 ## Stage 0: the answer key (do this before any detector work)
 - K1 **Echo set:** the 192 single plucks. Truth: exactly one pick each. Score: false picks per pluck (now 1.17).
 - K2 **Known picks:** (a) built from his plucks at known times with `tools/lab/oud/engine2.py`: gaps 250, 150, 100, 70 ms;
