@@ -7,6 +7,24 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-28 [claude] أحب الليل Solo: 3 decorations added (owner: "b sounds better"), build 2026-11-28.9
+- Owner on the A/B: "b sounds better" (read as: the app with the 3 added notes). Added to `js/songs/ahib-al-lail.js`
+  solo, flag 'g' (heard in playback, never asked in Slowly): [8.233, 'si', 4, 'g'], [14.128, 'si', 5, 'g'],
+  [21.763, 'sol', 8, 'g'] (from `tools/candidates/ahib-al-lail-solo-v8-extras.json`). Section changed: song data only;
+  `js/app.js` only BUILD. songs.md Solo row updated.
+- Tested: gate --strict PASS (122 notes, 99% at 5.0, 100% at 3.5, as before); tools/lab/match.py pitch: different note
+  8 before, 9 after (the 8.233 سي reads +60 cents, like the 8 quarter-tone readings already there; 14.128 and 21.763
+  read the same note). Slowly on the main-notes render: MAIN=on 72/72 x3 and MAIN=off 72/72 x3, 0 errors.
+  Regression set (quiet machine, x3 each): حب إيه Player 4 26/26; حب من تحب Simple 95/95 (run 1 had 1 error, finished);
+  حب من تحب Player 1 MAIN=on 63/63; coach_test 35/35 PASS. Not run: feature_test and screenshots (no UI change).
+- Found (not fixed): if the decorations are PLAYED during Slowly (full render as the mic), Slowly stops at 42/72:
+  a heard سي decoration triggers the fast-note pass-over (`js/app.js` waitNote, "Safety net"), which jumps to a later
+  سي, and the lesson is then one group out of step. Without the 3 notes the same test is 72/72; two different renders
+  both fail, so it is the decorations, not chance. Codex (review) agreed the errors alone do not stall. Decorations are
+  not shown or asked in Slowly, and decorated versions are tested on the main-notes render (song standard), so this
+  ships; the fix is an app change (ignore a heard pick that matches a decoration just before the expected note).
+- Next: owner on the live song; then the app fix above (Slowly section of js/app.js) with the regression set.
+
 ## 2026-11-28 [claude] v8 on the أحب الليل Solo extras: 3 notes proposed, gate PASS, A/B clip sent
 - Owner: "few but right". 55 verified extra picks: 3 qualify (8.233 سي, 14.128 سي, 21.763 صول); 7.529 دو left out
   (a stroke of the دو tremolo). Candidate `tools/candidates/ahib-al-lail-solo-v8-extras.json`; gate --strict PASS with
