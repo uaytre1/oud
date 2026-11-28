@@ -1,12 +1,12 @@
 # Oud Coach — Live State (`STATE.md`)
 
 > **Fresh chat? Read `docs/memory/core/handoff.md` first** (everything a new session needs: tools, team, what is live, the open automatic note-recognition plan).
-> **2026-11-28.9:** أحب الليل Solo has 3 measured decorations (Mirror 2 naming v8, `docs/memory/songs-and-audio/mirror2.md`). Next: Slowly should ignore a played decoration (log).
+> **2026-11-28.10:** extra notes are added only by **Three Witnesses** (`docs/memory/songs-and-audio/witness-standard.md`). Next: his tremolo takes -> recorded-tremolo A/B; Slowly should ignore a played decoration (TODO.md).
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
 ## Current Branch & Build
-- **Branch:** main. Live **2026-11-28.9**. أحب الليل note work paused until the owner uploads more recordings; next work in `DASHBOARD.md`.
+- **Branch:** main. Live **2026-11-28.10** (Record my oud: 2 tremolo samples + counted tremolo test). أحب الليل note work paused until the owner uploads more recordings; next work in `DASHBOARD.md`.
 - **Live on GitHub Pages:** **2026-11-28.2** (pushed 2026-11-28; check version.json).
 
 ## Ready in Working Tree (2026-11-27.7 Candidate)

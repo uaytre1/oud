@@ -65,6 +65,7 @@ and coaches him through songs, note by note. Live at https://uaytre1.github.io/o
 | How to test, test inputs, known results | `docs/memory/teaching-and-ui/testing.md` |
 | Songs, versions, sources, transcription method and status | `docs/memory/songs-and-audio/songs.md` |
 | How the version the owner calls perfect was made, step by step (read before building a version) | `docs/memory/songs-and-audio/fable-method.md` |
+| Adding fast and soft notes automatically: **Three Witnesses** (few but right) | `docs/memory/songs-and-audio/witness-standard.md` |
 | Why song data goes wrong and the method to follow (read before editing a song) | `docs/memory/songs-and-audio/transcription.md` |
 | What "done" means, how the app should feel, how to review the design | `docs/memory/teaching-and-ui/quality.md` |
 | Real oud sound from the owner's own plucks (plan and pass marks) | `docs/memory/songs-and-audio/oud-sound.md` |

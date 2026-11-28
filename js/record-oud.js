@@ -79,6 +79,14 @@ export function buildPlan(strings, mode = 'full') {
     } else {
       for (const s of ordered) addNote(s, 0, s.midi, s.ar, `String ${s.n} · open`, { reps: 2 });
     }
+    // Tremolo samples (owner, 2026-11-28: "put them in record my oud so I do them as what you need"): one real recorded
+    // tremolo per tremolo note, played back as one sound (Codex + Claude: not stroke by stroke). أحب الليل 5-10 s needs
+    // دو (string 1 open) and لا half-flat (string 2 finger 1). Tags s1_open_tremolo, s2_f1_hf_tremolo.
+    for (const [n, f, up, tag] of [[1, 0, 0, 's1_open_tremolo'], [2, 1, 1.5, 's2_f1_hf_tremolo']]) {
+      const s = by(n); if (!s) continue; const m = s.midi + up;
+      steps.push({ kind: 'extra', extraType: 'tremolo', string: n, stringAr: s.ar, finger: f, midi: m, ar: nameOf(m).ar,
+        label: `String ${n} · ${f ? 'finger ' + f : 'open'} · ${nameOf(m).ar} · 5 s tremolo`, stroke: 'trem', rep: 1, totalReps: 1, tag, dur: TREM_S });
+    }
     const s3 = by(3);
     if (s3) {
       const T = [   // [tag, what to play (shown on screen), seconds, the notes played: the answer a recogniser must find]
@@ -86,7 +94,7 @@ export function buildPlan(strings, mode = 'full') {
         ['test_slow_fast', 'ري مي½♭ فا صول slowly, then the same 4 fast', 9, 're miHF fa sol re miHF fa sol'],
         ['test_soft', 'ري مي½♭ فا صول: loud, soft, loud, soft', 6, 're miHF fa sol (2nd and 4th soft)'],
         ['test_slide', 'Pick ري, then slide up to مي½♭ without picking again', 4, 're then miHF by slide (one pick)'],
-        ['test_tremolo', 'Tremolo on ري for 2 seconds, then stop', 4, 're tremolo 2 s'],
+        ['test_tremolo', 'Tremolo on ري: 8 strokes, stop; three times', 7, 're tremolo 8 strokes x3 (counted: the answer key for tremolo rate)'],
       ];
       T.forEach(([tag, say, dur, answer], k) => steps.push({ kind: 'extra', extraType: 'test', string: 3, stringAr: s3.ar, finger: 0,
         midi: s3.midi, ar: 'ري…', label: `Test ${k + 1} of ${T.length}`, say, answer, stroke: 'test', rep: 1, totalReps: 1, tag, dur }));

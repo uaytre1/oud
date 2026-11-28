@@ -7,6 +7,18 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-28 [claude] Three Witnesses named and standardised; tremolo takes in Record my oud (2026-11-28.10)
+- Owner: "thats so good much more perfect than before ... this system is so perfect the only problem is the oud sounds
+  arent really consistent ... put them in record my oud app so i do them as what you need ... name it and do a standard".
+- New rule doc `docs/memory/songs-and-audio/witness-standard.md` (Three Witnesses: steps, commands, never, limits);
+  pointers in AGENTS.md, the memory index and song-standard.md step 5.
+- `js/record-oud.js` (Only what we need): 2 tremolo samples added, دو string 1 open and لا half-flat string 2 finger 1,
+  5 s each (tags s1_open_tremolo, s2_f1_hf_tremolo); test 5 is now a COUNTED tremolo (ري, 8 strokes, three times).
+  Tested: buildPlan for 6 and 5 strings (35 / 27 steps, both tremolos and test 5 present). Not tested: the page in a
+  browser or on his iPhone (the tremolo step type is the one the full plan already used).
+- Next: his takes arrive -> grade them (`tools/lab/oud/grade_plucks.py`), swap the 7.91 s tremolo note, blind A/B x5;
+  study his 88 takes for accents, gaps, ringing, tuning drift (TODO.md); make his plucks consistent (level, noise).
+
 ## 2026-11-28 [claude] His-oud clips for all three songs; 5-10 s is the tremolo; Codex on next steps
 - Owner on the Solo in his own oud: "its much better especially later at 12 and after, but only problems are seconds
   5-10". Measured: 5-10.5 s is the tremolo part (his marks 7.91, 8.69, 9.45, 10.15; 22 written notes incl. دو x4 and
