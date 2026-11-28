@@ -238,3 +238,12 @@ App data has no tremolo mark yet: if he likes it, add a note flag (e.g. 't' with
 
 ## Ringing rule (owner, 2026-11-28; binding for every engine)
 A plucked note keeps ringing with its own natural tail and echo until the SAME string is plucked again (then it stops in about 15 ms). Other strings keep ringing. No fixed cap (no 1 s limit). Test: render حب إيه 7-12 s and حب من تحب 8-11 s, gate --strict on the render, owner A/B.
+
+
+### Natural ringing experiment (Codex, 2026-11-28)
+- Compared the previous bank with three controlled banks using the same 52 plucks: 1 s/200 ms, full tail/200 ms, and full tail/500 ms. Each used a 15 ms same-course stop. Full captured tails averaged 2.56 s. A browser buffer test on سي then دو preserved the first note’s RMS within 0.001% even after 1 s. On سي then لا, the residual was zero after the 15 ms fade.
+- The old 1 s cap began while the raw decay was still audible: the naturally recorded ري and سي were 7 dB and 16 dB below the first 200 ms at the 1 s mark. On isolated سي, harmonic-to-residual ratio was 20.7 dB in the raw input, 20.6 dB in the bank, and 20.6 dB in the isolated first note of the render (70–450 ms). That one reproduction did not show extra residual noise from packing or mixing.
+- With a 500 ms loudness window, auditioned all six dedicated open ري takes. Chose the strongest low harmonic attack after normalization per stroke, down take 3 and up take 1. Default strict 5 dB: حب إيه Main 41/43, FAIL (سي at 7.06 s, لا at 7.43 s); حب من تحب Player 1 106/111, PASS; أحب الليل Solo 120/122, PASS. At 3.5 dB حب إيه scored 43/43 PASS. The 500 ms bank before the ري change scored 40/43 at 5 dB and 42/43 at 3.5 dB.
+- A single Slowly smoke run using fresh main-notes-only renders through Chromium’s fake microphone stopped at 26/30 for حب إيه, 52/63 for حب من تحب, and 60/72 for أحب الليل. This tests whether the app can recognize the new renders. Browser-buffer tests still verified the requested ringing rule. Physical iPad and repeated Slowly trials were outside this preview.
+- For new recording, prioritize string 2 finger 2 (سي, 10.0 dB median of accepted takes used), then string 1 finger 2 (10.5 dB). Only one approved down stroke was available for that سي. These are targeted candidates, not evidence that every airy note came from the input.
+- Private A/B uses حب إيه 7–12 s and حب من تحب 8–11 s, matched in average volume. The bundle also plays raw, banked and rendered سي. Preview only. Code diff, waveform and gate outputs are in the private ringing-rule experiment folder.

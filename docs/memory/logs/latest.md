@@ -7,6 +7,12 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-28 [codex] Tested the same-course ringing rule
+- Preserved full recorded tails, compared 200/500 ms loudness, and auditioned all six open ري takes for a stronger attack. Browser-buffer test verified the 15 ms same-course cutoff and that another course keeps ringing past one second.
+- The isolated سي measured 20.7/20.6/20.6 dB harmonic-to-residual in raw/bank/render. Old cap hit while open ري was still only 7 dB below its attack. Private listening page includes the two level-matched A/Bs and the raw/bank/render comparison.
+- Stronger ري + full tail/500 ms: default strict 5 dB passed أحب الليل 120/122 and حب من تحب 106/111, failed حب إيه 41/43. حب إيه passed 43/43 at 3.5 dB. One fake-mic Slowly run per song stopped at 26/30, 52/63 and 60/72 respectively for حب إيه, حب من تحب and أحب الليل. Details in oud-sound.md.
+- Next: listen to the two A/Bs and, if needed, re-record string 2 finger 2 first for the remaining weak سي. Keep this a preview until the full release checks pass.
+
 ## 2026-11-28 [codex] Practice lifecycle, spoken cues and owner’s listening shortlist
 - Slowly/In time loop on one stream with zero added waiting. Real-player Listen removed its added loop delay. Reconnect after a browser track interruption and speak the first note on the Start tap. Added a narrow rising-level test for a repeated note’s echo.
 - Browser tests: same track across both practice loops, disconnect and reconnect, first speech call on Start, and a real soft repeat still counts while a ringing tail is ignored. Fake-mic benchmark: Player 4 26/26, Player 1 63/63, أحب الليل 72/72, حب من تحب Simple 95/95 (1 error). Physical iPad testing pending.

@@ -6,6 +6,7 @@
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
 ## Current Branch & Build
+- Tested natural oud tails locally. The stronger ري candidate passes two strict song gates. حب إيه still needs work at 5 dB, and the natural-tail renders stalled in Slowly. Private A/B is ready.
 - Codex has local practice fixes for immediate loops, mic reconnect, spoken cues and ringing repeats. Browser tests pass. iPad and release are pending.
 - **Branch:** main. Live **2026-11-28.10** (Record my oud: 2 tremolo samples + counted tremolo test). أحب الليل note work paused until the owner uploads more recordings; next work in `DASHBOARD.md`.
 - **Live on GitHub Pages:** **2026-11-28.2** (pushed 2026-11-28; check version.json).
