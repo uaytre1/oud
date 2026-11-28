@@ -7,6 +7,15 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-28 [claude] Automatic naming plan v6 for fast, soft and tremolo notes (written, not run)
+- Plan in `docs/memory/songs-and-audio/mirror2.md` ("Automatic naming plan v6"): read each new partial's exact
+  frequency (instantaneous frequency, clean bins), snap to the player's own tuning from the written notes
+  (leave-one-out), abstain automatically when unsure; repeated phrases only for picks still unsure. Diagnosis: the
+  next-door errors come from 30-100 ms windows smearing partials, not from the score. Handoff step 1 and
+  decisions.md point to it. No code, no test run, no song change.
+- Next: write tools/mirror2/name_v6.py (to write) and run the kill test (93% on each song, 19 of the 28 old errors right,
+  median 25 cents or less). Stop and report if it fails.
+
 ## 2026-11-28 [claude] Handoff for fresh chats; owner: note recognition must be automatic, not by ear
 - Owner: "no not my ear ... I want this automatic"; "find a way the new chat will get working right on and not get
   lost". New `docs/memory/core/handoff.md` (tools and paths, team and mail, what is live, the automatic plan for fast

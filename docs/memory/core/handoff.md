@@ -54,11 +54,9 @@ Full record: `docs/memory/songs-and-audio/mirror2.md` (plan, every test, numbers
 - Rejected (do not repeat): writing tremolo stroke by stroke ("so bad"); D3 guessed in-between notes; tightening
   timing; Basic Pitch / octave by neighbours; anything that moves or changes the written notes of a version he likes.
 **The automatic way forward (in this order; each with a pass mark, stop and report if it fails):**
-1. **Precision first, automatically:** combine all the measures (FFT comb in clean bins, pyin when nothing else rings,
-   CQT, attack shape, the note before and after) in one small classifier trained leave-one-out on the recording's own
-   written notes. Add an extra note ONLY when its confidence is in the range where leave-one-out precision is 95% or
-   more; everything else is left out automatically (the song standard: a missing soft note is a small fault, a wrong
-   note ruins the tune). Pass: 95% precision on both songs, and report how many of the 55 extra picks qualify.
+1. **Precision first, automatically (replaced 2026-11-28 by plan v6 in mirror2.md):** measure each new partial's exact
+   frequency (instantaneous frequency, clean bins), snap to the player's own tuning from the written notes, abstain
+   when unsure. Kill test first: tools/mirror2/name_v6.py (to write), leave-one-out on the written notes, 93% on each song.
 2. **The tune repeats itself:** lines and phrases repeat in a song; a clear occurrence names an unclear one at the
    same place in the phrase (align repeated phrases by their notes and timing). Automatic witness inside the recording.
 3. **More recordings of the same song** (he will upload): notes that two or more players play at the same place in

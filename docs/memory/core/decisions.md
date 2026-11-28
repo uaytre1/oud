@@ -155,3 +155,6 @@ Don't reopen a line without new evidence; if you do, add a new dated line below 
 - **Tremolo written stroke by stroke: rejected (owner, 2026-11-28: "this is so bad").** أحب الليل rendered with every measured
   tremolo stroke (tools/lab/tremolo_runs.py, 88% of real strokes matched) sounded worse to him. Do not ship it; the
   song waits for more recordings and a better recognition method (DASHBOARD "Next work" 1).
+- **Naming fast notes: measure the pitch, do not train a classifier (Claude, 2026-11-28).** Plan v6 in
+  `docs/memory/songs-and-audio/mirror2.md`: exact partial frequencies + the player's own tuning + abstain. Rejected: a
+  classifier over many measures (43 and 119 written notes are too few; it would learn the answer key).

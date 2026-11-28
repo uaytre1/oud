@@ -185,6 +185,57 @@ The owner names extra picks by ear instead: **audition choices** on the review p
   every clip differs from the app at the pick and 24 of 24 added notes sit at their own pitch class (chroma); the page
   without `--choices` builds and hides the section. Not tested on his iPhone.
 
+## Automatic naming plan v6 (Opus, 2026-11-28; NOT run yet): measure the pitch, do not match combs
+Owner: automatic, never by ear. Finding picks is solved (v3); this plan is only about NAMING a found pick, then deciding
+automatically which extras are safe to add. It replaces handoff step 1's "classifier of all measures": with 43 and 119
+written notes as the only answer key, a many-feature classifier would learn the key, not the sound.
+**Diagnosis (from the numbers above, no new test):** the errors are next-door keys (1.5-2 half steps = 9-12% apart).
+`tools/mirror2/real_v5.py` reads the magnitude in a ±3% window at each harmonic, on a 30-100 ms window. A 30-60 ms Hann window
+smears each partial over ±35-65 Hz, so at 150-400 Hz the next-door key's partial leaks into the window and wins when
+the old note or the next note is loud. The ruler is too coarse; a better score on the same ruler cannot fix it.
+**The idea: read the exact frequency of each new partial, then snap to this player's own tuning.**
+1. **Exact partial frequencies (instantaneous frequency).** Two FFTs 1 ms apart (or the phase-vocoder phase step) give
+   each spectral peak's frequency to a few cents even on a 40 ms window, if one partial owns that peak. Use only peaks
+   in clean bins (the v4 rule: little energy in the before-window) and only from 15 ms after the pick to 10 ms before
+   the next pick (never more than 80 ms). Each peak = (frequency, new energy).
+2. **Player's own tuning, measured.** For every key, its fundamental in THIS recording = median of the written notes of
+   that key (leave-one-out: the note under test is not used). Quarter tones (سي, مي half-flat) come out as the player
+   plays them; nothing is taken from the theory table except which keys the song uses.
+3. **Harmonic sieve in cents.** For each song key m: score = share of the new peak energy that sits within 30 cents of
+   k * f(m), k = 1..12, minus the share at (k - 1/2) * f(m) (octave check, kept from v4). Next-door keys are 150-200
+   cents apart, so a peak can belong to one key only. Also record the f0 that best fits the peaks (weighted median of
+   f_k / k) and its cents distance d to the chosen key.
+4. **Abstain, automatically.** A pick is named only if (a) d <= T cents, (b) the best score beats the second by at
+   least M, (c) 3 or more partials agree. Otherwise it is "unsure" and NOT added (song standard: a missing soft note is
+   a small fault, a wrong note ruins the tune). T and M are set on one song and used unchanged on the other.
+5. **Rules that stay automatic:** an extra within 45 ms of a written note is a double find (dropped); 3+ same-note picks
+   under 150 ms apart = ONE note with a tremolo mark, named from the whole run (a long window, easy), stroke rate only
+   when a counted answer key proves it; the written notes are never moved, re-named or removed.
+6. **Only for picks still unsure: the tune repeats.** Align repeated phrases by their written notes; an unsure extra
+   takes the name of the clear pick at the same place in the repeat if one exists. Used only if the same trick, tried
+   on hidden written notes, is right 95% of the time or more.
+**Cheap first test (kill test, one script tools/mirror2/name_v6.py (to write), written notes only, about a minute to run):**
+leave-one-out naming of every written note of حب إيه Player 4 (43) and أحب الليل Solo (119) by steps 1-3, no abstain.
+Print first the 28 notes `tools/mirror2/real_v5.py` named wrong. **Kill marks (stop and report if missed):** right 93% or more on
+EACH song (now 86% / 82%); at least 19 of the 28 old errors now right; median |d| of right names 25 cents or less (if
+the ruler is not fine, the idea is wrong, not the thresholds). Nothing else is built if it fails; then step 6 is the
+next thing to test on its own.
+**Then (same script, pass marks):**
+- B, precision: T and M fitted on Player 4, applied to Solo, and the reverse: precision 97% or more on both songs with
+  85% or more of the written notes named.
+- C, fast and soft, the way extras are: the same test with the window cut to 40 and 60 ms, and on the written notes
+  whose new energy is 10 dB or more under the ringing note: precision 95% or more (fewer than 10 such notes = "not
+  tested", said plainly).
+- D, extras: run on the 9 (Player 4) and 55 (Solo) verified extras; report how many qualify. Player 4 must add no
+  extra at the three low ري the gate removed (6.29 / 6.51 / 6.71) unless named ري.
+- E, sound check (stage 5): render with the qualifying extras; keep an extra only if the render's attack and chroma
+  curves get closer to the recording at that spot and worse nowhere.
+- Only then: candidate JSON in `tools/candidates/`, read fable-method.md and song-standard.md, write into
+  `js/songs/ahib-al-lail.js`, gate `--strict` PASS, Slowly 3 times, release, ONE A/B clip to the owner (he listens,
+  he does not pick notes).
+**Never in this plan:** tuning T/M on the song they are scored on; adding an unsure pick; tremolo stroke by stroke;
+any change to a version he already likes.
+
 ## Stage 0: the answer key (do this before any detector work)
 - K1 **Echo set:** the 192 single plucks. Truth: exactly one pick each. Score: false picks per pluck (now 1.17).
 - K2 **Known picks:** (a) built from his plucks at known times with `tools/lab/oud/engine2.py`: gaps 250, 150, 100, 70 ms;
