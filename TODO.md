@@ -296,3 +296,12 @@ Tools
 - [x] Song library with versions: Player 1–4, Lesson, Simple; repeated picks shown as ×n (2026-11-21).
 - [x] Note sheet (whole intro, 14 lines) and Tónos versions; "Judge my timing" switch; Practice header;
   Practice button on each line; songs waiting for a video listed in the song picker (2026-11-21).
+
+## From 2026-11-28 (Claude, owner: "make this even more better")
+- Tremolo with a recorded sample: he records tremolo on دو (string 1 open) and لا half-flat (string 2 finger 1),
+  4-5 s each; one tremolo note at 7.91 s of أحب الليل swapped for it; blind A/B x5, pass 4 of 5 (Codex's test).
+- Slowly: ignore a heard pick that matches a decoration just before the expected note (the fast-note pass-over
+  jumps ahead today; أحب الليل Solo full render stops at 42/72). `js/app.js` waitNote; regression set after.
+- Learn from his 88 takes: accents, gaps between picks, ringing, tuning drift; test on sessions held out first.
+- His oud in the app (oud-7r4): strings 1-3 are good enough (all three songs rendered); strings 5-6 re-record first.
+

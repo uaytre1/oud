@@ -230,4 +230,8 @@ App data has no tremolo mark yet: if he likes it, add a note flag (e.g. 't' with
   3 new decorations) uses only strings 1-3, so it was rendered with `tools/lab/oud/engine2.py` from his pluck set and
   the private pluck grades of 2026-11-28 (positions s1_f0 s2_f0 s2_f1 s2_f2 s3_f2), no player dynamics. Gate with the render as
   the recording: --strict PASS, 121 of 122 (99%). Clip sent (private). Not in the app; the live engine is task oud-7r4.
+- 2026-11-28 (Claude): owner on the Solo in his oud: "much better especially at 12 and after; only problems are
+  seconds 5-10" (the tremolo part). Also rendered: حب إيه Main (gate on the render 93% at 5.0, 95% at 3.5: the same
+  soft notes as the real recording) and حب من تحب Player 1 first time (99%). Codex: use one recorded tremolo per
+  tremolo note (his own), not synthesized strokes; test by blind A/B, 4 of 5.
 
