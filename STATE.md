@@ -1,5 +1,7 @@
 # Oud Coach — Live State (`STATE.md`)
 
+> **Fresh chat? Read `docs/memory/core/handoff.md` first** (everything a new session needs: tools, team, what is live, the open automatic note-recognition plan).
+
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
 ## Current Branch & Build

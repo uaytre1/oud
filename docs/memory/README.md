@@ -24,6 +24,7 @@ Topics are organized into four folders so agents read only what applies to the c
 ## 1. Core (`docs/memory/core/`)
 | File | Holds | Open it when |
 |---|---|---|
+| `docs/memory/core/handoff.md` | **Start here in a fresh chat**: tools, team, what is live, open work | first, every new session |
 | `docs/memory/core/project.md` | Purpose, who it serves, goals, current state | starting, or deciding what matters |
 | `docs/memory/core/owner.md` | How the owner works, what he asked for, his verdicts | writing UI text, choosing priorities |
 | `docs/memory/core/architecture.md` | Code map, data flow, screens, take format | touching code |

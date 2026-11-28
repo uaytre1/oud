@@ -7,6 +7,13 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-28 [claude] Handoff for fresh chats; owner: note recognition must be automatic, not by ear
+- Owner: "no not my ear ... I want this automatic"; "find a way the new chat will get working right on and not get
+  lost". New `docs/memory/core/handoff.md` (tools and paths, team and mail, what is live, the automatic plan for fast
+  notes: precision-first classifier, repeated phrases, more recordings, sound check; rejected ideas). STATE.md and the
+  memory index point to it first. The "audition choices" work in progress (another chat, uncommitted) is set aside.
+- Next: a fresh Opus chat in the Repo folder reads handoff.md and does section 4 step 1 only.
+
 ## 2026-11-28 [claude] Mirror 2 step 3b: combs learned from each recording, leave-one-out: fails (86% / 82%)
 - `tools/mirror2/real_v5.py` rewritten per Fable: combs from the recording's own written notes (150 ms or more
   before the next), written notes fixed (only extras proposed), leave-one-out naming, ±3% harmonics + octave check.
