@@ -7,6 +7,19 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-29 [claude] Recorded Codex's last two results (it hit its usage limit before logging them)
+- Owner asked Codex: (1) compare its My oud renders with Claude's and with what is live; (2) a pilot: "they upload
+  someone playing the song and it creates the notes and the timing", tested once on an older solo upload that had no
+  chart ("ليه يا حبيب", 22 s).
+- (1) Done: live My oud files are exactly Codex's balanced renders. Page: private Support/State/review/2026-11-29-claude-vs-live.
+- (2) Pilot: a draft chart in about 21 s on the Mac; the gate (`tools/verify_version.py`) found 104 of 113 note starts
+  right (92%), 9 flagged, every one a wrong NAME at a real pick (e.g. ري½♭ where the recording plays دو½♭, لا½♭ where it
+  plays فا); 67 notes where pitch estimators disagreed. Page with the recording, the draft, and the 9 spots:
+  Support/State/review/2026-11-29-import-pilot/Try.html. The pilot's script was not saved in the repo (only outputs
+  in Support/State); nothing was committed by Codex for it.
+- Same weakness as Mirror 2 naming (`docs/memory/songs-and-audio/mirror2.md`): picks are found, note names fail.
+- Next: the Mirror 2 "which keys start here" fix is also the core of this upload feature; score it on this pilot too.
+
 ## 2026-11-29 [codex] Published practice fixes and balanced My oud tracks (2026-11-29.3)
 - Owner: “be stricter on the pluck library on air sounds … balance them all out … make them live.” Published the tested practice and Learning Path work in 29.2. Regraded the isolated plucks and replaced the three My oud Listen files in 29.3. Default strict playback checks: حب إيه 43/43, حب من تحب 107/111, أحب الليل 119/122. Saved the bank and the before/after clips in private Support/State.
 - Next: owner listens to the three balanced tracks and tests the mic and Say notes on the physical iPad. The original solo's repeated دو and the recorded tremolo comparison remain separate follow-ups.

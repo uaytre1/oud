@@ -247,7 +247,7 @@ and played back with a synthetic string sound. Plan:
 Written notes for these could not be read online (sites blocked or no notes). Each gets added with real
 timing once the owner sends a video of someone playing it.
 
-## 2. Later: create a song from an uploaded video (owner: "make it later, not now")
+## 2. Create a song from an uploaded recording (owner, 2026-11-29: wants it as a feature; pilot run, see the log 2026-11-29)
 Owner uploads a video of a song → the app writes out the notes → he checks them → saved as a song.
 Plan:
 1. Upload: video or audio file from the phone.
