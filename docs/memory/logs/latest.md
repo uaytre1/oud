@@ -7,6 +7,17 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-29 [claude] Import pilot v2: maqam found automatically, oud range, clips sent
+- Owner on v1: "sounds right, but the original player isn't there" (my mix put him 15 dB under the computer); "why does
+  it need the maqam, can't you figure it out"; "at 2.65 s some notes came out really squeaky and high" (صول written at
+  midi 79, دو at 72: overtones). `tools/lab/import_pilot.py` now: maqam 'auto' = 8 maqam families x 12 tonics, tuning
+  fitted to each on pyin pitches, best fit wins (here a tie: Bayati on ري / Ajam on فا / Kurd on ري share every note he
+  played; they differ only on مي, which he did not play clearly, so the names are the same); note range 36-69.
+- Result: highest note 69, 3.09 s now دو 60; melody سي♭ دو ري سي♭, سي♭ دو ري سي♭, سي♭ دو ري دو ...; gate 105/113 (93%).
+  Clips sent (real player loud + computer under it; computer alone). Private: Support/State/review/2026-11-29-import-pilot/auto.
+- Feature idea for the app (owner wants it): upload -> analysis in the browser (pitch + picks with the app's own
+  detector, offline, a loading screen) -> notes + timing -> practise with the recording. Not built.
+
 ## 2026-11-29 [claude] Import pilot re-run with tuning: حب من تحب draft passes the gate (93%)
 - New `tools/lab/import_pilot.py` (Codex's pilot, fixed): tuning fitted to the maqam's scale (found 54 cents flat,
   fit cost 0.036 vs 0.126 next), names only from Bayati on ري. Melody reads سي♭ دو ري سي♭, سي♭ دو ري سي♭ ... ري دو سي♭

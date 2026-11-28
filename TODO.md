@@ -247,7 +247,10 @@ and played back with a synthetic string sound. Plan:
 Written notes for these could not be read online (sites blocked or no notes). Each gets added with real
 timing once the owner sends a video of someone playing it.
 
-## 2. Create a song from an uploaded recording (owner, 2026-11-29: wants it as a feature; pilot run, see the log 2026-11-29)
+## 2. Create a song from an uploaded recording (owner, 2026-11-29: wants it as a feature; pilot v2 works on Mac, see the log 2026-11-29)
+Pilot: tools/lab/import_pilot.py (maqam and tuning found automatically, range 36-69, gate 93% on حب من تحب). For the app:
+run the same steps in the browser (pyin-like pitch with the app's detector, offline audio, a loading screen), leave unsure
+notes out, then practise with the recording + notes. The owner: "even if it downloads or takes some time".
 Owner uploads a video of a song → the app writes out the notes → he checks them → saved as a song.
 Plan:
 1. Upload: video or audio file from the phone.
