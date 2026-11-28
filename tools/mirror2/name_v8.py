@@ -86,8 +86,8 @@ def analyse(notes, audios):
     return res
 def song_notes(src):
     if src.endswith('.json'): return [(float(n[0]), n[1]) for n in json.load(open(src))['notes']]
-    f, ver, *ps = src.split(':'); s = open(f).read(); a = s.index("id: '%s'" % ver); b = s.find("\n    id: '", a + 10); b = len(s) if b < 0 else b
-    blk = s[a:b]; blk = blk[blk.index("id: '%s'" % ps[0]):] if ps else blk; blk = blk[blk.index('notes:'):]; blk = blk[:blk.index(']]') + 2]
+    f, ver, *ps = src.split(':'); s = open(f).read(); a = s.find("\n    id: '%s'" % ver); a = s.index("id: '%s'" % ver) if a < 0 else a + 1; b = s.find("\n    id: '", a + 10); b = len(s) if b < 0 else b
+    blk = s[a:b]; blk = blk[blk.index("id: '%s'" % ps[0]):] if ps else blk; blk = blk[blk.index('notes:'):]; blk = blk[:min(e for e in (blk.find(']]'), blk.find('] }')) if e >= 0) + 2]
     return [(float(t), k) for t, k in re.findall(r"\[([\d.]+),\s*'(\w+)'", blk)]
 if __name__ == '__main__':
     mode = sys.argv[1]

@@ -377,6 +377,7 @@ const OWN_TRACKS = {
   'hob-eih:main:p1': 'media/hob-eih-my-oud.m4a',
   'ahib-al-lail:solo:p1': 'media/ahib-al-lail-my-oud.m4a',
   'hob-min-tihib:player-1:p1': 'media/hob-min-tihib-my-oud.m4a',
+  'upload-1:upload-1:p1': 'media/upload-1-my-oud.m4a',
 };
 const ownTrack = () => OWN_TRACKS[song.id + ':' + version.id + ':' + pass.id];
 const computerComparison = () => !!ownTrack() && song.id !== 'ahib-al-lail';
@@ -388,7 +389,7 @@ function playbackMode() {
 // The players' recordings the notes were measured from, built into the site (owner, 2026-11-28: "upload the players
 // audio files to the public site, that's the purpose of it"; to be removed before the site is shared). Tuned to
 // standard pitch like the gate's copy, same length; files in media/. A copy he loads himself still wins.
-const BUILT_IN_MEDIA = new Set(['hob-eih-player-4', 'ahib-al-lail-solo', 'hob-min-tihib-player-1']);
+const BUILT_IN_MEDIA = new Set(['hob-eih-player-4', 'ahib-al-lail-solo', 'hob-min-tihib-player-1', 'upload-1']);
 const builtInMedia = (v) => (v && v.media && BUILT_IN_MEDIA.has(v.media.file) ? `media/${v.media.file}.m4a` : null);
 async function hasSavedMedia(s = song, v = version) {
   if (!v || !v.media) return false;
@@ -1949,7 +1950,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-11-29.3';
+const BUILD = '2026-11-29.4';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

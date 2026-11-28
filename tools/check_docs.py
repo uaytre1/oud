@@ -64,7 +64,10 @@ ALLOWED = {'awake.mp4', 'media/say-notes.wav',   # silent screen-awake clip and 
            # docs/memory/core/decisions.md): allowed while the site is only for him; remove before it is shared.
            'media/hob-eih-player-4.m4a', 'media/ahib-al-lail-solo.m4a', 'media/hob-min-tihib-player-1.m4a',
            # Owner-approved renders from the isolated pluck set. Takes and contributed recordings stay private.
-           'media/hob-eih-my-oud.m4a', 'media/ahib-al-lail-my-oud.m4a', 'media/hob-min-tihib-my-oud.m4a'}
+           'media/hob-eih-my-oud.m4a', 'media/ahib-al-lail-my-oud.m4a', 'media/hob-min-tihib-my-oud.m4a',
+           # Songs made from his uploads (2026-11-29, tools/lab/import_to_song.py): the tuned recording and the My oud render.
+           'media/upload-1.m4a',
+           'media/upload-1-my-oud.m4a'}
 
 
 def no_recordings():

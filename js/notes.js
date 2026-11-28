@@ -40,6 +40,19 @@ export const NOTES = {
   // صول (the app's default string 5) and the natural سي on string 4 (a whole step above لا = finger 1).
   solL: { ar: 'صول', name: 'Sol (low)', midi: 43, string: 5, finger: 0, low: true },
   siLN: { ar: 'سي♮', name: 'Si (low)', midi: 47, string: 4, finger: 1, low: true },
+  // Songs made from an uploaded recording (2026-11-29, tools/lab/import_to_song.py): the lowest and highest notes of
+  // other players and Bayati on مي (فا half-sharp). Low ones are on the deepest strings (their tuning varies).
+  doLL: { ar: 'دو', name: 'Do (lowest)', midi: 36, string: 6, finger: 0, low: true },
+  reLL: { ar: 'ري', name: 'Re (lowest)', midi: 38, string: 6, finger: 0, low: true },
+  miBLL: { ar: 'مي♭', name: 'Mi♭ (lowest)', midi: 39, string: 6, finger: 0, low: true },
+  miLL: { ar: 'مي', name: 'Mi (lowest)', midi: 40, string: 6, finger: 0, low: true },
+  faHSL: { ar: 'فا½#', name: 'Fa half-sharp (low)', midi: 41.5, string: 6, finger: 1, low: true },
+  laBL: { ar: 'لا♭', name: 'La♭ (low)', midi: 44, string: 5, finger: 1, low: true },
+  faHS: { ar: 'فا½#', name: 'Fa half-sharp', midi: 53.5, string: 3, finger: 2 },
+  miNH: { ar: 'مي♮', name: 'Mi (high)', midi: 64, string: 1, finger: 3 },
+  faH: { ar: 'فا', name: 'Fa (high)', midi: 65, string: 1, finger: 4 },
+  laBH: { ar: 'لا♭', name: 'La♭ (high)', midi: 68, string: 1, finger: 4 },
+  laH: { ar: 'لا', name: 'La (high)', midi: 69, string: 1, finger: 4 },
 };
 
 
