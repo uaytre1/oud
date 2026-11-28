@@ -7,6 +7,15 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-29 [claude] Import pilot re-run with tuning: حب من تحب draft passes the gate (93%)
+- New `tools/lab/import_pilot.py` (Codex's pilot, fixed): tuning fitted to the maqam's scale (found 54 cents flat,
+  fit cost 0.036 vs 0.126 next), names only from Bayati on ري. Melody reads سي♭ دو ري سي♭, سي♭ دو ري سي♭ ... ري دو سي♭
+  لا (the owner's tune) plus repeats; 17 low bass picks. Gate on the original recording with the notes moved by the
+  offset: 105 of 113 (93%) PASS (Codex's run: 92%); 8 spots left (ringing string / octave). Re-tuning the audio with
+  asetrate+atempo instead gave 40% with 75 ms timing shifts: do not gate on a re-tuned copy of this file.
+- Preview with the notes over the recording: private Support/State/review/2026-11-29-import-pilot/tuned/Try.html
+  (loads, 8 flagged spots, no errors). Not in the app.
+
 ## 2026-11-29 [claude] Import pilot: the song is حب من تحب, and the pilot skipped the tuning step
 - Owner: the pilot's song is حب من تحب, maqam Bayati on ري (ري مي½♭ فا صول لا سي♭ دو ري); without decorations it
   starts on سي♭ (string 2, finger 3): "سي دو ري سي, سي دو ري سي, سي دو ري دو مي½♭ ... ري دو سي لا".
