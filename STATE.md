@@ -9,10 +9,11 @@
 - Today’s Lesson uses recent scores, timing and hard notes to choose practice and progress to the player’s goal song. Joins use the existing measured timing and save their own results. My oud is an alternate listening source. The live microphone and scoring use the same note charts.
 - The natural-tail sample engine remains a private candidate. Two songs pass the strict audio gate and حب إيه needs another check. The candidate renders still need successful Slowly regression runs. The next work is in `DASHBOARD.md`.
 
-## Local candidate 2026-11-29.1
+## Local candidate 2026-11-29.2
 - The owner reported that Say notes and the iPad mic still failed. This build plays bundled spoken cues, recovers a dropped track once, holds stable pitches in “I hear,” and skips the timed count-in on repeat loops.
 - Home previews the first practice step and song. Loop remains visible on small screens, secondary controls fit in Options, and iPad puts the actions beside the note display. Publishing and physical iPad verification are separate checks.
-- Follow `docs/memory/core/release.md` before every release. The user’s new isolated tremolo samples have yet to be recorded.
+- Learning Path suggests one action and opens the matching exercise. The full stage and existing progress remain available. Follow `docs/memory/core/release.md` before publishing.
+- Two private Ahib Al-Lail tremolo previews use whole recorded bursts at the source pace and 13% faster. The owner’s isolated tremolo samples are still pending.
 
 ## Mirror and Three Witnesses
 - Mirror measures and verifies the baseline against the source recording. The Three Witnesses pass adds measured fast and soft notes when the three signals agree, then the updated chart goes through the Mirror gate.

@@ -31,7 +31,7 @@
       </div>
       <button class="btn primary huge home-go" id="goPath" type="button">Start Today’s Lesson</button>
     </div>
-    <button class="btn ghost wide" id="goCoursePath" type="button">View the full learning path</button>
+    <button class="btn ghost wide" id="goCoursePath" type="button">See the learning path</button>
   </div>
 </section>
 
@@ -286,7 +286,7 @@
     <div class="set-box">
       <button class="btn wide ghost-b" id="setIntro" type="button">How to read the notes</button>
       <button class="btn wide ghost-b" id="setHowto" type="button">How-to guides: holding, risha, tremolo, oud care…</button>
-      <button class="btn wide ghost-b" id="setPath" type="button">Your path: see all stages</button>
+      <button class="btn wide ghost-b" id="setPath" type="button">See the learning path</button>
     </div>
     <p class="hint muted" id="offlineStatus" role="status"></p>
     <p class="hint muted" id="setVersion"></p>
@@ -296,11 +296,13 @@
 <!-- YOUR PATH: what to practise now and when to move on (js/path.js) -->
 <section id="pathView" class="screen" hidden>
   <header class="bar"><button class="icon-btn" data-back type="button" aria-label="Back">‹</button>
-    <div class="bar-title">Your path</div><span class="icon-btn"></span></header>
+    <div class="bar-title">Learning Path</div><span class="icon-btn"></span></header>
   <div class="wrap">
-    <div class="path-dots" id="pathDots"></div>
     <div id="pathBody"></div>
-    <p class="hint muted">The order follows Arabic oud courses (YouTube series, Gulf and Jordanian courses, a conservatory method). Speeds and times are a guide, not a rule.</p>
+    <details class="path-disclosure" id="pathStages">
+      <summary>Browse all stages</summary>
+      <div id="pathStageList"></div>
+    </details>
   </div>
 </section>
 

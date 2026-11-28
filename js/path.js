@@ -11,11 +11,11 @@ import { SONGS, buildPass, linesOf } from './library.js';
 // kind: read (tips), tune, pace (risha trainer: pattern, bpm, 85% on time), lesson (song + version, slow|time),
 // manual (he ticks it). optional steps don't hold the stage back.
 export const STAGES = [
-  { title: 'Hold, tune, strike', ar: 'المسك والدوزان والريشة', time: 'Week 1',
+  { title: 'Get ready to play', ar: 'المسك والدوزان والريشة', time: 'Week 1',
     why: 'Every course starts here: how to hold the oud and the risha, tune, then strike the open strings.',
     steps: [
       { id: 'hold', t: 'How to sit and hold', d: 'Read once, then check it every time you play.', kind: 'read' },
-      { id: 'tune', t: 'Tune all 6 strings', d: 'Do it every time you play.', kind: 'tune' },
+      { id: 'tune', t: 'Tune your oud', d: 'Check each string before you play.', kind: 'tune' },
       { id: 'open', t: 'Open strings', d: 'Warm-up, Slowly: find each string.', kind: 'lesson', song: 'warmups', ver: 'open-strings', need: 'slow' },
       { id: 'r1', t: 'Risha: 1 per beat', d: 'Watch, Slowly, then In time at 60 BPM.', kind: 'pace', pat: 's1', bpm: 60 },
       { id: 'r2', t: 'Risha: ↓↑ 2 per beat', d: 'Down-up (صد ورد), In time at 60 BPM.', kind: 'pace', pat: 's2', bpm: 60 },
@@ -110,7 +110,7 @@ export const STAGES = [
 
 export function createPath({ $, el, store, prog, pickVersion, openLesson, openPace, go, toast, howto, openHowto }) {
   const cur = () => Math.max(0, Math.min(STAGES.length - 1, store.get('path.stage', 0)));
-  let view = null;                              // the stage shown on the path screen (defaults to the current one)
+  let view = null;
   const ticks = () => store.get('path.ticks', {});
 
   function lessonOk(s, need) {
@@ -146,63 +146,86 @@ export function createPath({ $, el, store, prog, pickVersion, openLesson, openPa
     } else if (s.kind === 'lesson') openLesson(s.song, s.ver, s.need);
     else if (s.kind === 'all8') openLesson('maqamat', null, 'time');
   }
-  const required = (st) => st.steps.filter((s) => !s.optional);
-  const stageDone = (k) => required(STAGES[k]).every(done);
-  function nextStep(k = cur()) { return STAGES[k].steps.find((s) => !done(s) && !s.optional) || STAGES[k].steps.find((s) => !done(s)); }
-  // for Daily practice: the first unfinished step of a kind in the current stage (or the last stage that has one)
-  const EXERCISES = ['maqamat', 'warmups', 'drills'];      // left-hand work; anything else is a song or tune
-  function today(kind) {
-    for (let k = cur(); k >= 0; k--) {
-      const s = STAGES[k].steps.find((x) => !done(x) && (kind === 'pace' ? x.kind === 'pace'
-        : kind === 'exercise' ? x.kind === 'lesson' && EXERCISES.includes(x.song) : x.kind === 'lesson' && !EXERCISES.includes(x.song)));
-      if (s) return { step: s, go: () => open(s) };
-    }
-    return null;
-  }
+  const required = st => st.steps.filter(s => !s.optional);
+  const stageDone = k => required(STAGES[k]).every(done);
+  const ar = s => s.replace(/([؀-ۿ][؀-ۿ\s]*[؀-ۿ]|[؀-ۿ])/g, '<bdi class="ar">$1</bdi>');
 
-  // Home "Today" (design D, 2026-11-27): the stage title big, the next step, a thin 8-part stage line, one Continue
-  function renderCard() {
-    const k = cur(), st = STAGES[k], n = nextStep(k);
-    const bars = STAGES.map((_, i) => `<i class="${i < k || stageDone(i) ? 'done' : i === k ? 'on' : ''}"></i>`).join('');
-    $('#homeHero').innerHTML = `<div class="eyebrow">Today · ${st.time}</div><h1>${ar(st.title)}</h1>` +
-      `<p>${n ? `Next: ${ar(n.t)}` : 'Stage done: move on when you’re ready'}</p>` +
-      `<div class="stagebars" aria-hidden="true">${bars}</div><div class="stagelbl">Stage ${k + 1} of ${STAGES.length}</div>`;
-    $('#goPath').textContent = 'Continue ›';
+  function launch(s) {
+    if (s.kind === 'read') {
+      const guide = howto(s.id);
+      if (guide) openHowto(guide);
+      if (!done(s)) { tick(s); render(); }
+    } else if (s.kind === 'manual') {
+      tick(s); render();
+    } else open(s);
   }
-  const ar = (s) => s.replace(/([؀-ۿ][؀-ۿ\s]*[؀-ۿ]|[؀-ۿ])/g, '<bdi class="ar">$1</bdi>');
 
   function render() {
-    const k = cur(); if (view == null) view = k;
-    const st = STAGES[view];
-    const dots = $('#pathDots'); dots.innerHTML = '';
-    STAGES.forEach((x, i) => {
-      const b = el('button', 'pdotb' + (i === view ? ' on' : '') + (i === k ? ' cur' : '') + (stageDone(i) ? ' done' : ''), stageDone(i) ? '✓' : String(i + 1));
-      b.type = 'button'; b.setAttribute('aria-label', `Stage ${i + 1}`);
-      b.addEventListener('click', () => { view = i; render(); });
-      dots.append(b);
-    });
-    const body = $('#pathBody'); body.innerHTML = '';
-    body.append(el('div', 'ps-head', `<small>Stage ${view + 1} of ${STAGES.length} · ${st.time}${view === k ? ' · you are here' : ''}</small>` +
-      `<h2>${ar(st.title)}</h2><p class="ps-why">${ar(st.why)}</p>`));
+    const current = cur();
+    const shown = view ?? current;
+    const stage = STAGES[shown];
+    const items = required(stage);
+    const completed = items.filter(done).length;
+    const next = items.find(s => !done(s));
+    const body = $('#pathBody');
+    const detailsOpen = $('#pathSteps')?.open ?? false;
+    body.replaceChildren();
+
+    const card = el('section', 'path-recommendation');
+    card.innerHTML = `<span class="path-stage-label">Stage ${shown + 1} of ${STAGES.length} · ${completed} of ${items.length} done</span>` +
+      `<h1>${ar(stage.title)}</h1>`;
+    const button = el('button', 'btn primary wide'); button.type = 'button';
+    if (shown !== current) {
+      card.append(el('p', '', ar(stage.why)));
+      if (shown > current) {
+        button.textContent = 'Make this my current stage';
+        button.onclick = () => { store.set('path.stage', shown); view = null; render(); window.scrollTo(0, 0); };
+      } else {
+        button.textContent = 'Back to my current stage';
+        button.onclick = () => { view = null; render(); window.scrollTo(0, 0); };
+      }
+    } else if (next) {
+      const recommendation = el('div', 'path-next-step',
+        `<small>Suggested next</small><strong>${ar(next.t)}</strong>${next.d ? `<p>${ar(next.d)}</p>` : ''}`);
+      card.append(recommendation);
+      button.textContent = { read: 'Read the guide', tune: 'Open tuner', manual: 'Mark as practised' }[next.kind] || 'Start this practice';
+      button.onclick = () => launch(next);
+    } else if (current + 1 < STAGES.length) {
+      card.append(el('p', '', `You’re ready for ${ar(STAGES[current + 1].title)}.`));
+      button.textContent = 'Continue to the next stage';
+      button.onclick = () => { store.set('path.stage', current + 1); view = null; render(); window.scrollTo(0, 0); };
+    } else {
+      card.append(el('p', '', 'You’ve completed the learning path. Return to Today for a fresh practice suggestion.'));
+      button.textContent = 'Open Today’s Lesson';
+      button.onclick = () => go('#/daily');
+    }
+    card.append(button);
+    body.append(card);
+
+    const details = el('details', 'path-disclosure'); details.id = 'pathSteps'; details.open = detailsOpen;
+    details.append(el('summary', '', 'All steps in this stage'),
+      el('p', 'path-stage-label', `${stage.time} · ${ar(stage.why)}`));
     const list = el('div', 'ps-steps');
-    st.steps.forEach((s, i) => {
-      const ok = done(s), isNext = !ok && view === k && s === nextStep(k);
+    stage.steps.forEach((s, i) => {
+      const ok = done(s), isNext = shown === current && s === next;
       const row = el('div', 'ps-step' + (ok ? ' ok' : '') + (s.optional ? ' opt' : '') + (isNext ? ' next' : ''));
       const mark = el('button', 'ps-mark', ok ? '✓' : String(i + 1)); mark.type = 'button';
-      mark.setAttribute('aria-label', ok ? 'Done (tap to undo a manual tick)' : 'Tick as done');
+      const manual = Boolean(ticks()[s.id]);
+      mark.setAttribute('aria-label', (manual ? 'Undo completion for ' : ok ? 'Completed ' : 'Mark complete: ') + s.t);
+      mark.disabled = ok && !manual;
       // a tap on the number ticks the step by hand (for things the mic can't check); tap again to undo a hand tick
-      mark.addEventListener('click', () => { const t = ticks(); if (t[s.id]) tick(s, false); else if (!ok) tick(s); render(); renderCard(); });
+      mark.addEventListener('click', () => { const t = ticks(); if (t[s.id]) tick(s, false); else if (!ok) tick(s); render(); });
       const rule = ok ? '' : s.kind === 'pace' ? `Ticks itself at 85% on time, ${s.bpm} BPM or faster`
         : s.kind === 'lesson' ? (s.need === 'slow' ? 'Ticks itself when Slowly is done' : 'Ticks itself when In time is passed')
           : s.kind === 'manual' ? 'Tap the number when you have done it' : '';
       const main = el('button', 'ps-main', `<b>${ar(s.t)}</b>${s.d ? `<small>${ar(s.d)}</small>` : ''}${rule ? `<small class="ps-rule">${rule}</small>` : ''}${s.optional ? '<small class="ps-optional">optional</small>' : ''}`);
       main.type = 'button';
       row.append(mark, main);
-      const hk = howto && howto(s.id);                     // a short sourced guide for this step (js/howto.js)
+      const hk = howto(s.id);                     // a short sourced guide for this step (js/howto.js)
       if (s.kind === 'read') {
         // a reading step: the guide is the step, and opening it ticks it
         main.insertAdjacentHTML('beforeend', '<i class="ps-go">›</i>');
-        main.addEventListener('click', () => { if (hk) openHowto(hk); if (!ok) { tick(s); render(); renderCard(); } });
+        main.addEventListener('click', () => launch(s));
       } else {
         if (hk && hk.length) { const h = el('button', 'ps-how', 'How'); h.type = 'button'; h.setAttribute('aria-label', 'How to do this'); h.addEventListener('click', () => openHowto(hk)); row.append(h); }
         if (s.kind === 'manual') main.addEventListener('click', () => toast('Tap the number on the left when you have done it.'));
@@ -210,24 +233,28 @@ export function createPath({ $, el, store, prog, pickVersion, openLesson, openPa
       }
       list.append(row);
     });
-    body.append(list);
-    body.append(el('div', 'ps-watch', `<b>Watch for</b><ul>${st.watch.map((x) => `<li>${ar(x)}</li>`).join('')}</ul>`));
-    body.append(el('p', 'ps-next', `<b>Move on when:</b> ${ar(st.next)}`));
-    const act = el('div', 'path-actions');
-    if (view === k && k < STAGES.length - 1) {
-      const all = stageDone(k);
-      const b = el('button', 'btn ' + (all ? 'primary huge' : 'second'), all ? `Go to stage ${k + 2} ›` : `Move to stage ${k + 2} anyway`); b.type = 'button';
-      b.addEventListener('click', () => {
-        if (!all && !confirm('Teachers say: don’t rush the basics. Move on anyway?')) return;
-        store.set('path.stage', k + 1); view = k + 1; render(); renderCard(); window.scrollTo(0, 0);
-      });
-      act.append(b);
-    } else if (view !== k) {
-      const b = el('button', 'btn second', view < k ? `Back to stage ${k + 1} (you are here)` : `Make this my stage`); b.type = 'button';
-      b.addEventListener('click', () => { if (view > k) store.set('path.stage', view); view = null; render(); renderCard(); window.scrollTo(0, 0); });
-      act.append(b);
-    }
-    body.append(act);
+    details.append(list,
+      el('div', 'ps-watch', `<b>Watch for</b><ul>${stage.watch.map(x => `<li>${ar(x)}</li>`).join('')}</ul>`),
+      el('p', 'ps-next', `<b>Ready to move on?</b> ${ar(stage.next)}`));
+    body.append(details);
+
+    const stages = $('#pathStages'), choices = $('#pathStageList');
+    choices.replaceChildren();
+    STAGES.forEach((item, i) => {
+      const choice = el('button', 'path-stage-choice',
+        `<span>${i + 1}. ${ar(item.title)}</span><small>${i === current ? 'Current' : stageDone(i) ? 'Done' : ''}</small>`);
+      choice.type = 'button';
+      choice.setAttribute('aria-pressed', String(i === shown));
+      if (i === current) choice.setAttribute('aria-current', 'step');
+      choice.onclick = () => { view = i; stages.open = false; render(); window.scrollTo(0, 0); };
+      choices.append(choice);
+    });
   }
-  return { render: () => { view = null; render(); }, renderCard, today, stage: cur, STAGES };
+
+  return { render: () => {
+    view = null;
+    $('#pathStages').open = false;
+    const details = $('#pathSteps'); if (details) details.open = false;
+    render();
+  } };
 }

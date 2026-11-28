@@ -7,6 +7,10 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-29 [codex] A clearer Learning Path and tremolo phrasing (2026-11-29.2 candidate)
+- Owner: “a guide or a nudge to keep them going.” Learning Path offers one next action. Fixed an obsolete Home lookup when checking off a step. Phone and iPad layouts passed opening the guide, tuner, exercise, returning, and preserving progress. Guided/offline and Tap to update checks passed.
+- Arranged four actual Ahib Al-Lail دو tremolo bursts around measured picks. Compared the source pace with 13% faster. Used a darker, slightly stronger third burst at the same pitch. Files are in the private review folder. Next: get the owner’s listening choice and confirm publishing approval separately.
+
 ## 2026-11-29 [codex] iPad practice follow-up and screen review (2026-11-29.1 candidate)
 - Owner: “I don't want the menu to be cramped” and “it keeps changing too fast.” Reviewed 17 screens, active practice and results. Updated the Home, song and lesson areas of `js/app.js` and stylesheet. Added steady pitch labels, offline note cues, one foreground mic retry, and In time loops with only the first count-in.
 - The source confirms a repeated دو around 7.714–8.030 s in أحب الليل Solo. Added a guard for played decorations in Slowly without changing the chart. The app’s full and melody-only renders completed 72/72. The original solo as fake-mic input still stopped at 39/72 on a required repeated دو from 18.390 s. The isolated tremolo sample is still pending.
@@ -52,22 +56,3 @@ another agent's entry; add a correction line. Keep entries short; older entries 
   browser or on his iPhone (the tremolo step type is the one the full plan already used).
 - Next: his takes arrive -> grade them (`tools/lab/oud/grade_plucks.py`), swap the 7.91 s tremolo note, blind A/B x5;
   study his 88 takes for accents, gaps, ringing, tuning drift (TODO.md); make his plucks consistent (level, noise).
-
-## 2026-11-28 [claude] His-oud clips for all three songs; 5-10 s is the tremolo; Codex on next steps
-- Owner on the Solo in his own oud: "its much better especially later at 12 and after, but only problems are seconds
-  5-10". Measured: 5-10.5 s is the tremolo part (his marks 7.91, 8.69, 9.45, 10.15; 22 written notes incl. دو x4 and
-  لا x5 repeats; 2.0 extra picks a second vs 1.4 later; 17 tremolo notes in the song, 12-20 strokes a second). The
-  version plays single notes and repeats there; the stroke-by-stroke tremolo render was rejected earlier ("so bad").
-- Rendered with his plucks (`tools/lab/oud/engine2.py`, kept plucks only; low فا = the clean memo pluck): حب إيه Main
-  43 notes, gate on the render 93% at 5.0 / 95% at 3.5 (the misses 7.43 لا and 8.57 ري are the same soft notes the real
-  recording has; 11.53 ري); حب من تحب Player 1 first time 111 notes, gate 99%. Clips sent (private).
-- Codex (12.3k tokens) asked about 5-10 s, learning from his takes, future uploads. Advice: one continuous RECORDED
-  tremolo per tremolo note (his own, right string and pitch), not strokes; from his 88 takes learn accents, gaps,
-  ringing and tuning drift, tested on held-out sessions; future uploads not proven (each new player: strict gate + his
-  ear); test = owner picks the recorded-tremolo version as closer in 4 of 5 blind shuffled A/Bs.
-- Owner asked: consistent on future recordings? Answer given: the method is automatic and the same for every upload;
-  when it names a note it was right 166/167 (songs), 107/107 (his plucks), 87/88 (his takes, second look); it names
-  only part of the fast notes; it needs a clean solo oud recording; tremolo is not handled yet; not proven on an
-  unseen player.
-- No song or app change in this step. Next: he records tremolo on دو (string 1 open) and لا half-flat (string 2
-  finger 1), 4-5 s each, phone in front; then one note swapped at 7.91 s, blind A/B x5 (pass 4 of 5).

@@ -105,7 +105,7 @@ function nextLine() { for (let k = 1; k <= lineCount(); k++) if (!prog.done(k)) 
 function suggestStep(l) { const g = prog.get(l); return !g.heard ? 'listen' : !g.slow ? 'slow' : 'time'; }
 
 // ------------------------------------------------------------------ navigation (hash routes, so iOS swipe-back works)
-let fromApp = false;
+let fromApp = false, fromLearningPath = false;
 function go(hash, replace = false) {
   fromApp = true;
   if (location.hash === hash) { route(); return; }
@@ -119,6 +119,7 @@ function route() {
   $$('.sheet').forEach((s) => { if (s.id !== 'intro') s.hidden = true; });
   const h = location.hash.replace(/^#\/?/, '').split('/');
   const name = { song: 'songView', songs: 'songsView', practice: 'practiceView', lesson: 'lesson', tuner: 'tunerView', daily: 'dailyView', pace: 'paceView', path: 'pathView', settings: 'settingsView', 'record-oud': 'recordOudView', echo: 'echoView', taqsim: 'taqsimView', tremolo: 'tremoloView', write: 'writeView', tone: 'toneView' }[h[0]] || 'home';
+  if (name !== 'lesson') fromLearningPath = false;
   if (name === 'lesson') {
     const join = joinedAfter(h[1]);
     lineNo = join && join < lineCount() ? 'join-' + join
@@ -155,7 +156,7 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 $$('[data-back]').forEach((b) => b.addEventListener('click', () => {
-  if (!$('#lesson').hidden) go(currentGuideItem() ? '#/daily' : '#/song', true);           // a lesson always goes back to its song
+  if (!$('#lesson').hidden) go(currentGuideItem() ? '#/daily' : fromLearningPath ? '#/path' : '#/song', true);
   else if (fromApp && history.length > 1) history.back();
   else { const tab = store.get('tab', 'home'); go(tab === 'home' ? '#/' : '#/' + tab, true); }   // back to the tab you came from
 }));
@@ -1948,7 +1949,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-11-29.1';
+const BUILD = '2026-11-29.2';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
@@ -1983,9 +1984,17 @@ const pace = createPace({ $, el, listener, store, toast, saveTake: (t) => takes.
 const path = createPath({ $, el, store, prog, pickVersion, go, toast, howto: (id) => HOWTO_FOR[id], openHowto,
   openPace: (o) => { pace.preset(o); go('#/pace'); },
   openLesson: (sid, vid, need) => {
-    const s = SONGS.find((x) => x.id === sid); setSong(s);
-    const v = vid && s.versions.find((x) => x.id === vid); if (v) setVersion(v);
-    go(s.exercise && v && !s.homeSong ? `#/lesson/all/${need === 'time' ? 'time' : 'slow'}` : '#/song');
+    const target = SONGS.find(s => s.id === sid);
+    setSong(target);
+    const v = vid && target.versions.find(v => v.id === vid);
+    if (v) setVersion(v);
+    if (!v && target.exercise && !target.homeSong) { go('#/song'); return; }
+    setPass(version.passes[0].id);
+    const missing = Array.from({ length: lineCount() }, (_, i) => i + 1).find(line =>
+      !prog.done(line) && (need === 'time' || !prog.get(line).slow));
+    const line = target.exercise && !target.homeSong ? 'all' : missing ?? 'all';
+    fromLearningPath = true;
+    go(`#/lesson/${line}/${need === 'time' ? 'time' : 'slow'}`);
   } });
 const oudRec = createOudRecorder({
   $, el, audioCtx, playNote, strings: tunerStrings,

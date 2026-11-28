@@ -1,7 +1,7 @@
 # Oud Coach dashboard (for the owner)
 
 One page to follow the team. Agents update it after every step, and remove what is finished.
-Last update: 2026-11-29, Codex. Live release: **2026-11-28.11**. Candidate: **2026-11-29.1**.
+Last update: 2026-11-29, Codex. Live release: **2026-11-28.11**. Candidate: **2026-11-29.2**.
 
 
 ## Owner’s listening picks (2026-11-28)
@@ -28,7 +28,7 @@ Last update: 2026-11-29, Codex. Live release: **2026-11-28.11**. Candidate: **20
 ## Candidate update (2026-11-29)
 - The owner reported microphone interruptions and silent notes again on iPad. The candidate retries an interrupted mic once and plays bundled spoken names. “I hear” holds a stable note through brief pitch changes.
 - Loop, Start, and the current note fit on a short phone screen. Repeat rounds in In time skip the count-in after the first one.
-- Home previews the first exercise and the goal song. Song pages show a clear practice button. The private screen review includes before and after images and two Ahib Al-Lail excerpts.
+- Home previews the first exercise and the goal song. Learning Path suggests one next step and keeps the full course available under Browse all stages. Song pages show a clear practice button. The private screen review includes before and after images and two Ahib Al-Lail excerpts.
 
 ## Next work
 1. **Recorded tremolo and evenness:** compare the measured أحب الليل player excerpt with the My oud render. The owner’s new tremolo sample will let us build that sound from his oud. Develop the live pluck sound after the strict audio and Slowly tests pass.
