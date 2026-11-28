@@ -53,6 +53,38 @@ If not, stop and report; nothing else is built on it.
 has a known answer. When more recordings of a song arrive, line them up: what two or more players play is the tune;
 what one player adds is his ornament (the witnesses rule of the song standard).
 
+## Kill test run (Fable, 2026-11-28): FAILED in this form, and it showed why (`tools/mirror2/kill_test.py`)
+His plucks only; note shapes learned from takes 2-3, tested on takes 1; second pick mixed in at 250/150/100/70 ms,
+equal or 12 dB softer, another note or the same note. Limits chosen on half the data, scored on the other half.
+| | false picks per single pluck | other note found: loud / soft | same note found: loud / soft | false picks per mix | right pitch |
+|---|---|---|---|---|---|
+| plain fine onsets (today) | 0.16 | 96% / 85% | 100% / 92% | **1.75** | - |
+| rebuild v1 (one gain, price 0.10) | 0.09 | 93% / 1% | 78% / 2% | 0.09 | 65% |
+| rebuild v2 (gain per band, sqrt matching, "front") | 0.19 | 90% / **9%** | 90% / **8%** | 0.25 | 75% |
+Pass marks were: false 0.1 or less, 90% found (soft too), right pitch. **Not met: soft picks and pitch.**
+**What it proved:**
+1. The two methods are opposites. Plain onsets FIND almost everything, soft picks too, but invent about 1.75 picks per
+   mix. The rebuild invents 7 to 20 times fewer, but is blind to soft picks.
+2. The false picks are not mainly a single string's echo (only 0.16 per lone pluck). They appear when TWO notes ring
+   together: their partials interfere and the loudness wobbles (beating), which looks like picks. This is the "echo"
+   of fast playing, and probably why a plain دو at 2.22 s looked like tremolo.
+3. Why the rebuild is blind to soft picks: loudness pictures do not add up when notes overlap (the interference term
+   is as big as a soft pick), so subtracting shapes leaves left-overs the size of a soft pick.
+**So the method changes (v3: find, then verify where the old note is not):**
+- **Find** with the sensitive detector (plain onsets + loudness bumps): keeps the 85-100% recall.
+- **Verify each candidate with physics, in the clean places:**
+  a. Another note: look only at frequency bins where the ringing notes have little energy ("clean bins"). A real pick
+     puts a row of new partials there (a comb of one pitch); interference cannot, it only moves energy where two notes
+     overlap. Pitch = that comb, chosen among the song's own notes.
+  b. The same note again (repeat, tremolo): there are no clean bins, so require that 3 or more of its partials jump at
+     the same instant (within 8 ms; beating moves each partial at its own time) AND a pick click between the
+     harmonics or a dip just before (the risha touching the string).
+  c. Neither: interference or echo -> rejected. Close calls -> unsure, to the owner's review page.
+- Keep: the answer key, the judge fitted on it, the price idea for (a), "one tremolo mark, not many notes".
+**Next kill test (same script, same pass marks), only this:** candidates from plain onsets; verify by (a) and (b);
+score again. Proceed to songs only if false picks per mix fall under 0.2 while soft picks stay at 80% or more.
+Real tremolo still has no answer key: needs his counted test phrase.
+
 ## Stage 0: the answer key (do this before any detector work)
 - K1 **Echo set:** the 192 single plucks. Truth: exactly one pick each. Score: false picks per pluck (now 1.17).
 - K2 **Known picks:** (a) built from his plucks at known times with `tools/lab/oud/engine2.py`: gaps 250, 150, 100, 70 ms;

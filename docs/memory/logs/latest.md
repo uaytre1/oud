@@ -7,6 +7,14 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-28 [claude] Mirror 2 kill test run twice (Fable): failed as designed, cause found, method revised (v3)
+- `tools/mirror2/kill_test.py` on his plucks (held-out takes). Plain onsets: 85-100% of second picks found but 1.75
+  false picks per mix. Rebuild v2: false 0.25 per mix but only 8-9% of soft picks, pitch right 75%. Pass marks not met.
+- Cause: false picks come from two notes ringing together (interference), and magnitudes do not add, so subtraction
+  hides soft picks. v3 in `docs/memory/songs-and-audio/mirror2.md`: find with onsets, verify in clean bins (other
+  note) or by simultaneous partial jumps + click or pre-dip (same note). Not built. No song changed.
+- Next: Opus builds the v3 verify step in the same script and scores it; stop if it misses the marks.
+
 ## 2026-11-28 [claude] Mirror 2, deeper design (Fable): rebuild the recording from the player's own note shapes
 - Owner: "think deeper, find a way this can work, more consistent and smart". Added the core method to
   `docs/memory/songs-and-audio/mirror2.md`: learn note shapes from the recording's clear notes, subtract, add a pick
