@@ -7,6 +7,17 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-29 [claude] Import pilot: the song is حب من تحب, and the pilot skipped the tuning step
+- Owner: the pilot's song is حب من تحب, maqam Bayati on ري (ري مي½♭ فا صول لا سي♭ دو ري); without decorations it
+  starts on سي♭ (string 2, finger 3): "سي دو ري سي, سي دو ري سي, سي دو ري دو مي½♭ ... ري دو سي لا".
+- Checked the draft (Support/State/review/2026-11-29-import-pilot): its tuning offset was 0.0, but the player is a
+  quarter tone off standard, so most notes read half-flat (سي♭½♭ 28, لا½♭ 28, صول½♭ 20, دو½♭ 18). Shifted by +0.5:
+  104 of 113 notes fall on the Bayati-on-ري scale (-0.5: 29), and the melody reads سي♭ دو ري سي♭, سي♭ دو ري سي♭ ...
+  ري دو سي♭ لا: the owner's tune, with repeats (tremolo/decorations) on top. The 9 "wrong" notes at real picks are
+  mostly this missing tuning step.
+- Fix for the upload feature: always fit the tuning offset to the maqam first (song standard step 1; check by pyin
+  that the first note reads its key), then name notes only on the maqam's scale. Codex: re-run the pilot with that.
+
 ## 2026-11-29 [claude] Recorded Codex's last two results (it hit its usage limit before logging them)
 - Owner asked Codex: (1) compare its My oud renders with Claude's and with what is live; (2) a pilot: "they upload
   someone playing the song and it creates the notes and the timing", tested once on an older solo upload that had no
