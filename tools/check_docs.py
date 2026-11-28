@@ -7,7 +7,7 @@ links must resolve too. Bare (unbackticked) names are just names and are not che
 
 usage: python3 tools/check_docs.py      (exit 1 on a dead pointer; runs in CI on every push)
 """
-import pathlib, re, sys
+import json, pathlib, re, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DOCS = ['AGENTS.md', 'CLAUDE.md', 'TODO.md', 'README.md', 'STATE.md'] + sorted(
@@ -42,12 +42,24 @@ def main():
         print(f'{doc}:{n}: dead pointer `{tok}`')
     print(f'checked {len(DOCS)} docs: {"OK" if not bad else str(len(bad)) + " dead pointer(s)"}')
     media = no_recordings()
-    return 1 if bad or media else 0
+    versions = check_build_version()
+    return 1 if bad or media or versions else 0
+
+
+def check_build_version():
+    build = json.loads((ROOT / 'version.json').read_text())['build']
+    for file, prefix in (('js/app.js', 'const BUILD = '), ('sw.js', "const CACHE = ")):
+        expected = build if file == 'js/app.js' else 'oud-coach-' + build
+        actual = re.search(re.escape(prefix) + r"['\"]([^'\"]+)['\"]", (ROOT / file).read_text())
+        if not actual or actual.group(1) != expected:
+            print(f'{file}: expected release version {expected}')
+            return True
+    return False
 
 
 # Public repo: no recordings (third-party performances or the owner's playing) may be committed.
 MEDIA = ('.m4a', '.wav', '.mp3', '.aac', '.ogg', '.flac', '.mov', '.mp4', '.webm', '.zip')
-ALLOWED = {'awake.mp4',   # 1.5 KB silent black video that keeps the screen awake
+ALLOWED = {'awake.mp4', 'media/say-notes.wav',   # silent screen-awake clip and generated offline spoken note cues
            # The players' tuned recordings the notes were measured from (owner's decision 2026-11-28, see
            # docs/memory/core/decisions.md): allowed while the site is only for him; remove before it is shared.
            'media/hob-eih-player-4.m4a', 'media/ahib-al-lail-solo.m4a', 'media/hob-min-tihib-player-1.m4a',

@@ -57,7 +57,7 @@ Use the shared tool routine in `docs/memory/core/tool-routine.md` at session sta
 - **Files with one owner at a time:** `js/songs/*.js` (one song per agent), `js/audio.js` (Listener vs oud
   sound are separate sections), `js/app.js` (sections are marked with `// ----` headers). Say in the log which
   section you changed.
-- **Releasing:** bump `BUILD` in `js/app.js` and `version.json` together, so phones holding an old copy show "Tap to update".
+- **Before publishing:** follow `docs/memory/core/release.md`. Every deploy needs a new build and a tested **Tap to update** prompt for existing installs.
 - **Handing over:** end your log entry with "Next:" and the exact step the next agent should take.
 
 ## Map

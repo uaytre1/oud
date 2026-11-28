@@ -1,6 +1,6 @@
 import { STRINGS, STRING5_OPTIONS, STRING6_OPTIONS, TUNING_PRESETS_6, validS6Index, nameOf, NOTES, placeLow } from './notes.js';
 import { SONGS, WANTED, buildPass, linesOf, groupsOf, clearBuilt, useSong } from './library.js';
-import { Listener, audioCtx, playNote, stopAll, click, hzToMidi, median } from './audio.js';
+import { Listener, audioCtx, playNote, stopAll, click, hzToMidi } from './audio.js';
 import { analyzeTake, setScale, nearestInScale, pitchMatch, isQuarter } from './analyze.js';
 import { takes, Recorder, shareTake, shareAllTakes, zipBlob } from './takes.js';
 import { mediaStore, durationOf, matchVersion } from './media.js';
@@ -13,6 +13,7 @@ import { startIcons } from './icons.js';
 import { createCoach } from './coach.js';
 import { joinedAfter, notesForSection, planLesson } from './lesson-plan.js';
 import { registerOffline, activateUpdate } from './offline.js';
+import { loadNoteCues, noteCue } from './note-cues.js';
 
 // Screens: home (songs) → song (its lines, a path) → lesson (one line: Listen → Slowly → In time).
 // Settings (version, main notes, real recording) sit behind the gear; the tuner and saved takes on home.
@@ -38,9 +39,9 @@ const pct = (v) => `${Math.round(v * 100)}%`;
 // Each song opens on the version that sounds best (the owner liked Player 4 for Hob Eih).
 const BEST = { 'hob-eih': 'main', 'ahib-al-lail': 'solo', 'hob-min-tihib': 'player-1' };
 const STEP_HINT = {
-  listen: 'Listen and watch the notes. Tap any note to hear it alone.',
-  slow: 'Play each note when you are ready. The coach waits for the right one.',
-  time: 'After the 3-2-1, play each note as it reaches the gold line.',
+  listen: 'Listen, or tap a note to hear it alone.',
+  slow: 'Play the highlighted note when ready.',
+  time: 'Play each note as it reaches the gold line.'
 };
 const STEPS = ['listen', 'slow', 'time'];
 const TIME_SPEEDS = [0.4, 0.5, 0.6, 0.8, 1];   // 40% and 50% for a complete beginner (owner, 2026-11-23)
@@ -80,10 +81,7 @@ function heardName(m) {
     const n = pass.notes.find((x) => Math.abs((((x.midi - s) % 12) + 12) % 12) < 0.01);
     if (n) return `<bdi class="ar">${n.ar}</bdi>`;
   }
-  const nm = nameOf(m), base = nm.ar.replace(/[+\-]/g, '');
-  if (nm.ar.endsWith('-')) return `<bdi class="ar">${base}</bdi> <small>a bit flat</small>`;
-  if (nm.ar.endsWith('+')) return `<bdi class="ar">${base}</bdi> <small>a bit sharp</small>`;
-  return `<bdi class="ar">${nm.ar}</bdi>`;
+  return `<bdi class="ar">${nameOf(m).ar.replace(/[+\-]/g, '')}</bdi>`;
 }
 
 // ------------------------------------------------------------------ progress (per song / part / line)
@@ -182,11 +180,15 @@ $('#introAgain').addEventListener('click', () => { $('#settings').hidden = true;
 function renderHome() {
   const target = goalSong();
   const g = guideSession();
-  const completed = g && !g.items[g.index];
-  $('#homeHero').innerHTML = '<h1>Today’s Lesson</h1><p>' +
-    (completed ? 'You finished today’s lesson.' : 'About 10 minutes of guided practice, ending with ') +
-    (completed ? '' : '<bdi class="ar">' + target.title + '</bdi>.') + '</p>';
-  $('#goPath').textContent = completed ? 'Review today’s lesson' : g ? 'Continue Today’s Lesson' : 'Start Today’s Lesson';
+  const items = g?.items || planForGoal(), index = g?.index ?? 0;
+  const current = items[index];
+  const goal = $('#homeLessonGoal');
+  goal.replaceChildren(document.createTextNode(current ? 'About 10 minutes · End by playing ' : 'Today you worked on '));
+  const name = el('bdi', 'ar'); name.textContent = target.title; goal.append(name);
+  $('#homeLessonProgress').textContent = current
+    ? (index ? `Step ${index + 1} of ${items.length}` : 'First up') : 'Lesson complete';
+  $('#homeLessonNext').textContent = current?.title || `${items.length} steps finished`;
+  $('#goPath').textContent = !current ? 'Review today’s lesson' : g ? 'Continue Today’s Lesson' : 'Start Today’s Lesson';
 }
 // ---- bottom bar (design D, 2026-11-27): Today · Songs · Practice · Tune, icon and label, on the four main screens
 const TAB_OF = { home: 'home', songsView: 'songs', practiceView: 'practice', tunerView: 'tuner' };
@@ -272,7 +274,9 @@ function renderDaily() {
     : 'Play in order. Finish on your song.';
   const box = $('#dailyList'); box.replaceChildren();
   items.forEach((item, i) => {
-    const row = el('div', 'day-row guided-step' + (i < completed ? ' done' : ''));
+    const active = i === completed;
+    const row = el('li', 'guided-step' + (i < completed ? ' done' : active ? ' current' : ''));
+    if (active) row.setAttribute('aria-current', 'step');
     const mark = el('span', 'pr-num'); mark.textContent = i < completed ? '✓' : i + 1;
     const text = el('span'); const title = el('b'), reason = el('small');
     title.textContent = item.title; reason.textContent = item.reason;
@@ -444,7 +448,10 @@ function renderSong() {
     seg.append(b);
   });
   const box = $('#path'); box.innerHTML = '';
-  const nxt = nextLine();
+  const nxt = nextLine(), start = $('#svContinue');
+  start.hidden = Boolean(song.exercise);
+  start.textContent = nxt === 'all' ? 'Play the whole ' + song.part.toLowerCase() : 'Practise line ' + nxt;
+  start.onclick = () => go(`#/lesson/${nxt}`);
   linesOf(pass.notes).forEach((line, k) => {
     const l = k + 1, done = prog.done(l), stars = prog.stars(l);
     const row = el('button', 'path-row' + (done ? ' done' : '') + (l === nxt ? ' next' : ''));
@@ -499,7 +506,7 @@ function setActions(list) {
   list.forEach(({ label, fn, primary, id, cls }) => {
     const b = el('button', 'btn ' + (primary ? 'primary huge' : 'second') + (cls ? ' ' + cls : ''), label); b.type = 'button';
     if (id) b.id = id;
-    b.addEventListener('click', () => { repeat.cancel(); fn(); }); box.append(b);
+    b.addEventListener('click', () => { $('#lessonOptions').open = false; repeat.cancel(); fn(); }); box.append(b);
   });
 }
 // Repeat until right (owner, 2026-11-23): a take that isn't right yet starts again by itself after a short
@@ -531,6 +538,7 @@ function renderLesson() {
   $$('#steps button').forEach((b) => {
     const s = b.dataset.step, ok = s === 'listen' ? g.heard : s === 'slow' ? g.slow : prog.done(lineNo);
     b.classList.toggle('on', s === step); b.classList.toggle('ok', !!ok);
+    b.setAttribute('aria-pressed', String(s === step));
   });
   // the hint shows on the first few visits of each step only
   const seen = store.get('hint.' + step, 0);
@@ -539,6 +547,7 @@ function renderLesson() {
   $('#stepHint').hidden = !guided && !joinedAfter(lineNo) && seen >= 3;
   store.set('hint.' + step, seen + 1);
   $('#lesson').dataset.step = step;
+  $('#lessonOptions').open = false;
   $('#lesson').classList.remove('showing-result', 'has-real');
   $('#result').hidden = true; say('');
   $('#mic').hidden = true; $('#lane').hidden = step !== 'time'; $('#strip').hidden = step === 'time';
@@ -725,16 +734,16 @@ function renderEar() {
 }
 $('#earBtn').addEventListener('click', () => {
   store.set('byear', !earOn()); renderEar(); renderSay();
+  if (earOn()) stopNoteSpeech();
   if (earOn()) toast('By ear: the line plays first, then find it on your oud. Names are hidden.', 4000);
 });
-// Say notes / eyes-free (owner, 2026-11-28: "eyes free sound good"): in Slowly the phone says each new note's Arabic
-// name, so he can look at the oud instead of the screen. The mic ignores the phone's own voice while it speaks
-// (ignoreUntil, as for "Hear it"). Not with By ear (that hides the names on purpose).
+// Spoken note names are part of the offline app. Ignore the speaker through the mic.
 const sayOn = () => store.get('sayNotes', false);
 function renderSay() {
-  const b = $('#sayBtn'); b.hidden = step !== 'slow' || !('speechSynthesis' in window);
+  const b = $('#sayBtn'); b.hidden = step !== 'slow';
   b.classList.toggle('on', sayOn()); b.setAttribute('aria-pressed', String(sayOn()));
   b.textContent = `Say notes: ${sayOn() ? 'on' : 'off'}`;
+  if (step === 'slow' && sayOn() && !earOn()) loadNoteCues(audioCtx()).catch(() => {});
 }
 $('#sayBtn').addEventListener('click', () => {
   store.set('sayNotes', !sayOn()); renderSay();
@@ -743,46 +752,58 @@ $('#sayBtn').addEventListener('click', () => {
     sayNote(practice.active ? practice.list[practice.wi] : waitGroups()[0]);
   } else stopNoteSpeech();
 });
-let currentSpeech = null, speechTimer = 0;
+let currentSpeech = null;
 function stopNoteSpeech() {
-  clearTimeout(speechTimer);
-  if (!currentSpeech) return;
+  const cue = currentSpeech;
   currentSpeech = null;
-  speechSynthesis.cancel();
+  if (!cue) return;
+  clearTimeout(cue.timer);
+  cue.source?.stop();
 }
-function sayNote(n) {
-  if (!sayOn() || earOn() || !n || !('speechSynthesis' in window)) return;
+async function sayNote(n) {
+  if (!sayOn() || earOn() || !n) return;
+  const range = noteCue(n.name);
+  if (!range) return;
   stopNoteSpeech();
-  const voice = speechSynthesis.getVoices().find(v => /^ar/i.test(v.lang));
-  const utterance = new SpeechSynthesisUtterance(voice ? n.ar : (n.name || n.ar));
-  utterance.rate = 0.86;
-  utterance.lang = voice?.lang || 'en-US';
-  if (voice) utterance.voice = voice;
-  currentSpeech = utterance;     // keep the JS utterance alive through the browser's asynchronous callbacks
-  practice.speechUntil = listener.now() + 0.95;
-  const finished = (fallback = false) => {
-    if (currentSpeech !== utterance) return;
-    clearTimeout(speechTimer);
-    currentSpeech = null;
-    if (fallback) {
-      speechSynthesis.cancel();
-      practice.speechUntil = listener.now() + 0.85;
-      playNote(n.midi, 0, 0.6);
-      toast('Voice unavailable. Playing the pitch instead.');
-    } else practice.speechUntil = listener.now() + 0.12;
-  };
-  utterance.onstart = () => {
-    clearTimeout(speechTimer);
-    speechTimer = setTimeout(() => finished(), 3000);
-  };
-  utterance.onend = () => finished();
-  utterance.onerror = () => finished(true);
-  speechTimer = setTimeout(() => finished(true), 1100);
+  const ac = audioCtx(), cue = { source: null, timer: 0 };
+  currentSpeech = cue;
+  function finish() {
+    if (currentSpeech !== cue) return;
+    stopNoteSpeech();
+    practice.speechUntil = listener.now() + 0.12;
+  }
+  function unavailable() {
+    if (currentSpeech !== cue) return;
+    finish();
+    toast('Spoken notes unavailable. Reopen Oud Coach and try again.');
+  }
+  cue.timer = setTimeout(unavailable, 2300);
   try {
-    if (speechSynthesis.paused) speechSynthesis.resume();
-    speechSynthesis.speak(utterance);
-  } catch (_) { finished(true); }
+    const resumed = ac.state === 'running' ? Promise.resolve() : ac.resume();
+    const [bank] = await Promise.all([loadNoteCues(ac), resumed]);
+    if (currentSpeech !== cue) return;
+    if (ac.state !== 'running') throw new Error('Audio is paused');
+    const [start, duration] = range, source = ac.createBufferSource();
+    source.buffer = bank;
+    source.connect(ac.destination);
+    source.onended = () => { source.disconnect(); finish(); };
+    source.start(0, start, duration);
+    cue.source = source;
+    clearTimeout(cue.timer);
+    cue.timer = setTimeout(finish, (duration + 0.25) * 1000);
+  } catch (_) { unavailable(); }
 }
+
+const lessonOptions = $('#lessonOptions');
+lessonOptions.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && lessonOptions.open) {
+    lessonOptions.open = false;
+    lessonOptions.querySelector('summary').focus();
+  }
+});
+document.addEventListener('pointerdown', e => {
+  if (lessonOptions.open && !lessonOptions.contains(e.target)) lessonOptions.open = false;
+});
 
 function waitGroups() {
   const groups = groupsOf(sectionNotes().filter(n => !n.grace));
@@ -793,6 +814,7 @@ function renderSpeeds() {
   seg.hidden = step === 'slow';
   const opts = step === 'listen' ? [0.5, 0.75, 1] : TIME_SPEEDS;
   const cur = step === 'listen' ? listenSpeed : timeSpeed;
+  $('#lessonOptionsLabel').textContent = step === 'slow' ? 'Options' : 'Options · ' + pct(cur);
   seg.append(el('span', 'seg-label', 'Speed'));
   opts.forEach((v) => {
     const b = el('button', v === cur ? 'on' : '', pct(v)); b.type = 'button';
@@ -1054,23 +1076,31 @@ function renderDroneBtn() {
 }
 debug.listener = listener; debug.coach = coach;   // read by tools/lab/coach_test.cjs
 const pitchOk = (midi, n) => !!pitchMatch(midi, n);
+let heardCandidate = null, heardAt = -Infinity, heardShown = '', meterTimer = 0;
+function resetMicLabel() {
+  heardCandidate = null; heardAt = -Infinity; heardShown = '';
+  $('#hear').textContent = '—';
+  $('#mic').classList.remove('hearing');
+  clearTimeout(meterTimer);
+}
 function micMeter(f) {
   const v = Math.max(0, Math.min(1, (f.db + 70) / 45));
   $('#lvl').style.width = `${Math.round(v * 100)}%`;
-  // "I hear" (owner, 2026-11-28: "not smooth or clean"): the note heard most in the last 150 ms, changed at most 3 times
-  // a second; when the sound stops it dims instead of jumping to "—". Display only.
-  if (f.f0 > 0 && f.conf > 0.8 && f.db > -55) {
-    const now = performance.now(), raw = hzToMidi(f.f0), H = micMeter.hist || (micMeter.hist = []);
-    H.push([now, raw]); while (H.length && now - H[0][0] > 150) H.shift();
-    if (now - (micMeter.at || 0) > 330) {
-      const bins = {}; for (const [, x] of H) (bins[Math.round(x * 2) / 2] ||= []).push(x);
-      const top = Object.values(bins).sort((a, c) => c.length - a.length)[0];
-      const html = heardName(median(top));
-      if (html !== micMeter.shown) { $('#hear').innerHTML = html; micMeter.shown = html; }
-      micMeter.at = now;
+  if (f.f0 > 0 && f.conf > 0.8 && f.db > -55 && !currentSpeech && f.t >= Math.max(practice.speechUntil, practice.ignoreUntil)) {
+    const note = heardName(hzToMidi(f.f0));
+    if (heardCandidate?.note !== note || f.t - heardCandidate.last > 0.09)
+      heardCandidate = { note, start: f.t };
+    heardCandidate.last = f.t;
+    if (f.t - heardCandidate.start >= 0.18) {
+      if (heardShown !== note && f.t - heardAt >= 0.45) {
+        $('#hear').innerHTML = note; heardShown = note; heardAt = f.t;
+      }
+      if (heardShown === note) {
+        $('#mic').classList.add('hearing');
+        clearTimeout(meterTimer);
+        meterTimer = setTimeout(() => $('#mic').classList.remove('hearing'), 750);
+      }
     }
-    $('#mic').classList.add('hearing');
-    clearTimeout(micMeter.h); micMeter.h = setTimeout(() => $('#mic').classList.remove('hearing'), 700);
   }
   coachDot(f);
 }
@@ -1099,15 +1129,14 @@ function songBeat(notes) {
 
 const practice = {
   mode: null, active: false, starting: false, finishing: false, gen: 0,
-  async start(mode) {
+  async start(mode, { reconnecting = false, loopRestart = false } = {}) {
     if (this.active) { this.stop(false, true); return; }
     if (this.starting || this.finishing) return;
     player.stop(); real.stop();
     this.speechUntil = 0;
     const speakFirst = mode === 'wait' && sayOn() && !earOn();
-    // Speak the actual first note on the Start tap. Safari may ignore a silent unlock or a later call.
+    // Resume audio on the Start tap so the first spoken note can play on Safari.
     if (speakFirst) {
-      audioCtx().resume().catch(() => {});
       sayNote(waitGroups()[0]);
     }
     this.mode = mode;
@@ -1124,15 +1153,25 @@ const practice = {
       return;
     } finally { if (gen === this.gen) this.starting = false; }
     this.active = true; this.played = []; this.waitMistakes = []; this.ignoreUntil = 0;
+    if (listener.stream !== previousStream) resetMicLabel();
     if (listener.stream !== previousStream || mode !== 'wait') this.lastOk = null;
     this.lastBad = null; this.fastPassed = 0;
     this.startedAt = Date.now(); this.audioT0 = listener.now();
     this.recorder = new Recorder(listener.stream); this.recorder.start();
     $('#mic').hidden = false; $('#lesson').classList.add('practising');
     listener.onLost = async () => {
-      const gen = this.gen + 1;
-      await this.stop(false, true);
-      if (gen === this.gen && !$('#lesson').hidden) say('Microphone disconnected. Tap Start to reconnect.', 'warn');
+      const stopped = this.gen + 1;
+      await this.stop(true, true);
+      if (stopped !== this.gen || $('#lesson').hidden || document.hidden) return;
+      if (!reconnecting) {
+        this.stopButton();
+        say('Reconnecting microphone…', 'warn');
+        await this.start(mode, { reconnecting: true });
+        if (this.gen !== stopped + 1 || $('#lesson').hidden) return;
+        if (this.active) { say('Microphone reconnected. Start this line again.', 'good'); return; }
+      }
+      if (mode === 'wait') lessonSlow(); else { lessonTime.chosen = true; lessonTime(); }
+      say('Microphone disconnected. Tap Start to reconnect.', 'warn');
     };
     listener.onFrame = micMeter;
     listener.onNote = (n) => {
@@ -1147,7 +1186,7 @@ const practice = {
       const wantM = this.list && this.list[this.wi] ? this.list[this.wi].midi : null;
       if (mode === 'wait' && this.active && !currentSpeech && n.t >= Math.max(this.ignoreUntil, this.speechUntil) && !coach.drone.fake(n, wantM)) this.waitNote(n);
     };
-    if (mode === 'wait') this.startWait(speakFirst); else this.startAlong();
+    if (mode === 'wait') this.startWait(speakFirst); else this.startAlong(loopRestart);
   },
   // cancelled = the player pressed Stop: nothing is scored or saved
   async stop(silent = false, cancelled = false) {
@@ -1194,6 +1233,17 @@ const practice = {
   // ---- slowly: wait for each note
   startWait(spokeFirst = false) {
     this.list = waitGroups();
+    this.decorations = new Map();
+    const written = soundNotes();
+    for (let i = 0, pos = 0; i < this.list.length; i++) {
+      const group = this.list[i], previous = this.list[i - 1]?.notes.at(-1);
+      const optional = [];
+      while (pos < written.length && written[pos].t < group.t) {
+        const note = written[pos++];
+        if (note.grace && (!previous || note.t > previous.t)) optional.push(note.midi);
+      }
+      if (optional.length) this.decorations.set(group.t, optional);
+    }
     this.wi = 0; this.errors = 0; this.skipped = 0; this.okTimes = []; this.left = needPicks(this.list[0]); this.complete = false; this.missHere = 0; this.saidWi = spokeFirst ? 0 : -1;
     renderStrip(this.list, { quiet: true });
     this.stepWait();
@@ -1230,8 +1280,8 @@ const practice = {
     const n = this.list[this.wi]; if (!n || p.legato) return;
     const previousPick = this.lastOk?.pick;
     if (previousPick && p.t > previousPick.t + 0.05 && p.t < previousPick.t + 0.6 &&
-        p.lvl != null && p.lvl < 0.3 && p.rise != null && previousPick.rise > 0 &&
-        p.rise < 0.6 * previousPick.rise &&
+        p.lvl != null && p.lvl < (p.weak && p.rise < 6 ? 1 : 0.3) &&
+        p.rise != null && previousPick.rise > 0 && p.rise < 0.6 * previousPick.rise &&
         [0, 12, -12, 19.02, -19.02, 24, -24].some(delta => Math.abs(p.midi - previousPick.midi - delta) < 0.6)) return;
     if (p.weak) {
       if (!pitchMatch(p.midi, n)) return;
@@ -1242,6 +1292,8 @@ const practice = {
       if (p.t - last > 0.45 && this.played.some((q) => p.t - q.t < 1.5 && Math.abs(q.midi - p.midi) < 0.6)) return;
     }
     const d = p.midi - n.midi, how = pitchMatch(p.midi, n);
+    // A written decoration before this target can sound like a later melody pick.
+    if (!how && this.decorations?.get(n.t)?.some(midi => Math.abs(midi - p.midi) < 0.4)) return;
     // the note just played right, heard again within half a second: it is still ringing, not a mistake
     const prev = this.lastOk;
     if (!how && prev && p.t - prev.t < 0.5 && pitchMatch(p.midi, prev.n)) return;
@@ -1344,12 +1396,13 @@ const practice = {
   },
 
   // ---- in time: count-in at the song's beat, notes slide to the line, judged live and at the end
-  startAlong() {
+  startAlong(loopRestart) {
     const ac = audioCtx(), speed = timeSpeed, notes = sectionNotes(), groups = groupsOf(notes);
     lane.build(groups);
-    const beat = songBeat(notes) / speed, t0 = ac.currentTime + 0.3;
-    for (let k = 0; k < 3; k++) click(t0 + k * beat, k === 0);
-    this.alongStart = t0 + 3 * beat; this.alongSpeed = speed; this.groups = groups; this.base = notes[0].t;
+    const beat = songBeat(notes) / speed, count = loopRestart ? 0 : 3;
+    const t0 = ac.currentTime + (loopRestart ? 0.08 : 0.3);
+    for (let k = 0; k < count; k++) click(t0 + k * beat, k === 0);
+    this.alongStart = t0 + count * beat; this.alongSpeed = speed; this.groups = groups; this.base = notes[0].t;
     const end = notes[notes.length - 1].t + Math.min(1, notes[notes.length - 1].dur);
     this.alongEnd = this.alongStart + (end - this.base) / speed;
     this.stopButton();
@@ -1360,7 +1413,7 @@ const practice = {
       const nowReal = ac.currentTime - this.alongStart, nowRef = nowReal * speed + this.base;
       lane.update(nowRef);
       if (nowReal < 0) {
-        $('#countIn').textContent = String(Math.min(3, Math.ceil(-nowReal / beat)));
+        $('#countIn').textContent = count ? String(Math.min(count, Math.ceil(-nowReal / beat))) : '';
       } else {
         $('#countIn').textContent = '';
         // the big card shows the note coming to the line next (or the one sounding right now)
@@ -1396,7 +1449,7 @@ const practice = {
     const played = this.played.filter((p) => p.t > this.alongStart - 0.5 && p.t < this.alongEnd + 0.35);
     if (!played.length) {
       lessonTime.chosen = true; lessonTime();
-      if (loopOn()) this.start('along');
+      if (loopOn()) this.start('along', { loopRestart: true });
       else say('No notes heard. Play a little louder or closer to the phone.', 'warn');
       return;
     }
@@ -1430,7 +1483,9 @@ const practice = {
     const endLine = joined ? joined + 1 : lineNo;
     const nl = nextJoin || (lineNo === 'all' ? null : endLine < lineCount() ? endLine + 1 : 'all');
     const toNext = () => go(`#/lesson/${nl}/listen`, true);
-    const again = (sp) => () => { timeSpeed = sp; lessonTime.chosen = true; renderLesson(); practice.start('along'); };
+    const again = (sp, loopRestart = false) => () => {
+      timeSpeed = sp; lessonTime.chosen = true; renderLesson(); practice.start('along', { loopRestart });
+    };
     if (guideResult(clean, again(slowerThan(speed)))) return;
     if (clean && nextJoin) acts.push({ label: lineLabel(nextJoin) + ' ›', primary: true, fn: toNext });
     else if (clean && speed < 1) acts.push({ label: `Faster: ${pct(fasterThan(speed))} ›`, primary: true, fn: again(fasterThan(speed)) });
@@ -1442,7 +1497,7 @@ const practice = {
     if (clean && !nextJoin && speed < 1 && nl) acts.push({ label: `${lineLabel(nl)} ›`, fn: toNext });
     setActions(acts.slice(0, 2));
     $('#actions .primary').id = 'mainBtn';
-    if (loopOn()) again(clean ? fasterThan(speed) : speed)();
+    if (loopOn()) again(clean ? fasterThan(speed) : speed, true)();
     else if (!clean) repeat.start(again(speed));
   },
 };
@@ -1893,7 +1948,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-11-28.11';
+const BUILD = '2026-11-29.1';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

@@ -44,7 +44,7 @@ Hand-pick or guess a note; add an unsure one; move, rename or delete a written n
 the song it is scored on; write tremolo stroke by stroke (owner: "so bad"); count a test as unseen after looking at it.
 
 ## Known limits (honest)
-- Tremolo is not handled: one recorded tremolo per tremolo note is the plan (Record my oud has the takes, 2026-11-28).
+- Tremolo is not handled: one recorded tremolo per tremolo note is the plan. Record my oud has prompts for two sample pitches. The owner confirmed on 2026-11-29 that he has yet to record those samples.
 - If the decorations are PLAYED during Slowly, the fast-note pass-over can jump ahead (TODO.md); they are not asked.
 - Not yet proven on a player it has never seen; each new upload is checked by the gate and his ear.
 - A drone (an open string kept sounding) makes pyin disagree: fewer notes named, not wrong ones.

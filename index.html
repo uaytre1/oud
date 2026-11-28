@@ -22,9 +22,16 @@
   <header class="bar bar-quiet"><div class="brand">Oud Coach</div>
     <button class="icon-btn" id="goSettingsTop" type="button" aria-label="Settings"><svg class="gear" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></header>
   <div class="wrap home-wrap">
-    <div id="homeHero" class="hero"></div>
-    <button class="btn primary huge home-go" id="goPath" type="button">Start Today’s Lesson</button>
-    <button class="btn ghost-b wide" id="goCoursePath" type="button">View the full learning path</button>
+    <div class="hero today-hero">
+      <h1>Today’s Lesson</h1>
+      <p id="homeLessonGoal"></p>
+      <div class="home-next">
+        <span id="homeLessonProgress" class="hero-progress"></span>
+        <strong id="homeLessonNext"></strong>
+      </div>
+      <button class="btn primary huge home-go" id="goPath" type="button">Start Today’s Lesson</button>
+    </div>
+    <button class="btn ghost wide" id="goCoursePath" type="button">View the full learning path</button>
   </div>
 </section>
 
@@ -164,6 +171,7 @@
     <button class="icon-btn" data-gear type="button" aria-label="Settings">⚙︎</button></header>
   <div class="wrap">
     <p class="sub" id="svSub"></p>
+    <button class="btn primary wide song-continue" id="svContinue" type="button" hidden></button>
     <div class="maqam-card" id="maqamCard"></div>
     <button class="row-btn ec-entry" id="svWatch" type="button" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><polygon points="10,9 16,12 10,15" fill="currentColor" stroke="none"/></svg><span><b>Watch real player</b><small id="svWatchSub">Live notes &amp; fingers on top in exact time</small></span><i>›</i></button>
     <button class="row-btn ec-entry" id="svEcho" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 8-8M7.5 12a4.5 4.5 0 0 1 4.5-4.5"/><path d="M20 12a8 8 0 0 1-8 8M16.5 12a4.5 4.5 0 0 1-4.5 4.5"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/></svg><span><b>Learn it by ear</b><small>Call and response: hear a phrase, play it back</small></span><i>›</i></button>
@@ -186,12 +194,28 @@
     <div class="bar-title" id="lsTitle"></div>
     <button class="icon-btn" data-gear type="button" aria-label="Settings">⚙︎</button></header>
   <div class="wrap lesson-wrap">
-    <div class="steps" id="steps" role="tablist">
+    <div class="steps" id="steps" role="group" aria-label="Practice mode">
       <button data-step="listen" type="button"><i>1</i>Listen</button>
       <button data-step="slow" type="button"><i>2</i>Slowly</button>
       <button data-step="time" type="button"><i>3</i>In time</button>
     </div>
     <p class="step-hint" id="stepHint"></p>
+    <div class="lesson-toolbar">
+      <button class="loop-btn" id="loopBtn" type="button" aria-pressed="false" hidden>↻ Loop off</button>
+      <details id="lessonOptions" class="lesson-options">
+        <summary><span id="lessonOptionsLabel">Options</span></summary>
+        <div class="lesson-panel">
+          <div class="seg speeds" id="speedSeg"></div>
+          <div class="toggles">
+            <button class="loop-btn" id="myOudBtn" type="button" hidden>My oud</button>
+            <button class="loop-btn" id="realBtn" type="button" hidden>Real player</button>
+            <button class="loop-btn" id="earBtn" type="button" aria-pressed="false" hidden>By ear: off</button>
+            <button class="loop-btn" id="sayBtn" type="button" aria-pressed="false" hidden>Say notes: off</button>
+            <button class="loop-btn" id="droneBtn" type="button" aria-pressed="false" hidden>Drone: off</button>
+          </div>
+        </div>
+      </details>
+    </div>
     <div class="real-stage" id="realStage" hidden>
       <video id="realVideo" playsinline webkit-playsinline preload="auto"></video>
       <div class="real-hud" id="realHud">
@@ -213,12 +237,6 @@
       <div class="big-next" id="bigNext"></div>
     </div>
     <div class="strip" id="strip"></div>
-    <div class="seg speeds" id="speedSeg"></div>
-    <div class="toggles"><button class="loop-btn" id="myOudBtn" type="button" hidden>My oud</button><button class="loop-btn" id="realBtn" type="button" hidden>Real player</button>
-      <button class="loop-btn" id="loopBtn" type="button" aria-pressed="false" hidden>↻ Loop off</button>
-      <button class="loop-btn" id="earBtn" type="button" aria-pressed="false" hidden>By ear: off</button>
-      <button class="loop-btn" id="sayBtn" type="button" aria-pressed="false" hidden>Say notes: off</button>
-      <button class="loop-btn" id="droneBtn" type="button" aria-pressed="false" hidden>Drone: off</button></div>
     <div class="result" id="result" hidden></div>
     <div class="actions" id="actions"></div>
   </div>
@@ -229,10 +247,12 @@
   <header class="bar"><button class="icon-btn" data-back type="button" aria-label="Back">‹</button>
     <div class="bar-title">Today’s Lesson</div><span class="icon-btn"></span></header>
   <div class="wrap">
-    <p class="sub" id="dailySub"></p>
     <label class="set-row lesson-goal" id="goalPicker"><span>Song goal</span><select id="dailySong"></select></label>
-    <div id="dailyList"></div>
-    <button class="btn primary huge wide" id="dailyStart" type="button">Start lesson</button>
+    <p class="sub" id="dailySub"></p>
+    <ol id="dailyList"></ol>
+    <div class="actions daily-actions">
+      <button class="btn primary huge wide" id="dailyStart" type="button">Start lesson</button>
+    </div>
   </div>
 </section>
 

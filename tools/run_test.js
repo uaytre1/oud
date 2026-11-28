@@ -22,6 +22,7 @@ const step = { wait: 'slow', along: 'time' }[step0] || step0;
   await p.goto(`http://localhost:8765/#/lesson/${line}/${step}`);
   await p.waitForTimeout(400);
   if (step === 'time' && process.env.SPEED) {
+    await p.click('#lessonOptions summary');
     await p.click(`#speedSeg button:text-is("${Math.round(+process.env.SPEED * 100)}%")`);
   }
   await p.click('#mainBtn');

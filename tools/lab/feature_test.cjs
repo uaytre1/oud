@@ -103,6 +103,7 @@ async function page(b, wav, seed) {
   // Start, and again after Loop restarts the line. 100% speed so one round fits in the wait.
   b = await launch(right); ({ ctx, p, errs } = await page(b, right, { ...seed, repeat: true }));
   await p.goto(base + '#/lesson/1/time'); await p.waitForTimeout(500);
+  await p.click('#lessonOptions summary');
   await p.click('#speedSeg button:has-text("100%")');
   const x0 = () => p.evaluate(() => parseFloat((document.querySelector('#lane .lchip').style.transform.match(/-?[\d.]+/) || [0])[0]));
   await p.click('#mainBtn'); await p.waitForTimeout(500); const a0 = await x0();

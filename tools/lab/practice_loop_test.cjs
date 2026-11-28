@@ -24,19 +24,24 @@ async function main() {
         testMicCalls++;
         return open(constraints);
       };
-      speechSynthesis.getVoices = () => [];
-      speechSynthesis.speak = utterance => {
-        testSpoken.push({ text: utterance.text, micCalls: testMicCalls });
-        setTimeout(() => { utterance.onstart?.(); utterance.onend?.(); }, 25);
+      const start = AudioBufferSourceNode.prototype.start;
+      AudioBufferSourceNode.prototype.start = function (when, offset, duration) {
+        if (duration && this.buffer?.duration > 16) {
+          testSpoken.push({ offset, duration, state: this.context.state });
+        }
+        return start.call(this, when, offset, duration);
       };
-      speechSynthesis.cancel = () => {};
     });
     await page.goto('http://localhost:' + (process.argv[2] || '8765') + '/#/lesson/1/slow');
     await page.click('#mainBtn');
     await page.waitForFunction(() => __coach.practice.active);
-    const first = await page.evaluate(() => testSpoken[0]);
-    assert.ok(first.text.trim());
-    assert.equal(first.micCalls, 0, 'The first audible utterance must precede requesting microphone access.');
+    await page.waitForFunction(() => testSpoken.length);
+    const first = await page.evaluate(async () => {
+      const { noteCue } = await import('./js/note-cues.js');
+      return [testSpoken[0], noteCue(__coach.practice.list[0].name)];
+    });
+    assert.deepEqual([first[0].offset, first[0].duration], first[1]);
+    assert.equal(first[0].state, 'running', 'The first cue is played through the running audio context.');
     await page.evaluate(() => { window.firstTrack = __coach.listener.stream.getAudioTracks()[0]; });
     const repeats = await page.evaluate(() => {
       const practice = __coach.practice;
@@ -46,6 +51,7 @@ async function main() {
       const midi = practice.list[group].midi;
       practice.waitNote({ t: 3, midi, rise: 20, lvl: 8 });
       practice.waitNote({ t: 3.28, midi, rise: 7, lvl: 0.1 });
+      practice.waitNote({ t: 3.34, midi, rise: 3, lvl: 0.6, weak: true });
       const afterRing = practice.wi;
       practice.waitNote({ t: 3.42, midi, rise: 7, lvl: 2.3 });
       return { group, afterRing, afterPick: practice.wi };
@@ -61,22 +67,27 @@ async function main() {
     await page.waitForFunction(() => __coach.practice.active && __coach.practice.wi === 0, null, { timeout: 1000 });
     const restart = await page.evaluate(() => ({
       sameTrack: firstTrack === __coach.listener.stream.getAudioTracks()[0],
-      calls: testMicCalls, countdown: !!document.querySelector('#againIn'), cues: testSpoken.length,
+      calls: testMicCalls, countdown: !!document.querySelector('#againIn'),
     }));
     assert.equal(restart.sameTrack, true);
     assert.equal(restart.calls, 1);
     assert.equal(restart.countdown, false);
-    assert.ok(restart.cues >= 3);
     await page.evaluate(() => firstTrack.dispatchEvent(new Event('ended')));
-    await page.waitForFunction(() => document.querySelector('#msg').textContent.includes('Tap Start'));
+    await page.waitForFunction(() => __coach.practice.active && testMicCalls === 2 &&
+      document.querySelector('#msg').textContent.includes('Microphone reconnected'));
+    assert.equal(await page.evaluate(() => __coach.listener.stream.getAudioTracks()[0] === firstTrack), false);
+    await page.evaluate(() => __coach.listener.stream.getAudioTracks()[0].dispatchEvent(new Event('ended')));
+    await page.waitForFunction(() => !__coach.practice.active && document.querySelector('#msg').textContent.includes('Tap Start'));
     await page.click('#mainBtn');
     await page.waitForFunction(() => __coach.practice.active);
-    assert.equal(await page.evaluate(() => testMicCalls), 2, 'User can reconnect after an actual track error.');
+    assert.equal(await page.evaluate(() => testMicCalls), 3, 'A second interruption offers manual reconnect.');
     await page.click('#mainBtn');
     assert.equal(await page.evaluate(() => __coach.listener.running), false, 'Stop releases the microphone.');
     await page.goto('http://localhost:' + (process.argv[2] || '8765') + '/#/lesson/1/time');
     await page.click('#mainBtn');
     await page.waitForFunction(() => __coach.practice.active);
+    assert.ok(await page.evaluate(() => __coach.practice.alongStart - __coach.listener.now() > 1),
+      'The first timed round has a count-in.');
     const timed = await page.evaluate(async () => {
       const { practice, listener, pass } = __coach;
       const track = listener.stream.getAudioTracks()[0];
@@ -88,11 +99,45 @@ async function main() {
     });
     await page.waitForFunction(() => __coach.practice.active);
     assert.equal(timed.sameTrack, true, 'In time also keeps the track between loops.');
+    assert.ok(await page.evaluate(() => __coach.practice.alongStart - __coach.listener.now() < 0.25),
+      'The next loop has no three-beat count-in.');
     assert.equal(await page.evaluate(() => testMicCalls), timed.calls);
     assert.ok(await page.evaluate(() => !document.querySelector('#againIn')));
+    const display = await page.evaluate(() => {
+      const frame = (t, midi) => __coach.listener.onFrame({ t, f0: 440 * 2 ** ((midi - 69) / 12), conf: .99, db: -20 });
+      const label = () => document.querySelector('#hear').textContent;
+      for (let i = 0; i <= 14; i++) frame(10 + i * .03, i % 2 ? 60 : 55);
+      const unstable = label();
+      for (let i = 0; i <= 9; i++) frame(11 + i * .03, 55);
+      const held = label();
+      for (let i = 0; i <= 14; i++) frame(12 + i * .03, i % 2 ? 60 : 55);
+      const stillHeld = label();
+      for (let i = 0; i <= 9; i++) frame(13 + i * .03, 60);
+      return [unstable, held, stillHeld, label()];
+    });
+    assert.deepEqual(display, ['—', 'صول', 'صول', 'دو']);
+    await page.click('#mainBtn');
+    await page.goto('http://localhost:' + (process.argv[2] || '8765') + '/#/songs');
+    await page.locator('.song-card').filter({ hasText: 'Ahib Al-Lail' }).click();
+    await page.locator('#svTitle').waitFor();
+    await page.goto('http://localhost:' + (process.argv[2] || '8765') + '/#/lesson/4/slow');
+    await page.locator('#mainBtn').click();
+    await page.waitForFunction(() => __coach.practice.active);
+    const decoration = await page.evaluate(() => {
+      const p = __coach.practice;
+      const target = p.list.findIndex(group => group.t === 8.399);
+      p.wi = target; p.left = 1;
+      p.waitNote({ t: 10.233, midi: 58, rise: 20, lvl: 12 });
+      const afterDecoration = [p.wi, p.errors];
+      p.waitNote({ t: 10.399, midi: p.list[target].midi, rise: 20, lvl: 12 });
+      return { target, afterDecoration, afterMelody: p.wi };
+    });
+    assert.deepEqual(decoration.afterDecoration, [decoration.target, 0]);
+    assert.equal(decoration.afterMelody, decoration.target + 1);
     await page.click('#mainBtn');
     assert.deepEqual(errors, []);
-    console.log('PASS: speech on Start, ringing and real repeat, instant Slowly and In time loops, one track, reconnect, and Stop.');
+    console.log('PASS: spoken cue, stable note display, optional decoration, ringing guard, same-track loops, automatic and manual reconnect.');
+
   } finally { await browser.close(); }
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });

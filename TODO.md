@@ -289,6 +289,7 @@ Tools
 - [ ] Camera check of posture and pick angle (much later).
 
 ## Done
+- [x] In the 2026-11-29.1 candidate, Slowly ignores an optional pick in front of its expected note. Browser coverage includes the 8.233 s decoration in أحب الليل Solo.
 - [x] Today’s Lesson, adjacent line joins, offline practice and approved My oud listening tracks (2026-11-28).
 - [x] Main notes only switch; More versions section; phone layout polish (2026-11-21).
 - [x] Real recording player with notes in sync; recordings tuned to standard and sent in chat (2026-11-21).
@@ -300,7 +301,5 @@ Tools
 ## From 2026-11-28 (Claude, owner: "make this even more better")
 - Tremolo with a recorded sample: he records tremolo on دو (string 1 open) and لا half-flat (string 2 finger 1),
   4-5 s each; one tremolo note at 7.91 s of أحب الليل swapped for it; blind A/B x5, pass 4 of 5 (Codex's test).
-- Slowly: ignore a heard pick that matches a decoration just before the expected note (the fast-note pass-over
-  jumps ahead today; أحب الليل Solo full render stops at 42/72). `js/app.js` waitNote; regression set after.
 - Learn from his 88 takes: accents, gaps between picks, ringing, tuning drift; test on sessions held out first.
 - His oud in the app (oud-7r4): Codex’s private bank has 52 graded plucks/19 pitches, strings 1–4. Release needs a single build that passes the three strict gates and the browser regression rounds. Strings 5–6 use the synth until approved plucks are available.

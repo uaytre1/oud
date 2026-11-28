@@ -7,6 +7,11 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-29 [codex] iPad practice follow-up and screen review (2026-11-29.1 candidate)
+- Owner: “I don't want the menu to be cramped” and “it keeps changing too fast.” Reviewed 17 screens, active practice and results. Updated the Home, song and lesson areas of `js/app.js` and stylesheet. Added steady pitch labels, offline note cues, one foreground mic retry, and In time loops with only the first count-in.
+- The source confirms a repeated دو around 7.714–8.030 s in أحب الليل Solo. Added a guard for played decorations in Slowly without changing the chart. The app’s full and melody-only renders completed 72/72. The original solo as fake-mic input still stopped at 39/72 on a required repeated دو from 18.390 s. The isolated tremolo sample is still pending.
+- Saved the before/after gallery and audio comparisons under private Support/State. On Chromium, all eight offline spoken cues played in order while the full line completed. Verified microphone recovery, the stable note label, same-track loops, Listen replay and the post-install update prompt. Added the release checklist and version check. Next: use Tap to update on the approved release and confirm speech, mic, echo and Loop on the owner’s iPad.
+
 ## 2026-11-28 [codex] Guided lesson, two-line joins, offline and My oud (2026-11-28.11)
 - Changed home, lesson flow and listening controls in `js/app.js`. Today’s Lesson uses recent practice results, then leads into a chosen song. Adjacent lines play at their original timing and have separate progress. Added three approved My oud listening tracks.
 - Chromium passed the guided path, progression and reload, original line timing, offline seek and microphone, and an update preserving a saved take. The owner confirmed the earlier 28.10 practice fixes on iPad.

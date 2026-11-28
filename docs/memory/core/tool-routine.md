@@ -17,4 +17,6 @@ Read AGENTS.md, STATE.md, and docs/memory/core/handoff.md. Use the dashboard on 
 
 ## At the end of a task
 
+Before publishing, use the checklist in `docs/memory/core/release.md`.
+
 Record the owner’s decision in docs/memory/core/decisions.md and adjust the dashboard. Write one short entry in docs/memory/logs/latest.md describing the change, test result and next action. When the recent log exceeds 10 KB, move complete older entries into the month’s archive. Keep private audio and test renders under Support/State.
