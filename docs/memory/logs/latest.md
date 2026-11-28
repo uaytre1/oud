@@ -7,6 +7,15 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-28 [claude] Naming v8: three witnesses agree = 99.4% right, but only 46% named (not passed)
+- v7 ("which keys start here" + learned drone) FAILED (89.6% right of named) and is rejected. v8
+  (`tools/mirror2/witness_v8.py`): named only when v6, Mirror's pyin and the gate's own 5 dB rise all agree. On all four
+  passes, leave-one-out: 166 of 167 named notes right (99.4%), 46% named; with windows cut to 60 ms 97.6%.
+  The one wrong is a 40 ms note (Player 4 5.300). Coverage mark (85%) not met anywhere; precision 97% met on 3 of 4.
+- Committed locally, NOT pushed (marks not all met). No song or app change. Numbers in mirror2.md.
+- Next: owner decides whether accuracy-first (few but right) is what he wants; if yes, run v8 on the أحب الليل
+  extra picks and make one A/B clip.
+
 ## 2026-11-28 [claude] Naming v6 debugging: the sound holds more than the tune note (no fix passes)
 - Systematic debugging (skill), scripts in `tools/mirror2/v6diag/`. Tested two causes one at a time (peak weights by
   energy; window at the real attack): both lower the scores (table in mirror2.md). Root cause found instead: the answer

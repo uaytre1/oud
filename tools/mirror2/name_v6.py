@@ -34,6 +34,7 @@ def peaks(t, g):
 # Switches (2026-11-28 debugging, defaults = the kill test as run): WEXP = peak weight exponent on new power (0.25 =
 # fourth root, as run; 1 = energy); ANCHOR=attack puts the window at the real attack (largest broadband energy rise
 # within 60 ms of the written time, never closer than 30 ms to the written neighbours) instead of the written time.
+# CAP = longest gap (s) the window may use, to test notes as short as fast extras (default: no cap).
 WEXP = float(os.environ.get('WEXP', '0.25'))
 def attack(i):
     t = W[i][0]; lo = max(-0.06, (W[i - 1][0] - t + 0.03) if i else -0.06); hi = min(0.06, (W[i + 1][0] - t - 0.03) if i + 1 < len(W) else 0.06)
@@ -44,7 +45,7 @@ def attack(i):
     return t + bt
 TA = [attack(i) for i in range(len(W))] if os.environ.get('ANCHOR') == 'attack' else [t for t, _ in W]
 def peaks_w(i):
-    f, w = peaks(TA[i], (TA[i + 1] if i + 1 < len(W) else TA[i] + 0.3) - TA[i]); return f, w ** (WEXP / 0.25)
+    f, w = peaks(TA[i], min(float(os.environ.get('CAP', '9')), (TA[i + 1] if i + 1 < len(W) else TA[i] + 0.3) - TA[i])); return f, w ** (WEXP / 0.25)
 PK = [peaks_w(i) for i in range(len(W))]
 def f0_near(f, w, F, tol):   # weighted median of f/k over peaks within tol cents of a harmonic of F
     if len(f) == 0: return np.nan

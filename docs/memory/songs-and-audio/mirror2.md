@@ -309,6 +309,33 @@ of the named notes with 85% or more named; octave-only errors counted apart. Hon
 now been looked at, so a fourth (حب من تحب Player 2's tuned file is not in the repo; or the owner's next upload) is
 needed for a check on a recording never used.
 
+## v7 and v8 (Opus, 2026-11-28): three witnesses must agree: 99.4% right, but only 46% named
+- **v7 (`tools/mirror2/name_v7.py`, "does each key start here" + learned drone + abstain): FAILED.** Presence limit set
+  on the other recordings fell to its floor (0.30); named 192 of 365 = 52.6%, right 89.6% of named; it took دو and فا
+  as the Solo's "drone" and then named دو notes wrong. Rejected.
+- **v8 (`tools/mirror2/witness_v8.py`): a note is named only if three independent witnesses agree**, else unsure (not
+  added): (1) v6 exact partials + sieve; (2) Mirror's own pyin (30 ms after the pick to the next pick, max 120 ms);
+  (3) the gate's own physics (the CQT `level`/`rise1` of `tools/verify_version.py`): the agreed name's own pitch rises
+  5.0 dB (the song standard's normal bar) from before the pick to after it (to the next pick, max 100 ms). A drone, the
+  note before or its octave was already ringing, so it does not rise and is not named. No number fitted on these songs.
+  Leave-one-out on the written notes (`CAP` = longest window, 0.06 s stands in for fast notes):
+| | v6 alone | v6 + pyin agree: named / right | + gate rise 5 dB: named / right (CAP 0.12) | same, CAP 0.06 |
+|---|---|---|---|---|
+| حب إيه Player 4 (43) | 83.7% | 88.4% / 89.5% | 53.5% / **95.7%** (22 of 23) | 51.2% / 95.5% |
+| أحب الليل Solo (119) | 92.4% | 90.8% / 99.1% | 63.9% / **100%** (76 of 76) | 62.2% / 97.3% |
+| حب من تحب Player 1 p1 (111) | 88.3% | 55.9% / 95.2% | 33.3% / **100%** (37 of 37) | 36.9% / 97.6% |
+| حب من تحب Player 1 p2 (92) | 92.4% | 56.5% / 96.2% | 33.7% / **100%** (31 of 31) | 34.8% / 100% |
+  **All four, CAP 0.12: 166 of 167 named notes right (99.4%), 46% of the notes named; CAP 0.06: 165 of 169 (97.6%).**
+  The one wrong (CAP 0.12): Player 4 5.300 لا named سي: a 40 ms note, the سي 40 ms later leaks into the CQT (its low
+  filters are about 70 ms long). With 3.5 dB instead of 5.0: more named (P4 23, Solo 80, p1 40, p2 36) but wrong ones
+  come in at rises of 3.6-4.2 dB (Solo 23.642, p2 7.778), so 5.0 stays.
+  **Against the marks:** precision 97% on each song: met on 3 of 4 (Player 4 95.7%, one note); named 85%: NOT met
+  anywhere (33-64%). So by the agreed rule this is not passed and not pushed. pyin is weak on حب من تحب (the open ري
+  drone), which is why fewer notes are named there; that costs notes, not accuracy.
+  **Honest limits:** all three recordings have been looked at during design (no unused recording); the written notes are
+  partly pyin's own work (so witness 2 agrees with the key by construction on Player 4 and Solo); extras are softer and
+  shorter than the written notes, so their coverage will be lower still. Not yet run on the extra picks.
+
 ## Stage 0: the answer key (do this before any detector work)
 - K1 **Echo set:** the 192 single plucks. Truth: exactly one pick each. Score: false picks per pluck (now 1.17).
 - K2 **Known picks:** (a) built from his plucks at known times with `tools/lab/oud/engine2.py`: gaps 250, 150, 100, 70 ms;
