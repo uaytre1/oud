@@ -1,0 +1,36 @@
+{
+ "version": "ahib-al-lail solo",
+ "made": "2026-11-28",
+ "by": "Claude (desktop), Codex review",
+ "method": "tools/mirror2/real_v5.py (find + verify extra picks), tools/mirror2/name_v8.py extras (rule A: sieve = pyin and that key rises 5 dB)",
+ "rule": "the 119 written notes stay unchanged; only these additions, after the owner hears the A/B; few but right (owner, 2026-11-28)",
+ "gate": "with the additions: verify_version.py --strict PASS at --rise 5.0 (121 of 122, 99%) and 3.5 (100%), as the version now",
+ "add": [
+  [
+   8.233,
+   "si",
+   4,
+   "g"
+  ],
+  [
+   14.128,
+   "si",
+   5,
+   "g"
+  ],
+  [
+   21.763,
+   "sol",
+   8,
+   "g"
+  ]
+ ],
+ "add_flag_note": "'g' proposed: heard in playback, not asked in Slowly (decoration); the owner decides",
+ "left_out": {
+  "unsure": 40,
+  "same note again (tremolo or re-pick)": 11,
+  "named but the same as the note before (re-pick, inside the 7.23-7.53 do tremolo)": [
+   7.529
+  ]
+ }
+}

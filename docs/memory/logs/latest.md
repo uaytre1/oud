@@ -7,6 +7,15 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-28 [claude] v8 on the أحب الليل Solo extras: 3 notes proposed, gate PASS, A/B clip sent
+- Owner: "few but right". 55 verified extra picks: 3 qualify (8.233 سي, 14.128 سي, 21.763 صول); 7.529 دو left out
+  (a stroke of the دو tremolo). Candidate `tools/candidates/ahib-al-lail-solo-v8-extras.json`; gate --strict PASS with
+  them (99% at 5.0, 100% at 3.5). `tools/lab/spot_render.cjs`: same random room for every render (fair A/B).
+- Clip checked by measurement (renders identical except the added notes; pitch class right). Not on his iPhone.
+  No song or app change; not pushed (7 local commits).
+- Next: his verdict on the clip; on yes, read fable-method.md + song-standard.md, write the 3 notes into
+  js/songs/ahib-al-lail.js, gate --strict, Slowly 3x, bump BUILD + version.json, push.
+
 ## 2026-11-28 [claude] Naming v8, takes re-scored (owner's yes): 98.9% right, 67% named
 - Fixed two test faults (pitch compare; candidates = the whole version's keys), method unchanged. His Slowly takes:
   87 of 88 named notes right (98.9%), 67% named. Songs and plucks unchanged (95.5-100%). Named-85% mark met nowhere,

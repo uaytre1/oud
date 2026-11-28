@@ -33,6 +33,7 @@ async function main() {
       // Warm the same baseline voices in the same order before mixing any new pitches.
       for (const midi of new Set(notes.map(n => n.midi))) oudBuffer(midi);
       const one = async (add) => {
+        seed = 1873;   // the same room for every render, so an A/B differs only by the added notes (2026-11-28)
         const rendered = await renderOffline([...notes, ...add].sort((a, b) => a.t - b.t), 1);
         const bytes = new Blob([rendered.getChannelData(0)]);
         const data = await new Promise(resolve => {

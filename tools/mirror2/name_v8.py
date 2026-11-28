@@ -11,6 +11,7 @@
 # Front ends: song <tuned audio> <start> <dur> <notes .json | song .js:version[:pass]>
 #             plucks <unzipped pluck folder>          (single plucks, key from string + fret)
 #             takes <unzipped takes folder> <expected.json from tools/mirror2/take_expected.mjs>
+#             extras <tuned audio> <start> <dur> <song .js:version[:pass]> <extras.json from real_v5.py>  (name extra picks)
 # Output: one JSON line per note set with per-note witnesses, to stdout (score with name_v8_score.py).
 import os, re, sys, json, glob, subprocess, numpy as np, librosa
 REPO = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
@@ -96,6 +97,32 @@ if __name__ == '__main__':
         notes = [{'a': 0, 't': t, 'g': (W[i + 1][0] - t) if i + 1 < len(W) else 0.3, 'key': k,
                   'cand': sorted({kk for j, (_, kk) in enumerate(W) if j != i}, key=lambda m: KEY[m])} for i, (t, k) in enumerate(W)]
         print(json.dumps({'set': os.path.basename(media) + ' ' + src.split(':')[-1], 'notes': analyse(notes, aud)}))
+    elif mode == 'extras':
+        # Extra picks (found and verified by tools/mirror2/real_v5.py) named by rule A. The written notes are the fixed
+        # skeleton and give the player's tuning (all of them: an extra is not one of them, so nothing leaks).
+        media, start, dur, src, ex = sys.argv[2], float(sys.argv[3]), float(sys.argv[4]), sys.argv[5], json.load(open(sys.argv[6]))['extras']
+        W = song_notes(src); A = Audio(decode(media, start, dur)); keys = sorted({k for _, k in W}, key=lambda m: KEY[m])
+        picks = sorted([t for t, _ in W] + [e['t'] for e in ex])
+        g_of = lambda t: min([u - t for u in picks if u > t + 0.03] or [0.3])
+        PKw = [A.peaks(t, g_of(t)) for t, _ in W]; F1 = [f0_near(*PKw[j], hz(KEY[k]), 80) for j, (_, k) in enumerate(W)]
+        def tune_all(est, base):
+            out = {m: [est[j] for j, (_, k) in enumerate(W) if k == m and np.isfinite(est[j])] for m in keys}
+            return {m: (float(np.median(v)) if v else base[m]) for m, v in out.items()}
+        T1 = tune_all(F1, {m: hz(KEY[m]) for m in keys}); F2 = [f0_near(*PKw[j], T1[k], 40) for j, (_, k) in enumerate(W)]; T = tune_all(F2, T1)
+        out = []
+        for e in ex:
+            t = e['t']; g = g_of(t); f, w = A.peaks(t, g); py = A.pyin_f0(t, g)
+            sv = max(keys, key=lambda m: sieve(f, w, T[m])) if len(f) >= 2 else None
+            pn = min(keys, key=lambda m: abs(cents(py, T[m]))) if np.isfinite(py) else None
+            rs = {m: round(A.rise(T[m], t, g), 1) for m in keys}; near = min(abs(t - u) for u, _ in W)
+            ok = sv is not None and sv == pn and rs[sv] >= 5
+            why = ('double find (%.0f ms from a written note)' % (near * 1000)) if near < 0.045 else \
+                  'same note again (tremolo or re-pick: not added as a note)' if e['label'] != 'other note' else \
+                  ('named' if ok else 'unsure (sieve %s, pyin %s, rise %s)' % (sv, pn, rs.get(sv) if sv else None))
+            prev = max([(u, k) for u, k in W if u < t] or [(0, None)])
+            out.append({'t': t, 'label': e['label'], 'g': round(g, 3), 'sieve': sv, 'pyin': pn, 'rise': rs.get(sv) if sv else None,
+                        'name': sv if why == 'named' else None, 'why': why, 'prev': prev[1]})
+        print(json.dumps({'set': os.path.basename(media) + ' extras', 'tuning_cents': {m: round(cents(T[m], hz(KEY[m]))) for m in keys}, 'extras': out}, ensure_ascii=False))
     elif mode == 'plucks':
         d = sys.argv[2]; OPEN = {1: 60, 2: 55, 3: 50, 4: 45, 5: 41, 6: 36}; NAT = {0: 0, 1: 2, 2: 3, 3: 4, 4: 5}
         BYM = {}

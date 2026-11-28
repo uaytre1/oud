@@ -377,6 +377,19 @@ takes, so it is no longer an unseen test (the method was not changed between the
 plucks, 87 of 88 on his takes); it leaves a third to two thirds of the notes unnamed. Whether "few but right" is
 enough is the owner's call; the next step would be v8 on the أحب الليل extra picks (how many qualify) and one A/B clip.
 
+## v8 on the أحب الليل Solo extra picks (owner: "few but right", 2026-11-28): 3 notes to add, A/B made
+`tools/mirror2/real_v5.py` found and verified 55 extra picks between the 119 written notes; `tools/mirror2/name_v8.py
+extras` named them with rule A (tuning from all written notes: fa -9, sol +11, laHF -1, si -4, do +4 cents).
+40 unsure (left out), 11 same note again (tremolo or re-pick: not notes), 4 named; 7.529 دو is the same as the note
+before, inside the 7.23-7.53 دو tremolo, so it is a stroke, not a note (stroke by stroke was rejected): left out.
+**3 to add:** 8.233 سي (after دو, rise 11.3 dB), 14.128 سي (after دو, 11.8 dB), 21.763 صول (after لا, 6.1 dB).
+Candidate: `tools/candidates/ahib-al-lail-solo-v8-extras.json` (flag 'g' proposed: heard, not asked in Slowly).
+Gate with the 3 added: `--strict` PASS, 121 of 122 at 5.0 dB (99%) and 122 of 122 at 3.5, the same as now.
+A/B clip (private, sent in chat): per spot 4 s real / app now / app with the note; the two renders are identical
+except the added note (`tools/lab/spot_render.cjs` now restarts its random room for every render: before, two renders
+differed by -20 dB everywhere); each added sound checked at its own pitch class. Not in the song until his yes.
+Not tested: his iPhone; Antigravity's ear check (out of usage until 3 December).
+
 ## Stage 0: the answer key (do this before any detector work)
 - K1 **Echo set:** the 192 single plucks. Truth: exactly one pick each. Score: false picks per pluck (now 1.17).
 - K2 **Known picks:** (a) built from his plucks at known times with `tools/lab/oud/engine2.py`: gaps 250, 150, 100, 70 ms;
