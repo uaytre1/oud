@@ -7,6 +7,11 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-28 [codex] Guided lesson, two-line joins, offline and My oud (2026-11-28.11)
+- Changed home, lesson flow and listening controls in `js/app.js`. Today’s Lesson uses recent practice results, then leads into a chosen song. Adjacent lines play at their original timing and have separate progress. Added three approved My oud listening tracks.
+- Chromium passed the guided path, progression and reload, original line timing, offline seek and microphone, and an update preserving a saved take. The owner confirmed the earlier 28.10 practice fixes on iPad.
+- Documented how Mirror and Three Witnesses work together and put future consent, privacy and pricing proposals in private planning. Next: device-check 28.11 and compare recorded tremolo. The natural-tail sample engine stays private while its tests are incomplete.
+
 ## 2026-11-28 [codex] Owner’s listening decisions and memory routine
 - Recorded the open دو, سي, حب إيه and حب من تحب preferences in the decisions file. Natural ringing in B remains the audio direction. Song data and previews are unchanged.
 - Reconciled the separate Claude checkout’s older dashboard with the live build on main and closed the superseded release task in Beads. Kept the physical device trial open.

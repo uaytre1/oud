@@ -856,3 +856,15 @@ body.has-tabs .screen:not([hidden]) .actions { bottom: calc(76px + env(safe-area
 .ro-howto { border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); padding: 10px 14px; margin: 6px 0 12px; }
 .ro-howto summary { font-weight: 700; cursor: pointer; min-height: 32px; }
 .ro-howto ol { margin: 6px 0 4px; padding-left: 20px; font-size: 14px; line-height: 1.5; } .ro-howto li { margin: 4px 0; }
+
+/* Guided practice and adjacent line joins */
+#home .home-go { margin: 22px 0 10px; }
+#home .hero { margin-top: clamp(20px, 8vh, 70px); }
+#dailyView .lesson-goal, .join-lines { margin: 0 0 16px; }
+.lesson-goal select, .join-lines select { min-height: 44px; max-width: 65%; }
+.join-lines { padding: 0 14px 12px; }
+.join-lines summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 700; }
+.join-lines label { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; }
+.join-lines button { min-height: 44px; }
+#dailyStart { margin: 16px 0; }
+.guided-step { min-height: 52px; }

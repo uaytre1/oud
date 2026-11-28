@@ -10,9 +10,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Amiri:wght@700&family=Noto+Naskh+Arabic:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="fonts/fonts.css">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="tuner.css">
 </head>
@@ -25,8 +23,8 @@
     <button class="icon-btn" id="goSettingsTop" type="button" aria-label="Settings"><svg class="gear" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></header>
   <div class="wrap home-wrap">
     <div id="homeHero" class="hero"></div>
-    <div id="homeWeek" class="week" aria-label="This week"></div>
-    <button class="btn primary huge home-go" id="goPath" type="button">Continue ›</button>
+    <button class="btn primary huge home-go" id="goPath" type="button">Start Today’s Lesson</button>
+    <button class="btn ghost-b wide" id="goCoursePath" type="button">View the full learning path</button>
   </div>
 </section>
 
@@ -173,6 +171,11 @@
     <div class="vchips" id="verChips"></div>
     <p class="v-about" id="verAbout" hidden></p>
     <div class="seg full" id="passSeg"></div>
+    <details id="joinLines" class="set-box join-lines" hidden>
+      <summary>Join These Lines</summary>
+      <label>Choose two lines <select id="joinPair"></select></label>
+      <button id="joinGo" class="btn second" type="button">Practise the join</button>
+    </details>
     <div id="path"></div>
   </div>
 </section>
@@ -211,7 +214,7 @@
     </div>
     <div class="strip" id="strip"></div>
     <div class="seg speeds" id="speedSeg"></div>
-    <div class="toggles"><button class="loop-btn" id="realBtn" type="button" hidden>Real player</button>
+    <div class="toggles"><button class="loop-btn" id="myOudBtn" type="button" hidden>My oud</button><button class="loop-btn" id="realBtn" type="button" hidden>Real player</button>
       <button class="loop-btn" id="loopBtn" type="button" aria-pressed="false" hidden>↻ Loop off</button>
       <button class="loop-btn" id="earBtn" type="button" aria-pressed="false" hidden>By ear: off</button>
       <button class="loop-btn" id="sayBtn" type="button" aria-pressed="false" hidden>Say notes: off</button>
@@ -224,11 +227,12 @@
 <!-- DAILY PRACTICE -->
 <section id="dailyView" class="screen" hidden>
   <header class="bar"><button class="icon-btn" data-back type="button" aria-label="Back">‹</button>
-    <div class="bar-title">Daily practice</div><span class="icon-btn"></span></header>
+    <div class="bar-title">Today’s Lesson</div><span class="icon-btn"></span></header>
   <div class="wrap">
     <p class="sub" id="dailySub"></p>
+    <label class="set-row lesson-goal" id="goalPicker"><span>Song goal</span><select id="dailySong"></select></label>
     <div id="dailyList"></div>
-    <p class="hint muted">About 10 minutes. Do them in order; a ✓ appears when one is done today.</p>
+    <button class="btn primary huge wide" id="dailyStart" type="button">Start lesson</button>
   </div>
 </section>
 
@@ -264,6 +268,7 @@
       <button class="btn wide ghost-b" id="setHowto" type="button">How-to guides: holding, risha, tremolo, oud care…</button>
       <button class="btn wide ghost-b" id="setPath" type="button">Your path: see all stages</button>
     </div>
+    <p class="hint muted" id="offlineStatus" role="status"></p>
     <p class="hint muted" id="setVersion"></p>
   </div>
 </section>

@@ -16,6 +16,7 @@ Live operational state is in `STATE.md` (auto-injected at session start). Follow
 | `docs/memory/core/tool-routine.md` | tool choices and when to use them | when a workflow changes |
 | Beads (`bd ready`) and `TODO.md` | tasks (Beads) and ideas (TODO.md) | when a task starts or ends |
 | `docs/memory/logs/latest.md` | history: what changed, what was tested, Next | once per step, newest first |
+| Private launch notes (the team’s Support/State/planning folder) | parked consent, privacy and business ideas | public launch planning |
 | `docs/memory/core/decisions.md` | settled questions, with the rejected option | when the owner decides |
 
 The guard reminds an agent once before it stops if code changed after STATE.md, DASHBOARD.md or the log.

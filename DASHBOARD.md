@@ -1,17 +1,17 @@
 # Oud Coach dashboard (for the owner)
 
 One page to follow the team. Agents update it after every step, and remove what is finished.
-Last update: 2026-11-28, Codex. Live: **2026-11-28.10**, verified from the site.
+Last update: 2026-11-28, Codex. Release: **2026-11-28.11**.
 
 
 ## Owner’s listening picks (2026-11-28)
 - Quieter-take A/B: first open دو preferred, سي equal, slight preference for B in حب إيه, both حب من تحب clips liked. Keep B’s natural ringing.
 - حب إيه: Claude’s render with your oud sounds good. Keep the website’s Main computer playback for comparison.
 - حب من تحب: keep the current computer and Claude’s oud options. The plucks sound uneven in places.
-- أحب الليل: keep the oud renders on the listening page. The website’s computer render and the earlier drafts were filed in the private archive.
+- أحب الليل: Solo Listen opens with My oud. The computer comparison and earlier drafts are in the private archive.
 - The private listening page includes an A/B for the natural ringing tails in حب إيه (7–12 s) and حب من تحب (8–11 s). The strict check still misses سي and لا in حب إيه.
 - You preferred B’s natural ringing and heard airiness in the isolated comparison. The private page now includes quieter alternate recordings of دو, صول and سي.
-- The live site serves the instant loop, mic reconnect, Say notes and ringing-repeat fixes. Try them on your iPad when you next practise.
+- The live site serves the instant loop, mic reconnect, Say notes and ringing-repeat fixes. You confirmed these fixes on your iPad.
 
 ## Waiting on you (reminders)
 - [ ] **Upload more recordings of أحب الليل** (you said you will): more players / takes, so the song can be fixed.
@@ -25,18 +25,10 @@ Last update: 2026-11-28, Codex. Live: **2026-11-28.10**, verified from the site.
 ## Received from you
 - 2026-11-28: 88 takes in the private archive. Codex analysed playing patterns and screened the takes for isolated plucks. One candidate was recovered and failed the sample-quality check.
 
-## Next work (what you asked Codex for, now for whoever is working)
-1. **Mirror 2** (plan written by Fable: `docs/memory/songs-and-audio/mirror2.md`; build stage 0 first, the answer key).
-   **Better note recognition than Mirror for fast playing** (fast picks, soft notes, tremolo): Mirror is good but misses
-   them; build a new method or improve Mirror, tested with the review page and your marks. Start when the new
-   أحب الليل recordings are in. (Tried 2026-11-28 and rejected by you: adding tremolo strokes one by one, "so bad".)
-   Now: Three Witnesses v8 and three decorations in أحب الليل are live. The next audio work is the recorded tremolo and recognition of the longer ringing tails.
-2. **Join these lines**: practise the end of one line into the start of the next, smooth, so players do not get stuck
-   between lines. Must really help, perfectly executed.
-3. **Install as an app (offline)**: home-screen icon, works without internet. Risks to test first: updates, the built-in
-   recordings, your saved takes and phrases.
-4. **Your oud as the app's sound** (after the re-recordings): حب إيه v2 "sounds so good"; build it into the app.
-5. Later: Today's lesson (only if not confusing).
+## Next work
+1. **Recorded tremolo and evenness:** compare the recorded tremolo in أحب الليل by ear, then check how Slowly treats a decoration. Develop the live pluck sound after the strict audio and Slowly tests pass.
+2. **More source takes for أحب الليل:** use Three Witnesses and the Mirror gate once the new recordings arrive.
+3. **Device check for this release:** try Today’s Lesson, a two-line join and offline practice on a physical iPad and iPhone.
 
 ## Tools you can use
 - **Mirror review page** (on your Mac: Support/State/review, one page per song): timeline of the player and the app,
@@ -45,7 +37,10 @@ Last update: 2026-11-28, Codex. Live: **2026-11-28.10**, verified from the site.
   (checked on the live site 2026-11-28: all three songs work).
 
 ## Done (2026-11-28)
-- Verified on the live site: instant looping, microphone reuse and reconnect, Say Notes on Start, and the ringing-repeat guard. These passed desktop browser tests. An actual iPad check is open.
+- Today’s Lesson is the first action on Home. It adapts to practice results and ends on the player’s chosen song.
+- Join these lines practises consecutive lines together at their original timing. My oud adds listening tracks to all three songs.
+- Settings shows when practice is available offline. Browser checks covered the microphone, playback, and a saved take through an update.
+- Verified on the live site: instant looping, microphone reuse and reconnect, Say Notes on Start, and the ringing-repeat guard. These passed desktop browser tests. You confirmed the fixes on iPad.
 - Shared memory now has a tool routine and a short recent log. Older entries are filed by month.
 - 2026-11-28.2 live: calmer right/wrong, By ear plays first, Say notes, Write what I play, Clean tone check, tuner fixes,
   Record my oud short session, Listen loop and slow speed (also with the real player), Taqsim and Tremolo under More.

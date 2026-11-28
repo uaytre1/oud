@@ -41,32 +41,11 @@ strings, 25 on 5, five test phrases with known answers); Listen loop; note row c
 files; Mirror review page (`tools/lab/spot_review.py`, private output). Tests: `tools/lab/*_test.cjs` (see
 `docs/memory/teaching-and-ui/testing.md`). Build 2026-11-28.10 also serves immediate practice loops, microphone reuse and reconnect, Say Notes from the Start tap, and a guard against a ringing note advancing the lesson. Physical iPad trials are still open.
 
-## 4. The open problem: fast, soft and tremolo notes (أحب الليل) - must be AUTOMATIC
-Owner, 2026-11-28: "not my ear ... I want this automatic". So no fix may depend on him choosing notes by ear (the
-"audition choices" idea is set aside; uncommitted files `tools/lab/spot_choices_test.cjs` and edits to
-`spot_review.*`, `spot_render.cjs`, `tools/mirror2/real_v5.py` came from another chat building it: check
-`git diff` before touching them; do not ship them as the fix).
-Full record: `docs/memory/songs-and-audio/mirror2.md` (plan, every test, numbers). Short version:
-- **Finding picks works** (find with fine onsets, verify in clean frequency bins or by partials jumping together):
-  on his plucks false picks 0.06 per pluck and 0.19 per mix, loud fast picks 95-100% (`tools/mirror2/kill_test_v3.py`).
-- **Naming the note works on his plucks (96%) but not on real recordings** (leave-one-out on the songs' own written
-  notes: حب إيه Player 4 86%, أحب الليل 82%; errors are the next-door note) (`tools/mirror2/real_v5.py`).
-- Rejected (do not repeat): writing tremolo stroke by stroke ("so bad"); D3 guessed in-between notes; tightening
-  timing; Basic Pitch / octave by neighbours; anything that moves or changes the written notes of a version he likes.
-**Research roadmap (v6 was superseded by the live Three Witnesses v8). Use the current standard in `docs/memory/songs-and-audio/witness-standard.md` before doing new work:**
-1. **Precision first, automatically (replaced 2026-11-28 by plan v6 in mirror2.md):** measure each new partial's exact
-   frequency (instantaneous frequency, clean bins), snap to the player's own tuning from the written notes, abstain
-   when unsure. Kill test first: tools/mirror2/name_v6.py (to write), leave-one-out on the written notes, 93% on each song.
-2. **The tune repeats itself:** lines and phrases repeat in a song; a clear occurrence names an unclear one at the
-   same place in the phrase (align repeated phrases by their notes and timing). Automatic witness inside the recording.
-3. **More recordings of the same song** (he will upload): notes that two or more players play at the same place in
-   the tune are confirmed automatically (the witnesses rule of `docs/memory/songs-and-audio/song-standard.md`).
-4. **Sound check, automatic:** render the version with the candidate notes and keep a note only if the render gets
-   closer to the recording at that spot (the "sound mirror", mirror2.md stage 5).
-5. Tremolo: one note with a tremolo mark, rate counted only where the answer key proves the counting; needs his
-   counted tremolo test phrase from Record my oud.
-Only then: write the additions into `js/songs/ahib-al-lail.js` (after reading fable-method.md and song-standard.md),
-gate `--strict`, Slowly 3x, release. Send him one clip at the end; he listens, he does not pick notes.
+## 4. Mirror and Three Witnesses
+
+Mirror is the established process for building a base song version from one recording and checking its pitches and timing. Three Witnesses is the add-on for soft or fast notes that the base misses. It leaves all base notes as written and adds a decoration only when the harmonic sieve, pYIN and a fresh energy rise all agree. The final version goes back through the same Mirror gate. Mirror 2 was the research project that produced this add-on. Follow the current standard in `docs/memory/songs-and-audio/witness-standard.md`.
+
+The site plays the resulting notes and audio. The phone microphone uses a separate live Listener for coaching. More source recordings and a recorded tremolo can be evaluated later.
 
 ## 5. Other open work (DASHBOARD.md "Next work")
 Join these lines; install as an app (offline; risks: updates, media, saved takes); his oud as the app's sound (after

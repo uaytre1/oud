@@ -11,6 +11,8 @@ import { createOudRecorder } from './record-oud.js';
 import { HOWTO, HOWTO_FOR } from './howto.js';
 import { startIcons } from './icons.js';
 import { createCoach } from './coach.js';
+import { joinedAfter, notesForSection, planLesson } from './lesson-plan.js';
+import { registerOffline, activateUpdate } from './offline.js';
 
 // Screens: home (songs) → song (its lines, a path) → lesson (one line: Listen → Slowly → In time).
 // Settings (version, main notes, real recording) sit behind the gear; the tuner and saved takes on home.
@@ -63,13 +65,13 @@ function setPass(id = store.get('pass.' + song.id)) {
 if (!store.get('mig.main')) { if (store.get('ver.hob-eih') === 'player-4') { try { localStorage.removeItem('oudcoach.ver.hob-eih'); } catch (_) {} } store.set('mig.main', 1); }
 setSong(SONGS.find((s) => s.id === store.get('song')) || SONGS[0]);
 const lineCount = () => linesOf(pass.notes).length;
-const sectionNotes = () => (lineNo === 'all' ? pass.notes : pass.notes.filter((n) => n.line === lineNo));
+const sectionNotes = () => notesForSection(pass.notes, lineNo);
 // every pick of the version (extras and repeats too), for playback that sounds like the real player
 function soundNotes() {
   const full = buildPass(version.passes.find((p) => p.id === pass.id) || version.passes[0], false).notes;
-  return lineNo === 'all' ? full : full.filter((n) => n.line === lineNo);
+  return notesForSection(full, lineNo);
 }
-const lineLabel = (l = lineNo) => (l === 'all' ? `Whole ${song.part.toLowerCase()}` : `Line ${l}`);
+const lineLabel = (l = lineNo) => (joinedAfter(l) ? 'Join lines ' + joinedAfter(l) + '–' + (joinedAfter(l) + 1) : l === 'all' ? `Whole ${song.part.toLowerCase()}` : `Line ${l}`);
 
 // A heard pitch, named the way this song names it (so a right سي never shows as "سي♭").
 function heardName(m) {
@@ -89,7 +91,7 @@ function heardName(m) {
 // (notes ≥ 80% and on time ≥ 70%) at any speed; stars show the speed: ★ <80%, ★★ <100%, ★★★ full.
 const prog = {
   all: store.get('prog', {}),
-  key(l, s = song, p = pass) { return `${s.id}/${p.id}/${l}`; },
+  key(l, s = song, p = pass) { if (joinedAfter(l) && s === song && p === pass) return [s.id, version.id, p.id, l].join('/'); return `${s.id}/${p.id}/${l}`; },
   get(l, s, p) { return this.all[this.key(l, s, p)] || {}; },
   set(l, patch) { this.all[this.key(l)] = { ...this.get(l), ...patch }; store.set('prog', this.all); },
   done(l, s, p) { const t = this.get(l, s, p).time; return !!(t && (t.pass ?? t.score >= 70)); },
@@ -112,14 +114,17 @@ function go(hash, replace = false) {
   if (replace) location.replace(location.pathname + location.search + hash);
   else location.hash = hash;
 }
-function stopEverything() { repeat.cancel(); player.stop(); real.stop(); practice.stop(true); tuner.stop(); if (typeof pace !== 'undefined') pace.stop(); if (typeof oudRec !== 'undefined') oudRec.stop(); if (typeof coach !== 'undefined') coach.stop(); }
+let guideTimer = 0, autoGuided = false;
+function stopEverything() { clearTimeout(guideTimer); repeat.cancel(); player.stop(); real.stop(); practice.stop(true); tuner.stop(); if (typeof pace !== 'undefined') pace.stop(); if (typeof oudRec !== 'undefined') oudRec.stop(); if (typeof coach !== 'undefined') coach.stop(); }
 function route() {
   stopEverything(); focus = null;
   $$('.sheet').forEach((s) => { if (s.id !== 'intro') s.hidden = true; });
   const h = location.hash.replace(/^#\/?/, '').split('/');
   const name = { song: 'songView', songs: 'songsView', practice: 'practiceView', lesson: 'lesson', tuner: 'tunerView', daily: 'dailyView', pace: 'paceView', path: 'pathView', settings: 'settingsView', 'record-oud': 'recordOudView', echo: 'echoView', taqsim: 'taqsimView', tremolo: 'tremoloView', write: 'writeView', tone: 'toneView' }[h[0]] || 'home';
   if (name === 'lesson') {
-    lineNo = h[1] === 'all' ? 'all' : Math.min(lineCount(), Math.max(1, +h[1] || 1));
+    const join = joinedAfter(h[1]);
+    lineNo = join && join < lineCount() ? 'join-' + join
+      : h[1] === 'all' ? 'all' : Math.min(lineCount(), Math.max(1, +h[1] || 1));
     step = STEPS.includes(h[2]) ? h[2] : suggestStep(lineNo);
   }
   $$('.screen').forEach((s) => (s.hidden = s.id !== name));
@@ -129,6 +134,14 @@ function route() {
   if (name === 'tunerView') markDay('tune');
   ({ home: renderHome, songsView: renderSongs, practiceView: renderPractice, echoView: () => coach.echo.render(), taqsimView: () => coach.taqsim.render(), tremoloView: () => coach.tremolo.render(), writeView: () => coach.write.render(), toneView: () => coach.tone.render(), songView: renderSong, lesson: renderLesson, tunerView: () => tuner.render(), dailyView: renderDaily, paceView: () => pace.render(), pathView: () => path.render(), settingsView: renderSettings, recordOudView: () => oudRec.render() })[name]();
   renderOudLinks();
+  if (name === 'lesson' && autoGuided && currentGuideItem()) {
+    const expected = location.hash;
+    if (step !== 'listen') setTimeout(() => {
+      if (location.hash === expected && currentGuideItem() && !practice.active && !practice.starting) practice.start(step === 'time' ? 'along' : 'wait');
+    }, 150);
+    else lessonListen.auto = expected;
+  }
+  autoGuided = false;
   if (name !== 'recordOudView' && !store.get('introSeen')) openIntro();
 }
 window.addEventListener('hashchange', route);
@@ -144,7 +157,7 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 $$('[data-back]').forEach((b) => b.addEventListener('click', () => {
-  if (!$('#lesson').hidden) go('#/song', true);           // a lesson always goes back to its song
+  if (!$('#lesson').hidden) go(currentGuideItem() ? '#/daily' : '#/song', true);           // a lesson always goes back to its song
   else if (fromApp && history.length > 1) history.back();
   else { const tab = store.get('tab', 'home'); go(tab === 'home' ? '#/' : '#/' + tab, true); }   // back to the tab you came from
 }));
@@ -160,13 +173,21 @@ $$('#introCourses button').forEach((b) => b.addEventListener('click', () => { st
 $('#introOk').addEventListener('click', () => {
   const first = !store.get('introSeen');
   store.set('introSeen', true); $('#intro').hidden = true;
-  if (first && (!location.hash || location.hash === '#/' || location.hash === '#')) go('#/path');
+  if (first && (!location.hash || location.hash === '#/' || location.hash === '#')) renderHome();
 });
 $('#introTune').addEventListener('click', () => { store.set('introSeen', true); $('#intro').hidden = true; go('#/tuner'); });
 $('#introAgain').addEventListener('click', () => { $('#settings').hidden = true; openIntro(); });
 
 // ------------------------------------------------------------------ HOME
-function renderHome() { path.renderCard(); renderWeek(); }
+function renderHome() {
+  const target = goalSong();
+  const g = guideSession();
+  const completed = g && !g.items[g.index];
+  $('#homeHero').innerHTML = '<h1>Today’s Lesson</h1><p>' +
+    (completed ? 'You finished today’s lesson.' : 'About 10 minutes of guided practice, ending with ') +
+    (completed ? '' : '<bdi class="ar">' + target.title + '</bdi>.') + '</p>';
+  $('#goPath').textContent = completed ? 'Review today’s lesson' : g ? 'Continue Today’s Lesson' : 'Start Today’s Lesson';
+}
 // ---- bottom bar (design D, 2026-11-27): Today · Songs · Practice · Tune, icon and label, on the four main screens
 const TAB_OF = { home: 'home', songsView: 'songs', practiceView: 'practice', tunerView: 'tuner' };
 function showTabs(name) {
@@ -175,16 +196,6 @@ function showTabs(name) {
   if (tab) { store.set('tab', tab); $$('#tabbar button').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab)); }
 }
 $$('#tabbar button').forEach((b) => b.addEventListener('click', () => go(b.dataset.tab === 'home' ? '#/' : '#/' + b.dataset.tab)));
-// this week, Monday first: a day with any practice tick gets a ✓ (the ticks Daily practice already keeps)
-function renderWeek() {
-  const box = $('#homeWeek'); box.innerHTML = '';
-  const now = new Date(), mon = new Date(now); mon.setDate(now.getDate() - ((now.getDay() + 6) % 7));
-  ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].forEach((nm, i) => {
-    const d = new Date(mon); d.setDate(mon.getDate() + i);
-    const did = Object.keys(store.get('day.' + dayKey(d), {})).length > 0, isToday = dayKey(d) === dayKey(now);
-    box.append(el('div', 'wd' + (did ? ' y' : '') + (isToday ? ' t' : ''), `<b>${did ? '✓' : ''}</b>${nm}`));
-  });
-}
 function renderSongs() {
   const box = $('#homeSongs'); box.innerHTML = '';
   for (const s of SONGS.filter((x) => !x.exercise || x.homeSong)) {
@@ -207,7 +218,8 @@ function renderSongs() {
 }
 $('#goTuner').addEventListener('click', () => go('#/tuner'));
 $('#goDaily').addEventListener('click', () => go('#/daily'));
-$('#goPath').addEventListener('click', () => go('#/path'));
+$('#goPath').addEventListener('click', () => go('#/daily'));
+$('#goCoursePath').addEventListener('click', () => go('#/path'));
 // practice tiles: each part of the app has one place on the home screen
 const openExercise = (id) => { setSong(SONGS.find((x) => x.id === id)); go('#/song'); };
 $('#goRisha').addEventListener('click', () => go('#/pace'));
@@ -222,43 +234,95 @@ $('#goSettingsTop').addEventListener('click', () => go('#/settings'));
 // day; the streak counts days with at least 3 of the 4 (owner, 2026-11-23: "my daily practice").
 const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 function markDay(item) { const k = 'day.' + dayKey(), d = store.get(k, {}); if (!d[item]) { d[item] = Date.now(); store.set(k, d); } }
-function streak() {
-  let n = 0; const d = new Date();
-  for (let i = 0; i < 365; i++) {
-    const done = Object.keys(store.get('day.' + dayKey(d), {})).length;
-    if (done >= 3) n++; else if (i > 0) break;          // today may still be in progress
-    d.setDate(d.getDate() - 1);
-  }
-  return n;
+const goalSongs = () => SONGS.filter(s => !s.exercise);
+function goalSong() {
+  return goalSongs().find(s => s.id === store.get('lessonGoal', store.get('lastSong'))) || goalSongs()[0];
 }
-function dailySummary() {
-  const today = store.get('day.' + dayKey(), {}), n = ['tune', 'right', 'left', 'song'].filter((k) => today[k]).length, s = streak();
-  return { today, n, s };
+function guideSession() {
+  const session = store.get('guidedLesson');
+  return session?.date === dayKey() && Array.isArray(session.items) ? session : null;
+}
+function planForGoal() {
+  const target = goalSong(), ver = pickVersion(target);
+  const part = buildPass(ver.passes.find(p => p.id === store.get('pass.' + target.id)) || ver.passes[0], mainOnly);
+  const hasPractised = Object.keys(prog.all).some(k => goalSongs().some(s => k.startsWith(s.id + '/')) && Number.isInteger(Number(k.split('/').at(-1))));
+  const warmVersion = hasPractised ? 'fingers' : 'open-strings';
+  const weak = coach.hard.build();
+  const evidence = store.get('lessonEvidence', {});
+  return planLesson({ song: target.id, version: ver.id, pass: part.id, lines: linesOf(part.notes).length,
+    get: i => ({ ...prog.get(i, target, part), recent: evidence[[target.id, ver.id, part.id, i].join('/')] }), hasPractised,
+    warmup: { song: 'warmups', version: warmVersion, pass: warmVersion },
+    hard: weak ? { song: weak.id, version: 'hard', pass: 'hard' } : null });
 }
 function renderDailyCard() {
-  const { n, s } = dailySummary();
-  $('#goDaily').innerHTML = `<span><b>Daily practice</b><small>${n} of 4 done today${s ? ` · ${s}-day streak` : ''} · about 10 minutes</small></span><span class="go">${n >= 4 ? 'Done ✓' : n ? 'Continue ›' : 'Start ›'}</span>`;
+  $('#goDaily').innerHTML = '<span><b>Today’s Lesson</b><small>Guided practice for your song goal</small></span><span class="go">Open ›</span>';
 }
 function renderDaily() {
-  const { today, n, s } = dailySummary();
-  $('#dailySub').textContent = `${n} of 4 done today${s ? ` · streak: ${s} day${s > 1 ? 's' : ''}` : ''}`;
-  const last = SONGS.find((x) => x.id === store.get('lastSong')) || SONGS[0];
-  // each item opens the current stage's next step of that kind (Your path), or the usual place when there is none
-  const r = path.today('pace'), l = path.today('exercise'), sg = path.today('song');
-  const items = [
-    { k: 'tune', t: 'Tune your oud', d: 'All 6 strings green.', go: () => go('#/tuner') },
-    { k: 'right', t: 'Right hand · risha', d: r ? `Today: ${r.step.t}` : 'Steady strokes and rhythms: Watch, Slowly, then In time.', go: r ? r.go : () => go('#/pace') },
-    { k: 'left', t: 'Left hand', d: l ? `Today: ${l.step.t}` : 'Warm-ups and the 8 maqamat (Slowly, then In time).', go: l ? l.go : () => { setSong(SONGS.find((x) => x.id === 'warmups')); go('#/song'); } },
-    sg ? { k: 'song', t: 'Your song', d: `Today: ${sg.step.t}`, go: sg.go }
-      : { k: 'song', t: `Your song · ${last.title}`, d: 'The next line, Slowly then In time.', go: () => { setSong(last); go(`#/lesson/${nextLine()}`); } },
-  ];
-  const box = $('#dailyList'); box.innerHTML = '';
-  items.forEach((it, i) => {
-    const b = el('button', 'day-row' + (today[it.k] ? ' done' : ''), `<span class="pr-num">${today[it.k] ? '✓' : i + 1}</span><span><b>${it.t}</b><small>${it.d}</small></span><span class="pr-stars">›</span>`);
-    b.type = 'button'; b.addEventListener('click', it.go); box.append(b);
+  const session = guideSession(), items = session?.items || planForGoal();
+  const picker = $('#dailySong'); picker.replaceChildren();
+  for (const song of goalSongs()) {
+    const op = el('option'); op.value = song.id; op.textContent = song.title; picker.append(op);
+  }
+  picker.value = goalSong().id;
+  picker.onchange = () => { store.set('lessonGoal', picker.value); store.set('guidedLesson', null); renderDaily(); };
+  const completed = session?.index || 0;
+  const done = completed >= items.length;
+  $('#dailySub').textContent = done ? 'Lesson complete.' : session
+    ? completed + ' of ' + items.length + ' steps done'
+    : 'Play in order. Finish on your song.';
+  const box = $('#dailyList'); box.replaceChildren();
+  items.forEach((item, i) => {
+    const row = el('div', 'day-row guided-step' + (i < completed ? ' done' : ''));
+    const mark = el('span', 'pr-num'); mark.textContent = i < completed ? '✓' : i + 1;
+    const text = el('span'); const title = el('b'), reason = el('small');
+    title.textContent = item.title; reason.textContent = item.reason;
+    text.append(title, reason); row.append(mark, text); box.append(row);
   });
+  const button = $('#dailyStart');
+  button.textContent = done ? 'Play the song again' : session ? 'Continue lesson' : 'Start lesson';
+  button.onclick = () => {
+    if (done) { setSong(goalSong()); go('#/song'); return; }
+    if (!session) store.set('guidedLesson', { date: dayKey(), items, index: 0 });
+    openGuideStep(false);
+  };
 }
-$('#goTakes').addEventListener('click', openTakes);
+function currentGuideItem() {
+  const session = guideSession(), item = session?.items[session.index];
+  if (!item || item.song !== song.id || item.version !== version.id || item.pass !== pass.id ||
+      String(item.section) !== String(lineNo) || (item.mode === 'ear' ? 'slow' : item.mode) !== step ||
+      $('#lesson').hidden) return null;
+  return item;
+}
+function openGuideStep(autoplay) {
+  const session = guideSession(), item = session?.items[session.index];
+  if (!item) { go('#/daily', true); return; }
+  const target = item.song === 'hardnotes' ? coach.hard.build() : SONGS.find(s => s.id === item.song);
+  const chosen = target?.versions.find(v => v.id === item.version);
+  if (!chosen) {
+    store.set('guidedLesson', { ...session, index: session.index + 1 });
+    openGuideStep(autoplay); return;
+  }
+  setSong(target); setVersion(chosen); setPass(item.pass);
+  autoGuided = autoplay;
+  go('#/lesson/' + item.section + '/' + (item.mode === 'ear' ? 'slow' : item.mode), true);
+}
+function guideResult(clean, retry) {
+  const item = currentGuideItem();
+  if (!item || focus) return false;
+  const session = guideSession();
+  if (clean) {
+    const index = session.index + 1;
+    store.set('guidedLesson', { ...session, index });
+    const next = () => { clearTimeout(guideTimer); openGuideStep(true); };
+    setActions([{ label: session.items[index] ? 'Continue lesson ›' : 'Finish lesson ✓', primary: true, fn: next, id: 'mainBtn' },
+      { label: 'Pause lesson', fn: () => go('#/daily', true) }]);
+    if (session.items[index]) guideTimer = setTimeout(next, 1800);
+  } else {
+    setActions([{ label: String(step) === 'time' ? 'Try again slower' : 'Try this step again', primary: true, fn: retry, id: 'mainBtn' },
+      { label: 'Pause lesson', fn: () => go('#/daily', true) }]);
+  }
+  return true;
+}
 
 // ------------------------------------------------------------------ SONG: the path
 // The maqam card (owner, 2026-11-27; docs/memory/teaching-and-ui/oud-teaching.md): the song's maqam, its home note (tonic), and every
@@ -304,6 +368,18 @@ function renderMaqamCard() {
 let pendingWatch = false;
 let useRealInListen = store.get('useReal', true);
 let realMode = store.get('realMode', false);
+const OWN_TRACKS = {
+  'hob-eih:main:p1': 'media/hob-eih-my-oud.m4a',
+  'ahib-al-lail:solo:p1': 'media/ahib-al-lail-my-oud.m4a',
+  'hob-min-tihib:player-1:p1': 'media/hob-min-tihib-my-oud.m4a',
+};
+const ownTrack = () => OWN_TRACKS[song.id + ':' + version.id + ':' + pass.id];
+const computerComparison = () => !!ownTrack() && song.id !== 'ahib-al-lail';
+function playbackMode() {
+  if (realMode && useRealInListen && version.media) return 'player';
+  if (ownTrack() && (!computerComparison() || store.get('myOudPlayback', true))) return 'oud';
+  return useRealInListen && version.media && !ownTrack() ? 'player' : null;
+}
 // The players' recordings the notes were measured from, built into the site (owner, 2026-11-28: "upload the players
 // audio files to the public site, that's the purpose of it"; to be removed before the site is shared). Tuned to
 // standard pitch like the gate's copy, same length; files in media/. A copy he loads himself still wins.
@@ -386,6 +462,19 @@ function renderSong() {
     `<span class="pr-notes plain">All ${lineCount()} lines in one go</span></span><span class="pr-stars">${prog.done('all') ? starStr(prog.stars('all')) : '›'}</span>`;
   all.addEventListener('click', () => go('#/lesson/all'));
   box.append(all);
+  const joins = $('#joinLines'), pairs = $('#joinPair');
+  joins.hidden = song.exercise || lineCount() < 2;
+  if (!joins.hidden) {
+    pairs.replaceChildren();
+    let suggested = 0;
+    for (let i = 1; i < lineCount(); i++) {
+      const op = el('option'); op.value = i; op.textContent = 'Lines ' + i + ' and ' + (i + 1);
+      if (!suggested && prog.done(i) && prog.done(i + 1) && !prog.done('join-' + i)) suggested = i;
+      pairs.append(op);
+    }
+    pairs.value = suggested || Math.max(1, Math.min(lineCount() - 1, Number(nxt) - 1 || 1));
+    $('#joinGo').onclick = () => go('#/lesson/join-' + pairs.value);
+  }
   renderWatchEntry();
 }
 async function renderWatchEntry() {
@@ -445,13 +534,15 @@ function renderLesson() {
   });
   // the hint shows on the first few visits of each step only
   const seen = store.get('hint.' + step, 0);
-  $('#stepHint').textContent = STEP_HINT[step]; $('#stepHint').hidden = seen >= 3;
+  const guided = currentGuideItem();
+  $('#stepHint').textContent = guided?.reason || (joinedAfter(lineNo) ? 'Keep playing through the line change.' : STEP_HINT[step]);
+  $('#stepHint').hidden = !guided && !joinedAfter(lineNo) && seen >= 3;
   store.set('hint.' + step, seen + 1);
   $('#lesson').dataset.step = step;
   $('#lesson').classList.remove('showing-result', 'has-real');
   $('#result').hidden = true; say('');
   $('#mic').hidden = true; $('#lane').hidden = step !== 'time'; $('#strip').hidden = step === 'time';
-  $('#realStage').hidden = true; $('#big').hidden = false; $('#realBtn').hidden = true;
+  $('#realStage').hidden = true; $('#big').hidden = false; $('#realBtn').hidden = true; $('#myOudBtn').hidden = true;
   showBig(null);
   renderSpeeds(); renderLoop(); renderEar(); renderSay(); renderDroneBtn();
   if (step === 'listen') lessonListen();
@@ -608,12 +699,12 @@ let timeSpeed = 0.6;
 // Loop (owner, 2026-11-27: "maqam training should be able to train on loop"): after each take the next one starts by
 // itself on the same microphone stream. In time increases speed after a clean round up to 100%.
 // On by default for the 8 maqamat, with a switch on every lesson.
-const loopOn = () => store.get('loop.' + song.id, song.id === 'maqamat');
+const loopOn = () => !currentGuideItem() && store.get('loop.' + song.id, song.id === 'maqamat');
 // Listen has its own loop (owner, 2026-11-28: "real player slow down is nice", loop a phrase): the line plays again and
 // again, at the chosen speed, until Stop. Kept apart from the practice loop so one does not switch the other.
-const listenLoopOn = () => store.get('loopListen', false);
+const listenLoopOn = () => !currentGuideItem() && store.get('loopListen', false);
 function renderLoop() {
-  const b = $('#loopBtn'); b.hidden = false;
+  const b = $('#loopBtn'); b.hidden = Boolean(currentGuideItem());
   const on = step === 'listen' ? listenLoopOn() : loopOn();
   b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
   b.innerHTML = `↻ Loop ${on ? 'on' : 'off'}`;
@@ -625,9 +716,9 @@ $('#loopBtn').addEventListener('click', () => {
 // By ear (docs/memory/teaching-and-ui/oud-teaching.md: teachers have you listen, hum, then find the phrase on the oud): in Slowly the
 // note names, the string and finger, and the neck's target are hidden while playing; each note shows itself (✓) once
 // found; after 3 misses on one note it is revealed as a hint. Hear it first (the Hear it button plays the line).
-const earOn = () => store.get('byear', false);
+const earOn = () => currentGuideItem() ? currentGuideItem().mode === 'ear' : store.get('byear', false);
 function renderEar() {
-  const b = $('#earBtn'); b.hidden = step !== 'slow';
+  const b = $('#earBtn'); b.hidden = step !== 'slow' || Boolean(currentGuideItem());
   b.classList.toggle('on', earOn()); b.setAttribute('aria-pressed', String(earOn()));
   b.textContent = `By ear: ${earOn() ? 'on' : 'off'}`;
   $('#lesson').classList.toggle('byear', earOn() && step === 'slow');
@@ -714,11 +805,15 @@ function renderSpeeds() {
 }
 
 async function playPhrase(notes, speed, onEnd, sound = notes) {
-  if (useRealInListen && version.media && (real.loaded || await real.load())) {
-    real.playNotes(notes, speed, onEnd);
-  } else {
-    player.play(notes, speed, onEnd, sound);
-  }
+  const mode = playbackMode(), expected = location.hash, part = pass, selectedVersion = version;
+  const isCurrent = () => location.hash === expected && pass === part && version === selectedVersion;
+  if (mode && await real.load(mode)) {
+    if (!isCurrent()) return;
+    real.playNotes(notes, speed, played => {
+      if (!played && mode === 'oud' && isCurrent()) player.play(notes, speed, onEnd, sound);
+      else onEnd?.(played);
+    });
+  } else if (isCurrent()) player.play(notes, speed, onEnd, sound);
 }
 
 // ---- step 1: listen
@@ -728,9 +823,22 @@ async function lessonListen() {
   const nxt0 = groupsOf(notes.slice(1).filter((m) => !m.grace)).slice(0, 3);
   showBig(notes[0], nxt0);
   setRealHud(notes[0], nxt0);
-  const hasReal = await real.load();
-  if (step !== 'listen' || $('#lesson').hidden) return;
-  const showReal = hasReal && useRealInListen;
+  const ownerSound = $('#myOudBtn'), mode = playbackMode(), expected = location.hash;
+  ownerSound.hidden = !computerComparison();
+  ownerSound.textContent = mode === 'oud' ? 'My oud: on' : 'My oud: off';
+  ownerSound.classList.toggle('on', mode === 'oud');
+  ownerSound.setAttribute('aria-pressed', String(mode === 'oud'));
+  ownerSound.onclick = () => {
+    const on = playbackMode() !== 'oud';
+    store.set('myOudPlayback', on);
+    realMode = false; useRealInListen = false;
+    store.set('realMode', false); store.set('useReal', false);
+    stopEverything(); renderLesson();
+  };
+  const available = await hasSavedMedia();
+  if (mode) await real.load(mode);
+  if (location.hash !== expected || step !== 'listen' || $('#lesson').hidden) return;
+  const showReal = available && mode === 'player';
   $('#realStage').hidden = !showReal;
   $('#lesson').classList.toggle('has-real', showReal);
   $('#big').hidden = false;   // keep the wood neck visible in sync under the video
@@ -738,10 +846,10 @@ async function lessonListen() {
   if (version.media && !song.exercise) {
     rb.hidden = false;
     rb.classList.toggle('on', showReal);
-    rb.textContent = hasReal ? (showReal ? 'Real player: on' : 'Real player: off') : 'Load real player video';
+    rb.textContent = available ? (showReal ? 'Real player: on' : 'Real player: off') : 'Load real player video';
     rb.onclick = () => {
-      if (!hasReal) { pendingWatch = false; toast(`Pick ${version.media.file} from your files or photos.`, 4500); $('#realFile').click(); return; }
-      useRealInListen = !useRealInListen; realMode = useRealInListen;
+      if (!available) { pendingWatch = false; toast(`Pick ${version.media.file} from your files or photos.`, 4500); $('#realFile').click(); return; }
+      useRealInListen = !showReal; realMode = useRealInListen;
       store.set('useReal', useRealInListen); store.set('realMode', realMode);
       stopEverything(); renderLesson();
     };
@@ -760,12 +868,17 @@ async function lessonListen() {
     const done = (played = true) => {
       if (!played) { idle(); return; }
       prog.set(lineNo, { heard: 1 }); $$('#steps button')[0].classList.add('ok');
+      if (guideResult(true)) return;
       if (listenLoopOn() && stillHere()) listen();
       else idle();
     };
     playPhrase(notes, listenSpeed, done, soundNotes());
   };
   idle();
+  if (lessonListen.auto === location.hash && currentGuideItem()) {
+    lessonListen.auto = null;
+    listen();
+  }
 }
 
 // ---- step 2: slowly (the coach waits for each note)
@@ -780,7 +893,8 @@ function lessonSlow() {
 // ---- step 3: in time (notes slide to the line)
 function lessonTime() {
   const best = prog.get(lineNo).time;
-  if (!lessonTime.chosen) timeSpeed = best && best.pass ? fasterThan(best.speed) : best ? best.speed : 0.5;
+  if (!lessonTime.chosen) timeSpeed = currentGuideItem()?.speed ??
+    (best && best.pass ? fasterThan(best.speed) : best ? best.speed : 0.5);
   lessonTime.chosen = false;
   renderSpeeds();
   const groups = groupsOf(sectionNotes());
@@ -859,13 +973,21 @@ const player = {
 // ------------------------------------------------------------------ playback: the real recording, notes in sync
 const real = {
   el: $('#realVideo'), loaded: false, key: null, url: null, raf: 0,
-  start() { return version.media && version.media.starts[pass.id] != null ? version.media.starts[pass.id] : null; },
-  async load() {
-    const key = `${song.id}:${version.id}`;
+  start() { return this.mode === 'oud' ? 1 : version.media?.starts[pass.id] ?? null; },
+  async load(mode = 'player') {
+    const recordingKey = song.id + ':' + version.id;
+    const key = recordingKey + ':' + pass.id + ':' + mode;
     if (this.key === key) return this.loaded;
-    this.key = key; this.loaded = false;
+    this.key = key; this.mode = mode; this.loaded = false;
+    this.el.onerror = null;
+    if (this.url) { URL.revokeObjectURL(this.url); this.url = null; }
+    if (mode === 'oud' && ownTrack()) {
+      this.el.src = ownTrack(); this.loaded = true;
+      this.el.onloadedmetadata = null;
+      return true;
+    }
     if (this.start() == null) { this.el.removeAttribute('src'); return false; }
-    const rec = (await mediaStore.get(key)) || (version.media && version.media.file ? await mediaStore.get(`file:${version.media.file}`) : null);
+    const rec = (await mediaStore.get(recordingKey)) || (version.media && version.media.file ? await mediaStore.get(`file:${version.media.file}`) : null);
     if (this.key !== key) return false;
     if (rec && rec.blob) {
       if (this.url) URL.revokeObjectURL(this.url);
@@ -883,7 +1005,8 @@ const real = {
   playNotes(notes, speed, onEnd) {
     player.stop(); this.stop();
     const s0 = this.start(), last = notes[notes.length - 1], nxt = pass.notes[last.i + 1];
-    const a = s0 + notes[0].t - 0.3, b = s0 + (nxt ? nxt.t : pass.end) + 0.1;
+    const a = s0 + notes[0].t - 0.3;
+    const b = this.mode === 'oud' ? (nxt ? s0 + nxt.t : Infinity) : s0 + (nxt ? nxt.t : pass.end) + 0.1;
     const v = this.el;
     v.playbackRate = speed; v.preservesPitch = true; v.webkitPreservesPitch = true;
     try { v.currentTime = Math.max(0, a); } catch (_) {}
@@ -1214,6 +1337,7 @@ const practice = {
         : rh && rh.tip ? rh.tip : 'Now try it in time.', take, review: buildReview(this),
     });
     const againSlow = () => { lessonSlow(); practice.start('wait'); };
+    if (guideResult(!skipped && errs <= Math.max(1, Math.floor(n * 0.15)), againSlow)) return;
     setActions([{ label: 'Next: play it in time ›', primary: true, fn: () => setStep('time'), id: 'mainBtn' }, { label: '↻ Again', fn: againSlow }]);
     if (loopOn()) againSlow();
     else if (errs || skipped) repeat.start(againSlow);
@@ -1283,6 +1407,11 @@ const practice = {
     takes.save(take); markDay(song.exercise ? 'left' : 'song'); if (!song.exercise) store.set('lastSong', song.id);
     const s = res.score, speed = this.alongSpeed, timing = s.timing == null ? 100 : s.timing;
     const clean = s.notes >= 80 && timing >= 70;
+    if (!song.exercise && typeof lineNo === 'number') {
+      const evidence = store.get('lessonEvidence', {});
+      evidence[[song.id, version.id, pass.id, lineNo].join('/')] = { notes: s.notes, timing, speed };
+      store.set('lessonEvidence', evidence);
+    }
     const score = Math.round(0.6 * s.notes + 0.4 * timing);
     const prev = prog.get(lineNo).time;
     const better = !prev || (clean && !prev.pass) || (clean === !!prev.pass && (speed > prev.speed || (speed === prev.speed && score > prev.score)));
@@ -1295,16 +1424,22 @@ const practice = {
     else { head = s.notes < 80 ? 'Some notes to fix' : 'Notes good, timing next'; tip = res.tips[0] ? res.tips[0].text : 'Try it a little slower.'; }
     showResult({ stars, head, sub: `Notes ${s.notes}% · on time ${s.timing == null ? '—' : s.timing + '%'}`, tip, take, review: buildReviewAlong(res, this) });
     const acts = [];
-    const nl = lineNo === 'all' ? null : lineNo < lineCount() ? lineNo + 1 : 'all';
+    const joined = joinedAfter(lineNo);
+    const nextJoin = typeof lineNo === 'number' && lineNo > 1 && prog.done(lineNo - 1) && !prog.done('join-' + (lineNo - 1))
+      ? 'join-' + (lineNo - 1) : null;
+    const endLine = joined ? joined + 1 : lineNo;
+    const nl = nextJoin || (lineNo === 'all' ? null : endLine < lineCount() ? endLine + 1 : 'all');
     const toNext = () => go(`#/lesson/${nl}/listen`, true);
     const again = (sp) => () => { timeSpeed = sp; lessonTime.chosen = true; renderLesson(); practice.start('along'); };
-    if (clean && speed < 1) acts.push({ label: `Faster: ${pct(fasterThan(speed))} ›`, primary: true, fn: again(fasterThan(speed)) });
+    if (guideResult(clean, again(slowerThan(speed)))) return;
+    if (clean && nextJoin) acts.push({ label: lineLabel(nextJoin) + ' ›', primary: true, fn: toNext });
+    else if (clean && speed < 1) acts.push({ label: `Faster: ${pct(fasterThan(speed))} ›`, primary: true, fn: again(fasterThan(speed)) });
     else if (clean && nl) acts.push({ label: `Next: ${lineLabel(nl)} ›`, primary: true, fn: toNext });
     else if (clean) acts.push({ label: 'Done ✓', primary: true, fn: () => go('#/song', true) });
     else if (s.notes < 80) acts.push({ label: 'Practise it slowly ›', primary: true, fn: () => setStep('slow') });
     acts.push({ label: '↻ Again', primary: !acts.length, fn: again(speed) });
     if (!clean && speed > TIME_SPEEDS[0]) acts.push({ label: `Slower: ${pct(slowerThan(speed))}`, fn: again(slowerThan(speed)) });
-    if (clean && speed < 1 && nl) acts.push({ label: `${lineLabel(nl)} ›`, fn: toNext });
+    if (clean && !nextJoin && speed < 1 && nl) acts.push({ label: `${lineLabel(nl)} ›`, fn: toNext });
     setActions(acts.slice(0, 2));
     $('#actions .primary').id = 'mainBtn';
     if (loopOn()) again(clean ? fasterThan(speed) : speed)();
@@ -1758,7 +1893,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-11-28.10';
+const BUILD = '2026-11-28.11';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
@@ -1770,6 +1905,10 @@ async function checkUpdate() {
       // loaded (and the page itself) is fetched again with cache: 'reload', which replaces the cached copy, then reload.
       b.addEventListener('click', async () => {
         b.innerHTML = 'Updating…'; b.disabled = true;
+        if (await activateUpdate()) { location.reload(); return; }
+        if (navigator.serviceWorker?.controller) {
+          b.innerHTML = 'Update downloading · <b>Tap to retry</b>'; b.disabled = false; return;
+        }
         const files = new Set([location.pathname, ...performance.getEntriesByType('resource').map((e) => e.name)
           .filter((u) => u.startsWith(location.origin) && !/version\.json|\.m4a|\.mp4/.test(u)).map((u) => u.split('?')[0])]);
         const all = Promise.all([...files].map((u) => fetch(u, { cache: 'reload' }).catch(() => null)));
@@ -1780,7 +1919,9 @@ async function checkUpdate() {
     }
   } catch (_) {}
 }
+registerOffline(message => { $('#offlineStatus').textContent = message; });
 checkUpdate();
+window.addEventListener('online', checkUpdate);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(); });
 
 const pace = createPace({ $, el, listener, store, toast, saveTake: (t) => takes.save(t), takeLinks, oud: () => tunerStrings(), onDone: (r) => { if (r.score >= 60) markDay('right'); } });

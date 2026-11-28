@@ -1,0 +1,44 @@
+// A short lesson made from local practice results. Items use the same routes as free practice.
+export function joinedAfter(line) {
+  const match = /^join-(\d+)$/.exec(String(line));
+  return match ? Number(match[1]) : 0;
+}
+
+export function notesForSection(notes, line) {
+  const join = joinedAfter(line);
+  return line === 'all' ? notes : notes.filter(n => join ? n.line === join || n.line === join + 1 : n.line === line);
+}
+
+export function planLesson({ song, version, pass, lines, get, warmup, hard, hasPractised }) {
+  const learned = row => Boolean(row.time && (row.time.pass ?? row.time.score >= 70));
+  const progress = Array.from({ length: lines }, (_, i) => get(i + 1));
+  const next = progress.findIndex(row => !learned(row));
+  const weakest = progress.reduce((worst, row, index) => {
+    const score = p => p.recent ? Math.min(p.recent.notes, p.recent.timing) : p.time?.score ?? 100;
+    return score(row) < score(progress[worst]) ? index : worst;
+  }, 0);
+  const line = (next < 0 ? weakest : next) + 1, row = progress[line - 1];
+  const performance = row.recent || row.time;
+  const items = [];
+  const add = (source, mode, section, title, reason, minutes) =>
+    items.push({ ...source, mode, section, title, reason, minutes });
+  const goal = { song, version, pass };
+  const shaky = performance && performance.notes < 80;
+  add(warmup, 'slow', 1, hasPractised ? 'Warm up' : 'Play your first four picks',
+    hasPractised ? 'Get your fingers and pick moving.' : 'Follow the highlighted string, one pick at a time.', 1);
+  if (hard) add(hard, 'slow', 1, 'Your hard notes', 'A short drill from notes you’ve missed.', 2);
+  if (!row.heard) add(goal, 'listen', line, 'Hear the line', 'Hear the rhythm and watch where the notes land.', 1);
+  if (!row.slow || shaky) {
+    add(goal, 'slow', line, 'Play it slowly', shaky ? 'Give the notes another pass before adding speed.' : 'The coach waits for every note.', 3);
+  } else if (row.slow === 3 && (!performance || performance.notes >= 80)) {
+    add(goal, 'ear', line, 'Play it by ear', 'You know the notes. Try finding them after hearing the phrase.', 2);
+  }
+  const timingNeedsHelp = performance && performance.timing < 70;
+  add(goal, 'time', line, 'Play your song in time', timingNeedsHelp
+    ? 'Start slower and work on landing with the beat.' : 'Put the notes and rhythm together.', 3);
+  if (timingNeedsHelp) items.at(-1).speed = performance.speed > 0.5 ? 0.5 : 0.4;
+  const left = line > 1 && learned(progress[line - 2]) ? line - 1
+    : line < lines && learned(progress[line]) ? line : 0;
+  if (left) add(goal, 'time', 'join-' + left, 'Join the two lines', 'Keep playing through the change from one line to the next.', 2);
+  return items;
+}

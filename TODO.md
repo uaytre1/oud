@@ -283,13 +283,13 @@ Music
 - [ ] More songs, chosen by the owner.
 Tools
 - [ ] Latency calibration for play-along.
-- [ ] Works offline (installable app with cached files).
 - [ ] Notation options: Arabic names, Western names, string/finger only.
 - [ ] Export a short video of a take with the notes on screen, to share.
 - [ ] Optional automatic sync of takes so Claude sees them without tapping Send.
 - [ ] Camera check of posture and pick angle (much later).
 
 ## Done
+- [x] Today’s Lesson, adjacent line joins, offline practice and approved My oud listening tracks (2026-11-28).
 - [x] Main notes only switch; More versions section; phone layout polish (2026-11-21).
 - [x] Real recording player with notes in sync; recordings tuned to standard and sent in chat (2026-11-21).
 - [x] Tuner, song map, wait / play along / free play, feedback, saved takes, Send to Claude (2026-11-21).
@@ -304,4 +304,3 @@ Tools
   jumps ahead today; أحب الليل Solo full render stops at 42/72). `js/app.js` waitNote; regression set after.
 - Learn from his 88 takes: accents, gaps between picks, ringing, tuning drift; test on sessions held out first.
 - His oud in the app (oud-7r4): Codex’s private bank has 52 graded plucks/19 pitches, strings 1–4. Release needs a single build that passes the three strict gates and the browser regression rounds. Strings 5–6 use the synth until approved plucks are available.
-
