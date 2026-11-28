@@ -251,6 +251,8 @@ timing once the owner sends a video of someone playing it.
 Pilot: tools/lab/import_pilot.py (maqam and tuning found automatically, range 36-69, gate 93% on حب من تحب). For the app:
 run the same steps in the browser (pyin-like pitch with the app's detector, offline audio, a loading screen), leave unsure
 notes out, then practise with the recording + notes. The owner: "even if it downloads or takes some time".
+- [ ] Maqam list for the detector: add the variations (e.g. Huzam, Nikriz, Nahawand Kabir, Hijazkar, Shawq Afza, Bayati
+  Shuri, Saba Zamzam, Rast with سي½♭ / سي♭ descending, Sikah Baladi) with their real quarter-tone sizes; test on the pilots.
 Owner uploads a video of a song → the app writes out the notes → he checks them → saved as a song.
 Plan:
 1. Upload: video or audio file from the phone.

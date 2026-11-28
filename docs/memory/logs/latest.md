@@ -7,6 +7,15 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-29 [claude] Test site for the upload-to-notes pilot (3 songs, original / computer, notes in time)
+- Owner: "show me the test website of the songs you detected and the notes showing in time with original and computer
+  generated". New `tools/lab/import_preview.py` builds one private page (Support/State/review/2026-11-29-import-site):
+  song buttons (حب من تحب, Video 1, Video 2), Original / Computer switch at the same moment, the current note big, the
+  next 4, a note row that follows calmly. Tested in Playwright: each song plays, notes change, switch keeps the time,
+  no errors. Opened on his Mac.
+- Owner also asked (maybe for another chat): search all maqams and their variations so the detector knows them. Today
+  it tries 8 families x 12 tonics (tools/lab/import_pilot.py FAMILIES). TODO item added.
+
 ## 2026-11-29 [claude] Import pilot on two new oud videos from the owner (automatic maqam): 85% and 90%
 - Owner: "computer notes sound really good"; sent two more playings (videos in his Downloads, unknown songs).
 - Song 1 (64 s): maqam found Bayati on مي, 281 notes, gate 239/281 (85%). Song 2 (61 s): Ajam on مي♭, tuning -0.46,
