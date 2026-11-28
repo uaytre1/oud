@@ -4,7 +4,7 @@ status: live
 ---
 # Handoff: start here in a fresh chat (written 2026-11-28 by Claude Opus, after a very long session)
 
-Read this whole page first, then only the files it names for your task. It replaces reading old chats.
+After `AGENTS.md` and `STATE.md`, read this page and use `docs/memory/core/tool-routine.md`. The dashboard on main is the shared status page. It replaces reading old chats.
 The owner is a beginner oud player, judges by ear, on a small budget: **keep usage low, answer short and plain, test
 before showing, log every step.** Rules for every agent: `AGENTS.md` (public repo: no personal details, no absolute
 paths in committed files; players' recordings in `media/` are allowed for now by his choice).
@@ -33,13 +33,13 @@ paths in committed files; players' recordings in `media/` are allowed for now by
   until the matching standard docs are read, and reminds once before stopping. It now skips quietly when a chat is
   opened outside the Repo folder, so **open chats in the Repo folder**.
 
-## 3. What is live (2026-11-28.8) and what was built today
+## 3. Current app and what was built today
 Real player built in (`media/*.m4a`, tuned copies; `tools/lab/real_test.cjs`); calm right/wrong; By ear plays first;
 Say notes (speech unlocked at the tap; Latin names if no Arabic voice); Write what I play; Clean tone check (buzz
 unproven); tuner (calmer, low strings sooner, offers دو · فا); Record my oud "Only what we need" (33 takes on 6
 strings, 25 on 5, five test phrases with known answers); Listen loop; note row calm sliding; Tap to update refetches
 files; Mirror review page (`tools/lab/spot_review.py`, private output). Tests: `tools/lab/*_test.cjs` (see
-`docs/memory/teaching-and-ui/testing.md`). Nothing has been tested on his iPhone except what he reported himself.
+`docs/memory/teaching-and-ui/testing.md`). Build 2026-11-28.10 also serves immediate practice loops, microphone reuse and reconnect, Say Notes from the Start tap, and a guard against a ringing note advancing the lesson. Physical iPad trials are still open.
 
 ## 4. The open problem: fast, soft and tremolo notes (أحب الليل) - must be AUTOMATIC
 Owner, 2026-11-28: "not my ear ... I want this automatic". So no fix may depend on him choosing notes by ear (the
@@ -53,7 +53,7 @@ Full record: `docs/memory/songs-and-audio/mirror2.md` (plan, every test, numbers
   notes: حب إيه Player 4 86%, أحب الليل 82%; errors are the next-door note) (`tools/mirror2/real_v5.py`).
 - Rejected (do not repeat): writing tremolo stroke by stroke ("so bad"); D3 guessed in-between notes; tightening
   timing; Basic Pitch / octave by neighbours; anything that moves or changes the written notes of a version he likes.
-**The automatic way forward (in this order; each with a pass mark, stop and report if it fails):**
+**Research roadmap (v6 was superseded by the live Three Witnesses v8). Use the current standard in `docs/memory/songs-and-audio/witness-standard.md` before doing new work:**
 1. **Precision first, automatically (replaced 2026-11-28 by plan v6 in mirror2.md):** measure each new partial's exact
    frequency (instantaneous frequency, clean bins), snap to the player's own tuning from the written notes, abstain
    when unsure. Kill test first: tools/mirror2/name_v6.py (to write), leave-one-out on the written notes, 93% on each song.

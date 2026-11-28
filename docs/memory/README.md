@@ -5,7 +5,7 @@ status: live
 # Shared memory: index
 
 Shared by every agent working on Oud Coach (Claude, Codex, Antigravity). Rules for using it are in `AGENTS.md`.
-Live operational state is in `STATE.md` (auto-injected at session start).
+Live operational state is in `STATE.md` (auto-injected at session start). Follow `docs/memory/core/tool-routine.md` for the plugin and tool checklist.
 
 **One job per file (owner, 2026-11-28: "I don't want it to be messy")** — write each fact in exactly one place:
 
@@ -13,6 +13,7 @@ Live operational state is in `STATE.md` (auto-injected at session start).
 |---|---|---|
 | `STATE.md` | what is true right now (branch, live build, what waits) | after every step |
 | `DASHBOARD.md` | the owner's page: what waits on him, what is next, what is done | after every step |
+| `docs/memory/core/tool-routine.md` | tool choices and when to use them | when a workflow changes |
 | Beads (`bd ready`) and `TODO.md` | tasks (Beads) and ideas (TODO.md) | when a task starts or ends |
 | `docs/memory/logs/latest.md` | history: what changed, what was tested, Next | once per step, newest first |
 | `docs/memory/core/decisions.md` | settled questions, with the rejected option | when the owner decides |

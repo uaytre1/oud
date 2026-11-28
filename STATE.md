@@ -1,12 +1,12 @@
 # Oud Coach — Live State (`STATE.md`)
 
-> **Fresh chat? Read `docs/memory/core/handoff.md` first** (everything a new session needs: tools, team, what is live, the open automatic note-recognition plan).
+> **Fresh chat? Read `docs/memory/core/handoff.md` and `docs/memory/core/tool-routine.md`** for the shared dashboard, task tracker and memory routine.
 > **2026-11-28.10:** extra notes are added only by **Three Witnesses** (`docs/memory/songs-and-audio/witness-standard.md`). Next: his tremolo takes -> recorded-tremolo A/B; Slowly should ignore a played decoration (TODO.md).
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
 ## Current Branch & Build
-- Tested natural oud tails locally. The stronger ري candidate passes two strict song gates. حب إيه still needs work at 5 dB, and the natural-tail renders stalled in Slowly. Owner prefers the natural tails in B. Three quieter alternate plucks are in the private A/B.
+- Tested natural oud tails locally. The stronger ري candidate passes two strict song gates. حب إيه still needs work at 5 dB, and the natural-tail renders stalled in Slowly. Owner prefers the natural tails in B. Listening choices for the quieter alternate plucks are recorded in the decisions file.
 - The live site serves the immediate-loop, mic reconnect, spoken-cue and ringing-repeat fixes. Browser tests passed. Physical iPad confirmation is pending.
 - **Branch:** main. Live **2026-11-28.10** (Record my oud: 2 tremolo samples + counted tremolo test). أحب الليل note work paused until the owner uploads more recordings; next work in `DASHBOARD.md`.
 
@@ -22,4 +22,4 @@
 - **Task & token tracking:** Run `bd ready` (Beads) before starting work; run `usage-check` (`ccusage`) to check 5-hour burn; use `team-handoff` to message peers.
 
 ## Mirror 2 (pick detector, in research)
-- Plan, test results and the exact NEXT steps: `docs/memory/songs-and-audio/mirror2.md`. Scripts: `tools/mirror2/kill_test_v3.py`. Do NEXT step 1 only, report, stop.
+- Research history and experiments: `docs/memory/songs-and-audio/mirror2.md`. Scripts: `tools/mirror2/kill_test_v3.py`. Current decisions come from the Three Witnesses standard.

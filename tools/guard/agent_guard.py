@@ -123,7 +123,11 @@ def beads_summary():
 
 def build_startup_brief(agy, skey):
     st = read_state(skey)
-    parts = []
+    parts = [
+        '=== SHARED MEMORY ===\n'
+        'Follow docs/memory/core/tool-routine.md. Use the dashboard on main for current status. '
+        'At task wrap-up, record decisions and update the recent log.'
+    ]
     state_md = REPO / 'STATE.md'
     if state_md.is_file():
         parts.append('=== OUD COACH LIVE STATE (STATE.md) ===\n' + state_md.read_text(encoding='utf-8').strip()[:2200])

@@ -5,6 +5,7 @@ Last update: 2026-11-28, Codex. Live: **2026-11-28.10**, verified from the site.
 
 
 ## Owner’s listening picks (2026-11-28)
+- Quieter-take A/B: first open دو preferred, سي equal, slight preference for B in حب إيه, both حب من تحب clips liked. Keep B’s natural ringing.
 - حب إيه: Claude’s render with your oud sounds good. Keep the website’s Main computer playback for comparison.
 - حب من تحب: keep the current computer and Claude’s oud options. The plucks sound uneven in places.
 - أحب الليل: keep the oud renders on the listening page. The website’s computer render and the earlier drafts were filed in the private archive.
@@ -29,8 +30,7 @@ Last update: 2026-11-28, Codex. Live: **2026-11-28.10**, verified from the site.
    **Better note recognition than Mirror for fast playing** (fast picks, soft notes, tremolo): Mirror is good but misses
    them; build a new method or improve Mirror, tested with the review page and your marks. Start when the new
    أحب الليل recordings are in. (Tried 2026-11-28 and rejected by you: adding tremolo strokes one by one, "so bad".)
-   Now (2026-11-28): automatic naming plan v6 written (measure exact pitch, use the player's own tuning, leave out
-   unsure notes); its first quick test is next. Nothing changed in the app.
+   Now: Three Witnesses v8 and three decorations in أحب الليل are live. The next audio work is the recorded tremolo and recognition of the longer ringing tails.
 2. **Join these lines**: practise the end of one line into the start of the next, smooth, so players do not get stuck
    between lines. Must really help, perfectly executed.
 3. **Install as an app (offline)**: home-screen icon, works without internet. Risks to test first: updates, the built-in
@@ -45,6 +45,8 @@ Last update: 2026-11-28, Codex. Live: **2026-11-28.10**, verified from the site.
   (checked on the live site 2026-11-28: all three songs work).
 
 ## Done (2026-11-28)
+- Verified on the live site: instant looping, microphone reuse and reconnect, Say Notes on Start, and the ringing-repeat guard. These passed desktop browser tests. An actual iPad check is open.
+- Shared memory now has a tool routine and a short recent log. Older entries are filed by month.
 - 2026-11-28.2 live: calmer right/wrong, By ear plays first, Say notes, Write what I play, Clean tone check, tuner fixes,
   Record my oud short session, Listen loop and slow speed (also with the real player), Taqsim and Tremolo under More.
 - 2026-11-28.1 live: Real player built in (حب إيه, أحب الليل, حب من تحب Player 1). حب من تحب Player 2: recording missing.

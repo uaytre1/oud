@@ -1,6 +1,7 @@
 @AGENTS.md
 
 # Claude-only notes
+- Use the Claude MD Management routine in `docs/memory/core/tool-routine.md` when maintaining Claude-specific instructions.
 - The shared memory for all agents is `docs/memory/` (start at `docs/memory/README.md`). Write project
   facts there, not here, so Codex sees them too.
 - Facts about the owner as a person stay in his private notes repo, never in this public repo.
