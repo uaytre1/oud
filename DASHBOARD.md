@@ -21,6 +21,8 @@ Last update: 2026-11-28, Claude (Opus). Live: **2026-11-28.8**.
    **Better note recognition than Mirror for fast playing** (fast picks, soft notes, tremolo): Mirror is good but misses
    them; build a new method or improve Mirror, tested with the review page and your marks. Start when the new
    أحب الليل recordings are in. (Tried 2026-11-28 and rejected by you: adding tremolo strokes one by one, "so bad".)
+   Now (2026-11-28): automatic naming plan v6 written (measure exact pitch, use the player's own tuning, leave out
+   unsure notes); its first quick test is next. Nothing changed in the app.
 2. **Join these lines**: practise the end of one line into the start of the next, smooth, so players do not get stuck
    between lines. Must really help, perfectly executed.
 3. **Install as an app (offline)**: home-screen icon, works without internet. Risks to test first: updates, the built-in

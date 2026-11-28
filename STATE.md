@@ -1,6 +1,7 @@
 # Oud Coach — Live State (`STATE.md`)
 
 > **Fresh chat? Read `docs/memory/core/handoff.md` first** (everything a new session needs: tools, team, what is live, the open automatic note-recognition plan).
+> **Next (2026-11-28):** run the kill test of naming plan v6 (`docs/memory/songs-and-audio/mirror2.md`, "Automatic naming plan v6").
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
