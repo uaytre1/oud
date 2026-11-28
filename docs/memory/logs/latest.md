@@ -7,6 +7,11 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-29 [claude] Handoff rewritten for fresh chats (whole session)
+- Owner: "make a handoff from the first message ... include everything". `docs/memory/core/handoff.md` now covers the
+  app as built 27-29 Nov (Claude and Codex), tools and paths, team, songs and Three Witnesses, Mirror 2 results, the new
+  upload-to-notes pilot (93/85/90%), what waits on the owner, future plans. STATE.md points to it first.
+
 ## 2026-11-29 [claude] Test site for the upload-to-notes pilot (3 songs, original / computer, notes in time)
 - Owner: "show me the test website of the songs you detected and the notes showing in time with original and computer
   generated". New `tools/lab/import_preview.py` builds one private page (Support/State/review/2026-11-29-import-site):
