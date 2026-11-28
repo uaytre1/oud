@@ -7,6 +7,15 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-28 [claude] Mirror 2 NEXT step 1 (naming the note of a pick): passes after a plan change
+- `tools/mirror2/naming_v4.py` (runs v3 unchanged, then names each verified test-half pick). As written (pyin for
+  gaps of 120 ms and more): 66%, FAIL; pyin 54%, the FFT 98% on the same picks.
+- Fable + owner changed the plan: 4096-FFT clean-bin naming with octave check for every pick; pyin only a second
+  opinion (unsure on disagreement). Result: 96% right among 7 song-like notes at gaps of 100 ms and more (loud 99%,
+  soft 91%), 80% at 70 ms. The pyin second opinion never ran on this key (untested). Numbers in mirror2.md. No song
+  or app change.
+- Next: NEXT step 2 in `docs/memory/songs-and-audio/mirror2.md` (soft same-note re-picks), report, stop.
+
 ## 2026-11-28 [claude] Mirror 2 v3 kill test (Fable): finding picks works, naming fails; handed to a fresh Opus chat
 - `tools/mirror2/kill_test_v3.py`: false 0.06 per pluck and 0.19 per mix (onsets: 0.16 / 0.57); loud picks 95-100% down
   to 70 ms; soft other-note 66%; soft same-note 25%; right note 55%. Results and NEXT steps 1-3 in

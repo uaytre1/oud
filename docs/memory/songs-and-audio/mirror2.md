@@ -108,6 +108,23 @@ of 150 ms and more, 30% at 70 ms. Soft same-note re-picks: 70% at 250 ms, 0% at 
 Honest status: a detector that finds loud fast picks and rejects interference is shown on his plucks; a full
 "detect everything" system is not there yet.
 
+## Step 1 done (Opus, 2026-11-28, `tools/mirror2/naming_v4.py`): naming PASSES, after a plan change
+First try as written (pyin 30-120 ms for gaps of 120 ms and more, FFT below): 66% at gaps of 100 ms and more, FAIL.
+pyin named 54% (soft new notes 6-12%: it follows the louder note still ringing); the FFT on the same picks 98%.
+**Plan change (Fable, owner agrees):** name EVERY verified pick with the 4096 FFT of the new energy in clean bins
+(octave check: energy half way between harmonics counts against). pyin only as a second opinion when nothing else
+rings at the pick (before < -20 dB of after, gap 120 ms or more); if it disagrees, the pick is "unsure". Soft picks at
+70 ms stay "unsure" for now, not tuned. Same test half, same limits as v3; an unsure pick counts as not right:
+| gap | all | other note loud | other note soft | same note |
+|---|---|---|---|---|
+| 250 ms | 98% | 100% | 94% | 100% |
+| 150 ms | 98% | 100% | 94% | 100% |
+| 100 ms | 91% | 95% | 79% | 100% |
+| 70 ms | 80% | 84% | 50% | 90% |
+**Gaps of 100 ms and more: 96% of 144 picks (pass mark 90%), 6 wrong, 0 unsure; loud 99%, soft 91%.** All gaps 93%.
+Not tested by this key: the pyin second opinion never ran (in every mix the first note still rings), so it is unchecked.
+Next is NEXT step 2 (soft same-note re-picks), then step 3.
+
 ## Stage 0: the answer key (do this before any detector work)
 - K1 **Echo set:** the 192 single plucks. Truth: exactly one pick each. Score: false picks per pluck (now 1.17).
 - K2 **Known picks:** (a) built from his plucks at known times with `tools/lab/oud/engine2.py`: gaps 250, 150, 100, 70 ms;
