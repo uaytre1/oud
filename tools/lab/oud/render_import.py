@@ -1,0 +1,27 @@
+# Render detected (imported) notes with Codex's strict pluck bank (render_balanced.py's bank format).
+# Each note: the bank pluck with the nearest pitch (same string first), shifted to the note's exact pitch (the player's
+# tuning); notes under the bank's range use the low-fa pluck shifted. Owner's ringing rule (oud-sound.md): a note rings
+# until the SAME string is plucked again (cut in 15 ms). usage: render_import.py <bank dir> <notes.json> <low-fa.wav> <out.wav>
+import sys, json, numpy as np, soundfile as sf, librosa
+bank_dir, nj, lowfa, out = sys.argv[1:5]
+bank, rate = sf.read(bank_dir + '/plucks.wav'); bank = bank if bank.ndim == 1 else bank[:, 0]
+S = json.load(open(bank_dir + '/plucks.json'))['samples']
+lf, lr = sf.read(lowfa); lf = lf if lf.ndim == 1 else lf[:, 0]; lf = librosa.resample(lf, orig_sr=lr, target_sr=rate) if lr != rate else lf
+lf = lf * S[0]['weighted_rms'] / (np.sqrt(np.mean(lf[:int(.2 * rate)] ** 2)) + 1e-9)
+N = json.load(open(nj))['notes']; OPEN = {1: 60, 2: 55, 3: 50, 4: 45, 5: 41}
+starts = [int(n['t'] * rate) for n in N]; nxt = {}; choke = [None] * len(N)
+for i in reversed(range(len(N))): s = N[i]['string']; choke[i] = nxt.get(s); nxt[s] = starts[i]
+mix = np.zeros(starts[-1] + 5 * rate); cnt = {}; tail = 0
+for n, a, c in zip(N, starts, choke):
+    m = n['midi']
+    if m < min(r['pitch'] for r in S) - 2: clip, src = lf, 41.0
+    else:
+        r = min(S, key=lambda r: (abs(r['pitch'] - m) > 2.5, r['course'] != n['string'], abs(r['pitch'] - m)))
+        k = (r['pitch'], r['course']); pool = [q for q in S if (q['pitch'], q['course']) == k]
+        r = pool[cnt.get(k, 0) % len(pool)]; cnt[k] = cnt.get(k, 0) + 1
+        clip, src = bank[r['offset']:r['offset'] + r['frames']], r['pitch']
+    if abs(m - src) > 0.02: clip = librosa.resample(clip, orig_sr=rate, target_sr=rate * 2 ** ((src - m) / 12))
+    if c is not None and len(clip) > c - a:
+        e = c - a; st = min(len(clip), e + int(.015 * rate)); clip = clip[:st].copy(); clip[e:] *= np.linspace(1, 0, st - e)
+    mix[a:a + len(clip)] += clip; tail = max(tail, a + len(clip))
+mix = mix[:tail + int(.1 * rate)]; mix *= min(1, .88 / np.abs(mix).max()); sf.write(out, mix, rate); print('wrote', out, '%.1f s' % (len(mix) / rate))

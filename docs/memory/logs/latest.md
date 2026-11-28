@@ -7,6 +7,14 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-29 [claude] Upload test site: computer version now plays HIS oud (was the app synth)
+- Owner: the other chat "used the old computer oud generated" sound. Fixed: new `tools/lab/oud/render_import.py`
+  renders detected notes with Codex's strict pluck bank (nearest clean pluck shifted to the player's exact pitch; low
+  notes from the low-fa pluck; owner's ringing rule: ring until the same string is plucked again). The private test site
+  (Support/State/review/2026-11-29-import-site) now plays these; the synth versions are kept as *-appsynth.mp3.
+- Checked: each render lines up with the original (attack-curve lag 0 ms on all 3). Sent MP3s: real loud + his oud under.
+- Next: owner's ear; then the in-app upload feature (TODO "upload a recording -> notes").
+
 ## 2026-11-29 [claude] Handoff rewritten for fresh chats (whole session)
 - Owner: "make a handoff from the first message ... include everything". `docs/memory/core/handoff.md` now covers the
   app as built 27-29 Nov (Claude and Codex), tools and paths, team, songs and Three Witnesses, Mirror 2 results, the new
