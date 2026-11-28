@@ -125,6 +125,31 @@ rings at the pick (before < -20 dB of after, gap 120 ms or more); if it disagree
 Not tested by this key: the pyin second opinion never ran (in every mix the first note still rings), so it is unchecked.
 Next is NEXT step 2 (soft same-note re-picks), then step 3.
 
+## Step 3 run (Opus, 2026-11-28, `tools/mirror2/real_v5.py`, step 2 skipped on purpose): FAILS on حب إيه Player 4
+Find + verify (v3 limits) + FFT naming among the song's own notes, in order through the recording; written notes
+matched one to one within 40 ms. Nothing written into any song.
+- **حب إيه Player 4** (start 13.13): **41 of 43 found (FAIL, must be 43)**; named right 33 of 43. Missed 5.34 سي (no
+  onset, 40 ms after the 5.30 لا) and 10.60 صول (onset, not verified). Wrong names: 3.45/10.78 فا as low فا 41
+  (octave), 5.30/7.43 لا as سي, 8.01 صول as ري, 8.41/8.74 مي as سي/low فا, 10.40 صول as فا.
+  17 extra verified picks (time, name, label, confidence): 1.168 دو same 0.11; 1.462 سي same 0.98; 1.667 سي same
+  0.76; 2.493 ري other 0.81; 2.650 مي other 0.83; 2.680 مي other 0.91; 3.433 فا other 0.16; 4.584 سي other 0.13;
+  4.641 صول same 0.38; 6.284 لا other 0.51; 6.496 سي other 0.97; 7.036 سي other 0.63; 8.433 مي other 0.94; 8.775 مي
+  other 0.91; 10.446 صول other 0.65; 10.982 لا other 0.06; 11.883 فا other 0.47. Six sit 20-50 ms from a written
+  note (double finds); 6.284/6.496 are at the three low ري the gate removed (6.29/6.51/6.71), named wrong here.
+- **أحب الليل Solo** (start 1.91): 116 of 119 found, named right 99 (83%); missed 2.045 دو, 14.39 لا, 21.91 فا. Most
+  wrong names are لا 56.5 heard as سي 58 or فا 53 (quarter-tone neighbours). 67 extra picks; 2 tremolo marks (one
+  note each, not notes): 7.23-7.53 دو 4 strokes 10/s, 20.16-20.35 فا 3 strokes 10/s. Extras 5.6-16 s: 5.847 سي
+  other 0.26; 6.352 لا other 0.47; 6.550 سي other 0.28; 6.698 صول other 0.26; 7.055 لا other 0.44; 7.940 دو other
+  0.23; 8.233 سي other 0.67; 8.604 سي same 0.78; 8.843 فا same 0.26; 9.441 صول other 0.53; 10.145 لا other 0.18;
+  10.777 صول other 0.84; 10.899 لا other 0.21; 10.982 صول other 0.50; 11.165 دو other 0.52; 11.448 صول same 0.64;
+  11.863 لا other 0.14; 12.045 فا other 0.38; 13.633 صول other 0.52; 13.949 لا other 1.00; 14.128 سي other 0.85;
+  14.220 سي same 0.36; 14.283 فا other 0.48; 14.448 لا same 0.96; 14.897 لا same 0.34; 15.652 فا other 0.59.
+  His tremolo marks (K4) at 7.91, 9.45, 10.15, 14.94 s each have an extra pick within 45 ms; 8.69 is 86 ms off;
+  11.70 and 12.87 have none. pyin second opinion never fired (always something ringing), so no pick is "unsure".
+**Why it fails:** naming on real recordings is far below the plucks test (Player 4 77%, Solo 83%, against 96%):
+octave errors and quarter-tone neighbours (the ±1.5% harmonic window is half a quarter tone). Confidence below 0.3
+is common on wrong names but not a clean cut. No A/B for the owner until Player 4 returns its 43 notes.
+
 ## Stage 0: the answer key (do this before any detector work)
 - K1 **Echo set:** the 192 single plucks. Truth: exactly one pick each. Score: false picks per pluck (now 1.17).
 - K2 **Known picks:** (a) built from his plucks at known times with `tools/lab/oud/engine2.py`: gaps 250, 150, 100, 70 ms;

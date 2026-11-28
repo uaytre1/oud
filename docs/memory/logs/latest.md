@@ -7,6 +7,14 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-28 [claude] Mirror 2 NEXT step 3 on the real recordings (step 2 skipped): fails on حب إيه Player 4
+- `tools/mirror2/real_v5.py`: find + verify + FFT naming through a recording vs a version's written notes.
+- حب إيه Player 4: 41 of 43 found (FAIL), names right 33 of 43, 17 extra picks (6 are double finds near written
+  notes). أحب الليل Solo: 116 of 119 found, names 83%, 67 extras, 2 tremolo marks; 4 of his 7 K4 tremolo marks have
+  an extra pick within 45 ms. Full lists in `docs/memory/songs-and-audio/mirror2.md`. No song or app change.
+- Next: fix naming on real sound (octave errors, quarter-tone neighbours) and the 40 ms double picks, re-run
+  `tools/mirror2/real_v5.py` on Player 4 until it returns 43 of 43; only then the owner A/B.
+
 ## 2026-11-28 [claude] Mirror 2 NEXT step 1 (naming the note of a pick): passes after a plan change
 - `tools/mirror2/naming_v4.py` (runs v3 unchanged, then names each verified test-half pick). As written (pyin for
   gaps of 120 ms and more): 66%, FAIL; pyin 54%, the FFT 98% on the same picks.
