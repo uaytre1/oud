@@ -6,10 +6,9 @@
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
 ## Current Branch & Build
-- Tested natural oud tails locally. The stronger ري candidate passes two strict song gates. حب إيه still needs work at 5 dB, and the natural-tail renders stalled in Slowly. Private A/B is ready.
-- Codex has local practice fixes for immediate loops, mic reconnect, spoken cues and ringing repeats. Browser tests pass. iPad and release are pending.
+- Tested natural oud tails locally. The stronger ري candidate passes two strict song gates. حب إيه still needs work at 5 dB, and the natural-tail renders stalled in Slowly. Owner prefers the natural tails in B. Three quieter alternate plucks are in the private A/B.
+- The live site serves the immediate-loop, mic reconnect, spoken-cue and ringing-repeat fixes. Browser tests passed. Physical iPad confirmation is pending.
 - **Branch:** main. Live **2026-11-28.10** (Record my oud: 2 tremolo samples + counted tremolo test). أحب الليل note work paused until the owner uploads more recordings; next work in `DASHBOARD.md`.
-- **Live on GitHub Pages:** **2026-11-28.2** (pushed 2026-11-28; check version.json).
 
 ## Ready in Working Tree (2026-11-27.7 Candidate)
 1. **5 Coaching Tools (`js/coach.js`):** Call & response (`#/echo`), Drone (`fake(n, wantMidi)` home-note fix), Your hard notes, Taqsim (`#/taqsim`), Tremolo (`#/tremolo`) — verified 35 of 35 in `tools/lab/coach_test.cjs`, 7 of 7 Taqsim at -20, -12, and -6 dB, 19 of 19 in `tools/lab/feature_test.cjs`, and 3 runs of Drone + Slowly (30 of 30, 0 errors).

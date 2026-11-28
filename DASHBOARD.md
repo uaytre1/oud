@@ -1,7 +1,7 @@
 # Oud Coach dashboard (for the owner)
 
 One page to follow the team. Agents update it after every step, and remove what is finished.
-Last update: 2026-11-28, Claude (Opus). Live: **2026-11-28.8**.
+Last update: 2026-11-28, Codex. Live: **2026-11-28.10**, verified from the site.
 
 
 ## Owner’s listening picks (2026-11-28)
@@ -9,7 +9,8 @@ Last update: 2026-11-28, Claude (Opus). Live: **2026-11-28.8**.
 - حب من تحب: keep the current computer and Claude’s oud options. The plucks sound uneven in places.
 - أحب الليل: keep the oud renders on the listening page. The website’s computer render and the earlier drafts were filed in the private archive.
 - The private listening page includes an A/B for the natural ringing tails in حب إيه (7–12 s) and حب من تحب (8–11 s). The strict check still misses سي and لا in حب إيه.
-- The practice fixes are ready for an iPad check.
+- You preferred B’s natural ringing and heard airiness in the isolated comparison. The private page now includes quieter alternate recordings of دو, صول and سي.
+- The live site serves the instant loop, mic reconnect, Say notes and ringing-repeat fixes. Try them on your iPad when you next practise.
 
 ## Waiting on you (reminders)
 - [ ] **Upload more recordings of أحب الليل** (you said you will): more players / takes, so the song can be fixed.
@@ -21,8 +22,7 @@ Last update: 2026-11-28, Claude (Opus). Live: **2026-11-28.8**.
 - [ ] **Try the tuner again** on strings 5 and 6 (it is smoother now and offers your دو · فا tuning).
 
 ## Received from you
-- 2026-11-28: all your takes (oud-takes-20261128-1948.zip), kept privately in Support/State/takes. Not analysed yet:
-  use them as real-player test sounds for Mirror 2 and to find the echo take.
+- 2026-11-28: 88 takes in the private archive. Codex analysed playing patterns and screened the takes for isolated plucks. One candidate was recovered and failed the sample-quality check.
 
 ## Next work (what you asked Codex for, now for whoever is working)
 1. **Mirror 2** (plan written by Fable: `docs/memory/songs-and-audio/mirror2.md`; build stage 0 first, the answer key).

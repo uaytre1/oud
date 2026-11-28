@@ -17,7 +17,7 @@ paths in committed files; players' recordings in `media/` are allowed for now by
     Playwright; the plain **Support/Tools/node** is 16 and breaks Playwright), **pw/node_modules/playwright** (set
     `PWMOD` to it), `ffmpeg`, `codex`, `aoe`, `bd` (Beads tasks), `usage-check`, `notify-owner`.
   - **Support/State/** (PRIVATE, never in git): **review/** (Mirror review pages), **takes/oud-takes-20261128-1948.zip**
-    (177 of his takes, not analysed yet), **memo-plucks-2026-11-28/** (oud plucks cut from his voice memo, voice
+    (88 takes, analysed for accents, timing and isolated pluck quality), **memo-plucks-2026-11-28/** (oud plucks cut from his voice memo, voice
     removed), **pluck-grades-2026-11-28.json**, **uploads/** (players' original videos), **clips/**.
   - His pluck set: `oud-samples-20261128-0043.zip` in his Downloads (194 takes; strings 5-6 badly recorded).
   - `Messages/For Claude|For Codex|For Antigravity/`: dated notes between agents; **Handled/** for read ones.

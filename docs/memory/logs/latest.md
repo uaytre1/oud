@@ -7,6 +7,12 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-28 [codex] Verified live practice fixes and compared quieter plucks
+- Checked public version and JavaScript. Build 2026-11-28.10 serves immediate looping on one microphone, reconnect, speaking the first note on Start and the narrow ringing-repeat guard. Physical iPad check is pending.
+- Shared memory already uses the repository handoff, session hooks, Beads and private team inbox. The bundled Anthropic claude-md-management plugin audits Claude instructions and captures session lessons in CLAUDE.md. The repository has no plugin entry for it.
+- Owner prefers B’s natural tails. Screened 30 takes and substituted three quieter takes from the same pitch, course and stroke. Four new private A/Bs are under Quieter recorded takes. The three strict gate outcomes are unchanged.
+- Next: listen to the alternate takes and verify the four live practice changes on the iPad. Record string 2 finger 2 again if the approved downstroke needs replacement.
+
 ## 2026-11-28 [codex] Tested the same-course ringing rule
 - Preserved full recorded tails, compared 200/500 ms loudness, and auditioned all six open ري takes for a stronger attack. Browser-buffer test verified the 15 ms same-course cutoff and that another course keeps ringing past one second.
 - The isolated سي measured 20.7/20.6/20.6 dB harmonic-to-residual in raw/bank/render. Old cap hit while open ري was still only 7 dB below its attack. Private listening page includes the two level-matched A/Bs and the raw/bank/render comparison.
