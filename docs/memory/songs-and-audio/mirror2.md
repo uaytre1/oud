@@ -185,7 +185,7 @@ The owner names extra picks by ear instead: **audition choices** on the review p
   every clip differs from the app at the pick and 24 of 24 added notes sit at their own pitch class (chroma); the page
   without `--choices` builds and hides the section. Not tested on his iPhone.
 
-## Automatic naming plan v6 (Opus, 2026-11-28; NOT run yet): measure the pitch, do not match combs
+## Automatic naming plan v6 (Opus, 2026-11-28; kill test run: FAILED, see below): measure the pitch, do not match combs
 Owner: automatic, never by ear. Finding picks is solved (v3); this plan is only about NAMING a found pick, then deciding
 automatically which extras are safe to add. It replaces handoff step 1's "classifier of all measures": with 43 and 119
 written notes as the only answer key, a many-feature classifier would learn the key, not the sound.
@@ -235,6 +235,29 @@ next thing to test on its own.
   he does not pick notes).
 **Never in this plan:** tuning T/M on the song they are scored on; adding an unsure pick; tremolo stroke by stroke;
 any change to a version he already likes.
+
+## Plan v6 kill test run (Opus, 2026-11-28, `tools/mirror2/name_v6.py`): FAILED (93% mark missed on both songs)
+Leave-one-out on the written notes, steps 1-3 as written, no abstain, nothing tuned after seeing the scores.
+| | right (mark 93%) | old real_v5 errors now right (mark 19 of 28) | real_v5-right now wrong | median abs d, right names (mark 25 cents) |
+|---|---|---|---|---|
+| حب إيه Player 4 (43) | **36 = 83.7%** (real_v5 86%) | 4 of 6 | 5 | 2.1 cents |
+| أحب الليل Solo (119) | **110 = 92.4%** (real_v5 82%) | 17 of 22 | 4 | 3.0 cents |
+Total old errors fixed 21 of 28 (mark met); cents mark met; the 93% mark is missed on both, so the test FAILS.
+- Player 4 wrong: 2.870 faL as fa; 3.230 fa as faL; 5.300 la as si; 7.430 la as si; 9.310 fa as faL; 10.780 fa
+  as faL; 11.000 fa as do. **5 of 7 are فا octave errors**, mostly new: the "empty harmonic slot" rule does not decide
+  the octave on this phone recording.
+- Solo wrong: 9.311 laHF as fa; 12.219 laHF as sol; 12.753 do as laHF; 14.820 laHF as si; 21.062 do as sol; 23.642
+  do as fa; 25.948 laHF as si; 27.835 sol as do; 31.608 laHF as si. Next-door errors fell from 22 to 9.
+- Player's tuning, cents from the table: Player 4 faL -21, re +5, mi +16, fa -16, sol +1, la +8, si -19, do +4;
+  Solo fa -10, sol +11, laHF 0, si -3, do +5.
+- Notes under 60 ms (gap to next): Player 4 has 1 (5.300 la, wrong); Solo has none. **Not tested**, in effect.
+- Keys 50 cents apart: neither version uses two such keys (no la with laHF, no mi with miB), so this was tested only
+  by a decoy run (every key also offered 50 cents up and down): a decoy was chosen for 2 of 43 (Player 4) and 4 of
+  119 (Solo) notes. So the ruler tells keys 50 cents apart on most clear notes; not tested on real 50-cent pairs.
+**What it shows:** the ruler is fine (2-3 cents on right names), so next-door errors were mostly a resolution problem
+(Solo 82% to 92%). What is left: the octave of فا, and a few notes where the next note or the old note owns the
+partials. Per the plan, nothing else is built on v6 now; the next thing to test on its own is step 6 (repeated
+phrases), unless review finds a fault in this test.
 
 ## Stage 0: the answer key (do this before any detector work)
 - K1 **Echo set:** the 192 single plucks. Truth: exactly one pick each. Score: false picks per pluck (now 1.17).

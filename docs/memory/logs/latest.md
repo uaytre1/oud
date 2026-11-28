@@ -7,6 +7,14 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-28 [claude] Naming plan v6 kill test: FAILED (Player 4 83.7%, Solo 92.4%; mark 93%)
+- New `tools/mirror2/name_v6.py` (exact partial frequencies, the player's own tuning, harmonic sieve in cents;
+  leave-one-out on the written notes). Ruler fine (median 2-3 cents); 21 of 28 old errors fixed (Solo 82% to 92.4%),
+  but Player 4 fell to 83.7%: 5 of 7 errors are فا octave errors. Notes under 60 ms: 1 in total (not tested); keys
+  50 cents apart: none in these versions, a decoy run picked a 50-cent decoy for 6 of 162 notes. Numbers in mirror2.md.
+- Committed locally, NOT pushed (the test failed). No song or app change. Codex asked to review (Messages/For Codex).
+- Next: wait for Codex's review; if no fault in the test, test plan step 6 (repeated phrases) on its own.
+
 ## 2026-11-28 [claude] Automatic naming plan v6 for fast, soft and tremolo notes (written, not run)
 - Plan in `docs/memory/songs-and-audio/mirror2.md` ("Automatic naming plan v6"): read each new partial's exact
   frequency (instantaneous frequency, clean bins), snap to the player's own tuning from the written notes
