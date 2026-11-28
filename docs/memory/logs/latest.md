@@ -7,6 +7,14 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-28 [claude] Naming v6 debugging: the sound holds more than the tune note (no fix passes)
+- Systematic debugging (skill), scripts in `tools/mirror2/v6diag/`. Tested two causes one at a time (peak weights by
+  energy; window at the real attack): both lower the scores (table in mirror2.md). Root cause found instead: the answer
+  key is the tune note, the sound often also holds a drone (open ري in حب من تحب Player 1), a low octave (فا in
+  Player 4) or the next note. Proposed: "which keys start here" + learn the player's drone + abstain. Not built.
+- Committed locally, NOT pushed. No song or app change. Codex asked to review the root cause.
+- Next: owner's go-ahead for the proposed method; then its leave-one-out test on all four passes.
+
 ## 2026-11-28 [claude] Naming v6 fix 1 (cleaner octave check) + fix 3 (new song): FAILED, fix 1 worse
 - Fix 1 (`OCT=clean` in `tools/mirror2/name_v6.py`, off by default) lowered every song: Player 4 81.4%, Solo 87.4%,
   حب من تحب Player 1 p1 83.8%, p2 87.0%. v6 as before on the new song: 88.3% / 92.4%. Mark 93%: FAIL everywhere.

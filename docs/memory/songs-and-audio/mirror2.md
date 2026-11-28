@@ -277,6 +277,38 @@ OFF by default. Fix 2 (leave unsure notes out) was NOT run: the rule was to run 
 Notes under 60 ms: Player 1 p1 has 1 (wrong), p2 none: still not tested. 50-cent decoy run, v6 as before, Player 1:
 a decoy chosen for 15 of 111 and 8 of 92 notes (la is +19 to +25 cents in this player's tuning).
 
+## v6 debugging (Opus, 2026-11-28, systematic: causes first; `tools/mirror2/v6diag/`): the question is wrong
+Diagnosis of every wrong note (`tools/mirror2/v6diag/diag6.py`): scores are negative even for the true key; wrong names
+lean to each song's LOWEST key (low فا in Player 4, ري in حب من تحب); in حب من تحب 53% / 42% of the wrong notes have the
+real attack more than 25 ms from the written time (right notes 10%). Two causes were tested, one at a time, behind
+switches in `tools/mirror2/name_v6.py` (defaults unchanged). Right, Player 4 / Solo / Player 1 p1 / p2:
+| | right |
+|---|---|
+| as run | 83.7 / 92.4 / 88.3 / 92.4 |
+| A: weight peaks by energy (`WEXP=1`; `WEXP=0.5`: 86.0 / 91.6 / 88.3 / 87.0) | 79.1 / 92.4 / 84.7 / 88.0 |
+| B: window at the real attack (`ANCHOR=attack`) | 81.4 / 87.4 / 86.5 / 91.3 |
+| A + B | 72.1 / 89.9 / 87.4 / 87.0 |
+Both wrong (with fix 1, three failed fixes: stop fixing, question the method). What the numbers show instead:
+- `tools/mirror2/v6diag/share.py`: on right notes only about half the peak weight is on the true key's harmonics (0.51-0.56; 0.87-0.96
+  with energy weights); on wrong notes energy weighting makes it SMALLER (Solo 0.20 to 0.07, Player 1 0.18 to 0.04):
+  the loudest new sound there is another pitch.
+- `tools/mirror2/v6diag/pyin_check.py` (Mirror-style pyin over the note): Player 4 and Solo, pyin agrees with 37 of 37 sampled right notes,
+  and with the written key on 9 of 16 wrong ones; on 5 it hears what v6 heard (Player 4 3.23, 5.30, 7.43, 9.31; Solo
+  23.64). حب من تحب Player 1: pyin agrees with only 26 of 47 sampled right notes and says ري again and again: this
+  player keeps an open ري sounding under the tune (the three "sol as re" at 8.69 / 9.80 / 10.89 are the same spot in a
+  repeated figure). Player 4's فا errors: pyin hears low فا at 3.23 and 9.31 too (octave doubling or a ringing course).
+**Root cause:** v6 asks "which ONE pitch is this sound?". The answer key holds the TUNE note, but the sound often holds
+the tune note plus something else that is new too: an open-string drone, an octave, or the next note when the note is
+very short. No better ruler fixes that; it needs a different question.
+**Proposed method (not built; needs the owner's go-ahead):** (a) for every song key, a yes/no "this key starts here"
+(its harmonics gain new energy), instead of one winner; (b) learn from the recording which keys start together with
+many different written notes (the player's drone, e.g. ري in Player 1, or the low octave of فا) and never give that
+name when another key also starts; (c) name = the key left; two left = unsure, not added. Test leave-one-out on the
+written notes, all four passes: the written key is among the "starts here" keys 97% or more; named right 97% or more
+of the named notes with 85% or more named; octave-only errors counted apart. Honest limit: all three recordings have
+now been looked at, so a fourth (حب من تحب Player 2's tuned file is not in the repo; or the owner's next upload) is
+needed for a check on a recording never used.
+
 ## Stage 0: the answer key (do this before any detector work)
 - K1 **Echo set:** the 192 single plucks. Truth: exactly one pick each. Score: false picks per pluck (now 1.17).
 - K2 **Known picks:** (a) built from his plucks at known times with `tools/lab/oud/engine2.py`: gaps 250, 150, 100, 70 ms;

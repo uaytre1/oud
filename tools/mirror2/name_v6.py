@@ -31,7 +31,21 @@ def peaks(t, g):
     new = M[k] ** 2 - Mp[k] ** 2; k, new = k[new > 0.3 * M[k] ** 2], new[new > 0.3 * M[k] ** 2]
     dev = np.angle(X2[k] / X1[k]) - 2 * np.pi * k * D / N; dev = (dev + np.pi) % (2 * np.pi) - np.pi
     return (k / N + dev / (2 * np.pi * D)) * SR, new ** 0.25
-PK = [peaks(t, gap(i)) for i, (t, _) in enumerate(W)]
+# Switches (2026-11-28 debugging, defaults = the kill test as run): WEXP = peak weight exponent on new power (0.25 =
+# fourth root, as run; 1 = energy); ANCHOR=attack puts the window at the real attack (largest broadband energy rise
+# within 60 ms of the written time, never closer than 30 ms to the written neighbours) instead of the written time.
+WEXP = float(os.environ.get('WEXP', '0.25'))
+def attack(i):
+    t = W[i][0]; lo = max(-0.06, (W[i - 1][0] - t + 0.03) if i else -0.06); hi = min(0.06, (W[i + 1][0] - t - 0.03) if i + 1 < len(W) else 0.06)
+    best, bt, L = -1, 0.0, 256
+    for d in np.arange(lo, hi + 1e-9, 0.005):
+        a = int((t + PAD + d) * SR); e1 = np.sum(np.abs(np.fft.rfft(x[a - L:a] * np.hanning(L)))); e2 = np.sum(np.abs(np.fft.rfft(x[a:a + L] * np.hanning(L))))
+        if e2 - e1 > best: best, bt = e2 - e1, d
+    return t + bt
+TA = [attack(i) for i in range(len(W))] if os.environ.get('ANCHOR') == 'attack' else [t for t, _ in W]
+def peaks_w(i):
+    f, w = peaks(TA[i], (TA[i + 1] if i + 1 < len(W) else TA[i] + 0.3) - TA[i]); return f, w ** (WEXP / 0.25)
+PK = [peaks_w(i) for i in range(len(W))]
 def f0_near(f, w, F, tol):   # weighted median of f/k over peaks within tol cents of a harmonic of F
     if len(f) == 0: return np.nan
     kk = np.maximum(1, np.round(f / F)); c = np.abs(cents(f, kk * F)); ok = (c < tol) & (kk <= 12)
