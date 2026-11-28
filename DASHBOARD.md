@@ -12,6 +12,10 @@ Last update: 2026-11-28, Claude (Opus). Live: **2026-11-28.8**.
 - [ ] **Test the In time bar again** and say which bar does not move, if it still happens.
 - [ ] **Try the tuner again** on strings 5 and 6 (it is smoother now and offers your دو · فا tuning).
 
+## Received from you
+- 2026-11-28: all your takes (oud-takes-20261128-1948.zip), kept privately in Support/State/takes. Not analysed yet:
+  use them as real-player test sounds for Mirror 2 and to find the echo take.
+
 ## Next work (what you asked Codex for, now for whoever is working)
 1. **Mirror 2** (plan written by Fable: `docs/memory/songs-and-audio/mirror2.md`; build stage 0 first, the answer key).
    **Better note recognition than Mirror for fast playing** (fast picks, soft notes, tremolo): Mirror is good but misses
