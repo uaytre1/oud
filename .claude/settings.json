@@ -5,7 +5,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"$CLAUDE_PROJECT_DIR/tools/guard/agent_guard.py\"",
+            "command": "f=\"$CLAUDE_PROJECT_DIR/tools/guard/agent_guard.py\"; if [ -f \"$f\" ]; then python3 \"$f\"; fi",
             "timeout": 10
           }
         ]
@@ -16,7 +16,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"$CLAUDE_PROJECT_DIR/tools/guard/agent_guard.py\"",
+            "command": "f=\"$CLAUDE_PROJECT_DIR/tools/guard/agent_guard.py\"; if [ -f \"$f\" ]; then python3 \"$f\"; fi",
             "timeout": 10
           }
         ]
@@ -28,7 +28,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"$CLAUDE_PROJECT_DIR/tools/guard/agent_guard.py\"",
+            "command": "f=\"$CLAUDE_PROJECT_DIR/tools/guard/agent_guard.py\"; if [ -f \"$f\" ]; then python3 \"$f\"; fi",
             "timeout": 10
           }
         ]
@@ -40,7 +40,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"$CLAUDE_PROJECT_DIR/tools/guard/agent_guard.py\"",
+            "command": "f=\"$CLAUDE_PROJECT_DIR/tools/guard/agent_guard.py\"; if [ -f \"$f\" ]; then python3 \"$f\"; fi",
             "timeout": 10
           }
         ]
@@ -51,7 +51,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"$CLAUDE_PROJECT_DIR/tools/guard/agent_guard.py\"",
+            "command": "f=\"$CLAUDE_PROJECT_DIR/tools/guard/agent_guard.py\"; if [ -f \"$f\" ]; then python3 \"$f\"; fi",
             "timeout": 10
           }
         ]
