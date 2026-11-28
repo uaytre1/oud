@@ -14,6 +14,16 @@ another agent's entry; add a correction line. Keep entries short; older entries 
   memory index point to it first. The "audition choices" work in progress (another chat, uncommitted) is set aside.
 - Next: a fresh Opus chat in the Repo folder reads handoff.md and does section 4 step 1 only.
 
+## 2026-11-28 [claude] Mirror review page: audition choices for extra picks (naming research stopped)
+- Naming research stopped, recorded as not passing (86% / 82%). New: `tools/mirror2/real_v5.py` writes extra picks
+  with 3 likely notes; `tools/lab/spot_review.py --choices` renders one clip per choice (`tools/lab/spot_render.cjs`
+  renders several sets in one run); `tools/lab/spot_review.html` has Real / ▶ note / Pick / No note and saves a
+  candidate JSON. Details in `docs/memory/songs-and-audio/mirror2.md`.
+- Tested: `tools/lab/spot_choices_test.cjs` 10 of 10 PASS (Playwright, phone size) on حب إيه Main p1 (8 picks);
+  clips checked by chroma (24 of 24). No song or app change. Not tested on his iPhone.
+- Next: build the page for أحب الليل Solo (`--audition 5.6 16` keeps it small) and send both to the owner; his saved
+  choices JSON goes to `tools/candidates/`, and into a song only after his yes and the gate.
+
 ## 2026-11-28 [claude] Mirror 2 step 3b: combs learned from each recording, leave-one-out: fails (86% / 82%)
 - `tools/mirror2/real_v5.py` rewritten per Fable: combs from the recording's own written notes (150 ms or more
   before the next), written notes fixed (only extras proposed), leave-one-out naming, ±3% harmonics + octave check.

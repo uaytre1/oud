@@ -1,5 +1,8 @@
 """Build a private, standalone listening review using the app's actual playback engine.
-Usage: python spot_review.py SONG VERSION PASS OUTPUT [--audition FROM TO]
+Usage: python spot_review.py SONG VERSION PASS OUTPUT [--audition FROM TO] [--choices EXTRAS.json]
+--choices: verified extra picks with their 3 most likely notes (tools/mirror2/real_v5.py); each choice is rendered
+with that note added and offered on the page next to the real player. The owner's choices download as a candidate
+JSON; nothing goes into a song without his yes.
 Needs numpy, scipy, librosa, ffmpeg, node and Playwright (set PWMOD if installed separately).
 Output contains source audio. Keep it outside the public checkout.
 """
@@ -122,6 +125,44 @@ def pitch_auditions(ref, times, rows, notes, bounds):
     return additions
 
 
+def render_sets(args, tmp, sets):
+    """Render the pass once per list of added notes (one browser run). Same clock and room as render()."""
+    (tmp / 'extras.json').write_text(json.dumps({'sets': sets}))
+    subprocess.run(['node', str(HERE / 'spot_render.cjs'), args.song, args.version, args.part, str(tmp), str(tmp / 'extras.json')], check=True)
+    meta = json.loads((tmp / 'pass.json').read_text()); rate = meta['rate']; div = gcd(SR, rate); out = []
+    for i in range(len(sets)):
+        data = np.fromfile(tmp / f'render_{i}.f32', dtype='<f4')[round(0.1 * rate):]
+        out.append(np.pad(resample_poly(data, SR // div, rate // div), (round(meta['notes'][0]['t'] * SR), 0)))
+    return out
+
+
+def audition_choices(args, tmp, ref, notes, length, gain, tracks, bounds):
+    """(Claude, 2026-11-28) Mirror 2 audition choices: per verified extra pick, one short clip per likely note."""
+    import re
+    table = re.findall(r"(\w+):\s*\{\s*ar:\s*'([^']+)'[^}]*?midi:\s*([\d.]+)", (ROOT / 'js' / 'notes.js').read_text())
+    keyof = {float(n['midi']): (n['key'], n['ar']) for n in reversed(notes) if 'key' in n}   # the version's own key first
+    for k, ar, m in table: keyof.setdefault(float(m), (k, ar))
+    extras = [e for e in json.loads(Path(args.choices).read_text())['extras'] if (not bounds or bounds[0] <= e['t'] <= bounds[1]) and e['t'] <= length / SR - 0.15]   # a pick at the very end has no passage to hear
+    written = np.array([n['t'] for n in notes]); sets, rows = [], []
+    for e in extras:
+        t = e['t']; later = [u for u in list(written) + [x['t'] for x in extras] if u > t + 0.01]
+        dur = round(max(0.06, min(min(later, default=t + 0.6), t + 0.6) - t), 3)
+        near = round(written[np.argmin(abs(written - t))] * SR); s0 = round(t * SR)
+        g = round(0.9 * min(1., rms(ref[s0:s0 + 660]) / max(1e-6, rms(ref[near:near + 660]))), 3)
+        line = next((n['line'] for n in reversed(notes) if n['t'] <= t), notes[0]['line'])
+        row = dict(t=t, label=e['label'], conf=e['conf'], line=line, dur=dur, choices=[])
+        for m in e['choices'][:3]:
+            row['choices'].append(dict(midi=m, key=keyof.get(m, ('?', '?'))[0], ar=keyof.get(m, ('?', '?'))[1], clip=f'c{len(sets)}'))
+            sets.append([dict(t=t, dur=dur, midi=m, gain=g)])
+        rows.append(row)
+    if not sets: return []
+    renders = render_sets(args, tmp, sets); k = 0
+    for row in rows:
+        row['clipFrom'] = round(max(0., row['t'] - 1), 3); a = round(row['clipFrom'] * SR); b = min(length, round((row['t'] + 1.5) * SR))
+        for c in row['choices']: tracks[c['clip']] = renders[k][a:b] * gain; k += 1
+    return rows
+
+
 def embed_audio(x):
     stream = io.BytesIO()
     with wave.open(stream, 'wb') as wav:
@@ -135,6 +176,7 @@ def main():
     for arg in ('song', 'version', 'part', 'output'):
         parser.add_argument(arg)
     parser.add_argument('--audition', type=float, nargs=2, metavar=('FROM', 'TO'))
+    parser.add_argument('--choices', help='extra picks with likely notes, from tools/mirror2/real_v5.py')
     args = parser.parse_args()
     out = Path(args.output).resolve()
     if out.is_relative_to(ROOT):
@@ -201,6 +243,7 @@ def main():
             lost = [round(t, 3) for i, t in enumerate(left) if i in matched_l-revised]
         else:
             lost = []
+        choices = audition_choices(args, Path(tmp), ref, meta['notes'], length, gain, tracks, args.audition) if args.choices else []
     notes = [{k: n[k] for k in ('t', 'ar', 'midi', 'line')} for n in meta.pop('notes')]
     # Pin the score, player audio, code revision and build for reproducible handoff.
     metadata = dict(meta, build=json.loads((ROOT/'version.json').read_text())['build'],
@@ -210,7 +253,7 @@ def main():
                     notes=notes, events=rows, playerAttacks=len(left), appAttacks=len(right),
                     paired=len(pairs), auditions=extra, newlyPaired=corrected, lostPairs=lost,
                     focus=args.audition, playerTimes=[round(t, 3) for t in left], appTimes=[round(t, 3) for t in right],
-                    tremolo=tremolo)
+                    tremolo=tremolo, choices=choices)
     out.mkdir(parents=True, exist_ok=True)
     name = f'{args.song}-{args.version}-{args.part}'
     (out/(name+'.json')).write_text(json.dumps(metadata, ensure_ascii=False, indent=2))

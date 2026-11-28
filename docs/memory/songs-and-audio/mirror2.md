@@ -170,6 +170,21 @@ written note from combs learned without it. Harmonics searched ±3%, octave chec
 Naming before this change (pluck combs, step 3): Player 4 77%, Solo 83%. So the recording's own combs help Player 4
 (+9 points) but not the Solo; the remaining errors are next-door keys, not octaves. Not tuned further; stopped here.
 
+## Naming research STOPPED (owner/Fable, 2026-11-28): not passing (Player 4 86%, Solo 82% leave-one-out)
+The owner names extra picks by ear instead: **audition choices** on the review page.
+- `tools/mirror2/real_v5.py ... <extras.json>` writes every verified extra pick (pass time) with its 3 most likely notes.
+- `tools/lab/spot_review.py SONG VERSION PASS <private dir> --choices <extras.json> [--audition FROM TO]` renders, in one
+  browser run (`tools/lab/spot_render.cjs` with `{sets: [...]}`), the pass once per choice with that note added (the
+  app's own sound, length up to the next note, max 0.6 s, gain from the player's loudness there) and embeds a clip of
+  1 s before to 1.5 s after the pick. Picks in the last 150 ms of the pass are left out (nothing to hear).
+- Page: per pick Real / ▶ note + Pick (x3) / No note; choices kept on that device; **Save choices (JSON)** downloads
+  `<song>-<version>-choices.json` = a candidate (`add: [t, key, line, flag]`, `notANote`, `notChosen`), marked "not in
+  the song until he says yes". The version's own note keys are used.
+- Tested (2026-11-28, حب إيه Main p1, 8 picks x 3): `tools/lab/spot_choices_test.cjs` 10 of 10 PASS in Playwright
+  (rows, 3 notes, a note plays its own clip, Real plays him, choices kept after reload, saved JSON exact, no errors);
+  every clip differs from the app at the pick and 24 of 24 added notes sit at their own pitch class (chroma); the page
+  without `--choices` builds and hides the section. Not tested on his iPhone.
+
 ## Stage 0: the answer key (do this before any detector work)
 - K1 **Echo set:** the 192 single plucks. Truth: exactly one pick each. Score: false picks per pluck (now 1.17).
 - K2 **Known picks:** (a) built from his plucks at known times with `tools/lab/oud/engine2.py`: gaps 250, 150, 100, 70 ms;

@@ -8,9 +8,10 @@
 # Naming: harmonics searched +-3%, clean bins only, weighted by the learned comb; octave check (energy half way
 # between harmonics counts against). Same-note picks under 150 ms in a row (3+) are ONE tremolo mark, never notes.
 # Only the v3 limits (th) come from the plucks (kill_test_v3.py).
-# usage: python real_v5.py <plucks folder> <tuned audio> <start s> <end s, from the start> <notes: candidate .json | song .js:version>
+# usage: python real_v5.py <plucks folder> <tuned audio> <start s> <end s, from the start> <notes: candidate .json | song .js:version> [extras.json]
+# extras.json (optional): every verified extra pick with its 3 most likely notes, for tools/lab/spot_review.py --choices.
 import os, re, sys, json, runpy, subprocess, numpy as np, librosa
-plucks, media, start, end, src = sys.argv[1], sys.argv[2], float(sys.argv[3]), float(sys.argv[4]), sys.argv[5]
+plucks, media, start, end, src = sys.argv[1], sys.argv[2], float(sys.argv[3]), float(sys.argv[4]), sys.argv[5]; OUT = sys.argv[6] if len(sys.argv) > 6 else None
 sys.argv = [sys.argv[0], plucks]
 G = runpy.run_path(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'kill_test_v3.py'), run_name='v3')
 SR, HOP, NB, EPS, COMB, positions, midi_of, spec, onsets, th, A_, B_ = (G[k] for k in
@@ -59,16 +60,16 @@ def name(new, clean, wt):
         h = harm(new, clean, m); hh = harm(new, clean, m, True); ok = np.isfinite(h) & (w > 0.05)
         if ok.sum() < 2: continue
         sc[m] = float(np.sum(w[ok] * h[ok]) / np.sum(w[ok])) - (float(np.nanmean(hh)) if np.isfinite(hh).any() else 0)
-    if not sc: return None, 0.0
-    o = sorted(sc.values(), reverse=True); best = max(sc, key=sc.get)
-    return best, (1.0 if len(o) < 2 else float(np.clip((o[0] - o[1]) / (abs(o[0]) + EPS), 0, 1)))
+    if not sc: return None, 0.0, []
+    o = sorted(sc.values(), reverse=True); best = max(sc, key=sc.get); top = sorted(sc.items(), key=lambda kv: -kv[1])
+    return best, (1.0 if len(o) < 2 else float(np.clip((o[0] - o[1]) / (abs(o[0]) + EPS), 0, 1))), top
 AR = {}
 for k, ar, m in re.findall(r"(\w+):\s*\{\s*ar:\s*'([^']+)'[^}]*?midi:\s*([\d.]+)", open(os.path.join(REPO, 'js/notes.js')).read()): AR.setdefault(float(m), ar)
 nmf = lambda m: '%s %g' % (AR.get(m, '?'), m)
 # (3) leave-one-out on the written notes
 ok, bad = 0, []
 for i, (t, m) in enumerate(W):
-    wt, _ = learn(skip=i); nm, conf = name(*FR[i], wt)
+    wt, _ = learn(skip=i); nm, conf, _ = name(*FR[i], wt)
     if nm is not None and abs(nm - m) <= 0.3: ok += 1
     else: bad.append('%.3f %s as %s' % (t, nmf(m), nmf(nm) if nm is not None else 'none'))
 print('\n%s | written notes %d (combs from %d with >= 150 ms) | leave-one-out right %d = %.0f%% -> %s' % (
@@ -98,11 +99,12 @@ for k, (t, kind, m) in enumerate(ev):
         e = verify(c, L1); a_, b_ = A_(e, th), B_(e, th)
         if not (a_ or b_): continue
         g = ev[k + 1][0] - t if k + 1 < len(ev) else 0.3
-        nm, conf = name(*fft_new(t + PAD, g), WT); how = 'other note' if a_ else 'same note again'
+        nm, conf, top = name(*fft_new(t + PAD, g), WT); how = 'other note' if a_ else 'same note again'
         if nm is None:
             if a_: continue
-            nm, conf = ring, 1.0
-        EX.append(dict(t=t, m=nm, conf=conf, how=how)); ring = nm; m = nm
+            nm, conf, top = ring, 1.0, [(ring, 1.0)]
+        nxt = ev[k + 1][0] if k + 1 < len(ev) else t + 0.3
+        EX.append(dict(t=t, m=nm, conf=conf, how=how, next=nxt, top=[m_ for m_, _ in top[:3]])); ring = nm; m = nm
     L1 = float(S[:, c + 1:c + 8].mean(1) @ CB[ring]) + EPS if ring in CB else L1
     ALL.append((t, ring, kind))
 print('   extra verified picks: %d' % len(EX)); done = set()
@@ -115,3 +117,7 @@ for p in EX:   # tremolo: 3+ same-key events (written or extra) under 150 ms apa
         R = ALL[lo:hi + 1]; done.update(a[0] for a in R); t0, t1 = R[0][0], R[-1][0]
         print('   TREMOLO %6.3f-%6.3f %s %d strokes (%d extra), %.1f per s: a mark on one note' % (t0, t1, nmf(p['m']), len(R), sum(a[2] == 'o' for a in R), (len(R) - 1) / max(t1 - t0, 1e-3)))
     else: print('   EXTRA  %6.3f %s %s conf %.2f' % (p['t'], nmf(p['m']), p['how'], p['conf']))
+if OUT:   # times in pass time (0 = the version's start); choices best first
+    json.dump(dict(media=os.path.basename(media), start=start, notes=src, made='tools/mirror2/real_v5.py', extras=[dict(
+        t=round(p['t'], 3), label=p['how'], conf=round(p['conf'], 2), next=round(p['next'], 3), choices=[float(m) for m in p['top']]) for p in EX]),
+        open(OUT, 'w'), ensure_ascii=False, indent=1)

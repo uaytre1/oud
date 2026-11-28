@@ -16,8 +16,10 @@ async function main() {
       return route.fulfill({ contentType: 'text/javascript', path: path.join(root, name) });
     });
     await page.goto('http://localhost/');
-    const extra = additions ? JSON.parse(fs.readFileSync(additions)) : [];
-    const result = await page.evaluate(async ({ song, version, pass, extra }) => {
+    // additions: a list of extra notes, or { sets: [list, list, ...] } to render one version per list (audition choices)
+    const given = additions ? JSON.parse(fs.readFileSync(additions)) : [];
+    const sets = Array.isArray(given) ? null : given.sets, extra = sets ? [] : given;
+    const result = await page.evaluate(async ({ song, version, pass, extra, sets }) => {
       // Both renders get the same room and plucks for A/B comparisons.
       let seed = 1873;
       Math.random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
@@ -30,16 +32,22 @@ async function main() {
       const notes = buildPass(raw, false).notes;
       // Warm the same baseline voices in the same order before mixing any new pitches.
       for (const midi of new Set(notes.map(n => n.midi))) oudBuffer(midi);
-      const rendered = await renderOffline([...notes, ...extra].sort((a, b) => a.t - b.t), 1);
-      const bytes = new Blob([rendered.getChannelData(0)]);
-      const data = await new Promise(resolve => {
-        const r = new FileReader(); r.onload = () => resolve(r.result.split(',')[1]); r.readAsDataURL(bytes);
-      });
-      return { data, rate: rendered.sampleRate, source: v.media.file, start: v.media.starts[pass],
+      const one = async (add) => {
+        const rendered = await renderOffline([...notes, ...add].sort((a, b) => a.t - b.t), 1);
+        const bytes = new Blob([rendered.getChannelData(0)]);
+        const data = await new Promise(resolve => {
+          const r = new FileReader(); r.onload = () => resolve(r.result.split(',')[1]); r.readAsDataURL(bytes);
+        });
+        return { data, rate: rendered.sampleRate };
+      };
+      const first = await one(extra), more = [];
+      for (const add of sets || []) more.push((await one(add)).data);
+      return { data: first.data, more, rate: first.rate, source: v.media.file, start: v.media.starts[pass],
         title: s.title, song, version, pass, end: raw.end, notes };
-    }, { song, version, pass, extra });
-    const { data, ...meta } = result;
+    }, { song, version, pass, extra, sets });
+    const { data, more, ...meta } = result;
     fs.writeFileSync(path.join(directory, 'render.f32'), Buffer.from(data, 'base64'));
+    more.forEach((d, i) => fs.writeFileSync(path.join(directory, `render_${i}.f32`), Buffer.from(d, 'base64')));
     fs.writeFileSync(path.join(directory, 'pass.json'), JSON.stringify(meta));
   } finally { await browser.close(); }
 }
