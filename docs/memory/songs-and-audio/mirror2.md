@@ -364,6 +364,19 @@ song's keys (what the app knows). 1 of 9 is a real disagreement (20.85 miN expec
 rise 26 dB). A second scoring with those two test faults fixed (method unchanged) would no longer be unseen; it waits
 for the owner's word. Not pushed.
 
+## v8 takes, second scoring (owner said yes, 2026-11-28): 98.9% right, 67% named; NOT a clean unseen test
+Two test faults fixed, method (rule A) unchanged: (1) the scorer compares pitch (within 0.3 half step, as the gate),
+so صول on string 3 = صول; (2) the candidate keys for a take are the whole version's keys (all passes and lines: what
+the app knows), not only the other notes of the line. **His Slowly takes: named 88 of 132 (67%), right 87 = 98.9%.**
+The one wrong: take 192821 at 20.85, مي♮ expected, all three witnesses say ري (rise 26 dB): a real disagreement, maybe
+what he played. Design data with the pitch scorer: unchanged (Player 4 95.5%, Solo 100%, p1 100%, p2 100%, plucks 100%).
+**Against the marks:** right 97% or more: met on the takes, Solo, حب من تحب p1 and p2 and his plucks; Player 4 95.5%
+(one 40 ms note). Named 85% or more: met nowhere (33-67%). So not passed; not pushed. This was the second look at the
+takes, so it is no longer an unseen test (the method was not changed between the two).
+**What it means:** when v8 names a note it is right about 99 times in 100 (166 of 167 on the songs, 107 of 107 on his
+plucks, 87 of 88 on his takes); it leaves a third to two thirds of the notes unnamed. Whether "few but right" is
+enough is the owner's call; the next step would be v8 on the أحب الليل extra picks (how many qualify) and one A/B clip.
+
 ## Stage 0: the answer key (do this before any detector work)
 - K1 **Echo set:** the 192 single plucks. Truth: exactly one pick each. Score: false picks per pluck (now 1.17).
 - K2 **Known picks:** (a) built from his plucks at known times with `tools/lab/oud/engine2.py`: gaps 250, 150, 100, 70 ms;

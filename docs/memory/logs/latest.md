@@ -7,6 +7,12 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-28 [claude] Naming v8, takes re-scored (owner's yes): 98.9% right, 67% named
+- Fixed two test faults (pitch compare; candidates = the whole version's keys), method unchanged. His Slowly takes:
+  87 of 88 named notes right (98.9%), 67% named. Songs and plucks unchanged (95.5-100%). Named-85% mark met nowhere,
+  Player 4 95.5%: not passed, NOT pushed. No longer an unseen test (second look). No song or app change.
+- Next: owner decides on "few but right"; if yes, run v8 on the أحب الليل extra picks and make one A/B clip.
+
 ## 2026-11-28 [claude] Naming v8 final, scored once on his unseen takes: FAILED (84.5%, mark 97%)
 - Codex (review) found a leave-one-out leak (tuning and candidate keys used the held-out note): fixed in the new
   `tools/mirror2/name_v8.py`; `tools/mirror2/name_v8_score.py`; `tools/mirror2/take_expected.mjs` rebuilds Slowly's

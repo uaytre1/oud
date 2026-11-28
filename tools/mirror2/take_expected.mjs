@@ -13,7 +13,9 @@ for (const f of fs.readdirSync(dir).filter((f) => /^oud-take-.*\.json$/.test(f))
   if (!p0) { skipped.push(`${id} (${j.songId} / ${j.versionId} / ${j.passId})`); continue; }
   const pass = L.buildPass(p0, !!j.mainOnly); const line = j.part === 'all' ? 'all' : +j.part;
   const sec = (line === 'all' ? pass.notes : pass.notes.filter((n) => n.line === line)).filter((n) => !n.grace);
-  out[id] = { groups: L.groupsOf(sec).map((g) => ({ key: g.key, midi: g.midi, picks: needPicks(g) })) };
+  // candidate keys = every key of the whole version (all passes and lines): what the app knows while he plays
+  const keys = [...new Set(v.passes.flatMap((q) => L.buildPass(q, false).notes.map((n) => n.key)))];
+  out[id] = { groups: L.groupsOf(sec).map((g) => ({ key: g.key, midi: g.midi, picks: needPicks(g) })), keys };
 }
 console.error(`expected lists: ${Object.keys(out).length}; skipped ${skipped.length}: ${skipped.join(', ')}`);
 console.log(JSON.stringify(out));

@@ -140,7 +140,9 @@ if __name__ == '__main__':
             aud[ai] = Audio(x); ek = sorted({g['key'] for g in groups}, key=lambda m: KEY[m])
             for t, k, gi in conf:
                 t += sh; nxt = [u for u in ht if u > t + 0.03]; g = (min(nxt) - t) if nxt else 0.3
-                cand = sorted({gg['key'] for q, gg in enumerate(groups) if q != gi}, key=lambda m: KEY[m])
+                # candidates = the whole version's keys (what the app knows; 2026-11-28 re-score: the first run used only
+                # the other notes of the line, so a key played once in a 4-note line was never offered)
+                cand = sorted(set(e['keys']) if e.get('keys') else {gg['key'] for q, gg in enumerate(groups) if q != gi}, key=lambda m: KEY[m])
                 notes.append({'a': ai, 't': t, 'g': g, 'key': k, 'cand': cand, 'take': tid, 'tg': tid})
         out = analyse(notes, aud)
         for o, n in zip(out, notes): o['take'] = n['take']
