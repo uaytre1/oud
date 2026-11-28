@@ -7,7 +7,7 @@
 #  3. harmonic sieve in cents: score = new energy within ~15 cents of k*f (k 1-12) minus at (k-1/2)*f (octave check)
 #     minus 0.05 per empty harmonic slot 1-6 (so a lower octave needs its own odd harmonics). No abstain here.
 # Also: a decoy run (every key also offered 50 cents up and down) = can it tell keys 50 cents apart; notes under 60 ms.
-# usage: python name_v6.py <tuned audio> <start s> <end s, from the start> <notes: candidate .json | song .js:version> [v5 output .txt]
+# usage: python name_v6.py <tuned audio> <start s> <end s, from the start> <notes: candidate .json | song .js:version[:pass]> [v5 output .txt]
 import os, re, sys, json, subprocess, numpy as np
 media, start, end, src = sys.argv[1], float(sys.argv[2]), float(sys.argv[3]), sys.argv[4]; V5 = sys.argv[5] if len(sys.argv) > 5 else None
 REPO = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
@@ -15,8 +15,8 @@ NOTES = open(os.path.join(REPO, 'js/notes.js')).read()
 KEY = {k: float(m) for k, m in re.findall(r"(\w+):\s*\{[^}]*?midi:\s*([\d.]+)", NOTES)}
 if src.endswith('.json'): W = [(float(n[0]), n[1]) for n in json.load(open(src))['notes']]
 else:
-    f, ver = src.split(':'); s = open(f).read(); a = s.index("id: '%s'" % ver); b = s.find("\n    id: '", a + 10); b = len(s) if b < 0 else b
-    blk = s[a:b]; blk = blk[blk.index('notes:'):]; blk = blk[:blk.index(']]') + 2]
+    f, ver, *ps = src.split(':'); s = open(f).read(); a = s.index("id: '%s'" % ver); b = s.find("\n    id: '", a + 10); b = len(s) if b < 0 else b
+    blk = s[a:b]; blk = blk[blk.index("id: '%s'" % ps[0]):] if ps else blk; blk = blk[blk.index('notes:'):]; blk = blk[:blk.index(']]') + 2]
     W = [(float(t), k) for t, k in re.findall(r"\[([\d.]+),\s*'(\w+)'", blk)]
 SR, PAD, N, D = 32000, 0.5, 8192, 16
 ff = os.path.join(REPO, '..', 'Support', 'Tools', 'ffmpeg')
@@ -50,15 +50,26 @@ T1 = tuned(None, F1); F2 = [f0_near(*PK[i], T1[k], 40) for i, (_, k) in enumerat
 def match(f, wn, F, mult):
     m = mult[mult * F < 5200]; c = np.min(np.abs(cents(f[:, None], m[None, :] * F)), axis=1); return float(np.sum(wn * np.exp(-(c / 15) ** 2)))
 KS = np.arange(1, 13, dtype=float)
+# Fix 1 (2026-11-28, from string physics, not fitted; OFF unless OCT=clean: it made every song worse, see mirror2.md): the octave evidence (the half harmonics of the higher note =
+# the odd harmonics of the lower one, and the empty-slot count) is used only where it does NOT fall within 30 cents of
+# a harmonic of another song key that is not an octave relative (e.g. low fa's 3rd harmonic = do: do rings anyway).
+HYP = {}
+def busy(F, hyp):
+    o = [hyp[m] for m in hyp if m in KEY and (abs(cents(hyp[m], F)) % 1200) > 30 and (abs(cents(hyp[m], F)) % 1200) < 1170]
+    return np.array([k * g for g in o for k in range(1, 13) if k * g < 5300])
+def clean_mult(F, mult, B):
+    m = mult[mult * F < 5200]
+    return m if len(B) == 0 else m[np.min(np.abs(cents(m[:, None] * F, B[None, :])), axis=1) > 30]
 def score(f, w, F):
-    wn = w / w.sum(); empty = 0
-    for k in range(1, 7):
+    wn = w / w.sum(); empty = 0; B = busy(F, HYP) if os.environ.get('OCT') == 'clean' else np.array([])
+    for k in clean_mult(F, np.arange(1, 7, dtype=float), B):
         if 70 <= k * F <= 5000 and not np.any((np.abs(cents(f, k * F)) < 30) & (wn > 0.03)): empty += 1
-    return match(f, wn, F, KS) - match(f, wn, F, KS - 0.5) - 0.05 * empty
+    half = clean_mult(F, KS - 0.5, B)
+    return match(f, wn, F, KS) - (match(f, wn, F, half) if len(half) else 0.0) - 0.05 * empty
 def name(i, hyp):
     f, w = PK[i]
     if len(f) < 2: return None, np.nan
-    sc = {h: score(f, w, F) for h, F in hyp.items()}; b = max(sc, key=sc.get); return b, abs(cents(f0_near(f, w, hyp[b], 40), hyp[b])) if np.isfinite(f0_near(f, w, hyp[b], 40)) else np.nan
+    HYP.clear(); HYP.update(hyp); sc = {h: score(f, w, F) for h, F in hyp.items()}; b = max(sc, key=sc.get); return b, abs(cents(f0_near(f, w, hyp[b], 40), hyp[b])) if np.isfinite(f0_near(f, w, hyp[b], 40)) else np.nan
 same = lambda a, b: a is not None and abs(KEY[a] - KEY[b]) <= 0.3
 R, Rd, dist = [], [], []
 for i, (t, k) in enumerate(W):

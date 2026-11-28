@@ -7,6 +7,12 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-28 [claude] Naming v6 fix 1 (cleaner octave check) + fix 3 (new song): FAILED, fix 1 worse
+- Fix 1 (`OCT=clean` in `tools/mirror2/name_v6.py`, off by default) lowered every song: Player 4 81.4%, Solo 87.4%,
+  حب من تحب Player 1 p1 83.8%, p2 87.0%. v6 as before on the new song: 88.3% / 92.4%. Mark 93%: FAIL everywhere.
+- Fix 2 (abstain) not run, as agreed. Committed locally, NOT pushed. No song or app change. Numbers in mirror2.md.
+- Next: owner decides. Fix 2 alone (precision with unsure left out) is the untested idea that could still pass.
+
 ## 2026-11-28 [claude] Naming plan v6 kill test: FAILED (Player 4 83.7%, Solo 92.4%; mark 93%)
 - New `tools/mirror2/name_v6.py` (exact partial frequencies, the player's own tuning, harmonic sieve in cents;
   leave-one-out on the written notes). Ruler fine (median 2-3 cents); 21 of 28 old errors fixed (Solo 82% to 92.4%),

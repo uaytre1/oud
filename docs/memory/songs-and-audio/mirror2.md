@@ -259,6 +259,24 @@ Total old errors fixed 21 of 28 (mark met); cents mark met; the 93% mark is miss
 partials. Per the plan, nothing else is built on v6 now; the next thing to test on its own is step 6 (repeated
 phrases), unless review finds a fault in this test.
 
+## Plan v6 fix 1 + fix 3 run (Opus, 2026-11-28, `tools/mirror2/name_v6.py`, fix 1 = `OCT=clean`): FAILED, worse
+Fix 1: the octave evidence (half harmonics, empty harmonic slots) used only where it does not fall within 30 cents of
+a harmonic of another song key that is not an octave relative (low فا's 3rd harmonic = دو). Set from string physics,
+not fitted. Fix 3: a song never used before, حب من تحب Player 1 (p1 start 0.702, 111 notes; p2 start 20.933, 92).
+| leave-one-out right (mark 93%) | v6 as before | v6 + fix 1 |
+|---|---|---|
+| حب إيه Player 4 (43) | 83.7% | **81.4%** |
+| أحب الليل Solo (119) | 92.4% | **87.4%** |
+| حب من تحب Player 1 p1 (111), new | 88.3% | **83.8%** |
+| حب من تحب Player 1 p2 (92), new | 92.4% | **87.0%** |
+**FAIL on every song, and fix 1 is worse on every song** (new errors are mostly "as دو" and "as فا": without that
+evidence, a key that shares partials with the true one wins). So the octave check, crude as it is, carries real
+information; masking it is wrong. v6 as before also misses 93% on the new song (88.3% / 92.4%), so the 93% mark is
+not met by v6 in either form. Ruler still fine (median 2-4 cents on right names). Fix 1 is kept in the script but
+OFF by default. Fix 2 (leave unsure notes out) was NOT run: the rule was to run it only if 1 and 3 passed.
+Notes under 60 ms: Player 1 p1 has 1 (wrong), p2 none: still not tested. 50-cent decoy run, v6 as before, Player 1:
+a decoy chosen for 15 of 111 and 8 of 92 notes (la is +19 to +25 cents in this player's tuning).
+
 ## Stage 0: the answer key (do this before any detector work)
 - K1 **Echo set:** the 192 single plucks. Truth: exactly one pick each. Score: false picks per pluck (now 1.17).
 - K2 **Known picks:** (a) built from his plucks at known times with `tools/lab/oud/engine2.py`: gaps 250, 150, 100, 70 ms;
