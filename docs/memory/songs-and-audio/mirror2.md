@@ -150,6 +150,26 @@ matched one to one within 40 ms. Nothing written into any song.
 octave errors and quarter-tone neighbours (the ±1.5% harmonic window is half a quarter tone). Confidence below 0.3
 is common on wrong names but not a clean cut. No A/B for the owner until Player 4 returns its 43 notes.
 
+## Step 3b (Opus, 2026-11-28, `tools/mirror2/real_v5.py` rewritten): combs from the recording itself: still FAILS
+Plan change (Fable): the pluck combs are from the owner's oud and do not fit other players. Now (1) each key's comb is
+learned from that recording's own written notes with 150 ms or more before the next (median new energy: harmonic
+weights on a 4096 FFT, and a 31 Hz-bin comb for verify); (2) written notes are the fixed skeleton, never re-detected
+or re-named, the detector only proposes extra picks between them; (3) answer key = leave-one-out naming of every
+written note from combs learned without it. Harmonics searched ±3%, octave check kept. Pass mark 90% on each.
+- **حب إيه Player 4: 37 of 43 = 86%, FAIL.** Wrong: 0.88 دو as low فا 41; 1.29 لا as سي; 5.30 لا as دو; 5.34 سي as
+  ري (40 ms after 5.30, 30 ms window); 7.43 لا as سي; 8.01 صول as ري. 9 extra picks (was 17): 1.168 ري same 0.08;
+  1.462 سي same 0.66; 1.667 سي same 0.21; 2.650 مي other 0.27; 2.680 مي other 0.68; 4.641 صول same 0.01; 6.284 لا
+  other 0.35; 10.446 صول other 0.82; 11.883 فا 41 other 0.35.
+- **أحب الليل Solo: 97 of 119 = 82%, FAIL.** 22 wrong, nearly all to a next-door key (لا 56.5 to سي or صول, دو to
+  سي or صول, صول to فا). 55 extra picks, no tremolo run of 3 or more. 23 extras in 5.6-16 s: 5.847 سي other 0.30;
+  6.352 دو other 0.00; 6.550 صول other 0.58; 7.055 لا other 0.03; 7.299 صول other 0.11; 7.529 دو other 0.67; 7.940
+  فا other 0.38; 8.233 سي other 0.79; 8.604 سي same 0.74; 8.843 صول same 0.54; 9.441 صول other 0.61; 10.777 صول
+  other 0.90; 10.982 صول same 0.43; 11.165 سي other 0.08; 11.448 سي same 0.73; 11.863 دو other 0.76; 13.949 لا
+  other 0.68; 14.128 سي other 0.78; 14.220 صول same 0.04; 14.283 فا other 0.14; 14.448 لا same 0.68; 14.897 لا same
+  0.64; 15.652 فا other 0.54.
+Naming before this change (pluck combs, step 3): Player 4 77%, Solo 83%. So the recording's own combs help Player 4
+(+9 points) but not the Solo; the remaining errors are next-door keys, not octaves. Not tuned further; stopped here.
+
 ## Stage 0: the answer key (do this before any detector work)
 - K1 **Echo set:** the 192 single plucks. Truth: exactly one pick each. Score: false picks per pluck (now 1.17).
 - K2 **Known picks:** (a) built from his plucks at known times with `tools/lab/oud/engine2.py`: gaps 250, 150, 100, 70 ms;

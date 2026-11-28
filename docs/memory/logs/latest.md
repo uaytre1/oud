@@ -7,6 +7,13 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-28 [claude] Mirror 2 step 3b: combs learned from each recording, leave-one-out: fails (86% / 82%)
+- `tools/mirror2/real_v5.py` rewritten per Fable: combs from the recording's own written notes (150 ms or more
+  before the next), written notes fixed (only extras proposed), leave-one-out naming, ±3% harmonics + octave check.
+- حب إيه Player 4 37 of 43 (86%), 9 extras; أحب الليل Solo 97 of 119 (82%), 55 extras. Pass mark 90%: FAIL on both.
+  Errors are next-door keys. Lists in `docs/memory/songs-and-audio/mirror2.md`. No song or app change.
+- Next: Fable decides the next naming change (errors are next-door keys, not octaves); no owner A/B before 90%.
+
 ## 2026-11-28 [claude] Mirror 2 NEXT step 3 on the real recordings (step 2 skipped): fails on حب إيه Player 4
 - `tools/mirror2/real_v5.py`: find + verify + FFT naming through a recording vs a version's written notes.
 - حب إيه Player 4: 41 of 43 found (FAIL), names right 33 of 43, 17 extra picks (6 are double finds near written
