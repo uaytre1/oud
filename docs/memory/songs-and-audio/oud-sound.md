@@ -226,4 +226,8 @@ dips the ringing note TREM_DIP, default -3 dB, and adds TREM_GAIN, default -3 dB
 the render vs the real one: D2 71% of real picks matched / 99% of render picks real; with tremolo 76-77% / 69-73%:
 his strokes are smoother than the render's, so the detector misses many in the real recording; the ear decides.
 App data has no tremolo mark yet: if he likes it, add a note flag (e.g. 't' with stroke times) and render it in the app.
+- 2026-11-28 (Claude): owner "maybe apply the real oud sounds". The أحب الليل Solo (build 2026-11-28.9, 122 notes with the
+  3 new decorations) uses only strings 1-3, so it was rendered with `tools/lab/oud/engine2.py` from his pluck set and
+  the private pluck grades of 2026-11-28 (positions s1_f0 s2_f0 s2_f1 s2_f2 s3_f2), no player dynamics. Gate with the render as
+  the recording: --strict PASS, 121 of 122 (99%). Clip sent (private). Not in the app; the live engine is task oud-7r4.
 

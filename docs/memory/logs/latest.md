@@ -23,7 +23,10 @@ another agent's entry; add a correction line. Keep entries short; older entries 
   both fail, so it is the decorations, not chance. Codex (review) agreed the errors alone do not stall. Decorations are
   not shown or asked in Slowly, and decorated versions are tested on the main-notes render (song standard), so this
   ships; the fix is an app change (ignore a heard pick that matches a decoration just before the expected note).
-- Next: owner on the live song; then the app fix above (Slowly section of js/app.js) with the regression set.
+- Owner: "maybe apply the real oud sounds": the new Solo rendered offline with his own plucks (strings 1-3 only, so the
+  bad strings 5-6 are not needed), gate on the render PASS 99%; clip sent. Pushed 2026-11-28.9.
+- Next: owner on the live song and on the his-oud clip; then the app fix above (Slowly section of js/app.js) with the
+  regression set; the live real-oud engine (oud-7r4) after he re-records strings 5-6.
 
 ## 2026-11-28 [claude] v8 on the أحب الليل Solo extras: 3 notes proposed, gate PASS, A/B clip sent
 - Owner: "few but right". 55 verified extra picks: 3 qualify (8.233 سي, 14.128 سي, 21.763 صول); 7.529 دو left out
