@@ -16,3 +16,6 @@
 ## Enforced Guardrails (Hooks Active)
 - **Read-before-edit gate (`tools/guard/agent_guard.py`):** Blocks song edits until `docs/memory/songs-and-audio/fable-method.md` + `docs/memory/songs-and-audio/song-standard.md` are read; blocks UI edits until `STATE.md` + `docs/memory/teaching-and-ui/quality.md` are read; hard-blocks `tools/fable/original/` and `js/detector-worklet.js`.
 - **Task & token tracking:** Run `bd ready` (Beads) before starting work; run `usage-check` (`ccusage`) to check 5-hour burn; use `team-handoff` to message peers.
+
+## Mirror 2 (pick detector, in research)
+- Plan, test results and the exact NEXT steps: `docs/memory/songs-and-audio/mirror2.md`. Scripts: `tools/mirror2/kill_test_v3.py`. Do NEXT step 1 only, report, stop.

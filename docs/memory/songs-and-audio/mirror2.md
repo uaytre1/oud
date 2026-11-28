@@ -85,6 +85,29 @@ Pass marks were: false 0.1 or less, 90% found (soft too), right pitch. **Not met
 score again. Proceed to songs only if false picks per mix fall under 0.2 while soft picks stay at 80% or more.
 Real tremolo still has no answer key: needs his counted test phrase.
 
+## v3 run (Fable, 2026-11-28, `tools/mirror2/kill_test_v3.py`): finding picks now works; naming the note does not yet
+Find with plain onsets, verify in clean bins (other note) or by partials jumping together (same note). Test half:
+| | false per single pluck | other note: loud / soft | same note: loud / soft | false per mix | right note (7 song-like choices) |
+|---|---|---|---|---|---|
+| plain onsets | 0.16 | 96% / 85% | 100% / 92% | 0.57 | - |
+| find + verify (v3) | **0.06** | **95%** / 66% | **100%** / 25% | **0.19** | **55%** |
+Loud picks: 95-100% at every gap down to 70 ms, with a third of the false picks. Soft other-note picks: 80-85% at gaps
+of 150 ms and more, 30% at 70 ms. Soft same-note re-picks: 70% at 250 ms, 0% at 100 ms and less (this is soft tremolo).
+**Still failing: (1) naming the note of a found pick (55%; the comb on 31 Hz bins cannot tell neighbours apart);
+(2) soft re-picks of the same note under 150 ms.**
+**NEXT for the builder (in this order, same script and answer key, one change at a time, stop if a step fails):**
+1. Naming: for a verified pick with 120 ms or more before the next pick, use Mirror's own pyin 30-120 ms (it is right on
+   slow notes). For shorter gaps: a finer frequency picture (constant-Q, 24 bins per octave, or a 4096 FFT) of the new
+   energy in clean bins only, choosing among the song's own notes, with an octave check (energy between the harmonics
+   means the note is an octave lower). Pass mark: 90% right among 7 song-like notes at gaps of 100 ms and more.
+2. Soft same-note re-picks: add the two cues not used yet: the dip just before (risha on the string) and the phase
+   break of the partials. Needs a real answer key: change test phrase 5 on Record my oud to a counted tremolo
+   ("8 strokes, three times") and use the owner's takes (private, Support/State/takes, 177 files) as real sounds.
+3. Only when 1 passes: run find + verify + naming on حب إيه Player 4 (must return its 43 notes) and on أحب الليل; give
+   the owner an A/B (real / old / new) through the review page. No song file changes before his yes.
+Honest status: a detector that finds loud fast picks and rejects interference is shown on his plucks; a full
+"detect everything" system is not there yet.
+
 ## Stage 0: the answer key (do this before any detector work)
 - K1 **Echo set:** the 192 single plucks. Truth: exactly one pick each. Score: false picks per pluck (now 1.17).
 - K2 **Known picks:** (a) built from his plucks at known times with `tools/lab/oud/engine2.py`: gaps 250, 150, 100, 70 ms;

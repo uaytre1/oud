@@ -7,6 +7,12 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-28 [claude] Mirror 2 v3 kill test (Fable): finding picks works, naming fails; handed to a fresh Opus chat
+- `tools/mirror2/kill_test_v3.py`: false 0.06 per pluck and 0.19 per mix (onsets: 0.16 / 0.57); loud picks 95-100% down
+  to 70 ms; soft other-note 66%; soft same-note 25%; right note 55%. Results and NEXT steps 1-3 in
+  `docs/memory/songs-and-audio/mirror2.md`. Owner's takes zip kept privately (Support/State/takes), not analysed.
+- Next: a fresh Opus session does NEXT step 1 (naming) only, reports the score, stops.
+
 ## 2026-11-28 [claude] Mirror 2 kill test run twice (Fable): failed as designed, cause found, method revised (v3)
 - `tools/mirror2/kill_test.py` on his plucks (held-out takes). Plain onsets: 85-100% of second picks found but 1.75
   false picks per mix. Rebuild v2: false 0.25 per mix but only 8-9% of soft picks, pitch right 75%. Pass marks not met.
