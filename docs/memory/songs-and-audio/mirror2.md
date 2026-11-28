@@ -1,0 +1,80 @@
+---
+authority: reference
+status: live
+---
+# Mirror 2: a pick detector that knows echo from real picks (design by Claude Fable, 2026-11-28; NOT built)
+
+Owner: "smarter pick detector, really complex and smart, it knows when to use which, and it should know what's echo and
+what's actual ... improve Mirror ... guide it on how to build it perfectly". Mirror stays (it made حب إيه and حب من تحب
+right); this adds what it lacks for fast, soft and tremolo playing (أحب الليل). The gate (`tools/verify_version.py`) is
+not changed or loosened.
+
+## Measured first (2026-11-28, his own sounds)
+- **Echo is real and big:** plain fine onsets on his 192 single plucks (one real pick each) report 1.17 false picks per
+  pluck (48% of the files have at least one).
+- **No single test fixes it.** A "pick click" test (rise of 8 dB above 4 kHz) leaves 0.44 false picks per pluck, and it
+  keeps only 74% of his real fast picks and 3% of his tremolo strokes (soft strokes have no click on a phone mic).
+- **Tremolo could not be counted yet:** two quick estimates disagree (note-band loudness wobble 10-13 a second; click
+  count 20-26 a second), and a note nobody called tremolo shows the same wobble. So the 17 strokes a second used for
+  the render the owner called "so bad" was not proven and was probably too many.
+- **Lesson: no detector change is trusted without an answer key.** Build the key first.
+
+## Stage 0: the answer key (do this before any detector work)
+- K1 **Echo set:** the 192 single plucks. Truth: exactly one pick each. Score: false picks per pluck (now 1.17).
+- K2 **Known picks:** (a) built from his plucks at known times with `tools/lab/oud/engine2.py`: gaps 250, 150, 100, 70 ms;
+  same string and other strings; loud and 12 dB softer. (b) his 5 test phrases from Record my oud "Only what we need"
+  (ري x4, 4 notes slow then fast, loud/soft, a slide, 2 s tremolo) when he records them. Score: found within 25 ms
+  (recall) and nothing extra (precision), per gap and per loudness.
+- K3 **Songs that are right:** حب إيه Player 4 mirror (43 notes, owner: perfect), حب من تحب Player 1 (111). Every written
+  note must be found; every extra pick must come out labelled, never silently added.
+- K4 **His marks on أحب الليل:** tremolo at 7.91, 8.69, 9.45, 10.15, 11.70, 12.87, 14.94 s; "continuous" 6.4-6.7 s. These
+  must fall inside tremolo or fast-run marks.
+
+## Stage 1: what to measure at each candidate (candidates = every onset AND every loudness bump: miss nothing here)
+For a candidate at time t, with the note p that is sounding:
+1. click: rise above 4 kHz (weak alone, see above);
+2. re-brightening: energy of p's partials 4-10 just after t, against the fade predicted from the 60 ms before
+   (a ringing string only fades; a new pick lights the high partials again);
+3. the same for partials 1-3 (this is the gate's per-pitch rise; kept);
+4. pre-dip: p's partials drop in the 5-20 ms before t (the risha touching the ringing string);
+5. phase break: the partials' phase stops following its own prediction (a re-pick breaks it, an echo does not);
+6. new pitch: partials appear at a pitch that was not sounding;
+7. room echo: a stronger pick 15-90 ms earlier with the same colour, at a delay and drop that repeat after most strong
+   picks of this recording;
+8. slow swell: rise longer than 40 ms with no click and no phase break = the two strings of a course beating, or a
+   string ringing in sympathy: not a pick;
+9. neighbours: gap to the picks before and after, same pitch or not, fits the local stroke rhythm within 25%.
+
+## Stage 2: the judge (not hand-set thresholds)
+Fit a small readable model (logistic regression or a tree of depth 3) on K1 + K2. Write the rule it found here, in
+words. Each candidate comes out as **pick / echo / unsure** with a probability. "Unsure" never goes into a song: it is
+listed for the owner on the review page (`tools/lab/spot_review.py`).
+**Pass marks:** K1 at most 0.05 false picks per pluck; K2 recall 95% or more at gaps of 100 ms and more, 90% at 70 ms,
+90% for the soft picks; precision 97%; K3 every written note found. If a mark fails, stop and report; do not go on.
+
+## Stage 3: knowing which method to use (decided from the accepted picks)
+- **Slow** (gap 200 ms or more): Mirror exactly as today (pyin 30-120 ms). So the songs that are right stay right.
+- **Fast run, pitch changes** (60-200 ms): pitch only from the sound between this pick and the next: short-window pyin
+  AND the harmonic pattern of the new energy; both must agree within 0.3 half step, else "unsure".
+- **Same note again and again** (3 or more picks, gaps under 150 ms, even within 25%): ONE note with a tremolo mark
+  (rate, count). Never separate notes: the owner rejected stroke by stroke. The rate must agree within 15% with the
+  loudness wobble of that note, else "tremolo, rate unsure".
+- **Pitch changes with no pick:** a slide mark on the note before.
+- **Low notes under دو (48)** with a fresh low attack: decoration (heard, never asked in Slowly).
+
+## Stage 4: data and sound (only after the owner hears stage 3 as closer)
+A note gets an optional 5th item, for example `{ tr: 12 }` (buildPass ignores extra items, so old phones keep working).
+The app's sound re-excites the same string for each stroke (no new voice, strokes about 6 dB softer); Slowly asks for
+the note once. The sample engine keeps the note ringing and adds light attack grains, not full plucks.
+
+## Stage 5: the sound mirror (a second gate; the first one stays as it is)
+Render the version, compare with the recording every 50 ms: which notes sound, where the attacks are, how the loudness
+of each note wobbles. Show the difference as a curve on the review page. Keep a change only if the curve gets better
+at that place and worse nowhere.
+
+## Order, stops, never
+Order: 0 -> 1 -> 2 (STOP: tell the owner the scores in 5 lines) -> 3 on أحب الليل -> A/B for him (real / old / new)
+-> only with his yes 4 and 5. One script per stage in a new folder tools/mirror2, numbers written back into this file.
+Never: tune by guessing on أحب الليل; add an unsure pick; move a written note; loosen the gate; believe a number that
+has no answer key behind it; render tremolo stroke by stroke (`tools/lab/tremolo_runs.py` is kept only as a record).
+Read `docs/memory/songs-and-audio/fable-method.md` and the song standard first, as always.

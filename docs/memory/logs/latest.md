@@ -7,6 +7,13 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-28 [claude] Mirror 2 designed (Fable): pick detector that tells echo from picks; not built
+- Owner: "smarter pick detector ... knows what's echo and what's actual ... improve Mirror ... guide it".
+- Probe on his sounds: 1.17 false "echo" picks per single pluck with plain onsets; a click test alone leaves 0.44 and
+  drops real soft strokes; tremolo rate estimates disagree (the 17/s of the rejected render was unproven).
+- Plan with stages and pass marks: `docs/memory/songs-and-audio/mirror2.md`. Start at stage 0 (answer key).
+- Next: Opus builds stage 0-2 and reports the scores; Join these lines is still open.
+
 ## 2026-11-28 [claude] Release 2026-11-28.8: calmer note row
 - Owner: "the movement is kind of aggressive with faster songs, too fast to read". centerChip(): the row stays still
   while the current note is between 30% and 90% of its width; past that it glides once (450 ms, eased) to put the note

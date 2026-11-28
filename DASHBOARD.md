@@ -13,7 +13,8 @@ Last update: 2026-11-28, Claude (Opus). Live: **2026-11-28.8**.
 - [ ] **Try the tuner again** on strings 5 and 6 (it is smoother now and offers your دو · فا tuning).
 
 ## Next work (what you asked Codex for, now for whoever is working)
-1. **Better note recognition than Mirror for fast playing** (fast picks, soft notes, tremolo): Mirror is good but misses
+1. **Mirror 2** (plan written by Fable: `docs/memory/songs-and-audio/mirror2.md`; build stage 0 first, the answer key).
+   **Better note recognition than Mirror for fast playing** (fast picks, soft notes, tremolo): Mirror is good but misses
    them; build a new method or improve Mirror, tested with the review page and your marks. Start when the new
    أحب الليل recordings are in. (Tried 2026-11-28 and rejected by you: adding tremolo strokes one by one, "so bad".)
 2. **Join these lines**: practise the end of one line into the start of the next, smooth, so players do not get stuck
