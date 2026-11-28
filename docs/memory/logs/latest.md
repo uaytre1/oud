@@ -7,6 +7,14 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-29 [claude] Import pilot on two new oud videos from the owner (automatic maqam): 85% and 90%
+- Owner: "computer notes sound really good"; sent two more playings (videos in his Downloads, unknown songs).
+- Song 1 (64 s): maqam found Bayati on مي, 281 notes, gate 239/281 (85%). Song 2 (61 s): Ajam on مي♭, tuning -0.46,
+  343 notes, gate 310/343 (90%). About 6 minutes each on the Mac (CREPE in tools/transcribe is the slow part).
+- Clips (real player loud + computer under it; computer alone) sent as MP3 (his chat could not play m4a). Private:
+  Support/State/review/2026-11-29-import-new.
+- Next: his ear on the two songs; then the in-app version (lighter pitch in the browser, loading screen).
+
 ## 2026-11-29 [claude] Import pilot v2: maqam found automatically, oud range, clips sent
 - Owner on v1: "sounds right, but the original player isn't there" (my mix put him 15 dB under the computer); "why does
   it need the maqam, can't you figure it out"; "at 2.65 s some notes came out really squeaky and high" (صول written at
