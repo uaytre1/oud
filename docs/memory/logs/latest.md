@@ -7,6 +7,13 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-28 [claude] Mirror 2, deeper design (Fable): rebuild the recording from the player's own note shapes
+- Owner: "think deeper, find a way this can work, more consistent and smart". Added the core method to
+  `docs/memory/songs-and-audio/mirror2.md`: learn note shapes from the recording's clear notes, subtract, add a pick
+  only where it removes more left-over than a fixed price; echo is predicted by the shapes; one number to calibrate on
+  the answer key; a kill test first (false picks 1.17 -> 0.1 per pluck, 90% of known picks at 100 ms). Not built.
+- Next: Opus runs the kill test (stage 0 key + steps 2-4) and reports.
+
 ## 2026-11-28 [claude] Mirror 2 designed (Fable): pick detector that tells echo from picks; not built
 - Owner: "smarter pick detector ... knows what's echo and what's actual ... improve Mirror ... guide it".
 - Probe on his sounds: 1.17 false "echo" picks per single pluck with plain onsets; a click test alone leaves 0.44 and

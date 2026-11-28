@@ -19,6 +19,40 @@ not changed or loosened.
   the render the owner called "so bad" was not proven and was probably too many.
 - **Lesson: no detector change is trusted without an answer key.** Build the key first.
 
+## The core idea, deeper (Fable, 2026-11-28, second pass): rebuild the recording, do not hunt for bumps
+Every detector we tried looks for "bumps" and then argues whether a bump is a pick or an echo. That can never be
+consistent, because a bump alone does not carry the answer. Mirror 2 turns it around: **explain the recording.**
+1. **The trusted skeleton.** Mirror as today finds the slow, clear notes (it is right on those). They are never touched.
+2. **Learn this player's own note shapes from the same recording.** From the skeleton's clear notes, for each pitch:
+   the attack (first 30 ms), the ringing colour, and how fast each band fades. On a log-frequency picture (CQT) a note
+   shape slides to other pitches, so a pitch with no clear example borrows its neighbour's. Because the shapes come
+   from this recording, they already contain this oud, this microphone and this room's echo.
+3. **Rebuild.** Model = the skeleton's notes, each one its learned shape (attack + fade). Subtract it from the
+   recording. What is left over is what the notes we have cannot explain.
+   - A ringing string, a fading note, the room's echo: all inside the shapes, so they leave nothing over. That is how
+     echo stops being a problem: it is predicted, not detected.
+4. **Find what is missing, one event at a time.** Where the left-over has the shape of an attack, try each pitch's
+   shape there, at the best loudness. Keep the one that removes the most left-over, but only if it removes more than a
+   fixed **price of a pick**. Repeat until nothing pays. Then a cleaning pass: remove any added pick whose removal
+   costs less than the price. The pitch of a fast note comes from the new sound alone (the old note is already
+   subtracted), so no more readings "between two notes", and the octave of فا and لا is decided by the low energy itself.
+5. **Physics as rules, checked while adding:** one note per string at a time (a new note on a course ends the old
+   one); picks at least 45 ms apart; a re-pick of the same note restarts that note's shape instead of stacking.
+6. **Then name what was found** (stage 3 above): regular same-note picks = one tremolo mark with its counted strokes;
+   single very short notes = ornaments; low fresh attacks = bass.
+7. **Each added pick carries its proof:** how much left-over it removed. Clearly above the price = pick; just above =
+   unsure (to the owner's review page); below = not there.
+**Why this is consistent:** one goal (the rebuild must match the recording), one number to set (the price of a pick),
+the same for every song, and the same input always gives the same answer. The price is set from the answer key:
+high enough that the 192 single plucks need exactly one pick each, low enough that the soft known picks are found.
+If no price does both, the shapes are not good enough yet: that is a clear signal, not a judgment call.
+**Kill test before building the rest (one short session):** only steps 2-4 on the answer key K1 + K2 (his plucks).
+Go on only if false picks fall from 1.17 to 0.1 per pluck or less AND 90% of the known picks at 100 ms gaps are found.
+If not, stop and report; nothing else is built on it.
+**Also:** change test phrase 5 on Record my oud to a counted tremolo ("8 strokes, three times") so tremolo counting
+has a known answer. When more recordings of a song arrive, line them up: what two or more players play is the tune;
+what one player adds is his ornament (the witnesses rule of the song standard).
+
 ## Stage 0: the answer key (do this before any detector work)
 - K1 **Echo set:** the 192 single plucks. Truth: exactly one pick each. Score: false picks per pluck (now 1.17).
 - K2 **Known picks:** (a) built from his plucks at known times with `tools/lab/oud/engine2.py`: gaps 250, 150, 100, 70 ms;
