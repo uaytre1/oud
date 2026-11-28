@@ -1,7 +1,7 @@
 # Oud Coach dashboard (for the owner)
 
 One page to follow the team. Agents update it after every step, and remove what is finished.
-Last update: 2026-11-29, Codex. Live release: **2026-11-28.11**. Candidate: **2026-11-29.2**.
+Last update: 2026-11-29, Codex. Release: **2026-11-29.3**.
 
 
 ## Owner’s listening picks (2026-11-28)
@@ -25,10 +25,12 @@ Last update: 2026-11-29, Codex. Live release: **2026-11-28.11**. Candidate: **20
 ## Received from you
 - 2026-11-28: 88 takes in the private archive. Codex analysed playing patterns and screened the takes for isolated plucks. One candidate was recovered and failed the sample-quality check.
 
-## Candidate update (2026-11-29)
-- The owner reported microphone interruptions and silent notes again on iPad. The candidate retries an interrupted mic once and plays bundled spoken names. “I hear” holds a stable note through brief pitch changes.
+## Practice and audio update (2026-11-29)
+- The owner reported microphone interruptions and silent notes again on iPad. The app retries an interrupted mic once and plays bundled spoken names. “I hear” holds a stable note through brief pitch changes.
 - Loop, Start, and the current note fit on a short phone screen. Repeat rounds in In time skip the count-in after the first one.
 - Home previews the first exercise and the goal song. Learning Path suggests one next step and keeps the full course available under Browse all stages. Song pages show a clear practice button. The private screen review includes before and after images and two Ahib Al-Lail excerpts.
+
+- The My oud listening tracks for all three songs use cleaner plucks matched over the first half second. The strict playback checks scored 43/43, 107/111, and 119/122 respectively for Hob Eih, Hob Min Tihib, and Ahib Al-Lail.
 
 ## Next work
 1. **Recorded tremolo and evenness:** compare the measured أحب الليل player excerpt with the My oud render. The owner’s new tremolo sample will let us build that sound from his oud. Develop the live pluck sound after the strict audio and Slowly tests pass.

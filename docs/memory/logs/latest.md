@@ -7,6 +7,10 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-29 [codex] Published practice fixes and balanced My oud tracks (2026-11-29.3)
+- Owner: “be stricter on the pluck library on air sounds … balance them all out … make them live.” Published the tested practice and Learning Path work in 29.2. Regraded the isolated plucks and replaced the three My oud Listen files in 29.3. Default strict playback checks: حب إيه 43/43, حب من تحب 107/111, أحب الليل 119/122. Saved the bank and the before/after clips in private Support/State.
+- Next: owner listens to the three balanced tracks and tests the mic and Say notes on the physical iPad. The original solo's repeated دو and the recorded tremolo comparison remain separate follow-ups.
+
 ## 2026-11-29 [codex] A clearer Learning Path and tremolo phrasing (2026-11-29.2 candidate)
 - Owner: “a guide or a nudge to keep them going.” Learning Path offers one next action. Fixed an obsolete Home lookup when checking off a step. Phone and iPad layouts passed opening the guide, tuner, exercise, returning, and preserving progress. Guided/offline and Tap to update checks passed.
 - Arranged four actual Ahib Al-Lail دو tremolo bursts around measured picks. Compared the source pace with 13% faster. Used a darker, slightly stronger third burst at the same pitch. Files are in the private review folder. Next: get the owner’s listening choice and confirm publishing approval separately.

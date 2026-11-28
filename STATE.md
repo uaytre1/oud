@@ -4,16 +4,11 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build
-- **Main, 2026-11-28.11** adds Today’s Lesson, Join these lines, offline practice and My oud listening for three songs. The owner confirmed the 28.10 practice fixes on iPad. The new features were verified in Chromium, including offline mic and playback and a saved take surviving an update.
-- Today’s Lesson uses recent scores, timing and hard notes to choose practice and progress to the player’s goal song. Joins use the existing measured timing and save their own results. My oud is an alternate listening source. The live microphone and scoring use the same note charts.
-- The natural-tail sample engine remains a private candidate. Two songs pass the strict audio gate and حب إيه needs another check. The candidate renders still need successful Slowly regression runs. The next work is in `DASHBOARD.md`.
-
-## Local candidate 2026-11-29.2
-- The owner reported that Say notes and the iPad mic still failed. This build plays bundled spoken cues, recovers a dropped track once, holds stable pitches in “I hear,” and skips the timed count-in on repeat loops.
-- Home previews the first practice step and song. Loop remains visible on small screens, secondary controls fit in Options, and iPad puts the actions beside the note display. Publishing and physical iPad verification are separate checks.
-- Learning Path suggests one action and opens the matching exercise. The full stage and existing progress remain available. Follow `docs/memory/core/release.md` before publishing.
-- Two private Ahib Al-Lail tremolo previews use whole recorded bursts at the source pace and 13% faster. The owner’s isolated tremolo samples are still pending.
+## Current Build 2026-11-29.3
+- Learning Path recommends one next exercise. Today’s Lesson adapts practice to recent scores and the chosen song. Join these lines, offline practice, and the easier-to-reach Loop and Options controls are available.
+- Practice uses bundled speech, stable “I hear” labels, same-stream loops, and one foreground mic retry. In time counts in on the first round. Browser tests cover these changes and preserving saved takes through Tap to update. The new build still needs a physical iPad trial.
+- Balanced My oud listening renders are available for Hob Eih, Hob Min Tihib, and Ahib Al-Lail. All three encoded files passed the strict playback gate. The private source bank uses the new grading and rendering tools in `docs/memory/songs-and-audio/oud-sound.md`.
+- The original Ahib Al-Lail solo reached 39/72 through the fake microphone and stalled on a repeated دو near 18.390 s. The two recorded tremolo comparison clips are private. The owner’s isolated tremolo samples are still pending.
 
 ## Mirror and Three Witnesses
 - Mirror measures and verifies the baseline against the source recording. The Three Witnesses pass adds measured fast and soft notes when the three signals agree, then the updated chart goes through the Mirror gate.
