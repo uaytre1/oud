@@ -47,12 +47,22 @@ export class Recorder {
       this.rec.ondataavailable = (e) => e.data && e.data.size && this.chunks.push(e.data);
     } catch (_) { this.rec = null; }
   }
-  start() { if (this.rec && this.rec.state === 'inactive') this.rec.start(250); }
+  start() {
+    try { if (this.rec?.state === 'inactive') this.rec.start(250); }
+    catch (_) { this.rec = null; }
+  }
   stop() {
     return new Promise((res) => {
       if (!this.rec || this.rec.state === 'inactive') return res(null);
-      this.rec.onstop = () => res(new Blob(this.chunks, { type: this.type }));
-      this.rec.stop();
+      const finish = () => {
+        clearTimeout(timer);
+        res(this.chunks.length ? new Blob(this.chunks, { type: this.type }) : null);
+      };
+      // Safari can lose the stop event if the track ends while MediaRecorder is flushing.
+      const timer = setTimeout(finish, 750);
+      this.rec.onstop = finish;
+      this.rec.onerror = finish;
+      try { this.rec.stop(); } catch (_) { finish(); }
     });
   }
 }

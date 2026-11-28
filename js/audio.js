@@ -30,7 +30,8 @@ export class Listener {
   // (e.g. the player left the screen during the permission prompt). Two quick starts share one stream.
   // (Mic lifecycle from Codex's review, 2026-11-22.)
   async start() {
-    if (this.running) return true;
+    if (this.running && this.stream?.getAudioTracks().some(track => track.readyState === 'live')) return true;
+    if (this.running) this.stop();
     if (this.starting) return this.starting;
     const generation = this.generation || 0;
     const task = (async () => {
@@ -55,6 +56,33 @@ export class Listener {
         this.legRun = 0; this.legSum = 0; this.log = { onsets: [], frames: [] };
         this.node.port.onmessage = (e) => this._msg(e.data);
         this.running = true;
+        const tracks = stream.getAudioTracks();
+        const lost = () => {
+          if (this.stream !== stream) return;
+          this.stop();
+          this.onLost?.();
+        };
+        const watchInterruption = () => {
+          clearTimeout(this.interruptionTimer);
+          if (tracks.every(track => track.muted) || ac.state === 'interrupted') {
+            this.interruptionTimer = setTimeout(lost, 2000);
+          }
+        };
+        for (const track of tracks) {
+          track.addEventListener('ended', lost, { once: true });
+          track.addEventListener('mute', watchInterruption);
+          track.addEventListener('unmute', watchInterruption);
+        }
+        ac.addEventListener('statechange', watchInterruption);
+        this.clearInterruptionWatch = () => {
+          clearTimeout(this.interruptionTimer);
+          ac.removeEventListener('statechange', watchInterruption);
+          for (const track of tracks) {
+            track.removeEventListener('ended', lost);
+            track.removeEventListener('mute', watchInterruption);
+            track.removeEventListener('unmute', watchInterruption);
+          }
+        };
         return true;
       } catch (e) { this.stop(); throw e; }
     })();
@@ -64,6 +92,7 @@ export class Listener {
 
   stop() {
     this.generation = (this.generation || 0) + 1;
+    this.clearInterruptionWatch?.(); this.clearInterruptionWatch = null;
     this.starting = null; this.running = false;
     if (this.stream) this.stream.getTracks().forEach((t) => t.stop());
     if (this.node) { this.node.port.onmessage = null; this.node.port.close(); }

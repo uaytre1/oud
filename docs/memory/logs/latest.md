@@ -7,6 +7,13 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-28 [codex] Practice lifecycle, spoken cues and owner’s listening shortlist
+- Slowly/In time loop on one stream with zero added waiting. Real-player Listen removed its added loop delay. Reconnect after a browser track interruption and speak the first note on the Start tap. Added a narrow rising-level test for a repeated note’s echo.
+- Browser tests: same track across both practice loops, disconnect and reconnect, first speech call on Start, and a real soft repeat still counts while a ringing tail is ignored. Fake-mic benchmark: Player 4 26/26, Player 1 63/63, أحب الليل 72/72, حب من تحب Simple 95/95 (1 error). Physical iPad testing pending.
+- Private listening page reduced to 8 tracks at the owner’s request. He likes Claude’s حب إيه with his oud and finds حب من تحب close but uneven. Kept website computer playback for those two, plus the Claude and Codex oud renders for all three.
+- Candidate playback lives on codex/owner-oud-playback (88be66b). It passed two strict audio gates. The default 5 dB حب إيه gate missed ري at 8.57 and 11.53 s. The bank and measurements are private.
+- Next: check the practice changes on the owner’s iPad before release. Review Claude’s one-sample-at-a-time attack-level proposal on the three strict gates.
+
 ## 2026-11-28 [claude] Three Witnesses named and standardised; tremolo takes in Record my oud (2026-11-28.10)
 - Owner: "thats so good much more perfect than before ... this system is so perfect the only problem is the oud sounds
   arent really consistent ... put them in record my oud app so i do them as what you need ... name it and do a standard".

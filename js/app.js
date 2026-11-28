@@ -133,7 +133,16 @@ function route() {
 }
 window.addEventListener('hashchange', route);
 // switching apps or locking the phone cancels a take instead of leaving the mic running (from Codex's review)
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') stopEverything(); });
+let interruptedLesson = false;
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') {
+    interruptedLesson = !$('#lesson').hidden && (practice.active || practice.starting || practice.finishing);
+    stopEverything();
+  } else if (interruptedLesson) {
+    interruptedLesson = false;
+    if (!$('#lesson').hidden) { renderLesson(); say('Tap Start to reconnect the microphone.', 'warn'); }
+  }
+});
 $$('[data-back]').forEach((b) => b.addEventListener('click', () => {
   if (!$('#lesson').hidden) go('#/song', true);           // a lesson always goes back to its song
   else if (fromApp && history.length > 1) history.back();
@@ -597,8 +606,8 @@ function showNow(n, notes) {
 let listenSpeed = store.get('listenSpeed', 0.75);
 let timeSpeed = 0.6;
 // Loop (owner, 2026-11-27: "maqam training should be able to train on loop"): after each take the next one starts by
-// itself; In time goes 10% faster after each clean round up to 100% (Rocksmith's Riff Repeater idea). On by default for
-// the 8 maqamat, a switch on every lesson. The "… in 3" box has Stop.
+// itself on the same microphone stream. In time increases speed after a clean round up to 100%.
+// On by default for the 8 maqamat, with a switch on every lesson.
 const loopOn = () => store.get('loop.' + song.id, song.id === 'maqamat');
 // Listen has its own loop (owner, 2026-11-28: "real player slow down is nice", loop a phrase): the line plays again and
 // again, at the chosen speed, until Stop. Kept apart from the practice loop so one does not switch the other.
@@ -638,27 +647,55 @@ function renderSay() {
 }
 $('#sayBtn').addEventListener('click', () => {
   store.set('sayNotes', !sayOn()); renderSay();
-  if (sayOn()) { unlockSpeech(); if (earOn()) { store.set('byear', false); renderEar(); } toast('Say notes: the phone says each note. Look at your oud, not the screen.', 4000); }
+  if (sayOn()) {
+    if (earOn()) { store.set('byear', false); renderEar(); }
+    sayNote(practice.active ? practice.list[practice.wi] : waitGroups()[0]);
+  } else stopNoteSpeech();
 });
-// iPhone (owner, 2026-11-28: "say notes isn't working"): Safari only lets a page speak after speech was started inside a
-// tap, and the first note is spoken after the mic opens (not in the tap). So speech is unlocked with a silent utterance
-// at the tap (unlockSpeech, called from Start and from the Say notes switch). Phones without an Arabic voice say the
-// Latin name (Do, Re, ...) instead of nothing. cancel() only when something is speaking (it can drop the next item).
-function unlockSpeech() {
-  if (!sayOn() || !('speechSynthesis' in window) || unlockSpeech.done) return;
-  try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); unlockSpeech.done = true; } catch (_) {}
+let currentSpeech = null, speechTimer = 0;
+function stopNoteSpeech() {
+  clearTimeout(speechTimer);
+  if (!currentSpeech) return;
+  currentSpeech = null;
+  speechSynthesis.cancel();
 }
 function sayNote(n) {
   if (!sayOn() || earOn() || !n || !('speechSynthesis' in window)) return;
+  stopNoteSpeech();
+  const voice = speechSynthesis.getVoices().find(v => /^ar/i.test(v.lang));
+  const utterance = new SpeechSynthesisUtterance(voice ? n.ar : (n.name || n.ar));
+  utterance.rate = 0.86;
+  utterance.lang = voice?.lang || 'en-US';
+  if (voice) utterance.voice = voice;
+  currentSpeech = utterance;     // keep the JS utterance alive through the browser's asynchronous callbacks
+  practice.speechUntil = listener.now() + 0.95;
+  const finished = (fallback = false) => {
+    if (currentSpeech !== utterance) return;
+    clearTimeout(speechTimer);
+    currentSpeech = null;
+    if (fallback) {
+      speechSynthesis.cancel();
+      practice.speechUntil = listener.now() + 0.85;
+      playNote(n.midi, 0, 0.6);
+      toast('Voice unavailable. Playing the pitch instead.');
+    } else practice.speechUntil = listener.now() + 0.12;
+  };
+  utterance.onstart = () => {
+    clearTimeout(speechTimer);
+    speechTimer = setTimeout(() => finished(), 3000);
+  };
+  utterance.onend = () => finished();
+  utterance.onerror = () => finished(true);
+  speechTimer = setTimeout(() => finished(true), 1100);
   try {
-    if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();
-    const v = speechSynthesis.getVoices().find((x) => /^ar/i.test(x.lang));
-    const u = new SpeechSynthesisUtterance(v ? n.ar : (n.name || n.ar)); u.rate = 0.9;
-    if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'en-US';
-    practice.ignoreUntil = Math.max(practice.ignoreUntil || 0, listener.now() + 0.9);
-    u.onend = () => { practice.ignoreUntil = Math.max(practice.ignoreUntil || 0, listener.now() + 0.15); };
-    speechSynthesis.speak(u);
-  } catch (_) {}
+    if (speechSynthesis.paused) speechSynthesis.resume();
+    speechSynthesis.speak(utterance);
+  } catch (_) { finished(true); }
+}
+
+function waitGroups() {
+  const groups = groupsOf(sectionNotes().filter(n => !n.grace));
+  return focus ? groups.filter((_, k) => focus.ks.includes(k)) : groups;
 }
 function renderSpeeds() {
   const seg = $('#speedSeg'); seg.innerHTML = '';
@@ -719,10 +756,11 @@ async function lessonListen() {
   const stillHere = () => gen === lessonListen.gen && !lessonListen.stopped && step === 'listen' && !$('#lesson').hidden;
   const listen = () => {
     lessonListen.stopped = false;
-    setActions([{ label: '■ Stop', primary: true, cls: 'stop', fn: () => { lessonListen.stopped = true; clearTimeout(lessonListen.h); player.stop(); real.stop(); idle(); }, id: 'mainBtn' }]);
-    const done = () => {
+    setActions([{ label: '■ Stop', primary: true, cls: 'stop', fn: () => { lessonListen.stopped = true; player.stop(); real.stop(); idle(); }, id: 'mainBtn' }]);
+    const done = (played = true) => {
+      if (!played) { idle(); return; }
       prog.set(lineNo, { heard: 1 }); $$('#steps button')[0].classList.add('ok');
-      if (listenLoopOn() && stillHere()) { clearTimeout(lessonListen.h); lessonListen.h = setTimeout(() => { if (stillHere()) listen(); }, 800); }
+      if (listenLoopOn() && stillHere()) listen();
       else idle();
     };
     playPhrase(notes, listenSpeed, done, soundNotes());
@@ -851,7 +889,7 @@ const real = {
     try { v.currentTime = Math.max(0, a); } catch (_) {}
     showNow.big = null;
     const gen = this.gen = (this.gen || 0) + 1;
-    const done = () => { if (gen !== this.gen) return; this.stop(); if (onEnd) onEnd(); };
+    const done = () => { if (gen !== this.gen) return; this.stop(); if (onEnd) onEnd(true); };
     v.onended = done;                                  // the file can end before the line's last note fades
     // follow the video only once it really plays: on iPhone it starts a moment later, and the first
     // check saw it "paused" and stopped following, leaving Stop stuck (from Codex's review)
@@ -865,7 +903,7 @@ const real = {
       this.raf = requestAnimationFrame(tick);
     };
     v.play().then(() => { if (gen === this.gen) { cancelAnimationFrame(this.raf); this.raf = requestAnimationFrame(tick); } })
-      .catch(() => { if (gen === this.gen) { toast('Tap Listen again to start the sound.'); done(); } });
+      .catch(() => { if (gen === this.gen) { this.stop(); toast('Tap Listen again to start the sound.'); onEnd?.(false); } });
   },
   stop() { this.gen = (this.gen || 0) + 1; this.el.onended = null; this.el.pause(); cancelAnimationFrame(this.raf); },
 };
@@ -937,30 +975,45 @@ function songBeat(notes) {
 }
 
 const practice = {
-  mode: null, active: false, starting: false, gen: 0,
+  mode: null, active: false, starting: false, finishing: false, gen: 0,
   async start(mode) {
     if (this.active) { this.stop(false, true); return; }
-    if (this.starting) return;                          // a second tap while the mic is opening
-    if (mode === 'wait') unlockSpeech();                // still inside the tap: lets the phone speak later (Say notes)
+    if (this.starting || this.finishing) return;
     player.stop(); real.stop();
+    this.speechUntil = 0;
+    const speakFirst = mode === 'wait' && sayOn() && !earOn();
+    // Speak the actual first note on the Start tap. Safari may ignore a silent unlock or a later call.
+    if (speakFirst) {
+      audioCtx().resume().catch(() => {});
+      sayNote(waitGroups()[0]);
+    }
     this.mode = mode;
     $('#result').hidden = true; $('#lesson').classList.remove('showing-result');
     // gen guards against leaving the screen while the permission prompt is open (from Codex's review)
     const gen = ++this.gen; this.starting = true;
+    const previousStream = listener.stream;
     try { if (!(await listener.start()) || gen !== this.gen) return; }
     catch (e) {
+      if (gen === this.gen) stopNoteSpeech();
       if (gen === this.gen) say(location.protocol === 'https:' || location.hostname === 'localhost'
         ? 'The microphone is blocked. On iPhone: tap "aA" next to the web address → Website Settings → Microphone → Allow. Then tap Start again.'
         : 'The microphone needs the https:// address of this site.', 'bad');
       return;
     } finally { if (gen === this.gen) this.starting = false; }
     this.active = true; this.played = []; this.waitMistakes = []; this.ignoreUntil = 0;
+    if (listener.stream !== previousStream || mode !== 'wait') this.lastOk = null;
+    this.lastBad = null; this.fastPassed = 0;
     this.startedAt = Date.now(); this.audioT0 = listener.now();
     this.recorder = new Recorder(listener.stream); this.recorder.start();
     $('#mic').hidden = false; $('#lesson').classList.add('practising');
+    listener.onLost = async () => {
+      const gen = this.gen + 1;
+      await this.stop(false, true);
+      if (gen === this.gen && !$('#lesson').hidden) say('Microphone disconnected. Tap Start to reconnect.', 'warn');
+    };
     listener.onFrame = micMeter;
     listener.onNote = (n) => {
-      if (n.t < this.ignoreUntil) return;            // the coach's own "hear it" note
+      if (n.t < this.ignoreUntil || currentSpeech || n.t < this.speechUntil) return;
       const wantM = mode === 'wait' && this.list && this.list[this.wi] ? this.list[this.wi].midi : null;
       if (coach.drone.fake(n, wantM)) return;        // the drone heard through the phone's speaker (js/coach.js)
       debug.notes.push(n); this.played.push(n);
@@ -969,21 +1022,36 @@ const practice = {
     // weak onsets (small level jump, soft click): Slowly may use one as the expected note, never as a mistake
     listener.onWeak = (n) => {
       const wantM = this.list && this.list[this.wi] ? this.list[this.wi].midi : null;
-      if (mode === 'wait' && this.active && n.t >= this.ignoreUntil && !coach.drone.fake(n, wantM)) this.waitNote(n);
+      if (mode === 'wait' && this.active && !currentSpeech && n.t >= Math.max(this.ignoreUntil, this.speechUntil) && !coach.drone.fake(n, wantM)) this.waitNote(n);
     };
-    if (mode === 'wait') this.startWait(); else this.startAlong();
+    if (mode === 'wait') this.startWait(speakFirst); else this.startAlong();
   },
   // cancelled = the player pressed Stop: nothing is scored or saved
   async stop(silent = false, cancelled = false) {
     const gen = ++this.gen;
-    if (!this.active) { if (this.starting) { this.starting = false; listener.stop(); } return; }
-    this.active = false; cancelAnimationFrame(this.raf); stopAll();
-    listener.onNote = null; listener.onFrame = null; listener.onWeak = null;
+    stopNoteSpeech();
+    if (!this.active) {
+      this.finishing = false;
+      this.starting = false;
+      listener.stop();
+      if (!silent && cancelled && !$('#lesson').hidden) {
+        if (this.mode === 'wait') lessonSlow(); else { lessonTime.chosen = true; lessonTime(); }
+      }
+      return;
+    }
+    this.active = false; this.finishing = !silent && !cancelled;
+    cancelAnimationFrame(this.raf); stopAll();
+    listener.onNote = null; listener.onFrame = null; listener.onWeak = null; listener.onLost = null;
     const rec = this.recorder; this.recorder = null;
-    const audio = rec && !silent && !cancelled ? await rec.stop() : (rec && rec.stop(), null);
-    listener.stop();
-    $('#mic').hidden = true; $('#lesson').classList.remove('practising');
-    if (silent || gen !== this.gen) return;            // left the lesson while the recording was being saved
+    const audioPromise = rec?.stop();
+    const keepMic = this.finishing && (loopOn() || !!focus);
+    if (!this.finishing) listener.stop();
+    if (!keepMic) { $('#mic').hidden = true; $('#lesson').classList.remove('practising'); }
+    const audio = this.finishing && audioPromise ? await audioPromise : null;
+    if (gen !== this.gen) return;                     // the player left or pressed Stop while saving
+    this.finishing = false;
+    if (!keepMic && listener.running) listener.stop();
+    if (silent) return;
     if (cancelled) {
       if (this.mode === 'wait') lessonSlow(); else { lessonTime.chosen = true; lessonTime(); }
       say('Stopped. Tap Start to go again.');
@@ -991,16 +1059,19 @@ const practice = {
     }
     if (this.mode === 'wait') this.finishWait(audio);
     else this.finishAlong(audio);
+    if (keepMic && !this.starting && !this.active) {
+      listener.stop();
+      $('#mic').hidden = true; $('#lesson').classList.remove('practising');
+    }
   },
   stopButton(extra = []) {
     setActions([{ label: '■ Stop', primary: true, cls: 'stop', fn: () => this.stop(false, true), id: 'mainBtn' }, ...extra]);
   },
 
   // ---- slowly: wait for each note
-  startWait() {
-    this.list = groupsOf(sectionNotes().filter((n) => !n.grace));
-    if (focus) this.list = this.list.filter((_, k) => focus.ks.includes(k));   // "Practise these notes": only those
-    this.wi = 0; this.errors = 0; this.skipped = 0; this.okTimes = []; this.left = needPicks(this.list[0]); this.complete = false; this.missHere = 0; this.saidWi = -1;
+  startWait(spokeFirst = false) {
+    this.list = waitGroups();
+    this.wi = 0; this.errors = 0; this.skipped = 0; this.okTimes = []; this.left = needPicks(this.list[0]); this.complete = false; this.missHere = 0; this.saidWi = spokeFirst ? 0 : -1;
     renderStrip(this.list, { quiet: true });
     this.stepWait();
     this.stopButton();
@@ -1034,6 +1105,11 @@ const practice = {
   },
   waitNote(p) {
     const n = this.list[this.wi]; if (!n || p.legato) return;
+    const previousPick = this.lastOk?.pick;
+    if (previousPick && p.t > previousPick.t + 0.05 && p.t < previousPick.t + 0.6 &&
+        p.lvl != null && p.lvl < 0.3 && p.rise != null && previousPick.rise > 0 &&
+        p.rise < 0.6 * previousPick.rise &&
+        [0, 12, -12, 19.02, -19.02, 24, -24].some(delta => Math.abs(p.midi - previousPick.midi - delta) < 0.6)) return;
     if (p.weak) {
       if (!pitchMatch(p.midi, n)) return;
       // a weak sound at a pitch that was just played is that note still ringing, not a new pick (owner: "the note
@@ -1066,7 +1142,7 @@ const practice = {
       }
     }
     if (how) {
-      this.lastOk = { t: p.t, n };
+      this.lastOk = { t: p.t, n, pick: p };
       if (this.left === needPicks(n)) this.okTimes.push({ t: p.t, k: this.wi, n, midi: p.midi, octave: how === 'octave' });   // first pick of this group (pitch kept for "Check my take")
       pop('good');
       const cents = how === 'octave' || p.spread > 0.4 ? 0 : Math.round(d * 100);
@@ -1114,7 +1190,7 @@ const practice = {
       }
       showResult({ stars: 0, head: clean ? `Clean ${focus.clean} of 2` : 'Again, slowly', sub: `Practising ${this.list.length} notes`, tip: rv.ev.find((e) => e.status !== 'ok')?.tip || '', take: { audio: null }, review: null });
       setActions([{ label: '■ Stop practising these', fn: () => { focus = null; repeat.cancel(); lessonSlow(); }, id: 'mainBtn' }]);
-      repeat.start(againFocus, 3, 'Again', true);
+      againFocus();
       return;
     }
     // a skipped note is not a learned note: no stars, no tick (from Codex's review)
@@ -1139,8 +1215,8 @@ const practice = {
     });
     const againSlow = () => { lessonSlow(); practice.start('wait'); };
     setActions([{ label: 'Next: play it in time ›', primary: true, fn: () => setStep('time'), id: 'mainBtn' }, { label: '↻ Again', fn: againSlow }]);
-    if (errs || skipped) repeat.start(againSlow, 4, 'Again', loopOn());
-    else if (loopOn()) repeat.start(againSlow, 3, 'Again', true);
+    if (loopOn()) againSlow();
+    else if (errs || skipped) repeat.start(againSlow);
   },
 
   // ---- in time: count-in at the song's beat, notes slide to the line, judged live and at the end
@@ -1194,7 +1270,12 @@ const practice = {
   finishAlong(audio) {
     const ref = sectionNotes();
     const played = this.played.filter((p) => p.t > this.alongStart - 0.5 && p.t < this.alongEnd + 0.35);
-    if (!played.length) { lessonTime.chosen = true; lessonTime(); say('No notes heard. Play a little louder or closer to the phone.', 'warn'); return; }
+    if (!played.length) {
+      lessonTime.chosen = true; lessonTime();
+      if (loopOn()) this.start('along');
+      else say('No notes heard. Play a little louder or closer to the phone.', 'warn');
+      return;
+    }
     const res = analyzeTake(played, ref, { mode: 'along', start: this.alongStart, speed: this.alongSpeed, judgeTiming: true, scaleNotes: pass.notes });
     debug.results.push(res); debug.lastResult = res;
     res.items.forEach((it) => { if (!it.ref.grace && it.status !== 'ok') bumpWeak(it.ref.key); });
@@ -1226,8 +1307,8 @@ const practice = {
     if (clean && speed < 1 && nl) acts.push({ label: `${lineLabel(nl)} ›`, fn: toNext });
     setActions(acts.slice(0, 2));
     $('#actions .primary').id = 'mainBtn';
-    if (!clean) repeat.start(again(speed), 4, 'Again', loopOn());
-    else if (loopOn()) repeat.start(speed < 1 ? again(fasterThan(speed)) : again(speed), 3, speed < 1 ? `Faster (${pct(fasterThan(speed))})` : 'Again', true);
+    if (loopOn()) again(clean ? fasterThan(speed) : speed)();
+    else if (!clean) repeat.start(again(speed));
   },
 };
 

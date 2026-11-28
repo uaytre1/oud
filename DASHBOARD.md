@@ -3,6 +3,13 @@
 One page to follow the team. Agents update it after every step, and remove what is finished.
 Last update: 2026-11-28, Claude (Opus). Live: **2026-11-28.8**.
 
+
+## Owner’s listening picks (2026-11-28)
+- حب إيه: Claude’s render with your oud sounds good. Keep the website’s Main computer playback for comparison.
+- حب من تحب: keep the current computer and Claude’s oud options. The plucks sound uneven in places.
+- أحب الليل: keep the oud renders on the listening page. The website’s computer render and the earlier drafts were filed in the private archive.
+- Three new graded-library previews are in the private listening page. The practice fixes are ready for an iPad check.
+
 ## Waiting on you (reminders)
 - [ ] **Upload more recordings of أحب الليل** (you said you will): more players / takes, so the song can be fixed.
 - [ ] **Send one take where the echo happens** (a ringing note counted as the next note): Send to Claude.

@@ -303,5 +303,5 @@ Tools
 - Slowly: ignore a heard pick that matches a decoration just before the expected note (the fast-note pass-over
   jumps ahead today; أحب الليل Solo full render stops at 42/72). `js/app.js` waitNote; regression set after.
 - Learn from his 88 takes: accents, gaps between picks, ringing, tuning drift; test on sessions held out first.
-- His oud in the app (oud-7r4): strings 1-3 are good enough (all three songs rendered); strings 5-6 re-record first.
+- His oud in the app (oud-7r4): Codex’s private bank has 52 graded plucks/19 pitches, strings 1–4. Release needs a single build that passes the three strict gates and the browser regression rounds. Strings 5–6 use the synth until approved plucks are available.
 
