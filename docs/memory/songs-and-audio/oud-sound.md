@@ -235,3 +235,6 @@ App data has no tremolo mark yet: if he likes it, add a note flag (e.g. 't' with
   soft notes as the real recording) and حب من تحب Player 1 first time (99%). Codex: use one recorded tremolo per
   tremolo note (his own), not synthesized strokes; test by blind A/B, 4 of 5.
 
+
+## Ringing rule (owner, 2026-11-28; binding for every engine)
+A plucked note keeps ringing with its own natural tail and echo until the SAME string is plucked again (then it stops in about 15 ms). Other strings keep ringing. No fixed cap (no 1 s limit). Test: render حب إيه 7-12 s and حب من تحب 8-11 s, gate --strict on the render, owner A/B.
