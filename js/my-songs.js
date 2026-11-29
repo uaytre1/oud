@@ -3,8 +3,7 @@
 // plucks library and it saves it in users songs"). The file is decoded with Web Audio, analysed in a Worker
 // (js/upload-worker.js -> js/upload-analyze.js), and saved on the device only (IndexedDB): the song in
 // 'oudcoach-mysongs', the recording in the media store (js/media.js), so Listen can play the original with the notes
-// on top. Nothing leaves the phone. The computer version plays with the app's built-in oud sound (js/audio.js): the
-// owner's pluck bank is private and not part of the site.
+// on top. Nothing leaves the phone. Listen plays the notes with his own plucks (js/plucks.js; computer oud as fallback).
 import { mediaStore } from './media.js';
 
 const DB = 'oudcoach-mysongs', STORE = 'songs', MAX_SECONDS = 300;
@@ -70,7 +69,7 @@ export function makeSong(r, { id, name, duration }) {
     id, title: name, titleEn: 'My song', artist: '', part: 'Whole recording', mine: true,
     maqam: `${r.maqamFamily} on ${TONIC[r.tonic] || r.tonic}`, made: new Date().toISOString().slice(0, 10),
     versions: [{
-      id: 'upload', name: 'Computer oud',
+      id: 'upload', name: 'My oud notes',
       about: `Made on this phone: ${r.notes.length} picks, ${main} checked by Three Witnesses (asked in Slowly), the rest heard only.`,
       media: { file: id, duration: +duration.toFixed(3), starts: { p1: r.start } },
       source: `js/upload-analyze.js on the phone; maqam ${r.maqam}, tuning ${r.offset >= 0 ? '+' : ''}${r.offset.toFixed(2)}; ${main} of ${r.notes.length} notes confirmed.`,
@@ -108,7 +107,7 @@ export function createUpload({ $, el, go, toast, awake, onSaved, NOTES }) {
     box.append(el('div', 'up-done', '✓'));
     box.append(el('div', 'up-name', `<bdi>${esc(s.title)}</bdi>`));
     box.append(el('p', 'up-lead', `${s.maqam} · ${v.passes[0].notes.length} notes · ${main} to practise`));
-    box.append(el('p', 'muted small', 'Saved in My songs. Listen plays the computer oud; Real player plays your recording with the notes on top.'));
+    box.append(el('p', 'muted small', 'Saved in My songs. Listen plays your own oud plucks; Real player plays your recording with the notes on top.'));
     const o = el('button', 'btn primary wide', 'Open the song'); o.type = 'button';
     o.addEventListener('click', () => { const sg = job.song; job = null; onSaved(sg, true); }); box.append(o);
     const a = el('button', 'btn second wide', 'Make another'); a.type = 'button';

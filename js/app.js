@@ -2,7 +2,7 @@ import { STRINGS, STRING5_OPTIONS, STRING6_OPTIONS, TUNING_PRESETS_6, validS6Ind
 import { SONGS, WANTED, buildPass, linesOf, groupsOf, clearBuilt, useSong, addSong, removeSong } from './library.js';
 import { mySongs, createUpload } from './my-songs.js';
 import { loadPlucks, plucksReady, playPlucks, stopPlucks } from './plucks.js';
-const PLUCKS_ON = false;   // his plucks in Listen: built 2026-11-29, NOT tested yet (loudness, Slowly) -> Codex, TODO.md section 2
+const PLUCKS_ON = true;    // his plucks in Listen (owner, 2026-11-29: yes, put them live); docs/memory/songs-and-audio/upload-in-app.md
 import { Listener, audioCtx, playNote, stopAll, click, hzToMidi } from './audio.js';
 import { analyzeTake, setScale, nearestInScale, pitchMatch, isQuarter } from './analyze.js';
 import { takes, Recorder, shareTake, shareAllTakes, zipBlob } from './takes.js';
@@ -1977,7 +1977,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-11-29.6';
+const BUILD = '2026-11-29.7';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

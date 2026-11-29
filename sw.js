@@ -1,4 +1,4 @@
-const CACHE = 'oud-coach-2026-11-29.6';
+const CACHE = 'oud-coach-2026-11-29.7';
 const ASSETS = [
   "./",
   "index.html",
@@ -47,6 +47,11 @@ const ASSETS = [
   "media/hob-eih-player-4.m4a",
   "media/hob-min-tihib-my-oud.m4a",
   "media/hob-min-tihib-player-1.m4a",
+  "media/plucks/plucks.json",
+  "media/plucks/plucks-s1.wav",
+  "media/plucks/plucks-s2.wav",
+  "media/plucks/plucks-s3.wav",
+  "media/plucks/plucks-s4.wav",
   "media/say-notes.wav",
   "media/upload-1-my-oud.m4a",
   "media/upload-1.m4a",

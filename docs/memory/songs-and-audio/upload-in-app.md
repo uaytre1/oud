@@ -19,8 +19,13 @@ computer generated out of the plucks library and it saves it in users songs"; "i
   fmin 65 as on the Mac) → tuning → pitch vote (pyin + harmonic template + Three Witnesses' sieve; the Mac's CREPE and
   PESTO do not run in the browser) → Three Witnesses rule A on every note (sieve = pyin = key and a 5 dB rise): main
   note, else heard-only 'g'; notes under midi 41 heard-only. Lines split as import_to_song.py.
-- Sound: the built-in computer oud (`js/audio.js`). His pluck bank is private and not on the site, so "My oud" sound
-  is NOT used for these songs.
+- Sound (build 2026-11-29.7): his own plucks, `js/plucks.js` (port of `tools/lab/oud/render_import.py`; bank
+  `media/plucks/`, 75 graded Record my oud takes on strings 1-4, owner: yes, put them live; voice check: none). Used in
+  Listen for every version without a My oud file; notes under the bank (low فا) use the computer oud. Loudness matched
+  to the computer oud (RMS). `PLUCKS_ON` in `js/app.js`; the My oud button turns it off.
+  Slowly with a pluck RENDER as the fake mic: 74/100 x3 (computer oud 100/100): his ringing rule keeps other strings
+  sounding, and the test's mic does not wait, so one miss cascades. Codex's live My oud files do the same in this test.
+  Slowly listens to his real oud, not to the render, so this does not change practice.
 - Each made song gets a "Computer oud" version (+ the usual Simple version) and a Remove button on the song screen.
 
 ## Measured (2026-11-29, Chromium on the Mac; the three private test recordings of the import pilot)
@@ -41,4 +46,11 @@ Chromium, screenshots, persistence), `tools/run_test.js` / `tools/render_version
   slower than the Mac), the screen sleeping during analysis (Wake Lock is on while it works).
 - Maqam fits are close on all three (top costs within 0.002): it matches the Mac, but a new recording may tie with a
   neighbour. Ideas: show the runner-up and let him switch; teach the detector the maqam variations (TODO).
-- In-browser "My oud" sound would need his plucks on the site (his choice; `docs/memory/songs-and-audio/oud-sound.md`).
+
+## Why the phone's result is not quite the Mac's
+- Timing is the same (99-100% of picks within 60 ms). The difference is note NAMES: the Mac votes with four pitch
+  readers (pyin, template, CREPE, PESTO); CREPE and PESTO are neural models that do not run in the browser, so the
+  phone votes with three (pyin, template, sieve): 91% / 85% / 73% the same as the Mac. Video 2 (Ajam on مي♭) is hard.
+- The Mac's witness check runs on a pitch-shifted (tuned) copy; the phone moves its measuring grid instead.
+- Fix to try next: CREPE tiny in the browser (ONNX/TF.js, about 2 MB) as a fourth voter; test against the Mac on the
+  three recordings, keep only if agreement rises.

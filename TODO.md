@@ -248,7 +248,7 @@ Written notes for these could not be read online (sites blocked or no notes). Ea
 timing once the owner sends a video of someone playing it.
 
 ## 2. Create a song from an uploaded recording (owner, 2026-11-29: wants it as a feature; pilot v2 works on Mac, see the log 2026-11-29)
-**His plucks for made songs (and every version without a My oud file), for Codex:** owner approved the bank live ("my plucks the library that codex built is fine to upload to the website live"). Done by Claude 2026-11-29.6: bank copied locally to media/plucks (NOT committed: publishing his recordings needs his own yes in the chat, not one relayed by another session; 75 plucks, all isolated `run1` Record my oud takes; voice check: no foreign steady pitch >= 150 ms in any), allow-listed in `tools/check_docs.py`; `js/plucks.js` ports `tools/lab/oud/render_import.py` (nearest pluck, same string first, playbackRate to the note, ringing rule: cut 15 ms when the same string is plucked again, computer oud under the bank); wired into Listen in `js/app.js` behind `PLUCKS_ON = false`. Left: set GAIN in js/plucks.js by matching the computer oud's loudness on a rendered line; `PLUCKS=on MAIN=on MYSONG=<song.json> node tools/render_versions.js` then Slowly 3x (`tools/run_test.js`), regression set, offline tests; then `PLUCKS_ON = true`, add `media/plucks/plucks.{json,wav}` to sw.js (9.3 MB WAV: consider a smaller format that keeps sample offsets exact), bump the build. Not tested at all yet.
+**His plucks: live in Listen 2026-11-29.7.** Next: CREPE tiny in the browser as a fourth pitch voter (see `docs/memory/songs-and-audio/upload-in-app.md`).
 **Built in the app 2026-11-29.5 (My songs, `docs/memory/songs-and-audio/upload-in-app.md`). Left: iPhone/iPad trial, maqam runner-up choice, My oud sound for made songs.**
 Pilot: tools/lab/import_pilot.py (maqam and tuning found automatically, range 36-69, gate 93% on حب من تحب). For the app:
 run the same steps in the browser (pyin-like pitch with the app's detector, offline audio, a loading screen), leave unsure
@@ -310,3 +310,6 @@ Tools
   4-5 s each; one tremolo note at 7.91 s of أحب الليل swapped for it; blind A/B x5, pass 4 of 5 (Codex's test).
 - Learn from his 88 takes: accents, gaps between picks, ringing, tuning drift; test on sessions held out first.
 - His oud in the app (oud-7r4): Codex’s private bank has 52 graded plucks/19 pitches, strings 1–4. Release needs a single build that passes the three strict gates and the browser regression rounds. Strings 5–6 use the synth until approved plucks are available.
+
+## Later (owner, 2026-11-29)
+- Make the project more private: private repository (GitHub Pages then needs a paid plan) or another host. LICENSE says All rights reserved for now.

@@ -7,6 +7,13 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-29 [claude] His plucks live in Listen (build 2026-11-29.7)
+- Owner (in this chat): "Yes, upload them" (his 75-pluck bank) and "implement my real oud plucks into the upload".
+  `media/plucks/` committed as one WAV per string (3 MB repo limit; allow-listed, in sw.js), `PLUCKS_ON = true` in `js/app.js`, loudness matched (GAIN 2.0).
+- Tested: plucks load and play in Chromium, no errors; offline tests PASS; Slowly with a made song rendered from the
+  plucks as the fake mic 74/100 x3 (cascade from ringing; computer oud 100/100); not on his iPhone; not by ear.
+- Next: owner listens to a made song on his phone; then CREPE in the browser for better note names (upload-in-app.md).
+
 ## 2026-11-29 [claude] Pluck player built but OFF; his bank not pushed yet (build 2026-11-29.6)
 - Owner (via the coordinating session): "my plucks the library that codex built is fine to upload to the website live".
   bank copied to media/plucks locally but NOT pushed (needs his own yes in chat), `js/plucks.js` (port of render_import.py), Listen hook in `js/app.js` (playback section)

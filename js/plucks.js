@@ -1,5 +1,5 @@
 // The owner's own oud plucks in the browser (owner, 2026-11-29: "my plucks the library that codex built is fine to upload
-// to the website live"). Bank: Codex's balanced, graded plucks from Record my oud (media/plucks/plucks.wav + .json,
+// to the website live"). Bank: Codex's balanced, graded plucks from Record my oud (media/plucks/plucks-s1..s4.wav + plucks.json, one file per string,
 // 75 plucks on strings 1-4, made by tools/lab/oud/balance_plucks.py; checked: no voice, only isolated takes).
 // A port of tools/lab/oud/render_import.py:
 //  - each note: the bank pluck nearest in pitch (same string first, within 2.5 half steps), the takes of one position
@@ -10,17 +10,20 @@
 // Used for every song played note by note (made songs and any version without a My oud recording).
 import { audioCtx, playNote, renderOffline } from './audio.js';
 
-const GAIN = 2.2;           // matches the computer oud's loudness (measured on a rendered line, 2026-11-29)
+const GAIN = 2.0;           // same loudness (RMS) as the computer oud on a made song, measured 2026-11-29
 let bank = null, loading = null;
 const active = new Set();
 export function loadPlucks() {
   if (bank || loading) return loading;
   loading = (async () => {
     try {
-      const [meta, data] = await Promise.all([fetch('media/plucks/plucks.json').then((r) => r.json()), fetch('media/plucks/plucks.wav').then((r) => r.arrayBuffer())]);
-      const buf = await new Promise((res, rej) => { const p = audioCtx().decodeAudioData(data, res, rej); if (p && p.then) p.then(res, rej); });
-      const full = buf.getChannelData(0), r = buf.sampleRate / meta.rate;
-      const S = meta.samples.map((s) => ({ ...s, data: full.subarray(Math.round(s.offset * r), Math.round((s.offset + s.frames) * r)) }));
+      const meta = await fetch('media/plucks/plucks.json').then((r) => r.json()), ac = audioCtx(), bufs = {};
+      for (const f of [...new Set(meta.samples.map((s) => s.file))]) {
+        const data = await fetch('media/plucks/' + f).then((r) => r.arrayBuffer());
+        bufs[f] = await new Promise((res, rej) => { const p = ac.decodeAudioData(data, res, rej); if (p && p.then) p.then(res, rej); });
+      }
+      const buf = Object.values(bufs)[0], r = buf.sampleRate / meta.rate;
+      const S = meta.samples.map((s) => ({ ...s, data: bufs[s.file].getChannelData(0).subarray(Math.round(s.offset * r), Math.round((s.offset + s.frames) * r)) }));
       bank = { S, sr: buf.sampleRate, min: Math.min(...S.map((s) => s.pitch)), bufs: new Map() };
     } catch (_) { bank = null; }
     loading = null; return bank;
