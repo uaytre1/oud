@@ -7,6 +7,17 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-29 [codex] Tested the full oud and vocals recording
+- Build .11 decoded the original 192 s MP4 in Chromium. For the 1:14–1:26 WAV excerpt, browser and Mac
+  assigned the same 55 pitches, with at most 6 ms difference in pick times. The physical iPhone was untested.
+- The full Mac draft counted 857 picks and 269 practice picks. Strict Mirror on the mix backed 749 pitches at
+  their times, flagged 97 unsupported pitches and 11 timing errors, and found 7 clear and 14 possible soft
+  missing picks. A vocal pitch explained a practice label at 1:15.039 in the separate stem check.
+- Comparing the raw mix and instrument-focused analysis at 1:14–1:26 paired 52 attacks within 60 ms
+  (1 ms median), with just 20 matching pitches after tuning calibration. Full draft checks against the original
+  scored 47/55 raw and 43/57 after separation. The private A/B and full review were generated. No deploy.
+- Next: use this mixed passage to test vocal rejection in pitch verification, with an oud-only control.
+
 ## 2026-11-29 [codex] Same-string repeats and catalog review (2026-11-29.11)
 - The owner identified same-string re-plucks. The shared analyzer now tests weak peak candidates for a fresh attack
   and the same measured pitch. Fast matched pitches and times increased 16/23 → 20/23, steady 13/16 → 14/16,
@@ -87,22 +98,3 @@ another agent's entry; add a correction line. Keep entries short; older entries 
   recordings. No physical-device, full release regression, or ear check. Public upload build remains 2026-11-29.9.
 - Next: verify the Player 1 ending, review shareable recording sources, and validate any upload-weight candidate
   against the acoustic gate and an unseen clip before release.
-
-## 2026-11-29 [codex] Recording upload note names and offline consistency (2026-11-29.9)
-- Beads `oud-icu`. Ported PESTO pitch inference to the existing browser upload Worker. CREPE and PESTO run where the
-  pitch vote is unsettled. The spectral sieve breaks ties, and Three Witnesses still chooses the practice notes. A
-  missing model gives a retry message instead of weakening a saved chart. No lesson scoring or song data changed.
-- The browser matched the Mac's note names on 97.3% / 94.6% / 90.6% of the three recordings (was 95.6% / 89.6% /
-  80.4%). Starts 100% / 98.9% / 99.7%, same maqam 3/3. The equal-weight fifth vote was rejected after its score on
-  the short recording fell to 93.8%. The full-draft acoustic gate scores were 93% / 86% / 92% (was 92% / 87% /
-  90%). None of the drafts meets the curated-version gate. Details in `docs/memory/songs-and-audio/upload-in-app.md`.
-- Rerendered حب من تحب Player 1 with `MAIN=on`. Slowly scored 63/63, no mistakes, in three two-minute baseline
-  runs. Release regression: Player 1 63/63 three valid runs, Player 4 26/26 three runs, Simple 95/95 three runs
-  at the documented 80-second window (1, 3, 0 extra mistakes). Replaced one failed run after Chromium reported an
-  audio-device error. A longer Simple test sampled the auto-repeat take after the first had finished.
-- Chromium: all three imports saved, survived reload and had no page errors. The 22-second import produced the
-  same chart online and offline. The saved recording played offline. Missing-weight recovery, Tap to update,
-  offline guided practice, and the practice loop and reconnect tests passed. Build, cache and version match.
-- Unverified: physical iPhone/iPad, direct Photos video decoding, five-minute performance and listening by ear.
-  Test inputs and reports are stored privately under the team's dated review folder.
-- Next: test an actual Photos video on iPhone or iPad and use Real player to review any reported mismatched passage.
