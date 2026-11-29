@@ -345,6 +345,14 @@ class WAudio {
     return rows.length && n ? s / n : -120;
   }
   rise(F, t, g) { const m = hz2m(F); return this.level(m, t + 0.02, t + Math.max(0.03, Math.min(0.10, g))) - this.level(m, t - 0.08, t - 0.01); }
+  nearAttackRise(midi, t, gap) {
+    const f = m2hz(midi + this.off);
+    let growth = -Infinity;
+    for (const dt of [-0.025, 0, 0.025]) {
+      growth = Math.max(growth, this.rise(f, t + dt, gap - dt), this.rise(2 * f, t + dt, gap - dt));
+    }
+    return growth;
+  }
   peaks(t, g) {
     const x = this.x, L = Math.trunc(Math.min(Math.max(g - 0.025, 0.02), 0.08) * WSR), w = hannS(L);
     const a = Math.trunc((t + PAD + 0.015) * WSR), p = Math.trunc((t + PAD - 0.005) * WSR) - L;
@@ -662,33 +670,54 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
       }
     }
     const confirmed = !!(same(w.sieve, key) && same(w.pyin, key) && w.rise != null && w.rise >= 5);
-    return { t: d.t, key, confirmed };
+    const conflicting = !confirmed && w.sieve && w.pyin && !same(w.sieve, key) && !same(w.pyin, key);
+    return { t: d.t, key, confirmed, alternative: conflicting ? w : null };
   });
   progress(0.98, 'Rechecking fast picks');
   const recovered = recoverFastPicks(A, env, checked, appKeys);
   const anchored = [...checked, ...recovered].sort((a, b) => a.t - b.t);
   const repeats = recoverRepeatedPicks(A, y, env, anchored, appKeys);
   const timeline = [...anchored, ...repeats].sort((a, b) => a.t - b.t);
-  const notes = []; let line = 1, inline = 0, lastMain = null, confirmed = 0, low = 0;
+  const notes = [], unlabelledPicks = [];
+  let line = 1, inline = 0, lastMain = null, lastTime = null, confirmed = 0, low = 0;
   timeline.forEach((d, i) => {
-    const t = Math.round((d.t - first) * 1000) / 1000, key = d.key;
+    const t = Math.round((d.t - first) * 1000) / 1000;
+    let key = d.key;
     let ok = d.confirmed;
+    if (d.alternative) {
+      const neighbors = [timeline[i - 1], timeline[i + 1]];
+      const repeat = neighbors.some(n => n?.key === key && Math.abs(n.t - d.t) <= 0.32);
+      const gap = (timeline[i + 1]?.t ?? d.t + 0.3) - d.t;
+      // Preserve the time of a detected attack even if its pitch cannot be named.
+      // Soft repeats can keep a stable pitch without another large rise.
+      if (!repeat && gap >= 0.10 && A.nearAttackRise(appKeys[key].midi, d.t, gap) < 3) {
+        if (d.alternative.rise >= 9) {
+          key = d.alternative.sieve;
+          corrected++;
+        } else {
+          unlabelledPicks.push(t);
+          return;
+        }
+      }
+    }
     if (ok) confirmed++;
     if (ok && appKeys[key].midi < 41) { ok = false; low++; }          // the listener cannot hear under فا قرار
-    if (ok && lastMain !== null && inline >= 5 && (d.t - timeline[i - 1].t >= 0.45 || inline >= 14)) {
+    if (ok && lastMain !== null && inline >= 5 && (d.t - lastTime >= 0.45 || inline >= 14)) {
       line++; inline = 0;
     }
     const flag = ok && lastMain === key ? 'r' : ok ? '' : 'g';
     if (ok) lastMain = key;
     notes.push(flag ? [t, key, line, flag] : [t, key, line]); inline++;
+    lastTime = d.t;
   });
+  if (!notes.length) throw new Error('The picks were found, but their pitches could not be identified. Try a shorter oud passage.');
   progress(1, 'Done');
   return {
     notes, start: Math.round(first * 1000) / 1000, offset: off, maqam: `${win.fam} on ${SOLFA[win.tonic]}`,
     maqamFamily: win.fam, tonic: SOLFA[win.tonic], fits: fits.slice(0, 4).map((f) => [`${f.fam} on ${SOLFA[f.tonic]}`, +f.cost.toFixed(3)]),
     votes: names.map((n) => n.who), crepeFrames: ccache.size, pestoFrames, picks: ts.length, dropped: ts.length - D.length,
-    corrected, recovered: recovered.length, recoveredRepeats: repeats.length, confirmed, lowHeardOnly: low,
-    witnesses: W, end: notes[notes.length - 1][0] + 1,
+    corrected, recovered: recovered.length, recoveredRepeats: repeats.length, unlabelledPicks, confirmed, lowHeardOnly: low,
+    witnesses: W, end: Math.round((timeline.at(-1).t - first) * 1000) / 1000 + 1,
     seconds: (Date.now() - t0) / 1000,
   };
 }

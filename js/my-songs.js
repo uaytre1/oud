@@ -81,7 +81,7 @@ export function makeSong(r, { id, name, duration }) {
       about: `Made on this phone: ${r.notes.length} picks, ${main} checked by Three Witnesses (asked in Slowly), the rest heard only.`,
       media: { file: id, duration: +duration.toFixed(3), starts: { p1: r.start } },
       source: `js/upload-analyze.js on the phone; maqam ${r.maqam}, tuning ${r.offset >= 0 ? '+' : ''}${r.offset.toFixed(2)}; ${main} of ${r.notes.length} notes confirmed.`,
-      passes: [{ id: 'p1', title: 'Whole recording', end: +r.end.toFixed(3), notes: r.notes }],
+      passes: [{ id: 'p1', title: 'Whole recording', end: +r.end.toFixed(3), notes: r.notes, unlabelledPicks: r.unlabelledPicks }],
     }],
   };
 }
@@ -124,11 +124,13 @@ export function createUpload({ $, el, go, toast, awake, onSaved, NOTES }) {
     }
     const s = job.song, v = s.versions[0], main = v.passes[0].notes.filter((n) => n[3] !== 'g').length;
     const unsure = v.passes[0].notes.length - main;
+    const unlabelled = v.passes[0].unlabelledPicks?.length || 0;
     box.append(el('h1', 'up-name up-done', `<bdi>${esc(s.title)}</bdi>`));
     box.append(el('p', 'up-lead', `Maqam estimate: ${s.maqam} · ${main} notes to practise`));
     box.append(el('p', 'muted small', v.media
       ? `Saved in My songs.${unsure ? ` ${unsure} ${unsure === 1 ? 'note' : 'notes'} in Listen only.` : ''}`
       : 'Notes saved in My songs. This device could not save the original recording.'));
+    if (unlabelled) box.append(el('p', 'muted small', `${unlabelled} ${unlabelled === 1 ? 'pick has' : 'picks have'} an unclear pitch.`));
     const open = mode => { const sg = job.song; job = null; onSaved(sg, mode); };
     if (v.media) {
       const review = el('button', 'btn primary wide', 'Check with your recording'); review.type = 'button';

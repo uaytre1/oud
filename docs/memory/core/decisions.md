@@ -12,6 +12,10 @@ One line each: what was decided or rejected, the date, why, and where the eviden
 Don't reopen a line without new evidence; if you do, add a new dated line below it instead of editing it.
 
 ## Product
+- 2026-11-29: **Fix pitches in clean uploads before adding cleanup.** The owner wants a future upload-only check
+  that measures the background in quiet gaps and looks separately for singing. Low noise must preserve the input
+  and chart exactly. High-noise treatment must protect note attacks and show a gain on noisy fixtures. Live listening
+  is deferred to a separate change.
 - 2026-11-29: **Use the same repeat detection in the private catalog draft and website importer.** A quiet
   complex-domain peak can recover a repeat only in a nearby same-pitch run with fresh attack energy and verified
   pitch. Catalog drafts still get a separate strict Mirror check and the owner's listening review.

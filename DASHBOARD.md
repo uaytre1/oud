@@ -1,7 +1,7 @@
 # Oud Coach dashboard (for the owner)
 
 One page to follow the team. Agents update it after every step, and remove what is finished.
-Last update: 2026-11-29, Codex. Release: **2026-11-29.11**.
+Last update: 2026-11-29, Codex. Release: **2026-11-29.12**.
 
 
 ## Owner’s listening picks (2026-11-28)
@@ -14,6 +14,7 @@ Last update: 2026-11-29, Codex. Release: **2026-11-29.11**.
 - The live site serves the instant loop, mic reconnect, Say notes and ringing-repeat fixes. You confirmed these fixes on your iPad.
 
 ## Recording, song and lesson update
+- The clean upload recheck fixed a wrong label in the owner's instrumental opening and kept an unclear attack time without guessing its note. Noise and singing detection is parked until the clean pitch work improves further.
 - Both recording paths check for missed same-pitch plucks in fast runs. The Mac **Prepare Catalog** launcher puts
   the draft and its private review page together. Open the flagged times and switch between the recording and draft.
 - **Make a song from a recording** is at the top of Songs. The result leads with **Check with your recording**.

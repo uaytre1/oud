@@ -198,3 +198,18 @@ strict Mirror gate checks its pitches and onsets against a tuned copy of that sa
 pass status and places to review. Switching tracks preserves the listening position. The generated draft and
 recording stay private. Catalog decisions still follow the full song standard and the owner's listening approval.
 The CLI entry is `tools/lab/prepare_catalog.py` with the recording path and a new private output folder.
+
+## Verify uncertain pitches before cleanup (2026-11-29.12)
+
+- A listen-only pick with conflicting harmonic and pYIN checks gets one more test near its attack. The existing
+  label stays if its fundamental or octave rises, and close repeats remain protected. With weak support for the
+  existing label, a strongly rising harmonic alternative can replace it in Listen. Otherwise the pick's time is
+  saved without a label. The website reports such picks and the Mac draft lists their review times.
+- In Chromium on the owner's instrumental opening, the independent acoustic check found 45 right-time supported
+  pitches and 11 unsupported labels before, and 46 supported pitches and 9 unsupported labels after. The new دو
+  at 6.014 s stays listen-only and the 2.131 s attack is unnamed. All original attack times were accounted for.
+  The same check on the direct Mac run backed 47/54 labels (was 46/56), where another pick stayed unnamed.
+- Eight short clean or repeat controls kept the same note lists and timestamps. On the curated 41-second solo,
+  one listen-only label at 24.529 s became unnamed. The curated chart has no note within 60 ms there.
+- The owner's next phase is an upload-only noise and singing check. Quiet input must yield the same samples and
+  chart as the bypass. High-noise and singing cases need separate evidence and better measured results before use.

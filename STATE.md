@@ -4,7 +4,8 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-11-29.11
+## Current Build 2026-11-29.12
+- Uploads leave a pick unnamed when both pitch checks disagree and the written pitch lacks attack evidence. The pick time stays in the draft. This clean-pitch work comes before upload-only noise and singing detection.
 - Both recording paths check repeated same-pitch plucks against the recording. Upload is at the top of Songs and **Check with your recording** compares the draft with its source. The Mac catalog launcher creates a private strict Mirror review.
 - Listen plays his own plucks (`js/plucks.js`, bank in `media/plucks/`) for made songs and versions without a My oud file. Not heard by him yet.
 - New: My songs. Songs tab → "Make a song from a recording": the phone finds picks, maqam and notes (Three Witnesses), saves the song. Tested in Chromium on 3 recordings (starts 99-100% vs the Mac, same maqam); not on his iPhone yet. `docs/memory/songs-and-audio/upload-in-app.md`.

@@ -7,6 +7,18 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-29 [codex] Clean upload pitch checks first (2026-11-29.12)
+- The owner put pitch accuracy before any noise or singing treatment. Recorded the future upload-only bypass and
+  clean-control criteria. The new recheck preserves attacks and close repeats, and withholds a label if the pitch
+  checks conflict and the waveform cannot support it. The saved draft keeps the unlabelled time.
+- The instrumental opening in Chromium went from 45/56 supported to 46/55, with 11 → 9 unsupported labels.
+  At 6.014 s the corrected دو remains listen-only. At 2.131 s the pick is unnamed. Mac measured 46/56 → 47/54.
+  Eight short controls kept identical charts. One unsupported label in a separate curated solo was withheld.
+- Phone- and tablet-size Chromium produced identical charts online and offline. Guided offline and Tap to update
+  passed. Slowly 3× each completed 26/26, 63/63 and 95/95. One archived Simple run had one mistake.
+  The original iPhone import and the remaining weak labels still need checks.
+- Next: widen verified clean solo coverage for pitch decisions. Treat noise and singing as a later upload phase.
+
 ## 2026-11-29 [codex] Tested the full oud and vocals recording
 - Build .11 decoded the original 192 s MP4 in Chromium. For the 1:14–1:26 WAV excerpt, browser and Mac
   assigned the same 55 pitches, with at most 6 ms difference in pick times. The physical iPhone was untested.
@@ -80,21 +92,3 @@ another agent's entry; add a correction line. Keep entries short; older entries 
 - The owner reported a Photos import failure and wants noisy clips tested before Clean Tone Check and the Real player audit.
   Saved the order in TODO.md. Reviewed the browser importer and existing Mac separation code. Planning only.
 - Next: reproduce the Photos failure using the original file and use the two promised clips for private comparison.
-
-## 2026-11-29 [codex] Clearer حب من تحب choices and player sync (local)
-- Owner wanted fewer versions, a more personal Today’s Lesson, and chart timing based on the recording. Hid Simple
-  and Tónos from both choosers. Player 1 is the fallback for old selections. The three visible buttons fit a narrow
-  phone. Today’s Lesson gives the target line, practice speed and recent timing or note issue.
-- In the song selection, guided plan, Listen/Real player and file picker sections, show the full recording chart
-  in Real player and use the media clock for note changes and line boundaries. A file with a similar duration
-  now starts transcription. Verified known files still take the established chart.
-- Exact bundled Player 1 source: 105/111 strict PASS on the first pass; 85/92 strict FAIL on the second. The
-  private second-pass candidate improves to 85/90 at 5 dB and 90/90 at 3.5 dB. The 15.85 s ending still needs review.
-  No chart data or recording was replaced.
-- Replayed saved pitch votes in under one second. Removing the spectral tiebreak from naming increased Mac agreement
-  in the cached experiment from 97.3% / 94.7% / 91.0% to 100.0% / 97.9% / 94.5%. Live weights stay as deployed.
-- Tested Chromium at 320 and 390 px in light and dark, both Player 1 passes and a formerly hidden ornament. Guided
-  offline test and five lesson-speed cases passed. Browser file picker verified for known and same-length unknown
-  recordings. No physical-device, full release regression, or ear check. Public upload build remains 2026-11-29.9.
-- Next: verify the Player 1 ending, review shareable recording sources, and validate any upload-weight candidate
-  against the acoustic gate and an unseen clip before release.

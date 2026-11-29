@@ -21,6 +21,7 @@ def review_page(title, result, report, out):
              for r in report['notes'] if r['verdict'] != 'ok']
     flags += [(r['t'], 'Possible missing pick') for r in report['stray_picks']]
     flags += [(r['t'], 'Possible soft note') for r in report['possible_missing_soft_notes']]
+    flags += [(t, 'Pitch unclear') for t in result['unlabelledPicks']]
     rows = ''.join(f'<li><button type="button" data-time="{max(0, t + start):.3f}">{t + start:.2f} s</button>'
                    f'<span>{label}</span></li>' for t, label in sorted(flags))
     count = sum('g' not in n[3:] for n in result['notes'])
@@ -110,6 +111,7 @@ def main():
                         str(staged / 'Draft.wav')], check=True, env=env)
         (staged / 'Draft.json').write_text(json.dumps({'title': title, 'start': start, 'tuning_offset': offset,
             'maqam': result['maqam'], 'notes': notes, 'recovered_repeats': result['recoveredRepeats'],
+            'unlabelled_picks': result['unlabelledPicks'],
             'mirror_passed': report['passed']}, ensure_ascii=False, indent=2) + '\n')
         review_page(title, result, report, staged)
         if out.exists():
