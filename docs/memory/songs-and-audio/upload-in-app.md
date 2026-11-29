@@ -81,3 +81,17 @@ recognized 49/49, 124/124 and 27/28. The app keeps unsure notes out of Slowly.
 
 Testing used WAV inputs on desktop Chromium. Physical iPhone and iPad, videos straight from Photos, five-minute
 files, and the sound of the generated drafts by ear remain unverified.
+
+## Photos imports and noisy recordings (local, 2026-11-29)
+- The importer now repacks the audio from regular QuickTime/MP4 video on-device before decoding. It preserves the
+  audio track's edit list and saves the original movie for Real player. Native Web Audio remains a fallback.
+  FFmpeg decoded identical samples from source and repack for AAC and PCM fixtures. Chromium completed a forced
+  MOV rejection scenario through audio extraction and save, offline. A silent MOV showed the audio error.
+  Physical iPhone Photos and the owner's rejected file remain unverified.
+- Local Hybrid Demucs pilot: original, other, and other plus bass. Compared with the known chart for a 9 s oud
+  render with added drums/bass, the full analyzer matched 25/31 notes from the mix and 30/31 from the other stem
+  (note and onset within 60 ms). Extra/different notes fell from 13 to 2. The clean reference also scored 30/31.
+  A high-pass and a harmonic filter each matched 25/31. These are controlled pilot results.
+- Two archived clips were also tried. The percussion clip had 7 → 10 witness-confirmed notes and the vocals clip
+  had 8 → 8. Their full charts lack independent labels. The model is a Mac experiment. The phone still uses the
+  existing detector. Recheck with the owner's two clips and a clean control before enabling noise processing.

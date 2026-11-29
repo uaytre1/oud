@@ -5,6 +5,7 @@
 // 'oudcoach-mysongs', the recording in the media store (js/media.js), so Listen can play the original with the notes
 // on top. Nothing leaves the phone. Listen plays the notes with his own plucks (js/plucks.js; computer oud as fallback).
 import { mediaStore } from './media.js';
+import { movieAudio } from './upload-movie-audio.js';
 
 const DB = 'oudcoach-mysongs', STORE = 'songs', MAX_SECONDS = 300;
 function open() {
@@ -34,10 +35,17 @@ export const mySongs = {
 
 // ------------------------------------------------------------------ decoding
 const OAC = () => window.OfflineAudioContext || window.webkitOfflineAudioContext;
-async function decode(file) {
+async function decodeAudio(file) {
   const buf = await file.arrayBuffer(), C = OAC();
   const ctx = new C(1, 1, 44100);
   return new Promise((res, rej) => { const p = ctx.decodeAudioData(buf, res, rej); if (p && p.then) p.then(res, rej); });
+}
+export async function decodeRecording(file) {
+  const movie = file.type.startsWith('video/') || /\.(mov|mp4|m4v)$/i.test(file.name || '');
+  if (movie) {
+    try { return await decodeAudio(await movieAudio(file)); } catch (_) {}
+  }
+  return decodeAudio(file);
 }
 // band-limited resampling (windowed sinc), used when the browser cannot render at that rate
 function resampleJS(x, sIn, sOut) {
@@ -121,7 +129,7 @@ export function createUpload({ $, el, go, toast, awake, onSaved, NOTES }) {
     awake.on(); render();
     try {
       let ab;
-      try { ab = await decode(file); } catch (_) { throw new Error('This file could not be read. Try an audio file (m4a, mp3, wav) or a video saved as mp4.'); }
+      try { ab = await decodeRecording(file); } catch (_) { throw new Error('The audio track could not be read. Try exporting the video as MP4 or its audio as M4A or WAV.'); }
       if (job !== me) return;
       const ch = ab.numberOfChannels, n = Math.min(ab.length, Math.round(MAX_SECONDS * ab.sampleRate));
       let x = new Float32Array(n);

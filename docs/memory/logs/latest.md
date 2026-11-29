@@ -7,6 +7,15 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-29 [codex] Photos import fallback and noisy-audio pilot (local)
+- Repack a movie's audio track before browser decoding, keeping source timing and the saved original. AAC MOV
+  import passed offline in Chromium with native MOV decoding forced to fail. FFmpeg confirmed identical decoded
+  samples for AAC and PCM fixtures. Physical iPhone Photos still needs its original rejected clip.
+- Tested Hybrid Demucs on two archived mixes and one controlled drum/bass mix. The controlled test recovered
+  30/31 note-and-onset matches, up from 25/31. A high-pass and a simple harmonic filter remained at 25/31.
+  Reports and listening files stay in the private review folder. The browser detector remains as released.
+- Next: test the two incoming source videos and measure isolated notes against real mixed passages.
+
 ## 2026-11-29 [codex] Recording import follow-up priorities
 - The owner reported a Photos import failure and wants noisy clips tested before Clean Tone Check and the Real player audit.
   Saved the order in TODO.md. Reviewed the browser importer and existing Mac separation code. Planning only.

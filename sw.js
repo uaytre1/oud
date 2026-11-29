@@ -40,6 +40,7 @@ const ASSETS = [
   "js/takes.js",
   "js/tuner.js",
   "js/upload-analyze.js",
+  "js/upload-movie-audio.js",
   "js/upload-worker.js",
   "media/ahib-al-lail-my-oud.m4a",
   "media/ahib-al-lail-solo.m4a",
