@@ -4,7 +4,8 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-11-29.3
+## Current Build 2026-11-29.5
+- New: My songs. Songs tab → "Make a song from a recording": the phone finds picks, maqam and notes (Three Witnesses), saves the song. Tested in Chromium on 3 recordings (starts 99-100% vs the Mac, same maqam); not on his iPhone yet. `docs/memory/songs-and-audio/upload-in-app.md`.
 - Learning Path recommends one next exercise. Today’s Lesson adapts practice to recent scores and the chosen song. Join these lines, offline practice, and the easier-to-reach Loop and Options controls are available.
 - Practice uses bundled speech, stable “I hear” labels, same-stream loops, and one foreground mic retry. In time counts in on the first round. Browser tests cover these changes and preserving saved takes through Tap to update. The new build still needs a physical iPad trial.
 - Balanced My oud listening renders are available for Hob Eih, Hob Min Tihib, and Ahib Al-Lail. All three encoded files passed the strict playback gate. The private source bank uses the new grading and rendering tools in `docs/memory/songs-and-audio/oud-sound.md`.

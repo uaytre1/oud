@@ -248,6 +248,7 @@ Written notes for these could not be read online (sites blocked or no notes). Ea
 timing once the owner sends a video of someone playing it.
 
 ## 2. Create a song from an uploaded recording (owner, 2026-11-29: wants it as a feature; pilot v2 works on Mac, see the log 2026-11-29)
+**Built in the app 2026-11-29.5 (My songs, `docs/memory/songs-and-audio/upload-in-app.md`). Left: iPhone/iPad trial, maqam runner-up choice, My oud sound for made songs.**
 Pilot: tools/lab/import_pilot.py (maqam and tuning found automatically, range 36-69, gate 93% on حب من تحب). For the app:
 run the same steps in the browser (pyin-like pitch with the app's detector, offline audio, a loading screen), leave unsure
 notes out, then practise with the recording + notes. The owner: "even if it downloads or takes some time".

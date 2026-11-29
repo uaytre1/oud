@@ -951,3 +951,17 @@ body.has-tabs .screen:not([hidden]) .actions { bottom: calc(76px + env(safe-area
   #lesson .strip { padding-bottom: 2px; }
   #lesson .lane { height: 84px; }
 }
+
+/* My songs: make a song from a recording (js/my-songs.js) */
+.up-wrap { display: flex; flex-direction: column; gap: 14px; padding-top: 28px; padding-bottom: 96px; text-align: center; }
+.up-lead { font-size: 18px; line-height: 1.45; margin: 0; }
+.up-name { font-size: 22px; font-weight: 700; }
+.up-pct { font-size: 56px; font-weight: 700; color: var(--gold); line-height: 1; margin-top: 18px; }
+.up-bar { height: 10px; margin: 6px 0; }
+.up-bar i { transition: width .3s; }
+.up-step { font-size: 18px; margin: 0; min-height: 1.4em; }
+.up-done { font-size: 56px; color: var(--gold); line-height: 1; margin-top: 18px; }
+.up-error { color: var(--bad, #e66); font-size: 16px; margin: 0; }
+.up-entry { margin-top: 14px; }
+.up-remove { margin-top: 24px; min-height: 44px; }
+.up-wrap .btn { min-height: 52px; font-size: 18px; }

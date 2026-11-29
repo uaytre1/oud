@@ -47,14 +47,23 @@ function pacedPass(v, id = 'p1') {
 }
 // حب إيه "Main" is now its own version in js/songs/hob-eih.js (one recording, Mirror standard, 2026-11-26).
 // The old hand-edited Main (Player 4 with the hole closed) failed the gate and was removed.
-for (const s of SONGS) {
+function prepare(s) {
   // exercises: each version is its own exercise, so its pass id is the version id (progress is kept per pass)
   for (const v of s.versions) if (v.lines && !v.passes) v.passes = [pacedPass(v, s.exercise ? v.id : 'p1')];
   if (!s.exercise && !s.versions.some((v) => v.id === 'simple')) {
     const simple = simplified(s.versions[0]); simple.paced = true;
     s.versions.splice(1, 0, simple);
   }
+  return s;
 }
+for (const s of SONGS) prepare(s);
+// My songs (js/my-songs.js): a song made on the phone from a recording, prepared like the built-in ones
+export function addSong(s) {
+  prepare(s);
+  const k = SONGS.findIndex((x) => x.id === s.id); if (k >= 0) SONGS[k] = s; else SONGS.push(s);
+  clearBuilt(); return s;
+}
+export function removeSong(id) { const k = SONGS.findIndex((x) => x.id === id); if (k >= 0) SONGS.splice(k, 1); clearBuilt(); }
 
 // Songs the owner asked for that still need a video to transcribe (shown in the song list).
 export const WANTED = [

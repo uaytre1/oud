@@ -1,5 +1,6 @@
 import { STRINGS, STRING5_OPTIONS, STRING6_OPTIONS, TUNING_PRESETS_6, validS6Index, nameOf, NOTES, placeLow } from './notes.js';
-import { SONGS, WANTED, buildPass, linesOf, groupsOf, clearBuilt, useSong } from './library.js';
+import { SONGS, WANTED, buildPass, linesOf, groupsOf, clearBuilt, useSong, addSong, removeSong } from './library.js';
+import { mySongs, createUpload } from './my-songs.js';
 import { Listener, audioCtx, playNote, stopAll, click, hzToMidi } from './audio.js';
 import { analyzeTake, setScale, nearestInScale, pitchMatch, isQuarter } from './analyze.js';
 import { takes, Recorder, shareTake, shareAllTakes, zipBlob } from './takes.js';
@@ -64,6 +65,9 @@ function setPass(id = store.get('pass.' + song.id)) {
 }
 // one-time: phones that had Player 4 chosen move to the new Main version of حب إيه (2026-11-25)
 if (!store.get('mig.main')) { if (store.get('ver.hob-eih') === 'player-4') { try { localStorage.removeItem('oudcoach.ver.hob-eih'); } catch (_) {} } store.set('mig.main', 1); }
+// My songs (made on this phone from a recording, js/my-songs.js) are listed before the first screen
+for (const r of await mySongs.all()) if (r && r.song && r.song.versions) { try { addSong(r.song); } catch (_) {} }
+{ const t = store.get('testSong'); if (t && t.versions) addSong(t); }   // tests only: tools/run_test.js MYSONG=<song.json>
 setSong(SONGS.find((s) => s.id === store.get('song')) || SONGS[0]);
 const lineCount = () => linesOf(pass.notes).length;
 const sectionNotes = () => notesForSection(pass.notes, lineNo);
@@ -118,7 +122,7 @@ function route() {
   stopEverything(); focus = null;
   $$('.sheet').forEach((s) => { if (s.id !== 'intro') s.hidden = true; });
   const h = location.hash.replace(/^#\/?/, '').split('/');
-  const name = { song: 'songView', songs: 'songsView', practice: 'practiceView', lesson: 'lesson', tuner: 'tunerView', daily: 'dailyView', pace: 'paceView', path: 'pathView', settings: 'settingsView', 'record-oud': 'recordOudView', echo: 'echoView', taqsim: 'taqsimView', tremolo: 'tremoloView', write: 'writeView', tone: 'toneView' }[h[0]] || 'home';
+  const name = { song: 'songView', songs: 'songsView', practice: 'practiceView', lesson: 'lesson', tuner: 'tunerView', daily: 'dailyView', pace: 'paceView', path: 'pathView', settings: 'settingsView', 'record-oud': 'recordOudView', echo: 'echoView', taqsim: 'taqsimView', tremolo: 'tremoloView', write: 'writeView', tone: 'toneView', upload: 'uploadView' }[h[0]] || 'home';
   if (name !== 'lesson') fromLearningPath = false;
   if (name === 'lesson') {
     const join = joinedAfter(h[1]);
@@ -128,10 +132,10 @@ function route() {
   }
   $$('.screen').forEach((s) => (s.hidden = s.id !== name));
   showTabs(name);
-  if (['lesson', 'tunerView', 'paceView', 'recordOudView', 'echoView', 'taqsimView', 'tremoloView', 'writeView', 'toneView'].includes(name)) awake.on(); else awake.off();   // screen stays on while playing
+  if (name === 'uploadView' && upload.busy()) awake.on(); else if (['lesson', 'tunerView', 'paceView', 'recordOudView', 'echoView', 'taqsimView', 'tremoloView', 'writeView', 'toneView'].includes(name)) awake.on(); else awake.off();   // screen stays on while playing
   window.scrollTo(0, 0);
   if (name === 'tunerView') markDay('tune');
-  ({ home: renderHome, songsView: renderSongs, practiceView: renderPractice, echoView: () => coach.echo.render(), taqsimView: () => coach.taqsim.render(), tremoloView: () => coach.tremolo.render(), writeView: () => coach.write.render(), toneView: () => coach.tone.render(), songView: renderSong, lesson: renderLesson, tunerView: () => tuner.render(), dailyView: renderDaily, paceView: () => pace.render(), pathView: () => path.render(), settingsView: renderSettings, recordOudView: () => oudRec.render() })[name]();
+  ({ home: renderHome, songsView: renderSongs, practiceView: renderPractice, echoView: () => coach.echo.render(), taqsimView: () => coach.taqsim.render(), tremoloView: () => coach.tremolo.render(), writeView: () => coach.write.render(), toneView: () => coach.tone.render(), uploadView: () => upload.render(), songView: renderSong, lesson: renderLesson, tunerView: () => tuner.render(), dailyView: renderDaily, paceView: () => pace.render(), pathView: () => path.render(), settingsView: renderSettings, recordOudView: () => oudRec.render() })[name]();
   renderOudLinks();
   if (name === 'lesson' && autoGuided && currentGuideItem()) {
     const expected = location.hash;
@@ -210,12 +214,19 @@ function renderSongs() {
     // one compact row per song: title, what it is, how far along
     const count = s.homeSong ? `${s.versions.length} tunes` : done ? `${done} of ${n} lines` : `${n} lines`;
     card.innerHTML = `<span class="sc-row"><span class="sc-txt"><span class="sc-ar" dir="rtl">${s.title}</span>` +
-      `<span class="sc-en">${[s.titleEn, s.homeSong ? '' : s.artist].filter(Boolean).join(' · ')}</span></span>` +
+      `<span class="sc-en">${[s.titleEn, s.homeSong ? '' : s.artist, s.mine ? s.maqam : ''].filter(Boolean).join(' · ')}</span></span>` +
       `<span class="sc-side"><b>${done ? 'Continue' : 'Start'} ›</b><small>${count}</small></span></span>` +
       (s.homeSong ? '' : `<span class="progress"><i style="width:${Math.round(100 * done / n)}%"></i></span>`);
     card.addEventListener('click', () => { setSong(s); go('#/song'); });
+    if (s.mine) card.dataset.mine = '1';
     box.append(card);
   }
+  const mk = el('button', 'row-btn up-entry'); mk.type = 'button';
+  mk.innerHTML = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg><span><b>Make a song from a recording</b><small>Any oud video or audio: notes and maqam found for you</small></span><i>›</i>';
+  mk.addEventListener('click', () => go('#/upload'));
+  const firstMine = [...box.children].find((c) => c.dataset.mine);
+  if (firstMine) box.insertBefore(el('div', 'label', 'My songs'), firstMine);
+  box.append(mk);
   const wl = $('#wantedList'); wl.innerHTML = '';
   WANTED.forEach((w) => wl.append(el('div', 'wanted', `<bdi class="ar">${w.title}</bdi> <span class="muted">${w.artist || ''}</span>`)));
 }
@@ -484,6 +495,12 @@ function renderSong() {
     pairs.value = suggested || Math.max(1, Math.min(lineCount() - 1, Number(nxt) - 1 || 1));
     $('#joinGo').onclick = () => go('#/lesson/join-' + pairs.value);
   }
+  const rm = $('#svRemove'); rm.hidden = !song.mine;
+  rm.onclick = async () => {
+    if (!confirm(`Remove “${song.title}” and its recording from this phone?`)) return;
+    const id = song.id; await mySongs.remove(id); await mediaStore.remove(`${id}:upload`); removeSong(id);
+    setSong(SONGS[0]); go('#/songs', true);
+  };
   renderWatchEntry();
 }
 async function renderWatchEntry() {
@@ -1062,6 +1079,11 @@ const listener = new Listener();
 const coach = createCoach({ $, $$, el, store, listener, audioCtx, playNote, stopAll, nameOf, NOTES, SONGS, buildPass, useSong,
   neckSVG, neckX, neckY, NECK, go, toast, setSong, ctx: () => ({ song, version, pass, real, player }) });
 function renderPractice() { renderDailyCard(); $('#hardLabel').textContent = coach.hard.label(); }
+// ---- My songs: make a song from a recording (js/my-songs.js, 2026-11-29)
+const upload = createUpload({ $, el, go, toast, awake, NOTES, onSaved: (s, open) => {
+  addSong(s);
+  if (open) { setSong(s); realMode = false; useRealInListen = false; go('#/song'); }
+} });
 const songForEar = () => { if (song.exercise) setSong(SONGS.find((x) => x.id === store.get('lastSong')) || SONGS[0]); go('#/echo'); };
 $('#goEcho').addEventListener('click', songForEar);
 $('#svEcho').addEventListener('click', () => go('#/echo'));
@@ -1950,7 +1972,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-11-29.4';
+const BUILD = '2026-11-29.5';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

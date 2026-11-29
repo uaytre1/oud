@@ -1,0 +1,487 @@
+// Upload a recording -> notes, in the browser (owner, 2026-11-29: "user uploads a file of oud playing, then it analyzes
+// it and gets the plucks exactly good timing ... it should also detect what maqam it is ... it needs to be accurate
+// though and consistent"). A port of the Mac pipeline, nothing leaves the phone:
+//  1. picks: tools/transcribe/transcribe.py note_starts (complex-domain, spectral flux and treble-click detectors,
+//     a pick needs two of three within 30 ms; its time = the complex-domain time);
+//  2. maqam + tuning: tools/lab/import_pilot.py (8 families x 12 tonics, the player's tuning fitted to each, names only
+//     on the found scale, range midi 36-69);
+//  3. pitch of each pick: pyin (a port of librosa.pyin) and the harmonic template on the new energy vote (the Mac also
+//     has CREPE and PESTO; they do not run here);
+//  4. Three Witnesses (tools/mirror2/name_v8.py "song", rule A as in tools/lab/import_to_song.py): a note is a main note
+//     only when the sieve and pyin both name its key and that pitch rises 5 dB at the pick; others are heard-only 'g';
+//     notes under midi 41 are heard-only (the listener cannot hear them).
+// Pure functions, no DOM: runs in a Worker (js/upload-worker.js) and in Node for tests (tools/lab/upload_compare.mjs).
+
+// ------------------------------------------------------------------ FFT
+const FFTS = new Map();
+function plan(n) {
+  let p = FFTS.get(n); if (p) return p;
+  const rev = new Uint32Array(n), bits = Math.log2(n);
+  for (let i = 0; i < n; i++) { let r = 0; for (let b = 0; b < bits; b++) r |= ((i >> b) & 1) << (bits - 1 - b); rev[i] = r; }
+  const cos = new Float64Array(n / 2), sin = new Float64Array(n / 2);
+  for (let i = 0; i < n / 2; i++) { cos[i] = Math.cos(-2 * Math.PI * i / n); sin[i] = Math.sin(-2 * Math.PI * i / n); }
+  p = { rev, cos, sin, re: new Float64Array(n), im: new Float64Array(n) }; FFTS.set(n, p); return p;
+}
+// FFT of a real signal x (zero padded to n, a power of two). Returns the plan's re/im arrays (reused: copy if kept).
+function rfft(x, n, off = 0, len = x.length - off, win = null) {
+  const p = plan(n), { rev, cos, sin, re, im } = p;
+  re.fill(0); im.fill(0);
+  const L = Math.min(len, n);
+  for (let i = 0; i < L; i++) { const v = x[off + i]; re[rev[i]] = win ? v * win[i] : v; }
+  for (let size = 2; size <= n; size <<= 1) {
+    const half = size >> 1, step = n / size;
+    for (let s = 0; s < n; s += size) for (let j = 0; j < half; j++) {
+      const k = j * step, a = s + j, b = a + half;
+      const tr = re[b] * cos[k] - im[b] * sin[k], ti = re[b] * sin[k] + im[b] * cos[k];
+      re[b] = re[a] - tr; im[b] = im[a] - ti; re[a] += tr; im[a] += ti;
+    }
+  }
+  return p;
+}
+const hannP = (n) => Float64Array.from({ length: n }, (_, k) => 0.5 - 0.5 * Math.cos(2 * Math.PI * k / n));
+const hannS = (n) => n === 1 ? Float64Array.of(1) : Float64Array.from({ length: n }, (_, k) => 0.5 - 0.5 * Math.cos(2 * Math.PI * k / (n - 1)));
+// librosa.stft(center=True, pad_mode='constant'): calls fn(frameIndex, re, im) for each frame
+function stft(y, nfft, hop, fn) {
+  const nf = 1 + Math.floor(y.length / hop), w = hannP(nfft), buf = new Float64Array(nfft), h = nfft >> 1;
+  for (let t = 0; t < nf; t++) {
+    const a = t * hop - h;
+    for (let i = 0; i < nfft; i++) { const j = a + i; buf[i] = j >= 0 && j < y.length ? y[j] : 0; }
+    const p = rfft(buf, nfft, 0, nfft, w); fn(t, p.re, p.im);
+  }
+  return nf;
+}
+export function median(a) {
+  const s = Float64Array.from(a).sort(), n = s.length; if (!n) return NaN;
+  return n % 2 ? s[n >> 1] : (s[n / 2 - 1] + s[n / 2]) / 2;
+}
+function percentile(a, q) {
+  const s = Float64Array.from(a).sort(), x = q / 100 * (s.length - 1), i = Math.floor(x);
+  return i + 1 < s.length ? s[i] + (s[i + 1] - s[i]) * (x - i) : s[i];
+}
+const roundEven = (x) => { const r = Math.round(x); return Math.abs(x % 1) === 0.5 && r % 2 ? r - 1 : r; };
+
+// ------------------------------------------------------------------ 1. picks (transcribe.py envelopes / note_starts)
+const SR = 22050, HOP = 128, FPS = SR / HOP;
+const DETECTORS = [['complex', 0.20, 0.000], ['flux', 0.12, 0.028], ['hf', 0.13, 0.012]];
+function melBank(sr, nfft, nm) {
+  const fsp = 200 / 3, mlog = 15, step = Math.log(6.4) / 27;
+  const toMel = (f) => f >= 1000 ? mlog + Math.log(f / 1000) / step : f / fsp;
+  const toHz = (m) => m >= mlog ? 1000 * Math.exp(step * (m - mlog)) : fsp * m;
+  const nb = nfft / 2 + 1, top = toMel(sr / 2), mf = [];
+  for (let i = 0; i < nm + 2; i++) mf.push(toHz(top * i / (nm + 1)));
+  const bank = [];
+  for (let i = 0; i < nm; i++) {
+    const en = 2 / (mf[i + 2] - mf[i]), row = { lo: nb, w: [] }, d0 = mf[i + 1] - mf[i], d1 = mf[i + 2] - mf[i + 1];
+    const ws = new Float64Array(nb);
+    for (let k = 0; k < nb; k++) { const f = k * sr / nfft; const v = Math.max(0, Math.min((f - mf[i]) / d0, (mf[i + 2] - f) / d1)); ws[k] = v * en; }
+    let a = 0; while (a < nb && !ws[a]) a++; let b = nb; while (b > a && !ws[b - 1]) b--;
+    row.lo = a; row.w = ws.slice(a, b); bank.push(row);
+  }
+  return bank;
+}
+export function envelopes(y) {
+  // spectral flux (librosa.onset.onset_strength: mel power in dB, first difference, mean, centred)
+  const bank = melBank(SR, 2048, 128); let S = [];
+  stft(y, 2048, HOP, (t, re, im) => {
+    const row = new Float64Array(128);
+    for (let m = 0; m < 128; m++) { const { lo, w } = bank[m]; let s = 0; for (let k = 0; k < w.length; k++) { const j = lo + k; s += w[k] * (re[j] * re[j] + im[j] * im[j]); } row[m] = 10 * Math.log10(Math.max(1e-10, s)); }
+    S.push(row);
+  });
+  let mx = -Infinity; for (const r of S) for (const v of r) if (v > mx) mx = v;
+  for (const r of S) for (let m = 0; m < 128; m++) if (r[m] < mx - 80) r[m] = mx - 80;
+  const T = S.length, flux = new Float64Array(T);
+  for (let j = 0; j + 1 < T && j + 9 < T; j++) { let s = 0; for (let m = 0; m < 128; m++) s += Math.max(0, S[j + 1][m] - S[j][m]); flux[j + 9] = s / 128; }
+  S = null;
+  // rectified complex domain (n_fft 1024)
+  const nb = 513, m1 = new Float64Array(nb), m2 = new Float64Array(nb), p1 = new Float64Array(nb), p2 = new Float64Array(nb);
+  const cdRaw = [];
+  stft(y, 1024, HOP, (t, re, im) => {
+    let s = 0;
+    for (let k = 0; k < nb; k++) {
+      const mag = Math.hypot(re[k], im[k]), ph = Math.atan2(im[k], re[k]);
+      if (t >= 2) {
+        const a = 2 * p1[k] - p2[k], dr = re[k] - m1[k] * Math.cos(a), di = im[k] - m1[k] * Math.sin(a);
+        if (mag >= m1[k]) s += Math.hypot(dr, di);
+      }
+      m2[k] = m1[k]; p2[k] = p1[k]; m1[k] = mag; p1[k] = ph;
+    }
+    cdRaw.push(s);
+  });
+  const med = median(cdRaw), complex = Float64Array.from(cdRaw, (v) => Math.log1p(v / (med + 1e-9)));
+  // treble "click" rise (n_fft 512, > 1800 Hz, dB; 3-frame mean; rise over the min of the 7 frames up to now)
+  const hf = [];
+  stft(y, 512, HOP, (t, re, im) => { let s = 0; for (let k = 0; k < 257; k++) if (k * SR / 512 > 1800) s += re[k] * re[k] + im[k] * im[k]; hf.push(10 * Math.log10(s + 1e-12)); });
+  const n = hf.length, R = (i) => hf[i < 0 ? -i - 1 : i >= n ? 2 * n - i - 1 : i];
+  const hfs = Float64Array.from(hf, (_, i) => (R(i - 1) + R(i) + R(i + 1)) / 3);
+  const Rs = (i) => hfs[i < 0 ? -i - 1 : i];
+  const hfr = Float64Array.from(hfs, (v, i) => { let mn = Infinity; for (let j = i - 6; j <= i; j++) mn = Math.min(mn, Rs(j)); return Math.max(0, v - mn); });
+  return { env: { complex, flux, hf: hfr }, hfs };
+}
+function peakPick(x, preMax, postMax, preAvg, postAvg, delta, wait) {
+  const out = [], N = x.length, max = (a, b) => { let m = -Infinity; for (let i = a; i < b; i++) if (x[i] > m) m = x[i]; return m; };
+  const mean = (a, b) => { let s = 0; for (let i = a; i < b; i++) s += x[i]; return s / (b - a); };
+  let n = 1;
+  if (x[0] >= max(0, Math.min(postMax, N)) && x[0] >= mean(0, Math.min(postAvg, N)) + delta) { out.push(0); n = wait + 1; }
+  while (n < N) {
+    if (x[n] !== max(Math.max(0, n - preMax), Math.min(n + postMax, N))) { n++; continue; }
+    if (!(x[n] >= mean(Math.max(0, n - preAvg), Math.min(n + postAvg, N)) + delta)) { n++; continue; }
+    out.push(n); n += wait + 1;
+  }
+  return out;
+}
+export function peaks(e, delta) {
+  const p = percentile(e, 99) + 1e-9;
+  return peakPick(Float64Array.from(e, (v) => v / p), 3, 3, 17, 5, Math.fround(delta), 6);
+}
+const mono = (ts, gap = 0.035) => { const o = []; for (const t of [...ts].sort((a, b) => a - b)) if (!o.length || t - o[o.length - 1] >= gap) o.push(t); return o; };
+export function noteStarts(env, t0, t1, need = 2, tol = 0.03) {
+  const lists = DETECTORS.map(([k, d, lat]) => mono(peaks(env[k], d).map((i) => i / FPS - lat).filter((t) => t >= t0 && t <= t1)));
+  const all = []; lists.forEach((L, i) => L.forEach((t) => all.push([t, i])));
+  all.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const used = new Array(all.length).fill(false), out = [];
+  for (let a = 0; a < all.length; a++) {
+    if (used[a]) continue;
+    const [t] = all[a], cl = [all[a]]; used[a] = true;
+    for (let b = a + 1; b < all.length; b++) {
+      if (all[b][0] - t > tol) break;
+      if (!used[b] && !cl.some((c) => c[1] === all[b][1])) { cl.push(all[b]); used[b] = true; }
+    }
+    if (new Set(cl.map((c) => c[1])).size >= need) {
+      const p = cl.filter((c) => c[1] === 0).map((c) => c[0]);
+      out.push([p.length ? p[0] : median(cl.map((c) => c[0])), cl.length]);
+    }
+  }
+  out.sort((a, b) => a[0] - b[0]);
+  const res = []; for (const r of out) if (!res.length || r[0] - res[res.length - 1][0] >= 0.035) res.push(r);
+  return res.map((r) => r[0]);
+}
+
+// ------------------------------------------------------------------ pyin (librosa.pyin, same defaults)
+function betaCdf(x) { return 1 - (1 - x) ** 19 - 19 * x * (1 - x) ** 18; }   // Beta(2, 18)
+export function pyin(y, { fmin, fmax, sr, frame = 2048, hop = 512 }) {
+  const h = frame >> 1, N = y.length + 2 * h, nf = 1 + Math.floor((N - frame) / hop);
+  const minP = Math.floor(sr / fmax), maxP = Math.min(Math.ceil(sr / fmin), frame - 1), nT = maxP - minP + 1;
+  const bps = 10, nB = Math.floor(12 * bps * Math.log2(fmax / fmin)) + 1, nS = 2 * nB;
+  const thr = Float64Array.from({ length: 101 }, (_, i) => i / 100), bp = new Float64Array(100);
+  for (let i = 0; i < 100; i++) bp[i] = betaCdf(thr[i + 1]) - betaCdf(thr[i]);
+  const lam = 2, fr = new Float64Array(frame), nfft = 1 << Math.ceil(Math.log2(2 * frame - 1));
+  const obsList = new Array(nf), vprob = new Float64Array(nf), yin = new Float64Array(nT), sh = new Float64Array(nT);
+  const d = new Float64Array(maxP + 1), acf = new Float64Array(maxP + 1);
+  for (let t = 0; t < nf; t++) {
+    const a = t * hop - h;
+    for (let i = 0; i < frame; i++) { const j = a + i; fr[i] = j >= 0 && j < y.length ? y[j] : 0; }
+    const p = rfft(fr, nfft); const { re, im } = p;
+    for (let k = 0; k < nfft; k++) { re[k] = re[k] * re[k] + im[k] * im[k]; im[k] = 0; }
+    // inverse FFT of the power spectrum (real and even): forward FFT of it, divided by n
+    const q = rfft(Float64Array.from(re), nfft);
+    for (let k = 0; k <= maxP; k++) acf[k] = q.re[k] / nfft;
+    let cs = 0;
+    d[0] = 0;
+    for (let k = 1; k <= maxP; k++) { const prev = k - 1 === 0 ? 0 : cs; d[k] = 2 * (acf[0] - acf[k]) - prev; if (k - 1 === 0) cs = fr[0] * fr[0]; cs += fr[k] * fr[k]; }
+    // note: librosa zeroes the first cumulative energy (d[1] = 2(acf0 - acf1)); cs above follows that
+    let run = 0;
+    for (let k = 1; k <= maxP; k++) { run += d[k]; if (k >= minP) yin[k - minP] = d[k] / (run / k + 1.1754943508222875e-38); }
+    for (let i = 0; i < nT; i++) {
+      if (i === 0 || i === nT - 1) { sh[i] = 0; continue; }
+      const A = yin[i + 1] + yin[i - 1] - 2 * yin[i], B = (yin[i + 1] - yin[i - 1]) / 2;
+      sh[i] = Math.abs(B) >= Math.abs(A) ? 0 : -B / A;
+    }
+    const tr = [];
+    if (yin[0] < yin[1]) tr.push(0);
+    for (let i = 1; i < nT - 1; i++) if (yin[i] < yin[i - 1] && yin[i] <= yin[i + 1]) tr.push(i);
+    if (nT > 1 && yin[nT - 1] < yin[nT - 2]) tr.push(nT - 1);
+    const obs = new Map(); let vsum = 0;
+    if (tr.length) {
+      const probs = new Float64Array(tr.length);
+      for (let ti = 0; ti < 100; ti++) {
+        const th = thr[ti + 1]; let nb = 0; for (const i of tr) if (yin[i] < th) nb++;
+        if (!nb) continue;
+        const norm = (1 - Math.exp(-lam)) / (1 - Math.exp(-lam * nb)); let pos = 0;
+        tr.forEach((i, j) => { if (yin[i] < th) { probs[j] += norm * Math.exp(-lam * pos) * bp[ti]; pos++; } });
+      }
+      let gm = 0; tr.forEach((i, j) => { if (yin[i] < yin[tr[gm]]) gm = j; });
+      let below = 0; for (let ti = 0; ti < 100; ti++) if (!(yin[tr[gm]] < thr[ti + 1])) below++;
+      let s = 0; for (let ti = 0; ti < below; ti++) s += bp[ti]; probs[gm] += 0.01 * s;
+      tr.forEach((i, j) => {
+        if (!probs[j]) return;
+        const f0 = sr / (minP + i + sh[i]);
+        const bin = Math.min(nB, Math.max(0, roundEven(12 * bps * Math.log2(f0 / fmin))));
+        obs.set(bin, probs[j]);
+      });
+      for (const [b, v] of obs) if (b < nB) vsum += v;
+    }
+    vprob[t] = Math.min(1, Math.max(0, vsum)); obsList[t] = obs;
+  }
+  // Viterbi (local triangle transitions, voiced/unvoiced switch 0.01)
+  const tw = Math.round(35.92 * 12 * hop / sr) * bps + 1, hw = tw >> 1, half = (tw + 1) / 2;
+  const tri = Float64Array.from({ length: hw + 1 }, (_, k) => (half - k) / half), rowLog = new Float64Array(nB);
+  for (let i = 0; i < nB; i++) { let s = 0; for (let j = Math.max(0, i - hw); j <= Math.min(nB - 1, i + hw); j++) s += tri[Math.abs(j - i)]; rowLog[i] = Math.log(s); }
+  const TINY = 2.2250738585072014e-308, lsw = [Math.log(0.99), Math.log(0.01)];
+  const ltri = Float64Array.from(tri, (v) => Math.log(v));
+  const logObs = (t, s) => { if (s >= nB) return Math.log((1 - vprob[t]) / nB + TINY); const v = obsList[t].get(s); return Math.log((v || 0) + TINY); };
+  let V = new Float64Array(nS), V2 = new Float64Array(nS); const ptr = new Uint16Array(nf * nS);
+  for (let s = 0; s < nS; s++) V[s] = logObs(0, s) + Math.log(1 / nS + TINY);
+  for (let t = 1; t < nf; t++) {
+    for (let j = 0; j < nS; j++) {
+      const vj = j >= nB ? 1 : 0, pj = j - vj * nB; let best = -Infinity, bk = 0;
+      for (let vi = 0; vi < 2; vi++) {
+        const sw = lsw[vi === vj ? 0 : 1];
+        for (let pi = Math.max(0, pj - hw); pi <= Math.min(nB - 1, pj + hw); pi++) {
+          const k = vi * nB + pi, v = V[k] + sw + ltri[Math.abs(pj - pi)] - rowLog[pi];
+          if (v > best) { best = v; bk = k; }
+        }
+      }
+      ptr[t * nS + j] = bk; V2[j] = logObs(t, j) + best;
+    }
+    [V, V2] = [V2, V];
+  }
+  let st = 0; for (let s = 1; s < nS; s++) if (V[s] > V[st]) st = s;
+  const f0 = new Float64Array(nf), voiced = new Uint8Array(nf);
+  for (let t = nf - 1; t >= 0; t--) {
+    voiced[t] = st < nB ? 1 : 0; f0[t] = voiced[t] ? fmin * 2 ** ((st % nB) / (12 * bps)) : NaN;
+    if (t) st = ptr[t * nS + st];
+  }
+  return { f0, voiced, vprob };
+}
+
+// ------------------------------------------------------------------ 2-3. tuning, maqam, pitch vote
+const hz2m = (f) => 69 + 12 * Math.log2(f / 440), m2hz = (m) => 440 * 2 ** ((m - 69) / 12);
+function windowPitch(tr, ts, a = 0.025, b = 0.15, minc = 0.3) {
+  const { t, m, c } = tr, out = [], conf = [];
+  ts.forEach((o, k) => {
+    const nxt = k + 1 < ts.length ? ts[k + 1] : o + 1, hi = Math.max(o + a + 0.03, Math.min(nxt - 0.005, o + b));
+    let s = []; for (let i = 0; i < t.length; i++) if (t[i] >= o + a && t[i] <= hi && !isNaN(m[i]) && c[i] >= minc) s.push(i);
+    if (s.length < 2) { s = []; for (let i = 0; i < t.length; i++) if (t[i] >= o && t[i] <= o + 0.08 && !isNaN(m[i])) s.push(i); }
+    if (!s.length) { out.push(NaN); conf.push(0); return; }
+    const pairs = s.map((i) => [m[i], c[i] + 1e-3]).sort((x, y) => x[0] - y[0]);
+    const tot = pairs.reduce((z, p) => z + p[1], 0); let cw = 0, pick = pairs[pairs.length - 1][0];
+    for (const p of pairs) { cw += p[1]; if (cw >= tot / 2) { pick = p[0]; break; } }
+    out.push(pick); conf.push(s.reduce((z, i) => z + c[i], 0) / s.length);
+  });
+  return { m: out, c: conf };
+}
+// tuning offset that puts the pitches closest to the keys (transcribe.fit_offset)
+export function fitOffset(m, w, km, lo = -3.5, hi = 3.5, prior = 0.02) {
+  const P = [], W = []; m.forEach((x, i) => { if (!isNaN(x)) { P.push(x); W.push(w[i]); } });
+  if (!P.length) return { off: 0, cost: 1 };
+  const ord = P.map((_, i) => i).sort((a, b) => P[a] - P[b]), ps = ord.map((i) => P[i]), ws = ord.map((i) => W[i]);
+  const ks = Float64Array.from(km).sort(), sw = ws.reduce((a, b) => a + b, 0), ng = Math.round((hi - lo) / 0.01) + 1;
+  let best = Infinity, bo = 0;
+  for (let g = 0; g < ng; g++) {
+    const d = lo + g * 0.01; let s = 0, j = 0;
+    for (let i = 0; i < ps.length; i++) {
+      const x = ps[i] - d;
+      while (j + 1 < ks.length && Math.abs(ks[j + 1] - x) <= Math.abs(ks[j] - x)) j++;
+      const e = Math.min(Math.abs(ks[j] - x), 0.6); s += ws[i] * e * e;
+    }
+    const c = s / sw + prior * Math.abs(d) / 3.5;
+    if (c < best) { best = c; bo = d; }
+  }
+  return { off: bo, cost: best };
+}
+export const FAMILIES = { Bayati: [0, 1.5, 3, 5, 7, 8, 10], Rast: [0, 2, 3.5, 5, 7, 9, 10.5], Hijaz: [0, 1, 4, 5, 7, 8, 10],
+  Saba: [0, 1.5, 3, 4, 7, 8, 10], Nahawand: [0, 2, 3, 5, 7, 8, 11], Kurd: [0, 1, 3, 5, 7, 8, 10],
+  Ajam: [0, 2, 4, 5, 7, 9, 11], Sikah: [0, 1.5, 3.5, 5.5, 7, 8.5, 10.5] };
+export const SOLFA = ['do', 'doS', 're', 'miB', 'mi', 'fa', 'faS', 'sol', 'laB', 'la', 'si', 'siN'];
+const LO = 36, HI = 69;
+function scaleKeys(pcs) {
+  const k = [];
+  for (const pc of pcs) for (let o = 1; o <= 6; o++) { const m = 12 * (o + 1) + pc; if (m >= LO && m <= HI) k.push([`p${pc}_${o}`.replace('.', 'h'), m]); }
+  return k;
+}
+function spectrum(y, a, d, sr, N) {
+  const i = Math.trunc(a * sr), n = Math.max(64, Math.trunc(d * sr)), lo = Math.max(0, i), hi = Math.min(y.length, i + n);
+  const seg = new Float64Array(n); for (let j = lo; j < hi; j++) seg[j - lo] = y[j];
+  const p = rfft(seg, N, 0, n, hannS(n)), out = new Float64Array(N / 2 + 1);
+  for (let k = 0; k <= N / 2; k++) out[k] = Math.hypot(p.re[k], p.im[k]);
+  return out;
+}
+// harmonic template on the new energy after each pick (transcribe.template_scores)
+function templateScores(y, ts, km, off, beta = 0.6, gamma = 0.3, H = 8, dmax = 0.15, fmax = 4000) {
+  const N = 1 << 14, df = SR / N, nb = N / 2 + 1, f = km.map((m) => m2hz(m + off));
+  const band = (L, fr, tol = 0.015) => { const lo = Math.min(Math.max(Math.trunc(fr * (1 - tol) / df), 0), nb - 1), hi = Math.min(Math.max(Math.trunc(fr * (1 + tol) / df) + 1, 1), nb); let m = -Infinity; for (let i = lo; i < hi; i++) if (L[i] > m) m = L[i]; return hi > lo ? m : 0; };
+  return ts.map((o, k) => {
+    const nxt = k + 1 < ts.length ? ts[k + 1] : o + 0.5, d = Math.min(dmax, Math.max(0.045, nxt - o - 0.012));
+    const A = spectrum(y, o + 0.008, d, SR, N), B = spectrum(y, o - 0.008 - d, d, SR, N), D = new Float64Array(nb), sel = [];
+    for (let i = 0; i < nb; i++) { D[i] = Math.max(A[i] - gamma * B[i], 0); const fr = i * df; if (fr > 60 && fr < fmax) sel.push(D[i]); }
+    const md = median(sel) + 1e-9, L = Float64Array.from(D, (v) => Math.log1p(v / md));
+    return f.map((fj) => {
+      let sp = 0, np = 0, sn = 0, nn = 0;
+      for (let h = 1; h <= H; h++) { if (h * fj < fmax) { sp += band(L, h * fj); np++; } if (h > 1 && (h - 0.5) * fj < fmax) { sn += band(L, (h - 0.5) * fj); nn++; } }
+      return sp / np - beta * (nn ? sn / nn : 0);
+    });
+  });
+}
+
+// ------------------------------------------------------------------ 4. Three Witnesses (name_v8.py, song mode)
+const WSR = 32000, WN = 8192, WD = 16;
+const cents = (a, b) => 1200 * Math.log2(a / b);
+const PAD = 0.5;
+class WAudio {
+  // x: the recording at 32 kHz; like name_v8.py it is read with 0.5 s of silence before it (time t = sample (t + PAD) * SR)
+  constructor(x, off) { this.x = new Float32Array(x.length + PAD * WSR); this.x.set(x, PAD * WSR); this.off = off; this.F = new Map(); }
+  // CQT level (24 bins an octave from midi 36, filter_scale 0.5, as librosa.cqt in verify_version.py), computed
+  // directly at the frames needed, on a grid moved by the player's tuning (the Mac measures a tuned copy)
+  filt(b) {
+    let q = this.F.get(b); if (q) return q;
+    const f = m2hz(36 + this.off) * 2 ** (b / 24), alpha = (2 ** (2 / 24) - 1) / (2 ** (2 / 24) + 1), L = Math.max(2, Math.round(0.5 / alpha * WSR / f));
+    const re = new Float64Array(L), im = new Float64Array(L); let ws = 0;
+    for (let i = 0; i < L; i++) { const w = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / L), ph = 2 * Math.PI * f * (i - L / 2) / WSR; ws += w; re[i] = w * Math.cos(ph); im[i] = -w * Math.sin(ph); }
+    for (let i = 0; i < L; i++) { re[i] /= ws; im[i] /= ws; }
+    q = { L, re, im }; this.F.set(b, q); return q;
+  }
+  cq(b, tc) {
+    const { L, re, im } = this.filt(b), c = Math.round((tc + PAD) * WSR) - (L >> 1), x = this.x;
+    let a = 0, z = 0; const i0 = Math.max(0, -c), i1 = Math.min(L, x.length - c);
+    for (let i = i0; i < i1; i++) { const v = x[c + i]; a += v * re[i]; z += v * im[i]; }
+    return 20 * Math.log10(Math.hypot(a, z) + 1e-6);
+  }
+  level(m, lo, hi) {
+    const b = roundEven((m - this.off - 36) * 2), rows = [b - 1, b, b + 1].filter((k) => k >= 0 && k < 108);
+    const hop = 128 / WSR; let s = 0, n = 0;
+    for (let i = Math.ceil(lo / hop - 1e-9); i * hop < hi; i++) { let mx = -Infinity; for (const r of rows) mx = Math.max(mx, this.cq(r, i * hop)); s += mx; n++; }
+    return rows.length && n ? s / n : -120;
+  }
+  rise(F, t, g) { const m = hz2m(F); return this.level(m, t + 0.02, t + Math.max(0.03, Math.min(0.10, g))) - this.level(m, t - 0.08, t - 0.01); }
+  peaks(t, g) {
+    const x = this.x, L = Math.trunc(Math.min(Math.max(g - 0.025, 0.02), 0.08) * WSR), w = hannS(L);
+    const a = Math.trunc((t + PAD + 0.015) * WSR), p = Math.trunc((t + PAD - 0.005) * WSR) - L;
+    if (p < 0 || a + WD + L > x.length) return [[], []];
+    const spec = (s) => { const q = rfft(x, WN, s, L, w); return [Float64Array.from(q.re.subarray(0, WN / 2 + 1)), Float64Array.from(q.im.subarray(0, WN / 2 + 1))]; };
+    const [r1, i1] = spec(a), [r2, i2] = spec(a + WD), [rp, ip] = spec(p);
+    const M = Float64Array.from(r1, (v, k) => Math.hypot(v, i1[k])); let mx = 0; for (const v of M) mx = Math.max(mx, v);
+    const fs = [], ws = [], floor = mx * 10 ** (-45 / 20);
+    for (let k = Math.trunc(70 * WN / WSR); k < Math.trunc(5000 * WN / WSR); k++) {
+      if (!(M[k] > M[k - 1] && M[k] >= M[k + 1] && M[k] > floor)) continue;
+      const Mp = Math.hypot(rp[k], ip[k]), nw = M[k] ** 2 - Mp ** 2;
+      if (!(nw > 0.3 * M[k] ** 2)) continue;
+      const ang = Math.atan2(i2[k] * r1[k] - r2[k] * i1[k], r2[k] * r1[k] + i2[k] * i1[k]);
+      let dev = ang - 2 * Math.PI * k * WD / WN; dev = ((dev + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
+      fs.push((k / WN + dev / (2 * Math.PI * WD)) * WSR); ws.push(nw ** 0.25);
+    }
+    return [fs, ws];
+  }
+  pyinF0(t, g) {
+    const a = Math.trunc((t + PAD + 0.03) * WSR), b = Math.trunc((t + PAD + Math.max(0.045, Math.min(g - 0.01, 0.12))) * WSR);
+    const seg = this.x.subarray(Math.max(0, a - 1024), Math.max(0, b + 1024));
+    if (seg.length < 2048) return NaN;
+    let { f0 } = pyin(seg, { fmin: 70, fmax: 1000, sr: WSR, frame: 2048, hop: 128 });
+    if (f0.length > 16) f0 = f0.subarray(8, f0.length - 8);
+    const ok = [...f0].filter(Number.isFinite); return ok.length ? median(ok) : NaN;
+  }
+}
+function f0Near([f, w], F, tol) {
+  const v = [], ww = [];
+  f.forEach((x, i) => { const k = Math.max(1, roundEven(x / F)); if (Math.abs(cents(x, k * F)) < tol && k <= 12) { v.push(x / k); ww.push(w[i]); } });
+  if (v.length < 2) return NaN;
+  const o = v.map((_, i) => i).sort((a, b) => v[a] - v[b]), tot = ww.reduce((a, b) => a + b, 0); let c = 0;
+  for (const i of o) { c += ww[i]; if (c >= tot / 2) return v[i]; }
+  return v[o[o.length - 1]];
+}
+function sieve(f, w, F) {
+  const s = w.reduce((a, b) => a + b, 0), wn = w.map((x) => x / s);
+  const match = (shift) => { let z = 0; f.forEach((x, i) => { let c = Infinity; for (let k = 1; k <= 12; k++) { const mm = k - shift; if (mm * F < 5200) c = Math.min(c, Math.abs(cents(x, mm * F))); } z += wn[i] * Math.exp(-((c / 15) ** 2)); }); return z; };
+  let empty = 0;
+  for (let k = 1; k <= 6; k++) if (k * F >= 70 && k * F <= 5000 && !f.some((x, i) => Math.abs(cents(x, k * F)) < 30 && wn[i] > 0.03)) empty++;
+  return match(0) - match(0.5) - 0.05 * empty;
+}
+// notes: [{t, g, key, midi, cand: [{key, midi}]}] -> per note {sieve, pyin, rise}
+function witnesses(A, notes, onStep) {
+  const hzK = (m) => m2hz(m + A.off);
+  const PK = notes.map((n) => A.peaks(n.t, n.g)), PY = notes.map((n, i) => { onStep && onStep(i / notes.length / 2); return A.pyinF0(n.t, n.g); });
+  const F1 = notes.map((n, j) => f0Near(PK[j], hzK(n.midi), 80));
+  const midiOf = {}; notes.forEach((n) => { midiOf[n.key] = n.midi; n.cand.forEach((c) => { midiOf[c.key] = c.midi; }); });
+  const tune = (skip, est, keys) => {
+    const out = {};
+    for (const k of keys) { const v = []; notes.forEach((n, j) => { if (n.key === k && j !== skip && Number.isFinite(est[j])) v.push(est[j]); }); out[k] = v.length ? median(v) : NaN; }
+    const off = keys.filter((k) => Number.isFinite(out[k])).map((k) => cents(out[k], hzK(midiOf[k]))), o = off.length ? median(off) : 0;
+    const r = {}; for (const k of keys) r[k] = Number.isFinite(out[k]) ? out[k] : hzK(midiOf[k]) * 2 ** (o / 1200); return r;
+  };
+  const allKeys = [...new Set(notes.map((n) => n.key))];
+  return notes.map((n, i) => {
+    onStep && onStep(0.5 + i / notes.length / 2);
+    const cand = n.cand.map((c) => c.key), allk = [...new Set([...allKeys, ...cand])].sort((a, b) => midiOf[a] - midiOf[b] || (a < b ? -1 : 1));
+    const T1 = tune(i, F1, allk), F2 = notes.map((m, j) => (j === i ? NaN : f0Near(PK[j], T1[m.key], 40)));
+    const T = tune(i, F2, allk), [f, w] = PK[i];
+    let sv = null, best = -Infinity;
+    if (f.length >= 2) for (const k of cand) { const s = sieve(f, w, T[k]); if (s > best) { best = s; sv = k; } }
+    let py = null;
+    if (Number.isFinite(PY[i])) { let bd = Infinity; for (const k of cand) { const d = Math.abs(cents(PY[i], T[k])); if (d < bd) { bd = d; py = k; } } }
+    return { sieve: sv, pyin: py, rise: sv ? A.rise(T[sv], n.t, n.g) : null };
+  });
+}
+
+// ------------------------------------------------------------------ the whole thing
+// y: mono Float32Array at 22050 Hz; y32 and y44: the same at 32000 and 44100 Hz; appKeys: js/notes.js NOTES;
+// progress(fraction, words). The maqam step reads pitch at 44.1 kHz with fmin 65, as import_pilot.py does on a phone
+// recording (measured 2026-11-29: at 22.05 kHz / fmin 60 one of the three test recordings tied with a quarter-tone
+// neighbour and lost).
+let VOTE_SIEVE = true; export const setVoteSieve = (v) => { VOTE_SIEVE = v; };
+export const PREF = ['doLL', 'reLL', 'miBLL', 'miLL', 'faL', 'faHSL', 'solL', 'laBL', 'laL', 'siL', 'siLN', 'doL', 're', 'miB', 'mi', 'miN',
+  'fa', 'faHS', 'faS', 'sol', 'laB', 'laHF', 'la', 'si', 'siN', 'do', 'reH', 'miH', 'miNH', 'faH', 'laBH', 'laH'];
+export function analyze(y, y32, y44, appKeys, progress = () => {}) {
+  const t0 = Date.now();
+  progress(0.02, 'Finding the picks');
+  const { env } = envelopes(y);
+  const ts = noteStarts(env, 0, y.length / SR);
+  if (!ts.length) throw new Error('No oud picks found in this recording.');
+  progress(0.15, 'Listening to the pitch');
+  const py = pyin(y, { fmin: 60, fmax: 900, sr: SR, frame: 2048, hop: 256 });
+  const track = { t: Array.from(py.f0, (_, i) => i * 256 / SR), m: Array.from(py.f0, (f) => (f > 0 ? hz2m(f) : NaN)), c: py.vprob };
+  progress(0.3, 'Finding the maqam');
+  const pm = pyin(y44, { fmin: 65, fmax: 900, sr: 44100, frame: 2048, hop: 256 });
+  const vm = [], vw = []; pm.f0.forEach((f, i) => { if (pm.voiced[i]) { vm.push(hz2m(f)); vw.push(pm.vprob[i] + 0.05); } });
+  const fits = [];
+  for (const fam of Object.keys(FAMILIES)) for (let tonic = 0; tonic < 12; tonic++) {
+    const km = scaleKeys(FAMILIES[fam].map((i) => (tonic + i) % 12)).map((k) => k[1]);
+    const r = fitOffset(vm, vw, km); fits.push({ cost: r.cost, fam, tonic });
+  }
+  fits.sort((a, b) => a.cost - b.cost || (a.fam < b.fam ? -1 : a.fam > b.fam ? 1 : a.tonic - b.tonic));
+  const win = fits[0], pcs = FAMILIES[win.fam].map((i) => (win.tonic + i) % 12), keys = scaleKeys(pcs), km = keys.map((k) => k[1]);
+  progress(0.5, 'Naming the notes');
+  const wp = windowPitch(track, ts);
+  const tun = fitOffset(wp.m, wp.c.map((c) => c + 0.05), km), off = Math.round(tun.off * 100) / 100;
+  const S = templateScores(y, ts, km, off);
+  // third voter (the browser has no CREPE / PESTO): Three Witnesses' harmonic sieve on the new partials at the pick
+  const A = new WAudio(y32, off);
+  const names = ts.map((t, i) => {
+    const row = S[i], mu = row.reduce((a, b) => a + b, 0) / row.length, sd = Math.sqrt(row.reduce((a, b) => a + (b - mu) ** 2, 0) / row.length);
+    const Z = row.map((v) => (v - mu) / (sd + 1e-9)), votes = new Array(km.length).fill(0), who = {};
+    let tz = 0; Z.forEach((z, j) => { if (z > Z[tz]) tz = j; }); votes[tz]++; who.template = km[tz];
+    if (!isNaN(wp.m[i])) { let pj = 0; km.forEach((k, j) => { if (Math.abs(wp.m[i] - off - k) < Math.abs(wp.m[i] - off - km[pj])) pj = j; }); votes[pj]++; who.pyin = km[pj]; }
+    if (VOTE_SIEVE) {
+      const [f, w] = A.peaks(t, i + 1 < ts.length ? ts[i + 1] - t : 0.3);
+      if (f.length >= 2) { let sj = 0, best = -Infinity; km.forEach((k, j) => { const v = sieve(f, w, m2hz(k + off)); if (v > best) { best = v; sj = j; } }); votes[sj]++; who.sieve = km[sj]; }
+    }
+    let b = 0; votes.forEach((v, j) => { if (v + 0.01 * Z[j] > votes[b] + 0.01 * Z[b]) b = j; });
+    return { name: keys[b][0], midi: km[b], agree: votes[b] / (VOTE_SIEVE ? 3 : 2), who };
+  });
+  // to the app's keys (import_to_song.py key_of: the nearest key within 0.3 half step, in PREF order)
+  const keyOf = (m) => { let best = null; for (const k of PREF) if (appKeys[k] && Math.abs(appKeys[k].midi - m) <= 0.3 && (!best || Math.abs(appKeys[k].midi - m) < Math.abs(appKeys[best].midi - m))) best = k; return best; };
+  const D = ts.map((t, i) => ({ t, key: keyOf(names[i].midi), agree: names[i].agree })).filter((d) => d.key);
+  if (!D.length) throw new Error('No notes on the oud found in this recording.');
+  progress(0.6, 'Checking each note (Three Witnesses)');
+  const first = D[0].t;
+  const wn = D.map((d, i) => ({ t: d.t, g: i + 1 < D.length ? D[i + 1].t - d.t : 0.3, key: d.key, midi: appKeys[d.key].midi }));
+  wn.forEach((n, i) => { const c = new Map(); wn.forEach((m, j) => { if (j !== i) c.set(m.key, m.midi); }); n.cand = [...c].map(([key, midi]) => ({ key, midi })).sort((a, b) => a.midi - b.midi || (a.key < b.key ? -1 : 1)); });
+  const W = witnesses(A, wn, (f) => progress(0.6 + 0.38 * f, 'Checking each note (Three Witnesses)'));
+  const same = (a, b) => a && b && Math.abs(appKeys[a].midi - appKeys[b].midi) <= 0.3;
+  const notes = []; let line = 1, inline = 0, lastMain = null, confirmed = 0, low = 0;
+  D.forEach((d, i) => {
+    const t = Math.round((d.t - first) * 1000) / 1000, w = W[i];
+    let ok = !!(same(w.sieve, d.key) && same(w.pyin, d.key) && w.rise != null && w.rise >= 5);
+    if (ok) confirmed++;
+    if (ok && appKeys[d.key].midi < 41) { ok = false; low++; }          // the listener cannot hear under فا قرار
+    if (i && inline >= 5 && (d.t - D[i - 1].t >= 0.45 || inline >= 14)) { line++; inline = 0; }
+    const flag = ok && lastMain === d.key ? 'r' : ok ? '' : 'g';
+    if (ok) lastMain = d.key;
+    notes.push(flag ? [t, d.key, line, flag] : [t, d.key, line]); inline++;
+  });
+  progress(1, 'Done');
+  return {
+    notes, start: Math.round(first * 1000) / 1000, offset: off, maqam: `${win.fam} on ${SOLFA[win.tonic]}`,
+    maqamFamily: win.fam, tonic: SOLFA[win.tonic], fits: fits.slice(0, 4).map((f) => [`${f.fam} on ${SOLFA[f.tonic]}`, +f.cost.toFixed(3)]),
+    votes: names.map((n) => n.who), picks: ts.length, dropped: ts.length - D.length, confirmed, lowHeardOnly: low, witnesses: W, end: notes[notes.length - 1][0] + 1,
+    seconds: (Date.now() - t0) / 1000,
+  };
+}

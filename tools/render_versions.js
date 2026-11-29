@@ -18,20 +18,22 @@ function wav(samples, sr) {
   const b = await chromium.launch(); const p = await b.newPage();
   await p.goto('http://localhost:8765/');
   const only = process.argv[3];
-  const names = await p.evaluate(async (only) => {
-    const L = await import('./js/library.js');
+  const my = process.env.MYSONG ? JSON.parse(fs.readFileSync(process.env.MYSONG, 'utf8')) : null;   // a song made from a recording
+  const names = await p.evaluate(async ([only, my]) => {
+    const L = await import('./js/library.js'); if (my) L.addSong(my);
     const res = [];
     for (const s of L.SONGS) if (!only || s.id === only) for (const v of s.versions) for (const ps of v.passes) res.push([s.id, v.id, ps.id]);
     return res;
-  }, only);
+  }, [only, my]);
   for (const [sid, vid, pid] of names) {
     const mainOnly = process.env.MAIN === 'on';      // MAIN=on: only the notes a lesson asks for (no decorations)
-    const r = await p.evaluate(async ([sid, vid, pid, mainOnly]) => {
+    const r = await p.evaluate(async ([sid, vid, pid, mainOnly, my]) => {
       const L = await import('./js/library.js'), A = await import('./js/audio.js');
+      if (my && !L.SONGS.some((s) => s.id === my.id)) L.addSong(my);
       const ps = L.SONGS.find((s) => s.id === sid).versions.find((v) => v.id === vid).passes.find((x) => x.id === pid);
       const buf = await A.renderOffline(L.buildPass(ps, mainOnly).notes, 1);
       return { name: `${sid}__${vid}__${pid}${mainOnly ? '__main' : ''}`, sr: buf.sampleRate, data: Array.from(buf.getChannelData(0)) };
-    }, [sid, vid, pid, mainOnly]);
+    }, [sid, vid, pid, mainOnly, my]);
     const pad = (sec) => new Array(Math.round(sec * r.sr)).fill(0);
     fs.writeFileSync(`${out}/${r.name}.wav`, wav([...pad(1), ...r.data, ...pad(6)], r.sr));
     console.log(r.name, (r.data.length / r.sr).toFixed(1) + 's');

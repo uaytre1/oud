@@ -1,0 +1,158 @@
+// My songs: a song made on the phone from an uploaded recording (owner, 2026-11-29: "user uploads a file of oud
+// playing, then it analyzes it and gets the plucks exactly good timing, and creates a computer generated out of the
+// plucks library and it saves it in users songs"). The file is decoded with Web Audio, analysed in a Worker
+// (js/upload-worker.js -> js/upload-analyze.js), and saved on the device only (IndexedDB): the song in
+// 'oudcoach-mysongs', the recording in the media store (js/media.js), so Listen can play the original with the notes
+// on top. Nothing leaves the phone. The computer version plays with the app's built-in oud sound (js/audio.js): the
+// owner's pluck bank is private and not part of the site.
+import { mediaStore } from './media.js';
+
+const DB = 'oudcoach-mysongs', STORE = 'songs', MAX_SECONDS = 300;
+function open() {
+  return new Promise((res, rej) => {
+    const r = indexedDB.open(DB, 1);
+    r.onupgradeneeded = () => r.result.createObjectStore(STORE, { keyPath: 'id' });
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  });
+}
+async function run(mode, fn) {
+  const db = await open();
+  try {
+    return await new Promise((res, rej) => {
+      const t = db.transaction(STORE, mode), req = fn(t.objectStore(STORE));
+      t.oncomplete = () => res(req && req.result); t.onerror = t.onabort = () => rej(t.error);
+    });
+  } finally { db.close(); }
+}
+export const mySongs = {
+  // never block the app on storage: give up after 2 s
+  async all() {
+    try { return await Promise.race([run('readonly', (s) => s.getAll()), new Promise((r) => setTimeout(() => r([]), 2000))]) || []; } catch (_) { return []; }
+  },
+  async save(rec) { await run('readwrite', (s) => s.put(rec)); },
+  async remove(id) { try { await run('readwrite', (s) => s.delete(id)); } catch (_) {} },
+};
+
+// ------------------------------------------------------------------ decoding
+const OAC = () => window.OfflineAudioContext || window.webkitOfflineAudioContext;
+async function decode(file) {
+  const buf = await file.arrayBuffer(), C = OAC();
+  const ctx = new C(1, 1, 44100);
+  return new Promise((res, rej) => { const p = ctx.decodeAudioData(buf, res, rej); if (p && p.then) p.then(res, rej); });
+}
+// band-limited resampling (windowed sinc), used when the browser cannot render at that rate
+function resampleJS(x, sIn, sOut) {
+  const r = sOut / sIn, n = Math.floor(x.length * r), out = new Float32Array(n), fc = Math.min(1, r), half = 16;
+  for (let i = 0; i < n; i++) {
+    const c = i / r, a = Math.ceil(c - half / fc), b = Math.floor(c + half / fc); let s = 0;
+    for (let j = Math.max(0, a); j <= Math.min(x.length - 1, b); j++) {
+      const d = (j - c) * fc, w = 0.5 + 0.5 * Math.cos(Math.PI * d / half), sinc = d === 0 ? 1 : Math.sin(Math.PI * d) / (Math.PI * d);
+      s += x[j] * fc * sinc * w;
+    }
+    out[i] = s;
+  }
+  return out;
+}
+async function resample(x, sIn, sOut) {
+  if (sIn === sOut) return x.slice();
+  try {
+    const C = OAC(), n = Math.ceil(x.length * sOut / sIn), c = new C(1, n, sOut), b = c.createBuffer(1, x.length, sIn);
+    b.copyToChannel(x, 0); const s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start();
+    return (await c.startRendering()).getChannelData(0).slice();
+  } catch (_) { return resampleJS(x, sIn, sOut); }
+}
+
+// ------------------------------------------------------------------ the song
+const TONIC = { do: 'Do', doS: 'Do♯', re: 'Re', miB: 'Mi♭', mi: 'Mi', fa: 'Fa', faS: 'Fa♯', sol: 'Sol', laB: 'La♭', la: 'La', si: 'Si♭', siN: 'Si' };
+export function makeSong(r, { id, name, duration }) {
+  const main = r.notes.filter((n) => n[3] !== 'g').length;
+  return {
+    id, title: name, titleEn: 'My song', artist: '', part: 'Whole recording', mine: true,
+    maqam: `${r.maqamFamily} on ${TONIC[r.tonic] || r.tonic}`, made: new Date().toISOString().slice(0, 10),
+    versions: [{
+      id: 'upload', name: 'Computer oud',
+      about: `Made on this phone: ${r.notes.length} picks, ${main} checked by Three Witnesses (asked in Slowly), the rest heard only.`,
+      media: { file: id, duration: +duration.toFixed(3), starts: { p1: r.start } },
+      source: `js/upload-analyze.js on the phone; maqam ${r.maqam}, tuning ${r.offset >= 0 ? '+' : ''}${r.offset.toFixed(2)}; ${main} of ${r.notes.length} notes confirmed.`,
+      passes: [{ id: 'p1', title: 'Whole recording', end: +r.end.toFixed(3), notes: r.notes }],
+    }],
+  };
+}
+
+// ------------------------------------------------------------------ the screen (#/upload)
+// One job at a time; it keeps going if he leaves the screen, and says when the song is ready.
+export function createUpload({ $, el, go, toast, awake, onSaved, NOTES }) {
+  let job = null;          // { state: 'work' | 'done' | 'error', f, words, name, song, error, worker }
+  const view = () => $('#uploadView');
+  function render() {
+    const box = $('#upBody'); if (!box) return; box.innerHTML = '';
+    if (!job || job.state === 'error') {
+      box.append(el('p', 'up-lead', 'Choose a recording of oud playing. The app finds every pick, its note and the maqam, and makes a song you can practise.'));
+      box.append(el('p', 'muted small', 'Video or audio, up to 5 minutes. It stays on this phone. Takes a minute or two.'));
+      if (job && job.state === 'error') box.append(el('p', 'up-error', job.error));
+      const b = el('button', 'btn primary wide', 'Choose a recording'); b.type = 'button';
+      b.addEventListener('click', () => $('#upFile').click()); box.append(b);
+      return;
+    }
+    if (job.state === 'work') {
+      box.append(el('div', 'up-name', `<bdi>${esc(job.name)}</bdi>`));
+      box.append(el('div', 'up-pct', `${Math.round(job.f * 100)}%`));
+      const bar = el('span', 'progress up-bar'); const i = el('i'); i.style.width = `${Math.round(job.f * 100)}%`; bar.append(i); box.append(bar);
+      box.append(el('p', 'up-step', esc(job.words)));
+      box.append(el('p', 'muted small', 'Keep this screen open.'));
+      const c = el('button', 'btn second wide', 'Cancel'); c.type = 'button';
+      c.addEventListener('click', () => { if (job && job.worker) job.worker.terminate(); job = null; awake.off(); render(); }); box.append(c);
+      return;
+    }
+    const s = job.song, v = s.versions[0], main = v.passes[0].notes.filter((n) => n[3] !== 'g').length;
+    box.append(el('div', 'up-done', '✓'));
+    box.append(el('div', 'up-name', `<bdi>${esc(s.title)}</bdi>`));
+    box.append(el('p', 'up-lead', `${s.maqam} · ${v.passes[0].notes.length} notes · ${main} to practise`));
+    box.append(el('p', 'muted small', 'Saved in My songs. Listen plays the computer oud; Real player plays your recording with the notes on top.'));
+    const o = el('button', 'btn primary wide', 'Open the song'); o.type = 'button';
+    o.addEventListener('click', () => { const sg = job.song; job = null; onSaved(sg, true); }); box.append(o);
+    const a = el('button', 'btn second wide', 'Make another'); a.type = 'button';
+    a.addEventListener('click', () => { job = null; render(); }); box.append(a);
+  }
+  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const setP = (f, words) => { if (!job) return; job.f = f; job.words = words; if (!view().hidden) { const p = $('#upBody .up-pct'), b = $('#upBody .up-bar i'), w = $('#upBody .up-step'); if (p) { p.textContent = `${Math.round(f * 100)}%`; b.style.width = `${Math.round(f * 100)}%`; w.textContent = words; } else render(); } };
+  async function start(file) {
+    const name = (file.name || 'My recording').replace(/\.[a-z0-9]+$/i, '').replace(/[_-]+/g, ' ').trim().slice(0, 40) || 'My recording';
+    const me = job = { state: 'work', f: 0, words: 'Opening the recording', name };
+    awake.on(); render();
+    try {
+      let ab;
+      try { ab = await decode(file); } catch (_) { throw new Error('This file could not be read. Try an audio file (m4a, mp3, wav) or a video saved as mp4.'); }
+      if (job !== me) return;
+      const ch = ab.numberOfChannels, n = Math.min(ab.length, Math.round(MAX_SECONDS * ab.sampleRate));
+      let x = new Float32Array(n);
+      for (let c = 0; c < ch; c++) { const d = ab.getChannelData(c); for (let i = 0; i < n; i++) x[i] += d[i] / ch; }
+      const duration = ab.length / ab.sampleRate;
+      if (duration < 2) throw new Error('This recording is too short. Choose one of at least a few seconds.');
+      setP(0.01, 'Opening the recording');
+      const y44 = await resample(x, ab.sampleRate, 44100), y22 = await resample(x, ab.sampleRate, 22050), y32 = await resample(x, ab.sampleRate, 32000);
+      x = null;
+      if (job !== me) return;
+      const r = await new Promise((res, rej) => {
+        const w = me.worker = new Worker(new URL('./upload-worker.js', import.meta.url), { type: 'module' });
+        w.onmessage = (e) => { const m = e.data; if (m.type === 'progress') setP(0.02 + 0.96 * m.f, m.words); else if (m.type === 'done') { w.terminate(); res(m.result); } else { w.terminate(); rej(new Error(m.message)); } };
+        w.onerror = (e) => { w.terminate(); rej(new Error(e.message || 'The analysis stopped.')); };
+        w.postMessage({ y22, y32, y44 }, [y22.buffer, y32.buffer, y44.buffer]);
+      });
+      if (job !== me) return;
+      if (!r.notes.length) throw new Error('No oud notes were found in this recording.');
+      const id = 'my-' + Date.now().toString(36), song = makeSong(r, { id, name, duration });
+      const kept = await mediaStore.put(`${id}:upload`, file, file.name || name);
+      await mySongs.save({ id, song, at: Date.now() });
+      if (!kept) song.versions[0].media = null;
+      me.state = 'done'; me.song = song; awake.off();
+      onSaved(song, false);
+      if (view().hidden) toast(`Your song “${name}” is ready in Songs.`, 5000); else render();
+    } catch (e) {
+      if (job !== me) return;
+      me.state = 'error'; me.error = e.message || String(e); awake.off(); if (!view().hidden) render(); else toast(me.error, 5000);
+    }
+  }
+  $('#upFile').addEventListener('change', (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) start(f); });
+  return { render, busy: () => !!job && job.state === 'work' };
+}

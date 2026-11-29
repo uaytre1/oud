@@ -165,6 +165,13 @@
 </nav>
 
 <!-- SONG: the path through its lines -->
+<section id="uploadView" class="screen" hidden>
+  <header class="bar"><button class="icon-btn" data-back type="button" aria-label="Back">‹</button>
+    <div class="bar-title">From a recording</div><span class="icon-btn"></span></header>
+  <div class="wrap up-wrap" id="upBody"></div>
+</section>
+<input type="file" id="upFile" accept="video/*,audio/*,.mp4,.m4a,.mov,.mp3,.wav" hidden>
+
 <section id="songView" class="screen" hidden>
   <header class="bar"><button class="icon-btn" data-back type="button" aria-label="Back">‹</button>
     <div class="bar-title" id="svTitle"></div>
@@ -185,6 +192,7 @@
       <button id="joinGo" class="btn second" type="button">Practise the join</button>
     </details>
     <div id="path"></div>
+    <button class="btn ghost wide up-remove" id="svRemove" type="button" hidden>Remove this song</button>
   </div>
 </section>
 
