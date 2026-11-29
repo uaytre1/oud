@@ -7,6 +7,12 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-29 [codex] Tested the two noisy video uploads
+- Both actual AAC MP4 uploads decoded in the local website offline. Audio repack matched the original sample hashes.
+- Private Hybrid Demucs A/Bs are ready. Controls mixed with their stems scored 4/31 → 28/31 (singing) and 28/31 →
+  30/31 (beat). The real excerpts lost confirmed notes after cleanup, including when raw timing was kept. No live change.
+- Next: compare the marked excerpts against an oud-only reference or ear review toward selective noise handling.
+
 ## 2026-11-29 [codex] Photos import fallback and noisy-audio pilot (local)
 - Repack a movie's audio track before browser decoding, keeping source timing and the saved original. AAC MOV
   import passed offline in Chromium with native MOV decoding forced to fail. FFmpeg confirmed identical decoded

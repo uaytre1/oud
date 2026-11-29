@@ -95,3 +95,26 @@ files, and the sound of the generated drafts by ear remain unverified.
 - Two archived clips were also tried. The percussion clip had 7 → 10 witness-confirmed notes and the vocals clip
   had 8 → 8. Their full charts lack independent labels. The model is a Mac experiment. The phone still uses the
   existing detector. Recheck with the owner's two clips and a clean control before enabling noise processing.
+
+### Two owner uploads, 2026-11-29
+
+Both submitted AAC MP4s (90.256 s and 43.931 s) decoded offline in Chromium and yielded identical decoded
+audio sample hashes before and after the repack in FFmpeg. Direct testing from iPhone Photos remains open.
+
+Full-length Hybrid Demucs runs took 23.3 and 14.3 s locally. The second upload matched the earlier percussion clip
+byte for byte. Private before/after previews use the same 10 seconds with matched loudness. The app's full analyzer
+was run on those excerpts (clip 1 at 70 s, clip 2 at 33 s) and on two controls that mixed a stem from each source
+with a previously verified oud chart.
+
+| Input | Original analysis | Analysis after separation |
+|---|---|---|
+| Singing stem over the 31-note control | 4/31 pitch-and-onset matches | 28/31 |
+| Drum stem over the 31-note control | 28/31 pitch-and-onset matches | 30/31 |
+| Clip 1, voice-heavy excerpt | 9 Three Witnesses confirmations | 4 |
+| Clip 2, percussion-heavy excerpt | 9 Three Witnesses confirmations | 5 |
+
+Control matches require pitch within half a semitone and onset within 60 ms. The counts for the two real excerpts
+are evidence checks without an agreed oud reference. The gate against the original mixed audio also lost supported
+picks after processing (36 → 29 and 38 → 17), and can count accompaniment. Keeping raw onset times or requiring raw
+and processed onset agreement did not recover the missing confirmations. The candidate is a useful private listening
+option. The app's live detector remains on its established path.
