@@ -255,6 +255,24 @@ timing once the owner sends a video of someone playing it.
 - [ ] **Upload accuracy experiment**: the cached vote replay suggests removing the spectral tiebreak from note naming
   may improve Mac agreement. Check the acoustic gate and an unseen recording before changing the live weights.
 
+## Recording import priorities (2026-11-29)
+
+1. **Fix iPhone Photos imports.** Reproduce with the original rejected file. Check whether the picker, container,
+   or audio codec is the blocker. Extract the audio track on-device where possible, with an actionable fallback
+   for unsupported files. Verify selection, analysis, save, and Real player on a physical iPhone.
+2. **Test oud isolation on the two noisy uploads.** Keep the originals private. Compare the raw audio, light
+   cleanup, and the existing Mac Demucs experiment. Test the other stem alone and with bass retained. Use Whisper
+   to flag likely speech for review. Check mixed passages for lost oud attacks, quarter tones, and tremolo.
+3. **Integrate the winner in recording import.** Compare false and missed notes, pitch, timing, sound and runtime
+   using Mirror and listening on the two noisy clips plus a clean control. Keep original playback and its
+   timestamps. Enable cleanup only if it helps the chart, and retain the clean import path.
+4. **Improve Clean Tone Check after the upload and UI fixes.** Compare controlled takes with intentional buzz,
+   weak and strong attacks, clipping, room noise and different instruments. Score audible traits such as buzz,
+   attack, pitch stability and sustain. Keep instrument comparisons in the test notes.
+5. **Audit all website Real player versions.** Check every recording against its own chart and playback clock.
+   Start with Player 1's second pass of حب من تحب, then cover the rest of the catalog. Verify any changes with
+   the strict Mirror gate and listen against the same source.
+
 ## 2. Create a song from an uploaded recording (owner, 2026-11-29: wants it as a feature; pilot v2 works on Mac, see the log 2026-11-29)
 **His plucks: live in Listen 2026-11-29.7.** CREPE and PESTO run in the browser in 2026-11-29.9. (see `docs/memory/songs-and-audio/upload-in-app.md`).
 **Built in the app 2026-11-29.5 (My songs, `docs/memory/songs-and-audio/upload-in-app.md`). Left: iPhone/iPad trial and maqam runner-up choice.**
