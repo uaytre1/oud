@@ -118,3 +118,32 @@ are evidence checks without an agreed oud reference. The gate against the origin
 picks after processing (36 → 29 and 38 → 17), and can count accompaniment. Keeping raw onset times or requiring raw
 and processed onset agreement did not recover the missing confirmations. The candidate is a useful private listening
 option. The app's live detector remains on its established path.
+
+## Clean import accuracy and review (local, 2026-11-29)
+
+The owner's wrong notes, missing notes and timing report came from a separate clean recording on an iPhone.
+The importer in this change still analyzes the original audio. Three Witnesses now considers pitches that occur
+only once, while leaving the pick being checked out of its tuning estimate. Every practice line starts with or
+contains a confirmed note. If the recording yields no practice notes, the importer offers a retry before saving.
+**Check with your recording** opens the complete draft over the original in Real player.
+
+Three 11-second clean oud renders with known charts yielded 117/122 pitch-and-time matches, unchanged from the
+current site, and 119/122 onset matches. Matching allowed half a semitone and 60 ms. Mean absolute onset differences
+for the matched notes were 11.8, 3.9 and 5.0 ms. Correct notes available for practice increased from 70 to 72.
+Wider onset clustering did not recover picks. Adding artificial silence before a clip that started mid-note could
+invent an attack, so the onset detector stays as it was.
+
+For split pitch votes, the existing harmonic tiebreak stays when its pick has at least 5 dB of growth. An alternative
+can win if it reaches 5 dB and grows at least 2 dB more than the original choice. Removing the tiebreak outright
+scored higher against the Mac's names but lost acoustically supported practice notes on harder material.
+
+| Prior benchmark | Note-name agreement with the Mac, current → local | Original-audio gate, full chart | Original-audio gate, practice |
+|---|---|---|---|
+| حب من تحب | 110/113 → 110/113 | 105/113 → 105/113 | 49/49 → 50/50 |
+| Video 1 | 266/281 → 266/281 | 242/281 → 242/281 | 124/124 → 124/124 |
+| Video 2 | 312/343 → 315/343 | 317/343 → 317/343 | 27/28 → 27/28 |
+
+Phone-size Chromium testing of the same clean WAV gave identical timing, names, practice flags and maqam online
+and offline. Cancel/retry, saved-song persistence, original playback and the offline Photos MOV fallback passed.
+Guided offline practice and the update-preserves-storage test also passed locally.
+The owner's clean file, a physical iPhone and performance on full five-minute files remain untested.

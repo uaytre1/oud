@@ -7,6 +7,16 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-29 [codex] Checked clean upload accuracy (local)
+- The reported iPhone failure was a different, clean recording. Left noise processing out. The importer can validate
+  a pitch that appears once, preserves well-supported pitch ties, and offers review over the original recording.
+- Three known clean passages matched 117/122 names and timings and 119/122 onsets within 60 ms. Verified practice
+  matches rose 70 → 72. One prior recording gained a practice note and another gained three Mac pitch matches.
+  Original-audio scores for all three full prior charts were unchanged.
+- Cancel/retry, online/offline parity, original playback, offline MOV, guided flow and storage across updates passed
+  in Chromium. The exact reported clip, physical iPhone and the release regression set were not tested. No deploy.
+- Next: compare the reported clean recording on the owner's phone before enabling any noise processing.
+
 ## 2026-11-29 [codex] Tested the two noisy video uploads
 - Both actual AAC MP4 uploads decoded in the local website offline. Audio repack matched the original sample hashes.
 - Private Hybrid Demucs A/Bs are ready. Controls mixed with their stems scored 4/31 → 28/31 (singing) and 28/31 →
@@ -88,19 +98,3 @@ another agent's entry; add a correction line. Keep entries short; older entries 
   behind `PLUCKS_ON = false`; `tools/render_versions.js` PLUCKS=on. Voice check on all 75 plucks: none.
 - Tested: nothing of the pluck player (stopped early, owner low on usage). Live behaviour unchanged (flag off).
 - Next (Codex): TODO.md section 2, "His plucks for made songs".
-
-## 2026-11-29 [claude] My songs: upload a recording, the app makes the song on the phone (build 2026-11-29.5)
-- Owner: "user uploads a file of oud playing, then it analyzes it and gets the plucks exactly good timing ... saves it in
-  users songs"; "it should also detect what maqam it is"; "it needs to be accurate though and consistent".
-- New: Songs tab → "Make a song from a recording" (`#/upload`, `js/my-songs.js`, `js/upload-worker.js`,
-  `js/upload-analyze.js`); progress screen; saved on the device (IndexedDB) with the original for the Real player;
-  Remove on the song screen. `js/library.js` got `addSong`/`removeSong` (the Simple version is added as for other songs);
-  `js/app.js` sections: selection (loads My songs at boot), navigation (route `upload`), Songs list, song screen.
-  Sound for made songs: the computer oud (his pluck bank is private).
-- Tested (Chromium on the Mac, private test recordings): note starts vs `tools/lab/import_pilot.py` within 60 ms 100% /
-  98.9% / 99.7%, maqam same 3/3, 17-54 s each, saved after reload, no page errors; Slowly on a made song 100/100 x3
-  (`MYSONG=`); regression set once each (not 3x): حب إيه Player 4 26/26, حب من تحب Simple 95/95, Player 1 MAIN=on 63/63;
-  `guided_offline_test.cjs` and `offline_update_test.cjs` PASS; phone-size screenshots looked at. Pitch names agree with
-  the Mac's 4-voter result 91% / 85% / 73%. Numbers: `docs/memory/songs-and-audio/upload-in-app.md`.
-- NOT tested: his iPhone/iPad (Safari .mov decode, speed, memory), the regression set 3x.
-- Next: owner tries an upload on his iPhone from Photos; if a .mov fails, add a fallback (play the video into Web Audio).

@@ -19,5 +19,6 @@
 - Keep the private Mirror review page and Mark this spot for the owner’s feedback.
 
 ## Next
+- Clean import review is ready locally. Compare the reported clean recording on the owner's iPhone before resuming noise processing.
 - Recheck the new offline release on physical iPad and iPhone. Learn from the reported spot if the ringing echo returns.
 - A/B recorded tremolo in أحب الليل, then verify decoration handling in Slowly. More أحب الليل note work waits for source recordings.

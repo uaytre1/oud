@@ -5,7 +5,8 @@
 //     a pick needs two of three within 30 ms; its time = the complex-domain time);
 //  2. maqam + tuning: tools/lab/import_pilot.py (8 families x 12 tonics, the player's tuning fitted to each, names only
 //     on the found scale, range midi 36-69);
-//  3. pitch of each pick: pyin, an onset harmonic template, CREPE and PESTO vote. The harmonic sieve breaks ties;
+//  3. pitch of each pick: pyin, an onset harmonic template, CREPE and PESTO vote. The harmonic sieve breaks ties
+//     unless the other candidate has a clearly stronger attack in the recording;
 //  4. Three Witnesses (tools/mirror2/name_v8.py "song", rule A as in tools/lab/import_to_song.py): a note is a main note
 //     only when the sieve and pyin both name its key and that pitch rises 5 dB at the pick; others are heard-only 'g';
 //     notes under midi 41 are heard-only (the listener cannot hear them).
@@ -386,28 +387,30 @@ function sieve(f, w, F) {
   for (let k = 1; k <= 6; k++) if (k * F >= 70 && k * F <= 5000 && !f.some((x, i) => Math.abs(cents(x, k * F)) < 30 && wn[i] > 0.03)) empty++;
   return match(0) - match(0.5) - 0.05 * empty;
 }
-// notes: [{t, g, key, midi, cand: [{key, midi}]}] -> per note {sieve, pyin, rise}
+// notes: [{t, g, key, midi}] -> per note {sieve, pyin, rise}
 function witnesses(A, notes, onStep) {
   const hzK = (m) => m2hz(m + A.off);
   const PK = notes.map((n) => A.peaks(n.t, n.g)), PY = notes.map((n, i) => { onStep && onStep(i / notes.length / 2); return A.pyinF0(n.t, n.g); });
   const F1 = notes.map((n, j) => f0Near(PK[j], hzK(n.midi), 80));
-  const midiOf = {}; notes.forEach((n) => { midiOf[n.key] = n.midi; n.cand.forEach((c) => { midiOf[c.key] = c.midi; }); });
+  const midiOf = Object.fromEntries(notes.map(n => [n.key, n.midi]));
+  // Every written pitch can be considered, even if it is picked just once.
+  // Its own attack is left out of the tuning estimate below.
+  const candidates = Object.keys(midiOf).sort((a, b) => midiOf[a] - midiOf[b] || (a < b ? -1 : 1));
   const tune = (skip, est, keys) => {
     const out = {};
     for (const k of keys) { const v = []; notes.forEach((n, j) => { if (n.key === k && j !== skip && Number.isFinite(est[j])) v.push(est[j]); }); out[k] = v.length ? median(v) : NaN; }
     const off = keys.filter((k) => Number.isFinite(out[k])).map((k) => cents(out[k], hzK(midiOf[k]))), o = off.length ? median(off) : 0;
     const r = {}; for (const k of keys) r[k] = Number.isFinite(out[k]) ? out[k] : hzK(midiOf[k]) * 2 ** (o / 1200); return r;
   };
-  const allKeys = [...new Set(notes.map((n) => n.key))];
   return notes.map((n, i) => {
     onStep && onStep(0.5 + i / notes.length / 2);
-    const cand = n.cand.map((c) => c.key), allk = [...new Set([...allKeys, ...cand])].sort((a, b) => midiOf[a] - midiOf[b] || (a < b ? -1 : 1));
-    const T1 = tune(i, F1, allk), F2 = notes.map((m, j) => (j === i ? NaN : f0Near(PK[j], T1[m.key], 40)));
-    const T = tune(i, F2, allk), [f, w] = PK[i];
+    const T1 = tune(i, F1, candidates);
+    const F2 = notes.map((m, j) => (j === i ? NaN : f0Near(PK[j], T1[m.key], 40)));
+    const T = tune(i, F2, candidates), [f, w] = PK[i];
     let sv = null, best = -Infinity;
-    if (f.length >= 2) for (const k of cand) { const s = sieve(f, w, T[k]); if (s > best) { best = s; sv = k; } }
+    if (f.length >= 2) for (const k of candidates) { const s = sieve(f, w, T[k]); if (s > best) { best = s; sv = k; } }
     let py = null;
-    if (Number.isFinite(PY[i])) { let bd = Infinity; for (const k of cand) { const d = Math.abs(cents(PY[i], T[k])); if (d < bd) { bd = d; py = k; } } }
+    if (Number.isFinite(PY[i])) { let bd = Infinity; for (const k of candidates) { const d = Math.abs(cents(PY[i], T[k])); if (d < bd) { bd = d; py = k; } } }
     return { sieve: sv, pyin: py, rise: sv ? A.rise(T[sv], n.t, n.g) : null };
   });
 }
@@ -513,6 +516,7 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
   const names = ts.map((t, i) => {
     const row = S[i], mu = row.reduce((a, b) => a + b, 0) / row.length, sd = Math.sqrt(row.reduce((a, b) => a + (b - mu) ** 2, 0) / row.length);
     const Z = row.map((v) => (v - mu) / (sd + 1e-9)), votes = new Array(km.length).fill(0), who = {};
+    const gap = (ts[i + 1] ?? t + 0.3) - t;
     const votePitch = (source, midi) => {
       if (!Number.isFinite(midi)) return;
       const target = midi - off;
@@ -524,7 +528,7 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
     let tz = 0; Z.forEach((z, j) => { if (z > Z[tz]) tz = j; }); votes[tz]++; who.template = km[tz];
     votePitch('pyin', wp.m[i]);
     if (VOTE_SIEVE) {
-      const [f, w] = A.peaks(t, i + 1 < ts.length ? ts[i + 1] - t : 0.3);
+      const [f, w] = A.peaks(t, gap);
       if (f.length >= 2) { let sj = 0, best = -Infinity; km.forEach((k, j) => { const v = sieve(f, w, m2hz(k + off)); if (v > best) { best = v; sj = j; } }); votes[sj]++; who.sieve = km[sj]; }
     }
     // CREPE only where the three do not all agree (where they agree it cannot change the winner)
@@ -536,15 +540,34 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
     }
     // One PESTO frame in the middle of the post-pick window is enough to break an unsettled vote.
     // The 10 ms grid follows the Mac pitch track. Do not run the model where its vote cannot change the winner.
+    let sieveTie = -1;
     if (pesto && Math.max(...votes) < nv) {
       const end = Math.max(t + 0.055, Math.min((ts[i + 1] ?? t + 1) - 0.005, t + 0.15));
       const frame = Math.min(Math.floor(y.length / 221), Math.round((t + 0.025 + end) / 0.02));
       votePitch('pesto', pestoPitch(pesto, y, frame));
       pestoFrames++;
-      // Prefer a majority of the four Mac voters. Use the sieve as evidence when they are tied.
-      if (who.sieve != null) votes[km.indexOf(who.sieve)] -= 0.75;
+      // Prefer the four Mac voters. The sieve has a quarter vote in a tie.
+      if (who.sieve != null) {
+        sieveTie = km.indexOf(who.sieve);
+        votes[sieveTie] -= 0.75;
+      }
     }
-    let b = 0; votes.forEach((v, j) => { if (v + 0.01 * Z[j] > votes[b] + 0.01 * Z[b]) b = j; });
+    const scores = votes.map((v, j) => v + 0.01 * Z[j]);
+    const bestPitch = () => scores.reduce((best, score, j) => score > scores[best] ? j : best, 0);
+    let b = bestPitch();
+    if (b === sieveTie) {
+      scores[sieveTie] -= 0.25;
+      const rival = bestPitch();
+      if (rival !== b) {
+        // Keep the tie-break if its pitch already has the minimum attack evidence
+        // required by Three Witnesses. Otherwise check whether the rival does.
+        const originalRise = A.rise(m2hz(km[b] + off), t, gap);
+        if (originalRise < 5) {
+          const rivalRise = A.rise(m2hz(km[rival] + off), t, gap);
+          if (rivalRise >= Math.max(5, originalRise + 2)) b = rival;
+        }
+      }
+    }
     return { name: keys[b][0], midi: km[b], agree: votes[b] / nv, who };
   });
   // to the app's keys (import_to_song.py key_of: the nearest key within 0.3 half step, in PREF order)
@@ -554,7 +577,6 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
   progress(0.6, 'Checking each note (Three Witnesses)');
   const first = D[0].t;
   const wn = D.map((d, i) => ({ t: d.t, g: i + 1 < D.length ? D[i + 1].t - d.t : 0.3, key: d.key, midi: appKeys[d.key].midi }));
-  wn.forEach((n, i) => { const c = new Map(); wn.forEach((m, j) => { if (j !== i) c.set(m.key, m.midi); }); n.cand = [...c].map(([key, midi]) => ({ key, midi })).sort((a, b) => a.midi - b.midi || (a.key < b.key ? -1 : 1)); });
   const W = witnesses(A, wn, (f) => progress(0.6 + 0.38 * f, 'Checking each note (Three Witnesses)'));
   const same = (a, b) => a && b && Math.abs(appKeys[a].midi - appKeys[b].midi) <= 0.3;
   const notes = []; let line = 1, inline = 0, lastMain = null, confirmed = 0, low = 0;
@@ -563,7 +585,9 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
     let ok = !!(same(w.sieve, d.key) && same(w.pyin, d.key) && w.rise != null && w.rise >= 5);
     if (ok) confirmed++;
     if (ok && appKeys[d.key].midi < 41) { ok = false; low++; }          // the listener cannot hear under فا قرار
-    if (i && inline >= 5 && (d.t - D[i - 1].t >= 0.45 || inline >= 14)) { line++; inline = 0; }
+    if (ok && lastMain !== null && inline >= 5 && (d.t - D[i - 1].t >= 0.45 || inline >= 14)) {
+      line++; inline = 0;
+    }
     const flag = ok && lastMain === d.key ? 'r' : ok ? '' : 'g';
     if (ok) lastMain = d.key;
     notes.push(flag ? [t, d.key, line, flag] : [t, d.key, line]); inline++;

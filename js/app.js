@@ -1099,7 +1099,11 @@ function renderPractice() { renderDailyCard(); $('#hardLabel').textContent = coa
 // ---- My songs: make a song from a recording (js/my-songs.js, 2026-11-29)
 const upload = createUpload({ $, el, go, toast, awake, NOTES, onSaved: (s, open) => {
   addSong(s);
-  if (open) { setSong(s); realMode = false; useRealInListen = false; go('#/song'); }
+  if (open) {
+    setSong(s);
+    realMode = useRealInListen = open === 'review';
+    go(realMode ? '#/lesson/all/listen' : '#/song');
+  }
 } });
 const songForEar = () => { if (song.exercise) setSong(SONGS.find((x) => x.id === store.get('lastSong')) || SONGS[0]); go('#/echo'); };
 $('#goEcho').addEventListener('click', songForEar);

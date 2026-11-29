@@ -12,6 +12,10 @@ One line each: what was decided or rejected, the date, why, and where the eviden
 Don't reopen a line without new evidence; if you do, add a new dated line below it instead of editing it.
 
 ## Product
+- 2026-11-29: **Prioritize clean recording imports before adding noise processing.** The owner reported wrong and
+  missing notes and timing problems on a separate clean iPhone recording. Compare changes against known clean
+  passages and the original waveform. Blanket removal of the pitch tiebreak improved Mac agreement but lost
+  supported notes on a harder recording. Keep noise separation in private trials while the clean path is verified.
 - 2026-11-29: **Simplify حب من تحب to Player 1 and Player 2.** Keep Simple and Tónos as archived chart data so
   comparisons still run. When watching Real player, show its full note chart. An unidentified recording starts a
   fresh transcription instead of taking the chart of a performance with a similar duration. Arabic UI is planned separately.

@@ -252,15 +252,15 @@ timing once the owner sends a video of someone playing it.
   at 15.85 s. Verify the ending by ear and run the normal strict gate before replacing the chart.
 - [ ] **Shared recording sources**: the site has reached an outside tester. Confirm shareable performances before a
   follow-up release of bundled Real player recordings. Private My songs imports remain available.
-- [ ] **Upload accuracy experiment**: the cached vote replay suggests removing the spectral tiebreak from note naming
-  may improve Mac agreement. Check the acoustic gate and an unseen recording before changing the live weights.
+- [ ] **Clean iPhone imports**: test the owner's problem recording on the local candidate and current build. Compare
+  wrong notes, missing picks and timing against the original audio before enabling any noise processing.
 
 ## Recording import priorities (2026-11-29)
 
 1. **Fix iPhone Photos imports.** Reproduce with the original rejected file. Check whether the picker, container,
    or audio codec is the blocker. Extract the audio track on-device where possible, with an actionable fallback
    for unsupported files. Verify selection, analysis, save, and Real player on a physical iPhone.
-2. **Test oud isolation on the two noisy uploads.** Keep the originals private. Compare the raw audio, light
+2. **Test oud isolation on the two noisy uploads after clean imports.** Keep the originals private. Compare the raw audio, light
    cleanup, and the existing Mac Demucs experiment. Test the other stem alone and with bass retained. Use Whisper
    to flag likely speech for review. Check mixed passages for lost oud attacks, quarter tones, and tremolo.
 3. **Integrate the winner in recording import.** Compare false and missed notes, pitch, timing, sound and runtime

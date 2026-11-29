@@ -61,7 +61,7 @@ function resampleJS(x, sIn, sOut) {
   return out;
 }
 async function resample(x, sIn, sOut) {
-  if (sIn === sOut) return x.slice();
+  if (sIn === sOut) return x;
   try {
     const C = OAC(), n = Math.ceil(x.length * sOut / sIn), c = new C(1, n, sOut), b = c.createBuffer(1, x.length, sIn);
     b.copyToChannel(x, 0); const s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start();
@@ -89,12 +89,21 @@ export function makeSong(r, { id, name, duration }) {
 // ------------------------------------------------------------------ the screen (#/upload)
 // One job at a time; it keeps going if he leaves the screen, and says when the song is ready.
 export function createUpload({ $, el, go, toast, awake, onSaved, NOTES }) {
-  let job = null;          // { state: 'work' | 'done' | 'error', f, words, name, song, error, worker }
+  let job = null;          // { state: 'work' | 'done' | 'error', f, words, name, song, error, cancelWorker, saving }
   const view = () => $('#uploadView');
+  function cancelImport() {
+    if (job?.state !== 'work' || job.saving) return;
+    const cancelled = job;
+    job = null;
+    cancelled.cancelWorker?.();
+    awake.off();
+    render();
+  }
+
   function render() {
     const box = $('#upBody'); if (!box) return; box.innerHTML = '';
     if (!job || job.state === 'error') {
-      box.append(el('p', 'up-lead', 'Choose a recording of oud playing. The app finds every pick, its note and the maqam, and makes a song you can practise.'));
+      box.append(el('p', 'up-lead', 'Choose a recording of oud playing. The app finds picks and suggests notes to practise.'));
       box.append(el('p', 'muted small', 'Video or audio, up to 5 minutes. It stays on this phone. Takes a few minutes.'));
       if (job && job.state === 'error') box.append(el('p', 'up-error', job.error));
       const b = el('button', 'btn primary wide', 'Choose a recording'); b.type = 'button';
@@ -107,23 +116,34 @@ export function createUpload({ $, el, go, toast, awake, onSaved, NOTES }) {
       const bar = el('span', 'progress up-bar'); const i = el('i'); i.style.width = `${Math.round(job.f * 100)}%`; bar.append(i); box.append(bar);
       box.append(el('p', 'up-step', esc(job.words)));
       box.append(el('p', 'muted small', 'Keep this screen open.'));
-      const c = el('button', 'btn second wide', 'Cancel'); c.type = 'button';
-      c.addEventListener('click', () => { if (job && job.worker) job.worker.terminate(); job = null; awake.off(); render(); }); box.append(c);
+      if (!job.saving) {
+        const c = el('button', 'btn second wide', 'Cancel'); c.type = 'button';
+        c.addEventListener('click', cancelImport); box.append(c);
+      }
       return;
     }
     const s = job.song, v = s.versions[0], main = v.passes[0].notes.filter((n) => n[3] !== 'g').length;
     box.append(el('div', 'up-done', '✓'));
     box.append(el('div', 'up-name', `<bdi>${esc(s.title)}</bdi>`));
-    box.append(el('p', 'up-lead', `${s.maqam} · ${v.passes[0].notes.length} notes · ${main} to practise`));
-    box.append(el('p', 'muted small', 'Saved in My songs. Listen plays your own oud plucks; Real player plays your recording with the notes on top.'));
+    box.append(el('p', 'up-lead', `Maqam estimate: ${s.maqam} · ${main} notes to practise`));
+    box.append(el('p', 'muted small', v.media
+      ? 'Saved in My songs. Use Real player to check the draft against your recording.'
+      : 'Notes saved in My songs. This device could not save the original recording.'));
     const o = el('button', 'btn primary wide', 'Open the song'); o.type = 'button';
-    o.addEventListener('click', () => { const sg = job.song; job = null; onSaved(sg, true); }); box.append(o);
+    const open = mode => { const sg = job.song; job = null; onSaved(sg, mode); };
+    o.addEventListener('click', () => open('song')); box.append(o);
+    if (v.media) {
+      const review = el('button', 'btn second wide', 'Check with your recording'); review.type = 'button';
+      review.addEventListener('click', () => open('review')); box.append(review);
+    }
     const a = el('button', 'btn second wide', 'Make another'); a.type = 'button';
     a.addEventListener('click', () => { job = null; render(); }); box.append(a);
   }
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const setP = (f, words) => { if (!job) return; job.f = f; job.words = words; if (!view().hidden) { const p = $('#upBody .up-pct'), b = $('#upBody .up-bar i'), w = $('#upBody .up-step'); if (p) { p.textContent = `${Math.round(f * 100)}%`; b.style.width = `${Math.round(f * 100)}%`; w.textContent = words; } else render(); } };
   async function start(file) {
+    if (job?.saving) return;
+    cancelImport();
     const name = (file.name || 'My recording').replace(/\.[a-z0-9]+$/i, '').replace(/[_-]+/g, ' ').trim().slice(0, 40) || 'My recording';
     const me = job = { state: 'work', f: 0, words: 'Opening the recording', name };
     awake.on(); render();
@@ -135,28 +155,51 @@ export function createUpload({ $, el, go, toast, awake, onSaved, NOTES }) {
       let x = new Float32Array(n);
       for (let c = 0; c < ch; c++) { const d = ab.getChannelData(c); for (let i = 0; i < n; i++) x[i] += d[i] / ch; }
       const duration = ab.length / ab.sampleRate;
+      const rate = ab.sampleRate;
+      ab = null;
       if (duration < 2) throw new Error('This recording is too short. Choose one of at least a few seconds.');
       setP(0.01, 'Opening the recording');
-      const y44 = await resample(x, ab.sampleRate, 44100), y22 = await resample(x, ab.sampleRate, 22050), y32 = await resample(x, ab.sampleRate, 32000), y16 = await resample(x, ab.sampleRate, 16000);
+      const y44 = await resample(x, rate, 44100), y22 = await resample(x, rate, 22050), y32 = await resample(x, rate, 32000), y16 = await resample(x, rate, 16000);
       x = null;
       if (job !== me) return;
       const r = await new Promise((res, rej) => {
-        const w = me.worker = new Worker(new URL('./upload-worker.js', import.meta.url), { type: 'module' });
-        w.onmessage = (e) => { const m = e.data; if (m.type === 'progress') setP(0.02 + 0.96 * m.f, m.words); else if (m.type === 'done') { w.terminate(); res(m.result); } else { w.terminate(); rej(new Error(m.message)); } };
-        w.onerror = (e) => { w.terminate(); rej(new Error(e.message || 'The analysis stopped.')); };
+        const w = new Worker(new URL('./upload-worker.js', import.meta.url), { type: 'module' });
+        const stop = () => { w.terminate(); me.cancelWorker = null; };
+        me.cancelWorker = () => { stop(); rej(new Error('Import cancelled.')); };
+        w.onmessage = ({ data: m }) => {
+          if (job !== me) return;
+          if (m.type === 'progress') { setP(0.02 + 0.96 * m.f, m.words); return; }
+          stop();
+          if (m.type === 'done') res(m.result);
+          else rej(new Error(m.message));
+        };
+        w.onerror = (e) => { stop(); rej(new Error(e.message || 'The analysis stopped.')); };
         w.postMessage({ y22, y32, y44, y16 }, [y22.buffer, y32.buffer, y44.buffer, y16.buffer]);
       });
       if (job !== me) return;
-      if (!r.notes.length) throw new Error('No oud notes were found in this recording.');
+      if (!r.notes.some(n => n[3] !== 'g')) {
+        throw new Error('No clear notes could be confirmed for practice. Try a short passage with clearly picked oud notes.');
+      }
       const id = 'my-' + Date.now().toString(36), song = makeSong(r, { id, name, duration });
-      const kept = await mediaStore.put(`${id}:upload`, file, file.name || name);
-      await mySongs.save({ id, song, at: Date.now() });
+      me.saving = true;
+      setP(0.99, 'Saving your song');
+      if (!view().hidden) render();
+      const recording = `${id}:upload`;
+      const kept = await mediaStore.put(recording, file, file.name || name);
       if (!kept) song.versions[0].media = null;
+      try {
+        await mySongs.save({ id, song, at: Date.now() });
+      } catch (error) {
+        if (kept) await mediaStore.remove(recording);
+        throw error;
+      }
+      me.saving = false;
       me.state = 'done'; me.song = song; awake.off();
       onSaved(song, false);
       if (view().hidden) toast(`Your song “${name}” is ready in Songs.`, 5000); else render();
     } catch (e) {
       if (job !== me) return;
+      me.saving = false;
       me.state = 'error'; me.error = e.message || String(e); awake.off(); if (!view().hidden) render(); else toast(me.error, 5000);
     }
   }
