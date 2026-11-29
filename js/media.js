@@ -1,5 +1,5 @@
 // Real recordings of a version, loaded by the owner from his own phone and kept only on the device
-// (IndexedDB). Nothing here is uploaded. A file is matched to a version by its length.
+// (IndexedDB). Nothing here is uploaded. A known filename and the expected duration select an existing chart.
 
 const DB = 'oudcoach-media', STORE = 'files';
 function open() {
@@ -40,17 +40,10 @@ export function durationOf(blob) {
   });
 }
 
-// Which version of the song does this file belong to? Name first, then length.
+// A different performance can have the same length. Send unidentified files to transcription.
 export function matchVersion(song, file, duration) {
+  if (!Number.isFinite(duration)) return null;
   const base = (file.name || '').toLowerCase().replace(/\.[a-z0-9]+$/, '');
-  const byName = song.versions.find((v) => v.media && base.includes(v.media.file));
-  if (byName) return byName;
-  if (!isFinite(duration)) return null;
-  let best = null;
-  for (const v of song.versions) {
-    if (!v.media) continue;
-    const d = Math.abs(v.media.duration - duration);
-    if (d < 0.6 && (!best || d < best.d)) best = { v, d };
-  }
-  return best && best.v;
+  return song.versions.find(v => v.media && base === v.media.file.toLowerCase() &&
+    Math.abs(v.media.duration - duration) < 0.6) || null;
 }

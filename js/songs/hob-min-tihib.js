@@ -13,6 +13,7 @@ export default {
   artist: '',
   part: 'Main melody',
   maqam: 'Nahawand on Sol',
+  hiddenVersions: ['simple', 'tonos'],
   versions: [
   {
     id: 'player-1', name: 'Player 1', about: 'The whole melody, cleanly played: first time with the فا فا صول لا part, then the melody again to the end.',

@@ -12,6 +12,9 @@ One line each: what was decided or rejected, the date, why, and where the eviden
 Don't reopen a line without new evidence; if you do, add a new dated line below it instead of editing it.
 
 ## Product
+- 2026-11-29: **Simplify حب من تحب to Player 1 and Player 2.** Keep Simple and Tónos as archived chart data so
+  comparisons still run. When watching Real player, show its full note chart. An unidentified recording starts a
+  fresh transcription instead of taking the chart of a performance with a similar duration. Arabic UI is planned separately.
 - 2026-11-29: **Browser uploads use PESTO on unsettled note names**, with the harmonic sieve as a tiebreaker. The
   equal-weight fifth vote reduced agreement on the 22-second recording. The browser requires the same cached models
   online and offline, and the separate Three Witnesses rule still chooses the practice notes.

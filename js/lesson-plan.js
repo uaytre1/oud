@@ -9,6 +9,8 @@ export function notesForSection(notes, line) {
   return line === 'all' ? notes : notes.filter(n => join ? n.line === join || n.line === join + 1 : n.line === line);
 }
 
+export const practiceSpeeds = [0.4, 0.5, 0.6, 0.8, 1];
+
 export function planLesson({ song, version, pass, lines, get, warmup, hard, hasPractised }) {
   const learned = row => Boolean(row.time && (row.time.pass ?? row.time.score >= 70));
   const progress = Array.from({ length: lines }, (_, i) => get(i + 1));
@@ -33,10 +35,20 @@ export function planLesson({ song, version, pass, lines, get, warmup, hard, hasP
   } else if (row.slow === 3 && (!performance || performance.notes >= 80)) {
     add(goal, 'ear', line, 'Play it by ear', 'You know the notes. Try finding them after hearing the phrase.', 2);
   }
-  const timingNeedsHelp = performance && performance.timing < 70;
-  add(goal, 'time', line, 'Play your song in time', timingNeedsHelp
-    ? 'Start slower and work on landing with the beat.' : 'Put the notes and rhythm together.', 3);
-  if (timingNeedsHelp) items.at(-1).speed = performance.speed > 0.5 ? 0.5 : 0.4;
+  const lastSpeed = Number.isFinite(performance?.speed) ? performance.speed : 0.5;
+  const timingNeedsHelp = performance?.timing != null && performance.timing < 70;
+  const suggestedSpeed = timingNeedsHelp || shaky
+    ? practiceSpeeds.reduce((slower, speed) => speed < lastSpeed ? speed : slower, practiceSpeeds[0])
+    : performance && (performance.notes ?? 0) >= 80 && (performance.timing ?? 100) >= 70
+      ? practiceSpeeds.find(speed => speed > lastSpeed) ?? 1
+      : 0.5;
+  const target = `Line ${line} · ${Math.round(suggestedSpeed * 100)}% speed.`;
+  const reason = timingNeedsHelp
+    ? `${target} Focus on the beat. Last take: ${performance.timing}% on time.`
+    : shaky ? `${target} Focus on clean picks. Last take: ${performance.notes}% of notes right.`
+      : `${target} Put the notes and rhythm together.`;
+  add(goal, 'time', line, 'Play your song in time', reason, 3);
+  items.at(-1).speed = suggestedSpeed;
   const left = line > 1 && learned(progress[line - 2]) ? line - 1
     : line < lines && learned(progress[line]) ? line : 0;
   if (left) add(goal, 'time', 'join-' + left, 'Join the two lines', 'Keep playing through the change from one line to the next.', 2);

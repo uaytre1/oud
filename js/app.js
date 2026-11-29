@@ -14,7 +14,7 @@ import { createOudRecorder } from './record-oud.js';
 import { HOWTO, HOWTO_FOR } from './howto.js';
 import { startIcons } from './icons.js';
 import { createCoach } from './coach.js';
-import { joinedAfter, notesForSection, planLesson } from './lesson-plan.js';
+import { joinedAfter, notesForSection, planLesson, practiceSpeeds } from './lesson-plan.js';
 import { registerOffline, activateUpdate } from './offline.js';
 import { loadNoteCues, noteCue } from './note-cues.js';
 
@@ -47,16 +47,17 @@ const STEP_HINT = {
   time: 'Play each note as it reaches the gold line.'
 };
 const STEPS = ['listen', 'slow', 'time'];
-const TIME_SPEEDS = [0.4, 0.5, 0.6, 0.8, 1];   // 40% and 50% for a complete beginner (owner, 2026-11-23)
+const TIME_SPEEDS = practiceSpeeds;
 const fasterThan = (s) => TIME_SPEEDS.find((x) => x > s + 1e-6) || 1;
 const slowerThan = (s) => [...TIME_SPEEDS].reverse().find((x) => x < s - 1e-6) || TIME_SPEEDS[0];
 
 // ------------------------------------------------------------------ selection
 let song, version, pass, lineNo = 1, step = 'listen';
 let mainOnly = store.get('mainOnly2', true);
+const selectableVersions = s => s.versions.filter(v => !s.hiddenVersions?.includes(v.id));
 function pickVersion(s) {
-  const id = store.get('ver.' + s.id);
-  return s.versions.find((v) => v.id === id) || s.versions.find((v) => v.id === BEST[s.id]) || s.versions[0];
+  const id = store.get('ver.' + s.id), choices = selectableVersions(s);
+  return choices.find(v => v.id === id) || choices.find(v => v.id === BEST[s.id]) || choices[0];
 }
 function setSong(s) { song = s; store.set('song', s.id); version = pickVersion(s); setPass(); }
 function setVersion(v) { version = v; store.set('ver.' + song.id, v.id); setPass(); }
@@ -74,10 +75,10 @@ setSong(SONGS.find((s) => s.id === store.get('song')) || SONGS[0]);
 const lineCount = () => linesOf(pass.notes).length;
 const sectionNotes = () => notesForSection(pass.notes, lineNo);
 // every pick of the version (extras and repeats too), for playback that sounds like the real player
-function soundNotes() {
-  const full = buildPass(version.passes.find((p) => p.id === pass.id) || version.passes[0], false).notes;
-  return notesForSection(full, lineNo);
+function fullPassNotes() {
+  return buildPass(version.passes.find(p => p.id === pass.id)).notes;
 }
+const soundNotes = () => notesForSection(fullPassNotes(), lineNo);
 const lineLabel = (l = lineNo) => (joinedAfter(l) ? 'Join lines ' + joinedAfter(l) + '–' + (joinedAfter(l) + 1) : l === 'all' ? `Whole ${song.part.toLowerCase()}` : `Line ${l}`);
 
 // A heard pitch, named the way this song names it (so a right سي never shows as "سي♭").
@@ -258,7 +259,9 @@ function goalSong() {
 }
 function guideSession() {
   const session = store.get('guidedLesson');
-  return session?.date === dayKey() && Array.isArray(session.items) ? session : null;
+  if (session?.date !== dayKey() || !Array.isArray(session.items)) return null;
+  const goal = goalSong();
+  return session.items.some(item => item.song === goal.id && goal.hiddenVersions?.includes(item.version)) ? null : session;
 }
 function planForGoal() {
   const target = goalSong(), ver = pickVersion(target);
@@ -317,7 +320,7 @@ function openGuideStep(autoplay) {
   const session = guideSession(), item = session?.items[session.index];
   if (!item) { go('#/daily', true); return; }
   const target = item.song === 'hardnotes' ? coach.hard.build() : SONGS.find(s => s.id === item.song);
-  const chosen = target?.versions.find(v => v.id === item.version);
+  const chosen = target && selectableVersions(target).find(v => v.id === item.version);
   if (!chosen) {
     store.set('guidedLesson', { ...session, index: session.index + 1 });
     openGuideStep(autoplay); return;
@@ -426,9 +429,11 @@ function renderSong() {
   const mediaVer = primaryMediaVer(song);
   const realChipActive = !!(mediaVer && realMode && version.media);
   const rank = (v) => (v.id === BEST[song.id] ? 0 : v.id === 'original' ? 1 : 2);
-  const shown = song.versions.filter((v) => !v.more || v === version).sort((a, b) => rank(a) - rank(b));
+  const choices = selectableVersions(song);
+  const shown = choices.filter((v) => !v.more || v === version).sort((a, b) => rank(a) - rank(b));
+  vc.classList.toggle('short-list', !song.exercise && shown.length <= 2);
   const makeRealChip = () => {
-    const rb = el('button', 'vchip real-ver' + (realChipActive ? ' on' : ''), 'Real player <i>real oud</i>');
+    const rb = el('button', 'vchip real-ver' + (realChipActive ? ' on' : ''), 'Real player');
     rb.type = 'button';
     rb.addEventListener('click', async () => {
       if (!version.media) setVersion(mediaVer);
@@ -454,7 +459,7 @@ function renderSong() {
     if (mediaVer && !addedReal && v.id === BEST[song.id]) { vc.append(makeRealChip()); addedReal = true; }
   });
   if (mediaVer && !addedReal) vc.prepend(makeRealChip());
-  const hidden = song.versions.filter((v) => v.more && v !== version).length;
+  const hidden = choices.filter((v) => v.more && v !== version).length;
   if (hidden) { const m = el('button', 'vchip more', `+${hidden} more`); m.type = 'button'; m.addEventListener('click', openSettings); vc.append(m); }
   const seg = $('#passSeg'); seg.innerHTML = '';
   seg.hidden = version.passes.length < 2;
@@ -514,8 +519,8 @@ async function renderWatchEntry() {
   const ok = await hasSavedMedia(curS, curV);
   if (song !== curS || version !== curV) return;
   sub.textContent = ok
-    ? `Real player ✓ Live notes & neck move on top in exact time`
-    : `Load ${curV.media.file} — watch the player with live notes on top`;
+    ? `Hear the recording with its notes.`
+    : `Choose this player’s recording to watch with notes.`;
   b.onclick = () => {
     if (ok) { realMode = true; useRealInListen = true; store.set('realMode', true); store.set('useReal', true); go('#/lesson/all/listen'); }
     else { pendingWatch = true; toast(`Pick ${curV.media.file} from your files or photos.`, 4500); $('#realFile').click(); }
@@ -853,21 +858,27 @@ async function playPhrase(notes, speed, onEnd, sound = notes) {
   const isCurrent = () => location.hash === expected && pass === part && version === selectedVersion;
   if (mode && await real.load(mode)) {
     if (!isCurrent()) return;
-    real.playNotes(notes, speed, played => {
+    const chart = mode === 'player' ? fullPassNotes() : pass.notes;
+    real.playNotes(mode === 'player' ? notesForSection(chart, lineNo) : notes, speed, played => {
       if (!played && mode === 'oud' && isCurrent()) player.play(notes, speed, onEnd, sound);
       else onEnd?.(played);
-    });
+    }, chart);
   } else if (isCurrent()) player.play(notes, speed, onEnd, sound);
 }
 
 // ---- step 1: listen
 async function lessonListen() {
-  const notes = sectionNotes();
+  const mode = playbackMode(), expected = location.hash, selected = pass;
+  const available = await hasSavedMedia();
+  if (mode) await real.load(mode);
+  if (location.hash !== expected || pass !== selected || mode !== playbackMode() || step !== 'listen' || $('#lesson').hidden) return;
+  const showReal = available && mode === 'player';
+  const notes = showReal ? soundNotes() : sectionNotes();
   renderStrip(groupsOf(notes));
   const nxt0 = groupsOf(notes.slice(1).filter((m) => !m.grace)).slice(0, 3);
   showBig(notes[0], nxt0);
   setRealHud(notes[0], nxt0);
-  const ownerSound = $('#myOudBtn'), mode = playbackMode(), expected = location.hash;
+  const ownerSound = $('#myOudBtn');
   ownerSound.hidden = !computerComparison();
   ownerSound.textContent = mode === 'oud' ? 'My oud: on' : 'My oud: off';
   ownerSound.classList.toggle('on', mode === 'oud');
@@ -879,10 +890,6 @@ async function lessonListen() {
     store.set('realMode', false); store.set('useReal', false);
     stopEverything(); renderLesson();
   };
-  const available = await hasSavedMedia();
-  if (mode) await real.load(mode);
-  if (location.hash !== expected || step !== 'listen' || $('#lesson').hidden) return;
-  const showReal = available && mode === 'player';
   $('#realStage').hidden = !showReal;
   $('#lesson').classList.toggle('has-real', showReal);
   $('#big').hidden = false;   // keep the wood neck visible in sync under the video
@@ -916,7 +923,7 @@ async function lessonListen() {
       if (listenLoopOn() && stillHere()) listen();
       else idle();
     };
-    playPhrase(notes, listenSpeed, done, soundNotes());
+    playPhrase(sectionNotes(), listenSpeed, done, soundNotes());
   };
   idle();
   if (lessonListen.auto === location.hash && currentGuideItem()) {
@@ -1048,11 +1055,12 @@ const real = {
     return this.loaded;
   },
   forget() { this.key = null; },
-  playNotes(notes, speed, onEnd) {
+  playNotes(notes, speed, onEnd, chart = pass.notes) {
     player.stop(); this.stop();
-    const s0 = this.start(), last = notes[notes.length - 1], nxt = pass.notes[last.i + 1];
+    const s0 = this.start(), last = notes[notes.length - 1];
+    const nxt = chart[last.i + 1];
     const a = s0 + notes[0].t - 0.3;
-    const b = this.mode === 'oud' ? (nxt ? s0 + nxt.t : Infinity) : s0 + (nxt ? nxt.t : pass.end) + 0.1;
+    const b = nxt ? s0 + nxt.t : this.mode === 'oud' ? Infinity : s0 + pass.end + 0.1;
     const v = this.el;
     v.playbackRate = speed; v.preservesPitch = true; v.webkitPreservesPitch = true;
     try { v.currentTime = Math.max(0, a); } catch (_) {}
@@ -1066,7 +1074,11 @@ const real = {
       if (gen !== this.gen) return;
       if (v.paused) { done(); return; }
       const tt = v.currentTime - s0;
-      let cur = null; for (const n of notes) if (n.t <= tt + 0.02) cur = n;
+      let cur = null;
+      for (const n of notes) {
+        if (n.t > tt) break;
+        cur = n;
+      }
       if (cur) showNow(cur, notes);
       if (v.currentTime >= b) { done(); return; }
       this.raf = requestAnimationFrame(tick);
@@ -1714,7 +1726,8 @@ function openSettings() {
     });
     return b;
   };
-  song.versions.filter((v) => !v.more).forEach((v) => {
+  const choices = selectableVersions(song);
+  choices.filter((v) => !v.more).forEach((v) => {
     list.append(row(v));
     if (mediaVer && v.id === BEST[song.id]) {
       const rb = el('button', 'ver-row' + (realRowActive ? ' on' : ''), '<b>Real player</b><span class="tag real">real oud + notes</span><small>Practise to the real player’s recording with live Arabic notes and finger places shown on top.</small>');
@@ -1730,7 +1743,7 @@ function openSettings() {
       list.append(rb);
     }
   });
-  const more = song.versions.filter((v) => v.more);
+  const more = choices.filter((v) => v.more);
   if (more.length) {
     const d = el('details', 'more-vers'); d.open = more.includes(version);
     d.append(el('summary', '', `More versions (${more.length})`));
@@ -1777,7 +1790,12 @@ $('#realFile').addEventListener('change', async (e) => {
       if (mv) { targetSong = s; v = mv; break; }
     }
   }
-  if (!v) { pendingWatch = false; toast("This file doesn't match a song version's length or name."); return; }
+  if (!v) {
+    pendingWatch = false;
+    go('#/upload');
+    upload.start(f);
+    return;
+  }
   const ok = await mediaStore.put(`${targetSong.id}:${v.id}`, f, f.name);
   if (v.media && v.media.file) await mediaStore.put(`file:${v.media.file}`, f, f.name);
   if (!ok) { pendingWatch = false; toast('Could not save the file on this phone (storage full or private mode).'); return; }
@@ -2014,7 +2032,7 @@ const path = createPath({ $, el, store, prog, pickVersion, go, toast, howto: (id
   openLesson: (sid, vid, need) => {
     const target = SONGS.find(s => s.id === sid);
     setSong(target);
-    const v = vid && target.versions.find(v => v.id === vid);
+    const v = vid && selectableVersions(target).find(v => v.id === vid);
     if (v) setVersion(v);
     if (!v && target.exercise && !target.homeSong) { go('#/song'); return; }
     setPass(version.passes[0].id);

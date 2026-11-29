@@ -175,8 +175,8 @@ were NOT reviewed in that pass: do them first.
   outline on the dark cards.
 - [ ] **Sharing polish:** check there is a home-screen icon, a page title/description and a link preview image
   (`index.html` head); add a short "what this is" line for someone opening the link cold.
-- [ ] **English only.** People he shares with may want an Arabic interface: at least keep all UI strings in one
-  place so a translation is possible.
+- [ ] **Arabic interface, later.** A beginner trying the shared site has limited English. Translate onboarding, Songs,
+  Today’s Lesson and Listen / Slowly / In time first. Check right-to-left layout and keep the Arabic note names.
 - [x] (2026-11-27, local branch claude/ui, waits for the owner) **Mixed icon styles remain:** home uses line icons, buttons still use emoji (🎤 ▶ ■ ↗ ⚙︎). Pick one style.
 
 ### Done recently (for orientation)
@@ -246,6 +246,14 @@ and played back with a synthetic string sound. Plan:
 - [ ] Easy suggestions with published note sheets: Abadi Al Johar — نساي، سكة طويلة; Khaled Abdulrahman — يوم كنتي
 Written notes for these could not be read online (sites blocked or no notes). Each gets added with real
 timing once the owner sends a video of someone playing it.
+
+- [ ] **حب من تحب Real player**: complete the Player 1 second-pass recheck. The private draft omits two unconfirmed
+  لا labels at 5.201 and 10.844 s, scores 85/90 at 5 dB and 90/90 at 3.5 dB, and still has an unclear closing pick
+  at 15.85 s. Verify the ending by ear and run the normal strict gate before replacing the chart.
+- [ ] **Shared recording sources**: the site has reached an outside tester. Confirm shareable performances before a
+  follow-up release of bundled Real player recordings. Private My songs imports remain available.
+- [ ] **Upload accuracy experiment**: the cached vote replay suggests removing the spectral tiebreak from note naming
+  may improve Mac agreement. Check the acoustic gate and an unseen recording before changing the live weights.
 
 ## 2. Create a song from an uploaded recording (owner, 2026-11-29: wants it as a feature; pilot v2 works on Mac, see the log 2026-11-29)
 **His plucks: live in Listen 2026-11-29.7.** CREPE and PESTO run in the browser in 2026-11-29.9. (see `docs/memory/songs-and-audio/upload-in-app.md`).

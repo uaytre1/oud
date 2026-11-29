@@ -51,8 +51,12 @@ Melody/decoration marks were re-set from this agreement (method in `docs/memory/
 |---|---|---|---|
 | Player 1 (best) | performance video, offset −3.00 | hob-min-tihib-player-1 / p1 0.702, p2 20.933 | whole video. First time: 19 lines (sheet lines 1–13, then the فا فا صول لا part, lines 14–19). Second time: 14 lines (sheet 1–13 with his variations, short ending on ري). All 43 Tónos notes found in each |
 | Player 2 | another player's video, offset +0.52 | hob-min-tihib-player-2 / p1 0.749, p2 9.334 | plays sheet lines 1–9, then 1–11, at a very even pace with low open-string picks between groups; all sheet notes found |
-| Simple | Player 1's first time without decorations | none | made by `js/library.js` |
-| Tónos | published sheet | none | sheet lines 1–13 only |
+| Simple (hidden in the local UI update) | Player 1's first time without decorations | none | generated benchmark retained |
+| Tónos (hidden in the local UI update) | published sheet | none | archived sheet lines 1–13 |
+- Recheck on 2026-11-29, using the exact bundled recording: Player 1 first pass 105/111 with strict PASS at 5 dB;
+  second pass 85/92, strict FAIL. At 3.5 dB the second pass was 90/92. The private candidate omits two labels the
+  witnesses could not confirm (لا at pass seconds 5.201 and 10.844): 85/90 at 5 dB, 90/90 at 3.5 dB. The strong
+  event at 15.85 s and the closing sound need ear review. The built-in chart stays as measured in November 22.
 - The part after "صول فا" (فا فا صول لا …, re-measured 2026-11-22) uses low مي at 51.3 (half-flat, key `mi`): it moves
   to Bayati on Re. The high مي in the first part is Mi♭ (63.1). The sheet does not cover this part; its lines are
   one bar each, split after the long لا / مي / ري.

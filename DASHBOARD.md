@@ -13,6 +13,11 @@ Last update: 2026-11-29, Codex. Release: **2026-11-29.9**.
 - You preferred B’s natural ringing and heard airiness in the isolated comparison. The private page now includes quieter alternate recordings of دو, صول and سي.
 - The live site serves the instant loop, mic reconnect, Say notes and ringing-repeat fixes. You confirmed these fixes on your iPad.
 
+## Local song and lesson update
+- حب من تحب shows Player 1 and Player 2. Real player follows the selected performance’s full chart, and a different
+  recording gets its own transcription. Today’s Lesson suggests a speed and explains the skill to work on.
+- The second half of Player 1 still needs its closing pick checked. Arabic is a follow-up for beginners trying the shared site.
+
 ## Waiting on you (reminders)
 - [ ] **Try "Make a song from a recording"** under Songs on your iPhone or iPad. Check whether it reads a video from Photos and whether the generated notes follow the player.
 - [ ] **Upload more recordings of أحب الليل** (you said you will): more players / takes, so the song can be fixed.

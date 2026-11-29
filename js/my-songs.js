@@ -153,5 +153,5 @@ export function createUpload({ $, el, go, toast, awake, onSaved, NOTES }) {
     }
   }
   $('#upFile').addEventListener('change', (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) start(f); });
-  return { render, busy: () => !!job && job.state === 'work' };
+  return { render, start, busy: () => !!job && job.state === 'work' };
 }
