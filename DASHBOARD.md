@@ -40,6 +40,7 @@ Personal development tools stay available. Public launch ideas are saved in the 
 
 ## Received from you
 - 2026-11-28: 88 takes in the private archive. Codex analysed playing patterns and screened the takes for isolated plucks. One candidate was recovered and failed the sample-quality check.
+- A private listening page has ten normal-speed excerpts with the original, previous and candidate playback. It includes the two finger drills that still need checking.
 
 ## Practice and audio update (2026-11-29)
 - The owner reported microphone interruptions and silent notes again on iPad. The app retries an interrupted mic once and plays bundled spoken names. “I hear” holds a stable note through brief pitch changes.

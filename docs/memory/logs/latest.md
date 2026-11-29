@@ -7,6 +7,10 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-29 [codex] Made ten private upload listening samples
+- Normal-speed original, previous and candidate tracks. Verified 35 MP3s and same-position switching in Chromium. No app changes.
+- Next: finish the owner-take accuracy checks.
+
 ## 2026-11-29 [codex] Reviewed future direction
 - Read both uploads. Saved questions and review in private planning. Checked links. No app changes.
 - Next: clean upload checks.
