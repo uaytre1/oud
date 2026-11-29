@@ -284,3 +284,10 @@ for the owner: name a half-step-off player by the sounding pitch (now) or by the
   and start matches (99.1%, 97.9%, 98.3%). The first original MP4 imported online in Chromium, the second offline,
   and both played with the app's oud samples. Guided practice and Tap to update passed. Physical iPhone untested.
 
+## Only maqams the app can name; tuning up to 1 half step (Claude, 2026-11-30, LOCAL, not pushed: owner's ear first)
+Owner on video 2: "notes sounds wrong". Checked: his pluck bank is right (all 75 plucks within 0.3 of their label);
+.15's tuning limit did not cause it (the build before gave the same). Cause: the player is about a half step down, so
+it came out "Bayati on دو#", whose دو# and ري½# have no app key: those notes were dropped or replaced. Fix: the maqam
+search skips scales with a note the app cannot name, and TUNE_MAX is 1.0. Video 2: Bayati on ري, offset -0.91, 262
+notes (was 196). Exact answer key 95.3% (same), his takes 75.0% (same), found 93.2% (was 92.4%).
+
