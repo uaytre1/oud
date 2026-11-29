@@ -521,7 +521,9 @@ function recheckUnconfirmedPairs(A, y, env, picks, appKeys) {
     const [f, w] = A.peaks(t, gap);
     if (f.length < 2) return null;
     const ranked = candidates.map(c => ({ ...c, score: sieve(f, w, c.hz) })).sort((a, b) => b.score - a.score);
-    return { ...ranked[0], margin: ranked[0].score - (ranked[1]?.score ?? ranked[0].score) };
+    const best = ranked[0];
+    const other = ranked.slice(1).find(c => Math.abs(c.midi + 12 - best.midi) > 0.3);
+    return { ...best, margin: best.score - (ranked[1]?.score ?? best.score), octaveMargin: best.score - (other?.score ?? best.score) };
   };
   const recovered = [];
   let renamed = 0;
@@ -531,15 +533,21 @@ function recheckUnconfirmedPairs(A, y, env, picks, appKeys) {
     while (next < picks.length && picks[next].t <= t) next++;
     const previous = picks[next - 1];
     const since = t - (previous?.t ?? -Infinity), gap = (picks[next]?.t ?? t + 0.3) - t;
-    if (!previous || previous.confirmed || since < 0.055 || since > 0.09 || gap < 0.065) continue;
+    const short = since >= 0.035 && since <= 0.05;
+    if (!previous || (!short && (previous.confirmed || since < 0.055)) || since > 0.09 || gap < 0.065) continue;
     if (t - (recovered.at(-1)?.t ?? -Infinity) < 0.055) continue;
     const later = rank(t, gap);
-    if (!later || later.midi < 41 || later.score < 0.35 || later.margin < 0.17) continue;
+    if (!later || later.midi < 41 || later.score < 0.35) continue;
     const laterPitch = hz2m(A.pyinF0(t, gap)) - A.off;
     const direct = Math.abs(laterPitch - later.midi) <= 0.25 && A.rise(later.hz, t, gap) >= 5;
     const upperOctave = Math.abs(laterPitch + 12 - later.midi) <= 0.25 && later.score >= 0.45 &&
       powerGrowth(pickPower(y, t - 0.026, t - 0.012)[1], pickPower(y, t + 0.004, t + 0.018)[1]) >= 5;
-    if (!direct && !upperOctave) continue;
+    if (short) {
+      // When the second pick dominates the wide pitch window, pYIN may
+      // follow its lower octave. Verify both attacks before splitting it.
+      if (previous.key !== later.key || !(Math.abs(laterPitch + 12 - later.midi) <= 0.25) || later.octaveMargin < 0.17 ||
+          A.rise(later.hz, t, gap) < 8 || A.rise(later.hz / 2, t, gap) >= 5) continue;
+    } else if (later.margin < 0.17 || (!direct && !upperOctave)) continue;
     const early = rank(previous.t, since);
     const earlyPitch = hz2m(A.pyinF0(previous.t, since)) - A.off;
     if (!early || early.key === later.key || !(Math.abs(earlyPitch - early.midi) <= 0.25) ||
@@ -659,7 +667,7 @@ function crepeWindow(M, y16, cache, o, nxt, a = 0.025, b = 0.15, minc = 0.3) {
 // neighbour and lost).
 let VOTE_SIEVE = true; export const setVoteSieve = (v) => { VOTE_SIEVE = v; };
 export const PREF = ['doLL', 'reLL', 'miBLL', 'miLL', 'faL', 'faHSL', 'solL', 'laBL', 'laL', 'siL', 'siLN', 'doL', 're', 'miB', 'mi', 'miN',
-  'fa', 'faHS', 'faS', 'sol', 'laB', 'laHF', 'la', 'si', 'siN', 'do', 'reH', 'miH', 'miNH', 'faH', 'laBH', 'laH'];
+  'fa', 'faHS', 'faS', 'sol', 'laB', 'laHF', 'la', 'si', 'siN', 'do', 'reH', 'miH', 'miNH', 'faH', 'laBH', 'laH', 'doSL', 'doS', 'reHFL', 'reHF', 'reHSL', 'reHS'];
 export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null, crepe = null, pesto = null } = {}) {
   const CM = crepe && y16 ? crepeModel(crepe) : null, ccache = new Map();
   const t0 = Date.now();
@@ -772,6 +780,17 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
   // to the app's keys (import_to_song.py key_of: the nearest key within 0.3 half step, in PREF order)
   const keyOf = (m) => { let best = null; for (const k of PREF) if (appKeys[k] && Math.abs(appKeys[k].midi - m) <= 0.3 && (!best || Math.abs(appKeys[k].midi - m) < Math.abs(appKeys[best].midi - m))) best = k; return best; };
   const scale = new Set(km.map(keyOf));
+  const attackPitches = [...new Set(PREF.filter(k => appKeys[k]).map(k => appKeys[k].midi))];
+  const supportedAttack = (key, t, gap) => {
+    if (!key || gap < 0.10) return false;
+    const midi = appKeys[key].midi;
+    if (midi < 41) return false;
+    const [f, weights] = A.peaks(t, gap);
+    if (f.length < 2) return false;
+    const score = sieve(f, weights, m2hz(midi + off));
+    return score >= 0.25 && attackPitches.every(m => m === midi || sieve(f, weights, m2hz(m + off)) <= score - 0.12) &&
+      A.nearAttackRise(midi, t, gap) >= 5;
+  };
   const D = ts.map((t, i) => {
     const { midi, who, crepePitch, pestoEstimate } = names[i];
     const pitch = wp.m[i] - off;
@@ -788,7 +807,10 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
       if (Math.abs(crepePitch - off - target) <= 0.25 && Math.abs(pestoEstimate - off - target) <= 0.25 &&
           Math.abs(pitch + 12 - target) <= 0.25) outside.push({ key: neural, midi: target, octave: true });
     }
-    return { t, key: keyOf(midi), template: keyOf(who.template), outside };
+    const measured = candidate && wp.c[i] >= 0.5 && Math.abs(appKeys[candidate].midi - pitch) <= 0.2 ? candidate : null;
+    const gap = (ts[i + 1] ?? t + 0.3) - t;
+    const key = keyOf(midi) ?? (supportedAttack(measured, t, gap) ? measured : null);
+    return { t, key, template: keyOf(who.template), outside, measured };
   }).filter((d) => d.key);
   if (!D.length) throw new Error('No notes on the oud found in this recording.');
   progress(0.6, 'Checking each note (Three Witnesses)');
@@ -803,6 +825,10 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
     if (w.outside) {
       corrected++;
       return { t: d.t, ...w.outside };
+    }
+    if (d.measured && Math.abs(appKeys[d.measured].midi - appKeys[key].midi) >= 0.35 && supportedAttack(d.measured, d.t, wn[i].g)) {
+      corrected++;
+      return { t: d.t, key: d.measured, confirmed: false };
     }
     // Recheck uncertain names against newly sounding harmonics. Do not replace an
     // attack that the original pitch already explains or move any pick times.

@@ -267,3 +267,20 @@ pilots 99.1 / 97.9 / 98.3% of note starts, same maqam. Video 2 (63 s): the playe
 TUNE_MAX gives "Bayati on دو#" with sharp names (فا#, مي♮, لا♭): correct pitches but unfamiliar names. Open question
 for the owner: name a half-step-off player by the sounding pitch (now) or by the usual maqam (Bayati on ري)?
 
+## Keep measured picks in their original scale (2026-11-30.1)
+
+- Add the six missing app positions for C-sharp and the two quarter tones next to D. Keep the live tuning
+  limit and each recording's estimated maqam and tuning. Unavailable keys had discarded 19 first-pass starts in
+  the first video and 66 in the second. Both are down to one with the new positions.
+- A supported pitch can replace the first name if the measured pitch is close to its app key and harmonics from
+  the new attack support it. A separate check splits a rapid pair when the first pitch is measured before the
+  second attack and the second note's upper pitch has a stronger new attack than its lower octave.
+- Exact key: 326/337 (96.7%), up from 321/337, with all seven recordings at least as good, 329 starts found and
+  four unmatched starts. Four fingers reached 20/20, up from 16/20. Hob Eih reached 39/43, up from 38/43.
+- The independent waveform checks on the owner's two complete sources recognized 181/191 and 243/261 picks,
+  up from 164/174 and 181/196. Clear missing attacks fell from 8 to 2 and from 22 to 1. Both outputs remain
+  below the strict catalog gate and are listening drafts. The original decoded audio is kept for review.
+- The 36 labeled takes matched 101/132 notes (76.5%), with 123 starts found. All three pilots kept the same maqam
+  and start matches (99.1%, 97.9%, 98.3%). The first original MP4 imported online in Chromium, the second offline,
+  and both played with the app's oud samples. Guided practice and Tap to update passed. Physical iPhone untested.
+

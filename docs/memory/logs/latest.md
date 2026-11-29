@@ -7,6 +7,12 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-30 [codex] Preserved missing upload pitches (2026-11-30.1)
+- Exact key 321/337 → 326/337. Four fingers 20/20 and Hob Eih 39/43. The 36 takes scored 101/132 and pilot starts and maqam stayed the same. New attack and rapid-pair checks use the same recording and its tuning.
+- The two reported full videos imported in Chromium online and offline and played their generated drafts. Browser acoustic matches 180/192 and 243/261. Some pitches still need reviewing. Physical iPhone untested.
+- Slowly 3× each reached 63/63, 26/26 and 95/95. Player 1 used a fresh main-only plain render. The archived version recorded 1, 2 and 1 mistakes. Offline update and guided practice passed.
+- Next: compare the remaining flags in both videos against the recording and verify iPhone Photos on a physical device. Background cleanup remains separate.
+
 ## 2026-11-29 [codex] Made ten private upload listening samples
 - Normal-speed original, previous and candidate tracks. Verified 35 MP3s and same-position switching in Chromium. No app changes.
 - Next: finish the owner-take accuracy checks.
@@ -97,13 +103,3 @@ another agent's entry; add a correction line. Keep entries short; older entries 
 - In حب إيه, the owner confirmed the input and updated practice playback sounded correct. The live practice playback
   missed the opening دو. The private MP3 uses the same pluck bank for both practice renders. No deploy.
 - Next: keep this excerpt as an upload regression check and compare the reported iPhone clip when available.
-
-## 2026-11-29 [codex] Checked clean upload accuracy (local)
-- The reported iPhone failure was a different, clean recording. Left noise processing out. The importer can validate
-  a pitch that appears once, preserves well-supported pitch ties, and offers review over the original recording.
-- Three known clean passages matched 117/122 names and timings and 119/122 onsets within 60 ms. Verified practice
-  matches rose 70 → 72. One prior recording gained a practice note and another gained three Mac pitch matches.
-  Original-audio scores for all three full prior charts were unchanged.
-- Cancel/retry, online/offline parity, original playback, offline MOV, guided flow and storage across updates passed
-  in Chromium. The exact reported clip, physical iPhone and the release regression set were not tested. No deploy.
-- Next: compare the reported clean recording on the owner's phone before enabling any noise processing.

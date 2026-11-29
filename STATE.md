@@ -4,7 +4,9 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-11-29.13
+## Current Build 2026-11-30.1
+- The importer represents C-sharp and the quarter tones around D, so it can keep previously dropped notes at the recording's tuning. A separate attack check can correct a wrong name or split a close pair.
+- The upload analyzer limits tuning correction and rechecks unsupported very low notes before labeling them an octave up.
 - Uploads can keep an acoustic pitch outside the estimated maqam and separate a very fast pair that was read as one note. Held-out solo, repeat and echo charts stayed stable in local tests.
 - Uploads leave a pick unnamed when both pitch checks disagree and the written pitch lacks attack evidence. The pick time stays in the draft. This clean-pitch work comes before upload-only noise and singing detection.
 - Both recording paths check repeated same-pitch plucks against the recording. Upload is at the top of Songs and **Check with your recording** compares the draft with its source. The Mac catalog launcher creates a private strict Mirror review.
@@ -21,7 +23,7 @@
 - Keep the private Mirror review page and Mark this spot for the owner’s feedback.
 
 ## Next
-- Local .14 matches all 12 notes without extras in three verified owner excerpts. The faster real run and two finger drills still need review. Finish the owner's recording checks and a physical iPhone trial before release.
+- Exact key 326/337. The two full videos import and play online and offline in browser tests. Review their remaining pitch and pick errors and check the importer on a physical iPhone.
 - Improve live pluck hearing after upload accuracy. Keep live scoring changes and noise processing separate.
 - Clearer controls and first-visit guidance follow the upload accuracy work. Public launch plans are parked in the private planning folder.
 - Recheck the new offline release on physical iPad and iPhone. Learn from the reported spot if the ringing echo returns.

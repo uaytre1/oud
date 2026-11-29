@@ -4,6 +4,12 @@
 // Fingers follow the usual oud rule (owner, 2026-11-23: "فا is third string, second finger"): a whole step above the
 // open string = finger 1, three half steps = finger 2 (فا on ري, سي♭ on صول, دو on لا), five = finger 4.
 export const NOTES = {
+  doSL: { ar: 'دو♯', name: 'Do♯ (low)', midi: 49, string: 4, finger: 3 },
+  doS: { ar: 'دو♯', name: 'Do♯', midi: 61, string: 1, finger: 1 },
+  reHFL: { ar: 'ري½♭', name: 'Re half-flat', midi: 49.5, string: 4, finger: 4 },
+  reHF: { ar: 'ري½♭', name: 'Re half-flat (high)', midi: 61.5, string: 1, finger: 1 },
+  reHSL: { ar: 'ري½♯', name: 'Re half-sharp', midi: 50.5, string: 3, finger: 1 },
+  reHS: { ar: 'ري½♯', name: 'Re half-sharp (high)', midi: 62.5, string: 1, finger: 2 },
   si:  { ar: 'سي',  name: 'Si♭', midi: 58,   string: 2, finger: 2 },
   do:  { ar: 'دو',  name: 'Do',  midi: 60,   string: 1, finger: 0 },
   la:  { ar: 'لا',  name: 'La',  midi: 57,   string: 2, finger: 1 },
