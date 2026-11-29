@@ -1,9 +1,12 @@
 # Render detected (imported) notes with Codex's strict pluck bank (render_balanced.py's bank format).
 # Each note: the bank pluck with the nearest pitch (same string first), shifted to the note's exact pitch (the player's
 # tuning); notes under the bank's range use the low-fa pluck shifted. Owner's ringing rule (oud-sound.md): a note rings
-# until the SAME string is plucked again (cut in 15 ms). usage: render_import.py <bank dir> <notes.json> <low-fa.wav> <out.wav>
+# until the SAME string is plucked again (cut in 15 ms). usage: render_import.py <bank dir> <notes.json> <low-fa.wav> <out.wav> [--clean]
+# --clean (owner 2026-11-29: "each pluck sounds different ... a cleaner version"): one take per pitch and string (no
+# round-robin), every note at the same loudness (first 200 ms), the nearest pitch on any string if the same string
+# would need more than one half step of shifting.
 import sys, json, numpy as np, soundfile as sf, librosa
-bank_dir, nj, lowfa, out = sys.argv[1:5]
+bank_dir, nj, lowfa, out = sys.argv[1:5]; CLEAN = '--clean' in sys.argv
 bank, rate = sf.read(bank_dir + '/plucks.wav'); bank = bank if bank.ndim == 1 else bank[:, 0]
 S = json.load(open(bank_dir + '/plucks.json'))['samples']
 lf, lr = sf.read(lowfa); lf = lf if lf.ndim == 1 else lf[:, 0]; lf = librosa.resample(lf, orig_sr=lr, target_sr=rate) if lr != rate else lf
@@ -16,11 +19,13 @@ for n, a, c in zip(N, starts, choke):
     m = n['midi']
     if m < min(r['pitch'] for r in S) - 2: clip, src = lf, 41.0
     else:
-        r = min(S, key=lambda r: (abs(r['pitch'] - m) > 2.5, r['course'] != n['string'], abs(r['pitch'] - m)))
+        r = min(S, key=lambda r: ((abs(r['pitch'] - m) > 1.05) if CLEAN else (abs(r['pitch'] - m) > 2.5), r['course'] != n['string'], abs(r['pitch'] - m)))
         k = (r['pitch'], r['course']); pool = [q for q in S if (q['pitch'], q['course']) == k]
-        r = pool[cnt.get(k, 0) % len(pool)]; cnt[k] = cnt.get(k, 0) + 1
+        r = (max(pool, key=lambda q: q.get('harmonics_after_db', 0)) if CLEAN else pool[cnt.get(k, 0) % len(pool)]); cnt[k] = cnt.get(k, 0) + 1
         clip, src = bank[r['offset']:r['offset'] + r['frames']], r['pitch']
     if abs(m - src) > 0.02: clip = librosa.resample(clip, orig_sr=rate, target_sr=rate * 2 ** ((src - m) / 12))
+    if CLEAN:   # same loudness for every note (the bank's level, first 200 ms)
+        lv = np.sqrt(np.mean(clip[:int(.2 * rate)] ** 2)) + 1e-9; clip = clip * (S[0]['weighted_rms'] / lv)
     if c is not None and len(clip) > c - a:
         e = c - a; st = min(len(clip), e + int(.015 * rate)); clip = clip[:st].copy(); clip[e:] *= np.linspace(1, 0, st - e)
     mix[a:a + len(clip)] += clip; tail = max(tail, a + len(clip))
