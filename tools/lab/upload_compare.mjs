@@ -33,7 +33,8 @@ P.notes.forEach((n) => { const t = P.start + n[0]; let j = -1, d = 0.03; web.for
 const out = { recording: dir.split('/').slice(-2).join('/'), seconds: +secs.toFixed(1), maqam: r.maqam, macMaqam: P.maqam, sameMaqam: r.maqam === P.maqam,
   fits: r.fits, offset: r.offset, macOffset: P.offset_semitones, macNotes: mac.length, webNotes: web.length,
   startsMatched: `${hit}/${mac.length} = ${(100 * hit / mac.length).toFixed(1)}%`, webMatched: `${back}/${web.length}`,
-  samePitch: `${samePitch}/${both} = ${(100 * samePitch / both).toFixed(1)}%`, confirmed: r.confirmed, lowHeardOnly: r.lowHeardOnly, crepeFrames: r.crepeFrames, pestoFrames: r.pestoFrames };
+  samePitch: `${samePitch}/${both} = ${(100 * samePitch / both).toFixed(1)}%`, corrected: r.corrected, recovered: r.recovered,
+  confirmed: r.confirmed, lowHeardOnly: r.lowHeardOnly, crepeFrames: r.crepeFrames, pestoFrames: r.pestoFrames };
 if (itsDir && fs.existsSync(path.join(itsDir, 'version.js.txt'))) {
   // flags against tools/lab/import_to_song.py (main = confirmed by Three Witnesses on the Mac)
   const js = fs.readFileSync(path.join(itsDir, 'version.js.txt'), 'utf8'), st = +js.match(/p1: ([\d.]+)/)[1];

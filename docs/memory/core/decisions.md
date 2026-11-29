@@ -12,6 +12,10 @@ One line each: what was decided or rejected, the date, why, and where the eviden
 Don't reopen a line without new evidence; if you do, add a new dated line below it instead of editing it.
 
 ## Product
+- 2026-11-29: **Recheck uploaded notes against their original attacks before saving.** Keep verified picks, fix weak
+  labels only with stronger acoustic evidence, and recover fast peaks only when the new pitch has corroboration.
+  Score against known charts and the original audio as well as the Mac output. The owner's confirmed حب إيه demo
+  is a reference case. Reprocessing an upload creates a new song, preserving the old one and its progress.
 - 2026-11-29: **Prioritize clean recording imports before adding noise processing.** The owner reported wrong and
   missing notes and timing problems on a separate clean iPhone recording. Compare changes against known clean
   passages and the original waveform. Blanket removal of the pitch tiebreak improved Mac agreement but lost

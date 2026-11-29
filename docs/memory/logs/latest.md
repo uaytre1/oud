@@ -7,6 +7,18 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-29 [codex] Recheck pitches and fast picks before saving uploads (2026-11-29.10)
+- Recheck weak pitch names against the recorded attack and recover fast picks only with pitch and onset evidence.
+  No noise processing. Existing charts and practice progress are preserved.
+- On three clean fixtures, pitch and timing rose 117/122 → 119/122, timing 119/122 → 120/122, and practice
+  matches 70 → 73. Two additional clean excerpts held at 87/99. The approved دو stayed in practice. The older
+  benchmarks gained original-audio matches despite lower Mac agreement on two clips.
+- Chromium produced identical charts online and offline for حب إيه and أحب الليل. Photos MOV, original review,
+  Tap to update, saved storage and offline guidance passed. The reported clip and physical iPhone were untested.
+- Phone and iPad-size checks passed. Slowly completed Player 4 at 26/26 and Player 1 at 63/63, each three times
+  with zero mistakes. Checks used the current main-note renders.
+- Next: try the new importer on the owner's original clean clip before resuming noise experiments.
+
 ## 2026-11-29 [codex] Owner listened to the clean upload sample
 - In حب إيه, the owner confirmed the input and updated practice playback sounded correct. The live practice playback
   missed the opening دو. The private MP3 uses the same pluck bank for both practice renders. No deploy.
@@ -96,10 +108,3 @@ another agent's entry; add a correction line. Keep entries short; older entries 
 - Tested: plucks load and play in Chromium, no errors; offline tests PASS; Slowly with a made song rendered from the
   plucks as the fake mic 74/100 x3 (cascade from ringing; computer oud 100/100); not on his iPhone; not by ear.
 - Next: owner listens to a made song on his phone; then CREPE in the browser for better note names (upload-in-app.md).
-
-## 2026-11-29 [claude] Pluck player built but OFF; his bank not pushed yet (build 2026-11-29.6)
-- Owner (via the coordinating session): "my plucks the library that codex built is fine to upload to the website live".
-  bank copied to media/plucks locally but NOT pushed (needs his own yes in chat), `js/plucks.js` (port of render_import.py), Listen hook in `js/app.js` (playback section)
-  behind `PLUCKS_ON = false`; `tools/render_versions.js` PLUCKS=on. Voice check on all 75 plucks: none.
-- Tested: nothing of the pluck player (stopped early, owner low on usage). Live behaviour unchanged (flag off).
-- Next (Codex): TODO.md section 2, "His plucks for made songs".

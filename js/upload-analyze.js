@@ -387,7 +387,7 @@ function sieve(f, w, F) {
   for (let k = 1; k <= 6; k++) if (k * F >= 70 && k * F <= 5000 && !f.some((x, i) => Math.abs(cents(x, k * F)) < 30 && wn[i] > 0.03)) empty++;
   return match(0) - match(0.5) - 0.05 * empty;
 }
-// notes: [{t, g, key, midi}] -> per note {sieve, pyin, rise}
+// notes: [{t, g, key, midi}] -> per note {sieve, pyin, rise, originalRise}
 function witnesses(A, notes, onStep) {
   const hzK = (m) => m2hz(m + A.off);
   const PK = notes.map((n) => A.peaks(n.t, n.g)), PY = notes.map((n, i) => { onStep && onStep(i / notes.length / 2); return A.pyinF0(n.t, n.g); });
@@ -411,8 +411,36 @@ function witnesses(A, notes, onStep) {
     if (f.length >= 2) for (const k of candidates) { const s = sieve(f, w, T[k]); if (s > best) { best = s; sv = k; } }
     let py = null;
     if (Number.isFinite(PY[i])) { let bd = Infinity; for (const k of candidates) { const d = Math.abs(cents(PY[i], T[k])); if (d < bd) { bd = d; py = k; } } }
-    return { sieve: sv, pyin: py, rise: sv ? A.rise(T[sv], n.t, n.g) : null };
+    const rise = sv ? A.rise(T[sv], n.t, n.g) : null;
+    const originalRise = sv && sv !== n.key && rise >= 5 ? A.rise(T[n.key], n.t, n.g) : rise;
+    return { sieve: sv, pyin: py, rise, originalRise };
   });
+}
+
+// A clear change of pitch can corroborate a complex-domain peak that the other
+// onset detectors miss during a fast pair. Keep the existing starts as anchors.
+function recoverFastPicks(A, env, picks, appKeys) {
+  const keys = [...new Set(picks.map(p => p.key))];
+  const candidates = keys.map(key => ({ key, midi: appKeys[key].midi, hz: m2hz(appKeys[key].midi + A.off) }));
+  const recovered = [];
+  let next = 0;
+  for (const frame of peaks(env.complex, DETECTORS[0][1])) {
+    const t = frame / FPS;
+    while (next < picks.length && picks[next].t <= t) next++;
+    const previous = picks[next - 1];
+    const since = t - (previous?.t ?? -Infinity), gap = (picks[next]?.t ?? t + 0.3) - t;
+    if (!previous?.confirmed || since < 0.035 || since > 0.09 || gap < 0.035) continue;
+    const [f, w] = A.peaks(t, gap);
+    if (f.length < 2) continue;
+    const pitch = hz2m(A.pyinF0(t, gap)) - A.off;
+    const match = candidates.reduce((best, c) => Math.abs(c.midi - pitch) < Math.abs(best.midi - pitch) ? c : best);
+    if (!(Math.abs(match.midi - pitch) <= 0.3) || match.key === previous.key || match.midi < 41) continue;
+    if (A.rise(match.hz, t, gap) < 5) continue;
+    const score = sieve(f, w, match.hz);
+    if (candidates.some(c => c !== match && sieve(f, w, c.hz) > score - 0.15)) continue;
+    recovered.push({ t, key: match.key, confirmed: true });
+  }
+  return recovered;
 }
 
 
@@ -572,31 +600,53 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
   });
   // to the app's keys (import_to_song.py key_of: the nearest key within 0.3 half step, in PREF order)
   const keyOf = (m) => { let best = null; for (const k of PREF) if (appKeys[k] && Math.abs(appKeys[k].midi - m) <= 0.3 && (!best || Math.abs(appKeys[k].midi - m) < Math.abs(appKeys[best].midi - m))) best = k; return best; };
-  const D = ts.map((t, i) => ({ t, key: keyOf(names[i].midi), agree: names[i].agree })).filter((d) => d.key);
+  const D = ts.map((t, i) => ({ t, key: keyOf(names[i].midi), template: keyOf(names[i].who.template) })).filter((d) => d.key);
   if (!D.length) throw new Error('No notes on the oud found in this recording.');
   progress(0.6, 'Checking each note (Three Witnesses)');
   const first = D[0].t;
   const wn = D.map((d, i) => ({ t: d.t, g: i + 1 < D.length ? D[i + 1].t - d.t : 0.3, key: d.key, midi: appKeys[d.key].midi }));
   const W = witnesses(A, wn, (f) => progress(0.6 + 0.38 * f, 'Checking each note (Three Witnesses)'));
   const same = (a, b) => a && b && Math.abs(appKeys[a].midi - appKeys[b].midi) <= 0.3;
+  let corrected = 0;
+  const checked = D.map((d, i) => {
+    const w = W[i];
+    let key = d.key;
+    // Recheck uncertain names against newly sounding harmonics. Do not replace an
+    // attack that the original pitch already explains or move any pick times.
+    if (w.sieve && !same(w.sieve, key) && w.originalRise < 5) {
+      const agreesWithPyin = same(w.sieve, w.pyin);
+      const hasStrongerAttack = w.rise >= Math.max(5, w.originalRise + 3);
+      const agreesWithTemplate = same(w.sieve, d.template) && w.rise >= Math.max(8, w.originalRise + 6);
+      if (hasStrongerAttack && (agreesWithPyin || agreesWithTemplate)) {
+        key = w.sieve;
+        corrected++;
+      }
+    }
+    const confirmed = !!(same(w.sieve, key) && same(w.pyin, key) && w.rise != null && w.rise >= 5);
+    return { t: d.t, key, confirmed };
+  });
+  progress(0.98, 'Rechecking fast picks');
+  const recovered = recoverFastPicks(A, env, checked, appKeys);
+  const timeline = [...checked, ...recovered].sort((a, b) => a.t - b.t);
   const notes = []; let line = 1, inline = 0, lastMain = null, confirmed = 0, low = 0;
-  D.forEach((d, i) => {
-    const t = Math.round((d.t - first) * 1000) / 1000, w = W[i];
-    let ok = !!(same(w.sieve, d.key) && same(w.pyin, d.key) && w.rise != null && w.rise >= 5);
+  timeline.forEach((d, i) => {
+    const t = Math.round((d.t - first) * 1000) / 1000, key = d.key;
+    let ok = d.confirmed;
     if (ok) confirmed++;
-    if (ok && appKeys[d.key].midi < 41) { ok = false; low++; }          // the listener cannot hear under فا قرار
-    if (ok && lastMain !== null && inline >= 5 && (d.t - D[i - 1].t >= 0.45 || inline >= 14)) {
+    if (ok && appKeys[key].midi < 41) { ok = false; low++; }          // the listener cannot hear under فا قرار
+    if (ok && lastMain !== null && inline >= 5 && (d.t - timeline[i - 1].t >= 0.45 || inline >= 14)) {
       line++; inline = 0;
     }
-    const flag = ok && lastMain === d.key ? 'r' : ok ? '' : 'g';
-    if (ok) lastMain = d.key;
-    notes.push(flag ? [t, d.key, line, flag] : [t, d.key, line]); inline++;
+    const flag = ok && lastMain === key ? 'r' : ok ? '' : 'g';
+    if (ok) lastMain = key;
+    notes.push(flag ? [t, key, line, flag] : [t, key, line]); inline++;
   });
   progress(1, 'Done');
   return {
     notes, start: Math.round(first * 1000) / 1000, offset: off, maqam: `${win.fam} on ${SOLFA[win.tonic]}`,
     maqamFamily: win.fam, tonic: SOLFA[win.tonic], fits: fits.slice(0, 4).map((f) => [`${f.fam} on ${SOLFA[f.tonic]}`, +f.cost.toFixed(3)]),
-    votes: names.map((n) => n.who), crepeFrames: ccache.size, pestoFrames, picks: ts.length, dropped: ts.length - D.length, confirmed, lowHeardOnly: low, witnesses: W, end: notes[notes.length - 1][0] + 1,
+    votes: names.map((n) => n.who), crepeFrames: ccache.size, pestoFrames, picks: ts.length, dropped: ts.length - D.length,
+    corrected, recovered: recovered.length, confirmed, lowHeardOnly: low, witnesses: W, end: notes[notes.length - 1][0] + 1,
     seconds: (Date.now() - t0) / 1000,
   };
 }

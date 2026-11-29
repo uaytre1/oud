@@ -150,3 +150,23 @@ Phone-size Chromium testing of the same clean WAV gave identical timing, names, 
 and offline. Cancel/retry, saved-song persistence, original playback and the offline Photos MOV fallback passed.
 Guided offline practice and the update-preserves-storage test also passed locally.
 The owner's clean file, a physical iPhone and performance on full five-minute files remain untested.
+
+## Second check before saving (2026-11-29.10)
+
+- The witness pass measures the original pitch and a challenger at the same attack. It changes a weak label only
+  when the challenger has stronger acoustic growth and agrees with local pYIN or the first-pass template. It keeps
+  the full Three Witnesses requirement for practice notes. The existing onset times stay fixed.
+- A fast, missed complex-domain peak can enter the chart after a confirmed note if there is room for a new pick,
+  local pYIN and the harmonics agree on a different pitch, and it grows at least 5 dB. Same-pitch peaks are left
+  to the main detector. Audio stays on-device and the recheck uses the original waveform without noise processing.
+- On the three original clean passages, pitch and timing matches rose from 117/122 to 119/122, timing matches
+  from 119/122 to 120/122, and correct practice notes from 70 to 73. The owner-approved دو in حب إيه stayed in
+  practice. The new matches are a renamed دو near 5.433 s and a recovered صول near 6.443 s in أحب الليل.
+  Two later passages held at 87/99 pitch-and-time matches and 54 correct practice notes in both builds.
+- The original-audio gate on the three older full charts scored 105/113, 244/281 and 317/343, up from 105/113,
+  242/281 and 317/343. Practice matches were 50/50, 126/126 and 30/31, up from 49/49, 124/124 and 27/28.
+  Agreement with the Mac's predicted names was 110/113, 261/281 and 308/343, down on the latter two. The Mac is
+  a parity reference. The same-waveform checks and the known clean charts are the grounds for this change.
+- The حب إيه and أحب الليل fixture charts matched exactly online and offline in Chromium. The Photos MOV fallback,
+  original playback, the update prompt, saved storage and guided offline practice passed. The physical iPhone and
+  the exact recording the owner reported remain unverified. Existing saved charts are kept as saved.

@@ -4,8 +4,8 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-11-29.9
-- Made songs use PESTO and CREPE on-device to improve note names. The cached models also work offline. Upload 1 is removed.
+## Current Build 2026-11-29.10
+- Uploads recheck weak note names and missed fast picks against the original audio. The cached pitch models also work offline. Photos movies have an audio-extraction fallback. **Check with your recording** shows the saved draft against its source.
 - Listen plays his own plucks (`js/plucks.js`, bank in `media/plucks/`) for made songs and versions without a My oud file. Not heard by him yet.
 - New: My songs. Songs tab → "Make a song from a recording": the phone finds picks, maqam and notes (Three Witnesses), saves the song. Tested in Chromium on 3 recordings (starts 99-100% vs the Mac, same maqam); not on his iPhone yet. `docs/memory/songs-and-audio/upload-in-app.md`.
 - Learning Path recommends one next exercise. Today’s Lesson adapts practice to recent scores and the chosen song. Join these lines, offline practice, and the easier-to-reach Loop and Options controls are available.
@@ -19,6 +19,6 @@
 - Keep the private Mirror review page and Mark this spot for the owner’s feedback.
 
 ## Next
-- Clean import review is ready locally. Compare the reported clean recording on the owner's iPhone before resuming noise processing.
+- Compare the reported clean recording on the owner's iPhone before resuming noise processing.
 - Recheck the new offline release on physical iPad and iPhone. Learn from the reported spot if the ringing echo returns.
 - A/B recorded tremolo in أحب الليل, then verify decoration handling in Slowly. More أحب الليل note work waits for source recordings.
