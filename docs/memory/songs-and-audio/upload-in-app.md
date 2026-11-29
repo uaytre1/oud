@@ -258,3 +258,12 @@ Player 1, and the warm-ups Bayati, Fingers, Four fingers, Open strings (337 note
 So the Mac is NOT ground truth; the in-app analyzer is slightly better. Weakest: Four fingers 16/20 (chromatic notes
 outside the maqam: مي♮, فا#), حب إيه 38/43. Next: allow a measured note outside the scale when its pitch is clear.
 
+## String 6 octave check (Claude, 2026-11-29, local, waits for the owner's ear)
+Owner on two uploads: "it kept using wrong notes, thinking hes playing s6 over and over". Video 1 (46 s, Bayati on
+دو): 25 of 175 notes were under لا قرار (45), 19 at the lowest دو (36): pyin reads an octave low where a phone barely
+records the fundamental. Fix: a note under فا قرار (41) stays only if its own pitch rises 5 dB at the pick (the
+witness rise); otherwise it is named an octave up. Video 1: under 41 went 25 -> 7. Exact answer key unchanged (95.3%);
+pilots 99.1 / 97.9 / 98.3% of note starts, same maqam. Video 2 (63 s): the player is tuned about a half step off, so
+TUNE_MAX gives "Bayati on دو#" with sharp names (فا#, مي♮, لا♭): correct pitches but unfamiliar names. Open question
+for the owner: name a half-step-off player by the sounding pitch (now) or by the usual maqam (Bayati on ري)?
+

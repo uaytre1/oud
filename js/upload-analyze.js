@@ -815,6 +815,13 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
         corrected++;
       }
     }
+    // String 6 (under فا قرار, 41): a phone barely records it, so pyin often reads a note an octave low there (owner,
+    // 2026-11-29: "thinking he's playing s6 over and over"). Keep it only if its own pitch rises 5 dB at the pick;
+    // otherwise it is the octave above. (w.rise is the named key's rise; recompute for an octave fix.)
+    if (key && appKeys[key].midi < 41 && !(w.rise != null && w.rise >= 5)) {
+      const up = keyOf(appKeys[key].midi + 12);
+      if (up) { key = up; corrected++; }
+    }
     const confirmed = !!(same(w.sieve, key) && same(w.pyin, key) && w.rise != null && w.rise >= 5);
     const conflicting = !confirmed && w.sieve && w.pyin && !same(w.sieve, key) && !same(w.pyin, key);
     return { t: d.t, key, confirmed, alternative: conflicting ? w : null };
