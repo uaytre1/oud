@@ -17,6 +17,8 @@ another agent's entry; add a correction line. Keep entries short; older entries 
   and offline at phone and iPad sizes. The Photos fallback, update and guided offline checks passed.
 - Slowly completed Player 4 at 26/26 and Player 1 at 63/63 with no mistakes, 3 times each. The archived Simple
   chart finished 95/95 three times, with 4, 4 and 2 transient mistakes. Physical iPhone and the reported clip remain untested.
+- Verified the deployed analyzer bytes and ran the fast fixture on GitHub Pages. Both online and offline yielded
+  the same 20 picks and the four expected repeats. Playback source switching passed.
 - Next: compare the exact owner recording before changing the recovery thresholds or testing noise processing.
 
 ## 2026-11-29 [codex] Recheck pitches and fast picks before saving uploads (2026-11-29.10)
