@@ -3,6 +3,8 @@
 One page to follow the team. Agents update it after every step, and remove what is finished.
 Last update: 2026-11-29, Codex. Release: **2026-11-29.12**.
 
+The current focus is reliable upload notes and repeat counts. Clearer controls and a guided first minute follow.
+Personal development tools stay available. Public launch ideas are saved in the team's private planning folder.
 
 ## Owner’s listening picks (2026-11-28)
 - Quieter-take A/B: first open دو preferred, سي equal, slight preference for B in حب إيه, both حب من تحب clips liked. Keep B’s natural ringing.

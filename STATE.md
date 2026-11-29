@@ -21,5 +21,6 @@
 
 ## Next
 - Compare the reported clean recording on the owner's iPhone before resuming noise processing.
+- Clearer controls and first-visit guidance follow the upload accuracy work. Public launch plans are parked in the private planning folder.
 - Recheck the new offline release on physical iPad and iPhone. Learn from the reported spot if the ringing echo returns.
 - A/B recorded tremolo in أحب الليل, then verify decoration handling in Slowly. More أحب الليل note work waits for source recordings.

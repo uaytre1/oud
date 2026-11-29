@@ -7,6 +7,11 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-29 [codex] Saved the personal build and later launch direction
+- Kept upload accuracy first and recorded the next controls and onboarding work. Saved the audit backlog, marketing,
+  tester access, and questions for the audit author in the team's private planning folder. Documentation only.
+- Next: continue the clean recording pitch and repeat checks.
+
 ## 2026-11-29 [codex] Clean upload pitch checks first (2026-11-29.12)
 - The owner put pitch accuracy before any noise or singing treatment. Recorded the future upload-only bypass and
   clean-control criteria. The new recheck preserves attacks and close repeats, and withholds a label if the pitch

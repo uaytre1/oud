@@ -12,6 +12,9 @@ One line each: what was decided or rejected, the date, why, and where the eviden
 Don't reopen a line without new evidence; if you do, add a new dated line below it instead of editing it.
 
 ## Product
+- 2026-11-29: **Keep Oud Coach in personal development.** Recording-to-song accuracy comes first, followed by
+  clearer controls and a guided first win. Keep the owner's tools. The private planning notes hold the audit fixes,
+  quarter-tone and sharing ideas, Arabic, identity, beta, and pricing for a later launch decision.
 - 2026-11-29: **Fix pitches in clean uploads before adding cleanup.** The owner wants a future upload-only check
   that measures the background in quiet gaps and looks separately for singing. Low noise must preserve the input
   and chart exactly. High-noise treatment must protect note attacks and show a gain on noisy fixtures. Live listening
