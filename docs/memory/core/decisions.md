@@ -12,6 +12,9 @@ One line each: what was decided or rejected, the date, why, and where the eviden
 Don't reopen a line without new evidence; if you do, add a new dated line below it instead of editing it.
 
 ## Product
+- 2026-11-29: **Use the same repeat detection in the private catalog draft and website importer.** A quiet
+  complex-domain peak can recover a repeat only in a nearby same-pitch run with fresh attack energy and verified
+  pitch. Catalog drafts still get a separate strict Mirror check and the owner's listening review.
 - 2026-11-29: **Recheck uploaded notes against their original attacks before saving.** Keep verified picks, fix weak
   labels only with stronger acoustic evidence, and recover fast peaks only when the new pitch has corroboration.
   Score against known charts and the original audio as well as the Mac output. The owner's confirmed حب إيه demo

@@ -103,8 +103,8 @@ export function createUpload({ $, el, go, toast, awake, onSaved, NOTES }) {
   function render() {
     const box = $('#upBody'); if (!box) return; box.innerHTML = '';
     if (!job || job.state === 'error') {
-      box.append(el('p', 'up-lead', 'Choose a recording of oud playing. The app finds picks and suggests notes to practise.'));
-      box.append(el('p', 'muted small', 'Video or audio, up to 5 minutes. It stays on this phone. Takes a few minutes.'));
+      box.append(el('p', 'up-lead', 'Turn an oud recording into a song you can listen to and practise.'));
+      box.append(el('p', 'muted small', 'Pick an audio or video file. The app checks the first 5 minutes on this device.'));
       if (job && job.state === 'error') box.append(el('p', 'up-error', job.error));
       const b = el('button', 'btn primary wide', 'Choose a recording'); b.type = 'button';
       b.addEventListener('click', () => $('#upFile').click()); box.append(b);
@@ -123,19 +123,19 @@ export function createUpload({ $, el, go, toast, awake, onSaved, NOTES }) {
       return;
     }
     const s = job.song, v = s.versions[0], main = v.passes[0].notes.filter((n) => n[3] !== 'g').length;
-    box.append(el('div', 'up-done', '✓'));
-    box.append(el('div', 'up-name', `<bdi>${esc(s.title)}</bdi>`));
+    const unsure = v.passes[0].notes.length - main;
+    box.append(el('h1', 'up-name up-done', `<bdi>${esc(s.title)}</bdi>`));
     box.append(el('p', 'up-lead', `Maqam estimate: ${s.maqam} · ${main} notes to practise`));
     box.append(el('p', 'muted small', v.media
-      ? 'Saved in My songs. Use Real player to check the draft against your recording.'
+      ? `Saved in My songs.${unsure ? ` ${unsure} ${unsure === 1 ? 'note' : 'notes'} in Listen only.` : ''}`
       : 'Notes saved in My songs. This device could not save the original recording.'));
-    const o = el('button', 'btn primary wide', 'Open the song'); o.type = 'button';
     const open = mode => { const sg = job.song; job = null; onSaved(sg, mode); };
-    o.addEventListener('click', () => open('song')); box.append(o);
     if (v.media) {
-      const review = el('button', 'btn second wide', 'Check with your recording'); review.type = 'button';
+      const review = el('button', 'btn primary wide', 'Check with your recording'); review.type = 'button';
       review.addEventListener('click', () => open('review')); box.append(review);
     }
+    const o = el('button', `btn ${v.media ? 'second' : 'primary'} wide`, 'Open the song'); o.type = 'button';
+    o.addEventListener('click', () => open('song')); box.append(o);
     const a = el('button', 'btn second wide', 'Make another'); a.type = 'button';
     a.addEventListener('click', () => { job = null; render(); }); box.append(a);
   }

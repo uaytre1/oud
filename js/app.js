@@ -218,20 +218,22 @@ function renderSongs() {
     card.type = 'button';
     // one compact row per song: title, what it is, how far along
     const count = s.homeSong ? `${s.versions.length} tunes` : done ? `${done} of ${n} lines` : `${n} lines`;
-    card.innerHTML = `<span class="sc-row"><span class="sc-txt"><span class="sc-ar" dir="rtl">${s.title}</span>` +
-      `<span class="sc-en">${[s.titleEn, s.homeSong ? '' : s.artist, s.mine ? s.maqam : ''].filter(Boolean).join(' · ')}</span></span>` +
+    card.innerHTML = '<span class="sc-row"><span class="sc-txt"><span class="sc-ar" dir="rtl"></span>' +
+      '<span class="sc-en"></span></span>' +
       `<span class="sc-side"><b>${done ? 'Continue' : 'Start'} ›</b><small>${count}</small></span></span>` +
       (s.homeSong ? '' : `<span class="progress"><i style="width:${Math.round(100 * done / n)}%"></i></span>`);
+    card.querySelector('.sc-ar').textContent = s.title;
+    card.querySelector('.sc-en').textContent = [s.titleEn, s.homeSong ? '' : s.artist, s.mine ? s.maqam : ''].filter(Boolean).join(' · ');
     card.addEventListener('click', () => { setSong(s); go('#/song'); });
     if (s.mine) card.dataset.mine = '1';
     box.append(card);
   }
   const mk = el('button', 'row-btn up-entry'); mk.type = 'button';
-  mk.innerHTML = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg><span><b>Make a song from a recording</b><small>Any oud video or audio: notes and maqam found for you</small></span><i>›</i>';
+  mk.innerHTML = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg><span><b>Make a song from a recording</b><small>Find the notes in an oud video or audio file</small></span><i>›</i>';
   mk.addEventListener('click', () => go('#/upload'));
   const firstMine = [...box.children].find((c) => c.dataset.mine);
   if (firstMine) box.insertBefore(el('div', 'label', 'My songs'), firstMine);
-  box.append(mk);
+  box.prepend(mk);
   const wl = $('#wantedList'); wl.innerHTML = '';
   WANTED.forEach((w) => wl.append(el('div', 'wanted', `<bdi class="ar">${w.title}</bdi> <span class="muted">${w.artist || ''}</span>`)));
 }
@@ -418,7 +420,8 @@ function primaryMediaVer(s = song) {
   return !s.exercise ? (s.versions.find((v) => v.id === BEST[s.id] && v.media) || s.versions.find((v) => v.media)) : null;
 }
 function renderSong() {
-  $('#svTitle').innerHTML = `<bdi class="ar">${song.title}</bdi>`;
+  const title = el('bdi', 'ar'); title.textContent = song.title;
+  $('#svTitle').replaceChildren(title);
   $('#svSub').textContent = [song.titleEn, song.artist].filter(Boolean).join(' · ');
   renderMaqamCard();
   // the versions, right on the song screen: tap one to switch (including "Real player" for learners who prefer real oud over synth)
@@ -560,7 +563,9 @@ function setStep(s) {
 $$('#steps button').forEach((b) => b.addEventListener('click', () => setStep(b.dataset.step)));
 
 function renderLesson() {
-  $('#lsTitle').innerHTML = `${lineLabel()} <span class="muted">· <bdi class="ar">${song.title}</bdi></span>`;
+  const songName = el('span', 'muted', '· <bdi class="ar"></bdi>');
+  songName.firstElementChild.textContent = song.title;
+  $('#lsTitle').replaceChildren(`${lineLabel()} `, songName);
   const g = prog.get(lineNo);
   $$('#steps button').forEach((b) => {
     const s = b.dataset.step, ok = s === 'listen' ? g.heard : s === 'slow' ? g.slow : prog.done(lineNo);
@@ -894,10 +899,14 @@ async function lessonListen() {
   $('#lesson').classList.toggle('has-real', showReal);
   $('#big').hidden = false;   // keep the wood neck visible in sync under the video
   const rb = $('#realBtn');
+  const anchor = song.mine ? $('#lessonOptions') : $('#earBtn');
+  if (rb.nextElementSibling !== anchor) anchor.before(rb);
   if (version.media && !song.exercise) {
     rb.hidden = false;
-    rb.classList.toggle('on', showReal);
-    rb.textContent = available ? (showReal ? 'Real player: on' : 'Real player: off') : 'Load real player video';
+    rb.classList.toggle('on', showReal && !song.mine);
+    rb.textContent = !available ? 'Load real player video' : song.mine
+      ? (showReal ? 'Hear detected notes' : 'Hear original recording')
+      : (showReal ? 'Real player: on' : 'Real player: off');
     rb.onclick = () => {
       if (!available) { pendingWatch = false; toast(`Pick ${version.media.file} from your files or photos.`, 4500); $('#realFile').click(); return; }
       useRealInListen = !showReal; realMode = useRealInListen;
@@ -1999,7 +2008,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-11-29.10';
+const BUILD = '2026-11-29.11';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

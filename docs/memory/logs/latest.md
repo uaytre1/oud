@@ -7,6 +7,18 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-29 [codex] Same-string repeats and catalog review (2026-11-29.11)
+- The owner identified same-string re-plucks. The shared analyzer now tests weak peak candidates for a fresh attack
+  and the same measured pitch. Fast matched pitches and times increased 16/23 → 20/23, steady 13/16 → 14/16,
+  with no added false picks in the sustained or echo controls. Three prior clean excerpts were unchanged.
+- Mac Prepare Catalog creates an organized private draft, aligned audio and a strict Mirror review. The fast example
+  still needs review at 85%. The sustained example passed 5/5. Both gate states, timestamp seek and track switching passed.
+- Songs puts upload first. Imported Listen exposes the recording switch. Chromium matched the same chart online
+  and offline at phone and iPad sizes. The Photos fallback, update and guided offline checks passed.
+- Slowly completed Player 4 at 26/26 and Player 1 at 63/63 with no mistakes, 3 times each. The archived Simple
+  chart finished 95/95 three times, with 4, 4 and 2 transient mistakes. Physical iPhone and the reported clip remain untested.
+- Next: compare the exact owner recording before changing the recovery thresholds or testing noise processing.
+
 ## 2026-11-29 [codex] Recheck pitches and fast picks before saving uploads (2026-11-29.10)
 - Recheck weak pitch names against the recorded attack and recover fast picks only with pitch and onset evidence.
   No noise processing. Existing charts and practice progress are preserved.
@@ -92,14 +104,3 @@ another agent's entry; add a correction line. Keep entries short; older entries 
 - Unverified: physical iPhone/iPad, direct Photos video decoding, five-minute performance and listening by ear.
   Test inputs and reports are stored privately under the team's dated review folder.
 - Next: test an actual Photos video on iPhone or iPad and use Real player to review any reported mismatched passage.
-
-## 2026-11-29 [claude] CREPE in the browser for better note names; Upload 1 removed (build 2026-11-29.8)
-- Owner: "remove upload 1, the note names its not getting them correctly, if u can make it closer make it better".
-- `js/upload-analyze.js` (CREPE tiny as fourth voter), `media/crepe-tiny.bin`, `tools/lab/export_crepe_tiny.py`;
-  removed the Upload 1 song file and its two media files (library, app playback section, sw.js, check_docs).
-- Tested (Chromium): note names = Mac 95.6/89.6/80.4% (was 91/85/73); starts 100/98.9/99.7%; maqam 3/3; 20/45/122 s;
-  Slowly on a made song 106/106 x3; حب إيه Player 4 26/26, حب من تحب Simple 95/95; offline tests PASS.
-  BUG found and fixed: build 29.7 loaded his plucks when a lesson opened, and decoding them made Slowly miss notes
-  (Player 1 MAIN=on 18/63; 63/63 with plucks off). Now plucks load only on the song screen and the Listen step. The
-  re-run of Player 1 x3 after the fix was still running at hand-over: Codex, re-run it first.
-- Next: owner makes a song on his phone and listens; then maybe PESTO (see upload-in-app.md).

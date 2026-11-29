@@ -40,7 +40,7 @@ fs.mkdirSync(out, { recursive: true });
         const saved = await p.evaluate(() => new Promise((res) => { const r = indexedDB.open('oudcoach-mysongs', 1); r.onsuccess = () => { const q = r.result.transaction('songs').objectStore('songs').getAll(); q.onsuccess = () => res(q.result); }; }));
         const song = saved[saved.length - 1].song, v = song.versions[0], ps = v.passes[0];
         const media = await p.evaluate((id) => new Promise((res) => { const r = indexedDB.open('oudcoach-media', 1); r.onsuccess = () => { const q = r.result.transaction('files').objectStore('files').get(id + ':upload'); q.onsuccess = () => res(!!(q.result && q.result.blob)); }; }), song.id);
-        await p.locator('#upBody .btn.primary').click();
+        await p.getByRole('button', { name: 'Open the song', exact: true }).click();
         await p.waitForURL('**/#/song');
         await p.locator('#svRemove').waitFor();
         await shot('my-song');

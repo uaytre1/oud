@@ -77,8 +77,8 @@ for t in softx: bad.append(f'{t - shift:6.2f}s: possible missing soft note ({nm(
 for t in extra: bad.append(f'{t - shift:6.2f}s: the recording has a clear pick ({nm(loudest(t))}) with no note')
 n = len(notes); score = round(100 * ok / n)
 print(f'{a.version}: {n} notes | start in the recording at the right time: {ok} ({score}%) | off time {offtime} | not there {missing} | clear picks without a note {len(extra)} | soft picks without a note {len(softx)} | shift removed {shift * 1000:.0f} ms')
-if a.report:
-    json.dump({'version': a.version, 'score': score, 'notes': rows, 'possible_missing_soft_notes': [{'t': round(float(t - shift), 3), 'midi_guess': loudest(t)} for t in softx], 'stray_picks': [{'t': round(float(t - shift), 3), 'midi_guess': loudest(t)} for t in extra]}, open(a.report, 'w'), ensure_ascii=False, indent=1)
 passed = (score >= 95 and missing <= max(1, 0.04 * n) and len(extra) <= 2 and len(softx) <= max(2, 0.08 * n)) if a.strict else (score >= 90 and len(extra) <= 0.05 * n)
+if a.report:
+    json.dump({'version': a.version, 'score': score, 'passed': passed, 'notes': rows, 'possible_missing_soft_notes': [{'t': round(float(t - shift), 3), 'midi_guess': loudest(t)} for t in softx], 'stray_picks': [{'t': round(float(t - shift), 3), 'midi_guess': loudest(t)} for t in extra]}, open(a.report, 'w'), ensure_ascii=False, indent=1)
 print('PASS' if passed else 'FAIL: fix these places, or rebuild the version from this recording')
 for line in sorted(bad): print('  ' + line)

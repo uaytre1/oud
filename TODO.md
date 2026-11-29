@@ -252,10 +252,13 @@ timing once the owner sends a video of someone playing it.
   at 15.85 s. Verify the ending by ear and run the normal strict gate before replacing the chart.
 - [ ] **Shared recording sources**: the site has reached an outside tester. Confirm shareable performances before a
   follow-up release of bundled Real player recordings. Private My songs imports remain available.
-- [ ] **Clean iPhone imports**: test the owner's problem recording on build 2026-11-29.10. Compare
+- [ ] **Clean iPhone imports**: test the owner's problem recording on build 2026-11-29.11. Compare
   wrong notes, missing picks and timing against the original audio before enabling any noise processing.
 
 ## Recording import priorities (2026-11-29)
+
+- [x] **Catalog and website import quality**: shared repeat detection, a private strict Mirror review for catalog
+  drafts, and a visible review action for phone imports. Details in `docs/memory/songs-and-audio/upload-in-app.md`.
 
 1. **Fix iPhone Photos imports.** Reproduce with the original rejected file. Check whether the picker, container,
    or audio codec is the blocker. Extract the audio track on-device where possible, with an actionable fallback

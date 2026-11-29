@@ -1,7 +1,7 @@
 # Oud Coach dashboard (for the owner)
 
 One page to follow the team. Agents update it after every step, and remove what is finished.
-Last update: 2026-11-29, Codex. Release: **2026-11-29.10**.
+Last update: 2026-11-29, Codex. Release: **2026-11-29.11**.
 
 
 ## Owner’s listening picks (2026-11-28)
@@ -14,6 +14,9 @@ Last update: 2026-11-29, Codex. Release: **2026-11-29.10**.
 - The live site serves the instant loop, mic reconnect, Say notes and ringing-repeat fixes. You confirmed these fixes on your iPad.
 
 ## Recording, song and lesson update
+- Both recording paths check for missed same-pitch plucks in fast runs. The Mac **Prepare Catalog** launcher puts
+  the draft and its private review page together. Open the flagged times and switch between the recording and draft.
+- **Make a song from a recording** is at the top of Songs. The result leads with **Check with your recording**.
 - New imports check uncertain pitches and missed fast picks against the recording before saving. Use **Check with your
   recording** to follow the notes over the original. The update includes the owner's approved opening دو in حب إيه.
 - حب من تحب shows Player 1 and Player 2. Real player follows the selected performance’s full chart, and a different

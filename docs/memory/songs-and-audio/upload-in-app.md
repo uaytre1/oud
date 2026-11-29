@@ -170,3 +170,31 @@ The owner's clean file, a physical iPhone and performance on full five-minute fi
 - The حب إيه and أحب الليل fixture charts matched exactly online and offline in Chromium. The Photos MOV fallback,
   original playback, the update prompt, saved storage and guided offline practice passed. The physical iPhone and
   the exact recording the owner reported remain unverified. Existing saved charts are kept as saved.
+
+## Same-string repeats and private catalog drafts (2026-11-29.11)
+
+The owner identified repeated picks on the same string as a problem. A note may still ring while the next pick
+changes its attack, so a fresh pitch alone cannot identify the repeat. The new check starts with a quieter
+complex-domain peak within a run of the same note. It requires a new high-frequency attack and a pYIN match to
+that note. It preserves existing picks and keeps a 50 ms buffer on either side of a newly recovered repeat.
+
+| Controlled source using the real pluck bank | Pitch and time within 40 ms, .10 → .11 | Extra picks, .10 → .11 |
+|---|---|---|
+| Steady repeats | 13/16 → 14/16 | 2 → 2 |
+| Fast repeats | 16/23 → 20/23 | 0 → 0 |
+| Sustained notes | 4/5 → 4/5 | 1 → 1 |
+| Steady repeats with added room echo | 13/16 → 14/16 | 2 → 2 |
+
+Three earlier clean song excerpts kept the same charts. One of three older recordings gained a repeat at
+31.922 s, which passed the independent audio check. Its whole chart scored 245/282, up from 244/281, and its
+practice notes reached 127/127. The other two charts remained identical.
+
+On the website, the upload entry sits first in Songs. Completed imports show practice and listen-only notes,
+lead with **Check with your recording**, and show the audio source switch beside the lesson controls.
+
+On the Mac, open **Prepare-Oud-Catalog.command** in the lab tools and choose a file. It creates a private folder
+under the team's Support review folder and opens **Review.html**. The draft uses the website analyzer. The independent
+strict Mirror gate checks its pitches and onsets against a tuned copy of that same source. The page shows the
+pass status and places to review. Switching tracks preserves the listening position. The generated draft and
+recording stay private. Catalog decisions still follow the full song standard and the owner's listening approval.
+The CLI entry is `tools/lab/prepare_catalog.py` with the recording path and a new private output folder.

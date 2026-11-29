@@ -443,6 +443,45 @@ function recoverFastPicks(A, env, picks, appKeys) {
   return recovered;
 }
 
+// On the same string the old note can still dominate a pitch window. Look for
+// a new pick transient at the same pitch, inside a run of alike notes.
+function recoverRepeatedPicks(A, y, env, picks, appKeys) {
+  const power = (from, to) => {
+    const first = Math.max(2, Math.floor(from * SR)), last = Math.min(y.length, Math.floor(to * SR));
+    let body = 0, click = 0;
+    for (let i = first; i < last; i++) {
+      body += y[i] ** 2;
+      click += (y[i] - 2 * y[i - 1] + y[i - 2]) ** 2;
+    }
+    const n = Math.max(1, last - first);
+    return [body / n, click / n];
+  };
+  const growth = (before, after) => 10 * Math.log10((after + 1e-10) / (before + 1e-10));
+  const recovered = [];
+  let next = 0;
+  for (const frame of peaks(env.complex, 0.14)) {
+    const t = frame / FPS;
+    while (next < picks.length && picks[next].t <= t) next++;
+    const previous = picks[next - 1], earlier = picks[next - 2], following = picks[next];
+    if (!previous || t - previous.t > 0.32) continue;
+    const last = Math.max(previous.t, recovered.at(-1)?.t ?? -Infinity);
+    const gap = (following?.t ?? t + 0.3) - t;
+    if (t - last < 0.05 || gap < 0.05) continue;
+    const inRun = (following?.key === previous.key && gap <= 0.32) ||
+      (earlier?.key === previous.key && t - earlier.t <= 0.45);
+    const midi = appKeys[previous.key].midi;
+    if (!inRun || midi < 41) continue;
+    const [preBody, preClick] = power(t - 0.026, t - 0.012);
+    const [postBody, postClick] = power(t + 0.004, t + 0.018);
+    const click = growth(preClick, postClick);
+    if (click < 8 && (click < 3 || growth(preBody, postBody) < 2.3)) continue;
+    const pitch = hz2m(A.pyinF0(t, gap)) - A.off;
+    if (!(Math.abs(pitch - midi) <= 0.3)) continue;
+    recovered.push({ t, key: previous.key, confirmed: true });
+  }
+  return recovered;
+}
+
 
 // ------------------------------------------------------------------ CREPE tiny (fourth pitch voter, as on the Mac)
 // The weights (media/crepe-tiny.bin, tools/lab/export_crepe_tiny.py from torchcrepe, MIT) run here as plain loops.
@@ -627,7 +666,9 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
   });
   progress(0.98, 'Rechecking fast picks');
   const recovered = recoverFastPicks(A, env, checked, appKeys);
-  const timeline = [...checked, ...recovered].sort((a, b) => a.t - b.t);
+  const anchored = [...checked, ...recovered].sort((a, b) => a.t - b.t);
+  const repeats = recoverRepeatedPicks(A, y, env, anchored, appKeys);
+  const timeline = [...anchored, ...repeats].sort((a, b) => a.t - b.t);
   const notes = []; let line = 1, inline = 0, lastMain = null, confirmed = 0, low = 0;
   timeline.forEach((d, i) => {
     const t = Math.round((d.t - first) * 1000) / 1000, key = d.key;
@@ -646,7 +687,8 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
     notes, start: Math.round(first * 1000) / 1000, offset: off, maqam: `${win.fam} on ${SOLFA[win.tonic]}`,
     maqamFamily: win.fam, tonic: SOLFA[win.tonic], fits: fits.slice(0, 4).map((f) => [`${f.fam} on ${SOLFA[f.tonic]}`, +f.cost.toFixed(3)]),
     votes: names.map((n) => n.who), crepeFrames: ccache.size, pestoFrames, picks: ts.length, dropped: ts.length - D.length,
-    corrected, recovered: recovered.length, confirmed, lowHeardOnly: low, witnesses: W, end: notes[notes.length - 1][0] + 1,
+    corrected, recovered: recovered.length, recoveredRepeats: repeats.length, confirmed, lowHeardOnly: low,
+    witnesses: W, end: notes[notes.length - 1][0] + 1,
     seconds: (Date.now() - t0) / 1000,
   };
 }
