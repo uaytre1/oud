@@ -17,6 +17,7 @@ another agent's entry; add a correction line. Keep entries short; older entries 
 - Chromium phone and iPad-size results matched online and offline. Tap to update and guided offline tests passed.
   Slowly finished three runs each at 26/26 and 63/63. The archived 95/95 chart completed with 2, 2 and 3 mistakes.
   Physical iPhone testing and unsupported pitches in the reported opening remain open.
+- Verified the deployed analyzer and reproduced both pitch fixes on GitHub Pages with identical online and offline charts.
 - Next: use more reference solo recordings to check the remaining pitch errors before noise detection.
 
 ## 2026-11-29 [codex] Saved the personal build and later launch direction
@@ -106,8 +107,3 @@ another agent's entry; add a correction line. Keep entries short; older entries 
   30/31 note-and-onset matches, up from 25/31. A high-pass and a simple harmonic filter remained at 25/31.
   Reports and listening files stay in the private review folder. The browser detector remains as released.
 - Next: test the two incoming source videos and measure isolated notes against real mixed passages.
-
-## 2026-11-29 [codex] Recording import follow-up priorities
-- The owner reported a Photos import failure and wants noisy clips tested before Clean Tone Check and the Real player audit.
-  Saved the order in TODO.md. Reviewed the browser importer and existing Mac separation code. Planning only.
-- Next: reproduce the Photos failure using the original file and use the two promised clips for private comparison.
