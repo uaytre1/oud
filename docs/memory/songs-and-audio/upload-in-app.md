@@ -130,6 +130,9 @@ contains a confirmed note. If the recording yields no practice notes, the import
 Three 11-second clean oud renders with known charts yielded 117/122 pitch-and-time matches, unchanged from the
 current site, and 119/122 onset matches. Matching allowed half a semitone and 60 ms. Mean absolute onset differences
 for the matched notes were 11.8, 3.9 and 5.0 ms. Correct notes available for practice increased from 70 to 72.
+The owner listened to the opening of حب إيه and confirmed the clean input and updated practice render sounded
+correct. The current site's practice render sounded wrong and skipped the دو at 1.875 s of the input. The updated
+chart includes it at the same detected time as before. Use this excerpt to check that future changes retain the note.
 Wider onset clustering did not recover picks. Adding artificial silence before a clip that started mid-note could
 invent an attack, so the onset detector stays as it was.
 

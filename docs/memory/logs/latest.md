@@ -7,6 +7,11 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-29 [codex] Owner listened to the clean upload sample
+- In حب إيه, the owner confirmed the input and updated practice playback sounded correct. The live practice playback
+  missed the opening دو. The private MP3 uses the same pluck bank for both practice renders. No deploy.
+- Next: keep this excerpt as an upload regression check and compare the reported iPhone clip when available.
+
 ## 2026-11-29 [codex] Checked clean upload accuracy (local)
 - The reported iPhone failure was a different, clean recording. Left noise processing out. The importer can validate
   a pitch that appears once, preserves well-supported pitch ties, and offers review over the original recording.
