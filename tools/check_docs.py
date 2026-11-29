@@ -67,7 +67,8 @@ ALLOWED = {'awake.mp4', 'media/say-notes.wav',   # silent screen-awake clip and 
            'media/hob-eih-my-oud.m4a', 'media/ahib-al-lail-my-oud.m4a', 'media/hob-min-tihib-my-oud.m4a',
            # Songs made from his uploads (2026-11-29, tools/lab/import_to_song.py): the tuned recording and the My oud render.
            'media/upload-1.m4a',
-           'media/upload-1-my-oud.m4a'}
+           'media/upload-1-my-oud.m4a',
+           'media/plucks/plucks.wav'}   # his graded pluck bank (owner, 2026-11-29: "fine to upload to the website live")
 
 
 def no_recordings():

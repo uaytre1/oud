@@ -1,5 +1,5 @@
 // Renders every pass of every version with the app's own oud sound, as WAV files for testing.
-// usage: [MAIN=on] node render_versions.js <outdir> [song-id]   (MAIN=on: main notes only, files end in __main:
+// usage: [MAIN=on] [PLUCKS=on: his plucks, js/plucks.js] [MYSONG=<song.json>] node render_versions.js <outdir> [song-id]   (MAIN=on: main notes only, files end in __main:
 // the fair input for a Slowly test, since Slowly never asks for decorations)
 // usage: node render_versions.js <outdir> [song-id]   (site served at http://localhost:8765/; one pass at a time,
 // since all of them at once is more than Node can take as one string)
@@ -27,13 +27,14 @@ function wav(samples, sr) {
   }, [only, my]);
   for (const [sid, vid, pid] of names) {
     const mainOnly = process.env.MAIN === 'on';      // MAIN=on: only the notes a lesson asks for (no decorations)
-    const r = await p.evaluate(async ([sid, vid, pid, mainOnly, my]) => {
+    const r = await p.evaluate(async ([sid, vid, pid, mainOnly, my, plucks]) => {
       const L = await import('./js/library.js'), A = await import('./js/audio.js');
       if (my && !L.SONGS.some((s) => s.id === my.id)) L.addSong(my);
       const ps = L.SONGS.find((s) => s.id === sid).versions.find((v) => v.id === vid).passes.find((x) => x.id === pid);
-      const buf = await A.renderOffline(L.buildPass(ps, mainOnly).notes, 1);
-      return { name: `${sid}__${vid}__${pid}${mainOnly ? '__main' : ''}`, sr: buf.sampleRate, data: Array.from(buf.getChannelData(0)) };
-    }, [sid, vid, pid, mainOnly, my]);
+      const notes = L.buildPass(ps, mainOnly).notes;
+      const buf = plucks ? await (await import('./js/plucks.js')).renderPlucks(notes, 1) : await A.renderOffline(notes, 1);
+      return { name: `${sid}__${vid}__${pid}${mainOnly ? '__main' : ''}${plucks ? '__plucks' : ''}`, sr: buf.sampleRate, data: Array.from(buf.getChannelData(0)) };
+    }, [sid, vid, pid, mainOnly, my, process.env.PLUCKS === 'on']);
     const pad = (sec) => new Array(Math.round(sec * r.sr)).fill(0);
     fs.writeFileSync(`${out}/${r.name}.wav`, wav([...pad(1), ...r.data, ...pad(6)], r.sr));
     console.log(r.name, (r.data.length / r.sr).toFixed(1) + 's');

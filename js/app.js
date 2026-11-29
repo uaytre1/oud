@@ -1,6 +1,8 @@
 import { STRINGS, STRING5_OPTIONS, STRING6_OPTIONS, TUNING_PRESETS_6, validS6Index, nameOf, NOTES, placeLow } from './notes.js';
 import { SONGS, WANTED, buildPass, linesOf, groupsOf, clearBuilt, useSong, addSong, removeSong } from './library.js';
 import { mySongs, createUpload } from './my-songs.js';
+import { loadPlucks, plucksReady, playPlucks, stopPlucks } from './plucks.js';
+const PLUCKS_ON = false;   // his plucks in Listen: built 2026-11-29, NOT tested yet (loudness, Slowly) -> Codex, TODO.md section 2
 import { Listener, audioCtx, playNote, stopAll, click, hzToMidi } from './audio.js';
 import { analyzeTake, setScale, nearestInScale, pitchMatch, isQuarter } from './analyze.js';
 import { takes, Recorder, shareTake, shareAllTakes, zipBlob } from './takes.js';
@@ -134,6 +136,7 @@ function route() {
   showTabs(name);
   if (name === 'uploadView' && upload.busy()) awake.on(); else if (['lesson', 'tunerView', 'paceView', 'recordOudView', 'echoView', 'taqsimView', 'tremoloView', 'writeView', 'toneView'].includes(name)) awake.on(); else awake.off();   // screen stays on while playing
   window.scrollTo(0, 0);
+  if (PLUCKS_ON && (name === 'lesson' || name === 'songView')) loadPlucks();   // his plucks ready before the first Listen
   if (name === 'tunerView') markDay('tune');
   ({ home: renderHome, songsView: renderSongs, practiceView: renderPractice, echoView: () => coach.echo.render(), taqsimView: () => coach.taqsim.render(), tremoloView: () => coach.tremolo.render(), writeView: () => coach.write.render(), toneView: () => coach.tone.render(), uploadView: () => upload.render(), songView: renderSong, lesson: renderLesson, tunerView: () => tuner.render(), dailyView: renderDaily, paceView: () => pace.render(), pathView: () => path.render(), settingsView: renderSettings, recordOudView: () => oudRec.render() })[name]();
   renderOudLinks();
@@ -993,7 +996,9 @@ const player = {
     const base = Math.min(notes[0].t, sound[0].t), t0 = ac.currentTime + 0.15;
     const lastEnd = (list) => { const l = list[list.length - 1]; return l.t + Math.min(1.2, l.dur); };
     const end = (Math.max(lastEnd(notes), lastEnd(sound)) - base) / speed;
-    sound.forEach((n) => playNote(n.midi, t0 + (n.t - base) / speed, n.dur / speed));
+    // his own plucks (js/plucks.js) when loaded and My oud is on; the computer oud otherwise
+    if (PLUCKS_ON && plucksReady() && store.get('myOudPlayback', true)) playPlucks(sound, t0 + (sound[0].t - base) / speed, sound[0].t, speed);
+    else { sound.forEach((n) => playNote(n.midi, t0 + (n.t - base) / speed, n.dur / speed)); if (PLUCKS_ON) loadPlucks(); }
     this.playing = true; showNow.big = null; this.endsAt = t0 + end + 0.3;
     const tick = () => {
       if (!this.playing) return;
@@ -1007,7 +1012,7 @@ const player = {
   },
   stop() {
     if (!this.playing) return;
-    this.playing = false; cancelAnimationFrame(this.raf); stopAll(); if (!practice.active) showNow(null);
+    this.playing = false; cancelAnimationFrame(this.raf); stopAll(); stopPlucks(); if (!practice.active) showNow(null);
   },
 };
 
@@ -1972,7 +1977,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-11-29.5';
+const BUILD = '2026-11-29.6';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
