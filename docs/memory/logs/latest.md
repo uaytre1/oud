@@ -17,6 +17,8 @@ another agent's entry; add a correction line. Keep entries short; older entries 
   Tap to update, saved storage and offline guidance passed. The reported clip and physical iPhone were untested.
 - Phone and iPad-size checks passed. Slowly completed Player 4 at 26/26 and Player 1 at 63/63, each three times
   with zero mistakes. Checks used the current main-note renders.
+- Verified GitHub Pages served build 2026-11-29.10 and the tested analyzer bytes. Re-importing the approved
+  حب إيه clip on the live site passed online and offline with identical notes, timing, flags and original playback.
 - Next: try the new importer on the owner's original clean clip before resuming noise experiments.
 
 ## 2026-11-29 [codex] Owner listened to the clean upload sample
@@ -101,10 +103,3 @@ another agent's entry; add a correction line. Keep entries short; older entries 
   (Player 1 MAIN=on 18/63; 63/63 with plucks off). Now plucks load only on the song screen and the Listen step. The
   re-run of Player 1 x3 after the fix was still running at hand-over: Codex, re-run it first.
 - Next: owner makes a song on his phone and listens; then maybe PESTO (see upload-in-app.md).
-
-## 2026-11-29 [claude] His plucks live in Listen (build 2026-11-29.7)
-- Owner (in this chat): "Yes, upload them" (his 75-pluck bank) and "implement my real oud plucks into the upload".
-  `media/plucks/` committed as one WAV per string (3 MB repo limit; allow-listed, in sw.js), `PLUCKS_ON = true` in `js/app.js`, loudness matched (GAIN 2.0).
-- Tested: plucks load and play in Chromium, no errors; offline tests PASS; Slowly with a made song rendered from the
-  plucks as the fake mic 74/100 x3 (cascade from ringing; computer oud 100/100); not on his iPhone; not by ear.
-- Next: owner listens to a made song on his phone; then CREPE in the browser for better note names (upload-in-app.md).
