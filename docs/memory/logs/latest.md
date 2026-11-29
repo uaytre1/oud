@@ -7,6 +7,10 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-29 [codex] Reviewed future direction
+- Read both uploads. Saved questions and review in private planning. Checked links. No app changes.
+- Next: clean upload checks.
+
 ## 2026-11-29 [codex] Resumed clean-upload pitch and fast-pick work (2026-11-29.13)
 - Supported pitches can fall outside the estimated maqam. Exact harmonic and attack evidence corrects the label.
   A neural-backed octave correction remains listen-only. The fast-pick pass can split a 35–50 ms pair when each
