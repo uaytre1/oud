@@ -14,6 +14,7 @@ Last update: 2026-11-29, Codex. Release: **2026-11-29.3**.
 - The live site serves the instant loop, mic reconnect, Say notes and ringing-repeat fixes. You confirmed these fixes on your iPad.
 
 ## Waiting on you (reminders)
+- [ ] **Say yes or no to putting your 75 oud plucks on the public site** (needed before the app can play songs with your own sound).
 - [ ] **Try "Make a song from a recording"** (Songs tab, build 2026-11-29.5) on your iPhone with a video from Photos, and tell me if it reads the file and how long it took.
 - [ ] **Upload more recordings of أحب الليل** (you said you will): more players / takes, so the song can be fixed.
 - [ ] **Send one take where the echo happens** (a ringing note counted as the next note): Send to Claude.
