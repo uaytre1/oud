@@ -2,13 +2,14 @@
 // (tools/lab/import_pilot.py pilot.json in the same folder): 90%+ of the Mac's note starts within 60 ms, same maqam.
 // Also: the song is saved (survives a reload), its recording is kept for the Real player, no page errors, and
 // phone-size screenshots (dark and light) of the upload screens, the song and the Songs tab.
-// usage: [OUD_SHOTS=<dir>] node tools/lab/upload_browser_test.cjs <port> <out dir> <pilot dir> [<pilot dir> ...]
+// usage: [OUD_UPLOAD_OFFLINE=1] [OUD_SHOTS=<dir>] node tools/lab/upload_browser_test.cjs <port> <out dir> <pilot dir> [<pilot dir> ...]
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path');
 const { chromium } = require(process.env.PWMOD || 'playwright');
 const [port, out, ...dirs] = process.argv.slice(2), origin = 'http://localhost:' + port, shots = process.env.OUD_SHOTS;
 fs.mkdirSync(out, { recursive: true });
 (async () => {
+  const { NOTES } = await import('../../js/notes.js');
   const b = await chromium.launch();
   const summary = [];
   try {
@@ -20,6 +21,12 @@ fs.mkdirSync(out, { recursive: true });
         await p.addInitScript(() => localStorage.setItem('oudcoach.introSeen', 'true'));
         await p.goto(origin + '/#/upload');
         await p.locator('#upBody .btn.primary').waitFor();
+        if (process.env.OUD_UPLOAD_OFFLINE === '1') {
+          await p.waitForFunction(() => navigator.serviceWorker.controller);
+          await ctx.setOffline(true);
+          await p.reload();
+          await p.locator('#upBody .btn.primary').waitFor();
+        }
         const shot = async (name) => { if (shots) await p.screenshot({ path: `${shots}/${name}-${scheme}.png` }); };
         await shot('upload-start');
         const t0 = Date.now();
@@ -37,6 +44,16 @@ fs.mkdirSync(out, { recursive: true });
         await p.waitForURL('**/#/song');
         await p.locator('#svRemove').waitFor();
         await shot('my-song');
+        if (process.env.OUD_UPLOAD_OFFLINE === '1') {
+          await p.locator('#verChips .real-ver').click();
+          await p.goto(origin + '/#/lesson/all/listen');
+          await p.waitForFunction(() => !document.querySelector('#realStage').hidden);
+          await p.locator('#mainBtn').click();
+          await p.waitForFunction(() => {
+            const media = document.querySelector('#realVideo');
+            return media.src.startsWith('blob:') && !media.paused && media.currentTime > 0.75;
+          });
+        }
         await p.goto(origin + '/#/songs'); await p.reload();
         await p.locator('#homeSongs .up-entry').waitFor();
         const listed = await p.locator('#homeSongs').innerText();
@@ -45,9 +62,18 @@ fs.mkdirSync(out, { recursive: true });
         const P = JSON.parse(fs.readFileSync(path.join(dir, 'pilot.json'), 'utf8'));
         const mac = P.notes.map((n) => P.start + n[0]), web = ps.notes.map((n) => v.media.starts.p1 + n[0]);
         const hit = mac.filter((t) => web.some((u) => Math.abs(u - t) <= 0.06)).length;
+        let samePitch = 0, overlap = 0;
+        for (const [i, t] of mac.entries()) {
+          let closest = -1, gap = 0.03;
+          web.forEach((u, j) => { if (Math.abs(u - t) <= gap) { gap = Math.abs(u - t); closest = j; } });
+          if (closest < 0) continue;
+          overlap++;
+          if (Math.abs(NOTES[ps.notes[closest][1]].midi - P.candidates[P.notes[i][1]]) <= 0.3) samePitch++;
+        }
         const maq = (v.source.match(/maqam (.+?), tuning/) || [])[1];
         const r = { dir: dir.split('/').slice(-2).join('/'), scheme, seconds: Math.round(secs), maqam: maq, macMaqam: P.maqam,
-          starts: `${hit}/${mac.length} = ${(100 * hit / mac.length).toFixed(1)}%`, notes: ps.notes.length, main: ps.notes.filter((n) => n[3] !== 'g').length,
+          starts: `${hit}/${mac.length} = ${(100 * hit / mac.length).toFixed(1)}%`,
+          pitch: `${samePitch}/${overlap} = ${(100 * samePitch / overlap).toFixed(1)}%`, notes: ps.notes.length, main: ps.notes.filter((n) => n[3] !== 'g').length,
           lines: ps.notes[ps.notes.length - 1][2], savedRecording: media, listedAfterReload: listed.includes(song.title), errors };
         summary.push(r); console.log(JSON.stringify(r));
         if (scheme === 'dark') fs.writeFileSync(path.join(out, `${song.id}-${k + 1}.json`), JSON.stringify(song));

@@ -3,3 +3,7 @@ Copyright (c) 2026 the owner of Oud Coach (github.com/uaytre1). All rights reser
 This code, its song data, sounds and recordings may be viewed but not copied, modified, published,
 distributed or used in any other project without written permission from the owner.
 Later (owner, 2026-11-29): the project may be made private.
+
+The PESTO pitch module and its model assets are governed by their own license. See
+media/pesto/NOTICE.txt. The restrictions above do not restrict modification of the
+PESTO component or reverse engineering for debugging such modifications.

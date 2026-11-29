@@ -1,7 +1,7 @@
 # Oud Coach dashboard (for the owner)
 
 One page to follow the team. Agents update it after every step, and remove what is finished.
-Last update: 2026-11-29, Codex. Release: **2026-11-29.3**.
+Last update: 2026-11-29, Codex. Release: **2026-11-29.9**.
 
 
 ## Owner’s listening picks (2026-11-28)
@@ -14,8 +14,7 @@ Last update: 2026-11-29, Codex. Release: **2026-11-29.3**.
 - The live site serves the instant loop, mic reconnect, Say notes and ringing-repeat fixes. You confirmed these fixes on your iPad.
 
 ## Waiting on you (reminders)
-- [ ] **Make a song from a recording on your phone and listen** (build 2026-11-29.8: your plucks, better note names) and say how it sounds.
-- [ ] **Try "Make a song from a recording"** (Songs tab, build 2026-11-29.5) on your iPhone with a video from Photos, and tell me if it reads the file and how long it took.
+- [ ] **Try "Make a song from a recording"** under Songs on your iPhone or iPad. Check whether it reads a video from Photos and whether the generated notes follow the player.
 - [ ] **Upload more recordings of أحب الليل** (you said you will): more players / takes, so the song can be fixed.
 - [ ] **Send one take where the echo happens** (a ringing note counted as the next note): Send to Claude.
 - [ ] **Record on Record my oud → "Only what we need"** (33 takes, about 4 minutes; the page lists them and says how to

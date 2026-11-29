@@ -5,12 +5,13 @@
 //     a pick needs two of three within 30 ms; its time = the complex-domain time);
 //  2. maqam + tuning: tools/lab/import_pilot.py (8 families x 12 tonics, the player's tuning fitted to each, names only
 //     on the found scale, range midi 36-69);
-//  3. pitch of each pick: pyin (a port of librosa.pyin) and the harmonic template on the new energy vote (the Mac also
-//     has CREPE and PESTO; they do not run here);
+//  3. pitch of each pick: pyin, an onset harmonic template, CREPE and PESTO vote. The harmonic sieve breaks ties;
 //  4. Three Witnesses (tools/mirror2/name_v8.py "song", rule A as in tools/lab/import_to_song.py): a note is a main note
 //     only when the sieve and pyin both name its key and that pitch rises 5 dB at the pick; others are heard-only 'g';
 //     notes under midi 41 are heard-only (the listener cannot hear them).
 // Pure functions, no DOM: runs in a Worker (js/upload-worker.js) and in Node for tests (tools/lab/upload_compare.mjs).
+
+import { pestoPitch } from './pesto.js';
 
 // ------------------------------------------------------------------ FFT
 const FFTS = new Map();
@@ -482,7 +483,7 @@ function crepeWindow(M, y16, cache, o, nxt, a = 0.025, b = 0.15, minc = 0.3) {
 let VOTE_SIEVE = true; export const setVoteSieve = (v) => { VOTE_SIEVE = v; };
 export const PREF = ['doLL', 'reLL', 'miBLL', 'miLL', 'faL', 'faHSL', 'solL', 'laBL', 'laL', 'siL', 'siLN', 'doL', 're', 'miB', 'mi', 'miN',
   'fa', 'faHS', 'faS', 'sol', 'laB', 'laHF', 'la', 'si', 'siN', 'do', 'reH', 'miH', 'miNH', 'faH', 'laBH', 'laH'];
-export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null, crepe = null } = {}) {
+export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null, crepe = null, pesto = null } = {}) {
   const CM = crepe && y16 ? crepeModel(crepe) : null, ccache = new Map();
   const t0 = Date.now();
   progress(0.02, 'Finding the picks');
@@ -506,13 +507,22 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
   const wp = windowPitch(track, ts);
   const tun = fitOffset(wp.m, wp.c.map((c) => c + 0.05), km), off = Math.round(tun.off * 100) / 100;
   const S = templateScores(y, ts, km, off);
-  // third voter (the browser has no CREPE / PESTO): Three Witnesses' harmonic sieve on the new partials at the pick
+  // The Three Witnesses sieve reads the newly sounding partials at each pick.
   const A = new WAudio(y32, off);
+  let pestoFrames = 0;
   const names = ts.map((t, i) => {
     const row = S[i], mu = row.reduce((a, b) => a + b, 0) / row.length, sd = Math.sqrt(row.reduce((a, b) => a + (b - mu) ** 2, 0) / row.length);
     const Z = row.map((v) => (v - mu) / (sd + 1e-9)), votes = new Array(km.length).fill(0), who = {};
+    const votePitch = (source, midi) => {
+      if (!Number.isFinite(midi)) return;
+      const target = midi - off;
+      let closest = 0;
+      km.forEach((k, j) => { if (Math.abs(target - k) < Math.abs(target - km[closest])) closest = j; });
+      votes[closest]++;
+      who[source] = km[closest];
+    };
     let tz = 0; Z.forEach((z, j) => { if (z > Z[tz]) tz = j; }); votes[tz]++; who.template = km[tz];
-    if (!isNaN(wp.m[i])) { let pj = 0; km.forEach((k, j) => { if (Math.abs(wp.m[i] - off - k) < Math.abs(wp.m[i] - off - km[pj])) pj = j; }); votes[pj]++; who.pyin = km[pj]; }
+    votePitch('pyin', wp.m[i]);
     if (VOTE_SIEVE) {
       const [f, w] = A.peaks(t, i + 1 < ts.length ? ts[i + 1] - t : 0.3);
       if (f.length >= 2) { let sj = 0, best = -Infinity; km.forEach((k, j) => { const v = sieve(f, w, m2hz(k + off)); if (v > best) { best = v; sj = j; } }); votes[sj]++; who.sieve = km[sj]; }
@@ -522,7 +532,17 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
     if (CM && Math.max(...votes) < nv) {
       if (i % 4 === 0) progress(0.5 + 0.1 * i / ts.length, 'Naming the notes');
       const cm = crepeWindow(CM, y16, ccache, t, i + 1 < ts.length ? ts[i + 1] : t + 1);
-      if (!isNaN(cm)) { let cj = 0; km.forEach((k, j) => { if (Math.abs(cm - off - k) < Math.abs(cm - off - km[cj])) cj = j; }); votes[cj]++; who.crepe = km[cj]; }
+      votePitch('crepe', cm);
+    }
+    // One PESTO frame in the middle of the post-pick window is enough to break an unsettled vote.
+    // The 10 ms grid follows the Mac pitch track. Do not run the model where its vote cannot change the winner.
+    if (pesto && Math.max(...votes) < nv) {
+      const end = Math.max(t + 0.055, Math.min((ts[i + 1] ?? t + 1) - 0.005, t + 0.15));
+      const frame = Math.min(Math.floor(y.length / 221), Math.round((t + 0.025 + end) / 0.02));
+      votePitch('pesto', pestoPitch(pesto, y, frame));
+      pestoFrames++;
+      // Prefer a majority of the four Mac voters. Use the sieve as evidence when they are tied.
+      if (who.sieve != null) votes[km.indexOf(who.sieve)] -= 0.75;
     }
     let b = 0; votes.forEach((v, j) => { if (v + 0.01 * Z[j] > votes[b] + 0.01 * Z[b]) b = j; });
     return { name: keys[b][0], midi: km[b], agree: votes[b] / nv, who };
@@ -552,7 +572,7 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
   return {
     notes, start: Math.round(first * 1000) / 1000, offset: off, maqam: `${win.fam} on ${SOLFA[win.tonic]}`,
     maqamFamily: win.fam, tonic: SOLFA[win.tonic], fits: fits.slice(0, 4).map((f) => [`${f.fam} on ${SOLFA[f.tonic]}`, +f.cost.toFixed(3)]),
-    votes: names.map((n) => n.who), crepeFrames: ccache.size, picks: ts.length, dropped: ts.length - D.length, confirmed, lowHeardOnly: low, witnesses: W, end: notes[notes.length - 1][0] + 1,
+    votes: names.map((n) => n.who), crepeFrames: ccache.size, pestoFrames, picks: ts.length, dropped: ts.length - D.length, confirmed, lowHeardOnly: low, witnesses: W, end: notes[notes.length - 1][0] + 1,
     seconds: (Date.now() - t0) / 1000,
   };
 }

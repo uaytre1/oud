@@ -1,0 +1,15 @@
+Oud Coach uses PESTO (Pitch Estimation with Self-supervised
+Transposition-equivariant Objective) for pitch analysis. PESTO and this
+adaptation of its inference code and parameters are under the GNU Lesser
+General Public License, version 3. The GNU LGPL and GPL are included in
+COPYING.LESSER and COPYING in this directory.
+
+Upstream: https://github.com/SonyCSLParis/pesto
+Checkpoint: mir-1k_g7, distributed with pesto-pitch 2.0.1
+Source of this adaptation: ../../js/pesto.js
+Parameter exporter: ../../tools/lab/export_pesto.py
+
+Oud Coach calls PESTO through its separate ES module. An interface-compatible
+version of that module can be substituted. The project license permits
+modification of the PESTO component and reverse engineering for debugging
+such modifications.

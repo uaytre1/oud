@@ -10,16 +10,15 @@ computer generated out of the plucks library and it saves it in users songs"; "i
 
 ## How it works (all on the phone, nothing is uploaded)
 - `#/upload` (Songs tab → "Make a song from a recording"): pick a video or audio file (first 5 minutes are used).
-- `js/my-songs.js`: decodes with Web Audio at 44.1 kHz, resamples to 22.05 / 32 / 44.1 kHz, runs the analysis in a
+- `js/my-songs.js`: decodes with Web Audio at 44.1 kHz, resamples to 16 / 22.05 / 32 / 44.1 kHz, runs the analysis in a
   Worker (`js/upload-worker.js`) with a progress screen, saves the song in IndexedDB `oudcoach-mysongs` and the file in
   the media store (`<id>:upload`, js/media.js) so the Real player plays the original with the notes on top.
 - `js/upload-analyze.js` = a port of `tools/lab/import_pilot.py` + `tools/transcribe/transcribe.py` +
   `tools/lab/import_to_song.py` + `tools/mirror2/name_v8.py` (song mode). Its pick detectors and pyin match librosa
-  exactly (0 differences on test 1). Steps: picks (2 of 3 detectors) → maqam (8 families x 12 tonics, pyin at 44.1 kHz
-  fmin 65 as on the Mac) → tuning → pitch vote (pyin + harmonic template + Three Witnesses' sieve + CREPE tiny, the
-  last only where the first three disagree; weights `media/crepe-tiny.bin` from `tools/lab/export_crepe_tiny.py`,
-  torchcrepe MIT, same numbers as torchcrepe to 3 decimals; PESTO is not ported) → Three Witnesses rule A on every note (sieve = pyin = key and a 5 dB rise): main
-  note, else heard-only 'g'; notes under midi 41 heard-only. Lines split as import_to_song.py.
+  exactly (0 differences on test 1). Steps: picks (2 of 3 detectors) → maqam (8 families × 12 tonics, pyin at
+  44.1 kHz, fmin 65) → tuning → pitch vote (pyin, onset harmonic template, CREPE tiny and PESTO, with the harmonic
+  sieve to break ties) → Three Witnesses Rule A (sieve = pyin = key and a 5 dB rise). Rule A decides which notes
+  Slowly asks for. Other notes are heard only. Notes below MIDI 41 are heard only. Lines split as in import_to_song.py.
 - Sound (build 2026-11-29.7): his own plucks, `js/plucks.js` (port of `tools/lab/oud/render_import.py`; bank
   `media/plucks/`, 75 graded Record my oud takes on strings 1-4, owner: yes, put them live; voice check: none). Used in
   Listen for every version without a My oud file; notes under the bank (low فا) use the computer oud. Loudness matched
@@ -29,7 +28,7 @@ computer generated out of the plucks library and it saves it in users songs"; "i
   Slowly listens to his real oud, not to the render, so this does not change practice.
 - Each made song gets a "Computer oud" version (+ the usual Simple version) and a Remove button on the song screen.
 
-## Measured (2026-11-29, Chromium on the Mac; the three private test recordings of the import pilot)
+## First browser release measurements (build 2026-11-29.5, Chromium on the Mac)
 | Recording | Note starts within 60 ms of the Mac | Maqam (Mac = browser) | Notes / main | Time |
 |---|---|---|---|---|
 | حب من تحب 22 s | 113/113 = 100% | Ajam on fa | 113 / 52 | 17-45 s |
@@ -53,10 +52,32 @@ Note names the same as the Mac's: 95.6% / 89.6% / 80.4% (was 91 / 85 / 73) in Ch
 (99-100%, 3 of 3). Time on the Mac: 20 / 45 / 122 s (phone slower). Slowly on a made song 106/106 x3.
 "Upload 1" (the Mac-made song of Video 1) was removed at the owner's request: made songs replace it.
 
-## Why the phone's result is not quite the Mac's
-- Timing is the same (99-100% of picks within 60 ms). The difference is note NAMES: the Mac votes with four pitch
-  readers (pyin, template, CREPE, PESTO); CREPE and PESTO are neural models that do not run in the browser, so the
-  phone votes with three (pyin, template, sieve): 91% / 85% / 73% the same as the Mac. Video 2 (Ajam on مي♭) is hard.
-- The Mac's witness check runs on a pitch-shifted (tuned) copy; the phone moves its measuring grid instead.
-- CREPE now runs (above). Left: PESTO (the Mac's fifth voter: simulated +2 to +6 points more on Video 2), and the
-  Mac itself is not the truth: its gate was 85-93% on these recordings.
+## PESTO in the browser (build 2026-11-29.9)
+- PESTO's `mir-1k_g7` model in `js/pesto.js` runs on-device alongside CREPE. The release uses one PESTO frame in the
+  middle of the post-pick window where the vote is unsettled. The same pitch models are required online and offline,
+  so a missing model returns an error instead of silently saving a chart from fewer voters.
+- The PESTO vote counts as much as the other Mac pitch voters. Where this can change the result, the harmonic sieve
+  gets a quarter vote to break ties. The equal-weight five-voter experiment hurt pitch agreement on the original
+  22-second clip. The separate Three Witnesses rule still verifies the notes used in lessons.
+- `tools/lab/export_pesto.py` builds the shipped weights from pesto-pitch 2.0.1. The LGPL code, asset notices and
+  license copies ship with the app. The files are cached by the service worker.
+- The Mac pipeline is a parity reference. The independent acoustic gate can still flag low-confidence names in a
+  generated chart. The original recording remains available in Real player for review.
+
+| Recording | Note-name agreement with the Mac, .8 → .9 | Starts within 60 ms | Main notes | Chromium import |
+|---|---|---|---|---|
+| حب من تحب, 22 seconds | 95.6% → 97.3% (110/113) | 113/113 | 49 | 38 s |
+| Video 1, 64 seconds | 89.6% → 94.6% (263/278) | 278/281 | 124 | 84 s |
+| Video 2, 61 seconds | 80.4% → 90.6% (309/341) | 342/343 | 28 | 232 s |
+
+The release's `tools/lab/upload_compare.mjs` run scored 97.3% / 94.7% / 91.0% on the same WAVs.
+All three maqam guesses agreed with the Mac. Chromium saved all three recordings and kept the songs after reload.
+Importing the 22-second clip online and offline gave identical note lists, timing, flags and maqam. Its saved original
+also played through Real player offline. Blocking the PESTO weights showed the retry error and saved no partial chart.
+
+The independent acoustic gate on the full Node benchmark charts scored 92% → 93%, 87% → 86%, and 90% → 92%.
+The full drafts remain below the strict threshold for a curated song version. Among the practice notes the gate
+recognized 49/49, 124/124 and 27/28. The app keeps unsure notes out of Slowly.
+
+Testing used WAV inputs on desktop Chromium. Physical iPhone and iPad, videos straight from Photos, five-minute
+files, and the sound of the generated drafts by ear remain unverified.

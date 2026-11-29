@@ -248,11 +248,10 @@ Written notes for these could not be read online (sites blocked or no notes). Ea
 timing once the owner sends a video of someone playing it.
 
 ## 2. Create a song from an uploaded recording (owner, 2026-11-29: wants it as a feature; pilot v2 works on Mac, see the log 2026-11-29)
-**His plucks: live in Listen 2026-11-29.7.** CREPE in the browser done 2026-11-29.8. Next: PESTO? (see `docs/memory/songs-and-audio/upload-in-app.md`).
-**Built in the app 2026-11-29.5 (My songs, `docs/memory/songs-and-audio/upload-in-app.md`). Left: iPhone/iPad trial, maqam runner-up choice, My oud sound for made songs.**
-Pilot: tools/lab/import_pilot.py (maqam and tuning found automatically, range 36-69, gate 93% on حب من تحب). For the app:
-run the same steps in the browser (pyin-like pitch with the app's detector, offline audio, a loading screen), leave unsure
-notes out, then practise with the recording + notes. The owner: "even if it downloads or takes some time".
+**His plucks: live in Listen 2026-11-29.7.** CREPE and PESTO run in the browser in 2026-11-29.9. (see `docs/memory/songs-and-audio/upload-in-app.md`).
+**Built in the app 2026-11-29.5 (My songs, `docs/memory/songs-and-audio/upload-in-app.md`). Left: iPhone/iPad trial and maqam runner-up choice.**
+The Mac reference is `tools/lab/import_pilot.py`. The browser finds picks, maqam and tuning offline, then applies
+Three Witnesses to decide which notes to practise. The source audio stays in My songs for comparison.
 - [ ] Maqam list for the detector: add the variations (e.g. Huzam, Nikriz, Nahawand Kabir, Hijazkar, Shawq Afza, Bayati
   Shuri, Saba Zamzam, Rast with سي½♭ / سي♭ descending, Sikah Baladi) with their real quarter-tone sizes; test on the pilots.
 Owner uploads a video of a song → the app writes out the notes → he checks them → saved as a song.
