@@ -17,6 +17,8 @@ another agent's entry; add a correction line. Keep entries short; older entries 
 - Phone- and tablet-size Chromium produced identical charts online and offline. Guided offline and Tap to update
   passed. Slowly 3× each completed 26/26, 63/63 and 95/95. One archived Simple run had one mistake.
   The original iPhone import and the remaining weak labels still need checks.
+- GitHub Pages served the tested build. Re-importing the opening on the live site produced the same chart online
+  and offline, including the corrected pitch and the saved unnamed attack.
 - Next: widen verified clean solo coverage for pitch decisions. Treat noise and singing as a later upload phase.
 
 ## 2026-11-29 [codex] Tested the full oud and vocals recording
