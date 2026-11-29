@@ -21,7 +21,8 @@
 - Keep the private Mirror review page and Mark this spot for the owner’s feedback.
 
 ## Next
-- Compare the reported clean recording on the owner's iPhone before resuming noise processing.
+- Local .14 matches all 12 notes without extras in three verified owner excerpts. The faster real run and two finger drills still need review. Finish the owner's recording checks and a physical iPhone trial before release.
+- Improve live pluck hearing after upload accuracy. Keep live scoring changes and noise processing separate.
 - Clearer controls and first-visit guidance follow the upload accuracy work. Public launch plans are parked in the private planning folder.
 - Recheck the new offline release on physical iPad and iPhone. Learn from the reported spot if the ringing echo returns.
 - A/B recorded tremolo in أحب الليل, then verify decoration handling in Slowly. More أحب الليل note work waits for source recordings.

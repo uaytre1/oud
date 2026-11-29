@@ -256,10 +256,11 @@ timing once the owner sends a video of someone playing it.
 
 ## Recording import priorities (2026-11-29)
 
-- [ ] **Clean upload pitch accuracy first.** Build 2026-11-29.13 recovers evidence-backed pitches outside the
-  estimated maqam and separates short adjacent attacks. The reported instrumental opening kept its .12 chart.
-  Nine of its browser labels still need evidence. Compare more verified solo recordings and the owner's iPhone
-  import before moving on to cleanup.
+- [ ] **Clean upload pitch accuracy first.** Local .14 verifies close pitch pairs, short re-plucks and detuning on
+  the owner's takes. Three labeled excerpts match all 12 reference notes without extras. Check the unresolved
+  rapid same-string stroke, the two finger drills with large tuning shifts and the reported instrumental opening.
+  Repeat the browser test on a physical iPhone before release. After upload is reliable, improve live pluck hearing
+  on separately labeled takes so ringing does not count as another pick.
 - [ ] **Upload-only noise and singing check** (after the clean pitch work). Measure background in genuine quiet gaps
   and detect singing separately. Low noise or uncertain evidence bypasses processing. For clear high noise, test
   local cleanup between and under notes while protecting pick attacks. Pass only if the clean PCM and chart are

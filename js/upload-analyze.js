@@ -485,23 +485,77 @@ function recoverFastPicks(A, env, picks, appKeys) {
   return recovered;
 }
 
+function pickPower(y, from, to) {
+  const first = Math.max(2, Math.floor(from * SR)), last = Math.min(y.length, Math.floor(to * SR));
+  let body = 0, click = 0;
+  for (let i = first; i < last; i++) {
+    body += y[i] ** 2;
+    click += (y[i] - 2 * y[i - 1] + y[i - 2]) ** 2;
+  }
+  const n = Math.max(1, last - first);
+  return [body / n, click / n];
+}
+const powerGrowth = (before, after) => 10 * Math.log10((after + 1e-10) / (before + 1e-10));
+
+function isUnverifiedLeadIn(y, t, following) {
+  const gap = (following?.t ?? Infinity) - t;
+  if (gap < 0.065 || gap > 0.12) return false;
+  const before = pickPower(y, t - 0.030, t - 0.008)[0];
+  const current = Math.max(pickPower(y, t - 0.005, t + 0.010)[0], pickPower(y, t + 0.010, t + 0.025)[0]);
+  const after = pickPower(y, following.t + 0.010, following.t + 0.030)[0];
+  // A finger or pick can touch the string just before it plays. If this tap
+  // barely moves its body energy, the next louder attack cannot verify it.
+  return powerGrowth(before, current) < 4.5 && powerGrowth(current, after) >= 12;
+}
+
+// Re-name a fast pair when the wide first-pass window borrowed its pitch
+// from the second attack. The short window ends before that second attack.
+function recheckUnconfirmedPairs(A, y, env, picks, appKeys) {
+  const candidates = [...new Set(picks.map(p => p.key))].map(key => {
+    const midi = appKeys[key].midi;
+    return { key, midi, hz: m2hz(midi + A.off) };
+  });
+  const rank = (t, gap) => {
+    const [f, w] = A.peaks(t, gap);
+    if (f.length < 2) return null;
+    const ranked = candidates.map(c => ({ ...c, score: sieve(f, w, c.hz) })).sort((a, b) => b.score - a.score);
+    return { ...ranked[0], margin: ranked[0].score - (ranked[1]?.score ?? ranked[0].score) };
+  };
+  const recovered = [];
+  let renamed = 0;
+  let next = 0;
+  for (const frame of peaks(env.complex, 0.10)) {
+    const t = frame / FPS;
+    while (next < picks.length && picks[next].t <= t) next++;
+    const previous = picks[next - 1];
+    const since = t - (previous?.t ?? -Infinity), gap = (picks[next]?.t ?? t + 0.3) - t;
+    if (!previous || previous.confirmed || since < 0.055 || since > 0.09 || gap < 0.065) continue;
+    if (t - (recovered.at(-1)?.t ?? -Infinity) < 0.055) continue;
+    const later = rank(t, gap);
+    if (!later || later.midi < 41 || later.score < 0.35 || later.margin < 0.17) continue;
+    const laterPitch = hz2m(A.pyinF0(t, gap)) - A.off;
+    const direct = Math.abs(laterPitch - later.midi) <= 0.25 && A.rise(later.hz, t, gap) >= 5;
+    const upperOctave = Math.abs(laterPitch + 12 - later.midi) <= 0.25 && later.score >= 0.45 &&
+      powerGrowth(pickPower(y, t - 0.026, t - 0.012)[1], pickPower(y, t + 0.004, t + 0.018)[1]) >= 5;
+    if (!direct && !upperOctave) continue;
+    const early = rank(previous.t, since);
+    const earlyPitch = hz2m(A.pyinF0(previous.t, since)) - A.off;
+    if (!early || early.key === later.key || !(Math.abs(earlyPitch - early.midi) <= 0.25) ||
+        early.score < 0.18 || early.margin < 0.15) continue;
+    if (previous.key !== early.key) renamed++;
+    previous.key = early.key;
+    previous.alternative = null;
+    recovered.push({ t, key: later.key, confirmed: direct });
+  }
+  return { recovered, renamed };
+}
+
 // On the same string the old note can still dominate a pitch window. Look for
 // a new pick transient at the same pitch, inside a run of alike notes.
-function recoverRepeatedPicks(A, y, env, picks, appKeys) {
-  const power = (from, to) => {
-    const first = Math.max(2, Math.floor(from * SR)), last = Math.min(y.length, Math.floor(to * SR));
-    let body = 0, click = 0;
-    for (let i = first; i < last; i++) {
-      body += y[i] ** 2;
-      click += (y[i] - 2 * y[i - 1] + y[i - 2]) ** 2;
-    }
-    const n = Math.max(1, last - first);
-    return [body / n, click / n];
-  };
-  const growth = (before, after) => 10 * Math.log10((after + 1e-10) / (before + 1e-10));
+function recoverRepeatedPicks(A, y, env, picks, appKeys, shortImpulse = false) {
   const recovered = [];
   let next = 0;
-  for (const frame of peaks(env.complex, 0.14)) {
+  for (const frame of peaks(env.complex, shortImpulse ? 0.10 : 0.14)) {
     const t = frame / FPS;
     while (next < picks.length && picks[next].t <= t) next++;
     const previous = picks[next - 1], earlier = picks[next - 2], following = picks[next];
@@ -509,17 +563,26 @@ function recoverRepeatedPicks(A, y, env, picks, appKeys) {
     const last = Math.max(previous.t, recovered.at(-1)?.t ?? -Infinity);
     const gap = (following?.t ?? t + 0.3) - t;
     if (t - last < 0.05 || gap < 0.05) continue;
-    const inRun = (following?.key === previous.key && gap <= 0.32) ||
-      (earlier?.key === previous.key && t - earlier.t <= 0.45);
+    const betweenRepeats = following?.key === previous.key && gap <= 0.32;
+    const continuesRun = earlier?.key === previous.key && t - earlier.t <= 0.45;
     const midi = appKeys[previous.key].midi;
-    if (!inRun || midi < 41) continue;
-    const [preBody, preClick] = power(t - 0.026, t - 0.012);
-    const [postBody, postClick] = power(t + 0.004, t + 0.018);
-    const click = growth(preClick, postClick);
-    if (click < 8 && (click < 3 || growth(preBody, postBody) < 2.3)) continue;
+    if (midi < 41 || !(betweenRepeats || continuesRun)) continue;
+    if (shortImpulse) {
+      // A very short pick impulse can vanish in the 14 ms average. It can
+      // inform playback during an established same-pitch run.
+      if (!continuesRun || !previous.confirmed || t - previous.t > 0.14) continue;
+      const pulse = Math.max(...[-0.006, 0, 0.006].map(dt => pickPower(y, t + dt, t + dt + 0.006)[1]));
+      const before = pickPower(y, t - 0.018, t - 0.006)[1];
+      if (powerGrowth(before, pulse) < 9) continue;
+    } else {
+      const [preBody, preClick] = pickPower(y, t - 0.026, t - 0.012);
+      const [postBody, postClick] = pickPower(y, t + 0.004, t + 0.018);
+      const click = powerGrowth(preClick, postClick);
+      if (click < 8 && (click < 3 || powerGrowth(preBody, postBody) < 2.3)) continue;
+    }
     const pitch = hz2m(A.pyinF0(t, gap)) - A.off;
     if (!(Math.abs(pitch - midi) <= 0.3)) continue;
-    recovered.push({ t, key: previous.key, confirmed: true });
+    recovered.push({ t, key: previous.key, confirmed: !shortImpulse });
   }
   return recovered;
 }
@@ -613,11 +676,32 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
     const km = scaleKeys(FAMILIES[fam].map((i) => (tonic + i) % 12)).map((k) => k[1]);
     const r = fitOffset(vm, vw, km); fits.push({ cost: r.cost, fam, tonic });
   }
-  fits.sort((a, b) => a.cost - b.cost || (a.fam < b.fam ? -1 : a.fam > b.fam ? 1 : a.tonic - b.tonic));
-  const win = fits[0], pcs = FAMILIES[win.fam].map((i) => (win.tonic + i) % 12), keys = scaleKeys(pcs), km = keys.map((k) => k[1]);
+  const fitOrder = (a, b) => a.cost - b.cost || (a.fam < b.fam ? -1 : a.fam > b.fam ? 1 : a.tonic - b.tonic);
+  const keysFor = ({ fam, tonic }) => scaleKeys(FAMILIES[fam].map(i => (tonic + i) % 12));
+  let scaleFits = fits.sort(fitOrder), keys = keysFor(scaleFits[0]), km = keys.map(k => k[1]);
   progress(0.5, 'Naming the notes');
   const wp = windowPitch(track, ts);
-  const tun = fitOffset(wp.m, wp.c.map((c) => c + 0.05), km), off = Math.round(tun.off * 100) / 100;
+  let tun = fitOffset(wp.m, wp.c.map(c => c + 0.05), km);
+  if (Math.abs(tun.off) > 0.75) {
+    // If the whole recording implies a large retune, cross-check it with the
+    // clearest pitched attacks. Noise between picks can dominate frame counts.
+    const stable = ts.map((t, i) => ({ t, midi: wp.m[i], c: wp.c[i] })).filter(({ t, midi, c }) => {
+      if (!(midi >= 41 && midi <= HI && c >= 0.25)) return false;
+      const before = pickPower(y, t - 0.09, t - 0.01)[0], after = pickPower(y, t + 0.015, t + 0.095)[0];
+      return powerGrowth(before, after) >= 8;
+    });
+    if (stable.length >= 3 && new Set(stable.map(p => Math.round(p.midi))).size >= 2) {
+      const pitches = stable.map(p => p.midi), weights = stable.map(p => p.c);
+      const anchored = fits.map(f => ({ ...f, ...fitOffset(pitches, weights, keysFor(f).map(k => k[1]), -0.75, 0.75) })).sort(fitOrder);
+      if (anchored[0].cost <= 0.018) {
+        scaleFits = anchored;
+        keys = keysFor(anchored[0]);
+        km = keys.map(k => k[1]);
+        tun = anchored[0];
+      }
+    }
+  }
+  const win = scaleFits[0], off = Math.round(tun.off * 100) / 100;
   const S = templateScores(y, ts, km, off);
   // The Three Witnesses sieve reads the newly sounding partials at each pick.
   const A = new WAudio(y32, off);
@@ -734,14 +818,23 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
   progress(0.98, 'Rechecking fast picks');
   const recovered = recoverFastPicks(A, env, checked, appKeys);
   const anchored = [...checked, ...recovered].sort((a, b) => a.t - b.t);
-  const repeats = recoverRepeatedPicks(A, y, env, anchored, appKeys);
-  const timeline = [...anchored, ...repeats].sort((a, b) => a.t - b.t);
+  const { recovered: pairs, renamed } = recheckUnconfirmedPairs(A, y, env, anchored, appKeys);
+  corrected += renamed;
+  const withPairs = [...anchored, ...pairs].sort((a, b) => a.t - b.t);
+  const repeats = recoverRepeatedPicks(A, y, env, withPairs, appKeys);
+  const withRepeats = [...withPairs, ...repeats].sort((a, b) => a.t - b.t);
+  const softRepeats = recoverRepeatedPicks(A, y, env, withRepeats, appKeys, true);
+  const timeline = [...withRepeats, ...softRepeats].sort((a, b) => a.t - b.t);
   const notes = [], unlabelledPicks = [];
   let line = 1, inline = 0, lastMain = null, lastTime = null, confirmed = 0, low = 0;
   timeline.forEach((d, i) => {
     const t = Math.round((d.t - first) * 1000) / 1000;
     let key = d.key;
     let ok = d.confirmed;
+    if (!ok && isUnverifiedLeadIn(y, d.t, timeline[i + 1])) {
+      unlabelledPicks.push(t);
+      return;
+    }
     if (d.alternative) {
       const neighbors = [timeline[i - 1], timeline[i + 1]];
       const repeat = neighbors.some(n => n?.key === key && Math.abs(n.t - d.t) <= 0.32);
@@ -772,9 +865,10 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
   progress(1, 'Done');
   return {
     notes, start: Math.round(first * 1000) / 1000, offset: off, maqam: `${win.fam} on ${SOLFA[win.tonic]}`,
-    maqamFamily: win.fam, tonic: SOLFA[win.tonic], fits: fits.slice(0, 4).map((f) => [`${f.fam} on ${SOLFA[f.tonic]}`, +f.cost.toFixed(3)]),
+    maqamFamily: win.fam, tonic: SOLFA[win.tonic], fits: scaleFits.slice(0, 4).map((f) => [`${f.fam} on ${SOLFA[f.tonic]}`, +f.cost.toFixed(3)]),
     votes: names.map((n) => n.who), crepeFrames: ccache.size, pestoFrames, picks: ts.length, dropped: ts.length - D.length,
-    corrected, recovered: recovered.length, recoveredRepeats: repeats.length, unlabelledPicks, confirmed, lowHeardOnly: low,
+    corrected, recovered: recovered.length + pairs.length, recoveredRepeats: repeats.length + softRepeats.length,
+    unlabelledPicks, confirmed, lowHeardOnly: low,
     witnesses: W, end: Math.round((timeline.at(-1).t - first) * 1000) / 1000 + 1,
     seconds: (Date.now() - t0) / 1000,
   };

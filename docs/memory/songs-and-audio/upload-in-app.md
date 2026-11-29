@@ -229,3 +229,19 @@ The CLI entry is `tools/lab/prepare_catalog.py` with the recording path and a ne
   opening charts kept their prior notes. The original waveform remains the analysis input.
 - Chromium produced identical charts online and offline on the maqam and fast-pair cases at phone and tablet
   sizes. The exact recording import on a physical iPhone still needs checking.
+
+## Owner-take validation and first playback (local candidate 2026-11-29.14)
+
+- An unconfirmed fast pair gets an earlier pitch window that ends before the second attack. The candidate can
+  separate the pair when the new harmonics and pitch evidence agree. A strong upper-octave candidate can appear
+  in Listen if it also has its own transient. The known حب من تحب fixture rose from 53/55 to 55/55 matches at 60 ms.
+- The regular re-pick pass still has first choice. A second pass checks very short impulses during an established
+  same-pitch run. Its additions are for Listen. The Mac matched 29/30 independently detected starts in a real
+  single-string take, up from 28/30. Chromium matched 29 and had one unmatched opening label.
+- If the fit suggests more than 75 cents of tuning correction, compare it with well-voiced attacks that genuinely
+  get louder. Leave near-silent precursor clicks unnamed if the string energy stays low until the much louder
+  following attack. On three owner excerpts, the Mac matched 12/12 notes and retained no extra playable notes in
+  the checked intervals, up from 8/12 with four extra unmatched labels and two incorrect labels at real attacks.
+- On first generated Listen, wait for the selected oud samples to load. A Stop tap cancels pending playback.
+  Control takes and the original recording remain available. Physical Safari, two longer finger drills with large
+  tuning shifts, the remaining fast stroke and the full set of unlabeled practice takes are still open.

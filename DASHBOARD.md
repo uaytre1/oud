@@ -16,6 +16,7 @@ Personal development tools stay available. Public launch ideas are saved in the 
 - The live site serves the instant loop, mic reconnect, Say notes and ringing-repeat fixes. You confirmed these fixes on your iPad.
 
 ## Recording, song and lesson update
+- Local candidate .14 names all 12 checked notes in three passages from the owner's takes, with no extra playable notes there. The fast same-string take, longer finger exercises, and a physical iPhone check are still open. The live site is .13.
 - Uploads keep measured notes outside the estimated maqam and can split very fast notes when the audio supports both. The known phrase with mixed pitches improved from 22 to 25 matches out of 28.
 - The clean upload recheck fixed a wrong label in the owner's instrumental opening and kept an unclear attack time without guessing its note. Noise and singing detection is parked until the clean pitch work improves further.
 - Both recording paths check for missed same-pitch plucks in fast runs. The Mac **Prepare Catalog** launcher puts

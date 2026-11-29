@@ -922,9 +922,11 @@ async function lessonListen() {
   };
   const gen = lessonListen.gen = (lessonListen.gen || 0) + 1;
   const stillHere = () => gen === lessonListen.gen && !lessonListen.stopped && step === 'listen' && !$('#lesson').hidden;
-  const listen = () => {
+  let playRequest = 0;
+  const listen = async () => {
+    const request = ++playRequest;
     lessonListen.stopped = false;
-    setActions([{ label: '■ Stop', primary: true, cls: 'stop', fn: () => { lessonListen.stopped = true; player.stop(); real.stop(); idle(); }, id: 'mainBtn' }]);
+    setActions([{ label: '■ Stop', primary: true, cls: 'stop', fn: () => { playRequest++; lessonListen.stopped = true; player.stop(); real.stop(); idle(); }, id: 'mainBtn' }]);
     const done = (played = true) => {
       if (!played) { idle(); return; }
       prog.set(lineNo, { heard: 1 }); $$('#steps button')[0].classList.add('ok');
@@ -932,6 +934,12 @@ async function lessonListen() {
       if (listenLoopOn() && stillHere()) listen();
       else idle();
     };
+    if (song.mine && !mode && PLUCKS_ON && store.get('myOudPlayback', true) && !plucksReady()) {
+      // Unlock audio on the tap, and give the selected oud samples time to load.
+      audioCtx().resume().catch(() => {});
+      await loadPlucks();
+      if (request !== playRequest || !stillHere() || location.hash !== expected || playbackMode()) return;
+    }
     playPhrase(sectionNotes(), listenSpeed, done, soundNotes());
   };
   idle();
@@ -2008,7 +2016,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-11-29.13';
+const BUILD = '2026-11-29.14';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

@@ -11,6 +11,12 @@ another agent's entry; add a correction line. Keep entries short; older entries 
 - Read both uploads. Saved questions and review in private planning. Checked links. No app changes.
 - Next: clean upload checks.
 
+## 2026-11-29 [codex] Checked clean uploads against the owner's own takes
+- Owner: "Each time is consistent. It gets the same result even if it takes a kind of longer on the website."
+- Local .14 matches 12/12 notes without extras in three checked excerpts (was 8/12). Fast same-string matched 29/30; Chromium had one unmatched opening label. Eighteen comparison charts kept the results from before the precursor-click check.
+- Three repeated Chromium runs matched online and offline. Cold oud sample playback, Stop and Tap to update passed. Slowly completed 26/26 and 95/95 three times. Player 1 stalled at 58/63 on both builds with the same WAV. No release.
+- Next: verify the remaining fast stroke and opening label, long finger drills and the physical iPhone. Improve live hearing after uploads.
+
 ## 2026-11-29 [codex] Resumed clean-upload pitch and fast-pick work (2026-11-29.13)
 - Supported pitches can fall outside the estimated maqam. Exact harmonic and attack evidence corrects the label.
   A neural-backed octave correction remains listen-only. The fast-pick pass can split a 35–50 ms pair when each
@@ -97,18 +103,3 @@ another agent's entry; add a correction line. Keep entries short; older entries 
 - Cancel/retry, online/offline parity, original playback, offline MOV, guided flow and storage across updates passed
   in Chromium. The exact reported clip, physical iPhone and the release regression set were not tested. No deploy.
 - Next: compare the reported clean recording on the owner's phone before enabling any noise processing.
-
-## 2026-11-29 [codex] Tested the two noisy video uploads
-- Both actual AAC MP4 uploads decoded in the local website offline. Audio repack matched the original sample hashes.
-- Private Hybrid Demucs A/Bs are ready. Controls mixed with their stems scored 4/31 → 28/31 (singing) and 28/31 →
-  30/31 (beat). The real excerpts lost confirmed notes after cleanup, including when raw timing was kept. No live change.
-- Next: compare the marked excerpts against an oud-only reference or ear review toward selective noise handling.
-
-## 2026-11-29 [codex] Photos import fallback and noisy-audio pilot (local)
-- Repack a movie's audio track before browser decoding, keeping source timing and the saved original. AAC MOV
-  import passed offline in Chromium with native MOV decoding forced to fail. FFmpeg confirmed identical decoded
-  samples for AAC and PCM fixtures. Physical iPhone Photos still needs its original rejected clip.
-- Tested Hybrid Demucs on two archived mixes and one controlled drum/bass mix. The controlled test recovered
-  30/31 note-and-onset matches, up from 25/31. A high-pass and a simple harmonic filter remained at 25/31.
-  Reports and listening files stay in the private review folder. The browser detector remains as released.
-- Next: test the two incoming source videos and measure isolated notes against real mixed passages.
