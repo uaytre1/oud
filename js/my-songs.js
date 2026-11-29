@@ -87,7 +87,7 @@ export function createUpload({ $, el, go, toast, awake, onSaved, NOTES }) {
     const box = $('#upBody'); if (!box) return; box.innerHTML = '';
     if (!job || job.state === 'error') {
       box.append(el('p', 'up-lead', 'Choose a recording of oud playing. The app finds every pick, its note and the maqam, and makes a song you can practise.'));
-      box.append(el('p', 'muted small', 'Video or audio, up to 5 minutes. It stays on this phone. Takes a minute or two.'));
+      box.append(el('p', 'muted small', 'Video or audio, up to 5 minutes. It stays on this phone. Takes a few minutes.'));
       if (job && job.state === 'error') box.append(el('p', 'up-error', job.error));
       const b = el('button', 'btn primary wide', 'Choose a recording'); b.type = 'button';
       b.addEventListener('click', () => $('#upFile').click()); box.append(b);
@@ -129,14 +129,14 @@ export function createUpload({ $, el, go, toast, awake, onSaved, NOTES }) {
       const duration = ab.length / ab.sampleRate;
       if (duration < 2) throw new Error('This recording is too short. Choose one of at least a few seconds.');
       setP(0.01, 'Opening the recording');
-      const y44 = await resample(x, ab.sampleRate, 44100), y22 = await resample(x, ab.sampleRate, 22050), y32 = await resample(x, ab.sampleRate, 32000);
+      const y44 = await resample(x, ab.sampleRate, 44100), y22 = await resample(x, ab.sampleRate, 22050), y32 = await resample(x, ab.sampleRate, 32000), y16 = await resample(x, ab.sampleRate, 16000);
       x = null;
       if (job !== me) return;
       const r = await new Promise((res, rej) => {
         const w = me.worker = new Worker(new URL('./upload-worker.js', import.meta.url), { type: 'module' });
         w.onmessage = (e) => { const m = e.data; if (m.type === 'progress') setP(0.02 + 0.96 * m.f, m.words); else if (m.type === 'done') { w.terminate(); res(m.result); } else { w.terminate(); rej(new Error(m.message)); } };
         w.onerror = (e) => { w.terminate(); rej(new Error(e.message || 'The analysis stopped.')); };
-        w.postMessage({ y22, y32, y44 }, [y22.buffer, y32.buffer, y44.buffer]);
+        w.postMessage({ y22, y32, y44, y16 }, [y22.buffer, y32.buffer, y44.buffer, y16.buffer]);
       });
       if (job !== me) return;
       if (!r.notes.length) throw new Error('No oud notes were found in this recording.');

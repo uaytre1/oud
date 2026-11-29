@@ -411,6 +411,69 @@ function witnesses(A, notes, onStep) {
   });
 }
 
+
+// ------------------------------------------------------------------ CREPE tiny (fourth pitch voter, as on the Mac)
+// The weights (media/crepe-tiny.bin, tools/lab/export_crepe_tiny.py from torchcrepe, MIT) run here as plain loops.
+// Same as torchcrepe: 1024 samples at 16 kHz, mean 0 / std 1, six conv layers (relu, batch norm, max pool 2), sigmoid.
+const CIN = [1, 128, 16, 16, 16, 32], COUT = [128, 16, 16, 16, 32, 64], CK = [512, 64, 64, 64, 64, 64];
+const CBINS = Float64Array.from({ length: 360 }, (_, i) => 69 + 12 * Math.log2(10 * 2 ** ((1997.3794084376191 + 20 * i) / 1200) / 440));
+export function crepeModel(w) {
+  let o = 0; const take = (n) => { const a = w.subarray(o, o + n); o += n; return a; };
+  const L = CIN.map((ci, i) => { const co = COUT[i], k = CK[i]; return { ci, co, k, W: take(co * ci * k), b: take(co), g: take(co), be: take(co), mu: take(co), v: take(co) }; });
+  const CW = take(360 * 256), CB = take(360);
+  if (o !== w.length) throw new Error('CREPE weights: wrong size');
+  return { L, CW, CB };
+}
+function crepeFrame(M, fr) {
+  let x = [fr], len = 1024;
+  M.L.forEach((l, li) => {
+    const pl = li ? 31 : 254, pr = li ? 32 : 254, st = li ? 1 : 4, P = len + pl + pr, out = Math.floor((P - l.k) / st) + 1;
+    const xp = x.map((c) => { const a = new Float32Array(P); a.set(c, pl); return a; }), y = [];
+    for (let co = 0; co < l.co; co++) {
+      const r = new Float32Array(out); r.fill(l.b[co]);
+      for (let ci = 0; ci < l.ci; ci++) {
+        const wo = (co * l.ci + ci) * l.k, W = l.W, a = xp[ci];
+        const k4 = l.k & ~3;
+        for (let t = 0; t < out; t++) {
+          let s0 = 0, s1 = 0, s2 = 0, s3 = 0; const b0 = t * st;
+          for (let j = 0; j < k4; j += 4) { const wj = wo + j, aj = b0 + j; s0 += W[wj] * a[aj]; s1 += W[wj + 1] * a[aj + 1]; s2 += W[wj + 2] * a[aj + 2]; s3 += W[wj + 3] * a[aj + 3]; }
+          r[t] += (s0 + s1) + (s2 + s3);
+        }
+      }
+      const sc = l.g[co] / Math.sqrt(l.v[co] + 0.0010000000474974513), h = Math.floor(out / 2), pooled = new Float32Array(h);
+      for (let t = 0; t < out; t++) r[t] = (Math.max(0, r[t]) - l.mu[co]) * sc + l.be[co];
+      for (let t = 0; t < h; t++) pooled[t] = Math.max(r[2 * t], r[2 * t + 1]);
+      y.push(pooled);
+    }
+    x = y; len = y[0].length;
+  });
+  const feat = new Float32Array(256); for (let c = 0; c < 64; c++) for (let h = 0; h < 4; h++) feat[h * 64 + c] = x[c][h];
+  const act = new Float64Array(360); let am = 0;
+  for (let i = 0; i < 360; i++) { let z = M.CB[i]; const o = i * 256; for (let j = 0; j < 256; j++) z += M.CW[o + j] * feat[j]; act[i] = 1 / (1 + Math.exp(-z)); if (act[i] > act[am]) am = i; }
+  let ws = 0, wm = 0; for (let i = Math.max(0, am - 4); i < Math.min(360, am + 5); i++) { ws += act[i]; wm += act[i] * CBINS[i]; }
+  return [wm / Math.max(1e-9, ws), act[am]];
+}
+// frame k of 10 ms, centred at k * 0.01 s (torchcrepe.preprocess with pad=True)
+export function crepeAt(M, y16, k, cache) {
+  if (cache.has(k)) return cache.get(k);
+  const fr = new Float32Array(1024), a = k * 160 - 512; let mu = 0;
+  for (let i = 0; i < 1024; i++) { const j = a + i; fr[i] = j >= 0 && j < y16.length ? y16[j] : 0; mu += fr[i]; }
+  mu /= 1024; let v = 0; for (let i = 0; i < 1024; i++) { fr[i] -= mu; v += fr[i] * fr[i]; }
+  const sd = Math.max(1e-10, Math.sqrt(v / 1023)); for (let i = 0; i < 1024; i++) fr[i] /= sd;
+  const r = crepeFrame(M, fr); cache.set(k, r); return r;
+}
+// transcribe.window_pitch on the CREPE track, computing only the frames it needs
+function crepeWindow(M, y16, cache, o, nxt, a = 0.025, b = 0.15, minc = 0.3) {
+  const hi = Math.max(o + a + 0.03, Math.min(nxt - 0.005, o + b)), nf = Math.floor(y16.length / 160) + 1;
+  const frames = (lo, up) => { const r = []; for (let k = Math.max(0, Math.ceil(lo / 0.01 - 1e-9)); k < nf && k * 0.01 <= up + 1e-9; k++) r.push(k); return r; };
+  let s = frames(o + a, hi).map((k) => crepeAt(M, y16, k, cache)).filter((r) => r[1] >= minc);
+  if (s.length < 2) s = frames(o, o + 0.08).map((k) => crepeAt(M, y16, k, cache));
+  if (!s.length) return NaN;
+  const pairs = s.map((r) => [r[0], r[1] + 1e-3]).sort((x, y) => x[0] - y[0]), tot = pairs.reduce((z, p) => z + p[1], 0); let cw = 0;
+  for (const p of pairs) { cw += p[1]; if (cw >= tot / 2) return p[0]; }
+  return pairs[pairs.length - 1][0];
+}
+
 // ------------------------------------------------------------------ the whole thing
 // y: mono Float32Array at 22050 Hz; y32 and y44: the same at 32000 and 44100 Hz; appKeys: js/notes.js NOTES;
 // progress(fraction, words). The maqam step reads pitch at 44.1 kHz with fmin 65, as import_pilot.py does on a phone
@@ -419,7 +482,8 @@ function witnesses(A, notes, onStep) {
 let VOTE_SIEVE = true; export const setVoteSieve = (v) => { VOTE_SIEVE = v; };
 export const PREF = ['doLL', 'reLL', 'miBLL', 'miLL', 'faL', 'faHSL', 'solL', 'laBL', 'laL', 'siL', 'siLN', 'doL', 're', 'miB', 'mi', 'miN',
   'fa', 'faHS', 'faS', 'sol', 'laB', 'laHF', 'la', 'si', 'siN', 'do', 'reH', 'miH', 'miNH', 'faH', 'laBH', 'laH'];
-export function analyze(y, y32, y44, appKeys, progress = () => {}) {
+export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null, crepe = null } = {}) {
+  const CM = crepe && y16 ? crepeModel(crepe) : null, ccache = new Map();
   const t0 = Date.now();
   progress(0.02, 'Finding the picks');
   const { env } = envelopes(y);
@@ -453,8 +517,15 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}) {
       const [f, w] = A.peaks(t, i + 1 < ts.length ? ts[i + 1] - t : 0.3);
       if (f.length >= 2) { let sj = 0, best = -Infinity; km.forEach((k, j) => { const v = sieve(f, w, m2hz(k + off)); if (v > best) { best = v; sj = j; } }); votes[sj]++; who.sieve = km[sj]; }
     }
+    // CREPE only where the three do not all agree (where they agree it cannot change the winner)
+    const nv = (VOTE_SIEVE ? 3 : 2);
+    if (CM && Math.max(...votes) < nv) {
+      if (i % 4 === 0) progress(0.5 + 0.1 * i / ts.length, 'Naming the notes');
+      const cm = crepeWindow(CM, y16, ccache, t, i + 1 < ts.length ? ts[i + 1] : t + 1);
+      if (!isNaN(cm)) { let cj = 0; km.forEach((k, j) => { if (Math.abs(cm - off - k) < Math.abs(cm - off - km[cj])) cj = j; }); votes[cj]++; who.crepe = km[cj]; }
+    }
     let b = 0; votes.forEach((v, j) => { if (v + 0.01 * Z[j] > votes[b] + 0.01 * Z[b]) b = j; });
-    return { name: keys[b][0], midi: km[b], agree: votes[b] / (VOTE_SIEVE ? 3 : 2), who };
+    return { name: keys[b][0], midi: km[b], agree: votes[b] / nv, who };
   });
   // to the app's keys (import_to_song.py key_of: the nearest key within 0.3 half step, in PREF order)
   const keyOf = (m) => { let best = null; for (const k of PREF) if (appKeys[k] && Math.abs(appKeys[k].midi - m) <= 0.3 && (!best || Math.abs(appKeys[k].midi - m) < Math.abs(appKeys[best].midi - m))) best = k; return best; };
@@ -481,7 +552,7 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}) {
   return {
     notes, start: Math.round(first * 1000) / 1000, offset: off, maqam: `${win.fam} on ${SOLFA[win.tonic]}`,
     maqamFamily: win.fam, tonic: SOLFA[win.tonic], fits: fits.slice(0, 4).map((f) => [`${f.fam} on ${SOLFA[f.tonic]}`, +f.cost.toFixed(3)]),
-    votes: names.map((n) => n.who), picks: ts.length, dropped: ts.length - D.length, confirmed, lowHeardOnly: low, witnesses: W, end: notes[notes.length - 1][0] + 1,
+    votes: names.map((n) => n.who), crepeFrames: ccache.size, picks: ts.length, dropped: ts.length - D.length, confirmed, lowHeardOnly: low, witnesses: W, end: notes[notes.length - 1][0] + 1,
     seconds: (Date.now() - t0) / 1000,
   };
 }

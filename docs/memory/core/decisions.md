@@ -12,6 +12,7 @@ One line each: what was decided or rejected, the date, why, and where the eviden
 Don't reopen a line without new evidence; if you do, add a new dated line below it instead of editing it.
 
 ## Product
+- 2026-11-29: **CREPE tiny runs in the browser as plain JS** (no ONNX/TF.js library): weights exported from torchcrepe, used only where pyin, template and sieve disagree (where they agree it cannot change the vote). Measured: note names the same as the Mac 95.6/89.6/80.4% (was 91/85/73). Upload 1 removed (owner).
 - 2026-11-29: **In-app upload → song (My songs) is a port of the Mac pipeline, not the app's live detector** (the Listener is tuned for live coaching, not offline transcription). Maqam pitch at 44.1 kHz / fmin 65 like import_pilot.py: at 22.05 kHz / fmin 60 Video 1 tied and chose Sikah on si (rejected). The sieve is the third pitch voter (CREPE/PESTO cannot run in the browser). Sound = computer oud (pluck bank is private). `docs/memory/songs-and-audio/upload-in-app.md`.
 - 2026-11-29: The owner prefers the revised phone layout. In Learning Path show one next practice suggestion, with full steps and stages available on demand. In Ahib Al-Lail, compare whole tremolo bursts with a very short, longer, then short pause, a deeper third burst, and a slightly faster version.
 - 2026-11-27: **Fable's method is the way to make a song version (`docs/memory/songs-and-audio/fable-method.md`); the only reference

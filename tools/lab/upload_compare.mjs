@@ -11,9 +11,10 @@ import { NOTES } from '../../js/notes.js';
 const [dir, itsDir] = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const jo = process.argv.indexOf('--json'), jsonOut = jo > 0 ? process.argv[jo + 1] : null;
 const dec = (sr) => { const b = execFileSync('ffmpeg', ['-v', 'error', '-nostdin', '-i', path.join(dir, 'source.wav'), '-vn', '-ac', '1', '-ar', String(sr), '-f', 'f32le', '-'], { maxBuffer: 1 << 30 }); return new Float32Array(b.buffer, b.byteOffset, b.length / 4); };
-const y = dec(22050), y32 = dec(32000), y44 = dec(44100);
+const y = dec(22050), y32 = dec(32000), y44 = dec(44100), y16 = dec(16000);
+const wb = fs.readFileSync(new URL('../../media/crepe-tiny.bin', import.meta.url)), crepe = new Float32Array(wb.buffer, wb.byteOffset, wb.length / 4);
 const t0 = Date.now(); let last = '';
-const r = analyze(y, y32, y44, NOTES, (f, w) => { if (w !== last) { last = w; process.stderr.write(`  ${Math.round(f * 100)}% ${w}\n`); } });
+const r = analyze(y, y32, y44, NOTES, (f, w) => { if (w !== last) { last = w; process.stderr.write(`  ${Math.round(f * 100)}% ${w}\n`); } }, { y16, crepe });
 const secs = (Date.now() - t0) / 1000;
 const P = JSON.parse(fs.readFileSync(path.join(dir, 'pilot.json'), 'utf8'));
 const mac = P.notes.map((n) => P.start + n[0]), web = r.notes.map((n) => r.start + n[0]);
@@ -26,7 +27,7 @@ P.notes.forEach((n) => { const t = P.start + n[0]; let j = -1, d = 0.03; web.for
 const out = { recording: dir.split('/').slice(-2).join('/'), seconds: +secs.toFixed(1), maqam: r.maqam, macMaqam: P.maqam, sameMaqam: r.maqam === P.maqam,
   fits: r.fits, offset: r.offset, macOffset: P.offset_semitones, macNotes: mac.length, webNotes: web.length,
   startsMatched: `${hit}/${mac.length} = ${(100 * hit / mac.length).toFixed(1)}%`, webMatched: `${back}/${web.length}`,
-  samePitch: `${samePitch}/${both} = ${(100 * samePitch / both).toFixed(1)}%`, confirmed: r.confirmed, lowHeardOnly: r.lowHeardOnly };
+  samePitch: `${samePitch}/${both} = ${(100 * samePitch / both).toFixed(1)}%`, confirmed: r.confirmed, lowHeardOnly: r.lowHeardOnly, crepeFrames: r.crepeFrames };
 if (itsDir && fs.existsSync(path.join(itsDir, 'version.js.txt'))) {
   // flags against tools/lab/import_to_song.py (main = confirmed by Three Witnesses on the Mac)
   const js = fs.readFileSync(path.join(itsDir, 'version.js.txt'), 'utf8'), st = +js.match(/p1: ([\d.]+)/)[1];

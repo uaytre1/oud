@@ -16,8 +16,9 @@ computer generated out of the plucks library and it saves it in users songs"; "i
 - `js/upload-analyze.js` = a port of `tools/lab/import_pilot.py` + `tools/transcribe/transcribe.py` +
   `tools/lab/import_to_song.py` + `tools/mirror2/name_v8.py` (song mode). Its pick detectors and pyin match librosa
   exactly (0 differences on test 1). Steps: picks (2 of 3 detectors) → maqam (8 families x 12 tonics, pyin at 44.1 kHz
-  fmin 65 as on the Mac) → tuning → pitch vote (pyin + harmonic template + Three Witnesses' sieve; the Mac's CREPE and
-  PESTO do not run in the browser) → Three Witnesses rule A on every note (sieve = pyin = key and a 5 dB rise): main
+  fmin 65 as on the Mac) → tuning → pitch vote (pyin + harmonic template + Three Witnesses' sieve + CREPE tiny, the
+  last only where the first three disagree; weights `media/crepe-tiny.bin` from `tools/lab/export_crepe_tiny.py`,
+  torchcrepe MIT, same numbers as torchcrepe to 3 decimals; PESTO is not ported) → Three Witnesses rule A on every note (sieve = pyin = key and a 5 dB rise): main
   note, else heard-only 'g'; notes under midi 41 heard-only. Lines split as import_to_song.py.
 - Sound (build 2026-11-29.7): his own plucks, `js/plucks.js` (port of `tools/lab/oud/render_import.py`; bank
   `media/plucks/`, 75 graded Record my oud takes on strings 1-4, owner: yes, put them live; voice check: none). Used in
@@ -47,10 +48,15 @@ Chromium, screenshots, persistence), `tools/run_test.js` / `tools/render_version
 - Maqam fits are close on all three (top costs within 0.002): it matches the Mac, but a new recording may tie with a
   neighbour. Ideas: show the runner-up and let him switch; teach the detector the maqam variations (TODO).
 
+## CREPE in the browser (build 2026-11-29.8; owner: "the note names its not getting them correctly")
+Note names the same as the Mac's: 95.6% / 89.6% / 80.4% (was 91 / 85 / 73) in Chromium; timing and maqam unchanged
+(99-100%, 3 of 3). Time on the Mac: 20 / 45 / 122 s (phone slower). Slowly on a made song 106/106 x3.
+"Upload 1" (the Mac-made song of Video 1) was removed at the owner's request: made songs replace it.
+
 ## Why the phone's result is not quite the Mac's
 - Timing is the same (99-100% of picks within 60 ms). The difference is note NAMES: the Mac votes with four pitch
   readers (pyin, template, CREPE, PESTO); CREPE and PESTO are neural models that do not run in the browser, so the
   phone votes with three (pyin, template, sieve): 91% / 85% / 73% the same as the Mac. Video 2 (Ajam on مي♭) is hard.
 - The Mac's witness check runs on a pitch-shifted (tuned) copy; the phone moves its measuring grid instead.
-- Fix to try next: CREPE tiny in the browser (ONNX/TF.js, about 2 MB) as a fourth voter; test against the Mac on the
-  three recordings, keep only if agreement rises.
+- CREPE now runs (above). Left: PESTO (the Mac's fifth voter: simulated +2 to +6 points more on Video 2), and the
+  Mac itself is not the truth: its gate was 85-93% on these recordings.
