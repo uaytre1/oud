@@ -1,7 +1,7 @@
 # Oud Coach dashboard (for the owner)
 
 One page to follow the team. Agents update it after every step, and remove what is finished.
-Last update: 2026-11-29, Codex. Release: **2026-11-29.12**.
+Last update: 2026-11-29, Codex. Release: **2026-11-29.13**.
 
 The current focus is reliable upload notes and repeat counts. Clearer controls and a guided first minute follow.
 Personal development tools stay available. Public launch ideas are saved in the team's private planning folder.
@@ -16,6 +16,7 @@ Personal development tools stay available. Public launch ideas are saved in the 
 - The live site serves the instant loop, mic reconnect, Say notes and ringing-repeat fixes. You confirmed these fixes on your iPad.
 
 ## Recording, song and lesson update
+- Uploads keep measured notes outside the estimated maqam and can split very fast notes when the audio supports both. The known phrase with mixed pitches improved from 22 to 25 matches out of 28.
 - The clean upload recheck fixed a wrong label in the owner's instrumental opening and kept an unclear attack time without guessing its note. Noise and singing detection is parked until the clean pitch work improves further.
 - Both recording paths check for missed same-pitch plucks in fast runs. The Mac **Prepare Catalog** launcher puts
   the draft and its private review page together. Open the flagged times and switch between the recording and draft.

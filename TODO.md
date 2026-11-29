@@ -251,14 +251,15 @@ timing once the owner sends a video of someone playing it.
   at 15.85 s. Verify the ending by ear and run the normal strict gate before replacing the chart.
 - [ ] **Shared recording sources**: the site has reached an outside tester. Confirm shareable performances before a
   follow-up release of bundled Real player recordings. Private My songs imports remain available.
-- [ ] **Clean iPhone imports**: test the owner's problem recording on build 2026-11-29.11. Compare
+- [ ] **Clean iPhone imports**: test the owner's problem recording on build 2026-11-29.13. Compare
   wrong notes, missing picks and timing against the original audio before enabling any noise processing.
 
 ## Recording import priorities (2026-11-29)
 
-- [ ] **Clean upload pitch accuracy first.** The 2026-11-29.12 recheck fixed one pitch and withheld another in
-  the browser test of the instrumental opening. Nine full-draft labels still need evidence. Compare more verified
-  solo recordings and the owner's iPhone import before moving on to cleanup.
+- [ ] **Clean upload pitch accuracy first.** Build 2026-11-29.13 recovers evidence-backed pitches outside the
+  estimated maqam and separates short adjacent attacks. The reported instrumental opening kept its .12 chart.
+  Nine of its browser labels still need evidence. Compare more verified solo recordings and the owner's iPhone
+  import before moving on to cleanup.
 - [ ] **Upload-only noise and singing check** (after the clean pitch work). Measure background in genuine quiet gaps
   and detect singing separately. Low noise or uncertain evidence bypasses processing. For clear high noise, test
   local cleanup between and under notes while protecting pick attacks. Pass only if the clean PCM and chart are

@@ -7,6 +7,18 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-29 [codex] Resumed clean-upload pitch and fast-pick work (2026-11-29.13)
+- Supported pitches can fall outside the estimated maqam. Exact harmonic and attack evidence corrects the label.
+  A neural-backed octave correction remains listen-only. The fast-pick pass can split a 35–50 ms pair when each
+  attack has its own pitch evidence. The existing source times stay fixed.
+- Known 28-pick phrase matched 22 → 25 at 40 ms for both WAV and MP3, with practice matches 17 → 19. The clean
+  حب إيه excerpt matched 32 → 33 of 33 within 60 ms, recovering لا then سي♭. Earlier solo, echo, repeat, and
+  held-out charts, plus the reported instrumental opening and a mixed passage, were identical to .12.
+- Chromium phone and iPad-size results matched online and offline. Tap to update and guided offline tests passed.
+  Slowly finished three runs each at 26/26 and 63/63. The archived 95/95 chart completed with 2, 2 and 3 mistakes.
+  Physical iPhone testing and unsupported pitches in the reported opening remain open.
+- Next: use more reference solo recordings to check the remaining pitch errors before noise detection.
+
 ## 2026-11-29 [codex] Saved the personal build and later launch direction
 - Kept upload accuracy first and recorded the next controls and onboarding work. Saved the audit backlog, marketing,
   tester access, and questions for the audit author in the team's private planning folder. Documentation only.

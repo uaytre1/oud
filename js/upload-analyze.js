@@ -421,8 +421,35 @@ function witnesses(A, notes, onStep) {
     if (Number.isFinite(PY[i])) { let bd = Infinity; for (const k of candidates) { const d = Math.abs(cents(PY[i], T[k])); if (d < bd) { bd = d; py = k; } } }
     const rise = sv ? A.rise(T[sv], n.t, n.g) : null;
     const originalRise = sv && sv !== n.key && rise >= 5 ? A.rise(T[n.key], n.t, n.g) : rise;
-    return { sieve: sv, pyin: py, rise, originalRise };
+    let outside = null;
+    // The estimated scale can rule out a real pitch. Reconsider it only when
+    // its new harmonics and attack both support the unquantized estimate.
+    if (f.length >= 2) for (const trial of n.outside) {
+      const hz = hzK(trial.midi), low = trial.octave ? hz / 2 : hz;
+      if (!(Math.abs(cents(PY[i], low)) <= 22)) continue;
+      if (sieve(f, w, hz) < Math.max(0.18, best + 0.20)) continue;
+      const growth = A.rise(hz, n.t, n.g);
+      // Adjacent pitches share nearby energy bins, so the exact harmonic
+      // match can be decisive even when the two rise measurements are close.
+      const minimum = A.rise(T[n.key], n.t, n.g) + (trial.octave ? 2 : -1);
+      if (growth < Math.max(5, minimum)) continue;
+      if (trial.octave && A.rise(low, n.t, n.g) >= 5) continue;
+      outside = { key: trial.key, confirmed: !trial.octave };
+      break;
+    }
+    return { sieve: sv, pyin: py, rise, originalRise, outside };
   });
+}
+
+// Narrow the first pitch window when the second pick may have dominated it.
+function firstPitchOfFastPair(A, t, gap, candidates, second) {
+  const [f, w] = A.peaks(t, gap);
+  if (f.length < 2) return null;
+  const ranked = candidates.map(c => [c, sieve(f, w, c.hz)]).sort((a, b) => b[1] - a[1]);
+  const [first, score] = ranked[0];
+  const margin = score - (ranked[1]?.[1] ?? score);
+  if (Math.abs(first.midi - second.midi) < 0.75 || score < 0.25 || margin < 0.20) return null;
+  return A.rise(first.hz, t, gap) >= 5 ? first.key : null;
 }
 
 // A clear change of pitch can corroborate a complex-domain peak that the other
@@ -442,10 +469,17 @@ function recoverFastPicks(A, env, picks, appKeys) {
     if (f.length < 2) continue;
     const pitch = hz2m(A.pyinF0(t, gap)) - A.off;
     const match = candidates.reduce((best, c) => Math.abs(c.midi - pitch) < Math.abs(best.midi - pitch) ? c : best);
-    if (!(Math.abs(match.midi - pitch) <= 0.3) || match.key === previous.key || match.midi < 41) continue;
+    if (!(Math.abs(match.midi - pitch) <= 0.3) || match.midi < 41) continue;
+    if (match.key === previous.key && since > 0.05) continue;
     if (A.rise(match.hz, t, gap) < 5) continue;
     const score = sieve(f, w, match.hz);
     if (candidates.some(c => c !== match && sieve(f, w, c.hz) > score - 0.15)) continue;
+    if (match.key === previous.key) {
+      const first = firstPitchOfFastPair(A, previous.t, since, candidates, match);
+      if (!first) continue;
+      previous.key = first;
+      previous.confirmed = false;
+    }
     recovered.push({ t, key: match.key, confirmed: true });
   }
   return recovered;
@@ -591,6 +625,7 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
   const names = ts.map((t, i) => {
     const row = S[i], mu = row.reduce((a, b) => a + b, 0) / row.length, sd = Math.sqrt(row.reduce((a, b) => a + (b - mu) ** 2, 0) / row.length);
     const Z = row.map((v) => (v - mu) / (sd + 1e-9)), votes = new Array(km.length).fill(0), who = {};
+    let crepePitch, pestoEstimate;
     const gap = (ts[i + 1] ?? t + 0.3) - t;
     const votePitch = (source, midi) => {
       if (!Number.isFinite(midi)) return;
@@ -610,8 +645,8 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
     const nv = (VOTE_SIEVE ? 3 : 2);
     if (CM && Math.max(...votes) < nv) {
       if (i % 4 === 0) progress(0.5 + 0.1 * i / ts.length, 'Naming the notes');
-      const cm = crepeWindow(CM, y16, ccache, t, i + 1 < ts.length ? ts[i + 1] : t + 1);
-      votePitch('crepe', cm);
+      crepePitch = crepeWindow(CM, y16, ccache, t, i + 1 < ts.length ? ts[i + 1] : t + 1);
+      votePitch('crepe', crepePitch);
     }
     // One PESTO frame in the middle of the post-pick window is enough to break an unsettled vote.
     // The 10 ms grid follows the Mac pitch track. Do not run the model where its vote cannot change the winner.
@@ -619,7 +654,8 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
     if (pesto && Math.max(...votes) < nv) {
       const end = Math.max(t + 0.055, Math.min((ts[i + 1] ?? t + 1) - 0.005, t + 0.15));
       const frame = Math.min(Math.floor(y.length / 221), Math.round((t + 0.025 + end) / 0.02));
-      votePitch('pesto', pestoPitch(pesto, y, frame));
+      pestoEstimate = pestoPitch(pesto, y, frame);
+      votePitch('pesto', pestoEstimate);
       pestoFrames++;
       // Prefer the four Mac voters. The sieve has a quarter vote in a tie.
       if (who.sieve != null) {
@@ -643,21 +679,43 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
         }
       }
     }
-    return { name: keys[b][0], midi: km[b], agree: votes[b] / nv, who };
+    return { name: keys[b][0], midi: km[b], agree: votes[b] / nv, who, crepePitch, pestoEstimate };
   });
   // to the app's keys (import_to_song.py key_of: the nearest key within 0.3 half step, in PREF order)
   const keyOf = (m) => { let best = null; for (const k of PREF) if (appKeys[k] && Math.abs(appKeys[k].midi - m) <= 0.3 && (!best || Math.abs(appKeys[k].midi - m) < Math.abs(appKeys[best].midi - m))) best = k; return best; };
-  const D = ts.map((t, i) => ({ t, key: keyOf(names[i].midi), template: keyOf(names[i].who.template) })).filter((d) => d.key);
+  const scale = new Set(km.map(keyOf));
+  const D = ts.map((t, i) => {
+    const { midi, who, crepePitch, pestoEstimate } = names[i];
+    const pitch = wp.m[i] - off;
+    const outside = [];
+    const candidate = keyOf(pitch);
+    if (candidate && !scale.has(candidate) && wp.c[i] >= 0.4 && Math.abs(appKeys[candidate].midi - pitch) <= 0.18) {
+      outside.push({ key: candidate, midi: appKeys[candidate].midi, octave: false });
+    }
+    const neural = keyOf((crepePitch + pestoEstimate) / 2 - off);
+    // When both models hear the upper octave, the witness pass checks that
+    // the lower octave did not have its own attack. Keep this in Listen only.
+    if (neural && !scale.has(neural)) {
+      const target = appKeys[neural].midi;
+      if (Math.abs(crepePitch - off - target) <= 0.25 && Math.abs(pestoEstimate - off - target) <= 0.25 &&
+          Math.abs(pitch + 12 - target) <= 0.25) outside.push({ key: neural, midi: target, octave: true });
+    }
+    return { t, key: keyOf(midi), template: keyOf(who.template), outside };
+  }).filter((d) => d.key);
   if (!D.length) throw new Error('No notes on the oud found in this recording.');
   progress(0.6, 'Checking each note (Three Witnesses)');
   const first = D[0].t;
-  const wn = D.map((d, i) => ({ t: d.t, g: i + 1 < D.length ? D[i + 1].t - d.t : 0.3, key: d.key, midi: appKeys[d.key].midi }));
+  const wn = D.map((d, i) => ({ t: d.t, g: i + 1 < D.length ? D[i + 1].t - d.t : 0.3, key: d.key, midi: appKeys[d.key].midi, outside: d.outside }));
   const W = witnesses(A, wn, (f) => progress(0.6 + 0.38 * f, 'Checking each note (Three Witnesses)'));
   const same = (a, b) => a && b && Math.abs(appKeys[a].midi - appKeys[b].midi) <= 0.3;
   let corrected = 0;
   const checked = D.map((d, i) => {
     const w = W[i];
     let key = d.key;
+    if (w.outside) {
+      corrected++;
+      return { t: d.t, ...w.outside };
+    }
     // Recheck uncertain names against newly sounding harmonics. Do not replace an
     // attack that the original pitch already explains or move any pick times.
     if (w.sieve && !same(w.sieve, key) && w.originalRise < 5) {

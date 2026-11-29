@@ -213,3 +213,19 @@ The CLI entry is `tools/lab/prepare_catalog.py` with the recording path and a ne
   one listen-only label at 24.529 s became unnamed. The curated chart has no note within 60 ms there.
 - The owner's next phase is an upload-only noise and singing check. Quiet input must yield the same samples and
   chart as the bypass. High-noise and singing cases need separate evidence and better measured results before use.
+
+## Pitches outside the guessed maqam and fast pairs (2026-11-29.13)
+
+- Keep the estimated maqam as a guide. A nearby measured pitch outside its scale can take the label if local pYIN,
+  new harmonics and attack energy support it. If CREPE and PESTO agree on an upper octave and the lower octave
+  has no comparable new attack, the upper pitch can appear in Listen. It stays out of Slowly in that case.
+- If a pick 35–50 ms after a named note seems to repeat it, check the first pitch from the audio between the
+  two starts. Allow a split when the later pitch passes the existing fast-pick checks and the short earlier
+  window has a distinct, stronger harmonic match and its own attack. Keep the earlier note in Listen only.
+- On a 28-pick known phrase, pitch and timing matches within 40 ms improved from 22 to 25 in WAV and in a 96 kbps
+  MP3. Practice matches improved from 17 to 19. The recovered labels were فا♯, لا♭ and مي half-flat.
+- On the clean حب إيه fixture, matches within 60 ms improved from 32/33 to 33/33. It now separates لا at 6.298 s
+  from سي♭ at 6.339 s. The other clean passages, repeat and echo controls, curated solo, and the latest instrumental
+  opening charts kept their prior notes. The original waveform remains the analysis input.
+- Chromium produced identical charts online and offline on the maqam and fast-pair cases at phone and tablet
+  sizes. The exact recording import on a physical iPhone still needs checking.

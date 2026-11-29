@@ -4,7 +4,8 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-11-29.12
+## Current Build 2026-11-29.13
+- Uploads can keep an acoustic pitch outside the estimated maqam and separate a very fast pair that was read as one note. Held-out solo, repeat and echo charts stayed stable in local tests.
 - Uploads leave a pick unnamed when both pitch checks disagree and the written pitch lacks attack evidence. The pick time stays in the draft. This clean-pitch work comes before upload-only noise and singing detection.
 - Both recording paths check repeated same-pitch plucks against the recording. Upload is at the top of Songs and **Check with your recording** compares the draft with its source. The Mac catalog launcher creates a private strict Mirror review.
 - Listen plays his own plucks (`js/plucks.js`, bank in `media/plucks/`) for made songs and versions without a My oud file. Not heard by him yet.
