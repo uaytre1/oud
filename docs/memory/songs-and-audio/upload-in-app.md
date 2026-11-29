@@ -245,3 +245,16 @@ The CLI entry is `tools/lab/prepare_catalog.py` with the recording path and a ne
 - On first generated Listen, wait for the selected oud samples to load. A Stop tap cancels pending playback.
   Control takes and the original recording remain available. Physical Safari, two longer finger drills with large
   tuning shifts, the remaining fast stroke and the full set of unlabeled practice takes are still open.
+
+## Exact answer key from his own plucks (Claude, 2026-11-29)
+Owner: test "against a song that u know for sure its notes ... my library of notes". Seven recordings rendered from
+his strict pluck bank (`tools/lab/oud/render_import.py`) with KNOWN notes: حب إيه Main, أحب الليل Solo, حب من تحب
+Player 1, and the warm-ups Bayati, Fingers, Four fingers, Open strings (337 notes). Scored by
+`tools/lab/upload_takes_test.mjs` (in-app analyzer, tuning limited to +-0.75) and `tools/lab/upload_truth_mac.py`:
+| | named right | found (60 ms) | extra |
+|---|---|---|---|
+| in-app (browser analyzer) | 321/337 = 95.3% | 97.6% | 4 of 330 |
+| Mac (import_pilot.py) | 315/337 = 93.5% | 97.3% | 4 of 328 |
+So the Mac is NOT ground truth; the in-app analyzer is slightly better. Weakest: Four fingers 16/20 (chromatic notes
+outside the maqam: مي♮, فا#), حب إيه 38/43. Next: allow a measured note outside the scale when its pitch is clear.
+

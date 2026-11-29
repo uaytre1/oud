@@ -263,6 +263,8 @@ function windowPitch(tr, ts, a = 0.025, b = 0.15, minc = 0.3) {
   return { m: out, c: conf };
 }
 // tuning offset that puts the pitches closest to the keys (transcribe.fit_offset)
+export const TUNE_MAX = 0.75;
+export const TIE_RATIO = 1.05, TIE_ABS = 0.002;   // fits this close to the best are ties   // half steps: the widest tuning correction an upload may get
 export function fitOffset(m, w, km, lo = -3.5, hi = 3.5, prior = 0.02) {
   const P = [], W = []; m.forEach((x, i) => { if (!isNaN(x)) { P.push(x); W.push(w[i]); } });
   if (!P.length) return { off: 0, cost: 1 };
@@ -674,14 +676,16 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
   const fits = [];
   for (const fam of Object.keys(FAMILIES)) for (let tonic = 0; tonic < 12; tonic++) {
     const km = scaleKeys(FAMILIES[fam].map((i) => (tonic + i) % 12)).map((k) => k[1]);
-    const r = fitOffset(vm, vw, km); fits.push({ cost: r.cost, fam, tonic });
+    // Tuning is a fine correction only (2026-11-29, owner's takes): a wider range let a short clip fit the wrong
+    // maqam with a 0.7-1.5 half-step "retune"; a bigger shift is a different tonic, which this loop already tries.
+    const r = fitOffset(vm, vw, km, -TUNE_MAX, TUNE_MAX); fits.push({ cost: r.cost, fam, tonic });
   }
   const fitOrder = (a, b) => a.cost - b.cost || (a.fam < b.fam ? -1 : a.fam > b.fam ? 1 : a.tonic - b.tonic);
   const keysFor = ({ fam, tonic }) => scaleKeys(FAMILIES[fam].map(i => (tonic + i) % 12));
   let scaleFits = fits.sort(fitOrder), keys = keysFor(scaleFits[0]), km = keys.map(k => k[1]);
   progress(0.5, 'Naming the notes');
   const wp = windowPitch(track, ts);
-  let tun = fitOffset(wp.m, wp.c.map(c => c + 0.05), km);
+  let tun = fitOffset(wp.m, wp.c.map(c => c + 0.05), km, -TUNE_MAX, TUNE_MAX);
   if (Math.abs(tun.off) > 0.75) {
     // If the whole recording implies a large retune, cross-check it with the
     // clearest pitched attacks. Noise between picks can dominate frame counts.
