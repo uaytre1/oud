@@ -18,6 +18,7 @@ another agent's entry; add a correction line. Keep entries short; older entries 
   Slowly finished three runs each at 26/26 and 63/63. The archived 95/95 chart completed with 2, 2 and 3 mistakes.
   Physical iPhone testing and unsupported pitches in the reported opening remain open.
 - Verified the deployed analyzer and reproduced both pitch fixes on GitHub Pages with identical online and offline charts.
+- The owner listened to the source and both normal-speed drafts and preferred the recovered لا to سي♭ pair.
 - Next: use more reference solo recordings to check the remaining pitch errors before noise detection.
 
 ## 2026-11-29 [codex] Saved the personal build and later launch direction
