@@ -35,5 +35,7 @@ tuning; octave; other; missed; added), from the repo root with Support/Tools/pyt
 | `stroke_levels.py` | Lead job 2b: each written stroke's level 5-80 ms after its pick against the clip's median, the spread, odd against even strokes in fast same-name runs, and the share that cannot be parted from the ring. |
 | `samples.py`, `samples_render.cjs` | Before / after samples for the owner's ear: his four test videos and upload 1, 20 s each, notes alone with the app's own `js/plucks.js` (a pinned clean copy of the live commit, rendered in a browser), next to the original. After a change that passes its marks: `python tools/lab/proof/samples.py after --analyzer <dir or commit>` (repo root, Support/Tools/python-oud); `check` runs the checks. Audio private (Support/State/review/2026-11-30-four-videos/). |
 
+| `level_measure.py` | Which level measure reads a stroke's loudness right: six candidates against each note's own voice taken from the renderer (exact truth), chosen on three twins and tested once on three more and the tremolo files. |
+
 Heavy jobs go through `tools/lab/machine_lock.sh heavy ...`, one recording or copy per call (the shared Mac).
 Python with numpy, librosa and scikit-learn (Support/Tools/python-oud).
