@@ -1,5 +1,5 @@
 {
- "updated": "2026-11-30T13:36:46+03:00",
+ "updated": "2026-11-30T13:40:12+03:00",
  "build": "2026-11-30.9",
  "headline": "Finding out exactly why real videos come out less right than our test songs.",
  "sub": "Two builders are working, two thinkers are arguing it out, and nothing goes live until it is checked on recordings the fix never saw.",
@@ -18,7 +18,7 @@
   {
    "who": "Thinker and critic",
    "state": "thinking",
-   "what": "Designing one way to find every fast stroke and add none, each attacking the other's idea."
+   "what": "The thinker proposed: a stroke is a click, then the note's brightness coming back. The critic is trying to break it."
   },
   {
    "who": "Me, the gate",
@@ -27,6 +27,12 @@
   }
  ],
  "changed": [
+  {
+   "t": "13:40",
+   "at": "2026-11-30T13:40:12+03:00",
+   "title": "A new idea for fast strokes passed its first check",
+   "note": "A stroke makes a short bright click, then the note's bright part comes back. I measured it on your plucks and three real videos: it is there. The critic is attacking it now."
+  },
   {
    "t": "13:36",
    "at": "2026-11-30T13:36:46+03:00",

@@ -7,6 +7,18 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-30 [claude] Gate: the stroke discussion (thinker's "click, then rebirth") and its 20-minute check
+- The thinker conceded the critic's attacks on its two earlier ideas and gave one design for fast strokes: a stroke
+  is a click (a burst at 4-10 kHz, up in under 6 ms, gone in 30) followed by a rebirth (the 2-5 kHz partials back up
+  6 dB), with bars taken from the band's own floor, no rhythm and no certain strokes needed. The critic has it now to
+  attack, with its two questions.
+- Its 20-minute check, run by the gate (scratch script; 25th / median / 75th percentile, dB). His own 62 plucks: the
+  2-5 kHz band falls 9 / 7 / 5 in 60 ms and 15 / 12 / 8 in 100 ms, where the whole sound falls 3 in 100 ms. Real videos
+  at sure notes with 130 ms clear: 2-5 kHz at 60 ms: -6, -4, -6 at the median (uploads 5, 3, example 19), at 100 ms
+  -9, -7, -11; the click's rise at the stroke 13, 14, 17 at the median and 9, 8, 11 at the 25th percentile. So the
+  premise holds (brightness dies about twice as fast as the whole sound; there is a click), but a fixed "12 dB and
+  6 dB" bar would lose a quarter or more of the sure strokes. Sent to the critic.
+
 ## 2026-11-30 [claude] A live board for the owner on the site (/dash/), read from an ntfy link; one lock for the Mac
 - Owner, on his phone: "I want a better dashboard, like a website ... I don't want to open the Claude app ... simply
   explained by you in bullet points of what you are doing, of what you did and what you are working on, and what are
