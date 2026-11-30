@@ -9,6 +9,7 @@
 #                                                            tools/lab/analyze_recording.mjs under tools/lab/machine_lock.sh heavy
 #   repeats_origin.py tape <out.md> <dir> ...             b: a note at t (speed 1) "follows the tape" if a note is written
 #                                                            at t / s within 15 ms at BOTH speeds (s = 0.8 and 1.25)
+#   repeats_origin.py doubles <out.md> <reading.json ...>  pairs of written notes under 50 ms: same name and any name
 #   repeats_origin.py truth <out.md> <name=kind:reading:truth> ...   c: written notes on exact truth (see the table head)
 import json, os, sys, subprocess
 from collections import Counter
@@ -154,10 +155,55 @@ def truth_table(out, mats):
 HERE = os.path.dirname(os.path.abspath(__file__)); NODE = os.path.join(HERE, '..', '..', '..', '..', 'Support', 'Tools', 'pw', 'node', 'bin', 'node')
 
 
+def doubles(out, files):
+    """pairs of neighbouring written notes under 50 ms apart: same name, and any name (stored readings)"""
+    o = ['| reading | notes | same-name pairs under 50 ms | any-name pairs under 50 ms | their gaps (ms) |', '|---|---|---|---|---|']; tot = Counter()
+    for f in files:
+        r = json.load(open(f)); W = written(r)
+        same = [(round(1000 * (b[0] - a[0])), a[0]) for a, b in zip(W, W[1:]) if b[0] - a[0] < 0.05 and a[1] == b[1]]
+        anyn = sum(1 for a, b in zip(W, W[1:]) if b[0] - a[0] < 0.05)
+        tot['files'] += 1; tot['notes'] += len(W); tot['same'] += len(same); tot['any'] += anyn; tot['with'] += bool(same)
+        if same or anyn: o.append(f"| {os.path.basename(f)[:-5]} | {len(W)} | {len(same)} | {anyn} | {', '.join(str(g) for g, _ in same[:12])} |")
+    o.append(f"| **{tot['files']} readings** ({tot['with']} with a same-name pair) | {tot['notes']} | {tot['same']} | {tot['any']} | |")
+    open(out, 'w').write('\n'.join(o) + '\n'); print('\n'.join(o[-12:]))
+
+
+def keep(out, pairs_):
+    """for every same-name double (under 50 ms) of a reading: keep the earlier, the later, or the stronger (the one the
+    fixed reading kept)? Each choice's gaps to the written notes before and after, measured against the clip's pulse:
+    the distance of each gap from the nearest multiple of half the pulse, summed (0 = both gaps on the pulse grid)."""
+    o = ['| reading | doubles | best on the pulse: earlier / later / stronger (ties count for each) | mean off-grid ms: earlier / later / stronger | stronger = earlier / later |', '|---|---|---|---|---|']
+    tot = Counter(); off = {'earlier': [], 'later': [], 'stronger': []}
+    for before_f, after_f in pairs_:
+        rb, ra = json.load(open(before_f)), json.load(open(after_f)); B, A = written(rb), [w[0] for w in written(ra)]; P = pulse(B) or 0.25; h = P / 2
+        grid = lambda g: abs(g - round(g / h) * h)
+        c = Counter(); n = 0; mine = {'earlier': [], 'later': [], 'stronger': []}
+        for i in range(1, len(B)):
+            a_, b_ = B[i - 1], B[i]
+            if b_[0] - a_[0] >= 0.05 or a_[1] != b_[1]: continue
+            n += 1; prev = B[i - 2][0] if i >= 2 else None; nxt = B[i + 1][0] if i + 1 < len(B) else None
+            kept = 'earlier' if any(abs(x - a_[0]) < 0.002 for x in A) else 'later' if any(abs(x - b_[0]) < 0.002 for x in A) else None
+            score = {}
+            for nm, t in (('earlier', a_[0]), ('later', b_[0])):
+                score[nm] = (grid(t - prev) if prev is not None else 0) + (grid(nxt - t) if nxt is not None else 0)
+            if kept: score['stronger'] = score[kept]; c['stronger=' + kept] += 1
+            best = min(score.values())
+            for nm, v in score.items():
+                off[nm].append(v); mine[nm].append(v)
+                if v <= best + 1e-9: c[nm] += 1
+        tot.update(c); tot['n'] += n
+        if n: o.append(f"| {os.path.basename(before_f)[:-5]} | {n} | {c['earlier']} / {c['later']} / {c['stronger']} | " + ' / '.join(f"{1000 * sum(v) / max(1, len(v)):.0f}" for v in mine.values()) + f" | {c['stronger=earlier']} / {c['stronger=later']} |")
+    m = lambda k: 1000 * sum(off[k]) / max(1, len(off[k]))
+    o.append(f"| **all** | {tot['n']} | {tot['earlier']} / {tot['later']} / {tot['stronger']} | {m('earlier'):.0f} / {m('later'):.0f} / {m('stronger'):.0f} | {tot['stronger=earlier']} / {tot['stronger=later']} |")
+    open(out, 'w').write('\n'.join(o) + '\n'); print('\n'.join(o[-3:]))
+
+
 if __name__ == '__main__':
     cmd = sys.argv[1]
     if cmd == 'gaps': gaps(sys.argv[2], sys.argv[3:])
     elif cmd == 'tape-make': tape_make(sys.argv[2], sys.argv[3], float(sys.argv[4]) if len(sys.argv) > 4 else 20)
     elif cmd == 'tape':
         a = sys.argv[4:]; stored = dict(x.split('=') for x in a if '=' in x); tape(sys.argv[2], sys.argv[3], [x for x in a if '=' not in x], stored)
+    elif cmd == 'keep': keep(sys.argv[2], [x.split('=') for x in sys.argv[3:]])   # before.json=after.json ...
+    elif cmd == 'doubles': doubles(sys.argv[2], sys.argv[3:])
     elif cmd == 'truth': truth_table(sys.argv[2], json.load(open(sys.argv[3])))   # a JSON list of [material, label, reading, [times], audio]
