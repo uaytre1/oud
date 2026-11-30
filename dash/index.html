@@ -140,7 +140,7 @@ function render() {
   $('youBox').hidden = !(S.needs_you && S.needs_you.length);
   $('you').replaceChildren(...(S.needs_you || []).map((x) => {
     const d = el('div', 'ask'); d.append(el('b', '', x.what), el('p', '', x.why || '')); const o = el('div', 'opts'); const done = answered[x.id];
-    if (done) o.append(el('span', 'sent', 'You answered: ' + done));
+    if (done) { o.append(el('span', 'sent', 'You answered: ' + done)); const c = el('button', 'btn', 'Change my answer'); c.type = 'button'; c.onclick = () => { delete answered[x.id]; save('oud.dash.answered', JSON.stringify(answered)); render(); }; o.append(c); }
     else if (!KEY) o.append(el('span', 'd', 'Open this page from my ntfy note to answer here.'));
     else (x.options || ['Yes', 'No']).forEach((opt, i) => { const b = el('button', 'btn' + (i ? '' : ' go'), opt); b.type = 'button';
       b.onclick = async () => { [...o.children].forEach((c) => (c.disabled = true)); if (await post(`ANSWER ${x.id}: ${opt}`)) { answered[x.id] = opt; save('oud.dash.answered', JSON.stringify(answered)); render(); thread(); } else [...o.children].forEach((c) => (c.disabled = false)); }; o.append(b); });
