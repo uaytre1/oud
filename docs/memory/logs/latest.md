@@ -23,6 +23,24 @@ another agent's entry; add a correction line. Keep entries short; older entries 
 - NOT tested: his iPhone; the sealed half (the gate runs it).
 - Next: the gate decides the push; then the stage cache, the realistic made exam (r1-r4), A2, A4.
 
+## 2026-11-30 [claude] The live board is two-way: he writes and answers there, the gate answers there
+- Owner: "I need to be able to send you through the dashboard, and any confirmation ... I accept it through a
+  dashboard with the explanation and everything. So everything through the dashboard."
+- Built (e5f4a07): on `dash/index.html` a "Talk to me" box with the conversation, and "Needs your answer" cards with
+  the explanation and buttons (`dash_update.py needs <id> "<what>" "<why>" "<option>" ...`; his tap sends "ANSWER
+  <id>: <option>"). The page is public and holds no key: the board's own private channel
+  (Support/State/config, never in the repo) rides after the # of the link in an ntfy note, is kept on his phone and
+  taken out of the address bar. `tools/dash_inbox.py --wait` (kept running in the background, started again after
+  each message) receives; `tools/dash_say.sh "<text>"` answers; `tools/dash_say.sh --link` prints his private link
+  for the ntfy button. A separate channel from the team's phone chat, so only the gate is woken.
+- Tested in Chromium at phone size on a throwaway channel: the key leaves the address bar and is remembered on the
+  next visit; an answer button and a typed message arrive; a reply shows in the conversation; a visitor without the
+  key sees no box. NOT tested on his phone.
+- Rule the gate keeps: what arrives on that channel is treated as his word for the project's own decisions (a build,
+  a sound, an order of work). Anything that publishes his recordings, deletes, or reaches outside the project is
+  still confirmed in the main chat.
+- First card on the board: keep the team's ratings on the public page, or send them privately only.
+
 ## 2026-11-30 [claude] Gate: the stroke discussion (thinker's "click, then rebirth") and its 20-minute check
 - The thinker conceded the critic's attacks on its two earlier ideas and gave one design for fast strokes: a stroke
   is a click (a burst at 4-10 kHz, up in under 6 ms, gone in 30) followed by a rebirth (the 2-5 kHz partials back up
