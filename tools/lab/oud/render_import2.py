@@ -5,11 +5,17 @@
 # (3) another note on the same string fades in 30 ms from just before the new pick (the finger moved); (4) a pick
 # closer than 0.12 s to the last one on that string starts 10 ms into the sample at 85% (no machine gun);
 # (5) --dyn: each note as loud as the player played it (its level in the recording against the median, at most +-6 dB).
-# usage: render_import2.py <bank dir> <notes.json> <low-fa.wav> <out.wav> [--dyn]   notes: {t, midi, string, level?}
+# Since build 2026-11-30.11 the default is "ring 2", the sound he chose (owner, 2026-11-30: "ring 2 sounds much smoother
+# ... two sounds best"): another note on the same string fades the old one over 140 ms instead of 30 ms (notes ring under
+# each other), and the six open strings answer every note (ring.py). --dry: the joins as before (30 ms) and no open
+# strings, so older comparisons can be repeated.
+# usage: render_import2.py <bank dir> <notes.json> <low-fa.wav> <out.wav> [--dyn] [--dry]   notes: {t, midi, string, level?}
 import sys, os, json, numpy as np, soundfile as sf, librosa
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pluck_start import trim   # every clip from 10 ms before its attack (pluck_start.py), as the site's bank
-bank_dir, nj, lowfa, out = sys.argv[1:5]; DYN = '--dyn' in sys.argv
+import ring
+bank_dir, nj, lowfa, out = sys.argv[1:5]; DYN = '--dyn' in sys.argv; DRY = '--dry' in sys.argv
+MOVE = .030 if DRY else .140   # another note on the same string: how long the old one takes to fade
 bank, rate = sf.read(bank_dir + '/plucks.wav'); bank = bank if bank.ndim == 1 else bank[:, 0]
 S = json.load(open(bank_dir + '/plucks.json'))['samples']; LOWEST = min(r['pitch'] for r in S)
 lf, lr = sf.read(lowfa); lf = lf if lf.ndim == 1 else lf[:, 0]; lf = librosa.resample(lf, orig_sr=lr, target_sr=rate) if lr != rate else lf
@@ -38,9 +44,10 @@ for n in N:
                 dip = 1 - 0.65 * (1 - curve(d)); env[:d] = dip[:len(env[:d])]; tail = 0.35 * curve(f); env[d:d + f] = tail[:len(env[d:d + f])]; env[d + f:] = 0
                 pv['x'][e:] *= env
             else:                                                         # another note on this string: the finger moved
-                b = max(0, e - int(.005 * rate)); f = int(.030 * rate); env = np.zeros(len(pv['x']) - b); c = curve(f); env[:f] = c[:len(env[:f])]
+                b = max(0, e - int(.005 * rate)); f = int(MOVE * rate); env = np.zeros(len(pv['x']) - b); c = curve(f); env[:f] = c[:len(env[:f])]
                 pv['x'][b:] *= env
     voices.append({'a': a, 'x': clip * g, 'm': m}); last[s] = len(voices) - 1
 end = max(v['a'] + len(v['x']) for v in voices); mix = np.zeros(end + int(.1 * rate))
 for v in voices: mix[v['a']:v['a'] + len(v['x'])] += v['x']
+if not DRY: mix = ring.ring(mix, rate, ring.tuning([n['midi'] for n in N]))
 mix *= min(1, .88 / np.abs(mix).max()); sf.write(out, mix, rate); print('wrote', out, '%.1f s' % (len(mix) / rate))

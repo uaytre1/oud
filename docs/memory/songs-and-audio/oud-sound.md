@@ -299,3 +299,27 @@ depending on the tune the person was using".
   changes. Found by the exam's error table: in the balanced bank two string-3 takes (run1_s3_f1_hf_up_1, run1_s3_f0_up_2)
   attack 130 and 120 ms after their file start; in the strict bank on the site seven take 34-64 ms (worst
   run1_s4_f2_up_1, دو on string 4, 64 ms), so those notes sounded late in Listen. 12 of the 62 site plucks are cut.
+- **Ring 2** (build 2026-11-30.11, Claude; his choice, decisions.md 2026-11-30): `tools/lab/oud/ring.py` holds the recipe,
+  used by `tools/lab/oud/render_import2.py` (its default; `--dry` = the sound before) and `js/plucks.js` (Listen and the offline render).
+  Another note on the same string fades the old one over 140 ms (was 30). Six open-string combs (midi 36 41 45 50 55 60,
+  plus the notes' tuning offset, 0 in the app) fed by the dry mix: one period in whole samples, loop taps 0.65 / 0.35,
+  60 dB fall in 1.6 s; only what they add, band-passed 90-3500 Hz, 14 dB under; no room, no levelling. As in the sample
+  he chose, the combs run at 24 kHz (the bank's rate). Measured:
+  - Web Audio DelayNode loops were tried first and dropped: Chromium adds a render quantum (128 samples) to every
+    feedback loop (echoes every 311 samples instead of 183 for the high دو; it fell in 2.2 s, not 1.6). The browser
+    instead computes the combs' impulse response from the same equation at 24 kHz, resamples it to its own rate
+    (windowed sinc) and plays it through one ConvolverNode: against Python on a phrase, 92 dB under the combs at 48 and
+    44.1 kHz. Browser against Python on حب إيه Player 4 (12 s): 95th percentile 0.03 dB, correlation 0.999 (dry 0.02 /
+    0.999, unchanged).
+  - The combs resonate (their output is 20.1 x the dry RMS, median of 46 note sets: every site version and the three
+    made songs), so the level is fixed, not per song: the open strings sit 14.0 dB under (middle half 14.3-13.4; the
+    half-steps drill 18.4, the open-strings drill 11.8); ring 2 is brought back to dry loudness by 0.92.
+  - Hiss: on the video-2 made song, above 4 kHz ring 2 is 0.7 dB lower than dry in the gaps and 1.5-2 s after the end
+    (full band +0.0 / -0.2 dB); the bank's pluck tails are 72 dB under their peaks above 4 kHz (median). Nothing to
+    fade or gate. (His "static" in ring 3 came with the levelling, which raised the quiet parts.)
+  - Three made songs with the soft limit: peak 0.964, nothing over 0.98, no NaN, ring 2 within 0.14 dB of dry loudness
+    (1.19 before the limit).
+  - The impulse response is computed when the bank loads, not when Listen is pressed. Phone size, CPU 4x slower, the
+    video-2 made song (263 notes), against build .10: loading 376 ms vs 331-355; the Listen call (scheduling every note)
+    first 121-122 ms vs 132-135, then 79-81 vs 59-75. Open, older than this change: that call takes 60-180 ms on a slow
+    CPU while Listen schedules its first note 0.15 s ahead, so on a slow phone the first notes may come late.

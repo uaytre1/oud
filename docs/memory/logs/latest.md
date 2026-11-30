@@ -7,6 +7,23 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-30 [claude] Build 2026-11-30.11: ring 2 in Listen and the reference renderer (not pushed)
+- His choice "ring 2" (decisions.md): new `tools/lab/oud/ring.py`; `tools/lab/oud/render_import2.py` default (`--dry` =
+  before); `js/plucks.js` (whole file is mine for this build): 140 ms same-string fade, the six open-string combs as one
+  ConvolverNode whose impulse response is computed at 24 kHz from the same equation (DelayNode loops dropped: Chromium
+  adds 128 samples to each loop), built when the bank loads, before the soft limit; `renderPlucks(notes, speed,
+  {dry, limit})`. `plucks_match.cjs/.py` take ring|dry. Build .11 (app.js, sw.js, version.json). Numbers in oud-sound.md.
+- Tested: browser vs Python ring 2 0.03 dB / 0.999, dry 0.02 / 0.999 (unchanged); browser combs = Python's to -92 dB at
+  48 and 44.1 kHz; wet level fixed from 46 note sets (14.0 dB under, median); hiss: nothing lifted (above 4 kHz -0.7 dB
+  in the gaps and at the end, bank tails -72 dB), so no tail fade or gate; three made songs peak 0.964, none over 0.98,
+  no NaN; first note not delayed (phone size, CPU 4x slower). Under `machine_lock.sh quiet`: Slowly حب إيه Player 4 26/26
+  x3; حب من تحب Player 1 MAIN=on 63/63 in 2 of 3 (one 18/63, the stop seen on .8 and .10 today: these renders use the
+  computer oud, which this change does not touch); offline update PASS x3.
+- Samples for his ear (private, not sent by me): in the Support review folder 2026-11-30-ring2, video2-made-song-dry.mp3 and
+  -ring2.mp3, the app's own render of the video-2 made song.
+- NOT tested: his iPhone (Safari's ConvolverNode not checked on a device); the three My oud files are untouched.
+- Next: the gate decides the push; then the stage cache, the realistic made exam (r1 uses ring.py), A2, A4.
+
 ## 2026-11-30 [claude] Build 2026-11-30.10: PREF holds siQ and miHQ (gate: kept); Slowly flaky today on .8 and .10 alike (not pushed)
 - The gate kept brief 10 Part B (its seven-tunings condition was meant in picks; no pick got worse). `js/upload-analyze.js`
   PREF gets siQ and miHQ; build .10 (app.js, sw.js, version.json). Exam dev (repaired exam): made RIGHT 92.4 -> 94.0%,

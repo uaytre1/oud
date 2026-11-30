@@ -10,11 +10,15 @@
 //    the SAME string is plucked again; other strings keep ringing to their natural end;
 //  - the same note picked again is not cut: the old sound dips to 35% in 15 ms (the risha touching the string) and fades
 //    out under the new pick in 250 ms (measured on his own fast picks, oud-sound.md F1/F2);
-//  - another note on the same string: the old sound fades out in 30 ms from 5 ms before the new pick (the finger moved);
+//  - another note on the same string: the old sound fades out in 140 ms from 5 ms before the new pick, so notes ring
+//    under each other (build 2026-11-30.11, "ring 2"; it was 30 ms);
 //  - a pick under 0.12 s after the last pick on its string starts 10 ms into the sample at 85% (no machine gun);
 //  - every fade is a smooth curve (raised cosine), never a hard stop;
 //  - notes more than 2 half steps under the bank (low فا, low صول) use the computer oud (js/audio.js oudInto), through
 //    the same output stage, so the whole sound stays under 0.98.
+//  - "ring 2" (owner, 2026-11-30, choosing between three renders of the same notes: "ring 2 sounds much smoother ... two
+//    sounds best"): the six open strings answer every note, the recipe of tools/lab/oud/ring.py in Web Audio nodes (below);
+//    no room, no levelling (the levelling of ring 3 added "static noise behind it, slight but annoying").
 // Not ported on purpose: render_import2.py --dyn (each note at the player's own level); the owner heard it as muted.
 // Used for every song played note by note (made songs and any version without a My oud recording).
 import { audioCtx, oudInto } from './audio.js';
@@ -29,7 +33,7 @@ let bank = null, loading = null;
 // the same as the input up to 0.7, then bending smoothly so nothing ever leaves above 0.98. The computer oud
 // low notes join it too (oudInto).
 const soft = (x) => Math.abs(x) <= 0.7 ? x : Math.sign(x) * (0.7 + 0.28 * Math.tanh((Math.abs(x) - 0.7) / 0.28));
-let liveOut = null, liveOud = null;      // the live context's stage, and the computer oud going into it
+let liveOut = null, liveIn = null, liveOud = null;   // the live context's stage, the ring in front of it, the computer oud
 function outStage(ctx) {
   const half = ctx.createGain(), shape = ctx.createWaveShaper(), n = 4097;
   half.gain.value = 0.5;
@@ -37,6 +41,63 @@ function outStage(ctx) {
   shape.oversample = '4x';              // the bend makes overtones; oversampling keeps them from folding back as noise
   half.connect(shape).connect(ctx.destination);
   return half;
+}
+
+// Ring 2, the open strings (tools/lab/oud/ring.py has the recipe and the same numbers): for each open course of a standard
+// oud one feedback comb fed by the dry mix (delay one period in whole samples; loop taps 0.65 and 0.35 times the feedback
+// gain for a 60 dB fall in 1.6 s); only what the combs add, band-passed 90-3500 Hz (2nd-order Butterworth high-pass, then
+// low-pass), added WET under the dry sound, the whole brought back to the dry loudness (MAKEUP). Built once per audio context.
+// Not DelayNode loops: Chromium adds one render quantum (128 samples) to every feedback loop (measured 2026-11-30: echoes
+// every 311 samples instead of 183 for the high دو, which then fell in 2.2 s instead of 1.6 s, and flat), and other
+// browsers may not. The combs are linear, so the same thing is one ConvolverNode whose impulse response is computed here
+// from the very same difference equation (2.4 s long: the slowest string is 90 dB down by then). The combs are computed at
+// 24 kHz, the rate of the bank and of the sample he chose: a whole-sample period and a one-sample loop tap are not the
+// same strings at 48 kHz. The response is then resampled to the context's rate (windowed sinc, scaled by 24000 / rate so
+// the sum keeps its level). Exact in every browser.
+// The app plays every note at its own keys, so the tuning offset ring.py reads from the notes is always 0 here.
+const OPEN = [36, 41, 45, 50, 55, 60], T60 = 1.6, TAPS = [0.65, 0.35], IR_SECS = 2.4, RING_SR = 24000;
+const WET = 10 ** (-14 / 20) / 20.1, MAKEUP = 0.92;     // ring.py: measured on 46 note sets (site songs and made songs)
+function stringsIR(rate) {
+  const sr = RING_SR, N = Math.round(IR_SECS * sr), h = new Float64Array(N);
+  for (const m of OPEN) {
+    const D = Math.round(sr / (440 * 2 ** ((m - 69) / 12))), g = 10 ** (-3 * D / (sr * T60)), c0 = g * TAPS[0], c1 = g * TAPS[1];
+    const y = new Float64Array(N); y[0] = 1;            // an impulse through y[n] = x[n] + c0 y[n-D] + c1 y[n-D-1]
+    for (let n = D; n < N; n++) y[n] += c0 * y[n - D] + (n > D ? c1 * y[n - D - 1] : 0);
+    for (let n = 1; n < N; n++) h[n] += y[n];           // only what the string adds (output minus input: y[0] is the input)
+  }
+  for (const [fc, high] of [[90, true], [3500, false]]) {   // the band-pass, as ring.biquads
+    const k = Math.tan(Math.PI * fc / sr), q = 1 / (1 + Math.SQRT2 * k + k * k);
+    const [b0, b1, b2] = high ? [q, -2 * q, q] : [k * k * q, 2 * k * k * q, k * k * q], a1 = 2 * (k * k - 1) * q, a2 = (1 - Math.SQRT2 * k + k * k) * q;
+    let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+    for (let n = 0; n < N; n++) { const x = h[n], y = b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2; x2 = x1; x1 = x; y2 = y1; y1 = y; h[n] = y; }
+  }
+  const M = Math.round(IR_SECS * rate), d = new Float32Array(M);
+  // h at time n / rate (= sample n * sr / rate): Lanczos, 16 lobes, cut at the lower Nyquist. The fraction repeats
+  // (2 phases for 48 kHz, 147 for 44.1 kHz), so each phase's weights are computed once.
+  const A = 16, fc = Math.min(1, rate / sr), W = Math.ceil(A / fc), step = sr / rate, phases = new Map();
+  const sinc = (x) => (Math.abs(x) < 1e-12 ? 1 : Math.sin(Math.PI * x) / (Math.PI * x));
+  for (let n = 0; n < M; n++) {
+    const i = Math.floor((n * sr) / rate), rem = (n * sr) % rate;     // whole and fractional part, in integers
+    let w = phases.get(rem);
+    if (!w) { w = Float64Array.from({ length: 2 * W + 1 }, (_, j) => { const x = (rem / rate + W - j) * fc; return Math.abs(x) < A ? fc * sinc(x) * sinc(x / A) : 0; }); phases.set(rem, w); }
+    let v = 0; for (let j = 0; j <= 2 * W; j++) { const k = i - W + j; if (k >= 0 && k < N) v += h[k] * w[j]; }
+    d[n] = v * step * WET;
+  }
+  return d;
+}
+function ringStage(ctx, dest) {
+  const input = ctx.createGain(), out = ctx.createGain(), conv = ctx.createConvolver();
+  const h = stringsIR(ctx.sampleRate), b = ctx.createBuffer(1, h.length, ctx.sampleRate); b.copyToChannel(h, 0);
+  conv.normalize = false; conv.buffer = b;                         // normalize off before the buffer, or it rescales it
+  out.gain.value = MAKEUP;
+  input.connect(out); input.connect(conv).connect(out); out.connect(dest);
+  return input;
+}
+// the live context's output: the ring, then the soft limit; built once per audio context
+function live() {
+  const ac = audioCtx();
+  if (!liveOut || liveOut.context !== ac) { liveOut = outStage(ac); liveIn = ringStage(ac, liveOut); liveOud = oudInto(ac, liveIn); }
+  return ac;
 }
 const active = new Set();
 export function loadPlucks() {
@@ -51,6 +112,7 @@ export function loadPlucks() {
       const buf = Object.values(bufs)[0], r = buf.sampleRate / meta.rate;
       const S = meta.samples.map((s) => ({ ...s, data: bufs[s.file].getChannelData(0).subarray(Math.round(s.offset * r), Math.round((s.offset + s.frames) * r)) }));
       bank = { S, sr: buf.sampleRate, min: Math.min(...S.map((s) => s.pitch)), bufs: new Map() };
+      live();                             // the ring's impulse response is computed now, not when Listen is pressed
     } catch (_) { bank = null; }
     loading = null; return bank;
   })();
@@ -61,19 +123,18 @@ export const plucksReady = () => !!bank;
 // the joins (render_import2.py): times in seconds as heard
 const QUICK = 0.12, QUICK_GAIN = 0.85, QUICK_SKIP = 0.010, QUICK_IN = 48 / 24000;   // a quick re-pick, its 48-sample fade-in
 const DIP = 0.35, DIP_T = 0.015, UNDER_T = 0.25;                                    // the same note again
-const MOVE_T = 0.030, MOVE_EARLY = 0.005;                                          // another note on the string
+const MOVE_T = 0.140, MOVE_DRY = 0.030, MOVE_EARLY = 0.005;                         // another note on the string (dry: before ring 2)
 const fall = (x) => 0.5 + 0.5 * Math.cos(Math.PI * Math.min(1, x));                // 1 -> 0 as x goes 0 -> 1, smooth
 const repick = (u) => u < DIP_T ? 1 - (1 - DIP) * (1 - fall(u / DIP_T)) : DIP * fall((u - DIP_T) / UNDER_T);
-const moved = (u) => fall(u / MOVE_T);
 // a fade as one gain curve, a point every 0.5 ms (Web Audio joins the points with straight lines: within 0.1% of the curve)
 function curve(f, dur, g) { const n = Math.round(dur / 0.0005) + 1; return Float32Array.from({ length: n }, (_, i) => g * f((i / (n - 1)) * dur)); }
 
 // which pluck plays each note, and when and with what its string is plucked next and was plucked last
-function plan(notes, speed, base) {
+function plan(notes, speed, base, move = MOVE_T) {
   const cnt = new Map(), next = new Map(), last = new Map(), out = new Array(notes.length);
   for (let i = notes.length - 1; i >= 0; i--) {
     const n = notes[i], t = (n.t - base) / speed, nx = next.get(n.string);
-    out[i] = { n, t, choke: nx ? nx.t : null, same: !!nx && Math.abs(nx.midi - n.midi) < 0.3 }; next.set(n.string, { t, midi: n.midi });
+    out[i] = { n, t, move, choke: nx ? nx.t : null, same: !!nx && Math.abs(nx.midi - n.midi) < 0.3 }; next.set(n.string, { t, midi: n.midi });
   }
   for (const o of out) {
     const m = o.n.midi, lt = last.get(o.n.string);
@@ -100,7 +161,7 @@ function voice(ctx, dest, o, when) {
     src.start(when, QUICK_SKIP * o.rate);
   } else { g.gain.value = G; src.start(when); }
   if (o.choke != null) {
-    const c = when + (o.choke - o.t), [f, dur, at] = o.same ? [repick, DIP_T + UNDER_T, c] : [moved, MOVE_T, c - MOVE_EARLY];
+    const c = when + (o.choke - o.t), [f, dur, at] = o.same ? [repick, DIP_T + UNDER_T, c] : [(u) => fall(u / o.move), o.move, c - MOVE_EARLY];
     const start = Math.max(at, free);
     g.gain.setValueCurveAtTime(curve(f, dur, G), start, dur);
     g.gain.setValueAtTime(0, start + dur);   // held at silence until the stop: older iPhone Safari let the gain jump back when a curve ended (a click)
@@ -110,22 +171,23 @@ function voice(ctx, dest, o, when) {
 }
 // play notes ({t, dur, midi, string}) from the time t0 of the audio clock; base = the time of the first note
 export function playPlucks(notes, t0, base, speed = 1) {
-  const ac = audioCtx();
-  if (!liveOut || liveOut.context !== ac) { liveOut = outStage(ac); liveOud = oudInto(ac, liveOut); }
+  const ac = live();
   for (const o of plan(notes, speed, base)) {
-    const s = o.synth ? liveOud(o.n.midi, t0 + o.t, o.n.dur / speed, o.n.gain ?? 0.9) : voice(ac, liveOut, o, t0 + o.t);
+    const s = o.synth ? liveOud(o.n.midi, t0 + o.t, o.n.dur / speed, o.n.gain ?? 0.9) : voice(ac, liveIn, o, t0 + o.t);
     active.add(s); s.onended = () => active.delete(s);
   }
 }
 export function stopPlucks() { for (const s of active) { try { s.stop(); } catch (_) {} } active.clear(); }
 // the same as an offline render (tests: tools/render_versions.js PLUCKS=on), like renderOffline (first note at 0.1 s);
-// dry: true leaves out the output stage (tools/lab/oud/plucks_match.cjs compares the joins sample by sample)
-export async function renderPlucks(notes, speed = 1, { dry = false } = {}) {
+// dry: true = the sound before ring 2 (30 ms joins, no open strings), like render_import2.py --dry; limit: false leaves
+// out the output stage (tools/lab/oud/plucks_match.cjs compares the browser with Python sample by sample)
+export async function renderPlucks(notes, speed = 1, { dry = false, limit = true } = {}) {
   await loadPlucks();
-  const sr = audioCtx().sampleRate, base = notes[0].t, P = plan(notes, speed, base);
+  const sr = audioCtx().sampleRate, base = notes[0].t, P = plan(notes, speed, base, dry ? MOVE_DRY : MOVE_T);
   const len = (notes[notes.length - 1].t - base) / speed + 4;
   const oc = new OfflineAudioContext(1, Math.ceil(len * sr), sr);
-  const dest = dry ? oc.destination : outStage(oc), oud = oudInto(oc, dest);   // low notes: the computer oud, same stage
+  const out = limit ? outStage(oc) : oc.destination, dest = dry ? out : ringStage(oc, out);
+  const oud = oudInto(oc, dest);                                                  // low notes: the computer oud, same ring and stage
   for (const o of P) {
     if (o.synth) oud(o.n.midi, 0.1 + o.t, o.n.dur / speed, o.n.gain ?? 0.9);
     else voice(oc, dest, o, 0.1 + o.t);
