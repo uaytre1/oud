@@ -1,9 +1,30 @@
 {
- "updated": "2026-11-30T15:37:33+03:00",
+ "updated": "2026-11-30T15:38:54+03:00",
  "build": "2026-11-30.10",
  "headline": "Ring 2 and your pairs rule are being put into the website. The planted-notes test failed its honesty check and is being redone.",
  "sub": "Build .10 is live. Nothing goes live until it is checked on recordings the fix never saw.",
- "needs_you": [],
+ "needs_you": [
+  {
+   "id": "songsound",
+   "what": "Two real songs with pairs, ring 2 and accents: how is the sound?",
+   "why": "Upload 5 and upload 3, first 20 seconds, your plucks only. The notes are today's, with their mistakes (fast strokes missing in upload 3). Judge the sound: does it flow like someone playing?",
+   "options": [
+    "Yes, this sound",
+    "Better, not there yet",
+    "No"
+   ],
+   "sounds": [
+    {
+     "name": "samples/1.mp3",
+     "label": "Upload 5"
+    },
+    {
+     "name": "samples/2.mp3",
+     "label": "Upload 3"
+    }
+   ]
+  }
+ ],
  "now": [
   {
    "who": "First builder",
@@ -27,6 +48,12 @@
   }
  ],
  "changed": [
+  {
+   "t": "15:38",
+   "at": "2026-11-30T15:38:54+03:00",
+   "title": "Two real songs in the new sound",
+   "note": "Pairs, ring 2 and accents on your uploads 5 and 3, in the card at the top."
+  },
   {
    "t": "15:37",
    "at": "2026-11-30T15:37:33+03:00",
@@ -68,12 +95,6 @@
    "at": "2026-11-30T15:04:53+03:00",
    "title": "Samples now play on this page",
    "note": "Sound samples I make appear in our conversation with a play button (for 3 hours each)."
-  },
-  {
-   "t": "14:59",
-   "at": "2026-11-30T14:59:15+03:00",
-   "title": "First numbers from planting known notes into real videos",
-   "note": "The app finds 9 planted notes in 10, but names fewer than half right. Most were planted off the maqam's scale on purpose, which the app cannot write yet. The split between the two is being made."
   }
  ],
  "next": [
