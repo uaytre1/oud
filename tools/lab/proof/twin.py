@@ -108,6 +108,28 @@ def bed(y, n):
     return out[:n], float(np.median(lv[q])) if len(q) else -140.0
 
 
+def fair_bed(y, n, seed=0):
+    """noise with no notes in it (gate, 2026-11-30): white noise shaped to the long-term spectrum of the same quietest
+    tenth of 50 ms frames (their power spectra, Hann over the frame, 4096 points, averaged, smoothed over a third of an octave), at the same level,
+    new random phase throughout, no loop"""
+    w = int(0.05 * SR)
+    k = len(y) // w
+    lv = np.array([db(y[i * w:(i + 1) * w]) for i in range(k)])
+    q = np.where(lv <= np.percentile(lv, 10))[0]
+    frames = [y[i * w:(i + 1) * w] for i in q]
+    win = np.hanning(w)
+    P = np.mean([np.abs(np.fft.rfft(f * win, 4096)) ** 2 for f in frames], axis=0)
+    fr = np.fft.rfftfreq(4096, 1 / SR)
+    Ps = np.array([P[(fr >= f * 2 ** (-1 / 6)) & (fr <= f * 2 ** (1 / 6))].mean() if f > 0 else P[0] for f in fr])
+    rng = np.random.default_rng(seed)
+    x = rng.standard_normal(n)
+    X = np.fft.rfft(x)
+    fn = np.fft.rfftfreq(n, 1 / SR)
+    x = np.fft.irfft(X * np.sqrt(np.interp(fn, fr, Ps)), n)
+    target = np.sqrt(np.mean(np.concatenate(frames) ** 2))
+    return x * target / (np.sqrt(np.mean(x ** 2)) + 1e-20)
+
+
 def main(argv):
     if len(argv) != 4:
         sys.exit(__doc__)

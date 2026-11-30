@@ -18,6 +18,10 @@ Steps (fixed by the gate; every rendered step is scaled so its median pick level
   d  as c at the twin's own ratio (twin.json), no bed
   e  the twin as it is (d + bed): twin.wav and its result, reused
   f  the bed alone (twin.py's bed of the original), the twin's length
+  g  the fair twin: d + the fair bed (twin.fair_bed: shaped noise, no notes, no loop; gate 2026-11-30, one run)
+  h  the fair bed alone
+  fair   make g and h for each recording (one lock turn per recording), then analyse them and measure g
+  marks  the ten marks of g against the original (twin_score.marks and its sorter), written into twins-ladder-fair.md
 Scored as twin_score.py (one to one, nearest first, 40 ms): played, named right, octave, other, missed, missed among
 notes under 120 ms after the note before, added, added more than 60 ms from every true note; step f: notes written and
 how many are sure. For step e: where the added notes sit.
@@ -96,12 +100,85 @@ def make1(proof, names):
         print(name, 'steps made', flush=True)
 
 
-def analyze(proof, names):
+def fair(proof, names):
+    """g and h: one lock turn per recording for the noise, then the analyzer on each, then note_measures on g"""
+    for name in names:
+        L = os.path.join(rec(proof, name)['dir'], 'ladder')
+        if not (os.path.exists(os.path.join(L, 'g.wav')) and os.path.exists(os.path.join(L, 'h.wav'))):
+            TS.run_locked([sys.executable, os.path.abspath(__file__), 'fair1', proof, name])
+            time.sleep(7)
+    analyze(proof, names, 'gh')
+    an = os.path.join(TS.head(proof), 'js', 'upload-analyze.js')
+    for name in names:
+        r = rec(proof, name)
+        L = os.path.join(r['dir'], 'ladder')
+        out = os.path.join(L, 'g.measures.jsonl')
+        if not os.path.exists(out) and os.path.exists(os.path.join(L, 'g.result.json')):
+            TS.run_locked(['node', os.path.join(HERE, 'note_measures.mjs'), an, os.path.join(L, 'g.wav'), os.path.join(L, 'g.result.json')], out)
+            time.sleep(7)
+        if not os.path.exists(os.path.join(r['dir'], 'original.measures.jsonl')):
+            TS.run_locked(['node', os.path.join(HERE, 'note_measures.mjs'), an, r['audio'], r['result']], os.path.join(r['dir'], 'original.measures.jsonl'))
+            time.sleep(7)
+
+
+def fair1(proof, names):
+    for name in names:
+        r = rec(proof, name)
+        L = os.path.join(r['dir'], 'ladder')
+        y = TW.load(r['audio'])
+        d, _ = sf.read(os.path.join(L, 'd.wav'))
+        b = TW.fair_bed(y, len(d), seed=0)
+        sf.write(os.path.join(L, 'h.wav'), b, TW.SR, subtype='PCM_16')
+        g = d + b
+        pk = np.abs(g).max()
+        sf.write(os.path.join(L, 'g.wav'), g * (0.999 / pk if pk > 0.999 else 1), TW.SR, subtype='PCM_16')
+        print(name, 'fair bed made', flush=True)
+
+
+def marks(proof, names):
+    keys = ['sure', 'disputed', 'steps +-1', 'steps +-2', 'steps 3-11', 'steps +-12', 'steps none', 'dropped']
+    out = ['# Twins with a fair bed (2026-11-30, second builder, private; the six open ladder recordings, one run)', '',
+           "Fair bed = white noise shaped to the long-term spectrum (1/3-octave smoothing) of the original's quietest tenth of 50 ms",
+           'frames, at their level, new random phase, no loop (twin.fair_bed, seed 0). g = ladder step d + the fair bed; h = the fair bed alone.', '',
+           HEAD]
+    for name in names:
+        r = rec(proof, name)
+        truth = json.load(open(os.path.join(r['dir'], 'truth.json')))
+        for s_ in 'egh':
+            res = result(r, s_)
+            if res is None:
+                continue
+            if s_ == 'h':
+                W = written(res)
+                out.append(f"| {name} h fair bed alone | notes written {len(W)}, sure {sum(1 for w in W if w[2])} | | | | | | | |")
+            else:
+                out.append(f"| {name} {'e old twin' if s_ == 'e' else 'g fair twin'} " + fmt(step_row(truth, res)))
+    out += ['', '## The ten marks of the fair twin (g) against the original (pass: shares within 5 points, notes per second within 5%, sorter 60% or less)', '',
+            '| recording | sure | disputed | steps +-1 | +-2 | 3-11 | +-12 | none | dropped | notes/s | sorter | marks passed |', '|---|---|---|---|---|---|---|---|---|---|---|---|']
+    for name in names:
+        r = rec(proof, name)
+        g = result(r, 'g')
+        if g is None:
+            continue
+        a, b = TS.marks(json.load(open(r['result']))), TS.marks(g)
+        oks = {k: abs(a[k] - b[k]) <= 0.05 for k in keys}
+        oks['notes/s'] = abs(b['nps'] - a['nps']) <= 0.05 * a['nps']
+        fa, fb = os.path.join(r['dir'], 'original.measures.jsonl'), os.path.join(r['dir'], 'ladder', 'g.measures.jsonl')
+        sa = TS.sorter(fa, fb) if os.path.exists(fa) and os.path.exists(fb) else float('nan')
+        oks['sorter'] = bool(sa <= 0.60)
+        cell = lambda k: f"{100 * a[k]:.0f} / {100 * b[k]:.0f}{'' if oks[k] else ' x'}"
+        out.append(f"| {name} | " + ' | '.join(cell(k) for k in keys) + f" | {a['nps']:.2f} / {b['nps']:.2f}{'' if oks['notes/s'] else ' x'} | "
+                   f"{100 * sa:.0f}%{'' if oks['sorter'] else ' x'} | {sum(oks.values())}/10{' **counts**' if all(oks.values()) else ''} |")
+    open(os.path.join(proof, 'twins-ladder-fair.md'), 'w').write('\n'.join(out) + '\n')
+    print('\n'.join(out))
+
+
+def analyze(proof, names, steps='abcdf'):
     d = TS.head(proof)
     for name in names:
         r = rec(proof, name)
         L = os.path.join(r['dir'], 'ladder')
-        for step in 'abcdf':
+        for step in steps:
             out = os.path.join(L, f'{step}.result.json')
             if os.path.exists(out) or not os.path.exists(os.path.join(L, f'{step}.wav')):
                 continue
@@ -242,4 +319,4 @@ if __name__ == '__main__':
         sys.exit(__doc__)
     cmd, proof = sys.argv[1], os.path.abspath(sys.argv[2])
     names = sys.argv[3:] or NAMES
-    {'make': make, 'make1': make1, 'analyze': analyze, 'score': score}[cmd](proof, names)
+    {'make': make, 'make1': make1, 'analyze': analyze, 'score': score, 'fair': fair, 'fair1': fair1, 'marks': marks}[cmd](proof, names)
