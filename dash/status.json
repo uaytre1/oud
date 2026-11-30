@@ -1,14 +1,14 @@
 {
- "updated": "2026-11-30T17:02:44+03:00",
- "build": "2026-11-30.11",
- "headline": "Ring 2 is live on the website (build .11). Your pairs rule is being added next. Two naming fixes for real players were tested and thrown away.",
- "sub": "Work paused for about an hour this afternoon and is running again.",
+ "updated": "2026-11-30T17:05:02+03:00",
+ "build": "2026-11-30.12",
+ "headline": "Your pairs rule is live (build .12), with ring 2. Now: reading notes right on real players.",
+ "sub": "Three thinkers and two builders are on real players. I tell you here, simply, when there is a solution.",
  "needs_you": [],
  "now": [
   {
    "who": "First builder",
    "state": "working",
-   "what": "Finishing your pairs rule (build .12). Then the next fix for real players: take the still-ringing note out before any reader names the new one."
+   "what": "Pairs is live. Now: faster measuring, then taking the still-ringing note out before any reader names the new one."
   },
   {
    "who": "Second builder",
@@ -27,6 +27,12 @@
   }
  ],
  "changed": [
+  {
+   "t": "17:05",
+   "at": "2026-11-30T17:05:02+03:00",
+   "title": "Build .12 is live: pairs on the website",
+   "note": "Listen now plays repeated strokes your way: two strings per course, down then up, with the open strings answering. Tap Tap to update."
+  },
   {
    "t": "17:02",
    "at": "2026-11-30T17:02:44+03:00",
@@ -68,12 +74,6 @@
    "at": "2026-11-30T15:24:48+03:00",
    "title": "The planted-notes test failed its own honesty check",
    "note": "Planted notes came out much harder than really played ones, so its numbers are not used. To be redone closer to real playing."
-  },
-  {
-   "t": "15:24",
-   "at": "2026-11-30T15:24:06+03:00",
-   "title": "Pairs is the rule for repeated strokes",
-   "note": "You chose it: each course is two strings, hitting a string again stops it, the other rings on. It goes into the website's sound with ring 2."
   }
  ],
  "next": [
@@ -84,10 +84,6 @@
   {
    "title": "Twins of real videos",
    "note": "Each real video's notes re-played in your sound over its own noise: a real-sounding test with known answers."
-  },
-  {
-   "title": "Ring 2 on the website",
-   "note": "The open strings answering every note, hiss removed. Being built now."
   },
   {
    "title": "Fast strokes and tremolo",
@@ -133,6 +129,10 @@
   }
  ],
  "done": [
+  {
+   "title": "Pairs on the website",
+   "note": "A course is two strings; hitting a string again stops it, the other rings on. Build .12."
+  },
   {
    "title": "Ring 2 on the website",
    "note": "The open strings answer every note. Build .11."
