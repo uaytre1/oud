@@ -1,8 +1,8 @@
 {
- "updated": "2026-12-01T00:08:52+03:00",
- "build": "2026-11-30.13",
- "headline": "Build .13 is live: one stroke is never written twice. Next: the naming fix, then each stroke at its own strength.",
- "sub": "A first fix today; small. Samples follow each step. Checked at 00:08.",
+ "updated": "2026-12-01T01:20:49+03:00",
+ "build": "2026-11-30.14",
+ "headline": "Build .14 is live: an uploaded song now plays each stroke at its own strength. The naming fix failed one mark and is left out.",
+ "sub": "Two fixes live today. Samples are held until a result is hard to be wrong, as you asked. Checked at 01:20.",
  "needs_you": [
   {
    "id": "listen2",
@@ -52,6 +52,18 @@
  ],
  "changed": [
   {
+   "t": "01:20",
+   "at": "2026-12-01T01:20:49+03:00",
+   "title": "The naming fix: left out",
+   "note": "It passed on notes with exact truth (57 of 70) but real players fell from 82.8 to 82.3 on the exam, so it is not in."
+  },
+  {
+   "t": "01:20",
+   "at": "2026-12-01T01:20:49+03:00",
+   "title": "Build .14: each stroke at its own strength",
+   "note": "The upload now writes how loud each stroke was and Listen plays it; the song stays as loud as before. Read right within 3 dB for 97 in 100 notes on the test material. Old songs play as before."
+  },
+  {
    "t": "00:08",
    "at": "2026-12-01T00:08:52+03:00",
    "title": "Build .13: no stroke written twice",
@@ -86,18 +98,6 @@
    "at": "2026-11-30T22:07:15+03:00",
    "title": "What you heard in upload 4, measured",
    "note": "At second 4 the partial fix writes one stroke twice, 40 ms apart (its fault, new). At second 5 there are four 'la' in a row, three of them unsure (there today too). All 7 notes the fix adds in those 20 seconds are unsure."
-  },
-  {
-   "t": "22:04",
-   "at": "2026-11-30T22:04:48+03:00",
-   "title": "The exam's scoring is fixed",
-   "note": "One written note can no longer count for two. Real players' score with the honest count: 82.8 (was shown as 83.3)."
-  },
-  {
-   "t": "22:04",
-   "at": "2026-11-30T22:04:48+03:00",
-   "title": "The picture cannot tell a stroke",
-   "note": "You doubted it and you were right: in all six videos the right hand never rests (1 still moment in 562 repeats), so a still hand cannot be collected. Closed within the hour."
   }
  ],
  "next": [
