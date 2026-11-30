@@ -1,0 +1,46 @@
+#!/usr/bin/env python3
+# The owner's live board (dash/index.html on the site, read on his phone from an ntfy link) shows dash/status.json.
+# This rewrites that file; commit and push it and the page shows the change within a minute.
+# Owner, 2026-11-30: "organized ... simply explained ... in bullet points of what you are doing, of what you did and
+# what you are working on, and what are you planning to do". Keep every line short and plain. No personal details:
+# the page is public.
+# usage (several operations may follow each other, separated by "--"):
+#   dash_update.py headline "<one sentence>" ["<second line>"]
+#   dash_update.py now "<who>" working|waiting|thinking|idle "<what, one or two short sentences>"
+#   dash_update.py changed "<title>" "<note>"            (goes on top with the time; the list keeps eight)
+#   dash_update.py done "<title>" "<note>"               (goes on top)
+#   dash_update.py next "<title>" "<note>" [position]    (position from 1; default: at the end)
+#   dash_update.py next-drop "<title starts with>"
+#   dash_update.py needs "<what>" "<why>"   |   dash_update.py needs-clear
+#   dash_update.py number "<label>" "<now>" "<unit>" "<was ...>" <percent for the bar>
+#   dash_update.py build <build>
+import json, sys, os, datetime
+P = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dash', 'status.json')
+S = json.load(open(P)); now = datetime.datetime.now().astimezone().replace(microsecond=0)
+ops, cur = [], []
+for a in sys.argv[1:] + ['--']:
+    if a == '--':
+        if cur: ops.append(cur)
+        cur = []
+    else: cur.append(a)
+if not ops: sys.exit(__doc__ or 'see the header of this file')
+for op, *a in ops:
+    if op == 'headline': S['headline'] = a[0]; S['sub'] = a[1] if len(a) > 1 else S.get('sub', '')
+    elif op == 'now':
+        row = {'who': a[0], 'state': a[1], 'what': a[2]}; i = [k for k, r in enumerate(S['now']) if r['who'] == a[0]]
+        if i: S['now'][i[0]] = row
+        else: S['now'].append(row)
+    elif op == 'changed': S['changed'] = ([{'t': now.strftime('%H:%M'), 'at': now.isoformat(), 'title': a[0], 'note': a[1]}] + S['changed'])[:8]
+    elif op == 'done': S['done'].insert(0, {'title': a[0], 'note': a[1]})
+    elif op == 'next': S['next'].insert(int(a[2]) - 1 if len(a) > 2 else len(S['next']), {'title': a[0], 'note': a[1]})
+    elif op == 'next-drop': S['next'] = [r for r in S['next'] if not r['title'].startswith(a[0])]
+    elif op == 'needs': S.setdefault('needs_you', []).append({'what': a[0], 'why': a[1]})
+    elif op == 'needs-clear': S['needs_you'] = []
+    elif op == 'number':
+        row = {'label': a[0], 'now': a[1], 'unit': a[2], 'was': a[3], 'pct': float(a[4])}; i = [k for k, r in enumerate(S['numbers']) if r['label'] == a[0]]
+        if i: S['numbers'][i[0]] = row
+        else: S['numbers'].append(row)
+    elif op == 'build': S['build'] = a[0]
+    else: sys.exit('unknown operation: ' + op)
+S['updated'] = now.isoformat()
+json.dump(S, open(P, 'w'), ensure_ascii=False, indent=1); print('dash/status.json updated', S['updated'])

@@ -1,0 +1,155 @@
+{
+ "updated": "2026-11-30T13:34:33+03:00",
+ "build": "2026-11-30.9",
+ "headline": "Finding out exactly why real videos come out less right than our test songs.",
+ "sub": "Two builders are working, two thinkers are arguing it out, and nothing goes live until it is checked on recordings the fix never saw.",
+ "needs_you": [],
+ "now": [
+  {
+   "who": "First builder",
+   "state": "working",
+   "what": "Last tests of build .10: سي half-flat can finally be written. Then faster measuring, then the cause hunt."
+  },
+  {
+   "who": "Second builder",
+   "state": "working",
+   "what": "Planting notes with known names into 4 real recordings, to test the app on real sound."
+  },
+  {
+   "who": "Thinker and critic",
+   "state": "thinking",
+   "what": "Designing one way to find every fast stroke and add none, each attacking the other's idea."
+  },
+  {
+   "who": "Me, the gate",
+   "state": "working",
+   "what": "Reading every line, scoring on the locked half, deciding what goes live."
+  }
+ ],
+ "changed": [
+  {
+   "t": "14:20",
+   "at": "2026-11-30T14:20:00+03:00",
+   "title": "This page",
+   "note": "A proper live board you can open from your phone, no app needed."
+  },
+  {
+   "t": "14:05",
+   "at": "2026-11-30T14:05:00+03:00",
+   "title": "The two builders had blocked each other",
+   "note": "Both were waiting for a quiet Mac. Fixed with one turn-taking rule."
+  },
+  {
+   "t": "13:55",
+   "at": "2026-11-30T13:55:00+03:00",
+   "title": "Blind test: you were right",
+   "note": "Test 2 was untouched. 1 had strokes removed, 3 had strokes added. So strokes move up in the plan."
+  },
+  {
+   "t": "13:45",
+   "at": "2026-11-30T13:45:00+03:00",
+   "title": "The plan is fixed",
+   "note": "All four gave their view. First find the cause, then cure it."
+  },
+  {
+   "t": "13:20",
+   "at": "2026-11-30T13:20:00+03:00",
+   "title": "Ring 2 is the sound",
+   "note": "Notes ring under each other and the open strings answer."
+  },
+  {
+   "t": "12:20",
+   "at": "2026-11-30T12:20:00+03:00",
+   "title": "Build .9 went live",
+   "note": "Record my oud accepts your own tuning."
+  }
+ ],
+ "next": [
+  {
+   "title": "Find the cause",
+   "note": "Take songs where we know every note and make them sound like real videos, one step at a time: ringing, fingers a little off pitch, twice as fast. The step where the app breaks is the cause."
+  },
+  {
+   "title": "The octave fix and the key guard",
+   "note": "The app lifts notes an octave wrongly, and moves the key on too little evidence."
+  },
+  {
+   "title": "Fast strokes and tremolo",
+   "note": "About half are written today. The first idea failed its tests; two new ones are being argued out."
+  },
+  {
+   "title": "Ring 2 and accents in the app",
+   "note": "The sound you chose, with the hiss removed."
+  },
+  {
+   "title": "Name that song",
+   "note": "Which of your recordings is which song. A known song gives us an answer sheet on a real recording."
+  }
+ ],
+ "numbers": [
+  {
+   "label": "Made songs",
+   "now": "94",
+   "unit": "in 100",
+   "was": "was 82 yesterday",
+   "pct": 94.3
+  },
+  {
+   "label": "Your own takes",
+   "now": "78",
+   "unit": "in 100",
+   "was": "was 56 yesterday",
+   "pct": 77.9
+  },
+  {
+   "label": "Real players",
+   "now": "89",
+   "unit": "in 100",
+   "was": "same as yesterday",
+   "pct": 89.1
+  },
+  {
+   "label": "Key read right",
+   "now": "38",
+   "unit": "of 38",
+   "was": "was 34 yesterday",
+   "pct": 100
+  }
+ ],
+ "done": [
+  {
+   "title": "The upload reads the key right",
+   "note": "Written in the usual key of the maqam, as if the oud were tuned down."
+  },
+  {
+   "title": "Rast is no longer read as Sikah",
+   "note": "When the oud is a quarter tone off."
+  },
+  {
+   "title": "A test that cannot be tricked",
+   "note": "Exact names, added notes, missed notes. Half is locked away. Its own answer times were repaired today."
+  },
+  {
+   "title": "Your plucks start on time",
+   "note": "The worst one was 66 ms late, now 14."
+  },
+  {
+   "title": "Record my oud takes your tuning",
+   "note": "12 short test phrases, about 8 minutes, when you have time."
+  },
+  {
+   "title": "The plan",
+   "note": "Names, proof that a note is real, flow of the song, the sound. Agreed by you, checked by all four."
+  }
+ ],
+ "reach": [
+  {
+   "title": "The \"Write to Claude\" button",
+   "note": "It is in the ntfy note. Type there and it reaches me on the Mac."
+  },
+  {
+   "title": "Nothing else needed",
+   "note": "No app. I answer by ntfy and on this page."
+  }
+ ]
+}
