@@ -318,7 +318,10 @@ function strokeLevels(y, ts, f0s) {
   };
   const after = ts.map((t, i) => 10 * Math.log10(P(t, 0.005, 0.060, f0s[i]) + 1e-20)), before = ts.map((t, i) => 10 * Math.log10(P(t, -0.025, -0.005, f0s[i]) + 1e-20));
   const mid = median(after);
-  return after.map((a, i) => (a - before[i] >= 3 ? Math.round(10 * (a - mid)) / 10 : null));
+  // held between 12 dB under the middle (a wrongly named note is read on a comb not its own and could come out almost
+  // silent) and 8 dB over it (the 99th percentile of the players' true levels on the twins, 7.07 dB, rounded up; lead,
+  // 2026-12-01: the bound comes from the truth, not from the score)
+  return after.map((a, i) => (a - before[i] >= 3 ? Math.round(10 * Math.max(-12, Math.min(8, a - mid))) / 10 : null));
 }
 // harmonic template on the new energy after each pick (transcribe.template_scores)
 function templateScores(y, ts, km, off, beta = 0.6, gamma = 0.3, H = 8, dmax = 0.15, fmax = 4000) {

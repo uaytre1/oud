@@ -7,6 +7,14 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-01 [claude] Build 2026-11-30.15: the levels are held within -12..+8 dB
+- `js/upload-analyze.js` strokeLevels: a written level is held between 12 dB under the middle (a wrongly named note
+  read on a comb not its own) and 8 dB over it. The upper bound comes from the truth, not the score: the 99th
+  percentile of the twins' true levels in level-truth.json is 7.07 dB, rounded up (lead's rule; a first bound of +4
+  cut the players' real accents and failed the tremolos at 79.9%). Build .15.
+- Re-score of the cached 5b run with -12..+8: twins 97.1% within 3 dB (-0.07 dB), tremolos 81.5% (+0.47 dB); 1 note
+  hits each bound. Offline update PASS. .14 and .15 go out together.
+
 ## 2026-12-01 [claude] Build 2026-11-30.14: Listen plays each stroke's own strength (loudness 5b)
 - `js/upload-analyze.js` writes `levels` (5b: the note's own partials 5-60 ms after the pick, against the clip's median
   note; only where they rise 3 dB over the 20 ms before, else null); `js/my-songs.js` saves them in the pass;

@@ -49,6 +49,8 @@ computer generated out of the plucks library and it saves it in users songs"; "i
   before, else null = the middle strength. The saved song keeps them; `js/library.js` buildPass turns them into gains and
   scales the song so its loudness equals one strength. Against the notes' own voices (same reference both sides): twins
   97.1% within 3 dB (mean -0.07), tremolos 81.5% (+0.47); no note changes; a song without levels plays as before.
+  Since .15 a level is held within -12..+8 dB (+8 = the 99th percentile of the twins' true levels, rounded up); the
+  same check after the bound: unchanged (1 note hits each bound).
 - **How changes are judged from now on:** `tools/lab/exam/README.md` (exact names, added and missed counted, a sealed
   half). Not the gate, not "same as the Mac".
 - Comparison data, samples and scripts (private): Support/State/review/2026-11-30-claude-compare/Findings.md.
