@@ -2,10 +2,10 @@
 
 One page to follow the team. Agents update it after every step, and remove what is finished.
 **The owner's live board is https://uaytre1.github.io/oud/dash/** (he reads it on his phone). Update it with `python3 tools/dash_update.py` (see its header), push, and send an ntfy note with the button "Open the live board".
-Last update: 2026-11-30 11:30, Claude (Fable). Release: **2026-11-30.9**.
+Last update: 2026-11-30 11:30, Claude (Fable). Release: **2026-11-30.10**.
 
 ## Today (2026-11-30)
-Live now: build **2026-11-30.9**. Open the site and tap **Tap to update**.
+Live now: build **2026-11-30.10** (سي half-flat can be written; made songs 96 in 100 on the locked half). Open the site and tap **Tap to update**.
 
 **Done**
 1. **Upload reads the key right.** On the locked half of the repaired exam, yesterday's version against today's: made songs 82 -> 94 notes right in 100, your takes 56 -> 78, real players 89 (same). Key right on 38 of 38 (was 34).
