@@ -39,5 +39,7 @@ tuning; octave; other; missed; added), from the repo root with Support/Tools/pyt
 
 | `fast_check.py`, `fast_check_exam.mjs` | The fast real check: `python tools/lab/proof/fast_check.py <analyzer dir or commit> --before <dir or commit>`: one small table (planted-in-real copies, the exam's working-half real recording and takes, the five sample recordings, the ringing test) against the analyzer before; readings cached by analyzer hash; the analyses run inside one machine-lock turn, 4 at a time. |
 
+| `ear_clips.py` | The small ear question (2c): four passages of upload 1 and ten catch clips with exact truth (strokes on the beat in all; five add same-note strokes between the beats at 2 or 6 dB under), blind, at 60% speed, for the hearing agent's mailbox only; `score` checks its answers against the 9-of-10 mark. |
+
 Heavy jobs go through `tools/lab/machine_lock.sh heavy ...`, one recording or copy per call (the shared Mac).
 Python with numpy, librosa and scikit-learn (Support/Tools/python-oud).
