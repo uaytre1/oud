@@ -1,9 +1,38 @@
 {
- "updated": "2026-11-30T17:10:27+03:00",
+ "updated": "2026-11-30T17:14:54+03:00",
  "build": "2026-11-30.12",
  "headline": "Reading notes right on real players is the work now. The sound you chose is live.",
  "sub": "Build .12 is live. Nothing goes live unread.",
- "needs_you": [],
+ "needs_you": [
+  {
+   "id": "moresongs",
+   "what": "Four more real songs in the sound you chose",
+   "why": "Same sound as the two you called near perfect: pairs, ring 2 and the player's accents, your plucks only, first 20 seconds each. The notes are today's notes, mistakes included. Tell me which sound right and which do not.",
+   "options": [
+    "All good",
+    "Some are off",
+    "I'll write which"
+   ],
+   "sounds": [
+    {
+     "name": "samples/1.mp3",
+     "label": "Your upload 1"
+    },
+    {
+     "name": "samples/2.mp3",
+     "label": "Your upload 4"
+    },
+    {
+     "name": "samples/3.mp3",
+     "label": "Your upload 6"
+    },
+    {
+     "name": "samples/4.mp3",
+     "label": "An older video of yours (the tremolo one)"
+    }
+   ]
+  }
+ ],
  "now": [
   {
    "who": "Builder 1",
@@ -22,6 +51,12 @@
   }
  ],
  "changed": [
+  {
+   "t": "17:14",
+   "at": "2026-11-30T17:14:54+03:00",
+   "title": "The chat is the main thing on this page now",
+   "note": "Then the chart and your to-do list. Four more real songs in your sound are in the card."
+  },
   {
    "t": "17:10",
    "at": "2026-11-30T17:10:27+03:00",
@@ -63,12 +98,6 @@
    "at": "2026-11-30T16:59:38+03:00",
    "title": "Build .11 is live: ring 2 on the website",
    "note": "Listen now plays your plucks with the open strings answering. Tap Tap to update. Pairs comes in the next build."
-  },
-  {
-   "t": "15:38",
-   "at": "2026-11-30T15:38:54+03:00",
-   "title": "Two real songs in the new sound",
-   "note": "Pairs, ring 2 and accents on your uploads 5 and 3, in the card at the top."
   }
  ],
  "next": [
@@ -191,7 +220,7 @@
   }
  ],
  "team_note": "Rated by the gate from what each one delivered today, not from mood. Tell me if you see it differently and I change it.",
- "page": 9,
+ "page": 10,
  "asks": [
   {
    "title": "Record my oud: Only what we need",

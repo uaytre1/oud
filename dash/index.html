@@ -66,7 +66,7 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 .ask a.open { display: inline-block; margin-top: 6px; color: var(--gold); font-size: 14px; }
 .ask .sent { color: var(--ok); font-weight: 600; }
 .chat { padding: 14px 16px; }
-.thread { display: grid; gap: 8px; max-height: 46vh; overflow-y: auto; }
+.thread { display: grid; gap: 8px; max-height: 52vh; overflow-y: auto; }
 .thread:empty::before { content: "No messages yet. Anything you write here reaches me on the Mac."; color: var(--muted); font-size: 15px; }
 .bub { max-width: 86%; padding: 9px 12px; border-radius: 14px; font-size: 16px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .bub small { display: block; margin-top: 3px; font-size: 12px; color: var(--muted); }
@@ -100,10 +100,6 @@ details.more { border-top: 1px solid var(--line); padding-top: 14px; } details.m
 <div class="wrap">
   <header class="top" id="top"><span class="brand">Oud Coach</span><span class="live" id="live"><span class="dot"></span><span id="ago">loading</span></span></header>
   <div><h1 id="headline">Loading the latest…</h1><p class="sub" id="sub"></p></div>
-  <section id="youBox" hidden><h2>Needs your answer</h2><div id="you"></div></section>
-  <section><h2>Notes right, out of 100</h2><div class="card chart" id="nums"></div><p class="sub small" id="numNote">Measured on recordings the fixes never saw. The line is the goal: 95.</p></section>
-  <section><h2>Right now</h2><div class="card"><ul id="now" class="plain"></ul></div></section>
-  <section><h2>To do</h2><div class="card"><ul id="asks" class="plain"></ul></div><p class="sub small">Everything you ask goes on this list at once. <span class="k"><i class="m in"></i>in work</span> <span class="k"><i class="m la"></i>later</span> <span class="k"><i class="m yo"></i>yours</span> <span class="k"><i class="m do"></i>done</span></p></section>
   <section id="talk"><h2>Talk to me</h2>
     <div class="card chat">
       <div id="thread" class="thread" aria-live="polite"></div>
@@ -112,6 +108,10 @@ details.more { border-top: 1px solid var(--line); padding-top: 14px; } details.m
       <p class="d" id="sayState" role="status"></p>
     </div>
   </section>
+  <section id="youBox" hidden><h2>Needs your answer</h2><div id="you"></div></section>
+  <section><h2>Notes right, out of 100</h2><div class="card chart" id="nums"></div><p class="sub small" id="numNote">Measured on recordings the fixes never saw. The line is the goal: 95.</p></section>
+  <section><h2>Right now</h2><div class="card"><ul id="now" class="plain"></ul></div></section>
+  <section><h2>To do</h2><div class="card"><ul id="asks" class="plain"></ul></div><p class="sub small">Everything you ask goes on this list at once. <span class="k"><i class="m in"></i>in work</span> <span class="k"><i class="m la"></i>later</span> <span class="k"><i class="m yo"></i>yours</span> <span class="k"><i class="m do"></i>done</span></p></section>
   <details class="more"><summary>What changed today</summary><div class="card"><ul id="changed"></ul></div></details>
   <details class="more"><summary>The team, rated</summary><div class="card"><ul id="team"></ul></div><p class="sub small" id="teamNote"></p></details>
   <p class="foot" id="foot"></p>
@@ -127,7 +127,7 @@ let S = null, lastSeen = 0; try { lastSeen = +localStorage.getItem('oud.dash.see
 const read = (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } }, save = (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} };
 const hk = (location.hash.match(/[#&]t=([A-Za-z0-9_-]{8,64})/) || [])[1]; if (hk) { save('oud.dash.key', hk); history.replaceState(null, '', location.pathname); }
 const KEY = hk || read('oud.dash.key'); let answered = {}; try { answered = JSON.parse(read('oud.dash.answered') || '{}'); } catch (_) {}
-const CH = 'https://ntfy.sh/', ATT = {}, PAGE = 9;      // PAGE: when status.json asks for a newer page, this one reloads itself
+const CH = 'https://ntfy.sh/', ATT = {}, PAGE = 10;      // PAGE: when status.json asks for a newer page, this one reloads itself
 async function post(text) {
   $('sayState').textContent = 'Sending…';
   try { const r = await fetch(CH + KEY, { method: 'POST', body: text, headers: { Title: 'From the live board' } }); if (!r.ok) throw 0; $('sayState').textContent = 'Sent. I answer here and by ntfy.'; return true; }
@@ -140,7 +140,7 @@ async function thread() {
     const box = $('thread'), atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
     box.replaceChildren(...rows.slice(-14).map((m) => { const mine = !(m.tags || []).includes('robot'); const b = el('div', 'bub ' + (mine ? 'me' : 'cl'), (m.message || '').replace(/^ANSWER \S+: /, 'My answer: ')); const t = new Date(m.time * 1000); const a = m.attachment; if (a && a.url && /^https:\/\/ntfy\.sh\/file\//.test(a.url) && /^audio\//.test(a.type || '')) { const au = el('audio'); au.controls = true; au.preload = 'none'; au.src = a.url; b.append(el('div', 'fn', a.name || 'sound'), au); }
       b.append(el('small', '', (mine ? 'You' : 'Claude') + ' · ' + String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0') + (a ? ' · plays for 3 hours' : ''))); return b; }));
-    if (atEnd) box.scrollTop = box.scrollHeight;
+    if (atEnd || !box.dataset.seen) { box.scrollTop = box.scrollHeight; box.dataset.seen = '1'; }
   } catch (_) {}
 }
 $('say').hidden = !KEY; $('nokey').hidden = !!KEY;
