@@ -7,6 +7,26 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-30 [claude] Gate: "Roll call", the design for proving which notes are real; the worker's six prints read
+- Owner: Record my oud is the proof "that what's played is what you're hearing", but he cannot play fast or even
+  tremolos and most videos have them; "most of the ones you're doing are good which means many of them are actually
+  real, but you dont have a way of knowing".
+- The thinker (round 7) and the critic (second file), each alone, came to the same frame: two verdicts (was a string
+  struck; what is its name), witnesses in groups that share no fault, each recording setting its own bars from its own
+  certain strokes and its own silent moments, and proof by planted strokes, look-alikes and salt. Merged by the gate
+  into `docs/memory/songs-and-audio/roll-call.md` with pass marks fixed before any run. Tremolo truth: the recording's
+  own strokes planted 80-120 ms apart (he does not have to play one).
+- The worker's prints (0ec90a7, private tables), read: (1) all 39 dropped picks on made dev sit on a true note (سي
+  half-flat, no key); (2) the octave rule lifted 45 notes, 41 wrong, 2 right: "do not lift when the note before had
+  the same low name or the sieve voted low" keeps all of them low; (3) the two takes whose key was moved are wrong on
+  every note, their top fits 0.001 apart; (4) of 47 missed notes, 39 were found by two or three detectors and then
+  dropped for the key, 8 had one detector only; the owner's four video 2 moments: three with one detector only, one
+  under every bar; (6) placebo: the rise at the named note is 13 dB at sure picks, 2 dB at unsure picks, -1 dB where
+  nobody played, but by detectors and new partials the unsure picks look like strokes: mostly real strokes with a
+  doubtful name.
+- Next: brief 10 Part B's card (the two keys into PREF); brief 11 (the octave rule's two guards, the key-shift guard);
+  the second builder: roll call step 1 after its example set.
+
 ## 2026-11-30 [claude] Owner: accents more natural; a system for "which notes are real"; other videos as examples
 - Owner: "accents sounds more natural" (decision recorded); "find a more reliable and consistent ways, that can apply
   to videos people will upload to figure out which notes are real ... maybe a system ... tell them to think more ...
