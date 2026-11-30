@@ -531,8 +531,10 @@ export function readTuning(ts, track, pm) {
   const wp = windowPitch(track, ts), tun = fitOffset(wp.m, wp.c.map((c) => c + 0.05), km, pick.off - 0.15, pick.off + 0.15);
   return { fits, win, keys, km, wp, off: Math.round(tun.off * 100) / 100, shift: pick.shift, ties: ties.length };
 }
+// siQ (58.3) and miHQ (63.3) since 2026-11-30: before, every pick named سي half-flat or high مي half-flat had no key
+// and was dropped (39 picks on made dev, all on true notes). Order matters only for an exact tie in keyOf.
 export const PREF = ['doLL', 'reLL', 'miBLL', 'miLL', 'faL', 'faHSL', 'solL', 'laBL', 'laL', 'siL', 'siLN', 'doL', 're', 'miB', 'mi', 'miN',
-  'fa', 'faHS', 'faS', 'sol', 'laB', 'laHF', 'la', 'si', 'siN', 'do', 'reH', 'miH', 'miNH', 'faH', 'laBH', 'laH', 'doSL', 'doS', 'reHFL', 'reHF', 'reHSL', 'reHS'];
+  'fa', 'faHS', 'faS', 'sol', 'laB', 'laHF', 'la', 'si', 'siN', 'siQ', 'do', 'reH', 'miH', 'miNH', 'miHQ', 'faH', 'laBH', 'laH', 'doSL', 'doS', 'reHFL', 'reHF', 'reHSL', 'reHS'];
 export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null, crepe = null } = {}) {
   const CM = crepe && y16 ? crepeModel(crepe) : null, ccache = new Map();
   const t0 = Date.now();

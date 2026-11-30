@@ -7,6 +7,22 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-30 [claude] Build 2026-11-30.10: PREF holds siQ and miHQ (gate: kept); Slowly flaky today on .8 and .10 alike (not pushed)
+- The gate kept brief 10 Part B (its seven-tunings condition was meant in picks; no pick got worse). `js/upload-analyze.js`
+  PREF gets siQ and miHQ; build .10 (app.js, sw.js, version.json). Exam dev (repaired exam): made RIGHT 92.4 -> 94.0%,
+  missed 1.9 -> 0.3%, added 1, tuning 38/38; real 81.8 -> 83.3%; takes 61.8% / 72.7%. decisions.md lists the scale
+  pitches that still have no app key.
+- Tests: offline update PASS x3; upload_browser_test on the 3 pilots: starts 97.2 / 99.7 / 100%, names as before.
+- **Slowly is flaky today, on build .8 as much as .10** (all runs below under `tools/lab/machine_lock.sh quiet`, nothing
+  else working: only idle servers at 0% CPU): حب إيه Player 4 26/26 in 2 of 3 (one stop at 14/26); حب من تحب Player 1
+  MAIN=on 63/63 in 1 of 3. Then interleaved A/B on the same render: build .8 18/63, 18/63; build .10 63/63, 18/63.
+  Build .8 passed 63/63 x3 earlier today (brief 9), so the machine changed, not the build. The failure is always the
+  same: حب من تحب stops at 18/63 (expects سي, hears دو and ري) and cascades. Earlier runs this afternoon overlapped the
+  other builder's jobs (fixed by the gate's lock) and one batch of mine failed because a path with a space was not
+  quoted (no run happened; re-run).
+- NOT tested: his iPhone; the sealed half (the gate runs it).
+- Next: the gate decides the push; then the stage cache, the realistic made exam (r1-r4), A2, A4.
+
 ## 2026-11-30 [claude] Gate: the stroke discussion (thinker's "click, then rebirth") and its 20-minute check
 - The thinker conceded the critic's attacks on its two earlier ideas and gave one design for fast strokes: a stroke
   is a click (a burst at 4-10 kHz, up in under 6 ms, gone in 30) followed by a rebirth (the 2-5 kHz partials back up

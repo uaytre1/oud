@@ -8,7 +8,7 @@ Owner: "user uploads a file of oud playing, then it analyzes it and gets the plu
 computer generated out of the plucks library and it saves it in users songs"; "it should also detect what maqam it is";
 "doesn't matter if there is a loading screen or takes a couple of mins"; "it needs to be accurate though and consistent".
 
-## READ THIS FIRST: what the analyzer is today (build 2026-11-30.7, Claude Fable; owner: "from now on you take on everything")
+## READ THIS FIRST: what the analyzer is today (build 2026-11-30.10, Claude Fable; owner: "from now on you take on everything")
 - **The analyzer is 29.8 again plus two fixes.** Everything from 29.9 to 30.1 below (PESTO, re-checks, recovered fast and
   repeated picks, unnamed picks, tuning limit, string-6 rule) was taken out of `js/upload-analyze.js`. Measured against
   the approved charts of the real recordings (368 notes, exact name): 29.8 80.4% right, 30.1 80.7%, so nine rounds of
@@ -28,7 +28,11 @@ computer generated out of the plucks library and it saves it in users songs"; "i
   takes 61.8% (49.1%) / any key 72.7% (69.1%). Seven tunings, four dev recordings: tuning right 15/18 in range, any key
   73.5% (67.6%). Since build 2026-11-30.7 the fit leaves Sikah out (it is Rast's key set moved by a quarter tone, so it
   only won with the wrong fraction): such a tune is called Rast for now; made RIGHT 87.5%, tuning 38/38 (open-strings
-  v1 0 -> 28 of 38 right). Still wrong: a recording with several key sets within reach is left as heard. Tried and rejected first: the open strings, a 5% tie group, an in-scale share (decisions.md).
+  v1 0 -> 28 of 38 right). Still wrong: a recording with several key sets within reach is left as heard.
+- **Since build 2026-11-30.10** the picks named سي half-flat (58.3) and high مي half-flat (63.3) are kept (PREF had no
+  key for them, so they were found and dropped; the result now lists any dropped pick in `droppedAt`). On the repaired
+  exam (plucks used from their attack, brief 9): made RIGHT 94.0%, missed 0.3%, added 1, tuning 38/38; real 83.3%;
+  takes 61.8% (any key 72.7%). Tried and rejected first: the open strings, a 5% tie group, an in-scale share (decisions.md).
 - Kept from 30.1: the six extra keys in `js/notes.js` (video 1 is Bayati on دو and needs ري half-flat), movie audio
   extraction, the upload screen, required CREPE weights. Voters: pyin, harmonic template, sieve, CREPE tiny.
 - Numbers: approved charts 85.1% right (octave errors 35 -> 18); clean exact key 321/337 (30.1 had 326: its "new attack"
