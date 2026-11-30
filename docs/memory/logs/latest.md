@@ -7,6 +7,21 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-30 [claude] Plucks A2: the computer oud low notes share the soft limit (build 2026-11-30.5, not pushed)
+- Gate's decision on the open point of the entry below: low notes under the pluck bank go through the same stage.
+- `js/audio.js`, oud-sound section only (the Listener untouched): `buildBody(ac, dest = ac.destination)` (its dry and
+  room paths both end in the compressor, then `dest`); new `oudInto(ctx, dest)`. `js/plucks.js`: live low notes through
+  one cached `oudInto(ac, liveOut)` (their sources in `active`, so `stopPlucks` stops them); the offline render
+  schedules them on the same context through the stage (or `destination` when dry) instead of `renderOffline` + add.
+  Low notes now use the note's `gain` (default 0.9) live too, as the offline path did.
+- Tested: whole renders of the 3 made songs peak 0.975 / 0.9745 / 0.9797, no sample over 0.98; samples over 0.7 before
+  the stage 0.58% / 0.38% / 0.93%; RMS change -0.008 / -0.001 / -0.021 dB. Computer oud alone (`renderOffline`, 30 notes
+  of حب إيه Main, seeded): before vs after max difference 2.4e-7, the same as two runs of the unchanged code (2.4e-7:
+  Chrome's own float rounding), so not 0 but no change. plucks_match (dry) 0.02 dB / 0.999. With fresh renders: Slowly
+  حب إيه Player 4 26/26 x3 (rhythm 88, 92, 92%), حب من تحب Player 1 MAIN=on 63/63 x3; guided offline PASS x3, offline update PASS x3.
+- NOT tested: live playback by ear, his iPhone.
+- Next: the gate reviews; then his ear on a loud made song.
+
 ## 2026-11-30 [claude] Plucks: a soft limit instead of clipping (build 2026-11-30.5, not pushed)
 - Why: a loud made song with his plucks peaked at 1.8 before the output (found while testing 30.4): hard clipping on
   the phone. Gate's brief: one output stage per context, GAIN 1.5.

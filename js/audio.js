@@ -330,7 +330,7 @@ function roomIR(ac) {
   }
   return ir;
 }
-function buildBody(ac) {
+function buildBody(ac, dest = ac.destination) {
   const inp = ac.createGain();
   let node = inp;
   for (const [type, fr, q, gain] of BODY) {
@@ -349,7 +349,7 @@ function buildBody(ac) {
     const wet = ac.createGain(); wet.gain.value = ROOM.wet;
     node.connect(room).connect(wet).connect(pre);
   }
-  comp.connect(out).connect(ac.destination);
+  comp.connect(out).connect(dest);             // the room path joins before the compressor, so both reach dest
   return { inp, out, voices: new Map() };
 }
 let body = null;
@@ -384,6 +384,9 @@ export async function renderOffline(notes, speed = 1) {
   for (const n of notes) schedule(oc, b, n.midi, 0.1 + (n.t - base) / speed, n.dur / speed, n.gain ?? 0.9);
   return oc.startRendering();
 }
+
+// The computer oud into another output (js/plucks.js: low notes under the pluck bank share its soft limit).
+export function oudInto(ctx, dest) { const chain = buildBody(ctx, dest); return (midi, when, dur, gain = 0.9) => schedule(ctx, chain, midi, when, dur, gain); }
 
 const playing = new Set();
 export function playNote(midi, when = 0, dur = 1.6, gain = 0.9) {

@@ -13,10 +13,11 @@
 //  - another note on the same string: the old sound fades out in 30 ms from 5 ms before the new pick (the finger moved);
 //  - a pick under 0.12 s after the last pick on its string starts 10 ms into the sample at 85% (no machine gun);
 //  - every fade is a smooth curve (raised cosine), never a hard stop;
-//  - notes more than 2 half steps under the bank (low فا, low صول) use the computer oud (js/audio.js).
+//  - notes more than 2 half steps under the bank (low فا, low صول) use the computer oud (js/audio.js oudInto), through
+//    the same output stage, so the whole sound stays under 0.98.
 // Not ported on purpose: render_import2.py --dyn (each note at the player's own level); the owner heard it as muted.
 // Used for every song played note by note (made songs and any version without a My oud recording).
-import { audioCtx, playNote, renderOffline } from './audio.js';
+import { audioCtx, oudInto } from './audio.js';
 
 // 2.0 matched the computer oud's loudness (RMS) on a made song (2026-11-29), but loud made songs then peaked at 1.8:
 // hard clipping on the phone (2026-11-30). 1.5, with the soft limit below for the few peaks still over.
@@ -26,9 +27,9 @@ let bank = null, loading = null;
 // One output stage per audio context: every pluck voice is summed into it, so a loud chord or a ringing pile-up is
 // rounded off softly instead of clipping. Halved, then a curve built for inputs -2..+2 (the WaveShaper reads -1..1):
 // the same as the input up to 0.7, then bending smoothly so nothing ever leaves above 0.98. The computer oud
-// fallback notes keep their own path (js/audio.js).
+// low notes join it too (oudInto).
 const soft = (x) => Math.abs(x) <= 0.7 ? x : Math.sign(x) * (0.7 + 0.28 * Math.tanh((Math.abs(x) - 0.7) / 0.28));
-let liveOut = null;
+let liveOut = null, liveOud = null;      // the live context's stage, and the computer oud going into it
 function outStage(ctx) {
   const half = ctx.createGain(), shape = ctx.createWaveShaper(), n = 4097;
   half.gain.value = 0.5;
@@ -110,10 +111,10 @@ function voice(ctx, dest, o, when) {
 // play notes ({t, dur, midi, string}) from the time t0 of the audio clock; base = the time of the first note
 export function playPlucks(notes, t0, base, speed = 1) {
   const ac = audioCtx();
-  if (!liveOut || liveOut.context !== ac) liveOut = outStage(ac);
+  if (!liveOut || liveOut.context !== ac) { liveOut = outStage(ac); liveOud = oudInto(ac, liveOut); }
   for (const o of plan(notes, speed, base)) {
-    if (o.synth) { playNote(o.n.midi, t0 + o.t, o.n.dur / speed); continue; }
-    const s = voice(ac, liveOut, o, t0 + o.t); active.add(s); s.onended = () => active.delete(s);
+    const s = o.synth ? liveOud(o.n.midi, t0 + o.t, o.n.dur / speed, o.n.gain ?? 0.9) : voice(ac, liveOut, o, t0 + o.t);
+    active.add(s); s.onended = () => active.delete(s);
   }
 }
 export function stopPlucks() { for (const s of active) { try { s.stop(); } catch (_) {} } active.clear(); }
@@ -124,12 +125,10 @@ export async function renderPlucks(notes, speed = 1, { dry = false } = {}) {
   const sr = audioCtx().sampleRate, base = notes[0].t, P = plan(notes, speed, base);
   const len = (notes[notes.length - 1].t - base) / speed + 4;
   const oc = new OfflineAudioContext(1, Math.ceil(len * sr), sr);
-  const dest = dry ? oc.destination : outStage(oc);
-  for (const o of P) if (!o.synth) voice(oc, dest, o, 0.1 + o.t);
-  const out = await oc.startRendering(), syn = notes.filter((_, i) => P[i].synth);
-  if (syn.length) {
-    const s = await renderOffline(syn, speed), d = out.getChannelData(0), a = Math.round(((syn[0].t - base) / speed) * sr), x = s.getChannelData(0);
-    for (let i = 0; i < x.length && a + i < d.length; i++) d[a + i] += x[i];
+  const dest = dry ? oc.destination : outStage(oc), oud = oudInto(oc, dest);   // low notes: the computer oud, same stage
+  for (const o of P) {
+    if (o.synth) oud(o.n.midi, 0.1 + o.t, o.n.dur / speed, o.n.gain ?? 0.9);
+    else voice(oc, dest, o, 0.1 + o.t);
   }
-  return out;
+  return oc.startRendering();
 }

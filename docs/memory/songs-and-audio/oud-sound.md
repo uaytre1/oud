@@ -290,3 +290,6 @@ depending on the tune the person was using".
   WaveShaper: unchanged up to 0.7, a tanh bend to at most 0.98) and GAIN is 1.5. On three made songs the plucks peak
   0.97-0.98, under 1% of the samples are bent, RMS changes under 0.05 dB. The computer oud notes under the bank are
   still added after the stage, so a song with many low notes can still go over 1.0 (1.19 and 1.39 measured): open.
+- Same build, A2 (Claude): the computer oud low notes now go through that stage too (`js/audio.js` oud section:
+  `buildBody(ac, dest)` and `oudInto(ctx, dest)`; `playNote` and `renderOffline` unchanged), so the whole output stays
+  under 0.98: the three made songs peak 0.975 / 0.975 / 0.980 (none over 0.98). Closed.
