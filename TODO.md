@@ -355,6 +355,30 @@ before on the whole library, not on a few clips. Second builder, with B1's score
 - One test that the Mac's Python tools and the app's JS give the same numbers on three files; a time budget on his
   iPhone (a 3-minute video read in 2 minutes), checked by "Check my phone".
 
+**The plan as fixed after all four answered and the two minds argued (gate, 2026-11-30; this order replaces the lists above where they differ):**
+0. *Find the cause with exact truth before more cures* (the critic's bet against the thinker's bet). The made exam is
+   made real one step at a time, truth staying exact: notes ringing under each other (ring 2), each note 20 cents and
+   6 dB off at random, the same notes 2 times faster, then a room and a levelling. The step that takes RIGHT down and
+   the readers' disputes up is the cause, with its size. First builder, right after the stage cache.
+   And one taste test for the owner (five renders of his perfect chart, one kind of fault each, blind): which fault
+   is the one he hears in the bad videos, names, dropped strokes or added strokes.
+1. First builder after that: A2 (octave guards), A4 (key-shift guard), then the cure the step-0 result points at
+   (the floating comb at the player's own scatter, the low-comb guard with its table, or shorter windows for fast
+   notes), then D (ring 2 and accents), then a stable made-song Slowly test.
+2. Second builder: B1 as a PILOT on four recordings with its three honesty checks (a planted note against the same
+   note truly rendered in on made sound within 2 points; a sorter must not tell a plant from a real note; anchor names
+   frozen from the baseline), each score printed with its difficulty (gap, level over the bed). Then the library run's
+   "before" table with the key read and the kind of recording. Then C1, name that song, BEFORE B2: a recognised song
+   turns its approved chart into truth on real sound. Then B2 and B3, knowing that certain lone strokes are scarce (11
+   in four recordings) and that "nobody played" is not empty in dense music.
+3. Cut or parked: B4 as a fitted model (both minds: it can learn the planted notes, not the oud); "teaching on real
+   recordings" stays as each recording teaching the app its own tuning, pitches and bars, and as the planted exam.
+   A5 (names outside the maqam) and C2 (roles) wait until names are proven. The pulse and the hand are dropped.
+4. Honest outputs meanwhile: "key not read" for a recording read badly as a whole, "fast stretch, not counted" where
+   strokes cannot be counted yet.
+5. Measured the same day on the one real recording with a chart: where the witness sieve disputes the written name
+   (18 of 193 notes), the chart sides with the written name 15 times, the sieve 2. A dispute is not a wrong name.
+
 **Owner: Claude (Fable) from 2026-11-30 (claimed: claude 2026-11-30).** Plan the owner agreed to, in order: (1) the exam (`tools/lab/exam/README.md`), built; (2) more right notes, one change at a time, each kept only if the exam's dev half goes up: pitch from the new sound at the pick (30.1's attack check fixed 4 notes of Four fingers), bass and melody picked together, a phrase check for lone jumps, soft missed picks only when all three witnesses agree, maqam and tuning tested on the made exam; (3) a stricter pluck bank and a Record my oud update so he can re-record weak positions easily, results sent by ntfy; (4) tremolo, parked (he is not sure of the approach); (5) a short "check these notes" screen for unsure notes. Target: 90%+ then 95% right on clean solo recordings.
 Owner 2026-11-30 on the samples: smooth joins yes; the player's-loudness version no ("more muted"); unsure notes are real notes and stay. (9) **Song sense** (`docs/memory/songs-and-audio/song-sense.md`): understand what makes it the song (main notes, decorations, phrases), so roles do not depend on his ear; design done, an Opus worker builds it under Fable's review. (10) The exam's real part leans on the app's charts, which he calls decent, not perfect: the made recordings stay the main measure, and his Record my oud test phrases become the real-playing answer key when he records them.
 Added by the owner 2026-11-30: (6) played, not cut: how the plucks are joined (`tools/lab/oud/render_import2.py` samples sent; then `js/plucks.js`); study how real players' notes overlap; (7) strings 5 and 6 depend on the player's tuning; (8) video 2 seconds 7-11 still sounds wrong to him: see upload-in-app.md, waits for his ear on three variants. First exam score: the key and tuning reading is the first fix (made 76.9%, real 83.8%, takes 49.1% right).

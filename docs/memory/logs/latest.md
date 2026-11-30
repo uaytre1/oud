@@ -7,6 +7,23 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-30 [claude] The plan fixed after all four answered and the two minds argued
+- Second builder's view (stopped mid-job to answer, as the owner allowed): B1 first is right; C1 (name that song)
+  before B2, because a recognised song gives chart truth on real sound; B2 and B3 are harder than they look (11
+  certain lone strokes in four recordings; the "nobody played" moments are not empty); B1 in full is about 6 hours on
+  this Mac; print each planted score with its difficulty.
+- Deeper critiques (private files): the critic bets the cause is that nothing removes the old sound from the readers'
+  windows, and gives a two-day test with exact truth (the made exam with ring, 20 cents and 6 dB of scatter). The
+  thinker bets on speed (windows longer than fast notes) and on the owner hearing strokes and sound more than names,
+  with a taste test. Both cut the fitted teaching (B4). Both list how the planted exam can mislead.
+- Gate's choices are in TODO.md ("The plan as fixed after all four answered"): step 0 is the realistic made exam, one
+  step at a time (it tests both bets with exact truth), plus the taste test; B1 shrinks to a pilot with honesty
+  checks; C1 before B2; B4 parked; A5 and C2 wait.
+- Counted at once: on حب من تحب Player 1 (193 notes with a chart note), the witness sieve disputes 18; the chart
+  sides with the written name in 15, the sieve in 2. So a dispute is mostly the witness's noise there.
+- Sent to the owner: the blind taste test, test-1 to test-5 (the key is private in the scratchpad: dropped strokes,
+  the chart as it is, added strokes, moved names, dropped and added).
+
 ## 2026-11-30 [claude] The team's views on the plan (asked by the owner), and what the gate took from them
 - Asked: the thinker, the critic, both builders (the second answers after its running job). Three answered.
 - All three: the planted exam and the library run's "before" table come before the floating comb (A3); A2 and A4
