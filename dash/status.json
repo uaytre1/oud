@@ -1,5 +1,5 @@
 {
- "updated": "2026-11-30T16:59:38+03:00",
+ "updated": "2026-11-30T17:01:23+03:00",
  "build": "2026-11-30.11",
  "headline": "Ring 2 is live on the website (build .11). Your pairs rule is being added next. Two naming fixes for real players were tested and thrown away.",
  "sub": "Work paused for about an hour this afternoon and is running again.",
@@ -8,25 +8,31 @@
   {
    "who": "First builder",
    "state": "working",
-   "what": "Adding your pairs rule to the website's sound (build .12)."
+   "what": "Finishing your pairs rule (build .12). Then the next fix for real players: take the still-ringing note out before any reader names the new one."
   },
   {
    "who": "Second builder",
    "state": "working",
-   "what": "Still reading every recording and take with today's build for the 'before' table."
+   "what": "Reading every recording with today's build. Then the hard fast-stroke test. Then 'twins': each real video's notes re-played in your sound over its own noise, so the answers are known."
   },
   {
    "who": "Thinker and critic",
-   "state": "working",
-   "what": "Each wrote why real players fail and how to fix it. I am reading both now."
+   "state": "idle",
+   "what": "Both answered why real players fail. Their answer is now the plan."
   },
   {
    "who": "Me, the gate",
    "state": "working",
-   "what": "Tested two naming fixes myself. Reading the thinkers' answers, then choosing the next fix for real players."
+   "what": "Reading every line before it goes live. From now nothing can go live unread."
   }
  ],
  "changed": [
+  {
+   "t": "17:01",
+   "at": "2026-11-30T17:01:23+03:00",
+   "title": "The plan for real players, from both thinkers",
+   "note": "Stop adding rules. Take the still-ringing note out in front of every reader, once. And test on 'twins' of real videos, where the answers are known."
+  },
   {
    "t": "16:59",
    "at": "2026-11-30T16:59:38+03:00",
@@ -68,26 +74,20 @@
    "at": "2026-11-30T15:11:40+03:00",
    "title": "The three sounds are on this page itself",
    "note": "They play straight from the website now, inside the question at the top."
-  },
-  {
-   "t": "15:10",
-   "at": "2026-11-30T15:10:16+03:00",
-   "title": "The sounds are inside the question card now",
-   "note": "Play 1, 2 and 3 right in the card, then choose."
   }
  ],
  "next": [
   {
+   "title": "Take the ringing note out",
+   "note": "The app's main naming mistake on real sound is reading the note that is still ringing. Fix it at the source."
+  },
+  {
+   "title": "Twins of real videos",
+   "note": "Each real video's notes re-played in your sound over its own noise: a real-sounding test with known answers."
+  },
+  {
    "title": "Ring 2 on the website",
    "note": "The open strings answering every note, hiss removed. Being built now."
-  },
-  {
-   "title": "Find the cause",
-   "note": "Take songs where we know every note and make them sound like real videos, one step at a time: ringing, fingers a little off pitch, twice as fast. The step where the app breaks is the cause."
-  },
-  {
-   "title": "The octave fix and the key guard",
-   "note": "The app lifts notes an octave wrongly, and moves the key on too little evidence."
   },
   {
    "title": "Fast strokes and tremolo",
