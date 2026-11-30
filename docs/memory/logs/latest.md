@@ -7,6 +7,22 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-30 [claude] The analyzer's error table and "sure notes" (exam tools only, not pushed)
+- Gate's brief 7 (the thinker's round 3, ideas 1 and 3: a miss table before any fix). New `tools/lab/exam/errors.mjs`:
+  dev half, cached results of analyzer 3b84b628b5 only (nothing analysed). Tables: private,
+  Support/State/review/2026-11-30-error-table/tables.md.
+- Made dev: missed 200 (over 120 ms after the note before 97%; the same note again while it rings 32%; first note
+  after 1 s 9.5%; none of the listed causes 58.5%; bass under it 0); added 108 (107 a second pick 60-150 ms after a
+  true note, 100 of them the same name, 97 of them sure); other note 72 (45 in the chromatic drill; readers almost never
+  voted the right name: template 1, sieve 2, pyin 3, crepe 4 of 72); octave 61 (27 lifted by the octave rule, all up).
+  Real dev: other 11 (4 are 19 half steps low), octave 10 (all down, none lifted), missed 16. Takes: other 17, missed 3.
+- Sure notes: made 65.7% of the found notes are sure, RIGHT among sure 97.9% (91.7% counting the 98 sure added picks
+  as wrong), among unsure 86.7%; surest 8-12 s stretch 97%+ in 29 of 39 recordings (mean 98.1%) against 92.5% for any
+  10 s stretch. Real: sure 35.0%, RIGHT among sure 90.0%. Takes: sure 28.6% (the answer key covers 55 of 996 notes).
+- `tools/lab/exam/score.mjs`: a failed analysis is no longer cached and prints its exception line with the file and
+  id (checked with a made-up file: "Error: Command failed: ffmpeg ...", nothing written to the cache). Card unchanged.
+- Next: the gate reads the table and chooses the fix.
+
 ## 2026-11-30 [claude] Uploads: the tuned-down usual-key reading (build 2026-11-30.6, not pushed)
 - Gate's decision on brief 6: keep it; its two failed lines were drawn wrong (gate's words in its own log). The exam
   now marks the chromatic half-steps drill `nokey` (in no maqam: left out of tuning, RIGHT counted in any key;

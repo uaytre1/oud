@@ -46,13 +46,26 @@ export async function analyseAll(dir, files, jobs) {
   const cache = path.join(dir, 'cache', analyzerHash()); fs.mkdirSync(cache, { recursive: true });
   const ckey = (a) => path.join(cache, crypto.createHash('sha1').update(a).digest('hex').slice(0, 12) + '.json');
   const todo = [...new Set(files)].filter((a) => !fs.existsSync(ckey(a)));
+  // a failed analysis is not cached (a wrong Node on PATH once filled the cache with failures for good) and says why:
+  // the exception line it wrote to stderr, printed with the file
+  const failed = new Map();
   const runOne = (a) => new Promise((res) => {
-    const p = spawn(process.execPath, [path.join(HERE, '..', 'analyze_recording.mjs'), a], { stdio: ['ignore', 'pipe', 'ignore'] }); let out = '';
-    p.stdout.on('data', (d) => { out += d; }); p.on('close', () => { fs.writeFileSync(ckey(a), out.trim().startsWith('{') ? out : JSON.stringify({ error: true, notes: [], midi: {}, start: 0 })); res(); });
+    const p = spawn(process.execPath, [path.join(HERE, '..', 'analyze_recording.mjs'), a], { stdio: ['ignore', 'pipe', 'pipe'] }); let out = '', err = '';
+    p.stdout.on('data', (d) => { out += d; }); p.stderr.on('data', (d) => { err += d; });
+    p.on('close', () => {
+      if (out.trim().startsWith('{')) fs.writeFileSync(ckey(a), out);
+      else {
+        // the exception's own line (Error: ..., SyntaxError: ...); else the last line that is not a stack frame or Node's version
+        const lines = err.split('\n').map((l) => l.trim()).filter((l) => l && !/^at /.test(l) && !/^Node\.js v/.test(l));
+        const why = lines.find((l) => /^[A-Za-z]*Error: /.test(l)) || lines.pop() || 'no output';
+        failed.set(a, why); process.stderr.write(`\nFAILED to analyse ${a}: ${why}\n`);
+      }
+      res();
+    });
   });
   let k = 0; await Promise.all(Array.from({ length: jobs }, async () => { while (k < todo.length) { const a = todo[k++]; await runOne(a); process.stderr.write(`\r analysed ${k}/${todo.length}   `); } }));
   if (todo.length) process.stderr.write('\n');
-  return (a) => JSON.parse(fs.readFileSync(ckey(a)));
+  return (a) => failed.has(a) ? { error: true, why: failed.get(a), notes: [], midi: {}, start: 0 } : JSON.parse(fs.readFileSync(ckey(a)));
 }
 
 async function main() {
@@ -73,7 +86,7 @@ async function main() {
   const T = {}, add = (kind, f, n = 1) => { (T[kind] ||= { notes: 0, right: 0, octave: 0, other: 0, missed: 0, added: 0, recs: 0, tuning: 0, tuned: 0, errors: 0, rightAnyKey: 0, otherKey: 0, nokey: 0 })[f] += n; };
   const worst = [];
   for (const x of use) {
-    const r = result(x.audio); add(x.kind, 'recs'); if (r.error) { add(x.kind, 'errors'); add(x.kind, 'notes', x.notes.length); add(x.kind, 'missed', x.notes.length); continue; }
+    const r = result(x.audio); add(x.kind, 'recs'); if (r.error) { console.log(`FAILED ${x.id}: ${r.why}`); add(x.kind, 'errors'); add(x.kind, 'notes', x.notes.length); add(x.kind, 'missed', x.notes.length); continue; }
     const got = r.notes.filter((n) => n[1]).map((n) => ({ t: r.start + n[0], midi: r.midi[n[1]] })), want = x.notes.map((n) => ({ t: n.t, midi: n.midi ?? r.midi[n.key] }));
     const c = compare(want, got, { added: x.kind === 'made', bass: x.bass || [] });
     // a recording in no maqam (made.json "nokey": the chromatic drill) has no key to read: its RIGHT is its any-key

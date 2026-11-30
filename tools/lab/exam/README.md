@@ -36,6 +36,7 @@ ear", and so that "getting over the test won't work anymore". Before this, chang
    The exam of 2026-11-30 was made from the balanced bank, Support/State/takes/2026-11-29-balanced-plucks (bank and
    low-fa.wav): re-made with it, all 78 recordings come out byte for byte the same.
 3. `node tools/lab/exam/score.mjs ../Support/State/exam dev --jobs 2` (Support/Tools/pw/node/bin/node; ffmpeg on PATH)
+   A failed analysis is not cached; its exception line is printed with the file and the recording's id.
 4. Is the scorer right? `node tools/lab/exam/cheats.mjs ../Support/State/exam`: two fake analyzers on the made dev half,
    scored by the same `compare()`: (b) known 5% octave / 5% neighbour / 5% dropped notes must read back as 5% each
    (within 0.5), and every extra note placed (asked for 5%; dense charts have fewer free spots) must be counted as added;
@@ -45,3 +46,6 @@ ear", and so that "getting over the test won't work anymore". Before this, chang
    each pick gets the same name in all seven and that the tuning read moves by the same amount; "any key" lets each
    copy be in its own key (one whole shift per copy); tuning is judged only where the should-be is inside [-3.6, +0.8].
    `--only a,b,c` picks recordings (the dev four: hob-min-tihib-player-1, owner-video1, pilot-auto, pilot-song1).
+6. What kinds of errors, and how sure the "sure" notes are: `node tools/lab/exam/errors.mjs ../Support/State/exam`
+   (dev half, cached results only, never starts an analysis): missed / added / other / octave by cause, the ten worst
+   recordings of each, RIGHT among sure and unsure notes, the surest 8-12 s stretch against every 10 s stretch.
