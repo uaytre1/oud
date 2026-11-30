@@ -94,10 +94,11 @@ async function main() {
   for (const x of use) {
     const r = result(x.audio); add(x.kind, 'recs'); if (r.error) { console.log(`FAILED ${x.id}: ${r.why}`); add(x.kind, 'errors'); add(x.kind, 'notes', x.notes.length); add(x.kind, 'missed', x.notes.length); continue; }
     const got = r.notes.filter((n) => n[1]).map((n) => ({ t: r.start + n[0], midi: r.midi[n[1]] })), want = x.notes.map((n) => ({ t: n.t, midi: n.midi ?? r.midi[n.key] }));
-    const c = compare(want, got, { added: x.kind === 'made', bass: x.bass || [] });
-    // a recording in no maqam (made.json "nokey": the chromatic drill) has no key to read: its RIGHT is its any-key
-    // result and it is left out of "tuning read right" (gate, 2026-11-30)
-    if (x.nokey) { c.right = c.rightAnyKey; add(x.kind, 'nokey'); }
+    let c = compare(want, got, { added: x.kind === 'made', bass: x.bass || [] });
+    // a recording in no maqam (made.json "nokey": the chromatic drill) has no key to read: it is scored in its best key
+    // (every column, so they add up: 2026-11-30 fix, the first version moved only RIGHT and counted its notes twice)
+    // and left out of "tuning read right" (gate, 2026-11-30)
+    if (x.nokey) { const s = c.shift; c = { ...compare(want, got.map((g) => ({ ...g, midi: g.midi + s })), { added: true, bass: x.bass || [] }), shift: s }; add(x.kind, 'nokey'); }
     for (const f of ['notes', 'right', 'octave', 'other', 'missed', 'added', 'rightAnyKey']) add(x.kind, f, c[f]);
     if (c.shift) add(x.kind, 'otherKey');
     if (x.kind === 'made' && !x.nokey) { add('made', 'tuned'); if (Math.abs(r.offset - x.offset) <= 0.15) add('made', 'tuning'); }
