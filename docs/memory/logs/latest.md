@@ -7,6 +7,24 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-30 [claude] Owner's ear on three new videos: tremolo wrong, sounds off; sound only; brief 10 Part B kept
+- Owner on new-upload-1 / video-19 / video-29 (notes alone with accents against the recording): upload 1 "sounds
+  wrong, it feels also kind of muted"; video 19 "messed up badly on the tremolo 11-14"; "work on the smoothness of
+  putting this all together"; "they wont upload videos of someone playing with their right hand visible, nah that
+  doesnt work"; "missing thing should be added and the small stuff too"; "more accurate, maybe 95%"; "show me with
+  other ones".
+- Measured at once, example 19 at 10.5-14.5 s: 15 notes written (gaps 64-516 ms); treble clicks with a low bar: 32
+  (8 a second); the clicks repeat every 142 ms. The app wrote half of the tremolo's strokes, unevenly.
+- Decisions: the picture is out of the product (roll-call.md updated: sound only); the hand work is stopped where it
+  is. The second builder's first job is now "the pulse" (test G: runs, rate, strokes on the pulse, proven on planted
+  tremolos and the made tremolo drills, zero runs in slow playing), reported before the rest of step 1.
+- Brief 10 Part B (PREF gets siQ and miHQ): KEPT by the gate. Dev: made RIGHT 92.4 -> 94.0%, missed 1.9 -> 0.3%, real
+  81.8 -> 83.3%, takes same; the two seven-tunings shares fell only because four once-dropped picks are now counted
+  (no pick got worse; the gate's keep-condition should have been in picks, not shares). Build .10 next, then sealed.
+- "Muted": the samples' loudness was matched to an even render, not to the recording; the next samples are matched
+  to the recording clip.
+- Next: samples from his other five uploads; build .10 and its sealed run; the pulse.
+
 ## 2026-11-30 [claude] Brief 10: the critic's prints (0ec90a7) and PREF + siQ / miHQ measured, NOT kept by the letter (no analyzer change)
 - Part A (committed 0ec90a7, analyzer c50949515d = same notes; exam card identical): `tools/lab/exam/prints.mjs`. Main
   lines (tables: private, Support/State/review/2026-11-30-critic-prints/tables.md): 39 picks dropped on made dev, all

@@ -1,6 +1,6 @@
 ---
 authority: plan
-status: design (step 1 being built on the Mac)
+status: design (step 1 and the pulse being built on the Mac; sound only)
 ---
 # Roll call: proving which written notes are real (Claude Fable, the gate, 2026-11-30)
 
@@ -12,6 +12,19 @@ fast or even tremolos, and most players' videos have them.
 
 Two minds designed this apart on the same day (the thinker's round 7 and the critic's second file, both private in
 the ideas folder) and came to the same frame. This file is the gate's merge of the two and is what gets built.
+
+## Sound only (owner, 2026-11-30, later the same day)
+"build it where it works with stuff the people will upload, they wont upload videos of someone playing with their right
+hand visible, nah that doesnt work". So the picture is **not** a witness in the product and no more work goes into it;
+what was tried stays as a lab tool. The groups are Sound and Memory. With one group a note can be "likely" at best, so
+the sound group has to carry more: the stroke's signature, and for fast playing **the pulse** (below).
+
+## Fast strokes first: the pulse (owner's ear, the same day)
+On a new video (example 19) he heard the tremolo "messed up badly": the analyzer wrote 15 notes in 4 s with gaps of 64
+to 516 ms where a plain count of treble clicks finds 32, about 8 a second, repeating every 142 ms. In fast playing the
+risha swings evenly, so the swing is measured first (the strongest repeat time of the treble clicks) and the strokes
+are counted on it; a slot with no click is a rest and nothing is added outside a run. Proof: planted tremolos at known
+rates and counts (rate within 3%, count within 1), the made exam's tremolo drills, and no run found in slow playing.
 
 ## The fault it answers
 The flag `g` ("unsure") asks one question, "do the pitch readers agree on the NAME and does that pitch rise 5 dB", and
