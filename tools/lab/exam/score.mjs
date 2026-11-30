@@ -12,14 +12,22 @@ const HERE = path.dirname(fileURLToPath(import.meta.url)), REPO = path.join(HERE
 // One recording: the true notes ({t, midi}) against the detected ones ({t, midi}). With added: true (made recordings,
 // every pick known), detected notes more than 60 ms from every true note and every bass pick are counted as ADDED,
 // between 0.1 s before the first true note and 0.1 s after the last.
+// rightAnyKey / shift: the tune right in another key (2026-11-30, gate: a tune written in another key scored 0% and hid
+// whether the notes or only the key went wrong): the right notes after moving every detected note by the whole number
+// of half steps s (-6..+6) that makes the most right; s = 0 wins ties, then the smaller |s|.
 export function compare(want, got, { added = false, bass = [] } = {}) {
-  const c = { notes: 0, right: 0, octave: 0, other: 0, missed: 0, added: 0 };
-  for (const w of want) {
-    const near = got.filter((g) => Math.abs(g.t - w.t) <= 0.06); c.notes++;
-    if (!near.length) { c.missed++; continue; }
-    const d = Math.min(...near.map((g) => Math.abs(g.midi - w.midi))), d12 = Math.min(...near.map((g) => Math.abs(Math.abs(g.midi - w.midi) - 12)));
-    if (d <= 0.3) c.right++; else if (d12 <= 0.3) c.octave++; else c.other++;
+  const c = { notes: 0, right: 0, octave: 0, other: 0, missed: 0, added: 0, rightAnyKey: 0, shift: 0 };
+  const near = want.map((w) => got.filter((g) => Math.abs(g.t - w.t) <= 0.06));
+  for (let s = 0; Math.abs(s) <= 6; s = s > 0 ? -s : 1 - s) {             // 0, 1, -1, 2, -2 ... 6, -6
+    const r = near.filter((nr, i) => nr.some((g) => Math.abs(g.midi + s - want[i].midi) <= 0.3)).length;
+    if (r > c.rightAnyKey) { c.rightAnyKey = r; c.shift = s; }
   }
+  want.forEach((w, i) => {
+    const nr = near[i]; c.notes++;
+    if (!nr.length) { c.missed++; return; }
+    const d = Math.min(...nr.map((g) => Math.abs(g.midi - w.midi))), d12 = Math.min(...nr.map((g) => Math.abs(Math.abs(g.midi - w.midi) - 12)));
+    if (d <= 0.3) c.right++; else if (d12 <= 0.3) c.octave++; else c.other++;
+  });
   if (added && want.length) {
     const lo = want[0].t - 0.1, hi = want[want.length - 1].t + 0.1, known = [...want.map((w) => w.t), ...bass];
     c.added = got.filter((g) => g.t >= lo && g.t <= hi && !known.some((t) => Math.abs(t - g.t) <= 0.06)).length;
@@ -29,8 +37,8 @@ export function compare(want, got, { added = false, bass = [] } = {}) {
 // one line of the card for a part (kind) from its totals
 export function card(kind, c) {
   const p = (v) => (100 * v / c.notes).toFixed(1) + '%';
-  return `${kind.padEnd(6)} ${String(c.recs).padStart(3)} recordings ${String(c.notes).padStart(5)} notes | RIGHT ${p(c.right)} | octave off ${p(c.octave)} | other note ${p(c.other)} | missed ${p(c.missed)}` +
-    (kind === 'made' ? ` | added ${c.added} (${p(c.added)})` + (c.tuned ? ` | tuning read right ${c.tuning}/${c.tuned}` : '') : '') + (c.errors ? ` | FAILED to analyse ${c.errors}` : '');
+  return `${kind.padEnd(6)} ${String(c.recs).padStart(3)} recordings ${String(c.notes).padStart(5)} notes | RIGHT ${p(c.right)} | any key ${p(c.rightAnyKey)} | octave off ${p(c.octave)} | other note ${p(c.other)} | missed ${p(c.missed)}` +
+    (kind === 'made' ? ` | added ${c.added} (${p(c.added)})` + (c.tuned ? ` | tuning read right ${c.tuning}/${c.tuned}` : '') + ` | in another key: ${c.otherKey} recordings` : '') + (c.errors ? ` | FAILED to analyse ${c.errors}` : '');
 }
 // the analyzer's version, and its results cached per version (also used by seven_tunings.mjs)
 export const analyzerHash = () => crypto.createHash('sha1').update(fs.readFileSync(path.join(REPO, 'js/upload-analyze.js'))).update(fs.readFileSync(path.join(REPO, 'js/notes.js'))).digest('hex').slice(0, 10);
@@ -62,13 +70,14 @@ async function main() {
   }
   const use = items.filter((x) => which === 'all' || x.set === which);
   const result = await analyseAll(dir, use.map((x) => x.audio), jobs);
-  const T = {}, add = (kind, f, n = 1) => { (T[kind] ||= { notes: 0, right: 0, octave: 0, other: 0, missed: 0, added: 0, recs: 0, tuning: 0, tuned: 0, errors: 0 })[f] += n; };
+  const T = {}, add = (kind, f, n = 1) => { (T[kind] ||= { notes: 0, right: 0, octave: 0, other: 0, missed: 0, added: 0, recs: 0, tuning: 0, tuned: 0, errors: 0, rightAnyKey: 0, otherKey: 0 })[f] += n; };
   const worst = [];
   for (const x of use) {
     const r = result(x.audio); add(x.kind, 'recs'); if (r.error) { add(x.kind, 'errors'); add(x.kind, 'notes', x.notes.length); add(x.kind, 'missed', x.notes.length); continue; }
     const got = r.notes.filter((n) => n[1]).map((n) => ({ t: r.start + n[0], midi: r.midi[n[1]] })), want = x.notes.map((n) => ({ t: n.t, midi: n.midi ?? r.midi[n.key] }));
     const c = compare(want, got, { added: x.kind === 'made', bass: x.bass || [] });
-    for (const f of ['notes', 'right', 'octave', 'other', 'missed', 'added']) add(x.kind, f, c[f]);
+    for (const f of ['notes', 'right', 'octave', 'other', 'missed', 'added', 'rightAnyKey']) add(x.kind, f, c[f]);
+    if (c.shift) add(x.kind, 'otherKey');
     if (x.kind === 'made') { add('made', 'tuned'); if (Math.abs(r.offset - x.offset) <= 0.15) add('made', 'tuning'); }
     worst.push([c.right / want.length, x.id, `${c.right}/${want.length}`, r.maqam, r.offset]);
   }

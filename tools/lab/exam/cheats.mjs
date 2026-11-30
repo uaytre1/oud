@@ -6,6 +6,7 @@
 //      every extra that was placed must be counted as added (dense charts leave too few free spots for a full 5%:
 //      2026-11-30, 106 of 122 placed; the gate set this rule). If it does not, the scorer has a bug: fix the scorer,
 //      never this test.
+//  (d) the true notes all moved up 2 half steps (the tune in another key): RIGHT about 0%, any key 100%.
 //  (c) every note named as the note before it (the first keeps its own name): a lazy analyzer must score far below
 //      the real one.
 // usage: node tools/lab/exam/cheats.mjs <exam dir>
@@ -36,14 +37,16 @@ const fakes = {
     return got.sort((x, y) => x.t - y.t);
   },
   c: (want) => want.map((w, i) => ({ t: w.t, midi: want[Math.max(0, i - 1)].midi })),
+  d: (want) => want.map((w) => ({ t: w.t, midi: w.midi + 2 })),
 };
 for (const [name, fake] of Object.entries(fakes)) {
-  const T = { notes: 0, right: 0, octave: 0, other: 0, missed: 0, added: 0, recs: 0 };
+  const T = { notes: 0, right: 0, octave: 0, other: 0, missed: 0, added: 0, recs: 0, rightAnyKey: 0, shift: 0, otherKey: 0 };
   for (const m of made) {
     const want = m.notes.map((n) => ({ t: n.t, midi: n.midi })), c = compare(want, fake(want, m.bass || []), { added: true, bass: m.bass || [] });
-    T.recs++; for (const f of Object.keys(c)) T[f] += c[f];
+    T.recs++; for (const f of Object.keys(c)) T[f] += c[f]; if (c.shift) T.otherKey++;
   }
   console.log(`cheat (${name})`, card('made', T));
+  if (name === 'd') console.log(T.right / T.notes <= 0.01 && T.rightAnyKey === T.notes ? 'PASS: RIGHT about 0% and any key 100%' : `FAIL: RIGHT ${(100 * T.right / T.notes).toFixed(2)}%, any key ${(100 * T.rightAnyKey / T.notes).toFixed(2)}%`);
   if (name === 'b') {
     const off = ['octave', 'other', 'missed'].map((f) => [f, 100 * T[f] / T.notes]).filter(([, v]) => Math.abs(v - 5) > 0.5);
     console.log(`extras: ${placed} placed of ${wanted} asked for (placed share ${(100 * placed / T.notes).toFixed(2)}% of the notes), ${T.added} counted as added`);

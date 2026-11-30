@@ -14,6 +14,8 @@ ear", and so that "getting over the test won't work anymore". Before this, chang
 
 ## Rules
 1. A note is right only with the exact name, octave included, within 60 ms.
+   Also printed (2026-11-30): **any key**, the notes right after moving the whole recording by the one whole number of
+   half steps (-6..+6) that fits best, and how many made recordings were written in another key. Exact RIGHT still decides.
 2. Half of every part is **sealed** (`score.mjs <dir> sealed`). Work only with `dev`. Run `sealed` to report a result,
    never to choose a threshold. Say in the log every time it was run.
    The halves are by TUNE, so no tune is in both (since 2026-11-30): حب من تحب = dev; حب إيه and أحب الليل = sealed
@@ -37,4 +39,6 @@ ear", and so that "getting over the test won't work anymore". Before this, chang
    (c) every note named as the one before it must score far below the real analyzer.
 5. Same names in every tuning (no answer key): `node tools/lab/exam/seven_tunings.mjs ../Support/State/exam [--quick]
    [--jobs 3]` re-tunes every recording in `real/` by -3, -2, -0.91, -0.5, 0, +0.3, +0.6 half steps and checks that
-   each pick gets the same name in all seven and that the tuning read moves by the same amount.
+   each pick gets the same name in all seven and that the tuning read moves by the same amount; "any key" lets each
+   copy be in its own key (one whole shift per copy); tuning is judged only where the should-be is inside [-3.6, +0.8].
+   `--only a,b,c` picks recordings (the dev four: hob-min-tihib-player-1, owner-video1, pilot-auto, pilot-song1).

@@ -7,6 +7,17 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-30 [claude] The exam counts "the tune is right, the key differs" (exam tools only, not pushed)
+- `tools/lab/exam/score.mjs`: `compare()` also returns `rightAnyKey` and `shift` (the whole shift -6..+6 with the most
+  right notes; 0 wins ties); the card prints `any key` after RIGHT and `in another key: n recordings` on the made line.
+  `cheats.mjs` cheat (d), every note 2 half steps up: RIGHT 0.0%, any key 100.0%, PASS; (b) PASS; (c) RIGHT 22.8%,
+  any key 32.5%. `seven_tunings.mjs`: "any key" per recording with each copy's shift, tuning judged only for should-be
+  inside [-3.6, +0.8], `--only`.
+- Baselines (analyzer 99fd6021ab, dev): made 2440 notes RIGHT 75.8%, any key 83.3%, added 98, tuning 36/40, in another
+  key 3 recordings; real 203 notes RIGHT 81.8%, any key 81.8%; takes 55 notes RIGHT 49.1%, any key 69.1%. Seven tunings,
+  the four dev recordings: 789 picks, same in all 0.0%, any key 67.6%, found 76.4%, tuning right 10/24 (0 out of range).
+- Next: brief 5 part B (usual-key reading v2) measured against these.
+
 ## 2026-11-30 [claude] The usual-key reading: measured, NOT kept (no analyzer change, not pushed)
 - Gate's brief 4: fit each maqam with the tuning within +-0.6, take the tie group (within 5% of the best cost), move
   each member by whole half steps to a usual tonic of its family (price |d| + 2 * (d over 0.75)), under 20 picks k = 0.
