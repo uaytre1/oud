@@ -12,7 +12,9 @@
 #   dash_update.py next "<title>" "<note>" [position]    (position from 1; default: at the end)
 #   dash_update.py next-drop "<title starts with>"
 #   dash_update.py needs <id> "<what>" "<why, the explanation he decides on>" ["<option 1>" "<option 2>" ...]   (the first option is the gate's pick)
+#   dash_update.py needs-sounds <id> "<file name>=<label>" ...   (players inside the card; the files are sent with dash_say.sh --file)
 #   dash_update.py needs-drop <id>   |   dash_update.py needs-clear
+#   dash_update.py page <number>     (raise it after changing dash/index.html: open pages reload themselves)
 #   dash_update.py number "<label>" "<now>" "<unit>" "<was ...>" <percent for the bar>
 #   dash_update.py rate "<who>" <score 0-5> "<why, one or two short sentences>" ["<role>"]   (the gate rates; evidence, not mood)
 #   dash_update.py build <build>
@@ -37,6 +39,10 @@ for op, *a in ops:
     elif op == 'next': S['next'].insert(int(a[2]) - 1 if len(a) > 2 else len(S['next']), {'title': a[0], 'note': a[1]})
     elif op == 'next-drop': S['next'] = [r for r in S['next'] if not r['title'].startswith(a[0])]
     elif op == 'needs': S['needs_you'] = [r for r in S.get('needs_you', []) if r.get('id') != a[0]] + [{'id': a[0], 'what': a[1], 'why': a[2], 'options': a[3:] or ['Yes', 'No']}]
+    elif op == 'needs-sounds':
+        for r in S.get('needs_you', []):
+            if r.get('id') == a[0]: r['sounds'] = [{'name': x.split('=', 1)[0], 'label': x.split('=', 1)[1]} for x in a[1:]]
+    elif op == 'page': S['page'] = int(a[0])
     elif op == 'needs-drop': S['needs_you'] = [r for r in S.get('needs_you', []) if r.get('id') != a[0]]
     elif op == 'needs-clear': S['needs_you'] = []
     elif op == 'number':

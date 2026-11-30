@@ -1,18 +1,32 @@
 {
- "updated": "2026-11-30T15:08:51+03:00",
+ "updated": "2026-11-30T15:10:16+03:00",
  "build": "2026-11-30.10",
  "headline": "Build .10 is live. Next: find exactly why real videos come out less right than our test songs.",
  "sub": "On songs with known answers the app now gets 96 notes right in 100, with almost none missed and none added.",
  "needs_you": [
   {
-   "id": "tremolo-b",
+   "id": "tremolo-c",
    "what": "Which tremolo sounds closer to a real one?",
-   "why": "Three samples are in our conversation, same notes. 1 is how the app joins strokes today. 2 was my first try. 3 is your rule: each course is two strings, hitting a string again stops it and plays the note, the other string of the pair rings on, string 6 is single. Listen first; you can change your answer after.",
+   "why": "Play the three sounds right here, then choose. Same notes in all three. 1 is how the app joins strokes today. 2 was my first try. 3 is your rule: each course is two strings, hitting a string again stops it, the other string of the pair rings on, string 6 is single. You can change your answer after.",
    "options": [
     "3, pairs my way",
     "1, as now",
     "2",
     "None yet"
+   ],
+   "sounds": [
+    {
+     "name": "tremolo-now.mp3",
+     "label": "1. As now"
+    },
+    {
+     "name": "tremolo-two-strings.mp3",
+     "label": "2. My first try"
+    },
+    {
+     "name": "tremolo-pairs.mp3",
+     "label": "3. Pairs your way"
+    }
    ]
   }
  ],
@@ -39,6 +53,12 @@
   }
  ],
  "changed": [
+  {
+   "t": "15:10",
+   "at": "2026-11-30T15:10:16+03:00",
+   "title": "The sounds are inside the question card now",
+   "note": "Play 1, 2 and 3 right in the card, then choose."
+  },
   {
    "t": "15:07",
    "at": "2026-11-30T15:07:53+03:00",
@@ -80,12 +100,6 @@
    "at": "2026-11-30T14:01:21+03:00",
    "title": "Ratings stay on this page",
    "note": "You asked what I think: it is fine. The builders are not pointed at them."
-  },
-  {
-   "t": "13:43",
-   "at": "2026-11-30T13:43:37+03:00",
-   "title": "You can write to me from this page",
-   "note": "A message box, our conversation, and answer buttons on anything I need from you. Open it once from my ntfy note so this phone gets the key."
   }
  ],
  "next": [
@@ -206,5 +220,6 @@
    "why": "Caught the faulty exam and kept bad changes out. But four mistakes of my own today: a wrong test run, a wrong claim about late plucks, guessed clock times, and a rule that made the builders block each other."
   }
  ],
- "team_note": "Rated by the gate from what each one delivered today, not from mood. Tell me if you see it differently and I change it."
+ "team_note": "Rated by the gate from what each one delivered today, not from mood. Tell me if you see it differently and I change it.",
+ "page": 6
 }

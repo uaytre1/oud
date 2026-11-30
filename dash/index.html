@@ -62,6 +62,8 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 .btn.go { background: var(--gold); color: var(--on-gold); border-color: var(--gold); }
 .btn:disabled { opacity: .55; }
 .btn:focus-visible, textarea:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.ask .snd { margin: 0 0 12px; } .ask .snd .fn { font-weight: 600; margin-bottom: 6px; } .ask audio { display: block; width: 100%; }
+.ask a.open { display: inline-block; margin-top: 6px; color: var(--gold); font-size: 14px; }
 .ask .sent { color: var(--ok); font-weight: 600; }
 .chat { padding: 14px 16px; }
 .thread { display: grid; gap: 8px; max-height: 46vh; overflow-y: auto; }
@@ -112,7 +114,7 @@ let S = null, lastSeen = 0; try { lastSeen = +localStorage.getItem('oud.dash.see
 const read = (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } }, save = (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} };
 const hk = (location.hash.match(/[#&]t=([A-Za-z0-9_-]{8,64})/) || [])[1]; if (hk) { save('oud.dash.key', hk); history.replaceState(null, '', location.pathname); }
 const KEY = hk || read('oud.dash.key'); let answered = {}; try { answered = JSON.parse(read('oud.dash.answered') || '{}'); } catch (_) {}
-const CH = 'https://ntfy.sh/';
+const CH = 'https://ntfy.sh/', ATT = {}, PAGE = 6;      // PAGE: when status.json asks for a newer page, this one reloads itself
 async function post(text) {
   $('sayState').textContent = 'Sending…';
   try { const r = await fetch(CH + KEY, { method: 'POST', body: text, headers: { Title: 'From the live board' } }); if (!r.ok) throw 0; $('sayState').textContent = 'Sent. I answer here and by ntfy.'; return true; }
@@ -121,6 +123,7 @@ async function post(text) {
 async function thread() {
   if (!KEY) return;
   try { const r = await fetch(CH + KEY + '/json?poll=1&since=24h', { cache: 'no-store' }); if (!r.ok) return; const rows = (await r.text()).split('\n').filter(Boolean).map((l) => { try { return JSON.parse(l); } catch (_) { return null; } }).filter((m) => m && m.event === 'message' && (m.message || m.attachment));
+    let fresh = false; rows.forEach((m) => { const a = m.attachment; if (a && a.name && /^https:\/\/ntfy\.sh\/file\//.test(a.url || '') && ATT[a.name] !== a.url) { ATT[a.name] = a.url; fresh = true; } }); if (fresh && S) render();
     const box = $('thread'), atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
     box.replaceChildren(...rows.slice(-14).map((m) => { const mine = !(m.tags || []).includes('robot'); const b = el('div', 'bub ' + (mine ? 'me' : 'cl'), (m.message || '').replace(/^ANSWER \S+: /, 'My answer: ')); const t = new Date(m.time * 1000); const a = m.attachment; if (a && a.url && /^https:\/\/ntfy\.sh\/file\//.test(a.url) && /^audio\//.test(a.type || '')) { const au = el('audio'); au.controls = true; au.preload = 'none'; au.src = a.url; b.append(el('div', 'fn', a.name || 'sound'), au); }
       b.append(el('small', '', (mine ? 'You' : 'Claude') + ' · ' + String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0') + (a ? ' · plays for 3 hours' : ''))); return b; }));
@@ -136,10 +139,13 @@ function ago() {
   $('live').classList.toggle('stale', m >= 90);
 }
 function render() {
+  if ((S.page || 0) > PAGE) { location.replace(location.pathname + '?v=' + S.page); return; }
   $('headline').textContent = S.headline; $('sub').textContent = S.sub || '';
   $('youBox').hidden = !(S.needs_you && S.needs_you.length);
   $('you').replaceChildren(...(S.needs_you || []).map((x) => {
-    const d = el('div', 'ask'); d.append(el('b', '', x.what), el('p', '', x.why || '')); const o = el('div', 'opts'); const done = answered[x.id];
+    const d = el('div', 'ask'); d.append(el('b', '', x.what), el('p', '', x.why || ''));
+    (x.sounds || []).forEach((sd) => { const w = el('div', 'snd'); w.append(el('div', 'fn', sd.label)); if (ATT[sd.name]) { const au = el('audio'); au.controls = true; au.preload = 'metadata'; au.src = ATT[sd.name]; const ln = el('a', 'open', 'If it does not play, open the sound'); ln.href = ATT[sd.name]; ln.target = '_blank'; ln.rel = 'noopener'; w.append(au, ln); } else w.append(el('span', 'd', KEY ? 'Loading the sound…' : 'Open this page from my ntfy note to hear it.')); d.append(w); });
+    const o = el('div', 'opts'); const done = answered[x.id];
     if (done) { o.append(el('span', 'sent', 'You answered: ' + done)); const c = el('button', 'btn', 'Change my answer'); c.type = 'button'; c.onclick = () => { delete answered[x.id]; save('oud.dash.answered', JSON.stringify(answered)); render(); }; o.append(c); }
     else if (!KEY) o.append(el('span', 'd', 'Open this page from my ntfy note to answer here.'));
     else (x.options || ['Yes', 'No']).forEach((opt, i) => { const b = el('button', 'btn' + (i ? '' : ' go'), opt); b.type = 'button';
