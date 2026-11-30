@@ -7,6 +7,23 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-30 [claude] Gate: 30.5 reviewed and pushed; seven tunings shows the fault; brief 3 given
+- Reviewed the worker's 9fca0b9, ced13ad (soft limit for plucks and for the computer oud low notes; `js/audio.js`
+  only gained `oudInto` and a `dest` for `buildBody`) and 56983e3 (exam). My own re-checks: songs made from the owner's
+  two videos peak 0.975 and 0.970 with no sample over 0.98; cheats: the scorer reads 5.0 / 5.0 / 5.0 and counts all 106
+  extras placed; Slowly حب إيه Player 4 26/26 and حب من تحب Player 1 MAIN=on 63/63 once each on fresh renders; offline
+  update PASS. Pushed, build 2026-11-30.5 live.
+- Seven tunings baseline (8 real recordings x 7 tunings): the tuning is read right in 14 of 48 copies; where it is
+  right the names are the same as the untuned copy on 91-98% of picks, where it is wrong on 0-1%. So the note naming
+  is steady and the key and tuning reading is the fault.
+- Gate's decisions: a note's name means the position on the player's oud, so -3 and -2 copies must keep their names;
+  cheat (b) passes when every extra placed is counted.
+- Brief 3 to the worker: read the tuning from the open strings (they ring longest and keep sounding under other
+  notes), the scale gives only the fraction; kept only if made dev tuning 36/40 -> 39+, RIGHT up, added not up, real
+  and takes not down, seven tunings on four dev recordings right. Four real recordings are held out for the gate.
+- Next: review brief 3's result; thinker round 2 (topic: how to tell the song's main line, and the open-string idea's
+  weak points).
+
 ## 2026-11-30 [claude] The exam: one scorer for all, cheats, halves by tune, seven tunings (no app code, not pushed)
 - `tools/lab/exam/score.mjs`: the note-by-note comparison is the exported `compare()` (+ `card()`, `analyseAll()`); the
   printed card is byte for byte the same as before on the old halves (diffed). `REAL_SET` follows the made halves.
