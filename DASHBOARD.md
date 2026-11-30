@@ -36,7 +36,7 @@ Live now: build **2026-11-30.7**. Open the site and tap **Tap to update**.
 2. The same note picked again while it rings (most of the real misses).
 3. Notes outside the maqam (today they cannot be named).
 4. The note still ringing read instead of the new one.
-A second Fable mind (the critic) is reading the whole analyzer for faults now.
+The critic (a second Fable mind) read the whole analyzer: seven faults listed. One is confirmed already: about 3 picks in 100 are found and then thrown away (for example سي half-flat has no key to write it with). Fix queued.
 
 **After that**
 1. A "check these notes" screen: the unsure notes, one tap each.

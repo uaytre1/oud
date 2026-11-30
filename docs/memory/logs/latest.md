@@ -7,6 +7,21 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-30 [claude] Gate: the critic's seven findings judged; one confirmed at once (picks found, then thrown away)
+- The critic (a second Fable mind, read-only) read all of `js/upload-analyze.js` and wrote seven findings tied to lines
+  (private ideas folder, 2026-11-30-critic-analyzer.md). Verdicts are in the private INDEX.
+- **Confirmed from the cache in one count** (233 results of f162d72b2b): 600 of 22,887 picks are dropped (2.6%) because
+  their name has no app key in PREF: سي half-flat (`siQ`) and high مي half-flat (`miHQ`) exist in `js/notes.js` but are
+  not in PREF, and some scale notes have no key at all. 13-21 picks per "Rast on do" recording, 23-48 per "Bayati on
+  la / miB / si". Matches the owner's ear today (video 2: "missing a couple of strokes").
+- Brief 10 queued for the worker (after brief 9): prints for findings 1, 2, 3, 4/5 and 7 (dropped picks against true
+  notes; the 36 lifts by "same low note before" and by the sieve's vote; shift and fits per take; the three detector
+  piles at every missed note and at the four video 2 times; names used once), and one change: `siQ` and `miHQ` into
+  PREF, kept only on the dev half's numbers. No pick is given a neighbour's name to save it.
+- Product idea kept from the critic's last paragraph: the half steps of a key cannot be heard, so let the user say the
+  key (one control on a made song that moves every name), and a recording made in the app carries the app's tuning.
+- Next: brief 9's report and the sealed baseline on the repaired exam; then brief 10.
+
 ## 2026-11-30 [claude] Owner's ear on video 1 and video 2 (notes alone against the recording)
 - Owner: video 2 seconds 5-13 "nah it isnt really good ... his strokes are smooth ... he strikes at a faster rate ...
   your missing a couple of strokes, and his sounds smoother all together, but its close". Video 1: "seconds 16-18 sound
