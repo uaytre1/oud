@@ -1,8 +1,8 @@
 {
- "updated": "2026-11-30T15:24:06+03:00",
+ "updated": "2026-11-30T15:24:48+03:00",
  "build": "2026-11-30.10",
- "headline": "Build .10 is live. Next: find exactly why real videos come out less right than our test songs.",
- "sub": "On songs with known answers the app now gets 96 notes right in 100, with almost none missed and none added.",
+ "headline": "Ring 2 and your pairs rule are being put into the website. The planted-notes test failed its honesty check and is being redone.",
+ "sub": "Build .10 is live. Nothing goes live until it is checked on recordings the fix never saw.",
  "needs_you": [
   {
    "id": "fast",
@@ -25,17 +25,17 @@
   {
    "who": "First builder",
    "state": "working",
-   "what": "Putting ring 2 (the sound you chose) into the website. It goes live after its tests."
+   "what": "Ring 2 for the website is written and in its tests. Your pairs rule goes into the same change."
   },
   {
    "who": "Second builder",
    "state": "working",
-   "what": "The planted-notes test has its first numbers; now splitting notes on the scale from notes off it, then the hard fast-stroke test."
+   "what": "Reading every recording and take you gave with today's build (the 'before' table). Then the hard fast-stroke test."
   },
   {
    "who": "Thinker and critic",
-   "state": "waiting",
-   "what": "The critic has answered the thinker's fast-stroke idea. I am reading both before anything is built."
+   "state": "idle",
+   "what": "Their fast-stroke design is agreed and waiting for its test. Next round when results are in."
   },
   {
    "who": "Me, the gate",
@@ -44,6 +44,12 @@
   }
  ],
  "changed": [
+  {
+   "t": "15:24",
+   "at": "2026-11-30T15:24:48+03:00",
+   "title": "The planted-notes test failed its own honesty check",
+   "note": "Planted notes came out much harder than really played ones, so its numbers are not used. To be redone closer to real playing."
+  },
   {
    "t": "15:24",
    "at": "2026-11-30T15:24:06+03:00",
@@ -85,12 +91,6 @@
    "at": "2026-11-30T14:58:43+03:00",
    "title": "Ring 2 moved to the front",
    "note": "You asked if it is on the website: not yet. It is the first builder's job right now."
-  },
-  {
-   "t": "14:29",
-   "at": "2026-11-30T14:29:36+03:00",
-   "title": "Build .10 is live",
-   "note": "The upload can write سي half-flat. On the locked half: made songs 94 to 96 right in 100, missed notes 2.2% to 0.1%, nothing added. Real players and your takes did not move."
   }
  ],
  "next": [
