@@ -2,6 +2,7 @@
 2026-12-01, after the first builder's loudness step failed its marks). No analyzer run.
 
 usage: python tools/lab/proof/level_measure.py <proof dir> <out.md>
+       python tools/lab/proof/level_measure.py --5b <proof dir> <out.md>   the lead's variant 5b, run once (below)
 Material: the twins ladder's step b (render_import2.py --dry --dyn of each twin's notes; Support/State/proof/twins/<name>/)
 and the kill test's tremolo files (Support/State/proof/witness/t12/, 24 strokes, every second one asked 6 dB softer).
 
@@ -17,6 +18,11 @@ Candidates (the lead's six, fixed before the run; the mix measured at the writte
  5 the note's own partials: power in bands of +-30 cents (at least one bin) at its harmonics up to 4 kHz, 5-60 ms after
  6 as 5, minus the same bands 25-5 ms before, floored at a tenth
 Every value in dB against its clip's median (truth too). Error = measured - true.
+5b (lead, 2026-12-01, defined before its run, run once, no choosing): measure 5, but a level is written only when the
+note's own partials are at least 3 dB stronger 5-60 ms after the pick than 25-5 ms before it; otherwise the note gets the
+clip's middle level (0 against the median; what the app plays for every note today). Run on the test-half twins and the
+12 tremolo files. Marks: among the notes with a level written, within 3 dB for 80% and mean signed error within 1 dB,
+twins and tremolos apart; the share left at the middle reported per file and 25% or less on the twins.
 Choose on ex19, ex26, ex34 (the first three by name): the highest share within 3 dB, ties to the smaller mean signed
 error. Test the chosen one ONCE on ex37, ex41, pilot-auto and the tremolo files. Marks (unchanged): within 3 dB for 80%
 of notes; mean signed error within 1 dB; notes under 120 ms after the one before reported apart with the same marks;
@@ -83,8 +89,10 @@ def measures(mix, mixb, rate, t, f0):
     out[3] = db(max(after_b - pw(mixb[i(-0.06):i(-0.005)]), 0.1 * after_b))
     out[4] = db(max(after_b - pw(mixb[i(-0.025):i(-0.005)]), 0.1 * after_b))
     c_after = comb_power(mix[a5:a60], rate, f0)
+    c_before = comb_power(mix[i(-0.025):i(-0.005)], rate, f0)
     out[5] = db(c_after)
-    out[6] = db(max(c_after - comb_power(mix[i(-0.025):i(-0.005)], rate, f0), 0.1 * c_after))
+    out[6] = db(max(c_after - c_before, 0.1 * c_after))
+    out['rise5'] = db(c_after) - db(c_before)          # for 5b: the own partials' rise over the 20 ms before
     return out
 
 
@@ -103,7 +111,8 @@ def file_rows(nj, flags, truth_t=None):
         t = (v['a'] + a) / rate                         # the attack in the mix = the written pick time
         f0 = 440 * 2 ** ((n['midi'] - 69) / 12)
         m = measures(mix, mixb, rate, t, f0)
-        rows.append({'t': t, 'gap': T[k] - T[k - 1] if k else 9.0, 'true': tl, **{f'm{j}': m[j] for j in m}, 'asked': n.get('level'), 'soft': None})
+        rows.append({'t': t, 'gap': T[k] - T[k - 1] if k else 9.0, 'true': tl, **{f'm{j}': m[j] for j in m if j != 'rise5'}, 'rise5': m['rise5'],
+                     'asked': n.get('level'), 'soft': None})
     for key in ['true'] + [f'm{j}' for j in range(1, 7)]:
         med = np.median([r[key] for r in rows])
         for r in rows:
@@ -170,7 +179,54 @@ def main(proof, outp):
     print('\n'.join(out))
 
 
+def tremolo_rows(proof):
+    trem = {}
+    for f in sorted(glob.glob(os.path.join(proof, 'witness', 't12', '*.notes.json'))):
+        name = os.path.basename(f)[:-11]
+        trem[name] = file_rows(f, ['--dyn'] + (['--dry'] if '__dry' in name else []))
+    return trem
+
+
+def main5b(proof, outp):
+    tw = lambda n: os.path.join(proof, 'twins', n, 'notes.json')
+    sets = {'twins (test half)': {n: file_rows(tw(n), ['--dry', '--dyn']) for n in TEST}, 'tremolos': tremolo_rows(proof)}
+    out = ['# Level measure 5b, run once (2026-12-01, second builder, private)', '',
+           "5b = the note's own partials 5-60 ms after the pick, written only when they are 3 dB or more over the same bands 25-5 ms",
+           "before; otherwise the clip's middle level. Truth = each note's own voice (as level_measure.py). Run once, nothing chosen.", '']
+    verdict = []
+    for label, files in sets.items():
+        out += [f'## {label}', '', '| file | notes | left at the middle | written: within 3 dB | written: mean signed error, dB |', '|---|---|---|---|---|']
+        allw, allmid, alln = [], 0, 0
+        for name, rows in files.items():
+            w = [r for r in rows if r['rise5'] >= 3]
+            e = [r['m5_rel'] - r['true_rel'] for r in w]
+            allw += e; allmid += len(rows) - len(w); alln += len(rows)
+            out.append(f"| {name} | {len(rows)} | {100 * (len(rows) - len(w)) / len(rows):.0f}% | "
+                       f"{(100 * np.mean(np.abs(e) <= 3)) if e else float('nan'):.0f}% | {np.mean(e) if e else float('nan'):+.2f} |")
+        w3, sg, mid = float(np.mean(np.abs(allw) <= 3)), float(np.mean(allw)), allmid / alln
+        ok = w3 >= 0.8 and abs(sg) <= 1 and (mid <= 0.25 if label.startswith('twins') else True)
+        out.append(f"| **all** | {alln} | {100 * mid:.0f}% | {100 * w3:.0f}% | {sg:+.2f} |")
+        out += ['', f"**{label}: {'PASS' if ok else 'FAIL'}** (within 3 dB {100 * w3:.0f}%, mark 80; mean {sg:+.2f}, mark 1"
+                + (f"; left at the middle {100 * mid:.0f}%, mark 25" if label.startswith('twins') else '') + ').', '']
+        verdict.append(ok)
+    out.append(f"**5b overall: {'PASS' if all(verdict) else 'FAIL'}.**")
+    # the truth, for checking an analyzer's own 5b against it: per audio file, each note's pick time and true level
+    # (dB against the clip's median of the voices), and the 5b level this tool reads (None = left at the middle)
+    tj = {}
+    for label, files in sets.items():
+        for name, rows in files.items():
+            audio = os.path.join(proof, 'twins', name, 'ladder', 'b.raw.wav') if label.startswith('twins') else os.path.join(proof, 'witness', 't12', name + '.wav')
+            tj[name] = {'audio': audio, 'notes': [{'t': round(r['t'], 4), 'true_rel_db': round(r['true_rel'], 2),
+                                                   'level_5b_db': round(r['m5_rel'], 2) if r['rise5'] >= 3 else None} for r in rows]}
+    json.dump(tj, open(os.path.join(proof, 'level-truth.json'), 'w'), indent=1)
+    open(outp, 'w').write('\n'.join(out) + '\n')
+    print('\n'.join(out))
+
+
 if __name__ == '__main__':
-    if len(sys.argv) != 3:
+    if len(sys.argv) == 4 and sys.argv[1] == '--5b':
+        main5b(os.path.abspath(sys.argv[2]), sys.argv[3])
+    elif len(sys.argv) == 3:
+        main(os.path.abspath(sys.argv[1]), sys.argv[2])
+    else:
         sys.exit(__doc__)
-    main(os.path.abspath(sys.argv[1]), sys.argv[2])
