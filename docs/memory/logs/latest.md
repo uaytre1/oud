@@ -7,6 +7,23 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-30 [claude] Plucks: a soft limit instead of clipping (build 2026-11-30.5, not pushed)
+- Why: a loud made song with his plucks peaked at 1.8 before the output (found while testing 30.4): hard clipping on
+  the phone. Gate's brief: one output stage per context, GAIN 1.5.
+- `js/plucks.js` only: every pluck voice goes through one stage per audio context (halved, then a WaveShaper, 4x
+  oversampled, with a curve for inputs -2..+2: unchanged up to 0.7, then a tanh bend so nothing leaves above 0.98);
+  cached for the live context, one per offline render; `renderPlucks(notes, speed, { dry: true })` skips it
+  (`tools/lab/oud/plucks_match.cjs` now renders dry). GAIN 2.0 -> 1.5. The computer oud notes keep their own path.
+- Tested (3 made songs from the 2026-11-29 upload review, 113 / 278 / 342 notes, 24.3 / 63.5 / 61.2 s): plucks
+  alone peak 0.975 / 0.973 / 0.978; samples over 0.7 before the stage 0.575% / 0.364% / 0.940% of the non-silent
+  samples; RMS after the stage -0.017 / -0.010 / -0.042 dB against before. **Not met: max <= 0.98 for the whole
+  render** of the two songs with low notes (26 and 21 computer oud notes): 1.188 and 1.387, because the computer oud
+  (alone up to 0.867) is added after the stage, as the brief said to keep it; the first song (1 low note) peaks 0.975.
+  plucks_match (dry): 95th percentile 0.02 dB, whole-clip correlation 0.999 (unchanged). Slowly 3x: حب إيه Player 4
+  26/26 x3, حب من تحب Player 1 MAIN=on 63/63 x3; guided offline PASS x3, offline update PASS x3.
+- NOT tested: his iPhone, by ear (the bend's sound on loud chords), live playback (offline render only).
+- Next: the gate decides how the computer oud notes join the stage (they go through js/audio.js, which is not mine).
+
 ## 2026-11-30 [claude] Gate: reviewed and pushed 30.4; three roles and their rules; first ideas judged
 - Owner: "be strict, like you're the boss ... you're the gate"; a thinker on Fable ("high but ... keep usage really
   low"), asked about every hour and a half; "write these down so none of them forget"; noisy uploads later, "it should

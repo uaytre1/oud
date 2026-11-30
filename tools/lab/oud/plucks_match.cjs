@@ -15,7 +15,7 @@ const [port, out, song = 'hob-eih', version = 'player-4', secs = '12'] = process
     const v = L.SONGS.find((s) => s.id === song).versions.find((x) => x.id === version);
     const all = L.buildPass(v.passes[0], true).notes, t0 = all[0].t;
     const notes = all.filter((n) => n.t - t0 < secs && n.midi >= 43).map((n) => ({ t: n.t, midi: n.midi, string: n.string, dur: n.dur }));
-    const buf = await P.renderPlucks(notes, 1);
+    const buf = await P.renderPlucks(notes, 1, { dry: true });   // dry: the joins alone, without the soft limit
     return { sr: buf.sampleRate, data: Array.from(buf.getChannelData(0)), notes: notes.map((n) => ({ t: +(0.1 + n.t - notes[0].t).toFixed(6), midi: n.midi, string: n.string })) };
   }, [song, version, +secs]);
   const n = r.data.length, buf = Buffer.alloc(44 + n * 4);     // 32-bit float WAV, as rendered (no levelling)

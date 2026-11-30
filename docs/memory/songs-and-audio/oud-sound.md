@@ -286,3 +286,7 @@ depending on the tune the person was using".
   difference per 50 ms 95th percentile 0.02 dB, whole-clip correlation 0.999. Not heard by him in the app yet.
 - Open (found while testing, older than this change): with GAIN 2.0 a loud made song peaks near 1.8 before the
   output, so live playback can clip. Decide a lower GAIN or a limiter by his ear.
+- Build 2026-11-30.5 (Claude): the pluck voices share one soft-limit stage per audio context (halved, then a
+  WaveShaper: unchanged up to 0.7, a tanh bend to at most 0.98) and GAIN is 1.5. On three made songs the plucks peak
+  0.97-0.98, under 1% of the samples are bent, RMS changes under 0.05 dB. The computer oud notes under the bank are
+  still added after the stage, so a song with many low notes can still go over 1.0 (1.19 and 1.39 measured): open.
