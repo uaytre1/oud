@@ -7,6 +7,15 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-30 [claude] Gate: thinker round 6 judged (is an unsure note real)
+- Three ideas (private file): four marks of a stroke that do not use the note's name (click, partials born together,
+  lives, something ends); placebo picks (measure the same marks at sure picks and at times nobody played, in the same
+  recording, so each recording carries its own yes and no); the right hand in the video as an answer key for strokes.
+- Verdicts: the placebo print now (brief 10, print 6, the four real dev recordings); the four marks after it, Mac only,
+  judged on the made dev half; the video hand as an experiment on the owner's two videos (steps 1-4 only).
+- Owner: stays reachable; when something is needed from him, send an ntfy note that says to come back to the chat, with
+  the link when there is one (Record my oud).
+
 ## 2026-11-30 [claude] Owner before leaving: know each unsure note, do not guess; full control; thinker round 6
 - Owner: "heard is better"; "some notes are real from unsure some arent, you need to know, and make sure, not guess";
   his versions against the site's songs he judges later, not now; "you have control whenever you want anything" (this
