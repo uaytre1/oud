@@ -22,6 +22,7 @@ Live now: build **2026-11-30.7**. Open the site and tap **Tap to update**.
 - The recordings sound much better.
 - Work on whatever makes the app better: features, design, screens. List it here, short.
 - Video 2: close, but a couple of fast soft strokes are missing and the player is smoother. Video 1: seconds 16 to 18 sound hesitant, small pauses.
+- Heard is better. Some unsure notes are real and some are not: know each one, do not guess.
 - Notes right 90% or more comes first; the rest of the app after. More Fable minds and one more Opus builder are allowed. Listening happens in the chat.
 
 **Waits for you** (no hurry; listening is in the chat, not in the app)

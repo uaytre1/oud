@@ -16,6 +16,11 @@ Don't reopen a line without new evidence; if you do, add a new dated line below 
   exactly Rast's moved by a quarter tone (checked for all families and tonics: no other pair), so it could only win
   where Rast needs the larger offset and every name came out a quarter tone off. Such a tune is called Rast until song
   sense decides by where it rests. Exam dev: made RIGHT 86.4 -> 87.5%, tuning 38/38, nothing else changed.
+- 2026-11-30: **An unsure note is not kept or removed by a guess: each one has to be known.** Owner, after listening to
+  notes-alone clips: "some notes are real from unsure some arent, you need to know, and make sure, not guess". This
+  refines his earlier "unsure notes are actually notes that are there": no blanket rule either way. Until a measured
+  test separates them, unsure notes stay as they are (listen-only). He also confirmed "heard is better" (the low open
+  strings stay) and that the songs on the site are judged later, not changed now.
 - 2026-11-30: **A low open string the player picks under the tune stays in an uploaded song.** Owner, on three
   notes-alone samples of حب من تحب Player 1 (the chart's notes against what the analyzer hears, with open strings 4, 5
   and 6 under the tune): "both sound right ... heard kind of sounds better". Measured first: at all 14 such notes the low

@@ -7,6 +7,15 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-30 [claude] Owner before leaving: know each unsure note, do not guess; full control; thinker round 6
+- Owner: "heard is better"; "some notes are real from unsure some arent, you need to know, and make sure, not guess";
+  his versions against the site's songs he judges later, not now; "you have control whenever you want anything" (this
+  answers the gate's question about merging a checked branch of a second builder); "be strict on them"; the thinker
+  must have creative ideas and think hard. Decision recorded in `docs/memory/core/decisions.md`.
+- Thinker round 6 asked: how to know of each unsure pick whether it is a real stroke with this name, a real stroke with
+  another name, or no stroke, and how to prove it on real sound with no full chart.
+- Next: brief 9's report, the sealed baseline on the repaired exam, brief 10 (dropped picks and prints), round 6.
+
 ## 2026-11-30 [claude] Gate: the critic's seven findings judged; one confirmed at once (picks found, then thrown away)
 - The critic (a second Fable mind, read-only) read all of `js/upload-analyze.js` and wrote seven findings tied to lines
   (private ideas folder, 2026-11-30-critic-analyzer.md). Verdicts are in the private INDEX.
