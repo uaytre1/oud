@@ -7,6 +7,15 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-30 [claude] Owner at his oud: which tuning for strings 5 and 6
+- Owner: "what tuning you need for 5 and 6 i have it on traditional right now, like these recordings what did they use
+  mostly". Traditional in the app is ري · صول (string 6 ري, string 5 صول). Record my oud today insists on string 5 =
+  فا for a 6-string oud. The gate's answer: no retuning; the page must accept the oud as it is (the bank and the test
+  phrases only need to know what each string is). Small job sent to the first builder, ahead of brief 11, build .9.
+- What the players' recordings use: measured on one only (حب من تحب Player 1 strikes a low صول and a low دو under the
+  tune). The second builder adds the struck low pitches of the 13 examples to its cards.
+- Told him: keep traditional, wait for build .9 before recording.
+
 ## 2026-11-30 [claude] Gate: the sealed baseline on the repaired exam (build .7 / .8 analyzer f162d72b2b)
 - Run by the gate only, from a clean copy of the live commit (a git worktree in the scratchpad at bb327be):
   made 38 recordings 1888 notes RIGHT 94.3%, any key 94.3%, octave 2.7%, other note 0.7%, missed 2.2%, added 0, tuning

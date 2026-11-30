@@ -27,7 +27,7 @@ Live now: build **2026-11-30.8**. Open the site and tap **Tap to update**.
 - Notes right 90% or more comes first; the rest of the app after. More Fable minds and one more Opus builder are allowed. Listening happens in the chat.
 
 **Waits for you** (no hurry; listening is in the chat, not in the app)
-- [ ] Record my oud -> Only what we need: ready now, about 8 minutes, 12 short test phrases. Skip the tremolo one if it is hard: tremolo will be proven another way.
+- [ ] Record my oud -> Only what we need (about 8 minutes, 12 short test phrases): **wait for build .9**, which accepts your traditional tuning (ري · صول). Do not retune. Skip the tremolo one if it is hard.
 
 **Being built now**
 - Picks that are found and then thrown away (about 3 in 100), and six cheap checks before any bigger change.
