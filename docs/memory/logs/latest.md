@@ -7,6 +7,20 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-01 [claude] Build 2026-11-30.14: Listen plays each stroke's own strength (loudness 5b)
+- `js/upload-analyze.js` writes `levels` (5b: the note's own partials 5-60 ms after the pick, against the clip's median
+  note; only where they rise 3 dB over the 20 ms before, else null); `js/my-songs.js` saves them in the pass;
+  `js/library.js` buildPass turns them into gains and keeps the song as loud as one strength. Build .14.
+- Checked against the notes' own voices (Support/State/proof/level-truth.json), with the same reference on both sides
+  (the lead's second correction): twins 593 levels, 97.1% within 3 dB, mean -0.07 dB, 6% left at the middle; tremolos
+  189, 81.5%, +0.47 dB, 14% (marks 80% and within 1 dB). Notes identical to build .13 (12/12 tremolos). A level renders
+  within 0.01 dB; a song without levels renders exactly as before; whole song with levels +0.28 / -0.20 dB against
+  one strength. Offline update PASS. First scored against the median of the written notes it failed the tremolos
+  (67%): that median sits high where soft strokes are missed (proof/loudness.md).
+- Also left out today (marks failed, copies kept): the naming change (real 82.3 under 82.8; one more test on part I
+  is planned), loudness by "power added" (the first measure).
+- NOT tested: his iPhone.
+
 ## 2026-12-01 [claude] Build 2026-11-30.13: one stroke is never written twice (the doubles fix)
 - `js/upload-analyze.js`: after naming, two neighbouring picks under 50 ms apart with the same name keep only the
   stronger (complex onset peak within 2 frames); the same check on the written names after the octave rule (it can

@@ -343,3 +343,8 @@ depending on the tune the person was using".
     6.6 / 5.9 / 6.0 dB (barely changed). What the combs add is very dark (-29.1 dB tilt: 14.0 dB under dry below 2 kHz,
     24.6 dB under above it), from their 90-3500 Hz band and the 0.35 loop tap that kills highs first; the pairs add
     the second string's longer tail, whose highs have died. Not changed (waiting for his ear).
+- **Strength per note** (build 2026-11-30.14, Claude): made songs carry `levels` from the upload analyzer (5b, see
+  upload-in-app.md); `js/library.js` buildPass plays a level as the note's gain (0.9 x 10^(dB/20)) and scales the
+  song's gains so their power mean is 0.9 (the song as loud as with one strength: on two twins +0.28 / -0.20 dB). A note
+  renders within 0.01 dB of the level asked; a song without levels renders exactly as before. The joins are unchanged
+  (the owner's rule for a string struck again stays); the "soft repeat joins the ring" idea was withdrawn by the lead.

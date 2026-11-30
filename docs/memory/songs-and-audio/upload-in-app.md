@@ -43,6 +43,12 @@ computer generated out of the plucks library and it saves it in users songs"; "i
   peak) goes, and the same check runs again on the written names after the octave rule. Different names stay (a bass
   under a melody note). Six uploads: same-name pairs under 50 ms 25 -> 0; tremolo tests and made dev identical (no true
   stroke lost); dev exam 94.0 / 82.8 / 61.8 unchanged.
+- **Since build 2026-11-30.14, Listen plays each stroke as strong as the player played it** (owner: Listen should sound
+  like the player). The analyzer writes `levels` (one per note) by "5b" (second builder, chosen on exact truth): the note's
+  own partials 5-60 ms after the pick against the clip's median note, written only where they rise 3 dB over the 20 ms
+  before, else null = the middle strength. The saved song keeps them; `js/library.js` buildPass turns them into gains and
+  scales the song so its loudness equals one strength. Against the notes' own voices (same reference both sides): twins
+  97.1% within 3 dB (mean -0.07), tremolos 81.5% (+0.47); no note changes; a song without levels plays as before.
 - **How changes are judged from now on:** `tools/lab/exam/README.md` (exact names, added and missed counted, a sealed
   half). Not the gate, not "same as the Mac".
 - Comparison data, samples and scripts (private): Support/State/review/2026-11-30-claude-compare/Findings.md.

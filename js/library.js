@@ -88,14 +88,24 @@ export function buildPass(p0, mainOnly = false) {
   if (cache.has(p0)) return cache.get(p0);
   // "Main notes only" hides decorations ('g') but keeps repeated picks ('r'): repeats are the rhythm of the
   // song (فا ×4), and removing them made every song sound wrong and off-time (owner, 2026-11-22).
-  const p = mainOnly ? { ...p0, notes: p0.notes.filter((n) => n[3] !== 'g') } : p0;
+  // levels (made songs since 2026-12-01): each note's strength in dB, one per note, played as its gain; a song without
+  // levels plays every note at one strength, as before
+  const lv = p0.levels, keepNote = (n) => !mainOnly || n[3] !== 'g';
+  const p = mainOnly ? { ...p0, notes: p0.notes.filter(keepNote), levels: lv && lv.filter((_, i) => keepNote(p0.notes[i])) } : p0;
   const list = p.notes.map(([t, key, line, flag], i) => {
     const next = i + 1 < p.notes.length ? p.notes[i + 1][0] : p.end;
     if (!NOTES[key]) throw new Error(`Unknown note key "${key}"`);
     const dur = +(next - t).toFixed(3);
     // quick: a real note, but so short that a phone mic may not catch it cleanly
-    return { i, t, dur, key, line, grace: flag === 'g', rep: flag === 'r', quick: flag !== 'g' && dur < 0.16, ...NOTES[key] };
+    return { i, t, dur, key, line, grace: flag === 'g', rep: flag === 'r', quick: flag !== 'g' && dur < 0.16, ...NOTES[key],
+      ...(p.levels && p.levels[i] != null ? { gain: +(0.9 * 10 ** (p.levels[i] / 20)).toFixed(4) } : {}) };
   });
+  // the song as loud as with one strength (lead, 2026-12-01): with levels, every gain is scaled so that their power mean is
+  // the one strength (0.9) every note had before; the steps between notes stay as measured
+  if (p.levels) {
+    const g = list.map((n) => n.gain ?? 0.9), k = 0.9 / Math.sqrt(g.reduce((s, x) => s + x * x, 0) / (g.length || 1));
+    list.forEach((n, i) => { n.gain = +(g[i] * k).toFixed(4); });
+  }
   const out = { id: p.id, title: p.title, end: p.end, notes: list, mainOnly };
   cache.set(p0, out);
   return out;

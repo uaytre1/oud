@@ -301,6 +301,25 @@ function spectrum(y, a, d, sr, N) {
   for (let k = 0; k <= N / 2; k++) out[k] = Math.hypot(p.re[k], p.im[k]);
   return out;
 }
+// How strong each stroke was (2026-12-01, "5b", chosen by the second builder on exact truth: the twins' own voices, test
+// half 99% within 3 dB; tools/lab/proof/level_measure.py): the note's OWN partials (each harmonic up to 4 kHz, +-30 cents),
+// 5-60 ms after the pick. A level is written only where those partials are 3 dB stronger than in the 20 ms before
+// (-25..-5 ms): then the stroke itself is heard, and its level is that power against the clip's median note. Else null:
+// the note plays at the middle strength, as every note did before. js/library.js buildPass turns a level into the gain.
+function strokeLevels(y, ts, f0s) {
+  const P = (t, a, b, f0) => {
+    const n = Math.max(64, Math.trunc((b - a) * SR)), N = 1 << Math.ceil(Math.log2(Math.max(n, 4096))), df = SR / N, s = spectrum(y, t + a, b - a, SR, N);
+    let p = 0;
+    for (let k = 1; k * f0 <= 4000; k++) {
+      const f = k * f0, lo = Math.ceil(f * 2 ** (-30 / 1200) / df), hi = Math.floor(f * 2 ** (30 / 1200) / df);
+      if (hi < lo) p += s[Math.round(f / df)] ** 2; else for (let j = lo; j <= hi; j++) p += s[j] ** 2;
+    }
+    return p / n;
+  };
+  const after = ts.map((t, i) => 10 * Math.log10(P(t, 0.005, 0.060, f0s[i]) + 1e-20)), before = ts.map((t, i) => 10 * Math.log10(P(t, -0.025, -0.005, f0s[i]) + 1e-20));
+  const mid = median(after);
+  return after.map((a, i) => (a - before[i] >= 3 ? Math.round(10 * (a - mid)) / 10 : null));
+}
 // harmonic template on the new energy after each pick (transcribe.template_scores)
 function templateScores(y, ts, km, off, beta = 0.6, gamma = 0.3, H = 8, dmax = 0.15, fmax = 4000) {
   const N = 1 << 14, df = SR / N, nb = N / 2 + 1, f = km.map((m) => m2hz(m + off));
@@ -617,9 +636,10 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
   for (let i = notes.length - 1; i > 0; i--) {
     if (notes[i][1] === notes[i - 1][1] && at[i] - at[i - 1] < 0.05) { const k = strength(at[i]) > strength(at[i - 1]) ? i - 1 : i; notes.splice(k, 1); at.splice(k, 1); W.splice(k, 1); merged++; }   // witnesses stay one per note
   }
+  const levels = strokeLevels(y, at, notes.map((n) => m2hz(appKeys[n[1]].midi + off)));
   progress(1, 'Done');
   return {
-    notes, start: Math.round(first * 1000) / 1000, offset: off, maqam: `${win.fam} on ${SOLFA[win.tonic]}`, shift: T.shift,
+    notes, levels, start: Math.round(first * 1000) / 1000, offset: off, maqam: `${win.fam} on ${SOLFA[win.tonic]}`, shift: T.shift,
     maqamFamily: win.fam, tonic: SOLFA[win.tonic], fits: fits.slice(0, 4).map((f) => [`${f.fam} on ${SOLFA[f.tonic]}`, +f.cost.toFixed(3)]),
     votes: names.map((n) => n.who), crepeFrames: ccache.size, picks: ts.length, merged, dropped: ts.length - D.length, droppedAt, lifted, confirmed, lowHeardOnly: low, witnesses: W, end: notes[notes.length - 1][0] + 1,
     seconds: (Date.now() - t0) / 1000,
