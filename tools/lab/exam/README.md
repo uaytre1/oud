@@ -16,6 +16,9 @@ ear", and so that "getting over the test won't work anymore". Before this, chang
 1. A note is right only with the exact name, octave included, within 60 ms.
    Also printed (2026-11-30): **any key**, the notes right after moving the whole recording by the one whole number of
    half steps (-6..+6) that fits best, and how many made recordings were written in another key. Exact RIGHT still decides.
+   **No key** (2026-11-30, gate): the chromatic half-steps drill is in no maqam, so "its key" has no answer and a reading
+   that writes it in another key is not a wrong note. `make_exam.py` marks it `"nokey": true`; `score.mjs` leaves it out
+   of "tuning read right" and counts its RIGHT by its any-key result.
 2. Half of every part is **sealed** (`score.mjs <dir> sealed`). Work only with `dev`. Run `sealed` to report a result,
    never to choose a threshold. Say in the log every time it was run.
    The halves are by TUNE, so no tune is in both (since 2026-11-30): حب من تحب = dev; حب إيه and أحب الليل = sealed

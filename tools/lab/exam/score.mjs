@@ -38,7 +38,7 @@ export function compare(want, got, { added = false, bass = [] } = {}) {
 export function card(kind, c) {
   const p = (v) => (100 * v / c.notes).toFixed(1) + '%';
   return `${kind.padEnd(6)} ${String(c.recs).padStart(3)} recordings ${String(c.notes).padStart(5)} notes | RIGHT ${p(c.right)} | any key ${p(c.rightAnyKey)} | octave off ${p(c.octave)} | other note ${p(c.other)} | missed ${p(c.missed)}` +
-    (kind === 'made' ? ` | added ${c.added} (${p(c.added)})` + (c.tuned ? ` | tuning read right ${c.tuning}/${c.tuned}` : '') + ` | in another key: ${c.otherKey} recordings` : '') + (c.errors ? ` | FAILED to analyse ${c.errors}` : '');
+    (kind === 'made' ? ` | added ${c.added} (${p(c.added)})` + (c.tuned ? ` | tuning read right ${c.tuning}/${c.tuned}${c.nokey ? ` (${c.nokey} with no key left out)` : ''}` : '') + ` | in another key: ${c.otherKey} recordings` : '') + (c.errors ? ` | FAILED to analyse ${c.errors}` : '');
 }
 // the analyzer's version, and its results cached per version (also used by seven_tunings.mjs)
 export const analyzerHash = () => crypto.createHash('sha1').update(fs.readFileSync(path.join(REPO, 'js/upload-analyze.js'))).update(fs.readFileSync(path.join(REPO, 'js/notes.js'))).digest('hex').slice(0, 10);
@@ -70,15 +70,18 @@ async function main() {
   }
   const use = items.filter((x) => which === 'all' || x.set === which);
   const result = await analyseAll(dir, use.map((x) => x.audio), jobs);
-  const T = {}, add = (kind, f, n = 1) => { (T[kind] ||= { notes: 0, right: 0, octave: 0, other: 0, missed: 0, added: 0, recs: 0, tuning: 0, tuned: 0, errors: 0, rightAnyKey: 0, otherKey: 0 })[f] += n; };
+  const T = {}, add = (kind, f, n = 1) => { (T[kind] ||= { notes: 0, right: 0, octave: 0, other: 0, missed: 0, added: 0, recs: 0, tuning: 0, tuned: 0, errors: 0, rightAnyKey: 0, otherKey: 0, nokey: 0 })[f] += n; };
   const worst = [];
   for (const x of use) {
     const r = result(x.audio); add(x.kind, 'recs'); if (r.error) { add(x.kind, 'errors'); add(x.kind, 'notes', x.notes.length); add(x.kind, 'missed', x.notes.length); continue; }
     const got = r.notes.filter((n) => n[1]).map((n) => ({ t: r.start + n[0], midi: r.midi[n[1]] })), want = x.notes.map((n) => ({ t: n.t, midi: n.midi ?? r.midi[n.key] }));
     const c = compare(want, got, { added: x.kind === 'made', bass: x.bass || [] });
+    // a recording in no maqam (made.json "nokey": the chromatic drill) has no key to read: its RIGHT is its any-key
+    // result and it is left out of "tuning read right" (gate, 2026-11-30)
+    if (x.nokey) { c.right = c.rightAnyKey; add(x.kind, 'nokey'); }
     for (const f of ['notes', 'right', 'octave', 'other', 'missed', 'added', 'rightAnyKey']) add(x.kind, f, c[f]);
     if (c.shift) add(x.kind, 'otherKey');
-    if (x.kind === 'made') { add('made', 'tuned'); if (Math.abs(r.offset - x.offset) <= 0.15) add('made', 'tuning'); }
+    if (x.kind === 'made' && !x.nokey) { add('made', 'tuned'); if (Math.abs(r.offset - x.offset) <= 0.15) add('made', 'tuning'); }
     worst.push([c.right / want.length, x.id, `${c.right}/${want.length}`, r.maqam, r.offset]);
   }
   console.log(`\nEXAM (${which}) ${flag('label', '')}  analyzer ${analyzerHash()}`);

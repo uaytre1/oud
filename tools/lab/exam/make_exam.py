@@ -59,6 +59,9 @@ for c in CHARTS:
         manifest.append({'id': name, 'kind': 'made', 'audio': name + '.wav', 'offset': off, 'tempo': round(tempo, 3), 'maqam': c['maqam'],
                          'set': half(c['id']),
                          'notes': [{'t': round(e[0], 3), 'key': e[4], 'midi': e[1]} for e in ev if e[4]],
-                         'bass': [round(e[0], 3) for e in ev if not e[4]]})
+                         'bass': [round(e[0], 3) for e in ev if not e[4]]}
+                        # a chart in no maqam (the chromatic half-steps drill) has no key to read: score.mjs leaves it out
+                        # of "tuning read right" and counts its notes in any key (gate, 2026-11-30)
+                        | ({'nokey': True} if c['id'].startswith('drills__half-steps') else {}))
 json.dump(manifest, open(out + '/made.json', 'w')); n = sum(len(m['notes']) for m in manifest)
 print(len(manifest), 'recordings,', n, 'notes; dev', sum(len(m['notes']) for m in manifest if m['set'] == 'dev'), 'sealed', sum(len(m['notes']) for m in manifest if m['set'] == 'sealed'), '; with bass under the melody:', sum(len(m['bass']) for m in manifest))
