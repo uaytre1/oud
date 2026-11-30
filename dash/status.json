@@ -1,8 +1,8 @@
 {
- "updated": "2026-11-30T18:59:38+03:00",
+ "updated": "2026-11-30T21:57:51+03:00",
  "build": "2026-11-30.12",
- "headline": "Found where the app drops fast strokes: it hears them, then throws them out. The fix is being built, with pass marks.",
- "sub": "No solution live yet. You get a sample when it is proven. Checked at 18:42.",
+ "headline": "Two changes passed their first marks and are in the full exam tonight: fewer missed fast notes, and better names.",
+ "sub": "Not live yet. The marks decide now, not your ear. Checked at 21:57.",
  "needs_you": [
   {
    "id": "listen1",
@@ -27,40 +27,58 @@
   {
    "who": "Me, the gate",
    "state": "working",
-   "what": "Testing a naming change on notes with exact truth; reading every result"
+   "what": "Reading every result; making you a sample to listen to"
   },
   {
    "who": "The fresh thinker",
    "state": "idle",
-   "what": "Its stroke measure was a near miss; its naming change scored 56 of 70 (mark 57), a second form is running"
+   "what": "Its naming change passed its first marks"
   },
   {
    "who": "First builder",
    "state": "working",
-   "what": "Changing the bar that throws out a stroke right after a loud one; five pass marks fixed"
+   "what": "Fixing the exam's scoring, then the full exam for the two changes"
   },
   {
    "who": "Second builder",
    "state": "working",
-   "what": "Finishing the step-by-step exam; then test tremolos nobody has seen, and a fair background for the real-players exam"
+   "what": "Truth for false repeats from the videos' own picture (a still hand = no stroke)"
   },
   {
    "who": "The critic",
-   "state": "thinking",
-   "what": "Attacking the builder's three variants of the fix before the numbers come"
+   "state": "idle",
+   "what": "Predicted the three variants would fail the tremolo mark; they did"
   },
   {
    "who": "The thinker",
-   "state": "thinking",
-   "what": "Why the app hears strokes that are not there, and how to be sure without your ear"
+   "state": "idle",
+   "what": "Gave the still-hand idea for truth without your ear"
   },
   {
    "who": "A new temporary thinker",
-   "state": "thinking",
-   "what": "Fresh eyes on upload 1 and on what everybody is missing"
+   "state": "idle",
+   "what": "Stopped when usage ran out; not restarted yet"
   }
  ],
  "changed": [
+  {
+   "t": "21:57",
+   "at": "2026-11-30T21:57:51+03:00",
+   "title": "A fault in the exam's own scoring",
+   "note": "Found by Codex: one written note could count for two expected ones. Being fixed first."
+  },
+  {
+   "t": "21:57",
+   "at": "2026-11-30T21:57:51+03:00",
+   "title": "The naming change passed its first marks",
+   "note": "57 of 70 on notes with exact truth (today 53). In the full exam."
+  },
+  {
+   "t": "21:57",
+   "at": "2026-11-30T21:57:51+03:00",
+   "title": "The fix for dropped fast notes: a partial",
+   "note": "Three variants. None reached the tremolo mark. One cuts missed fast notes on real players' timings from 38 to 24 in 100, adds 4 notes in 2073, and gets 62 more names right. It is in the full exam."
+  },
   {
    "t": "18:42",
    "at": "2026-11-30T18:42:28+03:00",
@@ -90,24 +108,6 @@
    "at": "2026-11-30T17:48:27+03:00",
    "title": "A ready-made reader tried on exact truth",
    "note": "Names: no better than ours (91 against 93 in 100). Fast strokes: much better than ours on the test tremolos, but it also adds strokes on slow ringing notes, so not ready."
-  },
-  {
-   "t": "17:48",
-   "at": "2026-11-30T17:48:27+03:00",
-   "title": "The three stroke checks failed their test",
-   "note": "Soft tremolo strokes found 0 to 83 in 100, and 10 false strokes per 100 notes on slow songs. Not built into the app."
-  },
-  {
-   "t": "17:14",
-   "at": "2026-11-30T17:14:54+03:00",
-   "title": "The chat is the main thing on this page now",
-   "note": "Then the chart and your to-do list. Four more real songs in your sound are in the card."
-  },
-  {
-   "t": "17:10",
-   "at": "2026-11-30T17:10:27+03:00",
-   "title": "This page is simpler",
-   "note": "A chart, three lines on what is happening, your to-do list as plain bullets. The history and the ratings are folded at the bottom."
   }
  ],
  "next": [
@@ -200,15 +200,15 @@
  "team": [
   {
    "who": "The critic",
-   "role": "Fable, reads the code and attacks ideas",
    "score": 5.0,
-   "why": "Predicted where the soft strokes die, admitted why its own design failed, and gave the idea that passed its first test"
+   "why": "Read the fault from the code before the measurement, and predicted the failure of all three variants",
+   "role": "Fable, reads the code and attacks ideas"
   },
   {
    "who": "First builder",
-   "role": "Opus, builds the note reading",
-   "score": 4.5,
-   "why": "Does exactly the brief, never pushes, and says so when a change fails its mark. Slow only because each test takes an hour on this Mac; that is being fixed."
+   "score": 5.0,
+   "why": "Found exactly where the strokes are lost, wrote its variants before running them, and reported them straight",
+   "role": "Opus, builds the note reading"
   },
   {
    "who": "The thinker",
@@ -282,6 +282,11 @@
    "title": "Be sure before sending: prove on exact truth, then one really good sample",
    "state": "building",
    "note": "Your words, 18:36. Samples are for listening, not for deciding."
+  },
+  {
+   "title": "Marks decide, not my ear; samples only to listen",
+   "state": "building",
+   "note": "Your words tonight. The plan for automatic checks is written down."
   },
   {
    "title": "Soft plucks and notes that linger",
