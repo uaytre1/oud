@@ -7,6 +7,17 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-30 [claude] Gate: open strings closed, the usual-key reading briefed; thinker round 2 judged
+- The worker measured the open-string idea and did not keep it (entry below): right. New rule, the gate's: the whole
+  half steps of a tuning cannot be heard, so every recording is written in the usual key of its maqam (as every
+  approved song was: "tuning offset removed"), the oud taken as tuned down by what is left. Brief 4 to the worker,
+  judged by the exam's dev half and seven tunings. It changes two readings on purpose: owner video 1 becomes Bayati on
+  ري about 2 half steps low (its low drone is then the tonic), pilot-song1 Bayati on صول: both wait for his eye.
+- Thinker round 2 (song sense), all accepted and written into `docs/memory/songs-and-audio/song-sense.md`: the maqam
+  as a ladder of rest, repeats stay, default role main; the scorer first (role key, "name that song", cheats); the
+  catalogue of his 36 videos; his dated verdicts as a test.
+- Next: review brief 4; then the song-sense scorer as the worker's next brief.
+
 ## 2026-11-30 [claude] Tuning from the open strings: measured, NOT kept (no analyzer change, not pushed)
 - Gate's brief 3: read the whole half steps of the tuning from how the open strings (60 55 50 45 + tuning) ring.
   Built as briefed (ring = 75th percentile time to -15 dB after each 6 dB attack, sustain = share of other picks at
