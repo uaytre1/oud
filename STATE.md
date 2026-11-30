@@ -4,7 +4,7 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-11-30.8
+## Current Build 2026-11-30.9
 - **Upload analyzer = build 29.8 again plus two fixes** (octave rule; since 30.6 the tuned-down usual-key reading instead of the half-step rule: exam dev made RIGHT 75.8 -> 86.4%; sealed half 77.7 -> 84.4%, his takes 55.8 -> 77.9%; live), owned by Claude (Fable). The 29.9-30.1 changes (PESTO, re-checks, recovered and unnamed picks, tuning limit) were removed: equal on the approved charts, worse to the owner's ear. Read the first section of `docs/memory/songs-and-audio/upload-in-app.md`.
 - **Baseline (sealed half, repaired exam, build .8 analyzer f162d72b2b)**: made RIGHT 94.3% (octave 2.7, missed 2.2, added 0), real 89.1%, takes 77.9%. The gate scores from a clean worktree of the live commit. In work: the two missing keys in PREF (brief 10), the octave rule's guards and the key-shift guard, accents (brief 11); **Roll call** (`docs/memory/songs-and-audio/roll-call.md`: proving which written notes are real strokes), step 1 by a second builder on new files only.
 - **Changes to the analyzer are judged by the exam** (`tools/lab/exam/README.md`: exact note names, added and missed, a sealed half), then by the owner's ear on notes-alone samples. Not by the gate, not by agreement with the Mac.

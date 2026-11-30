@@ -1,12 +1,13 @@
 // Guided Oud Sample Recorder (docs/memory/songs-and-audio/oud-sound.md).
 // Lets the owner record clean, labeled single-note WAVs with zero talking:
-// 1. Confirms 5th string = فا قرار (Fa low, 41) and runs a live open-string tune check.
+// 1. Shows how strings 5 and 6 are tuned (any of the app's tunings; presets to change it) and runs a live open-string
+//    tune check.
 // 2. Walks through every string (thickest to thinnest), fingers 0–4, half-flats (مي½♭, سي½♭),
 //    ↓ down (صد) ×3 and ↑ up (رد) ×3, plus fast alternating and tremolo extras on string 3.
 // 3. Checks pitch live on every pluck, coaches in plain words, keeps only good takes,
 //    supports multiple runs, and packs everything into one .zip (WAVs + manifest.json).
 
-import { nameOf } from './notes.js';
+import { nameOf, NOTES, TUNING_PRESETS_6, STRING5_OPTIONS, STRING6_OPTIONS } from './notes.js';
 import { analyzeFrame, frameSize, hzToMidi, latinName, IN_TUNE, StringTracker } from './tuner.js';
 
 const OUT_SR = 32000;          // 32 kHz mono 16-bit PCM WAV (clean, compact, matches oud-sound.md)
@@ -96,7 +97,8 @@ export function buildPlan(strings, mode = 'full') {
       steps.push({ kind: 'extra', extraType: 'tremolo', string: n, stringAr: s.ar, finger: f, midi: m, ar: nameOf(m).ar,
         label: `String ${n} · ${f ? 'finger ' + f : 'open'} · ${nameOf(m).ar} · 5 s tremolo`, stroke: 'trem', rep: 1, totalReps: 1, tag, dur: TREM_S });
     }
-    const s3 = by(3);
+    const s3 = by(3), s5n = by(5);
+    const lowKey = (m) => Object.keys(NOTES).filter((k) => Math.abs(NOTES[k].midi - m) < 0.01).sort((a, b) => (b.endsWith('L') - a.endsWith('L')) || a.length - b.length)[0] || nameOf(m).en;
     if (s3) {
       const T = [   // [tag, what to play (shown on screen), seconds, the notes played: the answer a recogniser must find]
         ['test_repeat4', 'ري ×4 fast: ↓↑↓↑ on string 3 open', 3.5, 're re re re'],
@@ -105,7 +107,8 @@ export function buildPlan(strings, mode = 'full') {
         ['test_slide', 'Pick ري, then slide up to مي½♭ without picking again', 4, 're then miHF by slide (one pick)'],
         ['test_tremolo', 'Tremolo on ري: 8 strokes, stop; three times', 7, 're tremolo 8 strokes x3 (counted: the answer key for tremolo rate)'],
         // 2026-11-30: the cases the upload analyzer gets wrong, played by him so the answers are known (tools/lab/exam)
-        ['test_low_then_mid', 'Low فا once (string 5 open), let it ring, then فا on string 3 ×4', 6, 'faL fa fa fa fa (the low one keeps ringing)'],
+        // string 5 as this oud has it (any tuning: in ري · صول it is صول); its answer key from the real pitch
+        ['test_low_then_mid', `${s5n ? s5n.ar : 'فا'} once (string 5 open), let it ring, then فا on string 3 ×4`, 6, `${s5n ? lowKey(s5n.midi) : 'faL'} fa fa fa fa (the low one keeps ringing)`],
         ['test_bass_melody', 'Open لا (string 4) and لا on string 2 together, 4 times, slowly', 7, 'la + laL together x4 (the melody note is la)'],
         ['test_ring_under', 'Open لا (string 4) once, let it ring, then لا صول لا on string 2', 6, 'laL then la sol la over the ringing low la'],
         ['test_hob_eih', 'سي دو لا صول ري: slowly, then the same 5 fast', 9, 'si do la sol re, si do la sol re'],
@@ -647,7 +650,6 @@ export function createOudRecorder({ $, el, audioCtx, playNote, strings, courses,
     if (phase === 'tune') {
       const cCount = courses ? courses() : curStrings().length;
       $$('#roCoursesSeg button').forEach((b) => b.classList.toggle('on', +b.dataset.c === cCount));
-      const okFa = isString5Fa();
       const s5 = curStrings().find((s) => s.n === 5);
       const s6 = curStrings().find((s) => s.n === 6);
       const box = $('#roFaCheck');
@@ -667,37 +669,24 @@ export function createOudRecorder({ $, el, audioCtx, playNote, strings, courses,
             render();
           }));
         }
-      } else if (okFa) {
-        box.className = 'ro-fa ok';
-        box.innerHTML = `<b>✓ 6-string oud · String 5 is <bdi class="ar">فا</bdi> (low F)${s6 ? ` · string 6 is <bdi class="ar">${s6.ar}</bdi>` : ''}</b>` +
-          (s6 && setString6Midi
-            ? '<small>String 6, the lowest: tap the note your oud has.</small>' +
-              `<div class="seg" id="roS6Seg" style="margin-top:6px">` +
-              `<button data-m="36" type="button" class="${s6.midi === 36 ? 'on' : ''}">دو · low C</button>` +
-              `<button data-m="38" type="button" class="${s6.midi === 38 ? 'on' : ''}">ري · low D</button></div>`
-            : '<small>Good. Check each string below, then tap Start recording.</small>');
-        if (s6 && setString6Midi) {
-          $$('#roS6Seg button').forEach((b) => b.addEventListener('click', () => {
-            setString6Midi(+b.dataset.m);
-            tunedSet.delete(6);
-            if (tracker) tracker.setStrings(curStrings());
-            render();
-          }));
-        }
       } else {
-        box.className = 'ro-fa warn';
-        box.innerHTML = `<b>First: tune string 5 to <bdi class="ar">فا</bdi> (low F)</b>` +
-          `<small>These recordings need it. Your app has string 5 as <bdi class="ar">${s5 ? s5.ar : '—'}</bdi>.` +
-          `${s6 ? ' String 6 becomes <bdi class="ar">دو</bdi> (low C).' : ''} You can change it back in Settings.</small>` +
-          '<button class="btn primary wide" id="roSetFa" type="button" style="margin-top:8px">Use <bdi class="ar">فا</bdi> for string 5</button>';
-        $('#roSetFa').addEventListener('click', () => {
-          setString5Fa();
+        // any of the app's 6-string tunings is fine (gate, 2026-11-30, owner: "what tuning you need for 5 and 6, i have it
+        // on traditional right now"): the plan only needs to know what each string is, a beginner should not retune two
+        // double courses for an 8-minute session. The app's presets as buttons, for when the setting is not his tuning.
+        box.className = 'ro-fa ok';
+        const on = (p) => s5 && s6 && STRING5_OPTIONS[p.s5].midi === s5.midi && STRING6_OPTIONS[p.s6].midi === s6.midi;
+        box.innerHTML = `<b>✓ 6-string oud · string 5 is <bdi class="ar">${s5 ? s5.ar : '—'}</bdi> · string 6 is <bdi class="ar">${s6 ? s6.ar : '—'}</bdi></b>` +
+          '<small>Not your tuning? Change it here</small>' +
+          `<div class="seg" id="roTuningSeg" style="margin-top:6px;flex-wrap:wrap">` +
+          ['re-sol', 'do-fa', 'fa-sol', 're-fa', 'do-mi'].map((id) => TUNING_PRESETS_6.find((p) => p.id === id)).filter(Boolean)
+            .map((p) => `<button data-p="${p.id}" type="button" class="${on(p) ? 'on' : ''}"><bdi class="ar">${p.ar}</bdi></button>`).join('') + '</div>';
+        $$('#roTuningSeg button').forEach((b) => b.addEventListener('click', () => {
+          const p = TUNING_PRESETS_6.find((q) => q.id === b.dataset.p); if (!p || !setString5Midi || !setString6Midi) return;
+          setString5Midi(STRING5_OPTIONS[p.s5].midi); setString6Midi(STRING6_OPTIONS[p.s6].midi);   // string 5 first: string 6 must sit under it
           tunedSet.delete(5); tunedSet.delete(6);
           if (tracker) tracker.setStrings(curStrings());
           render();
-          const newS6 = curStrings().find((s) => s.n === 6);
-          toast(newS6 ? `String 5 is now فا (low F), string 6 ${newS6.ar}.` : 'String 5 is now فا (low F).');
-        });
+        }));
       }
       $$('#roModeSeg button').forEach((b) => b.classList.toggle('on', b.dataset.m === mode));
       const planNow = buildPlan(curStrings(), mode), nTakes = planNow.length;

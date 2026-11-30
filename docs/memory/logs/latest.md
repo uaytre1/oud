@@ -7,6 +7,23 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-30 [claude] Record my oud takes the oud as it is tuned (build 2026-11-30.9, not pushed)
+- Owner: "what tuning you need for 5 and 6, i have it on traditional right now". The gate: the bank and the test
+  phrases only need to know what each string is; a beginner should not retune two double courses for 8 minutes.
+- `js/record-oud.js` only: the tune step no longer asks for فا on string 5 ("First: tune string 5 to فا ... These
+  recordings need it" is gone). It shows "✓ 6-string oud · string 5 is <name> · string 6 is <name>", "Not your
+  tuning? Change it here" and the app's five 6-string presets (ري · صول, دو · فا, فا · صول, ري · فا, دو · مي) as
+  buttons through the page's own setters (string 5 first, so string 6 stays under it). test_low_then_mid says and
+  answers string 5's real note (in ري · صول: "صول once (string 5 open) ...", answer "solL fa fa fa fa"); the other
+  phrases kept (test_hob_eih_line is "as in the app"). The plan already took strings 5 and 6 from the current tuning;
+  the manifest's `strings` carries their midi.
+- Tested in Chromium at 375x667, each preset: the box names the right strings and marks the preset; strings 5 and 6
+  in the plan carry the real names and pitches (ري · صول: s6 open ري 38 .. finger 4 صول 43, s5 open صول 43, finger 2
+  سي♭ 46; دو · فا: s6 دو 36, s5 فا 41; فا · صول, ري · فا, دو · مي likewise); 66 takes, about 8 minutes, every preset;
+  no page errors; the preset buttons are 44 px tall. offline update PASS x3. The 5-string branch is unchanged.
+- NOT tested: a fake-mic recording run to an exported zip (the page has no such test); his phone.
+- Next: brief 10 part B report, then brief 11.
+
 ## 2026-11-30 [claude] Owner at his oud: which tuning for strings 5 and 6
 - Owner: "what tuning you need for 5 and 6 i have it on traditional right now, like these recordings what did they use
   mostly". Traditional in the app is ري · صول (string 6 ري, string 5 صول). Record my oud today insists on string 5 =
