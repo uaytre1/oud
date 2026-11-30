@@ -4,6 +4,10 @@ Owner: the two videos used so far are bad examples ("use other videos as example
 know which written notes are real strokes, "not guess". Thinker round 6, ideas 2 and 3 (placebo picks; the right hand
 on the video as an answer key for strokes).
 
+**Lab tool only, not continued** (owner, 2026-11-30: people "wont upload videos of someone playing with their right
+hand visible", so the picture is out of the product; Roll call is sound only). Result of its one run: 1 of 13 videos
+usable by its fixed rules.
+
 **All data is private.** The videos, their sound, the analyzer's results, the cards and the tables live in
 `Support/State/examples/` (outside this repo). Nothing from a video (sound, frames, pictures) ever goes into git; only
 these tools do.
