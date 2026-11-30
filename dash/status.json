@@ -1,5 +1,5 @@
 {
- "updated": "2026-11-30T17:01:23+03:00",
+ "updated": "2026-11-30T17:02:44+03:00",
  "build": "2026-11-30.11",
  "headline": "Ring 2 is live on the website (build .11). Your pairs rule is being added next. Two naming fixes for real players were tested and thrown away.",
  "sub": "Work paused for about an hour this afternoon and is running again.",
@@ -17,8 +17,8 @@
   },
   {
    "who": "Thinker and critic",
-   "state": "idle",
-   "what": "Both answered why real players fail. Their answer is now the plan."
+   "state": "working",
+   "what": "A third, fresh thinker (the solver) is on the real-players problem, without seeing the other two's answers."
   },
   {
    "who": "Me, the gate",
@@ -27,6 +27,12 @@
   }
  ],
  "changed": [
+  {
+   "t": "17:02",
+   "at": "2026-11-30T17:02:44+03:00",
+   "title": "A fresh thinker started on real players",
+   "note": "You asked for it. It reads the code and today's measurements and proposes its own way to read notes over ringing sound."
+  },
   {
    "t": "17:01",
    "at": "2026-11-30T17:01:23+03:00",
@@ -68,12 +74,6 @@
    "at": "2026-11-30T15:24:06+03:00",
    "title": "Pairs is the rule for repeated strokes",
    "note": "You chose it: each course is two strings, hitting a string again stops it, the other rings on. It goes into the website's sound with ring 2."
-  },
-  {
-   "t": "15:11",
-   "at": "2026-11-30T15:11:40+03:00",
-   "title": "The three sounds are on this page itself",
-   "note": "They play straight from the website now, inside the question at the top."
   }
  ],
  "next": [
