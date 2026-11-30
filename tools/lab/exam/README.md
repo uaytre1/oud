@@ -66,3 +66,7 @@ ear", and so that "getting over the test won't work anymore". Before this, chang
    `node tools/lab/exam/strokes_print.mjs trace <audio> <trace.json>` (one analysis; run under `tools/lab/machine_lock.sh
    heavy`), then `... table <out.md> --traces <dir> --trem <dir> --twins <dir> <rec ...>` (truth: tremolo `<name>.json`
    strokes with soft true/false, twins' truth.json). Nothing in the analyzer changes.
+8. Where an upload's repeats come from (`tools/lab/exam/repeats_origin.py`, no analyzer change): `gaps` (each repeat's
+   gap to the note before, in 5.8 ms frames, against the clip's pulse), `tape-make` / `tape` (the first 20 s at speed
+   0.8 and 1.25: does a written note follow the tape?), `truth` (written notes on exact truth by true / false, repeat,
+   and unsure because of the name or the stroke; pairs under 50 ms with their detectors via `strokes_print.mjs detectors`).

@@ -10,6 +10,8 @@
 // or unsure, and its level (0-50 ms after) against the last true stroke's.
 // usage:
 //   node strokes_print.mjs trace <audio> <trace.json>       one analysis (heavy: run under tools/lab/machine_lock.sh heavy)
+//   node strokes_print.mjs detectors <audio> <t1,t2,...>     envelopes only (light): which detectors have a peak within
+//     30 ms of each time, as JSON {t: "complex+flux"}; used by repeats_origin.py for pairs of written notes under 50 ms
 //   node strokes_print.mjs table <out.md> --traces <dir> --trem <dir with <name>.wav/.json strokes> --twins <twins dir> <rec ...>
 //     (reads <traces>/<name>.trace.json for each tremolo file and <traces>/<rec>.trace.json with <twins>/<rec>/truth.json;
 //     the traces live apart because the test files are another builder's, read only)
@@ -148,7 +150,13 @@ function table(out, args) {
   fs.writeFileSync(out, o.join('\n') + '\n'); console.log(o.join('\n'));
 }
 
+function detectors(file, times) {
+  const b = execFileSync('ffmpeg', ['-v', 'error', '-nostdin', '-i', file, '-vn', '-ac', '1', '-ar', '22050', '-f', 'f32le', '-'], { maxBuffer: 1 << 30 });
+  const y = new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)), S = stages(envelopes(y).env, y.length / 22050);
+  console.log(JSON.stringify(Object.fromEntries(times.map((t) => [t, DETECTORS.filter(([k]) => near(S.det[k].mono, t)).map(([k]) => NAMES[k]).join('+') || 'none']))));
+}
 const [cmd, ...rest] = process.argv.slice(2);
 if (cmd === 'trace') trace(rest[0], rest[1]);
+else if (cmd === 'detectors') detectors(rest[0], rest[1].split(',').map(Number));
 else if (cmd === 'table') table(rest[0], rest.slice(1));
 else console.error('usage: strokes_print.mjs trace <audio> <trace.json> | table <out.md> --trem <dir> --twins <dir> <rec ...>');

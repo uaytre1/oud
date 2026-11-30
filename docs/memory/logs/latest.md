@@ -7,6 +7,19 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-30 [claude] Where upload 1's repeats come from (lead's job 1; lab tool, no app change)
+- `tools/lab/exam/repeats_origin.py` (README step 8) and `strokes_print.mjs detectors`. Results private in
+  Support/State/proof/repeats-origin/ (a-gaps.md, b-tape.md, c-truth.md).
+- a: repeats sit at fractions of each clip's own pulse (u1: 18-22 frames = half its 230 ms pulse, and 38-42 = the
+  pulse; u5 28-30 and 40-41; u6 13-18 and 27-30), not at one fixed frame count.
+- b (u1, u4, first 20 s at speeds 0.8 and 1.25): repeats follow the tape 74% (u1 68%, u4 83%), as often as the sure
+  non-repeats (77%; u1 68%, u4 86%). Fixed reading: u4 "in the sound", u1 in neither class (its control is 68% too).
+- c (exact truth, today's analyzer): false written notes made dev 1/2432, dry twins 0/1905, tremolos 0/219, ringing
+  test 0/62 (leveller 3/65); true repeats unsure mostly by the stroke (made dev 197 of 483, twins 289 of 623); a Listen
+  rule dropping unsure repeats would cost 231 / 369 true notes and remove 0 false ones there.
+- Not pushed: this session may not change worker-rules.md's "never push" (blocked as undermining oversight).
+- Next: the gate's word.
+
 ## 2026-11-30 [claude] The exam scorer pairs notes one to one (found by Codex)
 - `tools/lab/exam/score.mjs` `compare()`: true and written notes paired one to one in time order (most pairs within
   60 ms, then least total timing error; names scored after pairing; leftovers not on a bass pick are added on made
