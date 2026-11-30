@@ -286,7 +286,8 @@ timing once the owner sends a video of someone playing it.
    the strict Mirror gate and listen against the same source.
 
 ## 2. Create a song from an uploaded recording (owner, 2026-11-29: wants it as a feature; pilot v2 works on Mac, see the log 2026-11-29)
-**His plucks: live in Listen 2026-11-29.7.** CREPE and PESTO run in the browser in 2026-11-29.9. (see `docs/memory/songs-and-audio/upload-in-app.md`).
+**Owner: Claude (Fable) from 2026-11-30 (claimed: claude 2026-11-30).** Plan the owner agreed to, in order: (1) the exam (`tools/lab/exam/README.md`), built; (2) more right notes, one change at a time, each kept only if the exam's dev half goes up: pitch from the new sound at the pick (30.1's attack check fixed 4 notes of Four fingers), bass and melody picked together, a phrase check for lone jumps, soft missed picks only when all three witnesses agree, maqam and tuning tested on the made exam; (3) a stricter pluck bank and a Record my oud update so he can re-record weak positions easily, results sent by ntfy; (4) tremolo, parked (he is not sure of the approach); (5) a short "check these notes" screen for unsure notes. Target: 90%+ then 95% right on clean solo recordings.
+**His plucks: live in Listen 2026-11-29.7.** CREPE runs in the browser (PESTO removed in 2026-11-30.2). (see `docs/memory/songs-and-audio/upload-in-app.md`).
 **Built in the app 2026-11-29.5 (My songs, `docs/memory/songs-and-audio/upload-in-app.md`). Left: iPhone/iPad trial and maqam runner-up choice.**
 The Mac reference is `tools/lab/import_pilot.py`. The browser finds picks, maqam and tuning offline, then applies
 Three Witnesses to decide which notes to practise. The source audio stays in My songs for comparison.

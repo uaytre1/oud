@@ -16,6 +16,7 @@ Personal development tools stay available. Public launch ideas are saved in the 
 - The live site serves the instant loop, mic reconnect, Say notes and ringing-repeat fixes. You confirmed these fixes on your iPad.
 
 ## Recording, song and lesson update
+- **2026-11-30.2: the upload is back to the version your ear preferred ("original"), plus two fixes**: notes no longer drop an octave when a low string is still ringing, and an oud tuned a half step low is read in its real key (your video 2 is حب إيه, Bayati on ري). Next: a cheat-proof exam for note names, then more right notes, then a stricter pluck bank.
 - The importer preserves the tuning in both reported uploads and can name pitches the old build dropped. Both produced a playable browser draft. The exact answer key improved to 326/337. Private full-length examples are ready for review.
 - Local candidate .14 names all 12 checked notes in three passages from the owner's takes, with no extra playable notes there. The fast same-string take, longer finger exercises, and a physical iPhone check are still open. The live site is .13.
 - Uploads keep measured notes outside the estimated maqam and can split very fast notes when the audio supports both. The known phrase with mixed pitches improved from 22 to 25 matches out of 28.

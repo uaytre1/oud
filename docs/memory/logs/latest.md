@@ -7,6 +7,28 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-30 [claude] Upload analyzer back to 29.8 plus two fixes; the exam (build 2026-11-30.2)
+- Owner: "the system you built was nearly perfect, but the other AIs kind of ruined it ... check what they ruined"; on
+  notes-alone samples: "original sounded better ... new sounds the worst on all, there is added or missed notes";
+  "from now on you take on everything"; "a reliable way of knowing the notes right, the notes added, and notes missed".
+- Found: 29.8 and 30.1 are equal on the approved charts (80.4% / 80.7% exact names); the gate cannot tell them apart
+  (octave and neighbour count as right); 30.1 changed 7-67 names and dropped 1-6 picks per clip. The Mac pipeline was
+  never changed (same 113 notes on the first pilot as on 11-29). Earlier "perfect" samples had the real recording
+  under the notes. Private: Support/State/review/2026-11-30-claude-compare/Findings.md.
+- Changed: `js/upload-analyze.js` = 29.8 + octave rule + half-step tuning rule + 30.1's extra keys (first section of
+  `docs/memory/songs-and-audio/upload-in-app.md`); PESTO removed (js, media, export tool, licence link, sw.js);
+  `js/upload-worker.js`, `tools/lab/analyze_recording.mjs`; new `tools/lab/exam/` (charts.mjs, make_exam.py,
+  score.mjs, README.md) and `tools/lab/oud/audit_plucks.py`. `index.html`: one licence line removed. The other
+  Claude's local commit c38b0e3 was kept as docs only (its analyzer change is superseded). No song data touched.
+- Tested: approved charts 85.1% (313/368; octave 35 -> 18); exact key 321/337; Chromium upload of both owner MP4s (192
+  and 263 notes, video 2 = Bayati on ري) and of the three pilots (starts 100 / 98.9 / 99.7%, maqam 3/3, no errors);
+  Slowly on the song made from video 2: 71/71 x3; regression 3x each: حب إيه Player 4 26/26,
+  حب من تحب Player 1 MAIN=on 63/63 (the Simple test is no longer valid: 30.1 hid that version, the test opens another
+  one and stops at 28/63 every time, before and after this change); guided offline and offline update PASS.
+  `tools/lab/upload_movie_test.cjs` not run (needs its two fixture files).
+- NOT tested: his iPhone; the exam's first full score (next step).
+- Next: `node tools/lab/exam/score.mjs ../Support/State/exam dev` for the baseline, then TODO.md section 2 in order.
+
 ## 2026-11-30 [codex] Preserved missing upload pitches (2026-11-30.1)
 - Exact key 321/337 → 326/337. Four fingers 20/20 and Hob Eih 39/43. The 36 takes scored 101/132 and pilot starts and maqam stayed the same. New attack and rapid-pair checks use the same recording and its tuning.
 - The two reported full videos imported in Chromium online and offline and played their generated drafts. Browser acoustic matches 180/192 and 243/261. Some pitches still need reviewing. Physical iPhone untested.

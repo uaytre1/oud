@@ -4,12 +4,10 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-11-30.1
-- The importer represents C-sharp and the quarter tones around D, so it can keep previously dropped notes at the recording's tuning. A separate attack check can correct a wrong name or split a close pair.
-- The upload analyzer limits tuning correction and rechecks unsupported very low notes before labeling them an octave up.
-- Uploads can keep an acoustic pitch outside the estimated maqam and separate a very fast pair that was read as one note. Held-out solo, repeat and echo charts stayed stable in local tests.
-- Uploads leave a pick unnamed when both pitch checks disagree and the written pitch lacks attack evidence. The pick time stays in the draft. This clean-pitch work comes before upload-only noise and singing detection.
-- Both recording paths check repeated same-pitch plucks against the recording. Upload is at the top of Songs and **Check with your recording** compares the draft with its source. The Mac catalog launcher creates a private strict Mirror review.
+## Current Build 2026-11-30.2
+- **Upload analyzer = build 29.8 again plus two fixes** (octave rule, half-step tuning rule), owned by Claude (Fable). The 29.9-30.1 changes (PESTO, re-checks, recovered and unnamed picks, tuning limit) were removed: equal on the approved charts, worse to the owner's ear. Read the first section of `docs/memory/songs-and-audio/upload-in-app.md`.
+- **Changes to the analyzer are judged by the exam** (`tools/lab/exam/README.md`: exact note names, added and missed, a sealed half), then by the owner's ear on notes-alone samples. Not by the gate, not by agreement with the Mac.
+- Upload is at the top of Songs and **Check with your recording** compares the draft with its source. The Mac catalog launcher creates a private strict Mirror review.
 - Listen plays his own plucks (`js/plucks.js`, bank in `media/plucks/`) for made songs and versions without a My oud file. Not heard by him yet.
 - New: My songs. Songs tab → "Make a song from a recording": the phone finds picks, maqam and notes (Three Witnesses), saves the song. Tested in Chromium on 3 recordings (starts 99-100% vs the Mac, same maqam); not on his iPhone yet. `docs/memory/songs-and-audio/upload-in-app.md`.
 - Learning Path recommends one next exercise. Today’s Lesson adapts practice to recent scores and the chosen song. Join these lines, offline practice, and the easier-to-reach Loop and Options controls are available.

@@ -12,6 +12,7 @@ One line each: what was decided or rejected, the date, why, and where the eviden
 Don't reopen a line without new evidence; if you do, add a new dated line below it instead of editing it.
 
 ## Product
+- 2026-11-30: **Upload analyzer changes are judged by the exam (`tools/lab/exam/README.md`: exact note names, added and missed notes, a sealed half) and then by the owner's ear on notes-alone samples, never by the gate or by agreement with the Mac.** Rejected: builds 29.9-30.1 (PESTO voter, pitch re-checks, recovered picks, unnamed picks, C# reading of a half-step-low oud): equal to 29.8 on the approved charts (80.7% vs 80.4%), and the owner heard them as worse on every clip. 2026-11-30.2 is 29.8 plus the octave rule and the half-step tuning rule (85.1%). One owner of `js/upload-analyze.js`: Claude (Fable).
 - 2026-11-29: **Keep Oud Coach in personal development.** Recording-to-song accuracy comes first, followed by
   clearer controls and a guided first win. Keep the owner's tools. The private planning notes hold the audit fixes,
   quarter-tone and sharing ideas, Arabic, identity, beta, and pricing for a later launch decision.

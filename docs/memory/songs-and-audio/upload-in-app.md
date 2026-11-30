@@ -8,6 +8,28 @@ Owner: "user uploads a file of oud playing, then it analyzes it and gets the plu
 computer generated out of the plucks library and it saves it in users songs"; "it should also detect what maqam it is";
 "doesn't matter if there is a loading screen or takes a couple of mins"; "it needs to be accurate though and consistent".
 
+## READ THIS FIRST: what the analyzer is today (build 2026-11-30.2, Claude Fable; owner: "from now on you take on everything")
+- **The analyzer is 29.8 again plus two fixes.** Everything from 29.9 to 30.1 below (PESTO, re-checks, recovered fast and
+  repeated picks, unnamed picks, tuning limit, string-6 rule) was taken out of `js/upload-analyze.js`. Measured against
+  the approved charts of the real recordings (368 notes, exact name): 29.8 80.4% right, 30.1 80.7%, so nine rounds of
+  changes gained nothing, while changing 7-67 note names and dropping 1-6 picks per clip. The owner's ear on notes-alone
+  samples (same computer oud, same clips): "original sounded better ... new sounds the worst on all, there is added or
+  missed notes in them". The gate could not see it: it accepts an octave or a neighbour as right.
+- **Fix 1, octave** (fable-method.md section 4 step 4): a name under ري (50) stays only if its fundamental or its 3rd
+  harmonic rises 5 dB at the pick; else the low string was only still ringing and the note is an octave up.
+- **Fix 2, half-step tuning**: best fit on an unusual tonic (دو#, مي♭, مي, فا#, لا♭, سي) with |offset| <= 0.25 and a
+  usual tonic (دو ري فا صول لا سي♭) a half step away -> that tonic with a one-half-step tuning. Owner's video 2 = حب إيه
+  on an oud a half step low: was "Bayati on دو#", now Bayati on ري, -0.91, opening سي دو لا صول ري فا قرار فا.. as he hears it.
+- Kept from 30.1: the six extra keys in `js/notes.js` (video 1 is Bayati on دو and needs ري half-flat), movie audio
+  extraction, the upload screen, required CREPE weights. Voters: pyin, harmonic template, sieve, CREPE tiny.
+- Numbers: approved charts 85.1% right (octave errors 35 -> 18); clean exact key 321/337 (30.1 had 326: its "new attack"
+  check fixed 4 notes of Four fingers, not ported yet); videos gate 95% / 92%; in Chromium both MP4s import (192 and
+  263 notes), pilots 100 / 98.9 / 99.7% starts; Slowly on the song made from video 2: 71/71 x3.
+- **How changes are judged from now on:** `tools/lab/exam/README.md` (exact names, added and missed counted, a sealed
+  half). Not the gate, not "same as the Mac".
+- Comparison data, samples and scripts (private): Support/State/review/2026-11-30-claude-compare/Findings.md.
+- Still wrong (approved charts): 18 octave (bass and melody picked together), 15 other note, 22 missed.
+
 ## How it works (all on the phone, nothing is uploaded)
 - `#/upload` (Songs tab → "Make a song from a recording"): pick a video or audio file (first 5 minutes are used).
 - `js/my-songs.js`: decodes with Web Audio at 44.1 kHz, resamples to 16 / 22.05 / 32 / 44.1 kHz, runs the analysis in a
@@ -53,13 +75,13 @@ Note names the same as the Mac's: 95.6% / 89.6% / 80.4% (was 91 / 85 / 73) in Ch
 "Upload 1" (the Mac-made song of Video 1) was removed at the owner's request: made songs replace it.
 
 ## PESTO in the browser (build 2026-11-29.9)
-- PESTO's `mir-1k_g7` model in `js/pesto.js` runs on-device alongside CREPE. The release uses one PESTO frame in the
+- PESTO's `mir-1k_g7` model in js/pesto.js (removed in 2026-11-30.2) runs on-device alongside CREPE. The release uses one PESTO frame in the
   middle of the post-pick window where the vote is unsettled. The same pitch models are required online and offline,
   so a missing model returns an error instead of silently saving a chart from fewer voters.
 - The PESTO vote counts as much as the other Mac pitch voters. Where this can change the result, the harmonic sieve
   gets a quarter vote to break ties. The equal-weight five-voter experiment hurt pitch agreement on the original
   22-second clip. The separate Three Witnesses rule still verifies the notes used in lessons.
-- `tools/lab/export_pesto.py` builds the shipped weights from pesto-pitch 2.0.1. The LGPL code, asset notices and
+- tools/lab/export_pesto.py (removed in 2026-11-30.2) built the shipped weights from pesto-pitch 2.0.1. The LGPL code, asset notices and
   license copies ship with the app. The files are cached by the service worker.
 - The Mac pipeline is a parity reference. The independent acoustic gate can still flag low-confidence names in a
   generated chart. The original recording remains available in Real player for review.

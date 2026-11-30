@@ -4,7 +4,6 @@ import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { analyze } from '../../js/upload-analyze.js';
-import { pestoModel } from '../../js/pesto.js';
 import { NOTES } from '../../js/notes.js';
 
 const floatPCM = bytes => new Float32Array(bytes.buffer, bytes.byteOffset, bytes.length / 4);
@@ -15,8 +14,7 @@ export function analyzeRecording(file, progress) {
   ], { maxBuffer: 1 << 30 }));
   const weights = name => floatPCM(fs.readFileSync(new URL('../../media/' + name, import.meta.url)));
   const crepe = weights('crepe-tiny.bin');
-  const pesto = pestoModel(weights('pesto/cqt.bin'), weights('pesto/model.bin'));
-  return analyze(decode(22050), decode(32000), decode(44100), NOTES, progress, { y16: decode(16000), crepe, pesto });
+  return analyze(decode(22050), decode(32000), decode(44100), NOTES, progress, { y16: decode(16000), crepe });
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

@@ -1,0 +1,52 @@
+# The made part of the exam (step 2 of tools/lab/exam/README.md): recordings whose every note is known, because we
+# render them ourselves from the owner's pluck bank. Harder than a clean render on purpose: strings ring until the same
+# string is plucked again, the oud is tuned off (0, -0.91, -0.48, +0.27, -0.2 half steps), the tempo varies, some
+# melody notes are picked together with the open string an octave under them (the answer is the melody note), plucks
+# differ in loudness, and the result gets a phone-like low cut and a little noise.
+# usage: python make_exam.py <charts.json> <bank dir> <low-fa.wav> <out dir>     (audio stays private, never in git)
+import sys, json, zlib, numpy as np, soundfile as sf, librosa
+from scipy import signal
+charts, bank_dir, lowfa, out = sys.argv[1:5]
+bank, rate = sf.read(bank_dir + '/plucks.wav'); bank = bank if bank.ndim == 1 else bank[:, 0]
+S = json.load(open(bank_dir + '/plucks.json'))['samples']; LOWEST = min(r['pitch'] for r in S)
+lf, lr = sf.read(lowfa); lf = lf if lf.ndim == 1 else lf[:, 0]; lf = librosa.resample(lf, orig_sr=lr, target_sr=rate) if lr != rate else lf
+lf = lf * S[0]['weighted_rms'] / (np.sqrt(np.mean(lf[:int(.2 * rate)] ** 2)) + 1e-9)
+OFFSETS = [0.0, -0.91, -0.48, 0.27, -0.2]; BASS = {57: (45, 4), 62: (50, 3)}; LEAD = 0.6
+def pluck(m, string, cnt):
+    if m < LOWEST - 2: return lf, 41.0
+    r = min(S, key=lambda r: (abs(r['pitch'] - m) > 2.5, r['course'] != string, abs(r['pitch'] - m)))
+    k = (r['pitch'], r['course']); pool = [q for q in S if (q['pitch'], q['course']) == k]
+    r = pool[cnt.get(k, 0) % len(pool)]; cnt[k] = cnt.get(k, 0) + 1
+    return bank[r['offset']:r['offset'] + r['frames']], r['pitch']
+manifest = []
+for c in json.load(open(charts))['made']:
+    for variant in (0, 1):
+        seed = zlib.crc32(f"{c['id']}#{variant}".encode()); rng = np.random.default_rng(seed)
+        off = OFFSETS[seed % len(OFFSETS)] if variant else 0.0; tempo = 1.0 if not variant else float(rng.uniform(0.85, 1.2))
+        ev = []                                                    # (t, midi, string, gain, answer?)
+        for n in c['notes']:
+            t = LEAD + n['t'] / tempo; g = float(10 ** (rng.uniform(-3, 3) / 20)) if variant else 1.0
+            ev.append([t, n['midi'], n['string'], g, n['key']])
+            if variant and round(n['midi']) in BASS and n['midi'] == round(n['midi']) and rng.random() < 0.2:
+                bm, bs = BASS[round(n['midi'])]; ev.append([t + float(rng.uniform(-0.004, 0.004)), bm, bs, g, None])
+        ev.sort(key=lambda e: e[0]); starts = [int(e[0] * rate) for e in ev]; nxt = {}; choke = [None] * len(ev)
+        for i in reversed(range(len(ev))): s = ev[i][2]; choke[i] = nxt.get(s); nxt[s] = starts[i]
+        mix = np.zeros(starts[-1] + 5 * rate); cnt = {}; tail = 0
+        for (t, m, string, g, key), a, ck in zip(ev, starts, choke):
+            clip, src = pluck(m, string, cnt); tgt = m + off
+            if abs(tgt - src) > 0.02: clip = librosa.resample(clip, orig_sr=rate, target_sr=rate * 2 ** ((src - tgt) / 12))
+            clip = clip * g
+            if ck is not None and len(clip) > ck - a:
+                e = ck - a; st = min(len(clip), e + int(.015 * rate)); clip = clip[:st].copy(); clip[e:] *= np.linspace(1, 0, st - e)
+            mix[a:a + len(clip)] += clip; tail = max(tail, a + len(clip))
+        mix = mix[:min(len(mix), tail + int(.1 * rate))]; mix *= min(1, .8 / np.abs(mix).max())
+        if variant:                                                # phone-like: low cut and a noise floor 45 dB under the peak
+            mix = signal.sosfilt(signal.butter(2, 130, 'highpass', fs=rate, output='sos'), mix)
+            mix = mix + rng.normal(0, 10 ** (-45 / 20) * 0.8 / 3, len(mix))
+        name = f"{c['id']}__v{variant}"; sf.write(f'{out}/{name}.wav', mix, rate, subtype='PCM_16')
+        manifest.append({'id': name, 'kind': 'made', 'audio': name + '.wav', 'offset': off, 'tempo': round(tempo, 3), 'maqam': c['maqam'],
+                         'set': 'sealed' if zlib.crc32(c['id'].encode()) % 2 else 'dev',
+                         'notes': [{'t': round(e[0], 3), 'key': e[4], 'midi': e[1]} for e in ev if e[4]],
+                         'bass': [round(e[0], 3) for e in ev if not e[4]]})
+json.dump(manifest, open(out + '/made.json', 'w')); n = sum(len(m['notes']) for m in manifest)
+print(len(manifest), 'recordings,', n, 'notes; dev', sum(len(m['notes']) for m in manifest if m['set'] == 'dev'), 'sealed', sum(len(m['notes']) for m in manifest if m['set'] == 'sealed'), '; with bass under the melody:', sum(len(m['bass']) for m in manifest))
