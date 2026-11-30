@@ -1,53 +1,44 @@
 {
- "updated": "2026-11-30T15:38:54+03:00",
- "build": "2026-11-30.10",
- "headline": "Ring 2 and your pairs rule are being put into the website. The planted-notes test failed its honesty check and is being redone.",
- "sub": "Build .10 is live. Nothing goes live until it is checked on recordings the fix never saw.",
- "needs_you": [
-  {
-   "id": "songsound",
-   "what": "Two real songs with pairs, ring 2 and accents: how is the sound?",
-   "why": "Upload 5 and upload 3, first 20 seconds, your plucks only. The notes are today's, with their mistakes (fast strokes missing in upload 3). Judge the sound: does it flow like someone playing?",
-   "options": [
-    "Yes, this sound",
-    "Better, not there yet",
-    "No"
-   ],
-   "sounds": [
-    {
-     "name": "samples/1.mp3",
-     "label": "Upload 5"
-    },
-    {
-     "name": "samples/2.mp3",
-     "label": "Upload 3"
-    }
-   ]
-  }
- ],
+ "updated": "2026-11-30T16:59:38+03:00",
+ "build": "2026-11-30.11",
+ "headline": "Ring 2 is live on the website (build .11). Your pairs rule is being added next. Two naming fixes for real players were tested and thrown away.",
+ "sub": "Work paused for about an hour this afternoon and is running again.",
+ "needs_you": [],
  "now": [
   {
    "who": "First builder",
    "state": "working",
-   "what": "Ring 2 for the website is written and in its tests. Your pairs rule goes into the same change."
+   "what": "Adding your pairs rule to the website's sound (build .12)."
   },
   {
    "who": "Second builder",
    "state": "working",
-   "what": "Reading every recording and take you gave with today's build (the 'before' table). Then the hard fast-stroke test."
+   "what": "Still reading every recording and take with today's build for the 'before' table."
   },
   {
    "who": "Thinker and critic",
-   "state": "idle",
-   "what": "Their fast-stroke design is agreed and waiting for its test. Next round when results are in."
+   "state": "working",
+   "what": "Each wrote why real players fail and how to fix it. I am reading both now."
   },
   {
    "who": "Me, the gate",
    "state": "working",
-   "what": "Pushed build .10. Watching the planted-notes test and the stroke test."
+   "what": "Tested two naming fixes myself. Reading the thinkers' answers, then choosing the next fix for real players."
   }
  ],
  "changed": [
+  {
+   "t": "16:59",
+   "at": "2026-11-30T16:59:38+03:00",
+   "title": "Two naming fixes tested on notes with known answers, both thrown away",
+   "note": "Following the finger changed nothing. Trusting the reader of new sound over the ringing note fixed 5 notes and broke 13. The cause is confirmed though: the app often reads the note that is still ringing."
+  },
+  {
+   "t": "16:59",
+   "at": "2026-11-30T16:59:38+03:00",
+   "title": "Build .11 is live: ring 2 on the website",
+   "note": "Listen now plays your plucks with the open strings answering. Tap Tap to update. Pairs comes in the next build."
+  },
   {
    "t": "15:38",
    "at": "2026-11-30T15:38:54+03:00",
@@ -83,18 +74,6 @@
    "at": "2026-11-30T15:10:16+03:00",
    "title": "The sounds are inside the question card now",
    "note": "Play 1, 2 and 3 right in the card, then choose."
-  },
-  {
-   "t": "15:07",
-   "at": "2026-11-30T15:07:53+03:00",
-   "title": "Your rule for the two strings of a pair is rendered",
-   "note": "Sample 3 in our conversation: hitting a string again stops it, the other string of the pair rings on, string 6 is single."
-  },
-  {
-   "t": "15:04",
-   "at": "2026-11-30T15:04:53+03:00",
-   "title": "Samples now play on this page",
-   "note": "Sound samples I make appear in our conversation with a play button (for 3 hours each)."
   }
  ],
  "next": [
@@ -154,6 +133,10 @@
   }
  ],
  "done": [
+  {
+   "title": "Ring 2 on the website",
+   "note": "The open strings answer every note. Build .11."
+  },
   {
    "title": "The sound of a tremolo",
    "note": "Pairs, chosen by your ear: down, up, down, up on the two strings of a course."
