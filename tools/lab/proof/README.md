@@ -19,5 +19,17 @@ Nothing from a recording goes into git; only these tools do.
 | `note_measures.mjs`, `planted_sorter.py` | Honesty check (b): the analyzer's own numbers per written note, and whether a simple sorter can tell planted notes from real ones. |
 | `library.py` | The library run: every recording we hold (his takes, his videos and uploads, the players' recordings, the pilots) read by one build, one private table per build, cached by the analyzer's hash, lined up build against build. |
 
+| `twin.py`, `twin_score.py` | Twins (the real exam): what the analyzer wrote for a real recording, rendered with the owner's sound (render_import2, ring 2 + pairs, --dyn) at its tuning, levelled to the original's fall after a pick, over a bed; `twin_score.py make|analyze|measure|score`. Two limits (the critic): a twin holds only the strokes the analyzer wrote, so its missed share is a floor; its names are true by decree, so its name score is a ceiling. |
+| `twin_ladder.py` | The ladder: the same twin truth in six steps (a dry, b dry + dyn, c ring 2 + pairs, d + the twin's compressor, e + bed = the twin, f the bed alone) to find which part makes added and missed notes. |
+
+**Where the twin and ladder files are** (private, `Support/State/proof/twins/<name>/`, names ex19, ex26, ex34, ex37, ex41,
+pilot-auto for the ladder): the truth (the notes played: t = pick time in s, key, sounding midi, level) is `truth.json`;
+the twin is `twin.wav` with its analyzer result `twin.result.json`; the ladder steps are `ladder/<a|b|c|d|f>.wav` with
+`ladder/<step>.result.json` (step e = `twin.wav`). Step a is the dry render: no ring, no accents, no bed, no compressor.
+Score any result against the truth (found within 40 ms one to one; named right within 30 cents after the result's
+tuning; octave; other; missed; added), from the repo root with Support/Tools/python-oud:
+`python -c "import sys,json; sys.path.insert(0,'tools/lab/proof'); import twin_score as T; r,a=T.score_twin(json.load(open(sys.argv[1])),json.load(open(sys.argv[2]))); print(len(r),{k:sum(x['name']==k for x in r) for k in ('right','octave','other','missed')},'added',a)" <truth.json> <result.json>`
+(`r` also carries each note's gap class `cls`, e.g. '<120 ms').
+
 Heavy jobs go through `tools/lab/machine_lock.sh heavy ...`, one recording or copy per call (the shared Mac).
 Python with numpy, librosa and scikit-learn (Support/Tools/python-oud).
