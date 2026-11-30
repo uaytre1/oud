@@ -333,6 +333,28 @@ all: notes written, share sure, share where the readers disagree about the name,
 exam score where a chart exists, and how many notes changed against the build before. A build is compared with the one
 before on the whole library, not on a few clips. Second builder, with B1's scorer.
 
+**Changes to the plan after asking the team (2026-11-30; the owner asked each of them for a view; gate's choices):**
+- Order of A: A2 (octave guards), A4 (key-shift guard), then the sound (D), and A3 (the floating comb) only AFTER the
+  planted exam exists: made notes are copies of one pluck, so the made exam cannot show what A3 does (critic; the
+  thinker and the first builder say the same from their sides).
+- The library run's first table ("before") and the planted exam come before any more naming change is kept.
+- A sealed set of real recordings: the third of the recordings the second builder holds out, never looked at by a
+  builder beyond totals; the gate counts how often the sealed parts are run.
+- What "95 in 100" is measured on is fixed: the sealed made score, and the planted score on the sealed real recordings.
+- The four recordings read badly as a whole (66-79% of names disputed): looked at first; a plain "key not read"
+  verdict and a label for the kind of recording instead of names nobody can trust.
+- New A step (critic): a low-comb guard in the sieve (a candidate that matches only even multiples, or only multiples
+  of three, loses to the higher note); first its table of steps on the real recordings.
+- Fast strokes, two new ideas to test on planted tremolos and the made tremolo drill with the same pass marks as the
+  failed pulse: a note that does not fade is being struck again (thinker); the phase of a note's own partials jumps
+  at each stroke even when the level hardly moves (critic). Until one works, a fast stretch is marked as not counted.
+- Teaching (B4) is the step most likely to fail (both minds): tried only after the exam of the exam; fallback: fixed
+  rules with each recording's own bars.
+- Speed (first builder): results cached by stage, so a naming-only change is measured in minutes, not an hour.
+- A stable Slowly test on a made song (the one from video 2 is flaky on every build).
+- One test that the Mac's Python tools and the app's JS give the same numbers on three files; a time budget on his
+  iPhone (a 3-minute video read in 2 minutes), checked by "Check my phone".
+
 **Owner: Claude (Fable) from 2026-11-30 (claimed: claude 2026-11-30).** Plan the owner agreed to, in order: (1) the exam (`tools/lab/exam/README.md`), built; (2) more right notes, one change at a time, each kept only if the exam's dev half goes up: pitch from the new sound at the pick (30.1's attack check fixed 4 notes of Four fingers), bass and melody picked together, a phrase check for lone jumps, soft missed picks only when all three witnesses agree, maqam and tuning tested on the made exam; (3) a stricter pluck bank and a Record my oud update so he can re-record weak positions easily, results sent by ntfy; (4) tremolo, parked (he is not sure of the approach); (5) a short "check these notes" screen for unsure notes. Target: 90%+ then 95% right on clean solo recordings.
 Owner 2026-11-30 on the samples: smooth joins yes; the player's-loudness version no ("more muted"); unsure notes are real notes and stay. (9) **Song sense** (`docs/memory/songs-and-audio/song-sense.md`): understand what makes it the song (main notes, decorations, phrases), so roles do not depend on his ear; design done, an Opus worker builds it under Fable's review. (10) The exam's real part leans on the app's charts, which he calls decent, not perfect: the made recordings stay the main measure, and his Record my oud test phrases become the real-playing answer key when he records them.
 Added by the owner 2026-11-30: (6) played, not cut: how the plucks are joined (`tools/lab/oud/render_import2.py` samples sent; then `js/plucks.js`); study how real players' notes overlap; (7) strings 5 and 6 depend on the player's tuning; (8) video 2 seconds 7-11 still sounds wrong to him: see upload-in-app.md, waits for his ear on three variants. First exam score: the key and tuning reading is the first fix (made 76.9%, real 83.8%, takes 49.1% right).

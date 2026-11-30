@@ -7,6 +7,22 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-30 [claude] The team's views on the plan (asked by the owner), and what the gate took from them
+- Asked: the thinker, the critic, both builders (the second answers after its running job). Three answered.
+- All three: the planted exam and the library run's "before" table come before the floating comb (A3); A2 and A4
+  first. Critic's reason: made notes are copies of one pluck, so the made exam cannot show A3's gain.
+- Critic: the four recordings bad as a whole are the key or the tuning read wrong, by its estimate near half of all
+  the disagreement; add a "key not read" verdict; a low-comb guard in the sieve for the octave below; fast strokes by
+  the phase of the note's own partials; Python against JS parity; what 95 is measured on; count sealed runs; a naming
+  change must leave every pick time identical over the whole library.
+- Thinker: a sealed set of real recordings; a label for the kind of recording; a time budget on his iPhone; fast
+  stretches marked "not counted" until they work; tremolo as a note that does not fade; a new name means a stroke.
+- First builder: A5 (names outside the maqam) is the one harder than it looks; the combs may keep the plucks' hiss
+  alive; a full dev re-analysis takes 50-60 minutes per change, a stage cache would make naming changes minutes; a
+  stable made-song Slowly test is missing.
+- Taken into the plan (TODO.md, "Changes to the plan after asking the team"). Both minds name the teaching step (B4)
+  as the likeliest to fail.
+
 ## 2026-11-30 [claude] Gate: the plan written and started; ring 2 chosen; the pulse failed its tests and is dropped
 - Owner: build both extra systems (the proof of real notes and the flow of the song), teach it on real recordings and
   to identify songs, fix the strict system's agreement, record it as a plan and start it; "ring 2 ... two sounds
