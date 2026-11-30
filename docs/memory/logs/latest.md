@@ -23,6 +23,20 @@ another agent's entry; add a correction line. Keep entries short; older entries 
 - NOT tested: his iPhone; the sealed half (the gate runs it).
 - Next: the gate decides the push; then the stage cache, the realistic made exam (r1-r4), A2, A4.
 
+## 2026-11-30 [claude] Live board: sounds inside the question card, hosted on the site at his request
+- From the board: he tapped an answer before listening ("wait I didn't hear it"), then "I can't hear them here, put
+  them here and make me choose again", then "put them in the website here so I hear it". The ntfy attachments in the
+  conversation did not play for him (cause not known: his page may have been the older one).
+- Done: an answered card has "Change my answer"; a card can carry sounds (`dash_update.py needs-sounds`), and a name
+  with a slash is a file on the site. Three listening slots `dash/samples/1.mp3 .. 3.mp3` (80 kbit mono; a fourth
+  is allow-listed) hold the tremolo three ways, rendered only from his pluck bank that is already on the site;
+  allow-listed in `tools/check_docs.py` with that limit written next to it (never a player's recording, never a
+  take). The page reloads itself when `dash/status.json` asks for a newer page number (`dash_update.py page <n>`); the
+  ntfy link carries `?v=<n>` so a phone does not show a cached page.
+- Tested: Chromium at phone size on a throwaway channel (two players in the card, 14.2 s read, answer, change the
+  answer); the live site serves the samples as audio. NOT known: whether they play on his iPhone; he will say.
+- Open: his pick between the three tremolo joins (card "tremolo-c").
+
 ## 2026-11-30 [claude] Owner from the board: the two strings of a pair in a tremolo; samples now play on the board
 - His message (15:02): a course has two strings; in a tremolo the hand goes down then up; the string struck first
   keeps ringing while the other is struck, "the ring of the first barely gets affected", and that is the ringing he
