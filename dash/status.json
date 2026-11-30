@@ -1,8 +1,8 @@
 {
- "updated": "2026-11-30T17:57:23+03:00",
+ "updated": "2026-11-30T18:01:46+03:00",
  "build": "2026-11-30.12",
- "headline": "Still no solution for real players. Two new ideas were tested today and both failed; the work goes on.",
- "sub": "Your ear on the tremolo sample: both wrong. Checked at 17:51.",
+ "headline": "A first good sign for fast strokes: a new measure tells a real stroke from a wobbling string on your own oud. Now it faces the full test.",
+ "sub": "Not a solution yet. Names: a new idea is under test too. Checked at 18:01.",
  "needs_you": [
   {
    "id": "originals",
@@ -51,15 +51,26 @@
   {
    "who": "Gate (Fable)",
    "state": "working",
-   "what": "Giving the thinkers the new numbers and asking for the next idea; the twins exam is still running"
+   "what": "Testing a naming change on notes with exact truth; waiting for the builders' two measurements"
   },
   {
    "who": "Thinker and critic",
    "state": "thinking",
    "what": "Both asked for a way to tell a soft fast stroke from a ringing string; both builders measuring where strokes are lost"
+  },
+  {
+   "who": "Fresh thinker (Fable)",
+   "state": "working",
+   "what": "Running the new stroke measure through the tremolo test and the slow-songs test, same fixed marks"
   }
  ],
  "changed": [
+  {
+   "t": "18:01",
+   "at": "2026-11-30T18:01:46+03:00",
+   "title": "A stroke measure that a wobbling string cannot fake",
+   "note": "The sound minus itself one wave earlier: your ringing strings almost vanish (14 dB down on your 62 plucks), a new stroke stays. As loud as the ringing: 9 in 10 found, no false alarm in 80 seconds. Softer than the ringing: about half. Full test running."
+  },
   {
    "t": "17:51",
    "at": "2026-11-30T17:51:20+03:00",
@@ -101,12 +112,6 @@
    "at": "2026-11-30T17:05:02+03:00",
    "title": "Build .12 is live: pairs on the website",
    "note": "Listen now plays repeated strokes your way: two strings per course, down then up, with the open strings answering. Tap Tap to update."
-  },
-  {
-   "t": "17:02",
-   "at": "2026-11-30T17:02:44+03:00",
-   "title": "A fresh thinker started on real players",
-   "note": "You asked for it. It reads the code and today's measurements and proposes its own way to read notes over ringing sound."
   }
  ],
  "next": [
@@ -226,6 +231,30 @@
    "role": "Fable, decides and checks",
    "score": 3.5,
    "why": "Caught the faulty exam and kept bad changes out. But four mistakes of my own today: a wrong test run, a wrong claim about late plucks, guessed clock times, and a rule that made the builders block each other."
+  },
+  {
+   "who": "Critic (Fable)",
+   "score": 5.0,
+   "why": "Predicted where the soft strokes die, admitted why its own design failed, and gave the idea that passed its first test",
+   "role": ""
+  },
+  {
+   "who": "Thinker (Fable)",
+   "score": 4.0,
+   "why": "Good physics (a stroke hits one string, in all partials at once), free test material found; its first stroke design failed today",
+   "role": ""
+  },
+  {
+   "who": "Fresh thinker (Fable)",
+   "score": 4.0,
+   "why": "Withdrew its own idea on the numbers and came back with a naming change that beats ours on its prototype",
+   "role": ""
+  },
+  {
+   "who": "Second builder (Opus)",
+   "score": 3.0,
+   "why": "Built the twins and the kill test fast and honestly, but held the machine from everyone and ran the sealed half without asking",
+   "role": ""
   }
  ],
  "team_note": "Rated by the gate from what each one delivered today, not from mood. Tell me if you see it differently and I change it.",
