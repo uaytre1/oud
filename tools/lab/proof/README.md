@@ -31,5 +31,9 @@ tuning; octave; other; missed; added), from the repo root with Support/Tools/pyt
 `python -c "import sys,json; sys.path.insert(0,'tools/lab/proof'); import twin_score as T; r,a=T.score_twin(json.load(open(sys.argv[1])),json.load(open(sys.argv[2]))); print(len(r),{k:sum(x['name']==k for x in r) for k in ('right','octave','other','missed')},'added',a)" <truth.json> <result.json>`
 (`r` also carries each note's gap class `cls`, e.g. '<120 ms').
 
+| `pulse_lock.py` | Lead job 2a: are same-name repeats locked to the player's rhythm (stored readings only; pulse and repeat imported from `tools/lab/exam/repeats_origin.py`). |
+| `stroke_levels.py` | Lead job 2b: each written stroke's level 5-80 ms after its pick against the clip's median, the spread, odd against even strokes in fast same-name runs, and the share that cannot be parted from the ring. |
+| `samples.py`, `samples_render.cjs` | Before / after samples for the owner's ear: his four test videos and upload 1, 20 s each, notes alone with the app's own `js/plucks.js` (a pinned clean copy of the live commit, rendered in a browser), next to the original. After a change that passes its marks: `python tools/lab/proof/samples.py after --analyzer <dir or commit>` (repo root, Support/Tools/python-oud); `check` runs the checks. Audio private (Support/State/review/2026-11-30-four-videos/). |
+
 Heavy jobs go through `tools/lab/machine_lock.sh heavy ...`, one recording or copy per call (the shared Mac).
 Python with numpy, librosa and scikit-learn (Support/Tools/python-oud).
