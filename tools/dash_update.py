@@ -11,7 +11,8 @@
 #   dash_update.py done "<title>" "<note>"               (goes on top)
 #   dash_update.py next "<title>" "<note>" [position]    (position from 1; default: at the end)
 #   dash_update.py next-drop "<title starts with>"
-#   dash_update.py needs "<what>" "<why>"   |   dash_update.py needs-clear
+#   dash_update.py needs <id> "<what>" "<why, the explanation he decides on>" ["<option 1>" "<option 2>" ...]   (the first option is the gate's pick)
+#   dash_update.py needs-drop <id>   |   dash_update.py needs-clear
 #   dash_update.py number "<label>" "<now>" "<unit>" "<was ...>" <percent for the bar>
 #   dash_update.py rate "<who>" <score 0-5> "<why, one or two short sentences>" ["<role>"]   (the gate rates; evidence, not mood)
 #   dash_update.py build <build>
@@ -35,7 +36,8 @@ for op, *a in ops:
     elif op == 'done': S['done'].insert(0, {'title': a[0], 'note': a[1]})
     elif op == 'next': S['next'].insert(int(a[2]) - 1 if len(a) > 2 else len(S['next']), {'title': a[0], 'note': a[1]})
     elif op == 'next-drop': S['next'] = [r for r in S['next'] if not r['title'].startswith(a[0])]
-    elif op == 'needs': S.setdefault('needs_you', []).append({'what': a[0], 'why': a[1]})
+    elif op == 'needs': S['needs_you'] = [r for r in S.get('needs_you', []) if r.get('id') != a[0]] + [{'id': a[0], 'what': a[1], 'why': a[2], 'options': a[3:] or ['Yes', 'No']}]
+    elif op == 'needs-drop': S['needs_you'] = [r for r in S.get('needs_you', []) if r.get('id') != a[0]]
     elif op == 'needs-clear': S['needs_you'] = []
     elif op == 'number':
         row = {'label': a[0], 'now': a[1], 'unit': a[2], 'was': a[3], 'pct': float(a[4])}; i = [k for k, r in enumerate(S['numbers']) if r['label'] == a[0]]

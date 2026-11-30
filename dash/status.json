@@ -1,5 +1,5 @@
 {
- "updated": "2026-11-30T13:40:12+03:00",
+ "updated": "2026-11-30T13:43:37+03:00",
  "build": "2026-11-30.9",
  "headline": "Finding out exactly why real videos come out less right than our test songs.",
  "sub": "Two builders are working, two thinkers are arguing it out, and nothing goes live until it is checked on recordings the fix never saw.",
@@ -27,6 +27,12 @@
   }
  ],
  "changed": [
+  {
+   "t": "13:43",
+   "at": "2026-11-30T13:43:37+03:00",
+   "title": "You can write to me from this page",
+   "note": "A message box, our conversation, and answer buttons on anything I need from you. Open it once from my ntfy note so this phone gets the key."
+  },
   {
    "t": "13:40",
    "at": "2026-11-30T13:40:12+03:00",
@@ -68,12 +74,6 @@
    "at": "2026-11-30T13:05:00+03:00",
    "title": "Ring 2 is the sound",
    "note": "Notes ring under each other and the open strings answer."
-  },
-  {
-   "t": "12:08",
-   "at": "2026-11-30T12:08:00+03:00",
-   "title": "Build .9 went live",
-   "note": "Record my oud accepts your own tuning."
   }
  ],
  "next": [
@@ -152,16 +152,6 @@
   {
    "title": "The plan",
    "note": "Names, proof that a note is real, flow of the song, the sound. Agreed by you, checked by all four."
-  }
- ],
- "reach": [
-  {
-   "title": "The \"Write to Claude\" button",
-   "note": "It is in the ntfy note. Type there and it reaches me on the Mac."
-  },
-  {
-   "title": "Nothing else needed",
-   "note": "No app. I answer by ntfy and on this page."
   }
  ],
  "team": [

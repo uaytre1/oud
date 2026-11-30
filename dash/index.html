@@ -54,6 +54,26 @@ li .d { grid-column: 2; color: var(--muted); font-size: 15px; }
 .rate .role { grid-column: 1 / -1; color: var(--muted); font-size: 13px; }
 .rate .meter { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; margin: 6px 0 4px; } .rate .meter i { display: block; height: 100%; background: var(--gold); border-radius: 3px; }
 .rate .d { grid-column: 1 / -1; }
+.ask { background: linear-gradient(#3a2410, #2c1d11); border: 1px solid #6b4a22; border-radius: var(--radius); padding: 16px; margin-bottom: 12px; }
+.ask b { display: block; font-size: 18px; } .ask p { margin: 6px 0 12px; color: var(--muted); font-size: 15px; }
+.ask .opts { display: flex; flex-wrap: wrap; gap: 10px; }
+button { font: inherit; color: inherit; touch-action: manipulation; cursor: pointer; }
+.btn { border: 1px solid var(--line); background: var(--card2); border-radius: 14px; padding: 12px 16px; font-weight: 600; min-height: 46px; }
+.btn.go { background: var(--gold); color: var(--on-gold); border-color: var(--gold); }
+.btn:disabled { opacity: .55; }
+.btn:focus-visible, textarea:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.ask .sent { color: var(--ok); font-weight: 600; }
+.chat { padding: 14px 16px; }
+.thread { display: grid; gap: 8px; max-height: 46vh; overflow-y: auto; }
+.thread:empty::before { content: "No messages yet. Anything you write here reaches me on the Mac."; color: var(--muted); font-size: 15px; }
+.bub { max-width: 86%; padding: 9px 12px; border-radius: 14px; font-size: 16px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.bub small { display: block; margin-top: 3px; font-size: 12px; color: var(--muted); }
+.bub.me { justify-self: end; background: var(--gold-soft); border: 1px solid #6b4a22; }
+.bub.cl { justify-self: start; background: var(--card2); border: 1px solid var(--line); }
+#say { display: grid; grid-template-columns: 1fr auto; gap: 10px; margin-top: 12px; align-items: end; }
+textarea { font: inherit; color: var(--text); background: #1a100a; border: 1px solid var(--line); border-radius: 14px; padding: 11px 12px; resize: vertical; min-height: 46px; width: 100%; }
+#send { background: var(--gold); color: var(--on-gold); border: 0; border-radius: 14px; padding: 0 18px; font-weight: 700; min-height: 46px; }
+.chat .d { color: var(--muted); font-size: 14px; margin: 10px 0 0; }
 .foot { color: var(--muted); font-size: 14px; text-align: center; }
 .ar { font-family: var(--ar); }
 [hidden] { display: none !important; }
@@ -63,14 +83,21 @@ li .d { grid-column: 2; color: var(--muted); font-size: 15px; }
 <div class="wrap">
   <header class="top" id="top"><span class="brand">Oud Coach</span><span class="live" id="live"><span class="dot"></span><span id="ago">loading</span></span></header>
   <div><h1 id="headline">Loading the latest…</h1><p class="sub" id="sub"></p></div>
-  <section class="card you" id="youBox" hidden><ul id="you"></ul></section>
+  <section id="youBox" hidden><h2>Needs your answer</h2><div id="you"></div></section>
+  <section id="talk"><h2>Talk to me</h2>
+    <div class="card chat">
+      <div id="thread" class="thread" aria-live="polite"></div>
+      <form id="say" hidden><textarea id="msg" rows="2" placeholder="Write to Claude…" aria-label="Your message"></textarea><button type="submit" id="send">Send</button></form>
+      <p class="d" id="nokey" hidden>To write to me from this page, open it once with the button in my ntfy note. After that this phone remembers.</p>
+      <p class="d" id="sayState" role="status"></p>
+    </div>
+  </section>
   <section><h2>Right now</h2><div class="card"><ul id="now"></ul></div></section>
   <section><h2>The team, rated</h2><div class="card"><ul id="team"></ul></div><p class="sub" style="font-size:14px;margin-top:8px" id="teamNote"></p></section>
   <section><h2>What changed</h2><div class="card"><ul id="changed"></ul></div></section>
   <section><h2>Coming next</h2><div class="card"><ul id="next"></ul></div></section>
   <section><h2>Notes right, on recordings never tuned on</h2><div class="nums" id="nums"></div></section>
   <section><h2>Done so far</h2><div class="card"><ul id="done"></ul></div></section>
-  <section><h2>To write to me</h2><div class="card"><ul id="reach"></ul></div></section>
   <p class="foot" id="foot"></p>
 </div>
 <script>
@@ -79,6 +106,28 @@ const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const item = (mark, markCls, title, note, isNew) => { const li = el('li'); li.append(el('span', 'mk ' + (markCls || ''), mark)); const b = el('b', '', title); if (isNew) b.append(el('span', 'new', 'NEW')); li.append(b); if (note) li.append(el('span', 'd', note)); return li; };
 let S = null, lastSeen = 0; try { lastSeen = +localStorage.getItem('oud.dash.seen') || 0; } catch (_) {}
+// Writing back. The page is public and holds no key. The owner's private key (his own chat channel) arrives once in the
+// link of an ntfy note, after the #; it is kept on this phone only and taken out of the address bar.
+const read = (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } }, save = (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} };
+const hk = (location.hash.match(/[#&]t=([A-Za-z0-9_-]{8,64})/) || [])[1]; if (hk) { save('oud.dash.key', hk); history.replaceState(null, '', location.pathname); }
+const KEY = hk || read('oud.dash.key'); let answered = {}; try { answered = JSON.parse(read('oud.dash.answered') || '{}'); } catch (_) {}
+const CH = 'https://ntfy.sh/';
+async function post(text) {
+  $('sayState').textContent = 'Sending…';
+  try { const r = await fetch(CH + KEY, { method: 'POST', body: text, headers: { Title: 'From the live board' } }); if (!r.ok) throw 0; $('sayState').textContent = 'Sent. I answer here and by ntfy.'; return true; }
+  catch (_) { $('sayState').textContent = 'Not sent: no connection. Try again.'; return false; }
+}
+async function thread() {
+  if (!KEY) return;
+  try { const r = await fetch(CH + KEY + '/json?poll=1&since=24h', { cache: 'no-store' }); if (!r.ok) return; const rows = (await r.text()).split('\n').filter(Boolean).map((l) => { try { return JSON.parse(l); } catch (_) { return null; } }).filter((m) => m && m.event === 'message' && m.message);
+    const box = $('thread'), atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
+    box.replaceChildren(...rows.slice(-14).map((m) => { const mine = !(m.tags || []).includes('robot'); const b = el('div', 'bub ' + (mine ? 'me' : 'cl'), m.message.replace(/^ANSWER \S+: /, 'My answer: ')); const t = new Date(m.time * 1000); b.append(el('small', '', (mine ? 'You' : 'Claude') + ' · ' + String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0'))); return b; }));
+    if (atEnd) box.scrollTop = box.scrollHeight;
+  } catch (_) {}
+}
+$('say').hidden = !KEY; $('nokey').hidden = !!KEY;
+$('say').addEventListener('submit', async (e) => { e.preventDefault(); const v = $('msg').value.trim(); if (!v) return; $('send').disabled = true; if (await post(v)) { $('msg').value = ''; thread(); } $('send').disabled = false; });
+if (KEY) { thread(); setInterval(thread, 20000); }
 function ago() {
   if (!S) return; const m = Math.max(0, Math.round((Date.now() - Date.parse(S.updated)) / 60000));
   $('ago').textContent = m < 1 ? 'updated just now' : m < 60 ? `updated ${m} min ago` : `updated ${Math.floor(m / 60)} h ${m % 60} min ago`;
@@ -87,15 +136,19 @@ function ago() {
 function render() {
   $('headline').textContent = S.headline; $('sub').textContent = S.sub || '';
   $('youBox').hidden = !(S.needs_you && S.needs_you.length);
-  $('you').replaceChildren(...(S.needs_you || []).map((x, i) => item(i ? '' : '!', '', x.what, x.why)));
-  if (!$('youBox').hidden) { const h = el('h2', '', 'Needs you'); h.style.margin = '14px 0 0'; $('you').before(h); [...$('youBox').querySelectorAll('h2')].slice(0, -1).forEach((n) => n.remove()); }
+  $('you').replaceChildren(...(S.needs_you || []).map((x) => {
+    const d = el('div', 'ask'); d.append(el('b', '', x.what), el('p', '', x.why || '')); const o = el('div', 'opts'); const done = answered[x.id];
+    if (done) o.append(el('span', 'sent', 'You answered: ' + done));
+    else if (!KEY) o.append(el('span', 'd', 'Open this page from my ntfy note to answer here.'));
+    else (x.options || ['Yes', 'No']).forEach((opt, i) => { const b = el('button', 'btn' + (i ? '' : ' go'), opt); b.type = 'button';
+      b.onclick = async () => { [...o.children].forEach((c) => (c.disabled = true)); if (await post(`ANSWER ${x.id}: ${opt}`)) { answered[x.id] = opt; save('oud.dash.answered', JSON.stringify(answered)); render(); thread(); } else [...o.children].forEach((c) => (c.disabled = false)); }; o.append(b); });
+    d.append(o); return d; }));
   $('now').replaceChildren(...S.now.map((x) => { const li = el('li'); const c = el('span', 'chip ' + x.state, x.state); li.append(c, el('b', '', x.who), el('span', 'd', x.what)); return li; }));
   $('team').replaceChildren(...(S.team || []).map((x) => { const li = el('li', 'rate'); const sc = el('span', 'score', String(x.score)); sc.append(el('small', '', ' / 5')); const m = el('div', 'meter'); const f = el('i'); f.style.width = (20 * x.score) + '%'; m.append(f); li.append(el('b', '', x.who), sc, el('span', 'role', x.role), m, el('span', 'd', x.why)); return li; }));
   $('teamNote').textContent = S.team_note || '';
   $('changed').replaceChildren(...S.changed.map((x) => item(x.t, '', x.title, x.note, Date.parse(x.at || 0) > lastSeen && lastSeen > 0)));
   $('next').replaceChildren(...S.next.map((x, i) => item(String(i + 1), '', x.title, x.note)));
   $('done').replaceChildren(...S.done.map((x) => item('✓', 'tick', x.title, x.note)));
-  $('reach').replaceChildren(...S.reach.map((x, i) => item(String(i + 1), '', x.title, x.note)));
   $('nums').replaceChildren(...S.numbers.map((n) => { const d = el('div', 'num'); const v = el('div', 'v', n.now); v.append(el('small', '', n.unit)); const bar = el('div', 'bar'); const f = el('i'); f.style.width = Math.max(0, Math.min(100, n.pct)) + '%'; bar.append(f); d.append(v, el('div', 'l', n.label), el('div', 'w', n.was), bar); return d; }));
   $('foot').textContent = `Live build ${S.build}. This page refreshes by itself.`;
   ago();
