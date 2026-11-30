@@ -12,10 +12,26 @@ One line each: what was decided or rejected, the date, why, and where the eviden
 Don't reopen a line without new evidence; if you do, add a new dated line below it instead of editing it.
 
 ## Product
+- 2026-11-30: **The analyzer's key list (PREF) holds every app key the scale can name** (build 2026-11-30.10: siQ 58.3
+  and miHQ 63.3 added; before, 39 picks on made dev were found, named سي half-flat and dropped). A pick is never given a
+  neighbour's name to save it; a scale pitch with no app key at all is still dropped: 36.5, 37, 37.5, 38.5, 39.5, 40.5,
+  42, 42.5, 43.5, 44.5, 45.5, 46.5, 47.5, 48.5, 52.5, 54.5, 55.5, 57.5, 59.5, 60.5, 64.5, 65.5, 66, 66.5, 67, 67.5,
+  68.5 (midi, 36-69). Exam dev: made RIGHT 92.4 -> 94.0%, missed 1.9 -> 0.3%, real 81.8 -> 83.3%.
 - 2026-11-30: **The upload analyzer's tuning fit leaves the Sikah family out** (build 2026-11-30.7): its key sets are
   exactly Rast's moved by a quarter tone (checked for all families and tonics: no other pair), so it could only win
   where Rast needs the larger offset and every name came out a quarter tone off. Such a tune is called Rast until song
   sense decides by where it rests. Exam dev: made RIGHT 86.4 -> 87.5%, tuning 38/38, nothing else changed.
+- 2026-11-30: **His plucks play with "ring-room": notes ring under each other and there is a small room.** Owner, on
+  three renders of the same notes: "ring room sounds the closest to the video, i think the oud has this kind of echo
+  to it ... i want you from now on to apply this ring to the website and the upload, and the samples you make".
+  Ring: another note on the same string fades the old one over 140 ms (was 30). Room: noise falling 60 dB in 0.7 s,
+  12 ms silent start, 180-4500 Hz, 13 dB under the dry sound. The three pre-rendered My oud files of the site's songs
+  are not changed without a before and after for his ear.
+- 2026-11-30: **"Sure" is not raised by loosening its test.** The gate proposed replacing the 5 dB rise (it holds back a
+  quarter of the notes, which are right as often as sure ones on made sound). Owner: "no i dont think the easy part,
+  the names have to get better, the easy part was the old system and it wasnt good". Rejected; the work goes into
+  names. Counted the same day: on 21 real recordings the witness sieve names another note than the written one in 39%
+  of notes, against 4.7% on made recordings (where the written name is then right only a third of the time).
 - 2026-11-30: **Plucks of strings 5 and 6 are kept apart by the tuning they were recorded in.** Owner: "recordings of
   5 and 6 in the library should be seperated for diffrent tunes" (and earlier the same day: strings 5 and 6 "may be
   different depending on the tune the person was using"). A low string tuned to another note is another sound, so the

@@ -7,6 +7,16 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-30 [claude] Owner: ring-room chosen for all playback; no loosening of "sure", the names must get better
+- Owner on upload 3's three sounds: ring-room is the closest; apply it to the website, the upload and every sample.
+  Samples of uploads 2, 4, 5 and 6 sent in ring-room and ring. Decision recorded.
+- Owner refused the "easy part" (replacing the 5 dB rise in the sure rule): brief 11's change 4 is withdrawn. Brief 11
+  is now: ring-room in `js/plucks.js` and the reference renderer, the octave guards, the key-shift guard, accents.
+- "Ask thinkers": thinker round 10 and the critic, each alone: why the readers disagree about the name eight times
+  more on real sound than on made sound, how to get name truth on real sound with no ear (planted notes of known
+  names), and what to change first in the naming.
+- The three pre-rendered My oud files of the site's songs stay as they are until he hears a before and after.
+
 ## 2026-11-30 [claude] Owner's ear on his six new uploads; "raise sure to 80%"; why notes are unsure, counted
 - Owner (notes alone against each recording, first 20 s): upload 5 "sounds good"; 6 "kind of bad", "a couple of added
   and a couple of removed"; 4 "lacking the feeling", a couple of added notes; 3 good while slow, wrong at seconds 5-7
