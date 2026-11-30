@@ -40,3 +40,12 @@ tasks that you think it can do just as good as you"; "record everything"; "don't
 10. **The owner is not the judge** (same night: "dont use me as judge make stuff automated ... send me samples of work
    just for me to listen"). Decisions about the analyzer come from marks fixed before the run. Samples are progress to
    listen to, with the original in the Claude chat when it is another player's song, and with no question attached.
+11. **A lead thinker guides the builders** (owner, 2026-11-30 22:30: "fresh thinker should guide the builders, that's its
+   job, with thinking, rather than making tests"; "builders report to it with code and everything it asks"; "remove thinker").
+   The lead (a Fable session) thinks, writes its working order and briefs the builders; it runs no tests and edits nothing.
+   Builders run the tests it asks for and report to it. The gate keeps: review of every diff, the sealed sets, pushes, and
+   the owner. The earlier ideas thinker is retired; the critic stays, asked only with new facts.
+12. **One clip, three jobs, few messages** (from the critic's and the thinker's critique of the gate, the same night,
+   private ideas folder): the definition of done is one clip the owner knows (upload 1, first 20 seconds); at most three
+   jobs in flight; a mark is never moved after its result; no sample of a change that failed its marks; about one message
+   an hour to the owner unless he asks.
