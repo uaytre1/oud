@@ -4,7 +4,7 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-11-30.6
+## Current Build 2026-11-30.7
 - **Upload analyzer = build 29.8 again plus two fixes** (octave rule; since 30.6 the tuned-down usual-key reading instead of the half-step rule: exam dev made RIGHT 75.8 -> 86.4%; sealed half 77.7 -> 84.4%, his takes 55.8 -> 77.9%; live), owned by Claude (Fable). The 29.9-30.1 changes (PESTO, re-checks, recovered and unnamed picks, tuning limit) were removed: equal on the approved charts, worse to the owner's ear. Read the first section of `docs/memory/songs-and-audio/upload-in-app.md`.
 - Known fault, next fix: the Sikah family is the Rast key set under another name, so a Rast recording a quarter tone off is read as Sikah and named a quarter tone wrong. Then picks (10-13% missed) and note names. Record my oud "Only what we need" asks for the weak pluck positions and four test phrases.
 - **Changes to the analyzer are judged by the exam** (`tools/lab/exam/README.md`: exact note names, added and missed, a sealed half), then by the owner's ear on notes-alone samples. Not by the gate, not by agreement with the Mac.

@@ -12,6 +12,10 @@ One line each: what was decided or rejected, the date, why, and where the eviden
 Don't reopen a line without new evidence; if you do, add a new dated line below it instead of editing it.
 
 ## Product
+- 2026-11-30: **The upload analyzer's tuning fit leaves the Sikah family out** (build 2026-11-30.7): its key sets are
+  exactly Rast's moved by a quarter tone (checked for all families and tonics: no other pair), so it could only win
+  where Rast needs the larger offset and every name came out a quarter tone off. Such a tune is called Rast until song
+  sense decides by where it rests. Exam dev: made RIGHT 86.4 -> 87.5%, tuning 38/38, nothing else changed.
 - 2026-11-30: **The upload analyzer writes a recording in the usual key of its maqam, as if the oud were tuned DOWN**
   (build 2026-11-30.6, `js/upload-analyze.js` readTuning): the whole half steps of a tuning cannot be heard, so they
   are chosen: exact ties only; a reading already on a usual tonic is kept; else the smallest k = +1..+3 (oud tuned down,

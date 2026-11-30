@@ -7,6 +7,21 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-30 [claude] Uploads: the tuning fit leaves Sikah out (build 2026-11-30.7, not pushed)
+- Gate's brief 8. Checked first (scratch script, every pair of families and every tonic): the only key sets equal under
+  a quarter-tone move are Rast and Sikah (Rast on دو = Sikah on مي♭ + 0.5, all 12 tonics, both ways); with no move,
+  Hijaz = Nahawand and Ajam = Kurd (already exact ties). `js/upload-analyze.js` readTuning: the fit loop skips Sikah
+  (comment says why; FAMILIES and USUAL_TONICS unchanged; such a tune is called Rast until song sense decides).
+- Exam dev (analyzer f162d72b2b) against 3b84b628b5: made RIGHT 86.4 -> 87.5%, any key 86.4 -> 87.5%, tuning 37/38 ->
+  38/38, added 108 (same); real 81.8% / 81.8% (same); takes 61.8% / 72.7% (same). One recording changed:
+  drills__open-strings v1, Sikah on مي♭ 0.02 -> Ajam on دو -0.47, right 0 -> 28 of 38. No made dev chart is in maqam
+  Sikah (maqamat__sikah is in the sealed half, not run). Seven tunings, dev four: any key 73.5%, found in all 84.9%,
+  tuning 15/18, all unchanged.
+- Tests: Slowly حب إيه Player 4 26/26 x3, حب من تحب Player 1 MAIN=on 63/63 x3; offline update PASS x3;
+  upload_browser_test on the 3 pilots: starts 97.2 / 99.7 / 100%, names as in 30.6 (Bayati on صول, Kurd on صول, Ajam on فا).
+- NOT tested: his iPhone; the sealed half and the four held-out recordings (the gate runs them).
+- Next: the gate runs the sealed half and decides the push.
+
 ## 2026-11-30 [claude] The analyzer's error table and "sure notes" (exam tools only, not pushed)
 - Gate's brief 7 (the thinker's round 3, ideas 1 and 3: a miss table before any fix). New `tools/lab/exam/errors.mjs`:
   dev half, cached results of analyzer 3b84b628b5 only (nothing analysed). Tables: private,

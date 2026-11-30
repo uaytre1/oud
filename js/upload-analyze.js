@@ -502,6 +502,10 @@ export function readTuning(ts, track, pm) {
   // 1. every family x tonic with the offset within [-0.6, +0.6]: the fraction of the tuning and one tonic for it
   const fits = [];
   for (const fam of Object.keys(FAMILIES)) for (let tonic = 0; tonic < 12; tonic++) {
+    // Sikah is the Rast key set moved by a quarter tone (Sikah on مي♭ + 0.5 = Rast on دو), so it could only win where
+    // Rast needs the larger offset: names then come out a quarter tone off (2026-11-30). Left out of the fit; whether
+    // such a tune is Sikah or Rast is to be decided later by where it rests (song sense), so for now it is called Rast.
+    if (fam === 'Sikah') continue;
     const km = scaleKeys(FAMILIES[fam].map((i) => (tonic + i) % 12)).map((k) => k[1]);
     const r = fitOffset(vm, vw, km, -0.6, 0.6); fits.push({ cost: r.cost, off: r.off, fam, tonic });
   }
