@@ -21,11 +21,11 @@ Live now: build **2026-11-30.7**. Open the site and tap **Tap to update**.
 - حب من تحب "chart" against "heard": both sound right, heard sounds a bit better. So the upload keeps the low open strings the player picks. No change needed; the exam will stop counting them as wrong.
 - The recordings sound much better.
 - Work on whatever makes the app better: features, design, screens. List it here, short.
+- Video 2: close, but a couple of fast soft strokes are missing and the player is smoother. Video 1: seconds 16 to 18 sound hesitant, small pauses.
 - Notes right 90% or more comes first; the rest of the app after. More Fable minds and one more Opus builder are allowed. Listening happens in the chat.
 
 **Waits for you** (no hurry; listening is in the chat, not in the app)
-- [ ] Video 2, seconds 5 to 13: "recording" against "notes" in the chat. Where is a note wrong?
-- [ ] Video 1, first 20 seconds: the same pair. Are the deep string-6 notes right?
+- [ ] The same two clips again after the late plucks are trimmed: is the hesitation gone?
 - [ ] Record my oud -> Only what we need (about 8 minutes), after build .8 is live. The only thing that needs the app.
 
 **Being built now**

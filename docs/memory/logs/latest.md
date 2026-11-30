@@ -7,6 +7,19 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-30 [claude] Owner's ear on video 1 and video 2 (notes alone against the recording)
+- Owner: video 2 seconds 5-13 "nah it isnt really good ... his strokes are smooth ... he strikes at a faster rate ...
+  your missing a couple of strokes, and his sounds smoother all together, but its close". Video 1: "seconds 16-18 sound
+  hesitant where the real player isnt ... there is pauses, very slight"; "even in hib min tihib these subtle pauses are felt".
+- Checked at once (scratch script, analyzer f162d72b2b, the strict bank the samples were rendered from):
+  video 2, 5-13 s: 37 notes written; a plain onset finder with a lower bar hears strokes with no note at about 7.05,
+  7.76, 8.91 and 11.58 s of the clip: the "couple of strokes". One of the three فا plucks starts 30 ms late and one of
+  the four low-string plucks 34 ms late, so every third فا in the sample is late: part of "not as smooth".
+  Video 1, 15-18.5 s: no stroke without a note; gaps of 0.48 and 0.50 s around 16.8 and a deep ري (string 6) at 17.27
+  whose pluck can start 34 ms late. Cause of "hesitant" there not proven; listen again after the pluck trim (build .8).
+- These four video 2 times are now a real-sound test for missed strokes (notes-alone clip must gain them, nothing added elsewhere).
+- Next: build .8 (plucks trimmed), the same two clips sent again; then missed strokes.
+
 ## 2026-11-30 [claude] Owner: 90% first, listening in the chat; a critic session started
 - Owner: notes right "90% plus" before anything else in the app; more Fable sessions and one more Opus builder allowed
   (same rules: Fable high, lowest usage, read, think, answer); "i want to listen here not in the app".
