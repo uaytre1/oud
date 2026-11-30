@@ -1,13 +1,13 @@
 # Oud Coach dashboard (for the owner)
 
 One page to follow the team. Agents update it after every step, and remove what is finished.
-Last update: 2026-11-30 morning, Claude (Fable). Release: **2026-11-30.6**.
+Last update: 2026-11-30 morning, Claude (Fable). Release: **2026-11-30.7**.
 
 ## Good morning: what was made while you slept (2026-11-30)
-Live now: build **2026-11-30.6**. Open the site and tap **Tap to update**.
+Live now: build **2026-11-30.7**. Open the site and tap **Tap to update**.
 
 **Made**
-1. **The upload reads the key right.** A recording is written in the usual key of its maqam, as if the oud were tuned down. On recordings the fix never saw: made songs 78 -> 84 notes right in 100, your own takes 56 -> 78, real players 89 (same). Your video 1 is now Bayati on ري, like video 2.
+1. **The upload reads the key right.** A recording is written in the usual key of its maqam, as if the oud were tuned down, and a Rast song on an oud a quarter tone off is no longer read as Sikah. On recordings the fixes never saw: made songs 78 -> 88 notes right in 100, your own takes 56 -> 78, real players 89 (same), key read right on 38 of 38. Your video 1 is now Bayati on ري, like video 2.
 2. **A test that cannot be passed by tricks** (the exam): exact note names, notes added, notes missed. Half of it is locked away and only I open it, to check a finished change. Three fake analyzers that cheat were tried on it; it caught all three.
 3. **Your plucks in Listen sound played, not cut**: smooth joins, a stricter bank (62 plucks), no crackle on loud songs.
 4. **Record my oud -> Only what we need** asks for the weak spots and four short test phrases (about 7 minutes).
@@ -16,7 +16,7 @@ Live now: build **2026-11-30.6**. Open the site and tap **Tap to update**.
 
 **Tried, measured, thrown away**: reading the tuning from the open strings, and two other ways of reading the key.
 
-**Still wrong (honest)**: about 1 note in 6 is wrong or missed on the made songs. A song in Rast on an oud a quarter tone off gets every name a quarter tone wrong (cause found, fix is next). Video 2, seconds 7 to 11.
+**Still wrong (honest)**: the octave of some notes (a note named an octave low or lifted wrongly), notes outside the maqam (they cannot be named yet), video 2 seconds 7 to 11. The exam itself had a fault: two of your plucks start 125 ms late in their file, so it counted one pick as "missed" and "added"; being repaired, and six plucks in the app that start a little late get trimmed.
 
 **Waits for your ear** (nothing here was decided without you)
 - [ ] Video 1 is now written in ري (before: in دو). Same sounds, other names. Upload it again in the app and say if these are the notes you would play. About ten soft notes may sit an octave low.
@@ -24,7 +24,7 @@ Live now: build **2026-11-30.6**. Open the site and tap **Tap to update**.
 - [ ] Video 2, seconds 7 to 11: three versions, pick the right one.
 - [ ] Record my oud -> Only what we need, when you have 7 minutes.
 
-**Running now**: a table of every wrong note by kind (so the next fix is chosen by numbers), then missed picks, then note names.
+**Running now**: repair the exam's answer times and trim the late plucks; then the octave of a note from what is new at the pick; then notes outside the maqam.
 
 The current focus is reliable upload notes and repeat counts. Clearer controls and a guided first minute follow.
 Personal development tools stay available. Public launch ideas are saved in the team's private planning folder.

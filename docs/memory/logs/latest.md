@@ -7,6 +7,31 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-30 [claude] Gate: build 2026-11-30.7 kept on the sealed half and pushed; the exam's own truth is early for two plucks
+- Read b51431b, eccd79c and 6293a65 line by line (the worker's briefs 7 and 8): accepted as written.
+- **Sealed half, gate only** (3b84b628b5 -> f162d72b2b): made RIGHT 84.4 -> 88.3%, any key the same, other note 2.3 ->
+  0.8, missed 10.7 -> 8.1, octave 2.5 -> 2.8, added 99 -> 104, tuning 36/38 -> 38/38; real 89.1% and takes 77.9% the
+  same. Held-out four in seven tunings: tuning right 17/23 -> 19/23, any key 53.0 -> 63.2%, found in all 82.6 -> 84.2%.
+  Gate's own check: offline update PASS. Added rose by 5 with 49 fewer missed; see the next line for what "added" is.
+- **Found from the error table: most "added" and nearly half the "missed" on made recordings are one pick found late.**
+  Pairing each added pick with a missed true note within 200 ms (dev, f162d72b2b): 77 of 114 added are such pairs, the
+  pick 112-130 ms (or 61-65 ms) after the truth. Cause, measured in the audio and in the bank: in the balanced bank
+  the exam is rendered from, two plucks (ري open and مي half-flat on string 3) reach half their peak 134-136 ms after
+  their file starts, so the exam's truth time is early for every note they play; the analyzer is right. The app's own
+  strict bank (`media/plucks`) does not have those two, but six of its plucks start 35-66 ms late (worst: دو on string 4).
+- Read of the table for the next work (dev made, 2440 notes): other note outside the chromatic drill is only 27; the
+  drill's 45 are names never offered (names only on the found scale); the octave rule lifted 36 notes and 27 lifts were
+  wrong, while on real all 10 octave errors are a note at or above 50 named low (7 of them sure); real: 4 of 11 other
+  notes are 19 half steps low. "Sure" notes are 97.9% right on made but 90.0% on real and 75.8% on takes, so the
+  first-minute "proof" screen is not built (its own test fails on real sound).
+- Thinker rounds 4 and 5 judged (private INDEX). Round 4: three more known-note phrases in Record my oud now; the open
+  guitar set later for picks only; one frame of each of his 36 videos to see which show note names. Round 5: the octave
+  from the new partials (odd harmonics, holes), then the maqam as a lean not a wall; first an hour's print at the 14
+  real errors before any code.
+- NOT tested: his iPhone, his ear.
+- Next: worker brief 9 (plucks trimmed to their attack in the exam and in the app, the exam re-made with a truth
+  check, cache keyed by the audio), then the gate re-runs both halves for the new baselines; then the octave print.
+
 ## 2026-11-30 [claude] Uploads: the tuning fit leaves Sikah out (build 2026-11-30.7, not pushed)
 - Gate's brief 8. Checked first (scratch script, every pair of families and every tonic): the only key sets equal under
   a quarter-tone move are Rast and Sikah (Rast on دو = Sikah on مي♭ + 0.5, all 12 tonics, both ways); with no move,
