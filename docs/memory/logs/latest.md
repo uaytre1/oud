@@ -7,6 +7,21 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-30 [claude] Owner's ear on four more real songs in the chosen sound; a rough stroke count on his uploads
+- Board changes he asked for: the conversation is the main thing at the top, then the chart and his to-do list (page
+  10). His questions answered there: the new sound plays for uploads and live pluck playback; the three older songs'
+  My oud files are the old sound and are not touched without a before and after and his yes (on his list); the two
+  samples he liked were build .10's notes in pairs + ring 2 + accents.
+- The solver was sent back in at his request with everything open (all ideas files, the log, the gate's go / no-go
+  numbers and script) and leave to run small tests under the machine lock, writing only in Support/State/proof/solver.
+- Owner on uploads 1, 4, 6 and example 19 in the chosen sound (17:22): "upload one was bad, 4 was the best but still
+  there is something wrong, idk if it's missing notes or extra ones or it's the timing of the plucks".
+- Rough count, first 20 s of each of his six uploads (scratch script: bursts of 10 dB in 4-10 kHz, one per 35 ms,
+  against written notes within 50 ms; NOT validated, upload 4 shows 24 unmatched clicks although he calls it the
+  best): clicks with no written note 5-10 (24 on upload 4), written notes with no click 3-11, written pairs under
+  60 ms apart 2-8, notes sure 26-55%. So a little of each fault in every 20 seconds: missing, extra, doubled. Note
+  times themselves are within 8 ms where truth exists.
+
 ## 2026-11-30 [claude] Gate: the solver's design and its own go / no-go on real videos (not passed); the board simplified; soft plucks on the list
 - The solver (a fresh Fable mind inside the gate's session, private file 2026-11-30-solver.md): a ringing string is
   predictable (same pitch, phase turning steadily, level only falling), so forecast every bin of the old sound from
