@@ -1,5 +1,5 @@
 {
- "updated": "2026-11-30T18:42:28+03:00",
+ "updated": "2026-11-30T18:59:38+03:00",
  "build": "2026-11-30.12",
  "headline": "Found where the app drops fast strokes: it hears them, then throws them out. The fix is being built, with pass marks.",
  "sub": "No solution live yet. You get a sample when it is proven. Checked at 18:42.",
@@ -32,7 +32,7 @@
   {
    "who": "The fresh thinker",
    "state": "idle",
-   "what": "Its stroke measure was a near miss (86 of 100 soft strokes, mark 90); kept for later"
+   "what": "Its stroke measure was a near miss; its naming change scored 56 of 70 (mark 57), a second form is running"
   },
   {
    "who": "First builder",
@@ -43,6 +43,21 @@
    "who": "Second builder",
    "state": "working",
    "what": "Finishing the step-by-step exam; then test tremolos nobody has seen, and a fair background for the real-players exam"
+  },
+  {
+   "who": "The critic",
+   "state": "thinking",
+   "what": "Attacking the builder's three variants of the fix before the numbers come"
+  },
+  {
+   "who": "The thinker",
+   "state": "thinking",
+   "what": "Why the app hears strokes that are not there, and how to be sure without your ear"
+  },
+  {
+   "who": "A new temporary thinker",
+   "state": "thinking",
+   "what": "Fresh eyes on upload 1 and on what everybody is missing"
   }
  ],
  "changed": [
@@ -327,6 +342,11 @@
    "title": "The upload reads the key right",
    "state": "done",
    "note": "Builds .6 and .7."
+  },
+  {
+   "title": "A new temporary thinker when the fix takes long",
+   "state": "done",
+   "note": "Your words, 18:58. Started 19:02."
   }
  ]
 }
