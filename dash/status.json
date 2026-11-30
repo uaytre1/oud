@@ -1,34 +1,26 @@
 {
- "updated": "2026-11-30T17:16:01+03:00",
+ "updated": "2026-11-30T17:48:27+03:00",
  "build": "2026-11-30.12",
- "headline": "Reading notes right on real players is the work now. The sound you chose is live.",
- "sub": "Build .12 is live. Nothing goes live unread.",
+ "headline": "A new way to hear fast strokes found a real tremolo's missing strokes. Your ear is needed on one sample.",
+ "sub": "Names on real players: still no solution. Checked at 17:48.",
  "needs_you": [
   {
-   "id": "moresongs",
-   "what": "Four more real songs in the sound you chose",
-   "why": "Same sound as the two you called near perfect: pairs, ring 2 and the player's accents, your plucks only, first 20 seconds each. The notes are today's notes, mistakes included. Tell me which sound right and which do not.",
+   "id": "tremolo",
+   "what": "One real tremolo, two readings: which is right?",
+   "why": "This is the fast part of the older video where you said the tremolo was messed up (7 seconds, the tremolo is in the second half). First: the notes the app writes today. Second: the same notes plus the fast strokes a new stroke finder hears. I added nothing by hand. Notes alone, your plucks.",
    "options": [
-    "All good",
-    "Some are off",
-    "I'll write which"
+    "Second is right",
+    "First is right",
+    "Both wrong"
    ],
    "sounds": [
     {
      "name": "samples/1.mp3",
-     "label": "Your upload 1"
+     "label": "First: the app today"
     },
     {
      "name": "samples/2.mp3",
-     "label": "Your upload 4"
-    },
-    {
-     "name": "samples/3.mp3",
-     "label": "Your upload 6"
-    },
-    {
-     "name": "samples/4.mp3",
-     "label": "An older video of yours (the tremolo one)"
+     "label": "Second: with the fast strokes found"
     }
    ]
   }
@@ -48,9 +40,26 @@
    "who": "Three thinkers",
    "state": "thinking",
    "what": "All three say the same cause. Their fix is being built."
+  },
+  {
+   "who": "Gate (Fable)",
+   "state": "working",
+   "what": "Testing the new stroke finder on slow songs, where it must add nothing"
   }
  ],
  "changed": [
+  {
+   "t": "17:48",
+   "at": "2026-11-30T17:48:27+03:00",
+   "title": "A ready-made reader tried on exact truth",
+   "note": "Names: no better than ours (91 against 93 in 100). Fast strokes: much better than ours on the test tremolos, but it also adds strokes on slow ringing notes, so not ready."
+  },
+  {
+   "t": "17:48",
+   "at": "2026-11-30T17:48:27+03:00",
+   "title": "The three stroke checks failed their test",
+   "note": "Soft tremolo strokes found 0 to 83 in 100, and 10 false strokes per 100 notes on slow songs. Not built into the app."
+  },
   {
    "t": "17:14",
    "at": "2026-11-30T17:14:54+03:00",
@@ -86,18 +95,6 @@
    "at": "2026-11-30T17:01:23+03:00",
    "title": "The plan for real players, from both thinkers",
    "note": "Stop adding rules. Take the still-ringing note out in front of every reader, once. And test on 'twins' of real videos, where the answers are known."
-  },
-  {
-   "t": "16:59",
-   "at": "2026-11-30T16:59:38+03:00",
-   "title": "Two naming fixes tested on notes with known answers, both thrown away",
-   "note": "Following the finger changed nothing. Trusting the reader of new sound over the ringing note fixed 5 notes and broke 13. The cause is confirmed though: the app often reads the note that is still ringing."
-  },
-  {
-   "t": "16:59",
-   "at": "2026-11-30T16:59:38+03:00",
-   "title": "Build .11 is live: ring 2 on the website",
-   "note": "Listen now plays your plucks with the open strings answering. Tap Tap to update. Pairs comes in the next build."
   }
  ],
  "next": [
