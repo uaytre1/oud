@@ -1,5 +1,5 @@
 {
- "updated": "2026-11-30T18:01:46+03:00",
+ "updated": "2026-11-30T18:13:37+03:00",
  "build": "2026-11-30.12",
  "headline": "A first good sign for fast strokes: a new measure tells a real stroke from a wobbling string on your own oud. Now it faces the full test.",
  "sub": "Not a solution yet. Names: a new idea is under test too. Checked at 18:01.",
@@ -266,6 +266,11 @@
    "title": "A natural oud that sounds played",
    "state": "building",
    "note": "Ring 2 and pairs are in. More after the notes are right."
+  },
+  {
+   "title": "Upload 1 hears a ringing string as a tremolo (false repeats)",
+   "state": "building",
+   "note": "Your ear, 18:12. 59 of its 110 notes repeat the note before; 50 of those are unsure. Upload 4 decent, upload 2 bad."
   },
   {
    "title": "Soft plucks and notes that linger",
