@@ -13,6 +13,7 @@
 #   dash_update.py next-drop "<title starts with>"
 #   dash_update.py needs "<what>" "<why>"   |   dash_update.py needs-clear
 #   dash_update.py number "<label>" "<now>" "<unit>" "<was ...>" <percent for the bar>
+#   dash_update.py rate "<who>" <score 0-5> "<why, one or two short sentences>" ["<role>"]   (the gate rates; evidence, not mood)
 #   dash_update.py build <build>
 import json, sys, os, datetime
 P = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dash', 'status.json')
@@ -40,6 +41,11 @@ for op, *a in ops:
         row = {'label': a[0], 'now': a[1], 'unit': a[2], 'was': a[3], 'pct': float(a[4])}; i = [k for k, r in enumerate(S['numbers']) if r['label'] == a[0]]
         if i: S['numbers'][i[0]] = row
         else: S['numbers'].append(row)
+    elif op == 'rate':
+        T = S.setdefault('team', []); i = [k for k, r in enumerate(T) if r['who'] == a[0]]
+        row = {'who': a[0], 'score': float(a[1]), 'why': a[2], 'role': a[3] if len(a) > 3 else (T[i[0]]['role'] if i else '')}
+        if i: T[i[0]] = row
+        else: T.append(row)
     elif op == 'build': S['build'] = a[0]
     else: sys.exit('unknown operation: ' + op)
 S['updated'] = now.isoformat()

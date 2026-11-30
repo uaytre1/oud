@@ -18,6 +18,9 @@ another agent's entry; add a correction line. Keep entries short; older entries 
   Tested: Chromium at 390 x 844, no page errors, no sideways scroll; the live URL answers. NOT tested on his phone.
 - Every agent who changes something he should see: `python3 tools/dash_update.py changed "<title>" "<note>"`, push,
   and an ntfy note with the button "Open the live board". Use the real clock: my first list had guessed times, corrected.
+- Added the same hour, at his request: "The team, rated" on the live board (a score out of 5 and the reason for
+  each agent, the gate included; `dash_update.py rate`). Rated by the gate from what each delivered, not from mood;
+  the agents are not told to read it.
 - `tools/lab/machine_lock.sh` (c84bd35): one lock for the shared Mac; timing tests run under `quiet`, heavy jobs under
   `heavy`, one recording per command. It replaced two "wait until the other is not running" rules that matched each
   other's wrappers and had both builders standing still for about 25 minutes.

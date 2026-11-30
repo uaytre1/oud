@@ -48,6 +48,12 @@ li .d { grid-column: 2; color: var(--muted); font-size: 15px; }
 .num .v small { font-size: 15px; font-weight: 500; color: var(--muted); margin-left: 4px; }
 .num .l { margin-top: 6px; font-size: 15px; } .num .w { color: var(--muted); font-size: 13px; }
 .bar { margin-top: 10px; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; } .bar i { display: block; height: 100%; background: var(--gold); border-radius: 3px; }
+.rate { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; }
+.rate b { grid-column: 1; } .rate .score { grid-column: 2; grid-row: 1; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--gold); white-space: nowrap; }
+.rate .score small { color: var(--muted); font-weight: 500; }
+.rate .role { grid-column: 1 / -1; color: var(--muted); font-size: 13px; }
+.rate .meter { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; margin: 6px 0 4px; } .rate .meter i { display: block; height: 100%; background: var(--gold); border-radius: 3px; }
+.rate .d { grid-column: 1 / -1; }
 .foot { color: var(--muted); font-size: 14px; text-align: center; }
 .ar { font-family: var(--ar); }
 [hidden] { display: none !important; }
@@ -59,6 +65,7 @@ li .d { grid-column: 2; color: var(--muted); font-size: 15px; }
   <div><h1 id="headline">Loading the latest…</h1><p class="sub" id="sub"></p></div>
   <section class="card you" id="youBox" hidden><ul id="you"></ul></section>
   <section><h2>Right now</h2><div class="card"><ul id="now"></ul></div></section>
+  <section><h2>The team, rated</h2><div class="card"><ul id="team"></ul></div><p class="sub" style="font-size:14px;margin-top:8px" id="teamNote"></p></section>
   <section><h2>What changed</h2><div class="card"><ul id="changed"></ul></div></section>
   <section><h2>Coming next</h2><div class="card"><ul id="next"></ul></div></section>
   <section><h2>Notes right, on recordings never tuned on</h2><div class="nums" id="nums"></div></section>
@@ -83,6 +90,8 @@ function render() {
   $('you').replaceChildren(...(S.needs_you || []).map((x, i) => item(i ? '' : '!', '', x.what, x.why)));
   if (!$('youBox').hidden) { const h = el('h2', '', 'Needs you'); h.style.margin = '14px 0 0'; $('you').before(h); [...$('youBox').querySelectorAll('h2')].slice(0, -1).forEach((n) => n.remove()); }
   $('now').replaceChildren(...S.now.map((x) => { const li = el('li'); const c = el('span', 'chip ' + x.state, x.state); li.append(c, el('b', '', x.who), el('span', 'd', x.what)); return li; }));
+  $('team').replaceChildren(...(S.team || []).map((x) => { const li = el('li', 'rate'); const sc = el('span', 'score', String(x.score)); sc.append(el('small', '', ' / 5')); const m = el('div', 'meter'); const f = el('i'); f.style.width = (20 * x.score) + '%'; m.append(f); li.append(el('b', '', x.who), sc, el('span', 'role', x.role), m, el('span', 'd', x.why)); return li; }));
+  $('teamNote').textContent = S.team_note || '';
   $('changed').replaceChildren(...S.changed.map((x) => item(x.t, '', x.title, x.note, Date.parse(x.at || 0) > lastSeen && lastSeen > 0)));
   $('next').replaceChildren(...S.next.map((x, i) => item(String(i + 1), '', x.title, x.note)));
   $('done').replaceChildren(...S.done.map((x) => item('✓', 'tick', x.title, x.note)));
