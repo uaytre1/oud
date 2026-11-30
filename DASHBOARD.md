@@ -23,6 +23,7 @@ Live now: build **2026-11-30.7**. Open the site and tap **Tap to update**.
 - [ ] Listen in the app: do your plucks sound played now? Is a loud song clean?
 - [ ] Video 2, seconds 7 to 11: three versions, pick the right one.
 - [ ] Record my oud -> Only what we need, when you have 7 minutes.
+- [ ] حب من تحب, three short files in the chat (recording, chart, heard): the player picks low open strings under the tune. Should the app teach the tune's note (chart) or what is picked (heard)?
 
 **Running now**: repair the exam's answer times and trim the late plucks; then the octave of a note from what is new at the pick; then notes outside the maqam.
 

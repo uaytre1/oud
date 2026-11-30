@@ -7,6 +7,22 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-30 [claude] Gate: the octave idea printed on the real errors: the low strings are really picked
+- The hour's print the thinker's round 5 asked for before any code (scratch script, 8192-point spectra 15-80 ms after
+  the pick against the same length before it; حب من تحب Player 1, both parts; analyzer f162d72b2b).
+- At all 10 "octave" errors (chart لا 57 or صول 55, analyzer 45 or 43) the in-between partials of the low note are
+  NEW and strong: 0.5 f, 1.5 f and 2.5 f at 0 to -9 dB beside f. At the 4 errors 19 half steps low (chart صول 55,
+  analyzer 36) the new partials are 2, 3, 4 and 5 times 65.6 Hz. So the player picks an open bass string (string 4 لا,
+  string 5 صول, string 6 دو) under or instead of the tune's note: the analyzer hears a real string, and the approved
+  chart writes the tune's note. It is not a pitch-reading fault; it is "which note do we write", the accompaniment role
+  of `docs/memory/songs-and-audio/song-sense.md`.
+- The thinker's account (explained minus holes over f, f/2, f/3, 2f) as written: puts the chart's note first on 143 of
+  166 right notes and on 0 of the 14 errors. Not built: it would change 23 right notes and fix none.
+- For the owner's ear (sent in chat, notes alone, same clip, his plucks): hob-min-tihib-recording, -chart, -heard
+  (first 13 s). His answer decides: write the tune's note and keep the bass string as accompaniment, or write what is picked.
+- The wrong lifts on made recordings (27 of 36) wait for the repaired exam (brief 9) before anything is concluded.
+- Next: brief 9's report; new baselines on both halves; then, with his answer, the bass-under-the-tune rule.
+
 ## 2026-11-30 [claude] Gate: build 2026-11-30.7 kept on the sealed half and pushed; the exam's own truth is early for two plucks
 - Read b51431b, eccd79c and 6293a65 line by line (the worker's briefs 7 and 8): accepted as written.
 - **Sealed half, gate only** (3b84b628b5 -> f162d72b2b): made RIGHT 84.4 -> 88.3%, any key the same, other note 2.3 ->
