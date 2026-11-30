@@ -1,6 +1,6 @@
 // The exam's score card (tools/lab/exam/README.md). Runs the upload analyzer (js/upload-analyze.js, through
 // tools/lab/analyze_recording.mjs) on every exam recording and compares note by note with the known answers.
-// A note is RIGHT only with the exact name (same octave, within 0.3 half step) within 60 ms. Also counted: octave off,
+// A note is RIGHT only with the exact name (same octave, within 0.3 half step) within 60 ms, notes paired one to one. Also counted: octave off,
 // other note, missed, and (made recordings only, where every pick is known) ADDED notes that nobody played.
 // usage: node tools/lab/exam/score.mjs <exam dir> [dev|sealed|all] [--jobs 2] [--label text]
 //   dev = the half to work with; sealed = the half to look at only for a final score, never while fixing.
@@ -9,28 +9,51 @@
 import fs from 'node:fs'; import path from 'node:path'; import crypto from 'node:crypto'; import { spawn } from 'node:child_process'; import { fileURLToPath } from 'node:url';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), REPO = path.join(HERE, '..', '..', '..');
 
-// One recording: the true notes ({t, midi}) against the detected ones ({t, midi}). With added: true (made recordings,
-// every pick known), detected notes more than 60 ms from every true note and every bass pick are counted as ADDED,
-// between 0.1 s before the first true note and 0.1 s after the last.
+// One recording: the true notes ({t, midi}) against the detected ones ({t, midi}). Paired ONE TO ONE in time order
+// (pairs() below): each true note and each detected note is used at most once, as many pairs within 60 ms as possible,
+// then the least total timing error; the name is scored only after pairing, so a wrong pitch cannot make or break a pair.
+// (Until 2026-11-30 each true note searched +-60 ms on its own: two true strokes 80 ms apart with ONE written note
+// between scored 2/2, and one stroke written twice scored 1/1 with nothing added; found by Codex.) With added: true
+// (made recordings, every pick known), detected notes left over, not paired to a bass pick either (the same way), are
+// ADDED, between 0.1 s before the first true note and 0.1 s after the last.
 // rightAnyKey / shift: the tune right in another key (2026-11-30, gate: a tune written in another key scored 0% and hid
 // whether the notes or only the key went wrong): the right notes after moving every detected note by the whole number
 // of half steps s (-6..+6) that makes the most right; s = 0 wins ties, then the smaller |s|.
+export function pairs(A, B, tol = 0.06) {      // A, B sorted times -> [[i, j], ...]: most pairs within tol, then least error
+  const n = A.length, m = B.length, cnt = [], err = [], how = [];
+  for (let i = 0; i <= n; i++) { cnt.push(new Int32Array(m + 1)); err.push(new Float64Array(m + 1)); how.push(new Uint8Array(m + 1)); }
+  const better = (c, e, i, j) => c > cnt[i][j] || (c === cnt[i][j] && e < err[i][j] - 1e-12);
+  for (let i = 0; i <= n; i++) for (let j = 0; j <= m; j++) {
+    if (!i && !j) continue;
+    cnt[i][j] = -1;
+    if (i && better(cnt[i - 1][j], err[i - 1][j], i, j)) { cnt[i][j] = cnt[i - 1][j]; err[i][j] = err[i - 1][j]; how[i][j] = 1; }
+    if (j && better(cnt[i][j - 1], err[i][j - 1], i, j)) { cnt[i][j] = cnt[i][j - 1]; err[i][j] = err[i][j - 1]; how[i][j] = 2; }
+    const d = i && j ? Math.abs(A[i - 1] - B[j - 1]) : Infinity;
+    if (d <= tol && better(cnt[i - 1][j - 1] + 1, err[i - 1][j - 1] + d, i, j)) { cnt[i][j] = cnt[i - 1][j - 1] + 1; err[i][j] = err[i - 1][j - 1] + d; how[i][j] = 3; }
+  }
+  const out = []; let i = n, j = m;
+  while (i || j) { const h = how[i][j]; if (h === 3) { out.push([i - 1, j - 1]); i--; j--; } else if (h === 1) i--; else j--; }
+  return out.reverse();
+}
 export function compare(want, got, { added = false, bass = [] } = {}) {
   const c = { notes: 0, right: 0, octave: 0, other: 0, missed: 0, added: 0, rightAnyKey: 0, shift: 0 };
-  const near = want.map((w) => got.filter((g) => Math.abs(g.t - w.t) <= 0.06));
+  const W = want.map((w, i) => [w, i]).sort((a, b) => a[0].t - b[0].t), G = got.map((g, j) => [g, j]).sort((a, b) => a[0].t - b[0].t);
+  const P = pairs(W.map(([w]) => w.t), G.map(([g]) => g.t)), of = new Map(P.map(([i, j]) => [W[i][1], G[j][0]]));
   for (let s = 0; Math.abs(s) <= 6; s = s > 0 ? -s : 1 - s) {             // 0, 1, -1, 2, -2 ... 6, -6
-    const r = near.filter((nr, i) => nr.some((g) => Math.abs(g.midi + s - want[i].midi) <= 0.3)).length;
+    const r = want.filter((w, i) => of.has(i) && Math.abs(of.get(i).midi + s - w.midi) <= 0.3).length;
     if (r > c.rightAnyKey) { c.rightAnyKey = r; c.shift = s; }
   }
   want.forEach((w, i) => {
-    const nr = near[i]; c.notes++;
-    if (!nr.length) { c.missed++; return; }
-    const d = Math.min(...nr.map((g) => Math.abs(g.midi - w.midi))), d12 = Math.min(...nr.map((g) => Math.abs(Math.abs(g.midi - w.midi) - 12)));
-    if (d <= 0.3) c.right++; else if (d12 <= 0.3) c.octave++; else c.other++;
+    c.notes++;
+    if (!of.has(i)) { c.missed++; return; }
+    const g = of.get(i), d = Math.abs(g.midi - w.midi);
+    if (d <= 0.3) c.right++; else if (Math.abs(d - 12) <= 0.3) c.octave++; else c.other++;
   });
   if (added && want.length) {
-    const lo = want[0].t - 0.1, hi = want[want.length - 1].t + 0.1, known = [...want.map((w) => w.t), ...bass];
-    c.added = got.filter((g) => g.t >= lo && g.t <= hi && !known.some((t) => Math.abs(t - g.t) <= 0.06)).length;
+    const used = new Set(P.map(([, j]) => j)), left = G.filter((_, j) => !used.has(j)), Bs = [...bass].sort((a, b) => a - b);
+    const onBass = new Set(pairs(Bs, left.map(([g]) => g.t)).map(([, j]) => j));
+    const lo = W[0][0].t - 0.1, hi = W[W.length - 1][0].t + 0.1;
+    c.added = left.filter(([g], j) => !onBass.has(j) && g.t >= lo && g.t <= hi).length;
   }
   return c;
 }

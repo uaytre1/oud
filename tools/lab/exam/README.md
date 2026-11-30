@@ -13,7 +13,14 @@ ear", and so that "getting over the test won't work anymore". Before this, chang
 | takes | his own Slowly takes, the notes Slowly confirmed | his oud, his phone, his playing |
 
 ## Rules
-1. A note is right only with the exact name, octave included, within 60 ms.
+1. A note is right only with the exact name, octave included, within 60 ms. True and written notes are paired **one to
+   one** in time order (since 2026-11-30, found by Codex: before, each true note searched +-60 ms on its own, so two
+   true strokes with one written note between scored 2/2 and a stroke written twice scored 1/1 with nothing added):
+   the most pairs within 60 ms, then the least total timing error; the name is scored after pairing; on made recordings
+   the written notes left over (and not on a bass pick) are added. Checks: `node tools/lab/exam/compare_test.mjs`.
+   Dev baseline of analyzer df83bc98af (build .10), old scorer -> one to one, same cached results: made RIGHT 94.0 ->
+   94.0% (other 2.6 -> 2.5, missed 0.3 -> 0.4, added 1 -> 1); real 83.3 -> 82.8% (missed 6.4 -> 6.9); takes 61.8 ->
+   61.8% (any key 72.7 -> 72.7).
    Also printed (2026-11-30): **any key**, the notes right after moving the whole recording by the one whole number of
    half steps (-6..+6) that fits best, and how many made recordings were written in another key. Exact RIGHT still decides.
    **No key** (2026-11-30, gate): the chromatic half-steps drill is in no maqam, so "its key" has no answer and a reading
