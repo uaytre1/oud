@@ -1,34 +1,37 @@
 {
- "updated": "2026-11-30T18:13:37+03:00",
+ "updated": "2026-11-30T18:14:28+03:00",
  "build": "2026-11-30.12",
  "headline": "A first good sign for fast strokes: a new measure tells a real stroke from a wobbling string on your own oud. Now it faces the full test.",
  "sub": "Not a solution yet. Names: a new idea is under test too. Checked at 18:01.",
  "needs_you": [
   {
-   "id": "originals",
-   "what": "Put the originals of your six uploads on this page?",
-   "why": "You wrote: make them public, it is fine. Before I do it, know exactly what it means, then tap. I would put 20-second clips of the six videos you uploaded (other players playing) on this website, next to the notes, so you can compare here. The website and its code are public: anyone with the address could hear the clips, and they stay in the code's history even if I delete them later. They are other people's recordings. If you tap No, they stay private: they are already in the Claude app chat, with the notes, and below are the notes alone.",
+   "id": "upload1",
+   "what": "Upload 1: are the 'tremolos' false repeats?",
+   "why": "An experiment to learn, not a fix. First clip: upload 1 as the app writes it today (110 notes in 20 seconds). Second clip: the same, but every UNSURE note that only repeats the note before it is taken out (50 notes out, 60 left). Compare with the original (it is in the Claude app chat as upload-1-original). If the second is closer, then the app is hearing a ringing string as new strokes, and I know what to fix. If the second is now missing real strokes, tell me that too.",
    "options": [
-    "Yes, put them here",
-    "No, keep them private"
+    "Second is closer",
+    "First is closer",
+    "Second lost real strokes",
+    "Both wrong"
    ],
    "sounds": [
     {
      "name": "samples/1.mp3",
-     "label": "Your upload 4: notes alone"
+     "label": "First: as the app writes it"
     },
     {
      "name": "samples/2.mp3",
-     "label": "Your upload 1: notes alone"
-    },
-    {
-     "name": "samples/3.mp3",
-     "label": "Your upload 6: notes alone"
-    },
-    {
-     "name": "samples/4.mp3",
-     "label": "Your upload 2: notes alone"
+     "label": "Second: without the unsure repeats"
     }
+   ]
+  },
+  {
+   "id": "originals",
+   "what": "Put the originals of your six uploads on this page?",
+   "why": "You wrote: make them public, it is fine. Before I do it, know exactly what it means, then tap. I would put 20-second clips of the six videos you uploaded (other players playing) on this website, next to the notes, so you can compare here. The website and its code are public: anyone with the address could hear the clips, and they stay in the code's history even if I delete them later. If you tap No, they stay private in the Claude app chat.",
+   "options": [
+    "Yes, put them here",
+    "No, keep them private"
    ]
   }
  ],
