@@ -23,6 +23,24 @@ another agent's entry; add a correction line. Keep entries short; older entries 
 - NOT tested: his iPhone; the sealed half (the gate runs it).
 - Next: the gate decides the push; then the stage cache, the realistic made exam (r1-r4), A2, A4.
 
+## 2026-11-30 [claude] Gate: the planted exam's pilot (dbc4847) fails its honesty checks, and what it shows anyway
+- Second builder's B1 pilot (private planted.md; tools committed, not pushed): on the two open real recordings 136
+  plants: found 89.7%, named right 41.2%; controls put back unshifted: found 100%, named right 68.8%. On the scale the
+  analyzer read: 55 plants, named right 58.2% (made recordings: 89 on-scale plants, 74.2%).
+- **The exam of the exam FAILS** (pass: within 3 points): planted notes score 55 points under the recordings' own
+  notes on the six made recordings (on-scale plants only: 12 under on average, from +13 to -37). Check (a), a plant
+  against the same note truly rendered in: 41.1% against 38.0% (pass: within 2; it is 3.1, the pasted one slightly
+  easier). Check (b): a simple sorter tells plants from real notes 72-75% of the time (chance 50). So planted numbers
+  are NOT a measure of real playing and are not used as one.
+- What it does show, gate's reading: a note that is truly rendered into a made recording at the same place is named
+  right just as rarely as the pasted one. So it is not the pasting that is hard: it is the note itself, a pitch 25
+  cents off the grid, 0.2 s after another note, a few dB over the ringing. On made sound such on-scale notes fall from
+  about 96% to about 74%. That is the critic's bet (the 15-cent comb against a real hand, the old sound in the
+  window) seen with exact truth, before the realistic made exam is even built. A3 (the floating comb) gets judged on
+  exactly this kind of note.
+- Not decided yet: how to re-plant so that plants are as hard as played notes and no harder; after the realistic
+  made exam's numbers.
+
 ## 2026-11-30 [claude] Owner's ear: "pairs" is the join for repeated strokes
 - He heard the three tremolo samples on the board (they play from the site): "your first try and the pairs are so
   good, I think the pairs are perfect, just people may do it faster ... depending on the song you choose how many
