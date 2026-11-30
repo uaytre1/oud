@@ -1,30 +1,9 @@
 {
- "updated": "2026-11-30T17:48:27+03:00",
+ "updated": "2026-11-30T17:51:20+03:00",
  "build": "2026-11-30.12",
- "headline": "A new way to hear fast strokes found a real tremolo's missing strokes. Your ear is needed on one sample.",
- "sub": "Names on real players: still no solution. Checked at 17:48.",
- "needs_you": [
-  {
-   "id": "tremolo",
-   "what": "One real tremolo, two readings: which is right?",
-   "why": "This is the fast part of the older video where you said the tremolo was messed up (7 seconds, the tremolo is in the second half). First: the notes the app writes today. Second: the same notes plus the fast strokes a new stroke finder hears. I added nothing by hand. Notes alone, your plucks.",
-   "options": [
-    "Second is right",
-    "First is right",
-    "Both wrong"
-   ],
-   "sounds": [
-    {
-     "name": "samples/1.mp3",
-     "label": "First: the app today"
-    },
-    {
-     "name": "samples/2.mp3",
-     "label": "Second: with the fast strokes found"
-    }
-   ]
-  }
- ],
+ "headline": "Still no solution for real players. Two new ideas were tested today and both failed; the work goes on.",
+ "sub": "Your ear on the tremolo sample: both wrong. Checked at 17:51.",
+ "needs_you": [],
  "now": [
   {
    "who": "Builder 1",
@@ -44,10 +23,16 @@
   {
    "who": "Gate (Fable)",
    "state": "working",
-   "what": "Testing the new stroke finder on slow songs, where it must add nothing"
+   "what": "Giving the thinkers the new numbers and asking for the next idea; the twins exam is still running"
   }
  ],
  "changed": [
+  {
+   "t": "17:51",
+   "at": "2026-11-30T17:51:20+03:00",
+   "title": "Your ear: the tremolo with found strokes is still wrong",
+   "note": "The new stroke finder made the tremolo even, but you heard both clips as wrong. On made songs it also added 3 false strokes per 100. Not built into the app."
+  },
   {
    "t": "17:48",
    "at": "2026-11-30T17:48:27+03:00",
@@ -89,12 +74,6 @@
    "at": "2026-11-30T17:02:44+03:00",
    "title": "A fresh thinker started on real players",
    "note": "You asked for it. It reads the code and today's measurements and proposes its own way to read notes over ringing sound."
-  },
-  {
-   "t": "17:01",
-   "at": "2026-11-30T17:01:23+03:00",
-   "title": "The plan for real players, from both thinkers",
-   "note": "Stop adding rules. Take the still-ringing note out in front of every reader, once. And test on 'twins' of real videos, where the answers are known."
   }
  ],
  "next": [
