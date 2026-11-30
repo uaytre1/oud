@@ -15,7 +15,10 @@ holds the Mac for about five minutes and no longer.
 Lines (fixed; the rule the first builder keeps: a fix is kept if no line with a direction gets worse and its own line
 gets better; each fix is its own commit, so a revert is one command):
   planted   8 planted-in-real copies (owner-video1 and example 41, copies 0-3; Support/State/proof/planted/), plants that
-            are not controls: named right (higher is better), named as the written note before (lower), missed (lower)
+            are not controls, ON the copy's read scale (the line a fix is judged on; truth in the clip's own written key):
+            named right (higher is better), named as the written note before (lower), missed (lower); and OFF the scale
+            on their own line (they cannot be written today; the lead's point C): written with the planted name (higher).
+            Reconciled with the gate's a3/score.py on 2026-12-01 (proof/planted-reconcile.md).
   real      the exam's working-half real recording (two approved passes of hob-min-tihib player 1), by the exam's own
             compare(): right (higher), missed (lower)
   takes     his 18 working-half takes (answer_key.json, even index): right (higher), missed (lower)
@@ -103,8 +106,9 @@ def analyse(an, cache, jobs):
 
 def lines(cache):
     R = {}
-    # planted
-    right = before = missed = n = 0
+    # planted: plants on the copy's read scale decide (truth in the clip's own written key: the reading's offset, its key
+    # shift included); off-scale plants (they cannot be written at all; the lead's point C) are reported on their own line
+    on = {'n': 0, 'right': 0, 'before': 0, 'missed': 0}; off = {'n': 0, 'right': 0}
     for name in (('ex41',) if QUICK else ('owner-video1', 'ex41')):
         m = json.load(open(os.path.join(ST, 'proof', 'planted', name, 'manifest.json')))
         for k in range(4):
@@ -116,14 +120,17 @@ def lines(cache):
             for p in m['plants']:
                 if p['copy'] != k or p['control']:
                     continue
-                n += 1
                 j = PS.judge(res, p['t'], p['truth_midi'])
-                right += j['name'] == 'right'
-                missed += not j['found']
-                if j['found']:
+                if not PS.on_scale(res, M[p['truth_key']]):
+                    off['n'] += 1; off['right'] += j['name'] == 'right'
+                    continue
+                on['n'] += 1; on['right'] += j['name'] == 'right'; on['missed'] += not j['found']
+                if j['found'] and j['name'] != 'right':
                     i = int(np.argmin(np.abs(T - p['t'])))
-                    before += i > 0 and K[i] == K[i - 1] and j['name'] != 'right'
-    R['planted'] = {'plants': n, 'named right %': 100 * right / max(1, n), 'named as the note before %': 100 * before / max(1, n), 'missed %': 100 * missed / max(1, n)}
+                    on['before'] += i > 0 and K[i] == K[i - 1]
+    R['planted on the read scale'] = {'plants': on['n'], 'named right %': 100 * on['right'] / max(1, on['n']),
+                                      'named as the note before %': 100 * on['before'] / max(1, on['n']), 'missed %': 100 * on['missed'] / max(1, on['n'])}
+    R['planted off the scale'] = {'plants': off['n'], 'written with the planted name %': 100 * off['right'] / max(1, off['n'])}
     # real and takes, by the exam's compare()
     ids = ','.join(n[6:] for k, n, _ in items() if k == 'takes')
     o = json.loads(subprocess.run(['node', os.path.join(HERE, 'fast_check_exam.mjs'), os.path.join(ST, 'exam'), cache, ids], capture_output=True, text=True, env=env(), check=True).stdout)
@@ -155,7 +162,7 @@ def lines(cache):
     return R
 
 
-DIRECTION = {'named right %': +1, 'named as the note before %': -1, 'missed %': -1, 'right %': +1, 'same-name pairs under 50 ms': -1, 'notes added': -1}
+DIRECTION = {'written with the planted name %': +1, 'named right %': +1, 'named as the note before %': -1, 'missed %': -1, 'right %': +1, 'same-name pairs under 50 ms': -1, 'notes added': -1}
 
 
 def main(argv):
