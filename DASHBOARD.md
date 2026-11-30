@@ -25,6 +25,7 @@ Live now: build **2026-11-30.9**. Open the site and tap **Tap to update**.
 - Heard is better. Some unsure notes are real and some are not: know each one, do not guess.
 - Plucks of strings 5 and 6 are kept apart by tuning in the library.
 - New videos (three heard): they sound off; the tremolo in video 19 is wrong; one feels muted. Make it smooth and right, 95 in 100. People will not upload videos with the right hand visible: sound only.
+- Your six new uploads: 5 good, 3 good when slow and wrong when fast, 4 lacks feeling, 6 bad. The generated sound is blunt: it lacks the ring over the next note and the echo. No guessing. Raise "sure" to 80%.
 - Accents sound more natural than every note equally loud. Build a system that proves which notes are real, and judge it on other videos.
 - Notes right 90% or more comes first; the rest of the app after. More Fable minds and one more Opus builder are allowed. Listening happens in the chat.
 

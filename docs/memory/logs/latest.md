@@ -7,6 +7,29 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-30 [claude] Owner's ear on his six new uploads; "raise sure to 80%"; why notes are unsure, counted
+- Owner (notes alone against each recording, first 20 s): upload 5 "sounds good"; 6 "kind of bad", "a couple of added
+  and a couple of removed"; 4 "lacking the feeling", a couple of added notes; 3 good while slow, wrong at seconds 5-7
+  and at 13-14 "where two plucks play fast". On the sound itself: the generated ones are "kind of blunt", they lack "a
+  certain echo, a certain pluck noise that comes after", "the smoothness of it playing over each other"; the
+  originals "go with the flow". "I dont want guessing in this system." The goal in his words: the computer version
+  sounds correct, and the original plays the same exact notes. Then: "instead of building a separate system ... can we
+  raise the notes that it calls sure to maybe 80%?"
+- Counted why a note is unsure (scratch script on cached results). Made dev (truth known): sure 64.6% (right 90.4%
+  by exact name; the chromatic drill counts wrong in every row); unsure only because the rise is under 5 dB: 23.7%,
+  right 89.4%; only pyin disagrees: 3.5%, right 89.3%; pyin and rise: 3.4%, right 60.5%; the sieve disagreeing: 4.7%,
+  right about a third. 21 real recordings (5857 notes, no truth): sure 29.6%; only the rise 18.8%; only pyin 6.6%;
+  pyin and rise 5.9%; the sieve disagreeing 39.0%. So the rise condition holds back a quarter of the notes for
+  nothing on made sound, and on real sound four notes in ten have a name one reader disputes.
+- Answer given to him: it is one system, not two. Sure goes to about 88% on made songs and about 55% on real videos by
+  replacing the 5 dB rise with a proper "was it struck" test (brief 11, change 4, with a placebo guard: 2% or fewer
+  "sure" where nobody played). The rest of the way to 80% on real videos needs better names, not a lower bar.
+- Upload 3 at 4.7-7.5 s: 14 notes written, 21 treble clicks, three pairs of notes 40 ms apart (doubles); at 12.7-14.7 s:
+  11 written, 17 clicks. Fast strokes again (the pulse, second builder).
+- Sound: three renders of upload 3 sent for his ear, same notes: now; "ring" (another note on the same string fades the
+  old one over 140 ms instead of 30); "ring-room" (plus a small room, 0.7 s, 13 dB under). His answer decides what
+  goes into the player.
+
 ## 2026-11-30 [claude] Owner's ear on three new videos: tremolo wrong, sounds off; sound only; brief 10 Part B kept
 - Owner on new-upload-1 / video-19 / video-29 (notes alone with accents against the recording): upload 1 "sounds
   wrong, it feels also kind of muted"; video 19 "messed up badly on the tremolo 11-14"; "work on the smoothness of
