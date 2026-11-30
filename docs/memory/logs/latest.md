@@ -7,6 +7,22 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-30 [claude] Build 2026-11-30.12: a course is two strings ("pairs") in Listen and the reference (not pushed)
+- His choice (decisions.md): `tools/lab/oud/render_import2.py` default now joins as the gate's render_pair2.py (same
+  output to the sample, ring off); `--dry` = the plain render before ring 2. `js/plucks.js` (whole file mine): `plan`
+  = pairs (two voices per course keyed by stroke; several stops on one string multiplied into one gain curve),
+  `planDry` = the old joins; `plucks_match.cjs` also takes a notes file. Build .12 (app.js, sw.js, version.json).
+- Tested: browser vs Python, fast repeats (ري 16 x at 8/s, 4 notes, صول 24 x at 12/s, twice) 0.34 dB / 0.998, all in
+  the last tail (Python starts picks on 24 kHz samples; times on a whole-sample grid: 0.02 dB); حب إيه Player 4 0.02 /
+  0.999; dry 0.02 / 0.999. Three made songs: peak 0.978, none over 0.98, no NaN, 0.5-0.7 dB louder than .11. Phone
+  size, CPU 4x slower: Listen call 92-101 ms first (.11: 151-153). Under the quiet lock: Slowly حب إيه 26/26 x3, حب من
+  تحب 63/63 in 1 of 3 (the 18/63 stop of today on .8/.10/.11 too; computer-oud renders, untouched); offline update x3.
+- Spectrum tilt for the "piano" remark: oud-sound.md (1.9 dB darker, mostly the combs' band and the pairs' tails).
+- Samples (private, not sent by me): Support review folder 2026-11-30-pairs-app, video2-made-song-before.mp3 (.11)
+  and -after.mp3 (.12), first 20 s, the app's own render.
+- NOT tested: his iPhone; string 6 pairs rule (no string-6 pluck in the bank: those notes use the computer oud).
+- Next: the stage cache, then N1 (one "new sound" spectrum per pick), A2, A4, accents, stable made-song Slowly.
+
 ## 2026-11-30 [claude] Build 2026-11-30.11: ring 2 in Listen and the reference renderer (not pushed)
 - His choice "ring 2" (decisions.md): new `tools/lab/oud/ring.py`; `tools/lab/oud/render_import2.py` default (`--dry` =
   before); `js/plucks.js` (whole file is mine for this build): 140 ms same-string fade, the six open-string combs as one

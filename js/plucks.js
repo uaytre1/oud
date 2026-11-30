@@ -8,17 +8,22 @@
 //    used in turn, played at the note's exact pitch (playbackRate);
 //  - the owner's ringing rule (docs/memory/songs-and-audio/oud-sound.md): a note rings with its own natural tail until
 //    the SAME string is plucked again; other strings keep ringing to their natural end;
-//  - the same note picked again is not cut: the old sound dips to 35% in 15 ms (the risha touching the string) and fades
-//    out under the new pick in 250 ms (measured on his own fast picks, oud-sound.md F1/F2);
-//  - another note on the same string: the old sound fades out in 140 ms from 5 ms before the new pick, so notes ring
-//    under each other (build 2026-11-30.11, "ring 2"; it was 30 ms);
-//  - a pick under 0.12 s after the last pick on its string starts 10 ms into the sample at 85% (no machine gun);
+//  - a course is two strings ("pairs", build 2026-11-30.12; owner: "the same string has two strings ... they hit upper
+//    then hit downwards ... if the first one got hit again the sound stops and plays the note"; on the renders: "the
+//    pairs are perfect"). Strings 1-5 are pairs, string 6 is one string. The same note struck again within 0.3 s on a
+//    course takes the other stroke of the bank (down, up, down, up), otherwise a down stroke. A stroke stops only the
+//    string it hits (its old sound fades in 35 ms from 4 ms before the pick); the other string of the pair rings on;
+//    another note on the course fades both strings in 140 ms, so notes ring under each other ("ring 2"); on string 6
+//    every stroke stops the one before. How many strokes and how fast always comes from the notes;
+//  - a pick under 0.12 s after the last pick on its course starts 10 ms into the sample at 85% (no machine gun);
 //  - every fade is a smooth curve (raised cosine), never a hard stop;
 //  - notes more than 2 half steps under the bank (low فا, low صول) use the computer oud (js/audio.js oudInto), through
 //    the same output stage, so the whole sound stays under 0.98.
 //  - "ring 2" (owner, 2026-11-30, choosing between three renders of the same notes: "ring 2 sounds much smoother ... two
 //    sounds best"): the six open strings answer every note, the recipe of tools/lab/oud/ring.py in Web Audio nodes (below);
 //    no room, no levelling (the levelling of ring 3 added "static noise behind it, slight but annoying").
+// renderPlucks(..., { dry: true }) is the sound before ring 2: one string per course, the same note again dips to 35% in
+// 15 ms and fades in 250 ms, another note fades in 30 ms, no open strings (render_import2.py --dry).
 // Not ported on purpose: render_import2.py --dyn (each note at the player's own level); the owner heard it as muted.
 // Used for every song played note by note (made songs and any version without a My oud recording).
 import { audioCtx, oudInto } from './audio.js';
@@ -122,30 +127,61 @@ export const plucksReady = () => !!bank;
 
 // the joins (render_import2.py): times in seconds as heard
 const QUICK = 0.12, QUICK_GAIN = 0.85, QUICK_SKIP = 0.010, QUICK_IN = 48 / 24000;   // a quick re-pick, its 48-sample fade-in
-const DIP = 0.35, DIP_T = 0.015, UNDER_T = 0.25;                                    // the same note again
-const MOVE_T = 0.140, MOVE_DRY = 0.030, MOVE_EARLY = 0.005;                         // another note on the string (dry: before ring 2)
+const DIP = 0.35, DIP_T = 0.015, UNDER_T = 0.25, MOVE_DRY = 0.030, EARLY_DRY = 0.005;   // dry: the same note again, another note
+const PAIR_AGAIN = 0.3, HIT_T = 0.035, MOVE_T = 0.140, EARLY = 0.004;                // pairs: the other stroke within 0.3 s; the fades
 const fall = (x) => 0.5 + 0.5 * Math.cos(Math.PI * Math.min(1, x));                // 1 -> 0 as x goes 0 -> 1, smooth
 const repick = (u) => u < DIP_T ? 1 - (1 - DIP) * (1 - fall(u / DIP_T)) : DIP * fall((u - DIP_T) / UNDER_T);
 // a fade as one gain curve, a point every 0.5 ms (Web Audio joins the points with straight lines: within 0.1% of the curve)
 function curve(f, dur, g) { const n = Math.round(dur / 0.0005) + 1; return Float32Array.from({ length: n }, (_, i) => g * f((i / (n - 1)) * dur)); }
 
-// which pluck plays each note, and when and with what its string is plucked next and was plucked last
-function plan(notes, speed, base, move = MOVE_T) {
+// the bank pluck for a note: nearest in pitch, same course first, within 2.5 half steps; then all takes of that position
+function nearest(m, course) {
+  let best = null, bk = null;
+  for (const s of bank.S) {
+    const k = [Math.abs(s.pitch - m) > 2.5 ? 1 : 0, s.course !== course ? 1 : 0, Math.abs(s.pitch - m)];
+    if (!bk || k[0] < bk[0] || (k[0] === bk[0] && (k[1] < bk[1] || (k[1] === bk[1] && k[2] < bk[2])))) { bk = k; best = s; }
+  }
+  return bank.S.filter((s) => s.pitch === best.pitch && s.course === best.course);
+}
+// pairs (render_import2.py): which pluck and stroke plays each note, and when each string's old sound stops ([from, fade])
+function plan(notes, speed, base) {
+  const cnt = new Map(), last = new Map(), lastPick = new Map(), out = [];
+  for (const n of notes) {
+    const t = (n.t - base) / speed, m = n.midi, c = n.string, o = { n, t, stops: [] };
+    let stroke = 'down';
+    if (m < bank.min - 2) o.synth = true;
+    else {
+      const pool = nearest(m, c), lp = lastPick.get(c);
+      if (c !== 6 && lp && Math.abs(lp.m - m) < 0.3 && t - lp.t < PAIR_AGAIN) stroke = lp.stroke === 'down' ? 'up' : 'down';
+      const sub = pool.filter((s) => s.stroke === stroke), use = sub.length ? sub : pool;
+      const key = pool[0].pitch + ':' + pool[0].course + ':' + stroke, k = cnt.get(key) || 0;
+      cnt.set(key, k + 1); o.s = use[k % use.length]; o.rate = 2 ** ((m - o.s.pitch) / 12);
+    }
+    lastPick.set(c, { m, t, stroke });
+    const both = [last.get(c + ':down'), last.get(c + ':up')], newest = Math.max(-1, ...both.filter((i) => i != null));
+    o.quick = newest >= 0 && t - out[newest].t < QUICK;
+    both.forEach((i, w) => {
+      if (i == null) return;
+      const pv = out[i];
+      if (Math.abs(pv.n.midi - m) >= 0.3) pv.stops.push([t - EARLY, MOVE_T]);                    // the finger moved: both strings
+      else if ((w ? 'up' : 'down') === stroke || c === 6) pv.stops.push([t - EARLY, HIT_T]);   // this very string struck again
+    });                                                                                          // else: the other string rings on
+    out.push(o); last.set(c + ':' + stroke, out.length - 1);
+  }
+  return out;
+}
+// dry, the joins before ring 2: when each note's string is plucked next and was plucked last
+function planDry(notes, speed, base) {
   const cnt = new Map(), next = new Map(), last = new Map(), out = new Array(notes.length);
   for (let i = notes.length - 1; i >= 0; i--) {
     const n = notes[i], t = (n.t - base) / speed, nx = next.get(n.string);
-    out[i] = { n, t, move, choke: nx ? nx.t : null, same: !!nx && Math.abs(nx.midi - n.midi) < 0.3 }; next.set(n.string, { t, midi: n.midi });
+    out[i] = { n, t, choke: nx ? nx.t : null, same: !!nx && Math.abs(nx.midi - n.midi) < 0.3 }; next.set(n.string, { t, midi: n.midi });
   }
   for (const o of out) {
     const m = o.n.midi, lt = last.get(o.n.string);
     o.quick = lt != null && o.t - lt < QUICK; last.set(o.n.string, o.t);
     if (m < bank.min - 2) { o.synth = true; continue; }
-    let best = null, bk = null;
-    for (const s of bank.S) {
-      const k = [Math.abs(s.pitch - m) > 2.5 ? 1 : 0, s.course !== o.n.string ? 1 : 0, Math.abs(s.pitch - m)];
-      if (!bk || k[0] < bk[0] || (k[0] === bk[0] && (k[1] < bk[1] || (k[1] === bk[1] && k[2] < bk[2])))) { bk = k; best = s; }
-    }
-    const key = best.pitch + ':' + best.course, pool = bank.S.filter((s) => s.pitch === best.pitch && s.course === best.course), c = cnt.get(key) || 0;
+    const pool = nearest(m, o.n.string), key = pool[0].pitch + ':' + pool[0].course, c = cnt.get(key) || 0;
     cnt.set(key, c + 1); o.s = pool[c % pool.length]; o.rate = 2 ** ((m - o.s.pitch) / 12);
   }
   return out;
@@ -160,8 +196,15 @@ function voice(ctx, dest, o, when) {
     g.gain.setValueAtTime(0, when); g.gain.linearRampToValueAtTime(G, when + QUICK_IN); free = when + QUICK_IN;
     src.start(when, QUICK_SKIP * o.rate);
   } else { g.gain.value = G; src.start(when); }
-  if (o.choke != null) {
-    const c = when + (o.choke - o.t), [f, dur, at] = o.same ? [repick, DIP_T + UNDER_T, c] : [(u) => fall(u / o.move), o.move, c - MOVE_EARLY];
+  if (o.stops && o.stops.length) {      // pairs: every stop that reaches this string, multiplied, as one curve to silence
+    const S = o.stops.map(([at, d]) => [when + (at - o.t), d]), start = Math.max(free, Math.min(...S.map((x) => x[0])));
+    const end = Math.max(start + 0.001, Math.min(...S.map(([a, d]) => a + d)));
+    const f = (u) => S.reduce((v, [a, d]) => v * (start + u < a ? 1 : fall((start + u - a) / d)), 1);
+    g.gain.setValueCurveAtTime(curve(f, end - start, G), start, end - start);
+    g.gain.setValueAtTime(0, end);
+    src.stop(end + 0.005);
+  } else if (o.choke != null) {
+    const c = when + (o.choke - o.t), [f, dur, at] = o.same ? [repick, DIP_T + UNDER_T, c] : [(u) => fall(u / MOVE_DRY), MOVE_DRY, c - EARLY_DRY];
     const start = Math.max(at, free);
     g.gain.setValueCurveAtTime(curve(f, dur, G), start, dur);
     g.gain.setValueAtTime(0, start + dur);   // held at silence until the stop: older iPhone Safari let the gain jump back when a curve ended (a click)
@@ -179,11 +222,11 @@ export function playPlucks(notes, t0, base, speed = 1) {
 }
 export function stopPlucks() { for (const s of active) { try { s.stop(); } catch (_) {} } active.clear(); }
 // the same as an offline render (tests: tools/render_versions.js PLUCKS=on), like renderOffline (first note at 0.1 s);
-// dry: true = the sound before ring 2 (30 ms joins, no open strings), like render_import2.py --dry; limit: false leaves
+// dry: true = the sound before ring 2 (one string per course, no open strings), like render_import2.py --dry; limit: false leaves
 // out the output stage (tools/lab/oud/plucks_match.cjs compares the browser with Python sample by sample)
 export async function renderPlucks(notes, speed = 1, { dry = false, limit = true } = {}) {
   await loadPlucks();
-  const sr = audioCtx().sampleRate, base = notes[0].t, P = plan(notes, speed, base, dry ? MOVE_DRY : MOVE_T);
+  const sr = audioCtx().sampleRate, base = notes[0].t, P = (dry ? planDry : plan)(notes, speed, base);
   const len = (notes[notes.length - 1].t - base) / speed + 4;
   const oc = new OfflineAudioContext(1, Math.ceil(len * sr), sr);
   const out = limit ? outStage(oc) : oc.destination, dest = dry ? out : ringStage(oc, out);

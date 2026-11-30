@@ -323,3 +323,23 @@ depending on the tune the person was using".
     video-2 made song (263 notes), against build .10: loading 376 ms vs 331-355; the Listen call (scheduling every note)
     first 121-122 ms vs 132-135, then 79-81 vs 59-75. Open, older than this change: that call takes 60-180 ms on a slow
     CPU while Listen schedules its first note 0.15 s ahead, so on a slow phone the first notes may come late.
+- **Pairs** (build 2026-11-30.12, Claude; his choice, decisions.md "A course is two strings in playback"): in
+  `tools/lab/oud/render_import2.py` (default; `--dry` = the plain render before ring 2) and `js/plucks.js` (two voices
+  per course, keyed by stroke), exactly the gate's render_pair2.py (same output to the sample with the ring off). Strings
+  1-5 are pairs, string 6 single; the same note again within 0.3 s takes the other stroke of the bank (30 down, 32 up);
+  a stroke stops only its own string's old sound (35 ms from 4 ms before), the other string rings on; another note on
+  the course fades both (140 ms); string 6 always stops; picks under 0.12 s apart on the course start 10 ms in at 85%.
+  Replaces the dip rule (35% in 15 ms, fade in 250 ms), which now lives only in `--dry`. In the browser the 0.3 s and
+  0.12 s are heard time (as slowed in Slowly). Several stops reaching one string are multiplied into one gain curve.
+  - Browser against Python, ring 2 + pairs: fast repeats (ري 16 x at 8/s, سي دو لا صول, صول 24 x at 12/s, twice)
+    95th percentile 0.34 dB, correlation 0.998; all of it in the tail after the last repeat, where two strings of one
+    note ring together and Python starts each pick on a 24 kHz sample: with the times on a whole-sample grid 0.02 dB.
+    حب إيه Player 4 (12 s) 0.02 dB / 0.999; dry 0.02 / 0.999 (unchanged).
+  - Three made songs with the soft limit: peak 0.978, nothing over 0.98, no NaN; 0.5-0.7 dB louder than with the
+    one-string rule (the other string rings on), 1.47 before the limit (was 1.19).
+  - Owner, on real songs with pairs, ring 2 and accents: "this is so perfect ... near perfect", and "it kind of leaned in
+    to sounding more like piano". Measured on the video-2 made song (app render; level 2-10 kHz against 80 Hz-2 kHz):
+    dry -18.5 dB, ring 2 -19.3, ring 2 + pairs -20.4, so 1.9 dB darker in all; the fall 0.1 -> 0.5 s after a pick
+    6.6 / 5.9 / 6.0 dB (barely changed). What the combs add is very dark (-29.1 dB tilt: 14.0 dB under dry below 2 kHz,
+    24.6 dB under above it), from their 90-3500 Hz band and the 0.35 loop tap that kills highs first; the pairs add
+    the second string's longer tail, whose highs have died. Not changed (waiting for his ear).
