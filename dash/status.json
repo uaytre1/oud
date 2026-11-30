@@ -1,26 +1,9 @@
 {
- "updated": "2026-11-30T15:24:48+03:00",
+ "updated": "2026-11-30T15:37:33+03:00",
  "build": "2026-11-30.10",
  "headline": "Ring 2 and your pairs rule are being put into the website. The planted-notes test failed its honesty check and is being redone.",
  "sub": "Build .10 is live. Nothing goes live until it is checked on recordings the fix never saw.",
- "needs_you": [
-  {
-   "id": "fast",
-   "what": "Pairs at 12 strokes a second: still right?",
-   "why": "You said pairs sounds perfect, but players may go faster. This is the same rule at 12 strokes a second (before it was 8). The number of strokes in a real song will always come from the recording itself.",
-   "options": [
-    "Still good",
-    "Too mechanical",
-    "Something else"
-   ],
-   "sounds": [
-    {
-     "name": "samples/4.mp3",
-     "label": "Pairs, 12 a second"
-    }
-   ]
-  }
- ],
+ "needs_you": [],
  "now": [
   {
    "who": "First builder",
@@ -44,6 +27,12 @@
   }
  ],
  "changed": [
+  {
+   "t": "15:37",
+   "at": "2026-11-30T15:37:33+03:00",
+   "title": "Fast tremolo: you answered 'something else'",
+   "note": "I asked what you heard, in your words. A new version follows your answer."
+  },
   {
    "t": "15:24",
    "at": "2026-11-30T15:24:48+03:00",
@@ -85,12 +74,6 @@
    "at": "2026-11-30T14:59:15+03:00",
    "title": "First numbers from planting known notes into real videos",
    "note": "The app finds 9 planted notes in 10, but names fewer than half right. Most were planted off the maqam's scale on purpose, which the app cannot write yet. The split between the two is being made."
-  },
-  {
-   "t": "14:58",
-   "at": "2026-11-30T14:58:43+03:00",
-   "title": "Ring 2 moved to the front",
-   "note": "You asked if it is on the website: not yet. It is the first builder's job right now."
   }
  ],
  "next": [
