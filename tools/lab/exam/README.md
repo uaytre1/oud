@@ -54,3 +54,8 @@ ear", and so that "getting over the test won't work anymore". Before this, chang
    (dev half, cached results only, never starts an analysis; `--hash <h>` reads that analyzer's cache by name): missed /
    added / other / octave by cause, the ten worst
    recordings of each, RIGHT among sure and unsure notes, the surest 8-12 s stretch against every 10 s stretch.
+7. Where strokes are lost and where notes are added, stage by stage (each onset detector inside: local maximum, over
+   its threshold, the 6-frame wait, the 35 ms gap; then the 2-of-3 rule, the 35 ms merge, named, written):
+   `node tools/lab/exam/strokes_print.mjs trace <audio> <trace.json>` (one analysis; run under `tools/lab/machine_lock.sh
+   heavy`), then `... table <out.md> --traces <dir> --trem <dir> --twins <dir> <rec ...>` (truth: tremolo `<name>.json`
+   strokes with soft true/false, twins' truth.json). Nothing in the analyzer changes.

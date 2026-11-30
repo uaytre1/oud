@@ -7,6 +7,20 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-30 [claude] Strokes print: where the analyzer loses fast strokes and adds notes (lab tool, no app change)
+- New `tools/lab/exam/strokes_print.mjs` (README step 7): traces each true stroke through the analyzer's own stages
+  (inside each detector: local maximum, threshold, 6-frame wait, 35 ms gap; then 2-of-3, 35 ms merge, named,
+  written; its stage copy is checked equal to noteStarts on every file) and describes every added note. Analyses run one
+  per `machine_lock.sh heavy` turn; readings equal the stored ones on all 18 files. Output private:
+  Support/State/proof/strokes-print.md.
+- Tremolo (12 files): loud 144 -> 120 written, soft 144 -> 27. Every soft stroke has a local maximum in every
+  detector; they die at the detectors' threshold (over it: complex 69, flux 32, treble 20); the 2-of-3 rule then drops
+  the 42 that only complex found. Nothing is lost after that.
+- Twins (ex19 ex26 ex34 ex37 ex41 pilot-auto, 2073 true): 1848 written; under 120 ms 417 -> 263 at the 2-of-3 pick ->
+  260 written (complex over its threshold on 312 of 417). Added 509: flux+treble without complex 291, all three 161;
+  100-250 ms after a true note 246; about as loud as it (median -0.8 dB); unsure 484; only 46 next to a missed note.
+- Next: the gate decides the change from these numbers; then accents, the stage cache.
+
 ## 2026-11-30 17:20-18:05 [claude] (gate) Three stroke ideas failed on exact truth; the twins say strokes are the larger loss; the solver's naming change is under test
 
 - **Stroke witnesses (second builder, 7954708 -> ea66d54 on origin, lab tools only): failed the kill test as briefed.**
