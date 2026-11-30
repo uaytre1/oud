@@ -7,6 +7,21 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-30 [claude] Gate: thinker rounds 8 and 9 judged (asked by the owner himself); the upload link renewed
+- Round 8 (names and fast strokes): "Lives" (follow each partial from birth to death; a stroke's name is the family
+  born at it; two strings picked together are born together but do not die together): accepted, with its one-hour
+  print first (the pick finder on the recordings played backwards). "Line-up" (prove a name by laying the recording's
+  own certain strokes in its place): accepted after Lives. "Pulse" (measure the hand's even swing in sound and
+  picture, then count strokes on it): accepted as an experiment on planted tremolos.
+- Round 9 (the whole app): "With the player" (the real video waits at each stroke until he plays the note): accepted
+  for after the 90% work, a drawing for the owner first. "Ready for this song" (each song lists what it needs, each
+  drill says which song it opens): accepted, later. "Check my phone" (the app plays its own test sounds through the
+  speaker and listens with the microphone, six lines green or red, after each update): accepted for the next free
+  builder: the first real iPhone numbers without his playing.
+- The team's upload page had a dead address (both old tunnels "not found"). A fresh tunnel is running from this
+  session and the team's upload-url file points at it; the owner has the link in the chat for more test recordings.
+- Owner cannot record now (a noisy room); no hurry.
+
 ## 2026-11-30 [claude] Gate: build 2026-11-30.9 pushed (Record my oud takes the oud as it is tuned)
 - Read 34b8032 and the analyzer part of 0ec90a7 line by line: the analyzer change only adds `droppedAt` to the result
   and a `_debug` export (no note can change); record-oud.js shows the oud's own strings 5 and 6 with the app's five

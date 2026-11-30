@@ -49,6 +49,9 @@ The critic (a second Fable mind) read the whole analyzer: seven faults listed. O
 3. Which of your 36 videos is which song, and which are clean, singing or drums.
 4. Test only: notes from recordings with singing or drums. Clean recordings must not change.
 5. A design review of the upload and song screens on a phone, by a critic agent.
+6. "Check my phone": the app tests itself on your iPhone in 30 seconds (speaker to microphone), no playing needed.
+7. "With the player": the real video waits at each stroke until you play the note.
+8. "Ready for this song": each song says what it needs, each drill says which song it opens.
 
 The current focus is reliable upload notes and repeat counts. Clearer controls and a guided first minute follow.
 Personal development tools stay available. Public launch ideas are saved in the team's private planning folder.
