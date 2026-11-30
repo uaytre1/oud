@@ -7,6 +7,15 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-30 [claude] Gate: the sealed baseline on the repaired exam (build .7 / .8 analyzer f162d72b2b)
+- Run by the gate only, from a clean copy of the live commit (a git worktree in the scratchpad at bb327be):
+  made 38 recordings 1888 notes RIGHT 94.3%, any key 94.3%, octave 2.7%, other note 0.7%, missed 2.2%, added 0, tuning
+  38/38; real 165 notes RIGHT 89.1%, octave 4.8%, other 2.4%, missed 3.6%; takes 77 notes RIGHT 77.9%, other 13.0%,
+  missed 6.5%. This is the baseline every later change is checked against. (The old, unrepaired exam read 88.3% for
+  the same analyzer: the difference is the exam's early truth, not the app.)
+- For a fair before and after on the same repaired exam, yesterday's analyzer (99fd6021ab, build .5) is being scored
+  on the sealed half too.
+
 ## 2026-11-30 [claude] Gate: "Roll call", the design for proving which notes are real; the worker's six prints read
 - Owner: Record my oud is the proof "that what's played is what you're hearing", but he cannot play fast or even
   tremolos and most videos have them; "most of the ones you're doing are good which means many of them are actually
