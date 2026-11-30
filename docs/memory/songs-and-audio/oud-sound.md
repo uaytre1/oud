@@ -293,3 +293,9 @@ depending on the tune the person was using".
 - Same build, A2 (Claude): the computer oud low notes now go through that stage too (`js/audio.js` oud section:
   `buildBody(ac, dest)` and `oudInto(ctx, dest)`; `playNote` and `renderOffline` unchanged), so the whole output stays
   under 0.98: the three made songs peak 0.975 / 0.975 / 0.980 (none over 0.98). Closed.
+- **Where a pluck starts** (2026-11-30, Claude; `tools/lab/oud/pluck_start.py`, used by web_bank.py, render_import2.py
+  and the exam's make_exam.py): the attack is the first 2 ms frame whose level reaches half of the clip's peak within
+  its first 0.4 s; the clip is used from 10 ms before it, with a 3 ms fade-in when anything was cut; nothing else
+  changes. Found by the exam's error table: in the balanced bank two string-3 takes (run1_s3_f1_hf_up_1, run1_s3_f0_up_2)
+  attack 130 and 120 ms after their file start; in the strict bank on the site seven take 34-64 ms (worst
+  run1_s4_f2_up_1, دو on string 4, 64 ms), so those notes sounded late in Listen. 12 of the 62 site plucks are cut.
