@@ -47,5 +47,6 @@ ear", and so that "getting over the test won't work anymore". Before this, chang
    copy be in its own key (one whole shift per copy); tuning is judged only where the should-be is inside [-3.6, +0.8].
    `--only a,b,c` picks recordings (the dev four: hob-min-tihib-player-1, owner-video1, pilot-auto, pilot-song1).
 6. What kinds of errors, and how sure the "sure" notes are: `node tools/lab/exam/errors.mjs ../Support/State/exam`
-   (dev half, cached results only, never starts an analysis): missed / added / other / octave by cause, the ten worst
+   (dev half, cached results only, never starts an analysis; `--hash <h>` reads that analyzer's cache by name): missed /
+   added / other / octave by cause, the ten worst
    recordings of each, RIGHT among sure and unsure notes, the surest 8-12 s stretch against every 10 s stretch.

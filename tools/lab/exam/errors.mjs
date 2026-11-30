@@ -4,11 +4,12 @@
 // reported and left out). Prints tables of symbols and counts.
 // A: every true note is right / octave / other / missed (the same rules as compare()), every extra pick is added, and
 //    each kind is counted by its likely cause. B: "sure" = a note the Three Witnesses confirmed (no 'g' flag).
-// usage: node tools/lab/exam/errors.mjs <exam dir>
+// usage: node tools/lab/exam/errors.mjs <exam dir> [--hash <analyzer hash>]   (default: the analyzer file as it is now;
+//   --hash reads that cache folder by name, e.g. while js/upload-analyze.js has an uncommitted edit)
 import fs from 'node:fs'; import path from 'node:path'; import crypto from 'node:crypto'; import { fileURLToPath } from 'node:url';
 import { compare, analyzerHash } from './score.mjs';
 const REPO = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
-const dir = process.argv[2], hash = analyzerHash(), cache = path.join(dir, 'cache', hash);
+const args = process.argv.slice(2), dir = args[0], hash = args.includes('--hash') ? args[args.indexOf('--hash') + 1] : analyzerHash(), cache = path.join(dir, 'cache', hash);
 const cached = (a) => { const f = path.join(cache, crypto.createHash('sha1').update(a).digest('hex').slice(0, 12) + '.json'); if (!fs.existsSync(f)) return null; const r = JSON.parse(fs.readFileSync(f)); return r.error ? null : r; };
 const BASS = { 57: 45, 62: 50 };                       // make_exam.py: the open string an octave (or a twelfth) under these
 const READERS = ['template', 'pyin', 'sieve', 'crepe'];
