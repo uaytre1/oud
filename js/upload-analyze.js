@@ -572,6 +572,8 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
   // to the app's keys (import_to_song.py key_of: the nearest key within 0.3 half step, in PREF order)
   const keyOf = (m) => { let best = null; for (const k of PREF) if (appKeys[k] && Math.abs(appKeys[k].midi - m) <= 0.3 && (!best || Math.abs(appKeys[k].midi - m) < Math.abs(appKeys[best].midi - m))) best = k; return best; };
   const D = ts.map((t, i) => ({ t, key: keyOf(names[i].midi), agree: names[i].agree })).filter((d) => d.key);
+  // the picks dropped because their name has no app key: [time, the scale midi it was named] (2026-11-30, for the exam)
+  const droppedAt = ts.map((t, i) => [Math.round(t * 1000) / 1000, names[i].midi]).filter(([, m]) => !keyOf(m));
   if (!D.length) throw new Error('No notes on the oud found in this recording.');
   progress(0.6, 'Checking each note (Three Witnesses)');
   const first = D[0].t;
@@ -601,7 +603,9 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
   return {
     notes, start: Math.round(first * 1000) / 1000, offset: off, maqam: `${win.fam} on ${SOLFA[win.tonic]}`, shift: T.shift,
     maqamFamily: win.fam, tonic: SOLFA[win.tonic], fits: fits.slice(0, 4).map((f) => [`${f.fam} on ${SOLFA[f.tonic]}`, +f.cost.toFixed(3)]),
-    votes: names.map((n) => n.who), crepeFrames: ccache.size, picks: ts.length, dropped: ts.length - D.length, lifted, confirmed, lowHeardOnly: low, witnesses: W, end: notes[notes.length - 1][0] + 1,
+    votes: names.map((n) => n.who), crepeFrames: ccache.size, picks: ts.length, dropped: ts.length - D.length, droppedAt, lifted, confirmed, lowHeardOnly: low, witnesses: W, end: notes[notes.length - 1][0] + 1,
     seconds: (Date.now() - t0) / 1000,
   };
 }
+// For the exam's prints only (tools/lab/exam/prints.mjs): the analyzer's own measures, unchanged, reachable from a tool.
+export const _debug = { WAudio, sieve, DETECTORS, FPS, SR, m2hz };
