@@ -23,6 +23,16 @@ another agent's entry; add a correction line. Keep entries short; older entries 
   id (checked with a made-up file: "Error: Command failed: ffmpeg ...", nothing written to the cache). Card unchanged.
 - Next: the gate reads the table and chooses the fix.
 
+## 2026-11-30 [claude] Gate: octave rule moved with the key shift: measured, NOT kept
+- Seen while preparing video 1 for the owner's ear: in 30.6 it is written in ري (shift 2), and ten soft picks that 30.5
+  lifted an octave (named دو, sounding 60) are now named ري 50, just over the octave rule's bar (names under 50), so
+  they stay low. Tried: the bar follows the shift (`midi - shift < 50`), so the same sounds are checked as before.
+- Dev half (11f8156a29 against 3b84b628b5): made RIGHT 86.4 -> 86.3%, real 81.8 same, takes 61.8 / 72.7 same; seven
+  tunings any key 73.5 -> 73.2% (video 1 61.5 -> 64.6, حب من تحب 85.2 -> 83.7, pilot-song1 69.2 -> 67.4). No gain, so
+  not kept (rule 3 of the exam); the file is back to 30.6, nothing committed. What it says: the octave rule itself is
+  not steady on real recordings in a moved key; the error table (brief 7, octave rows) decides what to try next.
+- NOT known: whether those ten picks of video 1 are the low ري or the high one. Listen-only notes (flag g), not asked in a lesson.
+
 ## 2026-11-30 [claude] Gate: build 2026-11-30.6 scored on the sealed half, kept and pushed
 - Read 79f25b5 and 3fa2110 line by line (the worker's commits): accepted as written.
 - **Sealed half, run by the gate only** (old analyzer 99fd6021ab -> new 3b84b628b5): made 1888 notes RIGHT 77.7 -> 84.4%,

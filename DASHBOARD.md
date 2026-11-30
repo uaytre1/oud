@@ -19,7 +19,7 @@ Live now: build **2026-11-30.6**. Open the site and tap **Tap to update**.
 **Still wrong (honest)**: about 1 note in 6 is wrong or missed on the made songs. A song in Rast on an oud a quarter tone off gets every name a quarter tone wrong (cause found, fix is next). Video 2, seconds 7 to 11.
 
 **Waits for your ear** (nothing here was decided without you)
-- [ ] Video 1 in its new key: two short samples, "video1-original" and "video1-new" (sent in the chat).
+- [ ] Video 1 is now written in ري (before: in دو). Same sounds, other names. Upload it again in the app and say if these are the notes you would play. About ten soft notes may sit an octave low.
 - [ ] Listen in the app: do your plucks sound played now? Is a loud song clean?
 - [ ] Video 2, seconds 7 to 11: three versions, pick the right one.
 - [ ] Record my oud -> Only what we need, when you have 7 minutes.
