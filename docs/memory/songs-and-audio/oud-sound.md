@@ -259,3 +259,24 @@ The owner asked for stricter air-noise selection and consistent levels. `tools/l
 
 - 2026-11-29 (Claude): owner on video 1 with his plucks: notes and timing more correct, but "the plucks each sound different", 39-44 s bad, and "his string 6 is tuned to another thing". Tried render_import.py --clean (one take per pitch and string, same loudness, at most 1 half step of shifting): note loudness spread measured 4.2 dB vs 3.0 dB before (not more even by this measure); clip sent for his ear. The bank has only 19 pitches, so many notes are shifted plucks. Next: more plucks per pitch (his new recordings), and detect the player's string-6 tuning from his low notes.
 - 2026-11-29 (Claude): render_import.py --dyn <source>: plucks matched by ear-weighted loudness over 0.3 s, then the player's own strength per note (+-6 dB). Video 2 (Bayati on دو#, 196 notes): clip real / now / dynamics sent; loudness spread 3.2 dB now vs 6.3 dB with his dynamics (by design). Owner to judge; not in the app (js/plucks.js unchanged).
+
+### Strict pluck check and a smoother renderer (Claude, 2026-11-30)
+Owner: "be more strict on the plucks ... choose only the good plucks of each string"; on video 1 with his plucks: "the
+cuts sound kind of rough ... I want it to sound like actually someone playing"; "string 6 and 5 plucks may be different
+depending on the tune the person was using".
+- `tools/lab/oud/audit_plucks.py <bank> <out bank>`: per pluck pitch (8 cents), pitch movement, harmonic-to-noise 14 dB,
+  ring to -30 dB on the slow level (a double course beats, so fast level dips are not used), a second sound in the
+  treble, brightness against that string's own trend (an open string is brighter than a high finger). The balanced bank:
+  62 of 75 kept (9 noisy, 4 off their string's tone), loudness spread 2.0 dB -> levelled. No good take left for string 1
+  finger 1 (ري 62), string 2 سي half-flat (58.3), string 2 finger 4 (دو 60). Strict bank: private
+  Support/State/takes/2026-11-30-strict-plucks. Owner on the A/B (same notes): "the stricter plucks sound better".
+- Record my oud, "Only what we need" (build 2026-11-30.3): those three positions, لا half-flat on string 2, high صول and
+  لا on string 1 (no pluck at all today), 2 down + 2 up each, and four test phrases with known notes for the cases the
+  upload analyzer gets wrong (low فا then middle فا x4; bass and melody together; a ringing low لا under لا صول لا;
+  سي دو لا صول ري slow then fast). 63 takes, about 7 minutes.
+- `tools/lab/oud/render_import2.py` (experiment, his ear decides; js/plucks.js unchanged): smooth fades; the same note
+  picked again is not cut (the old sound dips 9 dB in 15 ms and fades under the new pick, F1/F2 above); another note on
+  the same string fades in 30 ms from just before the pick; picks under 0.12 s apart start 10 ms in at 85%; `--dyn`
+  plays each note at the player's own level (at most +-6 dB). Samples of both videos sent 2026-11-30; waits for him.
+- Open: strings 5 and 6 depend on the player's tuning (his point): choose low plucks by sounding pitch, and learn the
+  player's low-string tuning from the recording. Not built.

@@ -7,6 +7,18 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-30 [claude] First exam score, strict plucks, Record my oud update (build 2026-11-30.3)
+- Owner: "you should do all of these, 1 and 2 ... plucks should be stricter ... update my record my oud so that I can
+  do that easily and send me through NTFY"; later: "the cuts sound kind of rough ... sound like actually someone
+  playing", "video 2 ... sounds wrong on second 7 to 11 ... figure out the problem".
+- Exam dev half on 30.2: made 76.9% right, real 83.8%, takes 49.1%; tuning read right 47/52. Key and tuning reading is
+  the first fix (numbers and the video 2 finding: upload-in-app.md, first section).
+- `js/record-oud.js` (buildPlan, 'needed'): six positions and four test phrases added. `tools/lab/oud/audit_plucks.py`
+  (62 of 75 plucks kept), `tools/lab/oud/render_import2.py` (smoother joins, player's loudness): oud-sound.md, last section.
+- Tested: Record my oud "Only what we need" opens in Chromium with the new list, no errors; guided offline and offline
+  update PASS. Not tested: recording the new positions for real; his iPhone; the sealed half of the exam (not run).
+- Next: key and tuning reading (dev half must rise, nothing may fall), then pitch from the new sound at the pick.
+
 ## 2026-11-30 [claude] Upload analyzer back to 29.8 plus two fixes; the exam (build 2026-11-30.2)
 - Owner: "the system you built was nearly perfect, but the other AIs kind of ruined it ... check what they ruined"; on
   notes-alone samples: "original sounded better ... new sounds the worst on all, there is added or missed notes";

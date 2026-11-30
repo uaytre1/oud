@@ -31,6 +31,8 @@ Personal development tools stay available. Public launch ideas are saved in the 
 - The second half of Player 1 still needs its closing pick checked. Arabic is a follow-up for beginners trying the shared site.
 
 ## Waiting on you (reminders)
+- [ ] **Record my oud → Only what we need** (about 7 minutes, build 2026-11-30.3): the weak pluck positions and four short test phrases. Send the zip when done.
+- [ ] **Listen to the video 1 and video 2 "smooth" samples** and say which sounds most like someone playing.
 - [ ] **Try "Make a song from a recording"** under Songs on your iPhone or iPad. Check whether it reads a video from Photos and whether the generated notes follow the player.
 - [ ] **Upload more recordings of أحب الليل** (you said you will): more players / takes, so the song can be fixed.
 - [ ] **Send one take where the echo happens** (a ringing note counted as the next note): Send to Claude.

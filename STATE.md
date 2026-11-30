@@ -4,8 +4,9 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-11-30.2
+## Current Build 2026-11-30.3
 - **Upload analyzer = build 29.8 again plus two fixes** (octave rule, half-step tuning rule), owned by Claude (Fable). The 29.9-30.1 changes (PESTO, re-checks, recovered and unnamed picks, tuning limit) were removed: equal on the approved charts, worse to the owner's ear. Read the first section of `docs/memory/songs-and-audio/upload-in-app.md`.
+- First exam score (dev half): made recordings 76.9% right, real 83.8%, his takes 49.1%. Next fix: the key and tuning reading. Record my oud "Only what we need" asks for the weak pluck positions and four test phrases.
 - **Changes to the analyzer are judged by the exam** (`tools/lab/exam/README.md`: exact note names, added and missed, a sealed half), then by the owner's ear on notes-alone samples. Not by the gate, not by agreement with the Mac.
 - Upload is at the top of Songs and **Check with your recording** compares the draft with its source. The Mac catalog launcher creates a private strict Mirror review.
 - Listen plays his own plucks (`js/plucks.js`, bank in `media/plucks/`) for made songs and versions without a My oud file. Not heard by him yet.

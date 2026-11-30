@@ -76,6 +76,15 @@ export function buildPlan(strings, mode = 'full') {
         const s = by(n); if (!s) continue; const m = s.midi + OFF[f];
         addNote(s, f, m, nameOf(m).ar, `String ${n} · ${f ? 'finger ' + f : 'open'}`, { reps: 2 });
       }
+      // Added 2026-11-30 (owner: "be more strict on the plucks ... update my record my oud so that I can do that
+      // easily"). tools/lab/oud/audit_plucks.py left no good take for the first three; the last three are notes the
+      // songs use that have no pluck at all, so today they are other plucks shifted (docs/memory/songs-and-audio/oud-sound.md).
+      for (const [n, up, f, tag, hf, where] of [[1, 2, 1, 's1_f1', '', 'finger 1'], [2, 3.3, 2, 's2_f2_hf', 'سي½♭', 'finger 2 (half-flat)'],
+        [2, 5, 4, 's2_f4', '', 'finger 4'], [2, 1.5, 1, 's2_f1_hf', 'لا½♭', 'finger 1 (half-flat)'],
+        [1, 7, 4, 's1_p7', '', 'high صول (hand moved up)'], [1, 9, 4, 's1_p9', '', 'high لا (hand moved up)']]) {
+        const s = by(n); if (!s) continue; const m = s.midi + up;
+        addNote(s, f, m, hf || nameOf(m).ar, `String ${n} · ${where}`, { reps: 2, halfFlat: !!hf, tag });
+      }
     } else {
       for (const s of ordered) addNote(s, 0, s.midi, s.ar, `String ${s.n} · open`, { reps: 2 });
     }
@@ -95,6 +104,11 @@ export function buildPlan(strings, mode = 'full') {
         ['test_soft', 'ري مي½♭ فا صول: loud, soft, loud, soft', 6, 're miHF fa sol (2nd and 4th soft)'],
         ['test_slide', 'Pick ري, then slide up to مي½♭ without picking again', 4, 're then miHF by slide (one pick)'],
         ['test_tremolo', 'Tremolo on ري: 8 strokes, stop; three times', 7, 're tremolo 8 strokes x3 (counted: the answer key for tremolo rate)'],
+        // 2026-11-30: the cases the upload analyzer gets wrong, played by him so the answers are known (tools/lab/exam)
+        ['test_low_then_mid', 'Low فا once (string 5 open), let it ring, then فا on string 3 ×4', 6, 'faL fa fa fa fa (the low one keeps ringing)'],
+        ['test_bass_melody', 'Open لا (string 4) and لا on string 2 together, 4 times, slowly', 7, 'la + laL together x4 (the melody note is la)'],
+        ['test_ring_under', 'Open لا (string 4) once, let it ring, then لا صول لا on string 2', 6, 'laL then la sol la over the ringing low la'],
+        ['test_hob_eih', 'سي دو لا صول ري: slowly, then the same 5 fast', 9, 'si do la sol re, si do la sol re'],
       ];
       T.forEach(([tag, say, dur, answer], k) => steps.push({ kind: 'extra', extraType: 'test', string: 3, stringAr: s3.ar, finger: 0,
         midi: s3.midi, ar: 'ري…', label: `Test ${k + 1} of ${T.length}`, say, answer, stroke: 'test', rep: 1, totalReps: 1, tag, dur }));

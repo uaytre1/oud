@@ -29,6 +29,17 @@ computer generated out of the plucks library and it saves it in users songs"; "i
   half). Not the gate, not "same as the Mac".
 - Comparison data, samples and scripts (private): Support/State/review/2026-11-30-claude-compare/Findings.md.
 - Still wrong (approved charts): 18 octave (bass and melody picked together), 15 other note, 22 missed.
+- **First exam score (2026-11-30, dev half, build 30.2):** made 2,892 notes: 76.9% right, octave 2.0%, other note 11.7%,
+  missed 9.4%, added 114 (3.9%), tuning read right in 47 of 52 recordings; real 154 notes: 83.8% right; his takes 55
+  notes: 49.1% right (short clips: the key is read wrong, e.g. offsets of 1.0-1.5). **The first thing to fix is the
+  key and tuning reading**: five made recordings scored 0 because a half-step-low oud was read as another maqam on a
+  usual tonic (حب من تحب at -0.91 -> "Ajam on لا, +0.09"), where the half-step rule does not look. Not solved by a
+  tuning limit: Player 4's and Player 1's source videos were 2.28 and 3.00 half steps low.
+- **Video 2, seconds 5-13 (owner: "sounds wrong on second 7 to 11"):** the notes found follow the app's own حب إيه
+  chart closely (سي دو لا صول ري · فا قرار · فا.. · صول فا صول لا · لا سي .. صول فا مي ري · فا قرار فا..), including
+  both low فا. Readers split 2-2 on 6 of 16 picks there (6.73, 6.91, 7.25, 8.56, 8.76, 9.08: a low لا picked at 8.20
+  rings under the next notes). 142 of 263 picks in the clip have a level jump under 3 dB. Sent for his ear: no hard
+  cuts, each note at the player's own loudness, and a version without unsure picks that do not jump.
 
 ## How it works (all on the phone, nothing is uploaded)
 - `#/upload` (Songs tab → "Make a song from a recording"): pick a video or audio file (first 5 minutes are used).
