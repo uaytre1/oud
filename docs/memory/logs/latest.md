@@ -7,6 +7,24 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-30 [claude] Brief 10: the critic's prints (0ec90a7) and PREF + siQ / miHQ measured, NOT kept by the letter (no analyzer change)
+- Part A (committed 0ec90a7, analyzer c50949515d = same notes; exam card identical): `tools/lab/exam/prints.mjs`. Main
+  lines (tables: private, Support/State/review/2026-11-30-critic-prints/tables.md): 39 picks dropped on made dev, all
+  on true notes (siQ 34, siB 5), all named 58.5; they are 39 of the 47 missed notes (two or three detectors agreed,
+  then the pick was dropped for the missing key). The octave rule's 45 lifts: 41 wrong, 2 right; both guards together
+  keep all 41 wrong ones low but also both right ones. The two shifted takes are wrong 4/4 each, top fits 0.001 apart.
+  Keys used once: made 38 notes, 33 right, 2 sure. Placebo: as briefed (peaks over half their bar) no time was free;
+  with whole bars the unsure picks look like one placebo-like heap by their rise at their own name (median 2.2 dB, sure
+  13.4, placebo -0.8) with a tail toward sure, and stroke-like by detectors and new partials.
+- Part B (PREF gets siQ and miHQ; analyzer df83bc98af), dev against brief 9's baseline: made RIGHT 92.4 -> 94.0%,
+  missed 1.9 -> 0.3%, added 1 -> 1, tuning 38/38; real 81.8 -> 83.3% (any key the same); takes 61.8% / 72.7% (same).
+  Seven tunings, dev four: tuning 15/18 (same); any key 73.5 -> 73.1%, found in all 84.9 -> 84.6%: down by the letter.
+  No pick got worse: every recording passes on the same number of picks (any key 173 / 118 / 94 / 191; found in all
+  182 -> 183, 160, 103, 221); the only change is 4 more picks in the حب من تحب Player 1 0 copy (once dropped, now
+  named) that are not found in all seven copies, so the shares fall. Not committed; patch and output: private, same
+  folder (partB-pref-siQ-miHQ.patch). The gate decides.
+- Next: the gate's decision on Part B; then brief 11.
+
 ## 2026-11-30 [claude] Gate: a fair before and after on the repaired exam; samples from new videos sent
 - Yesterday's analyzer (99fd6021ab, build .5) scored on the SAME repaired sealed half, from a clean worktree: made
   RIGHT 81.6% (any key 87.7, other note 8.4, missed 7.9, added 0, tuning 34/38); real 89.1%; takes 55.8% (any key
