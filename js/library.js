@@ -98,7 +98,9 @@ export function buildPass(p0, mainOnly = false) {
     const dur = +(next - t).toFixed(3);
     // quick: a real note, but so short that a phone mic may not catch it cleanly
     return { i, t, dur, key, line, grace: flag === 'g', rep: flag === 'r', quick: flag !== 'g' && dur < 0.16, ...NOTES[key],
-      ...(p.levels && p.levels[i] != null ? { gain: +(0.9 * 10 ** (p.levels[i] / 20)).toFixed(4) } : {}) };
+      // held within -12..+8 dB here too (as js/upload-analyze.js writes them since .15): a song saved while .14 was live
+      // can hold unbounded levels, and the player must stay safe whatever a saved song holds
+      ...(p.levels && p.levels[i] != null ? { gain: +(0.9 * 10 ** (Math.max(-12, Math.min(8, p.levels[i])) / 20)).toFixed(4) } : {}) };
   });
   // the song as loud as with one strength (lead, 2026-12-01): with levels, every gain is scaled so that their power mean is
   // the one strength (0.9) every note had before; the steps between notes stay as measured

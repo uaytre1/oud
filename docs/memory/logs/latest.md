@@ -7,6 +7,11 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-01 [claude] Build 2026-11-30.16: the same level bound where Listen plays it
+- `js/library.js` buildPass holds a saved level within -12..+8 dB before it becomes a gain, so a song analysed while .14
+  was live (no bound) plays safely. Checked: levels -30 / +20 give the same gains as -12 / +8; a song without levels
+  has no gain (renders as before). Offline update PASS.
+
 ## 2026-12-01 [claude] Build 2026-11-30.15: the levels are held within -12..+8 dB
 - `js/upload-analyze.js` strokeLevels: a written level is held between 12 dB under the middle (a wrongly named note
   read on a comb not its own) and 8 dB over it. The upper bound comes from the truth, not the score: the 99th
