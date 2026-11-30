@@ -13,7 +13,9 @@ another agent's entry; add a correction line. Keep entries short; older entries 
   recordings). New `tools/lab/exam/compare_test.mjs`: Codex's two cases, a double played right, a wrong pitch that must
   not make a second stroke, the nearer note winning: PASS 5/5 (the old scorer fails 4 of 5). cheats.mjs: PASS.
 - Dev baseline, the same cached results of analyzer df83bc98af: made RIGHT 94.0 -> 94.0%, added 1 -> 1; real 83.3 ->
-  82.8%; takes 61.8 -> 61.8% (exam README). No new analysis. errors.mjs keeps its own per-note view (not yet paired).
+  82.8%; takes 61.8 -> 61.8% (exam README). No new analysis.
+- Then `errors.mjs` pairs the same way (`pairNotes` in score.mjs, shared with compare()): its made totals now equal
+  the card (missed 9, octave 75, other 62, added 1 on df83bc98af); compare_test and cheats PASS.
 - Next: V1 (the onset bar) on the dev exam with this scorer.
 
 ## 2026-11-30 18:05-22:10 [claude] (gate) Where fast strokes die; the bar fix is a partial; the naming change passes its first marks; the owner is no longer the judge

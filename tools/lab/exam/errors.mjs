@@ -2,12 +2,13 @@
 // 2026-11-30; the thinker's round 3, ideas 1 and 3: a miss table before any fix). Dev half only. Reads the cached
 // results of score.mjs for the analyzer as it is now and never starts an analysis (a recording not in the cache is
 // reported and left out). Prints tables of symbols and counts.
-// A: every true note is right / octave / other / missed (the same rules as compare()), every extra pick is added, and
+// A: every true note is right / octave / other / missed (the same rules and the same one-to-one pairing as compare():
+//    pairNotes in score.mjs, since 2026-11-30), every extra pick is added, and
 //    each kind is counted by its likely cause. B: "sure" = a note the Three Witnesses confirmed (no 'g' flag).
 // usage: node tools/lab/exam/errors.mjs <exam dir> [--hash <analyzer hash>]   (default: the analyzer file as it is now;
 //   --hash reads that cache folder by name, e.g. while js/upload-analyze.js has an uncommitted edit)
 import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
-import { compare, analyzerHash, resultFile } from './score.mjs';
+import { compare, pairNotes, analyzerHash, resultFile } from './score.mjs';
 const REPO = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const args = process.argv.slice(2), dir = args[0], hash = args.includes('--hash') ? args[args.indexOf('--hash') + 1] : analyzerHash();
 const cached = (a) => { const f = resultFile(dir, a, hash); if (!fs.existsSync(f)) return null; const r = JSON.parse(fs.readFileSync(f)); return r.error ? null : r; };
@@ -43,12 +44,13 @@ for (const x of items) {
   const want = x.notes.map((n) => ({ t: n.t, midi: n.midi ?? r.midi[n.key] }));
   const c = compare(want, got, { added: part === 'made', bass: x.bass || [] }), sh = x.nokey ? c.shift : 0;   // a tune in no maqam: its any-key names
   got.forEach((g) => { g.midi += sh; });
+  const { of, left } = pairNotes(want, got, x.bass || []), wantOf = new Map([...of].map(([i, g]) => [g, want[i]]));
   const copy = /__v1$/.test(x.id) ? 'hard copy (v1)' : /__v0$/.test(x.id) ? 'clean copy (v0)' : part;
   const bassAt = (t) => (x.bass || []).find((b) => Math.abs(b - t) <= 0.06), missedNotes = [];
   // A: each true note
   want.forEach((w, k) => {
-    const near = got.filter((g) => Math.abs(g.t - w.t) <= 0.06), prev = want[k - 1], low = w.midi < 50 ? 'low string (midi under 50)' : 'not low';
-    if (!near.length) {
+    const prev = want[k - 1], low = w.midi < 50 ? 'low string (midi under 50)' : 'not low';
+    if (!of.has(k)) {
       bump('missed', x.id); inc(part, 'missed: total', 'missed'); missedNotes.push(w);
       const gap = prev ? w.t - prev.t : Infinity, cause = [];
       if (prev && Math.abs(prev.midi - w.midi) <= 0.3 && gap < 1.5) cause.push('same note again while it rings (< 1.5 s)');
@@ -59,7 +61,7 @@ for (const x of items) {
       inc(part, 'missed: register', low); inc(part, 'missed: copy', copy);
       return;
     }
-    const best = near.reduce((a, b) => (Math.abs(b.midi - w.midi) < Math.abs(a.midi - w.midi) ? b : a)), d = best.midi - w.midi;
+    const best = of.get(k), d = best.midi - w.midi;
     if (Math.abs(d) <= 0.3) return;
     if (Math.abs(Math.abs(d) - 12) <= 0.3) {
       bump('octave', x.id); inc(part, 'octave: direction', d > 0 ? 'up' : 'down'); inc(part, 'octave: register', low);
@@ -81,8 +83,7 @@ for (const x of items) {
   });
   // A: each added pick (made only)
   if (part === 'made' && want.length) {
-    const lo = want[0].t - 0.1, hi = want[want.length - 1].t + 0.1, known = [...want.map((w) => w.t), ...(x.bass || [])];
-    for (const g of got.filter((g) => g.t >= lo && g.t <= hi && !known.some((t) => Math.abs(t - g.t) <= 0.06))) {
+    for (const g of left) {
       bump('added', x.id);
       const before = want.filter((w) => w.t < g.t).pop(), dist = Math.min(...want.map((w) => Math.abs(w.t - g.t))), bAfter = (x.bass || []).some((b) => g.t - b > 0.06 && g.t - b <= 0.15);
       inc(part, 'added: where', before && g.t - before.t <= 0.15 ? 'a double: 60-150 ms after a true note' : bAfter ? '60-150 ms after a bass pick' : dist <= 0.3 ? '150-300 ms from a true note' : 'nothing within 300 ms');
@@ -99,10 +100,10 @@ for (const x of items) {
       }
     }
   }
-  // B: sure notes. A detected note is right when a true note within 60 ms has its exact name; "no truth" = no true
-  // note within 60 ms (for made: added; for real: the chart may leave a flick out)
+  // B: sure notes. A detected note is right when the true note paired with it has its exact name; "no truth" = paired
+  // with no true note (for made: added; for real: the chart may leave a flick out)
   const b = (B[part] ||= { notes: 0, sure: 0, sureRight: 0, sureNo: 0, unsure: 0, unsureRight: 0, unsureNo: 0, addedSure: 0, recs: [] });
-  const verdict = (g) => { const near = want.filter((w) => Math.abs(w.t - g.t) <= 0.06); return !near.length ? 'none' : near.some((w) => Math.abs(w.midi - g.midi) <= 0.3) ? 'right' : 'wrong'; };
+  const verdict = (g) => { const w = wantOf.get(g); return !w ? 'none' : Math.abs(w.midi - g.midi) <= 0.3 ? 'right' : 'wrong'; };
   got.forEach((g) => { g.v = verdict(g); b.notes++; if (g.sure) { b.sure++; if (g.v === 'right') b.sureRight++; if (g.v === 'none') b.sureNo++; } else { b.unsure++; if (g.v === 'right') b.unsureRight++; if (g.v === 'none') b.unsureNo++; } });
   if (part === 'made') b.addedSure += got.filter((g) => g.sure && g.v === 'none').length;
   // the stretch of 8-12 s with the most sure notes, at least 4 different sure names; its RIGHT is over its sure notes

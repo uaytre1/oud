@@ -35,10 +35,19 @@ export function pairs(A, B, tol = 0.06) {      // A, B sorted times -> [[i, j], 
   while (i || j) { const h = how[i][j]; if (h === 3) { out.push([i - 1, j - 1]); i--; j--; } else if (h === 1) i--; else j--; }
   return out.reverse();
 }
-export function compare(want, got, { added = false, bass = [] } = {}) {
-  const c = { notes: 0, right: 0, octave: 0, other: 0, missed: 0, added: 0, rightAnyKey: 0, shift: 0 };
+// the pairing used by compare() and errors.mjs: of = true note index -> its written note; left = written notes paired to
+// no true note and to no bass pick, inside 0.1 s before the first true note .. 0.1 s after the last (the added ones)
+export function pairNotes(want, got, bass = []) {
   const W = want.map((w, i) => [w, i]).sort((a, b) => a[0].t - b[0].t), G = got.map((g, j) => [g, j]).sort((a, b) => a[0].t - b[0].t);
   const P = pairs(W.map(([w]) => w.t), G.map(([g]) => g.t)), of = new Map(P.map(([i, j]) => [W[i][1], G[j][0]]));
+  const used = new Set(P.map(([, j]) => j)), rest = G.filter((_, j) => !used.has(j)), Bs = [...bass].sort((a, b) => a - b);
+  const onBass = new Set(pairs(Bs, rest.map(([g]) => g.t)).map(([, j]) => j));
+  const lo = W.length ? W[0][0].t - 0.1 : 0, hi = W.length ? W[W.length - 1][0].t + 0.1 : 0;
+  return { of, left: rest.filter(([g], j) => !onBass.has(j) && g.t >= lo && g.t <= hi).map(([g]) => g) };
+}
+export function compare(want, got, { added = false, bass = [] } = {}) {
+  const c = { notes: 0, right: 0, octave: 0, other: 0, missed: 0, added: 0, rightAnyKey: 0, shift: 0 };
+  const { of, left } = pairNotes(want, got, bass);
   for (let s = 0; Math.abs(s) <= 6; s = s > 0 ? -s : 1 - s) {             // 0, 1, -1, 2, -2 ... 6, -6
     const r = want.filter((w, i) => of.has(i) && Math.abs(of.get(i).midi + s - w.midi) <= 0.3).length;
     if (r > c.rightAnyKey) { c.rightAnyKey = r; c.shift = s; }
@@ -49,12 +58,7 @@ export function compare(want, got, { added = false, bass = [] } = {}) {
     const g = of.get(i), d = Math.abs(g.midi - w.midi);
     if (d <= 0.3) c.right++; else if (Math.abs(d - 12) <= 0.3) c.octave++; else c.other++;
   });
-  if (added && want.length) {
-    const used = new Set(P.map(([, j]) => j)), left = G.filter((_, j) => !used.has(j)), Bs = [...bass].sort((a, b) => a - b);
-    const onBass = new Set(pairs(Bs, left.map(([g]) => g.t)).map(([, j]) => j));
-    const lo = W[0][0].t - 0.1, hi = W[W.length - 1][0].t + 0.1;
-    c.added = left.filter(([g], j) => !onBass.has(j) && g.t >= lo && g.t <= hi).length;
-  }
+  if (added && want.length) c.added = left.length;
   return c;
 }
 // one line of the card for a part (kind) from its totals
