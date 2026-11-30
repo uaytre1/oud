@@ -7,6 +7,15 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-30 [claude] Gate: build 2026-11-30.9 pushed (Record my oud takes the oud as it is tuned)
+- Read 34b8032 and the analyzer part of 0ec90a7 line by line: the analyzer change only adds `droppedAt` to the result
+  and a `_debug` export (no note can change); record-oud.js shows the oud's own strings 5 and 6 with the app's five
+  tunings as buttons, the low test phrase names string 5 as it is. Gate's checks: check_docs OK, offline update PASS.
+  Pushed; the live site serves 2026-11-30.9 and the new page. ntfy sent with the link.
+- Owner: "recordings of 5 and 6 in the library should be seperated for diffrent tunes": decision recorded (the bank
+  tags low-string plucks with their tuning; sets are never mixed). To build when his session arrives.
+- NOT tested: his iPhone; the page with a real microphone.
+
 ## 2026-11-30 [claude] Record my oud takes the oud as it is tuned (build 2026-11-30.9, not pushed)
 - Owner: "what tuning you need for 5 and 6, i have it on traditional right now". The gate: the bank and the test
   phrases only need to know what each string is; a beginner should not retune two double courses for 8 minutes.

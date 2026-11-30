@@ -16,6 +16,12 @@ Don't reopen a line without new evidence; if you do, add a new dated line below 
   exactly Rast's moved by a quarter tone (checked for all families and tonics: no other pair), so it could only win
   where Rast needs the larger offset and every name came out a quarter tone off. Such a tune is called Rast until song
   sense decides by where it rests. Exam dev: made RIGHT 86.4 -> 87.5%, tuning 38/38, nothing else changed.
+- 2026-11-30: **Plucks of strings 5 and 6 are kept apart by the tuning they were recorded in.** Owner: "recordings of
+  5 and 6 in the library should be seperated for diffrent tunes" (and earlier the same day: strings 5 and 6 "may be
+  different depending on the tune the person was using"). A low string tuned to another note is another sound, so the
+  bank tags every pluck of strings 5 and 6 with its tuning (the Record my oud manifest carries it), never mixes two
+  tunings in one set, and playback takes the set of the song's tuning. Record my oud accepts the oud as it is tuned
+  (build 2026-11-30.9); no retuning is asked of him. Not built yet in the bank: no pluck of strings 5 or 6 is in it.
 - 2026-11-30: **His plucks play each note as loud as the player played it ("accents"), with the whole file kept as
   loud as the even version.** Owner on video1 / video2 "even" against "accents" (notes alone, same notes): "accents
   sounds more natural". This replaces his earlier no to the loudness version ("more muted"): that one was simply

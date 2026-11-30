@@ -1,10 +1,10 @@
 # Oud Coach dashboard (for the owner)
 
 One page to follow the team. Agents update it after every step, and remove what is finished.
-Last update: 2026-11-30 11:30, Claude (Fable). Release: **2026-11-30.8**.
+Last update: 2026-11-30 11:30, Claude (Fable). Release: **2026-11-30.9**.
 
 ## Today (2026-11-30)
-Live now: build **2026-11-30.8**. Open the site and tap **Tap to update**.
+Live now: build **2026-11-30.9**. Open the site and tap **Tap to update**.
 
 **Done**
 1. **Upload reads the key right.** Made songs 78 -> 88 notes right in 100, your takes 56 -> 78, real players 89. Key right on 38 of 38. (Measured on recordings the fixes never saw.)
@@ -23,11 +23,12 @@ Live now: build **2026-11-30.8**. Open the site and tap **Tap to update**.
 - Work on whatever makes the app better: features, design, screens. List it here, short.
 - Video 2: close, but a couple of fast soft strokes are missing and the player is smoother. Video 1: seconds 16 to 18 sound hesitant, small pauses.
 - Heard is better. Some unsure notes are real and some are not: know each one, do not guess.
+- Plucks of strings 5 and 6 are kept apart by tuning in the library.
 - Accents sound more natural than every note equally loud. Build a system that proves which notes are real, and judge it on other videos.
 - Notes right 90% or more comes first; the rest of the app after. More Fable minds and one more Opus builder are allowed. Listening happens in the chat.
 
 **Waits for you** (no hurry; listening is in the chat, not in the app)
-- [ ] Record my oud -> Only what we need (about 8 minutes, 12 short test phrases): **wait for build .9**, which accepts your traditional tuning (ري · صول). Do not retune. Skip the tremolo one if it is hard.
+- [ ] Record my oud -> Only what we need: ready now (build .9 accepts your traditional tuning, ري · صول). About 8 minutes, 12 short test phrases. Skip the tremolo one if it is hard.
 
 **Being built now**
 - Picks that are found and then thrown away (about 3 in 100), and six cheap checks before any bigger change.
