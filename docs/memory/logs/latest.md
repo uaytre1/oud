@@ -23,6 +23,13 @@ another agent's entry; add a correction line. Keep entries short; older entries 
 - NOT tested: his iPhone; the sealed half (the gate runs it).
 - Next: the gate decides the push; then the stage cache, the realistic made exam (r1-r4), A2, A4.
 
+## 2026-11-30 [claude] Owner's ear: "pairs" is the join for repeated strokes
+- He heard the three tremolo samples on the board (they play from the site): "your first try and the pairs are so
+  good, I think the pairs are perfect, just people may do it faster ... depending on the song you choose how many
+  strokes exactly". Decision recorded. A faster one (12 and 13 strokes a second, pairs) is in slot 4 with a card.
+- The scratch renderer and the samples are kept privately in Support/State/review/2026-11-30-pairs/ for the first
+  builder, who gets the pairs rule as part of the playback change (ring 2, pairs, then accents).
+
 ## 2026-11-30 [claude] Live board: sounds inside the question card, hosted on the site at his request
 - From the board: he tapped an answer before listening ("wait I didn't hear it"), then "I can't hear them here, put
   them here and make me choose again", then "put them in the website here so I hear it". The ntfy attachments in the

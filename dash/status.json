@@ -1,31 +1,22 @@
 {
- "updated": "2026-11-30T15:11:40+03:00",
+ "updated": "2026-11-30T15:24:06+03:00",
  "build": "2026-11-30.10",
  "headline": "Build .10 is live. Next: find exactly why real videos come out less right than our test songs.",
  "sub": "On songs with known answers the app now gets 96 notes right in 100, with almost none missed and none added.",
  "needs_you": [
   {
-   "id": "tremolo-c",
-   "what": "Which tremolo sounds closer to a real one?",
-   "why": "Play the three sounds right here, then choose. Same notes in all three. 1 is how the app joins strokes today. 2 was my first try. 3 is your rule: each course is two strings, hitting a string again stops it, the other string of the pair rings on, string 6 is single. You can change your answer after.",
+   "id": "fast",
+   "what": "Pairs at 12 strokes a second: still right?",
+   "why": "You said pairs sounds perfect, but players may go faster. This is the same rule at 12 strokes a second (before it was 8). The number of strokes in a real song will always come from the recording itself.",
    "options": [
-    "3, pairs my way",
-    "1, as now",
-    "2",
-    "None yet"
+    "Still good",
+    "Too mechanical",
+    "Something else"
    ],
    "sounds": [
     {
-     "name": "samples/1.mp3",
-     "label": "1. As now"
-    },
-    {
-     "name": "samples/2.mp3",
-     "label": "2. My first try"
-    },
-    {
-     "name": "samples/3.mp3",
-     "label": "3. Pairs your way"
+     "name": "samples/4.mp3",
+     "label": "Pairs, 12 a second"
     }
    ]
   }
@@ -53,6 +44,12 @@
   }
  ],
  "changed": [
+  {
+   "t": "15:24",
+   "at": "2026-11-30T15:24:06+03:00",
+   "title": "Pairs is the rule for repeated strokes",
+   "note": "You chose it: each course is two strings, hitting a string again stops it, the other rings on. It goes into the website's sound with ring 2."
+  },
   {
    "t": "15:11",
    "at": "2026-11-30T15:11:40+03:00",
@@ -94,12 +91,6 @@
    "at": "2026-11-30T14:29:36+03:00",
    "title": "Build .10 is live",
    "note": "The upload can write سي half-flat. On the locked half: made songs 94 to 96 right in 100, missed notes 2.2% to 0.1%, nothing added. Real players and your takes did not move."
-  },
-  {
-   "t": "14:07",
-   "at": "2026-11-30T14:07:48+03:00",
-   "title": "Build .10 is built, now being checked",
-   "note": "The upload can write سي half-flat and the high مي half-flat. Not live until it passes the locked half."
   }
  ],
  "next": [
@@ -159,6 +150,10 @@
   }
  ],
  "done": [
+  {
+   "title": "The sound of a tremolo",
+   "note": "Pairs, chosen by your ear: down, up, down, up on the two strings of a course."
+  },
   {
    "title": "سي half-flat can be written",
    "note": "About 3 picks in 100 were found and then thrown away. Fixed in build .10."
