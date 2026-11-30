@@ -27,12 +27,13 @@ Live now: build **2026-11-30.8**. Open the site and tap **Tap to update**.
 - Notes right 90% or more comes first; the rest of the app after. More Fable minds and one more Opus builder are allowed. Listening happens in the chat.
 
 **Waits for you** (no hurry; listening is in the chat, not in the app)
-- [ ] Record my oud -> Only what we need: ready now, about 8 minutes, 12 short test phrases.
+- [ ] Record my oud -> Only what we need: ready now, about 8 minutes, 12 short test phrases. Skip the tremolo one if it is hard: tremolo will be proven another way.
 
 **Being built now**
 - Picks that are found and then thrown away (about 3 in 100), and six cheap checks before any bigger change.
 - 13 of your other videos as new examples, and a test: can the right hand in the picture prove where the strokes are? (second builder)
-- Two minds, each alone, design one system that says of every note: proven, likely, doubtful, not a stroke.
+- **Roll call**, the system that proves which notes are real: designed (docs/memory/songs-and-audio/roll-call.md). Two questions for every note: was a string struck, and what is its name. Step 1 is being built on the Mac. First finding: most unsure notes look like real strokes with a doubtful name.
+- Next for the first builder: the octave rule lifted 45 notes and 41 were wrong (fix found), the key moved on too little evidence in two of your takes (guard), accents in the app.
 
 **Goal: 90 notes right in 100 or more, then the rest of the app**
 1. Count right first: done. With the exam repaired, made songs read 92 in 100 on the half we work with (the locked half comes next).
