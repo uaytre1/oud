@@ -1,8 +1,8 @@
 {
- "updated": "2026-11-30T18:36:46+03:00",
+ "updated": "2026-11-30T18:42:28+03:00",
  "build": "2026-11-30.12",
- "headline": "The app misses 4 in 10 fast notes even on clean sound. That hole is being fixed first, with numbers.",
- "sub": "No solution for real players yet. You get a sample when a fix is proven. Checked at 18:36.",
+ "headline": "Found where the app drops fast strokes: it hears them, then throws them out. The fix is being built, with pass marks.",
+ "sub": "No solution live yet. You get a sample when it is proven. Checked at 18:42.",
  "needs_you": [
   {
    "id": "listen1",
@@ -31,21 +31,33 @@
   },
   {
    "who": "The fresh thinker",
-   "state": "working",
-   "what": "Running the new stroke measure through the tremolo test and the slow-songs test"
+   "state": "idle",
+   "what": "Its stroke measure was a near miss (86 of 100 soft strokes, mark 90); kept for later"
   },
   {
    "who": "First builder",
    "state": "working",
-   "what": "Printing at which step the app loses fast and soft strokes"
+   "what": "Changing the bar that throws out a stroke right after a loud one; five pass marks fixed"
   },
   {
    "who": "Second builder",
    "state": "working",
-   "what": "Finding which part of the real-players exam makes extra and missing notes"
+   "what": "Finishing the step-by-step exam; then test tremolos nobody has seen, and a fair background for the real-players exam"
   }
  ],
  "changed": [
+  {
+   "t": "18:42",
+   "at": "2026-11-30T18:42:28+03:00",
+   "title": "The new stroke measure: near miss",
+   "note": "With the learned stroke finder: 97 loud and 86 soft in 100 (marks 97 and 90), 2.6 false per 100 on slow songs (mark 1). Not in the app."
+  },
+  {
+   "t": "18:42",
+   "at": "2026-11-30T18:42:28+03:00",
+   "title": "Where the fast strokes are lost",
+   "note": "All three listeners hear every lost stroke (144 of 144) but their bars, lifted by the loud stroke before, keep only 27. Not the vote, not the naming."
+  },
   {
    "t": "18:01",
    "at": "2026-11-30T18:01:46+03:00",
@@ -81,18 +93,6 @@
    "at": "2026-11-30T17:10:27+03:00",
    "title": "This page is simpler",
    "note": "A chart, three lines on what is happening, your to-do list as plain bullets. The history and the ratings are folded at the bottom."
-  },
-  {
-   "t": "17:09",
-   "at": "2026-11-30T17:09:09+03:00",
-   "title": "Your own list is on this page",
-   "note": "'Everything you asked for', with what is done, in work and later. Soft plucks and lingering notes are on it."
-  },
-  {
-   "t": "17:05",
-   "at": "2026-11-30T17:05:02+03:00",
-   "title": "Build .12 is live: pairs on the website",
-   "note": "Listen now plays repeated strokes your way: two strings per course, down then up, with the open strings answering. Tap Tap to update."
   }
  ],
  "next": [
