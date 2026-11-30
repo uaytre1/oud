@@ -40,6 +40,8 @@ def audio_of(proof, name):
     recs = {r['id']: r['path'] for r in json.load(open(os.path.join(proof, 'library', 'recordings.json')))}
     if name in recs:
         return recs[name]
+    if name.startswith('video'):                     # the owner's four test videos (samples.py), numbered as in his folder
+        return os.path.join(TS.ST, 'examples', 'audio', name[5:] + '.wav')
     return os.path.join(TS.ST, 'exam', 'real', 'tuned', name + '__+0.wav')
 
 
