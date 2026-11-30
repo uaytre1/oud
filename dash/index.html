@@ -96,6 +96,7 @@ textarea { font: inherit; color: var(--text); background: #1a100a; border: 1px s
     </div>
   </section>
   <section><h2>Right now</h2><div class="card"><ul id="now"></ul></div></section>
+  <section><h2>Everything you asked for</h2><div class="card"><ul id="asks"></ul></div><p class="sub" style="font-size:14px;margin-top:8px">Nothing you say gets lost: it goes on this list the moment you say it.</p></section>
   <section><h2>The team, rated</h2><div class="card"><ul id="team"></ul></div><p class="sub" style="font-size:14px;margin-top:8px" id="teamNote"></p></section>
   <section><h2>What changed</h2><div class="card"><ul id="changed"></ul></div></section>
   <section><h2>Coming next</h2><div class="card"><ul id="next"></ul></div></section>
@@ -114,7 +115,7 @@ let S = null, lastSeen = 0; try { lastSeen = +localStorage.getItem('oud.dash.see
 const read = (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } }, save = (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} };
 const hk = (location.hash.match(/[#&]t=([A-Za-z0-9_-]{8,64})/) || [])[1]; if (hk) { save('oud.dash.key', hk); history.replaceState(null, '', location.pathname); }
 const KEY = hk || read('oud.dash.key'); let answered = {}; try { answered = JSON.parse(read('oud.dash.answered') || '{}'); } catch (_) {}
-const CH = 'https://ntfy.sh/', ATT = {}, PAGE = 7;      // PAGE: when status.json asks for a newer page, this one reloads itself
+const CH = 'https://ntfy.sh/', ATT = {}, PAGE = 8;      // PAGE: when status.json asks for a newer page, this one reloads itself
 async function post(text) {
   $('sayState').textContent = 'Sending…';
   try { const r = await fetch(CH + KEY, { method: 'POST', body: text, headers: { Title: 'From the live board' } }); if (!r.ok) throw 0; $('sayState').textContent = 'Sent. I answer here and by ntfy.'; return true; }
@@ -152,6 +153,7 @@ function render() {
       b.onclick = async () => { [...o.children].forEach((c) => (c.disabled = true)); if (await post(`ANSWER ${x.id}: ${opt}`)) { answered[x.id] = opt; save('oud.dash.answered', JSON.stringify(answered)); render(); thread(); } else [...o.children].forEach((c) => (c.disabled = false)); }; o.append(b); });
     d.append(o); return d; }));
   $('now').replaceChildren(...S.now.map((x) => { const li = el('li'); const c = el('span', 'chip ' + x.state, x.state); li.append(c, el('b', '', x.who), el('span', 'd', x.what)); return li; }));
+  $('asks').replaceChildren(...(S.asks || []).map((x) => { const li = el('li'); li.append(el('span', 'chip ' + ({ done: 'working', building: 'waiting', later: 'idle', yours: 'thinking' }[x.state] || 'idle'), { done: 'done', building: 'in work', later: 'later', yours: 'you' }[x.state] || x.state), el('b', '', x.title), el('span', 'd', x.note || '')); return li; }));
   $('team').replaceChildren(...(S.team || []).map((x) => { const li = el('li', 'rate'); const sc = el('span', 'score', String(x.score)); sc.append(el('small', '', ' / 5')); const m = el('div', 'meter'); const f = el('i'); f.style.width = (20 * x.score) + '%'; m.append(f); li.append(el('b', '', x.who), sc, el('span', 'role', x.role), m, el('span', 'd', x.why)); return li; }));
   $('teamNote').textContent = S.team_note || '';
   $('changed').replaceChildren(...S.changed.map((x) => item(x.t, '', x.title, x.note, Date.parse(x.at || 0) > lastSeen && lastSeen > 0)));

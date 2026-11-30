@@ -1,5 +1,5 @@
 {
- "updated": "2026-11-30T17:05:02+03:00",
+ "updated": "2026-11-30T17:09:09+03:00",
  "build": "2026-11-30.12",
  "headline": "Your pairs rule is live (build .12), with ring 2. Now: reading notes right on real players.",
  "sub": "Three thinkers and two builders are on real players. I tell you here, simply, when there is a solution.",
@@ -27,6 +27,12 @@
   }
  ],
  "changed": [
+  {
+   "t": "17:09",
+   "at": "2026-11-30T17:09:09+03:00",
+   "title": "Your own list is on this page",
+   "note": "'Everything you asked for', with what is done, in work and later. Soft plucks and lingering notes are on it."
+  },
   {
    "t": "17:05",
    "at": "2026-11-30T17:05:02+03:00",
@@ -68,12 +74,6 @@
    "at": "2026-11-30T15:37:33+03:00",
    "title": "Fast tremolo: you answered 'something else'",
    "note": "I asked what you heard, in your words. A new version follows your answer."
-  },
-  {
-   "t": "15:24",
-   "at": "2026-11-30T15:24:48+03:00",
-   "title": "The planted-notes test failed its own honesty check",
-   "note": "Planted notes came out much harder than really played ones, so its numbers are not used. To be redone closer to real playing."
   }
  ],
  "next": [
@@ -203,5 +203,97 @@
   }
  ],
  "team_note": "Rated by the gate from what each one delivered today, not from mood. Tell me if you see it differently and I change it.",
- "page": 7
+ "page": 8,
+ "asks": [
+  {
+   "title": "Record my oud: Only what we need",
+   "state": "yours",
+   "note": "About 8 minutes, when the room is quiet. It accepts your tuning."
+  },
+  {
+   "title": "Notes right on real players, about 95 in 100",
+   "state": "building",
+   "note": "The whole point. Three thinkers and two builders are on it."
+  },
+  {
+   "title": "Fast strokes and tremolo written right",
+   "state": "building",
+   "note": "About half are written today. A new idea is in its hard test."
+  },
+  {
+   "title": "Know which unsure notes are real, no guessing",
+   "state": "building",
+   "note": "The proof system (Roll call). Sound only."
+  },
+  {
+   "title": "Every recording and take run as a test",
+   "state": "building",
+   "note": "Being read by today's build for the 'before' table."
+  },
+  {
+   "title": "Each note as loud as the player played it (accents)",
+   "state": "building",
+   "note": "You chose it by ear. Queued for the website."
+  },
+  {
+   "title": "A natural oud that sounds played",
+   "state": "building",
+   "note": "Ring 2 and pairs are in. More after the notes are right."
+  },
+  {
+   "title": "Soft plucks and notes that linger",
+   "state": "later",
+   "note": "New, 30 Nov: know when a player plays softly or lets a note ring long, and play it that way. Goes with accents."
+  },
+  {
+   "title": "Less piano-like colour",
+   "state": "later",
+   "note": "The new sound is about 2 dB darker than before. A brighter version with a before and after is coming."
+  },
+  {
+   "title": "Flow of the song: main notes, repeats, decorations",
+   "state": "later",
+   "note": "Designed, not built. After the names are right."
+  },
+  {
+   "title": "Name that song, and which recording is which",
+   "state": "later",
+   "note": "After the real-sounding test exists."
+  },
+  {
+   "title": "Low strings 5 and 6 kept apart by tuning",
+   "state": "later",
+   "note": "When your Record my oud session arrives."
+  },
+  {
+   "title": "Videos with singing or drums",
+   "state": "later",
+   "note": "As a test only. Clean recordings must not change."
+  },
+  {
+   "title": "The app tests itself on your iPhone",
+   "state": "later",
+   "note": "30 seconds, no playing needed."
+  },
+  {
+   "title": "Ring 2 on the website",
+   "state": "done",
+   "note": "Build .11."
+  },
+  {
+   "title": "Pairs: two strings per course",
+   "state": "done",
+   "note": "Build .12."
+  },
+  {
+   "title": "A live board I can write to, with ratings",
+   "state": "done",
+   "note": "This page."
+  },
+  {
+   "title": "The upload reads the key right",
+   "state": "done",
+   "note": "Builds .6 and .7."
+  }
+ ]
 }

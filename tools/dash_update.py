@@ -17,6 +17,7 @@
 #   dash_update.py page <number>     (raise it after changing dash/index.html: open pages reload themselves)
 #   dash_update.py number "<label>" "<now>" "<unit>" "<was ...>" <percent for the bar>
 #   dash_update.py rate "<who>" <score 0-5> "<why, one or two short sentences>" ["<role>"]   (the gate rates; evidence, not mood)
+#   dash_update.py ask "<title>" done|building|later|yours "<note>"   (the owner's own list: every wish he states goes here at once)
 #   dash_update.py build <build>
 import json, sys, os, datetime
 P = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dash', 'status.json')
@@ -54,6 +55,11 @@ for op, *a in ops:
         row = {'who': a[0], 'score': float(a[1]), 'why': a[2], 'role': a[3] if len(a) > 3 else (T[i[0]]['role'] if i else '')}
         if i: T[i[0]] = row
         else: T.append(row)
+    elif op == 'ask':
+        A = S.setdefault('asks', []); i = [k for k, r in enumerate(A) if r['title'] == a[0]]; row = {'title': a[0], 'state': a[1], 'note': a[2] if len(a) > 2 else ''}
+        if i: A[i[0]] = row
+        else: A.append(row)
+        order = {'yours': 0, 'building': 1, 'later': 2, 'done': 3}; A.sort(key=lambda r: order.get(r['state'], 9))
     elif op == 'build': S['build'] = a[0]
     else: sys.exit('unknown operation: ' + op)
 S['updated'] = now.isoformat()
