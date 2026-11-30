@@ -2,8 +2,10 @@
 // compare() as score.mjs (an idea accepted 2026-11-30: a test that cannot tell a known error rate is no test).
 //  (b) the true notes with known errors, chosen by a fixed seed: exactly 5% of the notes moved an octave, 5% moved to a
 //      neighbouring note (1 or 2 half steps), 5% dropped, and extra notes, 5% of the count, at times at least 0.15 s
-//      from every true note and bass pick. The card must read octave, other, missed and added each 5% (within 0.5).
-//      If it does not, the scorer has a bug: fix the scorer, never this test.
+//      from every true note and bass pick. The card must read octave, other and missed each 5% (within 0.5), and
+//      every extra that was placed must be counted as added (dense charts leave too few free spots for a full 5%:
+//      2026-11-30, 106 of 122 placed; the gate set this rule). If it does not, the scorer has a bug: fix the scorer,
+//      never this test.
 //  (c) every note named as the note before it (the first keeps its own name): a lazy analyzer must score far below
 //      the real one.
 // usage: node tools/lab/exam/cheats.mjs <exam dir>
@@ -43,8 +45,9 @@ for (const [name, fake] of Object.entries(fakes)) {
   }
   console.log(`cheat (${name})`, card('made', T));
   if (name === 'b') {
-    const off = ['octave', 'other', 'missed', 'added'].map((f) => [f, 100 * T[f] / T.notes]).filter(([, v]) => Math.abs(v - 5) > 0.5);
-    console.log(`extras: ${placed} placed of ${wanted} asked for (${(100 * placed / T.notes).toFixed(2)}% of the notes)`);
-    console.log(off.length ? `FAIL: the scorer reads ${off.map(([f, v]) => `${f} ${v.toFixed(2)}%`).join(', ')} where 5% was put in` : 'PASS: octave, other, missed and added each read 5% (within 0.5)');
+    const off = ['octave', 'other', 'missed'].map((f) => [f, 100 * T[f] / T.notes]).filter(([, v]) => Math.abs(v - 5) > 0.5);
+    console.log(`extras: ${placed} placed of ${wanted} asked for (placed share ${(100 * placed / T.notes).toFixed(2)}% of the notes), ${T.added} counted as added`);
+    const bad = [...off.map(([f, v]) => `${f} ${v.toFixed(2)}% where 5% was put in`), ...(T.added !== placed ? [`added ${T.added} where ${placed} were placed`] : [])];
+    console.log(bad.length ? `FAIL: the scorer reads ${bad.join(', ')}` : 'PASS: octave, other and missed each read 5% (within 0.5), and every extra placed is counted');
   }
 }

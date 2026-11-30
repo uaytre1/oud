@@ -32,8 +32,9 @@ ear", and so that "getting over the test won't work anymore". Before this, chang
    low-fa.wav): re-made with it, all 78 recordings come out byte for byte the same.
 3. `node tools/lab/exam/score.mjs ../Support/State/exam dev --jobs 2` (Support/Tools/pw/node/bin/node; ffmpeg on PATH)
 4. Is the scorer right? `node tools/lab/exam/cheats.mjs ../Support/State/exam`: two fake analyzers on the made dev half,
-   scored by the same `compare()`: (b) known 5% octave / 5% neighbour / 5% dropped / 5% extra notes must read back as
-   5% each (within 0.5), (c) every note named as the one before it must score far below the real analyzer.
+   scored by the same `compare()`: (b) known 5% octave / 5% neighbour / 5% dropped notes must read back as 5% each
+   (within 0.5), and every extra note placed (asked for 5%; dense charts have fewer free spots) must be counted as added;
+   (c) every note named as the one before it must score far below the real analyzer.
 5. Same names in every tuning (no answer key): `node tools/lab/exam/seven_tunings.mjs ../Support/State/exam [--quick]
    [--jobs 3]` re-tunes every recording in `real/` by -3, -2, -0.91, -0.5, 0, +0.3, +0.6 half steps and checks that
    each pick gets the same name in all seven and that the tuning read moves by the same amount.

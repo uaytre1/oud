@@ -7,6 +7,27 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-30 [claude] Tuning from the open strings: measured, NOT kept (no analyzer change, not pushed)
+- Gate's brief 3: read the whole half steps of the tuning from how the open strings (60 55 50 45 + tuning) ring.
+  Built as briefed (ring = 75th percentile time to -15 dB after each 6 dB attack, sustain = share of other picks at
+  which the pitch is within 20 dB of its last attack, ranked against the other measured pitches) and tried on the dev
+  data only (made dev 40, dev takes 18, four of real/ x 7 tunings = 28; the other four never opened).
+- As briefed, every pick raises every pitch track 6 dB (100-200 "attacks" per pitch): ring 0.2 s and sustain 0.9
+  everywhere, the true k on top 5/40 made, 1/28 real. Best variant found (attacks only at picks named that pitch,
+  2 attacks and 2 strings enough, ranks against pitches within 5 half steps): true k on top 19/37 made, 21/28 real,
+  5/10 takes; wrong answers at every margin, including the largest (1.0: maqamat saba v0, nahawand v1, warmups bayati
+  v1), so no "sure" margin is safe; the -3 / -2 real copies: 4 of 8 right. Reason seen in the numbers: open strings are
+  often not played (video 1, Bayati on دو: ري 50 never picked) and, where played, a picked open string is cut by the
+  next note on its string as fast as a fingered one (حب من تحب Player 1: صول 55 0.33 s, دو 60 0.33 s; nearby 0.33-0.36).
+  Only the low لا 45 / its equivalents ring clearly longer (1.6-2.0 s).
+- `js/upload-analyze.js` unchanged (the patch, the per-recording ring/sustain table, `tuning_only.mjs` and the scripts
+  are private: Support/State/review/2026-11-30-open-strings). No build.
+- `tools/lab/exam/cheats.mjs`: the gate's rule: (b) passes when octave, other and missed read 5% (within 0.5) and every
+  extra placed is counted; prints the placed share. Now: PASS, 106 placed (4.34%), 106 counted; (c) RIGHT 22.8%.
+- NOT done: everything that depended on keeping the rule (exam dev with it, seven tunings --only, Slowly, browser tests).
+- Next: the gate decides. Measured leads: the low strings (45 and the 5th course) are the only clear ringers; and
+  sympathetic answers were not measured separately (the open string's level at picks a fifth or octave away).
+
 ## 2026-11-30 [claude] Gate: 30.5 reviewed and pushed; seven tunings shows the fault; brief 3 given
 - Reviewed the worker's 9fca0b9, ced13ad (soft limit for plucks and for the computer oud low notes; `js/audio.js`
   only gained `oudInto` and a `dest` for `buildBody`) and 56983e3 (exam). My own re-checks: songs made from the owner's
