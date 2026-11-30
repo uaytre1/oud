@@ -21,6 +21,13 @@ ear", and so that "getting over the test won't work anymore". Before this, chang
    Dev baseline of analyzer df83bc98af (build .10), old scorer -> one to one, same cached results: made RIGHT 94.0 ->
    94.0% (other 2.6 -> 2.5, missed 0.3 -> 0.4, added 1 -> 1); real 83.3 -> 82.8% (missed 6.4 -> 6.9); takes 61.8 ->
    61.8% (any key 72.7 -> 72.7).
+   **Strict score** (2026-12-01, lead thinker's real exam): for a part whose truth is complete (made; any item with
+   `"complete": true`), right / (true notes + added notes), printed under RIGHT with, per 100 true notes: named as the
+   note before (a wrong name equal to the true note before it), added, missed, written twice, octave, other name; and
+   right at 30 ms. A key note marked `"open": true` (the readers could not agree) counts neither way; its share is
+   printed. Real and takes are not scored strict (their charts leave notes out). Dev, df83bc98af: made STRICT 94.0%.
+   Checks: `cheats.mjs` (e) extras lower it to exactly N / (N + added), (c) every lazy wrong name is "the note before";
+   `compare_test.mjs` 10 cases.
    Also printed (2026-11-30): **any key**, the notes right after moving the whole recording by the one whole number of
    half steps (-6..+6) that fits best, and how many made recordings were written in another key. Exact RIGHT still decides.
    **No key** (2026-11-30, gate): the chromatic half-steps drill is in no maqam, so "its key" has no answer and a reading

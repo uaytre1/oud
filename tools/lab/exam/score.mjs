@@ -45,27 +45,42 @@ export function pairNotes(want, got, bass = []) {
   const lo = W.length ? W[0][0].t - 0.1 : 0, hi = W.length ? W[W.length - 1][0].t + 0.1 : 0;
   return { of, left: rest.filter(([g], j) => !onBass.has(j) && g.t >= lo && g.t <= hi).map(([g]) => g) };
 }
+// The strict score (lead thinker, 2026-12-01, "real-exam.md"): for a part whose truth is complete, right / (true notes +
+// added notes), and per 100 true notes: named as the note before (a wrong name equal to the true note before it, the
+// owner's first fault), added, missed, written twice (an added note within 60 ms of a paired note with the same name),
+// octave, other name; right also at 30 ms. A true note marked "open": true in the key (the readers could not agree)
+// counts neither way: a written note paired with it is not scored and not added, and an open note not written is not
+// missed; their number is in c.open.
 export function compare(want, got, { added = false, bass = [] } = {}) {
-  const c = { notes: 0, right: 0, octave: 0, other: 0, missed: 0, added: 0, rightAnyKey: 0, shift: 0 };
+  const c = { notes: 0, right: 0, octave: 0, other: 0, missed: 0, added: 0, rightAnyKey: 0, shift: 0, prevName: 0, twice: 0, right30: 0, open: 0 };
   const { of, left } = pairNotes(want, got, bass);
+  const order = want.map((w, i) => i).sort((a, b) => want[a].t - want[b].t), before = new Map(order.map((i, k) => [i, k ? want[order[k - 1]] : null]));
   for (let s = 0; Math.abs(s) <= 6; s = s > 0 ? -s : 1 - s) {             // 0, 1, -1, 2, -2 ... 6, -6
-    const r = want.filter((w, i) => of.has(i) && Math.abs(of.get(i).midi + s - w.midi) <= 0.3).length;
+    const r = want.filter((w, i) => !w.open && of.has(i) && Math.abs(of.get(i).midi + s - w.midi) <= 0.3).length;
     if (r > c.rightAnyKey) { c.rightAnyKey = r; c.shift = s; }
   }
   want.forEach((w, i) => {
+    if (w.open) { c.open++; return; }
     c.notes++;
     if (!of.has(i)) { c.missed++; return; }
-    const g = of.get(i), d = Math.abs(g.midi - w.midi);
-    if (d <= 0.3) c.right++; else if (Math.abs(d - 12) <= 0.3) c.octave++; else c.other++;
+    const g = of.get(i), d = Math.abs(g.midi - w.midi), b = before.get(i);
+    if (d <= 0.3) { c.right++; if (Math.abs(g.t - w.t) <= 0.03) c.right30++; }
+    else { if (Math.abs(d - 12) <= 0.3) c.octave++; else c.other++; if (b && Math.abs(g.midi - b.midi) <= 0.3) c.prevName++; }
   });
-  if (added && want.length) c.added = left.length;
+  if (added && want.length) {
+    c.added = left.length;
+    const paired = [...of.values()];
+    c.twice = left.filter((g) => paired.some((p) => Math.abs(p.t - g.t) < 0.06 && Math.abs(p.midi - g.midi) <= 0.3)).length;
+  }
   return c;
 }
 // one line of the card for a part (kind) from its totals
 export function card(kind, c) {
-  const p = (v) => (100 * v / c.notes).toFixed(1) + '%';
+  const p = (v) => (100 * v / c.notes).toFixed(1) + '%', h = (v) => (100 * v / c.notes).toFixed(1);
   return `${kind.padEnd(6)} ${String(c.recs).padStart(3)} recordings ${String(c.notes).padStart(5)} notes | RIGHT ${p(c.right)} | any key ${p(c.rightAnyKey)} | octave off ${p(c.octave)} | other note ${p(c.other)} | missed ${p(c.missed)}` +
-    (kind === 'made' ? ` | added ${c.added} (${p(c.added)})` + (c.tuned ? ` | tuning read right ${c.tuning}/${c.tuned}${c.nokey ? ` (${c.nokey} with no key left out)` : ''}` : '') + ` | in another key: ${c.otherKey} recordings` : '') + (c.errors ? ` | FAILED to analyse ${c.errors}` : '');
+    (kind === 'made' ? ` | added ${c.added} (${p(c.added)})` + (c.tuned ? ` | tuning read right ${c.tuning}/${c.tuned}${c.nokey ? ` (${c.nokey} with no key left out)` : ''}` : '') + ` | in another key: ${c.otherKey} recordings` : '') + (c.errors ? ` | FAILED to analyse ${c.errors}` : '') +
+    (c.complete ? `\n${''.padEnd(6)} STRICT ${(100 * c.right / (c.notes + c.added)).toFixed(1)}% (right / (true + added)) | per 100 true notes: named as the note before ${h(c.prevName)}, added ${h(c.added)}, missed ${h(c.missed)}, written twice ${h(c.twice)}, octave ${h(c.octave)}, other ${h(c.other)} | right at 30 ms ${p(c.right30)} | open ${c.open} (${(100 * c.open / (c.notes + c.open)).toFixed(1)}%)`
+      : `\n${''.padEnd(6)} strict: not scored (the truth leaves notes out)`);
 }
 // the analyzer's version, and its results cached per version (also used by seven_tunings.mjs)
 export const analyzerHash = () => crypto.createHash('sha1').update(fs.readFileSync(path.join(REPO, 'js/upload-analyze.js'))).update(fs.readFileSync(path.join(REPO, 'js/notes.js'))).digest('hex').slice(0, 10);
@@ -116,17 +131,18 @@ async function main() {
   }
   const use = items.filter((x) => which === 'all' || x.set === which);
   const result = await analyseAll(dir, use.map((x) => x.audio), jobs);
-  const T = {}, add = (kind, f, n = 1) => { (T[kind] ||= { notes: 0, right: 0, octave: 0, other: 0, missed: 0, added: 0, recs: 0, tuning: 0, tuned: 0, errors: 0, rightAnyKey: 0, otherKey: 0, nokey: 0 })[f] += n; };
+  const T = {}, add = (kind, f, n = 1) => { (T[kind] ||= { notes: 0, right: 0, octave: 0, other: 0, missed: 0, added: 0, recs: 0, tuning: 0, tuned: 0, errors: 0, rightAnyKey: 0, otherKey: 0, nokey: 0, prevName: 0, twice: 0, right30: 0, open: 0, complete: 0 })[f] += n; };
   const worst = [];
   for (const x of use) {
     const r = result(x.audio); add(x.kind, 'recs'); if (r.error) { console.log(`FAILED ${x.id}: ${r.why}`); add(x.kind, 'errors'); add(x.kind, 'notes', x.notes.length); add(x.kind, 'missed', x.notes.length); continue; }
-    const got = r.notes.filter((n) => n[1]).map((n) => ({ t: r.start + n[0], midi: r.midi[n[1]] })), want = x.notes.map((n) => ({ t: n.t, midi: n.midi ?? r.midi[n.key] }));
-    let c = compare(want, got, { added: x.kind === 'made', bass: x.bass || [] });
+    const got = r.notes.filter((n) => n[1]).map((n) => ({ t: r.start + n[0], midi: r.midi[n[1]] })), want = x.notes.map((n) => ({ t: n.t, midi: n.midi ?? r.midi[n.key], open: !!n.open }));
+    let c = compare(want, got, { added: x.kind === 'made' || !!x.complete, bass: x.bass || [] });
     // a recording in no maqam (made.json "nokey": the chromatic drill) has no key to read: it is scored in its best key
     // (every column, so they add up: 2026-11-30 fix, the first version moved only RIGHT and counted its notes twice)
     // and left out of "tuning read right" (gate, 2026-11-30)
     if (x.nokey) { const s = c.shift; c = { ...compare(want, got.map((g) => ({ ...g, midi: g.midi + s })), { added: true, bass: x.bass || [] }), shift: s }; add(x.kind, 'nokey'); }
-    for (const f of ['notes', 'right', 'octave', 'other', 'missed', 'added', 'rightAnyKey']) add(x.kind, f, c[f]);
+    for (const f of ['notes', 'right', 'octave', 'other', 'missed', 'added', 'rightAnyKey', 'prevName', 'twice', 'right30', 'open']) add(x.kind, f, c[f]);
+    if (x.kind === 'made' || x.complete) T[x.kind].complete = 1;          // strict only where every played note is in the key
     if (c.shift) add(x.kind, 'otherKey');
     if (x.kind === 'made' && !x.nokey) { add('made', 'tuned'); if (Math.abs(r.offset - x.offset) <= 0.15) add('made', 'tuning'); }
     worst.push([c.right / want.length, x.id, `${c.right}/${want.length}`, r.maqam, r.offset]);

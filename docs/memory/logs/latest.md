@@ -7,6 +7,14 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-01 [claude] The exam's strict score (lead's job 2; lab tool only)
+- `tools/lab/exam/score.mjs` compare(): strict = right / (true + added) for parts with complete truth, the fault counts
+  per 100 true notes (named as the note before, added, missed, written twice, octave, other), right at 30 ms, and key
+  notes marked "open" counted neither way. `cheats.mjs` (e) and (c) checks; `compare_test.mjs` 10 cases.
+- Marks: cheats (b) still reads its planted 5% within 0.5; (e) 106 extras take strict from 100 to 95.84 = N/(N+106);
+  (c) named as the note before = every wrong name (77.3 per 100); the old numbers do not move (dev made 94.0, real
+  82.8, takes 61.8; made STRICT 94.0). All PASS.
+
 ## 2026-11-30 [claude] Where upload 1's repeats come from (lead's job 1; lab tool, no app change)
 - `tools/lab/exam/repeats_origin.py` (README step 8) and `strokes_print.mjs detectors`. Results private in
   Support/State/proof/repeats-origin/ (a-gaps.md, b-tape.md, c-truth.md).
