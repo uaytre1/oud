@@ -13,7 +13,7 @@ another agent's entry; add a correction line. Keep entries short; older entries 
   Two of three (click 4-10 kHz, rebirth on the note's own comb, phase jump): soft tremolo strokes found 0-83% per file;
   10.4 false strokes per 100 true notes on 18 slow made recordings (pass 1). Click alone passed only on the wound course at
   80 ms. Not built into the app; fast stretches stay "not counted".
-- **Basic Pitch tried by the gate on exact truth** (scripts in the session scratchpad `bp/`; nothing in the repo). Names: the
+- **Basic Pitch tried by the gate on exact truth** (scripts in the session scratchpad, folder bp; nothing in the repo). Names: the
   made recordings' own notes 90.8% (the app 93.5%); rendered-in notes on a chart key 49/70 (the app 53/70); quarter-tone
   names 3/15; as a witness it answers at the true pitch 63% and at the note before 49%. His takes, dev half (55 confirmed
   notes): 32 right against the app's 34 (two short takes have the tuning misread in both). So not a naming help.
@@ -48,7 +48,7 @@ another agent's entry; add a correction line. Keep entries short; older entries 
 - Tested: only what is listed, on the Mac. Nothing on his iPhone. The app is unchanged (build .12).
 
 Next: read the ladder and the stage print, decide the onset change from them and brief it with marks; score the solver's
-change (`a3/score.py` with the new folder) and, if it passes, run the dev exam; act on his answer to the "originals" card.
+change (the gate's scratchpad scorer for rendered-in notes, with the new folder) and, if it passes, run the dev exam; act on his answer to the "originals" card.
 
 ## 2026-11-30 [claude] Owner's ear on four more real songs in the chosen sound; a rough stroke count on his uploads
 - Board changes he asked for: the conversation is the main thing at the top, then the chart and his to-do list (page
