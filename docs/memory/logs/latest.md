@@ -7,6 +7,23 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-30 [claude] Usual-key reading v2: measured, NOT kept (no analyzer change, not pushed)
+- Brief 5 part B: exact ties only (0.0005), move to a usual tonic only with 30+ picks and 85%+ of the voiced pitch
+  weight within 0.3 of the best scale (by pitch class). Read with the analyzer's own tuning function on the dev data.
+- Made dev tuning 36/40 (the two حب من تحب -0.91 renders now right; still wrong: two 16-pick maqam renders at -0.91,
+  under 30 picks, and the two Sikah fits). Video 2 Bayati on ري -0.91; ahib-al-lail Bayati on صول -0.01, hob-eih Player 4
+  Bayati on ري -0.02, حب من تحب Player 1 Bayati on ري 0.06 (unchanged). **Video 1 stays Bayati on دو -0.01** (needed
+  Bayati on ري -2.01): its share is 0.793. Pilots: song1 Bayati on مي -0.31 (0.819), song2 Ajam on مي♭ -0.47 (0.59),
+  auto Ajam on فا -0.52 (0.84); none moved.
+- The 85% sits on the real recordings: real 0.75-0.91 (video 1 0.793, hob-eih 0.833, pilot-auto 0.84, حب من تحب 0.886,
+  video 2 0.908, ahib 0.908); made renders 0.94-0.997 except the chromatic drill 0.749/0.750 and four-fingers 0.825;
+  dev takes 0.47-0.93. So no threshold separates the drill (0.75) from real playing (0.75-0.91).
+- Seven tunings (dev four): حب من تحب Player 1 consistent in all 7 (one family alone, moved each time); video 1,
+  pilot-auto and pilot-song1 copies are under 85% and are not moved, so their in-range copies stay wrong as today.
+- Full exam, Slowly and browser tests not run (the reading and seven-tunings conditions already fail).
+  `js/upload-analyze.js` unchanged. Patch and tables: private, Support/State/review/2026-11-30-usual-key-v2.
+- Next: the gate decides.
+
 ## 2026-11-30 [claude] The exam counts "the tune is right, the key differs" (exam tools only, not pushed)
 - `tools/lab/exam/score.mjs`: `compare()` also returns `rightAnyKey` and `shift` (the whole shift -6..+6 with the most
   right notes; 0 wins ties); the card prints `any key` after RIGHT and `in another key: n recordings` on the made line.
