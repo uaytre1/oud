@@ -1,32 +1,33 @@
 {
- "updated": "2026-11-30T17:09:09+03:00",
+ "updated": "2026-11-30T17:10:27+03:00",
  "build": "2026-11-30.12",
- "headline": "Your pairs rule is live (build .12), with ring 2. Now: reading notes right on real players.",
- "sub": "Three thinkers and two builders are on real players. I tell you here, simply, when there is a solution.",
+ "headline": "Reading notes right on real players is the work now. The sound you chose is live.",
+ "sub": "Build .12 is live. Nothing goes live unread.",
  "needs_you": [],
  "now": [
   {
-   "who": "First builder",
+   "who": "Builder 1",
    "state": "working",
-   "what": "Pairs is live. Now: faster measuring, then taking the still-ringing note out before any reader names the new one."
+   "what": "Faster measuring, then taking the still-ringing note out before a new note is named."
   },
   {
-   "who": "Second builder",
+   "who": "Builder 2",
    "state": "working",
-   "what": "Reading every recording with today's build. Then the hard fast-stroke test. Then 'twins': each real video's notes re-played in your sound over its own noise, so the answers are known."
+   "what": "Reading every recording you gave. Then the fast-stroke test, then real-sounding tests with known answers."
   },
   {
-   "who": "Thinker and critic",
-   "state": "working",
-   "what": "A third, fresh thinker (the solver) is on the real-players problem, without seeing the other two's answers."
-  },
-  {
-   "who": "Me, the gate",
-   "state": "working",
-   "what": "Reading every line before it goes live. From now nothing can go live unread."
+   "who": "Three thinkers",
+   "state": "thinking",
+   "what": "All three say the same cause. Their fix is being built."
   }
  ],
  "changed": [
+  {
+   "t": "17:10",
+   "at": "2026-11-30T17:10:27+03:00",
+   "title": "This page is simpler",
+   "note": "A chart, three lines on what is happening, your to-do list as plain bullets. The history and the ratings are folded at the bottom."
+  },
   {
    "t": "17:09",
    "at": "2026-11-30T17:09:09+03:00",
@@ -68,12 +69,6 @@
    "at": "2026-11-30T15:38:54+03:00",
    "title": "Two real songs in the new sound",
    "note": "Pairs, ring 2 and accents on your uploads 5 and 3, in the card at the top."
-  },
-  {
-   "t": "15:37",
-   "at": "2026-11-30T15:37:33+03:00",
-   "title": "Fast tremolo: you answered 'something else'",
-   "note": "I asked what you heard, in your words. A new version follows your answer."
   }
  ],
  "next": [
@@ -100,32 +95,25 @@
  ],
  "numbers": [
   {
-   "label": "Made songs",
-   "now": "96",
+   "label": "Real players",
+   "now": "89",
    "unit": "in 100",
-   "was": "was 82 yesterday",
-   "pct": 96.5
+   "was": "not moved yet",
+   "pct": 89.1
   },
   {
-   "label": "Your own takes",
+   "label": "Your takes",
    "now": "78",
    "unit": "in 100",
    "was": "was 56 yesterday",
    "pct": 77.9
   },
   {
-   "label": "Real players",
-   "now": "89",
+   "label": "Made songs",
+   "now": "96",
    "unit": "in 100",
-   "was": "same as yesterday",
-   "pct": 89.1
-  },
-  {
-   "label": "Key read right",
-   "now": "38",
-   "unit": "of 38",
-   "was": "was 34 yesterday",
-   "pct": 100
+   "was": "was 82 yesterday",
+   "pct": 96.5
   }
  ],
  "done": [
@@ -203,7 +191,7 @@
   }
  ],
  "team_note": "Rated by the gate from what each one delivered today, not from mood. Tell me if you see it differently and I change it.",
- "page": 8,
+ "page": 9,
  "asks": [
   {
    "title": "Record my oud: Only what we need",

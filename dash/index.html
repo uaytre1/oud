@@ -77,6 +77,20 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 textarea { font: inherit; color: var(--text); background: #1a100a; border: 1px solid var(--line); border-radius: 14px; padding: 11px 12px; resize: vertical; min-height: 46px; width: 100%; }
 #send { background: var(--gold); color: var(--on-gold); border: 0; border-radius: 14px; padding: 0 18px; font-weight: 700; min-height: 46px; }
 .chat .d { color: var(--muted); font-size: 14px; margin: 10px 0 0; }
+.small { font-size: 14px; margin-top: 8px; }
+ul.plain li { grid-template-columns: 18px 1fr; padding: 11px 0; }
+ul.plain li b { font-weight: 600; } ul.plain li .d { grid-column: 2; }
+.m { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-top: 7px; }
+.m.in { background: var(--gold); } .m.la { border: 2px solid var(--muted); } .m.yo { background: var(--info); } .m.do { background: var(--ok); }
+.k { white-space: nowrap; margin-right: 10px; } .k .m { margin: 0 5px 0 0; vertical-align: -1px; }
+li.isdone b { color: var(--muted); font-weight: 500; } li.isdone .d { display: none; }
+.chart { padding: 16px; display: grid; gap: 14px; }
+.row { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: baseline; }
+.row .lab { font-weight: 600; } .row .val { font-weight: 700; font-size: 22px; font-variant-numeric: tabular-nums; } .row .val small { font-size: 13px; font-weight: 500; color: var(--muted); margin-left: 6px; }
+.track { grid-column: 1 / -1; position: relative; height: 12px; border-radius: 6px; background: var(--line); }
+.track i { position: absolute; inset: 0 auto 0 0; border-radius: 6px; background: var(--gold); } .track i.ok { background: var(--ok); }
+.track .goal { position: absolute; top: -4px; bottom: -4px; width: 2px; left: 95%; background: var(--text); }
+details.more { border-top: 1px solid var(--line); padding-top: 14px; } details.more summary { cursor: pointer; font-size: 13px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: var(--gold); margin-bottom: 10px; }
 .foot { color: var(--muted); font-size: 14px; text-align: center; }
 .ar { font-family: var(--ar); }
 [hidden] { display: none !important; }
@@ -87,6 +101,9 @@ textarea { font: inherit; color: var(--text); background: #1a100a; border: 1px s
   <header class="top" id="top"><span class="brand">Oud Coach</span><span class="live" id="live"><span class="dot"></span><span id="ago">loading</span></span></header>
   <div><h1 id="headline">Loading the latest…</h1><p class="sub" id="sub"></p></div>
   <section id="youBox" hidden><h2>Needs your answer</h2><div id="you"></div></section>
+  <section><h2>Notes right, out of 100</h2><div class="card chart" id="nums"></div><p class="sub small" id="numNote">Measured on recordings the fixes never saw. The line is the goal: 95.</p></section>
+  <section><h2>Right now</h2><div class="card"><ul id="now" class="plain"></ul></div></section>
+  <section><h2>To do</h2><div class="card"><ul id="asks" class="plain"></ul></div><p class="sub small">Everything you ask goes on this list at once. <span class="k"><i class="m in"></i>in work</span> <span class="k"><i class="m la"></i>later</span> <span class="k"><i class="m yo"></i>yours</span> <span class="k"><i class="m do"></i>done</span></p></section>
   <section id="talk"><h2>Talk to me</h2>
     <div class="card chat">
       <div id="thread" class="thread" aria-live="polite"></div>
@@ -95,13 +112,8 @@ textarea { font: inherit; color: var(--text); background: #1a100a; border: 1px s
       <p class="d" id="sayState" role="status"></p>
     </div>
   </section>
-  <section><h2>Right now</h2><div class="card"><ul id="now"></ul></div></section>
-  <section><h2>Everything you asked for</h2><div class="card"><ul id="asks"></ul></div><p class="sub" style="font-size:14px;margin-top:8px">Nothing you say gets lost: it goes on this list the moment you say it.</p></section>
-  <section><h2>The team, rated</h2><div class="card"><ul id="team"></ul></div><p class="sub" style="font-size:14px;margin-top:8px" id="teamNote"></p></section>
-  <section><h2>What changed</h2><div class="card"><ul id="changed"></ul></div></section>
-  <section><h2>Coming next</h2><div class="card"><ul id="next"></ul></div></section>
-  <section><h2>Notes right, on recordings never tuned on</h2><div class="nums" id="nums"></div></section>
-  <section><h2>Done so far</h2><div class="card"><ul id="done"></ul></div></section>
+  <details class="more"><summary>What changed today</summary><div class="card"><ul id="changed"></ul></div></details>
+  <details class="more"><summary>The team, rated</summary><div class="card"><ul id="team"></ul></div><p class="sub small" id="teamNote"></p></details>
   <p class="foot" id="foot"></p>
 </div>
 <script>
@@ -115,7 +127,7 @@ let S = null, lastSeen = 0; try { lastSeen = +localStorage.getItem('oud.dash.see
 const read = (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } }, save = (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} };
 const hk = (location.hash.match(/[#&]t=([A-Za-z0-9_-]{8,64})/) || [])[1]; if (hk) { save('oud.dash.key', hk); history.replaceState(null, '', location.pathname); }
 const KEY = hk || read('oud.dash.key'); let answered = {}; try { answered = JSON.parse(read('oud.dash.answered') || '{}'); } catch (_) {}
-const CH = 'https://ntfy.sh/', ATT = {}, PAGE = 8;      // PAGE: when status.json asks for a newer page, this one reloads itself
+const CH = 'https://ntfy.sh/', ATT = {}, PAGE = 9;      // PAGE: when status.json asks for a newer page, this one reloads itself
 async function post(text) {
   $('sayState').textContent = 'Sending…';
   try { const r = await fetch(CH + KEY, { method: 'POST', body: text, headers: { Title: 'From the live board' } }); if (!r.ok) throw 0; $('sayState').textContent = 'Sent. I answer here and by ntfy.'; return true; }
@@ -152,14 +164,13 @@ function render() {
     else (x.options || ['Yes', 'No']).forEach((opt, i) => { const b = el('button', 'btn' + (i ? '' : ' go'), opt); b.type = 'button';
       b.onclick = async () => { [...o.children].forEach((c) => (c.disabled = true)); if (await post(`ANSWER ${x.id}: ${opt}`)) { answered[x.id] = opt; save('oud.dash.answered', JSON.stringify(answered)); render(); thread(); } else [...o.children].forEach((c) => (c.disabled = false)); }; o.append(b); });
     d.append(o); return d; }));
-  $('now').replaceChildren(...S.now.map((x) => { const li = el('li'); const c = el('span', 'chip ' + x.state, x.state); li.append(c, el('b', '', x.who), el('span', 'd', x.what)); return li; }));
-  $('asks').replaceChildren(...(S.asks || []).map((x) => { const li = el('li'); li.append(el('span', 'chip ' + ({ done: 'working', building: 'waiting', later: 'idle', yours: 'thinking' }[x.state] || 'idle'), { done: 'done', building: 'in work', later: 'later', yours: 'you' }[x.state] || x.state), el('b', '', x.title), el('span', 'd', x.note || '')); return li; }));
+  $('now').replaceChildren(...S.now.map((x) => { const li = el('li'); li.append(el('i', 'm ' + (x.state === 'working' ? 'in' : x.state === 'thinking' ? 'yo' : 'la')), el('b', '', x.who), el('span', 'd', x.what)); return li; }));
+  const mk = { done: 'do', building: 'in', later: 'la', yours: 'yo' };
+  $('asks').replaceChildren(...(S.asks || []).map((x) => { const li = el('li', x.state === 'done' ? 'isdone' : ''); li.append(el('i', 'm ' + (mk[x.state] || 'la')), el('b', '', x.title), el('span', 'd', x.note || '')); return li; }));
+  $('nums').replaceChildren(...S.numbers.filter((n) => n.unit === 'in 100').map((n) => { const r = el('div', 'row'); const v = el('span', 'val', n.now); v.append(el('small', '', n.was)); const t = el('div', 'track'); const f = el('i', n.pct >= 95 ? 'ok' : ''); f.style.width = Math.max(0, Math.min(100, n.pct)) + '%'; t.append(f, el('span', 'goal')); r.append(el('span', 'lab', n.label), v, t); return r; }));
   $('team').replaceChildren(...(S.team || []).map((x) => { const li = el('li', 'rate'); const sc = el('span', 'score', String(x.score)); sc.append(el('small', '', ' / 5')); const m = el('div', 'meter'); const f = el('i'); f.style.width = (20 * x.score) + '%'; m.append(f); li.append(el('b', '', x.who), sc, el('span', 'role', x.role), m, el('span', 'd', x.why)); return li; }));
   $('teamNote').textContent = S.team_note || '';
   $('changed').replaceChildren(...S.changed.map((x) => item(x.t, '', x.title, x.note, Date.parse(x.at || 0) > lastSeen && lastSeen > 0)));
-  $('next').replaceChildren(...S.next.map((x, i) => item(String(i + 1), '', x.title, x.note)));
-  $('done').replaceChildren(...S.done.map((x) => item('✓', 'tick', x.title, x.note)));
-  $('nums').replaceChildren(...S.numbers.map((n) => { const d = el('div', 'num'); const v = el('div', 'v', n.now); v.append(el('small', '', n.unit)); const bar = el('div', 'bar'); const f = el('i'); f.style.width = Math.max(0, Math.min(100, n.pct)) + '%'; bar.append(f); d.append(v, el('div', 'l', n.label), el('div', 'w', n.was), bar); return d; }));
   $('foot').textContent = `Live build ${S.build}. This page refreshes by itself.`;
   ago();
   setTimeout(() => { try { localStorage.setItem('oud.dash.seen', String(Date.now())); } catch (_) {} }, 6000);
