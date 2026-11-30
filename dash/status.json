@@ -1,5 +1,5 @@
 {
- "updated": "2026-11-30T15:05:32+03:00",
+ "updated": "2026-11-30T15:07:53+03:00",
  "build": "2026-11-30.10",
  "headline": "Build .10 is live. Next: find exactly why real videos come out less right than our test songs.",
  "sub": "On songs with known answers the app now gets 96 notes right in 100, with almost none missed and none added.",
@@ -7,11 +7,12 @@
   {
    "id": "tremolo",
    "what": "Which tremolo sounds closer to a real one?",
-   "why": "Two samples are in our conversation below, same notes. 1 is how the app joins strokes today. 2 uses your idea: the two strings of a pair, down then up, and an up-stroke leaves the first string ringing. Your pick goes into the website's sound.",
+   "why": "Three samples are in our conversation below, same notes. 1 is how the app joins strokes today. 2 was my first try. 3 is your rule: each course is two strings, hitting a string again stops it and plays the note, the other string of the pair rings on, string 6 is single.",
    "options": [
-    "2, two strings",
+    "3, pairs my way",
     "1, as now",
-    "Neither"
+    "2",
+    "None yet"
    ]
   }
  ],
@@ -38,6 +39,12 @@
   }
  ],
  "changed": [
+  {
+   "t": "15:07",
+   "at": "2026-11-30T15:07:53+03:00",
+   "title": "Your rule for the two strings of a pair is rendered",
+   "note": "Sample 3 in our conversation: hitting a string again stops it, the other string of the pair rings on, string 6 is single."
+  },
   {
    "t": "15:04",
    "at": "2026-11-30T15:04:53+03:00",
@@ -79,12 +86,6 @@
    "at": "2026-11-30T13:43:37+03:00",
    "title": "You can write to me from this page",
    "note": "A message box, our conversation, and answer buttons on anything I need from you. Open it once from my ntfy note so this phone gets the key."
-  },
-  {
-   "t": "13:40",
-   "at": "2026-11-30T13:40:12+03:00",
-   "title": "A new idea for fast strokes passed its first check",
-   "note": "A stroke makes a short bright click, then the note's bright part comes back. I measured it on your plucks and three real videos: it is there. The critic is attacking it now."
   }
  ],
  "next": [
