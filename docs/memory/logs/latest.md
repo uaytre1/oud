@@ -7,6 +7,49 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-30 17:20-18:05 [claude] (gate) Three stroke ideas failed on exact truth; the twins say strokes are the larger loss; the solver's naming change is under test
+
+- **Stroke witnesses (second builder, 7954708 -> ea66d54 on origin, lab tools only): failed the kill test as briefed.**
+  Two of three (click 4-10 kHz, rebirth on the note's own comb, phase jump): soft tremolo strokes found 0-83% per file;
+  10.4 false strokes per 100 true notes on 18 slow made recordings (pass 1). Click alone passed only on the wound course at
+  80 ms. Not built into the app; fast stretches stay "not counted".
+- **Basic Pitch tried by the gate on exact truth** (scripts in the session scratchpad `bp/`; nothing in the repo). Names: the
+  made recordings' own notes 90.8% (the app 93.5%); rendered-in notes on a chart key 49/70 (the app 53/70); quarter-tone
+  names 3/15; as a witness it answers at the true pitch 63% and at the note before 49%. His takes, dev half (55 confirmed
+  notes): 32 right against the app's 34 (two short takes have the tuning misread in both). So not a naming help.
+  Strokes, its "a note starts" map read at the pitch sounding: on the twelve test tremolos a peak >= 0.3 finds 141/144 loud
+  and 127/144 soft strokes, 1 added (the app: 120 and 27); but on the slow made recordings the same 0.3 adds 85 per 100
+  notes (a ringing course of his oud beats: ripples of 0.3-0.45), 0.5 adds 5.1 and finds 44% of soft strokes. "The stroke
+  in the middle" (a weak peak only between two strong peaks <= 170 ms apart, at 30-70%), fixed before the run: tremolos
+  soft 78%, loud 89%; all made dev recordings: 42 accepted, all 42 false, and the strong peaks alone add 3.2 per 100. Dead.
+  **My mistake on the way:** I first timed the map's frames as 256 samples; the model's windows overlap (254.7 per frame),
+  so my first slow-recordings numbers (found 39%, added 107%) were wrong and are not used.
+- **Owner's ear**: a 7 s clip of example 19's tremolo, the app's notes against the same plus 7 strokes from the map (the
+  tremolo becomes even, 64-88 ms): "both wrong", then: he does not know the song and cannot judge without the original.
+  Counted as "cannot tell". He needs originals beside the notes: the six uploads' pairs went to the Claude chat; four
+  notes-alone renders are on the board. He wrote "make them public it's fine"; a card with what that means (other players'
+  clips on a public page and in git history) waits for his tap; nothing published. A private tunnel for a listening
+  page was refused by the permission check and not worked around.
+- **Twins (second builder, 46b7d24 local, not reviewed)**: no twin passes its ten marks, so it is not a measure yet. The
+  table still says: named right 81.5%, octave 2.3%, other 5.3%, **missed 10.8% (37.5% under 120 ms), added 21%**. My own
+  matching on five twins agrees. The builder also printed sealed totals (the gate's job; told, not to be repeated; counts
+  as a sealed look at the twins).
+- **Lock starvation**: a loop that re-takes `machine_lock.sh` at once starved three waiters 10-25 min. Rule to both
+  builders: `sleep 7` between two heavy commands of a loop.
+- **Solver, round 2** (private ideas file): forecast withdrawn (the limit is the double course: -10 dB left on a made
+  control too). New: in `templateScores` take all of "before" off, measure against the floor of the sound after the pick,
+  and let that name the note when it holds a clear comb (>= 1.8), else the present template. Its Python prototype on
+  exact truth: rendered-in on a chart key 53 -> 57-61 of 70, own notes 95.8 -> 96.4-98.1%. The gate is running it in JS
+  (scratch worktree) on the 16 rendered-in copies. Kept only if on-key >= 57, own notes >= 1695/1812, then dev exam with no
+  part down.
+- Briefed: second builder = the twins ladder (dry, accents, ring, ratio, bed, bed alone; six open twins); first builder =
+  a stage print of where strokes die (tremolo files and the same six twins), no analyzer change; thinker round 11 and
+  critic round on "a soft fast stroke against one beat of a ringing course".
+- Tested: only what is listed, on the Mac. Nothing on his iPhone. The app is unchanged (build .12).
+
+Next: read the ladder and the stage print, decide the onset change from them and brief it with marks; score the solver's
+change (`a3/score.py` with the new folder) and, if it passes, run the dev exam; act on his answer to the "originals" card.
+
 ## 2026-11-30 [claude] Owner's ear on four more real songs in the chosen sound; a rough stroke count on his uploads
 - Board changes he asked for: the conversation is the main thing at the top, then the chart and his to-do list (page
   10). His questions answered there: the new sound plays for uploads and live pluck playback; the three older songs'
