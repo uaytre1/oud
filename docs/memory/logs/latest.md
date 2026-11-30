@@ -7,6 +7,29 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-30 [claude] Gate: the solver's design and its own go / no-go on real videos (not passed); the board simplified; soft plucks on the list
+- The solver (a fresh Fable mind inside the gate's session, private file 2026-11-30-solver.md): a ringing string is
+  predictable (same pitch, phase turning steadily, level only falling), so forecast every bin of the old sound from
+  windows wholly before the stroke and subtract it as complex numbers; find and name strokes on what is left; the same
+  note struck again breaks phase and so shows by itself; the octave from the note's own odd partials. First step: the
+  template's "new sound" only. Before any building it asks for a go / no-go that needs no truth: at moments nobody
+  played, the forecast must leave the sound 12 dB down (go); at 6 dB, stop.
+- Go / no-go run by the gate (scratch script: 1024-point frames every 64 samples at 22.05 kHz, the forecast across
+  1024 samples from the phase turn over 128 and 1024 samples and the level ratio; 150-4000 Hz; four real videos). What
+  is left of the old sound at moments nobody played (median; 25th percentile): upload 5: 0 dB (-2); upload 3: -7 (-11);
+  example 19: -2 (-6); example 21: -1 (-7). At sure strokes: +7 to +14 dB; at the same note struck again: +6 to +13.
+  So on real video sound the forecast removes 0 to 7 dB, not 12: by its own rule it does NOT pass as written. Limits of
+  the check: one quick implementation; "nobody played" moments in dense videos may hide unwritten soft strokes.
+  Decision: the complex forecast is not built now; N1 (the measured carry-over in level, the critic's version) goes
+  first as briefed; the solver's octave rule (odd partials of the low note in the new sound) and its "one voice per
+  course in the renderer" point for the exam are kept for later.
+- Owner on the board: "do you have a to-do list ... I'm scared [they] get lost"; new wish: know when a player plays a
+  soft pluck or lets a note linger, and play it that way; and "refine this dashboard ... it's confusing too much ...
+  simpler with the chart ... the to-do very simply". Done: the board (page 9) is a chart of notes right with the goal
+  line at 95, three lines of "right now", his TO DO list as plain bullets with a state dot (`dash_update.py ask`),
+  the conversation, and history and ratings folded away. Soft plucks and lingering notes are on the list (with accents:
+  how loud, and how long the note rings).
+
 ## 2026-11-30 [claude] Gate: build 2026-11-30.12 (pairs) read, checked and pushed; a third thinker
 - a27fff6 read line by line (two voices per course keyed by stroke; a stroke stops only its own string in 35 ms;
   another note fades both in 140 ms; string 6 single; the dry path kept). Cherry-picked into the gate's clean worktree
