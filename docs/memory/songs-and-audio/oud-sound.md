@@ -280,3 +280,9 @@ depending on the tune the person was using".
   plays each note at the player's own level (at most +-6 dB). Samples of both videos sent 2026-11-30; waits for him.
 - Open: strings 5 and 6 depend on the player's tuning (his point): choose low plucks by sounding pitch, and learn the
   player's low-string tuning from the recording. Not built.
+- In the app (build 2026-11-30.4, Claude): `js/plucks.js` now plays the strict bank (62 plucks, `media/plucks/` from
+  `tools/lab/oud/web_bank.py`) with the smooth joins above (no `--dyn`), in Listen and in the offline render.
+  Browser against Python on the same notes (`tools/lab/oud/plucks_match.cjs` + `.py`, حب إيه Player 4, 12 s): level
+  difference per 50 ms 95th percentile 0.02 dB, whole-clip correlation 0.999. Not heard by him in the app yet.
+- Open (found while testing, older than this change): with GAIN 2.0 a loud made song peaks near 1.8 before the
+  output, so live playback can clip. Decide a lower GAIN or a limiter by his ear.

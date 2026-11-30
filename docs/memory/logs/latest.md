@@ -7,6 +7,26 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-30 [claude] Smooth joins and the strict bank in the app's plucks (build 2026-11-30.4, not pushed)
+- Owner: "the stricter plucks sound better"; "the cuts sound kind of rough ... I want it to sound like actually someone
+  playing"; on the samples, smooth joins "sounds good", the loudness version "more muted" (so `--dyn` is NOT ported).
+- `media/plucks/`: the strict bank (62 plucks, strings 1-4; was 75), split per string by the new
+  `tools/lab/oud/web_bank.py` (samples copied bit for bit; checked). `js/plucks.js` (whole file, Opus worker under
+  Fable's review): the joins of `tools/lab/oud/render_import2.py` for Listen and the offline render: same note again =
+  dip to 35% in 15 ms, then out in 250 ms; another note on the string = out in 30 ms from 5 ms before the pick; a pick
+  under 0.12 s after the last on its string starts 10 ms in at 85%; raised-cosine gain curves, then held at 0 until the
+  stop (older iPhone Safari). Pluck choice, GAIN and the computer oud under the bank unchanged.
+- Tested: `tools/lab/oud/plucks_match.cjs` + `.py` (حب إيه Player 4, first 12 s, 38 notes, browser vs Python, strict
+  bank): level difference per 50 ms median 0.00 dB, 95th percentile 0.02, worst 0.06; waveform correlation per 50 ms
+  median 1.000, worst 0.984, whole clip 0.999 (the old hard-cut render_import.py on the same notes: 95th 0.60 dB, worst
+  1.20, so the check can fail). Slowly 3x each: حب إيه Player 4 26/26 x3, حب من تحب Player 1 MAIN=on 63/63 x3 (computer
+  oud renders); guided offline PASS x3, offline update PASS x3; check_docs OK. A made song (113 notes) rendered with
+  plucks: 24.3 s, peak 1.81 in the raw float buffer (3635 samples over 1.0): this was already so before (old code and
+  bank on the same song: peak 1.79, 3473 over 1.0; GAIN 2.0), so live playback of loud made songs can clip.
+- NOT tested: his iPhone or iPad, live `playPlucks` by ear (only the offline render was measured), the owner's ear.
+- Next: the gate reviews and pushes; then decide on the pre-existing over-1.0 peaks (lower GAIN or a limiter) with
+  the owner's ear.
+
 ## 2026-11-30 [claude] Owner on the samples; Song sense design; an Opus worker under Fable's review
 - Owner: smooth joins "sounds good", the loudness version is "more muted" (no); "unsure notes are actually notes that
   are there"; "you should understand the flow of the song and what makes it sound like the song"; he asked for a

@@ -53,7 +53,8 @@ computer generated out of the plucks library and it saves it in users songs"; "i
   sieve to break ties) → Three Witnesses Rule A (sieve = pyin = key and a 5 dB rise). Rule A decides which notes
   Slowly asks for. Other notes are heard only. Notes below MIDI 41 are heard only. Lines split as in import_to_song.py.
 - Sound (build 2026-11-29.7): his own plucks, `js/plucks.js` (port of `tools/lab/oud/render_import.py`; bank
-  `media/plucks/`, 75 graded Record my oud takes on strings 1-4, owner: yes, put them live; voice check: none). Used in
+  `media/plucks/`, 75 graded Record my oud takes on strings 1-4, owner: yes, put them live; voice check: none). Since
+  build 2026-11-30.4: the strict bank (62 plucks) and the smooth joins of `tools/lab/oud/render_import2.py` (oud-sound.md, last section). Used in
   Listen for every version without a My oud file; notes under the bank (low فا) use the computer oud. Loudness matched
   to the computer oud (RMS). `PLUCKS_ON` in `js/app.js`; the My oud button turns it off.
   Slowly with a pluck RENDER as the fake mic: 74/100 x3 (computer oud 100/100): his ringing rule keeps other strings
