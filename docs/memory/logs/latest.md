@@ -7,6 +7,22 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-30 [claude] Tuned-down usual-key reading: measured, NOT kept (two lines fail; no analyzer change, not pushed)
+- Brief 6: exact ties; keep a member already on a usual tonic; else only k = +1, +2, +3 (the oud tuned down, result in
+  [-3.6, 0]), +2 / +3 only with 30 picks; never up. Full exam (analyzer 3b84b628b5) against the Part A baselines:
+  made RIGHT 80.3% (75.8), any key 86.4% (83.3), **added 108 (98: fails)**, **tuning 37/40 (38 needed: fails)**; real RIGHT
+  81.8%, any key 81.8% (same); takes RIGHT 61.8% (49.1), any key 72.7% (69.1). Seven tunings (dev four): tuning right
+  15/18 in range (6 out of range), none of today's right copies wrong, any key 73.5% (67.6).
+- Readings all as the gate expected: video 2 Bayati on ري -0.91, video 1 Bayati on ري -2.01, pilot-song1 Bayati on صول
+  -3.31, pilot-song2 Kurd on صول -0.47, pilot-auto Ajam on فا -0.52, the three songs' recordings unchanged.
+- Why the two lines fail: the chromatic half-steps drill (Hijaz on سي♭ 0.00, 106-114 picks) is moved k = +2 to Hijaz on
+  دو -2.02 (دو is a usual Hijaz tonic two half steps DOWN, not only لا a half step up): right 71 -> 0 and 76 -> 0.
+  Added: tremolo-prep v1 5 -> 13 (its right notes 0 -> 108) and open-strings v1 0 -> 2. Gained: حب من تحب -0.91 renders
+  0 -> 98/111 and 0 -> 52/57.
+- `js/upload-analyze.js` unchanged; Slowly and browser tests not run. Patch and tables: private,
+  Support/State/review/2026-11-30-tuned-down.
+- Next: the gate decides (it said it parks the key if a line fails).
+
 ## 2026-11-30 [claude] Usual-key reading v2: measured, NOT kept (no analyzer change, not pushed)
 - Brief 5 part B: exact ties only (0.0005), move to a usual tonic only with 30+ picks and 85%+ of the voiced pitch
   weight within 0.3 of the best scale (by pitch class). Read with the analyzer's own tuning function on the dev data.
