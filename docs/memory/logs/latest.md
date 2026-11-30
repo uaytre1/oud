@@ -23,6 +23,19 @@ another agent's entry; add a correction line. Keep entries short; older entries 
 - NOT tested: his iPhone; the sealed half (the gate runs it).
 - Next: the gate decides the push; then the stage cache, the realistic made exam (r1-r4), A2, A4.
 
+## 2026-11-30 [claude] Owner from the board: the two strings of a pair in a tremolo; samples now play on the board
+- His message (15:02): a course has two strings; in a tremolo the hand goes down then up; the string struck first
+  keeps ringing while the other is struck, "the ring of the first barely gets affected", and that is the ringing he
+  hears; send samples; "are you reviewing its code?". Answered on the board: every line is read before it goes live.
+- Tried at once in a scratch copy of the renderer (not in the repo): the same note picked again within 0.3 s takes
+  the other stroke of the bank (the strict bank has 30 down and 32 up plucks), and an up stroke leaves the sound
+  before it at 80% fading over 0.6 s instead of the dip to 35% and 250 ms. Two samples, ring 2 on both, a made tremolo
+  (ري 16 strokes at 8 a second, سي دو لا صول, صول 16 strokes): "now" and "two strings". His pick is asked on the board
+  (card "tremolo"); it then joins the playback change (first builder).
+- The board's conversation plays sounds: `tools/dash_say.sh --file <sound> "<text>"` attaches a file to the board's
+  private channel (the ntfy service keeps it 3 hours) and the page shows a player. Only notes-alone samples of his own
+  plucks go this way, never another player's recording. Tested on a throwaway channel in Chromium.
+
 ## 2026-11-30 [claude] Owner from the board: is ring on the website; ring 2 moved to the front
 - His message on the board (14:57): are real songs being worked on, and are the smoothness, the plucks and the ring
   on the website. Answered there: real songs are the main work and have not moved yet (real 89.1, takes 77.9); smooth
