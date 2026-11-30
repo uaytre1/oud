@@ -7,6 +7,27 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-30 [claude] The usual-key reading: measured, NOT kept (no analyzer change, not pushed)
+- Gate's brief 4: fit each maqam with the tuning within +-0.6, take the tie group (within 5% of the best cost), move
+  each member by whole half steps to a usual tonic of its family (price |d| + 2 * (d over 0.75)), under 20 picks k = 0.
+  Built in the tuning part of `js/upload-analyze.js` and read with that same function on the dev data (cached picks
+  and pyin, so the tuning numbers below are what analyze() would report; the full exam was not run).
+- Readings as the brief expected: video 2 Bayati on ري -0.91; video 1 Bayati on ري -2.01; pilot-song2 Kurd on صول
+  -0.47; pilot-auto Ajam on فا -0.52; ahib-al-lail Bayati on صول -0.01, hob-eih Player 4 Bayati on ري -0.02,
+  حب من تحب Player 1 Bayati on ري 0.06. Not as expected: pilot-song1 Rast on صول -0.31 (its tie group is Bayati on مي
+  -0.28, Rast on صول -0.29, Sikah on فا +0.20, all within 5%, and Rast on صول needs no move).
+- Made dev tuning 34/40 (today 36/40; needed 39). Fixed: the two حب من تحب renders at -0.91. Still wrong: two Sikah
+  fits (open-strings v1, tremolo-prep v1: the fraction itself is wrong). New wrong: the two 16-pick maqam renders at
+  -0.91 (Ajam, Saba: the under-20-picks rule keeps k = 0) and the chromatic half-steps drill twice (its tie group
+  Hijaz on سي♭ / Nahawand on مي♭ has no usual tonic at k = 0, so it moves +1 to Hijaz on لا).
+- Seven tunings, the four dev recordings, reading = the 0 copy's + d: حب من تحب Player 1 6/6, video 1 4/6 (-3 and -2 read
+  Bayati on لا: the cheapest usual tonic jumps from ري to لا), pilot-auto 3/6 (Ajam on صول, Kurd on صول), pilot-song1 2/6
+  (Sikah on مي♭, Bayati on ري, Rast on دو, Sikah on مي): 15/24 (needed 22). So the reading is the same for re-tuned
+  copies only while the same usual tonic stays the cheapest, and a tie group of different families can change name.
+- `js/upload-analyze.js` unchanged; `tools/lab/upload_browser_test.cjs` unchanged (its change belonged to keeping it).
+  Patch, both reading tables and the scripts: private, Support/State/review/2026-11-30-usual-key.
+- Next: the gate decides.
+
 ## 2026-11-30 [claude] Gate: open strings closed, the usual-key reading briefed; thinker round 2 judged
 - The worker measured the open-string idea and did not keep it (entry below): right. New rule, the gate's: the whole
   half steps of a tuning cannot be heard, so every recording is written in the usual key of its maqam (as every
