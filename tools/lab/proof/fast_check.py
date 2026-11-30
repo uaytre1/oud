@@ -195,7 +195,9 @@ def main(argv):
                 worse.append(f'{sec}: {k}')
             fmt = (lambda x: f'{x:.1f}') if isinstance(v, float) else str
             out.append(f'| {sec}: {k} | {fmt(b)} | {fmt(v)} | {v - b:+.1f} | {flag} |')
-    out += ['', 'WORSE: ' + (', '.join(worse) if worse else 'none')]
+    out += ['', 'WORSE: ' + (', '.join(worse) if worse else 'none'), '',
+            'Planted lines: a planted pluck is laid on top of the playing and stops no string, so it is harder to find and name',
+            'than a played note; a fix must not get worse here, and a gain here is a sign, not a proof.']
     print('\n'.join(out))
     os.makedirs(os.path.join(FC, 'reports'), exist_ok=True)
     open(os.path.join(FC, 'reports', f'{ahash(before)}-to-{ahash(after)}.md'), 'w').write('\n'.join(out) + '\n')

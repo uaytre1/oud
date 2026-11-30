@@ -24,8 +24,13 @@ Fixed before any run:
 - Time: after a real written note by a gap drawn half from 60-150 ms and half from the recording's own gaps over 150 ms,
   with the next written note 60 ms or more later; never while a written note on the planted note's own string (course)
   is still ringing: no written note on that string in the 400 ms before.
-- Loudness: the plant's own partials (level_measure.py measure 5) set to the note it follows (the host, measured the same
-  way in the recording) plus a draw from 0, -2, -6 dB (job 2b: real alternation about 2 dB at the median, 6 at the 90th).
+- Loudness (lead, 2026-12-01): the plant's own partials (level_measure.py measure 5) set to the clip's middle level (the
+  median over its written notes of the same measure, each at its own pitch) plus 0, -2 or -6 dB, in equal thirds (taken
+  in turn), from job 2b's real alternation (about 2 dB at the median, 6 at the 90th).
+- Counts (lead): 240 or more on the scale and 60 or more off it over 10 or more recordings; half of the on-scale plants
+  within 150 ms after a real note: a quota per recording (9 on the scale within 150 ms, 9 on it later, 6 off it).
+Printed with every planted score (lead): a planted pluck is laid on top of the playing and stops no string, so it is
+harder to find and name than a played note; a fix must not get worse here, and a gain here is a sign, not a proof.
 - Copies: plants 1.5 s and 10 written notes apart; up to 4 copies per recording; about 22 plants per recording.
 """
 import json
@@ -54,7 +59,8 @@ for n in ('18', '19', '26', '29', '31', '32', '34', '35', '37', '38', '40', '41'
 for n in ('12', '28'):
     RECS['video' + n] = (os.path.join(ST, 'examples', 'audio', n + '.wav'), os.path.join(ST, 'review', '2026-11-30-four-videos', 'readings', f'video{n}-before.json'))
 LEVELS = (0, -2, -6)
-TARGET, MAX_COPIES = 22, 4
+TARGET, MAX_COPIES = 24, 4      # per recording: 9 on the scale within 150 ms, 9 on it later, 6 off it (15 x: 270 and 90)
+QUOTA = {(True, True): 9, (True, False): 9, (False, True): 3, (False, False): 3}
 
 
 def reading(name):
@@ -138,19 +144,27 @@ def plant_one(name, proof):
             continue
         i = hosts[rng.integers(len(hosts))]
         specs.append({'t': round(float(T[i] + g), 4), 'key': key, 'string': s, 'truth_midi': round(truth, 3), 'cents': round(cents, 1),
-                      'on_scale': not offscale, 'gap_before': round(g, 4), 'fast': bool(fast), 'host': i, 'level_vs_host': int(LEVELS[rng.integers(3)]), 'src': src})
+                      'on_scale': not offscale, 'gap_before': round(g, 4), 'fast': bool(fast), 'host': i, 'src': src})
     # copies: 1.5 s and 10 notes apart
-    copies = []
+    copies, used = [], {q: 0 for q in QUOTA}
     for sp in specs:
+        q = (sp['on_scale'], sp['fast'])
+        if used[q] >= QUOTA[q]:
+            continue
+        placed = False
         for c in copies:
             if all(abs(sp['t'] - o['t']) >= 1.5 and abs(sp['host'] - o['host']) >= 10 for o in c):
                 if len(c) < TARGET:
-                    c.append(sp); break
-        else:
-            if len(copies) < MAX_COPIES:
-                copies.append([sp])
+                    c.append(sp); placed = True; break
+        if not placed and len(copies) < MAX_COPIES:
+            copies.append([sp]); placed = True
+        used[q] += placed
         if sum(len(c) for c in copies) >= TARGET:
             break
+    for n_, sp in enumerate(sorted((sp for c in copies for sp in c), key=lambda x: x['t'])):
+        sp['level_vs_mid'] = int(LEVELS[n_ % 3])                 # equal thirds, in turn, after the plants are chosen
+    # the clip's middle level: the median over its written notes of their own partials, 5-60 ms after the pick
+    mid = float(np.median([own(y, T[i], 440 * 2 ** ((M[K[i]] + off - 69) / 12)) for i in range(len(T))]))
     plants = []
     for k, c in enumerate(copies):
         mix = y.copy()
@@ -158,9 +172,8 @@ def plant_one(name, proof):
             src = sp['src']
             clip = PL.fade(PL.resample(src['clip'], src['rate'], 2 ** ((sp['truth_midi'] - src['pitch']) / 12))[:int(0.415 * SR)])
             f0 = 440 * 2 ** ((sp['truth_midi'] - 69) / 12)
-            hp = own(y, T[sp['host']], 440 * 2 ** ((M[K[sp['host']]] + off - 69) / 12))
             pp = comb_power(clip[int(0.020 * SR):int(0.075 * SR)], SR, f0)       # the clip's pick is 15 ms in: 5-60 ms after it
-            gain = np.sqrt(hp * 10 ** (sp['level_vs_host'] / 10) / max(pp, 1e-20))
+            gain = np.sqrt(mid * 10 ** (sp['level_vs_mid'] / 10) / max(pp, 1e-20))
             a = int(round((sp['t'] - 0.015) * SR))
             if a < 0 or a + len(clip) > len(mix):
                 continue
@@ -254,12 +267,13 @@ def score(proof):
         return f"| {label} | {n} | {pc(right)} | {pc(bef)} | {pc(n - right - bef - miss)} | {pc(miss)} | {pc(sum(r['name'] == 'right' and r['sure'] for r in R))} |"
     on = [r for r in rows if r['on_scale']]
     out = ['# Part I: his plucks planted in real recordings (2026-12-01, second builder, private)', '',
-           'Tool: `tools/lab/proof/plant_real.py` (rules in its first lines). Weakness, always stated: a planted pluck is laid on top',
-           'of the sound; a real stroke replaces it.', '', head, line('all plants', rows), line('ON the read scale (the line a fix is judged on)', on),
+           'Tool: `tools/lab/proof/plant_real.py` (rules in its first lines).', '',
+           '**A planted pluck is laid on top of the playing and stops no string, so it is harder to find and name than a played note;',
+           'a fix must not get worse here, and a gain here is a sign, not a proof.**', '', head, line('all plants', rows), line('ON the read scale (the line a fix is judged on)', on),
            line('OFF the read scale (cannot be written today)', [r for r in rows if not r['on_scale']]), '',
            '**On the read scale, by gap and by level**', '', head,
            line('within 150 ms after a real note', [r for r in on if r['fast']]), line('more than 150 ms', [r for r in on if not r['fast']])]
-    out += [line(f'{lv:+d} dB against the note before', [r for r in on if r['level_vs_host'] == lv]) for lv in LEVELS]
+    out += [line(f"{lv:+d} dB against the clip's middle", [r for r in on if r['level_vs_mid'] == lv]) for lv in LEVELS]
     out += ['', '**On the read scale, per recording**', '', head] + [line(n, [r for r in on if r['rec'] == n]) for n in RECS]
     open(os.path.join(proof, 'part-i.md'), 'w').write('\n'.join(out) + '\n')
     print('\n'.join(out[:14]))
