@@ -7,6 +7,21 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-30 [claude] A live board for the owner on the site (/dash/), read from an ntfy link; one lock for the Mac
+- Owner, on his phone: "I want a better dashboard, like a website ... I don't want to open the Claude app ... simply
+  explained by you in bullet points of what you are doing, of what you did and what you are working on, and what are
+  you planning to do. Build it well."
+- Built: `dash/index.html` and `dash/status.json` (the app's own look; right now, what changed, coming next, the
+  numbers, done so far, how to write back; re-reads status.json every 45 s and says how old it is; "NEW" on what he
+  has not seen). `tools/dash_update.py` rewrites the status file (operations in its header); commit and push it and the
+  page shows it within a minute. A public page: project status only, no personal details, no chat link.
+  Tested: Chromium at 390 x 844, no page errors, no sideways scroll; the live URL answers. NOT tested on his phone.
+- Every agent who changes something he should see: `python3 tools/dash_update.py changed "<title>" "<note>"`, push,
+  and an ntfy note with the button "Open the live board". Use the real clock: my first list had guessed times, corrected.
+- `tools/lab/machine_lock.sh` (c84bd35): one lock for the shared Mac; timing tests run under `quiet`, heavy jobs under
+  `heavy`, one recording per command. It replaced two "wait until the other is not running" rules that matched each
+  other's wrappers and had both builders standing still for about 25 minutes.
+
 ## 2026-11-30 [claude] Owner leaves; ways to reach the gate; the blind taste test answered
 - Owner: "keep going, keep running, dont stop, never"; the gate tells the minds to think deeper and discuss with each
   other without being asked; "just make sure that we can communicate"; a live list by ntfy of what is happening and
