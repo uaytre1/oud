@@ -1,6 +1,7 @@
 // Cards of the example recordings (gate's brief, 2026-11-30): what kind of recording each one is, measured, no
 // judgement of the notes. Owner: "use other videos as examples to judge better".
 // usage: node tools/lab/video/cards.mjs <examples dir> <analyzer file> <nn> [<nn> ...]  > cards.md
+//        node tools/lab/video/cards.mjs --one <audio> <result.json> <analyzer file>  -> one JSON line (the library run)
 //   <examples dir>/audio/<nn>.wav    the sound of video nn (44.1 kHz mono)
 //   <examples dir>/results/<nn>.json the analyzer's result on it
 //   <analyzer file>                  the upload-analyze.js that made the results (its WAudio.peaks() is reused, so
@@ -10,8 +11,9 @@ import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 
-const [dir, analyzer, ...nums] = process.argv.slice(2);
-if (!dir || !analyzer || !nums.length) throw new Error('usage: cards.mjs <examples dir> <analyzer file> <nn> ...');
+const ONE = process.argv[2] === '--one';
+const [dir, analyzer, ...nums] = ONE ? [null, process.argv[5], null] : process.argv.slice(2);
+if (!analyzer || (!ONE && !nums.length)) throw new Error('usage: cards.mjs <examples dir> <analyzer file> <nn> ... | --one <audio> <result.json> <analyzer>');
 // WAudio is not exported by the analyzer: load its source unchanged with one export line added.
 const src = fs.readFileSync(analyzer, 'utf8') + '\nexport { WAudio, rfft };\n';
 const { WAudio, rfft } = await import('data:text/javascript;base64,' + Buffer.from(src).toString('base64'));
@@ -25,9 +27,9 @@ const med = (a) => pct(a, 50);
 const SR = 44100, HOP = 441, NL = 2048, NF = 4096;   // 10 ms frames
 const hann = (n) => Float64Array.from({ length: n }, (_, k) => 0.5 - 0.5 * Math.cos(2 * Math.PI * k / n));
 
-function card(n) {
-  const r = JSON.parse(fs.readFileSync(path.join(dir, 'results', `${n}.json`), 'utf8'));
-  const wav = path.join(dir, 'audio', `${n}.wav`), y = pcm(wav, SR), seconds = y.length / SR;
+function card(n, wavPath, resPath) {
+  const r = JSON.parse(fs.readFileSync(resPath || path.join(dir, 'results', `${n}.json`), 'utf8'));
+  const wav = wavPath || path.join(dir, 'audio', `${n}.wav`), y = pcm(wav, SR), seconds = y.length / SR;
   const T = r.notes.map((x) => +(r.start + x[0]).toFixed(3));       // note times in the file
   const sure = r.notes.filter((x) => x[3] !== 'g').length;
   const span = [T[0], T[T.length - 1] + 1];                          // the playing: first note to last note + 1 s
@@ -73,6 +75,11 @@ function card(n) {
 }
 
 const f1 = (x) => x.toFixed(1), pc = (x) => (100 * x).toFixed(0) + '%';
+if (ONE) {
+  const c = card(null, process.argv[3], process.argv[4]);
+  console.log(JSON.stringify({ quiet_db: c.quiet, holds: c.holds, few_partials: c.few, notes_per_second: c.nps }));
+  process.exit(0);
+}
 console.log('| nr | seconds | maqam | offset | picks found | notes written | sure / unsure | picks dropped | notes per second | (a) quietest tenth vs picks, dB | (b) pitch holds or grows, no pick | (c) picks with < 2 new partials |');
 console.log('|---|---|---|---|---|---|---|---|---|---|---|---|');
 for (const n of nums) {
