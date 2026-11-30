@@ -1,5 +1,5 @@
 {
- "updated": "2026-11-30T22:11:38+03:00",
+ "updated": "2026-11-30T22:18:06+03:00",
  "build": "2026-11-30.12",
  "headline": "The partial fix also writes some strokes twice. Measured, and a new automatic test for added notes on real oud sound is running.",
  "sub": "Not live. Nothing goes live until it passes that test too. Checked at 22:07.",
@@ -27,7 +27,7 @@
   {
    "who": "Me, the gate",
    "state": "working",
-   "what": "Testing which one thing in a real recording makes the app add notes"
+   "what": "Review, the sealed tests, and you. Fewer messages from now on"
   },
   {
    "who": "The fresh thinker",
@@ -37,17 +37,17 @@
   {
    "who": "First builder",
    "state": "working",
-   "what": "The full exam for the fix and the naming change is running"
+   "what": "The full exam for the two changes; reports to the lead thinker"
   },
   {
    "who": "Second builder",
    "state": "working",
-   "what": "The picture idea is closed (the hand never rests). Next: a fair background for the real-players exam"
+   "what": "At the lead thinker's call"
   },
   {
    "who": "The critic",
-   "state": "thinking",
-   "what": "Critiquing the gate itself, from its own chats and briefs (your order)"
+   "state": "idle",
+   "what": "Critiqued the gate, hard and fair"
   },
   {
    "who": "The thinker",
@@ -58,9 +58,26 @@
    "who": "A new temporary thinker",
    "state": "idle",
    "what": "Stopped when usage ran out; not restarted yet"
+  },
+  {
+   "who": "The lead thinker",
+   "state": "thinking",
+   "what": "Writing the working order: one clip as the goal (upload 1), three jobs at most; then it guides both builders"
   }
  ],
  "changed": [
+  {
+   "t": "22:18",
+   "at": "2026-11-30T22:18:06+03:00",
+   "title": "The critics on me",
+   "note": "Their main point: I act on every half-finished number at once, as a new job and a message to you. From now: one clip as the goal (upload 1, 20 seconds), three jobs at most, no sample before it passes."
+  },
+  {
+   "t": "22:18",
+   "at": "2026-11-30T22:18:06+03:00",
+   "title": "The team changed, as you said",
+   "note": "The fresh thinker now leads the builders by thinking and writing only; builders test for it and report to it. The old thinker is removed. I keep review, the sealed tests and pushing."
+  },
   {
    "t": "22:11",
    "at": "2026-11-30T22:11:38+03:00",
@@ -96,18 +113,6 @@
    "at": "2026-11-30T21:57:51+03:00",
    "title": "A fault in the exam's own scoring",
    "note": "Found by Codex: one written note could count for two expected ones. Being fixed first."
-  },
-  {
-   "t": "21:57",
-   "at": "2026-11-30T21:57:51+03:00",
-   "title": "The naming change passed its first marks",
-   "note": "57 of 70 on notes with exact truth (today 53). In the full exam."
-  },
-  {
-   "t": "21:57",
-   "at": "2026-11-30T21:57:51+03:00",
-   "title": "The fix for dropped fast notes: a partial",
-   "note": "Three variants. None reached the tremolo mark. One cuts missed fast notes on real players' timings from 38 to 24 in 100, adds 4 notes in 2073, and gets 62 more names right. It is in the full exam."
   }
  ],
  "next": [
@@ -362,6 +367,11 @@
    "title": "Every agent gives its opinion and odds before a job",
    "state": "done",
    "note": "Your rule tonight. Written into the team's rules; asked of both builders and the thinker."
+  },
+  {
+   "title": "Fresh thinker leads the builders; remove the thinker",
+   "state": "done",
+   "note": "Your words, 22:30."
   }
  ]
 }
