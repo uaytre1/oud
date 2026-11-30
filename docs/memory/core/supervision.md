@@ -32,3 +32,11 @@ tasks that you think it can do just as good as you"; "record everything"; "don't
 8. The owner's own videos are in his Downloads folder "Oud videos" (36 files on 2026-11-30: clean playing, singing,
    drums, noise, some recorded by him). They are study material: catalogue them (length, how clean, which song, same song
    by several players) before using them in a test. Nothing from them goes in git.
+9. **Every brief asks for the agent's own opinion first** (owner, 2026-11-30 night: "when assigning a task to them ask
+   them what they think ... with probability and let it explain why ... to give its opinion and refuse and discuss whether
+   it will work or not"). Each job sent to a builder or a thinker ends with: before you start, say whether you think this
+   will work, with a probability and the reason; you may disagree, propose something better, or refuse. The gate reads
+   the answer before the job runs, and decides. The answer and the outcome go in the log, so the odds can be checked.
+10. **The owner is not the judge** (same night: "dont use me as judge make stuff automated ... send me samples of work
+   just for me to listen"). Decisions about the analyzer come from marks fixed before the run. Samples are progress to
+   listen to, with the original in the Claude chat when it is another player's song, and with no question attached.
