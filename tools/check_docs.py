@@ -66,6 +66,9 @@ ALLOWED = {'awake.mp4', 'media/say-notes.wav',   # silent screen-awake clip and 
            # Owner-approved renders from the isolated pluck set. Takes and contributed recordings stay private.
            'media/hob-eih-my-oud.m4a', 'media/ahib-al-lail-my-oud.m4a', 'media/hob-min-tihib-my-oud.m4a',
            # Songs made from his uploads (2026-11-29, tools/lab/import_to_song.py): the tuned recording and the My oud render.
+           # the live board's listening slots (owner on the board, 2026-11-30: "put them in the website here so I hear it"):
+           # notes-alone renders made ONLY from his published pluck bank below; never a player's recording, never a take
+           'dash/samples/1.mp3', 'dash/samples/2.mp3', 'dash/samples/3.mp3', 'dash/samples/4.mp3',
            'media/plucks/plucks-s1.wav', 'media/plucks/plucks-s2.wav', 'media/plucks/plucks-s3.wav', 'media/plucks/plucks-s4.wav'}   # his graded pluck bank (owner, 2026-11-29: "fine to upload to the website live")
 
 

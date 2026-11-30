@@ -114,7 +114,7 @@ let S = null, lastSeen = 0; try { lastSeen = +localStorage.getItem('oud.dash.see
 const read = (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } }, save = (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} };
 const hk = (location.hash.match(/[#&]t=([A-Za-z0-9_-]{8,64})/) || [])[1]; if (hk) { save('oud.dash.key', hk); history.replaceState(null, '', location.pathname); }
 const KEY = hk || read('oud.dash.key'); let answered = {}; try { answered = JSON.parse(read('oud.dash.answered') || '{}'); } catch (_) {}
-const CH = 'https://ntfy.sh/', ATT = {}, PAGE = 6;      // PAGE: when status.json asks for a newer page, this one reloads itself
+const CH = 'https://ntfy.sh/', ATT = {}, PAGE = 7;      // PAGE: when status.json asks for a newer page, this one reloads itself
 async function post(text) {
   $('sayState').textContent = 'Sending…';
   try { const r = await fetch(CH + KEY, { method: 'POST', body: text, headers: { Title: 'From the live board' } }); if (!r.ok) throw 0; $('sayState').textContent = 'Sent. I answer here and by ntfy.'; return true; }
@@ -144,7 +144,7 @@ function render() {
   $('youBox').hidden = !(S.needs_you && S.needs_you.length);
   $('you').replaceChildren(...(S.needs_you || []).map((x) => {
     const d = el('div', 'ask'); d.append(el('b', '', x.what), el('p', '', x.why || ''));
-    (x.sounds || []).forEach((sd) => { const w = el('div', 'snd'); w.append(el('div', 'fn', sd.label)); if (ATT[sd.name]) { const au = el('audio'); au.controls = true; au.preload = 'metadata'; au.src = ATT[sd.name]; const ln = el('a', 'open', 'If it does not play, open the sound'); ln.href = ATT[sd.name]; ln.target = '_blank'; ln.rel = 'noopener'; w.append(au, ln); } else w.append(el('span', 'd', KEY ? 'Loading the sound…' : 'Open this page from my ntfy note to hear it.')); d.append(w); });
+    (x.sounds || []).forEach((sd) => { const w = el('div', 'snd'); w.append(el('div', 'fn', sd.label)); const src = sd.name.includes('/') ? sd.name + '?u=' + encodeURIComponent(S.updated) : ATT[sd.name]; if (src) { const au = el('audio'); au.controls = true; au.preload = 'metadata'; au.src = src; const ln = el('a', 'open', 'If it does not play, open the sound'); ln.href = src; ln.target = '_blank'; ln.rel = 'noopener'; w.append(au, ln); } else w.append(el('span', 'd', KEY ? 'Loading the sound…' : 'Open this page from my ntfy note to hear it.')); d.append(w); });
     const o = el('div', 'opts'); const done = answered[x.id];
     if (done) { o.append(el('span', 'sent', 'You answered: ' + done)); const c = el('button', 'btn', 'Change my answer'); c.type = 'button'; c.onclick = () => { delete answered[x.id]; save('oud.dash.answered', JSON.stringify(answered)); render(); }; o.append(c); }
     else if (!KEY) o.append(el('span', 'd', 'Open this page from my ntfy note to answer here.'));
