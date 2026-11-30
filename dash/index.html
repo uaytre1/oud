@@ -68,6 +68,7 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 .thread:empty::before { content: "No messages yet. Anything you write here reaches me on the Mac."; color: var(--muted); font-size: 15px; }
 .bub { max-width: 86%; padding: 9px 12px; border-radius: 14px; font-size: 16px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .bub small { display: block; margin-top: 3px; font-size: 12px; color: var(--muted); }
+.bub audio { display: block; width: 100%; min-width: 230px; margin-top: 8px; } .bub .fn { margin-top: 6px; font-weight: 600; font-size: 15px; }
 .bub.me { justify-self: end; background: var(--gold-soft); border: 1px solid #6b4a22; }
 .bub.cl { justify-self: start; background: var(--card2); border: 1px solid var(--line); }
 #say { display: grid; grid-template-columns: 1fr auto; gap: 10px; margin-top: 12px; align-items: end; }
@@ -119,9 +120,10 @@ async function post(text) {
 }
 async function thread() {
   if (!KEY) return;
-  try { const r = await fetch(CH + KEY + '/json?poll=1&since=24h', { cache: 'no-store' }); if (!r.ok) return; const rows = (await r.text()).split('\n').filter(Boolean).map((l) => { try { return JSON.parse(l); } catch (_) { return null; } }).filter((m) => m && m.event === 'message' && m.message);
+  try { const r = await fetch(CH + KEY + '/json?poll=1&since=24h', { cache: 'no-store' }); if (!r.ok) return; const rows = (await r.text()).split('\n').filter(Boolean).map((l) => { try { return JSON.parse(l); } catch (_) { return null; } }).filter((m) => m && m.event === 'message' && (m.message || m.attachment));
     const box = $('thread'), atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
-    box.replaceChildren(...rows.slice(-14).map((m) => { const mine = !(m.tags || []).includes('robot'); const b = el('div', 'bub ' + (mine ? 'me' : 'cl'), m.message.replace(/^ANSWER \S+: /, 'My answer: ')); const t = new Date(m.time * 1000); b.append(el('small', '', (mine ? 'You' : 'Claude') + ' · ' + String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0'))); return b; }));
+    box.replaceChildren(...rows.slice(-14).map((m) => { const mine = !(m.tags || []).includes('robot'); const b = el('div', 'bub ' + (mine ? 'me' : 'cl'), (m.message || '').replace(/^ANSWER \S+: /, 'My answer: ')); const t = new Date(m.time * 1000); const a = m.attachment; if (a && a.url && /^https:\/\/ntfy\.sh\/file\//.test(a.url) && /^audio\//.test(a.type || '')) { const au = el('audio'); au.controls = true; au.preload = 'none'; au.src = a.url; b.append(el('div', 'fn', a.name || 'sound'), au); }
+      b.append(el('small', '', (mine ? 'You' : 'Claude') + ' · ' + String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0') + (a ? ' · plays for 3 hours' : ''))); return b; }));
     if (atEnd) box.scrollTop = box.scrollHeight;
   } catch (_) {}
 }
