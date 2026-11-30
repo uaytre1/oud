@@ -1,14 +1,14 @@
 {
- "updated": "2026-11-30T14:07:48+03:00",
- "build": "2026-11-30.9",
- "headline": "Build .10 is being checked on the locked half; planting known notes into real recordings is running.",
- "sub": "If build .10 holds, it goes live in about 20 minutes.",
+ "updated": "2026-11-30T14:29:36+03:00",
+ "build": "2026-11-30.10",
+ "headline": "Build .10 is live. Next: find exactly why real videos come out less right than our test songs.",
+ "sub": "On songs with known answers the app now gets 96 notes right in 100, with almost none missed and none added.",
  "needs_you": [],
  "now": [
   {
    "who": "First builder",
    "state": "working",
-   "what": "Build .10 is finished (سي half-flat can be written). Next: faster measuring, then the cause hunt."
+   "what": "Build .10 is live. Now: faster measuring, then making test songs sound like real videos to find the cause."
   },
   {
    "who": "Second builder",
@@ -23,10 +23,16 @@
   {
    "who": "Me, the gate",
    "state": "working",
-   "what": "Checking build .10 line by line and on the locked half of the exam."
+   "what": "Pushed build .10. Watching the planted-notes test and the stroke test."
   }
  ],
  "changed": [
+  {
+   "t": "14:29",
+   "at": "2026-11-30T14:29:36+03:00",
+   "title": "Build .10 is live",
+   "note": "The upload can write سي half-flat. On the locked half: made songs 94 to 96 right in 100, missed notes 2.2% to 0.1%, nothing added. Real players and your takes did not move."
+  },
   {
    "t": "14:07",
    "at": "2026-11-30T14:07:48+03:00",
@@ -68,12 +74,6 @@
    "at": "2026-11-30T13:21:00+03:00",
    "title": "The two builders had blocked each other",
    "note": "Both were waiting for a quiet Mac. Fixed with one turn-taking rule."
-  },
-  {
-   "t": "13:19",
-   "at": "2026-11-30T13:19:00+03:00",
-   "title": "Blind test: you were right",
-   "note": "Test 2 was untouched. 1 had strokes removed, 3 had strokes added. So strokes move up in the plan."
   }
  ],
  "next": [
@@ -101,10 +101,10 @@
  "numbers": [
   {
    "label": "Made songs",
-   "now": "94",
+   "now": "96",
    "unit": "in 100",
    "was": "was 82 yesterday",
-   "pct": 94.3
+   "pct": 96.5
   },
   {
    "label": "Your own takes",
@@ -129,6 +129,10 @@
   }
  ],
  "done": [
+  {
+   "title": "سي half-flat can be written",
+   "note": "About 3 picks in 100 were found and then thrown away. Fixed in build .10."
+  },
   {
    "title": "The upload reads the key right",
    "note": "Written in the usual key of the maqam, as if the oud were tuned down."

@@ -23,6 +23,14 @@ another agent's entry; add a correction line. Keep entries short; older entries 
 - NOT tested: his iPhone; the sealed half (the gate runs it).
 - Next: the gate decides the push; then the stage cache, the realistic made exam (r1-r4), A2, A4.
 
+## 2026-11-30 [claude] Gate: build 2026-11-30.10 kept on the sealed half and pushed
+- Sealed half, gate only, clean worktree at 6c0a1a4 (analyzer df83bc98af against f162d72b2b): made RIGHT 94.3 -> 96.5%,
+  missed 2.2 -> 0.1%, octave 2.7 same, other note 0.7 same, added 0, tuning 38/38; real 89.1% and takes 77.9% the same.
+  Gate's checks: check_docs OK, offline update PASS. Pushed; the live board and an ntfy note say so.
+- Sealed runs so far today: 5 (builds .5 old exam, .6, .7, the repaired baseline, .10) plus one of yesterday's
+  analyzer on the repaired exam. The critic's warning stands: the sealed half wears out; new planted seeds come next.
+- NOT tested: his iPhone.
+
 ## 2026-11-30 [claude] Gate: build .10 read and sent to the sealed half; the critic's answer on strokes; the board answered
 - 6c0a1a4 (first builder): PREF gets siQ and miHQ, nothing else; read, accepted. The sealed half is running from the
   gate's clean worktree under the machine lock.
