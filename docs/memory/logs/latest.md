@@ -7,6 +7,18 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-30 [claude] Gate: a fair before and after on the repaired exam; samples from new videos sent
+- Yesterday's analyzer (99fd6021ab, build .5) scored on the SAME repaired sealed half, from a clean worktree: made
+  RIGHT 81.6% (any key 87.7, other note 8.4, missed 7.9, added 0, tuning 34/38); real 89.1%; takes 55.8% (any key
+  77.9). Today's (f162d72b2b, builds .7-.9): made 94.3%, real 89.1%, takes 77.9%. So the day's real gain on made
+  recordings is 81.6 -> 94.3, all from the key reading and leaving Sikah out; real players' recordings did not move.
+- The owner uploaded six more videos through the team's page (private uploads folder). Sent for his ear, notes alone
+  with accents against the recording, first 20 s: his first new upload (read Bayati on ري -1.12, 34% of notes sure),
+  example 19 (Bayati on ري -0.15, 42% sure), example 29 (Bayati on صول -1.96, 30% sure). None was ever tuned on.
+- His question, "will this work, is it worth building a system for it": the gate's answer is in the chat; in short,
+  build step 1 only (one to two days, Mac), because it tells by numbers whether sound alone separates strokes; the
+  first print already says most unsure notes are strokes.
+
 ## 2026-11-30 [claude] Gate: thinker rounds 8 and 9 judged (asked by the owner himself); the upload link renewed
 - Round 8 (names and fast strokes): "Lives" (follow each partial from birth to death; a stroke's name is the family
   born at it; two strings picked together are born together but do not die together): accepted, with its one-hour

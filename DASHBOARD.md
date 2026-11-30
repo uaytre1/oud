@@ -7,7 +7,7 @@ Last update: 2026-11-30 11:30, Claude (Fable). Release: **2026-11-30.9**.
 Live now: build **2026-11-30.9**. Open the site and tap **Tap to update**.
 
 **Done**
-1. **Upload reads the key right.** Made songs 78 -> 88 notes right in 100, your takes 56 -> 78, real players 89. Key right on 38 of 38. (Measured on recordings the fixes never saw.)
+1. **Upload reads the key right.** On the locked half of the repaired exam, yesterday's version against today's: made songs 82 -> 94 notes right in 100, your takes 56 -> 78, real players 89 (same). Key right on 38 of 38 (was 34).
 2. **Rast is no longer read as Sikah** when the oud is a quarter tone off.
 3. **The exam**: a test that cannot be tricked. Exact names, added notes, missed notes. Half is locked away.
 4. **A table of every wrong note by kind.** It showed the exam itself had a fault (two plucks start late in their file).
