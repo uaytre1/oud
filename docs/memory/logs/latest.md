@@ -7,6 +7,22 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-30 [claude] Gate: build 2026-11-30.12 (pairs) read, checked and pushed; a third thinker
+- a27fff6 read line by line (two voices per course keyed by stroke; a stroke stops only its own string in 35 ms;
+  another note fades both in 140 ms; string 6 single; the dry path kept). Cherry-picked into the gate's clean worktree
+  (eb97a0a on origin), check_docs OK, offline update PASS, the module loads with no page error; pushed; the site serves
+  .12. ntfy and the board say so. The builder's own tests are in its entry below; its Slowly on حب من تحب Player 1
+  passed 63/63 in 1 of 3 runs (the same 18/63 stop seen on .8, .10 and .11: computer-oud renders, not this change).
+  That flaky regression is now a real hole in the release check: the stable made-song / Player 1 Slowly test moves up.
+- "A bit like a piano" (owner): the builder measured ring 2 with pairs 1.9 dB darker above 2 kHz than the dry sound
+  (the combs' 90-3500 Hz band and the pairs' tails). To do: a brighter answer (a wider band or a lower level), with a
+  before and after for his ear.
+- Owner on the board: tell him simply when there is a solution for real players; ntfy for every big update; he asked
+  for a new Fable thinker. The app refused a new session while he is on Remote Control, so the "solver" runs as a
+  helper inside the gate's session (Fable, high effort, read-only): it reads the analyzer and today's evidence, not the
+  other minds' files, and writes one design.
+- NOT tested: his iPhone (Safari's ConvolverNode on a device).
+
 ## 2026-11-30 [claude] Build 2026-11-30.12: a course is two strings ("pairs") in Listen and the reference (not pushed)
 - His choice (decisions.md): `tools/lab/oud/render_import2.py` default now joins as the gate's render_pair2.py (same
   output to the sample, ring off); `--dry` = the plain render before ring 2. `js/plucks.js` (whole file mine): `plan`
