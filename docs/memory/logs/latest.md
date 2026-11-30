@@ -23,6 +23,18 @@ another agent's entry; add a correction line. Keep entries short; older entries 
 - NOT tested: his iPhone; the sealed half (the gate runs it).
 - Next: the gate decides the push; then the stage cache, the realistic made exam (r1-r4), A2, A4.
 
+## 2026-11-30 [claude] Gate: build .10 read and sent to the sealed half; the critic's answer on strokes; the board answered
+- 6c0a1a4 (first builder): PREF gets siQ and miHQ, nothing else; read, accepted. The sealed half is running from the
+  gate's clean worktree under the machine lock.
+- The owner's first messages through the board arrived and were answered there (ratings stay on the page; a status
+  update when the page had not moved for 25 minutes). Rule from now: a line on the board at least every half hour.
+- The critic on "click, then rebirth" (private file): the detectors today cannot show an event shorter than about 35
+  ms and merge two events closer than 41 ms; the click and the rebirth are measures, not gates (the gate's numbers
+  kill a fixed 12 dB and 6 dB); a third witness carries fast tremolo: a jump of the phase in two or more of the note's
+  partials at once; a stroke = two of the three; strokes under 50 ms apart are not counted by any of it. Its kill
+  test: a made tremolo with every second stroke 6 dB softer at 60 and 80 ms, soft strokes found 90% or more, nothing
+  added. Briefed to the second builder as the next job after the B1 pilot, before the library run.
+
 ## 2026-11-30 [claude] The live board is two-way: he writes and answers there, the gate answers there
 - Owner: "I need to be able to send you through the dashboard, and any confirmation ... I accept it through a
   dashboard with the explanation and everything. So everything through the dashboard."
