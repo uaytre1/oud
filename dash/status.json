@@ -1,9 +1,37 @@
 {
- "updated": "2026-11-30T17:51:20+03:00",
+ "updated": "2026-11-30T17:57:23+03:00",
  "build": "2026-11-30.12",
  "headline": "Still no solution for real players. Two new ideas were tested today and both failed; the work goes on.",
  "sub": "Your ear on the tremolo sample: both wrong. Checked at 17:51.",
- "needs_you": [],
+ "needs_you": [
+  {
+   "id": "originals",
+   "what": "Put the originals of your six uploads on this page?",
+   "why": "You wrote: make them public, it is fine. Before I do it, know exactly what it means, then tap. I would put 20-second clips of the six videos you uploaded (other players playing) on this website, next to the notes, so you can compare here. The website and its code are public: anyone with the address could hear the clips, and they stay in the code's history even if I delete them later. They are other people's recordings. If you tap No, they stay private: they are already in the Claude app chat, with the notes, and below are the notes alone.",
+   "options": [
+    "Yes, put them here",
+    "No, keep them private"
+   ],
+   "sounds": [
+    {
+     "name": "samples/1.mp3",
+     "label": "Your upload 4: notes alone"
+    },
+    {
+     "name": "samples/2.mp3",
+     "label": "Your upload 1: notes alone"
+    },
+    {
+     "name": "samples/3.mp3",
+     "label": "Your upload 6: notes alone"
+    },
+    {
+     "name": "samples/4.mp3",
+     "label": "Your upload 2: notes alone"
+    }
+   ]
+  }
+ ],
  "now": [
   {
    "who": "Builder 1",
@@ -24,6 +52,11 @@
    "who": "Gate (Fable)",
    "state": "working",
    "what": "Giving the thinkers the new numbers and asking for the next idea; the twins exam is still running"
+  },
+  {
+   "who": "Thinker and critic",
+   "state": "thinking",
+   "what": "Both asked for a way to tell a soft fast stroke from a ringing string; both builders measuring where strokes are lost"
   }
  ],
  "changed": [
