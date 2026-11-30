@@ -21,6 +21,12 @@ Don't reopen a line without new evidence; if you do, add a new dated line below 
   exactly Rast's moved by a quarter tone (checked for all families and tonics: no other pair), so it could only win
   where Rast needs the larger offset and every name came out a quarter tone off. Such a tune is called Rast until song
   sense decides by where it rests. Exam dev: made RIGHT 86.4 -> 87.5%, tuning 38/38, nothing else changed.
+- 2026-11-30: **No more rules on the readers' vote; the old sound is taken out in front of every reader instead.**
+  Rejected on exact truth the same day: the comb floating to the hand (no effect) and "rule R" (the sieve overrules a
+  winner that is the note before: fixes 5 notes, breaks 13, dev half down in every part). Measured: the wrong name is
+  the note still ringing in 7 of 9; the reader of new partials alone is right 42/49, pyin 21/46. Next: one "new sound"
+  spectrum per pick. The real exam is "twins" (each real video's own written notes re-played with the chosen sound
+  over its own noise and room); the planted exam failed its honesty checks and is not a measure.
 - 2026-11-30: **A course is two strings in playback ("pairs").** Owner's own observation, then his ear on three
   renders of a made tremolo: "the pairs are perfect". Strings 1 to 5 are pairs, string 6 is single. The same note
   struck again takes the other stroke (down, up, down, up); a stroke stops only the string it hits and the other

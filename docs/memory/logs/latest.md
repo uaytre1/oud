@@ -40,6 +40,41 @@ another agent's entry; add a correction line. Keep entries short; older entries 
 - NOT tested: his iPhone; the sealed half (the gate runs it).
 - Next: the gate decides the push; then the stage cache, the realistic made exam (r1-r4), A2, A4.
 
+## 2026-11-30 [claude] Gate, 15:30-17:10: build .11 live (pushed before review, by the gate's own slip); two naming fixes tested and rejected; the thinkers on real players
+- **Slip, and the fix.** The first builder committed build .11 (bf9a8a1, ring 2) at about 15:35; a board update of
+  mine pushed `main` minutes later and carried it to the site before I had read it. Read afterwards line by line
+  (sound: one ConvolverNode whose response is computed from the comb equation at 24 kHz; browser against the Python
+  reference 0.03 dB / 0.999; no hiss lifted; peak 0.964), and the gate's checks run on a clean worktree of origin:
+  offline update PASS, the module loads with no page error. It stays live. From now the gate pushes ONLY from its own
+  clean worktree at origin/main (Support/State/boardwt, script board.sh for the status file; builders' commits are
+  cherry-picked there after review), so a push can never carry an unread commit. Builders: when your tree is clean,
+  `git pull --rebase origin main`.
+- A pause of about 75 minutes (15:42-16:57, the gate's usage); the builders went on. The owner asked on the board to continue.
+- Owner on the board (15:41), about uploads 5 and 3 rendered with pairs, ring 2 and accents: "This is so perfect ...
+  the two of them were near perfect ... it even made the uploads sound correct", and "it kind of leaned in to sounding
+  more like piano". To do: find what in ring 2 gives the piano colour.
+- **Two naming changes tested by the gate on notes with exact truth, both rejected** (scratch copies, nothing in the
+  repo). Material: the notes truly rendered into four made recordings by the second builder's check (a) (136 notes,
+  70 on a key the chart uses), plus those recordings' own 1812 notes, plus the dev half.
+  1. The comb floats to the hand (critic's A3): rendered-in on-key 53/70 -> 55/70, own notes 93.5 -> 93.4%. Nothing.
+  2. Rule R (when the vote's winner is the name of the pick before and the vote's sieve names another note, the
+     sieve stands): rendered-in on-key 53 -> 58 of 70, but own notes 1695 -> 1682 of 1812 right (fired on 48 picks),
+     and the dev half: made RIGHT 94.0 -> 93.3%, real 83.3 -> 80.3%, takes 61.8 -> 60.0%. Fixes 5, breaks 13 and
+     more. Rejected. Both minds had said beforehand that it would break true repeats.
+  What the material did show: each reader ALONE on those 52 first notes: template 41/49, sieve 42/49, pyin 21/46,
+  CREPE 7/29; where the written name was wrong it was the note before in 7 of 9. The old sound sits in the readers'
+  windows.
+- The thinker and the critic on "why real players fail and how it can work" (private files, 2026-11-30-real-players-*):
+  both: stop adding rules to the vote; take the old sound out once, in front of every reader (critic: one "new sound"
+  spectrum per pick, the carry-over measured, read by template, a period search, and the sieve; the same note again
+  close together shows as "a stroke and nothing new" and keeps the name before). The thinker's real exam: TWINS: for
+  each real video render exactly what the analyzer wrote (times, names, loudness) with the chosen sound over that
+  video's own noise, room and levelling; the truth is exact because we played it; it counts only if twin and original
+  give the same marks within 5 points. The critic adds a loudspeaker copy filmed by his phone (five minutes of his).
+- Decisions: (1) the twins become the real exam (second builder, after the stroke kill test); the planted exam is
+  dropped as a measure. (2) "New sound" in front of every reader is the next change to the analyzer (first builder,
+  after pairs and the stage cache), judged on the made exam, the rendered-in notes and the twins. (3) No more vote rules.
+
 ## 2026-11-30 [claude] Gate: the planted exam's pilot (dbc4847) fails its honesty checks, and what it shows anyway
 - Second builder's B1 pilot (private planted.md; tools committed, not pushed): on the two open real recordings 136
   plants: found 89.7%, named right 41.2%; controls put back unshifted: found 100%, named right 68.8%. On the scale the
