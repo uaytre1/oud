@@ -16,6 +16,12 @@ Don't reopen a line without new evidence; if you do, add a new dated line below 
   exactly Rast's moved by a quarter tone (checked for all families and tonics: no other pair), so it could only win
   where Rast needs the larger offset and every name came out a quarter tone off. Such a tune is called Rast until song
   sense decides by where it rests. Exam dev: made RIGHT 86.4 -> 87.5%, tuning 38/38, nothing else changed.
+- 2026-11-30: **A low open string the player picks under the tune stays in an uploaded song.** Owner, on three
+  notes-alone samples of حب من تحب Player 1 (the chart's notes against what the analyzer hears, with open strings 4, 5
+  and 6 under the tune): "both sound right ... heard kind of sounds better". Measured first: at all 14 such notes the low
+  string's own partials are new and strong, so it is really picked. Rejected: lifting those notes to the tune's octave
+  (the round 5 "account" would have changed 23 of 166 right notes and fixed none). The exam's real part is to accept
+  either name at those 14 notes. Evidence: `docs/memory/logs/latest.md` (2026-11-30, octave print).
 - 2026-11-30: **The upload analyzer writes a recording in the usual key of its maqam, as if the oud were tuned DOWN**
   (build 2026-11-30.6, `js/upload-analyze.js` readTuning): the whole half steps of a tuning cannot be heard, so they
   are chosen: exact ties only; a reading already on a usual tonic is kept; else the smallest k = +1..+3 (oud tuned down,

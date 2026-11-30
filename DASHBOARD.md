@@ -1,31 +1,44 @@
 # Oud Coach dashboard (for the owner)
 
 One page to follow the team. Agents update it after every step, and remove what is finished.
-Last update: 2026-11-30 morning, Claude (Fable). Release: **2026-11-30.7**.
+Last update: 2026-11-30 11:30, Claude (Fable). Release: **2026-11-30.7**.
 
-## Good morning: what was made while you slept (2026-11-30)
+## Today (2026-11-30)
 Live now: build **2026-11-30.7**. Open the site and tap **Tap to update**.
 
-**Made**
-1. **The upload reads the key right.** A recording is written in the usual key of its maqam, as if the oud were tuned down, and a Rast song on an oud a quarter tone off is no longer read as Sikah. On recordings the fixes never saw: made songs 78 -> 88 notes right in 100, your own takes 56 -> 78, real players 89 (same), key read right on 38 of 38. Your video 1 is now Bayati on ري, like video 2.
-2. **A test that cannot be passed by tricks** (the exam): exact note names, notes added, notes missed. Half of it is locked away and only I open it, to check a finished change. Three fake analyzers that cheat were tried on it; it caught all three.
-3. **Your plucks in Listen sound played, not cut**: smooth joins, a stricter bank (62 plucks), no crackle on loud songs.
-4. **Record my oud -> Only what we need** asks for the weak spots and four short test phrases (about 7 minutes).
-5. **The team works as you asked**: an Opus worker builds, a thinker gives ideas every hour and a half, I read every line and decide. The rules are written down. Four rounds of ideas so far.
-6. Your Downloads are in five folders. Nothing was deleted.
+**Done**
+1. **Upload reads the key right.** Made songs 78 -> 88 notes right in 100, your takes 56 -> 78, real players 89. Key right on 38 of 38. (Measured on recordings the fixes never saw.)
+2. **Rast is no longer read as Sikah** when the oud is a quarter tone off.
+3. **The exam**: a test that cannot be tricked. Exact names, added notes, missed notes. Half is locked away.
+4. **A table of every wrong note by kind.** It showed the exam itself had a fault (two plucks start late in their file).
+5. **Your plucks in Listen**: smooth joins, stricter bank of 62, no crackle.
+6. **Record my oud -> Only what we need**: weak spots and test phrases, about 7 minutes.
+7. **Team**: Opus builds, a thinker gives ideas every hour and a half, I check every line. Five rounds of ideas judged.
+8. **Thrown away after measuring** (no gain): tuning from open strings, two other key readings, one octave tweak, one octave design.
+9. Downloads tidied. Nothing deleted.
 
-**Tried, measured, thrown away**: reading the tuning from the open strings, and two other ways of reading the key.
+**You said (2026-11-30)**
+- حب من تحب "chart" against "heard": both sound right, heard sounds a bit better. So the upload keeps the low open strings the player picks. No change needed; the exam will stop counting them as wrong.
+- The recordings sound much better.
+- Work on whatever makes the app better: features, design, screens. List it here, short.
 
-**Still wrong (honest)**: the octave of some notes (a note named an octave low or lifted wrongly), notes outside the maqam (they cannot be named yet), video 2 seconds 7 to 11. The exam itself had a fault: two of your plucks start 125 ms late in their file, so it counted one pick as "missed" and "added"; being repaired, and six plucks in the app that start a little late get trimmed.
-
-**Waits for your ear** (nothing here was decided without you)
-- [ ] Video 1 is now written in ري (before: in دو). Same sounds, other names. Upload it again in the app and say if these are the notes you would play. About ten soft notes may sit an octave low.
-- [ ] Listen in the app: do your plucks sound played now? Is a loud song clean?
+**Waits for you** (no hurry)
+- [ ] Record my oud -> Only what we need (7 minutes).
+- [ ] Listen in the app: do your plucks sound played? Is a loud song clean?
+- [ ] Upload video 1 again: it is now written in ري. Are these the notes you would play?
 - [ ] Video 2, seconds 7 to 11: three versions, pick the right one.
-- [ ] Record my oud -> Only what we need, when you have 7 minutes.
-- [ ] حب من تحب, three short files in the chat (recording, chart, heard): the player picks low open strings under the tune. Should the app teach the tune's note (chart) or what is picked (heard)?
 
-**Running now**: repair the exam's answer times and trim the late plucks; then the octave of a note from what is new at the pick; then notes outside the maqam.
+**Being built now**
+- The exam's answer times repaired, six late plucks in the app trimmed (build .8), three more known-note phrases in Record my oud.
+
+**Next, in this order**
+1. Notes outside the maqam (today they cannot be named).
+2. Missed picks (about 8 in 100).
+3. A "check these notes" screen: the unsure notes, one tap each.
+4. A clearer result screen after an upload: how many notes are sure, how many to check.
+5. Which of your 36 videos is which song, and which are clean, singing or drums.
+6. Test only: notes from recordings with singing or drums. Clean recordings must not change.
+7. A design review of the upload and song screens on a phone.
 
 The current focus is reliable upload notes and repeat counts. Clearer controls and a guided first minute follow.
 Personal development tools stay available. Public launch ideas are saved in the team's private planning folder.

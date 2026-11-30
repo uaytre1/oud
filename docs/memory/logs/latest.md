@@ -7,6 +7,15 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-30 [claude] Owner's ear: the bass strings stay; wider task
+- Owner on hob-min-tihib-recording / -chart / -heard: "both sound right", "heard kind of sounds better", "the recordings
+  from hearing much better". Decision in `docs/memory/core/decisions.md`: the low open strings picked under the tune
+  stay; no analyzer change. To do: the exam's real part accepts either name at those 14 notes (after brief 9).
+- Owner: "work on whatever you think is best, from features design or systems to make this app better ... in the
+  dashboard list everything you've done simply and shortly". Dashboard top rewritten: Done, You said, Waits for you,
+  Being built, Next. The song versions on the site still stay as they are (his earlier words).
+- Next: brief 9's report (exam truth, pluck starts, build .8), new baselines, then notes outside the maqam.
+
 ## 2026-11-30 [claude] Gate: the octave idea printed on the real errors: the low strings are really picked
 - The hour's print the thinker's round 5 asked for before any code (scratch script, 8192-point spectra 15-80 ms after
   the pick against the same length before it; حب من تحب Player 1, both parts; analyzer f162d72b2b).
