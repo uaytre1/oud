@@ -18,8 +18,20 @@ def pluck(m, string, cnt):
     k = (r['pitch'], r['course']); pool = [q for q in S if (q['pitch'], q['course']) == k]
     r = pool[cnt.get(k, 0) % len(pool)]; cnt[k] = cnt.get(k, 0) + 1
     return bank[r['offset']:r['offset'] + r['frames']], r['pitch']
+# The halves, by TUNE, so no tune is in both (2026-11-30, the gate: a version of a song in dev and another version of the
+# same song in sealed let the sealed half be learnt). The three real songs are one tune each, fixed here; the four
+# collections are many different tunes, so each chart is its own: that collection's chart ids sorted, alternating dev,
+# sealed, dev, ... (so maqam families and drills are in both halves). Both variants (v0, v1) of a chart share a half.
+SONG_HALF = {'hob-min-tihib': 'dev', 'hob-eih': 'sealed', 'ahib-al-lail': 'sealed'}
+COLLECTIONS = ('maqamat', 'drills', 'first-tunes', 'warmups')
+CHARTS = json.load(open(charts))['made']
+def half(cid):
+    song = cid.split('__')[0]
+    if song in SONG_HALF: return SONG_HALF[song]
+    if song not in COLLECTIONS: sys.exit(f'{cid}: a new song; give it a half in SONG_HALF')
+    return ('dev', 'sealed')[sorted(c['id'] for c in CHARTS if c['id'].split('__')[0] == song).index(cid) % 2]
 manifest = []
-for c in json.load(open(charts))['made']:
+for c in CHARTS:
     for variant in (0, 1):
         seed = zlib.crc32(f"{c['id']}#{variant}".encode()); rng = np.random.default_rng(seed)
         off = OFFSETS[seed % len(OFFSETS)] if variant else 0.0; tempo = 1.0 if not variant else float(rng.uniform(0.85, 1.2))
@@ -45,7 +57,7 @@ for c in json.load(open(charts))['made']:
             mix = mix + rng.normal(0, 10 ** (-45 / 20) * 0.8 / 3, len(mix))
         name = f"{c['id']}__v{variant}"; sf.write(f'{out}/{name}.wav', mix, rate, subtype='PCM_16')
         manifest.append({'id': name, 'kind': 'made', 'audio': name + '.wav', 'offset': off, 'tempo': round(tempo, 3), 'maqam': c['maqam'],
-                         'set': 'sealed' if zlib.crc32(c['id'].encode()) % 2 else 'dev',
+                         'set': half(c['id']),
                          'notes': [{'t': round(e[0], 3), 'key': e[4], 'midi': e[1]} for e in ev if e[4]],
                          'bass': [round(e[0], 3) for e in ev if not e[4]]})
 json.dump(manifest, open(out + '/made.json', 'w')); n = sum(len(m['notes']) for m in manifest)

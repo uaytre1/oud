@@ -16,10 +16,24 @@ ear", and so that "getting over the test won't work anymore". Before this, chang
 1. A note is right only with the exact name, octave included, within 60 ms.
 2. Half of every part is **sealed** (`score.mjs <dir> sealed`). Work only with `dev`. Run `sealed` to report a result,
    never to choose a threshold. Say in the log every time it was run.
+   The halves are by TUNE, so no tune is in both (since 2026-11-30): حب من تحب = dev; حب إيه and أحب الليل = sealed
+   (fixed in `make_exam.py` SONG_HALF and in `score.mjs` REAL_SET, made and real alike); in the four collections
+   (maqamat, drills, first-tunes, warmups) each chart is its own tune, alternating dev / sealed by sorted id; both
+   variants of a chart share a half; takes alternate by index. Made: dev 2440 notes, sealed 1888.
+   Honest note: the two sealed real recordings (حب إيه Main, أحب الليل Solo) were looked at before 2026-11-30, so
+   they are sealed only from now on.
 3. A change to `js/upload-analyze.js` is kept only if dev RIGHT goes up, no part goes down, and ADDED does not rise.
 4. His ear still decides in the end: notes alone, same sound, same clip, original against new.
 
 ## Use
 1. `node tools/lab/exam/charts.mjs ../Support/State/exam/charts.json`
-2. `python tools/lab/exam/make_exam.py <charts.json> <bank dir> <low-fa.wav> ../Support/State/exam/made` (Support/Tools/python-oud)
+2. `python tools/lab/exam/make_exam.py <charts.json> <bank dir> <low-fa.wav> ../Support/State/exam/made` (Support/Tools/python-oud).
+   The exam of 2026-11-30 was made from the balanced bank, Support/State/takes/2026-11-29-balanced-plucks (bank and
+   low-fa.wav): re-made with it, all 78 recordings come out byte for byte the same.
 3. `node tools/lab/exam/score.mjs ../Support/State/exam dev --jobs 2` (Support/Tools/pw/node/bin/node; ffmpeg on PATH)
+4. Is the scorer right? `node tools/lab/exam/cheats.mjs ../Support/State/exam`: two fake analyzers on the made dev half,
+   scored by the same `compare()`: (b) known 5% octave / 5% neighbour / 5% dropped / 5% extra notes must read back as
+   5% each (within 0.5), (c) every note named as the one before it must score far below the real analyzer.
+5. Same names in every tuning (no answer key): `node tools/lab/exam/seven_tunings.mjs ../Support/State/exam [--quick]
+   [--jobs 3]` re-tunes every recording in `real/` by -3, -2, -0.91, -0.5, 0, +0.3, +0.6 half steps and checks that
+   each pick gets the same name in all seven and that the tuning read moves by the same amount.

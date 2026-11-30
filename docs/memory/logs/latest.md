@@ -7,6 +7,27 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-30 [claude] The exam: one scorer for all, cheats, halves by tune, seven tunings (no app code, not pushed)
+- `tools/lab/exam/score.mjs`: the note-by-note comparison is the exported `compare()` (+ `card()`, `analyseAll()`); the
+  printed card is byte for byte the same as before on the old halves (diffed). `REAL_SET` follows the made halves.
+- `tools/lab/exam/cheats.mjs`: (b) true notes with 5% octave / 5% neighbour / 5% dropped / 5% extra:
+  octave 5.0, other 5.0, missed 5.0, added 4.34% -> FAIL as written, but the scorer counts every extra that was put
+  in (106 placed, 106 counted; a grid check found the same, 138 of 138, on the old halves): dense charts (حب من تحب) have
+  too few spots 0.15 s from every note for 5%. The test was not changed; the gate decides. (c) every note named as the
+  one before: RIGHT 22.8% (real analyzer 75.8%).
+- `tools/lab/exam/make_exam.py`: halves by TUNE (gate's list: حب من تحب dev; حب إيه, أحب الليل sealed; collection charts
+  alternate by sorted id; v0 and v1 together). Re-made with the balanced bank: all 78 WAVs byte for byte the same,
+  made.json differs only in `set`; installed (old one kept privately). Made dev 2440 notes, sealed 1888.
+  New dev baseline (analyzer 99fd6021ab): made 40 recordings 2440 notes RIGHT 75.8%, octave 1.6, other 12.9, missed 9.7,
+  added 98 (4.0%), tuning 36/40; real 2 / 203 RIGHT 81.8%; takes 18 / 55 RIGHT 49.1%. Sealed was not run.
+- `tools/lab/exam/seven_tunings.mjs` (no answer key): all 8 real recordings x 7 tunings. Baseline: 1773 picks, 0.0% the
+  same in all seven, 71.2% found in all seven, tuning read right 14/48. Copies whose tuning is read right name 91-98% of
+  the picks as the 0 copy; read wrong, 0-1%. -3 and -2 are never read right (the analyzer reads about -1..+1 and
+  names them as another key); owner-video2's own 0 copy reads -0.91.
+- NOT done: the sealed half (never run). Unsure: whether a -3 / -2 re-tune should keep the names (a whole oud tuned
+  down 3 half steps can also be heard as the tune in another key).
+- Next: the gate decides on cheat (b)'s extras and on -3 / -2; then the key and tuning reading, judged by both tests.
+
 ## 2026-11-30 [claude] Plucks A2: the computer oud low notes share the soft limit (build 2026-11-30.5, not pushed)
 - Gate's decision on the open point of the entry below: low notes under the pluck bank go through the same stage.
 - `js/audio.js`, oud-sound section only (the Listener untouched): `buildBody(ac, dest = ac.destination)` (its dry and

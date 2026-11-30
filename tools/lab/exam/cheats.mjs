@@ -1,0 +1,50 @@
+// Does the exam's scorer count what it says it counts? Two fake analyzers on the made dev half, scored by the same
+// compare() as score.mjs (an idea accepted 2026-11-30: a test that cannot tell a known error rate is no test).
+//  (b) the true notes with known errors, chosen by a fixed seed: exactly 5% of the notes moved an octave, 5% moved to a
+//      neighbouring note (1 or 2 half steps), 5% dropped, and extra notes, 5% of the count, at times at least 0.15 s
+//      from every true note and bass pick. The card must read octave, other, missed and added each 5% (within 0.5).
+//      If it does not, the scorer has a bug: fix the scorer, never this test.
+//  (c) every note named as the note before it (the first keeps its own name): a lazy analyzer must score far below
+//      the real one.
+// usage: node tools/lab/exam/cheats.mjs <exam dir>
+import fs from 'node:fs'; import path from 'node:path';
+import { compare, card } from './score.mjs';
+const dir = process.argv[2];
+const made = JSON.parse(fs.readFileSync(path.join(dir, 'made', 'made.json'))).filter((m) => m.set === 'dev');
+let seed = 20261130; const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);   // fixed seed
+let carry = 0, wanted = 0, placed = 0;   // extras asked for and extras that found a free spot (dense charts have few)
+const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const fakes = {
+  b(want, bass) {                     // k per recording carries the rounding over, so the whole half gets exactly 5%
+    const n = want.length, k = Math.round(carry + n * 0.05) - Math.round(carry), idx = shuffle([...want.keys()]); carry += n * 0.05;
+    const oct = new Set(idx.slice(0, k)), nb = new Set(idx.slice(k, 2 * k)), drop = new Set(idx.slice(2 * k, 3 * k));
+    const got = [];
+    want.forEach((w, i) => {
+      if (drop.has(i)) return;
+      if (oct.has(i)) got.push({ t: w.t, midi: w.midi + (rnd() < 0.5 ? -12 : 12) });
+      else if (nb.has(i)) got.push({ t: w.t, midi: w.midi + (rnd() < 0.5 ? -1 : 1) * (rnd() < 0.5 ? 1 : 2) });
+      else got.push({ t: w.t, midi: w.midi });
+    });
+    const lo = want[0].t, hi = want[n - 1].t, busy = [...want.map((w) => w.t), ...bass];
+    for (let e = 0, tries = 0; e < k && tries < 10000; tries++) {             // extras only where nothing was played
+      const t = lo + rnd() * (hi - lo);
+      if (busy.every((b) => Math.abs(b - t) >= 0.15)) { got.push({ t, midi: want[Math.floor(rnd() * n)].midi }); busy.push(t); e++; }
+    }
+    wanted += k; placed += got.length - (n - k);
+    return got.sort((x, y) => x.t - y.t);
+  },
+  c: (want) => want.map((w, i) => ({ t: w.t, midi: want[Math.max(0, i - 1)].midi })),
+};
+for (const [name, fake] of Object.entries(fakes)) {
+  const T = { notes: 0, right: 0, octave: 0, other: 0, missed: 0, added: 0, recs: 0 };
+  for (const m of made) {
+    const want = m.notes.map((n) => ({ t: n.t, midi: n.midi })), c = compare(want, fake(want, m.bass || []), { added: true, bass: m.bass || [] });
+    T.recs++; for (const f of Object.keys(c)) T[f] += c[f];
+  }
+  console.log(`cheat (${name})`, card('made', T));
+  if (name === 'b') {
+    const off = ['octave', 'other', 'missed', 'added'].map((f) => [f, 100 * T[f] / T.notes]).filter(([, v]) => Math.abs(v - 5) > 0.5);
+    console.log(`extras: ${placed} placed of ${wanted} asked for (${(100 * placed / T.notes).toFixed(2)}% of the notes)`);
+    console.log(off.length ? `FAIL: the scorer reads ${off.map(([f, v]) => `${f} ${v.toFixed(2)}%`).join(', ')} where 5% was put in` : 'PASS: octave, other, missed and added each read 5% (within 0.5)');
+  }
+}
