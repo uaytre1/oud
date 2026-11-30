@@ -1,0 +1,34 @@
+---
+authority: rule
+status: live
+---
+# Who does what on the upload work (owner, 2026-11-30)
+
+Owner: "be strict, like you're the boss ... you're the gate"; "right now I'm the one thinking, not you"; "only assign it
+tasks that you think it can do just as good as you"; "record everything"; "don't ruin it".
+
+## Three roles
+| Role | Who | Does | Never |
+|---|---|---|---|
+| **Gate** | Claude Fable, the owner's main chat | thinks, designs, writes each brief, reads every changed line, re-runs the tests, decides what is pushed, judges every idea, writes the morning dashboard | pushes anything untested or anything that needs the owner's ear |
+| **Builder** | an Opus worker session | builds exactly one brief at a time and proves it with tests | pushes, widens the brief, touches files not named in it. Rules: `docs/memory/core/worker-rules.md` |
+| **Thinker** | a Fable session, high effort but told to spend little | reads the project and the private plans, proposes ideas and fixes, about every hour and a half when asked | edits code or docs in the repo, talks to the owner. Rules: `docs/memory/core/ideas-rules.md` |
+
+## Rules for the gate
+1. A change to the upload analyzer is kept only by the exam (`tools/lab/exam/README.md`): the working half must rise, no
+   part may fall, added notes must not rise. The sealed half is run only to report.
+2. Clean recordings come first and are never made worse. Work on noisy uploads (singing, voices, drums) is a separate
+   experiment: it may only switch on when the recording is measured as noisy, and the clean exam must give the very
+   same notes with it in the code. For testing and confirmation until the owner says otherwise.
+3. What needs the owner's hearing waits for him on a short list. Nothing that depends on his ear goes live overnight.
+4. The songs already in the app are not changed.
+5. Every step is logged in `docs/memory/logs/latest.md`; decisions in `docs/memory/core/decisions.md`; the plan in
+   `TODO.md` section 2; ideas in the private planning folder (Support/State/planning/ideas) with the gate's verdict.
+6. When the owner wakes: a very short, simple summary at the top of `DASHBOARD.md` and an ntfy note: what was made,
+   what was tested, what waits for his ear, and the gate's own proposals.
+7. The gate asks the thinker about every hour and a half, not more, and not less while work is going on. It names the
+   topic, judges each idea (accepted / rejected with the reason, in the private INDEX.md), and may ask the thinker to go
+   deeper on one idea or to turn it into a build plan. Ideas arrive only in the fixed form of `docs/memory/core/ideas-rules.md`.
+8. The owner's own videos are in his Downloads folder "Oud videos" (36 files on 2026-11-30: clean playing, singing,
+   drums, noise, some recorded by him). They are study material: catalogue them (length, how clean, which song, same song
+   by several players) before using them in a test. Nothing from them goes in git.

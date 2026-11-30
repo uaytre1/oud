@@ -27,8 +27,9 @@ shared; his voice never goes online).
     (88 takes, analysed for accents, timing and isolated pluck quality), **memo-plucks-2026-11-28/** (oud plucks cut
     from his voice memo, voice removed), **pluck-grades-2026-11-28.json**, **uploads/** (players' original videos),
     **clips/**, Codex's balanced oud bank and clips.
-  - His pluck set: `oud-samples-20261128-0043.zip` in his Downloads (194 takes; strings 5-6 badly recorded). His two
-    new playings of 2026-11-29: two .MP4 files in his Downloads (Video 1 and Video 2 below).
+  - His Downloads was tidied on 2026-11-30 (nothing renamed): oud videos are in the folder "Oud videos", the pluck
+    set `oud-samples-20261128-0043.zip` (194 takes; strings 5-6 badly recorded), the takes zip, the voice memo and the
+    agents' sample clips are in "Oud app files". New videos he AirDrops go to "Oud videos".
   - `Messages/For Claude|For Codex|For Antigravity/`: dated notes between agents; **Handled/** for read ones.
 - **Servers for tests:** media seeking needs HTTP Range (python's http.server has none). Use a small Range server on a
   free port (8796 was used) serving the Repo. Tests: `tools/lab/*_test.cjs`

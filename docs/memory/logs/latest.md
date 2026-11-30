@@ -7,7 +7,24 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
-## 2026-11-30 [claude] Smooth joins and the strict bank in the app's plucks (build 2026-11-30.4, not pushed)
+## 2026-11-30 [claude] Gate: reviewed and pushed 30.4; three roles and their rules; first ideas judged
+- Owner: "be strict, like you're the boss ... you're the gate"; a thinker on Fable ("high but ... keep usage really
+  low"), asked about every hour and a half; "write these down so none of them forget"; noisy uploads later, "it should
+  never ruin the original ones that are clean".
+- Review of the worker's commit 7ee8b29 (smooth joins, strict bank): read every line of `js/plucks.js`; asked for and
+  got a hold at silence after each fade; re-ran `tools/lab/oud/plucks_match.cjs` and its `.py` myself (95th percentile 0.02 dB, whole
+  clip 0.999), Slowly حب إيه Player 4 26/26 and حب من تحب Player 1 MAIN=on 63/63 once each, guided offline and offline
+  update PASS. Pushed. Open from its report: a loud made song peaks at 1.8 in the raw render (also before this build),
+  so loud passages can distort on the phone: next small task.
+- New: `docs/memory/core/supervision.md`, `docs/memory/core/worker-rules.md`, `docs/memory/core/ideas-rules.md`. The
+  thinker's round 1 (private planning folder, ideas/INDEX.md): all three accepted: (1) the exam gets "seven tunings"
+  (the same real recording re-tuned must give the same names), three cheat analyzers to check the scorer, split by
+  song; (2) read the tuning from the open strings; (3) learn each note's sound from the recording's sure notes and fit
+  what is new at each pick.
+- His Downloads: 36 videos now in "Oud videos" (he AirDropped his old ones), pictures in "Phone pictures".
+- Next: worker: no distortion on loud plucks; then the exam additions; then tuning from the open strings.
+
+## 2026-11-30 [claude] Smooth joins and the strict bank in the app's plucks (build 2026-11-30.4)
 - Owner: "the stricter plucks sound better"; "the cuts sound kind of rough ... I want it to sound like actually someone
   playing"; on the samples, smooth joins "sounds good", the loudness version "more muted" (so `--dyn` is NOT ported).
 - `media/plucks/`: the strict bank (62 plucks, strings 1-4; was 75), split per string by the new
