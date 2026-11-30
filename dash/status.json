@@ -1,5 +1,5 @@
 {
- "updated": "2026-11-30T14:29:36+03:00",
+ "updated": "2026-11-30T14:58:43+03:00",
  "build": "2026-11-30.10",
  "headline": "Build .10 is live. Next: find exactly why real videos come out less right than our test songs.",
  "sub": "On songs with known answers the app now gets 96 notes right in 100, with almost none missed and none added.",
@@ -8,7 +8,7 @@
   {
    "who": "First builder",
    "state": "working",
-   "what": "Build .10 is live. Now: faster measuring, then making test songs sound like real videos to find the cause."
+   "what": "Putting ring 2 (the sound you chose) into the website. It goes live after its tests."
   },
   {
    "who": "Second builder",
@@ -27,6 +27,12 @@
   }
  ],
  "changed": [
+  {
+   "t": "14:58",
+   "at": "2026-11-30T14:58:43+03:00",
+   "title": "Ring 2 moved to the front",
+   "note": "You asked if it is on the website: not yet. It is the first builder's job right now."
+  },
   {
    "t": "14:29",
    "at": "2026-11-30T14:29:36+03:00",
@@ -68,15 +74,13 @@
    "at": "2026-11-30T13:34:00+03:00",
    "title": "This page",
    "note": "A proper live board you can open from your phone, no app needed."
-  },
-  {
-   "t": "13:21",
-   "at": "2026-11-30T13:21:00+03:00",
-   "title": "The two builders had blocked each other",
-   "note": "Both were waiting for a quiet Mac. Fixed with one turn-taking rule."
   }
  ],
  "next": [
+  {
+   "title": "Ring 2 on the website",
+   "note": "The open strings answering every note, hiss removed. Being built now."
+  },
   {
    "title": "Find the cause",
    "note": "Take songs where we know every note and make them sound like real videos, one step at a time: ringing, fingers a little off pitch, twice as fast. The step where the app breaks is the cause."
@@ -90,12 +94,12 @@
    "note": "About half are written today. The first idea failed its tests; two new ones are being argued out."
   },
   {
-   "title": "Ring 2 and accents in the app",
-   "note": "The sound you chose, with the hiss removed."
-  },
-  {
    "title": "Name that song",
    "note": "Which of your recordings is which song. A known song gives us an answer sheet on a real recording."
+  },
+  {
+   "title": "Accents in the app",
+   "note": "Each note as loud as the player played it."
   }
  ],
  "numbers": [

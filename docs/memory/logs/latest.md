@@ -23,6 +23,13 @@ another agent's entry; add a correction line. Keep entries short; older entries 
 - NOT tested: his iPhone; the sealed half (the gate runs it).
 - Next: the gate decides the push; then the stage cache, the realistic made exam (r1-r4), A2, A4.
 
+## 2026-11-30 [claude] Owner from the board: is ring on the website; ring 2 moved to the front
+- His message on the board (14:57): are real songs being worked on, and are the smoothness, the plucks and the ring
+  on the website. Answered there: real songs are the main work and have not moved yet (real 89.1, takes 77.9); smooth
+  joins, the strict bank, the soft limit and the on-time plucks are live; ring 2 is not.
+- Order changed for the first builder: ring 2 in the reference renderer and `js/plucks.js` first (build .11, reported
+  alone), then the stage cache, the realistic made exam (whose r1 needs ring 2 in the renderer anyway), A2, A4.
+
 ## 2026-11-30 [claude] Gate: build 2026-11-30.10 kept on the sealed half and pushed
 - Sealed half, gate only, clean worktree at 6c0a1a4 (analyzer df83bc98af against f162d72b2b): made RIGHT 94.3 -> 96.5%,
   missed 2.2 -> 0.1%, octave 2.7 same, other note 0.7 same, added 0, tuning 38/38; real 89.1% and takes 77.9% the same.
