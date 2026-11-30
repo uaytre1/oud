@@ -40,6 +40,7 @@ Live now: build **2026-11-30.9**. Open the site and tap **Tap to update**.
 - **B. Proof that a note is real** (Roll call). First its exam: real strokes of known name planted into real recordings. That is also how it is taught on real recordings. Second builder.
 - **C. Flow of the song.** Name that song (which of your recordings is which song), then main notes, repeats and decorations. After B's exam.
 - **D. The sound.** "Ring 2": notes ring under each other and the open strings answer. Into the app, with accents, hiss removed. Later: a more natural oud.
+- **E. The library run.** Every recording and take you ever gave is read by every build, and one table says how much better it has become.
 - Tried today and dropped: counting tremolo strokes on the hand's even swing. It failed every test.
 
 **Goal: 90 notes right in 100 or more, then the rest of the app**

@@ -326,6 +326,12 @@ on a natural oud.
 
 **E. Truth.** The made exam (sealed half by the gate only), the planted exam, his Record my oud phrases when he
 records, and his ear on notes-alone samples in the chat. "Check my phone" for the first iPhone numbers.
+**The library run** (owner, the same afternoon: "all recordings of songs you have and takes can be run as tests, to
+measure how much better it has become"): every recording we hold (his 88 takes, his 42 videos and uploads, the players'
+recordings in `media/`, the pilots) is read by every build, and one private table per build says, per recording and in
+all: notes written, share sure, share where the readers disagree about the name, picks dropped, the planted score, the
+exam score where a chart exists, and how many notes changed against the build before. A build is compared with the one
+before on the whole library, not on a few clips. Second builder, with B1's scorer.
 
 **Owner: Claude (Fable) from 2026-11-30 (claimed: claude 2026-11-30).** Plan the owner agreed to, in order: (1) the exam (`tools/lab/exam/README.md`), built; (2) more right notes, one change at a time, each kept only if the exam's dev half goes up: pitch from the new sound at the pick (30.1's attack check fixed 4 notes of Four fingers), bass and melody picked together, a phrase check for lone jumps, soft missed picks only when all three witnesses agree, maqam and tuning tested on the made exam; (3) a stricter pluck bank and a Record my oud update so he can re-record weak positions easily, results sent by ntfy; (4) tremolo, parked (he is not sure of the approach); (5) a short "check these notes" screen for unsure notes. Target: 90%+ then 95% right on clean solo recordings.
 Owner 2026-11-30 on the samples: smooth joins yes; the player's-loudness version no ("more muted"); unsure notes are real notes and stay. (9) **Song sense** (`docs/memory/songs-and-audio/song-sense.md`): understand what makes it the song (main notes, decorations, phrases), so roles do not depend on his ear; design done, an Opus worker builds it under Fable's review. (10) The exam's real part leans on the app's charts, which he calls decent, not perfect: the made recordings stay the main measure, and his Record my oud test phrases become the real-playing answer key when he records them.

@@ -22,6 +22,8 @@ another agent's entry; add a correction line. Keep entries short; older entries 
   sound (first: the 15-cent comb against a real hand), one change (the comb floats to the hand: plan A3), and a
   planted test as hard as real notes (plan B1, merged with the thinker's).
 - A quiet window was arranged for build .10's Slowly runs (the second builder holds heavy jobs behind a check).
+- Owner's addition: every recording and take we hold is run as a test by every build ("the library run", in the
+  plan under E): one table per build over the whole library, compared with the build before.
 - Started: the second builder on B1 (the planted exam, with an exam of the exam on made sound and a third of the
   recordings held out); the first builder on A2, A3, A4, then D (ring 2 with a hiss check, then accents).
 
