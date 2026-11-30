@@ -23,14 +23,16 @@ Live now: build **2026-11-30.8**. Open the site and tap **Tap to update**.
 - Work on whatever makes the app better: features, design, screens. List it here, short.
 - Video 2: close, but a couple of fast soft strokes are missing and the player is smoother. Video 1: seconds 16 to 18 sound hesitant, small pauses.
 - Heard is better. Some unsure notes are real and some are not: know each one, do not guess.
+- Accents sound more natural than every note equally loud. Build a system that proves which notes are real, and judge it on other videos.
 - Notes right 90% or more comes first; the rest of the app after. More Fable minds and one more Opus builder are allowed. Listening happens in the chat.
 
 **Waits for you** (no hurry; listening is in the chat, not in the app)
-- [ ] "even" against "accents" (video 1 and video 2, in the chat): does accents sound less hesitant?
 - [ ] Record my oud -> Only what we need: ready now, about 8 minutes, 12 short test phrases.
 
 **Being built now**
 - Picks that are found and then thrown away (about 3 in 100), and six cheap checks before any bigger change.
+- 13 of your other videos as new examples, and a test: can the right hand in the picture prove where the strokes are? (second builder)
+- Two minds, each alone, design one system that says of every note: proven, likely, doubtful, not a stroke.
 
 **Goal: 90 notes right in 100 or more, then the rest of the app**
 1. Count right first: done. With the exam repaired, made songs read 92 in 100 on the half we work with (the locked half comes next).

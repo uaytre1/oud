@@ -7,6 +7,24 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-30 [claude] Owner: accents more natural; a system for "which notes are real"; other videos as examples
+- Owner: "accents sounds more natural" (decision recorded); "find a more reliable and consistent ways, that can apply
+  to videos people will upload to figure out which notes are real ... maybe a system ... tell them to think more ...
+  use other videos as examples to judge better because these you didnt get the detection right".
+- One frame of each of his 36 videos looked at (a private contact sheet): about 15 are close shots of one oud with the
+  right hand in the frame, 9 are his own phone recordings pointing at the floor (sound only), 2 screen recordings, one
+  lesson that prints its maqam, two explainers. Chosen as new examples: 13 (numbers 16, 18, 19, 21, 26, 29, 30, 31, 32,
+  33, 35, 36 and the lesson 34).
+- Started a second Opus builder, "examples" (new files only: a new video folder under tools/lab, and a private examples folder in Support/State):
+  the 13 as a private example set with one card each, and the thinker's idea 3, steps 1-4: does movement in the
+  picture find the held-out sure picks (90%) and stay quiet at placebo times (15%)? It does not touch js/, the exam or
+  the log; the gate writes its log.
+- Thinker round 7 and the critic, each alone: one system that gives every written note a plain answer (proven, likely,
+  doubtful, not a stroke), calibrated on the recording itself, provable on real sound.
+- The gate scores the sealed half on the repaired exam from its own clean copy of the live commit (a git worktree in
+  the scratchpad), so the builders' half-edited files can no longer leak into a gate run.
+- Next: the sealed baseline; brief 10's report; then "accents" in the app (the analyzer keeps each note's level).
+
 ## 2026-11-30 [claude] Gate: build 2026-11-30.8 pushed; a correction on "late plucks"; the pauses he hears are not timing
 - Read ea79167, 6df4d39, 940bd1a, bb327be line by line (brief 9): accepted. Gate's own checks: the site bank
   re-measured (worst attack 14 ms after the file start, was 66), check_docs OK, offline update PASS. Pushed; the live

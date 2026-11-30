@@ -16,6 +16,11 @@ Don't reopen a line without new evidence; if you do, add a new dated line below 
   exactly Rast's moved by a quarter tone (checked for all families and tonics: no other pair), so it could only win
   where Rast needs the larger offset and every name came out a quarter tone off. Such a tune is called Rast until song
   sense decides by where it rests. Exam dev: made RIGHT 86.4 -> 87.5%, tuning 38/38, nothing else changed.
+- 2026-11-30: **His plucks play each note as loud as the player played it ("accents"), with the whole file kept as
+  loud as the even version.** Owner on video1 / video2 "even" against "accents" (notes alone, same notes): "accents
+  sounds more natural". This replaces his earlier no to the loudness version ("more muted"): that one was simply
+  quieter overall; matched in loudness he prefers it. To build: the analyzer keeps each note's level, `js/plucks.js`
+  uses it within 6 dB. Evidence: `docs/memory/logs/latest.md` (2026-11-30).
 - 2026-11-30: **An unsure note is not kept or removed by a guess: each one has to be known.** Owner, after listening to
   notes-alone clips: "some notes are real from unsure some arent, you need to know, and make sure, not guess". This
   refines his earlier "unsure notes are actually notes that are there": no blanket rule either way. Until a measured
