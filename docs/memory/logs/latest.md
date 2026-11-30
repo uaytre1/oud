@@ -32,6 +32,10 @@ another agent's entry; add a correction line. Keep entries short; older entries 
   before it at 80% fading over 0.6 s instead of the dip to 35% and 250 ms. Two samples, ring 2 on both, a made tremolo
   (ري 16 strokes at 8 a second, سي دو لا صول, صول 16 strokes): "now" and "two strings". His pick is asked on the board
   (card "tremolo"); it then joins the playback change (first builder).
+- His correction (15:06): strings 1 to 5 are pairs, string 6 is single; "if the first one got hit again the sound
+  stops and plays the note". Second scratch version (render_pair2 in the scratchpad): every course has a down string
+  and an up string; a stroke stops only the string it hits (35 ms), the other rings on; another note on the course
+  fades both over 140 ms; string 6 always stops. Sample 3 ("pairs") sent on the board; the card now offers 1, 2, 3.
 - The board's conversation plays sounds: `tools/dash_say.sh --file <sound> "<text>"` attaches a file to the board's
   private channel (the ntfy service keeps it 3 hours) and the page shows a player. Only notes-alone samples of his own
   plucks go this way, never another player's recording. Tested on a throwaway channel in Chromium.
