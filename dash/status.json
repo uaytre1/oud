@@ -1,24 +1,24 @@
 {
- "updated": "2026-11-30T21:57:51+03:00",
+ "updated": "2026-11-30T22:00:39+03:00",
  "build": "2026-11-30.12",
  "headline": "Two changes passed their first marks and are in the full exam tonight: fewer missed fast notes, and better names.",
  "sub": "Not live yet. The marks decide now, not your ear. Checked at 21:57.",
  "needs_you": [
   {
-   "id": "listen1",
-   "what": "Just to listen: upload 1 two ways",
-   "why": "No answer needed. First: upload 1 as the app writes it today. Second: the same without the 50 unsure notes that only repeat the note before. An experiment of mine, not a fix. The original is in the Claude app chat (upload-1-original).",
+   "id": "listen2",
+   "what": "Just to listen: upload 4, today and with the fix in work",
+   "why": "No answer needed. First: upload 4 as the app writes it today (87 notes in 20 seconds). Second: the same with the change that keeps fast notes the app used to throw out (93 notes: 6 more). It is not live; it is in the full exam tonight. The original is in the Claude app chat (upload-4-original).",
    "options": [
     "Heard it"
    ],
    "sounds": [
     {
      "name": "samples/1.mp3",
-     "label": "First: as the app writes it"
+     "label": "First: today"
     },
     {
      "name": "samples/2.mp3",
-     "label": "Second: without the unsure repeats"
+     "label": "Second: with the fix in work"
     }
    ]
   }
