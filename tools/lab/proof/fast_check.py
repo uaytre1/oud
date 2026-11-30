@@ -2,7 +2,10 @@
 you can revert if it's worse"). One command, one small table: an analyzer copy against the one before it.
 
 usage (repo root, Support/Tools/python-oud):
-  python tools/lab/proof/fast_check.py <analyzer: dir or commit> --before <dir or commit> [--jobs 4]
+  python tools/lab/proof/fast_check.py <analyzer: dir or commit> --before <dir or commit> [--jobs 4] [--quick]
+  Full set: about 34 analyses, 10-12 minutes for a new analyzer at 4 jobs (measured: 10 analyses, 690 CPU s, 4:41 with
+  the lock wait). --quick: about 5 minutes: planted example 41 copies 0-3, the real recording, the first 9 working-half
+  takes, samples video31 and upload1, ringing leveller only (the same lines, fewer items; say which one you ran).
   an analyzer dir holds tools/lab/analyze_recording.mjs, js/upload-analyze.js, js/notes.js, media/crepe-tiny.bin; a
   commit of this repo is exported to Support/State/proof/fast-check/analyzer-<commit>. Readings are cached by the
   analyzer's hash (sha1 of upload-analyze.js + notes.js), so the "before" side costs nothing after its first run.
@@ -60,18 +63,22 @@ def ahash(d):
     return hashlib.sha1(open(os.path.join(d, 'js', 'upload-analyze.js'), 'rb').read() + open(os.path.join(d, 'js', 'notes.js'), 'rb').read()).hexdigest()[:10]
 
 
+QUICK = '--quick' in sys.argv
+
+
 def items():
     L = []
-    for name in ('owner-video1', 'ex41'):
+    for name in (('ex41',) if QUICK else ('owner-video1', 'ex41')):
         for k in range(4):
             L.append(('planted', f'{name}__copy{k}', os.path.join(ST, 'proof', 'planted', name, f'copy{k}.wav')))
     L.append(('real', 'real__hob-min-tihib-player-1', os.path.join(REPO, 'media', 'hob-min-tihib-player-1.m4a')))
     key = list(json.load(open(os.path.join(ST, 'exam', 'takes', 'answer_key.json'))))
-    for i in key[0::2]:
+    for i in (key[0::2][:9] if QUICK else key[0::2]):
         L.append(('takes', f'take__{i}', os.path.join(ST, 'exam', 'takes', i + '.m4a')))
-    for n, f in (('video12', '12'), ('video28', '28'), ('video31', '31'), ('video33', '33'), ('upload1', '37')):
+    S = (('video31', '31'), ('upload1', '37')) if QUICK else (('video12', '12'), ('video28', '28'), ('video31', '31'), ('video33', '33'), ('upload1', '37'))
+    for n, f in S:
         L.append(('samples', n, os.path.join(ST, 'examples', 'audio', f + '.wav')))
-    for n in ('shuffled', 'c-leveller'):
+    for n in (('c-leveller',) if QUICK else ('shuffled', 'c-leveller')):
         L.append(('ringing', n, os.path.join(FC, 'ring', n + '.wav')))
     return L
 
@@ -98,7 +105,7 @@ def lines(cache):
     R = {}
     # planted
     right = before = missed = n = 0
-    for name in ('owner-video1', 'ex41'):
+    for name in (('ex41',) if QUICK else ('owner-video1', 'ex41')):
         m = json.load(open(os.path.join(ST, 'proof', 'planted', name, 'manifest.json')))
         for k in range(4):
             f = os.path.join(cache, f'{name}__copy{k}.json')
@@ -118,13 +125,14 @@ def lines(cache):
                     before += i > 0 and K[i] == K[i - 1] and j['name'] != 'right'
     R['planted'] = {'plants': n, 'named right %': 100 * right / max(1, n), 'named as the note before %': 100 * before / max(1, n), 'missed %': 100 * missed / max(1, n)}
     # real and takes, by the exam's compare()
-    o = json.loads(subprocess.run(['node', os.path.join(HERE, 'fast_check_exam.mjs'), os.path.join(ST, 'exam'), cache], capture_output=True, text=True, env=env(), check=True).stdout)
+    ids = ','.join(n[6:] for k, n, _ in items() if k == 'takes')
+    o = json.loads(subprocess.run(['node', os.path.join(HERE, 'fast_check_exam.mjs'), os.path.join(ST, 'exam'), cache, ids], capture_output=True, text=True, env=env(), check=True).stdout)
     for k in ('real', 'takes'):
         c = o[k]
         R[k] = {'notes': c.get('notes', 0), 'right %': 100 * c.get('right', 0) / max(1, c.get('notes', 0)), 'missed %': 100 * c.get('missed', 0) / max(1, c.get('notes', 0))}
     # samples
     w = pairs = reps = sure = 0
-    for n in ('video12', 'video28', 'video31', 'video33', 'upload1'):
+    for n in (('video31', 'upload1') if QUICK else ('video12', 'video28', 'video31', 'video33', 'upload1')):
         res = json.load(open(os.path.join(cache, n + '.json')))
         N = res['notes']
         T = [res['start'] + x[0] for x in N]
@@ -135,7 +143,7 @@ def lines(cache):
     R['samples'] = {'notes written': w, 'same-name pairs under 50 ms': pairs, 'repeats of the note before': reps, 'sure notes': sure}
     # ringing
     truth = json.load(open(os.path.join(FC, 'ring', 'shuffled.json')))
-    for n in ('shuffled', 'c-leveller'):
+    for n in (('c-leveller',) if QUICK else ('shuffled', 'c-leveller')):
         r = json.load(open(os.path.join(cache, n + '.json')))
         W = sorted(r['start'] + x[0] for x in r['notes'] if x[1])
         add = 0
@@ -165,9 +173,10 @@ def main(argv):
     for an in (before, after):
         cache = os.path.join(FC, 'cache', ahash(an))
         if not all(os.path.exists(os.path.join(cache, n + '.json')) for _, n, _ in items()):
-            subprocess.run([os.path.join(REPO, 'tools', 'lab', 'machine_lock.sh'), 'heavy', sys.executable, os.path.abspath(__file__), '--inner', an, str(jobs)], check=True)
+            subprocess.run([os.path.join(REPO, 'tools', 'lab', 'machine_lock.sh'), 'heavy', sys.executable, os.path.abspath(__file__), '--inner', an, str(jobs)]
+                           + (['--quick'] if QUICK else []), check=True)
     A, B = lines(os.path.join(FC, 'cache', ahash(after))), lines(os.path.join(FC, 'cache', ahash(before)))
-    out = [f'FAST REAL CHECK: after {ahash(after)} ({argv[1]}) against before {ahash(before)} ({argv[argv.index("--before") + 1]})', '',
+    out = [f'FAST REAL CHECK{" (quick set)" if QUICK else ""}: after {ahash(after)} ({argv[1]}) against before {ahash(before)} ({argv[argv.index("--before") + 1]})', '',
            '| line | before | after | change | |', '|---|---|---|---|---|']
     worse = []
     for sec in A:
