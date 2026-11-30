@@ -1,18 +1,15 @@
 {
- "updated": "2026-11-30T18:14:28+03:00",
+ "updated": "2026-11-30T18:36:46+03:00",
  "build": "2026-11-30.12",
- "headline": "A first good sign for fast strokes: a new measure tells a real stroke from a wobbling string on your own oud. Now it faces the full test.",
- "sub": "Not a solution yet. Names: a new idea is under test too. Checked at 18:01.",
+ "headline": "The app misses 4 in 10 fast notes even on clean sound. That hole is being fixed first, with numbers.",
+ "sub": "No solution for real players yet. You get a sample when a fix is proven. Checked at 18:36.",
  "needs_you": [
   {
-   "id": "upload1",
-   "what": "Upload 1: are the 'tremolos' false repeats?",
-   "why": "An experiment to learn, not a fix. First clip: upload 1 as the app writes it today (110 notes in 20 seconds). Second clip: the same, but every UNSURE note that only repeats the note before it is taken out (50 notes out, 60 left). Compare with the original (it is in the Claude app chat as upload-1-original). If the second is closer, then the app is hearing a ringing string as new strokes, and I know what to fix. If the second is now missing real strokes, tell me that too.",
+   "id": "listen1",
+   "what": "Just to listen: upload 1 two ways",
+   "why": "No answer needed. First: upload 1 as the app writes it today. Second: the same without the 50 unsure notes that only repeat the note before. An experiment of mine, not a fix. The original is in the Claude app chat (upload-1-original).",
    "options": [
-    "Second is closer",
-    "First is closer",
-    "Second lost real strokes",
-    "Both wrong"
+    "Heard it"
    ],
    "sounds": [
     {
@@ -23,15 +20,6 @@
      "name": "samples/2.mp3",
      "label": "Second: without the unsure repeats"
     }
-   ]
-  },
-  {
-   "id": "originals",
-   "what": "Put the originals of your six uploads on this page?",
-   "why": "You wrote: make them public, it is fine. Before I do it, know exactly what it means, then tap. I would put 20-second clips of the six videos you uploaded (other players playing) on this website, next to the notes, so you can compare here. The website and its code are public: anyone with the address could hear the clips, and they stay in the code's history even if I delete them later. If you tap No, they stay private in the Claude app chat.",
-   "options": [
-    "Yes, put them here",
-    "No, keep them private"
    ]
   }
  ],
@@ -274,6 +262,11 @@
    "title": "Upload 1 hears a ringing string as a tremolo (false repeats)",
    "state": "building",
    "note": "Your ear, 18:12. 59 of its 110 notes repeat the note before; 50 of those are unsure. Upload 4 decent, upload 2 bad."
+  },
+  {
+   "title": "Be sure before sending: prove on exact truth, then one really good sample",
+   "state": "building",
+   "note": "Your words, 18:36. Samples are for listening, not for deciding."
   },
   {
    "title": "Soft plucks and notes that linger",
