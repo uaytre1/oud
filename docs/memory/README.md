@@ -36,6 +36,7 @@ Topics are organized into four folders so agents read only what applies to the c
 | File | Holds | Open it when |
 |---|---|---|
 | `docs/memory/songs-and-audio/fable-method.md` | **How the version that sounds right (حب إيه Player 4) was made, measured against the ones that don't**: step-by-step guide, never-do list | **required before editing `js/songs/*.js`** |
+- `docs/memory/songs-and-audio/song-sense.md`: design for understanding what makes it the song (main notes, decorations, phrases); not built.
 - `docs/memory/songs-and-audio/upload-in-app.md`: make a song from a recording in the app (My songs): how it works, measured numbers, open items.
 | `docs/memory/songs-and-audio/song-standard.md` | **The steps every song version must follow** (what to do, never-do list, the gate's bar) | **required before editing `js/songs/*.js`** |
 | `docs/memory/songs-and-audio/witness-standard.md` | **Three Witnesses**: the automatic way to add extra fast and soft notes (three measurements must agree; few but right) | read before adding notes to a version |

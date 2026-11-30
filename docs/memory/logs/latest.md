@@ -7,6 +7,13 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-30 [claude] Owner on the samples; Song sense design; an Opus worker under Fable's review
+- Owner: smooth joins "sounds good", the loudness version is "more muted" (no); "unsure notes are actually notes that
+  are there"; "you should understand the flow of the song and what makes it sound like the song"; he asked for a
+  sub-chat with an Opus worker that Fable guides and reviews, to use less Fable.
+- Wrote `docs/memory/songs-and-audio/song-sense.md` (design, tests without his ear, who builds). TODO section 2 updated.
+- Next: the worker ports the smooth joins to `js/plucks.js` with the strict bank; then the key and tuning reading.
+
 ## 2026-11-30 [claude] First exam score, strict plucks, Record my oud update (build 2026-11-30.3)
 - Owner: "you should do all of these, 1 and 2 ... plucks should be stricter ... update my record my oud so that I can
   do that easily and send me through NTFY"; later: "the cuts sound kind of rough ... sound like actually someone
