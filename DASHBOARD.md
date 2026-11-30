@@ -32,6 +32,13 @@ Live now: build **2026-11-30.9**. Open the site and tap **Tap to update**.
 - Accents sound more natural than every note equally loud. Build a system that proves which notes are real, and judge it on other videos.
 - Notes right 90% or more comes first; the rest of the app after. More Fable minds and one more Opus builder are allowed. Listening happens in the chat.
 
+**How to reach me while you are away**
+- The Claude app on your phone: this chat is open there (Remote Control is on).
+- The "Write to Claude" button in the ntfy note: type there, it reaches me on the Mac.
+- A comment with @claude on the dashboard page.
+
+**The blind test (you were right)**: test 2 was the untouched one; test 1 had strokes removed, test 3 had strokes added. So missing and added strokes are what your ear catches first; they move up in the plan.
+
 **Waits for you** (no hurry; listening is in the chat, not in the app)
 - [ ] Record my oud -> Only what we need: ready now (build .9 accepts your traditional tuning, ري · صول). About 8 minutes, 12 short test phrases. Skip the tremolo one if it is hard.
 

@@ -7,6 +7,22 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-30 [claude] Owner leaves; ways to reach the gate; the blind taste test answered
+- Owner: "keep going, keep running, dont stop, never"; the gate tells the minds to think deeper and discuss with each
+  other without being asked; "just make sure that we can communicate"; a live list by ntfy of what is happening and
+  what is changing.
+- Set up: Remote Control is on for the gate's session (the Claude app on his phone); the team's phone inbox is watched
+  as a background task (`phone-inbox --wait`, re-armed after each message; an ntfy note gave him the link to type
+  into); comments with @claude on the dashboard page reach the session (auto-replies armed). Live notes go by
+  `notify-owner` in bullet points (NOW / CHANGED) with a button to the dashboard, when something changes.
+- The blind taste test (his perfect chart five ways, ring 2): he chose test-2 as best (the untouched chart) and
+  called test-1 wrong (15% of strokes removed) and test-3 wrong (10% added doubles). He did not call out test-4 (12%
+  of names moved, half an octave down) or test-5 (both, lower rates). One hurried listen. Reading: his ear catches
+  missing and added strokes first; moved names less. Strokes move up in the plan (the 2-times-faster made exam, the
+  missed and added strokes of Roll call).
+- Discussion round started without being asked: the thinker answers the critic's critique and designs one stroke
+  finder for fast playing with a one-afternoon kill test; the critic gets it next.
+
 ## 2026-11-30 [claude] The plan fixed after all four answered and the two minds argued
 - Second builder's view (stopped mid-job to answer, as the owner allowed): B1 first is right; C1 (name that song)
   before B2, because a recognised song gives chart truth on real sound; B2 and B3 are harder than they look (11
