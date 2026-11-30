@@ -42,9 +42,15 @@ export function card(kind, c) {
 }
 // the analyzer's version, and its results cached per version (also used by seven_tunings.mjs)
 export const analyzerHash = () => crypto.createHash('sha1').update(fs.readFileSync(path.join(REPO, 'js/upload-analyze.js'))).update(fs.readFileSync(path.join(REPO, 'js/notes.js'))).digest('hex').slice(0, 10);
+// where a recording's result is cached: by analyzer version, file path, size and modified time, so a re-made recording
+// is never read from an old result (2026-11-30: the made part was re-made with trimmed plucks)
+export function resultFile(dir, a, hash = analyzerHash()) {
+  const st = fs.statSync(a, { throwIfNoEntry: false }), id = st ? `${a}|${st.size}|${Math.round(st.mtimeMs)}` : a;
+  return path.join(dir, 'cache', hash, crypto.createHash('sha1').update(id).digest('hex').slice(0, 12) + '.json');
+}
 export async function analyseAll(dir, files, jobs) {
-  const cache = path.join(dir, 'cache', analyzerHash()); fs.mkdirSync(cache, { recursive: true });
-  const ckey = (a) => path.join(cache, crypto.createHash('sha1').update(a).digest('hex').slice(0, 12) + '.json');
+  fs.mkdirSync(path.join(dir, 'cache', analyzerHash()), { recursive: true });
+  const ckey = (a) => resultFile(dir, a);
   const todo = [...new Set(files)].filter((a) => !fs.existsSync(ckey(a)));
   // a failed analysis is not cached (a wrong Node on PATH once filled the cache with failures for good) and says why:
   // the exception line it wrote to stderr, printed with the file

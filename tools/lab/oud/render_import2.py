@@ -6,12 +6,14 @@
 # closer than 0.12 s to the last one on that string starts 10 ms into the sample at 85% (no machine gun);
 # (5) --dyn: each note as loud as the player played it (its level in the recording against the median, at most +-6 dB).
 # usage: render_import2.py <bank dir> <notes.json> <low-fa.wav> <out.wav> [--dyn]   notes: {t, midi, string, level?}
-import sys, json, numpy as np, soundfile as sf, librosa
+import sys, os, json, numpy as np, soundfile as sf, librosa
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from pluck_start import trim   # every clip from 10 ms before its attack (pluck_start.py), as the site's bank
 bank_dir, nj, lowfa, out = sys.argv[1:5]; DYN = '--dyn' in sys.argv
 bank, rate = sf.read(bank_dir + '/plucks.wav'); bank = bank if bank.ndim == 1 else bank[:, 0]
 S = json.load(open(bank_dir + '/plucks.json'))['samples']; LOWEST = min(r['pitch'] for r in S)
 lf, lr = sf.read(lowfa); lf = lf if lf.ndim == 1 else lf[:, 0]; lf = librosa.resample(lf, orig_sr=lr, target_sr=rate) if lr != rate else lf
-lf = lf * S[0]['weighted_rms'] / (np.sqrt(np.mean(lf[:int(.2 * rate)] ** 2)) + 1e-9)
+lf = lf * S[0]['weighted_rms'] / (np.sqrt(np.mean(lf[:int(.2 * rate)] ** 2)) + 1e-9); lf = trim(lf, rate)
 N = sorted(json.load(open(nj))['notes'], key=lambda n: n['t'])
 lv = [n['level'] for n in N if n.get('level') is not None]; med = float(np.median(lv)) if lv else 0.0
 curve = lambda n: 0.5 + 0.5 * np.cos(np.linspace(0, np.pi, max(2, n)))            # 1 -> 0, smooth
@@ -22,7 +24,7 @@ for n in N:
     else:
         r = min(S, key=lambda r: (abs(r['pitch'] - m) > 2.5, r['course'] != s, abs(r['pitch'] - m)))
         k = (r['pitch'], r['course']); pool = [q for q in S if (q['pitch'], q['course']) == k]
-        r = pool[cnt.get(k, 0) % len(pool)]; cnt[k] = cnt.get(k, 0) + 1; clip, src = bank[r['offset']:r['offset'] + r['frames']], r['pitch']
+        r = pool[cnt.get(k, 0) % len(pool)]; cnt[k] = cnt.get(k, 0) + 1; clip, src = trim(bank[r['offset']:r['offset'] + r['frames']], rate), r['pitch']
     if abs(m - src) > 0.02: clip = librosa.resample(clip, orig_sr=rate, target_sr=rate * 2 ** ((src - m) / 12))
     clip = clip.copy(); g = 1.0
     if DYN and n.get('level') is not None: g *= 10 ** (float(np.clip(n['level'] - med, -6, 6)) / 20)

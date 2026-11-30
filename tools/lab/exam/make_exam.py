@@ -4,20 +4,22 @@
 # melody notes are picked together with the open string an octave under them (the answer is the melody note), plucks
 # differ in loudness, and the result gets a phone-like low cut and a little noise.
 # usage: python make_exam.py <charts.json> <bank dir> <low-fa.wav> <out dir>     (audio stays private, never in git)
-import sys, json, zlib, numpy as np, soundfile as sf, librosa
+import sys, os, json, zlib, numpy as np, soundfile as sf, librosa
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'oud'))
+from pluck_start import trim   # every clip from 10 ms before its attack (some takes start up to 130 ms late: the truth was early)
 from scipy import signal
 charts, bank_dir, lowfa, out = sys.argv[1:5]
 bank, rate = sf.read(bank_dir + '/plucks.wav'); bank = bank if bank.ndim == 1 else bank[:, 0]
 S = json.load(open(bank_dir + '/plucks.json'))['samples']; LOWEST = min(r['pitch'] for r in S)
 lf, lr = sf.read(lowfa); lf = lf if lf.ndim == 1 else lf[:, 0]; lf = librosa.resample(lf, orig_sr=lr, target_sr=rate) if lr != rate else lf
-lf = lf * S[0]['weighted_rms'] / (np.sqrt(np.mean(lf[:int(.2 * rate)] ** 2)) + 1e-9)
+lf = lf * S[0]['weighted_rms'] / (np.sqrt(np.mean(lf[:int(.2 * rate)] ** 2)) + 1e-9); lf = trim(lf, rate)
 OFFSETS = [0.0, -0.91, -0.48, 0.27, -0.2]; BASS = {57: (45, 4), 62: (50, 3)}; LEAD = 0.6
 def pluck(m, string, cnt):
     if m < LOWEST - 2: return lf, 41.0
     r = min(S, key=lambda r: (abs(r['pitch'] - m) > 2.5, r['course'] != string, abs(r['pitch'] - m)))
     k = (r['pitch'], r['course']); pool = [q for q in S if (q['pitch'], q['course']) == k]
     r = pool[cnt.get(k, 0) % len(pool)]; cnt[k] = cnt.get(k, 0) + 1
-    return bank[r['offset']:r['offset'] + r['frames']], r['pitch']
+    return trim(bank[r['offset']:r['offset'] + r['frames']], rate), r['pitch']
 # The halves, by TUNE, so no tune is in both (2026-11-30, the gate: a version of a song in dev and another version of the
 # same song in sealed let the sealed half be learnt). The three real songs are one tune each, fixed here; the four
 # collections are many different tunes, so each chart is its own: that collection's chart ids sorted, alternating dev,
@@ -65,3 +67,5 @@ for c in CHARTS:
                         | ({'nokey': True} if c['id'].startswith('drills__half-steps') else {}))
 json.dump(manifest, open(out + '/made.json', 'w')); n = sum(len(m['notes']) for m in manifest)
 print(len(manifest), 'recordings,', n, 'notes; dev', sum(len(m['notes']) for m in manifest if m['set'] == 'dev'), 'sealed', sum(len(m['notes']) for m in manifest if m['set'] == 'sealed'), '; with bass under the melody:', sum(len(m['bass']) for m in manifest))
+# the answer key must sit on the audio (check_truth.py: the steepest rise within 30 ms of each true note)
+import subprocess; subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'check_truth.py'), out])

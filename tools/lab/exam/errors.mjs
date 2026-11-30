@@ -6,11 +6,11 @@
 //    each kind is counted by its likely cause. B: "sure" = a note the Three Witnesses confirmed (no 'g' flag).
 // usage: node tools/lab/exam/errors.mjs <exam dir> [--hash <analyzer hash>]   (default: the analyzer file as it is now;
 //   --hash reads that cache folder by name, e.g. while js/upload-analyze.js has an uncommitted edit)
-import fs from 'node:fs'; import path from 'node:path'; import crypto from 'node:crypto'; import { fileURLToPath } from 'node:url';
-import { compare, analyzerHash } from './score.mjs';
+import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
+import { compare, analyzerHash, resultFile } from './score.mjs';
 const REPO = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
-const args = process.argv.slice(2), dir = args[0], hash = args.includes('--hash') ? args[args.indexOf('--hash') + 1] : analyzerHash(), cache = path.join(dir, 'cache', hash);
-const cached = (a) => { const f = path.join(cache, crypto.createHash('sha1').update(a).digest('hex').slice(0, 12) + '.json'); if (!fs.existsSync(f)) return null; const r = JSON.parse(fs.readFileSync(f)); return r.error ? null : r; };
+const args = process.argv.slice(2), dir = args[0], hash = args.includes('--hash') ? args[args.indexOf('--hash') + 1] : analyzerHash();
+const cached = (a) => { const f = resultFile(dir, a, hash); if (!fs.existsSync(f)) return null; const r = JSON.parse(fs.readFileSync(f)); return r.error ? null : r; };
 const BASS = { 57: 45, 62: 50 };                       // make_exam.py: the open string an octave (or a twelfth) under these
 const READERS = ['template', 'pyin', 'sieve', 'crepe'];
 
@@ -44,12 +44,12 @@ for (const x of items) {
   const c = compare(want, got, { added: part === 'made', bass: x.bass || [] }), sh = x.nokey ? c.shift : 0;   // a tune in no maqam: its any-key names
   got.forEach((g) => { g.midi += sh; });
   const copy = /__v1$/.test(x.id) ? 'hard copy (v1)' : /__v0$/.test(x.id) ? 'clean copy (v0)' : part;
-  const bassAt = (t) => (x.bass || []).find((b) => Math.abs(b - t) <= 0.06);
+  const bassAt = (t) => (x.bass || []).find((b) => Math.abs(b - t) <= 0.06), missedNotes = [];
   // A: each true note
   want.forEach((w, k) => {
     const near = got.filter((g) => Math.abs(g.t - w.t) <= 0.06), prev = want[k - 1], low = w.midi < 50 ? 'low string (midi under 50)' : 'not low';
     if (!near.length) {
-      bump('missed', x.id); inc(part, 'missed: total', 'missed');
+      bump('missed', x.id); inc(part, 'missed: total', 'missed'); missedNotes.push(w);
       const gap = prev ? w.t - prev.t : Infinity, cause = [];
       if (prev && Math.abs(prev.midi - w.midi) <= 0.3 && gap < 1.5) cause.push('same note again while it rings (< 1.5 s)');
       if (bassAt(w.t) != null) cause.push('bass under it (60 ms)');
@@ -89,6 +89,14 @@ for (const x of items) {
       const dd = before ? Math.abs(g.midi - before.midi) : null;
       inc(part, 'added: its name against the true note before', dd == null ? 'no note before' : dd <= 0.3 ? 'same name' : Math.abs(dd - 12) <= 0.3 ? 'an octave' : Math.abs(dd - 7) <= 0.3 || Math.abs(dd - 5) <= 0.3 ? 'a fifth (or fourth)' : 'other');
       inc(part, 'added: sure', g.sure ? 'sure (main)' : 'unsure (g)');
+      // one pick, counted twice: an added pick with a missed true note within 200 ms (the pick found away from the truth)
+      const mw = missedNotes.filter((w) => Math.abs(g.t - w.t) <= 0.2).sort((a, b) => Math.abs(g.t - a.t) - Math.abs(g.t - b.t))[0];
+      if (!mw) inc(part, 'one pick, counted twice: added with a missed true note within 200 ms', 'no'); else {
+        inc(part, 'one pick, counted twice: added with a missed true note within 200 ms', 'yes');
+        const ms = 1000 * (g.t - mw.t), lo = Math.floor(ms / 20) * 20;
+        inc(part, 'one pick, counted twice: pick minus truth (ms, 20 ms steps)', `${lo}..${lo + 20}`);
+        inc(part, 'one pick, counted twice: name', Math.abs(g.midi - mw.midi) <= 0.3 ? 'same name' : 'another name');
+      }
     }
   }
   // B: sure notes. A detected note is right when a true note within 60 ms has its exact name; "no truth" = no true

@@ -33,10 +33,14 @@ ear", and so that "getting over the test won't work anymore". Before this, chang
 ## Use
 1. `node tools/lab/exam/charts.mjs ../Support/State/exam/charts.json`
 2. `python tools/lab/exam/make_exam.py <charts.json> <bank dir> <low-fa.wav> ../Support/State/exam/made` (Support/Tools/python-oud).
-   The exam of 2026-11-30 was made from the balanced bank, Support/State/takes/2026-11-29-balanced-plucks (bank and
-   low-fa.wav): re-made with it, all 78 recordings come out byte for byte the same.
+   The exam is made from the balanced bank, Support/State/takes/2026-11-29-balanced-plucks (bank and low-fa.wav).
+   Every pluck is used from 10 ms before its attack (`tools/lab/oud/pluck_start.py`; since 2026-11-30: two takes started
+   120-130 ms late, so the answer times were early for every note they played). make_exam.py ends with the truth check:
+   `python tools/lab/exam/check_truth.py <made dir>` (the steepest level rise within 30 ms of each true note; 81.3% pass
+   after the trim, most of the rest because the next pick is the steepest; target 99%, not reached).
 3. `node tools/lab/exam/score.mjs ../Support/State/exam dev --jobs 2` (Support/Tools/pw/node/bin/node; ffmpeg on PATH)
    A failed analysis is not cached; its exception line is printed with the file and the recording's id.
+   Results are keyed by the file's path, size and modified time: a re-made recording is always analysed again.
 4. Is the scorer right? `node tools/lab/exam/cheats.mjs ../Support/State/exam`: two fake analyzers on the made dev half,
    scored by the same `compare()`: (b) known 5% octave / 5% neighbour / 5% dropped notes must read back as 5% each
    (within 0.5), and every extra note placed (asked for 5%; dense charts have fewer free spots) must be counted as added;
