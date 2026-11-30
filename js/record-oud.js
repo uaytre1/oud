@@ -109,6 +109,11 @@ export function buildPlan(strings, mode = 'full') {
         ['test_bass_melody', 'Open لا (string 4) and لا on string 2 together, 4 times, slowly', 7, 'la + laL together x4 (the melody note is la)'],
         ['test_ring_under', 'Open لا (string 4) once, let it ring, then لا صول لا on string 2', 6, 'laL then la sol la over the ringing low la'],
         ['test_hob_eih', 'سي دو لا صول ري: slowly, then the same 5 fast', 9, 'si do la sol re, si do la sol re'],
+        // 2026-11-30 (gate, the thinker's round 4): more phrases with known notes, so the exam has his own oud in it
+        ['test_bayati_updown', 'ري مي½♭ فا صول لا سي♭ دو ري up, then back down, slowly; twice', 16, 're miHF fa sol la siB do reH do siB la sol fa miHF re, x2'],
+        // line 1 of حب إيه Main as in the app (js/songs: 10 notes, 4.4 s at full speed): twice at about 60% is ~15 s
+        ['test_hob_eih_line', 'The first line of حب إيه as in the app, slowly, twice', 16, 'si do la sol re faL fa fa fa fa, x2'],
+        ['test_same_again', 'ري on string 3 open, 8 times, about two a second; then لا on string 2, 8 times', 10, 're x8, la x8'],
       ];
       T.forEach(([tag, say, dur, answer], k) => steps.push({ kind: 'extra', extraType: 'test', string: 3, stringAr: s3.ar, finger: 0,
         midi: s3.midi, ar: 'ري…', label: `Test ${k + 1} of ${T.length}`, say, answer, stroke: 'test', rep: 1, totalReps: 1, tag, dur }));

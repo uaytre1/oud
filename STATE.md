@@ -4,7 +4,7 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-11-30.7
+## Current Build 2026-11-30.8
 - **Upload analyzer = build 29.8 again plus two fixes** (octave rule; since 30.6 the tuned-down usual-key reading instead of the half-step rule: exam dev made RIGHT 75.8 -> 86.4%; sealed half 77.7 -> 84.4%, his takes 55.8 -> 77.9%; live), owned by Claude (Fable). The 29.9-30.1 changes (PESTO, re-checks, recovered and unnamed picks, tuning limit) were removed: equal on the approved charts, worse to the owner's ear. Read the first section of `docs/memory/songs-and-audio/upload-in-app.md`.
 - Sealed half on 30.7: made RIGHT 88.3%, real 89.1%, takes 77.9%, tuning 38/38. Known: the exam's truth is early for two plucks of its bank (most "added" are one pick found late): brief 9 repairs it and trims six late plucks in the app. Then the octave from the new partials, then names outside the maqam (thinker round 5). Record my oud "Only what we need" asks for the weak pluck positions and test phrases.
 - **Changes to the analyzer are judged by the exam** (`tools/lab/exam/README.md`: exact note names, added and missed, a sealed half), then by the owner's ear on notes-alone samples. Not by the gate, not by agreement with the Mac.

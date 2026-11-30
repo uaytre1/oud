@@ -7,6 +7,35 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-30 [claude] Plucks start at their attack: exam repaired, site bank re-cut, three test phrases (build 2026-11-30.8, not pushed)
+- Gate's brief 9. `tools/lab/oud/pluck_start.py`: attack = first 2 ms frame at half the clip's peak (first 0.4 s), used
+  from 10 ms before, 3 ms fade-in; used by make_exam.py, render_import2.py, web_bank.py. Table of both banks: balanced
+  (exam) 75 plucks, 15 cut, attacks up to 130 ms (run1_s3_f1_hf_up_1 130, run1_s3_f0_up_2 120); strict (site) 62
+  plucks, 12 cut, worst run1_s4_f2_up_1 64 ms; median attack 2 ms in both.
+- Exam re-made (same seeds): made.json byte for byte the same, all 78 WAVs new (old ones kept privately in the session
+  scratchpad). `tools/lab/exam/check_truth.py` (steepest 10 ms level rise within 30 ms of each true note; level = RMS over 10 ms every
+  2 ms, 2 ms frames alone swing inside one low note): 73.7% before the trim, **81.3% after** (target 99%: not reached;
+  of the 797 left, 602 have the next pick of the chart as the steepest rise, 195 elsewhere; fast notes apart 14/69).
+  score.mjs keys results by path + size + mtime (checked: a re-written file is analysed again, 1/1). errors.mjs: "one
+  pick, counted twice".
+- Dev, analyzer f162d72b2b unchanged, repaired exam: made RIGHT 87.5 -> **92.4%**, missed 7.0 -> **1.9%**, added 108 ->
+  **1**, octave 2.8 -> 3.1%, other note 2.6%, tuning 38/38; real 81.8% and takes 61.8% / 72.7% (same audio, same).
+  Errors left on made: missed 47 (85% more than 120 ms after the note before), "one pick counted twice" 0, octave 75
+  (41 lifted by the octave rule, all up), other 63 (+7: 41, +1: 17). Sure notes 98.3% right, surest stretch 97%+ in
+  30 of 40. **Correction to my earlier cards**: from 79f25b5 on, a nokey recording counted its notes twice (RIGHT moved
+  to any key, octave/other not), so made "other note" read ~7.4 points high (9.0 / 8.7 / 10.0% shown); fixed, RIGHT,
+  missed, added and tuning were never affected.
+- Site: media/plucks re-made (same 62 plucks, 12 shorter at the front; files 1.5-2.5 MB); plucks.js unchanged.
+  plucks_match 0.02 dB / 0.999; Slowly حب إيه Player 4 26/26 x3, حب من تحب Player 1 MAIN=on 63/63 x3; guided offline
+  and offline update PASS x3. coach_test fails at "#droneBtn not visible" on this build AND on 30.7 (older than this
+  work). Samples for the owner (not sent): Support/State/review/2026-11-30-pluck-starts/video2-before.mp3 and -after.mp3
+  (first 20 s of the song made from video 2, his plucks, same notes; loudness within 0.07 dB).
+- Record my oud, "Only what we need": three phrases after test_hob_eih (test_bayati_updown 16 s, test_hob_eih_line 16 s
+  from line 1 of حب إيه Main = si do la sol re faL fa fa fa fa, test_same_again 10 s). The page now says "66 takes,
+  about 8 minutes" (was 63, 7) and lists Test 12 of 12; no page errors at 375x667 and 1024x768.
+- NOT tested: his iPhone; his ear on the samples; the sealed half (the gate runs it for the new baseline).
+- Next: the gate runs the sealed half; then brief 10.
+
 ## 2026-11-30 [claude] Gate: thinker round 6 judged (is an unsure note real)
 - Three ideas (private file): four marks of a stroke that do not use the note's name (click, partials born together,
   lives, something ends); placebo picks (measure the same marks at sure picks and at times nobody played, in the same
