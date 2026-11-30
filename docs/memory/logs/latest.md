@@ -7,6 +7,26 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-30 [claude] Gate: build 2026-11-30.8 pushed; a correction on "late plucks"; the pauses he hears are not timing
+- Read ea79167, 6df4d39, 940bd1a, bb327be line by line (brief 9): accepted. Gate's own checks: the site bank
+  re-measured (worst attack 14 ms after the file start, was 66), check_docs OK, offline update PASS. Pushed; the live
+  site serves 2026-11-30.8 and the new `media/plucks/plucks.json`. ntfy sent with the Record my oud link.
+- The repaired exam, dev (worker's run, analyzer f162d72b2b unchanged): made RIGHT 92.4%, missed 1.9%, added 1, octave
+  3.1%, other note 2.6%. The truth check passes 81.3% (target 99): most of the rest is the check's own window reaching
+  the next note, to be bounded by the next pick. Sealed baseline on the repaired exam: not run yet (the worker's
+  analyzer file is mid-edit for brief 10; the gate scores it from a clean copy next).
+- **Correction to my entry above ("Owner's ear on video 1 and video 2")**: the clips he heard were already rendered with
+  trimmed plucks (render_import2.py was mid-edit in the working tree when I made them; a re-render came out byte for
+  byte the same). So late plucks are NOT what he heard, and I told him they were part of it. Told him so.
+- Measured instead: written note times against the truth on the repaired made dev half: median -2 ms, 5%..95% = -7..+8
+  ms, 0.1% more than 20 ms off. In video 1 at 16-18.5 s every strong rise of the recording has a written note within
+  20 ms; two weak rises (16.90, 17.93) have none; the player himself drops 12 dB at 16.6-16.8 and accents 16.79. So
+  the "hesitant" feel is not note timing or a missing strong stroke. Candidate: every note rendered equally loud.
+- Sent in chat for his ear: video1-even / video1-accents, video2-even / video2-accents (same notes; accents = each note
+  as loud as the player played it, within 6 dB, the file matched to the same overall loudness, because he found the
+  earlier loudness version "more muted").
+- Next: the sealed baseline from a clean copy; brief 10's report (dropped picks, the six prints).
+
 ## 2026-11-30 [claude] Plucks start at their attack: exam repaired, site bank re-cut, three test phrases (build 2026-11-30.8, not pushed)
 - Gate's brief 9. `tools/lab/oud/pluck_start.py`: attack = first 2 ms frame at half the clip's peak (first 0.4 s), used
   from 10 ms before, 3 ms fade-in; used by make_exam.py, render_import2.py, web_bank.py. Table of both banks: balanced

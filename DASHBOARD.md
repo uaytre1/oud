@@ -1,10 +1,10 @@
 # Oud Coach dashboard (for the owner)
 
 One page to follow the team. Agents update it after every step, and remove what is finished.
-Last update: 2026-11-30 11:30, Claude (Fable). Release: **2026-11-30.7**.
+Last update: 2026-11-30 11:30, Claude (Fable). Release: **2026-11-30.8**.
 
 ## Today (2026-11-30)
-Live now: build **2026-11-30.7**. Open the site and tap **Tap to update**.
+Live now: build **2026-11-30.8**. Open the site and tap **Tap to update**.
 
 **Done**
 1. **Upload reads the key right.** Made songs 78 -> 88 notes right in 100, your takes 56 -> 78, real players 89. Key right on 38 of 38. (Measured on recordings the fixes never saw.)
@@ -26,14 +26,14 @@ Live now: build **2026-11-30.7**. Open the site and tap **Tap to update**.
 - Notes right 90% or more comes first; the rest of the app after. More Fable minds and one more Opus builder are allowed. Listening happens in the chat.
 
 **Waits for you** (no hurry; listening is in the chat, not in the app)
-- [ ] The same two clips again after the late plucks are trimmed: is the hesitation gone?
-- [ ] Record my oud -> Only what we need (about 8 minutes), after build .8 is live. The only thing that needs the app.
+- [ ] "even" against "accents" (video 1 and video 2, in the chat): does accents sound less hesitant?
+- [ ] Record my oud -> Only what we need: ready now, about 8 minutes, 12 short test phrases.
 
 **Being built now**
-- The exam's answer times repaired, six late plucks in the app trimmed (build .8), three more known-note phrases in Record my oud.
+- Picks that are found and then thrown away (about 3 in 100), and six cheap checks before any bigger change.
 
 **Goal: 90 notes right in 100 or more, then the rest of the app**
-1. Count right first: the repaired exam (being built).
+1. Count right first: done. With the exam repaired, made songs read 92 in 100 on the half we work with (the locked half comes next).
 2. The same note picked again while it rings (most of the real misses).
 3. Notes outside the maqam (today they cannot be named).
 4. The note still ringing read instead of the new one.
