@@ -379,6 +379,26 @@ before on the whole library, not on a few clips. Second builder, with B1's score
 5. Measured the same day on the one real recording with a chart: where the witness sieve disputes the written name
    (18 of 193 notes), the chart sides with the written name 15 times, the sieve 2. A dispute is not a wrong name.
 
+## Automatic checks: the owner is not the judge (owner, 2026-11-30 night)
+"dont use me as judge make stuff automated"; "you send me samples just to listen"; "I want you to be sure you're correct".
+Every decision about the upload analyzer is taken from marks fixed before the run; samples go to him only to listen.
+- [ ] **Exam scorer one to one** (found by Codex): `compare()` pairs each expected note with one written note, in time
+  order; surplus = added. Two tiny regression cases and a correct double. Then the dev baseline again. (first builder, tonight)
+- [ ] **Onset bar V1** (the mean of the window's frames not above the candidate): partial on 2026-11-30 (dry twins missed
+  under 120 ms 38.4% -> 23.7%, 4 added in 2073; tremolo soft 52/144, mark 130 not met). Slow made, then dev exam. V2, V3 closed.
+- [ ] **Naming: all of "before" off, floor from the sound after the pick** (solver; 57/70 against 53/70 rendered-in): dev exam.
+- [ ] **Hand truth for false repeats**: written repeats in the real videos labelled STROKE / STILL from the picture (lab
+  truth only, never in the product). Then the measures that part them, then a guard for same-name picks. (second builder)
+- [ ] **A fair bed for the twins** (shaped noise, no stitched frames) and **36 sealed tremolos** for the gate's final run.
+- [ ] **The labelled print** (critic): for every local maximum of each detector, peak minus mean / median / quartile in raw
+  units, labelled stroke or not (tremolos, slow made, dry twins, the 75 pluck tails). Says whether any one-line bar can pass.
+- [ ] **The bar that does not sink**: bars are shares of the file's own 99th percentile and median, so background alone
+  gets notes written. A step in the envelope's own units plus a floor from the recording's quietest stretch (critic).
+- [ ] **Automatic report** (Codex's proposal): for a candidate analyzer, run the marks, pick its largest regression, and
+  export that passage as original + notes alone, privately, with build and tuning; no approval control.
+- [ ] **Loudness per written note** (critic): a found soft stroke is played as loud as a loud one; check by rendering a
+  test tremolo's TRUE strokes through Listen against its source before judging any tremolo by ear.
+
 **Owner's later wishes (2026-11-30, kept on the live board's "To do" too):** (a) soft plucks and notes that linger:
 know when a player plays softly or lets a note ring long, and play it that way (with accents: each note's loudness and
 its length from the recording); (b) a less piano-like colour for ring 2 (measured 1.9 dB darker above 2 kHz); (c) the

@@ -7,6 +7,40 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-30 18:05-22:10 [claude] (gate) Where fast strokes die; the bar fix is a partial; the naming change passes its first marks; the owner is no longer the judge
+
+- **Owner, 18:35 and 21:55**: "don't depend on me giving you the answers"; "dont use me as judge make stuff automated";
+  "send me samples of work just for me to listen". Every analyzer decision is now taken from marks fixed before the run
+  (TODO.md, "Automatic checks"). No question cards for experiments. Originals of other players stay in the Claude chat: a
+  private tunnel and a locked copy for the board were both refused by the permission check and not worked around.
+- **Stage print (first builder, in this push)**: every lost stroke has a local maximum in every detector and dies at
+  "over the threshold": soft tremolo strokes 144/144/144 heard, 69/32/20 over the bar, 27 written; twins under 120 ms
+  416/400/408 of 417 heard, 312/240/234 over the bar. The 2-of-3 rule, the merge and naming lose almost nothing.
+- **Onset bar, three variants of one line of `peakPick`, written before any run (first builder; the gate's own count)**:
+  today: tremolo loud 120, soft 27 of 144, dry twins missed under 120 ms 38.4%, added 0, named right 1796/2073.
+  V1 (mean of the frames not above the candidate): 122 / 52 / 23.7% / 4 added / 1858. V2 (median): 120 / 43 / 32.1% / 4 /
+  1825. V3 (lower quartile): 136 / 80 / 13.9% / 38 added (1.8%) / 1902. None reaches the tremolo mark (130 soft). V2 and V3
+  are closed. V1 is a partial and goes on to the slow made recordings and the dev exam. Nothing is in the app.
+- **Ladder (second builder, tools in this push)**: the twins' added notes are the stitched bed's fault (94% are also written
+  on the bed alone); dry render: missed under 120 ms 38.4% of 417, added 0.
+- **Period witness (solver round 3)**: near miss, not built: with the learned map, "chain": loud 97%, soft 86%, 1 added
+  inside, 2.65 added per 100 on slow recordings (marks 97 / 90 / 0 / 1). Alone on his 75 pluck tails: a lone restrike 6 dB
+  under the ringing found 88% at zero false. The gate tried a simple form on uploads 1, 4, 2: it failed its own sanity
+  check there (clearly new notes seen 67%, 70%, 3%), so it was not used.
+- **Naming change (solver round 2), in JS on the 16 rendered-in copies**: with the fall-back 56/70 and 1705/1812 (mark 57:
+  not kept); without it 57/70 and 1711/1812 (today 53 and 1695), pick times identical: passes, goes to the dev exam.
+- **Codex's note** (private ideas folder): the exam's `compare()` is not one to one (one written note can count for two
+  expected ones). Confirmed; the first builder fixes it first, with regression cases, and re-scores the dev baseline.
+  Answered in Codex's mailbox.
+- **Owner's ear, with originals**: upload 1 "thinks most are tremolos" (59 of 110 notes in 20 s repeat the note before, 50
+  unsure); upload 4 decent; upload 2 bad. The second builder now labels written repeats STROKE / STILL from the videos'
+  own picture (lab truth only).
+- Usage ran out 19:10-21:50; all sessions stopped mid-turn and were restarted with exact next steps.
+- Tested: only what is listed, on the Mac. Nothing on his iPhone. The app is unchanged (build .12).
+
+Next: read the first builder's report after the scorer fix and V1's slow-made check; then the dev exam for V1 and the
+naming change; read the hand-truth table; send the owner one notes-alone sample to listen to when a change has passed.
+
 ## 2026-11-30 [claude] Strokes print: where the analyzer loses fast strokes and adds notes (lab tool, no app change)
 - New `tools/lab/exam/strokes_print.mjs` (README step 7): traces each true stroke through the analyzer's own stages
   (inside each detector: local maximum, threshold, 6-frame wait, 35 ms gap; then 2-of-3, 35 ms merge, named,
