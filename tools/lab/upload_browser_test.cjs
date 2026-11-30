@@ -1,5 +1,7 @@
 // My songs in a real browser: upload a recording on #/upload, wait for the song, and check it against the Mac pipeline
-// (tools/lab/import_pilot.py pilot.json in the same folder): 90%+ of the Mac's note starts within 60 ms, same maqam.
+// (tools/lab/import_pilot.py pilot.json in the same folder): 90%+ of the Mac's note starts within 60 ms. The maqam name
+// is printed next to the Mac's but not asserted (2026-11-30.6): the phone now writes a recording in the usual key of its
+// maqam, as if the oud were tuned down (pilot-song1: Bayati on صول -3.31 where the Mac says Bayati on مي).
 // Also: the song is saved (survives a reload), its recording is kept for the Real player, no page errors, and
 // phone-size screenshots (dark and light) of the upload screens, the song and the Songs tab.
 // usage: [OUD_UPLOAD_OFFLINE=1] [OUD_SHOTS=<dir>] node tools/lab/upload_browser_test.cjs <port> <out dir> <pilot dir> [<pilot dir> ...]
@@ -77,7 +79,7 @@ fs.mkdirSync(out, { recursive: true });
           lines: ps.notes[ps.notes.length - 1][2], savedRecording: media, listedAfterReload: listed.includes(song.title), errors };
         summary.push(r); console.log(JSON.stringify(r));
         if (scheme === 'dark') fs.writeFileSync(path.join(out, `${song.id}-${k + 1}.json`), JSON.stringify(song));
-        assert.ok(hit / mac.length >= 0.9, 'starts'); assert.equal(maq, P.maqam); assert.ok(media); assert.ok(r.listedAfterReload); assert.deepEqual(errors, []);
+        assert.ok(hit / mac.length >= 0.9, 'starts'); assert.ok(media); assert.ok(r.listedAfterReload); assert.deepEqual(errors, []);
         await ctx.close();
       }
     }

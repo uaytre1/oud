@@ -12,6 +12,15 @@ One line each: what was decided or rejected, the date, why, and where the eviden
 Don't reopen a line without new evidence; if you do, add a new dated line below it instead of editing it.
 
 ## Product
+- 2026-11-30: **The upload analyzer writes a recording in the usual key of its maqam, as if the oud were tuned DOWN**
+  (build 2026-11-30.6, `js/upload-analyze.js` readTuning): the whole half steps of a tuning cannot be heard, so they
+  are chosen: exact ties only; a reading already on a usual tonic is kept; else the smallest k = +1..+3 (oud tuned down,
+  +2 / +3 only with 30 picks) that reaches a usual tonic; never up. Exam dev: made RIGHT 75.8 -> 86.4%, tuning 37/38,
+  takes 49.1 -> 61.8%, real unchanged 81.8%. REJECTED, measured on the dev data: the open strings' ringing (true key on
+  top 19/37 made, 21/28 real at best, wrong at every margin: open strings are often not played, or cut as fast as
+  fingered notes); a 5% tie group (made tuning 34/40: different key sets, the family changes between tunings of one
+  recording); an in-scale share threshold (real playing 0.75-0.91, the chromatic drill 0.75: no threshold separates
+  them). Evidence: `docs/memory/logs/latest.md` (2026-11-30 entries).
 - 2026-11-30: **Upload analyzer changes are judged by the exam (`tools/lab/exam/README.md`: exact note names, added and missed notes, a sealed half) and then by the owner's ear on notes-alone samples, never by the gate or by agreement with the Mac.** Rejected: builds 29.9-30.1 (PESTO voter, pitch re-checks, recovered picks, unnamed picks, C# reading of a half-step-low oud): equal to 29.8 on the approved charts (80.7% vs 80.4%), and the owner heard them as worse on every clip. 2026-11-30.2 is 29.8 plus the octave rule and the half-step tuning rule (85.1%). One owner of `js/upload-analyze.js`: Claude (Fable).
 - 2026-11-29: **Keep Oud Coach in personal development.** Recording-to-song accuracy comes first, followed by
   clearer controls and a guided first win. Keep the owner's tools. The private planning notes hold the audit fixes,

@@ -7,6 +7,33 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-30 [claude] Uploads: the tuned-down usual-key reading (build 2026-11-30.6, not pushed)
+- Gate's decision on brief 6: keep it; its two failed lines were drawn wrong (gate's words in its own log). The exam
+  now marks the chromatic half-steps drill `nokey` (in no maqam: left out of tuning, RIGHT counted in any key;
+  `tools/lab/exam/make_exam.py`, `score.mjs`, README; audio byte for byte the same).
+- `js/upload-analyze.js` (tuning and maqam part only, `readTuning`): fit within +-0.6, exact ties (0.0005); a tie member
+  on a usual tonic of its family is kept (k = 0); else the smallest k = +1, +2, +3 (the oud tuned DOWN, result in
+  [-3.6, 0]; +2 / +3 only with 30 picks) onto a usual tonic; never up; second fit within 0.15. Result field `shift`.
+  The old half-step rule is removed. `tools/lab/upload_browser_test.cjs` asserts the starts and prints both maqam names.
+- Exam dev (analyzer 3b84b628b5), against today's (99fd6021ab, with nokey 34/38): made RIGHT 86.4% (75.8), any key
+  86.4% (83.3), tuning 37/38 (2 with no key left out), added 108 (98; +8 tremolo-prep v1, whose right notes went 0 ->
+  108, and +2 open-strings v1); real 81.8% / any key 81.8% (same); takes RIGHT 61.8% (49.1), any key 72.7% (69.1).
+  Gained: حب من تحب renders at -0.91 0 -> 98/111 and 0 -> 52/57. Seven tunings, the four dev recordings: tuning right
+  15/18 in range (6 out of range; still wrong: حب من تحب +0.6, pilot-auto -3 and -2), none of today's right copies
+  wrong, any key 73.5% (67.6). Sealed half and the four held-out recordings not run (the gate runs them).
+- Browser (Chromium): pilots, starts 97.2% / 99.7% / 100%: song1 Bayati on صول (Mac: Bayati on مي; pitch vs the Mac
+  0/273, the other key), song2 Kurd on صول (Mac: Ajam on مي♭, the same key set; pitch 76.5%), auto Ajam on فا (as the
+  Mac, 92.9%). Owner MP4s: video 1 Bayati on ري, tuning -2.01, 192 notes (58 confirmed); video 2 Bayati on ري, -0.91,
+  263 notes (89 confirmed); video 2's song is note for note the same as today's analyzer makes.
+- Slowly 3x: حب إيه Player 4 26/26 x3, حب من تحب Player 1 MAIN=on 63/63 x3; guided offline PASS x3, offline update PASS
+  x3. **Made song (video 2, MAIN=on MYSONG): flaky in BOTH builds**: 71/71 in 1 of 3 runs on 30.6 and 1 of 2 on 30.5
+  with the same notes; the other runs settle in the same failure (39/71 or 33/71: the first مي is missed and the test's
+  mic does not wait, so it cascades). Not caused by this change; not explained (a first batch that "passed" 70/71 used
+  the Simple render by mistake and does not count).
+- NOT tested: his iPhone; the sealed half; the owner's ear on the new names (video 1 now in ري, pilot-song1 in صول).
+- Next: the gate runs the sealed half and the held-out four and decides the push; the made-song Slowly flakiness needs
+  its own look (it predates 30.6).
+
 ## 2026-11-30 [claude] Tuned-down usual-key reading: measured, NOT kept (two lines fail; no analyzer change, not pushed)
 - Brief 6: exact ties; keep a member already on a usual tonic; else only k = +1, +2, +3 (the oud tuned down, result in
   [-3.6, 0]), +2 / +3 only with 30 picks; never up. Full exam (analyzer 3b84b628b5) against the Part A baselines:

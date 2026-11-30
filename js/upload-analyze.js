@@ -13,8 +13,8 @@
 // History (2026-11-30): builds 29.9-30.1 added a PESTO voter, pitch re-checks, recovered fast / repeated picks, unnamed
 // picks and a tuning limit. Against the approved charts they scored the same as 29.8 (80.7% vs 80.4% right), and the
 // owner's ear on notes-alone samples put 29.8 first on every clip ("new sounds the worst on all, there is added or
-// missed notes"). This file is 29.8 again plus two measured fixes (approved charts 85.1%): the octave rule and the
-// half-step tuning rule below, and the extra note keys of 30.1. docs/memory/songs-and-audio/upload-in-app.md.
+// missed notes"). This file is 29.8 again plus measured fixes: the octave rule (approved charts 85.1%), the
+// usual-key reading of the tuning below (2026-11-30, replaces the half-step rule), and the extra note keys of 30.1. docs/memory/songs-and-audio/upload-in-app.md.
 // Pure functions, no DOM: runs in a Worker (js/upload-worker.js) and in Node for tests (tools/lab/upload_compare.mjs).
 
 // ------------------------------------------------------------------ FFT
@@ -485,6 +485,48 @@ function crepeWindow(M, y16, cache, o, nxt, a = 0.025, b = 0.15, minc = 0.3) {
 // recording (measured 2026-11-29: at 22.05 kHz / fmin 60 one of the three test recordings tied with a quarter-tone
 // neighbour and lost).
 let VOTE_SIEVE = true; export const setVoteSieve = (v) => { VOTE_SIEVE = v; };
+// The usual tonics of each maqam (pitch class of the tonic), from the app's own maqam exercises and songs. Sikah: its
+// tonic, مي half-flat, sits between 3 and 4.
+export const USUAL_TONICS = { Bayati: [2, 7, 9], Rast: [0, 7, 5], Hijaz: [2, 7, 9, 0], Saba: [2, 7, 9], Nahawand: [0, 7, 2, 9],
+  Kurd: [2, 7, 9], Ajam: [0, 5, 10, 7], Sikah: [3, 4] };
+// Maqam and tuning, the usual-key reading (gate, 2026-11-30): the whole half steps of a tuning cannot be heard (one
+// maqam on tonic T at offset d and on T-1 at d+1 are the same sounds; reading them from the open strings was measured
+// and failed), so they are CHOSEN: every recording is written in the usual key of its maqam, as if the oud were tuned
+// down (or a little up) by what is left. That is how every approved song of the app was made ("tuning offset -2.28
+// removed": حب إيه is Bayati on ري whatever the video's pitch), what the owner heard in video 2 (سي دو لا صول ري), and
+// the same for a recording and its re-tuned copies. An oud is tuned down, never up (gate, 2026-11-30): only readings
+// that lower the oud are ever chosen.
+// pm = pyin of the 44.1 kHz audio, track = pyin of the 22 kHz audio, ts = the picks.
+export function readTuning(ts, track, pm) {
+  const vm = [], vw = []; pm.f0.forEach((f, i) => { if (pm.voiced[i]) { vm.push(hz2m(f)); vw.push(pm.vprob[i] + 0.05); } });
+  // 1. every family x tonic with the offset within [-0.6, +0.6]: the fraction of the tuning and one tonic for it
+  const fits = [];
+  for (const fam of Object.keys(FAMILIES)) for (let tonic = 0; tonic < 12; tonic++) {
+    const km = scaleKeys(FAMILIES[fam].map((i) => (tonic + i) % 12)).map((k) => k[1]);
+    const r = fitOffset(vm, vw, km, -0.6, 0.6); fits.push({ cost: r.cost, off: r.off, fam, tonic });
+  }
+  fits.sort((a, b) => a.cost - b.cost || (a.fam < b.fam ? -1 : a.fam > b.fam ? 1 : a.tonic - b.tonic));
+  // the tie group: exact ties only, the same key set under another name (Ajam on فا = Kurd on لا). A 5% group mixed
+  // different key sets, so the family changed from one tuning of a recording to the next (measured 2026-11-30).
+  const C = fits[0].cost, ties = fits.filter((f) => f.cost <= C + 0.0005);
+  // 3. a member already on a usual tonic: kept as it is (k = 0), named by the earliest family in the alphabet
+  const usual = (f, t) => USUAL_TONICS[f].includes(((t % 12) + 12) % 12), byName = (a, b) => (a.fam < b.fam ? -1 : a.fam > b.fam ? 1 : a.tonic - b.tonic);
+  let pick = ties.filter((f) => usual(f.fam, f.tonic)).sort(byName).map((f) => ({ ...f, shift: 0 }))[0] || null;
+  // 4. else only readings that say "the oud is tuned DOWN": tonic T + k for k = 1, 2, 3 (offset d0 - k) inside
+  // [-3.6, 0], the smallest k that lands on a usual tonic. k = 1 is the old half-step case and needs nothing more (a
+  // 16-pick scale a half step low must still be read right); k = 2 or 3 needs 30 picks. 5. A reading that tunes the
+  // oud UP by a half step or more is never chosen; if nothing fits, the best fit as it is (k = 0).
+  for (let k = 1; !pick && k <= 3; k++) {
+    if (k >= 2 && ts.length < 30) break;
+    pick = ties.filter((f) => usual(f.fam, f.tonic + k) && f.off - k >= -3.6 && f.off - k <= 0).sort(byName)
+      .map((f) => ({ fam: f.fam, tonic: (f.tonic + k) % 12, off: f.off - k, shift: k }))[0] || null;
+  }
+  if (!pick) pick = { ...fits[0], shift: 0 };
+  // 6. the window pitches against the chosen scale, the tuning held within 0.15 of the chosen one
+  const win = { fam: pick.fam, tonic: pick.tonic }, keys = scaleKeys(FAMILIES[win.fam].map((i) => (win.tonic + i) % 12)), km = keys.map((k) => k[1]);
+  const wp = windowPitch(track, ts), tun = fitOffset(wp.m, wp.c.map((c) => c + 0.05), km, pick.off - 0.15, pick.off + 0.15);
+  return { fits, win, keys, km, wp, off: Math.round(tun.off * 100) / 100, shift: pick.shift, ties: ties.length };
+}
 export const PREF = ['doLL', 'reLL', 'miBLL', 'miLL', 'faL', 'faHSL', 'solL', 'laBL', 'laL', 'siL', 'siLN', 'doL', 're', 'miB', 'mi', 'miN',
   'fa', 'faHS', 'faS', 'sol', 'laB', 'laHF', 'la', 'si', 'siN', 'do', 'reH', 'miH', 'miNH', 'faH', 'laBH', 'laH', 'doSL', 'doS', 'reHFL', 'reHF', 'reHSL', 'reHS'];
 export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null, crepe = null } = {}) {
@@ -499,29 +541,8 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
   const track = { t: Array.from(py.f0, (_, i) => i * 256 / SR), m: Array.from(py.f0, (f) => (f > 0 ? hz2m(f) : NaN)), c: py.vprob };
   progress(0.3, 'Finding the maqam');
   const pm = pyin(y44, { fmin: 65, fmax: 900, sr: 44100, frame: 2048, hop: 256 });
-  const vm = [], vw = []; pm.f0.forEach((f, i) => { if (pm.voiced[i]) { vm.push(hz2m(f)); vw.push(pm.vprob[i] + 0.05); } });
-  const fits = [];
-  for (const fam of Object.keys(FAMILIES)) for (let tonic = 0; tonic < 12; tonic++) {
-    const km = scaleKeys(FAMILIES[fam].map((i) => (tonic + i) % 12)).map((k) => k[1]);
-    const r = fitOffset(vm, vw, km); fits.push({ cost: r.cost, fam, tonic });
-  }
-  fits.sort((a, b) => a.cost - b.cost || (a.fam < b.fam ? -1 : a.fam > b.fam ? 1 : a.tonic - b.tonic));
-  let win = fits[0], keys = scaleKeys(FAMILIES[win.fam].map((i) => (win.tonic + i) % 12)), km = keys.map((k) => k[1]);
+  const T = readTuning(ts, track, pm), { fits, win, keys, km, wp, off } = T;
   progress(0.5, 'Naming the notes');
-  const wp = windowPitch(track, ts);
-  let tun = fitOffset(wp.m, wp.c.map((c) => c + 0.05), km);
-  // A player tuned a half step low (or high): the best fit reads as an unusual tonic (do#, mib ...) at almost no
-  // offset. The same sounds are a usual tonic one half step away with a one-half-step tuning: prefer that reading
-  // (owner's video 2, 2026-11-30: he hears si do la sol re = hob eih; every version said "Bayati on do#").
-  const USUAL = new Set([0, 2, 5, 7, 9, 10]);
-  if (!USUAL.has(win.tonic) && Math.abs(tun.off) <= 0.25) {
-    for (const step of [1, -1]) {
-      const tonic = (win.tonic + step + 12) % 12; if (!USUAL.has(tonic)) continue;
-      win = { ...win, tonic }; keys = scaleKeys(FAMILIES[win.fam].map((i) => (tonic + i) % 12)); km = keys.map((k) => k[1]);
-      tun = fitOffset(wp.m, wp.c.map((c) => c + 0.05), km, tun.off - step - 0.1, tun.off - step + 0.1, 0); fits.unshift(win); break;
-    }
-  }
-  const off = Math.round(tun.off * 100) / 100;
   const S = templateScores(y, ts, km, off);
   // third voter (the browser has no CREPE / PESTO): Three Witnesses' harmonic sieve on the new partials at the pick
   const A = new WAudio(y32, off);
@@ -574,7 +595,7 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
   });
   progress(1, 'Done');
   return {
-    notes, start: Math.round(first * 1000) / 1000, offset: off, maqam: `${win.fam} on ${SOLFA[win.tonic]}`,
+    notes, start: Math.round(first * 1000) / 1000, offset: off, maqam: `${win.fam} on ${SOLFA[win.tonic]}`, shift: T.shift,
     maqamFamily: win.fam, tonic: SOLFA[win.tonic], fits: fits.slice(0, 4).map((f) => [`${f.fam} on ${SOLFA[f.tonic]}`, +f.cost.toFixed(3)]),
     votes: names.map((n) => n.who), crepeFrames: ccache.size, picks: ts.length, dropped: ts.length - D.length, lifted, confirmed, lowHeardOnly: low, witnesses: W, end: notes[notes.length - 1][0] + 1,
     seconds: (Date.now() - t0) / 1000,

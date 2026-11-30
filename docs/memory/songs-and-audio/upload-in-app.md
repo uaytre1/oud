@@ -8,7 +8,7 @@ Owner: "user uploads a file of oud playing, then it analyzes it and gets the plu
 computer generated out of the plucks library and it saves it in users songs"; "it should also detect what maqam it is";
 "doesn't matter if there is a loading screen or takes a couple of mins"; "it needs to be accurate though and consistent".
 
-## READ THIS FIRST: what the analyzer is today (build 2026-11-30.2, Claude Fable; owner: "from now on you take on everything")
+## READ THIS FIRST: what the analyzer is today (build 2026-11-30.6, Claude Fable; owner: "from now on you take on everything")
 - **The analyzer is 29.8 again plus two fixes.** Everything from 29.9 to 30.1 below (PESTO, re-checks, recovered fast and
   repeated picks, unnamed picks, tuning limit, string-6 rule) was taken out of `js/upload-analyze.js`. Measured against
   the approved charts of the real recordings (368 notes, exact name): 29.8 80.4% right, 30.1 80.7%, so nine rounds of
@@ -17,9 +17,17 @@ computer generated out of the plucks library and it saves it in users songs"; "i
   missed notes in them". The gate could not see it: it accepts an octave or a neighbour as right.
 - **Fix 1, octave** (fable-method.md section 4 step 4): a name under ري (50) stays only if its fundamental or its 3rd
   harmonic rises 5 dB at the pick; else the low string was only still ringing and the note is an octave up.
-- **Fix 2, half-step tuning**: best fit on an unusual tonic (دو#, مي♭, مي, فا#, لا♭, سي) with |offset| <= 0.25 and a
-  usual tonic (دو ري فا صول لا سي♭) a half step away -> that tonic with a one-half-step tuning. Owner's video 2 = حب إيه
-  on an oud a half step low: was "Bayati on دو#", now Bayati on ري, -0.91, opening سي دو لا صول ري فا قرار فا.. as he hears it.
+- **Fix 2, the tuning: the usual key, the oud tuned down** (build 2026-11-30.6; replaces the half-step rule of 30.2).
+  The whole half steps of a tuning cannot be heard (one maqam on T at d and on T-1 at d+1 are the same sounds), so they
+  are chosen: the scale fit within +-0.6 gives the fraction; of the exact ties a reading already on a usual tonic of its
+  family is kept; else the smallest k = +1, +2, +3 (the oud tuned DOWN; +2 / +3 only with 30 picks or more) that reaches a
+  usual tonic; never up. Owner's video 2: Bayati on ري -0.91 (as before); video 1: Bayati on ري -2.01 (was Bayati on
+  دو: its drone becomes ري, the tonic); pilot-song1: Bayati on صول -3.31 (was on مي); pilot-song2 Kurd on صول -0.47.
+  Exam dev: made RIGHT 86.4% (was 75.8%), any key 86.4% (83.3%), tuning 37/38 (the chromatic drill, in no maqam, is
+  left out), added 108 (98: one recording went from 0 to 108 right notes); real 81.8% / any key 81.8% (unchanged);
+  takes 61.8% (49.1%) / any key 72.7% (69.1%). Seven tunings, four dev recordings: tuning right 15/18 in range, any key
+  73.5% (67.6%). Still wrong: two Sikah fits with the wrong fraction; a recording with several key sets within reach
+  is left as heard. Tried and rejected first: the open strings, a 5% tie group, an in-scale share (decisions.md).
 - Kept from 30.1: the six extra keys in `js/notes.js` (video 1 is Bayati on دو and needs ري half-flat), movie audio
   extraction, the upload screen, required CREPE weights. Voters: pyin, harmonic template, sieve, CREPE tiny.
 - Numbers: approved charts 85.1% right (octave errors 35 -> 18); clean exact key 321/337 (30.1 had 326: its "new attack"
