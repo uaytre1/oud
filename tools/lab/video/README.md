@@ -15,6 +15,7 @@ these tools do.
 | File | What it does |
 |---|---|
 | `cards.mjs` | `node tools/lab/video/cards.mjs <examples dir> <analyzer file> <nn> ...`: one table row per recording: the analyzer's reading, picks, notes, sure share, and three plain measures of what kind of recording it is (quiet floor against the picks; pitch that holds or grows with no pick; picks with fewer than 2 new partials, the analyzer's own `peaks()`). No judgement of the notes. |
+| `low_strings.py` | `python tools/lab/video/low_strings.py <examples dir> <nn> ...`: the written notes under midi 46 (sounding pitch = key + the result's offset), counted per half step, and the three longest-ringing (fundamental or 2nd harmonic within 12 dB, up to 2 s). For the owner's question about strings 5 and 6; no tuning is guessed. |
 | `hand.py` | `python tools/lab/video/hand.py <video> <result.json> <out.json>` (numpy, ffmpeg on PATH): movement per 8x8 block of 160-pixel-wide grey frames through a pipe; the blocks that move at the sure picks are kept (the hand finds itself); one shift lines picture and sound up; a held-out check against placebo times says whether the video is usable; for usable videos, which unsure notes have a movement peak and which strong peaks have no note. The fixed rules are in its first lines. |
 
 Limits: about 30 frames a second cannot count fast tremolo; a hand out of the frame or a shaking camera makes a video
