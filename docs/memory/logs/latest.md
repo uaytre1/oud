@@ -23,6 +23,29 @@ another agent's entry; add a correction line. Keep entries short; older entries 
   id (checked with a made-up file: "Error: Command failed: ffmpeg ...", nothing written to the cache). Card unchanged.
 - Next: the gate reads the table and chooses the fix.
 
+## 2026-11-30 [claude] Gate: build 2026-11-30.6 scored on the sealed half, kept and pushed
+- Read 79f25b5 and 3fa2110 line by line (the worker's commits): accepted as written.
+- **Sealed half, run by the gate only** (old analyzer 99fd6021ab -> new 3b84b628b5): made 1888 notes RIGHT 77.7 -> 84.4%,
+  any key 82.4 -> 84.4%, octave 2.5 -> 2.5, other note 6.7 -> 2.3, missed 13.1 -> 10.7, added 96 -> 99, tuning 35/38 ->
+  36/38, in another key 2 -> 0 recordings; real 165 notes 89.1 -> 89.1%; takes 77 notes RIGHT 55.8 -> 77.9% (any key 77.9
+  both). Four held-out recordings in seven tunings (984 picks): tuning read right 4/23 -> 17/23, found in all seven
+  67.1 -> 82.6%, any key 50.2 -> 53.0%. Added rose by 3 picks against 45 fewer missed: accepted, said here plainly.
+- Gate's own checks before the push: check_docs OK, `tools/lab/offline_update_test.cjs` PASS, one browser upload
+  (pilot auto: starts 113/113, Ajam on فا as the Mac, no page errors). The worker's Slowly and browser runs are in its entry below.
+- Still wrong, seen on both halves: a recording in the Rast key set tuned 0.25-0.5 off is read as "Sikah on مي♭" at
+  almost no offset, so every name is a quarter tone off (sealed: open-rhythm v1 0/73, rast-do v1 6/32; أحب الليل copies at
+  -0.5, +0.3, +0.6). Cause, by arithmetic: the Sikah family is the Rast family under another name (Sikah on مي half-flat
+  = Rast on دو, the same seven sounds), so in the fit it can only win where Rast needs the larger offset, which is the
+  wrong case. Fix to measure next (brief 8): leave Sikah out of the fit; the name Sikah or Rast is decided later by
+  where the tune rests (song sense).
+- My mistake: the first sealed run used the wrong Node (16) and the scorer cached 86 failed analyses silently as "all
+  missed". Deleted those cache files and re-ran with Node 20. The worker's brief 7 makes a failed analysis loud and uncached.
+- Thinker round 3 judged (private ideas INDEX): the error table now (every kind of error), five-looks pick vote only if
+  the table points at chance peaks, kind-of-recording labels later on the Mac, first-minute "sure notes" measured now.
+  Round 4 asked: real recordings with known notes without the owner's ear.
+- NOT tested: his iPhone; his ear on video 1 in its new key (Bayati on ري, -2.01) and pilot-song1 (Bayati on صول).
+- Next: worker brief 7 (error table, sure-notes measure, scorer fix), then brief 8 (Sikah out of the fit, dev half).
+
 ## 2026-11-30 [claude] Uploads: the tuned-down usual-key reading (build 2026-11-30.6, not pushed)
 - Gate's decision on brief 6: keep it; its two failed lines were drawn wrong (gate's words in its own log). The exam
   now marks the chromatic half-steps drill `nokey` (in no maqam: left out of tuning, RIGHT counted in any key;

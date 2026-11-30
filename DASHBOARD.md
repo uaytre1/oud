@@ -1,7 +1,30 @@
 # Oud Coach dashboard (for the owner)
 
 One page to follow the team. Agents update it after every step, and remove what is finished.
-Last update: 2026-11-30, Codex. Release: **2026-11-30.1**.
+Last update: 2026-11-30 morning, Claude (Fable). Release: **2026-11-30.6**.
+
+## Good morning: what was made while you slept (2026-11-30)
+Live now: build **2026-11-30.6**. Open the site and tap **Tap to update**.
+
+**Made**
+1. **The upload reads the key right.** A recording is written in the usual key of its maqam, as if the oud were tuned down. On recordings the fix never saw: made songs 78 -> 84 notes right in 100, your own takes 56 -> 78, real players 89 (same). Your video 1 is now Bayati on ري, like video 2.
+2. **A test that cannot be passed by tricks** (the exam): exact note names, notes added, notes missed. Half of it is locked away and only I open it, to check a finished change. Three fake analyzers that cheat were tried on it; it caught all three.
+3. **Your plucks in Listen sound played, not cut**: smooth joins, a stricter bank (62 plucks), no crackle on loud songs.
+4. **Record my oud -> Only what we need** asks for the weak spots and four short test phrases (about 7 minutes).
+5. **The team works as you asked**: an Opus worker builds, a thinker gives ideas every hour and a half, I read every line and decide. The rules are written down. Four rounds of ideas so far.
+6. Your Downloads are in five folders. Nothing was deleted.
+
+**Tried, measured, thrown away**: reading the tuning from the open strings, and two other ways of reading the key.
+
+**Still wrong (honest)**: about 1 note in 6 is wrong or missed on the made songs. A song in Rast on an oud a quarter tone off gets every name a quarter tone wrong (cause found, fix is next). Video 2, seconds 7 to 11.
+
+**Waits for your ear** (nothing here was decided without you)
+- [ ] Video 1 in its new key: two short samples, "video1-original" and "video1-new" (sent in the chat).
+- [ ] Listen in the app: do your plucks sound played now? Is a loud song clean?
+- [ ] Video 2, seconds 7 to 11: three versions, pick the right one.
+- [ ] Record my oud -> Only what we need, when you have 7 minutes.
+
+**Running now**: a table of every wrong note by kind (so the next fix is chosen by numbers), then missed picks, then note names.
 
 The current focus is reliable upload notes and repeat counts. Clearer controls and a guided first minute follow.
 Personal development tools stay available. Public launch ideas are saved in the team's private planning folder.
