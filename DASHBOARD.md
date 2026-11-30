@@ -21,24 +21,29 @@ Live now: build **2026-11-30.7**. Open the site and tap **Tap to update**.
 - حب من تحب "chart" against "heard": both sound right, heard sounds a bit better. So the upload keeps the low open strings the player picks. No change needed; the exam will stop counting them as wrong.
 - The recordings sound much better.
 - Work on whatever makes the app better: features, design, screens. List it here, short.
+- Notes right 90% or more comes first; the rest of the app after. More Fable minds and one more Opus builder are allowed. Listening happens in the chat.
 
-**Waits for you** (no hurry)
-- [ ] Record my oud -> Only what we need (7 minutes).
-- [ ] Listen in the app: do your plucks sound played? Is a loud song clean?
-- [ ] Upload video 1 again: it is now written in ري. Are these the notes you would play?
-- [ ] Video 2, seconds 7 to 11: three versions, pick the right one.
+**Waits for you** (no hurry; listening is in the chat, not in the app)
+- [ ] Video 2, seconds 5 to 13: "recording" against "notes" in the chat. Where is a note wrong?
+- [ ] Video 1, first 20 seconds: the same pair. Are the deep string-6 notes right?
+- [ ] Record my oud -> Only what we need (about 8 minutes), after build .8 is live. The only thing that needs the app.
 
 **Being built now**
 - The exam's answer times repaired, six late plucks in the app trimmed (build .8), three more known-note phrases in Record my oud.
 
-**Next, in this order**
-1. Notes outside the maqam (today they cannot be named).
-2. Missed picks (about 8 in 100).
-3. A "check these notes" screen: the unsure notes, one tap each.
-4. A clearer result screen after an upload: how many notes are sure, how many to check.
-5. Which of your 36 videos is which song, and which are clean, singing or drums.
-6. Test only: notes from recordings with singing or drums. Clean recordings must not change.
-7. A design review of the upload and song screens on a phone.
+**Goal: 90 notes right in 100 or more, then the rest of the app**
+1. Count right first: the repaired exam (being built).
+2. The same note picked again while it rings (most of the real misses).
+3. Notes outside the maqam (today they cannot be named).
+4. The note still ringing read instead of the new one.
+A second Fable mind (the critic) is reading the whole analyzer for faults now.
+
+**After that**
+1. A "check these notes" screen: the unsure notes, one tap each.
+2. A clearer result screen after an upload: how many notes are sure, how many to check.
+3. Which of your 36 videos is which song, and which are clean, singing or drums.
+4. Test only: notes from recordings with singing or drums. Clean recordings must not change.
+5. A design review of the upload and song screens on a phone, by a critic agent.
 
 The current focus is reliable upload notes and repeat counts. Clearer controls and a guided first minute follow.
 Personal development tools stay available. Public launch ideas are saved in the team's private planning folder.

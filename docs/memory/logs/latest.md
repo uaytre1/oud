@@ -7,6 +7,17 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-30 [claude] Owner: 90% first, listening in the chat; a critic session started
+- Owner: notes right "90% plus" before anything else in the app; more Fable sessions and one more Opus builder allowed
+  (same rules: Fable high, lowest usage, read, think, answer); "i want to listen here not in the app".
+- Started a second Fable mind, the critic (read-only): reads all of `js/upload-analyze.js` once and lists concrete
+  faults tied to lines, ranked by notes won; writes to the private ideas folder, status "new", the gate judges.
+- Not started: a second builder. One file (`js/upload-analyze.js`) and one 8 GB Mac: two builders would wait on each
+  other's exam runs and quiet-machine tests. Revisit when work on other files begins.
+- Sent in chat (notes alone, his plucks, at the player's pitch, with the recording clip): video 2 seconds 5-13, video 1
+  first 20 s. Dashboard: the listening items are chat files now; the order to 90% is listed.
+- Next: brief 9's report, new baselines, then the re-pick detector and names outside the maqam, judged with the critic's list.
+
 ## 2026-11-30 [claude] Owner's ear: the bass strings stay; wider task
 - Owner on hob-min-tihib-recording / -chart / -heard: "both sound right", "heard kind of sounds better", "the recordings
   from hearing much better". Decision in `docs/memory/core/decisions.md`: the low open strings picked under the tune
