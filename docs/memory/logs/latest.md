@@ -7,6 +7,31 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-30 [claude] Gate: how real players ring (measured); why names part ways on real sound (the thinker's four prints)
+- Owner: upload 2 "sounds wrong"; make the ring "better and more natural ... the normal ring not room ... look at the
+  videos of the real players and find out what i mean". Measured on the same note times, recording against render
+  (uploads 2, 3, 5): the sound just before a new pick is 0 to -4 dB under the sound after it in the recordings, -6 dB
+  in every render: the players' sound stays up between picks, ours drops. The fall of a note in 0.2 s: recordings 4.4
+  and under 0 (it does not fall: phone and video-app levelling), render 5.6-6.5. The pick's spike over the note's body
+  is the same (10 dB): the attack is not the fault. The 140 ms same-string fade changes none of these numbers.
+  Two things close the gap: the open strings answering every note (six tuned feedback combs, 14 dB under: fall in
+  0.2 s 5.6 -> 4.4 on upload 3, the recording's own value) and a gentle levelling (2.5:1 over -30 dB, 0.35 s release:
+  "under" -6.5 -> -4.5). Sent for his ear: upload-3 and upload-5 as ring-1 (the ring he heard), ring-2 (with the open
+  strings), ring-3 (with levelling too); no room in any. His answer fixes the app's recipe.
+- Upload 2: the recording's sound does not fall at all between notes (0.6 dB up over 0.4 s in its gaps): it does not
+  look like one oud alone, or it is heavily processed; its reading is not to be trusted. To the noisy pile unless he says otherwise.
+- Thinker round 10 (names), judged; its prints 1, 2, 5, 6 run at once on stored results of 17 new real recordings:
+  the witness sieve names another note than the written one in 34.7% of notes; by gap to the next pick 59% (under 80
+  ms), 42%, 29%, 33% (over 300 ms); its name is the next written note in 6%, the previous in 7%; by distance the
+  largest case is 12 half steps BELOW the written name (528 of about 2540), then -19 (151), -7 (121), +12 (116); four
+  recordings are at 66-79% as a whole, the rest at 4-33%. So on real sound the first suspect is the octave (the
+  octave rule lifted 1517 notes over 233 cached results), then whole recordings that are read wrong, then speed.
+- Brief 11's order is now: octave guards (with a print of the lifts on the real dev recordings), the key-shift guard,
+  the playback sound (recipe open until he answers), accents.
+- Owner also asked: teach it on real recordings; and does it understand the flow of the song. Answered: song sense is
+  designed, not built; teaching on real sound is possible with planted notes of known names (thousands of exact
+  answers inside real recordings), which is also the exam for names.
+
 ## 2026-11-30 [claude] Owner: ring-room chosen for all playback; no loosening of "sure", the names must get better
 - Owner on upload 3's three sounds: ring-room is the closest; apply it to the website, the upload and every sample.
   Samples of uploads 2, 4, 5 and 6 sent in ring-room and ring. Decision recorded.
