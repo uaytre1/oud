@@ -37,5 +37,7 @@ tuning; octave; other; missed; added), from the repo root with Support/Tools/pyt
 
 | `level_measure.py` | Which level measure reads a stroke's loudness right: six candidates against each note's own voice taken from the renderer (exact truth), chosen on three twins and tested once on three more and the tremolo files. |
 
+| `fast_check.py`, `fast_check_exam.mjs` | The fast real check: `python tools/lab/proof/fast_check.py <analyzer dir or commit> --before <dir or commit>`: one small table (planted-in-real copies, the exam's working-half real recording and takes, the five sample recordings, the ringing test) against the analyzer before; readings cached by analyzer hash; the analyses run inside one machine-lock turn, 4 at a time. |
+
 Heavy jobs go through `tools/lab/machine_lock.sh heavy ...`, one recording or copy per call (the shared Mac).
 Python with numpy, librosa and scikit-learn (Support/Tools/python-oud).
