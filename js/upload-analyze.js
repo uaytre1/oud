@@ -540,7 +540,7 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
   const t0 = Date.now();
   progress(0.02, 'Finding the picks');
   const { env } = envelopes(y);
-  const ts = noteStarts(env, 0, y.length / SR);
+  let ts = noteStarts(env, 0, y.length / SR);
   if (!ts.length) throw new Error('No oud picks found in this recording.');
   progress(0.15, 'Listening to the pitch');
   const py = pyin(y, { fmin: 60, fmax: 900, sr: SR, frame: 2048, hop: 256 });
@@ -552,7 +552,7 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
   const S = templateScores(y, ts, km, off);
   // third voter (the browser has no CREPE / PESTO): Three Witnesses' harmonic sieve on the new partials at the pick
   const A = new WAudio(y32, off);
-  const names = ts.map((t, i) => {
+  let names = ts.map((t, i) => {
     const row = S[i], mu = row.reduce((a, b) => a + b, 0) / row.length, sd = Math.sqrt(row.reduce((a, b) => a + (b - mu) ** 2, 0) / row.length);
     const Z = row.map((v) => (v - mu) / (sd + 1e-9)), votes = new Array(km.length).fill(0), who = {};
     let tz = 0; Z.forEach((z, j) => { if (z > Z[tz]) tz = j; }); votes[tz]++; who.template = km[tz];
@@ -571,6 +571,18 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
     let b = 0; votes.forEach((v, j) => { if (v + 0.01 * Z[j] > votes[b] + 0.01 * Z[b]) b = j; });
     return { name: keys[b][0], midi: km[b], agree: votes[b] / nv, who };
   });
+  // One stroke written twice (2026-11-30, the owner heard "two notes fast, the first is wrong"): two neighbouring picks
+  // under 50 ms apart with the same name are one stroke (no player strikes one course that fast; real tremolo is 60 ms
+  // and more), so the weaker goes: the lower peak of the complex onset envelope within 2 frames of the pick. Two
+  // different names that close (a bass with a melody note) stay. Tuning and maqam were read before this.
+  const strength = (t) => { const c = env.complex, i = Math.round(t * FPS); let m = 0; for (let j = Math.max(0, i - 2); j <= Math.min(c.length - 1, i + 2); j++) m = Math.max(m, c[j]); return m; };
+  const keep = ts.map(() => true);
+  for (let i = 1, j = 0; i < ts.length; i++) {
+    if (ts[i] - ts[j] < 0.05 && Math.abs(names[i].midi - names[j].midi) <= 0.3) { if (strength(ts[i]) > strength(ts[j])) { keep[j] = false; j = i; } else keep[i] = false; }
+    else j = i;
+  }
+  let merged = keep.filter((k) => !k).length;
+  ts = ts.filter((_, i) => keep[i]); names = names.filter((_, i) => keep[i]);
   // to the app's keys (import_to_song.py key_of: the nearest key within 0.3 half step, in PREF order)
   const keyOf = (m) => { let best = null; for (const k of PREF) if (appKeys[k] && Math.abs(appKeys[k].midi - m) <= 0.3 && (!best || Math.abs(appKeys[k].midi - m) < Math.abs(appKeys[best].midi - m))) best = k; return best; };
   const D = ts.map((t, i) => ({ t, key: keyOf(names[i].midi), agree: names[i].agree })).filter((d) => d.key);
@@ -583,7 +595,7 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
   wn.forEach((n, i) => { const c = new Map(); wn.forEach((m, j) => { if (j !== i) c.set(m.key, m.midi); }); n.cand = [...c].map(([key, midi]) => ({ key, midi })).sort((a, b) => a.midi - b.midi || (a.key < b.key ? -1 : 1)); });
   const W = witnesses(A, wn, (f) => progress(0.6 + 0.38 * f, 'Checking each note (Three Witnesses)'));
   const same = (a, b) => a && b && Math.abs(appKeys[a].midi - appKeys[b].midi) <= 0.3;
-  const notes = []; let line = 1, inline = 0, lastMain = null, confirmed = 0, low = 0, lifted = 0;
+  const notes = [], at = []; let line = 1, inline = 0, lastMain = null, confirmed = 0, low = 0, lifted = 0;
   D.forEach((d, i) => {
     const t = Math.round((d.t - first) * 1000) / 1000, w = W[i];
     // Octave (fable-method.md section 4 step 4: "keep the octave the pick itself adds"). A bass name (under re, 50)
@@ -599,13 +611,17 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
     if (i && inline >= 5 && (d.t - D[i - 1].t >= 0.45 || inline >= 14)) { line++; inline = 0; }
     const flag = ok && lastMain === d.key ? 'r' : ok ? '' : 'g';
     if (ok) lastMain = d.key;
-    notes.push(flag ? [t, d.key, line, flag] : [t, d.key, line]); inline++;
+    notes.push(flag ? [t, d.key, line, flag] : [t, d.key, line]); at.push(d.t); inline++;
   });
+  // the same check on the written names: the octave rule can lift a note to its neighbour's name (2 in the six uploads)
+  for (let i = notes.length - 1; i > 0; i--) {
+    if (notes[i][1] === notes[i - 1][1] && at[i] - at[i - 1] < 0.05) { const k = strength(at[i]) > strength(at[i - 1]) ? i - 1 : i; notes.splice(k, 1); at.splice(k, 1); W.splice(k, 1); merged++; }   // witnesses stay one per note
+  }
   progress(1, 'Done');
   return {
     notes, start: Math.round(first * 1000) / 1000, offset: off, maqam: `${win.fam} on ${SOLFA[win.tonic]}`, shift: T.shift,
     maqamFamily: win.fam, tonic: SOLFA[win.tonic], fits: fits.slice(0, 4).map((f) => [`${f.fam} on ${SOLFA[f.tonic]}`, +f.cost.toFixed(3)]),
-    votes: names.map((n) => n.who), crepeFrames: ccache.size, picks: ts.length, dropped: ts.length - D.length, droppedAt, lifted, confirmed, lowHeardOnly: low, witnesses: W, end: notes[notes.length - 1][0] + 1,
+    votes: names.map((n) => n.who), crepeFrames: ccache.size, picks: ts.length, merged, dropped: ts.length - D.length, droppedAt, lifted, confirmed, lowHeardOnly: low, witnesses: W, end: notes[notes.length - 1][0] + 1,
     seconds: (Date.now() - t0) / 1000,
   };
 }

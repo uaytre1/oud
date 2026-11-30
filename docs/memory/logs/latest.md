@@ -7,6 +7,18 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-01 [claude] Build 2026-11-30.13: one stroke is never written twice (the doubles fix)
+- `js/upload-analyze.js`: after naming, two neighbouring picks under 50 ms apart with the same name keep only the
+  stronger (complex onset peak within 2 frames); the same check on the written names after the octave rule (it can
+  lift a note to its neighbour's name). Picks, tuning and maqam are read before; witnesses on the cleaned list. Build
+  .13 (app.js, sw.js, version.json).
+- Tested: six uploads, same-name pairs under 50 ms 25 -> 0 (today's analyzer re-run on the same audio); tremolos
+  identical 12/12; made dev 0 of 2468 true strokes lost; dev exam made 94.0 / real 82.8 / takes 61.8 (unchanged);
+  the kept (stronger) pick is the later in 23 of 25 and sits on the pulse as well as the best choice; offline update
+  PASS. Different-name pairs under 50 ms stay: 10 on the uploads, 163 in the library. Example 31: no pair, unchanged.
+- Running at commit time: the 52 library recordings with a double today (expected 0 left), the after samples.
+- NOT tested: his iPhone.
+
 ## 2026-12-01 [claude] The exam's strict score (lead's job 2; lab tool only)
 - `tools/lab/exam/score.mjs` compare(): strict = right / (true + added) for parts with complete truth, the fault counts
   per 100 true notes (named as the note before, added, missed, written twice, octave, other), right at 30 ms, and key

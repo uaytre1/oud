@@ -38,6 +38,11 @@ computer generated out of the plucks library and it saves it in users songs"; "i
 - Numbers: approved charts 85.1% right (octave errors 35 -> 18); clean exact key 321/337 (30.1 had 326: its "new attack"
   check fixed 4 notes of Four fingers, not ported yet); videos gate 95% / 92%; in Chromium both MP4s import (192 and
   263 notes), pilots 100 / 98.9 / 99.7% starts; Slowly on the song made from video 2: 71/71 x3.
+- **Since build 2026-11-30.13, one stroke is never written twice** (the owner heard upload 4 "two notes fast, the first
+  is wrong"): two neighbouring picks under 50 ms apart with the same name are one stroke; the weaker (lower complex onset
+  peak) goes, and the same check runs again on the written names after the octave rule. Different names stay (a bass
+  under a melody note). Six uploads: same-name pairs under 50 ms 25 -> 0; tremolo tests and made dev identical (no true
+  stroke lost); dev exam 94.0 / 82.8 / 61.8 unchanged.
 - **How changes are judged from now on:** `tools/lab/exam/README.md` (exact names, added and missed counted, a sealed
   half). Not the gate, not "same as the Mac".
 - Comparison data, samples and scripts (private): Support/State/review/2026-11-30-claude-compare/Findings.md.
