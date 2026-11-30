@@ -1,5 +1,5 @@
 {
- "updated": "2026-11-30T17:14:54+03:00",
+ "updated": "2026-11-30T17:16:01+03:00",
  "build": "2026-11-30.12",
  "headline": "Reading notes right on real players is the work now. The sound you chose is live.",
  "sub": "Build .12 is live. Nothing goes live unread.",
@@ -291,6 +291,11 @@
    "title": "The app tests itself on your iPhone",
    "state": "later",
    "note": "30 seconds, no playing needed."
+  },
+  {
+   "title": "The three old songs in the new sound",
+   "state": "later",
+   "note": "Their 'My oud' files were made the old way. I send a before and after and change nothing until you say yes."
   },
   {
    "title": "Ring 2 on the website",
