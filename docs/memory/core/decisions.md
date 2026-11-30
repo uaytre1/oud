@@ -21,6 +21,12 @@ Don't reopen a line without new evidence; if you do, add a new dated line below 
   exactly Rast's moved by a quarter tone (checked for all families and tonics: no other pair), so it could only win
   where Rast needs the larger offset and every name came out a quarter tone off. Such a tune is called Rast until song
   sense decides by where it rests. Exam dev: made RIGHT 86.4 -> 87.5%, tuning 38/38, nothing else changed.
+- 2026-11-30 (later, replaces the room of the line below): **the sound is "ring 2": notes ring under each other and the
+  oud's open strings answer every note; no room, no levelling.** Owner on ring-1 / ring-2 / ring-3 of uploads 3 and
+  5: "ring 2 sound much smoother than first ... in ring 3 there is static noise behind it, slight but annoying, even 2
+  its more subtle, two sounds best"; and for later: "build something that makes the oud sound natural and rendering
+  will be smooth as if someone is playing". Measured first on real players: their sound stays up between picks (0 to
+  -4 dB against -6 in our render); the open strings close most of that; the levelling raised the hiss.
 - 2026-11-30: **His plucks play with "ring-room": notes ring under each other and there is a small room.** Owner, on
   three renders of the same notes: "ring room sounds the closest to the video, i think the oud has this kind of echo
   to it ... i want you from now on to apply this ring to the website and the upload, and the samples you make".

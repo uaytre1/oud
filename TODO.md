@@ -286,6 +286,47 @@ timing once the owner sends a video of someone playing it.
    the strict Mirror gate and listen against the same source.
 
 ## 2. Create a song from an uploaded recording (owner, 2026-11-29: wants it as a feature; pilot v2 works on Mac, see the log 2026-11-29)
+### The plan (owner, 2026-11-30 afternoon; gate: Claude Fable) (claimed: claude 2026-11-30)
+His words: "build both ... now we have two extra systems right? the one that proves notes are real, and this flow
+thing"; "teach it on real recording also teach it to identify the songs better and be more sure"; "fix the agreement
+or the sureness of this still strict system"; "build something that makes the oud sound natural and rendering will
+be smooth as if someone is playing"; "record these and make them into a plan and initiate it". Sound only (no hand in
+the picture), no guessing, no loosening of "sure", the site's existing songs untouched. Goal: an uploaded video
+becomes the exact notes the player plays, about 95 in 100, and the computer version sounds played.
+
+**A. Names (the strict system agrees more because it is right more).** First builder, `js/upload-analyze.js`, one
+change at a time, each kept only on the exam (dev, then the gate's sealed run):
+1. Build .10: سي half-flat and high مي half-flat can be written (kept on dev: missed 1.9 -> 0.3%).
+2. The octave rule's two guards (41 of 45 lifts wrong on made; on real the readers' largest disagreement is an octave).
+3. The sieve's comb floats to the player's hand (the critic: fit each candidate's pitch within 35 cents, then score).
+4. The key-shift guard (two takes moved on a tie of 0.001).
+5. Names outside the maqam (the lean), judged on planted names.
+6. The bright band (read the name above 1.5 kHz where old notes have gone quiet), after its one-hour print.
+
+**B. Proof that a written note is real (Roll call, `docs/memory/songs-and-audio/roll-call.md`).** Second builder, Mac
+first, Python, new files only:
+1. The planted exam: real strokes of known name and time planted into real recordings (his videos and uploads),
+   with speed twins and an exam of the exam on made sound. This is also the "teach it on real recordings" material.
+2. The stroke's signature with its pass marks (tests A to E).
+3. Missed strokes from single-detector candidates judged by the signature. (The pulse was built and failed every
+   pass mark on 2026-11-30: dropped.)
+4. Teaching: fit how the readers are combined on planted names from many real recordings, tested on recordings held
+   out; kept only if the exam and the held-out planted score both go up.
+5. What is proven is ported into the app.
+
+**C. Flow of the song (`docs/memory/songs-and-audio/song-sense.md`).** After B1, same builder:
+1. Name that song: an upload is matched to the app's songs and to his other recordings by its tune (steps and
+   long-short pattern, any key); the catalogue of his 42 recordings comes out of it.
+2. The role scorer (main, repeat, decoration, accompaniment), then roles from the maqam's ladder of rest.
+
+**D. The sound.** His choice on 2026-11-30: "ring 2" (notes ring under each other and the open strings answer every
+note; no room, no levelling; the levelling added a hiss he heard, and ring 2 has a faint one to remove). First
+builder puts it into `js/plucks.js` and the reference renderer after A2, with accents. Later, after A to C: more work
+on a natural oud.
+
+**E. Truth.** The made exam (sealed half by the gate only), the planted exam, his Record my oud phrases when he
+records, and his ear on notes-alone samples in the chat. "Check my phone" for the first iPhone numbers.
+
 **Owner: Claude (Fable) from 2026-11-30 (claimed: claude 2026-11-30).** Plan the owner agreed to, in order: (1) the exam (`tools/lab/exam/README.md`), built; (2) more right notes, one change at a time, each kept only if the exam's dev half goes up: pitch from the new sound at the pick (30.1's attack check fixed 4 notes of Four fingers), bass and melody picked together, a phrase check for lone jumps, soft missed picks only when all three witnesses agree, maqam and tuning tested on the made exam; (3) a stricter pluck bank and a Record my oud update so he can re-record weak positions easily, results sent by ntfy; (4) tremolo, parked (he is not sure of the approach); (5) a short "check these notes" screen for unsure notes. Target: 90%+ then 95% right on clean solo recordings.
 Owner 2026-11-30 on the samples: smooth joins yes; the player's-loudness version no ("more muted"); unsure notes are real notes and stay. (9) **Song sense** (`docs/memory/songs-and-audio/song-sense.md`): understand what makes it the song (main notes, decorations, phrases), so roles do not depend on his ear; design done, an Opus worker builds it under Fable's review. (10) The exam's real part leans on the app's charts, which he calls decent, not perfect: the made recordings stay the main measure, and his Record my oud test phrases become the real-playing answer key when he records them.
 Added by the owner 2026-11-30: (6) played, not cut: how the plucks are joined (`tools/lab/oud/render_import2.py` samples sent; then `js/plucks.js`); study how real players' notes overlap; (7) strings 5 and 6 depend on the player's tuning; (8) video 2 seconds 7-11 still sounds wrong to him: see upload-in-app.md, waits for his ear on three variants. First exam score: the key and tuning reading is the first fix (made 76.9%, real 83.8%, takes 49.1% right).

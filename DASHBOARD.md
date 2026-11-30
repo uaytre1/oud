@@ -28,17 +28,19 @@ Live now: build **2026-11-30.9**. Open the site and tap **Tap to update**.
 - Your six new uploads: 5 good, 3 good when slow and wrong when fast, 4 lacks feeling, 6 bad. The generated sound is blunt: it lacks the ring over the next note and the echo. No guessing. Raise "sure" to 80%.
 - Ring-room is the sound: notes ring under each other, with a little room. Use it on the website, the upload and every sample.
 - Do not raise "sure" the easy way. The names have to get better.
+- Ring 2 sounds best (ring 3 has a hiss). Build both systems (proof of real notes, flow of the song), teach it on real recordings, make the oud sound natural.
 - Accents sound more natural than every note equally loud. Build a system that proves which notes are real, and judge it on other videos.
 - Notes right 90% or more comes first; the rest of the app after. More Fable minds and one more Opus builder are allowed. Listening happens in the chat.
 
 **Waits for you** (no hurry; listening is in the chat, not in the app)
 - [ ] Record my oud -> Only what we need: ready now (build .9 accepts your traditional tuning, ري · صول). About 8 minutes, 12 short test phrases. Skip the tremolo one if it is hard.
 
-**Being built now**
-- Picks that are found and then thrown away (about 3 in 100), and six cheap checks before any bigger change.
-- 13 of your other videos as new examples, and a test: can the right hand in the picture prove where the strokes are? (second builder)
-- **Roll call**, the system that proves which notes are real: designed (docs/memory/songs-and-audio/roll-call.md). Two questions for every note: was a string struck, and what is its name. Step 1 is being built on the Mac. First finding: most unsure notes look like real strokes with a doubtful name.
-- Next for the first builder: the octave rule lifted 45 notes and 41 were wrong (fix found), the key moved on too little evidence in two of your takes (guard), accents in the app.
+**The plan (you asked for it; full text in TODO.md)**
+- **A. Names.** The strict system agrees more because it is right more: سي half-flat can be written (build .10), the octave fix, the readers follow the player's own finger pitch, a guard on moving the key, notes outside the maqam. First builder.
+- **B. Proof that a note is real** (Roll call). First its exam: real strokes of known name planted into real recordings. That is also how it is taught on real recordings. Second builder.
+- **C. Flow of the song.** Name that song (which of your recordings is which song), then main notes, repeats and decorations. After B's exam.
+- **D. The sound.** "Ring 2": notes ring under each other and the open strings answer. Into the app, with accents, hiss removed. Later: a more natural oud.
+- Tried today and dropped: counting tremolo strokes on the hand's even swing. It failed every test.
 
 **Goal: 90 notes right in 100 or more, then the rest of the app**
 1. Count right first: done. With the exam repaired, made songs read 92 in 100 on the half we work with (the locked half comes next).

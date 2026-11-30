@@ -7,6 +7,24 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-11-30 [claude] Gate: the plan written and started; ring 2 chosen; the pulse failed its tests and is dropped
+- Owner: build both extra systems (the proof of real notes and the flow of the song), teach it on real recordings and
+  to identify songs, fix the strict system's agreement, record it as a plan and start it; "ring 2 ... two sounds
+  best", ring 3 has a hiss, ring 2 a faint one; later, more work on a natural oud. The plan is in `TODO.md` ("The plan
+  (owner, 2026-11-30 afternoon)"): A names (first builder), B Roll call with the planted exam first (second builder),
+  C flow (name that song, then roles), D the sound (ring 2, accents), E truth.
+- Second builder's test G (the pulse; cb5e2f1, private pulse.md): fails every pass mark, reported plainly: planted
+  tremolos found 39.2% (22.0% with jitter), the made tremolo drill 45-52% of true strokes with 28-61 added, runs found
+  in all 18 slow recordings (pass mark zero). Cause: ordinary playing repeats evenly too, and a run's relative bar
+  turns ringing into strokes. Dropped; missed strokes go to Roll call's single-detector candidates. Its example
+  cards (with the low strings struck per recording) and the stopped hand tool are committed (ada8415, 8919f35).
+- The critic's third file (names): seven reasons from the code why the vote and the witness sieve part ways on real
+  sound (first: the 15-cent comb against a real hand), one change (the comb floats to the hand: plan A3), and a
+  planted test as hard as real notes (plan B1, merged with the thinker's).
+- A quiet window was arranged for build .10's Slowly runs (the second builder holds heavy jobs behind a check).
+- Started: the second builder on B1 (the planted exam, with an exam of the exam on made sound and a third of the
+  recordings held out); the first builder on A2, A3, A4, then D (ring 2 with a hiss check, then accents).
+
 ## 2026-11-30 [claude] Gate: how real players ring (measured); why names part ways on real sound (the thinker's four prints)
 - Owner: upload 2 "sounds wrong"; make the ring "better and more natural ... the normal ring not room ... look at the
   videos of the real players and find out what i mean". Measured on the same note times, recording against render
