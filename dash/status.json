@@ -1,19 +1,9 @@
 {
- "updated": "2026-11-30T13:44:37+03:00",
+ "updated": "2026-11-30T14:01:21+03:00",
  "build": "2026-11-30.9",
  "headline": "Finding out exactly why real videos come out less right than our test songs.",
  "sub": "Two builders are working, two thinkers are arguing it out, and nothing goes live until it is checked on recordings the fix never saw.",
- "needs_you": [
-  {
-   "id": "ratings",
-   "what": "Keep the team's ratings on this page?",
-   "why": "This page is public and its data sits in the project files, so a builder could come across its own score. They are not told it exists, and a score does not change how they work; my briefs do. If you want them unseen, I send them to you privately only.",
-   "options": [
-    "Keep them here",
-    "Private only"
-   ]
-  }
- ],
+ "needs_you": [],
  "now": [
   {
    "who": "First builder",
@@ -37,6 +27,12 @@
   }
  ],
  "changed": [
+  {
+   "t": "14:01",
+   "at": "2026-11-30T14:01:21+03:00",
+   "title": "Ratings stay on this page",
+   "note": "You asked what I think: it is fine. The builders are not pointed at them."
+  },
   {
    "t": "13:43",
    "at": "2026-11-30T13:43:37+03:00",
@@ -78,12 +74,6 @@
    "at": "2026-11-30T13:16:00+03:00",
    "title": "The plan is fixed",
    "note": "All four gave their view. First find the cause, then cure it."
-  },
-  {
-   "t": "13:05",
-   "at": "2026-11-30T13:05:00+03:00",
-   "title": "Ring 2 is the sound",
-   "note": "Notes ring under each other and the open strings answer."
   }
  ],
  "next": [
