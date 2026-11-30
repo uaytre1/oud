@@ -30,11 +30,6 @@
    "what": "Review, the sealed tests, and you. Fewer messages from now on"
   },
   {
-   "who": "The fresh thinker",
-   "state": "idle",
-   "what": "Its naming change passed its first marks"
-  },
-  {
    "who": "First builder",
    "state": "working",
    "what": "The full exam for the two changes; reports to the lead thinker"
@@ -48,16 +43,6 @@
    "who": "The critic",
    "state": "idle",
    "what": "Critiqued the gate, hard and fair"
-  },
-  {
-   "who": "The thinker",
-   "state": "thinking",
-   "what": "Critiquing the gate: what you asked for that is still not delivered"
-  },
-  {
-   "who": "A new temporary thinker",
-   "state": "idle",
-   "what": "Stopped when usage ran out; not restarted yet"
   },
   {
    "who": "The lead thinker",
@@ -219,7 +204,7 @@
    "who": "The thinker",
    "score": 3.0,
    "why": "Lowest hit rate today: four of its designs failed their tests. Its best gift was test material (your pluck tails), and it now gives honest odds.",
-   "role": "Fable, brings new ideas"
+   "role": "Removed 22:30 (your decision)"
   },
   {
    "who": "Second builder",
@@ -234,10 +219,10 @@
    "role": "Fable, decides and checks"
   },
   {
-   "who": "The fresh thinker",
+   "who": "The lead thinker",
    "score": 4.0,
    "why": "Withdrew its own idea on the numbers and came back with a naming change that beats ours on its prototype",
-   "role": "Fable: a new mind on the hardest problem"
+   "role": "Fable: guides the builders by thinking and writing; runs no tests"
   }
  ],
  "team_note": "Rated by the gate from what each one delivered today, not from mood. Tell me if you see it differently and I change it.",
