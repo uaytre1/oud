@@ -1,8 +1,8 @@
 {
- "updated": "2026-12-01T01:36:08+03:00",
- "build": "2026-11-30.16",
- "headline": "Build .15 is live: each stroke at its own strength, held within safe limits. The naming fix is left out for now.",
- "sub": "Three small builds today. Samples are held until a result is hard to be wrong. Checked at 01:30.",
+ "updated": "2026-12-01T15:43:31+03:00",
+ "build": "2026-11-30.18",
+ "headline": "Build .18 is live: a note is now named from the sound its own pick adds, not from the note still ringing.",
+ "sub": "Named right on planted real notes: 53 to 63 in 100. It missed two narrow marks by one note each; shipped with that said. Checked at 15:43.",
  "needs_you": [
   {
    "id": "listen2",
@@ -52,6 +52,18 @@
  ],
  "changed": [
   {
+   "t": "15:43",
+   "at": "2026-12-01T15:43:31+03:00",
+   "title": "Nine hours lost overnight",
+   "note": "Work stopped at 06:08 when usage ran out and nobody was set to wake the team when it came back. A wake-up at every usage reset is being added."
+  },
+  {
+   "t": "15:43",
+   "at": "2026-12-01T15:43:31+03:00",
+   "title": "Build .18: the naming fix",
+   "note": "Your first fault. On your plucks planted in real recordings: named right 53.4 to 63.3 in 100; named as the note before 9.8 to 3.0. Two narrow misses: one more planted note missed, and one note fewer right on the exam's real players (82.3, was 82.8). Your takes went up (61.8 to 65.5)."
+  },
+  {
    "t": "01:30",
    "at": "2026-12-01T01:30:57+03:00",
    "title": "Build .15: loudness within limits",
@@ -86,18 +98,6 @@
    "at": "2026-11-30T22:18:06+03:00",
    "title": "The team changed, as you said",
    "note": "The fresh thinker now leads the builders by thinking and writing only; builders test for it and report to it. The old thinker is removed. I keep review, the sealed tests and pushing."
-  },
-  {
-   "t": "22:11",
-   "at": "2026-11-30T22:11:38+03:00",
-   "title": "Plain ringing is not what adds notes",
-   "note": "Your 62 plucks, each struck once and left to ring: the app writes 0 notes nobody played, today and with the partial fix. So the false repeats on real uploads come from something real recordings have and your clean plucks do not. Five suspects are being tested one at a time: hiss, the phone's leveller, the room, a wobbling left hand, a thin file."
-  },
-  {
-   "t": "22:07",
-   "at": "2026-11-30T22:07:15+03:00",
-   "title": "A test for added notes on a real oud",
-   "note": "Your own 62 plucks, each struck once and left to ring: any second note the app writes there is a note nobody played. Exact truth on real sound, no ear needed."
   }
  ],
  "next": [
