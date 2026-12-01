@@ -215,6 +215,9 @@ export function buildTestPlan(strings) {
   add(5, 'Same string again', 'again_s4', `${s4.ar} ×4`, 'S4·open', 'Slowly. Let each ring into the next.', x(keyFor(s4.midi), 4), x(4, 4), 4);
   add(5, 'Same string again', 'again_s2', `${s2.ar} ×4`, 'S2·open', 'Slowly. Let each ring into the next.', x(keyFor(s2.midi), 4), x(2, 4), 4);
   add(5, 'Same string again', 'octave_s2f1', `${nameOf(s2.midi + 2).ar} ×4`, 'S2·F1', 'Slowly. One octave above S4.', x(keyFor(s2.midi + 2), 4), x(2, 4), 4);
+  // the pair an octave rule must part (lead, 05:30): a true upper note OVER a ringing low string
+  add(5, 'Same string again', 'upper_over_s4', `${s4.ar} once, then ${nameOf(s2.midi + 2).ar} ×4`, 'S4·open, then S2·F1', 'Pluck S4 once. While it rings, S2·F1 4 times.',
+    [keyFor(s4.midi), ...x(keyFor(s2.midi + 2), 4)], [4, 2, 2, 2, 2], 5);
   add(5, 'Same string again', 'octave_s1f1', `${nameOf(s1.midi + 2).ar} ×4`, 'S1·F1', 'Slowly. One octave above S3.', x(keyFor(s1.midi + 2), 4), x(1, 4), 4);
   add(6, 'Bass under the tune', 'bass_together', `${s4.ar} + ${nameOf(s2.midi + 2).ar} ×4`, 'S4·open with S2·F1', 'Pluck both together, 4 times, slowly.',
     x(`${keyFor(s4.midi)}+${keyFor(s2.midi + 2)}`, 4), x('4+2', 4), 4, { together: true });

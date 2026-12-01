@@ -14,8 +14,10 @@ another agent's entry; add a correction line. Keep entries short; older entries 
   (Again replaces the clip), 30 s cap, raw microphone (no filter) at 32 kHz into the screen's existing zip and its
   manifest.json (kind "test": part, tag, keys in order, strings, strokes, tremolo / together / knocks, confirmed).
   The lead's five parts plus "No playing" and "Same string again", merged where they overlapped (lead's marks file,
-  04:30): 18 clips, about 2 minutes of playing. buildPlan and the other sessions unchanged.
-- Tested: `tools/lab/test_recording_test.cjs` PASS (dark and light; 18 WAVs with sound, labels and counts match the
+  04:30): 19 clips, about 2 minutes of playing (the 19th, added at the lead's 05:30 line: S4 once, then la on S2·F1
+  4 times while it rings: a true upper note over a ringing low string, the pair an octave rule must part). buildPlan
+  and the other sessions unchanged.
+- Tested: `tools/lab/test_recording_test.cjs` PASS (dark and light; 19 WAVs with sound, labels and counts match the
   plan, Again replaces); buildPlan identical to .21 for full/quick/low/needed on 5 and 6 strings; the Quick session
   with the same fake mic identical on .21 and .22 (step 4 of 38, 3 saved in 45 s); practice loop, takes, offline
   update PASS; screens 375x667 of every part in the private review folder 2026-12-01-app. Not tested: his iPhone

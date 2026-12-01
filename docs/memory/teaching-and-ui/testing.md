@@ -27,7 +27,7 @@ Every change is tested before it is shown to the owner. Say plainly what was and
 - `tools/lab/write_test.cjs <port> <wav> <song> <version> <seconds> <outdir>`: Write what I play writes the song's notes
   in order, copies, saves and opens as a lesson. 7/7 PASS 2026-11-28 (حب إيه Main, 12 s: 30 of 33 notes).
 - `tools/lab/test_recording_test.cjs <fake-mic wav> [screenshot dir]` (env PWMOD): Record my oud -> Test recording,
-  every clip recorded (one with Again), the zip opened: 18 WAVs with sound, one manifest.json with each clip's keys,
+  every clip recorded (one with Again), the zip opened: 19 WAVs with sound, one manifest.json with each clip's keys,
   strings, strokes and confirmed. PASS 2026-12-02 (dark and light, his string 3 plucks as the mic).
 - `tools/lab/tone_test.cjs <port> <wav> <expected,...> <seconds> <outdir>`: Clean tone check verdicts per note. 8/8
   2026-11-28 on his plucks (clean x4, muted). Buzz not proven (needs a real buzzing take).

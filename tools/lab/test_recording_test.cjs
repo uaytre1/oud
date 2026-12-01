@@ -38,14 +38,14 @@ const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
       p.on('pageerror', (e) => errors.push(e.message));
       await p.goto(url + '/#/record-oud');
       await p.click('#roModeSeg button[data-m="test"]');
-      assert.match(await p.locator('#roModeHint').innerText(), /18 short clips, about 3 minutes/);
+      assert.match(await p.locator('#roModeHint').innerText(), /19 short clips, about 3 minutes/);
       if (shots) await p.screenshot({ path: `${shots}/test-start-${scheme}.png`, fullPage: true });
       await p.click('#roGoRecord');
       await p.waitForFunction(() => !document.querySelector('#roPhaseTest').hidden);
       // the same plan the page uses (strings as the page has them)
       const strings = await p.evaluate(() => JSON.parse(localStorage.getItem('oudcoach.courses') || '6'));
       const plan = buildTestPlan(STRINGS.slice(0, strings === 5 ? 5 : 6).map((s) => ({ ...s })));
-      assert.equal(plan.length, 18);
+      assert.equal(plan.length, 19);
       let lastPart = 0;
       for (let k = 0; k < plan.length; k++) {
         const c = plan[k];
@@ -78,8 +78,8 @@ def peak(n):
 print(json.dumps({'names': z.namelist(), 'sizes': {i.filename: i.file_size for i in z.infolist()}, 'peaks': {n: peak(n) for n in z.namelist() if n.endswith('.wav')}, 'manifest': m}))`, zip]).toString());
       await fs.rm(zip);
       const tests = listing.manifest.takes.filter((t) => t.kind === 'test');
-      assert.equal(tests.length, 18, 'one test take per clip');
-      assert.equal(listing.names.filter((n) => n.startsWith('test_')).length, 18, 'one WAV per clip in the zip (Again replaced, not added)');
+      assert.equal(tests.length, 19, 'one test take per clip');
+      assert.equal(listing.names.filter((n) => n.startsWith('test_')).length, 19, 'one WAV per clip in the zip (Again replaced, not added)');
       plan.forEach((c, k) => {
         const t = tests.find((x) => x.file === c.file);
         assert.ok(t, `clip ${c.file} in the manifest`);
@@ -88,7 +88,7 @@ print(json.dumps({'names': z.namelist(), 'sizes': {i.filename: i.file_size for i
         assert.deepEqual([t.part, t.tag, t.keys, t.strings, t.strokes, t.confirmed], [c.part, c.tag, c.keys, c.strings, c.strokes, true], `clip ${c.file} labels`);
       });
       assert.deepEqual(errors, []);
-      console.log(`${scheme}: 18 clips recorded, zip holds ${listing.names.length} files (18 WAVs + manifest.json), labels and counts match the plan`);
+      console.log(`${scheme}: 19 clips recorded, zip holds ${listing.names.length} files (19 WAVs + manifest.json), labels and counts match the plan`);
       await ctx.close();
     }
     console.log('PASS: Test recording records every clip and exports them with their labels');

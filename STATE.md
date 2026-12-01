@@ -5,7 +5,7 @@
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
 ## Current Build 2026-12-02.22 (committed, not pushed; live is .21)
-- **.22: Record my oud -> "Test recording"**: 7 parts in 18 one-tap clips (ring, count, tremolo, run, same string
+- **.22: Record my oud -> "Test recording"**: 7 parts in 19 one-tap clips (ring, count, tremolo, run, same string
   again and octaves, bass under the tune, no playing), each saved with the asked note keys, strings and stroke count
   and his "played it as asked", in the screen's zip. It is the truth for fast notes, false triggers and octaves on
   his own oud. Test: `tools/lab/test_recording_test.cjs`.
