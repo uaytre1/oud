@@ -7,6 +7,15 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-01 [claude] Build 2026-11-30.17: a risha step says its whole pass rule (U2); U3 found already done
+- `js/path.js`: an unfinished risha step's rule now names everything paceOk() checks: "Ticks itself at 85% on time,
+  60 BPM or faster · strings 80% right" (and "on the scale" for scale steps). Owner's TODO (section C): "Show the rule
+  on the step so a tick is never a surprise". Build .17.
+- U3 ("a tune from the path opens its line list"): checked in a page, already fixed (the دولاب step opens
+  #/lesson/1/slow). TODO items closed.
+- Tested: phone-size screenshots 375x667 (dark only app; light and dark identical) in Support/State/review/2026-12-01-app/;
+  the rule text read in the page; offline update PASS. Not tested: his iPhone.
+
 ## 2026-12-01 [claude] Build 2026-11-30.16: the same level bound where Listen plays it
 - `js/library.js` buildPass holds a saved level within -12..+8 dB before it becomes a gain, so a song analysed while .14
   was live (no bound) plays safely. Checked: levels -30 / +20 give the same gains as -12 / +8; a song without levels

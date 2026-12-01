@@ -132,10 +132,10 @@ Listed in the order he asked for. Each item says where to look and how to know i
 ### C. Simpler and more consistent
 - [ ] **Two words for one thing remain:** the speed ladder is under the setting "Repeat until right"; songs repeat a
   failed take, the risha trainer repeats a good one faster. One clear name and one behaviour.
-- [ ] **Path step ticks are invisible rules** (risha: 85% on time at the step's BPM; lessons: Slowly done or In time
-  passed). Show the rule on the step ("Pass: 85% on time at 60 BPM") so a tick is never a surprise. `js/path.js`.
-- [ ] **A tune from the path opens its line list**, not the next line; one more tap than a drill. `openLesson` in
-  `js/app.js`.
+- [x] **Path step ticks are invisible rules**: each unfinished step says its rule (8c17bbd); since 2026-11-30.17 the
+  risha steps say the whole rule paceOk() checks ("85% on time, 60 BPM or faster · strings 80% right", "on the scale").
+- [x] **A tune from the path opens its line list**: no longer true (checked 2026-12-01 in a page: the دولاب step opens
+  `#/lesson/1/slow`, its first unfinished line; path tunes are `homeSong`, so `openLesson` picks the next line).
 - [ ] **Result after a good risha run shows for only 5 s** before the next run starts. Let him read it (longer
   pause, or start the next run on a tap).
 - [ ] **"Send to Claude"** means nothing to other people he shares the app with. Maybe "Share take", with Claude as
