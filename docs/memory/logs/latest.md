@@ -7,6 +7,22 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-02 [claude] Build 2026-12-02.22: the test recording in Record my oud
+- Owner: "add it in the record my oud website, it's there, just add what you need". `js/record-oud.js`:
+  `buildTestPlan` (new export) and a fourth session choice "Test recording" with its own panel (`#roPhaseTest` in
+  `index.html`, `.ro-test-*` in `style.css`): one clip per item, Start -> Done -> "Played it as asked?" Yes / Again
+  (Again replaces the clip), 30 s cap, raw microphone (no filter) at 32 kHz into the screen's existing zip and its
+  manifest.json (kind "test": part, tag, keys in order, strings, strokes, tremolo / together / knocks, confirmed).
+  The lead's five parts plus "No playing" and "Same string again", merged where they overlapped (lead's marks file,
+  04:30): 18 clips, about 2 minutes of playing. buildPlan and the other sessions unchanged.
+- Tested: `tools/lab/test_recording_test.cjs` PASS (dark and light; 18 WAVs with sound, labels and counts match the
+  plan, Again replaces); buildPlan identical to .21 for full/quick/low/needed on 5 and 6 strings; the Quick session
+  with the same fake mic identical on .21 and .22 (step 4 of 38, 3 saved in 45 s); practice loop, takes, offline
+  update PASS; screens 375x667 of every part in the private review folder 2026-12-01-app. Not tested: his iPhone
+  (Safari's microphone and the share sheet with an 18-file zip).
+- Next: the owner records it and sends the zip; nothing needs cutting (one clip per item); judged per the critic's
+  note in the lead's marks file (marks first; only clips he confirmed; "on his oud", not on other players).
+
 ## 2026-12-02 [claude] Build 2026-12-02.21: practise every note of an uploaded song (F2)
 - Owner: "you can't get to play the decoration ... It isn't included in play slowly or in the timed." On a song made
   from a recording 'g' only means the analyzer was not sure. `js/app.js` (section after setPass, and the lesson

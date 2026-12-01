@@ -191,6 +191,39 @@ export function buildPlan(strings, mode = 'full') {
   return steps;
 }
 
+// Test recording (lead, 2026-12-01/02; owner: "add it in the record my oud website ... just add what you need"): about
+// three minutes of plain playing whose truth is the script itself, for judging the upload and the live listener on his
+// own oud: rings, counted strokes, a tremolo, a run, the same string again, octaves, bass under the tune, and sounds
+// that are not playing. One clip per item, each saved with what was asked (note keys in order, strings, stroke count)
+// and whether he said he played it as asked. Parts that overlapped are merged (marks.md, 2026-12-02 ~04:30).
+export const TEST_MAX_S = 30;
+export function buildTestPlan(strings) {
+  const by = (n) => strings.find((s) => s.n === n), low = [...strings].sort((a, b) => b.n - a.n)[0];
+  const keyFor = (m) => Object.keys(NOTES).filter((k) => Math.abs(NOTES[k].midi - m) < 0.01).sort((a, b) => (b.endsWith('L') - a.endsWith('L')) || a.length - b.length)[0] || nameOf(m).en;
+  const s1 = by(1), s2 = by(2), s3 = by(3), s4 = by(4), x = (k, n) => Array(n).fill(k);
+  const run = ['re', 'mi', 'fa', 'sol', 'la', 'la', 'sol', 'fa', 'mi', 're'];
+  const runAr = 'ري مي½♭ فا صول لا';
+  const P = [];
+  const add = (part, partTitle, tag, title, where, say, keys, strs, strokes, extra = {}) =>
+    P.push({ part, partTitle, tag, title, where, say, keys, strings: strs, strokes, ...extra });
+  for (const s of [low, s3, s1]) add(1, 'Ring', `ring_s${s.n}`, `${s.ar} once`, `S${s.n}·open`, 'Pluck once. Let it ring until silent.', [keyFor(s.midi)], [s.n], 1);
+  for (const [tag, say] of [['slow', 'Slowly, about one a second. Let each ring.'], ['mid', 'At a comfortable speed.'], ['fast', 'As fast as you can.']])
+    add(2, 'Count', `count_${tag}`, `${s3.ar} ×8`, 'S3·open', say, x(keyFor(s3.midi), 8), x(3, 8), 8);
+  add(3, 'Tremolo', 'tremolo', `${s3.ar} tremolo`, 'S3·open', 'Down-up, even, for about 5 seconds.', [keyFor(s3.midi)], [3], null, { tremolo: true });
+  for (const [tag, say] of [['slow', 'Up, then back down. Slowly.'], ['mid', 'Up, then back down. Comfortable speed.'], ['fast', 'Up, then back down. As fast as you can.']])
+    add(4, 'Run', `run_${tag}`, runAr, 'S3 then S2', say, run, [3, 3, 3, 2, 2, 2, 2, 3, 3, 3], 10);
+  add(5, 'Same string again', 'again_s4', `${s4.ar} ×4`, 'S4·open', 'Slowly. Let each ring into the next.', x(keyFor(s4.midi), 4), x(4, 4), 4);
+  add(5, 'Same string again', 'again_s2', `${s2.ar} ×4`, 'S2·open', 'Slowly. Let each ring into the next.', x(keyFor(s2.midi), 4), x(2, 4), 4);
+  add(5, 'Same string again', 'octave_s2f1', `${nameOf(s2.midi + 2).ar} ×4`, 'S2·F1', 'Slowly. One octave above S4.', x(keyFor(s2.midi + 2), 4), x(2, 4), 4);
+  add(5, 'Same string again', 'octave_s1f1', `${nameOf(s1.midi + 2).ar} ×4`, 'S1·F1', 'Slowly. One octave above S3.', x(keyFor(s1.midi + 2), 4), x(1, 4), 4);
+  add(6, 'Bass under the tune', 'bass_together', `${s4.ar} + ${nameOf(s2.midi + 2).ar} ×4`, 'S4·open with S2·F1', 'Pluck both together, 4 times, slowly.',
+    x(`${keyFor(s4.midi)}+${keyFor(s2.midi + 2)}`, 4), x('4+2', 4), 4, { together: true });
+  add(7, 'No playing', 'quiet_talk', 'Talk', 'No playing', 'Say anything for 5 seconds. Do not touch the strings.', [], [], 0, { sounds: 'voice' });
+  add(7, 'No playing', 'quiet_table', 'Knock the table ×5', 'No playing', 'Knock the table 5 times. Do not touch the strings.', [], [], 0, { sounds: 'table knocks', knocks: 5 });
+  add(7, 'No playing', 'quiet_body', 'Knock the oud ×5', 'No playing', 'Knock the oud’s body 5 times. Do not touch the strings.', [], [], 0, { sounds: 'oud body knocks', knocks: 5 });
+  return P.map((c, k) => ({ ...c, no: k + 1, total: P.length, file: `test_${String(k + 1).padStart(2, '0')}_${c.tag}.wav` }));
+}
+
 // Linear resample Float32Array to target sample rate and encode 16-bit mono WAV
 function encodeWav16(samples, srcSr, dstSr = OUT_SR) {
   let pcm;
@@ -273,6 +306,7 @@ export function createOudRecorder({ $, el, audioCtx, playNote, strings, courses,
   let takes = [];              // [{ id, run, file, wav: Uint8Array, meta }]
   let tunedSet = new Set();    // string numbers confirmed in tune during Phase 0
   let tunedHold = { n: null, since: 0 };
+  let testPlan = [], tIdx = 0, tState = 'ready';   // test recording: 'ready' | 'rec' | 'check' | 'done'
 
   // Audio graph state
   let running = false;
@@ -383,7 +417,7 @@ export function createOudRecorder({ $, el, audioCtx, playNote, strings, courses,
 
   function setLevel(db) {
     const pct = Math.max(0, Math.min(100, ((db + 75) / 60) * 100));
-    const bar = phase === 'tune' ? $('#roTuneLvl') : $('#roLvl');
+    const bar = phase === 'tune' ? $('#roTuneLvl') : phase === 'test' ? $('#roTestLvl') : $('#roLvl');
     if (bar) bar.style.width = `${pct}%`;
   }
 
@@ -414,7 +448,50 @@ export function createOudRecorder({ $, el, audioCtx, playNote, strings, courses,
       handleTuneFrame(fr, t);
     } else if (phase === 'record') {
       handleRecordFrame(fr, t, dt);
+    } else if (phase === 'test' && cap && cap.test) {
+      const s = cap.samples / sr; $('#roTestTime').textContent = `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+      if (s >= TEST_MAX_S) finishTestClip();
     }
+  }
+
+  // ---- test recording: Start -> Done -> "Played it as asked?" Yes / Again; one clip per item
+  async function startTestClip() {
+    if (!running) await startMic();
+    if (!running) return;
+    cap = { test: true, recording: true, chunks: [], samples: 0 };
+    tState = 'rec'; renderTest();
+  }
+  function finishTestClip() {
+    if (!cap || !cap.test) return;
+    cap.recording = false;
+    const c = testPlan[tIdx], full = new Float32Array(cap.samples);
+    let off = 0; for (const ch of cap.chunks) { full.set(ch, off); off += ch.length; }
+    cap = null;
+    takes = takes.filter((t) => t.file !== c.file);
+    const meta = { file: c.file, run: runNo, kind: 'test', part: c.part, partTitle: c.partTitle, no: c.no, tag: c.tag, asked: `${c.title} · ${c.where} · ${c.say}`,
+      keys: c.keys, strings: c.strings, strokes: c.strokes, tremolo: !!c.tremolo, together: !!c.together, sounds: c.sounds || null, knocks: c.knocks || null,
+      confirmed: false, sampleRate: OUT_SR, durationS: +(full.length / sr).toFixed(2), recordedAt: new Date().toISOString() };
+    takes.push({ id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, run: runNo, file: c.file, wav: encodeWav16(full, sr, OUT_SR), meta });
+    tState = 'check'; renderTest();
+  }
+  function renderTest() {
+    const c = testPlan[tIdx], done = tState === 'done';
+    $('#roTestFill').style.width = `${Math.round(100 * (done ? testPlan.length : tIdx) / testPlan.length)}%`;
+    $('#roTestProg').textContent = done ? 'All done' : `Part ${c.part} of 7 · ${c.partTitle} · clip ${c.no} of ${c.total}`;
+    $('#roTestPart').textContent = done ? 'Test recording' : `Part ${c.part} · ${c.partTitle}`;
+    // Arabic runs in their own direction, so "ري ×8" reads as written (the titles are the plan's own strings)
+    $('#roTestTitle').innerHTML = done ? '✓ All clips saved' : c.title.replace(/[\u0600-\u06FF½♭]+(?:\s+[\u0600-\u06FF½♭]+)*/g, (m) => `<bdi class="ar">${m}</bdi>`);
+    $('#roTestWhere').textContent = done ? `${testPlan.length} clips` : c.where;
+    $('#roTestWhere').hidden = false;
+    $('#roTestSay').textContent = done ? 'Send the file to Claude in the chat.' : c.say;
+    $('#roTestCard').dataset.state = tState === 'rec' ? 'listen' : tState === 'check' || done ? 'ok' : 'idle';
+    if (tState !== 'rec') $('#roTestTime').textContent = tState === 'check' ? 'Saved' : '';
+    const main = $('#roTestMain');
+    main.hidden = tState === 'check' || done;
+    main.textContent = tState === 'rec' ? '■ Done' : '● Start';
+    main.classList.toggle('ro-rec', tState === 'rec');
+    $('#roTestCheck').hidden = tState !== 'check';
+    $('#roTestExport').hidden = !done;
   }
 
   function handleTuneFrame(fr, t) {
@@ -645,6 +722,7 @@ export function createOudRecorder({ $, el, audioCtx, playNote, strings, courses,
     $('#roPhaseTune').hidden = phase !== 'tune';
     $('#roPhaseRecord').hidden = phase !== 'record';
     $('#roPhaseDone').hidden = phase !== 'done';
+    $('#roPhaseTest').hidden = phase !== 'test';
     window.scrollTo(0, 0);
 
     if (phase === 'tune') {
@@ -689,8 +767,9 @@ export function createOudRecorder({ $, el, audioCtx, playNote, strings, courses,
         }));
       }
       $$('#roModeSeg button').forEach((b) => b.classList.toggle('on', b.dataset.m === mode));
-      const planNow = buildPlan(curStrings(), mode), nTakes = planNow.length;
-      $('#roModeHint').textContent = mode === 'needed'
+      const planNow = mode === 'test' ? buildTestPlan(curStrings()) : buildPlan(curStrings(), mode), nTakes = planNow.length;
+      $('#roModeHint').textContent = mode === 'test' ? `${nTakes} short clips, about 3 minutes. Each one: tap Start, play, tap Done.`
+        : mode === 'needed'
         ? `${nTakes} takes, about ${Math.max(2, Math.round(planNow.reduce((a, s) => a + (s.kind === 'extra' ? s.dur + 4 : 6), 0) / 60))} minutes. Only what the team still needs:`
         : `${nTakes} takes.`;
       // the list of what is needed, grouped: "String 6 · finger 2 · ↓3 ↑3", "String 3 · 5 s tremolo"
@@ -710,6 +789,8 @@ export function createOudRecorder({ $, el, audioCtx, playNote, strings, courses,
     } else if (phase === 'record') {
       renderRecordStep();
       updateMicButtons();
+    } else if (phase === 'test') {
+      renderTest();
     } else if (phase === 'done') {
       const noteTakes = takes.filter((t) => t.meta.cents != null);
       const avgCents = noteTakes.length
@@ -788,6 +869,12 @@ export function createOudRecorder({ $, el, audioCtx, playNote, strings, courses,
   }));
   $('#roTuneStart').addEventListener('click', () => startMic());
   $('#roGoRecord').addEventListener('click', async () => {
+    if (mode === 'test') {
+      testPlan = buildTestPlan(curStrings()); tIdx = 0; tState = 'ready'; cap = null;
+      phase = 'test'; render();
+      if (!running) await startMic();
+      return;
+    }
     const wasRunning = running;
     plan = buildPlan(curStrings(), mode);
     idx = 0;
@@ -834,6 +921,19 @@ export function createOudRecorder({ $, el, audioCtx, playNote, strings, courses,
     render();
     await startMic();
   });
+  $('#roTestMain').addEventListener('click', () => { if (tState === 'rec') finishTestClip(); else startTestClip(); });
+  $('#roTestYes').addEventListener('click', () => {
+    const t = takes.find((x) => x.file === testPlan[tIdx].file); if (t) t.meta.confirmed = true;
+    tIdx++; tState = tIdx >= testPlan.length ? 'done' : 'ready';
+    if (tState === 'done') stopMic();
+    renderTest(); window.scrollTo(0, 0);
+  });
+  $('#roTestAgain').addEventListener('click', () => {
+    takes = takes.filter((x) => x.file !== testPlan[tIdx].file);
+    tState = 'ready'; renderTest();
+  });
+  $('#roTestExport').addEventListener('click', exportZip);
+  $('#roTestBack').addEventListener('click', () => { cap = null; stopMic(); phase = 'tune'; render(); });
   $('#roDoneTune').addEventListener('click', () => {
     stopMic();
     phase = 'tune';
@@ -845,6 +945,6 @@ export function createOudRecorder({ $, el, audioCtx, playNote, strings, courses,
     stop: stopMic,
     start: startMic,
     exportZip,
-    getState: () => ({ phase, mode, runNo, idx, total: plan.length, saved: takes.length, isString5Fa: isString5Fa() }),
+    getState: () => ({ phase, mode, runNo, idx, total: plan.length, saved: takes.length, isString5Fa: isString5Fa(), test: { idx: tIdx, state: tState, total: testPlan.length } }),
   };
 }

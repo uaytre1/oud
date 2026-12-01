@@ -25,7 +25,8 @@ Claim an item with `(claimed: <agent> <date>)` before starting it; log the resul
   ringing.** Needs a take of it happening (Send to Claude) and a count on known sound before any fix.
 - [ ] **F4. A couple of notes are wrong in his two videos.** He marked them: both look like notes written an octave
   too high (string 4 shown as string 2; a re-struck ringing re shown an octave up). A print and one count come first.
-- [ ] Then: the guided "Test recording (2 minutes)" in Record my oud.
+- [x] The guided "Test recording" in Record my oud (build .22): 7 parts, 18 short clips, about 3 minutes; each clip
+  saved with what was asked. Waiting for the owner to record it and send the zip.
 
 ## Owner-approved practice work, 2026-11-28
 - [x] Recording comparison and private spot reports (Mirror review page, tools/lab/spot_review.py; Codex's draft, finished by Claude 2026-11-28).

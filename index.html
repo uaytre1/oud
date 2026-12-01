@@ -418,6 +418,7 @@
           <button data-m="full" type="button">Full oud</button>
           <button data-m="quick" type="button">Quick test (S3)</button>
           <button data-m="needed" type="button">Only what we need</button>
+          <button data-m="test" type="button">Test recording</button>
         </div>
         <p class="ro-mode-hint muted small" id="roModeHint"></p>
         <div class="ro-need" id="roNeed" hidden></div>
@@ -471,6 +472,31 @@
     </div>
 
     <!-- Phase 2: Done / Export / Run 2 -->
+    <!-- Test recording (js/record-oud.js buildTestPlan): one clip per item, Start -> Done -> Played it as asked? -->
+    <div id="roPhaseTest" hidden>
+      <div class="ro-prog">
+        <div class="ro-prog-bar"><i id="roTestFill"></i></div>
+        <small id="roTestProg"></small>
+      </div>
+      <div class="ro-card" id="roTestCard" data-state="idle">
+        <div class="ro-top"><span id="roTestPart"></span><span class="tu-level" aria-hidden="true"><i id="roTestLvl"></i></span></div>
+        <div class="ro-test-title" id="roTestTitle"></div>
+        <div class="ro-stroke" id="roTestWhere"></div>
+        <p class="ro-test-say" id="roTestSay"></p>
+        <div class="ro-test-time" id="roTestTime" aria-live="polite"></div>
+      </div>
+      <div class="ro-actions">
+        <button class="btn primary huge ro-test-main" id="roTestMain" type="button">● Start</button>
+        <div class="ro-test-check" id="roTestCheck" hidden>
+          <p>Played it as asked?</p>
+          <button class="btn primary huge" id="roTestYes" type="button">✓ Yes, next</button>
+          <button class="btn second huge" id="roTestAgain" type="button">↺ Again</button>
+        </div>
+        <button class="btn primary huge" id="roTestExport" type="button" hidden>📦 Send the test recording (.zip)</button>
+      </div>
+      <button class="link ro-back-tune" id="roTestBack" type="button">‹ Back</button>
+    </div>
+
     <div id="roPhaseDone" hidden>
       <div class="ro-card" data-state="ok">
         <div class="ro-done" id="roDoneStats"></div>

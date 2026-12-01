@@ -4,7 +4,11 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-02.21 (committed, not pushed yet; live is still .19; .20 waits for the owner's push)
+## Current Build 2026-12-02.22 (committed, not pushed; live is .21)
+- **.22: Record my oud -> "Test recording"**: 7 parts in 18 one-tap clips (ring, count, tremolo, run, same string
+  again and octaves, bass under the tune, no playing), each saved with the asked note keys, strings and stroke count
+  and his "played it as asked", in the screen's zip. It is the truth for fast notes, false triggers and octaves on
+  his own oud. Test: `tools/lab/test_recording_test.cjs`.
 - **.21 (F2)**: on an uploaded song, "All N notes" on the lesson screen (= "Main notes only" off) lets him practise every
   written note in Slowly and In time (notes under فا قرار excepted); built-in songs and the switch on are as in .20.
   Test: the working real recording's song asks 200 of its 206 notes in order. F1 (which notes are main) stays open.

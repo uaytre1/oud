@@ -6,6 +6,8 @@ Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19*
 
 ## Tonight (2026-12-02)
 - **My takes button fixed** in build .20 (it did nothing since 2026-11-28). Waiting to be published.
+- **Test recording** (build .22, waiting to be published): Record my oud -> "Test recording". About 3 minutes, 18 short
+  clips, one big button each. Send the zip in the chat: it tells us exactly what you played.
 - **Practise every note of an uploaded song** (build .21): tap "All notes" on the lesson screen and Slowly and In time
   ask for every note, not only the sure ones. Waiting to be published with .20.
 - **Your four points are the plan now**, in this order: (1) too many notes marked decoration after upload; (2) Slowly and
