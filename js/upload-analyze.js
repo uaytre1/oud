@@ -330,13 +330,19 @@ function templateScores(y, ts, km, off, beta = 0.6, gamma = 0.3, H = 8, dmax = 0
   return ts.map((o, k) => {
     const nxt = k + 1 < ts.length ? ts[k + 1] : o + 0.5, d = Math.min(dmax, Math.max(0.045, nxt - o - 0.012));
     const A = spectrum(y, o + 0.008, d, SR, N), B = spectrum(y, o - 0.008 - d, d, SR, N), D = new Float64Array(nb), sel = [];
-    for (let i = 0; i < nb; i++) { D[i] = Math.max(A[i] - gamma * B[i], 0); const fr = i * df; if (fr > 60 && fr < fmax) sel.push(D[i]); }
+    // gate test 2026-11-30 (the solver's round 2): the NEW sound = all of "before" off, measured against the floor of the
+    // sound after the pick; it names the note when it holds a clear comb (best score 1.8 or more), else the present template
+    const D1 = new Float64Array(nb), selA = [];
+    for (let i = 0; i < nb; i++) { D[i] = Math.max(A[i] - gamma * B[i], 0); D1[i] = Math.max(A[i] - B[i], 0); const fr = i * df; if (fr > 60 && fr < fmax) { sel.push(D[i]); selA.push(A[i]); } }
     const md = median(sel) + 1e-9, L = Float64Array.from(D, (v) => Math.log1p(v / md));
-    return f.map((fj) => {
+    const mdA = median(selA) + 1e-9, L1 = Float64Array.from(D1, (v) => Math.log1p(v / mdA));
+    const score = (LL) => f.map((fj) => {
       let sp = 0, np = 0, sn = 0, nn = 0;
-      for (let h = 1; h <= H; h++) { if (h * fj < fmax) { sp += band(L, h * fj); np++; } if (h > 1 && (h - 0.5) * fj < fmax) { sn += band(L, (h - 0.5) * fj); nn++; } }
+      for (let h = 1; h <= H; h++) { if (h * fj < fmax) { sp += band(LL, h * fj); np++; } if (h > 1 && (h - 0.5) * fj < fmax) { sn += band(LL, (h - 0.5) * fj); nn++; } }
       return sp / np - beta * (nn ? sn / nn : 0);
     });
+    const s1 = score(L1);
+    return s1;
   });
 }
 

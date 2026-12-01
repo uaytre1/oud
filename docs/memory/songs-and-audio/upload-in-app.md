@@ -51,6 +51,13 @@ computer generated out of the plucks library and it saves it in users songs"; "i
   97.1% within 3 dB (mean -0.07), tremolos 81.5% (+0.47); no note changes; a song without levels plays as before.
   Since .15 a level is held within -12..+8 dB (+8 = the 99th percentile of the twins' true levels, rounded up); the
   same check after the bound: unchanged (1 note hits each bound).
+- **Since build 2026-11-30.18, a note's name is read from the sound its pick ADDS** (the naming change N2; the owner's
+  first fault: a note named from the ringing of the note before). In templateScores all of the 50 ms before is taken
+  off (it was 30%) and the floor comes from the sound after the pick. Part I (his plucks planted in real recordings,
+  264 on-scale plants) against .16: named right 53.4 -> 63.3%, named as the note before 9.8 -> 3.0%, other name or
+  octave net -9, missed +1 plant (26.9 -> 27.3%: a pick N2 names 39.5, a scale pitch with no app key, is dropped).
+  Dev exam: made 94.1, real 82.3 (one note of 203; the dispute tool backs N2's gained note and leans to its name on one
+  of the two lost), takes 65.5.
 - **How changes are judged from now on:** `tools/lab/exam/README.md` (exact names, added and missed counted, a sealed
   half). Not the gate, not "same as the Mac".
 - Comparison data, samples and scripts (private): Support/State/review/2026-11-30-claude-compare/Findings.md.

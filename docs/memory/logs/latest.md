@@ -7,6 +7,20 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-01 [claude] Build 2026-11-30.18: names read from the sound the pick adds (naming change N2, kept)
+- `js/upload-analyze.js` templateScores: all of "before" off (gamma 0.3 -> 1), the floor from the sound after the pick,
+  no fall-back (the lead's form "N2"). Build .18, on top of .17.
+- Stage 1, part I short (paired, vs .16): named right +16, as the note before -9, missed -1, other -6. Stage 2, the
+  full part I: named right 53.4 -> 63.3% (+26 / -3 of 264), as the note before 9.8 -> 3.0%, other or octave net -9,
+  off-scale unchanged, missed +1 plant. The lead keeps it: "missed not up" contradicted the loop's rule fixed before any
+  run (no other line more than 4 plants worse); the owner may overrule. The one plant: ex34 copy 2, t 34.60: N2 names
+  the pick 39.5, which has no app key, so it is dropped (not the doubles merge, as I had guessed).
+- Dev exam (on the same analyzer): made 94.1, real 82.3 (one note of 203), takes 65.5, true repeats 91.83% (92.02).
+  The real part's changed notes, by the dispute tool: gained do at 2.02 s (the sound backs N2), lost si at 7.51 s
+  (undecided), lost fa at 16.41 s (rule B leans to N2's laL).
+- Fast check vs .16: planted 62.5 -> 68.8%, takes 63.3 -> 70.0%, samples' repeats 207 -> 177, real -1 note.
+- Offline update PASS (in the push worktree). Not tested: his iPhone.
+
 ## 2026-12-01 [claude] Build 2026-11-30.17: a risha step says its whole pass rule (U2); U3 found already done
 - `js/path.js`: an unfinished risha step's rule now names everything paceOk() checks: "Ticks itself at 85% on time,
   60 BPM or faster · strings 80% right" (and "on the scale" for scale steps). Owner's TODO (section C): "Show the rule
