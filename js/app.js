@@ -248,6 +248,9 @@ $('#goWarm').addEventListener('click', () => openExercise('warmups'));
 $('#goMaqam').addEventListener('click', () => openExercise('maqamat'));
 $('#goDrills').addEventListener('click', () => openExercise('drills'));
 $('#goSettings').addEventListener('click', () => go('#/settings'));
+// My takes (Practice tab). Its handler was lost in c8fdc8c (2026-11-28) and the button did nothing until .20
+// (owner, 2026-12-02); tools/lab/takes_button_test.cjs guards it.
+$('#goTakes').addEventListener('click', () => openTakes());
 $('#goSettingsTop').addEventListener('click', () => go('#/settings'));
 
 // ------------------------------------------------------------------ DAILY PRACTICE
@@ -2016,7 +2019,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-11-30.19';
+const BUILD = '2026-12-02.20';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

@@ -7,6 +7,22 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-02 [claude] Build 2026-12-02.20: My takes button works again; (o2) out; the owner's flaws in TODO
+- New team (lead + two builders). First builder scored the saved (o2) O2b run once: made test half octave-off
+  42 -> 34 (mark <= 28) and 20 tremolo notes renamed: OUT (decisions.md). Real recording and part I short held.
+- Bug (owner): "My takes" on the Practice tab did nothing. Reproduced on live .19 at phone size (tap: sheet stays
+  hidden). Cause: `$('#goTakes')` lost its click handler in c8fdc8c (2026-11-28). `js/app.js` home/practice tiles
+  section: the handler is back. New `tools/lab/takes_button_test.cjs` (375x667, 60 saved takes incl. old ones without
+  score/part and six 3 MB recordings, tap, then again after a reload under the service worker): FAIL on .19, PASS on .20.
+- F2 checked with a lesson test on a song made from the working real recording (.19 analysis, 206 notes, 135 'g'):
+  Main notes only ON: Slowly asks 71 notes (57 groups), In time judges 57 groups, no 'g'. OFF: Slowly the same (the
+  'g' notes only accepted if played), In time shows 201 chips (135 'g') but judges 66. A 'g' note is never asked.
+- TODO: the owner's F1-F4 and the takes bug. decisions.md: the 2026-12-01 rejected upload ideas and (o2).
+- Tested in the build worktree: takes test PASS; `practice_loop_test.cjs` PASS; `offline_update_test.cjs` PASS;
+  `upload_browser_test.cjs` on the 2026-11-29 pilot: starts 113/113, pitch 104/113, saved and listed after reload, no
+  errors. Not tested: his iPhone.
+- Next: the lead rules on publishing .20; F1's count (second builder) before any F1 rule.
+
 ## 2026-12-01 [claude] Build 2026-11-30.19: every note gets its level (fix (g))
 - `js/upload-analyze.js` strokeLevels: the notes whose own partials do not rise 3 dB no longer get null (= the clip's
   middle) but the same reading as the others (partials 5-60 ms after against the middle, -12..+8). templateScores:

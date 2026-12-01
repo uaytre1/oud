@@ -12,6 +12,21 @@ Claim an item with `(claimed: <agent> <date>)` before starting it; log the resul
 - [ ] Improve recording-to-song pitch names and repeated-pick counts on clean imports first. See the recording import priorities below.
 - [ ] Then make the controls clearer and guide the first visit from tuning to one successful pluck to Today’s Lesson.
 
+## The owner's own test, 2026-12-02 (in this order; marks for each are in the team's private marks file)
+- [x] **My takes button did nothing** ("My takes button isn't working. I'm trying to press it."). Its tap handler was
+  lost on 2026-11-28; restored in build .20, guarded by `tools/lab/takes_button_test.cjs`.
+- [ ] **F1. Uploaded songs mark too many notes as decoration** ("many of the notes are considered decoration, where they
+  aren't"). The analyzer marks every note it is not sure of as decoration ('g'): 135 of 206 notes on the working real
+  recording. First a count of how many of those are real main notes; then a rule, with its marks written first.
+- [ ] **F2. Slowly and In time never ask for the decorations.** Checked by a lesson test (build .20): with "Main notes
+  only" on, both ask only the main notes; with it off, In time shows the decorations in the lane but does not judge
+  them, and Slowly accepts them if played but never waits for them. No change yet; it follows F1.
+- [ ] **F3. The live listener triggers on his voice, a knock on the table or the oud, and the note before still
+  ringing.** Needs a take of it happening (Send to Claude) and a count on known sound before any fix.
+- [ ] **F4. A couple of notes are wrong in his two videos.** He marked them: both look like notes written an octave
+  too high (string 4 shown as string 2; a re-struck ringing re shown an octave up). A print and one count come first.
+- [ ] Then: the guided "Test recording (2 minutes)" in Record my oud.
+
 ## Owner-approved practice work, 2026-11-28
 - [x] Recording comparison and private spot reports (Mirror review page, tools/lab/spot_review.py; Codex's draft, finished by Claude 2026-11-28).
 - [ ] Join these lines: practise the end of one line into the start of the next (owner: "needs to be perfectly executed, smooth, and actually help").

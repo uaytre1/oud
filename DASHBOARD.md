@@ -2,7 +2,15 @@
 
 One page to follow the team. Agents update it after every step, and remove what is finished.
 **The owner's live board is https://uaytre1.github.io/oud/dash/** (he reads it on his phone). Update it with `python3 tools/dash_update.py` (see its header), push, and send an ntfy note with the button "Open the live board".
-Last update: 2026-11-30 11:30, Claude (Fable). Release: **2026-11-30.10**.
+Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
+
+## Tonight (2026-12-02)
+- **My takes button fixed** in build .20 (it did nothing since 2026-11-28). Waiting to be published.
+- **Your four points are the plan now**, in this order: (1) too many notes marked decoration after upload; (2) Slowly and
+  In time never ask for decoration notes; (3) the live listener reacts to your voice, a knock, or the note before still
+  ringing; (4) the wrong notes in your two videos. Then the 2-minute test recording in Record my oud.
+- One octave fix was tested and thrown out (it fixed too few notes and changed tremolos).
+- New team: one lead who writes to you, two builders.
 
 ## Today (2026-11-30)
 Live now: build **2026-11-30.10** (سي half-flat can be written; made songs 96 in 100 on the locked half). Open the site and tap **Tap to update**.

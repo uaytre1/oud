@@ -263,3 +263,23 @@ Don't reopen a line without new evidence; if you do, add a new dated line below 
 - **Naming fast notes: measure the pitch, do not train a classifier (Claude, 2026-11-28).** Plan v6 in
   `docs/memory/songs-and-audio/mirror2.md`: exact partial frequencies + the player's own tuning + abstain. Rejected: a
   classifier over many measures (43 and 119 written notes are too few; it would learn the answer key).
+- 2026-12-01: **Upload analyzer: ideas tried and rejected on exact truth (do not try again without new evidence).**
+  Finding more strokes, each found more and died on a string that only rings: the onset bar as a mean, median or
+  quartile of the window (V1-V3: a tremolo stroke written 39 ms early, 1.5 false per 100 on slow made sound); a rule of
+  bars chosen on labelled candidates with a click term (S2: hiss 0 -> 186 notes, the leveller 3 -> 355); "a new pitch
+  begins" with no lock (2000-3200 false per ringing file); "proved, so written", writing every moment the stroke test
+  calls struck (ringing test 3 -> 17 added, 7 of them the ringing string's second bump 108-148 ms after a pluck).
+  Also "a partial the ringing note cannot make" (a pick 90-250 ms after a note where a key's harmonics begin off the
+  ringing note's comb; ringing test 3 -> 4) and "the recording's own bump" (its bar learnt from isolated strokes sits
+  above the real misses: nothing written on the three worst clips).
+  Names: the naming change with a fall-back to the old template (planted notes 56 of 70, mark 57; the form without it
+  is live); renaming to the beginning partial lines' name (right 4% where they disagree, the written name 92%); the
+  bank pluck's name (23.5% against 88%); off-scale notes by the window pitch (0 of 28 off-scale plants right).
+  Added notes: Listen not striking unsure repeats (loses 231 and 369 true notes, removes no false one: unsure is not
+  false); "no trace, no note" (1 of 465 written notes on the owner's clips has nothing behind it). The full list, with
+  what would reopen each, is the lead's private working list (Support/State/planning/ideas/lead/tried-and-failed.md).
+- 2026-12-02: **Upload octave rule by rising partials ((o2), both forms): rejected.** Calling a bass name the lower note
+  when its odd partials (3rd, 5th) rise with its even ones (2nd, 4th), and the upper note when only the even rise.
+  The corrected form cut octave-off notes on the made test half from 42 to 34 (the mark was a third, 28 or fewer) and
+  renamed 20 notes in same-note tremolo files; the first form lost 4 right notes on the working real recording. The
+  rule from .19 stays. Reopen only with a measure that moves made octave errors by a third without touching a tremolo.

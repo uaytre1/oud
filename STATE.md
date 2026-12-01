@@ -4,7 +4,14 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-11-30.19
+## Current Build 2026-12-02.20 (committed, not pushed yet; live is still .19)
+- **.20 fixes the My takes button** (Practice tab): it did nothing since 2026-11-28 because its tap handler was lost.
+  Test: `tools/lab/takes_button_test.cjs` (fails on .19, passes on .20). The analyzer is unchanged from .19.
+- **New team since 2026-12-02**: one lead (Fable, the only one who talks to the owner) and two Opus builders (first:
+  analyzer and app fixes; second: tests and counts in `tools/lab/proof/`). (o2), the octave rule by rising partials, is
+  out (`docs/memory/core/decisions.md`). In hand, the owner's own test: F1 too many notes marked decoration, F2 Slowly and
+  In time never ask for decorations, F3 the live listener triggering on noise and ringing, F4 notes an octave too high
+  (`TODO.md`). Then the guided test recording in Record my oud.
 - **Since .19 every note in a made song has its own strength** (fix (g)): the light re-strikes under a ringing note no longer play as loud as a main note.
 - **Upload analyzer = build 29.8 again plus two fixes** (octave rule; since 30.6 the tuned-down usual-key reading instead of the half-step rule: exam dev made RIGHT 75.8 -> 86.4%; sealed half 77.7 -> 84.4%, his takes 55.8 -> 77.9%; live), owned by Claude (Fable). The 29.9-30.1 changes (PESTO, re-checks, recovered and unnamed picks, tuning limit) were removed: equal on the approved charts, worse to the owner's ear. Read the first section of `docs/memory/songs-and-audio/upload-in-app.md`.
 - **Baseline (sealed half, repaired exam, build .8 analyzer f162d72b2b)**: made RIGHT 96.5% on .10 (octave 2.7, missed 0.1, added 0; 94.3 before PREF got siQ and miHQ), real 89.1%, takes 77.9%. The gate scores from a clean worktree of the live commit. In work: the two missing keys in PREF (brief 10), the octave rule's guards and the key-shift guard, accents (brief 11); **Roll call** (`docs/memory/songs-and-audio/roll-call.md`: proving which written notes are real strokes), step 1 by a second builder on new files only.
