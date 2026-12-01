@@ -6,6 +6,8 @@ Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19*
 
 ## Tonight (2026-12-02)
 - **My takes button fixed** in build .20 (it did nothing since 2026-11-28). Waiting to be published.
+- **Practise every note of an uploaded song** (build .21): tap "All notes" on the lesson screen and Slowly and In time
+  ask for every note, not only the sure ones. Waiting to be published with .20.
 - **Your four points are the plan now**, in this order: (1) too many notes marked decoration after upload; (2) Slowly and
   In time never ask for decoration notes; (3) the live listener reacts to your voice, a knock, or the note before still
   ringing; (4) the wrong notes in your two videos. Then the 2-minute test recording in Record my oud.

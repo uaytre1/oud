@@ -123,12 +123,12 @@ export function createUpload({ $, el, go, toast, awake, onSaved, NOTES }) {
       return;
     }
     const s = job.song, v = s.versions[0], main = v.passes[0].notes.filter((n) => n[3] !== 'g').length;
-    const unsure = v.passes[0].notes.length - main;
+    const unsure = v.passes[0].notes.filter((n) => n[3] === 'g' && NOTES[n[1]] && NOTES[n[1]].midi >= 41).length;   // what "All notes" adds (F2)
     const unlabelled = v.passes[0].unlabelledPicks?.length || 0;
     box.append(el('h1', 'up-name up-done', `<bdi>${esc(s.title)}</bdi>`));
     box.append(el('p', 'up-lead', `Maqam estimate: ${s.maqam} · ${main} notes to practise`));
     box.append(el('p', 'muted small', v.media
-      ? `Saved in My songs.${unsure ? ` ${unsure} ${unsure === 1 ? 'note' : 'notes'} in Listen only.` : ''}`
+      ? `Saved in My songs.${unsure ? ` ${unsure} of ${v.passes[0].notes.length} notes are left out of practice (the app is not sure of them). To practise them too, tap “All ${v.passes[0].notes.length} notes” on the lesson screen.` : ''}`
       : 'Notes saved in My songs. This device could not save the original recording.'));
     if (unlabelled) box.append(el('p', 'muted small', `${unlabelled} ${unlabelled === 1 ? 'pick has' : 'picks have'} an unclear pitch.`));
     const open = mode => { const sg = job.song; job = null; onSaved(sg, mode); };

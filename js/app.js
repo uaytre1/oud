@@ -61,9 +61,21 @@ function pickVersion(s) {
 }
 function setSong(s) { song = s; store.set('song', s.id); version = pickVersion(s); setPass(); }
 function setVersion(v) { version = v; store.set('ver.' + song.id, v.id); setPass(); }
+// Uploaded songs (owner, 2026-12-02, F2: "you can't get to play the decoration ... not in play slowly or in the timed"):
+// in a song made from a recording, 'g' means only that the analyzer was not sure, not that the note is a decoration.
+// With "Main notes only" off, every written note is practised (Slowly asks it, In time judges it), except notes under
+// فا قرار (midi 41), which the listener cannot hear. Built-in songs and the switch on are unchanged.
+const allNotes = new WeakMap();
+const practiseAll = (s) => Boolean(s && s.mine && !mainOnly);
+const leftOut = (raw) => raw.notes.filter((n) => n[3] === 'g' && NOTES[n[1]] && NOTES[n[1]].midi >= 41).length;
+function practisePass(s, raw) {
+  if (!practiseAll(s)) return buildPass(raw, mainOnly);
+  if (!allNotes.has(raw)) allNotes.set(raw, { ...raw, notes: raw.notes.map((n) => (n[3] === 'g' && NOTES[n[1]] && NOTES[n[1]].midi >= 41 ? n.slice(0, 3) : n)) });
+  return buildPass(allNotes.get(raw), false);
+}
 function setPass(id = store.get('pass.' + song.id)) {
   const raw = version.passes.find((p) => p.id === id) || version.passes[0];
-  pass = buildPass(raw, mainOnly); store.set('pass.' + song.id, pass.id);
+  pass = practisePass(song, raw); store.set('pass.' + song.id, pass.id);
   setScale(pass.notes);
 }
 // one-time: phones that had Player 4 chosen move to the new Main version of حب إيه (2026-11-25)
@@ -211,7 +223,7 @@ $$('#tabbar button').forEach((b) => b.addEventListener('click', () => go(b.datas
 function renderSongs() {
   const box = $('#homeSongs'); box.innerHTML = '';
   for (const s of SONGS.filter((x) => !x.exercise || x.homeSong)) {
-    const v = pickVersion(s), p = buildPass(v.passes.find((x) => x.id === store.get('pass.' + s.id)) || v.passes[0], mainOnly);
+    const v = pickVersion(s), p = practisePass(s, v.passes.find((x) => x.id === store.get('pass.' + s.id)) || v.passes[0]);
     const n = linesOf(p.notes).length;
     let done = 0; for (let k = 1; k <= n; k++) if (prog.done(k, s, p)) done++;
     const card = el('button', 'song-card');
@@ -270,7 +282,7 @@ function guideSession() {
 }
 function planForGoal() {
   const target = goalSong(), ver = pickVersion(target);
-  const part = buildPass(ver.passes.find(p => p.id === store.get('pass.' + target.id)) || ver.passes[0], mainOnly);
+  const part = practisePass(target, ver.passes.find(p => p.id === store.get('pass.' + target.id)) || ver.passes[0]);
   const hasPractised = Object.keys(prog.all).some(k => goalSongs().some(s => k.startsWith(s.id + '/')) && Number.isInteger(Number(k.split('/').at(-1))));
   const warmVersion = hasPractised ? 'fingers' : 'open-strings';
   const weak = coach.hard.build();
@@ -357,7 +369,7 @@ function guideResult(clean, retry) {
 // note of this version on the neck at its real place, the home notes in brass. Teachers teach a maqam, then songs in it.
 const SOLFA = { do: 0, re: 2, mi: 4, fa: 5, sol: 7, la: 9, si: 11 };
 function renderMaqamCard() {
-  const box = $('#maqamCard'), notes = buildPass(version.passes[0], mainOnly).notes;
+  const box = $('#maqamCard'), notes = practisePass(song, version.passes[0]).notes;
   const m = /\bon (Do|Re|Mi|Fa|Sol|La|Si)\b/i.exec(song.exercise ? '' : song.maqam || '');
   const tonicPc = m ? SOLFA[m[1].toLowerCase()] : notes.length ? Math.round(notes[0].midi) % 12 : null;
   const name = song.id === 'maqamat' ? version.name : song.maqam;
@@ -588,7 +600,7 @@ function renderLesson() {
   $('#mic').hidden = true; $('#lane').hidden = step !== 'time'; $('#strip').hidden = step === 'time';
   $('#realStage').hidden = true; $('#big').hidden = false; $('#realBtn').hidden = true; $('#myOudBtn').hidden = true;
   showBig(null);
-  renderSpeeds(); renderLoop(); renderEar(); renderSay(); renderDroneBtn();
+  renderSpeeds(); renderLoop(); renderAllNotes(); renderEar(); renderSay(); renderDroneBtn();
   if (step === 'listen') lessonListen();
   if (step === 'slow') lessonSlow();
   if (step === 'time') lessonTime();
@@ -753,6 +765,20 @@ function renderLoop() {
   b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
   b.innerHTML = `↻ Loop ${on ? 'on' : 'off'}`;
 }
+// All notes (F2): on an uploaded song that has notes left out of practice, one tap switches "Main notes only" off or on
+// (the same setting as in Settings), so he can practise every written note.
+function renderAllNotes() {
+  const b = $('#allNotesBtn'), raw = version.passes.find((p) => p.id === pass.id) || version.passes[0], n = song.mine ? leftOut(raw) : 0;
+  b.hidden = !n || Boolean(currentGuideItem());
+  if (b.hidden) return;
+  const on = !mainOnly;
+  b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
+  b.textContent = on ? `All ${raw.notes.length} notes: on` : `All ${raw.notes.length} notes: off`;
+}
+$('#allNotesBtn').addEventListener('click', () => {
+  mainOnly = !mainOnly; store.set('mainOnly2', mainOnly); $('#mainOnly').checked = mainOnly;
+  setPass(pass.id); route();
+});
 $('#loopBtn').addEventListener('click', () => {
   if (step === 'listen') store.set('loopListen', !listenLoopOn()); else store.set('loop.' + song.id, !loopOn());
   renderLoop();
@@ -2019,7 +2045,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-02.20';
+const BUILD = '2026-12-02.21';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

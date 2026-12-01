@@ -18,9 +18,9 @@ Claim an item with `(claimed: <agent> <date>)` before starting it; log the resul
 - [ ] **F1. Uploaded songs mark too many notes as decoration** ("many of the notes are considered decoration, where they
   aren't"). The analyzer marks every note it is not sure of as decoration ('g'): 135 of 206 notes on the working real
   recording. First a count of how many of those are real main notes; then a rule, with its marks written first.
-- [ ] **F2. Slowly and In time never ask for the decorations.** Checked by a lesson test (build .20): with "Main notes
-  only" on, both ask only the main notes; with it off, In time shows the decorations in the lane but does not judge
-  them, and Slowly accepts them if played but never waits for them. No change yet; it follows F1.
+- [x] **F2. Slowly and In time never asked for the decorations of an uploaded song.** Build .21: on a song made from a
+  recording, with "Main notes only" off (one tap: the "All N notes" button on the lesson screen), Slowly asks and In
+  time judges every written note except notes under فا قرار, which the listener cannot hear. Built-in songs unchanged.
 - [ ] **F3. The live listener triggers on his voice, a knock on the table or the oud, and the note before still
   ringing.** Needs a take of it happening (Send to Claude) and a count on known sound before any fix.
 - [ ] **F4. A couple of notes are wrong in his two videos.** He marked them: both look like notes written an octave

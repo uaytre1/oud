@@ -4,7 +4,10 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-02.20 (committed, not pushed yet; live is still .19)
+## Current Build 2026-12-02.21 (committed, not pushed yet; live is still .19; .20 waits for the owner's push)
+- **.21 (F2)**: on an uploaded song, "All N notes" on the lesson screen (= "Main notes only" off) lets him practise every
+  written note in Slowly and In time (notes under فا قرار excepted); built-in songs and the switch on are as in .20.
+  Test: the working real recording's song asks 200 of its 206 notes in order. F1 (which notes are main) stays open.
 - **.20 fixes the My takes button** (Practice tab): it did nothing since 2026-11-28 because its tap handler was lost.
   Test: `tools/lab/takes_button_test.cjs` (fails on .19, passes on .20). The analyzer is unchanged from .19.
 - **New team since 2026-12-02**: one lead (Fable, the only one who talks to the owner) and two Opus builders (first:

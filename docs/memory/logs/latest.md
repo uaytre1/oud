@@ -7,6 +7,25 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-02 [claude] Build 2026-12-02.21: practise every note of an uploaded song (F2)
+- Owner: "you can't get to play the decoration ... It isn't included in play slowly or in the timed." On a song made
+  from a recording 'g' only means the analyzer was not sure. `js/app.js` (section after setPass, and the lesson
+  toolbar next to Loop): `practisePass` makes 'g' notes at or above midi 41 practice notes when the song is `mine` and
+  "Main notes only" is off; new "All N notes" button (one tap toggles the same setting) on uploaded songs with left-out
+  notes. `index.html`: the button. `js/my-songs.js`: the done screen says how many notes are left out and how to
+  include them. `js/upload-analyze.js` unchanged (identical to origin/main).
+- Keep-rule (lead, marks.md 03:15), judged once on the song made from the working real recording (206 notes, 135 'g'):
+  a) OFF: Slowly asks 200 notes in order (all but the 6 doLL under midi 41), In time judges 200 (was 71 and 66): PASS.
+  b) ON: identical to .20 (Slowly 71 notes in 57 groups, In time 57 groups): PASS.
+  c) hob-min-tihib, hob-eih, ahib-al-lail: Slowly and In time lists identical to .20, on and off; run_test.js hob-eih
+     player-4 line 1, slow and time, on and off: identical results on .20 and .21; practice_loop_test PASS: PASS.
+  d) Lesson screen 375x667 (dark and "light": the app is dark only since design D) with the button, one tap turns it
+     on; upload done screen "61 of 113 notes are left out of practice ... tap All 113 notes" (390x664 from the upload
+     test): PASS. Screens in the private review folder 2026-12-02-f2.
+  e) offline_update_test PASS; upload-analyze.js byte-identical; takes test and upload browser test PASS.
+- Not tested: his iPhone; a real take that plays the left-out notes. Next: the owner pushes .20 and .21; then the test
+  recording screen (lead's line).
+
 ## 2026-12-02 [claude] Build 2026-12-02.20: My takes button works again; (o2) out; the owner's flaws in TODO
 - New team (lead + two builders). First builder scored the saved (o2) O2b run once: made test half octave-off
   42 -> 34 (mark <= 28) and 20 tremolo notes renamed: OUT (decisions.md). Real recording and part I short held.
