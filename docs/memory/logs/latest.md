@@ -7,6 +7,19 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-01 [claude] Build 2026-11-30.19: every note gets its level (fix (g))
+- `js/upload-analyze.js` strokeLevels: the notes whose own partials do not rise 3 dB no longer get null (= the clip's
+  middle) but the same reading as the others (partials 5-60 ms after against the middle, -12..+8). templateScores:
+  the unused 30% "before" spectrum and the comment about a fall-back removed (output identical to .18 on videos 12
+  and 31, every field). Build .19 on top of .18 (origin).
+- Chosen on the twins' choosing half (second builder, proof/level-empty.md): 179 such notes, truth -5.8 dB under the
+  middle (10th-90th -9.6..-0.3); this reading within 3 dB for 84%, the class value 61%, the middle 20%.
+- Keep-rule run once (proof/level-g.md), all notes: twins test half 94 -> 98% within 3 dB, tremolos 69 -> 75%
+  (mean +1.09 -> +0.28). Under an absolute 80 the tremolos fail; the lead keeps it by the first wording ("not down").
+  .18 reads 69 there because 5b's 81.5 counted only the notes that had a level.
+- Offline update PASS (in the build worktree); video12: only the 2 empty levels change (-8.9, -8.4 dB). Not tested: his iPhone; his ear.
+- Next: the second builder makes the samples of videos 12 and 31; (p) waits for its result; then (q) on the safety sets.
+
 ## 2026-12-01 [claude] Build 2026-11-30.18: names read from the sound the pick adds (naming change N2, kept)
 - `js/upload-analyze.js` templateScores: all of "before" off (gamma 0.3 -> 1), the floor from the sound after the pick,
   no fall-back (the lead's form "N2"). Build .18, on top of .17.

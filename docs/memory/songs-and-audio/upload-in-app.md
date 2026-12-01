@@ -51,6 +51,13 @@ computer generated out of the plucks library and it saves it in users songs"; "i
   97.1% within 3 dB (mean -0.07), tremolos 81.5% (+0.47); no note changes; a song without levels plays as before.
   Since .15 a level is held within -12..+8 dB (+8 = the 99th percentile of the twins' true levels, rounded up); the
   same check after the bound: unchanged (1 note hits each bound).
+- **Since build 2026-11-30.19, every note gets its level** (fix (g), the critic's). A note whose own partials did not
+  rise 3 dB (a light re-strike under a ringing note; 8% of notes on the uploads) got null and played at the middle, as
+  loud as a main note; on the twins' choosing half those notes truly sit 5.8 dB under the middle (10th-90th -9.6..-0.3),
+  and the same reading (partials after the pick against the middle) is within 3 dB of their truth for 84% (the class
+  value -5.8 for all: 61%). Run once, over ALL notes (the earlier 97.1 / 81.5 counted only notes with a level): twins
+  test half 94 -> 98% within 3 dB (mean +0.29 -> -0.03), tremolos 69 -> 75% (+1.09 -> +0.28). Kept by the lead ("the
+  5b marks not down"; .18 itself reads 69 on the tremolos over all notes). No note added, removed or renamed.
 - **Since build 2026-11-30.18, a note's name is read from the sound its pick ADDS** (the naming change N2; the owner's
   first fault: a note named from the ringing of the note before). In templateScores all of the 50 ms before is taken
   off (it was 30%) and the floor comes from the sound after the pick. Part I (his plucks planted in real recordings,

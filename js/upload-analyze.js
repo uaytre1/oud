@@ -303,9 +303,8 @@ function spectrum(y, a, d, sr, N) {
 }
 // How strong each stroke was (2026-12-01, "5b", chosen by the second builder on exact truth: the twins' own voices, test
 // half 99% within 3 dB; tools/lab/proof/level_measure.py): the note's OWN partials (each harmonic up to 4 kHz, +-30 cents),
-// 5-60 ms after the pick. A level is written only where those partials are 3 dB stronger than in the 20 ms before
-// (-25..-5 ms): then the stroke itself is heard, and its level is that power against the clip's median note. Else null:
-// the note plays at the middle strength, as every note did before. js/library.js buildPass turns a level into the gain.
+// 5-60 ms after the pick, against the clip's median note; since build .19 for every note (fix (g), below).
+// js/library.js buildPass turns a level into the gain.
 function strokeLevels(y, ts, f0s) {
   const P = (t, a, b, f0) => {
     const n = Math.max(64, Math.trunc((b - a) * SR)), N = 1 << Math.ceil(Math.log2(Math.max(n, 4096))), df = SR / N, s = spectrum(y, t + a, b - a, SR, N);
@@ -316,33 +315,35 @@ function strokeLevels(y, ts, f0s) {
     }
     return p / n;
   };
-  const after = ts.map((t, i) => 10 * Math.log10(P(t, 0.005, 0.060, f0s[i]) + 1e-20)), before = ts.map((t, i) => 10 * Math.log10(P(t, -0.025, -0.005, f0s[i]) + 1e-20));
+  const after = ts.map((t, i) => 10 * Math.log10(P(t, 0.005, 0.060, f0s[i]) + 1e-20));
   const mid = median(after);
   // held between 12 dB under the middle (a wrongly named note is read on a comb not its own and could come out almost
   // silent) and 8 dB over it (the 99th percentile of the players' true levels on the twins, 7.07 dB, rounded up; lead,
-  // 2026-12-01: the bound comes from the truth, not from the score)
-  return after.map((a, i) => (a - before[i] >= 3 ? Math.round(10 * Math.max(-12, Math.min(8, a - mid))) / 10 : null));
+  // 2026-12-01: the bound comes from the truth, not from the score).
+  // Since build .19 (fix (g), the critic's): every note gets this reading. Before, a note whose own partials did not
+  // rise 3 dB over the 20 ms before (a light re-strike under a ringing note) got none and played at the clip's middle,
+  // as loud as a main note; on the twins' choosing half such notes truly sit 5.8 dB under the middle (10th-90th
+  // -9.6..-0.3) and this reading is within 3 dB of their truth for 84%.
+  return after.map((a) => Math.round(10 * Math.max(-12, Math.min(8, a - mid))) / 10);
 }
 // harmonic template on the new energy after each pick (transcribe.template_scores)
-function templateScores(y, ts, km, off, beta = 0.6, gamma = 0.3, H = 8, dmax = 0.15, fmax = 4000) {
+function templateScores(y, ts, km, off, beta = 0.6, H = 8, dmax = 0.15, fmax = 4000) {
   const N = 1 << 14, df = SR / N, nb = N / 2 + 1, f = km.map((m) => m2hz(m + off));
   const band = (L, fr, tol = 0.015) => { const lo = Math.min(Math.max(Math.trunc(fr * (1 - tol) / df), 0), nb - 1), hi = Math.min(Math.max(Math.trunc(fr * (1 + tol) / df) + 1, 1), nb); let m = -Infinity; for (let i = lo; i < hi; i++) if (L[i] > m) m = L[i]; return hi > lo ? m : 0; };
   return ts.map((o, k) => {
     const nxt = k + 1 < ts.length ? ts[k + 1] : o + 0.5, d = Math.min(dmax, Math.max(0.045, nxt - o - 0.012));
-    const A = spectrum(y, o + 0.008, d, SR, N), B = spectrum(y, o - 0.008 - d, d, SR, N), D = new Float64Array(nb), sel = [];
-    // gate test 2026-11-30 (the solver's round 2): the NEW sound = all of "before" off, measured against the floor of the
-    // sound after the pick; it names the note when it holds a clear comb (best score 1.8 or more), else the present template
+    const A = spectrum(y, o + 0.008, d, SR, N), B = spectrum(y, o - 0.008 - d, d, SR, N);
+    // since build .18 (N2): the NEW sound = all of "before" taken off (it was 30%), measured against the floor of the
+    // sound after the pick (the median of "after", 60 Hz to fmax)
     const D1 = new Float64Array(nb), selA = [];
-    for (let i = 0; i < nb; i++) { D[i] = Math.max(A[i] - gamma * B[i], 0); D1[i] = Math.max(A[i] - B[i], 0); const fr = i * df; if (fr > 60 && fr < fmax) { sel.push(D[i]); selA.push(A[i]); } }
-    const md = median(sel) + 1e-9, L = Float64Array.from(D, (v) => Math.log1p(v / md));
+    for (let i = 0; i < nb; i++) { D1[i] = Math.max(A[i] - B[i], 0); const fr = i * df; if (fr > 60 && fr < fmax) selA.push(A[i]); }
     const mdA = median(selA) + 1e-9, L1 = Float64Array.from(D1, (v) => Math.log1p(v / mdA));
     const score = (LL) => f.map((fj) => {
       let sp = 0, np = 0, sn = 0, nn = 0;
       for (let h = 1; h <= H; h++) { if (h * fj < fmax) { sp += band(LL, h * fj); np++; } if (h > 1 && (h - 0.5) * fj < fmax) { sn += band(LL, (h - 0.5) * fj); nn++; } }
       return sp / np - beta * (nn ? sn / nn : 0);
     });
-    const s1 = score(L1);
-    return s1;
+    return score(L1);
   });
 }
 
