@@ -4,7 +4,14 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-02.28 (committed, not pushed; live is .27)
+## Current Build 2026-12-02.29 (committed, not pushed; live is .28)
+- **.29 (fast notes, uploads)**: after every note today's analysis writes (unchanged), a second pick finder whose bar
+  is not lifted by a louder stroke just before adds notes it alone finds, each named on its own window, only where the
+  pick has a click of 2 dB or more and nothing clashes. Real chart: 3 of 13 missed fast notes found, right 91 -> 93 and
+  76 -> 78, every live note identical; his 192 plucks and the hiss files unchanged. `V1R2_ON` turns it off.
+  Limit: proven on one real chart and his 192 plucks; two lines sat at their edge.
+
+## Build 2026-12-02.28 (live)
 - **.28 (octave, uploads)**: in a recording whose bass is cut, a note written an octave away from its neighbours of
   the same name (vote split or lifted by the lift rule) takes their octave ONLY when the low string's 3rd harmonic
   agrees (it rises 2 dB or more at the pick for a move down, under 2 dB for a move up). Proven on the black and white

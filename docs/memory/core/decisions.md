@@ -307,3 +307,11 @@ Don't reopen a line without new evidence; if you do, add a new dated line below 
   re-strike is NOT fixed. Judged by the quick check only; the long safety run is owed before others see the app.
   Rejected the same day: putting the bass back for the readers (OCT5): its octave changes split 2 of 4 with the
   witness and it renamed other notes.
+- 2026-12-02: **Upload fast notes: V1's extra picks, added only, with a click (V1R3, kept, build .29).** V1 (the bar
+  as the mean of the window's frames not higher than the candidate, so a louder stroke just before does not lift it)
+  found fast notes but, as a replacement of the picker, renamed or lost 4 right notes nearby (V1R). Kept: today's
+  analysis runs first and is left untouched; a second finder with V1's bar adds picks it alone finds, each named on its
+  own window, dropped on any clash with a written note, and only where its click (clickDb) is 2 dB or more (without the
+  click it added 78 notes on hiss). Limit, as the judge wrote it: proven on one real chart (3 of 13 fast misses found,
+  right +2 and +2, every live note identical) and his 192 plucks; two lines sat exactly at their edge. Judged by the
+  quick check only; the long safety run is owed before others see the app.

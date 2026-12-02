@@ -121,6 +121,15 @@ const OCT3_LIFT = false, OCT3_NEIGHBOURS = true, BASS_CUT = -10;
 // string's 3rd harmonic to rise OCT4_BAR dB or more at the pick (the low string was struck), a move UP needs it under.
 // OCT3_NEIGHBOURS = false turns the whole octave change off.
 const OCT4_BAR = 2;
+// V1R2 (2026-12-02, fast notes; V1 reopened under the owner's word, as ADDITIONS ONLY): after every note of today's
+// analysis is written exactly as before, a second pick finder whose bar is the mean of the window's frames NOT higher
+// than the candidate (V1: a louder stroke just before no longer lifts the bar) gives extra picks; each is named on its
+// own window and ADDED. An extra pick near a written note (35 ms, or the same name within 50 ms) is the one dropped;
+// no written note's time, name, level or flag changes. V1R2_ON = false: as before.
+const V1R2_ON = true;
+// V1R3 (2026-12-02): an extra pick is added only if its pick has a click (clickDb, as F1) of V1R3_CLICK dB or more, read
+// at the note's time as written (the start plus its rounded time: where the second builder's count read it).
+const V1R3_CLICK = 2;
 const DETECTORS = [['complex', 0.20, 0.000], ['flux', 0.12, 0.028], ['hf', 0.13, 0.012]];
 function melBank(sr, nfft, nm) {
   const fsp = 200 / 3, mlog = 15, step = Math.log(6.4) / 27;
@@ -176,25 +185,27 @@ export function envelopes(y) {
   const hfr = Float64Array.from(hfs, (v, i) => { let mn = Infinity; for (let j = i - 6; j <= i; j++) mn = Math.min(mn, Rs(j)); return Math.max(0, v - mn); });
   return { env: { complex, flux, hf: hfr }, hfs };
 }
-function peakPick(x, preMax, postMax, preAvg, postAvg, delta, wait) {
+function peakPick(x, preMax, postMax, preAvg, postAvg, delta, wait, v1 = false) {
   const out = [], N = x.length, max = (a, b) => { let m = -Infinity; for (let i = a; i < b; i++) if (x[i] > m) m = x[i]; return m; };
   const mean = (a, b) => { let s = 0; for (let i = a; i < b; i++) s += x[i]; return s / (b - a); };
+  const below = (a, b, h) => { let s = 0, k = 0; for (let i = a; i < b; i++) if (x[i] <= h) { s += x[i]; k++; } return s / k; };   // V1's bar
   let n = 1;
   if (x[0] >= max(0, Math.min(postMax, N)) && x[0] >= mean(0, Math.min(postAvg, N)) + delta) { out.push(0); n = wait + 1; }
   while (n < N) {
     if (x[n] !== max(Math.max(0, n - preMax), Math.min(n + postMax, N))) { n++; continue; }
-    if (!(x[n] >= mean(Math.max(0, n - preAvg), Math.min(n + postAvg, N)) + delta)) { n++; continue; }
+    const bar = v1 ? below(Math.max(0, n - preAvg), Math.min(n + postAvg, N), x[n]) : mean(Math.max(0, n - preAvg), Math.min(n + postAvg, N));
+    if (!(x[n] >= bar + delta)) { n++; continue; }
     out.push(n); n += wait + 1;
   }
   return out;
 }
-export function peaks(e, delta) {
+export function peaks(e, delta, v1 = false) {
   const p = percentile(e, 99) + 1e-9;
-  return peakPick(Float64Array.from(e, (v) => v / p), 3, 3, 17, 5, Math.fround(delta), 6);
+  return peakPick(Float64Array.from(e, (v) => v / p), 3, 3, 17, 5, Math.fround(delta), 6, v1);
 }
 const mono = (ts, gap = 0.035) => { const o = []; for (const t of [...ts].sort((a, b) => a - b)) if (!o.length || t - o[o.length - 1] >= gap) o.push(t); return o; };
-export function noteStarts(env, t0, t1, need = 2, tol = 0.03) {
-  const lists = DETECTORS.map(([k, d, lat]) => mono(peaks(env[k], d).map((i) => i / FPS - lat).filter((t) => t >= t0 && t <= t1)));
+export function noteStarts(env, t0, t1, need = 2, tol = 0.03, v1 = false) {
+  const lists = DETECTORS.map(([k, d, lat]) => mono(peaks(env[k], d, v1).map((i) => i / FPS - lat).filter((t) => t >= t0 && t <= t1)));
   const all = []; lists.forEach((L, i) => L.forEach((t) => all.push([t, i])));
   all.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   const used = new Array(all.length).fill(false), out = [];
@@ -359,7 +370,8 @@ function spectrum(y, a, d, sr, N) {
 // half 99% within 3 dB; tools/lab/proof/level_measure.py): the note's OWN partials (each harmonic up to 4 kHz, +-30 cents),
 // 5-60 ms after the pick, against the clip's median note; since build .19 for every note (fix (g), below).
 // js/library.js buildPass turns a level into the gain.
-function strokeLevels(y, ts, f0s) {
+// the sound of a note's own partials 5-60 ms after its pick, dB (strokeLevels' reading)
+function levelAfter(y, t, f0) {
   const P = (t, a, b, f0) => {
     const n = Math.max(64, Math.trunc((b - a) * SR)), N = 1 << Math.ceil(Math.log2(Math.max(n, 4096))), df = SR / N, s = spectrum(y, t + a, b - a, SR, N);
     let p = 0;
@@ -369,7 +381,10 @@ function strokeLevels(y, ts, f0s) {
     }
     return p / n;
   };
-  const after = ts.map((t, i) => 10 * Math.log10(P(t, 0.005, 0.060, f0s[i]) + 1e-20));
+  return 10 * Math.log10(P(t, 0.005, 0.060, f0) + 1e-20);
+}
+function strokeLevels(y, ts, f0s) {
+  const after = ts.map((t, i) => levelAfter(y, t, f0s[i]));
   const mid = median(after);
   // held between 12 dB under the middle (a wrongly named note is read on a comb not its own and could come out almost
   // silent) and 8 dB over it (the 99th percentile of the players' true levels on the twins, 7.07 dB, rounded up; lead,
@@ -624,6 +639,7 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
   progress(0.02, 'Finding the picks');
   const { env } = envelopes(y);
   let ts = noteStarts(env, 0, y.length / SR);
+  const ts0 = ts.slice();   // today's picks, before any merge (V1R2 adds only away from them)
   if (!ts.length) throw new Error('No oud picks found in this recording.');
   progress(0.15, 'Listening to the pitch');
   const py = pyin(y, { fmin: 60, fmax: 900, sr: SR, frame: 2048, hop: 256 });
@@ -635,25 +651,26 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
   const S = templateScores(y, ts, km, off);
   // third voter (the browser has no CREPE / PESTO): Three Witnesses' harmonic sieve on the new partials at the pick
   const A = new WAudio(y32, off);
-  let names = ts.map((t, i) => {
-    const row = S[i], mu = row.reduce((a, b) => a + b, 0) / row.length, sd = Math.sqrt(row.reduce((a, b) => a + (b - mu) ** 2, 0) / row.length);
+  const nameAt = (tl, Sr, wpv, i) => {
+    const t = tl[i], row = Sr[i], mu = row.reduce((a, b) => a + b, 0) / row.length, sd = Math.sqrt(row.reduce((a, b) => a + (b - mu) ** 2, 0) / row.length);
     const Z = row.map((v) => (v - mu) / (sd + 1e-9)), votes = new Array(km.length).fill(0), who = {};
     let tz = 0; Z.forEach((z, j) => { if (z > Z[tz]) tz = j; }); votes[tz]++; who.template = km[tz];
-    if (!isNaN(wp.m[i])) { let pj = 0; km.forEach((k, j) => { if (Math.abs(wp.m[i] - off - k) < Math.abs(wp.m[i] - off - km[pj])) pj = j; }); votes[pj]++; who.pyin = km[pj]; }
+    if (!isNaN(wpv.m[i])) { let pj = 0; km.forEach((k, j) => { if (Math.abs(wpv.m[i] - off - k) < Math.abs(wpv.m[i] - off - km[pj])) pj = j; }); votes[pj]++; who.pyin = km[pj]; }
     if (VOTE_SIEVE) {
-      const [f, w] = A.peaks(t, i + 1 < ts.length ? ts[i + 1] - t : 0.3);
+      const [f, w] = A.peaks(t, i + 1 < tl.length ? tl[i + 1] - t : 0.3);
       if (f.length >= 2) { let sj = 0, best = -Infinity; km.forEach((k, j) => { const v = sieve(f, w, m2hz(k + off)); if (v > best) { best = v; sj = j; } }); votes[sj]++; who.sieve = km[sj]; }
     }
     // CREPE only where the three do not all agree (where they agree it cannot change the winner)
     const nv = (VOTE_SIEVE ? 3 : 2);
     if (CM && Math.max(...votes) < nv) {
-      if (i % 4 === 0) progress(0.5 + 0.1 * i / ts.length, 'Naming the notes');
-      const cm = crepeWindow(CM, y16, ccache, t, i + 1 < ts.length ? ts[i + 1] : t + 1);
+      if (i % 4 === 0) progress(0.5 + 0.1 * i / tl.length, 'Naming the notes');
+      const cm = crepeWindow(CM, y16, ccache, t, i + 1 < tl.length ? tl[i + 1] : t + 1);
       if (!isNaN(cm)) { let cj = 0; km.forEach((k, j) => { if (Math.abs(cm - off - k) < Math.abs(cm - off - km[cj])) cj = j; }); votes[cj]++; who.crepe = km[cj]; }
     }
     let b = 0; votes.forEach((v, j) => { if (v + 0.01 * Z[j] > votes[b] + 0.01 * Z[b]) b = j; });
     return { name: keys[b][0], midi: km[b], agree: votes[b] / nv, who };
-  });
+  };
+  let names = ts.map((t, i) => nameAt(ts, S, wp, i));
   // One stroke written twice (2026-11-30, the owner heard "two notes fast, the first is wrong"): two neighbouring picks
   // under 50 ms apart with the same name are one stroke (no player strikes one course that fast; real tremolo is 60 ms
   // and more), so the weaker goes: the lower peak of the complex onset envelope within 2 frames of the pick. Two
@@ -751,11 +768,51 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
     // the first note dropped: the song starts at the stroke after it (note times are from the first written note)
     if (notes.length && notes[0][0] > 0) { const s0 = notes[0][0]; for (const n of notes) n[0] = Math.round((n[0] - s0) * 1000) / 1000; rebase = s0; }
   }
+  // V1R2: V1's extra picks, added only (see V1R2_ON)
+  let added = 0;
+  if (V1R2_ON && notes.length) {
+    const base = first + rebase, last = at[at.length - 1];
+    const ex = noteStarts(env, 0, y.length / SR, 2, 0.03, true).filter((e) => e >= base && e <= last + 1 && !ts0.some((q) => Math.abs(q - e) < 0.035));
+    if (ex.length) {
+      const comb = [...ts0, ...ex].sort((u, v) => u - v), S2 = templateScores(y, comb, km, off), wp2 = windowPitch(track, comb);
+      let cand = ex.map((e) => { const nm = nameAt(comb, S2, wp2, comb.indexOf(e)); return { t: e, key: keyOf(nm.midi) }; }).filter((c) => c.key);
+      // a clash with a written note: the new pick goes (35 ms of any written note, or the same name within 50 ms)
+      cand = cand.filter((c) => !at.some((q, j) => Math.abs(q - c.t) < 0.035 || (Math.abs(q - c.t) < 0.05 && notes[j][1] === c.key)));
+      cand = cand.filter((c, n) => !cand.some((o, m) => m < n && Math.abs(o.t - c.t) < 0.05 && o.key === c.key));
+      if (cand.length) {
+        // the witnesses read on the written notes and the new ones together (their own tuning read uses every note); only the new ones' are used
+        const all = [...at.map((q, j) => ({ t: q, key: notes[j][1], neu: false })), ...cand.map((c) => ({ t: c.t, key: c.key, neu: true }))].sort((u, v) => u.t - v.t);
+        const wnA = all.map((d, i) => ({ t: d.t, g: i + 1 < all.length ? all[i + 1].t - d.t : 0.3, key: d.key, midi: appKeys[d.key].midi }));
+        wnA.forEach((n, i) => { const c = new Map(); wnA.forEach((m, j) => { if (j !== i) c.set(m.key, m.midi); }); n.cand = [...c].map(([key, midi]) => ({ key, midi })).sort((a, b) => a.midi - b.midi || (a.key < b.key ? -1 : 1)); });
+        const WA = witnesses(A, wnA);
+        const midLive = median(at.map((q, j) => levelAfter(y, q, m2hz(appKeys[notes[j][1]].midi + off))));
+        all.forEach((d, i) => {
+          if (!d.neu) return;
+          let key = d.key; const w = WA[i], g = wnA[i].g;
+          if (appKeys[key].midi < 50 && keyOf(appKeys[key].midi + 12)) {   // the lift rule, as for every note
+            const f0 = m2hz(appKeys[key].midi + off), r = (k) => A.rise(k * f0, d.t, g), even = (r(2) + r(4)) / 2;
+            const up = OCT3_LIFT && even >= 3 ? (r(3) + r(5)) / 2 < even - 6 : Math.max(r(1), r(3)) < 5;
+            if (up) key = keyOf(appKeys[key].midi + 12);
+          }
+          const pos = at.findIndex((q) => q > d.t), k = pos < 0 ? at.length : pos;
+          if ((k > 0 && Math.abs(at[k - 1] - d.t) < 0.05 && notes[k - 1][1] === key) || (k < at.length && Math.abs(at[k] - d.t) < 0.05 && notes[k][1] === key)) return;
+          const sure = !!(same(w.sieve, key) && same(w.pyin, key) && w.rise != null && w.rise >= 5);
+          let ok = sure || (F1_ON && !!same(w.sieve, key) && (clickDb(y, d.t) ?? -99) >= F1_CLICK);
+          if (ok && appKeys[key].midi < 41) ok = false;
+          let p = k - 1; while (p >= 0 && notes[p][3] === 'g') p--;
+          const flag = ok && p >= 0 && notes[p][1] === key ? 'r' : ok ? '' : 'g', ln = k > 0 ? notes[k - 1][2] : notes[0][2], tt = Math.round((d.t - base) * 1000) / 1000;
+          if ((clickDb(y, Math.round(base * 1000) / 1000 + tt) ?? -99) < V1R3_CLICK) return;   // V1R3: a pick's click, or nothing is added
+          const lv = Math.round(10 * Math.max(-12, Math.min(8, levelAfter(y, d.t, m2hz(appKeys[key].midi + off)) - midLive))) / 10;
+          notes.splice(k, 0, flag ? [tt, key, ln, flag] : [tt, key, ln]); at.splice(k, 0, d.t); W.splice(k, 0, w); levels.splice(k, 0, lv); added++;
+        });
+      }
+    }
+  }
   progress(1, 'Done');
   return {
     notes, levels, start: Math.round((first + rebase) * 1000) / 1000, offset: off, maqam: `${win.fam} on ${SOLFA[win.tonic]}`, shift: T.shift,
     maqamFamily: win.fam, tonic: SOLFA[win.tonic], fits: fits.slice(0, 4).map((f) => [`${f.fam} on ${SOLFA[f.tonic]}`, +f.cost.toFixed(3)]),
-    votes: names.map((n) => n.who), crepeFrames: ccache.size, picks: ts.length, merged, dropped: ts.length - D.length, droppedAt, lifted, touches, byNeighbours, bassBalance: Math.round(bass * 10) / 10, confirmed, lowHeardOnly: low, witnesses: W, end: notes[notes.length - 1][0] + 1,
+    votes: names.map((n) => n.who), crepeFrames: ccache.size, picks: ts.length, merged, dropped: ts.length - D.length, droppedAt, lifted, touches, added, byNeighbours, bassBalance: Math.round(bass * 10) / 10, confirmed, lowHeardOnly: low, witnesses: W, end: notes[notes.length - 1][0] + 1,
     seconds: (Date.now() - t0) / 1000,
   };
 }

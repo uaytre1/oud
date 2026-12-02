@@ -6,6 +6,8 @@ Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19*
 
 ## Tonight (2026-12-02)
 - **My takes button fixed** in build .20 (it did nothing since 2026-11-28). Waiting to be published.
+- **Some missed fast notes are now found** (build .29, waiting for the lead): on the real recording 3 of the 13 fast
+  notes the app missed are written now, each named right, and nothing the app wrote before changes.
 - **Octave in your black and white video fixed** (build .28, waiting for the lead): the two notes you marked there
   (string 4 shown as string 2) now come out right. It acts only on recordings with the bass cut, and only when two
   separate checks agree. The re-struck re in your other video is not fixed yet.

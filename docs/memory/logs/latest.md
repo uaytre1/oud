@@ -7,6 +7,16 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-02 [claude] Build 2026-12-02.29: fast notes by V1's extra picks, added only, with a click (V1R3)
+- Owner: "octave and fast strokes ... everything that actually fixes something, find a way that it doesn't ruin something
+  else". `js/upload-analyze.js`: `peakPick`/`peaks`/`noteStarts` take an optional V1 bar (default today's); after the
+  whole analysis, `noteStarts(..., v1 = true)` gives extra picks away from today's picks; each is named by the same
+  naming code (`nameAt`) on its own window, witnessed, flagged and levelled against today's middle (`levelAfter`), and
+  added only with no clash and `clickDb` >= `V1R3_CLICK` (2 dB) at its written time. One switch `V1R2_ON`.
+- Quick judge by the second builder: 3 of 13 fast misses found, all named right; right 91 -> 93 and 76 -> 78; every
+  live note identical on Player 1, Player 2 and the B&W video; added where the charts hold nothing 2 (limit 3); his
+  192 plucks and the hiss files unchanged. Tested here: lesson, upload browser, offline update. Not tested: his iPhone.
+
 ## 2026-12-02 [claude] Build 2026-12-02.28: the octave in bass-cut uploads, only where two witnesses agree (OCT4)
 - Owner: "make the octave better, find a better way to fix it". `js/upload-analyze.js`: `bassBalance`, `rise3`
   (ported line by line from the judge's witness: B&W 0.941 s +12.37, 1.791 s +5.13, Arabic 1.509 s -8.06, the judge
