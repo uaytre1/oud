@@ -4,7 +4,14 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-02.39 (committed, not pushed; live is .38)
+## Current Build 2026-12-02.40 (committed, not pushed; live is .39)
+- **.40 (the octave, uploads; the second builder's RESTRIKE, merged by the first builder)**: a note written exactly an
+  octave above the last practice note of its name within 1 s, on string 1 or 2, while that lower string still rings,
+  with a split vote, in a bass-cut recording, is the lower string struck again: it moves down. Never lifts. Fixes the
+  owner's re at 1.5 s on the Arabic-text video (his 6 marked notes 6 of 6); Player 1, Player 2 and video 12 identical.
+  NOT fixed yet: the second re at 14.3 s. `RESTRIKE_ON` turns it off.
+
+## Build 2026-12-02.39 (live)
 - **.39: TREM_PLAY switched OFF** (the owner on .37: "The tremolo still isn't good. The ear is accurate and you need to
   find a way to get it to be higher"; the ear: video 12 48.3 against .36's 51.4). The span finder and the stroke counter
   stay in the analyzer (spans are still saved with an upload). It comes back only when the ear rates it higher.

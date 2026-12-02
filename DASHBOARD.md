@@ -5,6 +5,9 @@ One page to follow the team. Agents update it after every step, and remove what 
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
 ## Tonight (2026-12-02)
+- **The re you marked in the Arabic-text video comes out right** (build .40, waiting for the lead): the re at 1.5 s,
+  written an octave too high, is now the low re you played; all 6 of your marked notes right. The re at 14.3 s is not
+  fixed yet.
 - **The tremolo playing is switched off again** (build .39, waiting for the lead): you heard it as not good yet; it
   comes back only when the machine ear rates it higher.
 - **Your rule for a repeated note** (build .38, waiting for the lead): the same stroke twice (down-down, up-up) cuts the

@@ -7,6 +7,19 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-02 [claude] Build 2026-12-02.40: a re-struck low string written an octave up moves down (RESTRIKE)
+- Owner on the Arabic-text video: "it thinks re is finger 1 string 1; it's actually string 3". The second builder's
+  RESTRIKE (judged on .38; the analyzer is unchanged since, so the merged file is the judged one), merged here:
+  `js/upload-analyze.js`, after the octave neighbours: a note written exactly an octave ABOVE the last practice note of
+  its name within `RS_WINDOW` (1 s), on string 1 or 2, while that lower string still rings (its partial within
+  `RS_RING` 20 dB of its level just after its pick), with a split vote, in a bass-cut recording, moves DOWN. Never
+  lifts. One switch `RESTRIKE_ON`; result field `restruck`.
+- Judge (second builder): his example 1.509 reH -> re fixed, his 6 marked notes 6 of 6; Player 1, Player 2, video 12
+  identical; his tuned-high upload right 180 -> 180; B&W 7 moves down, his marked notes 5 of 5; the ear on Arabic + B&W
+  56.35 -> 56.40. Shaped on the Arabic-text video only. NOT fixed: the re at 14.3 s. Test here: offline update.
+- Next: the tremolo loop (3-render means), and repeatable takes in the player (the second builder found the stroke
+  direction state carries over from a renamed note to later same-string notes).
+
 ## 2026-12-02 [claude] Build 2026-12-02.39: the tremolo player switched off (TREM_PLAY = false)
 - Owner on .37: "The tremolo still isn't good. The ear is accurate and you need to find a way to get it to be higher."
   `js/plucks.js` `TREM_PLAY = false` (the machine ear: video 12 48.3 with it, 51.4 on .36). TREM_SPAN and TREM_COUNT stay.

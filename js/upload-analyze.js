@@ -121,6 +121,13 @@ const OCT3_LIFT = false, OCT3_NEIGHBOURS = true, BASS_CUT = -10;
 // string's 3rd harmonic to rise OCT4_BAR dB or more at the pick (the low string was struck), a move UP needs it under.
 // OCT3_NEIGHBOURS = false turns the whole octave change off.
 const OCT4_BAR = 2;
+// RESTRIKE (2026-12-02, the owner on the Arabic-text video: "it thinks re is finger 1 string 1; it's actually string 3";
+// second builder): a note written exactly an octave ABOVE the last note of its name within RS_WINDOW s, while that lower
+// string still rings (its partial at most RS_RING dB under its level just after it was struck), with a split vote, in a
+// bass-cut recording, is the LOWER note struck again: it moves DOWN to it. It never lifts a note (lifting broke struck
+// low strings before). Try 2: the lower note must be a practice note (not listen-only) and the moved note on string 1 or
+// 2 (a high string): both are about the oud, not one clip. RESTRIKE_ON = false: as before.
+const RESTRIKE_ON = true, RS_WINDOW = 1.0, RS_RING = 20;
 // KEY (2026-12-02, the owner's upload of Player 1's original video, the oud tuned UP 3 half steps): readings that sound
 // the same (a maqam on tonic T at tuning d, and on T + k at d - k) differ only in where the app's key list has gaps:
 // a pick named on a scale note the app has no key for is dropped. The usual-key reading below never reads an oud tuned
@@ -930,6 +937,20 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
       notes[j][1] = notes[j - 1][1]; byNeighbours++;
     }
   }
+  // RESTRIKE: a re-strike of a ringing low string written an octave up moves down (see RESTRIKE_ON)
+  let restruck = 0;
+  if (RESTRIKE_ON && bass <= BASS_CUT) {
+    for (let j = 1; j < notes.length; j++) {
+      if (!(D[j].agree < 1)) continue;
+      const m = appKeys[notes[j][1]].midi;
+      let i = -1; for (let k = j - 1; k >= 0 && at[j] - at[k] <= RS_WINDOW; k--) if (Math.abs(appKeys[notes[k][1]].midi - (m - 12)) <= 0.3) { i = k; break; }
+      if (i < 0) continue;
+      if (notes[i][3] === 'g' || !(appKeys[notes[j][1]].string <= 2)) continue;   // try 2: a practice note below; the moved note on string 1 or 2
+      const lo = m - 12 + off, now = A.level(lo, at[j] - 0.03, at[j]), then = A.level(lo, at[i] + 0.02, at[i] + 0.1);
+      if (!(now >= then - RS_RING)) continue;
+      notes[j][1] = notes[i][1]; restruck++;
+    }
+  }
   // the same check on the written names: the octave rule can lift a note to its neighbour's name (2 in the six uploads)
   for (let i = notes.length - 1; i > 0; i--) {
     if (notes[i][1] === notes[i - 1][1] && at[i] - at[i - 1] < 0.05) { const k = strength(at[i]) > strength(at[i - 1]) ? i - 1 : i; notes.splice(k, 1); at.splice(k, 1); W.splice(k, 1); merged++; }   // witnesses stay one per note
@@ -1121,7 +1142,7 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
   return {
     notes, levels, start: Math.round((first + rebase) * 1000) / 1000, offset: off, maqam: `${win.fam} on ${SOLFA[win.tonic]}`, shift, keyQuick: T.quick, keyWritten,
     maqamFamily: win.fam, tonic: SOLFA[win.tonic], fits: fits.slice(0, 4).map((f) => [`${f.fam} on ${SOLFA[f.tonic]}`, +f.cost.toFixed(3)]),
-    votes: names.map((n) => n.who), crepeFrames: ccache.size, picks: ts.length, merged, dropped: ts.length - D.length, droppedAt, lifted, touches, lowAdded, added, addedFC3, quiet, tremolo, byNeighbours, bassBalance: Math.round(bass * 10) / 10, confirmed, lowHeardOnly: low, witnesses: W, end: notes[notes.length - 1][0] + 1,
+    votes: names.map((n) => n.who), crepeFrames: ccache.size, picks: ts.length, merged, dropped: ts.length - D.length, droppedAt, lifted, touches, lowAdded, added, addedFC3, restruck, quiet, tremolo, byNeighbours, bassBalance: Math.round(bass * 10) / 10, confirmed, lowHeardOnly: low, witnesses: W, end: notes[notes.length - 1][0] + 1,
     seconds: (Date.now() - t0) / 1000,
   };
 }
