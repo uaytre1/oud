@@ -184,6 +184,7 @@ export function createCoach(d) {
       go1.textContent = this.state === 'idle' ? 'Start' : 'Stop';
       go1.onclick = () => (this.state === 'idle' ? this.start() : this.stop(true));
       $('#ecAgain').onclick = () => { if (this.state !== 'idle') this.call(); };
+      $('#ecAgain').disabled = this.state === 'idle';   // nothing to hear again before Start (it did nothing: the tap test, 2026-12-02)
       $('#ecSkip').onclick = () => { if (this.state !== 'idle') this.next(); else { this.k = (this.k + 1) % Math.max(1, this.phrases.length); this.reset(); this.draw('', ''); } };
     },
     async start() {

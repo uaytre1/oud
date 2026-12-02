@@ -4,7 +4,13 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-02.23 (committed, not pushed; the lead checks every screen first)
+## Current Build 2026-12-02.24 (committed, not pushed; live is .23)
+- **.24**: two dead controls fixed, found by the new tap-everything test (`tools/lab/tap_everything_test.cjs`: every
+  screen at phone size, every visible control tapped once from a fresh state; lists errors and controls that change
+  nothing): Back on Tune did nothing when the app was opened straight on Tune; Echo's "Again" did nothing before
+  Start (now greyed until a phrase plays). 196 taps, 0 errors; the 21 left on its list are explained in the log.
+
+## Build 2026-12-02.23 (live)
 - **.23**: the "Test recording" choice is HIDDEN from Record my oud (the owner: "test recording skip it please"); its
   code (ten hands-free steps on the Full/Quick engine) stays for later. `TODO.md` holds the owner's list in his order:
   octave, fast strokes and tremolos, outside the maqam, the decoration label, live listening, extra notes.

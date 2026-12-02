@@ -966,3 +966,4 @@ body.has-tabs .screen:not([hidden]) .actions { bottom: calc(76px + env(safe-area
 .up-entry { margin-block: 4px 16px; border-color: var(--gold); }
 .up-remove { margin-top: 24px; min-height: 44px; }
 .up-wrap .btn { min-height: 52px; font-size: 18px; }
+#ecAgain:disabled { opacity: .45; cursor: default; }   /* Echo: nothing to hear again before Start */

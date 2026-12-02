@@ -6,6 +6,8 @@ Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19*
 
 ## Tonight (2026-12-02)
 - **My takes button fixed** in build .20 (it did nothing since 2026-11-28). Waiting to be published.
+- **Two buttons that did nothing are fixed** (build .24, waiting for the lead): Back on the Tune screen when the app
+  opened there, and "Again" in Call and response before you start. A new test now taps every button in the app.
 - **Test recording: hidden**, as you asked (build .23). Your list is now the plan, in your order: octave, fast strokes,
   notes outside the maqam, the decoration label, live listening, extra notes.
 - **Practise every note of an uploaded song** (build .21): tap "All notes" on the lesson screen and Slowly and In time

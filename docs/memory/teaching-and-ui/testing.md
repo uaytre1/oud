@@ -31,6 +31,14 @@ Every change is tested before it is shown to the owner. Say plainly what was and
   in words and the neck picture, heard, pitch-checked, saved and left by itself; the last is skipped; the zip opened:
   9 WAVs with sound, one manifest.json with every step's keys, strings, strokes, checked pitch, the skip. With a
   screenshot folder: every step and the existing Full step. PASS 2026-12-02 (build .23, dark and light).
+- `tools/lab/tap_everything_test.cjs <out.json> [route ...]` (env PWMOD; BROWSER=webkit needs Playwright's WebKit,
+  not installed on the team Mac): every screen at 375x667, every visible button, link, switch and summary tapped once
+  from a fresh state; lists ERROR (page or console error), NO CHANGE (no route, text, state, scroll, sound, speech,
+  dialog, file chooser, download or microphone), CANNOT TAP. It finds the dead My takes button of .19. 2026-12-02 on
+  .24: 196 taps, 0 errors, 21 listed and each explained (the tab or step already open, a select's picker, a default
+  already chosen, controls behind the welcome sheet).
+- Ports: other sessions leave servers on 8765, 8791, 8795, 8796, 8797 (IPv6, build .17); Chromium's "localhost" can
+  reach them instead of yours. Check `curl localhost:<port>/version.json` before a test that takes a port.
 - `tools/lab/tone_test.cjs <port> <wav> <expected,...> <seconds> <outdir>`: Clean tone check verdicts per note. 8/8
   2026-11-28 on his plucks (clean x4, muted). Buzz not proven (needs a real buzzing take).
 - `tools/lab/say_test.cjs <port> <wav> <seconds> <outdir>`: Say notes says the names in order and the line still

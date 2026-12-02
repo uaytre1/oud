@@ -7,6 +7,23 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-02 [claude] Build 2026-12-02.24: the tap-everything test and two dead controls
+- New `tools/lab/tap_everything_test.cjs` (Chromium; WebKit is not installed): 20 screens at 375x667, every visible
+  control tapped once from a fresh state. Checked against .19 first: it lists the dead My takes button there. On .23:
+  197 taps, 0 errors, 39 listed; read one by one: 2 real dead controls, the rest expected or the test's own blind
+  spots (fixed in the test: focus and the tap's own scroll counted as a change; sound from buffer sources and a
+  moved "on" mark not seen).
+- Fixed: `js/app.js` (the [data-back] handler, top of the file): Back on a tab screen whose "tab you came from" is
+  itself (opened straight on Tune) now goes Home instead of nowhere. `js/coach.js` (Call and response, controls()):
+  "Again" is disabled while idle (it did nothing before Start); `style.css` greys it. On .24: 196 taps, 0 errors, 21
+  listed: the tab or step already open (8), a select's picker (3), a default already chosen (2: Bayati, 4 a second),
+  behind the welcome sheet (7), "6 strings" already chosen (1).
+- Tested on .24: practice loop and upload browser test (on a port checked free, version .24), takes, offline update.
+  CORRECTION for .20, .22 and .23: their practice-loop and upload runs used ports 8791, 8795 and 8796, where other
+  sessions' servers (IPv6, build .17) also listen; those two results may have been .17's. .21 (8792, free) and .24
+  (18797, checked) are valid, and .24 holds every change of .20-.23. Screens: private review folder
+  2026-12-02-night-tap-fixes (Echo idle). Not tested: his iPhone; WebKit.
+
 ## 2026-12-02 [claude] Build 2026-12-02.23, night: Test recording hidden; the owner's list in TODO; the octave trace
 - Owner: "test recording skip it please ... focus on octave ... and fast strokes". `index.html`: the Record my oud
   session button "Test recording" is `hidden` (the code below stays; `tools/lab/test_recording_test.cjs` un-hides it for
