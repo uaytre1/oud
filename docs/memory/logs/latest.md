@@ -7,6 +7,17 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-02 [claude] Build 2026-12-02.38: the same note again, by stroke direction (STD_RING refined)
+- Owner on .36: "It's better now. The wrong thing: playing the same note again should cut the one before to silence,
+  depends if he hit up or down. If he hit up twice then it cuts instantly"; "up down up, the third up should stop the
+  first one ringing, cut it". `js/plucks.js` (plan, STD_RING): a same-note stroke cuts the last sound of its own
+  direction (15 ms) and leaves the last sound of the other direction ringing, untouched; at most two sounds of the note.
+  Replaces .36's dip of every earlier sound. `docs/memory/songs-and-audio/oud-sound.md`: the rule with his words (it corrects F2).
+- Judge: the machine ear on his upload's first 20 s, .36 against .38: 36.1 -> 36.2, worst 6 s stretch -0.7. Tests:
+  lesson, offline update. Not tested: his ear, his iPhone. NOT DONE (instruction and hook-config files: the owner's yes
+  reached me only through another session): the AGENTS.md rule line and the Bash matcher in .claude/settings.json.
+- Next: "Read again".
+
 ## 2026-12-02 [claude] Build 2026-12-02.37: tremolos found and played with the recording's own strokes (TREM_SPAN, TREM_COUNT, TREM_PLAY)
 - Owner: "tremolos, you need to be able to identify them and play them smoothly when they come"; "Tremolo style is good
   as long as it's even and measured strokes ... It should follow the ringing standard ... at the same rate and number of

@@ -237,6 +237,14 @@ App data has no tremolo mark yet: if he likes it, add a note flag (e.g. 't' with
 
 
 ## Ringing rule (owner, 2026-11-28; binding for every engine)
+**Same note again: the stroke direction decides (owner, 2026-12-02, on build .36; corrects F2's "do NOT cut" below).**
+His words: "playing the same note again should cut the one before to silence, depends if he hit up or down. If he hit up
+twice then it cuts instantly"; "If it's a tremolo and goes up down fast enough, let's say it plays up down up, the third
+up should stop the first one ringing, cut it." The rule: on a note, a stroke CUTS the last stroke of its own direction at
+once (about 15 ms) and LEAVES the last stroke of the other direction ringing. Down, down: the second cuts the first.
+Down, up, down, up: stroke 3 cuts stroke 1, stroke 4 cuts stroke 2; never more than two sounds of that note (the last
+down and the last up). Slow repeats are all down strokes (F3), so they cut; a fast alternating run rings. Other strings
+as before. `js/plucks.js` since build 2026-12-02.38 (`STD_RING`).
 (Since build 2026-12-02.36 `js/plucks.js` follows it and F1-F3 again under one switch, `STD_RING`: a same-note re-pick dips
 9 dB and rings on, down/up only under 0.18 s, every pick with its own attack, low notes ring until their course is struck
 again. The guard blocks editing the player or a sample tool before this file is read.)

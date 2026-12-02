@@ -132,15 +132,15 @@ const PAIR_AGAIN = 0.3, HIT_T = 0.035, MOVE_T = 0.140, EARLY = 0.004;           
 // STD_RING (2026-12-02, the owner: "if a string is hit, it keeps ringing until the same string is hit again. If it isn't
 // hit again, then it keeps ringing until it ends. And tremolo, it plays up and down, up and down ... and they keep
 // ringing too"): the written standard, docs/memory/songs-and-audio/oud-sound.md ("Fast picks and ringing" F1-F3 and the
-// "Ringing rule"). Where this player broke it until .35: (1) the same note picked again with the same stroke (every repeat
-// 0.3 s or more apart, and every repeat on string 6) cut the old note to silence in 35 ms; F2: it dips by 9 dB in 15 ms
-// and keeps fading underneath, never silence; every earlier sound of that note on the string dips again at each new
-// pick. (2) down and up alternated under 0.3 s; F3: only under 0.18 s, otherwise down. (3) a pick under 0.12 s after the
+// "Ringing rule"). (1) The same note picked again: a stroke cuts the last sound of its OWN direction (down after down, up
+// after up) in 15 ms and leaves the last sound of the other direction ringing (the owner on .36: "If he hit up twice then
+// it cuts instantly ... up down up, the third up should stop the first one ringing"); .36 dipped every earlier sound by
+// 9 dB instead, and until .35 a repeat with the same stroke cut it in 35 ms. (2) down and up alternated under 0.3 s; F3: only under 0.18 s, otherwise down. (3) a pick under 0.12 s after the
 // last one on its string started 10 ms into the take at 85%; F1: every take keeps its own attack. (4) the computer oud's
 // low notes were released at their written length; the ringing rule: a note rings until the SAME string is struck again
 // (its course damps it there) or ends by itself. Another note on the same string still fades the old one in 140 ms
 // (ring 2); other strings ring to their natural end. STD_RING = false: as before.
-const STD_RING = true, ALT_GAP = 0.18, DIP_TO = 10 ** (-9 / 20), DIP_IN = 0.015, LOW_RING = 4;
+const STD_RING = true, ALT_GAP = 0.18, DIP_TO = 10 ** (-9 / 20), DIP_IN = 0.015, LOW_RING = 4, CUT_T = 0.015;
 // TREM_PLAY (2026-12-02, the owner: "Tremolo style is good as long as it's even and measured strokes ... It should follow
 // the ringing standard ... and actually sound like the player at the same rate and number of strokes"): inside a tremolo
 // span {t0, t1, midi, rate, count, start} (song time; from the analyzer), the written strokes of the span's note are
@@ -180,7 +180,7 @@ function nearest(m, course) {
 function plan(notes, speed, base) {
   const cnt = new Map(), last = new Map(), lastPick = new Map(), out = [], ring = new Map();   // ring: course -> its sounds of the note now held
   for (const n of notes) {
-    const t = (n.t - base) / speed, m = n.midi, c = n.string, o = { n, t, stops: [] };
+    const t = (n.t - base) / speed, m = n.midi, c = n.string, o = { n, t, stops: [], stroke: 'down' };
     let stroke = 'down';
     if (m < bank.min - 2) o.synth = true;
     else {
@@ -190,12 +190,20 @@ function plan(notes, speed, base) {
       const key = pool[0].pitch + ':' + pool[0].course + ':' + stroke, k = cnt.get(key) || 0;
       cnt.set(key, k + 1); o.s = use[k % use.length]; o.rate = 2 ** ((m - o.s.pitch) / 12);
     }
-    lastPick.set(c, { m, t, stroke });
+    lastPick.set(c, { m, t, stroke }); o.stroke = stroke;
     const both = [last.get(c + ':down'), last.get(c + ':up')], newest = Math.max(-1, ...both.filter((i) => i != null));
     o.quick = !STD_RING && newest >= 0 && t - out[newest].t < QUICK;
     if (STD_RING) {
       const held = ring.get(c) || [];
-      if (held.length && Math.abs(out[held[0]].n.midi - m) < 0.3) { held.forEach((i) => out[i].stops.push([t - EARLY, DIP_IN, DIP_TO])); held.push(out.length); }
+      if (held.length && Math.abs(out[held[0]].n.midi - m) < 0.3) {
+        // the same note again (owner on .36, 2026-12-02: "playing the same note again should cut the one before to silence,
+        // depends if he hit up or down. If he hit up twice then it cuts instantly"; "if it's a tremolo ... up down up, the
+        // third up should stop the first one ringing, cut it"): a stroke CUTS the last sound of its own direction in about
+        // 15 ms and leaves the last sound of the other direction ringing: never more than the last down and the last up
+        const keep = [];
+        held.forEach((i) => { if (out[i].stroke === stroke) out[i].stops.push([t - EARLY, CUT_T]); else keep.push(i); });
+        keep.push(out.length); ring.set(c, keep);
+      }
       else { held.forEach((i) => out[i].stops.push([t - EARLY, MOVE_T])); ring.set(c, [out.length]); }
       out.push(o); last.set(c + ':' + stroke, out.length - 1);
       continue;
