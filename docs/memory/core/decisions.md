@@ -307,6 +307,14 @@ Don't reopen a line without new evidence; if you do, add a new dated line below 
   re-strike is NOT fixed. Judged by the quick check only; the long safety run is owed before others see the app.
   Rejected the same day: putting the bass back for the readers (OCT5): its octave changes split 2 of 4 with the
   witness and it renamed other notes.
+- 2026-12-02: **Notes in near-silence dropped by two witnesses (QUIET, kept, build .34).** A written note goes only when it
+  is BOTH more than 20 dB under the recording's loudest written note AND without a click (C3 under 4.70). A first
+  reference (the 90th percentile of the notes) was rejected before any rule: in the tremolo file most notes are the
+  false ones. Limit: a real very soft pluck under a loud passage with no click would be dropped; none found on the
+  charts, fast8, video 12 or his 55 confirmed take notes.
+- 2026-12-02: **FC3 switched OFF in build .34 by the owner's ear** on video 12 ("there are added notes in after, it's
+  worse"). He asks that Listen play a fast run "in the tremolo style instead of playing each note alone": the judged
+  numbers held, but each added stroke played as a full pluck sounded like a wrong note. Reopen FC3 only with that.
 - 2026-12-02: **Fast notes in phone videos: a near pick added when its click holds (FC3, kept, build .33).** Phone
   videos cut the treble, so the treble detector falls just short at many real strokes (8 of video 12's 13 misses had
   one detector over its bar and a second within 0.06). FC3 adds such a pick only when C3 (a click read over any 6 ms

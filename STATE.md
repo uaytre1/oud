@@ -4,7 +4,17 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-02.33 (committed, not pushed; live is .32)
+## Current Build 2026-12-02.34 (committed, not pushed; live is .33)
+- **FC3 switched OFF** (`FC3_ON = false`): the owner on video 12's samples: "there are added notes in after, it's
+  worse; it's only better after 6 seconds. You should apply the tremolo style thing to this instead of playing each
+  note alone." Next: Listen plays a fast run of one note in a tremolo style (samples first, his word before a build).
+- **.34 (notes in near-silence, uploads; the second builder's QUIET, merged by the first builder)**: a written note is
+  dropped when it is more than 20 dB under the recording's loudest note AND has no click (C3 under 4.70): room noise
+  and ring tails in a quiet recording. Tremolo file 22 -> 6 notes (16 noise notes gone, both plucks kept); tails file
+  220 -> 35 (all 16 strokes kept); Player 1 and 2 identical. His 18 takes: 24 notes removed, none of his 55 confirmed
+  notes lost. `QUIET_ON` turns it off. Limit: a real very soft pluck 20 dB under a loud passage, with no click, would go.
+
+## Build 2026-12-02.33 (live; its FC3 is switched off in .34)
 - **.33 (fast notes in phone videos, uploads; the second builder's FC3, merged by the first builder)**: where one
   onset detector heard a stroke and a second came within 0.06 of its bar (the two-of-three rule missed it), a note is
   ADDED when its click (C3, the 4-10 kHz rise over 6 ms) is 4.70 dB or more; no written note changes. Video 12: 7 of

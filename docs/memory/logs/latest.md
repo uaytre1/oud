@@ -7,6 +7,26 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-02 [claude] Build 2026-12-02.34: notes in near-silence dropped (QUIET); FC3 switched off by the owner's ear
+- Owner on video 12's samples (FC3 on, live .33): "there are added notes in after, it's worse; it's only better after 6
+  seconds. You should apply the tremolo style thing to this instead of playing each note alone." By his standing word
+  (worse = switch it off): `FC3_ON = false` (its code stays; QUIET uses its click C3 only). Checked: Player 1 = .32's
+  reading exactly; video 12 back to 73 notes (FC3's 8 gone).
+- The second builder's own second thing (the hand labels showed his bank's "tremolo" file is 2 plucks and 4.9 s of room
+  noise at -60 dBFS, where the app wrote 18 notes). Its QUIET patch, merged here onto .33 by hand: added lines byte for
+  byte (the result line also keeps `lowAdded`). `js/upload-analyze.js`, at the very end of `analyze` (after LOW and
+  FC3, where it was judged): every written note's 80-4000 Hz level over 40 ms against the recording's loudest written
+  note; a note more than `QUIET_DB` (20) dB under it whose C3 is under `FC3_BAR` is dropped; if the first notes go, the
+  start moves. One switch `QUIET_ON`; result field `quiet`.
+- Quick judge (second builder): tremolo 22 -> 6 notes, 16 noise notes gone, both plucks kept; Player 1 and 2 every note
+  identical; tails 220 -> 35, all 16 strokes kept. Second look (first builder, asked by the judge because it looked very
+  good): tails checked against its own truth from the stored readings (16 of 16 strokes written, notes elsewhere 204 ->
+  19, the rest ring tails just after strokes); merged Player 1 identical to .33; his 18 takes (not read by the judge):
+  24 notes removed in 9 takes, none of his 55 Slowly-confirmed notes lost (52 written before and after). Tests:
+  lesson, upload browser (pilot unchanged at 120), offline update. NOT read: the 192 plucks, part I short, the videos,
+  his iPhone. Whether the 24 removed take notes were all false cannot be proven (his takes hold no truth there).
+- Next: the open strings as the key's second evidence.
+
 ## 2026-12-02 [claude] Build 2026-12-02.33: fast notes in phone videos, added by a near pick with a click (FC3)
 - Owner: fast notes right after the octave ("octave and fast strokes ... everything that actually fixes something").
   The second builder's FC3 patch (judged on .29, rebased to .31), merged here onto .32 by hand: its

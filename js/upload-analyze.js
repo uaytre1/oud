@@ -158,7 +158,12 @@ const V1R3_CLICK = 2;
 // the 40 ms before that window (a click that does not hang on where one window starts; count C3: true notes over hiss
 // 0.976 -> 0.997, video 12's 13 missed strokes over the bar 6 -> 13). Read after V1R3's additions; no written note
 // changes. FC3_ON = false: as before.
-const FC3_ON = true, FC3_NEAR = 0.06, FC3_BAR = 4.70;
+const FC3_ON = false, FC3_NEAR = 0.06, FC3_BAR = 4.70;   // OFF since .34: the owner on video 12, "there are added notes in after, it's worse"
+// QUIET (2026-12-02, the second builder): a written note is dropped when it has no click by C3 (under FC3_BAR) AND it is
+// more than QUIET_DB dB under the recording's loudest written note (80-4000 Hz, 40 ms after the pick): room noise in a
+// quiet recording, not a stroke. (Count: the tremolo file's 19 notes in room noise at -60 dBFS lie 28-31 dB under its
+// plucks, C3 under 4.70 for 16; on Player 1 and 2 no chart note meets either.) QUIET_ON = false: as before.
+const QUIET_ON = true, QUIET_DB = 20;
 const FC3_SOS = [[0.12270262522778112, -0.24540525045556225, 0.12270262522778112, 1.0, -0.2854340502424792, 0.08224603131223177], [1.0, 2.0, 1.0, 1.0, 1.44810888916173, 0.5398127758707263], [1.0, -2.0, 1.0, 1.0, -0.6193060342249346, 0.5443657482643461], [1.0, 2.0, 1.0, 1.0, 1.7467579179530632, 0.8272552974804415]];   // scipy butter(4, [4000, 10000], 'bandpass', fs 22050, sos)
 function sosfilt(sos, x) {   // as scipy.signal.sosfilt (direct form II transposed, zero initial state)
   let y = Float64Array.from(x);
@@ -990,11 +995,31 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
       }
     }
   }
+  // QUIET: notes in near-silence (see QUIET_ON)
+  let quiet = 0;
+  if (QUIET_ON && notes.length > 1) {
+    const yq = sosfilt(FC3_SOS, y), base = first + rebase;
+    const bandLv = (t) => {
+      const i0 = Math.max(0, Math.round(t * SR)), i1 = Math.min(y.length, Math.round((t + 0.04) * SR)), L = i1 - i0;
+      if (L < 16) return -200;
+      let n = 1; while (n < L) n <<= 1;
+      const p = rfft(y, n, i0, L, hannS(L)), k0 = Math.ceil(80 * n / SR), k1 = Math.min(n >> 1, Math.ceil(4000 * n / SR) - 1);
+      let e = 0; for (let k = k0; k <= k1; k++) e += p.re[k] * p.re[k] + p.im[k] * p.im[k];
+      return 10 * Math.log10(e / L + 1e-20);
+    };
+    const lv = at.map(bandLv), top = Math.max(...lv);
+    for (let i = notes.length - 1; i >= 0 && notes.length > 1; i--) {
+      if (lv[i] >= top - QUIET_DB) continue;
+      if (c3At(yq, at[i]) >= FC3_BAR) continue;
+      notes.splice(i, 1); at.splice(i, 1); W.splice(i, 1); levels.splice(i, 1); lv.splice(i, 1); quiet++;
+    }
+    if (quiet && notes.length && notes[0][0] > 0) { const s0 = notes[0][0]; for (const n of notes) n[0] = Math.round((n[0] - s0) * 1000) / 1000; rebase += s0; }
+  }
   progress(1, 'Done');
   return {
     notes, levels, start: Math.round((first + rebase) * 1000) / 1000, offset: off, maqam: `${win.fam} on ${SOLFA[win.tonic]}`, shift, keyQuick: T.quick, keyWritten,
     maqamFamily: win.fam, tonic: SOLFA[win.tonic], fits: fits.slice(0, 4).map((f) => [`${f.fam} on ${SOLFA[f.tonic]}`, +f.cost.toFixed(3)]),
-    votes: names.map((n) => n.who), crepeFrames: ccache.size, picks: ts.length, merged, dropped: ts.length - D.length, droppedAt, lifted, touches, lowAdded, added, addedFC3, byNeighbours, bassBalance: Math.round(bass * 10) / 10, confirmed, lowHeardOnly: low, witnesses: W, end: notes[notes.length - 1][0] + 1,
+    votes: names.map((n) => n.who), crepeFrames: ccache.size, picks: ts.length, merged, dropped: ts.length - D.length, droppedAt, lifted, touches, lowAdded, added, addedFC3, quiet, byNeighbours, bassBalance: Math.round(bass * 10) / 10, confirmed, lowHeardOnly: low, witnesses: W, end: notes[notes.length - 1][0] + 1,
     seconds: (Date.now() - t0) / 1000,
   };
 }
