@@ -313,3 +313,5 @@ export async function renderPlucks(notes, speed = 1, { dry = false, limit = true
   }
   return oc.startRendering();
 }
+// the player's switches and knobs, for the upload's log (js/my-songs.js)
+export const SWITCHES = { QUICK, QUICK_GAIN, QUICK_SKIP, QUICK_IN, DIP, DIP_T, UNDER_T, MOVE_DRY, EARLY_DRY, PAIR_AGAIN, HIT_T, MOVE_T, EARLY, TAKE_BY_TIME, STD_RING, ALT_GAP, DIP_TO, DIP_IN, LOW_RING, CUT_T, TREM_PLAY };

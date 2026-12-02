@@ -165,6 +165,16 @@ export async function shareAllTakes(list) {      // list: newest first (as takes
   document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 8000);
   return 'downloaded';
 }
+// one file through the share sheet (or saved, where the browser cannot share files): 'shared' | 'cancelled' | 'downloaded'
+export async function shareFile(f, title) {
+  if (navigator.canShare && navigator.canShare({ files: [f] })) {
+    try { await navigator.share({ files: [f], title }); return 'shared'; }
+    catch (e) { if (e && e.name === 'AbortError') return 'cancelled'; }
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name;
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 8000);
+  return 'downloaded';
+}
 export async function shareSummary(list) {
   const text = list.map(reportText).join('\n\n———\n\n');
   const f = new File([text], `oud-practice-summary-${Date.now()}.txt`, { type: 'text/plain' });

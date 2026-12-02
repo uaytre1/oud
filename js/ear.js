@@ -331,3 +331,5 @@ export async function earTrem(r, y, NOTES, render, onStep = () => {}) {
   onStep(1);
   return changed;
 }
+// The Ear's switches, for the upload's log (js/my-songs.js)
+export const SWITCHES = { EAR_WHOLE, EAR_MAC, EAR_MARGIN, TREM_OWN };

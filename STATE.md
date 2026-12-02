@@ -4,7 +4,12 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-02.50 (committed, not pushed; live is .49)
+## Current Build 2026-12-02.51 (committed, not pushed; live is .50)
+- **.51 (upload logs and "Export all uploads")**: every upload saves a log with its song (build, every switch, what was
+  read, every note with votes, witnesses and level, the notes before The Ear Pass, the Suggester's list with The Ear's
+  scores and decisions, tremolo spans with counts, ratings and ways, step times, errors). "Export all uploads (one file)"
+  under My songs and in My takes: one zip (summary.txt; per upload log.json, song.json, the recording) through the share
+  sheet only. Uploads made before .51 export without a log (there is no re-read yet).
 - **.50 (the owner's tremolo recipe is the default way)**: inside a tremolo span every stroke at its own time (the
   written notes plus the counted strokes), strictly down-up, each at the recording's loudness (`TREM_OWN`, mode 'own' in
   `js/plucks.js`); The Ear plays another way only where it rates one higher. "×2" without the word tremolo.

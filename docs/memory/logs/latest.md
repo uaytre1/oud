@@ -7,6 +7,23 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-03 [claude] Build 2026-12-02.51: every upload keeps its log; "Export all uploads (one file)"
+- Owner: "all upload logs can get saved and then an export all button with everything you need to make this better".
+- `js/my-songs.js`: the upload's `log` saved in its record (build, switches of the analyzer, The Ear and the player,
+  the file, `reading` = everything the analyzer returned after The Ear Pass and the tremolo choice, `notesRead` and
+  `levelsRead` before The Ear Pass, step times, errors, recordingKept); `exportUploads` (one zip, per upload a folder
+  with log.json, song.json and the recording; summary.txt). `js/upload-worker.js`: the readers' votes and the witnesses
+  are no longer dropped (the log needs them). `js/upload-analyze.js`, `js/ear.js`, `js/plucks.js`: `SWITCHES` (every
+  switch and knob). `js/takes.js`: `shareFile`. `js/app.js` (My songs list, My takes sheet) + `index.html`: the button.
+- Tested: new `tools/lab/upload_export_test.cjs` (an upload of the pilot recording in a browser; the share call caught,
+  nothing sent): with no uploads the button says so; the log holds every field (analyzer 50 switches, Ear 4, player 21;
+  125 notes with levels, 113 votes, 125 witnesses; 5 suggestions rated, 1 made; 11 tremolo spans with ratings and ways;
+  step times; 0 errors); the zip holds summary.txt and the upload's folder with log.json, song.json and the recording;
+  a 41 MB set exported in 0.4 s. Screenshots at 375x667 (Support review folder 2026-12-03-export-uploads). The real
+  share sheet shows only on the phone. Lesson, upload, offline tests below. Not on his phone.
+- Not done: old uploads get no log until a "read again" exists.
+- Next: EAR_POOL on.
+
 ## 2026-12-03 [claude] Build 2026-12-02.50: the owner's tremolo recipe as the default way (TREM_OWN); span scores reported
 - Owner (via the lead): "detect each note and judge if it's a tremolo and play it at the same rate, exactly note by note
   timing, but tremolo style"; "Get at least 85 on tremolo"; "some are fast, some are slower, some are even and some

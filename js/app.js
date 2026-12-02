@@ -1,6 +1,6 @@
 import { STRINGS, STRING5_OPTIONS, STRING6_OPTIONS, TUNING_PRESETS_6, validS6Index, nameOf, NOTES, placeLow } from './notes.js';
 import { SONGS, WANTED, buildPass, linesOf, groupsOf, xLabel, clearBuilt, useSong, addSong, removeSong } from './library.js';
-import { mySongs, createUpload, shortNames } from './my-songs.js';
+import { mySongs, createUpload, shortNames, exportUploads } from './my-songs.js';
 import { loadPlucks, plucksReady, playPlucks, stopPlucks } from './plucks.js';
 const PLUCKS_ON = true;    // his plucks in Listen (owner, 2026-11-29: yes, put them live); docs/memory/songs-and-audio/upload-in-app.md
 import { Listener, audioCtx, playNote, stopAll, click, hzToMidi } from './audio.js';
@@ -268,7 +268,12 @@ function renderSongs() {
   mk.innerHTML = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg><span><b>Make a song from a recording</b><small>Find the notes in an oud video or audio file</small></span><i>›</i>';
   mk.addEventListener('click', () => go('#/upload'));
   const firstMine = [...box.children].find((c) => c.dataset.mine);
-  if (firstMine) box.insertBefore(el('div', 'label', 'My songs'), firstMine);
+  if (firstMine) {
+    box.insertBefore(el('div', 'label', 'My songs'), firstMine);
+    const ex = el('button', 'btn second wide up-export', '↗ Export all uploads (one file)'); ex.type = 'button';
+    ex.addEventListener('click', exportAllUploads);
+    const lastMine = [...box.children].filter((c) => c.dataset.mine).pop(); lastMine.after(ex);
+  }
   box.prepend(mk);
   const wl = $('#wantedList'); wl.innerHTML = '';
   WANTED.forEach((w) => wl.append(el('div', 'wanted', `<bdi class="ar">${w.title}</bdi> <span class="muted">${w.artist || ''}</span>`)));
@@ -1175,7 +1180,7 @@ const coach = createCoach({ $, $$, el, store, listener, audioCtx, playNote, stop
   neckSVG, neckX, neckY, NECK, go, toast, setSong, ctx: () => ({ song, version, pass, real, player }) });
 function renderPractice() { renderDailyCard(); $('#hardLabel').textContent = coach.hard.label(); }
 // ---- My songs: make a song from a recording (js/my-songs.js, 2026-11-29)
-const upload = createUpload({ $, el, go, toast, awake, NOTES, onSaved: (s, open) => {
+const upload = createUpload({ $, el, go, toast, awake, NOTES, build: () => BUILD, onSaved: (s, open) => {
   addSong(s);
   if (open) {
     setSong(s);
@@ -1930,6 +1935,16 @@ async function sendTakes(days) {
   if (r === 'shared') toast('Sent. Ask Claude how it went.');
   else if (r === 'downloaded') toast('Saved as one zip file. Attach it in your Claude chat.');
 }
+// every upload's log, song and recording in one zip (the owner: "an export all button with everything you need to make
+// this better"); only through the share sheet when he taps it
+async function exportAllUploads() {
+  toast('Packing your uploads…', 2000);
+  const r = await exportUploads((key) => mediaStore.get(key));
+  if (r === 'none') toast('No uploads yet. Make a song from a recording first.');
+  else if (r === 'shared') toast('Sent. Ask Claude how it went.');
+  else if (r === 'downloaded') toast('Saved as one zip file. Attach it in your Claude chat.');
+}
+$('#exportUploads').addEventListener('click', exportAllUploads);
 $('#sendAll').addEventListener('click', () => sendTakes(1));
 $('#sendEvery').addEventListener('click', () => sendTakes(0));
 $('#clearHist').addEventListener('click', async () => { if (confirm('Delete all saved takes and recordings?')) { await takes.clear(); store.set('weak', {}); openTakes(); } });
@@ -2081,7 +2096,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-02.50';
+const BUILD = '2026-12-02.51';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

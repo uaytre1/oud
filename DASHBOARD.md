@@ -5,7 +5,9 @@ One page to follow the team. Agents update it after every step, and remove what 
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
 ## Tonight (2026-12-02)
-- **Tremolos played by your recipe** (build .50, waiting for the lead): each stroke at its own time, down-up, at the
+- **Every upload keeps its log; "Export all uploads (one file)"** (build .51, waiting for the lead): under My songs and
+  in My takes; one zip with each upload's log, notes and recording, sent only when you share it.
+- **Tremolos played by your recipe** (build .50, live): each stroke at its own time, down-up, at the
   recording's loudness, unless the ear finds a closer way. The ear scores it the same as before, not higher.
 - **In time accepts a tremolo played your way** (build .49, live): if the note sounds through the
   tremolo's stretch, its strokes count; you need not hit each written stroke.

@@ -20,7 +20,7 @@ self.onmessage = async (e) => {
       const now = Date.now();
       if (now - last > 150 || f >= 1) { last = now; self.postMessage({ type: 'progress', f, words }); }
     }, { y16, crepe });
-    delete r.witnesses; delete r.votes;
+    // the readers' votes and the witnesses go back too since build 2026-12-02.51: they are part of the upload's log
     self.postMessage({ type: 'done', result: r });
   } catch (err) {
     self.postMessage({ type: 'error', message: err.message || String(err) });

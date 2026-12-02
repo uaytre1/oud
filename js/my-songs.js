@@ -6,6 +6,7 @@
 // on top. Nothing leaves the phone. Listen plays the notes with his own plucks (js/plucks.js; computer oud as fallback).
 import { mediaStore } from './media.js';
 import { movieAudio } from './upload-movie-audio.js';
+import { zipBlob, shareFile } from './takes.js';
 
 const DB = 'oudcoach-mysongs', STORE = 'songs', MAX_SECONDS = 300;
 function open() {
@@ -50,6 +51,41 @@ export const mySongs = {
   async save(rec) { await run('readwrite', (s) => s.put(rec)); },
   async remove(id) { try { await run('readwrite', (s) => s.delete(id)); } catch (_) {} },
 };
+
+// ------------------------------------------------------------------ export all uploads (one zip, through the share sheet)
+// Per upload a folder: log.json (js/my-songs.js UPLOAD LOG; uploads made before build 2026-12-02.51 have none), song.json
+// (the notes as saved) and the recording if the phone kept it; plus summary.txt in plain words. Nothing is sent by itself.
+const safe = (t) => String(t || 'upload').replace(/[^\p{L}\p{N} ·.-]+/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 40) || 'upload';
+const extOf = (rec) => { const m = /\.([a-z0-9]{2,4})$/i.exec(rec.name || ''); return m ? m[1].toLowerCase() : ({ 'audio/mp4': 'm4a', 'audio/x-m4a': 'm4a', 'video/mp4': 'mp4', 'video/quicktime': 'mov', 'audio/mpeg': 'mp3', 'audio/wav': 'wav', 'audio/x-wav': 'wav' }[rec.blob && rec.blob.type] || 'bin'); };
+export function summaryLine(r, k) {
+  const s = r.song, p = s.versions[0].passes[0], main = p.notes.filter((n) => n[3] !== 'g').length, L = r.log;
+  const made = (kind) => (L && L.reading && L.reading.suggestions || []).filter((c) => c.kind === kind && c.made).length;
+  const sp = p.tremolo || [];
+  return [`${k}. ${s.title} (${new Date(r.at || Date.parse(s.made) || 0).toLocaleString()})`,
+    `   ${p.notes.length} notes, ${main} to practise · ${s.maqam}`,
+    L ? `   The Ear: ${made('ADD')} added, ${made('RENAME')} renamed, ${made('REMOVE')} removed (of ${(L.reading && L.reading.suggestions || []).length} suggested) · ${sp.length} tremolos, ${sp.filter((x) => x.way).length} played another way`
+      : '   (made before upload logs: no log)',
+    L ? `   build ${L.build} · ${L.file.seconds ?? '?'} s of recording · read in ${L.steps['saved recording'] ?? '?'} s${L.errors.length ? ' · problems: ' + L.errors.join('; ') : ''}` : '',
+    `   recording ${s.versions[0].media ? 'included' : 'not kept on this phone'}`].filter(Boolean).join('\n');
+}
+export async function exportUploads(getRecording, onStep = () => {}) {
+  const recs = (await mySongs.all()).filter((r) => r && r.song && r.song.versions).sort((a, b) => (a.at || 0) - (b.at || 0));
+  if (!recs.length) return 'none';
+  const enc = new TextEncoder(), entries = [], lines = [], used = new Set();
+  for (let k = 0; k < recs.length; k++) {
+    const r = recs[k]; onStep(k, recs.length);
+    let dir = `${String(k + 1).padStart(2, '0')} ${safe(r.song.title)}`; while (used.has(dir)) dir += 'b'; used.add(dir);
+    entries.push({ name: `${dir}/log.json`, data: enc.encode(JSON.stringify(r.log || { note: 'made before upload logs (build 2026-12-02.51)' }, null, 1)) });
+    entries.push({ name: `${dir}/song.json`, data: enc.encode(JSON.stringify(r.song, null, 1)) });
+    const media = r.song.versions[0].media ? await getRecording(`${r.id}:upload`) : null;
+    if (media && media.blob) entries.push({ name: `${dir}/recording.${extOf(media)}`, data: new Uint8Array(await media.blob.arrayBuffer()) });
+    lines.push(summaryLine(r, k + 1));
+  }
+  entries.unshift({ name: 'summary.txt', data: enc.encode(`Oud Coach uploads (${recs.length}), exported ${new Date().toLocaleString()}\n\n` + lines.join('\n\n') + '\n') });
+  const d = new Date(), p = (n) => String(n).padStart(2, '0');
+  const f = new File([zipBlob(entries)], `oud-uploads-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.zip`, { type: 'application/zip' });
+  return shareFile(f, `Oud uploads (${recs.length})`);
+}
 
 // ------------------------------------------------------------------ decoding
 const OAC = () => window.OfflineAudioContext || window.webkitOfflineAudioContext;
@@ -106,7 +142,7 @@ export function makeSong(r, { id, name, duration }) {
 
 // ------------------------------------------------------------------ the screen (#/upload)
 // One job at a time; it keeps going if he leaves the screen, and says when the song is ready.
-export function createUpload({ $, el, go, toast, awake, onSaved, NOTES }) {
+export function createUpload({ $, el, go, toast, awake, onSaved, NOTES, build = () => '' }) {
   let job = null;          // { state: 'work' | 'done' | 'error', f, words, name, song, error, cancelWorker, saving }
   const view = () => $('#uploadView');
   function cancelImport() {
@@ -168,6 +204,10 @@ export function createUpload({ $, el, go, toast, awake, onSaved, NOTES }) {
     let name = own;
     if (fileLike(own)) { const recs = await mySongs.all(); name = uploadName(Math.max(recs.length, ...recs.map((r) => uploadNo(r?.song?.title))) + 1, Date.now()); }
     const me = job = { state: 'work', f: 0, words: 'Opening the recording', name };
+    // UPLOAD LOG (2026-12-03, the owner: "all upload logs can get saved and then an export all button with everything you
+    // need to make this better"): saved with the song; leaves the phone only through Export all uploads (exportUploads)
+    const T0 = performance.now(), log = { build: build(), made: new Date().toISOString(), file: { name: file.name || '', type: file.type || '', size: file.size || 0 }, steps: {}, errors: [] };
+    const step = (k) => { log.steps[k] = Math.round(performance.now() - T0) / 1000; };
     awake.on(); render();
     try {
       let ab;
@@ -177,6 +217,7 @@ export function createUpload({ $, el, go, toast, awake, onSaved, NOTES }) {
       let x = new Float32Array(n);
       for (let c = 0; c < ch; c++) { const d = ab.getChannelData(c); for (let i = 0; i < n; i++) x[i] += d[i] / ch; }
       const duration = ab.length / ab.sampleRate;
+      log.file.seconds = +duration.toFixed(3); log.file.rate = ab.sampleRate; log.file.channels = ch; step('decoded');
       const rate = ab.sampleRate;
       ab = null;
       if (duration < 2) throw new Error('This recording is too short. Choose one of at least a few seconds.');
@@ -185,6 +226,7 @@ export function createUpload({ $, el, go, toast, awake, onSaved, NOTES }) {
       x = null;
       if (job !== me) return;
       const yEar = y22.slice();   // the recording for the page's ear (y22 goes to the worker)
+      step('resampled');
       const r = await new Promise((res, rej) => {
         const w = new Worker(new URL('./upload-worker.js', import.meta.url), { type: 'module' });
         const stop = () => { w.terminate(); me.cancelWorker = null; };
@@ -200,6 +242,7 @@ export function createUpload({ $, el, go, toast, awake, onSaved, NOTES }) {
         w.postMessage({ y22, y32, y44, y16 }, [y22.buffer, y32.buffer, y44.buffer, y16.buffer]);
       });
       if (job !== me) return;
+      step('read'); log.notesRead = r.notes.map((n) => n.slice()); log.levelsRead = r.levels ? r.levels.slice() : null;
       // THE EAR PASS over THE SUGGESTER's list (js/upload-analyze.js `suggestions`): each proposed change (ADD, RENAME,
       // REMOVE) is made only where THE EAR (js/ear.js; docs/memory/songs-and-audio/the-ear.md) rates the 2 s around it higher
       if (r.suggestions && r.suggestions.length) {
@@ -209,7 +252,8 @@ export function createUpload({ $, el, go, toast, awake, onSaved, NOTES }) {
           const [{ earPass }, { renderPlucks }] = await Promise.all([import('./ear.js'), import('./plucks.js')]);
           const made = await earPass(r, yEar, NOTES, (notes) => renderPlucks(notes, 1, { sr: 22050 }), (f) => setP(0.985 + 0.004 * f, 'Checking each note by ear'));
           r.earMade = made.length; r.earSeconds = (Date.now() - t0) / 1000;
-        } catch (_) { r.earMade = 0; }   // never block a song on the ear: the notes stay as written
+        } catch (e) { r.earMade = 0; log.errors.push('ear pass: ' + (e && e.message || e)); }   // never block a song on the ear: the notes stay as written
+        step('ear pass');
         if (job !== me) return;
       }
       // THE EAR, TREMOLO (EAR_TREM): for each tremolo span, the way of playing it The Ear rates highest (saved on the span)
@@ -218,7 +262,8 @@ export function createUpload({ $, el, go, toast, awake, onSaved, NOTES }) {
         try {
           const [{ earTrem }, { renderPlucks }] = await Promise.all([import('./ear.js'), import('./plucks.js')]);
           r.earTremChanged = await earTrem(r, yEar, NOTES, (notes, spans) => renderPlucks(notes, 1, { sr: 22050, spans }));
-        } catch (_) { r.tremolo.forEach((sp) => { delete sp.way; }); }   // never block a song on the ear: as written
+        } catch (e) { r.tremolo.forEach((sp) => { delete sp.way; }); log.errors.push('ear tremolo: ' + (e && e.message || e)); }   // never block a song on the ear: as written
+        step('ear tremolo');
         if (job !== me) return;
       }
       if (!r.notes.some(n => n[3] !== 'g')) {
@@ -231,8 +276,14 @@ export function createUpload({ $, el, go, toast, awake, onSaved, NOTES }) {
       const recording = `${id}:upload`;
       const kept = await mediaStore.put(recording, file, file.name || name);
       if (!kept) song.versions[0].media = null;
+      step('saved recording'); log.recordingKept = !!kept;
       try {
-        await mySongs.save({ id, song, at: Date.now() });
+        const [E, P] = await Promise.all([import('./ear.js'), import('./plucks.js')]);
+        log.switches = { analyzer: r.switches || null, ear: E.SWITCHES || null, player: P.SWITCHES || null };
+      } catch (e) { log.errors.push('switches: ' + (e && e.message || e)); }
+      log.reading = r;   // everything the analyzer read and decided: notes, levels, votes, witnesses, tremolo spans and ways, suggestions with The Ear's scores
+      try {
+        await mySongs.save({ id, song, at: Date.now(), log });
       } catch (error) {
         if (kept) await mediaStore.remove(recording);
         throw error;
