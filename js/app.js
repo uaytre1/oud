@@ -512,7 +512,9 @@ function renderSong() {
   const box = $('#path'); box.innerHTML = '';
   const nxt = nextLine(), start = $('#svContinue');
   start.hidden = Boolean(song.exercise);
-  start.textContent = nxt === 'all' ? 'Play the whole ' + song.part.toLowerCase() : 'Practise line ' + nxt;
+  // an upload's part is already "Whole recording" (it read "Whole whole recording" until .32)
+  const whole = /^whole /i.test(song.part) ? song.part : 'Whole ' + song.part.toLowerCase();
+  start.textContent = nxt === 'all' ? 'Play the ' + whole.toLowerCase() : 'Practise line ' + nxt;
   start.onclick = () => go(`#/lesson/${nxt}`);
   linesOf(pass.notes).forEach((line, k) => {
     const l = k + 1, done = prog.done(l), stars = prog.stars(l);
@@ -527,7 +529,7 @@ function renderSong() {
   });
   const all = el('button', 'path-row whole' + (nxt === 'all' ? ' next' : ''));
   all.type = 'button';
-  all.innerHTML = `<span class="pr-num">∞</span><span class="pr-body"><b>Whole ${song.part.toLowerCase()}${nxt === 'all' ? ' <em>next</em>' : ''}</b>` +
+  all.innerHTML = `<span class="pr-num">∞</span><span class="pr-body"><b>${whole}${nxt === 'all' ? ' <em>next</em>' : ''}</b>` +
     `<span class="pr-notes plain">All ${lineCount()} lines in one go</span></span><span class="pr-stars">${prog.done('all') ? starStr(prog.stars('all')) : '›'}</span>`;
   all.addEventListener('click', () => go('#/lesson/all'));
   // at the top, under the main button (owner 2026-12-02: "make the play all ... at the top instead of the bottom,
@@ -2070,7 +2072,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-02.31';
+const BUILD = '2026-12-02.32';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

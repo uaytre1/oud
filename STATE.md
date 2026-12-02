@@ -4,7 +4,15 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-02.31 (committed, not pushed; .30 also waits; live is .29)
+## Current Build 2026-12-02.32 (committed, not pushed; live is .31)
+- **.32 (the octave written too low, uploads)**: where the player strikes a low open string with the tune, the app
+  wrote the low string (sol, la, do low) where the charts hold the tune note. Now a low note sitting 10 or more half
+  steps under two practice notes on both sides (within 1 s) gets the tune note added at its time (an octave, or a
+  twelfth for low do, landing among its neighbours), and the low string stays as listen-only. Charts: right 260 -> 280
+  of 308 (84.4 -> 90.9%), octave errors 22 -> 6, no right note lost; hiss file identical. `LOW_ON` turns it off.
+  Also: an upload's row reads "Whole recording" (was "Whole whole recording").
+
+## Build 2026-12-02.31 (live)
 - **.31 (four small fixes the owner asked for)**: a Home button beside Back on every screen below a tab's first screen;
   uploads get short names ("Upload 3 · 2 Dec") instead of the iPhone's long file name, old ones renamed too; the
   whole-song row sits right under "Practise line 1"; an upload can be removed from the My songs list (one confirm, its

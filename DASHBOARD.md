@@ -5,6 +5,9 @@ One page to follow the team. Agents update it after every step, and remove what 
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
 ## Tonight (2026-12-02)
+- **Low string written instead of the tune note: fixed** (build .32, waiting for the lead): where the player plucks a
+  low open string with the melody, the app now writes the melody note to practise (the low string stays, to listen to).
+  On the real recordings 20 more notes come out right (84 -> 91 in 100), none lost.
 - **Four small fixes** (build .31, waiting for the lead): a Home button at the top of every inner screen; uploads named
   short ("Upload 3 · 2 Dec"); "play the whole song" right at the top of a song; a bin icon to remove an upload from
   My songs.

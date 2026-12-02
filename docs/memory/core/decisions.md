@@ -307,6 +307,13 @@ Don't reopen a line without new evidence; if you do, add a new dated line below 
   re-strike is NOT fixed. Judged by the quick check only; the long safety run is owed before others see the app.
   Rejected the same day: putting the bass back for the readers (OCT5): its octave changes split 2 of 4 with the
   witness and it renamed other notes.
+- 2026-12-02: **The octave written too low: the tune note added above a low open string (LOW, kept, build .32).**
+  The owner reversed his 04:40 word ("human error, I don't expect a fix"): the charts' tune note must be written. The
+  sound does not show the tune note renewed at those picks (B13 again), so the rule is the melody's: a low note 10+
+  half steps under two practice notes gets the tune note added, the low string kept as listen-only. Gated by "both
+  neighbours are practice notes": without it 6 and 10 notes were added on the clean files. Limit: chosen after seeing
+  the 26 chart moments (20 reached); no truth with real low notes was read; a real bass stroke between two practice
+  notes gains a tune note.
 - 2026-12-02: **The key of an upload: tuned up as well as down (KEY, kept, build .30).** Readings that sound the same
   (tonic T at tuning d and T + k at d - k) differ only in where the app's key list has gaps, so the reading that writes
   more of the picks (5 in 100 or more, named in full; only for clips of 30 picks or more) replaces the usual-key one.

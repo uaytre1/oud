@@ -133,6 +133,15 @@ const OCT4_BAR = 2;
 // WARNING: this evidence exists only because the app lacks keys (high sol above all); adding them removes it.
 // KEY_ON = false: as before.
 const KEY_ON = true, KEY_SHARE = 0.05;
+// LOW (2026-12-02, the owner: "too low needs a fix, it isn't fine, the octave"): where a player strikes the low open
+// string with the tune, the app wrote the low string (solL, laL, doLL) where the charts hold the tune note; at those
+// moments the sound shows the low string struck and the upper note not renewed, so no sound rule can find it, but the
+// melody can. A written note under 48 whose nearest neighbours of 48 or more (within 1 s before and after) are both
+// practice notes and both 10 or more half steps above it gets the TUNE NOTE ADDED at its time: the smallest move of 12,
+// 19 or 24 half steps that has an app key and lands within 7 half steps of the two neighbours' mean; the low note stays,
+// as listen-only, so Listen still plays what was played. (Measured on the charts: 20 of 26 such moments; 0 added on the
+// clean files, the tremolo, fast8 and the black and white video.) LOW_ON = false: as before.
+const LOW_ON = true;
 // V1R2 (2026-12-02, fast notes; V1 reopened under the owner's word, as ADDITIONS ONLY): after every note of today's
 // analysis is written exactly as before, a second pick finder whose bar is the mean of the window's frames NOT higher
 // than the candidate (V1: a louder stroke just before no longer lifts the bar) gives extra picks; each is named on its
@@ -861,11 +870,32 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
       }
     }
   }
+  // LOW: the tune note above a low open string, added (see LOW_ON)
+  let lowAdded = 0;
+  if (LOW_ON) {
+    const mid = (j) => appKeys[notes[j][1]].midi, side = (j, dir) => { for (let k = j + dir; k >= 0 && k < notes.length; k += dir) if (mid(k) >= 48) return k; return -1; };
+    for (let j = 0; j < notes.length; j++) {
+      const m = mid(j); if (m >= 48) continue;
+      const a = side(j, -1), b = side(j, 1);
+      if (a < 0 || b < 0 || at[j] - at[a] > 1.0 || at[b] - at[j] > 1.0) continue;
+      if (notes[a][3] === 'g' || notes[b][3] === 'g' || mid(a) < m + 10 || mid(b) < m + 10) continue;
+      const mean = (mid(a) + mid(b)) / 2, d = [12, 19, 24].find((x) => keyOf(m + x) && Math.abs(m + x - mean) <= 7);
+      if (d == null) continue;
+      const key = keyOf(m + d);
+      let p = j - 1; while (p >= 0 && notes[p][3] === 'g') p--;
+      const flag = p >= 0 && notes[p][1] === key ? 'r' : '';
+      // the tune note first (it is the one to practise), the low string after it at the same time, listen-only
+      const lowNote = [notes[j][0], notes[j][1], notes[j][2], 'g'];
+      notes[j] = flag ? [notes[j][0], key, notes[j][2], flag] : [notes[j][0], key, notes[j][2]];
+      notes.splice(j + 1, 0, lowNote);
+      at.splice(j + 1, 0, at[j]); W.splice(j + 1, 0, W[j]); levels.splice(j + 1, 0, levels[j]); lowAdded++; j++;
+    }
+  }
   progress(1, 'Done');
   return {
     notes, levels, start: Math.round((first + rebase) * 1000) / 1000, offset: off, maqam: `${win.fam} on ${SOLFA[win.tonic]}`, shift, keyQuick: T.quick, keyWritten,
     maqamFamily: win.fam, tonic: SOLFA[win.tonic], fits: fits.slice(0, 4).map((f) => [`${f.fam} on ${SOLFA[f.tonic]}`, +f.cost.toFixed(3)]),
-    votes: names.map((n) => n.who), crepeFrames: ccache.size, picks: ts.length, merged, dropped: ts.length - D.length, droppedAt, lifted, touches, added, byNeighbours, bassBalance: Math.round(bass * 10) / 10, confirmed, lowHeardOnly: low, witnesses: W, end: notes[notes.length - 1][0] + 1,
+    votes: names.map((n) => n.who), crepeFrames: ccache.size, picks: ts.length, merged, dropped: ts.length - D.length, droppedAt, lifted, touches, lowAdded, added, byNeighbours, bassBalance: Math.round(bass * 10) / 10, confirmed, lowHeardOnly: low, witnesses: W, end: notes[notes.length - 1][0] + 1,
     seconds: (Date.now() - t0) / 1000,
   };
 }

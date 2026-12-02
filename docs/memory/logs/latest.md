@@ -7,6 +7,24 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-02 [claude] Build 2026-12-02.32: the octave written too low, the tune note added above a low open string (LOW)
+- Owner: "too low needs a fix, it isn't fine, the octave" (the low string written instead of the tune note the charts
+  hold; the largest block of missing points). Found first: at those moments the sound shows the low string struck and
+  the upper note NOT renewed (rise3 at partials 1-8: odd partials +17..35 dB, the octave's barely), so no sound rule
+  reaches them; the melody does. `js/upload-analyze.js`, at the end of `analyze`: a written note under 48 whose nearest
+  notes of 48 or more within 1 s before and after are both practice notes and both 10+ half steps above it gets the
+  tune note (the smallest of +12, +19, +24 with an app key within 7 half steps of the neighbours' mean) written at its
+  time, FIRST; the low string follows at the same time as listen-only. One switch `LOW_ON`; result field `lowAdded`.
+  `js/app.js` (song screen): an upload's whole row reads "Whole recording", its button "Play the whole recording".
+- Quick judge (first builder, cached .29 readings against fresh ones, the exam's pairing): Player 1 right 93 -> 100 and
+  78 -> 84, Player 2 40 -> 44 and 49 -> 52 (260 -> 280 of 308), octave 22 -> 6, 0 right notes lost; unpaired written
+  +21 (the low strings kept as listen-only, and one at 7.67 s with no chart note); hiss-white identical. Simulated on
+  cached readings: 0 added on the B&W video, fast8, the tremolo and both clean files; 2 on the Arabic video (no truth).
+  SAID: the rule's numbers (1 s, 10, 7, both neighbours practice notes) were chosen after seeing all 26 chart moments.
+  Tests here: upload browser (pilot 113 -> 120 notes, main 96, starts and pitch unchanged), small fixes 12/12, offline
+  update. Not tested: his iPhone; true low notes with known truth (these charts hold none).
+- Next: the open strings as the key's second evidence.
+
 ## 2026-12-02 [claude] Build 2026-12-02.31: Home in one tap, short upload names, whole song on top, delete uploads fast
 - Owner: "a single button that gets me to home"; "the recordings uploaded names ... come out very long from the iPhone
   ... just short naming"; "make the play all ... at the top instead of the bottom, because I need to scroll down"; "a
