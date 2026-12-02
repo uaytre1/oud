@@ -36,7 +36,9 @@ Every change is tested before it is shown to the owner. Say plainly what was and
   from a fresh state; lists ERROR (page or console error), NO CHANGE (no route, text, state, scroll, sound, speech,
   dialog, file chooser, download or microphone), CANNOT TAP. It finds the dead My takes button of .19. 2026-12-02 on
   .24: 196 taps, 0 errors, 21 listed and each explained (the tab or step already open, a select's picker, a default
-  already chosen, controls behind the welcome sheet).
+  already chosen, controls behind the welcome sheet). STATES=1 (and UPLOAD=<audio>) taps the same way with a made song
+  open, a lesson running, an upload done, and offline after install: 2026-12-02 on .24, 219 taps, 0 errors, 12
+  listed, all the tab or step already open or a select's picker.
 - Ports: other sessions leave servers on 8765, 8791, 8795, 8796, 8797 (IPv6, build .17); Chromium's "localhost" can
   reach them instead of yours. Check `curl localhost:<port>/version.json` before a test that takes a port.
 - `tools/lab/tone_test.cjs <port> <wav> <expected,...> <seconds> <outdir>`: Clean tone check verdicts per note. 8/8

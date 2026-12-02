@@ -4,6 +4,13 @@
 // text, hidden/open/pressed/checked state, scroll, sound, speech, file chooser, dialog, download, share or microphone.
 // A control that "changes nothing" is not always a bug (a Hear button with no sound bank yet): the list is read by hand.
 // usage: PWMOD=<playwright module> node tools/lab/tap_everything_test.cjs <out.json> [route ...]   (default: every screen)
+// A route may carry states before its hash, joined by '+', then ':' (e.g. 'mysong+running:#/lesson/1/slow'):
+//   intro    the first visit (the welcome sheet up)
+//   mysong   a song made from a recording is open (a small made song with sure and "listen only" notes, no audio)
+//   running  the lesson step is started first (its main button), with the fake microphone
+//   upload   an upload is done first (UPLOAD=<audio file> in the environment; skipped without it)
+//   offline  the app installed (service worker), then the network cut and the page reloaded
+// STATES=1 runs the default list of state routes instead of the plain screens.
 // env: BROWSER=chromium (default) | webkit (needs the WebKit build of Playwright installed)
 const fs = require('node:fs/promises');
 const http = require('node:http');
@@ -11,8 +18,16 @@ const path = require('node:path');
 const pw = require(process.env.PWMOD || 'playwright');
 const root = path.resolve(__dirname, '../..');
 const [outFile, ...only] = process.argv.slice(2);
-const ROUTES = only.length ? only : ['#/', '#/songs', '#/practice', '#/tuner', '#/song', '#/lesson/1/listen', '#/lesson/1/slow', '#/lesson/1/time',
+const PLAIN = ['#/', '#/songs', '#/practice', '#/tuner', '#/song', '#/lesson/1/listen', '#/lesson/1/slow', '#/lesson/1/time',
   '#/daily', '#/pace', '#/path', '#/settings', '#/record-oud', '#/echo', '#/taqsim', '#/tremolo', '#/write', '#/tone', '#/upload', 'intro:#/'];
+const STATE_ROUTES = ['mysong:#/song', 'mysong:#/lesson/1/listen', 'mysong:#/lesson/1/slow', 'mysong:#/lesson/1/time',
+  'running:#/lesson/1/slow', 'running:#/lesson/1/time', 'mysong+running:#/lesson/1/slow', 'running:#/tuner', 'upload:#/upload',
+  ...['#/', '#/songs', '#/practice', '#/tuner', '#/song', '#/lesson/1/listen', '#/lesson/1/slow', '#/settings', '#/record-oud', '#/upload'].map((r) => 'offline:' + r)];
+// a small made song: notes only (no recording), sure notes, repeats and "listen only" ('g') notes, as js/my-songs.js saves it
+const MYSONG = { id: 'my-taptest', title: 'Tap test song', titleEn: 'My song', artist: '', part: 'Whole recording', mine: true, maqam: 'Bayati on Re', made: '2026-12-02',
+  versions: [{ id: 'upload', name: 'My oud notes', about: 'test', media: null, source: 'test',
+    passes: [{ id: 'p1', title: 'Whole recording', end: 9, levels: null, notes: [[0, 're', 1], [0.6, 'mi', 1, 'g'], [1.2, 'fa', 1], [1.8, 'fa', 1, 'r'], [2.4, 'sol', 1, 'g'],
+      [3.0, 'la', 1], [3.8, 'sol', 2], [4.4, 'fa', 2, 'g'], [5.0, 'mi', 2], [5.6, 're', 2], [6.4, 'laL', 2, 'g'], [7.2, 're', 2]] }] }] };
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json',
   '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.png': 'image/png', '.wav': 'audio/wav', '.m4a': 'audio/mp4', '.mp4': 'video/mp4', '.onnx': 'application/octet-stream' };
 const CONTROLS = 'button, a[href], summary, input[type=checkbox], input[type=radio], select, [role=button]';
@@ -57,26 +72,41 @@ const SNAP = () => {
   const url = 'http://localhost:' + server.address().port + '/';
   const kind = process.env.BROWSER || 'chromium';
   const browser = await pw[kind].launch(kind === 'chromium' ? { args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required'] } : {});
+  const ROUTES = only.length ? only : process.env.STATES ? STATE_ROUTES.filter((r) => !r.startsWith('upload') || process.env.UPLOAD) : PLAIN;
   const rows = [];
   const fresh = async (route) => {
-    const intro = route.startsWith('intro:'), hash = route.replace('intro:', '');
-    const ctx = await browser.newContext({ viewport: { width: 375, height: 667 }, isMobile: kind === 'chromium', hasTouch: true, serviceWorkers: 'block' });
+    const cut = route.indexOf('#'), states = route.slice(0, cut).replace(/:$/, '').split('+').filter(Boolean), hash = route.slice(cut);
+    const has = (x) => states.includes(x);
+    const ctx = await browser.newContext({ viewport: { width: 375, height: 667 }, isMobile: kind === 'chromium', hasTouch: true, serviceWorkers: has('offline') ? 'allow' : 'block' });
     if (kind === 'chromium') await ctx.grantPermissions(['microphone']);
     await ctx.addInitScript(HOOKS);
-    if (!intro) await ctx.addInitScript(() => localStorage.setItem('oudcoach.introSeen', 'true'));
+    if (!has('intro')) await ctx.addInitScript(() => localStorage.setItem('oudcoach.introSeen', 'true'));
+    if (has('mysong')) await ctx.addInitScript((song) => { localStorage.setItem('oudcoach.testSong', JSON.stringify(song)); localStorage.setItem('oudcoach.song', JSON.stringify(song.id)); }, MYSONG);
     const p = await ctx.newPage(), errors = [], fx = { chooser: 0, dialog: 0 };
     p.on('pageerror', (e) => errors.push(e.message));
-    p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|favicon/.test(m.text())) errors.push(m.text()); });
+    p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|favicon|ERR_INTERNET_DISCONNECTED/.test(m.text())) errors.push(m.text()); });
     p.on('filechooser', () => fx.chooser++); p.on('dialog', (d) => { fx.dialog++; d.dismiss().catch(() => {}); });
     p.on('download', () => fx.chooser++);
-    await p.goto(url + hash, { waitUntil: 'load' }); await p.waitForTimeout(700);
-    return { ctx, p, errors, fx };
+    if (has('offline')) {   // install first (the service worker takes the page), then cut the network and reload
+      await p.goto(url + '#/', { waitUntil: 'load' }); await p.waitForFunction(() => navigator.serviceWorker && navigator.serviceWorker.controller, null, { timeout: 20000 });
+      await p.waitForTimeout(1500); await ctx.setOffline(true);
+      await p.goto(url + hash, { waitUntil: 'load' }).catch(() => {});
+    } else await p.goto(url + hash, { waitUntil: 'load' });
+    await p.waitForTimeout(700);
+    if (has('upload')) {   // an upload done: the done screen with its buttons
+      await p.setInputFiles('#upFile', process.env.UPLOAD);
+      await p.waitForFunction(() => /Open the song|Make another/.test(document.querySelector('#uploadView').innerText), null, { timeout: 120000 });
+      await p.waitForTimeout(500);
+    }
+    if (has('running')) { await p.click('#mainBtn').catch(() => {}); await p.waitForTimeout(1500); }
+    const setupErrors = errors.splice(0);   // what opening the screen printed is not a control's error
+    return { ctx, p, errors, fx, setupErrors };
   };
   const list = (p) => p.evaluate((sel) => window.__ctl(sel).map((e, k) => ({
     k, tag: e.tagName.toLowerCase(), id: e.id || '', label: (e.getAttribute('aria-label') || e.innerText || e.value || e.getAttribute('href') || '').trim().replace(/\s+/g, ' ').slice(0, 48) })), CONTROLS);
   for (const route of ROUTES) {
-    let { ctx, p, errors } = await fresh(route);
-    const controls = await list(p), loadErrors = [...errors];
+    let { ctx, p, errors, setupErrors } = await fresh(route);
+    const controls = await list(p), loadErrors = [...setupErrors, ...errors];
     if (loadErrors.length) rows.push({ route, control: '(opening the screen)', result: 'ERROR', detail: loadErrors.slice(0, 3) });
     await ctx.close();
     for (const c of controls) {

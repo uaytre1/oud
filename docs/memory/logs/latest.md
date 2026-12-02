@@ -7,6 +7,13 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-02 [claude] Tap test on more states (lab tool only, no app change)
+- `tools/lab/tap_everything_test.cjs`: routes may carry states (`mysong`, `running`, `upload`, `offline`, `intro`);
+  `STATES=1` runs a list of them. On live .24: a made song open (song, Listen, Slowly, In time), lessons running
+  (Slowly, In time, the made song's Slowly, Tune), an upload done (the pilot), and offline after install (10 screens):
+  219 taps, 0 errors, 12 listed, every one the tab or step already open or a select's picker. No real bug found, so
+  no app build. Not tested: WebKit; his iPhone.
+
 ## 2026-12-02 [claude] Build 2026-12-02.24: the tap-everything test and two dead controls
 - New `tools/lab/tap_everything_test.cjs` (Chromium; WebKit is not installed): 20 screens at 375x667, every visible
   control tapped once from a fresh state. Checked against .19 first: it lists the dead My takes button there. On .23:
