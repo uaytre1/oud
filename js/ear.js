@@ -126,3 +126,34 @@ export async function earAdd(r, y, NOTES, render, onStep = () => {}) {
   onStep(1);
   return kept;
 }
+
+// THE EAR PASS, RENAME (earRename): candidate renames {t, from, to} (song time; the analyzer's `earRename`, RESTRIKE's
+// moves) made one by one, in time order, only if the rating of the 2 s around each rises with the new name (E4).
+// Changes r.notes in place; returns the renames made.
+export async function earRename(r, y, NOTES, render, onStep = () => {}) {
+  const C = (r.earRename || []).slice().sort((a, b) => a.t - b.t);
+  if (!C.length) return [];
+  let rows = r.notes.map((n) => ({ t: r.start + n[0], key: n[1] }));
+  const objs = (list) => list.map((q, i) => ({ t: q.t, dur: Math.max(0.05, (i + 1 < list.length ? list[i + 1].t : q.t + 0.5) - q.t), midi: NOTES[q.key].midi + (r.offset || 0), string: NOTES[q.key].string, gain: 0.9 }));
+  const windowOf = async (list, T) => {
+    const sel = list.filter((q) => q.t >= T - 6 && q.t <= T + 1), out = new Float32Array(2 * SR);
+    if (!sel.length) return out;
+    const buf = await render(objs(sel)), x = buf.getChannelData(0), off = Math.round((T - 1 - sel[0].t + 0.1) * SR);
+    for (let i = 0; i < out.length; i++) { const j = off + i; if (j >= 0 && j < x.length) out[i] = x[j]; }
+    return out;
+  };
+  const made = [];
+  for (let i = 0; i < C.length; i++) {
+    onStep(i / C.length);
+    const T = r.start + C[i].t, k = rows.findIndex((q) => Math.abs(q.t - T) < 0.002 && q.key === C[i].from);
+    if (k < 0 || !NOTES[C[i].to]) continue;
+    const i0 = Math.round((T - 1) * SR), o = new Float32Array(2 * SR);
+    for (let q = 0; q < o.length; q++) { const j = i0 + q; if (j >= 0 && j < y.length) o[q] = y[j]; }
+    const withC = rows.map((q, n) => (n === k ? { t: q.t, key: C[i].to } : q));
+    const a = rate(o, await windowOf(rows, T)).rating, b = rate(o, await windowOf(withC, T)).rating;
+    C[i].without = Math.round(a * 10) / 10; C[i].with = Math.round(b * 10) / 10;
+    if (b > a) { rows = withC; const n = r.notes.findIndex((m) => Math.abs(r.start + m[0] - T) < 0.002 && m[1] === C[i].from); if (n >= 0) r.notes[n][1] = C[i].to; C[i].made = true; made.push(C[i]); }
+  }
+  onStep(1);
+  return made;
+}

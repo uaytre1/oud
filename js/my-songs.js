@@ -216,6 +216,15 @@ export function createUpload({ $, el, go, toast, awake, onSaved, NOTES }) {
         } catch (_) { r.earKept = 0; }   // never block a song on the ear: the candidates are simply left out
         if (job !== me) return;
       }
+      // THE EAR PASS, RENAME (EAR_RENAME): a proposed new name is made only where The Ear's 2 s around it rise
+      if (r.earRename && r.earRename.length) {
+        setP(0.989, 'Checking each note by ear');
+        try {
+          const [{ earRename }, { renderPlucks }] = await Promise.all([import('./ear.js'), import('./plucks.js')]);
+          r.earRenamed = (await earRename(r, yEar, NOTES, (notes) => renderPlucks(notes, 1, { sr: 22050 }))).length;
+        } catch (_) { r.earRenamed = 0; }   // never block a song on the ear: the notes stay as written
+        if (job !== me) return;
+      }
       if (!r.notes.some(n => n[3] !== 'g')) {
         throw new Error('No clear notes could be confirmed for practice. Try a short passage with clearly picked oud notes.');
       }

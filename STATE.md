@@ -4,7 +4,13 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-02.42 (committed, not pushed; .41 also waits; live is .40)
+## Current Build 2026-12-02.43 (committed, not pushed; .42 also waits; live is .41)
+- **.43 (The Ear Pass, RENAME; RESTRIKE off)**: RESTRIKE's moves down an octave are no longer made directly (The Ear
+  heard 7 of them on the B&W video as farther from the recording); each is a candidate the page makes only if The Ear's
+  2 s around it rise. His re at 1.51 s on the Arabic-text video still moves down (77 -> 79.6); on the B&W video 4 of 11
+  are made, 7 refused; Player 1 keeps its 3 added notes. `EAR_RENAME`; `RESTRIKE_ON = false`.
+
+## Build 2026-12-02.42 (committed, not pushed)
 - **.42 (The Ear, its names and standard)**: `docs/memory/songs-and-audio/the-ear.md` (The Ear, The Ear Pass, The Ring
   Rule, Stroke Count, Quick Check, Wide Test; E1-E6). E3: The Ear renders at the recording's own pitch (the tuning the
   app read). The upload's last step reads "Checking each note by ear". E2 (repeatable takes) is written but OFF

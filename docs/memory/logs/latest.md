@@ -7,6 +7,18 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-02 [claude] Build 2026-12-02.43: The Ear Pass, RENAME; RESTRIKE switched off (EAR_RENAME)
+- The second builder found harm in RESTRIKE with The Ear at the recording's pitch (its 7 moves on the B&W video made three
+  stretches farther from the recording). By the owner's word (worse = off, then keep both): `RESTRIKE_ON = false`;
+  `js/upload-analyze.js` sends its moves out as `earRename` candidates {t, from, to}; `js/ear.js` `earRename` makes each
+  only if The Ear's 2 s around it rise (E4); `js/my-songs.js` runs it after ADD. The second builder's reader-split
+  renames can take the same path when their PASS line comes.
+- Quick check (`tools/lab/ear_check.cjs`, in a browser): the Arabic-text video's re at 1.51 s moves down (77 -> 79.6);
+  the B&W video: 11 candidates, 4 made (18.99 sol, 33.25 do, 36.40 si, 38.62 sol: each raised its own 2 s by 2-9), 7
+  refused; Player 1 keeps its 3 added notes (unchanged). Time: Arabic 5.0 s a minute of playing, B&W 23.0 s (24
+  candidates), Player 1 10.6 s. Said: the lead's mark "the B&W video's 7 moves are refused" is not met as written: The
+  Ear Pass judges each move on its own 2 s, and 4 rose. Tests: lesson, upload browser, offline update.
+
 ## 2026-12-02 [claude] Build 2026-12-02.42: The Ear's names and standard; E3, The Ear hears the recording's pitch
 - Owner: "the automatic ear is successful ... name the systems and agree on their names ... make standards if needed".
   New `docs/memory/songs-and-audio/the-ear.md` (names and E1-E6) with a row in the docs index; the names in the code's

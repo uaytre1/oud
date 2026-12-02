@@ -13,7 +13,7 @@ standards if needed".
   the second builder's sound_rating.py; in the app: `js/ear.js`.
 - **The Ear Pass**: the last step of an upload. One small change of the notes at a time (ADD a missed note, RENAME a note
   the readers split on, REMOVE a note that was not played), kept only if The Ear scores the 2 seconds around it higher.
-  Switches `EAR_ADD` (live since build 2026-12-02.41), later `EAR_RENAME`, `EAR_REMOVE`.
+  Switches `EAR_ADD` (since build 2026-12-02.41), `EAR_RENAME` (since .43: RESTRIKE's moves), later `EAR_REMOVE`.
 - **The Ring Rule**: how notes are played (`docs/memory/songs-and-audio/oud-sound.md`, switch `STD_RING` in `js/plucks.js`): a string rings until
   the same string is struck again; a stroke cuts the last stroke of its own direction and leaves the other direction
   ringing; other strings ring out.

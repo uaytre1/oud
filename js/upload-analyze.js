@@ -127,7 +127,11 @@ const OCT4_BAR = 2;
 // bass-cut recording, is the LOWER note struck again: it moves DOWN to it. It never lifts a note (lifting broke struck
 // low strings before). Try 2: the lower note must be a practice note (not listen-only) and the moved note on string 1 or
 // 2 (a high string): both are about the oud, not one clip. RESTRIKE_ON = false: as before.
-const RESTRIKE_ON = true, RS_WINDOW = 1.0, RS_RING = 20;
+const RESTRIKE_ON = false, RS_WINDOW = 1.0, RS_RING = 20;   // OFF since .43: The Ear heard 7 of its moves on the B&W video as farther from the recording
+// THE EAR PASS, RENAME, switch EAR_RENAME (2026-12-02, the second builder's "HARM FOUND IN RESTRIKE"; the owner: worse =
+// off, then keep both): RESTRIKE's moves are no longer made here; each goes out as an `earRename` candidate {t, from, to}
+// and the page makes it only if The Ear's 2 seconds around it rise (js/ear.js, the-ear.md E4). EAR_RENAME = false: none.
+const EAR_RENAME = true;
 // KEY (2026-12-02, the owner's upload of Player 1's original video, the oud tuned UP 3 half steps): readings that sound
 // the same (a maqam on tonic T at tuning d, and on T + k at d - k) differ only in where the app's key list has gaps:
 // a pick named on a scale note the app has no key for is dropped. The usual-key reading below never reads an oud tuned
@@ -951,8 +955,8 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
     }
   }
   // RESTRIKE: a re-strike of a ringing low string written an octave up moves down (see RESTRIKE_ON)
-  let restruck = 0;
-  if (RESTRIKE_ON && bass <= BASS_CUT) {
+  let restruck = 0; const renameAt = [];
+  if ((RESTRIKE_ON || EAR_RENAME) && bass <= BASS_CUT) {
     for (let j = 1; j < notes.length; j++) {
       if (!(D[j].agree < 1)) continue;
       const m = appKeys[notes[j][1]].midi;
@@ -961,6 +965,7 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
       if (notes[i][3] === 'g' || !(appKeys[notes[j][1]].string <= 2)) continue;   // try 2: a practice note below; the moved note on string 1 or 2
       const lo = m - 12 + off, now = A.level(lo, at[j] - 0.03, at[j]), then = A.level(lo, at[i] + 0.02, at[i] + 0.1);
       if (!(now >= then - RS_RING)) continue;
+      if (!RESTRIKE_ON) { renameAt.push({ at: at[j], from: notes[j][1], to: notes[i][1] }); continue; }   // a candidate for The Ear Pass
       notes[j][1] = notes[i][1]; restruck++;
     }
   }
@@ -1158,11 +1163,13 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
       }
     }
   }
+  // THE EAR PASS, RENAME: the candidates whose note is still written, in song time
+  const earRename = renameAt.filter((c) => at.some((q, k) => Math.abs(q - c.at) < 0.0005 && notes[k][1] === c.from)).map((c) => ({ t: Math.round((c.at - (first + rebase)) * 1000) / 1000, from: c.from, to: c.to }));
   progress(1, 'Done');
   return {
     notes, levels, start: Math.round((first + rebase) * 1000) / 1000, offset: off, maqam: `${win.fam} on ${SOLFA[win.tonic]}`, shift, keyQuick: T.quick, keyWritten,
     maqamFamily: win.fam, tonic: SOLFA[win.tonic], fits: fits.slice(0, 4).map((f) => [`${f.fam} on ${SOLFA[f.tonic]}`, +f.cost.toFixed(3)]),
-    votes: names.map((n) => n.who), crepeFrames: ccache.size, picks: ts.length, merged, dropped: ts.length - D.length, droppedAt, lifted, touches, lowAdded, added, addedFC3, earAdd, restruck, quiet, tremolo, byNeighbours, bassBalance: Math.round(bass * 10) / 10, confirmed, lowHeardOnly: low, witnesses: W, end: notes[notes.length - 1][0] + 1,
+    votes: names.map((n) => n.who), crepeFrames: ccache.size, picks: ts.length, merged, dropped: ts.length - D.length, droppedAt, lifted, touches, lowAdded, added, addedFC3, earAdd, earRename, restruck, quiet, tremolo, byNeighbours, bassBalance: Math.round(bass * 10) / 10, confirmed, lowHeardOnly: low, witnesses: W, end: notes[notes.length - 1][0] + 1,
     seconds: (Date.now() - t0) / 1000,
   };
 }
