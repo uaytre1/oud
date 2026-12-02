@@ -5,6 +5,8 @@ One page to follow the team. Agents update it after every step, and remove what 
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
 ## Tonight (2026-12-02)
+- **6 more notes right on the real recordings** (build .35, waiting for the lead): more places where the app wrote the
+  low string instead of the melody note now come out right (93 in 100 right, no note lost).
 - **The added fast notes are switched off again** (build .34): you heard them as worse on video 12. Next: making
   Listen play a quick run of one note like a tremolo, for you to hear first.
 - **No more notes in the quiet** (build .34, waiting for the lead): in a quiet recording the app wrote notes in the room

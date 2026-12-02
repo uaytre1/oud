@@ -4,7 +4,12 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-02.34 (committed, not pushed; live is .33)
+## Current Build 2026-12-02.35 (committed, not pushed; live is .34)
+- **.35 (wrong names, uploads)**: LOW now looks past listen-only notes for the practice notes on each side of a low
+  string, so 6 more low strings written instead of the tune note come right. Player 1 and 2: right 280 -> 286 of 308
+  (92.9%), octave errors 0, nothing lost; hiss file identical. `LOW2_ON` turns it off.
+
+## Build 2026-12-02.34 (live)
 - **FC3 switched OFF** (`FC3_ON = false`): the owner on video 12's samples: "there are added notes in after, it's
   worse; it's only better after 6 seconds. You should apply the tremolo style thing to this instead of playing each
   note alone." Next: Listen plays a fast run of one note in a tremolo style (samples first, his word before a build).

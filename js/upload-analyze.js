@@ -142,6 +142,10 @@ const KEY_ON = true, KEY_SHARE = 0.05;
 // as listen-only, so Listen still plays what was played. (Measured on the charts: 20 of 26 such moments; 0 added on the
 // clean files, the tremolo, fast8 and the black and white video.) LOW_ON = false: as before.
 const LOW_ON = true;
+// LOW2 (2026-12-02, wrong names on the charts with .34): LOW's two neighbours are the nearest PRACTICE notes of 48 or more
+// (listen-only notes skipped), not simply the nearest notes: 6 of the 18 notes still written with another name on Player
+// 1 and 2 were low strings LOW left because a listen-only note stood next to them. LOW2_ON = false: as before.
+const LOW2_ON = true;
 // V1R2 (2026-12-02, fast notes; V1 reopened under the owner's word, as ADDITIONS ONLY): after every note of today's
 // analysis is written exactly as before, a second pick finder whose bar is the mean of the window's frames NOT higher
 // than the candidate (V1: a louder stroke just before no longer lifts the bar) gives extra picks; each is named on its
@@ -934,7 +938,7 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
   // LOW: the tune note above a low open string, added (see LOW_ON)
   let lowAdded = 0;
   if (LOW_ON) {
-    const mid = (j) => appKeys[notes[j][1]].midi, side = (j, dir) => { for (let k = j + dir; k >= 0 && k < notes.length; k += dir) if (mid(k) >= 48) return k; return -1; };
+    const mid = (j) => appKeys[notes[j][1]].midi, side = (j, dir) => { for (let k = j + dir; k >= 0 && k < notes.length; k += dir) if (mid(k) >= 48 && !(LOW2_ON && notes[k][3] === 'g')) return k; return -1; };
     for (let j = 0; j < notes.length; j++) {
       const m = mid(j); if (m >= 48) continue;
       const a = side(j, -1), b = side(j, 1);

@@ -7,6 +7,19 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-02 [claude] Build 2026-12-02.35: LOW's neighbours skip listen-only notes (LOW2)
+- Owner: "keep going, make builders actually build and fix, and do fast, and short tests". The lead: wrong names first.
+  Printed (instrumented live copy: each note's readers' votes, gap, level): 18 notes written with another name on Player
+  1 and 2; the largest group, 6, the low string written an octave under the tune note where LOW stood aside because a
+  listen-only note was one of its two neighbours. `js/upload-analyze.js` (LOW block): the neighbours are the nearest
+  practice notes of 48 or more. One switch `LOW2_ON`.
+- Quick judge (first builder): Player 1 and 2 right 260 -> 286 of 308 against .29 (live .34: 280), the 6 fixed, octave
+  0, lost 0; hiss-white identical to live. Simulated on stored readings: 0 added on tails, the tremolo, fast8, video 12;
+  1 more on the B&W video and 1 on the Arabic video (no truth). Tests: upload browser (pilot 120 -> 125, main 96),
+  offline update. Not tested: his iPhone. Other groups left: 3 high mi written as sol, 6 neighbour-step names (mostly
+  listen-only), 3 others; 10 chart notes missed on Player 1.
+- Next: the missed notes on Player 1.
+
 ## 2026-12-02 [claude] Build 2026-12-02.34: notes in near-silence dropped (QUIET); FC3 switched off by the owner's ear
 - Owner on video 12's samples (FC3 on, live .33): "there are added notes in after, it's worse; it's only better after 6
   seconds. You should apply the tremolo style thing to this instead of playing each note alone." By his standing word

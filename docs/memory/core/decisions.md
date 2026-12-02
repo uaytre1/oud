@@ -312,6 +312,9 @@ Don't reopen a line without new evidence; if you do, add a new dated line below 
   reference (the 90th percentile of the notes) was rejected before any rule: in the tremolo file most notes are the
   false ones. Limit: a real very soft pluck under a loud passage with no click would be dropped; none found on the
   charts, fast8, video 12 or his 55 confirmed take notes.
+- 2026-12-02: **LOW's neighbours skip listen-only notes (LOW2, kept, build .35).** LOW's gate (both neighbours practice
+  notes) kept the clean files at 0 added but also stood aside wherever a listen-only note was next to the low string; the
+  nearest practice note on each side (within 1 s) keeps the clean files at 0 and reaches those 6. Limit: same as LOW.
 - 2026-12-02: **FC3 switched OFF in build .34 by the owner's ear** on video 12 ("there are added notes in after, it's
   worse"). He asks that Listen play a fast run "in the tremolo style instead of playing each note alone": the judged
   numbers held, but each added stroke played as a full pluck sounded like a wrong note. Reopen FC3 only with that.
