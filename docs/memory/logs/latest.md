@@ -7,6 +7,17 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-03 [claude] Build 2026-12-03.53: EAR_POOL off (the lead, on the owner's word)
+- The owner: "it said the ear isn't as reliable, can you turn it off for the last build if it's pulling them down or
+  making upload worse". The Ear's own exam (second builder, 373 suggestions with known truth on Player 1) showed The
+  Ear accepts some wrong suggestions when it is offered many (as live: 101 of 350 wrong ones accepted; 46 with the
+  wobble margin). Build .52's pool offers many on phone videos, where no chart can check it. So `EAR_POOL = false`
+  in `js/upload-analyze.js` (one line; the lead made this build itself because the builders were stopped by the
+  weekly usage limit). The narrow sources stay on: MISS's candidates and the renames (Player 1 and 2: +4 right, no
+  wrong change by the charts).
+- Tested: `python3 tools/check_docs.py`; the offline update test. Not tested: his iPhone.
+- Next: the pool comes back when the exam gives a margin with no wrong suggestion accepted.
+
 ## 2026-12-03 [claude] Build 2026-12-02.52: EAR_POOL on (the pooled ADD)
 - Lead: switch EAR_POOL on after the second builder's PASS line (pass on every line but the stretch rule, which fails
   only by the player's take carry, E2). `js/upload-analyze.js` (Suggester section): `EAR_POOL = true`.

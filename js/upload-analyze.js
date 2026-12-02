@@ -200,7 +200,7 @@ const EAR_ADD = true;
 // FC3_BAR: it found video 12's six right additions), beside MISS's. EAR_POOL = false: MISS's only, as before.
 // ON since build 2026-12-02.52 (the second builder's PASS line for the pooled ADD; Player 1 by the chart 185 -> 189, no
 // note added wrongly; Player 2 101 -> 101)
-const EAR_POOL = true;
+const EAR_POOL = false;   // OFF since .53 (lead, 2026-12-03): The Ear's own exam (373 suggestions with known truth on Player 1) showed it accepts some wrong suggestions when it is offered many; the pool offers many on phone videos, where nothing can check it. MISS's candidates and the renames stay (0 wrong on both charts).
 // THE EAR PASS, REMOVE, switch EAR_REMOVE (2026-12-02, the owner: "... and extra notes"; the second builder's REMOVE use):
 // every listen-only ('g') note but the song's first goes out as an `earRemove` candidate, and the page takes it out only
 // if The Ear's 2 seconds around it rise without it. EAR_REMOVE = false: none.
