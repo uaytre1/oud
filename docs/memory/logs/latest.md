@@ -7,6 +7,24 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-02 [claude] Build 2026-12-02.31: Home in one tap, short upload names, whole song on top, delete uploads fast
+- Owner: "a single button that gets me to home"; "the recordings uploaded names ... come out very long from the iPhone
+  ... just short naming"; "make the play all ... at the top instead of the bottom, because I need to scroll down"; "a
+  way to delete them faster". `js/app.js` (header block): a Home icon (the tab bar's house) is added beside Back on
+  every non-tab screen. (songs list) an upload's card sits in a row with a 44 px bin button: one confirm, then the song
+  and its saved recording are removed (`removeMine`, also used by "Remove this song"). (song screen) the whole-song row
+  moves from the bottom of the lines to right under the main button. (start) uploads go through `shortNames`.
+  `js/my-songs.js`: `fileLike` (over 24 characters, a 12-character code run, or IMG/VID/RPReplay/...) and `uploadName`
+  ("Upload N · 2 Dec"); a readable file name is kept; saved uploads with file-like names are renamed once on load and
+  saved back. `style.css`: three small rules. Nothing else moved.
+- Tested: `tools/lab/small_fixes_test.cjs` at 375x667 with three saved uploads (two iPhone-style names): 12 of 12 pass
+  (names, saved back, 44 px bins, one confirm then gone from list and phone, built-in songs untouched, whole-song row on
+  screen without scrolling for an upload and a built-in song, Home on 13 screens and none on the tabs, one tap from a
+  lesson to Home, no page errors); tap-everything test 211 taps, 0 errors, the same 21 known entries as .24; offline
+  update PASS. Screenshots: the private review folder 2026-12-02-small-fixes. Not tested: his iPhone; a real new upload's
+  name in the browser (the naming function is tested on its own).
+- Next: the octave written too low.
+
 ## 2026-12-02 [claude] Build 2026-12-02.30: the key of an upload, tuned up as well as down (KEY)
 - Owner: "it turned out so bad, find why" (his upload of Player 1's original video, 1 of 203 notes right), then "work
   on a fix" and "I want it automatic". Cause: the usual-key reading (since 30.6) never reads an oud tuned UP; this video

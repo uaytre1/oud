@@ -5,6 +5,9 @@ One page to follow the team. Agents update it after every step, and remove what 
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
 ## Tonight (2026-12-02)
+- **Four small fixes** (build .31, waiting for the lead): a Home button at the top of every inner screen; uploads named
+  short ("Upload 3 · 2 Dec"); "play the whole song" right at the top of a song; a bin icon to remove an upload from
+  My songs.
 - **Your upload now comes out in the right key** (build .30, waiting for the lead): the app thought your video's oud was
   tuned down when it was tuned up, so every note was a fourth off. Now 166 of its 203 notes come out right (it was 1).
 - **My takes button fixed** in build .20 (it did nothing since 2026-11-28). Waiting to be published.

@@ -1,6 +1,6 @@
 import { STRINGS, STRING5_OPTIONS, STRING6_OPTIONS, TUNING_PRESETS_6, validS6Index, nameOf, NOTES, placeLow } from './notes.js';
 import { SONGS, WANTED, buildPass, linesOf, groupsOf, clearBuilt, useSong, addSong, removeSong } from './library.js';
-import { mySongs, createUpload } from './my-songs.js';
+import { mySongs, createUpload, shortNames } from './my-songs.js';
 import { loadPlucks, plucksReady, playPlucks, stopPlucks } from './plucks.js';
 const PLUCKS_ON = true;    // his plucks in Listen (owner, 2026-11-29: yes, put them live); docs/memory/songs-and-audio/upload-in-app.md
 import { Listener, audioCtx, playNote, stopAll, click, hzToMidi } from './audio.js';
@@ -81,7 +81,7 @@ function setPass(id = store.get('pass.' + song.id)) {
 // one-time: phones that had Player 4 chosen move to the new Main version of حب إيه (2026-11-25)
 if (!store.get('mig.main')) { if (store.get('ver.hob-eih') === 'player-4') { try { localStorage.removeItem('oudcoach.ver.hob-eih'); } catch (_) {} } store.set('mig.main', 1); }
 // My songs (made on this phone from a recording, js/my-songs.js) are listed before the first screen
-for (const r of await mySongs.all()) if (r && r.song && r.song.versions) { try { addSong(r.song); } catch (_) {} }
+for (const r of await shortNames(await mySongs.all())) { try { addSong(r.song); } catch (_) {} }
 { const t = store.get('testSong'); if (t && t.versions) addSong(t); }   // tests only: tools/run_test.js MYSONG=<song.json>
 setSong(SONGS.find((s) => s.id === store.get('song')) || SONGS[0]);
 const lineCount = () => linesOf(pass.notes).length;
@@ -184,6 +184,14 @@ $$('[data-back]').forEach((b) => b.addEventListener('click', () => {
     go(location.hash === to ? '#/' : to, true);
   }
 }));
+// Home in one tap (owner 2026-12-02: "when I go into a song and keep going, I need to press the back button [many
+// times]. A single button that gets me to home"): beside Back on every screen that is not a tab's first screen.
+const HOME_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-6 8 6v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg>';
+$$('.screen:not(.tabbed) .bar [data-back]').forEach((b) => {
+  const h = el('button', 'icon-btn home-btn', HOME_ICON); h.type = 'button'; h.setAttribute('aria-label', 'Home');
+  h.addEventListener('click', () => go('#/'));
+  b.after(h);
+});
 $$('[data-gear]').forEach((b) => b.addEventListener('click', openSettings));
 $$('.sheet').forEach((s) => s.addEventListener('click', (e) => { if (e.target === s || e.target.closest('[data-close]')) s.hidden = true; }));
 
@@ -223,6 +231,14 @@ function showTabs(name) {
   if (tab) { store.set('tab', tab); $$('#tabbar button').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab)); }
 }
 $$('#tabbar button').forEach((b) => b.addEventListener('click', () => go(b.dataset.tab === 'home' ? '#/' : '#/' + b.dataset.tab)));
+const TRASH_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></svg>';
+async function removeMine(s) {
+  if (!confirm(`Remove “${s.title}” and its recording from this phone?`)) return false;
+  const id = s.id, open = song && song.id === id;
+  await mySongs.remove(id); await mediaStore.remove(`${id}:upload`); removeSong(id);
+  if (open) setSong(SONGS[0]);
+  return true;
+}
 function renderSongs() {
   const box = $('#homeSongs'); box.innerHTML = '';
   for (const s of SONGS.filter((x) => !x.exercise || x.homeSong)) {
@@ -240,8 +256,12 @@ function renderSongs() {
     card.querySelector('.sc-ar').textContent = s.title;
     card.querySelector('.sc-en').textContent = [s.titleEn, s.homeSong ? '' : s.artist, s.mine ? s.maqam : ''].filter(Boolean).join(' · ');
     card.addEventListener('click', () => { setSong(s); go('#/song'); });
-    if (s.mine) card.dataset.mine = '1';
-    box.append(card);
+    if (s.mine) {   // delete straight from the list (owner 2026-12-02: "a way to delete them faster"): one confirm
+      const row = el('div', 'mine-row'), del = el('button', 'icon-btn mine-del', TRASH_ICON);
+      del.type = 'button'; del.setAttribute('aria-label', 'Remove ' + s.title);
+      del.addEventListener('click', async () => { if (await removeMine(s)) renderSongs(); });
+      row.dataset.mine = '1'; row.append(card, del); box.append(row);
+    } else box.append(card);
   }
   const mk = el('button', 'row-btn up-entry'); mk.type = 'button';
   mk.innerHTML = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg><span><b>Make a song from a recording</b><small>Find the notes in an oud video or audio file</small></span><i>›</i>';
@@ -510,7 +530,9 @@ function renderSong() {
   all.innerHTML = `<span class="pr-num">∞</span><span class="pr-body"><b>Whole ${song.part.toLowerCase()}${nxt === 'all' ? ' <em>next</em>' : ''}</b>` +
     `<span class="pr-notes plain">All ${lineCount()} lines in one go</span></span><span class="pr-stars">${prog.done('all') ? starStr(prog.stars('all')) : '›'}</span>`;
   all.addEventListener('click', () => go('#/lesson/all'));
-  box.append(all);
+  // at the top, under the main button (owner 2026-12-02: "make the play all ... at the top instead of the bottom,
+  // because I need to scroll down")
+  $('#svWhole')?.remove(); all.id = 'svWhole'; all.classList.add('sv-whole'); start.after(all);
   const joins = $('#joinLines'), pairs = $('#joinPair');
   joins.hidden = song.exercise || lineCount() < 2;
   if (!joins.hidden) {
@@ -525,11 +547,7 @@ function renderSong() {
     $('#joinGo').onclick = () => go('#/lesson/join-' + pairs.value);
   }
   const rm = $('#svRemove'); rm.hidden = !song.mine;
-  rm.onclick = async () => {
-    if (!confirm(`Remove “${song.title}” and its recording from this phone?`)) return;
-    const id = song.id; await mySongs.remove(id); await mediaStore.remove(`${id}:upload`); removeSong(id);
-    setSong(SONGS[0]); go('#/songs', true);
-  };
+  rm.onclick = async () => { if (await removeMine(song)) go('#/songs', true); };
   renderWatchEntry();
 }
 async function renderWatchEntry() {
@@ -2052,7 +2070,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-02.30';
+const BUILD = '2026-12-02.31';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

@@ -24,6 +24,24 @@ async function run(mode, fn) {
     });
   } finally { db.close(); }
 }
+// Short plain names (owner 2026-12-02: "the recordings uploaded names aren't good, they come out very long from the
+// iPhone ... just short naming"): a file's own name is kept only when it reads like words (24 characters or fewer, no
+// long code-like run, not IMG_/VID_/RPReplay...); otherwise "Upload N · 2 Dec". Old uploads are renamed on load.
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+export const fileLike = (t) => !t || t.length > 24 || /[A-Za-z0-9]{12,}/.test(t) || /^(img|vid|mov|rpreplay|screen ?recording|trim|copy of|v\d{4})/i.test(t.trim());
+export const uploadName = (n, ms) => { const d = new Date(ms); return `Upload ${n} · ${d.getDate()} ${MONTHS[d.getMonth()]}`; };
+const uploadNo = (t) => { const m = /^Upload (\d+) ·/.exec(t || ''); return m ? +m[1] : 0; };
+// every saved upload with a file-like name gets a short one (saved back); returns the records, oldest first
+export async function shortNames(recs) {
+  const ok = recs.filter((r) => r && r.song && r.song.versions).sort((a, b) => (a.at || 0) - (b.at || 0) || (a.id < b.id ? -1 : 1));
+  let n = Math.max(0, ...ok.map((r) => uploadNo(r.song.title)));
+  for (const r of ok) {
+    if (uploadNo(r.song.title) || !fileLike(r.song.title)) continue;
+    r.song.title = uploadName(++n, r.at || Date.parse(r.song.made) || Date.now());
+    try { await mySongs.save(r); } catch (_) {}
+  }
+  return ok;
+}
 export const mySongs = {
   // never block the app on storage: give up after 2 s
   async all() {
@@ -146,7 +164,9 @@ export function createUpload({ $, el, go, toast, awake, onSaved, NOTES }) {
   async function start(file) {
     if (job?.saving) return;
     cancelImport();
-    const name = (file.name || 'My recording').replace(/\.[a-z0-9]+$/i, '').replace(/[_-]+/g, ' ').trim().slice(0, 40) || 'My recording';
+    const own = (file.name || '').replace(/\.[a-z0-9]+$/i, '').replace(/[_-]+/g, ' ').trim();
+    let name = own;
+    if (fileLike(own)) { const recs = await mySongs.all(); name = uploadName(Math.max(recs.length, ...recs.map((r) => uploadNo(r?.song?.title))) + 1, Date.now()); }
     const me = job = { state: 'work', f: 0, words: 'Opening the recording', name };
     awake.on(); render();
     try {

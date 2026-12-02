@@ -4,7 +4,13 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-02.30 (committed, not pushed; live is .29)
+## Current Build 2026-12-02.31 (committed, not pushed; .30 also waits; live is .29)
+- **.31 (four small fixes the owner asked for)**: a Home button beside Back on every screen below a tab's first screen;
+  uploads get short names ("Upload 3 · 2 Dec") instead of the iPhone's long file name, old ones renamed too; the
+  whole-song row sits right under "Practise line 1"; an upload can be removed from the My songs list (one confirm, its
+  recording too). Test: `tools/lab/small_fixes_test.cjs` (375x667). Not tried on his iPhone.
+
+## Build 2026-12-02.30 (committed, not pushed)
 - **.30 (the key of an upload)**: the app used to read every recording as an oud tuned DOWN; the owner's upload of
   Player 1's original video is tuned UP 3 half steps, so every note came out a fourth off (1 of 203 right). Now, when
   the usual reading drops picks for having no key (on 30 picks or more), the notes are also named in the other reading
