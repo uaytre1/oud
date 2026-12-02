@@ -6,6 +6,9 @@ Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19*
 
 ## Tonight (2026-12-02)
 - **My takes button fixed** in build .20 (it did nothing since 2026-11-28). Waiting to be published.
+- **Fewer notes marked as decoration** (build .27, waiting for the lead): in an uploaded song, a note with a real pick
+  sound is now a practice note even when the app was unsure of it; on the real recordings about 9 in 10 notes are
+  practice notes, up from 4 in 10. Noise in pauses stays out.
 - **No extra note from the pick touching the string** (build .26, waiting for the lead): when an upload starts a note
   after a pause, the light touch of the pick just before the pluck is no longer written as a note of its own.
 - **A ringing wrong note counts once** (build .25, not live yet): in Slowly, when a wrong note keeps ringing, the app

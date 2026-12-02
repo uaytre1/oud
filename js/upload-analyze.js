@@ -85,6 +85,11 @@ const SR = 22050, HOP = 128, FPS = SR / HOP;
 // of two written notes is a pick's touch, not a stroke, when the second comes within 100 ms and is 6 dB or more louder,
 // the first's click is at most 30 dB, and no written note lies in the 500 ms before the first (a note after quiet).
 const P2_ON = true, P2_GAP = 0.100, P2_LOUDER = 6, P2_CLICK = 30, P2_QUIET = 0.5;
+// Main notes by the click (F1, 2026-12-02; owner: "many of the notes are considered decoration, where they aren't"): a
+// note is main, not "listen only", when it is sure (sieve, pyin, a 5 dB rise) OR the sieve names it and its pick has a
+// treble click of F1_CLICK dB or more. Hiss and ring tails have no click (-3.7..-1.5 dB on the clean set); the real
+// chart's true "listen only" notes have one (2.4..22). Only the flag changes: times, names and levels do not.
+const F1_ON = true, F1_CLICK = 2;
 const DETECTORS = [['complex', 0.20, 0.000], ['flux', 0.12, 0.028], ['hf', 0.13, 0.012]];
 function melBank(sr, nfft, nm) {
   const fsp = 200 / 3, mlog = 15, step = Math.log(6.4) / 27;
@@ -652,9 +657,10 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
       const f0 = m2hz(appKeys[d.key].midi + off);
       if (Math.max(A.rise(f0, d.t, wn[i].g), A.rise(3 * f0, d.t, wn[i].g)) < 5) { d.key = keyOf(appKeys[d.key].midi + 12); lifted++; }
     }
-    let ok = !!(same(w.sieve, d.key) && same(w.pyin, d.key) && w.rise != null && w.rise >= 5);
-    if (ok) confirmed++;
-    if (ok && appKeys[d.key].midi < 41) { ok = false; low++; }          // the listener cannot hear under فا قرار
+    const sure = !!(same(w.sieve, d.key) && same(w.pyin, d.key) && w.rise != null && w.rise >= 5);
+    if (sure) confirmed++;
+    let ok = sure || (F1_ON && !!same(w.sieve, d.key) && (clickDb(y, d.t) ?? -99) >= F1_CLICK);   // main by the click (F1)
+    if (ok && appKeys[d.key].midi < 41) { ok = false; if (sure) low++; }          // the listener cannot hear under فا قرار
     if (i && inline >= 5 && (d.t - D[i - 1].t >= 0.45 || inline >= 14)) { line++; inline = 0; }
     const flag = ok && lastMain === d.key ? 'r' : ok ? '' : 'g';
     if (ok) lastMain = d.key;

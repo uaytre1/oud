@@ -289,3 +289,12 @@ Don't reopen a line without new evidence; if you do, add a new dated line below 
   or more louder, the first's click is at most 30 dB, and no written note lies in the 500 ms before it. Limit: it acts
   only on a note that starts from quiet; inside the songs we hold it removed nothing. Rejected: the same rule without
   "from quiet" (rule P) dropped 2 real fast same-note repeats on a real chart.
+- 2026-12-02: **Upload: which notes are practice notes ("main") is decided by the pick's click as well (F1, kept, build
+  .27).** Owner: "many of the notes are considered decoration, where they aren't". Before, every note not "sure" (sieve,
+  pyin, a 5 dB rise) was "listen only": 63 in 100 of a real chart's notes, 9 in 10 of them real strokes. Kept: also
+  main when the sieve names it and its treble click (4-10 kHz power 0-15 ms after the pick against 35-5 ms before) is
+  2 dB or more; hiss and ringing tails measure -3.7..-1.5 dB, true unsure strokes 2.4..22. Chosen on one chart pass and
+  two clean files, read once on the other pass, Player 2, three clean files and the ringing test: main 36 -> 88% and
+  48 -> 90%, names right among main not down, no hiss and no ringing note made main. Limit: judged by the quick check
+  only (the owner asked for no long tests); the long safety run is owed before the app is shown to others. Rejected:
+  a time window around sure notes (7 hiss notes made main) and a level floor (hiss reads as loud as strokes).

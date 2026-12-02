@@ -4,7 +4,13 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-02.26 (committed, not pushed; live is .25)
+## Current Build 2026-12-02.27 (committed, not pushed; live is .26)
+- **.27 (F1, uploads)**: fewer notes marked "listen only". A note is a practice note when it is sure, or when the
+  sieve names it and its pick has a treble click of 2 dB or more (hiss and ringing tails have none). Real charts:
+  main 36-48% -> 88-90%, names right among main not down; the clean set and the ringing test unchanged. Flag only;
+  `F1_ON` turns it off. Judged by the quick check only: the long safety run is owed before others see the app.
+
+## Build 2026-12-02.26 (live)
 - **.26 (P2, uploads)**: a pick that touches the string just before it plucks no longer writes an extra note: when a
   note that starts after 0.5 s of quiet is followed within 100 ms by a note 6 dB louder, and its click is at most 30 dB,
   the first is dropped. On his 192 single plucks: 44 of 46 such pairs merged, the first note named right 66 -> 84 in

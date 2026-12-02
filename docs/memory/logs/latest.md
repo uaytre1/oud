@@ -7,6 +7,17 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-02 [claude] Build 2026-12-02.27: practice notes by the pick's click (F1)
+- Owner: "many of the notes are considered decoration, where they aren't". `js/upload-analyze.js` (naming loop): a
+  note is main when sure, or when the sieve names it and `clickDb` at its pick is `F1_CLICK` = 2 dB or more; `F1_ON`
+  turns it off; `confirmed` and `lowHeardOnly` still count sure notes; notes under midi 41 stay listen-only. Flag only:
+  times, names and levels unchanged (checked). The upload's done screen and the "All N notes" button work from the flags
+  as before, with fewer notes left out.
+- Count (first builder, read once): chart second pass main 36.0 -> 88.4%, names right among main 90.3 -> 92.1;
+  Player 2 47.6 -> 89.5%, 84.0 -> 87.2; clean set main in the gaps 1 -> 1; ringing test added main 0. Quick judge by
+  the second builder: pass (private marks file). Tested here: lesson tests, upload browser test, offline update. The long
+  safety run (part I short, made dev, the full fast check) is owed before the app is shown to others.
+
 ## 2026-12-02 [claude] Build 2026-12-02.26: the pick's touch after quiet is not a note (P2)
 - Owner: "the pick touches before it plucks is only for certain stuff you can detect". `js/upload-analyze.js`: after
   the levels, a written note is dropped when the next comes within 100 ms and 6 dB louder, its click (4-10 kHz power
