@@ -9,6 +9,7 @@
 
 import { nameOf, NOTES, TUNING_PRESETS_6, STRING5_OPTIONS, STRING6_OPTIONS } from './notes.js';
 import { analyzeFrame, frameSize, hzToMidi, latinName, IN_TUNE, StringTracker } from './tuner.js';
+import { loadPlucks, playPlucks, plucksReady } from './plucks.js';
 
 const OUT_SR = 32000;          // 32 kHz mono 16-bit PCM WAV (clean, compact, matches oud-sound.md)
 const PREROLL_S = 0.12;        // keep 120 ms before onset so pick attack is never clipped
@@ -191,39 +192,33 @@ export function buildPlan(strings, mode = 'full') {
   return steps;
 }
 
-// Test recording (lead, 2026-12-01/02; owner: "add it in the record my oud website ... just add what you need"): about
-// three minutes of plain playing whose truth is the script itself, for judging the upload and the live listener on his
-// own oud: rings, counted strokes, a tremolo, a run, the same string again, octaves, bass under the tune, and sounds
-// that are not playing. One clip per item, each saved with what was asked (note keys in order, strings, stroke count)
-// and whether he said he played it as asked. Parts that overlapped are merged (marks.md, 2026-12-02 ~04:30).
+// Test recording (lead, 2026-12-01/02; owner: "add it in the record my oud website ... just add what you need"). Redone
+// for build .23 after the owner tried .22 ("It isn't the same as the others ... You need to show me how. And tremolos I
+// can't do"): ten clips a beginner can play, each shown like the guided steps above (string and finger in words, the
+// neck picture, the Arabic note), with "Hear it first" in his plucks, the strokes counted while he records, and a Skip.
+// Each clip is saved with what was asked (note keys in order, strings, stroke count) and whether he said he played it
+// as asked. The truth they give: ringing out, the same string again while it rings, and a true upper note over a
+// ringing low string (the octave pair), and sounds that are not playing (lead's marks, 2026-12-02 morning).
 export const TEST_MAX_S = 30;
 export function buildTestPlan(strings) {
   const by = (n) => strings.find((s) => s.n === n), low = [...strings].sort((a, b) => b.n - a.n)[0];
   const keyFor = (m) => Object.keys(NOTES).filter((k) => Math.abs(NOTES[k].midi - m) < 0.01).sort((a, b) => (b.endsWith('L') - a.endsWith('L')) || a.length - b.length)[0] || nameOf(m).en;
-  const s1 = by(1), s2 = by(2), s3 = by(3), s4 = by(4), x = (k, n) => Array(n).fill(k);
-  const run = ['re', 'mi', 'fa', 'sol', 'la', 'la', 'sol', 'fa', 'mi', 're'];
-  const runAr = 'ري مي½♭ فا صول لا';
+  const s1 = by(1), s2 = by(2), s3 = by(3), s4 = by(4), up = s2.midi + 2, x = (v, n) => Array(n).fill(v);
+  const where = (n, f) => `String ${n} · ${f ? 'finger ' + f : 'open'}`;
   const P = [];
-  const add = (part, partTitle, tag, title, where, say, keys, strs, strokes, extra = {}) =>
-    P.push({ part, partTitle, tag, title, where, say, keys, strings: strs, strokes, ...extra });
-  for (const s of [low, s3, s1]) add(1, 'Ring', `ring_s${s.n}`, `${s.ar} once`, `S${s.n}·open`, 'Pluck once. Let it ring until silent.', [keyFor(s.midi)], [s.n], 1);
-  for (const [tag, say] of [['slow', 'Slowly, about one a second. Let each ring.'], ['mid', 'At a comfortable speed.'], ['fast', 'As fast as you can.']])
-    add(2, 'Count', `count_${tag}`, `${s3.ar} ×8`, 'S3·open', say, x(keyFor(s3.midi), 8), x(3, 8), 8);
-  add(3, 'Tremolo', 'tremolo', `${s3.ar} tremolo`, 'S3·open', 'Down-up, even, for about 5 seconds.', [keyFor(s3.midi)], [3], null, { tremolo: true });
-  for (const [tag, say] of [['slow', 'Up, then back down. Slowly.'], ['mid', 'Up, then back down. Comfortable speed.'], ['fast', 'Up, then back down. As fast as you can.']])
-    add(4, 'Run', `run_${tag}`, runAr, 'S3 then S2', say, run, [3, 3, 3, 2, 2, 2, 2, 3, 3, 3], 10);
-  add(5, 'Same string again', 'again_s4', `${s4.ar} ×4`, 'S4·open', 'Slowly. Let each ring into the next.', x(keyFor(s4.midi), 4), x(4, 4), 4);
-  add(5, 'Same string again', 'again_s2', `${s2.ar} ×4`, 'S2·open', 'Slowly. Let each ring into the next.', x(keyFor(s2.midi), 4), x(2, 4), 4);
-  add(5, 'Same string again', 'octave_s2f1', `${nameOf(s2.midi + 2).ar} ×4`, 'S2·F1', 'Slowly. One octave above S4.', x(keyFor(s2.midi + 2), 4), x(2, 4), 4);
-  // the pair an octave rule must part (lead, 05:30): a true upper note OVER a ringing low string
-  add(5, 'Same string again', 'upper_over_s4', `${s4.ar} once, then ${nameOf(s2.midi + 2).ar} ×4`, 'S4·open, then S2·F1', 'Pluck S4 once. While it rings, S2·F1 4 times.',
-    [keyFor(s4.midi), ...x(keyFor(s2.midi + 2), 4)], [4, 2, 2, 2, 2], 5);
-  add(5, 'Same string again', 'octave_s1f1', `${nameOf(s1.midi + 2).ar} ×4`, 'S1·F1', 'Slowly. One octave above S3.', x(keyFor(s1.midi + 2), 4), x(1, 4), 4);
-  add(6, 'Bass under the tune', 'bass_together', `${s4.ar} + ${nameOf(s2.midi + 2).ar} ×4`, 'S4·open with S2·F1', 'Pluck both together, 4 times, slowly.',
-    x(`${keyFor(s4.midi)}+${keyFor(s2.midi + 2)}`, 4), x('4+2', 4), 4, { together: true });
-  add(7, 'No playing', 'quiet_talk', 'Talk', 'No playing', 'Say anything for 5 seconds. Do not touch the strings.', [], [], 0, { sounds: 'voice' });
-  add(7, 'No playing', 'quiet_table', 'Knock the table ×5', 'No playing', 'Knock the table 5 times. Do not touch the strings.', [], [], 0, { sounds: 'table knocks', knocks: 5 });
-  add(7, 'No playing', 'quiet_body', 'Knock the oud ×5', 'No playing', 'Knock the oud’s body 5 times. Do not touch the strings.', [], [], 0, { sounds: 'oud body knocks', knocks: 5 });
+  // ex: the example "Hear it first" plays ({t, dur, midi, string}); marks: the neck picture (string, finger)
+  for (const s of [low, s3, s1]) P.push({ tag: `ring_s${s.n}`, where: where(s.n, 0), ar: s.ar, pill: 'Pluck once', say: 'Let it ring until it is silent',
+    keys: [keyFor(s.midi)], strings: [s.n], strokes: 1, marks: [[s.n, 0]], ex: [{ t: 0, dur: 4, midi: s.midi, string: s.n }] });
+  for (const s of [s4, s3, s2]) P.push({ tag: `again_s${s.n}`, where: where(s.n, 0), ar: s.ar, pill: 'Pluck 4 times, slowly', say: 'Let each one ring into the next',
+    keys: x(keyFor(s.midi), 4), strings: x(s.n, 4), strokes: 4, marks: [[s.n, 0]], ex: [0, 1.2, 2.4, 3.6].map((t) => ({ t, dur: t === 3.6 ? 2.5 : 1.2, midi: s.midi, string: s.n })) });
+  P.push({ tag: 'upper_over_s4', where: `${where(4, 0)}, then ${where(2, 1)}`, ar: `${s4.ar} ← ${nameOf(up).ar}`, pill: 'String 4 once, then 4 times on string 2', say: 'Keep string 4 ringing',
+    keys: [keyFor(s4.midi), ...x(keyFor(up), 4)], strings: [4, 2, 2, 2, 2], strokes: 5, marks: [[4, 0], [2, 1]],
+    ex: [{ t: 0, dur: 6, midi: s4.midi, string: 4 }, ...[1.2, 2.4, 3.6, 4.8].map((t) => ({ t, dur: 1.2, midi: up, string: 2 }))] });
+  P.push({ tag: 'upper_alone', where: where(2, 1), ar: nameOf(up).ar, pill: 'Pluck 4 times, slowly', say: 'Only string 2 this time',
+    keys: x(keyFor(up), 4), strings: x(2, 4), strokes: 4, marks: [[2, 1]], ex: [0, 1.2, 2.4, 3.6].map((t) => ({ t, dur: 1.2, midi: up, string: 2 })) });
+  P.push({ tag: 'quiet_talk', where: 'No playing', ar: 'Talk', pill: 'Talk for 5 seconds', say: 'Do not touch the strings', keys: [], strings: [], strokes: 0, sounds: 'voice', marks: [], ex: null });
+  P.push({ tag: 'quiet_knock', where: 'No playing', ar: 'Knock', pill: 'Knock the table 5 times, then the oud 5 times', say: 'Do not touch the strings', keys: [], strings: [], strokes: 0,
+    sounds: 'table knocks then oud body knocks', knocks: 10, marks: [], ex: null });
   return P.map((c, k) => ({ ...c, no: k + 1, total: P.length, file: `test_${String(k + 1).padStart(2, '0')}_${c.tag}.wav` }));
 }
 
@@ -273,7 +268,7 @@ function encodeWav16(samples, srcSr, dstSr = OUT_SR) {
 }
 
 // Compact fingerboard SVG showing the target string & finger (1..4, or open circle at nut)
-function miniNeckSVG(stringNo, finger, count, halfFlat) {
+function miniNeckSVG(stringNo, finger, count, halfFlat, more = []) {   // more: extra [string, finger] marks (the test recording's two-string clip)
   const rows = count === 5 ? [5, 4, 3, 2, 1] : [6, 5, 4, 3, 2, 1];
   const W = 260, H = rows.length * 18 + 16;
   const xNut = 32, xEnd = W - 14;
@@ -282,17 +277,17 @@ function miniNeckSVG(stringNo, finger, count, halfFlat) {
   out += `<line x1="${xNut}" y1="8" x2="${xNut}" y2="${H - 8}" stroke="currentColor" stroke-width="3" opacity="0.5"/>`;
   rows.forEach((n, i) => {
     const y = 16 + i * 18;
-    const active = n === stringNo;
+    const extra = more.find((m) => m[0] === n), active = n === stringNo || !!extra, f = extra ? extra[1] : finger, hf = extra ? false : halfFlat;
     out += `<line x1="${xNut}" y1="${y}" x2="${xEnd}" y2="${y}" stroke="currentColor" stroke-width="${active ? 2.4 : 1}" opacity="${active ? 0.95 : 0.25}"/>`;
     out += `<text x="14" y="${y + 4}" font-size="11" text-anchor="middle" fill="currentColor" opacity="${active ? 1 : 0.45}">S${n}</text>`;
     if (active) {
-      let cx = fingerX[Math.min(4, finger)] || xNut;
-      if (halfFlat) cx -= 11; // slightly toward the nut
-      if (finger === 0) {
+      let cx = fingerX[Math.min(4, f)] || xNut;
+      if (hf) cx -= 11; // slightly toward the nut
+      if (f === 0) {
         out += `<circle cx="${xNut}" cy="${y}" r="6.5" fill="var(--bg)" stroke="var(--gold)" stroke-width="2.6"/>`;
       } else {
         out += `<circle cx="${cx}" cy="${y}" r="8" fill="var(--gold)"/>`;
-        out += `<text x="${cx}" y="${y + 3.5}" font-size="10.5" font-weight="800" text-anchor="middle" fill="var(--on-gold)">${finger}</text>`;
+        out += `<text x="${cx}" y="${y + 3.5}" font-size="10.5" font-weight="800" text-anchor="middle" fill="var(--on-gold)">${f}</text>`;
       }
     }
   });
@@ -452,48 +447,72 @@ export function createOudRecorder({ $, el, audioCtx, playNote, strings, courses,
     } else if (phase === 'record') {
       handleRecordFrame(fr, t, dt);
     } else if (phase === 'test' && cap && cap.test) {
-      const s = cap.samples / sr; $('#roTestTime').textContent = `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-      if (s >= TEST_MAX_S) finishTestClip();
+      // strokes heard, as help only (the truth is the script): a rise of 6 dB over the quietest of the last 120 ms
+      const h = cap.hist; h.push([t, fr.db]); while (h.length && h[0][0] < t - 0.12) h.shift();
+      const lo = Math.min(...h.map((x) => x[1]));
+      if (fr.db - lo >= 6 && fr.db > -55 && t - cap.lastHit > 0.18) { cap.lastHit = t; cap.heard++; renderTest(); }
+      if (cap.samples / sr >= TEST_MAX_S) finishTestClip();
     }
   }
 
-  // ---- test recording: Start -> Done -> "Played it as asked?" Yes / Again; one clip per item
+  // ---- test recording: Hear it first -> Start -> Done -> "Played it as asked?" Yes / Again; Skip on every clip
   async function startTestClip() {
     if (!running) await startMic();
     if (!running) return;
-    cap = { test: true, recording: true, chunks: [], samples: 0 };
+    cap = { test: true, recording: true, chunks: [], samples: 0, hist: [], lastHit: 0, heard: 0 };
     tState = 'rec'; renderTest();
+  }
+  function testMeta(c, extra) {
+    return { file: c.file, run: runNo, kind: 'test', no: c.no, tag: c.tag, asked: `${c.where} · ${c.pill} · ${c.say}`, keys: c.keys, strings: c.strings,
+      strokes: c.strokes, sounds: c.sounds || null, knocks: c.knocks || null, ...extra };
   }
   function finishTestClip() {
     if (!cap || !cap.test) return;
     cap.recording = false;
-    const c = testPlan[tIdx], full = new Float32Array(cap.samples);
+    const c = testPlan[tIdx], full = new Float32Array(cap.samples), heard = cap.heard;
     let off = 0; for (const ch of cap.chunks) { full.set(ch, off); off += ch.length; }
     cap = null;
     takes = takes.filter((t) => t.file !== c.file);
-    const meta = { file: c.file, run: runNo, kind: 'test', part: c.part, partTitle: c.partTitle, no: c.no, tag: c.tag, asked: `${c.title} · ${c.where} · ${c.say}`,
-      keys: c.keys, strings: c.strings, strokes: c.strokes, tremolo: !!c.tremolo, together: !!c.together, sounds: c.sounds || null, knocks: c.knocks || null,
-      confirmed: false, sampleRate: OUT_SR, durationS: +(full.length / sr).toFixed(2), recordedAt: new Date().toISOString() };
-    takes.push({ id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, run: runNo, file: c.file, wav: encodeWav16(full, sr, OUT_SR), meta });
+    takes.push({ id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, run: runNo, file: c.file, wav: encodeWav16(full, sr, OUT_SR),
+      meta: testMeta(c, { skipped: false, confirmed: false, heardStrokes: heard, sampleRate: OUT_SR, durationS: +(full.length / sr).toFixed(2), recordedAt: new Date().toISOString() }) });
     tState = 'check'; renderTest();
   }
+  function nextTestClip() {
+    tIdx++; tState = tIdx >= testPlan.length ? 'done' : 'ready';
+    if (tState === 'done') stopMic();
+    renderTest(); window.scrollTo(0, 0);
+  }
+  async function hearTestClip() {
+    const c = testPlan[tIdx]; if (!c || !c.ex || tState === 'rec') return;
+    const ac = audioCtx(); if (ac.state === 'suspended') await ac.resume();
+    if (!plucksReady()) await loadPlucks();
+    if (plucksReady()) playPlucks(c.ex, ac.currentTime + 0.1, c.ex[0].t);
+    else c.ex.forEach((n) => playNote(n.midi, n.t, n.dur, 0.7));
+  }
   function renderTest() {
-    const c = testPlan[tIdx], done = tState === 'done';
-    $('#roTestFill').style.width = `${Math.round(100 * (done ? testPlan.length : tIdx) / testPlan.length)}%`;
-    $('#roTestProg').textContent = done ? 'All done' : `Part ${c.part} of 7 · ${c.partTitle} · clip ${c.no} of ${c.total}`;
-    $('#roTestPart').textContent = done ? 'Test recording' : `Part ${c.part} · ${c.partTitle}`;
-    // Arabic runs in their own direction, so "ري ×8" reads as written (the titles are the plan's own strings)
-    $('#roTestTitle').innerHTML = done ? '✓ All clips saved' : c.title.replace(/[\u0600-\u06FF½♭]+(?:\s+[\u0600-\u06FF½♭]+)*/g, (m) => `<bdi class="ar">${m}</bdi>`);
-    $('#roTestWhere').textContent = done ? `${testPlan.length} clips` : c.where;
-    $('#roTestWhere').hidden = false;
-    $('#roTestSay').textContent = done ? 'Send the file to Claude in the chat.' : c.say;
+    const c = testPlan[tIdx], done = tState === 'done', n = testPlan.length;
+    const saved = takes.filter((t) => t.meta.kind === 'test' && !t.meta.skipped).length;
+    $('#roTestFill').style.width = `${Math.round(100 * (done ? n : tIdx) / n)}%`;
+    $('#roTestProg').textContent = done ? `Test recording · ${saved} of ${n} saved` : `Test recording · Clip ${c.no} of ${n} · ${saved} saved`;
+    $('#roTestWhere').textContent = done ? 'All done' : c.where;
+    $('#roTestNote').textContent = done ? '✓' : c.ar;
+    $('#roTestNote').classList.toggle('ro-note-word', !done && !c.marks.length);
+    $('#roTestStroke').textContent = done ? `${saved} clips saved` : tState === 'rec' && c.strokes ? `Heard ${Math.min(cap ? cap.heard : 0, 99)} of ${c.strokes}`
+      : tState === 'rec' && c.knocks ? `Heard ${cap ? cap.heard : 0} of ${c.knocks}` : c.pill;
+    $('#roTestNeck').innerHTML = !done && c.marks.length ? miniNeckSVG(c.marks[0][0], c.marks[0][1], curStrings().length, false, c.marks.slice(1)) : '';
+    $('#roTestMsg').textContent = done ? 'Send the file to Claude in the chat' : tState === 'rec' ? 'Recording… tap Done when you finish'
+      : tState === 'check' ? 'Saved' : c.say;
     $('#roTestCard').dataset.state = tState === 'rec' ? 'listen' : tState === 'check' || done ? 'ok' : 'idle';
-    if (tState !== 'rec') $('#roTestTime').textContent = tState === 'check' ? 'Saved' : '';
     const main = $('#roTestMain');
     main.hidden = tState === 'check' || done;
-    main.textContent = tState === 'rec' ? '■ Done' : '● Start';
+    main.textContent = tState === 'rec' ? '■ Done' : '🎤 Start';
     main.classList.toggle('ro-rec', tState === 'rec');
     $('#roTestCheck').hidden = tState !== 'check';
+    $('#roTestTools').hidden = done || tState === 'check';
+    $('#roTestHear').hidden = !c || !c.ex; $('#roTestHear').disabled = tState === 'rec';
+    $('#roTestTools').classList.toggle('ro-tools-2', !!(c && c.ex));
+    $('#roTestTools').classList.toggle('ro-tools-1', !(c && c.ex));
+    $('#roTestSkip').disabled = tState === 'rec';
     $('#roTestExport').hidden = !done;
   }
 
@@ -771,7 +790,7 @@ export function createOudRecorder({ $, el, audioCtx, playNote, strings, courses,
       }
       $$('#roModeSeg button').forEach((b) => b.classList.toggle('on', b.dataset.m === mode));
       const planNow = mode === 'test' ? buildTestPlan(curStrings()) : buildPlan(curStrings(), mode), nTakes = planNow.length;
-      $('#roModeHint').textContent = mode === 'test' ? `${nTakes} short clips, about 3 minutes. Each one: tap Start, play, tap Done.`
+      $('#roModeHint').textContent = mode === 'test' ? `${nTakes} short clips, about 2 minutes. Each one shows what to pluck; Hear it first, then Start.`
         : mode === 'needed'
         ? `${nTakes} takes, about ${Math.max(2, Math.round(planNow.reduce((a, s) => a + (s.kind === 'extra' ? s.dur + 4 : 6), 0) / 60))} minutes. Only what the team still needs:`
         : `${nTakes} takes.`;
@@ -822,7 +841,7 @@ export function createOudRecorder({ $, el, audioCtx, playNote, strings, courses,
     };
     const entries = [
       { name: 'manifest.json', data: enc.encode(JSON.stringify(manifest, null, 2)) },
-      ...takes.map((t) => ({ name: t.file, data: t.wav })),
+      ...takes.filter((t) => t.wav).map((t) => ({ name: t.file, data: t.wav })),   // a skipped test clip has no file
     ];
     const d = new Date(), p = (n) => String(n).padStart(2, '0');
     const name = `oud-samples-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.zip`;
@@ -925,15 +944,20 @@ export function createOudRecorder({ $, el, audioCtx, playNote, strings, courses,
     await startMic();
   });
   $('#roTestMain').addEventListener('click', () => { if (tState === 'rec') finishTestClip(); else startTestClip(); });
+  $('#roTestHear').addEventListener('click', hearTestClip);
   $('#roTestYes').addEventListener('click', () => {
     const t = takes.find((x) => x.file === testPlan[tIdx].file); if (t) t.meta.confirmed = true;
-    tIdx++; tState = tIdx >= testPlan.length ? 'done' : 'ready';
-    if (tState === 'done') stopMic();
-    renderTest(); window.scrollTo(0, 0);
+    nextTestClip();
   });
   $('#roTestAgain').addEventListener('click', () => {
     takes = takes.filter((x) => x.file !== testPlan[tIdx].file);
     tState = 'ready'; renderTest();
+  });
+  $('#roTestSkip').addEventListener('click', () => {
+    const c = testPlan[tIdx]; if (!c || tState === 'rec') return;
+    takes = takes.filter((x) => x.file !== c.file);
+    takes.push({ id: `${Date.now()}-skip`, run: runNo, file: c.file, wav: null, meta: testMeta(c, { file: null, skipped: true, confirmed: false }) });
+    nextTestClip();
   });
   $('#roTestExport').addEventListener('click', exportZip);
   $('#roTestBack').addEventListener('click', () => { cap = null; stopMic(); phase = 'tune'; render(); });

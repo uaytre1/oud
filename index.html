@@ -472,21 +472,22 @@
     </div>
 
     <!-- Phase 2: Done / Export / Run 2 -->
-    <!-- Test recording (js/record-oud.js buildTestPlan): one clip per item, Start -> Done -> Played it as asked? -->
+    <!-- Test recording (js/record-oud.js buildTestPlan): the same card as a guided step above; Hear it first, Start, Done,
+         "Played it as asked?"; Skip on every clip -->
     <div id="roPhaseTest" hidden>
       <div class="ro-prog">
         <div class="ro-prog-bar"><i id="roTestFill"></i></div>
         <small id="roTestProg"></small>
       </div>
       <div class="ro-card" id="roTestCard" data-state="idle">
-        <div class="ro-top"><span id="roTestPart"></span><span class="tu-level" aria-hidden="true"><i id="roTestLvl"></i></span></div>
-        <div class="ro-test-title" id="roTestTitle"></div>
-        <div class="ro-stroke" id="roTestWhere"></div>
-        <p class="ro-test-say" id="roTestSay"></p>
-        <div class="ro-test-time" id="roTestTime" aria-live="polite"></div>
+        <div class="ro-top"><span id="roTestWhere"></span><span class="tu-level" aria-hidden="true"><i id="roTestLvl"></i></span></div>
+        <div class="ro-note ar" id="roTestNote">—</div>
+        <div class="ro-stroke" id="roTestStroke"></div>
+        <div class="ro-neck" id="roTestNeck"></div>
+        <div class="ro-msg" id="roTestMsg" aria-live="polite"></div>
       </div>
       <div class="ro-actions">
-        <button class="btn primary huge ro-test-main" id="roTestMain" type="button">● Start</button>
+        <button class="btn primary huge" id="roTestMain" type="button">🎤 Start</button>
         <div class="ro-test-check" id="roTestCheck" hidden>
           <p>Played it as asked?</p>
           <button class="btn primary huge" id="roTestYes" type="button">✓ Yes, next</button>
@@ -494,7 +495,11 @@
         </div>
         <button class="btn primary huge" id="roTestExport" type="button" hidden>📦 Send the test recording (.zip)</button>
       </div>
-      <button class="link ro-back-tune" id="roTestBack" type="button">‹ Back</button>
+      <div class="ro-tools ro-tools-2" id="roTestTools">
+        <button class="btn second" id="roTestHear" type="button">▶ Hear it first</button>
+        <button class="btn second" id="roTestSkip" type="button">Skip: I can't do this one</button>
+      </div>
+      <button class="link ro-back-tune" id="roTestBack" type="button">‹ Back to tune check</button>
     </div>
 
     <div id="roPhaseDone" hidden>
