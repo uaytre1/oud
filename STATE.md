@@ -4,7 +4,13 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-02.43 (committed, not pushed; .42 also waits; live is .41)
+## Current Build 2026-12-02.44 (committed, not pushed; live is .43)
+- **.44 (The Suggester)**: the analyzer now hands The Ear Pass ONE list of suggested changes (ADD, RENAME, REMOVE, each
+  with its source); The Ear decides each. New source: the readers' other name (sieve or pyin 0.3-2.3 half steps away):
+  on Player 1 and 2 no wrong rename (289 of 308 right). Written but OFF until their PASS lines: `EAR_POOL` (FC3 and V1R2
+  candidates), `EAR_REMOVE` (listen-only notes).
+
+## Build 2026-12-02.43 (live)
 - **.43 (The Ear Pass, RENAME; RESTRIKE off)**: RESTRIKE's moves down an octave are no longer made directly (The Ear
   heard 7 of them on the B&W video as farther from the recording); each is a candidate the page makes only if The Ear's
   2 s around it rise. His re at 1.51 s on the Arabic-text video still moves down (77 -> 79.6); on the B&W video 4 of 11

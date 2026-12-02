@@ -131,7 +131,7 @@ const RESTRIKE_ON = false, RS_WINDOW = 1.0, RS_RING = 20;   // OFF since .43: Th
 // THE EAR PASS, RENAME, switch EAR_RENAME (2026-12-02, the second builder's "HARM FOUND IN RESTRIKE"; the owner: worse =
 // off, then keep both): RESTRIKE's moves are no longer made here; each goes out as an `earRename` candidate {t, from, to}
 // and the page makes it only if The Ear's 2 seconds around it rise (js/ear.js, the-ear.md E4). EAR_RENAME = false: none.
-const EAR_RENAME = true;
+const EAR_RENAME = true, READER_RENAME = true;   // READER_RENAME: the readers' other name as a RENAME source (THE SUGGESTER)
 // KEY (2026-12-02, the owner's upload of Player 1's original video, the oud tuned UP 3 half steps): readings that sound
 // the same (a maqam on tonic T at tuning d, and on T + k at d - k) differ only in where the app's key list has gaps:
 // a pick named on a scale note the app has no key for is dropped. The usual-key reading below never reads an oud tuned
@@ -181,11 +181,24 @@ const FC3_ON = false, FC3_NEAR = 0.06, FC3_BAR = 4.70;   // OFF since .34: the o
 // least FC3_BAR; no written note within MISS_CLEAR. Read after QUIET (its gaps are to notes that stay). Narrowed
 // twice on Player 1's own rows (said): C3 raised first separated nothing; the gap window 60-200 -> 150-200 ms did.
 // MISS_ON = false: as before.
+// THE SUGGESTER (2026-12-03, the owner: "it needs all to be automatic so that the Ear pass can be better ... maybe a
+// system that suggests more notes"): the analyzer returns ONE list `suggestions` {kind ADD | RENAME | REMOVE, t, the
+// change, source}; it proposes, The Ear (js/ear.js, the page) decides. Sources: MISS, FC3 and V1R2 (EAR_POOL), RESTRIKE
+// and the readers' other name (RENAME), listen-only notes (EAR_REMOVE). It may be generous: a wrong suggestion costs only time.
 // THE EAR PASS, ADD, switch EAR_ADD (2026-12-02, the second builder's "THE ENGINE, ADD use": the machine ear kept 3 of MISS's 8 candidates on Player
 // 1, all real missed notes, and refused all 3 false ones): MISS's notes are not written here; they go out as
 // `earAdd` candidates, and the page keeps each only if the machine ear's rating of the 2 s around it rises when it is
 // added (js/ear.js, js/my-songs.js). EAR_ADD = false: MISS's notes are written directly, as judged before.
 const EAR_ADD = true;
+// THE EAR PASS, ADD, POOLED, switch EAR_POOL (2026-12-02, the owner: "Phone video from app needs to be fixed ... fast
+// notes"): more candidates for The Ear Pass ADD, none written directly: V1R2's extra picks whose click is under
+// V1R3_CLICK (V1R3 drops them), and FC3's near picks (one detector over its bar, a second within FC3_NEAR, C3 at least
+// FC3_BAR: it found video 12's six right additions), beside MISS's. EAR_POOL = false: MISS's only, as before.
+const EAR_POOL = false;
+// THE EAR PASS, REMOVE, switch EAR_REMOVE (2026-12-02, the owner: "... and extra notes"; the second builder's REMOVE use):
+// every listen-only ('g') note but the song's first goes out as an `earRemove` candidate, and the page takes it out only
+// if The Ear's 2 seconds around it rise without it. EAR_REMOVE = false: none.
+const EAR_REMOVE = false;
 const MISS_ON = true, MISS_NEAR = 0.10, MISS_GAP_LO = 0.150, MISS_GAP_HI = 0.200, MISS_SPAN = 0.400, MISS_CLEAR = 0.050;
 // QUIET (2026-12-02, the second builder): a written note is dropped when it has no click by C3 (under FC3_BAR) AND it is
 // more than QUIET_DB dB under the recording's loudest written note (80-4000 Hz, 40 ms after the pick): room noise in a
@@ -999,6 +1012,7 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
     // the first note dropped: the song starts at the stroke after it (note times are from the first written note)
     if (notes.length && notes[0][0] > 0) { const s0 = notes[0][0]; for (const n of notes) n[0] = Math.round((n[0] - s0) * 1000) / 1000; rebase = s0; }
   }
+  const earAdd = [];   // THE EAR PASS, ADD: candidates for the page (see EAR_ADD, EAR_POOL)
   // V1R2: V1's extra picks, added only (see V1R2_ON)
   let added = 0;
   if (V1R2_ON && notes.length) {
@@ -1032,8 +1046,11 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
           if (ok && appKeys[key].midi < 41) ok = false;
           let p = k - 1; while (p >= 0 && notes[p][3] === 'g') p--;
           const flag = ok && p >= 0 && notes[p][1] === key ? 'r' : ok ? '' : 'g', ln = k > 0 ? notes[k - 1][2] : notes[0][2], tt = Math.round((d.t - base) * 1000) / 1000;
-          if ((clickDb(y, Math.round(base * 1000) / 1000 + tt) ?? -99) < V1R3_CLICK) return;   // V1R3: a pick's click, or nothing is added
           const lv = Math.round(10 * Math.max(-12, Math.min(8, levelAfter(y, d.t, m2hz(appKeys[key].midi + off)) - midLive))) / 10;
+          if ((clickDb(y, Math.round(base * 1000) / 1000 + tt) ?? -99) < V1R3_CLICK) {   // V1R3: a pick's click, or nothing is added
+            if (EAR_ADD && EAR_POOL) earAdd.push({ source: 'V1R2', t: tt, abs: d.t, note: flag ? [tt, key, ln, flag] : [tt, key, ln], level: lv });   // EAR_POOL: The Ear decides
+            return;
+          }
           notes.splice(k, 0, flag ? [tt, key, ln, flag] : [tt, key, ln]); at.splice(k, 0, d.t); W.splice(k, 0, w); levels.splice(k, 0, lv); added++;
         });
       }
@@ -1083,10 +1100,11 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
   // FC3: the near picks, added only, each with C3 >= FC3_BAR (see FC3_ON). Read after V1R2/V1R3: no written note changes.
   // (Run after LOW, merged in .33: LOW reads the notes as it was judged on, and adds no new times, so FC3's candidates
   // are the same; the other order let FC3's listen-only additions block 2 of LOW's chart moments.)
-  let addedFC3 = 0; const earAdd = [];
-  if ((FC3_ON || MISS_ON) && notes.length) {
+  let addedFC3 = 0;
+  if ((FC3_ON || MISS_ON || (EAR_ADD && EAR_POOL)) && notes.length) {
     const base = first + rebase, last = at[at.length - 1];
-    const ex2 = (FC3_ON ? nearPicks(env) : nearPicks(env, MISS_NEAR, false)).filter((e) => e >= base && e <= last + 1 && !ts0.some((q) => Math.abs(q - e) < 0.035) && !at.some((q) => Math.abs(q - e) < 0.035));
+    const fc3set = FC3_ON || (EAR_ADD && EAR_POOL) ? nearPicks(env) : [], missSet = MISS_ON ? nearPicks(env, MISS_NEAR, false) : [];
+    const ex2 = (FC3_ON ? fc3set : [...fc3set, ...missSet.filter((e) => !fc3set.some((q) => Math.abs(q - e) < 0.035))].sort((u, v) => u - v)).filter((e) => e >= base && e <= last + 1 && !ts0.some((q) => Math.abs(q - e) < 0.035) && !at.some((q) => Math.abs(q - e) < 0.035));
     if (ex2.length) {
       const yb = sosfilt(FC3_SOS, y);
       const fast = (e) => {   // MISS: inside fast playing, and not a double of a written note
@@ -1095,7 +1113,7 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
         for (const q of at) if (q !== p && Math.abs(q - e) <= MISS_SPAN) other = true;
         return e - p >= MISS_GAP_LO && e - p <= MISS_GAP_HI && other && !at.some((q) => Math.abs(q - e) < MISS_CLEAR);
       };
-      const keep = ex2.filter((e) => (FC3_ON || fast(e)) && c3At(yb, e) >= FC3_BAR);
+      const keep = ex2.filter((e) => (FC3_ON || fc3set.includes(e) || fast(e)) && c3At(yb, e) >= FC3_BAR);
       if (keep.length) {
         const comb = [...new Set([...ts0, ...at, ...keep])].sort((u, v) => u - v), S2 = templateScores(y, comb, km, off), wp2 = windowPitch(track, comb);
         let cand = keep.map((e) => { const nm = nameAt(comb, S2, wp2, comb.indexOf(e)); return { t: e, key: keyOf(nm.midi) }; }).filter((c) => c.key);
@@ -1123,7 +1141,7 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
             let p = k - 1; while (p >= 0 && notes[p][3] === 'g') p--;
             const flag = ok && p >= 0 && notes[p][1] === key ? 'r' : ok ? '' : 'g', ln = k > 0 ? notes[k - 1][2] : notes[0][2], tt = Math.round((d.t - base) * 1000) / 1000;
             const lv = Math.round(10 * Math.max(-12, Math.min(8, levelAfter(y, d.t, m2hz(appKeys[key].midi + off)) - midLive))) / 10;
-            if (EAR_ADD && !FC3_ON) { earAdd.push({ t: tt, note: flag ? [tt, key, ln, flag] : [tt, key, ln], level: lv }); return; }   // for the page's ear
+            if (EAR_ADD && (!FC3_ON || EAR_POOL)) { earAdd.push({ source: fc3set.some((q) => Math.abs(q - d.t) < 0.001) ? 'FC3' : 'MISS', t: tt, abs: d.t, note: flag ? [tt, key, ln, flag] : [tt, key, ln], level: lv }); return; }   // for the page's ear
             notes.splice(k, 0, flag ? [tt, key, ln, flag] : [tt, key, ln]); at.splice(k, 0, d.t); W.splice(k, 0, w); levels.splice(k, 0, lv); addedFC3++;
           });
         }
@@ -1163,13 +1181,29 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
       }
     }
   }
+  for (const c of earAdd) { const t = Math.round((c.abs - (first + rebase)) * 1000) / 1000; c.t = t; c.note[0] = t; delete c.abs; }   // song time after every move of the start
+  earAdd.sort((a, b) => a.t - b.t); for (let i = earAdd.length - 1; i > 0; i--) if (earAdd[i].t - earAdd[i - 1].t < 0.035) earAdd.splice(i, 1);   // one candidate per stroke (FC3's and V1R2's can find the same)
+  // THE SUGGESTER, RENAME from the readers (2026-12-02, the second builder's RENAME pass on both charts, 0 wrong renames):
+  // a written note whose sieve or pyin names another key 0.3-2.3 half steps away is proposed under that other name
+  const readerRenames = [];
+  if (EAR_RENAME && READER_RENAME) {
+    notes.forEach((n, k) => {
+      const i = ts.indexOf(at[k]); if (i < 0 || !names[i].who) return;
+      const m = appKeys[n[1]].midi, seen = new Set();
+      for (const src of ['sieve', 'pyin']) {
+        const v = names[i].who[src]; if (v == null) continue;
+        const d = Math.abs(v - m), key = keyOf(v);
+        if (d >= 0.3 && d <= 2.3 && key && key !== n[1] && !seen.has(key)) { seen.add(key); readerRenames.push({ at: at[k], from: n[1], to: key, source: 'READERS-' + src }); }
+      }
+    });
+  }
   // THE EAR PASS, RENAME: the candidates whose note is still written, in song time
-  const earRename = renameAt.filter((c) => at.some((q, k) => Math.abs(q - c.at) < 0.0005 && notes[k][1] === c.from)).map((c) => ({ t: Math.round((c.at - (first + rebase)) * 1000) / 1000, from: c.from, to: c.to }));
+  const earRename = [...renameAt.map((c) => ({ ...c, source: 'RESTRIKE' })), ...readerRenames].filter((c) => at.some((q, k) => Math.abs(q - c.at) < 0.0005 && notes[k][1] === c.from)).map((c) => ({ t: Math.round((c.at - (first + rebase)) * 1000) / 1000, from: c.from, to: c.to, source: c.source }));
   progress(1, 'Done');
   return {
     notes, levels, start: Math.round((first + rebase) * 1000) / 1000, offset: off, maqam: `${win.fam} on ${SOLFA[win.tonic]}`, shift, keyQuick: T.quick, keyWritten,
     maqamFamily: win.fam, tonic: SOLFA[win.tonic], fits: fits.slice(0, 4).map((f) => [`${f.fam} on ${SOLFA[f.tonic]}`, +f.cost.toFixed(3)]),
-    votes: names.map((n) => n.who), crepeFrames: ccache.size, picks: ts.length, merged, dropped: ts.length - D.length, droppedAt, lifted, touches, lowAdded, added, addedFC3, earAdd, earRename, restruck, quiet, tremolo, byNeighbours, bassBalance: Math.round(bass * 10) / 10, confirmed, lowHeardOnly: low, witnesses: W, end: notes[notes.length - 1][0] + 1,
+    votes: names.map((n) => n.who), crepeFrames: ccache.size, picks: ts.length, merged, dropped: ts.length - D.length, droppedAt, lifted, touches, lowAdded, added, addedFC3, suggestions: [...earAdd.map((c) => ({ kind: 'ADD', ...c })), ...earRename.map((c) => ({ kind: 'RENAME', ...c })), ...(EAR_REMOVE ? notes.slice(1).filter((n) => n[3] === 'g').map((n) => ({ kind: 'REMOVE', t: n[0], key: n[1], source: 'LISTEN-ONLY' })) : [])].sort((a, b) => a.t - b.t), restruck, quiet, tremolo, byNeighbours, bassBalance: Math.round(bass * 10) / 10, confirmed, lowHeardOnly: low, witnesses: W, end: notes[notes.length - 1][0] + 1,
     seconds: (Date.now() - t0) / 1000,
   };
 }

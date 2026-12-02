@@ -157,3 +157,76 @@ export async function earRename(r, y, NOTES, render, onStep = () => {}) {
   onStep(1);
   return made;
 }
+
+// THE EAR PASS, REMOVE (earRemove): candidate notes to take out {t, key} (song time; the analyzer's `earRemove`, its
+// listen-only notes), taken out one by one, in time order, only if the rating of the 2 s around each rises without it
+// (E4). Changes r.notes and r.levels in place; returns the notes taken out.
+export async function earRemove(r, y, NOTES, render, onStep = () => {}) {
+  const C = (r.earRemove || []).slice().sort((a, b) => a.t - b.t);
+  if (!C.length) return [];
+  let rows = r.notes.map((n) => ({ t: r.start + n[0], key: n[1] }));
+  const objs = (list) => list.map((q, i) => ({ t: q.t, dur: Math.max(0.05, (i + 1 < list.length ? list[i + 1].t : q.t + 0.5) - q.t), midi: NOTES[q.key].midi + (r.offset || 0), string: NOTES[q.key].string, gain: 0.9 }));
+  const windowOf = async (list, T) => {
+    const sel = list.filter((q) => q.t >= T - 6 && q.t <= T + 1), out = new Float32Array(2 * SR);
+    if (!sel.length) return out;
+    const buf = await render(objs(sel)), x = buf.getChannelData(0), off = Math.round((T - 1 - sel[0].t + 0.1) * SR);
+    for (let i = 0; i < out.length; i++) { const j = off + i; if (j >= 0 && j < x.length) out[i] = x[j]; }
+    return out;
+  };
+  const gone = [];
+  for (let i = 0; i < C.length; i++) {
+    onStep(i / C.length);
+    const T = r.start + C[i].t, k = rows.findIndex((q) => Math.abs(q.t - T) < 0.002 && q.key === C[i].key);
+    if (k < 0) continue;
+    const i0 = Math.round((T - 1) * SR), o = new Float32Array(2 * SR);
+    for (let q = 0; q < o.length; q++) { const j = i0 + q; if (j >= 0 && j < y.length) o[q] = y[j]; }
+    const without = rows.filter((_, n) => n !== k);
+    const a = rate(o, await windowOf(rows, T)).rating, b = rate(o, await windowOf(without, T)).rating;
+    C[i].with = Math.round(a * 10) / 10; C[i].without = Math.round(b * 10) / 10;
+    if (b > a) {
+      rows = without; C[i].gone = true; gone.push(C[i]);
+      const n = r.notes.findIndex((m) => Math.abs(r.start + m[0] - T) < 0.002 && m[1] === C[i].key);
+      if (n >= 0) { r.notes.splice(n, 1); if (r.levels) r.levels.splice(n, 1); }
+    }
+  }
+  onStep(1);
+  return gone;
+}
+
+// THE EAR PASS over THE SUGGESTER's list (r.suggestions: {kind ADD | RENAME | REMOVE, t, ..., source}), in time order:
+// each change judged against the notes as they stand, made only if The Ear's 2 s around it rise (E4). Changes r.notes
+// (and r.levels) in place; marks each suggestion `made` and its two ratings; returns the changes made.
+export async function earPass(r, y, NOTES, render, onStep = () => {}) {
+  const C = (r.suggestions || []).slice().sort((a, b) => a.t - b.t);
+  if (!C.length) return [];
+  const objs = (list) => list.map((q, i) => ({ t: q.t, dur: Math.max(0.05, (i + 1 < list.length ? list[i + 1].t : q.t + 0.5) - q.t), midi: NOTES[q.key].midi + (r.offset || 0), string: NOTES[q.key].string, gain: 0.9 }));
+  const windowOf = async (list, T) => {
+    const sel = list.filter((q) => q.t >= T - 6 && q.t <= T + 1), out = new Float32Array(2 * SR);
+    if (!sel.length) return out;
+    const buf = await render(objs(sel)), x = buf.getChannelData(0), off = Math.round((T - 1 - sel[0].t + 0.1) * SR);
+    for (let i = 0; i < out.length; i++) { const j = off + i; if (j >= 0 && j < x.length) out[i] = x[j]; }
+    return out;
+  };
+  const made = [];
+  for (let i = 0; i < C.length; i++) {
+    onStep(i / C.length);
+    const c = C[i], T = r.start + c.t, rows = r.notes.map((n) => ({ t: r.start + n[0], key: n[1] }));
+    const at = (key) => r.notes.findIndex((n) => Math.abs(r.start + n[0] - T) < 0.002 && n[1] === key);
+    let after = null, k = -1;
+    if (c.kind === 'ADD' && NOTES[c.note[1]]) after = [...rows, { t: T, key: c.note[1] }].sort((a, b) => a.t - b.t);
+    else if (c.kind === 'RENAME' && NOTES[c.to] && (k = at(c.from)) >= 0) after = rows.map((q, n) => (n === k ? { t: q.t, key: c.to } : q));
+    else if (c.kind === 'REMOVE' && (k = at(c.key)) >= 0) after = rows.filter((_, n) => n !== k);
+    if (!after) continue;
+    const i0 = Math.round((T - 1) * SR), o = new Float32Array(2 * SR);
+    for (let q = 0; q < o.length; q++) { const j = i0 + q; if (j >= 0 && j < y.length) o[q] = y[j]; }
+    const a = rate(o, await windowOf(rows, T)).rating, b = rate(o, await windowOf(after, T)).rating;
+    c.before = Math.round(a * 10) / 10; c.after = Math.round(b * 10) / 10;
+    if (!(b > a)) continue;
+    if (c.kind === 'ADD') { let p = r.notes.findIndex((n) => n[0] > c.t); if (p < 0) p = r.notes.length; r.notes.splice(p, 0, c.note); if (r.levels) r.levels.splice(p, 0, c.level); }
+    else if (c.kind === 'RENAME') r.notes[k][1] = c.to;
+    else { r.notes.splice(k, 1); if (r.levels) r.levels.splice(k, 1); }
+    c.made = true; made.push(c);
+  }
+  onStep(1);
+  return made;
+}

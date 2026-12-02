@@ -7,6 +7,20 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-03 [claude] Build 2026-12-02.44: The Suggester, one list for The Ear Pass; the readers' other name
+- Owner: "it needs all to be automatic so that the Ear pass can be better ... maybe a system that suggests more notes".
+  `js/upload-analyze.js`: THE SUGGESTER: the result field `suggestions` [{kind ADD | RENAME | REMOVE, t, the change,
+  source}] replaces earAdd / earRename; sources MISS (live), RESTRIKE (live), the readers' other name (new,
+  `READER_RENAME`: a note whose sieve or pyin names another key 0.3-2.3 half steps away), FC3 and V1R2 without the click
+  (`EAR_POOL`, OFF), listen-only notes (`EAR_REMOVE`, OFF). `js/ear.js` `earPass`: the list in time order, each change
+  made only if The Ear's 2 s rise; `js/my-songs.js` runs it once. `tools/lab/ear_check.cjs` can save the final reading.
+- Checked (browser): Player 1 14 suggestions, 5 made (the same 3 added notes; 2 renames), Player 2 3, 1 made; against the
+  charts 286 -> 289 of 308, NO wrong rename (the renames made touch no chart note; the second builder's 2 rename fixes are
+  not reached here: one was refused, 45.1 -> 37.8). Upload browser: the pilot's pitch 104 -> 105 of 113. With EAR_POOL and
+  EAR_REMOVE on (a copy, not built): video 12 5 of 21 made, B&W 50 of 136, Arabic 25 of 87, Player 1 19 of 62, Player 2
+  10 of 28: for their PASS lines. Tests: lesson, upload browser, offline update.
+- Next: EAR_POOL on with its PASS line; EAR_REMOVE with its own.
+
 ## 2026-12-02 [claude] Build 2026-12-02.43: The Ear Pass, RENAME; RESTRIKE switched off (EAR_RENAME)
 - The second builder found harm in RESTRIKE with The Ear at the recording's pitch (its 7 moves on the B&W video made three
   stretches farther from the recording). By the owner's word (worse = off, then keep both): `RESTRIKE_ON = false`;

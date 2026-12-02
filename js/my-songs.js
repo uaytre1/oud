@@ -200,29 +200,16 @@ export function createUpload({ $, el, go, toast, awake, onSaved, NOTES }) {
         w.postMessage({ y22, y32, y44, y16 }, [y22.buffer, y32.buffer, y44.buffer, y16.buffer]);
       });
       if (job !== me) return;
-      // THE EAR PASS, ADD (EAR_ADD in js/upload-analyze.js): the missed fast notes the analyzer proposes are kept only where
-      // THE EAR (js/ear.js; docs/memory/songs-and-audio/the-ear.md) rates the 2 s around each higher with it
-      if (r.earAdd && r.earAdd.length) {
+      // THE EAR PASS over THE SUGGESTER's list (js/upload-analyze.js `suggestions`): each proposed change (ADD, RENAME,
+      // REMOVE) is made only where THE EAR (js/ear.js; docs/memory/songs-and-audio/the-ear.md) rates the 2 s around it higher
+      if (r.suggestions && r.suggestions.length) {
         const t0 = Date.now();
         setP(0.985, 'Checking each note by ear');
         try {
-          const [{ earAdd }, { renderPlucks }] = await Promise.all([import('./ear.js'), import('./plucks.js')]);
-          const kept = await earAdd(r, yEar, NOTES, (notes) => renderPlucks(notes, 1, { sr: 22050 }), (f) => setP(0.985 + 0.004 * f, 'Checking each note by ear'));
-          for (const c of kept) {
-            let k = r.notes.findIndex((n) => n[0] > c.t); if (k < 0) k = r.notes.length;
-            r.notes.splice(k, 0, c.note); if (r.levels) r.levels.splice(k, 0, c.level);
-          }
-          r.earKept = kept.length; r.earSeconds = (Date.now() - t0) / 1000;
-        } catch (_) { r.earKept = 0; }   // never block a song on the ear: the candidates are simply left out
-        if (job !== me) return;
-      }
-      // THE EAR PASS, RENAME (EAR_RENAME): a proposed new name is made only where The Ear's 2 s around it rise
-      if (r.earRename && r.earRename.length) {
-        setP(0.989, 'Checking each note by ear');
-        try {
-          const [{ earRename }, { renderPlucks }] = await Promise.all([import('./ear.js'), import('./plucks.js')]);
-          r.earRenamed = (await earRename(r, yEar, NOTES, (notes) => renderPlucks(notes, 1, { sr: 22050 }))).length;
-        } catch (_) { r.earRenamed = 0; }   // never block a song on the ear: the notes stay as written
+          const [{ earPass }, { renderPlucks }] = await Promise.all([import('./ear.js'), import('./plucks.js')]);
+          const made = await earPass(r, yEar, NOTES, (notes) => renderPlucks(notes, 1, { sr: 22050 }), (f) => setP(0.985 + 0.004 * f, 'Checking each note by ear'));
+          r.earMade = made.length; r.earSeconds = (Date.now() - t0) / 1000;
+        } catch (_) { r.earMade = 0; }   // never block a song on the ear: the notes stay as written
         if (job !== me) return;
       }
       if (!r.notes.some(n => n[3] !== 'g')) {

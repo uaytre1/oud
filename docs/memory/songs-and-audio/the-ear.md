@@ -21,6 +21,9 @@ standards if needed".
   `TREM_COUNT`).
 - **Quick Check**: the three-minute check of a fix. **Wide Test**: the unattended run over every recording.
 
+- **The Suggester**: what proposes the changes The Ear judges: one list per upload from the analyzer (`suggestions`:
+  ADD, RENAME, REMOVE, each with its source). It may be generous: a wrong suggestion costs only time.
+
 ## The standard (The Ear is a judge, so it has rules)
 - **E1.** The Ear compares two versions of the SAME clip only (before against after). Never one recording against
   another.
