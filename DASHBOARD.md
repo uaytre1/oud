@@ -5,6 +5,8 @@ One page to follow the team. Agents update it after every step, and remove what 
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
 ## Tonight (2026-12-02)
+- **Your upload now comes out in the right key** (build .30, waiting for the lead): the app thought your video's oud was
+  tuned down when it was tuned up, so every note was a fourth off. Now 166 of its 203 notes come out right (it was 1).
 - **My takes button fixed** in build .20 (it did nothing since 2026-11-28). Waiting to be published.
 - **Some missed fast notes are now found** (build .29, waiting for the lead): on the real recording 3 of the 13 fast
   notes the app missed are written now, each named right, and nothing the app wrote before changes.

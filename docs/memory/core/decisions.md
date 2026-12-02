@@ -307,6 +307,15 @@ Don't reopen a line without new evidence; if you do, add a new dated line below 
   re-strike is NOT fixed. Judged by the quick check only; the long safety run is owed before others see the app.
   Rejected the same day: putting the bass back for the readers (OCT5): its octave changes split 2 of 4 with the
   witness and it renamed other notes.
+- 2026-12-02: **The key of an upload: tuned up as well as down (KEY, kept, build .30).** Readings that sound the same
+  (tonic T at tuning d and T + k at d - k) differ only in where the app's key list has gaps, so the reading that writes
+  more of the picks (5 in 100 or more, named in full; only for clips of 30 picks or more) replaces the usual-key one.
+  REJECTED the same day: the strict form (fewest quick drops wins: two short takes of his flipped on 1-2 stray notes),
+  a margin of 3 quick drops (video 33 flipped on the high sol), "a pitch the app has no key for is not evidence" (it
+  removes the upload's evidence too: its 20 drops ARE the missing high sol and la half-flat), and a key button (owner:
+  "I want it automatic"). WARNING: this evidence exists only because the app lacks keys (high sol, 103 drops over 112
+  readings; list in the first builder's private notes); adding the high sol key later makes his upload read a fourth
+  off again unless a new evidence (the open strings) replaces it. Limit: one recording fixed; the sealed two not read.
 - 2026-12-02: **Upload fast notes: V1's extra picks, added only, with a click (V1R3, kept, build .29).** V1 (the bar
   as the mean of the window's frames not higher than the candidate, so a louder stroke just before does not lift it)
   found fast notes but, as a replacement of the picker, renamed or lost 4 right notes nearby (V1R). Kept: today's

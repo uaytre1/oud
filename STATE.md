@@ -4,7 +4,15 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-02.29 (committed, not pushed; live is .28)
+## Current Build 2026-12-02.30 (committed, not pushed; live is .29)
+- **.30 (the key of an upload)**: the app used to read every recording as an oud tuned DOWN; the owner's upload of
+  Player 1's original video is tuned UP 3 half steps, so every note came out a fourth off (1 of 203 right). Now, when
+  the usual reading drops picks for having no key (on 30 picks or more), the notes are also named in the other reading
+  that sounds the same (tuned up as well as down, up to 3) and it wins when it writes 5 in 100 more of the picks. His
+  upload: 166 of 203 right, 0 dropped. `KEY_ON` turns it off. Warning: the evidence is the app's missing high sol key;
+  adding that key later removes it. Checked by key read on 74 recordings, not on the sealed two.
+
+## Build 2026-12-02.29 (live)
 - **.29 (fast notes, uploads)**: after every note today's analysis writes (unchanged), a second pick finder whose bar
   is not lifted by a louder stroke just before adds notes it alone finds, each named on its own window, only where the
   pick has a click of 2 dB or more and nothing clashes. Real chart: 3 of 13 missed fast notes found, right 91 -> 93 and
@@ -23,12 +31,6 @@
   sieve names it and its pick has a treble click of 2 dB or more (hiss and ringing tails have none). Real charts:
   main 36-48% -> 88-90%, names right among main not down; the clean set and the ringing test unchanged. Flag only;
   `F1_ON` turns it off. Judged by the quick check only: the long safety run is owed before others see the app.
-
-## Build 2026-12-02.26 (live)
-- **.26 (P2, uploads)**: a pick that touches the string just before it plucks no longer writes an extra note: when a
-  note that starts after 0.5 s of quiet is followed within 100 ms by a note 6 dB louder, and its click is at most 30 dB,
-  the first is dropped. On his 192 single plucks: 44 of 46 such pairs merged, the first note named right 66 -> 84 in
-  100. Inside the songs we hold it removed nothing. `js/upload-analyze.js`, `P2_ON`.
 
 ## Build 2026-12-02.25 (live)
 - **.25 (F3, live listening)**: in Slowly, the same wrong pitch heard again within 1.5 s of the last wrong one, with

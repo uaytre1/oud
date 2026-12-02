@@ -121,6 +121,18 @@ const OCT3_LIFT = false, OCT3_NEIGHBOURS = true, BASS_CUT = -10;
 // string's 3rd harmonic to rise OCT4_BAR dB or more at the pick (the low string was struck), a move UP needs it under.
 // OCT3_NEIGHBOURS = false turns the whole octave change off.
 const OCT4_BAR = 2;
+// KEY (2026-12-02, the owner's upload of Player 1's original video, the oud tuned UP 3 half steps): readings that sound
+// the same (a maqam on tonic T at tuning d, and on T + k at d - k) differ only in where the app's key list has gaps:
+// a pick named on a scale note the app has no key for is dropped. The usual-key reading below never reads an oud tuned
+// up, so the upload was written a fourth off with 20 of 202 picks dropped (high sol, high la half-flat). Now the
+// readings of the tie group on a usual tonic, moved by k = -3..+3 (tuned up as well as down; |k| >= 2 needs 30 picks),
+// are compared (only with 30 picks or more, as step 4 asks of a large move: a 16-pick take of his flipped on 3
+// picks): when today's reading drops picks by a quick look (the pyin window pitch on the reading's nearest scale
+// key), the notes are also named in the other reading that drops fewest by that look, and it replaces today's only when
+// it writes at least KEY_SHARE (5 in 100) more of the picks. Measured: the upload 10 in 100 more; video 33, 1.4.
+// WARNING: this evidence exists only because the app lacks keys (high sol above all); adding them removes it.
+// KEY_ON = false: as before.
+const KEY_ON = true, KEY_SHARE = 0.05;
 // V1R2 (2026-12-02, fast notes; V1 reopened under the owner's word, as ADDITIONS ONLY): after every note of today's
 // analysis is written exactly as before, a second pick finder whose bar is the mean of the window's frames NOT higher
 // than the candidate (V1: a louder stroke just before no longer lifts the bar) gives extra picks; each is named on its
@@ -595,7 +607,7 @@ export const USUAL_TONICS = { Bayati: [2, 7, 9], Rast: [0, 7, 5], Hijaz: [2, 7, 
 // the same for a recording and its re-tuned copies. An oud is tuned down, never up (gate, 2026-11-30): only readings
 // that lower the oud are ever chosen.
 // pm = pyin of the 44.1 kHz audio, track = pyin of the 22 kHz audio, ts = the picks.
-export function readTuning(ts, track, pm) {
+export function readTuning(ts, track, pm, appKeys = null) {
   const vm = [], vw = []; pm.f0.forEach((f, i) => { if (pm.voiced[i]) { vm.push(hz2m(f)); vw.push(pm.vprob[i] + 0.05); } });
   // 1. every family x tonic with the offset within [-0.6, +0.6]: the fraction of the tuning and one tonic for it
   const fits = [];
@@ -625,9 +637,38 @@ export function readTuning(ts, track, pm) {
   }
   if (!pick) pick = { ...fits[0], shift: 0 };
   // 6. the window pitches against the chosen scale, the tuning held within 0.15 of the chosen one
-  const win = { fam: pick.fam, tonic: pick.tonic }, keys = scaleKeys(FAMILIES[win.fam].map((i) => (win.tonic + i) % 12)), km = keys.map((k) => k[1]);
-  const wp = windowPitch(track, ts), tun = fitOffset(wp.m, wp.c.map((c) => c + 0.05), km, pick.off - 0.15, pick.off + 0.15);
-  return { fits, win, keys, km, wp, off: Math.round(tun.off * 100) / 100, shift: pick.shift, ties: ties.length };
+  const wp = windowPitch(track, ts);
+  const settle = (p) => {
+    const win = { fam: p.fam, tonic: p.tonic }, keys = scaleKeys(FAMILIES[win.fam].map((i) => (win.tonic + i) % 12)), km = keys.map((k) => k[1]);
+    const tun = fitOffset(wp.m, wp.c.map((c) => c + 0.05), km, p.off - 0.15, p.off + 0.15);
+    return { win, keys, km, off: Math.round(tun.off * 100) / 100, shift: p.shift };
+  };
+  // KEY: the other reading to name the notes in, when today's drops picks by the quick look (see KEY_ON)
+  let alt = null, quick = null;
+  if (KEY_ON && appKeys) {
+    const has = (m) => PREF.some((k) => appKeys[k] && Math.abs(appKeys[k].midi - m) <= 0.3);
+    const drops = (r) => {
+      const km = scaleKeys(FAMILIES[r.fam].map((i) => (r.tonic + i) % 12)).map((k) => k[1]); let d = 0;
+      wp.m.forEach((m) => { if (isNaN(m)) return; let b = km[0]; for (const k of km) if (Math.abs(m - r.off - k) < Math.abs(m - r.off - b)) b = k; if (!has(b)) d++; });
+      return d;
+    };
+    const today = drops(pick);
+    if (today > 0 && ts.length >= 30) {   // a short clip keeps its reading (the guard of step 4)
+      const order = (k) => (k >= 0 ? k : 3 - k);   // down 1, 2, 3 before up 1, 2, 3, as the usual-key reading orders them
+      let best = null, bd = today;
+      for (const k of [0, 1, 2, 3, -1, -2, -3].sort((a, b) => order(a) - order(b))) {
+        if (Math.abs(k) >= 2 && ts.length < 30) continue;
+        ties.filter((f) => usual(f.fam, f.tonic + k)).sort(byName).forEach((f) => {
+          const c = { fam: f.fam, tonic: (((f.tonic + k) % 12) + 12) % 12, off: f.off - k, shift: k };
+          if (c.fam === pick.fam && c.tonic === pick.tonic && c.shift === pick.shift) return;
+          const d = drops(c); if (d < bd) { best = c; bd = d; }
+        });
+      }
+      quick = [today, bd];
+      if (best) alt = settle(best);
+    }
+  }
+  return { fits, ...settle(pick), wp, ties: ties.length, alt, quick };
 }
 // siQ (58.3) and miHQ (63.3) since 2026-11-30: before, every pick named سي half-flat or high مي half-flat had no key
 // and was dropped (39 picks on made dev, all on true notes). Order matters only for an exact tie in keyOf.
@@ -646,11 +687,12 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
   const track = { t: Array.from(py.f0, (_, i) => i * 256 / SR), m: Array.from(py.f0, (f) => (f > 0 ? hz2m(f) : NaN)), c: py.vprob };
   progress(0.3, 'Finding the maqam');
   const pm = pyin(y44, { fmin: 65, fmax: 900, sr: 44100, frame: 2048, hop: 256 });
-  const T = readTuning(ts, track, pm), { fits, win, keys, km, wp, off } = T;
+  const T = readTuning(ts, track, pm, appKeys), { fits, wp } = T;
+  let { win, keys, km, off } = T, shift = T.shift;
   progress(0.5, 'Naming the notes');
-  const S = templateScores(y, ts, km, off);
+  let S = templateScores(y, ts, km, off);
   // third voter (the browser has no CREPE / PESTO): Three Witnesses' harmonic sieve on the new partials at the pick
-  const A = new WAudio(y32, off);
+  let A = new WAudio(y32, off);
   const nameAt = (tl, Sr, wpv, i) => {
     const t = tl[i], row = Sr[i], mu = row.reduce((a, b) => a + b, 0) / row.length, sd = Math.sqrt(row.reduce((a, b) => a + (b - mu) ** 2, 0) / row.length);
     const Z = row.map((v) => (v - mu) / (sd + 1e-9)), votes = new Array(km.length).fill(0), who = {};
@@ -671,6 +713,17 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
     return { name: keys[b][0], midi: km[b], agree: votes[b] / nv, who };
   };
   let names = ts.map((t, i) => nameAt(ts, S, wp, i));
+  // KEY: the notes named in the other reading too; it replaces today's when it writes KEY_SHARE more of the picks
+  let keyWritten = null;
+  if (T.alt) {
+    const has = (m) => PREF.some((k) => appKeys[k] && Math.abs(appKeys[k].midi - m) <= 0.3), written = (nm) => nm.filter((n) => has(n.midi)).length;
+    const before = { win, keys, km, off, shift, S, A, names };
+    ({ win, keys, km, off, shift } = T.alt); S = templateScores(y, ts, km, off); A = new WAudio(y32, off);
+    const n2 = ts.map((t, i) => nameAt(ts, S, wp, i));
+    keyWritten = [written(names), written(n2)];
+    if (keyWritten[1] - keyWritten[0] >= KEY_SHARE * ts.length) names = n2;
+    else ({ win, keys, km, off, shift, S, A, names } = before);
+  }
   // One stroke written twice (2026-11-30, the owner heard "two notes fast, the first is wrong"): two neighbouring picks
   // under 50 ms apart with the same name are one stroke (no player strikes one course that fast; real tremolo is 60 ms
   // and more), so the weaker goes: the lower peak of the complex onset envelope within 2 frames of the pick. Two
@@ -810,7 +863,7 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
   }
   progress(1, 'Done');
   return {
-    notes, levels, start: Math.round((first + rebase) * 1000) / 1000, offset: off, maqam: `${win.fam} on ${SOLFA[win.tonic]}`, shift: T.shift,
+    notes, levels, start: Math.round((first + rebase) * 1000) / 1000, offset: off, maqam: `${win.fam} on ${SOLFA[win.tonic]}`, shift, keyQuick: T.quick, keyWritten,
     maqamFamily: win.fam, tonic: SOLFA[win.tonic], fits: fits.slice(0, 4).map((f) => [`${f.fam} on ${SOLFA[f.tonic]}`, +f.cost.toFixed(3)]),
     votes: names.map((n) => n.who), crepeFrames: ccache.size, picks: ts.length, merged, dropped: ts.length - D.length, droppedAt, lifted, touches, added, byNeighbours, bassBalance: Math.round(bass * 10) / 10, confirmed, lowHeardOnly: low, witnesses: W, end: notes[notes.length - 1][0] + 1,
     seconds: (Date.now() - t0) / 1000,

@@ -7,6 +7,26 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-02 [claude] Build 2026-12-02.30: the key of an upload, tuned up as well as down (KEY)
+- Owner: "it turned out so bad, find why" (his upload of Player 1's original video, 1 of 203 notes right), then "work
+  on a fix" and "I want it automatic". Cause: the usual-key reading (since 30.6) never reads an oud tuned UP; this video
+  is 3 half steps up, so it read Bayati on sol tuned down and wrote every name a fourth off, dropping 20 picks (high sol,
+  high la half-flat: the app has no key for them). `js/upload-analyze.js`: `readTuning` settles today's reading as
+  before; when it drops picks by a quick look (pyin window pitch on the nearest scale key) and the clip has 30 picks or
+  more, the usual-tonic reading of the tie group moved by -3..+3 that drops fewest is settled too; `analyze` names every
+  pick in it as well and takes it when it writes `KEY_SHARE` (5 in 100) more of the picks. One switch `KEY_ON`.
+  New result fields `keyQuick`, `keyWritten`.
+- Checked: his upload 1 -> 166 of 203 right in the song's key (0 dropped; the tuned-down app copy 169). Key read alone
+  on 74 recordings (Player 1's copy, Player 2, both marked videos, fast8, tremolo, his 18 takes, made dev's 38 keyed
+  clips, 9 of the proof test's ten clips): only the upload changes reading; video 33 keeps (+0.7 in 100), take 124602
+  keeps (+3.6), take 052458 (16 picks, flipped by the strict form) guarded by the 30-pick rule; video 28 (+3.0) and ex35 (-2.2)
+  get the second naming and keep. Notes identical to .29 on the B&W video and the hiss file. NOT checked:
+  the two sealed recordings, Player 1 and Player 2 note by note (their reading path is unchanged by construction: no
+  dropped picks there), his iPhone. Tests here: upload browser (pilot unchanged: 113 notes, main 96,
+  starts 113/113, pitch 104/113), offline update. Lesson and takes tests not run (no app code but the build number).
+- Next: the owner's four small app fixes (Home in one tap, short upload names, the whole song at the top, delete from
+  My songs), then the octave written too low.
+
 ## 2026-12-02 [claude] Build 2026-12-02.29: fast notes by V1's extra picks, added only, with a click (V1R3)
 - Owner: "octave and fast strokes ... everything that actually fixes something, find a way that it doesn't ruin something
   else". `js/upload-analyze.js`: `peakPick`/`peaks`/`noteStarts` take an optional V1 bar (default today's); after the
