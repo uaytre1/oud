@@ -1,5 +1,5 @@
-// The machine ear in the page (2026-12-02; a port of tools/lab/proof/sound_rating.py, the second builder's "machine ear",
-// adopted by the owner for one job: the SAME stretch before against after). Three parts, each a similarity between the
+// THE EAR in the page (2026-12-02; a port of tools/lab/proof/sound_rating.py; its standard is
+// docs/memory/songs-and-audio/the-ear.md, E1-E6: it compares two versions of the SAME clip only). Three parts, each a similarity between the
 // recording and the app's notes-alone render, scored against chance (the render shifted around in a circle):
 //   rhythm   Pearson r of the onset-strength curves (as librosa's onset_strength: 128 mel bands of a 2048-point power
 //            STFT, hop 256 at 22050 Hz, in dB with an 80 dB floor, the mean positive rise per frame), each through a
@@ -7,8 +7,10 @@
 //   melody   the mean cosine of 24-bin (quarter-tone) chroma frames where the recording is within 40 dB of its loudest
 //            (librosa's CQT chroma is replaced here by a 4096-point STFT folded into 24 classes: same notes, cheaper);
 //   loudness Pearson r of the RMS curves in dB (frame 1024, hop 512).
-// rating = their mean. earAdd: candidate notes (the analyzer's `earAdd`) are kept one by one, in time order, only if the
-// rating of the 2 s around each (chance shift 1 s) rises when it is added, as proof/join/join_ear.py does.
+// rating = their mean. THE EAR PASS, ADD (earAdd): candidate notes (the analyzer's `earAdd`) are kept one by one, in time
+// order, only if the rating of the 2 s around each (chance shift 1 s) rises when it is added (E4). E3: the notes are
+// played at the recording's own pitch (the tuning the app read, r.offset), so The Ear hears pitch on a recording tuned
+// high or low.
 export const SR = 22050;
 
 function fft(re, im) {   // in place, radix 2
@@ -103,7 +105,7 @@ export async function earAdd(r, y, NOTES, render, onStep = () => {}) {
   const C = (r.earAdd || []).slice().sort((a, b) => a.t - b.t);
   if (!C.length) return [];
   let rows = r.notes.map((n) => ({ t: r.start + n[0], key: n[1] }));
-  const objs = (list) => list.map((q, i) => ({ t: q.t, dur: Math.max(0.05, (i + 1 < list.length ? list[i + 1].t : q.t + 0.5) - q.t), midi: NOTES[q.key].midi, string: NOTES[q.key].string, gain: 0.9 }));
+  const objs = (list) => list.map((q, i) => ({ t: q.t, dur: Math.max(0.05, (i + 1 < list.length ? list[i + 1].t : q.t + 0.5) - q.t), midi: NOTES[q.key].midi + (r.offset || 0), string: NOTES[q.key].string, gain: 0.9 }));   // E3: at the recording's own pitch
   const windowOf = async (list, T) => {   // the render of the notes from 6 s before T to 1 s after (rings included), cut to T - 1 .. T + 1
     const sel = list.filter((q) => q.t >= T - 6 && q.t <= T + 1), out = new Float32Array(2 * SR);
     if (!sel.length) return out;

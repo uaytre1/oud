@@ -7,6 +7,18 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-02 [claude] Build 2026-12-02.42: The Ear's names and standard; E3, The Ear hears the recording's pitch
+- Owner: "the automatic ear is successful ... name the systems and agree on their names ... make standards if needed".
+  New `docs/memory/songs-and-audio/the-ear.md` (names and E1-E6) with a row in the docs index; the names in the code's
+  comments; the upload's progress line "Checking each note by ear". `js/ear.js` E3: the Ear's render plays every note
+  at the recording's own pitch (the written note plus the tuning the app read). `js/plucks.js` E2, `TAKE_BY_TIME`
+  (each take from the note's own time, repeatable renders): written, OFF.
+- E6 re-check on Player 1 (`tools/lab/ear_check.cjs`): with E3 the same 3 kept and 5 refused as the Mac tool (9.4 s a
+  minute). With E2 on as well, the la at 19.81 s (a real missed note) went from +1.4 to -0.2 and was refused: E2 stays
+  off until it has its own check. Video 12's re-check (the Ear against his own ear) was not re-run here. Tests: lesson,
+  upload browser, offline update.
+- Next: E2 with its own check; a wider window where a tremolo is involved.
+
 ## 2026-12-02 [claude] Build 2026-12-02.41: missed fast notes added only where the machine ear rises (MISS + EAR_ADD)
 - Owner: "make them write fixes"; fast notes with no wrong one added. The second builder's MISS (candidate strokes inside
   fast playing: two detectors near their bars, 150-200 ms after a written note, another note within 400 ms, a click)

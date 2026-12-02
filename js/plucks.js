@@ -129,7 +129,7 @@ export const plucksReady = () => !!bank;
 const QUICK = 0.12, QUICK_GAIN = 0.85, QUICK_SKIP = 0.010, QUICK_IN = 48 / 24000;   // a quick re-pick, its 48-sample fade-in
 const DIP = 0.35, DIP_T = 0.015, UNDER_T = 0.25, MOVE_DRY = 0.030, EARLY_DRY = 0.005;   // dry: the same note again, another note
 const PAIR_AGAIN = 0.3, HIT_T = 0.035, MOVE_T = 0.140, EARLY = 0.004;                // pairs: the other stroke within 0.3 s; the fades
-// STD_RING (2026-12-02, the owner: "if a string is hit, it keeps ringing until the same string is hit again. If it isn't
+// THE RING RULE, switch STD_RING (2026-12-02, the owner: "if a string is hit, it keeps ringing until the same string is hit again. If it isn't
 // hit again, then it keeps ringing until it ends. And tremolo, it plays up and down, up and down ... and they keep
 // ringing too"): the written standard, docs/memory/songs-and-audio/oud-sound.md ("Fast picks and ringing" F1-F3 and the
 // "Ringing rule"). (1) The same note picked again: a stroke cuts the last sound of its OWN direction (down after down, up
@@ -140,6 +140,10 @@ const PAIR_AGAIN = 0.3, HIT_T = 0.035, MOVE_T = 0.140, EARLY = 0.004;           
 // low notes were released at their written length; the ringing rule: a note rings until the SAME string is struck again
 // (its course damps it there) or ends by itself. Another note on the same string still fades the old one in 140 ms
 // (ring 2); other strings ring to their natural end. STD_RING = false: as before.
+// TAKE_BY_TIME (2026-12-02, The Ear's standard E2, docs/memory/songs-and-audio/the-ear.md): each take chosen from the
+// note's own time instead of a running count, so renders are repeatable. Written but OFF: on Player 1 it turned The
+// Ear's verdict on one real missed note (19.81 s la: +1.4 -> -0.2); E6 asks for its own check before it goes on.
+const TAKE_BY_TIME = false;
 const STD_RING = true, ALT_GAP = 0.18, DIP_TO = 10 ** (-9 / 20), DIP_IN = 0.015, LOW_RING = 4, CUT_T = 0.015;
 // TREM_PLAY (2026-12-02, the owner: "Tremolo style is good as long as it's even and measured strokes ... It should follow
 // the ringing standard ... and actually sound like the player at the same rate and number of strokes"): inside a tremolo
@@ -187,8 +191,13 @@ function plan(notes, speed, base) {
       const pool = nearest(m, c), lp = lastPick.get(c);
       if (c !== 6 && lp && Math.abs(lp.m - m) < 0.3 && (n.trem || t - lp.t < (STD_RING ? ALT_GAP : PAIR_AGAIN))) stroke = lp.stroke === 'down' ? 'up' : 'down';   // a tremolo always alternates
       const sub = pool.filter((s) => s.stroke === stroke), use = sub.length ? sub : pool;
-      const key = pool[0].pitch + ':' + pool[0].course + ':' + stroke, k = cnt.get(key) || 0;
-      cnt.set(key, k + 1); o.s = use[k % use.length]; o.rate = 2 ** ((m - o.s.pitch) / 12);
+      const key = pool[0].pitch + ':' + pool[0].course + ':' + stroke;
+      if (STD_RING && TAKE_BY_TIME) {   // E2 (the-ear.md): the take from the note's own time, so one renamed note never changes later notes'
+        let k = Math.round(n.t * 1000) % use.length;   // takes; never the same take twice in a row on that string and stroke
+        if (use.length > 1 && cnt.get(key) === use[k]) k = (k + 1) % use.length;
+        o.s = use[k]; cnt.set(key, o.s);
+      } else { const k = cnt.get(key) || 0; cnt.set(key, k + 1); o.s = use[k % use.length]; }
+      o.rate = 2 ** ((m - o.s.pitch) / 12);
     }
     lastPick.set(c, { m, t, stroke }); o.stroke = stroke;
     const both = [last.get(c + ':down'), last.get(c + ':up')], newest = Math.max(-1, ...both.filter((i) => i != null));

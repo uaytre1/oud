@@ -4,7 +4,13 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-02.41 (committed, not pushed; live is .40)
+## Current Build 2026-12-02.42 (committed, not pushed; .41 also waits; live is .40)
+- **.42 (The Ear, its names and standard)**: `docs/memory/songs-and-audio/the-ear.md` (The Ear, The Ear Pass, The Ring
+  Rule, Stroke Count, Quick Check, Wide Test; E1-E6). E3: The Ear renders at the recording's own pitch (the tuning the
+  app read). The upload's last step reads "Checking each note by ear". E2 (repeatable takes) is written but OFF
+  (`TAKE_BY_TIME`): it turned The Ear's verdict on one real note on Player 1.
+
+## Build 2026-12-02.41 (committed, not pushed)
 - **.41 (missed fast notes, kept only where the ear hears them)**: the second builder's MISS finds candidate strokes
   inside fast playing; the page now renders the 2 s around each with and without it (Listen's own player) and keeps it
   only if the machine ear (`js/ear.js`, a port of its three parts) rates it higher. Player 1: the same 3 kept and 5

@@ -45,6 +45,7 @@ Topics are organized into four folders so agents read only what applies to the c
 | `docs/memory/songs-and-audio/songs.md` | Songs, versions, sources, media files, transcription method, open issues | adding or fixing a song |
 | `docs/memory/songs-and-audio/transcription.md` | How a recording becomes a lesson, playback, why listening can vary | touching song tools or transcription |
 | `docs/memory/songs-and-audio/detection.md` | Measured facts about picks, pitch, quarter tones, mic delay | **required before touching `js/audio.js` or `js/analyze.js`** |
+| `docs/memory/songs-and-audio/the-ear.md` | The Ear (the automatic ear) and The Ear Pass: the agreed names and the standard E1-E6 | **required before using or changing The Ear** |
 | `docs/memory/songs-and-audio/oud-sound.md` | Real oud sound from the owner's plucks: recording guide, sample playback plan, pass marks | **required before touching playback sound** |
 | `docs/memory/songs-and-audio/lab.md` | Experiments kept apart from Fable's frozen originals (`tools/fable/original/`) | before changing lab scripts or `Slowly` |
 

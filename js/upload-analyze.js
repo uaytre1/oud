@@ -177,7 +177,7 @@ const FC3_ON = false, FC3_NEAR = 0.06, FC3_BAR = 4.70;   // OFF since .34: the o
 // least FC3_BAR; no written note within MISS_CLEAR. Read after QUIET (its gaps are to notes that stay). Narrowed
 // twice on Player 1's own rows (said): C3 raised first separated nothing; the gap window 60-200 -> 150-200 ms did.
 // MISS_ON = false: as before.
-// EAR_ADD (2026-12-02, the second builder's "THE ENGINE, ADD use": the machine ear kept 3 of MISS's 8 candidates on Player
+// THE EAR PASS, ADD, switch EAR_ADD (2026-12-02, the second builder's "THE ENGINE, ADD use": the machine ear kept 3 of MISS's 8 candidates on Player
 // 1, all real missed notes, and refused all 3 false ones): MISS's notes are not written here; they go out as
 // `earAdd` candidates, and the page keeps each only if the machine ear's rating of the 2 s around it rises when it is
 // added (js/ear.js, js/my-songs.js). EAR_ADD = false: MISS's notes are written directly, as judged before.
@@ -227,7 +227,7 @@ function tremoloSpans(y) {
   spans.e = e;   // the detrended loudness (2 ms), for the short runs
   return spans;
 }
-// TREM_COUNT (2026-12-02, the owner's tremolo mark T1-T2: "the same rate and number of strokes"): each span also gets the
+// TREM_COUNT, the STROKE COUNT in the app (2026-12-02, the owner's tremolo mark T1-T2: "the same rate and number of strokes"): each span also gets the
 // recording's own strokes, counted from the pick's treble as tools/lab/proof/strokes.py counts them (4-10 kHz both ways,
 // 1 ms frames; an attack is the highest frame within 15 ms, 10 dB over the lowest of the 40 ms before it, no more than
 // 20 dB under the file's 99.5th percentile, 40 ms after the attack before; calibrated on fast8's hand labels): count,

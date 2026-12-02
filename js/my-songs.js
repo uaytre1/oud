@@ -200,14 +200,14 @@ export function createUpload({ $, el, go, toast, awake, onSaved, NOTES }) {
         w.postMessage({ y22, y32, y44, y16 }, [y22.buffer, y32.buffer, y44.buffer, y16.buffer]);
       });
       if (job !== me) return;
-      // EAR_ADD (js/upload-analyze.js): the missed fast notes the analyzer proposes are kept only where the machine ear
-      // (js/ear.js) rates the 2 s around each higher with it, rendered by Listen's own player
+      // THE EAR PASS, ADD (EAR_ADD in js/upload-analyze.js): the missed fast notes the analyzer proposes are kept only where
+      // THE EAR (js/ear.js; docs/memory/songs-and-audio/the-ear.md) rates the 2 s around each higher with it
       if (r.earAdd && r.earAdd.length) {
         const t0 = Date.now();
-        setP(0.985, 'Listening to each added note');
+        setP(0.985, 'Checking each note by ear');
         try {
           const [{ earAdd }, { renderPlucks }] = await Promise.all([import('./ear.js'), import('./plucks.js')]);
-          const kept = await earAdd(r, yEar, NOTES, (notes) => renderPlucks(notes, 1, { sr: 22050 }), (f) => setP(0.985 + 0.004 * f, 'Listening to each added note'));
+          const kept = await earAdd(r, yEar, NOTES, (notes) => renderPlucks(notes, 1, { sr: 22050 }), (f) => setP(0.985 + 0.004 * f, 'Checking each note by ear'));
           for (const c of kept) {
             let k = r.notes.findIndex((n) => n[0] > c.t); if (k < 0) k = r.notes.length;
             r.notes.splice(k, 0, c.note); if (r.levels) r.levels.splice(k, 0, c.level);
