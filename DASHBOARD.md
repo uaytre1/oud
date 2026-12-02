@@ -5,6 +5,9 @@ One page to follow the team. Agents update it after every step, and remove what 
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
 ## Tonight (2026-12-02)
+- **Missed fast notes found, with no wrong ones added** (build .41, waiting for the lead): the app now tries each
+  missed quick note it suspects and keeps it only if it makes the playback sound closer to the recording. On the real
+  recording: 3 more notes right, 0 wrong notes added.
 - **The re you marked in the Arabic-text video comes out right** (build .40, waiting for the lead): the re at 1.5 s,
   written an octave too high, is now the low re you played; all 6 of your marked notes right. The re at 14.3 s is not
   fixed yet.

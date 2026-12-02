@@ -4,7 +4,13 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-02.40 (committed, not pushed; live is .39)
+## Current Build 2026-12-02.41 (committed, not pushed; live is .40)
+- **.41 (missed fast notes, kept only where the ear hears them)**: the second builder's MISS finds candidate strokes
+  inside fast playing; the page now renders the 2 s around each with and without it (Listen's own player) and keeps it
+  only if the machine ear (`js/ear.js`, a port of its three parts) rates it higher. Player 1: the same 3 kept and 5
+  refused as the Mac tool (all 3 false ones refused); about 8 s more per minute of playing. `EAR_ADD` / `MISS_ON`.
+
+## Build 2026-12-02.40 (live)
 - **.40 (the octave, uploads; the second builder's RESTRIKE, merged by the first builder)**: a note written exactly an
   octave above the last practice note of its name within 1 s, on string 1 or 2, while that lower string still rings,
   with a split vote, in a bass-cut recording, is the lower string struck again: it moves down. Never lifts. Fixes the

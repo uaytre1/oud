@@ -275,10 +275,10 @@ export function stopPlucks() { for (const s of active) { try { s.stop(); } catch
 // the same as an offline render (tests: tools/render_versions.js PLUCKS=on), like renderOffline (first note at 0.1 s);
 // dry: true = the sound before ring 2 (one string per course, no open strings), like render_import2.py --dry; limit: false leaves
 // out the output stage (tools/lab/oud/plucks_match.cjs compares the browser with Python sample by sample)
-export async function renderPlucks(notes, speed = 1, { dry = false, limit = true, spans = null } = {}) {
+export async function renderPlucks(notes, speed = 1, { dry = false, limit = true, spans = null, sr: rate = null } = {}) {   // sr: render at this rate (the page's ear: 22050)
   await loadPlucks();
   notes = tremoloNotes(notes, spans);
-  const sr = audioCtx().sampleRate, base = notes[0].t, P = (dry ? planDry : plan)(notes, speed, base);
+  const sr = rate || audioCtx().sampleRate, base = notes[0].t, P = (dry ? planDry : plan)(notes, speed, base);
   const len = (notes[notes.length - 1].t - base) / speed + 4;
   const oc = new OfflineAudioContext(1, Math.ceil(len * sr), sr);
   const out = limit ? outStage(oc) : oc.destination, dest = dry ? out : ringStage(oc, out);

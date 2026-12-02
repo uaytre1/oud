@@ -7,6 +7,22 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-02 [claude] Build 2026-12-02.41: missed fast notes added only where the machine ear rises (MISS + EAR_ADD)
+- Owner: "make them write fixes"; fast notes with no wrong one added. The second builder's MISS (candidate strokes inside
+  fast playing: two detectors near their bars, 150-200 ms after a written note, another note within 400 ms, a click)
+  merged by hand onto .40 (its QUIET move kept; the last hunk only removed the old QUIET block, after TREM_SPAN in .40).
+  EAR_ADD (first builder): MISS's notes go out as `earAdd`; `js/my-songs.js` renders the 2 s around each with and without
+  it (`renderPlucks` at 22050 Hz, notes from 6 s before, one strength as the Mac tool) and keeps it only if the rating of
+  `js/ear.js` rises (rhythm: librosa's onset strength, 128 mel bands; melody: a 24-bin chroma from a 4096-point STFT in
+  place of the CQT; loudness: RMS in dB; each against chance, the render shifted 1 s). `js/plucks.js`: renderPlucks `sr`.
+  `sw.js` caches `js/ear.js`. Tool: `tools/lab/ear_check.cjs`.
+- Checked (Player 1): the same 8 candidates as the Mac tool; KEPT 11.44 sol, 14.78 fa, 19.81 la, refused the other 5
+  (all 3 of MISS's false additions), as the Mac tool (the second builder's join_ear.py); ratings within 1-5 of the Mac's. With renders from 3 s before,
+  19.81 la was refused (-0.4 against the Mac's +1.2): the window was widened to 6 s (rings), said. Time: 5.0 s for 37 s
+  of playing (8.2 s a minute). Tests: lesson, upload browser (pilot unchanged at 125 notes), offline update. Not tested:
+  his iPhone (the ear runs on the phone's main thread for those seconds).
+- Next: RENAME and REMOVE on the same ear when their PASS lines come; the tremolo loop.
+
 ## 2026-12-02 [claude] Build 2026-12-02.40: a re-struck low string written an octave up moves down (RESTRIKE)
 - Owner on the Arabic-text video: "it thinks re is finger 1 string 1; it's actually string 3". The second builder's
   RESTRIKE (judged on .38; the analyzer is unchanged since, so the merged file is the judged one), merged here:

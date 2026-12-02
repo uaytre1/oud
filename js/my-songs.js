@@ -184,6 +184,7 @@ export function createUpload({ $, el, go, toast, awake, onSaved, NOTES }) {
       const y44 = await resample(x, rate, 44100), y22 = await resample(x, rate, 22050), y32 = await resample(x, rate, 32000), y16 = await resample(x, rate, 16000);
       x = null;
       if (job !== me) return;
+      const yEar = y22.slice();   // the recording for the page's ear (y22 goes to the worker)
       const r = await new Promise((res, rej) => {
         const w = new Worker(new URL('./upload-worker.js', import.meta.url), { type: 'module' });
         const stop = () => { w.terminate(); me.cancelWorker = null; };
@@ -199,6 +200,22 @@ export function createUpload({ $, el, go, toast, awake, onSaved, NOTES }) {
         w.postMessage({ y22, y32, y44, y16 }, [y22.buffer, y32.buffer, y44.buffer, y16.buffer]);
       });
       if (job !== me) return;
+      // EAR_ADD (js/upload-analyze.js): the missed fast notes the analyzer proposes are kept only where the machine ear
+      // (js/ear.js) rates the 2 s around each higher with it, rendered by Listen's own player
+      if (r.earAdd && r.earAdd.length) {
+        const t0 = Date.now();
+        setP(0.985, 'Listening to each added note');
+        try {
+          const [{ earAdd }, { renderPlucks }] = await Promise.all([import('./ear.js'), import('./plucks.js')]);
+          const kept = await earAdd(r, yEar, NOTES, (notes) => renderPlucks(notes, 1, { sr: 22050 }), (f) => setP(0.985 + 0.004 * f, 'Listening to each added note'));
+          for (const c of kept) {
+            let k = r.notes.findIndex((n) => n[0] > c.t); if (k < 0) k = r.notes.length;
+            r.notes.splice(k, 0, c.note); if (r.levels) r.levels.splice(k, 0, c.level);
+          }
+          r.earKept = kept.length; r.earSeconds = (Date.now() - t0) / 1000;
+        } catch (_) { r.earKept = 0; }   // never block a song on the ear: the candidates are simply left out
+        if (job !== me) return;
+      }
       if (!r.notes.some(n => n[3] !== 'g')) {
         throw new Error('No clear notes could be confirmed for practice. Try a short passage with clearly picked oud notes.');
       }

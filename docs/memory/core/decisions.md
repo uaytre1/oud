@@ -312,6 +312,10 @@ Don't reopen a line without new evidence; if you do, add a new dated line below 
   reference (the 90th percentile of the notes) was rejected before any rule: in the tremolo file most notes are the
   false ones. Limit: a real very soft pluck under a loud passage with no click would be dropped; none found on the
   charts, fast8, video 12 or his 55 confirmed take notes.
+- 2026-12-02: **Missed fast notes kept only where the machine ear rises (MISS + EAR_ADD, kept, build .41).** Every
+  rule that added fast notes added some wrong ones; the ear on the 2 s around each candidate, with and without it, kept
+  the real ones on Player 1 and refused the false. The ear runs in the page (a port), so it can also judge renames and
+  removals. Limit: proven on one chart (3 kept of 8); a chroma from an STFT stands in for the CQT.
 - 2026-12-02: **A re-struck low string written an octave up moves down (RESTRIKE, kept, build .40).** The vote reads a
   re-strike of a ringing lower string as the octave above; with the lower string still ringing, a split vote, a high
   target string (1 or 2) and a practice note below, it moves down; it never lifts (lifting broke struck low strings).

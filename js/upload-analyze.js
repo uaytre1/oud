@@ -170,6 +170,19 @@ const V1R3_CLICK = 2;
 // 0.976 -> 0.997, video 12's 13 missed strokes over the bar 6 -> 13). Read after V1R3's additions; no written note
 // changes. FC3_ON = false: as before.
 const FC3_ON = false, FC3_NEAR = 0.06, FC3_BAR = 4.70;   // OFF since .34: the owner on video 12, "there are added notes in after, it's worse"
+// MISS (2026-12-02, the lead's recipe for the notes still missed on the charts; second builder): FC3's machinery, ADDED
+// ONLY, with these conditions instead: two detectors with a local peak within 30 ms, each within MISS_NEAR of its bar
+// (count K's candidates; none needs to be over it); INSIDE fast playing: a written note MISS_GAP_LO-MISS_GAP_HI before
+// it AND another written note within MISS_SPAN on either side (a single pluck ringing alone never qualifies); C3 at
+// least FC3_BAR; no written note within MISS_CLEAR. Read after QUIET (its gaps are to notes that stay). Narrowed
+// twice on Player 1's own rows (said): C3 raised first separated nothing; the gap window 60-200 -> 150-200 ms did.
+// MISS_ON = false: as before.
+// EAR_ADD (2026-12-02, the second builder's "THE ENGINE, ADD use": the machine ear kept 3 of MISS's 8 candidates on Player
+// 1, all real missed notes, and refused all 3 false ones): MISS's notes are not written here; they go out as
+// `earAdd` candidates, and the page keeps each only if the machine ear's rating of the 2 s around it rises when it is
+// added (js/ear.js, js/my-songs.js). EAR_ADD = false: MISS's notes are written directly, as judged before.
+const EAR_ADD = true;
+const MISS_ON = true, MISS_NEAR = 0.10, MISS_GAP_LO = 0.150, MISS_GAP_HI = 0.200, MISS_SPAN = 0.400, MISS_CLEAR = 0.050;
 // QUIET (2026-12-02, the second builder): a written note is dropped when it has no click by C3 (under FC3_BAR) AND it is
 // more than QUIET_DB dB under the recording's loudest written note (80-4000 Hz, 40 ms after the pick): room noise in a
 // quiet recording, not a stroke. (Count: the tremolo file's 19 notes in room noise at -60 dBFS lie 28-31 dB under its
@@ -259,7 +272,7 @@ function c3At(yb, t, sr = SR) {   // C3, dB (proof/wrong-notes/c2/c3.py, ported 
   }
   return best;
 }
-function nearPicks(env) {   // moments with one detector over its bar and a second within FC3_NEAR under it (count K's candidates)
+function nearPicks(env, near = FC3_NEAR, needOver = true) {   // moments with one detector over its bar and a second within FC3_NEAR under it (count K's candidates)
   const ev = [];
   DETECTORS.forEach(([k, d, lat], di) => {
     const e = env[k], p = percentile(e, 99) + 1e-9, x = Float64Array.from(e, (v) => v / p), N = x.length, cs = new Float64Array(N + 1);
@@ -268,7 +281,7 @@ function nearPicks(env) {   // moments with one detector over its bar and a seco
       let mx = -Infinity; for (let i = Math.max(0, n - 3); i < Math.min(N, n + 3); i++) if (x[i] > mx) mx = x[i];
       if (x[n] !== mx) continue;
       const a = Math.max(0, n - 17), b = Math.min(N, n + 5), mg = x[n] - (cs[b] - cs[a]) / (b - a) - Math.fround(d);
-      if (mg >= -FC3_NEAR) ev.push([n / FPS - lat, di, mg]);
+      if (mg >= -near) ev.push([n / FPS - lat, di, mg]);
     }
   });
   ev.sort((u, v) => u[0] - v[0] || u[1] - v[1]);
@@ -282,7 +295,7 @@ function nearPicks(env) {   // moments with one detector over its bar and a seco
     }
     if (best.size < 2) continue;
     const ms = [...best.values()].map((v) => v[0]).sort((u, v) => v - u);
-    if (ms[0] < 0) continue;
+    if (needOver && ms[0] < 0) continue;
     for (const v of best.values()) used[v[1]] = true;
     out.push(best.has(0) ? best.get(0)[2] : median([...best.values()].map((v) => v[2])));
   }
@@ -1042,16 +1055,42 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
       at.splice(j + 1, 0, at[j]); W.splice(j + 1, 0, W[j]); levels.splice(j + 1, 0, levels[j]); lowAdded++; j++;
     }
   }
+  // QUIET: notes in near-silence (see QUIET_ON)
+  let quiet = 0;
+  if (QUIET_ON && notes.length > 1) {
+    const yq = sosfilt(FC3_SOS, y), base = first + rebase;
+    const bandLv = (t) => {
+      const i0 = Math.max(0, Math.round(t * SR)), i1 = Math.min(y.length, Math.round((t + 0.04) * SR)), L = i1 - i0;
+      if (L < 16) return -200;
+      let n = 1; while (n < L) n <<= 1;
+      const p = rfft(y, n, i0, L, hannS(L)), k0 = Math.ceil(80 * n / SR), k1 = Math.min(n >> 1, Math.ceil(4000 * n / SR) - 1);
+      let e = 0; for (let k = k0; k <= k1; k++) e += p.re[k] * p.re[k] + p.im[k] * p.im[k];
+      return 10 * Math.log10(e / L + 1e-20);
+    };
+    const lv = at.map(bandLv), top = Math.max(...lv);
+    for (let i = notes.length - 1; i >= 0 && notes.length > 1; i--) {
+      if (lv[i] >= top - QUIET_DB) continue;
+      if (c3At(yq, at[i]) >= FC3_BAR) continue;
+      notes.splice(i, 1); at.splice(i, 1); W.splice(i, 1); levels.splice(i, 1); lv.splice(i, 1); quiet++;
+    }
+    if (quiet && notes.length && notes[0][0] > 0) { const s0 = notes[0][0]; for (const n of notes) n[0] = Math.round((n[0] - s0) * 1000) / 1000; rebase += s0; }
+  }
   // FC3: the near picks, added only, each with C3 >= FC3_BAR (see FC3_ON). Read after V1R2/V1R3: no written note changes.
   // (Run after LOW, merged in .33: LOW reads the notes as it was judged on, and adds no new times, so FC3's candidates
   // are the same; the other order let FC3's listen-only additions block 2 of LOW's chart moments.)
-  let addedFC3 = 0;
-  if (FC3_ON && notes.length) {
+  let addedFC3 = 0; const earAdd = [];
+  if ((FC3_ON || MISS_ON) && notes.length) {
     const base = first + rebase, last = at[at.length - 1];
-    const ex2 = nearPicks(env).filter((e) => e >= base && e <= last + 1 && !ts0.some((q) => Math.abs(q - e) < 0.035) && !at.some((q) => Math.abs(q - e) < 0.035));
+    const ex2 = (FC3_ON ? nearPicks(env) : nearPicks(env, MISS_NEAR, false)).filter((e) => e >= base && e <= last + 1 && !ts0.some((q) => Math.abs(q - e) < 0.035) && !at.some((q) => Math.abs(q - e) < 0.035));
     if (ex2.length) {
       const yb = sosfilt(FC3_SOS, y);
-      const keep = ex2.filter((e) => c3At(yb, e) >= FC3_BAR);
+      const fast = (e) => {   // MISS: inside fast playing, and not a double of a written note
+        let p = -Infinity, other = false;
+        for (const q of at) { if (q < e && q > p) p = q; }
+        for (const q of at) if (q !== p && Math.abs(q - e) <= MISS_SPAN) other = true;
+        return e - p >= MISS_GAP_LO && e - p <= MISS_GAP_HI && other && !at.some((q) => Math.abs(q - e) < MISS_CLEAR);
+      };
+      const keep = ex2.filter((e) => (FC3_ON || fast(e)) && c3At(yb, e) >= FC3_BAR);
       if (keep.length) {
         const comb = [...new Set([...ts0, ...at, ...keep])].sort((u, v) => u - v), S2 = templateScores(y, comb, km, off), wp2 = windowPitch(track, comb);
         let cand = keep.map((e) => { const nm = nameAt(comb, S2, wp2, comb.indexOf(e)); return { t: e, key: keyOf(nm.midi) }; }).filter((c) => c.key);
@@ -1079,31 +1118,12 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
             let p = k - 1; while (p >= 0 && notes[p][3] === 'g') p--;
             const flag = ok && p >= 0 && notes[p][1] === key ? 'r' : ok ? '' : 'g', ln = k > 0 ? notes[k - 1][2] : notes[0][2], tt = Math.round((d.t - base) * 1000) / 1000;
             const lv = Math.round(10 * Math.max(-12, Math.min(8, levelAfter(y, d.t, m2hz(appKeys[key].midi + off)) - midLive))) / 10;
+            if (EAR_ADD && !FC3_ON) { earAdd.push({ t: tt, note: flag ? [tt, key, ln, flag] : [tt, key, ln], level: lv }); return; }   // for the page's ear
             notes.splice(k, 0, flag ? [tt, key, ln, flag] : [tt, key, ln]); at.splice(k, 0, d.t); W.splice(k, 0, w); levels.splice(k, 0, lv); addedFC3++;
           });
         }
       }
     }
-  }
-  // QUIET: notes in near-silence (see QUIET_ON)
-  let quiet = 0;
-  if (QUIET_ON && notes.length > 1) {
-    const yq = sosfilt(FC3_SOS, y), base = first + rebase;
-    const bandLv = (t) => {
-      const i0 = Math.max(0, Math.round(t * SR)), i1 = Math.min(y.length, Math.round((t + 0.04) * SR)), L = i1 - i0;
-      if (L < 16) return -200;
-      let n = 1; while (n < L) n <<= 1;
-      const p = rfft(y, n, i0, L, hannS(L)), k0 = Math.ceil(80 * n / SR), k1 = Math.min(n >> 1, Math.ceil(4000 * n / SR) - 1);
-      let e = 0; for (let k = k0; k <= k1; k++) e += p.re[k] * p.re[k] + p.im[k] * p.im[k];
-      return 10 * Math.log10(e / L + 1e-20);
-    };
-    const lv = at.map(bandLv), top = Math.max(...lv);
-    for (let i = notes.length - 1; i >= 0 && notes.length > 1; i--) {
-      if (lv[i] >= top - QUIET_DB) continue;
-      if (c3At(yq, at[i]) >= FC3_BAR) continue;
-      notes.splice(i, 1); at.splice(i, 1); W.splice(i, 1); levels.splice(i, 1); lv.splice(i, 1); quiet++;
-    }
-    if (quiet && notes.length && notes[0][0] > 0) { const s0 = notes[0][0]; for (const n of notes) n[0] = Math.round((n[0] - s0) * 1000) / 1000; rebase += s0; }
   }
   // TREM_SPAN: the tremolo spans, beside the notes (see TREM_SPAN)
   const tremolo = [];
@@ -1142,7 +1162,7 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
   return {
     notes, levels, start: Math.round((first + rebase) * 1000) / 1000, offset: off, maqam: `${win.fam} on ${SOLFA[win.tonic]}`, shift, keyQuick: T.quick, keyWritten,
     maqamFamily: win.fam, tonic: SOLFA[win.tonic], fits: fits.slice(0, 4).map((f) => [`${f.fam} on ${SOLFA[f.tonic]}`, +f.cost.toFixed(3)]),
-    votes: names.map((n) => n.who), crepeFrames: ccache.size, picks: ts.length, merged, dropped: ts.length - D.length, droppedAt, lifted, touches, lowAdded, added, addedFC3, restruck, quiet, tremolo, byNeighbours, bassBalance: Math.round(bass * 10) / 10, confirmed, lowHeardOnly: low, witnesses: W, end: notes[notes.length - 1][0] + 1,
+    votes: names.map((n) => n.who), crepeFrames: ccache.size, picks: ts.length, merged, dropped: ts.length - D.length, droppedAt, lifted, touches, lowAdded, added, addedFC3, earAdd, restruck, quiet, tremolo, byNeighbours, bassBalance: Math.round(bass * 10) / 10, confirmed, lowHeardOnly: low, witnesses: W, end: notes[notes.length - 1][0] + 1,
     seconds: (Date.now() - t0) / 1000,
   };
 }
