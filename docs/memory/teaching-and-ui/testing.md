@@ -26,10 +26,11 @@ Every change is tested before it is shown to the owner. Say plainly what was and
   the Settings say (his دو · فا oud), and after the tap strings 6 and 5 read. 4/4 PASS 2026-11-28.
 - `tools/lab/write_test.cjs <port> <wav> <song> <version> <seconds> <outdir>`: Write what I play writes the song's notes
   in order, copies, saves and opens as a lesson. 7/7 PASS 2026-11-28 (حب إيه Main, 12 s: 30 of 33 notes).
-- `tools/lab/test_recording_test.cjs <fake-mic wav> [screenshot dir]` (env PWMOD): Record my oud -> Test recording,
-  each clip shown in words and the neck picture, strokes counted, one with Again, one skipped, the zip opened: 9 WAVs with
-  sound and one manifest.json with every clip's keys, strings, strokes, confirmed or skipped. With a screenshot folder:
-  every screen beside the existing guided step. PASS 2026-12-02 (build .23, dark and light, his string 3 plucks).
+- `tools/lab/test_recording_test.cjs [screenshot dir]` (env PWMOD): Record my oud -> Test recording hands-free on the
+  Full/Quick engine: it makes a fake microphone from his bank plucks in the plan's order and pace; every step is shown
+  in words and the neck picture, heard, pitch-checked, saved and left by itself; the last is skipped; the zip opened:
+  9 WAVs with sound, one manifest.json with every step's keys, strings, strokes, checked pitch, the skip. With a
+  screenshot folder: every step and the existing Full step. PASS 2026-12-02 (build .23, dark and light).
 - `tools/lab/tone_test.cjs <port> <wav> <expected,...> <seconds> <outdir>`: Clean tone check verdicts per note. 8/8
   2026-11-28 on his plucks (clean x4, muted). Buzz not proven (needs a real buzzing take).
 - `tools/lab/say_test.cjs <port> <wav> <seconds> <outdir>`: Say notes says the names in order and the line still

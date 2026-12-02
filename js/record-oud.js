@@ -192,34 +192,38 @@ export function buildPlan(strings, mode = 'full') {
   return steps;
 }
 
-// Test recording (lead, 2026-12-01/02; owner: "add it in the record my oud website ... just add what you need"). Redone
-// for build .23 after the owner tried .22 ("It isn't the same as the others ... You need to show me how. And tremolos I
-// can't do"): ten clips a beginner can play, each shown like the guided steps above (string and finger in words, the
-// neck picture, the Arabic note), with "Hear it first" in his plucks, the strokes counted while he records, and a Skip.
-// Each clip is saved with what was asked (note keys in order, strings, stroke count) and whether he said he played it
-// as asked. The truth they give: ringing out, the same string again while it rings, and a true upper note over a
-// ringing low string (the octave pair), and sounds that are not playing (lead's marks, 2026-12-02 morning).
-export const TEST_MAX_S = 30;
+// Test recording (owner, 2026-12-02: "add it in the record my oud website"; .22 was rejected: "It isn't the same as the
+// others ... they guided me step by step and they listened if it was correct or not. And it stopped itself. I didn't
+// need to press because pressing makes sound"). So these are plan steps like Full and Quick: the same card, the same
+// listener and pitch check, the same automatic save and next. The engine checks the FIRST pluck of a step and then
+// records for the step's time, so a step of 4 plucks records them all but checks only the first (lead's marks file,
+// 2026-12-02). Each step is saved with what was asked (note keys in order, strings, stroke count). The truth they give:
+// ringing out, the same string again while it rings, a true upper note over a ringing low string (the octave pair),
+// and sounds that are not playing. No tremolo, nothing fast, no run.
 export function buildTestPlan(strings) {
   const by = (n) => strings.find((s) => s.n === n), low = [...strings].sort((a, b) => b.n - a.n)[0];
   const keyFor = (m) => Object.keys(NOTES).filter((k) => Math.abs(NOTES[k].midi - m) < 0.01).sort((a, b) => (b.endsWith('L') - a.endsWith('L')) || a.length - b.length)[0] || nameOf(m).en;
   const s1 = by(1), s2 = by(2), s3 = by(3), s4 = by(4), up = s2.midi + 2, x = (v, n) => Array(n).fill(v);
-  const where = (n, f) => `String ${n} · ${f ? 'finger ' + f : 'open'}`;
-  const P = [];
-  // ex: the example "Hear it first" plays ({t, dur, midi, string}); marks: the neck picture (string, finger)
-  for (const s of [low, s3, s1]) P.push({ tag: `ring_s${s.n}`, where: where(s.n, 0), ar: s.ar, pill: 'Pluck once', say: 'Let it ring until it is silent',
-    keys: [keyFor(s.midi)], strings: [s.n], strokes: 1, marks: [[s.n, 0]], ex: [{ t: 0, dur: 4, midi: s.midi, string: s.n }] });
-  for (const s of [s4, s3, s2]) P.push({ tag: `again_s${s.n}`, where: where(s.n, 0), ar: s.ar, pill: 'Pluck 4 times, slowly', say: 'Let each one ring into the next',
-    keys: x(keyFor(s.midi), 4), strings: x(s.n, 4), strokes: 4, marks: [[s.n, 0]], ex: [0, 1.2, 2.4, 3.6].map((t) => ({ t, dur: t === 3.6 ? 2.5 : 1.2, midi: s.midi, string: s.n })) });
-  P.push({ tag: 'upper_over_s4', where: `${where(4, 0)}, then ${where(2, 1)}`, ar: `${s4.ar} ← ${nameOf(up).ar}`, pill: 'String 4 once, then 4 times on string 2', say: 'Keep string 4 ringing',
-    keys: [keyFor(s4.midi), ...x(keyFor(up), 4)], strings: [4, 2, 2, 2, 2], strokes: 5, marks: [[4, 0], [2, 1]],
+  const at = (n, f) => `String ${n} · ${f ? 'finger ' + f : 'open'}`;
+  const steps = [];
+  const note = (s, f, midi, o) => steps.push({ kind: 'note', test: true, string: s.n, stringAr: s.ar, finger: f, midi, ar: nameOf(midi).ar, label: at(s.n, f),
+    stroke: 'test', rep: 1, totalReps: 1, halfFlat: false, ...o });
+  // ex: what "Hear it first" plays in his plucks ({t, dur, midi, string})
+  for (const s of [low, s3, s1]) note(s, 0, s.midi, { tag: `test_ring_s${s.n}`, pill: 'Pluck once · let it ring until silent', dur: 6,
+    keys: [keyFor(s.midi)], strings: [s.n], strokes: 1, ex: [{ t: 0, dur: 4, midi: s.midi, string: s.n }] });
+  for (const s of [s4, s3, s2]) note(s, 0, s.midi, { tag: `test_again_s${s.n}`, pill: 'Pluck 4 times, slowly · let each ring', dur: 6.5,
+    keys: x(keyFor(s.midi), 4), strings: x(s.n, 4), strokes: 4, ex: [0, 1.2, 2.4, 3.6].map((t) => ({ t, dur: t === 3.6 ? 2.5 : 1.2, midi: s.midi, string: s.n })) });
+  note(s2, 1, up, { tag: 'test_upper_alone', pill: 'Pluck 4 times, slowly', dur: 6,
+    keys: x(keyFor(up), 4), strings: x(2, 4), strokes: 4, ex: [0, 1.2, 2.4, 3.6].map((t) => ({ t, dur: 1.2, midi: up, string: 2 })) });
+  note(s4, 0, s4.midi, { tag: 'test_upper_over_s4', label: `${at(4, 0)}, then ${at(2, 1)}`, ar: `${s4.ar} ← ${nameOf(up).ar}`,
+    pill: 'String 4 once, then string 2 · finger 1 four times', dur: 7.5, more: [[2, 1]],
+    keys: [keyFor(s4.midi), ...x(keyFor(up), 4)], strings: [4, 2, 2, 2, 2], strokes: 5,
     ex: [{ t: 0, dur: 6, midi: s4.midi, string: 4 }, ...[1.2, 2.4, 3.6, 4.8].map((t) => ({ t, dur: 1.2, midi: up, string: 2 }))] });
-  P.push({ tag: 'upper_alone', where: where(2, 1), ar: nameOf(up).ar, pill: 'Pluck 4 times, slowly', say: 'Only string 2 this time',
-    keys: x(keyFor(up), 4), strings: x(2, 4), strokes: 4, marks: [[2, 1]], ex: [0, 1.2, 2.4, 3.6].map((t) => ({ t, dur: 1.2, midi: up, string: 2 })) });
-  P.push({ tag: 'quiet_talk', where: 'No playing', ar: 'Talk', pill: 'Talk for 5 seconds', say: 'Do not touch the strings', keys: [], strings: [], strokes: 0, sounds: 'voice', marks: [], ex: null });
-  P.push({ tag: 'quiet_knock', where: 'No playing', ar: 'Knock', pill: 'Knock the table 5 times, then the oud 5 times', say: 'Do not touch the strings', keys: [], strings: [], strokes: 0,
-    sounds: 'table knocks then oud body knocks', knocks: 10, marks: [], ex: null });
-  return P.map((c, k) => ({ ...c, no: k + 1, total: P.length, file: `test_${String(k + 1).padStart(2, '0')}_${c.tag}.wav` }));
+  const quiet = (tag, ar, pill, dur, o) => steps.push({ kind: 'extra', extraType: 'test', test: true, string: 0, stringAr: '', finger: 0, midi: s3.midi, ar,
+    label: 'No playing', stroke: 'test', rep: 1, totalReps: 1, tag, pill, say: pill, dur, keys: [], strings: [], strokes: 0, ex: null, ...o });
+  quiet('test_quiet_talk', 'Talk', 'Talk for 5 seconds · do not touch the strings', 6, { sounds: 'voice' });
+  quiet('test_quiet_knock', 'Knock', 'Knock the table 5 times, then the oud 5 times', 9, { sounds: 'table knocks then oud body knocks', knocks: 10 });
+  return steps;
 }
 
 // Linear resample Float32Array to target sample rate and encode 16-bit mono WAV
@@ -268,7 +272,7 @@ function encodeWav16(samples, srcSr, dstSr = OUT_SR) {
 }
 
 // Compact fingerboard SVG showing the target string & finger (1..4, or open circle at nut)
-function miniNeckSVG(stringNo, finger, count, halfFlat, more = []) {   // more: extra [string, finger] marks (the test recording's two-string clip)
+function miniNeckSVG(stringNo, finger, count, halfFlat, more = []) {   // more: extra [string, finger] marks (one test step)
   const rows = count === 5 ? [5, 4, 3, 2, 1] : [6, 5, 4, 3, 2, 1];
   const W = 260, H = rows.length * 18 + 16;
   const xNut = 32, xEnd = W - 14;
@@ -304,7 +308,6 @@ export function createOudRecorder({ $, el, audioCtx, playNote, strings, courses,
   let takes = [];              // [{ id, run, file, wav: Uint8Array, meta }]
   let tunedSet = new Set();    // string numbers confirmed in tune during Phase 0
   let tunedHold = { n: null, since: 0 };
-  let testPlan = [], tIdx = 0, tState = 'ready';   // test recording: 'ready' | 'rec' | 'check' | 'done'
 
   // Audio graph state
   let running = false;
@@ -415,7 +418,7 @@ export function createOudRecorder({ $, el, audioCtx, playNote, strings, courses,
 
   function setLevel(db) {
     const pct = Math.max(0, Math.min(100, ((db + 75) / 60) * 100));
-    const bar = phase === 'tune' ? $('#roTuneLvl') : phase === 'test' ? $('#roTestLvl') : $('#roLvl');
+    const bar = phase === 'tune' ? $('#roTuneLvl') : $('#roLvl');
     if (bar) bar.style.width = `${pct}%`;
   }
 
@@ -446,74 +449,7 @@ export function createOudRecorder({ $, el, audioCtx, playNote, strings, courses,
       handleTuneFrame(fr, t);
     } else if (phase === 'record') {
       handleRecordFrame(fr, t, dt);
-    } else if (phase === 'test' && cap && cap.test) {
-      // strokes heard, as help only (the truth is the script): a rise of 6 dB over the quietest of the last 120 ms
-      const h = cap.hist; h.push([t, fr.db]); while (h.length && h[0][0] < t - 0.12) h.shift();
-      const lo = Math.min(...h.map((x) => x[1]));
-      if (fr.db - lo >= 6 && fr.db > -55 && t - cap.lastHit > 0.18) { cap.lastHit = t; cap.heard++; renderTest(); }
-      if (cap.samples / sr >= TEST_MAX_S) finishTestClip();
     }
-  }
-
-  // ---- test recording: Hear it first -> Start -> Done -> "Played it as asked?" Yes / Again; Skip on every clip
-  async function startTestClip() {
-    if (!running) await startMic();
-    if (!running) return;
-    cap = { test: true, recording: true, chunks: [], samples: 0, hist: [], lastHit: 0, heard: 0 };
-    tState = 'rec'; renderTest();
-  }
-  function testMeta(c, extra) {
-    return { file: c.file, run: runNo, kind: 'test', no: c.no, tag: c.tag, asked: `${c.where} · ${c.pill} · ${c.say}`, keys: c.keys, strings: c.strings,
-      strokes: c.strokes, sounds: c.sounds || null, knocks: c.knocks || null, ...extra };
-  }
-  function finishTestClip() {
-    if (!cap || !cap.test) return;
-    cap.recording = false;
-    const c = testPlan[tIdx], full = new Float32Array(cap.samples), heard = cap.heard;
-    let off = 0; for (const ch of cap.chunks) { full.set(ch, off); off += ch.length; }
-    cap = null;
-    takes = takes.filter((t) => t.file !== c.file);
-    takes.push({ id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, run: runNo, file: c.file, wav: encodeWav16(full, sr, OUT_SR),
-      meta: testMeta(c, { skipped: false, confirmed: false, heardStrokes: heard, sampleRate: OUT_SR, durationS: +(full.length / sr).toFixed(2), recordedAt: new Date().toISOString() }) });
-    tState = 'check'; renderTest();
-  }
-  function nextTestClip() {
-    tIdx++; tState = tIdx >= testPlan.length ? 'done' : 'ready';
-    if (tState === 'done') stopMic();
-    renderTest(); window.scrollTo(0, 0);
-  }
-  async function hearTestClip() {
-    const c = testPlan[tIdx]; if (!c || !c.ex || tState === 'rec') return;
-    const ac = audioCtx(); if (ac.state === 'suspended') await ac.resume();
-    if (!plucksReady()) await loadPlucks();
-    if (plucksReady()) playPlucks(c.ex, ac.currentTime + 0.1, c.ex[0].t);
-    else c.ex.forEach((n) => playNote(n.midi, n.t, n.dur, 0.7));
-  }
-  function renderTest() {
-    const c = testPlan[tIdx], done = tState === 'done', n = testPlan.length;
-    const saved = takes.filter((t) => t.meta.kind === 'test' && !t.meta.skipped).length;
-    $('#roTestFill').style.width = `${Math.round(100 * (done ? n : tIdx) / n)}%`;
-    $('#roTestProg').textContent = done ? `Test recording · ${saved} of ${n} saved` : `Test recording · Clip ${c.no} of ${n} · ${saved} saved`;
-    $('#roTestWhere').textContent = done ? 'All done' : c.where;
-    $('#roTestNote').textContent = done ? '✓' : c.ar;
-    $('#roTestNote').classList.toggle('ro-note-word', !done && !c.marks.length);
-    $('#roTestStroke').textContent = done ? `${saved} clips saved` : tState === 'rec' && c.strokes ? `Heard ${Math.min(cap ? cap.heard : 0, 99)} of ${c.strokes}`
-      : tState === 'rec' && c.knocks ? `Heard ${cap ? cap.heard : 0} of ${c.knocks}` : c.pill;
-    $('#roTestNeck').innerHTML = !done && c.marks.length ? miniNeckSVG(c.marks[0][0], c.marks[0][1], curStrings().length, false, c.marks.slice(1)) : '';
-    $('#roTestMsg').textContent = done ? 'Send the file to Claude in the chat' : tState === 'rec' ? 'Recording… tap Done when you finish'
-      : tState === 'check' ? 'Saved' : c.say;
-    $('#roTestCard').dataset.state = tState === 'rec' ? 'listen' : tState === 'check' || done ? 'ok' : 'idle';
-    const main = $('#roTestMain');
-    main.hidden = tState === 'check' || done;
-    main.textContent = tState === 'rec' ? '■ Done' : '🎤 Start';
-    main.classList.toggle('ro-rec', tState === 'rec');
-    $('#roTestCheck').hidden = tState !== 'check';
-    $('#roTestTools').hidden = done || tState === 'check';
-    $('#roTestHear').hidden = !c || !c.ex; $('#roTestHear').disabled = tState === 'rec';
-    $('#roTestTools').classList.toggle('ro-tools-2', !!(c && c.ex));
-    $('#roTestTools').classList.toggle('ro-tools-1', !(c && c.ex));
-    $('#roTestSkip').disabled = tState === 'rec';
-    $('#roTestExport').hidden = !done;
   }
 
   function handleTuneFrame(fr, t) {
@@ -547,6 +483,10 @@ export function createOudRecorder({ $, el, audioCtx, playNote, strings, courses,
     }
   }
 
+  // what a test step asked for, saved with its take (and with a skip)
+  const testMeta = (st) => ({ test: true, tag: st.tag, asked: `${st.label} · ${st.pill}`, keys: st.keys, strings: st.strings, strokes: st.strokes,
+    sounds: st.sounds || null, knocks: st.knocks || null, skipped: false });
+
   function handleRecordFrame(fr, t, dt) {
     const step = plan[idx];
     if (!step) return;
@@ -572,9 +512,9 @@ export function createOudRecorder({ $, el, audioCtx, playNote, strings, courses,
           peakDb: fr.db,
           checked: false,
           passed: false,
-          targetDur: step.kind === 'extra' ? step.dur : RING_S,
+          targetDur: step.kind === 'extra' || step.test ? step.dur : RING_S,
         };
-        setStatus('listen', step.kind === 'extra' ? 'Recording… keep going' : 'Listening… let it ring');
+        setStatus('listen', step.kind === 'extra' ? 'Recording… keep going' : step.test && step.strokes > 1 ? 'Listening… keep going' : 'Listening… let it ring');
       }
       return;
     }
@@ -609,7 +549,7 @@ export function createOudRecorder({ $, el, audioCtx, playNote, strings, courses,
         cap.passed = true;
         cap.measuredMidi = +med.toFixed(3);
         cap.cents = cents;
-        setStatus('ok', `✓ Great (${cents > 0 ? '+' : ''}${cents}¢) — let ring`);
+        setStatus('ok', step.test && step.strokes > 1 ? `✓ Right note — keep going, ${step.strokes - 1} more` : `✓ Great (${cents > 0 ? '+' : ''}${cents}¢) — let ring`);
       } else {
         cap.recording = false;
         let msg;
@@ -663,6 +603,7 @@ export function createOudRecorder({ $, el, audioCtx, playNote, strings, courses,
           sampleRate: OUT_SR,
           durationS: +(full.length / sr).toFixed(2),
           recordedAt: new Date().toISOString(),
+          ...(step.test ? testMeta(step) : {}),
         },
       };
       // Replace any previous take for the exact same slot in this run
@@ -670,6 +611,7 @@ export function createOudRecorder({ $, el, audioCtx, playNote, strings, courses,
       takes.push(take);
       cap = null;
       cooldownUntil = t + 0.55;
+      if (step.test) floorDb = fr.db;   // test steps: the string still ringing must not start the next step
 
       // Advance to next step
       idx++;
@@ -720,13 +662,13 @@ export function createOudRecorder({ $, el, audioCtx, playNote, strings, courses,
     $('#roProgTxt').textContent = `Run ${runNo} · Step ${idx + 1} of ${total} · ${takes.length} saved`;
     $('#roNote').textContent = step.ar;
     $('#roWhere').textContent = step.label;
-    const strokeText = step.kind === 'extra'
+    const strokeText = step.test ? step.pill : step.kind === 'extra'
       ? (step.say || (step.extraType === 'fast8' ? '↓↑ 8× fast alternating (صد رد)' : '↓↑ 5 seconds steady tremolo'))
       : `${step.stroke === 'down' ? '↓ Down (صد)' : '↑ Up (رد)'} · ${step.rep} of ${step.totalReps}`;
     $('#roStroke').textContent = strokeText;
-    $('#roNeck').innerHTML = miniNeckSVG(step.string, step.finger, curStrings().length, step.halfFlat);
+    $('#roNeck').innerHTML = step.string ? miniNeckSVG(step.string, step.finger, curStrings().length, step.halfFlat, step.more) : '';
     if (!running) setStatus('idle', 'Tap Start listening, then pluck');
-    else setStatus('listen', step.kind === 'extra' ? 'Play when ready' : `Play ${step.stroke === 'down' ? '↓ down' : '↑ up'} — let ring`);
+    else setStatus('listen', step.kind === 'extra' ? (step.test ? 'Start when ready: it listens and stops by itself' : 'Play when ready') : step.test ? 'Pluck when ready' : `Play ${step.stroke === 'down' ? '↓ down' : '↑ up'} — let ring`);
     const expBtn = $('#roExportMid');
     if (expBtn) {
       expBtn.hidden = !takes.length;
@@ -744,7 +686,6 @@ export function createOudRecorder({ $, el, audioCtx, playNote, strings, courses,
     $('#roPhaseTune').hidden = phase !== 'tune';
     $('#roPhaseRecord').hidden = phase !== 'record';
     $('#roPhaseDone').hidden = phase !== 'done';
-    $('#roPhaseTest').hidden = phase !== 'test';
     window.scrollTo(0, 0);
 
     if (phase === 'tune') {
@@ -790,7 +731,7 @@ export function createOudRecorder({ $, el, audioCtx, playNote, strings, courses,
       }
       $$('#roModeSeg button').forEach((b) => b.classList.toggle('on', b.dataset.m === mode));
       const planNow = mode === 'test' ? buildTestPlan(curStrings()) : buildPlan(curStrings(), mode), nTakes = planNow.length;
-      $('#roModeHint').textContent = mode === 'test' ? `${nTakes} short clips, about 2 minutes. Each one shows what to pluck; Hear it first, then Start.`
+      $('#roModeHint').textContent = mode === 'test' ? `${nTakes} steps, about 2 minutes. It shows each one, listens, and moves on by itself.`
         : mode === 'needed'
         ? `${nTakes} takes, about ${Math.max(2, Math.round(planNow.reduce((a, s) => a + (s.kind === 'extra' ? s.dur + 4 : 6), 0) / 60))} minutes. Only what the team still needs:`
         : `${nTakes} takes.`;
@@ -811,15 +752,13 @@ export function createOudRecorder({ $, el, audioCtx, playNote, strings, courses,
     } else if (phase === 'record') {
       renderRecordStep();
       updateMicButtons();
-    } else if (phase === 'test') {
-      renderTest();
     } else if (phase === 'done') {
       const noteTakes = takes.filter((t) => t.meta.cents != null);
       const avgCents = noteTakes.length
         ? Math.round(noteTakes.reduce((s, t) => s + Math.abs(t.meta.cents), 0) / noteTakes.length)
         : 0;
       $('#roDoneStats').innerHTML =
-        `<b>Run ${runNo} complete — ${takes.length} clean recordings saved</b>` +
+        `<b>Run ${runNo} complete — ${takes.filter((t) => t.wav).length} clean recordings saved</b>` +
         `<small>Average tuning accuracy: ±${avgCents}¢ · 32 kHz WAV + manifest.json ready to share.</small>`;
       $('#roExportDone').textContent = `📦 Export .zip (${takes.length} files)`;
       $('#roNextRun').textContent = `🔁 Start Run ${runNo + 1}`;
@@ -841,7 +780,7 @@ export function createOudRecorder({ $, el, audioCtx, playNote, strings, courses,
     };
     const entries = [
       { name: 'manifest.json', data: enc.encode(JSON.stringify(manifest, null, 2)) },
-      ...takes.filter((t) => t.wav).map((t) => ({ name: t.file, data: t.wav })),   // a skipped test clip has no file
+      ...takes.filter((t) => t.wav).map((t) => ({ name: t.file, data: t.wav })),   // a skipped test step has no file
     ];
     const d = new Date(), p = (n) => String(n).padStart(2, '0');
     const name = `oud-samples-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.zip`;
@@ -867,8 +806,8 @@ export function createOudRecorder({ $, el, audioCtx, playNote, strings, courses,
   }
 
   function playLastTake() {
-    if (!takes.length) return;
-    const last = takes[takes.length - 1];
+    const last = [...takes].reverse().find((t) => t.wav);   // a skipped test step has no sound
+    if (!last) return;
     if (playAudioEl) { playAudioEl.pause(); playAudioEl = null; }
     if (playAudioUrl) { URL.revokeObjectURL(playAudioUrl); playAudioUrl = null; }
     playAudioUrl = URL.createObjectURL(new Blob([last.wav], { type: 'audio/wav' }));
@@ -891,14 +830,8 @@ export function createOudRecorder({ $, el, audioCtx, playNote, strings, courses,
   }));
   $('#roTuneStart').addEventListener('click', () => startMic());
   $('#roGoRecord').addEventListener('click', async () => {
-    if (mode === 'test') {
-      testPlan = buildTestPlan(curStrings()); tIdx = 0; tState = 'ready'; cap = null;
-      phase = 'test'; render();
-      if (!running) await startMic();
-      return;
-    }
     const wasRunning = running;
-    plan = buildPlan(curStrings(), mode);
+    plan = mode === 'test' ? buildTestPlan(curStrings()) : buildPlan(curStrings(), mode);
     idx = 0;
     phase = 'record';
     render();
@@ -906,8 +839,15 @@ export function createOudRecorder({ $, el, audioCtx, playNote, strings, courses,
     else resetCapture();
   });
   $('#roStart').addEventListener('click', () => startMic());
-  $('#roHear').addEventListener('click', () => {
+  $('#roHear').addEventListener('click', async () => {
     const step = plan[idx];
+    if (step && step.test) {   // a test step: the whole step in his plucks (nothing for talk and knocks)
+      if (!step.ex) return;
+      const ac = audioCtx(); if (ac.state === 'suspended') await ac.resume();
+      if (!plucksReady()) await loadPlucks();
+      if (plucksReady()) playPlucks(step.ex, ac.currentTime + 0.1, step.ex[0].t); else step.ex.forEach((n) => playNote(n.midi, n.t, n.dur, 0.7));
+      return;
+    }
     if (step) playNote(step.midi, 0, 1.4, 0.7);
   });
   $('#roRedo').addEventListener('click', () => {
@@ -923,6 +863,12 @@ export function createOudRecorder({ $, el, audioCtx, playNote, strings, courses,
   });
   $('#roPlayLast').addEventListener('click', playLastTake);
   $('#roSkip').addEventListener('click', () => {
+    const st = plan[idx];
+    if (st && st.test) {
+      const file = `run${runNo}_${st.tag}_${st.stroke}_${st.rep}.wav`;
+      takes = takes.filter((x) => x.file !== file);
+      takes.push({ id: `${Date.now()}-skip`, run: runNo, file, wav: null, meta: { file: null, run: runNo, kind: st.kind, ...testMeta(st), skipped: true } });
+    }
     resetCapture();
     idx++;
     if (idx >= plan.length) { stopMic(); phase = 'done'; render(); }
@@ -937,30 +883,12 @@ export function createOudRecorder({ $, el, audioCtx, playNote, strings, courses,
   $('#roExportDone').addEventListener('click', exportZip);
   $('#roNextRun').addEventListener('click', async () => {
     runNo++;
-    plan = buildPlan(curStrings(), mode);
+    plan = mode === 'test' ? buildTestPlan(curStrings()) : buildPlan(curStrings(), mode);
     idx = 0;
     phase = 'record';
     render();
     await startMic();
   });
-  $('#roTestMain').addEventListener('click', () => { if (tState === 'rec') finishTestClip(); else startTestClip(); });
-  $('#roTestHear').addEventListener('click', hearTestClip);
-  $('#roTestYes').addEventListener('click', () => {
-    const t = takes.find((x) => x.file === testPlan[tIdx].file); if (t) t.meta.confirmed = true;
-    nextTestClip();
-  });
-  $('#roTestAgain').addEventListener('click', () => {
-    takes = takes.filter((x) => x.file !== testPlan[tIdx].file);
-    tState = 'ready'; renderTest();
-  });
-  $('#roTestSkip').addEventListener('click', () => {
-    const c = testPlan[tIdx]; if (!c || tState === 'rec') return;
-    takes = takes.filter((x) => x.file !== c.file);
-    takes.push({ id: `${Date.now()}-skip`, run: runNo, file: c.file, wav: null, meta: testMeta(c, { file: null, skipped: true, confirmed: false }) });
-    nextTestClip();
-  });
-  $('#roTestExport').addEventListener('click', exportZip);
-  $('#roTestBack').addEventListener('click', () => { cap = null; stopMic(); phase = 'tune'; render(); });
   $('#roDoneTune').addEventListener('click', () => {
     stopMic();
     phase = 'tune';
@@ -972,6 +900,6 @@ export function createOudRecorder({ $, el, audioCtx, playNote, strings, courses,
     stop: stopMic,
     start: startMic,
     exportZip,
-    getState: () => ({ phase, mode, runNo, idx, total: plan.length, saved: takes.length, isString5Fa: isString5Fa(), test: { idx: tIdx, state: tState, total: testPlan.length } }),
+    getState: () => ({ phase, mode, runNo, idx, total: plan.length, saved: takes.length, isString5Fa: isString5Fa(), strings: curStrings() }),
   };
 }

@@ -25,8 +25,8 @@ Claim an item with `(claimed: <agent> <date>)` before starting it; log the resul
   ringing.** Needs a take of it happening (Send to Claude) and a count on known sound before any fix.
 - [ ] **F4. A couple of notes are wrong in his two videos.** He marked them: both look like notes written an octave
   too high (string 4 shown as string 2; a re-struck ringing re shown an octave up). A print and one count come first.
-- [x] The guided "Test recording" in Record my oud, redone in build .23 after the owner rejected .22: 10 clips shown
-  like the guided steps, Hear it first, strokes counted, Skip; no tremolo, fast or run. Waiting for his recording.
+- [x] The guided "Test recording" in Record my oud, redone in build .23 after the owner rejected .22: 10 steps on the
+  Full/Quick engine, hands-free; no tremolo, fast or run. Waiting for his recording.
 
 ## Owner-approved practice work, 2026-11-28
 - [x] Recording comparison and private spot reports (Mirror review page, tools/lab/spot_review.py; Codex's draft, finished by Claude 2026-11-28).

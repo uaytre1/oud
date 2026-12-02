@@ -1,10 +1,11 @@
-// Record my oud -> Test recording (build .23), with a fake microphone: every clip shows its string and finger like a
-// guided step (words and the neck picture, no S3-style code); Hear it first plays without error; clips are recorded
-// (Start, strokes counted on screen, Done, "Played it as asked?" Yes); clip 2 once with Again first; clip 8 skipped.
-// The zip is opened: one WAV with sound per recorded clip with the plan's file name, one manifest.json whose test takes
-// carry the asked keys, strings, stroke count and confirmed, and the skipped clip marked skipped with no file.
-// With a screenshot folder: every screen (375x667, dark and light) and the existing guided step beside them.
-// usage: PWMOD=<playwright module> node tools/lab/test_recording_test.cjs <fake-mic wav> [screenshot dir]
+// Record my oud -> Test recording (build .23): the test steps run on the SAME engine as Full and Quick, hands-free.
+// A fake microphone plays his own bank plucks (media/plucks) in the order and at the pace of the plan: each step is
+// shown on the guided card, heard, pitch-checked, saved and left by itself; one Start only (Start recording); the last
+// step (knocks) is skipped with the existing Skip. The exported zip is opened: one WAV per played step with sound,
+// one manifest.json whose test takes carry the asked keys, strings and stroke count, the checked pitch, and the
+// skipped step marked skipped with no file. With a screenshot folder: every step's screen (375x667, dark and light),
+// one while listening, the end, and the existing Full step beside them.
+// usage: PWMOD=<playwright module> node tools/lab/test_recording_test.cjs [screenshot dir]
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const http = require('node:http');
@@ -13,14 +14,39 @@ const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const { chromium } = require(process.env.PWMOD || 'playwright');
 const root = path.resolve(__dirname, '../..');
-const [wav, shots] = process.argv.slice(2);
+const [shots] = process.argv.slice(2);
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
   '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.png': 'image/png', '.wav': 'audio/wav', '.m4a': 'audio/mp4' };
-const PEAKS = `import zipfile, json, sys, array
+// the fake microphone: his bank plucks at the plan's times (a pitch the bank lacks is the nearest lower one resampled),
+// a noise burst for "talk"; 1 s of silence first
+const MIC = String.raw`import json, sys, wave, array, random
+root, plan_f, out = sys.argv[1:4]; ev = json.load(open(plan_f)); meta = json.load(open(root + '/media/plucks/plucks.json'))
+SR = 44100; files = {}
+def load(f):
+    if f not in files:
+        w = wave.open(root + '/media/plucks/' + f); n = w.getnframes(); a = array.array('h'); a.frombytes(w.readframes(n)); files[f] = (a, w.getframerate(), w.getnchannels())
+    return files[f]
+def pluck(m):
+    S = [s for s in meta['samples'] if s['stroke'] == 'down']; best = min(S, key=lambda s: (s['pitch'] > m + 0.01, abs(s['pitch'] - m)))
+    a, sr, ch = load(best['file']); r = sr / meta['rate']; o, fr = int(best['offset'] * r), int(best['frames'] * r)
+    x = [a[(o + i) * ch] / 32768.0 for i in range(min(fr, int(4 * sr)))]
+    step = 2 ** ((m - best['pitch']) / 12) * sr / SR   # resample to the asked pitch at 44.1 kHz (lower = read slower)
+    y, p = [], 0.0
+    while int(p) + 1 < len(x): i = int(p); y.append(x[i] + (x[i + 1] - x[i]) * (p - i)); p += step
+    pk = max(abs(v) for v in y) or 1; return [0.5 * v / pk for v in y]
+T = max(e['t'] for e in ev) + 9; buf = [0.0] * int(T * SR); random.seed(1)
+for e in ev:
+    s = int(e['t'] * SR)
+    y = pluck(e['midi']) if e.get('midi') else [0.25 * random.uniform(-1, 1) * (0.6 + 0.4 * abs(((i / SR) * 3) % 2 - 1)) for i in range(int(e['dur'] * SR))]
+    for i, v in enumerate(y):
+        if s + i < len(buf): buf[s + i] += v
+w = wave.open(out, 'wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR)
+w.writeframes(array.array('h', [max(-32767, min(32767, int(v * 32767))) for v in buf]).tobytes()); w.close()`;
+const ZIP = String.raw`import zipfile, json, sys, array
 z = zipfile.ZipFile(sys.argv[1]); m = json.loads(z.read('manifest.json'))
 def peak(n):
     b = z.read(n)[44:]; a = array.array('h'); a.frombytes(b[:len(b) // 2 * 2]); return max((abs(x) for x in a), default=0)
-print(json.dumps({'names': z.namelist(), 'sizes': {i.filename: i.file_size for i in z.infolist()}, 'peaks': {n: peak(n) for n in z.namelist() if n.endswith('.wav')}, 'manifest': m}))`;
+print(json.dumps({'names': z.namelist(), 'peaks': {n: peak(n) for n in z.namelist() if n.endswith('.wav')}, 'manifest': m}))`;
 (async () => {
   const server = http.createServer(async (req, res) => {
     const asset = new URL(req.url, 'http://localhost').pathname.replace(/^\/$/, '/index.html');
@@ -32,11 +58,25 @@ print(json.dumps({'names': z.namelist(), 'sizes': {i.filename: i.file_size for i
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const url = 'http://localhost:' + server.address().port;
   const { buildTestPlan } = await import(path.join(root, 'js/record-oud.js'));
-  const { STRINGS } = await import(path.join(root, 'js/notes.js'));
+  const { STRINGS, STRING5_OPTIONS, STRING6_OPTIONS } = await import(path.join(root, 'js/notes.js'));
+  const strings = STRINGS.map((s) => ({ ...s })); Object.assign(strings[4], STRING5_OPTIONS[0]); Object.assign(strings[5], STRING6_OPTIONS[0]);
+  const plan = buildTestPlan(strings), SKIP = plan.length - 1;
+  assert.equal(plan.length, 10);
+  // the plan's sound, at the engine's pace: a step records for its own time after its first pluck, then 0.55 s rest
+  const ev = []; let t = 1.5;
+  plan.forEach((st, k) => {
+    if (k === SKIP) return;
+    if (st.kind === 'note') st.keys.forEach((key, j) => ev.push({ t: t + 1.3 * j, midi: st.keys.length > 1 && st.strings[j] !== st.strings[0] ? st.midi + 12 : st.midi }));
+    else ev.push({ t, dur: 3 });
+    t += st.dur + 1.7;
+  });
+  const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'testrec-')), mic = path.join(tmp, 'mic.wav');
+  await fs.writeFile(path.join(tmp, 'ev.json'), JSON.stringify(ev));
+  execFileSync('python3', ['-c', MIC, root, path.join(tmp, 'ev.json'), mic]);
   let browser;
   try {
     browser = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream',
-      `--use-file-for-fake-audio-capture=${wav}`, '--autoplay-policy=no-user-gesture-required'] });
+      `--use-file-for-fake-audio-capture=${mic}%noloop`, '--autoplay-policy=no-user-gesture-required'] });
     for (const scheme of shots ? ['dark', 'light'] : ['dark']) {
       const ctx = await browser.newContext({ viewport: { width: 375, height: 667 }, colorScheme: scheme, acceptDownloads: true });
       await ctx.grantPermissions(['microphone']);
@@ -44,68 +84,53 @@ print(json.dumps({'names': z.namelist(), 'sizes': {i.filename: i.file_size for i
       const p = await ctx.newPage(), errors = [];
       p.on('pageerror', (e) => errors.push(e.message));
       await p.goto(url + '/#/record-oud');
-      if (shots) {   // the existing guided step, for comparison
-        await p.click('#roModeSeg button[data-m="full"]'); await p.click('#roGoRecord');
-        await p.waitForFunction(() => !document.querySelector('#roPhaseRecord').hidden); await p.waitForTimeout(400);
-        await p.screenshot({ path: `${shots}/existing-step-${scheme}.png` });
-        await p.click('#roBackTune'); await p.waitForFunction(() => !document.querySelector('#roPhaseTune').hidden);
-      }
+      await p.waitForFunction(() => window.__coach && window.__coach.oudRec);
+      assert.deepEqual((await p.evaluate(() => window.__coach.oudRec.getState().strings)).map((s) => s.midi), strings.map((s) => s.midi), 'the page has the strings the fake microphone was made for');
       await p.click('#roModeSeg button[data-m="test"]');
-      assert.match(await p.locator('#roModeHint').innerText(), /10 short clips, about 2 minutes/);
-      if (shots) await p.screenshot({ path: `${shots}/test-00-choose-${scheme}.png` });
-      await p.click('#roGoRecord');
-      await p.waitForFunction(() => !document.querySelector('#roPhaseTest').hidden);
-      const strings = await p.evaluate(() => JSON.parse(localStorage.getItem('oudcoach.courses') || '6'));
-      const plan = buildTestPlan(STRINGS.slice(0, strings === 5 ? 5 : 6).map((s) => ({ ...s })));
-      assert.equal(plan.length, 10);
-      const SKIP = 7;
+      assert.match(await p.locator('#roModeHint').innerText(), /10 steps, about 2 minutes/);
+      if (shots) await p.screenshot({ path: `${shots}/test-00-choose-${scheme}.png`, fullPage: true });
+      await p.click('#roGoRecord');   // the one Start: the microphone opens and the fake sound begins
+      await p.waitForFunction(() => !document.querySelector('#roPhaseRecord').hidden);
+      const msgs = [], t0 = Date.now(); await p.exposeFunction('__msg', (m) => msgs.push(((Date.now() - t0) / 1000).toFixed(1) + ' ' + m));
+      await p.evaluate(() => new MutationObserver(() => window.__msg(document.querySelector('#roMsg').textContent)).observe(document.querySelector('#roMsg'), { childList: true, characterData: true, subtree: true }));
+      await p.click('#roHear');        // Hear it first, his plucks (the fake microphone does not hear it)
       for (let k = 0; k < plan.length; k++) {
-        const c = plan[k], nn = String(k + 1).padStart(2, '0');
-        assert.equal(await p.locator('#roTestWhere').innerText(), c.where, `clip ${k + 1} says the string and finger in words`);
-        const words = await p.evaluate(() => ['#roTestWhere', '#roTestNote', '#roTestStroke', '#roTestMsg'].map((q) => document.querySelector(q).innerText).join(' '));
-        assert.ok(!/\bS\d/.test(words), `clip ${k + 1} words hold no S3-style code (the neck picture's string labels are the existing step's)`);
-        assert.equal(await p.locator('#roTestNeck svg').count(), c.marks.length ? 1 : 0, `clip ${k + 1} neck picture`);
-        assert.equal(await p.locator('#roTestHear').isVisible(), !!c.ex, `clip ${k + 1} Hear it first`);
-        assert.ok(await p.locator('#roTestSkip').isVisible(), `clip ${k + 1} has Skip`);
-        if (shots) await p.screenshot({ path: `${shots}/test-${nn}-${c.tag}-${scheme}.png` });
-        if (k === SKIP) { await p.click('#roTestSkip'); continue; }
-        if (k === 0) { await p.click('#roTestHear'); await p.waitForTimeout(600); }
-        for (let again = k === 1 ? 2 : 1; again > 0; again--) {
-          await p.click('#roTestMain');
-          await p.waitForFunction(() => document.querySelector('#roTestMain').textContent.includes('Done'));
-          await p.waitForTimeout(again === 2 ? 400 : 1500);
-          if (c.strokes) assert.match(await p.locator('#roTestStroke').innerText(), new RegExp(`^Heard \\d+ of ${c.strokes}$`), `clip ${k + 1} counts strokes`);
-          if (shots && k === 3 && again === 1) await p.screenshot({ path: `${shots}/test-${nn}-recording-${scheme}.png` });
-          await p.click('#roTestMain');
-          await p.waitForFunction(() => !document.querySelector('#roTestCheck').hidden);
-          if (shots && k === 3) await p.screenshot({ path: `${shots}/test-${nn}-check-${scheme}.png` });
-          if (again === 2) { await p.click('#roTestAgain'); await p.waitForFunction(() => document.querySelector('#roTestCheck').hidden); }
-        }
-        await p.click('#roTestYes');
+        await p.waitForFunction((k) => window.__coach.oudRec.getState().idx === k || window.__coach.oudRec.getState().phase === 'done', k, { timeout: 30000 })
+          .catch(async () => { throw new Error(`step ${k + 1} (${plan[k].tag}) never started: the card says "${await p.locator('#roMsg').innerText()}" (${JSON.stringify(msgs)}; sound at ${ev.map((e) => e.t.toFixed(1)).join(' ')})`); });
+        const st = plan[k], nn = String(k + 1).padStart(2, '0');
+        assert.equal(await p.locator('#roWhere').innerText(), st.label, `step ${k + 1} says the string and finger in words`);
+        assert.equal(await p.locator('#roStroke').innerText(), st.pill);
+        assert.equal(await p.locator('#roNeck svg').count(), st.kind === 'note' ? 1 : 0, `step ${k + 1} neck picture`);
+        if (shots) await p.screenshot({ path: `${shots}/test-${nn}-${st.tag.replace('test_', '')}-${scheme}.png` });
+        if (k === 3 && shots) { await p.waitForFunction(() => /keep going/.test(document.querySelector('#roMsg').textContent), null, { timeout: 15000 }); await p.screenshot({ path: `${shots}/test-${nn}-listening-${scheme}.png` }); }
+        if (k === SKIP) await p.click('#roSkip');
       }
-      await p.waitForFunction(() => !document.querySelector('#roTestExport').hidden);
+      await p.waitForFunction(() => window.__coach.oudRec.getState().phase === 'done', null, { timeout: 30000 });
       if (shots) await p.screenshot({ path: `${shots}/test-11-done-${scheme}.png` });
-      const [dl] = await Promise.all([p.waitForEvent('download'), p.click('#roTestExport')]);
-      const zip = path.join(os.tmpdir(), `test-recording-${process.pid}-${scheme}.zip`);
-      await dl.saveAs(zip);
-      const listing = JSON.parse(execFileSync('python3', ['-c', PEAKS, zip]).toString());
-      await fs.rm(zip);
-      const tests = listing.manifest.takes.filter((t) => t.kind === 'test');
-      assert.equal(tests.length, 10, 'one test entry per clip, the skipped one too');
-      assert.equal(listing.names.filter((n) => n.startsWith('test_')).length, 9, 'one WAV per recorded clip (Again replaced, Skip has none)');
-      plan.forEach((c, k) => {
-        const t = tests.find((x) => x.tag === c.tag);
-        assert.ok(t, `clip ${c.tag} in the manifest`);
-        assert.deepEqual([t.keys, t.strings, t.strokes], [c.keys, c.strings, c.strokes], `clip ${c.tag} labels`);
-        if (k === SKIP) { assert.equal(t.skipped, true); assert.equal(t.file, null); return; }
-        assert.equal(t.file, c.file); assert.equal(t.skipped, false); assert.equal(t.confirmed, true, `clip ${c.tag} confirmed`);
-        assert.ok(listing.sizes[c.file] > 44 + 32000 * 2 * 0.3, `clip ${c.file} is long enough`);
-        assert.ok(listing.peaks[c.file] > 300, `clip ${c.file} holds sound from the microphone (peak ${listing.peaks[c.file]})`);
+      const [dl] = await Promise.all([p.waitForEvent('download'), p.click('#roExportDone')]);
+      const zip = path.join(tmp, `out-${scheme}.zip`); await dl.saveAs(zip);
+      const z = JSON.parse(execFileSync('python3', ['-c', ZIP, zip]).toString());
+      const tests = z.manifest.takes.filter((x) => x.test);
+      assert.equal(tests.length, 10, 'one manifest entry per test step, the skipped one too');
+      assert.equal(z.names.filter((n) => n.endsWith('.wav')).length, 9, 'one WAV per played step');
+      plan.forEach((st, k) => {
+        const x = tests.find((y) => y.tag === st.tag); assert.ok(x, `${st.tag} in the manifest`);
+        assert.deepEqual([x.keys, x.strings, x.strokes], [st.keys, st.strings, st.strokes], `${st.tag} labels`);
+        if (k === SKIP) { assert.equal(x.skipped, true); assert.equal(x.file, null); return; }
+        assert.equal(x.skipped, false);
+        assert.ok(z.peaks[x.file] > 300, `${st.tag} holds sound`);
+        assert.ok(x.durationS >= st.dur, `${st.tag} recorded for its time (${x.durationS} s)`);
+        if (st.kind === 'note') assert.ok(Math.abs(x.measuredMidi - st.midi) < 0.2, `${st.tag} pitch checked (${x.measuredMidi})`);
       });
+      if (shots) {   // the existing Full step, for comparison (after the test: the fake sound is used up)
+        await p.click('#roDoneTune'); await p.click('#roModeSeg button[data-m="full"]'); await p.click('#roGoRecord');
+        await p.waitForFunction(() => !document.querySelector('#roPhaseRecord').hidden); await p.waitForTimeout(4000);   // the export toast gone
+        await p.screenshot({ path: `${shots}/existing-full-step-${scheme}.png` });
+      }
       assert.deepEqual(errors, []);
-      console.log(`${scheme}: 9 clips recorded and 1 skipped; zip holds ${listing.names.length} files (9 WAVs + manifest.json); labels, counts, skipped and confirmed match the plan`);
+      console.log(`${scheme}: 9 steps heard, checked and saved by themselves, 1 skipped; zip ${z.names.length} files; labels and pitches match the plan`);
       await ctx.close();
     }
-    console.log('PASS: Test recording shows each clip like a guided step, records, skips and exports them with their labels');
-  } finally { if (browser) await browser.close(); server.close(); }
+    console.log('PASS: Test recording runs hands-free on the Record my oud engine');
+  } finally { if (browser) await browser.close(); server.close(); await fs.rm(tmp, { recursive: true, force: true }); }
 })().catch((e) => { console.error('FAIL:', e.message); process.exit(1); });

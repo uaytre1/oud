@@ -6,9 +6,8 @@ Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19*
 
 ## Tonight (2026-12-02)
 - **My takes button fixed** in build .20 (it did nothing since 2026-11-28). Waiting to be published.
-- **Test recording, redone** (build .23, waiting for the lead's check): 10 short clips, about 2 minutes. Each shows the
-  string and finger like the other Record my oud steps, with "Hear it first" and "Skip: I can't do this one". No
-  tremolo, nothing fast.
+- **Test recording, redone** (build .23, waiting for the lead's check): 10 steps, about 2 minutes, exactly like Full
+  and Quick: it shows each step, listens, checks the note and moves on by itself. No tremolo, nothing fast.
 - **Practise every note of an uploaded song** (build .21): tap "All notes" on the lesson screen and Slowly and In time
   ask for every note, not only the sure ones. Waiting to be published with .20.
 - **Your four points are the plan now**, in this order: (1) too many notes marked decoration after upload; (2) Slowly and

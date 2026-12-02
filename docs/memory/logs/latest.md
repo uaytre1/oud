@@ -7,22 +7,24 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
-## 2026-12-02 [claude] Build 2026-12-02.23: the test recording redone the way the guided steps look
-- Owner on .22: "It was so bad. It isn't the same as the others ... You need to show me how. And tremolos I can't do
-  ... Fix it first." `js/record-oud.js`: `buildTestPlan` now 10 clips (ring out once on the lowest string, string 3
-  and string 1; the same open string 4 times while it rings on strings 4, 3, 2; string 4 once then la on string 2
-  finger 1 four times while it rings; that la alone 4 times; talk; knock the table then the oud, one clip). Each clip
-  uses the existing step's card (`#roPhaseTest` in `index.html` mirrors `#roPhaseRecord`): "String 4 · open" in
-  words, the Arabic note, the gold pill, the same neck picture (`miniNeckSVG` takes optional extra marks for the
-  two-string clip; existing calls draw the same), one short line. "Hear it first" plays the clip in his plucks
-  (`js/plucks.js`); while recording the pill counts strokes heard ("Heard 2 of 4", help only); Done; "Played it as
-  asked?" Yes / Again; "Skip: I can't do this one" (saved in the manifest as skipped, no file; `exportZip` packs only
-  takes with a file). No tremolo, no fast, no run.
-- Keep-rule (lead's marks file, "THE TEST RECORDING FAILED WITH THE OWNER"), judged once: test_recording_test PASS
-  (dark and light: words, no codes, the neck picture, Hear it first, Skip, strokes counted, 9 recorded + 1 skipped,
-  zip labels); buildPlan identical to .21 for every mode on 5 and 6 strings; Quick session the same on .21 and .23;
-  practice loop, takes, offline update PASS; every screen beside the existing step in the private review folder
-  2026-12-02-test-recording. Not tested: his iPhone. The lead looks at every screenshot before anything goes live.
+## 2026-12-02 [claude] Build 2026-12-02.23: the test recording on the Full/Quick engine, hands-free
+- Owner on .22: "It isn't the same as the others ... You need to show me how. And tremolos I can't do"; and on the
+  button redo (57d3fba, never shown to him): "they guided me step by step and they listened if it was correct or not.
+  And it stopped itself. I didn't need to press because pressing makes sound." `js/record-oud.js`: `buildTestPlan`
+  gives 10 plan steps for the existing engine (a fifth session "Test recording"): ring out once on the lowest string,
+  string 3, string 1; the same open string 4 times while it rings on strings 4, 3, 2; la on string 2 finger 1 four
+  times; string 4 once then that la four times while it rings; talk; knock the table then the oud. The engine checks
+  the FIRST pluck of a step and records for the step's own time (`dur`), so plucks 2-4 and the la over string 4 are
+  recorded but not checked (lead's marks file). Talk and knocks start on sound and end on the timer. After a test
+  step is saved the listener's quiet level is set to the ring, so the ring does not start the next step (test steps
+  only). Hear plays a test step in his plucks; a skipped test step is written in the manifest as skipped;
+  `miniNeckSVG` takes optional extra marks (the two-string step; existing calls draw the same). The button UI of
+  57d3fba is removed (`index.html`, `style.css` back to .21 plus one session button).
+- Tested: `tools/lab/test_recording_test.cjs` PASS dark and light (fake mic from his bank plucks: 9 steps heard,
+  checked and saved by themselves, the last skipped; zip labels and checked pitches); buildPlan identical to .21 for
+  every mode on 5 and 6 strings; Quick session identical on .21 and .23; practice loop, takes, offline update PASS;
+  every step's screen and the existing Full step in the private review folder 2026-12-02-test-recording-engine.
+  Not tested: his iPhone. The lead looks at every screenshot before anything goes live.
 
 ## 2026-12-02 [claude] Build 2026-12-02.22: the test recording in Record my oud
 - Owner: "add it in the record my oud website, it's there, just add what you need". `js/record-oud.js`:

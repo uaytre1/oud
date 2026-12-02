@@ -638,12 +638,6 @@ button { touch-action: manipulation; }
 .ro-tools { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
 .ro-tools .btn { min-height: 48px; padding: 8px 4px; font-size: 14px; }
 .ro-prog { margin-bottom: 10px; }
-.ro-tools-2 { grid-template-columns: 1fr 1fr; }
-.ro-tools-1 { grid-template-columns: 1fr; }
-.ro-note.ro-note-word { font-size: 44px; }
-.ro-actions .btn.ro-rec { background: var(--bad); color: #fff; }
-.ro-test-check { display: flex; flex-direction: column; gap: 10px; }
-.ro-test-check p { margin: 0; text-align: center; font-size: 17px; font-weight: 700; }
 .ro-prog-bar { height: 6px; border-radius: 99px; background: var(--card2); overflow: hidden; margin-bottom: 4px; }
 .ro-prog-bar i { display: block; height: 100%; width: 0; background: var(--gold); transition: width .2s; }
 .ro-prog small { color: var(--muted); font-size: 13px; }
