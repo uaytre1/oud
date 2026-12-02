@@ -198,7 +198,9 @@ const EAR_ADD = true;
 // notes"): more candidates for The Ear Pass ADD, none written directly: V1R2's extra picks whose click is under
 // V1R3_CLICK (V1R3 drops them), and FC3's near picks (one detector over its bar, a second within FC3_NEAR, C3 at least
 // FC3_BAR: it found video 12's six right additions), beside MISS's. EAR_POOL = false: MISS's only, as before.
-const EAR_POOL = false;
+// ON since build 2026-12-02.52 (the second builder's PASS line for the pooled ADD; Player 1 by the chart 185 -> 189, no
+// note added wrongly; Player 2 101 -> 101)
+const EAR_POOL = true;
 // THE EAR PASS, REMOVE, switch EAR_REMOVE (2026-12-02, the owner: "... and extra notes"; the second builder's REMOVE use):
 // every listen-only ('g') note but the song's first goes out as an `earRemove` candidate, and the page takes it out only
 // if The Ear's 2 seconds around it rise without it. EAR_REMOVE = false: none.

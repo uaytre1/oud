@@ -4,7 +4,10 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-02.51 (committed, not pushed; live is .50)
+## Current Build 2026-12-02.52 (committed, not pushed; live is .50)
+- **.52 (EAR_POOL on)**: The Ear Pass also hears the added notes FC3 and V1R2 propose (beside MISS's). Kept: video 12
+  2 added, the black-and-white video 10, the Arabic video 7; Player 1 the same right result (185 -> 189 by the chart, no
+  wrong note), Player 2 101 -> 101.
 - **.51 (upload logs and "Export all uploads")**: every upload saves a log with its song (build, every switch, what was
   read, every note with votes, witnesses and level, the notes before The Ear Pass, the Suggester's list with The Ear's
   scores and decisions, tremolo spans with counts, ratings and ways, step times, errors). "Export all uploads (one file)"

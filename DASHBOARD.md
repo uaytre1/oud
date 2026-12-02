@@ -5,6 +5,8 @@ One page to follow the team. Agents update it after every step, and remove what 
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
 ## Tonight (2026-12-02)
+- **More missed fast notes found** (build .52, waiting for the lead): the ear now also tries the notes two more
+  listeners propose; on the phone videos it kept 2, 10 and 7 of them; on Player 1 nothing wrong.
 - **Every upload keeps its log; "Export all uploads (one file)"** (build .51, waiting for the lead): under My songs and
   in My takes; one zip with each upload's log, notes and recording, sent only when you share it.
 - **Tremolos played by your recipe** (build .50, live): each stroke at its own time, down-up, at the

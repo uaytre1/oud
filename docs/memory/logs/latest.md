@@ -7,6 +7,17 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-03 [claude] Build 2026-12-02.52: EAR_POOL on (the pooled ADD)
+- Lead: switch EAR_POOL on after the second builder's PASS line (pass on every line but the stretch rule, which fails
+  only by the player's take carry, E2). `js/upload-analyze.js` (Suggester section): `EAR_POOL = true`.
+- Tested (fresh readings in a browser, `tools/lab/ear_check.cjs`, charts by the second builder's wide test): added notes
+  kept, video 12 2 (10.84 re, 14.74 si: the Mac's two), black-and-white video 10 (6 of the Mac's 9 among them), Arabic
+  video 7 (4 of the Mac's 6); Player 1 by the chart 185 -> 189 right, added 11 -> 11 (its 3 real missed notes and 2 right
+  renames kept, the same as without the pool), Player 2 101 -> 101, added 2 -> 2. The Ear Pass takes longer: about 70,
+  129 and 90 s per minute of playing on the three videos. Lesson PASS, upload pilot 113/113 / 104/113, offline PASS,
+  upload log and export PASS. Not on his phone.
+- Next: TAKE_BY_TIME (E2) as its own check, which the stretch rule needs.
+
 ## 2026-12-03 [claude] Build 2026-12-02.51: every upload keeps its log; "Export all uploads (one file)"
 - Owner: "all upload logs can get saved and then an export all button with everything you need to make this better".
 - `js/my-songs.js`: the upload's `log` saved in its record (build, switches of the analyzer, The Ear and the player,
