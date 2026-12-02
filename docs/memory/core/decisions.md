@@ -307,6 +307,13 @@ Don't reopen a line without new evidence; if you do, add a new dated line below 
   re-strike is NOT fixed. Judged by the quick check only; the long safety run is owed before others see the app.
   Rejected the same day: putting the bass back for the readers (OCT5): its octave changes split 2 of 4 with the
   witness and it renamed other notes.
+- 2026-12-02: **Fast notes in phone videos: a near pick added when its click holds (FC3, kept, build .33).** Phone
+  videos cut the treble, so the treble detector falls just short at many real strokes (8 of video 12's 13 misses had
+  one detector over its bar and a second within 0.06). FC3 adds such a pick only when C3 (a click read over any 6 ms
+  window near it, so it does not hang on the detectors' late time) is 4.70 dB or more. REJECTED: FASTV (a treble gate:
+  1 of 13 found, the gate unstable), the click read at the written time (10-20 ms late: it kills the finds), a higher
+  bar 6.45 (still failing the per-100 line). The judge's per-100 line was set aside by the lead: on these videos it
+  counts found strokes as harm. Limit: 7 of 13 found on one video; on B&W 20 of 28 other additions called struck.
 - 2026-12-02: **The octave written too low: the tune note added above a low open string (LOW, kept, build .32).**
   The owner reversed his 04:40 word ("human error, I don't expect a fix"): the charts' tune note must be written. The
   sound does not show the tune note renewed at those picks (B13 again), so the rule is the melody's: a low note 10+

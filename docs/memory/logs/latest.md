@@ -7,6 +7,25 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-02 [claude] Build 2026-12-02.33: fast notes in phone videos, added by a near pick with a click (FC3)
+- Owner: fast notes right after the octave ("octave and fast strokes ... everything that actually fixes something").
+  The second builder's FC3 patch (judged on .29, rebased to .31), merged here onto .32 by hand: its
+  added lines byte for byte (the result line also carries .32's `lowAdded`). `js/upload-analyze.js`: `FC3_SOS`,
+  `sosfilt`, `c3At` (C3 ported from the judge's c3.py), `nearPicks` (one detector over its bar, a second within
+  `FC3_NEAR` 0.06 under it); at the end of `analyze`, after LOW: near picks away from every pick and written note, with
+  C3 >= `FC3_BAR` 4.70, are named, witnessed, levelled and flagged as V1R2's additions and ADDED. One switch `FC3_ON`.
+  MERGE ORDER, checked: LOW runs first, then FC3. The other order let FC3's listen-only additions become LOW's
+  neighbours and blocked 2 of LOW's chart moments (Player 1 11.58 and 30.80 s); with LOW first, Player 1 is exactly
+  .32's reading plus FC3's 6 additions, Player 2 exactly .32's (FC3 adds none), video 12 keeps all 8 FC3 additions.
+- Quick judge (the second builder's, by the owner's three lines): video 12, 7 of its 13 proven misses found; Player 1
+  and 2, right notes lost 0, every old note identical, 3 additions where the charts hold nothing; tails 0 added. Its
+  fuller line (7a, additions per 100 written <= 8) failed (video 12 11.3, B&W 12.2) and was set aside by the lead (it
+  counts found strokes as harm). Here: charts 260 -> 282 of 308 against .29 (LOW's 280 + 2 fast notes), lost 0.
+  Tests: lesson (practice loop), upload browser (pilot unchanged at 120 notes, main 96), offline update.
+  NOT read: his 192 plucks, part I short, the Arabic video; his iPhone; his ear on the samples
+  (review folder 2026-12-02-fast-notes-v12).
+- Next: the second builder's QUIET patch if it passes; then the open strings as the key's second evidence.
+
 ## 2026-12-02 [claude] Build 2026-12-02.32: the octave written too low, the tune note added above a low open string (LOW)
 - Owner: "too low needs a fix, it isn't fine, the octave" (the low string written instead of the tune note the charts
   hold; the largest block of missing points). Found first: at those moments the sound shows the low string struck and

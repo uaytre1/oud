@@ -4,7 +4,15 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-02.32 (committed, not pushed; live is .31)
+## Current Build 2026-12-02.33 (committed, not pushed; live is .32)
+- **.33 (fast notes in phone videos, uploads; the second builder's FC3, merged by the first builder)**: where one
+  onset detector heard a stroke and a second came within 0.06 of its bar (the two-of-three rule missed it), a note is
+  ADDED when its click (C3, the 4-10 kHz rise over 6 ms) is 4.70 dB or more; no written note changes. Video 12: 7 of
+  its 13 proven missed strokes found. Charts: no right note lost (with LOW: 260 -> 282 of 308 against .29). `FC3_ON`
+  turns it off. Limits: on the B&W video the proof test calls 20 of its 28 other additions struck; two judge lines sat
+  at their edge; his 192 plucks, part I short and the Arabic video were not read.
+
+## Build 2026-12-02.32 (live)
 - **.32 (the octave written too low, uploads)**: where the player strikes a low open string with the tune, the app
   wrote the low string (sol, la, do low) where the charts hold the tune note. Now a low note sitting 10 or more half
   steps under two practice notes on both sides (within 1 s) gets the tune note added at its time (an octave, or a

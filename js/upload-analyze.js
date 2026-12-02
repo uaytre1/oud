@@ -151,6 +151,62 @@ const V1R2_ON = true;
 // V1R3 (2026-12-02): an extra pick is added only if its pick has a click (clickDb, as F1) of V1R3_CLICK dB or more, read
 // at the note's time as written (the start plus its rounded time: where the second builder's count read it).
 const V1R3_CLICK = 2;
+// FC3 (2026-12-02, fast notes, the second builder): a second source of extra picks, ADDED ONLY like V1R2's: a moment
+// where one onset detector accepted a peak and a second came within FC3_NEAR of its bar (the two-of-three rule missed
+// it), not within 35 ms of a pick, is added when its click by C3 is FC3_BAR dB or more. C3 = the largest rise of the
+// 4-10 kHz level over any 6 ms window starting within 30 ms of the moment, against the quietest 6 ms window starting in
+// the 40 ms before that window (a click that does not hang on where one window starts; count C3: true notes over hiss
+// 0.976 -> 0.997, video 12's 13 missed strokes over the bar 6 -> 13). Read after V1R3's additions; no written note
+// changes. FC3_ON = false: as before.
+const FC3_ON = true, FC3_NEAR = 0.06, FC3_BAR = 4.70;
+const FC3_SOS = [[0.12270262522778112, -0.24540525045556225, 0.12270262522778112, 1.0, -0.2854340502424792, 0.08224603131223177], [1.0, 2.0, 1.0, 1.0, 1.44810888916173, 0.5398127758707263], [1.0, -2.0, 1.0, 1.0, -0.6193060342249346, 0.5443657482643461], [1.0, 2.0, 1.0, 1.0, 1.7467579179530632, 0.8272552974804415]];   // scipy butter(4, [4000, 10000], 'bandpass', fs 22050, sos)
+function sosfilt(sos, x) {   // as scipy.signal.sosfilt (direct form II transposed, zero initial state)
+  let y = Float64Array.from(x);
+  for (const [b0, b1, b2, , a1, a2] of sos) {
+    let z1 = 0, z2 = 0;
+    for (let i = 0; i < y.length; i++) { const v = y[i], o = b0 * v + z1; z1 = b1 * v - a1 * o + z2; z2 = b2 * v - a2 * o; y[i] = o; }
+  }
+  return y;
+}
+function c3At(yb, t, sr = SR) {   // C3, dB (proof/wrong-notes/c2/c3.py, ported as it is)
+  const w6 = Math.floor(0.006 * sr), h = Math.floor(0.0015 * sr), back = Math.floor(0.04 * sr);
+  const lv = (j) => { let s = 0; for (let i = j; i < j + w6; i++) s += (yb[i] || 0) ** 2; return 10 * Math.log10(s / w6 + 1e-20); };
+  let best = -99;
+  for (let j = Math.max(0, Math.floor((t - 0.03) * sr)); j < Math.floor((t + 0.03) * sr); j += h) {
+    let mn = Infinity; for (let k = Math.max(0, j - back); k < j - w6 + 1; k += h) mn = Math.min(mn, lv(k));
+    if (mn < Infinity) best = Math.max(best, lv(j) - mn);
+  }
+  return best;
+}
+function nearPicks(env) {   // moments with one detector over its bar and a second within FC3_NEAR under it (count K's candidates)
+  const ev = [];
+  DETECTORS.forEach(([k, d, lat], di) => {
+    const e = env[k], p = percentile(e, 99) + 1e-9, x = Float64Array.from(e, (v) => v / p), N = x.length, cs = new Float64Array(N + 1);
+    for (let i = 0; i < N; i++) cs[i + 1] = cs[i] + x[i];
+    for (let n = 0; n < N; n++) {
+      let mx = -Infinity; for (let i = Math.max(0, n - 3); i < Math.min(N, n + 3); i++) if (x[i] > mx) mx = x[i];
+      if (x[n] !== mx) continue;
+      const a = Math.max(0, n - 17), b = Math.min(N, n + 5), mg = x[n] - (cs[b] - cs[a]) / (b - a) - Math.fround(d);
+      if (mg >= -FC3_NEAR) ev.push([n / FPS - lat, di, mg]);
+    }
+  });
+  ev.sort((u, v) => u[0] - v[0] || u[1] - v[1]);
+  const used = new Array(ev.length).fill(false), out = [];
+  for (let i = 0; i < ev.length; i++) {
+    if (used[i]) continue;
+    const best = new Map([[ev[i][1], [ev[i][2], i, ev[i][0]]]]);
+    for (let j = i + 1; j < ev.length && ev[j][0] - ev[i][0] <= 0.03; j++) {
+      if (used[j]) continue;
+      const [t2, k2, m2] = ev[j]; if (!best.has(k2) || m2 > best.get(k2)[0]) best.set(k2, [m2, j, t2]);
+    }
+    if (best.size < 2) continue;
+    const ms = [...best.values()].map((v) => v[0]).sort((u, v) => v - u);
+    if (ms[0] < 0) continue;
+    for (const v of best.values()) used[v[1]] = true;
+    out.push(best.has(0) ? best.get(0)[2] : median([...best.values()].map((v) => v[2])));
+  }
+  return out;
+}
 const DETECTORS = [['complex', 0.20, 0.000], ['flux', 0.12, 0.028], ['hf', 0.13, 0.012]];
 function melBank(sr, nfft, nm) {
   const fsp = 200 / 3, mlog = 15, step = Math.log(6.4) / 27;
@@ -891,11 +947,54 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
       at.splice(j + 1, 0, at[j]); W.splice(j + 1, 0, W[j]); levels.splice(j + 1, 0, levels[j]); lowAdded++; j++;
     }
   }
+  // FC3: the near picks, added only, each with C3 >= FC3_BAR (see FC3_ON). Read after V1R2/V1R3: no written note changes.
+  // (Run after LOW, merged in .33: LOW reads the notes as it was judged on, and adds no new times, so FC3's candidates
+  // are the same; the other order let FC3's listen-only additions block 2 of LOW's chart moments.)
+  let addedFC3 = 0;
+  if (FC3_ON && notes.length) {
+    const base = first + rebase, last = at[at.length - 1];
+    const ex2 = nearPicks(env).filter((e) => e >= base && e <= last + 1 && !ts0.some((q) => Math.abs(q - e) < 0.035) && !at.some((q) => Math.abs(q - e) < 0.035));
+    if (ex2.length) {
+      const yb = sosfilt(FC3_SOS, y);
+      const keep = ex2.filter((e) => c3At(yb, e) >= FC3_BAR);
+      if (keep.length) {
+        const comb = [...new Set([...ts0, ...at, ...keep])].sort((u, v) => u - v), S2 = templateScores(y, comb, km, off), wp2 = windowPitch(track, comb);
+        let cand = keep.map((e) => { const nm = nameAt(comb, S2, wp2, comb.indexOf(e)); return { t: e, key: keyOf(nm.midi) }; }).filter((c) => c.key);
+        cand = cand.filter((c) => !at.some((q, j) => Math.abs(q - c.t) < 0.035 || (Math.abs(q - c.t) < 0.05 && notes[j][1] === c.key)));
+        cand = cand.filter((c, n) => !cand.some((o, m) => m < n && Math.abs(o.t - c.t) < 0.05 && o.key === c.key));
+        if (cand.length) {
+          const all = [...at.map((q, j) => ({ t: q, key: notes[j][1], neu: false })), ...cand.map((c) => ({ t: c.t, key: c.key, neu: true }))].sort((u, v) => u.t - v.t);
+          const wnA = all.map((d, i) => ({ t: d.t, g: i + 1 < all.length ? all[i + 1].t - d.t : 0.3, key: d.key, midi: appKeys[d.key].midi }));
+          wnA.forEach((n, i) => { const c = new Map(); wnA.forEach((m, j) => { if (j !== i) c.set(m.key, m.midi); }); n.cand = [...c].map(([key, midi]) => ({ key, midi })).sort((a, b) => a.midi - b.midi || (a.key < b.key ? -1 : 1)); });
+          const WA = witnesses(A, wnA);
+          const midLive = median(at.map((q, j) => levelAfter(y, q, m2hz(appKeys[notes[j][1]].midi + off))));
+          all.forEach((d, i) => {
+            if (!d.neu) return;
+            let key = d.key; const w = WA[i], g = wnA[i].g;
+            if (appKeys[key].midi < 50 && keyOf(appKeys[key].midi + 12)) {
+              const f0 = m2hz(appKeys[key].midi + off), r = (k) => A.rise(k * f0, d.t, g), even = (r(2) + r(4)) / 2;
+              const up = OCT3_LIFT && even >= 3 ? (r(3) + r(5)) / 2 < even - 6 : Math.max(r(1), r(3)) < 5;
+              if (up) key = keyOf(appKeys[key].midi + 12);
+            }
+            const pos = at.findIndex((q) => q > d.t), k = pos < 0 ? at.length : pos;
+            if ((k > 0 && Math.abs(at[k - 1] - d.t) < 0.05 && notes[k - 1][1] === key) || (k < at.length && Math.abs(at[k] - d.t) < 0.05 && notes[k][1] === key)) return;
+            const sure = !!(same(w.sieve, key) && same(w.pyin, key) && w.rise != null && w.rise >= 5);
+            let ok = sure || (F1_ON && !!same(w.sieve, key) && (clickDb(y, d.t) ?? -99) >= F1_CLICK);
+            if (ok && appKeys[key].midi < 41) ok = false;
+            let p = k - 1; while (p >= 0 && notes[p][3] === 'g') p--;
+            const flag = ok && p >= 0 && notes[p][1] === key ? 'r' : ok ? '' : 'g', ln = k > 0 ? notes[k - 1][2] : notes[0][2], tt = Math.round((d.t - base) * 1000) / 1000;
+            const lv = Math.round(10 * Math.max(-12, Math.min(8, levelAfter(y, d.t, m2hz(appKeys[key].midi + off)) - midLive))) / 10;
+            notes.splice(k, 0, flag ? [tt, key, ln, flag] : [tt, key, ln]); at.splice(k, 0, d.t); W.splice(k, 0, w); levels.splice(k, 0, lv); addedFC3++;
+          });
+        }
+      }
+    }
+  }
   progress(1, 'Done');
   return {
     notes, levels, start: Math.round((first + rebase) * 1000) / 1000, offset: off, maqam: `${win.fam} on ${SOLFA[win.tonic]}`, shift, keyQuick: T.quick, keyWritten,
     maqamFamily: win.fam, tonic: SOLFA[win.tonic], fits: fits.slice(0, 4).map((f) => [`${f.fam} on ${SOLFA[f.tonic]}`, +f.cost.toFixed(3)]),
-    votes: names.map((n) => n.who), crepeFrames: ccache.size, picks: ts.length, merged, dropped: ts.length - D.length, droppedAt, lifted, touches, lowAdded, added, byNeighbours, bassBalance: Math.round(bass * 10) / 10, confirmed, lowHeardOnly: low, witnesses: W, end: notes[notes.length - 1][0] + 1,
+    votes: names.map((n) => n.who), crepeFrames: ccache.size, picks: ts.length, merged, dropped: ts.length - D.length, droppedAt, lifted, touches, lowAdded, added, addedFC3, byNeighbours, bassBalance: Math.round(bass * 10) / 10, confirmed, lowHeardOnly: low, witnesses: W, end: notes[notes.length - 1][0] + 1,
     seconds: (Date.now() - t0) / 1000,
   };
 }
