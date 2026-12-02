@@ -132,6 +132,10 @@ const RESTRIKE_ON = false, RS_WINDOW = 1.0, RS_RING = 20;   // OFF since .43: Th
 // off, then keep both): RESTRIKE's moves are no longer made here; each goes out as an `earRename` candidate {t, from, to}
 // and the page makes it only if The Ear's 2 seconds around it rise (js/ear.js, the-ear.md E4). EAR_RENAME = false: none.
 const EAR_RENAME = true, READER_RENAME = true;   // READER_RENAME: the readers' other name as a RENAME source (THE SUGGESTER)
+// WITNESS_RENAME (2026-12-03, as the Mac's RENAME pass, proof/join join_rename.py): the other name comes from the Three
+// Witnesses' sieve and pyin keys on each written note (the first that is 0.3-2.3 half steps away), not the vote readers'
+// pitches alone (both are proposed; on Player 1 the readers never proposed 26.62 s la -> si, the Mac's second right rename)
+const WITNESS_RENAME = true;
 // KEY (2026-12-02, the owner's upload of Player 1's original video, the oud tuned UP 3 half steps): readings that sound
 // the same (a maqam on tonic T at tuning d, and on T + k at d - k) differ only in where the app's key list has gaps:
 // a pick named on a scale note the app has no key for is dropped. The usual-key reading below never reads an oud tuned
@@ -1211,14 +1215,22 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
   // THE SUGGESTER, RENAME from the readers (2026-12-02, the second builder's RENAME pass on both charts, 0 wrong renames):
   // a written note whose sieve or pyin names another key 0.3-2.3 half steps away is proposed under that other name
   const readerRenames = [];
-  if (EAR_RENAME && READER_RENAME) {
+  if (EAR_RENAME && READER_RENAME && WITNESS_RENAME && W.length === notes.length) {
+    notes.forEach((n, k) => {
+      const w = W[k]; if (!w || !n[1] || !appKeys[n[1]]) return;
+      for (const o of [w.sieve, w.pyin]) {
+        if (o && o !== n[1] && appKeys[o]) { const d = Math.abs(appKeys[o].midi - appKeys[n[1]].midi); if (d > 0.3 && d <= 2.3) { readerRenames.push({ at: at[k], from: n[1], to: o, source: 'WITNESS' }); break; } }
+      }
+    });
+  }
+  if (EAR_RENAME && READER_RENAME) {   // the readers' other names too (a name the witnesses already proposed is not proposed twice)
     notes.forEach((n, k) => {
       const i = ts.indexOf(at[k]); if (i < 0 || !names[i].who) return;
       const m = appKeys[n[1]].midi, seen = new Set();
       for (const src of ['sieve', 'pyin']) {
         const v = names[i].who[src]; if (v == null) continue;
         const d = Math.abs(v - m), key = keyOf(v);
-        if (d >= 0.3 && d <= 2.3 && key && key !== n[1] && !seen.has(key)) { seen.add(key); readerRenames.push({ at: at[k], from: n[1], to: key, source: 'READERS-' + src }); }
+        if (d >= 0.3 && d <= 2.3 && key && key !== n[1] && !seen.has(key) && !readerRenames.some((c) => c.at === at[k] && c.to === key)) { seen.add(key); readerRenames.push({ at: at[k], from: n[1], to: key, source: 'READERS-' + src }); }
       }
     });
   }

@@ -35,7 +35,9 @@ standards if needed".
   verdict on one real missed note (19.81 s la: +1.4 -> -0.2), so it needs its own check (E6) before it goes on.
 - **E3.** The render is played at the recording's own pitch (the tuning the app read). Otherwise a recording tuned high
   or low reads melody 0 and The Ear is deaf to pitch there. In the app since build 2026-12-02.42 (`js/ear.js`).
-- **E4.** A change The Ear judges is scored on the 2 seconds around it, and kept only if that score rises.
+- **E4.** A change The Ear judges is scored on the 2 seconds around it (cut at the recording's start), and kept only if
+  that score rises by more than `EAR_MARGIN` (1 since build 2026-12-02.47, set on Players 1 and 2; the exam's wobble
+  margin replaces it).
 - **E5.** A fix that changes how playing sounds is kept only if the clip's rating does not fall; stretches are compared
   only within 2 seconds of a changed note.
 - **E6.** The Ear was checked against the owner's own ear on video 12 (it agreed) and against the charts on Player 1 (the

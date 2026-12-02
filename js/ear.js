@@ -23,6 +23,10 @@ export const EAR_WHOLE = true;
 // not its start 0.1 s (the plucks' attacks come 5-9 ms in; rhythm at 5.29 s 81 -> 89). Checked on the Mac's own renders:
 // rhythm and loudness equal to 0.1; melody (FFT chroma for the Mac's constant-Q) within a few points.
 export const EAR_MAC = true;
+// EAR_MARGIN (2026-12-03): The Ear Pass makes a change only if the 2 s rating rises by more than this. On Player 1 the
+// rises under 1 were one wrong rename (34.51 fa -> mi, +0.7; the chart says fa) and one with no chart note (37.14, +0.2);
+// every change the charts call right rose by 1.4 or more. Set on Players 1 and 2 only: the exam's wobble margin replaces it.
+export const EAR_MARGIN = 1.0;
 const lift = (r) => (EAR_MAC ? 0 : r.offset || 0);
 function attackAt(x) {   // samples.py attack(): the render's first attack, in samples
   if (!EAR_MAC) return Math.round(0.1 * SR);
@@ -221,10 +225,13 @@ export async function earPass(r, y, NOTES, render, onStep = () => {}) {
   const C = (r.suggestions || []).slice().sort((a, b) => a.t - b.t);
   if (!C.length) return [];
   const objs = (list) => list.map((q, i) => ({ t: q.t, dur: Math.max(0.05, (i + 1 < list.length ? list[i + 1].t : q.t + 0.5) - q.t), midi: NOTES[q.key].midi + lift(r), string: NOTES[q.key].string, gain: 0.9 }));
+  // the window: T - 1 .. T + 1 s, cut at the recording's start as the Mac's (EAR_MAC; before, a change in its first second
+  // was rated on a window padded with silence: Player 2 at 0.17 s)
+  const lowOf = (T) => (EAR_MAC ? Math.max(0, T - 1) : T - 1), lenOf = (T) => Math.round((T + 1 - lowOf(T)) * SR);
   const windowOf = async (list, T) => {
-    const sel = list.filter((q) => (EAR_WHOLE || q.t >= T - 6) && q.t <= T + (EAR_WHOLE ? 1.2 : 1)), out = new Float32Array(2 * SR);
+    const sel = list.filter((q) => (EAR_WHOLE || q.t >= T - 6) && q.t <= T + (EAR_WHOLE ? 1.2 : 1)), out = new Float32Array(lenOf(T));
     if (!sel.length) return out;
-    const buf = await render(objs(sel)), x = buf.getChannelData(0), off = Math.round((T - 1 - sel[0].t) * SR) + attackAt(x);
+    const buf = await render(objs(sel)), x = buf.getChannelData(0), off = Math.round((lowOf(T) - sel[0].t) * SR) + attackAt(x);
     for (let i = 0; i < out.length; i++) { const j = off + i; if (j >= 0 && j < x.length) out[i] = x[j]; }
     return out;
   };
@@ -238,11 +245,11 @@ export async function earPass(r, y, NOTES, render, onStep = () => {}) {
     else if (c.kind === 'RENAME' && NOTES[c.to] && (k = at(c.from)) >= 0) after = rows.map((q, n) => (n === k ? { t: q.t, key: c.to } : q));
     else if (c.kind === 'REMOVE' && (k = at(c.key)) >= 0) after = rows.filter((_, n) => n !== k);
     if (!after) continue;
-    const i0 = Math.round((T - 1) * SR), o = new Float32Array(2 * SR);
+    const i0 = Math.round(lowOf(T) * SR), o = new Float32Array(lenOf(T));
     for (let q = 0; q < o.length; q++) { const j = i0 + q; if (j >= 0 && j < y.length) o[q] = y[j]; }
     const a = rate(o, await windowOf(rows, T), 1.0, r.offset).rating, b = rate(o, await windowOf(after, T), 1.0, r.offset).rating;
     c.before = Math.round(a * 10) / 10; c.after = Math.round(b * 10) / 10;
-    if (!(b > a)) continue;
+    if (!(b > a + EAR_MARGIN)) continue;
     if (c.kind === 'ADD') { let p = r.notes.findIndex((n) => n[0] > c.t); if (p < 0) p = r.notes.length; r.notes.splice(p, 0, c.note); if (r.levels) r.levels.splice(p, 0, c.level); }
     else if (c.kind === 'RENAME') r.notes[k][1] = c.to;
     else { r.notes.splice(k, 1); if (r.levels) r.levels.splice(k, 1); }

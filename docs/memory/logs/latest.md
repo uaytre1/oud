@@ -7,6 +7,25 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-03 [claude] Build 2026-12-02.47: rename candidates from the witnesses; a keep margin of 1 (WITNESS_RENAME, EAR_MARGIN)
+- Lead: the app keeps and refuses what the Mac does on Player 1 (MISSp1, RENp1). After .46 the Ear agreed; the
+  candidates did not: the app took the other name from the vote readers' pitches, the Mac from the Three Witnesses'
+  sieve and pyin keys (the first 0.3-2.3 half steps away). `WITNESS_RENAME` in `js/upload-analyze.js` (Suggester
+  section): the Mac's rule, which reproduces its 7 Player 1 candidates exactly and its 3 on Player 2; the readers' other
+  names are still proposed beside them (Player 1 28.32 doL -> siL, a reader's, is kept). In `js/ear.js`
+  (earPass only): the 2 s window cut at the recording's start as on the Mac (Player 2 at 0.17 s was padded with
+  silence), and `EAR_MARGIN` = 1: by the charts the only rise under 1 that was a real note was none; 34.51 fa -> mi
+  (+0.7) was wrong.
+- Tested (`tools/lab/ear_check.cjs` on fresh readings, scored by the charts with the second builder's wide test):
+  right notes after The Ear Pass, Player 1 + 2: .46 289 of 308 (188 + 101), .47 290 (189 + 101), no wrong change on
+  either. Player 1 kept 11.44 sol, 14.78 fa, 19.81 la, 26.62 la -> si, 28.32 doL -> siL; 17.41 la -> sol (right) refused: the added 14.78 fa
+  changes its context (42.5 -> 31.8; alone on the Mac's base it rises 42.5 -> 44.0). Player 2: 3 candidates = the Mac's,
+  kept 20.24 faH -> miNH only, as the Mac. Without the margin Player 1 also kept 34.51 (wrong) and 37.14. Margin set on
+  these two players only. Practice and offline PASS; the upload pilot 113/113 starts, pitch 105 -> 103 of 113 against the old Mac pilot notes
+  (20.06 faH -> miNH made, as the Mac's pass makes it; 19.73 reLL -> doLL now refused at +0.4); its chart: unchanged.
+  Cost: about 38 s per minute of playing on Player 1 (was 31). Not on his phone.
+- Next: the exam's wobble margin replaces EAR_MARGIN; E2 (repeatable takes) may give 17.41 back.
+
 ## 2026-12-03 [claude] Build 2026-12-02.46: the app's Ear made equal to the Mac's (EAR_WHOLE, EAR_MAC)
 - Lead: make `js/ear.js` keep and refuse the same changes as the Mac's Ear on Player 1 (the second builder's MISS and
   RENAME runs). Found by rating the Mac's own renders with the app's rate(): rhythm and loudness agree to 0.1, melody

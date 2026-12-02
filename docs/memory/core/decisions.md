@@ -203,6 +203,9 @@ Don't reopen a line without new evidence; if you do, add a new dated line below 
 - 2026-11-21: **Upload-a-video-to-make-a-song is deferred** (owner: "later, not now"). Plan in `TODO.md`.
 
 ## Listening and judging
+- 2026-12-03: The Ear Pass keeps a change only if it rises by more than 1 (build .47, `EAR_MARGIN`); rename candidates
+  come from the Three Witnesses (`WITNESS_RENAME`). REJECTED: any rise (34.51 fa -> mi at +0.7 was a wrong rename on
+  Player 1); the vote readers' pitches as rename candidates (they missed 26.62 la -> si, a right rename).
 - 2026-12-03: The Ear in the app renders as the Mac's does (build .46, `EAR_WHOLE`, `EAR_MAC` in `js/ear.js`): all notes
   from the song's start, at the written pitch, the recording's chroma rolled by its tuning, the render's first attack on
   the first note. REJECTED: rendering the notes at midi + tuning (E3 as in .42): it changed the player's own sound
