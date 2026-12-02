@@ -19,15 +19,14 @@ const [readingFile, f32File] = process.argv.slice(2);
     const rend = (notes, spans) => renderPlucks(notes, 1, { sr: 22050, spans });
     await E.earPass(r, y, NOTES, (n) => rend(n));
     const t0 = performance.now(), changed = await E.earTrem(r, y, NOTES, rend), secs = (performance.now() - t0) / 1000;
-    // the whole clip, every note, at the recording's pitch; before = spans as written, after = the chosen ways
-    const notes = r.notes.map((n, i) => ({ t: r.start + n[0], dur: Math.max(0.05, (i + 1 < r.notes.length ? r.notes[i + 1][0] : n[0] + 0.5) - n[0]), midi: NOTES[n[1]].midi + (r.offset || 0), string: NOTES[n[1]].string, gain: 0.9 }));
-    const spans = (r.tremolo || []).filter((sp) => sp.way).map((sp) => ({ ...sp, t0: sp.t0 + r.start, t1: sp.t1 + r.start, midi: sp.midi + (r.offset || 0), start: sp.start != null ? sp.start + r.start : undefined, times: sp.times ? sp.times.map((t) => t + r.start) : undefined }));
-    const whole = async (sp) => { const x = (await rend(notes, sp)).getChannelData(0), off = Math.round((0 - notes[0].t + 0.1) * 22050), c = new Float32Array(y.length); for (let i = 0; i < c.length; i++) { const j = off + i; if (j >= 0 && j < x.length) c[i] = x[j]; } return E.rate(y, c, 2.5); };
-    const before = await whole(null), after = await whole(spans);
-    return { changed, secs, spans: (r.tremolo || []).map((sp) => ({ t: +(r.start + sp.t0).toFixed(2), midi: sp.midi, count: sp.count, asWritten: sp.asWritten, way: sp.way ? `${sp.way.mode}${sp.way.gains ? '+loudness' : ''}${sp.way.keepFirst ? '+first as written' : ''}` : 'as written', wayRating: sp.wayRating })), before, after };
+    const ev = (T) => { if (!T || T.length < 3) return null; const d = T.slice(1).map((t, k) => t - T[k]), m = d.reduce((a, b) => a + b, 0) / d.length; return Math.sqrt(d.reduce((a, b) => a + (b - m) ** 2, 0) / d.length) / m; };
+    return { changed, secs, whole: r.tremWhole, spans: (r.tremolo || []).map((sp) => ({ t: +(r.start + sp.t0).toFixed(2), len: +(sp.t1 - sp.t0).toFixed(2), key: sp.key, count: sp.count, rate: sp.rate, uneven: ev(sp.times),
+      way: sp.way ? `${sp.way.mode}${sp.way.gains ? '+loudness' : ''}${sp.way.keepFirst ? '+first' : ''}` : 'as written', wayRating: sp.wayRating ?? sp.asWritten, ratings: sp.ratings || {} })) };
   }, [readingFile, f32File]);
-  for (const s of out.spans) console.log(`span ${s.t} s midi ${s.midi} (${s.count} strokes): ${s.way}${s.wayRating != null ? ` (${s.asWritten} -> ${s.wayRating})` : ''}`);
-  const f = (x) => `${x.rating.toFixed(1)} (rhythm ${x.rhythm.toFixed(1)}, melody ${x.melody.toFixed(1)}, loudness ${x.loudness.toFixed(1)})`;
-  console.log(`spans changed ${out.changed} of ${out.spans.length} (${out.secs.toFixed(1)} s); WHOLE CLIP before ${f(out.before)} after ${f(out.after)}`);
+  const R = out.spans.filter((s) => s.ratings && s.ratings['as written'] != null), avg = (f) => { const v = R.map(f).filter((x) => x != null); return v.length ? (v.reduce((a, b) => a + b, 0) / v.length).toFixed(1) : '-'; };
+  const top = (s, re) => { const v = Object.entries(s.ratings).filter(([k]) => re.test(k)).map(([, x]) => x); return v.length ? Math.max(...v) : null; };
+  for (const s of out.spans) console.log(`span ${s.t} s ${s.key} ${s.len} s, ${s.count ?? '-'} strokes at ${s.rate}/s, ${s.uneven == null ? 'evenness -' : (s.uneven < 0.15 ? 'even' : 'uneven') + ' (' + s.uneven.toFixed(2) + ')'}: chose ${s.way} ${s.wayRating} | as written ${s.ratings['as written'] ?? '-'}, own ${s.ratings['own+loudness'] ?? '-'}, ceiling (times+loudness) ${s.ratings['times+loudness'] ?? '-'}, best grid ${top(s, /^grid/) ?? '-'}`);
+  console.log(`SPAN AVERAGE (${R.length} spans, each its own 3 s): chosen ${avg((s) => s.wayRating)}, as written ${avg((s) => s.ratings['as written'])}, own ${avg((s) => s.ratings['own+loudness'])}, ceiling ${avg((s) => s.ratings['times+loudness'])}, best of all ${avg((s) => Math.max(...Object.values(s.ratings)))}`);
+  console.log(`WHOLE CLIP ${JSON.stringify(out.whole)}; ${out.secs.toFixed(1)} s`);
   await b.close(); server.close();
 })().catch((e) => { console.error(e); process.exit(1); });

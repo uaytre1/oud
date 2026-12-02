@@ -7,6 +7,27 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-03 [claude] Build 2026-12-02.50: the owner's tremolo recipe as the default way (TREM_OWN); span scores reported
+- Owner (via the lead): "detect each note and judge if it's a tremolo and play it at the same rate, exactly note by note
+  timing, but tremolo style"; "Get at least 85 on tremolo"; "some are fast, some are slower, some are even and some
+  aren't". Lead: "×2" without "tremolo".
+- `js/plucks.js` (oud sound section, tremoloNotes): mode 'own': the written notes in the span plus the counted strokes no
+  written note stands on, each at its own time, all alternating, gains at the recording's loudness per stroke.
+  `js/ear.js` (earTrem): 'own' with loudness is every span's default; 'own' at one strength and the 8 earlier ways are
+  tried; each way's rating saved on the span (`ratings`); E5 now against every span played 'own'. `js/library.js`:
+  xLabel "tremolo" from 3 strokes. `tools/lab/trem_check.cjs` reports each span (rate, even or not, chosen way, ratings)
+  and the averages.
+- Measured (`trem_check.cjs`, each span's own 3 s, averaged; whole clip in brackets), video 12 (9 spans) / Arabic
+  video (25): as written 54.0 / 43.4 (76.7 / 62.6); the recipe 54.0 / 43.7 (75.4 / 62.0); the recording's own counted
+  strokes at their loudness (the lead's ceiling) 53.3 / 43.8; chosen 56.6 / 46.3 (75.5 / 71.0); best of all ways 56.7 /
+  46.4. With the recipe off (as .49) chosen 56.2 / 46.3. So the recipe is neutral by The Ear (the whole-clip falls,
+  1.3 and 0.6, are under its noise of 2); 85 on the stretches is out of reach of every way on this measure. The Ear picks
+  the even grid more on even spans and the counted times or the recipe on uneven ones (video 12: the two uneven fast
+  spans chose 'times' and 'own'). One Arabic span (55.41 s, "1 stroke at 22/s", 2.1 s long) is a span-finder error.
+- Tests: tremolo display PASS ("×2" for two strokes), In time unit PASS, practice PASS, small fixes ALL PASS, offline
+  PASS, upload pilot 113/113 starts, 104/113 pitch, its song saved with 10 of 11 spans 'own'. Not heard by the owner.
+- Next: EAR_POOL on (its PASS line has landed); the span finder (the 22/s span; slower spans down to 4/s).
+
 ## 2026-12-03 [claude] Build 2026-12-02.49: In time judges a tremolo by its note sounding through its stretch (TREM_ALONG)
 - Owner (via the lead): "In time judges the note sounding through its stretch".
 - `js/analyze.js` (analyzeTake, after the note pairing): a written stroke of a tremolo after its first (`tremSpan`, from

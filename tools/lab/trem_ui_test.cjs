@@ -33,7 +33,7 @@ let fails = 0; const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL '
           split: pass.tremolo.map((sp, k) => groups.filter((x) => x.tremSpan === k + 1).length) };
       }, song);
       console.log(`spans ${g.spans}; tremolo groups ${g.trem.length}: ` + g.trem.map((x) => `${x.t.toFixed(2)} ${x.key} ${x.label}`).join('; '));
-      check(g.trem.length > 0 && g.trem.every((x) => x.label === `×${x.count} tremolo`), 'tremolo groups labelled "×N tremolo"');
+      check(g.trem.length > 0 && g.trem.every((x) => x.label === (x.count > 2 ? `×${x.count} tremolo` : `×${x.count}`)), 'tremolo groups labelled "×N tremolo" from 3 strokes, "×2" for two');
       check(g.split.every((n) => n <= 1), "each span's strokes of its note in one group (groups per span: " + g.split.join(',') + ')');
     }
     await page.goto(url + '#/songs'); await page.reload(); await page.waitForTimeout(900);
@@ -45,7 +45,8 @@ let fails = 0; const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL '
     await page.evaluate(() => { location.hash = '#/lesson/1/slow'; }); await page.waitForTimeout(1200);
     await page.screenshot({ path: path.join(shots, `slowly-${scheme}.png`) });
     const chips = await page.$$eval('.x', (a) => a.map((e) => e.textContent).filter((t) => /tremolo/.test(t)));
-    check(chips.length > 0 || scheme === 'dark', `Slowly's note strip shows "×N tremolo" (${chips.join(', ')})`);
+    const allX = await page.$$eval('.x', (a) => a.map((e) => e.textContent));
+    check(!allX.includes('×2 tremolo'), `Slowly's strip: no "×2 tremolo" (${allX.slice(0, 6).join(', ')})`);
     check(!errors.length, `no page errors (${scheme})` + (errors.length ? ': ' + errors.slice(0, 2).join(' | ') : ''));
     await ctx.close();
   }

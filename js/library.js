@@ -128,7 +128,7 @@ export function linesOf(notes) {
 
 // Group a note with the repeated picks that follow it: فا فا فا فا -> one group of 4; a tremolo's strokes -> one group
 // (TREM_GROUP), shown as "×N tremolo" (xLabel).
-export const xLabel = (g) => `×${g.count}${g.tremSpan && g.count > 1 ? ' tremolo' : ''}`;
+export const xLabel = (g) => `×${g.count}${g.tremSpan && g.count > 2 ? ' tremolo' : ''}`;   // two strokes are just "×2" (lead, 2026-12-03)
 export function groupsOf(notes) {
   const g = [];
   for (const n of notes) {

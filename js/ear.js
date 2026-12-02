@@ -27,6 +27,7 @@ export const EAR_MAC = true;
 // rises under 1 were one wrong rename (34.51 fa -> mi, +0.7; the chart says fa) and one with no chart note (37.14, +0.2);
 // every change the charts call right rose by 1.4 or more. Set on Players 1 and 2 only: the exam's wobble margin replaces it.
 export const EAR_MARGIN = 1.0;
+export const TREM_OWN = true;
 const lift = (r) => (EAR_MAC ? 0 : r.offset || 0);
 function attackAt(x) {   // samples.py attack(): the render's first attack, in samples
   if (!EAR_MAC) return Math.round(0.1 * SR);
@@ -272,8 +273,13 @@ export async function earTrem(r, y, NOTES, render, onStep = () => {}) {
   const objs = (list) => list.map((q, i) => ({ t: q.t, dur: Math.max(0.05, (i + 1 < list.length ? list[i + 1].t : q.t + 0.5) - q.t), midi: NOTES[q.key].midi + lift(r), string: NOTES[q.key].string, gain: 0.9 }));
   const abs = (sp, way) => ({ ...sp, way, t0: sp.t0 + r.start, t1: sp.t1 + r.start, midi: sp.midi + lift(r),
     start: sp.start != null ? sp.start + r.start : undefined, times: sp.times ? sp.times.map((t) => t + r.start) : undefined });
-  const WAYS = [];
+  // TREM_OWN (2026-12-03, the owner's recipe; js/plucks.js mode 'own'): each stroke at its own time, tremolo style, at the
+  // recording's loudness: the DEFAULT way of every span, in place of "as written"; the 8 other ways (and 'own' at one
+  // strength) replace it only when The Ear rates them higher. Every way's rating is kept on the span (sp.ratings).
+  const OWN = { mode: 'own', gains: true, keepFirst: false };
+  const WAYS = TREM_OWN ? [{ mode: 'own', gains: false, keepFirst: false }] : [];
   for (const mode of ['times', 'grid']) for (const gains of [false, true]) for (const keepFirst of [false, true]) WAYS.push({ mode, gains, keepFirst });
+  const nameOf = (w) => (w ? `${w.mode}${w.gains ? '+loudness' : ''}${w.keepFirst ? '+first' : ''}` : 'as written');
   for (let i = 0; i < S.length; i++) {
     onStep(i / S.length);
     const sp = S[i]; delete sp.way;
@@ -289,12 +295,15 @@ export async function earTrem(r, y, NOTES, render, onStep = () => {}) {
       for (let q = 0; q < n; q++) { const j = off + q; if (j >= 0 && j < x.length) c[q] = x[j]; }
       return rate(o, c, (b - a) / 2, r.offset).rating;
     };
-    let best = await win(null), bestWay = null; sp.asWritten = Math.round(best * 10) / 10;
+    const r1 = (v) => Math.round(v * 10) / 10, aw = await win(null);
+    sp.asWritten = r1(aw); sp.ratings = { 'as written': r1(aw) };
+    let best = aw, bestWay = null;
+    if (TREM_OWN) { best = await win(OWN); bestWay = OWN; sp.ratings[nameOf(OWN)] = r1(best); }
     for (const way of WAYS) {
-      if (way.mode === 'times' && !(sp.times && sp.times.length)) continue;
-      const v = await win(way); if (v > best) { best = v; bestWay = way; }
+      if ((way.mode === 'times' || way.mode === 'own') && !(sp.times && sp.times.length)) continue;
+      const v = await win(way); sp.ratings[nameOf(way)] = r1(v); if (v > best) { best = v; bestWay = way; }
     }
-    if (bestWay) { sp.way = bestWay; sp.wayRating = Math.round(best * 10) / 10; changed++; }
+    if (bestWay) { sp.way = bestWay; sp.wayRating = r1(best); changed++; }
   }
   // E5: the whole clip must not fall. Rated with every chosen way against none; while it falls, the way that gained least
   // goes back to as written.
@@ -304,7 +313,16 @@ export async function earTrem(r, y, NOTES, render, onStep = () => {}) {
     for (let q = 0; q < c.length; q++) { const j = off + q; if (j >= 0 && j < x.length) c[q] = x[j]; }
     return rate(y, c, 2.5, r.offset).rating;
   };
-  if (changed && all.length) {
+  if (all.length && TREM_OWN) {   // E5 against the default: the other ways may not make the clip fall below every span played 'own'
+    const own = nameOf(OWN), live = () => S.filter((q) => q.way).map((q) => abs(q, q.way));
+    const base = await whole(S.filter((q) => q.times && q.times.length).map((q) => abs(q, OWN))), none = await whole(null);
+    const back = (q) => { if (q.times && q.times.length) { q.way = OWN; q.wayRating = q.ratings[own]; } else { delete q.way; delete q.wayRating; } };
+    const gainOf = (q) => q.wayRating - (q.times && q.times.length ? q.ratings[own] : q.asWritten);
+    const chosen = S.filter((q) => q.way && nameOf(q.way) !== own).sort((u, v) => gainOf(u) - gainOf(v));
+    let now = await whole(live());
+    while (chosen.length && now < base) { back(chosen.shift()); now = await whole(live()); }
+    r.tremWhole = { asWritten: Math.round(none * 10) / 10, own: Math.round(base * 10) / 10, chosen: Math.round(now * 10) / 10 };
+  } else if (changed && all.length) {
     const base = await whole(null);
     let chosen = S.filter((q) => q.way).sort((u, v) => (u.wayRating - u.asWritten) - (v.wayRating - v.asWritten));
     while (chosen.length && (await whole(chosen.map((q) => abs(q, q.way)))) < base) { const q = chosen.shift(); delete q.way; changed--; }

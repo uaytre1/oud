@@ -152,6 +152,11 @@ const STD_RING = true, ALT_GAP = 0.18, DIP_TO = 10 ** (-9 / 20), DIP_IN = 0.015,
 // measured rate), gains (each stroke at the recording's own loudness), keepFirst (the first written stroke kept as
 // written). Inside every way the Ring rule holds (a stroke cuts the last stroke of its own direction; they alternate).
 // A span without a way plays as written. TREM_PLAY = false: every span as written.
+// Mode 'own' (TREM_OWN, 2026-12-03, the owner's recipe: "detect each note and judge if it's a tremolo and play it at the
+// same rate, exactly note by note timing, but tremolo style"): every stroke at ITS OWN time, the written notes in the span
+// plus the counted strokes no written note stands on (within 40 ms), strictly down, up, down, up whatever the gap (each
+// cutting the last stroke of its own direction, the other ringing on), with gains each at the recording's loudness for
+// that stroke. Nothing is moved onto a grid.
 const TREM_PLAY = true;
 export function tremoloNotes(notes, spans) {
   if (!TREM_PLAY || !spans || !spans.length) return notes;
@@ -163,6 +168,13 @@ export function tremoloNotes(notes, spans) {
     const k = Math.max(1, sp.count || Math.floor((sp.t1 - sp.t0) * sp.rate + 0.5) + 1), t0 = sp.start ?? sp.t0;
     const times = w.mode === 'times' && sp.times && sp.times.length ? sp.times : Array.from({ length: k }, (_, i) => t0 + i / sp.rate);
     const g = first.gain ?? 0.9, gain = (i) => (w.gains && sp.gains && sp.gains[i] != null ? g * sp.gains[i] : g);
+    if (w.mode === 'own') {
+      const T = sp.times || [], at = (t) => T.findIndex((u) => Math.abs(u - t) < 0.04);
+      out = out.filter((n) => !inSpan(n));
+      mine.forEach((n) => { const i = at(n.t); out.push({ ...n, gain: i >= 0 && w.gains && sp.gains && sp.gains[i] != null ? gain(i) : n.gain, trem: true }); });
+      T.forEach((t, i) => { if (!mine.some((n) => Math.abs(n.t - t) < 0.04)) out.push({ ...first, t, dur: 1 / (sp.rate || 8), gain: gain(i), trem: true }); });
+      continue;
+    }
     out = out.filter((n) => !inSpan(n));
     if (w.keepFirst) out.push(first);
     times.forEach((t, i) => { if (!(w.keepFirst && Math.abs(t - first.t) < 0.04)) out.push({ ...first, t, dur: 1 / sp.rate, gain: gain(i), trem: true }); });

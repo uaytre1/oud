@@ -4,7 +4,12 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-02.49 (committed, not pushed; live is .45)
+## Current Build 2026-12-02.50 (committed, not pushed; live is .49)
+- **.50 (the owner's tremolo recipe is the default way)**: inside a tremolo span every stroke at its own time (the
+  written notes plus the counted strokes), strictly down-up, each at the recording's loudness (`TREM_OWN`, mode 'own' in
+  `js/plucks.js`); The Ear plays another way only where it rates one higher. "×2" without the word tremolo.
+  By The Ear (each tremolo's own 3 s, averaged): the recipe equals as written (video 12 54.0 / 54.0, Arabic 43.7 /
+  43.4); the chosen ways 56.6 / 46.3. 85 is not reachable on this measure: the best of all ways averages 57 / 46.
 - **.49 (In time takes a tremolo as its note sounding)**: a tremolo's later written strokes count as played (and on
   time) when its note is heard inside the tremolo's stretch; a wrong or silent stretch still counts missed.
   `TREM_ALONG` in `js/analyze.js`.
