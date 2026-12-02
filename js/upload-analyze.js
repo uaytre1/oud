@@ -69,6 +69,29 @@ function clickDb(y, t, sr = SR) {
   const after = band(t, t + 0.015), before = band(t - 0.035, t - 0.005);
   return after == null || before == null ? null : 10 * Math.log10((after + 1e-20) / (before + 1e-20));
 }
+// Bass balance of a whole recording (octave v3, 2026-12-02): power 100-125 Hz (the low la) against 200-250 Hz (its
+// octave), dB. Phone videos passed through an app cut the bass (-16..-18 on the owner's two marked videos; the working
+// real recording -3): there the readers hear a low string's second partial and write the octave up.
+// The low string's 3rd-harmonic rise at a pick, dB (the judge's "rise3", proof/oct3-judge/witness.py, ported as it is):
+// FFT of max(len, 8192) points with a symmetric Hann window, the band +-40 cents around f, the level 20-100 ms after the
+// pick minus 80-10 ms before. A low string struck at the pick renews its 3rd harmonic, which the octave above does not have.
+export function rise3(y, t, f, sr = SR) {
+  const band = (a, b) => {
+    const i0 = Math.max(0, Math.floor((t + a) * sr)), i1 = Math.min(y.length, Math.max(0, Math.floor((t + b) * sr))), L = i1 - i0;
+    if (L <= 0) return -200;
+    let n = 1; while (n < Math.max(L, 8192)) n <<= 1;
+    const p = rfft(y, n, i0, L, hannS(L)), df = sr / n, lo = Math.floor(f * 2 ** (-40 / 1200) / df), hi = Math.ceil(f * 2 ** (40 / 1200) / df);
+    let e = 0; for (let k = lo; k <= hi; k++) e += p.re[k] * p.re[k] + p.im[k] * p.im[k];
+    return 10 * Math.log10(e / L + 1e-20);
+  };
+  return band(0.02, 0.10) - band(-0.08, -0.01);
+}
+export function bassBalance(y, sr = SR) {
+  const n = 4096, k = (f) => Math.round(f * n / sr), [a0, a1, b0, b1] = [k(100), k(125), k(200), k(250)];
+  let a = 0, b = 0;
+  stft(y, n, n >> 1, (t, re, im) => { for (let i = a0; i < a1; i++) a += re[i] * re[i] + im[i] * im[i]; for (let i = b0; i < b1; i++) b += re[i] * re[i] + im[i] * im[i]; });
+  return 10 * Math.log10((a + 1e-20) / (b + 1e-20));
+}
 export function median(a) {
   const s = Float64Array.from(a).sort(), n = s.length; if (!n) return NaN;
   return n % 2 ? s[n >> 1] : (s[n / 2 - 1] + s[n / 2]) / 2;
@@ -90,6 +113,14 @@ const P2_ON = true, P2_GAP = 0.100, P2_LOUDER = 6, P2_CLICK = 30, P2_QUIET = 0.5
 // treble click of F1_CLICK dB or more. Hiss and ring tails have no click (-3.7..-1.5 dB on the clean set); the real
 // chart's true "listen only" notes have one (2.4..22). Only the flag changes: times, names and levels do not.
 const F1_ON = true, F1_CLICK = 2;
+// Octave v3 (2026-12-02, the owner reopened the octave ideas): piece 1 = the lift rule by rising even and odd partials
+// (O2b); piece 2 = the neighbours' octave, only in a recording whose bass is cut (BASS_CUT dB or less). One switch each.
+// Piece 1 is OFF (2026-12-02): it fixed none of the owner's marked video notes and, with piece 2, cost part I short 6 plants.
+const OCT3_LIFT = false, OCT3_NEIGHBOURS = true, BASS_CUT = -10;
+// OCT4 (2026-12-02, count O5): piece 2 moves a note only when the second witness agrees: a move DOWN needs the low
+// string's 3rd harmonic to rise OCT4_BAR dB or more at the pick (the low string was struck), a move UP needs it under.
+// OCT3_NEIGHBOURS = false turns the whole octave change off.
+const OCT4_BAR = 2;
 const DETECTORS = [['complex', 0.20, 0.000], ['flux', 0.12, 0.028], ['hf', 0.13, 0.012]];
 function melBank(sr, nfft, nm) {
   const fsp = 200 / 3, mlog = 15, step = Math.log(6.4) / 27;
@@ -647,15 +678,20 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
   wn.forEach((n, i) => { const c = new Map(); wn.forEach((m, j) => { if (j !== i) c.set(m.key, m.midi); }); n.cand = [...c].map(([key, midi]) => ({ key, midi })).sort((a, b) => a.midi - b.midi || (a.key < b.key ? -1 : 1)); });
   const W = witnesses(A, wn, (f) => progress(0.6 + 0.38 * f, 'Checking each note (Three Witnesses)'));
   const same = (a, b) => a && b && Math.abs(appKeys[a].midi - appKeys[b].midi) <= 0.3;
-  const notes = [], at = []; let line = 1, inline = 0, lastMain = null, confirmed = 0, low = 0, lifted = 0;
+  const notes = [], at = [], liftedAt = new Set(); let line = 1, inline = 0, lastMain = null, confirmed = 0, low = 0, lifted = 0, byNeighbours = 0;
   D.forEach((d, i) => {
     const t = Math.round((d.t - first) * 1000) / 1000, w = W[i];
-    // Octave (fable-method.md section 4 step 4: "keep the octave the pick itself adds"). A bass name (under re, 50)
-    // stays only if the pick adds sound that only the low string has: its fundamental or its 3rd harmonic rising
-    // 5 dB. If neither rises, the low string was only still ringing and the pick is the note an octave up.
+    // Octave (fable-method.md section 4 step 4: "keep the octave the pick itself adds"): a bass name (under re, 50) or
+    // the note an octave up. Piece 1 of octave v3 (O2b): a struck string renews ALL its partials alike, so the rise of
+    // the lower pitch's ODD multiples (3rd and 5th, which the upper note does not have) is compared with the rise of its
+    // EVEN ones (2nd and 4th, shared by both octaves). Where the even partials rise 3 dB or more: odd within 6 dB of even =
+    // the lower note was struck; odd further under = the upper. Where they do not rise (a string only ringing), the rule
+    // until .24 stands: the bass name stays only if its fundamental or 3rd rises 5 dB. (Measured 2026-12-01: made dev test
+    // half octave-off 42 -> 34; every tremolo rename toward the truth; the real chart unmoved.)
     if (appKeys[d.key].midi < 50 && keyOf(appKeys[d.key].midi + 12)) {
-      const f0 = m2hz(appKeys[d.key].midi + off);
-      if (Math.max(A.rise(f0, d.t, wn[i].g), A.rise(3 * f0, d.t, wn[i].g)) < 5) { d.key = keyOf(appKeys[d.key].midi + 12); lifted++; }
+      const f0 = m2hz(appKeys[d.key].midi + off), r = (k) => A.rise(k * f0, d.t, wn[i].g), even = (r(2) + r(4)) / 2;
+      const up = OCT3_LIFT && even >= 3 ? (r(3) + r(5)) / 2 < even - 6 : Math.max(r(1), r(3)) < 5;
+      if (up) { d.key = keyOf(appKeys[d.key].midi + 12); lifted++; liftedAt.add(i); }
     }
     const sure = !!(same(w.sieve, d.key) && same(w.pyin, d.key) && w.rise != null && w.rise >= 5);
     if (sure) confirmed++;
@@ -666,6 +702,25 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
     if (ok) lastMain = d.key;
     notes.push(flag ? [t, d.key, line, flag] : [t, d.key, line]); at.push(d.t); inline++;
   });
+  // Piece 2 of octave v3 with OCT4's witness (count N and rise3, only where the bass is cut): a note an octave from the note before, where the note
+  // after has the note before's pitch (or, the last of a run, another pitch class and the note before within 1 s), and
+  // whose vote was split or which the lift rule lifted, takes the note before's octave. Left to right, the note before
+  // as corrected. (Count N, 2026-12-02: right on all 6 of the owner's marked video notes; wrong on bass-rich charts, so
+  // it is gated by the recording's bass balance.)
+  const bass = bassBalance(y);
+  if (OCT3_NEIGHBOURS && bass <= BASS_CUT) {
+    const mid = (j) => appKeys[notes[j][1]].midi;
+    for (let j = 1; j < notes.length; j++) {
+      const p = mid(j - 1), m = mid(j), q = j + 1 < notes.length ? mid(j + 1) : null;
+      if (Math.abs(Math.abs(m - p) - 12) > 0.3) continue;
+      const otherClass = q == null || Math.abs((((q - p) % 12) + 18) % 12 - 6) > 0.3;
+      if (!((q != null && Math.abs(q - p) <= 0.3) || (otherClass && at[j] - at[j - 1] <= 1.0))) continue;
+      if (!(D[j].agree < 1 || liftedAt.has(j))) continue;
+      const lo = Math.min(m, p), r3 = rise3(y, at[j], 3 * m2hz(lo + off)), down = p < m;   // the second witness (OCT4)
+      if (down ? r3 < OCT4_BAR : r3 >= OCT4_BAR) continue;
+      notes[j][1] = notes[j - 1][1]; byNeighbours++;
+    }
+  }
   // the same check on the written names: the octave rule can lift a note to its neighbour's name (2 in the six uploads)
   for (let i = notes.length - 1; i > 0; i--) {
     if (notes[i][1] === notes[i - 1][1] && at[i] - at[i - 1] < 0.05) { const k = strength(at[i]) > strength(at[i - 1]) ? i - 1 : i; notes.splice(k, 1); at.splice(k, 1); W.splice(k, 1); merged++; }   // witnesses stay one per note
@@ -700,9 +755,9 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
   return {
     notes, levels, start: Math.round((first + rebase) * 1000) / 1000, offset: off, maqam: `${win.fam} on ${SOLFA[win.tonic]}`, shift: T.shift,
     maqamFamily: win.fam, tonic: SOLFA[win.tonic], fits: fits.slice(0, 4).map((f) => [`${f.fam} on ${SOLFA[f.tonic]}`, +f.cost.toFixed(3)]),
-    votes: names.map((n) => n.who), crepeFrames: ccache.size, picks: ts.length, merged, dropped: ts.length - D.length, droppedAt, lifted, touches, confirmed, lowHeardOnly: low, witnesses: W, end: notes[notes.length - 1][0] + 1,
+    votes: names.map((n) => n.who), crepeFrames: ccache.size, picks: ts.length, merged, dropped: ts.length - D.length, droppedAt, lifted, touches, byNeighbours, bassBalance: Math.round(bass * 10) / 10, confirmed, lowHeardOnly: low, witnesses: W, end: notes[notes.length - 1][0] + 1,
     seconds: (Date.now() - t0) / 1000,
   };
 }
 // For the exam's prints only (tools/lab/exam/prints.mjs): the analyzer's own measures, unchanged, reachable from a tool.
-export const _debug = { WAudio, sieve, DETECTORS, FPS, SR, m2hz, clickDb };
+export const _debug = { WAudio, sieve, DETECTORS, FPS, SR, m2hz, clickDb, bassBalance, rise3 };

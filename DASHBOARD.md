@@ -6,6 +6,9 @@ Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19*
 
 ## Tonight (2026-12-02)
 - **My takes button fixed** in build .20 (it did nothing since 2026-11-28). Waiting to be published.
+- **Octave in your black and white video fixed** (build .28, waiting for the lead): the two notes you marked there
+  (string 4 shown as string 2) now come out right. It acts only on recordings with the bass cut, and only when two
+  separate checks agree. The re-struck re in your other video is not fixed yet.
 - **Fewer notes marked as decoration** (build .27, waiting for the lead): in an uploaded song, a note with a real pick
   sound is now a practice note even when the app was unsure of it; on the real recordings about 9 in 10 notes are
   practice notes, up from 4 in 10. Noise in pauses stays out.

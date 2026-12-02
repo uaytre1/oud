@@ -4,7 +4,14 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-02.27 (committed, not pushed; live is .26)
+## Current Build 2026-12-02.28 (committed, not pushed; live is .27)
+- **.28 (octave, uploads)**: in a recording whose bass is cut, a note written an octave away from its neighbours of
+  the same name (vote split or lifted by the lift rule) takes their octave ONLY when the low string's 3rd harmonic
+  agrees (it rises 2 dB or more at the pick for a move down, under 2 dB for a move up). Proven on the black and white
+  video's two marked notes (now right); the Arabic re-strike is NOT fixed; Player 2, fast8 and the tremolo unchanged.
+  `OCT3_NEIGHBOURS = false` turns it off. Judged by the quick check only.
+
+## Build 2026-12-02.27 (live)
 - **.27 (F1, uploads)**: fewer notes marked "listen only". A note is a practice note when it is sure, or when the
   sieve names it and its pick has a treble click of 2 dB or more (hiss and ringing tails have none). Real charts:
   main 36-48% -> 88-90%, names right among main not down; the clean set and the ringing test unchanged. Flag only;

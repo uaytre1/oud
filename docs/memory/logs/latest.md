@@ -7,6 +7,16 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-02 [claude] Build 2026-12-02.28: the octave in bass-cut uploads, only where two witnesses agree (OCT4)
+- Owner: "make the octave better, find a better way to fix it". `js/upload-analyze.js`: `bassBalance`, `rise3`
+  (ported line by line from the judge's witness: B&W 0.941 s +12.37, 1.791 s +5.13, Arabic 1.509 s -8.06, the judge
+  +12.4, +5.1, -8.1) and the neighbours' octave in a bass-cut recording (-10 dB or less) taken only when rise3 agrees
+  (`OCT4_BAR` = 2 dB); the rising-partials lift rule stays switched off (`OCT3_LIFT = false`). One switch:
+  `OCT3_NEIGHBOURS`. Merged by hand on top of .27 (F1): only the constant blocks met.
+- Quick judge by the second builder: it changes exactly the notes count O5 kept; the 6 marked notes 3 -> 5 right (B&W
+  0.941 and 1.791 fixed; the Arabic re-strike not); Player 2 identical; fast8 and the tremolo unchanged. Tested here:
+  lesson, upload browser, offline update. Not tested: his iPhone; his ear on the samples.
+
 ## 2026-12-02 [claude] Build 2026-12-02.27: practice notes by the pick's click (F1)
 - Owner: "many of the notes are considered decoration, where they aren't". `js/upload-analyze.js` (naming loop): a
   note is main when sure, or when the sieve names it and `clickDb` at its pick is `F1_CLICK` = 2 dB or more; `F1_ON`

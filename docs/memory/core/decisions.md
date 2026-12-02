@@ -298,3 +298,12 @@ Don't reopen a line without new evidence; if you do, add a new dated line below 
   48 -> 90%, names right among main not down, no hiss and no ringing note made main. Limit: judged by the quick check
   only (the owner asked for no long tests); the long safety run is owed before the app is shown to others. Rejected:
   a time window around sure notes (7 hiss notes made main) and a level floor (hiss reads as loud as strokes).
+- 2026-12-02: **Upload octave: the neighbours' octave only where the bass is cut AND the struck low string agrees
+  (OCT4, kept, build .28).** The neighbours' rule alone (OCT3 piece 2) was not kept: on new bass-cut clips an
+  independent witness (the low string's 3rd-harmonic rise at the pick) disagreed with 36 of its 39 changes. Kept: the
+  same rule, a change taken only when that witness agrees (a move down needs the 3rd harmonic to rise 2 dB or more, a
+  move up needs it under 2 dB). Limit, as the judge wrote it: proven on the black and white video's two marked notes;
+  it acts only on bass-cut recordings and only where the neighbours and the struck low string agree; the Arabic
+  re-strike is NOT fixed. Judged by the quick check only; the long safety run is owed before others see the app.
+  Rejected the same day: putting the bass back for the readers (OCT5): its octave changes split 2 of 4 with the
+  witness and it renamed other notes.
