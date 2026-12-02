@@ -4,7 +4,10 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-02.47 (committed, not pushed; live is .45)
+## Current Build 2026-12-02.48 (committed, not pushed; live is .45)
+- **.48 (a tremolo shown as one group)**: in a made song the strokes of a tremolo are one chip "×N tremolo" (song
+  screen, Slowly, the big note line), and Slowly passes that chip on 3 strokes (all, when it has fewer). `TREM_GROUP` in
+  `js/library.js`. In time still judges each written stroke (next build).
 - **.47 (renames proposed as on the Mac; a keep margin of 1)**: rename candidates from the Three Witnesses' keys
   (`WITNESS_RENAME`), the Ear's window cut at the recording's start, a change kept only if it rises by more than 1
   (`EAR_MARGIN`). Player 1: the 3 right missed notes and the right rename 26.62 la -> si kept, no wrong change; Player 2

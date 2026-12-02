@@ -83,6 +83,7 @@ export function useSong(s) {
   const k = SONGS.findIndex((x) => x.id === s.id); if (k >= 0) SONGS[k] = s; else SONGS.push(s);
   clearBuilt(); return s;
 }
+export const TREM_GROUP = true;
 export function buildPass(p0, mainOnly = false) {
   const cache = mainOnly ? builtMain : built;
   if (cache.has(p0)) return cache.get(p0);
@@ -108,6 +109,12 @@ export function buildPass(p0, mainOnly = false) {
     const g = list.map((n) => n.gain ?? 0.9), k = 0.9 / Math.sqrt(g.reduce((s, x) => s + x * x, 0) / (g.length || 1));
     list.forEach((n, i) => { n.gain = +(g[i] * k).toFixed(4); });
   }
+  // TREM_GROUP (2026-12-03, the owner: a tremolo shown as one group "xN tremolo"): a note inside a made song's tremolo
+  // span (p.tremolo, song time, the span's own note) carries the span's number, so groupsOf keeps the span's strokes in
+  // one group however close they are
+  if (TREM_GROUP && p.tremolo && p.tremolo.length) {
+    p.tremolo.forEach((sp, k) => list.forEach((n) => { if (n.t >= sp.t0 - 0.03 && n.t <= sp.t1 + 0.03 && Math.abs(n.midi - sp.midi) < 0.3) n.tremSpan = k + 1; }));
+  }
   const out = { id: p.id, title: p.title, end: p.end, notes: list, mainOnly };
   cache.set(p0, out);
   return out;
@@ -119,12 +126,14 @@ export function linesOf(notes) {
   return out.filter(Boolean);
 }
 
-// Group a note with the repeated picks that follow it: فا فا فا فا -> one group of 4.
+// Group a note with the repeated picks that follow it: فا فا فا فا -> one group of 4; a tremolo's strokes -> one group
+// (TREM_GROUP), shown as "×N tremolo" (xLabel).
+export const xLabel = (g) => `×${g.count}${g.tremSpan && g.count > 1 ? ' tremolo' : ''}`;
 export function groupsOf(notes) {
   const g = [];
   for (const n of notes) {
     const last = g[g.length - 1];
-    if (n.rep && last && last.key === n.key) { last.notes.push(n); last.count++; last.dur += n.dur; }
+    if (last && last.key === n.key && (n.rep || (n.tremSpan && last.tremSpan === n.tremSpan))) { last.notes.push(n); last.count++; last.dur += n.dur; }
     else g.push({ ...n, notes: [n], count: 1 });
   }
   return g;

@@ -1,5 +1,5 @@
 import { STRINGS, STRING5_OPTIONS, STRING6_OPTIONS, TUNING_PRESETS_6, validS6Index, nameOf, NOTES, placeLow } from './notes.js';
-import { SONGS, WANTED, buildPass, linesOf, groupsOf, clearBuilt, useSong, addSong, removeSong } from './library.js';
+import { SONGS, WANTED, buildPass, linesOf, groupsOf, xLabel, clearBuilt, useSong, addSong, removeSong } from './library.js';
 import { mySongs, createUpload, shortNames } from './my-songs.js';
 import { loadPlucks, plucksReady, playPlucks, stopPlucks } from './plucks.js';
 const PLUCKS_ON = true;    // his plucks in Listen (owner, 2026-11-29: yes, put them live); docs/memory/songs-and-audio/upload-in-app.md
@@ -118,7 +118,8 @@ const starsFor = (speed) => (speed >= 1 ? 3 : speed >= 0.8 ? 2 : 1);
 // How many picks Slowly asks for in a group of repeated notes (فا ×4). A repeat that comes less than 0.15 s after the
 // pick before it is not asked for: the mic hears two picks that close as one, and a learner playing slowly cannot be
 // judged on them (found on حب من تحب: ري ×2 at 0.09 s stalled Slowly). Listen still plays every pick.
-const needPicks = (g) => 1 + (g.notes || []).slice(1).filter((x, i) => x.t - g.notes[i].t >= 0.15).length;
+// A tremolo group (TREM_GROUP, js/library.js) passes on 3 strokes, or all of them when it has fewer (the owner, 2026-12-03).
+const needPicks = (g) => (g.tremSpan && g.count > 1 ? Math.min(3, g.count) : 1 + (g.notes || []).slice(1).filter((x, i) => x.t - g.notes[i].t >= 0.15).length);
 const starStr = (k) => '★'.repeat(k) + '☆'.repeat(3 - k);
 function nextLine() { for (let k = 1; k <= lineCount(); k++) if (!prog.done(k)) return k; return 'all'; }
 function suggestStep(l) { const g = prog.get(l); return !g.heard ? 'listen' : !g.slow ? 'slow' : 'time'; }
@@ -520,7 +521,7 @@ function renderSong() {
     const l = k + 1, done = prog.done(l), stars = prog.stars(l);
     const row = el('button', 'path-row' + (done ? ' done' : '') + (l === nxt ? ' next' : ''));
     row.type = 'button';
-    const preview = groupsOf(line.filter((n) => !n.grace)).map((g) => g.ar + (g.count > 1 ? `<sub>×${g.count}</sub>` : '')).join(' ');
+    const preview = groupsOf(line.filter((n) => !n.grace)).map((g) => g.ar + (g.count > 1 ? `<sub>${xLabel(g)}</sub>` : '')).join(' ');
     row.innerHTML = `<span class="pr-num">${done ? '✓' : l}</span>` +
       `<span class="pr-body"><b>Line ${l}${l === nxt ? ' <em>next</em>' : ''}</b><span class="pr-notes" dir="rtl">${preview}</span></span>` +
       `<span class="pr-stars">${done ? starStr(stars) : '›'}</span>`;
@@ -714,7 +715,7 @@ function renderStrip(groups, opts = {}) {
     prevStroke = g.count > 1 ? 'up' : stroke; prevT = g.notes[g.notes.length - 1].t;
     // every note shows its string and finger; tap it to see where it is (and hear it when not practising)
     const c = el('button', 'chip' + (g.grace ? ' grace' : '') + (g.count > 1 ? ' multi' : ''),
-      `<span class="ar">${g.ar}</span><span class="sf">${sf(g)}</span>${g.count > 1 ? `<span class="x">×${g.count}</span>` : ''}` +
+      `<span class="ar">${g.ar}</span><span class="sf">${sf(g)}</span>${g.count > 1 ? `<span class="x${g.tremSpan ? ' trem' : ''}">${xLabel(g)}</span>` : ''}` +
       `<i class="rs" aria-label="${rs === '↓' ? 'down stroke' : rs === '↑' ? 'up stroke' : 'down and up'}">${rs}</i>`);
     c.type = 'button'; c.dataset.i = g.i; c.dataset.last = g.notes[g.notes.length - 1].i;
     c.title = `${g.name}: ${where(g)}`;
@@ -1038,7 +1039,7 @@ const lane = {
       g.state = null;
       L = k === 0 ? 0 : Math.max(L + (g.t - groups[k - 1].t) * PPS, L + (g.grace || groups[k - 1].grace ? GAP * 0.75 : GAP));
       g.L = L;
-      g.el = el('div', 'lchip' + (g.grace ? ' grace' : ''), `<span class="ar">${g.ar}</span><span class="sf">${sf(g)}</span>${g.count > 1 ? `<span class="x">×${g.count}</span>` : ''}`);
+      g.el = el('div', 'lchip' + (g.grace ? ' grace' : ''), `<span class="ar">${g.ar}</span><span class="sf">${sf(g)}</span>${g.count > 1 ? `<span class="x${g.tremSpan ? ' trem' : ''}">${xLabel(g)}</span>` : ''}`);
       box.append(g.el);
     });
   },
@@ -1547,7 +1548,7 @@ const practice = {
         if (due && this.dueI !== due.i) {
           this.dueI = due.i;
           const k = groups.indexOf(due);
-          showBig(due, groups.slice(k + 1).filter((g) => !g.grace).slice(0, 3), due.count > 1 ? ` · ×${due.count}` : '');
+          showBig(due, groups.slice(k + 1).filter((g) => !g.grace).slice(0, 3), due.count > 1 ? ` · ${xLabel(due)}` : '');
         }
         for (const g of groups) if (!g.grace && g.state !== 'ok' && nowRef - (g.t + g.dur) > 0.45 * speed + 0.15) { if (g.state !== 'miss' && g.state !== 'bad') lane.mark(g, 'miss'); }
       }
@@ -2080,7 +2081,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-02.47';
+const BUILD = '2026-12-02.48';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

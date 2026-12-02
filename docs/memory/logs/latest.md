@@ -7,6 +7,20 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-03 [claude] Build 2026-12-02.48: a tremolo shown as one group "×N tremolo"; Slowly passes it on 3 strokes (TREM_GROUP)
+- Owner (via the lead): the tremolo in the app shown as one group "×N tremolo"; a Slowly step passes on 3+ strokes.
+- `js/library.js` (buildPass, groupsOf): a made song's note inside one of its tremolo spans (same rule as the player's
+  `inSpan`) carries the span's number (`tremSpan`, not `trem`, which the player reads), and groupsOf keeps the span's
+  strokes of that note in one group; `xLabel`. `js/app.js` (lesson section: needPicks and the four "×N" labels): a
+  tremolo group asks for min(3, N) picks. `style.css`: the badge on one line, centred over its chip.
+- Tested: new `tools/lab/trem_ui_test.cjs` on the upload pilot's made song (11 spans): 10 tremolo groups, each span one
+  group, labelled; the song screen and Slowly show them; no page errors; screenshots 390x664 light and dark (Support
+  review folder 2026-12-03-tremolo-ui). Practice PASS, small fixes ALL PASS, offline PASS; upload pilot 113/113 starts,
+  pitch 104/113 (the .47 runs read 103: one low note, 19.73 s reLL/doLL, rated about 17 by The Ear, falls either side of
+  the margin from run to run with the same code: a repeatability question for The Ear, E2). Not tried with a real
+  tremolo played into the mic, not on his phone.
+- Next: In time judges a tremolo group by the note sounding through its stretch, not stroke by stroke.
+
 ## 2026-12-03 [claude] Build 2026-12-02.47: rename candidates from the witnesses; a keep margin of 1 (WITNESS_RENAME, EAR_MARGIN)
 - Lead: the app keeps and refuses what the Mac does on Player 1 (MISSp1, RENp1). After .46 the Ear agreed; the
   candidates did not: the app took the other name from the vote readers' pitches, the Mac from the Three Witnesses'

@@ -5,6 +5,8 @@ One page to follow the team. Agents update it after every step, and remove what 
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
 ## Tonight (2026-12-02)
+- **A tremolo shows as one note "×N tremolo"** (build .48, waiting for the lead): Slowly asks for 3 strokes of it, not each
+  stroke one by one. Screenshots in the review folder 2026-12-03-tremolo-ui.
 - **Renamed notes found as on the Mac** (build .47, waiting for the lead): on Player 1 the app now also fixes 26.62 s
   la -> si, and a change must lift the ear's score by more than 1 point (one wrong rename at +0.7 is no longer made).
 - **The app's ear now hears like the Mac's** (build .46, waiting for the lead): on Player 1 it keeps the same 3 missed
