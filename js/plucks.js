@@ -148,7 +148,7 @@ const STD_RING = true, ALT_GAP = 0.18, DIP_TO = 10 ** (-9 / 20), DIP_IN = 0.015,
 // (start), alternating down, up, down, up, all at the first stroke's strength; each re-pick by the ringing standard
 // above (the old sound dips and rings on, never silence). A span whose written strokes already number the recording's
 // (within 1) is kept as written. Outside spans nothing changes. TREM_PLAY = false: as before.
-const TREM_PLAY = true;
+const TREM_PLAY = false;   // OFF since .39: the owner on .37 ("the tremolo still isn't good"); the ear rated video 12 48.3 against .36's 51.4
 export function tremoloNotes(notes, spans) {
   if (!TREM_PLAY || !spans || !spans.length) return notes;
   let out = notes.slice();

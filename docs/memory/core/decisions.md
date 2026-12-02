@@ -312,6 +312,8 @@ Don't reopen a line without new evidence; if you do, add a new dated line below 
   reference (the 90th percentile of the notes) was rejected before any rule: in the tremolo file most notes are the
   false ones. Limit: a real very soft pluck under a loud passage with no click would be dropped; none found on the
   charts, fast8, video 12 or his 55 confirmed take notes.
+- 2026-12-02: **TREM_PLAY switched OFF in build .39** by the owner's ear on .37 and the machine ear (video 12 48.3 against
+  51.4); the ear's whole rating is now the tremolo's judge. TREM_SPAN and TREM_COUNT stay.
 - 2026-12-02: **Tremolos in uploads, by the recording's own strokes (TREM_SPAN, TREM_COUNT, TREM_PLAY, kept, build .37).**
   The first style (hand spans, every stroke replaced, lighter strokes) rated lower; the owner ruled the style right and
   the doing wrong. Kept: the count and rate of the recording's strokes (treble attacks), a span already written right

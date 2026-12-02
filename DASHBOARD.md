@@ -5,6 +5,8 @@ One page to follow the team. Agents update it after every step, and remove what 
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
 ## Tonight (2026-12-02)
+- **The tremolo playing is switched off again** (build .39, waiting for the lead): you heard it as not good yet; it
+  comes back only when the machine ear rates it higher.
 - **Your rule for a repeated note** (build .38, waiting for the lead): the same stroke twice (down-down, up-up) cuts the
   one before; down then up lets it ring. Quick runs and tremolos ring, slow repeats are clean.
 - **Tremolos played as tremolos** (build .37, waiting for the lead): in an upload, the app finds a tremolo and plays it

@@ -7,6 +7,12 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-02 [claude] Build 2026-12-02.39: the tremolo player switched off (TREM_PLAY = false)
+- Owner on .37: "The tremolo still isn't good. The ear is accurate and you need to find a way to get it to be higher."
+  `js/plucks.js` `TREM_PLAY = false` (the machine ear: video 12 48.3 with it, 51.4 on .36). TREM_SPAN and TREM_COUNT stay.
+  Tests: offline update. Next: the tremolo loop against the ear's whole rating (strokes at the recording's own times,
+  at its own level, only the missing strokes added).
+
 ## 2026-12-02 [claude] Build 2026-12-02.38: the same note again, by stroke direction (STD_RING refined)
 - Owner on .36: "It's better now. The wrong thing: playing the same note again should cut the one before to silence,
   depends if he hit up or down. If he hit up twice then it cuts instantly"; "up down up, the third up should stop the

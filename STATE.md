@@ -4,13 +4,18 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-02.38 (committed, not pushed; .37 also waits; live is .36)
+## Current Build 2026-12-02.39 (committed, not pushed; live is .38)
+- **.39: TREM_PLAY switched OFF** (the owner on .37: "The tremolo still isn't good. The ear is accurate and you need to
+  find a way to get it to be higher"; the ear: video 12 48.3 against .36's 51.4). The span finder and the stroke counter
+  stay in the analyzer (spans are still saved with an upload). It comes back only when the ear rates it higher.
+
+## Build 2026-12-02.38 (live)
 - **.38 (the same note again, by stroke direction)**: owner on .36: "If he hit up twice then it cuts instantly ... up down
   up, the third up should stop the first one ringing". A stroke cuts the last sound of its own direction in 15 ms and
   leaves the last one of the other direction ringing (.36 dipped every earlier sound). Slow repeats cut; fast
   alternating runs and tremolos ring. His upload by the ear 36.1 -> 36.2. Rule written in `docs/memory/songs-and-audio/oud-sound.md`.
 
-## Build 2026-12-02.37 (committed, not pushed)
+## Build 2026-12-02.37 (live; its TREM_PLAY is switched off in .39)
 - **.37 (tremolos in uploads)**: the analyzer finds tremolo spans (the second builder's TREM_SPAN with short runs) and
   counts each span's strokes from the pick's treble (TREM_COUNT); Listen plays a span with the recording's own number
   of strokes, evenly at its rate, down, up, by the ringing standard (TREM_PLAY); a span already written right is kept.
