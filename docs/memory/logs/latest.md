@@ -7,6 +7,17 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-03 [claude] Build 2026-12-02.49: In time judges a tremolo by its note sounding through its stretch (TREM_ALONG)
+- Owner (via the lead): "In time judges the note sounding through its stretch".
+- `js/analyze.js` (analyzeTake, after the note pairing): a written stroke of a tremolo after its first (`tremSpan`, from
+  .48) with no pick matched to it counts 'ok' (`held`) when a pick of its note is heard inside the stretch (first to last
+  stroke, 0.15 s either side); held strokes count on time. Nothing changes for songs without tremolo spans.
+- Tested: new `tools/lab/trem_along_test.mjs`: la played once through a 5-stroke tremolo -> all strokes ok, notes 100;
+  a wrong note there -> the strokes stay missed. Practice PASS, small fixes ALL PASS, offline PASS, the tremolo display
+  test PASS, upload pilot 113/113, pitch 104/113. Not tried with a real
+  tremolo into the mic, not on his phone.
+- Next: per tremolo span, more ways for The Ear (the owner's "at least 85 on tremolo"), with the span scores reported.
+
 ## 2026-12-03 [claude] Build 2026-12-02.48: a tremolo shown as one group "×N tremolo"; Slowly passes it on 3 strokes (TREM_GROUP)
 - Owner (via the lead): the tremolo in the app shown as one group "×N tremolo"; a Slowly step passes on 3+ strokes.
 - `js/library.js` (buildPass, groupsOf): a made song's note inside one of its tremolo spans (same rule as the player's
@@ -19,7 +30,7 @@ another agent's entry; add a correction line. Keep entries short; older entries 
   pitch 104/113 (the .47 runs read 103: one low note, 19.73 s reLL/doLL, rated about 17 by The Ear, falls either side of
   the margin from run to run with the same code: a repeatability question for The Ear, E2). Not tried with a real
   tremolo played into the mic, not on his phone.
-- Next: In time judges a tremolo group by the note sounding through its stretch, not stroke by stroke.
+- Next: In time judges a tremolo group by the note sounding through its stretch, not stroke by stroke (done in .49).
 
 ## 2026-12-03 [claude] Build 2026-12-02.47: rename candidates from the witnesses; a keep margin of 1 (WITNESS_RENAME, EAR_MARGIN)
 - Lead: the app keeps and refuses what the Mac does on Player 1 (MISSp1, RENp1). After .46 the Ear agreed; the

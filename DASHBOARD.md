@@ -5,6 +5,8 @@ One page to follow the team. Agents update it after every step, and remove what 
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
 ## Tonight (2026-12-02)
+- **In time accepts a tremolo played your way** (build .49, waiting for the lead): if the note sounds through the
+  tremolo's stretch, its strokes count; you need not hit each written stroke.
 - **A tremolo shows as one note "×N tremolo"** (build .48, waiting for the lead): Slowly asks for 3 strokes of it, not each
   stroke one by one. Screenshots in the review folder 2026-12-03-tremolo-ui.
 - **Renamed notes found as on the Mac** (build .47, waiting for the lead): on Player 1 the app now also fixes 26.62 s

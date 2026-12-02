@@ -94,6 +94,11 @@ function fitTempo(pts) {
  * @param ref     reference notes of the section being practised (pass.notes slice)
  * @param opts    {mode:'free'|'along', start, speed}
  */
+// TREM_ALONG (2026-12-03, the owner: In time judges a tremolo by its note sounding through its stretch): a written stroke
+// of a tremolo (ref.tremSpan, js/library.js TREM_GROUP) after its first counts as played when no pick was matched to it
+// but its note was heard at some time inside the tremolo's stretch (its first stroke to its last, 0.15 s either side).
+// A learner's tremolo rarely hits each written stroke; the note sounding there is what he is asked for.
+export const TREM_ALONG = true;
 export function analyzeTake(played, ref, opts = {}) {
   setScale(opts.scaleNotes || ref);
   if (!ref.length) return { items: [], extras: played, score: { notes: null, tuning: null, timing: null, tempo: 1, latency: 0 }, tips: [] };
@@ -135,6 +140,18 @@ export function analyzeTake(played, ref, opts = {}) {
     } else if (c === 0.15) { it.status = 'ok'; it.cents = null; it.octaveUnsure = true; }
     else if (c >= 0.9) { it.status = 'wrong'; it.semis = pn.midi - refN[r].midi; }
   }
+  if (TREM_ALONG) {
+    const spans = new Map();
+    for (const it of items) { const s = it.ref.tremSpan; if (s) { if (!spans.has(s)) spans.set(s, []); spans.get(s).push(it); } }
+    for (const list of spans.values()) {
+      if (list.length < 2) continue;
+      const a = list[0].ref.t - 0.15, b = list[list.length - 1].ref.t + 0.15;
+      for (const it of list.slice(1)) {
+        if (it.status !== 'missed') continue;
+        if (played.some((pn) => pitchCost(pn, it.ref) === 0 && map(pn) >= a && map(pn) <= b)) { it.status = 'ok'; it.held = true; }
+      }
+    }
+  }
 
   // Play along: the phone hears every pick a little late (mic delay). A steady offset up to 0.15 s is
   // taken as that delay and removed; anything beyond it is the player's own timing.
@@ -160,7 +177,7 @@ export function analyzeTake(played, ref, opts = {}) {
   const ok = counted.filter((it) => it.status === 'ok').length;
   const judged = counted.filter((it) => it.status === 'ok' && it.cents != null);
   const inTune = judged.filter((it) => Math.abs(it.cents) <= 35).length;
-  const onTime = counted.filter((it) => it.played && it.status === 'ok' && Math.abs(it.dt) <= 0.12).length;
+  const onTime = counted.filter((it) => (it.played && it.status === 'ok' && Math.abs(it.dt) <= 0.12) || it.held).length;   // a tremolo stroke held through (TREM_ALONG) is on time
   const badLen = (it) => it.lengthRatio != null && Math.abs(it.lengthDiff) > 0.2 && (it.lengthRatio > 1.5 || it.lengthRatio < 0.65);
   const rhythmOk = matched.filter((it) => !badLen(it)).length;
 
