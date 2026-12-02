@@ -5,6 +5,8 @@ One page to follow the team. Agents update it after every step, and remove what 
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
 ## Tonight (2026-12-02)
+- **Tremolos played as tremolos** (build .37, waiting for the lead): in an upload, the app finds a tremolo and plays it
+  with the player's own number of strokes at his speed, down and up, ringing; on video 12 every span has the right count.
 - **Listen rings like an oud** (build .36, waiting for the lead): a plucked string keeps ringing until the same string is
   plucked again; a repeated note no longer stops the one before; quick strokes alternate down and up. On every song,
   uploads old and new.

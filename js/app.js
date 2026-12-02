@@ -1073,7 +1073,7 @@ const player = {
     const lastEnd = (list) => { const l = list[list.length - 1]; return l.t + Math.min(1.2, l.dur); };
     const end = (Math.max(lastEnd(notes), lastEnd(sound)) - base) / speed;
     // his own plucks (js/plucks.js) when loaded and My oud is on; the computer oud otherwise
-    if (PLUCKS_ON && plucksReady() && store.get('myOudPlayback', true)) playPlucks(sound, t0 + (sound[0].t - base) / speed, sound[0].t, speed);
+    if (PLUCKS_ON && plucksReady() && store.get('myOudPlayback', true)) playPlucks(sound, t0 + (sound[0].t - base) / speed, sound[0].t, speed, pass.tremolo);   // an upload's tremolo spans (TREM_PLAY)
     else { sound.forEach((n) => playNote(n.midi, t0 + (n.t - base) / speed, n.dur / speed)); if (PLUCKS_ON) loadPlucks(); }
     this.playing = true; showNow.big = null; this.endsAt = t0 + end + 0.3;
     const tick = () => {
@@ -2072,7 +2072,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-02.36';
+const BUILD = '2026-12-02.37';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

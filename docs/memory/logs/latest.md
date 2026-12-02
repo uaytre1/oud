@@ -7,6 +7,23 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-02 [claude] Build 2026-12-02.37: tremolos found and played with the recording's own strokes (TREM_SPAN, TREM_COUNT, TREM_PLAY)
+- Owner: "tremolos, you need to be able to identify them and play them smoothly when they come"; "Tremolo style is good
+  as long as it's even and measured strokes ... It should follow the ringing standard ... at the same rate and number of
+  strokes". `js/upload-analyze.js`: the second builder's TREM_SPAN (long spans by a steady loudness beat; TREM_RUNS,
+  short spans over runs of one written note), applied as judged; TREM_COUNT (first builder): each span's strokes counted
+  from the pick's treble as the second builder's stroke counter (strokes.py) counts them (count, start, rate; the beat's rate as `beat`).
+  Result field `tremolo`, saved with the pass (`js/my-songs.js`). `js/plucks.js` TREM_PLAY: inside a span the written
+  strokes of its note become the recording's count, evenly at its rate from its first stroke, always down-up, one
+  strength, each re-pick by STD_RING's dip; a span whose written strokes already match (within 1) is kept as written.
+  `js/app.js` (Listen): the pass's spans go to the player.
+- Checked (video 12, the second builder's counter and loudness tool): strokes within 1 in 8 of 8 spans (the counter
+  reports 7: in the 8th, kept as written, it also hears the mi at 13.33 s), rate within 1/s in 7 of 8; loudness on
+  10-17.5 s 23.4 -> 23.7; notes identical to live. Two tries before: all spans replaced (8 of 8 counts but 3 rates off
+  where today was already right), and the loudness beat's count (5 of 8). Tests: lesson, upload browser, offline
+  update. Not tested: his ear (samples sent), his iPhone. Uploads saved before .37 have no spans until read again.
+- Next: "Read again" for saved uploads.
+
 ## 2026-12-02 [claude] Build 2026-12-02.36: Listen follows the written ringing standard (STD_RING)
 - Owner: "if a string is hit, it keeps ringing until the same string is hit again. If it isn't hit again, then it keeps
   ringing until it ends. And tremolo, it plays up and down ... they keep ringing too"; "It's written somewhere ... the

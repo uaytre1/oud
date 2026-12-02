@@ -168,6 +168,71 @@ const FC3_ON = false, FC3_NEAR = 0.06, FC3_BAR = 4.70;   // OFF since .34: the o
 // quiet recording, not a stroke. (Count: the tremolo file's 19 notes in room noise at -60 dBFS lie 28-31 dB under its
 // plucks, C3 under 4.70 for 16; on Player 1 and 2 no chart note meets either.) QUIET_ON = false: as before.
 const QUIET_ON = true, QUIET_DB = 20;
+// TREM_SPAN (2026-12-02, the owner: "tremolos, you need to be able to identify them and play them smoothly"; second
+// builder): a tremolo is one note struck again and again at a steady rate, so the 80-1500 Hz loudness BEATS. In 0.5 s
+// windows every 50 ms, the strongest beat 6-25 per second must stand TREM_STRENGTH times over the mean of 4-40 per
+// second, the window within 25 dB of the recording's loudest, and the beat's rate stay within 1 per second of the run's
+// median for TREM_WINDOWS windows in a row (20 = about 1.5 s). Output: spans {t0, t1, midi, rate} in song time beside
+// the notes; the notes are NOT changed. (Labelled: the Arabic-text video's ending tremolo, 55.5-57.55 s at about 22 a
+// second, a run of 36 windows; the longest run on any recording without a tremolo was 15: Player 2, hiss 13, tails 12.)
+const TREM_SPAN = true, TREM_STRENGTH = 6, TREM_WINDOWS = 20;
+// TREM_RUNS (2026-12-02, the lead: "video 12's 10-17.5 s is a tremolo"; second builder): short spans as well, where the
+// same note is WRITTEN two or more times in a row with gaps of TREM_RUN_GAP or less and the loudness inside the run beats
+// 6-25 a second at TREM_RUN_STRENGTH times the 4-40 mean (a run of 0.35 s at least is measured). Video 12's dense middle
+// is such runs (sol sol, fa fa, si si si si ...), each a short tremolo of 2-4 written strokes under about 10 a second.
+const TREM_RUNS = true, TREM_RUN_GAP = 0.25, TREM_RUN_STRENGTH = 4;
+const TREM_SOS = [[0.0010389229897135577, 0.0020778459794271154, 0.0010389229897135577, 1.0, -1.3765887948300026, 0.48823520948529575], [1.0, 2.0, 1.0, 1.0, -1.5965217443988307, 0.7501183295234568], [1.0, -2.0, 1.0, 1.0, -1.955040807121931, 0.9556549070348207], [1.0, -2.0, 1.0, 1.0, -1.983503371332313, 0.9840324011397705]];   // scipy butter(4, [80, 1500], 'bandpass', fs 22050, sos)
+const TREM_SG = [-0.01413053927, -0.01268864751, -0.01127588487, -0.009892251361, -0.008537746979, -0.007212371723, -0.005916125593, -0.00464900859, -0.003411020714, -0.002202161964, -0.00102243234, 0.0001281681566, 0.001249639527, 0.002341981771, 0.003405194888, 0.004439278879, 0.005444233744, 0.006420059482, 0.007366756093, 0.008284323578, 0.009172761936, 0.01003207117, 0.01086225127, 0.01166330225, 0.0124352241, 0.01317801683, 0.01389168043, 0.0145762149, 0.01523162025, 0.01585789647, 0.01645504356, 0.01702306153, 0.01756195037, 0.01807171008, 0.01855234067, 0.01900384213, 0.01942621447, 0.01981945767, 0.02018357176, 0.02051855671, 0.02082441254, 0.02110113924, 0.02134873682, 0.02156720526, 0.02175654459, 0.02191675478, 0.02204783585, 0.02214978779, 0.02222261061, 0.0222663043, 0.02228086886, 0.0222663043, 0.02222261061, 0.02214978779, 0.02204783585, 0.02191675478, 0.02175654459, 0.02156720526, 0.02134873682, 0.02110113924, 0.02082441254, 0.02051855671, 0.02018357176, 0.01981945767, 0.01942621447, 0.01900384213, 0.01855234067, 0.01807171008, 0.01756195037, 0.01702306153, 0.01645504356, 0.01585789647, 0.01523162025, 0.0145762149, 0.01389168043, 0.01317801683, 0.0124352241, 0.01166330225, 0.01086225127, 0.01003207117, 0.009172761936, 0.008284323578, 0.007366756093, 0.006420059482, 0.005444233744, 0.004439278879, 0.003405194888, 0.002341981771, 0.001249639527, 0.0001281681566, -0.00102243234, -0.002202161964, -0.003411020714, -0.00464900859, -0.005916125593, -0.007212371723, -0.008537746979, -0.009892251361, -0.01127588487, -0.01268864751, -0.01413053927];   // scipy savgol_coeffs(101, 2): the slow decay taken out
+function tremoloSpans(y) {
+  const fw = (x) => sosfilt(TREM_SOS, x), yl = fw(fw(Float64Array.from(y).reverse()).reverse());   // forward and back, as filtfilt (no edge padding)
+  const h = Math.floor(0.002 * SR), n = Math.floor(yl.length / h), lvl = new Float64Array(n), e = new Float64Array(n);
+  for (let i = 0; i < n; i++) { let s = 0; for (let j = i * h; j < (i + 1) * h; j++) s += yl[j] * yl[j]; lvl[i] = 20 * Math.log10(Math.sqrt(s / h) + 1e-9); }
+  const half = 50;
+  for (let i = 0; i < n; i++) { let s = 0; for (let k = -half; k <= half; k++) s += TREM_SG[k + half] * lvl[Math.min(n - 1, Math.max(0, i + k))]; e[i] = lvl[i] - s; }
+  const win = 250, N = 2048, hw = hannS(win), fr = (k) => k / (N * 0.002), out = [];
+  let loud = -Infinity; for (let s0 = 0; s0 + win < n; s0 += 25) { let m = 0; for (let i = s0; i < s0 + win; i++) m += lvl[i]; loud = Math.max(loud, m / win); }
+  let cur = [];
+  const close = () => { if (cur.length >= TREM_WINDOWS) out.push(cur); };
+  for (let s0 = 0; s0 + win < n; s0 += 25) {
+    let mean = 0, lv = 0; for (let i = s0; i < s0 + win; i++) { mean += e[i]; lv += lvl[i]; } mean /= win; lv /= win;
+    const x = new Float64Array(win); for (let i = 0; i < win; i++) x[i] = e[s0 + i] - mean;
+    const p = rfft(x, N, 0, win, hw); let best = -1, bk = 0, ref = 0, rc = 0;
+    for (let k = 0; k <= N / 2; k++) { const f = fr(k), pw = p.re[k] * p.re[k] + p.im[k] * p.im[k]; if (f >= 4 && f <= 40) { ref += pw; rc++; } if (f >= 6 && f <= 25 && pw > best) { best = pw; bk = k; } }
+    const r = { t: s0 * 0.002, rate: fr(bk), ok: best / (ref / rc) >= TREM_STRENGTH && lv > loud - 25 };
+    const med = cur.length ? median(cur.map((c) => c.rate)) : r.rate;
+    if (r.ok && Math.abs(r.rate - med) <= 1) cur.push(r); else { close(); cur = r.ok ? [r] : []; }
+  }
+  close();
+  const spans = out.map((c) => ({ a: c[0].t, b: c[c.length - 1].t + 0.3, rate: median(c.map((x) => x.rate)) }));
+  spans.e = e;   // the detrended loudness (2 ms), for the short runs
+  return spans;
+}
+// TREM_COUNT (2026-12-02, the owner's tremolo mark T1-T2: "the same rate and number of strokes"): each span also gets the
+// recording's own strokes, counted from the pick's treble as tools/lab/proof/strokes.py counts them (4-10 kHz both ways,
+// 1 ms frames; an attack is the highest frame within 15 ms, 10 dB over the lowest of the 40 ms before it, no more than
+// 20 dB under the file's 99.5th percentile, 40 ms after the attack before; calibrated on fast8's hand labels): count,
+// start (the first stroke) and rate ((count - 1) / their spread); the loudness beat's rate stays as `beat`.
+const TREM_COUNT = true;
+function trebleAttacks(y) {
+  const f = (x) => sosfilt(FC3_SOS, x), yb = f(f(Float64Array.from(y).reverse()).reverse());
+  const h = Math.floor(0.001 * SR), n = Math.floor(yb.length / h), e = new Float64Array(n);
+  for (let i = 0; i < n; i++) { let s = 0; for (let j = i * h; j < (i + 1) * h; j++) s += yb[j] * yb[j]; e[i] = 10 * Math.log10(s / h + 1e-14); }
+  const top = percentile(e, 99.5), out = [];
+  for (let i = 40; i < n - 15; i++) {
+    let mx = -Infinity, mn = Infinity; for (let k = i - 15; k <= i + 15; k++) mx = Math.max(mx, e[k]); for (let k = i - 40; k < i; k++) mn = Math.min(mn, e[k]);
+    if (e[i] === mx && e[i] - mn >= 10 && e[i] >= top - 20 && (!out.length || i / 1000 - out[out.length - 1] >= 0.04)) out.push(i / 1000);
+  }
+  return out;
+}
+function runBeat(e, a, b) {   // the strongest beat 6-25/s of e over [a, b) s and its strength against the 4-40/s mean
+  const i0 = Math.max(0, Math.floor(a / 0.002)), i1 = Math.min(e.length, Math.floor(Math.max(b, a + 0.35) / 0.002)), L = i1 - i0;
+  if (L < 32) return { rate: 0, st: 0 };
+  let m = 0; for (let i = i0; i < i1; i++) m += e[i]; m /= L;
+  const x = new Float64Array(L); for (let i = 0; i < L; i++) x[i] = e[i0 + i] - m;
+  const N = 2048, p = rfft(x, N, 0, L, hannS(L)); let best = -1, bk = 0, ref = 0, rc = 0;
+  for (let k = 0; k <= N / 2; k++) { const f = k / (N * 0.002), pw = p.re[k] * p.re[k] + p.im[k] * p.im[k]; if (f >= 4 && f <= 40) { ref += pw; rc++; } if (f >= 6 && f <= 25 && pw > best) { best = pw; bk = k; } }
+  return { rate: bk / (N * 0.002), st: best / (ref / rc) };
+}
 const FC3_SOS = [[0.12270262522778112, -0.24540525045556225, 0.12270262522778112, 1.0, -0.2854340502424792, 0.08224603131223177], [1.0, 2.0, 1.0, 1.0, 1.44810888916173, 0.5398127758707263], [1.0, -2.0, 1.0, 1.0, -0.6193060342249346, 0.5443657482643461], [1.0, 2.0, 1.0, 1.0, 1.7467579179530632, 0.8272552974804415]];   // scipy butter(4, [4000, 10000], 'bandpass', fs 22050, sos)
 function sosfilt(sos, x) {   // as scipy.signal.sosfilt (direct form II transposed, zero initial state)
   let y = Float64Array.from(x);
@@ -1019,11 +1084,44 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
     }
     if (quiet && notes.length && notes[0][0] > 0) { const s0 = notes[0][0]; for (const n of notes) n[0] = Math.round((n[0] - s0) * 1000) / 1000; rebase += s0; }
   }
+  // TREM_SPAN: the tremolo spans, beside the notes (see TREM_SPAN)
+  const tremolo = [];
+  if (TREM_SPAN && notes.length) {
+    const base = first + rebase;
+    const long = tremoloSpans(y);
+    for (const sp of long) {
+      let j = -1; for (let i = 0; i < at.length; i++) if (at[i] <= sp.a + 0.05) j = i;   // the note held into the span
+      if (j < 0) continue;
+      const t0 = sp.a - at[j] <= 0.15 ? at[j] : sp.a;
+      tremolo.push({ t0: Math.round((t0 - base) * 1000) / 1000, t1: Math.round((sp.b - base) * 1000) / 1000, midi: appKeys[notes[j][1]].midi, key: notes[j][1], rate: Math.round(sp.rate * 100) / 100 });
+    }
+    if (TREM_RUNS) {   // short spans over runs of the same written note (see TREM_RUNS)
+      for (let i = 0; i < notes.length;) {
+        let j = i; while (j + 1 < notes.length && notes[j + 1][1] === notes[i][1] && at[j + 1] - at[j] <= TREM_RUN_GAP) j++;
+        if (j > i) {
+          const a = at[i], b = at[j] + (at[j] - at[j - 1]), bt = runBeat(long.e, a, b);
+          const inside = tremolo.some((sp) => a - base >= sp.t0 - 0.03 && a - base <= sp.t1);
+          if (bt.st >= TREM_RUN_STRENGTH && !inside) tremolo.push({ t0: Math.round((a - base) * 1000) / 1000, t1: Math.round((b - base) * 1000) / 1000, midi: appKeys[notes[i][1]].midi, key: notes[i][1], rate: Math.round(bt.rate * 100) / 100, run: j - i + 1 });
+        }
+        i = j + 1;
+      }
+      tremolo.sort((u, v) => u.t0 - v.t0);
+    }
+    if (TREM_COUNT && tremolo.length) {
+      const A = trebleAttacks(y);
+      for (const sp of tremolo) {
+        const s = A.filter((t) => t >= sp.t0 + base - 0.02 && t <= sp.t1 + base);
+        sp.beat = sp.rate; sp.count = s.length;
+        if (s.length) sp.start = Math.round((s[0] - base) * 1000) / 1000;
+        if (s.length >= 2 && s[s.length - 1] > s[0]) sp.rate = Math.round((s.length - 1) / (s[s.length - 1] - s[0]) * 100) / 100;
+      }
+    }
+  }
   progress(1, 'Done');
   return {
     notes, levels, start: Math.round((first + rebase) * 1000) / 1000, offset: off, maqam: `${win.fam} on ${SOLFA[win.tonic]}`, shift, keyQuick: T.quick, keyWritten,
     maqamFamily: win.fam, tonic: SOLFA[win.tonic], fits: fits.slice(0, 4).map((f) => [`${f.fam} on ${SOLFA[f.tonic]}`, +f.cost.toFixed(3)]),
-    votes: names.map((n) => n.who), crepeFrames: ccache.size, picks: ts.length, merged, dropped: ts.length - D.length, droppedAt, lifted, touches, lowAdded, added, addedFC3, quiet, byNeighbours, bassBalance: Math.round(bass * 10) / 10, confirmed, lowHeardOnly: low, witnesses: W, end: notes[notes.length - 1][0] + 1,
+    votes: names.map((n) => n.who), crepeFrames: ccache.size, picks: ts.length, merged, dropped: ts.length - D.length, droppedAt, lifted, touches, lowAdded, added, addedFC3, quiet, tremolo, byNeighbours, bassBalance: Math.round(bass * 10) / 10, confirmed, lowHeardOnly: low, witnesses: W, end: notes[notes.length - 1][0] + 1,
     seconds: (Date.now() - t0) / 1000,
   };
 }

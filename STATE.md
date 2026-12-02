@@ -4,7 +4,14 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-02.36 (committed, not pushed; live is .35)
+## Current Build 2026-12-02.37 (committed, not pushed; live is .36)
+- **.37 (tremolos in uploads)**: the analyzer finds tremolo spans (the second builder's TREM_SPAN with short runs) and
+  counts each span's strokes from the pick's treble (TREM_COUNT); Listen plays a span with the recording's own number
+  of strokes, evenly at its rate, down, up, by the ringing standard (TREM_PLAY); a span already written right is kept.
+  Video 12: strokes right in 8 of 8 spans, rate in 7 of 8 (the counter hears a neighbour note in the 8th); notes
+  unchanged. Uploads read before .37 have no spans until read again. Switches `TREM_SPAN`, `TREM_COUNT`, `TREM_PLAY`.
+
+## Build 2026-12-02.36 (live)
 - **.36 (Listen follows the written ringing standard, every song)**: `js/plucks.js` now obeys `docs/memory/songs-and-audio/oud-sound.md` (F1-F3,
   the ringing rule): the same note picked again dips 9 dB under the new pick and keeps ringing (was cut to silence when
   the stroke repeated); down and up alternate only under 0.18 s (was 0.3); every pick keeps its own attack; low notes

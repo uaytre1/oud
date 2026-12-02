@@ -141,6 +141,27 @@ const PAIR_AGAIN = 0.3, HIT_T = 0.035, MOVE_T = 0.140, EARLY = 0.004;           
 // (its course damps it there) or ends by itself. Another note on the same string still fades the old one in 140 ms
 // (ring 2); other strings ring to their natural end. STD_RING = false: as before.
 const STD_RING = true, ALT_GAP = 0.18, DIP_TO = 10 ** (-9 / 20), DIP_IN = 0.015, LOW_RING = 4;
+// TREM_PLAY (2026-12-02, the owner: "Tremolo style is good as long as it's even and measured strokes ... It should follow
+// the ringing standard ... and actually sound like the player at the same rate and number of strokes"): inside a tremolo
+// span {t0, t1, midi, rate, count, start} (song time; from the analyzer), the written strokes of the span's note are
+// replaced by the recording's own number of strokes (count), evenly spaced at its measured rate from its first stroke
+// (start), alternating down, up, down, up, all at the first stroke's strength; each re-pick by the ringing standard
+// above (the old sound dips and rings on, never silence). A span whose written strokes already number the recording's
+// (within 1) is kept as written. Outside spans nothing changes. TREM_PLAY = false: as before.
+const TREM_PLAY = true;
+export function tremoloNotes(notes, spans) {
+  if (!TREM_PLAY || !spans || !spans.length) return notes;
+  let out = notes.slice();
+  for (const sp of spans) {
+    const inSpan = (n) => n.t >= sp.t0 - 0.03 && n.t <= sp.t1 + 0.03 && Math.abs(n.midi - sp.midi) < 0.3;
+    const first = out.find(inSpan); if (!first) continue;
+    const k = Math.max(1, sp.count ?? Math.floor((sp.t1 - sp.t0) * sp.rate + 0.5) + 1), t0 = sp.start ?? sp.t0;
+    if (sp.count != null && Math.abs(out.filter(inSpan).length - k) <= 1) continue;   // the written strokes already right: kept as written
+    out = out.filter((n) => !inSpan(n));
+    for (let i = 0; i < k; i++) out.push({ ...first, t: t0 + i / sp.rate, dur: 1 / sp.rate, trem: i > 0 });
+  }
+  return out.sort((a, b) => a.t - b.t);
+}
 const fall = (x) => 0.5 + 0.5 * Math.cos(Math.PI * Math.min(1, x));                // 1 -> 0 as x goes 0 -> 1, smooth
 const repick = (u) => u < DIP_T ? 1 - (1 - DIP) * (1 - fall(u / DIP_T)) : DIP * fall((u - DIP_T) / UNDER_T);
 // a fade as one gain curve, a point every 0.5 ms (Web Audio joins the points with straight lines: within 0.1% of the curve)
@@ -164,7 +185,7 @@ function plan(notes, speed, base) {
     if (m < bank.min - 2) o.synth = true;
     else {
       const pool = nearest(m, c), lp = lastPick.get(c);
-      if (c !== 6 && lp && Math.abs(lp.m - m) < 0.3 && t - lp.t < (STD_RING ? ALT_GAP : PAIR_AGAIN)) stroke = lp.stroke === 'down' ? 'up' : 'down';
+      if (c !== 6 && lp && Math.abs(lp.m - m) < 0.3 && (n.trem || t - lp.t < (STD_RING ? ALT_GAP : PAIR_AGAIN))) stroke = lp.stroke === 'down' ? 'up' : 'down';   // a tremolo always alternates
       const sub = pool.filter((s) => s.stroke === stroke), use = sub.length ? sub : pool;
       const key = pool[0].pitch + ':' + pool[0].course + ':' + stroke, k = cnt.get(key) || 0;
       cnt.set(key, k + 1); o.s = use[k % use.length]; o.rate = 2 ** ((m - o.s.pitch) / 12);
@@ -234,8 +255,9 @@ function voice(ctx, dest, o, when) {
   return src;
 }
 // play notes ({t, dur, midi, string}) from the time t0 of the audio clock; base = the time of the first note
-export function playPlucks(notes, t0, base, speed = 1) {
+export function playPlucks(notes, t0, base, speed = 1, spans = null) {
   const ac = live();
+  notes = tremoloNotes(notes, spans);
   for (const o of plan(notes, speed, base)) {
     const s = o.synth ? liveOud(o.n.midi, t0 + o.t, STD_RING ? LOW_RING : o.n.dur / speed, o.n.gain ?? 0.9) : voice(ac, liveIn, o, t0 + o.t);
     active.add(s); s.onended = () => active.delete(s);
@@ -245,8 +267,9 @@ export function stopPlucks() { for (const s of active) { try { s.stop(); } catch
 // the same as an offline render (tests: tools/render_versions.js PLUCKS=on), like renderOffline (first note at 0.1 s);
 // dry: true = the sound before ring 2 (one string per course, no open strings), like render_import2.py --dry; limit: false leaves
 // out the output stage (tools/lab/oud/plucks_match.cjs compares the browser with Python sample by sample)
-export async function renderPlucks(notes, speed = 1, { dry = false, limit = true } = {}) {
+export async function renderPlucks(notes, speed = 1, { dry = false, limit = true, spans = null } = {}) {
   await loadPlucks();
+  notes = tremoloNotes(notes, spans);
   const sr = audioCtx().sampleRate, base = notes[0].t, P = (dry ? planDry : plan)(notes, speed, base);
   const len = (notes[notes.length - 1].t - base) / speed + 4;
   const oc = new OfflineAudioContext(1, Math.ceil(len * sr), sr);
