@@ -5,11 +5,12 @@
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
 ## Current Build 2026-12-02.23 (committed, not pushed; the lead checks every screen first)
-- **.23: Record my oud -> "Test recording", redone** after the owner rejected .22 ("they guided me step by step and
-  they listened if it was correct or not. And it stopped itself"): 10 plan steps on the SAME engine and card as Full
-  and Quick (shown, heard, pitch-checked on the first pluck, saved and left by themselves; one Start; Hear plays the
-  step in his plucks; the existing Skip); no tremolo, no fast, no run. Truth for ringing, re-strikes and the octave pair on his own oud (fast
-  notes lose their truth: they stay stopped). Test: `tools/lab/test_recording_test.cjs`.
+- **.23**: the "Test recording" choice is HIDDEN from Record my oud (the owner: "test recording skip it please"); its
+  code (ten hands-free steps on the Full/Quick engine) stays for later. `TODO.md` holds the owner's list in his order:
+  octave, fast strokes and tremolos, outside the maqam, the decoration label, live listening, extra notes.
+- **Octave, tonight**: no note is written an octave too HIGH on any real chart we hold (all octave errors are written
+  lower: the low string struck under the tune). The "too high" fault is only in his two uploaded phone videos (3 notes,
+  bass cut): the first builder's private octave trace.
 - **.21 (F2)**: on an uploaded song, "All N notes" on the lesson screen (= "Main notes only" off) lets him practise every
   written note in Slowly and In time (notes under فا قرار excepted); built-in songs and the switch on are as in .20.
   Test: the working real recording's song asks 200 of its 206 notes in order. F1 (which notes are main) stays open.

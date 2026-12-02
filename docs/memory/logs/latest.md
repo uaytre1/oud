@@ -7,7 +7,20 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
-## 2026-12-02 [claude] Build 2026-12-02.23: the test recording on the Full/Quick engine, hands-free
+## 2026-12-02 [claude] Build 2026-12-02.23, night: Test recording hidden; the owner's list in TODO; the octave trace
+- Owner: "test recording skip it please ... focus on octave ... and fast strokes". `index.html`: the Record my oud
+  session button "Test recording" is `hidden` (the code below stays; `tools/lab/test_recording_test.cjs` un-hides it for
+  itself and still PASSES). `TODO.md`: his list in his order with what is known tonight. Tested: the session choices at
+  375x667 show Full, Quick, Only what we need (private review folder 2026-12-02-night-record-oud); offline update PASS.
+- The octave trace (a print, in the first builder's private proof folder): the two uploaded videos' bass is cut (low la
+  band against its octave -16 and -18 dB; the real recording -3), and there pyin and CREPE vote the upper octave at
+  every low la, so each low la is a 2-2 split. The 3 wrong notes do NOT have a weaker fundamental than the 3 right ones
+  of the same video: note 2 is the template's vote (it read re), note 4 a soft stroke under the lift rule's 5 dB (3rd
+  harmonic +4.2 against +11..+17), the Arabic re-strike renewed its 2nd partial and not its fundamental. On the real
+  recording the readers' octave errors go DOWN. Next: a count of a per-recording pyin/CREPE octave bias (lead's line).
+- Next: the lead looks at the screens and pushes; the octave count on the lead's line.
+
+## 2026-12-02 [claude] Build 2026-12-02.23 (earlier, not shown to the owner): the test recording on the Full/Quick engine, hands-free
 - Owner on .22: "It isn't the same as the others ... You need to show me how. And tremolos I can't do"; and on the
   button redo (57d3fba, never shown to him): "they guided me step by step and they listened if it was correct or not.
   And it stopped itself. I didn't need to press because pressing makes sound." `js/record-oud.js`: `buildTestPlan`

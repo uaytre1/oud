@@ -86,6 +86,7 @@ print(json.dumps({'names': z.namelist(), 'peaks': {n: peak(n) for n in z.namelis
       await p.goto(url + '/#/record-oud');
       await p.waitForFunction(() => window.__coach && window.__coach.oudRec);
       assert.deepEqual((await p.evaluate(() => window.__coach.oudRec.getState().strings)).map((s) => s.midi), strings.map((s) => s.midi), 'the page has the strings the fake microphone was made for');
+      await p.evaluate(() => { document.querySelector('#roModeSeg button[data-m="test"]').hidden = false; });   // hidden from the owner since .23
       await p.click('#roModeSeg button[data-m="test"]');
       assert.match(await p.locator('#roModeHint').innerText(), /10 steps, about 2 minutes/);
       if (shots) await p.screenshot({ path: `${shots}/test-00-choose-${scheme}.png`, fullPage: true });

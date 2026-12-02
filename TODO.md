@@ -12,21 +12,31 @@ Claim an item with `(claimed: <agent> <date>)` before starting it; log the resul
 - [ ] Improve recording-to-song pitch names and repeated-pick counts on clean imports first. See the recording import priorities below.
 - [ ] Then make the controls clearer and guide the first visit from tuning to one successful pluck to Today’s Lesson.
 
-## The owner's own test, 2026-12-02 (in this order; marks for each are in the team's private marks file)
-- [x] **My takes button did nothing** ("My takes button isn't working. I'm trying to press it."). Its tap handler was
-  lost on 2026-11-28; restored in build .20, guarded by `tools/lab/takes_button_test.cjs`.
-- [ ] **F1. Uploaded songs mark too many notes as decoration** ("many of the notes are considered decoration, where they
-  aren't"). The analyzer marks every note it is not sure of as decoration ('g'): 135 of 206 notes on the working real
-  recording. First a count of how many of those are real main notes; then a rule, with its marks written first.
-- [x] **F2. Slowly and In time never asked for the decorations of an uploaded song.** Build .21: on a song made from a
-  recording, with "Main notes only" off (one tap: the "All N notes" button on the lesson screen), Slowly asks and In
-  time judges every written note except notes under فا قرار, which the listener cannot hear. Built-in songs unchanged.
-- [ ] **F3. The live listener triggers on his voice, a knock on the table or the oud, and the note before still
-  ringing.** Needs a take of it happening (Send to Claude) and a count on known sound before any fix.
-- [ ] **F4. A couple of notes are wrong in his two videos.** He marked them: both look like notes written an octave
-  too high (string 4 shown as string 2; a re-struck ringing re shown an octave up). A print and one count come first.
-- [x] The guided "Test recording" in Record my oud, redone in build .23 after the owner rejected .22: 10 steps on the
-  Full/Quick engine, hands-free; no tremolo, fast or run. Waiting for his recording.
+## The owner's list, 2026-12-02 night (his order: "make the upload feature perfect ... correct notes 95 percent, and 90 or above on any recording uploaded")
+Marks for each fix are written first in the team's private marks file; a fix that fails is out.
+- [ ] **Octave.** On every real chart we can measure, NO note is written an octave too high (Player 1, Player 2 and the
+  two sealed recordings: all their octave errors are written LOWER, where the player strikes the low string under the
+  tune; the owner keeps that). The "too high" fault is seen only in his two uploaded phone videos (3 notes): one vote
+  where the template read the wrong note, one soft low stroke just under the lift rule's 5 dB, one re-strike of a
+  ringing re. Those videos' bass is cut, so pyin and CREPE hear the upper octave at every low la there. Tried and out:
+  OCT, two forms of the rising-partials rule, the lift rule off, a 3rd-harmonic rule, a decay cut. Next: one count of a
+  per-recording octave bias.
+- [ ] **Fast strokes and tremolos.** Notes under 200 ms after the one before are the largest real miss (13 of the 36
+  wrong notes on the working real chart). Seven finders died because they also wrote notes on a string that only
+  rings; the newest one (FAST) is being checked on his bank's 192 real single plucks and his fast and tremolo files.
+- [ ] **Notes outside the maqam, and the key read wrong on short clips.** A note off the seven notes the app read for
+  the recording cannot be written; on his short takes most wrong notes come from a key read wrong. Needs a count by
+  clip length first.
+- [ ] **The decoration label (F1).** 119 of 189 notes on the working real chart are marked "listen only"; no rule passed
+  (every rule that made enough of them main also made noise in pauses main). Since build .21 "All N notes" on the
+  lesson screen lets him practise every note anyway.
+- [ ] **Live listening (F3): other sounds and ringing play a note.** On his take, of 76 wrong notes 52 were real strokes
+  of another string, 21 the note before still ringing, 1 like a voice. A count for "the same wrong note still ringing
+  is one mistake" is in work.
+- [ ] **Extra notes.** "A note whose pitch does not rise above its own fall is extra" failed (it caught 39 of 197 ringing
+  notes and 8 real ones). No idea in hand.
+- Done tonight: My takes button (.20); practise every note of an uploaded song (.21). The guided "Test recording" is
+  hidden from Record my oud (.23): skipped by the owner's order; its work stays in the code for later.
 
 ## Owner-approved practice work, 2026-11-28
 - [x] Recording comparison and private spot reports (Mirror review page, tools/lab/spot_review.py; Codex's draft, finished by Claude 2026-11-28).
