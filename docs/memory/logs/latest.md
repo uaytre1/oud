@@ -7,6 +7,25 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-03 [claude] Build 2026-12-02.45: tremolos played the way The Ear chooses (EAR_TREM); the real player resumes
+- Owner: "maybe a system for tremolos ... it just needs to be in smoothly, really smoothly and better"; "it should also
+  be generous about trying them. It should try to sound accurate too"; "if you stop it and play again, it goes back at
+  the start. I want to be able to continue from wherever the user wants".
+- `js/upload-analyze.js`: TREM_RUNS3 (3+ of one written note in a row is a span even with a weak beat) and TREM_STROKES
+  (each span's strokes' own times and levels, from the treble counter with its frame time corrected: i x 22 / 22050, not
+  i / 1000), from the tremolo loop; `earTrem: EAR_TREM` in the result. `js/ear.js` earTrem: for each span, in time order
+  with the earlier choices in place, 8 ways rendered over the 3 s around it (times or grid; with or without the
+  recording's loudness; with or without the first written stroke as written); the best kept if it beats as written;
+  then the whole clip rated with every chosen way against none, and while it falls the least-gaining way goes back (E5).
+  `js/plucks.js`: a span plays another way only by its chosen `way` (Ring rule inside). `js/my-songs.js` runs it after
+  The Ear Pass. `js/app.js` (Watch real player): Stop then Play continues from the stop point; another stretch starts at
+  its own beginning; the end clears it.
+- Checked (browser, `tools/lab/trem_check.cjs`): Arabic-text video 18 of 25 spans changed, whole clip 65.5 -> 73.8
+  (loudness 64.4 -> 88.8); video 12: 7 chosen, 6 sent back by the whole-clip rule, 1 kept, 75.6 -> 75.6. Without that
+  rule video 12 fell 75.3 -> 75.0. `tools/lab/real_resume_test.cjs`: stopped at 10.03 s, resumed at 10.03 s; line 2 still
+  starts at its own beginning. Tests: lesson, upload browser, offline update. Not tested: his iPhone, his ear.
+- Next: the tremolo display and its lesson step (one group, "x N", "tremolo"), with screenshots.
+
 ## 2026-12-03 [claude] Build 2026-12-02.44: The Suggester, one list for The Ear Pass; the readers' other name
 - Owner: "it needs all to be automatic so that the Ear pass can be better ... maybe a system that suggests more notes".
   `js/upload-analyze.js`: THE SUGGESTER: the result field `suggestions` [{kind ADD | RENAME | REMOVE, t, the change,

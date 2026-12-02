@@ -212,6 +212,15 @@ export function createUpload({ $, el, go, toast, awake, onSaved, NOTES }) {
         } catch (_) { r.earMade = 0; }   // never block a song on the ear: the notes stay as written
         if (job !== me) return;
       }
+      // THE EAR, TREMOLO (EAR_TREM): for each tremolo span, the way of playing it The Ear rates highest (saved on the span)
+      if (r.earTrem && r.tremolo && r.tremolo.length) {
+        setP(0.989, 'Checking each tremolo by ear');
+        try {
+          const [{ earTrem }, { renderPlucks }] = await Promise.all([import('./ear.js'), import('./plucks.js')]);
+          r.earTremChanged = await earTrem(r, yEar, NOTES, (notes, spans) => renderPlucks(notes, 1, { sr: 22050, spans }));
+        } catch (_) { r.tremolo.forEach((sp) => { delete sp.way; }); }   // never block a song on the ear: as written
+        if (job !== me) return;
+      }
       if (!r.notes.some(n => n[3] !== 'g')) {
         throw new Error('No clear notes could be confirmed for practice. Try a short passage with clearly picked oud notes.');
       }

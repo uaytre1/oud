@@ -250,6 +250,24 @@ function tremoloSpans(y) {
 // 20 dB under the file's 99.5th percentile, 40 ms after the attack before; calibrated on fast8's hand labels): count,
 // start (the first stroke) and rate ((count - 1) / their spread); the loudness beat's rate stays as `beat`.
 const TREM_COUNT = true;
+// TREM_RUNS3 (2026-12-02, the owner's Arabic-text video: "at about second 14 there is a tremolo"): three or more of the
+// same written note in a row (gaps of TREM_RUN_GAP or less) are a span even where the loudness beat is weak (his la run at
+// 14.56-14.96 s); TREM_STROKES: each span also carries its strokes' own times and levels (80-4000 Hz over 40 ms after
+// each treble attack, against the span's first written stroke), so Listen can play them as played. A run taken by
+// TREM_RUNS3 alone (weak beat) ends 50 ms after its last written stroke. TREM_RUNS3 / TREM_STROKES = false: as before.
+const TREM_RUNS3 = true, TREM_STROKES = true;
+// EAR_TREM (2026-12-03): the page lets The Ear choose, per tremolo span, the way it is played (js/ear.js earTrem;
+// js/plucks.js plays a span only by the chosen way). EAR_TREM = false: every span as written.
+const EAR_TREM = true;
+const LEVEL_SOS = [[0.03205633801267216, 0.06411267602534432, 0.03205633801267216, 1.0, -0.4858644781188199, 0.09676204679187622], [1.0, 2.0, 1.0, 1.0, -0.6312697002422648, 0.49651614841926145], [1.0, -2.0, 1.0, 1.0, -1.9571775305702839, 0.9577186825482692], [1.0, -2.0, 1.0, 1.0, -1.9826231416617166, 0.9831435020152851]];   // scipy butter(4, [80, 4000], 'bandpass', fs 22050, sos)
+let levelBand = null, levelOf = null;
+function bandLevel(y, t) {   // 80-4000 Hz (Butterworth, both ways) over the 40 ms after t, dB: the tremolo loop's own measure
+  if (levelOf !== y) { const f = (x) => sosfilt(LEVEL_SOS, x); levelBand = f(f(Float64Array.from(y).reverse()).reverse()); levelOf = y; }
+  const i0 = Math.max(0, Math.floor(t * SR)), i1 = Math.min(levelBand.length, Math.floor((t + 0.04) * SR));
+  if (i1 - i0 < 16) return -200;
+  let e = 0; for (let i = i0; i < i1; i++) e += levelBand[i] * levelBand[i];
+  return 10 * Math.log10(e / (i1 - i0) + 1e-12);
+}
 function trebleAttacks(y) {
   const f = (x) => sosfilt(FC3_SOS, x), yb = f(f(Float64Array.from(y).reverse()).reverse());
   const h = Math.floor(0.001 * SR), n = Math.floor(yb.length / h), e = new Float64Array(n);
@@ -257,7 +275,8 @@ function trebleAttacks(y) {
   const top = percentile(e, 99.5), out = [];
   for (let i = 40; i < n - 15; i++) {
     let mx = -Infinity, mn = Infinity; for (let k = i - 15; k <= i + 15; k++) mx = Math.max(mx, e[k]); for (let k = i - 40; k < i; k++) mn = Math.min(mn, e[k]);
-    if (e[i] === mx && e[i] - mn >= 10 && e[i] >= top - 20 && (!out.length || i / 1000 - out[out.length - 1] >= 0.04)) out.push(i / 1000);
+    const t = i * h / SR;   // a frame is h = 22 samples (0.998 ms): i / 1000 drifted late by 0.23% (30 ms at 15 s)
+    if (e[i] === mx && e[i] - mn >= 10 && e[i] >= top - 20 && (!out.length || t - out[out.length - 1] >= 0.04)) out.push(t);
   }
   return out;
 }
@@ -1165,7 +1184,7 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
         if (j > i) {
           const a = at[i], b = at[j] + (at[j] - at[j - 1]), bt = runBeat(long.e, a, b);
           const inside = tremolo.some((sp) => a - base >= sp.t0 - 0.03 && a - base <= sp.t1);
-          if (bt.st >= TREM_RUN_STRENGTH && !inside) tremolo.push({ t0: Math.round((a - base) * 1000) / 1000, t1: Math.round((b - base) * 1000) / 1000, midi: appKeys[notes[i][1]].midi, key: notes[i][1], rate: Math.round(bt.rate * 100) / 100, run: j - i + 1 });
+          if ((bt.st >= TREM_RUN_STRENGTH || (TREM_RUNS3 && j - i >= 2)) && !inside) tremolo.push({ t0: Math.round((a - base) * 1000) / 1000, t1: Math.round(((bt.st >= TREM_RUN_STRENGTH ? b : at[j] + 0.05) - base) * 1000) / 1000, midi: appKeys[notes[i][1]].midi, key: notes[i][1], rate: Math.round(bt.rate * 100) / 100, run: j - i + 1 });
         }
         i = j + 1;
       }
@@ -1178,6 +1197,12 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
         sp.beat = sp.rate; sp.count = s.length;
         if (s.length) sp.start = Math.round((s[0] - base) * 1000) / 1000;
         if (s.length >= 2 && s[s.length - 1] > s[0]) sp.rate = Math.round((s.length - 1) / (s[s.length - 1] - s[0]) * 100) / 100;
+        if (TREM_STROKES && s.length) {
+          const w0 = at.find((q, j) => Math.abs(appKeys[notes[j][1]].midi - sp.midi) < 0.3 && q >= sp.t0 + base - 0.03 && q <= sp.t1 + base + 0.03);
+          const L0 = bandLevel(y, w0 ?? s[0]);   // against the span's first WRITTEN stroke, whose strength the player starts from
+          sp.times = s.map((t) => Math.round((t - base) * 1000) / 1000);
+          sp.gains = s.map((t) => Math.round(Math.min(1.5, Math.max(0.3, 10 ** ((bandLevel(y, t) - L0) / 20))) * 1000) / 1000);
+        }
       }
     }
   }
@@ -1203,7 +1228,7 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
   return {
     notes, levels, start: Math.round((first + rebase) * 1000) / 1000, offset: off, maqam: `${win.fam} on ${SOLFA[win.tonic]}`, shift, keyQuick: T.quick, keyWritten,
     maqamFamily: win.fam, tonic: SOLFA[win.tonic], fits: fits.slice(0, 4).map((f) => [`${f.fam} on ${SOLFA[f.tonic]}`, +f.cost.toFixed(3)]),
-    votes: names.map((n) => n.who), crepeFrames: ccache.size, picks: ts.length, merged, dropped: ts.length - D.length, droppedAt, lifted, touches, lowAdded, added, addedFC3, suggestions: [...earAdd.map((c) => ({ kind: 'ADD', ...c })), ...earRename.map((c) => ({ kind: 'RENAME', ...c })), ...(EAR_REMOVE ? notes.slice(1).filter((n) => n[3] === 'g').map((n) => ({ kind: 'REMOVE', t: n[0], key: n[1], source: 'LISTEN-ONLY' })) : [])].sort((a, b) => a.t - b.t), restruck, quiet, tremolo, byNeighbours, bassBalance: Math.round(bass * 10) / 10, confirmed, lowHeardOnly: low, witnesses: W, end: notes[notes.length - 1][0] + 1,
+    votes: names.map((n) => n.who), crepeFrames: ccache.size, picks: ts.length, merged, dropped: ts.length - D.length, droppedAt, lifted, touches, lowAdded, added, addedFC3, earTrem: EAR_TREM, suggestions: [...earAdd.map((c) => ({ kind: 'ADD', ...c })), ...earRename.map((c) => ({ kind: 'RENAME', ...c })), ...(EAR_REMOVE ? notes.slice(1).filter((n) => n[3] === 'g').map((n) => ({ kind: 'REMOVE', t: n[0], key: n[1], source: 'LISTEN-ONLY' })) : [])].sort((a, b) => a.t - b.t), restruck, quiet, tremolo, byNeighbours, bassBalance: Math.round(bass * 10) / 10, confirmed, lowHeardOnly: low, witnesses: W, end: notes[notes.length - 1][0] + 1,
     seconds: (Date.now() - t0) / 1000,
   };
 }

@@ -21,6 +21,8 @@ standards if needed".
   `TREM_COUNT`).
 - **Quick Check**: the three-minute check of a fix. **Wide Test**: the unattended run over every recording.
 
+- **The Ear, tremolo** (`EAR_TREM`, since build .45): for each tremolo span The Ear chooses the way it is played (8 ways,
+  as written when nothing beats it); the whole clip may not fall.
 - **The Suggester**: what proposes the changes The Ear judges: one list per upload from the analyzer (`suggestions`:
   ADD, RENAME, REMOVE, each with its source). It may be generous: a wrong suggestion costs only time.
 

@@ -4,7 +4,14 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-02.44 (committed, not pushed; live is .43)
+## Current Build 2026-12-02.45 (committed, not pushed; live is .44)
+- **.45 (tremolos chosen by ear; the real player resumes)**: for each tremolo span The Ear tries 8 ways of playing it
+  (the counted strokes at their own times or an even grid; with or without the recording's loudness; with or without
+  the first stroke as written) and keeps the best on the 3 s around it, "as written" when nothing beats it; the whole
+  clip may not fall (else the least-gaining ways go back). Arabic-text video 65.5 -> 73.8; video 12 75.6 -> 75.6.
+  Watch real player: Stop then Play continues where it stopped. `EAR_TREM`, `TREM_PLAY`, `TREM_RUNS3`, `TREM_STROKES`.
+
+## Build 2026-12-02.44 (live)
 - **.44 (The Suggester)**: the analyzer now hands The Ear Pass ONE list of suggested changes (ADD, RENAME, REMOVE, each
   with its source); The Ear decides each. New source: the readers' other name (sieve or pyin 0.3-2.3 half steps away):
   on Player 1 and 2 no wrong rename (289 of 308 right). Written but OFF until their PASS lines: `EAR_POOL` (FC3 and V1R2

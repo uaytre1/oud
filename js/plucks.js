@@ -145,24 +145,27 @@ const PAIR_AGAIN = 0.3, HIT_T = 0.035, MOVE_T = 0.140, EARLY = 0.004;           
 // Ear's verdict on one real missed note (19.81 s la: +1.4 -> -0.2); E6 asks for its own check before it goes on.
 const TAKE_BY_TIME = false;
 const STD_RING = true, ALT_GAP = 0.18, DIP_TO = 10 ** (-9 / 20), DIP_IN = 0.015, LOW_RING = 4, CUT_T = 0.015;
-// TREM_PLAY (2026-12-02, the owner: "Tremolo style is good as long as it's even and measured strokes ... It should follow
-// the ringing standard ... and actually sound like the player at the same rate and number of strokes"): inside a tremolo
-// span {t0, t1, midi, rate, count, start} (song time; from the analyzer), the written strokes of the span's note are
-// replaced by the recording's own number of strokes (count), evenly spaced at its measured rate from its first stroke
-// (start), alternating down, up, down, up, all at the first stroke's strength; each re-pick by the ringing standard
-// above (the old sound dips and rings on, never silence). A span whose written strokes already number the recording's
-// (within 1) is kept as written. Outside spans nothing changes. TREM_PLAY = false: as before.
-const TREM_PLAY = false;   // OFF since .39: the owner on .37 ("the tremolo still isn't good"); the ear rated video 12 48.3 against .36's 51.4
+// TREM_PLAY with EAR_TREM (2026-12-03, the owner: "maybe a system for tremolos ... it just needs to be in smoothly, really
+// smoothly and better"; "it should also be generous about trying them. It should try to sound accurate too"): a tremolo
+// span {t0, t1, midi, rate, count, start, times, gains} is played another way ONLY by the way The Ear chose for it on the
+// upload (sp.way, js/ear.js earTrem): mode 'times' (the counted strokes at their own times) or 'grid' (evenly at the
+// measured rate), gains (each stroke at the recording's own loudness), keepFirst (the first written stroke kept as
+// written). Inside every way the Ring rule holds (a stroke cuts the last stroke of its own direction; they alternate).
+// A span without a way plays as written. TREM_PLAY = false: every span as written.
+const TREM_PLAY = true;
 export function tremoloNotes(notes, spans) {
   if (!TREM_PLAY || !spans || !spans.length) return notes;
   let out = notes.slice();
   for (const sp of spans) {
+    const w = sp.way; if (!w) continue;
     const inSpan = (n) => n.t >= sp.t0 - 0.03 && n.t <= sp.t1 + 0.03 && Math.abs(n.midi - sp.midi) < 0.3;
-    const first = out.find(inSpan); if (!first) continue;
-    const k = Math.max(1, sp.count ?? Math.floor((sp.t1 - sp.t0) * sp.rate + 0.5) + 1), t0 = sp.start ?? sp.t0;
-    if (sp.count != null && Math.abs(out.filter(inSpan).length - k) <= 1) continue;   // the written strokes already right: kept as written
+    const mine = out.filter(inSpan), first = mine[0]; if (!first) continue;
+    const k = Math.max(1, sp.count || Math.floor((sp.t1 - sp.t0) * sp.rate + 0.5) + 1), t0 = sp.start ?? sp.t0;
+    const times = w.mode === 'times' && sp.times && sp.times.length ? sp.times : Array.from({ length: k }, (_, i) => t0 + i / sp.rate);
+    const g = first.gain ?? 0.9, gain = (i) => (w.gains && sp.gains && sp.gains[i] != null ? g * sp.gains[i] : g);
     out = out.filter((n) => !inSpan(n));
-    for (let i = 0; i < k; i++) out.push({ ...first, t: t0 + i / sp.rate, dur: 1 / sp.rate, trem: i > 0 });
+    if (w.keepFirst) out.push(first);
+    times.forEach((t, i) => { if (!(w.keepFirst && Math.abs(t - first.t) < 0.04)) out.push({ ...first, t, dur: 1 / sp.rate, gain: gain(i), trem: true }); });
   }
   return out.sort((a, b) => a.t - b.t);
 }

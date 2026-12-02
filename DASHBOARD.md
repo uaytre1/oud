@@ -5,6 +5,9 @@ One page to follow the team. Agents update it after every step, and remove what 
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
 ## Tonight (2026-12-02)
+- **Tremolos played the way that sounds closest** (build .45, waiting for the lead): for each tremolo the app tries
+  eight ways of playing it and keeps the one the automatic ear hears closest to the recording; your Arabic-text video's
+  playback rated 65.5 -> 73.8. And the real player now continues from where you stopped it.
 - **Missed fast notes found, with no wrong ones added** (build .41, waiting for the lead): the app now tries each
   missed quick note it suspects and keeps it only if it makes the playback sound closer to the recording. On the real
   recording: 3 more notes right, 0 wrong notes added.

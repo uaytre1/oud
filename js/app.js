@@ -1132,10 +1132,15 @@ const real = {
     const b = nxt ? s0 + nxt.t : this.mode === 'oud' ? Infinity : s0 + pass.end + 0.1;
     const v = this.el;
     v.playbackRate = speed; v.preservesPitch = true; v.webkitPreservesPitch = true;
-    try { v.currentTime = Math.max(0, a); } catch (_) {}
+    // Stop then Play continues where it stopped (owner, 2026-12-03: "if you stop it and play again, it goes back at the
+    // start. I want to be able to continue from wherever the user wants"): the same stretch resumes from the point it
+    // was stopped at; another stretch (another line, a tapped note) starts at its own beginning; the end clears it
+    const key = `${this.key}|${notes[0].t}|${last.t}`, from = this.resume && this.resume.key === key && this.resume.t > a && this.resume.t < b - 0.2 ? this.resume.t : a;
+    this.resume = null; this.playing = key;
+    try { v.currentTime = Math.max(0, from); } catch (_) {}
     showNow.big = null;
     const gen = this.gen = (this.gen || 0) + 1;
-    const done = () => { if (gen !== this.gen) return; this.stop(); if (onEnd) onEnd(true); };
+    const done = () => { if (gen !== this.gen) return; this.stop(); this.resume = null; if (onEnd) onEnd(true); };
     v.onended = done;                                  // the file can end before the line's last note fades
     // follow the video only once it really plays: on iPhone it starts a moment later, and the first
     // check saw it "paused" and stopped following, leaving Stop stuck (from Codex's review)
@@ -1155,7 +1160,10 @@ const real = {
     v.play().then(() => { if (gen === this.gen) { cancelAnimationFrame(this.raf); this.raf = requestAnimationFrame(tick); } })
       .catch(() => { if (gen === this.gen) { this.stop(); toast('Tap Listen again to start the sound.'); onEnd?.(false); } });
   },
-  stop() { this.gen = (this.gen || 0) + 1; this.el.onended = null; this.el.pause(); cancelAnimationFrame(this.raf); },
+  stop() {
+    if (this.playing && !this.el.paused) this.resume = { key: this.playing, t: this.el.currentTime };   // where it was stopped
+    this.playing = null; this.gen = (this.gen || 0) + 1; this.el.onended = null; this.el.pause(); cancelAnimationFrame(this.raf);
+  },
 };
 
 // ------------------------------------------------------------------ the coach listening
@@ -2072,7 +2080,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-02.44';
+const BUILD = '2026-12-02.45';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

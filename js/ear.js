@@ -230,3 +230,58 @@ export async function earPass(r, y, NOTES, render, onStep = () => {}) {
   onStep(1);
   return made;
 }
+
+// THE EAR, TREMOLO (earTrem, switch EAR_TREM in js/upload-analyze.js): for each tremolo span (r.tremolo, song time) the
+// ways of playing it are rendered over the 3 s around it (at least the span and 0.25 s each side) and rated against the
+// recording; the span keeps the way The Ear rates highest (sp.way), or none (as written) when nothing beats as written.
+// Ways: the counted strokes at their own times or the even grid at the measured rate, each with or without the
+// recording's own loudness per stroke, and with or without the first written stroke kept as written (8 ways). Spans are
+// judged in time order with the ways already chosen for earlier spans in place (as The Ear Pass judges its changes).
+export async function earTrem(r, y, NOTES, render, onStep = () => {}) {
+  const S = r.tremolo || []; let changed = 0;
+  if (!S.length) return 0;
+  const rows = r.notes.map((n) => ({ t: r.start + n[0], key: n[1] }));
+  const objs = (list) => list.map((q, i) => ({ t: q.t, dur: Math.max(0.05, (i + 1 < list.length ? list[i + 1].t : q.t + 0.5) - q.t), midi: NOTES[q.key].midi + (r.offset || 0), string: NOTES[q.key].string, gain: 0.9 }));
+  const abs = (sp, way) => ({ ...sp, way, t0: sp.t0 + r.start, t1: sp.t1 + r.start, midi: sp.midi + (r.offset || 0),
+    start: sp.start != null ? sp.start + r.start : undefined, times: sp.times ? sp.times.map((t) => t + r.start) : undefined });
+  const WAYS = [];
+  for (const mode of ['times', 'grid']) for (const gains of [false, true]) for (const keepFirst of [false, true]) WAYS.push({ mode, gains, keepFirst });
+  for (let i = 0; i < S.length; i++) {
+    onStep(i / S.length);
+    const sp = S[i]; delete sp.way;
+    const T0 = r.start + sp.t0, T1 = r.start + sp.t1, mid = (T0 + T1) / 2, a = Math.min(mid - 1.5, T0 - 0.25), b = Math.max(mid + 1.5, T1 + 0.25);
+    if (!rows.some((q) => q.t >= T0 - 0.03 && q.t <= T1 + 0.03 && Math.abs(NOTES[q.key].midi - sp.midi) < 0.3)) continue;
+    const n = Math.round((b - a) * SR), o = new Float32Array(n), i0 = Math.round(a * SR);
+    for (let q = 0; q < n; q++) { const j = i0 + q; if (j >= 0 && j < y.length) o[q] = y[j]; }
+    const sel = rows.filter((q) => q.t >= a - 6 && q.t <= b);
+    if (!sel.length) continue;
+    const win = async (way) => {
+      const ctx = S.slice(0, i).filter((q) => q.way).map((q) => abs(q, q.way));   // the ways already chosen for earlier spans stay in
+      const buf = await render(objs(sel), way ? [...ctx, abs(sp, way)] : ctx), x = buf.getChannelData(0), off = Math.round((a - sel[0].t + 0.1) * SR), c = new Float32Array(n);
+      for (let q = 0; q < n; q++) { const j = off + q; if (j >= 0 && j < x.length) c[q] = x[j]; }
+      return rate(o, c, (b - a) / 2).rating;
+    };
+    let best = await win(null), bestWay = null; sp.asWritten = Math.round(best * 10) / 10;
+    for (const way of WAYS) {
+      if (way.mode === 'times' && !(sp.times && sp.times.length)) continue;
+      const v = await win(way); if (v > best) { best = v; bestWay = way; }
+    }
+    if (bestWay) { sp.way = bestWay; sp.wayRating = Math.round(best * 10) / 10; changed++; }
+  }
+  // E5: the whole clip must not fall. Rated with every chosen way against none; while it falls, the way that gained least
+  // goes back to as written.
+  const all = rows.map((q, i) => ({ t: q.t, dur: Math.max(0.05, (i + 1 < rows.length ? rows[i + 1].t : q.t + 0.5) - q.t), midi: NOTES[q.key].midi + (r.offset || 0), string: NOTES[q.key].string, gain: 0.9 }));
+  const whole = async (spans) => {
+    const x = (await render(all, spans)).getChannelData(0), off = Math.round((0 - all[0].t + 0.1) * SR), c = new Float32Array(y.length);
+    for (let q = 0; q < c.length; q++) { const j = off + q; if (j >= 0 && j < x.length) c[q] = x[j]; }
+    return rate(y, c, 2.5).rating;
+  };
+  if (changed && all.length) {
+    const base = await whole(null);
+    let chosen = S.filter((q) => q.way).sort((u, v) => (u.wayRating - u.asWritten) - (v.wayRating - v.asWritten));
+    while (chosen.length && (await whole(chosen.map((q) => abs(q, q.way)))) < base) { const q = chosen.shift(); delete q.way; changed--; }
+    r.tremWhole = Math.round(base * 10) / 10;
+  }
+  onStep(1);
+  return changed;
+}
