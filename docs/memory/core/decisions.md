@@ -203,6 +203,10 @@ Don't reopen a line without new evidence; if you do, add a new dated line below 
 - 2026-11-21: **Upload-a-video-to-make-a-song is deferred** (owner: "later, not now"). Plan in `TODO.md`.
 
 ## Listening and judging
+- 2026-12-03: The Ear in the app renders as the Mac's does (build .46, `EAR_WHOLE`, `EAR_MAC` in `js/ear.js`): all notes
+  from the song's start, at the written pitch, the recording's chroma rolled by its tuning, the render's first attack on
+  the first note. REJECTED: rendering the notes at midi + tuning (E3 as in .42): it changed the player's own sound
+  (Player 1 at 5.29 s, loudness 65 -> 31), and the 6 s window before a change (other takes than the whole song).
 - 2026-11-27: song timing stays at the gate's normal tolerance (0.06 s). REJECTED: moving notes to the recording's
   onsets at 0.015/0.010 s (أحب الليل, owner: "not better, at second 10 it messes up"). When a change of ours has a
   problem, the owner's rule: "use fable and cancel your changes". Details: `docs/memory/songs-and-audio/lab.md` section 3.

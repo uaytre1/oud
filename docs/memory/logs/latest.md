@@ -7,6 +7,22 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-03 [claude] Build 2026-12-02.46: the app's Ear made equal to the Mac's (EAR_WHOLE, EAR_MAC)
+- Lead: make `js/ear.js` keep and refuse the same changes as the Mac's Ear on Player 1 (the second builder's MISS and
+  RENAME runs). Found by rating the Mac's own renders with the app's rate(): rhythm and loudness agree to 0.1, melody
+  (FFT chroma for constant-Q) within a few points, so the gap was the RENDER: (1) the 6 s window gave notes other takes
+  than the whole song; (2) notes rendered at midi + tuning changed the player's sound (Player 1 5.29 s: loudness 65 -> 31);
+  (3) the render sat 5-9 ms late (the plucks' attacks come after their start). Fixes: `EAR_WHOLE` (all notes from the
+  start to 1.2 s after the change) and `EAR_MAC` (written pitch, the recording's chroma rolled by -round(offset x 2) bins;
+  the render's first attack on the first note). Section: `js/ear.js` only.
+- Tested (`tools/lab/ear_check.cjs`, browser): the Mac's RENAME case on its own base, 7 rows: before 4 kept (5.29, 19.91,
+  26.62, 37.14), now 4 kept (17.41, 26.62, 34.51, 37.14): the Mac's two keeps both kept, its five refusals three refused;
+  34.51 (+0.7) and 37.14 (+0.3) differ by under the Ear's noise of 2 and kept by the app's rate() on the Mac's own renders
+  too (the chroma). MISS case, 8 rows: the same 3 kept as the Mac (11.44 sol, 14.78 fa, 19.81 la). Tremolos
+  (`tools/lab/trem_check.cjs`): video 12 75.4 -> 75.5 (was 75.6 -> 75.6), Arabic 66.4 -> 74.0 (was 65.5 -> 73.8). Upload,
+  practice and offline update tests: see below. Cost: 16.5 s per minute of playing (was 8.2). Not on his phone.
+- Next: EAR_POOL and EAR_REMOVE on when their PASS lines come; then the tremolo display (one group, xN).
+
 ## 2026-12-03 [claude] Build 2026-12-02.45: tremolos played the way The Ear chooses (EAR_TREM); the real player resumes
 - Owner: "maybe a system for tremolos ... it just needs to be in smoothly, really smoothly and better"; "it should also
   be generous about trying them. It should try to sound accurate too"; "if you stop it and play again, it goes back at

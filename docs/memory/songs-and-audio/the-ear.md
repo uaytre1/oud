@@ -40,13 +40,17 @@ standards if needed".
   only within 2 seconds of a changed note.
 - **E6.** The Ear was checked against the owner's own ear on video 12 (it agreed) and against the charts on Player 1 (the
   3 notes it kept were real, the 3 false ones it refused). Any change to The Ear itself is re-checked on those two.
-  Build 2026-12-02.42 (E3) re-checked on Player 1: the same 3 kept and 5 refused (`tools/lab/ear_check.cjs`).
+  Build 2026-12-02.42 (E3) re-checked on Player 1: the same 3 kept and 5 refused (`tools/lab/ear_check.cjs`). Build .46
+  (the Mac's render and E3): MISS the same 3 of 8 as the Mac; RENAME 5 of 7 as the Mac (both keeps; 2 differ by under 1).
 
 ## Limits, said plainly
 - The Ear scores where notes fall, their pitch and loudness against the recording. It does not hear the timbre of a
   single stroke, and two renders of the same notes can rate up to about 2 apart (measured on video 12): margins under
   that are not evidence.
-- In the app its melody part uses a 24-bin chroma from an FFT in place of the Mac's constant-Q chroma.
+- In the app its melody part uses a 24-bin chroma from an FFT in place of the Mac's constant-Q chroma. Since build
+  2026-12-02.46 everything else is the Mac's (`EAR_WHOLE`, `EAR_MAC` in `js/ear.js`): renders from the song's start,
+  written pitch with the recording's chroma rolled (E3), the render's first attack on the first note. On the Mac's own
+  renders the app's rhythm and loudness parts equal the Mac's to 0.1.
 
 ## Next, in the lead's order
 E2 (repeatable renders, with its own check), then a wider window where a tremolo is involved, then The Ear's three

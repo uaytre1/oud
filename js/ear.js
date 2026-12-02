@@ -12,6 +12,25 @@
 // played at the recording's own pitch (the tuning the app read, r.offset), so The Ear hears pitch on a recording tuned
 // high or low.
 export const SR = 22050;
+// EAR_WHOLE (2026-12-03, to agree with the Mac's Ear, proof/join join_rename.py): every render The Ear Pass rates holds
+// all notes from the song's start to 1.2 s after the change, so each note gets the same take and ring as in the whole
+// song (the 6 s window before it gave some notes other takes than the Mac's whole-song render).
+export const EAR_WHOLE = true;
+// EAR_MAC (2026-12-03, the same Ear as the Mac's, second builder's "THE EAR ON THE MAC, EXACTLY"): (1) E3 by rolling the
+// RECORDING's chroma by -round(offset x 2) quarter-tone bins, the notes rendered at their written pitch (rendering them
+// at midi + offset changed the player's sound itself: Player 1 at 5.29 s, loudness 65 -> 31); (2) each render placed
+// so that its first ATTACK (the first 2 ms block at half the loudest of its first 0.4 s) sits on the first note's time,
+// not its start 0.1 s (the plucks' attacks come 5-9 ms in; rhythm at 5.29 s 81 -> 89). Checked on the Mac's own renders:
+// rhythm and loudness equal to 0.1; melody (FFT chroma for the Mac's constant-Q) within a few points.
+export const EAR_MAC = true;
+const lift = (r) => (EAR_MAC ? 0 : r.offset || 0);
+function attackAt(x) {   // samples.py attack(): the render's first attack, in samples
+  if (!EAR_MAC) return Math.round(0.1 * SR);
+  const f = Math.floor(0.002 * SR), n = Math.floor(Math.min(x.length, Math.floor(0.4 * SR)) / f), lv = new Float64Array(n);
+  let m = 0; for (let b = 0; b < n; b++) { let v = 0; for (let k = 0; k < f; k++) v = Math.max(v, Math.abs(x[b * f + k])); lv[b] = v; m = Math.max(m, v); }
+  for (let b = 0; b < n; b++) if (lv[b] >= 0.5 * m) return b * f;
+  return 0;
+}
 
 function fft(re, im) {   // in place, radix 2
   const n = re.length;
@@ -91,8 +110,10 @@ function sims(fo, fc) {
   return [pear(fo.o, fc.o), k ? s / k : 0, pear(fo.r, fc.r)];
 }
 // the rating of a candidate render c against the recording o (same length, 22050 Hz), chance = c shifted by `shift` s
-export function rate(o, c, shift = 1.0) {
-  const fo = features(o), n = c.length, sh = Math.round(shift * SR) % n, cr = new Float32Array(n);
+export function rate(o, c, shift = 1.0, offset = 0) {
+  const fo = features(o), k = EAR_MAC ? Math.round(offset * 2) : 0;
+  if (k) fo.c = fo.c.map((v) => Float64Array.from({ length: 24 }, (_, i) => v[(((i + k) % 24) + 24) % 24]));   // np.roll(chroma, -k)
+  const n = c.length, sh = Math.round(shift * SR) % n, cr = new Float32Array(n);
   for (let i = 0; i < n; i++) cr[(i + sh) % n] = c[i];
   const s = sims(fo, features(c)), s0 = sims(fo, features(cr));
   const parts = s.map((x, i) => (s0[i] < 1 ? Math.max(0, 100 * (x - s0[i]) / (1 - s0[i])) : 0));
@@ -105,11 +126,11 @@ export async function earAdd(r, y, NOTES, render, onStep = () => {}) {
   const C = (r.earAdd || []).slice().sort((a, b) => a.t - b.t);
   if (!C.length) return [];
   let rows = r.notes.map((n) => ({ t: r.start + n[0], key: n[1] }));
-  const objs = (list) => list.map((q, i) => ({ t: q.t, dur: Math.max(0.05, (i + 1 < list.length ? list[i + 1].t : q.t + 0.5) - q.t), midi: NOTES[q.key].midi + (r.offset || 0), string: NOTES[q.key].string, gain: 0.9 }));   // E3: at the recording's own pitch
+  const objs = (list) => list.map((q, i) => ({ t: q.t, dur: Math.max(0.05, (i + 1 < list.length ? list[i + 1].t : q.t + 0.5) - q.t), midi: NOTES[q.key].midi + lift(r), string: NOTES[q.key].string, gain: 0.9 }));   // E3: at the recording's own pitch
   const windowOf = async (list, T) => {   // the render of the notes from 6 s before T to 1 s after (rings included), cut to T - 1 .. T + 1
-    const sel = list.filter((q) => q.t >= T - 6 && q.t <= T + 1), out = new Float32Array(2 * SR);
+    const sel = list.filter((q) => (EAR_WHOLE || q.t >= T - 6) && q.t <= T + (EAR_WHOLE ? 1.2 : 1)), out = new Float32Array(2 * SR);
     if (!sel.length) return out;
-    const buf = await render(objs(sel)), x = buf.getChannelData(0), off = Math.round((T - 1 - sel[0].t + 0.1) * SR);   // renderPlucks puts the first note at 0.1 s
+    const buf = await render(objs(sel)), x = buf.getChannelData(0), off = Math.round((T - 1 - sel[0].t) * SR) + attackAt(x);   // the render's first attack on the first note (EAR_MAC)
     for (let i = 0; i < out.length; i++) { const j = off + i; if (j >= 0 && j < x.length) out[i] = x[j]; }
     return out;
   };
@@ -119,7 +140,7 @@ export async function earAdd(r, y, NOTES, render, onStep = () => {}) {
     const T = r.start + C[i].t, i0 = Math.round((T - 1) * SR), o = new Float32Array(2 * SR);
     for (let k = 0; k < o.length; k++) { const j = i0 + k; if (j >= 0 && j < y.length) o[k] = y[j]; }
     const withC = [...rows, { t: T, key: C[i].note[1] }].sort((a, b) => a.t - b.t);
-    const a = rate(o, await windowOf(rows, T)).rating, b = rate(o, await windowOf(withC, T)).rating;
+    const a = rate(o, await windowOf(rows, T), 1.0, r.offset).rating, b = rate(o, await windowOf(withC, T), 1.0, r.offset).rating;
     C[i].without = Math.round(a * 10) / 10; C[i].with = Math.round(b * 10) / 10;
     if (b > a) { kept.push(C[i]); rows = withC; }
   }
@@ -134,11 +155,11 @@ export async function earRename(r, y, NOTES, render, onStep = () => {}) {
   const C = (r.earRename || []).slice().sort((a, b) => a.t - b.t);
   if (!C.length) return [];
   let rows = r.notes.map((n) => ({ t: r.start + n[0], key: n[1] }));
-  const objs = (list) => list.map((q, i) => ({ t: q.t, dur: Math.max(0.05, (i + 1 < list.length ? list[i + 1].t : q.t + 0.5) - q.t), midi: NOTES[q.key].midi + (r.offset || 0), string: NOTES[q.key].string, gain: 0.9 }));
+  const objs = (list) => list.map((q, i) => ({ t: q.t, dur: Math.max(0.05, (i + 1 < list.length ? list[i + 1].t : q.t + 0.5) - q.t), midi: NOTES[q.key].midi + lift(r), string: NOTES[q.key].string, gain: 0.9 }));
   const windowOf = async (list, T) => {
-    const sel = list.filter((q) => q.t >= T - 6 && q.t <= T + 1), out = new Float32Array(2 * SR);
+    const sel = list.filter((q) => (EAR_WHOLE || q.t >= T - 6) && q.t <= T + (EAR_WHOLE ? 1.2 : 1)), out = new Float32Array(2 * SR);
     if (!sel.length) return out;
-    const buf = await render(objs(sel)), x = buf.getChannelData(0), off = Math.round((T - 1 - sel[0].t + 0.1) * SR);
+    const buf = await render(objs(sel)), x = buf.getChannelData(0), off = Math.round((T - 1 - sel[0].t) * SR) + attackAt(x);
     for (let i = 0; i < out.length; i++) { const j = off + i; if (j >= 0 && j < x.length) out[i] = x[j]; }
     return out;
   };
@@ -150,7 +171,7 @@ export async function earRename(r, y, NOTES, render, onStep = () => {}) {
     const i0 = Math.round((T - 1) * SR), o = new Float32Array(2 * SR);
     for (let q = 0; q < o.length; q++) { const j = i0 + q; if (j >= 0 && j < y.length) o[q] = y[j]; }
     const withC = rows.map((q, n) => (n === k ? { t: q.t, key: C[i].to } : q));
-    const a = rate(o, await windowOf(rows, T)).rating, b = rate(o, await windowOf(withC, T)).rating;
+    const a = rate(o, await windowOf(rows, T), 1.0, r.offset).rating, b = rate(o, await windowOf(withC, T), 1.0, r.offset).rating;
     C[i].without = Math.round(a * 10) / 10; C[i].with = Math.round(b * 10) / 10;
     if (b > a) { rows = withC; const n = r.notes.findIndex((m) => Math.abs(r.start + m[0] - T) < 0.002 && m[1] === C[i].from); if (n >= 0) r.notes[n][1] = C[i].to; C[i].made = true; made.push(C[i]); }
   }
@@ -165,11 +186,11 @@ export async function earRemove(r, y, NOTES, render, onStep = () => {}) {
   const C = (r.earRemove || []).slice().sort((a, b) => a.t - b.t);
   if (!C.length) return [];
   let rows = r.notes.map((n) => ({ t: r.start + n[0], key: n[1] }));
-  const objs = (list) => list.map((q, i) => ({ t: q.t, dur: Math.max(0.05, (i + 1 < list.length ? list[i + 1].t : q.t + 0.5) - q.t), midi: NOTES[q.key].midi + (r.offset || 0), string: NOTES[q.key].string, gain: 0.9 }));
+  const objs = (list) => list.map((q, i) => ({ t: q.t, dur: Math.max(0.05, (i + 1 < list.length ? list[i + 1].t : q.t + 0.5) - q.t), midi: NOTES[q.key].midi + lift(r), string: NOTES[q.key].string, gain: 0.9 }));
   const windowOf = async (list, T) => {
-    const sel = list.filter((q) => q.t >= T - 6 && q.t <= T + 1), out = new Float32Array(2 * SR);
+    const sel = list.filter((q) => (EAR_WHOLE || q.t >= T - 6) && q.t <= T + (EAR_WHOLE ? 1.2 : 1)), out = new Float32Array(2 * SR);
     if (!sel.length) return out;
-    const buf = await render(objs(sel)), x = buf.getChannelData(0), off = Math.round((T - 1 - sel[0].t + 0.1) * SR);
+    const buf = await render(objs(sel)), x = buf.getChannelData(0), off = Math.round((T - 1 - sel[0].t) * SR) + attackAt(x);
     for (let i = 0; i < out.length; i++) { const j = off + i; if (j >= 0 && j < x.length) out[i] = x[j]; }
     return out;
   };
@@ -181,7 +202,7 @@ export async function earRemove(r, y, NOTES, render, onStep = () => {}) {
     const i0 = Math.round((T - 1) * SR), o = new Float32Array(2 * SR);
     for (let q = 0; q < o.length; q++) { const j = i0 + q; if (j >= 0 && j < y.length) o[q] = y[j]; }
     const without = rows.filter((_, n) => n !== k);
-    const a = rate(o, await windowOf(rows, T)).rating, b = rate(o, await windowOf(without, T)).rating;
+    const a = rate(o, await windowOf(rows, T), 1.0, r.offset).rating, b = rate(o, await windowOf(without, T), 1.0, r.offset).rating;
     C[i].with = Math.round(a * 10) / 10; C[i].without = Math.round(b * 10) / 10;
     if (b > a) {
       rows = without; C[i].gone = true; gone.push(C[i]);
@@ -199,11 +220,11 @@ export async function earRemove(r, y, NOTES, render, onStep = () => {}) {
 export async function earPass(r, y, NOTES, render, onStep = () => {}) {
   const C = (r.suggestions || []).slice().sort((a, b) => a.t - b.t);
   if (!C.length) return [];
-  const objs = (list) => list.map((q, i) => ({ t: q.t, dur: Math.max(0.05, (i + 1 < list.length ? list[i + 1].t : q.t + 0.5) - q.t), midi: NOTES[q.key].midi + (r.offset || 0), string: NOTES[q.key].string, gain: 0.9 }));
+  const objs = (list) => list.map((q, i) => ({ t: q.t, dur: Math.max(0.05, (i + 1 < list.length ? list[i + 1].t : q.t + 0.5) - q.t), midi: NOTES[q.key].midi + lift(r), string: NOTES[q.key].string, gain: 0.9 }));
   const windowOf = async (list, T) => {
-    const sel = list.filter((q) => q.t >= T - 6 && q.t <= T + 1), out = new Float32Array(2 * SR);
+    const sel = list.filter((q) => (EAR_WHOLE || q.t >= T - 6) && q.t <= T + (EAR_WHOLE ? 1.2 : 1)), out = new Float32Array(2 * SR);
     if (!sel.length) return out;
-    const buf = await render(objs(sel)), x = buf.getChannelData(0), off = Math.round((T - 1 - sel[0].t + 0.1) * SR);
+    const buf = await render(objs(sel)), x = buf.getChannelData(0), off = Math.round((T - 1 - sel[0].t) * SR) + attackAt(x);
     for (let i = 0; i < out.length; i++) { const j = off + i; if (j >= 0 && j < x.length) out[i] = x[j]; }
     return out;
   };
@@ -219,7 +240,7 @@ export async function earPass(r, y, NOTES, render, onStep = () => {}) {
     if (!after) continue;
     const i0 = Math.round((T - 1) * SR), o = new Float32Array(2 * SR);
     for (let q = 0; q < o.length; q++) { const j = i0 + q; if (j >= 0 && j < y.length) o[q] = y[j]; }
-    const a = rate(o, await windowOf(rows, T)).rating, b = rate(o, await windowOf(after, T)).rating;
+    const a = rate(o, await windowOf(rows, T), 1.0, r.offset).rating, b = rate(o, await windowOf(after, T), 1.0, r.offset).rating;
     c.before = Math.round(a * 10) / 10; c.after = Math.round(b * 10) / 10;
     if (!(b > a)) continue;
     if (c.kind === 'ADD') { let p = r.notes.findIndex((n) => n[0] > c.t); if (p < 0) p = r.notes.length; r.notes.splice(p, 0, c.note); if (r.levels) r.levels.splice(p, 0, c.level); }
@@ -241,8 +262,8 @@ export async function earTrem(r, y, NOTES, render, onStep = () => {}) {
   const S = r.tremolo || []; let changed = 0;
   if (!S.length) return 0;
   const rows = r.notes.map((n) => ({ t: r.start + n[0], key: n[1] }));
-  const objs = (list) => list.map((q, i) => ({ t: q.t, dur: Math.max(0.05, (i + 1 < list.length ? list[i + 1].t : q.t + 0.5) - q.t), midi: NOTES[q.key].midi + (r.offset || 0), string: NOTES[q.key].string, gain: 0.9 }));
-  const abs = (sp, way) => ({ ...sp, way, t0: sp.t0 + r.start, t1: sp.t1 + r.start, midi: sp.midi + (r.offset || 0),
+  const objs = (list) => list.map((q, i) => ({ t: q.t, dur: Math.max(0.05, (i + 1 < list.length ? list[i + 1].t : q.t + 0.5) - q.t), midi: NOTES[q.key].midi + lift(r), string: NOTES[q.key].string, gain: 0.9 }));
+  const abs = (sp, way) => ({ ...sp, way, t0: sp.t0 + r.start, t1: sp.t1 + r.start, midi: sp.midi + lift(r),
     start: sp.start != null ? sp.start + r.start : undefined, times: sp.times ? sp.times.map((t) => t + r.start) : undefined });
   const WAYS = [];
   for (const mode of ['times', 'grid']) for (const gains of [false, true]) for (const keepFirst of [false, true]) WAYS.push({ mode, gains, keepFirst });
@@ -257,9 +278,9 @@ export async function earTrem(r, y, NOTES, render, onStep = () => {}) {
     if (!sel.length) continue;
     const win = async (way) => {
       const ctx = S.slice(0, i).filter((q) => q.way).map((q) => abs(q, q.way));   // the ways already chosen for earlier spans stay in
-      const buf = await render(objs(sel), way ? [...ctx, abs(sp, way)] : ctx), x = buf.getChannelData(0), off = Math.round((a - sel[0].t + 0.1) * SR), c = new Float32Array(n);
+      const buf = await render(objs(sel), way ? [...ctx, abs(sp, way)] : ctx), x = buf.getChannelData(0), off = Math.round((a - sel[0].t) * SR) + attackAt(x), c = new Float32Array(n);
       for (let q = 0; q < n; q++) { const j = off + q; if (j >= 0 && j < x.length) c[q] = x[j]; }
-      return rate(o, c, (b - a) / 2).rating;
+      return rate(o, c, (b - a) / 2, r.offset).rating;
     };
     let best = await win(null), bestWay = null; sp.asWritten = Math.round(best * 10) / 10;
     for (const way of WAYS) {
@@ -270,11 +291,11 @@ export async function earTrem(r, y, NOTES, render, onStep = () => {}) {
   }
   // E5: the whole clip must not fall. Rated with every chosen way against none; while it falls, the way that gained least
   // goes back to as written.
-  const all = rows.map((q, i) => ({ t: q.t, dur: Math.max(0.05, (i + 1 < rows.length ? rows[i + 1].t : q.t + 0.5) - q.t), midi: NOTES[q.key].midi + (r.offset || 0), string: NOTES[q.key].string, gain: 0.9 }));
+  const all = rows.map((q, i) => ({ t: q.t, dur: Math.max(0.05, (i + 1 < rows.length ? rows[i + 1].t : q.t + 0.5) - q.t), midi: NOTES[q.key].midi + lift(r), string: NOTES[q.key].string, gain: 0.9 }));
   const whole = async (spans) => {
-    const x = (await render(all, spans)).getChannelData(0), off = Math.round((0 - all[0].t + 0.1) * SR), c = new Float32Array(y.length);
+    const x = (await render(all, spans)).getChannelData(0), off = Math.round((0 - all[0].t) * SR) + attackAt(x), c = new Float32Array(y.length);
     for (let q = 0; q < c.length; q++) { const j = off + q; if (j >= 0 && j < x.length) c[q] = x[j]; }
-    return rate(y, c, 2.5).rating;
+    return rate(y, c, 2.5, r.offset).rating;
   };
   if (changed && all.length) {
     const base = await whole(null);

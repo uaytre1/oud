@@ -4,7 +4,11 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-02.45 (committed, not pushed; live is .44)
+## Current Build 2026-12-02.46 (committed, not pushed; live is .45)
+- **.46 (the app's Ear = the Mac's Ear)**: The Ear Pass renders every note from the song's start (`EAR_WHOLE`), at the
+  written pitch with the recording's chroma moved by its tuning (E3 as on the Mac), placed by the render's first attack
+  (`EAR_MAC`). Player 1: the Mac's 7 renames 5 the same (both kept ones kept; the 2 others differ by under 1 point),
+  its 8 missed notes 8 the same (3 kept). Tremolos: Arabic 66.4 -> 74.0, video 12 75.4 -> 75.5.
 - **.45 (tremolos chosen by ear; the real player resumes)**: for each tremolo span The Ear tries 8 ways of playing it
   (the counted strokes at their own times or an even grid; with or without the recording's loudness; with or without
   the first stroke as written) and keeps the best on the 3 s around it, "as written" when nothing beats it; the whole
