@@ -7,6 +7,18 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-02 [claude] Build 2026-12-02.26: the pick's touch after quiet is not a note (P2)
+- Owner: "the pick touches before it plucks is only for certain stuff you can detect". `js/upload-analyze.js`: after
+  the levels, a written note is dropped when the next comes within 100 ms and 6 dB louder, its click (4-10 kHz power
+  0-15 ms after against 35-5 ms before, `clickDb`) is at most 30 dB, and no written note lies in the 500 ms before it;
+  a repeat flag on the next note is cleared when the dropped note was the main note it repeated; times are re-based
+  when the first note is dropped. Switch `P2_ON`; result field `touches`. The rule is the second builder's.
+- Judged by the second builder on the lead's keep-rule (private marks file): his bank's strings 2, 4, 6: 44 of 46
+  pairs merged, first remaining note named right 66 -> 84; nothing dropped on the working chart, Player 2, fast8, the
+  tremolo; made dev, part I short, the clean set, the ringing test and the fast check equal. Tested here: upload
+  browser test, offline update. Not tested: his iPhone.
+- Next: the lead pushes; the octave piece (OCT3 piece 2) follows as build .27 when its verdict is "keep".
+
 ## 2026-12-02 [claude] Build 2026-12-02.25: a wrong note still ringing counts once (F3)
 - Owner: "the ringing of the note before is making it trigger". `js/app.js` lesson section, `waitNote`: the same wrong
   pitch (within 0.6 half step) heard again within 1.5 s of the last wrong trigger, with no right note between, returns

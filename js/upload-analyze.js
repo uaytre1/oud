@@ -55,6 +55,20 @@ function stft(y, nfft, hop, fn) {
   }
   return nf;
 }
+// The treble click of a pick (rule P2, 2026-12-02): 4-10 kHz power 0-15 ms after the pick against 35-5 ms before, dB
+// (the second builder's measure, there by a 4th-order Butterworth band; here by the FFT of the two windows, Hann).
+function clickDb(y, t, sr = SR) {
+  const band = (a, b) => {
+    const i0 = Math.max(0, Math.round(a * sr)), i1 = Math.min(y.length, Math.round(b * sr)), L = i1 - i0;
+    if (L < 16) return null;
+    let n = 1; while (n < L) n <<= 1;
+    const p = rfft(y, n, i0, L, hannS(L)), k0 = Math.ceil(4000 * n / sr), k1 = Math.min(n >> 1, Math.floor(10000 * n / sr));
+    let e = 0; for (let k = k0; k <= k1; k++) e += p.re[k] * p.re[k] + p.im[k] * p.im[k];
+    return e / L;   // power per sample, so the two window lengths compare
+  };
+  const after = band(t, t + 0.015), before = band(t - 0.035, t - 0.005);
+  return after == null || before == null ? null : 10 * Math.log10((after + 1e-20) / (before + 1e-20));
+}
 export function median(a) {
   const s = Float64Array.from(a).sort(), n = s.length; if (!n) return NaN;
   return n % 2 ? s[n >> 1] : (s[n / 2 - 1] + s[n / 2]) / 2;
@@ -67,6 +81,10 @@ const roundEven = (x) => { const r = Math.round(x); return Math.abs(x % 1) === 0
 
 // ------------------------------------------------------------------ 1. picks (transcribe.py envelopes / note_starts)
 const SR = 22050, HOP = 128, FPS = SR / HOP;
+// Rule P2 (2026-12-02; the second builder's rule, the owner's suggestion "the pick touches before it plucks"): the first
+// of two written notes is a pick's touch, not a stroke, when the second comes within 100 ms and is 6 dB or more louder,
+// the first's click is at most 30 dB, and no written note lies in the 500 ms before the first (a note after quiet).
+const P2_ON = true, P2_GAP = 0.100, P2_LOUDER = 6, P2_CLICK = 30, P2_QUIET = 0.5;
 const DETECTORS = [['complex', 0.20, 0.000], ['flux', 0.12, 0.028], ['hf', 0.13, 0.012]];
 function melBank(sr, nfft, nm) {
   const fsp = 200 / 3, mlog = 15, step = Math.log(6.4) / 27;
@@ -647,13 +665,38 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
     if (notes[i][1] === notes[i - 1][1] && at[i] - at[i - 1] < 0.05) { const k = strength(at[i]) > strength(at[i - 1]) ? i - 1 : i; notes.splice(k, 1); at.splice(k, 1); W.splice(k, 1); merged++; }   // witnesses stay one per note
   }
   const levels = strokeLevels(y, at, notes.map((n) => m2hz(appKeys[n[1]].midi + off)));
+  // Rule P2: drop the touch before a stroke (see P2_ON). Pairs are read on the written notes as they are; the second
+  // note stays as written (time and name). On his 192 bank plucks the first remaining note is then named right more
+  // often; inside the songs we hold no pair starts from quiet (the second builder's count).
+  let touches = 0, rebase = 0;
+  if (P2_ON) {
+    const drop = [];
+    for (let j = 1; j < notes.length; j++) {
+      const a = j - 1;
+      if (at[j] - at[a] > P2_GAP || levels[j] == null || levels[a] == null || levels[j] - levels[a] < P2_LOUDER) continue;
+      if (a > 0 && at[a] - at[a - 1] <= P2_QUIET) continue;
+      const c = clickDb(y, at[a]); if (c == null || c > P2_CLICK) continue;
+      drop.push(a);
+    }
+    for (const a of drop.reverse()) {
+      const was = notes[a], nxt = notes[a + 1];
+      // the stroke after it was written as a repeat of a main note that is now gone: it is the main note itself
+      if (nxt && nxt[3] === 'r' && (was[3] == null || was[3] === 'r') && was[1] === nxt[1]) {
+        let k = a - 1; while (k >= 0 && notes[k][3] === 'g') k--;
+        if (k < 0 || notes[k][1] !== nxt[1]) nxt.length = 3;
+      }
+      notes.splice(a, 1); at.splice(a, 1); W.splice(a, 1); levels.splice(a, 1); touches++;
+    }
+    // the first note dropped: the song starts at the stroke after it (note times are from the first written note)
+    if (notes.length && notes[0][0] > 0) { const s0 = notes[0][0]; for (const n of notes) n[0] = Math.round((n[0] - s0) * 1000) / 1000; rebase = s0; }
+  }
   progress(1, 'Done');
   return {
-    notes, levels, start: Math.round(first * 1000) / 1000, offset: off, maqam: `${win.fam} on ${SOLFA[win.tonic]}`, shift: T.shift,
+    notes, levels, start: Math.round((first + rebase) * 1000) / 1000, offset: off, maqam: `${win.fam} on ${SOLFA[win.tonic]}`, shift: T.shift,
     maqamFamily: win.fam, tonic: SOLFA[win.tonic], fits: fits.slice(0, 4).map((f) => [`${f.fam} on ${SOLFA[f.tonic]}`, +f.cost.toFixed(3)]),
-    votes: names.map((n) => n.who), crepeFrames: ccache.size, picks: ts.length, merged, dropped: ts.length - D.length, droppedAt, lifted, confirmed, lowHeardOnly: low, witnesses: W, end: notes[notes.length - 1][0] + 1,
+    votes: names.map((n) => n.who), crepeFrames: ccache.size, picks: ts.length, merged, dropped: ts.length - D.length, droppedAt, lifted, touches, confirmed, lowHeardOnly: low, witnesses: W, end: notes[notes.length - 1][0] + 1,
     seconds: (Date.now() - t0) / 1000,
   };
 }
 // For the exam's prints only (tools/lab/exam/prints.mjs): the analyzer's own measures, unchanged, reachable from a tool.
-export const _debug = { WAudio, sieve, DETECTORS, FPS, SR, m2hz };
+export const _debug = { WAudio, sieve, DETECTORS, FPS, SR, m2hz, clickDb };

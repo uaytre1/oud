@@ -4,7 +4,13 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-02.25 (committed, not pushed; live is .24)
+## Current Build 2026-12-02.26 (committed, not pushed; live is .25)
+- **.26 (P2, uploads)**: a pick that touches the string just before it plucks no longer writes an extra note: when a
+  note that starts after 0.5 s of quiet is followed within 100 ms by a note 6 dB louder, and its click is at most 30 dB,
+  the first is dropped. On his 192 single plucks: 44 of 46 such pairs merged, the first note named right 66 -> 84 in
+  100. Inside the songs we hold it removed nothing. `js/upload-analyze.js`, `P2_ON`.
+
+## Build 2026-12-02.25 (live)
 - **.25 (F3, live listening)**: in Slowly, the same wrong pitch heard again within 1.5 s of the last wrong one, with
   no right note between, is the same mistake still ringing: not counted, shown or said again. Replay of his take
   010236: 78 -> 30 wrong notes counted; his right plucks unchanged; built-in lesson tests identical to .24.

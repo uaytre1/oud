@@ -283,3 +283,9 @@ Don't reopen a line without new evidence; if you do, add a new dated line below 
   The corrected form cut octave-off notes on the made test half from 42 to 34 (the mark was a third, 28 or fewer) and
   renamed 20 notes in same-note tremolo files; the first form lost 4 right notes on the working real recording. The
   rule from .19 stays. Reopen only with a measure that moves made octave errors by a third without touching a tremolo.
+- 2026-12-02: **Upload: the pick's touch before a pluck is dropped, only after quiet (rule P2, kept, build .26).** On the
+  owner's single plucks the app often wrote two notes for one pluck: the pick's touch (little treble click) and, within
+  100 ms, the pluck 6 dB or more louder. Kept: the first note is dropped when the second comes within 100 ms and is 6 dB
+  or more louder, the first's click is at most 30 dB, and no written note lies in the 500 ms before it. Limit: it acts
+  only on a note that starts from quiet; inside the songs we hold it removed nothing. Rejected: the same rule without
+  "from quiet" (rule P) dropped 2 real fast same-note repeats on a real chart.
