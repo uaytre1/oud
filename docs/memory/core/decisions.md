@@ -312,6 +312,10 @@ Don't reopen a line without new evidence; if you do, add a new dated line below 
   reference (the 90th percentile of the notes) was rejected before any rule: in the tremolo file most notes are the
   false ones. Limit: a real very soft pluck under a loud passage with no click would be dropped; none found on the
   charts, fast8, video 12 or his 55 confirmed take notes.
+- 2026-12-02: **Listen follows the written ringing standard (STD_RING, kept, build .36).** `docs/memory/songs-and-audio/oud-sound.md` F1-F3 and the
+  ringing rule bind every engine; the app's player had drifted from them (same-note repeats cut, alternation under
+  0.3 s, quick picks without their attack, low notes cut at their written length). REJECTED the same day: the tremolo
+  style on spans (TREM_PLAY), never above today by the machine ear. Limit: the ear's worst stretch sat at -2.0.
 - 2026-12-02: **LOW's neighbours skip listen-only notes (LOW2, kept, build .35).** LOW's gate (both neighbours practice
   notes) kept the clean files at 0 added but also stood aside wherever a listen-only note was next to the low string; the
   nearest practice note on each side (within 1 s) keeps the clean files at 0 and reaches those 6. Limit: same as LOW.

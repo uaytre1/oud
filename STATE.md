@@ -4,7 +4,15 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-02.35 (committed, not pushed; live is .34)
+## Current Build 2026-12-02.36 (committed, not pushed; live is .35)
+- **.36 (Listen follows the written ringing standard, every song)**: `js/plucks.js` now obeys `docs/memory/songs-and-audio/oud-sound.md` (F1-F3,
+  the ringing rule): the same note picked again dips 9 dB under the new pick and keeps ringing (was cut to silence when
+  the stroke repeated); down and up alternate only under 0.18 s (was 0.3); every pick keeps its own attack; low notes
+  ring until their string is struck again. Owner: "if a string is hit, it keeps ringing until the same string is hit
+  again". His upload by the machine ear 34.6 -> 36.1. `STD_RING` turns it off. The guard blocks editing the player
+  and sample tools until `docs/memory/songs-and-audio/oud-sound.md` is read.
+
+## Build 2026-12-02.35 (live)
 - **.35 (wrong names, uploads)**: LOW now looks past listen-only notes for the practice notes on each side of a low
   string, so 6 more low strings written instead of the tune note come right. Player 1 and 2: right 280 -> 286 of 308
   (92.9%), octave errors 0, nothing lost; hiss file identical. `LOW2_ON` turns it off.

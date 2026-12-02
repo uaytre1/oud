@@ -237,6 +237,9 @@ App data has no tremolo mark yet: if he likes it, add a note flag (e.g. 't' with
 
 
 ## Ringing rule (owner, 2026-11-28; binding for every engine)
+(Since build 2026-12-02.36 `js/plucks.js` follows it and F1-F3 again under one switch, `STD_RING`: a same-note re-pick dips
+9 dB and rings on, down/up only under 0.18 s, every pick with its own attack, low notes ring until their course is struck
+again. The guard blocks editing the player or a sample tool before this file is read.)
 A plucked note keeps ringing with its own natural tail and echo until the SAME string is plucked again (then it stops in about 15 ms). Other strings keep ringing. No fixed cap (no 1 s limit). Test: render حب إيه 7-12 s and حب من تحب 8-11 s, gate --strict on the render, owner A/B.
 
 

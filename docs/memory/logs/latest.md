@@ -7,6 +7,26 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-02 [claude] Build 2026-12-02.36: Listen follows the written ringing standard (STD_RING)
+- Owner: "if a string is hit, it keeps ringing until the same string is hit again. If it isn't hit again, then it keeps
+  ringing until it ends. And tremolo, it plays up and down ... they keep ringing too"; "It's written somewhere ... the
+  older ones wrote it"; "These rules apply also on the website, automatically on the upload, and even on the older ones".
+  WHERE `js/plucks.js` BROKE `docs/memory/songs-and-audio/oud-sound.md` until .35: (1) F2: the same note picked again with the same stroke (every
+  repeat 0.3 s or more apart, every repeat on string 6) cut the old note to silence in 35 ms; (2) F3: down and up
+  alternated under 0.3 s, the standard says 0.18; (3) F1: a pick under 0.12 s after the last one on its string started
+  10 ms into the take at 85% (its attack lost); (4) the ringing rule: the computer oud's low notes were released at their
+  written length. FIX, one switch `STD_RING`: a same-note re-pick dips every earlier sound of that note on the string by
+  9 dB in 15 ms and lets it ring on; alternation under 0.18 s; own attack always; low notes ring until their course is
+  struck again (`js/audio.js` already damps a course there). Another note on the string still fades the old one in
+  140 ms (ring 2). Listen and the offline render alike; saved uploads get it at play time.
+- Judge: the machine ear on his upload's first 20 s, before (.35) against after: 34.6 -> 36.1 (rhythm 77.6 -> 81.3);
+  worst 6 s stretch -2.0, exactly at the limit; the last 8 s +2 to +5. Built-in songs: the same rules change them where
+  they repeat a note (877 of 2435 notes are same-note repeats 0.3 s or more apart, 108 alternation changes, 37 quick
+  picks). Tests: offline update. Not tested: his ear, his iPhone. Guard: `tools/guard/agent_guard.py` blocks editing
+  `js/plucks.js`, `tools/lab/oud/`, `tools/lab/proof/samples*` and `tools/render_versions.js`, and running a sample or
+  render tool, until `docs/memory/songs-and-audio/oud-sound.md` was read in the session (running needs the hook matchers widened: see marks).
+- Next: "Read again" for saved uploads.
+
 ## 2026-12-02 [claude] Build 2026-12-02.35: LOW's neighbours skip listen-only notes (LOW2)
 - Owner: "keep going, make builders actually build and fix, and do fast, and short tests". The lead: wrong names first.
   Printed (instrumented live copy: each note's readers' votes, gap, level): 18 notes written with another name on Player

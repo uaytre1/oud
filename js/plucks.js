@@ -129,6 +129,18 @@ export const plucksReady = () => !!bank;
 const QUICK = 0.12, QUICK_GAIN = 0.85, QUICK_SKIP = 0.010, QUICK_IN = 48 / 24000;   // a quick re-pick, its 48-sample fade-in
 const DIP = 0.35, DIP_T = 0.015, UNDER_T = 0.25, MOVE_DRY = 0.030, EARLY_DRY = 0.005;   // dry: the same note again, another note
 const PAIR_AGAIN = 0.3, HIT_T = 0.035, MOVE_T = 0.140, EARLY = 0.004;                // pairs: the other stroke within 0.3 s; the fades
+// STD_RING (2026-12-02, the owner: "if a string is hit, it keeps ringing until the same string is hit again. If it isn't
+// hit again, then it keeps ringing until it ends. And tremolo, it plays up and down, up and down ... and they keep
+// ringing too"): the written standard, docs/memory/songs-and-audio/oud-sound.md ("Fast picks and ringing" F1-F3 and the
+// "Ringing rule"). Where this player broke it until .35: (1) the same note picked again with the same stroke (every repeat
+// 0.3 s or more apart, and every repeat on string 6) cut the old note to silence in 35 ms; F2: it dips by 9 dB in 15 ms
+// and keeps fading underneath, never silence; every earlier sound of that note on the string dips again at each new
+// pick. (2) down and up alternated under 0.3 s; F3: only under 0.18 s, otherwise down. (3) a pick under 0.12 s after the
+// last one on its string started 10 ms into the take at 85%; F1: every take keeps its own attack. (4) the computer oud's
+// low notes were released at their written length; the ringing rule: a note rings until the SAME string is struck again
+// (its course damps it there) or ends by itself. Another note on the same string still fades the old one in 140 ms
+// (ring 2); other strings ring to their natural end. STD_RING = false: as before.
+const STD_RING = true, ALT_GAP = 0.18, DIP_TO = 10 ** (-9 / 20), DIP_IN = 0.015, LOW_RING = 4;
 const fall = (x) => 0.5 + 0.5 * Math.cos(Math.PI * Math.min(1, x));                // 1 -> 0 as x goes 0 -> 1, smooth
 const repick = (u) => u < DIP_T ? 1 - (1 - DIP) * (1 - fall(u / DIP_T)) : DIP * fall((u - DIP_T) / UNDER_T);
 // a fade as one gain curve, a point every 0.5 ms (Web Audio joins the points with straight lines: within 0.1% of the curve)
@@ -145,21 +157,28 @@ function nearest(m, course) {
 }
 // pairs (render_import2.py): which pluck and stroke plays each note, and when each string's old sound stops ([from, fade])
 function plan(notes, speed, base) {
-  const cnt = new Map(), last = new Map(), lastPick = new Map(), out = [];
+  const cnt = new Map(), last = new Map(), lastPick = new Map(), out = [], ring = new Map();   // ring: course -> its sounds of the note now held
   for (const n of notes) {
     const t = (n.t - base) / speed, m = n.midi, c = n.string, o = { n, t, stops: [] };
     let stroke = 'down';
     if (m < bank.min - 2) o.synth = true;
     else {
       const pool = nearest(m, c), lp = lastPick.get(c);
-      if (c !== 6 && lp && Math.abs(lp.m - m) < 0.3 && t - lp.t < PAIR_AGAIN) stroke = lp.stroke === 'down' ? 'up' : 'down';
+      if (c !== 6 && lp && Math.abs(lp.m - m) < 0.3 && t - lp.t < (STD_RING ? ALT_GAP : PAIR_AGAIN)) stroke = lp.stroke === 'down' ? 'up' : 'down';
       const sub = pool.filter((s) => s.stroke === stroke), use = sub.length ? sub : pool;
       const key = pool[0].pitch + ':' + pool[0].course + ':' + stroke, k = cnt.get(key) || 0;
       cnt.set(key, k + 1); o.s = use[k % use.length]; o.rate = 2 ** ((m - o.s.pitch) / 12);
     }
     lastPick.set(c, { m, t, stroke });
     const both = [last.get(c + ':down'), last.get(c + ':up')], newest = Math.max(-1, ...both.filter((i) => i != null));
-    o.quick = newest >= 0 && t - out[newest].t < QUICK;
+    o.quick = !STD_RING && newest >= 0 && t - out[newest].t < QUICK;
+    if (STD_RING) {
+      const held = ring.get(c) || [];
+      if (held.length && Math.abs(out[held[0]].n.midi - m) < 0.3) { held.forEach((i) => out[i].stops.push([t - EARLY, DIP_IN, DIP_TO])); held.push(out.length); }
+      else { held.forEach((i) => out[i].stops.push([t - EARLY, MOVE_T])); ring.set(c, [out.length]); }
+      out.push(o); last.set(c + ':' + stroke, out.length - 1);
+      continue;
+    }
     both.forEach((i, w) => {
       if (i == null) return;
       const pv = out[i];
@@ -197,12 +216,14 @@ function voice(ctx, dest, o, when) {
     src.start(when, QUICK_SKIP * o.rate);
   } else { g.gain.value = G; src.start(when); }
   if (o.stops && o.stops.length) {      // pairs: every stop that reaches this string, multiplied, as one curve to silence
-    const S = o.stops.map(([at, d]) => [when + (at - o.t), d]), start = Math.max(free, Math.min(...S.map((x) => x[0])));
-    const end = Math.max(start + 0.001, Math.min(...S.map(([a, d]) => a + d)));
-    const f = (u) => S.reduce((v, [a, d]) => v * (start + u < a ? 1 : fall((start + u - a) / d)), 1);
+    // (STD_RING: a stop with a floor is a dip: down to the floor, then the take's own tail goes on under the new pick)
+    const S = o.stops.map(([at, d, fl = 0]) => [when + (at - o.t), d, fl]), start = Math.max(free, Math.min(...S.map((x) => x[0])));
+    const cut = S.filter((x) => x[2] === 0);
+    const end = Math.max(start + 0.001, cut.length ? Math.min(...cut.map(([a, d]) => a + d)) : Math.max(...S.map(([a, d]) => a + d)));
+    const f = (u) => S.reduce((v, [a, d, fl]) => v * (start + u < a ? 1 : fl + (1 - fl) * fall((start + u - a) / d)), 1);
     g.gain.setValueCurveAtTime(curve(f, end - start, G), start, end - start);
-    g.gain.setValueAtTime(0, end);
-    src.stop(end + 0.005);
+    if (cut.length) { g.gain.setValueAtTime(0, end); src.stop(end + 0.005); }
+    else g.gain.setValueAtTime(G * f(end - start), end);
   } else if (o.choke != null) {
     const c = when + (o.choke - o.t), [f, dur, at] = o.same ? [repick, DIP_T + UNDER_T, c] : [(u) => fall(u / MOVE_DRY), MOVE_DRY, c - EARLY_DRY];
     const start = Math.max(at, free);
@@ -216,7 +237,7 @@ function voice(ctx, dest, o, when) {
 export function playPlucks(notes, t0, base, speed = 1) {
   const ac = live();
   for (const o of plan(notes, speed, base)) {
-    const s = o.synth ? liveOud(o.n.midi, t0 + o.t, o.n.dur / speed, o.n.gain ?? 0.9) : voice(ac, liveIn, o, t0 + o.t);
+    const s = o.synth ? liveOud(o.n.midi, t0 + o.t, STD_RING ? LOW_RING : o.n.dur / speed, o.n.gain ?? 0.9) : voice(ac, liveIn, o, t0 + o.t);
     active.add(s); s.onended = () => active.delete(s);
   }
 }
@@ -232,7 +253,7 @@ export async function renderPlucks(notes, speed = 1, { dry = false, limit = true
   const out = limit ? outStage(oc) : oc.destination, dest = dry ? out : ringStage(oc, out);
   const oud = oudInto(oc, dest);                                                  // low notes: the computer oud, same ring and stage
   for (const o of P) {
-    if (o.synth) oud(o.n.midi, 0.1 + o.t, o.n.dur / speed, o.n.gain ?? 0.9);
+    if (o.synth) oud(o.n.midi, 0.1 + o.t, STD_RING ? LOW_RING : o.n.dur / speed, o.n.gain ?? 0.9);
     else voice(oc, dest, o, 0.1 + o.t);
   }
   return oc.startRendering();

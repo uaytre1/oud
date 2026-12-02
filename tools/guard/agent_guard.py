@@ -14,9 +14,12 @@ Enforces:
      - BLOCKS editing `js/songs/*.js` until `fable-method.md` and `song-standard.md` have been read in this session.
      - BLOCKS editing UI files (`index.html`, `style.css`, `tuner.css`, `js/app.js`, `js/coach.js`, `js/record-oud.js`)
        until `STATE.md` and `quality.md` have been read in this session.
+     - BLOCKS editing the player or any sample/render tool (`js/plucks.js`, `tools/lab/oud/`, `tools/lab/proof/samples*`,
+       `tools/render_versions.js`) AND running a sample/render tool, until `oud-sound.md` (the ringing standard) has
+       been read in this session (owner, 2026-12-02: "make sure all the agents that make samples read it before").
      - BLOCKS editing `js/audio.js` or `js/analyze.js` until `detection.md` and `oud-sound.md` have been read.
 """
-import hashlib, json, os, pathlib, subprocess, sys, time
+import hashlib, json, os, pathlib, re, subprocess, sys, time
 
 REPO = pathlib.Path(__file__).resolve().parent.parent.parent
 STATE_DIR = pathlib.Path('/tmp/oud-agent-guard')
@@ -200,6 +203,9 @@ def record_reads_from_tool(p, agy, skey):
         write_state(skey, st)
 
 
+SAMPLE_TOOLS = ('samples.py', 'samples_render', 'render_versions', 'render_import')   # run = making samples
+SAMPLE_RUN = re.compile(r'(tools/lab/oud/|review/)[^\s"\']*\.(py|cjs|mjs)')   # a script run from the oud lab or a review folder
+
 REQUIRED_STANDARDS = [
     (
         lambda rp: rp.startswith('js/songs/') and rp.endswith('.js'),
@@ -210,6 +216,11 @@ REQUIRED_STANDARDS = [
         lambda rp: rp in ('index.html', 'style.css', 'tuner.css', 'js/app.js', 'js/coach.js', 'js/record-oud.js'),
         ['STATE.md', 'docs/memory/teaching-and-ui/quality.md'],
         'Before editing UI/app files, you MUST read `STATE.md` and `docs/memory/teaching-and-ui/quality.md` in this session so Design D ("Stage") rules, non-merging 6-string rules, and current peer work are respected.'
+    ),
+    (
+        lambda rp: rp == 'js/plucks.js' or rp.startswith('tools/lab/oud/') or rp.startswith('tools/lab/proof/samples') or rp == 'tools/render_versions.js',
+        ['docs/memory/songs-and-audio/oud-sound.md'],
+        'Before editing the player or a sample/render tool, you MUST read `docs/memory/songs-and-audio/oud-sound.md` ("Fast picks and ringing" F1-F4, the "Ringing rule", "Ring 2") in this session: a struck string rings until the SAME string is struck again; other strings ring to their natural end; a re-pick of the same note dips, never cuts; down/up alternate only under 0.18 s.'
     ),
     (
         lambda rp: rp in ('js/audio.js', 'js/analyze.js'),
@@ -223,6 +234,14 @@ def check_pre_tool(p, agy, skey):
     tc = p.get('toolCall', {}) if agy else {'name': p.get('tool_name', ''), 'args': p.get('tool_input', {})}
     name = (tc.get('name') or '').lower()
     args = tc.get('args') or {}
+    if name in ('run_command', 'bash'):   # running a sample or render tool needs the ringing standard read first
+        cmd = args.get('CommandLine') or args.get('command') or ''
+        if any(k in cmd for k in SAMPLE_TOOLS) or SAMPLE_RUN.search(cmd):
+            reads = set(read_state(skey).get('reads', []))
+            if not any(r.endswith('oud-sound.md') for r in reads):
+                return ('READ STANDARD FIRST (blocked run of a sample/render tool): read `docs/memory/songs-and-audio/oud-sound.md` '
+                        '("Fast picks and ringing", the "Ringing rule", "Ring 2") in this session before making or rendering samples.')
+        return None
     if name not in ('edit_file', 'write_file', 'replace_file_content', 'multi_replace_file_content', 'edit', 'write', 'multiedit'):
         return None  # allow
     raw = args.get('Path') or args.get('TargetFile') or args.get('file_path') or args.get('path')
