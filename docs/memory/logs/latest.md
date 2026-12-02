@@ -7,6 +7,18 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-02 [claude] Build 2026-12-02.25: a wrong note still ringing counts once (F3)
+- Owner: "the ringing of the note before is making it trigger". `js/app.js` lesson section, `waitNote`: the same wrong
+  pitch (within 0.6 half step) heard again within 1.5 s of the last wrong trigger, with no right note between, returns
+  without counting, flashing or saying it (it used to count it and only skip the flash); a right note clears it.
+  The rule and its count are the second builder's (private false-triggers print: 20 of 23 ring triggers, 0 of 30 right
+  plucks).
+- Tested: replay of his Ajam takes through the app's own listener (tools/lab/proof/replay_take.cjs): 010236 78 -> 30
+  wrong counted, 010306 7 -> 6, position in the exercise the same on .24 and .25 (8 and 15 of 16); run_test hob-eih
+  player-4 line 1 slow and time, on and off: identical on .24 and .25; practice loop PASS; offline update PASS. Not
+  replayed: his two takes on uploaded songs (the rule touches only notes already judged wrong). Not tested: his iPhone.
+  The lab commit ad79737 (tap test on more states) rides with this build.
+
 ## 2026-12-02 [claude] Tap test on more states (lab tool only, no app change)
 - `tools/lab/tap_everything_test.cjs`: routes may carry states (`mysong`, `running`, `upload`, `offline`, `intro`);
   `STATES=1` runs a list of them. On live .24: a made song open (song, Listen, Slowly, In time), lessons running

@@ -4,7 +4,12 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-02.24 (committed, not pushed; live is .23)
+## Current Build 2026-12-02.25 (committed, not pushed; live is .24)
+- **.25 (F3, live listening)**: in Slowly, the same wrong pitch heard again within 1.5 s of the last wrong one, with
+  no right note between, is the same mistake still ringing: not counted, shown or said again. Replay of his take
+  010236: 78 -> 30 wrong notes counted; his right plucks unchanged; built-in lesson tests identical to .24.
+
+## Build 2026-12-02.24 (live)
 - **.24**: two dead controls fixed, found by the new tap-everything test (`tools/lab/tap_everything_test.cjs`: every
   screen at phone size, every visible control tapped once from a fresh state; lists errors and controls that change
   nothing): Back on Tune did nothing when the app was opened straight on Tune; Echo's "Again" did nothing before

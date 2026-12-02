@@ -1411,7 +1411,7 @@ const practice = {
       }
     }
     if (how) {
-      this.lastOk = { t: p.t, n, pick: p };
+      this.lastOk = { t: p.t, n, pick: p }; this.lastBad = null;   // a right note ends "the same mistake" (F3)
       if (this.left === needPicks(n)) this.okTimes.push({ t: p.t, k: this.wi, n, midi: p.midi, octave: how === 'octave' });   // first pick of this group (pitch kept for "Check my take")
       pop('good');
       const cents = how === 'octave' || p.spread > 0.4 ? 0 : Math.round(d * 100);
@@ -1420,11 +1420,15 @@ const practice = {
       else say(`✓ ${n.ar}`, 'good');
       this.advance();
     } else {
-      this.errors++; this.missHere++;
-      // the same wrong note again within 1.5 s (re-picked or still ringing): counted as before, but not flashed again
-      const again = this.lastBad && p.t - this.lastBad.t < 1.5 && Math.abs(p.midi - this.lastBad.midi) < 0.5;
+      // F3 (owner, 2026-12-02: "the ringing of the note before is making it trigger"): the same wrong pitch heard again
+      // within 1.5 s of the last wrong trigger, with no right note between, is the same mistake still ringing (or picked
+      // again): not counted, shown or said again. Counted on his takes: 20 of 23 ring triggers silenced, 0 of 30 right
+      // plucks touched (a right note is never wrong; private print false-triggers.md).
+      const again = this.lastBad && p.t - this.lastBad.t < 1.5 && Math.abs(p.midi - this.lastBad.midi) < 0.6;
       this.lastBad = { t: p.t, midi: p.midi };
-      if (!again) pop('bad');
+      if (again) return;
+      this.errors++; this.missHere++;
+      pop('bad');
       const got = nameOf(p.midi).ar;
       let fix;
       if (isQuarter(n) && Math.abs(d) < 1) fix = `✗ Half-flat: finger toward ${d > 0 ? 'pegs' : 'body'}`;
@@ -2048,7 +2052,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-02.24';
+const BUILD = '2026-12-02.25';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
