@@ -4,7 +4,9 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-04.55 (committed, not pushed; live is .53)
+## Current Build 2026-12-04.56 (committed, not pushed; live is .53)
+- **.56 ("Read again with the newest app")**: on an upload's song screen; today's app reads its saved recording again;
+  the song keeps its name, date and recording, gets today's notes and a log (`READ_AGAIN`).
 - **.55 (a fast tremolo gets its strokes)**: where the stroke counter misses a long fast tremolo (its attacks too close),
   the span takes the loudness beat's count and rate (`TREM_BEATFILL`): the Arabic video's ending 55.07 s, 1 stroke ->
   48 at 22 a second. Short runs keep the counter.

@@ -7,6 +7,14 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-04 [claude] Build 2026-12-04.56: "Read again with the newest app" on an upload (READ_AGAIN)
+- Lead: an old upload "gets the live fixes and a log". `js/my-songs.js`: start(file, again) and readAgain(id): the saved
+  recording read again; the song keeps its id, name, date and recording; the log says readAgain (from which build).
+  `js/app.js` (song screen) + `index.html`: the button above "Remove this song", shown for an upload with its recording.
+- Tested: new `tools/lab/read_again_test.cjs` (an upload made an old one: no log, 20 notes): the button shows; read
+  again: one song, same id, name and date kept, notes 20 -> 125, a log marked read again, recording kept, no page
+  errors. Screenshots at 375x667 in the Support review folder 2026-12-04-read-again. Practice and offline PASS. Not on his phone.
+
 ## 2026-12-04 [claude] Build 2026-12-04.55: a long fast tremolo takes the loudness beat's strokes (TREM_BEATFILL)
 - Lead: the span finder's error, the Arabic video 55.41 s "1 stroke at 22/s". The treble counter needs 40 ms between
   attacks; a tremolo near 22 a second gives it one. `js/upload-analyze.js` (tremolo section): on a long span the beat

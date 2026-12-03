@@ -554,6 +554,12 @@ function renderSong() {
     pairs.value = suggested || Math.max(1, Math.min(lineCount() - 1, Number(nxt) - 1 || 1));
     $('#joinGo').onclick = () => go('#/lesson/join-' + pairs.value);
   }
+  const ag = $('#svAgain'); ag.hidden = !(READ_AGAIN && song.mine && song.versions[0].media);
+  ag.onclick = async () => {
+    if (!confirm(`Read “${song.title}” again with the newest app? Its notes are replaced; the recording stays.`)) return;
+    go('#/upload');
+    if (!(await upload.readAgain(song.id))) toast('The recording of this song is not on this phone.');
+  };
   const rm = $('#svRemove'); rm.hidden = !song.mine;
   rm.onclick = async () => { if (await removeMine(song)) go('#/songs', true); };
   renderWatchEntry();
@@ -1180,6 +1186,8 @@ const coach = createCoach({ $, $$, el, store, listener, audioCtx, playNote, stop
   neckSVG, neckX, neckY, NECK, go, toast, setSong, ctx: () => ({ song, version, pass, real, player }) });
 function renderPractice() { renderDailyCard(); $('#hardLabel').textContent = coach.hard.label(); }
 // ---- My songs: make a song from a recording (js/my-songs.js, 2026-11-29)
+// READ_AGAIN (2026-12-04): an upload's song screen offers "Read again with the newest app" (js/my-songs.js readAgain)
+const READ_AGAIN = true;
 const upload = createUpload({ $, el, go, toast, awake, NOTES, build: () => BUILD, onSaved: (s, open) => {
   addSong(s);
   if (open) {
@@ -2096,7 +2104,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-04.55';
+const BUILD = '2026-12-04.56';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

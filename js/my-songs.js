@@ -197,16 +197,18 @@ export function createUpload({ $, el, go, toast, awake, onSaved, NOTES, build = 
   }
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const setP = (f, words) => { if (!job) return; job.f = f; job.words = words; if (!view().hidden) { const p = $('#upBody .up-pct'), b = $('#upBody .up-bar i'), w = $('#upBody .up-step'); if (p) { p.textContent = `${Math.round(f * 100)}%`; b.style.width = `${Math.round(f * 100)}%`; w.textContent = words; } else render(); } };
-  async function start(file) {
+  // again: an upload already saved (READ_AGAIN, 2026-12-04, the lead: an old upload "gets the live fixes and a log"):
+  // its saved recording is read by today's app; the song keeps its id, name and recording, its notes are replaced
+  async function start(file, again = null) {
     if (job?.saving) return;
     cancelImport();
     const own = (file.name || '').replace(/\.[a-z0-9]+$/i, '').replace(/[_-]+/g, ' ').trim();
-    let name = own;
-    if (fileLike(own)) { const recs = await mySongs.all(); name = uploadName(Math.max(recs.length, ...recs.map((r) => uploadNo(r?.song?.title))) + 1, Date.now()); }
+    let name = again ? again.song.title : own;
+    if (!again && fileLike(own)) { const recs = await mySongs.all(); name = uploadName(Math.max(recs.length, ...recs.map((r) => uploadNo(r?.song?.title))) + 1, Date.now()); }
     const me = job = { state: 'work', f: 0, words: 'Opening the recording', name };
     // UPLOAD LOG (2026-12-03, the owner: "all upload logs can get saved and then an export all button with everything you
     // need to make this better"): saved with the song; leaves the phone only through Export all uploads (exportUploads)
-    const T0 = performance.now(), log = { build: build(), made: new Date().toISOString(), file: { name: file.name || '', type: file.type || '', size: file.size || 0 }, steps: {}, errors: [] };
+    const T0 = performance.now(), log = { build: build(), made: new Date().toISOString(), readAgain: again ? { from: (again.log && again.log.build) || 'before upload logs', first: again.at || null } : undefined, file: { name: file.name || '', type: file.type || '', size: file.size || 0 }, steps: {}, errors: [] };
     const step = (k) => { log.steps[k] = Math.round(performance.now() - T0) / 1000; };
     awake.on(); render();
     try {
@@ -269,12 +271,12 @@ export function createUpload({ $, el, go, toast, awake, onSaved, NOTES, build = 
       if (!r.notes.some(n => n[3] !== 'g')) {
         throw new Error('No clear notes could be confirmed for practice. Try a short passage with clearly picked oud notes.');
       }
-      const id = 'my-' + Date.now().toString(36), song = makeSong(r, { id, name, duration });
+      const id = again ? again.id : 'my-' + Date.now().toString(36), song = makeSong(r, { id, name, duration });
       me.saving = true;
       setP(0.99, 'Saving your song');
       if (!view().hidden) render();
       const recording = `${id}:upload`;
-      const kept = await mediaStore.put(recording, file, file.name || name);
+      const kept = again ? !!(await mediaStore.get(recording)) : await mediaStore.put(recording, file, file.name || name);   // read again: the saved recording stays as it is
       if (!kept) song.versions[0].media = null;
       step('saved recording'); log.recordingKept = !!kept;
       try {
@@ -283,9 +285,9 @@ export function createUpload({ $, el, go, toast, awake, onSaved, NOTES, build = 
       } catch (e) { log.errors.push('switches: ' + (e && e.message || e)); }
       log.reading = r;   // everything the analyzer read and decided: notes, levels, votes, witnesses, tremolo spans and ways, suggestions with The Ear's scores
       try {
-        await mySongs.save({ id, song, at: Date.now(), log });
+        await mySongs.save({ id, song, at: again ? again.at || Date.now() : Date.now(), log });
       } catch (error) {
-        if (kept) await mediaStore.remove(recording);
+        if (kept && !again) await mediaStore.remove(recording);
         throw error;
       }
       me.saving = false;
@@ -299,5 +301,11 @@ export function createUpload({ $, el, go, toast, awake, onSaved, NOTES, build = 
     }
   }
   $('#upFile').addEventListener('change', (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) start(f); });
-  return { render, start, busy: () => !!job && job.state === 'work' };
+  async function readAgain(id) {   // false when the phone has no recording for it
+    const rec = (await mySongs.all()).find((x) => x && x.id === id), media = rec && await mediaStore.get(`${id}:upload`);
+    if (!rec || !media || !media.blob) return false;
+    start(new File([media.blob], media.name || 'recording', { type: media.blob.type || '' }), rec);
+    return true;
+  }
+  return { render, start, readAgain, busy: () => !!job && job.state === 'work' };
 }

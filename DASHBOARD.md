@@ -5,6 +5,7 @@ One page to follow the team. Agents update it after every step, and remove what 
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
 ## Tonight (2026-12-02)
+- **"Read again with the newest app"** (build .56, waiting for the lead): an old upload gets today's fixes and a log.
 - **A fast tremolo gets all its strokes** (build .55, waiting for the lead): the Arabic video's ending tremolo plays
   48 strokes at 22 a second instead of one.
 - **The ear gives the same answer every time** (build .54, waiting for the lead): the app's computer oud no longer adds
