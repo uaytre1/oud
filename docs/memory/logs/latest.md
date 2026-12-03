@@ -7,6 +7,19 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-04 [claude] Build 2026-12-04.55: a long fast tremolo takes the loudness beat's strokes (TREM_BEATFILL)
+- Lead: the span finder's error, the Arabic video 55.41 s "1 stroke at 22/s". The treble counter needs 40 ms between
+  attacks; a tremolo near 22 a second gives it one. `js/upload-analyze.js` (tremolo section): on a long span the beat
+  itself found (1 s or more, not a short run) where the counter has fewer than half the beat's strokes, the span takes
+  the beat's count and rate, strokes on an even grid with the recording's level each (`from: 'beat'`).
+- Quick check (fresh readings): Arabic 1 span filled, 55.07 s, 2.14 s, 48 strokes at 21.97 a second (hand label
+  55.5-57.55 s at about 22); video 12 and Player 1: 0 filled, every span as before; notes unchanged. A first form
+  without the guard filled short runs too (video 12 6.13 s: 18 strokes where about 5 are played): guarded.
+- Also checked and NOT built (lead's stack): TAKE_BY_TIME (287 of 308), W2_RENAME (Player 2 3.639 reH -> do right, but
+  The Ear Pass then keeps 3.094 do -> si, wrong: 290 and one wrong rename), POOL_SIEVE + EAR_POOL (290, offers 44 on the
+  three videos, but hiss-white gains 28.67 s do from V1R2). Practice PASS, offline PASS. Not on his phone.
+- Next: slower spans (down to 4 a second) as their own switch; READ_AGAIN; KEYS_HIGH.
+
 ## 2026-12-04 [claude] Build 2026-12-04.54: renders repeatable (SYNTH_SEED); TAKE_BY_TIME checked and left off
 - Lead: TAKE_BY_TIME as its own check (E2: the same notes render to the same sound; Players 1 + 2 not below 290 of 308;
   no clean file gains a note).

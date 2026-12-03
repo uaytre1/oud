@@ -262,6 +262,12 @@ const TREM_COUNT = true;
 // each treble attack, against the span's first written stroke), so Listen can play them as played. A run taken by
 // TREM_RUNS3 alone (weak beat) ends 50 ms after its last written stroke. TREM_RUNS3 / TREM_STROKES = false: as before.
 const TREM_RUNS3 = true, TREM_STROKES = true;
+// TREM_BEATFILL (2026-12-04, the lead: the Arabic video's 55.41 s span, "1 stroke at 22/s"): the treble counter needs
+// 40 ms between attacks, so a tremolo near 22 a second gives it one stroke for 2 s. Where it finds fewer than half the
+// strokes the loudness beat says the span holds (4 or more), on a long span the beat itself found (1 s or more; not a
+// short run, whose beat over a few strokes is not to be trusted: video 12's 6.13 s run read 22 a second), the span takes the beat: its count and rate, strokes on an
+// even grid from the span's start, each stroke's level from the recording (from: 'beat').
+const TREM_BEATFILL = true;
 // EAR_TREM (2026-12-03): the page lets The Ear choose, per tremolo span, the way it is played (js/ear.js earTrem;
 // js/plucks.js plays a span only by the chosen way). EAR_TREM = false: every span as written.
 const EAR_TREM = true;
@@ -1209,6 +1215,12 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
           sp.times = s.map((t) => Math.round((t - base) * 1000) / 1000);
           sp.gains = s.map((t) => Math.round(Math.min(1.5, Math.max(0.3, 10 ** ((bandLevel(y, t) - L0) / 20))) * 1000) / 1000);
         }
+        const want = sp.beat ? Math.floor((sp.t1 - sp.t0) * sp.beat) + 1 : 0;
+        if (TREM_BEATFILL && !sp.run && sp.t1 - sp.t0 >= 1 && want >= 4 && s.length < want / 2) {
+          const g = Array.from({ length: want }, (_, i) => sp.t0 + base + i / sp.beat), L0 = bandLevel(y, g[0]);
+          sp.count = want; sp.rate = sp.beat; sp.start = sp.t0; sp.from = 'beat';
+          if (TREM_STROKES) { sp.times = g.map((t) => Math.round((t - base) * 1000) / 1000); sp.gains = g.map((t) => Math.round(Math.min(1.5, Math.max(0.3, 10 ** ((bandLevel(y, t) - L0) / 20))) * 1000) / 1000); }
+        }
       }
     }
   }
@@ -1249,4 +1261,4 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
 // For the exam's prints only (tools/lab/exam/prints.mjs): the analyzer's own measures, unchanged, reachable from a tool.
 export const _debug = { WAudio, sieve, DETECTORS, FPS, SR, m2hz, clickDb, bassBalance, rise3 };
 // every switch and knob above, for the upload's log (js/my-songs.js, the owner's "all upload logs")
-export const SWITCHES = { P2_ON, P2_GAP, P2_LOUDER, P2_CLICK, P2_QUIET, F1_ON, F1_CLICK, OCT3_LIFT, OCT3_NEIGHBOURS, BASS_CUT, OCT4_BAR, RESTRIKE_ON, RS_WINDOW, RS_RING, EAR_RENAME, READER_RENAME, WITNESS_RENAME, KEY_ON, KEY_SHARE, LOW_ON, LOW2_ON, V1R2_ON, V1R3_CLICK, FC3_ON, FC3_NEAR, FC3_BAR, EAR_ADD, EAR_POOL, EAR_REMOVE, MISS_ON, MISS_NEAR, MISS_GAP_LO, MISS_GAP_HI, MISS_SPAN, MISS_CLEAR, QUIET_ON, QUIET_DB, TREM_SPAN, TREM_STRENGTH, TREM_WINDOWS, TREM_RUNS, TREM_RUN_GAP, TREM_RUN_STRENGTH, TREM_SOS, TREM_SG, TREM_COUNT, TREM_RUNS3, TREM_STROKES, EAR_TREM, LEVEL_SOS };
+export const SWITCHES = { P2_ON, P2_GAP, P2_LOUDER, P2_CLICK, P2_QUIET, F1_ON, F1_CLICK, OCT3_LIFT, OCT3_NEIGHBOURS, BASS_CUT, OCT4_BAR, RESTRIKE_ON, RS_WINDOW, RS_RING, EAR_RENAME, READER_RENAME, WITNESS_RENAME, KEY_ON, KEY_SHARE, LOW_ON, LOW2_ON, V1R2_ON, V1R3_CLICK, FC3_ON, FC3_NEAR, FC3_BAR, EAR_ADD, EAR_POOL, EAR_REMOVE, MISS_ON, MISS_NEAR, MISS_GAP_LO, MISS_GAP_HI, MISS_SPAN, MISS_CLEAR, QUIET_ON, QUIET_DB, TREM_SPAN, TREM_STRENGTH, TREM_WINDOWS, TREM_RUNS, TREM_RUN_GAP, TREM_RUN_STRENGTH, TREM_SOS, TREM_SG, TREM_COUNT, TREM_RUNS3, TREM_STROKES, TREM_BEATFILL, EAR_TREM, LEVEL_SOS };

@@ -4,7 +4,10 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-04.54 (committed, not pushed; live is .53)
+## Current Build 2026-12-04.55 (committed, not pushed; live is .53)
+- **.55 (a fast tremolo gets its strokes)**: where the stroke counter misses a long fast tremolo (its attacks too close),
+  the span takes the loudness beat's count and rate (`TREM_BEATFILL`): the Arabic video's ending 55.07 s, 1 stroke ->
+  48 at 22 a second. Short runs keep the counter.
 - **.54 (renders repeatable, E2)**: the computer oud's noise is seeded by each note (`SYNTH_SEED`, `js/audio.js`), so the
   same notes render to the same sound; before, Player 1's renders differed by up to 0.085 and The Ear wobbled from run
   to run. TAKE_BY_TIME stays OFF (its check: Players 1 + 2 287 of 308, under 290).
