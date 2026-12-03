@@ -7,6 +7,18 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-04 [claude] Build 2026-12-04.54: renders repeatable (SYNTH_SEED); TAKE_BY_TIME checked and left off
+- Lead: TAKE_BY_TIME as its own check (E2: the same notes render to the same sound; Players 1 + 2 not below 290 of 308;
+  no clean file gains a note).
+- Found (new `tools/lab/take_repeat_test.cjs`): two renders of the SAME notes differed by up to 0.085 (of a 0.98 peak)
+  with TAKE_BY_TIME on or off; the cause was `Math.random` in the computer oud (`js/audio.js`, oud sound section: the
+  pluck's noise, its click, the room), used for low notes (Player 1 has 6). `SYNTH_SEED`: a generator seeded by the
+  note. Now two renders equal to 4e-7, and a note renamed at 3.02 s changes nothing from 3 s after it.
+- Quick check (`ear_check.cjs` on Players 1, 2 and the 5 clean files, charts by the wide test): SYNTH_SEED 189 + 101 =
+  290, clean files 0 added: KEPT. TAKE_BY_TIME (on the old player): 186 + 101 = 287 (loses 19.81 la and 26.62 la -> si,
+  keeps 34.51 fa -> mi, wrong): OFF. Practice PASS, offline PASS. Not on his phone.
+- Next: W2_RENAME.
+
 ## 2026-12-03 [claude] Build 2026-12-03.53: EAR_POOL off (the lead, on the owner's word)
 - The owner: "it said the ear isn't as reliable, can you turn it off for the last build if it's pulling them down or
   making upload worse". The Ear's own exam (second builder, 373 suggestions with known truth on Player 1) showed The

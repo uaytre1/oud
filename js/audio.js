@@ -246,6 +246,16 @@ const OPEN = [60, 55, 50, 45, 43, 41];                    // open courses, thinn
 const courseOf = (midi) => { const c = OPEN.findIndex((o) => midi >= o - 0.01); return c < 0 ? OPEN.length - 1 : c; };
 
 const cache = new Map();
+// SYNTH_SEED (2026-12-04, The Ear's E2: "the same notes render to the same sound"): the computer oud's noise (the
+// pluck's breath, its click, the room) comes from a generator seeded by the note itself, not Math.random. Before, two
+// renders of Player 1's notes differed by up to 0.085 (of a 0.98 peak) on its 6 low notes, so The Ear rated the same
+// notes differently from run to run. SYNTH_SEED = false: Math.random, as before.
+const SYNTH_SEED = true;
+function noiseFrom(seed) {
+  if (!SYNTH_SEED) return Math.random;
+  let s = (Math.floor(Math.abs(seed)) % 2147483646) + 1;
+  return () => (s = (s * 16807) % 2147483647) / 2147483647;
+}
 function renderString(sr, f, n, detuneCents, reg, pickPos) {
   const out = new Float32Array(n);
   const ff = f * Math.pow(2, detuneCents / 1200);
@@ -264,8 +274,8 @@ function renderString(sr, f, n, detuneCents, reg, pickPos) {
     for (let i = 0; i < M; i++) { line[i] += y1; const y = 2 * c * y1 - y2; y2 = y1; y1 = y; }
   }
   let pk = 0; for (let i = 0; i < M; i++) pk = Math.max(pk, Math.abs(line[i]));
-  let lp = 0;
-  for (let i = 0; i < M; i++) { lp += 0.35 * (Math.random() * 2 - 1 - lp); line[i] = line[i] / pk + SYNTH.noise[reg] * lp; }
+  let lp = 0; const rand = noiseFrom(ff * 1000 + pickPos * 1e6 + (detuneCents + 50) * 7919);
+  for (let i = 0; i < M; i++) { lp += 0.35 * (rand() * 2 - 1 - lp); line[i] = line[i] / pk + SYNTH.noise[reg] * lp; }
   const decay = Math.pow(0.001, 1 / (ff * SYNTH.t60[reg]));   // applied once per trip round the loop
   // loss filter: q*(x[n] + x[n-2]) + (1-2q)*x[n-1]; higher harmonics die away faster (q sets how much)
   const q = SYNTH.hfLoss[reg], q0 = 1 - 2 * q;
@@ -291,10 +301,10 @@ export function oudBuffer(midi, dur = 2.4) {
   const b = renderString(sr, f, n - lag, +SYNTH.detune, reg, SYNTH.pick[reg] * 0.85);
   const buf = ac.createBuffer(1, n, sr), d = buf.getChannelData(0);
   const clickN = Math.floor(sr * 0.004);
-  let peak = 0, hp = 0;
+  let peak = 0, hp = 0; const rc = noiseFrom(midi * 977 + 13);
   for (let i = 0; i < n; i++) {
     let v = 0.6 * a[i] + (i >= lag ? 0.4 * b[i - lag] : 0);
-    if (i < clickN) { const r = Math.random() * 2 - 1; v += SYNTH.click[reg] * (r - hp) * (1 - i / clickN); hp = r; }
+    if (i < clickN) { const r = rc() * 2 - 1; v += SYNTH.click[reg] * (r - hp) * (1 - i / clickN); hp = r; }
     d[i] = v; peak = Math.max(peak, Math.abs(v));
   }
   const fadeN = Math.floor(sr * 0.04);
@@ -322,10 +332,10 @@ const LEVEL = { pre: 0.3, out: 2.0 };
 const ROOM = { seconds: 0.9, wet: 0.2 };                   // a small room, kept light
 function roomIR(ac) {
   const sr = ac.sampleRate, n = Math.floor(sr * ROOM.seconds), ir = ac.createBuffer(1, n, sr), d = ir.getChannelData(0);
-  let lp = 0;
+  let lp = 0; const rr = noiseFrom(4242);
   for (let i = 0; i < n; i++) {
     const t = i / sr, k = 0.6 * Math.exp(-t * 6);           // the tail gets darker as it dies
-    lp += (0.15 + k) * (Math.random() * 2 - 1 - lp);
+    lp += (0.15 + k) * (rr() * 2 - 1 - lp);
     d[i] = lp * Math.exp(-6.9 * t / ROOM.seconds) * Math.min(1, t / 0.008);
   }
   return ir;

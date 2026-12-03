@@ -4,7 +4,10 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-02.52 (committed, not pushed; live is .50)
+## Current Build 2026-12-04.54 (committed, not pushed; live is .53)
+- **.54 (renders repeatable, E2)**: the computer oud's noise is seeded by each note (`SYNTH_SEED`, `js/audio.js`), so the
+  same notes render to the same sound; before, Player 1's renders differed by up to 0.085 and The Ear wobbled from run
+  to run. TAKE_BY_TIME stays OFF (its check: Players 1 + 2 287 of 308, under 290).
 - **.52 (EAR_POOL on)**: The Ear Pass also hears the added notes FC3 and V1R2 propose (beside MISS's). Kept: video 12
   2 added, the black-and-white video 10, the Arabic video 7; Player 1 the same right result (185 -> 189 by the chart, no
   wrong note), Player 2 101 -> 101.

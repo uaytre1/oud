@@ -33,6 +33,8 @@ standards if needed".
   twice give the same sound. Today a renamed note can change which take later notes get. A fix is written
   (`TAKE_BY_TIME` in `js/plucks.js`: each take from the note's own time) but is OFF: on Player 1 it turned The Ear's
   verdict on one real missed note (19.81 s la: +1.4 -> -0.2), so it needs its own check (E6) before it goes on.
+  Checked 2026-12-04: still OFF (Players 1 + 2 287 of 308). The cause of unrepeatable renders was the computer oud's
+  random noise on low notes: `SYNTH_SEED` (build 2026-12-04.54) seeds it by the note; two renders now equal to 4e-7.
 - **E3.** The render is played at the recording's own pitch (the tuning the app read). Otherwise a recording tuned high
   or low reads melody 0 and The Ear is deaf to pitch there. In the app since build 2026-12-02.42 (`js/ear.js`).
 - **E4.** A change The Ear judges is scored on the 2 seconds around it (cut at the recording's start), and kept only if
