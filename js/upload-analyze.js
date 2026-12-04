@@ -362,6 +362,16 @@ const KEY_GATE = true;
 // candidates MISS2's own namer leaves unnamed; MISS2's gates follow; written after The Ear as MISS2's adds (and not where
 // The Ear put the same key within 0.12 s).
 const SOFT_NAME = true;
+// SOFT_FINDER (2026-12-05, the owner: "we need to fix soft plucks, and name them"; proof tools/lab/proof/sf_replay.py, causes
+// sf_diag.py): (1) the comb also reads every stroke attack with no written note within 45 ms (MISS2's 30 ms merge keeps the
+// first time, so a stroke's own attack just after a detector peak was never read); (2) MISS2's loudness gate (A2_LOUD: within
+// 5 dB of the main notes around) is 10 dB for a COMB name AT A STROKE ATTACK (a treble click: a pluck's own sign): a soft pluck
+// 6 dB under the music after a louder note is exactly the note wanted. A single detector's peak with no stroke attack keeps
+// 5 dB (form 2a gave it 10 too and added a faH at no plant). Shadow plants 11 -> 12, the three truths unchanged with and
+// without the signs-both group, hiss-white and ring-c-wobble no add. (3) The ringing-neighbour gate takes the LAST of two notes
+// written at the same time, as the Python proof does (the port took the first: a faH passed on a plant clip after do + faL).
+const SOFT_FINDER = true;
+const SF_LOUD = 10;
 // MISS2 (2026-12-05, the lead's "develop and join": the plants' MISSED kind, 65 of 70 lost in the picker, and its naming
 // cause, every namer leaning on the clip's own keys): FIND generously (a stroke attack or a moment ONE onset detector
 // marks, with no written note within 45 ms), NAME it (the scale key whose partials SUSTAIN most, 8 dB clear of every other
@@ -2215,7 +2225,9 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
       const scale = Object.keys(cnt).filter((k) => cnt[k] >= 2 && appKeys[k].midi + off >= 37.5 && appKeys[k].midi + off <= 80.5).sort(), scaleMidi = {};
       for (const k of scale) scaleMidi[k] = appKeys[k].midi + off;
       const SA = strokeAttacks(y), mid = (k) => appKeys[k].midi, ownP = {}, Ts = N.map((x) => x[0]).sort((u, v) => u - v);
-      const cands = C.filter((t) => !Tn.some((q) => Math.abs(q - t) <= 0.045) && !made.some((q) => Math.abs(q - t) < 0.002));
+      const cands = (SOFT_FINDER ? [...new Set([...C, ...SA])].sort((u, v) => u - v) : C).filter((t) => !Tn.some((q) => Math.abs(q - t) <= 0.045) && !made.some((q) => Math.abs(q - t) < 0.002));   // SOFT_FINDER (1)
+      const saSet = new Set(SA), pkMemo = new Map(), pk = (q) => { if (!pkMemo.has(q)) pkMemo.set(q, pk20(q)); return pkMemo.get(q); };
+      const loud = (t) => { const nb = mainT.filter((q) => Math.abs(q - t) > 0.05 && Math.abs(q - t) <= 3).map(pk).sort((u, v) => u - v); return nb.length && pk20(t) >= nb[nb.length >> 1] - (SOFT_FINDER && saSet.has(t) ? SF_LOUD : 5); };   // SOFT_FINDER (2): the lower bar only at a stroke attack
       if (cands.length) {
         // THE OWN KEY PITCHES (soft_gate spec 1): the comb at each written note's stroke attack (nearest within 30 ms)
         const got = {};
@@ -2229,6 +2241,7 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
         for (const k of scale) ownP[k] = got[k] && got[k].length >= 3 ? medianOf(got[k]) : scaleMidi[k];
       }
       for (const t of cands) {
+        if (!loud(t)) continue;   // MISS2's loudness gate, asked first (it needs no name; the gates are all required, so the order changes nothing)
         let prev = null; for (const u of Ts) if (u < t - 0.020) prev = u;
         const R = snRead(y, t, prev, scaleMidi), c = R && R.free; if (!c) continue;
         // THE NAME: the own key within 0.25 half step, else the nearest key within 0.5
@@ -2249,9 +2262,7 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
         if (N.some(([u, k]) => Math.abs(u - t) <= 0.060 && pcd(k, key) <= 2.0)) continue;
         if (softNameAt.some(([q, k]) => dbl(k, q) || (pcd(k, key) < 0.3 && Math.abs(q - t) <= 0.15))) continue;
         if (mid(key) < lo10 - 0.3) continue;
-        { let li = null; for (const x of N) if (x[0] < t && (!li || x[0] > li[0])) li = x; if (li && t - li[0] <= 3 && pcd(li[1], key) <= 1.3) continue; }
-        const nb = mainT.filter((q) => Math.abs(q - t) > 0.05 && Math.abs(q - t) <= 3).map(pk20).sort((u, v) => u - v);
-        if (!nb.length || pk20(t) < nb[nb.length >> 1] - 5) continue;
+        { let li = null; for (const x of N) if (x[0] < t && (!li || (SOFT_FINDER ? x[0] >= li[0] : x[0] > li[0]))) li = x; if (li && t - li[0] <= 3 && pcd(li[1], key) <= 1.3) continue; }   // SOFT_FINDER (3): of two notes at the same time the LAST, as the proof (miss2_gate.py) reads it
         const hg = keyGated(t, key); if (hg) keyGatedN++;
         softNameAt.push([Math.round(t * 1000) / 1000, key, hg, Math.round(c.score * 10) / 10, Math.round(c.step * 10) / 10]);
       }
@@ -2292,4 +2303,4 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
 // For the exam's prints only (tools/lab/exam/prints.mjs): the analyzer's own measures, unchanged, reachable from a tool.
 export const _debug = { WAudio, sieve, DETECTORS, FPS, SR, m2hz, clickDb, bassBalance, rise3, strokeAttacks, flowSpans };
 // every switch and knob above, for the upload's log (js/my-songs.js, the owner's "all upload logs")
-export const SWITCHES = { P2_ON, P2_GAP, P2_LOUDER, P2_CLICK, P2_QUIET, F1_ON, F1_CLICK, OCT3_LIFT, OCT3_NEIGHBOURS, BASS_CUT, OCT4_BAR, RESTRIKE_ON, RS_WINDOW, RS_RING, EAR_RENAME, READER_RENAME, WITNESS_RENAME, W2_RENAME, W2_GUARD, W2_CAND, KEY_ON, KEY_SHARE, LOW_ON, LOW2_ON, V1R2_ON, V1R3_CLICK, FC3_ON, FC3_NEAR, FC3_BAR, EAR_ADD, EAR_POOL, POOL_SIEVE, POOL_V1R2, EAR_S1, S1_NEAR, EAR_REMOVE, MISS_ON, MISS_NEAR, MISS_GAP_LO, MISS_GAP_HI, MISS_SPAN, MISS_CLEAR, QUIET_ON, QUIET_DB, TREM_SPAN, TREM_STRENGTH, TREM_WINDOWS, TREM_RUNS, TREM_RUN_GAP, TREM_RUN_STRENGTH, TREM_SOS, TREM_SG, TREM_COUNT, TREM_RUNS3, TREM_STROKES, TREM_BEATFILL, TREM_MIN, ATTACK2, EAR_TREM, LEVEL_SOS, TREM_ONE, TREM_RECOUNT, TREM_GRID, TREM_SPLIT, A2_LOUD, MEL_RENAME, MEL_AFTER, RESTRIKE3, RESTRIKE5, PYIN_OWN, MISS2, KEY_GATE, PICK_SHADOW2, TREM_TRIM, RESTRIKE7, SOFT_NAME, TREM_FLOW, FLOW_GAP, FLOW_MIN, FLOW_PURE, FLOW_LONG, FLOW_HALF, FLOW_LEN, FLOW_REACH, FLOW_SHARE, FLOW_FALL, FLOW_UPS, FLOW_CLEAR };
+export const SWITCHES = { P2_ON, P2_GAP, P2_LOUDER, P2_CLICK, P2_QUIET, F1_ON, F1_CLICK, OCT3_LIFT, OCT3_NEIGHBOURS, BASS_CUT, OCT4_BAR, RESTRIKE_ON, RS_WINDOW, RS_RING, EAR_RENAME, READER_RENAME, WITNESS_RENAME, W2_RENAME, W2_GUARD, W2_CAND, KEY_ON, KEY_SHARE, LOW_ON, LOW2_ON, V1R2_ON, V1R3_CLICK, FC3_ON, FC3_NEAR, FC3_BAR, EAR_ADD, EAR_POOL, POOL_SIEVE, POOL_V1R2, EAR_S1, S1_NEAR, EAR_REMOVE, MISS_ON, MISS_NEAR, MISS_GAP_LO, MISS_GAP_HI, MISS_SPAN, MISS_CLEAR, QUIET_ON, QUIET_DB, TREM_SPAN, TREM_STRENGTH, TREM_WINDOWS, TREM_RUNS, TREM_RUN_GAP, TREM_RUN_STRENGTH, TREM_SOS, TREM_SG, TREM_COUNT, TREM_RUNS3, TREM_STROKES, TREM_BEATFILL, TREM_MIN, ATTACK2, EAR_TREM, LEVEL_SOS, TREM_ONE, TREM_RECOUNT, TREM_GRID, TREM_SPLIT, A2_LOUD, MEL_RENAME, MEL_AFTER, RESTRIKE3, RESTRIKE5, PYIN_OWN, MISS2, KEY_GATE, PICK_SHADOW2, TREM_TRIM, RESTRIKE7, SOFT_NAME, SOFT_FINDER, SF_LOUD, TREM_FLOW, FLOW_GAP, FLOW_MIN, FLOW_PURE, FLOW_LONG, FLOW_HALF, FLOW_LEN, FLOW_REACH, FLOW_SHARE, FLOW_FALL, FLOW_UPS, FLOW_CLEAR };

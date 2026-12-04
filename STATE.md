@@ -4,7 +4,11 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-06.88 (a CANDIDATE: committed, not pushed, waits for the lead's ruling; live is 2026-12-06.87; .57 KEYS_HIGH waits apart)
+## Current Build 2026-12-06.89 (a CANDIDATE: committed, not pushed, waits for the lead's ruling; live is 2026-12-06.88)
+- **.89 (soft plucks, SOFT_FINDER)**: the comb that names a soft stroke after a louder one also reads every unwritten stroke
+  attack and accepts one 10 dB under the music there (was 5); soft plants 11 -> 12, the three truths unchanged, no add on
+  the noise guards. Not heard by anyone.
+## Build 2026-12-06.88 (TREM_DAMP)
 - **.88 (a tremolo that pulses like a real hand, TREM_DAMP)**: between two tremolo strokes of one note the new stroke cuts
   the earlier sound of its own direction at once and dips the other direction's 12 dB (the risha meets the string). On the
   Arabic-text video the fast tremolo was a smooth wash (its level swung 3.7 dB in every 60 ms, the real one 9.9); now 6.0,

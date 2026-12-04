@@ -7,6 +7,21 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-05 [claude] Build 2026-12-06.89 (candidate): SOFT_FINDER, more soft plucks after a louder one reach the comb (wish A2)
+- The owner: "we need to fix soft plucks, and name them". Measured first (tools/lab/proof/sf_diag.py on the 20 shadow plants
+  live misses): reading more stroke attacks alone gives nothing; the comb names some right but MISS2's loudness gate (5 dB
+  under the music) refuses the very soft pluck wanted. js/upload-analyze.js, switch SOFT_FINDER (inside SOFT_NAME's block):
+  (1) the comb also reads every stroke attack with no written note within 45 ms; (2) the loudness gate is 10 dB for a comb
+  name at a stroke attack (5 dB elsewhere); (3) the ringing-neighbour gate takes the last of two notes written at the same
+  time, as the Python proof does (the port took the first).
+- Tested: offline replay (tools/lab/proof/sf_replay.py) on the .86 readings of the three truths after The Ear, with and
+  without the signs-both group: no change (Player 1's one new add is The Ear's own reH); shadow plants 11 -> 12 (ex34 20.9 s
+  do, 6 dB under the music); adds at no plant +1 (ex35 9.878 do, score 18.9: likely a real host note). Re-read by this
+  build: ex34 and ex35 equal the replay; by the form before the last two changes: ex32, Player 1, hiss-white, ring-c-wobble
+  equal the replay, no add on the two guards; ring-c-wobble 132 s against live 154 s back to back (no cost). Not re-read:
+  Player 2 and the take by this exact build (the replay gives them no new add). Not on a phone, nobody's ear.
+- Next: the ghost rename (a heard-only note written at a soft pluck's stroke under another name, ex34 26.29 s), see the
+  ideas ledger's SOFT_FINDER.
 ## 2026-12-05 [claude] Build 2026-12-06.88 (candidate): TREM_DAMP, a tremolo stroke damps its string (wish A1)
 - The owner on the .87 clip of the Arabic-text video (11-27 s): "its bad"; his wish: "it needs to flow smoothly ... apply
   them so they sound actually good".
