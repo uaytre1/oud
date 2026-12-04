@@ -4,7 +4,10 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-04.66 (committed, not pushed; live is .65; .57 KEYS_HIGH waits apart)
+## Current Build 2026-12-04.67 (committed, not pushed; live is .66; .57 KEYS_HIGH waits apart)
+- **.67 (TREM_ONE: a tremolo is one long note)**: tremolos are found as a grid train of strokes (the period most strokes sit
+  on, taken from the whole train), named once, their octave from the melody; spans only, written notes untouched
+  (`TREM_ONE`, `TREM_GRID`, `TREM_RECOUNT`). The tremolo exam, octave-free: dev 16 -> 24 of 34, sealed 16 -> 18.
 - **.66 (a clear stroke with no note gets one)**: a stroke attack with no written note within 60 ms, named by its pitch, is
   written where its fundamental and 2nd partial both rise 6 dB, unless a note of that key in any octave lies within 0.12 s
   (`ATTACK2`). Player 1 189 -> 190.

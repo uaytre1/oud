@@ -7,6 +7,22 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-04 [claude] Build 2026-12-04.67: TREM_ONE, a tremolo is one long note (TREM_GRID, TREM_RECOUNT)
+- The lead's fix after the tremolo exam (live 13 of 30, then 16 of 34), built with the second builder's measured rules over
+  the night: `js/upload-analyze.js` (tremolo section). Spans are found as a GRID TRAIN of stroke attacks (`strokeAttacks`, the
+  same detector ATTACK2 uses): in 1.5 s windows the period and phase most attacks sit on (hits minus half the empty points),
+  walked out both ways, the period re-taken from the whole train, of overlapping trains the one with more hits kept; its
+  count = length x rate + 1, trimmed to its family's written notes (5+). A span is named once among its notes' own octaves,
+  its octave from the melody; two notes 3+ half steps apart taking turns make a two-note span; older spans with 4+ family
+  notes are recounted. Spans only: no written note changes.
+- What failed on the way (each with its cause, all in the team's marks): the odd-partial octave test (fine on the render,
+  9 of 18 on real ouds: open strings ring), renaming the span's notes (octaves and fifths moved on real ouds), a chain of
+  gaps (cannot follow an uneven train with extra clicks), R3 midpoints, a low-band counter, autocorrelation.
+- Checked: the tremolo exam octave-free, dev 16 -> 24 of 34 (found 18, right 14, not-tremolos 10 of 10, spans over no case
+  0), the sealed half sealed2 16 -> 18 (the second builder; found 21, right 8, over no case 1); on the merge with .66 the
+  notes are identical to .66 on Players 1 and 2, the take, the black and white and the Arabic video, and the five clean
+  files have no span; tremolo display, practice and offline PASS. Not on his phone.
+
 ## 2026-12-04 [claude] Build 2026-12-04.66: ATTACK2, a clear stroke with no note gets one (the second builder's (B))
 - `js/upload-analyze.js` (beside the Suggester; made without The Ear): `strokeAttacks` (the second builder's stroke detector
   with R1's local floor) and `bandRise` (a narrow band, +-0.3 half step, Hann, zero-padded to 2^14, 0.01-0.09 s after

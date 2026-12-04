@@ -5,7 +5,9 @@ One page to follow the team. Agents update it after every step, and remove what 
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
 ## Tonight (2026-12-02)
-- **A clear stroke the app missed now gets its note** (build .66, waiting for the lead): Player 1 189 -> 190 right; on your
+- **Tremolos found as one long note** (build .67, waiting for the lead): the tremolo exam 16 -> 24 of 34 (fresh cases 16 ->
+  18); far fewer false tremolos; your notes themselves unchanged.
+- **A clear stroke the app missed now gets its note** (build .66, live): Player 1 189 -> 190 right; on your
   videos 0, 2 and 2 notes added; nothing on the clean files.
 - **Your own single plucks named right again** (build .65, live): 157 -> 166 of 192, as before .59.
 - **One stroke no longer written twice** (build .64, live): your take's extra notes 8 -> 7.
