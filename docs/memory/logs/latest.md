@@ -7,6 +7,20 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-05 [claude] Build 2026-12-05.77: KEY_GATE form 3, another string's rise keeps a new note heard-only (precision)
+- The second builder's KEY_GATE form 2 (keygate_quick.py gate() with KG2=1): at a note PYIN_OWN makes main or MISS2
+  writes, the sustain rise of its own key and of every key the reading writes; the note stays heard-only when a key of
+  another pitch class rises 9 dB or more above its own, or its own key's rise is under -3 dB. `js/upload-analyze.js`
+  (keyGated, in the MISS2 and PYIN_OWN blocks); `js/ear.js` (MISS2's gated adds written 'g'; r.demoteAfter).
+- Form 2 on the build read the teacher video's extras 62 -> 55 but found 23 -> 22: B4's sol at 52.442 is an Ear ADD that
+  The Ear kept on .76 and dropped once fewer notes were made main before it (The Ear judges the whole clip). Form 3:
+  PYIN_OWN promotes as before and KEY_GATE's demotions are made after The Ear Pass (r.demoteAfter), so The Ear judges the
+  same reading as .76.
+- Checked by the lead's precision line: d7npd after The Ear Pass (the tester's own matching) extras 62 -> 56, found
+  23 -> 23 of 31; the 3 shadow plant clips right 9 -> 9; Player 1 190 / added 13 and Player 2 102 / added 3 unchanged;
+  hiss-white and ring-c-wobble unchanged (gated: d7npd 14, Player 2 1, ring-c-wobble 2). Practice, offline PASS. Not on
+  his phone.
+
 ## 2026-12-05 [claude] Build 2026-12-05.76: MISS2 form 6, no twin of a stroke already held (a precision form)
 - The tester's read of the teacher video on .75: practice notes the teacher does not write 55 -> 65. Read from MISS2's adds
   there (a cause; no time, note or tuning of the video in any rule): several are a stroke the reading already holds as a

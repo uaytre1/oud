@@ -241,10 +241,14 @@ export async function earPass(r, y, NOTES, render, onStep = () => {}) {
 // RESTRIKE3 (js/upload-analyze.js): its re-strikes, found on the analyzer's own notes, written after The Ear Pass; skipped
 // where a note now lies within 60 ms (The Ear may have added the same stroke); also called by js/my-songs.js
 export function applyRestrikeAfter(r, NOTES) {
+  for (const d of r.demoteAfter || []) {   // KEY_GATE form 3: a promoted note left heard-only, after The Ear (if still main and the same key)
+    if (d.made) continue; const n = r.notes.find((q) => Math.abs(q[0] - d.t) < 0.002 && q[1] === d.key && !(q.length > 3 && q[3] === 'g'));
+    if (n) { n[3] = 'g'; d.made = true; }
+  }
   for (const m of r.restrikeAfter || []) {
     if (m.made || !NOTES[m.key] || r.notes.some((q) => Math.abs(q[0] - m.t) <= (m.win ?? 0.060))) continue;   // MISS2's adds carry win 0.045
     const pos = r.notes.findIndex((q) => q[0] > m.t), k = pos < 0 ? r.notes.length : pos, prev = r.notes[k - 1];
-    r.notes.splice(k, 0, [m.t, m.key, prev ? prev[2] : 1, 'r']); if (Array.isArray(r.levels)) r.levels.splice(k, 0, k > 0 ? r.levels[k - 1] : 0);
+    r.notes.splice(k, 0, [m.t, m.key, prev ? prev[2] : 1, m.heard ? 'g' : 'r']);   // KEY_GATE: a gated MISS2 note is written heard-only if (Array.isArray(r.levels)) r.levels.splice(k, 0, k > 0 ? r.levels[k - 1] : 0);
     if (Array.isArray(r.witnesses) && r.witnesses.length >= k) r.witnesses.splice(k, 0, { sieve: null, pyin: null, rise: null }); m.made = true;
   }
 }

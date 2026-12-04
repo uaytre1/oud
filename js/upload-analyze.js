@@ -331,6 +331,14 @@ const RESTRIKE5 = true;
 // its OWN key's sustain rise (RESTRIKE5's measure) is 5 dB or more, its midi is not under the 10th percentile of the main
 // notes' midi minus 0.3, and no main note of its pitch class lies within 100 ms of it.
 const PYIN_OWN = true;
+// KEY_GATE FORM 2 (2026-12-05, the second builder: on a crowded recording several strings rise at every stroke, so a
+// note made main by PYIN_OWN or written by MISS2 can be another string's; ported from keygate_quick.py gate() with KG2=1):
+// at such a note's time, the SUSTAIN RISE of its own key and of every key the reading writes; the note stays HEARD-ONLY
+// when a key of another pitch class rises 9 dB or more above its own, or its own key's rise is under -3 dB. FORM 3 (form 2
+// on the build: the teacher video's extras 62 -> 55 but found 23 -> 22: B4's sol at 52.442 is an Ear ADD that The Ear kept
+// on .76 and dropped once fewer notes were made main before it, The Ear judging the whole clip): PYIN_OWN promotes as
+// before and KEY_GATE's demotions are made AFTER The Ear Pass (r.demoteAfter), so The Ear judges the reading it judges today.
+const KEY_GATE = true;
 // MISS2 (2026-12-05, the lead's "develop and join": the plants' MISSED kind, 65 of 70 lost in the picker, and its naming
 // cause, every namer leaning on the clip's own keys): FIND generously (a stroke attack or a moment ONE onset detector
 // marks, with no written note within 45 ms), NAME it (the scale key whose partials SUSTAIN most, 8 dB clear of every other
@@ -1742,6 +1750,16 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
     }
   }
   const miss2At = [];
+  const kgKeys = [...new Set(notes.map((n) => n[1]).filter((k) => appKeys[k]))];
+  const keyGated = (t, key) => {   // KEY_GATE: true when the note should stay heard-only
+    if (!KEY_GATE) return false;
+    const Bf = susFrame(y, t - 0.050), Af = susFrame(y, t + 0.025); if (!Bf || !Af) return false;
+    const rise = (k) => { const f = 440 * 2 ** ((appKeys[k].midi + off - 69) / 12), la = susLevels(Af, f), lb = susLevels(Bf, f); return medianOf(la.map((v, q) => v - lb[q])); };
+    const pcd2 = (a, b) => Math.abs((((appKeys[a].midi - appKeys[b].midi + 6) % 12) + 12) % 12 - 6);
+    const own = rise(key); let best = -Infinity; for (const k of kgKeys) if (pcd2(k, key) > 0.3) best = Math.max(best, rise(k));
+    return best - own >= 9 || own < -3;
+  };
+  let keyGatedN = 0;
   if (MISS2 && notes.length) {
     const st = Math.round((first + rebase) * 1000) / 1000, Tn = notes.filter((n) => appKeys[n[1]]).map((n) => st + n[0]);
     const SK = [...new Set(km.map((m) => keyOf(m)).filter(Boolean))], hzOf = (k) => 440 * 2 ** ((appKeys[k].midi + off - 69) / 12);
@@ -1773,10 +1791,11 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
       { let li = -1; for (let i = 0; i < notes.length; i++) if (appKeys[notes[i][1]] && st + notes[i][0] < t) li = i; if (li >= 0 && t - (st + notes[li][0]) <= 3 && pcd(notes[li][1], key) <= 1.3) continue; }
       const nb = mainT.filter((q) => Math.abs(q - t) > 0.05 && Math.abs(q - t) <= 3).map(pk20).sort((u, v) => u - v);
       if (!nb.length || pk20(t) < nb[nb.length >> 1] - 5) continue;
-      miss2At.push([Math.round(t * 1000) / 1000, key]);
+      const hg = keyGated(t, key); if (hg) keyGatedN++;
+      miss2At.push([Math.round(t * 1000) / 1000, key, hg]);
     }
   }
-  let pyinOwn = 0; const pyinOwnAt = [];
+  let pyinOwn = 0; const pyinOwnAt = [], demoteAfter = [];
   if (PYIN_OWN && notes.length) {
     const st = Math.round((first + rebase) * 1000) / 1000, isG = (n) => n.length > 3 && n[3] === 'g';
     const sameK = (a, b) => !!(a && b && appKeys[a] && appKeys[b] && Math.abs(appKeys[a].midi - appKeys[b].midi) <= 0.3), pcK = (a, b) => Math.abs((((appKeys[a].midi - appKeys[b].midi + 6) % 12) + 12) % 12 - 6) <= 0.3;
@@ -1789,11 +1808,12 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
       const Bf = susFrame(y, t - 0.050), Af = susFrame(y, t + 0.025); if (!Bf || !Af) return;
       const f = 440 * 2 ** ((appKeys[n[1]].midi + off - 69) / 12), la = susLevels(Af, f), lb = susLevels(Bf, f);
       if (!(medianOf(la.map((v, q) => v - lb[q])) >= 5)) return;
+      if (keyGated(t, n[1])) { keyGatedN++; demoteAfter.push({ t: n[0], key: n[1] }); }   // KEY_GATE form 3: promoted now, made heard-only after The Ear
       up.push(i);
     });
     for (const i of up) { notes[i] = notes[i].slice(0, 3); pyinOwn++; pyinOwnAt.push([Math.round((st + notes[i][0]) * 1000) / 1000, notes[i][1]]); }
   }
-  return { switches: SWITCHES, pyinOwn, pyinOwnAt, restrike3, restrike3At, restrike5At, miss2At, restrikeAfter: [...[...restrike3At, ...restrike5At].map(([a, key]) => ({ t: Math.round((a - Math.round((first + rebase) * 1000) / 1000) * 1000) / 1000, key })), ...miss2At.map(([a, key]) => ({ t: Math.round((a - Math.round((first + rebase) * 1000) / 1000) * 1000) / 1000, key, win: 0.045 }))], melRenamed, melAfter, attack2, w2Renamed,   // the analyzer's switches, for the upload's log
+  return { switches: SWITCHES, pyinOwn, pyinOwnAt, restrike3, restrike3At, restrike5At, miss2At, restrikeAfter: [...[...restrike3At, ...restrike5At].map(([a, key]) => ({ t: Math.round((a - Math.round((first + rebase) * 1000) / 1000) * 1000) / 1000, key })), ...miss2At.map(([a, key, hg]) => ({ t: Math.round((a - Math.round((first + rebase) * 1000) / 1000) * 1000) / 1000, key, win: 0.045, ...(hg ? { heard: true } : {}) }))], keyGated: keyGatedN, demoteAfter, melRenamed, melAfter, attack2, w2Renamed,   // the analyzer's switches, for the upload's log
     notes, levels, start: Math.round((first + rebase) * 1000) / 1000, offset: off, maqam: `${win.fam} on ${SOLFA[win.tonic]}`, shift, keyQuick: T.quick, keyWritten,
     maqamFamily: win.fam, tonic: SOLFA[win.tonic], fits: fits.slice(0, 4).map((f) => [`${f.fam} on ${SOLFA[f.tonic]}`, +f.cost.toFixed(3)]),
     votes: names.map((n) => n.who), crepeFrames: ccache.size, picks: ts.length, merged, dropped: ts.length - D.length, droppedAt, lifted, touches, lowAdded, added, addedFC3, earTrem: EAR_TREM, suggestions: [...earAdd.map((c) => ({ kind: 'ADD', ...c })), ...earRename.map((c) => ({ kind: 'RENAME', ...c })), ...(EAR_REMOVE ? notes.slice(1).filter((n) => n[3] === 'g').map((n) => ({ kind: 'REMOVE', t: n[0], key: n[1], source: 'LISTEN-ONLY' })) : [])].sort((a, b) => a.t - b.t), restruck, quiet, tremolo, byNeighbours, bassBalance: Math.round(bass * 10) / 10, confirmed, lowHeardOnly: low, witnesses: W, end: notes[notes.length - 1][0] + 1,
@@ -1803,4 +1823,4 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
 // For the exam's prints only (tools/lab/exam/prints.mjs): the analyzer's own measures, unchanged, reachable from a tool.
 export const _debug = { WAudio, sieve, DETECTORS, FPS, SR, m2hz, clickDb, bassBalance, rise3 };
 // every switch and knob above, for the upload's log (js/my-songs.js, the owner's "all upload logs")
-export const SWITCHES = { P2_ON, P2_GAP, P2_LOUDER, P2_CLICK, P2_QUIET, F1_ON, F1_CLICK, OCT3_LIFT, OCT3_NEIGHBOURS, BASS_CUT, OCT4_BAR, RESTRIKE_ON, RS_WINDOW, RS_RING, EAR_RENAME, READER_RENAME, WITNESS_RENAME, W2_RENAME, W2_GUARD, W2_CAND, KEY_ON, KEY_SHARE, LOW_ON, LOW2_ON, V1R2_ON, V1R3_CLICK, FC3_ON, FC3_NEAR, FC3_BAR, EAR_ADD, EAR_POOL, POOL_SIEVE, POOL_V1R2, EAR_S1, S1_NEAR, EAR_REMOVE, MISS_ON, MISS_NEAR, MISS_GAP_LO, MISS_GAP_HI, MISS_SPAN, MISS_CLEAR, QUIET_ON, QUIET_DB, TREM_SPAN, TREM_STRENGTH, TREM_WINDOWS, TREM_RUNS, TREM_RUN_GAP, TREM_RUN_STRENGTH, TREM_SOS, TREM_SG, TREM_COUNT, TREM_RUNS3, TREM_STROKES, TREM_BEATFILL, TREM_MIN, ATTACK2, EAR_TREM, LEVEL_SOS, TREM_ONE, TREM_RECOUNT, TREM_GRID, TREM_SPLIT, A2_LOUD, MEL_RENAME, MEL_AFTER, RESTRIKE3, RESTRIKE5, PYIN_OWN, MISS2 };
+export const SWITCHES = { P2_ON, P2_GAP, P2_LOUDER, P2_CLICK, P2_QUIET, F1_ON, F1_CLICK, OCT3_LIFT, OCT3_NEIGHBOURS, BASS_CUT, OCT4_BAR, RESTRIKE_ON, RS_WINDOW, RS_RING, EAR_RENAME, READER_RENAME, WITNESS_RENAME, W2_RENAME, W2_GUARD, W2_CAND, KEY_ON, KEY_SHARE, LOW_ON, LOW2_ON, V1R2_ON, V1R3_CLICK, FC3_ON, FC3_NEAR, FC3_BAR, EAR_ADD, EAR_POOL, POOL_SIEVE, POOL_V1R2, EAR_S1, S1_NEAR, EAR_REMOVE, MISS_ON, MISS_NEAR, MISS_GAP_LO, MISS_GAP_HI, MISS_SPAN, MISS_CLEAR, QUIET_ON, QUIET_DB, TREM_SPAN, TREM_STRENGTH, TREM_WINDOWS, TREM_RUNS, TREM_RUN_GAP, TREM_RUN_STRENGTH, TREM_SOS, TREM_SG, TREM_COUNT, TREM_RUNS3, TREM_STROKES, TREM_BEATFILL, TREM_MIN, ATTACK2, EAR_TREM, LEVEL_SOS, TREM_ONE, TREM_RECOUNT, TREM_GRID, TREM_SPLIT, A2_LOUD, MEL_RENAME, MEL_AFTER, RESTRIKE3, RESTRIKE5, PYIN_OWN, MISS2, KEY_GATE };

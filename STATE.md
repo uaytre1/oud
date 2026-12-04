@@ -4,7 +4,11 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-05.76 (committed, not pushed; live is .75; .57 KEYS_HIGH waits apart)
+## Current Build 2026-12-05.77 (committed, not pushed; live is .76; .57 KEYS_HIGH waits apart)
+- **.77 (KEY_GATE form 3: another string's note kept grey)**: a note PYIN_OWN makes main or MISS2 writes stays heard-only
+  when another pitch class's partials rise 9 dB or more above its own (or its own fall), made after The Ear Pass. The
+  teacher video's extra practice notes 62 -> 56 with found kept at 23 of 31; the plants, Players 1 and 2, hiss and the
+  ring file unchanged.
 - **.76 (MISS2 form 6: fewer doubled notes)**: a stroke MISS2 finds is not written when the reading already holds the
   same pitch class within 0.15 s as a heard-only note or as MISS2's own earlier note. The teacher video's extra practice
   notes 65 -> 62 with its found kept at 23 of 31; the plants, Players 1 and 2, hiss and the ring file unchanged.
