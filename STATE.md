@@ -4,7 +4,10 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-04.60 (committed, not pushed; live is .58; .57 KEYS_HIGH waits apart)
+## Current Build 2026-12-04.61 (committed, not pushed; live is .58; .57 KEYS_HIGH waits apart)
+- **.61 (the upload's progress, smooth to 100)**: one bar over every step (reading, The Ear Pass, the tremolos, saving),
+  each with its share by its usual time, moving by its own progress and eased by the clock; never back, never still
+  more than 3 s, 100 only when saved; the step named in plain words (`PROG_SMOOTH`, `js/my-songs.js`).
 - **.60 (the FC3 pool back, behind rule A)**: FC3's near picks are offered to The Ear Pass again, only where their own
   sieve witness names the key or an octave of it (`EAR_POOL`, `POOL_SIEVE`; V1R2 stays out, `POOL_V1R2` false).
 - **.59 (a rename both witnesses agree on)**: where a note's sieve and pyin witnesses name the same other key 0.3-2.3

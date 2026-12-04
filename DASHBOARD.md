@@ -5,6 +5,8 @@ One page to follow the team. Agents update it after every step, and remove what 
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
 ## Tonight (2026-12-02)
+- **The upload's progress moves smoothly to 100** (build .61, waiting for the lead): it no longer stands at 99; each
+  step is named under the bar.
 - **More missed fast notes found, safely** (build .60, waiting for the lead): on the phone videos the ear kept 2, 3 and
   3 more notes; nothing added on the clean files or the charts.
 - **One more right note on Player 2** (build .59, waiting for the lead): a note both pitch readers name the same way is

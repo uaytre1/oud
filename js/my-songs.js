@@ -168,7 +168,7 @@ export function createUpload({ $, el, go, toast, awake, onSaved, NOTES, build = 
     }
     if (job.state === 'work') {
       box.append(el('div', 'up-name', `<bdi>${esc(job.name)}</bdi>`));
-      box.append(el('div', 'up-pct', `${Math.round(job.f * 100)}%`));
+      box.append(el('div', 'up-pct', `${Math.min(99, Math.round(job.f * 100))}%`));
       const bar = el('span', 'progress up-bar'); const i = el('i'); i.style.width = `${Math.round(job.f * 100)}%`; bar.append(i); box.append(bar);
       box.append(el('p', 'up-step', esc(job.words)));
       box.append(el('p', 'muted small', 'Keep this screen open.'));
@@ -198,7 +198,25 @@ export function createUpload({ $, el, go, toast, awake, onSaved, NOTES, build = 
     a.addEventListener('click', () => { job = null; render(); }); box.append(a);
   }
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const setP = (f, words) => { if (!job) return; job.f = f; job.words = words; if (!view().hidden) { const p = $('#upBody .up-pct'), b = $('#upBody .up-bar i'), w = $('#upBody .up-step'); if (p) { p.textContent = `${Math.round(f * 100)}%`; b.style.width = `${Math.round(f * 100)}%`; w.textContent = words; } else render(); } };
+  // PROG_SMOOTH (2026-12-04, the owner: the bar "goes from 0 to 99%, and it gets stuck to 99% ... I want it to go smoothly
+  // from 0 to 100%, so that people can know how fast it's loading"): ONE bar over every step, each with its share by the
+  // time it usually takes (reading 3-45; then The Ear Pass and the tremolo choice share 45-96 by their usual times, only
+  // the ones that run; saving 96-98; 100 only when saved), moving inside a step by its own progress, never back, and a
+  // half-second clock that moves it 1 when it has stood 2.5 s (up to 98), the step named in plain words under it.
+  const PROG_SMOOTH = true;
+  const STEP = { open: [0, 0.03, 'Opening the recording'], read: [0.03, 0.45, 'Listening to the pitch'], ear: [0.45, 0.68, 'Checking the notes by ear'],
+    trem: [0.68, 0.96, 'Shaping the tremolos'], save: [0.96, 0.98, 'Saving'] };
+  const OLD = { open: [0.01, 0.01], read: [0.02, 0.98], ear: [0.985, 0.989], trem: [0.989, 0.989], save: [0.99, 0.99] };
+  const plan = (ear, trem) => {   // the steps that will run share 45-96 by their usual times (the logs: ear pass 1, tremolos 1.3)
+    const w = (ear ? 1 : 0) + (trem ? 1.3 : 0); if (!w) return;
+    let a = 0.45; if (ear) { STEP.ear = [a, a + 0.51 / w, STEP.ear[2]]; a = STEP.ear[1]; } if (trem) STEP.trem = [a, 0.96, STEP.trem[2]];
+  };
+  const goP = (k, f, words) => {
+    if (job && job.stepK !== k) { job.stepK = k; job.stepAt = Date.now(); }
+    const [a, b] = PROG_SMOOTH ? STEP[k] : OLD[k], x = Math.max(0, Math.min(1, f || 0));
+    setP(a + (b - a) * x, PROG_SMOOTH ? STEP[k][2] : words || STEP[k][2]);
+  };
+  const setP = (f, words) => { if (!job) return; if (PROG_SMOOTH) { f = Math.max(job.f || 0, f); if (Math.round(f * 100) !== Math.round((job.f || 0) * 100)) job.changed = Date.now(); } job.f = f; job.words = words; if (!view().hidden) { const p = $('#upBody .up-pct'), b = $('#upBody .up-bar i'), w = $('#upBody .up-step'); if (p) { p.textContent = `${Math.min(99, Math.round(f * 100))}%`; b.style.width = `${Math.round(f * 100)}%`; w.textContent = words; } else render(); } };
   // again: an upload already saved (READ_AGAIN, 2026-12-04, the lead: an old upload "gets the live fixes and a log"):
   // its saved recording is read by today's app; the song keeps its id, name and recording, its notes are replaced
   async function start(file, again = null) {
@@ -221,11 +239,22 @@ export function createUpload({ $, el, go, toast, awake, onSaved, NOTES, build = 
       let x = new Float32Array(n);
       for (let c = 0; c < ch; c++) { const d = ab.getChannelData(c); for (let i = 0; i < n; i++) x[i] += d[i] / ch; }
       const duration = ab.length / ab.sampleRate;
-      log.file.seconds = +duration.toFixed(3); log.file.rate = ab.sampleRate; log.file.channels = ch; step('decoded');
+      me.seconds = duration; log.file.seconds = +duration.toFixed(3); log.file.rate = ab.sampleRate; log.file.channels = ch; step('decoded');
       const rate = ab.sampleRate;
       ab = null;
       if (duration < 2) throw new Error('This recording is too short. Choose one of at least a few seconds.');
-      setP(0.01, 'Opening the recording');
+      goP('open', 0.5);
+      if (PROG_SMOOTH) {   // the clock: never still more than 3 s, never past 98 before the song is saved
+        me.changed = Date.now();
+        me.tick = setInterval(() => {
+          if (job !== me || me.state !== 'work') { clearInterval(me.tick); return; }
+          // eased by the clock: each step moves toward its end by its usual time (about 1.3, 0.6 and 1 times the
+          // recording's length for the reading, The Ear Pass and the tremolos), and 1 more after 1.5 s standing
+          const k = me.stepK, E = { open: 2, read: 1.3, ear: 0.6, trem: 1, save: 1 }[k] * (k === 'open' || k === 'save' ? 1 : Math.max(4, me.seconds || 20));
+          if (k && STEP[k]) { const [a, b] = STEP[k]; setP(a + (b - a) * Math.min(0.95, (Date.now() - me.stepAt) / 1000 / E), me.words); }
+          if (Date.now() - (me.changed || 0) >= 1500 && me.f < 0.98) setP(Math.min(0.98, me.f + 0.01), me.words);
+        }, 400);
+      }
       const y44 = await resample(x, rate, 44100), y22 = await resample(x, rate, 22050), y32 = await resample(x, rate, 32000), y16 = await resample(x, rate, 16000);
       x = null;
       if (job !== me) return;
@@ -237,7 +266,7 @@ export function createUpload({ $, el, go, toast, awake, onSaved, NOTES, build = 
         me.cancelWorker = () => { stop(); rej(new Error('Import cancelled.')); };
         w.onmessage = ({ data: m }) => {
           if (job !== me) return;
-          if (m.type === 'progress') { setP(0.02 + 0.96 * m.f, m.words); return; }
+          if (m.type === 'progress') { goP('read', m.f, m.words); return; }
           stop();
           if (m.type === 'done') res(m.result);
           else rej(new Error(m.message));
@@ -246,15 +275,16 @@ export function createUpload({ $, el, go, toast, awake, onSaved, NOTES, build = 
         w.postMessage({ y22, y32, y44, y16 }, [y22.buffer, y32.buffer, y44.buffer, y16.buffer]);
       });
       if (job !== me) return;
+      plan(!!(r.suggestions && r.suggestions.length), !!(r.earTrem && r.tremolo && r.tremolo.length));
       step('read'); log.notesRead = r.notes.map((n) => n.slice()); log.levelsRead = r.levels ? r.levels.slice() : null;
       // THE EAR PASS over THE SUGGESTER's list (js/upload-analyze.js `suggestions`): each proposed change (ADD, RENAME,
       // REMOVE) is made only where THE EAR (js/ear.js; docs/memory/songs-and-audio/the-ear.md) rates the 2 s around it higher
       if (r.suggestions && r.suggestions.length) {
         const t0 = Date.now();
-        setP(0.985, 'Checking each note by ear');
+        goP('ear', 0);
         try {
           const [{ earPass }, { renderPlucks }] = await Promise.all([import('./ear.js'), import('./plucks.js')]);
-          const made = await earPass(r, yEar, NOTES, (notes) => renderPlucks(notes, 1, { sr: 22050 }), (f) => setP(0.985 + 0.004 * f, 'Checking each note by ear'));
+          const made = await earPass(r, yEar, NOTES, (notes) => renderPlucks(notes, 1, { sr: 22050 }), (f) => goP('ear', f));
           r.earMade = made.length; r.earSeconds = (Date.now() - t0) / 1000;
         } catch (e) { r.earMade = 0; log.errors.push('ear pass: ' + (e && e.message || e)); }   // never block a song on the ear: the notes stay as written
         step('ear pass');
@@ -262,10 +292,10 @@ export function createUpload({ $, el, go, toast, awake, onSaved, NOTES, build = 
       }
       // THE EAR, TREMOLO (EAR_TREM): for each tremolo span, the way of playing it The Ear rates highest (saved on the span)
       if (r.earTrem && r.tremolo && r.tremolo.length) {
-        setP(0.989, 'Checking each tremolo by ear');
+        goP('trem', 0);
         try {
           const [{ earTrem }, { renderPlucks }] = await Promise.all([import('./ear.js'), import('./plucks.js')]);
-          r.earTremChanged = await earTrem(r, yEar, NOTES, (notes, spans) => renderPlucks(notes, 1, { sr: 22050, spans }));
+          r.earTremChanged = await earTrem(r, yEar, NOTES, (notes, spans) => renderPlucks(notes, 1, { sr: 22050, spans }), (f) => goP('trem', f));
         } catch (e) { r.tremolo.forEach((sp) => { delete sp.way; }); log.errors.push('ear tremolo: ' + (e && e.message || e)); }   // never block a song on the ear: as written
         step('ear tremolo');
         if (job !== me) return;
@@ -275,7 +305,7 @@ export function createUpload({ $, el, go, toast, awake, onSaved, NOTES, build = 
       }
       const id = again ? again.id : 'my-' + Date.now().toString(36), song = makeSong(r, { id, name, duration });
       me.saving = true;
-      setP(0.99, 'Saving your song');
+      goP('save', 0);
       if (!view().hidden) render();
       const recording = `${id}:upload`;
       const kept = again ? !!(await mediaStore.get(recording)) : await mediaStore.put(recording, file, file.name || name);   // read again: the saved recording stays as it is

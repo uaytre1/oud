@@ -7,6 +7,20 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-04 [claude] Build 2026-12-04.61: the upload's progress, one smooth bar to 100 (PROG_SMOOTH)
+- Owner: "it goes from 0 to 99%, and it gets stuck to 99% ... I want it to go smoothly from 0 to 100%, so that people
+  can know how fast it's loading". `js/my-songs.js` (upload screen): steps reading 3-45, then The Ear Pass and the
+  tremolo choice share 45-96 by their usual times (only those that run), saving 96-98, 100 when saved; each step moves
+  by its own progress (the tremolo choice now reports its own), eased by a 0.4 s clock toward the step's end by its usual
+  time (1.3, 0.6, 1 times the recording's length) and 1 more after 1.5 s standing; never back; the step named in plain
+  words ("Listening to the pitch", "Checking the notes by ear", "Shaping the tremolos", "Saving").
+- Tested: new `tools/lab/upload_progress_test.cjs` (the pilot upload sampled every 0.5 s): never backwards; longest
+  standstill 1.9 s; 0 s at 99 or above before done; all step names shown; a cancel in the middle returns to "Choose a
+  recording"; no page errors (a first form stood 3.7 s while The Ear Pass kept the page busy: eased by the clock since).
+  One forward jump remains where a step ends sooner than its usual time (78 -> 96 at "Saving" here). Screenshots of each
+  step at 375x667: Support review folder 2026-12-04-progress-bar. On .61 again: longest standstill 2.3 s, PASS; practice
+  PASS, upload pilot 113/113 / 104/113, offline PASS. Not on his phone.
+
 ## 2026-12-04 [claude] Build 2026-12-04.60: the FC3 pool back behind rule A (EAR_POOL, POOL_SIEVE, POOL_V1R2 = false)
 - The second builder's line (k), passed with the Ear pass in the loop: FC3's candidates only, each offered only if its
   own sieve witness names its key or an octave (within 0.26 half step, mod 12); V1R2's clickless picks stay out.
