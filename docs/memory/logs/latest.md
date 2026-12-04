@@ -7,6 +7,27 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-06 [claude] Build 2026-12-06.86: SOFT_NAME, soft strokes after a louder one named by the comb
+- The owner: "we need to fix soft plucks, and name them" / "fix it, it looks really promising". A soft stroke right after
+  a louder one has an attack but no name: the notes still ringing cover it. SOFT_NAME (`js/upload-analyze.js`, inside
+  MISS2's block; measures by the lead's two helpers (their lab scripts soft_name and soft_gate, outside git), ported line for
+  line): the ringing frequencies before the attack are fitted ON the 60 ms after it (least squares, cos / sin / t cos /
+  t sin) and subtracted; the rest is read with a 5-cent harmonic comb; the name is the recording's OWN key pitch within a
+  quarter of a half step (this player's reH is 30 cents sharp); a gate (5 partials, lead 3, score 8, the partials 2 dB
+  louder after the attack than before, no key written just after or still ringing) and an octave check. It names the
+  MISS2 candidates MISS2's own namer leaves unnamed; MISS2's gates follow; written after The Ear (not where The Ear put the
+  same key within 0.12 s: `js/ear.js` applyRestrikeAfter's `same`). A RESTRIKE3 / 5 / 7 add whose ringing note is older
+  than a SOFT_NAME note between them is dropped (that string no longer rings). The projection's least squares builds
+  X^T X from three precomputed transforms (the window is always 1323 samples): no measurable cost on Player 2.
+- Truth: two places ruled by the lead by signs in both performances (the addendum's group "signs-both", kept outside the
+  repo): 12.793 reH added; 17.427 sol corrected to la (on the owner's word "the helper is more accurate than chart").
+- Checked (after The Ear, the base = the same run without SOFT_NAME): the take 193 -> 196 of 206 (12.793 reH, 17.394 la,
+  19.773 la, each RIGHT; RESTRIKE3's 17.488 sol dropped), added 7 -> 7; without the group 194 -> 194 of 204, added 7 -> 8.
+  Player 1 197 and Player 2 102 unchanged (no add). The 3 soft-plant clips 10 -> 11 right (3 adds at no plant, no truth
+  there). hiss-white and ring-c-wobble: no add. The port's adds are identical to the offline proof on all 8 files.
+  check_docs, offline update and practice loop PASS. Not on his phone, not by ear.
+- Next: the soft plants still missed are mostly never a MISS2 candidate within 12 ms of their own attack (9 of 21 are).
+
 ## 2026-12-06 [claude] Build 2026-12-06.85: TREM_PERSPAN, each tremolo span judged on its own window (wish A1)
 - Measured on .83 (The Ear's tremolo pass, earTrem, on Player 1 and his take): NO tremolo was played as a tremolo. With
   TREM_OWN every span took the 'own' way by default even when it rated below as written; the whole clip then rated 0.2

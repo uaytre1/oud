@@ -254,6 +254,7 @@ export function applyRestrikeAfter(r, NOTES) {
   }
   for (const m of r.restrikeAfter || []) {
     if (m.made || !NOTES[m.key] || r.notes.some((q) => Math.abs(q[0] - m.t) <= (m.win ?? 0.060))) continue;   // MISS2's adds carry win 0.045
+    if (m.same && r.notes.some((q) => q[1] === m.key && Math.abs(q[0] - m.t) <= m.same)) continue;   // SOFT_NAME: not where The Ear put the same key within 0.12 s
     const pos = r.notes.findIndex((q) => q[0] > m.t), k = pos < 0 ? r.notes.length : pos, prev = r.notes[k - 1];
     // KEY_GATE: a gated MISS2 note is written heard-only. LEVELS_FIX (.78): the level is inserted with the note again (in .77
     // a comment on this line swallowed it, so every note after an add played with its neighbour's loudness)

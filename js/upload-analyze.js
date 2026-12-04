@@ -347,6 +347,21 @@ const PYIN_OWN = true;
 // on .76 and dropped once fewer notes were made main before it, The Ear judging the whole clip): PYIN_OWN promotes as
 // before and KEY_GATE's demotions are made AFTER The Ear Pass (r.demoteAfter), so The Ear judges the reading it judges today.
 const KEY_GATE = true;
+// SOFT_NAME (2026-12-06, the owner: "we need to fix soft plucks, and name them" / "fix it, it looks really promising"; the
+// lead's two helpers' measures, tools/lab/proof/soft_name.py and soft_gate.py, ported by the second builder; proof
+// tools/lab/proof/miss2_gate.py): a soft stroke right after a louder one has an attack but no name, because the louder notes
+// still ringing cover its partials. THE COMB: the ringing frequencies of the 60 ms before the attack (spectral peaks, peeled
+// once) are fitted ON the 60 ms from 15 ms after it (Hann-weighted least squares on cos, sin, t cos, t sin, each frequency
+// refined twice) and subtracted: the ringing goes (18-25 dB), whatever beats or decays; the residue's peaks are read with a
+// 5-cent harmonic comb. THE NAME is the recording's OWN key whose measured pitch (the comb's median at that key's written
+// notes) lies within 0.25 half step (this player's reH is 30 cents sharp); else the nearest key. THE GATE (soft_gate form 1):
+// 5 partials, a lead of 3 over the best unrelated comb, score 8, THE STEP (its partials 2 dB louder after the attack than
+// before: the note itself going on falls), not a key written in the 0.12 s after or the 0.6 s before, not within 0.95 half
+// step of a note written in the 0.6 s before; THE OCTAVE CHECK (no name when the octave or twelfth below it is a key the
+// recording plays whose own comb there scores 6: every held-out wrong name was such an octave). It names the MISS2
+// candidates MISS2's own namer leaves unnamed; MISS2's gates follow; written after The Ear as MISS2's adds (and not where
+// The Ear put the same key within 0.12 s).
+const SOFT_NAME = true;
 // MISS2 (2026-12-05, the lead's "develop and join": the plants' MISSED kind, 65 of 70 lost in the picker, and its naming
 // cause, every namer leaning on the clip's own keys): FIND generously (a stroke attack or a moment ONE onset detector
 // marks, with no written note within 45 ms), NAME it (the scale key whose partials SUSTAIN most, 8 dB clear of every other
@@ -466,6 +481,188 @@ function rsBreak(y, t, f, prev) {   // restrike2.py brk(): STFT of y padded 512 
   }
   if (prev != null && !G.length && near.length) G.push(near.sort((u, v) => u[0] - v[0])[0][1]);
   return W.length && G.length ? 20 * Math.log10(Math.max(...W) / (medianOf(G) + 1e-9)) : -99;
+}
+// ---- SOFT_NAME's comb (tools/lab/proof/soft_name.py and soft_gate.py, line for line; np.round is half to even) ----
+const SN_NF = 16384, SN_BIN = SR / SN_NF, SN_FLO = 70, SN_FHI = 5500, SN_PRE = 0.060, SN_END = 0.008, SN_A0 = 0.015, SN_A1 = 0.075;
+const SN_GRID = Float64Array.from({ length: 861 }, (_, i) => 37.5 + 0.05 * i), SN_GF = SN_GRID.map((m) => 440 * 2 ** ((m - 69) / 12));
+const SN_RELATED = [12, 19, 24, 28, 7, 5, 17, 31];
+function snSpec(x, windowed = false) {   // 20 log10 |rfft(x [x Hann], 16384)| (x 2 / sum(Hann) when windowed here)
+  const n = x.length, w = windowed ? null : hannS(n), p = rfft(x, SN_NF, 0, n, w), out = new Float64Array(SN_NF / 2 + 1);
+  const g = windowed ? 1 : 2 / w.reduce((u, v) => u + v, 0);
+  for (let k = 0; k <= SN_NF / 2; k++) out[k] = 20 * Math.log10(Math.hypot(p.re[k], p.im[k]) * g + 1e-12);
+  return out;
+}
+function snPeaks(m, n, over, drop = 60) {   // soft_name.peaks: local maxima 70-5500 Hz, `over` dB over the band's median, within `drop` of its top
+  const lo = Math.ceil(SN_FLO / SN_BIN - 1e-9), hi = Math.floor(SN_FHI / SN_BIN + 1e-9), band = Array.from(m.slice(lo, hi + 1)), med = medianOf(band), top = Math.max(...band), out = [];
+  for (let j = lo + 1; j < hi; j++) {
+    if (!(m[j] > m[j - 1] && m[j] >= m[j + 1] && m[j] > med + over && m[j] > top - drop)) continue;
+    const a = m[j - 1], b = m[j], g = m[j + 1], p = 0.5 * (a - g) / (a - 2 * b + g - 1e-12); out.push([(j + p) * SN_BIN, b - 0.25 * (a - g) * p]);
+  }
+  return out.sort((u, v) => v[1] - u[1]).slice(0, n).sort((u, v) => u[0] - v[0]);
+}
+function snBasis(F, n) {   // columns cos w, sin w, 30 t cos w, 30 t sin w per frequency; t centred, w = np.hanning(n)
+  const w = hannS(n), cols = [];
+  for (const f of F) {
+    const c = new Float64Array(n), s = new Float64Array(n), tc = new Float64Array(n), ts = new Float64Array(n);
+    for (let i = 0; i < n; i++) { const t = (i - n / 2) / SR, ph = 2 * Math.PI * f * t; c[i] = Math.cos(ph) * w[i]; s[i] = Math.sin(ph) * w[i]; tc[i] = t * c[i] * 30; ts[i] = t * s[i] * 30; }
+    cols.push(c, s, tc, ts);
+  }
+  return cols;
+}
+function snLsq(cols, b) {   // least squares (normal equations, Cholesky, a ridge in place of numpy's rcond 1e-6) -> [coefficients, fit]
+  const k = cols.length, n = b.length, G = new Float64Array(k * k), r = new Float64Array(k);
+  const row = new Float64Array(k);   // XtX built sample by sample (one row of X at a time: contiguous, the same sums)
+  for (let q = 0; q < n; q++) {
+    for (let i = 0; i < k; i++) row[i] = cols[i][q];
+    const bq = b[q];
+    for (let i = 0; i < k; i++) { const ri = row[i]; if (ri === 0) continue; r[i] += ri * bq; const o = i * k; for (let j = 0; j <= i; j++) G[o + j] += ri * row[j]; }
+  }
+  for (let i = 0; i < k; i++) for (let j = 0; j < i; j++) G[j * k + i] = G[i * k + j];
+  let tr = 0; for (let i = 0; i < k; i++) tr += G[i * k + i];
+  for (let lam = 1e-12 * tr; ; lam *= 100) {
+    const Lm = Float64Array.from(G); for (let i = 0; i < k; i++) Lm[i * k + i] += lam; let ok = true;
+    for (let j = 0; j < k && ok; j++) { let d = Lm[j * k + j]; for (let q = 0; q < j; q++) d -= Lm[j * k + q] ** 2; if (!(d > 0)) { ok = false; break; } d = Math.sqrt(d); Lm[j * k + j] = d; for (let i = j + 1; i < k; i++) { let v = Lm[i * k + j]; for (let q = 0; q < j; q++) v -= Lm[i * k + q] * Lm[j * k + q]; Lm[i * k + j] = v / d; } }
+    if (!ok) continue;
+    const z = new Float64Array(k), c = new Float64Array(k);
+    for (let i = 0; i < k; i++) { let v = r[i]; for (let q = 0; q < i; q++) v -= Lm[i * k + q] * z[q]; z[i] = v / Lm[i * k + i]; }
+    for (let i = k - 1; i >= 0; i--) { let v = z[i]; for (let q = i + 1; q < k; q++) v -= Lm[q * k + i] * c[q]; c[i] = v / Lm[i * k + i]; }
+    const fit = new Float64Array(n); for (let i = 0; i < k; i++) { const ci = cols[i], v = c[i]; for (let q = 0; q < n; q++) fit[q] += v * ci[q]; }
+    return [c, fit];
+  }
+}
+// The projection's window is always 1323 samples (60 ms): its X^T X needs only S_p(D) = sum w^2 t^p e^(i 2 pi D t) (p = 0, 1, 2)
+// at the frequencies' differences and sums, read from three 2^18-point transforms made once (0.084 Hz grid, linear
+// interpolation of the centred, smooth function). The same normal equations as snLsq, built in O(k^2) instead of O(k^2 n).
+const SN_NW = 1323, SN_NT = 1 << 18; let SN_TAB = null;
+function snTables() {
+  if (SN_TAB) return SN_TAB;
+  const n = SN_NW, w = hannS(n), T = [];
+  for (let pw = 0; pw <= 2; pw++) {
+    const x = new Float64Array(n); for (let i = 0; i < n; i++) { const t = (i - n / 2) / SR; x[i] = w[i] * w[i] * t ** pw; }
+    const P = rfft(x, SN_NT, 0, n), H = SN_NT / 2 + 1, re = new Float64Array(H), im = new Float64Array(H);
+    for (let k = 0; k < H; k++) { const D = k * SR / SN_NT, ph = -2 * Math.PI * D * (n / 2) / SR, c = Math.cos(ph), sn = Math.sin(ph), yr = P.re[k], yi = -P.im[k]; re[k] = c * yr - sn * yi; im[k] = c * yi + sn * yr; }
+    T.push([re, im]);
+  }
+  return (SN_TAB = T);
+}
+function snS(pw, D) {   // S_p(D) -> [re, im]; S_p(-D) = conj S_p(D)
+  const [re, im] = snTables()[pw], neg = D < 0, x = Math.abs(D) * SN_NT / SR, k = Math.floor(x), f = x - k;
+  if (k + 1 >= re.length) return [re[re.length - 1], neg ? -im[im.length - 1] : im[im.length - 1]];
+  const r = re[k] + f * (re[k + 1] - re[k]), i = im[k] + f * (im[k + 1] - im[k]); return [r, neg ? -i : i];
+}
+function snLsqFast(F, xw) {   // the same solve as snLsq(snBasis(F, 1323), xw), X^T X from the tables
+  const n = SN_NW, k = 4 * F.length, G = new Float64Array(k * k), r = new Float64Array(k), w = hannS(n);
+  const cols = snBasis(F, n);
+  for (let i = 0; i < k; i++) { const ci = cols[i]; let v = 0; for (let q = 0; q < n; q++) v += ci[q] * xw[q]; r[i] = v; }
+  for (let a = 0; a < F.length; a++) for (let b = 0; b <= a; b++) {
+    const dm = F[a] - F[b], dp = F[a] + F[b];
+    for (let pa = 0; pa < 2; pa++) for (let pb = 0; pb < 2; pb++) {
+      const pw = pa + pb, sc = 30 ** pw, [cm, sm] = snS(pw, dm), [cp, spp] = snS(pw, dp);
+      const cc = 0.5 * (cm + cp) * sc, ss = 0.5 * (cm - cp) * sc, cs = 0.5 * (spp - sm) * sc, sc2 = 0.5 * (spp + sm) * sc;   // cos_a cos_b, sin_a sin_b, cos_a sin_b, sin_a cos_b
+      const ia = 4 * a + 2 * pa, ib = 4 * b + 2 * pb;
+      const put = (i, j, v) => { G[i * k + j] = v; G[j * k + i] = v; };
+      put(ia, ib, cc); put(ia + 1, ib + 1, ss); put(ia, ib + 1, cs); put(ia + 1, ib, sc2);
+    }
+  }
+  return snSolve(G, r, k, cols, n);
+}
+function snSolve(G, r, k, cols, n) {   // (G + ridge) c = r by Cholesky -> [c, fit]
+  let tr = 0; for (let i = 0; i < k; i++) tr += G[i * k + i];
+  for (let lam = 1e-12 * tr; ; lam *= 100) {
+    const Lm = Float64Array.from(G); for (let i = 0; i < k; i++) Lm[i * k + i] += lam; let ok = true;
+    for (let j = 0; j < k && ok; j++) { let d = Lm[j * k + j]; for (let q = 0; q < j; q++) d -= Lm[j * k + q] ** 2; if (!(d > 0)) { ok = false; break; } d = Math.sqrt(d); Lm[j * k + j] = d; for (let i = j + 1; i < k; i++) { let v = Lm[i * k + j]; for (let q = 0; q < j; q++) v -= Lm[i * k + q] * Lm[j * k + q]; Lm[i * k + j] = v / d; } }
+    if (!ok) continue;
+    const z = new Float64Array(k), c = new Float64Array(k);
+    for (let i = 0; i < k; i++) { let v = r[i]; for (let q = 0; q < i; q++) v -= Lm[i * k + q] * z[q]; z[i] = v / Lm[i * k + i]; }
+    for (let i = k - 1; i >= 0; i--) { let v = z[i]; for (let q = i + 1; q < k; q++) v -= Lm[q * k + i] * c[q]; c[i] = v / Lm[i * k + i]; }
+    const fit = new Float64Array(n); for (let i = 0; i < k; i++) { const ci = cols[i], v = c[i]; for (let q = 0; q < n; q++) fit[q] += v * ci[q]; }
+    return [c, fit];
+  }
+}
+function snRinging(y, a, prev) {   // soft_name.ringing (FORM 2: peeled once)
+  const e = a - SN_END; let s = a - SN_END - SN_PRE;
+  if (prev != null) s = Math.min(Math.max(s, prev + 0.010), e - 0.030);
+  const i0 = roundEven(s * SR), i1 = roundEven(e * SR); if (i0 < 0 || i1 > y.length) return null;
+  const seg = Float64Array.from(y.subarray(i0, i1)), m0 = snSpec(seg); let F = snPeaks(m0, 30, 10);
+  if (F.length) {
+    const lo = Math.ceil(SN_FLO / SN_BIN - 1e-9), hi = Math.floor(SN_FHI / SN_BIN + 1e-9); let top = -1e9; for (let j = lo; j <= hi; j++) top = Math.max(top, m0[j]);
+    const n = seg.length, w = hannS(n), xw = seg.map((v, i) => v * w[i]), [, fit] = snLsq(snBasis(F.map((x) => x[0]), n), xw);
+    const g = 2 / w.reduce((u, v) => u + v, 0), rest = xw.map((v, i) => v - fit[i]), p = rfft(rest, SN_NF, 0, n), m = new Float64Array(SN_NF / 2 + 1);
+    for (let k2 = 0; k2 <= SN_NF / 2; k2++) m[k2] = 20 * Math.log10(Math.hypot(p.re[k2], p.im[k2]) * g + 1e-12);
+    const more = snPeaks(m, 15, 10).filter(([f, d]) => d > top - 45 && Math.min(...F.map((x) => Math.abs(f - x[0]))) > 8);
+    if (more.length) F = [...F, ...more].sort((u, v) => u[0] - v[0]);
+  }
+  return F;
+}
+function snProject(y, a, F, a0 = SN_A0, a1 = SN_A1) {   // soft_name.project: -> [residue (windowed), the windowed stretch, refined frequencies]
+  const i0 = roundEven((a + a0) * SR), i1 = roundEven((a + a1) * SR); if (i1 > y.length || i0 < 0) return null;
+  const n = i1 - i0, w = hannS(n), xw = Float64Array.from({ length: n }, (_, i) => y[i0 + i] * w[i]); F = F.slice();
+  if (!F.length) return [xw, xw, F];
+  for (let it = 0; it < 2; it++) {
+    const [c] = n === SN_NW ? snLsqFast(F, xw) : snLsq(snBasis(F, n), xw);
+    F = F.map((f, q) => { const A = c[4 * q], B = c[4 * q + 1], C = c[4 * q + 2] * 30, D = c[4 * q + 3] * 30, lim = Math.max(4, 0.006 * f), df = (A * D - B * C) / (A * A + B * B + 1e-18) / (2 * Math.PI); return f + Math.min(lim, Math.max(-lim, df)); });
+  }
+  const [, fit] = n === SN_NW ? snLsqFast(F, xw) : snLsq(snBasis(F, n), xw);
+  return [xw.map((v, i) => v - fit[i]), xw, F];
+}
+function snResidue(res) {   // soft_gate.residue: peaks 10 dB over a 300-bin running median (scipy percentile_filter, rank 150, reflect)
+  const p = rfft(res, SN_NF, 0, res.length), N2 = SN_NF / 2 + 1, m = new Float64Array(N2);
+  for (let k = 0; k < N2; k++) m[k] = 20 * Math.log10(Math.hypot(p.re[k], p.im[k]) + 1e-12);
+  const lo = Math.ceil(SN_FLO / SN_BIN - 1e-9), hi = Math.floor(SN_FHI / SN_BIN + 1e-9), at = (i) => m[i < 0 ? -i - 1 : i >= N2 ? 2 * N2 - i - 1 : i];
+  const win = []; for (let i = lo - 150; i < lo + 150; i++) win.push(at(i)); win.sort((u, v) => u - v);
+  const ins = (v) => { let a = 0, b = win.length; while (a < b) { const c = (a + b) >> 1; if (win[c] < v) a = c + 1; else b = c; } win.splice(a, 0, v); };
+  const del = (v) => { let a = 0, b = win.length; while (a < b) { const c = (a + b) >> 1; if (win[c] < v) a = c + 1; else b = c; } win.splice(a, 1); };
+  const sv = new Float64Array(N2);
+  for (let i = lo; i <= hi; i++) { if (i > lo) { del(at(i - 151)); ins(at(i + 149)); } sv[i] = m[i] - win[150]; }
+  const pf = [], ps = [];
+  for (let j = lo + 1; j < hi; j++) {
+    if (!(m[j] > m[j - 1] && m[j] >= m[j + 1] && sv[j] >= 10)) continue;
+    const a = m[j - 1], b = m[j], g = m[j + 1], q = 0.5 * (a - g) / (a - 2 * b + g - 1e-12); pf.push((j + q) * SN_BIN); ps.push(sv[j]);
+  }
+  return [pf, ps];
+}
+function snNear(sorted, f) {   // the distance to the nearest of sorted, and its index
+  if (!sorted.length) return [1e9, 0];
+  let a = 0, b = sorted.length; while (a < b) { const c = (a + b) >> 1; if (sorted[c] < f) a = c + 1; else b = c; }
+  const i = Math.min(Math.max(a, 1), sorted.length - 1), j = sorted.length > 1 ? i - 1 : 0, dl = Math.abs(f - sorted[j]), dh = Math.abs(sorted[i] - f);
+  return dl <= dh ? [dl, j] : [dh, i];
+}
+function snComb(pf, ps, Fr) {   // soft_name.comb over the 5-cent grid: per candidate its score, counts, found partials
+  const FrS = Fr.slice().sort((u, v) => u - v), out = [];
+  for (let g = 0; g < SN_GF.length; g++) {
+    const f0 = SN_GF[g], fd = [], hh = [], kk = [], vv = []; let last = 0, nm6 = 0, nl6 = 0;
+    for (let h = 1; h <= 16; h++) {
+      const fh = f0 * h; if (fh > 5200) { fd.push(0); continue; }
+      const masked = snNear(FrS, fh)[0] < 20, [dp, k] = snNear(pf, fh), found = !masked && dp <= 5 + 0.004 * fh;
+      fd.push(masked ? 2 : found ? 1 : 3); if (h <= 6) { nl6++; if (masked) nm6++; }
+      if (found) { hh.push(h); kk.push(k); vv.push(Math.min(ps.length ? ps[k] : 0, 30) / 10); last = h; }
+    }
+    let miss = 0; for (let h = 1; h < last; h++) if (fd[h - 1] === 3) miss++;
+    const odd = hh.filter((h) => h % 2 === 1).length;
+    out.push({ score: vv.reduce((u, v) => u + v, 0) - 0.5 * miss, nfound: hh.length, nmiss: miss, odd, first: hh.length ? hh[0] : 0, lowmask: nm6 / Math.max(1, nl6), hh, kk, vv });
+  }
+  return out;
+}
+function snLev(m, f) {   // soft_gate.lev: the highest level within 15 Hz
+  const k = roundEven(15 / SN_BIN), q = roundEven(f / SN_BIN); let b = -1e9; for (let i = Math.max(0, q - k); i <= q + k && i < m.length; i++) b = Math.max(b, m[i]); return b;
+}
+function snRead(y, a, prev, scaleMidi) {   // soft_gate.read_window (the 60 ms window): the best free comb described, and the best score at each scale key
+  const F = snRinging(y, a, prev); if (!F) return null;
+  const v = snProject(y, a, F.map((x) => x[0]), SN_A0, SN_A1); if (!v) return null;
+  const [res, xw, Fr] = v, [pf, ps] = snResidue(res); if (!pf.length) return { free: null, keys: {} };
+  let i1 = roundEven((a - SN_END) * SR), i0 = i1 - roundEven(SN_PRE * SR);
+  if (prev != null) i0 = Math.min(Math.max(i0, roundEven((prev + 0.010) * SR)), i1 - roundEven(0.030 * SR));
+  const C = snComb(pf, ps, Fr), sc = C.map((c) => (c.odd >= 2 ? c.score : -9)), keys = {};
+  for (const [q, mq] of Object.entries(scaleMidi)) { let b = -1e9; for (let g = 0; g < C.length; g++) if (C[g].odd >= 2 && Math.abs(SN_GRID[g] - mq) <= 0.25) b = Math.max(b, sc[g]); if (b > -1e9) keys[q] = b; }
+  let gi = 0; for (let g = 1; g < sc.length; g++) if (sc[g] > sc[gi]) gi = g;
+  if (!(C[gi].odd >= 2)) return { free: null, keys };
+  const c = C[gi]; let num = 0, den = 0; c.hh.forEach((h, q) => { num += c.vv[q] * h * pf[c.kk[q]]; den += c.vv[q] * h * h; });
+  const f0 = num / den, midi = 69 + 12 * Math.log2(f0 / 440); let other = -Infinity;
+  for (let g = 0; g < C.length; g++) { const d = Math.abs(SN_GRID[g] - SN_GRID[gi]); if (C[g].odd >= 2 && d > 0.6 && !SN_RELATED.includes(roundEven(d * 2) / 2)) other = Math.max(other, sc[g]); }
+  if (other === -Infinity) other = 0;
+  const gA = 20 * Math.log10(2 / hannS(xw.length).reduce((u, w) => u + w, 0)), mAft = snSpec(xw, true).map((v) => v + gA), mPre = snSpec(Float64Array.from(y.subarray(Math.max(0, i0), i1)));
+  const st = c.kk.map((k) => snLev(mAft, pf[k]) - snLev(mPre, pf[k]));
+  return { free: { midi, score: sc[gi], nfound: c.nfound, lead: sc[gi] - other, step: medianOf(st), first: c.first }, keys };
 }
 function rsUpper(y, t, f) {   // upper.py count(y, t, f, k0=4, k1=16, rise=6, noise=6, win=0.035) -> count / max(1, available)
   const w = 0.035, n = Math.floor(w * SR), NF = 4096, win = hannS(n), FR = (k) => k * SR / NF;
@@ -1844,7 +2041,7 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
       }
     }
   }
-  const miss2At = [];
+  const miss2At = [], softNameAt = [], softDropped = [];
   const kgKeys = [...new Set(notes.map((n) => n[1]).filter((k) => appKeys[k]))];
   const keyGated = (t, key) => {   // KEY_GATE: true when the note should stay heard-only
     if (!KEY_GATE) return false;
@@ -1889,6 +2086,60 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
       const hg = keyGated(t, key); if (hg) keyGatedN++;
       miss2At.push([Math.round(t * 1000) / 1000, key, hg]);
     }
+    if (SOFT_NAME) {   // the candidates MISS2's namer left unnamed, named by the comb (see SOFT_NAME)
+      const isG = (n) => n.length > 3 && n[3] === 'g', N = notes.filter((n) => appKeys[n[1]]).map((n) => [st + n[0], n[1], isG(n)]), made = miss2At.map((x) => x[0]);
+      const cnt = {}; for (const [, k] of N) cnt[k] = (cnt[k] || 0) + 1;
+      const scale = Object.keys(cnt).filter((k) => cnt[k] >= 2 && appKeys[k].midi + off >= 37.5 && appKeys[k].midi + off <= 80.5).sort(), scaleMidi = {};
+      for (const k of scale) scaleMidi[k] = appKeys[k].midi + off;
+      const SA = strokeAttacks(y), mid = (k) => appKeys[k].midi, ownP = {}, Ts = N.map((x) => x[0]).sort((u, v) => u - v);
+      const cands = C.filter((t) => !Tn.some((q) => Math.abs(q - t) <= 0.045) && !made.some((q) => Math.abs(q - t) < 0.002));
+      if (cands.length) {
+        // THE OWN KEY PITCHES (soft_gate spec 1): the comb at each written note's stroke attack (nearest within 30 ms)
+        const got = {};
+        for (const [t0, k] of N) {
+          if (!(k in scaleMidi) || (got[k] && got[k].length >= 8)) continue;
+          let a = t0, bd = 0.030; for (const q of SA) if (Math.abs(q - t0) <= bd) { bd = Math.abs(q - t0); a = q; }
+          let prev = null; for (const u of Ts) if (u < a - 0.005) prev = u;
+          const R = snRead(y, a, prev, {}); const c = R && R.free;
+          if (c && c.score >= 8 && c.nfound >= 5 && Math.abs(c.midi - scaleMidi[k]) <= 0.6) (got[k] = got[k] || []).push(c.midi);   // (8 kept per key: enough for a median)
+        }
+        for (const k of scale) ownP[k] = got[k] && got[k].length >= 3 ? medianOf(got[k]) : scaleMidi[k];
+      }
+      for (const t of cands) {
+        let prev = null; for (const u of Ts) if (u < t - 0.020) prev = u;
+        const R = snRead(y, t, prev, scaleMidi), c = R && R.free; if (!c) continue;
+        // THE NAME: the own key within 0.25 half step, else the nearest key within 0.5
+        let key = null, bd = 9; for (const k of scale) { const d = Math.abs(ownP[k] - c.midi); if (d < bd) { bd = d; key = k; } }
+        if (!(bd <= 0.25)) { key = null; let b2 = 0.5; for (const [k, v] of Object.entries(appKeys)) { const m = v.midi + off; if (m >= 37.5 && m <= 80.5 && Math.abs(m - c.midi) <= b2) { b2 = Math.abs(m - c.midi); key = k; } } }
+        // THE GATE (soft_gate form 1)
+        if (!key || c.nfound < 5 || c.lead < 3) continue;
+        if (N.some(([u, k]) => u - t > 0 && u - t <= 0.12 && Math.abs(mid(k) - mid(key)) < 0.3)) continue;
+        if (N.some(([u, k]) => t - u > 0 && t - u <= 0.6 && Math.abs(mid(k) - mid(key)) < 0.3)) continue;
+        if (N.some(([u, k]) => t - u > 0 && t - u <= 0.6 && Math.abs(mid(k) + off - c.midi) < 0.95)) continue;
+        if (c.score < 8 || c.step < 2) continue;
+        // THE OCTAVE CHECK
+        if (scale.some((k) => (Math.abs(mid(key) - mid(k) - 12) < 0.3 || Math.abs(mid(key) - mid(k) - 19) < 0.3) && (R.keys[k] ?? -99) >= 6)) continue;
+        // MISS2's gates
+        const dbl = (k, q) => (k === key && Math.abs(q - t) <= 0.12) || (pcd(k, key) < 0.3 && Math.abs(q - t) <= 0.075);
+        if (N.some(([u, k]) => dbl(k, u))) continue;
+        if (N.some(([u, k, g]) => g && pcd(k, key) < 0.3 && Math.abs(u - t) <= 0.15)) continue;
+        if (N.some(([u, k]) => Math.abs(u - t) <= 0.060 && pcd(k, key) <= 2.0)) continue;
+        if (softNameAt.some(([q, k]) => dbl(k, q) || (pcd(k, key) < 0.3 && Math.abs(q - t) <= 0.15))) continue;
+        if (mid(key) < lo10 - 0.3) continue;
+        { let li = null; for (const x of N) if (x[0] < t && (!li || x[0] > li[0])) li = x; if (li && t - li[0] <= 3 && pcd(li[1], key) <= 1.3) continue; }
+        const nb = mainT.filter((q) => Math.abs(q - t) > 0.05 && Math.abs(q - t) <= 3).map(pk20).sort((u, v) => u - v);
+        if (!nb.length || pk20(t) < nb[nb.length >> 1] - 5) continue;
+        const hg = keyGated(t, key); if (hg) keyGatedN++;
+        softNameAt.push([Math.round(t * 1000) / 1000, key, hg, Math.round(c.score * 10) / 10, Math.round(c.step * 10) / 10]);
+      }
+      // FORM B: a RESTRIKE3 / 5 / 7 add re-strikes the note written last before it; a SOFT_NAME note struck in between means
+      // that string is no longer the one ringing: the re-strike is dropped (the take's 17.488 sol after the 17.394 la)
+      if (softNameAt.length) for (const L of [restrike3At, restrike5At, restrike7At]) for (let i = L.length - 1; i >= 0; i--) {
+        const a = L[i][0]; let base = null; for (const u of Ts) if (u < a - 0.074) base = u;
+        if (base != null && softNameAt.some(([q]) => q > base && q < a)) { softDropped.push(L[i].slice(0, 2)); L.splice(i, 1); }
+      }
+      restrike3 = restrike3At.length;
+    }
   }
   let pyinOwn = 0; const pyinOwnAt = [], demoteAfter = [];
   if (PYIN_OWN && notes.length) {
@@ -1908,7 +2159,7 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
     });
     for (const i of up) { notes[i] = notes[i].slice(0, 3); pyinOwn++; pyinOwnAt.push([Math.round((st + notes[i][0]) * 1000) / 1000, notes[i][1]]); }
   }
-  return { switches: SWITCHES, pyinOwn, pyinOwnAt, restrike3, restrike3At, restrike5At, restrike7At, miss2At, restrikeAfter: [...[...restrike3At, ...restrike5At, ...restrike7At].map(([a, key]) => ({ t: Math.round((a - Math.round((first + rebase) * 1000) / 1000) * 1000) / 1000, key })), ...miss2At.map(([a, key, hg]) => ({ t: Math.round((a - Math.round((first + rebase) * 1000) / 1000) * 1000) / 1000, key, win: 0.045, ...(hg ? { heard: true } : {}) }))], keyGated: keyGatedN, demoteAfter, melRenamed, melAfter, attack2, w2Renamed,   // the analyzer's switches, for the upload's log
+  return { switches: SWITCHES, pyinOwn, pyinOwnAt, restrike3, restrike3At, restrike5At, restrike7At, miss2At, softNameAt, softDropped, restrikeAfter: [...[...restrike3At, ...restrike5At, ...restrike7At].map(([a, key]) => ({ t: Math.round((a - Math.round((first + rebase) * 1000) / 1000) * 1000) / 1000, key })), ...miss2At.map(([a, key, hg]) => ({ t: Math.round((a - Math.round((first + rebase) * 1000) / 1000) * 1000) / 1000, key, win: 0.045, ...(hg ? { heard: true } : {}) })), ...softNameAt.map(([a, key, hg]) => ({ t: Math.round((a - Math.round((first + rebase) * 1000) / 1000) * 1000) / 1000, key, win: 0.045, same: 0.12, ...(hg ? { heard: true } : {}) }))], keyGated: keyGatedN, demoteAfter, melRenamed, melAfter, attack2, w2Renamed,   // the analyzer's switches, for the upload's log
     notes, levels, start: Math.round((first + rebase) * 1000) / 1000, offset: off, maqam: `${win.fam} on ${SOLFA[win.tonic]}`, shift, keyQuick: T.quick, keyWritten,
     maqamFamily: win.fam, tonic: SOLFA[win.tonic], fits: fits.slice(0, 4).map((f) => [`${f.fam} on ${SOLFA[f.tonic]}`, +f.cost.toFixed(3)]),
     votes: names.map((n) => n.who), tremTrim: tremTrimmed, crepeFrames: ccache.size, picks: ts.length, merged, dropped: ts.length - D.length, droppedAt, lifted, touches, lowAdded, added, addedFC3, earTrem: EAR_TREM, suggestions: [...earAdd.map((c) => ({ kind: 'ADD', ...c })), ...earRename.map((c) => ({ kind: 'RENAME', ...c })), ...(EAR_REMOVE ? notes.slice(1).filter((n) => n[3] === 'g').map((n) => ({ kind: 'REMOVE', t: n[0], key: n[1], source: 'LISTEN-ONLY' })) : [])].sort((a, b) => a.t - b.t), restruck, quiet, tremolo, byNeighbours, bassBalance: Math.round(bass * 10) / 10, confirmed, lowHeardOnly: low, witnesses: W, end: notes[notes.length - 1][0] + 1,
@@ -1918,4 +2169,4 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
 // For the exam's prints only (tools/lab/exam/prints.mjs): the analyzer's own measures, unchanged, reachable from a tool.
 export const _debug = { WAudio, sieve, DETECTORS, FPS, SR, m2hz, clickDb, bassBalance, rise3 };
 // every switch and knob above, for the upload's log (js/my-songs.js, the owner's "all upload logs")
-export const SWITCHES = { P2_ON, P2_GAP, P2_LOUDER, P2_CLICK, P2_QUIET, F1_ON, F1_CLICK, OCT3_LIFT, OCT3_NEIGHBOURS, BASS_CUT, OCT4_BAR, RESTRIKE_ON, RS_WINDOW, RS_RING, EAR_RENAME, READER_RENAME, WITNESS_RENAME, W2_RENAME, W2_GUARD, W2_CAND, KEY_ON, KEY_SHARE, LOW_ON, LOW2_ON, V1R2_ON, V1R3_CLICK, FC3_ON, FC3_NEAR, FC3_BAR, EAR_ADD, EAR_POOL, POOL_SIEVE, POOL_V1R2, EAR_S1, S1_NEAR, EAR_REMOVE, MISS_ON, MISS_NEAR, MISS_GAP_LO, MISS_GAP_HI, MISS_SPAN, MISS_CLEAR, QUIET_ON, QUIET_DB, TREM_SPAN, TREM_STRENGTH, TREM_WINDOWS, TREM_RUNS, TREM_RUN_GAP, TREM_RUN_STRENGTH, TREM_SOS, TREM_SG, TREM_COUNT, TREM_RUNS3, TREM_STROKES, TREM_BEATFILL, TREM_MIN, ATTACK2, EAR_TREM, LEVEL_SOS, TREM_ONE, TREM_RECOUNT, TREM_GRID, TREM_SPLIT, A2_LOUD, MEL_RENAME, MEL_AFTER, RESTRIKE3, RESTRIKE5, PYIN_OWN, MISS2, KEY_GATE, PICK_SHADOW2, TREM_TRIM, RESTRIKE7 };
+export const SWITCHES = { P2_ON, P2_GAP, P2_LOUDER, P2_CLICK, P2_QUIET, F1_ON, F1_CLICK, OCT3_LIFT, OCT3_NEIGHBOURS, BASS_CUT, OCT4_BAR, RESTRIKE_ON, RS_WINDOW, RS_RING, EAR_RENAME, READER_RENAME, WITNESS_RENAME, W2_RENAME, W2_GUARD, W2_CAND, KEY_ON, KEY_SHARE, LOW_ON, LOW2_ON, V1R2_ON, V1R3_CLICK, FC3_ON, FC3_NEAR, FC3_BAR, EAR_ADD, EAR_POOL, POOL_SIEVE, POOL_V1R2, EAR_S1, S1_NEAR, EAR_REMOVE, MISS_ON, MISS_NEAR, MISS_GAP_LO, MISS_GAP_HI, MISS_SPAN, MISS_CLEAR, QUIET_ON, QUIET_DB, TREM_SPAN, TREM_STRENGTH, TREM_WINDOWS, TREM_RUNS, TREM_RUN_GAP, TREM_RUN_STRENGTH, TREM_SOS, TREM_SG, TREM_COUNT, TREM_RUNS3, TREM_STROKES, TREM_BEATFILL, TREM_MIN, ATTACK2, EAR_TREM, LEVEL_SOS, TREM_ONE, TREM_RECOUNT, TREM_GRID, TREM_SPLIT, A2_LOUD, MEL_RENAME, MEL_AFTER, RESTRIKE3, RESTRIKE5, PYIN_OWN, MISS2, KEY_GATE, PICK_SHADOW2, TREM_TRIM, RESTRIKE7, SOFT_NAME };
