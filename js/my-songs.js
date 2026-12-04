@@ -55,7 +55,9 @@ export const mySongs = {
 // ------------------------------------------------------------------ export all uploads (one zip, through the share sheet)
 // Per upload a folder: log.json (js/my-songs.js UPLOAD LOG; uploads made before build 2026-12-02.51 have none), song.json
 // (the notes as saved) and the recording if the phone kept it; plus summary.txt in plain words. Nothing is sent by itself.
-const safe = (t) => String(t || 'upload').replace(/[^\p{L}\p{N} ·.-]+/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 40) || 'upload';
+// folder names in plain ASCII (2026-12-04: the Mac's command-line unzip refused "·"): "01 Upload 1 - 2 Dec"; a name with
+// no Latin letters or digits (an Arabic title) becomes "upload"
+const safe = (t) => String(t || 'upload').replace(/·/g, '-').normalize('NFKD').replace(/[^A-Za-z0-9 .-]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40) || 'upload';
 const extOf = (rec) => { const m = /\.([a-z0-9]{2,4})$/i.exec(rec.name || ''); return m ? m[1].toLowerCase() : ({ 'audio/mp4': 'm4a', 'audio/x-m4a': 'm4a', 'video/mp4': 'mp4', 'video/quicktime': 'mov', 'audio/mpeg': 'mp3', 'audio/wav': 'wav', 'audio/x-wav': 'wav' }[rec.blob && rec.blob.type] || 'bin'); };
 export function summaryLine(r, k) {
   const s = r.song, p = s.versions[0].passes[0], main = p.notes.filter((n) => n[3] !== 'g').length, L = r.log;

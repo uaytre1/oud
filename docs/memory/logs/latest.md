@@ -7,6 +7,20 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-04 [claude] Build 2026-12-04.58: TREM_MIN and the strict whole-clip rule; export folder names in ASCII
+- The owner's own upload logs: of the Arabic video's 25 "tremolos" 13 held 1-3 strokes in 0.2-0.4 s, of the black and
+  white video's 25, 17, all "played another way"; and the black and white whole clip fell (65.2 as written, 64.4 chosen).
+- `js/upload-analyze.js` (tremolo section): `TREM_MIN`, a span needs 4+ counted strokes and 0.3 s or more, else it is
+  dropped and its notes stay as written. `js/ear.js` (earTrem): `TREM_STRICT`, the chosen ways are kept only if the
+  whole clip rates not below as written (renders repeat since .54), else every span as written. `js/my-songs.js`:
+  export folder names in plain ASCII ("Upload 1 - 2 Dec"; the Mac's unzip refused "·"). `tools/lab/machine_lock.sh`: the
+  lead's two-heavy-jobs lock. `TODO.md`: the owner's design pass parked.
+- Quick check (fresh readings): Arabic spans 25 -> 11, keeps 14.22, 25.48 and 55.07; whole clip as written 63.3, chosen
+  65.7 (= .56's chosen 65.7), kept; black and white spans 23 -> 9, whole clip as written 62.0, chosen 62.2, kept; Players
+  1 and 2 notes unchanged (spans 20 -> 4, 11 -> 1). The tremolo exam's dev half: 16 of 30 (.56: 13). Practice, offline,
+  tremolo display and upload export PASS. Not on his phone.
+- Next: TREM_ONE (a tremolo is one long note; first form 17 of 30 on the exam's dev half, not yet 22).
+
 ## 2026-12-04 [claude] Build 2026-12-04.56: "Read again with the newest app" on an upload (READ_AGAIN)
 - Lead: an old upload "gets the live fixes and a log". `js/my-songs.js`: start(file, again) and readAgain(id): the saved
   recording read again; the song keeps its id, name, date and recording; the log says readAgain (from which build).

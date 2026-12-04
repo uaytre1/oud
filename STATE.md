@@ -4,7 +4,10 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-04.56 (committed, not pushed; live is .53)
+## Current Build 2026-12-04.58 (committed, not pushed; live is .56; .57 KEYS_HIGH waits apart)
+- **.58 (fewer, truer tremolos)**: a span is a tremolo only with 4+ counted strokes over 0.3 s or more (`TREM_MIN`); the
+  ways The Ear chooses are kept only if the whole clip is not below as written (`TREM_STRICT`). Export folder names in
+  plain ASCII.
 - **.56 ("Read again with the newest app")**: on an upload's song screen; today's app reads its saved recording again;
   the song keeps its name, date and recording, gets today's notes and a log (`READ_AGAIN`).
 - **.55 (a fast tremolo gets its strokes)**: where the stroke counter misses a long fast tremolo (its attacks too close),

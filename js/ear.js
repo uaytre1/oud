@@ -27,7 +27,7 @@ export const EAR_MAC = true;
 // rises under 1 were one wrong rename (34.51 fa -> mi, +0.7; the chart says fa) and one with no chart note (37.14, +0.2);
 // every change the charts call right rose by 1.4 or more. Set on Players 1 and 2 only: the exam's wobble margin replaces it.
 export const EAR_MARGIN = 1.0;
-export const TREM_OWN = true;
+export const TREM_OWN = true, TREM_STRICT = true;
 const lift = (r) => (EAR_MAC ? 0 : r.offset || 0);
 function attackAt(x) {   // samples.py attack(): the render's first attack, in samples
   if (!EAR_MAC) return Math.round(0.1 * SR);
@@ -321,7 +321,12 @@ export async function earTrem(r, y, NOTES, render, onStep = () => {}) {
     const chosen = S.filter((q) => q.way && nameOf(q.way) !== own).sort((u, v) => gainOf(u) - gainOf(v));
     let now = await whole(live());
     while (chosen.length && now < base) { back(chosen.shift()); now = await whole(live()); }
-    r.tremWhole = { asWritten: Math.round(none * 10) / 10, own: Math.round(base * 10) / 10, chosen: Math.round(now * 10) / 10 };
+    // TREM_STRICT (2026-12-04, the owner's logs: the black and white video's whole clip fell, 65.2 as written, 64.4
+    // chosen): the chosen ways stay only if the whole clip rates NOT BELOW as written (renders repeat exactly since
+    // .54); else every span plays as written
+    const kept = !(TREM_STRICT && now < none);
+    if (!kept) S.forEach((q) => { delete q.way; delete q.wayRating; });
+    r.tremWhole = { asWritten: Math.round(none * 10) / 10, own: Math.round(base * 10) / 10, chosen: Math.round(now * 10) / 10, kept };
   } else if (changed && all.length) {
     const base = await whole(null);
     let chosen = S.filter((q) => q.way).sort((u, v) => (u.wayRating - u.asWritten) - (v.wayRating - v.asWritten));
@@ -332,4 +337,4 @@ export async function earTrem(r, y, NOTES, render, onStep = () => {}) {
   return changed;
 }
 // The Ear's switches, for the upload's log (js/my-songs.js)
-export const SWITCHES = { EAR_WHOLE, EAR_MAC, EAR_MARGIN, TREM_OWN };
+export const SWITCHES = { EAR_WHOLE, EAR_MAC, EAR_MARGIN, TREM_OWN, TREM_STRICT };

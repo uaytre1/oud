@@ -268,6 +268,10 @@ const TREM_RUNS3 = true, TREM_STROKES = true;
 // short run, whose beat over a few strokes is not to be trusted: video 12's 6.13 s run read 22 a second), the span takes the beat: its count and rate, strokes on an
 // even grid from the span's start, each stroke's level from the recording (from: 'beat').
 const TREM_BEATFILL = true;
+// TREM_MIN (2026-12-04, the owner's own upload logs: of the Arabic video's 25 "tremolos" 13 held 1-3 strokes in 0.2-0.4 s,
+// of the black and white video's 25, 17: two fast notes on one key, not a tremolo): a span is a tremolo only with 4 or
+// more counted strokes and 0.3 s or longer; a shorter one is dropped and its notes stay as written.
+const TREM_MIN = true;
 // EAR_TREM (2026-12-03): the page lets The Ear choose, per tremolo span, the way it is played (js/ear.js earTrem;
 // js/plucks.js plays a span only by the chosen way). EAR_TREM = false: every span as written.
 const EAR_TREM = true;
@@ -1224,6 +1228,7 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
       }
     }
   }
+  if (TREM_MIN) for (let i = tremolo.length - 1; i >= 0; i--) { const sp = tremolo[i]; if (!((sp.count ?? 0) >= 4 && sp.t1 - sp.t0 >= 0.3)) tremolo.splice(i, 1); }
   for (const c of earAdd) { const t = Math.round((c.abs - (first + rebase)) * 1000) / 1000; c.t = t; c.note[0] = t; delete c.abs; }   // song time after every move of the start
   earAdd.sort((a, b) => a.t - b.t); for (let i = earAdd.length - 1; i > 0; i--) if (earAdd[i].t - earAdd[i - 1].t < 0.035) earAdd.splice(i, 1);   // one candidate per stroke (FC3's and V1R2's can find the same)
   // THE SUGGESTER, RENAME from the readers (2026-12-02, the second builder's RENAME pass on both charts, 0 wrong renames):
@@ -1261,4 +1266,4 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
 // For the exam's prints only (tools/lab/exam/prints.mjs): the analyzer's own measures, unchanged, reachable from a tool.
 export const _debug = { WAudio, sieve, DETECTORS, FPS, SR, m2hz, clickDb, bassBalance, rise3 };
 // every switch and knob above, for the upload's log (js/my-songs.js, the owner's "all upload logs")
-export const SWITCHES = { P2_ON, P2_GAP, P2_LOUDER, P2_CLICK, P2_QUIET, F1_ON, F1_CLICK, OCT3_LIFT, OCT3_NEIGHBOURS, BASS_CUT, OCT4_BAR, RESTRIKE_ON, RS_WINDOW, RS_RING, EAR_RENAME, READER_RENAME, WITNESS_RENAME, KEY_ON, KEY_SHARE, LOW_ON, LOW2_ON, V1R2_ON, V1R3_CLICK, FC3_ON, FC3_NEAR, FC3_BAR, EAR_ADD, EAR_POOL, EAR_REMOVE, MISS_ON, MISS_NEAR, MISS_GAP_LO, MISS_GAP_HI, MISS_SPAN, MISS_CLEAR, QUIET_ON, QUIET_DB, TREM_SPAN, TREM_STRENGTH, TREM_WINDOWS, TREM_RUNS, TREM_RUN_GAP, TREM_RUN_STRENGTH, TREM_SOS, TREM_SG, TREM_COUNT, TREM_RUNS3, TREM_STROKES, TREM_BEATFILL, EAR_TREM, LEVEL_SOS };
+export const SWITCHES = { P2_ON, P2_GAP, P2_LOUDER, P2_CLICK, P2_QUIET, F1_ON, F1_CLICK, OCT3_LIFT, OCT3_NEIGHBOURS, BASS_CUT, OCT4_BAR, RESTRIKE_ON, RS_WINDOW, RS_RING, EAR_RENAME, READER_RENAME, WITNESS_RENAME, KEY_ON, KEY_SHARE, LOW_ON, LOW2_ON, V1R2_ON, V1R3_CLICK, FC3_ON, FC3_NEAR, FC3_BAR, EAR_ADD, EAR_POOL, EAR_REMOVE, MISS_ON, MISS_NEAR, MISS_GAP_LO, MISS_GAP_HI, MISS_SPAN, MISS_CLEAR, QUIET_ON, QUIET_DB, TREM_SPAN, TREM_STRENGTH, TREM_WINDOWS, TREM_RUNS, TREM_RUN_GAP, TREM_RUN_STRENGTH, TREM_SOS, TREM_SG, TREM_COUNT, TREM_RUNS3, TREM_STROKES, TREM_BEATFILL, TREM_MIN, EAR_TREM, LEVEL_SOS };

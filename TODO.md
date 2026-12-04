@@ -6,6 +6,8 @@ Claim an item with `(claimed: <agent> <date>)` before starting it; log the resul
 ## Future (owner, 2026-11-28: "not now, make it for future")
 - **Public launch** is parked. The team's private planning folder holds marketing direction, tester access, the audit
   fixes, pricing options, and consent and source-recording notes. Reopen it when the owner decides to publish.
+- **The owner's home / first-run design pass** is parked on his word (2026-12-04: "design all later not now, we'll work
+  on it really hard"). His files are kept privately; a clean merge onto build .56 waits on a local branch, untested.
 
 ## Now (owner, 2026-11-29)
 
