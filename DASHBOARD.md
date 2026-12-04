@@ -5,7 +5,9 @@ One page to follow the team. Agents update it after every step, and remove what 
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
 ## Tonight (2026-12-02)
-- **More re-strikes heard, by how the string keeps sounding** (build .73, waiting for the lead): the note your ear
+- **Fewer right notes left grey (heard-only) on phone videos** (build .74, waiting for the lead): a note whose pitch is
+  clear and whose string really sounds is now a note to play; your three test recordings unchanged.
+- **More re-strikes heard, by how the string keeps sounding** (build .73, live): the note your ear
   confirmed at 20 s is now written on Player 1 and on your take, and one more on your take at 33 s; nothing added.
 - **A string struck again while it still rings is heard again** (build .72, live): one more note right on
   your take (17.5 s), nothing added anywhere else we test.

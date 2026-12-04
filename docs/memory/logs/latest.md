@@ -7,6 +7,20 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-05 [claude] Build 2026-12-05.74: PYIN_OWN, right notes no longer left heard-only when the sieve misnames
+- The second builder's named cause: on phone and teacher recordings the SIEVE witness names the written key at only 21-31
+  in 100 (78-93 on the charts), and in witnesses() the rise is measured at the sieve's key, so one wrong sieve name fails
+  two of the Three Witnesses and right notes stay heard-only. PYIN_OWN, ported from tools/lab/proof/teacher_d7npd.py
+  pyin_own into `js/upload-analyze.js` (the last step before the reading is returned): a heard-only note becomes main
+  when its pyin witness names its key and its sieve does not, its own key's sustain rise (RESTRIKE5's measure) is 5 dB or
+  more, its midi is not under the 10th percentile of the main notes minus 0.3, and no main note of its pitch class lies
+  within 100 ms.
+- Checked (the lead's quick check): the promoted notes case for case as the second builder's (Player 1 16.683 la, 34.981
+  la; Player 2 11.104 si, 13.072 la, 19.243 la; the take 14.925 fa, 17.555 fa, 35.335 fa; hiss-white none; ring-c-wobble
+  13); truth_score.py on the analyzer alone against .73: Player 1 186, Player 2 102, the take 181, added 11 / 2 / 7, all
+  unchanged; hiss-white unchanged; ring-c-wobble's score unchanged. Its reference reads the teacher video d7npd 20 -> 22 of
+  31 (the tester reads the teacher videos on the build). Practice, offline PASS. Not on his phone.
+
 ## 2026-12-05 [claude] Build 2026-12-05.73: RESTRIKE5 form 3, re-strikes by the sustain rise (after The Ear)
 - The second builder's RESTRIKE5 FORM 3 (tools/lab/proof/last_rules.py rule_R5 with R5_MIN = R5_M = 8, sustain.py rise())
   ported line for line into `js/upload-analyze.js` (the RESTRIKE3 post-read; susFrame / susLevels): a stroke attack

@@ -324,6 +324,13 @@ const RESTRIKE3 = true;
 // to 8192, 25-70 ms after against 50-5 ms before, the median over the partials) is over 8 dB and 8 dB or more over every
 // written key of another pitch class. Found on the analyzer's own notes and written AFTER The Ear Pass, as RESTRIKE3.
 const RESTRIKE5 = true;
+// PYIN_OWN (2026-12-05, the second builder's named cause: on phone and teacher recordings the SIEVE witness names the
+// written key at only 21-31 in 100 (78-93 on the charts), and the rise is measured AT THE SIEVE'S KEY, so one wrong sieve
+// name fails two of the Three Witnesses and right notes stay heard-only; ported from tools/lab/proof/teacher_d7npd.py
+// pyin_own): after the reading, a heard-only note becomes MAIN when its PYIN witness names its key and its SIEVE does not,
+// its OWN key's sustain rise (RESTRIKE5's measure) is 5 dB or more, its midi is not under the 10th percentile of the main
+// notes' midi minus 0.3, and no main note of its pitch class lies within 100 ms of it.
+const PYIN_OWN = true;
 // TREM_ONE (2026-12-04, the lead's fix after the tremolo exam, "a tremolo is ONE long note"; built with the second
 // builder's measured rules): tremolo SPANS only, never a written note. TREM_GRID: spans are found as a GRID TRAIN of stroke
 // attacks (strokeAttacks): in 1.5 s windows the period and phase most attacks sit on, walked out both ways, the period
@@ -1706,7 +1713,24 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
       }
     }
   }
-  return { switches: SWITCHES, restrike3, restrike3At, restrike5At, restrikeAfter: [...restrike3At, ...restrike5At].map(([a, key]) => ({ t: Math.round((a - Math.round((first + rebase) * 1000) / 1000) * 1000) / 1000, key })), melRenamed, melAfter, attack2, w2Renamed,   // the analyzer's switches, for the upload's log
+  let pyinOwn = 0; const pyinOwnAt = [];
+  if (PYIN_OWN && notes.length) {
+    const st = Math.round((first + rebase) * 1000) / 1000, isG = (n) => n.length > 3 && n[3] === 'g';
+    const sameK = (a, b) => !!(a && b && appKeys[a] && appKeys[b] && Math.abs(appKeys[a].midi - appKeys[b].midi) <= 0.3), pcK = (a, b) => Math.abs((((appKeys[a].midi - appKeys[b].midi + 6) % 12) + 12) % 12 - 6) <= 0.3;
+    const mm = notes.filter((n) => appKeys[n[1]] && !isG(n)).map((n) => appKeys[n[1]].midi), lo = mm.length ? percentile(mm, 10) : 0, orig = notes.map((n) => n.slice()), up = [];
+    orig.forEach((n, i) => {
+      if (!(appKeys[n[1]] && isG(n)) || i >= W.length) return; const w = W[i] || {};
+      if (!sameK(w.pyin, n[1]) || sameK(w.sieve, n[1])) return;
+      const t = st + n[0]; if (appKeys[n[1]].midi < lo - 0.3) return;
+      if (orig.some((x) => Math.abs(st + x[0] - t) <= 0.1 && appKeys[x[1]] && !isG(x) && pcK(x[1], n[1]))) return;
+      const Bf = susFrame(y, t - 0.050), Af = susFrame(y, t + 0.025); if (!Bf || !Af) return;
+      const f = 440 * 2 ** ((appKeys[n[1]].midi + off - 69) / 12), la = susLevels(Af, f), lb = susLevels(Bf, f);
+      if (!(medianOf(la.map((v, q) => v - lb[q])) >= 5)) return;
+      up.push(i);
+    });
+    for (const i of up) { notes[i] = notes[i].slice(0, 3); pyinOwn++; pyinOwnAt.push([Math.round((st + notes[i][0]) * 1000) / 1000, notes[i][1]]); }
+  }
+  return { switches: SWITCHES, pyinOwn, pyinOwnAt, restrike3, restrike3At, restrike5At, restrikeAfter: [...restrike3At, ...restrike5At].map(([a, key]) => ({ t: Math.round((a - Math.round((first + rebase) * 1000) / 1000) * 1000) / 1000, key })), melRenamed, melAfter, attack2, w2Renamed,   // the analyzer's switches, for the upload's log
     notes, levels, start: Math.round((first + rebase) * 1000) / 1000, offset: off, maqam: `${win.fam} on ${SOLFA[win.tonic]}`, shift, keyQuick: T.quick, keyWritten,
     maqamFamily: win.fam, tonic: SOLFA[win.tonic], fits: fits.slice(0, 4).map((f) => [`${f.fam} on ${SOLFA[f.tonic]}`, +f.cost.toFixed(3)]),
     votes: names.map((n) => n.who), crepeFrames: ccache.size, picks: ts.length, merged, dropped: ts.length - D.length, droppedAt, lifted, touches, lowAdded, added, addedFC3, earTrem: EAR_TREM, suggestions: [...earAdd.map((c) => ({ kind: 'ADD', ...c })), ...earRename.map((c) => ({ kind: 'RENAME', ...c })), ...(EAR_REMOVE ? notes.slice(1).filter((n) => n[3] === 'g').map((n) => ({ kind: 'REMOVE', t: n[0], key: n[1], source: 'LISTEN-ONLY' })) : [])].sort((a, b) => a.t - b.t), restruck, quiet, tremolo, byNeighbours, bassBalance: Math.round(bass * 10) / 10, confirmed, lowHeardOnly: low, witnesses: W, end: notes[notes.length - 1][0] + 1,
@@ -1716,4 +1740,4 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
 // For the exam's prints only (tools/lab/exam/prints.mjs): the analyzer's own measures, unchanged, reachable from a tool.
 export const _debug = { WAudio, sieve, DETECTORS, FPS, SR, m2hz, clickDb, bassBalance, rise3 };
 // every switch and knob above, for the upload's log (js/my-songs.js, the owner's "all upload logs")
-export const SWITCHES = { P2_ON, P2_GAP, P2_LOUDER, P2_CLICK, P2_QUIET, F1_ON, F1_CLICK, OCT3_LIFT, OCT3_NEIGHBOURS, BASS_CUT, OCT4_BAR, RESTRIKE_ON, RS_WINDOW, RS_RING, EAR_RENAME, READER_RENAME, WITNESS_RENAME, W2_RENAME, W2_GUARD, W2_CAND, KEY_ON, KEY_SHARE, LOW_ON, LOW2_ON, V1R2_ON, V1R3_CLICK, FC3_ON, FC3_NEAR, FC3_BAR, EAR_ADD, EAR_POOL, POOL_SIEVE, POOL_V1R2, EAR_S1, S1_NEAR, EAR_REMOVE, MISS_ON, MISS_NEAR, MISS_GAP_LO, MISS_GAP_HI, MISS_SPAN, MISS_CLEAR, QUIET_ON, QUIET_DB, TREM_SPAN, TREM_STRENGTH, TREM_WINDOWS, TREM_RUNS, TREM_RUN_GAP, TREM_RUN_STRENGTH, TREM_SOS, TREM_SG, TREM_COUNT, TREM_RUNS3, TREM_STROKES, TREM_BEATFILL, TREM_MIN, ATTACK2, EAR_TREM, LEVEL_SOS, TREM_ONE, TREM_RECOUNT, TREM_GRID, TREM_SPLIT, A2_LOUD, MEL_RENAME, MEL_AFTER, RESTRIKE3, RESTRIKE5 };
+export const SWITCHES = { P2_ON, P2_GAP, P2_LOUDER, P2_CLICK, P2_QUIET, F1_ON, F1_CLICK, OCT3_LIFT, OCT3_NEIGHBOURS, BASS_CUT, OCT4_BAR, RESTRIKE_ON, RS_WINDOW, RS_RING, EAR_RENAME, READER_RENAME, WITNESS_RENAME, W2_RENAME, W2_GUARD, W2_CAND, KEY_ON, KEY_SHARE, LOW_ON, LOW2_ON, V1R2_ON, V1R3_CLICK, FC3_ON, FC3_NEAR, FC3_BAR, EAR_ADD, EAR_POOL, POOL_SIEVE, POOL_V1R2, EAR_S1, S1_NEAR, EAR_REMOVE, MISS_ON, MISS_NEAR, MISS_GAP_LO, MISS_GAP_HI, MISS_SPAN, MISS_CLEAR, QUIET_ON, QUIET_DB, TREM_SPAN, TREM_STRENGTH, TREM_WINDOWS, TREM_RUNS, TREM_RUN_GAP, TREM_RUN_STRENGTH, TREM_SOS, TREM_SG, TREM_COUNT, TREM_RUNS3, TREM_STROKES, TREM_BEATFILL, TREM_MIN, ATTACK2, EAR_TREM, LEVEL_SOS, TREM_ONE, TREM_RECOUNT, TREM_GRID, TREM_SPLIT, A2_LOUD, MEL_RENAME, MEL_AFTER, RESTRIKE3, RESTRIKE5, PYIN_OWN };

@@ -4,7 +4,11 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-05.73 (committed, not pushed; live is .72; .57 KEYS_HIGH waits apart)
+## Current Build 2026-12-05.74 (committed, not pushed; live is .73; .57 KEYS_HIGH waits apart)
+- **.74 (fewer right notes left heard-only)**: the second builder's PYIN_OWN (`PYIN_OWN`): on phone and teacher recordings
+  the sieve witness often names another key, and the rise is measured at the sieve's key, so right notes stayed heard-only.
+  A heard-only note becomes main when pyin names its key, its own key's sustain rise is 5 dB or more, it is not under the
+  tune's range and no main note of its pitch class is within 100 ms. The truths unchanged; the teacher video's found 20 -> 22.
 - **.73 (re-strikes by the sustain rise)**: the second builder's RESTRIKE5 form 3 (`RESTRIKE5`): a stroke attack on a
   string still ringing is written as that note when its partials SUSTAIN 8 dB or more higher 25-70 ms after (the click
   is gone by then) and 8 dB clear of every other key, written after The Ear Pass. Player 1 191 -> 192, the take
