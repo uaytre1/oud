@@ -5,7 +5,9 @@ One page to follow the team. Agents update it after every step, and remove what 
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
 ## Tonight (2026-12-02)
-- **Missed notes found and named** (build .75, waiting for the lead): a stroke the old picker passed over is now found,
+- **Fewer doubled notes on phone videos** (build .76, waiting for the lead): a found note is not written twice for one
+  stroke; 3 fewer extra notes on the teacher video, nothing lost.
+- **Missed notes found and named** (build .75, live): a stroke the old picker passed over is now found,
   named by how its string keeps sounding, and kept only when five checks agree; two more notes right on Player 1.
 - **Fewer right notes left grey (heard-only) on phone videos** (build .74, live): a note whose pitch is
   clear and whose string really sounds is now a note to play; your three test recordings unchanged.

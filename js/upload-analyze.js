@@ -350,6 +350,12 @@ const PYIN_OWN = true;
 // 12 -> 15: the adds now written 45-60 ms from a note are THAT note's stroke heard a few ms late under a NEIGHBOUR's name
 // (17.466 sol by la, 26.915 si by do, 24.339 fa by mi, 22.186 fa by mi, 26.987 fa by sol); the plant ex35 15.656 si by reH
 // is three half steps away): an add within 60 ms of a written note must lie more than 2 half steps from it (pitch class).
+// FORM 5 (the tester's read of the teacher video on .75: practice notes the teacher does not write 55 -> 65; read from its
+// adds there: several are a stroke the reading already holds as a HEARD-ONLY note of the same pitch class just past the
+// veto's windows, 77-142 ms away): no add of a pitch class a heard-only note holds within 0.15 s (that stroke is found and
+// judged already; PYIN_OWN may promote it). Heard-only notes only, so an octave of a main note does not veto a real stroke.
+// FORM 6 (form 5 removed 1 of the video's 13 adds: the others' twin 128-142 ms before is MISS2's OWN add, which the veto
+// held only for the same key within 0.12 s): its own adds veto the same pitch class within 0.15 s too.
 const MISS2 = true;
 let LAST_LISTS = null;   // the main call's three detector lists (MISS2's finder)
 // TREM_ONE (2026-12-04, the lead's fix after the tremolo exam, "a tremolo is ONE long note"; built with the second
@@ -1760,8 +1766,9 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
       // neighbour; as loud as a stroke
       const dbl = (k, q) => (k === key && Math.abs(q - t) <= 0.12) || (pcd(k, key) < 0.3 && Math.abs(q - t) <= 0.075);
       if (notes.some((n) => appKeys[n[1]] && dbl(n[1], st + n[0]))) continue;
+      if (notes.some((n) => appKeys[n[1]] && n.length > 3 && n[3] === 'g' && pcd(n[1], key) < 0.3 && Math.abs(st + n[0] - t) <= 0.15)) continue;   // form 5
       if (notes.some((n) => appKeys[n[1]] && Math.abs(st + n[0] - t) <= 0.060 && pcd(n[1], key) <= 2.0)) continue;   // form 4: the same stroke under a neighbour's name
-      if (miss2At.some(([q, k]) => dbl(k, q))) continue;
+      if (miss2At.some(([q, k]) => dbl(k, q) || (pcd(k, key) < 0.3 && Math.abs(q - t) <= 0.15))) continue;   // form 6
       if (appKeys[key].midi < lo10 - 0.3) continue;
       { let li = -1; for (let i = 0; i < notes.length; i++) if (appKeys[notes[i][1]] && st + notes[i][0] < t) li = i; if (li >= 0 && t - (st + notes[li][0]) <= 3 && pcd(notes[li][1], key) <= 1.3) continue; }
       const nb = mainT.filter((q) => Math.abs(q - t) > 0.05 && Math.abs(q - t) <= 3).map(pk20).sort((u, v) => u - v);

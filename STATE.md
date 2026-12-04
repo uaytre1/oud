@@ -4,7 +4,10 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-05.75 (committed, not pushed; live is .74; .57 KEYS_HIGH waits apart)
+## Current Build 2026-12-05.76 (committed, not pushed; live is .75; .57 KEYS_HIGH waits apart)
+- **.76 (MISS2 form 6: fewer doubled notes)**: a stroke MISS2 finds is not written when the reading already holds the
+  same pitch class within 0.15 s as a heard-only note or as MISS2's own earlier note. The teacher video's extra practice
+  notes 65 -> 62 with its found kept at 23 of 31; the plants, Players 1 and 2, hiss and the ring file unchanged.
 - **.75 (missed strokes found and named, MISS2 form 4)**: a stroke attack or a moment one onset detector marks, with no
   note within 45 ms, is named by the scale key whose partials sustain most (8 dB clear) or else pyin, and kept only past
   five gates (not a double, not the same stroke under a neighbour's name, not under the tune, not the ringing note's

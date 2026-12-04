@@ -7,6 +7,17 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-05 [claude] Build 2026-12-05.76: MISS2 form 6, no twin of a stroke already held (a precision form)
+- The tester's read of the teacher video on .75: practice notes the teacher does not write 55 -> 65. Read from MISS2's adds
+  there (a cause; no time, note or tuning of the video in any rule): several are a stroke the reading already holds as a
+  same-pitch-class note 77-142 ms away, heard-only or MISS2's own earlier add, just past the veto's windows. Form 5: no
+  add of a pitch class a heard-only note holds within 0.15 s; form 6: MISS2's own adds veto the same pitch class within
+  0.15 s too (`js/upload-analyze.js`, the MISS2 block).
+- Checked by the lead's precision line: the teacher video d7npd after The Ear Pass (the tester's own matching) practice
+  notes the teacher does not write 65 -> 62, found 23 -> 23 of 31; the 3 shadow plant clips right 9 -> 9; Player 1 190 /
+  added 13 and Player 2 102 / added 3 unchanged; hiss-white and ring-c-wobble unchanged. Practice, offline PASS. Not on
+  his phone.
+
 ## 2026-12-05 [claude] Build 2026-12-05.75: MISS2 form 4, missed strokes found, named and gated (after The Ear)
 - The lead's join, developed form by form under the new ideas standard (`docs/memory/core/ideas-standard.md`, added here):
   FIND generously (a stroke attack, or a moment ONE onset detector marks, with no written note within 45 ms), NAME (the
