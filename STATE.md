@@ -4,7 +4,11 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-04.72 (committed, not pushed; live is .71; .57 KEYS_HIGH waits apart)
+## Current Build 2026-12-05.73 (committed, not pushed; live is .72; .57 KEYS_HIGH waits apart)
+- **.73 (re-strikes by the sustain rise)**: the second builder's RESTRIKE5 form 3 (`RESTRIKE5`): a stroke attack on a
+  string still ringing is written as that note when its partials SUSTAIN 8 dB or more higher 25-70 ms after (the click
+  is gone by then) and 8 dB clear of every other key, written after The Ear Pass. Player 1 191 -> 192, the take
+  190 -> 192 of 204 (the charts plus the note his ear confirmed), Player 2 102; nothing added.
 - **.72 (re-strikes of a string still ringing)**: the second builder's RESTRIKE3 form 2, ported line for line (`RESTRIKE3`):
   a stroke attack with no note within 60 ms, on the note still ringing, with the same pitch, a BREAK in its own partials
   (or a smaller break with the upper partials coming back) and loud as a stroke, written again as that note AFTER The Ear

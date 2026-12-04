@@ -5,7 +5,9 @@ One page to follow the team. Agents update it after every step, and remove what 
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
 ## Tonight (2026-12-02)
-- **A string struck again while it still rings is heard again** (build .72, waiting for the lead): one more note right on
+- **More re-strikes heard, by how the string keeps sounding** (build .73, waiting for the lead): the note your ear
+  confirmed at 20 s is now written on Player 1 and on your take, and one more on your take at 33 s; nothing added.
+- **A string struck again while it still rings is heard again** (build .72, live): one more note right on
   your take (17.5 s), nothing added anywhere else we test.
 - **Notes that jump out of the tune get their right name** (build .71, live): a note far from the melody
   around it takes the name its pitch checks heard; one more note right on Player 1 and on your take.

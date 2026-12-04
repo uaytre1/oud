@@ -317,6 +317,13 @@ const A2_LOUD = true;
 // 6 dB up and 6 dB over the floor, best of -10..+15 ms) coming back on a third or more (0.34); and loud as a stroke
 // (A2_LOUD's measure). Written again as that note ('r'). Second builder on .67: Player 1 +1, the take +2, 0 wrong.
 const RESTRIKE3 = true;
+// RESTRIKE5 FORM 3 (2026-12-05, the second builder: tools/lab/proof/last_rules.py rule_R5 with R5_MIN=8 R5_M=8 and
+// sustain.py rise(), ported line for line): a pick's click dies in about 15 ms but a struck string's partials SUSTAIN. A
+// stroke attack (rsAttacks) with no written note within 60 ms, 0.075-0.6 s after a written note of key K, is written as K
+// when K's SUSTAIN RISE (partials 1-8 under 5 kHz, each the peak of a +-0.3 half-step band in 45 ms Hann frames zero-padded
+// to 8192, 25-70 ms after against 50-5 ms before, the median over the partials) is over 8 dB and 8 dB or more over every
+// written key of another pitch class. Found on the analyzer's own notes and written AFTER The Ear Pass, as RESTRIKE3.
+const RESTRIKE5 = true;
 // TREM_ONE (2026-12-04, the lead's fix after the tremolo exam, "a tremolo is ONE long note"; built with the second
 // builder's measured rules): tremolo SPANS only, never a written note. TREM_GRID: spans are found as a GRID TRAIN of stroke
 // attacks (strokeAttacks): in 1.5 s windows the period and phase most attacks sit on, walked out both ways, the period
@@ -370,6 +377,19 @@ function rsAttacks(y) {   // tools/lab/proof/train_fill.py attacks(), line for l
   return A;
 }
 const medianOf = (v) => { const s = Float64Array.from(v).sort(), n = s.length; return n ? (n % 2 ? s[(n - 1) >> 1] : (s[n / 2 - 1] + s[n / 2]) / 2) : NaN; };   // np.median
+function susFrame(y, t0) {   // sustain.py frame(): 45 ms Hann (np.hanning) at round(t0 SR), rfft 8192, dB
+  const W = Math.floor(0.045 * SR), i = Math.round(t0 * SR); if (i < 0 || i + W > y.length) return null;
+  const p = rfft(y, 8192, i, W, hannS(W)), o = new Float64Array(4097); for (let k = 0; k <= 4096; k++) o[k] = 20 * Math.log10(Math.hypot(p.re[k], p.im[k]) + 1e-9); return o;
+}
+function susLevels(S, f) {   // sustain.py levels(): partials 1-8 under 5 kHz, the peak of a +-0.3 half-step band (else the nearest bin)
+  const out = [], bw = SR / 8192;
+  for (let k = 1; k <= 8; k++) {
+    const F = k * f; if (F > 5000) break;
+    let lo = Math.ceil(F * 2 ** (-0.3 / 12) / bw - 1e-12), hi = Math.floor(F * 2 ** (0.3 / 12) / bw + 1e-12); if (hi < lo) lo = hi = Math.round(F / bw);
+    let m = -Infinity; for (let q = lo; q <= hi; q++) m = Math.max(m, S[q]); out.push(m);
+  }
+  return out;
+}
 function rsBreak(y, t, f) {   // restrike2.py brk(): STFT of y padded 512 each side, frames 1024, hop 64, Hann
   const bins = [...new Set(Array.from({ length: 8 }, (_, q) => (q + 1) * f).filter((F) => F < 4000).map((F) => Math.round(F / (SR / 1024))))].sort((u, v) => u - v);
   const win = hannS(1024), j0 = Math.max(0, Math.ceil((t - 0.15) * SR / 64) - 2), j1 = Math.floor((t + 0.03) * SR / 64), Z = new Map(), buf = new Float64Array(1024);
@@ -1646,7 +1666,7 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
   // THE EAR PASS, RENAME: the candidates whose note is still written, in song time
   const earRename = [...renameAt.map((c) => ({ ...c, source: 'RESTRIKE' })), ...readerRenames].filter((c) => at.some((q, k) => Math.abs(q - c.at) < 0.0005 && notes[k][1] === c.from)).filter((c) => !(W2_GUARD && w2At.some((q) => Math.abs(q - c.at) <= 1.0))).map((c) => ({ t: Math.round((c.at - (first + rebase)) * 1000) / 1000, from: c.from, to: c.to, source: c.source }));
   progress(1, 'Done');
-  let restrike3 = 0, restrike3At = [];
+  let restrike3 = 0, restrike3At = [], restrike5At = [];
   if (RESTRIKE3 && notes.length) {
     const st = Math.round((first + rebase) * 1000) / 1000, N = notes.filter((n) => appKeys[n[1]]).map((n) => ({ t: st + n[0], n })), T = N.map((x) => x.t);
     const main = N.filter((x) => x.n[3] !== 'g').map((x) => x.t), adds = [];
@@ -1672,8 +1692,21 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
     // right 18.745 rename (The Ear judges the whole clip); a note is skipped where The Ear has put a note within 60 ms
     restrike3At = adds.map((x) => [Math.round(x.a * 1000) / 1000, x.key, Math.round(x.bk * 10) / 10]);
     restrike3 = adds.length;
+    if (RESTRIKE5) {   // last_rules.py rule_R5 (R5_MIN = R5_M = 8)
+      const keys = [...new Set(N.map((x) => x.n[1]))].sort(), hzOf = (k) => 440 * 2 ** ((appKeys[k].midi + off - 69) / 12);
+      for (const a of rsAttacks(y)) {
+        if (!T.length || Math.min(...T.map((q) => Math.abs(q - a))) <= 0.060) continue;
+        let bi = -1; for (let k = 0; k < T.length; k++) if (T[k] < a) bi = k;
+        if (bi < 0 || !(a - T[bi] >= 0.075 && a - T[bi] <= 0.6)) continue;
+        const K = N[bi].n[1], Bf = susFrame(y, a - 0.050), Af = susFrame(y, a + 0.025); if (!Bf || !Af) continue;
+        const rise = (k) => { const f = hzOf(k), la = susLevels(Af, f), lb = susLevels(Bf, f); return medianOf(la.map((v, q) => v - lb[q])); };
+        const rk = rise(K); let second = -99;
+        for (const q of keys) { const d = (((appKeys[q].midi - appKeys[K].midi + 6) % 12) + 12) % 12 - 6; if (Math.abs(d) < 0.3) continue; second = Math.max(second, rise(q)); }
+        if (rk > 8 && rk - second >= 8) restrike5At.push([Math.round(a * 1000) / 1000, K, Math.round(rk * 10) / 10, Math.round(second * 10) / 10]);
+      }
+    }
   }
-  return { switches: SWITCHES, restrike3, restrike3At, restrikeAfter: restrike3At.map(([a, key]) => ({ t: Math.round((a - Math.round((first + rebase) * 1000) / 1000) * 1000) / 1000, key })), melRenamed, melAfter, attack2, w2Renamed,   // the analyzer's switches, for the upload's log
+  return { switches: SWITCHES, restrike3, restrike3At, restrike5At, restrikeAfter: [...restrike3At, ...restrike5At].map(([a, key]) => ({ t: Math.round((a - Math.round((first + rebase) * 1000) / 1000) * 1000) / 1000, key })), melRenamed, melAfter, attack2, w2Renamed,   // the analyzer's switches, for the upload's log
     notes, levels, start: Math.round((first + rebase) * 1000) / 1000, offset: off, maqam: `${win.fam} on ${SOLFA[win.tonic]}`, shift, keyQuick: T.quick, keyWritten,
     maqamFamily: win.fam, tonic: SOLFA[win.tonic], fits: fits.slice(0, 4).map((f) => [`${f.fam} on ${SOLFA[f.tonic]}`, +f.cost.toFixed(3)]),
     votes: names.map((n) => n.who), crepeFrames: ccache.size, picks: ts.length, merged, dropped: ts.length - D.length, droppedAt, lifted, touches, lowAdded, added, addedFC3, earTrem: EAR_TREM, suggestions: [...earAdd.map((c) => ({ kind: 'ADD', ...c })), ...earRename.map((c) => ({ kind: 'RENAME', ...c })), ...(EAR_REMOVE ? notes.slice(1).filter((n) => n[3] === 'g').map((n) => ({ kind: 'REMOVE', t: n[0], key: n[1], source: 'LISTEN-ONLY' })) : [])].sort((a, b) => a.t - b.t), restruck, quiet, tremolo, byNeighbours, bassBalance: Math.round(bass * 10) / 10, confirmed, lowHeardOnly: low, witnesses: W, end: notes[notes.length - 1][0] + 1,
@@ -1683,4 +1716,4 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
 // For the exam's prints only (tools/lab/exam/prints.mjs): the analyzer's own measures, unchanged, reachable from a tool.
 export const _debug = { WAudio, sieve, DETECTORS, FPS, SR, m2hz, clickDb, bassBalance, rise3 };
 // every switch and knob above, for the upload's log (js/my-songs.js, the owner's "all upload logs")
-export const SWITCHES = { P2_ON, P2_GAP, P2_LOUDER, P2_CLICK, P2_QUIET, F1_ON, F1_CLICK, OCT3_LIFT, OCT3_NEIGHBOURS, BASS_CUT, OCT4_BAR, RESTRIKE_ON, RS_WINDOW, RS_RING, EAR_RENAME, READER_RENAME, WITNESS_RENAME, W2_RENAME, W2_GUARD, W2_CAND, KEY_ON, KEY_SHARE, LOW_ON, LOW2_ON, V1R2_ON, V1R3_CLICK, FC3_ON, FC3_NEAR, FC3_BAR, EAR_ADD, EAR_POOL, POOL_SIEVE, POOL_V1R2, EAR_S1, S1_NEAR, EAR_REMOVE, MISS_ON, MISS_NEAR, MISS_GAP_LO, MISS_GAP_HI, MISS_SPAN, MISS_CLEAR, QUIET_ON, QUIET_DB, TREM_SPAN, TREM_STRENGTH, TREM_WINDOWS, TREM_RUNS, TREM_RUN_GAP, TREM_RUN_STRENGTH, TREM_SOS, TREM_SG, TREM_COUNT, TREM_RUNS3, TREM_STROKES, TREM_BEATFILL, TREM_MIN, ATTACK2, EAR_TREM, LEVEL_SOS, TREM_ONE, TREM_RECOUNT, TREM_GRID, TREM_SPLIT, A2_LOUD, MEL_RENAME, MEL_AFTER, RESTRIKE3 };
+export const SWITCHES = { P2_ON, P2_GAP, P2_LOUDER, P2_CLICK, P2_QUIET, F1_ON, F1_CLICK, OCT3_LIFT, OCT3_NEIGHBOURS, BASS_CUT, OCT4_BAR, RESTRIKE_ON, RS_WINDOW, RS_RING, EAR_RENAME, READER_RENAME, WITNESS_RENAME, W2_RENAME, W2_GUARD, W2_CAND, KEY_ON, KEY_SHARE, LOW_ON, LOW2_ON, V1R2_ON, V1R3_CLICK, FC3_ON, FC3_NEAR, FC3_BAR, EAR_ADD, EAR_POOL, POOL_SIEVE, POOL_V1R2, EAR_S1, S1_NEAR, EAR_REMOVE, MISS_ON, MISS_NEAR, MISS_GAP_LO, MISS_GAP_HI, MISS_SPAN, MISS_CLEAR, QUIET_ON, QUIET_DB, TREM_SPAN, TREM_STRENGTH, TREM_WINDOWS, TREM_RUNS, TREM_RUN_GAP, TREM_RUN_STRENGTH, TREM_SOS, TREM_SG, TREM_COUNT, TREM_RUNS3, TREM_STROKES, TREM_BEATFILL, TREM_MIN, ATTACK2, EAR_TREM, LEVEL_SOS, TREM_ONE, TREM_RECOUNT, TREM_GRID, TREM_SPLIT, A2_LOUD, MEL_RENAME, MEL_AFTER, RESTRIKE3, RESTRIKE5 };

@@ -7,6 +7,19 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-05 [claude] Build 2026-12-05.73: RESTRIKE5 form 3, re-strikes by the sustain rise (after The Ear)
+- The second builder's RESTRIKE5 FORM 3 (tools/lab/proof/last_rules.py rule_R5 with R5_MIN = R5_M = 8, sustain.py rise())
+  ported line for line into `js/upload-analyze.js` (the RESTRIKE3 post-read; susFrame / susLevels): a stroke attack
+  (rsAttacks) with no written note within 60 ms, 0.075-0.6 s after a written note of key K, is written as K when K's
+  SUSTAIN RISE (partials 1-8 under 5 kHz, the peak of a +-0.3 half-step band, 45 ms Hann frames zero-padded to 8192, 25-70
+  ms after against 50-5 ms before, the median over the partials) is over 8 dB and 8 dB clear of every written key of
+  another pitch class. Found on the analyzer's own notes, written after The Ear Pass with RESTRIKE3's (r.restrikeAfter).
+- Checked (the lead's quick check, about 5 minutes): truth_score.py (the charts plus the owner's confirmed note) after The
+  Ear Pass: Player 1 191 -> 192 of 204 (19.993 fa, rise 11.9, clear 11.5), Player 2 102 (0 made), the take 190 -> 192
+  (19.983 fa 12.1 / 10.4, 33.432 si 13.4 / 9.8); right +3, added +0; the same adds, rise and clearance, as the second
+  builder's own code; hiss-white and ring-c-wobble 0 made. Practice, offline PASS. Not on his phone. The long controls
+  (plants, bank, made files, tremolo exam) are the tester's, once per round.
+
 ## 2026-12-04 [claude] Build 2026-12-04.72: RESTRIKE3, re-strikes of a string still ringing (after The Ear)
 - The owner: "i need a fix for the re strikes of the string still ringing". The second builder's RESTRIKE3 FORM 2 ported
   line for line into `js/upload-analyze.js` (end of analyze; rsAttacks = train_fill.py attacks(), rsBreak = restrike2.py
