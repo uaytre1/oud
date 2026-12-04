@@ -7,6 +7,22 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-05 [claude] Build 2026-12-05.75: MISS2 form 4, missed strokes found, named and gated (after The Ear)
+- The lead's join, developed form by form under the new ideas standard (`docs/memory/core/ideas-standard.md`, added here):
+  FIND generously (a stroke attack, or a moment ONE onset detector marks, with no written note within 45 ms), NAME (the
+  scale key whose partials sustain most, 8 dB clear of every other pitch class, RESTRIKE5's measure over the whole maqam
+  scale; else pyin's key on the scale), GATE (a double: the same key within 0.12 s or the same pitch class within 75 ms,
+  also against its own adds; the same stroke under a neighbour's name: within 60 ms of a written note and 2 half steps or
+  less from it; under the tune: PYIN_OWN's range gate; the ringing note's neighbour: A2_RING's gate; A2_LOUD). Written
+  after The Ear Pass (`r.restrikeAfter`, skipped where a note lies within 45 ms: `js/ear.js` applyRestrikeAfter `win`).
+- Forms: 1 found Player 1 +2 but added +3 / ring-c-wobble +18 (repeats 30-50 ms apart, low names, the ringing note pumped);
+  2 joined three gates (all guards pass, plants +0); 3 (the veto as a double, the writer at 45 ms) plants +1 but Player 1
+  added +3 (the same stroke under a neighbour's name, 45-60 ms off); 4 joined that gate. Each form's cause is in the ideas
+  ledger.
+- Checked (the lead's quick check against .74, both sides with melAfter and restrikeAfter applied): the 3 shadow plant
+  clips right 8 -> 9 (missed 19 -> 16); Player 1 right 188 -> 190, added 12 -> 13; Player 2 102, added 2 -> 3; hiss-white
+  and ring-c-wobble unchanged. Practice, offline PASS. Not on his phone.
+
 ## 2026-12-05 [claude] Build 2026-12-05.74: PYIN_OWN, right notes no longer left heard-only when the sieve misnames
 - The second builder's named cause: on phone and teacher recordings the SIEVE witness names the written key at only 21-31
   in 100 (78-93 on the charts), and in witnesses() the rise is measured at the sieve's key, so one wrong sieve name fails

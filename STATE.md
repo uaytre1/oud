@@ -4,7 +4,12 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-05.74 (committed, not pushed; live is .73; .57 KEYS_HIGH waits apart)
+## Current Build 2026-12-05.75 (committed, not pushed; live is .74; .57 KEYS_HIGH waits apart)
+- **.75 (missed strokes found and named, MISS2 form 4)**: a stroke attack or a moment one onset detector marks, with no
+  note within 45 ms, is named by the scale key whose partials sustain most (8 dB clear) or else pyin, and kept only past
+  five gates (not a double, not the same stroke under a neighbour's name, not under the tune, not the ringing note's
+  neighbour, loud as a stroke); written after The Ear Pass. Player 1 188 -> 190 (added +1), Player 2 102 (added +1), the
+  shadow plants 8 -> 9; hiss and the ring file unchanged. The ideas standard is in docs/memory/core/ideas-standard.md.
 - **.74 (fewer right notes left heard-only)**: the second builder's PYIN_OWN (`PYIN_OWN`): on phone and teacher recordings
   the sieve witness often names another key, and the rise is measured at the sieve's key, so right notes stayed heard-only.
   A heard-only note becomes main when pyin names its key, its own key's sustain rise is 5 dB or more, it is not under the

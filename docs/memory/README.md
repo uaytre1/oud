@@ -31,6 +31,7 @@ Topics are organized into four folders so agents read only what applies to the c
 | `docs/memory/core/owner.md` | How the owner works, what he asked for, his verdicts | writing UI text, choosing priorities |
 | `docs/memory/core/architecture.md` | Code map, data flow, screens, take format | touching code |
 | `docs/memory/core/decisions.md` | Settled questions and rejected options, dated | before proposing or re-investigating |
+| `docs/memory/core/ideas-standard.md` | **Develop and join, do not ditch**: a failed line stops a build, not an idea; the ledger entry every fail gets | when a fix fails its line, before dropping any idea |
 
 ## 2. Songs & Audio (`docs/memory/songs-and-audio/`)
 | File | Holds | Open it when |
