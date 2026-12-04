@@ -210,7 +210,9 @@ const EAR_ADD = true;
 // candidate (FC3's or V1R2's) is offered to The Ear Pass only if its own sieve witness names its key or an octave of it
 // (|midi(sieve) - midi(key)| mod 12 within 0.26). MISS's candidates are offered as before.
 // POOL_V1R2 = false (second builder (k), 2026-12-04): V1R2's clickless picks are not offered (as live): FC3's only.
-const EAR_POOL = true, POOL_SIEVE = true, POOL_V1R2 = false;
+// EAR_S1 (second builder, 2026-12-04, (l)): S1's soft-pluck candidates (one detector within S1_NEAR under its bar) join the
+// pool behind rule A, a click at F1_CLICK or over; where two sources name one moment within 35 ms differently, both go.
+const EAR_POOL = true, POOL_SIEVE = true, POOL_V1R2 = false, EAR_S1 = true, S1_NEAR = 0.20;
 const sieveNames = (w, key, appKeys) => !!(w && w.sieve && appKeys[w.sieve] && appKeys[key]) && (() => { const d = Math.abs(appKeys[w.sieve].midi - appKeys[key].midi) % 12; return d <= 0.26 || d >= 12 - 0.26; })();
 // (.53's note: (lead, 2026-12-03): The Ear's own exam (373 suggestions with known truth on Player 1) showed it accepts some wrong suggestions when it is offered many; the pool offers many on phone videos, where nothing can check it. MISS's candidates and the renames stay (0 wrong on both charts).
 // THE EAR PASS, REMOVE, switch EAR_REMOVE (2026-12-02, the owner: "... and extra notes"; the second builder's REMOVE use):
@@ -336,7 +338,7 @@ function c3At(yb, t, sr = SR) {   // C3, dB (proof/wrong-notes/c2/c3.py, ported 
   }
   return best;
 }
-function nearPicks(env, near = FC3_NEAR, needOver = true) {   // moments with one detector over its bar and a second within FC3_NEAR under it (count K's candidates)
+function nearPicks(env, near = FC3_NEAR, needOver = true, minDet = 2) {   // moments with one detector over its bar and a second within FC3_NEAR under it (count K's candidates)
   const ev = [];
   DETECTORS.forEach(([k, d, lat], di) => {
     const e = env[k], p = percentile(e, 99) + 1e-9, x = Float64Array.from(e, (v) => v / p), N = x.length, cs = new Float64Array(N + 1);
@@ -357,7 +359,7 @@ function nearPicks(env, near = FC3_NEAR, needOver = true) {   // moments with on
       if (used[j]) continue;
       const [t2, k2, m2] = ev[j]; if (!best.has(k2) || m2 > best.get(k2)[0]) best.set(k2, [m2, j, t2]);
     }
-    if (best.size < 2) continue;
+    if (best.size < minDet) continue;
     const ms = [...best.values()].map((v) => v[0]).sort((u, v) => v - u);
     if (needOver && ms[0] < 0) continue;
     for (const v of best.values()) used[v[1]] = true;
@@ -1151,7 +1153,8 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
   if ((FC3_ON || MISS_ON || (EAR_ADD && EAR_POOL)) && notes.length) {
     const base = first + rebase, last = at[at.length - 1];
     const fc3set = FC3_ON || (EAR_ADD && EAR_POOL) ? nearPicks(env) : [], missSet = MISS_ON ? nearPicks(env, MISS_NEAR, false) : [];
-    const ex2 = (FC3_ON ? fc3set : [...fc3set, ...missSet.filter((e) => !fc3set.some((q) => Math.abs(q - e) < 0.035))].sort((u, v) => u - v)).filter((e) => e >= base && e <= last + 1 && !ts0.some((q) => Math.abs(q - e) < 0.035) && !at.some((q) => Math.abs(q - e) < 0.035));
+    const s1set = EAR_ADD && EAR_POOL && EAR_S1 ? nearPicks(env, S1_NEAR, false, 1).filter((e) => !fc3set.some((q) => Math.abs(q - e) < 0.035) && !missSet.some((q) => Math.abs(q - e) < 0.035)) : [];
+    const ex2 = (FC3_ON ? fc3set : [...fc3set, ...missSet.filter((e) => !fc3set.some((q) => Math.abs(q - e) < 0.035)), ...s1set].sort((u, v) => u - v)).filter((e) => e >= base && e <= last + 1 && !ts0.some((q) => Math.abs(q - e) < 0.035) && !at.some((q) => Math.abs(q - e) < 0.035));
     if (ex2.length) {
       const yb = sosfilt(FC3_SOS, y);
       const fast = (e) => {   // MISS: inside fast playing, and not a double of a written note
@@ -1160,7 +1163,8 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
         for (const q of at) if (q !== p && Math.abs(q - e) <= MISS_SPAN) other = true;
         return e - p >= MISS_GAP_LO && e - p <= MISS_GAP_HI && other && !at.some((q) => Math.abs(q - e) < MISS_CLEAR);
       };
-      const keep = ex2.filter((e) => (FC3_ON || fc3set.includes(e) || fast(e)) && c3At(yb, e) >= FC3_BAR);
+      const isS1 = (e) => s1set.includes(e);
+      const keep = ex2.filter((e) => isS1(e) ? (clickDb(y, e) ?? -99) >= F1_CLICK : (FC3_ON || fc3set.includes(e) || fast(e)) && c3At(yb, e) >= FC3_BAR);
       if (keep.length) {
         const comb = [...new Set([...ts0, ...at, ...keep])].sort((u, v) => u - v), S2 = templateScores(y, comb, km, off), wp2 = windowPitch(track, comb);
         let cand = keep.map((e) => { const nm = nameAt(comb, S2, wp2, comb.indexOf(e)); return { t: e, key: keyOf(nm.midi) }; }).filter((c) => c.key);
@@ -1188,7 +1192,7 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
             let p = k - 1; while (p >= 0 && notes[p][3] === 'g') p--;
             const flag = ok && p >= 0 && notes[p][1] === key ? 'r' : ok ? '' : 'g', ln = k > 0 ? notes[k - 1][2] : notes[0][2], tt = Math.round((d.t - base) * 1000) / 1000;
             const lv = Math.round(10 * Math.max(-12, Math.min(8, levelAfter(y, d.t, m2hz(appKeys[key].midi + off)) - midLive))) / 10;
-            if (EAR_ADD && (!FC3_ON || EAR_POOL)) { const fc3 = fc3set.some((q) => Math.abs(q - d.t) < 0.001); if (fc3 && POOL_SIEVE && !sieveNames(w, key, appKeys)) return; earAdd.push({ source: fc3 ? 'FC3' : 'MISS', t: tt, abs: d.t, note: flag ? [tt, key, ln, flag] : [tt, key, ln], level: lv }); return; }   // for the page's ear
+            if (EAR_ADD && (!FC3_ON || EAR_POOL)) { const fc3 = fc3set.some((q) => Math.abs(q - d.t) < 0.001), s1 = s1set.some((q) => Math.abs(q - d.t) < 0.001); if ((fc3 || s1) && POOL_SIEVE && !sieveNames(w, key, appKeys)) return; earAdd.push({ source: fc3 ? 'FC3' : s1 ? 'S1' : 'MISS', t: tt, abs: d.t, note: flag ? [tt, key, ln, flag] : [tt, key, ln], level: lv }); return; }   // for the page's ear
             notes.splice(k, 0, flag ? [tt, key, ln, flag] : [tt, key, ln]); at.splice(k, 0, d.t); W.splice(k, 0, w); levels.splice(k, 0, lv); addedFC3++;
           });
         }
@@ -1242,7 +1246,9 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
   }
   if (TREM_MIN) for (let i = tremolo.length - 1; i >= 0; i--) { const sp = tremolo[i]; if (!((sp.count ?? 0) >= 4 && sp.t1 - sp.t0 >= 0.3)) tremolo.splice(i, 1); }
   for (const c of earAdd) { const t = Math.round((c.abs - (first + rebase)) * 1000) / 1000; c.t = t; c.note[0] = t; delete c.abs; }   // song time after every move of the start
-  earAdd.sort((a, b) => a.t - b.t); for (let i = earAdd.length - 1; i > 0; i--) if (earAdd[i].t - earAdd[i - 1].t < 0.035) earAdd.splice(i, 1);   // one candidate per stroke (FC3's and V1R2's can find the same)
+  earAdd.sort((a, b) => a.t - b.t);
+  if (EAR_S1) { const clash = new Set(); earAdd.forEach((c, i) => earAdd.forEach((o, j) => { if (j !== i && Math.abs(o.t - c.t) < 0.035 && o.note[1] !== c.note[1]) clash.add(i); })); for (let i = earAdd.length - 1; i >= 0; i--) if (clash.has(i)) earAdd.splice(i, 1); }   // EAR_S1: two sources naming one moment differently: both dropped
+  for (let i = earAdd.length - 1; i > 0; i--) if (earAdd[i].t - earAdd[i - 1].t < 0.035) earAdd.splice(i, 1);   // one candidate per stroke (FC3's and V1R2's can find the same)
   // THE SUGGESTER, RENAME from the readers (2026-12-02, the second builder's RENAME pass on both charts, 0 wrong renames):
   // a written note whose sieve or pyin names another key 0.3-2.3 half steps away is proposed under that other name
   const readerRenames = [];
@@ -1287,4 +1293,4 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
 // For the exam's prints only (tools/lab/exam/prints.mjs): the analyzer's own measures, unchanged, reachable from a tool.
 export const _debug = { WAudio, sieve, DETECTORS, FPS, SR, m2hz, clickDb, bassBalance, rise3 };
 // every switch and knob above, for the upload's log (js/my-songs.js, the owner's "all upload logs")
-export const SWITCHES = { P2_ON, P2_GAP, P2_LOUDER, P2_CLICK, P2_QUIET, F1_ON, F1_CLICK, OCT3_LIFT, OCT3_NEIGHBOURS, BASS_CUT, OCT4_BAR, RESTRIKE_ON, RS_WINDOW, RS_RING, EAR_RENAME, READER_RENAME, WITNESS_RENAME, W2_RENAME, W2_GUARD, KEY_ON, KEY_SHARE, LOW_ON, LOW2_ON, V1R2_ON, V1R3_CLICK, FC3_ON, FC3_NEAR, FC3_BAR, EAR_ADD, EAR_POOL, POOL_SIEVE, POOL_V1R2, EAR_REMOVE, MISS_ON, MISS_NEAR, MISS_GAP_LO, MISS_GAP_HI, MISS_SPAN, MISS_CLEAR, QUIET_ON, QUIET_DB, TREM_SPAN, TREM_STRENGTH, TREM_WINDOWS, TREM_RUNS, TREM_RUN_GAP, TREM_RUN_STRENGTH, TREM_SOS, TREM_SG, TREM_COUNT, TREM_RUNS3, TREM_STROKES, TREM_BEATFILL, TREM_MIN, EAR_TREM, LEVEL_SOS };
+export const SWITCHES = { P2_ON, P2_GAP, P2_LOUDER, P2_CLICK, P2_QUIET, F1_ON, F1_CLICK, OCT3_LIFT, OCT3_NEIGHBOURS, BASS_CUT, OCT4_BAR, RESTRIKE_ON, RS_WINDOW, RS_RING, EAR_RENAME, READER_RENAME, WITNESS_RENAME, W2_RENAME, W2_GUARD, KEY_ON, KEY_SHARE, LOW_ON, LOW2_ON, V1R2_ON, V1R3_CLICK, FC3_ON, FC3_NEAR, FC3_BAR, EAR_ADD, EAR_POOL, POOL_SIEVE, POOL_V1R2, EAR_S1, S1_NEAR, EAR_REMOVE, MISS_ON, MISS_NEAR, MISS_GAP_LO, MISS_GAP_HI, MISS_SPAN, MISS_CLEAR, QUIET_ON, QUIET_DB, TREM_SPAN, TREM_STRENGTH, TREM_WINDOWS, TREM_RUNS, TREM_RUN_GAP, TREM_RUN_STRENGTH, TREM_SOS, TREM_SG, TREM_COUNT, TREM_RUNS3, TREM_STROKES, TREM_BEATFILL, TREM_MIN, EAR_TREM, LEVEL_SOS };

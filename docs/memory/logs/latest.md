@@ -7,6 +7,14 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-04 [claude] Build 2026-12-04.62: EAR_S1, soft plucks into the pool behind rule A
+- The second builder's line (l), passed with the Ear pass in the loop; its exact diff applied to `js/upload-analyze.js`
+  (Suggester section): nearPicks(env, near, needOver, minDet), S1's set (one detector within 0.20 s under its bar, not
+  already FC3's or MISS's), kept only with a click at F1_CLICK or more and behind rule A; two sources naming one moment
+  within 35 ms differently: both dropped.
+- Quick check (fresh readings, `ear_check.cjs`): the five clean files 0 offered, 0 kept; Player 1 189, added 11; Player 2
+  102, added 2. Offered ADD on the three videos 15 + 29 + 23 (S1 6 + 11 + 10). Practice and offline PASS.
+
 ## 2026-12-04 [claude] Build 2026-12-04.61: the upload's progress, one smooth bar to 100 (PROG_SMOOTH)
 - Owner: "it goes from 0 to 99%, and it gets stuck to 99% ... I want it to go smoothly from 0 to 100%, so that people
   can know how fast it's loading". `js/my-songs.js` (upload screen): steps reading 3-45, then The Ear Pass and the
