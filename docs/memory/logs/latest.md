@@ -7,6 +7,15 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-04 [claude] Build 2026-12-04.68: the upload's bar without jumps (PROG_EVEN)
+- Lead (round 2): the jump left in the progress bar (78 -> 96 when a step ends early). Causes: a step started at its planned
+  share whatever the bar showed; and coarse progress reports (the reading moved 7-8 points at once). `js/my-songs.js`
+  (upload screen): a step starts from where the bar is (its share runs from there), the bar rises at most 8 points a
+  second, and each upload starts from fresh shares.
+- Tested: `tools/lab/upload_progress_test.cjs` with a new line (never more than 5 points between two looks): largest 4;
+  never backwards; longest standstill 2.0 s; 0 s at 99+ before done; steps named; cancel works; no page errors. Practice
+  PASS, upload pilot PASS, offline PASS. Not on his phone.
+
 ## 2026-12-04 [claude] Build 2026-12-04.67: TREM_ONE, a tremolo is one long note (TREM_GRID, TREM_RECOUNT)
 - The lead's fix after the tremolo exam (live 13 of 30, then 16 of 34), built with the second builder's measured rules over
   the night: `js/upload-analyze.js` (tremolo section). Spans are found as a GRID TRAIN of stroke attacks (`strokeAttacks`, the

@@ -27,6 +27,8 @@ let fails = 0; const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL '
   check(V.every((x, i) => !i || x.v >= V[i - 1].v), 'never backwards');
   let still = 0, worst = 0; for (let i = 1; i < V.length; i++) { if (V[i].v === V[i - 1].v) { still += V[i].t - V[i - 1].t; worst = Math.max(worst, still); } else still = 0; }
   check(worst <= 3.01, `never the same number more than 3 s (longest ${worst.toFixed(1)} s)`);
+  let jump = 0; for (let i = 1; i < V.length; i++) jump = Math.max(jump, V[i].v - V[i - 1].v);
+  check(jump <= 5, `never more than 5 points between two looks (largest ${jump})`);
   const hi = V.filter((x) => x.v >= 99), at99 = hi.length ? end.t - hi[0].t : 0;
   check(at99 < 2, `under 2 s at 99 or above before done (${at99.toFixed(1)} s)`);
   console.log('     steps shown: ' + names.join(' -> ') + '; numbers: ' + V.filter((x, i) => !i || x.v !== V[i - 1].v).map((x) => x.v).join(' '));

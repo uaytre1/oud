@@ -203,20 +203,27 @@ export function createUpload({ $, el, go, toast, awake, onSaved, NOTES, build = 
   // time it usually takes (reading 3-45; then The Ear Pass and the tremolo choice share 45-96 by their usual times, only
   // the ones that run; saving 96-98; 100 only when saved), moving inside a step by its own progress, never back, and a
   // half-second clock that moves it 1 when it has stood 2.5 s (up to 98), the step named in plain words under it.
-  const PROG_SMOOTH = true;
-  const STEP = { open: [0, 0.03, 'Opening the recording'], read: [0.03, 0.45, 'Listening to the pitch'], ear: [0.45, 0.68, 'Checking the notes by ear'],
+  const PROG_SMOOTH = true, PROG_EVEN = true;
+  const STEP0 = { open: [0, 0.03, 'Opening the recording'], read: [0.03, 0.45, 'Listening to the pitch'], ear: [0.45, 0.68, 'Checking the notes by ear'],
     trem: [0.68, 0.96, 'Shaping the tremolos'], save: [0.96, 0.98, 'Saving'] };
+  const STEP = {};   // this upload's shares (STEP0 copied at each start; a step may start lower, PROG_EVEN)
   const OLD = { open: [0.01, 0.01], read: [0.02, 0.98], ear: [0.985, 0.989], trem: [0.989, 0.989], save: [0.99, 0.99] };
   const plan = (ear, trem) => {   // the steps that will run share 45-96 by their usual times (the logs: ear pass 1, tremolos 1.3)
     const w = (ear ? 1 : 0) + (trem ? 1.3 : 0); if (!w) return;
     let a = 0.45; if (ear) { STEP.ear = [a, a + 0.51 / w, STEP.ear[2]]; a = STEP.ear[1]; } if (trem) STEP.trem = [a, 0.96, STEP.trem[2]];
   };
   const goP = (k, f, words) => {
-    if (job && job.stepK !== k) { job.stepK = k; job.stepAt = Date.now(); }
+    if (job && job.stepK !== k) {
+      job.stepK = k; job.stepAt = Date.now();
+      // PROG_EVEN (2026-12-04): a step starts from where the bar is, not from its planned share (a step that ended early made
+      // the bar jump to the next share: 78 -> 96 at "Saving")
+      if (PROG_EVEN && STEP[k] && (job.f || 0) < STEP[k][0] && (job.f || 0) < STEP[k][1]) STEP[k] = [job.f || 0, STEP[k][1], STEP[k][2]];
+    }
     const [a, b] = PROG_SMOOTH ? STEP[k] : OLD[k], x = Math.max(0, Math.min(1, f || 0));
     setP(a + (b - a) * x, PROG_SMOOTH ? STEP[k][2] : words || STEP[k][2]);
   };
-  const setP = (f, words) => { if (!job) return; if (PROG_SMOOTH) { f = Math.max(job.f || 0, f); if (Math.round(f * 100) !== Math.round((job.f || 0) * 100)) job.changed = Date.now(); } job.f = f; job.words = words; if (!view().hidden) { const p = $('#upBody .up-pct'), b = $('#upBody .up-bar i'), w = $('#upBody .up-step'); if (p) { p.textContent = `${Math.min(99, Math.round(f * 100))}%`; b.style.width = `${Math.round(f * 100)}%`; w.textContent = words; } else render(); } };
+  const setP = (f, words) => { if (!job) return; if (PROG_SMOOTH) { f = Math.max(job.f || 0, f);
+    if (PROG_EVEN) { const now = Date.now(), dt = Math.max(0.05, (now - (job.setAt || now)) / 1000); job.setAt = now; f = Math.min(f, (job.f || 0) + 0.08 * dt); }   /* PROG_EVEN: at most 8 points a second, so never more than 5 between two looks */ if (Math.round(f * 100) !== Math.round((job.f || 0) * 100)) job.changed = Date.now(); } job.f = f; job.words = words; if (!view().hidden) { const p = $('#upBody .up-pct'), b = $('#upBody .up-bar i'), w = $('#upBody .up-step'); if (p) { p.textContent = `${Math.min(99, Math.round(f * 100))}%`; b.style.width = `${Math.round(f * 100)}%`; w.textContent = words; } else render(); } };
   // again: an upload already saved (READ_AGAIN, 2026-12-04, the lead: an old upload "gets the live fixes and a log"):
   // its saved recording is read by today's app; the song keeps its id, name and recording, its notes are replaced
   async function start(file, again = null) {
@@ -243,6 +250,7 @@ export function createUpload({ $, el, go, toast, awake, onSaved, NOTES, build = 
       const rate = ab.sampleRate;
       ab = null;
       if (duration < 2) throw new Error('This recording is too short. Choose one of at least a few seconds.');
+      for (const k in STEP0) STEP[k] = STEP0[k].slice();
       goP('open', 0.5);
       if (PROG_SMOOTH) {   // the clock: never still more than 3 s, never past 98 before the song is saved
         me.changed = Date.now();

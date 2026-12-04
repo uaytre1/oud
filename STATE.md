@@ -4,7 +4,9 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-04.67 (committed, not pushed; live is .66; .57 KEYS_HIGH waits apart)
+## Current Build 2026-12-04.68 (committed, not pushed; live is .67; .57 KEYS_HIGH waits apart)
+- **.68 (the upload's bar without jumps)**: a step starts from where the bar is, and the bar rises at most 8 points a second
+  (`PROG_EVEN`, `js/my-songs.js`): in the pilot upload no step larger than 4 points between two looks (was 78 -> 96).
 - **.67 (TREM_ONE: a tremolo is one long note)**: tremolos are found as a grid train of strokes (the period most strokes sit
   on, taken from the whole train), named once, their octave from the melody; spans only, written notes untouched
   (`TREM_ONE`, `TREM_GRID`, `TREM_RECOUNT`). The tremolo exam, octave-free: dev 16 -> 24 of 34, sealed 16 -> 18.
