@@ -7,6 +7,14 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-04 [claude] Build 2026-12-04.60: the FC3 pool back behind rule A (EAR_POOL, POOL_SIEVE, POOL_V1R2 = false)
+- The second builder's line (k), passed with the Ear pass in the loop: FC3's candidates only, each offered only if its
+  own sieve witness names its key or an octave (within 0.26 half step, mod 12); V1R2's clickless picks stay out.
+  `js/upload-analyze.js` (Suggester section).
+- Quick check (fresh readings, `ear_check.cjs`): the five clean files 0 offered, 0 kept; Player 1 189, added 11; Player 2
+  102, added 2; video 12 keeps 10.84 re, 14.74 si; black and white 14.90 sol, 20.74 laL, 40.46 laL (+ MISS 32.15 miN);
+  Arabic 29.40 si, 33.18 la, 38.34 sol. Offered ADD on the three videos 9 + 20 + 12. Practice and offline PASS.
+
 ## 2026-12-04 [claude] Build 2026-12-04.59: W2_RENAME + W2_GUARD (the second builder's rule W2 and its guard)
 - `js/upload-analyze.js` (Suggester section): where a written note's sieve and pyin witnesses name the same other key
   more than 0.3 and at most 2.3 half steps away, that key is written before The Ear Pass; no Ear Pass rename is proposed

@@ -5,6 +5,8 @@ One page to follow the team. Agents update it after every step, and remove what 
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
 ## Tonight (2026-12-02)
+- **More missed fast notes found, safely** (build .60, waiting for the lead): on the phone videos the ear kept 2, 3 and
+  3 more notes; nothing added on the clean files or the charts.
 - **One more right note on Player 2** (build .59, waiting for the lead): a note both pitch readers name the same way is
   written that way; charts 290 -> 291 of 308.
 - **Fewer false tremolos** (build .58, waiting for the lead): two or three quick notes are no longer called a tremolo;

@@ -205,7 +205,14 @@ const EAR_ADD = true;
 // FC3_BAR: it found video 12's six right additions), beside MISS's. EAR_POOL = false: MISS's only, as before.
 // ON since build 2026-12-02.52 (the second builder's PASS line for the pooled ADD; Player 1 by the chart 185 -> 189, no
 // note added wrongly; Player 2 101 -> 101)
-const EAR_POOL = false;   // OFF since .53 (lead, 2026-12-03): The Ear's own exam (373 suggestions with known truth on Player 1) showed it accepts some wrong suggestions when it is offered many; the pool offers many on phone videos, where nothing can check it. MISS's candidates and the renames stay (0 wrong on both charts).
+// OFF in .53 (lead, 2026-12-03): The Ear accepted some wrong suggestions when offered many.
+// ON again since 2026-12-04 behind POOL_SIEVE (the second builder's rule A, wrong accepted 0 on both charts): a pooled
+// candidate (FC3's or V1R2's) is offered to The Ear Pass only if its own sieve witness names its key or an octave of it
+// (|midi(sieve) - midi(key)| mod 12 within 0.26). MISS's candidates are offered as before.
+// POOL_V1R2 = false (second builder (k), 2026-12-04): V1R2's clickless picks are not offered (as live): FC3's only.
+const EAR_POOL = true, POOL_SIEVE = true, POOL_V1R2 = false;
+const sieveNames = (w, key, appKeys) => !!(w && w.sieve && appKeys[w.sieve] && appKeys[key]) && (() => { const d = Math.abs(appKeys[w.sieve].midi - appKeys[key].midi) % 12; return d <= 0.26 || d >= 12 - 0.26; })();
+// (.53's note: (lead, 2026-12-03): The Ear's own exam (373 suggestions with known truth on Player 1) showed it accepts some wrong suggestions when it is offered many; the pool offers many on phone videos, where nothing can check it. MISS's candidates and the renames stay (0 wrong on both charts).
 // THE EAR PASS, REMOVE, switch EAR_REMOVE (2026-12-02, the owner: "... and extra notes"; the second builder's REMOVE use):
 // every listen-only ('g') note but the song's first goes out as an `earRemove` candidate, and the page takes it out only
 // if The Ear's 2 seconds around it rise without it. EAR_REMOVE = false: none.
@@ -1088,7 +1095,7 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
           const flag = ok && p >= 0 && notes[p][1] === key ? 'r' : ok ? '' : 'g', ln = k > 0 ? notes[k - 1][2] : notes[0][2], tt = Math.round((d.t - base) * 1000) / 1000;
           const lv = Math.round(10 * Math.max(-12, Math.min(8, levelAfter(y, d.t, m2hz(appKeys[key].midi + off)) - midLive))) / 10;
           if ((clickDb(y, Math.round(base * 1000) / 1000 + tt) ?? -99) < V1R3_CLICK) {   // V1R3: a pick's click, or nothing is added
-            if (EAR_ADD && EAR_POOL) earAdd.push({ source: 'V1R2', t: tt, abs: d.t, note: flag ? [tt, key, ln, flag] : [tt, key, ln], level: lv });   // EAR_POOL: The Ear decides
+            if (EAR_ADD && EAR_POOL && POOL_V1R2 && (!POOL_SIEVE || sieveNames(w, key, appKeys))) earAdd.push({ source: 'V1R2', t: tt, abs: d.t, note: flag ? [tt, key, ln, flag] : [tt, key, ln], level: lv });   // EAR_POOL: The Ear decides
             return;
           }
           notes.splice(k, 0, flag ? [tt, key, ln, flag] : [tt, key, ln]); at.splice(k, 0, d.t); W.splice(k, 0, w); levels.splice(k, 0, lv); added++;
@@ -1181,7 +1188,7 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
             let p = k - 1; while (p >= 0 && notes[p][3] === 'g') p--;
             const flag = ok && p >= 0 && notes[p][1] === key ? 'r' : ok ? '' : 'g', ln = k > 0 ? notes[k - 1][2] : notes[0][2], tt = Math.round((d.t - base) * 1000) / 1000;
             const lv = Math.round(10 * Math.max(-12, Math.min(8, levelAfter(y, d.t, m2hz(appKeys[key].midi + off)) - midLive))) / 10;
-            if (EAR_ADD && (!FC3_ON || EAR_POOL)) { earAdd.push({ source: fc3set.some((q) => Math.abs(q - d.t) < 0.001) ? 'FC3' : 'MISS', t: tt, abs: d.t, note: flag ? [tt, key, ln, flag] : [tt, key, ln], level: lv }); return; }   // for the page's ear
+            if (EAR_ADD && (!FC3_ON || EAR_POOL)) { const fc3 = fc3set.some((q) => Math.abs(q - d.t) < 0.001); if (fc3 && POOL_SIEVE && !sieveNames(w, key, appKeys)) return; earAdd.push({ source: fc3 ? 'FC3' : 'MISS', t: tt, abs: d.t, note: flag ? [tt, key, ln, flag] : [tt, key, ln], level: lv }); return; }   // for the page's ear
             notes.splice(k, 0, flag ? [tt, key, ln, flag] : [tt, key, ln]); at.splice(k, 0, d.t); W.splice(k, 0, w); levels.splice(k, 0, lv); addedFC3++;
           });
         }
@@ -1280,4 +1287,4 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
 // For the exam's prints only (tools/lab/exam/prints.mjs): the analyzer's own measures, unchanged, reachable from a tool.
 export const _debug = { WAudio, sieve, DETECTORS, FPS, SR, m2hz, clickDb, bassBalance, rise3 };
 // every switch and knob above, for the upload's log (js/my-songs.js, the owner's "all upload logs")
-export const SWITCHES = { P2_ON, P2_GAP, P2_LOUDER, P2_CLICK, P2_QUIET, F1_ON, F1_CLICK, OCT3_LIFT, OCT3_NEIGHBOURS, BASS_CUT, OCT4_BAR, RESTRIKE_ON, RS_WINDOW, RS_RING, EAR_RENAME, READER_RENAME, WITNESS_RENAME, W2_RENAME, W2_GUARD, KEY_ON, KEY_SHARE, LOW_ON, LOW2_ON, V1R2_ON, V1R3_CLICK, FC3_ON, FC3_NEAR, FC3_BAR, EAR_ADD, EAR_POOL, EAR_REMOVE, MISS_ON, MISS_NEAR, MISS_GAP_LO, MISS_GAP_HI, MISS_SPAN, MISS_CLEAR, QUIET_ON, QUIET_DB, TREM_SPAN, TREM_STRENGTH, TREM_WINDOWS, TREM_RUNS, TREM_RUN_GAP, TREM_RUN_STRENGTH, TREM_SOS, TREM_SG, TREM_COUNT, TREM_RUNS3, TREM_STROKES, TREM_BEATFILL, TREM_MIN, EAR_TREM, LEVEL_SOS };
+export const SWITCHES = { P2_ON, P2_GAP, P2_LOUDER, P2_CLICK, P2_QUIET, F1_ON, F1_CLICK, OCT3_LIFT, OCT3_NEIGHBOURS, BASS_CUT, OCT4_BAR, RESTRIKE_ON, RS_WINDOW, RS_RING, EAR_RENAME, READER_RENAME, WITNESS_RENAME, W2_RENAME, W2_GUARD, KEY_ON, KEY_SHARE, LOW_ON, LOW2_ON, V1R2_ON, V1R3_CLICK, FC3_ON, FC3_NEAR, FC3_BAR, EAR_ADD, EAR_POOL, POOL_SIEVE, POOL_V1R2, EAR_REMOVE, MISS_ON, MISS_NEAR, MISS_GAP_LO, MISS_GAP_HI, MISS_SPAN, MISS_CLEAR, QUIET_ON, QUIET_DB, TREM_SPAN, TREM_STRENGTH, TREM_WINDOWS, TREM_RUNS, TREM_RUN_GAP, TREM_RUN_STRENGTH, TREM_SOS, TREM_SG, TREM_COUNT, TREM_RUNS3, TREM_STROKES, TREM_BEATFILL, TREM_MIN, EAR_TREM, LEVEL_SOS };
