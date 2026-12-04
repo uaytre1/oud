@@ -5,6 +5,8 @@ One page to follow the team. Agents update it after every step, and remove what 
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
 ## Tonight (2026-12-02)
+- **Tremolos are played as tremolos again** (build .85, waiting for the lead): before, a tiny whole-recording check
+  sent every tremolo back to single notes; now each one is judged on its own. A listening pair from your take is ready.
 - **Fast tremolos play smoother** (build .83, waiting for the lead): the string keeps sounding between strokes, as on
   a real oud.
 - **The oud sound you chose ("C") is in the player** (build .80, waiting for the lead): the other strings answer more,

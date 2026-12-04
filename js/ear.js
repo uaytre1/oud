@@ -29,6 +29,12 @@ export const EAR_MAC = true;
 // every change the charts call right rose by 1.4 or more. Set on Players 1 and 2 only: the exam's wobble margin replaces it.
 export const EAR_MARGIN = 1.0;
 export const TREM_OWN = true, TREM_STRICT = true;
+// TREM_PERSPAN (2026-12-06, the owner: tremolos played "smoothly, really smoothly"; measured on .83: on Player 1 and his take
+// NO tremolo was played as a tremolo: 'own' was every span's default way even when it rated below as written, so every span
+// carried a way, the whole clip fell 0.2 point, and TREM_STRICT sent ALL spans back at once): each span keeps a way only when
+// its best way beats as written by PERSPAN_GAIN on its own window; the whole clip is only a guard: while it falls more than
+// PERSPAN_GUARD below as written, the span that gained least goes back to as written.
+export const TREM_PERSPAN = true, PERSPAN_GAIN = 2.0, PERSPAN_GUARD = 1.0;
 // OCT_JUDGE (2026-12-04, the second builder's melody octave judge: a bass struck under the tune looks like a low tune
 // note, and the melody around it tells them apart): an OCTAVE rename (from and to 12 half steps apart) skips The Ear and
 // is made only when the main notes just before and just after (not 'g', more than 30 ms from it) sit closer to the new
@@ -355,7 +361,7 @@ async function earTrem0(r, y, NOTES, render, onStep) {
       if ((way.mode === 'times' || way.mode === 'own') && !(sp.times && sp.times.length)) continue;
       const v = await win(way); sp.ratings[nameOf(way)] = r1(v); if (v > best) { best = v; bestWay = way; }
     }
-    if (bestWay) { sp.way = bestWay; sp.wayRating = r1(best); changed++; }
+    if (bestWay && (!TREM_PERSPAN || best >= aw + PERSPAN_GAIN)) { sp.way = bestWay; sp.wayRating = r1(best); changed++; }
   }
   // E5: the whole clip must not fall. Rated with every chosen way against none; while it falls, the way that gained least
   // goes back to as written.
@@ -365,7 +371,13 @@ async function earTrem0(r, y, NOTES, render, onStep) {
     for (let q = 0; q < c.length; q++) { const j = off + q; if (j >= 0 && j < x.length) c[q] = x[j]; }
     return rate(y, c, 2.5, r.offset).rating;
   };
-  if (all.length && TREM_OWN) {   // E5 against the default: the other ways may not make the clip fall below every span played 'own'
+  if (all.length && TREM_PERSPAN) {   // the whole clip as a guard only (TREM_PERSPAN)
+    const live = () => S.filter((q) => q.way).map((q) => abs(q, q.way)), none = await whole(null);
+    const chosen = S.filter((q) => q.way).sort((u, v) => (u.wayRating - u.asWritten) - (v.wayRating - v.asWritten));
+    let now = chosen.length ? await whole(live()) : none;
+    while (chosen.length && now < none - PERSPAN_GUARD) { const q = chosen.shift(); delete q.way; delete q.wayRating; changed--; now = await whole(live()); }
+    r.tremWhole = { asWritten: Math.round(none * 10) / 10, chosen: Math.round(now * 10) / 10, kept: S.some((q) => q.way), perSpan: true };
+  } else if (all.length && TREM_OWN) {   // E5 against the default: the other ways may not make the clip fall below every span played 'own'
     const own = nameOf(OWN), live = () => S.filter((q) => q.way).map((q) => abs(q, q.way));
     const base = await whole(S.filter((q) => q.times && q.times.length).map((q) => abs(q, OWN))), none = await whole(null);
     const back = (q) => { if (q.times && q.times.length) { q.way = OWN; q.wayRating = q.ratings[own]; } else { delete q.way; delete q.wayRating; } };
@@ -389,4 +401,4 @@ async function earTrem0(r, y, NOTES, render, onStep) {
   return changed;
 }
 // The Ear's switches, for the upload's log (js/my-songs.js)
-export const SWITCHES = { EAR_WHOLE, EAR_MAC, EAR_MARGIN, TREM_OWN, TREM_STRICT, OCT_JUDGE, EAR_DOUBLE };
+export const SWITCHES = { EAR_WHOLE, EAR_MAC, EAR_MARGIN, TREM_OWN, TREM_STRICT, OCT_JUDGE, EAR_DOUBLE, TREM_PERSPAN };

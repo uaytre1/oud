@@ -4,7 +4,11 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-06.83 (committed, not pushed; live is 2026-12-06.82; .57 KEYS_HIGH waits apart)
+## Current Build 2026-12-06.85 (committed, not pushed; live is 2026-12-06.84; .57 KEYS_HIGH waits apart)
+- **.85 (tremolos played as tremolos again, TREM_PERSPAN)**: each tremolo span is judged on its own window: it plays as a
+  tremolo when its best way beats the written notes by 2 points there; the whole clip is only a guard (a fall over 1
+  point). On .83 no tremolo was played as a tremolo on Player 1 or his take; now 2 and 1 (whole clip 64.7 / 62.9, not lower).
+## Build 2026-12-06.83 (committed, not pushed; live is 2026-12-06.82; .57 KEYS_HIGH waits apart)
 - **.83 (fast tremolos played smoother, TREM_SMOOTH)**: inside a fast tremolo a stroke now fades the earlier sound of its
   own direction over 60 ms instead of cutting it in 15 ms, so the string keeps sounding across strokes. Rendered dips
   between strokes in his take's fast tremolos come closer to the real oud's (sol 10.16 s: 14.9 -> 12.6 dB, real 7.8).

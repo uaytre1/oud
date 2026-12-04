@@ -7,6 +7,19 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-06 [claude] Build 2026-12-06.85: TREM_PERSPAN, each tremolo span judged on its own window (wish A1)
+- Measured on .83 (The Ear's tremolo pass, earTrem, on Player 1 and his take): NO tremolo was played as a tremolo. With
+  TREM_OWN every span took the 'own' way by default even when it rated below as written; the whole clip then rated 0.2
+  point lower, and TREM_STRICT sent every span back to its written notes at once. Per span on its own window, 4 spans of 11
+  were clearly better as tremolos (+2.5, +7.1 on Player 1; +8.2, +1.1 on the take).
+- `js/ear.js` (TREM_PERSPAN): a span keeps a way only when its best way beats as written by 2.0 points on its own window;
+  the whole clip is a guard only: while it falls more than 1.0 point below as written, the span that gained least goes back.
+- Checked: Player 1 sol 9.66 (grid, 65.8 against 63.3) and sol 28.96 (times, 52.3 against 44.6) now play as tremolos, the
+  other 3 as written, whole clip 64.7 = as written; his take la 6.55 (times, 67.1 against 58.9), the other 5 as written,
+  whole clip 62.7 -> 62.9. The notes are untouched (the tremolo pass sets only the way to play a span). Practice, offline,
+  tremolo display PASS. A listening pair (his take 5.0-9.0 s, original and the app's notes alone) waits in the team's
+  private review folder. Not heard by him yet; not on his phone.
+
 ## 2026-12-06 [claude] Build 2026-12-06.84: RESTRIKE7, the fast re-strike found by elimination
 - The owner's wish (fast strokes; "the stroke right after"): a string struck again 70-110 ms after its last stroke is
   already loud, so its partials do not rise and pyin hears the ringing note; eight signs were measured and none names it.
