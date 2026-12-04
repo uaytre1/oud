@@ -4,7 +4,10 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-04.64 (committed, not pushed; live is .63; .57 KEYS_HIGH waits apart)
+## Current Build 2026-12-04.65 (committed, not pushed; live is .64; .57 KEYS_HIGH waits apart)
+- **.65 (REPAIR: his single plucks named right again)**: W2 renames a note only where its written key is on another note
+  too (`W2_CAND`): the witnesses choose among the other notes' keys, so a lone note's right key was no candidate and both
+  "agreed" on a neighbour. His bank 157 -> 166 of 192; Player 2 keeps 102.
 - **.64 (no stroke written twice)**: an added note is not offered to The Ear where a main note of the same key is already
   written within 0.07 s (`EAR_DOUBLE`, `js/ear.js`). The owner's take: extras 8 -> 7, 188 of 203 kept.
 - **.63 (octave moves judged by the melody)**: an octave rename skips The Ear and is made only where the notes just before

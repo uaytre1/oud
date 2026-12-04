@@ -7,6 +7,15 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-04 [claude] Build 2026-12-04.65: REPAIR, W2 only where the witnesses could name the key (W2_CAND)
+- Round 1's long test (the tester): the owner's pluck bank, first note named right 166 -> 157 of 192. Cause, measured on the
+  tester's readings: all nine plucks named wrong were renamed by W2 (.59) to the clip's next key; the Three Witnesses choose
+  only among the keys of the clip's OTHER notes, so where no other note has the written key, the right key is not a
+  candidate and both witnesses can only name a neighbour. `js/upload-analyze.js` (Suggester section): `W2_CAND`, W2
+  renames only where the written key is on another note too.
+- Check (fresh readings): the bank 166 of 192 (2 plucks find no notes on any build); Player 1 185, Player 2 102 (3.639
+  reH -> do kept), no wrong rename; the take 180. Practice and offline PASS. Not on his phone.
+
 ## 2026-12-04 [claude] Build 2026-12-04.64: EAR_DOUBLE, the second builder's double veto
 - `js/ear.js` (earPass): an ADD candidate with a main note (not 'g') of the same key already written within 0.07 s of it is
   skipped before The Ear rates it (it would write the same stroke twice).
