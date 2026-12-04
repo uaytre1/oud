@@ -4,7 +4,12 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-06.78 (committed, not pushed; live is .77; .57 KEYS_HIGH waits apart)
+## Current Build 2026-12-06.79 (committed, not pushed; live is .78; .57 KEYS_HIGH waits apart)
+- **.79 (strokes right after a louder one, PICK_SHADOW2)**: the picker is run a second time, add-only, with a bar taken
+  from the frames since the last peak (where the earlier stroke lifted the usual bar); the peaks it adds become MISS2
+  candidates, named and gated by MISS2. The shadow plants 9 -> 10, Player 1 190 (added +1), Player 2, hiss and the ring
+  file unchanged.
+## Build 2026-12-06.78 (committed, not pushed; live is .77; .57 KEYS_HIGH waits apart)
 - **.78 (bug fix: each note's loudness again)**: in .77 a comment swallowed the line that gives a note added after The Ear
   Pass its loudness level, so every later note played with its neighbour's loudness. Fixed (`js/ear.js`
   applyRestrikeAfter); notes identical, levels again one per note (Player 1 232 -> 235 levels for 235 notes).

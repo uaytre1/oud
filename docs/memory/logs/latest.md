@@ -7,6 +7,17 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-06 [claude] Build 2026-12-06.79: PICK_SHADOW2, the picker's shadow as an add-only pass into MISS2
+- The owner's wish ("strokes right after the louder one"); the plants' measured cause: 65 of 70 missed planted notes are
+  lost in the peak picker, a peak judged against the mean of the 99 ms before, which the earlier stroke lifts. Forms 1-2
+  of PICK_SHADOW lowered the bar of the picking itself and moved the whole peak sequence (Player 1 186 -> 183). PICK_SHADOW2
+  (`js/upload-analyze.js`, peakPick's `shadow`, noteStarts' LAST_SHADOW, MISS2's finder): the base picking untouched; each
+  detector picked again with the shadow bar (the median of the frames since the last peak, when it lies inside the 17
+  frames before); only the peaks it adds become MISS2 candidates (named by the sustain rise or pyin, gated by MISS2).
+- Checked (the gain line, against .78, the after-lists applied): the 3 shadow plant clips right 9 -> 10 (missed 17 -> 16);
+  Player 1 right 190 -> 190, added 13 -> 14; Player 2 102 / added 3 unchanged; hiss-white and ring-c-wobble unchanged.
+  Practice, offline PASS. Not on his phone.
+
 ## 2026-12-06 [claude] Build 2026-12-06.78: bug fix, each note's loudness level again after The Ear's adds
 - Found by the first builder while reading `js/ear.js`: in .77 (KEY_GATE form 3) a `//` comment was put in the middle of
   applyRestrikeAfter's line, so `r.levels.splice` after it never ran: every note added after The Ear Pass (RESTRIKE3,

@@ -366,6 +366,12 @@ const KEY_GATE = true;
 // held only for the same key within 0.12 s): its own adds veto the same pitch class within 0.15 s too.
 const MISS2 = true;
 let LAST_LISTS = null;   // the main call's three detector lists (MISS2's finder)
+// PICK_SHADOW2 (2026-12-06, the owner's "strokes right after the louder one"; PICK_SHADOW forms 1-2 lowered the bar of the
+// picking itself and so moved the WHOLE peak sequence): an ADD-ONLY pass. The base picking is untouched; each detector is
+// peak-picked again with the SHADOW bar (where the last peak lies inside the 17 frames before, the median of the frames
+// since it instead of their mean) and only the peaks it ADDS become extra MISS2 candidates (named and gated by MISS2).
+const PICK_SHADOW2 = true;
+let LAST_SHADOW = null;
 // TREM_ONE (2026-12-04, the lead's fix after the tremolo exam, "a tremolo is ONE long note"; built with the second
 // builder's measured rules): tremolo SPANS only, never a written note. TREM_GRID: spans are found as a GRID TRAIN of stroke
 // attacks (strokeAttacks): in 1.5 s windows the period and phase most attacks sit on, walked out both ways, the period
@@ -614,7 +620,7 @@ export function envelopes(y) {
   const hfr = Float64Array.from(hfs, (v, i) => { let mn = Infinity; for (let j = i - 6; j <= i; j++) mn = Math.min(mn, Rs(j)); return Math.max(0, v - mn); });
   return { env: { complex, flux, hf: hfr }, hfs };
 }
-function peakPick(x, preMax, postMax, preAvg, postAvg, delta, wait, v1 = false) {
+function peakPick(x, preMax, postMax, preAvg, postAvg, delta, wait, v1 = false, shadow = false) {
   const out = [], N = x.length, max = (a, b) => { let m = -Infinity; for (let i = a; i < b; i++) if (x[i] > m) m = x[i]; return m; };
   const mean = (a, b) => { let s = 0; for (let i = a; i < b; i++) s += x[i]; return s / (b - a); };
   const below = (a, b, h) => { let s = 0, k = 0; for (let i = a; i < b; i++) if (x[i] <= h) { s += x[i]; k++; } return s / k; };   // V1's bar
@@ -622,7 +628,8 @@ function peakPick(x, preMax, postMax, preAvg, postAvg, delta, wait, v1 = false) 
   if (x[0] >= max(0, Math.min(postMax, N)) && x[0] >= mean(0, Math.min(postAvg, N)) + delta) { out.push(0); n = wait + 1; }
   while (n < N) {
     if (x[n] !== max(Math.max(0, n - preMax), Math.min(n + postMax, N))) { n++; continue; }
-    const bar = v1 ? below(Math.max(0, n - preAvg), Math.min(n + postAvg, N), x[n]) : mean(Math.max(0, n - preAvg), Math.min(n + postAvg, N));
+    const lastP = out.length ? out[out.length - 1] : -1, since = shadow && !v1 && lastP >= 0 && n - lastP <= preAvg && n - lastP > 1;
+    const bar = v1 ? below(Math.max(0, n - preAvg), Math.min(n + postAvg, N), x[n]) : since ? (() => { const s = Array.prototype.slice.call(x, lastP + 1, n).sort((u, v) => u - v), m = s.length; return m % 2 ? s[(m - 1) >> 1] : (s[m / 2 - 1] + s[m / 2]) / 2; })() : mean(Math.max(0, n - preAvg), Math.min(n + postAvg, N));
     if (!(x[n] >= bar + delta)) { n++; continue; }
     out.push(n); n += wait + 1;
   }
@@ -636,6 +643,10 @@ const mono = (ts, gap = 0.035) => { const o = []; for (const t of [...ts].sort((
 export function noteStarts(env, t0, t1, need = 2, tol = 0.03, v1 = false) {
   const lists = DETECTORS.map(([k, d, lat]) => mono(peaks(env[k], d, v1).map((i) => i / FPS - lat).filter((t) => t >= t0 && t <= t1)));
   if (!v1) LAST_LISTS = lists;
+  if (!v1 && PICK_SHADOW2) LAST_SHADOW = DETECTORS.map(([k, d, lat], di) => {   // the shadow pass: only the peaks the base pass does not have
+    const p = percentile(env[k], 99) + 1e-9, sh = peakPick(Float64Array.from(env[k], (v) => v / p), 3, 3, 17, 5, Math.fround(d), 6, false, true).map((i) => i / FPS - lat).filter((t) => t >= t0 && t <= t1);
+    return sh.filter((t) => !lists[di].some((q) => Math.abs(q - t) < 0.010));
+  });
   const all = []; lists.forEach((L, i) => L.forEach((t) => all.push([t, i])));
   all.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   const used = new Array(all.length).fill(false), out = [];
@@ -1768,7 +1779,7 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
     const mmid = notes.filter((n) => appKeys[n[1]] && !(n.length > 3 && n[3] === 'g')).map((n) => appKeys[n[1]].midi), lo10 = mmid.length ? percentile(mmid, 10) : 0;
     const pk20 = (t0) => { let b = -200; for (let d = 0; d < 0.1 - 1e-9; d += 0.005) { const i0 = Math.round((t0 + d) * SR), i1 = i0 + Math.floor(0.02 * SR); let e = 0, c = 0; for (let i = Math.max(0, i0); i < Math.min(y.length, i1); i++) { e += y[i] * y[i]; c++; } if (c) b = Math.max(b, 10 * Math.log10(e / c + 1e-14)); } return b; };
     // FIND: stroke attacks and every single detector's peaks, merged within 30 ms
-    const cand = [...strokeAttacks(y), ...(LAST_LISTS || []).flat()].sort((u, v) => u - v), C = [];
+    const cand = [...strokeAttacks(y), ...(LAST_LISTS || []).flat(), ...(PICK_SHADOW2 && LAST_SHADOW ? LAST_SHADOW.flat() : [])].sort((u, v) => u - v), C = [];
     for (const t of cand) if (!C.length || t - C[C.length - 1] > 0.030) C.push(t);
     for (const t of C) {
       if (Tn.some((q) => Math.abs(q - t) <= 0.045)) continue;
@@ -1823,4 +1834,4 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
 // For the exam's prints only (tools/lab/exam/prints.mjs): the analyzer's own measures, unchanged, reachable from a tool.
 export const _debug = { WAudio, sieve, DETECTORS, FPS, SR, m2hz, clickDb, bassBalance, rise3 };
 // every switch and knob above, for the upload's log (js/my-songs.js, the owner's "all upload logs")
-export const SWITCHES = { P2_ON, P2_GAP, P2_LOUDER, P2_CLICK, P2_QUIET, F1_ON, F1_CLICK, OCT3_LIFT, OCT3_NEIGHBOURS, BASS_CUT, OCT4_BAR, RESTRIKE_ON, RS_WINDOW, RS_RING, EAR_RENAME, READER_RENAME, WITNESS_RENAME, W2_RENAME, W2_GUARD, W2_CAND, KEY_ON, KEY_SHARE, LOW_ON, LOW2_ON, V1R2_ON, V1R3_CLICK, FC3_ON, FC3_NEAR, FC3_BAR, EAR_ADD, EAR_POOL, POOL_SIEVE, POOL_V1R2, EAR_S1, S1_NEAR, EAR_REMOVE, MISS_ON, MISS_NEAR, MISS_GAP_LO, MISS_GAP_HI, MISS_SPAN, MISS_CLEAR, QUIET_ON, QUIET_DB, TREM_SPAN, TREM_STRENGTH, TREM_WINDOWS, TREM_RUNS, TREM_RUN_GAP, TREM_RUN_STRENGTH, TREM_SOS, TREM_SG, TREM_COUNT, TREM_RUNS3, TREM_STROKES, TREM_BEATFILL, TREM_MIN, ATTACK2, EAR_TREM, LEVEL_SOS, TREM_ONE, TREM_RECOUNT, TREM_GRID, TREM_SPLIT, A2_LOUD, MEL_RENAME, MEL_AFTER, RESTRIKE3, RESTRIKE5, PYIN_OWN, MISS2, KEY_GATE };
+export const SWITCHES = { P2_ON, P2_GAP, P2_LOUDER, P2_CLICK, P2_QUIET, F1_ON, F1_CLICK, OCT3_LIFT, OCT3_NEIGHBOURS, BASS_CUT, OCT4_BAR, RESTRIKE_ON, RS_WINDOW, RS_RING, EAR_RENAME, READER_RENAME, WITNESS_RENAME, W2_RENAME, W2_GUARD, W2_CAND, KEY_ON, KEY_SHARE, LOW_ON, LOW2_ON, V1R2_ON, V1R3_CLICK, FC3_ON, FC3_NEAR, FC3_BAR, EAR_ADD, EAR_POOL, POOL_SIEVE, POOL_V1R2, EAR_S1, S1_NEAR, EAR_REMOVE, MISS_ON, MISS_NEAR, MISS_GAP_LO, MISS_GAP_HI, MISS_SPAN, MISS_CLEAR, QUIET_ON, QUIET_DB, TREM_SPAN, TREM_STRENGTH, TREM_WINDOWS, TREM_RUNS, TREM_RUN_GAP, TREM_RUN_STRENGTH, TREM_SOS, TREM_SG, TREM_COUNT, TREM_RUNS3, TREM_STROKES, TREM_BEATFILL, TREM_MIN, ATTACK2, EAR_TREM, LEVEL_SOS, TREM_ONE, TREM_RECOUNT, TREM_GRID, TREM_SPLIT, A2_LOUD, MEL_RENAME, MEL_AFTER, RESTRIKE3, RESTRIKE5, PYIN_OWN, MISS2, KEY_GATE, PICK_SHADOW2 };
