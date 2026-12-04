@@ -4,7 +4,10 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-06.80 (committed, not pushed; live is .79; .57 KEYS_HIGH waits apart)
+## Current Build 2026-12-06.81 (committed, not pushed; live is .80; .57 KEYS_HIGH waits apart)
+- **.81 (the C sound in the live player, always)**: The Ear's old sound now applies only to its offline renders; the live
+  player's ring stage always gets C2 even if it is first built while The Ear renders (seen by the lead in the .80 diff).
+## Build 2026-12-06.80 (committed, not pushed; live is .79; .57 KEYS_HIGH waits apart)
 - **.80 (the clean "C" oud sound in the player, SOUND_C2)**: the open strings answer 6 dB more and are fed only by each
   note's stroke (no hiss from the tails), as loud as before; The Ear keeps the sound it was measured on.
 ## Build 2026-12-06.79 (committed, not pushed; live is .78; .57 KEYS_HIGH waits apart)

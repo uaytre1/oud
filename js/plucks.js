@@ -99,7 +99,9 @@ function stringsIR(rate) {
   return d;
 }
 function ringStage(ctx, dest) {
-  const c2 = SOUND_C2 && !EAR_RENDER; WET = c2 ? 2 * WET0 : WET0;
+  // The Ear renders only offline: the live player's ring stage (built once per audio context) always gets C2, even when
+  // it is first built while The Ear is rendering (.81; in .80 it then kept the old sound until a reload)
+  const c2 = SOUND_C2 && !(EAR_RENDER && typeof OfflineAudioContext !== 'undefined' && ctx instanceof OfflineAudioContext); WET = c2 ? 2 * WET0 : WET0;
   const input = ctx.createGain(), out = ctx.createGain(), conv = ctx.createConvolver();
   const h = stringsIR(ctx.sampleRate, c2), b = ctx.createBuffer(1, h.length, ctx.sampleRate); b.copyToChannel(h, 0);
   conv.normalize = false; conv.buffer = b;                         // normalize off before the buffer, or it rescales it

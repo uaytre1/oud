@@ -7,6 +7,12 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-06 [claude] Build 2026-12-06.81: the C sound in the live player always (a guard in SOUND_C2)
+- Seen by the lead in the .80 diff: `ringStage` took the old sound whenever The Ear was rendering, so if the live audio
+  context's ring stage was first built during an Ear Pass, the player kept the old sound until a reload. Now the old sound
+  applies only to OFFLINE contexts while The Ear renders (The Ear never renders live). `js/plucks.js`.
+- Checked: practice and offline tests PASS; The Ear's renders unchanged by construction (offline). Not on his phone.
+
 ## 2026-12-06 [claude] Build 2026-12-06.80: SOUND_C2, the clean "C" oud sound in the app's player; the wish list in TODO.md
 - The owner on the sound pairs: "Yea c is better". The second builder's version C2 into `js/plucks.js` (switch SOUND_C2):
   the open strings' answer 6 dB more (the comb impulse response's WET x 2), the combs fed only by each note's stroke (its
