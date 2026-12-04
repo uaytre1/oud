@@ -3,6 +3,31 @@
 This is the plan for every agent (see `AGENTS.md`). The "Now" section is the one current direction.
 Claim an item with `(claimed: <agent> <date>)` before starting it; log the result in `docs/memory/logs/latest.md`.
 
+## The owner's wish list (2026-12-06)
+Kept by the lead in his own words; an item is done only when it is live and he says it is good.
+
+Now, the upload:
+1. A fast second stroke right after a louder one gets its own note (the one fix he named). In work (builds .75-.79).
+2. Rely on the program where it and the measured signs agree and the chart says nothing; re-score the charts that way,
+   starting with the fast run of Player 1.
+3. The oud's sound: version C (the other strings answer more), without its slight hiss, then into the app's player; the
+   oud's own echo, never a room echo.
+4. The tremolo: still not good enough to his ear (low strings, very fast ones, two strings at once).
+5. An accuracy estimate for any uploaded video (works on clean recordings only so far).
+6. More recordings charted note by note: from him, when he wants; nobody asks or waits.
+
+Next, in his order:
+7. Live listening made reliable.
+8. The notes shown over the real player, step by step.
+9. UI and design, later, with him (the parked design pass waits on its own branch).
+
+Future features:
+10. The oud check: how good an oud is by its sound (clarity, ring, evenness, buzzes or faults); whether it can tell an
+    expensive oud from a cheap one is to be proven on his recordings before it is promised.
+11. A voice over the oud (singing or talking on a video): set aside by him as a later feature.
+
+Done or dropped by his word: the upload bar ("It's fine. It's good now."); the "Read it the other way" button.
+
 ## Future (owner, 2026-11-28: "not now, make it for future")
 - **Public launch** is parked. The team's private planning folder holds marketing direction, tester access, the audit
   fixes, pricing options, and consent and source-recording notes. Reopen it when the owner decides to publish.
