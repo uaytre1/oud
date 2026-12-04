@@ -4,7 +4,10 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-04.62 (committed, not pushed; live is .61; .57 KEYS_HIGH waits apart)
+## Current Build 2026-12-04.63 (committed, not pushed; live is .61; .57 KEYS_HIGH waits apart)
+- **.63 (octave moves judged by the melody)**: an octave rename skips The Ear and is made only where the notes just before
+  and after sit closer to the new name by more than 2 half steps (`OCT_JUDGE`, `js/ear.js`). The Arabic video's second
+  note is now re (was reH).
 - **.62 (soft plucks offered too)**: S1's soft-pluck candidates join the pool behind rule A (a click at F1_CLICK or more);
   where two sources name one moment differently, both go (`EAR_S1`).
 - **.61 (the upload's progress, smooth to 100)**: one bar over every step (reading, The Ear Pass, the tremolos, saving),

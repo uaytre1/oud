@@ -7,6 +7,14 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-04 [claude] Build 2026-12-04.63: OCT_JUDGE, octave renames judged by the melody around them
+- The second builder's melody octave judge (wrong accepted 0 on both charts, the owner's 7 right): `js/ear.js` (earPass):
+  a RENAME by 12 half steps skips The Ear; made only when |to - before| + |to - after| is below |from - before| + |from -
+  after| by more than 2 (the main notes just before and after, more than 30 ms away).
+- Quick check (`ear_check.cjs` on fresh .62 readings): Players 1 + 2 189 + 102 = 291 (no octave suggestions there); the
+  owner's take after The Ear Pass 188 of 203 (15 octave suggestions, 1 made: 18.43 reH -> re); the Arabic video 1.509 s
+  reH -> re made (its second note now re) and 53.21 do -> doL; hiss-white 2 refused, unchanged. Practice and offline PASS.
+
 ## 2026-12-04 [claude] Build 2026-12-04.62: EAR_S1, soft plucks into the pool behind rule A
 - The second builder's line (l), passed with the Ear pass in the loop; its exact diff applied to `js/upload-analyze.js`
   (Suggester section): nearPicks(env, near, needOver, minDet), S1's set (one detector within 0.20 s under its bar, not

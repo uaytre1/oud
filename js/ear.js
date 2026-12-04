@@ -28,6 +28,12 @@ export const EAR_MAC = true;
 // every change the charts call right rose by 1.4 or more. Set on Players 1 and 2 only: the exam's wobble margin replaces it.
 export const EAR_MARGIN = 1.0;
 export const TREM_OWN = true, TREM_STRICT = true;
+// OCT_JUDGE (2026-12-04, the second builder's melody octave judge: a bass struck under the tune looks like a low tune
+// note, and the melody around it tells them apart): an OCTAVE rename (from and to 12 half steps apart) skips The Ear and
+// is made only when the main notes just before and just after (not 'g', more than 30 ms from it) sit closer to the new
+// name: |to - before| + |to - after| below |from - before| + |from - after| by more than 2 half steps. (Player 1 and 2:
+// wrong accepted 0; the Arabic video's 1.509 s reH -> re, which The Ear left out by 0.1, made.)
+export const OCT_JUDGE = true;
 const lift = (r) => (EAR_MAC ? 0 : r.offset || 0);
 function attackAt(x) {   // samples.py attack(): the render's first attack, in samples
   if (!EAR_MAC) return Math.round(0.1 * SR);
@@ -246,6 +252,14 @@ export async function earPass(r, y, NOTES, render, onStep = () => {}) {
     else if (c.kind === 'RENAME' && NOTES[c.to] && (k = at(c.from)) >= 0) after = rows.map((q, n) => (n === k ? { t: q.t, key: c.to } : q));
     else if (c.kind === 'REMOVE' && (k = at(c.key)) >= 0) after = rows.filter((_, n) => n !== k);
     if (!after) continue;
+    if (OCT_JUDGE && c.kind === 'RENAME' && Math.abs(Math.abs(NOTES[c.to].midi - NOTES[c.from].midi) - 12) < 0.3) {
+      const main = r.notes.filter((n) => n[3] !== 'g' && Math.abs(r.start + n[0] - T) > 0.03 && NOTES[n[1]]);
+      const pre = main.filter((n) => r.start + n[0] < T).pop(), post = main.find((n) => r.start + n[0] > T);
+      const cost = (k) => (pre ? Math.abs(NOTES[k].midi - NOTES[pre[1]].midi) : 0) + (post ? Math.abs(NOTES[k].midi - NOTES[post[1]].midi) : 0);
+      c.judge = 'octave'; c.costFrom = cost(c.from); c.costTo = cost(c.to);
+      if (pre && post && c.costTo < c.costFrom - 2) { r.notes[k][1] = c.to; c.made = true; made.push(c); }
+      continue;
+    }
     const i0 = Math.round(lowOf(T) * SR), o = new Float32Array(lenOf(T));
     for (let q = 0; q < o.length; q++) { const j = i0 + q; if (j >= 0 && j < y.length) o[q] = y[j]; }
     const a = rate(o, await windowOf(rows, T), 1.0, r.offset).rating, b = rate(o, await windowOf(after, T), 1.0, r.offset).rating;
@@ -337,4 +351,4 @@ export async function earTrem(r, y, NOTES, render, onStep = () => {}) {
   return changed;
 }
 // The Ear's switches, for the upload's log (js/my-songs.js)
-export const SWITCHES = { EAR_WHOLE, EAR_MAC, EAR_MARGIN, TREM_OWN, TREM_STRICT };
+export const SWITCHES = { EAR_WHOLE, EAR_MAC, EAR_MARGIN, TREM_OWN, TREM_STRICT, OCT_JUDGE };
