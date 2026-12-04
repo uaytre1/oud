@@ -296,6 +296,12 @@ const TREM_MIN = true;
 // MADE (flag '', the level of the note before) only when that key's fundamental and 2nd partial each stand 6 dB or more
 // higher 0.01-0.09 s after the attack than 0.09-0.01 s before. (Player 1 +1 at 30.044 la, the take +1 at 31.762 la.)
 const ATTACK2 = true;
+// A2_LOUD (2026-12-04, REPAIR of round 2: ring-c-wobble 0 -> 5, ring-c-leveller 3 -> 4, the tremolo-prep drill 0 -> 1, all
+// ADDED by ATTACK2 in ringing): a ringing note pumped by a wobble or a leveller, or a bump in a pluck's tail, lifts a pitch
+// with no new stroke, and it is quiet: its loudest 20 ms in the 0.1 s after the attack stood 7.8 to 27.6 dB under the median
+// of the same for the main notes within 3 s (the real ones: Player 1 30.044 la -0.8, the take 31.762 la -1.9). So an ATTACK2
+// note is made only when it is no more than 5 dB under that median.
+const A2_LOUD = true;
 // TREM_ONE (2026-12-04, the lead's fix after the tremolo exam, "a tremolo is ONE long note"; built with the second
 // builder's measured rules): tremolo SPANS only, never a written note. TREM_GRID: spans are found as a GRID TRAIN of stroke
 // attacks (strokeAttacks): in 1.5 s windows the period and phase most attacks sit on, walked out both ways, the period
@@ -1267,6 +1273,7 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
   let attack2 = 0;
   if (ATTACK2 && notes.length) {
     const own = [...new Set(notes.map((n) => n[1]))].filter((k) => appKeys[k]), base2 = first + rebase;
+    const mainAt = at.filter((q, k) => notes[k][3] !== 'g'), peak20 = (t0) => { let b = -200; for (let d = 0; d < 0.1 - 1e-9; d += 0.005) { const i0 = Math.round((t0 + d) * SR), i1 = i0 + Math.round(0.02 * SR); let e = 0, c = 0; for (let i = Math.max(0, i0); i < Math.min(y.length, i1); i++) { e += y[i] * y[i]; c++; } if (c) b = Math.max(b, 10 * Math.log10(e / c + 1e-18)); } return b; };   // A2_LOUD's measure
     for (const t of strokeAttacks(y)) {
       if (at.some((q) => Math.abs(q - t) <= 0.06)) continue;
       const f = A.pyinF0(t + 0.02, 0.14); if (!Number.isFinite(f) || f <= 0) continue;
@@ -1275,6 +1282,7 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
       if (!key || notes.some((n, k) => appKeys[n[1]] && Math.abs((((appKeys[n[1]].midi - appKeys[key].midi) % 12) + 12) % 12) < 0.3 && Math.abs(at[k] - t) <= 0.12)) continue;   // the veto by PITCH CLASS: a note of that key in any octave within 0.12 s (the Arabic video's reH / re at 1.509 s)
       const f0 = m2hz(appKeys[key].midi + off);
       if (!(bandRise(y, t, f0) >= 6 && bandRise(y, t, 2 * f0) >= 6)) continue;
+      if (A2_LOUD) { const nb = mainAt.filter((q) => Math.abs(q - t) > 0.05 && Math.abs(q - t) <= 3).map(peak20).sort((u, v) => u - v); if (nb.length && peak20(t) < nb[nb.length >> 1] - 5) continue; }
       const pos = at.findIndex((q) => q > t), k = pos < 0 ? at.length : pos, tt = Math.round((t - base2) * 1000) / 1000, ln = k > 0 ? notes[k - 1][2] : notes[0][2];
       notes.splice(k, 0, [tt, key, ln]); at.splice(k, 0, t); levels.splice(k, 0, k > 0 ? levels[k - 1] : 0); if (W.length >= k) W.splice(k, 0, { sieve: null, pyin: null, rise: null }); attack2++;
     }
@@ -1568,4 +1576,4 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
 // For the exam's prints only (tools/lab/exam/prints.mjs): the analyzer's own measures, unchanged, reachable from a tool.
 export const _debug = { WAudio, sieve, DETECTORS, FPS, SR, m2hz, clickDb, bassBalance, rise3 };
 // every switch and knob above, for the upload's log (js/my-songs.js, the owner's "all upload logs")
-export const SWITCHES = { P2_ON, P2_GAP, P2_LOUDER, P2_CLICK, P2_QUIET, F1_ON, F1_CLICK, OCT3_LIFT, OCT3_NEIGHBOURS, BASS_CUT, OCT4_BAR, RESTRIKE_ON, RS_WINDOW, RS_RING, EAR_RENAME, READER_RENAME, WITNESS_RENAME, W2_RENAME, W2_GUARD, W2_CAND, KEY_ON, KEY_SHARE, LOW_ON, LOW2_ON, V1R2_ON, V1R3_CLICK, FC3_ON, FC3_NEAR, FC3_BAR, EAR_ADD, EAR_POOL, POOL_SIEVE, POOL_V1R2, EAR_S1, S1_NEAR, EAR_REMOVE, MISS_ON, MISS_NEAR, MISS_GAP_LO, MISS_GAP_HI, MISS_SPAN, MISS_CLEAR, QUIET_ON, QUIET_DB, TREM_SPAN, TREM_STRENGTH, TREM_WINDOWS, TREM_RUNS, TREM_RUN_GAP, TREM_RUN_STRENGTH, TREM_SOS, TREM_SG, TREM_COUNT, TREM_RUNS3, TREM_STROKES, TREM_BEATFILL, TREM_MIN, ATTACK2, EAR_TREM, LEVEL_SOS, TREM_ONE, TREM_RECOUNT, TREM_GRID, TREM_SPLIT };
+export const SWITCHES = { P2_ON, P2_GAP, P2_LOUDER, P2_CLICK, P2_QUIET, F1_ON, F1_CLICK, OCT3_LIFT, OCT3_NEIGHBOURS, BASS_CUT, OCT4_BAR, RESTRIKE_ON, RS_WINDOW, RS_RING, EAR_RENAME, READER_RENAME, WITNESS_RENAME, W2_RENAME, W2_GUARD, W2_CAND, KEY_ON, KEY_SHARE, LOW_ON, LOW2_ON, V1R2_ON, V1R3_CLICK, FC3_ON, FC3_NEAR, FC3_BAR, EAR_ADD, EAR_POOL, POOL_SIEVE, POOL_V1R2, EAR_S1, S1_NEAR, EAR_REMOVE, MISS_ON, MISS_NEAR, MISS_GAP_LO, MISS_GAP_HI, MISS_SPAN, MISS_CLEAR, QUIET_ON, QUIET_DB, TREM_SPAN, TREM_STRENGTH, TREM_WINDOWS, TREM_RUNS, TREM_RUN_GAP, TREM_RUN_STRENGTH, TREM_SOS, TREM_SG, TREM_COUNT, TREM_RUNS3, TREM_STROKES, TREM_BEATFILL, TREM_MIN, ATTACK2, EAR_TREM, LEVEL_SOS, TREM_ONE, TREM_RECOUNT, TREM_GRID, TREM_SPLIT, A2_LOUD };

@@ -7,6 +7,22 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-04 [claude] Build 2026-12-04.70: A2_LOUD, REPAIR of round 2 (notes added in ringing)
+- Lead (round 2's long test on .67): 3 rows WORSE, all notes ADDED IN RINGING: ring-c-wobble 0 -> 5, ring-c-leveller 3 -> 4,
+  the tremolo-prep drill 0 -> 1. `js/upload-analyze.js` (the ATTACK2 block).
+- Cause measured on a copy of .69: ATTACK2 (.66) made all seven. Six are the ringing note itself pumped by the wobble /
+  leveller (same pitch class or a half step, fundamental and 2nd partial up 8-21 dB, no click); the drill's is a bump in a
+  fa's tail (43.717 sol, two half steps from the fa). A first fix (A2_RING: veto when the last written note is within 1.3
+  half steps) repaired the wobble and the leveller but not the drill. What separates all seven from the two real notes is
+  LOUDNESS: the loudest 20 ms in the 0.1 s after the attack against the median of the same for the main notes within 3 s:
+  wrong ones -7.8 to -27.6 dB, real ones -0.8 (Player 1 30.044 la) and -1.9 (the take 31.762 la). A2_LOUD: made only when
+  no more than 5 dB under.
+- Checked: ring-c-wobble 0, ring-c-leveller 3, the drill 0 added (145 of 148 right); after The Ear Pass Player 1 190,
+  Player 2 102, the take 188; the five clean files' notes identical to .69; ATTACK2 still makes Player 1's and the take's
+  one note. Tremolo display, practice, offline PASS. Not on his phone.
+- Next: MEL_RENAME form 3 (its renames after The Ear Pass: The Ear judges the whole clip, so two far renames dropped its
+  right 26.616 la -> si on Player 1).
+
 ## 2026-12-04 [claude] Build 2026-12-04.69: TREM_SPLIT, short real tremolos inside melody (tremolo Step B)
 - The second builder's SHORT REAL TREMOLOS, with its three corrections after a port of my code: `js/upload-analyze.js`
   (tremolo section). FAM19 in fam() (the twelfth is 19 above, not any fifth: a plain fifth made the Arabic video's re-la

@@ -4,7 +4,10 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-04.69 (committed, not pushed; live is .68; .57 KEYS_HIGH waits apart)
+## Current Build 2026-12-04.70 (committed, not pushed; live is .69; .57 KEYS_HIGH waits apart)
+- **.70 (REPAIR of round 2: no notes added in ringing)**: a note found from a stroke attack (`ATTACK2`) must be loud like a
+  stroke, no more than 5 dB under the main notes around it (`A2_LOUD`): ring-c-wobble 5 -> 0, ring-c-leveller 4 -> 3, the
+  tremolo-prep drill 1 -> 0 added (.63's numbers); Player 1 190, Player 2 102, the take 188 after The Ear Pass.
 - **.69 (short real tremolos inside melody)**: each grid train is split into runs of one family, and a run is a tremolo
   only when 1.6x faster than the main notes around it (`TREM_SPLIT`); a plain fifth is no longer "family" (the Arabic
   video's re-la melody at 53.77 s is no tremolo; mi at 53.30 s is). Exam: dev 24 -> 25 of 34, sealed3 22 -> 22.
