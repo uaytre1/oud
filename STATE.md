@@ -4,7 +4,11 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-04.71 (committed, not pushed; live is .70; .57 KEYS_HIGH waits apart)
+## Current Build 2026-12-04.72 (committed, not pushed; live is .71; .57 KEYS_HIGH waits apart)
+- **.72 (re-strikes of a string still ringing)**: the second builder's RESTRIKE3 form 2, ported line for line (`RESTRIKE3`):
+  a stroke attack with no note within 60 ms, on the note still ringing, with the same pitch, a BREAK in its own partials
+  (or a smaller break with the upper partials coming back) and loud as a stroke, written again as that note AFTER The Ear
+  Pass. The take 189 -> 190 (17.49 s sol), Player 1 191 and Player 2 102 unchanged, nothing added; bank, clean, ring 0 made.
 - **.71 (renames by the melody, after The Ear)**: a main note whose sieve or pyin witness names a key more than 2.3 half
   steps away is renamed when the new name sits closer to the notes before and after by more than 4 (`MEL_RENAME`), made
   AFTER The Ear Pass (`MEL_AFTER`: made before it, two far renames made The Ear drop a right one). Player 1 190 -> 191, the

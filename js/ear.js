@@ -233,11 +233,21 @@ export async function earRemove(r, y, NOTES, render, onStep = () => {}) {
 // (and r.levels) in place; marks each suggestion `made` and its two ratings; returns the changes made.
 export async function earPass(r, y, NOTES, render, onStep = () => {}) {
   const made = await earPass0(r, y, NOTES, render, onStep);
-  applyMelAfter(r, NOTES);
+  applyMelAfter(r, NOTES); applyRestrikeAfter(r, NOTES);
   return made;
 }
 // MEL_AFTER (js/upload-analyze.js): the melody judge's renames, made after The Ear on notes it left with the same name
 // (also called by js/my-songs.js when The Ear Pass does not run or fails; a rename is made once)
+// RESTRIKE3 (js/upload-analyze.js): its re-strikes, found on the analyzer's own notes, written after The Ear Pass; skipped
+// where a note now lies within 60 ms (The Ear may have added the same stroke); also called by js/my-songs.js
+export function applyRestrikeAfter(r, NOTES) {
+  for (const m of r.restrikeAfter || []) {
+    if (m.made || !NOTES[m.key] || r.notes.some((q) => Math.abs(q[0] - m.t) <= 0.060)) continue;
+    const pos = r.notes.findIndex((q) => q[0] > m.t), k = pos < 0 ? r.notes.length : pos, prev = r.notes[k - 1];
+    r.notes.splice(k, 0, [m.t, m.key, prev ? prev[2] : 1, 'r']); if (Array.isArray(r.levels)) r.levels.splice(k, 0, k > 0 ? r.levels[k - 1] : 0);
+    if (Array.isArray(r.witnesses) && r.witnesses.length >= k) r.witnesses.splice(k, 0, { sieve: null, pyin: null, rise: null }); m.made = true;
+  }
+}
 export function applyMelAfter(r, NOTES) {
   for (const m of r.melAfter || []) {
     if (m.made) continue;

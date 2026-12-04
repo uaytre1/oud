@@ -5,7 +5,9 @@ One page to follow the team. Agents update it after every step, and remove what 
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
 ## Tonight (2026-12-02)
-- **Notes that jump out of the tune get their right name** (build .71, waiting for the lead): a note far from the melody
+- **A string struck again while it still rings is heard again** (build .72, waiting for the lead): one more note right on
+  your take (17.5 s), nothing added anywhere else we test.
+- **Notes that jump out of the tune get their right name** (build .71, live): a note far from the melody
   around it takes the name its pitch checks heard; one more note right on Player 1 and on your take.
 - **No more made-up notes while a string rings** (build .70, live): a ringing note that wobbles no longer
   turns into an extra note (7 of them gone on the test clips); the real notes it found stay.

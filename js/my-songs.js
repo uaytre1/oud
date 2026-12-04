@@ -298,7 +298,7 @@ export function createUpload({ $, el, go, toast, awake, onSaved, NOTES, build = 
         step('ear pass');
         if (job !== me) return;
       }
-      if (r.melAfter && r.melAfter.length) { try { const { applyMelAfter } = await import('./ear.js'); applyMelAfter(r, NOTES); } catch (e) { log.errors.push('melody renames: ' + (e && e.message || e)); } }   // MEL_AFTER, when The Ear Pass did not make them
+      if ((r.melAfter && r.melAfter.length) || (r.restrikeAfter && r.restrikeAfter.length)) { try { const { applyMelAfter, applyRestrikeAfter } = await import('./ear.js'); applyMelAfter(r, NOTES); applyRestrikeAfter(r, NOTES); } catch (e) { log.errors.push('melody renames / re-strikes: ' + (e && e.message || e)); } }   // MEL_AFTER, when The Ear Pass did not make them
       // THE EAR, TREMOLO (EAR_TREM): for each tremolo span, the way of playing it The Ear rates highest (saved on the span)
       if (r.earTrem && r.tremolo && r.tremolo.length) {
         goP('trem', 0);

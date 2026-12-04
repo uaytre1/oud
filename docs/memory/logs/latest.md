@@ -7,6 +7,25 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-04 [claude] Build 2026-12-04.72: RESTRIKE3, re-strikes of a string still ringing (after The Ear)
+- The owner: "i need a fix for the re strikes of the string still ringing". The second builder's RESTRIKE3 FORM 2 ported
+  line for line into `js/upload-analyze.js` (end of analyze; rsAttacks = train_fill.py attacks(), rsBreak = restrike2.py
+  brk(), rsUpper = upper.py count(), with RS3=1 RS3AND=1 RS2_BAR=11.8): a stroke attack with no written note within 60 ms,
+  the last written note 0.075-0.6 s before, pyin 0.02-0.12 s after within half a step of its pitch class, BREAK > 11.8 or
+  (BREAK > 8 and UPPER >= 0.34), loud as a stroke (A2_LOUD's measure). Compared with the second builder's own code on .71's
+  readings: the same adds, break values included, on 14 of 14 items.
+- Made inside the analyzer (before The Ear) it read +0: its right 17.488 sol on the take made The Ear drop its right rename
+  18.745 fa -> sol, and its two fa notes only took the place of The Ear's own adds. So the re-strikes are found on the
+  analyzer's own notes (never an Ear-added note: the second builder's 25.648 si warning) and WRITTEN AFTER The Ear Pass
+  (`r.restrikeAfter`; `js/ear.js` applyRestrikeAfter, also called by `js/my-songs.js` when The Ear does not run), skipped
+  where a note lies within 60 ms.
+- Checked: after The Ear Pass Player 1 191, Player 2 102, the take 189 -> 190 (17.488 sol right), added unchanged (11, 2,
+  7), wrong accepted 0; the analyzer's own notes identical to .71 on all three; 0 made on the five clean files, ring wobble
+  and leveller, the little-finger drill and all 190 bank plucks (bank readings identical to .71); found on video 12: 2,
+  B&W: 5, Arabic: 5 (before The Ear's 60 ms skip). Practice, offline, upload logs / Export all, Read again, tremolo
+  display PASS. Not on his phone. Not read: the plants and
+  the tremolo dev half (the long controls are the tester's, once per round).
+
 ## 2026-12-04 [claude] Build 2026-12-04.71: MEL_RENAME + MEL_AFTER, renames by the melody after The Ear
 - The second builder's MELODY JUDGE FOR RENAMES (form 2, accepted by the lead): `js/upload-analyze.js` (before the readers'
   renames): a main note (not the first or last) whose sieve or pyin witness names a key more than 2.3 half steps away (not
