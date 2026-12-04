@@ -136,6 +136,11 @@ const EAR_RENAME = true, READER_RENAME = true;   // READER_RENAME: the readers' 
 // Witnesses' sieve and pyin keys on each written note (the first that is 0.3-2.3 half steps away), not the vote readers'
 // pitches alone (both are proposed; on Player 1 the readers never proposed 26.62 s la -> si, the Mac's second right rename)
 const WITNESS_RENAME = true;
+// W2_RENAME (2026-12-04, the second builder's pitch-witness gate, rule W2): where a written note's two witnesses, sieve
+// and pyin, name the SAME other key more than 0.3 and at most 2.3 half steps from it, that key is written (flag kept),
+// before The Ear Pass and without it. On the charts: 0 wrong in 374 rename suggestions; Player 2 3.639 s reH -> do (a
+// true fix The Ear refused for its loudness). The Ear Pass's RENAME is unchanged.
+const W2_RENAME = true, W2_GUARD = true;   // W2_GUARD (second builder (i)): no Ear Pass rename is proposed within 1 s of a note W2 renamed
 // KEY (2026-12-02, the owner's upload of Player 1's original video, the oud tuned UP 3 half steps): readings that sound
 // the same (a maqam on tonic T at tuning d, and on T + k at d - k) differ only in where the app's key list has gaps:
 // a pick named on a scale note the app has no key for is dropped. The usual-key reading below never reads an oud tuned
@@ -1234,6 +1239,15 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
   // THE SUGGESTER, RENAME from the readers (2026-12-02, the second builder's RENAME pass on both charts, 0 wrong renames):
   // a written note whose sieve or pyin names another key 0.3-2.3 half steps away is proposed under that other name
   const readerRenames = [];
+  let w2Renamed = 0; const w2At = [];   // W2_GUARD: the times W2 renamed
+  if (W2_RENAME && W.length === notes.length) {
+    notes.forEach((n, k) => {
+      const w = W[k], o = w && w.sieve;
+      if (!o || o !== w.pyin || o === n[1] || !appKeys[o] || !appKeys[n[1]]) return;
+      const d = Math.abs(appKeys[o].midi - appKeys[n[1]].midi);
+      if (d > 0.3 && d <= 2.3) { n[1] = o; w2Renamed++; w2At.push(at[k]); }
+    });
+  }
   if (EAR_RENAME && READER_RENAME && WITNESS_RENAME && W.length === notes.length) {
     notes.forEach((n, k) => {
       const w = W[k]; if (!w || !n[1] || !appKeys[n[1]]) return;
@@ -1254,9 +1268,9 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
     });
   }
   // THE EAR PASS, RENAME: the candidates whose note is still written, in song time
-  const earRename = [...renameAt.map((c) => ({ ...c, source: 'RESTRIKE' })), ...readerRenames].filter((c) => at.some((q, k) => Math.abs(q - c.at) < 0.0005 && notes[k][1] === c.from)).map((c) => ({ t: Math.round((c.at - (first + rebase)) * 1000) / 1000, from: c.from, to: c.to, source: c.source }));
+  const earRename = [...renameAt.map((c) => ({ ...c, source: 'RESTRIKE' })), ...readerRenames].filter((c) => at.some((q, k) => Math.abs(q - c.at) < 0.0005 && notes[k][1] === c.from)).filter((c) => !(W2_GUARD && w2At.some((q) => Math.abs(q - c.at) <= 1.0))).map((c) => ({ t: Math.round((c.at - (first + rebase)) * 1000) / 1000, from: c.from, to: c.to, source: c.source }));
   progress(1, 'Done');
-  return { switches: SWITCHES,   // the analyzer's switches, for the upload's log
+  return { switches: SWITCHES, w2Renamed,   // the analyzer's switches, for the upload's log
     notes, levels, start: Math.round((first + rebase) * 1000) / 1000, offset: off, maqam: `${win.fam} on ${SOLFA[win.tonic]}`, shift, keyQuick: T.quick, keyWritten,
     maqamFamily: win.fam, tonic: SOLFA[win.tonic], fits: fits.slice(0, 4).map((f) => [`${f.fam} on ${SOLFA[f.tonic]}`, +f.cost.toFixed(3)]),
     votes: names.map((n) => n.who), crepeFrames: ccache.size, picks: ts.length, merged, dropped: ts.length - D.length, droppedAt, lifted, touches, lowAdded, added, addedFC3, earTrem: EAR_TREM, suggestions: [...earAdd.map((c) => ({ kind: 'ADD', ...c })), ...earRename.map((c) => ({ kind: 'RENAME', ...c })), ...(EAR_REMOVE ? notes.slice(1).filter((n) => n[3] === 'g').map((n) => ({ kind: 'REMOVE', t: n[0], key: n[1], source: 'LISTEN-ONLY' })) : [])].sort((a, b) => a.t - b.t), restruck, quiet, tremolo, byNeighbours, bassBalance: Math.round(bass * 10) / 10, confirmed, lowHeardOnly: low, witnesses: W, end: notes[notes.length - 1][0] + 1,
@@ -1266,4 +1280,4 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
 // For the exam's prints only (tools/lab/exam/prints.mjs): the analyzer's own measures, unchanged, reachable from a tool.
 export const _debug = { WAudio, sieve, DETECTORS, FPS, SR, m2hz, clickDb, bassBalance, rise3 };
 // every switch and knob above, for the upload's log (js/my-songs.js, the owner's "all upload logs")
-export const SWITCHES = { P2_ON, P2_GAP, P2_LOUDER, P2_CLICK, P2_QUIET, F1_ON, F1_CLICK, OCT3_LIFT, OCT3_NEIGHBOURS, BASS_CUT, OCT4_BAR, RESTRIKE_ON, RS_WINDOW, RS_RING, EAR_RENAME, READER_RENAME, WITNESS_RENAME, KEY_ON, KEY_SHARE, LOW_ON, LOW2_ON, V1R2_ON, V1R3_CLICK, FC3_ON, FC3_NEAR, FC3_BAR, EAR_ADD, EAR_POOL, EAR_REMOVE, MISS_ON, MISS_NEAR, MISS_GAP_LO, MISS_GAP_HI, MISS_SPAN, MISS_CLEAR, QUIET_ON, QUIET_DB, TREM_SPAN, TREM_STRENGTH, TREM_WINDOWS, TREM_RUNS, TREM_RUN_GAP, TREM_RUN_STRENGTH, TREM_SOS, TREM_SG, TREM_COUNT, TREM_RUNS3, TREM_STROKES, TREM_BEATFILL, TREM_MIN, EAR_TREM, LEVEL_SOS };
+export const SWITCHES = { P2_ON, P2_GAP, P2_LOUDER, P2_CLICK, P2_QUIET, F1_ON, F1_CLICK, OCT3_LIFT, OCT3_NEIGHBOURS, BASS_CUT, OCT4_BAR, RESTRIKE_ON, RS_WINDOW, RS_RING, EAR_RENAME, READER_RENAME, WITNESS_RENAME, W2_RENAME, W2_GUARD, KEY_ON, KEY_SHARE, LOW_ON, LOW2_ON, V1R2_ON, V1R3_CLICK, FC3_ON, FC3_NEAR, FC3_BAR, EAR_ADD, EAR_POOL, EAR_REMOVE, MISS_ON, MISS_NEAR, MISS_GAP_LO, MISS_GAP_HI, MISS_SPAN, MISS_CLEAR, QUIET_ON, QUIET_DB, TREM_SPAN, TREM_STRENGTH, TREM_WINDOWS, TREM_RUNS, TREM_RUN_GAP, TREM_RUN_STRENGTH, TREM_SOS, TREM_SG, TREM_COUNT, TREM_RUNS3, TREM_STROKES, TREM_BEATFILL, TREM_MIN, EAR_TREM, LEVEL_SOS };

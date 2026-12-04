@@ -4,7 +4,10 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-04.58 (committed, not pushed; live is .56; .57 KEYS_HIGH waits apart)
+## Current Build 2026-12-04.59 (committed, not pushed; live is .56; .57 KEYS_HIGH waits apart)
+- **.59 (a rename both witnesses agree on)**: where a note's sieve and pyin witnesses name the same other key 0.3-2.3
+  half steps away, it is written (`W2_RENAME`), and no Ear Pass rename is offered within 1 s of it (`W2_GUARD`).
+  Players 1 + 2 290 -> 291 of 308 (Player 2 3.639 reH -> do), no wrong rename.
 - **.58 (fewer, truer tremolos)**: a span is a tremolo only with 4+ counted strokes over 0.3 s or more (`TREM_MIN`); the
   ways The Ear chooses are kept only if the whole clip is not below as written (`TREM_STRICT`). Export folder names in
   plain ASCII.

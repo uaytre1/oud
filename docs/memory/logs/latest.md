@@ -7,6 +7,13 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-04 [claude] Build 2026-12-04.59: W2_RENAME + W2_GUARD (the second builder's rule W2 and its guard)
+- `js/upload-analyze.js` (Suggester section): where a written note's sieve and pyin witnesses name the same other key
+  more than 0.3 and at most 2.3 half steps away, that key is written before The Ear Pass; no Ear Pass rename is proposed
+  within 1 s of such a note (without the guard, Player 2's 3.094 do -> si, wrong, was kept next door).
+- Quick check (fresh readings, `ear_check.cjs`, charts by the wide test): Player 1 189, Player 2 101 -> 102 (3.639 reH ->
+  do), 291 of 308, no wrong rename; hiss-white unchanged (0 renamed, 0 kept). Not on his phone.
+
 ## 2026-12-04 [claude] Build 2026-12-04.58: TREM_MIN and the strict whole-clip rule; export folder names in ASCII
 - The owner's own upload logs: of the Arabic video's 25 "tremolos" 13 held 1-3 strokes in 0.2-0.4 s, of the black and
   white video's 25, 17, all "played another way"; and the black and white whole clip fell (65.2 as written, 64.4 chosen).

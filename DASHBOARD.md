@@ -5,6 +5,8 @@ One page to follow the team. Agents update it after every step, and remove what 
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
 ## Tonight (2026-12-02)
+- **One more right note on Player 2** (build .59, waiting for the lead): a note both pitch readers name the same way is
+  written that way; charts 290 -> 291 of 308.
 - **Fewer false tremolos** (build .58, waiting for the lead): two or three quick notes are no longer called a tremolo;
   the Arabic video keeps 11 of its 25, the black and white video 9 of 23.
 - **"Read again with the newest app"** (build .56, live): an old upload gets today's fixes and a log.
