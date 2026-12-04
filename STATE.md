@@ -4,7 +4,11 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-05.77 (committed, not pushed; live is .76; .57 KEYS_HIGH waits apart)
+## Current Build 2026-12-06.78 (committed, not pushed; live is .77; .57 KEYS_HIGH waits apart)
+- **.78 (bug fix: each note's loudness again)**: in .77 a comment swallowed the line that gives a note added after The Ear
+  Pass its loudness level, so every later note played with its neighbour's loudness. Fixed (`js/ear.js`
+  applyRestrikeAfter); notes identical, levels again one per note (Player 1 232 -> 235 levels for 235 notes).
+## Build 2026-12-05.77 (committed, not pushed; live is .76; .57 KEYS_HIGH waits apart)
 - **.77 (KEY_GATE form 3: another string's note kept grey)**: a note PYIN_OWN makes main or MISS2 writes stays heard-only
   when another pitch class's partials rise 9 dB or more above its own (or its own fall), made after The Ear Pass. The
   teacher video's extra practice notes 62 -> 56 with found kept at 23 of 31; the plants, Players 1 and 2, hiss and the

@@ -248,7 +248,9 @@ export function applyRestrikeAfter(r, NOTES) {
   for (const m of r.restrikeAfter || []) {
     if (m.made || !NOTES[m.key] || r.notes.some((q) => Math.abs(q[0] - m.t) <= (m.win ?? 0.060))) continue;   // MISS2's adds carry win 0.045
     const pos = r.notes.findIndex((q) => q[0] > m.t), k = pos < 0 ? r.notes.length : pos, prev = r.notes[k - 1];
-    r.notes.splice(k, 0, [m.t, m.key, prev ? prev[2] : 1, m.heard ? 'g' : 'r']);   // KEY_GATE: a gated MISS2 note is written heard-only if (Array.isArray(r.levels)) r.levels.splice(k, 0, k > 0 ? r.levels[k - 1] : 0);
+    // KEY_GATE: a gated MISS2 note is written heard-only. LEVELS_FIX (.78): the level is inserted with the note again (in .77
+    // a comment on this line swallowed it, so every note after an add played with its neighbour's loudness)
+    r.notes.splice(k, 0, [m.t, m.key, prev ? prev[2] : 1, m.heard ? 'g' : 'r']); if (Array.isArray(r.levels)) r.levels.splice(k, 0, k > 0 ? r.levels[k - 1] : 0);
     if (Array.isArray(r.witnesses) && r.witnesses.length >= k) r.witnesses.splice(k, 0, { sieve: null, pyin: null, rise: null }); m.made = true;
   }
 }

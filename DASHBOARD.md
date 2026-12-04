@@ -5,6 +5,8 @@ One page to follow the team. Agents update it after every step, and remove what 
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
 ## Tonight (2026-12-02)
+- **Bug fixed: notes after a found note play at their own loudness again** (build .78, waiting for the lead): since .77
+  a few notes in each upload played as loud as the note before them.
 - **Another string's sound no longer made a note to play** (build .77, waiting for the lead): on a busy phone video, a
   note another string's sound outweighs stays grey; 6 fewer extra notes on the teacher video, nothing lost.
 - **Fewer doubled notes on phone videos** (build .76, live): a found note is not written twice for one

@@ -7,6 +7,14 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-06 [claude] Build 2026-12-06.78: bug fix, each note's loudness level again after The Ear's adds
+- Found by the first builder while reading `js/ear.js`: in .77 (KEY_GATE form 3) a `//` comment was put in the middle of
+  applyRestrikeAfter's line, so `r.levels.splice` after it never ran: every note added after The Ear Pass (RESTRIKE3,
+  RESTRIKE5, MISS2) left the levels one short, and every later note took its neighbour's loudness in playback
+  (`js/library.js` reads `levels[i]`). Measured on .77: Player 1 235 notes / 232 levels, the take 227 / 223.
+- Fixed: the comment moved above the line. Checked: Player 1 and the take through The Ear Pass, notes identical to .77,
+  levels 235 / 235 and 227 / 227. Practice, offline, tremolo display PASS. Not on his phone.
+
 ## 2026-12-05 [claude] Docs: a map of the upload analyzer for a new agent (no app change)
 - New `docs/memory/songs-and-audio/upload-analyzer-map.md` (indexed in `docs/memory/README.md`): the pipeline of
   `analyze()` in order with every switch family, the dependencies between switches, the after-lists made after The Ear
