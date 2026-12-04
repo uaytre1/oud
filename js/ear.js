@@ -331,13 +331,18 @@ async function earTrem0(r, y, NOTES, render, onStep) {
   const rows = r.notes.map((n) => ({ t: r.start + n[0], key: n[1] }));
   const objs = (list) => list.map((q, i) => ({ t: q.t, dur: Math.max(0.05, (i + 1 < list.length ? list[i + 1].t : q.t + 0.5) - q.t), midi: NOTES[q.key].midi + lift(r), string: NOTES[q.key].string, gain: 0.9 }));
   const abs = (sp, way) => ({ ...sp, way, t0: sp.t0 + r.start, t1: sp.t1 + r.start, midi: sp.midi + lift(r),
-    start: sp.start != null ? sp.start + r.start : undefined, times: sp.times ? sp.times.map((t) => t + r.start) : undefined });
+    start: sp.start != null ? sp.start + r.start : undefined, times: sp.times ? sp.times.map((t) => t + r.start) : undefined,
+    midis: sp.midis ? sp.midis.map((m) => m + lift(r)) : undefined });
   // TREM_OWN (2026-12-03, the owner's recipe; js/plucks.js mode 'own'): each stroke at its own time, tremolo style, at the
   // recording's loudness: the DEFAULT way of every span, in place of "as written"; the 8 other ways (and 'own' at one
   // strength) replace it only when The Ear rates them higher. Every way's rating is kept on the span (sp.ratings).
   const OWN = { mode: 'own', gains: true, keepFirst: false };
   const WAYS = TREM_OWN ? [{ mode: 'own', gains: false, keepFirst: false }] : [];
   for (const mode of ['times', 'grid']) for (const gains of [false, true]) for (const keepFirst of [false, true]) WAYS.push({ mode, gains, keepFirst });
+  // TREM_FLOW (js/upload-analyze.js): a span from 'flow' (the recording's own strokes, a key per stroke) is tried only
+  // by the way 'flow' (js/plucks.js), with and without the strokes' loudness; the other ways play one key and are not
+  // tried on it. It is kept by the same rule as every span (TREM_PERSPAN).
+  const FLOW_WAYS = [{ mode: 'flow', gains: true, keepFirst: false }, { mode: 'flow', gains: false, keepFirst: false }];
   const nameOf = (w) => (w ? `${w.mode}${w.gains ? '+loudness' : ''}${w.keepFirst ? '+first' : ''}` : 'as written');
   for (let i = 0; i < S.length; i++) {
     onStep(i / S.length);
@@ -357,8 +362,9 @@ async function earTrem0(r, y, NOTES, render, onStep) {
     const r1 = (v) => Math.round(v * 10) / 10, aw = await win(null);
     sp.asWritten = r1(aw); sp.ratings = { 'as written': r1(aw) };
     let best = aw, bestWay = null;
-    if (TREM_OWN) { best = await win(OWN); bestWay = OWN; sp.ratings[nameOf(OWN)] = r1(best); }
-    for (const way of WAYS) {
+    const isFlow = sp.from === 'flow' && sp.midis && sp.times;
+    if (TREM_OWN && !isFlow) { best = await win(OWN); bestWay = OWN; sp.ratings[nameOf(OWN)] = r1(best); }
+    for (const way of isFlow ? FLOW_WAYS : WAYS) {
       if ((way.mode === 'times' || way.mode === 'own') && !(sp.times && sp.times.length)) continue;
       const v = await win(way); sp.ratings[nameOf(way)] = r1(v); if (v > best) { best = v; bestWay = way; }
     }

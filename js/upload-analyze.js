@@ -414,6 +414,105 @@ const TREM_SPLIT = true;
 // TREM_TRIM (2026-12-06, the owner's wish 1: "a melody figure is never played as a tremolo"): a span is trimmed to the run
 // of its own note's strokes and split at a melody turn; a piece under 4 strokes is no tremolo. See where it runs, after TREM_MIN.
 const TREM_TRIM = true;
+// TREM_FLOW (2026-12-06, the owner on the Arabic-text video's fast tremolo: "it needs to flow smoothly no weird pauses, imagine
+// a human hand moving fast and smoothly not stopping"; measured: its strokes are UNEVEN (gaps 32-100 ms at 18 a second), so no
+// fixed-period grid follows them and a long slow train won: 3.6 and 6.4 strokes a second where the player makes 18, with a hole
+// of 0.85 s between the two spans). A tremolo is ONE note struck again and again, so the sign is counted per stroke: in a
+// dense run of stroke attacks (each gap FLOW_GAP or less) every stroke is named by the key, among the keys written in the
+// run, whose partials sound highest in the frame after it (strokeKeys); FLOW_MIN strokes or more of ONE pitch class in a row
+// (one odd stroke passed over) over FLOW_LEN seconds or more are a tremolo chain. (Counted on the notes of .85: the Arabic
+// video's chains hold 17, 14 and 14 strokes; a melody's fast runs hold 2-4 attacks a note: see the build's log entry for
+// Player 1, Player 2 and the owner's take.) A run's chains, first to last, are ONE passage (a tremolo that moves between
+// notes): a span from 'flow' whose strokes are the recording's OWN attacks (times), each with its own key (keys, midis,
+// strings) and loudness (gains). It replaces the spans it covers only when they hold under FLOW_SHARE of its strokes (a span
+// that already counts the strokes stays as it is). A chain must also KEEP THE SOUND UP (FLOW_FALL, FLOW_UPS): the 80-4000 Hz
+// level after its strokes may not fall 5 dB from its first third to its last, and 15 in 100 of its strokes or more must be
+// louder than the one before (ring-c-wobble's single note dying away under treble bursts read as 17 strokes: it falls 6.8 dB
+// and 1 step in 12 rises; the true tremolos fall 2.2 dB at most and rise at 27-48 in 100 of their steps). Notes are never
+// changed. Inside a chain a TOUCH of another note is kept only as 2+ strokes of one other class, each sounding FLOW_CLEAR (a
+// power ratio of 2, 3 dB) over the chain's key; any other odd stroke is a weak stroke of the chain's own key (the owner: "he
+// just plucked hard and it sounded different": an unclear stroke is not another note). TREM_FLOW = false: as before.
+const TREM_FLOW = true, FLOW_GAP = 0.12, FLOW_MIN = 12, FLOW_PURE = 0.85, FLOW_LONG = 20, FLOW_HALF = 0.5, FLOW_LEN = 0.6, FLOW_REACH = 0.16, FLOW_SHARE = 0.6, FLOW_FALL = 5, FLOW_UPS = 0.15, FLOW_CLEAR = 2;
+const flowWin = new Map();
+function strokeKeys(y, T, cands, appKeys, off) {   // per stroke: the candidate key whose partials 2-12 (under 5 kHz; the median of each one's peak within a quarter of a half step) are highest in a Hann frame from 8 ms after the stroke to the next stroke (30-62 ms)
+  const N = 1 << 14, out = []; out.lv = [];   // out.lv[i]: every candidate's level at stroke i
+  for (let i = 0; i < T.length; i++) {
+    const i0 = Math.round((T[i] + 0.008) * SR), L = Math.round(Math.min(0.062, Math.max(0.030, (i + 1 < T.length ? T[i + 1] - T[i] : 1) - 0.008)) * SR);
+    if (i0 < 0 || i0 + L > y.length) { out.push(null); out.lv.push(null); continue; }
+    if (!flowWin.has(L)) flowWin.set(L, hannS(L));
+    const p = rfft(y, N, i0, L, flowWin.get(L)), lvs = {}; let best = null, bv = -Infinity;
+    for (const k of cands) {
+      const f = m2hz(appKeys[k].midi + off), lv = [];
+      for (let h = 2; h <= 12 && h * f <= 5000; h++) { const lo = Math.floor(h * f * 2 ** (-0.25 / 12) * N / SR), hi = Math.ceil(h * f * 2 ** (0.25 / 12) * N / SR); let m = 0; for (let q = lo; q <= hi; q++) m = Math.max(m, p.re[q] * p.re[q] + p.im[q] * p.im[q]); lv.push(m); }
+      const v = lv.length ? median(lv) : -1; lvs[k] = v; if (v > bv) { bv = v; best = k; }
+    }
+    out.push(best); out.lv.push(lvs);
+  }
+  return out;
+}
+function flowSpans(y, Atk, at, notes, appKeys, off) {   // the tremolo passages (TREM_FLOW): [{ T: stroke times, K: a key per stroke, chains }]
+  const out = [], pcOf = (k) => (k == null ? -1 : (((Math.round(appKeys[k].midi * 2) / 2) % 12) + 12) % 12);
+  for (let i = 0; i < Atk.length;) {
+    let j = i; while (j + 1 < Atk.length && Atk[j + 1] - Atk[j] <= FLOW_GAP) j++;
+    if (j - i + 1 >= FLOW_MIN) {
+      const T = Atk.slice(i, j + 1), cands = [...new Set(notes.filter((n, q) => appKeys[n[1]] && at[q] >= T[0] - 0.15 && at[q] <= T[T.length - 1] + 0.15).map((n) => n[1]))];
+      if (cands.length) {
+        const K = strokeKeys(y, T, cands, appKeys, off), P = K.map(pcOf), ch = [];
+        for (const c of new Set(P)) {   // a chain of class c runs while another c stroke comes within the next 4 strokes
+          if (c < 0) continue;
+          for (let s = 0; s < T.length;) {
+            if (P[s] !== c) { s++; continue; }
+            let e = s, n = 1;
+            for (;;) { let q = e + 1; while (q < T.length && q <= e + 4 && P[q] !== c) q++; if (q < T.length && q <= e + 4) { e = q; n++; } else break; }
+            const all = e - s + 1;
+            if (T[e] - T[s] >= FLOW_LEN && ((n >= FLOW_MIN && n >= FLOW_PURE * all) || (n >= FLOW_LONG && n >= FLOW_HALF * all))) {
+              // FLOW_FALL / FLOW_UPS: a tremolo's strokes keep the sound up; one note dying away under treble bursts falls stroke after stroke
+              const L = []; for (let q = s; q <= e; q++) L.push(bandLevel(y, T[q]));
+              const k3 = Math.max(1, Math.floor(L.length / 3)), mean = (v) => v.reduce((u, w) => u + w, 0) / v.length;
+              const fall = mean(L.slice(0, k3)) - mean(L.slice(-k3)), ups = L.slice(1).filter((v, q) => v - L[q] >= 0.5).length / (L.length - 1);
+              if (fall >= FLOW_FALL || ups < FLOW_UPS) { s = e + 1; continue; }
+              // the chain's key: the octave the app WROTE this class in (its main notes first, heard-only ones after); the
+              // stroke names alone lean to the low octave (his set2 video d at 40.2 s: sol written five times, the strokes named solL)
+              const cnt = new Map(); notes.forEach((nn, q) => { if (appKeys[nn[1]] && pcOf(nn[1]) === c && at[q] >= T[s] - 0.15 && at[q] <= T[e] + 0.15) cnt.set(nn[1], (cnt.get(nn[1]) || 0) + (nn[3] === 'g' ? 1 : 100)); });
+              if (!cnt.size) for (let q = s; q <= e; q++) if (P[q] === c) cnt.set(K[q], (cnt.get(K[q]) || 0) + 1);
+              ch.push({ s, e, c, n, key: [...cnt].sort((u, v) => v[1] - u[1])[0][0] });
+            }
+            s = e + 1;
+          }
+        }
+        if (ch.length) {
+          ch.sort((u, v) => u.s - v.s);
+          const s0 = ch[0].s, e0 = Math.max(...ch.map((x) => x.e)), keys = K.slice();
+          for (const x of ch) for (let q = x.s; q <= x.e; q++) if (P[q] === x.c) keys[q] = x.key;   // a chain's own strokes: its most common key
+          const clear = (q, key) => K.lv[q] && K.lv[q][K[q]] >= FLOW_CLEAR * Math.max(1e-30, K.lv[q][key] ?? 0);   // the stroke's own key sounds FLOW_CLEAR (3 dB) over the chain's key
+          for (const x of ch) {   // inside a chain a touch of another note is kept only as 2+ strokes of ONE other class, each of them CLEAR over the chain's key; any other odd stroke takes the chain's key
+            for (let q = x.s; q <= x.e;) {
+              if (P[q] === x.c || ch.some((o) => o !== x && o.c === P[q] && q >= o.s && q <= o.e)) { q++; continue; }
+              let z = q; while (z + 1 <= x.e && P[z + 1] !== x.c) z++;
+              const same = P.slice(q, z + 1).every((p) => p === P[q] && p >= 0);
+              if (!(z > q && same && P.slice(q, z + 1).every((p, w) => clear(q + w, x.key)))) for (let w = q; w <= z; w++) keys[w] = x.key;
+              q = z + 1;
+            }
+          }
+          for (let q = s0 + 1; q <= e0; q++) if (keys[q] == null) keys[q] = keys[q - 1];
+          for (let q = s0 + 1; q < e0; q++) if (!ch.some((x) => q >= x.s && q <= x.e) && keys[q] !== keys[q - 1] && keys[q - 1] === keys[q + 1]) keys[q] = keys[q - 1];   // between chains a lone stroke between two of one key takes theirs
+          // the reach: outward over the strokes of the edge chain's class while each gap is FLOW_REACH or less (one or two odd strokes passed over)
+          const first = ch[0], last = ch.reduce((u, v) => (v.e > u.e ? v : u)), pre = [], post = [];
+          const near = (B) => [...new Set([...cands, ...notes.filter((n, q) => appKeys[n[1]] && at[q] >= B[0] - 0.15 && at[q] <= B[B.length - 1] + 0.15).map((n) => n[1])])];   // the reached strokes are named among the keys written around THEM too (set2 video d at 48.1 s: fa fa fa miB after a sol tremolo were named sol)
+          { const B = []; for (let k = i + s0 - 1; k >= 0 && Atk[k + 1] - Atk[k] <= FLOW_REACH && B.length < 60; k--) B.unshift(Atk[k]);
+            if (B.length) { const kb = strokeKeys(y, [...B, T[s0]], near(B), appKeys, off).slice(0, B.length); let q = B.length - 1;
+              for (;;) { if (q >= 0 && pcOf(kb[q]) === first.c) { pre.unshift(B[q]); q--; } else if (q >= 1 && pcOf(kb[q - 1]) === first.c) { pre.unshift(B[q - 1], B[q]); q -= 2; } else if (q >= 2 && pcOf(kb[q - 2]) === first.c) { pre.unshift(B[q - 2], B[q - 1], B[q]); q -= 3; } else break; } } }
+          { const B = []; for (let k = i + e0 + 1; k < Atk.length && Atk[k] - Atk[k - 1] <= FLOW_REACH && B.length < 60; k++) B.push(Atk[k]);
+            if (B.length) { const kb = strokeKeys(y, B, near(B), appKeys, off); let q = 0;
+              for (;;) { if (q < B.length && pcOf(kb[q]) === last.c) { post.push(B[q]); q++; } else if (q + 1 < B.length && pcOf(kb[q + 1]) === last.c) { post.push(B[q], B[q + 1]); q += 2; } else if (q + 2 < B.length && pcOf(kb[q + 2]) === last.c) { post.push(B[q], B[q + 1], B[q + 2]); q += 3; } else break; } } }
+          out.push({ T: [...pre, ...T.slice(s0, e0 + 1), ...post], K: [...pre.map(() => first.key), ...keys.slice(s0, e0 + 1), ...post.map(() => last.key)], chains: ch.map((x) => [T[x.s], T[x.e], x.n, x.key, x.e - x.s + 1]), reach: [pre.length, post.length] });
+        }
+      }
+    }
+    i = j + 1;
+  }
+  return out;
+}
 // EAR_TREM (2026-12-03): the page lets The Ear choose, per tremolo span, the way it is played (js/ear.js earTrem;
 // js/plucks.js plays a span only by the chosen way). EAR_TREM = false: every span as written.
 const EAR_TREM = true;
@@ -1923,6 +2022,30 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
       tremolo.splice(i, 1, ...pieces);
     }
   }
+  const tremFlow = [];   // what TREM_FLOW made (reported in the result as tremFlow)
+  if (TREM_FLOW && notes.length) {
+    const b0 = first + rebase, r3 = (v) => Math.round(v * 1000) / 1000;
+    for (const F of flowSpans(y, strokeAttacks(y), at, notes, appKeys, off)) {
+      const T = F.T.map((t) => r3(t - b0)), a = T[0], b = T[T.length - 1], over = tremolo.filter((sp) => sp.t0 <= b && sp.t1 >= a);
+      const inside = (sp) => (sp.times && sp.times.length ? sp.times.filter((t) => t >= a - 0.03 && t <= b + 0.03).length : Math.max(0, Math.round((Math.min(b, sp.t1) - Math.max(a, sp.t0)) * (sp.rate || 0))));
+      const had = over.reduce((n, sp) => n + inside(sp), 0);
+      if (had >= FLOW_SHARE * T.length) { tremFlow.push({ t0: a, t1: b, count: T.length, kept: 'spans', had }); continue; }   // the spans already there count its strokes: they stay
+      for (const sp of over) {   // a span reaching out of the passage keeps its outside part when that is still a tremolo (4+ strokes over 0.3 s)
+        const k = tremolo.indexOf(sp), parts = [];
+        if (sp.times && sp.times.length && !sp.two) for (const side of [sp.times.map((t, q) => [t, q]).filter(([t]) => t < a - 0.03), sp.times.map((t, q) => [t, q]).filter(([t]) => t > b + 0.03)]) {
+          if (side.length >= 4 && side[side.length - 1][0] - side[0][0] >= 0.3) parts.push({ ...sp, t0: side[0][0], t1: side[side.length - 1][0], start: side[0][0], times: side.map((x) => x[0]), gains: sp.gains ? side.map((x) => sp.gains[x[1]]) : undefined, count: side.length });
+        }
+        tremolo.splice(k, 1, ...parts);
+      }
+      const cnt = new Map(); F.K.forEach((k) => cnt.set(k, (cnt.get(k) || 0) + 1));
+      const top = [...cnt].sort((u, v) => v[1] - u[1])[0][0], L0 = bandLevel(y, F.T[0]), gaps = T.slice(1).map((t, q) => t - T[q]);
+      tremolo.push({ t0: a, t1: b, midi: appKeys[top].midi, key: top, rate: Math.round(100 / median(gaps)) / 100, count: T.length, start: a, times: T,
+        gains: F.T.map((t) => Math.round(Math.min(1.5, Math.max(0.3, 10 ** ((bandLevel(y, t) - L0) / 20))) * 1000) / 1000), from: 'flow',
+        keys: F.K, midis: F.K.map((k) => appKeys[k].midi), strings: F.K.map((k) => appKeys[k].string) });
+      tremolo.sort((u, v) => u.t0 - v.t0);
+      tremFlow.push({ t0: a, t1: b, count: T.length, had, chains: F.chains.map(([s, e, n, k, all]) => [r3(s - b0), r3(e - b0), n, k, all]), reach: F.reach });
+    }
+  }
   for (const c of earAdd) { const t = Math.round((c.abs - (first + rebase)) * 1000) / 1000; c.t = t; c.note[0] = t; delete c.abs; }   // song time after every move of the start
   earAdd.sort((a, b) => a.t - b.t);
   if (EAR_S1) { const clash = new Set(); earAdd.forEach((c, i) => earAdd.forEach((o, j) => { if (j !== i && Math.abs(o.t - c.t) < 0.035 && o.note[1] !== c.note[1]) clash.add(i); })); for (let i = earAdd.length - 1; i >= 0; i--) if (clash.has(i)) earAdd.splice(i, 1); }   // EAR_S1: two sources naming one moment differently: both dropped
@@ -2162,11 +2285,11 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
   return { switches: SWITCHES, pyinOwn, pyinOwnAt, restrike3, restrike3At, restrike5At, restrike7At, miss2At, softNameAt, softDropped, restrikeAfter: [...[...restrike3At, ...restrike5At, ...restrike7At].map(([a, key]) => ({ t: Math.round((a - Math.round((first + rebase) * 1000) / 1000) * 1000) / 1000, key })), ...miss2At.map(([a, key, hg]) => ({ t: Math.round((a - Math.round((first + rebase) * 1000) / 1000) * 1000) / 1000, key, win: 0.045, ...(hg ? { heard: true } : {}) })), ...softNameAt.map(([a, key, hg]) => ({ t: Math.round((a - Math.round((first + rebase) * 1000) / 1000) * 1000) / 1000, key, win: 0.045, same: 0.12, ...(hg ? { heard: true } : {}) }))], keyGated: keyGatedN, demoteAfter, melRenamed, melAfter, attack2, w2Renamed,   // the analyzer's switches, for the upload's log
     notes, levels, start: Math.round((first + rebase) * 1000) / 1000, offset: off, maqam: `${win.fam} on ${SOLFA[win.tonic]}`, shift, keyQuick: T.quick, keyWritten,
     maqamFamily: win.fam, tonic: SOLFA[win.tonic], fits: fits.slice(0, 4).map((f) => [`${f.fam} on ${SOLFA[f.tonic]}`, +f.cost.toFixed(3)]),
-    votes: names.map((n) => n.who), tremTrim: tremTrimmed, crepeFrames: ccache.size, picks: ts.length, merged, dropped: ts.length - D.length, droppedAt, lifted, touches, lowAdded, added, addedFC3, earTrem: EAR_TREM, suggestions: [...earAdd.map((c) => ({ kind: 'ADD', ...c })), ...earRename.map((c) => ({ kind: 'RENAME', ...c })), ...(EAR_REMOVE ? notes.slice(1).filter((n) => n[3] === 'g').map((n) => ({ kind: 'REMOVE', t: n[0], key: n[1], source: 'LISTEN-ONLY' })) : [])].sort((a, b) => a.t - b.t), restruck, quiet, tremolo, byNeighbours, bassBalance: Math.round(bass * 10) / 10, confirmed, lowHeardOnly: low, witnesses: W, end: notes[notes.length - 1][0] + 1,
+    votes: names.map((n) => n.who), tremTrim: tremTrimmed, tremFlow, crepeFrames: ccache.size, picks: ts.length, merged, dropped: ts.length - D.length, droppedAt, lifted, touches, lowAdded, added, addedFC3, earTrem: EAR_TREM, suggestions: [...earAdd.map((c) => ({ kind: 'ADD', ...c })), ...earRename.map((c) => ({ kind: 'RENAME', ...c })), ...(EAR_REMOVE ? notes.slice(1).filter((n) => n[3] === 'g').map((n) => ({ kind: 'REMOVE', t: n[0], key: n[1], source: 'LISTEN-ONLY' })) : [])].sort((a, b) => a.t - b.t), restruck, quiet, tremolo, byNeighbours, bassBalance: Math.round(bass * 10) / 10, confirmed, lowHeardOnly: low, witnesses: W, end: notes[notes.length - 1][0] + 1,
     seconds: (Date.now() - t0) / 1000,
   };
 }
 // For the exam's prints only (tools/lab/exam/prints.mjs): the analyzer's own measures, unchanged, reachable from a tool.
-export const _debug = { WAudio, sieve, DETECTORS, FPS, SR, m2hz, clickDb, bassBalance, rise3 };
+export const _debug = { WAudio, sieve, DETECTORS, FPS, SR, m2hz, clickDb, bassBalance, rise3, strokeAttacks, flowSpans };
 // every switch and knob above, for the upload's log (js/my-songs.js, the owner's "all upload logs")
-export const SWITCHES = { P2_ON, P2_GAP, P2_LOUDER, P2_CLICK, P2_QUIET, F1_ON, F1_CLICK, OCT3_LIFT, OCT3_NEIGHBOURS, BASS_CUT, OCT4_BAR, RESTRIKE_ON, RS_WINDOW, RS_RING, EAR_RENAME, READER_RENAME, WITNESS_RENAME, W2_RENAME, W2_GUARD, W2_CAND, KEY_ON, KEY_SHARE, LOW_ON, LOW2_ON, V1R2_ON, V1R3_CLICK, FC3_ON, FC3_NEAR, FC3_BAR, EAR_ADD, EAR_POOL, POOL_SIEVE, POOL_V1R2, EAR_S1, S1_NEAR, EAR_REMOVE, MISS_ON, MISS_NEAR, MISS_GAP_LO, MISS_GAP_HI, MISS_SPAN, MISS_CLEAR, QUIET_ON, QUIET_DB, TREM_SPAN, TREM_STRENGTH, TREM_WINDOWS, TREM_RUNS, TREM_RUN_GAP, TREM_RUN_STRENGTH, TREM_SOS, TREM_SG, TREM_COUNT, TREM_RUNS3, TREM_STROKES, TREM_BEATFILL, TREM_MIN, ATTACK2, EAR_TREM, LEVEL_SOS, TREM_ONE, TREM_RECOUNT, TREM_GRID, TREM_SPLIT, A2_LOUD, MEL_RENAME, MEL_AFTER, RESTRIKE3, RESTRIKE5, PYIN_OWN, MISS2, KEY_GATE, PICK_SHADOW2, TREM_TRIM, RESTRIKE7, SOFT_NAME };
+export const SWITCHES = { P2_ON, P2_GAP, P2_LOUDER, P2_CLICK, P2_QUIET, F1_ON, F1_CLICK, OCT3_LIFT, OCT3_NEIGHBOURS, BASS_CUT, OCT4_BAR, RESTRIKE_ON, RS_WINDOW, RS_RING, EAR_RENAME, READER_RENAME, WITNESS_RENAME, W2_RENAME, W2_GUARD, W2_CAND, KEY_ON, KEY_SHARE, LOW_ON, LOW2_ON, V1R2_ON, V1R3_CLICK, FC3_ON, FC3_NEAR, FC3_BAR, EAR_ADD, EAR_POOL, POOL_SIEVE, POOL_V1R2, EAR_S1, S1_NEAR, EAR_REMOVE, MISS_ON, MISS_NEAR, MISS_GAP_LO, MISS_GAP_HI, MISS_SPAN, MISS_CLEAR, QUIET_ON, QUIET_DB, TREM_SPAN, TREM_STRENGTH, TREM_WINDOWS, TREM_RUNS, TREM_RUN_GAP, TREM_RUN_STRENGTH, TREM_SOS, TREM_SG, TREM_COUNT, TREM_RUNS3, TREM_STROKES, TREM_BEATFILL, TREM_MIN, ATTACK2, EAR_TREM, LEVEL_SOS, TREM_ONE, TREM_RECOUNT, TREM_GRID, TREM_SPLIT, A2_LOUD, MEL_RENAME, MEL_AFTER, RESTRIKE3, RESTRIKE5, PYIN_OWN, MISS2, KEY_GATE, PICK_SHADOW2, TREM_TRIM, RESTRIKE7, SOFT_NAME, TREM_FLOW, FLOW_GAP, FLOW_MIN, FLOW_PURE, FLOW_LONG, FLOW_HALF, FLOW_LEN, FLOW_REACH, FLOW_SHARE, FLOW_FALL, FLOW_UPS, FLOW_CLEAR };

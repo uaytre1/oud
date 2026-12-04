@@ -174,12 +174,28 @@ const STD_RING = true, ALT_GAP = 0.18, DIP_TO = 10 ** (-9 / 20), DIP_IN = 0.015,
 // plus the counted strokes no written note stands on (within 40 ms), strictly down, up, down, up whatever the gap (each
 // cutting the last stroke of its own direction, the other ringing on), with gains each at the recording's loudness for
 // that stroke. Nothing is moved onto a grid.
+// Mode 'flow' (TREM_FLOW in js/upload-analyze.js, 2026-12-06, the owner: "it needs to flow smoothly no weird pauses, imagine a
+// human hand moving fast and smoothly not stopping"): a span from 'flow' carries the recording's OWN strokes (times), each
+// with its own key (midis, strings) and loudness (gains): a tremolo that moves between notes. Every stroke is played at its
+// own time on its own key; the written notes of the passage's pitch classes inside it are replaced by the strokes, notes of
+// any other class stay as written. The Ring rule holds as in every way.
 const TREM_PLAY = true;
 export function tremoloNotes(notes, spans) {
   if (!TREM_PLAY || !spans || !spans.length) return notes;
   let out = notes.slice();
   for (const sp of spans) {
     const w = sp.way; if (!w) continue;
+    if (w.mode === 'flow') {
+      if (!(sp.times && sp.midis && sp.midis.length === sp.times.length)) continue;
+      const pc = (m) => (((Math.round(m * 2) / 2) % 12) + 12) % 12, pcs = new Set(sp.midis.map(pc));
+      const inF = (n) => n.t >= sp.t0 - 0.03 && n.t <= sp.t1 + 0.03 && pcs.has(pc(n.midi)), mineF = out.filter(inF);
+      if (!mineF.length) continue;
+      const g0 = mineF[0].gain ?? 0.9;
+      out = out.filter((n) => !inF(n));
+      sp.times.forEach((t, i) => { const m = sp.midis[i], tpl = mineF.find((n) => Math.abs(n.midi - m) < 0.3) || mineF[0];
+        out.push({ ...tpl, t, midi: m, string: sp.strings && sp.strings[i] != null ? sp.strings[i] : tpl.string, dur: 1 / (sp.rate || 12), gain: w.gains && sp.gains && sp.gains[i] != null ? g0 * sp.gains[i] : g0, trem: true }); });
+      continue;
+    }
     const inSpan = (n) => n.t >= sp.t0 - 0.03 && n.t <= sp.t1 + 0.03 && Math.abs(n.midi - sp.midi) < 0.3;
     const mine = out.filter(inSpan), first = mine[0]; if (!first) continue;
     const k = Math.max(1, sp.count || Math.floor((sp.t1 - sp.t0) * sp.rate + 0.5) + 1), t0 = sp.start ?? sp.t0;

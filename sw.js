@@ -1,4 +1,4 @@
-const CACHE = 'oud-coach-2026-12-06.86';
+const CACHE = 'oud-coach-2026-12-06.87';
 const ASSETS = [
   "./",
   "index.html",

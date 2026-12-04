@@ -31,7 +31,11 @@ saved in every upload's log.
    first picks), `ATTACK2` + `A2_LOUD` (a 4-10 kHz stroke attack with no note within 60 ms, named by pyin, kept only
    when within 5 dB of the main notes within 3 s). `FC3_ON` and `RESTRIKE_ON` are OFF (the owner's ear).
 8. **Tremolos** (`TREM_*`): `TREM_ONE` (spans only, never notes) -> `TREM_GRID` (a stroke grid train) -> `TREM_SPLIT`
-   (trains split into runs of one family, 1.6x faster than the notes around them); `TREM_RECOUNT`, `TREM_MIN`.
+   (trains split into runs of one family, 1.6x faster than the notes around them); `TREM_RECOUNT`, `TREM_MIN`,
+   `TREM_TRIM`; last `TREM_FLOW` (`flowSpans`: a long fast tremolo whose uneven strokes no grid follows: in a dense run of
+   stroke attacks each stroke is named on its own (`strokeKeys`), 12 strokes of one note in a row, or 20 with short touches
+   of another, that keep the sound up are one span `from: 'flow'` with the recording's own stroke times and a key per
+   stroke; it replaces the grid spans it covers only when they hold under 60 in 100 of its strokes).
 9. **Suggestions for The Ear** (`EAR_ADD`, `EAR_POOL` + `POOL_SIEVE` + `EAR_S1`, `MISS_ON`, `W2_RENAME` + `W2_GUARD` +
    `W2_CAND`, `WITNESS_RENAME`, `READER_RENAME`, `MEL_RENAME`): candidate adds and renames The Ear will rate.
 10. **Post-read** (last, on the finished notes): `RESTRIKE3` (a stroke attack on the note still ringing with a BREAK in
@@ -48,7 +52,8 @@ saved in every upload's log.
     `js/my-songs.js` when The Ear does not run): `r.melAfter` (renames: MEL_RENAME), `r.restrikeAfter` (adds: RESTRIKE3,
     RESTRIKE5, MISS2; `win` = the skip window, 0.045 for MISS2 else 0.060; `heard` = write as heard-only),
     `r.demoteAfter` (KEY_GATE: main -> heard-only). Each is made only if the note it names is still there as named.
-13. **Tremolo ways** (`EAR_TREM`, `js/ear.js` `earTrem`): how each span is played.
+13. **Tremolo ways** (`EAR_TREM`, `js/ear.js` `earTrem`): how each span is played (a span from 'flow' only by the way
+    'flow': every stroke at its own time and key).
 
 ## 2. Dependencies (a switch only works when the ones it builds on are on)
 A2_LOUD on ATTACK2; W2_GUARD and W2_CAND on W2_RENAME; MEL_AFTER on MEL_RENAME; EAR_S1 and POOL_SIEVE on EAR_POOL;

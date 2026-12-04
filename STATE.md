@@ -4,7 +4,14 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-06.85 (committed, not pushed; live is 2026-12-06.84; .57 KEYS_HIGH waits apart)
+## Current Build 2026-12-06.87 (a CANDIDATE: committed, not pushed, waits for the lead's ruling; live is 2026-12-06.86; .57 KEYS_HIGH waits apart)
+- **.87 (a long fast tremolo played from the recording's own strokes, TREM_FLOW)**: in a dense run of stroke attacks each
+  stroke is named on its own; 12 strokes of one note in a row (or 20 with short touches of another) are one tremolo passage,
+  played stroke for stroke at the recording's own times, keys and loudness when The Ear rates it 2 points over the written
+  notes. On the Arabic-text video 21.8-26.5 s: 74 strokes at 16 a second in ONE span (before: three grid spans of 4, 7 and
+  10 strokes and a silence of 0.65 s). Notes untouched; tremolo exam dev 25 of 34 as before; no such span on Player 1,
+  Player 2, his take, hiss-white or ring-c-wobble. Its own line on the RENDERED sound fell short (see the log entry).
+## Build 2026-12-06.85
 - **.85 (tremolos played as tremolos again, TREM_PERSPAN)**: each tremolo span is judged on its own window: it plays as a
   tremolo when its best way beats the written notes by 2 points there; the whole clip is only a guard (a fall over 1
   point). On .83 no tremolo was played as a tremolo on Player 1 or his take; now 2 and 1 (whole clip 64.7 / 62.9, not lower).

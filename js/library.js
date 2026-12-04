@@ -111,9 +111,10 @@ export function buildPass(p0, mainOnly = false) {
   }
   // TREM_GROUP (2026-12-03, the owner: a tremolo shown as one group "xN tremolo"): a note inside a made song's tremolo
   // span (p.tremolo, song time, the span's own note) carries the span's number, so groupsOf keeps the span's strokes in
-  // one group however close they are
+  // one group however close they are. A span from 'flow' (TREM_FLOW, js/upload-analyze.js: a passage that moves between
+  // notes, its strokes each with their own key) marks no note: its written notes are shown and practised as written.
   if (TREM_GROUP && p.tremolo && p.tremolo.length) {
-    p.tremolo.forEach((sp, k) => list.forEach((n) => { if (n.t >= sp.t0 - 0.03 && n.t <= sp.t1 + 0.03 && Math.abs(n.midi - sp.midi) < 0.3) n.tremSpan = k + 1; }));
+    p.tremolo.forEach((sp, k) => list.forEach((n) => { if (sp.from !== 'flow' && n.t >= sp.t0 - 0.03 && n.t <= sp.t1 + 0.03 && Math.abs(n.midi - sp.midi) < 0.3) n.tremSpan = k + 1; }));
   }
   const out = { id: p.id, title: p.title, end: p.end, notes: list, mainOnly };
   cache.set(p0, out);
