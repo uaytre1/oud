@@ -4,7 +4,12 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-06.87 (a CANDIDATE: committed, not pushed, waits for the lead's ruling; live is 2026-12-06.86; .57 KEYS_HIGH waits apart)
+## Current Build 2026-12-06.88 (a CANDIDATE: committed, not pushed, waits for the lead's ruling; live is 2026-12-06.87; .57 KEYS_HIGH waits apart)
+- **.88 (a tremolo that pulses like a real hand, TREM_DAMP)**: between two tremolo strokes of one note the new stroke cuts
+  the earlier sound of its own direction at once and dips the other direction's 12 dB (the risha meets the string). On the
+  Arabic-text video the fast tremolo was a smooth wash (its level swung 3.7 dB in every 60 ms, the real one 9.9); now 6.0,
+  and The Ear rates 21.5-27 s against the recording 46.6 -> 51.8. Plain notes untouched; Player 1 and his take unchanged.
+## Build 2026-12-06.87 (live)
 - **.87 (a long fast tremolo played from the recording's own strokes, TREM_FLOW)**: in a dense run of stroke attacks each
   stroke is named on its own; 12 strokes of one note in a row (or 20 with short touches of another) are one tremolo passage,
   played stroke for stroke at the recording's own times, keys and loudness when The Ear rates it 2 points over the written

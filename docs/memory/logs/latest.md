@@ -7,6 +7,26 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-05 [claude] Build 2026-12-06.88 (candidate): TREM_DAMP, a tremolo stroke damps its string (wish A1)
+- The owner on the .87 clip of the Arabic-text video (11-27 s): "its bad"; his wish: "it needs to flow smoothly ... apply
+  them so they sound actually good".
+- Measured (renders of the app's main notes with The Ear's chosen ways, rated against the recording by The Ear's own
+  `rate()`: rhythm, melody, loudness): in the tremolo passage .87 was LESS close to the original than .85 (rhythm 47.6 ->
+  39.1 at 21.5-27 s). The loudness shape says why: in 22.7-24.4 s the real level swings 9.9 dB in every 60 ms (each stroke
+  pulses); the .87 render 3.7 dB, a smooth wash: a tremolo stroke left the earlier sounds of its course ringing
+  (TREM_SMOOTH's 60 ms fade of its own direction; the other direction rang on). Ruled out: fewer strokes (the course's
+  echoes or unsure strokes dropped: worse, 37.6 / 24.0), keys from the written notes (worse, 49.6).
+- `js/plucks.js` TREM_DAMP: between two TREMOLO strokes of one note on one course the new stroke cuts the earlier sound of
+  its own direction in 15 ms and dips the other direction's last sound 12 dB over the 10 ms before it (it rings on under
+  the new stroke). Plain notes untouched. 20 dB passed too but overshot the real treble (60 ms treble swing 17.0 against
+  10.4; 12 dB: 13.3).
+- Checked (The Ear's tremolo pass re-run with the new player, then the clip rated): Arabic 21.5-27 s 46.6 -> 51.8 (21.5-24 s
+  31.0 -> 50.7), the whole 11-27 s 45.7 -> 48.1, the 60 ms swing 3.7 -> 6.0 dB (24.4-26.5 s 4.9 -> 6.8, the real 6.6); The
+  Ear keeps the flow span (44.9 -> 47.5). Player 1 66.9 -> 66.9 and his take 68.9 -> 68.9 as whole clips (their played spans
+  62.2 -> 63.0, 62.4 -> 65.2). Notes untouched. Practice, offline update, tremolo display, check_docs PASS.
+- Not tested: anyone's ear (a pair waits in the team's review folder), a phone, other uploads.
+- Next: the passage is still smoother than the hand (6.0 against 9.9 dB): the other course's ringing and the ring stage.
+
 ## 2026-12-05 [claude] Build 2026-12-06.87 (candidate): TREM_FLOW, a long fast tremolo from the recording's own strokes (wish A1)
 - The owner on the Arabic-text video, 11-27 s: "it needs to flow smoothly no weird pauses, imagine a human hand moving fast
   and smoothly not stopping". Cause (measured by the first builder before me): the fast tremolo's strokes are uneven (gaps

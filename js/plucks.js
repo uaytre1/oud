@@ -161,6 +161,15 @@ const TAKE_BY_TIME = false;
 // 7.8), because a stroke cut the last sound of its own direction in 15 ms): inside a tremolo, when that sound began less
 // than 0.3 s before, it fades over 60 ms instead, so the string keeps sounding across the stroke. Tremolo strokes only.
 const TREM_SMOOTH = true, CUT_TREM = 0.060, TREM_FAST = 0.3;
+// TREM_DAMP (2026-12-05, the owner on the Arabic-text video's tremolo by .87: "its bad"; "it needs to flow smoothly ...
+// apply them so they sound actually good"). Measured against the recording: in its two-string tremolo (22.7-24.4 s) the
+// real level swings 9.9 dB in every 60 ms (each stroke pulses), the app's render 3.7 dB: a smooth wash, because a
+// tremolo stroke left the earlier sounds of its course ringing (TREM_SMOOTH's 60 ms fade; the other direction on). On a
+// real oud the risha meets the string before it plucks it. So between two TREMOLO strokes of one note on one course the
+// new stroke cuts the earlier sound of its own direction in 15 ms (CUT_T; TREM_SMOOTH no longer for them) and dips the
+// last sound of the other direction DAMP_DB over the DAMP_T before it, which then rings on under the new stroke. Plain
+// notes are untouched. The Ear's rating of 21.5-27 s against the recording 46.6 -> 51.8; the swing 3.7 -> 6.0 dB (12 dB: closer to the real treble than 20).
+const TREM_DAMP = true, DAMP_DB = 12, DAMP_T = 0.010;
 const STD_RING = true, ALT_GAP = 0.18, DIP_TO = 10 ** (-9 / 20), DIP_IN = 0.015, LOW_RING = 4, CUT_T = 0.015;
 // TREM_PLAY with EAR_TREM (2026-12-03, the owner: "maybe a system for tremolos ... it just needs to be in smoothly, really
 // smoothly and better"; "it should also be generous about trying them. It should try to sound accurate too"): a tremolo
@@ -258,7 +267,12 @@ function plan(notes, speed, base) {
         // third up should stop the first one ringing, cut it"): a stroke CUTS the last sound of its own direction in about
         // 15 ms and leaves the last sound of the other direction ringing: never more than the last down and the last up
         const keep = [];
-        held.forEach((i) => { if (out[i].stroke === stroke) out[i].stops.push([t - EARLY, TREM_SMOOTH && n.trem && out[i].n.trem && t - out[i].t < TREM_FAST ? CUT_TREM : CUT_T]); else keep.push(i); });
+        const damp = TREM_DAMP && n.trem;   // TREM_DAMP: a tremolo stroke damps its course (both strokes tremolo strokes)
+        held.forEach((i) => {
+          const both = damp && out[i].n.trem;
+          if (out[i].stroke === stroke) out[i].stops.push([t - EARLY, !both && TREM_SMOOTH && n.trem && out[i].n.trem && t - out[i].t < TREM_FAST ? CUT_TREM : CUT_T]);
+          else { if (both) out[i].stops.push([t - DAMP_T, DAMP_T, 10 ** (-DAMP_DB / 20)]); keep.push(i); }
+        });
         keep.push(out.length); ring.set(c, keep);
       }
       else { held.forEach((i) => out[i].stops.push([t - EARLY, MOVE_T])); ring.set(c, [out.length]); }
@@ -351,4 +365,4 @@ export async function renderPlucks(notes, speed = 1, { dry = false, limit = true
   return oc.startRendering();
 }
 // the player's switches and knobs, for the upload's log (js/my-songs.js)
-export const SWITCHES = { QUICK, QUICK_GAIN, QUICK_SKIP, QUICK_IN, DIP, DIP_T, UNDER_T, MOVE_DRY, EARLY_DRY, PAIR_AGAIN, HIT_T, MOVE_T, EARLY, TAKE_BY_TIME, STD_RING, ALT_GAP, DIP_TO, DIP_IN, LOW_RING, CUT_T, TREM_PLAY, SOUND_C2, TREM_SMOOTH };
+export const SWITCHES = { QUICK, QUICK_GAIN, QUICK_SKIP, QUICK_IN, DIP, DIP_T, UNDER_T, MOVE_DRY, EARLY_DRY, PAIR_AGAIN, HIT_T, MOVE_T, EARLY, TAKE_BY_TIME, STD_RING, ALT_GAP, DIP_TO, DIP_IN, LOW_RING, CUT_T, TREM_PLAY, SOUND_C2, TREM_SMOOTH, TREM_DAMP, DAMP_DB, DAMP_T };

@@ -5,6 +5,8 @@ One page to follow the team. Agents update it after every step, and remove what 
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
 ## Tonight (2026-12-02)
+- **The fast tremolo pulses like a hand again** (build .88, waiting for the lead): each tremolo stroke now briefly damps
+  its string, as the pick does, so the strokes are heard instead of one smooth wash. Not heard by you yet.
 - **A long fast tremolo is played stroke for stroke** (build .87, waiting for the lead): the app follows the player's
   own strokes instead of a fixed beat, so the fast tremolo on the Arabic-text video flows at his speed with no pause
   before it. Not heard by you yet.
