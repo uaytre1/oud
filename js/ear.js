@@ -34,6 +34,9 @@ export const TREM_OWN = true, TREM_STRICT = true;
 // name: |to - before| + |to - after| below |from - before| + |from - after| by more than 2 half steps. (Player 1 and 2:
 // wrong accepted 0; the Arabic video's 1.509 s reH -> re, which The Ear left out by 0.1, made.)
 export const OCT_JUDGE = true;
+// EAR_DOUBLE (2026-12-04, the second builder's double veto: PASS): an ADD candidate with a main note (not 'g') of the same key
+// already written within 0.07 s is not offered to The Ear (it would only write the same stroke twice).
+export const EAR_DOUBLE = true;
 const lift = (r) => (EAR_MAC ? 0 : r.offset || 0);
 function attackAt(x) {   // samples.py attack(): the render's first attack, in samples
   if (!EAR_MAC) return Math.round(0.1 * SR);
@@ -248,6 +251,7 @@ export async function earPass(r, y, NOTES, render, onStep = () => {}) {
     const c = C[i], T = r.start + c.t, rows = r.notes.map((n) => ({ t: r.start + n[0], key: n[1] }));
     const at = (key) => r.notes.findIndex((n) => Math.abs(r.start + n[0] - T) < 0.002 && n[1] === key);
     let after = null, k = -1;
+    if (EAR_DOUBLE && c.kind === 'ADD' && r.notes.some((n) => n[3] !== 'g' && n[1] === c.note[1] && Math.abs(n[0] - c.t) <= 0.07)) { c.judge = 'double'; continue; }   // a note already written there
     if (c.kind === 'ADD' && NOTES[c.note[1]]) after = [...rows, { t: T, key: c.note[1] }].sort((a, b) => a.t - b.t);
     else if (c.kind === 'RENAME' && NOTES[c.to] && (k = at(c.from)) >= 0) after = rows.map((q, n) => (n === k ? { t: q.t, key: c.to } : q));
     else if (c.kind === 'REMOVE' && (k = at(c.key)) >= 0) after = rows.filter((_, n) => n !== k);
@@ -351,4 +355,4 @@ export async function earTrem(r, y, NOTES, render, onStep = () => {}) {
   return changed;
 }
 // The Ear's switches, for the upload's log (js/my-songs.js)
-export const SWITCHES = { EAR_WHOLE, EAR_MAC, EAR_MARGIN, TREM_OWN, TREM_STRICT, OCT_JUDGE };
+export const SWITCHES = { EAR_WHOLE, EAR_MAC, EAR_MARGIN, TREM_OWN, TREM_STRICT, OCT_JUDGE, EAR_DOUBLE };

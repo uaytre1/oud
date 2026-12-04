@@ -7,6 +7,12 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-04 [claude] Build 2026-12-04.64: EAR_DOUBLE, the second builder's double veto
+- `js/ear.js` (earPass): an ADD candidate with a main note (not 'g') of the same key already written within 0.07 s of it is
+  skipped before The Ear rates it (it would write the same stroke twice).
+- Quick check (`ear_check.cjs` on .63 readings, charts by the wide test): Players 1 + 2 189 + 102 = 291; the owner's take
+  188 of 203, added 8 -> 7; the five clean files unchanged (0 kept). Vetoed: Player 1 2, the take 2. Practice and offline PASS.
+
 ## 2026-12-04 [claude] Build 2026-12-04.63: OCT_JUDGE, octave renames judged by the melody around them
 - The second builder's melody octave judge (wrong accepted 0 on both charts, the owner's 7 right): `js/ear.js` (earPass):
   a RENAME by 12 half steps skips The Ear; made only when |to - before| + |to - after| is below |from - before| + |from -
