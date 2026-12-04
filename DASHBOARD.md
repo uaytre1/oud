@@ -5,7 +5,9 @@ One page to follow the team. Agents update it after every step, and remove what 
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
 ## Tonight (2026-12-02)
-- **Your own single plucks named right again** (build .65, waiting for the lead): 157 -> 166 of 192, as before .59.
+- **A clear stroke the app missed now gets its note** (build .66, waiting for the lead): Player 1 189 -> 190 right; on your
+  videos 0, 2 and 2 notes added; nothing on the clean files.
+- **Your own single plucks named right again** (build .65, live): 157 -> 166 of 192, as before .59.
 - **One stroke no longer written twice** (build .64, live): your take's extra notes 8 -> 7.
 - **Octave mistakes fixed by the melody around them** (build .63, live): the Arabic video's second note is
   now re on string 3; charts unchanged, your own take 188 of 203.

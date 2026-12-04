@@ -7,6 +7,18 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-04 [claude] Build 2026-12-04.66: ATTACK2, a clear stroke with no note gets one (the second builder's (B))
+- `js/upload-analyze.js` (beside the Suggester; made without The Ear): `strokeAttacks` (the second builder's stroke detector
+  with R1's local floor) and `bandRise` (a narrow band, +-0.3 half step, Hann, zero-padded to 2^14, 0.01-0.09 s after
+  against 0.09-0.01 s before); an attack with no written note within 60 ms is named by pyin 0.02-0.16 s after it (the
+  nearest of the reading's own keys within 0.5 half step), vetoed when a note of that key IN ANY OCTAVE lies within 0.12 s,
+  and written only when the key's fundamental and 2nd partial both rise 6 dB or more.
+- Two forms failed on the way: the analyzer's general level in place of the narrow band (Player 1's 30.044 la not made);
+  the veto by exact key (the Arabic video got a re 61 ms after its reH / re at 1.509 s).
+- Check (fresh readings, `ear_check.cjs`, charts by the wide test): Player 1 189 -> 190 (30.043 la), added 11; Player 2
+  102; the take 188, added 7 (it makes 31.762 la, which the wide test's scorer already counted); the five clean files
+  unchanged; made on video 12 0, B&W 2 (0.03 laL, 24.34 reLL), Arabic 2 (29.40 si, 33.08 si). Practice and offline PASS.
+
 ## 2026-12-04 [claude] Build 2026-12-04.65: REPAIR, W2 only where the witnesses could name the key (W2_CAND)
 - Round 1's long test (the tester): the owner's pluck bank, first note named right 166 -> 157 of 192. Cause, measured on the
   tester's readings: all nine plucks named wrong were renamed by W2 (.59) to the clip's next key; the Three Witnesses choose

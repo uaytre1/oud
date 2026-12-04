@@ -290,6 +290,12 @@ const TREM_BEATFILL = true;
 // of the black and white video's 25, 17: two fast notes on one key, not a tremolo): a span is a tremolo only with 4 or
 // more counted strokes and 0.3 s or longer; a shorter one is dropped and its notes stay as written.
 const TREM_MIN = true;
+// ATTACK2 (2026-12-04, the second builder's "(B) THE NOTES NOTHING OFFERS", with its same-key veto; made without The Ear):
+// a stroke attack (strokeAttacks) with no written note within 60 ms is named by the window pitch 0.02-0.16 s after it (the
+// nearest of the reading's own keys within 0.5 half step), skipped when a written note of that key lies within 0.12 s, and
+// MADE (flag '', the level of the note before) only when that key's fundamental and 2nd partial each stand 6 dB or more
+// higher 0.01-0.09 s after the attack than 0.09-0.01 s before. (Player 1 +1 at 30.044 la, the take +1 at 31.762 la.)
+const ATTACK2 = true;
 // EAR_TREM (2026-12-03): the page lets The Ear choose, per tremolo span, the way it is played (js/ear.js earTrem;
 // js/plucks.js plays a span only by the chosen way). EAR_TREM = false: every span as written.
 const EAR_TREM = true;
@@ -301,6 +307,44 @@ function bandLevel(y, t) {   // 80-4000 Hz (Butterworth, both ways) over the 40 
   if (i1 - i0 < 16) return -200;
   let e = 0; for (let i = i0; i < i1; i++) e += levelBand[i] * levelBand[i];
   return 10 * Math.log10(e / (i1 - i0) + 1e-12);
+}
+// strokeAttacks: the second builder's stroke detector (4-10 kHz, 2 ms frames, 6 dB over the lowest of the 20 ms before,
+// within 30 dB of the band's 99.5th percentile within 1 s, 30 ms apart), used by ATTACK2
+const R3_ON = false;   // R3 (half-rate midpoints) measured worse in the train: off
+// bandRise (ATTACK2's own measure, as the second builder's rule): the energy in a narrow band (+-0.3 half step around f)
+// of a Hann window zero-padded to 2^14, 0.01-0.09 s after t against 0.09-0.01 s before, in dB
+function bandRise(y, t, f) {
+  const N = 1 << 14, k0 = Math.floor(f * 2 ** (-0.3 / 12) * N / SR), k1 = Math.ceil(f * 2 ** (0.3 / 12) * N / SR);
+  const e = (a, b) => { const i0 = Math.max(0, Math.round(a * SR)), L = Math.max(8, Math.min(y.length, Math.round(b * SR)) - i0), x = new Float64Array(L); for (let i = 0; i < L; i++) x[i] = y[i0 + i] || 0;
+    const p = rfft(x, N, 0, L, hannS(L)); let s = 0; for (let k = k0; k <= k1; k++) s += p.re[k] * p.re[k] + p.im[k] * p.im[k]; return 10 * Math.log10(s + 1e-20); };
+  return e(t + 0.01, t + 0.09) - e(t - 0.09, t - 0.01);
+}
+function strokeAttacks(y) {
+  const f = (x) => sosfilt(FC3_SOS, x), yb = f(f(Float64Array.from(y).reverse()).reverse());
+  const h = Math.floor(0.002 * SR), n = Math.floor(yb.length / h), e = new Float64Array(n);
+  for (let i = 0; i < n; i++) { let s = 0; for (let j = i * h; j < (i + 1) * h; j++) s += yb[j] * yb[j]; e[i] = 10 * Math.log10(s / h + 1e-14); }
+  // R1 (second builder, "TREM_ONE's TWO FAULTS MEASURED"): the 30 dB floor under the band's 99.5th percentile within
+  // 1 s of the frame, not the clip's (a quiet low-la tremolo's up strokes come back)
+  const blk = 250, NB = Math.ceil(n / blk), topB = new Float64Array(NB);
+  for (let q = 0; q < NB; q++) { const a = Math.max(0, q * blk - 500 + blk / 2), b = Math.min(n, q * blk + 500 + blk / 2); topB[q] = percentile(e.subarray(a, b), 99.5); }
+  const out = [];
+  for (let i = 10; i < n - 3; i++) {
+    let mx = -Infinity, mn = Infinity; for (let k = i - 3; k <= i + 3; k++) mx = Math.max(mx, e[k]); for (let k = i - 10; k < i; k++) mn = Math.min(mn, e[k]);
+    const t = i * h / SR;
+    if (e[i] === mx && e[i] - mn >= 6 && e[i] >= topB[Math.floor(i / blk)] - 30 && (!out.length || t - out[out.length - 1] >= 0.03)) out.push(t);
+  }
+  // R3: where two found attacks are 80-180 ms apart, the highest frame within 20 in 100 of the gap around their midpoint
+  // is an attack too, if it is a local peak and 3 dB or more over the lowest level since the first attack
+  const add = [];
+  for (let k = 0; k + 1 < out.length; k++) {
+    const g = out[k + 1] - out[k]; if (g < 0.08 || g > 0.18) continue;
+    const ia = Math.round(out[k] * SR / h), ib = Math.round(out[k + 1] * SR / h), im = (ia + ib) / 2, w = 0.2 * (ib - ia);
+    let bi = -1; for (let i = Math.ceil(im - w); i <= Math.floor(im + w); i++) if (bi < 0 || e[i] > e[bi]) bi = i;
+    if (bi < 1 || bi >= n - 1 || e[bi] < e[bi - 1] || e[bi] < e[bi + 1]) continue;
+    let lo = Infinity; for (let i = ia; i <= bi; i++) lo = Math.min(lo, e[i]);
+    if (e[bi] - lo >= 3) add.push(bi * h / SR);
+  }
+  return R3_ON ? [...out, ...add].sort((a, b) => a - b) : out;
 }
 function trebleAttacks(y) {
   const f = (x) => sosfilt(FC3_SOS, x), yb = f(f(Float64Array.from(y).reverse()).reverse());
@@ -1204,6 +1248,21 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
     }
   }
   // TREM_SPAN: the tremolo spans, beside the notes (see TREM_SPAN)
+  let attack2 = 0;
+  if (ATTACK2 && notes.length) {
+    const own = [...new Set(notes.map((n) => n[1]))].filter((k) => appKeys[k]), base2 = first + rebase;
+    for (const t of strokeAttacks(y)) {
+      if (at.some((q) => Math.abs(q - t) <= 0.06)) continue;
+      const f = A.pyinF0(t + 0.02, 0.14); if (!Number.isFinite(f) || f <= 0) continue;
+      const m = hz2m(f) - off; let key = null, bd = 0.5;
+      for (const k of own) { const d = Math.abs(appKeys[k].midi - m); if (d <= bd) { bd = d; key = k; } }
+      if (!key || notes.some((n, k) => appKeys[n[1]] && Math.abs((((appKeys[n[1]].midi - appKeys[key].midi) % 12) + 12) % 12) < 0.3 && Math.abs(at[k] - t) <= 0.12)) continue;   // the veto by PITCH CLASS: a note of that key in any octave within 0.12 s (the Arabic video's reH / re at 1.509 s)
+      const f0 = m2hz(appKeys[key].midi + off);
+      if (!(bandRise(y, t, f0) >= 6 && bandRise(y, t, 2 * f0) >= 6)) continue;
+      const pos = at.findIndex((q) => q > t), k = pos < 0 ? at.length : pos, tt = Math.round((t - base2) * 1000) / 1000, ln = k > 0 ? notes[k - 1][2] : notes[0][2];
+      notes.splice(k, 0, [tt, key, ln]); at.splice(k, 0, t); levels.splice(k, 0, k > 0 ? levels[k - 1] : 0); if (W.length >= k) W.splice(k, 0, { sieve: null, pyin: null, rise: null }); attack2++;
+    }
+  }
   const tremolo = [];
   if (TREM_SPAN && notes.length) {
     const base = first + rebase;
@@ -1288,7 +1347,7 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
   // THE EAR PASS, RENAME: the candidates whose note is still written, in song time
   const earRename = [...renameAt.map((c) => ({ ...c, source: 'RESTRIKE' })), ...readerRenames].filter((c) => at.some((q, k) => Math.abs(q - c.at) < 0.0005 && notes[k][1] === c.from)).filter((c) => !(W2_GUARD && w2At.some((q) => Math.abs(q - c.at) <= 1.0))).map((c) => ({ t: Math.round((c.at - (first + rebase)) * 1000) / 1000, from: c.from, to: c.to, source: c.source }));
   progress(1, 'Done');
-  return { switches: SWITCHES, w2Renamed,   // the analyzer's switches, for the upload's log
+  return { switches: SWITCHES, attack2, w2Renamed,   // the analyzer's switches, for the upload's log
     notes, levels, start: Math.round((first + rebase) * 1000) / 1000, offset: off, maqam: `${win.fam} on ${SOLFA[win.tonic]}`, shift, keyQuick: T.quick, keyWritten,
     maqamFamily: win.fam, tonic: SOLFA[win.tonic], fits: fits.slice(0, 4).map((f) => [`${f.fam} on ${SOLFA[f.tonic]}`, +f.cost.toFixed(3)]),
     votes: names.map((n) => n.who), crepeFrames: ccache.size, picks: ts.length, merged, dropped: ts.length - D.length, droppedAt, lifted, touches, lowAdded, added, addedFC3, earTrem: EAR_TREM, suggestions: [...earAdd.map((c) => ({ kind: 'ADD', ...c })), ...earRename.map((c) => ({ kind: 'RENAME', ...c })), ...(EAR_REMOVE ? notes.slice(1).filter((n) => n[3] === 'g').map((n) => ({ kind: 'REMOVE', t: n[0], key: n[1], source: 'LISTEN-ONLY' })) : [])].sort((a, b) => a.t - b.t), restruck, quiet, tremolo, byNeighbours, bassBalance: Math.round(bass * 10) / 10, confirmed, lowHeardOnly: low, witnesses: W, end: notes[notes.length - 1][0] + 1,
@@ -1298,4 +1357,4 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
 // For the exam's prints only (tools/lab/exam/prints.mjs): the analyzer's own measures, unchanged, reachable from a tool.
 export const _debug = { WAudio, sieve, DETECTORS, FPS, SR, m2hz, clickDb, bassBalance, rise3 };
 // every switch and knob above, for the upload's log (js/my-songs.js, the owner's "all upload logs")
-export const SWITCHES = { P2_ON, P2_GAP, P2_LOUDER, P2_CLICK, P2_QUIET, F1_ON, F1_CLICK, OCT3_LIFT, OCT3_NEIGHBOURS, BASS_CUT, OCT4_BAR, RESTRIKE_ON, RS_WINDOW, RS_RING, EAR_RENAME, READER_RENAME, WITNESS_RENAME, W2_RENAME, W2_GUARD, W2_CAND, KEY_ON, KEY_SHARE, LOW_ON, LOW2_ON, V1R2_ON, V1R3_CLICK, FC3_ON, FC3_NEAR, FC3_BAR, EAR_ADD, EAR_POOL, POOL_SIEVE, POOL_V1R2, EAR_S1, S1_NEAR, EAR_REMOVE, MISS_ON, MISS_NEAR, MISS_GAP_LO, MISS_GAP_HI, MISS_SPAN, MISS_CLEAR, QUIET_ON, QUIET_DB, TREM_SPAN, TREM_STRENGTH, TREM_WINDOWS, TREM_RUNS, TREM_RUN_GAP, TREM_RUN_STRENGTH, TREM_SOS, TREM_SG, TREM_COUNT, TREM_RUNS3, TREM_STROKES, TREM_BEATFILL, TREM_MIN, EAR_TREM, LEVEL_SOS };
+export const SWITCHES = { P2_ON, P2_GAP, P2_LOUDER, P2_CLICK, P2_QUIET, F1_ON, F1_CLICK, OCT3_LIFT, OCT3_NEIGHBOURS, BASS_CUT, OCT4_BAR, RESTRIKE_ON, RS_WINDOW, RS_RING, EAR_RENAME, READER_RENAME, WITNESS_RENAME, W2_RENAME, W2_GUARD, W2_CAND, KEY_ON, KEY_SHARE, LOW_ON, LOW2_ON, V1R2_ON, V1R3_CLICK, FC3_ON, FC3_NEAR, FC3_BAR, EAR_ADD, EAR_POOL, POOL_SIEVE, POOL_V1R2, EAR_S1, S1_NEAR, EAR_REMOVE, MISS_ON, MISS_NEAR, MISS_GAP_LO, MISS_GAP_HI, MISS_SPAN, MISS_CLEAR, QUIET_ON, QUIET_DB, TREM_SPAN, TREM_STRENGTH, TREM_WINDOWS, TREM_RUNS, TREM_RUN_GAP, TREM_RUN_STRENGTH, TREM_SOS, TREM_SG, TREM_COUNT, TREM_RUNS3, TREM_STROKES, TREM_BEATFILL, TREM_MIN, ATTACK2, EAR_TREM, LEVEL_SOS };

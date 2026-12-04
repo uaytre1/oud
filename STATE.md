@@ -4,7 +4,10 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-04.65 (committed, not pushed; live is .64; .57 KEYS_HIGH waits apart)
+## Current Build 2026-12-04.66 (committed, not pushed; live is .65; .57 KEYS_HIGH waits apart)
+- **.66 (a clear stroke with no note gets one)**: a stroke attack with no written note within 60 ms, named by its pitch, is
+  written where its fundamental and 2nd partial both rise 6 dB, unless a note of that key in any octave lies within 0.12 s
+  (`ATTACK2`). Player 1 189 -> 190.
 - **.65 (REPAIR: his single plucks named right again)**: W2 renames a note only where its written key is on another note
   too (`W2_CAND`): the witnesses choose among the other notes' keys, so a lone note's right key was no candidate and both
   "agreed" on a neighbour. His bank 157 -> 166 of 192; Player 2 keeps 102.
