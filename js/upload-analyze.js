@@ -306,6 +306,12 @@ const ATTACK2 = true;
 // is recounted by the train detector. Exam (octave-free): dev 16 -> 24 of 34, sealed2 16 -> 18; notes on real recordings
 // unchanged; no span on the clean files.
 const TREM_ONE = true, TREM_RECOUNT = true, TREM_GRID = true;
+// TREM_SPLIT (2026-12-04, the second builder's SHORT REAL TREMOLOS): FAM19 in fam() (the twelfth is 19 above, not any fifth);
+// each grid train SPLIT into runs walked with the wide family (pitch class or a fifth, one stray passed over), then FAM19R
+// (the family from the run's lowest note; a fifth joins only when the run itself is 7 a second or more); FAST (a run is a
+// tremolo only when 1.6x faster than the main notes 1.5 s each side);
+// a run needs 5+ family notes; its span is first to last note +- 0.3 P, count = length / P + 1.
+const TREM_SPLIT = true;
 // EAR_TREM (2026-12-03): the page lets The Ear choose, per tremolo span, the way it is played (js/ear.js earTrem;
 // js/plucks.js plays a span only by the chosen way). EAR_TREM = false: every span as written.
 const EAR_TREM = true;
@@ -1363,7 +1369,7 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
       else if (ov.every((T) => H.length > T.hits)) { for (const T of ov) trains.splice(trains.indexOf(T), 1); trains.push(tr); }
     }
     trains.sort((u, v) => u[0] - v[0]);
-    const fam = (m, k) => { const d = (((m - k) % 12) + 12) % 12; return d < 0.3 || d > 11.7 || (m > k && Math.abs(d - 7) < 0.3); };
+    const fam = (m, k) => { const d = (((m - k) % 12) + 12) % 12; return d < 0.3 || d > 11.7 || (TREM_SPLIT ? Math.abs(m - k - 19) < 0.3 : m > k && Math.abs(d - 7) < 0.3); };   // FAM19: the twelfth is 19 above (a plain fifth made the Arabic video's re-la melody at 53.77 s a 're tremolo')
     // the octave: a lower octave is taken when its fundamental is within 10 dB of the octave above it (a low la sounds at
     // 110 Hz; a middle la has nothing there), and a name whose fundamental is 10 dB weaker than its octave is raised
     const lv = (k, a, b) => A.level(appKeys[k].midi + off, a + 0.02, Math.max(a + 0.12, b));
@@ -1390,9 +1396,51 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
       return { name, nm, mine };
     };
     const made = [];
+    const mainsT = []; at.forEach((q, k) => { if (notes[k][3] !== 'g') mainsT.push(q); });
+    const surRate = (t0r, t1r) => mainsT.filter((t) => (t >= t0r - 1.5 && t < t0r - 0.03) || (t > t1r + 0.03 && t <= t1r + 1.5)).length / 3;
+    const pcIs = (x, m) => { const d = (((x - m) % 12) + 12) % 12; return d < 0.3 || d > 11.7; };
     for (let T of trains) {
       let a = T[0], b = T[T.length - 1]; const inn = inSpan(a, b);
       if (!inn.length) continue;
+      if (TREM_SPLIT) {   // the second builder's SHORT REAL TREMOLOS (grid_port.py GRID_SPLIT FAM19R GRID_FAST)
+        const P = (b - a) / Math.max(1, T.length - 1), IN = inn.map((k) => ({ k, t: at[k], m: appKeys[notes[k][1]].midi })).sort((u, v) => u.t - v.t);
+        const wide = (x, m) => pcIs(x, m) || pcIs(x - 7, m), made0 = made.length;   // (a) the run is walked with the WIDE family (pitch class, or 7 mod 12)
+        for (let i = 0; i < IN.length;) {
+          let j = i; const infam = (k) => wide(IN[k].m, IN[i].m) || wide(IN[i].m, IN[k].m);
+          for (;;) { if (j + 1 < IN.length && infam(j + 1)) j++; else if (j + 2 < IN.length && infam(j + 2)) j += 2; else break; }   // a run goes on through one stray note
+          let nf = 0; for (let k = i; k <= j; k++) if (infam(k)) nf++;
+          let ok = true;
+          if (nf >= 5) {   // FAM19R: the family from the run's LOWEST note; a fifth joins only in a run 2x faster than its surroundings; FAST: 1.6x
+            const seg = IN.slice(i, j + 1), lo = Math.min(...seg.map((x) => x.m)), isFifth = (m) => pcIs(m - 7, lo);
+            const core = seg.filter((x) => pcIs(x.m, lo) || Math.abs(x.m - lo - 19) < 0.3 || (isFifth(x.m) && x.m - lo >= 18.7)).length;
+            const fifth = seg.filter((x) => isFifth(x.m) && x.m - lo < 18.7).length;
+            const t0r = seg[0].t, t1r = seg[seg.length - 1].t, rr = (seg.length - 1) / Math.max(1e-3, t1r - t0r), sr = surRate(t0r, t1r);
+            nf = core + (rr >= 7 ? fifth : 0); ok = rr >= 1.6 * sr;   // (b) a fifth joins only when the run itself is 7 a second or more; (c) FAST, speed only
+          }
+          if (nf >= 5 && ok) {   // its span: first to last note +- 0.3 P (not beyond the train); count = length / P + 1; rate = 1 / P
+            const seg2 = IN.slice(i, j + 1), pcs = new Map(); seg2.forEach((x) => { const c = ((Math.round(x.m * 2) / 2) % 12 + 12) % 12; pcs.set(c, (pcs.get(c) || 0) + 1); });
+            const topPc = [...pcs].sort((u, v) => v[1] - u[1])[0][0], topK = seg2.filter((x) => pcIs(x.m, topPc)).map((x) => x.k);   // named among the octaves of its most common written pitch class (the Arabic 21.8-25.1 s run, do 13 / si 6, was named si)
+            const a1 = Math.max(a, IN[i].t - 0.3 * P), b1 = Math.min(b, IN[j].t + 0.3 * P), n1 = Math.round((b1 - a1) / P) + 1, ks = topK.length ? topK : seg2.map((x) => x.k);
+            const { name, nm } = nameOf(a1, b1, ks), G = Array.from({ length: n1 }, (_, q) => a1 + q * P), L0 = bandLevel(y, a1);
+            made.push({ t0: Math.round((a1 - base) * 1000) / 1000, t1: Math.round((b1 - base) * 1000) / 1000, midi: nm, key: name, rate: Math.round(100 / P) / 100, count: n1,
+              start: Math.round((a1 - base) * 1000) / 1000, times: G.map((t) => Math.round((t - base) * 1000) / 1000), gains: G.map((t) => Math.round(Math.min(1.5, Math.max(0.3, 10 ** ((bandLevel(y, t) - L0) / 20))) * 1000) / 1000), from: 'train' });
+          }
+          i = j + 1;
+        }
+        if (made.length === made0 && !made.some((x) => x.t0 + base < b && x.t1 + base > a)) {   // two notes taking turns over the whole train
+          const cnt = new Map(); IN.forEach((x) => { const v = Math.round(x.m); cnt.set(v, (cnt.get(v) || 0) + 1); });
+          const vals = [...cnt].sort((u, v) => v[1] - u[1]).map((q) => q[0]);
+          if (vals.length >= 2 && Math.abs(vals[0] - vals[1]) >= 3) {
+            const top = IN.filter((x) => Math.round(x.m) === vals[0] || Math.round(x.m) === vals[1]), seq = top.map((x) => Math.round(x.m)), turns = seq.slice(1).filter((v, q) => v !== seq[q]).length;
+            if (turns >= 0.6 * (seq.length - 1) && seq.length >= 5 && top.length >= 0.8 * IN.length) {
+              const A0 = notes[top[0].k][1], B0 = notes[top.find((x) => Math.round(x.m) !== Math.round(top[0].m)).k][1], L0 = bandLevel(y, a);
+              made.push({ t0: Math.round((a - base) * 1000) / 1000, t1: Math.round((b - base) * 1000) / 1000, midi: appKeys[A0].midi, key: A0, midi2: appKeys[B0].midi, key2: B0, rate: Math.round(100 / P) / 100, count: T.length,
+                start: Math.round((a - base) * 1000) / 1000, times: T.map((t) => Math.round((t - base) * 1000) / 1000), gains: T.map((t) => Math.round(Math.min(1.5, Math.max(0.3, 10 ** ((bandLevel(y, t) - L0) / 20))) * 1000) / 1000), from: 'train', two: true });
+            }
+          }
+        }
+        continue;
+      }
       const { name, nm, mine } = nameOf(a, b, inn);
       if (mine.length >= 0.6 * inn.length && inn.length < 0.5 * T.length) continue;   // a train with too few written notes in it
       if (TREM_GRID && mine.length >= 0.6 * inn.length && mine.length < 5) continue;   // a family needs 5+ written notes (a 3-note repeat at 12/s got a train with 4)
@@ -1520,4 +1568,4 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
 // For the exam's prints only (tools/lab/exam/prints.mjs): the analyzer's own measures, unchanged, reachable from a tool.
 export const _debug = { WAudio, sieve, DETECTORS, FPS, SR, m2hz, clickDb, bassBalance, rise3 };
 // every switch and knob above, for the upload's log (js/my-songs.js, the owner's "all upload logs")
-export const SWITCHES = { P2_ON, P2_GAP, P2_LOUDER, P2_CLICK, P2_QUIET, F1_ON, F1_CLICK, OCT3_LIFT, OCT3_NEIGHBOURS, BASS_CUT, OCT4_BAR, RESTRIKE_ON, RS_WINDOW, RS_RING, EAR_RENAME, READER_RENAME, WITNESS_RENAME, W2_RENAME, W2_GUARD, W2_CAND, KEY_ON, KEY_SHARE, LOW_ON, LOW2_ON, V1R2_ON, V1R3_CLICK, FC3_ON, FC3_NEAR, FC3_BAR, EAR_ADD, EAR_POOL, POOL_SIEVE, POOL_V1R2, EAR_S1, S1_NEAR, EAR_REMOVE, MISS_ON, MISS_NEAR, MISS_GAP_LO, MISS_GAP_HI, MISS_SPAN, MISS_CLEAR, QUIET_ON, QUIET_DB, TREM_SPAN, TREM_STRENGTH, TREM_WINDOWS, TREM_RUNS, TREM_RUN_GAP, TREM_RUN_STRENGTH, TREM_SOS, TREM_SG, TREM_COUNT, TREM_RUNS3, TREM_STROKES, TREM_BEATFILL, TREM_MIN, ATTACK2, EAR_TREM, LEVEL_SOS, TREM_ONE, TREM_RECOUNT, TREM_GRID };
+export const SWITCHES = { P2_ON, P2_GAP, P2_LOUDER, P2_CLICK, P2_QUIET, F1_ON, F1_CLICK, OCT3_LIFT, OCT3_NEIGHBOURS, BASS_CUT, OCT4_BAR, RESTRIKE_ON, RS_WINDOW, RS_RING, EAR_RENAME, READER_RENAME, WITNESS_RENAME, W2_RENAME, W2_GUARD, W2_CAND, KEY_ON, KEY_SHARE, LOW_ON, LOW2_ON, V1R2_ON, V1R3_CLICK, FC3_ON, FC3_NEAR, FC3_BAR, EAR_ADD, EAR_POOL, POOL_SIEVE, POOL_V1R2, EAR_S1, S1_NEAR, EAR_REMOVE, MISS_ON, MISS_NEAR, MISS_GAP_LO, MISS_GAP_HI, MISS_SPAN, MISS_CLEAR, QUIET_ON, QUIET_DB, TREM_SPAN, TREM_STRENGTH, TREM_WINDOWS, TREM_RUNS, TREM_RUN_GAP, TREM_RUN_STRENGTH, TREM_SOS, TREM_SG, TREM_COUNT, TREM_RUNS3, TREM_STROKES, TREM_BEATFILL, TREM_MIN, ATTACK2, EAR_TREM, LEVEL_SOS, TREM_ONE, TREM_RECOUNT, TREM_GRID, TREM_SPLIT };
