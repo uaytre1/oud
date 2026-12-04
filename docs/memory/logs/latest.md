@@ -7,6 +7,21 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-04 [claude] Build 2026-12-04.69: TREM_SPLIT, short real tremolos inside melody (tremolo Step B)
+- The second builder's SHORT REAL TREMOLOS, with its three corrections after a port of my code: `js/upload-analyze.js`
+  (tremolo section). FAM19 in fam() (the twelfth is 19 above, not any fifth: a plain fifth made the Arabic video's re-la
+  melody at 53.77 s a 're tremolo'); each grid train is split into runs walked with the wide family (pitch class or a fifth,
+  one stray passed over), then FAM19R (the family from the run's lowest note; a fifth joins only when the run itself is 7 a
+  second or more); FAST (a run is a tremolo only when 1.6x faster than the main notes 1.5 s each side); 5+ family notes; the
+  span is first to last note +- 0.3 P. Mine: a run is named among the octaves of its most common written pitch class.
+- Checked: the exam octave-free dev 24 -> 25 of 34 (found 20, right 15, not-tremolos 10 of 10, spans over no case 0);
+  sealed3 22 against live's 22 (the second builder; found 20 against 19, not-tremolos 10 of 10 against 9); the written
+  notes identical to .68 on Players 1 and 2, the take, the black and white and the Arabic video; the five clean files no
+  span; the Arabic video: 53.77 s no tremolo, mi 53.27-53.69 s 5 strokes at 10.6/s, the ending la 48 at 22/s, 21.97 /
+  23.48 / 25.48 s covered (now two spans at 6.4/s). Tremolo display, practice, offline PASS. Not on his phone.
+- Open (to the lead): a span's octave from the melody can differ from its own written notes (Arabic 21.76 s: doL over do);
+  the player and the chip match spans to notes by pitch, so such a span is neither played nor grouped.
+
 ## 2026-12-04 [claude] Build 2026-12-04.68: the upload's bar without jumps (PROG_EVEN)
 - Lead (round 2): the jump left in the progress bar (78 -> 96 when a step ends early). Causes: a step started at its planned
   share whatever the bar showed; and coarse progress reports (the reading moved 7-8 points at once). `js/my-songs.js`

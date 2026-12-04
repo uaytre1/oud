@@ -4,7 +4,10 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-04.68 (committed, not pushed; live is .67; .57 KEYS_HIGH waits apart)
+## Current Build 2026-12-04.69 (committed, not pushed; live is .68; .57 KEYS_HIGH waits apart)
+- **.69 (short real tremolos inside melody)**: each grid train is split into runs of one family, and a run is a tremolo
+  only when 1.6x faster than the main notes around it (`TREM_SPLIT`); a plain fifth is no longer "family" (the Arabic
+  video's re-la melody at 53.77 s is no tremolo; mi at 53.30 s is). Exam: dev 24 -> 25 of 34, sealed3 22 -> 22.
 - **.68 (the upload's bar without jumps)**: a step starts from where the bar is, and the bar rises at most 8 points a second
   (`PROG_EVEN`, `js/my-songs.js`): in the pilot upload no step larger than 4 points between two looks (was 78 -> 96).
 - **.67 (TREM_ONE: a tremolo is one long note)**: tremolos are found as a grid train of strokes (the period most strokes sit

@@ -5,7 +5,9 @@ One page to follow the team. Agents update it after every step, and remove what 
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
 ## Tonight (2026-12-02)
-- **The upload's bar climbs evenly** (build .68, waiting for the lead): no more jump near the end (largest step 4 points).
+- **Short tremolos inside a melody found; melody no longer called a tremolo** (build .69, waiting for the lead): the tremolo
+  exam 24 -> 25 of 34; your notes unchanged.
+- **The upload's bar climbs evenly** (build .68, live): no more jump near the end (largest step 4 points).
 - **Tremolos found as one long note** (build .67, live): the tremolo exam 16 -> 24 of 34 (fresh cases 16 ->
   18); far fewer false tremolos; your notes themselves unchanged.
 - **A clear stroke the app missed now gets its note** (build .66, live): Player 1 189 -> 190 right; on your
