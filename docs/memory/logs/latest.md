@@ -7,6 +7,24 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-04 [claude] Build 2026-12-04.71: MEL_RENAME + MEL_AFTER, renames by the melody after The Ear
+- The second builder's MELODY JUDGE FOR RENAMES (form 2, accepted by the lead): `js/upload-analyze.js` (before the readers'
+  renames): a main note (not the first or last) whose sieve or pyin witness names a key more than 2.3 half steps away (not
+  12 or 24) is renamed when |new - before| + |new - after| < |old - before| + |old - after| - 4, the first witness that
+  qualifies. Made before The Ear Pass it read Player 1 190 (needs 191): CAUSE measured, The Ear judges the whole clip from
+  its start, so two renames 9-19 s away turned its right 26.616 la -> si (49.7 -> 51.1, kept on .70) into 53.7 -> 50.5
+  (dropped). MEL_AFTER: the renames go to The Ear Pass as `r.melAfter` and are made at its end on notes it left with the
+  same name (`js/ear.js` applyMelAfter; `js/my-songs.js` makes them when The Ear Pass does not run or fails).
+- Checked (after The Ear Pass): Player 1 190 -> 191 (16.387 laL -> fa right; 7.668 sol -> si on a note the chart does not
+  have, not counted either way; 26.616 la -> si kept), Player 2 102 (0 renames), the take 188 -> 189 (16.388 laL -> fa);
+  added not up (11, 2, 7). The five clean files identical to .70; 0 renames on video 12, the black and white and the
+  Arabic video; the pluck bank's first note 166 of 192; the little-finger drill 86 of 86; ring-c-wobble 0, ring-c-leveller
+  3, the tremolo-prep drill 0 added (renames there: faH -> siN / la on notes that were already wrong, true 58). Tremolo
+  display, practice, offline, upload logs / Export all, Read again PASS. The upload bar's "never the same number more than
+  3 s" FAILED at 3.1-3.9 s, but live .70 fails it the same way on the same busy Mac (load 6.6 on 6 cores: .70 3.4 / 2.7 s,
+  .71 3.2 / 3.1 s, back to back), so it is the load, not this change. Not on his phone.
+- Next: TREM_OLDGO form 4 ("one family" over the grid train under an older span, not the span alone; Arabic 14.56 s).
+
 ## 2026-12-04 [claude] Build 2026-12-04.70: A2_LOUD, REPAIR of round 2 (notes added in ringing)
 - Lead (round 2's long test on .67): 3 rows WORSE, all notes ADDED IN RINGING: ring-c-wobble 0 -> 5, ring-c-leveller 3 -> 4,
   the tremolo-prep drill 0 -> 1. `js/upload-analyze.js` (the ATTACK2 block).

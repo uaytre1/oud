@@ -232,6 +232,20 @@ export async function earRemove(r, y, NOTES, render, onStep = () => {}) {
 // each change judged against the notes as they stand, made only if The Ear's 2 s around it rise (E4). Changes r.notes
 // (and r.levels) in place; marks each suggestion `made` and its two ratings; returns the changes made.
 export async function earPass(r, y, NOTES, render, onStep = () => {}) {
+  const made = await earPass0(r, y, NOTES, render, onStep);
+  applyMelAfter(r, NOTES);
+  return made;
+}
+// MEL_AFTER (js/upload-analyze.js): the melody judge's renames, made after The Ear on notes it left with the same name
+// (also called by js/my-songs.js when The Ear Pass does not run or fails; a rename is made once)
+export function applyMelAfter(r, NOTES) {
+  for (const m of r.melAfter || []) {
+    if (m.made) continue;
+    const n = r.notes.find((q) => Math.abs(q[0] - m.t) < 0.002 && q[1] === m.from);
+    if (n && NOTES[m.to]) { n[1] = m.to; m.made = true; }
+  }
+}
+async function earPass0(r, y, NOTES, render, onStep) {
   const C = (r.suggestions || []).slice().sort((a, b) => a.t - b.t);
   if (!C.length) return [];
   const objs = (list) => list.map((q, i) => ({ t: q.t, dur: Math.max(0.05, (i + 1 < list.length ? list[i + 1].t : q.t + 0.5) - q.t), midi: NOTES[q.key].midi + lift(r), string: NOTES[q.key].string, gain: 0.9 }));

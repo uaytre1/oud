@@ -4,7 +4,11 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-04.70 (committed, not pushed; live is .69; .57 KEYS_HIGH waits apart)
+## Current Build 2026-12-04.71 (committed, not pushed; live is .70; .57 KEYS_HIGH waits apart)
+- **.71 (renames by the melody, after The Ear)**: a main note whose sieve or pyin witness names a key more than 2.3 half
+  steps away is renamed when the new name sits closer to the notes before and after by more than 4 (`MEL_RENAME`), made
+  AFTER The Ear Pass (`MEL_AFTER`: made before it, two far renames made The Ear drop a right one). Player 1 190 -> 191, the
+  take 188 -> 189 (16.39 s laL -> fa), Player 2 102; clean files, bank 166, drills and ring files unchanged.
 - **.70 (REPAIR of round 2: no notes added in ringing)**: a note found from a stroke attack (`ATTACK2`) must be loud like a
   stroke, no more than 5 dB under the main notes around it (`A2_LOUD`): ring-c-wobble 5 -> 0, ring-c-leveller 4 -> 3, the
   tremolo-prep drill 1 -> 0 added (.63's numbers); Player 1 190, Player 2 102, the take 188 after The Ear Pass.
