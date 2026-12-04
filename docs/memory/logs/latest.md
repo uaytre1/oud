@@ -7,6 +7,22 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-06 [claude] Build 2026-12-06.84: RESTRIKE7, the fast re-strike found by elimination
+- The owner's wish (fast strokes; "the stroke right after"): a string struck again 70-110 ms after its last stroke is
+  already loud, so its partials do not rise and pyin hears the ringing note; eight signs were measured and none names it.
+  RESTRIKE7 (`js/upload-analyze.js`, beside RESTRIKE3/5, written after The Ear Pass as they are): a stroke attack with no
+  written note within 60 ms, 0.075-0.6 s after a note of key K; the break with its background after that note
+  (`rsBreak` with `prev`) over 12 dB, or over 8 with K's upper partials coming back; loud as a stroke; no written key of
+  another pitch class rising 3 dB (sustain rise) and K's own not under -6 dB (a stopped string falls) -> K again.
+- Truth: the si at 25.65 s it writes in both performances went into the truth addendum (kept outside the repo) as the
+  group "signs-both" (the lead's ruling under the owner's wish 4: by signs, both performances, no ear); scored with and
+  without it.
+- Checked (after The Ear on .83's player, the base = the same run without RESTRIKE7's adds): Player 1 right 194 -> 196
+  of 206 (8.477 reH, 25.666 si; without the group 194 -> 195 of 205 and added +1), the take 193 -> 194 (8.475 reH),
+  wrong 0; Player 2, hiss-white and ring-c-wobble: no add. check_docs, offline update and practice loop PASS. Not on his
+  phone, not by ear.
+- Next: the fast re-strikes RESTRIKE7 still misses (Player 1 8.406, 28.711 reH) wait for a sign that names the key.
+
 ## 2026-12-06 [claude] Build 2026-12-06.83: TREM_SMOOTH, fast tremolos played smoother (wish A1)
 - The owner: tremolos played "smoothly, really smoothly". Measured first (a proxy: the 80-4000 Hz level's dip between
   strokes inside each span, the app's render against the real recording, on Player 1 and his take): overall the render's

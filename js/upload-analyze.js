@@ -324,6 +324,14 @@ const RESTRIKE3 = true;
 // to 8192, 25-70 ms after against 50-5 ms before, the median over the partials) is over 8 dB and 8 dB or more over every
 // written key of another pitch class. Found on the analyzer's own notes and written AFTER The Ear Pass, as RESTRIKE3.
 const RESTRIKE5 = true;
+// RESTRIKE7 (2026-12-06, the owner's "fast strokes"; the second builder's RESTRIKE7 form 2, Support/State/proof/restrike/r6.py
+// with R7=1 R7S=1 RS_NOPYIN=1, RS3 RS3AND RS4, bar 12): the FAST re-strike (70-110 ms after the last stroke of the same key)
+// is already loud, so its partials do not rise and pyin hears the ringing note: found by ELIMINATION. A stroke attack with
+// no written note (nor a RESTRIKE3/5 add) within 60 ms, 0.075-0.6 s after a written note of key K; the break with its
+// background after that note (brk_after) over 12 dB, or over 8 with K's upper partials coming back (0.34); loud as a
+// stroke; no written key of another pitch class with a sustain rise of 3 dB or more there, and K's own not under -6 dB (a
+// stopped string falls) -> K again ('r'), written after The Ear Pass as RESTRIKE3/5.
+const RESTRIKE7 = true;
 // PYIN_OWN (2026-12-05, the second builder's named cause: on phone and teacher recordings the SIEVE witness names the
 // written key at only 21-31 in 100 (78-93 on the charts), and the rise is measured AT THE SIEVE'S KEY, so one wrong sieve
 // name fails two of the Three Witnesses and right notes stay heard-only; ported from tools/lab/proof/teacher_d7npd.py
@@ -441,20 +449,22 @@ function susLevels(S, f) {   // sustain.py levels(): partials 1-8 under 5 kHz, t
   }
   return out;
 }
-function rsBreak(y, t, f) {   // restrike2.py brk(): STFT of y padded 512 each side, frames 1024, hop 64, Hann
+function rsBreak(y, t, f, prev) {   // restrike2.py brk(): STFT of y padded 512 each side, frames 1024, hop 64, Hann; with prev, sharp_break.py brk_after (the background [prev + 0.03, t - 0.015], else the frame nearest t - 0.015)
   const bins = [...new Set(Array.from({ length: 8 }, (_, q) => (q + 1) * f).filter((F) => F < 4000).map((F) => Math.round(F / (SR / 1024))))].sort((u, v) => u - v);
-  const win = hannS(1024), j0 = Math.max(0, Math.ceil((t - 0.15) * SR / 64) - 2), j1 = Math.floor((t + 0.03) * SR / 64), Z = new Map(), buf = new Float64Array(1024);
+  const g0 = prev == null ? t - 0.15 : Math.min(prev + 0.03, t - 0.015), g1 = prev == null ? t - 0.04 : t - 0.015;
+  const win = hannS(1024), j0 = Math.max(0, Math.ceil((g0 - 0.01) * SR / 64) - 2), j1 = Math.floor((t + 0.03) * SR / 64), Z = new Map(), buf = new Float64Array(1024);
   const frameZ = (j) => { if (Z.has(j)) return Z.get(j); for (let i = 0; i < 1024; i++) { const k = j * 64 - 512 + i; buf[i] = k >= 0 && k < y.length ? y[k] : 0; } const p = rfft(buf, 1024, 0, 1024, win), z = bins.map((b) => [p.re[b], p.im[b]]); Z.set(j, z); return z; };
-  const W = [], G = [];
+  const W = [], G = [], near = [];
   for (let j = Math.max(2, j0); j <= j1; j++) {
-    const tm = j * 64 / SR, inW = tm >= t - 0.01 && tm <= t + 0.03, inG = tm >= t - 0.15 && tm <= t - 0.04; if (!inW && !inG) continue;
+    const tm = j * 64 / SR, inW = tm >= t - 0.01 && tm <= t + 0.03, inG = tm >= g0 && tm <= g1; if (!inW && !inG && !(prev != null && Math.abs(tm - g1) < 0.003)) continue;
     const a = frameZ(j - 2), b = frameZ(j - 1), c = frameZ(j); let num = 0, den = 0;
     for (let q = 0; q < bins.length; q++) {
       const mag = Math.hypot(b[q][0], b[q][1]), ph = 2 * Math.atan2(b[q][1], b[q][0]) - Math.atan2(a[q][1], a[q][0]);
       num += Math.hypot(c[q][0] - mag * Math.cos(ph), c[q][1] - mag * Math.sin(ph)); den += mag;
     }
-    const cd = num / (den + 1e-9); if (inW) W.push(cd); if (inG) G.push(cd);
+    const cd = num / (den + 1e-9); if (inW) W.push(cd); if (inG) G.push(cd); if (prev != null) near.push([Math.abs(tm - g1), cd]);
   }
+  if (prev != null && !G.length && near.length) G.push(near.sort((u, v) => u[0] - v[0])[0][1]);
   return W.length && G.length ? 20 * Math.log10(Math.max(...W) / (medianOf(G) + 1e-9)) : -99;
 }
 function rsUpper(y, t, f) {   // upper.py count(y, t, f, k0=4, k1=16, rise=6, noise=6, win=0.035) -> count / max(1, available)
@@ -1775,7 +1785,7 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
   // THE EAR PASS, RENAME: the candidates whose note is still written, in song time
   const earRename = [...renameAt.map((c) => ({ ...c, source: 'RESTRIKE' })), ...readerRenames].filter((c) => at.some((q, k) => Math.abs(q - c.at) < 0.0005 && notes[k][1] === c.from)).filter((c) => !(W2_GUARD && w2At.some((q) => Math.abs(q - c.at) <= 1.0))).map((c) => ({ t: Math.round((c.at - (first + rebase)) * 1000) / 1000, from: c.from, to: c.to, source: c.source }));
   progress(1, 'Done');
-  let restrike3 = 0, restrike3At = [], restrike5At = [];
+  let restrike3 = 0, restrike3At = [], restrike5At = [], restrike7At = [];
   if (RESTRIKE3 && notes.length) {
     const st = Math.round((first + rebase) * 1000) / 1000, N = notes.filter((n) => appKeys[n[1]]).map((n) => ({ t: st + n[0], n })), T = N.map((x) => x.t);
     const main = N.filter((x) => x.n[3] !== 'g').map((x) => x.t), adds = [];
@@ -1812,6 +1822,25 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
         const rk = rise(K); let second = -99;
         for (const q of keys) { const d = (((appKeys[q].midi - appKeys[K].midi + 6) % 12) + 12) % 12 - 6; if (Math.abs(d) < 0.3) continue; second = Math.max(second, rise(q)); }
         if (rk > 8 && rk - second >= 8) restrike5At.push([Math.round(a * 1000) / 1000, K, Math.round(rk * 10) / 10, Math.round(second * 10) / 10]);
+      }
+    }
+    if (RESTRIKE7) {
+      const keys = [...new Set(N.map((x) => x.n[1]))].sort(), hzOf = (k) => 440 * 2 ** ((appKeys[k].midi + off - 69) / 12);
+      const taken = [...T, ...restrike3At.map((x) => x[0]), ...restrike5At.map((x) => x[0])];
+      for (const a of rsAttacks(y)) {
+        if (Math.min(...taken.map((q) => Math.abs(q - a))) <= 0.060) continue;
+        let bi = -1; for (let k = 0; k < T.length; k++) if (T[k] < a) bi = k;
+        if (bi < 0 || !(a - T[bi] >= 0.075 && a - T[bi] <= 0.6)) continue;
+        const K = N[bi].n[1], m = appKeys[K].midi; let f = 440 * 2 ** ((m + off - 69) / 12); while (f < 90) f *= 2;
+        const bk = rsBreak(y, a, f, T[bi]); let up = 0; for (const d of [-0.010, -0.005, 0, 0.005, 0.010, 0.015]) up = Math.max(up, rsUpper(y, a + d, f));
+        if (!(bk > 12 || (bk > 8 && up >= 0.34))) continue;
+        const nb = main.filter((q) => Math.abs(q - a) > 0.05 && Math.abs(q - a) <= 3).map(peak20).sort((u, v) => u - v);
+        if (nb.length && peak20(a) < nb[nb.length >> 1] - 5) continue;
+        const Bf = susFrame(y, a - 0.050), Af = susFrame(y, a + 0.025); if (!Bf || !Af) continue;
+        const rise = (k) => { const fk = hzOf(k), la = susLevels(Af, fk), lb = susLevels(Bf, fk); return medianOf(la.map((v, q) => v - lb[q])); };
+        let oth = -99; for (const q of keys) { const d = (((appKeys[q].midi - m + 6) % 12) + 12) % 12 - 6; if (Math.abs(d) < 0.3) continue; oth = Math.max(oth, rise(q)); }
+        const own = rise(K);
+        if (oth < 3 && own >= -6) { restrike7At.push([Math.round(a * 1000) / 1000, K, Math.round(bk * 10) / 10, Math.round(own * 10) / 10, Math.round(oth * 10) / 10]); taken.push(a); }
       }
     }
   }
@@ -1879,7 +1908,7 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
     });
     for (const i of up) { notes[i] = notes[i].slice(0, 3); pyinOwn++; pyinOwnAt.push([Math.round((st + notes[i][0]) * 1000) / 1000, notes[i][1]]); }
   }
-  return { switches: SWITCHES, pyinOwn, pyinOwnAt, restrike3, restrike3At, restrike5At, miss2At, restrikeAfter: [...[...restrike3At, ...restrike5At].map(([a, key]) => ({ t: Math.round((a - Math.round((first + rebase) * 1000) / 1000) * 1000) / 1000, key })), ...miss2At.map(([a, key, hg]) => ({ t: Math.round((a - Math.round((first + rebase) * 1000) / 1000) * 1000) / 1000, key, win: 0.045, ...(hg ? { heard: true } : {}) }))], keyGated: keyGatedN, demoteAfter, melRenamed, melAfter, attack2, w2Renamed,   // the analyzer's switches, for the upload's log
+  return { switches: SWITCHES, pyinOwn, pyinOwnAt, restrike3, restrike3At, restrike5At, restrike7At, miss2At, restrikeAfter: [...[...restrike3At, ...restrike5At, ...restrike7At].map(([a, key]) => ({ t: Math.round((a - Math.round((first + rebase) * 1000) / 1000) * 1000) / 1000, key })), ...miss2At.map(([a, key, hg]) => ({ t: Math.round((a - Math.round((first + rebase) * 1000) / 1000) * 1000) / 1000, key, win: 0.045, ...(hg ? { heard: true } : {}) }))], keyGated: keyGatedN, demoteAfter, melRenamed, melAfter, attack2, w2Renamed,   // the analyzer's switches, for the upload's log
     notes, levels, start: Math.round((first + rebase) * 1000) / 1000, offset: off, maqam: `${win.fam} on ${SOLFA[win.tonic]}`, shift, keyQuick: T.quick, keyWritten,
     maqamFamily: win.fam, tonic: SOLFA[win.tonic], fits: fits.slice(0, 4).map((f) => [`${f.fam} on ${SOLFA[f.tonic]}`, +f.cost.toFixed(3)]),
     votes: names.map((n) => n.who), tremTrim: tremTrimmed, crepeFrames: ccache.size, picks: ts.length, merged, dropped: ts.length - D.length, droppedAt, lifted, touches, lowAdded, added, addedFC3, earTrem: EAR_TREM, suggestions: [...earAdd.map((c) => ({ kind: 'ADD', ...c })), ...earRename.map((c) => ({ kind: 'RENAME', ...c })), ...(EAR_REMOVE ? notes.slice(1).filter((n) => n[3] === 'g').map((n) => ({ kind: 'REMOVE', t: n[0], key: n[1], source: 'LISTEN-ONLY' })) : [])].sort((a, b) => a.t - b.t), restruck, quiet, tremolo, byNeighbours, bassBalance: Math.round(bass * 10) / 10, confirmed, lowHeardOnly: low, witnesses: W, end: notes[notes.length - 1][0] + 1,
@@ -1889,4 +1918,4 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
 // For the exam's prints only (tools/lab/exam/prints.mjs): the analyzer's own measures, unchanged, reachable from a tool.
 export const _debug = { WAudio, sieve, DETECTORS, FPS, SR, m2hz, clickDb, bassBalance, rise3 };
 // every switch and knob above, for the upload's log (js/my-songs.js, the owner's "all upload logs")
-export const SWITCHES = { P2_ON, P2_GAP, P2_LOUDER, P2_CLICK, P2_QUIET, F1_ON, F1_CLICK, OCT3_LIFT, OCT3_NEIGHBOURS, BASS_CUT, OCT4_BAR, RESTRIKE_ON, RS_WINDOW, RS_RING, EAR_RENAME, READER_RENAME, WITNESS_RENAME, W2_RENAME, W2_GUARD, W2_CAND, KEY_ON, KEY_SHARE, LOW_ON, LOW2_ON, V1R2_ON, V1R3_CLICK, FC3_ON, FC3_NEAR, FC3_BAR, EAR_ADD, EAR_POOL, POOL_SIEVE, POOL_V1R2, EAR_S1, S1_NEAR, EAR_REMOVE, MISS_ON, MISS_NEAR, MISS_GAP_LO, MISS_GAP_HI, MISS_SPAN, MISS_CLEAR, QUIET_ON, QUIET_DB, TREM_SPAN, TREM_STRENGTH, TREM_WINDOWS, TREM_RUNS, TREM_RUN_GAP, TREM_RUN_STRENGTH, TREM_SOS, TREM_SG, TREM_COUNT, TREM_RUNS3, TREM_STROKES, TREM_BEATFILL, TREM_MIN, ATTACK2, EAR_TREM, LEVEL_SOS, TREM_ONE, TREM_RECOUNT, TREM_GRID, TREM_SPLIT, A2_LOUD, MEL_RENAME, MEL_AFTER, RESTRIKE3, RESTRIKE5, PYIN_OWN, MISS2, KEY_GATE, PICK_SHADOW2, TREM_TRIM };
+export const SWITCHES = { P2_ON, P2_GAP, P2_LOUDER, P2_CLICK, P2_QUIET, F1_ON, F1_CLICK, OCT3_LIFT, OCT3_NEIGHBOURS, BASS_CUT, OCT4_BAR, RESTRIKE_ON, RS_WINDOW, RS_RING, EAR_RENAME, READER_RENAME, WITNESS_RENAME, W2_RENAME, W2_GUARD, W2_CAND, KEY_ON, KEY_SHARE, LOW_ON, LOW2_ON, V1R2_ON, V1R3_CLICK, FC3_ON, FC3_NEAR, FC3_BAR, EAR_ADD, EAR_POOL, POOL_SIEVE, POOL_V1R2, EAR_S1, S1_NEAR, EAR_REMOVE, MISS_ON, MISS_NEAR, MISS_GAP_LO, MISS_GAP_HI, MISS_SPAN, MISS_CLEAR, QUIET_ON, QUIET_DB, TREM_SPAN, TREM_STRENGTH, TREM_WINDOWS, TREM_RUNS, TREM_RUN_GAP, TREM_RUN_STRENGTH, TREM_SOS, TREM_SG, TREM_COUNT, TREM_RUNS3, TREM_STROKES, TREM_BEATFILL, TREM_MIN, ATTACK2, EAR_TREM, LEVEL_SOS, TREM_ONE, TREM_RECOUNT, TREM_GRID, TREM_SPLIT, A2_LOUD, MEL_RENAME, MEL_AFTER, RESTRIKE3, RESTRIKE5, PYIN_OWN, MISS2, KEY_GATE, PICK_SHADOW2, TREM_TRIM, RESTRIKE7 };
