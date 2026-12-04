@@ -156,6 +156,11 @@ const PAIR_AGAIN = 0.3, HIT_T = 0.035, MOVE_T = 0.140, EARLY = 0.004;           
 // note's own time instead of a running count, so renders are repeatable. Written but OFF: on Player 1 it turned The
 // Ear's verdict on one real missed note (19.81 s la: +1.4 -> -0.2); E6 asks for its own check before it goes on.
 const TAKE_BY_TIME = false;
+// TREM_SMOOTH (2026-12-06, the owner: tremolos played "smoothly, really smoothly"; measured on Player 1 and his take: in
+// FAST tremolo spans the app's render dipped deeper between strokes than the real oud (his sol at 10.16 s: 14.9 dB against
+// 7.8), because a stroke cut the last sound of its own direction in 15 ms): inside a tremolo, when that sound began less
+// than 0.3 s before, it fades over 60 ms instead, so the string keeps sounding across the stroke. Tremolo strokes only.
+const TREM_SMOOTH = true, CUT_TREM = 0.060, TREM_FAST = 0.3;
 const STD_RING = true, ALT_GAP = 0.18, DIP_TO = 10 ** (-9 / 20), DIP_IN = 0.015, LOW_RING = 4, CUT_T = 0.015;
 // TREM_PLAY with EAR_TREM (2026-12-03, the owner: "maybe a system for tremolos ... it just needs to be in smoothly, really
 // smoothly and better"; "it should also be generous about trying them. It should try to sound accurate too"): a tremolo
@@ -237,7 +242,7 @@ function plan(notes, speed, base) {
         // third up should stop the first one ringing, cut it"): a stroke CUTS the last sound of its own direction in about
         // 15 ms and leaves the last sound of the other direction ringing: never more than the last down and the last up
         const keep = [];
-        held.forEach((i) => { if (out[i].stroke === stroke) out[i].stops.push([t - EARLY, CUT_T]); else keep.push(i); });
+        held.forEach((i) => { if (out[i].stroke === stroke) out[i].stops.push([t - EARLY, TREM_SMOOTH && n.trem && out[i].n.trem && t - out[i].t < TREM_FAST ? CUT_TREM : CUT_T]); else keep.push(i); });
         keep.push(out.length); ring.set(c, keep);
       }
       else { held.forEach((i) => out[i].stops.push([t - EARLY, MOVE_T])); ring.set(c, [out.length]); }
@@ -330,4 +335,4 @@ export async function renderPlucks(notes, speed = 1, { dry = false, limit = true
   return oc.startRendering();
 }
 // the player's switches and knobs, for the upload's log (js/my-songs.js)
-export const SWITCHES = { QUICK, QUICK_GAIN, QUICK_SKIP, QUICK_IN, DIP, DIP_T, UNDER_T, MOVE_DRY, EARLY_DRY, PAIR_AGAIN, HIT_T, MOVE_T, EARLY, TAKE_BY_TIME, STD_RING, ALT_GAP, DIP_TO, DIP_IN, LOW_RING, CUT_T, TREM_PLAY, SOUND_C2 };
+export const SWITCHES = { QUICK, QUICK_GAIN, QUICK_SKIP, QUICK_IN, DIP, DIP_T, UNDER_T, MOVE_DRY, EARLY_DRY, PAIR_AGAIN, HIT_T, MOVE_T, EARLY, TAKE_BY_TIME, STD_RING, ALT_GAP, DIP_TO, DIP_IN, LOW_RING, CUT_T, TREM_PLAY, SOUND_C2, TREM_SMOOTH };

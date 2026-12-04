@@ -7,6 +7,17 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-06 [claude] Build 2026-12-06.83: TREM_SMOOTH, fast tremolos played smoother (wish A1)
+- The owner: tremolos played "smoothly, really smoothly". Measured first (a proxy: the 80-4000 Hz level's dip between
+  strokes inside each span, the app's render against the real recording, on Player 1 and his take): overall the render's
+  median dip equals the real one (12.6 / 13.0 dB), but FAST spans dipped deeper (his sol at 10.16 s: 14.9 against 7.8),
+  because a stroke cut the last sound of its own direction in 15 ms. `js/plucks.js` (TREM_SMOOTH): inside a tremolo, when
+  that sound began less than 0.3 s before, it fades over 60 ms. Tremolo strokes only (notes marked trem by the player).
+- Checked: Player 1 sol 10.17 12.0 -> 9.4 (real 9.8), the take sol 10.16 14.9 -> 12.6 (7.8), sol 13.47 16.8 -> 15.5
+  (12.5), Player 1 la 24.98 10.0 -> 11.1 (16.4); the other 7 spans unchanged; none farther from the real one. Said
+  plainly: the overall median dip is 12.6 dB before and after (the per-span distance 3.3 -> 3.2 dB median). Slow spans
+  still dip less than the real oud: a next form. Not heard by him; practice, offline, tremolo display PASS. Not on his phone.
+
 ## 2026-12-06 [claude] Build 2026-12-06.82: TREM_TRIM, a melody figure is never played as a tremolo
 - The owner's wish 1 and his complaint on Player 1 6.70-7.66 s: si la la la si (the chart: 58 57 57 57 58) was played
   as a la tremolo at 16.7 a second. TREM_TRIM (`js/upload-analyze.js`, after TREM_MIN; spans only, never a written note):
