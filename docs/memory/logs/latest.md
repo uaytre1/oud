@@ -7,6 +7,26 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-06 [claude] Build 2026-12-06.82: TREM_TRIM, a melody figure is never played as a tremolo
+- The owner's wish 1 and his complaint on Player 1 6.70-7.66 s: si la la la si (the chart: 58 57 57 57 58) was played
+  as a la tremolo at 16.7 a second. TREM_TRIM (`js/upload-analyze.js`, after TREM_MIN; spans only, never a written note):
+  a span's family is its key's pitch class, its twelfth, the fifth above (the twelfth of the string an octave below) and
+  a two-string span's second key's. Over its main written notes: one odd note never cuts (a misread stroke); one other
+  key in strict turns is a two-string tremolo (kept); otherwise odd notes at the edges are trimmed and a turn cuts the
+  span; a piece needs 4+ family strokes over 0.3 s and plays exactly those strokes. The result lists what changed
+  (`tremTrim`).
+- Forms 1-3 failed (the ideas ledger, TREM_EVEN): form 1 (evenness + the written notes' one pitch class) dev 25 -> 23;
+  forms 2 and 3 each lost one span on a new sealed half (a two-string re+sol; a doL tremolo with one misread la).
+- Checked: the tremolo exam's dev half 25 of 34 (no span trimmed there); new sealed halves sealed6 21 = .79 and sealed7
+  25 = .79; Player 1's stretch no span, both si written; Player 1, Player 2, the dev half and sealed5/6 written notes
+  identical to before (the truths' right notes cannot move); trimmed pieces on Player 1 and Player 2 match the chart's
+  same-note runs (replay). The Arabic video: its false 14.14-15.01 la span is now 14.56-14.96 la x4; its 21.76-25.12 doL
+  span is now two (21.80-22.61 x4, 23.45-25.08 x7). Not checked: the take (no read), his ear, his phone.
+- Ported from a73a9df (cut from 92262ae) onto .81 (c08097c) as .82; the analyzer is the same file there, so the
+  patch applied unchanged.
+- Next: the owner hears Player 1 6.7-7.7 s; the count of short same-note spans (Player 1 10.16 sol: 6 at 16.7 a second
+  where the chart has 3) is the next tremolo piece.
+
 ## 2026-12-06 [claude] Build 2026-12-06.81: the C sound in the live player always (a guard in SOUND_C2)
 - Seen by the lead in the .80 diff: `ringStage` took the old sound whenever The Ear was rendering, so if the live audio
   context's ring stage was first built during an Ear Pass, the player kept the old sound until a reload. Now the old sound

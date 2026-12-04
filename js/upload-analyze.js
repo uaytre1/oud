@@ -388,6 +388,9 @@ const TREM_ONE = true, TREM_RECOUNT = true, TREM_GRID = true;
 // tremolo only when 1.6x faster than the main notes 1.5 s each side);
 // a run needs 5+ family notes; its span is first to last note +- 0.3 P, count = length / P + 1.
 const TREM_SPLIT = true;
+// TREM_TRIM (2026-12-06, the owner's wish 1: "a melody figure is never played as a tremolo"): a span is trimmed to the run
+// of its own note's strokes and split at a melody turn; a piece under 4 strokes is no tremolo. See where it runs, after TREM_MIN.
+const TREM_TRIM = true;
 // EAR_TREM (2026-12-03): the page lets The Ear choose, per tremolo span, the way it is played (js/ear.js earTrem;
 // js/plucks.js plays a span only by the chosen way). EAR_TREM = false: every span as written.
 const EAR_TREM = true;
@@ -1661,6 +1664,58 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
     }
   }
   if (TREM_MIN) for (let i = tremolo.length - 1; i >= 0; i--) { const sp = tremolo[i]; if (!((sp.count ?? 0) >= 4 && sp.t1 - sp.t0 >= 0.3)) tremolo.splice(i, 1); }
+  // TREM_TRIM (2026-12-06, the second builder; the owner on Player 1's 6.70-7.66 s: "the tremolo isn't that good"). That
+  // stretch is si la la la si (the chart: 58 57 57 57 58), played as a la tremolo at 16.7 a second. A span's FAMILY: its key's
+  // pitch class, its twelfth, the fifth above (the twelfth of the string an octave below: inside the exam's true laL tremolos
+  // the analyzer writes miNH) and a two-string span's second key's. Over its MAIN written notes in order: an odd note at an
+  // edge is trimmed off; a turn (2+ odd notes together), or a lone odd note with under 3 family notes on a side, cuts the
+  // span; a lone odd note with 3+ family notes each side is a misread stroke and stays. A piece is kept only with 4+ FAMILY
+  // STROKES (the family's written notes, listen-only too, 40 ms apart; a listen-only note within 100 ms after a main family
+  // note is its ring) over 0.3 s or more, and plays exactly those strokes. (TREM_EVEN, form 1, read the pitch class without
+  // the fifth and dropped whole spans: the exam's dev half 25 -> 23. Its evenness bar is gone: Player 1's 27.21 la, a chart
+  // run of 4, measures 0.59. Replay on the .80 readings: 8 of 9 pieces on Player 1 and Player 2 match the chart's run.)
+  // Form 3: odd notes that are ONE key in strict turns with the family (3+ each, 80 in 100 of the steps a change) are a
+  // two-string tremolo's second string read without its key2 (form 2 cut the new sealed half's re+sol tremolo at every sol).
+  // Form 4: a span with ONE odd note is never cut (form 3 cut a true doL tremolo at a lone misread la near its end).
+  const tremTrimmed = [];   // what TREM_TRIM changed (reported in the result as tremTrim)
+  if (TREM_TRIM && tremolo.length) {
+    const b0 = first + rebase, fam = (m, k) => { const d = (((m - k) % 12) + 12) % 12; return d < 0.3 || d > 11.7 || Math.abs(m - k - 19) < 0.3 || (m > k && Math.abs(d - 7) < 0.3); };
+    for (let i = tremolo.length - 1; i >= 0; i--) {
+      const sp = tremolo[i], k2 = sp.key2 && appKeys[sp.key2] ? appKeys[sp.key2].midi : null;
+      const isFam = (n) => fam(appKeys[n[1]].midi, sp.midi) || (k2 != null && fam(appKeys[n[1]].midi, k2));
+      const inn = notes.filter((n) => appKeys[n[1]] && n[0] >= sp.t0 - 0.03 && n[0] <= sp.t1 + 0.03), main = inn.filter((n) => n[3] !== 'g');
+      const odd = main.map((n) => !isFam(n));
+      if (!odd.some(Boolean)) continue;
+      const oddKeys = new Set(main.filter((n, j) => odd[j]).map((n) => n[1])), nOdd = odd.filter(Boolean).length;
+      const turns = main.slice(1).filter((n, j) => odd[j + 1] !== odd[j]).length;
+      if (nOdd === 1) continue;   // form 4: ONE odd note is a misread stroke, never a melody figure (sealed6's doL tremolo had a lone la at its end)
+      if (oddKeys.size === 1 && nOdd >= 3 && main.length - nOdd >= 3 && turns >= 0.8 * (main.length - 1)) continue;   // form 3: one other key in strict turns = the second string
+      const cuts = [];
+      for (let j = 0; j < main.length; j++) {
+        if (!odd[j]) continue;
+        let L = 0, R = 0; for (let q = j - 1; q >= 0 && !odd[q]; q--) L++; for (let q = j + 1; q < main.length && !odd[q]; q++) R++;
+        const lone = !(j > 0 && odd[j - 1]) && !(j + 1 < main.length && odd[j + 1]);
+        if (!(lone && L >= 3 && R >= 3)) cuts.push(main[j][0]);
+      }
+      if (!cuts.length) continue;
+      const edges = [null, ...cuts, null], pieces = [];
+      for (let e = 0; e + 1 < edges.length; e++) {
+        const lo = edges[e] == null ? sp.t0 - 0.03 : edges[e] + 0.04, hi = edges[e + 1] == null ? sp.t1 + 0.03 : edges[e + 1] - 0.04;
+        const F = [];
+        for (const n of inn.filter((n) => n[0] >= lo && n[0] <= hi && isFam(n))) {
+          if (n[3] === 'g' && inn.some((m) => m[3] !== 'g' && isFam(m) && n[0] - m[0] >= 0 && n[0] - m[0] <= 0.100)) continue;   // its ring
+          if (!F.length || n[0] - F[F.length - 1] >= 0.040) F.push(n[0]);
+        }
+        if (F.length >= 4 && F[F.length - 1] - F[0] >= 0.3) {
+          const L0 = bandLevel(y, F[0] + b0), md = median(F.slice(1).map((t, k) => t - F[k]));
+          pieces.push({ ...sp, t0: F[0], t1: F[F.length - 1], start: F[0], times: F, count: F.length, rate: Math.round(100 / md) / 100,
+            gains: F.map((t) => Math.round(Math.min(1.5, Math.max(0.3, 10 ** ((bandLevel(y, t + b0) - L0) / 20))) * 1000) / 1000), trimmed: true });
+        }
+      }
+      tremTrimmed.push({ t0: sp.t0, t1: sp.t1, key: sp.key, count: sp.count, rate: sp.rate, pieces: pieces.map((p) => [p.t0, p.t1, p.count]) });
+      tremolo.splice(i, 1, ...pieces);
+    }
+  }
   for (const c of earAdd) { const t = Math.round((c.abs - (first + rebase)) * 1000) / 1000; c.t = t; c.note[0] = t; delete c.abs; }   // song time after every move of the start
   earAdd.sort((a, b) => a.t - b.t);
   if (EAR_S1) { const clash = new Set(); earAdd.forEach((c, i) => earAdd.forEach((o, j) => { if (j !== i && Math.abs(o.t - c.t) < 0.035 && o.note[1] !== c.note[1]) clash.add(i); })); for (let i = earAdd.length - 1; i >= 0; i--) if (clash.has(i)) earAdd.splice(i, 1); }   // EAR_S1: two sources naming one moment differently: both dropped
@@ -1827,11 +1882,11 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
   return { switches: SWITCHES, pyinOwn, pyinOwnAt, restrike3, restrike3At, restrike5At, miss2At, restrikeAfter: [...[...restrike3At, ...restrike5At].map(([a, key]) => ({ t: Math.round((a - Math.round((first + rebase) * 1000) / 1000) * 1000) / 1000, key })), ...miss2At.map(([a, key, hg]) => ({ t: Math.round((a - Math.round((first + rebase) * 1000) / 1000) * 1000) / 1000, key, win: 0.045, ...(hg ? { heard: true } : {}) }))], keyGated: keyGatedN, demoteAfter, melRenamed, melAfter, attack2, w2Renamed,   // the analyzer's switches, for the upload's log
     notes, levels, start: Math.round((first + rebase) * 1000) / 1000, offset: off, maqam: `${win.fam} on ${SOLFA[win.tonic]}`, shift, keyQuick: T.quick, keyWritten,
     maqamFamily: win.fam, tonic: SOLFA[win.tonic], fits: fits.slice(0, 4).map((f) => [`${f.fam} on ${SOLFA[f.tonic]}`, +f.cost.toFixed(3)]),
-    votes: names.map((n) => n.who), crepeFrames: ccache.size, picks: ts.length, merged, dropped: ts.length - D.length, droppedAt, lifted, touches, lowAdded, added, addedFC3, earTrem: EAR_TREM, suggestions: [...earAdd.map((c) => ({ kind: 'ADD', ...c })), ...earRename.map((c) => ({ kind: 'RENAME', ...c })), ...(EAR_REMOVE ? notes.slice(1).filter((n) => n[3] === 'g').map((n) => ({ kind: 'REMOVE', t: n[0], key: n[1], source: 'LISTEN-ONLY' })) : [])].sort((a, b) => a.t - b.t), restruck, quiet, tremolo, byNeighbours, bassBalance: Math.round(bass * 10) / 10, confirmed, lowHeardOnly: low, witnesses: W, end: notes[notes.length - 1][0] + 1,
+    votes: names.map((n) => n.who), tremTrim: tremTrimmed, crepeFrames: ccache.size, picks: ts.length, merged, dropped: ts.length - D.length, droppedAt, lifted, touches, lowAdded, added, addedFC3, earTrem: EAR_TREM, suggestions: [...earAdd.map((c) => ({ kind: 'ADD', ...c })), ...earRename.map((c) => ({ kind: 'RENAME', ...c })), ...(EAR_REMOVE ? notes.slice(1).filter((n) => n[3] === 'g').map((n) => ({ kind: 'REMOVE', t: n[0], key: n[1], source: 'LISTEN-ONLY' })) : [])].sort((a, b) => a.t - b.t), restruck, quiet, tremolo, byNeighbours, bassBalance: Math.round(bass * 10) / 10, confirmed, lowHeardOnly: low, witnesses: W, end: notes[notes.length - 1][0] + 1,
     seconds: (Date.now() - t0) / 1000,
   };
 }
 // For the exam's prints only (tools/lab/exam/prints.mjs): the analyzer's own measures, unchanged, reachable from a tool.
 export const _debug = { WAudio, sieve, DETECTORS, FPS, SR, m2hz, clickDb, bassBalance, rise3 };
 // every switch and knob above, for the upload's log (js/my-songs.js, the owner's "all upload logs")
-export const SWITCHES = { P2_ON, P2_GAP, P2_LOUDER, P2_CLICK, P2_QUIET, F1_ON, F1_CLICK, OCT3_LIFT, OCT3_NEIGHBOURS, BASS_CUT, OCT4_BAR, RESTRIKE_ON, RS_WINDOW, RS_RING, EAR_RENAME, READER_RENAME, WITNESS_RENAME, W2_RENAME, W2_GUARD, W2_CAND, KEY_ON, KEY_SHARE, LOW_ON, LOW2_ON, V1R2_ON, V1R3_CLICK, FC3_ON, FC3_NEAR, FC3_BAR, EAR_ADD, EAR_POOL, POOL_SIEVE, POOL_V1R2, EAR_S1, S1_NEAR, EAR_REMOVE, MISS_ON, MISS_NEAR, MISS_GAP_LO, MISS_GAP_HI, MISS_SPAN, MISS_CLEAR, QUIET_ON, QUIET_DB, TREM_SPAN, TREM_STRENGTH, TREM_WINDOWS, TREM_RUNS, TREM_RUN_GAP, TREM_RUN_STRENGTH, TREM_SOS, TREM_SG, TREM_COUNT, TREM_RUNS3, TREM_STROKES, TREM_BEATFILL, TREM_MIN, ATTACK2, EAR_TREM, LEVEL_SOS, TREM_ONE, TREM_RECOUNT, TREM_GRID, TREM_SPLIT, A2_LOUD, MEL_RENAME, MEL_AFTER, RESTRIKE3, RESTRIKE5, PYIN_OWN, MISS2, KEY_GATE, PICK_SHADOW2 };
+export const SWITCHES = { P2_ON, P2_GAP, P2_LOUDER, P2_CLICK, P2_QUIET, F1_ON, F1_CLICK, OCT3_LIFT, OCT3_NEIGHBOURS, BASS_CUT, OCT4_BAR, RESTRIKE_ON, RS_WINDOW, RS_RING, EAR_RENAME, READER_RENAME, WITNESS_RENAME, W2_RENAME, W2_GUARD, W2_CAND, KEY_ON, KEY_SHARE, LOW_ON, LOW2_ON, V1R2_ON, V1R3_CLICK, FC3_ON, FC3_NEAR, FC3_BAR, EAR_ADD, EAR_POOL, POOL_SIEVE, POOL_V1R2, EAR_S1, S1_NEAR, EAR_REMOVE, MISS_ON, MISS_NEAR, MISS_GAP_LO, MISS_GAP_HI, MISS_SPAN, MISS_CLEAR, QUIET_ON, QUIET_DB, TREM_SPAN, TREM_STRENGTH, TREM_WINDOWS, TREM_RUNS, TREM_RUN_GAP, TREM_RUN_STRENGTH, TREM_SOS, TREM_SG, TREM_COUNT, TREM_RUNS3, TREM_STROKES, TREM_BEATFILL, TREM_MIN, ATTACK2, EAR_TREM, LEVEL_SOS, TREM_ONE, TREM_RECOUNT, TREM_GRID, TREM_SPLIT, A2_LOUD, MEL_RENAME, MEL_AFTER, RESTRIKE3, RESTRIKE5, PYIN_OWN, MISS2, KEY_GATE, PICK_SHADOW2, TREM_TRIM };
