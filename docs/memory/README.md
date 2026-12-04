@@ -36,6 +36,7 @@ Topics are organized into four folders so agents read only what applies to the c
 ## 2. Songs & Audio (`docs/memory/songs-and-audio/`)
 | File | Holds | Open it when |
 |---|---|---|
+| `docs/memory/songs-and-audio/upload-analyzer-map.md` | **The upload analyzer for a new agent**: the pipeline in order, every switch family, dependencies, the after-lists, the measured signs, traps, scorers | before touching `js/upload-analyze.js` or `js/ear.js` |
 | `docs/memory/songs-and-audio/fable-method.md` | **How the version that sounds right (حب إيه Player 4) was made, measured against the ones that don't**: step-by-step guide, never-do list | **required before editing `js/songs/*.js`** |
 - `docs/memory/core/supervision.md`: who does what on the upload work (gate, builder, thinker) and the gate's rules; `docs/memory/core/worker-rules.md` and `docs/memory/core/ideas-rules.md` are the rules each must follow.
 - `docs/memory/songs-and-audio/song-sense.md`: design for understanding what makes it the song (main notes, decorations, phrases); not built.

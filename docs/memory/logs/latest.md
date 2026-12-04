@@ -7,6 +7,13 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-05 [claude] Docs: a map of the upload analyzer for a new agent (no app change)
+- New `docs/memory/songs-and-audio/upload-analyzer-map.md` (indexed in `docs/memory/README.md`): the pipeline of
+  `analyze()` in order with every switch family, the dependencies between switches, the after-lists made after The Ear
+  Pass, the measured signs (stroke attacks, the sustain rise, the break, the loudness bar), the traps that cost the last
+  team hours, which scorer gives which number, and how a build is made. Written by the first builder for the owner's
+  handover order ("imagine you are new to the whole project"). check_docs OK. No app file changed.
+
 ## 2026-12-05 [claude] Build 2026-12-05.77: KEY_GATE form 3, another string's rise keeps a new note heard-only (precision)
 - The second builder's KEY_GATE form 2 (keygate_quick.py gate() with KG2=1): at a note PYIN_OWN makes main or MISS2
   writes, the sustain rise of its own key and of every key the reading writes; the note stays heard-only when a key of
