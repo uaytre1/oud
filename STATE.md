@@ -4,7 +4,10 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-06.79 (committed, not pushed; live is .78; .57 KEYS_HIGH waits apart)
+## Current Build 2026-12-06.80 (committed, not pushed; live is .79; .57 KEYS_HIGH waits apart)
+- **.80 (the clean "C" oud sound in the player, SOUND_C2)**: the open strings answer 6 dB more and are fed only by each
+  note's stroke (no hiss from the tails), as loud as before; The Ear keeps the sound it was measured on.
+## Build 2026-12-06.79 (committed, not pushed; live is .78; .57 KEYS_HIGH waits apart)
 - **.79 (strokes right after a louder one, PICK_SHADOW2)**: the picker is run a second time, add-only, with a bar taken
   from the frames since the last peak (where the earlier stroke lifted the usual bar); the peaks it adds become MISS2
   candidates, named and gated by MISS2. The shadow plants 9 -> 10, Player 1 190 (added +1), Player 2, hiss and the ring

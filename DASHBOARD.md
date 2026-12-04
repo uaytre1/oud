@@ -5,6 +5,8 @@ One page to follow the team. Agents update it after every step, and remove what 
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
 ## Tonight (2026-12-02)
+- **The oud sound you chose ("C") is in the player** (build .80, waiting for the lead): the other strings answer more,
+  without the hiss, at the same loudness.
 - **A note right after a louder one is found more often** (build .79, waiting for the lead): the picker looks a second
   time in the shadow of the stroke before; one more hidden note found on the test clips, nothing lost.
 - **Bug fixed: notes after a found note play at their own loudness again** (build .78, waiting for the lead): since .77

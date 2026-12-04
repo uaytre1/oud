@@ -7,6 +7,16 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-06 [claude] Build 2026-12-06.80: SOUND_C2, the clean "C" oud sound in the app's player; the wish list in TODO.md
+- The owner on the sound pairs: "Yea c is better". The second builder's version C2 into `js/plucks.js` (switch SOUND_C2):
+  the open strings' answer 6 dB more (the comb impulse response's WET x 2), the combs fed only by each note's stroke (its
+  first 0.6 s, then a 0.3 s fade) so the answer comes without the tails' hiss; the output makeup 0.8 dB lower so it is as
+  loud as before. The Ear's renders keep the sound it was measured on (`setEarRender`, set by `js/ear.js` around The Ear
+  Pass and the tremolo pass).
+- Checked: The Ear on Player 1 against .79, same reading: all 22 decisions and their ratings identical, notes identical;
+  loudness on Player 1's first 80 notes: RMS -12.68 dB against -12.72 (peak -0.18 both). Practice, offline PASS. Not on
+  his phone. TODO.md: the owner's wish list replaced by his 21 items in priority order.
+
 ## 2026-12-06 [claude] Build 2026-12-06.79: PICK_SHADOW2, the picker's shadow as an add-only pass into MISS2
 - The owner's wish ("strokes right after the louder one"); the plants' measured cause: 65 of 70 missed planted notes are
   lost in the peak picker, a peak judged against the mean of the 99 ms before, which the earlier stroke lifts. Forms 1-2

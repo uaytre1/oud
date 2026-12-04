@@ -61,7 +61,15 @@ function outStage(ctx) {
 // the sum keeps its level). Exact in every browser.
 // The app plays every note at its own keys, so the tuning offset ring.py reads from the notes is always 0 here.
 const OPEN = [36, 41, 45, 50, 55, 60], T60 = 1.6, TAPS = [0.65, 0.35], IR_SECS = 2.4, RING_SR = 24000;
-const WET = 10 ** (-14 / 20) / 20.1, MAKEUP = 0.92;     // ring.py: measured on 46 note sets (site songs and made songs)
+// SOUND_C2 (2026-12-06, the owner on the sound pairs: "Yea c is better"; the second builder's version C2): the open strings
+// answer 6 dB more (WET x 2), and the answering combs are fed only by each note's STROKE (its first 0.6 s, then a 0.3 s
+// fade), not by the tails' own noise, so the answer comes without a hiss. For the owner's listening only: The Ear's renders
+// keep the sound it was measured on (js/ear.js sets setEarRender while it renders). Its makeup is 0.8 dB lower: the louder
+// answer made Player 1's notes 0.8 dB louder (RMS), the peaks unchanged.
+const SOUND_C2 = true;
+let EAR_RENDER = false; export const setEarRender = (v) => { EAR_RENDER = !!v; };
+const WET0 = 10 ** (-14 / 20) / 20.1, MAKEUP = 0.92;
+let WET = WET0;     // ring.py: measured on 46 note sets (site songs and made songs)
 function stringsIR(rate) {
   const sr = RING_SR, N = Math.round(IR_SECS * sr), h = new Float64Array(N);
   for (const m of OPEN) {
@@ -91,11 +99,13 @@ function stringsIR(rate) {
   return d;
 }
 function ringStage(ctx, dest) {
+  const c2 = SOUND_C2 && !EAR_RENDER; WET = c2 ? 2 * WET0 : WET0;
   const input = ctx.createGain(), out = ctx.createGain(), conv = ctx.createConvolver();
-  const h = stringsIR(ctx.sampleRate), b = ctx.createBuffer(1, h.length, ctx.sampleRate); b.copyToChannel(h, 0);
+  const h = stringsIR(ctx.sampleRate, c2), b = ctx.createBuffer(1, h.length, ctx.sampleRate); b.copyToChannel(h, 0);
   conv.normalize = false; conv.buffer = b;                         // normalize off before the buffer, or it rescales it
-  out.gain.value = MAKEUP;
+  out.gain.value = c2 ? MAKEUP * 10 ** (-0.8 / 20) : MAKEUP;   // SOUND_C2: 0.8 dB less makeup, as loud as before (measured on Player 1's notes)
   input.connect(out); input.connect(conv).connect(out); out.connect(dest);
+  if (c2) { input.dry = out; input.ringIn = conv; input.disconnect(); input.connect(out); }   // SOUND_C2: voices feed the combs through their own stroke gate
   return input;
 }
 // the live context's output: the ring, then the soft limit; built once per audio context
@@ -262,7 +272,11 @@ function voice(ctx, dest, o, when) {
   let b = bank.bufs.get(o.s) && ctx === audioCtx() ? bank.bufs.get(o.s) : null;
   if (!b) { b = ctx.createBuffer(1, o.s.data.length, bank.sr); b.copyToChannel(o.s.data, 0); if (ctx === audioCtx()) bank.bufs.set(o.s, b); }
   const src = ctx.createBufferSource(), g = ctx.createGain(), G = GAIN * (o.n.gain ?? 0.9) / 0.9 * (o.quick ? QUICK_GAIN : 1);
-  src.buffer = b; src.playbackRate.value = o.rate; src.connect(g).connect(dest);
+  src.buffer = b; src.playbackRate.value = o.rate;
+  if (dest.ringIn) {   // SOUND_C2: the sound straight on; into the combs only the stroke (0.6 s, then a 0.3 s fade)
+    src.connect(g); g.connect(dest.dry); const gate = ctx.createGain(); g.connect(gate).connect(dest.ringIn);
+    gate.gain.setValueAtTime(1, when); gate.gain.setValueAtTime(1, when + 0.6); gate.gain.linearRampToValueAtTime(0, when + 0.9);
+  } else src.connect(g).connect(dest);
   let free = when;                      // a fade may not start before the fade-in has ended (Web Audio events cannot overlap)
   if (o.quick) {                        // 10 ms as heard = 10 ms x the playback rate into the sample
     g.gain.setValueAtTime(0, when); g.gain.linearRampToValueAtTime(G, when + QUICK_IN); free = when + QUICK_IN;
@@ -314,4 +328,4 @@ export async function renderPlucks(notes, speed = 1, { dry = false, limit = true
   return oc.startRendering();
 }
 // the player's switches and knobs, for the upload's log (js/my-songs.js)
-export const SWITCHES = { QUICK, QUICK_GAIN, QUICK_SKIP, QUICK_IN, DIP, DIP_T, UNDER_T, MOVE_DRY, EARLY_DRY, PAIR_AGAIN, HIT_T, MOVE_T, EARLY, TAKE_BY_TIME, STD_RING, ALT_GAP, DIP_TO, DIP_IN, LOW_RING, CUT_T, TREM_PLAY };
+export const SWITCHES = { QUICK, QUICK_GAIN, QUICK_SKIP, QUICK_IN, DIP, DIP_T, UNDER_T, MOVE_DRY, EARLY_DRY, PAIR_AGAIN, HIT_T, MOVE_T, EARLY, TAKE_BY_TIME, STD_RING, ALT_GAP, DIP_TO, DIP_IN, LOW_RING, CUT_T, TREM_PLAY, SOUND_C2 };

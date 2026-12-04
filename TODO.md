@@ -3,30 +3,43 @@
 This is the plan for every agent (see `AGENTS.md`). The "Now" section is the one current direction.
 Claim an item with `(claimed: <agent> <date>)` before starting it; log the result in `docs/memory/logs/latest.md`.
 
-## The owner's wish list (2026-12-06)
-Kept by the lead in his own words; an item is done only when it is live and he says it is good.
+## The owner's wish list (2026-12-06, in his priority order)
+Kept by the lead in his own words; an item is done only when it is live and he says it is good. "To check" = built, not
+confirmed in the live app since.
 
-Now, the upload:
-1. A fast second stroke right after a louder one gets its own note (the one fix he named). In work (builds .75-.79).
-2. Rely on the program where it and the measured signs agree and the chart says nothing; re-score the charts that way,
-   starting with the fast run of Player 1.
-3. The oud's sound: version C (the other strings answer more), without its slight hiss, then into the app's player; the
-   oud's own echo, never a room echo.
-4. The tremolo: still not good enough to his ear (low strings, very fast ones, two strings at once).
-5. An accuracy estimate for any uploaded video (works on clean recordings only so far).
-6. More recordings charted note by note: from him, when he wants; nobody asks or waits.
+A. Now: the upload must be right
+1. The tremolo, really improved: found, shown as the same string with how many plucks, played really smoothly; low
+   strings, very fast ones, two strings at once; a melody figure never played as a tremolo.
+2. A fast second stroke right after a louder one gets its own note (builds .75-.79; a namer for quieter ones next).
+3. The suggester (The Ear's adds, MISS2) improved more: soft plucks, fast strokes, tremolos.
+4. Rely on the program where it and the measured signs agree and the chart says nothing; re-score the charts that way.
+5. His numbers: 95-96 right notes in 100, and 90 or more on any recording uploaded (about 94.7 on the three truths).
+6. The oud's sound: the clean "C" (the other strings answer more), the oud's own echo, never a room echo. Built in .80.
+7. An accuracy estimate for any uploaded video (works on clean recordings only so far).
 
-Next, in his order:
-7. Live listening made reliable.
-8. The notes shown over the real player, step by step.
-9. UI and design, later, with him (the parked design pass waits on its own branch).
+B. Next: what people will use
+8. Live listening that is not fooled by his voice, a knock on the table or a ringing string.
+9. The notes shown over the real player, readable even when the playing is fast; the player continues where he stopped
+   (to check).
+10. Record-my-oud that guides a beginner, tremolos included; nobody asks him to record until it does.
+11. An ear like a person's: hears a song in imperfect playing; a number for how close the app's notes are to the video.
+12. Decoration notes in Play slowly and Timed, and main notes not marked as decoration (to check).
+13. Small ones: a Home button from deep inside a song; short names for uploads (both to check).
 
-Future features:
-10. The oud check: how good an oud is by its sound (clarity, ring, evenness, buzzes or faults); whether it can tell an
-    expensive oud from a cheap one is to be proven on his recordings before it is promised.
-11. A voice over the oud (singing or talking on a video): set aside by him as a later feature.
+C. Later
+14. Knowing the song: the app names the song uploaded.
+15. UI and design, with him (the parked design pass waits on its own branch).
+16. Ready to ship to people (the players' recordings leave the site first).
+17. The oud check: how good an oud is by its sound (clear, ringing, even, buzz or fault), stable on the same oud
+    recorded twice, every number a measured thing it can explain; a price word only once proven on ouds of known price.
+18. Uploads with drums or background noise.
+19. A voice over the oud (singing or talking on a video).
+20. More recordings charted note by note: from him, when he wants; nobody asks or waits.
+21. The lead suggests more features and notes them here.
 
-Done or dropped by his word: the upload bar ("It's fine. It's good now."); the "Read it the other way" button.
+Done or dropped by his word: the upload bar ("It's fine. It's good now."); the key chosen automatically (live); the
+"Read it the other way" button (not wanted); correcting a note by hand, sending takes in an organized way and the test
+recording (skipped by him).
 
 ## Future (owner, 2026-11-28: "not now, make it for future")
 - **Public launch** is parked. The team's private planning folder holds marketing direction, tester access, the audit

@@ -16,6 +16,7 @@ export const SR = 22050;
 // all notes from the song's start to 1.2 s after the change, so each note gets the same take and ring as in the whole
 // song (the 6 s window before it gave some notes other takes than the Mac's whole-song render).
 export const EAR_WHOLE = true;
+import { setEarRender } from './plucks.js';   // SOUND_C2: The Ear's renders keep the sound it was measured on
 // EAR_MAC (2026-12-03, the same Ear as the Mac's, second builder's "THE EAR ON THE MAC, EXACTLY"): (1) E3 by rolling the
 // RECORDING's chroma by -round(offset x 2) quarter-tone bins, the notes rendered at their written pitch (rendering them
 // at midi + offset changed the player's sound itself: Player 1 at 5.29 s, loudness 65 -> 31); (2) each render placed
@@ -232,7 +233,7 @@ export async function earRemove(r, y, NOTES, render, onStep = () => {}) {
 // each change judged against the notes as they stand, made only if The Ear's 2 s around it rise (E4). Changes r.notes
 // (and r.levels) in place; marks each suggestion `made` and its two ratings; returns the changes made.
 export async function earPass(r, y, NOTES, render, onStep = () => {}) {
-  const made = await earPass0(r, y, NOTES, render, onStep);
+  setEarRender(true); let made; try { made = await earPass0(r, y, NOTES, render, onStep); } finally { setEarRender(false); }
   applyMelAfter(r, NOTES); applyRestrikeAfter(r, NOTES);
   return made;
 }
@@ -315,6 +316,9 @@ async function earPass0(r, y, NOTES, render, onStep) {
 // recording's own loudness per stroke, and with or without the first written stroke kept as written (8 ways). Spans are
 // judged in time order with the ways already chosen for earlier spans in place (as The Ear Pass judges its changes).
 export async function earTrem(r, y, NOTES, render, onStep = () => {}) {
+  setEarRender(true); try { return await earTrem0(r, y, NOTES, render, onStep); } finally { setEarRender(false); }
+}
+async function earTrem0(r, y, NOTES, render, onStep) {
   const S = r.tremolo || []; let changed = 0;
   if (!S.length) return 0;
   const rows = r.notes.map((n) => ({ t: r.start + n[0], key: n[1] }));
