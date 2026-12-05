@@ -4,7 +4,11 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-06.114 (a CANDIDATE on top of .113: committed, not pushed)
+## Current Build 2026-12-06.115 (a CANDIDATE on top of .114: committed, not pushed)
+- **.115 (the real player has room, REAL_ROOM)**: a recording with no picture (the built-in players are sound files)
+  no longer shows a black box a third of the screen high: the note, its string and finger, and what comes next sit on two
+  roomy lines; with a picture the Next line may wrap under the note.
+## Build 2026-12-06.114 (a candidate, not pushed)
 - **.114 (polish, POLISH_1)**: two lesson buttons side by side keep their icon on the line ("▶ Continue" | "↺ From the
   start"); "Join two lines" is one plain row with a › instead of a tall empty card.
 ## Build 2026-12-06.113 (a candidate, not pushed)

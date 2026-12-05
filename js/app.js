@@ -1129,6 +1129,10 @@ const player = {
 };
 
 // ------------------------------------------------------------------ playback: the real recording, notes in sync
+// REAL_ROOM (2026-12-06, the owner: "Watch real player ... everything is too cramped"): a recording with no picture (the
+// built-in players are sound files) showed a black box a third of the screen high with the note squeezed over its foot;
+// with no picture the box folds to the note and what comes next, on two lines
+$('#realVideo').addEventListener('loadedmetadata', () => { $('#realStage').classList.toggle('audio-only', !$('#realVideo').videoWidth); });
 const real = {
   el: $('#realVideo'), loaded: false, key: null, url: null, raf: 0,
   start() { return this.mode === 'oud' ? 1 : version.media?.starts[pass.id] ?? null; },
@@ -2128,7 +2132,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-06.114';
+const BUILD = '2026-12-06.115';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

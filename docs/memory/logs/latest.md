@@ -7,6 +7,16 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-06 [claude] Build 2026-12-06.115 (candidate): REAL_ROOM, the real player's black box folds away (design)
+- The owner: "Watch real player ... everything is too cramped".
+- js/app.js (playback: the real recording): on loadedmetadata the stage gets class audio-only when the file has no picture.
+  style.css (REAL_ROOM): audio-only hides the video and shows the note (52 px), its string and finger and the next notes on
+  two lines in a card; with a picture the HUD may wrap. The built-in players (hob-eih Player 4, Ahib Solo, Hob Min Tihib
+  Player 1, the My oud tracks) are sound files: their Listen screen gains about a third of its height.
+- Screenshots: Support/State/review/2026-12-06-design/after-real/ (listen-stopped) against after-polish/. A video upload
+  (with a picture) was not shot: its HUD only gains flex-wrap.
+- Tested: again_test, lines_test, small_fixes_test, guided_offline_test, practice loop, offline update, check_docs PASS (each
+  run alone; my earlier "crashes" were a zsh loop passing a test's two arguments as one).
 ## 2026-12-06 [claude] Build 2026-12-06.114 (candidate): POLISH_1 (design)
 - The owner: "i want the website to be polished, better design"; "I don't want stuff to be cramped".
 - style.css (POLISH_1 block): lesson buttons no longer wrap their icon above the word when two share the row; the closed
