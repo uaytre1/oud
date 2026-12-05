@@ -1047,3 +1047,32 @@ body.has-tabs .screen:not([hidden]) .actions { bottom: calc(76px + env(safe-area
 .real-stage.audio-only .real-note .rn-where { font-size: 16px; padding: 4px 12px; }
 .real-stage.audio-only .real-next { font-size: 15px; white-space: normal; text-shadow: none; }
 .real-stage.audio-only .real-next .ar { font-size: 22px; }
+
+/* ---- SONG_CLEAN (2026-12-06, the owner on the design review: "proposed is cleaner, i want cleaner ... i want the user to get
+   it not get confused"): the "next" card with progress and the one gold button; the two tiles quieter (no border); the
+   version as one row; the lines as plain rows with a hairline between them (no boxes); playing the whole song after them. ---- */
+.sv-next { background: var(--card); border: 1px solid var(--line); border-radius: 22px; padding: 18px 18px 16px; margin: 4px 0 14px; }
+.sv-next .k { color: var(--muted); font-size: 15px; }
+.sv-next .t { font-size: 24px; font-weight: 700; margin: 2px 0 10px; }
+.sv-prog { height: 6px; border-radius: 6px; background: var(--card2); overflow: hidden; margin-bottom: 6px; }
+.sv-prog b { display: block; height: 100%; background: var(--gold); border-radius: 6px; min-width: 6px; }
+#songView .sv-next .song-continue { margin: 14px 0 0; min-height: 58px; border-radius: 29px; font-size: 18px; }
+.sv-ways { margin-bottom: 14px; }
+.sv-ways .sv-tile { border: 0; background: var(--card); min-height: 116px; }
+.sv-ver { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin: 0 0 6px; }
+.sv-ver summary { list-style: none; display: flex; align-items: center; gap: 10px; min-height: 56px; cursor: pointer; font-weight: 600; font-size: 16px; }
+.sv-ver summary::-webkit-details-marker { display: none; }
+.sv-ver summary #verLabel { flex: 0 0 auto; text-transform: none; letter-spacing: 0; font-size: 16px; color: var(--text); }
+.sv-ver-val { flex: 1; text-align: right; color: var(--muted); font-weight: 400; }
+.sv-ver summary::after { content: '›'; color: var(--gold); font-size: 22px; transition: transform .15s; }
+.sv-ver[open] summary::after { transform: rotate(90deg); }
+.sv-ver[open] { padding-bottom: 12px; }
+#songView .sv-lines-label { margin-top: 18px; text-transform: none; letter-spacing: 0; font-size: 15px; font-weight: 600; }
+#songView #path .path-row { margin: 0; background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; box-shadow: none; padding: 10px 2px; min-height: 64px; }
+#songView #path .path-row:first-child { border-top: 1px solid var(--line); }
+#songView #path .path-row.next { box-shadow: none; }
+#songView #path .path-row .pr-body b { font-size: 15px; font-weight: 600; color: var(--muted); }
+#songView #path .path-row.next .pr-body b { color: var(--text); }
+#songView #path .path-row .pr-notes { color: var(--text); font-size: 20px; }
+#songView #path .path-row .pr-num { width: 36px; height: 36px; font-weight: 700; }
+#songView .sv-whole { margin: 16px 0 10px; }

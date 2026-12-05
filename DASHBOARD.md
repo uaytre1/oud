@@ -5,6 +5,8 @@ One page to follow the team. Agents update it after every step, and remove what 
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
 ## Tonight (2026-12-02)
+- **A clearer song page** (build .117, waiting for the lead): it says which line is next and how many you have learned;
+  "Listen to the whole song" is right under it; the version is one row; the lines are simple rows.
 - **You can take out a note you think is wrong** (build .116, waiting for the lead): in a lesson tap ✎ at the top, then tap the
   note; it is crossed out and the app stops playing and asking for it. Tap it again (or Undo, or "Bring all back") to get it
   back. Only on your phone; the song itself is not changed. Tested on a song and on an upload at phone size.

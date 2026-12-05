@@ -503,6 +503,9 @@ function renderSong() {
   const vc = $('#verChips'); vc.innerHTML = '';
   vc.classList.toggle('wrap', !!song.exercise);
   $('#verLabel').textContent = song.versionLabel || 'Version';
+  // SONG_CLEAN: the version folds into one row showing the choice; a scale or drill shows its choices open (they are the content)
+  $('#svVerVal').textContent = version.name + (version.passes.length > 1 ? ' · ' + pass.title : '');
+  if (song.exercise) $('#svVer').open = true;
   $('#verAbout').hidden = !song.exercise; $('#verAbout').innerHTML = song.exercise ? arSpan(version.about || '') : '';
   const mediaVer = primaryMediaVer(song);
   const realChipActive = !!(mediaVer && realMode && version.media);
@@ -553,6 +556,13 @@ function renderSong() {
   const whole = /^whole /i.test(song.part) ? song.part : 'Whole ' + song.part.toLowerCase();
   start.textContent = nxt === 'all' ? 'Play the ' + whole.toLowerCase() : 'Practise line ' + nxt;
   start.onclick = () => go(`#/lesson/${nxt}`);
+  // SONG_CLEAN: the card says what comes next and how far he is
+  $('#svNext').hidden = Boolean(song.exercise);
+  { let d = 0; for (let k = 1; k <= lineCount(); k++) if (prog.done(k)) d++;
+    $('#svNextK').textContent = nxt === 'all' ? 'Every line learned' : 'Next';
+    $('#svNextT').textContent = nxt === 'all' ? `Now the ${whole.toLowerCase()}` : `Line ${nxt}`;
+    $('#svProgBar').style.width = `${Math.round((100 * d) / Math.max(1, lineCount()))}%`;
+    $('#svProgTxt').textContent = `${d} of ${lineCount()} lines learned`; }
   linesOf(pass.notes).forEach((line, k) => {
     const l = k + 1, done = prog.done(l), stars = prog.stars(l);
     const row = el('button', 'path-row' + (done ? ' done' : '') + (l === nxt ? ' next' : ''));
@@ -566,8 +576,10 @@ function renderSong() {
   });
   const all = el('button', 'path-row whole' + (nxt === 'all' ? ' next' : ''));
   all.type = 'button';
-  all.innerHTML = `<span class="pr-num">∞</span><span class="pr-body"><b>${whole}${nxt === 'all' ? ' <em>next</em>' : ''}</b>` +
-    `<span class="pr-notes plain">All ${lineCount()} lines in one go</span></span><span class="pr-stars">${prog.done('all') ? starStr(prog.stars('all')) : '›'}</span>`;
+  // SONG_CLEAN (owner: "mostly people use whole recording to listen to the song rather than want to do the whole song itself"):
+  // listening to the whole song is the first tile; PLAYING it yourself is here, once the lines are learned
+  all.innerHTML = `<span class="pr-num">∞</span><span class="pr-body"><b>Play the ${whole.toLowerCase()} yourself${nxt === 'all' ? ' <em>next</em>' : ''}</b>` +
+    `<span class="pr-notes plain">Once you know the lines · all ${lineCount()} in one go</span></span><span class="pr-stars">${prog.done('all') ? starStr(prog.stars('all')) : '›'}</span>`;
   all.addEventListener('click', () => go('#/lesson/all'));
   // SONG_ROOMY (owner 2026-12-06: "The whole intro, it shouldn't be the first thing on the top"; before, 2026-12-02, it
   // went up under the main button so he need not scroll): right after the lines, first of what comes once they are
@@ -598,14 +610,19 @@ function renderSong() {
 }
 async function renderWatchEntry() {
   const b = $('#svWatch'); if (!b) return;
-  if (song.exercise || !version.media) { b.hidden = true; return; }
+  if (song.exercise) { b.hidden = true; return; }
   b.hidden = false;
+  if (!version.media) {   // SONG_CLEAN: no recording for this version: the whole song played by the app, with its notes
+    $('#svWatchSub').textContent = 'Hear it played, with its notes';
+    b.onclick = () => { realMode = false; useRealInListen = false; store.set('realMode', false); store.set('useReal', false); go('#/lesson/all/listen'); };
+    return;
+  }
   const sub = $('#svWatchSub'), curS = song, curV = version;
   const ok = await hasSavedMedia(curS, curV);
   if (song !== curS || version !== curV) return;
   sub.textContent = ok
-    ? `Hear the recording with its notes.`
-    : `Choose this player’s recording to watch with notes.`;
+    ? `The real player, with its notes`
+    : `Choose the recording to hear it with its notes`;
   b.onclick = () => {
     if (ok) { realMode = true; useRealInListen = true; store.set('realMode', true); store.set('useReal', true); go('#/lesson/all/listen'); }
     else { pendingWatch = true; toast(`Pick ${curV.media.file} from your files or photos.`, 4500); $('#realFile').click(); }
@@ -2146,7 +2163,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-06.116';
+const BUILD = '2026-12-06.117';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

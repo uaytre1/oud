@@ -7,6 +7,18 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-06 [claude] Build 2026-12-06.117 (candidate): SONG_CLEAN, the song page as approved and cleaner (design overhaul 1)
+- The owner on the design review: "proposed is cleaner, i want cleaner ... i want the user to get it not get confused,
+  actually understand, and actually use it to learn"; "mostly people use whole recording to listen to the song rather than
+  want to do the whole song itself, and whole song shouldnt be the first thing on top".
+- index.html (#songView), style.css (SONG_CLEAN), js/app.js SONG: the path: a "Next" card (the line, a progress bar, "N of
+  M lines learned", the gold Practise button); the first tile "Listen to the whole song" (the real player with its notes;
+  a version with no recording plays the whole song with the app's sound, so the tile is always there); "Learn it by ear";
+  the version and part in one row that opens to the choices (open for a scale or drill, where they are the content); the
+  lines as plain rows; "Play the whole ... yourself / Once you know the lines" after them; the joins; the scale.
+- Screenshots 390x844 and 375x667: Support/State/review/2026-12-06-overhaul-song/before/ and after/ (song-top, song-full),
+  after-maqamat/ (a scale).
+- Tested: small_fixes, lines, again, guided offline, practice loop, offline update, check_docs. Not on his phone.
 ## 2026-12-06 [claude] Build 2026-12-06.116 (candidate): NOTE_EDIT, he takes out a note he thinks is wrong
 - The owner: "user needs to be able to remove notes he doesnt think theyre right or wrongfully putten". NEW js/note-edit.js
   (the removed-notes list per song, version and pass in localStorage, and the "Edit notes" sheet it draws itself); js/app.js

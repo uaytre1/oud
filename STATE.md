@@ -4,7 +4,11 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-06.116 (a CANDIDATE on top of .115: committed, not pushed)
+## Current Build 2026-12-06.117 (a CANDIDATE on top of .116: committed, not pushed)
+- **.117 (the song page, SONG_CLEAN)**: one card says what is next and how far he is ("Next: Line 3 · 2 of 19 lines learned")
+  with the gold button; "Listen to the whole song" is the first tile (the whole song is listened to, not practised);
+  the version folds into one row; the lines are plain rows; "Play the whole song yourself" comes after the lines.
+## Build 2026-12-06.116 (a candidate of the second builder, not pushed)
 - **.116 (he can take out a note he thinks is wrong, NOTE_EDIT)**: a ✎ on the lesson bar opens the line's notes; a tap takes
   a note out on this phone (Listen, Slowly, In time skip it), a tap again, Undo or "Bring all back" restores it. js/note-edit.js.
 ## Build 2026-12-06.115 (a CANDIDATE on top of .114: committed, not pushed)
