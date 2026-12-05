@@ -21,7 +21,8 @@ async function page(b, wav, seed) {
   // 1. clean take -> review line + Replay
   let b = await launch(right); let { ctx, p, errs } = await page(b, right, seed);
   await p.goto(base + '#/lesson/1/slow'); await p.waitForTimeout(500);
-  ok('loop switch shows in Slowly', await p.isVisible('#loopBtn'));
+  // LESSON_CLEAN (2026-12-06): Loop lives in the round Options button beside Start
+  await p.click('#lessonOptions summary'); ok('loop switch shows in Slowly (in Options)', await p.isVisible('#loopBtn')); await p.click('#lessonOptions summary');
   await p.click('#mainBtn');
   for (let k = 0; k < 60; k++) { if (await p.evaluate(() => !document.querySelector('#result').hidden)) break; await p.waitForTimeout(500); }
   await p.waitForTimeout(600);
@@ -75,6 +76,7 @@ async function page(b, wav, seed) {
   await p.screenshot({ path: `${out}/f6-maqam-card.png` });
   await p.goto(base + '#/lesson/1/slow'); await p.waitForTimeout(600);
   ok('loop is on by default for the 8 maqamat', await p.evaluate(() => document.querySelector('#loopBtn').classList.contains('on')));
+  await p.click('#lessonOptions summary');   // the switches live in Options
   ok('By ear switch shows in Slowly', await p.isVisible('#earBtn'));
   await p.click('#earBtn'); await p.waitForTimeout(200);
   ok('By ear switch turns the mode on', await p.evaluate(() => document.querySelector('#lesson').classList.contains('byear')));

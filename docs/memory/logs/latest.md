@@ -7,6 +7,20 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-06 [claude] Build 2026-12-06.118 (candidate): LESSON_CLEAN, the lesson as approved and cleaner (design overhaul 2)
+- Same owner order as .117 (all seven proposals approved, "cleaner").
+- index.html (#lesson: a .lesson-foot row = #actions + the round Options button; #loopBtn and #allNotesBtn moved
+  into the Options panel, which opens upward), style.css (LESSON_CLEAN), js/app.js LESSON renderSpeeds (the ⋯ button shows
+  the speed only when it is not 100%). Nothing a lesson asks or hears changed.
+- tools/lab/feature_test.cjs: opens Options before the Loop and By ear checks (By ear was already inside Options; that
+  check failed before this build too).
+- Screenshots 390x844 and 375x667: Support/State/review/2026-12-06-overhaul-lesson/before/ and after/ (listen, slow,
+  time, playing, options open).
+- Tested: practice loop, guided offline, lines, again, real (13/13), small_fixes, offline update, run_test Slowly
+  player-4 line 1 8/8, feature_test (two checks fail the same on .117 with my stand-in wrong-notes file). say_test fails
+  2/4 on .117 too (the line's last two quick repeats are not said): older than this build, left for the lead.
+  Not on his phone.
+- Next: Home (.119): a plain title, the song in progress as a Keep going row.
 ## 2026-12-06 [claude] Build 2026-12-06.117 (candidate): SONG_CLEAN, the song page as approved and cleaner (design overhaul 1)
 - The owner on the design review: "proposed is cleaner, i want cleaner ... i want the user to get it not get confused,
   actually understand, and actually use it to learn"; "mostly people use whole recording to listen to the song rather than

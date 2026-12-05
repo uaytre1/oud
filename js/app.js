@@ -959,7 +959,7 @@ function renderSpeeds() {
   seg.hidden = step === 'slow';
   const opts = step === 'listen' ? [0.5, 0.75, 1] : TIME_SPEEDS;
   const cur = step === 'listen' ? listenSpeed : timeSpeed;
-  $('#lessonOptionsLabel').textContent = step === 'slow' ? 'Options' : 'Options · ' + pct(cur);
+  $('#lessonOptionsLabel').textContent = step === 'slow' || cur === 1 ? '' : pct(cur);   // LESSON_CLEAN: the round ⋯ button shows only a slowed speed
   seg.append(el('span', 'seg-label', 'Speed'));
   opts.forEach((v) => {
     const b = el('button', v === cur ? 'on' : '', pct(v)); b.type = 'button';
@@ -2163,7 +2163,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-06.117';
+const BUILD = '2026-12-06.118';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

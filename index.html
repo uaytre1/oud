@@ -227,23 +227,7 @@
       <button data-step="time" type="button"><i>3</i>In time</button>
     </div>
     <p class="step-hint" id="stepHint"></p>
-    <div class="lesson-toolbar">
-      <button class="loop-btn" id="loopBtn" type="button" aria-pressed="false" hidden>↻ Loop off</button>
-      <button class="loop-btn" id="allNotesBtn" type="button" aria-pressed="false" hidden>All notes: off</button>
-      <details id="lessonOptions" class="lesson-options">
-        <summary><span id="lessonOptionsLabel">Options</span></summary>
-        <div class="lesson-panel">
-          <div class="seg speeds" id="speedSeg"></div>
-          <div class="toggles">
-            <button class="loop-btn" id="myOudBtn" type="button" hidden>My oud</button>
-            <button class="loop-btn" id="realBtn" type="button" hidden>Real player</button>
-            <button class="loop-btn" id="earBtn" type="button" aria-pressed="false" hidden>By ear: off</button>
-            <button class="loop-btn" id="sayBtn" type="button" aria-pressed="false" hidden>Say notes: off</button>
-            <button class="loop-btn" id="droneBtn" type="button" aria-pressed="false" hidden>Drone: off</button>
-          </div>
-        </div>
-      </details>
-    </div>
+
     <div class="real-stage" id="realStage" hidden>
       <video id="realVideo" playsinline webkit-playsinline preload="auto"></video>
       <div class="real-hud" id="realHud">
@@ -266,7 +250,29 @@
     </div>
     <div class="strip" id="strip"></div>
     <div class="result" id="result" hidden></div>
+    <!-- LESSON_CLEAN (2026-12-06): the gold button and ONE round Options button (loop, speed and the rest) side by side -->
+    <div class="lesson-foot">
     <div class="actions" id="actions"></div>
+    <div class="lesson-toolbar">
+      <details id="lessonOptions" class="lesson-options">
+        <summary aria-label="Options: loop, speed and more"><span class="lo-dots" aria-hidden="true">⋯</span><span id="lessonOptionsLabel">Options</span></summary>
+        <div class="lesson-panel">
+          <div class="lp-row">
+        <button class="loop-btn" id="loopBtn" type="button" aria-pressed="false" hidden>↻ Loop off</button>
+        <button class="loop-btn" id="allNotesBtn" type="button" aria-pressed="false" hidden>All notes: off</button>
+          </div>
+          <div class="seg speeds" id="speedSeg"></div>
+          <div class="toggles">
+            <button class="loop-btn" id="myOudBtn" type="button" hidden>My oud</button>
+            <button class="loop-btn" id="realBtn" type="button" hidden>Real player</button>
+            <button class="loop-btn" id="earBtn" type="button" aria-pressed="false" hidden>By ear: off</button>
+            <button class="loop-btn" id="sayBtn" type="button" aria-pressed="false" hidden>Say notes: off</button>
+            <button class="loop-btn" id="droneBtn" type="button" aria-pressed="false" hidden>Drone: off</button>
+          </div>
+        </div>
+      </details>
+    </div>
+    </div>
   </div>
 </section>
 

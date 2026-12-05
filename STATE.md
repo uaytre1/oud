@@ -4,7 +4,11 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-06.117 (a CANDIDATE on top of .116: committed, not pushed)
+## Current Build 2026-12-06.118 (a CANDIDATE on top of .117: committed, not pushed)
+- **.118 (the lesson, LESSON_CLEAN)**: Listen / Slowly / In time is one quiet switch; Loop, speed and the
+  other switches sit behind one round ⋯ button beside the gold button (it shows the speed only when slowed); the
+  note stays the only big thing.
+## Build 2026-12-06.117 (a candidate, not pushed)
 - **.117 (the song page, SONG_CLEAN)**: one card says what is next and how far he is ("Next: Line 3 · 2 of 19 lines learned")
   with the gold button; "Listen to the whole song" is the first tile (the whole song is listened to, not practised);
   the version folds into one row; the lines are plain rows; "Play the whole song yourself" comes after the lines.
