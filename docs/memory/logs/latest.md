@@ -7,6 +7,21 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-06 [claude] Build 2026-12-06.130 (candidate): SIMPLE_ROOMY, simpler and roomier, and a new main button
+- The owner on .123-.125: "kind of don't like the redesign. Everything is more cramped together, and I feel like it should be
+  simpler. Like the icons on each one is too big, and it feels like too much"; and: "The gold button is kind of annoying
+  ... It's simple, but even though it doesn't look good".
+- style.css: PRACTICE_TILES / CHARACTER / CHARACTER_2 / CHARACTER_3 removed (wood grain, rosettes, discs); SIMPLE_ROOMY: the
+  Practice grid light (small icon and name, sub-lines hidden), small quiet icons in Today's and Settings' rows, more room;
+  the main button (.btn.primary) a dark button with a brass rim and a faint halo, tried on one screen against cream and
+  deeper amber (the pictures in the scratchpad btntry/); the next line's number and tag and the switches as quiet gold.
+  index.html: the discs' markup reduced to the icon (.pt-ic, .sc-ic, .hr-ico); Today's rows plain again. Same ids.
+- Screenshots 390x844 and 375x667: Support/State/review/2026-12-06-simple-roomy/before/ (live .125) and after/.
+- Tested: run_test Slowly player-4 line 1 8/8, practice loop, guided offline, lines, again (one timing fail right after
+  the heavy tests, then 2 of 2 PASS), real 13/13, write 7/7, takes, settings, home, path, small_fixes, offline update,
+  feature_test Practice checks (its two older wrong-notes checks fail as on .117), check_docs. Not on his phone.
+- Parked (not in this build): the Upload and Tuner looks (scratchpad upload-tuner-look.patch), to redo simply.
+- Next: the Upload screens, simple and roomy, with the new button.
 ## 2026-12-06 [claude] Build 2026-12-06.129 (candidate): CHARACTER_3, Settings in the oud's materials
 - The owner: "make the design better look good, even on other pages, it's kind of boring". On top of the second builder's
   .126-.128 (branch claude/design-character, scratchpad worktree d3).

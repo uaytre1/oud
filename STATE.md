@@ -4,7 +4,14 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-06.129 (a CANDIDATE on top of .128: committed, not pushed)
+## Current Build 2026-12-06.130 (a CANDIDATE on top of .129: committed, not pushed)
+- **.130 (simpler and roomier, a new main button, SIMPLE_ROOMY)**: the owner on .123-.125: "Everything is more cramped
+  together ... it should be simpler ... the icons on each one is too big, and it feels like too much"; "The gold button
+  is kind of annoying". No wood texture, no rosettes, no big discs; Practice a light grid (a small icon and a name);
+  Today, Songs, the song page, the lesson and Settings back to calm rows with more room and small quiet icons; the main
+  button everywhere is a dark button with a brass rim and a faint halo (chosen over a cream and an amber one); the gold
+  marks on the next line and the switches made quiet so the main button stands alone.
+## Build 2026-12-06.129 (a candidate, not pushed)
 - **.129 (Settings in the oud's materials, CHARACTER_3)**: each group a wood panel with a brass rim; every row an inlay
   disc with its own picture (copper: your oud, brass: practice, mother-of-pearl: help); switches with a brass knob.
 ## Build 2026-12-06.128 (a candidate, not pushed)

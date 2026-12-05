@@ -5,6 +5,8 @@ One page to follow the team. Agents update it after every step, and remove what 
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
 ## Tonight (2026-12-02)
+- **Simpler, roomier, and a new main button** (build .130, waiting for the lead): no more big round pictures or wood
+  texture; Practice is a light grid of small icons; the main button is dark with a brass rim instead of a flat gold pill.
 - **Settings in wood and brass** (build .129, waiting for the lead): each setting has its own small picture, the groups
   are wood panels, the switches have brass knobs.
 - **The upload, its best settings** (build .128, waiting for the lead): from what the team measured, the fast tremolo's strokes

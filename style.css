@@ -1227,149 +1227,48 @@ input.switch:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px
 #roPhaseTune .ro-actions .btn.huge { padding: 0 14px; white-space: nowrap; height: auto; }
 #roHowTo.ro-fold > summary small { font-weight: 400; color: var(--muted); } #roHowTo.ro-fold > summary b { color: var(--text); }
 
-/* ---- PRACTICE_TILES (2026-12-06, the owner: "the practice page I hate the list of features they should be icons and
-   better ... it's kind of boring"): the oud's own materials as the look. Dark wood tiles with a faint grain and a brass
-   rim; each tool's icon on an inlay disc: brass (by ear), copper (your hands), mother-of-pearl (scales, drills, takes);
-   the rosette of the sound hole behind Today's lesson. One moment of motion: the tiles settle in when the tab opens. ---- */
-:root { --rosette: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20200%20200%22%20fill%3D%22none%22%20stroke%3D%22%23f2b24c%22%20stroke-width%3D%221.2%22%3E%3Ccircle%20cx%3D%22100%22%20cy%3D%22100%22%20r%3D%2292%22/%3E%3Ccircle%20cx%3D%22100%22%20cy%3D%22100%22%20r%3D%2284%22/%3E%3Ccircle%20cx%3D%22142.0%22%20cy%3D%22100.0%22%20r%3D%2242%22/%3E%3Ccircle%20cx%3D%22136.4%22%20cy%3D%22121.0%22%20r%3D%2242%22/%3E%3Ccircle%20cx%3D%22121.0%22%20cy%3D%22136.4%22%20r%3D%2242%22/%3E%3Ccircle%20cx%3D%22100.0%22%20cy%3D%22142.0%22%20r%3D%2242%22/%3E%3Ccircle%20cx%3D%2279.0%22%20cy%3D%22136.4%22%20r%3D%2242%22/%3E%3Ccircle%20cx%3D%2263.6%22%20cy%3D%22121.0%22%20r%3D%2242%22/%3E%3Ccircle%20cx%3D%2258.0%22%20cy%3D%22100.0%22%20r%3D%2242%22/%3E%3Ccircle%20cx%3D%2263.6%22%20cy%3D%2279.0%22%20r%3D%2242%22/%3E%3Ccircle%20cx%3D%2279.0%22%20cy%3D%2263.6%22%20r%3D%2242%22/%3E%3Ccircle%20cx%3D%22100.0%22%20cy%3D%2258.0%22%20r%3D%2242%22/%3E%3Ccircle%20cx%3D%22121.0%22%20cy%3D%2263.6%22%20r%3D%2242%22/%3E%3Ccircle%20cx%3D%22136.4%22%20cy%3D%2279.0%22%20r%3D%2242%22/%3E%3Ccircle%20cx%3D%22100%22%20cy%3D%22100%22%20r%3D%2218%22/%3E%3C/svg%3E");
-  --wood-grain: repeating-linear-gradient(96deg, rgba(255, 214, 160, .022) 0 2px, transparent 2px 9px, rgba(0, 0, 0, .05) 9px 11px, transparent 11px 17px); }
-.pt-wrap { padding-bottom: 120px; }
-#practiceView .pt-daily { position: relative; overflow: hidden; min-height: 112px; padding: 20px 20px; margin: 2px 0 18px; border-radius: 24px;
-  border: 1px solid rgba(242, 178, 76, .28);
-  background: linear-gradient(150deg, #3a2614 0%, #24170c 60%, #1c1209 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 228, 185, .08), 0 18px 30px -20px rgba(0, 0, 0, .85); }
-#practiceView .pt-daily b { font-size: 21px; }
-#practiceView .pt-daily small { font-size: 15px; max-width: 230px; margin-top: 4px; line-height: 1.35; }
-#practiceView .pt-daily .go { position: relative; background: var(--gold); color: var(--on-gold); padding: 10px 16px; border-radius: 22px; font-size: 16px;
-  box-shadow: 0 6px 14px -6px rgba(242, 178, 76, .55); }
-.ptiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-@media (min-width: 700px) { .ptiles { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
-.ptile { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-height: 148px; padding: 16px 14px 14px;
-  text-align: left; color: var(--text); font: inherit; cursor: pointer; border-radius: 22px; border: 1px solid rgba(242, 178, 76, .13);
-  background: var(--wood-grain), linear-gradient(165deg, #2f2013 0%, #22160c 55%, #1b1209 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 228, 185, .07), 0 12px 24px -18px rgba(0, 0, 0, .9);
-  transition: transform .14s ease, border-color .2s, box-shadow .2s; -webkit-tap-highlight-color: transparent; }
-.ptile b { font-size: 17px; line-height: 1.2; margin-top: auto; }
-.ptile small { color: var(--muted); font-size: 14px; line-height: 1.3; }
-#hardLabel:not(:empty) { unicode-bidi: plaintext; }
-.ptile:active { transform: scale(.965); border-color: rgba(242, 178, 76, .45); }
+/* ---- SIMPLE_ROOMY (2026-12-06, the owner on .123-.125: "Everything is more cramped together, and I feel like it should be
+   simpler. Like the icons on each one is too big, and it feels like too much"): no wood texture, no rosettes, no big
+   discs. Practice stays a grid but light: a small icon and a name. Rows get a small quiet icon. More room between things. ---- */
+.ptiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 8px; }
+@media (min-width: 700px) { .ptiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.ptile { display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 22px; min-height: 112px;
+  padding: 18px 16px 16px; text-align: left; color: var(--text); font: inherit; cursor: pointer; border-radius: 20px;
+  background: var(--card); border: 1px solid transparent; transition: transform .12s ease, background .2s; -webkit-tap-highlight-color: transparent; }
+.ptile:active { transform: scale(.97); background: var(--card2); }
 .ptile:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
-.pt-med { display: grid; place-items: center; width: 50px; height: 50px; border-radius: 50%; margin-bottom: 14px; flex: 0 0 auto;
-  box-shadow: 0 0 0 3px #1d130a, 0 0 0 4px rgba(242, 178, 76, .32), 0 8px 16px -6px rgba(0, 0, 0, .8), inset 0 1px 1px rgba(255, 255, 255, .45);
-  transition: filter .2s; }
-.pt-med.brass { background: radial-gradient(circle at 34% 28%, #ffe2a0 0%, #f2b24c 38%, #b77a22 78%, #7e4f14 100%); }
-.pt-med.copper { background: radial-gradient(circle at 34% 28%, #ffc9a3 0%, #df8a55 40%, #a5522a 78%, #6a2f14 100%); }
-.pt-med.pearl { background: radial-gradient(circle at 30% 25%, #ffffff 0%, transparent 34%),
-  conic-gradient(from 210deg, #f6ecd8, #d8e6e4, #efd8e2, #e9e2c8, #d6e1ea, #f6ecd8); }
-.pt-ico { width: 26px; height: 26px; fill: none; stroke: #2a1708; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
-.pt-med.pearl .pt-ico { stroke: #3b2a1c; }
-.ptile:active .pt-med { filter: brightness(1.12); }
-.ptile.wide { grid-column: 1 / -1; flex-direction: row; align-items: center; gap: 14px; min-height: 84px; padding: 14px 16px; }
-.ptile.wide .pt-med { margin: 0; }
-.ptile.wide .pt-txt { flex: 1; display: grid; gap: 2px; }
-.ptile.wide b { margin: 0; }
-.ptile.wide > i { font-style: normal; color: var(--muted); font-size: 22px; }
-#practiceView:not([hidden]) .ptile { animation: pt-in .42s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i) * 32ms); }
-@keyframes pt-in { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { #practiceView:not([hidden]) .ptile { animation: none; } .ptile { transition: none; } }
-#practiceView .pt-daily::before { content: ''; position: absolute; right: -70px; top: 50%; width: 230px; height: 230px; transform: translateY(-50%);
-  background: var(--rosette) center / contain no-repeat; opacity: .2; pointer-events: none; }
-#practiceView .pt-daily > span { position: relative; }
-#practiceView .pt-daily > span:first-child { flex: 1; min-width: 0; }
-.ptile { min-height: 136px; }
+.ptile b { font-size: 16px; line-height: 1.25; font-weight: 700; }
+.ptile small { display: none; }
+.pt-ic, .sc-ic, .hr-ico { display: grid; place-items: center; flex: 0 0 auto; color: var(--gold); }
+.pt-ico { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.ptile.wide { grid-column: 1 / -1; flex-direction: row; align-items: center; justify-content: flex-start; gap: 14px; min-height: 64px; padding: 14px 16px; }
+.ptile.wide .pt-txt { flex: 1; } .ptile.wide > i { font-style: normal; color: var(--muted); font-size: 22px; }
+#practiceView .pt-daily { margin: 4px 0 14px; padding: 18px; border-radius: 20px; border: 0; background: var(--card); }
+#practiceView .pt-daily b { font-size: 18px; } #practiceView .pt-daily small { font-size: 15px; }
+#practiceView .pt-daily .go { color: var(--gold); font-weight: 700; }
+/* rows with a small icon (Today's Keep going, Settings) */
+.hr-ico .pt-ico, .sc-ic .pt-ico { width: 22px; height: 22px; }
+.sc-ic { color: var(--muted); width: 26px; }
+#home .home-rows { margin-top: 2px; }
+#home .home-row { gap: 16px; min-height: 76px; padding: 14px 4px; }
+#home .home-label { margin-top: 34px; }
+#home .today-hero { margin-bottom: 4px; }
+.set-clean .sc-label { margin-top: 30px; }
+.set-clean .srow { min-height: 66px; gap: 14px; }
+.tab-clean .pr-label { margin-top: 28px; }
+#songsView .song-card { padding: 18px 4px; }
 
-/* ---- CHARACTER (2026-12-06, the owner: "make the design better look good, even on other pages, it's kind of boring"):
-   the Practice materials on Today and Songs. Today's card is the wood-and-rosette card; "Keep going" and the songs are wood
-   tiles; song titles in Amiri, large, like the title on a record sleeve; progress in brass. ---- */
-.rosette-card, #home .today-hero { position: relative; overflow: hidden; border: 1px solid rgba(242, 178, 76, .28);
-  background: linear-gradient(150deg, #3a2614 0%, #24170c 60%, #1c1209 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 228, 185, .08), 0 18px 30px -20px rgba(0, 0, 0, .85); }
-#home .today-hero::before { content: ''; position: absolute; right: -80px; top: -70px; width: 250px; height: 250px;
-  background: var(--rosette) center / contain no-repeat; opacity: .16; pointer-events: none; }
-#home .today-hero > * { position: relative; }
-#home .home-go { box-shadow: 0 10px 22px -10px rgba(242, 178, 76, .6); }
-.home-dots i.on { box-shadow: 0 0 10px rgba(242, 178, 76, .55); }
-#home .home-rows { gap: 12px; }
-#home .home-row.ptile { border-bottom: 1px solid rgba(242, 178, 76, .13); padding: 14px 16px; min-height: 88px; }
-#home .home-row.ptile .hr-b { gap: 2px; }
-#home .home-row.ptile b.ar { font: 700 24px/1.3 var(--ar-big, var(--ar)); }
-.sv-prog b, .home-prog b { background: linear-gradient(90deg, #b77a22, #f2b24c 70%, #ffd88a); }
-#songsView .song-card { margin: 0 0 12px; padding: 16px 16px 14px; border-radius: 22px; border: 1px solid rgba(242, 178, 76, .13);
-  background: var(--wood-grain), linear-gradient(165deg, #2f2013 0%, #22160c 55%, #1b1209 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 228, 185, .07), 0 12px 24px -18px rgba(0, 0, 0, .9); transition: transform .14s ease, border-color .2s; }
-#songsView .song-card:active { transform: scale(.98); border-color: rgba(242, 178, 76, .45); }
-#songsView .sc-ar { font: 700 30px/1.3 var(--ar-big, var(--ar)); }
-#songsView .sc-side b { border: 1.5px solid rgba(242, 178, 76, .55); color: var(--gold); padding: 6px 13px; border-radius: 18px; font-size: 15px; }
-#songsView .song-card.going .sc-side b { background: var(--gold); color: var(--on-gold); border-color: var(--gold); box-shadow: 0 6px 14px -8px rgba(242, 178, 76, .6); }
-#songsView .up-entry small { display: block; line-height: 1.35; margin-top: 2px; }
-#songsView .sc-side { gap: 8px; }
-#songsView .song-card .progress { background: rgba(0, 0, 0, .3); }
-#songsView .song-card .progress i { background: linear-gradient(90deg, #b77a22, #f2b24c 70%, #ffd88a); }
-#songsView .up-entry { border: 1px solid rgba(242, 178, 76, .22); border-radius: 22px; padding: 14px 16px; margin: 0 0 4px;
-  background: linear-gradient(150deg, rgba(242, 178, 76, .1), rgba(242, 178, 76, .02)); }
-#songsView .up-entry .ico { width: 50px; height: 50px; padding: 12px; border-radius: 50%; stroke: #3b2a1c; flex: 0 0 auto;
-  background: radial-gradient(circle at 30% 25%, #ffffff 0%, transparent 34%), conic-gradient(from 210deg, #f6ecd8, #d8e6e4, #efd8e2, #e9e2c8, #d6e1ea, #f6ecd8);
-  box-shadow: 0 0 0 3px #1d130a, 0 0 0 4px rgba(242, 178, 76, .32), 0 8px 16px -6px rgba(0, 0, 0, .8); }
-#songsView:not([hidden]) .song-card, #home:not([hidden]) .home-row.ptile { animation: pt-in .42s cubic-bezier(.2, .8, .2, 1) both; }
-#songsView .song-card:nth-of-type(2) { animation-delay: 40ms; } #songsView .song-card:nth-of-type(3) { animation-delay: 80ms; }
-#songsView .song-card:nth-of-type(4) { animation-delay: 120ms; } #songsView .song-card:nth-of-type(n+5) { animation-delay: 160ms; }
-#home .home-row.ptile + .home-row.ptile { animation-delay: 60ms; }
-@media (prefers-reduced-motion: reduce) { #songsView:not([hidden]) .song-card, #home:not([hidden]) .home-row.ptile { animation: none; } }
-
-/* ---- CHARACTER_2 (2026-12-06, the owner: "make the design better look good, even on other pages"): the song page and the
-   lesson in the same materials as Practice and Today. Look only: nothing a lesson asks or hears changes. ---- */
-#songView .sv-next { position: relative; overflow: hidden; border: 1px solid rgba(242, 178, 76, .28); border-radius: 24px;
-  background: linear-gradient(150deg, #3a2614 0%, #24170c 60%, #1c1209 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 228, 185, .08), 0 18px 30px -20px rgba(0, 0, 0, .85); }
-#songView .sv-next::before { content: ''; position: absolute; right: -76px; top: -64px; width: 230px; height: 230px;
-  background: var(--rosette) center / contain no-repeat; opacity: .16; pointer-events: none; }
-#songView .sv-next > * { position: relative; }
-#songView .sv-next .t { font-size: 28px; }
-#songView .sv-next .song-continue { box-shadow: 0 10px 22px -10px rgba(242, 178, 76, .6); }
-#songView .sv-ways .sv-tile { border: 1px solid rgba(242, 178, 76, .13); border-radius: 22px;
-  background: var(--wood-grain), linear-gradient(165deg, #2f2013 0%, #22160c 55%, #1b1209 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 228, 185, .07), 0 12px 24px -18px rgba(0, 0, 0, .9); transition: transform .14s ease, border-color .2s; }
-#songView .sv-ways .sv-tile:active { transform: scale(.97); border-color: rgba(242, 178, 76, .45); }
-#songView .sv-ways .sv-tile .ico { width: 46px; height: 46px; padding: 11px; border-radius: 50%; stroke: #2a1708; margin: 0 0 6px;
-  background: radial-gradient(circle at 34% 28%, #ffe2a0 0%, #f2b24c 38%, #b77a22 78%, #7e4f14 100%);
-  box-shadow: 0 0 0 3px #1d130a, 0 0 0 4px rgba(242, 178, 76, .32), 0 8px 16px -6px rgba(0, 0, 0, .8), inset 0 1px 1px rgba(255, 255, 255, .45); }
-#songView .sv-ways #svWatch .ico polygon { fill: #2a1708; }
-#songView .pr-num { background: #1d130a; color: var(--muted); box-shadow: 0 0 0 1px rgba(242, 178, 76, .28), inset 0 1px 2px rgba(0, 0, 0, .6); }
-#songView .path-row.next .pr-num { color: #2a1708; background: radial-gradient(circle at 34% 28%, #ffe2a0 0%, #f2b24c 40%, #b77a22 85%);
-  box-shadow: 0 0 0 3px #1d130a, 0 0 0 4px rgba(242, 178, 76, .4), 0 0 18px rgba(242, 178, 76, .35); }
-#songView .path-row.done .pr-num { color: #0f2a19; background: radial-gradient(circle at 34% 28%, #d4f5df 0%, var(--ok) 55%, #4f9a68 100%);
-  box-shadow: 0 0 0 1px rgba(143, 211, 163, .5); }
-#songView .path-row.next { background: linear-gradient(90deg, rgba(242, 178, 76, .09), transparent 70%); border-radius: 16px; }
-#songView .path-row:active { background: rgba(242, 178, 76, .06); }
-#songView .sv-after .path-row.whole, #songView #joinLines { border-radius: 20px; border: 1px solid rgba(242, 178, 76, .13);
-  background: var(--wood-grain), linear-gradient(165deg, #2f2013 0%, #22160c 55%, #1b1209 100%); }
-/* the lesson: the step switch is a wood rail, the current step lit from below in brass; Options a wood button with a brass
-   rim; Start glows a little */
-#lesson .steps { border: 1px solid rgba(242, 178, 76, .16); background: var(--wood-grain), linear-gradient(180deg, #2a1c10, #1d130a); }
-#lesson .steps button.on { background: linear-gradient(180deg, #3d2915, #2c1d11); box-shadow: inset 0 -2px 0 var(--gold), 0 4px 10px -6px rgba(0, 0, 0, .8); color: var(--text); }
-#lesson .lesson-foot .lesson-options summary { border: 1px solid rgba(242, 178, 76, .3);
-  background: linear-gradient(165deg, #34231300, #2f2013), linear-gradient(165deg, #2f2013 0%, #1d130a 100%); box-shadow: 0 8px 18px -10px rgba(0, 0, 0, .9); }
-#lesson .lesson-foot #mainBtn.primary, #lesson .lesson-foot .btn.primary { box-shadow: 0 10px 22px -10px rgba(242, 178, 76, .6); }
-#lesson .lesson-panel { border: 1px solid rgba(242, 178, 76, .22); background: linear-gradient(165deg, #2f2013 0%, #1d130a 100%);
-  box-shadow: 0 18px 40px -16px rgba(0, 0, 0, .95); animation: panel-up .22s cubic-bezier(.2, .8, .2, 1); transform-origin: bottom right; }
-@keyframes panel-up { from { opacity: 0; transform: translateY(8px) scale(.97); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { #lesson .lesson-panel { animation: none; } }
-
-/* ---- CHARACTER_3 (2026-12-06, the owner: "make the design better look good, even on other pages"): Settings in the oud's
-   materials. Each group a wood panel with a brass rim; each row an inlay disc with its own picture (copper: your oud,
-   brass: practice, mother-of-pearl: help); the switches' knob a brass disc. ---- */
-.set-wood .sc-rows { padding: 2px 14px; border-radius: 22px; border: 1px solid rgba(242, 178, 76, .13);
-  background: var(--wood-grain), linear-gradient(165deg, #2f2013 0%, #22160c 55%, #1b1209 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 228, 185, .07), 0 12px 24px -18px rgba(0, 0, 0, .9); }
-.set-wood .sc-label { margin-top: 22px; margin-bottom: 8px; }
-.set-wood .srow { border-bottom-color: rgba(242, 178, 76, .1); min-height: 68px; }
-.set-wood .sc-open { border-bottom-color: rgba(242, 178, 76, .1); }
-.sc-med.pt-med { width: 38px; height: 38px; margin: 0; box-shadow: 0 0 0 2px #1d130a, 0 0 0 3px rgba(242, 178, 76, .28), 0 6px 12px -6px rgba(0, 0, 0, .8), inset 0 1px 1px rgba(255, 255, 255, .45); }
-.sc-med .pt-ico { width: 20px; height: 20px; }
-.set-wood input.switch { background: #1a1109; border-color: rgba(242, 178, 76, .25); box-shadow: inset 0 1px 3px rgba(0, 0, 0, .6); }
-.set-wood input.switch::after { background: radial-gradient(circle at 34% 28%, #e9d6b8, #a8916f 70%); }
-.set-wood input.switch:checked { background: linear-gradient(180deg, #f6c062, #d9982f); border-color: #f2b24c; }
-.set-wood input.switch:checked::after { background: radial-gradient(circle at 34% 28%, #fff1cf, #f2b24c 45%, #9b6418 100%); box-shadow: 0 1px 3px rgba(0, 0, 0, .5); }
-.set-wood .srow .seg { background: #1a1109; }
-.set-wood .sc-foot { text-align: center; }
-.set-wood #offlineStatus.sc-foot { text-align: center; }
+/* the main button (the owner: "The gold button is kind of annoying ... it's simple, but even though it doesn't look good"):
+   tried on one screen against a cream button and a deeper amber one (scratchpad btntry/compare.png); kept: a dark wood
+   button with a brass rim and a faint brass halo, the text in light brass. It still says "the next thing" (the only
+   button with a rim and a halo); pressing warms it. No moving glow. */
+html .btn.primary { background: linear-gradient(180deg, #2f2013, #22160c); color: #f8d899; border: 1.5px solid #f2b24c;
+  box-shadow: 0 0 0 3px rgba(242, 178, 76, .1), 0 10px 20px -14px rgba(0, 0, 0, .8); text-shadow: none; }
+html .btn.primary:active { background: linear-gradient(180deg, #3d2914, #2c1d11); transform: translateY(1px); box-shadow: 0 0 0 3px rgba(242, 178, 76, .12); }
+html .btn.primary:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+html .btn.primary .ico, html .btn.primary svg { stroke: currentColor; }
+/* the gold kept for the one action: the next line is marked with a gold ring and a gold word, not two gold fills */
+#songView .path-row.next .pr-num { background: transparent; color: var(--gold); box-shadow: inset 0 0 0 2px var(--gold); }
+#songView .pr-body em { background: transparent; color: var(--gold); box-shadow: inset 0 0 0 1.5px var(--gold); }
+input.switch:checked { background: rgba(242, 178, 76, .32); border-color: rgba(242, 178, 76, .6); }
+input.switch:checked::after { background: var(--gold); }
