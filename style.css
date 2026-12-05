@@ -1731,3 +1731,6 @@ html #home .home-go { min-height: var(--btn-h); border-radius: var(--r-pill); }
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #songView .svp-bar u[hidden] { display: none; }
 #taqsimView.reviewing .actions { position: static; margin-top: 14px; padding-bottom: calc(16px + env(safe-area-inset-bottom)); background: none; }
+/* ---- TOUCH_44 (.166, the sweep at his 402x874): Settings' segmented buttons and menus at the touch size ---- */
+#settingsView .seg button { min-height: var(--btn-h-sm); }
+#settingsView select { min-height: var(--btn-h-sm); }

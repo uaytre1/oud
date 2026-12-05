@@ -4,7 +4,9 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-06.165 (first builder, branch claude/picks-2 on .164, not pushed)
+## Current Build 2026-12-06.166 (first builder, branch claude/picks-2 on .165, not pushed)
+- **.166 The sweep at his iPhone's size** (402x874, a built-in song and an upload, 20 screens): Settings' segmented buttons and menus now at the 44 px touch size; nothing else broken or cramped found (pictures of every screen kept). Also carries .165's BUILD line. Not on his phone yet.
+## Build 2026-12-06.165 (live)
 - **.165 The taqsim review's buttons are never covered**: while "What you played" shows, the bottom "Play again" button no longer floats over the page; it sits under the card. Not on his phone yet.
 ## Build 2026-12-06.164 (live)
 - **.164 An upload's name on its song page** is a title on one line (34 px, the UI font), not the big Arabic-title size that wrapped it; Arabic titles stay big. The loop marks no longer show before they are set. Not on his phone yet.
