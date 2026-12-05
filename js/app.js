@@ -231,8 +231,15 @@ debug.openNoteEdit = openNoteEdit;
 // first-day card: how strings and fingers are numbered, tune first
 function openIntro() {
   $('#intro').hidden = false;
+  // PLAYED_BEFORE: asked only before he has any progress or a chosen stage
+  $('#introPlayed').hidden = Object.keys(prog.all).length > 0 || (store.get('path.stage', 0) > 0 && !store.get('played'));
+  $$('#introPlayedSeg button').forEach((b) => b.classList.toggle('on', b.dataset.p === store.get('played', null)));
   $$('#introCourses button').forEach((b) => b.classList.toggle('on', +b.dataset.c === (store.get('courses', 6) === 5 ? 5 : 6)));
 }
+$$('#introPlayedSeg button').forEach((b) => b.addEventListener('click', () => {   // PLAYED_BEFORE
+  store.set('played', b.dataset.p); store.set('path.stage', { new: 0, little: 1, yes: 2 }[b.dataset.p]);
+  $$('#introPlayedSeg button').forEach((x) => x.classList.toggle('on', x === b));
+}));
 $$('#introCourses button').forEach((b) => b.addEventListener('click', () => { store.set('courses', +b.dataset.c); setOpenLow(); tuner.render(); openIntro(); }));
 $('#introOk').addEventListener('click', () => {
   store.set('modeAsked', true);
@@ -2517,7 +2524,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-06.156';
+const BUILD = '2026-12-06.157';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
