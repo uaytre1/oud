@@ -5,6 +5,8 @@ One page to follow the team. Agents update it after every step, and remove what 
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
 ## Tonight (2026-12-02)
+- **Clearer Songs and Practice tabs** (build .121, waiting for the lead): big plain titles, a line on what each
+  tab is for, songs as simple rows, practice tools grouped (By ear, Your hands, Scales and drills, Yours).
 - **A simpler Settings page** (build .120, waiting for the lead): short groups of rows with their values, the
   tuning details folded under "Low strings", switches for on and off.
 - **A clearer Today screen** (build .119, waiting for the lead): a plain title, today's lesson with what comes next and

@@ -4,7 +4,11 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-06.120 (a CANDIDATE on top of .119: committed, not pushed)
+## Current Build 2026-12-06.121 (a CANDIDATE on top of .120: committed, not pushed)
+- **.121 (Songs and Practice tabs, TABS_CLEAN)**: plain big titles like Today with one line on what the tab is
+  for; the songs as rows (a progress bar once a line is learned) under "Learn a song"; the Practice tools in groups:
+  By ear, Your hands, Scales and drills, More, Yours.
+## Build 2026-12-06.120 (a candidate, not pushed)
 - **.120 (Settings, SETTINGS_CLEAN)**: three short groups of rows (Your oud, Practice, Help), each with its value
   on the right ("Low strings  فا · صول"); the tuning presets and the two string choices fold under that row; on / off
   settings are switches; short plain lines under each.

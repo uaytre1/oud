@@ -1170,3 +1170,19 @@ input.switch:checked::after { transform: translateX(20px); background: var(--on-
 input.switch:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .sc-foot { font-size: 14px; margin: 6px 2px 0; }
 .set-clean .sc-foot:first-of-type { margin-top: 24px; }
+
+/* ---- TABS_CLEAN (2026-12-06): Songs and Practice with plain titles like Today, a line on what the tab is for, the
+   songs as rows (no boxes) with their progress, the practice tools in named groups. ---- */
+.tab-clean .pr-label { margin: 22px 0 0; font-size: 15px; font-weight: 700; text-transform: none; letter-spacing: 0; }
+.tab-clean .rows { margin-top: 0; border-top: 0; }
+.tab-clean .rows > :last-child { border-bottom: 0; }
+.tab-clean .more-rows { border-top: 0; }
+#practiceView .daily-card { margin: 4px 0 6px; padding: 16px 18px; border-radius: 20px; }
+#practiceView .daily-card b { font-size: 18px; } #practiceView .daily-card small { font-size: 14.5px; }
+#songsView .song-card { background: none; border: 0; border-radius: 0; border-bottom: 1px solid var(--line); padding: 14px 4px; margin: 0; }
+#songsView .sc-en { font-size: 14.5px; }
+#songsView .sc-side b { font-size: 16px; }
+#songsView .sc-side small { font-size: 14px; }
+#songsView .song-card .progress { max-width: 220px; height: 5px; }
+#songsView .up-entry { margin-block: 0 4px; }
+#home .home-wrap, .wrap.tab-clean { padding-top: 2px; }

@@ -304,7 +304,7 @@ function renderSongs() {
     card.innerHTML = '<span class="sc-row"><span class="sc-txt"><span class="sc-ar" dir="rtl"></span>' +
       '<span class="sc-en"></span></span>' +
       `<span class="sc-side"><b>${done ? 'Continue' : 'Start'} ›</b><small>${count}</small></span></span>` +
-      (s.homeSong ? '' : `<span class="progress"><i style="width:${Math.round(100 * done / n)}%"></i></span>`);
+      (s.homeSong || !done ? '' : `<span class="progress"><i style="width:${Math.round(100 * done / n)}%"></i></span>`);   // TABS_CLEAN: a bar once a line is learned
     card.querySelector('.sc-ar').textContent = s.title;
     card.querySelector('.sc-en').textContent = [s.titleEn, s.homeSong ? '' : s.artist, s.mine ? s.maqam : ''].filter(Boolean).join(' · ');
     card.addEventListener('click', () => { setSong(s); go('#/song'); });
@@ -320,11 +320,14 @@ function renderSongs() {
   mk.addEventListener('click', () => go('#/upload'));
   const firstMine = [...box.children].find((c) => c.dataset.mine);
   if (firstMine) {
-    box.insertBefore(el('div', 'label', 'My songs'), firstMine);
+    box.insertBefore(el('div', 'label pr-label', 'My songs'), firstMine);
     const ex = el('button', 'btn second wide up-export', '↗ Export all uploads (one file)'); ex.type = 'button';
     ex.addEventListener('click', exportAllUploads);
     const lastMine = [...box.children].filter((c) => c.dataset.mine).pop(); lastMine.after(ex);
   }
+  // TABS_CLEAN: the built-in songs under their own plain label, after the make-a-song row
+  const firstSong = box.firstElementChild;
+  if (firstSong && !firstSong.dataset.mine) box.insertBefore(el('div', 'label pr-label', 'Learn a song'), firstSong);
   box.prepend(mk);
   const wl = $('#wantedList'); wl.innerHTML = '';
   WANTED.forEach((w) => wl.append(el('div', 'wanted', `<bdi class="ar">${w.title}</bdi> <span class="muted">${w.artist || ''}</span>`)));
@@ -373,7 +376,7 @@ function planForGoal() {
     hard: weak ? { song: weak.id, version: 'hard', pass: 'hard' } : null });
 }
 function renderDailyCard() {
-  $('#goDaily').innerHTML = '<span><b>Today’s Lesson</b><small>Guided practice for your song goal</small></span><span class="go">Open ›</span>';
+  $('#goDaily').innerHTML = '<span><b>Today’s lesson</b><small>About 10 minutes, step by step, ending on your song</small></span><span class="go">Open ›</span>';
 }
 function renderDaily() {
   const session = guideSession(), items = session?.items || planForGoal();
@@ -2188,7 +2191,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-06.120';
+const BUILD = '2026-12-06.121';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

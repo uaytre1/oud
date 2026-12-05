@@ -7,6 +7,14 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-06 [claude] Build 2026-12-06.121 (candidate): TABS_CLEAN, the Songs and Practice tabs cleaner (design overhaul 5)
+- index.html (#songsView and #practiceView: the title in the bar like Today, a line under it; Practice's rows in four
+  labelled groups plus More; same ids), js/app.js renderSongs (a "Learn a song" label; the bar only once a line is
+  learned) and the Practice daily card's words, style.css (TABS_CLEAN). Nothing a screen does changed.
+- Screenshots 390x844 and 375x667: Support/State/review/2026-12-06-overhaul-tabs/before/ and after/.
+- Tested: small_fixes, tap_everything on Songs / Practice / Today (no errors; each tab's own button changes nothing),
+  takes button, home_test, guided offline, offline update, check_docs. Not on his phone.
+- Next: Record my oud (markup and style only; js/record-oud.js is the second builder's), then the upload's screens.
 ## 2026-12-06 [claude] Build 2026-12-06.120 (candidate): SETTINGS_CLEAN, Settings as approved and cleaner (design overhaul 4)
 - index.html (#settingsView: rows .srow in .sc-rows; #setLow details holds #s6Presets, #s5, #s6; the checkboxes are
   switches with the same ids), js/app.js SETTINGS renderSettings (the Low strings row's title, line and value; a 5-string
