@@ -9,7 +9,7 @@ import { takes, Recorder, shareTake, shareAllTakes, zipBlob } from './takes.js';
 import { mediaStore, durationOf, matchVersion } from './media.js';
 import { awake } from './awake.js';
 import { createPace } from './pace.js';
-import { createPath } from './path.js';
+import { createPath, STAGES } from './path.js';
 import { createOudRecorder } from './record-oud.js';
 import { HOWTO, HOWTO_FOR } from './howto.js';
 import { startIcons } from './icons.js';
@@ -248,12 +248,32 @@ function renderHome() {
   const items = g?.items || planForGoal(), index = g?.index ?? 0;
   const current = items[index];
   const goal = $('#homeLessonGoal');
-  goal.replaceChildren(document.createTextNode(current ? 'About 10 minutes · End by playing ' : 'Today you worked on '));
+  goal.replaceChildren(document.createTextNode(current ? 'About 10 minutes · it ends with ' : 'Done for today · you played '));
   const name = el('bdi', 'ar'); name.textContent = target.title; goal.append(name);
   $('#homeLessonProgress').textContent = current
     ? (index ? `Step ${index + 1} of ${items.length}` : 'First up') : 'Lesson complete';
-  $('#homeLessonNext').textContent = current?.title || `${items.length} steps finished`;
-  $('#goPath').textContent = !current ? 'Review today’s lesson' : g ? 'Continue Today’s Lesson' : 'Start Today’s Lesson';
+  $('#homeLessonNext').textContent = current?.title || `All ${items.length} steps done`;
+  // HOME_CLEAN: what comes after this step, and the steps as dots (done, now, still to come)
+  const then = items[index + 1];
+  $('#homeLessonThen').textContent = then ? `Then: ${then.title}` : current ? 'The last step' : 'Come back tomorrow for the next one';
+  const dots = $('#homeDots'); dots.replaceChildren();
+  items.forEach((_, k) => dots.append(el('i', k < index || !current ? 'done' : k === index ? 'on' : '')));
+  $('#goPath').textContent = !current ? 'Look at today’s lesson' : g ? 'Continue today’s lesson' : 'Start today’s lesson';
+  $('#home .today-hero').classList.toggle('finished', !current);
+  // the song he is in the middle of (the one open last; an exercise does not count)
+  const sRow = $('#homeSong'), mid = !song.exercise;
+  const s2 = mid ? song : target;
+  $('#homeSongName').textContent = s2.title;
+  if (mid) {
+    let d = 0; const n = lineCount(); for (let k = 1; k <= n; k++) if (prog.done(k)) d++;
+    const nxt = nextLine();
+    $('#homeSongSub').textContent = (nxt === 'all' ? 'Every line learned' : `Line ${nxt} next`) + ` · ${d} of ${n} learned`;
+    $('#homeSongBar').style.width = `${Math.round((100 * d) / Math.max(1, n))}%`;
+  } else $('#homeSongSub').textContent = 'Open the song and its lines';
+  sRow.querySelector('.home-prog').hidden = !mid;
+  sRow.onclick = () => { if (!mid) setSong(s2); go('#/song'); };
+  const st = Math.max(0, Math.min(STAGES.length - 1, store.get('path.stage', 0)));
+  $('#homePathSub').textContent = `Stage ${st + 1} of ${STAGES.length} · ${STAGES[st].title}`;
 }
 // ---- bottom bar (design D, 2026-11-27): Today · Songs · Practice · Tune, icon and label, on the four main screens
 const TAB_OF = { home: 'home', songsView: 'songs', practiceView: 'practice', tunerView: 'tuner' };
@@ -2163,7 +2183,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-06.118';
+const BUILD = '2026-12-06.119';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

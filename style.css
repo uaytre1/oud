@@ -1103,3 +1103,36 @@ body.has-tabs .screen:not([hidden]) .actions { bottom: calc(76px + env(safe-area
 @media (min-width: 760px), (min-width: 600px) and (max-height: 520px) {
   #lesson .lesson-foot { grid-column: 2; grid-row: 5; align-self: start; }
 }
+
+/* ---- HOME_CLEAN (2026-12-06, the approved Home proposal and cleaner): a plain "Today" title, one lesson card with its
+   steps as dots and the gold button, then "Keep going" rows: the song in progress (line next, how many learned, a bar)
+   and the learning path (the stage). No spaced capitals; nothing under 14 px. ---- */
+#home .home-bar { padding-top: 14px; max-width: 640px; margin: 0 auto; }
+@media (min-width: 760px) { #home .home-bar { max-width: 760px; } }
+#home .home-wrap { min-height: 0; }
+.home-title { font: 800 40px/1.05 var(--ui); letter-spacing: -.5px; margin: 0; padding-left: 6px; }
+.home-sub { color: var(--muted); font-size: 16px; margin: 0 0 18px; }
+.home-sub .ar { color: var(--text); white-space: nowrap; }
+#home .today-hero { margin-top: 0; padding: 20px 20px 18px; border-radius: 22px; background: var(--card); }
+#home .today-hero .home-next { border-left: 0; padding-left: 0; margin: 0 0 14px; gap: 4px; }
+#home .hero-progress { font-size: 15px; color: var(--gold); font-weight: 700; }
+#home .home-next strong { font-size: 24px; line-height: 1.2; }
+.home-then { color: var(--muted); font-size: 15px; line-height: 1.35; }
+.home-dots { display: flex; gap: 6px; margin: 0 0 18px; }
+.home-dots i { flex: 1; height: 5px; border-radius: 3px; background: var(--card2); }
+.home-dots i.on { background: var(--gold); }
+.home-dots i.done { background: var(--ok); }
+#home .home-go { min-height: 58px; border-radius: 29px; font-size: 18px; }
+#home .today-hero.finished .home-go { background: var(--card2); color: var(--text); box-shadow: none; }
+.home-label { margin: 26px 0 2px; font-size: 15px; font-weight: 700; text-transform: none; letter-spacing: 0; color: var(--muted); }
+.home-rows { display: grid; }
+.home-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 12px 4px; text-align: left;
+  background: none; border: 0; border-bottom: 1px solid var(--line); color: var(--text); font: inherit; cursor: pointer; }
+.home-row:last-child { border-bottom: 0; }
+.home-row .hr-b { flex: 1; min-width: 0; display: grid; gap: 3px; }
+.home-row b { font-size: 18px; font-weight: 700; }
+.home-row b.ar { font: 700 22px/1.3 var(--ar); }
+.home-row .hr-b > span:not(.sv-prog) { color: var(--muted); font-size: 15px; }
+.home-row .home-prog { margin: 6px 0 0; max-width: 220px; }
+.home-row > i { font-style: normal; color: var(--muted); font-size: 24px; }
+.home-row:active { background: var(--card); }

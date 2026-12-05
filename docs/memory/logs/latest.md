@@ -7,6 +7,15 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-06 [claude] Build 2026-12-06.119 (candidate): HOME_CLEAN, the Today screen as approved and cleaner (design overhaul 3)
+- index.html (#home: the title in the top bar, the lesson card, a "Keep going" list), js/app.js HOME renderHome ("Then:"
+  the next step, dots for done / now / to come, the song row from the song open last or the goal song, the path stage
+  from STAGES), style.css (HOME_CLEAN). The guided lesson itself (the second builder's) is not touched.
+- New tools/lab/home_test.cjs (first / mid / finished lesson, exercise fallback, the song and path rows open their pages).
+- Screenshots 390x844, 375x667 and 820x1180: Support/State/review/2026-12-06-overhaul-home/before/ and after/.
+- Tested: home_test 7/7, path_test, guided offline, practice loop, lines, again, small_fixes, offline update, check_docs.
+  Not on his phone.
+- Next: report .117-.119 to the lead; then Settings, Record my oud, Upload.
 ## 2026-12-06 [claude] Build 2026-12-06.118 (candidate): LESSON_CLEAN, the lesson as approved and cleaner (design overhaul 2)
 - Same owner order as .117 (all seven proposals approved, "cleaner").
 - index.html (#lesson: a .lesson-foot row = #actions + the round Options button; #loopBtn and #allNotesBtn moved

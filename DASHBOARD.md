@@ -5,6 +5,8 @@ One page to follow the team. Agents update it after every step, and remove what 
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
 ## Tonight (2026-12-02)
+- **A clearer Today screen** (build .119, waiting for the lead): a plain title, today's lesson with what comes next and
+  dots for its steps, then your song (which line is next, how many learned) and your learning path.
 - **A calmer lesson screen** (build .118, waiting for the lead): the three steps are one quiet switch; Loop,
   speed and the rest are behind one round ⋯ button next to Start.
 - **A clearer song page** (build .117, waiting for the lead): it says which line is next and how many you have learned;

@@ -19,19 +19,29 @@
 
 <!-- HOME (Today): one step, one Continue. Design "D", owner 2026-11-27 (docs/memory/quality.md) -->
 <section id="home" class="screen tabbed">
-  <header class="bar bar-quiet"><div class="brand">Oud Coach</div>
+  <header class="bar bar-quiet home-bar"><h1 class="home-title">Today</h1>
     <button class="icon-btn" id="goSettingsTop" type="button" aria-label="Settings"><svg class="gear" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></header>
   <div class="wrap home-wrap">
+    <!-- HOME_CLEAN (2026-12-06, the approved proposal and cleaner): a plain title, today's lesson in one card with its
+         steps as dots, then "Keep going": the song he is in the middle of and his learning path, as rows -->
+    <p class="home-sub" id="homeLessonGoal"></p>
     <div class="hero today-hero">
-      <h1>Today’s Lesson</h1>
-      <p id="homeLessonGoal"></p>
       <div class="home-next">
         <span id="homeLessonProgress" class="hero-progress"></span>
         <strong id="homeLessonNext"></strong>
+        <span id="homeLessonThen" class="home-then"></span>
       </div>
-      <button class="btn primary huge home-go" id="goPath" type="button">Start Today’s Lesson</button>
+      <div class="home-dots" id="homeDots" aria-hidden="true"></div>
+      <button class="btn primary huge home-go" id="goPath" type="button">Start today’s lesson</button>
     </div>
-    <button class="btn ghost wide" id="goCoursePath" type="button">See the learning path</button>
+    <div class="label home-label">Keep going</div>
+    <div class="home-rows">
+      <button class="home-row" id="homeSong" type="button">
+        <span class="hr-b"><b id="homeSongName" class="ar"></b><span id="homeSongSub"></span>
+          <span class="sv-prog home-prog"><b id="homeSongBar"></b></span></span><i aria-hidden="true">›</i></button>
+      <button class="home-row" id="goCoursePath" type="button">
+        <span class="hr-b"><b>Your learning path</b><span id="homePathSub"></span></span><i aria-hidden="true">›</i></button>
+    </div>
   </div>
 </section>
 

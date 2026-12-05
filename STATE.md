@@ -4,7 +4,11 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-06.118 (a CANDIDATE on top of .117: committed, not pushed)
+## Current Build 2026-12-06.119 (a CANDIDATE on top of .118: committed, not pushed)
+- **.119 (Home, HOME_CLEAN)**: a plain "Today" title; one card with the step, what comes next, the steps as
+  dots and the gold button; then "Keep going": the song in progress (line next, N of M learned, a bar) and the
+  learning path (its stage) as rows.
+## Build 2026-12-06.118 (a candidate, not pushed)
 - **.118 (the lesson, LESSON_CLEAN)**: Listen / Slowly / In time is one quiet switch; Loop, speed and the
   other switches sit behind one round ⋯ button beside the gold button (it shows the speed only when slowed); the
   note stays the only big thing.
