@@ -7,6 +7,13 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-06 [claude] Build 2026-12-06.129 (candidate): CHARACTER_3, Settings in the oud's materials
+- The owner: "make the design better look good, even on other pages, it's kind of boring". On top of the second builder's
+  .126-.128 (branch claude/design-character, scratchpad worktree d3).
+- index.html (#settingsView: a .sc-med disc with a picture in each row; .set-wood), style.css (CHARACTER_3). Same ids.
+- Screenshots 390x844 and 375x667: Support/State/review/2026-12-06-character-settings-upload/before/ and after/.
+- Tested: settings_test, home_test, small_fixes, offline update, check_docs. Not on his phone.
+- Next: the upload's screens in the same materials.
 ## 2026-12-06 [claude] Build 2026-12-06.128 (candidate): UPLOAD_BEST, the upload's best settings from the findings
 - The owner: "Upload just polish it from your findings to see which is the best version". No new research: (a) TREM_ONSET
   ON, the GenCode builder's patch (js/upload-analyze.js onsetSnap: a flow passage's strokes onto the recording's own onset

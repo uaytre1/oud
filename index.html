@@ -309,15 +309,15 @@
 <section id="settingsView" class="screen" hidden>
   <header class="bar"><button class="icon-btn" data-back type="button" aria-label="Back">‹</button>
     <div class="bar-title">Settings</div><span class="icon-btn"></span></header>
-  <div class="wrap set-clean">
+  <div class="wrap set-clean set-wood">
     <!-- SETTINGS_CLEAN (2026-12-06, the approved proposal and cleaner): short groups of rows, each with its value on the
          right; the tuning details fold under "Low strings"; on / off settings are switches -->
     <div class="label sc-label">Your oud</div>
     <div class="sc-rows">
-      <div class="srow"><span class="b"><b>Strings</b></span>
+      <div class="srow"><span class="sc-med pt-med copper" aria-hidden="true"><svg class="pt-ico" viewBox="0 0 24 24"><ellipse cx="12" cy="15.5" rx="5.5" ry="5.8"/><path d="M12 9.7V2.5M10 3.5h4"/><circle cx="12" cy="15.5" r="1.6"/></svg></span><span class="b"><b>Strings</b></span>
         <div class="seg" id="setCourses"><button data-c="6" type="button">6</button><button data-c="5" type="button">5</button></div></div>
       <details class="srow-more" id="setLow">
-        <summary class="srow"><span class="b"><b id="setLowT">Low strings</b><small id="setLowSub">Strings 5 and 6</small></span>
+        <summary class="srow"><span class="sc-med pt-med copper" aria-hidden="true"><svg class="pt-ico" viewBox="0 0 24 24"><path d="M3 9h18M3 15h18"/><circle cx="8" cy="9" r="2.2"/><circle cx="16" cy="15" r="2.2"/></svg></span><span class="b"><b id="setLowT">Low strings</b><small id="setLowSub">Strings 5 and 6</small></span>
           <bdi class="v ar" id="setLowVal"></bdi><i class="chev" aria-hidden="true">›</i></summary>
         <div class="sc-open">
           <div class="set-presets" id="s6PresetsRow">
@@ -328,22 +328,22 @@
           <label class="set-row" id="s6Row"><span><b>String 6</b><small>Lower than string 5.</small></span><select id="s6"></select></label>
         </div>
       </details>
-      <button class="srow" id="setRecordOud" type="button"><span class="b"><b>Record my oud</b><small>So the app plays with your oud’s own sound</small></span><i class="chev" aria-hidden="true">›</i></button>
+      <button class="srow" id="setRecordOud" type="button"><span class="sc-med pt-med copper" aria-hidden="true"><svg class="pt-ico" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></span><span class="b"><b>Record my oud</b><small>So the app plays with your oud’s own sound</small></span><i class="chev" aria-hidden="true">›</i></button>
     </div>
     <div class="label sc-label">Practice</div>
     <div class="sc-rows">
-      <label class="srow"><span class="b"><b>Repeat until right</b><small>A take that isn’t right yet starts again by itself</small></span>
+      <label class="srow"><span class="sc-med pt-med brass" aria-hidden="true"><svg class="pt-ico" viewBox="0 0 24 24"><path d="M17 2.5l3 3-3 3"/><path d="M4 11V9.5a4 4 0 0 1 4-4h12"/><path d="M7 21.5l-3-3 3-3"/><path d="M20 13v1.5a4 4 0 0 1-4 4H4"/></svg></span><span class="b"><b>Repeat until right</b><small>A take that isn’t right yet starts again by itself</small></span>
         <input type="checkbox" class="switch" id="setRepeat"></label>
-      <label class="srow"><span class="b"><b>Main notes only</b><small>Songs without the quick decorations</small></span>
+      <label class="srow"><span class="sc-med pt-med brass" aria-hidden="true"><svg class="pt-ico" viewBox="0 0 24 24"><path d="M9 18V5.5l10-2v12.5"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg></span><span class="b"><b>Main notes only</b><small>Songs without the quick decorations</small></span>
         <input type="checkbox" class="switch" id="setMain"></label>
-      <label class="srow"><span class="b"><b>Metronome click</b><small>While you play in the risha trainer</small></span>
+      <label class="srow"><span class="sc-med pt-med brass" aria-hidden="true"><svg class="pt-ico" viewBox="0 0 24 24"><path d="M7.5 21h9L13.5 3.5h-3z"/><path d="M12 15l5-6.5"/></svg></span><span class="b"><b>Metronome click</b><small>While you play in the risha trainer</small></span>
         <input type="checkbox" class="switch" id="setClick"></label>
     </div>
     <div class="label sc-label">Help</div>
     <div class="sc-rows">
-      <button class="srow" id="setIntro" type="button"><span class="b"><b>How to read the notes</b></span><i class="chev" aria-hidden="true">›</i></button>
-      <button class="srow" id="setHowto" type="button"><span class="b"><b>How-to guides</b><small>Holding the oud, the risha, tremolo, oud care</small></span><i class="chev" aria-hidden="true">›</i></button>
-      <button class="srow" id="setPath" type="button"><span class="b"><b>Your learning path</b></span><i class="chev" aria-hidden="true">›</i></button>
+      <button class="srow" id="setIntro" type="button"><span class="sc-med pt-med pearl" aria-hidden="true"><svg class="pt-ico" viewBox="0 0 24 24"><path d="M12 6c-2-1.3-4.5-1.8-8-1.8v13.5c3.5 0 6 .5 8 1.8 2-1.3 4.5-1.8 8-1.8V4.2c-3.5 0-6 .5-8 1.8zM12 6v13.5"/></svg></span><span class="b"><b>How to read the notes</b></span><i class="chev" aria-hidden="true">›</i></button>
+      <button class="srow" id="setHowto" type="button"><span class="sc-med pt-med pearl" aria-hidden="true"><svg class="pt-ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.4 2.4c-.7.3-1 .9-1 1.7"/><path d="M12 17h.01"/></svg></span><span class="b"><b>How-to guides</b><small>Holding the oud, the risha, tremolo, oud care</small></span><i class="chev" aria-hidden="true">›</i></button>
+      <button class="srow" id="setPath" type="button"><span class="sc-med pt-med pearl" aria-hidden="true"><svg class="pt-ico" viewBox="0 0 24 24"><circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h6a3 3 0 0 0 0-6h-4a3 3 0 0 1 0-6h6"/></svg></span><span class="b"><b>Your learning path</b></span><i class="chev" aria-hidden="true">›</i></button>
     </div>
     <p class="hint muted sc-foot" id="offlineStatus" role="status"></p>
     <p class="hint muted sc-foot" id="setVersion"></p>

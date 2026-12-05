@@ -1354,3 +1354,22 @@ input.switch:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px
   box-shadow: 0 18px 40px -16px rgba(0, 0, 0, .95); animation: panel-up .22s cubic-bezier(.2, .8, .2, 1); transform-origin: bottom right; }
 @keyframes panel-up { from { opacity: 0; transform: translateY(8px) scale(.97); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { #lesson .lesson-panel { animation: none; } }
+
+/* ---- CHARACTER_3 (2026-12-06, the owner: "make the design better look good, even on other pages"): Settings in the oud's
+   materials. Each group a wood panel with a brass rim; each row an inlay disc with its own picture (copper: your oud,
+   brass: practice, mother-of-pearl: help); the switches' knob a brass disc. ---- */
+.set-wood .sc-rows { padding: 2px 14px; border-radius: 22px; border: 1px solid rgba(242, 178, 76, .13);
+  background: var(--wood-grain), linear-gradient(165deg, #2f2013 0%, #22160c 55%, #1b1209 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 228, 185, .07), 0 12px 24px -18px rgba(0, 0, 0, .9); }
+.set-wood .sc-label { margin-top: 22px; margin-bottom: 8px; }
+.set-wood .srow { border-bottom-color: rgba(242, 178, 76, .1); min-height: 68px; }
+.set-wood .sc-open { border-bottom-color: rgba(242, 178, 76, .1); }
+.sc-med.pt-med { width: 38px; height: 38px; margin: 0; box-shadow: 0 0 0 2px #1d130a, 0 0 0 3px rgba(242, 178, 76, .28), 0 6px 12px -6px rgba(0, 0, 0, .8), inset 0 1px 1px rgba(255, 255, 255, .45); }
+.sc-med .pt-ico { width: 20px; height: 20px; }
+.set-wood input.switch { background: #1a1109; border-color: rgba(242, 178, 76, .25); box-shadow: inset 0 1px 3px rgba(0, 0, 0, .6); }
+.set-wood input.switch::after { background: radial-gradient(circle at 34% 28%, #e9d6b8, #a8916f 70%); }
+.set-wood input.switch:checked { background: linear-gradient(180deg, #f6c062, #d9982f); border-color: #f2b24c; }
+.set-wood input.switch:checked::after { background: radial-gradient(circle at 34% 28%, #fff1cf, #f2b24c 45%, #9b6418 100%); box-shadow: 0 1px 3px rgba(0, 0, 0, .5); }
+.set-wood .srow .seg { background: #1a1109; }
+.set-wood .sc-foot { text-align: center; }
+.set-wood #offlineStatus.sc-foot { text-align: center; }

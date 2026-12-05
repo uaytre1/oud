@@ -5,6 +5,8 @@ One page to follow the team. Agents update it after every step, and remove what 
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
 ## Tonight (2026-12-02)
+- **Settings in wood and brass** (build .129, waiting for the lead): each setting has its own small picture, the groups
+  are wood panels, the switches have brass knobs.
 - **The upload, its best settings** (build .128, waiting for the lead): from what the team measured, the fast tremolo's strokes
   now land on the player's own strokes (a little closer: 54.9 -> 56.0 on the Arabic video), and one change of sound you and the
   hearing agent did not prefer is off again (Player 1 gets back a right note). Nothing else changes.
