@@ -1704,3 +1704,14 @@ html #home .home-go { min-height: var(--btn-h); border-radius: var(--r-pill); }
 .mw-neck .mhome { fill: var(--gold); } .mw-neck .mnote { fill: #f3e6cc; }
 .mw-go { color: var(--gold); font-weight: 700; font-size: var(--t-sub); }
 .mw-card:active { transform: scale(.99); }
+
+/* ---- AB_LOOP: Start / End / Loop off / speed under the song's player ---- */
+#songView .sv-player { flex-wrap: wrap; }
+#songView .svp-loop { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+#songView .svp-loop[hidden] { display: none; }
+#songView .svp-loop .mc-link { padding: 6px 14px; }
+#songView .svp-loop .mc-link.on { border-color: var(--gold); background: var(--card2); }
+#songView .svp-loop [hidden] { display: none; }
+#songView .svp-bar { position: relative; overflow: visible; }
+#songView .svp-bar u { position: absolute; top: -4px; width: 2px; height: 12px; margin-left: -1px; background: var(--gold); border-radius: 1px; text-decoration: none; }
+#songView .svp-loop .mc-link { flex: 1 1 auto; padding: 6px 8px; font-size: 14px; min-width: 0; white-space: nowrap; }

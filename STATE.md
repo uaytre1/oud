@@ -4,7 +4,9 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-06.161 (first builder, branch claude/picks-2 on .160, not pushed)
+## Current Build 2026-12-06.162 (first builder, branch claude/picks-2 on .161, not pushed)
+- **.162 Loop a part of the recording** (the owner's pick): under the song page's player, Start and End mark a stretch while it plays; it then loops again and again; a speed button gives 100, 75 or 60% with the pitch kept; Loop off goes back to the whole part. Not on his phone yet.
+## Build 2026-12-06.161 (live)
 - **.161 Hear the line slower + the maqam of the week** (the owner's picks 6 and 7): the song page's line card has "Hear line N slower": the line's stretch of the recording at 60% with the pitch kept, in the page's own player (without a recording the app's oud plays it slower). Today has "Maqam of the week": its name, its feel in one line, the app's songs in it (none named that the app does not have), its notes on the neck; a tap opens its scale. Not on his phone yet.
 ## Build 2026-12-06.160 (live)
 - **.160 one place for what to do next, and the old Test recording gone** (the owner's picks): Today's "Also today" row is the learning path's next step itself (a guide, the tuner, an exercise) and opens it; the path screen keeps the map and says "Next, on Today". The hidden Test recording mode's code is removed (it never made a recording: nothing to carry over; the Full plan's test phrases for the exam stay). Not on his phone yet.

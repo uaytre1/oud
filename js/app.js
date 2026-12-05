@@ -907,7 +907,10 @@ async function renderSongPlayer() {
   const show = () => { $('#svPlayT').textContent = seg.t; $('#svPlayS').textContent = seg.s; $('#svPlayTime').textContent = src ? mmss(seg.len / seg.rate) : ''; $('#svPlayBar').style.width = '0%'; };
   show();
   const stop = () => { au.pause(); box.classList.remove('playing'); $('#svPlay').setAttribute('aria-label', 'Play the song'); };
-  au.ontimeupdate = () => { const t = au.currentTime - seg.from; $('#svPlayBar').style.width = `${Math.max(0, Math.min(100, (100 * t) / seg.len))}%`; $('#svPlayTime').textContent = mmss(Math.max(0, (seg.len - t) / seg.rate)); if (t >= seg.len) { stop(); au.currentTime = seg.from; } };
+  au.ontimeupdate = () => { const t = au.currentTime - seg.from, w0 = au.currentTime - whole.from;
+    // a loop shows where it is in the whole part (the Start / End marks sit there); a stretch shows its own progress and time left
+    $('#svPlayBar').style.width = `${Math.max(0, Math.min(100, (100 * (seg.loop ? w0 / whole.len : t / seg.len))))}%`; $('#svPlayTime').textContent = seg.loop ? mmss(Math.max(0, w0)) : mmss(Math.max(0, (seg.len - t) / seg.rate));
+    if (t >= seg.len) { if (seg.loop) au.currentTime = seg.from; else { stop(); au.currentTime = seg.from; } } };   // AB_LOOP: a loop starts again
   au.onended = stop;
   const play = async (from0) => {
     if (au.getAttribute('src') !== src) { au.src = src; await new Promise((r) => { au.onloadedmetadata = r; au.load(); setTimeout(r, 1500); }); }
@@ -918,9 +921,33 @@ async function renderSongPlayer() {
   $('#svPlay').onclick = async () => {
     if (!src) { realMode = false; useRealInListen = false; store.set('realMode', false); store.set('useReal', false); go('#/lesson/all/listen'); return; }
     if (!au.paused) { stop(); return; }
-    if (seg !== whole) { seg = whole; show(); await play(seg.from); return; }   // the big button is the whole part again
+    if (seg !== whole && !seg.loop) { seg = whole; show(); await play(seg.from); return; }   // the big button is the whole part again (a loop keeps looping)
+    if (seg.loop) { await play(); return; }
     await play();
   };
+  // AB_LOOP (the owner's pick: "mark a start and an end on the real recording and loop that part, slowed if he wants"):
+  // Start and End mark the playing point; with both, the stretch loops; the speed button: 100, 75, 60 % (pitch kept)
+  let A = null, B = null, rate = 1;
+  const row = $('#svLoopRow'); row.hidden = !src;
+  const pos = (t) => `${Math.max(0, Math.min(100, (100 * (t - whole.from)) / whole.len))}%`;
+  const drawMarks = () => {
+    $('#svMarkA').textContent = A == null ? 'Start' : `Start ${mmss(A - whole.from)}`; $('#svMarkB').textContent = B == null ? 'End' : `End ${mmss(B - whole.from)}`;
+    $('#svMarkA').classList.toggle('on', A != null); $('#svMarkB').classList.toggle('on', B != null); $('#svLoopOff').hidden = !(seg && seg.loop);
+    $('#svMarkAt').style.left = A == null ? '-9px' : pos(A); $('#svMarkBt').style.left = B == null ? '-9px' : pos(B);
+    $('#svSpeed').textContent = `${Math.round(rate * 100)}%`;
+  };
+  const now = () => (au.currentTime >= whole.from && au.currentTime <= whole.from + whole.len ? au.currentTime : whole.from);
+  const loopSeg = () => ({ from: A, len: B - A, rate, loop: true, t: 'Loop', s: `${mmss(A - whole.from)}–${mmss(B - whole.from)} · ${Math.round(rate * 100)}% · looping` });
+  $('#svMarkA').onclick = () => { A = now(); if (B != null && B <= A + 0.3) B = null; drawMarks(); };
+  $('#svMarkB').onclick = async () => {
+    const t = now(); if (A == null) A = whole.from;
+    if (t <= A + 0.3) { toast('Set the end after the start.'); return; }
+    B = t; stop(); seg = loopSeg(); show(); drawMarks(); await play(A);
+  };
+  $('#svLoopOff').onclick = () => { stop(); seg = whole; A = B = null; whole.rate = rate; show(); drawMarks(); };
+  $('#svSpeed').onclick = () => { rate = rate === 1 ? 0.75 : rate === 0.75 ? 0.6 : 1; if (seg.loop) { seg.rate = rate; seg.s = loopSeg().s; $('#svPlayS').textContent = seg.s; } else if (seg === whole) whole.rate = rate;
+    au.playbackRate = seg.rate; au.preservesPitch = true; au.webkitPreservesPitch = true; drawMarks(); };
+  drawMarks();
   // SLOW_LINE: the chosen line at 60% with its pitch kept: the recording's own stretch when this version has the recording
   // (the line's first note minus 0.3 s to the next line's first note, as the real player cuts it), else the app's oud
   const sl = $('#svHearSlow'); if (!sl) return;
@@ -928,7 +955,7 @@ async function renderSongPlayer() {
     const L = svLine, line = typeof L === 'number' ? linesOf(pass.notes)[L - 1] : null; if (!line || !line.length) return;
     if (src && mv === version) {
       const last = line[line.length - 1], nxt = pass.notes[last.i + 1], a0 = s0 + line[0].t - 0.3, b0 = nxt ? s0 + nxt.t : s0 + pass.end + 0.1;
-      stop(); seg = { from: Math.max(0, a0), len: b0 - Math.max(0, a0), rate: 0.6, t: `Line ${L} · slower`, s: '60% speed, the same pitch' }; show();
+      stop(); seg = { from: Math.max(0, a0), len: b0 - Math.max(0, a0), rate: 0.6, t: `Line ${L} · slower`, s: '60% speed, the same pitch' }; show(); $('#svLoopOff').hidden = true;
       await play(seg.from); return;
     }
     audioCtx().resume(); stopAll();
@@ -2618,7 +2645,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-06.161';
+const BUILD = '2026-12-06.162';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

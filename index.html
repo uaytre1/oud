@@ -236,9 +236,14 @@
     <!-- SONG_V3: the song's own player, right under its name (the real recording of the part, else the app's oud) -->
     <div class="sv-player" id="svPlayer" hidden>
       <button class="svp-btn" id="svPlay" type="button" aria-label="Play the song"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="pl" d="M8 5.5v13l11-6.5z"/><path class="ps" d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z"/></svg></button>
-      <div class="svp-b"><b id="svPlayT">Hear the song</b><small id="svPlayS"></small><div class="svp-bar" aria-hidden="true"><i id="svPlayBar"></i></div></div>
+      <div class="svp-b"><b id="svPlayT">Hear the song</b><small id="svPlayS"></small><div class="svp-bar" aria-hidden="true"><i id="svPlayBar"></i><u id="svMarkAt"></u><u id="svMarkBt"></u></div></div>
       <span class="svp-time" id="svPlayTime"></span>
       <audio id="svAudio" preload="none"></audio>
+      <!-- AB_LOOP: mark a start and an end on the recording, loop it, slower if he wants -->
+      <div class="svp-loop" id="svLoopRow" hidden>
+        <button class="mc-link" id="svMarkA" type="button">Start</button><button class="mc-link" id="svMarkB" type="button">End</button>
+        <button class="mc-link" id="svLoopOff" type="button" hidden>Loop off</button><button class="mc-link" id="svSpeed" type="button">100%</button>
+      </div>
     </div>
     <div class="label sv-lines-label">Lines</div>
     <div id="path" class="sv-chips" role="list" aria-label="Lines: tap one to see it"></div>

@@ -62,6 +62,17 @@ const RECS = [{ id: 'my-rec', at: 2, song: song('my-rec', 'Upload 2 · 2 Dec', t
     await p.click('#svPlay'); await p.waitForTimeout(700);
     const sl3 = await p.evaluate(() => { const a = document.querySelector('#svAudio'); return [a.playbackRate, document.querySelector('#svPlayT').textContent, !a.paused]; });
     ok(`${w}: the big button plays the whole part again at full speed`, sl3[0] === 1 && sl3[1] === 'Hear your recording' && sl3[2], JSON.stringify(sl3));
+    // AB_LOOP (.162): mark a start and an end while it plays; the stretch loops; the speed button; Loop off
+    await p.waitForTimeout(400); await p.click('#svMarkA'); await p.waitForTimeout(1600); await p.click('#svMarkB'); await p.waitForTimeout(300);
+    const lp0 = await p.evaluate(() => { const a = document.querySelector('#svAudio'); return { t: +a.currentTime.toFixed(2), title: document.querySelector('#svPlayT').textContent, A: document.querySelector('#svMarkA').textContent, B: document.querySelector('#svMarkB').textContent, off: !document.querySelector('#svLoopOff').hidden }; });
+    await p.waitForTimeout(2600);
+    const lp1 = await p.evaluate(() => { const a = document.querySelector('#svAudio'); return { playing: !a.paused, t: +a.currentTime.toFixed(2) }; });
+    ok(`${w}: Start and End mark a stretch that loops`, lp0.title === 'Loop' && /Start 0:0\d/.test(lp0.A) && /End 0:0\d/.test(lp0.B) && lp0.off && lp1.playing && lp1.t >= lp0.t - 0.3 && lp1.t <= lp0.t + 1.9, JSON.stringify([lp0, lp1]));
+    await p.screenshot({ path: `${out}/${w}x${h}-upload-loop.png` });
+    await p.click('#svSpeed'); const r1 = await p.evaluate(() => document.querySelector('#svAudio').playbackRate); await p.click('#svSpeed'); const r2 = await p.evaluate(() => [document.querySelector('#svAudio').playbackRate, document.querySelector('#svSpeed').textContent]);
+    ok(`${w}: the speed button: 75%, then 60%`, r1 === 0.75 && r2[0] === 0.6 && r2[1] === '60%', JSON.stringify([r1, r2]));
+    await p.click('#svLoopOff'); await p.waitForTimeout(200);
+    ok(`${w}: Loop off goes back to the whole part`, await p.evaluate(() => document.querySelector('#svPlayT').textContent === 'Hear your recording' && document.querySelector('#svLoopOff').hidden && document.querySelector('#svMarkA').textContent === 'Start'));
     await p.click('#svPlay'); await p.waitForTimeout(600); await p.goBack(); await p.waitForTimeout(500);
     ok(`${w}: leaving the page stops it`, await p.evaluate(() => document.querySelector('#svAudio').paused), await p.evaluate(() => location.hash));
     await p.evaluate(() => localStorage.setItem('oudcoach.song', '"my-none"')); await p.goto(base + '#/song'); await p.reload(); await p.waitForTimeout(1200);
