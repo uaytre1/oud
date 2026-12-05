@@ -987,3 +987,17 @@ body.has-tabs .screen:not([hidden]) .actions { bottom: calc(76px + env(safe-area
 .mine-del { align-self: center; flex: none; color: var(--muted); }
 .mine-del svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .sv-whole { margin: 10px 0 4px; }
+
+/* ---- STRIP_BIG (2026-12-06, the owner: "While playing, the notes down are very small, it's hard to see while playing"):
+   while a lesson plays (Slowly and In time), the line's notes along the bottom are read from a phone on a stand with the
+   oud in the hands: about twice the size (name 40 px, string and finger 15 px, the stroke 18 px), more room between
+   them. Only how they look; what a lesson asks and hears is unchanged. ---- */
+#lesson.practising .strip { gap: 10px; padding: 16px 4px 8px; }
+#lesson.practising .strip .chip { min-width: 80px; padding: 8px 12px 6px; border-radius: 18px; border-width: 1.5px; }
+#lesson.practising .strip .chip .ar { font-size: 40px; line-height: 1.2; }
+#lesson.practising .strip .chip .sf { font-size: 15px; margin-top: 2px; }
+#lesson.practising .strip .chip .rs { font-size: 18px; margin-top: 3px; }
+#lesson.practising .strip .chip .x { font-size: 13px; top: -10px; }
+#lesson.practising .strip .chip .tw { font-size: 15px; }
+#lesson.practising .strip .chip.tremchip { min-width: 104px; }
+#lesson.practising .strip .chip.grace { transform: scale(.85); }

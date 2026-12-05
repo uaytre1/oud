@@ -4,7 +4,11 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-06.109 (a CANDIDATE on top of .108: committed, not pushed)
+## Current Build 2026-12-06.110 (a CANDIDATE on top of live .109: committed, not pushed)
+- **.110 (the notes along the bottom are big while playing, STRIP_BIG)**: in Slowly the line's notes are about twice the size
+  while it listens (name 40 px, string and finger 15 px): readable from a phone on a stand. Look only; nothing a lesson
+  asks or hears changes.
+## Build 2026-12-06.109 (live)
 - **.109 (no slide note from a knock's ringing, KNOCK_LEGATO)**: a slide note (a new pitch with no pick) is made only within
   1.5 s after a real pick. Made knocks on two new clips 18 -> 3 notes; real recordings, his takes and Slowly unchanged.
 ## Build 2026-12-06.108 (candidate)

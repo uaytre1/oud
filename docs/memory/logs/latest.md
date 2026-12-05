@@ -7,6 +7,15 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-06 [claude] Build 2026-12-06.110 (candidate): STRIP_BIG, the notes strip readable while playing (design, oud-1am)
+- The owner: "While playing, the notes down are very small, it's hard to see while playing."
+- style.css (a block at the end, STRIP_BIG): while a lesson plays (#lesson.practising), the strip's chips about twice the
+  size: name 24 -> 40 px, string and finger 11 -> 15 px, stroke arrow 13 -> 18 px, chips 52 -> 80 px wide, more gap.
+  In time's moving lane is unchanged (its chips were already larger). Nothing a lesson asks or hears changes.
+- Screenshots 390x844 and 375x667 (dark; the light ones show the same dark design): Support/State/review/2026-12-06-design/
+  before/ and after-strip/ (lesson-slow-playing; the four lesson screens not playing are unchanged). At 375x667 the
+  big note, the neck, the strip and Stop still fit on one screen.
+- Tested: practice loop, offline update, check_docs. Not on his phone.
 ## 2026-12-06 [claude] Build 2026-12-06.109 (candidate): KNOCK_LEGATO, no slide note from a knock's ringing (wish B8)
 - js/audio.js, the Listener section only (switch KNOCK_LEGATO in `_legato`): a slide note (a new pitch with no pick) is made
   only within 1.5 s after the last picked note; after a knock the open strings answering came up as slide notes 4-13 s
