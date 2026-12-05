@@ -4,7 +4,12 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-06.126 (a CANDIDATE on top of .125: committed, not pushed)
+## Current Build 2026-12-06.127 (a CANDIDATE on top of .126: committed, not pushed)
+- **.127 (Today shows his week, TODAY_PROGRESS)**: "Your week" on the Today screen from his own takes: takes, notes right and
+  on time against last week, a bar per day, the notes he misses most; the steps come in one after another.
+- **.120 (never stuck when the app misses a note, NEVER_STUCK)**: Slowly shows "I played it ›" and "▶ Hear it" after 7 s with
+- **.123 (never stuck when the app misses a note, NEVER_STUCK)**: Slowly shows "I played it ›" and "▶ Hear it" after 7 s with
+## Build 2026-12-06.126 (a CANDIDATE on top of .125: committed, not pushed)
 - **.126 (never stuck when the app misses a note, NEVER_STUCK)**: Slowly shows "I played it ›" and "▶ Hear it" after 7 s with
   nothing right heard (counted as played, kept as 'trusted'); a guided Today step that is not clean offers "Next step ›".
 ## Build 2026-12-06.125 (a CANDIDATE on top of .124: committed, not pushed)

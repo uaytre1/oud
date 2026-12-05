@@ -7,6 +7,17 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-06 [claude] Build 2026-12-06.127 (candidate): TODAY_PROGRESS, Today shows his week
+- The owner: Today "more personalized ... analyzing user takes and everything and making him actually improve". NEW
+  js/today-progress.js (weekStats from his saved takes: this week and last week's takes, notes right %, on time %; one bar
+  per day; renderProgress draws the "Your week" card with his 3 most-missed notes, its own scoped style and motion, off
+  when the phone asks for less motion); js/app.js renderDaily inserts it above the steps and staggers the steps in; sw.js.
+- Tested (Support/State/proof/features/today_progress_test.cjs, 390x844 and 375x667): seeded takes over two weeks give
+  3 takes / last week 2, 80% ↑15 notes, 65% ↑15 on time, 7 bars, si · la · do; with no takes the empty state; no page
+  error. today_test.cjs still passes; offline update, practice loop, check_docs PASS. Not on his phone.
+
+## 2026-12-06 [claude] Build 2026-12-06.120 (candidate; first committed as .118 3d1fe66, renumbered on the first builder's .118/.119): NEVER_STUCK, Today's lesson never stuck on a missed note
+## 2026-12-06 [claude] Build 2026-12-06.123 (candidate; first committed as .118 3d1fe66, renumbered on the first builder's .118/.119): NEVER_STUCK, Today's lesson never stuck on a missed note
 ## 2026-12-06 [claude] Build 2026-12-06.126 (candidate; first committed as .118 3d1fe66, renumbered on the first builder's .118/.119): NEVER_STUCK, Today's lesson never stuck on a missed note
 - The owner: "it forces user to do it all right when live notes arent perfect, and he cant go to next step". js/app.js
   (switch NEVER_STUCK, STUCK_S = 7): Slowly's stepWait arms a 7 s timer per note; with nothing right heard it shows

@@ -5,6 +5,10 @@ One page to follow the team. Agents update it after every step, and remove what 
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
 ## Tonight (2026-12-02)
+- **Today shows how you are doing** (build .127, waiting for the lead): at the top of Today's lesson, "Your week": how many
+  takes, notes right and on time against last week (↑ when you improve), a bar for each day, and the notes you miss most.
+- **You are never stuck because the app missed a note** (build .120, waiting for the lead): in Slowly, if the app hears
+- **You are never stuck because the app missed a note** (build .123, waiting for the lead): in Slowly, if the app hears
 - **You are never stuck because the app missed a note** (build .126, waiting for the lead): in Slowly, if the app hears
   nothing for 7 seconds, tap "I played it ›" to move on (or "Hear it"). In Today's lesson a step that went badly now offers
   "Next step ›" next to "Try again". Tested at phone size; not on your phone yet.

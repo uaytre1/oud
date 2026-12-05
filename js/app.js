@@ -18,6 +18,7 @@ import { joinedAfter, notesForSection, planLesson, practiceSpeeds } from './less
 import { registerOffline, activateUpdate } from './offline.js';
 import { loadNoteCues, noteCue } from './note-cues.js';
 import { withoutRemoved, openEditor } from './note-edit.js';
+import { weekStats, renderProgress } from './today-progress.js';
 
 // Screens: home (songs) → song (its lines, a path) → lesson (one line: Listen → Slowly → In time).
 // Settings (version, main notes, real recording) sit behind the gear; the tuner and saved takes on home.
@@ -392,11 +393,16 @@ function renderDaily() {
   $('#dailySub').textContent = done ? 'Lesson complete.' : session
     ? completed + ' of ' + items.length + ' steps done'
     : 'Play in order. Finish on your song.';
+  // his week from his own takes (TODAY_PROGRESS, js/today-progress.js), above the steps
+  let prog = $('#dailyProgress');
+  if (!prog) { prog = el('div'); prog.id = 'dailyProgress'; $('#dailyList').before(prog); }
+  takes.list().then((list) => renderProgress(prog, weekStats(list), store.get('weak', {}))).catch(() => {});
   const box = $('#dailyList'); box.replaceChildren();
   items.forEach((item, i) => {
     const active = i === completed;
     const row = el('li', 'guided-step' + (i < completed ? ' done' : active ? ' current' : ''));
     if (active) row.setAttribute('aria-current', 'step');
+    row.style.animationDelay = `${i * 70}ms`;   // the steps come in one after another (TODAY_PROGRESS's style)
     const mark = el('span', 'pr-num'); mark.textContent = i < completed ? '✓' : i + 1;
     const text = el('span'); const title = el('b'), reason = el('small');
     title.textContent = item.title; reason.textContent = item.reason;
@@ -2209,7 +2215,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-06.126';
+const BUILD = '2026-12-06.127';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
