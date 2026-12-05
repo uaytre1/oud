@@ -7,6 +7,22 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-06 [claude] Build 2026-12-06.113 (candidate): LINE_SPLIT, long lines split so each piece can be memorized (design)
+- The owner: "for the songs in the app its complicated and not smooth to use and learn on, because some lines are really long
+  some are short, long lines are harder to memorize and learn all at once they should be splitted".
+- Measured on the built-in songs (main notes as Slowly asks them, a repeat or tremolo = one group): 356 lines, median 5
+  groups, longest 16 (Ahib al-Lail Simple); 18 lines over 8.
+- js/library.js (switch LINE_SPLIT, splitLines in buildPass): a line over LINE_MAX (8) groups is cut at its longest pause
+  between groups (the middle preferred), each piece LINE_MIN (3) or more, until every piece holds 8 or fewer; only n.line
+  changes (the song standard's lesson layer, "lines split at long notes"); uploads too. After: 414 lines, median 4, max 8.
+  js/app.js (progress): saved progress under the old line numbers moves ONCE to the new ones (store flag mig.lineSplit).
+- Checked: every pass of every song, whole and main notes only (84): notes, times, keys, flags and gains identical, only line
+  numbers differ (1961 notes moved line). New tools/lab/lines_test.cjs ALL PASS (Hob Eih 5 lines, old ticks kept on the
+  pieces, the line-4 piece 7 groups, Ahib Solo 16 lines, no page error). practice_loop_test now finds the line that holds its
+  8.233 s decoration (it was line 4); again_test waits until playback really runs. practice loop, guided offline,
+  small_fixes, again_test, offline update, check_docs PASS.
+- Screenshots: Support/State/review/2026-12-06-design/after-lines/ (Hob Eih and Ahib song screens, a split line in Slowly);
+  before: before-hob-eih/ and before-ahib/. Not on his phone.
 ## 2026-12-06 [claude] Build 2026-12-06.112 (candidate): AGAIN_RESTART, the real player's Again plays again (design, oud-kbd)
 - The owner: "the player, when doing a song, it says again where it continues instead of playing again. And you can't play
   again, make it to play again." Measured on live .109: after Stop part way through the whole song in Listen the only

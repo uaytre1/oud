@@ -166,11 +166,45 @@ export function buildPass(p0, mainOnly = false) {
     p.tremolo.forEach((sp, k) => list.forEach((n) => { if (sp.from !== 'flow' && n.t >= sp.t0 - 0.03 && n.t <= sp.t1 + 0.03 && Math.abs(n.midi - sp.midi) < 0.3) n.tremSpan = k + 1; }));
   }
   if (TREM_GROUP && TREM_SHOW && p.tremolo && p.tremolo.length) p.tremolo.forEach((sp, k) => { if (sp.way) showTremolo(sp, k, list); });
-  const out = { id: p.id, title: p.title, end: p.end, notes: list, mainOnly };
+  const lineMap = LINE_SPLIT ? splitLines(list) : null;
+  const out = { id: p.id, title: p.title, end: p.end, notes: list, mainOnly, ...(lineMap ? { lineMap } : {}) };
   cache.set(p0, out);
   return out;
 }
 
+// LINE_SPLIT (2026-12-06, the owner: "for the songs in the app its complicated and not smooth to use and learn on, because
+// some lines are really long some are short, long lines are harder to memorize and learn all at once they should be
+// splitted"): a line holding more than LINE_MAX groups of notes (as Slowly asks them: a repeat or a tremolo is one group)
+// is cut in two at its longest pause between groups, each piece LINE_MIN groups or more, again until every piece holds
+// LINE_MAX or fewer. Notes, their times and how they are played or judged never change: only which line a note is in
+// (the song standard's lesson layer: "lines split at long notes"). Measured on the built-in songs: 356 lines, median 5
+// groups, the longest 16 (Ahib al-Lail Simple); 18 lines hold more than 8. A heard-only note goes with the piece its time
+// falls in. lineMap: the old line -> its new lines (js/app.js moves saved progress once). LINE_SPLIT = false: as before.
+export const LINE_SPLIT = true, LINE_MAX = 8, LINE_MIN = 3;
+function splitLines(list) {
+  const byLine = new Map(); for (const n of list) { if (!byLine.has(n.line)) byLine.set(n.line, []); byLine.get(n.line).push(n); }
+  const olds = [...byLine.keys()].sort((a, b) => a - b), map = {}; let next = 0;
+  for (const old of olds) {
+    const notes = byLine.get(old), G = groupsOf(notes.filter((n) => !n.grace));
+    const cuts = [];   // the start times of the groups that begin a new piece
+    const cut = (a, b) => {   // groups a..b-1
+      if (b - a <= LINE_MAX) return;
+      let best = -1, bv = -1;
+      for (let k = a + LINE_MIN; k <= b - LINE_MIN; k++) {
+        const prev = G[k - 1], gap = G[k].t - prev.notes[prev.notes.length - 1].t, mid = Math.abs((k - a) / (b - a) - 0.5);
+        const v = gap * (1 - mid);   // the longest pause, the middle of the line preferred
+        if (v > bv) { bv = v; best = k; }
+      }
+      if (best < 0) return;
+      cuts.push(G[best].t); cut(a, best); cut(best, b);
+    };
+    cut(0, G.length); cuts.sort((x, y) => x - y);
+    map[old] = [];
+    for (let k = 0; k <= cuts.length; k++) map[old].push(++next);
+    for (const n of notes) { let k = 0; while (k < cuts.length && n.t >= cuts[k] - 1e-6) k++; n.line = map[old][k]; }
+  }
+  return map;
+}
 export function linesOf(notes) {
   const out = [];
   for (const n of notes) (out[n.line - 1] ||= []).push(n);

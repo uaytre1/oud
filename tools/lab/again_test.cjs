@@ -24,7 +24,8 @@ let fails = 0; const check = (ok, msg) => { console.log((ok ? 'PASS ' : 'FAIL ')
     await p.click('text=Again from the start'); await p.waitForTimeout(700);
     const t1 = await t();
     check(t1 < stopAt - 0.8, `${w}x${h}: Again starts over (was ${stopAt.toFixed(2)} s, now ${t1.toFixed(2)} s)`);
-    await p.waitForTimeout(800); await p.click('#mainBtn'); await p.waitForTimeout(400);
+    for (let k = 0; k < 40 && (await t()) < t1 + 0.5; k++) await p.waitForTimeout(100);   // playing for real (a loaded Mac starts late)
+    await p.click('#mainBtn'); await p.waitForTimeout(400);
     const stop2 = await t(); await p.click('#mainBtn'); await p.waitForTimeout(700);
     const t2 = await t();
     check(Math.abs(t2 - stop2) < 0.6, `${w}x${h}: Continue resumes where it stopped (${stop2.toFixed(2)} -> ${t2.toFixed(2)})`);

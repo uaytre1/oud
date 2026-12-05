@@ -4,7 +4,11 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-06.112 (a CANDIDATE on top of .111: committed, not pushed)
+## Current Build 2026-12-06.113 (a CANDIDATE on top of .112: committed, not pushed)
+- **.113 (long lines split, LINE_SPLIT)**: a song line holding more than 8 note groups is cut at its longest pause into
+  pieces of 3-8 (Hob Eih Main 4 -> 5 lines, Ahib al-Lail Solo 12 -> 16, Simple 12 -> 20); notes, times, sound and judging
+  identical (84 passes checked); learned lines keep their ticks on their pieces (moved once).
+## Build 2026-12-06.112 (live)
 - **.112 (Again plays again, AGAIN_RESTART)**: in Listen, "Again" always plays from the start; after a Stop part way the
   buttons are "Continue" (from where it stopped) and "Again from the start". Before, the one button only continued.
 ## Build 2026-12-06.111 (live)

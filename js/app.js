@@ -1,5 +1,5 @@
 import { STRINGS, STRING5_OPTIONS, STRING6_OPTIONS, TUNING_PRESETS_6, validS6Index, nameOf, NOTES, placeLow } from './notes.js';
-import { SONGS, WANTED, buildPass, linesOf, groupsOf, xLabel, touchLabel, clearBuilt, useSong, addSong, removeSong } from './library.js';
+import { SONGS, WANTED, buildPass, linesOf, groupsOf, xLabel, touchLabel, clearBuilt, useSong, addSong, removeSong, LINE_SPLIT } from './library.js';
 import { mySongs, createUpload, shortNames, exportUploads } from './my-songs.js';
 import { loadPlucks, plucksReady, playPlucks, stopPlucks } from './plucks.js';
 const PLUCKS_ON = true;    // his plucks in Listen (owner, 2026-11-29: yes, put them live); docs/memory/songs-and-audio/upload-in-app.md
@@ -114,6 +114,23 @@ const prog = {
   done(l, s, p) { const t = this.get(l, s, p).time; return !!(t && (t.pass ?? t.score >= 70)); },
   stars(l, s, p) { const t = this.get(l, s, p).time; return this.done(l, s, p) ? starsFor(t.speed) : 0; },
 };
+// LINE_SPLIT (js/library.js) renumbers the lines of a song whose lines were long: the progress saved under the old line
+// numbers moves ONCE to the new ones (a line learned before = each of its pieces learned), read for the version each song
+// is set to; every other key (the whole part, joins) stays as it was
+if (LINE_SPLIT && !store.get('mig.lineSplit')) {
+  const old = prog.all, out = { ...old };
+  for (const s of SONGS) {
+    const vid = store.get('ver.' + s.id) || BEST[s.id], v = (s.versions || []).find((x) => x.id === vid) || (s.versions || [])[0];
+    for (const p0 of (v && v.passes) || []) {
+      let map = null; try { map = buildPass(p0).lineMap; } catch (_) {}
+      if (!map || Object.entries(map).every(([o, n]) => n.length === 1 && n[0] === +o)) continue;
+      const pre = `${s.id}/${p0.id}/`;
+      for (const k of Object.keys(old)) if (k.startsWith(pre) && /^\d+$/.test(k.slice(pre.length))) delete out[k];
+      for (const [o, news] of Object.entries(map)) { const rec = old[pre + o]; if (rec) for (const nl of news) out[pre + nl] = rec; }
+    }
+  }
+  prog.all = out; store.set('prog', out); store.set('mig.lineSplit', 1);
+}
 const starsFor = (speed) => (speed >= 1 ? 3 : speed >= 0.8 ? 2 : 1);
 // How many picks Slowly asks for in a group of repeated notes (فا ×4). A repeat that comes less than 0.15 s after the
 // pick before it is not asked for: the mic hears two picks that close as one, and a learner playing slowly cannot be
@@ -2111,7 +2128,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-06.112';
+const BUILD = '2026-12-06.113';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

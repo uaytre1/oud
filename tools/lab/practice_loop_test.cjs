@@ -120,9 +120,15 @@ async function main() {
     await page.goto('http://localhost:' + (process.argv[2] || '8765') + '/#/songs');
     await page.locator('.song-card').filter({ hasText: 'Ahib Al-Lail' }).click();
     await page.locator('#svTitle').waitFor();
-    await page.goto('http://localhost:' + (process.argv[2] || '8765') + '/#/lesson/4/slow');
-    await page.locator('#mainBtn').click();
-    await page.waitForFunction(() => __coach.practice.active);
+    // LINE_SPLIT (2026-12-06): the old line 4 (9 groups) is now two lines; the decoration at 8.233 s is in the first
+    // of the lines from 4 on whose Slowly list holds the melody note at 8.399 s
+    for (const l of [4, 5, 6, 7]) {
+      await page.goto('http://localhost:' + (process.argv[2] || '8765') + `/#/lesson/${l}/slow`);
+      await page.locator('#mainBtn').click();
+      await page.waitForFunction(() => __coach.practice.active);
+      if (await page.evaluate(() => __coach.practice.list.some((group) => group.t === 8.399))) break;
+      await page.click('#mainBtn');
+    }
     const decoration = await page.evaluate(() => {
       const p = __coach.practice;
       const target = p.list.findIndex(group => group.t === 8.399);
