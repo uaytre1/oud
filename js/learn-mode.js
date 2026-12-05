@@ -57,7 +57,7 @@ export function planWithMode(items, { mode, song, learned }) {
   if (!goal) return [...warm, ...maqamSteps];
   const tail = songSteps.filter((it) => it.mode === 'time');
   return [...warm, ...maqamSteps,
-    add(goal, 'listen', line, `Hear line ${line}`, own || !maqamOf(song) ? 'Listen two or three times; hum it if you can.' : `It is in ${MAQAM_NAME[maqamOf(song)]}: all its notes come from that maqam.`, 1),
+    add(goal, 'listen', line, `Hear line ${line}`, own || !maqamOf(song) ? 'The real recording. Listen two or three times; hum it if you can.' : `The real recording. It is in ${MAQAM_NAME[maqamOf(song)]}: all its notes come from that maqam.`, 1),
     add(goal, 'ear', line, `Find line ${line} by ear`, 'It plays the line; you find it on your oud. Help is below the notes.', 3),
     ...tail.map((it) => ({ ...it, learnMode: mode, title: it.title.replace('Play your song in time', 'Play it with the song') }))];
 }

@@ -53,6 +53,12 @@ const pw = require(process.env.PWMOD); const [port, out] = process.argv.slice(2)
   const s1 = await openStep(k1); ok('the maqam step opens the maqam in Listen', /#\/lesson\/1\/listen/.test(s1[0]), JSON.stringify(s1));
   const s2 = await openStep(k2); ok('the maqam by ear opens Slowly with By ear on', /#\/lesson\/1\/slow/.test(s2[0]) && s2[2], JSON.stringify(s2));
   await p.screenshot({ path: `${out}/390x844-maqam-by-ear.png` });
+  const k4 = items.findIndex((t) => /^Hear line/.test(t));
+  const s4 = await openStep(k4); await p.waitForTimeout(1500);
+  const real = await p.evaluate(() => ({ stage: !document.querySelector('#realStage').hidden, cls: document.querySelector('#lesson').classList.contains('has-real') }));
+  ok('by ear: Hear line plays the real recording', /\/listen/.test(s4[0]) && (real.stage || real.cls), JSON.stringify([s4, real]));
+  await p.screenshot({ path: `${out}/390x844-hear-line-real.png` });
+  ok('by ear: while hearing, the notes stay hidden', await p.evaluate(() => document.querySelector('#lesson').classList.contains('earlisten') && getComputedStyle(document.querySelector('#strip')).visibility === 'hidden'));
   const s3 = await openStep(k3); ok('the song by ear opens Slowly with By ear on', /\/slow/.test(s3[0]) && s3[2], JSON.stringify(s3));
   await p.screenshot({ path: `${out}/390x844-song-by-ear.png` });
   // EAR_HINT: the helper shows the maqam's notes, plays slower, and shows the note only when asked

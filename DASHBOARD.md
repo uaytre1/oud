@@ -5,6 +5,8 @@ One page to follow the team. Agents update it after every step, and remove what 
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
 ## Tonight (2026-12-02)
+- **By ear: hear the real player** (build .140, waiting for the lead): the by-ear Hear step plays the real recording and
+  keeps the notes hidden until you find them yourself.
 - **The neck's wood is back** (build .139, waiting for the lead): the neck sits on warm wood again, Slowly looks like
   Listen while you play, and the upload icon is new.
 - **Your maqams on Today** (build .138, waiting for the lead): the eight maqams in a row, ticked when learned, today's

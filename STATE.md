@@ -4,7 +4,11 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-06.139 (a CANDIDATE on top of .138: committed, not pushed)
+## Current Build 2026-12-06.140 (a CANDIDATE on top of .139: committed, not pushed)
+- **.140 (TWO PATHS 4: by ear, hear the real recording, EAR_REAL)**: a by-ear "Hear line" step plays the song's real
+  recording (the player) and shows only the song, its maqam and what to do; the notes, strings and fingers stay hidden
+  until he finds them in the next step.
+## Build 2026-12-06.139 (live)
 - **.139 (the owner on .135: the neck's wood, no ring, a new upload icon)**: the neck sits on its wood panel again on every
   screen (the gradient's id was shared by several necks and a hidden one won, so the wood did not paint); Slowly while
   playing looks like Listen (no ring around the note); the upload icon is an audio file with a wave and an up-arrow badge; the main button a real cream with a lean to gold.

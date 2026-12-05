@@ -7,6 +7,17 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-06 [claude] Build 2026-12-06.140 (candidate): TWO PATHS 4, by ear hears the real recording (EAR_REAL)
+- The owner: by ear "you play him a recording ... and tell him to try to make the notes based on his hearing".
+- js/app.js openGuideStep (one line, noted in WHO-DOES-WHAT): a by-ear Listen step of a song whose version has a recording
+  turns the real player on (all three songs' default versions have one); renderEar: class earlisten and #earListen (the
+  song, its maqam, one line) while the names, strings, fingers, the notes strip and the player's box stay hidden.
+  index.html #earListen, style.css EAR_REAL, js/learn-mode.js the step's text.
+- tools/lab/learn_mode_test.cjs: the Hear line step plays the real recording; the notes stay hidden while hearing.
+- Screenshots 390x844: Support/State/review/2026-12-06-two-paths-4/after/390x844-hear-line-real.png (before: the step showed
+  every note name with the app's sound).
+- Tested: learn_mode_test (all PASS), real 13/13, again, practice loop, guided offline, run_test Slowly 8/8, small_fixes,
+  offline update, check_docs. Not on his phone.
 ## 2026-12-06 [claude] Build 2026-12-06.139 (candidate): the neck's wood panel, no listening ring, a new upload icon
 - The owner on .135 (via the lead): "The pegs design" = the neck drawing: it lost its wood panel; "There is a circle behind
   the C. The big thing playing"; "the upload icon looks so bad".

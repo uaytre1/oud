@@ -482,6 +482,9 @@ function openGuideStep(autoplay) {
     openGuideStep(autoplay); return;
   }
   setSong(target); setVersion(chosen); setPass(item.pass);
+  // EAR_REAL (TWO PATHS, the first builder; the owner: by ear "you play him a recording"): a by-ear "Hear line" step plays the
+  // song's real recording when the version has one; the other steps keep his own choice
+  if (item.learnMode === 'ear' && item.mode === 'listen' && !target.exercise && chosen.media) { realMode = true; useRealInListen = true; }
   autoGuided = autoplay;
   go('#/lesson/' + item.section + '/' + (item.mode === 'ear' ? 'slow' : item.mode), true);
 }
@@ -969,6 +972,11 @@ function renderEar() {
   b.classList.toggle('on', earOn()); b.setAttribute('aria-pressed', String(earOn()));
   b.textContent = `By ear: ${earOn() ? 'on' : 'off'}`;
   $('#lesson').classList.toggle('byear', earOn() && step === 'slow');
+  // EAR_REAL: a by-ear Hear step: listen only, the answer hidden (he finds the notes in the next step)
+  const earListen = step === 'listen' && currentGuideItem()?.learnMode === 'ear';
+  $('#lesson').classList.toggle('earlisten', earListen);
+  $('#earListen').hidden = !earListen;
+  if (earListen) { $('#elTitle').textContent = song.title; $('#elMaq').textContent = song.maqam || ''; $('#elMaq').hidden = !song.maqam; }
   renderEarHint();
 }
 // EAR_HINT: the maqam's notes to try (tap one to hear it), the line slower, and "Show this note" (the same reveal as after
@@ -2308,7 +2316,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-06.139';
+const BUILD = '2026-12-06.140';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
