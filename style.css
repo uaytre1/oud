@@ -1730,3 +1730,4 @@ html #home .home-go { min-height: var(--btn-h); border-radius: var(--r-pill); }
 #songView .sv-hero-t.latin { font: 800 var(--t-large)/1.15 var(--ui); letter-spacing: -.5px; display: block; max-width: 100%;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #songView .svp-bar u[hidden] { display: none; }
+#taqsimView.reviewing .actions { position: static; margin-top: 14px; padding-bottom: calc(16px + env(safe-area-inset-bottom)); background: none; }

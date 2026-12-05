@@ -27,6 +27,13 @@ const pw = require(process.env.PWMOD); const [port, out] = process.argv.slice(2)
       lines: [...document.querySelectorAll('#tqRevNotes .tq-line')].map((l) => [...l.querySelectorAll('.wr-chip')].map((x) => (x.classList.contains('tq-in') ? '+' : '-') + x.querySelector('.ar').textContent)) }));
     ok(`${w}: on Stop his notes are written out by phrase, inside and outside marked`, rv.shown && played.rec === 9 && rv.lines.length === 2 && rv.lines[0].length === 4 && rv.lines[1].some((x) => x.startsWith('-')) && /9 notes in 2 phrases · \d+% inside Bayati/.test(rv.stats), JSON.stringify(rv));
     await p.locator('#tqReview').scrollIntoViewIfNeeded(); await p.screenshot({ path: `${out}/${w}x${h}-taqsim-review.png` });
+    // the bottom button never covers the card's buttons, wherever the page is scrolled
+    const cover = await p.evaluate(async () => { const hit = []; const g = document.querySelector('#tqGo'), se = document.scrollingElement;
+      for (let y = 0; y <= se.scrollHeight; y += 40) { se.scrollTop = y; await new Promise((r) => requestAnimationFrame(r));
+        const a = g.getBoundingClientRect(); for (const id of ['#tqRevPlay', '#tqRevSave']) { const b = document.querySelector(id).getBoundingClientRect();
+          if (a.bottom > b.top && a.top < b.bottom && a.right > b.left && a.left < b.right && b.top < innerHeight && b.bottom > 0) hit.push(id + '@' + y); } }
+      return hit; });
+    ok(`${w}: "Play again" never covers Hear it back or Save`, !cover.length, cover.join(' '));
     await p.click('#tqRevPlay'); await p.waitForTimeout(300);
     await p.click('#tqRevSave'); await p.waitForTimeout(800);
     const sv = await p.evaluate(() => [document.querySelector('#tqRevSave').textContent, document.querySelector('#toast').textContent]);

@@ -360,6 +360,7 @@ export function createCoach(d) {
       const box = $('#tqReview'), P = this.phrases(); if (!box) return;
       box.hidden = P.length < 3; if (box.hidden) return;
       const go1 = $('#tqGo'); go1.classList.replace('primary', 'second'); go1.textContent = 'Play again';   // one gold button: Save
+      $('#taqsimView').classList.add('reviewing');   // the bottom button stops floating: it can never cover Hear it back / Save
       const inn = P.filter((x) => x[3]).length;
       $('#tqRevStats').textContent = `${P.length} notes in ${P[P.length - 1][2]} ${P[P.length - 1][2] === 1 ? 'phrase' : 'phrases'} · ${Math.round((100 * inn) / P.length)}% inside ${this.ver().name}`;
       const wrap = $('#tqRevNotes'); wrap.innerHTML = '';
@@ -401,7 +402,7 @@ export function createCoach(d) {
       catch (_) { toast('Microphone blocked. On iPhone: "aA" → Website Settings → Microphone → Allow.', 4000); return; }
       listener.onFrame = null; listener.onWeak = null;
       listener.onNote = (n) => this.heard(n);
-      this.on = true; this.trail = []; this.rec = []; $('#tqReview').hidden = true; $('#tqGo').classList.replace('second', 'primary');   // TAQSIM_REVIEW
+      this.on = true; this.trail = []; this.rec = []; $('#tqReview').hidden = true; $('#tqGo').classList.replace('second', 'primary'); $('#taqsimView').classList.remove('reviewing');   // TAQSIM_REVIEW
       if (this.sw.on()) drone.start(this.tonic());
       this.render();
     },
