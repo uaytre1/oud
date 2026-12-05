@@ -365,7 +365,7 @@ function renderSongs() {
     } else box.append(card);
   }
   const mk = el('button', 'row-btn up-entry'); mk.type = 'button';
-  mk.innerHTML = '<svg class="dic" viewBox="0 0 32 32" aria-hidden="true"><path class="f" d="M4 22c2.5-4 4-4 6 0s4 4 6 0 4-4 6 0 3.5 3 6 0v6H4z"/><path d="M4 22c2.5-4 4-4 6 0s4 4 6 0 4-4 6 0 3.5 3 6 0"/><path class="c" d="M16 17V4M11 9l5-5 5 5"/></svg><span><b>Make a song from a recording</b><small>Find the notes in an oud video or audio file</small></span><i>›</i>';
+  mk.innerHTML = '<svg class="dic up-ic" viewBox="0 0 32 32" aria-hidden="true"><path class="f" d="M8 3h11l6 6v17a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M8 3h11l6 6v17a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM19 3v6h6"/><path d="M10.5 18v3M13.5 15v9M16.5 17v5"/><circle class="g" cx="24" cy="24" r="6.5"/><path class="d" d="M24 27.2v-6.2M21.4 23.4 24 20.8l2.6 2.6"/></svg><span><b>Make a song from a recording</b><small>Find the notes in an oud video or audio file</small></span><i>›</i>';
   mk.addEventListener('click', () => go('#/upload'));
   const firstMine = [...box.children].find((c) => c.dataset.mine);
   if (firstMine) {
@@ -786,14 +786,16 @@ function renderLesson() {
 const NECK = { W: 340, gap: 22, top: 18, nut: 50, L: 1100 };
 const neckX = (midi, string) => NECK.nut + NECK.L * (1 - 2 ** (-(midi - STRINGS[string - 1].midi) / 12));
 const neckY = (string) => NECK.top + (6 - string) * NECK.gap;
+let neckSeq = 0;
 function neckSVG(n, others = [], heard = null) {
   const { W, gap, top, nut } = NECK, H = top * 2 + gap * 5 + 18, bottom = top + gap * 5;
   const X = n ? neckX(n.midi, n.string) : nut;
+  const gw = 'nkw' + (++neckSeq), gg = 'nkg' + neckSeq;   // NECK_WOOD: unique ids, so the wood paints on every neck
   let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${n ? where(n) : ''}">` +
-    `<defs><linearGradient id="nkw" x1="0" x2="1"><stop offset="0" stop-color="#5a3519"/><stop offset=".78" stop-color="#6e4527"/><stop offset="1" stop-color="#b98a55"/></linearGradient>` +
-    `<radialGradient id="nkg"><stop offset="0" stop-color="#f2b24c" stop-opacity=".55"/><stop offset="1" stop-color="#f2b24c" stop-opacity="0"/></radialGradient></defs>` +
+    `<defs><linearGradient id="${gw}" x1="0" x2="1"><stop offset="0" stop-color="#5a3519"/><stop offset=".78" stop-color="#6e4527"/><stop offset="1" stop-color="#b98a55"/></linearGradient>` +
+    `<radialGradient id="${gg}"><stop offset="0" stop-color="#f2b24c" stop-opacity=".55"/><stop offset="1" stop-color="#f2b24c" stop-opacity="0"/></radialGradient></defs>` +
     `<rect class="pegbox" x="6" y="${top - 12}" width="${nut - 8}" height="${gap * 5 + 24}" rx="7"/>` +
-    `<rect x="${nut - 2}" y="${top - 9}" width="${W - nut}" height="${gap * 5 + 18}" rx="3" fill="url(#nkw)"/>` +
+    `<rect x="${nut - 2}" y="${top - 9}" width="${W - nut}" height="${gap * 5 + 18}" rx="3" fill="url(#${gw})"/>` +
     `<rect class="nut" x="${nut - 2}" y="${top - 9}" width="3" height="${gap * 5 + 18}"/>` +
     `<text class="lbl" x="${nut + 16}" y="${H - 2}">pegs</text><text class="lbl" x="${W - 18}" y="${H - 2}">body</text>`;
   for (let k = 1; k <= 6; k++) {
@@ -805,7 +807,7 @@ function neckSVG(n, others = [], heard = null) {
     const y = neckY(n.string);
     // the line's other notes on this string, dim, where they really are (owner: "it needs to be accurate")
     for (const o of others) s += `<circle class="omark" cx="${neckX(o.midi, n.string).toFixed(1)}" cy="${y}" r="3.6"/>`;
-    if (n.finger) s += `<circle cx="${X.toFixed(1)}" cy="${y}" r="26" fill="url(#nkg)"/><circle class="target" cx="${X.toFixed(1)}" cy="${y}" r="17"/>` +
+    if (n.finger) s += `<circle cx="${X.toFixed(1)}" cy="${y}" r="26" fill="url(#${gg})"/><circle class="target" cx="${X.toFixed(1)}" cy="${y}" r="17"/>` +
       `<circle class="dot" cx="${X.toFixed(1)}" cy="${y}" r="13"/><text class="fn" x="${X.toFixed(1)}" y="${y + 5}">${n.finger}</text>`;
     else s += `<circle class="ring" cx="${nut + 16}" cy="${y}" r="11"/><text class="fo" x="${nut + 16}" y="${y + 4.5}">0</text>`;
     // Replay: where the finger really landed (the pitch heard), when it is near the target
@@ -2306,7 +2308,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-06.138';
+const BUILD = '2026-12-06.139';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

@@ -4,7 +4,11 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-06.138 (a CANDIDATE on top of .137: committed, not pushed)
+## Current Build 2026-12-06.139 (a CANDIDATE on top of .138: committed, not pushed)
+- **.139 (the owner on .135: the neck's wood, no ring, a new upload icon)**: the neck sits on its wood panel again on every
+  screen (the gradient's id was shared by several necks and a hidden one won, so the wood did not paint); Slowly while
+  playing looks like Listen (no ring around the note); the upload icon is an audio file with a wave and an up-arrow badge; the main button a real cream with a lean to gold.
+## Build 2026-12-06.138 (live)
 - **.138 (TWO PATHS 3: Your maqams on Today, MAQAMS_ROW)**: for both paths, once chosen: the eight maqams in one row
   (the basic four first), the learned ones ticked, the maqam of the day marked; a tap opens that maqam's scale. The
   maqam of the day is the song's own until learned, then the basic ones in turn.

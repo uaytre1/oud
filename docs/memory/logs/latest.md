@@ -7,6 +7,20 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-06 [claude] Build 2026-12-06.139 (candidate): the neck's wood panel, no listening ring, a new upload icon
+- The owner on .135 (via the lead): "The pegs design" = the neck drawing: it lost its wood panel; "There is a circle behind
+  the C. The big thing playing"; "the upload icon looks so bad".
+- Cause of the flat neck: neckSVG gave its wood gradient the fixed id nkw; with several necks on the page (the lesson, the
+  scale card, the replay sheet) the browser used the first, which sat in a hidden panel, and the wood did not paint (it
+  painted only when that one happened to be visible). js/app.js LESSON neckSVG: unique ids per drawing (neckSeq).
+- style.css: the listening ring (LESSON_V2) and the hint's extra room removed; the upload icon's styles. js/app.js
+  (renderSongs' make-a-song row) and js/my-songs.js (the Upload screen): the new icon.
+- The main button (the owner: "It's more like white ... lean a little bit to the golden. Just a lean"): a real cream with a
+  lean to gold (#f6e4bf to #ead098), chosen from five on one picture (review/2026-12-06-neck-ring-icon/button-cream-swatches.png).
+- Screenshots 390x844 and 375x667: Support/State/review/2026-12-06-neck-ring-icon/before/ (.138) and after/ (lesson listen,
+  slow, time, playing; Songs; Upload).
+- Tested: learn_mode_test, practice loop, run_test Slowly 8/8, feature_test (its two older wrong-notes checks fail as on
+  .117), guided offline, real 13/13, small_fixes, offline update, check_docs. Not on his phone.
 ## 2026-12-06 [claude] Build 2026-12-06.138 (candidate): TWO PATHS 3 of 3, Your maqams on Today (MAQAMS_ROW)
 - The owner: "both of the persons need to know the maqams really well ... train on them basically daily ... the basic maqams
   at first".

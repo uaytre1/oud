@@ -1260,9 +1260,9 @@ input.switch:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px
 
 /* the main button (the owner on .131-.134: "Make it cream, but very light. Going to the gold, very lightly ... It needs to be
    cream, not golden"): a light cream with only a hint of gold, dark text */
-html .btn.primary { background: linear-gradient(180deg, #fbf2de 0%, #f1dfba 100%); color: #2a1a0b; border: 0; text-shadow: none;
+html .btn.primary { background: linear-gradient(180deg, #f6e4bf 0%, #ead098 100%); color: #2a1a0b; border: 0; text-shadow: none;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), inset 0 -2px 0 rgba(150, 110, 50, .18), 0 10px 22px -14px rgba(240, 215, 165, .55); }
-html .btn.primary:active { background: linear-gradient(180deg, #f3e6c8, #e9d3a6); transform: translateY(1px); }
+html .btn.primary:active { background: linear-gradient(180deg, #efdcb2, #e2c68b); transform: translateY(1px); }
 html .btn.primary:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
 html .btn.primary .ico, html .btn.primary svg { stroke: currentColor; }
 /* the gold kept for the one action: the next line is marked with a gold ring and a gold word, not two gold fills */
@@ -1328,7 +1328,7 @@ input.switch:checked::after { background: var(--gold); }
 #practiceView .pt-daily > span { position: relative; z-index: 1; }
 #practiceView .pt-daily > span:first-child { flex: 1; }
 #practiceView .pt-daily .go { padding: 10px 18px; border-radius: 22px; font-size: 16px; font-weight: 800; color: #2a1a0b;
-  background: linear-gradient(180deg, #fbf2de 0%, #f1dfba 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), 0 10px 20px -14px rgba(240, 215, 165, .55); }
+  background: linear-gradient(180deg, #f6e4bf 0%, #ead098 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), 0 10px 20px -14px rgba(240, 215, 165, .55); }
 #home .v2-title { padding-left: 0; }
 #songsView .up-entry small { display: block; line-height: 1.35; margin-top: 3px; }
 #songsView .up-entry span { line-height: 1.3; }
@@ -1380,12 +1380,6 @@ input.switch:checked::after { background: var(--gold); }
 .sv-scale > summary b { color: var(--text); }
 .sv-scale > summary i { font-style: normal; font-size: 22px; transition: transform .2s; }
 .sv-scale[open] > summary i { transform: rotate(90deg); }
-/* while it listens: a ring around the note that turns */
-#lesson .big:has(#mic:not([hidden])) .big-note { position: relative; }
-#lesson .big:has(#mic:not([hidden])) .big-note::before { content: ''; position: absolute; left: 50%; top: 50%; width: 1.42em; height: 1.42em; margin: -.58em 0 0 -.71em;
-  border-radius: 50%; border: 2px solid rgba(242, 178, 76, .15); border-top-color: var(--gold); animation: listen-turn 2.4s linear infinite; pointer-events: none; }
-@keyframes listen-turn { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { #lesson .big:has(#mic:not([hidden])) .big-note::before { animation: none; border-top-color: rgba(242, 178, 76, .5); } }
 /* the next note: where to play it, clearly */
 #bigNext { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 4px 12px; margin-top: 10px; }
 #bigNext .nx1 { display: inline-flex; align-items: baseline; gap: 8px; padding: 6px 14px; border-radius: 16px; background: var(--card); border: 1px solid rgba(242, 178, 76, .2); }
@@ -1398,7 +1392,6 @@ input.switch:checked::after { background: var(--gold); }
 #lesson .r-top .r-mood { margin-top: 14px; font-size: 20px; }
 .r-ring2.full .rg-f { stroke: var(--ok); }
 /* the hint above the note stays clear of the listening ring (the lead, 2026-12-06: it cut through "Play the big note.") */
-#lesson .big:has(#mic:not([hidden])) .msg { margin-bottom: 30px; }
 /* the lesson's foot: two action buttons and the round ⋯ share the row (at the end of Listen "Again" slid over ⋯) */
 .lesson-foot .actions { display: flex; gap: 10px; }
 .lesson-foot .actions .btn { min-width: 0; flex: 1 1 0; white-space: normal; line-height: 1.15; padding-left: 12px; padding-right: 12px; }
@@ -1539,3 +1532,10 @@ input.switch:checked::after { background: var(--gold); }
 .hm-maq.done small { color: var(--ok); }
 .hm-maq.today { border-color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold); }
 .hm-maq.today small::after { content: ' · today'; color: var(--gold); }
+
+/* ---- .139 (the owner on .135): the new upload icon (an audio file with a wave and an up-arrow badge) ---- */
+.dic .g { fill: var(--gold); stroke: none; }
+.dic .d { stroke: var(--on-gold); stroke-width: 1.9; }
+.up-disc .dic.up-ic { width: 72px; height: 72px; }
+.up-disc .dic.up-ic .f { fill: #2a1b0e; }
+#songsView .up-entry .dic.up-ic { width: 34px; height: 34px; }
