@@ -4,7 +4,11 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-06.127 (a CANDIDATE on top of .126: committed, not pushed)
+## Current Build 2026-12-06.128 (a CANDIDATE on top of .127: committed, not pushed)
+- **.128 (the upload's best settings, UPLOAD_BEST)**: TREM_ONSET on (a fast tremolo's strokes on the recording's own onsets,
+  played there: GenCode's patch) and COURSE_MOVE off. Arabic 21.5-27 s 54.9 -> 56.0; Player 1 196 -> 197; the rest equal.
+- **.124 (Today shows his week, TODAY_PROGRESS)**: "Your week" on the Today screen from his own takes: takes, notes right and
+## Build 2026-12-06.127 (a CANDIDATE on top of .126: committed, not pushed)
 - **.127 (Today shows his week, TODAY_PROGRESS)**: "Your week" on the Today screen from his own takes: takes, notes right and
   on time against last week, a bar per day, the notes he misses most; the steps come in one after another.
 - **.120 (never stuck when the app misses a note, NEVER_STUCK)**: Slowly shows "I played it ›" and "▶ Hear it" after 7 s with

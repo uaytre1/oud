@@ -7,6 +7,18 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-06 [claude] Build 2026-12-06.128 (candidate): UPLOAD_BEST, the upload's best settings from the findings
+- The owner: "Upload just polish it from your findings to see which is the best version". No new research: (a) TREM_ONSET
+  ON, the GenCode builder's patch (js/upload-analyze.js onsetSnap: a flow passage's strokes onto the recording's own onset
+  peaks, span.onset; js/plucks.js: no wrist nudge on such a span, a TREM_SOFT re-stroke's attack on its time); (b)
+  COURSE_MOVE OFF (js/plucks.js): the hearing agent's blind A/B preferred the old sound at second 4, and with it The Ear
+  dropped Player 1's right rename 26.616 la -> si.
+- Before -> after: Arabic video 21.5-27 s (close.cjs MODE=app SHIFT=1) 54.9 (.109: analyzer and player unchanged up to
+  this build) -> 56.0 (rhythm 38.4, melody 54.7, loudness 74.8), 11-27 s 70.1; the three charts after The Ear: Player 1
+  196 -> 197 of 207 (added 11), Player 2 102 of 105 (added 2), the take 196 of 206 (added 7), the same without signs-both
+  (195 / 102 / 194); the guards: no flow span, so unchanged by construction. Offline update, practice loop, check_docs
+  PASS. Not heard; not on his phone.
+
 ## 2026-12-06 [claude] Build 2026-12-06.127 (candidate): TODAY_PROGRESS, Today shows his week
 - The owner: Today "more personalized ... analyzing user takes and everything and making him actually improve". NEW
   js/today-progress.js (weekStats from his saved takes: this week and last week's takes, notes right %, on time %; one bar
@@ -16,9 +28,7 @@ another agent's entry; add a correction line. Keep entries short; older entries 
   3 takes / last week 2, 80% ↑15 notes, 65% ↑15 on time, 7 bars, si · la · do; with no takes the empty state; no page
   error. today_test.cjs still passes; offline update, practice loop, check_docs PASS. Not on his phone.
 
-## 2026-12-06 [claude] Build 2026-12-06.120 (candidate; first committed as .118 3d1fe66, renumbered on the first builder's .118/.119): NEVER_STUCK, Today's lesson never stuck on a missed note
-## 2026-12-06 [claude] Build 2026-12-06.123 (candidate; first committed as .118 3d1fe66, renumbered on the first builder's .118/.119): NEVER_STUCK, Today's lesson never stuck on a missed note
-## 2026-12-06 [claude] Build 2026-12-06.126 (candidate; first committed as .118 3d1fe66, renumbered on the first builder's .118/.119): NEVER_STUCK, Today's lesson never stuck on a missed note
+## 2026-12-06 [claude] Build 2026-12-06.126 (candidate; first committed as .118 3d1fe66, renumbered four times as builds went live): NEVER_STUCK, Today's lesson never stuck on a missed note
 - The owner: "it forces user to do it all right when live notes arent perfect, and he cant go to next step". js/app.js
   (switch NEVER_STUCK, STUCK_S = 7): Slowly's stepWait arms a 7 s timer per note; with nothing right heard it shows
   "I played it ›" (the note counts as played; the take keeps `trusted`), "▶ Hear it", and Skip when 3 wrong notes were

@@ -5,10 +5,11 @@ One page to follow the team. Agents update it after every step, and remove what 
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
 ## Tonight (2026-12-02)
+- **The upload, its best settings** (build .128, waiting for the lead): from what the team measured, the fast tremolo's strokes
+  now land on the player's own strokes (a little closer: 54.9 -> 56.0 on the Arabic video), and one change of sound you and the
+  hearing agent did not prefer is off again (Player 1 gets back a right note). Nothing else changes.
 - **Today shows how you are doing** (build .127, waiting for the lead): at the top of Today's lesson, "Your week": how many
   takes, notes right and on time against last week (↑ when you improve), a bar for each day, and the notes you miss most.
-- **You are never stuck because the app missed a note** (build .120, waiting for the lead): in Slowly, if the app hears
-- **You are never stuck because the app missed a note** (build .123, waiting for the lead): in Slowly, if the app hears
 - **You are never stuck because the app missed a note** (build .126, waiting for the lead): in Slowly, if the app hears
   nothing for 7 seconds, tap "I played it ›" to move on (or "Hear it"). In Today's lesson a step that went badly now offers
   "Next step ›" next to "Try again". Tested at phone size; not on your phone yet.

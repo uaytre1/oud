@@ -147,7 +147,7 @@ const PAIR_AGAIN = 0.3, HIT_T = 0.035, MOVE_T = 0.140, EARLY = 0.004;
 // than the recording (a fingered note then the open string: the recording -20 dB, the render -8 to -13): a string sounds
 // one pitch, the finger leaves it at once. So under STD_RING another note on the course fades the old one over MOVE_FAST
 // (40 ms), not MOVE_T (140 ms). The same note again, tremolos, other courses: unchanged. COURSE_MOVE = false: 140 ms.
-const COURSE_MOVE = true, MOVE_FAST = 0.040;                // pairs: the other stroke within 0.3 s; the fades
+const COURSE_MOVE = false, MOVE_FAST = 0.040;   // UPLOAD_BEST (2026-12-06): off: the hearing agent preferred the old sound at second 4, and it cost Player 1 a right note through The Ear                // pairs: the other stroke within 0.3 s; the fades
 // THE RING RULE, switch STD_RING (2026-12-02, the owner: "if a string is hit, it keeps ringing until the same string is hit again. If it isn't
 // hit again, then it keeps ringing until it ends. And tremolo, it plays up and down, up and down ... and they keep
 // ringing too"): the written standard, docs/memory/songs-and-audio/oud-sound.md ("Fast picks and ringing" F1-F3 and the
@@ -218,6 +218,14 @@ const TREM_SOFT = true, SOFT_SKIP = TREM_RING_SOFT ? 0.008 : 0.010;
 // re-normalized by FLOW_LEVEL, (3) keep down/up alternation continuous across note shifts inside a tremolo, and (4) glide
 // o.soft tremolo strokes in over WRIST_IN (5 ms). TREM_WRIST = false: identical to .106 (9e070c7).
 const TREM_WRIST = true, WRIST_SHIFT = 0.012, WRIST_PASS = 8, WRIST_IN = 0.005;
+// TREM_ONSET (2026-12-06, the owner's target: the fast tremolo's closeness 54 -> 70; The Ear's rhythm part is a per-onset
+// timing test: a copy of the recording moved 10 ms already loses 14 points): js/upload-analyze.js puts each flow stroke on
+// the recording's own onset (span.onset), and the player must play it THERE: (1) a TREM_SOFT re-stroke starts SOFT_SKIP
+// into its take, so its attack sounded SOFT_SKIP early; it now starts SOFT_SKIP later on the clock (the same skip, the same
+// fade-in); (2) TREM_WRIST's 12 ms nudge toward an even beat is not applied to a span whose strokes are on the recording's
+// onsets (its gain smoothing and lilt stay). Measured on the Arabic video 21.5-27 s: 54.9 -> 57.1 with the snap; the three
+// parts apart 54.4-55.9. TREM_ONSET = false: identical to .109 (913fdf2).
+const TREM_ONSET = true;
 function dropDoubles(notes) {
   if (!OCT_DOUBLE) return notes;
   const pc = (m) => (((Math.round(m * 2) / 2) % 12) + 12) % 12, main = notes.filter((n) => !n.grace);
@@ -256,7 +264,7 @@ export function tremoloNotes(notes, spans) {
       let T = sp.times, G = w.gains && sp.gains && sp.gains.length === sp.times.length ? sp.gains : null;
       if (TREM_WRIST) {
         T = sp.times.slice(); const N = T.length;
-        if (N >= 4) {
+        if (N >= 4 && !(TREM_ONSET && sp.onset)) {   // TREM_ONSET: strokes on the recording's onsets keep their times
           const raw = T.slice();
           for (let pass = 0; pass < WRIST_PASS; pass++) for (let i = 1; i < N - 1; i++) {
             const next = T[i] + 0.65 * (0.5 * (T[i - 1] + T[i + 1]) - T[i]);
@@ -389,7 +397,7 @@ function voice(ctx, dest, o, when) {
   if (o.quick) {                        // 10 ms as heard = 10 ms x the playback rate into the sample
     g.gain.setValueAtTime(0, when); g.gain.linearRampToValueAtTime(G, when + QUICK_IN); free = when + QUICK_IN;
     src.start(when, QUICK_SKIP * o.rate);
-  } else if (o.soft) { const tin = TREM_WRIST ? WRIST_IN : QUICK_IN; g.gain.setValueAtTime(0, when); g.gain.linearRampToValueAtTime(G, when + tin); free = when + tin; src.start(when, SOFT_SKIP * o.rate); }   // TREM_SOFT / TREM_WRIST: into the take, smooth fade-in
+  } else if (o.soft) { const tin = TREM_WRIST ? WRIST_IN : QUICK_IN, w0 = TREM_ONSET ? when + SOFT_SKIP : when; g.gain.setValueAtTime(0, w0); g.gain.linearRampToValueAtTime(G, w0 + tin); free = w0 + tin; src.start(w0, SOFT_SKIP * o.rate); }   // TREM_SOFT / TREM_WRIST: into the take, smooth fade-in; TREM_ONSET: its attack on time
   else { g.gain.value = G; src.start(when); }
   if (o.stops && o.stops.length) {      // pairs: every stop that reaches this string, multiplied, as one curve to silence
     // (STD_RING: a stop with a floor is a dip: down to the floor, then the take's own tail goes on under the new pick)
@@ -440,4 +448,4 @@ export async function renderPlucks(notes, speed = 1, { dry = false, limit = true
   return oc.startRendering();
 }
 // the player's switches and knobs, for the upload's log (js/my-songs.js)
-export const SWITCHES = { QUICK, QUICK_GAIN, QUICK_SKIP, QUICK_IN, DIP, DIP_T, UNDER_T, MOVE_DRY, EARLY_DRY, PAIR_AGAIN, HIT_T, MOVE_T, EARLY, TAKE_BY_TIME, STD_RING, ALT_GAP, DIP_TO, DIP_IN, LOW_RING, CUT_T, TREM_PLAY, SOUND_C2, TREM_SMOOTH, TREM_DAMP, TREM_RING_SOFT, DAMP_DB, DAMP_T, FLOW_LEVEL, OCT_DOUBLE, FINGER_LIFT, LIFT_DB, LIFT_T, TREM_SOFT, SOFT_SKIP, TREM_WRIST, WRIST_SHIFT, WRIST_PASS, WRIST_IN, COURSE_MOVE, MOVE_FAST };
+export const SWITCHES = { QUICK, QUICK_GAIN, QUICK_SKIP, QUICK_IN, DIP, DIP_T, UNDER_T, MOVE_DRY, EARLY_DRY, PAIR_AGAIN, HIT_T, MOVE_T, EARLY, TAKE_BY_TIME, STD_RING, ALT_GAP, DIP_TO, DIP_IN, LOW_RING, CUT_T, TREM_PLAY, SOUND_C2, TREM_SMOOTH, TREM_DAMP, TREM_RING_SOFT, DAMP_DB, DAMP_T, FLOW_LEVEL, OCT_DOUBLE, FINGER_LIFT, LIFT_DB, LIFT_T, TREM_SOFT, SOFT_SKIP, TREM_WRIST, WRIST_SHIFT, WRIST_PASS, WRIST_IN, COURSE_MOVE, MOVE_FAST, TREM_ONSET };
