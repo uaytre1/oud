@@ -4,7 +4,11 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-06.106 (a CANDIDATE on top of live .105: committed, not pushed)
+## Current Build 2026-12-06.107 (a CANDIDATE on top of live .106: committed, not pushed)
+- **.107 (human-wrist tremolo application, TREM_WRIST, by Antigravity)**: relaxes flow-stroke gap jitter within +-12 ms,
+  smooths stroke loudness with subtle down/up lilt, keeps right-hand alternation continuous across note shifts, and glides
+  soft tremolo strokes in over 5 ms. Arabic 21.5-27 s 53.1 -> 54.9 (+1.8), 11-27 s 69.3 -> 69.6; set2 d 50.1 -> 50.3; P1/take unchanged.
+## Build 2026-12-06.106 (live)
 - **.106 (smoother tremolo ring, TREM_RING_SOFT, by Antigravity)**: once .103 removed extra 30-40 ms hits, TREM_DAMP's
   12 dB / 10 ms dip pinched the ringing string between real ~12/s strokes; now 6 dB / 15 ms and 8 ms skip, warmer by ear, ratings held.
 ## Build 2026-12-06.105 (live)

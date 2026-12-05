@@ -209,6 +209,15 @@ const FINGER_LIFT = true, LIFT_DB = 12, LIFT_T = 0.060;
 // on the same course within QUICK (0.12 s) starts SOFT_SKIP into its take, at the take's own level. Rated as Listen plays at
 // the video's pitch: the clip 70.2 -> 70.7, the passage 21.5-27 s 55.0 -> 56.6.
 const TREM_SOFT = true, SOFT_SKIP = TREM_RING_SOFT ? 0.008 : 0.010;
+// TREM_WRIST (2026-12-05, the owner on the Arabic clip: "you can build something that fixes it maybe the way of applying it
+// and make it sound good"; his tremolo standard: "even and measured strokes ... imagine a human hand moving fast and smoothly
+// not stopping"): even after FLOW_STRICT (.103) and TREM_RING_SOFT (.106), frame-level flow strokes still carry 36 ms / 150 ms
+// detector gap jitter, single-frame loudness spikes, right-hand resets on finger shifts (do -> si -> la), and a 2 ms attack step.
+// With TREM_WRIST = true: (1) relax flow stroke times toward the local wrist midpoint within +-WRIST_SHIFT (12 ms, endpoints
+// fixed, keeping every stroke inside the player's timing window), (2) smooth stroke gains with a subtle down/up wrist lilt
+// re-normalized by FLOW_LEVEL, (3) keep down/up alternation continuous across note shifts inside a tremolo, and (4) glide
+// o.soft tremolo strokes in over WRIST_IN (5 ms). TREM_WRIST = false: identical to .106 (9e070c7).
+const TREM_WRIST = true, WRIST_SHIFT = 0.012, WRIST_PASS = 8, WRIST_IN = 0.005;
 function dropDoubles(notes) {
   if (!OCT_DOUBLE) return notes;
   const pc = (m) => (((Math.round(m * 2) / 2) % 12) + 12) % 12, main = notes.filter((n) => !n.grace);
@@ -244,10 +253,23 @@ export function tremoloNotes(notes, spans) {
       const inF = (n) => n.t >= sp.t0 - 0.03 && n.t <= sp.t1 + 0.03 && pcs.has(pc(n.midi)), mineF = out.filter(inF);
       if (!mineF.length) continue;
       const pm = (v) => Math.sqrt(v.reduce((u, x) => u + x * x, 0) / Math.max(1, v.length));   // FLOW_LEVEL
-      const g0 = !FLOW_LEVEL ? mineF[0].gain ?? 0.9 : w.gains && sp.gains && sp.gains.length ? pm(mineF.map((n) => n.gain ?? 0.9)) / Math.max(1e-3, pm(sp.gains)) : pm(mineF.map((n) => n.gain ?? 0.9));
+      let T = sp.times, G = w.gains && sp.gains && sp.gains.length === sp.times.length ? sp.gains : null;
+      if (TREM_WRIST) {
+        T = sp.times.slice(); const N = T.length;
+        if (N >= 4) {
+          const raw = T.slice();
+          for (let pass = 0; pass < WRIST_PASS; pass++) for (let i = 1; i < N - 1; i++) {
+            const next = T[i] + 0.65 * (0.5 * (T[i - 1] + T[i + 1]) - T[i]);
+            T[i] = Math.max(raw[i] - WRIST_SHIFT, Math.min(raw[i] + WRIST_SHIFT, next));
+          }
+        }
+        const rawG = G || new Array(N).fill(1);
+        G = rawG.map((v, i) => (0.60 * v + 0.20 * (rawG[Math.max(0, i - 1)] + rawG[Math.min(N - 1, i + 1)])) * (i % 2 === 0 ? 1.03 : 0.94));
+      }
+      const g0 = !FLOW_LEVEL ? mineF[0].gain ?? 0.9 : G && G.length ? pm(mineF.map((n) => n.gain ?? 0.9)) / Math.max(1e-3, pm(G)) : pm(mineF.map((n) => n.gain ?? 0.9));
       out = out.filter((n) => !inF(n));
-      sp.times.forEach((t, i) => { const m = sp.midis[i], tpl = mineF.find((n) => Math.abs(n.midi - m) < 0.3) || mineF[0];
-        out.push({ ...tpl, t, midi: m, string: sp.strings && sp.strings[i] != null ? sp.strings[i] : tpl.string, dur: 1 / (sp.rate || 12), gain: w.gains && sp.gains && sp.gains[i] != null ? g0 * sp.gains[i] : g0, trem: true }); });
+      T.forEach((t, i) => { const m = sp.midis[i], tpl = mineF.find((n) => Math.abs(n.midi - m) < 0.3) || mineF[0];
+        out.push({ ...tpl, t, midi: m, string: sp.strings && sp.strings[i] != null ? sp.strings[i] : tpl.string, dur: 1 / (sp.rate || 12), gain: G && G[i] != null ? g0 * G[i] : g0, trem: true }); });
       continue;
     }
     const inSpan = (n) => n.t >= sp.t0 - 0.03 && n.t <= sp.t1 + 0.03 && Math.abs(n.midi - sp.midi) < 0.3;
@@ -291,7 +313,7 @@ function plan(notes, speed, base) {
     if (m < bank.min - 2) o.synth = true;
     else {
       const pool = nearest(m, c), lp = lastPick.get(c);
-      if (c !== 6 && lp && Math.abs(lp.m - m) < 0.3 && (n.trem || t - lp.t < (STD_RING ? ALT_GAP : PAIR_AGAIN))) stroke = lp.stroke === 'down' ? 'up' : 'down';   // a tremolo always alternates
+      if (c !== 6 && lp && ((TREM_WRIST && n.trem && lp.trem && t - lp.t < 0.22) || (Math.abs(lp.m - m) < 0.3 && (n.trem || t - lp.t < (STD_RING ? ALT_GAP : PAIR_AGAIN))))) stroke = lp.stroke === 'down' ? 'up' : 'down';   // a tremolo always alternates
       const sub = pool.filter((s) => s.stroke === stroke), use = sub.length ? sub : pool;
       const key = pool[0].pitch + ':' + pool[0].course + ':' + stroke;
       if (STD_RING && TAKE_BY_TIME) {   // E2 (the-ear.md): the take from the note's own time, so one renamed note never changes later notes'
@@ -301,7 +323,7 @@ function plan(notes, speed, base) {
       } else { const k = cnt.get(key) || 0; cnt.set(key, k + 1); o.s = use[k % use.length]; }
       o.rate = 2 ** ((m - o.s.pitch) / 12);
     }
-    lastPick.set(c, { m, t, stroke }); o.stroke = stroke;
+    lastPick.set(c, { m, t, stroke, trem: !!n.trem }); o.stroke = stroke;
     const both = [last.get(c + ':down'), last.get(c + ':up')], newest = Math.max(-1, ...both.filter((i) => i != null));
     o.quick = !STD_RING && newest >= 0 && t - out[newest].t < QUICK;
     o.soft = STD_RING && TREM_SOFT && n.trem && newest >= 0 && out[newest].n.trem && Math.abs(out[newest].n.midi - m) < 0.3 && t - out[newest].t < QUICK;   // TREM_SOFT
@@ -367,7 +389,7 @@ function voice(ctx, dest, o, when) {
   if (o.quick) {                        // 10 ms as heard = 10 ms x the playback rate into the sample
     g.gain.setValueAtTime(0, when); g.gain.linearRampToValueAtTime(G, when + QUICK_IN); free = when + QUICK_IN;
     src.start(when, QUICK_SKIP * o.rate);
-  } else if (o.soft) { g.gain.setValueAtTime(0, when); g.gain.linearRampToValueAtTime(G, when + QUICK_IN); free = when + QUICK_IN; src.start(when, SOFT_SKIP * o.rate); }   // TREM_SOFT: into the take, a 2 ms fade-in
+  } else if (o.soft) { const tin = TREM_WRIST ? WRIST_IN : QUICK_IN; g.gain.setValueAtTime(0, when); g.gain.linearRampToValueAtTime(G, when + tin); free = when + tin; src.start(when, SOFT_SKIP * o.rate); }   // TREM_SOFT / TREM_WRIST: into the take, smooth fade-in
   else { g.gain.value = G; src.start(when); }
   if (o.stops && o.stops.length) {      // pairs: every stop that reaches this string, multiplied, as one curve to silence
     // (STD_RING: a stop with a floor is a dip: down to the floor, then the take's own tail goes on under the new pick)
@@ -418,4 +440,4 @@ export async function renderPlucks(notes, speed = 1, { dry = false, limit = true
   return oc.startRendering();
 }
 // the player's switches and knobs, for the upload's log (js/my-songs.js)
-export const SWITCHES = { QUICK, QUICK_GAIN, QUICK_SKIP, QUICK_IN, DIP, DIP_T, UNDER_T, MOVE_DRY, EARLY_DRY, PAIR_AGAIN, HIT_T, MOVE_T, EARLY, TAKE_BY_TIME, STD_RING, ALT_GAP, DIP_TO, DIP_IN, LOW_RING, CUT_T, TREM_PLAY, SOUND_C2, TREM_SMOOTH, TREM_DAMP, TREM_RING_SOFT, DAMP_DB, DAMP_T, FLOW_LEVEL, OCT_DOUBLE, FINGER_LIFT, LIFT_DB, LIFT_T, TREM_SOFT, SOFT_SKIP, COURSE_MOVE, MOVE_FAST };
+export const SWITCHES = { QUICK, QUICK_GAIN, QUICK_SKIP, QUICK_IN, DIP, DIP_T, UNDER_T, MOVE_DRY, EARLY_DRY, PAIR_AGAIN, HIT_T, MOVE_T, EARLY, TAKE_BY_TIME, STD_RING, ALT_GAP, DIP_TO, DIP_IN, LOW_RING, CUT_T, TREM_PLAY, SOUND_C2, TREM_SMOOTH, TREM_DAMP, TREM_RING_SOFT, DAMP_DB, DAMP_T, FLOW_LEVEL, OCT_DOUBLE, FINGER_LIFT, LIFT_DB, LIFT_T, TREM_SOFT, SOFT_SKIP, TREM_WRIST, WRIST_SHIFT, WRIST_PASS, WRIST_IN, COURSE_MOVE, MOVE_FAST };

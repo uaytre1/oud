@@ -5,6 +5,10 @@ One page to follow the team. Agents update it after every step, and remove what 
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
 ## Tonight (2026-12-02)
+- **Fast tremolos apply like a real human wrist** (build .107, waiting for the lead): smooths out tiny detector timing bumps
+  (within 12 ms), evens out single-stroke loudness spikes with a gentle down/up lilt, and keeps the picking hand rolling smoothly
+  across note changes (`do → si → la`). Tested by ear and numbers on the Arabic clip (+1.8 on the tremolo), another upload (+0.2),
+  Player 1, and your take; not on phone.
 - **Fast tremolos ring smoothly instead of sounding pinched** (build .106, waiting for the lead): the ringing string of the
   course is dipped gently (6 dB over 15 ms instead of 12 dB over 10 ms) so strokes roll smoothly together; not on phone.
 - **An open string ringing on is not a new note** (build .105, waiting for the lead): open strings keep ringing after a

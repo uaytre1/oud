@@ -7,6 +7,26 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-05 [antigravity] Build 2026-12-06.107 (candidate on live .106): TREM_WRIST, human-wrist tremolo application (wish A1)
+- The owner on the Arabic clip: "you can build something that fixes it maybe the way of applying it and make it sound good"
+  (and his tremolo rule: "even and measured strokes ... imagine a human hand moving fast and smoothly not stopping").
+  Even after .103 (`FLOW_STRICT`) and .106 (`TREM_RING_SOFT`), raw frame-level `flow` stroke times still carried 36 ms tight /
+  154 ms gap detector jitter, single-frame loudness spikes, right-hand down/up resets on finger shifts (`do -> si -> la`),
+  and a 2 ms fade-in step.
+- `js/plucks.js` (one switch `TREM_WRIST = true`, `WRIST_SHIFT = 0.012`, `WRIST_PASS = 8`, `WRIST_IN = 0.005`; `false` =
+  identical to live .106 `9e070c7`): in `tremoloNotes()` `mode === 'flow'`, relax interior stroke times toward local midpoint
+  clamped to +-12 ms (endpoints fixed) and apply 3-point smoothed gain envelope with subtle down/up lilt (`1.03 / 0.94`)
+  re-normalized by `FLOW_LEVEL`; in `plan()`, keep down/up alternation continuous across note changes inside a tremolo
+  (`< 0.22 s`); in `voice()`, glide `o.soft` tremolo strokes in over 5 ms instead of 2 ms.
+- Measured (as Listen plays, at each recording's own pitch, stacked on live .106 `9e070c7`):
+  - Arabic 11-27 s: `69.3 -> 69.6` (rhythm `72.2 -> 72.8`, loudness `68.2 -> 68.7`), tremolo 21.5-27 s `53.1 -> 54.9 (+1.8, loudness 71.5 -> 75.1)`,
+    14-17 s `64.2 = 64.2`; tremolo score `88.222 = 88.222`; closeness `69.1 -> 69.2`; flow cover 11-27 s `87 (sure 93)`, pauses `0`, passage cover `97`.
+  - Unmeasured prospective upload (`set2 d`, 5-35 s): `50.1 -> 50.3` (rhythm `64.2 -> 64.4`, loudness `41.8 -> 42.1`).
+  - Unmeasured prospective Player 1 (real Ear ways, 2-42 s): `74.0 = 74.0`; his take (real Ear ways, 2-24 s): `74.1 = 74.1`.
+- Direct ear check (-20 LUFS 11-27 s renders): fast tremolo rolls smoothly and naturally without timing stumbles or seam bumps.
+- Tested: syntax check on `js/plucks.js`, `tools/check_docs.py`, `git diff --check`, `tools/lab/offline_update_test.cjs`,
+  `tools/lab/practice_loop_test.cjs`, `tools/lab/trem_ui_test.cjs` all PASS. Not tested on a real iPhone.
+- Next: first builder reviews `.107` for the lead to push; owner listens to the honest `.106` vs `.107` A/B sample.
 ## 2026-12-05 [antigravity] Build 2026-12-06.106 (candidate; first committed as .104 db6e977 on .103, renumbered onto live .105 by the first builder): TREM_RING_SOFT, smoother tremolo ring on top of FLOW_STRICT (wish A1)
 - The owner on the honest .92 Arabic pair: "fast tremelos sound bad ... it doenst sound smooth" (and his ringing rule:
   "if a string is hit, it keeps ringing until the same string is hit again ... smoothly, really smoothly"). After .103
