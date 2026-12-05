@@ -5,6 +5,8 @@ One page to follow the team. Agents update it after every step, and remove what 
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
 ## Tonight (2026-12-02)
+- **The song page and the lesson redone** (build .133, waiting for the lead): a dot per line shows the whole song; the
+  lesson always shows the next note with its string and finger; after a take a ring shows how many notes were right.
 - **Today is a path of steps** (build .132, waiting for the lead): you see all of today's steps, the current one open
   with its button; songs are cards with their maqam and a ring for the lines you learned.
 - **A golden main button and new icons** (build .131, waiting for the lead): the button is deeper gold with cream

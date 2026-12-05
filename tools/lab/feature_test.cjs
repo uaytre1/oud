@@ -50,7 +50,7 @@ async function page(b, wav, seed) {
   await p.waitForTimeout(600);
   const check2 = await p.evaluate(() => (document.querySelector('.r-check') || {}).textContent || '');
   ok('slightly sharp notes show as "a bit off"', /a bit off/.test(check2), check2);
-  const practise = await p.$('text=/Practise these \\d+ notes/');
+  const practise = await p.$('text=/Practise (these )?\\d+ notes/');
   ok('Practise these notes button', !!practise);
   await p.screenshot({ path: `${out}/f4-off-take.png` });
   if (practise) {

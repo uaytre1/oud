@@ -7,6 +7,21 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-06 [claude] Build 2026-12-06.133 (candidate): REDESIGN_V2 3 of 4: the song page (SONG_HERO), the lesson (LESSON_V2), the result (RESULT_V2)
+- The owner's picks (lead/OWNER-REDESIGN-PICKS.md) and the lead's calls: the song page = version 2's top + the Next card +
+  the lines listed + the two tiles with the new icons + the scale as a small row; Listen keeps the neck, the note and the
+  next notes with string and finger, options behind ⋯; Slowly: the note in a ring, always the next note with where to
+  play it; the result version 2, polished.
+- index.html (#songView: .sv-hero, #svMap, #svNextNotes, #svScale around #maqamCard), js/app.js SONG (the hero, the map,
+  the next notes), LESSON showBig (#bigNext: the next note with where(), then the rest), showResult (the result page of the
+  dropped .131 brought over, plus a score ring when the take was checked; "↻ Practise N notes"), style.css (SONG_HERO,
+  LESSON_V2, RESULT_V2, and RESULT_LOOK from the dropped .131). Nothing a lesson asks or hears changed.
+- Screenshots 390x844 and 375x667: Support/State/review/2026-12-06-v2-lesson/before/ (live .130) and after/ (song page,
+  lesson listen/slow/time/playing, result wrong/clean).
+- Tested: run_test Slowly player-4 line 1 8/8, practice loop, feature_test (its two older wrong-notes checks fail as on
+  .117; the maqam card checks pass inside the new row), guided offline, again, real 13/13, lines, home, small_fixes,
+  offline update, check_docs. Not on his phone.
+- Next: .134 Settings, Upload.
 ## 2026-12-06 [claude] Build 2026-12-06.132 (candidate): REDESIGN_V2 2 of 4: Today (TODAY_PATH), Songs (SONG_CARDS), Practice's lesson card
 - The owner's picks (lead/OWNER-REDESIGN-PICKS.md): Today version 2; Songs: make-a-song on top as a proper card without the
   disc, the songs as version 2's cards; Practice: version 1's Today's lesson card kept.

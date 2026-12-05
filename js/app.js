@@ -616,6 +616,14 @@ function renderSong() {
     $('#svNextT').textContent = nxt === 'all' ? `Now the ${whole.toLowerCase()}` : `Line ${nxt}`;
     $('#svProgBar').style.width = `${Math.round((100 * d) / Math.max(1, lineCount()))}%`;
     $('#svProgTxt').textContent = `${d} of ${lineCount()} lines learned`; }
+  // SONG_HERO: the title huge, the maqam, a dot per line, the next line's notes
+  $('#svHeroT').textContent = song.title;
+  $('#svHeroMaq').textContent = song.exercise ? '' : (song.maqam || ''); $('#svHeroMaq').hidden = !song.maqam || Boolean(song.exercise);
+  { const map = $('#svMap'); map.replaceChildren(); map.hidden = Boolean(song.exercise);
+    for (let k = 1; k <= lineCount(); k++) map.append(el('i', prog.done(k) ? 'd' : k === nxt ? 'n' : ''));
+    const ln = nxt === 'all' ? null : linesOf(pass.notes)[nxt - 1];
+    $('#svNextNotes').textContent = ln ? groupsOf(ln.filter((n) => !n.grace)).map((g) => g.ar).join(' ') : ''; }
+  $('#svScale').hidden = $('#maqamCard').hidden; $('#svScaleName').textContent = song.id === 'maqamat' ? version.name : (song.maqam || '');
   linesOf(pass.notes).forEach((line, k) => {
     const l = k + 1, done = prog.done(l), stars = prog.stars(l);
     const row = el('button', 'path-row' + (done ? ' done' : '') + (l === nxt ? ' next' : ''));
@@ -793,7 +801,9 @@ function showBig(n, next, extra) {
   $('#bigNote').textContent = n ? n.ar : '—';
   $('#bigWhere').textContent = n ? where(n) + (extra || '') : '';
   $('#neck').innerHTML = neckSVG(n, othersOnString(n));
-  $('#bigNext').innerHTML = next && next.length ? `<span dir="rtl"><bdi class="next-lbl">Next ←</bdi> <span class="ar">${next.map((m) => m.ar).join(' · ')}</span></span>` : '';
+  // NEXT_CLEAR (the owner: "He should know where to play"): the next note with its string and finger, then the ones after it
+  $('#bigNext').innerHTML = next && next.length ? `<span class="nx1"><bdi class="next-lbl">Next</bdi> <b class="ar">${next[0].ar}</b> <small>${where(next[0])}</small></span>` +
+    (next.length > 1 ? ` <span class="nx-rest" dir="rtl"><span class="ar">${next.slice(1).map((m) => m.ar).join(' · ')}</span></span>` : '') : '';
 }
 // feedback: Slowly rings the note card and shows a small ✓/✗; In time only lights the line and the chip.
 // Calm (owner, 2026-11-28, on his iPhone: the red "spams", the green overlay "doesn't look clean"): no full-screen
@@ -1871,21 +1881,27 @@ function showResult({ stars, head, sub, tip, take, review }) {
   const box = $('#result'); box.hidden = false;
   // a calm reward (design D): a big ✓ ring when the take had no mistakes and nothing skipped
   const clean = stars === 3;
-  box.innerHTML = (clean ? '<div class="r-ring" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>' : '') +
-    `<div class="r-stars">${stars ? starStr(stars) : ''}</div><div class="r-head">${head}</div><div class="r-sub">${sub}</div>` +
-    (tip ? `<p class="r-tip">${arSpan(tip)}</p>` : '') +
+  // RESULT_LOOK (2026-12-06, the owner: "The two wrong page looks bad like it was just made fast, Redesgin it"): a small
+  // star row and a kind word, the result, then what to fix in one quiet card (the tricky notes, the hint, the counts),
+  // then Replay and Practise side by side. The same buttons and handlers as before.
+  const mood = clean ? 'Clean take' : stars === 2 ? 'Almost there' : stars === 1 ? 'Good start' : review ? 'Keep going' : '';
+  const fix = (sub ? `<div class="r-sub">${sub}</div>` : '') + (tip ? `<p class="r-tip">${arSpan(tip)}</p>` : '') +
     (review && review.ev.length ? `<div class="r-check"><span class="ok">${review.ok} in tune</span>` +
-      (review.off ? ` · <span class="off">${review.off} a bit off</span>` : '') + (review.wrong ? ` · <span class="bad">${review.wrong} wrong</span>` : '') + '</div>' +
-      '<button class="btn second r-replay" type="button">▶ Replay my take</button>' : '') +
+      (review.off ? `<span class="off">${review.off} a bit off</span>` : '') + (review.wrong ? `<span class="bad">${review.wrong} wrong</span>` : '') + '</div>' : '');
+  box.innerHTML = (clean && !(review && review.ev.length) ? '<div class="r-ring" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>' : '') +
+    // RESULT_V2 (the owner's pick): a score ring of the notes right, the kind word, the result
+    `<div class="r-top">${review && review.ev.length ? `<span class="ring r-ring2${review.ok === review.ev.length ? ' full' : ''}">${ringSVG(review.ok, review.ev.length, 132, 8)}</span>` : `<div class="r-stars">${stars ? starStr(stars) : ''}</div>`}${mood ? `<div class="r-mood">${mood}</div>` : ''}<div class="r-head">${head}</div></div>` +
+    (fix ? `<div class="r-fix">${fix}</div>` : '') +
+    '<div class="r-acts">' + (review && review.ev.length ? '<button class="btn second r-replay" type="button">▶ Replay my take</button>' : '') + '</div>' +
     '<details class="r-more"><summary>⋯ More</summary><div class="r-links"></div></details>';
   const rb = box.querySelector('.r-replay'); if (rb) rb.addEventListener('click', () => openReplay(review, take.audio));
   // "Practise these notes" (Rocksmith-style loop of the hard bit): the notes that were off or wrong, one each side
   const bad = review ? [...new Set(review.ev.filter((e) => e.status !== 'ok').map((e) => e.k))] : [];
   if (bad.length) {
     const ks = [...new Set(bad.flatMap((k) => [k - 1, k, k + 1]))].filter((k) => k >= 0).sort((a, b) => a - b).slice(0, 6);
-    const pb = el('button', 'btn second r-replay', `↻ Practise these ${ks.length} notes`); pb.type = 'button';
+    const pb = el('button', 'btn second r-replay', `↻ Practise ${ks.length} notes`); pb.type = 'button';
     pb.addEventListener('click', () => { repeat.cancel(); focus = { ks, clean: 0 }; lessonSlow(); practice.start('wait'); });
-    (rb || box.querySelector('.r-more')).after(pb);
+    box.querySelector('.r-acts').append(pb);
   }
   if (take && take.id) takeLinks(take, box.querySelector('.r-links')); else box.querySelector('.r-more').remove();
   if (review && take && take.id) coach.hard.record(review);   // Your hard notes learns from every real take
@@ -2236,7 +2252,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-06.132';
+const BUILD = '2026-12-06.133';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

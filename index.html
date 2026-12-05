@@ -195,9 +195,14 @@
          to the song rather than want to do the whole song itself, and whole song shouldnt be the first thing on top"): one card
          says what is next and how far he is, with the one gold button; the whole song is something to LISTEN to (the first
          tile); the version folds into one row; the lines are plain rows; playing the whole song yourself comes after them -->
+    <!-- SONG_HERO (REDESIGN_V2 3 of 4, the owner's picks and the lead's call): the title huge, the maqam tag, the line map (a dot per
+         line: learned, next, still to come), then the Next card with the line's notes; the lines listed below -->
+    <div class="sv-hero"><b class="sv-hero-t" id="svHeroT"></b><span class="sv-maq" id="svHeroMaq"></span></div>
+    <div class="sv-map" id="svMap" aria-hidden="true"></div>
     <div class="sv-next" id="svNext" hidden>
       <div class="k" id="svNextK">Next</div>
       <div class="t" id="svNextT"></div>
+      <div class="sv-next-notes ar" id="svNextNotes" dir="rtl"></div>
       <div class="sv-prog" aria-hidden="true"><b id="svProgBar"></b></div>
       <div class="k" id="svProgTxt"></div>
       <button class="btn primary wide song-continue" id="svContinue" type="button" hidden></button>
@@ -221,7 +226,7 @@
       <button id="joinGo" class="btn second" type="button">Practise the join</button>
     </details>
     </div>
-    <div class="maqam-card" id="maqamCard"></div>
+    <details class="sv-scale" id="svScale"><summary><span>This song’s scale: <b id="svScaleName"></b></span><i aria-hidden="true">›</i></summary><div class="maqam-card" id="maqamCard"></div></details>
     <button class="btn second wide" id="svAgain" type="button" hidden>Read again with the newest app</button>
     <button class="btn ghost wide up-remove" id="svRemove" type="button" hidden>Remove this song</button>
   </div>

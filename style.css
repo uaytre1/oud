@@ -1334,3 +1334,74 @@ input.switch:checked::after { background: var(--gold); }
 #home .v2-title { padding-left: 0; }
 #songsView .up-entry small { display: block; line-height: 1.35; margin-top: 3px; }
 #songsView .up-entry span { line-height: 1.3; }
+
+/* ---- RESULT_LOOK (2026-12-06, the owner: "The two wrong page looks bad like it was just made fast, Redesgin it"): no big
+   empty box. From the top: a small star row and a kind word, the result; one quiet card with what to fix (the tricky notes,
+   the hint in large Arabic, the counts as dots); Replay and Practise side by side; More. Calm, with room. ---- */
+#lesson .result { justify-content: flex-start; text-align: center; gap: 0; padding: 22px 6px 8px; margin-top: 14px;
+  background: none; border: 0; border-radius: 0; animation: r-in .32s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes r-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { #lesson .result { animation: none; } }
+.r-top { display: grid; justify-items: center; gap: 2px; }
+#lesson .r-stars { font-size: 26px; letter-spacing: 6px; line-height: 1; color: var(--gold); min-height: 0; }
+.r-mood { margin-top: 12px; color: var(--gold); font-size: 16px; font-weight: 700; }
+#lesson .r-head { font-size: 34px; font-weight: 800; line-height: 1.15; margin: 2px 0 0; }
+.r-fix { margin: 26px 0 0; padding: 18px 18px 16px; border-radius: 20px; background: var(--card); text-align: center; display: grid; gap: 10px; }
+#lesson .r-fix .r-sub { margin: 0; color: var(--muted); font-size: 16px; }
+#lesson .r-fix .r-sub .ar, .r-fix .r-sub bdi { color: var(--text); }
+#lesson .r-fix .r-tip { margin: 0; font-size: 18px; line-height: 1.4; color: var(--text); }
+#lesson .r-fix .r-tip .ar { font-size: 26px; color: var(--gold); }
+#lesson .r-check { margin: 2px 0 0; display: flex; justify-content: center; flex-wrap: wrap; gap: 6px 16px; font: 600 15px var(--ui); color: var(--muted); }
+.r-check > span { display: inline-flex; align-items: center; gap: 7px; }
+.r-check > span::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: currentColor; }
+.r-check .ok { color: var(--ok); } .r-check .off { color: var(--warn); } .r-check .bad { color: var(--bad); }
+.r-acts { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin: 18px 0 0; }
+.r-acts:empty { display: none; }
+#lesson .r-acts .r-replay { margin: 0; min-height: 52px; border-radius: 16px; font-size: 15px; font-weight: 700; padding: 8px 12px;
+  background: transparent; border: 1px solid var(--line); color: var(--text); }
+#lesson .r-acts .r-replay:active { background: var(--card); }
+#lesson .r-more { margin-top: 10px; }
+#lesson .result .again-in { margin: 14px auto 0; background: var(--card); color: var(--muted); border-radius: 14px; }
+#lesson .result .again-in b { color: var(--gold); }
+
+/* ---- SONG_HERO, LESSON_V2, RESULT_V2 (REDESIGN_V2 3 of 4, the owner's picks): the song page's top (the title huge, the
+   maqam, a dot per line), the next line's notes, the lines below, the scale as one row; the lesson's switch as pills, a
+   ring around the note while it listens, the next note with its string and finger; a score ring after a take. ---- */
+#songView #svSub { display: none; }
+.sv-hero { text-align: center; margin: 2px 0 14px; display: grid; justify-items: center; gap: 6px; }
+.sv-hero-t { font: 700 48px/1.3 'Amiri', var(--ar); }
+.sv-maq { font-size: 13px; font-weight: 700; color: var(--gold); border: 1px solid rgba(242, 178, 76, .38); border-radius: 10px; padding: 1px 10px; }
+.sv-map { display: flex; gap: 4px; margin: 0 0 16px; }
+.sv-map i { flex: 1; height: 8px; border-radius: 4px; background: var(--card2); }
+.sv-map i.d { background: var(--ok); } .sv-map i.n { background: transparent; box-shadow: inset 0 0 0 2px var(--gold); }
+#songView .sv-next .sv-prog { display: none; }
+.sv-next-notes { font-size: 24px; color: var(--muted); margin: -4px 0 6px; text-align: left; }
+.sv-scale { margin: 18px 0 0; border-top: 1px solid var(--line); }
+.sv-scale > summary { list-style: none; display: flex; align-items: center; justify-content: space-between; min-height: 56px; cursor: pointer; color: var(--muted); }
+.sv-scale > summary::-webkit-details-marker { display: none; }
+.sv-scale > summary b { color: var(--text); }
+.sv-scale > summary i { font-style: normal; font-size: 22px; transition: transform .2s; }
+.sv-scale[open] > summary i { transform: rotate(90deg); }
+/* the lesson's switch: three pills, the current one golden */
+#lesson .steps { gap: 8px; background: none; border: 0; padding: 0; justify-content: center; }
+#lesson .steps button { flex: 0 0 auto; min-height: 42px; padding: 0 18px; border-radius: 21px; border: 1px solid var(--line); background: transparent; color: var(--muted); }
+#lesson .steps button.on { color: #fff4dd; border-color: transparent; text-shadow: 0 1px 1px rgba(80, 45, 10, .45);
+  background: linear-gradient(180deg, #d9a650 0%, #c08a37 52%, #a8742a 100%); box-shadow: inset 0 1.5px 0 rgba(255, 238, 200, .7); }
+#lesson .steps button.ok:not(.on) { color: var(--text); border-color: rgba(143, 211, 163, .45); }
+/* while it listens: a ring around the note that turns */
+#lesson .big:has(#mic:not([hidden])) .big-note { position: relative; }
+#lesson .big:has(#mic:not([hidden])) .big-note::before { content: ''; position: absolute; left: 50%; top: 50%; width: 1.42em; height: 1.42em; margin: -.58em 0 0 -.71em;
+  border-radius: 50%; border: 2px solid rgba(242, 178, 76, .15); border-top-color: var(--gold); animation: listen-turn 2.4s linear infinite; pointer-events: none; }
+@keyframes listen-turn { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { #lesson .big:has(#mic:not([hidden])) .big-note::before { animation: none; border-top-color: rgba(242, 178, 76, .5); } }
+/* the next note: where to play it, clearly */
+#bigNext { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 4px 12px; margin-top: 10px; }
+#bigNext .nx1 { display: inline-flex; align-items: baseline; gap: 8px; padding: 6px 14px; border-radius: 16px; background: var(--card); border: 1px solid rgba(242, 178, 76, .2); }
+#bigNext .nx1 .next-lbl { color: var(--muted); font-weight: 700; font-size: 14px; }
+#bigNext .nx1 .ar { font-size: 24px; color: var(--gold); }
+#bigNext .nx1 small { font-size: 15px; font-weight: 700; color: var(--text); }
+#bigNext .nx-rest .ar { font-size: 20px; color: var(--muted); }
+/* the result's score ring */
+.r-ring2 > b { font-size: 40px; } .r-ring2 > b small { font-size: .45em; }
+#lesson .r-top .r-mood { margin-top: 14px; font-size: 20px; }
+.r-ring2.full .rg-f { stroke: var(--ok); }

@@ -4,7 +4,12 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-06.132 (a CANDIDATE on top of .131: committed, not pushed)
+## Current Build 2026-12-06.133 (a CANDIDATE on top of .132: committed, not pushed)
+- **.133 (the song page, Listen, Slowly, the result, REDESIGN_V2 3 of 4)**: the song page: the title huge, the maqam,
+  a dot per line, the Next card with the line's notes, the lines below, the scale as one row; the lesson: the switch as
+  pills, a ring turning around the note while it listens, the next note with its string and finger; after a take a score
+  ring (green when all right), the kind word, what to fix, Replay and Practise.
+## Build 2026-12-06.132 (live)
 - **.132 (Today, Songs, Practice, REDESIGN_V2 2 of 4)**: Today as a path of today's steps (the owner: "It's like steps"):
   done ones ticked, the current one open with its reason and the main button, the rest with their minutes; your song with a
   ring. Songs: the make-a-song card on top (a proper card, no disc), each song a card with its maqam and a ring. Practice:
