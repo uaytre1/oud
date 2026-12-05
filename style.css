@@ -625,6 +625,11 @@ button { touch-action: manipulation; }
 .ro-note { font-size: 56px; font-weight: 800; line-height: 1.15; margin: 4px 0 2px; }
 .ro-stroke { display: inline-block; padding: 5px 14px; border-radius: 99px; background: var(--gold-soft); color: var(--text); font-weight: 700; font-size: 15px; margin: 4px 0 8px; }
 .ro-neck { margin: 6px auto 8px; max-width: 280px; }
+.ro-how { margin: 0 0 4px; }
+.ro-guide { display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; margin: 2px 0 6px; }
+.ro-guide span { width: 30px; height: 38px; border-radius: 10px; display: grid; place-items: center; font-size: 22px; font-weight: 800; color: var(--muted); background: var(--card2); border: 1px solid var(--line); transition: background .06s, color .06s, transform .06s; }
+.ro-guide span.on { background: var(--gold); color: var(--on-gold); border-color: var(--gold); transform: scale(1.12); }
+.ro-how-txt { font-size: 16px; line-height: 1.4; font-weight: 600; margin: 2px 0 0; }
 .ro-neck-svg { width: 100%; height: auto; display: block; color: var(--text); }
 .ro-msg { font-size: 16px; font-weight: 700; min-height: 24px; margin-top: 6px; }
 .ro-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 12px; }

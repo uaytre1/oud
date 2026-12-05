@@ -5,6 +5,9 @@ One page to follow the team. Agents update it after every step, and remove what 
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
 ## Tonight (2026-12-02)
+- **Record my oud shows you how to play the tremolo and fast steps** (build .96, waiting for the lead): arrows light
+  down, up, down, up at a slow pace to follow, Hear plays the pattern with your own plucks, and it counts down while
+  you play. Not tried on your phone yet.
 - **A number for tremolos, and the fast tremolo's quick touches of another note** (build .95, waiting for the lead): the
   team now scores every fast passage against the video itself (strokes in time, none missing, none added, the right note);
   on the Arabic-text video the tremolo went 85.2 -> 87.0 when three quick si strokes inside the do tremolo stopped being

@@ -4,7 +4,12 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-06.95 (a CANDIDATE on top of .94: committed, not pushed, waits for the lead's ruling)
+## Current Build 2026-12-06.96 (a CANDIDATE on top of .95: committed, not pushed, waits for the lead's ruling)
+- **.96 (Record my oud shows how, SHOW_HOW)**: every step that asks for a stroke pattern (fast picks, tremolo, the test
+  phrases "x4", "8 tremolo strokes", "8 times") shows two short lines and a risha guide (down and up arrows lit in turn,
+  4 a second), Hear plays the pattern in his own plucks, and while it records the card counts down "Keep going · N s".
+  Note steps unchanged. Not tried on his phone.
+## Build 2026-12-06.95 (candidate)
 - **.95 (a tremolo's short touch of another note is kept, TREM_TOUCH)**: in a fast tremolo, 2+ strokes of another note are
   played as that note when half of them sound clearly (before: all). Arabic-text video: 3 strokes do -> si; the new
   tremolo score (sheet-free, any upload) 85.2 -> 87.0; every other reading's tremolo strokes unchanged.

@@ -28,6 +28,28 @@ const median = (a) => {
   return s.length % 2 ? s[k] : (s[k - 1] + s[k]) / 2;
 };
 
+// SHOW_HOW (2026-12-05, wish 10, the owner: "It guided me, and I am a beginner ... You need to show me how. And tremolos
+// I can't do good"): every step that asks for a STROKE PATTERN (fast picks, tremolo, the test phrases "x4 fast",
+// "8 tremolo strokes", "8 times ... two a second") showed one line of text and "Hear" played one pluck. Now its card shows
+// two short lines and a risha guide (down and up arrows lit in turn at a slow, steady pace: follow the light), "Hear"
+// plays the pattern in his own plucks, and while it records the card counts down "Keep going · N s". Note steps unchanged.
+const SHOW_HOW = true;
+export function howFor(step, strs) {
+  if (!SHOW_HOW || !step || step.kind !== 'extra') return null;
+  const t = step.extraType === 'test' ? step.tag : step.extraType;
+  const at = (n, pace, midi, string, t0 = 0) => Array.from({ length: n }, (_, k) => ({ t: t0 + k / pace, dur: 1 / pace + 0.3, midi, string }));
+  const m = step.midi, s = step.string;
+  if (t === 'tremolo') return { lines: ['One string, tiny strokes ↓↑↓↑', 'Slow and even is fine'], beats: 0, pace: 4, ex: at(12, 4, m, s) };
+  if (t === 'fast8') return { lines: ['8 strokes: down, up, down, up', 'Follow the light'], beats: 8, pace: 4, ex: at(8, 4, m, s) };
+  if (t === 'test_repeat4') return { lines: ['4 strokes: down, up, down, up', 'Then let it ring'], beats: 4, pace: 4, ex: [...at(4, 4, m, s), ...at(4, 4, m, s, 2.5)] };
+  if (t === 'test_tremolo') return { lines: ['8 small strokes ↓↑, then stop', 'Do it three times'], beats: 8, pace: 4, ex: [0, 3, 6].flatMap((t0) => at(8, 4, m, s, t0)) };
+  if (t === 'test_same_again') {
+    const s2 = strs.find((x) => x.n === 2);
+    return { lines: ['ري 8 times, then لا 8 times', 'Follow the light'], beats: 8, pace: 2, ex: [...at(8, 2, m, s), ...(s2 ? at(8, 2, s2.midi + 2, 2, 4.5) : [])] };
+  }
+  return null;
+}
+
 // Build Fable's exact sequence from docs/memory/songs-and-audio/oud-sound.md
 export function buildPlan(strings, mode = 'full') {
   const ordered = [...strings].sort((a, b) => b.n - a.n); // thickest -> thinnest
@@ -416,6 +438,18 @@ export function createOudRecorder({ $, el, audioCtx, playNote, strings, courses,
     if (card) card.dataset.state = state; // 'idle' | 'listen' | 'ok' | 'warn'
   }
 
+  // the risha guide (SHOW_HOW): arrows lit in turn at the step's pace; a counted pattern rests one second, then again
+  let guideTimer = 0;
+  function startGuide(how) {
+    clearInterval(guideTimer);
+    const g = $('#roGuide'); if (!g) return;
+    const n = how.beats || 8, total = how.beats ? n + Math.round(how.pace) : n;
+    g.innerHTML = Array.from({ length: n }, (_, k) => `<span>${k % 2 ? '↑' : '↓'}</span>`).join('');
+    let i = 0;
+    guideTimer = setInterval(() => { const sp = g.children; for (let k = 0; k < sp.length; k++) sp[k].classList.toggle('on', k === i % total); i++; }, 1000 / how.pace);
+  }
+  function stopGuide() { clearInterval(guideTimer); guideTimer = 0; }
+
   function setLevel(db) {
     const pct = Math.max(0, Math.min(100, ((db + 75) / 60) * 100));
     const bar = phase === 'tune' ? $('#roTuneLvl') : $('#roLvl');
@@ -522,6 +556,10 @@ export function createOudRecorder({ $, el, audioCtx, playNote, strings, courses,
     if (!cap) return;
     const elapsed = t - cap.startT;
     if (fr.db > cap.peakDb) cap.peakDb = fr.db;
+    if (step.kind === 'extra' && howFor(step, curStrings())) {   // SHOW_HOW: how long to keep going
+      const left = Math.max(1, Math.ceil(cap.targetDur - elapsed));
+      if (left !== cap.leftShown) { cap.leftShown = left; setStatus('listen', `Keep going · ${left} s`); }
+    }
 
     // Collect pitch during evaluation window
     if (step.kind === 'note' && !cap.checked && elapsed >= CHECK_START_S && elapsed <= CHECK_END_S) {
@@ -661,12 +699,15 @@ export function createOudRecorder({ $, el, audioCtx, playNote, strings, courses,
     $('#roProgFill').style.width = `${Math.round((idx / total) * 100)}%`;
     $('#roProgTxt').textContent = `Run ${runNo} · Step ${idx + 1} of ${total} · ${takes.length} saved`;
     $('#roNote').textContent = step.ar;
-    $('#roWhere').textContent = step.label;
+    $('#roWhere').innerHTML = step.label.replace(/[\u0600-\u06FF][\u0600-\u06FF½♭\-]*/g, (w) => `<bdi>${w}</bdi>`);   // an Arabic name inside English reads in order (labels are the app's own text)
     const strokeText = step.test ? step.pill : step.kind === 'extra'
       ? (step.say || (step.extraType === 'fast8' ? '↓↑ 8× fast alternating (صد رد)' : '↓↑ 5 seconds steady tremolo'))
       : `${step.stroke === 'down' ? '↓ Down (صد)' : '↑ Up (رد)'} · ${step.rep} of ${step.totalReps}`;
     $('#roStroke').textContent = strokeText;
     $('#roNeck').innerHTML = step.string ? miniNeckSVG(step.string, step.finger, curStrings().length, step.halfFlat, step.more) : '';
+    const how = howFor(step, curStrings());   // SHOW_HOW
+    $('#roHow').hidden = !how;
+    if (how) { $('#roHowTxt').innerHTML = how.lines.join('<br>'); startGuide(how); } else stopGuide();
     if (!running) setStatus('idle', 'Tap Start listening, then pluck');
     else setStatus('listen', step.kind === 'extra' ? (step.test ? 'Start when ready: it listens and stops by itself' : 'Play when ready') : step.test ? 'Pluck when ready' : `Play ${step.stroke === 'down' ? '↓ down' : '↑ up'} — let ring`);
     const expBtn = $('#roExportMid');
@@ -686,6 +727,7 @@ export function createOudRecorder({ $, el, audioCtx, playNote, strings, courses,
     $('#roPhaseTune').hidden = phase !== 'tune';
     $('#roPhaseRecord').hidden = phase !== 'record';
     $('#roPhaseDone').hidden = phase !== 'done';
+    if (phase !== 'record') stopGuide();
     window.scrollTo(0, 0);
 
     if (phase === 'tune') {
@@ -841,11 +883,14 @@ export function createOudRecorder({ $, el, audioCtx, playNote, strings, courses,
   $('#roStart').addEventListener('click', () => startMic());
   $('#roHear').addEventListener('click', async () => {
     const step = plan[idx];
-    if (step && step.test) {   // a test step: the whole step in his plucks (nothing for talk and knocks)
-      if (!step.ex) return;
+    const how = howFor(step, curStrings());   // SHOW_HOW: a stroke pattern is heard as the pattern, in his plucks
+    if (step && (step.test || how)) {   // a test step: the whole step in his plucks (nothing for talk and knocks)
+      const ex = step.test ? step.ex : how.ex;
+      if (!ex) return;
       const ac = audioCtx(); if (ac.state === 'suspended') await ac.resume();
       if (!plucksReady()) await loadPlucks();
-      if (plucksReady()) playPlucks(step.ex, ac.currentTime + 0.1, step.ex[0].t); else step.ex.forEach((n) => playNote(n.midi, n.t, n.dur, 0.7));
+      if (how) startGuide(how);   // the light starts with the sound
+      if (plucksReady()) playPlucks(ex, ac.currentTime + 0.1, ex[0].t); else ex.forEach((n) => playNote(n.midi, n.t, n.dur, 0.7));
       return;
     }
     if (step) playNote(step.midi, 0, 1.4, 0.7);

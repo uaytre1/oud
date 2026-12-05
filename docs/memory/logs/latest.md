@@ -7,6 +7,21 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-05 [claude] Build 2026-12-06.96 (candidate): SHOW_HOW, Record my oud shows a beginner how (wish 10)
+- The owner: "It guided me, and I am a beginner ... You need to show me how. And tremolos I can't do good". Seen first at
+  390x844: the note steps guide him (he said so); every step that asks for a STROKE PATTERN showed one line of text
+  ("5 seconds steady tremolo", "8x fast alternating", "Tremolo on ri: 8 strokes, stop; three times") and Hear played one
+  pluck. js/record-oud.js (switch SHOW_HOW, `howFor`), index.html (#roHow in the step card), style.css (.ro-guide):
+  such a step shows two short lines and a risha guide (arrows lit in turn at 4 a second; a counted pattern rests 1 s),
+  Hear plays the pattern in his plucks (8-24 strokes) and the light restarts with it, and while it records the card
+  says "Keep going · N s". The step's header now wraps an Arabic name so it reads in order (it was scrambled).
+- Tested: note-step cards byte for byte as live (Quick steps 1, 7, 13, 19, element screenshots, status masked);
+  screenshots 390x844 and 375x667 of every changed step, idle and while recording (fake mic of his bank plucks;
+  countdown 6 -> 4 s seen); Hear schedules 8 / 12 / 8 / 24 / 16 strokes; test_recording_test, offline update,
+  practice loop, check_docs PASS; no page error. Not tried on his phone or with his hands.
+- Next: the other test phrases of "Only what we need" (slowly then fast, loud and soft, a slide, two strings) get an
+  example in his plucks the same way.
+
 ## 2026-12-05 [claude] Build 2026-12-06.95 (candidate): TREM_TOUCH, a tremolo's touch of another note is kept (wish A1)
 - The owner: "there needs to be a way to measure tremelos to know what you create is accurate or not"; "Get at least 85".
   THE TREMOLO SCORE (sheet-free; the tool and its checks in the lead's marks, 2026-12-05 08:40): the recording's dense runs of
