@@ -7,6 +7,15 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-06 [claude] Build 2026-12-06.125 (candidate): CHARACTER_2, the song page and the lesson in the oud's materials
+- The owner: "make the design better look good, even on other pages, it's kind of boring".
+- style.css only (CHARACTER_2): #songView .sv-next (rosette card), .sv-ways tiles with brass discs, .pr-num inlay rings,
+  the whole-song and join rows as wood tiles; #lesson .steps wood rail with a brass underline on the current step, the ⋯
+  button and its panel (a short rise, off with reduced motion), a glow on the gold button. Nothing a lesson asks or hears.
+- Screenshots 390x844 and 375x667: Support/State/review/2026-12-06-character-song-lesson/before/ and after/.
+- Tested: run_test Slowly player-4 line 1 8/8, practice loop, again, real 13/13, small_fixes, tap_everything on the song
+  page and Slowly (no errors), check_docs. Not on his phone.
+- Next: Settings and the Upload screens in the same materials.
 ## 2026-12-06 [claude] Build 2026-12-06.124 (candidate): CHARACTER_1, Today and Songs in the oud's materials
 - The owner: "make the design better look good, even on other pages, it's kind of boring".
 - index.html (#home: the Keep going rows are .ptile tiles with .pt-med discs), js/app.js renderSongs (a song with a learned

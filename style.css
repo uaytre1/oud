@@ -1315,3 +1315,42 @@ input.switch:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px
 #songsView .song-card:nth-of-type(4) { animation-delay: 120ms; } #songsView .song-card:nth-of-type(n+5) { animation-delay: 160ms; }
 #home .home-row.ptile + .home-row.ptile { animation-delay: 60ms; }
 @media (prefers-reduced-motion: reduce) { #songsView:not([hidden]) .song-card, #home:not([hidden]) .home-row.ptile { animation: none; } }
+
+/* ---- CHARACTER_2 (2026-12-06, the owner: "make the design better look good, even on other pages"): the song page and the
+   lesson in the same materials as Practice and Today. Look only: nothing a lesson asks or hears changes. ---- */
+#songView .sv-next { position: relative; overflow: hidden; border: 1px solid rgba(242, 178, 76, .28); border-radius: 24px;
+  background: linear-gradient(150deg, #3a2614 0%, #24170c 60%, #1c1209 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 228, 185, .08), 0 18px 30px -20px rgba(0, 0, 0, .85); }
+#songView .sv-next::before { content: ''; position: absolute; right: -76px; top: -64px; width: 230px; height: 230px;
+  background: var(--rosette) center / contain no-repeat; opacity: .16; pointer-events: none; }
+#songView .sv-next > * { position: relative; }
+#songView .sv-next .t { font-size: 28px; }
+#songView .sv-next .song-continue { box-shadow: 0 10px 22px -10px rgba(242, 178, 76, .6); }
+#songView .sv-ways .sv-tile { border: 1px solid rgba(242, 178, 76, .13); border-radius: 22px;
+  background: var(--wood-grain), linear-gradient(165deg, #2f2013 0%, #22160c 55%, #1b1209 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 228, 185, .07), 0 12px 24px -18px rgba(0, 0, 0, .9); transition: transform .14s ease, border-color .2s; }
+#songView .sv-ways .sv-tile:active { transform: scale(.97); border-color: rgba(242, 178, 76, .45); }
+#songView .sv-ways .sv-tile .ico { width: 46px; height: 46px; padding: 11px; border-radius: 50%; stroke: #2a1708; margin: 0 0 6px;
+  background: radial-gradient(circle at 34% 28%, #ffe2a0 0%, #f2b24c 38%, #b77a22 78%, #7e4f14 100%);
+  box-shadow: 0 0 0 3px #1d130a, 0 0 0 4px rgba(242, 178, 76, .32), 0 8px 16px -6px rgba(0, 0, 0, .8), inset 0 1px 1px rgba(255, 255, 255, .45); }
+#songView .sv-ways #svWatch .ico polygon { fill: #2a1708; }
+#songView .pr-num { background: #1d130a; color: var(--muted); box-shadow: 0 0 0 1px rgba(242, 178, 76, .28), inset 0 1px 2px rgba(0, 0, 0, .6); }
+#songView .path-row.next .pr-num { color: #2a1708; background: radial-gradient(circle at 34% 28%, #ffe2a0 0%, #f2b24c 40%, #b77a22 85%);
+  box-shadow: 0 0 0 3px #1d130a, 0 0 0 4px rgba(242, 178, 76, .4), 0 0 18px rgba(242, 178, 76, .35); }
+#songView .path-row.done .pr-num { color: #0f2a19; background: radial-gradient(circle at 34% 28%, #d4f5df 0%, var(--ok) 55%, #4f9a68 100%);
+  box-shadow: 0 0 0 1px rgba(143, 211, 163, .5); }
+#songView .path-row.next { background: linear-gradient(90deg, rgba(242, 178, 76, .09), transparent 70%); border-radius: 16px; }
+#songView .path-row:active { background: rgba(242, 178, 76, .06); }
+#songView .sv-after .path-row.whole, #songView #joinLines { border-radius: 20px; border: 1px solid rgba(242, 178, 76, .13);
+  background: var(--wood-grain), linear-gradient(165deg, #2f2013 0%, #22160c 55%, #1b1209 100%); }
+/* the lesson: the step switch is a wood rail, the current step lit from below in brass; Options a wood button with a brass
+   rim; Start glows a little */
+#lesson .steps { border: 1px solid rgba(242, 178, 76, .16); background: var(--wood-grain), linear-gradient(180deg, #2a1c10, #1d130a); }
+#lesson .steps button.on { background: linear-gradient(180deg, #3d2915, #2c1d11); box-shadow: inset 0 -2px 0 var(--gold), 0 4px 10px -6px rgba(0, 0, 0, .8); color: var(--text); }
+#lesson .lesson-foot .lesson-options summary { border: 1px solid rgba(242, 178, 76, .3);
+  background: linear-gradient(165deg, #34231300, #2f2013), linear-gradient(165deg, #2f2013 0%, #1d130a 100%); box-shadow: 0 8px 18px -10px rgba(0, 0, 0, .9); }
+#lesson .lesson-foot #mainBtn.primary, #lesson .lesson-foot .btn.primary { box-shadow: 0 10px 22px -10px rgba(242, 178, 76, .6); }
+#lesson .lesson-panel { border: 1px solid rgba(242, 178, 76, .22); background: linear-gradient(165deg, #2f2013 0%, #1d130a 100%);
+  box-shadow: 0 18px 40px -16px rgba(0, 0, 0, .95); animation: panel-up .22s cubic-bezier(.2, .8, .2, 1); transform-origin: bottom right; }
+@keyframes panel-up { from { opacity: 0; transform: translateY(8px) scale(.97); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { #lesson .lesson-panel { animation: none; } }

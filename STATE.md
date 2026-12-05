@@ -4,7 +4,12 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-06.124 (a CANDIDATE on top of .123: committed, not pushed)
+## Current Build 2026-12-06.125 (a CANDIDATE on top of .124: committed, not pushed)
+- **.125 (the song page and the lesson in the oud's materials, CHARACTER_2)**: the Next card in wood with the rosette;
+  Listen to the whole song and Learn it by ear as wood tiles with brass discs; line numbers as inlay rings (brass glow for
+  the next line, green for learned); the lesson's step switch a wood rail lit in brass; the ⋯ button wood with a brass rim;
+  its panel rises in. Look only.
+## Build 2026-12-06.124 (a candidate, not pushed)
 - **.124 (Today and Songs with the oud's materials, CHARACTER_1)**: Today's card is wood with the rosette and a glowing
   gold button; Keep going is two wood tiles with inlay discs (brass: your song, copper: your path); the songs are wood tiles
   with their Arabic titles large in Amiri, a brass outline Start, and a gold Continue only on a song in progress; the
