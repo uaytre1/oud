@@ -7,6 +7,20 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-05 [claude] Build 2026-12-06.103 (candidate): FLOW_STRICT, a fast tremolo's strokes are the player's own (wish A1)
+- The owner on the honest Arabic pair: "fast tremelos sound bad". The hearing agent (Antigravity) counted the fast tremolo
+  slowed to 60%: about 10 and 12 EVEN strokes in two clips; the 30-40 ms weak hits 10-18 dB under the next stroke are the
+  risha's pre-contact, not strokes. The app's passage played 14 and 15 there ("machine-gunny").
+- js/upload-analyze.js (switch FLOW_STRICT, `strictStrokes`): a TREM_FLOW passage is still found on the dense attack list;
+  its strokes are now the calibrated counter's (trebleAttacks) inside it, on the app's attack within 20 ms, each with the key
+  of the nearest found stroke.
+- Measured (Arabic-text video): the two clips 10 and 12 strokes (the ear's), the passage x1.17 -> x0.97 of the recording's
+  own rate; The Ear keeps the flow way (+8.2 over as written, was +4.2); pauses 0; tremolo score 87.5 -> 88.2; the closeness
+  number with the calibrated counter as its timing truth 73.8 -> 74.8; exam dev 25 of 34; notes untouched. AGAINST: The
+  Ear's rate() of the honest render 70.8 -> 69.2 (its rhythm part, which swings in this passage), and the closeness number
+  timed on the loose attacks 70.3 -> 69.1. A blind A/B by the hearing agent: the new one "clear win". The lead rules.
+- Tested: the above; practice loop, offline update, tremolo display test, check_docs. Not on a phone.
+- Next: the passage still a little "pinched" (the hearing agent suspects TREM_DAMP / TREM_SOFT).
 ## 2026-12-05 [claude] Build 2026-12-06.102 (candidate): COURSE_MOVE, the old note lets go when the finger moves (wish A1)
 - The owner on the honest Arabic pair (.92): "seconds 4 and 6 there is sometihing wrong idk what but it doenst sound smooth";
   the hearing agent (Antigravity) measured at second 4 la ringing over the sol after it, on the same course.

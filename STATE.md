@@ -4,7 +4,11 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-06.102 (a CANDIDATE on top of .101: committed, not pushed)
+## Current Build 2026-12-06.103 (a CANDIDATE on top of .102: committed, not pushed)
+- **.103 (the fast tremolo at the player's own strokes, FLOW_STRICT)**: a long fast tremolo is still found the same way, but
+  its strokes are the calibrated counter's: the hearing agent counted 10 and 12 even strokes where the app played 14 and 15
+  (the 30-40 ms weak hits are the risha's pre-contact). Its blind A/B: "clear win".
+## Build 2026-12-06.102 (a candidate, not pushed)
 - **.102 (a string sounds one note, COURSE_MOVE)**: when another note is played on the same course, Listen lets the old one
   go in 40 ms, not 140 (it rang over the new note: the owner's "second 4 ... doesnt sound smooth"). Measured on 28 cases.
 ## Build 2026-12-06.101 (a candidate of the second builder, not pushed)

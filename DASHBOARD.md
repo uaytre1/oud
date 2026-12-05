@@ -5,6 +5,8 @@ One page to follow the team. Agents update it after every step, and remove what 
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
 ## Tonight (2026-12-02)
+- **The fast tremolo plays at the player's own strokes, no extra quick hits** (build .103, waiting for the lead): your
+  "fast tremelos sound bad"; the listening agent heard the new one as a clear win, at the player's steady pace.
 - **One string, one note at a time** (build .102, waiting for the lead): when the player moves his finger on the same
   string, Listen no longer lets the old note ring 0.14 s over the new one (your "second 4" on the Arabic clip).
 - **Low notes keep their octave** (build .101, waiting for the lead): when a tune walks on the low strings (doL, siL, doL...),

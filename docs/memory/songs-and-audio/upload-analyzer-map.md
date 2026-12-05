@@ -40,7 +40,8 @@ saved in every upload's log.
    of another, that keep the sound up are one span `from: 'flow'` with the recording's own stroke times and a key per
    stroke; it replaces the grid spans it covers only when they hold under 60 in 100 of its strokes); then `TREM_SHORT` (`shortSpans`: a SHORT fast
    tremolo, 6+ strokes of one note by the calibrated counter `trebleAttacks`, 40 ms apart, gaps 110 ms or less, away from
-   the flow passages, made a 'flow' span the same way; Player 1 and Player 2 have no such run).
+   the flow passages, made a 'flow' span the same way; Player 1 and Player 2 have no such run); `FLOW_STRICT`: a flow passage's
+   STROKES are the calibrated counter's inside it (the hearing agent's count: the 30-40 ms weak hits are pre-contact).
 9. **Suggestions for The Ear** (`EAR_ADD`, `EAR_POOL` + `POOL_SIEVE` + `EAR_S1`, `MISS_ON`, `W2_RENAME` + `W2_GUARD` +
    `W2_CAND`, `WITNESS_RENAME`, `READER_RENAME`, `MEL_RENAME`): candidate adds and renames The Ear will rate.
 10. **Post-read** (last, on the finished notes): `RESTRIKE3` (a stroke attack on the note still ringing with a BREAK in
