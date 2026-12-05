@@ -24,6 +24,16 @@ another agent's entry; add a correction line. Keep entries short; older entries 
 - 2026-12-06 [claude] first builder .164 LATIN_TITLE (js/app.js renderSong: #svHeroT gets .latin for a title with no Arabic; style.css LATIN_TITLE; AB_LOOP's unset marks hidden). Tests: song_page_test (an Arabic title stays big, an upload's name one line at 34 px) ALL PASS; every UI test ALL PASS, coach 35/35, Slowly 8/8, feature_test only its 2 older fails. Not tested on his phone.
 - 2026-12-06 [claude] first builder .165 TAQSIM_ROOM (js/coach.js review(): #taqsimView.reviewing; style.css: its .actions static). taqsim_review_test checks at every scroll position that Play again never covers Hear it back or Save: ALL PASS; every UI test ALL PASS, coach 35/35, Slowly 8/8, feature_test only its 2 older fails. Not tested on his phone.
 - 2026-12-06 [claude] first builder .166 TOUCH_44 + the 402x874 sweep (style.css: #settingsView .seg button and select at 44 px). The sweep (Support/State/proof/first-builder/design-2026-12-06/tools/sweep.cjs): 20 screens with hob-eih and a seeded upload with its recording, checks sideways overflow, cut text, words broken inside, targets under 40 px; found only Settings' controls (fixed) and two that are fine (the 52x32 switches, Apple's size; Risha's checkbox inside its card label). js/app.js BUILD now matches version.json (.165's commit missed it). Tests: settings, played_before and every UI test ALL PASS, Slowly 8/8, feature_test only its 2 older fails. Not tested on his phone.
+## 2026-12-07 [claude] Build 2026-12-06.167 (candidate): Write what I play writes fewer voices (WRITE_ONLY_OUD)
+- The owner: "Write what I play: any sound, even different than oud, it plays". Write already ignores the weak notes
+  (LIVE_STEADY, KNOCK_*); now it also skips a strong note whose pitch wobbles inside the pick like a voice (spread 0.3-5
+  semitones; a pluck holds within 0.05, an octave-split pluck reads about 12) and a note with no oud note within 0.6.
+  VOICES ARE HALVED, NOT GONE: on the made talk clip 7 -> 4 notes written; a spoken consonant can click and hold its
+  pitch like a string (the next sign: how a string dies away). Real notes kept: 54 of 54 made plucks; offline 7 of his
+  142 notes would be skipped (4.9%). The lead took this form though it missed its own line (talk <= 2). js/coach.js heard().
+- Tested: Support/State/proof/features/write_oud_test.cjs (Write screen with made clips as the mic), repo tests.
+  Pictures Support/State/review/2026-12-07-write-oud. Not on his phone.
+
 ## 2026-12-07 [claude] Build 2026-12-06.159 (candidate): a removed note leaves the sound and the lines as they were (NOTE_FIX)
 - The owner on his phone, on note editing: "It doesn't remove from the sound" and "the lines get messed up. Like one gets
   short, one gets long". Causes: the sound list (fullPassNotes: Listen, Hear it, the lesson's playback) was built from the

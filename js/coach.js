@@ -497,6 +497,7 @@ export function createCoach(d) {
   // heard is written as a chip (Arabic name, string·finger, and how many cents off), the neck shows the last one. He can
   // play it back with its own rhythm, copy it as text (to share or keep a transcription), or save it as his own
   // exercise ("My phrases", practised like any song: Slowly, In time, By ear). Notes are read by the same Listener.
+  const WRITE_ONLY_OUD = true;   // Write what I play writes plucked strings only (see heard)
   const KEYS = Object.keys(NOTES);
   const keyFor = (midi) => { let best = null, bd = 9; for (const k of KEYS) { const dd = Math.abs(NOTES[k].midi - midi); if (dd < bd) { bd = dd; best = k; } } return bd <= 0.6 ? best : null; };
   const write = {
@@ -551,7 +552,14 @@ export function createCoach(d) {
     },
     heard(n) {
       if (!this.on || n.legato || drone.fake(n)) return;
-      this.notes.push({ t: n.t, midi: n.midi, key: keyFor(n.midi) });
+      // WRITE_ONLY_OUD (2026-12-07, the owner: "any sound, even different than oud, it plays"): a voice glides inside the
+      // pick (pitch spread 0.3-5 semitones; a pluck holds within 0.05, an octave-split pluck reads about 12), and a sound far
+      // from every oud note has no key: neither is written. Weak notes (LIVE_STEADY, KNOCK_*) never reach here. Measured:
+      // voices HALVED, not gone (made talk 7 -> 4 written; 0 of 54 made plucks and 7 of his 142 notes dropped): a spoken
+      // consonant can click and hold a pitch like a string.
+      const key = keyFor(n.midi);
+      if (WRITE_ONLY_OUD && (!key || (n.spread >= 0.3 && n.spread < 5))) return;
+      this.notes.push({ t: n.t, midi: n.midi, key });
       this.draw();
     },
     play() {
