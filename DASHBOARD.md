@@ -5,6 +5,7 @@ One page to follow the team. Agents update it after every step, and remove what 
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
 ## Tonight (2026-12-02)
+- .146 the tuner on one screen (button in the card, strings as six tiles) (first builder, not pushed)
 - .145 Notes by ear (one note, then two, three; the maqam named, drone on) + the path's practice card on Today and Practice (first builder, not pushed)
 - **The welcome asks how you learn** (build .144, waiting for the lead): the first screen asks By ear or By notes; the
   top bars have no Home button; the upload's number sits small in the middle of the rosette.

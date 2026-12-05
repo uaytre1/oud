@@ -83,3 +83,51 @@
 .tu-strings button.ok, .tu-strings button.off { background: transparent; border: 0; }
 .tu-strings button.lock { box-shadow: inset 3px 0 0 var(--gold); }
 .tu-strings button.lock small::after { content: none; }
+
+/* ---- TUNER_ONE (.146, the owner: the tuner on one phone screen, "design it like an iPhone app", never cramped) ---- */
+html #tunerView .tu-wrap { padding-top: 12px; padding-bottom: calc(92px + env(safe-area-inset-bottom)); }
+#tunerView .tuner { padding: 14px 16px 16px; margin-bottom: 14px; border-radius: 24px; }
+#tunerView .tu-gauge { max-width: 300px; }
+#tunerView .tu-cents { font-size: 46px; min-height: 50px; margin-top: 8px; }
+#tunerView .tu-hint { font-size: 17px; }
+html #tunerView .tu-act { position: static; margin: 14px 0 0; padding: 0; background: none; }
+html #tunerView .tu-act .btn { width: 100%; min-height: 54px; padding-block: 12px; font-size: 19px; }
+/* the strings: six wood tiles, 6 5 4 on top, 3 2 1 below; the string runs along each tile's foot */
+#tunerView .tu-strings { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 0; background: none; border-radius: 0; overflow: visible; }
+#tunerView .tu-strings button.tstr { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "tn tok" "ar ar" "lt lt";
+  align-items: center; justify-items: start; row-gap: 0; min-height: 76px; padding: 8px 10px 12px; border-radius: 16px;
+  background: linear-gradient(160deg, #6e4527, #4f2f17); border: 1.5px solid rgba(240, 223, 196, .14); color: #f6e7cf; }
+#tunerView .tu-strings .tn { grid-area: tn; width: auto; text-align: left; font-size: 12px; }
+#tunerView .tu-strings .tok { grid-area: tok; width: 22px; height: 22px; font-size: 12px; }
+#tunerView .tu-strings .ar { grid-area: ar; margin: 0; font-size: 22px; line-height: 1.25; }
+#tunerView .tu-strings i { grid-area: lt; width: auto; font-size: 12px; }
+#tunerView .tu-strings .tline { left: 10px; right: 10px; top: auto; bottom: 6px; }
+#tunerView .tu-strings button.ok { border-color: var(--ok); background: linear-gradient(160deg, #3d5a33, #23381f); }
+#tunerView .tu-strings button.off { border-color: var(--gold); }
+#tunerView .tu-strings button.lock { box-shadow: 0 0 0 2px var(--gold); }
+#tunerView .tu-tip { margin: 10px 4px 0; }
+#tunerView .oud-link { display: block; margin: 2px auto 0; min-height: 44px; font-size: 14px; }
+@media (max-height: 700px) {
+  #tunerView .tu-gauge { max-width: 250px; }
+  #tunerView .tu-note { font-size: 64px; height: 80px; }
+  #tunerView .tu-cents { font-size: 38px; min-height: 42px; margin-top: 4px; }
+  #tunerView .tuner { padding: 10px 14px 14px; margin-bottom: 10px; }
+  #tunerView .tu-string { margin: 2px 0; min-height: 24px; font-size: 18px; }
+  html #tunerView .tu-act { margin-top: 10px; }
+  html #tunerView .tu-act .btn { min-height: 50px; padding-block: 10px; }
+  #tunerView .tu-strings button.tstr { min-height: 66px; padding: 6px 10px 10px; }
+  #tunerView .tu-strings .ar { font-size: 20px; }
+  #tunerView .tu-tip { display: none; }
+  #tunerView .tu-gauge { max-width: 226px; }
+  #tunerView .tu-note { font-size: 56px; height: 68px; }
+  #tunerView .tu-cents { font-size: 32px; min-height: 36px; margin-top: 2px; }
+  #tunerView .tu-string { min-height: 22px; font-size: 17px; }
+  #tunerView .tu-hint { font-size: 16px; min-height: 22px; }
+  #tunerView .tu-strings button.tstr { min-height: 58px; padding: 5px 10px 9px; }
+  #tunerView .tu-strings .ar { font-size: 19px; line-height: 1.15; }
+  #tunerView .oud-link { min-height: 40px; }
+  html #tunerView .tu-wrap { padding-top: 8px; padding-bottom: calc(70px + env(safe-area-inset-bottom)); }
+  #tunerView .tu-strings { gap: 6px; }
+  #tunerView .tu-strings button.tstr { min-height: 54px; }
+  #tunerView .tuner { margin-bottom: 8px; }
+}
