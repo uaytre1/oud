@@ -7,6 +7,20 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-06 [claude] Build 2026-12-06.134 (candidate): REDESIGN_V2 4 of 4: Settings (SETTINGS_V2), Upload (UPLOAD_V1), lesson fixes
+- The owner's picks (lead/OWNER-REDESIGN-PICKS.md): Settings version 2 (simple icons fine there); Upload version 1, no
+  CD-like icon. The lead's fault on .133: the listening ring cut through "Play the big note.".
+- index.html (#settingsView: .set-prof with #setProfSub), js/app.js SETTINGS (the profile line), js/my-songs.js render() (the
+  start screen's hero, title and three steps, the reading screen's turning rosette; the upload icon, no disc; classes
+  .btn.primary/.up-pct/.up-done kept), style.css (SETTINGS_V2, UPLOAD_LOOK + UPLOAD_V1, the hint's room above the ring,
+  the lesson foot's buttons sharing the row and the main one wrapping).
+- Screenshots 390x844 and 375x667: Support/State/review/2026-12-06-v2-settings-upload/before/ (live .130) and after/
+  (settings, upload start, a real upload finished and an upload error; after/lesson-fixes/ for the ring and the foot).
+- Tested: settings_test, a real upload of a 21 s render (reads, saves, the finished screen; no page errors), the error
+  screen with a too-short clip, run_test Slowly player-4 line 1 8/8, practice loop, guided offline, again (one timing fail
+  after the heavy tests, then 3 of 3 PASS), real 13/13, home, small_fixes, offline update, tap_everything on Settings,
+  Upload and Listen (no errors), check_docs. Not on his phone.
+- Next: the owner's look at .131-.134; then the Tuner and the remaining screens in the same style.
 ## 2026-12-06 [claude] Build 2026-12-06.133 (candidate): REDESIGN_V2 3 of 4: the song page (SONG_HERO), the lesson (LESSON_V2), the result (RESULT_V2)
 - The owner's picks (lead/OWNER-REDESIGN-PICKS.md) and the lead's calls: the song page = version 2's top + the Next card +
   the lines listed + the two tiles with the new icons + the scale as a small row; Listen keeps the neck, the note and the

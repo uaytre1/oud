@@ -159,14 +159,21 @@ export function createUpload({ $, el, go, toast, awake, onSaved, NOTES, build = 
   function render() {
     const box = $('#upBody'); if (!box) return; box.innerHTML = '';
     if (!job || job.state === 'error') {
+      // UPLOAD_LOOK (2026-12-06, the owner: "make the design better look good ... it's kind of boring"; the approved
+      // proposal: the three steps in plain words, then the gold button): a mother-of-pearl disc on the rosette, the steps
+      box.append(el('div', 'up-hero', '<span class="up-disc" aria-hidden="true"><svg class="dic" viewBox="0 0 32 32" aria-hidden="true"><path class="f" d="M4 22c2.5-4 4-4 6 0s4 4 6 0 4-4 6 0 3.5 3 6 0v6H4z"/><path d="M4 22c2.5-4 4-4 6 0s4 4 6 0 4-4 6 0 3.5 3 6 0"/><path class="c" d="M16 17V4M11 9l5-5 5 5"/></svg></span>'));
+      box.append(el('h1', 'up-title', 'Make a song from a recording'));
       box.append(el('p', 'up-lead', 'Turn an oud recording into a song you can listen to and practise.'));
-      box.append(el('p', 'muted small', 'Pick an audio or video file. The app checks the first 5 minutes on this device.'));
+      box.append(el('ol', 'up-steps', '<li><b>Choose a recording</b><span>An audio or video file of an oud</span></li>' +
+        '<li><b>The app finds the notes</b><span>On this phone, from the first 5 minutes</span></li>' +
+        '<li><b>Listen and practise</b><span>Line by line, like the other songs</span></li>'));
       if (job && job.state === 'error') box.append(el('p', 'up-error', job.error));
-      const b = el('button', 'btn primary wide', 'Choose a recording'); b.type = 'button';
+      const b = el('button', 'btn primary wide up-go', 'Choose a recording'); b.type = 'button';
       b.addEventListener('click', () => $('#upFile').click()); box.append(b);
       return;
     }
     if (job.state === 'work') {
+      box.append(el('div', 'up-spin', '<span class="up-disc" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 18V5.5l10-2v12.5"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg></span>'));   // UPLOAD_LOOK: the rosette turns while it listens
       box.append(el('div', 'up-name', `<bdi>${esc(job.name)}</bdi>`));
       box.append(el('div', 'up-pct', `${Math.min(99, Math.round(job.f * 100))}%`));
       const bar = el('span', 'progress up-bar'); const i = el('i'); i.style.width = `${Math.round(job.f * 100)}%`; bar.append(i); box.append(bar);
