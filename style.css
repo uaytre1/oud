@@ -1715,3 +1715,13 @@ html #home .home-go { min-height: var(--btn-h); border-radius: var(--r-pill); }
 #songView .svp-bar { position: relative; overflow: visible; }
 #songView .svp-bar u { position: absolute; top: -4px; width: 2px; height: 12px; margin-left: -1px; background: var(--gold); border-radius: 1px; text-decoration: none; }
 #songView .svp-loop .mc-link { flex: 1 1 auto; padding: 6px 8px; font-size: 14px; min-width: 0; white-space: nowrap; }
+
+/* ---- TAQSIM_REVIEW: what he played, written out ---- */
+.tq-review { margin: 18px 0 8px; padding: 16px; border-radius: var(--r-card); background: var(--card); border: 1px solid var(--line); text-align: left; }
+.tq-review[hidden] { display: none; }
+.tq-review h2 { font-size: var(--t-card); margin: 0 0 4px; } .tq-rev-stats { color: var(--muted); font-size: var(--t-sub); margin: 0 0 10px; }
+.tq-rev-notes { display: grid; gap: 8px; } .tq-line { display: flex; flex-wrap: wrap; gap: 6px; direction: rtl; }
+.tq-line .wr-chip { min-width: 50px; } .tq-line .wr-chip.tq-in { border-color: var(--ok); } .tq-line .wr-chip.tq-outn { border-color: var(--bad); opacity: .85; }
+.tq-rev-acts { display: flex; gap: 10px; margin-top: 14px; } .tq-rev-acts .btn { flex: 1 1 0; }
+.tq-rev-acts .btn { white-space: nowrap; padding-inline: 12px; font-size: 16px; flex: 1 1 auto; }
+#taqsimView .actions .btn { flex: 1 1 auto; width: 100%; }

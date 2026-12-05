@@ -343,6 +343,40 @@ export function createCoach(d) {
       $('#tqGo').onclick = () => (this.on ? this.stop(true) : this.start());
     },
     tonic() { return tonicPc(this.maq(), this.ver()); },
+    // TAQSIM_REVIEW: his notes as phrases (a new one after a pause over 1.2 s or 8 notes; pauses kept up to 1.5 s), each
+    // [t, key, line, inside]; only notes with a written name (a note between two names is left out, as Write does)
+    phrases() {
+      const out = []; let t = 0, line = 1, inLine = 0, prev = null;
+      for (const n of this.rec || []) {
+        if (!n.key) continue;
+        const gap = prev ? n.t - prev.t : 0;
+        if (out.length && (gap > 1.2 || inLine >= 8)) { line++; inLine = 0; }
+        t += out.length ? Math.min(1.5, gap) : 0; inLine++; prev = n;
+        out.push([+t.toFixed(3), n.key, line, n.in]);
+      }
+      return out;
+    },
+    review() {
+      const box = $('#tqReview'), P = this.phrases(); if (!box) return;
+      box.hidden = P.length < 3; if (box.hidden) return;
+      const go1 = $('#tqGo'); go1.classList.replace('primary', 'second'); go1.textContent = 'Play again';   // one gold button: Save
+      const inn = P.filter((x) => x[3]).length;
+      $('#tqRevStats').textContent = `${P.length} notes in ${P[P.length - 1][2]} ${P[P.length - 1][2] === 1 ? 'phrase' : 'phrases'} · ${Math.round((100 * inn) / P.length)}% inside ${this.ver().name}`;
+      const wrap = $('#tqRevNotes'); wrap.innerHTML = '';
+      let lineEl = null, cur = 0;
+      for (const [, k, l, ins] of P) {
+        if (l !== cur) { cur = l; lineEl = el('div', 'tq-line'); wrap.append(lineEl); }
+        const nn = NOTES[k];
+        lineEl.append(el('span', 'wr-chip ' + (ins ? 'tq-in' : 'tq-outn'), `<bdi class="ar">${nn.ar}</bdi><small>${nn.string ? `S${nn.string}·${nn.finger ? 'F' + nn.finger : 'open'}` : ''}</small>`));
+      }
+      $('#tqRevPlay').onclick = () => {
+        const ac = audioCtx(); ac.resume(); stopAll(); const t0 = ac.currentTime + 0.1;
+        P.forEach(([t, k], i) => playNote(NOTES[k].midi, t0 + t, Math.min(1.2, Math.max(0.3, (P[i + 1] ? P[i + 1][0] : t + 0.8) - t + 0.2))));
+      };
+      const sv = $('#tqRevSave'); sv.disabled = false; sv.textContent = 'Save as a song';
+      sv.onclick = async () => { sv.disabled = true; const ok = await (d.saveTaqsim ? d.saveTaqsim({ maqam: this.ver().id, notes: P.map(([t, k, l]) => [t, k, l]) }) : false);
+        sv.textContent = ok ? 'Saved in My songs ✓' : 'Save as a song'; sv.disabled = ok; };
+    },
     neck(hit) {
       const sc = this.scale(), tp = this.tonic(), seen = new Set();
       let dots = '';
@@ -367,7 +401,7 @@ export function createCoach(d) {
       catch (_) { toast('Microphone blocked. On iPhone: "aA" → Website Settings → Microphone → Allow.', 4000); return; }
       listener.onFrame = null; listener.onWeak = null;
       listener.onNote = (n) => this.heard(n);
-      this.on = true; this.trail = [];
+      this.on = true; this.trail = []; this.rec = []; $('#tqReview').hidden = true; $('#tqGo').classList.replace('second', 'primary');   // TAQSIM_REVIEW
       if (this.sw.on()) drone.start(this.tonic());
       this.render();
     },
@@ -375,7 +409,7 @@ export function createCoach(d) {
       this.gen++; clearTimeout(this.timer);
       if (this.on) { listener.onNote = null; listener.stop(); }
       this.on = false; drone.stop();
-      if (byUser) this.render();
+      if (byUser) { this.render(); this.review(); }   // TAQSIM_REVIEW
     },
     heard(n) {
       if (!this.on || n.legato || drone.fake(n)) return;
@@ -388,6 +422,7 @@ export function createCoach(d) {
       if (inside) { let near = null, nd = 99; for (const s of sc) if (pcDist(n.midi, s.midi) <= 0.35 && Math.abs(n.midi - s.midi) < nd) { nd = Math.abs(n.midi - s.midi); near = s; } if (near) hit = { key: near.string + ':' + near.midi, in: true }; }
       this.neck(hit);
       this.trail.push({ ar: inside && best ? best.ar : arName(n.midi), in: inside, pc: pcOf(n.midi) });
+      (this.rec ||= []).push({ t: n.t, midi: n.midi, key: keyFor(n.midi), in: inside });   // TAQSIM_REVIEW
       this.drawTrail();
       this.say(inside ? 'Inside the maqam ✓' : 'Outside the maqam', inside ? 'ok' : 'far');
       clearTimeout(this.timer);

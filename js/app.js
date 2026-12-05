@@ -1670,7 +1670,21 @@ const real = {
 const listener = new Listener();
 // ------------------------------------------------------------------ COACHING TOOLS (js/coach.js, 2026-11-27):
 // Call and response, Drone, Your hard notes, Taqsim playground, Tremolo meter
-const coach = createCoach({ dayNote: (k, m) => dayLog((d) => { if (k === 'hint') d.hints++; else d.ear[m] = (d.ear[m] || 0) + 1; }), $, $$, el, store, listener, audioCtx, playNote, stopAll, nameOf, NOTES, SONGS, buildPass, useSong,
+// TAQSIM_REVIEW: a taqsim he played, saved into My songs like an upload (no recording: the app plays it; practised like any song)
+async function saveTaqsim({ maqam, notes }) {
+  if (!notes || notes.length < 3) return false;
+  const maq = SONGS.find((x) => x.id === 'maqamat'), v = maq && maq.versions.find((x) => x.id === maqam);
+  const first = v && v.lines && v.lines[0] && v.lines[0][0], tonic = ((NOTES[first] || {}).name || '').split(' ')[0];
+  const id = 'tq' + Date.now().toString(36), d = new Date(), name = MAQAM_NAME[maqam] || maqam;
+  const song = { id, title: `Taqsim ${name} · ${d.getDate()} ${d.toLocaleDateString('en-GB', { month: 'short' })}`, titleEn: 'My taqsim', artist: '',
+    part: 'Whole taqsim', mine: true, maqam: tonic ? `${name} on ${tonic}` : name, made: dayKey(),
+    versions: [{ id: 'upload', name: 'My taqsim', about: `${notes.length} notes you played in the Taqsim playground.`, media: null,
+      source: 'Played by you in the Taqsim playground: the notes as the app heard them.',
+      passes: [{ id: 'p1', title: 'Whole taqsim', end: +(notes[notes.length - 1][0] + 1.4).toFixed(3), notes }] }] };
+  try { await mySongs.save({ id, song, at: Date.now() }); addSong(song); toast(`Saved in My songs as “${song.title}”.`, 3500); return true; }
+  catch (_) { toast('It could not be saved on this phone.'); return false; }
+}
+const coach = createCoach({ saveTaqsim, dayNote: (k, m) => dayLog((d) => { if (k === 'hint') d.hints++; else d.ear[m] = (d.ear[m] || 0) + 1; }), $, $$, el, store, listener, audioCtx, playNote, stopAll, nameOf, NOTES, SONGS, buildPass, useSong,
   neckSVG, neckX, neckY, NECK, go, toast, setSong, ctx: () => ({ song, version, pass, real, player }) });
 function renderPractice() { renderDailyCard(); renderPathPractice(); $('#hardLabel').textContent = coach.hard.label(); }
 // ---- My songs: make a song from a recording (js/my-songs.js, 2026-11-29)
@@ -2645,7 +2659,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-06.162';
+const BUILD = '2026-12-06.163';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
