@@ -4,7 +4,10 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-06.108 (a CANDIDATE on top of .107: committed, not pushed)
+## Current Build 2026-12-06.109 (a CANDIDATE on top of .108: committed, not pushed)
+- **.109 (no slide note from a knock's ringing, KNOCK_LEGATO)**: a slide note (a new pitch with no pick) is made only within
+  1.5 s after a real pick. Made knocks on two new clips 18 -> 3 notes; real recordings, his takes and Slowly unchanged.
+## Build 2026-12-06.108 (candidate)
 - **.108 (a knock is not a note in live listening, KNOCK_CLICK)**: a pick that is all attack (click rise 50 dB+ and a level
   jump of 21-60 dB) is handed over as WEAK. Made knocks 12 -> 6 notes (new clip); real recordings and Slowly unchanged.
 ## Build 2026-12-06.107 (a CANDIDATE on top of live .106: committed, not pushed)

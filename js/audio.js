@@ -43,6 +43,11 @@ const LEGATO_GLIDE = true;
 // of about 600 real notes (both players, his upload take, his Slowly takes, his plucks) only two first notes after silence.
 // Such a pick is handed over as WEAK: a lesson still takes it when it is the note asked.
 const KNOCK_CLICK = true, KNOCK_RISE = 50, KNOCK_LVL = 21;
+// KNOCK_LEGATO (2026-12-05, KNOCK_CLICK's next form): after a knock the open strings answering come up as a new pitch with no
+// pick, and the slide path (_legato) wrote them (5 of the 6 knock notes KNOCK_CLICK left, 4-13 s after the last real pick).
+// A slide needs a string sounding from a real pick: every real slide note measured came 0.17-0.76 s after one. So a slide
+// note is made only within LEGATO_PICK s after the last picked note.
+const KNOCK_LEGATO = true, LEGATO_PICK = 1.5;
 function unsteady(t, frames) {
   const W0 = 0.03, W1 = 0.17, gl = glide(t - 0.3, t + W1, frames);
   if (gl != null && gl >= STEADY_GLIDE) return true;
@@ -94,7 +99,7 @@ export class Listener {
         this.sink = ac.createGain(); this.sink.gain.value = 0;   // keep the graph pulling, silently
         this.src.connect(this.node); this.node.connect(this.sink); this.sink.connect(ac.destination);
         // every session starts clean: nothing "still ringing" from the last one
-        this.frames = []; this.pending = null; this.lastNote = null;
+        this.frames = []; this.pending = null; this.lastNote = null; this.lastPickT = null;
         this.legRun = 0; this.legSum = 0; this.log = { onsets: [], frames: [] };
         this.node.port.onmessage = (e) => this._msg(e.data);
         this.running = true;
@@ -145,7 +150,7 @@ export class Listener {
     if (this.node) { this.node.onprocessorerror = null; this.node.port.onmessage = null; this.node.port.close(); }
     for (const node of [this.src, this.node, this.sink]) if (node) node.disconnect();
     this.stream = null; this.node = null; this.src = null; this.sink = null;
-    this.pending = null; this.lastNote = null; this.frames = [];
+    this.pending = null; this.lastNote = null; this.lastPickT = null; this.frames = [];
     this.legRun = 0; this.legSum = 0;
   }
 
@@ -251,6 +256,7 @@ export class Listener {
     const spread = q(0.75) - q(0.25);          // how steady the pitch was while measured
     const n = { t: p.t, midi, spread, conf: Math.min(1, p.f.length / 6), legato: false, strength: p.strength, rise: p.rise, lvl };
     this.lastNote = n;
+    this.lastPickT = p.t;
     this.onNote && this.onNote(n);
   }
 
@@ -259,6 +265,7 @@ export class Listener {
     if (this.pending || !this.lastNote || !(fr.f0 > 0) || fr.conf < 0.7) { this.legRun = 0; return; }
     const m = hzToMidi(fr.f0);
     if (fr.t - this.lastNote.t < 0.12) return;
+    if (KNOCK_LEGATO && !(this.lastPickT != null && fr.t - this.lastPickT <= LEGATO_PICK)) { this.legRun = 0; this.legSum = 0; return; }   // no real pick sounding (see KNOCK_LEGATO)
     if (this.legRun && Math.abs(m - this.legSum / this.legRun) > 0.5) { this.legRun = 0; this.legSum = 0; }
     if (Math.abs(m - this.lastNote.midi) > 0.7 && Math.abs(m - this.lastNote.midi) < 7.5) {
       this.legRun = (this.legRun || 0) + 1; this.legSum = (this.legSum || 0) + m;

@@ -5,6 +5,8 @@ One page to follow the team. Agents update it after every step, and remove what 
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
 ## Tonight (2026-12-02)
+- **Knocking makes almost no notes now** (build .109, waiting for the lead): after a knock the open strings ring on; the app
+  no longer turns that ringing into a note. Made knocks on two new clips: 18 notes -> 3. Your takes and the lesson tests the same.
 - **Knocking on the oud or the table makes fewer notes while you practise** (build .108, waiting for the lead): a knock is
   all attack and almost no string; the app now treats it as a maybe-note (it counts only if it is the note you were asked).
   Made knocks: 12 notes -> 6. Your takes and the players' recordings heard the same; the lesson tests pass. Not on your phone.

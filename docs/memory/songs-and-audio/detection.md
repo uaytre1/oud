@@ -47,6 +47,14 @@ Numbers here were measured; each says when and on what. Change the code and this
   noise: the rule fired once, at Player 2's first note); his 4 Slowly takes: the rule never fires. Slowly 40/40, 26/26, 63/63
   in three runs. Not tried on his phone, not with his own knocks.
 
+## Slide notes after a knock, KNOCK_LEGATO (2026-12-05, build .109)
+- What KNOCK_CLICK left: 5 of the 6 knock notes (seed 6) were SLIDE notes (`_legato`: a new pitch with no pick): the open
+  strings answering the knock came up 4-13 s after the last real pick. Every real slide note measured (plucks, soft plucks,
+  Player 2, his upload) came 0.17-0.76 s after a real pick.
+- Rule in `_legato`: a slide note only within 1.5 s after the last picked note (`lastPickT`). Two new made clips (seeds 8, 9):
+  knock notes 18 -> 3; seed 7 (no slide notes left there) unchanged; plucks, soft, ring unchanged; Player 1, Player 2, his
+  upload within the replay's noise; his 4 Slowly takes: accepted real strokes 19 = 19; Slowly 40/40, 26/26, 63/63 in three runs.
+
 ## Quarter tones (2026-11-22)
 - Players measured from videos put مي half-flat at 51.3 (MIDI), about 20 cents under the exact quarter tone.
 - The owner's take put it at 51.5–51.7 (the textbook spot) once he found it, and at 52.2 (natural Mi) before.

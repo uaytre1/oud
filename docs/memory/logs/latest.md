@@ -7,6 +7,14 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-06 [claude] Build 2026-12-06.109 (candidate): KNOCK_LEGATO, no slide note from a knock's ringing (wish B8)
+- js/audio.js, the Listener section only (switch KNOCK_LEGATO in `_legato`): a slide note (a new pitch with no pick) is made
+  only within 1.5 s after the last picked note; after a knock the open strings answering came up as slide notes 4-13 s
+  after any real pick (every real slide note: 0.17-0.76 s). Numbers: detection.md "Slide notes after a knock".
+- Tested: form 1's held-out seed 7 could not judge it (no knock note left there for .108 either: said plainly in marks.md);
+  form 2 on two new clips (seeds 8, 9): knock notes 18 -> 3; plucks / soft / ring unchanged; real recordings within noise;
+  his Slowly takes unchanged; Slowly 3 runs 40/40, 26/26, 63/63; offline update, practice loop, check_docs PASS.
+
 ## 2026-12-05 [claude] Build 2026-12-06.108 (candidate): KNOCK_CLICK, a knock is not a note in live listening (wish B8)
 - The owner: "my sound, or even hitting in the table or in the oud make it sound". js/audio.js, the Listener section only
   (switch KNOCK_CLICK in `_finishPending`; the worklet untouched): a pick with a click rise of 50 dB or more and a level jump
