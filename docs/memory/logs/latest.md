@@ -7,6 +7,23 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-06 [claude] Build 2026-12-06.136 (candidate): TWO PATHS 1 of 3, the choice and the by-ear Today plan (LEARN_MODE)
+- The owner's feature (lead/OWNER-TWO-PATHS.md): by ear (سماعي) or by notes, both training the maqams daily. The first
+  builder owns it (lead's ruling); sections claimed in lead/WHO-DOES-WHAT.md.
+- NEW js/learn-mode.js: the choice (store 'learnMode'), maqamOf(song), maqamOfDay (the song's maqam until learned, then the
+  basic four Ajam, Nahawand, Rast, Bayati, then all eight), planWithMode (adds the maqam steps; by ear turns the song's line
+  steps into Hear line N / Find line N by ear / Play it with the song). js/app.js: planForGoal passes planLesson's steps
+  through planWithMode (one line); HOME the choice card #lmChoose; SETTINGS the How you learn row #setLearn; index.html,
+  style.css (LEARN_MODE), sw.js (+ js/learn-mode.js). By ear in Slowly now hides the names, string and finger from the
+  start, not only while playing (the owner: never the answer first).
+- New tools/lab/learn_mode_test.cjs (the choice, both plans at both sizes, Settings, the by-ear steps open the maqam in Listen
+  and the maqam and the song in Slowly with By ear on).
+- Screenshots 390x844 and 375x667: Support/State/review/2026-12-06-two-paths-1/before/ (.135) and after/.
+- Tested: learn_mode_test 15/15, feature_test (its By ear checks PASS; its two older wrong-notes checks fail as on .117),
+  guided offline, practice loop, run_test Slowly 8/8, home, settings, path, small_fixes, offline update, check_docs.
+  Not on his phone.
+- Next: .137 the by-ear helper (a Hint button: the maqam's notes, the first note, hear it slower) and the maqam training's
+  look; then .138 the daily maqam drill for both paths.
 ## 2026-12-06 [claude] Build 2026-12-06.135 (candidate): OWNER_FIXES, the owner's eight fixes on .131-.134
 - His words whole at the end of lead/OWNER-REDESIGN-PICKS.md. "The pegs design" read as the step switch ("pills"): the neck's
   drawing never changed between live .130 and .134 (git diff), the switch did (.133's pills); it is back as on .130.

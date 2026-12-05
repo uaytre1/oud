@@ -18,6 +18,7 @@ import { joinedAfter, notesForSection, planLesson, practiceSpeeds } from './less
 import { registerOffline, activateUpdate } from './offline.js';
 import { loadNoteCues, noteCue } from './note-cues.js';
 import { withoutRemoved, openEditor } from './note-edit.js';
+import { planWithMode } from './learn-mode.js';
 import { weekStats, renderProgress } from './today-progress.js';
 
 // Screens: home (songs) → song (its lines, a path) → lesson (one line: Listen → Slowly → In time).
@@ -269,6 +270,8 @@ function renderHome() {
   items.forEach((_, k) => dots.append(el('i', k < index || !current ? 'done' : k === index ? 'on' : '')));
   $('#goPath').textContent = !current ? 'Look at today’s lesson' : g ? 'Continue today’s lesson' : 'Start today’s lesson';
   $('#home .today-hero').classList.toggle('finished', !current);
+  // LEARN_MODE: the choice, until he picks
+  $('#lmChoose').hidden = Boolean(store.get('learnMode', null));
   // TODAY_PATH: the steps as a path (done, now, still to come); the main button sits in the current step
   const hrs = new Date().getHours();
   $('#homeWhen').textContent = new Date().toLocaleDateString('en-GB', { weekday: 'long' }) + (hrs < 12 ? ' morning' : hrs < 18 ? ' afternoon' : ' evening');
@@ -297,6 +300,14 @@ function renderHome() {
   const st = Math.max(0, Math.min(STAGES.length - 1, store.get('path.stage', 0)));
   $('#homePathSub').textContent = `Stage ${st + 1} of ${STAGES.length} · ${STAGES[st].title}`;
 }
+// LEARN_MODE: picking a way to learn (Today's card and Settings); today's plan is made again for it
+function setLearnMode(m) {
+  store.set('learnMode', m); store.set('guidedLesson', null);
+  toast(m === 'ear' ? 'By ear: hear it, then find it on your oud.' : 'By notes: each note with its string and finger.');
+  if (!$('#home').hidden) renderHome();
+  if (!$('#settingsView').hidden) renderSettings();
+}
+document.querySelectorAll('#lmChoose .lm-opt, #setLearn button').forEach((b) => b.addEventListener('click', () => setLearnMode(b.dataset.m)));
 // ---- bottom bar (design D, 2026-11-27): Today · Songs · Practice · Tune, icon and label, on the four main screens
 const TAB_OF = { home: 'home', songsView: 'songs', practiceView: 'practice', tunerView: 'tuner' };
 function showTabs(name) {
@@ -393,10 +404,12 @@ function planForGoal() {
   const warmVersion = hasPractised ? 'fingers' : 'open-strings';
   const weak = coach.hard.build();
   const evidence = store.get('lessonEvidence', {});
-  return planLesson({ song: target.id, version: ver.id, pass: part.id, lines: linesOf(part.notes).length,
+  // LEARN_MODE (js/learn-mode.js, the first builder): the maqam of the day for both paths; by ear, hear-then-find steps
+  return planWithMode(planLesson({ song: target.id, version: ver.id, pass: part.id, lines: linesOf(part.notes).length,
     get: i => ({ ...prog.get(i, target, part), recent: evidence[[target.id, ver.id, part.id, i].join('/')] }), hasPractised,
     warmup: { song: 'warmups', version: warmVersion, pass: warmVersion },
-    hard: weak ? { song: weak.id, version: 'hard', pass: 'hard' } : null });
+    hard: weak ? { song: weak.id, version: 'hard', pass: 'hard' } : null }),
+    { mode: store.get('learnMode', null), song: target, learned: (m) => prog.done(1, SONGS.find((x) => x.id === 'maqamat'), { id: m }) });
 }
 function renderDailyCard() {
   $('#goDaily').innerHTML = '<span><b>Today’s lesson</b><small>About 10 minutes, step by step, ending on your song</small></span><span class="go">Open</span>';
@@ -2206,6 +2219,7 @@ function renderSettings() {
     $('#setLowT').textContent = is5 ? 'Lowest string' : 'Low strings';
     $('#setLowSub').textContent = is5 ? 'String 5' : 'Strings 6 and 5';
     $('#setLowVal').textContent = is5 ? s5.ar : `${s6.ar} · ${s5.ar}`; }
+  document.querySelectorAll('#setLearn button').forEach((b) => b.classList.toggle('on', b.dataset.m === store.get('learnMode', null)));   // LEARN_MODE
   $('#setProfSub').textContent = `${courses()} strings · low ` + ($('#setLowVal').textContent);   // SETTINGS_V2: the profile line
   $('#s5Hint').textContent = is5 ? 'On a 5-string oud this is your lowest string: the قرار of the rhythms.' : 'The tuner and the exercises follow this.';
   $('#setRepeat').checked = repeat.on(); $('#setMain').checked = mainOnly; $('#setClick').checked = store.get('pace.click', true);
@@ -2253,7 +2267,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-06.135';
+const BUILD = '2026-12-06.136';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

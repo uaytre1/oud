@@ -28,6 +28,14 @@
          opens with the main button (the same #goPath); then your song with a ring, and your learning path -->
     <h1 class="home-title v2-title">Today’s lesson</h1>
     <p class="home-sub" id="homeLessonGoal"></p>
+    <!-- LEARN_MODE (the owner: "The person at first chooses what he wants, either by hearing or either by note learning"):
+         shown until he picks; Settings can change it -->
+    <section class="lm-choose" id="lmChoose" hidden>
+      <h2>How do you want to learn?</h2>
+      <button class="lm-opt" id="lmEar" type="button" data-m="ear"><b>By ear <bdi class="ar">سماعي</bdi></b><small>Hear a phrase, then find it on your oud. Hints when you are stuck.</small></button>
+      <button class="lm-opt" id="lmNotes" type="button" data-m="notes"><b>By notes</b><small>See each note with its string and finger, learn it and play it.</small></button>
+      <p class="lm-both">Both train the maqams a little every day. You can change this in Settings.</p>
+    </section>
     <ol class="home-path" id="homeSteps"></ol>
     <div class="hero today-hero sr-only" aria-hidden="true">
       <div class="home-next"><span id="homeLessonProgress" class="hero-progress"></span><strong id="homeLessonNext"></strong><span id="homeLessonThen" class="home-then"></span></div>
@@ -334,6 +342,9 @@
       </details>
       <button class="srow" id="setRecordOud" type="button"><span class="sc-ic" aria-hidden="true"><svg class="pt-ico" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></span><span class="b"><b>Record my oud</b><small>So the app plays with your oud’s own sound</small></span><i class="chev" aria-hidden="true">›</i></button>
     </div>
+    <div class="label sc-label">How you learn</div>
+    <div class="sc-rows"><div class="srow"><span class="b"><b>Learn</b><small>By ear: hear it, then find it. By notes: see each note.</small></span>
+      <div class="seg" id="setLearn"><button data-m="ear" type="button">By ear</button><button data-m="notes" type="button">By notes</button></div></div></div>
     <div class="label sc-label">Practice</div>
     <div class="sc-rows">
       <label class="srow"><span class="sc-ic" aria-hidden="true"><svg class="pt-ico" viewBox="0 0 24 24"><path d="M17 2.5l3 3-3 3"/><path d="M4 11V9.5a4 4 0 0 1 4-4h12"/><path d="M7 21.5l-3-3 3-3"/><path d="M20 13v1.5a4 4 0 0 1-4 4H4"/></svg></span><span class="b"><b>Repeat until right</b><small>A take that isn’t right yet starts again by itself</small></span>

@@ -5,6 +5,8 @@ One page to follow the team. Agents update it after every step, and remove what 
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
 ## Tonight (2026-12-02)
+- **Learn by ear or by notes** (build .136, waiting for the lead): Today asks how you want to learn; by ear, you hear
+  each maqam and line and find it on your oud; both ways practise a maqam every day.
 - **Your fixes on the redesign** (build .135, waiting for the lead): a light cream button, cream instead of gold, the
   normal font for titles, smaller song cards, the circles and "Play the big note" gone, the switch as before.
 - **Settings and Upload redone** (build .134, waiting for the lead): Settings starts with your oud; Upload shows the three

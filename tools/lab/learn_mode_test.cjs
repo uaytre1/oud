@@ -1,0 +1,61 @@
+// TWO PATHS (LEARN_MODE, js/learn-mode.js, 2026-12-06): the choice on Today until he picks; Settings changes it; each path's
+// Today steps; the by-ear steps open the maqam and the song in the right step, the By ear mode on (names hidden).
+// usage: PWMOD=<playwright> node tools/lab/learn_mode_test.cjs <port> <shots dir>
+const pw = require(process.env.PWMOD); const [port, out] = process.argv.slice(2); const base = `http://localhost:${port}/`;
+(async () => {
+  const b = await pw.chromium.launch(), errs = [], res = [];
+  const ok = (n, c, i = '') => res.push(`${c ? 'PASS' : 'FAIL'} ${n}${i ? ' · ' + i : ''}`);
+  const page = async (seed, w = 390, h = 844) => {
+    const c = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2 });
+    await c.addInitScript((s) => { if (sessionStorage.getItem('seeded')) return; sessionStorage.setItem('seeded', '1'); for (const [k, v] of Object.entries(s)) localStorage.setItem('oudcoach.' + k, JSON.stringify(v)); }, seed);
+    const p = await c.newPage(); p.on('pageerror', (e) => errs.push(String(e))); return { c, p };
+  };
+  const steps = (p) => p.evaluate(() => [...document.querySelectorAll('#homeSteps li b')].map((x) => x.textContent));
+  // 1. first visit: the choice shows; picking "By ear" hides it and makes the by-ear plan
+  for (const [w, h] of [[390, 844], [375, 667]]) {
+    let { c, p } = await page({ introSeen: true, song: 'hob-eih', lessonGoal: 'hob-eih' }, w, h);
+    await p.goto(base + '#/'); await p.waitForTimeout(800);
+    ok(`${w}: first visit shows the choice`, await p.isVisible('#lmChoose'));
+    await p.screenshot({ path: `${out}/${w}x${h}-today-choose.png` });
+    const before = await steps(p);
+    await p.click('#lmEar'); await p.waitForTimeout(500);
+    const ear = await steps(p);
+    ok(`${w}: the choice goes once picked`, !(await p.isVisible('#lmChoose')));
+    ok(`${w}: by ear: the maqam first, then hear and find the line`, ear.some((t) => /Hear the maqam: Bayati/.test(t)) && ear.some((t) => /Find Bayati by ear/.test(t)) && ear.some((t) => /Hear line \d/.test(t)) && ear.some((t) => /Find line \d+ by ear/.test(t)), ear.join(' | '));
+    ok(`${w}: by ear has no note-by-note Slowly step`, !ear.some((t) => /Play it slowly/.test(t)), before.join(' | '));
+    await p.screenshot({ path: `${out}/${w}x${h}-today-by-ear.png`, fullPage: true });
+    await c.close();
+  }
+  // 2. by notes: the maqam of the day, then the song as before
+  let { c, p } = await page({ introSeen: true, song: 'hob-eih', lessonGoal: 'hob-eih', learnMode: 'notes' });
+  await p.goto(base + '#/'); await p.waitForTimeout(800);
+  const notes = await steps(p);
+  ok('by notes: the maqam of the day, then the song steps', /Maqam of the day: Bayati/.test(notes.join('|')) && notes.some((t) => /Play it slowly|Hear the line/.test(t)), notes.join(' | '));
+  await p.screenshot({ path: `${out}/390x844-today-by-notes.png`, fullPage: true });
+  // 3. Settings changes it
+  await p.goto(base + '#/settings'); await p.waitForTimeout(500);
+  ok('Settings shows By notes chosen', await p.evaluate(() => document.querySelector('#setLearn button[data-m="notes"]').classList.contains('on')));
+  await p.click('#setLearn button[data-m="ear"]'); await p.waitForTimeout(300);
+  ok('Settings switches to By ear', await p.evaluate(() => JSON.parse(localStorage.getItem('oudcoach.learnMode')) === 'ear'));
+  await p.screenshot({ path: `${out}/390x844-settings-learn.png` });
+  await c.close();
+  // 4. by ear, the steps open the right screens: the maqam's Listen, then By ear in Slowly (names hidden)
+  ({ c, p } = await page({ introSeen: true, song: 'hob-eih', lessonGoal: 'hob-eih', learnMode: 'ear' }));
+  await p.goto(base + '#/'); await p.waitForTimeout(800);
+  const items = await p.evaluate(() => [...document.querySelectorAll('#homeSteps li b')].map((x) => x.textContent));
+  await p.click('#goPath'); await p.waitForTimeout(600); await p.click('#dailyStart'); await p.waitForTimeout(900);   // the lesson starts (step 1)
+  const openStep = async (k) => {   // jump the guided lesson to step k and open it the way "Continue" does
+    await p.evaluate((k) => { const s = JSON.parse(localStorage.getItem('oudcoach.guidedLesson')); s.index = k; localStorage.setItem('oudcoach.guidedLesson', JSON.stringify(s)); }, k);
+    await p.goto(base + '#/daily'); await p.waitForTimeout(500); await p.click('#dailyStart'); await p.waitForTimeout(1000);
+    return p.evaluate(() => [location.hash, document.querySelector('#lsTitle')?.textContent || '', document.querySelector('#lesson').classList.contains('byear')]);
+  };
+  const k1 = items.findIndex((t) => /Hear the maqam/.test(t)), k2 = items.findIndex((t) => /Find Bayati by ear/.test(t)), k3 = items.findIndex((t) => /Find line/.test(t));
+  const s1 = await openStep(k1); ok('the maqam step opens the maqam in Listen', /#\/lesson\/1\/listen/.test(s1[0]), JSON.stringify(s1));
+  const s2 = await openStep(k2); ok('the maqam by ear opens Slowly with By ear on', /#\/lesson\/1\/slow/.test(s2[0]) && s2[2], JSON.stringify(s2));
+  await p.screenshot({ path: `${out}/390x844-maqam-by-ear.png` });
+  const s3 = await openStep(k3); ok('the song by ear opens Slowly with By ear on', /\/slow/.test(s3[0]) && s3[2], JSON.stringify(s3));
+  await p.screenshot({ path: `${out}/390x844-song-by-ear.png` });
+  await c.close();
+  ok('no page errors', !errs.length, errs.join(' | ').slice(0, 300));
+  await b.close(); console.log(res.join('\n')); console.log(res.every((r) => r.startsWith('PASS')) ? 'ALL PASS' : 'SOME FAIL');
+})();

@@ -4,7 +4,13 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-06.135 (a CANDIDATE on top of .134: committed, not pushed)
+## Current Build 2026-12-06.136 (a CANDIDATE on top of .135: committed, not pushed)
+- **.136 (TWO PATHS 1: the choice and the by-ear Today plan, LEARN_MODE)**: the owner: learn by ear (سماعي) or by notes. On
+  a first visit Today asks "How do you want to learn?" (Settings changes it). Both plans train the maqam of the day (the
+  song's own maqam first, then the basic four). By ear: hear the maqam, find it by ear, hear the line, find the line by ear
+  (names hidden from the start; a note shows itself after three tries), then play it with the song. By notes: the maqam's
+  notes, then the song's steps as before.
+## Build 2026-12-06.135 (live)
 - **.135 (the owner's fixes on .131-.134, OWNER_FIXES)**: the main button a light cream with only a hint of gold and dark
   text; the accent a creamy gold (chips, the current chip, labels, rings); titles in the normal font (Arabic keeps Amiri);
   smaller song cards and make-a-song card; plain numbers for Upload's steps; no circle around the next line's number or
