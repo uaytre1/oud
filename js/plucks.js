@@ -176,7 +176,14 @@ const TREM_SMOOTH = true, CUT_TREM = 0.060, TREM_FAST = 0.3;
 // new stroke cuts the earlier sound of its own direction in 15 ms (CUT_T; TREM_SMOOTH no longer for them) and dips the
 // last sound of the other direction DAMP_DB over the DAMP_T before it, which then rings on under the new stroke. Plain
 // notes are untouched. The Ear's rating of 21.5-27 s against the recording 46.6 -> 51.8; the swing 3.7 -> 6.0 dB (12 dB: closer to the real treble than 20).
-const TREM_DAMP = true, DAMP_DB = 12, DAMP_T = 0.010;
+// TREM_RING_SOFT (2026-12-05, the owner on the honest .92 Arabic pair: "fast tremelos sound bad ... it doenst sound smooth",
+// and OWNER-ON-TREMOLOS.md: "if a string is hit, it keeps ringing until the same string is hit again ... smoothly, really smoothly"):
+// TREM_DAMP's 12 dB / 10 ms pre-stroke dip + 10 ms skip was set when TREM_FLOW still held extra 30-40 ms pre-contact strokes;
+// once FLOW_STRICT (.103) plays only the player's real ~12/s strokes, 12 dB pinches the ringing course between strokes.
+// With TREM_RING_SOFT = true: 6 dB over 15 ms and 8 ms skip, so the other string rings smoothly under each stroke without
+// washing out the pulse. TREM_RING_SOFT = false: identical to .103 (5b8eb70).
+const TREM_RING_SOFT = true;
+const TREM_DAMP = true, DAMP_DB = TREM_RING_SOFT ? 6 : 12, DAMP_T = TREM_RING_SOFT ? 0.015 : 0.010;
 // FLOW_LEVEL (2026-12-05, the owner on the Arabic-text video's tremolo: "its bad"): the strokes of a 'flow' span carry their
 // loudness relative to the passage's FIRST stroke, and were scaled by its first written note's gain: on that video the
 // passage played 8-11 dB under its own written notes (rendered as Listen plays, the recording's level against the render's,
@@ -201,7 +208,7 @@ const FINGER_LIFT = true, LIFT_DB = 12, LIFT_T = 0.060;
 // not sound like a machine gun") was off since the ringing rule (STD_RING). Now a tremolo stroke that repeats the same note
 // on the same course within QUICK (0.12 s) starts SOFT_SKIP into its take, at the take's own level. Rated as Listen plays at
 // the video's pitch: the clip 70.2 -> 70.7, the passage 21.5-27 s 55.0 -> 56.6.
-const TREM_SOFT = true, SOFT_SKIP = 0.010;
+const TREM_SOFT = true, SOFT_SKIP = TREM_RING_SOFT ? 0.008 : 0.010;
 function dropDoubles(notes) {
   if (!OCT_DOUBLE) return notes;
   const pc = (m) => (((Math.round(m * 2) / 2) % 12) + 12) % 12, main = notes.filter((n) => !n.grace);
@@ -411,4 +418,4 @@ export async function renderPlucks(notes, speed = 1, { dry = false, limit = true
   return oc.startRendering();
 }
 // the player's switches and knobs, for the upload's log (js/my-songs.js)
-export const SWITCHES = { QUICK, QUICK_GAIN, QUICK_SKIP, QUICK_IN, DIP, DIP_T, UNDER_T, MOVE_DRY, EARLY_DRY, PAIR_AGAIN, HIT_T, MOVE_T, EARLY, TAKE_BY_TIME, STD_RING, ALT_GAP, DIP_TO, DIP_IN, LOW_RING, CUT_T, TREM_PLAY, SOUND_C2, TREM_SMOOTH, TREM_DAMP, DAMP_DB, DAMP_T, FLOW_LEVEL, OCT_DOUBLE, FINGER_LIFT, LIFT_DB, LIFT_T, TREM_SOFT, SOFT_SKIP, COURSE_MOVE, MOVE_FAST };
+export const SWITCHES = { QUICK, QUICK_GAIN, QUICK_SKIP, QUICK_IN, DIP, DIP_T, UNDER_T, MOVE_DRY, EARLY_DRY, PAIR_AGAIN, HIT_T, MOVE_T, EARLY, TAKE_BY_TIME, STD_RING, ALT_GAP, DIP_TO, DIP_IN, LOW_RING, CUT_T, TREM_PLAY, SOUND_C2, TREM_SMOOTH, TREM_DAMP, TREM_RING_SOFT, DAMP_DB, DAMP_T, FLOW_LEVEL, OCT_DOUBLE, FINGER_LIFT, LIFT_DB, LIFT_T, TREM_SOFT, SOFT_SKIP, COURSE_MOVE, MOVE_FAST };

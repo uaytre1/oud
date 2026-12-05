@@ -7,6 +7,24 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-05 [antigravity] Build 2026-12-06.106 (candidate; first committed as .104 db6e977 on .103, renumbered onto live .105 by the first builder): TREM_RING_SOFT, smoother tremolo ring on top of FLOW_STRICT (wish A1)
+- The owner on the honest .92 Arabic pair: "fast tremelos sound bad ... it doenst sound smooth" (and his ringing rule:
+  "if a string is hit, it keeps ringing until the same string is hit again ... smoothly, really smoothly"). After .103
+  (`FLOW_STRICT`) removed the extra 30-40 ms pre-contact strokes, `TREM_DAMP`'s 12 dB / 10 ms pre-stroke dip + 10 ms
+  `SOFT_SKIP` still pinched the ringing course between the real ~12/s strokes (heard in blind A/B Y).
+- `js/plucks.js` (one switch `TREM_RING_SOFT = true`, touching only `DAMP_DB`, `DAMP_T`, `SOFT_SKIP`, and `SWITCHES`):
+  `DAMP_DB` 12 -> 6 dB, `DAMP_T` 10 -> 15 ms, `SOFT_SKIP` 10 -> 8 ms (`TREM_RING_SOFT = false` is identical to .103).
+- Measured (as Listen plays, at each recording's own pitch, stacked on .103 `5b8eb70`; .104 and .105 changed only the analyzer):
+  - Arabic 11-27 s: `69.3 = 69.3` (rhythm `71.8 -> 72.2`, melody `67.6 -> 67.4`, loudness `68.5 -> 68.2`); 14-17 s `64.2 = 64.2`;
+    fast tremolo 22.7-26.5 s `40.8 = 40.8` (loudness `67.7 -> 68.0`, melody `54.7 -> 54.5`).
+  - Player 1 (real Ear ways, 2-42 s): `74.0 = 74.0` (stress all-spans-own: `73.6 = 73.6`, melody `55.9 -> 56.1`).
+  - His take (real Ear ways, 2-24 s): `74.1 = 74.1` (all 6 spans played as written; `TREM_RING_SOFT` touches tremolo strokes only).
+  - Played stroke list (`tremoloNotes`), tremolo score (`88.22`), closeness (`74.8`), and flow cover (pauses `0`, sure cover `93`):
+    identical to .103 by construction.
+- Direct ear check (-20 LUFS 11-27 s renders): fast tremolo sounds warmer and smoother than .103 without washing out.
+- Tested: syntax check on `js/plucks.js`, `tools/check_docs.py`, `git diff --check`, `tools/lab/offline_update_test.cjs`,
+  `tools/lab/practice_loop_test.cjs`, `tools/lab/trem_ui_test.cjs` all PASS. Not tested on a real iPhone.
+- Next: second 6 (`fa` buried under open `sol`, `6.46 s la` level) remains with the analyzer note/level work.
 ## 2026-12-05 [claude] Build 2026-12-06.105 (candidate): MISS2_OPEN, an open string's sympathy is not a note (wish A5)
 - MISS2_ECHO's form 2. No finger lifts an open string: after a stroke it rings and answers other strokes for 1-2 s.
   js/upload-analyze.js (switch MISS2_OPEN, MISS2's block): its own name is also refused when it is an open-string key

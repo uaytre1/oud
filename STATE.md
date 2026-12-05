@@ -4,7 +4,10 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-06.105 (a CANDIDATE on top of .104: committed, not pushed)
+## Current Build 2026-12-06.106 (a CANDIDATE on top of live .105: committed, not pushed)
+- **.106 (smoother tremolo ring, TREM_RING_SOFT, by Antigravity)**: once .103 removed extra 30-40 ms hits, TREM_DAMP's
+  12 dB / 10 ms dip pinched the ringing string between real ~12/s strokes; now 6 dB / 15 ms and 8 ms skip, warmer by ear, ratings held.
+## Build 2026-12-06.105 (live)
 - **.105 (an open string's sympathy is not a note, MISS2_OPEN)**: MISS2 also refuses an open-string key struck in the 2 s
   before (it rings and answers). Player 1 added 12 -> 11, Player 2 3 -> 2, right equal to the build below.
 ## Build 2026-12-06.104 (candidate)

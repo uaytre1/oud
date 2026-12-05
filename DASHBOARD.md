@@ -5,6 +5,8 @@ One page to follow the team. Agents update it after every step, and remove what 
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
 ## Tonight (2026-12-02)
+- **Fast tremolos ring smoothly instead of sounding pinched** (build .106, waiting for the lead): the ringing string of the
+  course is dipped gently (6 dB over 15 ms instead of 12 dB over 10 ms) so strokes roll smoothly together; not on phone.
 - **An open string ringing on is not a new note** (build .105, waiting for the lead): open strings keep ringing after a
   stroke; the app no longer writes them again from that ringing. One made-up note fewer on each charted recording.
 - **Fewer made-up notes from echoes** (build .104, waiting for the lead): the app no longer adds a note where a string struck
