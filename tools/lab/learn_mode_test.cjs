@@ -123,11 +123,11 @@ const pw = require(process.env.PWMOD); const [port, out] = process.argv.slice(2)
     if (mode === 'ear') {
       const ec = await p.evaluate(() => [location.hash, document.querySelector('#ecCount').textContent, document.querySelector('#echoView .bar-title').textContent, document.querySelectorAll('#ecBeads .ec-bead').length, document.querySelector('#ecMsg').textContent, document.querySelector('#ecDrone').textContent]);
       ok(`ear ${w}: "Notes by ear" opens on the maqam's notes, ONE note first, the maqam named, the drone on`, ec[0] === '#/echo' && /Phrase 1 of 21/.test(ec[1]) && ec[2] === 'Notes by ear' && ec[3] === 1 && /From maqam Bayati/.test(ec[4]) && /on/.test(ec[5]), JSON.stringify(ec));
+      await p.screenshot({ path: `${out}/${w}x${h}-notes-by-ear.png` });
       await p.click('#ecSkip'); await p.waitForTimeout(200); for (let k = 0; k < 7; k++) { await p.click('#ecSkip'); await p.waitForTimeout(80); }
       ok(`ear ${w}: after the single notes, two notes`, await p.evaluate(() => document.querySelectorAll('#ecBeads .ec-bead').length === 2));
       await p.goto(base + '#/practice'); await p.waitForTimeout(400); await p.click('#goEcho').catch(() => {}); await p.waitForTimeout(600);
       ok(`ear ${w}: the plain Call and response keeps its own title`, await p.evaluate(() => location.hash === '#/echo' && document.querySelector('#echoView .bar-title').textContent === 'Call and response' && !document.querySelector('#echoView .ec-help').hidden));
-      await p.screenshot({ path: `${out}/${w}x${h}-notes-by-ear.png` });
       await p.goto(base + '#/songs'); await p.waitForTimeout(500);
       ok(`ear ${w}: the exercise is not listed as a song`, !(await p.evaluate(() => /notes by ear/i.test(document.querySelector('#songsView').textContent))));
     } else {
