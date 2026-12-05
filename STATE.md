@@ -8,14 +8,14 @@
 - **.113 (long lines split, LINE_SPLIT)**: a song line holding more than 8 note groups is cut at its longest pause into
   pieces of 3-8 (Hob Eih Main 4 -> 5 lines, Ahib al-Lail Solo 12 -> 16, Simple 12 -> 20); notes, times, sound and judging
   identical (84 passes checked); learned lines keep their ticks on their pieces (moved once).
-## Build 2026-12-06.112 (live)
+## Build 2026-12-06.112 (a candidate, not pushed)
 - **.112 (Again plays again, AGAIN_RESTART)**: in Listen, "Again" always plays from the start; after a Stop part way the
   buttons are "Continue" (from where it stopped) and "Again from the start". Before, the one button only continued.
-## Build 2026-12-06.111 (live)
+## Build 2026-12-06.111 (a candidate, not pushed)
 - **.111 (the song menu is roomy, SONG_ROOMY)**: one main button; "Watch the real player" and "Learn it by ear" as two
   tiles side by side; the version; a "Lines" heading and the lines; the whole part ("Whole intro"), the joins and the
   scale after the lines (the whole part is no longer first on top). Look only.
-## Build 2026-12-06.110 (live)
+## Build 2026-12-06.110 (a candidate, not pushed)
 - **.110 (the notes along the bottom are big while playing, STRIP_BIG)**: in Slowly the line's notes are about twice the size
   while it listens (name 40 px, string and finger 15 px): readable from a phone on a stand. Look only; nothing a lesson
   asks or hears changes.
