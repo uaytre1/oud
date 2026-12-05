@@ -4,7 +4,11 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-06.119 (a CANDIDATE on top of .118: committed, not pushed)
+## Current Build 2026-12-06.120 (a CANDIDATE on top of .119: committed, not pushed)
+- **.120 (Settings, SETTINGS_CLEAN)**: three short groups of rows (Your oud, Practice, Help), each with its value
+  on the right ("Low strings  فا · صول"); the tuning presets and the two string choices fold under that row; on / off
+  settings are switches; short plain lines under each.
+## Build 2026-12-06.119 (a candidate, not pushed)
 - **.119 (Home, HOME_CLEAN)**: a plain "Today" title; one card with the step, what comes next, the steps as
   dots and the gold button; then "Keep going": the song in progress (line next, N of M learned, a bar) and the
   learning path (its stage) as rows.

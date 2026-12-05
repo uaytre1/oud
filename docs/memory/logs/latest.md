@@ -7,6 +7,15 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-06 [claude] Build 2026-12-06.120 (candidate): SETTINGS_CLEAN, Settings as approved and cleaner (design overhaul 4)
+- index.html (#settingsView: rows .srow in .sc-rows; #setLow details holds #s6Presets, #s5, #s6; the checkboxes are
+  switches with the same ids), js/app.js SETTINGS renderSettings (the Low strings row's title, line and value; a 5-string
+  oud shows "Lowest string"), style.css (SETTINGS_CLEAN, input.switch). Nothing a setting does changed.
+- New tools/lab/settings_test.cjs (values, presets open and change the value, 5 strings, each switch saves, Record my oud).
+- Screenshots 390x844 and 375x667: Support/State/review/2026-12-06-overhaul-settings/before/ and after/ (low-open, 5-strings).
+- Tested: settings_test 17/17, small_fixes, offline update, guided offline, tap_everything on Settings and Home (no errors;
+  the Today tab on Today changes nothing, as it should), check_docs. Not on his phone.
+- Next: Record my oud (one step per screen).
 ## 2026-12-06 [claude] Build 2026-12-06.119 (candidate): HOME_CLEAN, the Today screen as approved and cleaner (design overhaul 3)
 - index.html (#home: the title in the top bar, the lesson card, a "Keep going" list), js/app.js HOME renderHome ("Then:"
   the next step, dots for done / now / to come, the song row from the song open last or the goal song, the path stage

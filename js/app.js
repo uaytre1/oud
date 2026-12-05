@@ -2137,9 +2137,14 @@ function renderSettings() {
       pbox.append(b);
     });
   }
+  // SETTINGS_CLEAN: the low strings' row shows their notes (6 · 5); a 5-string oud has one low string
+  { const s5 = STRING5_OPTIONS[store.get('s5', 0)] || STRING5_OPTIONS[0], s6 = STRING6_OPTIONS[store.get('s6', 0)] || STRING6_OPTIONS[0];
+    $('#setLowT').textContent = is5 ? 'Lowest string' : 'Low strings';
+    $('#setLowSub').textContent = is5 ? 'String 5' : 'Strings 6 and 5';
+    $('#setLowVal').textContent = is5 ? s5.ar : `${s6.ar} · ${s5.ar}`; }
   $('#s5Hint').textContent = is5 ? 'On a 5-string oud this is your lowest string: the قرار of the rhythms.' : 'The tuner and the exercises follow this.';
   $('#setRepeat').checked = repeat.on(); $('#setMain').checked = mainOnly; $('#setClick').checked = store.get('pace.click', true);
-  $('#setVersion').textContent = `Oud Coach version ${BUILD}. New versions show "Tap to update" at the top.`;
+  $('#setVersion').textContent = `Version ${BUILD}. A new version shows "Tap to update" at the top.`;
 }
 $$('#setCourses button').forEach((b) => b.addEventListener('click', () => { store.set('courses', +b.dataset.c); setOpenLow(); tuner.render(); renderSettings(); toast(`Set for a ${b.dataset.c}-string oud.`); }));
 $('#setRepeat').addEventListener('change', (e) => { store.set('repeat', e.target.checked); if (!e.target.checked) repeat.cancel(); });
@@ -2183,7 +2188,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-06.119';
+const BUILD = '2026-12-06.120';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

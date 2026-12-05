@@ -304,36 +304,44 @@
 <section id="settingsView" class="screen" hidden>
   <header class="bar"><button class="icon-btn" data-back type="button" aria-label="Back">‹</button>
     <div class="bar-title">Settings</div><span class="icon-btn"></span></header>
-  <div class="wrap">
-    <div class="label">Your oud</div>
-    <div class="set-box">
-      <div class="set-row"><span><b>Strings</b><small>Courses on your oud. A 5-string oud has no string 6.</small></span>
+  <div class="wrap set-clean">
+    <!-- SETTINGS_CLEAN (2026-12-06, the approved proposal and cleaner): short groups of rows, each with its value on the
+         right; the tuning details fold under "Low strings"; on / off settings are switches -->
+    <div class="label sc-label">Your oud</div>
+    <div class="sc-rows">
+      <div class="srow"><span class="b"><b>Strings</b></span>
         <div class="seg" id="setCourses"><button data-c="6" type="button">6</button><button data-c="5" type="button">5</button></div></div>
-      <div class="set-presets" id="s6PresetsRow">
-        <span><b>6-string tuning preset</b><small>Strings 6 &amp; 5 (below لا · ري · صول · دو) — never merged</small></span>
-        <div class="preset-chips" id="s6Presets"></div>
-      </div>
-      <label class="set-row"><span><b>String 5 is tuned to</b><small id="s5Hint">The tuner and the exercises follow this.</small></span><select id="s5"></select></label>
-      <label class="set-row" id="s6Row"><span><b>String 6 is tuned to</b><small>Always lower than String 5 so they never merge.</small></span><select id="s6"></select></label>
-      <button class="btn wide ghost-b" id="setRecordOud" type="button">Record my oud (real sound)</button>
+      <details class="srow-more" id="setLow">
+        <summary class="srow"><span class="b"><b id="setLowT">Low strings</b><small id="setLowSub">Strings 5 and 6</small></span>
+          <bdi class="v ar" id="setLowVal"></bdi><i class="chev" aria-hidden="true">›</i></summary>
+        <div class="sc-open">
+          <div class="set-presets" id="s6PresetsRow">
+            <small class="muted">Pick how your two low strings are tuned. String 6 is always the lower one.</small>
+            <div class="preset-chips" id="s6Presets"></div>
+          </div>
+          <label class="set-row"><span><b>String 5</b><small id="s5Hint">The tuner and the exercises follow this.</small></span><select id="s5"></select></label>
+          <label class="set-row" id="s6Row"><span><b>String 6</b><small>Lower than string 5.</small></span><select id="s6"></select></label>
+        </div>
+      </details>
+      <button class="srow" id="setRecordOud" type="button"><span class="b"><b>Record my oud</b><small>So the app plays with your oud’s own sound</small></span><i class="chev" aria-hidden="true">›</i></button>
     </div>
-    <div class="label">Practice</div>
-    <div class="set-box">
-      <label class="pill-row"><input type="checkbox" id="setRepeat">
-        <span><b>Repeat until right</b><small>A take that isn't right yet starts again by itself. In the risha trainer, a good run starts the next one 5 BPM faster.</small></span></label>
-      <label class="pill-row"><input type="checkbox" id="setMain">
-        <span><b>Main notes only</b><small>Songs without the quick decorations. Repeated picks stay: they are the rhythm.</small></span></label>
-      <label class="pill-row"><input type="checkbox" id="setClick">
-        <span><b>Metronome click while playing</b><small>Risha trainer. Off: only the 4 count-in clicks.</small></span></label>
+    <div class="label sc-label">Practice</div>
+    <div class="sc-rows">
+      <label class="srow"><span class="b"><b>Repeat until right</b><small>A take that isn’t right yet starts again by itself</small></span>
+        <input type="checkbox" class="switch" id="setRepeat"></label>
+      <label class="srow"><span class="b"><b>Main notes only</b><small>Songs without the quick decorations</small></span>
+        <input type="checkbox" class="switch" id="setMain"></label>
+      <label class="srow"><span class="b"><b>Metronome click</b><small>While you play in the risha trainer</small></span>
+        <input type="checkbox" class="switch" id="setClick"></label>
     </div>
-    <div class="label">Help</div>
-    <div class="set-box">
-      <button class="btn wide ghost-b" id="setIntro" type="button">How to read the notes</button>
-      <button class="btn wide ghost-b" id="setHowto" type="button">How-to guides: holding, risha, tremolo, oud care…</button>
-      <button class="btn wide ghost-b" id="setPath" type="button">See the learning path</button>
+    <div class="label sc-label">Help</div>
+    <div class="sc-rows">
+      <button class="srow" id="setIntro" type="button"><span class="b"><b>How to read the notes</b></span><i class="chev" aria-hidden="true">›</i></button>
+      <button class="srow" id="setHowto" type="button"><span class="b"><b>How-to guides</b><small>Holding the oud, the risha, tremolo, oud care</small></span><i class="chev" aria-hidden="true">›</i></button>
+      <button class="srow" id="setPath" type="button"><span class="b"><b>Your learning path</b></span><i class="chev" aria-hidden="true">›</i></button>
     </div>
-    <p class="hint muted" id="offlineStatus" role="status"></p>
-    <p class="hint muted" id="setVersion"></p>
+    <p class="hint muted sc-foot" id="offlineStatus" role="status"></p>
+    <p class="hint muted sc-foot" id="setVersion"></p>
   </div>
 </section>
 

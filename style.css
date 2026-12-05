@@ -1136,3 +1136,37 @@ body.has-tabs .screen:not([hidden]) .actions { bottom: calc(76px + env(safe-area
 .home-row .home-prog { margin: 6px 0 0; max-width: 220px; }
 .home-row > i { font-style: normal; color: var(--muted); font-size: 24px; }
 .home-row:active { background: var(--card); }
+
+/* ---- SETTINGS_CLEAN (2026-12-06, the approved Settings proposal and cleaner): groups of rows with the value on the right,
+   the tuning details folded under "Low strings", switches for on / off. Sentence-case group names; nothing under 14 px. ---- */
+.set-clean .sc-label { margin: 24px 0 2px; font-size: 15px; font-weight: 700; text-transform: none; letter-spacing: 0; }
+.set-clean .sc-label:first-child { margin-top: 6px; }
+.sc-rows { display: grid; }
+.srow { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 10px 2px; text-align: left; background: none;
+  border: 0; border-bottom: 1px solid var(--line); color: var(--text); font: inherit; cursor: pointer; }
+.sc-rows > :last-child, .sc-rows > :last-child > .srow { border-bottom: 0; }
+.srow .b { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.srow b { font-size: 17px; font-weight: 700; }
+.srow small { color: var(--muted); font-size: 14.5px; line-height: 1.35; }
+.srow .v { color: var(--muted); font-size: 16px; white-space: nowrap; }
+.srow .v.ar { font: 600 19px/1.3 var(--ar); color: var(--text); }
+.srow .chev { font-style: normal; color: var(--muted); font-size: 22px; transition: transform .2s; }
+.srow:active { background: var(--card); }
+.srow .seg button { padding: 8px 18px; }
+.srow-more > summary { list-style: none; }
+.srow-more > summary::-webkit-details-marker { display: none; }
+.srow-more[open] > summary .chev { transform: rotate(90deg); }
+.srow-more[open] > summary { border-bottom: 0; }
+.sc-open { display: flex; flex-direction: column; gap: 12px; padding: 4px 0 16px; border-bottom: 1px solid var(--line); }
+.sc-open .set-row small { font-size: 14px; }
+.sc-open .set-presets > small { font-size: 14.5px; line-height: 1.35; }
+/* a switch drawn from the checkbox itself (the ids and change handlers stay the same) */
+input.switch { appearance: none; -webkit-appearance: none; flex: 0 0 auto; width: 52px; height: 32px; margin: 0; border-radius: 16px;
+  background: var(--card2); border: 1px solid var(--line); position: relative; cursor: pointer; transition: background .2s; }
+input.switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%;
+  background: var(--muted); transition: transform .2s, background .2s; }
+input.switch:checked { background: var(--gold); border-color: var(--gold); }
+input.switch:checked::after { transform: translateX(20px); background: var(--on-gold); }
+input.switch:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.sc-foot { font-size: 14px; margin: 6px 2px 0; }
+.set-clean .sc-foot:first-of-type { margin-top: 24px; }
