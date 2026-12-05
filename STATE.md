@@ -4,7 +4,9 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-06.163 (first builder, branch claude/picks-2 on .162, not pushed)
+## Current Build 2026-12-06.164 (first builder, branch claude/picks-2 on .163, not pushed)
+- **.164 An upload's name on its song page** is a title on one line (34 px, the UI font), not the big Arabic-title size that wrapped it; Arabic titles stay big. The loop marks no longer show before they are set. Not on his phone yet.
+## Build 2026-12-06.163 (live)
 - **.163 Taqsim review** (the owner's pick): in the Taqsim playground, on Stop his notes are written out by phrase (inside the maqam green, outside red, the share inside); Hear it back plays them; Save as a song puts it in My songs, where it opens and practises like any song (lines = his phrases, played by the app). Not on his phone yet.
 ## Build 2026-12-06.162 (live)
 - **.162 Loop a part of the recording** (the owner's pick): under the song page's player, Start and End mark a stretch while it plays; it then loops again and again; a speed button gives 100, 75 or 60% with the pitch kept; Loop off goes back to the whole part. Not on his phone yet.

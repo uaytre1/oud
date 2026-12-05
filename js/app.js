@@ -827,7 +827,7 @@ function renderSong() {
     $('#svProgBar').style.width = `${Math.round((100 * d) / Math.max(1, lineCount()))}%`;
     $('#svProgTxt').textContent = `${d} of ${lineCount()} lines learned`; }
   // SONG_HERO: the title huge, the maqam, a dot per line, the next line's notes
-  $('#svHeroT').textContent = song.title;
+  $('#svHeroT').textContent = song.title; $('#svHeroT').classList.toggle('latin', !/[\u0600-\u06ff]/.test(song.title));   // LATIN_TITLE (.164): an upload's Latin name on one line at a title's size
   $('#svHeroMaq').textContent = song.exercise ? '' : (song.maqam || ''); $('#svHeroMaq').hidden = !song.maqam || Boolean(song.exercise);
   { const map = $('#svMap'); map.replaceChildren(); map.hidden = Boolean(song.exercise);
     for (let k = 1; k <= lineCount(); k++) map.append(el('i', prog.done(k) ? 'd' : k === nxt ? 'n' : ''));
@@ -933,7 +933,7 @@ async function renderSongPlayer() {
   const drawMarks = () => {
     $('#svMarkA').textContent = A == null ? 'Start' : `Start ${mmss(A - whole.from)}`; $('#svMarkB').textContent = B == null ? 'End' : `End ${mmss(B - whole.from)}`;
     $('#svMarkA').classList.toggle('on', A != null); $('#svMarkB').classList.toggle('on', B != null); $('#svLoopOff').hidden = !(seg && seg.loop);
-    $('#svMarkAt').style.left = A == null ? '-9px' : pos(A); $('#svMarkBt').style.left = B == null ? '-9px' : pos(B);
+    $('#svMarkAt').hidden = A == null; $('#svMarkBt').hidden = B == null; if (A != null) $('#svMarkAt').style.left = pos(A); if (B != null) $('#svMarkBt').style.left = pos(B);
     $('#svSpeed').textContent = `${Math.round(rate * 100)}%`;
   };
   const now = () => (au.currentTime >= whole.from && au.currentTime <= whole.from + whole.len ? au.currentTime : whole.from);
@@ -2659,7 +2659,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-06.163';
+const BUILD = '2026-12-06.164';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

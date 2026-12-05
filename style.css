@@ -1725,3 +1725,8 @@ html #home .home-go { min-height: var(--btn-h); border-radius: var(--r-pill); }
 .tq-rev-acts { display: flex; gap: 10px; margin-top: 14px; } .tq-rev-acts .btn { flex: 1 1 0; }
 .tq-rev-acts .btn { white-space: nowrap; padding-inline: 12px; font-size: 16px; flex: 1 1 auto; }
 #taqsimView .actions .btn { flex: 1 1 auto; width: 100%; }
+
+/* ---- LATIN_TITLE (.164): a Latin song name (an upload) is a title, one line; only Arabic titles stay big ---- */
+#songView .sv-hero-t.latin { font: 800 var(--t-large)/1.15 var(--ui); letter-spacing: -.5px; display: block; max-width: 100%;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#songView .svp-bar u[hidden] { display: none; }

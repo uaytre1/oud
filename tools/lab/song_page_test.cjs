@@ -20,6 +20,7 @@ const RECS = [{ id: 'my-rec', at: 2, song: song('my-rec', 'Upload 2 · 2 Dec', t
     const s1 = await p.evaluate(() => ({ player: !document.querySelector('#svPlayer').hidden, sub: document.querySelector('#svPlayS').textContent,
       chips: document.querySelectorAll('#path.sv-chips .path-row').length, sel: document.querySelector('#path .path-row.sel b')?.textContent, btn: document.querySelector('#svContinue').textContent,
       order: [...document.querySelectorAll('#songView .wrap > *')].filter((x) => x.offsetParent !== null).map((x) => x.id || x.className.split(' ')[0]).slice(0, 7) }));
+    ok(`${w}: an Arabic title stays big`, await p.evaluate(() => { const e = document.querySelector('#svHeroT'); return !e.classList.contains('latin') && parseFloat(getComputedStyle(e).fontSize) > 40; }));
     ok(`${w}: hob-eih: the player on top, five line chips, line 1 chosen`, s1.player && /Real oud/.test(s1.sub) && s1.chips === 5 && /Line 1/.test(s1.sel) && s1.btn === 'Practise line 1', JSON.stringify(s1));
     await p.screenshot({ path: `${out}/${w}x${h}-song.png` });
     await p.click('#path .path-row:nth-child(3)'); await p.waitForTimeout(300);
@@ -41,6 +42,8 @@ const RECS = [{ id: 'my-rec', at: 2, song: song('my-rec', 'Upload 2 · 2 Dec', t
     }, RECS);
     await p.evaluate(() => localStorage.setItem('oudcoach.song', '"my-rec"')); await p.goto(base + '#/song'); await p.reload(); await p.waitForTimeout(1300);
     const u1 = await p.evaluate(() => [document.querySelector('#svPlayT').textContent, document.querySelector('#svPlayS').textContent, document.querySelector('#svPlayTime').textContent]);
+    const ht = await p.evaluate(() => { const e = document.querySelector('#svHeroT'), r = e.getBoundingClientRect(); return { latin: e.classList.contains('latin'), size: parseFloat(getComputedStyle(e).fontSize), h: Math.round(r.height), lh: parseFloat(getComputedStyle(e).lineHeight) }; });
+    ok(`${w}: an upload's Latin name is a title on one line`, ht.latin && ht.size <= 34 && ht.h <= ht.lh * 1.3, JSON.stringify(ht));
     ok(`${w}: an upload with its recording: "Hear your recording"`, u1[0] === 'Hear your recording' && /recording you made/.test(u1[1]) && /^0:0[0-9]$/.test(u1[2]), JSON.stringify(u1));
     await p.click('#svPlay'); await p.waitForTimeout(1500);
     const u2 = await p.evaluate(() => { const a = document.querySelector('#svAudio'); return [document.querySelector('#svPlayer').classList.contains('playing'), !a.paused, +a.currentTime.toFixed(2), document.querySelector('#svPlayBar').style.width, location.hash]; });

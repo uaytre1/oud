@@ -5,6 +5,7 @@ One page to follow the team. Agents update it after every step, and remove what 
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
 ## Tonight (2026-12-02)
+- .164 an upload's Latin name on one line on its song page (first builder, not pushed)
 - .163 the taqsim written out, heard back and saved as a song (first builder, not pushed)
 - .162 loop a part of the recording, slower if he wants (first builder, not pushed)
 - .161 Hear the line slower; the maqam of the week on Today (first builder, not pushed)
