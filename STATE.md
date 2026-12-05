@@ -4,7 +4,11 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-06.98 (a CANDIDATE on top of .97: committed, not pushed, waits for the lead's ruling)
+## Current Build 2026-12-06.99 (a CANDIDATE on top of .98: committed, not pushed)
+- **.99 (Listen and The Ear no longer stop on a rounding, CURVE_END)**: js/plucks.js set a string's gain at the end of its
+  fade curve with a sum that can round one step past the curve's own end; the browser then throws and the render (The Ear's
+  tremolo pass on an upload, Listen) stops. Now the event sits exactly where the curve ends. Renders otherwise identical.
+## Build 2026-12-06.98 (live)
 - **.98 (a tremolo is shown as one, TREM_SHOW)**: only a span the app plays as a tremolo is shown as one: one chip per note it
   holds, counting the strokes played ("×38 tremolo", string, "+ سي" for its touches, outlined badge, ↓↑↓↑); a span played as
   written shows plain repeats. Listen's sound identical; practice keeps an all-heard-only tremolo Listen plays.

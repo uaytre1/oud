@@ -7,6 +7,15 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-05 [claude] Build 2026-12-06.99 (candidate): CURVE_END, a fade's end no longer throws (wish A1, found on the way)
+- Found while counting TREM_SHORT (build .100): on his fourth set2 upload The Ear's tremolo pass threw in Chromium,
+  "setValueAtTime(0, 1.916) overlaps setValueCurveAtTime(..., 0.841, 1.075)": js/plucks.js voice() set the gain at `end`
+  after a curve of length end - start, and start + (end - start) rounded one step past `end`. The same code runs in Listen.
+- js/plucks.js (pairs' stops in voice()): the curve's length is kept as `dur` and the next event is set at start + dur.
+  No switch: it changes no sound (renders of the Arabic-text video and of that upload, max sample difference 3.6e-7).
+- Tested: The Ear's tremolo pass on that reading throws with .98's player and runs with this one; the two renders above;
+  practice loop, offline update, check_docs. Not on a phone.
+- Next: TREM_SHORT (.100).
 ## 2026-12-05 [claude] Build 2026-12-06.98 (candidate): TREM_SHOW, a tremolo is shown as one (wish A1)
 - The owner: "It shows the same string, how many plucked, how many numbers of times, and tremolos. I don't think they should
   be treated as one." Before: the fast tremolo the app plays on the Arabic-text video showed as about 20 do / si chips; a span

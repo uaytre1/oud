@@ -361,9 +361,12 @@ function voice(ctx, dest, o, when) {
     const cut = S.filter((x) => x[2] === 0);
     const end = Math.max(start + 0.001, cut.length ? Math.min(...cut.map(([a, d]) => a + d)) : Math.max(...S.map(([a, d]) => a + d)));
     const f = (u) => S.reduce((v, [a, d, fl]) => v * (start + u < a ? 1 : fl + (1 - fl) * fall((start + u - a) / d)), 1);
-    g.gain.setValueCurveAtTime(curve(f, end - start, G), start, end - start);
-    if (cut.length) { g.gain.setValueAtTime(0, end); src.stop(end + 0.005); }
-    else g.gain.setValueAtTime(G * f(end - start), end);
+    // CURVE_END (2026-12-05): the event after the curve is set at start + dur, the very sum Web Audio takes as the curve's end
+    // (at `end` itself, start + (end - start) can round one step past it and the browser throws "overlaps": Listen stopped)
+    const dur = end - start;
+    g.gain.setValueCurveAtTime(curve(f, dur, G), start, dur);
+    if (cut.length) { g.gain.setValueAtTime(0, start + dur); src.stop(start + dur + 0.005); }
+    else g.gain.setValueAtTime(G * f(dur), start + dur);
   } else if (o.choke != null) {
     const c = when + (o.choke - o.t), [f, dur, at] = o.same ? [repick, DIP_T + UNDER_T, c] : [(u) => fall(u / MOVE_DRY), MOVE_DRY, c - EARLY_DRY];
     const start = Math.max(at, free);
