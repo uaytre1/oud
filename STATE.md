@@ -4,7 +4,11 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-06.121 (a CANDIDATE on top of .120: committed, not pushed)
+## Current Build 2026-12-06.122 (a CANDIDATE on top of .121: committed, not pushed)
+- **.122 (Record my oud's first step, RECORD_CLEAN)**: the three steps as a strip (Tune · Pluck each note · Send the
+  file), one heading "Tune your strings", the string tiles, Check tuning and the gold Start recording side by side at the
+  bottom; the oud's setup, the session and "Before you record" fold into two quiet rows. Markup and style only.
+## Build 2026-12-06.121 (a candidate, not pushed)
 - **.121 (Songs and Practice tabs, TABS_CLEAN)**: plain big titles like Today with one line on what the tab is
   for; the songs as rows (a progress bar once a line is learned) under "Learn a song"; the Practice tools in groups:
   By ear, Your hands, Scales and drills, More, Yours.

@@ -7,6 +7,16 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-06 [claude] Build 2026-12-06.122 (candidate): RECORD_CLEAN, Record my oud's first step as approved (design overhaul 6)
+- index.html (#roPhaseTune only: a three-step strip, a heading, #roTuneCard and #roTuneList first, then two folds:
+  #roSetup with #roCoursesSeg / #roFaCheck / #roModeSeg / #roModeHint / #roNeed, and #roHowTo, closed), style.css
+  (RECORD_CLEAN). Every id js/record-oud.js uses is kept; the second builder's file is not touched. The recording step
+  (#roPhaseRecord) and the end are unchanged.
+- tools/lab/test_recording_test.cjs opens the #roSetup fold before choosing a session.
+- Screenshots 390x844 and 375x667: Support/State/review/2026-12-06-overhaul-record/before/ and after/ (folds open).
+- Tested: test_recording_test (PASS; before the test change it failed only on the folded session buttons), tap_everything on
+  Record my oud (12 taps, no errors), small_fixes, offline update, settings_test, check_docs. Not on his phone.
+- Next: report .120-.122 to the lead; then the upload's screens.
 ## 2026-12-06 [claude] Build 2026-12-06.121 (candidate): TABS_CLEAN, the Songs and Practice tabs cleaner (design overhaul 5)
 - index.html (#songsView and #practiceView: the title in the bar like Today, a line under it; Practice's rows in four
   labelled groups plus More; same ids), js/app.js renderSongs (a "Learn a song" label; the bar only once a line is

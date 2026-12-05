@@ -1186,3 +1186,43 @@ input.switch:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px
 #songsView .song-card .progress { max-width: 220px; height: 5px; }
 #songsView .up-entry { margin-block: 0 4px; }
 #home .home-wrap, .wrap.tab-clean { padding-top: 2px; }
+
+/* ---- RECORD_CLEAN (2026-12-06, the approved Record my oud proposal): the three steps as a strip, one plain heading and
+   instruction, the string tiles, the two buttons fixed low; the setup (strings, tuning, session) and the how-to as two
+   quiet folded rows. Markup and style only (js/record-oud.js is the second builder's). ---- */
+.ro-strip { list-style: none; display: flex; gap: 6px; padding: 0; margin: 4px 0 18px; }
+.ro-strip li { flex: 1; display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: var(--muted); }
+.ro-strip li::before { content: ''; height: 5px; border-radius: 3px; background: var(--card2); }
+.ro-strip li.on { color: var(--text); font-weight: 700; }
+.ro-strip li.on::before { background: var(--gold); }
+.ro-strip b { display: none; }
+.ro-h { font: 800 28px/1.15 var(--ui); margin: 0 0 6px; }
+#roPhaseTune .ro-lead { font-size: 16px; color: var(--muted); margin: 0 0 14px; line-height: 1.4; }
+.ro-fold { border-top: 1px solid var(--line); margin: 0; }
+.ro-fold + .ro-fold { border-top: 1px solid var(--line); }
+#roSetup { margin-top: 16px; }
+.ro-fold > summary { list-style: none; display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 10px 2px; cursor: pointer; }
+.ro-fold > summary::-webkit-details-marker { display: none; }
+.ro-fold > summary > span { flex: 1; display: grid; gap: 2px; }
+.ro-fold > summary b { font-size: 17px; }
+.ro-fold > summary small { color: var(--muted); font-size: 14.5px; }
+.ro-fold > summary > i { font-style: normal; color: var(--muted); font-size: 22px; transition: transform .2s; }
+.ro-fold[open] > summary > i { transform: rotate(90deg); }
+.ro-fold-body { display: flex; flex-direction: column; gap: 12px; padding: 0 0 16px; }
+.ro-fold-body .ro-mode-row { margin: 0; display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
+.ro-fold-body .ro-fa { margin: 0; }
+.ro-fold-body .ro-fa small, .ro-fold-body .ro-mode-hint { font-size: 14px; }
+#roHowTo.ro-fold { background: none; border-left: 0; border-right: 0; border-bottom: 0; border-radius: 0; padding: 0; }
+#roHowTo .ro-fold-body ol { margin: 0; padding-left: 20px; font-size: 15px; line-height: 1.5; }
+#roPhaseTune .ro-actions { position: sticky; bottom: 0; background: var(--bg); padding: 10px 0 calc(10px + env(safe-area-inset-bottom)); margin-top: 8px; z-index: 4; }
+#roTuneCard .ro-top > span:first-child { display: none; }
+#roTuneCard .ro-top { justify-content: center; }
+#roTuneCard .ro-top .tu-level { flex: 0 1 200px; }
+#roTuneCard[data-state="idle"] .ro-tune-note { font-size: 26px; margin: 0; }
+#roTuneCard[data-state="idle"] .ro-tune-cents:empty { display: none; }
+#roPhaseTune .ro-actions { flex-direction: row; }
+#roPhaseTune .ro-actions .btn.huge { min-height: 56px; font-size: 17px; border-radius: 28px; }
+#roPhaseTune .ro-actions #roTuneStart { flex: 0 0 auto; width: auto; padding: 0 18px; }
+#roPhaseTune .ro-actions #roGoRecord { flex: 1; }
+#roPhaseTune .ro-actions .btn.huge { padding: 0 14px; white-space: nowrap; height: auto; }
+#roHowTo.ro-fold > summary small { font-weight: 400; color: var(--muted); } #roHowTo.ro-fold > summary b { color: var(--text); }

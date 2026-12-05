@@ -5,6 +5,8 @@ One page to follow the team. Agents update it after every step, and remove what 
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
 ## Tonight (2026-12-02)
+- **A calmer Record my oud** (build .122, waiting for the lead): it starts with one clear step, "Tune your strings",
+  and the settings and tips fold away until you want them.
 - **Clearer Songs and Practice tabs** (build .121, waiting for the lead): big plain titles, a line on what each
   tab is for, songs as simple rows, practice tools grouped (By ear, Your hands, Scales and drills, Yours).
 - **A simpler Settings page** (build .120, waiting for the lead): short groups of rows with their values, the

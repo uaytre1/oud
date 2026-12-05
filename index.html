@@ -447,22 +447,12 @@
   <div class="wrap ro-wrap">
     <!-- Phase 0: Setup & Tune check -->
     <div id="roPhaseTune">
-      <div class="ro-oud-pick">
-        <div class="ro-mode-row" style="margin:0 0 8px">
-          <span><b>My oud has</b><small class="muted" style="display:block;font-size:12.5px">Tap 5 strings if your oud has 5 courses</small></span>
-          <div class="seg" id="roCoursesSeg">
-            <button data-c="5" type="button">5 strings</button>
-            <button data-c="6" type="button">6 strings</button>
-          </div>
-        </div>
-        <ol class="ro-steps">
-          <li><b>Check tuning:</b> tap Check tuning and pluck each open string until green.</li>
-          <li><b>Play each note:</b> follow the finger number &amp; stroke (↓ down, ↑ up), let ring 3 s, no talking needed.</li>
-          <li><b>Send file:</b> tap Export .zip at the end and share it!</li>
-        </ol>
-      </div>
-      <p class="ro-lead">Quiet room · phone 20–30 cm in front of your oud, facing the strings (see "Before you record" below).</p>
-      <div class="ro-fa" id="roFaCheck"></div>
+      <!-- RECORD_CLEAN (2026-12-06, the approved proposal: one step per screen): the three steps as a strip, one big
+           instruction, the strings as tiles, the gold button; the oud's setup, the session and the how-to fold away.
+           Markup and style only: every id js/record-oud.js uses is kept. -->
+      <ol class="ro-strip"><li class="on"><b>1</b>Tune</li><li><b>2</b>Pluck each note</li><li><b>3</b>Send the file</li></ol>
+      <h2 class="ro-h">Tune your strings</h2>
+      <p class="ro-lead">Each string turns green when it is in tune.</p>
       <div class="ro-card" id="roTuneCard" data-state="idle">
         <div class="ro-top"><span>Step 1 · Check tuning</span><span class="tu-level" aria-hidden="true"><i id="roTuneLvl"></i></span></div>
         <div class="ro-tune-note" id="roTuneNote">—</div>
@@ -470,18 +460,33 @@
         <div class="ro-msg" id="roTuneHint">Tap Check tuning, then pluck each open string</div>
       </div>
       <div class="ro-grid" id="roTuneList"></div>
-      <div class="ro-mode-row">
-        <span class="seg-label">Session</span>
-        <div class="seg" id="roModeSeg">
-          <button data-m="full" type="button">Full oud</button>
-          <button data-m="quick" type="button">Quick test (S3)</button>
-          <button data-m="needed" type="button">Only what we need</button>
-          <button data-m="test" type="button" hidden>Test recording</button>   <!-- hidden: the owner skipped it, 2026-12-02 night -->
+      <details class="ro-fold" id="roSetup">
+        <summary><span><b>Your oud and this session</b><small>Strings, tuning and how long it takes</small></span><i aria-hidden="true">›</i></summary>
+        <div class="ro-fold-body">
+          <div class="ro-mode-row">
+            <span><b>My oud has</b></span>
+          <div class="seg" id="roCoursesSeg">
+            <button data-c="5" type="button">5 strings</button>
+            <button data-c="6" type="button">6 strings</button>
+          </div>
+          </div>
+          <div class="ro-fa" id="roFaCheck"></div>
+          <div class="ro-mode-row ro-session">
+            <span><b>Session</b></span>
+          <div class="seg" id="roModeSeg">
+            <button data-m="full" type="button">Full oud</button>
+            <button data-m="quick" type="button">Quick test (S3)</button>
+            <button data-m="needed" type="button">Only what we need</button>
+            <button data-m="test" type="button" hidden>Test recording</button>   <!-- hidden: the owner skipped it, 2026-12-02 night -->
+          </div>
+          </div>
+          <p class="ro-mode-hint muted small" id="roModeHint"></p>
+          <div class="ro-need" id="roNeed" hidden></div>
         </div>
-        <p class="ro-mode-hint muted small" id="roModeHint"></p>
-        <div class="ro-need" id="roNeed" hidden></div>
-        <details class="ro-howto" id="roHowTo" open>
-          <summary>Before you record: room, phone, oud</summary>
+      </details>
+      <details class="ro-howto ro-fold" id="roHowTo">
+        <summary><span><b>Before you record</b><small>A quiet room, the phone 20–30 cm in front of the oud</small></span><i aria-hidden="true">›</i></summary>
+        <div class="ro-fold-body">
           <ol>
             <li><b>Quiet room.</b> Fan, air conditioner, TV and music off; windows closed; nobody talking.</li>
             <li><b>Phone in front of you</b>, not at your side or on your lap: about <b>20–30 cm</b> (a hand span and a bit) from the
@@ -495,8 +500,8 @@
               fine: tap Redo and play it again.</li>
             <li><b>At the end:</b> "Export .zip" and send the file to Claude in the chat.</li>
           </ol>
-        </details>
-      </div>
+        </div>
+      </details>
       <div class="ro-actions">
         <button class="btn second huge" id="roTuneStart" type="button">🎤 Check tuning</button>
         <button class="btn primary huge" id="roGoRecord" type="button">Start recording ›</button>
