@@ -33,22 +33,22 @@ export function maqamOfDay({ song, learned, day }) {
   return pool[day % pool.length];
 }
 
-const dayNumber = (d = new Date()) => Math.floor((d - new Date(2026, 0, 1)) / 864e5);
+export const dayNumber = (d = new Date()) => Math.floor((d - new Date(2026, 0, 1)) / 864e5);
 
 // Today's steps for this learner. items: planLesson's steps (warm-up first, then the song's line steps).
 export function planWithMode(items, { mode, song, learned }) {
   if (!mode) return items;
   const mq = maqamOfDay({ song, learned, day: dayNumber() });
-  const name = MAQAM_NAME[mq], ar = MAQAM_AR[mq];
+  const name = MAQAM_NAME[mq];
   const scale = { song: 'maqamat', version: mq, pass: mq };
   const own = maqamOf(song) === mq;
   const warm = items.filter((it) => it.song === 'warmups' || it.song === 'hardnotes' || it.version === 'hard');
   const songSteps = items.filter((it) => !warm.includes(it));
   const add = (src, m, section, title, reason, minutes) => ({ ...src, mode: m, section, title, reason, minutes, learnMode: mode });
   const maqamSteps = mode === 'ear'
-    ? [add(scale, 'listen', 1, `Hear the maqam: ${name} ${ar}`, own ? `${song.title} is in ${name}: every note of it comes from these.` : 'Listen to how it rises and how it feels.', 1),
+    ? [add(scale, 'listen', 1, `Hear the maqam: ${name}`, own ? `${song.title} is in ${name}: every note of it comes from these.` : 'Listen to how it rises and how it feels.', 1),
       add(scale, 'ear', 1, `Find ${name} by ear`, 'It plays the first four notes; find them on your oud.', 2)]
-    : [add(scale, 'slow', 1, `Maqam of the day: ${name} ${ar}`, own ? `${song.title} is in ${name}: learn its notes first.` : 'Its first four notes, with string and finger.', 2)];
+    : [add(scale, 'slow', 1, `Maqam of the day: ${name}`, own ? `${song.title} is in ${name}: learn its notes first.` : 'Its first four notes, with string and finger.', 2)];
   if (mode === 'notes') return [...warm, ...maqamSteps, ...songSteps];
   // BY EAR: the song by hearing. Hear the line (the recording when the version has one), find it by ear, then play it
   // with the song; the note-by-note Slowly step becomes the by-ear step

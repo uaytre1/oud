@@ -65,6 +65,21 @@ const pw = require(process.env.PWMOD); const [port, out] = process.argv.slice(2)
   ok('by ear: "Show this note" shows it', await p.evaluate(() => document.querySelector('#lesson').classList.contains('reveal')));
   await p.screenshot({ path: `${out}/390x844-song-by-ear-shown.png` });
   await c.close();
+  // MAQAMS_ROW: the eight maqams on Today; the song's maqam is today's until learned, then the basic ones in turn
+  for (const [seed, want] of [[{}, 'Bayati'], [{ prog: { 'maqamat/bayati/1': { time: { pass: true, score: 90, speed: 1 } } } }, null]]) {
+    ({ c, p } = await page({ introSeen: true, song: 'hob-eih', lessonGoal: 'hob-eih', learnMode: 'ear', ...seed }));
+    await p.goto(base + '#/'); await p.waitForTimeout(800);
+    const row = await p.evaluate(() => ({ n: document.querySelectorAll('#homeMaqams .hm-maq').length, today: document.querySelector('#homeMaqams .today')?.getAttribute('aria-label') || '',
+      done: [...document.querySelectorAll('#homeMaqams .done')].map((b) => b.getAttribute('aria-label')) }));
+    if (want) ok('Your maqams: eight, today is the song\'s maqam', row.n === 8 && row.today.startsWith(want), JSON.stringify(row));
+    else ok('Your maqams: Bayati learned, today moves to a basic one', row.n === 8 && /Bayati, learned/.test(row.done.join()) && !row.today.startsWith('Bayati') && /^(Ajam|Nahawand|Rast)/.test(row.today), JSON.stringify(row));
+    if (want) {
+      await p.locator('#homeMaqams').scrollIntoViewIfNeeded(); await p.screenshot({ path: `${out}/390x844-today-maqams.png`, fullPage: true });
+      await p.click('#homeMaqams .hm-maq:nth-child(2)'); await p.waitForTimeout(600);
+      ok('a maqam opens its scale', await p.evaluate(() => location.hash === '#/song' && /Nahawand/.test(document.querySelector('#svVerVal').textContent)));
+    }
+    await c.close();
+  }
   ok('no page errors', !errs.length, errs.join(' | ').slice(0, 300));
   await b.close(); console.log(res.join('\n')); console.log(res.every((r) => r.startsWith('PASS')) ? 'ALL PASS' : 'SOME FAIL');
 })();

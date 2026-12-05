@@ -7,6 +7,19 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-06 [claude] Build 2026-12-06.138 (candidate): TWO PATHS 3 of 3, Your maqams on Today (MAQAMS_ROW)
+- The owner: "both of the persons need to know the maqams really well ... train on them basically daily ... the basic maqams
+  at first".
+- index.html #homeMaqams, js/app.js HOME (the row: learned = a clean take of the scale's first line, today = maqamOfDay),
+  js/learn-mode.js (dayNumber exported; the step titles keep the English name: Arabic mixed into them did not join well),
+  style.css MAQAMS_ROW.
+- tools/lab/learn_mode_test.cjs: eight maqams, today = the song's maqam; with Bayati learned today moves to a basic one;
+  a tap opens that maqam's scale.
+- Screenshots: Support/State/review/2026-12-06-two-paths-3/before/ (.136's by-ear Today) and after/.
+- Tested: learn_mode_test (all PASS), home, guided offline, path, small_fixes, offline update, check_docs. Not on his phone;
+  by ear with a real oud through the mic not tried.
+- Next: the owner's look at .131-.138; by-ear songs with their real recording in the Hear step (the real player) when a
+  version has one.
 ## 2026-12-06 [claude] Build 2026-12-06.137 (candidate): TWO PATHS 2 of 3, the by-ear helper (EAR_HINT)
 - The owner: by ear "try to make the notes based on his hearing"; the lead: hints from the maqam's notes, slowing down,
   never the answer first.

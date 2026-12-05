@@ -4,7 +4,11 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-06.137 (a CANDIDATE on top of .136: committed, not pushed)
+## Current Build 2026-12-06.138 (a CANDIDATE on top of .137: committed, not pushed)
+- **.138 (TWO PATHS 3: Your maqams on Today, MAQAMS_ROW)**: for both paths, once chosen: the eight maqams in one row
+  (the basic four first), the learned ones ticked, the maqam of the day marked; a tap opens that maqam's scale. The
+  maqam of the day is the song's own until learned, then the basic ones in turn.
+## Build 2026-12-06.137 (live)
 - **.137 (TWO PATHS 2: the by-ear helper, EAR_HINT)**: in By ear (Slowly) a helper under the notes: the maqam's notes to tap
   and hear (the palette the line is made from, not the answer), "Hear it slower" (the line at half speed), "Show this
   note" (only when he asks); nothing on the neck points at the answer (its glow hidden too).

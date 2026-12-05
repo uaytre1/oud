@@ -18,7 +18,7 @@ import { joinedAfter, notesForSection, planLesson, practiceSpeeds } from './less
 import { registerOffline, activateUpdate } from './offline.js';
 import { loadNoteCues, noteCue } from './note-cues.js';
 import { withoutRemoved, openEditor } from './note-edit.js';
-import { planWithMode, maqamOf, MAQAM_NAME, MAQAM_AR } from './learn-mode.js';
+import { planWithMode, maqamOf, maqamOfDay, dayNumber, MAQAM_ORDER, MAQAM_NAME, MAQAM_AR } from './learn-mode.js';
 import { weekStats, renderProgress } from './today-progress.js';
 
 // Screens: home (songs) → song (its lines, a path) → lesson (one line: Listen → Slowly → In time).
@@ -272,6 +272,21 @@ function renderHome() {
   $('#home .today-hero').classList.toggle('finished', !current);
   // LEARN_MODE: the choice, until he picks
   $('#lmChoose').hidden = Boolean(store.get('learnMode', null));
+  // MAQAMS_ROW: the eight maqams for both paths, once he has chosen how to learn
+  { const mode = store.get('learnMode', null), row = $('#homeMaqams'), maq = SONGS.find((x) => x.id === 'maqamat');
+    row.hidden = $('#homeMaqamsLabel').hidden = !mode || !maq;
+    if (mode && maq) {
+      const learned = (m) => prog.done(1, maq, { id: m });
+      const today = maqamOfDay({ song: target, learned, day: dayNumber() });
+      row.replaceChildren();
+      MAQAM_ORDER.forEach((m, k) => {
+        const b = el('button', 'hm-maq' + (learned(m) ? ' done' : '') + (m === today ? ' today' : '') + (k < 4 ? ' basic' : ''));
+        b.type = 'button'; b.innerHTML = `<bdi class="ar">${MAQAM_AR[m]}</bdi><small>${learned(m) ? '✓ ' : ''}${MAQAM_NAME[m]}</small>`;
+        b.setAttribute('aria-label', `${MAQAM_NAME[m]}${learned(m) ? ', learned' : ''}${m === today ? ', today' : ''}`);
+        b.addEventListener('click', () => { setSong(maq); const v = maq.versions.find((x) => x.id === m); if (v) setVersion(v); go('#/song'); });
+        row.append(b);
+      });
+    } }
   // TODAY_PATH: the steps as a path (done, now, still to come); the main button sits in the current step
   const hrs = new Date().getHours();
   $('#homeWhen').textContent = new Date().toLocaleDateString('en-GB', { weekday: 'long' }) + (hrs < 12 ? ' morning' : hrs < 18 ? ' afternoon' : ' evening');
@@ -2291,7 +2306,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-06.137';
+const BUILD = '2026-12-06.138';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

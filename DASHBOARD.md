@@ -5,6 +5,8 @@ One page to follow the team. Agents update it after every step, and remove what 
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
 ## Tonight (2026-12-02)
+- **Your maqams on Today** (build .138, waiting for the lead): the eight maqams in a row, ticked when learned, today's
+  one marked; tap one to practise it.
 - **Help when learning by ear** (build .137, waiting for the lead): tap the maqam's notes to hear them, hear the line slower,
   or ask to see the note you are stuck on.
 - **Learn by ear or by notes** (build .136, waiting for the lead): Today asks how you want to learn; by ear, you hear
