@@ -297,7 +297,7 @@ function renderSongs() {
     const v = pickVersion(s), p = practisePass(s, v.passes.find((x) => x.id === store.get('pass.' + s.id)) || v.passes[0]);
     const n = linesOf(p.notes).length;
     let done = 0; for (let k = 1; k <= n; k++) if (prog.done(k, s, p)) done++;
-    const card = el('button', 'song-card');
+    const card = el('button', 'song-card' + (done && !s.homeSong ? ' going' : ''));   // CHARACTER: a song in progress gets the gold Continue
     card.type = 'button';
     // one compact row per song: title, what it is, how far along
     const count = s.homeSong ? `${s.versions.length} tunes` : done ? `${done} of ${n} lines` : `${n} lines`;
@@ -2191,7 +2191,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-06.121';
+const BUILD = '2026-12-06.124';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

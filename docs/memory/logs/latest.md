@@ -7,6 +7,16 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-06 [claude] Build 2026-12-06.124 (candidate): CHARACTER_1, Today and Songs in the oud's materials
+- The owner: "make the design better look good, even on other pages, it's kind of boring".
+- index.html (#home: the Keep going rows are .ptile tiles with .pt-med discs), js/app.js renderSongs (a song with a learned
+  line gets class going), style.css (CHARACTER: the rosette card, wood tiles, Amiri titles, brass progress, outline Start,
+  gold Continue, the entrance stagger with reduced motion respected).
+- Screenshots 390x844 and 375x667: Support/State/review/2026-12-06-character-today-songs/before/ and after/ (also with a
+  song in progress).
+- Tested: home_test 7/7, path, guided offline, lines, small_fixes, offline update, tap_everything on Today and Songs (no
+  errors), check_docs. Not on his phone.
+- Next: the song page and the lesson in the same materials.
 ## 2026-12-06 [claude] Build 2026-12-06.123 (candidate): PRACTICE_TILES, the Practice page as icon tiles with the oud's materials
 - The owner on .119: "The practice page I hate the list of features they should be icons and better, and skip record my oud,
   also make the design better look good, even on other pages, it's kind of boring tbh".

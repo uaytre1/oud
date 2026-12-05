@@ -4,7 +4,12 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-06.123 (a CANDIDATE on top of .122: committed, not pushed)
+## Current Build 2026-12-06.124 (a CANDIDATE on top of .123: committed, not pushed)
+- **.124 (Today and Songs with the oud's materials, CHARACTER_1)**: Today's card is wood with the rosette and a glowing
+  gold button; Keep going is two wood tiles with inlay discs (brass: your song, copper: your path); the songs are wood tiles
+  with their Arabic titles large in Amiri, a brass outline Start, and a gold Continue only on a song in progress; the
+  make-a-song row has a mother-of-pearl disc.
+## Build 2026-12-06.123 (a candidate, not pushed)
 - **.123 (Practice as tiles, PRACTICE_TILES)**: the owner: "the practice page I hate the list of features they should be
   icons and better ... it's kind of boring". Every tool is a tile of dark wood with an inlay disc in a real oud material
   (brass: by ear, copper: your hands, mother-of-pearl: scales, drills, takes), a short name and one line; the rosette of the

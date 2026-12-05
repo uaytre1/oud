@@ -5,6 +5,8 @@ One page to follow the team. Agents update it after every step, and remove what 
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
 ## Tonight (2026-12-02)
+- **Today and Songs look richer** (build .124, waiting for the lead): wood, brass and the oud's rosette, song titles in
+  large Arabic, and only the song you are learning gets the gold Continue.
 - **Practice is now tiles with icons** (build .123, waiting for the lead): each tool has a picture on a brass, copper or
   mother-of-pearl disc and a short name; Today's lesson sits on top with the oud's rosette behind it.
 - **A calmer Record my oud** (build .122, waiting for the lead): it starts with one clear step, "Tune your strings",
