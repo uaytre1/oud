@@ -4,7 +4,12 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-06.122 (a CANDIDATE on top of .121: committed, not pushed)
+## Current Build 2026-12-06.123 (a CANDIDATE on top of .122: committed, not pushed)
+- **.123 (Practice as tiles, PRACTICE_TILES)**: the owner: "the practice page I hate the list of features they should be
+  icons and better ... it's kind of boring". Every tool is a tile of dark wood with an inlay disc in a real oud material
+  (brass: by ear, copper: your hands, mother-of-pearl: scales, drills, takes), a short name and one line; the rosette of the
+  sound hole behind Today's lesson; Settings is a gear at the top; the tiles settle in when the tab opens.
+## Build 2026-12-06.122 (a candidate, not pushed)
 - **.122 (Record my oud's first step, RECORD_CLEAN)**: the three steps as a strip (Tune · Pluck each note · Send the
   file), one heading "Tune your strings", the string tiles, Check tuning and the gold Start recording side by side at the
   bottom; the oud's setup, the session and "Before you record" fold into two quiet rows. Markup and style only.

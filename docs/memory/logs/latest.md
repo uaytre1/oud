@@ -7,6 +7,18 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-06 [claude] Build 2026-12-06.123 (candidate): PRACTICE_TILES, the Practice page as icon tiles with the oud's materials
+- The owner on .119: "The practice page I hate the list of features they should be icons and better, and skip record my oud,
+  also make the design better look good, even on other pages, it's kind of boring tbh".
+- index.html (#practiceView: #practiceTiles of .ptile buttons with the same ids; Taqsim and Tremolo are tiles now, not
+  under More; #goSettings is a gear in the bar; #goTakes a wide tile), style.css (PRACTICE_TILES: --rosette, --wood-grain,
+  .pt-med brass / copper / pearl; one entrance stagger, off with reduced motion; 2 columns on a phone, 5 on an iPad;
+  the title bar lines up with the content on every tab).
+- tools/lab/feature_test.cjs: "every tool is a tile" in place of "Taqsim and Tremolo are under More".
+- Screenshots 390x844, 375x667 and 820x1180: Support/State/review/2026-12-06-practice-tiles/before/ and after/.
+- Tested: write_test 7/7, takes button, feature_test (Practice checks PASS; the two older wrong-notes checks fail as on
+  .117), tap_everything on Practice (17 taps, no errors), check_docs. Not on his phone.
+- Next: the same character on every page (Today, Songs, the song page, the lesson, Settings), then Upload.
 ## 2026-12-06 [claude] Build 2026-12-06.122 (candidate): RECORD_CLEAN, Record my oud's first step as approved (design overhaul 6)
 - index.html (#roPhaseTune only: a three-step strip, a heading, #roTuneCard and #roTuneList first, then two folds:
   #roSetup with #roCoursesSeg / #roFaCheck / #roModeSeg / #roModeHint / #roNeed, and #roHowTo, closed), style.css

@@ -94,9 +94,9 @@ async function page(b, wav, seed) {
   }
   // Practice tab: Taqsim and Tremolo under More
   await p.goto(base + '#/practice'); await p.waitForTimeout(400);
-  ok('Practice: Taqsim and Tremolo are under More', !(await p.isVisible('#goTaqsim')) && await p.isVisible('#moreRows summary'));
-  await p.click('#moreRows summary'); await p.waitForTimeout(200);
-  ok('Practice: More opens', await p.isVisible('#goTremolo'));
+  // PRACTICE_TILES (2026-12-06, the owner: "they should be icons"): every tool is a tile, Taqsim and Tremolo included
+  ok('Practice: every tool is a tile', await p.evaluate(() => document.querySelectorAll('#practiceTiles .ptile').length === 11) && await p.isVisible('#goTaqsim'));
+  await p.locator('#goTremolo').scrollIntoViewIfNeeded(); ok('Practice: Tremolo tile shows', await p.isVisible('#goTremolo'));
   await p.screenshot({ path: `${out}/f7-practice-more.png` });
   await p.screenshot({ path: `${out}/f7-maqam-lesson.png` });
   ok('no page errors (cards)', !errs.length, errs.join(' | ').slice(0, 300));

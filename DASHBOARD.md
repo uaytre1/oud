@@ -5,6 +5,8 @@ One page to follow the team. Agents update it after every step, and remove what 
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
 ## Tonight (2026-12-02)
+- **Practice is now tiles with icons** (build .123, waiting for the lead): each tool has a picture on a brass, copper or
+  mother-of-pearl disc and a short name; Today's lesson sits on top with the oud's rosette behind it.
 - **A calmer Record my oud** (build .122, waiting for the lead): it starts with one clear step, "Tune your strings",
   and the settings and tips fold away until you want them.
 - **Clearer Songs and Practice tabs** (build .121, waiting for the lead): big plain titles, a line on what each
