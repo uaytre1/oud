@@ -5,6 +5,8 @@ One page to follow the team. Agents update it after every step, and remove what 
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
 ## Tonight (2026-12-02)
+- **Short fast tremolos are found too** (build .100, waiting for the lead): a quick burst of 6 or more strokes on one note
+  is now played at the player's own rate when it sounds closer; before, only long tremolos (12+ strokes) were.
 - **Listen no longer stops on a rare rounding** (build .99, waiting for the lead): the player could throw an error at the
   end of a fade on some uploads (seen on one of your videos); fixed, the sound is otherwise the same.
 - **A tremolo now looks like a tremolo** (build .98, waiting for the lead): on your song's screen and in practice, a tremolo the

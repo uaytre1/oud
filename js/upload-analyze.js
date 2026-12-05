@@ -529,6 +529,62 @@ function flowSpans(y, Atk, at, notes, appKeys, off) {   // the tremolo passages 
   }
   return out;
 }
+// TREM_SHORT (2026-12-05, the owner: "Tremolos should be really improved", "Tremolos some are fast some are slower some are
+// even and some aren't", "it should also be generous about trying them"; TREM_FLOW needs 12 strokes of one note, so a SHORT
+// fast tremolo (6-11 strokes at 12-18 a second) is left to the grid, which locks on every second or third stroke of an uneven
+// hand (the Arabic-text video 42.7 s: 7 strokes at 14/s, 2 of the 7 sure ones unplayed; his other uploads: sol x7 at 17.6/s
+// written 3 times, re x6 at 15.7/s written once). The strokes are the CALIBRATED counter's (trebleAttacks: 10 dB over the
+// 40 ms before, 40 ms apart: fixed on the only hand-labelled strokes, fast8; a course's two strings are one stroke). Measured
+// on .98's readings: Player 1 and Player 2 have NO run of 6 such strokes under 110 ms apart (a melody's notes are 120-200 ms
+// apart once a course's second attack is not counted), his take two, both of 3-4 notes (no one note leads). So: a run of
+// calibrated strokes (each gap SHORT_GAP or less) whose strokes, named as TREM_FLOW names them (strokeKeys), hold SHORT_MIN or
+// more of ONE note (a lone odd stroke passed over, the note SHORT_PURE of the chain) over SHORT_LEN seconds and keep the
+// sound up (FLOW_FALL, FLOW_UPS) is a short tremolo: a span from 'flow' with those strokes (the recording's own times, one
+// key: the octave the app wrote; an odd stroke takes it, "he just plucked hard and it sounded different"). Not inside a
+// TREM_FLOW passage; it replaces the spans it overlaps only when they hold under FLOW_SHARE of its strokes; notes never
+// change; The Ear still chooses whether it is played that way. TREM_SHORT = false: as before.
+const TREM_SHORT = true, SHORT_GAP = 0.11, SHORT_MIN = 6, SHORT_PURE = 0.8, SHORT_LEN = 0.3;
+function shortSpans(y, S, at, notes, appKeys, off, busy, Atk = []) {   // the short tremolos (TREM_SHORT): [{ T, K, chains, reach }] in TREM_FLOW's form
+  const out = [], pcOf = (k) => (k == null ? -1 : (((Math.round(appKeys[k].midi * 2) / 2) % 12) + 12) % 12);
+  for (let i = 0; i < S.length;) {
+    let j = i; while (j + 1 < S.length && S[j + 1] - S[j] <= SHORT_GAP) j++;
+    const T = S.slice(i, j + 1); i = j + 1;
+    if (T.length < SHORT_MIN || busy.some(([a, b]) => T[0] <= b + 0.1 && T[T.length - 1] >= a - 0.1)) continue;
+    const cands = [...new Set(notes.filter((n, q) => appKeys[n[1]] && at[q] >= T[0] - 0.1 && at[q] <= T[T.length - 1] + 0.1).map((n) => n[1]))];
+    if (!cands.length) continue;
+    const K = strokeKeys(y, T, cands, appKeys, off), P = K.map(pcOf);
+    let best = null;
+    for (const c of new Set(P)) {   // a chain of class c runs while the next stroke, or the one after it, is c (one lone odd stroke passed over)
+      if (c < 0) continue;
+      for (let s = 0; s < T.length;) {
+        if (P[s] !== c) { s++; continue; }
+        let e = s, n = 1;
+        for (;;) { if (e + 1 < T.length && P[e + 1] === c) { e++; n++; } else if (e + 2 < T.length && P[e + 2] === c) { e += 2; n++; } else break; }
+        const all = e - s + 1;
+        if (n >= SHORT_MIN && n >= SHORT_PURE * all && T[e] - T[s] >= SHORT_LEN && (!best || n > best.n)) {
+          const L = []; for (let q = s; q <= e; q++) L.push(bandLevel(y, T[q]));
+          const k3 = Math.max(1, Math.floor(L.length / 3)), mean = (v) => v.reduce((u, w) => u + w, 0) / v.length;
+          const fall = mean(L.slice(0, k3)) - mean(L.slice(-k3)), ups = L.slice(1).filter((v, q) => v - L[q] >= 0.5).length / (L.length - 1);
+          if (fall < FLOW_FALL && ups >= FLOW_UPS) best = { s, e, c, n };
+        }
+        s = e + 1;
+      }
+    }
+    if (!best) continue;
+    const cnt = new Map(); notes.forEach((nn, q) => { if (appKeys[nn[1]] && pcOf(nn[1]) === best.c && at[q] >= T[best.s] - 0.1 && at[q] <= T[best.e] + 0.1) cnt.set(nn[1], (cnt.get(nn[1]) || 0) + (nn[3] === 'g' ? 1 : 100)); });
+    if (!cnt.size) for (let q = best.s; q <= best.e; q++) if (P[q] === best.c) cnt.set(K[q], (cnt.get(K[q]) || 0) + 1);
+    const key = [...cnt].sort((u, v) => v[1] - u[1])[0][0], TT = [], KK = [];
+    for (let q = best.s; q <= best.e; q++) {
+      // form 2: the stroke on the app's own attack when one lies within 20 ms (both counters hear one pluck at slightly different
+      // frames); a lone odd stroke keeps its own key when a note of that key is written at it (within 60 ms): a real other note
+      const a = Atk.reduce((u, v) => (Math.abs(v - T[q]) < Math.abs(u - T[q]) ? v : u), Infinity);
+      TT.push(Math.abs(a - T[q]) <= 0.02 ? a : T[q]);
+      KK.push(P[q] !== best.c && K[q] != null && notes.some((nn, w) => nn[1] === K[q] && Math.abs(at[w] - T[q]) <= 0.06) ? K[q] : key);
+    }
+    out.push({ T: TT, K: KK, chains: [[TT[0], TT[TT.length - 1], best.n, key, TT.length]], reach: [0, 0], short: true });
+  }
+  return out;
+}
 // EAR_TREM (2026-12-03): the page lets The Ear choose, per tremolo span, the way it is played (js/ear.js earTrem;
 // js/plucks.js plays a span only by the chosen way). EAR_TREM = false: every span as written.
 const EAR_TREM = true;
@@ -2041,11 +2097,13 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
   const tremFlow = [];   // what TREM_FLOW made (reported in the result as tremFlow)
   if (TREM_FLOW && notes.length) {
     const b0 = first + rebase, r3 = (v) => Math.round(v * 1000) / 1000;
-    for (const F of flowSpans(y, strokeAttacks(y), at, notes, appKeys, off)) {
+    const FL = flowSpans(y, strokeAttacks(y), at, notes, appKeys, off);
+    if (TREM_SHORT) FL.push(...shortSpans(y, trebleAttacks(y), at, notes, appKeys, off, FL.map((f) => [f.T[0], f.T[f.T.length - 1]]), strokeAttacks(y)));
+    for (const F of FL) {
       const T = F.T.map((t) => r3(t - b0)), a = T[0], b = T[T.length - 1], over = tremolo.filter((sp) => sp.t0 <= b && sp.t1 >= a);
       const inside = (sp) => (sp.times && sp.times.length ? sp.times.filter((t) => t >= a - 0.03 && t <= b + 0.03).length : Math.max(0, Math.round((Math.min(b, sp.t1) - Math.max(a, sp.t0)) * (sp.rate || 0))));
       const had = over.reduce((n, sp) => n + inside(sp), 0);
-      if (had >= FLOW_SHARE * T.length) { tremFlow.push({ t0: a, t1: b, count: T.length, kept: 'spans', had }); continue; }   // the spans already there count its strokes: they stay
+      if (had >= FLOW_SHARE * T.length) { tremFlow.push({ t0: a, t1: b, count: T.length, kept: 'spans', had, ...(F.short ? { short: true } : {}) }); continue; }   // the spans already there count its strokes: they stay
       for (const sp of over) {   // a span reaching out of the passage keeps its outside part when that is still a tremolo (4+ strokes over 0.3 s)
         const k = tremolo.indexOf(sp), parts = [];
         if (sp.times && sp.times.length && !sp.two) for (const side of [sp.times.map((t, q) => [t, q]).filter(([t]) => t < a - 0.03), sp.times.map((t, q) => [t, q]).filter(([t]) => t > b + 0.03)]) {
@@ -2057,9 +2115,9 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
       const top = [...cnt].sort((u, v) => v[1] - u[1])[0][0], L0 = bandLevel(y, F.T[0]), gaps = T.slice(1).map((t, q) => t - T[q]);
       tremolo.push({ t0: a, t1: b, midi: appKeys[top].midi, key: top, rate: Math.round(100 / median(gaps)) / 100, count: T.length, start: a, times: T,
         gains: F.T.map((t) => Math.round(Math.min(1.5, Math.max(0.3, 10 ** ((bandLevel(y, t) - L0) / 20))) * 1000) / 1000), from: 'flow',
-        keys: F.K, midis: F.K.map((k) => appKeys[k].midi), strings: F.K.map((k) => appKeys[k].string) });
+        keys: F.K, midis: F.K.map((k) => appKeys[k].midi), strings: F.K.map((k) => appKeys[k].string), ...(F.short ? { short: true } : {}) });
       tremolo.sort((u, v) => u.t0 - v.t0);
-      tremFlow.push({ t0: a, t1: b, count: T.length, had, chains: F.chains.map(([s, e, n, k, all]) => [r3(s - b0), r3(e - b0), n, k, all]), reach: F.reach });
+      tremFlow.push({ t0: a, t1: b, count: T.length, had, chains: F.chains.map(([s, e, n, k, all]) => [r3(s - b0), r3(e - b0), n, k, all]), reach: F.reach, ...(F.short ? { short: true } : {}) });
     }
   }
   for (const c of earAdd) { const t = Math.round((c.abs - (first + rebase)) * 1000) / 1000; c.t = t; c.note[0] = t; delete c.abs; }   // song time after every move of the start
@@ -2307,6 +2365,6 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
   };
 }
 // For the exam's prints only (tools/lab/exam/prints.mjs): the analyzer's own measures, unchanged, reachable from a tool.
-export const _debug = { WAudio, sieve, DETECTORS, FPS, SR, m2hz, clickDb, bassBalance, rise3, strokeAttacks, flowSpans };
+export const _debug = { WAudio, sieve, DETECTORS, FPS, SR, m2hz, clickDb, bassBalance, rise3, strokeAttacks, flowSpans, trebleAttacks, strokeKeys, bandLevel, shortSpans };
 // every switch and knob above, for the upload's log (js/my-songs.js, the owner's "all upload logs")
-export const SWITCHES = { P2_ON, P2_GAP, P2_LOUDER, P2_CLICK, P2_QUIET, F1_ON, F1_CLICK, OCT3_LIFT, OCT3_NEIGHBOURS, BASS_CUT, OCT4_BAR, RESTRIKE_ON, RS_WINDOW, RS_RING, EAR_RENAME, READER_RENAME, WITNESS_RENAME, W2_RENAME, W2_GUARD, W2_CAND, KEY_ON, KEY_SHARE, LOW_ON, LOW2_ON, V1R2_ON, V1R3_CLICK, FC3_ON, FC3_NEAR, FC3_BAR, EAR_ADD, EAR_POOL, POOL_SIEVE, POOL_V1R2, EAR_S1, S1_NEAR, EAR_REMOVE, MISS_ON, MISS_NEAR, MISS_GAP_LO, MISS_GAP_HI, MISS_SPAN, MISS_CLEAR, QUIET_ON, QUIET_DB, TREM_SPAN, TREM_STRENGTH, TREM_WINDOWS, TREM_RUNS, TREM_RUN_GAP, TREM_RUN_STRENGTH, TREM_SOS, TREM_SG, TREM_COUNT, TREM_RUNS3, TREM_STROKES, TREM_BEATFILL, TREM_MIN, ATTACK2, EAR_TREM, LEVEL_SOS, TREM_ONE, TREM_RECOUNT, TREM_GRID, TREM_SPLIT, A2_LOUD, MEL_RENAME, MEL_AFTER, RESTRIKE3, RESTRIKE5, PYIN_OWN, MISS2, KEY_GATE, PICK_SHADOW2, TREM_TRIM, RESTRIKE7, SOFT_NAME, SOFT_FINDER, SF_LOUD, TREM_FLOW, FLOW_GAP, FLOW_MIN, FLOW_PURE, FLOW_LONG, FLOW_HALF, FLOW_LEN, FLOW_REACH, FLOW_SHARE, FLOW_FALL, FLOW_UPS, FLOW_CLEAR, TREM_TOUCH };
+export const SWITCHES = { P2_ON, P2_GAP, P2_LOUDER, P2_CLICK, P2_QUIET, F1_ON, F1_CLICK, OCT3_LIFT, OCT3_NEIGHBOURS, BASS_CUT, OCT4_BAR, RESTRIKE_ON, RS_WINDOW, RS_RING, EAR_RENAME, READER_RENAME, WITNESS_RENAME, W2_RENAME, W2_GUARD, W2_CAND, KEY_ON, KEY_SHARE, LOW_ON, LOW2_ON, V1R2_ON, V1R3_CLICK, FC3_ON, FC3_NEAR, FC3_BAR, EAR_ADD, EAR_POOL, POOL_SIEVE, POOL_V1R2, EAR_S1, S1_NEAR, EAR_REMOVE, MISS_ON, MISS_NEAR, MISS_GAP_LO, MISS_GAP_HI, MISS_SPAN, MISS_CLEAR, QUIET_ON, QUIET_DB, TREM_SPAN, TREM_STRENGTH, TREM_WINDOWS, TREM_RUNS, TREM_RUN_GAP, TREM_RUN_STRENGTH, TREM_SOS, TREM_SG, TREM_COUNT, TREM_RUNS3, TREM_STROKES, TREM_BEATFILL, TREM_MIN, ATTACK2, EAR_TREM, LEVEL_SOS, TREM_ONE, TREM_RECOUNT, TREM_GRID, TREM_SPLIT, A2_LOUD, MEL_RENAME, MEL_AFTER, RESTRIKE3, RESTRIKE5, PYIN_OWN, MISS2, KEY_GATE, PICK_SHADOW2, TREM_TRIM, RESTRIKE7, SOFT_NAME, SOFT_FINDER, SF_LOUD, TREM_FLOW, FLOW_GAP, FLOW_MIN, FLOW_PURE, FLOW_LONG, FLOW_HALF, FLOW_LEN, FLOW_REACH, FLOW_SHARE, FLOW_FALL, FLOW_UPS, FLOW_CLEAR, TREM_TOUCH, TREM_SHORT, SHORT_GAP, SHORT_MIN, SHORT_PURE, SHORT_LEN };

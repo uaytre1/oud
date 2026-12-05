@@ -4,7 +4,11 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-06.99 (a CANDIDATE on top of .98: committed, not pushed)
+## Current Build 2026-12-06.100 (a CANDIDATE on top of .99: committed, not pushed)
+- **.100 (short fast tremolos found, TREM_SHORT)**: a run of 6+ strokes of one note (the calibrated stroke counter, gaps
+  110 ms or less) is a tremolo span played from the recording's own strokes when The Ear likes it; TREM_FLOW needed 12.
+  Arabic-text video tremolo score 87.0 -> 87.5; Player 1, Player 2, his take, the noise files and the exam unchanged.
+## Build 2026-12-06.99 (live)
 - **.99 (Listen and The Ear no longer stop on a rounding, CURVE_END)**: js/plucks.js set a string's gain at the end of its
   fade curve with a sum that can round one step past the curve's own end; the browser then throws and the render (The Ear's
   tremolo pass on an upload, Listen) stops. Now the event sits exactly where the curve ends. Renders otherwise identical.

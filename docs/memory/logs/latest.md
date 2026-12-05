@@ -7,6 +7,23 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-05 [claude] Build 2026-12-06.100 (candidate): TREM_SHORT, short fast tremolos (wish A1)
+- The owner: "Tremolos should be really improved", "Tremolos some are fast some are slower ... it should also be generous
+  about trying them". TREM_FLOW finds a tremolo of 12+ strokes of one note; a short one (6-11 strokes at 12-18 a second)
+  was left to the grid, which locks on every 2nd or 3rd stroke of an uneven hand.
+- js/upload-analyze.js (switch TREM_SHORT, `shortSpans`, beside TREM_FLOW): runs of the calibrated counter's strokes
+  (`trebleAttacks`, 40 ms apart; gaps 110 ms or less) whose strokes, named as TREM_FLOW names them, hold 6+ of ONE note
+  (a lone odd stroke passed over; it keeps its own key when that key is written at it), 0.3 s+, the sound kept up, away
+  from the flow passages, become a 'flow' span (strokes on the app's own attack within 20 ms; the octave the app wrote).
+  Notes never change; The Ear chooses whether it is played that way.
+- Measured: on .98's readings Player 1 and Player 2 have NO such run (6+ calibrated strokes under 110 ms apart), his take
+  only runs where no note leads. Arabic-text video (full read by the build, The Ear Pass, The Ear's tremolo pass, Listen's
+  played list): tremolo score 86.97 -> 87.53, the 42.7 s passage 83 -> 90, no passage lower; flow cover 11-27 s unchanged
+  (pauses 0, x1.17); The Ear plays the new sol span (55.4 against 47.5 as written). His four other uploads: one gets 4
+  spans (The Ear plays 2; whole clip 65.8 -> 67.1; score unchanged). Exam dev 25 of 34; notes identical.
+- Tested: the above; practice loop, offline update, tremolo display test, check_docs; 390x844 shots of the new chip
+  (Support/State/review/2026-12-05-trem-short/, private). Not on a phone, nobody's ear.
+- Next: two-note short runs ("tremolos on 2 strings"); the slight tremolo at 14.4 s (gaps over 110 ms).
 ## 2026-12-05 [claude] Build 2026-12-06.99 (candidate): CURVE_END, a fade's end no longer throws (wish A1, found on the way)
 - Found while counting TREM_SHORT (build .100): on his fourth set2 upload The Ear's tremolo pass threw in Chromium,
   "setValueAtTime(0, 1.916) overlaps setValueCurveAtTime(..., 0.841, 1.075)": js/plucks.js voice() set the gain at `end`
