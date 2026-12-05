@@ -4,7 +4,11 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-06.136 (a CANDIDATE on top of .135: committed, not pushed)
+## Current Build 2026-12-06.137 (a CANDIDATE on top of .136: committed, not pushed)
+- **.137 (TWO PATHS 2: the by-ear helper, EAR_HINT)**: in By ear (Slowly) a helper under the notes: the maqam's notes to tap
+  and hear (the palette the line is made from, not the answer), "Hear it slower" (the line at half speed), "Show this
+  note" (only when he asks); nothing on the neck points at the answer (its glow hidden too).
+## Build 2026-12-06.136 (live)
 - **.136 (TWO PATHS 1: the choice and the by-ear Today plan, LEARN_MODE)**: the owner: learn by ear (سماعي) or by notes. On
   a first visit Today asks "How do you want to learn?" (Settings changes it). Both plans train the maqam of the day (the
   song's own maqam first, then the basic four). By ear: hear the maqam, find it by ear, hear the line, find the line by ear

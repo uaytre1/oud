@@ -55,6 +55,15 @@ const pw = require(process.env.PWMOD); const [port, out] = process.argv.slice(2)
   await p.screenshot({ path: `${out}/390x844-maqam-by-ear.png` });
   const s3 = await openStep(k3); ok('the song by ear opens Slowly with By ear on', /\/slow/.test(s3[0]) && s3[2], JSON.stringify(s3));
   await p.screenshot({ path: `${out}/390x844-song-by-ear.png` });
+  // EAR_HINT: the helper shows the maqam's notes, plays slower, and shows the note only when asked
+  const hint = await p.evaluate(() => ({ shown: !document.querySelector('#earHint').hidden && !!document.querySelector('#earHint').offsetParent,
+    k: document.querySelector('#earHintK').textContent, n: document.querySelectorAll('#earHintNotes .eh-note').length,
+    hiddenFirst: !document.querySelector('#lesson').classList.contains('reveal') }));
+  ok('by ear: the helper shows the maqam and its notes, the answer hidden', hint.shown && /Bayati/.test(hint.k) && hint.n >= 7 && hint.hiddenFirst, JSON.stringify(hint));
+  await p.click('#earHintNotes .eh-note'); await p.click('#earSlower'); await p.waitForTimeout(300);
+  await p.click('#earShow'); await p.waitForTimeout(200);
+  ok('by ear: "Show this note" shows it', await p.evaluate(() => document.querySelector('#lesson').classList.contains('reveal')));
+  await p.screenshot({ path: `${out}/390x844-song-by-ear-shown.png` });
   await c.close();
   ok('no page errors', !errs.length, errs.join(' | ').slice(0, 300));
   await b.close(); console.log(res.join('\n')); console.log(res.every((r) => r.startsWith('PASS')) ? 'ALL PASS' : 'SOME FAIL');

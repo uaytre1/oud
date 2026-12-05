@@ -7,6 +7,21 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-06 [claude] Build 2026-12-06.137 (candidate): TWO PATHS 2 of 3, the by-ear helper (EAR_HINT)
+- The owner: by ear "try to make the notes based on his hearing"; the lead: hints from the maqam's notes, slowing down,
+  never the answer first.
+- index.html #earHint (under the notes strip), js/app.js LESSON renderEarHint (called from renderEar): the song's maqam
+  (or the scale's own) from js/songs/maqamat.js, its notes as buttons that play the note (practice.ignoreUntil set so the
+  mic does not judge the speaker), #earSlower plays the line at 0.5, #earShow adds the reveal class (as after three
+  misses). style.css EAR_HINT and the by-ear neck (the target's glow hidden, a smaller neck and note). js/learn-mode.js:
+  the step's text.
+- tools/lab/learn_mode_test.cjs: the helper (Bayati, 8 notes, the answer hidden), a note and the slower play tapped,
+  "Show this note" reveals it.
+- Screenshots 390x844: Support/State/review/2026-12-06-two-paths-2/before/ (.136) and after/ (also 375x667 Today plans).
+- Tested: learn_mode_test 17/17, feature_test By ear checks, practice loop, run_test Slowly 8/8, guided offline, again,
+  small_fixes, offline update, check_docs. Not on his phone; the mic with a real oud in by-ear mode not tried.
+- Next: .138 the daily maqam drill for both paths (a Maqam card on Today with the maqam of the day, its feel and its
+  notes; Practice's 8 maqamat in the same order).
 ## 2026-12-06 [claude] Build 2026-12-06.136 (candidate): TWO PATHS 1 of 3, the choice and the by-ear Today plan (LEARN_MODE)
 - The owner's feature (lead/OWNER-TWO-PATHS.md): by ear (سماعي) or by notes, both training the maqams daily. The first
   builder owns it (lead's ruling); sections claimed in lead/WHO-DOES-WHAT.md.

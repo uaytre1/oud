@@ -18,7 +18,7 @@ import { joinedAfter, notesForSection, planLesson, practiceSpeeds } from './less
 import { registerOffline, activateUpdate } from './offline.js';
 import { loadNoteCues, noteCue } from './note-cues.js';
 import { withoutRemoved, openEditor } from './note-edit.js';
-import { planWithMode } from './learn-mode.js';
+import { planWithMode, maqamOf, MAQAM_NAME, MAQAM_AR } from './learn-mode.js';
 import { weekStats, renderProgress } from './today-progress.js';
 
 // Screens: home (songs) → song (its lines, a path) → lesson (one line: Listen → Slowly → In time).
@@ -952,7 +952,31 @@ function renderEar() {
   b.classList.toggle('on', earOn()); b.setAttribute('aria-pressed', String(earOn()));
   b.textContent = `By ear: ${earOn() ? 'on' : 'off'}`;
   $('#lesson').classList.toggle('byear', earOn() && step === 'slow');
+  renderEarHint();
 }
+// EAR_HINT: the maqam's notes to try (tap one to hear it), the line slower, and "Show this note" (the same reveal as after
+// three misses, when he asks); never the answer first
+function renderEarHint() {
+  const box = $('#earHint'), on = earOn() && step === 'slow';
+  box.hidden = !on; if (!on) return;
+  const mq = song.id === 'maqamat' ? version.id : maqamOf(song);
+  const mv = mq && SONGS.find((s) => s.id === 'maqamat')?.versions.find((v) => v.id === mq);
+  const notes = mv ? [...new Set([...mv.lines[0], ...mv.lines[1]])].map((k) => NOTES[k]).filter(Boolean)
+    : [...new Map(sectionNotes().map((n) => [n.midi, n])).values()].sort((x, y) => x.midi - y.midi);
+  $('#earHintK').textContent = mq ? `From maqam ${MAQAM_NAME[mq]} ${MAQAM_AR[mq]}. Tap a note to hear it:` : 'Tap a note to hear it:';
+  const row = $('#earHintNotes'); row.replaceChildren();
+  for (const n of notes) {
+    const b = el('button', 'eh-note', `<bdi class="ar">${n.ar}</bdi>`); b.type = 'button';
+    b.addEventListener('click', () => { playNote(n.midi, 0, 1.2); practice.ignoreUntil = listener.now() + 1.6; });
+    row.append(b);
+  }
+}
+$('#earSlower').addEventListener('click', () => {
+  const notes = sectionNotes(); if (!notes.length) return;
+  practice.ignoreUntil = listener.now() + (notes[notes.length - 1].t - notes[0].t + 1.5) / 0.5 + 1;
+  playPhrase(notes, 0.5);
+});
+$('#earShow').addEventListener('click', () => $('#lesson').classList.add('reveal'));
 $('#earBtn').addEventListener('click', () => {
   store.set('byear', !earOn()); renderEar(); renderSay();
   if (earOn()) stopNoteSpeech();
@@ -2267,7 +2291,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-06.136';
+const BUILD = '2026-12-06.137';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

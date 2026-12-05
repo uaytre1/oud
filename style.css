@@ -1511,3 +1511,21 @@ input.switch:checked::after { background: var(--gold); }
 .lm-opt small { color: var(--muted); font-size: 14.5px; line-height: 1.35; }
 .lm-both { color: var(--muted); font-size: 14px; margin: 4px 2px 0; }
 #setLearn button { padding: 8px 12px; }
+
+/* ---- EAR_HINT (TWO PATHS 2): the by-ear helper under the notes strip: the maqam's notes to try, slower, show this note ---- */
+.ear-hint { margin: 6px 0 10px; padding: 12px 14px; border-radius: 18px; background: var(--card); border: 1px solid var(--line); }
+.eh-k { margin: 0 0 8px; color: var(--muted); font-size: 14px; }
+.eh-notes { display: flex; flex-wrap: wrap; gap: 6px; direction: rtl; justify-content: flex-start; }
+.eh-note { min-width: 44px; min-height: 44px; padding: 0 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--card2); color: var(--text); font-size: 19px; cursor: pointer; }
+.eh-note:active { background: var(--gold); color: var(--on-gold); }
+.eh-acts { display: flex; gap: 8px; margin-top: 10px; }
+.eh-btn { flex: 1; min-height: 44px; border-radius: 14px; border: 1px solid var(--line); background: transparent; color: var(--text); font: 700 14.5px var(--ui); cursor: pointer; }
+#lesson:not(.byear) .ear-hint { display: none; }
+/* by ear: nothing on the neck points at the answer (the glow too); a compact helper that fits above the buttons */
+#lesson.byear:not(.reveal) .neck circle[fill^="url"] { display: none; }
+#lesson.byear .neck { max-width: 280px; margin-left: auto; margin-right: auto; }
+#lesson.byear .big-note { font-size: 84px; }
+.eh-notes { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.eh-note { flex: 0 0 auto; min-width: 42px; min-height: 42px; font-size: 18px; }
+.ear-hint { padding: 10px 12px; }
+.eh-acts { margin-top: 8px; }
