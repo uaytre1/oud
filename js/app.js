@@ -56,6 +56,7 @@ const NEVER_STUCK = true, STUCK_S = 7;   // Slowly: 'I played it' after 7 s with
 // heard right but said only "Heard فا", which reads as not hearing him; Slowly now names the string (scoring unchanged).
 const WRONG_STRING = true;
 const OPEN_STRING = Object.fromEntries(STRINGS.filter((x) => x.n <= 4).map((x) => [x.n, x.midi]));   // the four top strings, the same on every oud
+const CLOSE_GENTLE = true;   // Slowly: a near miss is an amber 'a little higher / lower' with an arrow (see waitNote)
 function wrongString(midi, n) {
   if (!WRONG_STRING || !OPEN_STRING[n.string]) return 0;
   const place = n.midi - OPEN_STRING[n.string];
@@ -957,9 +958,10 @@ function showBig(n, next, extra) {
 function pop(cls, mode = 'full') {
   const b = $('#big'), m = $('#mark');
   if (mode === 'full') {
-    b.classList.remove('good', 'bad'); m.className = 'mark'; void b.offsetWidth;
-    b.classList.add(cls);
-    m.textContent = cls === 'good' ? '✓' : '✗'; m.className = 'mark ' + cls;
+    b.classList.remove('good', 'bad'); m.className = 'mark'; m.style.color = ''; void b.offsetWidth;
+    // CLOSE_GENTLE: a near miss shows an amber arrow (which way to go) and no ring round the note
+    if (cls === 'up' || cls === 'down') { m.textContent = cls === 'up' ? '↑' : '↓'; m.className = 'mark good'; m.style.color = 'var(--warn)'; }
+    else { b.classList.add(cls); m.textContent = cls === 'good' ? '✓' : '✗'; m.className = 'mark ' + cls; }
   } else {
     const l = $('#lane'); l.classList.remove('hitgood', 'hitbad'); void l.offsetWidth; l.classList.add(cls === 'good' ? 'hitgood' : 'hitbad');
   }
@@ -1782,15 +1784,19 @@ const practice = {
       this.lastBad = { t: p.t, midi: p.midi };
       if (again) return;
       this.errors++; this.missHere++;
-      pop('bad');
       const got = nameOf(p.midi).ar;
+      // CLOSE_GENTLE (2026-12-06, the owner: "Now make the live lesson better": a gentle "a little higher / lower" when he
+      // is close): a near miss (under 1.6 semitones) is an amber hint with an arrow, not a red ✗. It still counts.
+      const close = CLOSE_GENTLE && Math.abs(d) < 1.6, way = d < 0 ? 'higher ↑' : 'lower ↓';
+      pop(close ? (d < 0 ? 'up' : 'down') : 'bad');
       let fix;
-      if (isQuarter(n) && Math.abs(d) < 1) fix = `✗ Half-flat: finger toward ${d > 0 ? 'pegs' : 'body'}`;
+      if (close) fix = `A little ${way} · ${isQuarter(n) ? 'half-flat: ' : ''}${n.finger ? `finger toward the ${d < 0 ? 'body' : 'pegs'}` : `${n.ar} is string ${n.string} open`}`;
+      else if (isQuarter(n) && Math.abs(d) < 1) fix = `✗ Half-flat: finger toward ${d > 0 ? 'pegs' : 'body'}`;
       else if (Math.abs(d) < 1.6 && n.finger) fix = `✗ Too ${d < 0 ? 'low' : 'high'}: finger toward ${d < 0 ? 'body' : 'pegs'}`;
       else if (wrongString(p.midi, n)) fix = `✗ That's string ${wrongString(p.midi, n)} · play ${n.ar} on string ${n.string}`;
       else fix = `✗ Heard ${got} · play ${n.ar}`;
       this.waitMistakes.push({ expected: n.ar, where: where(n), heard: got, semitones: +d.toFixed(2), fix, t: p.t, midi: p.midi, k: this.wi });
-      say(fix, 'bad');
+      say(fix, close ? 'warn' : 'bad');
       bumpWeak(n.key);
       if (this.missHere === 3) {
         $('#lesson').classList.add('reveal');   // By ear: show the note as a hint after 3 misses
@@ -2433,7 +2439,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-06.148';
+const BUILD = '2026-12-06.149';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
