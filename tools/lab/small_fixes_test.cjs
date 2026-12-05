@@ -83,11 +83,11 @@ let fails = 0; const check = (ok, what) => { console.log((ok ? 'PASS ' : 'FAIL '
   const whole = () => page.evaluate(() => { const w = document.querySelector('#songView .path-row.whole'), r = w && w.getBoundingClientRect();
     return w ? { under: w.previousElementSibling && w.previousElementSibling.id, top: Math.round(r.top), bottom: Math.round(r.bottom), n: document.querySelectorAll('#songView .path-row.whole').length } : null; });
   let first = await whole();
-  check(!!first && first.under === 'path' && first.n === 1, 'upload song: the whole-recording row right after the lines ' + JSON.stringify(first));
+  check(!!first && first.under === 'svNext' && first.n === 1, 'upload song: the whole-recording row right after the chosen line\'s card (SONG_V3) ' + JSON.stringify(first));
   await shot('3-upload-song-whole-row-after-lines');
   await go('#/songs'); await page.click('#homeSongs > .song-card'); await page.waitForTimeout(700);
   first = await whole();
-  check(!!first && first.under === 'path' && first.n === 1, 'built-in song: the whole-song row right after the lines ' + JSON.stringify(first));
+  check(!!first && first.under === 'svNext' && first.n === 1, 'built-in song: the whole-song row right after the chosen line\'s card (SONG_V3) ' + JSON.stringify(first));
   await shot('4-song-whole-row-after-lines');
 
   // (1) Home in one tap: on every non-tab screen beside Back, none on the tabs; from a lesson to Home
@@ -96,7 +96,7 @@ let fails = 0; const check = (ok, what) => { console.log((ok ? 'PASS ' : 'FAIL '
   check(homes.every(([, , h]) => !h), 'no Home button in any top bar (the owner: only 2 buttons up; the tab bar is home): ' + homes.filter(([, , h]) => h).map(([id]) => id).join(' '));
   const bars = await page.$$eval('#lesson .bar button, #songView .bar button', (a) => a.length);
   check(bars === 4, 'the lesson and the song page: two buttons each in the bar (back, settings): ' + bars);
-  await page.click('#path .path-row'); await page.waitForTimeout(700);
+  await page.click('#path .path-row'); await page.waitForTimeout(300); await page.click('#svContinue'); await page.waitForTimeout(700);   // SONG_V3: a chip chooses, the card's button opens
   const lh = await page.evaluate(() => location.hash);
   await shot('5-lesson-home-button');
   check(!(await page.$('#lesson .bar .home-btn')) && !!(await page.$('#lessonOptions #editNotesBtn')), `the lesson (${lh}): no Home or ✎ in the bar; Edit notes in the ⋯ menu`);

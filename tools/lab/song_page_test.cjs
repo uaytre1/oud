@@ -1,0 +1,61 @@
+// SONG_V3 (an iPhone-like song page): the player on top, the lines as chips, the chosen line's card, a calm list.
+// A built-in song (chips, the card follows the chip, its button opens that line) and two seeded uploads (with a recording:
+// the player plays it here and stops; without one: it opens Listen with the app's oud). The built-in recordings are m4a,
+// which Playwright's Chromium cannot decode, so playing is checked on the upload's WAV.
+// usage: PWMOD=<playwright> node tools/lab/song_page_test.cjs <port> <shots dir>
+const pw = require(process.env.PWMOD); const [port, out] = process.argv.slice(2); const base = `http://localhost:${port}/`;
+const song = (id, title, media) => ({ id, title, titleEn: 'My song', artist: '', part: 'Whole recording', mine: true, maqam: 'Bayati on Re', made: '2026-12-02',
+  versions: [{ id: 'upload', name: 'My oud notes', about: 'test', source: 'test', media: media ? { file: id, duration: 10, starts: { p1: 0.5 } } : null,
+    passes: [{ id: 'p1', title: 'Whole recording', end: 7, levels: null, notes: [[0, 're', 1], [0.6, 'mi', 1], [1.2, 'fa', 1], [1.8, 'sol', 1], [2.4, 'la', 1],
+      [3.0, 'sol', 2], [3.6, 'fa', 2], [4.2, 'mi', 2], [4.8, 're', 2], [5.6, 'mi', 3], [6.2, 'fa', 3], [6.8, 're', 3]] }] }] });
+const RECS = [{ id: 'my-rec', at: 2, song: song('my-rec', 'Upload 2 · 2 Dec', true) }, { id: 'my-none', at: 1, song: song('my-none', 'Upload 1 · 29 Nov', false) }];
+(async () => {
+  const b = await pw.chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] }); const res = [], errs = [];
+  const ok = (n, c, i = '') => res.push(`${c ? 'PASS' : 'FAIL'} ${n}${i ? ' · ' + i : ''}`);
+  for (const [w, h] of [[390, 844], [375, 667]]) {
+    const c = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2 });
+    await c.addInitScript(() => { localStorage.setItem('oudcoach.introSeen', 'true'); localStorage.setItem('oudcoach.modeAsked', 'true'); if (!localStorage.getItem('oudcoach.song')) localStorage.setItem('oudcoach.song', '"hob-eih"'); });
+    const p = await c.newPage(); p.on('pageerror', (e) => errs.push(String(e)));
+    await p.goto(base + '#/song'); await p.waitForTimeout(900);
+    const s1 = await p.evaluate(() => ({ player: !document.querySelector('#svPlayer').hidden, sub: document.querySelector('#svPlayS').textContent,
+      chips: document.querySelectorAll('#path.sv-chips .path-row').length, sel: document.querySelector('#path .path-row.sel b')?.textContent, btn: document.querySelector('#svContinue').textContent,
+      order: [...document.querySelectorAll('#songView .wrap > *')].filter((x) => x.offsetParent !== null).map((x) => x.id || x.className.split(' ')[0]).slice(0, 7) }));
+    ok(`${w}: hob-eih: the player on top, five line chips, line 1 chosen`, s1.player && /Real oud/.test(s1.sub) && s1.chips === 5 && /Line 1/.test(s1.sel) && s1.btn === 'Practise line 1', JSON.stringify(s1));
+    await p.screenshot({ path: `${out}/${w}x${h}-song.png` });
+    await p.click('#path .path-row:nth-child(3)'); await p.waitForTimeout(300);
+    const s2 = await p.evaluate(() => [document.querySelector('#svNextT').textContent, document.querySelector('#svNextK').textContent, document.querySelector('#svContinue').textContent, document.querySelector('#svNextNotes').textContent.trim().length, location.hash]);
+    ok(`${w}: a chip shows its line in the card (stays on the page)`, s2[0] === 'Line 3' && /Still to learn/.test(s2[1]) && s2[2] === 'Practise line 3' && s2[3] > 0 && s2[4] === '#/song', JSON.stringify(s2));
+    await p.screenshot({ path: `${out}/${w}x${h}-song-line3.png` });
+    await p.click('#svContinue'); await p.waitForTimeout(700);
+    ok(`${w}: the card's button opens that line`, await p.evaluate(() => /^#\/lesson\/3/.test(location.hash)), await p.evaluate(() => location.hash));
+    // uploads
+    await p.evaluate(async (recs) => {
+      const open = (name, store, key) => new Promise((res, rej) => { const r = indexedDB.open(name, 1); r.onupgradeneeded = () => r.result.createObjectStore(store, { keyPath: key }); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+      const put = (db, store, xs) => new Promise((res, rej) => { const t = db.transaction(store, 'readwrite'); xs.forEach((x) => t.objectStore(store).put(x)); t.oncomplete = res; t.onerror = rej; });
+      const db = await open('oudcoach-mysongs', 'songs', 'id'); await put(db, 'songs', recs); db.close();
+      const sr = 22050, n = sr * 10, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf), s = (o, t) => [...t].forEach((ch, i) => v.setUint8(o + i, ch.charCodeAt(0)));
+      s(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); s(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+      v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); s(36, 'data'); v.setUint32(40, n * 2, true);
+      for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, Math.round(6000 * Math.sin(2 * Math.PI * 293.66 * i / sr)), true);
+      const md = await open('oudcoach-media', 'files', 'key'); await put(md, 'files', [{ key: 'my-rec:upload', blob: new Blob([buf], { type: 'audio/wav' }), name: 'recording.wav', at: Date.now() }]); md.close();
+    }, RECS);
+    await p.evaluate(() => localStorage.setItem('oudcoach.song', '"my-rec"')); await p.goto(base + '#/song'); await p.reload(); await p.waitForTimeout(1300);
+    const u1 = await p.evaluate(() => [document.querySelector('#svPlayT').textContent, document.querySelector('#svPlayS').textContent, document.querySelector('#svPlayTime').textContent]);
+    ok(`${w}: an upload with its recording: "Hear your recording"`, u1[0] === 'Hear your recording' && /recording you made/.test(u1[1]) && /^0:0[0-9]$/.test(u1[2]), JSON.stringify(u1));
+    await p.click('#svPlay'); await p.waitForTimeout(1500);
+    const u2 = await p.evaluate(() => { const a = document.querySelector('#svAudio'); return [document.querySelector('#svPlayer').classList.contains('playing'), !a.paused, +a.currentTime.toFixed(2), document.querySelector('#svPlayBar').style.width, location.hash]; });
+    ok(`${w}: the player plays it here, from the part's start, the bar moving`, u2[0] && u2[1] && u2[2] > 0.6 && parseFloat(u2[3]) > 0 && u2[4] === '#/song', JSON.stringify(u2));
+    await p.screenshot({ path: `${out}/${w}x${h}-upload-playing.png` });
+    await p.click('#svPlay'); await p.waitForTimeout(300);
+    ok(`${w}: a second tap stops it`, await p.evaluate(() => document.querySelector('#svAudio').paused && !document.querySelector('#svPlayer').classList.contains('playing')));
+    await p.click('#svPlay'); await p.waitForTimeout(600); await p.goBack(); await p.waitForTimeout(500);
+    ok(`${w}: leaving the page stops it`, await p.evaluate(() => document.querySelector('#svAudio').paused), await p.evaluate(() => location.hash));
+    await p.evaluate(() => localStorage.setItem('oudcoach.song', '"my-none"')); await p.goto(base + '#/song'); await p.reload(); await p.waitForTimeout(1200);
+    const n1 = await p.evaluate(() => document.querySelector('#svPlayS').textContent);
+    await p.click('#svPlay'); await p.waitForTimeout(700);
+    ok(`${w}: an upload without its recording: played by the app in Listen`, /Played by the app/.test(n1) && await p.evaluate(() => location.hash === '#/lesson/all/listen'), n1);
+    await c.close();
+  }
+  ok('no page errors', !errs.length, errs.join(' | ').slice(0, 300));
+  await b.close(); console.log(res.join('\n')); console.log(res.every((r) => r.startsWith('PASS')) ? 'ALL PASS' : 'SOME FAIL');
+})();

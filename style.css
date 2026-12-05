@@ -1596,3 +1596,52 @@ html .btn.primary { background: linear-gradient(180deg, #f3dcaa 0%, #e5c27f 100%
 html .btn.primary:active { background: linear-gradient(180deg, #ead096, #dab56f); }
 #practiceView .pt-daily .go, .qz-play { background: linear-gradient(180deg, #f3dcaa 0%, #e5c27f 100%); }
 .qz-play svg { fill: #2a1a0b; }
+
+/* ---- SONG_V3 (an iPhone-like song page: the player on top, the lines as chips, the chosen line's card, a calm list) ---- */
+#songView .sv-map { display: none; }
+#songView .sv-player { display: flex; align-items: center; gap: 14px; margin: 18px 0 22px; padding: 14px 16px; border-radius: 22px;
+  background: var(--card); border: 1px solid var(--line); }
+#songView .sv-player[hidden] { display: none; }
+.svp-btn { flex: none; width: 56px; height: 56px; border-radius: 50%; border: 0; display: grid; place-items: center; cursor: pointer;
+  background: linear-gradient(180deg, #f3dcaa 0%, #e5c27f 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), 0 8px 18px -10px rgba(229, 194, 127, .6); }
+.svp-btn svg { width: 24px; height: 24px; fill: #2a1a0b; } .svp-btn .ps { display: none; } .playing .svp-btn .ps { display: inline; } .playing .svp-btn .pl { display: none; }
+.svp-btn:active { transform: scale(.95); }
+.svp-b { flex: 1; min-width: 0; display: grid; gap: 2px; } .svp-b b { font-size: 17px; } .svp-b small { color: var(--muted); font-size: 14px; }
+.svp-bar { height: 4px; border-radius: 2px; background: var(--card2); margin-top: 8px; overflow: hidden; } .svp-bar i { display: block; height: 100%; width: 0; background: var(--gold); transition: width .25s linear; }
+.svp-time { flex: none; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; align-self: flex-end; }
+#songView .sv-lines-label { margin: 0 0 10px; }
+#songView .sv-chips { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x proximity; padding: 2px 2px 6px; margin: 0 -2px 14px; scrollbar-width: none; }
+#songView .sv-chips::-webkit-scrollbar { display: none; }
+#songView #path.sv-chips .path-row { flex: none; width: auto; min-height: 48px; display: flex; align-items: center; gap: 8px; padding: 8px 16px 8px 8px; margin: 0;
+  border-radius: 24px; border: 1.5px solid var(--line); background: var(--card); scroll-snap-align: center; }
+#songView #path.sv-chips .pr-num { width: 32px; height: 32px; min-width: 32px; font-size: 15px; margin: 0; }
+#songView #path.sv-chips .pr-body { display: block; } #songView #path.sv-chips .pr-body b { font-size: 16px; white-space: nowrap; }
+#songView #path.sv-chips .pr-body em, #songView #path.sv-chips .pr-notes, #songView #path.sv-chips .pr-stars { display: none; }
+#songView #path.sv-chips .path-row.done .pr-num { background: var(--ok); color: #10261a; }
+#songView #path.sv-chips .path-row.next:not(.sel) { border-color: rgba(233, 207, 156, .45); }
+#songView #path.sv-chips .path-row.sel { border-color: var(--gold); background: var(--card2); box-shadow: inset 0 0 0 1px var(--gold); }
+#songView .sv-next { margin-top: 0; }
+#songView .sv-whole { margin-top: 18px; }
+#songView .sv-ways { display: block; margin-top: 10px; }
+#songView #svWatch { display: none; }
+#songView .sv-ways #svEcho { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 64px; text-align: left; flex-direction: row; padding: 12px 16px; border-radius: 18px; }
+#songView .sv-ways #svEcho .dic { width: 30px; height: 30px; flex: none; margin: 0; }
+#songView #path.sv-chips .path-row { border: 1.5px solid var(--line); border-radius: 24px; background: var(--card); box-shadow: none; padding: 10px 18px; min-height: 46px; }
+#songView #path.sv-chips .path-row .pr-num { display: none; }
+#songView #path.sv-chips .path-row.done { border-color: rgba(120, 190, 120, .5); }
+#songView #path.sv-chips .path-row.done .pr-body b::before { content: '✓ '; color: var(--ok); }
+#songView #path.sv-chips .path-row.sel { border-color: var(--gold); background: var(--card2); box-shadow: inset 0 0 0 1px var(--gold); }
+#songView #path.sv-chips .path-row.next:not(.sel) { border-color: rgba(233, 207, 156, .45); }
+#songView #path.sv-chips .path-row::before, #songView #path.sv-chips .path-row::after { display: none; }
+#songView #path.sv-chips .path-row:first-child { border-top: 1.5px solid var(--line); }
+#songView #path.sv-chips .path-row.sel:first-child { border-top-color: var(--gold); }
+#songView #path.sv-chips .path-row .pr-body b { font-size: 16px; font-weight: 700; color: var(--text); }
+
+/* ---- TODAY_V3 (an iPhone-like Today): the current step big; the others one calm line each, minutes on the right ---- */
+#home .home-path li:not(.now) { min-height: 48px; padding-top: 0; padding-bottom: 0; }
+#home .home-path li:not(.now) > span { display: flex; align-items: baseline; gap: 10px; width: 100%; }
+#home .home-path li:not(.now) > span b { flex: 1; font-size: 16.5px; font-weight: 600; }
+#home .home-path li:not(.now) > span small { flex: none; font-size: 13.5px; }
+#home .home-path li.done > span b { color: var(--muted); }
+#home .home-prac { margin-bottom: 6px; }
+#home .home-prac .home-row { background: var(--card); border: 1px solid rgba(233, 207, 156, .28); border-radius: 20px; }

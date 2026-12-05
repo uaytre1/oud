@@ -4,7 +4,9 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-06.147 (first builder, branch claude/redesign-v2, not pushed)
+## Current Build 2026-12-06.151 (first builder, on the second builder's .150, branch claude/redesign-v2-on-150, not pushed)
+- **.151 the song page and Today like an iPhone app**: the song page has its own player on top (the real recording of the part plays right there; an upload plays its own recording; without one it opens Listen with the app's oud), the lines as a strip of chips, the chosen line's card with its notes and Practise line N, then a calm list. Today: the current step big, the other steps one line each, "Your practice" right under the lesson. Not on his phone yet.
+## Build 2026-12-06.147 (live)
 - **.147 from the owner's iPhone**: an uploaded song in Listen, stopped part way, no longer breaks Continue / From the start letter by letter (Hear detected notes is in the ⋯ menu; words never break, the row wraps); the title is the upload's name alone (no "Whole whole recording", not cut); the main button is swatch B. Tested with seeded uploads at 375x667, 390x844, 402x874, 430x932.
 ## Build 2026-12-06.146 (live)
 - **.146 Tuner on one screen**: the Start button inside the gauge card, the six strings as wood tiles (6 5 4 / 3 2 1), no scrolling at 390x844 and 375x667, idle and while listening. Markup and style only (tuner.css TUNER_ONE); js/tuner.js unchanged. Not on his phone yet.

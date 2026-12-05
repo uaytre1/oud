@@ -51,22 +51,6 @@ const STEP_HINT = {
 };
 const STEPS = ['listen', 'slow', 'time'];
 const NEVER_STUCK = true, STUCK_S = 7;   // Slowly: 'I played it' after 7 s with nothing right heard (see stepWait)
-// WRONG_STRING (2026-12-06, the owner: "the live doesn't listen to you very well"): in his worst take 46 of 76 'wrong'
-// notes were the asked note's place played on the next string (سي♮ asked on string 2, played on string 3: فا). The app
-// heard right but said only "Heard فا", which reads as not hearing him; Slowly now names the string (scoring unchanged).
-const WRONG_STRING = true;
-const OPEN_STRING = Object.fromEntries(STRINGS.filter((x) => x.n <= 4).map((x) => [x.n, x.midi]));   // the four top strings, the same on every oud
-const ONE_WRONG = true;     // Slowly: one red ✗ per note, then calm hints; a missed note counts once (see waitNote)
-const CLOSE_GENTLE = true;   // Slowly: a near miss is an amber 'a little higher / lower' with an arrow (see waitNote)
-function wrongString(midi, n) {
-  if (!WRONG_STRING || !OPEN_STRING[n.string]) return 0;
-  const place = n.midi - OPEN_STRING[n.string];
-  for (const s of [n.string - 1, n.string + 1]) if (OPEN_STRING[s] && Math.abs(midi - OPEN_STRING[s] - place) < 0.8) return s;
-  // WRONG_STRING_LOW (same day): a pitch more than half a step under the asked string's open note cannot be played on
-  // that string: name the highest string that can play it (his worst take: 68 of 76 'wrong', against 46 by place alone)
-  if (midi < OPEN_STRING[n.string] - 0.5) for (let s = n.string + 1; OPEN_STRING[s]; s++) if (OPEN_STRING[s] <= midi + 0.5) return s;
-  return 0;
-}
 const TIME_SPEEDS = practiceSpeeds;
 const fasterThan = (s) => TIME_SPEEDS.find((x) => x > s + 1e-6) || 1;
 const slowerThan = (s) => [...TIME_SPEEDS].reverse().find((x) => x < s - 1e-6) || TIME_SPEEDS[0];
@@ -190,6 +174,7 @@ function route() {
   // his plucks ready before the first Listen; never while Slowly / In time start (decoding them made Slowly miss notes)
   if (PLUCKS_ON && (name === 'songView' || (name === 'lesson' && step === 'listen'))) loadPlucks();
   if (name === 'tunerView') markDay('tune');
+  if (name !== 'songView') { const au = $('#svAudio'); if (au && !au.paused) au.pause(); $('#svPlayer')?.classList.remove('playing'); }   // SONG_V3
   ({ home: renderHome, songsView: renderSongs, practiceView: renderPractice, echoView: () => coach.echo.render(), taqsimView: () => coach.taqsim.render(), tremoloView: () => coach.tremolo.render(), writeView: () => coach.write.render(), toneView: () => coach.tone.render(), uploadView: () => upload.render(), quizView: () => quiz.render(), songView: renderSong, lesson: renderLesson, tunerView: () => tuner.render(), dailyView: renderDaily, paceView: () => pace.render(), pathView: () => path.render(), settingsView: renderSettings, recordOudView: () => oudRec.render() })[name]();
   renderOudLinks();
   if (name === 'lesson' && autoGuided && currentGuideItem()) {
@@ -354,6 +339,7 @@ function renderPathPractice() {
   const t = mode === 'ear' ? `Notes by ear · ${MAQAM_NAME[m]}` : `Maqam notes · ${MAQAM_NAME[m]}`;
   const s = mode === 'ear' ? 'It plays a note, you play it back. Then two, three, a whole phrase.' : 'Its notes with string and finger, up and down.';
   for (const id of ['#homePathPrac', '#practicePathCard']) { const b = $(id); if (b) b.hidden = !mode; }
+  { const l = $('#homePracLabel'); if (l) l.hidden = !mode; }   // TODAY_V3
   if (!mode) return;
   $('#homePathPracT').textContent = t; $('#homePathPracS').textContent = s;
   $('#practicePathK').textContent = mode === 'ear' ? 'Your practice · by ear' : 'Your practice · by notes';
@@ -747,16 +733,18 @@ function renderSong() {
   });
   const box = $('#path'); box.innerHTML = '';
   const nxt = nextLine(), start = $('#svContinue');
+  // SONG_V3: the chip he tapped (this song and part only), else the next line
+  const sel = svSel && svSel.k === `${song.id}|${version.id}|${pass.id}` && (svSel.l === 'all' || svSel.l <= lineCount()) ? svSel.l : nxt;
   start.hidden = Boolean(song.exercise);
   // an upload's part is already "Whole recording" (it read "Whole whole recording" until .32)
   const whole = /^whole /i.test(song.part) ? song.part : 'Whole ' + song.part.toLowerCase();
-  start.textContent = nxt === 'all' ? 'Play the ' + whole.toLowerCase() : 'Practise line ' + nxt;
-  start.onclick = () => go(`#/lesson/${nxt}`);
+  start.textContent = sel === 'all' ? 'Play the ' + whole.toLowerCase() : 'Practise line ' + sel;
+  start.onclick = () => go(`#/lesson/${sel}`);
   // SONG_CLEAN: the card says what comes next and how far he is
   $('#svNext').hidden = Boolean(song.exercise);
   { let d = 0; for (let k = 1; k <= lineCount(); k++) if (prog.done(k)) d++;
-    $('#svNextK').textContent = nxt === 'all' ? 'Every line learned' : 'Next';
-    $('#svNextT').textContent = nxt === 'all' ? `Now the ${whole.toLowerCase()}` : `Line ${nxt}`;
+    $('#svNextK').textContent = sel === 'all' ? (nxt === 'all' ? 'Every line learned' : 'Once you know the lines') : sel === nxt ? 'Next' : prog.done(sel) ? 'Learned ✓' : 'Still to learn';
+    $('#svNextT').textContent = sel === 'all' ? `Now the ${whole.toLowerCase()}` : `Line ${sel}`;
     $('#svProgBar').style.width = `${Math.round((100 * d) / Math.max(1, lineCount()))}%`;
     $('#svProgTxt').textContent = `${d} of ${lineCount()} lines learned`; }
   // SONG_HERO: the title huge, the maqam, a dot per line, the next line's notes
@@ -764,18 +752,19 @@ function renderSong() {
   $('#svHeroMaq').textContent = song.exercise ? '' : (song.maqam || ''); $('#svHeroMaq').hidden = !song.maqam || Boolean(song.exercise);
   { const map = $('#svMap'); map.replaceChildren(); map.hidden = Boolean(song.exercise);
     for (let k = 1; k <= lineCount(); k++) map.append(el('i', prog.done(k) ? 'd' : k === nxt ? 'n' : ''));
-    const ln = nxt === 'all' ? null : linesOf(pass.notes)[nxt - 1];
+    const ln = sel === 'all' ? null : linesOf(pass.notes)[sel - 1];
     $('#svNextNotes').textContent = ln ? groupsOf(ln.filter((n) => !n.grace)).map((g) => g.ar).join(' ') : ''; }
   $('#svScale').hidden = $('#maqamCard').hidden; $('#svScaleName').textContent = song.id === 'maqamat' ? version.name : (song.maqam || '');
   linesOf(pass.notes).forEach((line, k) => {
     const l = k + 1, done = prog.done(l), stars = prog.stars(l);
-    const row = el('button', 'path-row' + (done ? ' done' : '') + (l === nxt ? ' next' : ''));
-    row.type = 'button';
+    const row = el('button', 'path-row' + (done ? ' done' : '') + (l === nxt ? ' next' : '') + (l === sel ? ' sel' : ''));
+    row.type = 'button'; row.setAttribute('aria-pressed', String(l === sel));
     const preview = groupsOf(line.filter((n) => !n.grace)).map((g) => g.ar + (g.count > 1 ? `<sub>${xLabel(g)}</sub>` : '')).join(' ');
     row.innerHTML = `<span class="pr-num">${done ? '✓' : l}</span>` +
       `<span class="pr-body"><b>Line ${l}${l === nxt ? ' <em>next</em>' : ''}</b><span class="pr-notes" dir="rtl">${preview}</span></span>` +
       `<span class="pr-stars">${done ? starStr(stars) : '›'}</span>`;
-    row.addEventListener('click', () => go(`#/lesson/${l}`));
+    // SONG_V3: a chip shows its line in the card; the card's button opens it
+    row.addEventListener('click', () => { svSel = { k: `${song.id}|${version.id}|${pass.id}`, l }; renderSong(); });
     box.append(row);
   });
   const all = el('button', 'path-row whole' + (nxt === 'all' ? ' next' : ''));
@@ -788,7 +777,7 @@ function renderSong() {
   // SONG_ROOMY (owner 2026-12-06: "The whole intro, it shouldn't be the first thing on the top"; before, 2026-12-02, it
   // went up under the main button so he need not scroll): right after the lines, first of what comes once they are
   // learnt; the main button itself becomes "Play the whole ..." when every line is done
-  $('#svWhole')?.remove(); all.id = 'svWhole'; all.classList.add('sv-whole'); $('#path').after(all);
+  $('#svWhole')?.remove(); all.id = 'svWhole'; all.classList.add('sv-whole'); $('#svNext').after(all);   // SONG_V3: after the chosen line's card
   const joins = $('#joinLines'), pairs = $('#joinPair');
   joins.hidden = song.exercise || lineCount() < 2;
   if (!joins.hidden) {
@@ -810,7 +799,35 @@ function renderSong() {
   };
   const rm = $('#svRemove'); rm.hidden = !song.mine;
   rm.onclick = async () => { if (await removeMine(song)) go('#/songs', true); };
-  renderWatchEntry();
+  renderWatchEntry(); renderSongPlayer();
+  box.querySelector('.sel')?.scrollIntoView({ block: 'nearest', inline: 'center' });
+}
+// SONG_V3: the song's own player: the real recording of the part (built in, or the one he loaded), else Listen with the app's oud
+let svSel = null, svUrl = null;
+async function renderSongPlayer() {
+  const box = $('#svPlayer'), au = $('#svAudio'); au.pause(); box.classList.remove('playing');
+  box.hidden = Boolean(song.exercise); if (box.hidden) return;
+  const curS = song, mv = primaryMediaVer(song);
+  let src = mv ? builtInMedia(mv) : null;
+  if (!src && mv) { const r = (await mediaStore.get(`${song.id}:${mv.id}`)) || (await mediaStore.get(`file:${mv.media.file}`)); if (r && r.blob) { if (svUrl) URL.revokeObjectURL(svUrl); src = svUrl = URL.createObjectURL(r.blob); } }
+  if (song !== curS) return;
+  const p0 = mv && mv.passes[0], from = mv ? (mv.media.starts[p0.id] ?? 0) : 0;
+  const len = mv ? Math.min((p0.end || 30) + 1.5, (mv.media.duration || 1e9) - from) : 0;
+  const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+  $('#svPlayT').textContent = song.mine ? 'Hear your recording' : 'Hear the song';
+  $('#svPlayS').textContent = src ? (song.mine ? 'The recording you made it from' : 'Real oud · the part you learn') : 'Played by the app, with its notes';
+  $('#svPlayTime').textContent = src ? mmss(len) : '';
+  $('#svPlayBar').style.width = '0%';
+  const stop = () => { au.pause(); box.classList.remove('playing'); $('#svPlay').setAttribute('aria-label', 'Play the song'); };
+  au.ontimeupdate = () => { const t = au.currentTime - from; $('#svPlayBar').style.width = `${Math.max(0, Math.min(100, (100 * t) / len))}%`; $('#svPlayTime').textContent = mmss(Math.max(0, len - t)); if (t >= len) { stop(); au.currentTime = from; } };
+  au.onended = stop;
+  $('#svPlay').onclick = async () => {
+    if (!src) { realMode = false; useRealInListen = false; store.set('realMode', false); store.set('useReal', false); go('#/lesson/all/listen'); return; }
+    if (!au.paused) { stop(); return; }
+    if (au.getAttribute('src') !== src) { au.src = src; await new Promise((r) => { au.onloadedmetadata = r; au.load(); setTimeout(r, 1500); }); }
+    if (au.currentTime < from || au.currentTime >= from + len) au.currentTime = from;
+    try { await au.play(); box.classList.add('playing'); $('#svPlay').setAttribute('aria-label', 'Pause'); } catch (_) { toast('Tap again to play.'); }
+  };
 }
 async function renderWatchEntry() {
   const b = $('#svWatch'); if (!b) return;
@@ -959,10 +976,9 @@ function showBig(n, next, extra) {
 function pop(cls, mode = 'full') {
   const b = $('#big'), m = $('#mark');
   if (mode === 'full') {
-    b.classList.remove('good', 'bad'); m.className = 'mark'; m.style.color = ''; void b.offsetWidth;
-    // CLOSE_GENTLE: a near miss shows an amber arrow (which way to go) and no ring round the note
-    if (cls === 'up' || cls === 'down') { m.textContent = cls === 'up' ? '↑' : '↓'; m.className = 'mark good'; m.style.color = 'var(--warn)'; }
-    else { b.classList.add(cls); m.textContent = cls === 'good' ? '✓' : '✗'; m.className = 'mark ' + cls; }
+    b.classList.remove('good', 'bad'); m.className = 'mark'; void b.offsetWidth;
+    b.classList.add(cls);
+    m.textContent = cls === 'good' ? '✓' : '✗'; m.className = 'mark ' + cls;
   } else {
     const l = $('#lane'); l.classList.remove('hitgood', 'hitbad'); void l.offsetWidth; l.classList.add(cls === 'good' ? 'hitgood' : 'hitbad');
   }
@@ -1680,7 +1696,7 @@ const practice = {
       }
       if (optional.length) this.decorations.set(group.t, optional);
     }
-    this.wi = 0; this.errors = 0; this.skipped = 0; this.trusted = 0; this.okTimes = []; this.missesAll = 0; this.left = needPicks(this.list[0]); this.complete = false; this.missHere = 0; this.saidWi = spokeFirst ? 0 : -1;
+    this.wi = 0; this.errors = 0; this.skipped = 0; this.trusted = 0; this.okTimes = []; this.left = needPicks(this.list[0]); this.complete = false; this.missHere = 0; this.saidWi = spokeFirst ? 0 : -1;
     renderStrip(this.list, { quiet: true });
     this.stepWait();
     this.stopButton();
@@ -1784,31 +1800,19 @@ const practice = {
       const again = this.lastBad && p.t - this.lastBad.t < 1.5 && Math.abs(p.midi - this.lastBad.midi) < 0.6;
       this.lastBad = { t: p.t, midi: p.midi };
       if (again) return;
-      // ONE_WRONG (2026-12-06, the owner: "no repeated 'wrong' for the same note"): one red ✗ per asked note. Later misses
-      // on it are calm amber lines; the 2nd shows where the note is (the neck lights), the 3rd adds Hear it / Skip. A missed
-      // note counts once in the lesson's result; the take keeps every miss (missesAll) and its score as before.
-      const first = !this.missHere;
-      if (!ONE_WRONG || first) this.errors++;
-      this.missHere++; this.missesAll = (this.missesAll || 0) + 1;
-      const calm = ONE_WRONG && !first;
+      this.errors++; this.missHere++;
+      pop('bad');
       const got = nameOf(p.midi).ar;
-      // CLOSE_GENTLE (2026-12-06, the owner: "Now make the live lesson better": a gentle "a little higher / lower" when he
-      // is close): a near miss (under 1.6 semitones) is an amber hint with an arrow, not a red ✗. It still counts.
-      const close = CLOSE_GENTLE && Math.abs(d) < 1.6, way = d < 0 ? 'higher ↑' : 'lower ↓';
-      if (close) pop(d < 0 ? 'up' : 'down'); else if (!calm) pop('bad');
       let fix;
-      if (close) fix = `A little ${way} · ${isQuarter(n) ? 'half-flat: ' : ''}${n.finger ? `finger toward the ${d < 0 ? 'body' : 'pegs'}` : `${n.ar} is string ${n.string} open`}`;
-      else if (isQuarter(n) && Math.abs(d) < 1) fix = `✗ Half-flat: finger toward ${d > 0 ? 'pegs' : 'body'}`;
+      if (isQuarter(n) && Math.abs(d) < 1) fix = `✗ Half-flat: finger toward ${d > 0 ? 'pegs' : 'body'}`;
       else if (Math.abs(d) < 1.6 && n.finger) fix = `✗ Too ${d < 0 ? 'low' : 'high'}: finger toward ${d < 0 ? 'body' : 'pegs'}`;
-      else if (wrongString(p.midi, n)) fix = `✗ That's string ${wrongString(p.midi, n)} · play ${n.ar} on string ${n.string}`;
       else fix = `✗ Heard ${got} · play ${n.ar}`;
       this.waitMistakes.push({ expected: n.ar, where: where(n), heard: got, semitones: +d.toFixed(2), fix, t: p.t, midi: p.midi, k: this.wi });
-      say(calm ? fix.replace(/^✗ /, '') : fix, close || calm ? 'warn' : 'bad');
-      if (first || !ONE_WRONG) bumpWeak(n.key);
-      if (ONE_WRONG && this.missHere === 2) { $('#lesson').classList.add('reveal'); $('#neck').classList.add('pulse'); }   // where it is
+      say(fix, 'bad');
+      bumpWeak(n.key);
       if (this.missHere === 3) {
         $('#lesson').classList.add('reveal');   // By ear: show the note as a hint after 3 misses
-        if (!ONE_WRONG) say('Hear it or skip ›', 'bad');   // ONE_WRONG: the hint stays; the buttons below say it
+        say('Hear it or skip ›', 'bad');
         $('#neck').classList.add('pulse');
         this.stopButton([
           { label: '▶ Hear it', fn: () => { playNote(n.midi, 0, 1.2); this.ignoreUntil = listener.now() + 1.6; } },
@@ -1836,12 +1840,12 @@ const practice = {
       return;
     }
     // a skipped note is not a learned note: no stars, no tick (from Codex's review)
-    const errs = this.errors, n = this.list.length, skipped = this.skipped || 0, all = ONE_WRONG ? (this.missesAll || 0) : errs;
+    const errs = this.errors, n = this.list.length, skipped = this.skipped || 0;
     const stars = skipped ? 0 : errs === 0 ? 3 : errs <= 2 ? 2 : 1;
     if (!skipped) { prog.set(lineNo, { slow: Math.max(stars, prog.get(lineNo).slow || 0) }); $$('#steps button')[1].classList.add('ok'); }
     const rh = rhythmAtOwnSpeed(this.okTimes);
-    const take = buildTake({ mode: 'wait', score: { notes: Math.round(100 * (n - skipped) / (n + all)), rhythm: rh ? rh.score : null }, audio,
-      extra: { waitErrors: all, notesMissed: errs, skipped, trusted: this.trusted || 0, waitMistakes: this.waitMistakes, rhythm: rh } });
+    const take = buildTake({ mode: 'wait', score: { notes: Math.round(100 * (n - skipped) / (n + errs)), rhythm: rh ? rh.score : null }, audio,
+      extra: { waitErrors: errs, skipped, trusted: this.trusted || 0, waitMistakes: this.waitMistakes, rhythm: rh } });
     takes.save(take); markDay(song.exercise ? 'left' : 'song'); if (!song.exercise) store.set('lastSong', song.id);
     say('');
     // which notes went wrong, once each
@@ -1850,7 +1854,7 @@ const practice = {
     const list = [...byNote.values()].map((m) => `${m.expected}${m.k > 1 ? ` ×${m.k}` : ''}`).join(' · ');
     const first = [...byNote.values()][0];
     showResult({
-      stars, head: skipped ? `${skipped} skipped` : errs ? (ONE_WRONG ? `${errs} note${errs > 1 ? 's' : ''} to fix` : `${errs} wrong`) : 'No mistakes!',
+      stars, head: skipped ? `${skipped} skipped` : errs ? `${errs} wrong` : 'No mistakes!',
       sub: skipped ? `${n - skipped} of ${n} notes played` : errs ? `Tricky: ${list}` : `All ${n} notes right${rh ? ` · rhythm ${rh.score}%` : ''}`,
       tip: skipped ? 'Play this line slowly again without skipping.' : errs ? first.fix.replace(/^✗ /, '')
         : rh && rh.tip ? rh.tip : 'Now try it in time.', take, review: buildReview(this),
@@ -2447,7 +2451,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-06.150';
+const BUILD = '2026-12-06.151';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
