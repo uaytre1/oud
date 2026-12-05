@@ -36,7 +36,7 @@ export function maqamOfDay({ song, learned, day }) {
 export const dayNumber = (d = new Date()) => Math.floor((d - new Date(2026, 0, 1)) / 864e5);
 
 // Today's steps for this learner. items: planLesson's steps (warm-up first, then the song's line steps).
-export function planWithMode(items, { mode, song, learned }) {
+export function planWithMode(items, { mode, song, learned, yesterday = null }) {
   if (!mode) return items;
   const mq = maqamOfDay({ song, learned, day: dayNumber() });
   const name = MAQAM_NAME[mq];
@@ -51,14 +51,27 @@ export function planWithMode(items, { mode, song, learned }) {
     : [add(scale, 'slow', 1, `Maqam of the day: ${name}`, own ? `${song.title} is in ${name}: learn its notes first.` : 'Its first four notes, with string and finger.', 2)];
   // MAQAM_QUIZ: both paths end the maqam part with the ear quiz ("which maqam is this?")
   maqamSteps.push(add(scale, 'quiz', 1, `Know ${name} by ear`, 'Five short phrases: which maqam is it?', 2));
-  if (mode === 'notes') return [...warm, ...maqamSteps, ...songSteps];
+  // TOMORROW_MEMORY (the design: "yesterday's line comes back first, from memory"): before today's song steps, the line he
+  // played clean on an earlier day; by notes only its first note shows, by ear he hears it once and plays it
+  const todayLine = songSteps.find((it) => typeof it.section === 'number')?.section;
+  const y = yesterday && songSteps.find((it) => it.song === yesterday.song && it.version === yesterday.version && it.pass === yesterday.pass)
+    && yesterday.line !== todayLine ? yesterday : null;
+  const fromMemory = y ? [add({ song: y.song, version: y.version, pass: y.pass }, mode === 'ear' ? 'ear' : 'slow', y.line, 'Yesterday’s line from memory',
+    mode === 'ear' ? `Line ${y.line}: hear it once, then play it.` : `Line ${y.line}: only its first note shows. Peek if you must.`, 2)] : [];
+  if (fromMemory[0]) fromMemory[0].memory = 'all';
+  if (mode === 'notes') {
+    // REMEMBER_IT as a step (the design 4.2: "the same line again with every other note hidden"): after the line's Slowly step
+    const out = [];
+    for (const it of songSteps) { out.push(it); if (it.mode === 'slow' && typeof it.section === 'number') out.push({ ...add(it, 'slow', it.section, `Remember line ${it.section}`, 'The same line, every other note hidden: play it from memory.', 2), memory: 'half' }); }
+    return [...warm, ...maqamSteps, ...fromMemory, ...out];
+  }
   // BY EAR: the song by hearing. Hear the line (the recording when the version has one), find it by ear, then play it
   // with the song; the note-by-note Slowly step becomes the by-ear step
   const line = songSteps.find((it) => typeof it.section === 'number')?.section || 1;
   const goal = songSteps[0] ? { song: songSteps[0].song, version: songSteps[0].version, pass: songSteps[0].pass } : null;
   if (!goal) return [...warm, ...maqamSteps];
   const tail = songSteps.filter((it) => it.mode === 'time');
-  return [...warm, ...maqamSteps,
+  return [...warm, ...maqamSteps, ...fromMemory,
     add(goal, 'listen', line, `Hear line ${line}`, own || !maqamOf(song) ? 'The real recording. Listen two or three times; hum it if you can.' : `The real recording. It is in ${MAQAM_NAME[maqamOf(song)]}: all its notes come from that maqam.`, 1),
     add(goal, 'ear', line, `Find line ${line} by ear`, 'It plays the line; you find it on your oud. Help is below the notes.', 3),
     ...tail.map((it) => ({ ...it, learnMode: mode, title: it.title.replace('Play your song in time', 'Play it with the song') }))];

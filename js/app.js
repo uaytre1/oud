@@ -459,7 +459,7 @@ function planForGoal() {
     get: i => ({ ...prog.get(i, target, part), recent: evidence[[target.id, ver.id, part.id, i].join('/')] }), hasPractised,
     warmup: { song: 'warmups', version: warmVersion, pass: warmVersion },
     hard: weak ? { song: weak.id, version: 'hard', pass: 'hard' } : null }),
-    { mode: store.get('learnMode', null), song: target, learned: maqamLearned });
+    { mode: store.get('learnMode', null), song: target, learned: maqamLearned, yesterday: memYesterday() });   // TOMORROW_MEMORY
 }
 function renderDailyCard() {
   $('#goDaily').innerHTML = '<span><b>Today’s lesson</b><small>About 10 minutes, step by step, ending on your song</small></span><span class="go">Open</span>';
@@ -1026,8 +1026,22 @@ const memKey = () => `mem.${song.id}|${version.id}|${pass.id}|${lineNo}`;
 const memOn = () => store.get('learnMode', null) === 'notes' && step === 'slow' && !song.exercise && /^\d+$/.test(String(lineNo)) && !earOn();
 let memPeek = null;
 function memOrder(n) { const odd = [], even = []; for (let i = n - 1; i >= 1; i--) (i % 2 ? odd : even).push(i); return [...odd, ...even, 0]; }
+// TOMORROW_MEMORY: the line he last played clean (Slowly, a whole line), by day; the plan asks for one from an earlier day
+function memYesterday() {
+  const t = dayKey(), a = store.get('memLine', null), b = store.get('memPrev', null);
+  return a && a.day !== t ? a : b && b.day !== t ? b : null;
+}
+function memRecord() {
+  const t = dayKey(), a = store.get('memLine', null);
+  if (a && a.day !== t) store.set('memPrev', a);
+  store.set('memLine', { day: t, song: song.id, version: version.id, pass: pass.id, line: lineNo });
+}
+// a plan step that asks for memory (Remember line N: every other note; Yesterday's line: all but the first)
+const memStepLevel = (n) => { const it = currentGuideItem(); if (!it || !it.memory || step !== 'slow' || it.song !== song.id || String(it.section) !== String(lineNo)) return 0;
+  return it.memory === 'all' ? Math.max(0, n - 1) : Math.ceil(n / 2); };
 function applyMemory() {
-  const chips = $$('#strip .chip'), saved = memOn() ? Math.min(chips.length, store.get(memKey(), 0)) : 0, peek = memPeek === memKey();
+  const chips = $$('#strip .chip'), stepLvl = earOn() ? 0 : memStepLevel(chips.length);
+  const saved = Math.max(memOn() ? Math.min(chips.length, store.get(memKey(), 0)) : 0, stepLvl), peek = memPeek === memKey();
   const hide = new Set(memOrder(chips.length).slice(0, peek ? 0 : saved));
   chips.forEach((c, i) => c.classList.toggle('mem', hide.has(i)));
   $('#lesson').classList.toggle('memory', hide.size > 0);
@@ -2095,6 +2109,7 @@ function openReplay(review, blob) {
   const obs = new MutationObserver(() => { if (sheet.hidden) { pause(); obs.disconnect(); } }); obs.observe(sheet, { attributes: true, attributeFilter: ['hidden'] });
 }
 function showResult({ stars, head, sub, tip, take, review }) {
+  if (stars === 3 && step === 'slow' && !song.exercise && /^\d+$/.test(String(lineNo))) memRecord();   // TOMORROW_MEMORY
   if (stars === 3 && memOn()) {   // REMEMBER_IT: a clean take of the line: a quarter more of its notes from memory next time
     const n = $$('#strip .chip').length, k = memKey(), was = store.get(k, 0);
     if (n && was < n) { const now = Math.min(n, was + Math.max(1, Math.ceil(n / 4))); store.set(k, now); memPeek = null;
@@ -2480,7 +2495,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-06.153';
+const BUILD = '2026-12-06.154';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
