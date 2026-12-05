@@ -5,6 +5,10 @@ One page to follow the team. Agents update it after every step, and remove what 
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
 ## Tonight (2026-12-02)
+- **A number for tremolos, and the fast tremolo's quick touches of another note** (build .95, waiting for the lead): the
+  team now scores every fast passage against the video itself (strokes in time, none missing, none added, the right note);
+  on the Arabic-text video the tremolo went 85.2 -> 87.0 when three quick si strokes inside the do tremolo stopped being
+  played as do. Not heard by you yet.
 - **Talking or knocking no longer plays a note while you practise** (builds .93 and .94, waiting for the lead): the app now
   tells a voice (its pitch slides) and a knock (it dies at once) from a plucked string. Your soft and normal plucks still
   count. Tested on made sounds and your own takes, not yet on your phone.

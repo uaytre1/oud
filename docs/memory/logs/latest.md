@@ -7,6 +7,22 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-05 [claude] Build 2026-12-06.95 (candidate): TREM_TOUCH, a tremolo's touch of another note is kept (wish A1)
+- The owner: "there needs to be a way to measure tremelos to know what you create is accurate or not"; "Get at least 85".
+  THE TREMOLO SCORE (sheet-free; the tool and its checks in the lead's marks, 2026-12-05 08:40): the recording's dense runs of
+  stroke attacks; per run, the sure strokes Listen plays within 30 ms (both ways) and the share on the note the recording
+  sounds there. It ranks true strokes > the app > as written > jittered > doubled > halved > wrong notes on the made exam, and
+  the app over its broken copies on the Arabic video, Player 1 and his take. Live .94: Arabic 85.2, Player 1 88.7, his take
+  68.9 (melody runs), exam dev 92.7.
+- js/upload-analyze.js (flowSpans), switch TREM_TOUCH: inside a flow chain a touch of 2+ strokes of ONE other class is kept
+  when at least half of them are clear (3 dB) over the chain's key, not only when every one is. Arabic video (full read):
+  notes identical, stroke times identical, 3 strokes at 24.79-24.90 s do -> si; tremolo score 85.2 -> 87.0 (that passage's
+  pitch 0.83 -> 0.87, no passage lower); The Ear still plays the span by 'flow'; Listen's render rated 70.7 -> 70.8 on 11-27 s
+  (the passage's melody 52.7 -> 55.6). Exam dev and four held-out uploads: flow keys identical (finder replayed); Player 1,
+  Player 2, his take, hiss-white, ring-c-wobble have no flow span. Offline update, practice loop, tremolo display, check_docs
+  PASS. Not heard by anyone; not on his phone.
+- Next: the exam's two-string tremolos (the app plays 9 strokes of 16 sure at 111.6 s) and runs where it plays too few.
+
 ## 2026-12-05 [claude] Build 2026-12-06.94 (candidate): LEGATO_GLIDE, a voice's slide is not a note (wish B8)
 - js/audio.js (Listener section): the glide of LIVE_STEADY is one function (`glide`), used again in `_legato`: a slide note
   (a new pitch held with no pick) is not made when the glide from 0.3 s before it is 0.55 or more. Measured first: 7 of the

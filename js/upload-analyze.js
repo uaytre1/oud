@@ -442,6 +442,11 @@ const TREM_TRIM = true;
 // changed. Inside a chain a TOUCH of another note is kept only as 2+ strokes of one other class, each sounding FLOW_CLEAR (a
 // power ratio of 2, 3 dB) over the chain's key; any other odd stroke is a weak stroke of the chain's own key (the owner: "he
 // just plucked hard and it sounded different": an unclear stroke is not another note). TREM_FLOW = false: as before.
+// TREM_TOUCH (2026-12-05, the tremolo score: the Arabic-text video's do tremolo played do where the sound is si, si 1.00 /
+// do 0.16-0.44): a touch of another note inside a chain (2+ strokes of ONE other class) is kept when at least HALF its
+// strokes are clear over the chain's key; before, one weak stroke turned the whole touch back to the chain's note.
+// Measured: the Arabic video 85.2 -> 87.0 on the tremolo score; every other reading's flow keys identical. false: every stroke clear.
+const TREM_TOUCH = true;
 const TREM_FLOW = true, FLOW_GAP = 0.12, FLOW_MIN = 12, FLOW_PURE = 0.85, FLOW_LONG = 20, FLOW_HALF = 0.5, FLOW_LEN = 0.6, FLOW_REACH = 0.16, FLOW_SHARE = 0.6, FLOW_FALL = 5, FLOW_UPS = 0.15, FLOW_CLEAR = 2;
 const flowWin = new Map();
 function strokeKeys(y, T, cands, appKeys, off) {   // per stroke: the candidate key whose partials 2-12 (under 5 kHz; the median of each one's peak within a quarter of a half step) are highest in a Hann frame from 8 ms after the stroke to the next stroke (30-62 ms)
@@ -500,7 +505,8 @@ function flowSpans(y, Atk, at, notes, appKeys, off) {   // the tremolo passages 
               if (P[q] === x.c || ch.some((o) => o !== x && o.c === P[q] && q >= o.s && q <= o.e)) { q++; continue; }
               let z = q; while (z + 1 <= x.e && P[z + 1] !== x.c) z++;
               const same = P.slice(q, z + 1).every((p) => p === P[q] && p >= 0);
-              if (!(z > q && same && P.slice(q, z + 1).every((p, w) => clear(q + w, x.key)))) for (let w = q; w <= z; w++) keys[w] = x.key;
+              const nClear = P.slice(q, z + 1).filter((p, w) => clear(q + w, x.key)).length;   // TREM_TOUCH: half of the touch's strokes clear is enough
+              if (!(z > q && same && (TREM_TOUCH ? 2 * nClear >= z - q + 1 : nClear === z - q + 1))) for (let w = q; w <= z; w++) keys[w] = x.key;
               q = z + 1;
             }
           }
@@ -2303,4 +2309,4 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
 // For the exam's prints only (tools/lab/exam/prints.mjs): the analyzer's own measures, unchanged, reachable from a tool.
 export const _debug = { WAudio, sieve, DETECTORS, FPS, SR, m2hz, clickDb, bassBalance, rise3, strokeAttacks, flowSpans };
 // every switch and knob above, for the upload's log (js/my-songs.js, the owner's "all upload logs")
-export const SWITCHES = { P2_ON, P2_GAP, P2_LOUDER, P2_CLICK, P2_QUIET, F1_ON, F1_CLICK, OCT3_LIFT, OCT3_NEIGHBOURS, BASS_CUT, OCT4_BAR, RESTRIKE_ON, RS_WINDOW, RS_RING, EAR_RENAME, READER_RENAME, WITNESS_RENAME, W2_RENAME, W2_GUARD, W2_CAND, KEY_ON, KEY_SHARE, LOW_ON, LOW2_ON, V1R2_ON, V1R3_CLICK, FC3_ON, FC3_NEAR, FC3_BAR, EAR_ADD, EAR_POOL, POOL_SIEVE, POOL_V1R2, EAR_S1, S1_NEAR, EAR_REMOVE, MISS_ON, MISS_NEAR, MISS_GAP_LO, MISS_GAP_HI, MISS_SPAN, MISS_CLEAR, QUIET_ON, QUIET_DB, TREM_SPAN, TREM_STRENGTH, TREM_WINDOWS, TREM_RUNS, TREM_RUN_GAP, TREM_RUN_STRENGTH, TREM_SOS, TREM_SG, TREM_COUNT, TREM_RUNS3, TREM_STROKES, TREM_BEATFILL, TREM_MIN, ATTACK2, EAR_TREM, LEVEL_SOS, TREM_ONE, TREM_RECOUNT, TREM_GRID, TREM_SPLIT, A2_LOUD, MEL_RENAME, MEL_AFTER, RESTRIKE3, RESTRIKE5, PYIN_OWN, MISS2, KEY_GATE, PICK_SHADOW2, TREM_TRIM, RESTRIKE7, SOFT_NAME, SOFT_FINDER, SF_LOUD, TREM_FLOW, FLOW_GAP, FLOW_MIN, FLOW_PURE, FLOW_LONG, FLOW_HALF, FLOW_LEN, FLOW_REACH, FLOW_SHARE, FLOW_FALL, FLOW_UPS, FLOW_CLEAR };
+export const SWITCHES = { P2_ON, P2_GAP, P2_LOUDER, P2_CLICK, P2_QUIET, F1_ON, F1_CLICK, OCT3_LIFT, OCT3_NEIGHBOURS, BASS_CUT, OCT4_BAR, RESTRIKE_ON, RS_WINDOW, RS_RING, EAR_RENAME, READER_RENAME, WITNESS_RENAME, W2_RENAME, W2_GUARD, W2_CAND, KEY_ON, KEY_SHARE, LOW_ON, LOW2_ON, V1R2_ON, V1R3_CLICK, FC3_ON, FC3_NEAR, FC3_BAR, EAR_ADD, EAR_POOL, POOL_SIEVE, POOL_V1R2, EAR_S1, S1_NEAR, EAR_REMOVE, MISS_ON, MISS_NEAR, MISS_GAP_LO, MISS_GAP_HI, MISS_SPAN, MISS_CLEAR, QUIET_ON, QUIET_DB, TREM_SPAN, TREM_STRENGTH, TREM_WINDOWS, TREM_RUNS, TREM_RUN_GAP, TREM_RUN_STRENGTH, TREM_SOS, TREM_SG, TREM_COUNT, TREM_RUNS3, TREM_STROKES, TREM_BEATFILL, TREM_MIN, ATTACK2, EAR_TREM, LEVEL_SOS, TREM_ONE, TREM_RECOUNT, TREM_GRID, TREM_SPLIT, A2_LOUD, MEL_RENAME, MEL_AFTER, RESTRIKE3, RESTRIKE5, PYIN_OWN, MISS2, KEY_GATE, PICK_SHADOW2, TREM_TRIM, RESTRIKE7, SOFT_NAME, SOFT_FINDER, SF_LOUD, TREM_FLOW, FLOW_GAP, FLOW_MIN, FLOW_PURE, FLOW_LONG, FLOW_HALF, FLOW_LEN, FLOW_REACH, FLOW_SHARE, FLOW_FALL, FLOW_UPS, FLOW_CLEAR, TREM_TOUCH };

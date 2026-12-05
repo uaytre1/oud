@@ -4,7 +4,11 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-06.94 (a CANDIDATE on top of .93: committed, not pushed, waits for the lead's ruling)
+## Current Build 2026-12-06.95 (a CANDIDATE on top of .94: committed, not pushed, waits for the lead's ruling)
+- **.95 (a tremolo's short touch of another note is kept, TREM_TOUCH)**: in a fast tremolo, 2+ strokes of another note are
+  played as that note when half of them sound clearly (before: all). Arabic-text video: 3 strokes do -> si; the new
+  tremolo score (sheet-free, any upload) 85.2 -> 87.0; every other reading's tremolo strokes unchanged.
+## Build 2026-12-06.94 (candidate)
 - **.94 (a voice's slide is not a note, LEGATO_GLIDE)**: the slide path (a new pitch with no pick) uses the same glide test:
   made test talk 24 -> 16 notes, every slide note from talk gone; real recordings and the Slowly tests unchanged.
 ## Build 2026-12-06.93 (candidate)
