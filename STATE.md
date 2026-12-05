@@ -4,7 +4,9 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-06.157 (first builder, branch claude/remember on .156, not pushed)
+## Current Build 2026-12-06.160 (first builder, on the second builder's .159, not pushed)
+- **.160 one place for what to do next, and the old Test recording gone** (the owner's picks): Today's "Also today" row is the learning path's next step itself (a guide, the tuner, an exercise) and opens it; the path screen keeps the map and says "Next, on Today". The hidden Test recording mode's code is removed (it never made a recording: nothing to carry over; the Full plan's test phrases for the exam stay). Not on his phone yet.
+## Build 2026-12-06.157 (live)
 - **.157 Played before?** The welcome's second question (New / A little / Yes) starts his learning path at stage 1, 2 or 3. A learner who already has progress is not asked, so his stage is never reset. The welcome still fits 375x667. Not on his phone yet.
 ## Build 2026-12-06.156 (live)
 - **.156 One design standard** (written in docs/memory/teaching-and-ui/quality.md, applied as the DESIGN_STANDARD block): tab titles 34 px, section labels 15 px gold, cards 20 px corners, inner tiles 16, buttons fully round and 54 px high, secondary lines 15 px. Measured before/after on ten screens. Not on his phone yet.

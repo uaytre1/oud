@@ -27,6 +27,7 @@ const pw = require(process.env.PWMOD); const [port, out] = process.argv.slice(2)
   // 4. the path row opens the path
   ({ ctx, p } = await mk({ introSeen: true, 'path.stage': 2 }));
   const t4 = await p.evaluate(() => document.querySelector('#homePathSub').textContent); ok('path row shows stage 3 of 8', /^Stage 3 of 8/.test(t4), t4);
-  await p.click('#goCoursePath'); await p.waitForTimeout(400); ok('path row opens the path', await p.evaluate(() => location.hash === '#/path')); await ctx.close();
+  // PATH_IN_TODAY (.158): the row is the path's next step itself and opens it (a guide, a lesson, the tuner ...), not the map
+  await p.click('#goCoursePath'); await p.waitForTimeout(500); ok('path row opens its next step', await p.evaluate(() => location.hash !== '#/' || !document.querySelector('#howtoSheet').hidden), await p.evaluate(() => location.hash)); await ctx.close();
   ok('no page errors', !errs.length, errs.join(' | ').slice(0, 300));
   await b.close(); console.log(res.join('\n')); })();

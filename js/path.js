@@ -188,8 +188,10 @@ export function createPath({ $, el, store, prog, pickVersion, openLesson, openPa
       const recommendation = el('div', 'path-next-step',
         `<small>Suggested next</small><strong>${ar(next.t)}</strong>${next.d ? `<p>${ar(next.d)}</p>` : ''}`);
       card.append(recommendation);
-      button.textContent = { read: 'Read the guide', tune: 'Open tuner', manual: 'Mark as practised' }[next.kind] || 'Start this practice';
-      button.onclick = () => launch(next);
+      // PATH_IN_TODAY: the next step is done from Today (one place says what to do next)
+      recommendation.querySelector('small').textContent = 'Next, on Today';
+      button.className = 'btn second wide'; button.textContent = 'Go to Today';
+      button.onclick = () => go('#/');
     } else if (current + 1 < STAGES.length) {
       card.append(el('p', '', `You’re ready for ${ar(STAGES[current + 1].title)}.`));
       button.textContent = 'Continue to the next stage';
@@ -252,7 +254,19 @@ export function createPath({ $, el, store, prog, pickVersion, openLesson, openPa
     });
   }
 
-  return { render: () => {
+  // PATH_IN_TODAY (the owner: "Daily and your path I agree"): Today shows the path's next step and opens it; this screen
+  // keeps the map (the stage, its steps, the other stages) and points to Today
+  function nextInfo() {
+    const current = cur(), stage = STAGES[current], items = required(stage);
+    return { n: current + 1, total: STAGES.length, title: stage.title, next: items.find((x) => !done(x)) || null, last: current + 1 >= STAGES.length };
+  }
+  function launchNext() {
+    const i = nextInfo();
+    if (i.next) launch(i.next);
+    else if (!i.last) store.set('path.stage', cur() + 1);
+    else go('#/path');
+  }
+  return { nextInfo, launchNext, render: () => {
     view = null;
     $('#pathStages').open = false;
     const details = $('#pathSteps'); if (details) details.open = false;

@@ -5,6 +5,7 @@ One page to follow the team. Agents update it after every step, and remove what 
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
 ## Tonight (2026-12-02)
+- .160 the path's next step on Today; the hidden Test recording code removed (first builder, not pushed)
 - .157 the welcome asks "Played before?" (first builder, not pushed)
 - .156 one design standard across the screens (first builder, not pushed)
 - .155 the day's line on Today: what he did today in one line (first builder, not pushed)

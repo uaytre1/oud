@@ -26,11 +26,7 @@ Every change is tested before it is shown to the owner. Say plainly what was and
   the Settings say (his دو · فا oud), and after the tap strings 6 and 5 read. 4/4 PASS 2026-11-28.
 - `tools/lab/write_test.cjs <port> <wav> <song> <version> <seconds> <outdir>`: Write what I play writes the song's notes
   in order, copies, saves and opens as a lesson. 7/7 PASS 2026-11-28 (حب إيه Main, 12 s: 30 of 33 notes).
-- `tools/lab/test_recording_test.cjs [screenshot dir]` (env PWMOD): Record my oud -> Test recording hands-free on the
-  Full/Quick engine: it makes a fake microphone from his bank plucks in the plan's order and pace; every step is shown
-  in words and the neck picture, heard, pitch-checked, saved and left by itself; the last is skipped; the zip opened:
-  9 WAVs with sound, one manifest.json with every step's keys, strings, strokes, checked pitch, the skip. With a
-  screenshot folder: every step and the existing Full step. PASS 2026-12-02 (build .23, dark and light).
+- (Removed in .158 with the hidden "Test recording" mode, the owner's word: its test, test_recording_test.cjs, went with it.)
 - `tools/lab/tap_everything_test.cjs <out.json> [route ...]` (env PWMOD; BROWSER=webkit needs Playwright's WebKit,
   not installed on the team Mac): every screen at 375x667, every visible button, link, switch and summary tapped once
   from a fresh state; lists ERROR (page or console error), NO CHANGE (no route, text, state, scroll, sound, speech,

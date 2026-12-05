@@ -357,6 +357,8 @@ function renderHome() {
   sRow.onclick = () => { if (!mid) setSong(s2); go('#/song'); };
   const st = Math.max(0, Math.min(STAGES.length - 1, store.get('path.stage', 0)));
   $('#homePathSub').textContent = `Stage ${st + 1} of ${STAGES.length} · ${STAGES[st].title}`;
+  { const i = pathNext();   // PATH_IN_TODAY (renderHome has its own `path`: the step list): the path's next step itself, opened from Today
+    $('#homePathT').textContent = i.next ? i.next.t : i.last ? 'Your learning path' : `Stage ${i.n} done: on to stage ${i.n + 1}`; }
 }
 // MAQAM_QUIZ / the learned rule (the lead's design: "learned when its scale was played clean on 2 different days AND the
 // quiz is right 4 of 5 at least twice"): clean days are kept from the scale's lessons, quiz scores from the quiz
@@ -384,7 +386,7 @@ function renderPathPractice() {
   const t = mode === 'ear' ? `Notes by ear · ${MAQAM_NAME[m]}` : `Maqam notes · ${MAQAM_NAME[m]}`;
   const s = mode === 'ear' ? 'It plays a note, you play it back. Then two, three, a whole phrase.' : 'Its notes with string and finger, up and down.';
   for (const id of ['#homePathPrac', '#practicePathCard']) { const b = $(id); if (b) b.hidden = !mode; }
-  { const l = $('#homePracLabel'); if (l) l.hidden = !mode; }   // TODAY_V3
+  // PATH_IN_TODAY: the label stays (the path's next step is always there)
   if (!mode) return;
   $('#homePathPracT').textContent = t; $('#homePathPracS').textContent = s;
   $('#practicePathK').textContent = mode === 'ear' ? 'Your practice · by ear' : 'Your practice · by notes';
@@ -464,7 +466,8 @@ function renderSongs() {
 $('#goTuner').addEventListener('click', () => go('#/tuner'));
 $('#goDaily').addEventListener('click', () => go('#/daily'));
 $('#goPath').addEventListener('click', () => go('#/daily'));
-$('#goCoursePath').addEventListener('click', () => go('#/path'));
+function pathNext() { return path.nextInfo(); }   // the learning path's next step (module-level `path`)
+$('#goCoursePath').addEventListener('click', () => { path.launchNext(); if (!$('#home').hidden) renderHome(); });   // PATH_IN_TODAY
 // practice tiles: each part of the app has one place on the home screen
 const openExercise = (id) => { setSong(SONGS.find((x) => x.id === id)); go('#/song'); };
 $('#goRisha').addEventListener('click', () => go('#/pace'));
@@ -2557,7 +2560,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-06.159';
+const BUILD = '2026-12-06.160';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

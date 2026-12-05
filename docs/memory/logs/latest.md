@@ -17,6 +17,7 @@ another agent's entry; add a correction line. Keep entries short; older entries 
 - 2026-12-06 [claude] first builder .155 DAY_LINE (js/app.js: dayLog/dayLine before renderHome, renderHome shows #homeDayLine, hooks in showResult (a clean Slowly / In time line), the quiz's save, and coach.js through a dayNote callback (a Notes by ear win, a hint); index.html #homeDayLine; style.css DAY_LINE). The lesson flow (guideResult, #dailyView) untouched. New test tools/lab/day_line_test.cjs ALL PASS. Also remember, hints, song_page, upload_foot, lines, learn_mode, settings, small_fixes, home ALL PASS, coach 35/35, Slowly 8/8; again_test's Continue check fails only under the long run's load (ALL PASS alone 3 of 3, and the same on live .152), feature_test only its 2 older fails. Not tested on his phone.
 - 2026-12-06 [claude] first builder .156 DESIGN_STANDARD (docs/memory/teaching-and-ui/quality.md: the table; style.css: the variables --t-*, --r-*, --btn-h* and one block at the end; no markup, no logic). Measured with an audit script (corners per screen: Today 20/22/28 -> 20, Songs 18/22 -> 20, Practice 20/22/24 -> 20, Settings 18/22 -> 20, the tuner 24 -> 20; main buttons pills 54 px). Tests: the tuner still one screen at both sizes; day_line, remember, hints, song_page, upload_foot, lines, learn_mode, again, settings, small_fixes, home ALL PASS, coach 35/35, Slowly 8/8, feature_test only its 2 older fails (its In time playhead check failed once in the long run, passes alone). Not tested on his phone.
 - 2026-12-06 [claude] first builder .157 PLAYED_BEFORE (index.html #introPlayed in the welcome; js/app.js openIntro shows it only before any progress, the buttons set store played and path.stage). New test tools/lab/played_before_test.cjs ALL PASS (each answer's stage, the fit at both sizes, a learner with progress not asked). Also day_line, remember, hints, song_page, upload_foot, lines, learn_mode, again, settings, small_fixes, home ALL PASS, coach 35/35, Slowly 8/8, feature_test only its 2 older fails. Not tested on his phone.
+- 2026-12-06 [claude] first builder .160 PATH_IN_TODAY + TEST_REC_GONE (js/path.js nextInfo/launchNext, the path card points to Today; index.html #goCoursePath moved under "Also today" with #homePathT; js/app.js renderHome via pathNext(); js/record-oud.js: the hidden mode's plan, its branches and its skip record removed (every plan left builds the same steps as on .157), index.html its hidden button; tools/lab/test_recording_test.cjs removed, testing.md and three old log mentions marked). Tests: path_test rewritten for Today's row (phone and iPad) PASS, home_test's path check updated, tap-everything on Record my oud 0 errors, the rest ALL PASS, coach 35/35, Slowly 8/8, feature_test only its 2 older fails. Not tested on his phone.
 ## 2026-12-07 [claude] Build 2026-12-06.159 (candidate): a removed note leaves the sound and the lines as they were (NOTE_FIX)
 - The owner on his phone, on note editing: "It doesn't remove from the sound" and "the lines get messed up. Like one gets
   short, one gets long". Causes: the sound list (fullPassNotes: Listen, Hear it, the lesson's playback) was built from the
@@ -1695,7 +1696,7 @@ another agent's entry; add a correction line. Keep entries short; older entries 
 
 ## 2026-12-02 [claude] Build 2026-12-02.23, night: Test recording hidden; the owner's list in TODO; the octave trace
 - Owner: "test recording skip it please ... focus on octave ... and fast strokes". `index.html`: the Record my oud
-  session button "Test recording" is `hidden` (the code below stays; `tools/lab/test_recording_test.cjs` un-hides it for
+  session button "Test recording" is `hidden` (the code below stays; `tools/lab/test_recording_test.cjs (removed in .158)` un-hides it for
   itself and still PASSES). `TODO.md`: his list in his order with what is known tonight. Tested: the session choices at
   375x667 show Full, Quick, Only what we need (private review folder 2026-12-02-night-record-oud); offline update PASS.
 - The octave trace (a print, in the first builder's private proof folder): the two uploaded videos' bass is cut (low la
@@ -1719,7 +1720,7 @@ another agent's entry; add a correction line. Keep entries short; older entries 
   only). Hear plays a test step in his plucks; a skipped test step is written in the manifest as skipped;
   `miniNeckSVG` takes optional extra marks (the two-string step; existing calls draw the same). The button UI of
   57d3fba is removed (`index.html`, `style.css` back to .21 plus one session button).
-- Tested: `tools/lab/test_recording_test.cjs` PASS dark and light (fake mic from his bank plucks: 9 steps heard,
+- Tested: `tools/lab/test_recording_test.cjs (removed in .158)` PASS dark and light (fake mic from his bank plucks: 9 steps heard,
   checked and saved by themselves, the last skipped; zip labels and checked pitches); buildPlan identical to .21 for
   every mode on 5 and 6 strings; Quick session identical on .21 and .23; practice loop, takes, offline update PASS;
   every step's screen and the existing Full step in the private review folder 2026-12-02-test-recording-engine.
@@ -1735,7 +1736,7 @@ another agent's entry; add a correction line. Keep entries short; older entries 
   04:30): 19 clips, about 2 minutes of playing (the 19th, added at the lead's 05:30 line: S4 once, then la on S2·F1
   4 times while it rings: a true upper note over a ringing low string, the pair an octave rule must part). buildPlan
   and the other sessions unchanged.
-- Tested: `tools/lab/test_recording_test.cjs` PASS (dark and light; 19 WAVs with sound, labels and counts match the
+- Tested: `tools/lab/test_recording_test.cjs (removed in .158)` PASS (dark and light; 19 WAVs with sound, labels and counts match the
   plan, Again replaces); buildPlan identical to .21 for full/quick/low/needed on 5 and 6 strings; the Quick session
   with the same fake mic identical on .21 and .22 (step 4 of 38, 3 saved in 45 s); practice loop, takes, offline
   update PASS; screens 375x667 of every part in the private review folder 2026-12-01-app. Not tested: his iPhone
