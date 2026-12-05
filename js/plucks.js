@@ -189,6 +189,12 @@ const OCT_DOUBLE = true;
 // strings keep ringing (the ringing rule above). Rated as Listen plays: Arabic 11-27 s 69.6 -> 70.2, Player 1 70.3 -> 72.4,
 // the take 75.1 -> 76.7.
 const FINGER_LIFT = true, LIFT_DB = 12, LIFT_T = 0.060;
+// TREM_SOFT (2026-12-05, the owner on the Arabic-text video's fast tremolo: "imagine a human hand moving fast and smoothly not
+// stopping"): this file's own fast-repeat rule (oud-sound.md: "start the sample 10-20 ms in (softer attack) ... so a run does
+// not sound like a machine gun") was off since the ringing rule (STD_RING). Now a tremolo stroke that repeats the same note
+// on the same course within QUICK (0.12 s) starts SOFT_SKIP into its take, at the take's own level. Rated as Listen plays at
+// the video's pitch: the clip 70.2 -> 70.7, the passage 21.5-27 s 55.0 -> 56.6.
+const TREM_SOFT = true, SOFT_SKIP = 0.010;
 function dropDoubles(notes) {
   if (!OCT_DOUBLE) return notes;
   const pc = (m) => (((Math.round(m * 2) / 2) % 12) + 12) % 12, main = notes.filter((n) => !n.grace);
@@ -284,6 +290,7 @@ function plan(notes, speed, base) {
     lastPick.set(c, { m, t, stroke }); o.stroke = stroke;
     const both = [last.get(c + ':down'), last.get(c + ':up')], newest = Math.max(-1, ...both.filter((i) => i != null));
     o.quick = !STD_RING && newest >= 0 && t - out[newest].t < QUICK;
+    o.soft = STD_RING && TREM_SOFT && n.trem && newest >= 0 && out[newest].n.trem && Math.abs(out[newest].n.midi - m) < 0.3 && t - out[newest].t < QUICK;   // TREM_SOFT
     if (STD_RING && FINGER_LIFT && !n.trem) {   // FINGER_LIFT: a fingered note on another course dips as the finger moves
       for (const [c2, h2] of ring) if (c2 !== c) for (const i of h2) if (!out[i].lifted && !out[i].n.trem && out[i].n.finger) { out[i].stops.push([t - LIFT_T, LIFT_T, 10 ** (-LIFT_DB / 20)]); out[i].lifted = true; }
     }
@@ -346,7 +353,8 @@ function voice(ctx, dest, o, when) {
   if (o.quick) {                        // 10 ms as heard = 10 ms x the playback rate into the sample
     g.gain.setValueAtTime(0, when); g.gain.linearRampToValueAtTime(G, when + QUICK_IN); free = when + QUICK_IN;
     src.start(when, QUICK_SKIP * o.rate);
-  } else { g.gain.value = G; src.start(when); }
+  } else if (o.soft) { g.gain.setValueAtTime(0, when); g.gain.linearRampToValueAtTime(G, when + QUICK_IN); free = when + QUICK_IN; src.start(when, SOFT_SKIP * o.rate); }   // TREM_SOFT: into the take, a 2 ms fade-in
+  else { g.gain.value = G; src.start(when); }
   if (o.stops && o.stops.length) {      // pairs: every stop that reaches this string, multiplied, as one curve to silence
     // (STD_RING: a stop with a floor is a dip: down to the floor, then the take's own tail goes on under the new pick)
     const S = o.stops.map(([at, d, fl = 0]) => [when + (at - o.t), d, fl]), start = Math.max(free, Math.min(...S.map((x) => x[0])));
@@ -393,4 +401,4 @@ export async function renderPlucks(notes, speed = 1, { dry = false, limit = true
   return oc.startRendering();
 }
 // the player's switches and knobs, for the upload's log (js/my-songs.js)
-export const SWITCHES = { QUICK, QUICK_GAIN, QUICK_SKIP, QUICK_IN, DIP, DIP_T, UNDER_T, MOVE_DRY, EARLY_DRY, PAIR_AGAIN, HIT_T, MOVE_T, EARLY, TAKE_BY_TIME, STD_RING, ALT_GAP, DIP_TO, DIP_IN, LOW_RING, CUT_T, TREM_PLAY, SOUND_C2, TREM_SMOOTH, TREM_DAMP, DAMP_DB, DAMP_T, FLOW_LEVEL, OCT_DOUBLE, FINGER_LIFT, LIFT_DB, LIFT_T };
+export const SWITCHES = { QUICK, QUICK_GAIN, QUICK_SKIP, QUICK_IN, DIP, DIP_T, UNDER_T, MOVE_DRY, EARLY_DRY, PAIR_AGAIN, HIT_T, MOVE_T, EARLY, TAKE_BY_TIME, STD_RING, ALT_GAP, DIP_TO, DIP_IN, LOW_RING, CUT_T, TREM_PLAY, SOUND_C2, TREM_SMOOTH, TREM_DAMP, DAMP_DB, DAMP_T, FLOW_LEVEL, OCT_DOUBLE, FINGER_LIFT, LIFT_DB, LIFT_T, TREM_SOFT, SOFT_SKIP };

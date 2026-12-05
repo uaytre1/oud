@@ -4,7 +4,11 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-06.91 (a CANDIDATE: committed, not pushed, waits for the lead's ruling; live is 2026-12-06.90; .57 KEYS_HIGH waits apart)
+## Current Build 2026-12-06.92 (a CANDIDATE: committed, not pushed, waits for the lead's ruling; live is 2026-12-06.91; .57 KEYS_HIGH waits apart)
+- **.92 (a softer attack on a quick tremolo re-stroke, TREM_SOFT)**: a tremolo stroke that repeats the same note within 0.12 s
+  starts 10 ms into its take, as the player's own fast-repeat rule asks (it was off since the ringing rule). As Listen plays:
+  the Arabic clip 70.2 -> 70.7, its fast passage 55.0 -> 56.6; Player 1 and his take unchanged; the tremolo's flow unchanged.
+## Build 2026-12-06.91 (live)
 - **.91 (a lifted finger lets its note go, FINGER_LIFT)**: when a note starts on one string, a fingered note still sounding
   on another string dips 12 dB (the finger moves); open strings ring on. Measured: the app held the old note 6-10 dB louder
   than the real oud, so it sounded over the new one. As Listen plays: Arabic clip 69.6 -> 70.2, Player 1 70.3 -> 72.7, his

@@ -7,6 +7,23 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-05 [claude] Build 2026-12-06.92 (candidate): TREM_SOFT, a quick tremolo re-stroke starts into its take (wish A1)
+- The owner: "imagine a human hand moving fast and smoothly not stopping"; the weakest part of the Arabic-text clip is its
+  fast passage (21.5-27 s).
+- Measured first (as Listen plays at the video's pitch, The Ear's rate(); scratch players): no lift from stroke gains taken
+  from the attack (treble, rise, onset strength; 40.8-47.9 against 55.0), shorter level windows (50-52), keys by the step or
+  from the written notes (54.3-55), takes evened per string or across the bank (54.4-55.2; the bank-wide form matches the
+  recording's loudness shape best but rates lower); doubled gain contrast rates higher (59.3) but overshoots the recording's
+  stroke levels (5.0 dB spread against 2.8): not built.
+- `js/plucks.js` TREM_SOFT: a tremolo stroke that repeats the same note on the same course within 0.12 s starts 10 ms into its
+  take (2 ms fade-in, its own level): oud-sound.md's fast-repeat rule, off since STD_RING.
+- Checked (The Ear's tremolo pass re-run): Arabic 11-27 s 70.2 -> 70.7, 21.5-27 s 55.0 -> 56.6 (the passage's level-envelope
+  correlation 0.39 -> 0.44); The Ear keeps the flow span; the flow cover of what Listen plays unchanged (cover 86, pauses 0,
+  x1.17); Player 1 72.7 and the take 76.7 unchanged (no tremolo played there). Practice, offline update, tremolo display,
+  tremolo-along, check_docs PASS.
+- Not tested: anyone's ear; a phone; other uploads.
+- Next: the passage still rates 28-46 in its 1.5 s windows (51-77 elsewhere); those windows swing hard on small changes.
+
 ## 2026-12-05 [claude] Build 2026-12-06.91 (candidate): FINGER_LIFT, a fingered note lets go at the next note (wish A1)
 - The owner on the Arabic-text video 11-27 s: "notes from 0-7 sound incorrect too" (said on a pair in another key; measured
   again on what Listen plays at the video's own pitch).
