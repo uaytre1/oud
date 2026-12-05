@@ -4,7 +4,10 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-06.103 (a CANDIDATE on top of .102: committed, not pushed)
+## Current Build 2026-12-06.104 (a CANDIDATE on top of .103: committed, not pushed)
+- **.104 (no note made from the echo of a key still ringing, MISS2_ECHO)**: MISS2's own namer refuses a key written in the
+  0.6 s before (SOFT_NAME's comb already did). Made recordings it touches: added 9 -> 3, right unchanged; charts identical.
+## Build 2026-12-06.103 (a candidate of the first builder, on .102)
 - **.103 (the fast tremolo at the player's own strokes, FLOW_STRICT)**: a long fast tremolo is still found the same way, but
   its strokes are the calibrated counter's: the hearing agent counted 10 and 12 even strokes where the app played 14 and 15
   (the 30-40 ms weak hits are the risha's pre-contact). Its blind A/B: "clear win".

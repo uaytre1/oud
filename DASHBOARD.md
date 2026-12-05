@@ -5,6 +5,9 @@ One page to follow the team. Agents update it after every step, and remove what 
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
 ## Tonight (2026-12-02)
+- **Fewer made-up notes from echoes** (build .104, waiting for the lead): the app no longer adds a note where a string struck
+  a moment before is still ringing (your words: "confused with the echo of the note played before"). On the recordings it
+  touches, made-up notes 9 -> 3, no right note lost; the charted recordings are the same. Not heard by you yet.
 - **The fast tremolo plays at the player's own strokes, no extra quick hits** (build .103, waiting for the lead): your
   "fast tremelos sound bad"; the listening agent heard the new one as a clear win, at the player's steady pace.
 - **One string, one note at a time** (build .102, waiting for the lead): when the player moves his finger on the same

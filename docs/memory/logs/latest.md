@@ -7,6 +7,18 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-05 [claude] Build 2026-12-06.104 (candidate): MISS2_ECHO, no note from a ringing key's echo (wish A5)
+- The owner: "I don't want it to get confused with the echo of the note played before, or add imaginary notes". On the
+  exam's made recordings of other tunes every MISS2 add was wrong (10 of 10); 6 were a key written 0.1-0.5 s before and
+  still ringing (do, siB, do: a "do" 75 ms after the siB). SOFT_NAME's comb has refused such keys since .86; MISS2's own
+  namer (the sustain rise, else pyin) did not.
+- js/upload-analyze.js (switch MISS2_ECHO, in MISS2's block, after its name): a key written in the 0.6 s before the
+  candidate is refused (`miss2Echo` counts them).
+- Measured (read as the app does, on top of .101; rebased onto the first builder's .102 COURSE_MOVE and .103 FLOW_STRICT: the player and tremolo strokes only): the five made recordings where the replay refuses an add: added 9 -> 3,
+  right 315 = 315; the three charts re-read: MISS2's adds, SOFT_NAME's adds and the notes after The Ear identical. A gate
+  that only removes: hiss-white and ring-c-wobble can gain no note. Offline update, practice loop, check_docs PASS. Not
+  heard; not on his phone.
+
 ## 2026-12-05 [claude] Build 2026-12-06.103 (candidate): FLOW_STRICT, a fast tremolo's strokes are the player's own (wish A1)
 - The owner on the honest Arabic pair: "fast tremelos sound bad". The hearing agent (Antigravity) counted the fast tremolo
   slowed to 60%: about 10 and 12 EVEN strokes in two clips; the 30-40 ms weak hits 10-18 dB under the next stroke are the

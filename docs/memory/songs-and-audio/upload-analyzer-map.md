@@ -48,7 +48,8 @@ saved in every upload's log.
     its partials) and `RESTRIKE5` (the SUSTAIN RISE of the ringing key, 8 dB clear) find re-strikes; `MISS2` finds a
     stroke the picker passed over (a stroke attack or ONE detector's peak), names it by the sustain rise over the
     maqam's scale (else pyin) and gates it (a double; the same stroke under a neighbour's name; under the tune; the
-    ringing note's neighbour; A2_LOUD; a pitch class already held within 0.15 s); `PYIN_OWN` makes a heard-only note main
+    ringing note's neighbour; A2_LOUD; a pitch class already held within 0.15 s; MISS2_ECHO: its own name is not a key written in
+    the 0.6 s before); `PYIN_OWN` makes a heard-only note main
     when pyin names it, the sieve does not and its own key's sustain rise is 5 dB or more; `KEY_GATE` keeps a note
     PYIN_OWN or MISS2 makes heard-only when another pitch class rises 9 dB or more above it.
 11. **The Ear Pass** (`js/ear.js` `earPass`, run by `js/my-songs.js`): each suggestion is rendered with the app's own oud
