@@ -31,6 +31,8 @@ Numbers here were measured; each says when and on what. Change the code and this
   A pitch-spread test after the pick failed: on real melodic playing the readings flip between the new note and the one
   still ringing (180-350 cents), and a fast next pick cuts the window.
 - A KNOCK dies: the level falls more than 15 dB inside a full 30-170 ms window (a pluck at most 8).
+- Build .94 (LEGATO_GLIDE): the same glide also stops a SLIDE note in `_legato` (a new pitch with no pick): talk 24 -> 16
+  notes on a new made clip, slide notes 8 -> 0; his recordings' slide notes glide 0.19-0.57 and none is at a chart note.
 - Rule in `_finishPending`: glide 0.55 or more, or that fall -> a WEAK note. Held out: talk 97 -> 14 notes, knocks 23 -> 9;
   plucks, soft plucks, ringing notes, chart notes heard on three real recordings (within 2) and Slowly tests unchanged.
 

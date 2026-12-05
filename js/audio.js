@@ -23,14 +23,23 @@ const LEVEL_MIN = 5, LEVEL_MIN_MID = 4, LEVEL_MIN_FAST = 3, CLICK_STRONG = 13;
 // talk notes 205 of 230 caught; his upload's chart notes 1 of 165, his accepted plucks 0 of 23, bank plucks 0 of 85 lost.
 const LIVE_STEADY = true, STEADY_GLIDE = 0.55, STEADY_FALL = -15;
 // true when the sound at a pick is a voice or a knock, not a plucked string (see LIVE_STEADY); frames = the Listener's
-function unsteady(t, frames) {
-  const W0 = 0.03, W1 = 0.17, G = frames.filter((x) => x.t >= t - 0.3 && x.t <= t + W1 && x.f0 > 0 && x.conf > 0.55);
+// THE GLIDE from t0 to t1: of the confident readings, the share of frame-to-frame steps of 8-80 cents (null under 3 steps)
+function glide(t0, t1, frames) {
+  const G = frames.filter((x) => x.t >= t0 && x.t <= t1 && x.f0 > 0 && x.conf > 0.55);
   let n = 0, g = 0;
   for (let k = 1; k < G.length; k++) {
     if (G[k].t - G[k - 1].t >= 0.03) continue;
     const d = Math.abs(1200 * Math.log2(G[k].f0 / G[k - 1].f0)); n++; if (d >= 8 && d <= 80) g++;
   }
-  if (n >= 3 && g / n >= STEADY_GLIDE) return true;
+  return n >= 3 ? g / n : null;
+}
+// LEGATO_GLIDE (2026-12-05, LIVE_STEADY form 3): a slide note (a new pitch with no pick, _legato) is not made when the same
+// glide from 0.3 s before it is 0.55 or more: a voice glides; on his recordings no slide note at a chart note glides so much
+// (his takes, his upload, Player 1: 0.19-0.57, none at a chart note), while 7 of the 14 talk notes .92 still made were slides.
+const LEGATO_GLIDE = true;
+function unsteady(t, frames) {
+  const W0 = 0.03, W1 = 0.17, gl = glide(t - 0.3, t + W1, frames);
+  if (gl != null && gl >= STEADY_GLIDE) return true;
   const F = frames.filter((x) => x.t >= t + W0 && x.t <= t + W1);
   if (!F.length || F[F.length - 1].t < t + W1 - 0.02) return false;   // the window is not full (a pick came soon after)
   const mean = (a) => a.reduce((u, v) => u + v, 0) / a.length;
@@ -244,6 +253,10 @@ export class Listener {
       this.legRun = (this.legRun || 0) + 1; this.legSum = (this.legSum || 0) + m;
       if (this.legRun === 1) this.legT = fr.t;
       if (this.legRun >= 4) {
+        if (LEGATO_GLIDE && LIVE_STEADY && (glide(this.legT - 0.3, fr.t, this.frames) ?? 0) >= STEADY_GLIDE) {   // a voice gliding (LEGATO_GLIDE)
+          (this.log.skipped ||= []).push([+this.legT.toFixed(3), +(this.legSum / this.legRun).toFixed(2), -1, -1, 'legato-glide']);
+          this.legRun = 0; this.legSum = 0; return;
+        }
         const n = { t: this.legT, midi: this.legSum / this.legRun, conf: 0.6, legato: true };
         this.lastNote = n; this.legRun = 0; this.legSum = 0;
         this.onNote && this.onNote(n);

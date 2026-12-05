@@ -7,6 +7,17 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-05 [claude] Build 2026-12-06.94 (candidate): LEGATO_GLIDE, a voice's slide is not a note (wish B8)
+- js/audio.js (Listener section): the glide of LIVE_STEADY is one function (`glide`), used again in `_legato`: a slide note
+  (a new pitch held with no pick) is not made when the glide from 0.3 s before it is 0.55 or more. Measured first: 7 of the
+  14 talk notes .92 still made were slides (glide 0.53-0.92); the slide notes on his recordings glide 0.19-0.57 and none
+  is at a chart note.
+- Tested on a NEW made clip (seed 4: other Mac voices, other sentences): talk 24 -> 16 notes, slide notes 8 -> 0. Player 1
+  164 -> 161 then 164 -> 164 chart notes heard on a second run of both (the gate refused nothing there: replay noise),
+  Player 2 101 -> 100, his upload take 164 -> 165; Slowly 40/40, 26/26, 63/63. check_docs, diff --check, offline update,
+  practice loop PASS. Not on his phone; the voices are the Mac's.
+- Next: knocks on the oud that set an open string ringing at a real level (9 notes left of 23).
+
 ## 2026-12-05 [claude] Build 2026-12-06.93 (candidate): LIVE_STEADY, live listening not fooled by talk or knocks (wish B8)
 - The owner: "my sound, or even hitting in the table or in the oud make it sound", "really reliable that its usable".
   js/audio.js (Listener section), switch LIVE_STEADY in _finishPending: a pick whose steady readings, from 0.3 s before it to

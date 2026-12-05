@@ -4,7 +4,10 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-06.93 (a CANDIDATE on top of .92: committed, not pushed, waits for the lead's ruling)
+## Current Build 2026-12-06.94 (a CANDIDATE on top of .93: committed, not pushed, waits for the lead's ruling)
+- **.94 (a voice's slide is not a note, LEGATO_GLIDE)**: the slide path (a new pitch with no pick) uses the same glide test:
+  made test talk 24 -> 16 notes, every slide note from talk gone; real recordings and the Slowly tests unchanged.
+## Build 2026-12-06.93 (candidate)
 - **.93 (live listening not fooled by talking or knocks, LIVE_STEADY)**: a sound whose pitch slides like a voice, or that dies
   at once like a knock, is no longer taken as a played note (a lesson takes it only if it is the note asked). Made test: talk
   97 -> 14 notes, knocks 23 -> 9; plucks, soft plucks, ringing notes, both players' recordings, his upload take and the
