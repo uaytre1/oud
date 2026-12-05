@@ -4,16 +4,20 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-06.97 (a CANDIDATE on top of .96: committed, not pushed, waits for the lead's ruling)
+## Current Build 2026-12-06.98 (a CANDIDATE on top of .97: committed, not pushed, waits for the lead's ruling)
+- **.98 (a tremolo is shown as one, TREM_SHOW)**: only a span the app plays as a tremolo is shown as one: one chip per note it
+  holds, counting the strokes played ("×38 tremolo", string, "+ سي" for its touches, outlined badge, ↓↑↓↑); a span played as
+  written shows plain repeats. Listen's sound identical; practice keeps an all-heard-only tremolo Listen plays.
+## Build 2026-12-06.97 (live)
 - **.97 (Record my oud: every test phrase shown, SHOW_HOW form 2)**: the 9 test phrases of "Only what we need" that were
   text only now say what to play in two short lines, Hear plays 7 of them in his plucks, and the neck and the big note
   show the phrase's own strings and first note (all showed string 3 and ري before). Not tried on his phone.
-## Build 2026-12-06.96 (candidate)
+## Build 2026-12-06.96 (live)
 - **.96 (Record my oud shows how, SHOW_HOW)**: every step that asks for a stroke pattern (fast picks, tremolo, the test
   phrases "x4", "8 tremolo strokes", "8 times") shows two short lines and a risha guide (down and up arrows lit in turn,
   4 a second), Hear plays the pattern in his own plucks, and while it records the card counts down "Keep going · N s".
   Note steps unchanged. Not tried on his phone.
-## Build 2026-12-06.95 (candidate)
+## Build 2026-12-06.95 (live)
 - **.95 (a tremolo's short touch of another note is kept, TREM_TOUCH)**: in a fast tremolo, 2+ strokes of another note are
   played as that note when half of them sound clearly (before: all). Arabic-text video: 3 strokes do -> si; the new
   tremolo score (sheet-free, any upload) 85.2 -> 87.0; every other reading's tremolo strokes unchanged.

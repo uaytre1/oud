@@ -1,11 +1,12 @@
-// The tremolo shown as one group (TREM_GROUP, js/library.js): a made song with tremolo spans, its song screen and its
-// Slowly lesson, phone size, light and dark. Checks: every span's strokes of its own note in one group labelled
-// "×N tremolo"; Slowly asks for min(3, N) picks of a tremolo group (needPicks).
+// The tremolo shown as one group (TREM_GROUP and TREM_SHOW, js/library.js): a made song with tremolo spans, its song screen and
+// its Slowly lesson, phone size, light and dark. Checks: only a span the app PLAYS as a tremolo (it has a way) is shown as one;
+// each of its runs (a flow passage: one per note it holds) is one group, labelled "×N tremolo", N = the strokes played, all
+// strokes counted once; a span played as written shows no tremolo; Slowly asks for min(3, N) picks, never "pick it N times".
 // usage: PWMOD=<playwright> node tools/lab/trem_ui_test.cjs <made song .json (as js/my-songs.js saves it)> <screenshot dir>
 const http = require('node:http'), fs = require('node:fs/promises'), path = require('node:path');
 const pw = require(process.env.PWMOD || 'playwright'), root = path.resolve(__dirname, '../..');
 const [songFile, shots] = process.argv.slice(2);
-let fails = 0; const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails++; };
+let fails = 0, tremLine = 1; const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails++; };
 (async () => {
   const song = JSON.parse(await fs.readFile(songFile, 'utf8')); await fs.mkdir(shots, { recursive: true });
   const mime = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2' };
@@ -29,12 +30,16 @@ let fails = 0; const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL '
     if (scheme === 'light') {   // the groups, from the app's own code
       const g = await page.evaluate(async (s) => {
         const L = await import('./js/library.js'), pass = s.versions[0].passes[0], groups = L.groupsOf(L.buildPass(pass).notes.filter((n) => !n.grace));
-        return { spans: pass.tremolo.length, trem: groups.filter((x) => x.tremSpan && x.count > 1).map((x) => ({ t: x.t, key: x.key, count: x.count, label: L.xLabel(x), span: x.tremSpan })),
-          split: pass.tremolo.map((sp, k) => groups.filter((x) => x.tremSpan === k + 1).length) };
+        const played = (sp) => { const w = sp.way || {}; if ((w.mode === 'flow' || w.mode === 'times') && sp.times && sp.times.length) return sp.times.length; return null; };
+        return { spans: pass.tremolo.length, trem: groups.filter((x) => x.tremSpan && x.count > 1).map((x) => ({ t: x.t, key: x.key, count: x.count, label: L.xLabel(x), span: x.tremSpan, line: x.line, seg: x.tremSeg && x.tremSeg.id, touch: L.touchLabel(x) })),
+          perSpan: pass.tremolo.map((sp, k) => ({ way: !!sp.way, played: played(sp), shown: groups.filter((x) => x.tremSpan === k + 1).reduce((u, x) => u + x.count, 0), groups: groups.filter((x) => x.tremSpan === k + 1).length, segs: new Set(groups.filter((x) => x.tremSpan === k + 1).map((x) => x.tremSeg && x.tremSeg.id)).size })) };
       }, song);
-      console.log(`spans ${g.spans}; tremolo groups ${g.trem.length}: ` + g.trem.map((x) => `${x.t.toFixed(2)} ${x.key} ${x.label}`).join('; '));
+      tremLine = g.trem.length ? g.trem.reduce((u, x) => (x.count > u.count ? x : u)).line : 1;
+      console.log(`spans ${g.spans}; tremolo groups ${g.trem.length}: ` + g.trem.map((x) => `${x.t.toFixed(2)} ${x.key} ${x.label}${x.touch ? ' ' + x.touch : ''}`).join('; '));
       check(g.trem.length > 0 && g.trem.every((x) => x.label === (x.count > 2 ? `×${x.count} tremolo` : `×${x.count}`)), 'tremolo groups labelled "×N tremolo" from 3 strokes, "×2" for two');
-      check(g.split.every((n) => n <= 1), "each span's strokes of its note in one group (groups per span: " + g.split.join(',') + ')');
+      check(g.perSpan.every((p) => p.way || p.groups === 0), 'a span played as written shows no tremolo (' + g.perSpan.filter((p) => !p.way).length + ' such spans)');
+      check(g.perSpan.every((p) => !p.way || p.groups === p.segs), 'each run of a played tremolo is one group (groups/runs per span: ' + g.perSpan.map((p) => p.groups + '/' + p.segs).join(',') + ')');
+      check(g.perSpan.every((p) => !p.way || p.played == null || p.shown === p.played), 'every stroke played is counted once (shown/played: ' + g.perSpan.filter((p) => p.way).map((p) => p.shown + '/' + p.played).join(',') + ')');
     }
     await page.goto(url + '#/songs'); await page.reload(); await page.waitForTimeout(900);
     const x = await page.$('.sheet:not([hidden]) [data-close], #intro:not([hidden]) button'); if (x) await x.click().catch(() => {});
@@ -42,11 +47,13 @@ let fails = 0; const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL '
     await page.screenshot({ path: path.join(shots, `song-${scheme}.png`) });
     const sub = await page.$$eval('sub', (a) => a.map((e) => e.textContent).filter((t) => /tremolo/.test(t)));
     check(sub.length > 0, `song screen shows the tremolo groups (${sub.length})`);
-    await page.evaluate(() => { location.hash = '#/lesson/1/slow'; }); await page.waitForTimeout(1200);
+    await page.evaluate((l) => { location.hash = `#/lesson/${l}/slow`; }, tremLine); await page.waitForTimeout(1200);   // the line of the longest tremolo
     await page.screenshot({ path: path.join(shots, `slowly-${scheme}.png`) });
     const chips = await page.$$eval('.x', (a) => a.map((e) => e.textContent).filter((t) => /tremolo/.test(t)));
     const allX = await page.$$eval('.x', (a) => a.map((e) => e.textContent));
     check(!allX.includes('×2 tremolo'), `Slowly's strip: no "×2 tremolo" (${allX.slice(0, 6).join(', ')})`);
+    const hint = await page.$eval('body', (b) => b.innerText);
+    check(!/pick it ([4-9]|\d\d+) times/.test(hint), 'Slowly never asks to pick a tremolo more than 3 times');
     check(!errors.length, `no page errors (${scheme})` + (errors.length ? ': ' + errors.slice(0, 2).join(' | ') : ''));
     await ctx.close();
   }

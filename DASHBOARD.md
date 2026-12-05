@@ -5,6 +5,9 @@ One page to follow the team. Agents update it after every step, and remove what 
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
 ## Tonight (2026-12-02)
+- **A tremolo now looks like a tremolo** (build .98, waiting for the lead): on your song's screen and in practice, a tremolo the
+  app plays shows as ONE chip with how many strokes, on which string, and the other note it touches ("×38 tremolo",
+  "+ سي"); plain repeated notes still show "×2". Screenshots checked at phone size; not seen on your phone yet.
 - **Record my oud shows you how to play the tremolo and fast steps, and every test phrase** (builds .96 and .97, waiting for the lead): arrows light
   down, up, down, up at a slow pace to follow, Hear plays the pattern with your own plucks, and it counts down while
   you play. Not tried on your phone yet.

@@ -84,6 +84,52 @@ export function useSong(s) {
   clearBuilt(); return s;
 }
 export const TREM_GROUP = true;
+// TREM_SHOW (2026-12-05, the owner: "It shows the same string, how many plucked, how many numbers of times, and tremolos.
+// I don't think they should be treated as one."): only a span the app PLAYS as a tremolo (The Ear gave it a way: js/plucks.js
+// plays a span only by its way) is shown as a tremolo, and its chip counts the STROKES the app plays, not the written notes.
+// A passage from 'flow' (several notes, each stroke with its own key) is shown as one chip per run of one note; a touch of
+// another note under TOUCH_MAX strokes is folded into the run around it and named under its chip ("+ سي"). A run whose
+// written notes are all heard-only still gets its chip (its notes are shown as main: the player plays them the same way).
+// TREM_SHOW = false: as TREM_GROUP alone (every span grouped, written notes counted, flow passages as written).
+export const TREM_SHOW = true;
+const TOUCH_MAX = 3;
+const pcOf = (m) => (((Math.round(m * 2) / 2) % 12) + 12) % 12;
+function strokeTimes(sp, mine) {   // the strokes js/plucks.js tremoloNotes plays for a span, by its way
+  const w = sp.way || {};
+  if ((w.mode === 'flow' || w.mode === 'times') && sp.times && sp.times.length) return sp.times.slice();
+  if (w.mode === 'own') return [...(sp.times || []), ...mine.map((n) => n.t).filter((t) => !(sp.times || []).some((u) => Math.abs(u - t) < 0.04))].sort((a, b) => a - b);
+  const k = Math.max(1, sp.count || Math.floor((sp.t1 - sp.t0) * sp.rate + 0.5) + 1), t0 = sp.start ?? sp.t0;
+  return Array.from({ length: k }, (_, i) => t0 + i / sp.rate);
+}
+function showTremolo(sp, k, list) {
+  const inWin = (n) => n.t >= sp.t0 - 0.03 && n.t <= sp.t1 + 0.03;
+  let segs;
+  if (sp.from === 'flow' && sp.keys && sp.times && sp.keys.length === sp.times.length) {
+    const runs = [];   // runs of one key, then touches (TOUCH_MAX strokes or fewer) folded into the run before (or after, at the start)
+    sp.keys.forEach((key, i) => { const r = runs[runs.length - 1]; if (r && r.key === key) r.times.push(sp.times[i]); else runs.push({ key, times: [sp.times[i]], touches: new Set() }); });
+    segs = [];
+    runs.forEach((r, i) => {
+      const last = segs[segs.length - 1], touch = r.times.length <= TOUCH_MAX && runs.length > 1;
+      if (last && (last.key === r.key || touch)) { last.times.push(...r.times); if (last.key !== r.key) last.touches.add(r.key); r.touches.forEach((x) => last.touches.add(x)); }
+      else if (!last && touch && runs[i + 1]) { runs[i + 1].times.unshift(...r.times); runs[i + 1].touches.add(r.key); }
+      else segs.push(r);
+    });
+    const pcs = new Set(sp.keys.map((x) => NOTES[x] && pcOf(NOTES[x].midi)));
+    segs.forEach((g) => { g.mine = []; });
+    list.filter((n) => inWin(n) && pcs.has(pcOf(n.midi))).forEach((n) => { const g = [...segs].reverse().find((x) => x.times[0] <= n.t + 0.03) || segs[0]; g.mine.push(n); });
+  } else {
+    const mine = list.filter((n) => inWin(n) && Math.abs(n.midi - sp.midi) < 0.3);
+    segs = [{ key: (mine[0] && mine[0].key) || sp.key, times: strokeTimes(sp, mine), touches: new Set(), mine }];
+  }
+  segs.forEach((g, j) => {
+    if (!g.mine.length || !NOTES[g.key]) return;
+    const seg = { span: k + 1, id: `${k + 1}.${j}`, key: g.key, times: g.times.sort((a, b) => a - b), touches: [...g.touches].filter((x) => NOTES[x]), noteTimes: [] };
+    const allGrace = g.mine.every((n) => n.grace);
+    seg.allGrace = allGrace;
+    seg.noteTimes = g.mine.filter((n) => allGrace || !n.grace).map((n) => n.t).sort((a, b) => a - b);   // its MAIN notes: every view shows them
+    g.mine.forEach((n) => { n.tremSpan = k + 1; n.tremSeg = seg; if (allGrace) n.grace = false; });
+  });
+}
 export function buildPass(p0, mainOnly = false) {
   const cache = mainOnly ? builtMain : built;
   if (cache.has(p0)) return cache.get(p0);
@@ -91,8 +137,11 @@ export function buildPass(p0, mainOnly = false) {
   // song (فا ×4), and removing them made every song sound wrong and off-time (owner, 2026-11-22).
   // levels (made songs since 2026-12-01): each note's strength in dB, one per note, played as its gain; a song without
   // levels plays every note at one strength, as before
-  const lv = p0.levels, keepNote = (n) => !mainOnly || n[3] !== 'g';
-  const p = mainOnly ? { ...p0, notes: p0.notes.filter(keepNote), levels: lv && lv.filter((_, i) => keepNote(p0.notes[i])) } : p0;
+  // TREM_SHOW: a tremolo the app plays whose written notes are all heard-only is kept in "main notes only" too (shown, practised
+  // and played as in the whole pass: else practice drops a tremolo Listen plays and leaves a gap there)
+  const keepTrem = mainOnly && TREM_GROUP && TREM_SHOW && p0.tremolo && p0.tremolo.some((sp) => sp.way) ? new Set(buildPass(p0).notes.filter((n) => n.tremSeg && n.tremSeg.allGrace).map((n) => n.i)) : null;
+  const lv = p0.levels, keepNote = (n, i) => !mainOnly || n[3] !== 'g' || (keepTrem && keepTrem.has(i));
+  const p = mainOnly ? { ...p0, notes: p0.notes.filter(keepNote), levels: lv && lv.filter((_, i) => keepNote(p0.notes[i], i)) } : p0;
   const list = p.notes.map(([t, key, line, flag], i) => {
     const next = i + 1 < p.notes.length ? p.notes[i + 1][0] : p.end;
     if (!NOTES[key]) throw new Error(`Unknown note key "${key}"`);
@@ -113,9 +162,10 @@ export function buildPass(p0, mainOnly = false) {
   // span (p.tremolo, song time, the span's own note) carries the span's number, so groupsOf keeps the span's strokes in
   // one group however close they are. A span from 'flow' (TREM_FLOW, js/upload-analyze.js: a passage that moves between
   // notes, its strokes each with their own key) marks no note: its written notes are shown and practised as written.
-  if (TREM_GROUP && p.tremolo && p.tremolo.length) {
+  if (TREM_GROUP && !TREM_SHOW && p.tremolo && p.tremolo.length) {
     p.tremolo.forEach((sp, k) => list.forEach((n) => { if (sp.from !== 'flow' && n.t >= sp.t0 - 0.03 && n.t <= sp.t1 + 0.03 && Math.abs(n.midi - sp.midi) < 0.3) n.tremSpan = k + 1; }));
   }
+  if (TREM_GROUP && TREM_SHOW && p.tremolo && p.tremolo.length) p.tremolo.forEach((sp, k) => { if (sp.way) showTremolo(sp, k, list); });
   const out = { id: p.id, title: p.title, end: p.end, notes: list, mainOnly };
   cache.set(p0, out);
   return out;
@@ -130,12 +180,24 @@ export function linesOf(notes) {
 // Group a note with the repeated picks that follow it: فا فا فا فا -> one group of 4; a tremolo's strokes -> one group
 // (TREM_GROUP), shown as "×N tremolo" (xLabel).
 export const xLabel = (g) => `×${g.count}${g.tremSpan && g.count > 2 ? ' tremolo' : ''}`;   // two strokes are just "×2" (lead, 2026-12-03)
+export const touchLabel = (g) => (g.tremSeg && g.tremSeg.touches.length ? '+ ' + g.tremSeg.touches.map((x) => NOTES[x].ar).join(' ') : '');   // TREM_SHOW: the other notes a flow tremolo touches
 export function groupsOf(notes) {
   const g = [];
   for (const n of notes) {
     const last = g[g.length - 1];
-    if (last && last.key === n.key && (n.rep || (n.tremSpan && last.tremSpan === n.tremSpan))) { last.notes.push(n); last.count++; last.dur += n.dur; }
+    if (last && n.tremSeg && last.tremSeg === n.tremSeg) { last.notes.push(n); last.count++; last.dur += n.dur; }   // TREM_SHOW: one chip per run of a tremolo, whatever was written in it
+    else if (last && !n.tremSeg && !last.tremSeg && last.key === n.key && (n.rep || (n.tremSpan && last.tremSpan === n.tremSpan))) { last.notes.push(n); last.count++; last.dur += n.dur; }
+    else if (n.tremSeg) { const N = NOTES[n.tremSeg.key]; g.push({ ...n, ...N, key: n.tremSeg.key, notes: [n], count: 1 }); }
     else g.push({ ...n, notes: [n], count: 1 });
+  }
+  // TREM_SHOW: a tremolo chip counts the strokes the app plays from its first note to the next piece of the same run (a run
+  // cut by a line or another note is shown in pieces, the strokes shared out by time, never counted twice)
+  for (const x of g) {
+    const sg = x.tremSeg; if (!sg) continue;
+    const main = x.notes.filter((n) => !n.grace); if (!main.length) continue;   // a piece of heard-only notes alone (all-notes view): counts as written
+    const first = main[0].t, lastT = main[main.length - 1].t, nextT = sg.noteTimes.find((t) => t > lastT + 1e-6);
+    const from = first <= sg.noteTimes[0] + 1e-6 ? -Infinity : first, to = nextT ?? Infinity;
+    x.written = x.count; x.count = Math.max(1, sg.times.filter((t) => t >= from - 1e-6 && t < to - 1e-6).length);
   }
   return g;
 }

@@ -1,5 +1,5 @@
 import { STRINGS, STRING5_OPTIONS, STRING6_OPTIONS, TUNING_PRESETS_6, validS6Index, nameOf, NOTES, placeLow } from './notes.js';
-import { SONGS, WANTED, buildPass, linesOf, groupsOf, xLabel, clearBuilt, useSong, addSong, removeSong } from './library.js';
+import { SONGS, WANTED, buildPass, linesOf, groupsOf, xLabel, touchLabel, clearBuilt, useSong, addSong, removeSong } from './library.js';
 import { mySongs, createUpload, shortNames, exportUploads } from './my-songs.js';
 import { loadPlucks, plucksReady, playPlucks, stopPlucks } from './plucks.js';
 const PLUCKS_ON = true;    // his plucks in Listen (owner, 2026-11-29: yes, put them live); docs/memory/songs-and-audio/upload-in-app.md
@@ -722,11 +722,11 @@ function renderStrip(groups, opts = {}) {
     // risha, quiet (owner 2026-11-27: "shouldnt be too much"): a note with time before it is a down stroke (صد ↓);
     // a fast note (under 0.25 s after the one before) takes the other stroke; a note picked again and again ↓↑
     const stroke = g.t - prevT < 0.25 ? (prevStroke === 'down' ? 'up' : 'down') : 'down';
-    const rs = g.count > 1 ? '↓↑' : stroke === 'down' ? '↓' : '↑';
+    const rs = g.tremSeg && g.count > 2 ? '↓↑↓↑' : g.count > 1 ? '↓↑' : stroke === 'down' ? '↓' : '↑';   // TREM_SHOW: a tremolo's strokes keep going
     prevStroke = g.count > 1 ? 'up' : stroke; prevT = g.notes[g.notes.length - 1].t;
     // every note shows its string and finger; tap it to see where it is (and hear it when not practising)
-    const c = el('button', 'chip' + (g.grace ? ' grace' : '') + (g.count > 1 ? ' multi' : ''),
-      `<span class="ar">${g.ar}</span><span class="sf">${sf(g)}</span>${g.count > 1 ? `<span class="x${g.tremSpan ? ' trem' : ''}">${xLabel(g)}</span>` : ''}` +
+    const c = el('button', 'chip' + (g.grace ? ' grace' : '') + (g.count > 1 ? ' multi' : '') + (g.tremSeg && g.count > 2 ? ' tremchip' : ''),
+      `<span class="ar">${g.ar}</span><span class="sf">${sf(g)}</span>${touchLabel(g) ? `<span class="tw">${touchLabel(g)}</span>` : ''}${g.count > 1 ? `<span class="x${g.tremSpan ? ' trem' : ''}">${xLabel(g)}</span>` : ''}` +
       `<i class="rs" aria-label="${rs === '↓' ? 'down stroke' : rs === '↑' ? 'up stroke' : 'down and up'}">${rs}</i>`);
     c.type = 'button'; c.dataset.i = g.i; c.dataset.last = g.notes[g.notes.length - 1].i;
     c.title = `${g.name}: ${where(g)}`;
@@ -1017,7 +1017,7 @@ async function lessonListen() {
 function lessonSlow() {
   const list = groupsOf(sectionNotes().filter((n) => !n.grace));
   renderStrip(list, { quiet: true });
-  showBig(list[0], list.slice(1, 4), list[0].count > 1 ? ` · pick it ${list[0].count} times` : '');
+  showBig(list[0], list.slice(1, 4), needPicks(list[0]) > 1 ? ` · pick it ${needPicks(list[0])} times` : '');   // a tremolo asks for 3 picks, never its strokes (TREM_SHOW)
   setActions([{ label: '🎤 Start', primary: true, fn: () => practice.start('wait'), id: 'mainBtn' },
     { label: '▶ Hear it', fn: () => playPhrase(sectionNotes(), 0.75) }]);
 }
@@ -1050,7 +1050,7 @@ const lane = {
       g.state = null;
       L = k === 0 ? 0 : Math.max(L + (g.t - groups[k - 1].t) * PPS, L + (g.grace || groups[k - 1].grace ? GAP * 0.75 : GAP));
       g.L = L;
-      g.el = el('div', 'lchip' + (g.grace ? ' grace' : ''), `<span class="ar">${g.ar}</span><span class="sf">${sf(g)}</span>${g.count > 1 ? `<span class="x${g.tremSpan ? ' trem' : ''}">${xLabel(g)}</span>` : ''}`);
+      g.el = el('div', 'lchip' + (g.grace ? ' grace' : '') + (g.tremSeg && g.count > 2 ? ' tremchip' : ''), `<span class="ar">${g.ar}</span><span class="sf">${sf(g)}</span>${g.count > 1 ? `<span class="x${g.tremSpan ? ' trem' : ''}">${xLabel(g)}</span>` : ''}`);
       box.append(g.el);
     });
   },
@@ -2104,7 +2104,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-06.97';
+const BUILD = '2026-12-06.98';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

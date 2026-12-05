@@ -7,6 +7,22 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-05 [claude] Build 2026-12-06.98 (candidate): TREM_SHOW, a tremolo is shown as one (wish A1)
+- The owner: "It shows the same string, how many plucked, how many numbers of times, and tremolos. I don't think they should
+  be treated as one." Before: the fast tremolo the app plays on the Arabic-text video showed as about 20 do / si chips; a span
+  played as written showed "×4 tremolo"; counts were written notes; a tremolo badge looked like a repeat's.
+- js/library.js (switch TREM_SHOW in buildPass / groupsOf, `touchLabel`): only a span with a way (the app plays it as a
+  tremolo) is grouped; a flow passage gives one chip per run of one note (touches of 3 strokes or fewer folded in and named);
+  a chip counts the strokes played (shared out by time when a line cuts a run, never twice); a run whose written notes are all
+  heard-only is shown and practised as main (also in "main notes only"). js/app.js (LESSON strip chip, step 2 slowly's first
+  hint, step 3 in time chip): class tremchip, ↓↑↓↑, "+ سي" under the string, "pick it 3 times" (never the stroke count).
+  style.css: an outlined badge for a tremolo, room for it; "×N" reads left to right in the song screen's Arabic lines.
+- Tested: the Arabic song (.95 reading and ways): do ×10/×38/×10 tremolo + سي ري, la ×16, re ×14 (strokes 74/74 and 14/14);
+  every non-tremolo group identical to .95 on it, Player 1 and his take (their spans are played as written: now plain repeats);
+  Listen's whole-pass played list identical on all three; main-notes-only practice gains only the 14 re strokes Listen plays.
+  tools/lab/trem_ui_test.cjs (updated to these rules) PASS on two made songs; offline update, practice loop, check_docs PASS.
+  Phone screenshots 390x844, before and after: Support/State/review/2026-12-05-tremolo-display/. Not on his phone.
+- Next: his eye on the screenshots; In time's small chips do not show the touch notes.
 ## 2026-12-05 [claude] Build 2026-12-06.97 (candidate): SHOW_HOW form 2, every Record my oud test phrase shown (wish 10)
 - js/record-oud.js `howFor`: the 9 test phrases of "Only what we need" that showed one line of text now show two short
   lines (6 words or fewer) in plain words, Hear plays 7 of them in his plucks (slowly then fast; loud and soft; the low

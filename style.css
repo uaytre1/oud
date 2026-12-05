@@ -122,6 +122,11 @@ button { touch-action: manipulation; }
 .chip .x, .lchip .x { position: absolute; top: -8px; left: -6px; background: var(--gold); color: var(--on-gold); font-size: 11px; font-weight: 800;
   border-radius: 99px; padding: 1px 6px; }
 .chip .x.trem, .lchip .x.trem { white-space: nowrap; font-size: 10px; left: 50%; transform: translateX(-50%); z-index: 2; }   /* "×N tremolo" on one line, centred over its chip */
+.chip.tremchip .x.trem, .lchip.tremchip .x.trem { background: var(--card); color: var(--gold); box-shadow: 0 0 0 1.5px var(--gold); }   /* TREM_SHOW: a tremolo's badge is outlined, a repeat's is filled */
+.chip.tremchip { border-width: 2px; min-width: 84px; }   /* room for its badge: two tremolos side by side never overlap */
+.pr-notes sub { unicode-bidi: isolate; direction: ltr; }   /* "×4", "×38 tremolo" read left to right inside the Arabic line */
+.chip .tw { display: block; font-family: var(--ar); font-size: 13px; line-height: 1.2; color: var(--gold); white-space: nowrap; }   /* the other notes a flow tremolo touches: "+ سي" */
+.chip.now .tw { color: var(--on-gold); }
 .chip.now { background: var(--gold); color: var(--on-gold); border-color: var(--gold); }
 .chip.ok { background: var(--ok-soft); border-color: var(--ok); }
 .chip.bad { background: var(--bad-soft); border-color: var(--bad); }
