@@ -965,6 +965,8 @@ function othersOnString(n) {
   return out;
 }
 function showBig(n, next, extra) {
+  { const L = $('#lesson'), c = n && n.i != null && L.classList.contains('memory') ? $$('#strip .chip').find((x) => n.i >= +x.dataset.i && n.i <= +x.dataset.last) : null;
+    L.classList.toggle('memnow', !!(c && c.classList.contains('mem') && !c.classList.contains('ok'))); }   // REMEMBER_IT
   $('#bigNote').textContent = n ? n.ar : '—';
   $('#bigWhere').textContent = n ? where(n) + (extra || '') : '';
   $('#neck').innerHTML = neckSVG(n, othersOnString(n));
@@ -1015,6 +1017,26 @@ function renderStrip(groups, opts = {}) {
     });
     box.append(c);
   }
+  applyMemory();   // REMEMBER_IT
+}
+// REMEMBER_IT (TWO-PATHS-DESIGN, by notes: "remember it"; marks.md: memory grows by taking the support away step by step):
+// in Slowly on the by-notes path each clean take of a line hides more of its notes (a quarter of them each time, the first
+// note last), until he plays the line from memory. A note he plays right shows itself; "Show the notes" peeks for one take.
+const memKey = () => `mem.${song.id}|${version.id}|${pass.id}|${lineNo}`;
+const memOn = () => store.get('learnMode', null) === 'notes' && step === 'slow' && !song.exercise && /^\d+$/.test(String(lineNo)) && !earOn();
+let memPeek = null;
+function memOrder(n) { const odd = [], even = []; for (let i = n - 1; i >= 1; i--) (i % 2 ? odd : even).push(i); return [...odd, ...even, 0]; }
+function applyMemory() {
+  const chips = $$('#strip .chip'), saved = memOn() ? Math.min(chips.length, store.get(memKey(), 0)) : 0, peek = memPeek === memKey();
+  const hide = new Set(memOrder(chips.length).slice(0, peek ? 0 : saved));
+  chips.forEach((c, i) => c.classList.toggle('mem', hide.has(i)));
+  $('#lesson').classList.toggle('memory', hide.size > 0);
+  if (!hide.size) $('#lesson').classList.remove('memnow');
+  const lab = $('#memLine'); if (!lab) return;
+  lab.hidden = !saved;
+  lab.querySelector('span').textContent = peek ? 'The notes are shown for this take.' : saved >= chips.length ? 'All from memory.' : `From memory: ${saved} of ${chips.length}`;
+  const b = lab.querySelector('button'); b.textContent = peek ? 'Hide them' : 'Show the notes';
+  b.onclick = () => { memPeek = peek ? null : memKey(); applyMemory(); };
 }
 function markStrip(i, cls) {
   const c = $$('#strip .chip').find((x) => i >= +x.dataset.i && i <= +x.dataset.last);
@@ -2073,6 +2095,11 @@ function openReplay(review, blob) {
   const obs = new MutationObserver(() => { if (sheet.hidden) { pause(); obs.disconnect(); } }); obs.observe(sheet, { attributes: true, attributeFilter: ['hidden'] });
 }
 function showResult({ stars, head, sub, tip, take, review }) {
+  if (stars === 3 && memOn()) {   // REMEMBER_IT: a clean take of the line: a quarter more of its notes from memory next time
+    const n = $$('#strip .chip').length, k = memKey(), was = store.get(k, 0);
+    if (n && was < n) { const now = Math.min(n, was + Math.max(1, Math.ceil(n / 4))); store.set(k, now); memPeek = null;
+      setTimeout(() => { const b = $('#result'); if (b && !b.hidden) b.append(el('p', 'r-mem', now >= n ? 'Next time: the whole line from memory.' : `Next time: ${now} of ${n} notes from memory.`)); }, 0); }
+  }
   if (song?.id === 'maqamat' && stars === 3) {   // MAQAM_QUIZ: a clean scale take counts its day for the learned rule
     const c = store.get('maqamClean', {}), d = dayKey(), m = version.id; c[m] = [...new Set([...(c[m] || []), d])].slice(-10); store.set('maqamClean', c);
   }
@@ -2453,7 +2480,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-06.152';
+const BUILD = '2026-12-06.153';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

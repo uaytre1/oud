@@ -1649,3 +1649,15 @@ html .btn.primary:active { background: linear-gradient(180deg, #ead096, #dab56f)
 /* ---- STEP_HINTS: one more hint after each miss, under the message ---- */
 .ec-hint { margin: 6px auto 0; max-width: 34ch; text-align: center; color: var(--gold); font-size: 16px; font-weight: 600; line-height: 1.35; }
 .ec-hint[hidden] { display: none; }
+
+/* ---- REMEMBER_IT (by notes: the line's notes fade as he learns it) ---- */
+#lesson .chip.mem:not(.ok) .ar, #lesson .chip.mem:not(.ok) .sf, #lesson .chip.mem:not(.ok) .tw { visibility: hidden; }
+#lesson .chip.mem:not(.ok)::before { content: '?'; position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font-weight: 800; font-size: 20px; }
+#lesson.memnow .big-note { position: relative; color: transparent; text-shadow: none; }
+#lesson.memnow .big-note::after { content: '?'; position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font-family: var(--ui); font-weight: 800; }
+#lesson.memnow .big-where, #lesson.memory .big-next { visibility: hidden; }
+#lesson.memnow .neck .dot, #lesson.memnow .neck .target, #lesson.memnow .neck .fn, #lesson.memnow .neck .ring, #lesson.memnow .neck .fo, #lesson.memnow .neck .omark { display: none; }
+.mem-line { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 2px 2px 8px; color: var(--muted); font-size: 14.5px; }
+.mem-line[hidden] { display: none; }
+.mem-line .mc-link { min-height: 36px; padding: 6px 12px; flex: none; }
+.r-mem { margin: 10px 0 0; color: var(--gold); font-weight: 700; font-size: 15px; text-align: center; }

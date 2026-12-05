@@ -4,7 +4,9 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-06.152 (first builder, branch claude/redesign-v3 on .151, not pushed)
+## Current Build 2026-12-06.153 (first builder, branch claude/remember on .152, not pushed)
+- **.153 Remember it** (by notes): in Slowly each clean take of a line hides a quarter more of its notes (the first note last) until he plays it from memory; a note played right shows itself; "Show the notes" peeks for one take; the result says how many next time. Rendering only. Not on his phone yet.
+## Build 2026-12-06.152 (live)
 - **.152 hints in steps** in Notes by ear and Call and response: after each miss one more hint about the first note not yet right (up or down from the home note or the note before it, then how far, then the string); the note itself after the fourth try. No toast over Today after the welcome choice. Not on his phone yet.
 ## Build 2026-12-06.151 (live)
 - **.151 the song page and Today like an iPhone app**: the song page has its own player on top (the real recording of the part plays right there; an upload plays its own recording; without one it opens Listen with the app's oud), the lines as a strip of chips, the chosen line's card with its notes and Practise line N, then a calm list. Today: the current step big, the other steps one line each, "Your practice" right under the lesson. Not on his phone yet.
