@@ -5,6 +5,8 @@ One page to follow the team. Agents update it after every step, and remove what 
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
 ## Tonight (2026-12-02)
+- **A golden main button and new icons** (build .131, waiting for the lead): the button is deeper gold with cream
+  letters; the pictures for each tool are drawn in brass and cream.
 - **Simpler, roomier, and a new main button** (build .130, waiting for the lead): no more big round pictures or wood
   texture; Practice is a light grid of small icons; the main button is dark with a brass rim instead of a flat gold pill.
 - **Settings in wood and brass** (build .129, waiting for the lead): each setting has its own small picture, the groups

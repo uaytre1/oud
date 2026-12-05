@@ -7,6 +7,16 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-06 [claude] Build 2026-12-06.131 (candidate): REDESIGN_V2 base (colours, the main button, the icon set)
+- The owner chose the redesign (version 2 as the base, his picks screen by screen in lead/OWNER-REDESIGN-PICKS.md). The
+  earlier .131 (the Night palette) was dropped before it was pushed; this .131 replaces it.
+- style.css: --text #f8eacd (a touch creamier); the main button (html .btn.primary) a deep warm gold (#d9a650 to #a8742a) with
+  a cream top edge and cream text (bold, 17 px or more; about 3.6:1); .dic, the duotone icon style. index.html: the new icons
+  on Practice's tiles, Today's two rows and the song page's two tiles; js/app.js: the make-a-song row's icon (an arrow over a
+  small wave). Same ids and handlers.
+- Screenshots 390x844 and 375x667: Support/State/review/2026-12-06-v2-base/before/ (live .130) and after/.
+- Tested: home, settings, takes, path, guided offline, practice loop, small_fixes, offline update, check_docs. Not on his phone.
+- Next: .132 Today (the path of steps), Songs, Practice.
 ## 2026-12-06 [claude] Build 2026-12-06.130 (candidate): SIMPLE_ROOMY, simpler and roomier, and a new main button
 - The owner on .123-.125: "kind of don't like the redesign. Everything is more cramped together, and I feel like it should be
   simpler. Like the icons on each one is too big, and it feels like too much"; and: "The gold button is kind of annoying

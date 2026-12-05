@@ -3,7 +3,7 @@
    Dark on every phone: the owner chose this look; the old light colours were removed on purpose. */
 :root {
   --bg: #120a05; --card: #21150c; --card2: #2c1d11; --line: #3b2a1c;
-  --text: #f6e7cf; --muted: #c9ae88; --gold: #f2b24c; --gold-soft: #f2b24c33; --on-gold: #1d1108;
+  --text: #f8eacd; --muted: #c9ae88; --gold: #f2b24c; --gold-soft: #f2b24c33; --on-gold: #1d1108;
   --ok: #8fd3a3; --ok-soft: #8fd3a333; --warn: #f2b24c; --bad: #e06b55; --bad-soft: #e06b5533; --info: #8fb8e0;
   --radius: 18px;
   --ui: 'Archivo', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -1258,17 +1258,27 @@ input.switch:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px
 .tab-clean .pr-label { margin-top: 28px; }
 #songsView .song-card { padding: 18px 4px; }
 
-/* the main button (the owner: "The gold button is kind of annoying ... it's simple, but even though it doesn't look good"):
-   tried on one screen against a cream button and a deeper amber one (scratchpad btntry/compare.png); kept: a dark wood
-   button with a brass rim and a faint brass halo, the text in light brass. It still says "the next thing" (the only
-   button with a rim and a halo); pressing warms it. No moving glow. */
-html .btn.primary { background: linear-gradient(180deg, #2f2013, #22160c); color: #f8d899; border: 1.5px solid #f2b24c;
-  box-shadow: 0 0 0 3px rgba(242, 178, 76, .1), 0 10px 20px -14px rgba(0, 0, 0, .8); text-shadow: none; }
-html .btn.primary:active { background: linear-gradient(180deg, #3d2914, #2c1d11); transform: translateY(1px); box-shadow: 0 0 0 3px rgba(242, 178, 76, .12); }
+/* the main button, REDESIGN_V2 (the owner, 2026-12-06: "a little bit more golden, and maybe very little bit slightly cream, but
+   slightly meaning to golden"; "the text on it ... maybe make it more cream"): a deep warm gold with a cream top edge and cream
+   text (the text is bold and 17 px or more, so 3:1 is the bar: cream on the gold's lower half measures about 3.6:1). */
+html .btn.primary { background: linear-gradient(180deg, #d9a650 0%, #c08a37 52%, #a8742a 100%); color: #fff4dd; border: 0;
+  box-shadow: inset 0 1.5px 0 rgba(255, 238, 200, .7), inset 0 -2px 0 rgba(90, 50, 10, .25), 0 12px 24px -12px rgba(190, 135, 50, .6);
+  text-shadow: 0 1px 1px rgba(80, 45, 10, .45); }
+html .btn.primary:active { background: linear-gradient(180deg, #c99640, #a8742a); transform: translateY(1px); box-shadow: inset 0 1px 0 rgba(255, 238, 200, .5), 0 6px 14px -10px rgba(190, 135, 50, .6); }
 html .btn.primary:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
-html .btn.primary .ico, html .btn.primary svg { stroke: currentColor; }
+html .btn.primary .ico, html .btn.primary svg { stroke: currentColor; filter: drop-shadow(0 1px 1px rgba(80, 45, 10, .4)); }
 /* the gold kept for the one action: the next line is marked with a gold ring and a gold word, not two gold fills */
 #songView .path-row.next .pr-num { background: transparent; color: var(--gold); box-shadow: inset 0 0 0 2px var(--gold); }
 #songView .pr-body em { background: transparent; color: var(--gold); box-shadow: inset 0 0 0 1.5px var(--gold); }
 input.switch:checked { background: rgba(242, 178, 76, .32); border-color: rgba(242, 178, 76, .6); }
 input.switch:checked::after { background: var(--gold); }
+
+/* ---- REDESIGN_V2 base (2026-12-06, the owner's picks, lead/OWNER-REDESIGN-PICKS.md): the duotone icon set, "between the two":
+   more drawn than thin line icons, no round discs; a soft brass fill under brass lines with a cream accent; about 30 px. ---- */
+.dic { width: 30px; height: 30px; fill: none; stroke: var(--gold); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; flex: 0 0 auto; }
+.dic .f { fill: rgba(242, 178, 76, .26); stroke: none; }
+.dic .c { stroke: var(--text); }
+.dic circle.c { fill: var(--text); stroke: none; }
+.hr-ico .dic, .sv-tile .dic { width: 30px; height: 30px; }
+#songView .sv-ways .sv-tile .dic { margin-bottom: 4px; }
+.ptile .dic { width: 34px; height: 34px; }

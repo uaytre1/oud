@@ -318,7 +318,7 @@ function renderSongs() {
     } else box.append(card);
   }
   const mk = el('button', 'row-btn up-entry'); mk.type = 'button';
-  mk.innerHTML = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg><span><b>Make a song from a recording</b><small>Find the notes in an oud video or audio file</small></span><i>›</i>';
+  mk.innerHTML = '<svg class="dic" viewBox="0 0 32 32" aria-hidden="true"><path class="f" d="M4 22c2.5-4 4-4 6 0s4 4 6 0 4-4 6 0 3.5 3 6 0v6H4z"/><path d="M4 22c2.5-4 4-4 6 0s4 4 6 0 4-4 6 0 3.5 3 6 0"/><path class="c" d="M16 17V4M11 9l5-5 5 5"/></svg><span><b>Make a song from a recording</b><small>Find the notes in an oud video or audio file</small></span><i>›</i>';
   mk.addEventListener('click', () => go('#/upload'));
   const firstMine = [...box.children].find((c) => c.dataset.mine);
   if (firstMine) {
@@ -2215,7 +2215,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-06.130';
+const BUILD = '2026-12-06.131';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

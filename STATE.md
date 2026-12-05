@@ -4,7 +4,11 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-06.130 (a CANDIDATE on top of .129: committed, not pushed)
+## Current Build 2026-12-06.131 (a CANDIDATE on top of .130: committed, not pushed)
+- **.131 (the redesign's base, REDESIGN_V2 1 of 4)**: the owner's picks (lead/OWNER-REDESIGN-PICKS.md): the main button a deep
+  warm gold with a cream top edge and cream text; the light text a touch creamier; a new duotone icon set (brass lines over
+  a soft brass fill, a cream accent, about 30 px, no discs) on Practice, Today's rows, the song page's tiles, the make-a-song row.
+## Build 2026-12-06.130 (live)
 - **.130 (simpler and roomier, a new main button, SIMPLE_ROOMY)**: the owner on .123-.125: "Everything is more cramped
   together ... it should be simpler ... the icons on each one is too big, and it feels like too much"; "The gold button
   is kind of annoying". No wood texture, no rosettes, no big discs; Practice a light grid (a small icon and a name);
