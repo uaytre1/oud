@@ -5,6 +5,8 @@ One page to follow the team. Agents update it after every step, and remove what 
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
 ## Tonight (2026-12-02)
+- **An open string ringing on is not a new note** (build .105, waiting for the lead): open strings keep ringing after a
+  stroke; the app no longer writes them again from that ringing. One made-up note fewer on each charted recording.
 - **Fewer made-up notes from echoes** (build .104, waiting for the lead): the app no longer adds a note where a string struck
   a moment before is still ringing (your words: "confused with the echo of the note played before"). On the recordings it
   touches, made-up notes 9 -> 3, no right note lost; the charted recordings are the same. Not heard by you yet.

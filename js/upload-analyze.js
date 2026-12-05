@@ -411,6 +411,12 @@ const MISS2 = true;
 // gate since .86). Measured on the exam's made recordings of other tunes: 6 of MISS2's 10 adds were such echoes, all wrong;
 // on the three charts none of its 6 adds is one (its 3 right adds kept).
 const MISS2_ECHO = true;
+// MISS2_OPEN (2026-12-05, second builder; MISS2_ECHO's form 2): no finger lifts an OPEN string, so after it is struck it
+// rings and answers other strokes for 1-2 s; MISS2's own name is also refused when it is an open-string key (the app's
+// ring-2 strings: midi 36 41 45 50 55 60) written in the 2 s before. Measured on every MISS2 add read (the charts, the
+// exam's made recordings, a lesson recording): 8 wrong removed (the hearing agent: Player 1 33.73 sol "ringing"), the 4
+// right kept (a real open sol struck 5.4 s after the last one among them).
+const MISS2_OPEN = true, OPEN_MIDI = [36, 41, 45, 50, 55, 60], OPEN_RING = 2.0;
 let LAST_LISTS = null;   // the main call's three detector lists (MISS2's finder)
 // PICK_SHADOW2 (2026-12-06, the owner's "strokes right after the louder one"; PICK_SHADOW forms 1-2 lowered the bar of the
 // picking itself and so moved the WHOLE peak sequence): an ADD-ONLY pass. The base picking is untouched; each detector is
@@ -2290,7 +2296,7 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
     return best - own >= 9 || own < -3;
   };
   let keyGatedN = 0;
-  let miss2Echo = 0;
+  let miss2Echo = 0, miss2Open = 0;
   if (MISS2 && notes.length) {
     const st = Math.round((first + rebase) * 1000) / 1000, Tn = notes.filter((n) => appKeys[n[1]]).map((n) => st + n[0]);
     const SK = [...new Set(km.map((m) => keyOf(m)).filter(Boolean))], hzOf = (k) => 440 * 2 ** ((appKeys[k].midi + off - 69) / 12);
@@ -2312,6 +2318,7 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
       if (!key) { const f = A.pyinF0(t + 0.02, 0.14); if (Number.isFinite(f) && f > 0) { const m = hz2m(f) - off; let bd = 0.5; for (const k of SK) { const d = Math.abs(appKeys[k].midi - m); if (d <= bd) { bd = d; key = k; } } } }
       if (!key) continue;
       if (MISS2_ECHO && notes.some((n) => appKeys[n[1]] && t - (st + n[0]) > 0 && t - (st + n[0]) <= 0.6 && Math.abs(appKeys[n[1]].midi - appKeys[key].midi) < 0.3)) { miss2Echo++; continue; }
+      if (MISS2_OPEN && OPEN_MIDI.some((o) => Math.abs(appKeys[key].midi - o) < 0.3) && notes.some((n) => appKeys[n[1]] && t - (st + n[0]) > 0 && t - (st + n[0]) <= OPEN_RING && Math.abs(appKeys[n[1]].midi - appKeys[key].midi) < 0.3)) { miss2Open++; continue; }
       // GATE: no written note (nor an add of its own) of its pitch class within 0.12 s; not under the tune; not the ringing note's
       // neighbour; as loud as a stroke
       const dbl = (k, q) => (k === key && Math.abs(q - t) <= 0.12) || (pcd(k, key) < 0.3 && Math.abs(q - t) <= 0.075);
@@ -2403,11 +2410,11 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
   return { switches: SWITCHES, pyinOwn, pyinOwnAt, restrike3, restrike3At, restrike5At, restrike7At, miss2At, softNameAt, softDropped, restrikeAfter: [...[...restrike3At, ...restrike5At, ...restrike7At].map(([a, key]) => ({ t: Math.round((a - Math.round((first + rebase) * 1000) / 1000) * 1000) / 1000, key })), ...miss2At.map(([a, key, hg]) => ({ t: Math.round((a - Math.round((first + rebase) * 1000) / 1000) * 1000) / 1000, key, win: 0.045, ...(hg ? { heard: true } : {}) })), ...softNameAt.map(([a, key, hg]) => ({ t: Math.round((a - Math.round((first + rebase) * 1000) / 1000) * 1000) / 1000, key, win: 0.045, same: 0.12, ...(hg ? { heard: true } : {}) }))], keyGated: keyGatedN, demoteAfter, melRenamed, melAfter, attack2, w2Renamed,   // the analyzer's switches, for the upload's log
     notes, levels, start: Math.round((first + rebase) * 1000) / 1000, offset: off, maqam: `${win.fam} on ${SOLFA[win.tonic]}`, shift, keyQuick: T.quick, keyWritten,
     maqamFamily: win.fam, tonic: SOLFA[win.tonic], fits: fits.slice(0, 4).map((f) => [`${f.fam} on ${SOLFA[f.tonic]}`, +f.cost.toFixed(3)]),
-    votes: names.map((n) => n.who), tremTrim: tremTrimmed, tremFlow, crepeFrames: ccache.size, picks: ts.length, merged, dropped: ts.length - D.length, droppedAt, lifted, liftKept, miss2Echo, touches, lowAdded, added, addedFC3, earTrem: EAR_TREM, suggestions: [...earAdd.map((c) => ({ kind: 'ADD', ...c })), ...earRename.map((c) => ({ kind: 'RENAME', ...c })), ...(EAR_REMOVE ? notes.slice(1).filter((n) => n[3] === 'g').map((n) => ({ kind: 'REMOVE', t: n[0], key: n[1], source: 'LISTEN-ONLY' })) : [])].sort((a, b) => a.t - b.t), restruck, quiet, tremolo, byNeighbours, bassBalance: Math.round(bass * 10) / 10, confirmed, lowHeardOnly: low, witnesses: W, end: notes[notes.length - 1][0] + 1,
+    votes: names.map((n) => n.who), tremTrim: tremTrimmed, tremFlow, crepeFrames: ccache.size, picks: ts.length, merged, dropped: ts.length - D.length, droppedAt, lifted, liftKept, miss2Echo, miss2Open, touches, lowAdded, added, addedFC3, earTrem: EAR_TREM, suggestions: [...earAdd.map((c) => ({ kind: 'ADD', ...c })), ...earRename.map((c) => ({ kind: 'RENAME', ...c })), ...(EAR_REMOVE ? notes.slice(1).filter((n) => n[3] === 'g').map((n) => ({ kind: 'REMOVE', t: n[0], key: n[1], source: 'LISTEN-ONLY' })) : [])].sort((a, b) => a.t - b.t), restruck, quiet, tremolo, byNeighbours, bassBalance: Math.round(bass * 10) / 10, confirmed, lowHeardOnly: low, witnesses: W, end: notes[notes.length - 1][0] + 1,
     seconds: (Date.now() - t0) / 1000,
   };
 }
 // For the exam's prints only (tools/lab/exam/prints.mjs): the analyzer's own measures, unchanged, reachable from a tool.
 export const _debug = { WAudio, sieve, DETECTORS, FPS, SR, m2hz, clickDb, bassBalance, rise3, strokeAttacks, flowSpans, trebleAttacks, strokeKeys, bandLevel, shortSpans, strictStrokes };
 // every switch and knob above, for the upload's log (js/my-songs.js, the owner's "all upload logs")
-export const SWITCHES = { P2_ON, P2_GAP, P2_LOUDER, P2_CLICK, P2_QUIET, F1_ON, F1_CLICK, OCT3_LIFT, OCT3_NEIGHBOURS, BASS_CUT, OCT4_BAR, RESTRIKE_ON, RS_WINDOW, RS_RING, EAR_RENAME, READER_RENAME, WITNESS_RENAME, W2_RENAME, W2_GUARD, W2_CAND, KEY_ON, KEY_SHARE, LOW_ON, LOW2_ON, V1R2_ON, V1R3_CLICK, FC3_ON, FC3_NEAR, FC3_BAR, EAR_ADD, EAR_POOL, POOL_SIEVE, POOL_V1R2, EAR_S1, S1_NEAR, EAR_REMOVE, MISS_ON, MISS_NEAR, MISS_GAP_LO, MISS_GAP_HI, MISS_SPAN, MISS_CLEAR, QUIET_ON, QUIET_DB, TREM_SPAN, TREM_STRENGTH, TREM_WINDOWS, TREM_RUNS, TREM_RUN_GAP, TREM_RUN_STRENGTH, TREM_SOS, TREM_SG, TREM_COUNT, TREM_RUNS3, TREM_STROKES, TREM_BEATFILL, TREM_MIN, ATTACK2, EAR_TREM, LEVEL_SOS, TREM_ONE, TREM_RECOUNT, TREM_GRID, TREM_SPLIT, A2_LOUD, MEL_RENAME, MEL_AFTER, RESTRIKE3, RESTRIKE5, PYIN_OWN, MISS2, KEY_GATE, PICK_SHADOW2, TREM_TRIM, RESTRIKE7, SOFT_NAME, SOFT_FINDER, SF_LOUD, TREM_FLOW, FLOW_GAP, FLOW_MIN, FLOW_PURE, FLOW_LONG, FLOW_HALF, FLOW_LEN, FLOW_REACH, FLOW_SHARE, FLOW_FALL, FLOW_UPS, FLOW_CLEAR, TREM_TOUCH, TREM_SHORT, SHORT_GAP, SHORT_MIN, SHORT_PURE, SHORT_LEN, LIFT_KEEP, LIFT_KEEP_GAP, FLOW_STRICT, MISS2_ECHO };
+export const SWITCHES = { P2_ON, P2_GAP, P2_LOUDER, P2_CLICK, P2_QUIET, F1_ON, F1_CLICK, OCT3_LIFT, OCT3_NEIGHBOURS, BASS_CUT, OCT4_BAR, RESTRIKE_ON, RS_WINDOW, RS_RING, EAR_RENAME, READER_RENAME, WITNESS_RENAME, W2_RENAME, W2_GUARD, W2_CAND, KEY_ON, KEY_SHARE, LOW_ON, LOW2_ON, V1R2_ON, V1R3_CLICK, FC3_ON, FC3_NEAR, FC3_BAR, EAR_ADD, EAR_POOL, POOL_SIEVE, POOL_V1R2, EAR_S1, S1_NEAR, EAR_REMOVE, MISS_ON, MISS_NEAR, MISS_GAP_LO, MISS_GAP_HI, MISS_SPAN, MISS_CLEAR, QUIET_ON, QUIET_DB, TREM_SPAN, TREM_STRENGTH, TREM_WINDOWS, TREM_RUNS, TREM_RUN_GAP, TREM_RUN_STRENGTH, TREM_SOS, TREM_SG, TREM_COUNT, TREM_RUNS3, TREM_STROKES, TREM_BEATFILL, TREM_MIN, ATTACK2, EAR_TREM, LEVEL_SOS, TREM_ONE, TREM_RECOUNT, TREM_GRID, TREM_SPLIT, A2_LOUD, MEL_RENAME, MEL_AFTER, RESTRIKE3, RESTRIKE5, PYIN_OWN, MISS2, KEY_GATE, PICK_SHADOW2, TREM_TRIM, RESTRIKE7, SOFT_NAME, SOFT_FINDER, SF_LOUD, TREM_FLOW, FLOW_GAP, FLOW_MIN, FLOW_PURE, FLOW_LONG, FLOW_HALF, FLOW_LEN, FLOW_REACH, FLOW_SHARE, FLOW_FALL, FLOW_UPS, FLOW_CLEAR, TREM_TOUCH, TREM_SHORT, SHORT_GAP, SHORT_MIN, SHORT_PURE, SHORT_LEN, LIFT_KEEP, LIFT_KEEP_GAP, FLOW_STRICT, MISS2_ECHO, MISS2_OPEN, OPEN_MIDI, OPEN_RING };

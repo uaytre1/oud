@@ -7,6 +7,18 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-05 [claude] Build 2026-12-06.105 (candidate): MISS2_OPEN, an open string's sympathy is not a note (wish A5)
+- MISS2_ECHO's form 2. No finger lifts an open string: after a stroke it rings and answers other strokes for 1-2 s.
+  js/upload-analyze.js (switch MISS2_OPEN, MISS2's block): its own name is also refused when it is an open-string key
+  (midi 36 41 45 50 55 60) written in the 2 s before (`miss2Open` counts).
+- The hearing agent (Antigravity) listened first: Player 1's heard-only 33.73 sol "ringing", and on a lesson recording a
+  real open sol struck 5.4 s after the last one (kept by the rule). On every MISS2 add read, 8 wrong removed, 4 right kept.
+- Measured against the build below (.104), read as the app does: Player 1 right 196 = 196, added 12 -> 11; Player 2 102 =
+  102, added 3 -> 2; mahla nourha v0 added 2 -> 1; open-strings v0 3 = 3 (a second candidate 41 ms later took the place);
+  the take identical by construction. FOUND ON THE WAY: Player 1 is 196, not 197, from .102 on: with live's own analysis
+  The Ear under .102's player leaves out the right rename 26.616 la -> si (51.6 against 52.1; was 49.7 against 51.1).
+  Offline update, practice loop, check_docs PASS. Not heard; not on his phone.
+
 ## 2026-12-05 [claude] Build 2026-12-06.104 (candidate): MISS2_ECHO, no note from a ringing key's echo (wish A5)
 - The owner: "I don't want it to get confused with the echo of the note played before, or add imaginary notes". On the
   exam's made recordings of other tunes every MISS2 add was wrong (10 of 10); 6 were a key written 0.1-0.5 s before and
