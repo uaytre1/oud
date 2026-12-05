@@ -5,6 +5,8 @@ One page to follow the team. Agents update it after every step, and remove what 
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
 ## Tonight (2026-12-02)
+- **Again plays again** (build .112, waiting for the lead): after you stop the real player part way you get two buttons,
+  Continue and Again from the start; Again always starts over.
 - **The song screen has room** (build .111, waiting for the lead): one big Practise button, the real player and learning
   by ear as two big tiles, then the lines; the whole intro comes after the lines, not first on top.
 - **Bigger notes while you play** (build .110, waiting for the lead): in Slowly the row of notes at the bottom is about

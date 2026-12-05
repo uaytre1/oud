@@ -7,6 +7,17 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-06 [claude] Build 2026-12-06.112 (candidate): AGAIN_RESTART, the real player's Again plays again (design, oud-kbd)
+- The owner: "the player, when doing a song, it says again where it continues instead of playing again. And you can't play
+  again, make it to play again." Measured on live .109: after Stop part way through the whole song in Listen the only
+  button was "Listen", and it continued from the stop (the 2026-12-03 resume): no way to start over.
+- js/app.js LESSON, step 1 listen (idle actions and the Stop button): "Again" clears the resume point and plays from the
+  start; after a Stop part way (same song, version, part and line) the buttons are "Continue" (primary) and "Again from
+  the start". Playback itself is unchanged; nothing a lesson asks or hears changes.
+- New test tools/lab/again_test.cjs (real recording, 390x844 and 375x667): Again starts over (3.1 s -> 0.9 s), Continue
+  resumes (1.53 -> 2.02 after 0.7 s), no page error: ALL PASS (on live it fails: only "Listen" after a Stop).
+- Screenshots: Support/State/review/2026-12-06-design/before-again/ and after-again/ (listen-stopped).
+- Tested: again_test, small_fixes_test, guided_offline_test, practice loop, offline update, check_docs. Not on his phone.
 ## 2026-12-06 [claude] Build 2026-12-06.111 (candidate): SONG_ROOMY, the song menu not cramped (design, oud-dv6)
 - The owner: "going into a song menu is too cramped, you know? Watch real player, learn it by ear, everything is too
   cramped"; "The whole intro, it shouldn't be the first thing on the top".

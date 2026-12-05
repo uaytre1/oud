@@ -979,11 +979,17 @@ async function lessonListen() {
       stopEverything(); renderLesson();
     };
   } else rb.hidden = true;
+  // AGAIN_RESTART (2026-12-06, the owner: "the player, when doing a song, it says again where it continues instead of playing
+  // again. And you can't play again, make it to play again"): "Again" always plays the line from its start; when the real
+  // player was stopped part way, "Continue" resumes there (his 12-03 wish), beside it, never in its place
+  const again = () => { real.resume = null; listen(); };
   const idle = () => {
-    const heard = prog.get(lineNo).heard;
-    setActions(heard
-      ? [{ label: 'Next: play it slowly ›', primary: true, fn: () => setStep('slow'), id: 'mainBtn' }, { label: '▶ Again', fn: listen }]
-      : [{ label: '▶ Listen', primary: true, fn: listen, id: 'mainBtn' }]);
+    const heard = prog.get(lineNo).heard, part = !!(real.resume && playbackMode() && lessonListen.partAt === `${song.id}|${version.id}|${pass.id}|${lineNo}`);
+    setActions(part
+      ? [{ label: '▶ Continue', primary: true, fn: listen, id: 'mainBtn' }, { label: '↺ Again from the start', fn: again }]
+      : heard
+        ? [{ label: 'Next: play it slowly ›', primary: true, fn: () => setStep('slow'), id: 'mainBtn' }, { label: '▶ Again', fn: again }]
+        : [{ label: '▶ Listen', primary: true, fn: listen, id: 'mainBtn' }]);
   };
   const gen = lessonListen.gen = (lessonListen.gen || 0) + 1;
   const stillHere = () => gen === lessonListen.gen && !lessonListen.stopped && step === 'listen' && !$('#lesson').hidden;
@@ -991,7 +997,7 @@ async function lessonListen() {
   const listen = async () => {
     const request = ++playRequest;
     lessonListen.stopped = false;
-    setActions([{ label: '■ Stop', primary: true, cls: 'stop', fn: () => { playRequest++; lessonListen.stopped = true; player.stop(); real.stop(); idle(); }, id: 'mainBtn' }]);
+    setActions([{ label: '■ Stop', primary: true, cls: 'stop', fn: () => { playRequest++; lessonListen.stopped = true; player.stop(); real.stop(); lessonListen.partAt = `${song.id}|${version.id}|${pass.id}|${lineNo}`; idle(); }, id: 'mainBtn' }]);
     const done = (played = true) => {
       if (!played) { idle(); return; }
       prog.set(lineNo, { heard: 1 }); $$('#steps button')[0].classList.add('ok');
@@ -2105,7 +2111,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-06.111';
+const BUILD = '2026-12-06.112';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

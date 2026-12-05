@@ -4,7 +4,10 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-06.111 (a CANDIDATE on top of .110: committed, not pushed)
+## Current Build 2026-12-06.112 (a CANDIDATE on top of .111: committed, not pushed)
+- **.112 (Again plays again, AGAIN_RESTART)**: in Listen, "Again" always plays from the start; after a Stop part way the
+  buttons are "Continue" (from where it stopped) and "Again from the start". Before, the one button only continued.
+## Build 2026-12-06.111 (live)
 - **.111 (the song menu is roomy, SONG_ROOMY)**: one main button; "Watch the real player" and "Learn it by ear" as two
   tiles side by side; the version; a "Lines" heading and the lines; the whole part ("Whole intro"), the joins and the
   scale after the lines (the whole part is no longer first on top). Look only.
