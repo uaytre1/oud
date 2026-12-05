@@ -7,6 +7,24 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-05 [claude] Build 2026-12-06.101 (candidate): LIFT_KEEP, low notes keep their octave (wish A5)
+- The owner's numbers on ANY upload ("90 or more on any recording uploaded"). A breadth set from the exam's made dev half
+  (7 hard + 4 clean recordings of OTHER tunes, read as the app does: analyzer + The Ear + after-lists): live .98 right 687
+  of 710; 20 of the 30 wrongs were octaves, 12 of them the lift rule: a doL / siLN every reader names low, moved up an
+  octave because its 1st/3rd partial did not rise 5 dB, while that low string was already ringing (a re-strike or the next
+  note on its course cannot rise: the key exam's finding).
+- js/upload-analyze.js (switch LIFT_KEEP, the Octave block of the notes loop): a low name is not lifted when the note just
+  before it (0.6 s) is a MAIN note under re within 2 half steps, that note is no bass under the tune (the last main note of
+  48+ before it within 1 s is not 10+ half steps above: LOW's case), and the note's own sieve and pyin name the low key.
+  `liftKept` in the reading counts them.
+- Measured (forms 1-2 failed their lines and are in the ideas ledger): the three charts note for note identical to .98
+  after The Ear (the rule never fires there), with and without the signs-both group; hiss-white identical; breadth set
+  right 687 -> 701 of 710 (octave 20 -> 6, added 7 = 7); HELD OUT (5 made recordings not used for the rule) 245 -> 260 of
+  262, no file loses a note, added 9 = 9; tremolo exam dev 25 of 34 = (read on form 2, a superset of this form's changes).
+  On his four set2 uploads (no truth) the replay finds one note (d, 22.69 s do -> doL). Offline update, practice loop,
+  check_docs PASS. Not heard; not on his phone; the sealed halves not read.
+- Next: MISS2's own namer refuses a key still ringing from the last 0.6 s (SOFT_NAME's gate), measured on the same sets.
+
 ## 2026-12-05 [claude] Build 2026-12-06.100 (candidate): TREM_SHORT, short fast tremolos (wish A1)
 - The owner: "Tremolos should be really improved", "Tremolos some are fast some are slower ... it should also be generous
   about trying them". TREM_FLOW finds a tremolo of 12+ strokes of one note; a short one (6-11 strokes at 12-18 a second)

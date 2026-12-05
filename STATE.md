@@ -4,7 +4,11 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-06.100 (a CANDIDATE on top of .99: committed, not pushed)
+## Current Build 2026-12-06.101 (a CANDIDATE on top of .100: committed, not pushed)
+- **.101 (a low note on a string already ringing keeps its octave, LIFT_KEEP)**: the lift rule moved a low note up an octave
+  when its partials did not rise 5 dB; a low string already ringing cannot rise at a re-strike or the next note on its course.
+  Made exam (other tunes, his plucks): right 687 -> 701 of 710, held out 245 -> 260 of 262; the three charts identical.
+## Build 2026-12-06.100 (candidate)
 - **.100 (short fast tremolos found, TREM_SHORT)**: a run of 6+ strokes of one note (the calibrated stroke counter, gaps
   110 ms or less) is a tremolo span played from the recording's own strokes when The Ear likes it; TREM_FLOW needed 12.
   Arabic-text video tremolo score 87.0 -> 87.5; Player 1, Player 2, his take, the noise files and the exam unchanged.

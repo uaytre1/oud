@@ -121,6 +121,13 @@ const OCT3_LIFT = false, OCT3_NEIGHBOURS = true, BASS_CUT = -10;
 // string's 3rd harmonic to rise OCT4_BAR dB or more at the pick (the low string was struck), a move UP needs it under.
 // OCT3_NEIGHBOURS = false turns the whole octave change off.
 const OCT4_BAR = 2;
+// LIFT_KEEP (2026-12-05, second builder): the lift rule asks a bass name's 1st or 3rd partial to rise 5 dB, but a low string
+// that is ALREADY ringing cannot rise at a re-strike or at the next note on its course (a re-strike does not make its own
+// partials rise: the key exam). So a low name is not lifted when the note just before it (within LIFT_KEEP_GAP s) is a
+// MAIN note under re within 2 half steps of it, and that note is not a bass under the tune, and the note's own sieve and pyin both name the low key (the last main note of 48 or
+// more before it, within 1 s, is not 10 or more half steps above it: LOW's case, a low open string struck WITH the tune note). Measured: the made exam's low melodies (doL siLN doL) 10 notes written an
+// octave up; on the three charts no such note (their low doubles before a lift are heard-only).
+const LIFT_KEEP = true, LIFT_KEEP_GAP = 0.6;
 // RESTRIKE (2026-12-02, the owner on the Arabic-text video: "it thinks re is finger 1 string 1; it's actually string 3";
 // second builder): a note written exactly an octave ABOVE the last note of its name within RS_WINDOW s, while that lower
 // string still rings (its partial at most RS_RING dB under its level just after it was struck), with a split vote, in a
@@ -1558,7 +1565,7 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
   wn.forEach((n, i) => { const c = new Map(); wn.forEach((m, j) => { if (j !== i) c.set(m.key, m.midi); }); n.cand = [...c].map(([key, midi]) => ({ key, midi })).sort((a, b) => a.midi - b.midi || (a.key < b.key ? -1 : 1)); });
   const W = witnesses(A, wn, (f) => progress(0.6 + 0.38 * f, 'Checking each note (Three Witnesses)'));
   const same = (a, b) => a && b && Math.abs(appKeys[a].midi - appKeys[b].midi) <= 0.3;
-  const notes = [], at = [], liftedAt = new Set(); let line = 1, inline = 0, lastMain = null, confirmed = 0, low = 0, lifted = 0, byNeighbours = 0;
+  const notes = [], at = [], liftedAt = new Set(); let liftKept = 0, line = 1, inline = 0, lastMain = null, confirmed = 0, low = 0, lifted = 0, byNeighbours = 0;
   D.forEach((d, i) => {
     const t = Math.round((d.t - first) * 1000) / 1000, w = W[i];
     // Octave (fable-method.md section 4 step 4: "keep the octave the pick itself adds"): a bass name (under re, 50) or
@@ -1568,11 +1575,19 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
     // the lower note was struck; odd further under = the upper. Where they do not rise (a string only ringing), the rule
     // until .24 stands: the bass name stays only if its fundamental or 3rd rises 5 dB. (Measured 2026-12-01: made dev test
     // half octave-off 42 -> 34; every tremolo rename toward the truth; the real chart unmoved.)
-    if (appKeys[d.key].midi < 50 && keyOf(appKeys[d.key].midi + 12)) {
+    const pn = notes.length ? notes[notes.length - 1] : null, pm = pn ? appKeys[pn[1]].midi : 99;
+    let prevLow = LIFT_KEEP && i > 0 && pn[3] !== 'g' && d.t - D[i - 1].t <= LIFT_KEEP_GAP && pm < 50 && Math.abs(pm - appKeys[d.key].midi) <= 2.01;
+    if (prevLow && !(w && same(w.sieve, d.key) && same(w.pyin, d.key))) prevLow = false;   // its own readers both hear the low key
+    if (prevLow) for (let k = notes.length - 2; k >= 0 && at[notes.length - 1] - at[k] <= 1.0; k--) {   // not a bass under the tune (LOW's test)
+      if (notes[k][3] === 'g' || appKeys[notes[k][1]].midi < 48) continue;
+      if (appKeys[notes[k][1]].midi >= pm + 10) prevLow = false;
+      break;
+    }
+    if (appKeys[d.key].midi < 50 && keyOf(appKeys[d.key].midi + 12) && !prevLow) {
       const f0 = m2hz(appKeys[d.key].midi + off), r = (k) => A.rise(k * f0, d.t, wn[i].g), even = (r(2) + r(4)) / 2;
       const up = OCT3_LIFT && even >= 3 ? (r(3) + r(5)) / 2 < even - 6 : Math.max(r(1), r(3)) < 5;
       if (up) { d.key = keyOf(appKeys[d.key].midi + 12); lifted++; liftedAt.add(i); }
-    }
+    } else if (prevLow && appKeys[d.key].midi < 50) liftKept++;
     const sure = !!(same(w.sieve, d.key) && same(w.pyin, d.key) && w.rise != null && w.rise >= 5);
     if (sure) confirmed++;
     let ok = sure || (F1_ON && !!same(w.sieve, d.key) && (clickDb(y, d.t) ?? -99) >= F1_CLICK);   // main by the click (F1)
@@ -2360,11 +2375,11 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
   return { switches: SWITCHES, pyinOwn, pyinOwnAt, restrike3, restrike3At, restrike5At, restrike7At, miss2At, softNameAt, softDropped, restrikeAfter: [...[...restrike3At, ...restrike5At, ...restrike7At].map(([a, key]) => ({ t: Math.round((a - Math.round((first + rebase) * 1000) / 1000) * 1000) / 1000, key })), ...miss2At.map(([a, key, hg]) => ({ t: Math.round((a - Math.round((first + rebase) * 1000) / 1000) * 1000) / 1000, key, win: 0.045, ...(hg ? { heard: true } : {}) })), ...softNameAt.map(([a, key, hg]) => ({ t: Math.round((a - Math.round((first + rebase) * 1000) / 1000) * 1000) / 1000, key, win: 0.045, same: 0.12, ...(hg ? { heard: true } : {}) }))], keyGated: keyGatedN, demoteAfter, melRenamed, melAfter, attack2, w2Renamed,   // the analyzer's switches, for the upload's log
     notes, levels, start: Math.round((first + rebase) * 1000) / 1000, offset: off, maqam: `${win.fam} on ${SOLFA[win.tonic]}`, shift, keyQuick: T.quick, keyWritten,
     maqamFamily: win.fam, tonic: SOLFA[win.tonic], fits: fits.slice(0, 4).map((f) => [`${f.fam} on ${SOLFA[f.tonic]}`, +f.cost.toFixed(3)]),
-    votes: names.map((n) => n.who), tremTrim: tremTrimmed, tremFlow, crepeFrames: ccache.size, picks: ts.length, merged, dropped: ts.length - D.length, droppedAt, lifted, touches, lowAdded, added, addedFC3, earTrem: EAR_TREM, suggestions: [...earAdd.map((c) => ({ kind: 'ADD', ...c })), ...earRename.map((c) => ({ kind: 'RENAME', ...c })), ...(EAR_REMOVE ? notes.slice(1).filter((n) => n[3] === 'g').map((n) => ({ kind: 'REMOVE', t: n[0], key: n[1], source: 'LISTEN-ONLY' })) : [])].sort((a, b) => a.t - b.t), restruck, quiet, tremolo, byNeighbours, bassBalance: Math.round(bass * 10) / 10, confirmed, lowHeardOnly: low, witnesses: W, end: notes[notes.length - 1][0] + 1,
+    votes: names.map((n) => n.who), tremTrim: tremTrimmed, tremFlow, crepeFrames: ccache.size, picks: ts.length, merged, dropped: ts.length - D.length, droppedAt, lifted, liftKept, touches, lowAdded, added, addedFC3, earTrem: EAR_TREM, suggestions: [...earAdd.map((c) => ({ kind: 'ADD', ...c })), ...earRename.map((c) => ({ kind: 'RENAME', ...c })), ...(EAR_REMOVE ? notes.slice(1).filter((n) => n[3] === 'g').map((n) => ({ kind: 'REMOVE', t: n[0], key: n[1], source: 'LISTEN-ONLY' })) : [])].sort((a, b) => a.t - b.t), restruck, quiet, tremolo, byNeighbours, bassBalance: Math.round(bass * 10) / 10, confirmed, lowHeardOnly: low, witnesses: W, end: notes[notes.length - 1][0] + 1,
     seconds: (Date.now() - t0) / 1000,
   };
 }
 // For the exam's prints only (tools/lab/exam/prints.mjs): the analyzer's own measures, unchanged, reachable from a tool.
 export const _debug = { WAudio, sieve, DETECTORS, FPS, SR, m2hz, clickDb, bassBalance, rise3, strokeAttacks, flowSpans, trebleAttacks, strokeKeys, bandLevel, shortSpans };
 // every switch and knob above, for the upload's log (js/my-songs.js, the owner's "all upload logs")
-export const SWITCHES = { P2_ON, P2_GAP, P2_LOUDER, P2_CLICK, P2_QUIET, F1_ON, F1_CLICK, OCT3_LIFT, OCT3_NEIGHBOURS, BASS_CUT, OCT4_BAR, RESTRIKE_ON, RS_WINDOW, RS_RING, EAR_RENAME, READER_RENAME, WITNESS_RENAME, W2_RENAME, W2_GUARD, W2_CAND, KEY_ON, KEY_SHARE, LOW_ON, LOW2_ON, V1R2_ON, V1R3_CLICK, FC3_ON, FC3_NEAR, FC3_BAR, EAR_ADD, EAR_POOL, POOL_SIEVE, POOL_V1R2, EAR_S1, S1_NEAR, EAR_REMOVE, MISS_ON, MISS_NEAR, MISS_GAP_LO, MISS_GAP_HI, MISS_SPAN, MISS_CLEAR, QUIET_ON, QUIET_DB, TREM_SPAN, TREM_STRENGTH, TREM_WINDOWS, TREM_RUNS, TREM_RUN_GAP, TREM_RUN_STRENGTH, TREM_SOS, TREM_SG, TREM_COUNT, TREM_RUNS3, TREM_STROKES, TREM_BEATFILL, TREM_MIN, ATTACK2, EAR_TREM, LEVEL_SOS, TREM_ONE, TREM_RECOUNT, TREM_GRID, TREM_SPLIT, A2_LOUD, MEL_RENAME, MEL_AFTER, RESTRIKE3, RESTRIKE5, PYIN_OWN, MISS2, KEY_GATE, PICK_SHADOW2, TREM_TRIM, RESTRIKE7, SOFT_NAME, SOFT_FINDER, SF_LOUD, TREM_FLOW, FLOW_GAP, FLOW_MIN, FLOW_PURE, FLOW_LONG, FLOW_HALF, FLOW_LEN, FLOW_REACH, FLOW_SHARE, FLOW_FALL, FLOW_UPS, FLOW_CLEAR, TREM_TOUCH, TREM_SHORT, SHORT_GAP, SHORT_MIN, SHORT_PURE, SHORT_LEN };
+export const SWITCHES = { P2_ON, P2_GAP, P2_LOUDER, P2_CLICK, P2_QUIET, F1_ON, F1_CLICK, OCT3_LIFT, OCT3_NEIGHBOURS, BASS_CUT, OCT4_BAR, RESTRIKE_ON, RS_WINDOW, RS_RING, EAR_RENAME, READER_RENAME, WITNESS_RENAME, W2_RENAME, W2_GUARD, W2_CAND, KEY_ON, KEY_SHARE, LOW_ON, LOW2_ON, V1R2_ON, V1R3_CLICK, FC3_ON, FC3_NEAR, FC3_BAR, EAR_ADD, EAR_POOL, POOL_SIEVE, POOL_V1R2, EAR_S1, S1_NEAR, EAR_REMOVE, MISS_ON, MISS_NEAR, MISS_GAP_LO, MISS_GAP_HI, MISS_SPAN, MISS_CLEAR, QUIET_ON, QUIET_DB, TREM_SPAN, TREM_STRENGTH, TREM_WINDOWS, TREM_RUNS, TREM_RUN_GAP, TREM_RUN_STRENGTH, TREM_SOS, TREM_SG, TREM_COUNT, TREM_RUNS3, TREM_STROKES, TREM_BEATFILL, TREM_MIN, ATTACK2, EAR_TREM, LEVEL_SOS, TREM_ONE, TREM_RECOUNT, TREM_GRID, TREM_SPLIT, A2_LOUD, MEL_RENAME, MEL_AFTER, RESTRIKE3, RESTRIKE5, PYIN_OWN, MISS2, KEY_GATE, PICK_SHADOW2, TREM_TRIM, RESTRIKE7, SOFT_NAME, SOFT_FINDER, SF_LOUD, TREM_FLOW, FLOW_GAP, FLOW_MIN, FLOW_PURE, FLOW_LONG, FLOW_HALF, FLOW_LEN, FLOW_REACH, FLOW_SHARE, FLOW_FALL, FLOW_UPS, FLOW_CLEAR, TREM_TOUCH, TREM_SHORT, SHORT_GAP, SHORT_MIN, SHORT_PURE, SHORT_LEN, LIFT_KEEP, LIFT_KEEP_GAP };

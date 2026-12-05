@@ -5,6 +5,9 @@ One page to follow the team. Agents update it after every step, and remove what 
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
 ## Tonight (2026-12-02)
+- **Low notes keep their octave** (build .101, waiting for the lead): when a tune walks on the low strings (doL, siL, doL...),
+  the app wrote some of those notes an octave too high; now they stay low. On 16 recordings of other tunes: 29 notes more
+  right, none lost. The three charted recordings are note for note the same. Not heard by you yet.
 - **Short fast tremolos are found too** (build .100, waiting for the lead): a quick burst of 6 or more strokes on one note
   is now played at the player's own rate when it sounds closer; before, only long tremolos (12+ strokes) were.
 - **Listen no longer stops on a rare rounding** (build .99, waiting for the lead): the player could throw an error at the

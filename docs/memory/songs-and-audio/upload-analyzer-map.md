@@ -24,7 +24,10 @@ saved in every upload's log.
    measured at the SIEVE's key, and on crowded recordings the sieve names the written key only 21-31 in 100, so one wrong
    sieve name fails two witnesses (PYIN_OWN works around it; fixing it in `witnesses()` is open work). `r.witnesses`
    stays ALIGNED with `notes`: every insertion or removal of a note must splice it too.
-5. **Octaves** (`OCT3_NEIGHBOURS`, `OCT4_BAR`, `BASS_CUT`; `OCT3_LIFT` off): bass names lifted where the bass is cut.
+5. **Octaves** (`OCT3_NEIGHBOURS`, `OCT4_BAR`, `BASS_CUT`; `OCT3_LIFT` off; `LIFT_KEEP`): a bass name (under re) is lifted an
+   octave unless its 1st or 3rd partial rises 5 dB; not when the note just before it (0.6 s) is a main low note within 2 half
+   steps that is no bass under the tune and the note's own sieve and pyin name the low key (that string rings: no rise is
+   possible); then the neighbours' octave where the bass is cut.
 6. **Merges and drops**: the same key within 50 ms merges; `P2_ON` drops the touch before a stroke; `QUIET_ON` drops
    notes in near-silence.
 7. **Adds**: `LOW_ON` / `LOW2_ON` (low notes), `V1R2_ON` (a second pick pass with the low-values bar, away from the
