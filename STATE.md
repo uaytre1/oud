@@ -4,7 +4,9 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-06.144 (a CANDIDATE on top of .143: committed, not pushed)
+## Current Build 2026-12-06.145 (first builder, branch claude/redesign-v2, not pushed)
+- **.145 Notes by ear**: his path's practice shown on Today (Keep going) and at the top of Practice. By ear: "Notes by ear · <maqam of the day>" on Call and response: the maqam named, the drone on the home note, ONE note first (the 8 notes), then two from the home note, three, the jins up and down (21 phrases). By notes: "Maqam notes" opens the maqam's scale in Slowly. Not heard on his phone yet.
+## Build 2026-12-06.144 (live)
 - **.144 (the choice as a welcome pop-up, no Home, the upload percent)**: the owner: "It should be like a pop-up that they
   choose. It's the first thing they see": the welcome sheet asks By ear / By notes first (and opens once for a learner
   with progress who never chose); no card on Today. No Home in any top bar (the tab bar is home). The upload's percent small

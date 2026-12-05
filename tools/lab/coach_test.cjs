@@ -178,6 +178,7 @@ async function watch(p, ms, sel = '#ecMsg') {
   const drill = await p.evaluate(() => ({ hash: location.hash, chips: document.querySelectorAll('#strip .chip').length, title: document.querySelector('#lesson') ? document.querySelector('#lesson').textContent.slice(0, 400) : '' }));
   ok('Your hard notes opens a Slowly drill', /lesson/.test(drill.hash) && drill.chips >= 6, `${drill.hash} · ${drill.chips} notes`);
   await p.screenshot({ path: `${out}/c5-hard-drill.png` });
+  await p.evaluate(() => { const d = document.querySelector('#lessonOptions'); if (d) d.open = true; });   // the switches live in the ⋯ menu now
   ok('Drone switch shows in the lesson', await p.isVisible('#droneBtn'));
   const made0 = await p.evaluate(() => window.__osc.made);
   await p.click('#droneBtn'); await p.waitForTimeout(300);

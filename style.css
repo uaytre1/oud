@@ -1580,3 +1580,9 @@ input.switch:checked::after { background: var(--gold); }
 #intro .lm-choose h2 { font-size: 19px; margin: 0 0 8px; }
 #intro ul.intro { margin: 8px 0; } #intro ul.intro li { font-size: 14.5px; margin: 3px 0; }
 #intro .intro-lead { margin-bottom: 0; }
+
+/* ---- PATH_PRACTICE (the owner: the practice for his path "in the home ... or in the top of the practice") ---- */
+.path-card { display: grid; gap: 3px; width: 100%; text-align: left; padding: 18px 20px; margin: 4px 0 12px; border-radius: 22px; cursor: pointer;
+  background: linear-gradient(150deg, #3a2614, #22160b 62%, #1c1209); border: 1px solid rgba(233, 207, 156, .35); color: var(--text); font: inherit; }
+.path-card .pc-k { color: var(--gold); font-weight: 700; font-size: 14px; } .path-card b { font-size: 20px; } .path-card small { color: var(--muted); font-size: 14.5px; }
+.path-card:active { transform: scale(.98); }

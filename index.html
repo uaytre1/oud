@@ -40,6 +40,9 @@
     <div class="home-maqams" id="homeMaqams" hidden></div>
     <div class="label home-label">Keep going</div>
     <div class="home-rows">
+      <!-- PATH_PRACTICE (the owner: "make the practice show more ... in the home ... or in the top of the practice ... for each of the players") -->
+      <button class="home-row path-prac" id="homePathPrac" type="button" hidden><span class="hr-ico" aria-hidden="true"><svg class="dic" viewBox="0 0 32 32"><path class="f" d="M4 8.5A3.5 3.5 0 0 1 7.5 5h11A3.5 3.5 0 0 1 22 8.5v6a3.5 3.5 0 0 1-3.5 3.5H12l-5 4v-4.2A3.5 3.5 0 0 1 4 14.5z"/><path d="M4 8.5A3.5 3.5 0 0 1 7.5 5h11A3.5 3.5 0 0 1 22 8.5v6a3.5 3.5 0 0 1-3.5 3.5H12l-5 4v-4.2A3.5 3.5 0 0 1 4 14.5z"/><path class="c" d="M9 11.5h1M12.5 9.5v4M16 10.5v2"/><path d="M25.5 9.5c1.6 1.8 1.6 4.7 0 6.5M28.3 7c3 3.3 3 8.7 0 12"/></svg></span>
+        <span class="hr-b"><b id="homePathPracT"></b><span id="homePathPracS"></span></span><i aria-hidden="true">›</i></button>
       <button class="home-row" id="homeSong" type="button"><span class="hr-ico" aria-hidden="true"><svg class="dic" viewBox="0 0 32 32" aria-hidden="true"><path class="f" d="M12 23V8l14-3v15"/><path d="M12 23V8l14-3v15M12 12l14-3"/><circle class="f" cx="8.5" cy="23" r="3.5"/><circle cx="8.5" cy="23" r="3.5"/><circle class="c" cx="22.5" cy="20" r="3.5"/></svg></span>
         <span class="hr-b"><b id="homeSongName" class="ar"></b><span id="homeSongSub"></span>
           <span class="sv-prog home-prog"><b id="homeSongBar"></b></span></span><span class="ring" id="homeSongRing"></span></button>
@@ -65,6 +68,7 @@
        each one is too big, and it feels like too much"): a grid of tiles, each a small icon and a name -->
   <div class="wrap tab-clean pt-wrap">
     <p class="home-sub">Short exercises beside your songs.</p>
+    <button class="path-card" id="practicePathCard" type="button" hidden><span class="pc-k" id="practicePathK"></span><b id="practicePathT"></b><small id="practicePathS"></small></button>
     <button class="daily-card pt-daily" id="goDaily" type="button"></button>
     <div class="ptiles" id="practiceTiles">
       <button class="ptile" id="goEcho" type="button" style="--i:0"><span class="pt-ic" aria-hidden="true"><svg class="dic" viewBox="0 0 32 32" aria-hidden="true"><path class="f" d="M4 8.5A3.5 3.5 0 0 1 7.5 5h11A3.5 3.5 0 0 1 22 8.5v6a3.5 3.5 0 0 1-3.5 3.5H12l-5 4v-4.2A3.5 3.5 0 0 1 4 14.5z"/><path d="M4 8.5A3.5 3.5 0 0 1 7.5 5h11A3.5 3.5 0 0 1 22 8.5v6a3.5 3.5 0 0 1-3.5 3.5H12l-5 4v-4.2A3.5 3.5 0 0 1 4 14.5z"/><path class="c" d="M9 11.5h1M12.5 9.5v4M16 10.5v2"/><path d="M25.5 9.5c1.6 1.8 1.6 4.7 0 6.5M28.3 7c3 3.3 3 8.7 0 12"/></svg></span><b>Call and response</b><small>Hear it, play it back</small></button>

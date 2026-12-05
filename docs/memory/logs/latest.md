@@ -7,6 +7,7 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+- 2026-12-06 [claude] first builder .145 NOTES_BY_EAR + PATH_PRACTICE (js/app.js new section before LEARN_MODE, renderHome and renderPractice call renderPathPractice; js/coach.js echo: singleNotes keeps one-note phrases, title Notes by ear, drone on by default under drone.earnotes; index.html #homePathPrac, #practicePathCard; style.css PATH_PRACTICE). Tested: learn_mode_test ALL PASS (both paths, both sizes: cards shown, one note first, 21 phrases, two notes after the singles, Call and response unchanged), coach_test 35/35 (the drone checks now open the ⋯ menu first), settings/small_fixes ALL PASS, Slowly player-4 take 8/8 clean, again_test PASS, feature_test only its 2 older stand-in fails. Not tested on his phone. Next: the tuner on one screen.
 ## 2026-12-06 [claude] Build 2026-12-06.144 (candidate): the choice in the welcome pop-up, no Home, the upload percent
 - The owner (via the lead): the choice "in the home, it's really weird. It should be like a pop-up"; "remove the pencil and the
   home"; the upload: "the number above it doesn't fit".

@@ -283,6 +283,7 @@ function renderHome() {
         row.append(b);
       });
     } }
+  renderPathPractice();   // PATH_PRACTICE
   // TODAY_PATH: the steps as a path (done, now, still to come); the main button sits in the current step
   const hrs = new Date().getHours();
   $('#homeWhen').textContent = new Date().toLocaleDateString('en-GB', { weekday: 'long' }) + (hrs < 12 ? ' morning' : hrs < 18 ? ' afternoon' : ' evening');
@@ -314,6 +315,36 @@ function renderHome() {
 // MAQAM_QUIZ / the learned rule (the lead's design: "learned when its scale was played clean on 2 different days AND the
 // quiz is right 4 of 5 at least twice"): clean days are kept from the scale's lessons, quiz scores from the quiz
 const maqamLearned = (m) => (store.get('maqamClean', {})[m] || []).length >= 2 && (store.get('maqamQuiz', {})[m] || []).filter((s) => s >= 4).length >= 2;
+// NOTES_BY_EAR (the owner: "You play different notes on different maqams. You tell them this note is in this maqam, and then
+// they play it back ... Even one notes ... Maybe one notes and full lines"): a practice per maqam on Call and response (the
+// app plays, he plays it back, the drone on the home note): single notes first (the home note first), then two from the
+// home note, three, then the jins up and down; marks.md has what it takes from sama'i teaching
+function maqamEarSong(m) {
+  const maq = SONGS.find((x) => x.id === 'maqamat'), v = maq && maq.versions.find((x) => x.id === m); if (!v) return null;
+  const pal = [...v.lines[0], ...v.lines[1]].filter((k, i, a) => a.indexOf(k) === i);
+  const groups = [[0], [2], [1], [3], [4], [7], [5], [6], [0, 1], [0, 2], [2, 1], [0, 3], [3, 4], [4, 2], [0, 1, 2], [2, 1, 0], [2, 3, 4], [4, 3, 2], [0, 1, 2, 3], [3, 2, 1, 0], [4, 5, 6, 7]];
+  const tonic = ((NOTES[pal[0]] || {}).name || 'Re').split(' ')[0];
+  return useSong({ id: 'ear-' + m, title: MAQAM_AR[m], titleEn: `${MAQAM_NAME[m]}: notes by ear`, artist: '', part: 'Notes by ear', maqam: `${MAQAM_NAME[m]} on ${tonic}`,
+    exercise: true, singleNotes: true, versions: [{ id: 'ear', name: 'Notes by ear', paced: true, lines: groups.map((g) => g.map((i) => pal[i]).filter(Boolean)) }] });
+}
+function openPathPractice() {
+  const m = maqamOfDay({ song: goalSong(), learned: maqamLearned, day: dayNumber() });
+  if (store.get('learnMode') === 'ear') { const s = maqamEarSong(m); if (s) { setSong(s); go('#/echo'); } return; }
+  const maq = SONGS.find((x) => x.id === 'maqamat'); setSong(maq); const v = maq.versions.find((x) => x.id === m); if (v) setVersion(v); go('#/lesson/1/slow');
+}
+// PATH_PRACTICE: the practice that fits his path, shown on Today and at the top of Practice
+function renderPathPractice() {
+  const mode = store.get('learnMode', null), m = maqamOfDay({ song: goalSong(), learned: maqamLearned, day: dayNumber() });
+  const t = mode === 'ear' ? `Notes by ear · ${MAQAM_NAME[m]}` : `Maqam notes · ${MAQAM_NAME[m]}`;
+  const s = mode === 'ear' ? 'It plays a note, you play it back. Then two, three, a whole phrase.' : 'Its notes with string and finger, up and down.';
+  for (const id of ['#homePathPrac', '#practicePathCard']) { const b = $(id); if (b) b.hidden = !mode; }
+  if (!mode) return;
+  $('#homePathPracT').textContent = t; $('#homePathPracS').textContent = s;
+  $('#practicePathK').textContent = mode === 'ear' ? 'Your practice · by ear' : 'Your practice · by notes';
+  $('#practicePathT').textContent = t; $('#practicePathS').textContent = s;
+}
+$('#homePathPrac').addEventListener('click', openPathPractice);
+$('#practicePathCard').addEventListener('click', openPathPractice);
 // LEARN_MODE: picking a way to learn (Today's card and Settings); today's plan is made again for it
 function setLearnMode(m) {
   store.set('learnMode', m); store.set('guidedLesson', null);
@@ -1433,7 +1464,7 @@ const listener = new Listener();
 // Call and response, Drone, Your hard notes, Taqsim playground, Tremolo meter
 const coach = createCoach({ $, $$, el, store, listener, audioCtx, playNote, stopAll, nameOf, NOTES, SONGS, buildPass, useSong,
   neckSVG, neckX, neckY, NECK, go, toast, setSong, ctx: () => ({ song, version, pass, real, player }) });
-function renderPractice() { renderDailyCard(); $('#hardLabel').textContent = coach.hard.label(); }
+function renderPractice() { renderDailyCard(); renderPathPractice(); $('#hardLabel').textContent = coach.hard.label(); }
 // ---- My songs: make a song from a recording (js/my-songs.js, 2026-11-29)
 // READ_AGAIN (2026-12-04): an upload's song screen offers "Read again with the newest app" (js/my-songs.js readAgain)
 const READ_AGAIN = true;
@@ -2384,7 +2415,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-06.144';
+const BUILD = '2026-12-06.145';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

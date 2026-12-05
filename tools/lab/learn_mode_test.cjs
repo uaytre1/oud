@@ -108,6 +108,34 @@ const pw = require(process.env.PWMOD); const [port, out] = process.argv.slice(2)
   await p.click('#qzNext'); await p.waitForTimeout(800);
   ok('"Continue lesson" goes on to the next step', await p.evaluate(() => /#\/lesson\//.test(location.hash)), await p.evaluate(() => location.hash));
   await c.close();
+  // NOTES_BY_EAR + PATH_PRACTICE: his path's practice on Today and at the top of Practice; by ear it plays ONE note first
+  for (const mode of ['ear', 'notes']) for (const [w, h] of [[390, 844], [375, 667]]) {
+    ({ c, p } = await page({ introSeen: true, modeAsked: true, song: 'hob-eih', lessonGoal: 'hob-eih', learnMode: mode }, w, h));
+    await p.goto(base + '#/'); await p.waitForTimeout(800);
+    const hp = await p.evaluate(() => { const b = document.querySelector('#homePathPrac'); return b && !b.hidden ? b.textContent.replace(/\s+/g, ' ').trim() : ''; });
+    ok(`${mode} ${w}: Today shows the path's practice`, mode === 'ear' ? /Notes by ear · Bayati/.test(hp) : /Maqam notes · Bayati/.test(hp), hp);
+    await p.goto(base + '#/practice'); await p.waitForTimeout(600);
+    const top = await p.evaluate(() => { const c = document.querySelector('#practicePathCard'), d = document.querySelector('#goDaily');
+      return [c && !c.hidden && c.offsetParent !== null, c && d && (c.compareDocumentPosition(d) & 4) > 0, c && c.getBoundingClientRect().top]; });
+    ok(`${mode} ${w}: the same card at the top of Practice`, top[0] && top[1] && top[2] < h * 0.45, JSON.stringify(top));
+    await p.screenshot({ path: `${out}/${w}x${h}-practice-${mode}.png` });
+    await p.click('#practicePathCard'); await p.waitForTimeout(900);
+    if (mode === 'ear') {
+      const ec = await p.evaluate(() => [location.hash, document.querySelector('#ecCount').textContent, document.querySelector('#echoView .bar-title').textContent, document.querySelectorAll('#ecBeads .ec-bead').length, document.querySelector('#ecMsg').textContent, document.querySelector('#ecDrone').textContent]);
+      ok(`ear ${w}: "Notes by ear" opens on the maqam's notes, ONE note first, the maqam named, the drone on`, ec[0] === '#/echo' && /Phrase 1 of 21/.test(ec[1]) && ec[2] === 'Notes by ear' && ec[3] === 1 && /From maqam Bayati/.test(ec[4]) && /on/.test(ec[5]), JSON.stringify(ec));
+      await p.click('#ecSkip'); await p.waitForTimeout(200); for (let k = 0; k < 7; k++) { await p.click('#ecSkip'); await p.waitForTimeout(80); }
+      ok(`ear ${w}: after the single notes, two notes`, await p.evaluate(() => document.querySelectorAll('#ecBeads .ec-bead').length === 2));
+      await p.goto(base + '#/practice'); await p.waitForTimeout(400); await p.click('#goEcho').catch(() => {}); await p.waitForTimeout(600);
+      ok(`ear ${w}: the plain Call and response keeps its own title`, await p.evaluate(() => location.hash === '#/echo' && document.querySelector('#echoView .bar-title').textContent === 'Call and response' && !document.querySelector('#echoView .ec-help').hidden));
+      await p.screenshot({ path: `${out}/${w}x${h}-notes-by-ear.png` });
+      await p.goto(base + '#/songs'); await p.waitForTimeout(500);
+      ok(`ear ${w}: the exercise is not listed as a song`, !(await p.evaluate(() => /notes by ear/i.test(document.querySelector('#songsView').textContent))));
+    } else {
+      const ls = await p.evaluate(() => [location.hash, document.querySelector('#lesson h1, #lesson .bar b, #lesson .bar h1')?.textContent || '']);
+      ok(`notes ${w}: it opens the maqam's scale in Slowly`, /#\/lesson\/1\/slow/.test(ls[0]), JSON.stringify(ls));
+    }
+    await c.close();
+  }
   ok('no page errors', !errs.length, errs.join(' | ').slice(0, 300));
   await b.close(); console.log(res.join('\n')); console.log(res.every((r) => r.startsWith('PASS')) ? 'ALL PASS' : 'SOME FAIL');
 })();

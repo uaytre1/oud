@@ -147,7 +147,7 @@ export function createCoach(d) {
       });
       if (cur.length) out.push(cur);
       // a one-note phrase joins the one before (one note is not a phrase)
-      for (let i = out.length - 1; i > 0; i--) if (out[i].length === 1 && out[i - 1].length < 5) { out[i - 1].push(...out[i]); out.splice(i, 1); }
+      if (!ctx().song.singleNotes) for (let i = out.length - 1; i > 0; i--) if (out[i].length === 1 && out[i - 1].length < 5) { out[i - 1].push(...out[i]); out.splice(i, 1); }   // NOTES_BY_EAR keeps single notes
       return out;
     },
     later(fn, ms) { const g = this.gen; this.timers.push(setTimeout(() => { if (g === this.gen) fn(); }, ms)); },
@@ -157,8 +157,12 @@ export function createCoach(d) {
       this.phrases = this.buildPhrases();
       this.k = Math.min(store.get('echo.k.' + song.id, 0), Math.max(0, this.phrases.length - 1));
       $('#ecSong').innerHTML = `<bdi class="ar">${song.title}</bdi>`;
-      this.sw = droneSwitch($('#ecDrone'), 'drone.echo', () => tonicPc(ctx().song, ctx().version));
-      this.reset(); this.draw('Tap Start, listen, then play it back by ear.', '');
+      // NOTES_BY_EAR: the maqam is named and its home note sounds under it (the drone on by default here, as in Taqsim)
+      const one = Boolean(song.singleNotes);
+      $('#echoView .bar-title').textContent = one ? 'Notes by ear' : 'Call and response';
+      $('#echoView .ec-help').hidden = one;   // the line above says it for this practice
+      this.sw = droneSwitch($('#ecDrone'), one ? 'drone.earnotes' : 'drone.echo', () => tonicPc(ctx().song, ctx().version), one);
+      this.reset(); this.draw(one ? `From maqam ${song.maqam}. It plays one note over the home note; play it back. Then two, then three.` : 'Tap Start, listen, then play it back by ear.', '');
       this.controls();
     },
     reset() { this.j = 0; this.marks = []; this.played = []; this.lastNear = []; this.tries = 0; this.reveal = false; },
