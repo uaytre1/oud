@@ -19,26 +19,26 @@
 
 <!-- HOME (Today): one step, one Continue. Design "D", owner 2026-11-27 (docs/memory/quality.md) -->
 <section id="home" class="screen tabbed">
-  <header class="bar bar-quiet home-bar"><h1 class="home-title">Today</h1>
+  <header class="bar bar-quiet home-bar"><span class="home-when" id="homeWhen"></span>
     <button class="icon-btn" id="goSettingsTop" type="button" aria-label="Settings"><svg class="gear" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></header>
   <div class="wrap home-wrap">
     <!-- HOME_CLEAN (2026-12-06, the approved proposal and cleaner): a plain title, today's lesson in one card with its
          steps as dots, then "Keep going": the song he is in the middle of and his learning path, as rows -->
+    <!-- TODAY_PATH (2026-12-06, the owner's pick, "It's like steps"): today's lesson as a path of its steps; the current one
+         opens with the main button (the same #goPath); then your song with a ring, and your learning path -->
+    <h1 class="home-title v2-title">Today’s lesson</h1>
     <p class="home-sub" id="homeLessonGoal"></p>
-    <div class="hero today-hero">
-      <div class="home-next">
-        <span id="homeLessonProgress" class="hero-progress"></span>
-        <strong id="homeLessonNext"></strong>
-        <span id="homeLessonThen" class="home-then"></span>
-      </div>
-      <div class="home-dots" id="homeDots" aria-hidden="true"></div>
-      <button class="btn primary huge home-go" id="goPath" type="button">Start today’s lesson</button>
+    <ol class="home-path" id="homeSteps"></ol>
+    <div class="hero today-hero sr-only" aria-hidden="true">
+      <div class="home-next"><span id="homeLessonProgress" class="hero-progress"></span><strong id="homeLessonNext"></strong><span id="homeLessonThen" class="home-then"></span></div>
+      <div class="home-dots" id="homeDots"></div>
     </div>
+    <button class="btn primary huge home-go" id="goPath" type="button">Start today’s lesson</button>
     <div class="label home-label">Keep going</div>
     <div class="home-rows">
       <button class="home-row" id="homeSong" type="button"><span class="hr-ico" aria-hidden="true"><svg class="dic" viewBox="0 0 32 32" aria-hidden="true"><path class="f" d="M12 23V8l14-3v15"/><path d="M12 23V8l14-3v15M12 12l14-3"/><circle class="f" cx="8.5" cy="23" r="3.5"/><circle cx="8.5" cy="23" r="3.5"/><circle class="c" cx="22.5" cy="20" r="3.5"/></svg></span>
         <span class="hr-b"><b id="homeSongName" class="ar"></b><span id="homeSongSub"></span>
-          <span class="sv-prog home-prog"><b id="homeSongBar"></b></span></span><i aria-hidden="true">›</i></button>
+          <span class="sv-prog home-prog"><b id="homeSongBar"></b></span></span><span class="ring" id="homeSongRing"></span></button>
       <button class="home-row" id="goCoursePath" type="button"><span class="hr-ico" aria-hidden="true"><svg class="dic" viewBox="0 0 32 32" aria-hidden="true"><path d="M7 25h8a4 4 0 0 0 0-8h-4a4 4 0 0 1 0-8h12"/><circle class="f" cx="7" cy="25" r="3.2"/><circle cx="7" cy="25" r="3.2"/><path class="c" d="M23 4v10M23 4.5h5.5l-1.6 2.3 1.6 2.3H23"/></svg></span>
         <span class="hr-b"><b>Your learning path</b><span id="homePathSub"></span></span><i aria-hidden="true">›</i></button>
     </div>

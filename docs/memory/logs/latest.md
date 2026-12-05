@@ -7,6 +7,17 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-06 [claude] Build 2026-12-06.132 (candidate): REDESIGN_V2 2 of 4: Today (TODAY_PATH), Songs (SONG_CARDS), Practice's lesson card
+- The owner's picks (lead/OWNER-REDESIGN-PICKS.md): Today version 2; Songs: make-a-song on top as a proper card without the
+  disc, the songs as version 2's cards; Practice: version 1's Today's lesson card kept.
+- index.html (#home: the day and part of day, "Today's lesson", #homeSteps; the old card's pieces kept, hidden, for the
+  tests; #goPath moved into the current step by renderHome; #homeSongRing), js/app.js HOME renderHome (the path) and ringSVG
+  (a progress ring), renderSongs (cards with the maqam and a ring), the Practice card's Open, style.css (TODAY_PATH,
+  SONG_CARDS, PRACTICE_CARD). Same ids and handlers; the guided lesson itself is the second builder's and is untouched.
+- Screenshots 390x844 and 375x667: Support/State/review/2026-12-06-v2-tabs/before/ (live .130) and after/.
+- Tested: home_test, path, guided offline, takes, lines, small_fixes, offline update, tap_everything on Today, Songs and
+  Practice (no errors; each tab's own button changes nothing), check_docs. Not on his phone.
+- Next: .133 the song page, Listen, Slowly, the result.
 ## 2026-12-06 [claude] Build 2026-12-06.131 (candidate): REDESIGN_V2 base (colours, the main button, the icon set)
 - The owner chose the redesign (version 2 as the base, his picks screen by screen in lead/OWNER-REDESIGN-PICKS.md). The
   earlier .131 (the Night palette) was dropped before it was pushed; this .131 replaces it.

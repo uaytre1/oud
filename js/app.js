@@ -244,13 +244,20 @@ $('#introTune').addEventListener('click', () => { store.set('introSeen', true); 
 $('#introAgain').addEventListener('click', () => { $('#settings').hidden = true; openIntro(); });
 
 // ------------------------------------------------------------------ HOME
+// REDESIGN_V2: a progress ring (done of all), drawn in brass; an empty ring draws its track only
+function ringSVG(done, all, size = 56, w = 5) {
+  const r = (size - w) / 2, c = 2 * Math.PI * r, f = all ? done / all : 0, h = size / 2;
+  return `<svg viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" aria-hidden="true"><circle cx="${h}" cy="${h}" r="${r}" class="rg-t" stroke-width="${w}"/>` +
+    (f > 0 ? `<circle cx="${h}" cy="${h}" r="${r}" class="rg-f" stroke-width="${w}" stroke-dasharray="${(c * f).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 ${h} ${h})"/>` : '') +
+    `</svg><b>${done}<small>/${all}</small></b>`;
+}
 function renderHome() {
   const target = goalSong();
   const g = guideSession();
   const items = g?.items || planForGoal(), index = g?.index ?? 0;
   const current = items[index];
   const goal = $('#homeLessonGoal');
-  goal.replaceChildren(document.createTextNode(current ? 'About 10 minutes · it ends with ' : 'Done for today · you played '));
+  goal.replaceChildren(document.createTextNode(current ? `${items.length} short steps · it ends with ` : 'Done for today · you played '));
   const name = el('bdi', 'ar'); name.textContent = target.title; goal.append(name);
   $('#homeLessonProgress').textContent = current
     ? (index ? `Step ${index + 1} of ${items.length}` : 'First up') : 'Lesson complete';
@@ -262,6 +269,18 @@ function renderHome() {
   items.forEach((_, k) => dots.append(el('i', k < index || !current ? 'done' : k === index ? 'on' : '')));
   $('#goPath').textContent = !current ? 'Look at today’s lesson' : g ? 'Continue today’s lesson' : 'Start today’s lesson';
   $('#home .today-hero').classList.toggle('finished', !current);
+  // TODAY_PATH: the steps as a path (done, now, still to come); the main button sits in the current step
+  const hrs = new Date().getHours();
+  $('#homeWhen').textContent = new Date().toLocaleDateString('en-GB', { weekday: 'long' }) + (hrs < 12 ? ' morning' : hrs < 18 ? ' afternoon' : ' evening');
+  const path = $('#homeSteps'), go1 = $('#goPath'); path.replaceChildren();
+  items.forEach((it, k) => {
+    const state = k < index || !current ? 'done' : k === index ? 'now' : '';
+    const li = el('li', state); const mark = el('i', '', state === 'done' ? '✓' : ''); const body = el('span');
+    const t = el('b'); t.textContent = it.title; const m = el('small'); m.textContent = it.minutes ? `${it.minutes} min` : '';
+    body.append(t, m); li.append(mark, body); path.append(li);
+    if (state === 'now') { if (it.reason) { const why = el('small', 'why'); why.textContent = it.reason; body.append(why); } body.append(go1); }
+  });
+  if (!current) path.after(go1);
   // the song he is in the middle of (the one open last; an exercise does not count)
   const sRow = $('#homeSong'), mid = !song.exercise;
   const s2 = mid ? song : target;
@@ -271,8 +290,9 @@ function renderHome() {
     const nxt = nextLine();
     $('#homeSongSub').textContent = (nxt === 'all' ? 'Every line learned' : `Line ${nxt} next`) + ` · ${d} of ${n} learned`;
     $('#homeSongBar').style.width = `${Math.round((100 * d) / Math.max(1, n))}%`;
+    $('#homeSongRing').innerHTML = ringSVG(d, n, 58, 5);
   } else $('#homeSongSub').textContent = 'Open the song and its lines';
-  sRow.querySelector('.home-prog').hidden = !mid;
+  sRow.querySelector('.home-prog').hidden = !mid; $('#homeSongRing').hidden = !mid;
   sRow.onclick = () => { if (!mid) setSong(s2); go('#/song'); };
   const st = Math.max(0, Math.min(STAGES.length - 1, store.get('path.stage', 0)));
   $('#homePathSub').textContent = `Stage ${st + 1} of ${STAGES.length} · ${STAGES[st].title}`;
@@ -303,12 +323,13 @@ function renderSongs() {
     card.type = 'button';
     // one compact row per song: title, what it is, how far along
     const count = s.homeSong ? `${s.versions.length} tunes` : done ? `${done} of ${n} lines` : `${n} lines`;
+    // SONG_CARDS (REDESIGN_V2, the owner's pick): the title big, who and the maqam, a ring for the lines learned
     card.innerHTML = '<span class="sc-row"><span class="sc-txt"><span class="sc-ar" dir="rtl"></span>' +
-      '<span class="sc-en"></span></span>' +
-      `<span class="sc-side"><b>${done ? 'Continue' : 'Start'} ›</b><small>${count}</small></span></span>` +
-      (s.homeSong || !done ? '' : `<span class="progress"><i style="width:${Math.round(100 * done / n)}%"></i></span>`);   // TABS_CLEAN: a bar once a line is learned
+      '<span class="sc-en"></span><span class="sc-maq"></span></span>' +
+      (s.homeSong ? `<span class="sc-side"><small>${count}</small><b>Open ›</b></span>` : `<span class="ring sc-ring">${ringSVG(done, n, 54, 5)}</span>`) + '</span>';
     card.querySelector('.sc-ar').textContent = s.title;
-    card.querySelector('.sc-en').textContent = [s.titleEn, s.homeSong ? '' : s.artist, s.mine ? s.maqam : ''].filter(Boolean).join(' · ');
+    card.querySelector('.sc-en').textContent = [s.titleEn, s.homeSong ? '' : s.artist].filter(Boolean).join(' · ');
+    const mq = card.querySelector('.sc-maq'); if (s.maqam && !s.homeSong) mq.textContent = s.maqam.replace(/ on .*/, ''); else mq.remove();
     card.addEventListener('click', () => { setSong(s); go('#/song'); });
     if (s.mine) {   // delete straight from the list (owner 2026-12-02: "a way to delete them faster"): one confirm
       const row = el('div', 'mine-row'), del = el('button', 'icon-btn mine-del', TRASH_ICON);
@@ -378,7 +399,7 @@ function planForGoal() {
     hard: weak ? { song: weak.id, version: 'hard', pass: 'hard' } : null });
 }
 function renderDailyCard() {
-  $('#goDaily').innerHTML = '<span><b>Today’s lesson</b><small>About 10 minutes, step by step, ending on your song</small></span><span class="go">Open ›</span>';
+  $('#goDaily').innerHTML = '<span><b>Today’s lesson</b><small>About 10 minutes, step by step, ending on your song</small></span><span class="go">Open</span>';
 }
 function renderDaily() {
   const session = guideSession(), items = session?.items || planForGoal();
@@ -2215,7 +2236,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-06.131';
+const BUILD = '2026-12-06.132';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

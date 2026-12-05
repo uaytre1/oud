@@ -4,7 +4,12 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-06.131 (a CANDIDATE on top of .130: committed, not pushed)
+## Current Build 2026-12-06.132 (a CANDIDATE on top of .131: committed, not pushed)
+- **.132 (Today, Songs, Practice, REDESIGN_V2 2 of 4)**: Today as a path of today's steps (the owner: "It's like steps"):
+  done ones ticked, the current one open with its reason and the main button, the rest with their minutes; your song with a
+  ring. Songs: the make-a-song card on top (a proper card, no disc), each song a card with its maqam and a ring. Practice:
+  the Today's lesson card as he liked it (wood, the rosette, a gold Open).
+## Build 2026-12-06.131 (live)
 - **.131 (the redesign's base, REDESIGN_V2 1 of 4)**: the owner's picks (lead/OWNER-REDESIGN-PICKS.md): the main button a deep
   warm gold with a cream top edge and cream text; the light text a touch creamier; a new duotone icon set (brass lines over
   a soft brass fill, a cream accent, about 30 px, no discs) on Practice, Today's rows, the song page's tiles, the make-a-song row.

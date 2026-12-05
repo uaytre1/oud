@@ -1282,3 +1282,55 @@ input.switch:checked::after { background: var(--gold); }
 .hr-ico .dic, .sv-tile .dic { width: 30px; height: 30px; }
 #songView .sv-ways .sv-tile .dic { margin-bottom: 4px; }
 .ptile .dic { width: 34px; height: 34px; }
+
+/* ---- TODAY_PATH, SONG_CARDS, PRACTICE_CARD (REDESIGN_V2 2 of 4, the owner's picks): Today as a path of steps ("It's like
+   steps"), the songs as cards with their maqam and a ring, the make-a-song card on top of Songs (a proper card, no disc),
+   and Practice's "Today's lesson" card kept as he liked it in version 1 (wood, the rosette, the gold button). ---- */
+:root { --rosette: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20200%20200%22%20fill%3D%22none%22%20stroke%3D%22%23f2b24c%22%20stroke-width%3D%221.2%22%3E%3Ccircle%20cx%3D%22100%22%20cy%3D%22100%22%20r%3D%2292%22/%3E%3Ccircle%20cx%3D%22100%22%20cy%3D%22100%22%20r%3D%2284%22/%3E%3Ccircle%20cx%3D%22142.0%22%20cy%3D%22100.0%22%20r%3D%2242%22/%3E%3Ccircle%20cx%3D%22136.4%22%20cy%3D%22121.0%22%20r%3D%2242%22/%3E%3Ccircle%20cx%3D%22121.0%22%20cy%3D%22136.4%22%20r%3D%2242%22/%3E%3Ccircle%20cx%3D%22100.0%22%20cy%3D%22142.0%22%20r%3D%2242%22/%3E%3Ccircle%20cx%3D%2279.0%22%20cy%3D%22136.4%22%20r%3D%2242%22/%3E%3Ccircle%20cx%3D%2263.6%22%20cy%3D%22121.0%22%20r%3D%2242%22/%3E%3Ccircle%20cx%3D%2258.0%22%20cy%3D%22100.0%22%20r%3D%2242%22/%3E%3Ccircle%20cx%3D%2263.6%22%20cy%3D%2279.0%22%20r%3D%2242%22/%3E%3Ccircle%20cx%3D%2279.0%22%20cy%3D%2263.6%22%20r%3D%2242%22/%3E%3Ccircle%20cx%3D%22100.0%22%20cy%3D%2258.0%22%20r%3D%2242%22/%3E%3Ccircle%20cx%3D%22121.0%22%20cy%3D%2263.6%22%20r%3D%2242%22/%3E%3Ccircle%20cx%3D%22136.4%22%20cy%3D%2279.0%22%20r%3D%2242%22/%3E%3Ccircle%20cx%3D%22100%22%20cy%3D%22100%22%20r%3D%2218%22/%3E%3C/svg%3E"); }
+.sr-only { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.home-when { color: var(--gold); font-weight: 700; font-size: 14.5px; padding-left: 6px; }
+#home .v2-title { font: 800 36px/1.08 var(--ui); letter-spacing: -.6px; margin: 2px 0 4px; }
+#home .home-sub { margin-bottom: 22px; }
+.home-path { list-style: none; margin: 0 0 6px; padding: 0; position: relative; }
+.home-path::before { content: ''; position: absolute; left: 13px; top: 16px; bottom: 26px; width: 2px; background: var(--line); }
+.home-path li { display: flex; gap: 16px; padding: 0 0 20px; position: relative; }
+.home-path li > i { flex: 0 0 28px; height: 28px; border-radius: 50%; border: 2px solid var(--line); background: var(--bg); display: grid; place-items: center;
+  font-style: normal; font-size: 14px; font-weight: 800; position: relative; z-index: 1; }
+.home-path li.done > i { background: var(--ok); border-color: var(--ok); color: #0f2a19; }
+.home-path li.now > i { border-color: var(--gold); box-shadow: 0 0 0 5px rgba(242, 178, 76, .15); }
+.home-path li > span { flex: 1; display: grid; gap: 1px; padding-top: 3px; }
+.home-path b { font-size: 17px; } .home-path small { color: var(--muted); font-size: 14px; }
+.home-path li.done b { color: var(--muted); }
+.home-path li.now > span { background: var(--card); border: 1px solid rgba(242, 178, 76, .2); border-radius: 22px; padding: 18px; margin-top: -8px; }
+.home-path li.now b { font-size: 21px; line-height: 1.2; } .home-path li.now .why { margin-top: 4px; font-size: 14.5px; }
+.home-path li.now .home-go { margin-top: 16px; }
+#home .home-go { min-height: 56px; border-radius: 28px; font-size: 17px; width: 100%; }
+#home .home-label { margin-top: 18px; }
+#homeSong { background: var(--card); border-radius: 22px; padding: 16px 18px; border: 0; min-height: 0; }
+#homeSong .home-prog { display: none; }
+.ring { position: relative; display: inline-grid; place-items: center; flex: 0 0 auto; }
+.ring svg { display: block; } .ring > b { position: absolute; font-size: 14px; font-weight: 800; } .ring > b small { font-size: .7em; color: var(--muted); font-weight: 700; }
+.rg-t { fill: none; stroke: rgba(255, 255, 255, .08); } .rg-f { fill: none; stroke: var(--gold); stroke-linecap: round; }
+/* Songs */
+#songsView .up-entry { background: linear-gradient(150deg, #36230f, #22160b 62%, #1c1209); border: 1px solid rgba(242, 178, 76, .25); border-radius: 22px;
+  padding: 18px; margin: 4px 0 6px; gap: 16px; box-shadow: 0 16px 30px -22px #000; }
+#songsView .up-entry .dic { width: 34px; height: 34px; }
+#songsView .up-entry b { font-size: 18px; }
+#songsView .song-card { background: var(--card); border: 0; border-radius: 22px; padding: 16px 18px; margin: 0 0 12px; }
+#songsView .song-card:active { transform: scale(.98); }
+#songsView .sc-ar { font: 700 30px/1.3 'Amiri', var(--ar); }
+#songsView .sc-maq { justify-self: start; display: inline-block; margin-top: 8px; font-size: 13px; font-weight: 700; color: var(--gold);
+  border: 1px solid rgba(242, 178, 76, .38); border-radius: 10px; padding: 1px 9px; width: fit-content; }
+#songsView .sc-side b { color: var(--gold); }
+#songsView .song-card .progress { display: none; }
+/* Practice: today's lesson as he liked it (version 1) */
+#practiceView .pt-daily { position: relative; overflow: hidden; display: flex; align-items: center; gap: 12px; padding: 20px; border-radius: 24px;
+  border: 1px solid rgba(242, 178, 76, .24); background: linear-gradient(150deg, #36230f, #22160b 62%, #1c1209); box-shadow: inset 0 1px 0 rgba(255, 228, 185, .07), 0 16px 30px -22px #000; }
+#practiceView .pt-daily::after { content: ''; position: absolute; right: -64px; top: -60px; width: 200px; height: 200px; background: var(--rosette) center / contain no-repeat; opacity: .13; pointer-events: none; }
+#practiceView .pt-daily > span { position: relative; z-index: 1; }
+#practiceView .pt-daily > span:first-child { flex: 1; }
+#practiceView .pt-daily .go { padding: 10px 18px; border-radius: 22px; font-size: 16px; font-weight: 800; color: #fff4dd; text-shadow: 0 1px 1px rgba(80, 45, 10, .45);
+  background: linear-gradient(180deg, #d9a650 0%, #c08a37 52%, #a8742a 100%); box-shadow: inset 0 1.5px 0 rgba(255, 238, 200, .7), 0 10px 20px -12px rgba(190, 135, 50, .6); }
+#home .v2-title { padding-left: 0; }
+#songsView .up-entry small { display: block; line-height: 1.35; margin-top: 3px; }
+#songsView .up-entry span { line-height: 1.3; }
