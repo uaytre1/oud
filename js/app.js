@@ -51,6 +51,20 @@ const STEP_HINT = {
 };
 const STEPS = ['listen', 'slow', 'time'];
 const NEVER_STUCK = true, STUCK_S = 7;   // Slowly: 'I played it' after 7 s with nothing right heard (see stepWait)
+// WRONG_STRING (2026-12-06, the owner: "the live doesn't listen to you very well"): in his worst take 46 of 76 'wrong'
+// notes were the asked note's place played on the next string (سي♮ asked on string 2, played on string 3: فا). The app
+// heard right but said only "Heard فا", which reads as not hearing him; Slowly now names the string (scoring unchanged).
+const WRONG_STRING = true;
+const OPEN_STRING = Object.fromEntries(STRINGS.filter((x) => x.n <= 4).map((x) => [x.n, x.midi]));   // the four top strings, the same on every oud
+function wrongString(midi, n) {
+  if (!WRONG_STRING || !OPEN_STRING[n.string]) return 0;
+  const place = n.midi - OPEN_STRING[n.string];
+  for (const s of [n.string - 1, n.string + 1]) if (OPEN_STRING[s] && Math.abs(midi - OPEN_STRING[s] - place) < 0.8) return s;
+  // WRONG_STRING_LOW (same day): a pitch more than half a step under the asked string's open note cannot be played on
+  // that string: name the highest string that can play it (his worst take: 68 of 76 'wrong', against 46 by place alone)
+  if (midi < OPEN_STRING[n.string] - 0.5) for (let s = n.string + 1; OPEN_STRING[s]; s++) if (OPEN_STRING[s] <= midi + 0.5) return s;
+  return 0;
+}
 const TIME_SPEEDS = practiceSpeeds;
 const fasterThan = (s) => TIME_SPEEDS.find((x) => x > s + 1e-6) || 1;
 const slowerThan = (s) => [...TIME_SPEEDS].reverse().find((x) => x < s - 1e-6) || TIME_SPEEDS[0];
@@ -1773,6 +1787,7 @@ const practice = {
       let fix;
       if (isQuarter(n) && Math.abs(d) < 1) fix = `✗ Half-flat: finger toward ${d > 0 ? 'pegs' : 'body'}`;
       else if (Math.abs(d) < 1.6 && n.finger) fix = `✗ Too ${d < 0 ? 'low' : 'high'}: finger toward ${d < 0 ? 'body' : 'pegs'}`;
+      else if (wrongString(p.midi, n)) fix = `✗ That's string ${wrongString(p.midi, n)} · play ${n.ar} on string ${n.string}`;
       else fix = `✗ Heard ${got} · play ${n.ar}`;
       this.waitMistakes.push({ expected: n.ar, where: where(n), heard: got, semitones: +d.toFixed(2), fix, t: p.t, midi: p.midi, k: this.wi });
       say(fix, 'bad');
@@ -2418,7 +2433,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-06.147';
+const BUILD = '2026-12-06.148';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
