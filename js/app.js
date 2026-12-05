@@ -17,7 +17,7 @@ import { createCoach } from './coach.js';
 import { joinedAfter, notesForSection, planLesson, practiceSpeeds } from './lesson-plan.js';
 import { registerOffline, activateUpdate } from './offline.js';
 import { loadNoteCues, noteCue } from './note-cues.js';
-import { withoutRemoved, openEditor } from './note-edit.js';
+import { dropRemoved, openEditor } from './note-edit.js';
 import { planWithMode, maqamOf, maqamOfDay, dayNumber, MAQAM_ORDER, MAQAM_NAME, MAQAM_AR } from './learn-mode.js';
 import { weekStats, renderProgress } from './today-progress.js';
 
@@ -94,8 +94,8 @@ function practisePass(s, raw) {
   return buildPass(allNotes.get(raw), false);
 }
 function setPass(id = store.get('pass.' + song.id)) {
-  const raw = withoutRemoved(song.id, version.id, version.passes.find((p) => p.id === id) || version.passes[0]);   // his own edits (NOTE_EDIT)
-  pass = practisePass(song, raw); store.set('pass.' + song.id, pass.id);
+  const raw = version.passes.find((p) => p.id === id) || version.passes[0];
+  pass = dropRemoved(song.id, version.id, raw.id, practisePass(song, raw)); store.set('pass.' + song.id, pass.id);   // his own edits, lines kept (NOTE_FIX)
   setScale(pass.notes);
 }
 // one-time: phones that had Player 4 chosen move to the new Main version of حب إيه (2026-11-25)
@@ -108,7 +108,8 @@ const lineCount = () => linesOf(pass.notes).length;
 const sectionNotes = () => notesForSection(pass.notes, lineNo);
 // every pick of the version (extras and repeats too), for playback that sounds like the real player
 function fullPassNotes() {
-  return buildPass(version.passes.find(p => p.id === pass.id)).notes;
+  const raw = version.passes.find(p => p.id === pass.id);
+  return dropRemoved(song.id, version.id, raw.id, buildPass(raw)).notes;   // NOTE_FIX: a removed note is not played either
 }
 const soundNotes = () => notesForSection(fullPassNotes(), lineNo);
 const lineLabel = (l = lineNo) => (joinedAfter(l) ? 'Join lines ' + joinedAfter(l) + '–' + (joinedAfter(l) + 1) : l === 'all' ? (/^whole /i.test(song.part) ? song.part : `Whole ${song.part.toLowerCase()}`) : `Line ${l}`);   // an upload's part is "Whole recording" already (.147)
@@ -236,7 +237,10 @@ $$('.sheet').forEach((s) => s.addEventListener('click', (e) => { if (e.target ==
 // The design may move the button anywhere: openNoteEdit() is the whole entry.
 function openNoteEdit() {
   const raw = version.passes.find((p) => p.id === pass.id) || version.passes[0];
-  openEditor({ songId: song.id, verId: version.id, raw, line: typeof lineNo === 'number' ? lineNo : null,
+  // NOTE_FIX: the notes of the line the lesson shows: its time span in the unedited pass (LINE_SPLIT may have cut it)
+  const L = linesOf(practisePass(song, raw).notes), cur = typeof lineNo === 'number' ? L[lineNo - 1] : null, nx = typeof lineNo === 'number' ? L[lineNo] : null;
+  const from = cur ? cur[0].t : -Infinity, to = nx ? nx[0].t : Infinity;
+  openEditor({ songId: song.id, verId: version.id, raw, line: typeof lineNo === 'number' ? lineNo : null, inLine: (n) => n[0] >= from - 1e-6 && n[0] < to - 1e-6,
     title: typeof lineNo === 'number' ? `Line ${lineNo}` : 'All lines', onDone: () => { setPass(pass.id); route(); } });
 }
 // TWO_BUTTONS: the ✎ moves from the lesson bar into the ⋯ menu (same id, same openNoteEdit)
@@ -2553,7 +2557,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-06.158';
+const BUILD = '2026-12-06.159';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
@@ -2611,4 +2615,4 @@ const oudRec = createOudRecorder({
 });
 startIcons();   // one icon style for buttons (js/icons.js)
 route();
-debug.practice = practice; debug.pass = () => pass; debug.lane = lane; debug.awake = awake; debug.oudRec = oudRec;
+debug.practice = practice; debug.pass = () => pass; debug.soundNotes = () => fullPassNotes(); debug.lane = lane; debug.awake = awake; debug.oudRec = oudRec;

@@ -22,6 +22,21 @@ export function withoutRemoved(songId, verId, raw) {
   const R = removedOf(songId, verId, raw.id);
   return R.length ? { ...raw, notes: raw.notes.filter((n) => !R.some((a) => same(a, n))) } : raw;
 }
+// NOTE_FIX (2026-12-07, the owner on his phone: "It doesn't remove from the sound" and "the lines get messed up. Like one
+// gets short, one gets long"): the pass is built and its lines cut (LINE_SPLIT) from the ORIGINAL notes, then the removed
+// notes are dropped here inside their lines: every line keeps its boundaries and its saved progress. The note before a
+// removed one rings on to the next kept note; indexes are renumbered (the players look up chart[i + 1]).
+export function dropRemoved(songId, verId, passId, built) {
+  if (!NOTE_EDIT || !built) return built;
+  const R = removedOf(songId, verId, passId); if (!R.length) return built;
+  const keep = built.notes.filter((n) => !R.some((a) => Math.abs(a[0] - n.t) < 0.002 && a[1] === n.key));
+  if (keep.length === built.notes.length) return built;
+  const notes = keep.map((n, i) => {
+    const dur = +((i + 1 < keep.length ? keep[i + 1].t : built.end) - n.t).toFixed(3);
+    return { ...n, i, dur, quick: !n.grace && dur < 0.16 };
+  });
+  return { ...built, notes };
+}
 // remove the note, or bring it back when it is removed; returns true when it is now removed
 export function toggleRemoved(songId, verId, passId, n) {
   const R = removedOf(songId, verId, passId), i = R.findIndex((a) => same(a, n));
@@ -35,14 +50,15 @@ export function restoreAll(songId, verId, passId) { save(songId, verId, passId, 
 // out) or brings it back; "Undo" takes back the last tap; "Bring all back" clears this pass's edits. onDone() is called
 // when the sheet closes and something changed.
 let sheet = null;
-export function openEditor({ songId, verId, raw, line, title, onDone }) {
+export function openEditor({ songId, verId, raw, line, inLine, title, onDone }) {
   if (!sheet) {
     sheet = document.createElement('section');
     sheet.id = 'noteEditSheet'; sheet.className = 'sheet'; sheet.hidden = true;
     sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-label', 'Edit notes');
     document.body.append(sheet);
   }
-  const notes = raw.notes.filter((n) => n[1] && NOTES[n[1]] && (typeof line !== 'number' || n[2] === line));
+  // inLine (NOTE_FIX): the line the lesson shows (LINE_SPLIT cut it); else the song's own line number
+  const notes = raw.notes.filter((n) => n[1] && NOTES[n[1]] && (typeof line !== 'number' || (inLine ? inLine(n) : n[2] === line)));
   const undo = []; let changed = false;
   const card = document.createElement('div'); card.className = 'sheet-box';
   card.innerHTML = `<div class="sheet-head"><b>Edit notes</b></div><p class="muted">${title ? title + ' · ' : ''}Tap a note you think is wrong to take it out. Tap it again to bring it back. Only on this phone.</p>`;
