@@ -4,7 +4,12 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-06.90 (a CANDIDATE: committed, not pushed, waits for the lead's ruling; live is 2026-12-06.89; .57 KEYS_HIGH waits apart)
+## Current Build 2026-12-06.91 (a CANDIDATE: committed, not pushed, waits for the lead's ruling; live is 2026-12-06.90; .57 KEYS_HIGH waits apart)
+- **.91 (a lifted finger lets its note go, FINGER_LIFT)**: when a note starts on one string, a fingered note still sounding
+  on another string dips 12 dB (the finger moves); open strings ring on. Measured: the app held the old note 6-10 dB louder
+  than the real oud, so it sounded over the new one. As Listen plays: Arabic clip 69.6 -> 70.2, Player 1 70.3 -> 72.7, his
+  take 75.1 -> 76.7; the tremolo's flow unchanged.
+## Build 2026-12-06.90 (live)
 - **.90 (the passage as loud as its notes, no octave doubles; FLOW_LEVEL, OCT_DOUBLE)**: a 'flow' tremolo's strokes now play
   as loud on average as the passage's own written notes (they were 8-11 dB under them), and Listen no longer plays a
   heard-only note that doubles a main note of the same pitch class within 50 ms (a hard pluck heard an octave or two away).

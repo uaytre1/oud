@@ -346,7 +346,7 @@ async function earTrem0(r, y, NOTES, render, onStep) {
     gainOf = (i) => g[i] * k;
   }
   rows.forEach((q, i) => { q.gain = gainOf(i); });
-  const objs = (list) => list.map((q, i) => ({ t: q.t, dur: Math.max(0.05, (i + 1 < list.length ? list[i + 1].t : q.t + 0.5) - q.t), midi: NOTES[q.key].midi + up, string: NOTES[q.key].string, gain: EAR_LISTEN ? q.gain : 0.9, ...(EAR_LISTEN && q.grace ? { grace: true } : {}) }));
+  const objs = (list) => list.map((q, i) => ({ t: q.t, dur: Math.max(0.05, (i + 1 < list.length ? list[i + 1].t : q.t + 0.5) - q.t), midi: NOTES[q.key].midi + up, string: NOTES[q.key].string, gain: EAR_LISTEN ? q.gain : 0.9, ...(EAR_LISTEN && q.grace ? { grace: true } : {}), ...(EAR_LISTEN ? { finger: NOTES[q.key].finger } : {}) }));
   const abs = (sp, way) => ({ ...sp, way, t0: sp.t0 + r.start, t1: sp.t1 + r.start, midi: sp.midi + up,
     start: sp.start != null ? sp.start + r.start : undefined, times: sp.times ? sp.times.map((t) => t + r.start) : undefined,
     midis: sp.midis ? sp.midis.map((m) => m + up) : undefined });

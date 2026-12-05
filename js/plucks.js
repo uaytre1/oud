@@ -181,6 +181,14 @@ const FLOW_LEVEL = true;
 // two away (the Arabic video at 13.39 s: re, and reLL played by the low synthetic voice); it is not played. The notes and
 // what is shown and practised are unchanged. Rated as Listen plays: 12.5-14 s 35.7 -> 51.5.
 const OCT_DOUBLE = true;
+// FINGER_LIFT (2026-12-05, the owner on the Arabic-text video: "notes from 0-7 sound incorrect too"): measured, a note
+// followed by the next note on ANOTHER string is 9-20 dB down in the recordings 100-250 ms later (the finger lifts or moves)
+// and only 0-10 dB down in the app's render, which let every other string ring to its natural end: the old note sounded
+// over the new one (fa over si, sol over fa). Now, when a note (not a tremolo stroke) starts on one course, a FINGERED
+// note (finger 1-4) still sounding on another course dips LIFT_DB over the LIFT_T before it and rings on under it; open
+// strings keep ringing (the ringing rule above). Rated as Listen plays: Arabic 11-27 s 69.6 -> 70.2, Player 1 70.3 -> 72.4,
+// the take 75.1 -> 76.7.
+const FINGER_LIFT = true, LIFT_DB = 12, LIFT_T = 0.060;
 function dropDoubles(notes) {
   if (!OCT_DOUBLE) return notes;
   const pc = (m) => (((Math.round(m * 2) / 2) % 12) + 12) % 12, main = notes.filter((n) => !n.grace);
@@ -276,6 +284,9 @@ function plan(notes, speed, base) {
     lastPick.set(c, { m, t, stroke }); o.stroke = stroke;
     const both = [last.get(c + ':down'), last.get(c + ':up')], newest = Math.max(-1, ...both.filter((i) => i != null));
     o.quick = !STD_RING && newest >= 0 && t - out[newest].t < QUICK;
+    if (STD_RING && FINGER_LIFT && !n.trem) {   // FINGER_LIFT: a fingered note on another course dips as the finger moves
+      for (const [c2, h2] of ring) if (c2 !== c) for (const i of h2) if (!out[i].lifted && !out[i].n.trem && out[i].n.finger) { out[i].stops.push([t - LIFT_T, LIFT_T, 10 ** (-LIFT_DB / 20)]); out[i].lifted = true; }
+    }
     if (STD_RING) {
       const held = ring.get(c) || [];
       if (held.length && Math.abs(out[held[0]].n.midi - m) < 0.3) {
@@ -382,4 +393,4 @@ export async function renderPlucks(notes, speed = 1, { dry = false, limit = true
   return oc.startRendering();
 }
 // the player's switches and knobs, for the upload's log (js/my-songs.js)
-export const SWITCHES = { QUICK, QUICK_GAIN, QUICK_SKIP, QUICK_IN, DIP, DIP_T, UNDER_T, MOVE_DRY, EARLY_DRY, PAIR_AGAIN, HIT_T, MOVE_T, EARLY, TAKE_BY_TIME, STD_RING, ALT_GAP, DIP_TO, DIP_IN, LOW_RING, CUT_T, TREM_PLAY, SOUND_C2, TREM_SMOOTH, TREM_DAMP, DAMP_DB, DAMP_T, FLOW_LEVEL, OCT_DOUBLE };
+export const SWITCHES = { QUICK, QUICK_GAIN, QUICK_SKIP, QUICK_IN, DIP, DIP_T, UNDER_T, MOVE_DRY, EARLY_DRY, PAIR_AGAIN, HIT_T, MOVE_T, EARLY, TAKE_BY_TIME, STD_RING, ALT_GAP, DIP_TO, DIP_IN, LOW_RING, CUT_T, TREM_PLAY, SOUND_C2, TREM_SMOOTH, TREM_DAMP, DAMP_DB, DAMP_T, FLOW_LEVEL, OCT_DOUBLE, FINGER_LIFT, LIFT_DB, LIFT_T };

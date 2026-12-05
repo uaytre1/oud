@@ -7,6 +7,25 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-05 [claude] Build 2026-12-06.91 (candidate): FINGER_LIFT, a fingered note lets go at the next note (wish A1)
+- The owner on the Arabic-text video 11-27 s: "notes from 0-7 sound incorrect too" (said on a pair in another key; measured
+  again on what Listen plays at the video's own pitch).
+- Measured: frame by frame (100 ms) the .90 render agrees with the original's strongest pitch classes 56 of 70 in 11-18 s;
+  the misses are an earlier note still sounding over the new one (fa over si, sol over fa, la over do). On 55 cases on the
+  three recordings (a note, then the next main note on another string) the earlier note's own partials 100-250 ms later are
+  9-20 dB down in the recordings and 0-10 dB down in the renders: the app held it 6-10 dB louder at 45 of 55.
+- `js/plucks.js` FINGER_LIFT: when a note (not a tremolo stroke) starts on one course, a fingered note (finger 1-4) still
+  sounding on another course dips 12 dB over the 60 ms before it and rings on under it; open strings keep ringing (the
+  ringing rule in oud-sound.md). `js/ear.js`: EAR_LISTEN's renders carry each note's finger, so The Ear's tremolo pass hears
+  the same.
+- Checked (as Listen plays, at each recording's pitch, The Ear's tremolo pass re-run): Arabic 11-27 s 69.6 -> 70.2 (14-18 s
+  63.3 -> 64.8; frame agreement 56 -> 57 of 70); Player 1 70.3 -> 72.7 (no span played now), his take 75.1 -> 76.7; the flow
+  cover of what Listen plays unchanged (cover 86, pauses 0, the passage x1.17). Notes untouched. Practice, offline update,
+  tremolo display, tremolo-along, check_docs PASS. Damping open strings too measured a little more (Player 1 73.4, the take
+  77.1) but goes against the owner's written rule "other strings keep ringing": not built, his call.
+- Not tested: anyone's ear; a phone; other uploads; built-in songs by ear (the rule acts on every song Listen plays).
+- Next: the passage 23-26 s (26-47 against 64-77 elsewhere).
+
 ## 2026-12-05 [claude] Build 2026-12-06.90 (candidate): FLOW_LEVEL and OCT_DOUBLE (wish A1)
 - The owner on the Arabic-text video 11-27 s: "a perfect sample", "the very slight tremolo ... you aren't doing smoothly",
   "it got confused at second 2 thinking its diffrent notes he just plucked hard".
