@@ -4,7 +4,9 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-06.154 (first builder, branch claude/remember on .153, not pushed)
+## Current Build 2026-12-06.155 (first builder, branch claude/remember on .154, not pushed)
+- **.155 The day's line** under Today's title: "So far today: ..." while the lesson is open, "Today: ..." once finished (lines played clean, found by ear, from memory or in time; Notes by ear phrases and hints; the maqam quiz). A new day starts again. Not on his phone yet.
+## Build 2026-12-06.154 (live)
 - **.154 Tomorrow from memory**: a clean Slowly take records the line and the day; the next day Today's song part starts with "Yesterday's line from memory" (by notes only its first note shows; by ear he hears it once and plays it). By notes also gets "Remember line N" after its Slowly step (every other note hidden). Not on his phone yet.
 ## Build 2026-12-06.153 (live)
 - **.153 Remember it** (by notes): in Slowly each clean take of a line hides a quarter more of its notes (the first note last) until he plays it from memory; a note played right shows itself; "Show the notes" peeks for one take; the result says how many next time. Rendering only. Not on his phone yet.

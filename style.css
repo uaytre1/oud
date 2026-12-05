@@ -1661,3 +1661,7 @@ html .btn.primary:active { background: linear-gradient(180deg, #ead096, #dab56f)
 .mem-line[hidden] { display: none; }
 .mem-line .mc-link { min-height: 36px; padding: 6px 12px; flex: none; }
 .r-mem { margin: 10px 0 0; color: var(--gold); font-weight: 700; font-size: 15px; text-align: center; }
+
+/* ---- DAY_LINE: one line on what he did today, under Today's title ---- */
+#home .home-day { margin: -2px 0 14px; color: var(--gold); font-size: 15px; font-weight: 600; line-height: 1.4; }
+#home .home-day[hidden] { display: none; }

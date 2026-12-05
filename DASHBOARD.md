@@ -5,6 +5,7 @@ One page to follow the team. Agents update it after every step, and remove what 
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
 ## Tonight (2026-12-02)
+- .155 the day's line on Today: what he did today in one line (first builder, not pushed)
 - .154 Tomorrow from memory + Remember line N in Today's plan (first builder, not pushed)
 - .153 Remember it: by notes, a line's notes fade as he learns it (first builder, not pushed)
 - .152 hints in steps in Notes by ear; no toast over Today after the welcome (first builder, not pushed)

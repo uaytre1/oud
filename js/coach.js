@@ -6,6 +6,7 @@
 export function createCoach(d) {
   const { $, $$, el, store, listener, audioCtx, playNote, stopAll, nameOf, NOTES, SONGS, buildPass, useSong,
     neckSVG, neckX, neckY, NECK, go, toast, ctx, setSong } = d;
+  const dayNote = d.dayNote || (() => {});   // DAY_LINE: today's log (js/app.js)
   const SOLFA = { do: 0, re: 2, mi: 4, fa: 5, sol: 7, la: 9, si: 11 };
   const pcOf = (m) => ((m % 12) + 12) % 12;
   const pcDist = (a, b) => { const x = pcOf(a - b); return Math.min(x, 12 - x); };
@@ -272,6 +273,7 @@ export function createCoach(d) {
       if (ok === P.length) {
         store.set('echo.k.' + ctx().song.id, Math.min(this.k + 1, this.phrases.length - 1));
         this.state = 'call'; this.draw('You got it! ✓', 'win');
+        if (ctx().song.singleNotes) dayNote('ear', ctx().song.id.replace(/^ear-/, ''));   // DAY_LINE
         this.later(() => this.next(), 1700); return;
       }
       let msg, cls = 'close';
@@ -308,6 +310,7 @@ export function createCoach(d) {
       if (this.tries >= 3 && want.string) parts.push(`on string ${want.string}${want.finger === 0 ? ', open' : ''}`);
       if (!parts.length) return;
       box.textContent = `Hint: ${which.toLowerCase()} is ${parts.join(', ')}.`;
+      dayNote('hint');   // DAY_LINE
       box.hidden = false;
     },
     closeDir(i) { const P = this.P(); const q = this.lastNear && this.lastNear[i]; return q == null ? 'off' : q < P[i].midi ? 'higher' : 'lower'; },

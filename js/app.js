@@ -251,6 +251,23 @@ function ringSVG(done, all, size = 56, w = 5) {
     (f > 0 ? `<circle cx="${h}" cy="${h}" r="${r}" class="rg-f" stroke-width="${w}" stroke-dasharray="${(c * f).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 ${h} ${h})"/>` : '') +
     `</svg><b>${done}<small>/${all}</small></b>`;
 }
+// DAY_LINE: today's small log, written by the first builder's hooks (a clean line in Slowly or In time, found by ear or
+// from memory, the maqam quiz, Notes by ear phrases and hints); a new day starts it again
+function dayLog(fn) {
+  const t = dayKey(); let d = store.get('dayLog', null); if (!d || d.day !== t) d = { day: t, lines: {}, quiz: {}, ear: {}, hints: 0 };
+  if (fn) { fn(d); store.set('dayLog', d); } return d;
+}
+function dayLine() {
+  const d = dayLog(), parts = [], song1 = (id) => (SONGS.find((s) => s.id === id) || {}).title || '';
+  const byKind = {}; for (const [k, how] of Object.entries(d.lines)) { const [sid, ln] = k.split('#'); (byKind[how + '#' + sid] = byKind[how + '#' + sid] || []).push(+ln); }
+  const list = (a) => (a.length === 1 ? `line ${a[0]}` : `lines ${a.slice(0, -1).join(', ')} and ${a.at(-1)}`);
+  for (const [k, ls] of Object.entries(byKind)) { const [how] = k.split('#'); ls.sort((x, y) => x - y);
+    parts.push(how === 'ear' ? `found ${list(ls)} by ear` : how === 'memory' ? `played ${list(ls)} from memory` : how === 'time' ? `played ${list(ls)} in time` : `played ${list(ls)} clean`); }
+  for (const [m, n] of Object.entries(d.ear)) parts.push(`${n} ${n === 1 ? 'phrase' : 'phrases'} of ${MAQAM_NAME[m] || m} by ear`);
+  if (d.hints) parts.push(`${d.hints} ${d.hints === 1 ? 'hint' : 'hints'}`);
+  for (const [m, s] of Object.entries(d.quiz)) parts.push(`${MAQAM_NAME[m] || m} quiz ${s} of 5`);
+  return parts.length ? parts.join(' · ') : '';
+}
 function renderHome() {
   const target = goalSong();
   const g = guideSession();
@@ -269,6 +286,7 @@ function renderHome() {
   items.forEach((_, k) => dots.append(el('i', k < index || !current ? 'done' : k === index ? 'on' : '')));
   $('#goPath').textContent = !current ? 'Look at today’s lesson' : g ? 'Continue today’s lesson' : 'Start today’s lesson';
   $('#home .today-hero').classList.toggle('finished', !current);
+  { const t = dayLine(), b = $('#homeDayLine'); b.hidden = !t; if (t) b.textContent = (current ? 'So far today: ' : 'Today: ') + t + '.'; }   // DAY_LINE
   // MAQAMS_ROW: the eight maqams for both paths, once he has chosen how to learn
   { const mode = store.get('learnMode', null), row = $('#homeMaqams'), maq = SONGS.find((x) => x.id === 'maqamat');
     row.hidden = $('#homeMaqamsLabel').hidden = !mode || !maq;
@@ -600,7 +618,7 @@ const quiz = {
 };
 $('#qzPlay').addEventListener('click', () => quiz.play());
 $('#qzNext').addEventListener('click', () => {
-  if (quiz.k < 5 && quiz.done) { quiz.k++; if (quiz.k < 5) quiz.next(); else { const q = store.get('maqamQuiz', {}); q[quiz.m] = [...(q[quiz.m] || []), quiz.right].slice(-10); store.set('maqamQuiz', q); quiz.saved = true; } quiz.render(); return; }
+  if (quiz.k < 5 && quiz.done) { quiz.k++; if (quiz.k < 5) quiz.next(); else { const q = store.get('maqamQuiz', {}); q[quiz.m] = [...(q[quiz.m] || []), quiz.right].slice(-10); store.set('maqamQuiz', q); quiz.saved = true; dayLog((d) => { d.quiz[quiz.m] = Math.max(d.quiz[quiz.m] || 0, quiz.right); });   /* DAY_LINE */ } quiz.render(); return; }
   if (quiz.k >= 5) {
     const s = guideSession(), item = s?.items[s.index];
     if (quiz.guided && item?.mode === 'quiz') { store.set('guidedLesson', { ...s, index: s.index + 1 }); quiz.m = null; openGuideStep(true); return; }
@@ -1536,7 +1554,7 @@ const real = {
 const listener = new Listener();
 // ------------------------------------------------------------------ COACHING TOOLS (js/coach.js, 2026-11-27):
 // Call and response, Drone, Your hard notes, Taqsim playground, Tremolo meter
-const coach = createCoach({ $, $$, el, store, listener, audioCtx, playNote, stopAll, nameOf, NOTES, SONGS, buildPass, useSong,
+const coach = createCoach({ dayNote: (k, m) => dayLog((d) => { if (k === 'hint') d.hints++; else d.ear[m] = (d.ear[m] || 0) + 1; }), $, $$, el, store, listener, audioCtx, playNote, stopAll, nameOf, NOTES, SONGS, buildPass, useSong,
   neckSVG, neckX, neckY, NECK, go, toast, setSong, ctx: () => ({ song, version, pass, real, player }) });
 function renderPractice() { renderDailyCard(); renderPathPractice(); $('#hardLabel').textContent = coach.hard.label(); }
 // ---- My songs: make a song from a recording (js/my-songs.js, 2026-11-29)
@@ -2110,6 +2128,10 @@ function openReplay(review, blob) {
 }
 function showResult({ stars, head, sub, tip, take, review }) {
   if (stars === 3 && step === 'slow' && !song.exercise && /^\d+$/.test(String(lineNo))) memRecord();   // TOMORROW_MEMORY
+  if (stars === 3 && (step === 'slow' || step === 'time') && !song.exercise && /^\d+$/.test(String(lineNo))) {   // DAY_LINE
+    const how = step === 'time' ? 'time' : earOn() ? 'ear' : $('#lesson').classList.contains('memory') ? 'memory' : 'clean';
+    dayLog((d) => { const k = `${song.id}#${lineNo}`; const rank = { clean: 1, time: 2, memory: 3, ear: 4 }; if (!d.lines[k] || rank[how] > rank[d.lines[k]]) d.lines[k] = how; });
+  }
   if (stars === 3 && memOn()) {   // REMEMBER_IT: a clean take of the line: a quarter more of its notes from memory next time
     const n = $$('#strip .chip').length, k = memKey(), was = store.get(k, 0);
     if (n && was < n) { const now = Math.min(n, was + Math.max(1, Math.ceil(n / 4))); store.set(k, now); memPeek = null;
@@ -2495,7 +2517,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-06.154';
+const BUILD = '2026-12-06.155';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
