@@ -28,14 +28,6 @@
          opens with the main button (the same #goPath); then your song with a ring, and your learning path -->
     <h1 class="home-title v2-title">Today’s lesson</h1>
     <p class="home-sub" id="homeLessonGoal"></p>
-    <!-- LEARN_MODE (the owner: "The person at first chooses what he wants, either by hearing or either by note learning"):
-         shown until he picks; Settings can change it -->
-    <section class="lm-choose" id="lmChoose" hidden>
-      <h2>How do you want to learn?</h2>
-      <button class="lm-opt" id="lmEar" type="button" data-m="ear"><b>By ear <bdi class="ar">سماعي</bdi></b><small>Hear a phrase, then find it on your oud. Hints when you are stuck.</small></button>
-      <button class="lm-opt" id="lmNotes" type="button" data-m="notes"><b>By notes</b><small>See each note with its string and finger, learn it and play it.</small></button>
-      <p class="lm-both">Both train the maqams a little every day. You can change this in Settings.</p>
-    </section>
     <ol class="home-path" id="homeSteps"></ol>
     <div class="hero today-hero sr-only" aria-hidden="true">
       <div class="home-next"><span id="homeLessonProgress" class="hero-progress"></span><strong id="homeLessonNext"></strong><span id="homeLessonThen" class="home-then"></span></div>
@@ -608,6 +600,13 @@
   <div class="sheet-box" role="dialog" aria-label="Before you start">
     <div class="sheet-head"><b>Welcome to Oud Coach</b></div>
     <p class="intro-lead">It listens to your oud and coaches you, one small step at a time.</p>
+    <!-- LEARN_MODE in the welcome (the owner: "It should be like a pop-up that they choose. It's the first thing they see") -->
+    <section class="lm-choose" id="lmChoose">
+      <h2>How do you want to learn?</h2>
+      <button class="lm-opt" id="lmEar" type="button" data-m="ear"><b>By ear <bdi class="ar">سماعي</bdi></b><small>Hear a phrase, then find it on your oud. Hints when you are stuck.</small></button>
+      <button class="lm-opt" id="lmNotes" type="button" data-m="notes"><b>By notes</b><small>See each note with its string and finger, learn it and play it.</small></button>
+      <p class="lm-both">Both train the maqams a little every day. You can change it in Settings.</p>
+    </section>
     <div class="set-row intro-oud"><span><b>My oud has</b><small>You can change this in Settings.</small></span>
       <div class="seg" id="introCourses"><button data-c="6" type="button">6 strings</button><button data-c="5" type="button">5 strings</button></div></div>
     <ul class="intro">

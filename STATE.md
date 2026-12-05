@@ -4,7 +4,12 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-06.143 (a CANDIDATE on top of .142: committed, not pushed)
+## Current Build 2026-12-06.144 (a CANDIDATE on top of .143: committed, not pushed)
+- **.144 (the choice as a welcome pop-up, no Home, the upload percent)**: the owner: "It should be like a pop-up that they
+  choose. It's the first thing they see": the welcome sheet asks By ear / By notes first (and opens once for a learner
+  with progress who never chose); no card on Today. No Home in any top bar (the tab bar is home). The upload's percent small
+  in the rosette's centre.
+## Build 2026-12-06.143 (live)
 - **.143 (two buttons in the bar, TWO_BUTTONS)**: the owner: "remove the pencil and the home. There should be only 2
   buttons up": the lesson and a song's page keep back and settings only; "Edit notes" moves into the lesson's ⋯ menu
   (same id, same openNoteEdit); other deeper screens keep back + home (two buttons).

@@ -7,6 +7,14 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-06 [claude] Build 2026-12-06.144 (candidate): the choice in the welcome pop-up, no Home, the upload percent
+- The owner (via the lead): the choice "in the home, it's really weird. It should be like a pop-up"; "remove the pencil and the
+  home"; the upload: "the number above it doesn't fit".
+- index.html: #lmChoose moved from #home into #intro (the welcome sheet); js/app.js: the welcome opens on the first visit and
+  once for a learner with progress and no choice (modeAsked); the Home button code removed (HOME_ICON); style.css (the
+  sheet fits 375x667; .up-pct small in the rosette). tools/lab small_fixes (no Home anywhere) and learn_mode (the welcome).
+- Screenshots: Support/State/review/2026-12-06-welcome-choice/ (390x844 and 375x667 welcome).
+- Tested: learn_mode_test, home, guided offline, path, settings, small_fixes, offline update, check_docs. Not on his phone.
 ## 2026-12-06 [claude] Build 2026-12-06.143 (candidate): two buttons in the top bar (TWO_BUTTONS)
 - The owner (lead/OWNER-TWO-PATHS.md, evening): "in the upper bar there is home, back, the pencil thing, and the settings. You
   need to remove the pencil and the home. There should be only 2 buttons up".

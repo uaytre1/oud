@@ -184,7 +184,7 @@ function route() {
     else lessonListen.auto = expected;
   }
   autoGuided = false;
-  if (name !== 'recordOudView' && !store.get('introSeen')) openIntro();
+  if (name !== 'recordOudView' && (!store.get('introSeen') || (!store.get('learnMode') && !store.get('modeAsked') && Object.keys(prog.all).length))) openIntro();   // LEARN_MODE: also once for a learner who never chose
 }
 window.addEventListener('hashchange', route);
 // switching apps or locking the phone cancels a take instead of leaving the mic running (from Codex's review)
@@ -208,14 +208,8 @@ $$('[data-back]').forEach((b) => b.addEventListener('click', () => {
 }));
 // Home in one tap (owner 2026-12-02: "when I go into a song and keep going, I need to press the back button [many
 // times]. A single button that gets me to home"): beside Back on every screen that is not a tab's first screen.
-const HOME_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-6 8 6v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg>';
-// TWO_BUTTONS (the owner, 2026-12-06 evening: "There should be only 2 buttons up"): no Home where the bar already has its gear
-$$('.screen:not(.tabbed) .bar [data-back]').forEach((b) => {
-  if (b.closest('.bar').querySelector('[data-gear]')) return;
-  const h = el('button', 'icon-btn home-btn', HOME_ICON); h.type = 'button'; h.setAttribute('aria-label', 'Home');
-  h.addEventListener('click', () => go('#/'));
-  b.after(h);
-});
+// HOME_BUTTON removed (the owner, 2026-12-06 evening: "remove the pencil and the home. There should be only 2 buttons up";
+// the tab bar is home): bars keep back (and settings where there is one)
 $$('[data-gear]').forEach((b) => b.addEventListener('click', openSettings));
 $$('.sheet').forEach((s) => s.addEventListener('click', (e) => { if (e.target === s || e.target.closest('[data-close]')) s.hidden = true; }));
 
@@ -240,11 +234,12 @@ function openIntro() {
 }
 $$('#introCourses button').forEach((b) => b.addEventListener('click', () => { store.set('courses', +b.dataset.c); setOpenLow(); tuner.render(); openIntro(); }));
 $('#introOk').addEventListener('click', () => {
+  store.set('modeAsked', true);
   const first = !store.get('introSeen');
   store.set('introSeen', true); $('#intro').hidden = true;
   if (first && (!location.hash || location.hash === '#/' || location.hash === '#')) renderHome();
 });
-$('#introTune').addEventListener('click', () => { store.set('introSeen', true); $('#intro').hidden = true; go('#/tuner'); });
+$('#introTune').addEventListener('click', () => { store.set('introSeen', true); store.set('modeAsked', true); $('#intro').hidden = true; go('#/tuner'); });
 $('#introAgain').addEventListener('click', () => { $('#settings').hidden = true; openIntro(); });
 
 // ------------------------------------------------------------------ HOME
@@ -273,8 +268,6 @@ function renderHome() {
   items.forEach((_, k) => dots.append(el('i', k < index || !current ? 'done' : k === index ? 'on' : '')));
   $('#goPath').textContent = !current ? 'Look at today’s lesson' : g ? 'Continue today’s lesson' : 'Start today’s lesson';
   $('#home .today-hero').classList.toggle('finished', !current);
-  // LEARN_MODE: the choice, until he picks
-  $('#lmChoose').hidden = Boolean(store.get('learnMode', null));
   // MAQAMS_ROW: the eight maqams for both paths, once he has chosen how to learn
   { const mode = store.get('learnMode', null), row = $('#homeMaqams'), maq = SONGS.find((x) => x.id === 'maqamat');
     row.hidden = $('#homeMaqamsLabel').hidden = !mode || !maq;
@@ -325,6 +318,7 @@ const maqamLearned = (m) => (store.get('maqamClean', {})[m] || []).length >= 2 &
 function setLearnMode(m) {
   store.set('learnMode', m); store.set('guidedLesson', null);
   toast(m === 'ear' ? 'By ear: hear it, then find it on your oud.' : 'By notes: each note with its string and finger.');
+  document.querySelectorAll('#lmChoose .lm-opt').forEach((b) => b.classList.toggle('on', b.dataset.m === m));
   if (!$('#home').hidden) renderHome();
   if (!$('#settingsView').hidden) renderSettings();
 }
@@ -2390,7 +2384,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-06.143';
+const BUILD = '2026-12-06.144';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

@@ -1567,3 +1567,16 @@ input.switch:checked::after { background: var(--gold); }
 .qz-fb { min-height: 26px; margin: 16px 0 0; font-weight: 700; } .qz-fb.ok { color: var(--ok); } .qz-fb.bad { color: var(--bad); }
 .qz-foot { width: 100%; max-width: 360px; margin-top: auto; padding-bottom: 28px; }
 .qz-choice { align-items: center; }
+
+/* ---- .144: the choice in the welcome sheet; the upload's percent small in the rosette's centre ---- */
+#intro .lm-choose { margin: 14px 0 10px; padding: 0; background: none; border: 0; }
+#intro .lm-choose h2 { font-size: 20px; margin-bottom: 10px; }
+.lm-opt.on { border-color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold); }
+.up-wrap .up-pct { margin-top: -98px; font-size: 20px; font-weight: 800; color: var(--text); text-shadow: none; }
+.up-wrap .up-bar { margin-top: 74px; height: 4px; }
+#intro .lm-opt { padding: 12px 14px; margin-bottom: 8px; }
+#intro .lm-opt b { font-size: 17px; } #intro .lm-opt small { font-size: 14px; }
+#intro .lm-both, #intro .intro-oud small { display: none; }
+#intro .lm-choose h2 { font-size: 19px; margin: 0 0 8px; }
+#intro ul.intro { margin: 8px 0; } #intro ul.intro li { font-size: 14.5px; margin: 3px 0; }
+#intro .intro-lead { margin-bottom: 0; }

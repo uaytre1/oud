@@ -93,7 +93,7 @@ let fails = 0; const check = (ok, what) => { console.log((ok ? 'PASS ' : 'FAIL '
   // (1) Home in one tap: on every non-tab screen beside Back, none on the tabs; from a lesson to Home
   const homes = await page.$$eval('.screen', (a) => a.map((s) => [s.id, s.classList.contains('tabbed'), !!s.querySelector('.bar .home-btn')]));
   // TWO_BUTTONS (the owner, 2026-12-06 evening: "only 2 buttons up"): no Home where the bar has its gear (the lesson, the song page)
-  check(homes.every(([, tab, h]) => (tab ? !h : true)) && homes.filter(([, tab, h]) => !tab && h).length >= 10, 'Home beside Back on the deeper screens without a gear, none on tab screens: ' + homes.filter(([, , h]) => h).map(([id]) => id).join(' '));
+  check(homes.every(([, , h]) => !h), 'no Home button in any top bar (the owner: only 2 buttons up; the tab bar is home): ' + homes.filter(([, , h]) => h).map(([id]) => id).join(' '));
   const bars = await page.$$eval('#lesson .bar button, #songView .bar button', (a) => a.length);
   check(bars === 4, 'the lesson and the song page: two buttons each in the bar (back, settings): ' + bars);
   await page.click('#path .path-row'); await page.waitForTimeout(700);

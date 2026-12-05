@@ -5,6 +5,8 @@ One page to follow the team. Agents update it after every step, and remove what 
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
 ## Tonight (2026-12-02)
+- **The welcome asks how you learn** (build .144, waiting for the lead): the first screen asks By ear or By notes; the
+  top bars have no Home button; the upload's number sits small in the middle of the rosette.
 - **Two buttons at the top** (build .143, waiting for the lead): back and settings only; Edit notes is in the ⋯ menu.
 - **Which maqam is this?** (build .142, waiting for the lead): a short ear quiz in each day's lesson; a maqam counts as
   learned after its quiz and its scale go well on two days.

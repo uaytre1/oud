@@ -13,14 +13,14 @@ const pw = require(process.env.PWMOD); const [port, out] = process.argv.slice(2)
   const steps = (p) => p.evaluate(() => [...document.querySelectorAll('#homeSteps li b')].map((x) => x.textContent));
   // 1. first visit: the choice shows; picking "By ear" hides it and makes the by-ear plan
   for (const [w, h] of [[390, 844], [375, 667]]) {
-    let { c, p } = await page({ introSeen: true, song: 'hob-eih', lessonGoal: 'hob-eih' }, w, h);
+    let { c, p } = await page({ song: 'hob-eih', lessonGoal: 'hob-eih' }, w, h);
     await p.goto(base + '#/'); await p.waitForTimeout(800);
-    ok(`${w}: first visit shows the choice`, await p.isVisible('#lmChoose'));
+    ok(`${w}: first visit: the welcome asks the choice`, await p.isVisible('#intro #lmChoose'));
     await p.screenshot({ path: `${out}/${w}x${h}-today-choose.png` });
     const before = await steps(p);
-    await p.click('#lmEar'); await p.waitForTimeout(500);
+    await p.click('#lmEar'); await p.waitForTimeout(300); await p.click('#introOk'); await p.waitForTimeout(500);
     const ear = await steps(p);
-    ok(`${w}: the choice goes once picked`, !(await p.isVisible('#lmChoose')));
+    ok(`${w}: the welcome closes once picked; no card on Today`, !(await p.isVisible('#intro')) && !(await p.$('#home #lmChoose')));
     ok(`${w}: by ear: the maqam first, then hear and find the line`, ear.some((t) => /Hear the maqam: Bayati/.test(t)) && ear.some((t) => /Find Bayati by ear/.test(t)) && ear.some((t) => /Hear line \d/.test(t)) && ear.some((t) => /Find line \d+ by ear/.test(t)), ear.join(' | '));
     ok(`${w}: by ear has no note-by-note Slowly step`, !ear.some((t) => /Play it slowly/.test(t)), before.join(' | '));
     await p.screenshot({ path: `${out}/${w}x${h}-today-by-ear.png`, fullPage: true });
