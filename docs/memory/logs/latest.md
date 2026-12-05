@@ -7,6 +7,15 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-05 [claude] Build 2026-12-06.108 (candidate): KNOCK_CLICK, a knock is not a note in live listening (wish B8)
+- The owner: "my sound, or even hitting in the table or in the oud make it sound". js/audio.js, the Listener section only
+  (switch KNOCK_CLICK in `_finishPending`; the worklet untouched): a pick with a click rise of 50 dB or more and a level jump
+  of 21-60 dB is a knock (all attack, the strings only answering): handed over as WEAK, which a lesson still takes when it
+  is the note asked. Facts and numbers: detection.md "Knocks, KNOCK_CLICK".
+- Tested: a new made clip (seed 6) knocks 12 -> 6 notes, plucks / soft / ring unchanged; Player 1, Player 2 and his upload
+  take through the Listener within the replay's noise (the rule fired once, at a first note); his 4 Slowly takes: never
+  fires; Slowly regressions 3 runs 40/40, 26/26, 63/63; offline update, practice loop, check_docs PASS. Not on his phone.
+
 ## 2026-12-05 [antigravity] Build 2026-12-06.107 (candidate on live .106): TREM_WRIST, human-wrist tremolo application (wish A1)
 - The owner on the Arabic clip: "you can build something that fixes it maybe the way of applying it and make it sound good"
   (and his tremolo rule: "even and measured strokes ... imagine a human hand moving fast and smoothly not stopping").

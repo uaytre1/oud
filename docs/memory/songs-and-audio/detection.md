@@ -36,6 +36,17 @@ Numbers here were measured; each says when and on what. Change the code and this
 - Rule in `_finishPending`: glide 0.55 or more, or that fall -> a WEAK note. Held out: talk 97 -> 14 notes, knocks 23 -> 9;
   plucks, soft plucks, ringing notes, chart notes heard on three real recordings (within 2) and Slowly tests unchanged.
 
+## Knocks, KNOCK_CLICK (2026-12-05, build .108; made truth + his takes)
+- What LIVE_STEADY left: made knocks on the table or the oud's body (his open strings answering 24 dB under, no pick) still made
+  12-15 notes of 20 knocks. A knock is all attack: of live .105's knock notes 7 of 15 had a click rise of 50 dB or more AND a
+  level jump of 21 dB or more; of about 600 real notes (Player 1, Player 2, his upload take, his 4 Slowly takes, his bank
+  plucks) only two, both a recording's first note after silence.
+- Rule in `_finishPending`: click rise 50 or more and level jump 21-60 dB -> a WEAK note. Held out (made clip seed 6):
+  knocks 12 -> 6 notes; plucks 22, soft 12, ring 8 unchanged; talk within the replay's noise (the talk clip is the same for
+  every seed). Real recordings: chart notes heard Player 1 163 -> 164, Player 2 100 -> 104, his upload 166 -> 164 (replay
+  noise: the rule fired once, at Player 2's first note); his 4 Slowly takes: the rule never fires. Slowly 40/40, 26/26, 63/63
+  in three runs. Not tried on his phone, not with his own knocks.
+
 ## Quarter tones (2026-11-22)
 - Players measured from videos put مي half-flat at 51.3 (MIDI), about 20 cents under the exact quarter tone.
 - The owner's take put it at 51.5–51.7 (the textbook spot) once he found it, and at 52.2 (natural Mi) before.

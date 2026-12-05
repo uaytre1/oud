@@ -4,7 +4,10 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-06.107 (a CANDIDATE on top of live .106: committed, not pushed)
+## Current Build 2026-12-06.108 (a CANDIDATE on top of .107: committed, not pushed)
+- **.108 (a knock is not a note in live listening, KNOCK_CLICK)**: a pick that is all attack (click rise 50 dB+ and a level
+  jump of 21-60 dB) is handed over as WEAK. Made knocks 12 -> 6 notes (new clip); real recordings and Slowly unchanged.
+## Build 2026-12-06.107 (a CANDIDATE on top of live .106: committed, not pushed)
 - **.107 (human-wrist tremolo application, TREM_WRIST, by Antigravity)**: relaxes flow-stroke gap jitter within +-12 ms,
   smooths stroke loudness with subtle down/up lilt, keeps right-hand alternation continuous across note shifts, and glides
   soft tremolo strokes in over 5 ms. Arabic 21.5-27 s 53.1 -> 54.9 (+1.8), 11-27 s 69.3 -> 69.6; set2 d 50.1 -> 50.3; P1/take unchanged.

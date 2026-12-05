@@ -37,6 +37,12 @@ function glide(t0, t1, frames) {
 // glide from 0.3 s before it is 0.55 or more: a voice glides; on his recordings no slide note at a chart note glides so much
 // (his takes, his upload, Player 1: 0.19-0.57, none at a chart note), while 7 of the 14 talk notes .92 still made were slides.
 const LEGATO_GLIDE = true;
+// KNOCK_CLICK (2026-12-05, wish B8, LIVE_STEADY's next form: "hitting in the table or in the oud make it sound"): a knock on
+// the table or the oud's body is all attack: a click rise of KNOCK_RISE dB or more AND a level jump of KNOCK_LVL..60 dB
+// (an open string only answers 20+ dB under it). Made knocks (live_truth.py seed 5): 7 of the 15 notes live still made;
+// of about 600 real notes (both players, his upload take, his Slowly takes, his plucks) only two first notes after silence.
+// Such a pick is handed over as WEAK: a lesson still takes it when it is the note asked.
+const KNOCK_CLICK = true, KNOCK_RISE = 50, KNOCK_LVL = 21;
 function unsteady(t, frames) {
   const W0 = 0.03, W1 = 0.17, gl = glide(t - 0.3, t + W1, frames);
   if (gl != null && gl >= STEADY_GLIDE) return true;
@@ -202,6 +208,11 @@ export class Listener {
       (this.log.skipped ||= []).push([+p.t.toFixed(3), +midi.toFixed(2), p.rise == null ? -1 : +p.rise.toFixed(1), +lvl.toFixed(1)]);
       // Not thrown away: handed over as a WEAK note. A lesson may count it when it is the expected note (so a soft
       // real pick never stalls Slowly) and must ignore it otherwise (so a false onset is never a wrong note).
+      this.onWeak && this.onWeak({ t: p.t, midi, spread: 0, conf: Math.min(1, p.f.length / 6), legato: false, strength: p.strength, rise: p.rise, lvl, weak: true });
+      return;
+    }
+    if (KNOCK_CLICK && p.rise != null && p.rise >= KNOCK_RISE && lvl != null && lvl >= KNOCK_LVL && lvl <= 60) {   // a knock (see KNOCK_CLICK)
+      (this.log.skipped ||= []).push([+p.t.toFixed(3), +midi.toFixed(2), +p.rise.toFixed(1), +lvl.toFixed(1), 'knock']);
       this.onWeak && this.onWeak({ t: p.t, midi, spread: 0, conf: Math.min(1, p.f.length / 6), legato: false, strength: p.strength, rise: p.rise, lvl, weak: true });
       return;
     }

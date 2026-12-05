@@ -5,6 +5,9 @@ One page to follow the team. Agents update it after every step, and remove what 
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
 ## Tonight (2026-12-02)
+- **Knocking on the oud or the table makes fewer notes while you practise** (build .108, waiting for the lead): a knock is
+  all attack and almost no string; the app now treats it as a maybe-note (it counts only if it is the note you were asked).
+  Made knocks: 12 notes -> 6. Your takes and the players' recordings heard the same; the lesson tests pass. Not on your phone.
 - **Fast tremolos apply like a real human wrist** (build .107, waiting for the lead): smooths out tiny detector timing bumps
   (within 12 ms), evens out single-stroke loudness spikes with a gentle down/up lilt, and keeps the picking hand rolling smoothly
   across note changes (`do → si → la`). Tested by ear and numbers on the Arabic clip (+1.8 on the tremolo), another upload (+0.2),
