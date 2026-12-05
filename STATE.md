@@ -4,7 +4,12 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-06.92 (a CANDIDATE: committed, not pushed, waits for the lead's ruling; live is 2026-12-06.91; .57 KEYS_HIGH waits apart)
+## Current Build 2026-12-06.93 (a CANDIDATE on top of .92: committed, not pushed, waits for the lead's ruling)
+- **.93 (live listening not fooled by talking or knocks, LIVE_STEADY)**: a sound whose pitch slides like a voice, or that dies
+  at once like a knock, is no longer taken as a played note (a lesson takes it only if it is the note asked). Made test: talk
+  97 -> 14 notes, knocks 23 -> 9; plucks, soft plucks, ringing notes, both players' recordings, his upload take and the
+  Slowly tests (3 runs) unchanged. Not tried on his phone.
+## Build 2026-12-06.92 (candidate)
 - **.92 (a softer attack on a quick tremolo re-stroke, TREM_SOFT)**: a tremolo stroke that repeats the same note within 0.12 s
   starts 10 ms into its take, as the player's own fast-repeat rule asks (it was off since the ringing rule). As Listen plays:
   the Arabic clip 70.2 -> 70.7, its fast passage 55.0 -> 56.6; Player 1 and his take unchanged; the tremolo's flow unchanged.

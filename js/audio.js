@@ -14,6 +14,29 @@ const CLICK_MIN = 10;   // dB the treble must jump at a pick for it to count as 
 // A real pick makes the level jump; false onsets (pitch flutter, a finger moving, the string swelling) do not.
 // Measured on the owner's own clips, 2026-11-25: see docs/memory/songs-and-audio/detection.md.
 const LEVEL_MIN = 5, LEVEL_MIN_MID = 4, LEVEL_MIN_FAST = 3, CLICK_STRONG = 13;
+// LIVE_STEADY (2026-12-05, wish B8, the owner: "my sound, or even hitting in the table or in the oud make it sound"): a plucked
+// string holds its pitch or jumps a whole note; a voice slides, and a knock dies at once. THE GLIDE: of the steady readings from
+// 0.3 s before the pick to the end of its window, the share of frame-to-frame steps of 8-80 cents; 0.55 or more is a voice.
+// A KNOCK: the level falls more than 15 dB from the first third to the last third of a full 30-170 ms window. Either one hands
+// the note over as WEAK (a lesson takes it only when it is the note asked). Measured with tools/lab/proof/live_truth.py +
+// live_count.cjs (the Mac's voices, made knocks, his bank plucks), his four Slowly takes and his upload take (live_feat2.py):
+// talk notes 205 of 230 caught; his upload's chart notes 1 of 165, his accepted plucks 0 of 23, bank plucks 0 of 85 lost.
+const LIVE_STEADY = true, STEADY_GLIDE = 0.55, STEADY_FALL = -15;
+// true when the sound at a pick is a voice or a knock, not a plucked string (see LIVE_STEADY); frames = the Listener's
+function unsteady(t, frames) {
+  const W0 = 0.03, W1 = 0.17, G = frames.filter((x) => x.t >= t - 0.3 && x.t <= t + W1 && x.f0 > 0 && x.conf > 0.55);
+  let n = 0, g = 0;
+  for (let k = 1; k < G.length; k++) {
+    if (G[k].t - G[k - 1].t >= 0.03) continue;
+    const d = Math.abs(1200 * Math.log2(G[k].f0 / G[k - 1].f0)); n++; if (d >= 8 && d <= 80) g++;
+  }
+  if (n >= 3 && g / n >= STEADY_GLIDE) return true;
+  const F = frames.filter((x) => x.t >= t + W0 && x.t <= t + W1);
+  if (!F.length || F[F.length - 1].t < t + W1 - 0.02) return false;   // the window is not full (a pick came soon after)
+  const mean = (a) => a.reduce((u, v) => u + v, 0) / a.length;
+  const d0 = F.filter((x) => x.t <= t + W0 + (W1 - W0) / 3).map((x) => x.db), d1 = F.filter((x) => x.t >= t + W1 - (W1 - W0) / 3).map((x) => x.db);
+  return !!(d0.length && d1.length && mean(d1) - mean(d0) < STEADY_FALL);
+}
 
 export class Listener {
   constructor() {
@@ -170,6 +193,11 @@ export class Listener {
       (this.log.skipped ||= []).push([+p.t.toFixed(3), +midi.toFixed(2), p.rise == null ? -1 : +p.rise.toFixed(1), +lvl.toFixed(1)]);
       // Not thrown away: handed over as a WEAK note. A lesson may count it when it is the expected note (so a soft
       // real pick never stalls Slowly) and must ignore it otherwise (so a false onset is never a wrong note).
+      this.onWeak && this.onWeak({ t: p.t, midi, spread: 0, conf: Math.min(1, p.f.length / 6), legato: false, strength: p.strength, rise: p.rise, lvl, weak: true });
+      return;
+    }
+    if (LIVE_STEADY && unsteady(p.t, this.frames)) {   // a voice or a knock, not a plucked string (see LIVE_STEADY)
+      (this.log.skipped ||= []).push([+p.t.toFixed(3), +midi.toFixed(2), p.rise == null ? -1 : +p.rise.toFixed(1), lvl == null ? -1 : +lvl.toFixed(1), 'steady']);
       this.onWeak && this.onWeak({ t: p.t, midi, spread: 0, conf: Math.min(1, p.f.length / 6), legato: false, strength: p.strength, rise: p.rise, lvl, weak: true });
       return;
     }

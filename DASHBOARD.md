@@ -5,6 +5,9 @@ One page to follow the team. Agents update it after every step, and remove what 
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
 ## Tonight (2026-12-02)
+- **Talking or knocking no longer plays a note while you practise** (builds .93 and .94, waiting for the lead): the app now
+  tells a voice (its pitch slides) and a knock (it dies at once) from a plucked string. Your soft and normal plucks still
+  count. Tested on made sounds and your own takes, not yet on your phone.
 - **Fast tremolo strokes sound softer, less like a machine gun** (build .92, waiting for the lead): a quick repeat of the
   same note starts a little into its pluck, as a hand coming back to a ringing string does. Not heard by you yet.
 - **An old note no longer rings over the next one** (build .91, waiting for the lead): when the next note is on another

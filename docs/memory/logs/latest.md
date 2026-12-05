@@ -7,6 +7,21 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-05 [claude] Build 2026-12-06.93 (candidate): LIVE_STEADY, live listening not fooled by talk or knocks (wish B8)
+- The owner: "my sound, or even hitting in the table or in the oud make it sound", "really reliable that its usable".
+  js/audio.js (Listener section), switch LIVE_STEADY in _finishPending: a pick whose steady readings, from 0.3 s before it to
+  the end of its window, step 8-80 cents frame to frame in 55 in 100 of the steps (a voice slides; a string holds or jumps a
+  note), or whose level falls more than 15 dB inside a full 30-170 ms window (a knock), is handed over as WEAK like the
+  other gates. js/detector-worklet.js untouched. Facts in docs/memory/songs-and-audio/detection.md.
+- Tested (a made truth, since no clip of him talking or knocking exists: tools/lab/proof/live_truth.py, the Mac's Arabic and
+  English voices, made knocks, his bank plucks; run through the real Listener by tools/lab/proof/live_count.cjs). Held out
+  (seed 3, not used for the bars): talk 97 -> 14 notes, knocks 23 -> 9, ring 8/8, plucks 21/24 and soft 16/24 unchanged;
+  Player 1's recording 162 -> 164 chart notes heard, Player 2 101 -> 100, his upload take 166 -> 165; his four Slowly
+  takes: no accepted pluck lost, rings of a note before 24 -> 19; Slowly on the app's renders 40/40, 26/26, 63/63 as live.
+  check_docs, diff --check, offline update and practice loop PASS. Not tried on his phone; the talk is the Mac's voices.
+- Next: a real clip of him talking and knocking (only when he chooses); the legato path can still turn a long voice glide
+  into a note (3 of the talk notes left).
+
 ## 2026-12-05 [claude] Build 2026-12-06.92 (candidate): TREM_SOFT, a quick tremolo re-stroke starts into its take (wish A1)
 - The owner: "imagine a human hand moving fast and smoothly not stopping"; the weakest part of the Arabic-text clip is its
   fast passage (21.5-27 s).

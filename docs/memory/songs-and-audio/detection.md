@@ -20,6 +20,20 @@ Numbers here were measured; each says when and on what. Change the code and this
   within 0.5 s.
 - On a fast TikTok performance (Hob Eih Player 4) nothing was dropped (all its onsets come within 0.42 s).
 
+## Voice and knock gate, LIVE_STEADY (2026-12-05, builds .93 and .94; made truth + his takes)
+- Problem (the owner): talking near the phone, knocking on the table or the oud made notes. Click and level jump do not
+  separate talk: consonants click as hard as plucks (rise median 32 against 31).
+- Measured with tools/lab/proof/live_truth.py (the Mac's Arabic and English voices as loud as his plucks; made table and
+  oud-body knocks with his open strings answering 24 dB under; his bank plucks normal, 12 dB softer, left to ring) through
+  the real Listener (tools/lab/proof/live_count.cjs), his four Slowly takes, his upload take and both players' recordings.
+- THE GLIDE separates a voice: of the confident readings from 0.3 s before the pick to the end of its window, the share of
+  frame-to-frame steps of 8-80 cents: talk 0.53 or more at 90 in 100; his upload's chart notes 0.38 or less at 95 in 100.
+  A pitch-spread test after the pick failed: on real melodic playing the readings flip between the new note and the one
+  still ringing (180-350 cents), and a fast next pick cuts the window.
+- A KNOCK dies: the level falls more than 15 dB inside a full 30-170 ms window (a pluck at most 8).
+- Rule in `_finishPending`: glide 0.55 or more, or that fall -> a WEAK note. Held out: talk 97 -> 14 notes, knocks 23 -> 9;
+  plucks, soft plucks, ringing notes, chart notes heard on three real recordings (within 2) and Slowly tests unchanged.
+
 ## Quarter tones (2026-11-22)
 - Players measured from videos put مي half-flat at 51.3 (MIDI), about 20 cents under the exact quarter tone.
 - The owner's take put it at 51.5–51.7 (the textbook spot) once he found it, and at 52.2 (natural Mi) before.
