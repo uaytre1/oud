@@ -4,7 +4,10 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-06.125 (a CANDIDATE on top of .124: committed, not pushed)
+## Current Build 2026-12-06.126 (a CANDIDATE on top of .125: committed, not pushed)
+- **.126 (never stuck when the app misses a note, NEVER_STUCK)**: Slowly shows "I played it ›" and "▶ Hear it" after 7 s with
+  nothing right heard (counted as played, kept as 'trusted'); a guided Today step that is not clean offers "Next step ›".
+## Build 2026-12-06.125 (a CANDIDATE on top of .124: committed, not pushed)
 - **.125 (the song page and the lesson in the oud's materials, CHARACTER_2)**: the Next card in wood with the rosette;
   Listen to the whole song and Learn it by ear as wood tiles with brass discs; line numbers as inlay rings (brass glow for
   the next line, green for learned); the lesson's step switch a wood rail lit in brass; the ⋯ button wood with a brass rim;

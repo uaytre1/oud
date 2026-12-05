@@ -5,6 +5,9 @@ One page to follow the team. Agents update it after every step, and remove what 
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
 ## Tonight (2026-12-02)
+- **You are never stuck because the app missed a note** (build .126, waiting for the lead): in Slowly, if the app hears
+  nothing for 7 seconds, tap "I played it ›" to move on (or "Hear it"). In Today's lesson a step that went badly now offers
+  "Next step ›" next to "Try again". Tested at phone size; not on your phone yet.
 - **The song page and the lesson in the same wood and brass** (build .125, waiting for the lead): the next line glows,
   learned lines turn green, the lesson's controls match.
 - **Today and Songs look richer** (build .124, waiting for the lead): wood, brass and the oud's rosette, song titles in

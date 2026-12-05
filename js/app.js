@@ -48,6 +48,7 @@ const STEP_HINT = {
   time: 'Play each note as it reaches the gold line.'
 };
 const STEPS = ['listen', 'slow', 'time'];
+const NEVER_STUCK = true, STUCK_S = 7;   // Slowly: 'I played it' after 7 s with nothing right heard (see stepWait)
 const TIME_SPEEDS = practiceSpeeds;
 const fasterThan = (s) => TIME_SPEEDS.find((x) => x > s + 1e-6) || 1;
 const slowerThan = (s) => [...TIME_SPEEDS].reverse().find((x) => x < s - 1e-6) || TIME_SPEEDS[0];
@@ -441,8 +442,10 @@ function guideResult(clean, retry) {
       { label: 'Pause lesson', fn: () => go('#/daily', true) }]);
     if (session.items[index]) guideTimer = setTimeout(next, 1800);
   } else {
+    const moveOn = () => { clearTimeout(guideTimer); const s2 = guideSession(); store.set('guidedLesson', { ...s2, index: s2.index + 1, helped: [...(s2.helped || []), s2.index] }); openGuideStep(true); };
     setActions([{ label: String(step) === 'time' ? 'Try again slower' : 'Try this step again', primary: true, fn: retry, id: 'mainBtn' },
-      { label: 'Pause lesson', fn: () => go('#/daily', true) }]);
+      ...(NEVER_STUCK ? [{ label: session.items[session.index + 1] ? 'Next step ›' : 'Finish lesson ✓', fn: moveOn, id: 'nextStepBtn' }]
+        : [{ label: 'Pause lesson', fn: () => go('#/daily', true) }])]);   // with Next step, Back (‹) is the pause: it returns to Today
   }
   return true;
 }
@@ -1462,7 +1465,7 @@ const practice = {
       }
       if (optional.length) this.decorations.set(group.t, optional);
     }
-    this.wi = 0; this.errors = 0; this.skipped = 0; this.okTimes = []; this.left = needPicks(this.list[0]); this.complete = false; this.missHere = 0; this.saidWi = spokeFirst ? 0 : -1;
+    this.wi = 0; this.errors = 0; this.skipped = 0; this.trusted = 0; this.okTimes = []; this.left = needPicks(this.list[0]); this.complete = false; this.missHere = 0; this.saidWi = spokeFirst ? 0 : -1;
     renderStrip(this.list, { quiet: true });
     this.stepWait();
     this.stopButton();
@@ -1480,6 +1483,21 @@ const practice = {
   },
   stepWait() {
     const n = this.list[this.wi];
+    // NEVER_STUCK (2026-12-06, the owner: "it forces user to do it all right when live notes arent perfect, and he cant go
+    // to next step"): when nothing right is heard for STUCK_S seconds on one note, he can say he played it (it counts as
+    // played, kept in the take as 'trusted') or hear it; the 3-wrong-notes Skip stays as it was.
+    if (NEVER_STUCK) {
+      clearTimeout(this.stuckT); const gen = this.gen, wi = this.wi, left = this.left;
+      this.stuckT = setTimeout(() => {
+        if (!this.active || this.mode !== 'wait' || gen !== this.gen || this.wi !== wi || this.left !== left || this.complete) return;
+        say('Played it? Tap “I played it ›”');
+        this.stopButton([
+          { label: 'I played it ›', fn: () => { this.trusted = (this.trusted || 0) + 1; this.advance(); say('Counted ✓'); }, id: 'trustBtn' },
+          { label: '▶ Hear it', fn: () => { playNote(n.midi, 0, 1.2); this.ignoreUntil = listener.now() + 1.6; } },
+          ...(this.missHere >= 3 ? [{ label: 'Skip ›', fn: () => { this.skipped = (this.skipped || 0) + 1; this.left = 1; this.advance(); say('Skipped note'); } }] : []),
+        ]);
+      }, STUCK_S * 1000);
+    }
     this.list.forEach((m, k) => markStrip(m.i, k < this.wi ? 'ok' : k === this.wi ? 'now' : null));
     const c = markStrip(n.i, 'now'); if (c) centerChip(c);
     showBig(n, this.list.slice(this.wi + 1, this.wi + 4),
@@ -1596,7 +1614,7 @@ const practice = {
     if (!skipped) { prog.set(lineNo, { slow: Math.max(stars, prog.get(lineNo).slow || 0) }); $$('#steps button')[1].classList.add('ok'); }
     const rh = rhythmAtOwnSpeed(this.okTimes);
     const take = buildTake({ mode: 'wait', score: { notes: Math.round(100 * (n - skipped) / (n + errs)), rhythm: rh ? rh.score : null }, audio,
-      extra: { waitErrors: errs, skipped, waitMistakes: this.waitMistakes, rhythm: rh } });
+      extra: { waitErrors: errs, skipped, trusted: this.trusted || 0, waitMistakes: this.waitMistakes, rhythm: rh } });
     takes.save(take); markDay(song.exercise ? 'left' : 'song'); if (!song.exercise) store.set('lastSong', song.id);
     say('');
     // which notes went wrong, once each
@@ -2191,7 +2209,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-06.125';
+const BUILD = '2026-12-06.126';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

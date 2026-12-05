@@ -7,6 +7,16 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-06 [claude] Build 2026-12-06.126 (candidate; first committed as .118 3d1fe66, renumbered on the first builder's .118/.119): NEVER_STUCK, Today's lesson never stuck on a missed note
+- The owner: "it forces user to do it all right when live notes arent perfect, and he cant go to next step". js/app.js
+  (switch NEVER_STUCK, STUCK_S = 7): Slowly's stepWait arms a 7 s timer per note; with nothing right heard it shows
+  "I played it ›" (the note counts as played; the take keeps `trusted`), "▶ Hear it", and Skip when 3 wrong notes were
+  heard. guideResult: a guided step that is not clean offers "Next step ›" (the session records it in `helped`) beside
+  "Try this step again"; Back (‹) returns to Today, so the row holds two buttons.
+- Tested (Support/State/proof/features/today_test.cjs, 390x844 and 375x667, fake microphones): silence -> the button after
+  7 s, a tap moves on; a wrong note heard -> the guided step ends not clean, "Next step ›" moves the lesson on; no page
+  error. Slowly regressions 40/40, 26/26, 63/63; offline update, practice loop, check_docs PASS. Not on his phone.
+
 ## 2026-12-06 [claude] Build 2026-12-06.125 (candidate): CHARACTER_2, the song page and the lesson in the oud's materials
 - The owner: "make the design better look good, even on other pages, it's kind of boring".
 - style.css only (CHARACTER_2): #songView .sv-next (rosette card), .sv-ways tiles with brass discs, .pr-num inlay rings,
