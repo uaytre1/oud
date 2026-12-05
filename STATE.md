@@ -4,7 +4,9 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-06.160 (first builder, on the second builder's .159, not pushed)
+## Current Build 2026-12-06.161 (first builder, branch claude/picks-2 on .160, not pushed)
+- **.161 Hear the line slower + the maqam of the week** (the owner's picks 6 and 7): the song page's line card has "Hear line N slower": the line's stretch of the recording at 60% with the pitch kept, in the page's own player (without a recording the app's oud plays it slower). Today has "Maqam of the week": its name, its feel in one line, the app's songs in it (none named that the app does not have), its notes on the neck; a tap opens its scale. Not on his phone yet.
+## Build 2026-12-06.160 (live)
 - **.160 one place for what to do next, and the old Test recording gone** (the owner's picks): Today's "Also today" row is the learning path's next step itself (a guide, the tuner, an exercise) and opens it; the path screen keeps the map and says "Next, on Today". The hidden Test recording mode's code is removed (it never made a recording: nothing to carry over; the Full plan's test phrases for the exam stay). Not on his phone yet.
 ## Build 2026-12-06.157 (live)
 - **.157 Played before?** The welcome's second question (New / A little / Yes) starts his learning path at stage 1, 2 or 3. A learner who already has progress is not asked, so his stage is never reset. The welcome still fits 375x667. Not on his phone yet.

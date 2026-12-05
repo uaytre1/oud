@@ -1690,3 +1690,17 @@ html #home .today-hero, html #homeSong, html .set-prof, html .set-clean .sc-rows
 html #tunerView .tuner { border-radius: var(--r-card); }
 html #home .home-go { min-height: var(--btn-h); border-radius: var(--r-pill); }
 #songView #path.sv-chips .path-row { border-radius: var(--r-pill); }
+
+/* ---- SLOW_LINE: the line card's "Hear line N slower" ---- */
+#songView .sv-slow { margin: 10px 0 2px; }
+#songView .sv-slow[hidden] { display: none; }
+/* ---- MAQAM_WEEK: the maqam of the week on Today ---- */
+.mw-card { display: grid; gap: 6px; width: 100%; text-align: left; padding: 16px 18px; border-radius: var(--r-card); cursor: pointer; color: var(--text); font: inherit;
+  background: linear-gradient(150deg, #33220f, #22160b 62%, #1c1209); border: 1px solid rgba(233, 207, 156, .3); }
+.mw-card[hidden] { display: none; }
+.mw-top { display: flex; align-items: baseline; gap: 12px; } .mw-top b { font: 700 30px/1.1 var(--ar-big, var(--ar)); } .mw-top span { color: var(--gold); font-weight: 700; font-size: var(--t-row); }
+.mw-feel { font-size: var(--t-body); } .mw-song { color: var(--muted); font-size: var(--t-sub); } .mw-song .ar { color: var(--text); font-size: 18px; }
+.mw-neck { display: block; margin: 4px 0 0; } .mw-neck svg { width: 100%; height: auto; }
+.mw-neck .mhome { fill: var(--gold); } .mw-neck .mnote { fill: #f3e6cc; }
+.mw-go { color: var(--gold); font-weight: 700; font-size: var(--t-sub); }
+.mw-card:active { transform: scale(.99); }

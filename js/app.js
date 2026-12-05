@@ -278,6 +278,34 @@ function ringSVG(done, all, size = 56, w = 5) {
     (f > 0 ? `<circle cx="${h}" cy="${h}" r="${r}" class="rg-f" stroke-width="${w}" stroke-dasharray="${(c * f).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 ${h} ${h})"/>` : '') +
     `</svg><b>${done}<small>/${all}</small></b>`;
 }
+// MAQAM_WEEK (the owner's pick 7: "a maqam of the week card: its feel in one line, a famous song in it, its notes on the
+// neck"): one maqam a week in the basic order (week number since the app's day 0), its feel, the app's songs in it (no song
+// is named that the app does not have: song data is measured, never guessed), its notes on the neck; a tap opens its scale
+const MAQAM_FEEL = { ajam: 'Bright and joyful, close to a major scale.', nahawand: 'Tender and longing, close to a minor scale.',
+  rast: 'Proud and balanced: many call it the mother of the maqams.', bayati: 'Warm and earthy: the most loved sound in Arabic songs.',
+  kurd: 'Soft and sad, with a gentle half step at the start.', hijaz: 'The desert sound: a wide step in the middle that pulls at you.',
+  saba: 'Deep sorrow: the most moving of them all.', sikah: 'Floating: it rests on a three-quarter note.' };
+function maqamNeckDots(v) {
+  const maq = SONGS.find((x) => x.id === 'maqamat'), notes = practisePass(maq, v.passes[0]).notes; if (!notes.length) return '';
+  const tonicPc = Math.round(notes[0].midi) % 12, seen = new Map();
+  for (const n of notes) if (n.string && !seen.has(n.string + ':' + n.midi)) seen.set(n.string + ':' + n.midi, n);
+  let dots = '';
+  for (const n of seen.values()) { const x = n.finger ? neckX(n.midi, n.string) : NECK.nut + 16, y = neckY(n.string), home = Math.round(n.midi) % 12 === tonicPc;
+    dots += `<circle class="${home ? 'mhome' : 'mnote'}" cx="${x.toFixed(1)}" cy="${y}" r="${home ? 8 : 6}"/>`; }
+  return neckSVG(null).replace('</svg>', dots + '</svg>');
+}
+function renderMaqamWeek() {
+  const b = $('#homeMaqamWeek'); if (!b) return;
+  const maq = SONGS.find((x) => x.id === 'maqamat'), m = MAQAM_ORDER[Math.floor(dayNumber() / 7) % MAQAM_ORDER.length], v = maq && maq.versions.find((x) => x.id === m);
+  b.hidden = !v; $('#homeMaqamWeekLabel').hidden = !v; if (!v) return;
+  const fam = (s) => ((/^([A-Za-z]+)/.exec(s || '') || [])[1] || '').toLowerCase();
+  const songs = SONGS.filter((x) => !x.exercise && !x.mine && fam(x.maqam) === m);
+  b.innerHTML = `<span class="mw-top"><b class="ar">${MAQAM_AR[m]}</b><span>${MAQAM_NAME[m]}</span></span>` +
+    `<span class="mw-feel">${MAQAM_FEEL[m] || ''}</span>` +
+    (songs.length ? `<span class="mw-song">In it: ${songs.map((x) => `<bdi class="ar">${x.title}</bdi>`).join(' · ')}</span>` : `<span class="mw-song">Its notes first; songs in it come on your path.</span>`) +
+    `<span class="neck mw-neck" aria-hidden="true">${maqamNeckDots(v)}</span><span class="mw-go">Hear and play its notes ›</span>`;
+  b.onclick = () => { setSong(maq); setVersion(v); go('#/song'); };
+}
 // DAY_LINE: today's small log, written by the first builder's hooks (a clean line in Slowly or In time, found by ear or
 // from memory, the maqam quiz, Notes by ear phrases and hints); a new day starts it again
 function dayLog(fn) {
@@ -314,6 +342,7 @@ function renderHome() {
   $('#goPath').textContent = !current ? 'Look at today’s lesson' : g ? 'Continue today’s lesson' : 'Start today’s lesson';
   $('#home .today-hero').classList.toggle('finished', !current);
   { const t = dayLine(), b = $('#homeDayLine'); b.hidden = !t; if (t) b.textContent = (current ? 'So far today: ' : 'Today: ') + t + '.'; }   // DAY_LINE
+  renderMaqamWeek();   // MAQAM_WEEK
   // MAQAMS_ROW: the eight maqams for both paths, once he has chosen how to learn
   { const mode = store.get('learnMode', null), row = $('#homeMaqams'), maq = SONGS.find((x) => x.id === 'maqamat');
     row.hidden = $('#homeMaqamsLabel').hidden = !mode || !maq;
@@ -727,7 +756,7 @@ function primaryMediaVer(s = song) {
   return !s.exercise ? (s.versions.find((v) => v.id === BEST[s.id] && v.media) || s.versions.find((v) => v.media)) : null;
 }
 function renderSong() {
-  const title = el('bdi', 'ar'); title.textContent = song.title;
+  const title = el('bdi', /[\u0600-\u06ff]/.test(song.title) ? 'ar' : ''); title.textContent = song.title;   // a Latin name (an upload) in the UI font
   $('#svTitle').replaceChildren(title);
   $('#svSub').textContent = [song.titleEn, song.artist].filter(Boolean).join(' · ');
   renderMaqamCard();
@@ -803,6 +832,7 @@ function renderSong() {
   { const map = $('#svMap'); map.replaceChildren(); map.hidden = Boolean(song.exercise);
     for (let k = 1; k <= lineCount(); k++) map.append(el('i', prog.done(k) ? 'd' : k === nxt ? 'n' : ''));
     const ln = sel === 'all' ? null : linesOf(pass.notes)[sel - 1];
+    svLine = sel; { const sl = $('#svHearSlow'); if (sl) { sl.hidden = sel === 'all'; sl.textContent = `▶ Hear line ${sel} slower`; } }   // SLOW_LINE
     $('#svNextNotes').textContent = ln ? groupsOf(ln.filter((n) => !n.grace)).map((g) => g.ar).join(' ') : ''; }
   $('#svScale').hidden = $('#maqamCard').hidden; $('#svScaleName').textContent = song.id === 'maqamat' ? version.name : (song.maqam || '');
   linesOf(pass.notes).forEach((line, k) => {
@@ -853,30 +883,58 @@ function renderSong() {
   box.querySelector('.sel')?.scrollIntoView({ block: 'nearest', inline: 'center' });
 }
 // SONG_V3: the song's own player: the real recording of the part (built in, or the one he loaded), else Listen with the app's oud
-let svSel = null, svUrl = null;
+let svSel = null, svUrl = null, svLine = null;
+async function songAudioSrc(v) {
+  if (!v || !v.media) return null;
+  const b = builtInMedia(v); if (b) return b;
+  const r = (await mediaStore.get(`${song.id}:${v.id}`)) || (await mediaStore.get(`file:${v.media.file}`));
+  if (!r || !r.blob) return null;
+  if (svUrl) URL.revokeObjectURL(svUrl);
+  return (svUrl = URL.createObjectURL(r.blob));
+}
 async function renderSongPlayer() {
   const box = $('#svPlayer'), au = $('#svAudio'); au.pause(); box.classList.remove('playing');
   box.hidden = Boolean(song.exercise); if (box.hidden) return;
-  const curS = song, mv = primaryMediaVer(song);
-  let src = mv ? builtInMedia(mv) : null;
-  if (!src && mv) { const r = (await mediaStore.get(`${song.id}:${mv.id}`)) || (await mediaStore.get(`file:${mv.media.file}`)); if (r && r.blob) { if (svUrl) URL.revokeObjectURL(svUrl); src = svUrl = URL.createObjectURL(r.blob); } }
-  if (song !== curS) return;
-  const p0 = mv && mv.passes[0], from = mv ? (mv.media.starts[p0.id] ?? 0) : 0;
-  const len = mv ? Math.min((p0.end || 30) + 1.5, (mv.media.duration || 1e9) - from) : 0;
+  const curS = song, curV = version, mv = version.media ? version : primaryMediaVer(song);
+  const src = await songAudioSrc(mv);
+  if (song !== curS || version !== curV) return;
+  const p0 = mv && (mv === version ? pass : mv.passes[0]), s0 = mv ? (mv.media.starts[p0.id] ?? 0) : 0;
   const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-  $('#svPlayT').textContent = song.mine ? 'Hear your recording' : 'Hear the song';
-  $('#svPlayS').textContent = src ? (song.mine ? 'The recording you made it from' : 'Real oud · the part you learn') : 'Played by the app, with its notes';
-  $('#svPlayTime').textContent = src ? mmss(len) : '';
-  $('#svPlayBar').style.width = '0%';
+  // a stretch of the recording: the whole part at full speed, or a line slower (SLOW_LINE)
+  const whole = { from: s0, len: mv ? Math.min((p0.end || 30) + 1.5, (mv.media.duration || 1e9) - s0) : 0, rate: 1,
+    t: song.mine ? 'Hear your recording' : 'Hear the song', s: src ? (song.mine ? 'The recording you made it from' : 'Real oud · the part you learn') : 'Played by the app, with its notes' };
+  let seg = whole;
+  const show = () => { $('#svPlayT').textContent = seg.t; $('#svPlayS').textContent = seg.s; $('#svPlayTime').textContent = src ? mmss(seg.len / seg.rate) : ''; $('#svPlayBar').style.width = '0%'; };
+  show();
   const stop = () => { au.pause(); box.classList.remove('playing'); $('#svPlay').setAttribute('aria-label', 'Play the song'); };
-  au.ontimeupdate = () => { const t = au.currentTime - from; $('#svPlayBar').style.width = `${Math.max(0, Math.min(100, (100 * t) / len))}%`; $('#svPlayTime').textContent = mmss(Math.max(0, len - t)); if (t >= len) { stop(); au.currentTime = from; } };
+  au.ontimeupdate = () => { const t = au.currentTime - seg.from; $('#svPlayBar').style.width = `${Math.max(0, Math.min(100, (100 * t) / seg.len))}%`; $('#svPlayTime').textContent = mmss(Math.max(0, (seg.len - t) / seg.rate)); if (t >= seg.len) { stop(); au.currentTime = seg.from; } };
   au.onended = stop;
+  const play = async (from0) => {
+    if (au.getAttribute('src') !== src) { au.src = src; await new Promise((r) => { au.onloadedmetadata = r; au.load(); setTimeout(r, 1500); }); }
+    au.playbackRate = seg.rate; au.preservesPitch = true; au.webkitPreservesPitch = true;
+    au.currentTime = from0 ?? (au.currentTime < seg.from || au.currentTime >= seg.from + seg.len ? seg.from : au.currentTime);
+    try { await au.play(); box.classList.add('playing'); $('#svPlay').setAttribute('aria-label', 'Pause'); } catch (_) { toast('Tap again to play.'); }
+  };
   $('#svPlay').onclick = async () => {
     if (!src) { realMode = false; useRealInListen = false; store.set('realMode', false); store.set('useReal', false); go('#/lesson/all/listen'); return; }
     if (!au.paused) { stop(); return; }
-    if (au.getAttribute('src') !== src) { au.src = src; await new Promise((r) => { au.onloadedmetadata = r; au.load(); setTimeout(r, 1500); }); }
-    if (au.currentTime < from || au.currentTime >= from + len) au.currentTime = from;
-    try { await au.play(); box.classList.add('playing'); $('#svPlay').setAttribute('aria-label', 'Pause'); } catch (_) { toast('Tap again to play.'); }
+    if (seg !== whole) { seg = whole; show(); await play(seg.from); return; }   // the big button is the whole part again
+    await play();
+  };
+  // SLOW_LINE: the chosen line at 60% with its pitch kept: the recording's own stretch when this version has the recording
+  // (the line's first note minus 0.3 s to the next line's first note, as the real player cuts it), else the app's oud
+  const sl = $('#svHearSlow'); if (!sl) return;
+  sl.onclick = async () => {
+    const L = svLine, line = typeof L === 'number' ? linesOf(pass.notes)[L - 1] : null; if (!line || !line.length) return;
+    if (src && mv === version) {
+      const last = line[line.length - 1], nxt = pass.notes[last.i + 1], a0 = s0 + line[0].t - 0.3, b0 = nxt ? s0 + nxt.t : s0 + pass.end + 0.1;
+      stop(); seg = { from: Math.max(0, a0), len: b0 - Math.max(0, a0), rate: 0.6, t: `Line ${L} · slower`, s: '60% speed, the same pitch' }; show();
+      await play(seg.from); return;
+    }
+    audioCtx().resume(); stopAll();
+    const ac = audioCtx(), t0 = ac.currentTime + 0.1, base = line[0].t;
+    line.filter((n) => !n.grace).forEach((n) => playNote(n.midi, t0 + (n.t - base) / 0.6, Math.min(1.6, Math.max(0.35, (n.dur || 0.5) / 0.6))));
+    toast(`Line ${L}, slower, played by the app.`, 2500);
   };
 }
 async function renderWatchEntry() {
@@ -2560,7 +2618,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-06.160';
+const BUILD = '2026-12-06.161';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

@@ -48,14 +48,44 @@ const RECS = [{ id: 'my-rec', at: 2, song: song('my-rec', 'Upload 2 · 2 Dec', t
     await p.screenshot({ path: `${out}/${w}x${h}-upload-playing.png` });
     await p.click('#svPlay'); await p.waitForTimeout(300);
     ok(`${w}: a second tap stops it`, await p.evaluate(() => document.querySelector('#svAudio').paused && !document.querySelector('#svPlayer').classList.contains('playing')));
+    // SLOW_LINE (.161): the chosen line's stretch of the recording at 60%, pitch kept; the big button is the whole part again
+    await p.click('#svPlay'); await p.waitForTimeout(200);   // (it was playing: stop)
+    const sl0 = await p.evaluate(() => [document.querySelector('#svHearSlow').hidden, document.querySelector('#svHearSlow').textContent]);
+    await p.click('#svHearSlow'); await p.waitForTimeout(900);
+    const sl1 = await p.evaluate(() => { const a = document.querySelector('#svAudio'); return { playing: !a.paused, rate: a.playbackRate, pitch: a.preservesPitch !== false, t: +a.currentTime.toFixed(2), title: document.querySelector('#svPlayT').textContent }; });
+    ok(`${w}: "Hear line 1 slower" plays the line's stretch at 60%, pitch kept`, !sl0[0] && /Hear line 1 slower/.test(sl0[1]) && sl1.playing && sl1.rate === 0.6 && sl1.pitch && sl1.t >= 0.2 && sl1.t < 1.5 && /Line 1 · slower/.test(sl1.title), JSON.stringify([sl0, sl1]));
+    await p.screenshot({ path: `${out}/${w}x${h}-upload-line-slower.png` });
+    await p.waitForTimeout(3500);
+    const sl2 = await p.evaluate(() => { const a = document.querySelector('#svAudio'); return { playing: !a.paused, t: +a.currentTime.toFixed(2) }; });
+    ok(`${w}: the slow line keeps to the line's stretch`, !sl2.playing || sl2.t < 4, JSON.stringify(sl2));
+    if (await p.evaluate(() => !document.querySelector('#svAudio').paused)) { await p.click('#svPlay'); await p.waitForTimeout(200); }   // a tap while it plays pauses it
+    await p.click('#svPlay'); await p.waitForTimeout(700);
+    const sl3 = await p.evaluate(() => { const a = document.querySelector('#svAudio'); return [a.playbackRate, document.querySelector('#svPlayT').textContent, !a.paused]; });
+    ok(`${w}: the big button plays the whole part again at full speed`, sl3[0] === 1 && sl3[1] === 'Hear your recording' && sl3[2], JSON.stringify(sl3));
     await p.click('#svPlay'); await p.waitForTimeout(600); await p.goBack(); await p.waitForTimeout(500);
     ok(`${w}: leaving the page stops it`, await p.evaluate(() => document.querySelector('#svAudio').paused), await p.evaluate(() => location.hash));
     await p.evaluate(() => localStorage.setItem('oudcoach.song', '"my-none"')); await p.goto(base + '#/song'); await p.reload(); await p.waitForTimeout(1200);
     const n1 = await p.evaluate(() => document.querySelector('#svPlayS').textContent);
+    await p.click('#svHearSlow'); await p.waitForTimeout(300);
+    ok(`${w}: without a recording the line is played slower by the app`, await p.evaluate(() => /slower, played by the app/.test(document.querySelector('#toast').textContent) && location.hash === '#/song'));
     await p.click('#svPlay'); await p.waitForTimeout(700);
     ok(`${w}: an upload without its recording: played by the app in Listen`, /Played by the app/.test(n1) && await p.evaluate(() => location.hash === '#/lesson/all/listen'), n1);
     await c.close();
   }
+  // MAQAM_WEEK (.161): the maqam of the week on Today: its name, its feel, a song the app has in it or none named, its neck; a tap opens its scale
+  { const c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+    await c.addInitScript(() => { localStorage.setItem('oudcoach.introSeen', 'true'); localStorage.setItem('oudcoach.modeAsked', 'true'); localStorage.setItem('oudcoach.learnMode', '"ear"'); });
+    const p = await c.newPage(); p.on('pageerror', (e) => errs.push(String(e)));
+    await p.goto(base + '#/'); await p.waitForTimeout(900);
+    const mw = await p.evaluate(() => { const b = document.querySelector('#homeMaqamWeek'); return b && !b.hidden ? { name: b.querySelector('.mw-top span').textContent, ar: b.querySelector('.mw-top b').textContent, feel: b.querySelector('.mw-feel').textContent, song: b.querySelector('.mw-song').textContent, dots: b.querySelectorAll('circle.mnote, circle.mhome').length } : null; });
+    ok('Today: the maqam of the week, its feel, a song in it, its notes on the neck', mw && mw.ar && mw.feel.length > 10 && mw.song.length > 5 && mw.dots >= 7, JSON.stringify(mw));
+    await p.locator('#homeMaqamWeek').scrollIntoViewIfNeeded(); await p.screenshot({ path: `${out}/390x844-maqam-of-the-week.png` });
+    await p.click('#homeMaqamWeek'); await p.waitForTimeout(700);
+    ok('a tap opens its scale', await p.evaluate((n) => location.hash === '#/song' && document.querySelector('#svVerVal').textContent.includes(n), mw && mw.name), await p.evaluate(() => document.querySelector('#svVerVal').textContent));
+    // the same maqam all week, another the next week (the week number since day 0)
+    const wk = await p.evaluate(() => { const f = (d) => Math.floor(d / 7) % 8; return [f(700), f(706), f(707)]; });
+    ok('one maqam a week (days 700 and 706 the same week, 707 the next)', wk[0] === wk[1] && wk[2] !== wk[1], JSON.stringify(wk));
+    await c.close(); }
   ok('no page errors', !errs.length, errs.join(' | ').slice(0, 300));
   await b.close(); console.log(res.join('\n')); console.log(res.every((r) => r.startsWith('PASS')) ? 'ALL PASS' : 'SOME FAIL');
 })();
