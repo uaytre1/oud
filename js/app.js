@@ -95,7 +95,7 @@ function fullPassNotes() {
   return buildPass(version.passes.find(p => p.id === pass.id)).notes;
 }
 const soundNotes = () => notesForSection(fullPassNotes(), lineNo);
-const lineLabel = (l = lineNo) => (joinedAfter(l) ? 'Join lines ' + joinedAfter(l) + '–' + (joinedAfter(l) + 1) : l === 'all' ? `Whole ${song.part.toLowerCase()}` : `Line ${l}`);
+const lineLabel = (l = lineNo) => (joinedAfter(l) ? 'Join lines ' + joinedAfter(l) + '–' + (joinedAfter(l) + 1) : l === 'all' ? (/^whole /i.test(song.part) ? song.part : `Whole ${song.part.toLowerCase()}`) : `Line ${l}`);   // an upload's part is "Whole recording" already (.147)
 
 // A heard pitch, named the way this song names it (so a right سي never shows as "سي♭").
 function heardName(m) {
@@ -850,9 +850,12 @@ function setStep(s) {
 $$('#steps button').forEach((b) => b.addEventListener('click', () => setStep(b.dataset.step)));
 
 function renderLesson() {
-  const songName = el('span', 'muted', '· <bdi class="ar"></bdi>');
-  songName.firstElementChild.textContent = song.title;
-  $('#lsTitle').replaceChildren(`${lineLabel()} `, songName);
+  // TITLE_FIX (.147, the owner's phone read "Whole whole recording · Uploa..."): an upload's whole recording is named by the
+  // song alone; a title with no Arabic in it uses the UI font, not the Arabic one
+  const arTitle = /[\u0600-\u06ff]/.test(song.title), solo = song.mine && lineNo === 'all';
+  const songName = el('span', solo ? '' : 'muted', `${solo ? '' : '· '}<bdi${arTitle ? ' class="ar"' : ''}></bdi>`);
+  songName.querySelector('bdi').textContent = song.title;
+  $('#lsTitle').replaceChildren(...(solo ? [songName] : [`${lineLabel()} `, songName]));
   const g = prog.get(lineNo);
   $$('#steps button').forEach((b) => {
     const s = b.dataset.step, ok = s === 'listen' ? g.heard : s === 'slow' ? g.slow : prog.done(lineNo);
@@ -1233,7 +1236,7 @@ async function lessonListen() {
   $('#lesson').classList.toggle('has-real', showReal);
   $('#big').hidden = false;   // keep the wood neck visible in sync under the video
   const rb = $('#realBtn');
-  const anchor = song.mine ? $('#lessonOptions') : $('#earBtn');
+  const anchor = $('#earBtn');   // FOOT_TWO (.147, the owner's phone: the upload's extra button squeezed the row): always in the ⋯ menu
   if (rb.nextElementSibling !== anchor) anchor.before(rb);
   if (version.media && !song.exercise) {
     rb.hidden = false;
@@ -2415,7 +2418,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-06.146';
+const BUILD = '2026-12-06.147';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

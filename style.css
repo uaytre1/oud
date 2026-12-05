@@ -1586,3 +1586,13 @@ input.switch:checked::after { background: var(--gold); }
   background: linear-gradient(150deg, #3a2614, #22160b 62%, #1c1209); border: 1px solid rgba(233, 207, 156, .35); color: var(--text); font: inherit; }
 .path-card .pc-k { color: var(--gold); font-weight: 700; font-size: 14px; } .path-card b { font-size: 20px; } .path-card small { color: var(--muted); font-size: 14.5px; }
 .path-card:active { transform: scale(.98); }
+
+/* ---- .147 FOOT_TWO: words in the foot row never break inside (the owner's phone showed "Con / tinu / e"); each button is at
+   least as wide as its longest word, the row wraps before a word does ---- */
+#lesson .lesson-foot .actions { flex-wrap: wrap; }
+#lesson .lesson-foot .actions .btn { overflow-wrap: normal; word-break: normal; hyphens: none; flex: 1 1 auto; min-width: min-content; }
+/* ---- .147 BUTTON_B (the owner: "change the button color to b instead of c"): cream with a lean to gold ---- */
+html .btn.primary { background: linear-gradient(180deg, #f3dcaa 0%, #e5c27f 100%); color: #2a1a0b; }
+html .btn.primary:active { background: linear-gradient(180deg, #ead096, #dab56f); }
+#practiceView .pt-daily .go, .qz-play { background: linear-gradient(180deg, #f3dcaa 0%, #e5c27f 100%); }
+.qz-play svg { fill: #2a1a0b; }

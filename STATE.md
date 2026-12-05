@@ -4,7 +4,9 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-06.146 (first builder, branch claude/redesign-v2, not pushed)
+## Current Build 2026-12-06.147 (first builder, branch claude/redesign-v2, not pushed)
+- **.147 from the owner's iPhone**: an uploaded song in Listen, stopped part way, no longer breaks Continue / From the start letter by letter (Hear detected notes is in the ⋯ menu; words never break, the row wraps); the title is the upload's name alone (no "Whole whole recording", not cut); the main button is swatch B. Tested with seeded uploads at 375x667, 390x844, 402x874, 430x932.
+## Build 2026-12-06.146 (live)
 - **.146 Tuner on one screen**: the Start button inside the gauge card, the six strings as wood tiles (6 5 4 / 3 2 1), no scrolling at 390x844 and 375x667, idle and while listening. Markup and style only (tuner.css TUNER_ONE); js/tuner.js unchanged. Not on his phone yet.
 ## Build 2026-12-06.145 (live)
 - **.145 Notes by ear**: his path's practice shown on Today (Keep going) and at the top of Practice. By ear: "Notes by ear · <maqam of the day>" on Call and response: the maqam named, the drone on the home note, ONE note first (the 8 notes), then two from the home note, three, the jins up and down (21 phrases). By notes: "Maqam notes" opens the maqam's scale in Slowly. Not heard on his phone yet.
