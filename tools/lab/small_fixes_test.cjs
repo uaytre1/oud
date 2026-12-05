@@ -77,17 +77,18 @@ let fails = 0; const check = (ok, what) => { console.log((ok ? 'PASS ' : 'FAIL '
   await page.evaluate((y) => scrollTo(0, y - 120), mineTop);
   await shot('2-my-songs-after-delete');
 
-  // (3) the whole-song row first on the song screen: an upload and a built-in song
+  // (3) the whole-song row: since SONG_ROOMY (owner 2026-12-06: "The whole intro, it shouldn't be the first thing on the
+  // top") right after the lines, once (an upload and a built-in song)
   await page.click('#homeSongs .mine-row .song-card'); await page.waitForTimeout(700);
   const whole = () => page.evaluate(() => { const w = document.querySelector('#songView .path-row.whole'), r = w && w.getBoundingClientRect();
     return w ? { under: w.previousElementSibling && w.previousElementSibling.id, top: Math.round(r.top), bottom: Math.round(r.bottom), n: document.querySelectorAll('#songView .path-row.whole').length } : null; });
   let first = await whole();
-  check(!!first && first.under === 'svContinue' && first.bottom <= 667 && first.n === 1, 'upload song: the whole-recording row right under the main button, on screen without scrolling ' + JSON.stringify(first));
-  await shot('3-upload-song-whole-row-on-top');
+  check(!!first && first.under === 'path' && first.n === 1, 'upload song: the whole-recording row right after the lines ' + JSON.stringify(first));
+  await shot('3-upload-song-whole-row-after-lines');
   await go('#/songs'); await page.click('#homeSongs > .song-card'); await page.waitForTimeout(700);
   first = await whole();
-  check(!!first && first.under === 'svContinue' && first.bottom <= 667 && first.n === 1, 'built-in song: the whole-song row right under the main button, on screen ' + JSON.stringify(first));
-  await shot('4-song-whole-row-on-top');
+  check(!!first && first.under === 'path' && first.n === 1, 'built-in song: the whole-song row right after the lines ' + JSON.stringify(first));
+  await shot('4-song-whole-row-after-lines');
 
   // (1) Home in one tap: on every non-tab screen beside Back, none on the tabs; from a lesson to Home
   const homes = await page.$$eval('.screen', (a) => a.map((s) => [s.id, s.classList.contains('tabbed'), !!s.querySelector('.bar .home-btn')]));

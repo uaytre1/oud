@@ -5,6 +5,8 @@ One page to follow the team. Agents update it after every step, and remove what 
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
 ## Tonight (2026-12-02)
+- **The song screen has room** (build .111, waiting for the lead): one big Practise button, the real player and learning
+  by ear as two big tiles, then the lines; the whole intro comes after the lines, not first on top.
 - **Bigger notes while you play** (build .110, waiting for the lead): in Slowly the row of notes at the bottom is about
   twice as big while the app listens, so you can read it with the oud in your hands.
 - **Knocking makes almost no notes now** (build .109, waiting for the lead): after a knock the open strings ring on; the app

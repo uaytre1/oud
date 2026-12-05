@@ -1001,3 +1001,27 @@ body.has-tabs .screen:not([hidden]) .actions { bottom: calc(76px + env(safe-area
 #lesson.practising .strip .chip .tw { font-size: 15px; }
 #lesson.practising .strip .chip.tremchip { min-width: 104px; }
 #lesson.practising .strip .chip.grace { transform: scale(.85); }
+
+/* ---- SONG_ROOMY (2026-12-06, the owner: "going into a song menu is too cramped ... Watch real player, learn it by ear,
+   everything is too cramped"; "The whole intro, it shouldn't be the first thing on the top"): one main button, the two
+   ways to learn as two roomy tiles side by side, more air between the parts, a "Lines" heading; the whole part, the
+   joins and the scale after the lines. ---- */
+#songView .sub { margin: 2px 0 14px; }
+#songView .song-continue { margin-bottom: 18px; min-height: 60px; font-size: 19px; }
+.sv-ways { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0 0 22px; }
+.sv-ways:has(> [hidden]) { grid-template-columns: 1fr; }
+.sv-ways .sv-tile { flex-direction: column; align-items: flex-start; gap: 10px; border: 1px solid var(--line); border-top: 1px solid var(--line);
+  border-radius: 18px; background: var(--card2); padding: 16px 14px; margin: 0; min-height: 132px; text-align: left; }
+.sv-ways .sv-tile .ico { width: 28px; height: 28px; }
+.sv-ways .sv-tile b { font-size: 17px; line-height: 1.25; }
+.sv-ways .sv-tile small { display: block; margin-top: 4px; font-size: 13.5px; line-height: 1.35; }
+.sv-ways .sv-tile > i { display: none; }
+#songView #verLabel { margin-top: 4px; }
+#songView #verChips { margin-bottom: 12px; }
+#songView #passSeg { margin-bottom: 6px; }
+.sv-lines-label { margin-top: 22px; }
+#songView #path .path-row { margin-bottom: 10px; }
+.sv-after { margin: 6px 0 18px; }
+.sv-after .join-lines summary { font-size: 16px; }
+#songView .sv-whole { margin: 6px 0 12px; }
+#songView .maqam-card { margin-top: 8px; margin-bottom: 18px; }

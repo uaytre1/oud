@@ -538,9 +538,10 @@ function renderSong() {
   all.innerHTML = `<span class="pr-num">∞</span><span class="pr-body"><b>${whole}${nxt === 'all' ? ' <em>next</em>' : ''}</b>` +
     `<span class="pr-notes plain">All ${lineCount()} lines in one go</span></span><span class="pr-stars">${prog.done('all') ? starStr(prog.stars('all')) : '›'}</span>`;
   all.addEventListener('click', () => go('#/lesson/all'));
-  // at the top, under the main button (owner 2026-12-02: "make the play all ... at the top instead of the bottom,
-  // because I need to scroll down")
-  $('#svWhole')?.remove(); all.id = 'svWhole'; all.classList.add('sv-whole'); start.after(all);
+  // SONG_ROOMY (owner 2026-12-06: "The whole intro, it shouldn't be the first thing on the top"; before, 2026-12-02, it
+  // went up under the main button so he need not scroll): right after the lines, first of what comes once they are
+  // learnt; the main button itself becomes "Play the whole ..." when every line is done
+  $('#svWhole')?.remove(); all.id = 'svWhole'; all.classList.add('sv-whole'); $('#path').after(all);
   const joins = $('#joinLines'), pairs = $('#joinPair');
   joins.hidden = song.exercise || lineCount() < 2;
   if (!joins.hidden) {
@@ -2104,7 +2105,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-06.110';
+const BUILD = '2026-12-06.111';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

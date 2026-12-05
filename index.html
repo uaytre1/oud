@@ -178,20 +178,28 @@
     <button class="icon-btn" data-gear type="button" aria-label="Settings">⚙︎</button></header>
   <div class="wrap">
     <p class="sub" id="svSub"></p>
+    <!-- SONG_ROOMY (2026-12-06, the owner: "going into a song menu is too cramped ... Watch real player, learn it by ear,
+         everything is too cramped"; "The whole intro, it shouldn't be the first thing on the top"): one main button, the
+         two ways to learn side by side, then the version, then the lines; the whole part, joins and the scale after the lines -->
     <button class="btn primary wide song-continue" id="svContinue" type="button" hidden></button>
-    <div class="maqam-card" id="maqamCard"></div>
-    <button class="row-btn ec-entry" id="svWatch" type="button" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><polygon points="10,9 16,12 10,15" fill="currentColor" stroke="none"/></svg><span><b>Watch real player</b><small id="svWatchSub">Live notes &amp; fingers on top in exact time</small></span><i>›</i></button>
-    <button class="row-btn ec-entry" id="svEcho" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 8-8M7.5 12a4.5 4.5 0 0 1 4.5-4.5"/><path d="M20 12a8 8 0 0 1-8 8M16.5 12a4.5 4.5 0 0 1-4.5 4.5"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/></svg><span><b>Learn it by ear</b><small>Call and response: hear a phrase, play it back</small></span><i>›</i></button>
+    <div class="sv-ways">
+    <button class="row-btn ec-entry sv-tile" id="svWatch" type="button" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><polygon points="10,9 16,12 10,15" fill="currentColor" stroke="none"/></svg><span><b>Watch the real player</b><small id="svWatchSub">Live notes &amp; fingers on top in exact time</small></span><i>›</i></button>
+    <button class="row-btn ec-entry sv-tile" id="svEcho" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 8-8M7.5 12a4.5 4.5 0 0 1 4.5-4.5"/><path d="M20 12a8 8 0 0 1-8 8M16.5 12a4.5 4.5 0 0 1-4.5 4.5"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/></svg><span><b>Learn it by ear</b><small>Hear a phrase, play it back</small></span><i>›</i></button>
+    </div>
     <div class="label" id="verLabel">Version</div>
     <div class="vchips" id="verChips"></div>
     <p class="v-about" id="verAbout" hidden></p>
     <div class="seg full" id="passSeg"></div>
+    <div class="label sv-lines-label">Lines</div>
+    <div id="path"></div>
+    <div class="sv-after">
     <details id="joinLines" class="set-box join-lines" hidden>
-      <summary>Join These Lines</summary>
+      <summary>Join two lines</summary>
       <label>Choose two lines <select id="joinPair"></select></label>
       <button id="joinGo" class="btn second" type="button">Practise the join</button>
     </details>
-    <div id="path"></div>
+    </div>
+    <div class="maqam-card" id="maqamCard"></div>
     <button class="btn second wide" id="svAgain" type="button" hidden>Read again with the newest app</button>
     <button class="btn ghost wide up-remove" id="svRemove" type="button" hidden>Remove this song</button>
   </div>

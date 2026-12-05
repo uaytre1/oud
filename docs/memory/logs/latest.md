@@ -7,6 +7,19 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-06 [claude] Build 2026-12-06.111 (candidate): SONG_ROOMY, the song menu not cramped (design, oud-dv6)
+- The owner: "going into a song menu is too cramped, you know? Watch real player, learn it by ear, everything is too
+  cramped"; "The whole intro, it shouldn't be the first thing on the top".
+- index.html (#songView only: order) + style.css (SONG_ROOMY block) + js/app.js SONG: the path (one line: the whole-part row
+  goes after #path, not after the main button). New order: Practise line N; two tiles (Watch the real player | Learn it by
+  ear); Version and First / Second time; "Lines" and the lines; the whole part, Join two lines, the maqam card. More room
+  between parts, the main button 60 px. Reverses the 2026-12-02 placement of the whole row (his newer word wins); the main
+  button itself still becomes "Play the whole ..." once every line is done.
+- tools/lab/small_fixes_test.cjs: its check (3) now expects the whole row right after the lines.
+- Screenshots 390x844 and 375x667: Support/State/review/2026-12-06-design/before/, after-song/ (Hob Min Tihib), before-hob-eih/,
+  after-song-hob-eih/ (song-top, song-full).
+- Tested: small_fixes_test ALL PASS, guided_offline_test, practice loop, offline update, check_docs. coach_test stops at
+  the drone button on live .109 too (not this change). Not on his phone.
 ## 2026-12-06 [claude] Build 2026-12-06.110 (candidate): STRIP_BIG, the notes strip readable while playing (design, oud-1am)
 - The owner: "While playing, the notes down are very small, it's hard to see while playing."
 - style.css (a block at the end, STRIP_BIG): while a lesson plays (#lesson.practising), the strip's chips about twice the

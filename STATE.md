@@ -4,7 +4,11 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-06.110 (a CANDIDATE on top of live .109: committed, not pushed)
+## Current Build 2026-12-06.111 (a CANDIDATE on top of .110: committed, not pushed)
+- **.111 (the song menu is roomy, SONG_ROOMY)**: one main button; "Watch the real player" and "Learn it by ear" as two
+  tiles side by side; the version; a "Lines" heading and the lines; the whole part ("Whole intro"), the joins and the
+  scale after the lines (the whole part is no longer first on top). Look only.
+## Build 2026-12-06.110 (live)
 - **.110 (the notes along the bottom are big while playing, STRIP_BIG)**: in Slowly the line's notes are about twice the size
   while it listens (name 40 px, string and finger 15 px): readable from a phone on a stand. Look only; nothing a lesson
   asks or hears changes.
