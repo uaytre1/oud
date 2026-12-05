@@ -209,7 +209,9 @@ $$('[data-back]').forEach((b) => b.addEventListener('click', () => {
 // Home in one tap (owner 2026-12-02: "when I go into a song and keep going, I need to press the back button [many
 // times]. A single button that gets me to home"): beside Back on every screen that is not a tab's first screen.
 const HOME_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-6 8 6v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg>';
+// TWO_BUTTONS (the owner, 2026-12-06 evening: "There should be only 2 buttons up"): no Home where the bar already has its gear
 $$('.screen:not(.tabbed) .bar [data-back]').forEach((b) => {
+  if (b.closest('.bar').querySelector('[data-gear]')) return;
   const h = el('button', 'icon-btn home-btn', HOME_ICON); h.type = 'button'; h.setAttribute('aria-label', 'Home');
   h.addEventListener('click', () => go('#/'));
   b.after(h);
@@ -226,8 +228,9 @@ function openNoteEdit() {
   openEditor({ songId: song.id, verId: version.id, raw, line: typeof lineNo === 'number' ? lineNo : null,
     title: typeof lineNo === 'number' ? `Line ${lineNo}` : 'All lines', onDone: () => { setPass(pass.id); route(); } });
 }
-{ const gear = $('#lesson .bar [data-gear]');
-  if (gear) { const b = el('button', 'icon-btn', '✎'); b.type = 'button'; b.id = 'editNotesBtn'; b.setAttribute('aria-label', 'Edit notes'); b.addEventListener('click', openNoteEdit); gear.before(b); } }
+// TWO_BUTTONS: the ✎ moves from the lesson bar into the ⋯ menu (same id, same openNoteEdit)
+{ const row = $('#lessonOptions .lp-row');
+  if (row) { const b = el('button', 'loop-btn', '✎ Edit notes'); b.type = 'button'; b.id = 'editNotesBtn'; b.setAttribute('aria-label', 'Edit notes'); b.addEventListener('click', () => { $('#lessonOptions').open = false; openNoteEdit(); }); row.append(b); } }
 debug.openNoteEdit = openNoteEdit;
 
 // first-day card: how strings and fingers are numbered, tune first
@@ -2387,7 +2390,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-06.142';
+const BUILD = '2026-12-06.143';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

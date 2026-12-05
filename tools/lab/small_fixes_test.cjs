@@ -92,15 +92,14 @@ let fails = 0; const check = (ok, what) => { console.log((ok ? 'PASS ' : 'FAIL '
 
   // (1) Home in one tap: on every non-tab screen beside Back, none on the tabs; from a lesson to Home
   const homes = await page.$$eval('.screen', (a) => a.map((s) => [s.id, s.classList.contains('tabbed'), !!s.querySelector('.bar .home-btn')]));
-  check(homes.every(([, tab, h]) => (tab ? !h : true)) && homes.filter(([, tab, h]) => !tab && h).length >= 12, 'Home beside Back on every deeper screen, none on tab screens: ' + homes.filter(([, , h]) => h).map(([id]) => id).join(' '));
+  // TWO_BUTTONS (the owner, 2026-12-06 evening: "only 2 buttons up"): no Home where the bar has its gear (the lesson, the song page)
+  check(homes.every(([, tab, h]) => (tab ? !h : true)) && homes.filter(([, tab, h]) => !tab && h).length >= 10, 'Home beside Back on the deeper screens without a gear, none on tab screens: ' + homes.filter(([, , h]) => h).map(([id]) => id).join(' '));
+  const bars = await page.$$eval('#lesson .bar button, #songView .bar button', (a) => a.length);
+  check(bars === 4, 'the lesson and the song page: two buttons each in the bar (back, settings): ' + bars);
   await page.click('#path .path-row'); await page.waitForTimeout(700);
   const lh = await page.evaluate(() => location.hash);
   await shot('5-lesson-home-button');
-  const hb = await page.$('#lesson .home-btn'); const box = hb && await hb.boundingBox();
-  check(!!box && box.width >= 44 && box.height >= 44, 'Home on the lesson screen, 44 px ' + JSON.stringify(box));
-  await hb.click(); await page.waitForTimeout(700);
-  const hh = await page.evaluate(() => [location.hash, !document.querySelector('#home').hidden]);
-  check((hh[0] === '#/' || hh[0] === '') && hh[1], `from ${lh} one tap on Home shows Home (${hh[0]})`);
+  check(!(await page.$('#lesson .bar .home-btn')) && !!(await page.$('#lessonOptions #editNotesBtn')), `the lesson (${lh}): no Home or ✎ in the bar; Edit notes in the ⋯ menu`);
   for (const [h, n] of [['#/upload', '6-upload-home-button'], ['#/settings', '7-settings-home-button']]) { await go(h); await shot(n); }
   check(errors.length === 0, 'no page errors ' + JSON.stringify(errors.slice(0, 3)));
   await browser.close(); server.close();

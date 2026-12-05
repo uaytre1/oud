@@ -7,6 +7,15 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-06 [claude] Build 2026-12-06.143 (candidate): two buttons in the top bar (TWO_BUTTONS)
+- The owner (lead/OWNER-TWO-PATHS.md, evening): "in the upper bar there is home, back, the pencil thing, and the settings. You
+  need to remove the pencil and the home. There should be only 2 buttons up".
+- js/app.js: no Home where the bar has its gear (the lesson, the song page); the ✎ (NOTE_EDIT's #editNotesBtn) moves into
+  #lessonOptions .lp-row as "✎ Edit notes" (same id, openNoteEdit). tools/lab/small_fixes_test.cjs updated (two buttons
+  in those bars; Edit notes in the menu; Home still beside Back on the other deeper screens).
+- Screenshots: Support/State/review/2026-12-06-two-buttons/before/ (.142) and after/ (lesson, the ⋯ menu open).
+- Tested: small_fixes, learn_mode_test, practice loop, guided offline, again, tap_everything on the lesson and song page,
+  offline update, check_docs. Not on his phone.
 ## 2026-12-06 [claude] Build 2026-12-06.142 (candidate): TWO PATHS 5, the maqam ear quiz and the learned rule (MAQAM_QUIZ)
 - The lead's design (lead/TWO-PATHS-DESIGN.md, 2c and the learned rule). Changed from it (why in marks.md): two choices at
   first, three only after two maqams are learned, so a beginner is never guessing among many; the "is this note in the
