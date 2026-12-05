@@ -165,7 +165,7 @@ export function createCoach(d) {
       this.reset(); this.draw(one ? `From maqam ${song.maqam}. It plays one note over the home note; play it back. Then two, then three.` : 'Tap Start, listen, then play it back by ear.', '');
       this.controls();
     },
-    reset() { this.j = 0; this.marks = []; this.played = []; this.lastNear = []; this.tries = 0; this.reveal = false; },
+    reset() { this.j = 0; this.marks = []; this.played = []; this.lastNear = []; this.tries = 0; this.reveal = false; const h = $('#ecHint'); if (h) { h.hidden = true; h.textContent = ''; } },
     P() { return this.phrases[this.k] || []; },
     draw(msg, cls) {
       const P = this.P();
@@ -280,9 +280,35 @@ export function createCoach(d) {
       else if (this.shape() >= 0.7 && this.played.length >= 2) msg = 'You’ve got the shape. Now the exact notes.';
       else if (ok >= Math.ceil(P.length / 2)) msg = `${ok} of ${P.length}. Almost there.`;
       else { msg = 'Listen again.'; cls = ''; }
-      if (this.tries >= 3 && !this.reveal) { this.reveal = true; msg += ' Here are the notes.'; }
+      // STEP_HINTS (the two-paths design: "hints in steps: up or down, how far, the string, then the note"; marks.md: the
+      // answer last, so the ear does the work): after each miss one more hint about the first note not yet right; the
+      // notes themselves (names and the neck) after the fourth try
+      this.hint(m);
+      if (this.tries >= 4 && !this.reveal) { this.reveal = true; msg += ' Here are the notes.'; }
       this.state = 'call'; this.draw(msg, cls);
       this.later(() => this.call(), 2200);
+    },
+    hint(m) {
+      const P = this.P(), i = m.findIndex((x) => x !== 'ok'), box = $('#ecHint'); if (!box || i < 0) return;
+      const want = P[i], { song } = ctx();
+      const home = song.singleNotes && this.phrases[0] && this.phrases[0][0];
+      const ref = i > 0 ? P[i - 1] : home && home !== want ? home : null;
+      const which = P.length > 1 ? `The ${ordinal(i + 1)} note` : 'The note';
+      if (!ref && song.singleNotes && home === want) { box.textContent = 'Hint: it is the home note itself, the drone’s note.'; box.hidden = false; return; }
+      const parts = [];
+      if (ref) {
+        const d = want.midi - ref.midi, a = Math.abs(d), from = i > 0 ? 'the note before it' : 'the home note';
+        const far = a <= 0.6 ? null : a <= 1.6 ? 'a small step' : a <= 2.6 ? 'one step' : a <= 4.6 ? 'two steps' : 'a big jump';
+        if (!far) parts.push(`the same as ${from}`);
+        else parts.push(this.tries >= 2 ? `${far} ${d > 0 ? 'above' : 'below'} ${from}` : `${d > 0 ? 'higher' : 'lower'} than ${from}`);
+      } else {
+        const q = this.played[i] ?? this.played[this.played.length - 1];
+        if (q != null) parts.push(`${want.midi > q ? 'higher' : 'lower'} than what you played`);
+      }
+      if (this.tries >= 3 && want.string) parts.push(`on string ${want.string}${want.finger === 0 ? ', open' : ''}`);
+      if (!parts.length) return;
+      box.textContent = `Hint: ${which.toLowerCase()} is ${parts.join(', ')}.`;
+      box.hidden = false;
     },
     closeDir(i) { const P = this.P(); const q = this.lastNear && this.lastNear[i]; return q == null ? 'off' : q < P[i].midi ? 'higher' : 'lower'; },
     next() {

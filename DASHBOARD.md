@@ -5,6 +5,7 @@ One page to follow the team. Agents update it after every step, and remove what 
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
 ## Tonight (2026-12-02)
+- .152 hints in steps in Notes by ear; no toast over Today after the welcome (first builder, not pushed)
 - .151 the song page (player on top, line chips, the chosen line's card) and Today (Your practice up top) the iPhone way (first builder, not pushed)
 - .147 the owner's phone: upload foot row and title fixed, main button B (first builder, not pushed)
 - .146 the tuner on one screen (button in the card, strings as six tiles) (first builder, not pushed)

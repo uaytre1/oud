@@ -1645,3 +1645,7 @@ html .btn.primary:active { background: linear-gradient(180deg, #ead096, #dab56f)
 #home .home-path li.done > span b { color: var(--muted); }
 #home .home-prac { margin-bottom: 6px; }
 #home .home-prac .home-row { background: var(--card); border: 1px solid rgba(233, 207, 156, .28); border-radius: 20px; }
+
+/* ---- STEP_HINTS: one more hint after each miss, under the message ---- */
+.ec-hint { margin: 6px auto 0; max-width: 34ch; text-align: center; color: var(--gold); font-size: 16px; font-weight: 600; line-height: 1.35; }
+.ec-hint[hidden] { display: none; }

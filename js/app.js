@@ -350,7 +350,9 @@ $('#practicePathCard').addEventListener('click', openPathPractice);
 // LEARN_MODE: picking a way to learn (Today's card and Settings); today's plan is made again for it
 function setLearnMode(m) {
   store.set('learnMode', m); store.set('guidedLesson', null);
-  toast(m === 'ear' ? 'By ear: hear it, then find it on your oud.' : 'By notes: each note with its string and finger.');
+  // .152 (the lead saw it over the Your practice card): no toast when the choice is made in the welcome (the choice is
+  // marked there, and the sheet closes onto Today); Settings still says it
+  if ($('#intro').hidden) toast(m === 'ear' ? 'By ear: hear it, then find it on your oud.' : 'By notes: each note with its string and finger.');
   document.querySelectorAll('#lmChoose .lm-opt').forEach((b) => b.classList.toggle('on', b.dataset.m === m));
   if (!$('#home').hidden) renderHome();
   if (!$('#settingsView').hidden) renderSettings();
@@ -2451,7 +2453,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-06.151';
+const BUILD = '2026-12-06.152';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
