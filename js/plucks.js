@@ -170,6 +170,22 @@ const TREM_SMOOTH = true, CUT_TREM = 0.060, TREM_FAST = 0.3;
 // last sound of the other direction DAMP_DB over the DAMP_T before it, which then rings on under the new stroke. Plain
 // notes are untouched. The Ear's rating of 21.5-27 s against the recording 46.6 -> 51.8; the swing 3.7 -> 6.0 dB (12 dB: closer to the real treble than 20).
 const TREM_DAMP = true, DAMP_DB = 12, DAMP_T = 0.010;
+// FLOW_LEVEL (2026-12-05, the owner on the Arabic-text video's tremolo: "its bad"): the strokes of a 'flow' span carry their
+// loudness relative to the passage's FIRST stroke, and were scaled by its first written note's gain: on that video the
+// passage played 8-11 dB under its own written notes (rendered as Listen plays, the recording's level against the render's,
+// 23-26 s; 1-4 dB elsewhere). Now the strokes are, on average (power mean), as loud as the passage's own written notes,
+// each keeping its measured step. The Ear's rating of the clip (as Listen plays, at the recording's pitch) 64.3 -> 68.2.
+const FLOW_LEVEL = true;
+// OCT_DOUBLE (2026-12-05, the owner: "it got confused at second 2 thinking its diffrent notes he just plucked hard"): a
+// heard-only note ('g', n.grace) within 50 ms of a main note of the same pitch class is the same stroke heard an octave or
+// two away (the Arabic video at 13.39 s: re, and reLL played by the low synthetic voice); it is not played. The notes and
+// what is shown and practised are unchanged. Rated as Listen plays: 12.5-14 s 35.7 -> 51.5.
+const OCT_DOUBLE = true;
+function dropDoubles(notes) {
+  if (!OCT_DOUBLE) return notes;
+  const pc = (m) => (((Math.round(m * 2) / 2) % 12) + 12) % 12, main = notes.filter((n) => !n.grace);
+  return notes.filter((n) => !(n.grace && main.some((m) => Math.abs(m.t - n.t) <= 0.05 && pc(m.midi) === pc(n.midi))));
+}
 const STD_RING = true, ALT_GAP = 0.18, DIP_TO = 10 ** (-9 / 20), DIP_IN = 0.015, LOW_RING = 4, CUT_T = 0.015;
 // TREM_PLAY with EAR_TREM (2026-12-03, the owner: "maybe a system for tremolos ... it just needs to be in smoothly, really
 // smoothly and better"; "it should also be generous about trying them. It should try to sound accurate too"): a tremolo
@@ -199,7 +215,8 @@ export function tremoloNotes(notes, spans) {
       const pc = (m) => (((Math.round(m * 2) / 2) % 12) + 12) % 12, pcs = new Set(sp.midis.map(pc));
       const inF = (n) => n.t >= sp.t0 - 0.03 && n.t <= sp.t1 + 0.03 && pcs.has(pc(n.midi)), mineF = out.filter(inF);
       if (!mineF.length) continue;
-      const g0 = mineF[0].gain ?? 0.9;
+      const pm = (v) => Math.sqrt(v.reduce((u, x) => u + x * x, 0) / Math.max(1, v.length));   // FLOW_LEVEL
+      const g0 = !FLOW_LEVEL ? mineF[0].gain ?? 0.9 : w.gains && sp.gains && sp.gains.length ? pm(mineF.map((n) => n.gain ?? 0.9)) / Math.max(1e-3, pm(sp.gains)) : pm(mineF.map((n) => n.gain ?? 0.9));
       out = out.filter((n) => !inF(n));
       sp.times.forEach((t, i) => { const m = sp.midis[i], tpl = mineF.find((n) => Math.abs(n.midi - m) < 0.3) || mineF[0];
         out.push({ ...tpl, t, midi: m, string: sp.strings && sp.strings[i] != null ? sp.strings[i] : tpl.string, dur: 1 / (sp.rate || 12), gain: w.gains && sp.gains && sp.gains[i] != null ? g0 * sp.gains[i] : g0, trem: true }); });
@@ -340,7 +357,7 @@ function voice(ctx, dest, o, when) {
 // play notes ({t, dur, midi, string}) from the time t0 of the audio clock; base = the time of the first note
 export function playPlucks(notes, t0, base, speed = 1, spans = null) {
   const ac = live();
-  notes = tremoloNotes(notes, spans);
+  notes = tremoloNotes(dropDoubles(notes), spans);
   for (const o of plan(notes, speed, base)) {
     const s = o.synth ? liveOud(o.n.midi, t0 + o.t, STD_RING ? LOW_RING : o.n.dur / speed, o.n.gain ?? 0.9) : voice(ac, liveIn, o, t0 + o.t);
     active.add(s); s.onended = () => active.delete(s);
@@ -352,7 +369,7 @@ export function stopPlucks() { for (const s of active) { try { s.stop(); } catch
 // out the output stage (tools/lab/oud/plucks_match.cjs compares the browser with Python sample by sample)
 export async function renderPlucks(notes, speed = 1, { dry = false, limit = true, spans = null, sr: rate = null } = {}) {   // sr: render at this rate (the page's ear: 22050)
   await loadPlucks();
-  notes = tremoloNotes(notes, spans);
+  notes = tremoloNotes(dropDoubles(notes), spans);
   const sr = rate || audioCtx().sampleRate, base = notes[0].t, P = (dry ? planDry : plan)(notes, speed, base);
   const len = (notes[notes.length - 1].t - base) / speed + 4;
   const oc = new OfflineAudioContext(1, Math.ceil(len * sr), sr);
@@ -365,4 +382,4 @@ export async function renderPlucks(notes, speed = 1, { dry = false, limit = true
   return oc.startRendering();
 }
 // the player's switches and knobs, for the upload's log (js/my-songs.js)
-export const SWITCHES = { QUICK, QUICK_GAIN, QUICK_SKIP, QUICK_IN, DIP, DIP_T, UNDER_T, MOVE_DRY, EARLY_DRY, PAIR_AGAIN, HIT_T, MOVE_T, EARLY, TAKE_BY_TIME, STD_RING, ALT_GAP, DIP_TO, DIP_IN, LOW_RING, CUT_T, TREM_PLAY, SOUND_C2, TREM_SMOOTH, TREM_DAMP, DAMP_DB, DAMP_T };
+export const SWITCHES = { QUICK, QUICK_GAIN, QUICK_SKIP, QUICK_IN, DIP, DIP_T, UNDER_T, MOVE_DRY, EARLY_DRY, PAIR_AGAIN, HIT_T, MOVE_T, EARLY, TAKE_BY_TIME, STD_RING, ALT_GAP, DIP_TO, DIP_IN, LOW_RING, CUT_T, TREM_PLAY, SOUND_C2, TREM_SMOOTH, TREM_DAMP, DAMP_DB, DAMP_T, FLOW_LEVEL, OCT_DOUBLE };

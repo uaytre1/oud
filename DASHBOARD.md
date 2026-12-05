@@ -5,6 +5,8 @@ One page to follow the team. Agents update it after every step, and remove what 
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
 ## Tonight (2026-12-02)
+- **The fast part is as loud as the rest, and a hard pluck is one note** (build .90, waiting for the lead): the tremolo
+  strokes were far too soft, and a hard pluck was also played two octaves lower. Not heard by you yet.
 - **A soft pluck right after a louder one is named more often** (build .89, waiting for the lead): the app now also
   checks quieter strokes (up to 10 dB under the music) with the note-naming comb. One more test note of 20 found; the
   three checked recordings unchanged; no extra notes on noise. Not heard by you yet.

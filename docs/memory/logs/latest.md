@@ -7,6 +7,35 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-05 [claude] Build 2026-12-06.90 (candidate): FLOW_LEVEL and OCT_DOUBLE (wish A1)
+- The owner on the Arabic-text video 11-27 s: "a perfect sample", "the very slight tremolo ... you aren't doing smoothly",
+  "it got confused at second 2 thinking its diffrent notes he just plucked hard".
+- Measured by The Ear's `rate()` against the recording: the listening pairs were NOT what the app plays. Listen plays every
+  written note (heard-only too) at its own level (js/app.js fullPassNotes); the pairs had the main notes at one level (.88's
+  clip: 48.1 against 56.0 as Listen plays). And the app plays at standard pitch while this video is 1.8 half steps lower
+  (its reading's offset): rendered at the video's own pitch, as Listen plays, 64.3 (melody part 46 -> 63).
+- In that render two places stayed far off: the tremolo passage (the 'flow' strokes 8-11 dB under the passage's written
+  notes: their loudness was relative to the first stroke and scaled by the first note's -4 dB) and the hard pluck at 13.4 s
+  (a heard-only reLL two octaves under the main re, played by the low synthetic voice).
+- `js/plucks.js` FLOW_LEVEL: a flow span's strokes, on average (power mean), as loud as the passage's own written notes, each
+  keeping its measured step. OCT_DOUBLE (`dropDoubles`, before every play and render): a heard-only note within 50 ms of a
+  main note of its pitch class is not played. Notes, the display and practice are unchanged; The Ear's renders carry no
+  heard-only flag.
+- Checked (rated as Listen plays, at each recording's pitch): Arabic 11-27 s 64.3 -> 69.3 (12.5-14 s 35.7 -> 51.5, 23-24.5 s
+  14.5 -> 30.2, 26-27 s 56.8 -> 71.7); Player 1 70.9 -> 70.6, his take 75.3 -> 74.9. OCT_DOUBLE alone: 65.6. With FLOW_LEVEL
+  The Ear's tremolo pass no longer keeps the Arabic flow span (43.0 against 42.9 as written, under its 2.0): the passage
+  plays as written; forcing the strokes rates the same (69.6). Practice, offline update, tremolo display, check_docs PASS.
+- The lead's ruling on that form: not pushed, because the passage lost its strokes (the pause he named first came back).
+  `js/ear.js` EAR_LISTEN: The Ear's tremolo pass (earTrem and its whole-clip guard; The Ear Pass of adds and renames is
+  unchanged) renders what Listen plays: each note at its level as js/library.js plays it, heard-only notes marked (so
+  OCT_DOUBLE acts), at the recording's own pitch (midi + offset), rated with no chroma roll. Arabic: The Ear keeps the flow
+  span (33.1 against 29.8 as written) and also the re span at 54.2 s; flow cover on the played list: pauses 0, the passage
+  x1.17 (as .87); as Listen plays 69.6 (21.5-27 s 55.2). Player 1 70.6 -> 70.3 (it now plays la 26.7 s by 'times', no
+  longer sol 10.2 / 29.0 s), his take 74.9 -> 75.1 (no span played: the la 7.04 figure he heard as bad plays as written).
+- Not tested: anyone's ear; a phone; other uploads; The Ear Pass of adds and renames still renders at one strength and
+  standard pitch (not changed here).
+- Next: the passage 23-26 s is still the weakest part (26-47 against 51-83 elsewhere).
+
 ## 2026-12-05 [claude] Build 2026-12-06.89 (candidate): SOFT_FINDER, more soft plucks after a louder one reach the comb (wish A2)
 - The owner: "we need to fix soft plucks, and name them". Measured first (tools/lab/proof/sf_diag.py on the 20 shadow plants
   live misses): reading more stroke attacks alone gives nothing; the comb names some right but MISS2's loudness gate (5 dB

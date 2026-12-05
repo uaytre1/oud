@@ -35,6 +35,14 @@ export const TREM_OWN = true, TREM_STRICT = true;
 // its best way beats as written by PERSPAN_GAIN on its own window; the whole clip is only a guard: while it falls more than
 // PERSPAN_GUARD below as written, the span that gained least goes back to as written.
 export const TREM_PERSPAN = true, PERSPAN_GAIN = 2.0, PERSPAN_GUARD = 1.0;
+// EAR_LISTEN (2026-12-05, the owner on the Arabic-text video: "it sounds wrong"; the lead's ruling on .90): The Ear's
+// TREMOLO pass rated each way on a render unlike what Listen plays (every note at one strength, at standard pitch, its
+// chroma rolled by the rounded tuning): on that video it judged the tremolo's strokes, once as loud as their notes
+// (js/plucks.js FLOW_LEVEL), 0.1 under the written notes and dropped them, though as Listen plays they rate the same and
+// leave no pause. Now earTrem and its whole-clip guard render what Listen plays: each note at its level (js/library.js
+// buildPass's gains), heard-only notes marked (js/plucks.js OCT_DOUBLE acts), at the recording's own pitch (midi +
+// offset), rated with no roll. The Ear Pass of adds and renames is unchanged.
+export const EAR_LISTEN = true;
 // OCT_JUDGE (2026-12-04, the second builder's melody octave judge: a bass struck under the tune looks like a low tune
 // note, and the melody around it tells them apart): an OCTAVE rename (from and to 12 half steps apart) skips The Ear and
 // is made only when the main notes just before and just after (not 'g', more than 30 ms from it) sit closer to the new
@@ -328,11 +336,20 @@ export async function earTrem(r, y, NOTES, render, onStep = () => {}) {
 async function earTrem0(r, y, NOTES, render, onStep) {
   const S = r.tremolo || []; let changed = 0;
   if (!S.length) return 0;
-  const rows = r.notes.map((n) => ({ t: r.start + n[0], key: n[1] }));
-  const objs = (list) => list.map((q, i) => ({ t: q.t, dur: Math.max(0.05, (i + 1 < list.length ? list[i + 1].t : q.t + 0.5) - q.t), midi: NOTES[q.key].midi + lift(r), string: NOTES[q.key].string, gain: 0.9 }));
-  const abs = (sp, way) => ({ ...sp, way, t0: sp.t0 + r.start, t1: sp.t1 + r.start, midi: sp.midi + lift(r),
+  const rows = r.notes.map((n) => ({ t: r.start + n[0], key: n[1], grace: n[3] === 'g' }));
+  // EAR_LISTEN: each note's gain as js/library.js buildPass plays it (its level held in -12..+8 dB, the whole set scaled to a
+  // power mean of 0.9), the recording's own pitch, rated with no chroma roll
+  const up = EAR_LISTEN ? r.offset || 0 : lift(r), rOff = EAR_LISTEN ? 0 : r.offset;
+  let gainOf = () => 0.9;
+  if (EAR_LISTEN && r.levels && r.levels.length === r.notes.length) {
+    const g = r.levels.map((v) => 0.9 * 10 ** (Math.max(-12, Math.min(8, v ?? 0)) / 20)), k = 0.9 / Math.sqrt(g.reduce((u, x) => u + x * x, 0) / (g.length || 1));
+    gainOf = (i) => g[i] * k;
+  }
+  rows.forEach((q, i) => { q.gain = gainOf(i); });
+  const objs = (list) => list.map((q, i) => ({ t: q.t, dur: Math.max(0.05, (i + 1 < list.length ? list[i + 1].t : q.t + 0.5) - q.t), midi: NOTES[q.key].midi + up, string: NOTES[q.key].string, gain: EAR_LISTEN ? q.gain : 0.9, ...(EAR_LISTEN && q.grace ? { grace: true } : {}) }));
+  const abs = (sp, way) => ({ ...sp, way, t0: sp.t0 + r.start, t1: sp.t1 + r.start, midi: sp.midi + up,
     start: sp.start != null ? sp.start + r.start : undefined, times: sp.times ? sp.times.map((t) => t + r.start) : undefined,
-    midis: sp.midis ? sp.midis.map((m) => m + lift(r)) : undefined });
+    midis: sp.midis ? sp.midis.map((m) => m + up) : undefined });
   // TREM_OWN (2026-12-03, the owner's recipe; js/plucks.js mode 'own'): each stroke at its own time, tremolo style, at the
   // recording's loudness: the DEFAULT way of every span, in place of "as written"; the 8 other ways (and 'own' at one
   // strength) replace it only when The Ear rates them higher. Every way's rating is kept on the span (sp.ratings).
@@ -357,7 +374,7 @@ async function earTrem0(r, y, NOTES, render, onStep) {
       const ctx = S.slice(0, i).filter((q) => q.way).map((q) => abs(q, q.way));   // the ways already chosen for earlier spans stay in
       const buf = await render(objs(sel), way ? [...ctx, abs(sp, way)] : ctx), x = buf.getChannelData(0), off = Math.round((a - sel[0].t) * SR) + attackAt(x), c = new Float32Array(n);
       for (let q = 0; q < n; q++) { const j = off + q; if (j >= 0 && j < x.length) c[q] = x[j]; }
-      return rate(o, c, (b - a) / 2, r.offset).rating;
+      return rate(o, c, (b - a) / 2, rOff).rating;
     };
     const r1 = (v) => Math.round(v * 10) / 10, aw = await win(null);
     sp.asWritten = r1(aw); sp.ratings = { 'as written': r1(aw) };
@@ -372,11 +389,11 @@ async function earTrem0(r, y, NOTES, render, onStep) {
   }
   // E5: the whole clip must not fall. Rated with every chosen way against none; while it falls, the way that gained least
   // goes back to as written.
-  const all = rows.map((q, i) => ({ t: q.t, dur: Math.max(0.05, (i + 1 < rows.length ? rows[i + 1].t : q.t + 0.5) - q.t), midi: NOTES[q.key].midi + lift(r), string: NOTES[q.key].string, gain: 0.9 }));
+  const all = objs(rows);
   const whole = async (spans) => {
     const x = (await render(all, spans)).getChannelData(0), off = Math.round((0 - all[0].t) * SR) + attackAt(x), c = new Float32Array(y.length);
     for (let q = 0; q < c.length; q++) { const j = off + q; if (j >= 0 && j < x.length) c[q] = x[j]; }
-    return rate(y, c, 2.5, r.offset).rating;
+    return rate(y, c, 2.5, rOff).rating;
   };
   if (all.length && TREM_PERSPAN) {   // the whole clip as a guard only (TREM_PERSPAN)
     const live = () => S.filter((q) => q.way).map((q) => abs(q, q.way)), none = await whole(null);
@@ -408,4 +425,4 @@ async function earTrem0(r, y, NOTES, render, onStep) {
   return changed;
 }
 // The Ear's switches, for the upload's log (js/my-songs.js)
-export const SWITCHES = { EAR_WHOLE, EAR_MAC, EAR_MARGIN, TREM_OWN, TREM_STRICT, OCT_JUDGE, EAR_DOUBLE, TREM_PERSPAN };
+export const SWITCHES = { EAR_WHOLE, EAR_MAC, EAR_MARGIN, TREM_OWN, TREM_STRICT, OCT_JUDGE, EAR_DOUBLE, TREM_PERSPAN, EAR_LISTEN };

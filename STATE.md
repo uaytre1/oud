@@ -4,7 +4,15 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-06.89 (a CANDIDATE: committed, not pushed, waits for the lead's ruling; live is 2026-12-06.88)
+## Current Build 2026-12-06.90 (a CANDIDATE: committed, not pushed, waits for the lead's ruling; live is 2026-12-06.89; .57 KEYS_HIGH waits apart)
+- **.90 (the passage as loud as its notes, no octave doubles; FLOW_LEVEL, OCT_DOUBLE)**: a 'flow' tremolo's strokes now play
+  as loud on average as the passage's own written notes (they were 8-11 dB under them), and Listen no longer plays a
+  heard-only note that doubles a main note of the same pitch class within 50 ms (a hard pluck heard an octave or two away).
+  Rated as Listen plays, at the video's own pitch: the Arabic-text clip 64.3 -> 69.3, its hard pluck 35.7 -> 51.5; Player 1
+  and his take within 0.4. EAR_LISTEN: The Ear's tremolo pass now judges on what Listen plays (each note at its level, at the
+  recording's pitch), so the long tremolo is still played as strokes (no pause; Arabic 69.6) and his take's la 7.04 figure
+  plays as written.
+## Build 2026-12-06.89 (live)
 - **.89 (soft plucks, SOFT_FINDER)**: the comb that names a soft stroke after a louder one also reads every unwritten stroke
   attack and accepts one 10 dB under the music there (was 5); soft plants 11 -> 12, the three truths unchanged, no add on
   the noise guards. Not heard by anyone.
