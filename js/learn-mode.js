@@ -49,6 +49,8 @@ export function planWithMode(items, { mode, song, learned }) {
     ? [add(scale, 'listen', 1, `Hear the maqam: ${name}`, own ? `${song.title} is in ${name}: every note of it comes from these.` : 'Listen to how it rises and how it feels.', 1),
       add(scale, 'ear', 1, `Find ${name} by ear`, 'It plays the first four notes; find them on your oud.', 2)]
     : [add(scale, 'slow', 1, `Maqam of the day: ${name}`, own ? `${song.title} is in ${name}: learn its notes first.` : 'Its first four notes, with string and finger.', 2)];
+  // MAQAM_QUIZ: both paths end the maqam part with the ear quiz ("which maqam is this?")
+  maqamSteps.push(add(scale, 'quiz', 1, `Know ${name} by ear`, 'Five short phrases: which maqam is it?', 2));
   if (mode === 'notes') return [...warm, ...maqamSteps, ...songSteps];
   // BY EAR: the song by hearing. Hear the line (the recording when the version has one), find it by ear, then play it
   // with the song; the note-by-note Slowly step becomes the by-ear step

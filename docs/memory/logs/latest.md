@@ -7,6 +7,19 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-06 [claude] Build 2026-12-06.142 (candidate): TWO PATHS 5, the maqam ear quiz and the learned rule (MAQAM_QUIZ)
+- The lead's design (lead/TWO-PATHS-DESIGN.md, 2c and the learned rule). Changed from it (why in marks.md): two choices at
+  first, three only after two maqams are learned, so a beginner is never guessing among many; the "is this note in the
+  maqam?" questions are left for the note-by-note practice the owner asked for since.
+- index.html #quizView, js/app.js: route #/quiz, the quiz object (five questions, the phrase = the maqam's first four notes up
+  and back, played with playNote), maqamLearned (store maqamClean: days with a clean scale take, recorded in showResult;
+  maqamQuiz: scores), openGuideStep opens a quiz step (one line), "Continue lesson" after the score. js/learn-mode.js: the
+  quiz step in both plans. style.css MAQAM_QUIZ.
+- tools/lab/learn_mode_test.cjs: the quiz step in the plan, it opens the quiz, an answer, five questions, the score kept, the
+  lesson continues; the learned rule (2 clean days + 2 passed quizzes) drives Your maqams.
+- Screenshots 390x844: Support/State/review/2026-12-06-maqam-quiz/after/ (quiz, answered, score). New screen: no before.
+- Tested: learn_mode_test (all PASS), guided offline, home, path, practice loop, small_fixes, offline update, check_docs.
+  Not on his phone.
 ## 2026-12-06 [claude] Build 2026-12-06.141 (candidate): the main button in swatch C
 - The owner on review/2026-12-06-neck-ring-icon/button-cream-swatches.png: "C Okay, I like C now".
 - style.css: html .btn.primary and Practice's Open #efd298 to #dfb46a, text #261608; pressed #e6c789 to #d4a85c.

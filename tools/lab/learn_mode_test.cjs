@@ -72,7 +72,7 @@ const pw = require(process.env.PWMOD); const [port, out] = process.argv.slice(2)
   await p.screenshot({ path: `${out}/390x844-song-by-ear-shown.png` });
   await c.close();
   // MAQAMS_ROW: the eight maqams on Today; the song's maqam is today's until learned, then the basic ones in turn
-  for (const [seed, want] of [[{}, 'Bayati'], [{ prog: { 'maqamat/bayati/1': { time: { pass: true, score: 90, speed: 1 } } } }, null]]) {
+  for (const [seed, want] of [[{}, 'Bayati'], [{ maqamClean: { bayati: ['2026-12-04', '2026-12-05'] }, maqamQuiz: { bayati: [4, 5] } }, null]]) {
     ({ c, p } = await page({ introSeen: true, song: 'hob-eih', lessonGoal: 'hob-eih', learnMode: 'ear', ...seed }));
     await p.goto(base + '#/'); await p.waitForTimeout(800);
     const row = await p.evaluate(() => ({ n: document.querySelectorAll('#homeMaqams .hm-maq').length, today: document.querySelector('#homeMaqams .today')?.getAttribute('aria-label') || '',
@@ -86,6 +86,28 @@ const pw = require(process.env.PWMOD); const [port, out] = process.argv.slice(2)
     }
     await c.close();
   }
+  // MAQAM_QUIZ: the plan's quiz step opens the quiz; five questions; the score is kept
+  ({ c, p } = await page({ introSeen: true, song: 'hob-eih', lessonGoal: 'hob-eih', learnMode: 'ear' }));
+  await p.goto(base + '#/'); await p.waitForTimeout(800);
+  const its = await steps(p);
+  ok('both plans have the maqam quiz step', its.some((x) => /Know Bayati by ear/.test(x)), its.join(' | '));
+  await p.click('#goPath'); await p.waitForTimeout(500); await p.click('#dailyStart'); await p.waitForTimeout(700);
+  await p.evaluate((k) => { const s = JSON.parse(localStorage.getItem('oudcoach.guidedLesson')); s.index = k; localStorage.setItem('oudcoach.guidedLesson', JSON.stringify(s)); }, its.findIndex((x) => /Know Bayati/.test(x)));
+  await p.goto(base + '#/daily'); await p.waitForTimeout(500); await p.click('#dailyStart'); await p.waitForTimeout(800);
+  ok('the quiz step opens the quiz', await p.evaluate(() => location.hash === '#/quiz' && document.querySelectorAll('#qzChoices .qz-choice').length >= 2));
+  await p.screenshot({ path: `${out}/390x844-quiz.png` });
+  await p.click('#qzPlay'); await p.waitForTimeout(300);
+  await p.click('#qzChoices .qz-choice'); await p.waitForTimeout(200);
+  const fb = await p.evaluate(() => document.querySelector('#qzFb').textContent);
+  ok('an answer gets "Right" or "That was ..."', /^Right|^That was/.test(fb), fb);
+  await p.screenshot({ path: `${out}/390x844-quiz-answered.png` });
+  for (let k = 0; k < 5; k++) { await p.click('#qzNext'); await p.waitForTimeout(150); if (k < 4) { await p.click('#qzChoices .qz-choice'); await p.waitForTimeout(100); } }
+  const end = await p.evaluate(() => [document.querySelector('#qzQ').textContent, JSON.parse(localStorage.getItem('oudcoach.maqamQuiz') || '{}').bayati]);
+  ok('after five: the score, kept for the learned rule', /of 5/.test(end[0]) && Array.isArray(end[1]) && end[1].length === 1, JSON.stringify(end));
+  await p.screenshot({ path: `${out}/390x844-quiz-score.png` });
+  await p.click('#qzNext'); await p.waitForTimeout(800);
+  ok('"Continue lesson" goes on to the next step', await p.evaluate(() => /#\/lesson\//.test(location.hash)), await p.evaluate(() => location.hash));
+  await c.close();
   ok('no page errors', !errs.length, errs.join(' | ').slice(0, 300));
   await b.close(); console.log(res.join('\n')); console.log(res.every((r) => r.startsWith('PASS')) ? 'ALL PASS' : 'SOME FAIL');
 })();

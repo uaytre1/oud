@@ -196,6 +196,21 @@
 </section>
 <input type="file" id="upFile" accept="video/*,audio/*,.mp4,.m4a,.mov,.mp3,.wav" hidden>
 
+<!-- MAQAM_QUIZ (TWO PATHS: "both of the persons need to know the maqams really well"): hear a short phrase, which maqam is it? -->
+<section id="quizView" class="screen" hidden>
+  <header class="bar"><button class="icon-btn" data-back type="button" aria-label="Back">‹</button>
+    <div class="bar-title">Know the maqam</div><span class="icon-btn"></span></header>
+  <div class="wrap qz-wrap">
+    <div class="qz-dots" id="qzDots" aria-hidden="true"></div>
+    <p class="qz-q" id="qzQ">Which maqam is this?</p>
+    <button class="qz-play" id="qzPlay" type="button" aria-label="Hear the phrase"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg></button>
+    <p class="qz-sub" id="qzSub">Tap to hear it. Hear it again as often as you like.</p>
+    <div class="qz-choices" id="qzChoices"></div>
+    <p class="qz-fb" id="qzFb" aria-live="polite"></p>
+    <div class="actions qz-foot"><button class="btn primary huge" id="qzNext" type="button" hidden>Next ›</button></div>
+  </div>
+</section>
+
 <section id="songView" class="screen" hidden>
   <header class="bar"><button class="icon-btn" data-back type="button" aria-label="Back">‹</button>
     <div class="bar-title" id="svTitle"></div>

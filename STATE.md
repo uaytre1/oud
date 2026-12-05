@@ -4,7 +4,12 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-06.141 (a CANDIDATE on top of .140: committed, not pushed)
+## Current Build 2026-12-06.142 (a CANDIDATE on top of .141: committed, not pushed)
+- **.142 (TWO PATHS 5: the maqam ear quiz and the learned rule, MAQAM_QUIZ)**: both plans end the maqam part with "Know
+  <maqam> by ear": five short phrases, "Which maqam is this?" (two choices, three once two are learned), right / that
+  was ...; the score, and how far he is from learned. A maqam is learned when its scale was clean on 2 days and the quiz
+  passed (4 of 5) twice (the lead's design); Your maqams and the maqam of the day use it.
+## Build 2026-12-06.141 (live)
 - **.141 (the main button, swatch C)**: the owner: "C Okay, I like C now": the main button the warmer cream (#efd298 to
   #dfb46a) with dark text.
 ## Build 2026-12-06.140 (live)

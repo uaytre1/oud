@@ -5,6 +5,8 @@ One page to follow the team. Agents update it after every step, and remove what 
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
 ## Tonight (2026-12-02)
+- **Which maqam is this?** (build .142, waiting for the lead): a short ear quiz in each day's lesson; a maqam counts as
+  learned after its quiz and its scale go well on two days.
 - **The warmer cream button** (build .141, waiting for the lead): the main button in the cream you picked (C).
 - **By ear: hear the real player** (build .140, waiting for the lead): the by-ear Hear step plays the real recording and
   keeps the notes hidden until you find them yourself.

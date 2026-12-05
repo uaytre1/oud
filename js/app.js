@@ -159,7 +159,7 @@ function route() {
   stopEverything(); focus = null;
   $$('.sheet').forEach((s) => { if (s.id !== 'intro') s.hidden = true; });
   const h = location.hash.replace(/^#\/?/, '').split('/');
-  const name = { song: 'songView', songs: 'songsView', practice: 'practiceView', lesson: 'lesson', tuner: 'tunerView', daily: 'dailyView', pace: 'paceView', path: 'pathView', settings: 'settingsView', 'record-oud': 'recordOudView', echo: 'echoView', taqsim: 'taqsimView', tremolo: 'tremoloView', write: 'writeView', tone: 'toneView', upload: 'uploadView' }[h[0]] || 'home';
+  const name = { song: 'songView', songs: 'songsView', practice: 'practiceView', lesson: 'lesson', tuner: 'tunerView', daily: 'dailyView', pace: 'paceView', path: 'pathView', settings: 'settingsView', 'record-oud': 'recordOudView', echo: 'echoView', taqsim: 'taqsimView', tremolo: 'tremoloView', write: 'writeView', tone: 'toneView', upload: 'uploadView', quiz: 'quizView' }[h[0]] || 'home';
   if (name !== 'lesson') fromLearningPath = false;
   if (name === 'lesson') {
     const join = joinedAfter(h[1]);
@@ -174,7 +174,7 @@ function route() {
   // his plucks ready before the first Listen; never while Slowly / In time start (decoding them made Slowly miss notes)
   if (PLUCKS_ON && (name === 'songView' || (name === 'lesson' && step === 'listen'))) loadPlucks();
   if (name === 'tunerView') markDay('tune');
-  ({ home: renderHome, songsView: renderSongs, practiceView: renderPractice, echoView: () => coach.echo.render(), taqsimView: () => coach.taqsim.render(), tremoloView: () => coach.tremolo.render(), writeView: () => coach.write.render(), toneView: () => coach.tone.render(), uploadView: () => upload.render(), songView: renderSong, lesson: renderLesson, tunerView: () => tuner.render(), dailyView: renderDaily, paceView: () => pace.render(), pathView: () => path.render(), settingsView: renderSettings, recordOudView: () => oudRec.render() })[name]();
+  ({ home: renderHome, songsView: renderSongs, practiceView: renderPractice, echoView: () => coach.echo.render(), taqsimView: () => coach.taqsim.render(), tremoloView: () => coach.tremolo.render(), writeView: () => coach.write.render(), toneView: () => coach.tone.render(), uploadView: () => upload.render(), quizView: () => quiz.render(), songView: renderSong, lesson: renderLesson, tunerView: () => tuner.render(), dailyView: renderDaily, paceView: () => pace.render(), pathView: () => path.render(), settingsView: renderSettings, recordOudView: () => oudRec.render() })[name]();
   renderOudLinks();
   if (name === 'lesson' && autoGuided && currentGuideItem()) {
     const expected = location.hash;
@@ -276,7 +276,7 @@ function renderHome() {
   { const mode = store.get('learnMode', null), row = $('#homeMaqams'), maq = SONGS.find((x) => x.id === 'maqamat');
     row.hidden = $('#homeMaqamsLabel').hidden = !mode || !maq;
     if (mode && maq) {
-      const learned = (m) => prog.done(1, maq, { id: m });
+      const learned = maqamLearned;
       const today = maqamOfDay({ song: target, learned, day: dayNumber() });
       row.replaceChildren();
       MAQAM_ORDER.forEach((m, k) => {
@@ -315,6 +315,9 @@ function renderHome() {
   const st = Math.max(0, Math.min(STAGES.length - 1, store.get('path.stage', 0)));
   $('#homePathSub').textContent = `Stage ${st + 1} of ${STAGES.length} · ${STAGES[st].title}`;
 }
+// MAQAM_QUIZ / the learned rule (the lead's design: "learned when its scale was played clean on 2 different days AND the
+// quiz is right 4 of 5 at least twice"): clean days are kept from the scale's lessons, quiz scores from the quiz
+const maqamLearned = (m) => (store.get('maqamClean', {})[m] || []).length >= 2 && (store.get('maqamQuiz', {})[m] || []).filter((s) => s >= 4).length >= 2;
 // LEARN_MODE: picking a way to learn (Today's card and Settings); today's plan is made again for it
 function setLearnMode(m) {
   store.set('learnMode', m); store.set('guidedLesson', null);
@@ -424,7 +427,7 @@ function planForGoal() {
     get: i => ({ ...prog.get(i, target, part), recent: evidence[[target.id, ver.id, part.id, i].join('/')] }), hasPractised,
     warmup: { song: 'warmups', version: warmVersion, pass: warmVersion },
     hard: weak ? { song: weak.id, version: 'hard', pass: 'hard' } : null }),
-    { mode: store.get('learnMode', null), song: target, learned: (m) => prog.done(1, SONGS.find((x) => x.id === 'maqamat'), { id: m }) });
+    { mode: store.get('learnMode', null), song: target, learned: maqamLearned });
 }
 function renderDailyCard() {
   $('#goDaily').innerHTML = '<span><b>Today’s lesson</b><small>About 10 minutes, step by step, ending on your song</small></span><span class="go">Open</span>';
@@ -475,6 +478,7 @@ function currentGuideItem() {
 function openGuideStep(autoplay) {
   const session = guideSession(), item = session?.items[session.index];
   if (!item) { go('#/daily', true); return; }
+  if (item.mode === 'quiz') { quiz.start(item.version, true); return; }   // MAQAM_QUIZ (TWO PATHS): the ear quiz is its own screen
   const target = item.song === 'hardnotes' ? coach.hard.build() : SONGS.find(s => s.id === item.song);
   const chosen = target && selectableVersions(target).find(v => v.id === item.version);
   if (!chosen) {
@@ -507,6 +511,70 @@ function guideResult(clean, retry) {
   }
   return true;
 }
+
+// ---- MAQAM_QUIZ (TWO PATHS, the first builder): "Which maqam is this?" Five short phrases (the maqam's first four notes up
+// and back), two choices (today's maqam and a basic one; three once two are learned); right / that was ... ; a score
+const quiz = {
+  m: null, guided: false, k: 0, right: 0, answer: null, choices: [],
+  start(m, guided = false) { this.m = m; this.guided = guided; this.k = 0; this.right = 0; this.saved = false; this.next(); go('#/quiz'); },
+  next() {
+    const maq = SONGS.find((x) => x.id === 'maqamat'), others = MAQAM_ORDER.filter((x) => x !== this.m && maq.versions.some((v) => v.id === x));
+    const known = others.filter(maqamLearned), pool = (known.length ? known : others.slice(0, 4));
+    const day = dayNumber() + this.k;
+    this.choices = [this.m, pool[day % pool.length]];
+    if (known.length >= 2) this.choices.push(pool[(day + 1) % pool.length]);
+    this.choices = [...new Set(this.choices)].sort(() => Math.random() - .5);
+    this.answer = Math.random() < .6 ? this.m : this.choices.find((x) => x !== this.m);
+    this.done = false;
+  },
+  phrase(m) {
+    const v = SONGS.find((x) => x.id === 'maqamat').versions.find((x) => x.id === m), up = v.lines[0];
+    return [...up, ...up.slice(0, -1).reverse()].map((k) => NOTES[k]).filter(Boolean);
+  },
+  play() {
+    const ac = audioCtx(); ac.resume?.(); const t0 = ac.currentTime + .05;
+    this.phrase(this.answer).forEach((n, i) => playNote(n.midi, t0 + i * .42, .7));
+  },
+  render() {
+    if (!this.m) { this.m = maqamOfDay({ song: goalSong(), learned: maqamLearned, day: dayNumber() }); this.k = 0; this.right = 0; this.next(); }
+    const dots = $('#qzDots'); dots.replaceChildren();
+    for (let i = 0; i < 5; i++) dots.append(el('i', i < this.k ? 'done' : i === this.k ? 'on' : ''));
+    const end = this.k >= 5;
+    $('#qzPlay').hidden = end;
+    // after five: how far he is from "learned" (2 passed quizzes, the scale clean on 2 days)
+    const passes = (store.get('maqamQuiz', {})[this.m] || []).filter((s) => s >= 4).length + (end && this.right >= 4 && !this.saved ? 1 : 0);
+    const days = (store.get('maqamClean', {})[this.m] || []).length;
+    $('#qzSub').textContent = end ? `To learn ${MAQAM_NAME[this.m]}: quiz passed ${Math.min(passes, 2)} of 2 · its scale clean on ${Math.min(days, 2)} of 2 days.`
+      : 'Tap to hear it. Hear it again as often as you like.';
+    $('#qzQ').textContent = end ? (this.right >= 4 ? `${this.right} of 5. You know ${MAQAM_NAME[this.m]} by ear.` : `${this.right} of 5. Hear ${MAQAM_NAME[this.m]} again tomorrow.`) : 'Which maqam is this?';
+    const box = $('#qzChoices'); box.replaceChildren();
+    if (!end) for (const c of this.choices) {
+      const b = el('button', 'qz-choice', `<bdi class="ar">${MAQAM_AR[c]}</bdi><small>${MAQAM_NAME[c]}</small>`); b.type = 'button';
+      b.addEventListener('click', () => this.pick(c, b)); box.append(b);
+    }
+    $('#qzFb').textContent = ''; $('#qzFb').className = 'qz-fb';
+    const nb = $('#qzNext'); nb.hidden = !end;
+    nb.textContent = end && this.guided && guideSession()?.items[guideSession().index + 1] ? 'Continue lesson ›' : end ? 'Done' : 'Next ›';
+  },
+  pick(c, b) {
+    if (this.done) return; this.done = true;
+    const ok = c === this.answer; if (ok) this.right++;
+    $$('#qzChoices .qz-choice').forEach((x) => x.classList.add('off'));
+    b.classList.remove('off'); b.classList.add(ok ? 'ok' : 'bad');
+    const fb = $('#qzFb'); fb.className = 'qz-fb ' + (ok ? 'ok' : 'bad');
+    fb.textContent = ok ? `Right: ${MAQAM_NAME[c]}.` : `That was ${MAQAM_NAME[this.answer]}. Listen to it once more.`;
+    const nb = $('#qzNext'); nb.hidden = false; nb.textContent = this.k >= 4 ? 'See your score' : 'Next ›';
+  },
+};
+$('#qzPlay').addEventListener('click', () => quiz.play());
+$('#qzNext').addEventListener('click', () => {
+  if (quiz.k < 5 && quiz.done) { quiz.k++; if (quiz.k < 5) quiz.next(); else { const q = store.get('maqamQuiz', {}); q[quiz.m] = [...(q[quiz.m] || []), quiz.right].slice(-10); store.set('maqamQuiz', q); quiz.saved = true; } quiz.render(); return; }
+  if (quiz.k >= 5) {
+    const s = guideSession(), item = s?.items[s.index];
+    if (quiz.guided && item?.mode === 'quiz') { store.set('guidedLesson', { ...s, index: s.index + 1 }); quiz.m = null; openGuideStep(true); return; }
+    quiz.m = null; go('#/', true);
+  }
+});
 
 // ------------------------------------------------------------------ SONG: the path
 // The maqam card (owner, 2026-11-27; docs/memory/teaching-and-ui/oud-teaching.md): the song's maqam, its home note (tonic), and every
@@ -1939,6 +2007,9 @@ function openReplay(review, blob) {
   const obs = new MutationObserver(() => { if (sheet.hidden) { pause(); obs.disconnect(); } }); obs.observe(sheet, { attributes: true, attributeFilter: ['hidden'] });
 }
 function showResult({ stars, head, sub, tip, take, review }) {
+  if (song?.id === 'maqamat' && stars === 3) {   // MAQAM_QUIZ: a clean scale take counts its day for the learned rule
+    const c = store.get('maqamClean', {}), d = dayKey(), m = version.id; c[m] = [...new Set([...(c[m] || []), d])].slice(-10); store.set('maqamClean', c);
+  }
   $('#lesson').classList.add('showing-result');
   const box = $('#result'); box.hidden = false;
   // a calm reward (design D): a big ✓ ring when the take had no mistakes and nothing skipped
@@ -2316,7 +2387,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-06.141';
+const BUILD = '2026-12-06.142';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
