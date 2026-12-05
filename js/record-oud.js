@@ -43,9 +43,31 @@ export function howFor(step, strs) {
   if (t === 'fast8') return { lines: ['8 strokes: down, up, down, up', 'Follow the light'], beats: 8, pace: 4, ex: at(8, 4, m, s) };
   if (t === 'test_repeat4') return { lines: ['4 strokes: down, up, down, up', 'Then let it ring'], beats: 4, pace: 4, ex: [...at(4, 4, m, s), ...at(4, 4, m, s, 2.5)] };
   if (t === 'test_tremolo') return { lines: ['8 small strokes ↓↑, then stop', 'Do it three times'], beats: 8, pace: 4, ex: [0, 3, 6].flatMap((t0) => at(8, 4, m, s, t0)) };
+  // FORM 2: the other test phrases: what to play in plain words, and Hear plays the phrase in his plucks (no risha guide:
+  // beats null). A slide and the song's line cannot be played by plucks: lines only, Hear plays the first note.
+  const s2 = strs.find((x) => x.n === 2), s4 = strs.find((x) => x.n === 4), s5 = strs.find((x) => x.n === 5);
+  const seq = (ms, gap, t0 = 0, gains = null) => ms.map(([mm, st], k) => ({ t: t0 + k * gap, dur: gap + 0.4, midi: mm, string: st, ...(gains ? { gain: gains[k % gains.length] } : {}) }));
+  const bay = [[m, s], [m + 1.3, s], [m + 3, s], [m + 5, s]];
+  if (t === 'test_slow_fast') return { lines: ['ري مي½♭ فا صول, slowly', 'Then the same four, fast'], beats: null, ex: [...seq(bay, 1), ...seq(bay, 0.25, 4.6)] };
+  if (t === 'test_soft') return { lines: ['ري مي½♭ فا صول', 'Loud, soft, loud, soft'], beats: null, ex: seq(bay, 0.9, 0, [0.95, 0.3]) };
+  if (t === 'test_slide') return { lines: ['Pluck ري once', 'Slide the finger up to مي½♭'], beats: null, ex: null };
+  if (t === 'test_low_then_mid' && s5) return { note: s5.ar, neck: [5, 0, [[3, 2]]], lines: ['String 5 once, let it ring', 'Then فا on S3, four times'], beats: null, ex: [{ t: 0, dur: 6, midi: s5.midi, string: 5 }, ...seq([[m + 3, s], [m + 3, s], [m + 3, s], [m + 3, s]], 0.8, 1.2)] };
+  if (t === 'test_bass_melody' && s4 && s2) return { note: 'لا', neck: [4, 0, [[2, 1]]], lines: ['Open لا with لا on S2', 'Together, four times, slowly'], beats: null,
+    ex: [0, 1.2, 2.4, 3.6].flatMap((t0) => [{ t: t0, dur: 1.2, midi: s4.midi, string: 4 }, { t: t0 + 0.02, dur: 1.2, midi: s2.midi + 2, string: 2 }]) };
+  if (t === 'test_ring_under' && s4 && s2) return { note: 'لا', neck: [4, 0, [[2, 1]]], lines: ['Open لا once, let it ring', 'Then لا صول لا on S2'], beats: null,
+    ex: [{ t: 0, dur: 5, midi: s4.midi, string: 4 }, ...seq([[s2.midi + 2, 2], [s2.midi, 2], [s2.midi + 2, 2]], 0.8, 1.2)] };
+  if (t === 'test_hob_eih' && s2) {
+    const five = [[s2.midi + 4, 2], [s2.midi + 5, 2], [s2.midi + 2, 2], [s2.midi, 2], [m, s]];
+    return { note: 'سي', neck: [2, 3, [[3, 0]]], lines: ['سي دو لا صول ري, slowly', 'Then the same five, fast'], beats: null, ex: [...seq(five, 1), ...seq(five, 0.3, 5.6)] };
+  }
+  if (t === 'test_bayati_updown') {
+    const up = [...bay, [m + 7, s], [m + 8, s], [m + 10, s], [m + 12, s]];
+    return { lines: ['The Bayati scale on ري, up', 'Then back down, slowly'], beats: null, ex: seq([...up, ...up.slice(0, -1).reverse()], 0.7) };
+  }
+  if (t === 'test_hob_eih_line') return { note: 'سي', neck: [2, 3, [[3, 0]]], lines: ['Line 1 of حب إيه, slowly', 'As the song plays it, twice'], beats: null, ex: null };
   if (t === 'test_same_again') {
     const s2 = strs.find((x) => x.n === 2);
-    return { lines: ['ري 8 times, then لا 8 times', 'Follow the light'], beats: 8, pace: 2, ex: [...at(8, 2, m, s), ...(s2 ? at(8, 2, s2.midi + 2, 2, 4.5) : [])] };
+    return { neck: [3, 0, [[2, 1]]], lines: ['ري ×8, then لا ×8', 'Follow the light'], beats: 8, pace: 2, ex: [...at(8, 2, m, s), ...(s2 ? at(8, 2, s2.midi + 2, 2, 4.5) : [])] };
   }
   return null;
 }
@@ -706,8 +728,11 @@ export function createOudRecorder({ $, el, audioCtx, playNote, strings, courses,
     $('#roStroke').textContent = strokeText;
     $('#roNeck').innerHTML = step.string ? miniNeckSVG(step.string, step.finger, curStrings().length, step.halfFlat, step.more) : '';
     const how = howFor(step, curStrings());   // SHOW_HOW
+    if (how && how.neck) $('#roNeck').innerHTML = miniNeckSVG(how.neck[0], how.neck[1], curStrings().length, false, how.neck[2]);   // the phrase's own strings
+    if (how && step.extraType === 'test') $('#roNote').textContent = how.note || step.ar.replace('…', '');   // its first note
     $('#roHow').hidden = !how;
-    if (how) { $('#roHowTxt').innerHTML = how.lines.join('<br>'); startGuide(how); } else stopGuide();
+    $('#roStroke').hidden = !!(how && step.extraType === 'test');   // a test phrase's lines say it all: no second copy in the pill
+    if (how) { $('#roHowTxt').innerHTML = how.lines.join('<br>'); if (how.beats === null) { stopGuide(); $('#roGuide').innerHTML = ''; } else startGuide(how); } else stopGuide();
     if (!running) setStatus('idle', 'Tap Start listening, then pluck');
     else setStatus('listen', step.kind === 'extra' ? (step.test ? 'Start when ready: it listens and stops by itself' : 'Play when ready') : step.test ? 'Pluck when ready' : `Play ${step.stroke === 'down' ? '↓ down' : '↑ up'} — let ring`);
     const expBtn = $('#roExportMid');
@@ -884,12 +909,12 @@ export function createOudRecorder({ $, el, audioCtx, playNote, strings, courses,
   $('#roHear').addEventListener('click', async () => {
     const step = plan[idx];
     const how = howFor(step, curStrings());   // SHOW_HOW: a stroke pattern is heard as the pattern, in his plucks
-    if (step && (step.test || how)) {   // a test step: the whole step in his plucks (nothing for talk and knocks)
+    if (step && (step.test || (how && how.ex))) {   // a test step: the whole step in his plucks (nothing for talk and knocks)
       const ex = step.test ? step.ex : how.ex;
       if (!ex) return;
       const ac = audioCtx(); if (ac.state === 'suspended') await ac.resume();
       if (!plucksReady()) await loadPlucks();
-      if (how) startGuide(how);   // the light starts with the sound
+      if (how && how.beats !== null) startGuide(how);   // the light starts with the sound
       if (plucksReady()) playPlucks(ex, ac.currentTime + 0.1, ex[0].t); else ex.forEach((n) => playNote(n.midi, n.t, n.dur, 0.7));
       return;
     }

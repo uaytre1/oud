@@ -4,7 +4,11 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-06.96 (a CANDIDATE on top of .95: committed, not pushed, waits for the lead's ruling)
+## Current Build 2026-12-06.97 (a CANDIDATE on top of .96: committed, not pushed, waits for the lead's ruling)
+- **.97 (Record my oud: every test phrase shown, SHOW_HOW form 2)**: the 9 test phrases of "Only what we need" that were
+  text only now say what to play in two short lines, Hear plays 7 of them in his plucks, and the neck and the big note
+  show the phrase's own strings and first note (all showed string 3 and ري before). Not tried on his phone.
+## Build 2026-12-06.96 (candidate)
 - **.96 (Record my oud shows how, SHOW_HOW)**: every step that asks for a stroke pattern (fast picks, tremolo, the test
   phrases "x4", "8 tremolo strokes", "8 times") shows two short lines and a risha guide (down and up arrows lit in turn,
   4 a second), Hear plays the pattern in his own plucks, and while it records the card counts down "Keep going · N s".

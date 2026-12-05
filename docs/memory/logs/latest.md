@@ -7,6 +7,20 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-05 [claude] Build 2026-12-06.97 (candidate): SHOW_HOW form 2, every Record my oud test phrase shown (wish 10)
+- js/record-oud.js `howFor`: the 9 test phrases of "Only what we need" that showed one line of text now show two short
+  lines (6 words or fewer) in plain words, Hear plays 7 of them in his plucks (slowly then fast; loud and soft; the low
+  string then fa; two strings together; the low la ringing under la sol la; si do la sol re; the Bayati scale up and
+  down), the slide and the song's line show lines only (Hear plays their first note, as before); the neck and the big
+  note show the phrase's own strings and first note (every phrase showed string 3 and "ري…"); the gold pill that repeated
+  the text is hidden on these steps. Form 1's line "ري 8 times, then لا 8 times" was 7 words, over its own limit: now
+  "ري ×8, then لا ×8".
+- Tested: the 12 phrases' lines and arrows listed (arrows only on the 3 stroke patterns); Hear schedules 8, 4, 5, 8, 4,
+  10, 15 notes for the 7; note-step cards byte for byte as live; screenshots 390x844 and 375x667 of the 12;
+  test_recording_test, offline update, practice loop, check_docs PASS; no page error. Not tried on his phone.
+- Next: wish 10 by his hands: whatever he records there by his own choice also gives the soft-pluck, voice / knock and
+  tremolo-count truths the ledger waits on.
+
 ## 2026-12-05 [claude] Build 2026-12-06.96 (candidate): SHOW_HOW, Record my oud shows a beginner how (wish 10)
 - The owner: "It guided me, and I am a beginner ... You need to show me how. And tremolos I can't do good". Seen first at
   390x844: the note steps guide him (he said so); every step that asks for a STROKE PATTERN showed one line of text
