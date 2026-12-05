@@ -4,7 +4,9 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-06.155 (first builder, branch claude/remember on .154, not pushed)
+## Current Build 2026-12-06.156 (first builder, branch claude/remember on .155, not pushed)
+- **.156 One design standard** (written in docs/memory/teaching-and-ui/quality.md, applied as the DESIGN_STANDARD block): tab titles 34 px, section labels 15 px gold, cards 20 px corners, inner tiles 16, buttons fully round and 54 px high, secondary lines 15 px. Measured before/after on ten screens. Not on his phone yet.
+## Build 2026-12-06.155 (live)
 - **.155 The day's line** under Today's title: "So far today: ..." while the lesson is open, "Today: ..." once finished (lines played clean, found by ear, from memory or in time; Notes by ear phrases and hints; the maqam quiz). A new day starts again. Not on his phone yet.
 ## Build 2026-12-06.154 (live)
 - **.154 Tomorrow from memory**: a clean Slowly take records the line and the day; the next day Today's song part starts with "Yesterday's line from memory" (by notes only its first note shows; by ear he hears it once and plays it). By notes also gets "Remember line N" after its Slowly step (every other note hidden). Not on his phone yet.

@@ -22,6 +22,26 @@ He may share the app with friends who have never seen it. Assume no patience for
 5. **Logged** (`docs/memory/logs/latest.md`), with "Next:".
 If one of these cannot be met, say so and do not release.
 
+## The design standard (2026-12-06, build .156; the owner: "The design needs to have a standard", "like an iPhone app")
+One set of sizes on every screen, in style.css as the DESIGN_STANDARD block (the variables `--t-*`, `--r-*`, `--btn-h*`).
+A new screen uses these; a size not in this list needs a reason.
+| Thing | Size |
+|---|---|
+| Large title (the tab screens: Today, Songs, Practice) | 34 px, weight 800 |
+| Title in a top bar | 17 px, weight 700 (back left, settings right, nothing else) |
+| Card title | 20 px, weight 700 |
+| Row title | 17 px, weight 700 |
+| Body | 16 px |
+| Secondary line (under a title, a row's second line) | 15 px, muted |
+| Caption (minutes, small meta) | 13 px |
+| Section label ("Your practice", "Keep going", "Lines") | 15 px, weight 700, gold, sentence case, 24 px above, 10 px below |
+| Big Arabic note / title | as designed (Amiri), not part of the scale |
+| Card corners | 20 px; a tile or an inner box 16 px; chips and buttons fully round |
+| Main button (gold, or the dark second one) | 54 px high, fully round, one gold button per screen |
+| Small button / link button | 44 px high at least (the touch size) |
+| Side margin | 16 px; space between sections 24 px; inside a card 16-18 px |
+| Colours | --bg #120a05, --card #21150c, --card2 #2c1d11, --line #3b2a1c, --text #f8eacd, --gold #e9cf9c; main button swatch B #f3dcaa -> #e5c27f |
+
 ## How the app should feel (check each screen against these)
 - **One obvious next action.** Opening the app, a new user should know what to tap within 3 seconds.
 - **Sound within 30 seconds** of first opening: tune or the first Listen. No setup wall.

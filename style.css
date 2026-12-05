@@ -1665,3 +1665,28 @@ html .btn.primary:active { background: linear-gradient(180deg, #ead096, #dab56f)
 /* ---- DAY_LINE: one line on what he did today, under Today's title ---- */
 #home .home-day { margin: -2px 0 14px; color: var(--gold); font-size: 15px; font-weight: 600; line-height: 1.4; }
 #home .home-day[hidden] { display: none; }
+
+/* ---- DESIGN_STANDARD (.156; the table in docs/memory/teaching-and-ui/quality.md): one set of sizes for every screen ---- */
+:root { --t-large: 34px; --t-card: 20px; --t-row: 17px; --t-body: 16px; --t-sub: 15px; --t-cap: 13px;
+  --r-card: 20px; --r-tile: 16px; --r-pill: 999px; --btn-h: 54px; --btn-h-sm: 44px; }
+html .home-title, html #home .v2-title { font-size: var(--t-large); line-height: 1.1; letter-spacing: -.5px; }
+html .label, html #home .home-label { font: 700 var(--t-sub)/1.3 var(--ui); color: var(--gold); text-transform: none; letter-spacing: 0; margin: 24px 2px 10px; }
+html .home-sub { font-size: var(--t-sub); }
+/* cards: one corner */
+html .card, html .sv-next, html .set-box, html .path-card, html .ptile,
+#songView .sv-player, #practiceView .daily-card, #songsView .up-entry, #songsView .song-card, #home .home-prac .home-row,
+#home .home-path li.now > span, #tunerView .tuner, #lesson .lesson-options[open] > div { border-radius: var(--r-card); }
+#tunerView .tu-strings button.tstr { border-radius: var(--r-tile); }
+/* buttons: one height, one shape */
+html .btn.primary, html .btn.second, #lesson .lesson-foot .actions .btn { min-height: var(--btn-h); border-radius: var(--r-pill); }
+html .btn.primary.huge { min-height: var(--btn-h); }
+html .mc-link, html .loop-btn { min-height: var(--btn-h-sm); border-radius: var(--r-pill); }
+/* text: the card title, the row title, the secondary line */
+.path-card b, #songView .sv-next .t { font-size: var(--t-card); }
+#home .home-row .hr-b b, #songView .svp-b b, #songView .sv-whole .pr-body b, #songView #svEcho b { font-size: var(--t-row); }
+#home .home-row .hr-b > span, .path-card small, #songView .svp-b small, #songView .sv-whole .pr-notes, #songView #svEcho small, .tu-tip { font-size: var(--t-sub); }
+#home .home-path li:not(.now) > span small { font-size: var(--t-cap); }
+html #home .today-hero, html #homeSong, html .set-prof, html .set-clean .sc-rows, html #songView .sv-ways #svEcho, html #songView .sv-whole,
+html #tunerView .tuner { border-radius: var(--r-card); }
+html #home .home-go { min-height: var(--btn-h); border-radius: var(--r-pill); }
+#songView #path.sv-chips .path-row { border-radius: var(--r-pill); }
