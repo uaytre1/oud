@@ -4,7 +4,12 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-06.134 (a CANDIDATE on top of .133: committed, not pushed)
+## Current Build 2026-12-06.135 (a CANDIDATE on top of .134: committed, not pushed)
+- **.135 (the owner's fixes on .131-.134, OWNER_FIXES)**: the main button a light cream with only a hint of gold and dark
+  text; the accent a creamy gold (chips, the current chip, labels, rings); titles in the normal font (Arabic keeps Amiri);
+  smaller song cards and make-a-song card; plain numbers for Upload's steps; no circle around the next line's number or
+  the finger on the neck; no "Play the big note."; the Listen / Slowly / In time switch back as on .130.
+## Build 2026-12-06.134 (live)
 - **.134 (Settings, Upload, two lesson fixes, REDESIGN_V2 4 of 4)**: Settings version 2 (your oud as a profile card,
   inset lists, small icon squares); Upload version 1 without the disc (the rosette drawing, the upload icon, the three
   steps on wood, the golden button); the listening ring no longer cuts the hint; at the end of Listen the two buttons and

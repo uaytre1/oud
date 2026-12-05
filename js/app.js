@@ -1516,7 +1516,7 @@ const practice = {
         if (!this.active || gen !== this.gen) return;
         this.ignoreUntil = listener.now() + 0.5; this.stepWait(); say('Your turn: find it on your oud');
       });
-    } else say('Play the big note.');
+    } else say('');   // the owner, 2026-12-06: "why does it say play the big note? ... It shouldn't say this"
   },
   stepWait() {
     const n = this.list[this.wi];
@@ -2253,7 +2253,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-06.134';
+const BUILD = '2026-12-06.135';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

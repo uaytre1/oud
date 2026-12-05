@@ -5,6 +5,8 @@ One page to follow the team. Agents update it after every step, and remove what 
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
 ## Tonight (2026-12-02)
+- **Your fixes on the redesign** (build .135, waiting for the lead): a light cream button, cream instead of gold, the
+  normal font for titles, smaller song cards, the circles and "Play the big note" gone, the switch as before.
 - **Settings and Upload redone** (build .134, waiting for the lead): Settings starts with your oud; Upload shows the three
   steps on wood with the golden button.
 - **The song page and the lesson redone** (build .133, waiting for the lead): a dot per line shows the whole song; the

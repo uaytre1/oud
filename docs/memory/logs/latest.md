@@ -7,6 +7,19 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-06 [claude] Build 2026-12-06.135 (candidate): OWNER_FIXES, the owner's eight fixes on .131-.134
+- His words whole at the end of lead/OWNER-REDESIGN-PICKS.md. "The pegs design" read as the step switch ("pills"): the neck's
+  drawing never changed between live .130 and .134 (git diff), the switch did (.133's pills); it is back as on .130.
+- style.css: the main button and Practice's Open a light cream (#fbf2de to #f1dfba) with dark text; --gold #e9cf9c (a creamy
+  gold) and the current chip cream; titles var(--ui) first, Amiri for Arabic letters; smaller Songs cards (the maqam on the
+  artist line); Upload's step numbers plain; the next line's number without its ring; .neck .target hidden; the pill rules
+  removed. js/app.js: Slowly no longer says "Play the big note." (say('')).
+- Screenshots 390x844 and 375x667: Support/State/review/2026-12-06-v2-owner-fixes/before/ (.134) and after/ (every tab,
+  settings, upload start and a real upload finished, song page, lesson listen/slow/time/playing, result wrong and clean).
+- Tested: run_test Slowly player-4 line 1 8/8, practice loop, guided offline, real 13/13, lines, home, settings, again,
+  small_fixes, offline update, a real upload (no page errors), feature_test (its two older wrong-notes checks fail as on
+  .117), check_docs. Not on his phone.
+- Next: the owner's look; then the Tuner and the remaining screens.
 ## 2026-12-06 [claude] Build 2026-12-06.134 (candidate): REDESIGN_V2 4 of 4: Settings (SETTINGS_V2), Upload (UPLOAD_V1), lesson fixes
 - The owner's picks (lead/OWNER-REDESIGN-PICKS.md): Settings version 2 (simple icons fine there); Upload version 1, no
   CD-like icon. The lead's fault on .133: the listening ring cut through "Play the big note.".

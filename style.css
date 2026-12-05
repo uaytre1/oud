@@ -1258,15 +1258,13 @@ input.switch:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px
 .tab-clean .pr-label { margin-top: 28px; }
 #songsView .song-card { padding: 18px 4px; }
 
-/* the main button, REDESIGN_V2 (the owner, 2026-12-06: "a little bit more golden, and maybe very little bit slightly cream, but
-   slightly meaning to golden"; "the text on it ... maybe make it more cream"): a deep warm gold with a cream top edge and cream
-   text (the text is bold and 17 px or more, so 3:1 is the bar: cream on the gold's lower half measures about 3.6:1). */
-html .btn.primary { background: linear-gradient(180deg, #d9a650 0%, #c08a37 52%, #a8742a 100%); color: #fff4dd; border: 0;
-  box-shadow: inset 0 1.5px 0 rgba(255, 238, 200, .7), inset 0 -2px 0 rgba(90, 50, 10, .25), 0 12px 24px -12px rgba(190, 135, 50, .6);
-  text-shadow: 0 1px 1px rgba(80, 45, 10, .45); }
-html .btn.primary:active { background: linear-gradient(180deg, #c99640, #a8742a); transform: translateY(1px); box-shadow: inset 0 1px 0 rgba(255, 238, 200, .5), 0 6px 14px -10px rgba(190, 135, 50, .6); }
+/* the main button (the owner on .131-.134: "Make it cream, but very light. Going to the gold, very lightly ... It needs to be
+   cream, not golden"): a light cream with only a hint of gold, dark text */
+html .btn.primary { background: linear-gradient(180deg, #fbf2de 0%, #f1dfba 100%); color: #2a1a0b; border: 0; text-shadow: none;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), inset 0 -2px 0 rgba(150, 110, 50, .18), 0 10px 22px -14px rgba(240, 215, 165, .55); }
+html .btn.primary:active { background: linear-gradient(180deg, #f3e6c8, #e9d3a6); transform: translateY(1px); }
 html .btn.primary:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
-html .btn.primary .ico, html .btn.primary svg { stroke: currentColor; filter: drop-shadow(0 1px 1px rgba(80, 45, 10, .4)); }
+html .btn.primary .ico, html .btn.primary svg { stroke: currentColor; }
 /* the gold kept for the one action: the next line is marked with a gold ring and a gold word, not two gold fills */
 #songView .path-row.next .pr-num { background: transparent; color: var(--gold); box-shadow: inset 0 0 0 2px var(--gold); }
 #songView .pr-body em { background: transparent; color: var(--gold); box-shadow: inset 0 0 0 1.5px var(--gold); }
@@ -1329,8 +1327,8 @@ input.switch:checked::after { background: var(--gold); }
 #practiceView .pt-daily::after { content: ''; position: absolute; right: -64px; top: -60px; width: 200px; height: 200px; background: var(--rosette) center / contain no-repeat; opacity: .13; pointer-events: none; }
 #practiceView .pt-daily > span { position: relative; z-index: 1; }
 #practiceView .pt-daily > span:first-child { flex: 1; }
-#practiceView .pt-daily .go { padding: 10px 18px; border-radius: 22px; font-size: 16px; font-weight: 800; color: #fff4dd; text-shadow: 0 1px 1px rgba(80, 45, 10, .45);
-  background: linear-gradient(180deg, #d9a650 0%, #c08a37 52%, #a8742a 100%); box-shadow: inset 0 1.5px 0 rgba(255, 238, 200, .7), 0 10px 20px -12px rgba(190, 135, 50, .6); }
+#practiceView .pt-daily .go { padding: 10px 18px; border-radius: 22px; font-size: 16px; font-weight: 800; color: #2a1a0b;
+  background: linear-gradient(180deg, #fbf2de 0%, #f1dfba 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), 0 10px 20px -14px rgba(240, 215, 165, .55); }
 #home .v2-title { padding-left: 0; }
 #songsView .up-entry small { display: block; line-height: 1.35; margin-top: 3px; }
 #songsView .up-entry span { line-height: 1.3; }
@@ -1382,12 +1380,6 @@ input.switch:checked::after { background: var(--gold); }
 .sv-scale > summary b { color: var(--text); }
 .sv-scale > summary i { font-style: normal; font-size: 22px; transition: transform .2s; }
 .sv-scale[open] > summary i { transform: rotate(90deg); }
-/* the lesson's switch: three pills, the current one golden */
-#lesson .steps { gap: 8px; background: none; border: 0; padding: 0; justify-content: center; }
-#lesson .steps button { flex: 0 0 auto; min-height: 42px; padding: 0 18px; border-radius: 21px; border: 1px solid var(--line); background: transparent; color: var(--muted); }
-#lesson .steps button.on { color: #fff4dd; border-color: transparent; text-shadow: 0 1px 1px rgba(80, 45, 10, .45);
-  background: linear-gradient(180deg, #d9a650 0%, #c08a37 52%, #a8742a 100%); box-shadow: inset 0 1.5px 0 rgba(255, 238, 200, .7); }
-#lesson .steps button.ok:not(.on) { color: var(--text); border-color: rgba(143, 211, 163, .45); }
 /* while it listens: a ring around the note that turns */
 #lesson .big:has(#mic:not([hidden])) .big-note { position: relative; }
 #lesson .big:has(#mic:not([hidden])) .big-note::before { content: ''; position: absolute; left: 50%; top: 50%; width: 1.42em; height: 1.42em; margin: -.58em 0 0 -.71em;
@@ -1476,3 +1468,35 @@ input.switch:checked::after { background: var(--gold); }
 .up-disc svg.dic { stroke: var(--gold); fill: none; }
 .up-steps { background: linear-gradient(165deg, #2f2013 0%, #22160c 55%, #1b1209 100%) !important; }
 @media (max-height: 700px) { .up-hero { height: 120px; } .up-hero::before { width: 120px; height: 120px; margin-left: -60px; } }
+
+/* ---- OWNER_FIXES (2026-12-06, the owner on .131-.134, lead/OWNER-REDESIGN-PICKS.md): "I like it more cream": the accent a creamy
+   gold, not gold; titles in the app's normal font (Arabic keeps Amiri); smaller song cards; simpler upload steps; no circle
+   around the next line's number or the finger on the neck; the switch as it was on .130 ---- */
+:root { --gold: #e9cf9c; --gold-soft: #e9cf9c33; --on-gold: #241608; --warn: #e9cf9c; }
+.dic .f { fill: rgba(233, 207, 156, .22); }
+.rg-f { stroke: var(--gold); }
+.chip.now { background: #f1e2c3; border-color: #f1e2c3; color: #241608; }
+/* titles: the normal font first, Amiri only for the Arabic letters */
+.up-wrap .up-done { font: 800 30px/1.25 var(--ui), 'Amiri', serif; }
+#songsView .sc-ar, .sv-hero-t, #homeSong b.ar, .home-path b { font-family: var(--ui), 'Amiri', serif; }
+#songsView .sc-ar { font-weight: 800; }
+.sv-hero-t { font-weight: 800; }
+/* Songs: smaller cards */
+#songsView .up-entry { padding: 12px 16px; gap: 12px; min-height: 0; }
+#songsView .up-entry .dic { width: 28px; height: 28px; }
+#songsView .up-entry b { font-size: 16px; } #songsView .up-entry small { font-size: 13.5px; }
+#songsView .song-card { padding: 12px 16px; margin-bottom: 10px; border-radius: 18px; }
+#songsView .sc-ar { font-size: 24px; line-height: 1.3; }
+#songsView .sc-en { font-size: 13.5px; }
+#songsView .sc-maq { margin-top: 5px; font-size: 12px; }
+#songsView .sc-ring svg { width: 44px; height: 44px; } #songsView .sc-ring > b { font-size: 12px; }
+/* Upload: plain numbers */
+.up-steps li::before { background: var(--card2); color: var(--text); box-shadow: none; font-weight: 700; width: 30px; height: 30px; }
+/* no circles: the next line's number and the finger target on the neck */
+#songView .path-row.next .pr-num { box-shadow: none; background: var(--card2); color: var(--text); }
+.neck .target { display: none; }
+.sv-map i.n { box-shadow: none; background: var(--gold); opacity: .6; }
+#songsView .sc-txt { display: block; }
+#songsView .sc-ar { display: block; }
+#songsView .sc-en { display: inline; }
+#songsView .sc-maq { display: inline-block; margin: 0 0 0 8px; vertical-align: 1px; }
