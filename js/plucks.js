@@ -140,7 +140,14 @@ export const plucksReady = () => !!bank;
 // the joins (render_import2.py): times in seconds as heard
 const QUICK = 0.12, QUICK_GAIN = 0.85, QUICK_SKIP = 0.010, QUICK_IN = 48 / 24000;   // a quick re-pick, its 48-sample fade-in
 const DIP = 0.35, DIP_T = 0.015, UNDER_T = 0.25, MOVE_DRY = 0.030, EARLY_DRY = 0.005;   // dry: the same note again, another note
-const PAIR_AGAIN = 0.3, HIT_T = 0.035, MOVE_T = 0.140, EARLY = 0.004;                // pairs: the other stroke within 0.3 s; the fades
+const PAIR_AGAIN = 0.3, HIT_T = 0.035, MOVE_T = 0.140, EARLY = 0.004;
+// COURSE_MOVE (2026-12-05, the owner on the honest Arabic pair: "seconds 4 and 6 there is something wrong ... it doesnt
+// sound smooth"; at second 4 la rings over the open sol on the same course): measured on 28 cases on three recordings (a
+// note, then ANOTHER note on the SAME course), 40-140 ms after the new note the render held the old note 3-7 dB louder
+// than the recording (a fingered note then the open string: the recording -20 dB, the render -8 to -13): a string sounds
+// one pitch, the finger leaves it at once. So under STD_RING another note on the course fades the old one over MOVE_FAST
+// (40 ms), not MOVE_T (140 ms). The same note again, tremolos, other courses: unchanged. COURSE_MOVE = false: 140 ms.
+const COURSE_MOVE = true, MOVE_FAST = 0.040;                // pairs: the other stroke within 0.3 s; the fades
 // THE RING RULE, switch STD_RING (2026-12-02, the owner: "if a string is hit, it keeps ringing until the same string is hit again. If it isn't
 // hit again, then it keeps ringing until it ends. And tremolo, it plays up and down, up and down ... and they keep
 // ringing too"): the written standard, docs/memory/songs-and-audio/oud-sound.md ("Fast picks and ringing" F1-F3 and the
@@ -310,7 +317,7 @@ function plan(notes, speed, base) {
         });
         keep.push(out.length); ring.set(c, keep);
       }
-      else { held.forEach((i) => out[i].stops.push([t - EARLY, MOVE_T])); ring.set(c, [out.length]); }
+      else { held.forEach((i) => out[i].stops.push([t - EARLY, COURSE_MOVE ? MOVE_FAST : MOVE_T])); ring.set(c, [out.length]); }
       out.push(o); last.set(c + ':' + stroke, out.length - 1);
       continue;
     }
@@ -404,4 +411,4 @@ export async function renderPlucks(notes, speed = 1, { dry = false, limit = true
   return oc.startRendering();
 }
 // the player's switches and knobs, for the upload's log (js/my-songs.js)
-export const SWITCHES = { QUICK, QUICK_GAIN, QUICK_SKIP, QUICK_IN, DIP, DIP_T, UNDER_T, MOVE_DRY, EARLY_DRY, PAIR_AGAIN, HIT_T, MOVE_T, EARLY, TAKE_BY_TIME, STD_RING, ALT_GAP, DIP_TO, DIP_IN, LOW_RING, CUT_T, TREM_PLAY, SOUND_C2, TREM_SMOOTH, TREM_DAMP, DAMP_DB, DAMP_T, FLOW_LEVEL, OCT_DOUBLE, FINGER_LIFT, LIFT_DB, LIFT_T, TREM_SOFT, SOFT_SKIP };
+export const SWITCHES = { QUICK, QUICK_GAIN, QUICK_SKIP, QUICK_IN, DIP, DIP_T, UNDER_T, MOVE_DRY, EARLY_DRY, PAIR_AGAIN, HIT_T, MOVE_T, EARLY, TAKE_BY_TIME, STD_RING, ALT_GAP, DIP_TO, DIP_IN, LOW_RING, CUT_T, TREM_PLAY, SOUND_C2, TREM_SMOOTH, TREM_DAMP, DAMP_DB, DAMP_T, FLOW_LEVEL, OCT_DOUBLE, FINGER_LIFT, LIFT_DB, LIFT_T, TREM_SOFT, SOFT_SKIP, COURSE_MOVE, MOVE_FAST };

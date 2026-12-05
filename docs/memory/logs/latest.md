@@ -7,6 +7,19 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-05 [claude] Build 2026-12-06.102 (candidate): COURSE_MOVE, the old note lets go when the finger moves (wish A1)
+- The owner on the honest Arabic pair (.92): "seconds 4 and 6 there is sometihing wrong idk what but it doenst sound smooth";
+  the hearing agent (Antigravity) measured at second 4 la ringing over the sol after it, on the same course.
+- Measured: 28 cases on three recordings (a note, then another note on the SAME course): 40-140 ms after the new note the
+  render held the old note 3-7 dB louder than the recording (render louder at 22 of 28); a string sounds one pitch.
+- js/plucks.js (switch COURSE_MOVE, plan() under STD_RING): another note on the course fades the old one over 40 ms, not
+  140. The same note again, tremolos, other courses, open strings ringing: unchanged. This changes a part of the 11-30
+  "ring room" sound he chose (the 140 ms), said plainly.
+- After: render louder at 7 / 3 / 3 of 16 / 6 / 6, median gap -1.1 / -0.9 / +1.0 dB (Arabic / Player 1 / take); 100-250 ms
+  median gaps a little closer too. As Listen plays at each recording's pitch: Arabic 11-27 s 70.8 -> 70.9, Player 1 70.8 ->
+  71.1, take 70.3 -> 70.6. Flow cover unchanged (stroke times untouched). Practice loop, offline update, check_docs PASS.
+  Not heard by anyone yet; not on a phone.
+- Next: the hearing agent's ear on second 4.
 ## 2026-12-05 [claude] Build 2026-12-06.101 (candidate): LIFT_KEEP, low notes keep their octave (wish A5)
 - The owner's numbers on ANY upload ("90 or more on any recording uploaded"). A breadth set from the exam's made dev half
   (7 hard + 4 clean recordings of OTHER tunes, read as the app does: analyzer + The Ear + after-lists): live .98 right 687

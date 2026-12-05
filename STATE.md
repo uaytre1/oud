@@ -4,7 +4,10 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-06.101 (a CANDIDATE on top of .100: committed, not pushed)
+## Current Build 2026-12-06.102 (a CANDIDATE on top of .101: committed, not pushed)
+- **.102 (a string sounds one note, COURSE_MOVE)**: when another note is played on the same course, Listen lets the old one
+  go in 40 ms, not 140 (it rang over the new note: the owner's "second 4 ... doesnt sound smooth"). Measured on 28 cases.
+## Build 2026-12-06.101 (a candidate of the second builder, not pushed)
 - **.101 (a low note on a string already ringing keeps its octave, LIFT_KEEP)**: the lift rule moved a low note up an octave
   when its partials did not rise 5 dB; a low string already ringing cannot rise at a re-strike or the next note on its course.
   Made exam (other tunes, his plucks): right 687 -> 701 of 710, held out 245 -> 260 of 262; the three charts identical.

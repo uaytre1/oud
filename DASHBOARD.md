@@ -5,6 +5,8 @@ One page to follow the team. Agents update it after every step, and remove what 
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
 ## Tonight (2026-12-02)
+- **One string, one note at a time** (build .102, waiting for the lead): when the player moves his finger on the same
+  string, Listen no longer lets the old note ring 0.14 s over the new one (your "second 4" on the Arabic clip).
 - **Low notes keep their octave** (build .101, waiting for the lead): when a tune walks on the low strings (doL, siL, doL...),
   the app wrote some of those notes an octave too high; now they stay low. On 16 recordings of other tunes: 29 notes more
   right, none lost. The three charted recordings are note for note the same. Not heard by you yet.
