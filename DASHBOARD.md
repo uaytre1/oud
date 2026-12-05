@@ -5,6 +5,8 @@ One page to follow the team. Agents update it after every step, and remove what 
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
 ## Tonight (2026-12-02)
+- **Small polish** (build .114, waiting for the lead): the Continue / From the start buttons read on one line, and "Join
+  two lines" is a plain row.
 - **Long lines are split into pieces you can hold in your head** (build .113, waiting for the lead): no line has more than
   8 notes to learn now; the song plays and is judged exactly as before, and lines you already learned stay ticked.
 - **Again plays again** (build .112, waiting for the lead): after you stop the real player part way you get two buttons,

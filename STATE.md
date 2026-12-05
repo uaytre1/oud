@@ -4,7 +4,10 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-06.113 (a CANDIDATE on top of .112: committed, not pushed)
+## Current Build 2026-12-06.114 (a CANDIDATE on top of .113: committed, not pushed)
+- **.114 (polish, POLISH_1)**: two lesson buttons side by side keep their icon on the line ("▶ Continue" | "↺ From the
+  start"); "Join two lines" is one plain row with a › instead of a tall empty card.
+## Build 2026-12-06.113 (a candidate, not pushed)
 - **.113 (long lines split, LINE_SPLIT)**: a song line holding more than 8 note groups is cut at its longest pause into
   pieces of 3-8 (Hob Eih Main 4 -> 5 lines, Ahib al-Lail Solo 12 -> 16, Simple 12 -> 20); notes, times, sound and judging
   identical (84 passes checked); learned lines keep their ticks on their pieces (moved once).

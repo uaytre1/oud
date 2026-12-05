@@ -1025,3 +1025,13 @@ body.has-tabs .screen:not([hidden]) .actions { bottom: calc(76px + env(safe-area
 .sv-after .join-lines summary { font-size: 16px; }
 #songView .sv-whole { margin: 6px 0 12px; }
 #songView .maqam-card { margin-top: 8px; margin-bottom: 18px; }
+
+/* ---- POLISH_1 (2026-12-06, the owner: "polished, better design ... I don't want stuff to be cramped"): two lesson buttons
+   side by side keep their icon on the line ("▶ Continue" wrapped its icon above the word); "Join two lines" is one plain
+   row with a › (it showed as a tall empty card when closed). ---- */
+#lesson .actions .btn { white-space: nowrap; }
+.join-lines:not([open]) { gap: 0; }
+.join-lines summary { list-style: none; display: flex; align-items: center; justify-content: space-between; padding: 6px 2px; cursor: pointer; font-weight: 700; }
+.join-lines summary::-webkit-details-marker { display: none; }
+.join-lines summary::after { content: '›'; color: var(--gold); font-size: 22px; line-height: 1; transition: transform .15s; }
+.join-lines[open] summary::after { transform: rotate(90deg); }

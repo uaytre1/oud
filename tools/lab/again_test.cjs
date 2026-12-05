@@ -19,9 +19,9 @@ let fails = 0; const check = (ok, msg) => { console.log((ok ? 'PASS ' : 'FAIL ')
     check(t0 != null, `${w}x${h}: the real recording plays (${t0})`);
     await p.waitForTimeout(3000); await p.click('#mainBtn'); await p.waitForTimeout(400);
     const stopAt = await t(), L = await labels();
-    check(L.some((x) => /Continue/.test(x)) && L.some((x) => /Again from the start/.test(x)), `${w}x${h}: after Stop part way: Continue and Again from the start (${JSON.stringify(L.filter((x) => /Continue|Again|Listen|Next/.test(x)))})`);
+    check(L.some((x) => /Continue/.test(x)) && L.some((x) => /From the start/.test(x)), `${w}x${h}: after Stop part way: Continue and From the start (${JSON.stringify(L.filter((x) => /Continue|Again|Listen|Next/.test(x)))})`);
     await p.screenshot({ path: `${out}/${w}x${h}-listen-stopped.png` });
-    await p.click('text=Again from the start'); await p.waitForTimeout(700);
+    await p.click('text=From the start'); await p.waitForTimeout(700);
     const t1 = await t();
     check(t1 < stopAt - 0.8, `${w}x${h}: Again starts over (was ${stopAt.toFixed(2)} s, now ${t1.toFixed(2)} s)`);
     for (let k = 0; k < 40 && (await t()) < t1 + 0.5; k++) await p.waitForTimeout(100);   // playing for real (a loaded Mac starts late)

@@ -1003,7 +1003,7 @@ async function lessonListen() {
   const idle = () => {
     const heard = prog.get(lineNo).heard, part = !!(real.resume && playbackMode() && lessonListen.partAt === `${song.id}|${version.id}|${pass.id}|${lineNo}`);
     setActions(part
-      ? [{ label: '▶ Continue', primary: true, fn: listen, id: 'mainBtn' }, { label: '↺ Again from the start', fn: again }]
+      ? [{ label: '▶ Continue', primary: true, fn: listen, id: 'mainBtn' }, { label: '↺ From the start', fn: again }]
       : heard
         ? [{ label: 'Next: play it slowly ›', primary: true, fn: () => setStep('slow'), id: 'mainBtn' }, { label: '▶ Again', fn: again }]
         : [{ label: '▶ Listen', primary: true, fn: listen, id: 'mainBtn' }]);
@@ -2128,7 +2128,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-06.113';
+const BUILD = '2026-12-06.114';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

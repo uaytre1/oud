@@ -7,6 +7,15 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-06 [claude] Build 2026-12-06.114 (candidate): POLISH_1 (design)
+- The owner: "i want the website to be polished, better design"; "I don't want stuff to be cramped".
+- style.css (POLISH_1 block): lesson buttons no longer wrap their icon above the word when two share the row; the closed
+  "Join two lines" box is one row with a ›, turning when open. js/app.js LESSON listen: "↺ Again from the start" -> "↺ From
+  the start" (fits beside "▶ Continue" at 375 px). tools/lab/again_test.cjs follows the new label.
+- Screenshots: Support/State/review/2026-12-06-design/after-polish/ (listen-stopped, song-full) against after-again/ and
+  after-song/.
+- Tested: again_test, lines_test, small_fixes_test, guided_offline_test, practice loop, offline update, check_docs PASS (run
+  one at a time; under the shared lock at load 15 three of them crashed at start once and passed when run again).
 ## 2026-12-06 [claude] Build 2026-12-06.113 (candidate): LINE_SPLIT, long lines split so each piece can be memorized (design)
 - The owner: "for the songs in the app its complicated and not smooth to use and learn on, because some lines are really long
   some are short, long lines are harder to memorize and learn all at once they should be splitted".
