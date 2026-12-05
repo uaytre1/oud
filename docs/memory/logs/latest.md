@@ -7,6 +7,10 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-06 [claude] Build 2026-12-06.141 (candidate): the main button in swatch C
+- The owner on review/2026-12-06-neck-ring-icon/button-cream-swatches.png: "C Okay, I like C now".
+- style.css: html .btn.primary and Practice's Open #efd298 to #dfb46a, text #261608; pressed #e6c789 to #d4a85c.
+- Screenshots: Support/State/review/2026-12-06-button-c/before/ (.140, A) and after/ (C). Colour only; check_docs PASS.
 ## 2026-12-06 [claude] Build 2026-12-06.140 (candidate): TWO PATHS 4, by ear hears the real recording (EAR_REAL)
 - The owner: by ear "you play him a recording ... and tell him to try to make the notes based on his hearing".
 - js/app.js openGuideStep (one line, noted in WHO-DOES-WHAT): a by-ear Listen step of a song whose version has a recording

@@ -4,7 +4,10 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-06.140 (a CANDIDATE on top of .139: committed, not pushed)
+## Current Build 2026-12-06.141 (a CANDIDATE on top of .140: committed, not pushed)
+- **.141 (the main button, swatch C)**: the owner: "C Okay, I like C now": the main button the warmer cream (#efd298 to
+  #dfb46a) with dark text.
+## Build 2026-12-06.140 (live)
 - **.140 (TWO PATHS 4: by ear, hear the real recording, EAR_REAL)**: a by-ear "Hear line" step plays the song's real
   recording (the player) and shows only the song, its maqam and what to do; the notes, strings and fingers stay hidden
   until he finds them in the next step.

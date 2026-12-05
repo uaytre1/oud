@@ -1260,9 +1260,9 @@ input.switch:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px
 
 /* the main button (the owner on .131-.134: "Make it cream, but very light. Going to the gold, very lightly ... It needs to be
    cream, not golden"): a light cream with only a hint of gold, dark text */
-html .btn.primary { background: linear-gradient(180deg, #f6e4bf 0%, #ead098 100%); color: #2a1a0b; border: 0; text-shadow: none;
+html .btn.primary { background: linear-gradient(180deg, #efd298 0%, #dfb46a 100%); color: #261608; border: 0; text-shadow: none;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), inset 0 -2px 0 rgba(150, 110, 50, .18), 0 10px 22px -14px rgba(240, 215, 165, .55); }
-html .btn.primary:active { background: linear-gradient(180deg, #efdcb2, #e2c68b); transform: translateY(1px); }
+html .btn.primary:active { background: linear-gradient(180deg, #e6c789, #d4a85c); transform: translateY(1px); }
 html .btn.primary:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
 html .btn.primary .ico, html .btn.primary svg { stroke: currentColor; }
 /* the gold kept for the one action: the next line is marked with a gold ring and a gold word, not two gold fills */
@@ -1328,7 +1328,7 @@ input.switch:checked::after { background: var(--gold); }
 #practiceView .pt-daily > span { position: relative; z-index: 1; }
 #practiceView .pt-daily > span:first-child { flex: 1; }
 #practiceView .pt-daily .go { padding: 10px 18px; border-radius: 22px; font-size: 16px; font-weight: 800; color: #2a1a0b;
-  background: linear-gradient(180deg, #f6e4bf 0%, #ead098 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), 0 10px 20px -14px rgba(240, 215, 165, .55); }
+  background: linear-gradient(180deg, #efd298 0%, #dfb46a 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), 0 10px 20px -14px rgba(240, 215, 165, .55); }
 #home .v2-title { padding-left: 0; }
 #songsView .up-entry small { display: block; line-height: 1.35; margin-top: 3px; }
 #songsView .up-entry span { line-height: 1.3; }
