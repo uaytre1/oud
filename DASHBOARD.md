@@ -5,6 +5,9 @@ One page to follow the team. Agents update it after every step, and remove what 
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
 ## Tonight (2026-12-02)
+- **You can take out a note you think is wrong** (build .116, waiting for the lead): in a lesson tap ✎ at the top, then tap the
+  note; it is crossed out and the app stops playing and asking for it. Tap it again (or Undo, or "Bring all back") to get it
+  back. Only on your phone; the song itself is not changed. Tested on a song and on an upload at phone size.
 - **The real player has room** (build .115, waiting for the lead): with a sound-only recording the empty black box is
   gone; the note, where to play it and the next notes are big and on two lines.
 - **Small polish** (build .114, waiting for the lead): the Continue / From the start buttons read on one line, and "Join

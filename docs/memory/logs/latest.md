@@ -7,6 +7,16 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-06 [claude] Build 2026-12-06.116 (candidate): NOTE_EDIT, he takes out a note he thinks is wrong
+- The owner: "user needs to be able to remove notes he doesnt think theyre right or wrongfully putten". NEW js/note-edit.js
+  (the removed-notes list per song, version and pass in localStorage, and the "Edit notes" sheet it draws itself); js/app.js
+  section "---- removed notes (his own edits)" (a ✎ button `#editNotesBtn` on the lesson bar; `openNoteEdit()` is the whole
+  entry, for the design to move) and one line in setPass() (the raw pass through withoutRemoved()); sw.js ASSETS.
+- Tested at 390x844 (Support/State/proof/features/note_edit_test.cjs, on a built-in song and an upload): the sheet lists the
+  line's notes; a tap removes one; the pass Listen / Slowly / In time use loses exactly it; a reload keeps it; Undo and
+  "Bring all back" restore it exactly; no page error. Tap-everything on the three lesson steps ERROR 0. With no edit every
+  pass is the same object as before. Offline update, practice loop, check_docs PASS. Not on his phone.
+
 ## 2026-12-06 [claude] Build 2026-12-06.115 (candidate): REAL_ROOM, the real player's black box folds away (design)
 - The owner: "Watch real player ... everything is too cramped".
 - js/app.js (playback: the real recording): on loadedmetadata the stage gets class audio-only when the file has no picture.

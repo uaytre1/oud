@@ -4,7 +4,10 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Current Build 2026-12-06.115 (a CANDIDATE on top of .114: committed, not pushed)
+## Current Build 2026-12-06.116 (a CANDIDATE on top of .115: committed, not pushed)
+- **.116 (he can take out a note he thinks is wrong, NOTE_EDIT)**: a ✎ on the lesson bar opens the line's notes; a tap takes
+  a note out on this phone (Listen, Slowly, In time skip it), a tap again, Undo or "Bring all back" restores it. js/note-edit.js.
+## Build 2026-12-06.115 (a CANDIDATE on top of .114: committed, not pushed)
 - **.115 (the real player has room, REAL_ROOM)**: a recording with no picture (the built-in players are sound files)
   no longer shows a black box a third of the screen high: the note, its string and finger, and what comes next sit on two
   roomy lines; with a picture the Next line may wrap under the note.

@@ -17,6 +17,7 @@ import { createCoach } from './coach.js';
 import { joinedAfter, notesForSection, planLesson, practiceSpeeds } from './lesson-plan.js';
 import { registerOffline, activateUpdate } from './offline.js';
 import { loadNoteCues, noteCue } from './note-cues.js';
+import { withoutRemoved, openEditor } from './note-edit.js';
 
 // Screens: home (songs) → song (its lines, a path) → lesson (one line: Listen → Slowly → In time).
 // Settings (version, main notes, real recording) sit behind the gear; the tuner and saved takes on home.
@@ -74,7 +75,7 @@ function practisePass(s, raw) {
   return buildPass(allNotes.get(raw), false);
 }
 function setPass(id = store.get('pass.' + song.id)) {
-  const raw = version.passes.find((p) => p.id === id) || version.passes[0];
+  const raw = withoutRemoved(song.id, version.id, version.passes.find((p) => p.id === id) || version.passes[0]);   // his own edits (NOTE_EDIT)
   pass = practisePass(song, raw); store.set('pass.' + song.id, pass.id);
   setScale(pass.notes);
 }
@@ -212,6 +213,19 @@ $$('.screen:not(.tabbed) .bar [data-back]').forEach((b) => {
 });
 $$('[data-gear]').forEach((b) => b.addEventListener('click', openSettings));
 $$('.sheet').forEach((s) => s.addEventListener('click', (e) => { if (e.target === s || e.target.closest('[data-close]')) s.hidden = true; }));
+
+// ---- removed notes (his own edits) (NOTE_EDIT, js/note-edit.js; second builder, 2026-12-06; the owner: "user needs to
+// be able to remove notes he doesnt think theyre right"): a ✎ button on the lesson bar opens the line's notes; a tap takes
+// a note out of the song on this phone (Listen, Slowly, In time and the lines skip it), a tap again or Undo brings it back.
+// The design may move the button anywhere: openNoteEdit() is the whole entry.
+function openNoteEdit() {
+  const raw = version.passes.find((p) => p.id === pass.id) || version.passes[0];
+  openEditor({ songId: song.id, verId: version.id, raw, line: typeof lineNo === 'number' ? lineNo : null,
+    title: typeof lineNo === 'number' ? `Line ${lineNo}` : 'All lines', onDone: () => { setPass(pass.id); route(); } });
+}
+{ const gear = $('#lesson .bar [data-gear]');
+  if (gear) { const b = el('button', 'icon-btn', '✎'); b.type = 'button'; b.id = 'editNotesBtn'; b.setAttribute('aria-label', 'Edit notes'); b.addEventListener('click', openNoteEdit); gear.before(b); } }
+debug.openNoteEdit = openNoteEdit;
 
 // first-day card: how strings and fingers are numbered, tune first
 function openIntro() {
@@ -2132,7 +2146,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-06.115';
+const BUILD = '2026-12-06.116';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
