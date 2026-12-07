@@ -11,6 +11,16 @@ const shot = process.env.OUD_SHOTS;
     await context.addInitScript(() => {
       window.micRequests = 0;
       navigator.mediaDevices.getUserMedia = async () => { window.micRequests++; throw Error('unexpected mic'); };
+      const connect = AudioNode.prototype.connect;
+      window.sampleMeters = [];
+      AudioNode.prototype.connect = function(destination, ...args) {
+        if (destination === this.context.destination) {
+          const meter = this.context.createAnalyser();
+          connect.call(this, meter);
+          window.sampleMeters.push(meter);
+        }
+        return connect.call(this, destination, ...args);
+      };
     });
     const snap = async name => {
       if (shot) { await page.evaluate(() => document.fonts.ready); await page.screenshot({path: shot + '/' + name + '.png'}); }
@@ -36,10 +46,21 @@ const shot = process.env.OUD_SHOTS;
     assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('oudcoach.guidedLesson'))), null);
     await snap('03-explore');
     await page.locator('#exploreListen').click();
-    await page.waitForURL('**/#/lesson/1/listen');
-    await page.locator('#mainBtn').waitFor();
+    assert.equal(new URL(page.url()).hash, '#/songs');
+    await page.waitForFunction(() => window.sampleMeters.some(meter => {
+      const waveform = new Float32Array(meter.fftSize);
+      meter.getFloatTimeDomainData(waveform);
+      return waveform.some(sample => Math.abs(sample) > .001);
+    }));
+    await page.getByRole('button', {name: 'Stop sample'}).click();
     assert.equal(await page.evaluate(() => window.micRequests), 0);
     assert.equal(await page.evaluate(() => localStorage.getItem('oudcoach.path.stage')), '1');
+    await page.goto(base + 'upload');
+    await page.getByText('Try a sound comparison').click();
+    await page.getByRole('button', {name: 'Play generated oud'}).click();
+    await page.waitForFunction(() => document.querySelector('#cmpGenerated').currentTime > .25);
+    await snap('07-sample-comparison');
+    assert.equal(new URL(page.url()).hash, '#/upload');
     // The player with an instrument starts their guided lesson straight from setup.
     await page.evaluate(() => { localStorage.removeItem('oudcoach.introSeen'); localStorage.removeItem('oudcoach.prog'); });
     await page.goto(base); await answer('yes'); await answer('new'); await answer('notes');

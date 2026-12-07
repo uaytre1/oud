@@ -1768,6 +1768,12 @@ html #home .home-go { min-height: var(--btn-h); border-radius: var(--r-pill); }
 .explore-card p { margin: 5px 0 12px; color: var(--muted); font-size: 15px; }
 #comparePanel { margin: 0 0 14px; text-align: start; }
 .compare-card { padding: 14px; margin-bottom: 8px; }
+.compare-card h2 { margin: 0 0 10px; font-size: 18px; }
+.upload-demo { text-align: start; }
+.upload-demo summary { min-height: 44px; padding: 10px 4px; cursor: pointer; color: var(--gold); font-weight: 650; }
+.up-wrap .up-hero { height: 100px; }
+.up-wrap .up-hero::before { width: 100px; height: 100px; margin-left: -50px; }
+.up-wrap .up-hero .up-ic { width: 54px; height: 54px; }
 .compare-sources button { white-space: normal; font-size: 15px; }
 .cmp-glyph { display: inline-block; min-width: 15px; font-size: 13px; }
 .compare-card #cmpStatus { margin: 8px 0 0; }

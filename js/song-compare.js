@@ -1,4 +1,5 @@
-import { renderPlucks } from './plucks.js';
+import { loadPlucks, plucksReady, renderPlucks } from './plucks.js';
+import { renderOffline } from './audio.js';
 
 // The renderer plays its first note at 0.1 s. Align it to the note's measured time in the song.
 function alignedWav(buffer, first, seconds) {
@@ -34,7 +35,7 @@ export function createComparison(view, stopOtherPlayback) {
     for (const button of buttons) {
       const selected = button.dataset.source === job.mode && !!job.audio.getAttribute('src');
       const playing = selected && !job.audio.paused;
-      const name = button.dataset.source === 'original' ? 'original' : 'oud playback';
+      const name = button.dataset.source === 'original' ? 'original recording' : 'generated oud';
       button.querySelector('.cmp-glyph').textContent = playing ? 'Ⅱ' : '▶';
       button.setAttribute('aria-pressed', String(selected));
       button.setAttribute('aria-label', (playing ? 'Pause ' : 'Play ') + name);
@@ -81,7 +82,11 @@ export function createComparison(view, stopOtherPlayback) {
     try {
       if (source === 'oud' && !job.url) {
         status.textContent = 'Preparing the oud playback…';
-        const buffer = await renderPlucks(job.notes, 1, {spans: job.spans, sr: 32000});
+        await loadPlucks();
+        if (session !== job) return;
+        const buffer = plucksReady()
+          ? await renderPlucks(job.notes, 1, {spans: job.spans, sr: 32000})
+          : await renderOffline(job.notes);
         if (session !== job) return;
         job.url = URL.createObjectURL(alignedWav(buffer, job.notes[0].t, job.seconds));
         generated.src = job.url;

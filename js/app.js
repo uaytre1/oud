@@ -175,6 +175,7 @@ let guideTimer = 0, autoGuided = false;
 function stopEverything() { clearTimeout(guideTimer); repeat.cancel(); player.stop(); real.stop(); practice.stop(true); tuner.stop(); if (typeof pace !== 'undefined') pace.stop(); if (typeof oudRec !== 'undefined') oudRec.stop(); if (typeof coach !== 'undefined') coach.stop(); }
 function route() {
   stopEverything(); focus = null;
+  stopExploreSample();
   clearComparison();
   closeIntro();
   $$('.sheet').forEach((s) => { s.hidden = true; });
@@ -213,6 +214,7 @@ let interruptedLesson = false;
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') {
     comparison.pause();
+    stopExploreSample();
     interruptedLesson = !$('#lesson').hidden && (practice.active || practice.starting || practice.finishing);
     stopEverything();
   } else if (interruptedLesson) {
@@ -537,9 +539,31 @@ async function removeMine(s) {
   if (open) setSong(SONGS[0]);
   return true;
 }
-$('#exploreListen').onclick = () => { setSong(goalSong()); go('#/lesson/1/listen'); };
+let exploreSampleTimer = 0;
+function stopExploreSample() {
+  if (!exploreSampleTimer) return;
+  clearTimeout(exploreSampleTimer);
+  exploreSampleTimer = 0;
+  stopAll(); stopPlucks();
+  $('#exploreListen').textContent = 'Listen to a sample';
+}
+$('#exploreListen').onclick = () => {
+  if (exploreSampleTimer) { stopExploreSample(); return; }
+  const target = goalSong(), ver = pickVersion(target);
+  const line = linesOf(buildPass(ver.passes[0]).notes)[0]?.filter(n => !n.grace);
+  if (!line?.length) return;
+  const notes = line.filter(n => n.t - line[0].t < 6);
+  const ac = audioCtx();
+  const from = ac.currentTime + 0.06, base = notes[0].t;
+  ac.resume().catch(() => {});
+  if (plucksReady()) playPlucks(notes, from, base);
+  else for (const n of notes) playNote(n.midi, from + n.t - base, n.dur, n.gain ?? .9);
+  $('#exploreListen').textContent = 'Stop sample';
+  exploreSampleTimer = setTimeout(stopExploreSample, (notes.at(-1).t - base + 2) * 1000);
+};
 function renderSongs() {
   $('#exploreCard').hidden = !store.get('exploring', false);
+  if (!$('#exploreCard').hidden) loadPlucks();
   const box = $('#homeSongs'); box.innerHTML = '';
   for (const s of SONGS.filter((x) => !x.exercise || x.homeSong)) {
     const v = pickVersion(s), p = practisePass(s, v.passes.find((x) => x.id === store.get('pass.' + s.id)) || v.passes[0]);
@@ -1000,6 +1024,7 @@ function renderSong() {
 }
 const comparisonPanel = $('#comparePanel');
 const comparison = createComparison(comparisonPanel, () => {
+  stopExploreSample();
   $('#svAudio').pause();
   $('#svPlayer').classList.remove('playing');
   $('#svPlay').setAttribute('aria-label', 'Play the song');
@@ -1012,7 +1037,7 @@ function clearComparison() {
   comparison.close();
   comparisonPanel.hidden = true;
 }
-async function placeComparison(host, selected, ver, part, chart) {
+async function placeComparison(host, selected, ver, part, chart, excerpt = null) {
   if (comparisonContext?.host === host && comparisonContext.part === part) return;
   clearComparison();
   if (!chart.length) return;
@@ -1030,10 +1055,10 @@ async function placeComparison(host, selected, ver, part, chart) {
   } catch (_) {}
   if (comparisonContext !== request || !host.isConnected) return;
   const start = ver.media?.starts?.[raw.id] ?? 0;
-  const seconds = Math.max(0.1, Math.min(raw.end + 1.5, (ver.media?.duration ?? Infinity) - start));
+  const seconds = Math.max(0.1, Math.min(excerpt ?? raw.end + 1.5, (ver.media?.duration ?? Infinity) - start));
   const uncertain = [...raw.notes.filter(n => n[3] === 'g').map(n => n[0]),
     ...(raw.unlabelledPicks || []).map(n => typeof n === 'number' ? n : n?.t)];
-  comparison.open({ src: recorded?.blob ? URL.createObjectURL(recorded.blob) : null,
+  comparison.open({ src: recorded?.blob ? URL.createObjectURL(recorded.blob) : builtInMedia(ver),
     start, seconds, notes: chart, spans: raw.tremolo, uncertain });
 }
 // SONG_V3: the song's own player: the real recording of the part (built in, or the one he loaded), else Listen with the app's oud
@@ -1862,8 +1887,12 @@ const upload = createUpload({ $, el, go, toast, awake, NOTES, build: () => BUILD
       if (comparisonContext?.host.closest('#uploadView')) clearComparison();
       return;
     }
-    const v = s.versions[0], part = buildPass(v.passes[0]);
-    placeComparison(host, s, v, part, part.notes);
+    const example = !s;
+    const target = s || SONGS.find(x => x.id === 'hob-eih');
+    const v = example ? target.versions.find(x => x.id === 'player-4') : target.versions[0];
+    const part = buildPass(v.passes[0]);
+    const notes = example ? part.notes.filter(n => n.t < 8) : part.notes;
+    placeComparison(host, target, v, part, notes, example ? 8 : null);
   },
   onSaved: (s, open) => {
   addSong(s);
@@ -2834,7 +2863,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-06.167';
+const BUILD = '2026-12-07.1';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

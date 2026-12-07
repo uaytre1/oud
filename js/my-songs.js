@@ -161,17 +161,20 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
     onPreview(null);
     box.innerHTML = '';
     if (!job || job.state === 'error') {
-      // UPLOAD_LOOK (2026-12-06, the owner: "make the design better look good ... it's kind of boring"; the approved
-      // proposal: the three steps in plain words, then the gold button): a mother-of-pearl disc on the rosette, the steps
+      // Keep the file picker and sample comparison within reach on the same screen.
       box.append(el('div', 'up-hero', '<span class="up-disc" aria-hidden="true"><svg class="dic up-ic" viewBox="0 0 32 32" aria-hidden="true"><path class="f" d="M8 3h11l6 6v17a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M8 3h11l6 6v17a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM19 3v6h6"/><path d="M10.5 18v3M13.5 15v9M16.5 17v5"/><circle class="g" cx="24" cy="24" r="6.5"/><path class="d" d="M24 27.2v-6.2M21.4 23.4 24 20.8l2.6 2.6"/></svg></span>'));
       box.append(el('h1', 'up-title', 'Make a song from a recording'));
-      box.append(el('p', 'up-lead', 'Turn an oud recording into a song you can listen to and practise.'));
-      box.append(el('ol', 'up-steps', '<li><b>Choose a recording</b><span>An audio or video file of an oud</span></li>' +
-        '<li><b>The app finds the notes</b><span>On this phone, from the first 5 minutes</span></li>' +
-        '<li><b>Listen and practise</b><span>Line by line, like the other songs</span></li>'));
+      box.append(el('p', 'up-lead', 'Choose an oud video or audio file. The app finds the notes in the first five minutes on this device.'));
       if (job && job.state === 'error') box.append(el('p', 'up-error', job.error));
       const b = el('button', 'btn primary wide up-go', 'Choose a recording'); b.type = 'button';
       b.addEventListener('click', () => $('#upFile').click()); box.append(b);
+      const demo = el('details', 'upload-demo');
+      const slot = el('div');
+      demo.append(el('summary', '', 'Try a sound comparison'), el('p', 'muted small', 'Hear the opening of <bdi lang="ar">حب إيه</bdi> in both versions.'), slot);
+      demo.addEventListener('toggle', () => {
+        if (demo.isConnected) onPreview(demo.open ? slot : null);
+      });
+      box.append(demo);
       return;
     }
     if (job.state === 'work') {
