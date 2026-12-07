@@ -7,6 +7,22 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-07 [antigravity] Release 2026-12-07.7: post-Ear final-pitch loudness recomputation, valley restrike pruning & gap/sub-harmonic recovery
+- Added six switch-guarded post-Ear passes in `js/ear.js` (exported in `SWITCHES`, running after `earPass0`, `applyMelAfter`, `applyRestrikeAfter` so Ear's own take-counter decisions stay untouched):
+  - `POST_EAR_LEVELS`: recomputes note loudness at each note's final post-Ear pitch (after dead-ghost pruning, before promotions), replacing stale `-9..-12 dB` renamed comb levels and blind previous-note level copies on `restrikeAfter` additions, with a `±45¢` / broadband rescue floor when the narrow `±30¢` comb crashes `>5 dB` below broadband loudness.
+  - `VALLEY_RESTRIKE_PRUNE`: drops non-Ear `restrikeAfter` additions (`sieve == null && pyin == null && !earAdded`) landing in deep silence valleys (`relBB <= -6 dB` and `broadbandJump <= -5 dB`).
+  - `SUBHARM_RESCUE`: rescues non-twin `'g'` notes below the oud range (`< faL`) when `sieve >= faL` with `rise >= 5` or `broadbandJump >= 4`, choosing the octave best fitting surrounding main notes.
+  - `W2_OCT_RENAME`: extends `W2_WIDE_RENAME` when `sieve` and `pyin` agree on the same pitch class (exact or 12 st apart) with `rise >= 5` or `broadbandJump >= 5`, selecting the melody-fitting octave (`>= faL`).
+  - `SUBHARM_PYIN_PROMOTE`: promotes non-twin `'g'` notes (`>= faL`) confirmed by `sieve` (exact or 12 st) when `pyin` dropped to an impossible `< faL` sub-harmonic (`level >= -3.5`, `rise >= 2`, `broadbandJump >= 4`).
+  - `GAP_STROKE_PROMOTE`: inside real main-note gaps (`>= 0.45 s`), promotes confirmed non-twin `'g'` notes (`>= faL`) on a ringing string (both witnesses agree, octave-split, or strong `pyin`).
+- Verified across 12 clips (3 truth charts with & without `signs-both`, 2 noise guards, 7 real-world phone videos across 5 maqams) and release checks (`tools/check_docs.py`, `git diff --check`, `tools/lab/offline_update_test.cjs`, `tools/lab/guided_compare_test.cjs` phone + iPad, `tools/lab/practice_loop_test.cjs`):
+  - `p1` 199/207 (`added` 8; charts-as-written 197/205, `added` 9), `all` 62.7 -> 63.9 (+1.2).
+  - `p2` **103/105 (98.1%, +1 right, `added` 2)** (both with & without `signs-both`).
+  - `upload` 196/206 (`added` 5; charts-as-written 194/204, `added` 6), `skipG` 64.2 -> 67.5 (+3.3), `all` 66.5 -> 69.8 (+3.3).
+  - Guards: `hiss` 25 (7 main), `wobble` 62 (55 main) — exact hold.
+  - Real phone videos: B&W clip `skipG` 54.2 -> 57.9 (+3.7; `loudness` 38.4 -> 44.8 +6.4, `12-16s` 60.8 -> 63.5 +2.7, `16.5-22.5s` 49.7 -> 55.7 +6.0, `37-41.5s` 54.4 -> 59.4 +5.0, `harmGhosts` 1 -> 0); unseen `s2a` `skipG` 59.6 -> 62.1 (+2.5, `all` 62.7 -> 65.5 +2.8); `arabic` 77.2 -> 77.8 (`all` 71.4 -> 72.5); `ahib` 69.8 -> 70.3 (`all` 70.8 -> 71.4); `nahawand` 33.2 -> 37.6 (+4.4); `s2b` 65.3 -> 65.9 (`all` 67.0 -> 67.4); `s2c` 67.3 -> 67.3 (`all` 69.4 -> 69.5); `witSync = True` on all 12 clips.
+- Next: verify `2026-12-07.7` on a physical iPhone and continue Round 6 playback smoothness + missed-stroke recovery.
+
 ## 2026-12-07 [antigravity] Release 2026-12-07.6: fix OCT3_LIFT demotion paradox + in-range high-rise pyin promotion
 - Added two switch-guarded post-Ear passes in `js/ear.js` (exported in `SWITCHES`):
   - `LIFTED_CONFIRMED_PROMOTE`: fixes the paradox where `OCT3_LIFT` raises a real stroke `+12 st` above both agreeing witnesses (`sieve == pyin == key - 12`), causing `sure`/`F1` to mark it `'g'`. Promotes non-twin `'g'` notes with `sieve == pyin == key - 12`, `level >= -2`, `broadbandJump >= 4`, and no same-pitch-class main note within `0.10 s`.

@@ -88,6 +88,27 @@ export const LIFTED_CONFIRMED_PROMOTE = true;
 // PYIN_HI_PROMOTE (2026-12-07, Antigravity): post-Ear promotion of loud non-twin 'g' notes inside the song's melody range
 // (41..p95+2) where pyin agrees with rise >= 7 dB, level >= -2, broadband jump >= 4, and no same-pc main within 0.10 s.
 export const PYIN_HI_PROMOTE = true;
+// POST_EAR_LEVELS (2026-12-07, Antigravity): recompute note loudness at each note's FINAL post-Ear pitch (after Ear
+// renames/adds, MEL_AFTER, applyRestrikeAfter, and post-Ear 'g' renames) so renamed notes lose stale -9..-12 dB comb
+// levels, restrikeAfter/earAdd notes lose blind previous-note level copies, and slightly detuned fretless notes whose
+// narrow +-30c comb crashed below broadband loudness (comb30 < bb - 5 dB) are rescued via +-45c comb / broadband floor.
+export const POST_EAR_LEVELS = true;
+// VALLEY_RESTRIKE_PRUNE (2026-12-07, Antigravity): drops post-Ear restrikeAfter additions (no detector witnesses, not
+// Ear-verified) that land in a deep silence valley (relBB <= -6 dB and broadband jump <= -5 dB).
+export const VALLEY_RESTRIKE_PRUNE = true;
+// SUBHARM_RESCUE (2026-12-07, Antigravity): rescues non-twin 'g' notes written below the oud's range (<41: doLL..miLL)
+// when sieve names a valid oud pitch >=41 with strong rise (>=5 dB) or broadband jump (>=4 dB), choosing the octave
+// closest to surrounding main notes.
+export const SUBHARM_RESCUE = true;
+// W2_OCT_RENAME (2026-12-07, Antigravity): extends W2_WIDE_RENAME when sieve and pyin agree on the same pitch class
+// (same key or 12 st apart) with strong broadband jump (>=5 dB) or rise (>=5 dB), picking the octave best fitting the melody.
+export const W2_OCT_RENAME = true;
+// SUBHARM_PYIN_PROMOTE (2026-12-07, Antigravity): promotes non-twin 'g' notes (>=41) where sieve confirms the note and
+// pyin only dissented to an impossible sub-oud octave (<41), with level >= -3.5 dB, broadband jump >= 4 dB, rise >= 2 dB.
+export const SUBHARM_PYIN_PROMOTE = true;
+// GAP_STROKE_PROMOTE (2026-12-07, Antigravity): inside real main-note gaps (>=0.45 s between surrounding main notes),
+// promotes confirmed non-twin 'g' notes (>=41) on a ringing string (both witnesses agree, octave-split, or strong pyin).
+export const GAP_STROKE_PROMOTE = true;
 const lift = (r) => (EAR_MAC ? 0 : r.offset || 0);
 function attackAt(x) {   // samples.py attack(): the render's first attack, in samples
   if (!EAR_MAC) return Math.round(0.1 * SR);
@@ -288,20 +309,40 @@ export async function earPass(r, y, NOTES, render, onStep = () => {}) {
   if (GHOST_PRUNE && y && y.length) pruneAfterEar(r, y, NOTES, made);
   return made;
 }
+function earBroadbandDb(y, t, a = 0.005, b = 0.060) {
+  const i0 = Math.max(0, Math.round((t + a) * SR)), i1 = Math.min(y.length, Math.round((t + b) * SR)), L = i1 - i0;
+  if (L < 16) return null;
+  let n = 1; while (n < Math.max(L, 2048)) n <<= 1;
+  const re = new Float64Array(n), im = new Float64Array(n);
+  for (let i = 0; i < L; i++) re[i] = y[i0 + i] * (0.5 - 0.5 * Math.cos(2 * Math.PI * i / (L - 1)));
+  fft(re, im);
+  const k0 = Math.ceil(80 * n / SR), k1 = Math.min(n >> 1, Math.floor(4000 * n / SR));
+  let e = 0; for (let k = k0; k <= k1; k++) e += re[k] * re[k] + im[k] * im[k];
+  return 10 * Math.log10(e / L + 1e-20);
+}
 function earBroadbandJump(y, t) {
-  const band = (a, b) => {
-    const i0 = Math.max(0, Math.round((t + a) * SR)), i1 = Math.min(y.length, Math.round((t + b) * SR)), L = i1 - i0;
-    if (L < 16) return null;
-    let n = 1; while (n < Math.max(L, 2048)) n <<= 1;
-    const re = new Float64Array(n), im = new Float64Array(n);
-    for (let i = 0; i < L; i++) re[i] = y[i0 + i] * (0.5 - 0.5 * Math.cos(2 * Math.PI * i / (L - 1)));
-    fft(re, im);
-    const k0 = Math.ceil(80 * n / SR), k1 = Math.min(n >> 1, Math.floor(4000 * n / SR));
-    let e = 0; for (let k = k0; k <= k1; k++) e += re[k] * re[k] + im[k] * im[k];
-    return e / L;
+  const after = earBroadbandDb(y, t, 0.005, 0.060), before = earBroadbandDb(y, t, -0.065, -0.010);
+  return after == null || before == null ? 0 : after - before;
+}
+function earLevelMeasure(y, t, f0) {
+  const i0 = Math.max(0, Math.round((t + 0.005) * SR)), i1 = Math.min(y.length, Math.round((t + 0.060) * SR)), L = i1 - i0;
+  if (L < 32) return { c30: -100, c45: -100, bb: -100 };
+  const N = 4096, re = new Float64Array(N), im = new Float64Array(N);
+  for (let i = 0; i < L; i++) re[i] = y[i0 + i] * (0.5 - 0.5 * Math.cos(2 * Math.PI * i / (L - 1)));
+  fft(re, im);
+  const df = SR / N;
+  const comb = (cents) => {
+    let p = 0;
+    for (let k = 1; k * f0 <= 4000; k++) {
+      const f = k * f0, lo = Math.max(1, Math.ceil(f * 2 ** (-cents / 1200) / df)), hi = Math.min(N >> 1, Math.floor(f * 2 ** (cents / 1200) / df));
+      if (hi < lo) { const b = Math.min(N >> 1, Math.round(f / df)); p += re[b] * re[b] + im[b] * im[b]; }
+      else for (let j = lo; j <= hi; j++) p += re[j] * re[j] + im[j] * im[j];
+    }
+    return 10 * Math.log10(p / L + 1e-20);
   };
-  const after = band(0.005, 0.060), before = band(-0.065, -0.010);
-  return after == null || before == null ? 0 : 10 * Math.log10((after + 1e-20) / (before + 1e-20));
+  const k0 = Math.ceil(80 / df), k1 = Math.min(N >> 1, Math.floor(4000 / df));
+  let bbe = 0; for (let j = k0; j <= k1; j++) bbe += re[j] * re[j] + im[j] * im[j];
+  return { c30: comb(30), c45: comb(45), bb: 10 * Math.log10(bbe / L + 1e-20) };
 }
 function earOwnSustainRise(y, t, f0) {
   const frameDb = (t0) => {
@@ -341,19 +382,56 @@ function pruneAfterEar(r, y, NOTES, made) {
     for (let k = idx + 1; k < r.notes.length; k++) { const x = r.notes[k]; if (!isG(x) && NOTES[x[1]]) { nm = NOTES[x[1]].midi; break; } }
     return [pm, nm];
   };
-  // Step A: Post-Ear 'g' renames FIRST (W2_WIDE_RENAME and MEL_G_RENAME) so misnamed real strokes are rescued before pruning
+  const octKey = (a, b) => !!(a && b && NOTES[a] && NOTES[b] && Math.abs(Math.abs(NOTES[a].midi - NOTES[b].midi) - 12) <= 0.3);
+  const bestOctaveKey = (key, pm, nm, maxMidi) => {
+    if (!NOTES[key]) return key;
+    const m0 = NOTES[key].midi;
+    const cands = [key];
+    for (const [k, v] of Object.entries(NOTES)) {
+      if (v.midi >= 41 && v.midi <= maxMidi && Math.abs(Math.abs(v.midi - m0) - 12) <= 0.3) cands.push(k);
+    }
+    if (pm == null && nm == null) return cands.find((k) => NOTES[k].midi >= 41) || key;
+    let best = cands[0], bc = Infinity;
+    for (const k of cands) {
+      const mk = NOTES[k].midi;
+      if (mk < 41) continue;
+      const c = (pm != null ? Math.abs(mk - pm) : 0) + (nm != null ? Math.abs(mk - nm) : 0);
+      if (c < bc) { bc = c; best = k; }
+    }
+    return best;
+  };
+  const initMains = r.notes.filter((x) => !isG(x) && NOTES[x[1]]).map((x) => NOTES[x[1]].midi).sort((a, b) => a - b);
+  const initP95 = initMains.length ? initMains[Math.min(initMains.length - 1, Math.floor(0.95 * initMains.length))] : 65;
+  // Step A: Post-Ear 'g' renames FIRST (W2_WIDE_RENAME, W2_OCT_RENAME, SUBHARM_RESCUE, MEL_G_RENAME) so misnamed real strokes are rescued before level recompute and pruning
   let pruned = 0, promoted = 0, gRenamed = 0;
-  if ((W2_WIDE_RENAME || MEL_G_RENAME) && W.length === r.notes.length) {
+  if ((W2_WIDE_RENAME || W2_OCT_RENAME || SUBHARM_RESCUE || MEL_G_RENAME) && W.length === r.notes.length) {
     for (let i = 0; i < r.notes.length; i++) {
       const n = r.notes[i], w = W[i];
       if (!isG(n) || !w || !NOTES[n[1]]) continue;
       if (r.notes.some((x, j) => j !== i && Math.abs(x[0] - n[0]) <= 0.010)) continue;
       const m = NOTES[n[1]].midi, [pm, nm] = neighMains(i);
-      if (W2_WIDE_RENAME && w.sieve && w.pyin && sameKey(w.sieve, w.pyin) && !sameKey(w.sieve, n[1]) && NOTES[w.sieve]) {
-        const sm = NOTES[w.sieve].midi;
-        const cOk = pm == null || nm == null || Math.abs(sm - pm) + Math.abs(sm - nm) <= Math.abs(m - pm) + Math.abs(m - nm);
-        if (sm >= 41 && ((w.rise != null && w.rise >= 5) || m < 41) && cOk) {
-          n[1] = w.sieve; gRenamed++; continue;
+      if (SUBHARM_RESCUE && m < 41 && w.sieve && NOTES[w.sieve] && NOTES[w.sieve].midi >= 41) {
+        const rs = w.rise ?? -99;
+        if (rs >= 5 || earBroadbandJump(y, st + n[0]) >= 4) {
+          const target = bestOctaveKey(w.sieve, pm, nm, initP95 + 2);
+          if (target && NOTES[target] && NOTES[target].midi >= 41) { n[1] = target; gRenamed++; continue; }
+        }
+      }
+      if ((W2_WIDE_RENAME || W2_OCT_RENAME) && w.sieve && w.pyin && NOTES[w.sieve] && NOTES[w.pyin]) {
+        const bothSame = sameKey(w.sieve, w.pyin);
+        const bothOct = W2_OCT_RENAME && octKey(w.sieve, w.pyin);
+        if ((bothSame || bothOct) && !sameKey(w.sieve, n[1]) && !(bothOct && sameKey(w.pyin, n[1]))) {
+          const baseKey = NOTES[w.sieve].midi >= 41 ? w.sieve : (NOTES[w.pyin].midi >= 41 ? w.pyin : null);
+          if (baseKey) {
+            const useBestOct = W2_OCT_RENAME && (bothOct || m - NOTES[baseKey].midi >= 14);
+            const target = useBestOct ? bestOctaveKey(baseKey, pm, nm, initP95 + 2) : baseKey;
+            const sm = NOTES[target].midi;
+            const cOk = pm == null || nm == null || Math.abs(sm - pm) + Math.abs(sm - nm) <= Math.abs(m - pm) + Math.abs(m - nm);
+            const strong = (w.rise != null && w.rise >= 5) || m < 41 || (W2_OCT_RENAME && earBroadbandJump(y, st + n[0]) >= 5);
+            if (sm >= 41 && strong && cOk) {
+              n[1] = target; gRenamed++; continue;
+            }
+          }
         }
       }
       if (MEL_G_RENAME && w.sieve && !sameKey(w.sieve, n[1]) && !sameKey(w.pyin, n[1]) && NOTES[w.sieve] && pm != null && nm != null) {
@@ -368,15 +446,28 @@ function pruneAfterEar(r, y, NOTES, made) {
       }
     }
   }
-  // Step B: Drop dead 'g' ghosts (pre-pick touches, quiet falling ghosts, <41 0 ms twins, isolated +14 st quiet outliers)
+  // Step B: Drop dead 'g' ghosts (on original levels) and VALLEY_RESTRIKE_PRUNE (deep silence valley restrikeAfter phantoms)
+  const medOf = (arr) => { const a = arr.slice().sort((u, v) => u - v); return a.length ? a[a.length >> 1] : 0; };
+  let relBB = null;
+  if (VALLEY_RESTRIKE_PRUNE && r.notes.length) {
+    const bbs = r.notes.map((n) => earBroadbandDb(y, st + n[0]) ?? -100);
+    const mainBB = bbs.filter((_, i) => !isG(r.notes[i]));
+    const mBB = medOf(mainBB.length ? mainBB : bbs);
+    relBB = bbs.map((v) => v - mBB);
+  }
   const drop = [];
+  let valleyPruned = 0;
   for (let i = 0; i < r.notes.length; i++) {
     const n = r.notes[i];
-    if (!isG(n) || !NOTES[n[1]]) continue;
+    if (!NOTES[n[1]]) continue;
+    const w = i < W.length && W[i] ? W[i] : {};
+    if (VALLEY_RESTRIKE_PRUNE && relBB && w.sieve == null && w.pyin == null && !w.earAdded) {
+      if (relBB[i] <= -6.0 && earBroadbandJump(y, st + n[0]) <= -5.0) { drop.push(i); valleyPruned++; continue; }
+    }
+    if (!isG(n)) continue;
     const m = NOTES[n[1]].midi, isTwin = r.notes.some((x, j) => j !== i && Math.abs(x[0] - n[0]) <= 0.010);
     if (isTwin && m < 41) { drop.push(i); continue; }
     const ta = st + n[0], lv = i < lvs.length && lvs[i] != null ? lvs[i] : 0;
-    const w = i < W.length && W[i] ? W[i] : {};
     if (lv <= -9) {
       const [pm, nm] = neighMains(i);
       if (pm != null && nm != null && m - pm >= 14 && m - nm >= 14) { drop.push(i); continue; }
@@ -406,9 +497,35 @@ function pruneAfterEar(r, y, NOTES, made) {
     if (Array.isArray(r.witnesses) && r.witnesses.length > i) r.witnesses.splice(i, 1);
     pruned++;
   }
-  // Step C: RESTRIKE_OCT_FIT + Promote Ear octave-renamed, BOTH_AGREE_PROMOTE, OCT_SPLIT_PROMOTE, and SIEVE_HI_PROMOTE notes
+  // Step B2: POST_EAR_LEVELS — recompute loudness at final post-Ear pitch AFTER ghost pruning, BEFORE Step C promotions
+  if (POST_EAR_LEVELS && Array.isArray(r.levels) && r.levels.length === r.notes.length) {
+    const ms = r.notes.map((n) => {
+      const m = NOTES[n[1]] ? NOTES[n[1]].midi : 60;
+      return earLevelMeasure(y, st + n[0], 440 * 2 ** ((m + off - 69) / 12));
+    });
+    const mC30 = medOf(ms.map((x) => x.c30)), mC45 = medOf(ms.map((x) => x.c45));
+    const mainBB = ms.filter((_, i) => !isG(r.notes[i])).map((x) => x.bb);
+    const mBB = medOf(mainBB.length ? mainBB : ms.map((x) => x.bb));
+    let lvFixed = 0;
+    for (let i = 0; i < r.notes.length; i++) {
+      const c30 = ms[i].c30 - mC30, c45 = ms[i].c45 - mC45, bb = ms[i].bb - mBB;
+      const w = i < W.length ? W[i] : null;
+      const isAdded = !w || (w.sieve == null && w.pyin == null);
+      const oldLv = r.levels[i] ?? 0;
+      let v = oldLv;
+      if (isAdded) {
+        v = Math.min(c30, bb + 2);
+        if (v < bb - 5) v = Math.max(v, Math.min(c45, bb));
+      } else if (c30 > oldLv + 2.5 || oldLv < bb - 5) {
+        v = c30 < bb - 5 ? Math.max(c30, c45, bb - 2) : c30;
+      }
+      v = Math.round(10 * Math.max(-12, Math.min(8, v))) / 10;
+      if (v !== oldLv) { r.levels[i] = v; lvFixed++; }
+    }
+    r.levelsRescued = lvFixed;
+  }
+  // Step C: RESTRIKE_OCT_FIT + Promote Ear octave-renamed, BOTH_AGREE_PROMOTE, OCT_SPLIT_PROMOTE, SIEVE_HI_PROMOTE, SUBHARM_PYIN_PROMOTE, GAP_STROKE_PROMOTE
   const octRenamedT = new Set((made || []).filter((c) => (c.kind === 'RENAME' && c.judge === 'octave') || (c.kind === 'RENAME' && c.source === 'RESTRIKE')).map((c) => Math.round(c.t * 1000)));
-  const octKey = (a, b) => !!(a && b && NOTES[a] && NOTES[b] && Math.abs(Math.abs(NOTES[a].midi - NOTES[b].midi) - 12) <= 0.3);
   const bassCut = (r.bassBalance ?? 0) <= -12;
   let restrikeOctFixed = 0;
   if (RESTRIKE_OCT_FIT && bassCut) {
@@ -427,6 +544,12 @@ function pruneAfterEar(r, y, NOTES, made) {
     r.notes[i] = p >= 0 && r.notes[p][1] === n[1] ? [n[0], n[1], n[2], 'r'] : [n[0], n[1], n[2]];
     promoted++;
   };
+  const mainSpanAt = (idx) => {
+    let pt = null, nt = null;
+    for (let k = idx - 1; k >= 0; k--) { if (!isG(r.notes[k])) { pt = r.notes[k][0]; break; } }
+    for (let k = idx + 1; k < r.notes.length; k++) { if (!isG(r.notes[k])) { nt = r.notes[k][0]; break; } }
+    return pt != null && nt != null ? nt - pt : 0;
+  };
   const mainMidis = r.notes.filter((x) => !isG(x) && NOTES[x[1]]).map((x) => NOTES[x[1]].midi).sort((a, b) => a - b);
   const p95 = mainMidis.length ? mainMidis[Math.min(mainMidis.length - 1, Math.floor(0.95 * mainMidis.length))] : 65;
   for (let i = 0; i < r.notes.length; i++) {
@@ -440,12 +563,15 @@ function pruneAfterEar(r, y, NOTES, made) {
     if (i >= W.length || !W[i]) continue;
     if (r.notes.some((x, j) => j !== i && Math.abs(x[0] - n[0]) <= 0.010)) continue;
     const w = W[i], lv = i < lvs.length && lvs[i] != null ? lvs[i] : 0, rs = w.rise ?? -99;
+    const m = NOTES[n[1]].midi;
+    const samePcNear = r.notes.some((x, j) => j !== i && !isG(x) && NOTES[x[1]] && pcOf(NOTES[x[1]].midi) === pcOf(m) && Math.abs(x[0] - n[0]) <= 0.10);
     if (BOTH_AGREE_PROMOTE && sameKey(w.sieve, n[1]) && sameKey(w.pyin, n[1])) {
       if ((rs >= 5 && lv >= -4) || (lv >= -1.5 && earBroadbandJump(y, ta) >= 3)) { promoteIdx(i); continue; }
     }
-    if ((OCT_SPLIT_PROMOTE || SIEVE_HI_PROMOTE || LIFTED_CONFIRMED_PROMOTE || PYIN_HI_PROMOTE) && lv >= -2) {
-      const m = NOTES[n[1]].midi;
-      if (r.notes.some((x, j) => j !== i && !isG(x) && NOTES[x[1]] && pcOf(NOTES[x[1]].midi) === pcOf(m) && Math.abs(x[0] - n[0]) <= 0.10)) continue;
+    if (SUBHARM_PYIN_PROMOTE && !samePcNear && (sameKey(w.sieve, n[1]) || octKey(w.sieve, n[1])) && w.pyin && NOTES[w.pyin] && NOTES[w.pyin].midi < 41) {
+      if (lv >= -3.5 && rs >= 2 && earBroadbandJump(y, ta) >= 4) { promoteIdx(i); continue; }
+    }
+    if ((OCT_SPLIT_PROMOTE || SIEVE_HI_PROMOTE || LIFTED_CONFIRMED_PROMOTE || PYIN_HI_PROMOTE) && lv >= -2 && !samePcNear) {
       if (LIFTED_CONFIRMED_PROMOTE && w.sieve && w.pyin && sameKey(w.sieve, w.pyin) && NOTES[w.sieve] && Math.abs((m - NOTES[w.sieve].midi) - 12) <= 0.3) {
         if (earBroadbandJump(y, ta) >= 4) { promoteIdx(i); continue; }
       }
@@ -455,10 +581,18 @@ function pruneAfterEar(r, y, NOTES, made) {
         if (bj >= 3 && (rs >= 3 || bj >= 5)) { promoteIdx(i); continue; }
       }
       if (SIEVE_HI_PROMOTE && sameKey(w.sieve, n[1]) && rs >= 10 && earBroadbandJump(y, ta) >= 3) { promoteIdx(i); continue; }
-      if (PYIN_HI_PROMOTE && m <= p95 + 2 && sameKey(w.pyin, n[1]) && !sameKey(w.sieve, n[1]) && rs >= 7 && earBroadbandJump(y, ta) >= 4) promoteIdx(i);
+      if (PYIN_HI_PROMOTE && m <= p95 + 2 && sameKey(w.pyin, n[1]) && !sameKey(w.sieve, n[1]) && rs >= 7 && earBroadbandJump(y, ta) >= 4) { promoteIdx(i); continue; }
+    }
+    if (GAP_STROKE_PROMOTE && !samePcNear && mainSpanAt(i) >= 0.45) {
+      const bj = earBroadbandJump(y, ta);
+      const bothAgree = sameKey(w.sieve, n[1]) && sameKey(w.pyin, n[1]);
+      const isOctSplit = (sameKey(w.sieve, n[1]) && octKey(w.pyin, n[1])) || (sameKey(w.pyin, n[1]) && octKey(w.sieve, n[1]));
+      if ((bothAgree && lv >= -4.5 && bj >= 1.5) || (isOctSplit && lv >= -3.5 && bj >= 1.2 && rs >= 1.5) || (sameKey(w.pyin, n[1]) && m <= p95 + 2 && rs >= 6 && lv >= -4.5 && bj >= 1.5)) {
+        promoteIdx(i); continue;
+      }
     }
   }
-  r.ghostPruned = pruned; r.earOctPromoted = promoted; r.gRenamed = gRenamed; r.restrikeOctFixed = restrikeOctFixed;
+  r.ghostPruned = pruned; r.valleyPruned = valleyPruned; r.earOctPromoted = promoted; r.gRenamed = gRenamed; r.restrikeOctFixed = restrikeOctFixed;
 }
 // MEL_AFTER (js/upload-analyze.js): the melody judge's renames, made after The Ear on notes it left with the same name
 // (also called by js/my-songs.js when The Ear Pass does not run or fails; a rename is made once)
@@ -524,7 +658,7 @@ async function earPass0(r, y, NOTES, render, onStep) {
     const a = rate(o, await windowOf(rows, T), 1.0, r.offset).rating, b = rate(o, await windowOf(after, T), 1.0, r.offset).rating;
     c.before = Math.round(a * 10) / 10; c.after = Math.round(b * 10) / 10;
     if (!(b > a + EAR_MARGIN)) continue;
-    if (c.kind === 'ADD') { let p = r.notes.findIndex((n) => n[0] > c.t); if (p < 0) p = r.notes.length; r.notes.splice(p, 0, c.note); if (r.levels) r.levels.splice(p, 0, c.level); if (EAR_WITNESS_SYNC && Array.isArray(r.witnesses)) r.witnesses.splice(Math.min(p, r.witnesses.length), 0, { sieve: null, pyin: null, rise: null }); }
+    if (c.kind === 'ADD') { let p = r.notes.findIndex((n) => n[0] > c.t); if (p < 0) p = r.notes.length; r.notes.splice(p, 0, c.note); if (r.levels) r.levels.splice(p, 0, c.level); if (EAR_WITNESS_SYNC && Array.isArray(r.witnesses)) r.witnesses.splice(Math.min(p, r.witnesses.length), 0, { sieve: null, pyin: null, rise: null, earAdded: true }); }
     else if (c.kind === 'RENAME') r.notes[k][1] = c.to;
     else { r.notes.splice(k, 1); if (r.levels) r.levels.splice(k, 1); if (EAR_WITNESS_SYNC && Array.isArray(r.witnesses) && r.witnesses.length > k) r.witnesses.splice(k, 1); }
     c.made = true; made.push(c);
@@ -634,4 +768,4 @@ async function earTrem0(r, y, NOTES, render, onStep) {
   return changed;
 }
 // The Ear's switches, for the upload's log (js/my-songs.js)
-export const SWITCHES = { EAR_WHOLE, EAR_MAC, EAR_MARGIN, TREM_OWN, TREM_STRICT, OCT_JUDGE, EAR_DOUBLE, EAR_WITNESS_SYNC, GHOST_PRUNE, MEL_G_RENAME, W2_WIDE_RENAME, BOTH_AGREE_PROMOTE, RESTRIKE_OCT_FIT, OCT_SPLIT_PROMOTE, SIEVE_HI_PROMOTE, LIFTED_CONFIRMED_PROMOTE, PYIN_HI_PROMOTE, TREM_PERSPAN, EAR_LISTEN };
+export const SWITCHES = { EAR_WHOLE, EAR_MAC, EAR_MARGIN, TREM_OWN, TREM_STRICT, OCT_JUDGE, EAR_DOUBLE, EAR_WITNESS_SYNC, GHOST_PRUNE, MEL_G_RENAME, W2_WIDE_RENAME, BOTH_AGREE_PROMOTE, RESTRIKE_OCT_FIT, OCT_SPLIT_PROMOTE, SIEVE_HI_PROMOTE, LIFTED_CONFIRMED_PROMOTE, PYIN_HI_PROMOTE, POST_EAR_LEVELS, VALLEY_RESTRIKE_PRUNE, SUBHARM_RESCUE, W2_OCT_RENAME, SUBHARM_PYIN_PROMOTE, GAP_STROKE_PROMOTE, TREM_PERSPAN, EAR_LISTEN };
