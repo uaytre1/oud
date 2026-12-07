@@ -6,6 +6,7 @@ const port = process.argv[2] || '8765';
   try {
     const page = await browser.newPage();
     await page.addInitScript(() => {
+      localStorage.setItem('oudcoach.introSeen', 'true');
       window.requests = 0;
       navigator.mediaDevices.getUserMedia = async () => {
         window.requests++;

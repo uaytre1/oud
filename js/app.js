@@ -20,6 +20,7 @@ import { loadNoteCues, noteCue } from './note-cues.js';
 import { dropRemoved, openEditor } from './note-edit.js';
 import { planWithMode, maqamOf, maqamOfDay, dayNumber, MAQAM_ORDER, MAQAM_NAME, MAQAM_AR } from './learn-mode.js';
 import { weekStats, renderProgress } from './today-progress.js';
+import { createComparison } from './song-compare.js';
 
 // Screens: home (songs) → song (its lines, a path) → lesson (one line: Listen → Slowly → In time).
 // Settings (version, main notes, real recording) sit behind the gear; the tuner and saved takes on home.
@@ -174,10 +175,12 @@ let guideTimer = 0, autoGuided = false;
 function stopEverything() { clearTimeout(guideTimer); repeat.cancel(); player.stop(); real.stop(); practice.stop(true); tuner.stop(); if (typeof pace !== 'undefined') pace.stop(); if (typeof oudRec !== 'undefined') oudRec.stop(); if (typeof coach !== 'undefined') coach.stop(); }
 function route() {
   stopEverything(); focus = null;
+  if (!$('#compareView').hidden) comparison.close();
   closeIntro();
   $$('.sheet').forEach((s) => { s.hidden = true; });
   const h = location.hash.replace(/^#\/?/, '').split('/');
-  const name = { song: 'songView', songs: 'songsView', practice: 'practiceView', lesson: 'lesson', tuner: 'tunerView', daily: 'dailyView', pace: 'paceView', path: 'pathView', settings: 'settingsView', 'record-oud': 'recordOudView', echo: 'echoView', taqsim: 'taqsimView', tremolo: 'tremoloView', write: 'writeView', tone: 'toneView', upload: 'uploadView', quiz: 'quizView' }[h[0]] || 'home';
+  const name = { welcome: 'welcomeView', compare: 'compareView', song: 'songView', songs: 'songsView', practice: 'practiceView', lesson: 'lesson', tuner: 'tunerView', daily: 'dailyView', pace: 'paceView', path: 'pathView', settings: 'settingsView', 'record-oud': 'recordOudView', echo: 'echoView', taqsim: 'taqsimView', tremolo: 'tremoloView', write: 'writeView', tone: 'toneView', upload: 'uploadView', quiz: 'quizView' }[h[0]] || 'home';
+  if (name === 'home' && !store.get('introSeen')) { go('#/welcome', true); return; }
   if (name !== 'lesson') fromLearningPath = false;
   if (name === 'lesson') {
     const join = joinedAfter(h[1]);
@@ -193,7 +196,7 @@ function route() {
   if (PLUCKS_ON && (name === 'songView' || (name === 'lesson' && step === 'listen'))) loadPlucks();
   if (name === 'tunerView') markDay('tune');
   if (name !== 'songView') { const au = $('#svAudio'); if (au && !au.paused) au.pause(); $('#svPlayer')?.classList.remove('playing'); }   // SONG_V3
-  ({ home: renderHome, songsView: renderSongs, practiceView: renderPractice, echoView: () => coach.echo.render(), taqsimView: () => coach.taqsim.render(), tremoloView: () => coach.tremolo.render(), writeView: () => coach.write.render(), toneView: () => coach.tone.render(), uploadView: () => upload.render(), quizView: () => quiz.render(), songView: renderSong, lesson: renderLesson, tunerView: () => tuner.render(), dailyView: renderDaily, paceView: () => pace.render(), pathView: () => path.render(), settingsView: renderSettings, recordOudView: () => oudRec.render() })[name]();
+  ({ welcomeView: renderWelcome, compareView: renderComparison, home: renderHome, songsView: renderSongs, practiceView: renderPractice, echoView: () => coach.echo.render(), taqsimView: () => coach.taqsim.render(), tremoloView: () => coach.tremolo.render(), writeView: () => coach.write.render(), toneView: () => coach.tone.render(), uploadView: () => upload.render(), quizView: () => quiz.render(), songView: renderSong, lesson: renderLesson, tunerView: () => tuner.render(), dailyView: renderDaily, paceView: () => pace.render(), pathView: () => path.render(), settingsView: renderSettings, recordOudView: () => oudRec.render() })[name]();
   renderOudLinks();
   if (name === 'lesson' && autoGuided && currentGuideItem()) {
     const expected = location.hash;
@@ -203,13 +206,13 @@ function route() {
     else lessonListen.auto = expected;
   }
   autoGuided = false;
-  if (name === 'home' && (!store.get('introSeen') || (!store.get('learnMode') && !store.get('modeAsked') && Object.keys(prog.all).length))) openIntro();   // LEARN_MODE: also once for a learner who never chose
 }
 window.addEventListener('hashchange', route);
 // switching apps or locking the phone cancels a take instead of leaving the mic running (from Codex's review)
 let interruptedLesson = false;
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') {
+    comparison.pause();
     interruptedLesson = !$('#lesson').hidden && (practice.active || practice.starting || practice.finishing);
     stopEverything();
   } else if (interruptedLesson) {
@@ -264,36 +267,22 @@ function closeIntro(restoreFocus = false) {
 function openIntro() {
   if ($('#intro').hidden) {
     introOpener = document.activeElement;
-    $('#introReading').open = store.get('introSeen', false);
     $('#intro').hidden = false;
     for (const node of $$('.screen, #tabbar')) node.inert = true;
     $('#introTitle').focus({preventScroll: true});
   }
-  syncIntroMode();
-  // PLAYED_BEFORE: asked only before he has any progress or a chosen stage
-  $('#introPlayed').hidden = Object.keys(prog.all).length > 0 || (store.get('path.stage', 0) > 0 && !store.get('played'));
-  syncIntroChoices();
-}
-function syncIntroChoices() {
-  for (const b of $$('#introPlayedSeg button, #introCourses button')) {
-    const selected = b.dataset.p ? b.dataset.p === store.get('played', null)
-      : +b.dataset.c === (store.get('courses', 6) === 5 ? 5 : 6);
+  for (const b of $$('#introCourses button')) {
+    const selected = +b.dataset.c === courses();
     b.classList.toggle('on', selected);
     b.setAttribute('aria-pressed', String(selected));
   }
 }
-$$('#introPlayedSeg button').forEach((b) => b.addEventListener('click', () => {
-  store.set('played', b.dataset.p); store.set('path.stage', { new: 0, little: 1, yes: 2 }[b.dataset.p]);
-  syncIntroChoices();
+$$('#introCourses button').forEach(b => b.addEventListener('click', () => {
+  store.set('courses', +b.dataset.c); setOpenLow(); tuner.render(); renderOudLinks(); openIntro();
+  if (!$('#settingsView').hidden) renderSettings();
 }));
-$$('#introCourses button').forEach((b) => b.addEventListener('click', () => { store.set('courses', +b.dataset.c); setOpenLow(); tuner.render(); openIntro(); }));
-$('#introOk').addEventListener('click', () => {
-  store.set('modeAsked', true);
-  const first = !store.get('introSeen');
-  store.set('introSeen', true); closeIntro(true);
-  if (first && (!location.hash || location.hash === '#/' || location.hash === '#')) renderHome();
-});
-$('#introTune').addEventListener('click', () => { store.set('introSeen', true); store.set('modeAsked', true); closeIntro(); go('#/tuner'); });
+$('#introOk').addEventListener('click', () => closeIntro(true));
+$('#introTune').addEventListener('click', () => { closeIntro(); go('#/tuner'); });
 $('#introAgain').addEventListener('click', () => { $('#settings').hidden = true; openIntro(); });
 
 $('#intro').addEventListener('keydown', e => {
@@ -307,6 +296,60 @@ $('#intro').addEventListener('keydown', e => {
 });
 
 // ------------------------------------------------------------------ HOME
+const welcomeQuestions = [
+  { title: 'Do you have an oud with you?', hint: 'You can hear a lesson even if you don’t have one nearby.',
+    choices: [['yes', 'Yes, I’m ready to play'], ['no', 'No, I’m just exploring']] },
+  { title: 'How much have you played?', hint: 'We’ll use this to pick where your learning path starts.',
+    choices: [['new', 'I’m just starting'], ['little', 'I know a few notes'], ['yes', 'I can already play songs']] },
+  { title: 'How do you want to learn?', hint: 'You can change this in Settings anytime.',
+    choices: [['ear', 'By ear', 'Hear a phrase and find it on the oud.'], ['notes', 'By notes', 'Follow the note, string and finger.']] }
+];
+let welcomeStep = 0;
+const welcomeAnswers = [];
+function renderWelcome() {
+  const question = welcomeQuestions[welcomeStep], choices = $('#welcomeChoices');
+  $('#welcomeProgress').textContent = `${welcomeStep + 1} of ${welcomeQuestions.length}`;
+  $('#welcomeTitle').textContent = question.title;
+  $('#welcomeHint').textContent = question.hint;
+  $('#welcomeBack').disabled = welcomeStep === 0;
+  $('#welcomeNext').disabled = !welcomeAnswers[welcomeStep];
+  $('#welcomeNext').textContent = welcomeStep < welcomeQuestions.length - 1 ? 'Continue'
+    : welcomeAnswers[0] === 'no' ? 'Hear your first song' : 'See today’s lesson';
+  choices.replaceChildren();
+  for (const [value, label, description] of question.choices) {
+    const button = el('button', 'lm-opt');
+    button.type = 'button'; button.dataset.answer = value;
+    const name = el('b'); name.textContent = label; button.append(name);
+    if (description) { const detail = el('small'); detail.textContent = description; button.append(detail); }
+    const selected = value === welcomeAnswers[welcomeStep];
+    button.classList.toggle('on', selected);
+    button.setAttribute('aria-pressed', String(selected));
+    button.onclick = () => {
+      welcomeAnswers[welcomeStep] = value;
+      for (const option of choices.children) {
+        option.classList.toggle('on', option === button);
+        option.setAttribute('aria-pressed', String(option === button));
+      }
+      $('#welcomeNext').disabled = false;
+    };
+    choices.append(button);
+  }
+  $('#welcomeTitle').focus({preventScroll: true});
+}
+$('#welcomeBack').onclick = () => { if (welcomeStep > 0) { welcomeStep--; renderWelcome(); } };
+$('#welcomeNext').onclick = () => {
+  if (!welcomeAnswers[welcomeStep]) return;
+  if (welcomeStep < welcomeQuestions.length - 1) { welcomeStep++; renderWelcome(); return; }
+  const [oud, played, mode] = welcomeAnswers;
+  welcomeStep = 0; welcomeAnswers.length = 0;
+  store.set('played', played);
+  if (!Object.keys(prog.all).length) store.set('path.stage', {new: 0, little: 1, yes: 2}[played]);
+  store.set('learnMode', mode); store.set('guidedLesson', null);
+  store.set('introSeen', true); store.set('modeAsked', true);
+  if (oud === 'no') { setSong(goalSong()); go('#/lesson/1/listen', true); }
+  else go('#/', true);
+};
+
 // REDESIGN_V2: a progress ring (done of all), drawn in brass; an empty ring draws its track only
 function ringSVG(done, all, size = 56, w = 5) {
   const r = (size - w) / 2, c = 2 * Math.PI * r, f = all ? done / all : 0, h = size / 2;
@@ -398,15 +441,15 @@ function renderHome() {
   // TODAY_PATH: the steps as a path (done, now, still to come); the main button sits in the current step
   const hrs = new Date().getHours();
   $('#homeWhen').textContent = new Date().toLocaleDateString('en-GB', { weekday: 'long' }) + (hrs < 12 ? ' morning' : hrs < 18 ? ' afternoon' : ' evening');
-  const path = $('#homeSteps'), go1 = $('#goPath'); path.replaceChildren();
+  const path = $('#homeSteps'), go1 = $('#goPath'), planLink = $('#homePlanLink'); path.replaceChildren();
   items.forEach((it, k) => {
     const state = k < index || !current ? 'done' : k === index ? 'now' : '';
     const li = el('li', state); const mark = el('i', '', state === 'done' ? '✓' : ''); const body = el('span');
     const t = el('b'); t.textContent = it.title; const m = el('small'); m.textContent = it.minutes ? `${it.minutes} min` : '';
     body.append(t, m); li.append(mark, body); path.append(li);
-    if (state === 'now') { if (it.reason) { const why = el('small', 'why'); why.textContent = it.reason; body.append(why); } body.append(go1); }
+    if (state === 'now') { if (it.reason) { const why = el('small', 'why'); why.textContent = it.reason; body.append(why); } body.append(go1, planLink); }
   });
-  if (!current) path.after(go1);
+  if (!current) path.after(go1, planLink);
   // the song he is in the middle of (the one open last; an exercise does not count)
   const sRow = $('#homeSong'), mid = !song.exercise;
   const s2 = mid ? song : target;
@@ -466,19 +509,10 @@ function setLearnMode(m) {
   // .152 (the lead saw it over the Your practice card): no toast when the choice is made in the welcome (the choice is
   // marked there, and the sheet closes onto Today); Settings still says it
   if ($('#intro').hidden) toast(m === 'ear' ? 'By ear: hear it, then find it on your oud.' : 'By notes: each note with its string and finger.');
-  syncIntroMode();
   if (!$('#home').hidden) renderHome();
   if (!$('#settingsView').hidden) renderSettings();
 }
-function syncIntroMode() {
-  const mode = store.get('learnMode');
-  for (const button of $$('#lmChoose .lm-opt')) {
-    const selected = button.dataset.m === mode;
-    button.classList.toggle('on', selected);
-    button.setAttribute('aria-pressed', String(selected));
-  }
-}
-document.querySelectorAll('#lmChoose .lm-opt, #setLearn button').forEach((b) => b.addEventListener('click', () => setLearnMode(b.dataset.m)));
+$$('#setLearn button').forEach(b => b.addEventListener('click', () => setLearnMode(b.dataset.m)));
 // ---- bottom bar (design D, 2026-11-27): Today · Songs · Practice · Tune, icon and label, on the four main screens
 const TAB_OF = { home: 'home', songsView: 'songs', practiceView: 'practice', tunerView: 'tuner' };
 function showTabs(name) {
@@ -546,7 +580,12 @@ function renderSongs() {
 }
 $('#goTuner').addEventListener('click', () => go('#/tuner'));
 $('#goDaily').addEventListener('click', () => go('#/daily'));
-$('#goPath').addEventListener('click', () => go('#/daily'));
+$('#goPath').addEventListener('click', () => {
+  const session = guideSession();
+  if (session && session.index >= session.items.length) go('#/daily');
+  else startGuidedLesson();
+});
+$('#homePlanLink').addEventListener('click', () => go('#/daily'));
 function pathNext() { return path.nextInfo(); }   // the learning path's next step (module-level `path`)
 $('#goCoursePath').addEventListener('click', () => { path.launchNext(); if (!$('#home').hidden) renderHome(); });   // PATH_IN_TODAY
 // practice tiles: each part of the app has one place on the home screen
@@ -603,7 +642,11 @@ function renderDaily() {
   picker.onchange = () => { store.set('lessonGoal', picker.value); store.set('guidedLesson', null); renderDaily(); };
   const completed = session?.index || 0;
   const done = completed >= items.length;
-  $('#dailySub').textContent = done ? 'Lesson complete.' : session
+  const lastPlayed = done && items.filter((item, index) => item.song === goalSong().id &&
+    item.mode === 'time' && !session.helped?.includes(index)).at(-1);
+  $('#dailySub').textContent = done ? (lastPlayed
+    ? `Lesson complete. You played ${lineLabel(lastPlayed.section).toLowerCase()} in time.`
+    : 'Lesson complete. You can listen to your song or practise it again.') : session
     ? completed + ' of ' + items.length + ' steps done'
     : 'Play in order. Finish on your song.';
   // his week from his own takes (TODAY_PROGRESS, js/today-progress.js), above the steps
@@ -623,11 +666,13 @@ function renderDaily() {
   });
   const button = $('#dailyStart');
   button.textContent = done ? 'Play the song again' : session ? 'Continue lesson' : 'Start lesson';
-  button.onclick = () => {
-    if (done) { setSong(goalSong()); go('#/song'); return; }
-    if (!session) store.set('guidedLesson', { date: dayKey(), items, index: 0 });
-    openGuideStep(false);
-  };
+  button.onclick = startGuidedLesson;
+}
+function startGuidedLesson() {
+  const session = guideSession();
+  if (session && session.index >= session.items.length) { setSong(goalSong()); go('#/song'); return; }
+  if (!session) store.set('guidedLesson', { date: dayKey(), items: planForGoal(), index: 0 });
+  openGuideStep(false);
 }
 function currentGuideItem() {
   const session = guideSession(), item = session?.items[session.index];
@@ -864,18 +909,24 @@ function renderSong() {
   });
   const box = $('#path'); box.innerHTML = '';
   const nxt = nextLine(), start = $('#svContinue');
+  const readyJoin = !song.exercise && linesOf(pass.notes).findIndex((_, i) =>
+    i > 0 && i + 1 <= (nxt === 'all' ? lineCount() : nxt) &&
+    prog.done(i) && prog.done(i + 1) && !prog.done('join-' + i));
   // SONG_V3: the chip he tapped (this song and part only), else the next line
-  const sel = svSel && svSel.k === `${song.id}|${version.id}|${pass.id}` && (svSel.l === 'all' || svSel.l <= lineCount()) ? svSel.l : nxt;
+  const sel = svSel && svSel.k === `${song.id}|${version.id}|${pass.id}` && (svSel.l === 'all' || svSel.l <= lineCount())
+    ? svSel.l : readyJoin > 0 ? 'join-' + readyJoin : nxt;
+  const joining = joinedAfter(sel);
   start.hidden = Boolean(song.exercise);
   // an upload's part is already "Whole recording" (it read "Whole whole recording" until .32)
   const whole = /^whole /i.test(song.part) ? song.part : 'Whole ' + song.part.toLowerCase();
-  start.textContent = sel === 'all' ? 'Play the ' + whole.toLowerCase() : 'Practise line ' + sel;
-  start.onclick = () => go(`#/lesson/${sel}`);
+  start.textContent = joining ? 'Practise the join' : sel === 'all' ? 'Play the ' + whole.toLowerCase() : 'Practise line ' + sel;
+  start.onclick = () => { svSel = null; go(`#/lesson/${sel}`); };
   // SONG_CLEAN: the card says what comes next and how far he is
   $('#svNext').hidden = Boolean(song.exercise);
   { let d = 0; for (let k = 1; k <= lineCount(); k++) if (prog.done(k)) d++;
-    $('#svNextK').textContent = sel === 'all' ? (nxt === 'all' ? 'Every line learned' : 'Once you know the lines') : sel === nxt ? 'Next' : prog.done(sel) ? 'Learned ✓' : 'Still to learn';
-    $('#svNextT').textContent = sel === 'all' ? `Now the ${whole.toLowerCase()}` : `Line ${sel}`;
+    $('#svNextK').textContent = joining ? 'Next · connect what you learned' : sel === 'all'
+      ? (nxt === 'all' ? 'Every line learned' : 'Once you know the lines') : sel === nxt ? 'Next to learn' : prog.done(sel) ? 'Learned ✓' : 'Still to learn';
+    $('#svNextT').textContent = sel === 'all' ? `Now the ${whole.toLowerCase()}` : lineLabel(sel);
     $('#svProgBar').style.width = `${Math.round((100 * d) / Math.max(1, lineCount()))}%`;
     $('#svProgTxt').textContent = `${d} of ${lineCount()} lines learned`; }
   // SONG_HERO: the title huge, the maqam, a dot per line, the next line's notes
@@ -884,8 +935,10 @@ function renderSong() {
   { const map = $('#svMap'); map.replaceChildren(); map.hidden = Boolean(song.exercise);
     for (let k = 1; k <= lineCount(); k++) map.append(el('i', prog.done(k) ? 'd' : k === nxt ? 'n' : ''));
     const ln = sel === 'all' ? null : linesOf(pass.notes)[sel - 1];
-    svLine = sel; { const sl = $('#svHearSlow'); if (sl) { sl.hidden = sel === 'all'; sl.textContent = `▶ Hear line ${sel} slower`; } }   // SLOW_LINE
-    $('#svNextNotes').textContent = ln ? groupsOf(ln.filter((n) => !n.grace)).map((g) => g.ar).join(' ') : ''; }
+    svLine = sel; { const sl = $('#svHearSlow'); if (sl) { sl.hidden = typeof sel !== 'number'; sl.textContent = `▶ Hear line ${sel} slower`; } }   // SLOW_LINE
+    const preview = $('#svNextNotes');
+    preview.dir = joining ? 'ltr' : 'rtl'; preview.classList.toggle('join-help', !!joining);
+    preview.textContent = joining ? 'Practise the transition between the two lines.' : ln ? groupsOf(ln.filter((n) => !n.grace)).map((g) => g.ar).join(' ') : ''; }
   $('#svScale').hidden = $('#maqamCard').hidden; $('#svScaleName').textContent = song.id === 'maqamat' ? version.name : (song.maqam || '');
   linesOf(pass.notes).forEach((line, k) => {
     const l = k + 1, done = prog.done(l), stars = prog.stars(l);
@@ -932,7 +985,33 @@ function renderSong() {
   const rm = $('#svRemove'); rm.hidden = !song.mine;
   rm.onclick = async () => { if (await removeMine(song)) go('#/songs', true); };
   renderWatchEntry(); renderSongPlayer();
+  $('#svCompare').hidden = !song.mine || !fullPassNotes().length;
   box.querySelector('.sel')?.scrollIntoView({ block: 'nearest', inline: 'center' });
+}
+const comparison = createComparison($('#compareView'));
+$('#svCompare').onclick = () => go('#/compare');
+$('#cmpSongLink').onclick = () => go('#/song', true);
+async function renderComparison() {
+  const request = renderComparison.request = Symbol();
+  const selected = song, ver = version, chart = fullPassNotes();
+  if (!selected.mine || !chart.length) { go('#/song', true); return; }
+  const raw = ver.passes.find(p => p.id === pass.id);
+  $('#cmpSong').textContent = selected.title;
+  $('#cmpStatus').textContent = 'Opening your recording…';
+  $('#cmpPlay').disabled = $('#cmpSeek').disabled = true;
+  $$('#compareView [data-source]').forEach(b => { b.disabled = true; });
+  let recorded = null;
+  try {
+    if (ver.media) recorded = (await mediaStore.get(`${selected.id}:${ver.id}`)) ||
+      (await mediaStore.get(`file:${ver.media.file}`));
+  } catch (_) {}
+  if (renderComparison.request !== request || $('#compareView').hidden || song !== selected || version !== ver) return;
+  const start = ver.media?.starts?.[raw.id] ?? 0;
+  const seconds = Math.max(0.1, Math.min(raw.end + 1.5, (ver.media?.duration ?? Infinity) - start));
+  const uncertain = [...raw.notes.filter(n => n[3] === 'g').map(n => n[0]),
+    ...(raw.unlabelledPicks || []).map(n => typeof n === 'number' ? n : n?.t)];
+  comparison.open({ title: selected.title, src: recorded?.blob ? URL.createObjectURL(recorded.blob) : null,
+    start, seconds, notes: chart, spans: raw.tremolo, uncertain });
 }
 // SONG_V3: the song's own player: the real recording of the part (built in, or the one he loaded), else Listen with the app's oud
 let svSel = null, svUrl = null, svLine = null;
@@ -1156,8 +1235,7 @@ function showBig(n, next, extra) {
   $('#bigWhere').textContent = n ? where(n) + (extra || '') : '';
   $('#neck').innerHTML = neckSVG(n, othersOnString(n));
   // NEXT_CLEAR (the owner: "He should know where to play"): the next note with its string and finger, then the ones after it
-  $('#bigNext').innerHTML = next && next.length ? `<span class="nx1"><bdi class="next-lbl">Next</bdi> <b class="ar">${next[0].ar}</b> <small>${where(next[0])}</small></span>` +
-    (next.length > 1 ? ` <span class="nx-rest" dir="rtl"><span class="ar">${next.slice(1).map((m) => m.ar).join(' · ')}</span></span>` : '') : '';
+  $('#bigNext').innerHTML = next?.length ? `<span class="nx1"><span class="next-lbl">Next</span> <bdi class="ar">${next[0].ar}</bdi> <small>${where(next[0])}</small></span>` : '';
 }
 // feedback: Slowly rings the note card and shows a small ✓/✗; In time only lights the line and the chip.
 // Calm (owner, 2026-11-28, on his iPhone: the red "spams", the green overlay "doesn't look clean"): no full-screen
@@ -1746,8 +1824,8 @@ const upload = createUpload({ $, el, go, toast, awake, NOTES, build: () => BUILD
   addSong(s);
   if (open) {
     setSong(s);
-    realMode = useRealInListen = open === 'review';
-    go(realMode ? '#/lesson/all/listen' : '#/song');
+    realMode = useRealInListen = false;
+    go(open === 'review' ? '#/compare' : '#/song');
   }
 } });
 const songForEar = () => { if (song.exercise) setSong(SONGS.find((x) => x.id === store.get('lastSong')) || SONGS[0]); go('#/echo'); };

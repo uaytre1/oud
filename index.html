@@ -17,6 +17,22 @@
 <body>
 <div id="flash" class="flash" aria-hidden="true"></div>
 
+<section id="welcomeView" class="screen" hidden>
+  <header class="bar welcome-bar">
+    <button class="icon-btn" id="welcomeBack" aria-label="Previous question" type="button">‹</button>
+    <span>Oud Coach</span>
+    <span id="welcomeProgress"></span>
+  </header>
+  <div class="wrap welcome-wrap">
+    <div class="welcome-question">
+      <h1 id="welcomeTitle" tabindex="-1"></h1>
+      <p id="welcomeHint"></p>
+    </div>
+    <div class="welcome-choices" id="welcomeChoices"></div>
+    <button type="button" class="btn primary wide" id="welcomeNext" disabled>Continue</button>
+  </div>
+</section>
+
 <!-- HOME (Today): one step, one Continue. Design "D", owner 2026-11-27 (docs/memory/quality.md) -->
 <section id="home" class="screen tabbed">
   <header class="bar bar-quiet home-bar"><span class="home-when" id="homeWhen"></span>
@@ -36,6 +52,7 @@
       <div class="home-dots" id="homeDots"></div>
     </div>
     <button class="btn primary huge home-go" id="goPath" type="button">Start today’s lesson</button>
+    <button class="btn ghost home-plan-link" id="homePlanLink" type="button">Lesson plan &amp; song goal</button>
     <!-- TODAY_V3: his path's practice right under today's lesson -->
     <div class="label home-label" id="homePracLabel">Also today</div>
     <div class="home-rows home-prac">
@@ -260,6 +277,7 @@
       <div class="svp-b"><b id="svPlayT">Hear the song</b><small id="svPlayS"></small><div class="svp-bar" aria-hidden="true"><i id="svPlayBar"></i><u id="svMarkAt"></u><u id="svMarkBt"></u></div></div>
       <span class="svp-time" id="svPlayTime"></span>
       <audio id="svAudio" preload="none"></audio>
+      <button class="btn second wide" id="svCompare" type="button" hidden>Compare original and oud playback</button>
       <!-- AB_LOOP: mark a start and an end on the recording, loop it, slower if he wants -->
       <div class="svp-loop" id="svLoopRow" hidden>
         <button class="mc-link" id="svMarkA" type="button">Start</button><button class="mc-link" id="svMarkB" type="button">End</button>
@@ -297,6 +315,36 @@
     <details class="sv-scale" id="svScale"><summary><span>This song’s scale: <b id="svScaleName"></b></span><i aria-hidden="true">›</i></summary><div class="maqam-card" id="maqamCard"></div></details>
     <button class="btn second wide" id="svAgain" type="button" hidden>Read again with the newest app</button>
     <button class="btn ghost wide up-remove" id="svRemove" type="button" hidden>Remove this song</button>
+  </div>
+</section>
+
+<section id="compareView" class="screen" hidden>
+  <header class="bar">
+    <button class="icon-btn" data-back type="button" aria-label="Back">‹</button>
+    <div class="bar-title">Compare playback</div><span class="icon-btn" aria-hidden="true"></span>
+  </header>
+  <div class="wrap compare-wrap">
+    <h1 id="cmpSong" dir="auto"></h1>
+    <div class="card compare-card">
+      <div class="seg compare-sources" role="group" aria-label="Audio source">
+        <button type="button" data-source="original">Original</button>
+        <button type="button" data-source="oud">Oud playback</button>
+      </div>
+      <p id="cmpStatus" class="muted small" role="status"></p>
+      <label class="compare-seek">
+        <span>Playback position</span><output id="cmpTime"></output>
+        <input id="cmpSeek" type="range" min="0" step=".01" value="0">
+      </label>
+      <button id="cmpPlay" type="button" class="btn primary wide">Play</button>
+      <audio id="cmpOriginal" preload="metadata"></audio>
+      <audio id="cmpGenerated" preload="metadata"></audio>
+    </div>
+    <details id="cmpReview" class="card compare-review" hidden>
+      <summary>Moments to check</summary>
+      <p class="muted small">The app detected a pick here but was unsure of its note.</p>
+      <div id="cmpMoments"></div>
+    </details>
+    <button id="cmpSongLink" type="button" class="btn ghost wide">Open song and practise</button>
   </div>
 </section>
 
@@ -649,28 +697,17 @@
 </div>
 <div id="intro" class="sheet" hidden>
   <div class="sheet-box" role="dialog" aria-modal="true" aria-labelledby="introTitle">
-    <div class="sheet-head"><h2 id="introTitle" tabindex="-1">Welcome to Oud Coach</h2></div>
-    <p class="intro-lead">Pick how you’d like to learn. You can switch anytime.</p>
-    <!-- LEARN_MODE in the welcome (the owner: "It should be like a pop-up that they choose. It's the first thing they see") -->
-    <section class="lm-choose" id="lmChoose">
-      <button class="lm-opt" id="lmEar" type="button" data-m="ear"><b>By ear <bdi class="ar">سماعي</bdi></b><small>Hear a phrase, then play it back.</small></button>
-      <button class="lm-opt" id="lmNotes" type="button" data-m="notes"><b>By notes</b><small>Follow the notes, strings and fingers.</small></button>
-    </section>
+    <div class="sheet-head"><h2 id="introTitle" tabindex="-1">How to read the notes</h2></div>
     <div class="set-row intro-oud"><span><b>My oud has</b><small>You can change this in Settings.</small></span>
       <div class="seg" id="introCourses" role="group" aria-label="Oud strings"><button data-c="6" type="button">6 strings</button><button data-c="5" type="button">5 strings</button></div></div>
-    <!-- PLAYED_BEFORE: the welcome's second question; the learning path starts at the right stage -->
-    <div class="set-row intro-oud" id="introPlayed"><span><b>Played before?</b><small>Your path starts at the right place.</small></span>
-      <div class="seg" id="introPlayedSeg" role="group" aria-label="Playing experience"><button data-p="new" type="button">New</button><button data-p="little" type="button">A little</button><button data-p="yes" type="button">Yes</button></div></div>
-    <details id="introReading"><summary>How to read the notes</summary>
-      <ul class="intro">
-      <li><b>String 1</b> = the thinnest string</li>
-      <li><b>Fingers 1–4</b> = index to pinky · <b>0</b> = open</li>
-      <li><b>No frets</b>: slide until it sounds right</li>
-      </ul>
-    </details>
+    <ul class="intro">
+      <li><b>String 1</b> is the thinnest string.</li>
+      <li><b>Fingers 1–4</b> run from index to pinky. <b>0</b> means open.</li>
+      <li><b>No frets:</b> slide the finger slightly to tune the note.</li>
+    </ul>
     <div class="intro-acts">
       <button class="btn second" id="introTune" type="button">Tune first</button>
-      <button class="btn primary huge" id="introOk" type="button">Continue</button>
+      <button class="btn primary huge" id="introOk" type="button">Done</button>
     </div>
   </div>
 </div>

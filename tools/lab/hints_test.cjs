@@ -11,7 +11,10 @@ const pw = require(process.env.PWMOD); const [port, out] = process.argv.slice(2)
     await c.addInitScript(() => { if (sessionStorage.getItem('s')) return; sessionStorage.setItem('s', 1); localStorage.setItem('oudcoach.song', '"hob-eih"'); localStorage.setItem('oudcoach.lessonGoal', '"hob-eih"'); });
     let p = await c.newPage(); p.on('pageerror', (e) => errs.push(String(e)));
     // the welcome choice: no toast left over Today
-    await p.goto(base + '#/'); await p.waitForTimeout(800); await p.click('#lmEar'); await p.waitForTimeout(200); await p.click('#introOk'); await p.waitForTimeout(400);
+    await p.goto(base + '#/'); await p.waitForTimeout(800); for (const answer of ['yes', 'new', 'ear']) {
+      await p.locator('#welcomeChoices [data-answer="' + answer + '"]').click();
+      await p.locator('#welcomeNext').click();
+    } await p.waitForTimeout(400);
     const t = await p.evaluate(() => { const x = document.querySelector('#toast'); return x && !x.hidden ? x.textContent : ''; });   // #toast is fixed: offsetParent is always null, so read hidden
     ok(`${w}: no toast over Today after the welcome choice`, !/By ear: hear it/.test(t), t);
     await p.screenshot({ path: `${out}/${w}x${h}-today-after-choice.png` });

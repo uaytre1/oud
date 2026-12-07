@@ -196,7 +196,7 @@ export function createUpload({ $, el, go, toast, awake, onSaved, NOTES, build = 
     if (unlabelled) box.append(el('p', 'muted small', `${unlabelled} ${unlabelled === 1 ? 'pick has' : 'picks have'} an unclear pitch.`));
     const open = mode => { const sg = job.song; job = null; onSaved(sg, mode); };
     if (v.media) {
-      const review = el('button', 'btn primary wide', 'Check with your recording'); review.type = 'button';
+      const review = el('button', 'btn primary wide', 'Compare original and oud playback'); review.type = 'button';
       review.addEventListener('click', () => open('review')); box.append(review);
     }
     const o = el('button', `btn ${v.media ? 'second' : 'primary'} wide`, 'Open the song'); o.type = 'button';

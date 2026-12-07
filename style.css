@@ -1735,6 +1735,38 @@ html #home .home-go { min-height: var(--btn-h); border-radius: var(--r-pill); }
 #settingsView .seg button { min-height: var(--btn-h-sm); }
 #settingsView select { min-height: var(--btn-h-sm); }
 
+/* Guided setup, song recommendations and matched playback. */
+.welcome-bar { display: grid; grid-template-columns: 44px 1fr 52px; text-align: center; }
+.welcome-bar #welcomeProgress { color: var(--muted); font-size: 14px; }
+#welcomeBack:disabled { visibility: hidden; }
+.welcome-wrap, .compare-wrap { max-width: 540px; padding-block: 28px calc(24px + env(safe-area-inset-bottom)); }
+.welcome-question { margin-bottom: 22px; }
+.welcome-question h1, .compare-wrap h1 { font-size: clamp(30px, 8vw, 42px); line-height: 1.12; margin: 0 0 10px; text-wrap: balance; }
+.welcome-question h1:focus { outline: none; }
+.welcome-question p { color: var(--muted); margin: 0; }
+.welcome-choices .lm-opt { min-height: 60px; margin-bottom: 10px; }
+#welcomeNext { margin-top: 14px; }
+#welcomeNext:disabled { opacity: .5; }
+#home .home-plan-link { display: block; width: 100%; min-height: 44px; margin-top: 4px; padding: 8px 0; border-color: transparent; font-size: 14px; }
+#songView #svCompare { flex-basis: 100%; }
+#songView .sv-next-notes.join-help { font: 500 15px/1.4 var(--ui); color: var(--muted); }
+#lesson .big-where { font-size: clamp(20px, 5.6vw, 29px); letter-spacing: -.02em; }
+#lesson .big-next .nx1 { display: inline-flex; align-items: center; justify-content: center; gap: 8px; max-width: 100%;
+  padding: 3px 12px; border: 1px solid var(--line); border-radius: var(--r-pill); color: var(--muted); font-size: 14px; }
+#lesson .big-next .nx1 .ar { font: 700 25px/1.2 var(--ar); color: var(--text); }
+#lesson .big-next .nx1 small { font-size: 13px; }
+.compare-wrap h1 { overflow-wrap: anywhere; margin-bottom: 18px; }
+.compare-card, .compare-review { margin-bottom: 12px; padding: 16px; }
+.compare-sources button { min-height: 48px; }
+.compare-sources [aria-pressed="true"] { background: var(--gold-soft); color: var(--gold); font-weight: 700; }
+.compare-sources button:disabled { opacity: .55; }
+.compare-seek { display: grid; grid-template-columns: 1fr auto; align-items: center; color: var(--muted); font-size: 14px; margin: 12px 0; }
+.compare-seek input { width: 100%; margin: 0; grid-column: 1 / -1; min-height: 44px; accent-color: var(--gold); }
+.compare-review summary { min-height: 44px; cursor: pointer; padding-block: 8px; font-weight: 700; }
+#cmpMoments { display: flex; flex-wrap: wrap; gap: 8px; }
+#cmpMoments button { min-width: 54px; }
+
+
 /* Standard iPhone entry and practice. */
 #intro .sheet-box { max-height: 94vh; max-height: 94dvh; overflow-y: auto; overscroll-behavior: contain; }
 #introTitle { margin: 0; font-size: 23px; line-height: 1.2; }
@@ -1742,9 +1774,8 @@ html #home .home-go { min-height: var(--btn-h); border-radius: var(--r-pill); }
 #intro .intro-lead { margin: 6px 0 14px; color: var(--muted); font-size: 15px; }
 #intro .lm-choose { margin: 0 0 12px; }
 #intro .lm-opt { margin: 0 0 8px; }
-#introReading summary { cursor: pointer; padding: 10px 2px; min-height: 44px; color: var(--muted); }
 #intro .intro-acts { margin-top: 8px; }
-#introCourses button, #introPlayedSeg button { min-height: 44px; }
+#introCourses button { min-height: 44px; }
 body:has(#intro:not([hidden])) { overflow: hidden; }
 .practice-groups { display: grid; gap: 22px; margin-top: 8px; }
 .pt-group h2 { margin: 0; font-size: 17px; line-height: 1.35; }

@@ -15,10 +15,14 @@ const pw = require(process.env.PWMOD); const [port, out] = process.argv.slice(2)
   for (const [w, h] of [[390, 844], [375, 667]]) {
     let { c, p } = await page({ song: 'hob-eih', lessonGoal: 'hob-eih' }, w, h);
     await p.goto(base + '#/'); await p.waitForTimeout(800);
-    ok(`${w}: first visit: the welcome asks the choice`, await p.isVisible('#intro #lmChoose'));
+    for (const answer of ['yes', 'new']) {
+      await p.locator('#welcomeChoices [data-answer="' + answer + '"]').click();
+      await p.locator('#welcomeNext').click();
+    }
+    ok(`${w}: first visit: the welcome asks the choice`, await p.isVisible('#welcomeChoices [data-answer=ear]'));
     await p.screenshot({ path: `${out}/${w}x${h}-today-choose.png` });
     const before = await steps(p);
-    await p.click('#lmEar'); await p.waitForTimeout(300); await p.click('#introOk'); await p.waitForTimeout(500);
+    await p.click('#welcomeChoices [data-answer=ear]'); await p.click('#welcomeNext'); await p.waitForTimeout(500);
     const ear = await steps(p);
     ok(`${w}: the welcome closes once picked; no card on Today`, !(await p.isVisible('#intro')) && !(await p.$('#home #lmChoose')));
     ok(`${w}: by ear: the maqam first, then hear and find the line`, ear.some((t) => /Hear the maqam: Bayati/.test(t)) && ear.some((t) => /Find Bayati by ear/.test(t)) && ear.some((t) => /Hear line \d/.test(t)) && ear.some((t) => /Find line \d+ by ear/.test(t)), ear.join(' | '));
@@ -43,7 +47,7 @@ const pw = require(process.env.PWMOD); const [port, out] = process.argv.slice(2)
   ({ c, p } = await page({ introSeen: true, song: 'hob-eih', lessonGoal: 'hob-eih', learnMode: 'ear' }));
   await p.goto(base + '#/'); await p.waitForTimeout(800);
   const items = await p.evaluate(() => [...document.querySelectorAll('#homeSteps li b')].map((x) => x.textContent));
-  await p.click('#goPath'); await p.waitForTimeout(600); await p.click('#dailyStart'); await p.waitForTimeout(900);   // the lesson starts (step 1)
+  await p.click('#goPath'); await p.locator('#lesson').waitFor();   // the lesson starts (step 1)
   const openStep = async (k) => {   // jump the guided lesson to step k and open it the way "Continue" does
     await p.evaluate((k) => { const s = JSON.parse(localStorage.getItem('oudcoach.guidedLesson')); s.index = k; localStorage.setItem('oudcoach.guidedLesson', JSON.stringify(s)); }, k);
     await p.goto(base + '#/daily'); await p.waitForTimeout(500); await p.click('#dailyStart'); await p.waitForTimeout(1000);
@@ -91,7 +95,7 @@ const pw = require(process.env.PWMOD); const [port, out] = process.argv.slice(2)
   await p.goto(base + '#/'); await p.waitForTimeout(800);
   const its = await steps(p);
   ok('both plans have the maqam quiz step', its.some((x) => /Know Bayati by ear/.test(x)), its.join(' | '));
-  await p.click('#goPath'); await p.waitForTimeout(500); await p.click('#dailyStart'); await p.waitForTimeout(700);
+  await p.click('#goPath'); await p.locator('#lesson').waitFor();
   await p.evaluate((k) => { const s = JSON.parse(localStorage.getItem('oudcoach.guidedLesson')); s.index = k; localStorage.setItem('oudcoach.guidedLesson', JSON.stringify(s)); }, its.findIndex((x) => /Know Bayati/.test(x)));
   await p.goto(base + '#/daily'); await p.waitForTimeout(500); await p.click('#dailyStart'); await p.waitForTimeout(800);
   ok('the quiz step opens the quiz', await p.evaluate(() => location.hash === '#/quiz' && document.querySelectorAll('#qzChoices .qz-choice').length >= 2));

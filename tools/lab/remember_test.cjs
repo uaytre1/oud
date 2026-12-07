@@ -70,7 +70,7 @@ const pw = require(process.env.PWMOD); const [port, out] = process.argv.slice(2)
     ok(`${mode}: a clean take records the line (${JSON.stringify(rec)}); the next day starts the song with it`, rec && rec.line === 1 && yi > 0, st.join(' | '));
     if (mode === 'notes') ok('notes: "Remember line N" follows its Slowly step', st.some((x, i) => /Remember line \d/.test(x) && /Play it slowly/.test(st[i - 1] || '')), st.join(' | '));
     await p.screenshot({ path: `${out}/390x844-today-${mode}-from-memory.png`, fullPage: true });
-    const open = async (k) => { await p.goto(base + '#/'); await p.waitForTimeout(400); await p.click('#goPath'); await p.waitForTimeout(500); await p.click('#dailyStart').catch(() => {}); await p.waitForTimeout(600);
+    const open = async (k) => { await p.goto(base + '#/'); await p.waitForTimeout(400); await p.click('#homePlanLink'); await p.locator('#dailyStart').click(); await p.waitForTimeout(600);
       await p.evaluate((k) => { const s = JSON.parse(localStorage.getItem('oudcoach.guidedLesson')); s.index = k; localStorage.setItem('oudcoach.guidedLesson', JSON.stringify(s)); }, k);
       await p.goto(base + '#/daily'); await p.waitForTimeout(400); await p.click('#dailyStart'); await p.waitForTimeout(900); };
     await open(yi);
