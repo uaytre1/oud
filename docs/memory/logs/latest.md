@@ -7,6 +7,18 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-07 [antigravity] Release 2026-12-07.6: fix OCT3_LIFT demotion paradox + in-range high-rise pyin promotion
+- Added two switch-guarded post-Ear passes in `js/ear.js` (exported in `SWITCHES`):
+  - `LIFTED_CONFIRMED_PROMOTE`: fixes the paradox where `OCT3_LIFT` raises a real stroke `+12 st` above both agreeing witnesses (`sieve == pyin == key - 12`), causing `sure`/`F1` to mark it `'g'`. Promotes non-twin `'g'` notes with `sieve == pyin == key - 12`, `level >= -2`, `broadbandJump >= 4`, and no same-pitch-class main note within `0.10 s`.
+  - `PYIN_HI_PROMOTE`: promotes loud in-range (`41..p95+2`) non-twin `'g'` strokes where `pyin` agrees with `rise >= 7 dB`, `level >= -2`, `broadbandJump >= 4`, and no same-pitch-class main note within `0.10 s`.
+- Verified across 12 clips (3 truth charts with & without `signs-both`, 2 noise guards, 7 real-world phone videos across 5 maqams), A/B ear verification, and release checks (`tools/check_docs.py`, `git diff --check`, `tools/lab/offline_update_test.cjs`, `tools/lab/guided_compare_test.cjs` phone + iPad, `tools/lab/practice_loop_test.cjs`):
+  - `p1` 199/207 (`added` 8; charts-as-written 197/205, `added` 9), `skipG` 64.0 -> 64.6 (+0.6), `g` 37 -> 36.
+  - `p2` 102/105 (`added` 2), `skipG` 51.0 -> 51.1 (+0.1), `g` 22 -> 20.
+  - `upload` 196/206 (`added` 5; charts-as-written 194/204, `added` 6), `skipG` 64.0 -> 64.2 (+0.2), `g` 34 -> 33.
+  - Guards: `hiss` 25 (7 main), `wobble` 62 (55 main) — exact hold.
+  - Real phone videos: unseen `s2a` `skipG` 57.1 -> 59.6 (+2.5, `g` 39 -> 35); `bw` `16.5-22.5s` 47.9 -> 49.7 (+1.8, `rhythm` +0.2, `melody` +0.2, `g` 44 -> 43); `s2c` 67.2 -> 67.3 (`g` 53 -> 52); `arabic` 77.2, `ahib` 69.8, `nahawand` 33.2, `s2b` 65.3 held; `witSync = True` on all 12 clips.
+- Next: verify `2026-12-07.6` on a physical iPhone.
+
 ## 2026-12-07 [antigravity] Release 2026-12-07.5: octave-split & high-rise witness promotion + bass-cut added-note octave fit
 - Added three switch-guarded post-Ear passes in `js/ear.js` (all exported in `SWITCHES`, zero hits on all 3 truths and 2 noise guards):
   - `RESTRIKE_OCT_FIT`: on bass-cut recordings (`<= -12 dB`), moves post-Ear added main notes (`53..61`) down 12 st when a lower-octave main note sits within `0.15 s`.

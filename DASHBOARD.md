@@ -5,6 +5,7 @@ One page to follow the team. Agents update it after every step, and remove what 
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
 ## Tonight (2026-12-02)
+- 2026-12-07.6 Round 4 upload accuracy: fixed `OCT3_LIFT` demotion paradox (`LIFTED_CONFIRMED_PROMOTE`) + in-range high-rise pyin promotion (`PYIN_HI_PROMOTE`) in `js/ear.js` (all 3 truths `skipG` up, unseen solo oud `s2a` +2.5 to 59.6, `bw` 16.5-22.5s +1.8)
 - 2026-12-07.5 Round 3 upload accuracy: octave-split & high-rise witness promotion + bass-cut added-note octave fit (`RESTRIKE_OCT_FIT`, `OCT_SPLIT_PROMOTE`, `SIEVE_HI_PROMOTE` in `js/ear.js`: all 3 truths & 2 guards exact hold, `bw` 37-41.5s +6.0, unseen solo oud +2.6)
 - 2026-12-07.4 post-Ear note naming (`MEL_G_RENAME`, `W2_WIDE_RENAME`), `sieve==pyin` stroke promotion (`BOTH_AGREE_PROMOTE`), and cleaner pre-pick/sub-bass ghost pruning (Antigravity: `p1` 199/207 added 8, `upload` 196/206 added 5, unseen Bayati on Sol +7.0 `skipG`)
 - 2026-12-07.3 upload accuracy fixes on bass-cut phone videos + post-Ear ghost cleanup & witness sync (Antigravity, verified across all 3 truths, both guards, and 4 real phone videos)

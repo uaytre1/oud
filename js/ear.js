@@ -81,6 +81,13 @@ export const OCT_SPLIT_PROMOTE = true;
 // SIEVE_HI_PROMOTE (2026-12-07, Antigravity): post-Ear promotion of loud non-twin 'g' notes (>=41) where sieve matches
 // the note with strong rise >= 10 dB, level >= -2, broadband jump >= 3, and no same-pitch-class main note within 0.10 s.
 export const SIEVE_HI_PROMOTE = true;
+// LIFTED_CONFIRMED_PROMOTE (2026-12-07, Antigravity): fixes the OCT3_LIFT demotion paradox where a real stroke confirmed
+// by BOTH sieve and pyin at its lower octave became 'g' solely because OCT3_LIFT moved it +12 st above both witnesses.
+// Promotes non-twin 'g' notes with sieve==pyin==key-12, level >= -2, broadband jump >= 4, and no same-pc main within 0.10 s.
+export const LIFTED_CONFIRMED_PROMOTE = true;
+// PYIN_HI_PROMOTE (2026-12-07, Antigravity): post-Ear promotion of loud non-twin 'g' notes inside the song's melody range
+// (41..p95+2) where pyin agrees with rise >= 7 dB, level >= -2, broadband jump >= 4, and no same-pc main within 0.10 s.
+export const PYIN_HI_PROMOTE = true;
 const lift = (r) => (EAR_MAC ? 0 : r.offset || 0);
 function attackAt(x) {   // samples.py attack(): the render's first attack, in samples
   if (!EAR_MAC) return Math.round(0.1 * SR);
@@ -420,6 +427,8 @@ function pruneAfterEar(r, y, NOTES, made) {
     r.notes[i] = p >= 0 && r.notes[p][1] === n[1] ? [n[0], n[1], n[2], 'r'] : [n[0], n[1], n[2]];
     promoted++;
   };
+  const mainMidis = r.notes.filter((x) => !isG(x) && NOTES[x[1]]).map((x) => NOTES[x[1]].midi).sort((a, b) => a - b);
+  const p95 = mainMidis.length ? mainMidis[Math.min(mainMidis.length - 1, Math.floor(0.95 * mainMidis.length))] : 65;
   for (let i = 0; i < r.notes.length; i++) {
     const n = r.notes[i];
     if (!isG(n) || !NOTES[n[1]] || NOTES[n[1]].midi < 41) continue;
@@ -434,15 +443,19 @@ function pruneAfterEar(r, y, NOTES, made) {
     if (BOTH_AGREE_PROMOTE && sameKey(w.sieve, n[1]) && sameKey(w.pyin, n[1])) {
       if ((rs >= 5 && lv >= -4) || (lv >= -1.5 && earBroadbandJump(y, ta) >= 3)) { promoteIdx(i); continue; }
     }
-    if ((OCT_SPLIT_PROMOTE || SIEVE_HI_PROMOTE) && lv >= -2) {
+    if ((OCT_SPLIT_PROMOTE || SIEVE_HI_PROMOTE || LIFTED_CONFIRMED_PROMOTE || PYIN_HI_PROMOTE) && lv >= -2) {
       const m = NOTES[n[1]].midi;
       if (r.notes.some((x, j) => j !== i && !isG(x) && NOTES[x[1]] && pcOf(NOTES[x[1]].midi) === pcOf(m) && Math.abs(x[0] - n[0]) <= 0.10)) continue;
+      if (LIFTED_CONFIRMED_PROMOTE && w.sieve && w.pyin && sameKey(w.sieve, w.pyin) && NOTES[w.sieve] && Math.abs((m - NOTES[w.sieve].midi) - 12) <= 0.3) {
+        if (earBroadbandJump(y, ta) >= 4) { promoteIdx(i); continue; }
+      }
       const isOctSplit = OCT_SPLIT_PROMOTE && ((sameKey(w.sieve, n[1]) && octKey(w.pyin, n[1])) || (sameKey(w.pyin, n[1]) && octKey(w.sieve, n[1])));
       if (isOctSplit) {
         const bj = earBroadbandJump(y, ta);
         if (bj >= 3 && (rs >= 3 || bj >= 5)) { promoteIdx(i); continue; }
       }
-      if (SIEVE_HI_PROMOTE && sameKey(w.sieve, n[1]) && rs >= 10 && earBroadbandJump(y, ta) >= 3) promoteIdx(i);
+      if (SIEVE_HI_PROMOTE && sameKey(w.sieve, n[1]) && rs >= 10 && earBroadbandJump(y, ta) >= 3) { promoteIdx(i); continue; }
+      if (PYIN_HI_PROMOTE && m <= p95 + 2 && sameKey(w.pyin, n[1]) && !sameKey(w.sieve, n[1]) && rs >= 7 && earBroadbandJump(y, ta) >= 4) promoteIdx(i);
     }
   }
   r.ghostPruned = pruned; r.earOctPromoted = promoted; r.gRenamed = gRenamed; r.restrikeOctFixed = restrikeOctFixed;
@@ -621,4 +634,4 @@ async function earTrem0(r, y, NOTES, render, onStep) {
   return changed;
 }
 // The Ear's switches, for the upload's log (js/my-songs.js)
-export const SWITCHES = { EAR_WHOLE, EAR_MAC, EAR_MARGIN, TREM_OWN, TREM_STRICT, OCT_JUDGE, EAR_DOUBLE, EAR_WITNESS_SYNC, GHOST_PRUNE, MEL_G_RENAME, W2_WIDE_RENAME, BOTH_AGREE_PROMOTE, RESTRIKE_OCT_FIT, OCT_SPLIT_PROMOTE, SIEVE_HI_PROMOTE, TREM_PERSPAN, EAR_LISTEN };
+export const SWITCHES = { EAR_WHOLE, EAR_MAC, EAR_MARGIN, TREM_OWN, TREM_STRICT, OCT_JUDGE, EAR_DOUBLE, EAR_WITNESS_SYNC, GHOST_PRUNE, MEL_G_RENAME, W2_WIDE_RENAME, BOTH_AGREE_PROMOTE, RESTRIKE_OCT_FIT, OCT_SPLIT_PROMOTE, SIEVE_HI_PROMOTE, LIFTED_CONFIRMED_PROMOTE, PYIN_HI_PROMOTE, TREM_PERSPAN, EAR_LISTEN };
