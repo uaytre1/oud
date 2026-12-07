@@ -71,6 +71,16 @@ export const W2_WIDE_RENAME = true;
 // BOTH_AGREE_PROMOTE (2026-12-07, Antigravity): post-Ear promotion of non-twin 'g' notes (>=41) where BOTH sieve and pyin
 // agree on the note and either (rise >= 5 & level >= -4) or (level >= -1.5 & broadband jump >= 3).
 export const BOTH_AGREE_PROMOTE = true;
+// RESTRIKE_OCT_FIT (2026-12-07, Antigravity): on bass-cut recordings (<= -12 dB), moves a post-Ear added main note
+// (sieve/pyin null, midi 53..61) down 12 st when a main note of its lower octave sits within 0.15 s.
+export const RESTRIKE_OCT_FIT = true;
+// OCT_SPLIT_PROMOTE (2026-12-07, Antigravity): post-Ear promotion of loud non-twin 'g' notes (>=41) where sieve and pyin
+// agree on pitch class 12 st apart (one matching the note, the other +/- 12 st), with level >= -2, broadband jump >= 3,
+// (rise >= 3 or broadband jump >= 5), and no main note of the same pitch class within 0.10 s.
+export const OCT_SPLIT_PROMOTE = true;
+// SIEVE_HI_PROMOTE (2026-12-07, Antigravity): post-Ear promotion of loud non-twin 'g' notes (>=41) where sieve matches
+// the note with strong rise >= 10 dB, level >= -2, broadband jump >= 3, and no same-pitch-class main note within 0.10 s.
+export const SIEVE_HI_PROMOTE = true;
 const lift = (r) => (EAR_MAC ? 0 : r.offset || 0);
 function attackAt(x) {   // samples.py attack(): the render's first attack, in samples
   if (!EAR_MAC) return Math.round(0.1 * SR);
@@ -389,8 +399,21 @@ function pruneAfterEar(r, y, NOTES, made) {
     if (Array.isArray(r.witnesses) && r.witnesses.length > i) r.witnesses.splice(i, 1);
     pruned++;
   }
-  // Step C: Promote Ear octave-renamed 'g' notes + BOTH_AGREE_PROMOTE non-twin 'g' notes
+  // Step C: RESTRIKE_OCT_FIT + Promote Ear octave-renamed, BOTH_AGREE_PROMOTE, OCT_SPLIT_PROMOTE, and SIEVE_HI_PROMOTE notes
   const octRenamedT = new Set((made || []).filter((c) => (c.kind === 'RENAME' && c.judge === 'octave') || (c.kind === 'RENAME' && c.source === 'RESTRIKE')).map((c) => Math.round(c.t * 1000)));
+  const octKey = (a, b) => !!(a && b && NOTES[a] && NOTES[b] && Math.abs(Math.abs(NOTES[a].midi - NOTES[b].midi) - 12) <= 0.3);
+  const bassCut = (r.bassBalance ?? 0) <= -12;
+  let restrikeOctFixed = 0;
+  if (RESTRIKE_OCT_FIT && bassCut) {
+    for (let i = 0; i < r.notes.length; i++) {
+      const n = r.notes[i], w = i < W.length ? W[i] : null;
+      if (isG(n) || !NOTES[n[1]] || (w && (w.sieve != null || w.pyin != null))) continue;
+      const m = NOTES[n[1]].midi;
+      if (!(m >= 53 && m < 62)) continue;
+      const nearLo = r.notes.find((x, j) => j !== i && !isG(x) && NOTES[x[1]] && Math.abs(NOTES[x[1]].midi - (m - 12)) <= 0.3 && Math.abs(x[0] - n[0]) <= 0.15);
+      if (nearLo) { n[1] = nearLo[1]; restrikeOctFixed++; }
+    }
+  }
   const promoteIdx = (i) => {
     const n = r.notes[i];
     let p = i - 1; while (p >= 0 && isG(r.notes[p])) p--;
@@ -405,13 +428,24 @@ function pruneAfterEar(r, y, NOTES, made) {
       const f0 = 440 * 2 ** ((NOTES[n[1]].midi + off - 69) / 12);
       if (earBroadbandJump(y, ta) >= 4 && earOwnSustainRise(y, ta, f0) >= 4) { promoteIdx(i); continue; }
     }
-    if (BOTH_AGREE_PROMOTE && i < W.length && W[i] && sameKey(W[i].sieve, n[1]) && sameKey(W[i].pyin, n[1])) {
-      if (r.notes.some((x, j) => j !== i && Math.abs(x[0] - n[0]) <= 0.010)) continue;
-      const lv = i < lvs.length && lvs[i] != null ? lvs[i] : 0, rs = W[i].rise ?? -99;
-      if ((rs >= 5 && lv >= -4) || (lv >= -1.5 && earBroadbandJump(y, ta) >= 3)) promoteIdx(i);
+    if (i >= W.length || !W[i]) continue;
+    if (r.notes.some((x, j) => j !== i && Math.abs(x[0] - n[0]) <= 0.010)) continue;
+    const w = W[i], lv = i < lvs.length && lvs[i] != null ? lvs[i] : 0, rs = w.rise ?? -99;
+    if (BOTH_AGREE_PROMOTE && sameKey(w.sieve, n[1]) && sameKey(w.pyin, n[1])) {
+      if ((rs >= 5 && lv >= -4) || (lv >= -1.5 && earBroadbandJump(y, ta) >= 3)) { promoteIdx(i); continue; }
+    }
+    if ((OCT_SPLIT_PROMOTE || SIEVE_HI_PROMOTE) && lv >= -2) {
+      const m = NOTES[n[1]].midi;
+      if (r.notes.some((x, j) => j !== i && !isG(x) && NOTES[x[1]] && pcOf(NOTES[x[1]].midi) === pcOf(m) && Math.abs(x[0] - n[0]) <= 0.10)) continue;
+      const isOctSplit = OCT_SPLIT_PROMOTE && ((sameKey(w.sieve, n[1]) && octKey(w.pyin, n[1])) || (sameKey(w.pyin, n[1]) && octKey(w.sieve, n[1])));
+      if (isOctSplit) {
+        const bj = earBroadbandJump(y, ta);
+        if (bj >= 3 && (rs >= 3 || bj >= 5)) { promoteIdx(i); continue; }
+      }
+      if (SIEVE_HI_PROMOTE && sameKey(w.sieve, n[1]) && rs >= 10 && earBroadbandJump(y, ta) >= 3) promoteIdx(i);
     }
   }
-  r.ghostPruned = pruned; r.earOctPromoted = promoted; r.gRenamed = gRenamed;
+  r.ghostPruned = pruned; r.earOctPromoted = promoted; r.gRenamed = gRenamed; r.restrikeOctFixed = restrikeOctFixed;
 }
 // MEL_AFTER (js/upload-analyze.js): the melody judge's renames, made after The Ear on notes it left with the same name
 // (also called by js/my-songs.js when The Ear Pass does not run or fails; a rename is made once)
@@ -587,4 +621,4 @@ async function earTrem0(r, y, NOTES, render, onStep) {
   return changed;
 }
 // The Ear's switches, for the upload's log (js/my-songs.js)
-export const SWITCHES = { EAR_WHOLE, EAR_MAC, EAR_MARGIN, TREM_OWN, TREM_STRICT, OCT_JUDGE, EAR_DOUBLE, EAR_WITNESS_SYNC, GHOST_PRUNE, MEL_G_RENAME, W2_WIDE_RENAME, BOTH_AGREE_PROMOTE, TREM_PERSPAN, EAR_LISTEN };
+export const SWITCHES = { EAR_WHOLE, EAR_MAC, EAR_MARGIN, TREM_OWN, TREM_STRICT, OCT_JUDGE, EAR_DOUBLE, EAR_WITNESS_SYNC, GHOST_PRUNE, MEL_G_RENAME, W2_WIDE_RENAME, BOTH_AGREE_PROMOTE, RESTRIKE_OCT_FIT, OCT_SPLIT_PROMOTE, SIEVE_HI_PROMOTE, TREM_PERSPAN, EAR_LISTEN };

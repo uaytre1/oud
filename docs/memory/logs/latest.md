@@ -7,6 +7,17 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-07 [antigravity] Release 2026-12-07.5: octave-split & high-rise witness promotion + bass-cut added-note octave fit
+- Added three switch-guarded post-Ear passes in `js/ear.js` (all exported in `SWITCHES`, zero hits on all 3 truths and 2 noise guards):
+  - `RESTRIKE_OCT_FIT`: on bass-cut recordings (`<= -12 dB`), moves post-Ear added main notes (`53..61`) down 12 st when a lower-octave main note sits within `0.15 s`.
+  - `OCT_SPLIT_PROMOTE`: promotes loud non-twin `'g'` notes (`>= faL`, `level >= -2`, `broadbandJump >= 3`, `rise >= 3 || broadbandJump >= 5`) where `sieve` and `pyin` agree on pitch class 12 st apart (one matching the note, the other `±12 st`), with no same-pitch-class main note within `0.10 s`.
+  - `SIEVE_HI_PROMOTE`: promotes loud non-twin `'g'` notes (`>= faL`, `level >= -2`, `broadbandJump >= 3`) where `sieve` agrees with strong rise `>= 10 dB` and no same-pitch-class main note within `0.10 s`.
+- Verified across 12 clips (3 truth charts with & without `signs-both`, 2 noise guards, 7 real-world phone videos across 5 maqams), A/B ear verification, and release checks (`tools/check_docs.py`, `git diff --check`, `tools/lab/offline_update_test.cjs`, `tools/lab/guided_compare_test.cjs` phone + iPad, `tools/lab/practice_loop_test.cjs`):
+  - `p1` 199/207 (`added` 8; charts-as-written 197/205, `added` 9), `p2` 102/105 (`added` 2), `upload` 196/206 (`added` 5; charts-as-written 194/204, `added` 6) — exact hold.
+  - Guards: `hiss` 25 (7 main), `wobble` 62 (55 main) — exact hold.
+  - Real phone videos: B&W phone clip `skipG` 53.6 -> 54.4 (+0.8; `37-41.5s` 52.9 -> 58.9 +6.0, `g` 45 -> 44); unseen solo oud phone clips `s2a` `skipG` 54.5 -> 57.1 (+2.6, `g` 43 -> 39), `s2b` 65.2 -> 65.3 (`g` 11 -> 10), `nahawand` 33.0 -> 33.2 (`g` 44 -> 43); `arabic` 77.2 & `ahib` 69.8 held; `witSync = True` on all 12 clips.
+- Next: verify `2026-12-07.5` on a physical iPhone across fresh user uploads.
+
 ## 2026-12-07 [antigravity] Release 2026-12-07.4: post-Ear note naming, witness-agreed promotion & cleaner ghost pruning
 - Added three switch-guarded post-Ear passes + two `GHOST_PRUNE` refinements in `js/ear.js` (all exported in `SWITCHES`; runs strictly after `earPass0`, `applyMelAfter`, `applyRestrikeAfter` so Ear's own take-counter decisions stay untouched):
   - `W2_WIDE_RENAME`: renames non-twin `'g'` notes when both `sieve` and `pyin` agree on a valid key `>= faL` with `rise >= 5` (or current key `< faL`) and equal/better melody fit.
