@@ -5,6 +5,7 @@ One page to follow the team. Agents update it after every step, and remove what 
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
 ## Tonight (2026-12-02)
+- 2026-12-07.8 Round 6 upload accuracy: ringing-string repeat (`RING_REPEAT_PROMOTE`) & loud octave-split stroke recovery (`OCT_SPLIT_LOUD`) in `js/ear.js` (zero regressions across all 12 clips; B&W clip `skipG` 57.9->58.1 matching `all` 58.1, `arabic` 78.0, unseen `s2a` 62.1->63.0)
 - 2026-12-07.7 Round 5 upload accuracy & fullness: post-Ear final-pitch loudness recomputation (`POST_EAR_LEVELS`), valley restrike pruning (`VALLEY_RESTRIKE_PRUNE`), `<faL` sub-harmonic rescue & promotion (`SUBHARM_RESCUE`, `SUBHARM_PYIN_PROMOTE`), octave-aware witness rename (`W2_OCT_RENAME`), and main-gap stroke recovery (`GAP_STROKE_PROMOTE`) in `js/ear.js` (`p2` truth 103/105 98.1%, `upload` +3.3, B&W clip +3.7 / `16.5-22.5s` +6.0 / `37-41.5s` +5.0, unseen `s2a` +2.5, `nahawand` +4.4)
 - 2026-12-07.6 Round 4 upload accuracy: fixed `OCT3_LIFT` demotion paradox (`LIFTED_CONFIRMED_PROMOTE`) + in-range high-rise pyin promotion (`PYIN_HI_PROMOTE`) in `js/ear.js` (all 3 truths `skipG` up, unseen solo oud `s2a` +2.5 to 59.6, `bw` 16.5-22.5s +1.8)
 - 2026-12-07.5 Round 3 upload accuracy: octave-split & high-rise witness promotion + bass-cut added-note octave fit (`RESTRIKE_OCT_FIT`, `OCT_SPLIT_PROMOTE`, `SIEVE_HI_PROMOTE` in `js/ear.js`: all 3 truths & 2 guards exact hold, `bw` 37-41.5s +6.0, unseen solo oud +2.6)

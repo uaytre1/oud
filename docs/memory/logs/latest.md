@@ -7,6 +7,16 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-07 [antigravity] Release 2026-12-07.8: ringing-string repeat & loud octave-split stroke recovery
+- Added two switch-guarded post-Ear passes in `js/ear.js` (exported in `SWITCHES`):
+  - `RING_REPEAT_PROMOTE`: promotes loud non-twin `'g'` strokes (`>= faL`) where both `sieve` and `pyin` agree on a still-ringing string (`level >= -2.5`, `rise >= 0`, `broadbandJump >= -1`, no same-pc main within `0.10 s`).
+  - `OCT_SPLIT_LOUD`: extends octave-split witness promotion to `level >= -2.5` (with `rise >= 3`, or `level >= +1` and `bj >= 2`), plus very loud strong strokes (`level >= +1`, `bj >= 6`, `rise >= 5`) at least `50 ms` from a same-pitch-class main note.
+- Verified across all 12 clips (3 truth charts with & without `signs-both`, 2 noise guards, 7 real-world phone videos across 5 maqams) and release checks (`tools/check_docs.py`, `git diff --check`, `tools/lab/offline_update_test.cjs`, `tools/lab/guided_compare_test.cjs` phone + iPad, `tools/lab/practice_loop_test.cjs`):
+  - Truths: `p1` 199/207 (`added` 8; charts-as-written 197/205, `added` 9), `p2` 103/105 (98.1%, `added` 2), `upload` 196/206 (`added` 5; charts-as-written 194/204, `added` 6) — exact hold.
+  - Guards: `hiss` 25 (7 main), `wobble` 62 (55 main) — exact hold.
+  - Real phone videos: B&W clip `skipG` 57.9 -> 58.1 (`loudness` 44.8 -> 45.5, `g` 37 -> 35, matches `all` 58.1); `arabic` `skipG` 77.8 -> 78.0 (`g` 41 -> 38); unseen `s2a` `skipG` 62.1 -> 63.0 (+0.9, `g` 33 -> 31); `ahib` 70.3, `nahawand` 37.6, `s2b` 65.9, `s2c` 67.3 exact hold; `witSync = True` on all 12 clips.
+- Next: verify `2026-12-07.8` on a physical iPhone.
+
 ## 2026-12-07 [antigravity] Release 2026-12-07.7: post-Ear final-pitch loudness recomputation, valley restrike pruning & gap/sub-harmonic recovery
 - Added six switch-guarded post-Ear passes in `js/ear.js` (exported in `SWITCHES`, running after `earPass0`, `applyMelAfter`, `applyRestrikeAfter` so Ear's own take-counter decisions stay untouched):
   - `POST_EAR_LEVELS`: recomputes note loudness at each note's final post-Ear pitch (after dead-ghost pruning, before promotions), replacing stale `-9..-12 dB` renamed comb levels and blind previous-note level copies on `restrikeAfter` additions, with a `±45¢` / broadband rescue floor when the narrow `±30¢` comb crashes `>5 dB` below broadband loudness.
