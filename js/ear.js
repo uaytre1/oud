@@ -52,6 +52,15 @@ export const OCT_JUDGE = true;
 // EAR_DOUBLE (2026-12-04, the second builder's double veto: PASS): an ADD candidate with a main note (not 'g') of the same key
 // already written within 0.07 s is not offered to The Ear (it would only write the same stroke twice).
 export const EAR_DOUBLE = true;
+// EAR_WITNESS_SYNC (2026-12-07, Antigravity): keep r.witnesses aligned with r.notes and r.levels on every Ear ADD/REMOVE.
+export const EAR_WITNESS_SYNC = true;
+// GHOST_PRUNE (2026-12-07, Antigravity): post-Ear precision cleanup on 'g' notes (runs AFTER The Ear Pass so Ear's own
+// whole-clip decisions are untouched): (1) promotes Ear-rescued octave renames with strong energy jump + sustain rise;
+// (2) drops mid-phrase pre-pick 'g' touches (<100 ms before a >=6 dB louder main note with falling broadband energy);
+// (3) drops quiet falling 'g' ghosts (level <= -7 dB, broadband jump < -1 dB, own sustain rise < 0 dB);
+// (4) drops 0 ms sub-harmonic '<41' LOW_ON 'g' twins on bass-cut recordings (<= -12 dB);
+// (5) drops isolated quiet harmonic outlier 'g' ghosts (level <= -9 dB and >= 14 st above both neighbouring main notes).
+export const GHOST_PRUNE = true;
 const lift = (r) => (EAR_MAC ? 0 : r.offset || 0);
 function attackAt(x) {   // samples.py attack(): the render's first attack, in samples
   if (!EAR_MAC) return Math.round(0.1 * SR);
@@ -249,7 +258,104 @@ export async function earRemove(r, y, NOTES, render, onStep = () => {}) {
 export async function earPass(r, y, NOTES, render, onStep = () => {}) {
   setEarRender(true); let made; try { made = await earPass0(r, y, NOTES, render, onStep); } finally { setEarRender(false); }
   applyMelAfter(r, NOTES); applyRestrikeAfter(r, NOTES);
+  if (GHOST_PRUNE && y && y.length) pruneAfterEar(r, y, NOTES, made);
   return made;
+}
+function earBroadbandJump(y, t) {
+  const band = (a, b) => {
+    const i0 = Math.max(0, Math.round((t + a) * SR)), i1 = Math.min(y.length, Math.round((t + b) * SR)), L = i1 - i0;
+    if (L < 16) return null;
+    let n = 1; while (n < Math.max(L, 2048)) n <<= 1;
+    const re = new Float64Array(n), im = new Float64Array(n);
+    for (let i = 0; i < L; i++) re[i] = y[i0 + i] * (0.5 - 0.5 * Math.cos(2 * Math.PI * i / (L - 1)));
+    fft(re, im);
+    const k0 = Math.ceil(80 * n / SR), k1 = Math.min(n >> 1, Math.floor(4000 * n / SR));
+    let e = 0; for (let k = k0; k <= k1; k++) e += re[k] * re[k] + im[k] * im[k];
+    return e / L;
+  };
+  const after = band(0.005, 0.060), before = band(-0.065, -0.010);
+  return after == null || before == null ? 0 : 10 * Math.log10((after + 1e-20) / (before + 1e-20));
+}
+function earOwnSustainRise(y, t, f0) {
+  const frameDb = (t0) => {
+    const i0 = Math.round(t0 * SR), L = Math.round(0.045 * SR);
+    if (i0 < 0 || i0 + L > y.length) return null;
+    const re = new Float64Array(8192), im = new Float64Array(8192);
+    for (let i = 0; i < L; i++) re[i] = y[i0 + i] * (0.5 - 0.5 * Math.cos(2 * Math.PI * i / (L - 1)));
+    fft(re, im);
+    const db = new Float64Array(4097);
+    for (let k = 0; k <= 4096; k++) db[k] = 10 * Math.log10(re[k] * re[k] + im[k] * im[k] + 1e-20);
+    return db;
+  };
+  const Bf = frameDb(t - 0.050), Af = frameDb(t + 0.025);
+  if (!Bf || !Af) return 0;
+  const df = SR / 8192, diffs = [];
+  for (let h = 1; h <= 8; h++) {
+    const fh = h * f0; if (fh > 5000) break;
+    const lo = Math.max(1, Math.floor(fh * 2 ** (-0.3 / 12) / df)), hi = Math.min(4096, Math.ceil(fh * 2 ** (0.3 / 12) / df));
+    let pa = -200, pb = -200;
+    for (let k = lo; k <= hi; k++) { if (Af[k] > pa) pa = Af[k]; if (Bf[k] > pb) pb = Bf[k]; }
+    diffs.push(pa - pb);
+  }
+  if (!diffs.length) return 0;
+  diffs.sort((a, b) => a - b);
+  const m = diffs.length >> 1;
+  return diffs.length % 2 ? diffs[m] : (diffs[m - 1] + diffs[m]) / 2;
+}
+function pruneAfterEar(r, y, NOTES, made) {
+  if (!r.notes || !r.notes.length) return;
+  const st = r.start || 0, off = r.offset || 0, lvs = r.levels || [];
+  // (1) Promote Ear octave-renamed 'g' notes that have strong fresh energy + sustain rise
+  const octRenamedT = new Set((made || []).filter((c) => c.kind === 'RENAME' && c.judge === 'octave' || (c.kind === 'RENAME' && c.source === 'RESTRIKE')).map((c) => Math.round(c.t * 1000)));
+  let promoted = 0, pruned = 0;
+  for (let i = 0; i < r.notes.length; i++) {
+    const n = r.notes[i];
+    if (!(n.length > 3 && n[3] === 'g') || !NOTES[n[1]] || NOTES[n[1]].midi < 41) continue;
+    if (!octRenamedT.has(Math.round(n[0] * 1000))) continue;
+    const ta = st + n[0], f0 = 440 * 2 ** ((NOTES[n[1]].midi + off - 69) / 12);
+    if (earBroadbandJump(y, ta) >= 4 && earOwnSustainRise(y, ta, f0) >= 4) {
+      let p = i - 1; while (p >= 0 && r.notes[p][3] === 'g') p--;
+      r.notes[i] = p >= 0 && r.notes[p][1] === n[1] ? [n[0], n[1], n[2], 'r'] : [n[0], n[1], n[2]];
+      promoted++;
+    }
+  }
+  // (2)-(5) Drop pre-pick 'g' touches, quiet falling 'g' ghosts, <41 0 ms sub-harmonic twins, and isolated +14 st quiet harmonic outliers
+  const drop = [], bassCut = (r.bassBalance ?? 0) <= -12;
+  for (let i = 0; i < r.notes.length; i++) {
+    const n = r.notes[i];
+    if (!(n.length > 3 && n[3] === 'g') || !NOTES[n[1]]) continue;
+    const m = NOTES[n[1]].midi;
+    if (bassCut && m < 41 && r.notes.some((x, j) => j !== i && Math.abs(x[0] - n[0]) <= 0.010)) { drop.push(i); continue; }
+    const ta = st + n[0], lv = i < lvs.length && lvs[i] != null ? lvs[i] : 0;
+    if (lv <= -9) {
+      let pm = null, nm = null;
+      for (let k = i - 1; k >= 0; k--) { const x = r.notes[k]; if (!(x.length > 3 && x[3] === 'g') && NOTES[x[1]]) { pm = NOTES[x[1]].midi; break; } }
+      for (let k = i + 1; k < r.notes.length; k++) { const x = r.notes[k]; if (!(x.length > 3 && x[3] === 'g') && NOTES[x[1]]) { nm = NOTES[x[1]].midi; break; } }
+      if (pm != null && nm != null && m - pm >= 14 && m - nm >= 14) { drop.push(i); continue; }
+    }
+    const nxt = i + 1 < r.notes.length ? r.notes[i + 1] : null;
+    const nxtMain = nxt && !(nxt.length > 3 && nxt[3] === 'g');
+    const dt = nxt ? nxt[0] - n[0] : 99;
+    const lvNxt = nxt && i + 1 < lvs.length && lvs[i + 1] != null ? lvs[i + 1] : null;
+    const isPrepick = nxtMain && dt > 0 && dt <= 0.100 && lvNxt != null && lvNxt - lv >= 6;
+    const isQuiet = lv <= -7;
+    if (!isPrepick && !isQuiet) continue;
+    const bj = earBroadbandJump(y, ta);
+    if (isPrepick && bj < 0) { drop.push(i); continue; }
+    if (isQuiet && bj < -1) {
+      const f0 = 440 * 2 ** ((m + off - 69) / 12);
+      if (earOwnSustainRise(y, ta, f0) < 0) drop.push(i);
+    }
+  }
+  for (let q = drop.length - 1; q >= 0; q--) {
+    const i = drop[q];
+    if (r.notes.length <= 1) break;
+    r.notes.splice(i, 1);
+    if (Array.isArray(r.levels) && r.levels.length > i) r.levels.splice(i, 1);
+    if (Array.isArray(r.witnesses) && r.witnesses.length > i) r.witnesses.splice(i, 1);
+    pruned++;
+  }
+  r.ghostPruned = pruned; r.earOctPromoted = promoted;
 }
 // MEL_AFTER (js/upload-analyze.js): the melody judge's renames, made after The Ear on notes it left with the same name
 // (also called by js/my-songs.js when The Ear Pass does not run or fails; a rename is made once)
@@ -315,9 +421,9 @@ async function earPass0(r, y, NOTES, render, onStep) {
     const a = rate(o, await windowOf(rows, T), 1.0, r.offset).rating, b = rate(o, await windowOf(after, T), 1.0, r.offset).rating;
     c.before = Math.round(a * 10) / 10; c.after = Math.round(b * 10) / 10;
     if (!(b > a + EAR_MARGIN)) continue;
-    if (c.kind === 'ADD') { let p = r.notes.findIndex((n) => n[0] > c.t); if (p < 0) p = r.notes.length; r.notes.splice(p, 0, c.note); if (r.levels) r.levels.splice(p, 0, c.level); }
+    if (c.kind === 'ADD') { let p = r.notes.findIndex((n) => n[0] > c.t); if (p < 0) p = r.notes.length; r.notes.splice(p, 0, c.note); if (r.levels) r.levels.splice(p, 0, c.level); if (EAR_WITNESS_SYNC && Array.isArray(r.witnesses)) r.witnesses.splice(Math.min(p, r.witnesses.length), 0, { sieve: null, pyin: null, rise: null }); }
     else if (c.kind === 'RENAME') r.notes[k][1] = c.to;
-    else { r.notes.splice(k, 1); if (r.levels) r.levels.splice(k, 1); }
+    else { r.notes.splice(k, 1); if (r.levels) r.levels.splice(k, 1); if (EAR_WITNESS_SYNC && Array.isArray(r.witnesses) && r.witnesses.length > k) r.witnesses.splice(k, 1); }
     c.made = true; made.push(c);
   }
   onStep(1);
@@ -425,4 +531,4 @@ async function earTrem0(r, y, NOTES, render, onStep) {
   return changed;
 }
 // The Ear's switches, for the upload's log (js/my-songs.js)
-export const SWITCHES = { EAR_WHOLE, EAR_MAC, EAR_MARGIN, TREM_OWN, TREM_STRICT, OCT_JUDGE, EAR_DOUBLE, TREM_PERSPAN, EAR_LISTEN };
+export const SWITCHES = { EAR_WHOLE, EAR_MAC, EAR_MARGIN, TREM_OWN, TREM_STRICT, OCT_JUDGE, EAR_DOUBLE, EAR_WITNESS_SYNC, GHOST_PRUNE, TREM_PERSPAN, EAR_LISTEN };

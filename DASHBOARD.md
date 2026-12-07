@@ -5,6 +5,7 @@ One page to follow the team. Agents update it after every step, and remove what 
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
 ## Tonight (2026-12-02)
+- 2026-12-07.3 upload accuracy fixes on bass-cut phone videos + post-Ear ghost cleanup & witness sync (Antigravity, verified across all 3 truths, both guards, and 4 real phone videos)
 - .166 every screen checked at his iPhone's size; Settings' small controls at 44 px (first builder, not pushed)
 - .165 the taqsim review's buttons never covered (first builder, not pushed)
 - .164 an upload's Latin name on one line on its song page (first builder, not pushed)

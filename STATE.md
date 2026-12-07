@@ -4,6 +4,8 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
+## Build 2026-12-07.3 (Antigravity, upload accuracy fixes)
+- **.3 Upload accuracy on bass-cut phone videos + post-Ear ghost cleanup** (`OCT_RUN_LOW`, `PYIN_OWN_AGREE`, `SUBHARM_GUARD` in `js/upload-analyze.js`; `EAR_WITNESS_SYNC`, `GHOST_PRUNE` in `js/ear.js`): fixes low-string +12 octave lifts, restores rescued low strokes as main notes, keeps witnesses aligned across Ear ADD/REMOVE, fixes `PYIN_OWN` agreeing-witness promotion, and prunes post-Ear pre-pick/quiet-falling/sub-harmonic/isolated-harmonic `'g'` ghosts. Measured: `p1` 198/207 (`added` 11->9), `p2` 102/105, `upload` 196/206 (`added` 7->6), guards `hiss` 25 (7 main) & `wobble` 62 (55 main) exact hold, real phone videos improved across 4 clips / 3 maqams. Not checked on physical iPhone yet.
 ## Current Build 2026-12-06.166 (first builder, branch claude/picks-2 on .165, not pushed)
 - **.166 The sweep at his iPhone's size** (402x874, a built-in song and an upload, 20 screens): Settings' segmented buttons and menus now at the 44 px touch size; nothing else broken or cramped found (pictures of every screen kept). Also carries .165's BUILD line. Not on his phone yet.
 ## Build 2026-12-06.165 (live)
