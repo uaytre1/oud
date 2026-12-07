@@ -1734,3 +1734,28 @@ html #home .home-go { min-height: var(--btn-h); border-radius: var(--r-pill); }
 /* ---- TOUCH_44 (.166, the sweep at his 402x874): Settings' segmented buttons and menus at the touch size ---- */
 #settingsView .seg button { min-height: var(--btn-h-sm); }
 #settingsView select { min-height: var(--btn-h-sm); }
+
+/* Standard iPhone entry and practice. */
+#intro .sheet-box { max-height: 94vh; max-height: 94dvh; overflow-y: auto; overscroll-behavior: contain; }
+#introTitle { margin: 0; font-size: 23px; line-height: 1.2; }
+#introTitle:focus { outline: none; }
+#intro .intro-lead { margin: 6px 0 14px; color: var(--muted); font-size: 15px; }
+#intro .lm-choose { margin: 0 0 12px; }
+#intro .lm-opt { margin: 0 0 8px; }
+#introReading summary { cursor: pointer; padding: 10px 2px; min-height: 44px; color: var(--muted); }
+#intro .intro-acts { margin-top: 8px; }
+#introCourses button, #introPlayedSeg button { min-height: 44px; }
+body:has(#intro:not([hidden])) { overflow: hidden; }
+.practice-groups { display: grid; gap: 22px; margin-top: 8px; }
+.pt-group h2 { margin: 0; font-size: 17px; line-height: 1.35; }
+.pt-group .ptile:not(.wide) { min-height: 87px; gap: 9px; padding: 13px 15px; }
+.pt-group .ptiles { gap: 10px; }
+@media (min-width: 700px) {
+  .practice-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pt-group .ptiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+#tabbar button { position: relative; }
+#tabbar button[aria-current="page"]::before {
+  content: ''; position: absolute; inset: -8px auto auto; width: 22px; height: 2px; border-radius: 2px; background: var(--gold);
+}
+:is(#intro, #tabbar) :is(button, summary):focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }

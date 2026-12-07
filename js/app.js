@@ -174,7 +174,8 @@ let guideTimer = 0, autoGuided = false;
 function stopEverything() { clearTimeout(guideTimer); repeat.cancel(); player.stop(); real.stop(); practice.stop(true); tuner.stop(); if (typeof pace !== 'undefined') pace.stop(); if (typeof oudRec !== 'undefined') oudRec.stop(); if (typeof coach !== 'undefined') coach.stop(); }
 function route() {
   stopEverything(); focus = null;
-  $$('.sheet').forEach((s) => { if (s.id !== 'intro') s.hidden = true; });
+  closeIntro();
+  $$('.sheet').forEach((s) => { s.hidden = true; });
   const h = location.hash.replace(/^#\/?/, '').split('/');
   const name = { song: 'songView', songs: 'songsView', practice: 'practiceView', lesson: 'lesson', tuner: 'tunerView', daily: 'dailyView', pace: 'paceView', path: 'pathView', settings: 'settingsView', 'record-oud': 'recordOudView', echo: 'echoView', taqsim: 'taqsimView', tremolo: 'tremoloView', write: 'writeView', tone: 'toneView', upload: 'uploadView', quiz: 'quizView' }[h[0]] || 'home';
   if (name !== 'lesson') fromLearningPath = false;
@@ -202,7 +203,7 @@ function route() {
     else lessonListen.auto = expected;
   }
   autoGuided = false;
-  if (name !== 'recordOudView' && (!store.get('introSeen') || (!store.get('learnMode') && !store.get('modeAsked') && Object.keys(prog.all).length))) openIntro();   // LEARN_MODE: also once for a learner who never chose
+  if (name === 'home' && (!store.get('introSeen') || (!store.get('learnMode') && !store.get('modeAsked') && Object.keys(prog.all).length))) openIntro();   // LEARN_MODE: also once for a learner who never chose
 }
 window.addEventListener('hashchange', route);
 // switching apps or locking the phone cancels a take instead of leaving the mic running (from Codex's review)
@@ -229,7 +230,10 @@ $$('[data-back]').forEach((b) => b.addEventListener('click', () => {
 // HOME_BUTTON removed (the owner, 2026-12-06 evening: "remove the pencil and the home. There should be only 2 buttons up";
 // the tab bar is home): bars keep back (and settings where there is one)
 $$('[data-gear]').forEach((b) => b.addEventListener('click', openSettings));
-$$('.sheet').forEach((s) => s.addEventListener('click', (e) => { if (e.target === s || e.target.closest('[data-close]')) s.hidden = true; }));
+$$('.sheet').forEach((s) => s.addEventListener('click', (e) => { if (e.target === s || e.target.closest('[data-close]')) {
+  if (s.id === 'intro') $('#introOk').click();
+  else s.hidden = true;
+} }));
 
 // ---- removed notes (his own edits) (NOTE_EDIT, js/note-edit.js; second builder, 2026-12-06; the owner: "user needs to
 // be able to remove notes he doesnt think theyre right"): a ✎ button on the lesson bar opens the line's notes; a tap takes
@@ -249,26 +253,58 @@ function openNoteEdit() {
 debug.openNoteEdit = openNoteEdit;
 
 // first-day card: how strings and fingers are numbered, tune first
+let introOpener = null;
+function closeIntro(restoreFocus = false) {
+  if ($('#intro').hidden) return;
+  $('#intro').hidden = true;
+  for (const node of $$('.screen, #tabbar')) node.inert = false;
+  if (restoreFocus && introOpener?.getClientRects().length) introOpener.focus();
+  introOpener = null;
+}
 function openIntro() {
-  $('#intro').hidden = false;
+  if ($('#intro').hidden) {
+    introOpener = document.activeElement;
+    $('#introReading').open = store.get('introSeen', false);
+    $('#intro').hidden = false;
+    for (const node of $$('.screen, #tabbar')) node.inert = true;
+    $('#introTitle').focus({preventScroll: true});
+  }
+  syncIntroMode();
   // PLAYED_BEFORE: asked only before he has any progress or a chosen stage
   $('#introPlayed').hidden = Object.keys(prog.all).length > 0 || (store.get('path.stage', 0) > 0 && !store.get('played'));
-  $$('#introPlayedSeg button').forEach((b) => b.classList.toggle('on', b.dataset.p === store.get('played', null)));
-  $$('#introCourses button').forEach((b) => b.classList.toggle('on', +b.dataset.c === (store.get('courses', 6) === 5 ? 5 : 6)));
+  syncIntroChoices();
 }
-$$('#introPlayedSeg button').forEach((b) => b.addEventListener('click', () => {   // PLAYED_BEFORE
+function syncIntroChoices() {
+  for (const b of $$('#introPlayedSeg button, #introCourses button')) {
+    const selected = b.dataset.p ? b.dataset.p === store.get('played', null)
+      : +b.dataset.c === (store.get('courses', 6) === 5 ? 5 : 6);
+    b.classList.toggle('on', selected);
+    b.setAttribute('aria-pressed', String(selected));
+  }
+}
+$$('#introPlayedSeg button').forEach((b) => b.addEventListener('click', () => {
   store.set('played', b.dataset.p); store.set('path.stage', { new: 0, little: 1, yes: 2 }[b.dataset.p]);
-  $$('#introPlayedSeg button').forEach((x) => x.classList.toggle('on', x === b));
+  syncIntroChoices();
 }));
 $$('#introCourses button').forEach((b) => b.addEventListener('click', () => { store.set('courses', +b.dataset.c); setOpenLow(); tuner.render(); openIntro(); }));
 $('#introOk').addEventListener('click', () => {
   store.set('modeAsked', true);
   const first = !store.get('introSeen');
-  store.set('introSeen', true); $('#intro').hidden = true;
+  store.set('introSeen', true); closeIntro(true);
   if (first && (!location.hash || location.hash === '#/' || location.hash === '#')) renderHome();
 });
-$('#introTune').addEventListener('click', () => { store.set('introSeen', true); store.set('modeAsked', true); $('#intro').hidden = true; go('#/tuner'); });
+$('#introTune').addEventListener('click', () => { store.set('introSeen', true); store.set('modeAsked', true); closeIntro(); go('#/tuner'); });
 $('#introAgain').addEventListener('click', () => { $('#settings').hidden = true; openIntro(); });
+
+$('#intro').addEventListener('keydown', e => {
+  if (e.key === 'Escape') { e.preventDefault(); $('#introOk').click(); return; }
+  if (e.key !== 'Tab') return;
+  const controls = $$('#intro :is(button, summary)').filter(b => b.getClientRects().length);
+  const edge = e.shiftKey ? controls[0] : controls.at(-1);
+  if (document.activeElement === edge || (e.shiftKey && document.activeElement === $('#introTitle'))) {
+    e.preventDefault(); (e.shiftKey ? controls.at(-1) : controls[0]).focus();
+  }
+});
 
 // ------------------------------------------------------------------ HOME
 // REDESIGN_V2: a progress ring (done of all), drawn in brass; an empty ring draws its track only
@@ -425,13 +461,22 @@ $('#homePathPrac').addEventListener('click', openPathPractice);
 $('#practicePathCard').addEventListener('click', openPathPractice);
 // LEARN_MODE: picking a way to learn (Today's card and Settings); today's plan is made again for it
 function setLearnMode(m) {
+  if (store.get('learnMode') === m) return;
   store.set('learnMode', m); store.set('guidedLesson', null);
   // .152 (the lead saw it over the Your practice card): no toast when the choice is made in the welcome (the choice is
   // marked there, and the sheet closes onto Today); Settings still says it
   if ($('#intro').hidden) toast(m === 'ear' ? 'By ear: hear it, then find it on your oud.' : 'By notes: each note with its string and finger.');
-  document.querySelectorAll('#lmChoose .lm-opt').forEach((b) => b.classList.toggle('on', b.dataset.m === m));
+  syncIntroMode();
   if (!$('#home').hidden) renderHome();
   if (!$('#settingsView').hidden) renderSettings();
+}
+function syncIntroMode() {
+  const mode = store.get('learnMode');
+  for (const button of $$('#lmChoose .lm-opt')) {
+    const selected = button.dataset.m === mode;
+    button.classList.toggle('on', selected);
+    button.setAttribute('aria-pressed', String(selected));
+  }
 }
 document.querySelectorAll('#lmChoose .lm-opt, #setLearn button').forEach((b) => b.addEventListener('click', () => setLearnMode(b.dataset.m)));
 // ---- bottom bar (design D, 2026-11-27): Today · Songs · Practice · Tune, icon and label, on the four main screens
@@ -439,7 +484,14 @@ const TAB_OF = { home: 'home', songsView: 'songs', practiceView: 'practice', tun
 function showTabs(name) {
   const tab = TAB_OF[name], bar = $('#tabbar');
   bar.hidden = !tab; document.body.classList.toggle('has-tabs', !!tab);
-  if (tab) { store.set('tab', tab); $$('#tabbar button').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab)); }
+  if (!tab) return;
+  store.set('tab', tab);
+  for (const button of $$('#tabbar button')) {
+    const active = button.dataset.tab === tab;
+    button.classList.toggle('on', active);
+    if (active) button.setAttribute('aria-current', 'page');
+    else button.removeAttribute('aria-current');
+  }
 }
 $$('#tabbar button').forEach((b) => b.addEventListener('click', () => go(b.dataset.tab === 'home' ? '#/' : '#/' + b.dataset.tab)));
 const TRASH_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></svg>';

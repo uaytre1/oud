@@ -323,7 +323,7 @@ export function createOudRecorder({ $, el, audioCtx, playNote, strings, courses,
   let tunedHold = { n: null, since: 0 };
 
   // Audio graph state
-  let running = false;
+  let running = false, pendingMic = null;
   let stream = null, src = null, lp1 = null, lp2 = null, ana = null, proc = null, sink = null;
   let raf = 0, buf = null, sr = 48000;
   let tracker = null;
@@ -347,6 +347,7 @@ export function createOudRecorder({ $, el, audioCtx, playNote, strings, courses,
   }
 
   function stopMic() {
+    pendingMic = null;
     running = false;
     cancelAnimationFrame(raf);
     cap = null;
@@ -362,12 +363,21 @@ export function createOudRecorder({ $, el, audioCtx, playNote, strings, courses,
 
   async function startMic() {
     if (running) { stopMic(); return; }
+    if (pendingMic) return;
+    const request = pendingMic = Symbol();
+    updateMicButtons();
     try {
       const ctx = audioCtx();
       if (ctx.state === 'suspended') await ctx.resume();
-      stream = await navigator.mediaDevices.getUserMedia({
+      if (pendingMic !== request) return;
+      const granted = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 },
       });
+      if (pendingMic !== request) {
+        granted.getTracks().forEach(track => track.stop());
+        return;
+      }
+      stream = granted;
       sr = ctx.sampleRate;
       src = ctx.createMediaStreamSource(stream);
       lp1 = ctx.createBiquadFilter(); lp1.type = 'lowpass'; lp1.frequency.value = 2000; lp1.Q.value = 0.707;
@@ -409,8 +419,19 @@ export function createOudRecorder({ $, el, audioCtx, playNote, strings, courses,
       updateMicButtons();
       loop();
     } catch (e) {
-      toast('Microphone access is needed to tune and record.');
+      if (pendingMic !== request) return;
       stopMic();
+      const message = e.name === 'NotAllowedError'
+        ? 'Allow microphone access in your browser settings, then try again.'
+        : 'Could not open the microphone. Check your input, then try again.';
+      if (phase === 'tune') $('#roTuneHint').textContent = message;
+      else setStatus('warn', message);
+      toast(message);
+    } finally {
+      if (pendingMic === request) {
+        pendingMic = null;
+        updateMicButtons();
+      }
     }
   }
 
@@ -654,9 +675,9 @@ export function createOudRecorder({ $, el, audioCtx, playNote, strings, courses,
 
   function updateMicButtons() {
     const tb = $('#roTuneStart');
-    if (tb) tb.textContent = running ? '⏹ Stop tune check' : '🎤 Check tuning';
+    if (tb) tb.textContent = pendingMic && !running ? 'Waiting for microphone…' : running ? '⏹ Stop tune check' : '🎤 Check tuning';
     const rb = $('#roStart');
-    if (rb) rb.textContent = running ? '⏸ Pause mic' : '🎤 Start listening';
+    if (rb) rb.textContent = pendingMic && !running ? 'Waiting for microphone…' : running ? '⏸ Pause mic' : '🎤 Start listening';
   }
 
   function renderTuneChips() {
