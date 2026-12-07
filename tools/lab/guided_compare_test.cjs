@@ -2,10 +2,11 @@ const assert = require('node:assert/strict');
 const { chromium } = require(process.env.PWMOD || 'playwright');
 const base = 'http://localhost:' + (process.argv[2] || '8801') + '/#/';
 const shot = process.env.OUD_SHOTS;
+const viewport = process.env.OUD_IPAD ? {width: 1180, height: 820} : {width: 402, height: 874};
 (async () => {
   const browser = await chromium.launch();
   try {
-    const context = await browser.newContext({viewport: {width: 402, height: 874}, isMobile: true, hasTouch: true});
+    const context = await browser.newContext({viewport, isMobile: true, hasTouch: true});
     const page = await context.newPage();
     const errors = []; page.on('pageerror', e => errors.push(e.message));
     await context.addInitScript(() => {
@@ -77,7 +78,7 @@ const shot = process.env.OUD_SHOTS;
     await page.evaluate(async () => {
       const { mediaStore } = await import('/js/media.js');
       const { mySongs, makeSong } = await import('/js/my-songs.js');
-      const id = 'my-compare-test', r = { notes: [[.3,'do',1],[1,'sol',1,'g'],[2.05,'re',2],[3.4,'do',3]],
+      const id = 'my-compare-test', r = { notes: [[.08,'sol',1,'g'],[.3,'do',1],[1.67,'sol',1,'g'],[2.05,'re',2],[3.4,'do',3]],
         start: .7, end: 4, maqamFamily: 'Bayati', tonic: 're', offset: 0, maqam: 'Bayati' };
       const song = makeSong(r, {id, name: 'Comparison test', duration: 6});
       const rate = 8000, frames = rate * 6, wav = new Uint8Array(44 + frames * 2);
@@ -104,8 +105,9 @@ const shot = process.env.OUD_SHOTS;
     const seek = value => page.locator('#cmpSeek').evaluate((el, v) => { el.value = v; el.dispatchEvent(new Event('input')); }, value);
     const time = id => page.locator(id).evaluate(el => el.currentTime);
     await seek(1.5); assert.ok(Math.abs(await time('#cmpOriginal') - 2.2) < .06);
+    assert.equal(await page.locator('#cmpSeek').getAttribute('aria-valuetext'), '0:01.5');
     await page.locator('[data-source=oud]').click();
-    await page.getByText('Played from the detected notes.').waitFor();
+    await page.getByText('Uncertain pitches are skipped in this preview.').waitFor();
     await page.waitForFunction(() => document.querySelector('#cmpGenerated').readyState >= 2);
     assert.ok(Math.abs(await time('#cmpGenerated') - 1.5) < .25);
     assert.equal(new URL(page.url()).hash, '#/song');
@@ -116,15 +118,16 @@ const shot = process.env.OUD_SHOTS;
       }
       return -1;
     });
-    assert.ok(Math.abs(attack - .3) < .05, 'The first audible generated note should retain the chart’s timestamp');
+    assert.ok(Math.abs(attack - .3) < .05, 'The uncertain first pick at 0.08 should be silent and the confirmed pick should stay at 0.30');
     await page.waitForFunction(() => document.querySelector('#cmpGenerated').currentTime > 1.65);
     await page.locator('[data-source=original]').click();
     await page.waitForFunction(() => !document.querySelector('#cmpOriginal').paused);
     assert.ok(await time('#cmpOriginal') >= 2.35);
     await page.locator('[data-source=original]').click();
     await page.locator('#cmpReview summary').click();
-    await page.locator('#cmpMoments button').first().click();
-    assert.ok(Math.abs(await time('#cmpOriginal') - .7) < .06);
+    await page.getByRole('button', {name: 'Play from 0:01.7'}).click();
+    await page.waitForFunction(() => !document.querySelector('#cmpOriginal').paused);
+    assert.ok(Math.abs(await time('#cmpOriginal') - 2.29) < .18, 'The cue should play the actual pick, with only a short pre-roll');
     await snap('06-compare');
     await page.goto(base + 'songs');
     await page.locator('#songsView').waitFor();
@@ -136,10 +139,9 @@ const shot = process.env.OUD_SHOTS;
     await page.locator('#songCompareSlot #comparePanel').waitFor();
     await page.getByText('The recording you uploaded.').waitFor();
     await page.locator('[data-source=oud]').click();
-    await page.getByText('Played from the detected notes.').waitFor();
+    await page.getByText('Uncertain pitches are skipped in this preview.').waitFor();
     await page.waitForFunction(() => document.querySelector('#cmpGenerated').currentTime > .4);
     assert.deepEqual(errors, []);
-    console.log('PASS: standard iPhone setup, no-mic demo, direct warm-up, line join recommendation, matched playback and cleanup, including offline oud playback.');
+    console.log(`PASS ${viewport.width}×${viewport.height}: setup, no-mic demo, direct warm-up, line joins, matched playback and offline comparison.`);
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });
-

@@ -1058,8 +1058,10 @@ async function placeComparison(host, selected, ver, part, chart, excerpt = null)
   const seconds = Math.max(0.1, Math.min(excerpt ?? raw.end + 1.5, (ver.media?.duration ?? Infinity) - start));
   const uncertain = [...raw.notes.filter(n => n[3] === 'g').map(n => n[0]),
     ...(raw.unlabelledPicks || []).map(n => typeof n === 'number' ? n : n?.t)];
+  const notes = selected.mine ? chart.filter(n => !n.grace) : chart;
   comparison.open({ src: recorded?.blob ? URL.createObjectURL(recorded.blob) : builtInMedia(ver),
-    start, seconds, notes: chart, spans: raw.tremolo, uncertain });
+    start, seconds, notes, spans: raw.tremolo, uncertain, omitted: chart.length - notes.length,
+    originalLabel: selected.mine ? undefined : 'The original performance.' });
 }
 // SONG_V3: the song's own player: the real recording of the part (built in, or the one he loaded), else Listen with the app's oud
 let svSel = null, svUrl = null, svLine = null;
@@ -2863,7 +2865,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-07.1';
+const BUILD = '2026-12-07.2';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

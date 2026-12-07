@@ -34,4 +34,3 @@ const port = process.argv[2] || '8765';
     console.log('PASS: one permission request, late microphone stopped on Home, visible denial and retry guidance.');
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });
-

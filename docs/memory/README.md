@@ -23,6 +23,8 @@ The guard reminds an agent once before it stops if code changed after STATE.md, 
 
 Topics are organized into four folders so agents read only what applies to the current task:
 
+The December 7 guided setup and upload playback changes are in `docs/memory/teaching-and-ui/codex-handoff.md`.
+
 ## 1. Core (`docs/memory/core/`)
 | File | Holds | Open it when |
 |---|---|---|
