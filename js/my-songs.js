@@ -144,7 +144,7 @@ export function makeSong(r, { id, name, duration }) {
 
 // ------------------------------------------------------------------ the screen (#/upload)
 // One job at a time; it keeps going if he leaves the screen, and says when the song is ready.
-export function createUpload({ $, el, go, toast, awake, onSaved, NOTES, build = () => '' }) {
+export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTES, build = () => '' }) {
   let job = null;          // { state: 'work' | 'done' | 'error', f, words, name, song, error, cancelWorker, saving }
   const view = () => $('#uploadView');
   function cancelImport() {
@@ -157,7 +157,9 @@ export function createUpload({ $, el, go, toast, awake, onSaved, NOTES, build = 
   }
 
   function render() {
-    const box = $('#upBody'); if (!box) return; box.innerHTML = '';
+    const box = $('#upBody'); if (!box) return;
+    onPreview(null);
+    box.innerHTML = '';
     if (!job || job.state === 'error') {
       // UPLOAD_LOOK (2026-12-06, the owner: "make the design better look good ... it's kind of boring"; the approved
       // proposal: the three steps in plain words, then the gold button): a mother-of-pearl disc on the rosette, the steps
@@ -190,16 +192,14 @@ export function createUpload({ $, el, go, toast, awake, onSaved, NOTES, build = 
     const unlabelled = v.passes[0].unlabelledPicks?.length || 0;
     box.append(el('h1', 'up-name up-done', `<bdi>${esc(s.title)}</bdi>`));
     box.append(el('p', 'up-lead', `Maqam estimate: ${s.maqam} · ${main} notes to practise`));
+    const preview = el('div', 'upload-playback'); box.append(preview);
+    onPreview(preview, s);
     box.append(el('p', 'muted small', v.media
-      ? `Saved in My songs.${unsure ? ` ${unsure} of ${v.passes[0].notes.length} notes are left out of practice (the app is not sure of them). To practise them too, tap “All ${v.passes[0].notes.length} notes” on the lesson screen.` : ''}`
-      : 'Notes saved in My songs. This device could not save the original recording.'));
+      ? `Saved in My songs.${unsure ? ` Turn on “All ${v.passes[0].notes.length} notes” in lesson Options to practise the ${unsure} uncertain picks too.` : ''}`
+      : 'Notes saved in My songs.'));
     if (unlabelled) box.append(el('p', 'muted small', `${unlabelled} ${unlabelled === 1 ? 'pick has' : 'picks have'} an unclear pitch.`));
     const open = mode => { const sg = job.song; job = null; onSaved(sg, mode); };
-    if (v.media) {
-      const review = el('button', 'btn primary wide', 'Compare original and oud playback'); review.type = 'button';
-      review.addEventListener('click', () => open('review')); box.append(review);
-    }
-    const o = el('button', `btn ${v.media ? 'second' : 'primary'} wide`, 'Open the song'); o.type = 'button';
+    const o = el('button', 'btn primary wide', 'Open song and practise'); o.type = 'button';
     o.addEventListener('click', () => open('song')); box.append(o);
     const a = el('button', 'btn second wide', 'Make another'); a.type = 'button';
     a.addEventListener('click', () => { job = null; render(); }); box.append(a);

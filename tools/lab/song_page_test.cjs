@@ -41,6 +41,7 @@ const RECS = [{ id: 'my-rec', at: 2, song: song('my-rec', 'Upload 2 · 2 Dec', t
       const md = await open('oudcoach-media', 'files', 'key'); await put(md, 'files', [{ key: 'my-rec:upload', blob: new Blob([buf], { type: 'audio/wav' }), name: 'recording.wav', at: Date.now() }]); md.close();
     }, RECS);
     await p.evaluate(() => localStorage.setItem('oudcoach.song', '"my-rec"')); await p.goto(base + '#/song'); await p.reload(); await p.waitForTimeout(1300);
+    await p.locator('#svPlaybackTools summary').click();
     const u1 = await p.evaluate(() => [document.querySelector('#svPlayT').textContent, document.querySelector('#svPlayS').textContent, document.querySelector('#svPlayTime').textContent]);
     const ht = await p.evaluate(() => { const e = document.querySelector('#svHeroT'), r = e.getBoundingClientRect(); return { latin: e.classList.contains('latin'), size: parseFloat(getComputedStyle(e).fontSize), h: Math.round(r.height), lh: parseFloat(getComputedStyle(e).lineHeight) }; });
     ok(`${w}: an upload's Latin name is a title on one line`, ht.latin && ht.size <= 34 && ht.h <= ht.lh * 1.3, JSON.stringify(ht));
@@ -79,6 +80,7 @@ const RECS = [{ id: 'my-rec', at: 2, song: song('my-rec', 'Upload 2 · 2 Dec', t
     await p.click('#svPlay'); await p.waitForTimeout(600); await p.goBack(); await p.waitForTimeout(500);
     ok(`${w}: leaving the page stops it`, await p.evaluate(() => document.querySelector('#svAudio').paused), await p.evaluate(() => location.hash));
     await p.evaluate(() => localStorage.setItem('oudcoach.song', '"my-none"')); await p.goto(base + '#/song'); await p.reload(); await p.waitForTimeout(1200);
+    if (!await p.locator('#svPlaybackTools').evaluate(el => el.open)) await p.locator('#svPlaybackTools summary').click();
     const n1 = await p.evaluate(() => document.querySelector('#svPlayS').textContent);
     await p.click('#svHearSlow'); await p.waitForTimeout(300);
     ok(`${w}: without a recording the line is played slower by the app`, await p.evaluate(() => /slower, played by the app/.test(document.querySelector('#toast').textContent) && location.hash === '#/song'));

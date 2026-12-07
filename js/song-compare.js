@@ -17,10 +17,10 @@ function alignedWav(buffer, first, seconds) {
   return new Blob([bytes], {type: 'audio/wav'});
 }
 
-export function createComparison(view) {
+export function createComparison(view, stopOtherPlayback) {
   const get = selector => view.querySelector(selector);
   const original = get('#cmpOriginal'), generated = get('#cmpGenerated');
-  const play = get('#cmpPlay'), seek = get('#cmpSeek'), status = get('#cmpStatus');
+  const seek = get('#cmpSeek'), status = get('#cmpStatus');
   const buttons = [...view.querySelectorAll('[data-source]')];
   let session = null;
   const clock = value => Math.floor(value / 60) + ':' + String(Math.floor(value % 60)).padStart(2, '0');
@@ -31,7 +31,14 @@ export function createComparison(view) {
     seek.value = time;
     get('#cmpTime').textContent = clock(time) + ' / ' + clock(job.seconds);
     seek.setAttribute('aria-valuetext', clock(time));
-    play.textContent = job.audio.paused ? 'Play' : 'Pause';
+    for (const button of buttons) {
+      const selected = button.dataset.source === job.mode && !!job.audio.getAttribute('src');
+      const playing = selected && !job.audio.paused;
+      const name = button.dataset.source === 'original' ? 'original' : 'oud playback';
+      button.querySelector('.cmp-glyph').textContent = playing ? 'Ⅱ' : '▶';
+      button.setAttribute('aria-pressed', String(selected));
+      button.setAttribute('aria-label', (playing ? 'Pause ' : 'Play ') + name);
+    }
   }
   function jump(job, t) {
     const time = Math.max(0, Math.min(job.seconds, t));
@@ -50,19 +57,27 @@ export function createComparison(view) {
     }
   }
   async function resume(job) {
+    if (document.hidden) return;
+    stopOtherPlayback();
     try { await job.audio.play(); } catch (_) {
-      if (session === job) status.textContent = 'Tap Play to hear this version.';
+      if (session === job) status.textContent = 'Tap the audio source again to play.';
     }
     if (session === job) update(job);
   }
   async function select(source) {
     const job = session;
-    if (!job || job.mode === source || job.switching) return;
-    const time = position(job), playing = !job.audio.paused;
+    if (!job || job.switching) return;
+    if (job.mode === source) {
+      if (!job.audio.paused) { pause(); return; }
+      if (position(job) >= job.seconds || job.audio.currentTime < job.offset) jump(job, 0);
+      await resume(job);
+      return;
+    }
+    const time = position(job);
     pause();
     job.switching = true;
     for (const b of buttons) b.disabled = true;
-    play.disabled = seek.disabled = true;
+    seek.disabled = true;
     try {
       if (source === 'oud' && !job.url) {
         status.textContent = 'Preparing the oud playback…';
@@ -74,17 +89,16 @@ export function createComparison(view) {
       job.mode = source;
       job.audio = source === 'oud' ? generated : original;
       job.offset = source === 'oud' ? 0 : job.start;
-      jump(job, time);
-      buttons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.source === source)));
+      jump(job, time >= job.seconds ? 0 : time);
       status.textContent = source === 'oud' ? 'Played from the detected notes.' : 'The recording you uploaded.';
-      if (playing && time < job.seconds) await resume(job);
+      await resume(job);
     } catch (_) {
       if (session === job) status.textContent = 'The oud playback couldn’t load. You can try again.';
     } finally {
       if (session === job) {
         job.switching = false;
         for (const b of buttons) b.disabled = b.dataset.source === 'original' && !job.src;
-        play.disabled = seek.disabled = !job.src && !job.url;
+        seek.disabled = !job.src && !job.url;
       }
     }
   }
@@ -102,26 +116,17 @@ export function createComparison(view) {
     });
   }
   buttons.forEach(b => b.addEventListener('click', () => select(b.dataset.source)));
-  play.onclick = () => {
-    const job = session;
-    if (!job || job.switching) return;
-    if (!job.audio.paused) { pause(); return; }
-    if (position(job) >= job.seconds || job.audio.currentTime < job.offset) jump(job, 0);
-    resume(job);
-  };
   seek.oninput = () => { if (session && !session.switching) jump(session, Number(seek.value)); };
-  function open({ title, src, start, seconds, notes, spans, uncertain }) {
+  function open({ src, start, seconds, notes, spans, uncertain }) {
     close();
-    get('#cmpSong').textContent = title;
     seek.max = seconds;
     const job = session = { src, start, seconds, notes, spans, audio: original, offset: start, mode: 'original' };
     if (src) original.src = src;
     status.textContent = src ? 'The recording you uploaded.' : 'The original isn’t saved on this device.';
     for (const b of buttons) {
-      b.setAttribute('aria-pressed', String(b.dataset.source === 'original' && !!src));
       b.disabled = b.dataset.source === 'original' && !src;
     }
-    play.disabled = seek.disabled = !src;
+    seek.disabled = !src;
     update(job, 0);
     const list = get('#cmpMoments'), section = get('#cmpReview');
     list.replaceChildren();
@@ -137,10 +142,9 @@ export function createComparison(view) {
       button.className = 'mc-link'; button.type = 'button';
       button.textContent = clock(t);
       button.setAttribute('aria-label', 'Listen near ' + clock(t));
-      button.onclick = () => { if (session === job && !job.switching && !play.disabled) jump(job, t); };
+      button.onclick = () => { if (session === job && !job.switching && !seek.disabled) jump(job, t); };
       list.append(button);
     }
-    if (!src) select('oud');
   }
   return { open, close, pause };
 }

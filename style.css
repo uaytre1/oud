@@ -1739,9 +1739,9 @@ html #home .home-go { min-height: var(--btn-h); border-radius: var(--r-pill); }
 .welcome-bar { display: grid; grid-template-columns: 44px 1fr 52px; text-align: center; }
 .welcome-bar #welcomeProgress { color: var(--muted); font-size: 14px; }
 #welcomeBack:disabled { visibility: hidden; }
-.welcome-wrap, .compare-wrap { max-width: 540px; padding-block: 28px calc(24px + env(safe-area-inset-bottom)); }
+.welcome-wrap { max-width: 540px; padding-block: 28px calc(24px + env(safe-area-inset-bottom)); }
 .welcome-question { margin-bottom: 22px; }
-.welcome-question h1, .compare-wrap h1 { font-size: clamp(30px, 8vw, 42px); line-height: 1.12; margin: 0 0 10px; text-wrap: balance; }
+.welcome-question h1 { font-size: clamp(30px, 8vw, 42px); line-height: 1.12; margin: 0 0 10px; text-wrap: balance; }
 .welcome-question h1:focus { outline: none; }
 .welcome-question p { color: var(--muted); margin: 0; }
 .welcome-choices .lm-opt { min-height: 60px; margin-bottom: 10px; }
@@ -1755,8 +1755,6 @@ html #home .home-go { min-height: var(--btn-h); border-radius: var(--r-pill); }
   padding: 3px 12px; border: 1px solid var(--line); border-radius: var(--r-pill); color: var(--muted); font-size: 14px; }
 #lesson .big-next .nx1 .ar { font: 700 25px/1.2 var(--ar); color: var(--text); }
 #lesson .big-next .nx1 small { font-size: 13px; }
-.compare-wrap h1 { overflow-wrap: anywhere; margin-bottom: 18px; }
-.compare-card, .compare-review { margin-bottom: 12px; padding: 16px; }
 .compare-sources button { min-height: 48px; }
 .compare-sources [aria-pressed="true"] { background: var(--gold-soft); color: var(--gold); font-weight: 700; }
 .compare-sources button:disabled { opacity: .55; }
@@ -1765,6 +1763,23 @@ html #home .home-go { min-height: var(--btn-h); border-radius: var(--r-pill); }
 .compare-review summary { min-height: 44px; cursor: pointer; padding-block: 8px; font-weight: 700; }
 #cmpMoments { display: flex; flex-wrap: wrap; gap: 8px; }
 #cmpMoments button { min-width: 54px; }
+.explore-card { padding: 16px; margin: 12px 0; }
+.explore-card h2 { margin: 0; font-size: 20px; }
+.explore-card p { margin: 5px 0 12px; color: var(--muted); font-size: 15px; }
+#comparePanel { margin: 0 0 14px; text-align: start; }
+.compare-card { padding: 14px; margin-bottom: 8px; }
+.compare-sources button { white-space: normal; font-size: 15px; }
+.cmp-glyph { display: inline-block; min-width: 15px; font-size: 13px; }
+.compare-card #cmpStatus { margin: 8px 0 0; }
+.compare-card .compare-seek { margin: 6px 0 0; }
+.compare-review { padding: 0 14px; margin-bottom: 0; }
+.compare-review[open] { padding-bottom: 12px; }
+#svPlaybackTools { margin: 0 0 12px; }
+#lesson .guided-label { margin: 7px 0 0; text-align: center; color: var(--gold); font-size: 13px; }
+#lesson.practising .guided-label, #lesson.showing-result .guided-label { display: none; }
+@media (orientation: landscape) and (max-height: 500px) {
+  #lesson .guided-label { display: none; }
+}
 
 
 /* Standard iPhone entry and practice. */

@@ -175,11 +175,11 @@ let guideTimer = 0, autoGuided = false;
 function stopEverything() { clearTimeout(guideTimer); repeat.cancel(); player.stop(); real.stop(); practice.stop(true); tuner.stop(); if (typeof pace !== 'undefined') pace.stop(); if (typeof oudRec !== 'undefined') oudRec.stop(); if (typeof coach !== 'undefined') coach.stop(); }
 function route() {
   stopEverything(); focus = null;
-  if (!$('#compareView').hidden) comparison.close();
+  clearComparison();
   closeIntro();
   $$('.sheet').forEach((s) => { s.hidden = true; });
   const h = location.hash.replace(/^#\/?/, '').split('/');
-  const name = { welcome: 'welcomeView', compare: 'compareView', song: 'songView', songs: 'songsView', practice: 'practiceView', lesson: 'lesson', tuner: 'tunerView', daily: 'dailyView', pace: 'paceView', path: 'pathView', settings: 'settingsView', 'record-oud': 'recordOudView', echo: 'echoView', taqsim: 'taqsimView', tremolo: 'tremoloView', write: 'writeView', tone: 'toneView', upload: 'uploadView', quiz: 'quizView' }[h[0]] || 'home';
+  const name = { welcome: 'welcomeView', compare: 'songView', song: 'songView', songs: 'songsView', practice: 'practiceView', lesson: 'lesson', tuner: 'tunerView', daily: 'dailyView', pace: 'paceView', path: 'pathView', settings: 'settingsView', 'record-oud': 'recordOudView', echo: 'echoView', taqsim: 'taqsimView', tremolo: 'tremoloView', write: 'writeView', tone: 'toneView', upload: 'uploadView', quiz: 'quizView' }[h[0]] || 'home';
   if (name === 'home' && !store.get('introSeen')) { go('#/welcome', true); return; }
   if (name !== 'lesson') fromLearningPath = false;
   if (name === 'lesson') {
@@ -196,7 +196,7 @@ function route() {
   if (PLUCKS_ON && (name === 'songView' || (name === 'lesson' && step === 'listen'))) loadPlucks();
   if (name === 'tunerView') markDay('tune');
   if (name !== 'songView') { const au = $('#svAudio'); if (au && !au.paused) au.pause(); $('#svPlayer')?.classList.remove('playing'); }   // SONG_V3
-  ({ welcomeView: renderWelcome, compareView: renderComparison, home: renderHome, songsView: renderSongs, practiceView: renderPractice, echoView: () => coach.echo.render(), taqsimView: () => coach.taqsim.render(), tremoloView: () => coach.tremolo.render(), writeView: () => coach.write.render(), toneView: () => coach.tone.render(), uploadView: () => upload.render(), quizView: () => quiz.render(), songView: renderSong, lesson: renderLesson, tunerView: () => tuner.render(), dailyView: renderDaily, paceView: () => pace.render(), pathView: () => path.render(), settingsView: renderSettings, recordOudView: () => oudRec.render() })[name]();
+  ({ welcomeView: renderWelcome, home: renderHome, songsView: renderSongs, practiceView: renderPractice, echoView: () => coach.echo.render(), taqsimView: () => coach.taqsim.render(), tremoloView: () => coach.tremolo.render(), writeView: () => coach.write.render(), toneView: () => coach.tone.render(), uploadView: () => upload.render(), quizView: () => quiz.render(), songView: renderSong, lesson: renderLesson, tunerView: () => tuner.render(), dailyView: renderDaily, paceView: () => pace.render(), pathView: () => path.render(), settingsView: renderSettings, recordOudView: () => oudRec.render() })[name]();
   renderOudLinks();
   if (name === 'lesson' && autoGuided && currentGuideItem()) {
     const expected = location.hash;
@@ -314,7 +314,7 @@ function renderWelcome() {
   $('#welcomeBack').disabled = welcomeStep === 0;
   $('#welcomeNext').disabled = !welcomeAnswers[welcomeStep];
   $('#welcomeNext').textContent = welcomeStep < welcomeQuestions.length - 1 ? 'Continue'
-    : welcomeAnswers[0] === 'no' ? 'Hear your first song' : 'See today’s lesson';
+    : welcomeAnswers[0] === 'no' ? 'Explore Oud Coach' : 'Start my lesson';
   choices.replaceChildren();
   for (const [value, label, description] of question.choices) {
     const button = el('button', 'lm-opt');
@@ -346,8 +346,9 @@ $('#welcomeNext').onclick = () => {
   if (!Object.keys(prog.all).length) store.set('path.stage', {new: 0, little: 1, yes: 2}[played]);
   store.set('learnMode', mode); store.set('guidedLesson', null);
   store.set('introSeen', true); store.set('modeAsked', true);
-  if (oud === 'no') { setSong(goalSong()); go('#/lesson/1/listen', true); }
-  else go('#/', true);
+  store.set('exploring', oud === 'no');
+  if (oud === 'no') go('#/songs', true);
+  else startGuidedLesson();
 };
 
 // REDESIGN_V2: a progress ring (done of all), drawn in brass; an empty ring draws its track only
@@ -536,7 +537,9 @@ async function removeMine(s) {
   if (open) setSong(SONGS[0]);
   return true;
 }
+$('#exploreListen').onclick = () => { setSong(goalSong()); go('#/lesson/1/listen'); };
 function renderSongs() {
+  $('#exploreCard').hidden = !store.get('exploring', false);
   const box = $('#homeSongs'); box.innerHTML = '';
   for (const s of SONGS.filter((x) => !x.exercise || x.homeSong)) {
     const v = pickVersion(s), p = practisePass(s, v.passes.find((x) => x.id === store.get('pass.' + s.id)) || v.passes[0]);
@@ -619,12 +622,14 @@ function planForGoal() {
   const target = goalSong(), ver = pickVersion(target);
   const part = practisePass(target, ver.passes.find(p => p.id === store.get('pass.' + target.id)) || ver.passes[0]);
   const hasPractised = Object.keys(prog.all).some(k => goalSongs().some(s => k.startsWith(s.id + '/')) && Number.isInteger(Number(k.split('/').at(-1))));
-  const warmVersion = hasPractised ? 'fingers' : 'open-strings';
+  const level = store.get('played');
+  const warmVersion = level === 'yes' ? 'four-fingers'
+    : hasPractised || level === 'little' ? 'fingers' : 'open-strings';
   const weak = coach.hard.build();
   const evidence = store.get('lessonEvidence', {});
   // LEARN_MODE (js/learn-mode.js, the first builder): the maqam of the day for both paths; by ear, hear-then-find steps
   return planWithMode(planLesson({ song: target.id, version: ver.id, pass: part.id, lines: linesOf(part.notes).length,
-    get: i => ({ ...prog.get(i, target, part), recent: evidence[[target.id, ver.id, part.id, i].join('/')] }), hasPractised,
+    get: i => ({ ...prog.get(i, target, part), recent: evidence[[target.id, ver.id, part.id, i].join('/')] }), hasPractised: warmVersion !== 'open-strings',
     warmup: { song: 'warmups', version: warmVersion, pass: warmVersion },
     hard: weak ? { song: weak.id, version: 'hard', pass: 'hard' } : null }),
     { mode: store.get('learnMode', null), song: target, learned: maqamLearned, yesterday: memYesterday() });   // TOMORROW_MEMORY
@@ -669,6 +674,7 @@ function renderDaily() {
   button.onclick = startGuidedLesson;
 }
 function startGuidedLesson() {
+  if (store.get('exploring', false)) store.set('exploring', false);
   const session = guideSession();
   if (session && session.index >= session.items.length) { setSong(goalSong()); go('#/song'); return; }
   if (!session) store.set('guidedLesson', { date: dayKey(), items: planForGoal(), index: 0 });
@@ -985,32 +991,49 @@ function renderSong() {
   const rm = $('#svRemove'); rm.hidden = !song.mine;
   rm.onclick = async () => { if (await removeMine(song)) go('#/songs', true); };
   renderWatchEntry(); renderSongPlayer();
-  $('#svCompare').hidden = !song.mine || !fullPassNotes().length;
-  box.querySelector('.sel')?.scrollIntoView({ block: 'nearest', inline: 'center' });
+  if (song.mine) placeComparison($('#songCompareSlot'), song, version, pass, fullPassNotes());
+  const selectedLine = box.querySelector('.sel');
+  if (selectedLine) {
+    const row = selectedLine.getBoundingClientRect(), strip = box.getBoundingClientRect();
+    if (row.left < strip.left || row.right > strip.right) box.scrollLeft += row.left - strip.left;
+  }
 }
-const comparison = createComparison($('#compareView'));
-$('#svCompare').onclick = () => go('#/compare');
-$('#cmpSongLink').onclick = () => go('#/song', true);
-async function renderComparison() {
-  const request = renderComparison.request = Symbol();
-  const selected = song, ver = version, chart = fullPassNotes();
-  if (!selected.mine || !chart.length) { go('#/song', true); return; }
-  const raw = ver.passes.find(p => p.id === pass.id);
-  $('#cmpSong').textContent = selected.title;
+const comparisonPanel = $('#comparePanel');
+const comparison = createComparison(comparisonPanel, () => {
+  $('#svAudio').pause();
+  $('#svPlayer').classList.remove('playing');
+  $('#svPlay').setAttribute('aria-label', 'Play the song');
+  stopAll();
+});
+let comparisonContext = null;
+function clearComparison() {
+  if (!comparisonContext) return;
+  comparisonContext = null;
+  comparison.close();
+  comparisonPanel.hidden = true;
+}
+async function placeComparison(host, selected, ver, part, chart) {
+  if (comparisonContext?.host === host && comparisonContext.part === part) return;
+  clearComparison();
+  if (!chart.length) return;
+  const request = comparisonContext = { host, part };
+  const raw = ver.passes.find(p => p.id === part.id);
+  host.append(comparisonPanel);
+  comparisonPanel.hidden = false;
   $('#cmpStatus').textContent = 'Opening your recording…';
-  $('#cmpPlay').disabled = $('#cmpSeek').disabled = true;
-  $$('#compareView [data-source]').forEach(b => { b.disabled = true; });
+  $('#cmpSeek').disabled = true;
+  $$('#comparePanel [data-source]').forEach(b => { b.disabled = true; });
   let recorded = null;
   try {
     if (ver.media) recorded = (await mediaStore.get(`${selected.id}:${ver.id}`)) ||
       (await mediaStore.get(`file:${ver.media.file}`));
   } catch (_) {}
-  if (renderComparison.request !== request || $('#compareView').hidden || song !== selected || version !== ver) return;
+  if (comparisonContext !== request || !host.isConnected) return;
   const start = ver.media?.starts?.[raw.id] ?? 0;
   const seconds = Math.max(0.1, Math.min(raw.end + 1.5, (ver.media?.duration ?? Infinity) - start));
   const uncertain = [...raw.notes.filter(n => n[3] === 'g').map(n => n[0]),
     ...(raw.unlabelledPicks || []).map(n => typeof n === 'number' ? n : n?.t)];
-  comparison.open({ title: selected.title, src: recorded?.blob ? URL.createObjectURL(recorded.blob) : null,
+  comparison.open({ src: recorded?.blob ? URL.createObjectURL(recorded.blob) : null,
     start, seconds, notes: chart, spans: raw.tremolo, uncertain });
 }
 // SONG_V3: the song's own player: the real recording of the part (built in, or the one he loaded), else Listen with the app's oud
@@ -1025,10 +1048,15 @@ async function songAudioSrc(v) {
 }
 async function renderSongPlayer() {
   const box = $('#svPlayer'), au = $('#svAudio'); au.pause(); box.classList.remove('playing');
+  const tools = $('#svPlaybackTools');
+  tools.hidden = !song.mine;
+  if (tools.dataset.song !== song.id) { tools.open = false; tools.dataset.song = song.id; }
+  if (song.mine && box.parentElement !== tools) tools.append(box);
+  if (!song.mine && box.parentElement === tools) tools.after(box);
   box.hidden = Boolean(song.exercise); if (box.hidden) return;
   const curS = song, curV = version, mv = version.media ? version : primaryMediaVer(song);
   const src = await songAudioSrc(mv);
-  if (song !== curS || version !== curV) return;
+  if ($('#songView').hidden || song !== curS || version !== curV) return;
   const p0 = mv && (mv === version ? pass : mv.passes[0]), s0 = mv ? (mv.media.starts[p0.id] ?? 0) : 0;
   const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
   // a stretch of the recording: the whole part at full speed, or a line slower (SLOW_LINE)
@@ -1044,6 +1072,7 @@ async function renderSongPlayer() {
     if (t >= seg.len) { if (seg.loop) au.currentTime = seg.from; else { stop(); au.currentTime = seg.from; } } };   // AB_LOOP: a loop starts again
   au.onended = stop;
   const play = async (from0) => {
+    comparison.pause();
     if (au.getAttribute('src') !== src) { au.src = src; await new Promise((r) => { au.onloadedmetadata = r; au.load(); setTimeout(r, 1500); }); }
     au.playbackRate = seg.rate; au.preservesPitch = true; au.webkitPreservesPitch = true;
     au.currentTime = from0 ?? (au.currentTime < seg.from || au.currentTime >= seg.from + seg.len ? seg.from : au.currentTime);
@@ -1083,6 +1112,7 @@ async function renderSongPlayer() {
   // (the line's first note minus 0.3 s to the next line's first note, as the real player cuts it), else the app's oud
   const sl = $('#svHearSlow'); if (!sl) return;
   sl.onclick = async () => {
+    comparison.pause();
     const L = svLine, line = typeof L === 'number' ? linesOf(pass.notes)[L - 1] : null; if (!line || !line.length) return;
     if (src && mv === version) {
       const last = line[line.length - 1], nxt = pass.notes[last.i + 1], a0 = s0 + line[0].t - 0.3, b0 = nxt ? s0 + nxt.t : s0 + pass.end + 0.1;
@@ -1164,6 +1194,12 @@ function renderLesson() {
   // the hint shows on the first few visits of each step only
   const seen = store.get('hint.' + step, 0);
   const guided = currentGuideItem();
+  const guideLabel = $('#lsGuided');
+  guideLabel.hidden = !guided;
+  if (guided) {
+    const session = guideSession();
+    guideLabel.textContent = `Today’s lesson · Step ${session.index + 1} of ${session.items.length}`;
+  }
   $('#stepHint').textContent = guided?.reason || (joinedAfter(lineNo) ? 'Keep playing through the line change.' : STEP_HINT[step]);
   $('#stepHint').hidden = !guided && !joinedAfter(lineNo) && seen >= 3;
   store.set('hint.' + step, seen + 1);
@@ -1820,12 +1856,21 @@ function renderPractice() { renderDailyCard(); renderPathPractice(); $('#hardLab
 // ---- My songs: make a song from a recording (js/my-songs.js, 2026-11-29)
 // READ_AGAIN (2026-12-04): an upload's song screen offers "Read again with the newest app" (js/my-songs.js readAgain)
 const READ_AGAIN = true;
-const upload = createUpload({ $, el, go, toast, awake, NOTES, build: () => BUILD, onSaved: (s, open) => {
+const upload = createUpload({ $, el, go, toast, awake, NOTES, build: () => BUILD,
+  onPreview: (host, s) => {
+    if (!host) {
+      if (comparisonContext?.host.closest('#uploadView')) clearComparison();
+      return;
+    }
+    const v = s.versions[0], part = buildPass(v.passes[0]);
+    placeComparison(host, s, v, part, part.notes);
+  },
+  onSaved: (s, open) => {
   addSong(s);
   if (open) {
     setSong(s);
     realMode = useRealInListen = false;
-    go(open === 'review' ? '#/compare' : '#/song');
+    go('#/song');
   }
 } });
 const songForEar = () => { if (song.exercise) setSong(SONGS.find((x) => x.id === store.get('lastSong')) || SONGS[0]); go('#/echo'); };

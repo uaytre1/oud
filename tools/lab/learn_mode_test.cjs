@@ -22,7 +22,8 @@ const pw = require(process.env.PWMOD); const [port, out] = process.argv.slice(2)
     ok(`${w}: first visit: the welcome asks the choice`, await p.isVisible('#welcomeChoices [data-answer=ear]'));
     await p.screenshot({ path: `${out}/${w}x${h}-today-choose.png` });
     const before = await steps(p);
-    await p.click('#welcomeChoices [data-answer=ear]'); await p.click('#welcomeNext'); await p.waitForTimeout(500);
+    await p.click('#welcomeChoices [data-answer=ear]'); await p.click('#welcomeNext'); await p.locator('#lesson').waitFor();
+    await p.goto(base + '#/'); await p.locator('#home').waitFor();
     const ear = await steps(p);
     ok(`${w}: the welcome closes once picked; no card on Today`, !(await p.isVisible('#intro')) && !(await p.$('#home #lmChoose')));
     ok(`${w}: by ear: the maqam first, then hear and find the line`, ear.some((t) => /Hear the maqam: Bayati/.test(t)) && ear.some((t) => /Find Bayati by ear/.test(t)) && ear.some((t) => /Hear line \d/.test(t)) && ear.some((t) => /Find line \d+ by ear/.test(t)), ear.join(' | '));

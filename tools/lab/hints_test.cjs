@@ -14,7 +14,8 @@ const pw = require(process.env.PWMOD); const [port, out] = process.argv.slice(2)
     await p.goto(base + '#/'); await p.waitForTimeout(800); for (const answer of ['yes', 'new', 'ear']) {
       await p.locator('#welcomeChoices [data-answer="' + answer + '"]').click();
       await p.locator('#welcomeNext').click();
-    } await p.waitForTimeout(400);
+    }
+    await p.locator('#lesson').waitFor(); await p.goto(base + '#/'); await p.locator('#home').waitFor(); await p.waitForTimeout(400);
     const t = await p.evaluate(() => { const x = document.querySelector('#toast'); return x && !x.hidden ? x.textContent : ''; });   // #toast is fixed: offsetParent is always null, so read hidden
     ok(`${w}: no toast over Today after the welcome choice`, !/By ear: hear it/.test(t), t);
     await p.screenshot({ path: `${out}/${w}x${h}-today-after-choice.png` });

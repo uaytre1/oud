@@ -83,7 +83,11 @@
 <section id="songsView" class="screen tabbed" hidden>
   <header class="bar bar-quiet home-bar"><h1 class="home-title">Songs</h1><span class="icon-btn"></span></header>
   <!-- TABS_CLEAN (2026-12-06): a plain title and one line on what this tab is for -->
-  <div class="wrap tab-clean"><p class="home-sub">Learn a song line by line, or make one from a recording.</p><div id="homeSongs"></div>
+  <div class="wrap tab-clean"><p class="home-sub">Learn a song line by line, or make one from a recording.</p><div class="card explore-card" id="exploreCard" hidden>
+      <h2>Explore without an oud</h2>
+      <p>Hear a song with its notes. When you’re ready, find short exercises in Practice.</p>
+      <button class="btn primary wide" id="exploreListen" type="button">Listen to a sample</button>
+    </div><div id="homeSongs"></div>
     <div class="label" hidden>Songs waiting for a recording</div><div id="wantedList" hidden></div></div>
 </section>
 
@@ -272,12 +276,13 @@
     <div class="sv-hero"><b class="sv-hero-t" id="svHeroT"></b><span class="sv-maq" id="svHeroMaq"></span></div>
     <div class="sv-map" id="svMap" aria-hidden="true"></div>
     <!-- SONG_V3: the song's own player, right under its name (the real recording of the part, else the app's oud) -->
+    <div id="songCompareSlot"></div>
+    <details id="svPlaybackTools" class="sv-ver" hidden><summary>Loop and speed</summary></details>
     <div class="sv-player" id="svPlayer" hidden>
       <button class="svp-btn" id="svPlay" type="button" aria-label="Play the song"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="pl" d="M8 5.5v13l11-6.5z"/><path class="ps" d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z"/></svg></button>
       <div class="svp-b"><b id="svPlayT">Hear the song</b><small id="svPlayS"></small><div class="svp-bar" aria-hidden="true"><i id="svPlayBar"></i><u id="svMarkAt"></u><u id="svMarkBt"></u></div></div>
       <span class="svp-time" id="svPlayTime"></span>
       <audio id="svAudio" preload="none"></audio>
-      <button class="btn second wide" id="svCompare" type="button" hidden>Compare original and oud playback</button>
       <!-- AB_LOOP: mark a start and an end on the recording, loop it, slower if he wants -->
       <div class="svp-loop" id="svLoopRow" hidden>
         <button class="mc-link" id="svMarkA" type="button">Start</button><button class="mc-link" id="svMarkB" type="button">End</button>
@@ -318,24 +323,17 @@
   </div>
 </section>
 
-<section id="compareView" class="screen" hidden>
-  <header class="bar">
-    <button class="icon-btn" data-back type="button" aria-label="Back">‹</button>
-    <div class="bar-title">Compare playback</div><span class="icon-btn" aria-hidden="true"></span>
-  </header>
-  <div class="wrap compare-wrap">
-    <h1 id="cmpSong" dir="auto"></h1>
+<section id="comparePanel" aria-label="Listen and compare" hidden>
     <div class="card compare-card">
       <div class="seg compare-sources" role="group" aria-label="Audio source">
-        <button type="button" data-source="original">Original</button>
-        <button type="button" data-source="oud">Oud playback</button>
+        <button type="button" data-source="original"><span class="cmp-glyph" aria-hidden="true">▶</span> Original</button>
+        <button type="button" data-source="oud"><span class="cmp-glyph" aria-hidden="true">▶</span> Oud playback</button>
       </div>
       <p id="cmpStatus" class="muted small" role="status"></p>
       <label class="compare-seek">
         <span>Playback position</span><output id="cmpTime"></output>
         <input id="cmpSeek" type="range" min="0" step=".01" value="0">
       </label>
-      <button id="cmpPlay" type="button" class="btn primary wide">Play</button>
       <audio id="cmpOriginal" preload="metadata"></audio>
       <audio id="cmpGenerated" preload="metadata"></audio>
     </div>
@@ -344,8 +342,6 @@
       <p class="muted small">The app detected a pick here but was unsure of its note.</p>
       <div id="cmpMoments"></div>
     </details>
-    <button id="cmpSongLink" type="button" class="btn ghost wide">Open song and practise</button>
-  </div>
 </section>
 
 <!-- LESSON: one line, three steps -->
@@ -359,6 +355,7 @@
       <button data-step="slow" type="button"><i>2</i>Slowly</button>
       <button data-step="time" type="button"><i>3</i>In time</button>
     </div>
+    <p class="guided-label" id="lsGuided" hidden></p>
     <p class="step-hint" id="stepHint"></p>
 
     <!-- EAR_REAL (TWO PATHS): a by-ear Hear step shows the song and its maqam while the recording plays; the notes stay hidden -->

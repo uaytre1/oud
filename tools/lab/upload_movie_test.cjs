@@ -6,7 +6,7 @@ const [port, movie, silent] = process.argv.slice(2);
 (async () => {
   const browser = await chromium.launch();
   try {
-    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const page = await browser.newPage({ viewport: { width: 402, height: 874 } });
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.addInitScript(() => {
@@ -44,11 +44,19 @@ const [port, movie, silent] = process.argv.slice(2);
     }));
     assert.equal(saved.length, 1);
     assert.match(saved[0], /\.mov$/i);
+    await page.locator('#upBody #comparePanel [data-source=oud]').click();
+    await page.waitForFunction(() => document.querySelector('#cmpGenerated').currentTime > .15);
+    assert.equal(new URL(page.url()).hash, '#/upload');
+    if (process.env.OUD_SHOTS) {
+      await page.evaluate(() => document.fonts.ready);
+      await page.screenshot({ path: process.env.OUD_SHOTS + '/07-upload-result.png' });
+    }
     await page.getByRole('button', { name: 'Make another' }).click();
+    assert.equal(await page.locator('#upBody #comparePanel').count(), 0);
     await page.locator('#upFile').setInputFiles(silent);
     await page.getByText(/audio track could not be read/).waitFor();
     assert.deepEqual(errors, []);
-    console.log('PASS: offline MOV import extracts AAC and reports a movie without audio.');
+    console.log('PASS: offline MOV import extracts AAC, plays generated oud inline, and reports a movie without audio.');
   } finally {
     await browser.close();
   }

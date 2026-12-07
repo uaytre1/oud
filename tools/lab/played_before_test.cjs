@@ -19,6 +19,11 @@ const pw = require(process.env.PWMOD); const [port, out] = process.argv.slice(2)
       await p.click('#welcomeNext');
       await p.click('#welcomeChoices [data-answer=notes]');
       await p.click('#welcomeNext');
+      await p.locator('#lesson').waitFor();
+      const warmup = await p.evaluate(() => JSON.parse(localStorage.getItem('oudcoach.guidedLesson')).items[0].version);
+      const expected = {new: 'open-strings', little: 'fingers', yes: 'four-fingers'}[pick];
+      ok(`${w}x${h}: "${pick}" starts its matching warm-up immediately`, warmup === expected, warmup);
+      await p.goto(base + '#/');
       await p.locator('#home').waitFor();
       const sub = await p.evaluate(() => document.querySelector('#homePathSub').textContent);
       ok(`${w}x${h}: "${pick}" starts the path at stage ${stage}`, new RegExp(`^Stage ${stage} of`).test(sub), sub);
