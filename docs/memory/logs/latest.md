@@ -7,6 +7,20 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-07 [antigravity] Release 2026-12-07.4: post-Ear note naming, witness-agreed promotion & cleaner ghost pruning
+- Added three switch-guarded post-Ear passes + two `GHOST_PRUNE` refinements in `js/ear.js` (all exported in `SWITCHES`; runs strictly after `earPass0`, `applyMelAfter`, `applyRestrikeAfter` so Ear's own take-counter decisions stay untouched):
+  - `W2_WIDE_RENAME`: renames non-twin `'g'` notes when both `sieve` and `pyin` agree on a valid key `>= faL` with `rise >= 5` (or current key `< faL`) and equal/better melody fit.
+  - `MEL_G_RENAME`: renames non-twin `'g'` notes when `sieve` names a key `>= faL` (`> 2.3 st` away, not 12/24), `pyin` does not agree with the current name, melody fit improves by `>= 6 st`, and `rise >= 0` or `pyin` matches `sieve`'s pitch class.
+  - `BOTH_AGREE_PROMOTE`: promotes non-twin `'g'` notes (`>= faL`) where both `sieve` and `pyin` agree on the note and either (`rise >= 5 && level >= -4`) or (`level >= -1.5 && broadbandJump >= 3`).
+  - `GHOST_PRUNE` v2: drops `< faL` `0 ms` `LOW_ON` `'g'` twins across all recordings (not only bass-cut) and prunes mid-phrase pre-pick `'g'` touches where both witnesses disagree by pitch class.
+- Tested across all 3 truth charts (with `signs-both` and charts-as-written), both noise guards, 4 real phone videos across 3 maqams, A/B ear verification, and release checks (`tools/check_docs.py`, `git diff --check`, `tools/lab/offline_update_test.cjs`, `tools/lab/guided_compare_test.cjs` phone + iPad, `tools/lab/practice_loop_test.cjs`):
+  - `p1`: 199/207 (`added` 9 -> 8), charts-as-written 197/205 (`added` 10 -> 9).
+  - `p2`: 102/105 (`added` 2), `skipG` 51.0, `all` 60.1.
+  - `upload`: 196/206 (`added` 6 -> 5), charts-as-written 194/204 (`added` 7 -> 6).
+  - Guards: `hiss` 25 (7 main), `wobble` 62 (55 main) — exact hold.
+  - Real phone videos: unseen Bayati on Sol `skipG` 62.8 -> 69.8 (+7.0, rescued final cadence note); B&W phone clip `main` 179 -> 181, `g` 47 -> 45, `skipG` 53.5 -> 53.6; real phone clip 2 `main` 246 -> 250, `g` 47 -> 42, `skipG` 77.2; unseen Nahawand + percussion `skipG` 32.5 -> 33.0, `g` 46 -> 44. `witSync = True` on all clips.
+- Next: verify on a physical iPhone and continue auditing remaining missed/wrong strokes for Round 3.
+
 ## 2026-12-07 [antigravity] Release 2026-12-07.3: upload accuracy on bass-cut phone recordings + post-Ear ghost cleanup
 - Five switch-guarded analyzer/Ear fixes (`OCT_RUN_LOW`, `PYIN_OWN_AGREE`, `SUBHARM_GUARD` in `js/upload-analyze.js`; `EAR_WITNESS_SYNC`, `GHOST_PRUNE` in `js/ear.js`, all exported in `SWITCHES`):
   - `OCT_RUN_LOW`: on bass-cut recordings (`bass <= BASS_CUT`), protects ringing low runs in `LIFT_KEEP`, moves contiguous low-string octave-lifted runs down cleanly via melody continuity or multi-stroke low-register evidence (scoped to `[53, 62)` so `+24` harmonic outliers cannot poison a run), and promotes rescued low strokes confirmed by click, broadband jump, or level+rise.

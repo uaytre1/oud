@@ -56,11 +56,21 @@ export const EAR_DOUBLE = true;
 export const EAR_WITNESS_SYNC = true;
 // GHOST_PRUNE (2026-12-07, Antigravity): post-Ear precision cleanup on 'g' notes (runs AFTER The Ear Pass so Ear's own
 // whole-clip decisions are untouched): (1) promotes Ear-rescued octave renames with strong energy jump + sustain rise;
-// (2) drops mid-phrase pre-pick 'g' touches (<100 ms before a >=6 dB louder main note with falling broadband energy);
-// (3) drops quiet falling 'g' ghosts (level <= -7 dB, broadband jump < -1 dB, own sustain rise < 0 dB);
-// (4) drops 0 ms sub-harmonic '<41' LOW_ON 'g' twins on bass-cut recordings (<= -12 dB);
-// (5) drops isolated quiet harmonic outlier 'g' ghosts (level <= -9 dB and >= 14 st above both neighbouring main notes).
+// (2) drops mid-phrase pre-pick 'g' touches (<100 ms before a >=6 dB louder main note with falling broadband energy or
+// both witnesses disagreeing by pitch class); (3) drops quiet falling 'g' ghosts (level <= -7 dB, broadband jump < -1 dB,
+// own sustain rise < 0 dB); (4) drops 0 ms sub-harmonic '<41' LOW_ON 'g' twins; (5) drops isolated quiet harmonic outlier
+// 'g' ghosts (level <= -9 dB and >= 14 st above both neighbouring main notes).
 export const GHOST_PRUNE = true;
+// MEL_G_RENAME (2026-12-07, Antigravity): post-Ear melody-fit rename on non-twin 'g' notes when sieve names a key >=41
+// (>2.3 st away, not 12/24), pyin does not agree with the current name, the sieve key fits surrounding main notes >=6 st
+// better, and rise >= 0 or pyin matches sieve's pitch class.
+export const MEL_G_RENAME = true;
+// W2_WIDE_RENAME (2026-12-07, Antigravity): post-Ear rename on non-twin 'g' notes when BOTH sieve and pyin agree on the
+// same key >=41 with rise >= 5 (or current key < 41) and melody fit is at least as good.
+export const W2_WIDE_RENAME = true;
+// BOTH_AGREE_PROMOTE (2026-12-07, Antigravity): post-Ear promotion of non-twin 'g' notes (>=41) where BOTH sieve and pyin
+// agree on the note and either (rise >= 5 & level >= -4) or (level >= -1.5 & broadband jump >= 3).
+export const BOTH_AGREE_PROMOTE = true;
 const lift = (r) => (EAR_MAC ? 0 : r.offset || 0);
 function attackAt(x) {   // samples.py attack(): the render's first attack, in samples
   if (!EAR_MAC) return Math.round(0.1 * SR);
@@ -304,44 +314,68 @@ function earOwnSustainRise(y, t, f0) {
 }
 function pruneAfterEar(r, y, NOTES, made) {
   if (!r.notes || !r.notes.length) return;
-  const st = r.start || 0, off = r.offset || 0, lvs = r.levels || [];
-  // (1) Promote Ear octave-renamed 'g' notes that have strong fresh energy + sustain rise
-  const octRenamedT = new Set((made || []).filter((c) => c.kind === 'RENAME' && c.judge === 'octave' || (c.kind === 'RENAME' && c.source === 'RESTRIKE')).map((c) => Math.round(c.t * 1000)));
-  let promoted = 0, pruned = 0;
-  for (let i = 0; i < r.notes.length; i++) {
-    const n = r.notes[i];
-    if (!(n.length > 3 && n[3] === 'g') || !NOTES[n[1]] || NOTES[n[1]].midi < 41) continue;
-    if (!octRenamedT.has(Math.round(n[0] * 1000))) continue;
-    const ta = st + n[0], f0 = 440 * 2 ** ((NOTES[n[1]].midi + off - 69) / 12);
-    if (earBroadbandJump(y, ta) >= 4 && earOwnSustainRise(y, ta, f0) >= 4) {
-      let p = i - 1; while (p >= 0 && r.notes[p][3] === 'g') p--;
-      r.notes[i] = p >= 0 && r.notes[p][1] === n[1] ? [n[0], n[1], n[2], 'r'] : [n[0], n[1], n[2]];
-      promoted++;
+  const st = r.start || 0, off = r.offset || 0, lvs = r.levels || [], W = Array.isArray(r.witnesses) ? r.witnesses : [];
+  const pcOf = (m) => ((Math.round(m) % 12) + 12) % 12;
+  const isG = (n) => n && n.length > 3 && n[3] === 'g';
+  const sameKey = (a, b) => !!(a && b && NOTES[a] && NOTES[b] && Math.abs(NOTES[a].midi - NOTES[b].midi) <= 0.3);
+  const neighMains = (idx) => {
+    let pm = null, nm = null;
+    for (let k = idx - 1; k >= 0; k--) { const x = r.notes[k]; if (!isG(x) && NOTES[x[1]]) { pm = NOTES[x[1]].midi; break; } }
+    for (let k = idx + 1; k < r.notes.length; k++) { const x = r.notes[k]; if (!isG(x) && NOTES[x[1]]) { nm = NOTES[x[1]].midi; break; } }
+    return [pm, nm];
+  };
+  // Step A: Post-Ear 'g' renames FIRST (W2_WIDE_RENAME and MEL_G_RENAME) so misnamed real strokes are rescued before pruning
+  let pruned = 0, promoted = 0, gRenamed = 0;
+  if ((W2_WIDE_RENAME || MEL_G_RENAME) && W.length === r.notes.length) {
+    for (let i = 0; i < r.notes.length; i++) {
+      const n = r.notes[i], w = W[i];
+      if (!isG(n) || !w || !NOTES[n[1]]) continue;
+      if (r.notes.some((x, j) => j !== i && Math.abs(x[0] - n[0]) <= 0.010)) continue;
+      const m = NOTES[n[1]].midi, [pm, nm] = neighMains(i);
+      if (W2_WIDE_RENAME && w.sieve && w.pyin && sameKey(w.sieve, w.pyin) && !sameKey(w.sieve, n[1]) && NOTES[w.sieve]) {
+        const sm = NOTES[w.sieve].midi;
+        const cOk = pm == null || nm == null || Math.abs(sm - pm) + Math.abs(sm - nm) <= Math.abs(m - pm) + Math.abs(m - nm);
+        if (sm >= 41 && ((w.rise != null && w.rise >= 5) || m < 41) && cOk) {
+          n[1] = w.sieve; gRenamed++; continue;
+        }
+      }
+      if (MEL_G_RENAME && w.sieve && !sameKey(w.sieve, n[1]) && !sameKey(w.pyin, n[1]) && NOTES[w.sieve] && pm != null && nm != null) {
+        const sm = NOTES[w.sieve].midi, d = Math.abs(sm - m);
+        if (sm >= 41 && d > 2.3 && Math.abs(d - 12) > 0.3 && Math.abs(d - 24) > 0.3) {
+          const cOld = Math.abs(m - pm) + Math.abs(m - nm), cNew = Math.abs(sm - pm) + Math.abs(sm - nm);
+          const pyMatch = !!(w.pyin && NOTES[w.pyin] && pcOf(NOTES[w.pyin].midi) === pcOf(sm));
+          if (cNew <= cOld - 6 && ((w.rise != null && w.rise >= 0) || pyMatch)) {
+            n[1] = w.sieve; gRenamed++;
+          }
+        }
+      }
     }
   }
-  // (2)-(5) Drop pre-pick 'g' touches, quiet falling 'g' ghosts, <41 0 ms sub-harmonic twins, and isolated +14 st quiet harmonic outliers
-  const drop = [], bassCut = (r.bassBalance ?? 0) <= -12;
+  // Step B: Drop dead 'g' ghosts (pre-pick touches, quiet falling ghosts, <41 0 ms twins, isolated +14 st quiet outliers)
+  const drop = [];
   for (let i = 0; i < r.notes.length; i++) {
     const n = r.notes[i];
-    if (!(n.length > 3 && n[3] === 'g') || !NOTES[n[1]]) continue;
-    const m = NOTES[n[1]].midi;
-    if (bassCut && m < 41 && r.notes.some((x, j) => j !== i && Math.abs(x[0] - n[0]) <= 0.010)) { drop.push(i); continue; }
+    if (!isG(n) || !NOTES[n[1]]) continue;
+    const m = NOTES[n[1]].midi, isTwin = r.notes.some((x, j) => j !== i && Math.abs(x[0] - n[0]) <= 0.010);
+    if (isTwin && m < 41) { drop.push(i); continue; }
     const ta = st + n[0], lv = i < lvs.length && lvs[i] != null ? lvs[i] : 0;
+    const w = i < W.length && W[i] ? W[i] : {};
     if (lv <= -9) {
-      let pm = null, nm = null;
-      for (let k = i - 1; k >= 0; k--) { const x = r.notes[k]; if (!(x.length > 3 && x[3] === 'g') && NOTES[x[1]]) { pm = NOTES[x[1]].midi; break; } }
-      for (let k = i + 1; k < r.notes.length; k++) { const x = r.notes[k]; if (!(x.length > 3 && x[3] === 'g') && NOTES[x[1]]) { nm = NOTES[x[1]].midi; break; } }
+      const [pm, nm] = neighMains(i);
       if (pm != null && nm != null && m - pm >= 14 && m - nm >= 14) { drop.push(i); continue; }
     }
     const nxt = i + 1 < r.notes.length ? r.notes[i + 1] : null;
-    const nxtMain = nxt && !(nxt.length > 3 && nxt[3] === 'g');
+    const nxtMain = nxt && !isG(nxt);
     const dt = nxt ? nxt[0] - n[0] : 99;
     const lvNxt = nxt && i + 1 < lvs.length && lvs[i + 1] != null ? lvs[i + 1] : null;
-    const isPrepick = nxtMain && dt > 0 && dt <= 0.100 && lvNxt != null && lvNxt - lv >= 6;
-    const isQuiet = lv <= -7;
+    const isPrepick = !isTwin && nxtMain && dt > 0 && dt <= 0.100 && lvNxt != null && lvNxt - lv >= 6;
+    const isQuiet = !isTwin && lv <= -7;
     if (!isPrepick && !isQuiet) continue;
+    const svPc = w.sieve && NOTES[w.sieve] ? pcOf(NOTES[w.sieve].midi) : -1;
+    const pyPc = w.pyin && NOTES[w.pyin] ? pcOf(NOTES[w.pyin].midi) : -1;
+    const bothDisagree = !!(w.sieve || w.pyin) && svPc !== pcOf(m) && pyPc !== pcOf(m);
     const bj = earBroadbandJump(y, ta);
-    if (isPrepick && bj < 0) { drop.push(i); continue; }
+    if (isPrepick && (bj < 0 || bothDisagree)) { drop.push(i); continue; }
     if (isQuiet && bj < -1) {
       const f0 = 440 * 2 ** ((m + off - 69) / 12);
       if (earOwnSustainRise(y, ta, f0) < 0) drop.push(i);
@@ -355,7 +389,29 @@ function pruneAfterEar(r, y, NOTES, made) {
     if (Array.isArray(r.witnesses) && r.witnesses.length > i) r.witnesses.splice(i, 1);
     pruned++;
   }
-  r.ghostPruned = pruned; r.earOctPromoted = promoted;
+  // Step C: Promote Ear octave-renamed 'g' notes + BOTH_AGREE_PROMOTE non-twin 'g' notes
+  const octRenamedT = new Set((made || []).filter((c) => (c.kind === 'RENAME' && c.judge === 'octave') || (c.kind === 'RENAME' && c.source === 'RESTRIKE')).map((c) => Math.round(c.t * 1000)));
+  const promoteIdx = (i) => {
+    const n = r.notes[i];
+    let p = i - 1; while (p >= 0 && isG(r.notes[p])) p--;
+    r.notes[i] = p >= 0 && r.notes[p][1] === n[1] ? [n[0], n[1], n[2], 'r'] : [n[0], n[1], n[2]];
+    promoted++;
+  };
+  for (let i = 0; i < r.notes.length; i++) {
+    const n = r.notes[i];
+    if (!isG(n) || !NOTES[n[1]] || NOTES[n[1]].midi < 41) continue;
+    const ta = st + n[0];
+    if (octRenamedT.has(Math.round(n[0] * 1000))) {
+      const f0 = 440 * 2 ** ((NOTES[n[1]].midi + off - 69) / 12);
+      if (earBroadbandJump(y, ta) >= 4 && earOwnSustainRise(y, ta, f0) >= 4) { promoteIdx(i); continue; }
+    }
+    if (BOTH_AGREE_PROMOTE && i < W.length && W[i] && sameKey(W[i].sieve, n[1]) && sameKey(W[i].pyin, n[1])) {
+      if (r.notes.some((x, j) => j !== i && Math.abs(x[0] - n[0]) <= 0.010)) continue;
+      const lv = i < lvs.length && lvs[i] != null ? lvs[i] : 0, rs = W[i].rise ?? -99;
+      if ((rs >= 5 && lv >= -4) || (lv >= -1.5 && earBroadbandJump(y, ta) >= 3)) promoteIdx(i);
+    }
+  }
+  r.ghostPruned = pruned; r.earOctPromoted = promoted; r.gRenamed = gRenamed;
 }
 // MEL_AFTER (js/upload-analyze.js): the melody judge's renames, made after The Ear on notes it left with the same name
 // (also called by js/my-songs.js when The Ear Pass does not run or fails; a rename is made once)
@@ -531,4 +587,4 @@ async function earTrem0(r, y, NOTES, render, onStep) {
   return changed;
 }
 // The Ear's switches, for the upload's log (js/my-songs.js)
-export const SWITCHES = { EAR_WHOLE, EAR_MAC, EAR_MARGIN, TREM_OWN, TREM_STRICT, OCT_JUDGE, EAR_DOUBLE, EAR_WITNESS_SYNC, GHOST_PRUNE, TREM_PERSPAN, EAR_LISTEN };
+export const SWITCHES = { EAR_WHOLE, EAR_MAC, EAR_MARGIN, TREM_OWN, TREM_STRICT, OCT_JUDGE, EAR_DOUBLE, EAR_WITNESS_SYNC, GHOST_PRUNE, MEL_G_RENAME, W2_WIDE_RENAME, BOTH_AGREE_PROMOTE, TREM_PERSPAN, EAR_LISTEN };
