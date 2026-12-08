@@ -128,16 +128,25 @@ export const DEAD_RESTRIKE_PRUNE = true;
 // a detected tremolo span of the same pitch (exact witness match, or octave-witness match with rise >= 1.5 dB) so Compare
 // does not drop boundary/interior tremolo strokes and leave 300-480 ms pauses before or inside tremolos.
 export const TREM_STROKE_PROMOTE = true;
+// OCT_MELODY_FIT (2026-12-08, Antigravity): post-Ear octave error correction (before POST_EAR_LEVELS so fixed octaves
+// get their true loudness measured): (1) witness-confirmed octave fix when sieve or pyin names the exact +/-12 st octave
+// and reduces melody jump >= 6 st while landing <= 7 st from both surrounding main notes (guarded against lifting bass
+// notes on bass-cut clips from pyin alone); (2) isolated mid-register -12 drop (m >= 50, e.g. re -> reH) or high +12
+// spike (m >= 64, e.g. faH -> fa, laH -> la) flanked within 0.45 s by melody notes >= 7 st away that lands <= 5 st
+// from both neighbors (cutting jump >= 12 st).
+export const OCT_MELODY_FIT = true;
 // EAR_PASS_LISTEN (2026-12-08, Antigravity): kept false — pre-Ear r.levels contain stale comb levels before
 // POST_EAR_LEVELS runs (turning true dropped upload 196->194); post-Ear EAR_REFINE uses clean POST_EAR_LEVELS instead.
 export const EAR_PASS_LISTEN = false;
 // EAR_REFINE (2026-12-08, Antigravity): fast post-Ear Ear-verified refinement pass using real POST_EAR_LEVELS gains,
 // finger-lift, rawMidi, and Compare notes + bass twins:
-// (1) promotes remaining non-twin 'g' notes when adding them raises The Ear's 2 s Compare rating by > 1.8 points;
-// (2) rescues witness-disagreeing low-level main notes when both melody (+4.0) and overall rating (+1.5) rise,
-//     and prunes false earAdded notes whose removal raises the 2 s rating by > 4.0 points.
+// (1) promotes remaining non-twin 'g' notes when adding them raises The Ear's 2 s Compare rating by > 1.8 points,
+//     with one targeted cascade pass for remaining 'g' notes within 1.0 s of a newly promoted note;
+// (2) rescues non-octave witness-disagreeing low-level main notes (trying both direct witness keys and melody-fit octaves)
+//     when rating (+1.2), melody (+2.5), and harmonic comb energy (dc >= 0) all confirm the new pitch (or a repeated-string
+//     witness with comb >= +4 dB and melody >= +4.5), and prunes false earAdded notes whose removal raises rating > 4.0.
 export const EAR_REFINE = true;
-const REFINE_RENAME_MARGIN = 1.5, REFINE_MELODY_MARGIN = 4.0, REFINE_REMOVE_MARGIN = 4.0, REFINE_PROMOTE_MARGIN = 1.8;
+const REFINE_RENAME_MARGIN = 1.2, REFINE_MELODY_MARGIN = 2.5, REFINE_REMOVE_MARGIN = 4.0, REFINE_PROMOTE_MARGIN = 1.8;
 const lift = (r) => (EAR_MAC ? 0 : r.offset || 0);
 function attackAt(x) {   // samples.py attack(): the render's first attack, in samples
   if (!EAR_MAC) return Math.round(0.1 * SR);
@@ -532,6 +541,61 @@ function pruneAfterEar(r, y, NOTES, made) {
     if (Array.isArray(r.witnesses) && r.witnesses.length > i) r.witnesses.splice(i, 1);
     pruned++;
   }
+  // Step B1.5: OCT_MELODY_FIT — fix witness-confirmed octave drops/spikes and isolated mid/high octave glitches BEFORE POST_EAR_LEVELS
+  let octMelFixed = 0;
+  if (OCT_MELODY_FIT && r.notes.length >= 3) {
+    const keyOfMidi = (target) => {
+      let best = null, bd = 0.35;
+      for (const [k, v] of Object.entries(NOTES)) { const d = Math.abs(v.midi - target); if (d < bd) { bd = d; best = k; } }
+      return best;
+    };
+    const bassCut0 = (r.bassBalance ?? 0) <= -12;
+    const mains0 = [];
+    for (let i = 0; i < r.notes.length; i++) if (!isG(r.notes[i]) && NOTES[r.notes[i][1]]) mains0.push(i);
+    const curP95 = mains0.length ? mains0.map((i) => NOTES[r.notes[i][1]].midi).sort((a, b) => a - b)[Math.min(mains0.length - 1, Math.floor(0.95 * mains0.length))] : 65;
+    for (let pos = 1; pos < mains0.length - 1; pos++) {
+      const pi = mains0[pos - 1], i = mains0[pos], ni = mains0[pos + 1];
+      const n = r.notes[i], m = NOTES[n[1]].midi, pm = NOTES[r.notes[pi][1]].midi, nm = NOTES[r.notes[ni][1]].midi;
+      const w = i < W.length && W[i] ? W[i] : {}, lv = i < lvs.length && lvs[i] != null ? lvs[i] : 0;
+      const oldC = Math.abs(m - pm) + Math.abs(m - nm);
+      // (a) Witness-confirmed octave fix
+      let fixed = null;
+      for (const src of ['sieve', 'pyin']) {
+        const ck = w[src];
+        if (!ck || !NOTES[ck] || !octKey(ck, n[1])) continue;
+        const cm = NOTES[ck].midi;
+        if (cm < 41 || cm > curP95 + 2) continue;
+        // Bass-cut guard: never trust pyin alone to lift a confirmed low bass note (m < 50)
+        if (bassCut0 && src === 'pyin' && m < 50 && cm > m && sameKey(w.sieve, n[1]) && lv >= -3.5) continue;
+        const newC = Math.abs(cm - pm) + Math.abs(cm - nm);
+        if (newC <= oldC - 6 && Math.abs(cm - pm) <= 7 && Math.abs(cm - nm) <= 7) { fixed = ck; break; }
+      }
+      // (b) Isolated non-bass mid-register -12 drop (m >= 50, e.g. re -> reH) or high +12 spike (m >= 64, e.g. faH/laH -> fa/la)
+      if (!fixed && (n[0] - r.notes[pi][0]) <= 0.45 && (r.notes[ni][0] - n[0]) <= 0.45) {
+        if (m >= 50 && m <= pm - 7 && m <= nm - 7) {
+          const ck = keyOfMidi(m + 12);
+          if (ck && NOTES[ck].midi <= 72 && Math.abs(NOTES[ck].midi - pm) <= 5 && Math.abs(NOTES[ck].midi - nm) <= 5) fixed = ck;
+        } else if (m >= 64 && m >= pm + 7 && m >= nm + 7) {
+          const ck = keyOfMidi(m - 12);
+          if (ck && NOTES[ck].midi >= 41 && Math.abs(NOTES[ck].midi - pm) <= 5 && Math.abs(NOTES[ck].midi - nm) <= 5) fixed = ck;
+        }
+      }
+      if (fixed && fixed !== n[1]) { n[1] = fixed; octMelFixed++; }
+    }
+    // Also fix witness-confirmed octave errors on non-twin 'g' notes (e.g. dev faH -> fa, sol -> solL, laL -> la, re -> reH)
+    for (let i = 0; i < r.notes.length; i++) {
+      const n = r.notes[i]; if (!isG(n) || !NOTES[n[1]] || i >= W.length || !W[i]) continue;
+      if (r.notes.some((x, j) => j !== i && Math.abs(x[0] - n[0]) <= 0.010)) continue;
+      const w = W[i], m = NOTES[n[1]].midi, [pm, nm] = neighMains(i);
+      if (pm == null || nm == null) continue;
+      const oldC = Math.abs(m - pm) + Math.abs(m - nm);
+      if (w.sieve && w.pyin && sameKey(w.sieve, w.pyin) && octKey(w.sieve, n[1]) && NOTES[w.sieve].midi >= 41) {
+        const cm = NOTES[w.sieve].midi;
+        if (Math.abs(cm - pm) + Math.abs(cm - nm) <= oldC - 4) { n[1] = w.sieve; octMelFixed++; }
+      }
+    }
+    r.octMelFixed = octMelFixed;
+  }
   // Step B2: POST_EAR_LEVELS — recompute loudness at final post-Ear pitch AFTER ghost pruning, BEFORE Step C promotions
   if (POST_EAR_LEVELS && Array.isArray(r.levels) && r.levels.length === r.notes.length) {
     const ms = r.notes.map((n) => {
@@ -760,7 +824,19 @@ async function earRefine0(r, y, NOTES, render, made, onStep = () => {}) {
   const mainMidis = r.notes.filter((x) => !isG(x) && NOTES[x[1]]).map((x) => NOTES[x[1]].midi).sort((a, b) => a - b);
   const p95 = mainMidis.length ? mainMidis[Math.min(mainMidis.length - 1, Math.floor(0.95 * mainMidis.length))] : 65;
 
-  // Gather tasks across R1 (witness-disagreeing weak main notes + weak earAdded notes) and R2 ('g' promotions)
+  // Gather tasks across R2 ('g' promotions, run FIRST with 1 cascade pass) and R1 (non-octave pitch rescues + false earAdded prune)
+  const r2Idxs = [];
+  for (let i = 0; i < r.notes.length; i++) {
+    const n = r.notes[i]; if (!isG(n) || !NOTES[n[1]]) continue;
+    const m = NOTES[n[1]].midi; if (m < 41 || m > p95 + 2) continue;
+    if (r.notes.some((x, j) => j !== i && Math.abs(x[0] - n[0]) <= 0.010)) continue;
+    const lv = r.levels[i] ?? 0; if (lv < -6.5) continue;
+    if (r.notes.some((x, j) => j !== i && !isG(x) && NOTES[x[1]] && pcOf(NOTES[x[1]].midi) === pcOf(m) && Math.abs(x[0] - n[0]) <= 0.055)) continue;
+    const w = i < W.length && W[i] ? W[i] : {};
+    if ((w.rise ?? 0) > 50 || earBroadbandJump(y, st + n[0]) > 40) continue;
+    if (w.rise != null && w.rise < -4.5) continue;
+    r2Idxs.push(i);
+  }
   const r1Idxs = [];
   for (let i = 0; i < r.notes.length; i++) {
     const n = r.notes[i]; if (isG(n) || !NOTES[n[1]]) continue;
@@ -774,72 +850,14 @@ async function earRefine0(r, y, NOTES, render, made, onStep = () => {}) {
     const weakDis = (svDis || pyDis) && lv <= -2.5 && (w.rise ?? 0) <= 6;
     if (weakEarAdd || bothDis || weakDis) r1Idxs.push(i);
   }
-  const r2Idxs = [];
-  for (let i = 0; i < r.notes.length; i++) {
-    const n = r.notes[i]; if (!isG(n) || !NOTES[n[1]]) continue;
-    const m = NOTES[n[1]].midi; if (m < 41 || m > p95 + 2) continue;
-    if (r.notes.some((x, j) => j !== i && Math.abs(x[0] - n[0]) <= 0.010)) continue;
-    const lv = r.levels[i] ?? 0; if (lv < -6.5) continue;
-    if (r.notes.some((x, j) => j !== i && !isG(x) && NOTES[x[1]] && pcOf(NOTES[x[1]].midi) === pcOf(m) && Math.abs(x[0] - n[0]) <= 0.055)) continue;
-    const w = i < W.length && W[i] ? W[i] : {};
-    if ((w.rise ?? 0) > 50 || earBroadbandJump(y, st + n[0]) > 40) continue;
-    if (w.rise != null && w.rise < -4.5) continue;
-    r2Idxs.push(i);
-  }
 
-  const totalSteps = Math.max(1, r1Idxs.length + r2Idxs.length);
+  const totalSteps = Math.max(1, r2Idxs.length + r1Idxs.length);
   let doneSteps = 0, refRenames = 0, refRemoves = 0, refPromotes = 0;
-  const followHint = new Map();
+  const promotedTimes = [];
 
-  // Pass R1: Ear-verified pure-melody pitch rescue on witness-disagreeing main notes + false earAdded prune
-  for (const i of r1Idxs) {
-    onStep(doneSteps++ / totalSteps);
-    if (i >= r.notes.length) continue;
-    const n = r.notes[i]; if (isG(n) || !NOTES[n[1]]) continue;
-    const w = i < W.length && W[i] ? W[i] : {}, lv = r.levels[i] ?? 0;
-    const [pm, nm] = neighMains(i);
-    const candSet = new Set();
-    const addCand = (k) => { if (k && NOTES[k] && NOTES[k].midi >= 41 && !sameKey(k, n[1])) candSet.add(k); };
-    if (w.sieve && NOTES[w.sieve] && NOTES[w.sieve].midi >= 41) addCand(bestOctaveKey(w.sieve, pm, nm, p95 + 2));
-    if (w.pyin && NOTES[w.pyin] && NOTES[w.pyin].midi >= 41) addCand(bestOctaveKey(w.pyin, pm, nm, p95 + 2));
-    if (followHint.has(i)) addCand(followHint.get(i));
-    const cands = [...candSet];
-    const tryRemove = !!w.earAdded && lv <= -3.0;
-    if (!cands.length && !tryRemove) continue;
-    const T = st + n[0];
-    const base = await scoreWin(buildPlayRows(), T);
-    let bestR = base.rating, bestKey = null, doRemove = false;
-    for (const ck of cands) {
-      const v = await scoreWin(buildPlayRows({ renameIdx: i, renameKey: ck }), T);
-      if (v.melody > base.melody + REFINE_MELODY_MARGIN && v.rating > bestR) { bestR = v.rating; bestKey = ck; doRemove = false; }
-    }
-    if (tryRemove) {
-      const v = await scoreWin(buildPlayRows({ removeIdx: i }), T);
-      if (v.rating > base.rating + REFINE_REMOVE_MARGIN && v.rating > bestR) { bestR = v.rating; bestKey = null; doRemove = true; }
-    }
-    if (doRemove && r.notes.length > 1) {
-      r.notes[i] = [n[0], n[1], n[2], 'g'];
-      refRemoves++;
-    } else if (bestKey && bestR > base.rating + REFINE_RENAME_MARGIN) {
-      const oldKey = n[1];
-      r.notes[i][1] = bestKey;
-      r.levels[i] = estLevel(n[0], bestKey, w.sieve == null && w.pyin == null);
-      refRenames++;
-      if (made) made.push({ kind: 'RENAME', source: 'EAR_REFINE', t: n[0], from: oldKey, to: bestKey, before: Math.round(base.rating * 10) / 10, after: Math.round(bestR * 10) / 10, made: true });
-      if (i + 1 < r.notes.length && !isG(r.notes[i + 1]) && r.notes[i + 1][1] === oldKey && r.notes[i + 1][0] - n[0] <= 0.25) {
-        const wNxt = i + 1 < W.length && W[i + 1] ? W[i + 1] : {};
-        if (wNxt.sieve == null && wNxt.pyin == null) {
-          followHint.set(i + 1, bestKey);
-          if (!r1Idxs.includes(i + 1)) r1Idxs.push(i + 1);
-        }
-      }
-    }
-  }
-
-  // Pass R2: Ear-verified promotion of remaining non-twin 'g' notes
-  for (const i of r2Idxs) {
-    onStep(doneSteps++ / totalSteps);
-    if (i >= r.notes.length || !isG(r.notes[i])) continue;
+  // Pass R2: Ear-verified promotion of remaining non-twin 'g' notes (+ 1 targeted cascade pass for neighbors within 1.0 s)
+  const tryPromote = async (i) => {
+    if (i >= r.notes.length || !isG(r.notes[i])) return false;
     const n = r.notes[i], T = st + n[0];
     const withoutRes = await scoreWin(buildPlayRows(), T);
     const withRes = await scoreWin(buildPlayRows({ promoteIdx: i }), T);
@@ -847,6 +865,82 @@ async function earRefine0(r, y, NOTES, render, made, onStep = () => {}) {
       let p = i - 1; while (p >= 0 && isG(r.notes[p])) p--;
       r.notes[i] = p >= 0 && r.notes[p][1] === n[1] ? [n[0], n[1], n[2], 'r'] : [n[0], n[1], n[2]];
       refPromotes++;
+      promotedTimes.push(n[0]);
+      return true;
+    }
+    return false;
+  };
+  for (const i of r2Idxs) { onStep(doneSteps++ / totalSteps); await tryPromote(i); }
+  if (promotedTimes.length) {
+    for (const i of r2Idxs) {
+      if (i >= r.notes.length || !isG(r.notes[i])) continue;
+      const t0 = r.notes[i][0];
+      if (promotedTimes.some((pt) => Math.abs(pt - t0) <= 1.0)) await tryPromote(i);
+    }
+  }
+
+  // Pass R1: Ear-verified comb-guarded non-octave pitch rescue on witness-disagreeing main notes + false earAdded prune
+  const followHint = new Map();
+  for (const i of r1Idxs) {
+    onStep(Math.min(0.99, doneSteps++ / totalSteps));
+    if (i >= r.notes.length) continue;
+    const n = r.notes[i]; if (isG(n) || !NOTES[n[1]]) continue;
+    const w = i < W.length && W[i] ? W[i] : {}, lv = r.levels[i] ?? 0, m = NOTES[n[1]].midi;
+    const [pm, nm, pk] = neighMains(i);
+    const candSet = new Set();
+    const addCand = (k) => {
+      if (!k || !NOTES[k] || NOTES[k].midi < 41 || sameKey(k, n[1])) return;
+      // Never allow pure +/-12 octave moves here (chroma is octave-invariant; OCT_MELODY_FIT handles octaves)
+      if (Math.abs(Math.abs(NOTES[k].midi - m) - 12) <= 0.3) return;
+      candSet.add(k);
+    };
+    if (w.sieve && NOTES[w.sieve] && NOTES[w.sieve].midi >= 41) { addCand(w.sieve); addCand(bestOctaveKey(w.sieve, pm, nm, p95 + 2)); }
+    if (w.pyin && NOTES[w.pyin] && NOTES[w.pyin].midi >= 41) { addCand(w.pyin); addCand(bestOctaveKey(w.pyin, pm, nm, p95 + 2)); }
+    if (followHint.has(i)) addCand(followHint.get(i));
+    const cands = [...candSet];
+    const tryRemove = !!w.earAdded && lv <= -3.0;
+    if (!cands.length && !tryRemove) continue;
+    const T = st + n[0];
+    const base = await scoreWin(buildPlayRows(), T);
+    const cFrom = earLevelMeasure(y, T, 440 * 2 ** ((m + off - 69) / 12)).c30;
+    let prevMainT = -99;
+    for (let k = i - 1; k >= 0; k--) { if (!isG(r.notes[k])) { prevMainT = r.notes[k][0]; break; } }
+    let bestScore = -Infinity, bestKey = null, bestRating = base.rating, doRemove = false;
+    for (const ck of cands) {
+      const cTo = earLevelMeasure(y, T, 440 * 2 ** ((NOTES[ck].midi + off - 69) / 12)).c30;
+      const dc = cTo - cFrom;
+      if (dc < 0) continue;   // candidate pitch must be at least as strong in the recording's own comb spectrum
+      const v = await scoreWin(buildPlayRows({ renameIdx: i, renameKey: ck }), T);
+      const dR = v.rating - base.rating, dM = v.melody - base.melody;
+      const stdWin = dR > REFINE_RENAME_MARGIN && dM > REFINE_MELODY_MARGIN;
+      const lowLvWin = lv <= -6.0 && dc >= 2.0 && dR > 0.7 && dM > 1.5;
+      const repeatWin = pk && sameKey(ck, pk) && (n[0] - prevMainT) <= 0.25 && dc >= 4.0 && dM >= 4.5 && dR >= -1.0;
+      const hintWin = followHint.get(i) === ck && dc >= 0 && dM >= 1.5 && dR >= -0.5;
+      if (stdWin || lowLvWin || repeatWin || hintWin) {
+        const sc = dR + 0.5 * dM;
+        if (sc > bestScore) { bestScore = sc; bestKey = ck; bestRating = v.rating; doRemove = false; }
+      }
+    }
+    if (tryRemove) {
+      const v = await scoreWin(buildPlayRows({ removeIdx: i }), T);
+      if (v.rating > base.rating + REFINE_REMOVE_MARGIN && v.rating - base.rating > bestScore) { bestScore = v.rating - base.rating; bestKey = null; bestRating = v.rating; doRemove = true; }
+    }
+    if (doRemove && r.notes.length > 1) {
+      r.notes[i] = [n[0], n[1], n[2], 'g'];
+      refRemoves++;
+    } else if (bestKey) {
+      const oldKey = n[1];
+      r.notes[i][1] = bestKey;
+      r.levels[i] = estLevel(n[0], bestKey, w.sieve == null && w.pyin == null);
+      refRenames++;
+      if (made) made.push({ kind: 'RENAME', source: 'EAR_REFINE', t: n[0], from: oldKey, to: bestKey, before: Math.round(base.rating * 10) / 10, after: Math.round(bestRating * 10) / 10, made: true });
+      if (i + 1 < r.notes.length && !isG(r.notes[i + 1]) && r.notes[i + 1][1] === oldKey && r.notes[i + 1][0] - n[0] <= 0.25) {
+        const wNxt = i + 1 < W.length && W[i + 1] ? W[i + 1] : {};
+        if (wNxt.sieve == null && wNxt.pyin == null) {
+          followHint.set(i + 1, bestKey);
+          if (!r1Idxs.includes(i + 1)) r1Idxs.push(i + 1);
+        }
+      }
     }
   }
   r.earRefine = { renames: refRenames, demotes: refRemoves, promotes: refPromotes, adds: 0 };
@@ -1041,4 +1135,4 @@ async function earTrem0(r, y, NOTES, render, onStep) {
   return changed;
 }
 // The Ear's switches, for the upload's log (js/my-songs.js)
-export const SWITCHES = { EAR_WHOLE, EAR_MAC, EAR_MARGIN, TREM_OWN, TREM_STRICT, OCT_JUDGE, EAR_DOUBLE, EAR_WITNESS_SYNC, GHOST_PRUNE, MEL_G_RENAME, W2_WIDE_RENAME, BOTH_AGREE_PROMOTE, RESTRIKE_OCT_FIT, OCT_SPLIT_PROMOTE, SIEVE_HI_PROMOTE, LIFTED_CONFIRMED_PROMOTE, PYIN_HI_PROMOTE, POST_EAR_LEVELS, VALLEY_RESTRIKE_PRUNE, SUBHARM_RESCUE, W2_OCT_RENAME, SUBHARM_PYIN_PROMOTE, GAP_STROKE_PROMOTE, RING_REPEAT_PROMOTE, OCT_SPLIT_LOUD, WITNESS_LOUD_PROMOTE, DEAD_RESTRIKE_PRUNE, TREM_STROKE_PROMOTE, EAR_PASS_LISTEN, EAR_REFINE, TREM_PERSPAN, EAR_LISTEN };
+export const SWITCHES = { EAR_WHOLE, EAR_MAC, EAR_MARGIN, TREM_OWN, TREM_STRICT, OCT_JUDGE, EAR_DOUBLE, EAR_WITNESS_SYNC, GHOST_PRUNE, MEL_G_RENAME, W2_WIDE_RENAME, BOTH_AGREE_PROMOTE, RESTRIKE_OCT_FIT, OCT_SPLIT_PROMOTE, SIEVE_HI_PROMOTE, LIFTED_CONFIRMED_PROMOTE, PYIN_HI_PROMOTE, POST_EAR_LEVELS, VALLEY_RESTRIKE_PRUNE, SUBHARM_RESCUE, W2_OCT_RENAME, SUBHARM_PYIN_PROMOTE, GAP_STROKE_PROMOTE, RING_REPEAT_PROMOTE, OCT_SPLIT_LOUD, WITNESS_LOUD_PROMOTE, DEAD_RESTRIKE_PRUNE, TREM_STROKE_PROMOTE, OCT_MELODY_FIT, EAR_PASS_LISTEN, EAR_REFINE, TREM_PERSPAN, EAR_LISTEN };
