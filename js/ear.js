@@ -121,6 +121,9 @@ export const OCT_SPLIT_LOUD = true;
 // (sieve or pyin match, lv >= -2.2, rise >= 4.5, bj >= 5); (d) very loud sharp own-rise strokes (lv >= -1.5, bj >= 6,
 // rise >= 9 or verified own sustain rise >= 6 on KEY_GATE additions).
 export const WITNESS_LOUD_PROMOTE = true;
+// DEAD_RESTRIKE_PRUNE (2026-12-08, Antigravity): after POST_EAR_LEVELS measures the true level of restrikeAfter
+// additions (sieve == null && pyin == null && !earAdded), drops any that measure <= -10 dB with falling energy (bj <= 0).
+export const DEAD_RESTRIKE_PRUNE = true;
 const lift = (r) => (EAR_MAC ? 0 : r.offset || 0);
 function attackAt(x) {   // samples.py attack(): the render's first attack, in samples
   if (!EAR_MAC) return Math.round(0.1 * SR);
@@ -535,6 +538,19 @@ function pruneAfterEar(r, y, NOTES, made) {
       if (v !== oldLv) { r.levels[i] = v; lvFixed++; }
     }
     r.levelsRescued = lvFixed;
+    if (DEAD_RESTRIKE_PRUNE) {
+      let deadPruned = 0;
+      for (let i = r.notes.length - 1; i >= 0; i--) {
+        if (r.notes.length <= 1) break;
+        const w = i < W.length && W[i] ? W[i] : {};
+        if (w.sieve == null && w.pyin == null && !w.earAdded && (r.levels[i] ?? 0) <= -10 && earBroadbandJump(y, st + r.notes[i][0]) <= 0) {
+          r.notes.splice(i, 1); r.levels.splice(i, 1);
+          if (Array.isArray(r.witnesses) && r.witnesses.length > i) r.witnesses.splice(i, 1);
+          deadPruned++; pruned++;
+        }
+      }
+      r.deadRestrikePruned = deadPruned;
+    }
   }
   // Step C: RESTRIKE_OCT_FIT + Promote Ear octave-renamed, BOTH_AGREE_PROMOTE, OCT_SPLIT_PROMOTE, SIEVE_HI_PROMOTE, SUBHARM_PYIN_PROMOTE, GAP_STROKE_PROMOTE
   const octRenamedT = new Set((made || []).filter((c) => (c.kind === 'RENAME' && c.judge === 'octave') || (c.kind === 'RENAME' && c.source === 'RESTRIKE')).map((c) => Math.round(c.t * 1000)));
@@ -801,4 +817,4 @@ async function earTrem0(r, y, NOTES, render, onStep) {
   return changed;
 }
 // The Ear's switches, for the upload's log (js/my-songs.js)
-export const SWITCHES = { EAR_WHOLE, EAR_MAC, EAR_MARGIN, TREM_OWN, TREM_STRICT, OCT_JUDGE, EAR_DOUBLE, EAR_WITNESS_SYNC, GHOST_PRUNE, MEL_G_RENAME, W2_WIDE_RENAME, BOTH_AGREE_PROMOTE, RESTRIKE_OCT_FIT, OCT_SPLIT_PROMOTE, SIEVE_HI_PROMOTE, LIFTED_CONFIRMED_PROMOTE, PYIN_HI_PROMOTE, POST_EAR_LEVELS, VALLEY_RESTRIKE_PRUNE, SUBHARM_RESCUE, W2_OCT_RENAME, SUBHARM_PYIN_PROMOTE, GAP_STROKE_PROMOTE, RING_REPEAT_PROMOTE, OCT_SPLIT_LOUD, WITNESS_LOUD_PROMOTE, TREM_PERSPAN, EAR_LISTEN };
+export const SWITCHES = { EAR_WHOLE, EAR_MAC, EAR_MARGIN, TREM_OWN, TREM_STRICT, OCT_JUDGE, EAR_DOUBLE, EAR_WITNESS_SYNC, GHOST_PRUNE, MEL_G_RENAME, W2_WIDE_RENAME, BOTH_AGREE_PROMOTE, RESTRIKE_OCT_FIT, OCT_SPLIT_PROMOTE, SIEVE_HI_PROMOTE, LIFTED_CONFIRMED_PROMOTE, PYIN_HI_PROMOTE, POST_EAR_LEVELS, VALLEY_RESTRIKE_PRUNE, SUBHARM_RESCUE, W2_OCT_RENAME, SUBHARM_PYIN_PROMOTE, GAP_STROKE_PROMOTE, RING_REPEAT_PROMOTE, OCT_SPLIT_LOUD, WITNESS_LOUD_PROMOTE, DEAD_RESTRIKE_PRUNE, TREM_PERSPAN, EAR_LISTEN };

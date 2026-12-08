@@ -1058,7 +1058,8 @@ async function placeComparison(host, selected, ver, part, chart, excerpt = null)
   const seconds = Math.max(0.1, Math.min(excerpt ?? raw.end + 1.5, (ver.media?.duration ?? Infinity) - start));
   const uncertain = [...raw.notes.filter(n => n[3] === 'g').map(n => n[0]),
     ...(raw.unlabelledPicks || []).map(n => typeof n === 'number' ? n : n?.t)];
-  const notes = selected.mine ? chart.filter(n => !n.grace) : chart;
+  const isBassTwin = (n, i) => n.grace && n.midi >= 41 && n.midi < 50 && chart.some((m, j) => j !== i && !m.grace && Math.abs(m.t - n.t) <= 0.005 && Math.abs(m.midi - n.midi - 12) <= 0.3);
+  const notes = selected.mine ? chart.filter((n, i) => !n.grace || isBassTwin(n, i)) : chart;
   comparison.open({ src: recorded?.blob ? URL.createObjectURL(recorded.blob) : builtInMedia(ver),
     start, seconds, notes, spans: raw.tremolo, uncertain, omitted: chart.length - notes.length,
     originalLabel: selected.mine ? undefined : 'The original performance.' });
@@ -2865,7 +2866,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-08.1';
+const BUILD = '2026-12-08.2';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

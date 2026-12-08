@@ -7,6 +7,15 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-08 [antigravity] Release 2026-12-08.2: real bass twin playback (`BASS_TWIN_PLAY`) + dead `-12 dB` restrike pruning (`DEAD_RESTRIKE_PRUNE`)
+- Added `BASS_TWIN_PLAY` in `js/plucks.js` (exported in `SWITCHES`) and `js/app.js` (`placeComparison`): preserves genuine `0 ms` `LOW_ON` bass twins (`faL..doL`, midi 41..49.9, 12 st below a main note within `<= 5 ms`) in Listen and Compare playback while keeping `OCT_DOUBLE` dropping `< faL` sub-oud synthetic ghosts and non-simultaneous (`> 5 ms`) octave echoes, and keeping Slowly (`buildPass(p0, true)`) single-note untouched. Verified 6 of 6 clips improved in Compare playback closeness (`p2` +0.2, `p1` +0.4, `upload` +0.1, `ahib` +0.4, `s2a` +0.5, `s2c` +0.6) and ear-verified dramatic bass restoration on `Hob Min Tihib`.
+- Added `DEAD_RESTRIKE_PRUNE` in `js/ear.js` (exported in `SWITCHES`): after `POST_EAR_LEVELS`, drops post-Ear `restrikeAfter` additions (`sieve == null && pyin == null && !earAdded`) whose measured final-pitch level is `<= -10 dB` with falling broadband energy (`bj <= 0 dB`).
+- Verified across all 12 clips and all release gates (`tools/check_docs.py`, `git diff --check`, privacy scan, `tools/lab/offline_update_test.cjs`, `tools/lab/guided_compare_test.cjs` phone + iPad, `tools/lab/practice_loop_test.cjs`):
+  - Truths: `p1` 199 of 207 (add 8), `p2` 103 of 105 (98.1%, add 2), `upload` 196 of 206 (add 5) — exact hold.
+  - Guards: `hiss` 25 (7 main), `wobble` 62 (55 main) — exact hold.
+  - Real phone clips: `bw` `skipG` 58.1 -> 58.2 / `all` 58.1 -> 58.5 (`16.5-22.5s` 55.7 -> 56.4, `g` 34 -> 33, 3 dead `-12 dB` notes pruned); `s2c` `all` 69.5 -> 70.3 (+0.8, 2 pruned); `s2a` `all` 65.5 -> 65.6 (2 pruned); `nahawand` `skipG` 38.4 -> 38.5 (1 pruned); `arabic` 78.1, `ahib` 70.3 exact hold.
+- Next: verify `2026-12-08.2` on a physical iPhone.
+
 ## 2026-12-08 [antigravity] Release 2026-12-08.1: blind-exam verified Compare main-note recovery (`WITNESS_LOUD_PROMOTE`)
 - Audited the scoring pipeline with `tools/lab/exam/compare_test.mjs` (10/10 PASS), `tools/lab/exam/cheats.mjs` (4/4 anti-cheat proofs PASS), and the blind `dev` exam (`tools/lab/exam/score.mjs dev`, 59 recordings / 2,440 made notes + 203 real notes + 55 takes), comparing Full Listen (`all` notes) vs Compare (`main`-only, skipping `'g'`).
 - Added switch-guarded `WITNESS_LOUD_PROMOTE` in `js/ear.js` (exported in `SWITCHES`): recovers real 60–100 ms repeats and loud octave-matched/single-witness in-range (`41..p95+2`) non-twin `'g'` strokes (guarded against `<= 55 ms` double-picks and post-silence mic thumps `bj <= 40`, `rs <= 50`).

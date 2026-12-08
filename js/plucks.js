@@ -226,10 +226,18 @@ const TREM_WRIST = true, WRIST_SHIFT = 0.012, WRIST_PASS = 8, WRIST_IN = 0.005;
 // onsets (its gain smoothing and lilt stay). Measured on the Arabic video 21.5-27 s: 54.9 -> 57.1 with the snap; the three
 // parts apart 54.4-55.9. TREM_ONSET = false: identical to .109 (913fdf2).
 const TREM_ONSET = true;
+// BASS_TWIN_PLAY (2026-12-08, Antigravity): keep genuine 0 ms LOW_ON bass twins (faL..doL, midi 41..49.9, 12 st below
+// a main note) so bass-under-melody songs keep their deep bass foundation in Listen & Compare, while OCT_DOUBLE still
+// drops sub-oud (< 41) synthetic ghosts and non-simultaneous (> 5 ms) octave echoes.
+const BASS_TWIN_PLAY = true;
 function dropDoubles(notes) {
   if (!OCT_DOUBLE) return notes;
   const pc = (m) => (((Math.round(m * 2) / 2) % 12) + 12) % 12, main = notes.filter((n) => !n.grace);
-  return notes.filter((n) => !(n.grace && main.some((m) => Math.abs(m.t - n.t) <= 0.05 && pc(m.midi) === pc(n.midi))));
+  return notes.filter((n) => !(n.grace && main.some((m) => {
+    if (Math.abs(m.t - n.t) > 0.05 || pc(m.midi) !== pc(n.midi)) return false;
+    if (BASS_TWIN_PLAY && n.midi >= 41 && n.midi < 50 && Math.abs(m.t - n.t) <= 0.005 && Math.abs(m.midi - n.midi - 12) <= 0.3) return false;
+    return true;
+  })));
 }
 const STD_RING = true, ALT_GAP = 0.18, DIP_TO = 10 ** (-9 / 20), DIP_IN = 0.015, LOW_RING = 4, CUT_T = 0.015;
 // TREM_PLAY with EAR_TREM (2026-12-03, the owner: "maybe a system for tremolos ... it just needs to be in smoothly, really
@@ -448,4 +456,4 @@ export async function renderPlucks(notes, speed = 1, { dry = false, limit = true
   return oc.startRendering();
 }
 // the player's switches and knobs, for the upload's log (js/my-songs.js)
-export const SWITCHES = { QUICK, QUICK_GAIN, QUICK_SKIP, QUICK_IN, DIP, DIP_T, UNDER_T, MOVE_DRY, EARLY_DRY, PAIR_AGAIN, HIT_T, MOVE_T, EARLY, TAKE_BY_TIME, STD_RING, ALT_GAP, DIP_TO, DIP_IN, LOW_RING, CUT_T, TREM_PLAY, SOUND_C2, TREM_SMOOTH, TREM_DAMP, TREM_RING_SOFT, DAMP_DB, DAMP_T, FLOW_LEVEL, OCT_DOUBLE, FINGER_LIFT, LIFT_DB, LIFT_T, TREM_SOFT, SOFT_SKIP, TREM_WRIST, WRIST_SHIFT, WRIST_PASS, WRIST_IN, COURSE_MOVE, MOVE_FAST, TREM_ONSET };
+export const SWITCHES = { QUICK, QUICK_GAIN, QUICK_SKIP, QUICK_IN, DIP, DIP_T, UNDER_T, MOVE_DRY, EARLY_DRY, PAIR_AGAIN, HIT_T, MOVE_T, EARLY, TAKE_BY_TIME, STD_RING, ALT_GAP, DIP_TO, DIP_IN, LOW_RING, CUT_T, TREM_PLAY, SOUND_C2, TREM_SMOOTH, TREM_DAMP, TREM_RING_SOFT, DAMP_DB, DAMP_T, FLOW_LEVEL, OCT_DOUBLE, BASS_TWIN_PLAY, FINGER_LIFT, LIFT_DB, LIFT_T, TREM_SOFT, SOFT_SKIP, TREM_WRIST, WRIST_SHIFT, WRIST_PASS, WRIST_IN, COURSE_MOVE, MOVE_FAST, TREM_ONSET };
