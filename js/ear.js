@@ -570,8 +570,10 @@ function pruneAfterEar(r, y, NOTES, made) {
         const newC = Math.abs(cm - pm) + Math.abs(cm - nm);
         if (newC <= oldC - 6 && Math.abs(cm - pm) <= 7 && Math.abs(cm - nm) <= 7) { fixed = ck; break; }
       }
-      // (b) Isolated non-bass mid-register -12 drop (m >= 50, e.g. re -> reH) or high +12 spike (m >= 64, e.g. faH/laH -> fa/la)
-      if (!fixed && (n[0] - r.notes[pi][0]) <= 0.45 && (r.notes[ni][0] - n[0]) <= 0.45) {
+      // (b) Isolated non-bass mid-register -12 drop (m >= 50, e.g. re -> reH; allows slow tempo <= 2.5 s when flanked by >= 58)
+      //     or high +12 spike (m >= 64, e.g. faH/laH -> fa/la)
+      const maxDt = m >= 50 && pm >= 58 && nm >= 58 ? 2.5 : 0.45;
+      if (!fixed && (n[0] - r.notes[pi][0]) <= maxDt && (r.notes[ni][0] - n[0]) <= maxDt) {
         if (m >= 50 && m <= pm - 7 && m <= nm - 7) {
           const ck = keyOfMidi(m + 12);
           if (ck && NOTES[ck].midi <= 72 && Math.abs(NOTES[ck].midi - pm) <= 5 && Math.abs(NOTES[ck].midi - nm) <= 5) fixed = ck;
@@ -591,7 +593,11 @@ function pruneAfterEar(r, y, NOTES, made) {
       const oldC = Math.abs(m - pm) + Math.abs(m - nm);
       if (w.sieve && w.pyin && sameKey(w.sieve, w.pyin) && octKey(w.sieve, n[1]) && NOTES[w.sieve].midi >= 41) {
         const cm = NOTES[w.sieve].midi;
-        if (Math.abs(cm - pm) + Math.abs(cm - nm) <= oldC - 4) { n[1] = w.sieve; octMelFixed++; }
+        if (Math.abs(cm - pm) + Math.abs(cm - nm) <= oldC - 4) { n[1] = w.sieve; octMelFixed++; continue; }
+      }
+      if (m >= 50 && w.sieve && NOTES[w.sieve] && octKey(w.sieve, n[1]) && NOTES[w.sieve].midi > m && NOTES[w.sieve].midi <= curP95 + 2) {
+        const cm = NOTES[w.sieve].midi;
+        if (Math.abs(cm - pm) <= 5 && Math.abs(cm - nm) <= 5 && Math.abs(cm - pm) + Math.abs(cm - nm) <= oldC - 8) { n[1] = w.sieve; octMelFixed++; }
       }
     }
     r.octMelFixed = octMelFixed;
@@ -825,16 +831,20 @@ async function earRefine0(r, y, NOTES, render, made, onStep = () => {}) {
   const p95 = mainMidis.length ? mainMidis[Math.min(mainMidis.length - 1, Math.floor(0.95 * mainMidis.length))] : 65;
 
   // Gather tasks across R2 ('g' promotions, run FIRST with 1 cascade pass) and R1 (non-octave pitch rescues + false earAdded prune)
+  const earRenamedT = new Set((made || []).filter((c) => c.kind === 'RENAME' && c.made).map((c) => Math.round(c.t * 1000)));
   const r2Idxs = [];
   for (let i = 0; i < r.notes.length; i++) {
     const n = r.notes[i]; if (!isG(n) || !NOTES[n[1]]) continue;
     const m = NOTES[n[1]].midi; if (m < 41 || m > p95 + 2) continue;
     if (r.notes.some((x, j) => j !== i && Math.abs(x[0] - n[0]) <= 0.010)) continue;
-    const lv = r.levels[i] ?? 0; if (lv < -6.5) continue;
-    if (r.notes.some((x, j) => j !== i && !isG(x) && NOTES[x[1]] && pcOf(NOTES[x[1]].midi) === pcOf(m) && Math.abs(x[0] - n[0]) <= 0.055)) continue;
     const w = i < W.length && W[i] ? W[i] : {};
+    const wHit = sameKey(w.sieve, n[1]) || sameKey(w.pyin, n[1]);
+    const earRen = earRenamedT.has(Math.round(n[0] * 1000));
+    const lv = r.levels[i] ?? 0; if (lv < (wHit ? -7.5 : -6.5)) continue;
+    if (r.notes.some((x, j) => j !== i && !isG(x) && NOTES[x[1]] && pcOf(NOTES[x[1]].midi) === pcOf(m) && Math.abs(x[0] - n[0]) <= 0.055)) continue;
     if ((w.rise ?? 0) > 50 || earBroadbandJump(y, st + n[0]) > 40) continue;
-    if (w.rise != null && w.rise < -4.5) continue;
+    // Do not reject Ear-renamed notes on stale pre-rename w.rise
+    if (!earRen && w.rise != null && w.rise < -4.5) continue;
     r2Idxs.push(i);
   }
   const r1Idxs = [];
@@ -861,7 +871,12 @@ async function earRefine0(r, y, NOTES, render, made, onStep = () => {}) {
     const n = r.notes[i], T = st + n[0];
     const withoutRes = await scoreWin(buildPlayRows(), T);
     const withRes = await scoreWin(buildPlayRows({ promoteIdx: i }), T);
-    if (withRes.rating > withoutRes.rating + REFINE_PROMOTE_MARGIN) {
+    const dR = withRes.rating - withoutRes.rating, dRh = withRes.rhythm - withoutRes.rhythm, dM = withRes.melody - withoutRes.melody;
+    const w = i < W.length && W[i] ? W[i] : {};
+    const svHit = sameKey(w.sieve, n[1]), pyHit = sameKey(w.pyin, n[1]);
+    const earRen = earRenamedT.has(Math.round(n[0] * 1000));
+    const witProm = (svHit || pyHit) && (earRen || (w.rise ?? 0) >= -3.5) && ((dR >= 1.0 && dRh >= 0.5) || (svHit && pyHit && dR >= 1.0 && dM >= 1.0));
+    if (dR > REFINE_PROMOTE_MARGIN || witProm) {
       let p = i - 1; while (p >= 0 && isG(r.notes[p])) p--;
       r.notes[i] = p >= 0 && r.notes[p][1] === n[1] ? [n[0], n[1], n[2], 'r'] : [n[0], n[1], n[2]];
       refPromotes++;
