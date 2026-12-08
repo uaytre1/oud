@@ -7,6 +7,16 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-08 [antigravity] Release 2026-12-08.1: blind-exam verified Compare main-note recovery (`WITNESS_LOUD_PROMOTE`)
+- Audited the scoring pipeline with `tools/lab/exam/compare_test.mjs` (10/10 PASS), `tools/lab/exam/cheats.mjs` (4/4 anti-cheat proofs PASS), and the blind `dev` exam (`tools/lab/exam/score.mjs dev`, 59 recordings / 2,440 made notes + 203 real notes + 55 takes), comparing Full Listen (`all` notes) vs Compare (`main`-only, skipping `'g'`).
+- Added switch-guarded `WITNESS_LOUD_PROMOTE` in `js/ear.js` (exported in `SWITCHES`): recovers real 60–100 ms repeats and loud octave-matched/single-witness in-range (`41..p95+2`) non-twin `'g'` strokes (guarded against `<= 55 ms` double-picks and post-silence mic thumps `bj <= 40`, `rs <= 50`).
+- Verified across the blind `dev` exam, all 12 benchmark clips, and all release gates (`tools/check_docs.py`, `git diff --check`, privacy scan, `tools/lab/offline_update_test.cjs`, `tools/lab/guided_compare_test.cjs` phone + iPad, `tools/lab/practice_loop_test.cjs`):
+  - Blind `dev` exam (pre-Ear): made clean `97.0%` RIGHT (`96.8%` STRICT), made hard/bass-cut `96.0%` RIGHT (`95.8%` STRICT); post-Ear unseen real `Hob Min Tihib p1` Compare `86.5% -> 90.1%` (+3.6%, Full `96.4%`, `add=0`), `p2` Compare `90.2%` (Full `95.7%`), `hob-min-tihib p1 v1` Compare `95.5% -> 96.4%`, `p2 v1` Compare `89.5% -> 91.2%`, `zuruni v0` Compare `92.5% -> 94.3%`, `zuruni v1` Full `94.3% -> 96.2%`.
+  - Truths (Full / Compare STRICT): `p1` 96.1% (199 of 207, add 8) / Compare 87.9% -> 89.9% (182 -> 186 of 207, strict 85.8% -> 87.7%, add 5); `p2` 98.1% (103 of 105, add 2) / Compare 97.1% (strict 96.2%, add 1); `upload` 95.1% (196 of 206, add 5) / Compare 87.4% -> 88.8% (180 -> 183 of 206, strict 85.7% -> 87.1%, add 4).
+  - Guards: `hiss` 25 (7 main), `wobble` 62 (55 main) — exact hold.
+  - Real phone clips: `bw` `58.1` (`M +0.1`, `g 35->34`), `arabic` `78.1` (`g 38->37`), `ahib` `70.3` (`g 27->25`), `nahawand` `37.6 -> 38.4` (`+0.8`), `s2a` `63.0`, `s2b` `65.9 -> 66.4` (`+0.5`), `s2c` `67.3 -> 67.5` (`g 49->44`).
+- Next: verify `2026-12-08.1` on a physical iPhone.
+
 ## 2026-12-07 [antigravity] Release 2026-12-07.8: ringing-string repeat & loud octave-split stroke recovery
 - Added two switch-guarded post-Ear passes in `js/ear.js` (exported in `SWITCHES`):
   - `RING_REPEAT_PROMOTE`: promotes loud non-twin `'g'` strokes (`>= faL`) where both `sieve` and `pyin` agree on a still-ringing string (`level >= -2.5`, `rise >= 0`, `broadbandJump >= -1`, no same-pc main within `0.10 s`).

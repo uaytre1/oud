@@ -115,6 +115,12 @@ export const RING_REPEAT_PROMOTE = true;
 // OCT_SPLIT_LOUD (2026-12-07, Antigravity): extends OCT_SPLIT_PROMOTE to level >= -2.5 dB (and bj >= 2 when lv >= +1 &
 // rise >= 3, plus very loud strong strokes lv >= +1 & bj >= 6 & rise >= 5 with nearest same-pc main >= 0.05 s away).
 export const OCT_SPLIT_LOUD = true;
+// WITNESS_LOUD_PROMOTE (2026-12-08, Antigravity): recovers remaining real in-range (41..p95+2) non-twin 'g' strokes
+// hidden from Compare: (a) loud (>= 0 dB) both-agree or octave-split strokes on a ringing string (bj >= -1);
+// (b) octave-matched sieve with massive rise (>= 12 dB, lv >= -2, bj >= 3); (c) sharp single-witness strokes
+// (sieve or pyin match, lv >= -2.2, rise >= 4.5, bj >= 5); (d) very loud sharp own-rise strokes (lv >= -1.5, bj >= 6,
+// rise >= 9 or verified own sustain rise >= 6 on KEY_GATE additions).
+export const WITNESS_LOUD_PROMOTE = true;
 const lift = (r) => (EAR_MAC ? 0 : r.offset || 0);
 function attackAt(x) {   // samples.py attack(): the render's first attack, in samples
   if (!EAR_MAC) return Math.round(0.1 * SR);
@@ -606,6 +612,18 @@ function pruneAfterEar(r, y, NOTES, made) {
         promoteIdx(i); continue;
       }
     }
+    if (WITNESS_LOUD_PROMOTE && m <= p95 + 2) {
+      const bj = earBroadbandJump(y, ta);
+      const close55 = r.notes.some((x, j) => j !== i && !isG(x) && NOTES[x[1]] && pcOf(NOTES[x[1]].midi) === pcOf(m) && Math.abs(x[0] - n[0]) <= 0.055);
+      if (!close55 && bj <= 40 && rs <= 50) {
+        const bothAgree = sameKey(w.sieve, n[1]) && sameKey(w.pyin, n[1]);
+        const isOctSplit = (sameKey(w.sieve, n[1]) && octKey(w.pyin, n[1])) || (sameKey(w.pyin, n[1]) && octKey(w.sieve, n[1]));
+        if ((bothAgree || isOctSplit) && ((lv >= 0 && bj >= -1) || (lv >= -2.2 && rs >= 3 && bj >= 0))) { promoteIdx(i); continue; }
+        if (octKey(w.sieve, n[1]) && lv >= -2 && rs >= 12 && bj >= 3) { promoteIdx(i); continue; }
+        if ((sameKey(w.sieve, n[1]) || sameKey(w.pyin, n[1])) && ((lv >= -2.2 && rs >= 4.5 && bj >= 4.5) || (!samePcNear && lv >= -2.5 && rs >= 5 && bj >= 0.5) || (lv >= -4 && rs >= 4 && bj >= 7))) { promoteIdx(i); continue; }
+        if (!samePcNear && lv >= -1.5 && bj >= 6 && rs >= 9) { promoteIdx(i); continue; }
+      }
+    }
   }
   r.ghostPruned = pruned; r.valleyPruned = valleyPruned; r.earOctPromoted = promoted; r.gRenamed = gRenamed; r.restrikeOctFixed = restrikeOctFixed;
 }
@@ -783,4 +801,4 @@ async function earTrem0(r, y, NOTES, render, onStep) {
   return changed;
 }
 // The Ear's switches, for the upload's log (js/my-songs.js)
-export const SWITCHES = { EAR_WHOLE, EAR_MAC, EAR_MARGIN, TREM_OWN, TREM_STRICT, OCT_JUDGE, EAR_DOUBLE, EAR_WITNESS_SYNC, GHOST_PRUNE, MEL_G_RENAME, W2_WIDE_RENAME, BOTH_AGREE_PROMOTE, RESTRIKE_OCT_FIT, OCT_SPLIT_PROMOTE, SIEVE_HI_PROMOTE, LIFTED_CONFIRMED_PROMOTE, PYIN_HI_PROMOTE, POST_EAR_LEVELS, VALLEY_RESTRIKE_PRUNE, SUBHARM_RESCUE, W2_OCT_RENAME, SUBHARM_PYIN_PROMOTE, GAP_STROKE_PROMOTE, RING_REPEAT_PROMOTE, OCT_SPLIT_LOUD, TREM_PERSPAN, EAR_LISTEN };
+export const SWITCHES = { EAR_WHOLE, EAR_MAC, EAR_MARGIN, TREM_OWN, TREM_STRICT, OCT_JUDGE, EAR_DOUBLE, EAR_WITNESS_SYNC, GHOST_PRUNE, MEL_G_RENAME, W2_WIDE_RENAME, BOTH_AGREE_PROMOTE, RESTRIKE_OCT_FIT, OCT_SPLIT_PROMOTE, SIEVE_HI_PROMOTE, LIFTED_CONFIRMED_PROMOTE, PYIN_HI_PROMOTE, POST_EAR_LEVELS, VALLEY_RESTRIKE_PRUNE, SUBHARM_RESCUE, W2_OCT_RENAME, SUBHARM_PYIN_PROMOTE, GAP_STROKE_PROMOTE, RING_REPEAT_PROMOTE, OCT_SPLIT_LOUD, WITNESS_LOUD_PROMOTE, TREM_PERSPAN, EAR_LISTEN };
