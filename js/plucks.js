@@ -226,6 +226,15 @@ const TREM_WRIST = true, WRIST_SHIFT = 0.012, WRIST_PASS = 8, WRIST_IN = 0.005;
 // onsets (its gain smoothing and lilt stay). Measured on the Arabic video 21.5-27 s: 54.9 -> 57.1 with the snap; the three
 // parts apart 54.4-55.9. TREM_ONSET = false: identical to .109 (913fdf2).
 const TREM_ONSET = true;
+// TREM_JOIN (2026-12-08, Antigravity): eliminate the stutter/pause before, inside, and after tremolos:
+// (1) power-mean loudness matching (FLOW_LEVEL) + 3-point gain smoothing & wrist lilt for 'times'/'grid'/'own' too
+//     (previously scaled every stroke by first.gain, causing sudden volume jumps entering/exiting a tremolo);
+// (2) fill single missed-stroke holes (1.75..2.75x median gap) and gentle wrist timing relaxation on 'times' spans;
+// (3) mark keepFirst with trem: true so FINGER_LIFT does not dip the previous note 60 ms early and stroke #2 blends cleanly;
+// (4) skip synthetic tremolo strokes colliding within 35 ms of another kept non-span note on the same course;
+// (5) center the o.soft fade-in around when + SOFT_SKIP so stroke #2 does not lag +5 ms behind stroke #1;
+// (6) check rawMidi (un-offset midi) for bank.min - 2 so negative r.offset in earTrem never flips solL (43) into synth.
+const TREM_JOIN = true;
 // BASS_TWIN_PLAY (2026-12-08, Antigravity): keep genuine 0 ms LOW_ON bass twins (faL..doL, midi 41..49.9, 12 st below
 // a main note) so bass-under-melody songs keep their deep bass foundation in Listen & Compare, while OCT_DOUBLE still
 // drops sub-oud (< 41) synthetic ghosts and non-simultaneous (> 5 ms) octave echoes.
@@ -285,24 +294,52 @@ export function tremoloNotes(notes, spans) {
       const g0 = !FLOW_LEVEL ? mineF[0].gain ?? 0.9 : G && G.length ? pm(mineF.map((n) => n.gain ?? 0.9)) / Math.max(1e-3, pm(G)) : pm(mineF.map((n) => n.gain ?? 0.9));
       out = out.filter((n) => !inF(n));
       T.forEach((t, i) => { const m = sp.midis[i], tpl = mineF.find((n) => Math.abs(n.midi - m) < 0.3) || mineF[0];
-        out.push({ ...tpl, t, midi: m, string: sp.strings && sp.strings[i] != null ? sp.strings[i] : tpl.string, dur: 1 / (sp.rate || 12), gain: G && G[i] != null ? g0 * G[i] : g0, trem: true }); });
+        out.push({ ...tpl, t, midi: m, ...(sp.rawMidis ? { rawMidi: sp.rawMidis[i] } : {}), string: sp.strings && sp.strings[i] != null ? sp.strings[i] : tpl.string, dur: 1 / (sp.rate || 12), gain: G && G[i] != null ? g0 * G[i] : g0, trem: true }); });
       continue;
     }
     const inSpan = (n) => n.t >= sp.t0 - 0.03 && n.t <= sp.t1 + 0.03 && Math.abs(n.midi - sp.midi) < 0.3;
     const mine = out.filter(inSpan), first = mine[0]; if (!first) continue;
     const k = Math.max(1, sp.count || Math.floor((sp.t1 - sp.t0) * sp.rate + 0.5) + 1), t0 = sp.start ?? sp.t0;
-    const times = w.mode === 'times' && sp.times && sp.times.length ? sp.times : Array.from({ length: k }, (_, i) => t0 + i / sp.rate);
-    const g = first.gain ?? 0.9, gain = (i) => (w.gains && sp.gains && sp.gains[i] != null ? g * sp.gains[i] : g);
+    let times = w.mode === 'times' && sp.times && sp.times.length ? sp.times.slice() : Array.from({ length: k }, (_, i) => t0 + i / sp.rate);
+    let rawG = w.gains && sp.gains && sp.gains.length === times.length ? sp.gains.slice() : null;
+    const pm = (v) => Math.sqrt(v.reduce((u, x) => u + x * x, 0) / Math.max(1, v.length));
+    if (TREM_JOIN && w.mode === 'times' && times.length >= 4) {
+      // Fill single missed-stroke pauses inside 'times' (1.75..2.75x median gap) so the tremolo flows without mid-span stops
+      const gaps = []; for (let i = 1; i < times.length; i++) gaps.push(times[i] - times[i - 1]);
+      gaps.sort((a, b) => a - b); const med = gaps[gaps.length >> 1];
+      if (med >= 0.045 && med <= 0.14) {
+        const fT = [times[0]], fG = rawG ? [rawG[0]] : null;
+        for (let i = 1; i < times.length; i++) {
+          const dt = times[i] - times[i - 1];
+          if (dt >= 1.75 * med && dt <= 2.75 * med) {
+            fT.push(0.5 * (times[i - 1] + times[i]));
+            if (fG) fG.push(0.5 * (rawG[i - 1] + rawG[i]));
+          }
+          fT.push(times[i]); if (fG) fG.push(rawG[i]);
+        }
+        times = fT; if (fG) rawG = fG;
+      }
+    }
+    let G = rawG;
+    if (TREM_JOIN && TREM_WRIST && (w.mode === 'times' || w.mode === 'grid' || w.mode === 'own')) {
+      const N = w.mode === 'own' ? (sp.times || []).length : times.length;
+      if (N >= 2) {
+        const baseG = (w.mode === 'own' ? (w.gains && sp.gains && sp.gains.length === N ? sp.gains : null) : rawG) || new Array(N).fill(1);
+        G = baseG.map((v, i) => (0.60 * v + 0.20 * (baseG[Math.max(0, i - 1)] + baseG[Math.min(N - 1, i + 1)])) * (i % 2 === 0 ? 1.03 : 0.94));
+      }
+    }
+    const gBase = TREM_JOIN && FLOW_LEVEL ? (G && G.length ? pm(mine.map((n) => n.gain ?? 0.9)) / Math.max(1e-3, pm(G)) : pm(mine.map((n) => n.gain ?? 0.9))) : (first.gain ?? 0.9);
+    const gain = (i) => (G && G[i] != null ? gBase * G[i] : (w.gains && sp.gains && sp.gains[i] != null ? gBase * sp.gains[i] : gBase));
+    out = out.filter((n) => !inSpan(n));
+    const clashSame = (t) => TREM_JOIN && out.some((n) => n.string === first.string && Math.abs(n.t - t) < 0.035);
     if (w.mode === 'own') {
       const T = sp.times || [], at = (t) => T.findIndex((u) => Math.abs(u - t) < 0.04);
-      out = out.filter((n) => !inSpan(n));
       mine.forEach((n) => { const i = at(n.t); out.push({ ...n, gain: i >= 0 && w.gains && sp.gains && sp.gains[i] != null ? gain(i) : n.gain, trem: true }); });
-      T.forEach((t, i) => { if (!mine.some((n) => Math.abs(n.t - t) < 0.04)) out.push({ ...first, t, dur: 1 / (sp.rate || 8), gain: gain(i), trem: true }); });
+      T.forEach((t, i) => { if (!mine.some((n) => Math.abs(n.t - t) < 0.04) && !clashSame(t)) out.push({ ...first, t, dur: 1 / (sp.rate || 8), gain: gain(i), trem: true }); });
       continue;
     }
-    out = out.filter((n) => !inSpan(n));
-    if (w.keepFirst) out.push(first);
-    times.forEach((t, i) => { if (!(w.keepFirst && Math.abs(t - first.t) < 0.04)) out.push({ ...first, t, dur: 1 / sp.rate, gain: gain(i), trem: true }); });
+    if (w.keepFirst) out.push(TREM_JOIN ? { ...first, trem: true } : first);
+    times.forEach((t, i) => { if (!(w.keepFirst && Math.abs(t - first.t) < 0.04) && !clashSame(t)) out.push({ ...first, t, dur: 1 / sp.rate, gain: gain(i), trem: true }); });
   }
   return out.sort((a, b) => a.t - b.t);
 }
@@ -326,7 +363,7 @@ function plan(notes, speed, base) {
   for (const n of notes) {
     const t = (n.t - base) / speed, m = n.midi, c = n.string, o = { n, t, stops: [], stroke: 'down' };
     let stroke = 'down';
-    if (m < bank.min - 2) o.synth = true;
+    if ((TREM_JOIN && n.rawMidi != null ? n.rawMidi : m) < bank.min - 2) o.synth = true;
     else {
       const pool = nearest(m, c), lp = lastPick.get(c);
       if (c !== 6 && lp && ((TREM_WRIST && n.trem && lp.trem && t - lp.t < 0.22) || (Math.abs(lp.m - m) < 0.3 && (n.trem || t - lp.t < (STD_RING ? ALT_GAP : PAIR_AGAIN))))) stroke = lp.stroke === 'down' ? 'up' : 'down';   // a tremolo always alternates
@@ -405,7 +442,7 @@ function voice(ctx, dest, o, when) {
   if (o.quick) {                        // 10 ms as heard = 10 ms x the playback rate into the sample
     g.gain.setValueAtTime(0, when); g.gain.linearRampToValueAtTime(G, when + QUICK_IN); free = when + QUICK_IN;
     src.start(when, QUICK_SKIP * o.rate);
-  } else if (o.soft) { const tin = TREM_WRIST ? WRIST_IN : QUICK_IN, w0 = TREM_ONSET ? when + SOFT_SKIP : when; g.gain.setValueAtTime(0, w0); g.gain.linearRampToValueAtTime(G, w0 + tin); free = w0 + tin; src.start(w0, SOFT_SKIP * o.rate); }   // TREM_SOFT / TREM_WRIST: into the take, smooth fade-in; TREM_ONSET: its attack on time
+  } else if (o.soft) { const tin = TREM_WRIST ? WRIST_IN : QUICK_IN, w0 = TREM_ONSET ? (TREM_JOIN ? when + SOFT_SKIP - tin * 0.5 : when + SOFT_SKIP) : when; g.gain.setValueAtTime(0, w0); g.gain.linearRampToValueAtTime(G, w0 + tin); free = w0 + tin; src.start(w0, SOFT_SKIP * o.rate); }   // TREM_SOFT / TREM_WRIST: into the take, smooth fade-in; TREM_ONSET / TREM_JOIN: centered on time
   else { g.gain.value = G; src.start(when); }
   if (o.stops && o.stops.length) {      // pairs: every stop that reaches this string, multiplied, as one curve to silence
     // (STD_RING: a stop with a floor is a dip: down to the floor, then the take's own tail goes on under the new pick)
@@ -456,4 +493,4 @@ export async function renderPlucks(notes, speed = 1, { dry = false, limit = true
   return oc.startRendering();
 }
 // the player's switches and knobs, for the upload's log (js/my-songs.js)
-export const SWITCHES = { QUICK, QUICK_GAIN, QUICK_SKIP, QUICK_IN, DIP, DIP_T, UNDER_T, MOVE_DRY, EARLY_DRY, PAIR_AGAIN, HIT_T, MOVE_T, EARLY, TAKE_BY_TIME, STD_RING, ALT_GAP, DIP_TO, DIP_IN, LOW_RING, CUT_T, TREM_PLAY, SOUND_C2, TREM_SMOOTH, TREM_DAMP, TREM_RING_SOFT, DAMP_DB, DAMP_T, FLOW_LEVEL, OCT_DOUBLE, BASS_TWIN_PLAY, FINGER_LIFT, LIFT_DB, LIFT_T, TREM_SOFT, SOFT_SKIP, TREM_WRIST, WRIST_SHIFT, WRIST_PASS, WRIST_IN, COURSE_MOVE, MOVE_FAST, TREM_ONSET };
+export const SWITCHES = { QUICK, QUICK_GAIN, QUICK_SKIP, QUICK_IN, DIP, DIP_T, UNDER_T, MOVE_DRY, EARLY_DRY, PAIR_AGAIN, HIT_T, MOVE_T, EARLY, TAKE_BY_TIME, STD_RING, ALT_GAP, DIP_TO, DIP_IN, LOW_RING, CUT_T, TREM_PLAY, SOUND_C2, TREM_SMOOTH, TREM_DAMP, TREM_RING_SOFT, DAMP_DB, DAMP_T, FLOW_LEVEL, OCT_DOUBLE, BASS_TWIN_PLAY, FINGER_LIFT, LIFT_DB, LIFT_T, TREM_SOFT, SOFT_SKIP, TREM_WRIST, WRIST_SHIFT, WRIST_PASS, WRIST_IN, COURSE_MOVE, MOVE_FAST, TREM_ONSET, TREM_JOIN };

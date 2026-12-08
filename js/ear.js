@@ -124,6 +124,20 @@ export const WITNESS_LOUD_PROMOTE = true;
 // DEAD_RESTRIKE_PRUNE (2026-12-08, Antigravity): after POST_EAR_LEVELS measures the true level of restrikeAfter
 // additions (sieve == null && pyin == null && !earAdded), drops any that measure <= -10 dB with falling energy (bj <= 0).
 export const DEAD_RESTRIKE_PRUNE = true;
+// TREM_STROKE_PROMOTE (2026-12-08, Antigravity): promotes confirmed non-twin 'g' strokes (>=41, lv >= -8 dB) sitting inside
+// a detected tremolo span of the same pitch (exact witness match, or octave-witness match with rise >= 1.5 dB) so Compare
+// does not drop boundary/interior tremolo strokes and leave 300-480 ms pauses before or inside tremolos.
+export const TREM_STROKE_PROMOTE = true;
+// EAR_PASS_LISTEN (2026-12-08, Antigravity): kept false — pre-Ear r.levels contain stale comb levels before
+// POST_EAR_LEVELS runs (turning true dropped upload 196->194); post-Ear EAR_REFINE uses clean POST_EAR_LEVELS instead.
+export const EAR_PASS_LISTEN = false;
+// EAR_REFINE (2026-12-08, Antigravity): fast post-Ear Ear-verified refinement pass using real POST_EAR_LEVELS gains,
+// finger-lift, rawMidi, and Compare notes + bass twins:
+// (1) promotes remaining non-twin 'g' notes when adding them raises The Ear's 2 s Compare rating by > 1.8 points;
+// (2) rescues witness-disagreeing low-level main notes when both melody (+4.0) and overall rating (+1.5) rise,
+//     and prunes false earAdded notes whose removal raises the 2 s rating by > 4.0 points.
+export const EAR_REFINE = true;
+const REFINE_RENAME_MARGIN = 1.5, REFINE_MELODY_MARGIN = 4.0, REFINE_REMOVE_MARGIN = 4.0, REFINE_PROMOTE_MARGIN = 1.8;
 const lift = (r) => (EAR_MAC ? 0 : r.offset || 0);
 function attackAt(x) {   // samples.py attack(): the render's first attack, in samples
   if (!EAR_MAC) return Math.round(0.1 * SR);
@@ -319,9 +333,15 @@ export async function earRemove(r, y, NOTES, render, onStep = () => {}) {
 // each change judged against the notes as they stand, made only if The Ear's 2 s around it rise (E4). Changes r.notes
 // (and r.levels) in place; marks each suggestion `made` and its two ratings; returns the changes made.
 export async function earPass(r, y, NOTES, render, onStep = () => {}) {
-  setEarRender(true); let made; try { made = await earPass0(r, y, NOTES, render, onStep); } finally { setEarRender(false); }
+  setEarRender(true); let made; try { made = await earPass0(r, y, NOTES, render, (f) => onStep(EAR_REFINE ? f * 0.65 : f)); } finally { setEarRender(false); }
   applyMelAfter(r, NOTES); applyRestrikeAfter(r, NOTES);
   if (GHOST_PRUNE && y && y.length) pruneAfterEar(r, y, NOTES, made);
+  if (EAR_REFINE && y && y.length) {
+    setEarRender(true);
+    try { await earRefine0(r, y, NOTES, render, made, (f) => onStep(0.65 + f * 0.35)); }
+    finally { setEarRender(false); }
+  }
+  onStep(1);
   return made;
 }
 function earBroadbandDb(y, t, a = 0.005, b = 0.060) {
@@ -640,8 +660,197 @@ function pruneAfterEar(r, y, NOTES, made) {
         if (!samePcNear && lv >= -1.5 && bj >= 6 && rs >= 9) { promoteIdx(i); continue; }
       }
     }
+    if (TREM_STROKE_PROMOTE && lv >= -8 && m <= p95 + 2 && Array.isArray(r.tremolo) && r.tremolo.length) {
+      const inTrem = r.tremolo.some((sp) => n[0] >= sp.t0 - 0.03 && n[0] <= sp.t1 + 0.03 && Math.abs(m - sp.midi) < 0.3);
+      if (inTrem) {
+        const exactW = sameKey(w.sieve, n[1]) || sameKey(w.pyin, n[1]);
+        const octW = (octKey(w.sieve, n[1]) || octKey(w.pyin, n[1])) && rs >= 1.5;
+        if (exactW || octW) { promoteIdx(i); continue; }
+      }
+    }
   }
   r.ghostPruned = pruned; r.valleyPruned = valleyPruned; r.earOctPromoted = promoted; r.gRenamed = gRenamed; r.restrikeOctFixed = restrikeOctFixed;
+}
+
+async function earRefine0(r, y, NOTES, render, made, onStep = () => {}) {
+  if (!r.notes || !r.notes.length) return;
+  const st = r.start || 0, off = r.offset || 0;
+  if (!Array.isArray(r.levels) || r.levels.length !== r.notes.length) return;
+  const W = Array.isArray(r.witnesses) ? r.witnesses : [];
+  const isG = (n) => n && n.length > 3 && n[3] === 'g';
+  const pcOf = (m) => ((Math.round(m) % 12) + 12) % 12;
+  const sameKey = (a, b) => !!(a && b && NOTES[a] && NOTES[b] && Math.abs(NOTES[a].midi - NOTES[b].midi) <= 0.3);
+  const medOf = (arr) => { const a = arr.slice().sort((u, v) => u - v); return a.length ? a[a.length >> 1] : 0; };
+  // Compute recording level baselines once (matching POST_EAR_LEVELS) for candidate loudness estimation
+  const ms0 = r.notes.map((n) => earLevelMeasure(y, st + n[0], 440 * 2 ** (((NOTES[n[1]] ? NOTES[n[1]].midi : 60) + off - 69) / 12)));
+  const mC30 = medOf(ms0.map((x) => x.c30)), mC45 = medOf(ms0.map((x) => x.c45));
+  const mainBB0 = ms0.filter((_, i) => !isG(r.notes[i])).map((x) => x.bb);
+  const mBB = medOf(mainBB0.length ? mainBB0 : ms0.map((x) => x.bb));
+  const estLevel = (tSong, key, isAdded = false) => {
+    const m = NOTES[key] ? NOTES[key].midi : 60;
+    const x = earLevelMeasure(y, st + tSong, 440 * 2 ** ((m + off - 69) / 12));
+    const c30 = x.c30 - mC30, c45 = x.c45 - mC45, bb = x.bb - mBB;
+    let v = isAdded ? Math.min(c30, bb + 2) : (c30 < bb - 5 ? Math.max(c30, c45, bb - 2) : c30);
+    if (isAdded && v < bb - 5) v = Math.max(v, Math.min(c45, bb));
+    return Math.round(10 * Math.max(-12, Math.min(8, v))) / 10;
+  };
+  const neighMains = (idx) => {
+    let pm = null, nm = null, pk = null, nk = null;
+    for (let k = idx - 1; k >= 0; k--) { const x = r.notes[k]; if (!isG(x) && NOTES[x[1]]) { pm = NOTES[x[1]].midi; pk = x[1]; break; } }
+    for (let k = idx + 1; k < r.notes.length; k++) { const x = r.notes[k]; if (!isG(x) && NOTES[x[1]]) { nm = NOTES[x[1]].midi; nk = x[1]; break; } }
+    return [pm, nm, pk, nk];
+  };
+  const bestOctaveKey = (key, pm, nm, maxMidi) => {
+    if (!NOTES[key]) return null;
+    const m0 = NOTES[key].midi, cands = [key];
+    for (const [k, v] of Object.entries(NOTES)) {
+      if (v.midi >= 41 && v.midi <= maxMidi && Math.abs(Math.abs(v.midi - m0) - 12) <= 0.3) cands.push(k);
+    }
+    let best = null, bc = Infinity;
+    for (const k of cands) {
+      const mk = NOTES[k].midi; if (mk < 41) continue;
+      const c = (pm != null ? Math.abs(mk - pm) : 0) + (nm != null ? Math.abs(mk - nm) : 0);
+      if (c < bc) { bc = c; best = k; }
+    }
+    return best;
+  };
+  const isBassTwinIdx = (idx) => {
+    const n = r.notes[idx];
+    if (!isG(n) || !NOTES[n[1]]) return false;
+    const m = NOTES[n[1]].midi;
+    if (!(m >= 41 && m < 50)) return false;
+    return r.notes.some((x, j) => j !== idx && !isG(x) && NOTES[x[1]] && Math.abs(x[0] - n[0]) <= 0.005 && Math.abs(NOTES[x[1]].midi - m - 12) <= 0.3);
+  };
+  // Build Compare playable rows (main notes + genuine 0 ms LOW_ON bass twins) with real measured gains
+  const buildPlayRows = (overrides = {}) => {
+    const raw = [];
+    for (let i = 0; i < r.notes.length; i++) {
+      if (overrides.removeIdx === i) continue;
+      const n = r.notes[i];
+      const include = !isG(n) || isBassTwinIdx(i) || overrides.promoteIdx === i;
+      if (!include) continue;
+      const key = overrides.renameIdx === i ? overrides.renameKey : n[1];
+      if (!NOTES[key]) continue;
+      const lv = overrides.renameIdx === i && overrides.renameLv != null ? overrides.renameLv : (r.levels[i] ?? 0);
+      raw.push({ t: st + n[0], key, lv, grace: isG(n) && overrides.promoteIdx !== i });
+    }
+    if (overrides.addObj) raw.push(overrides.addObj);
+    raw.sort((a, b) => a.t - b.t);
+    const gs = raw.map((q) => 0.9 * 10 ** (Math.max(-12, Math.min(8, q.lv)) / 20));
+    const sc = 0.9 / Math.sqrt(gs.reduce((u, x) => u + x * x, 0) / (gs.length || 1));
+    return raw.map((q, i) => ({
+      t: q.t, dur: Math.max(0.05, (i + 1 < raw.length ? raw[i + 1].t : q.t + 0.5) - q.t),
+      midi: NOTES[q.key].midi + off, rawMidi: NOTES[q.key].midi, string: NOTES[q.key].string,
+      finger: NOTES[q.key].finger, gain: gs[i] * sc, ...(q.grace ? { grace: true } : {}),
+    }));
+  };
+  const lowOf = (T) => Math.max(0, T - 1), lenOf = (T) => Math.round((T + 1 - lowOf(T)) * SR);
+  const scoreWin = async (objs, T) => {
+    const lo = lowOf(T), L = lenOf(T);
+    const sel = objs.filter((q) => q.t >= lo - 2.5 && q.t <= T + 1.2);
+    const c = new Float32Array(L);
+    if (sel.length) {
+      const buf = await render(sel), x = buf.getChannelData(0), offS = Math.round((lo - sel[0].t) * SR) + attackAt(x);
+      for (let i = 0; i < L; i++) { const j = offS + i; if (j >= 0 && j < x.length) c[i] = x[j]; }
+    }
+    const o = new Float32Array(L), i0 = Math.round(lo * SR);
+    for (let i = 0; i < L; i++) { const j = i0 + i; if (j >= 0 && j < y.length) o[i] = y[j]; }
+    return rate(o, c, 1.0, 0);
+  };
+  const mainMidis = r.notes.filter((x) => !isG(x) && NOTES[x[1]]).map((x) => NOTES[x[1]].midi).sort((a, b) => a - b);
+  const p95 = mainMidis.length ? mainMidis[Math.min(mainMidis.length - 1, Math.floor(0.95 * mainMidis.length))] : 65;
+
+  // Gather tasks across R1 (witness-disagreeing weak main notes + weak earAdded notes) and R2 ('g' promotions)
+  const r1Idxs = [];
+  for (let i = 0; i < r.notes.length; i++) {
+    const n = r.notes[i]; if (isG(n) || !NOTES[n[1]]) continue;
+    const w = i < W.length && W[i] ? W[i] : {}, lv = r.levels[i] ?? 0, m = NOTES[n[1]].midi;
+    const svM = w.sieve && NOTES[w.sieve] ? NOTES[w.sieve].midi : null;
+    const pyM = w.pyin && NOTES[w.pyin] ? NOTES[w.pyin].midi : null;
+    const svOk = svM != null && pcOf(svM) === pcOf(m), pyOk = pyM != null && pcOf(pyM) === pcOf(m);
+    const svDis = svM != null && svM >= 41 && !svOk, pyDis = pyM != null && pyM >= 41 && !pyOk;
+    const weakEarAdd = !!w.earAdded && lv <= -3.0;
+    const bothDis = !svOk && !pyOk && (svDis || pyDis) && lv <= 1.0;
+    const weakDis = (svDis || pyDis) && lv <= -2.5 && (w.rise ?? 0) <= 6;
+    if (weakEarAdd || bothDis || weakDis) r1Idxs.push(i);
+  }
+  const r2Idxs = [];
+  for (let i = 0; i < r.notes.length; i++) {
+    const n = r.notes[i]; if (!isG(n) || !NOTES[n[1]]) continue;
+    const m = NOTES[n[1]].midi; if (m < 41 || m > p95 + 2) continue;
+    if (r.notes.some((x, j) => j !== i && Math.abs(x[0] - n[0]) <= 0.010)) continue;
+    const lv = r.levels[i] ?? 0; if (lv < -6.5) continue;
+    if (r.notes.some((x, j) => j !== i && !isG(x) && NOTES[x[1]] && pcOf(NOTES[x[1]].midi) === pcOf(m) && Math.abs(x[0] - n[0]) <= 0.055)) continue;
+    const w = i < W.length && W[i] ? W[i] : {};
+    if ((w.rise ?? 0) > 50 || earBroadbandJump(y, st + n[0]) > 40) continue;
+    if (w.rise != null && w.rise < -4.5) continue;
+    r2Idxs.push(i);
+  }
+
+  const totalSteps = Math.max(1, r1Idxs.length + r2Idxs.length);
+  let doneSteps = 0, refRenames = 0, refRemoves = 0, refPromotes = 0;
+  const followHint = new Map();
+
+  // Pass R1: Ear-verified pure-melody pitch rescue on witness-disagreeing main notes + false earAdded prune
+  for (const i of r1Idxs) {
+    onStep(doneSteps++ / totalSteps);
+    if (i >= r.notes.length) continue;
+    const n = r.notes[i]; if (isG(n) || !NOTES[n[1]]) continue;
+    const w = i < W.length && W[i] ? W[i] : {}, lv = r.levels[i] ?? 0;
+    const [pm, nm] = neighMains(i);
+    const candSet = new Set();
+    const addCand = (k) => { if (k && NOTES[k] && NOTES[k].midi >= 41 && !sameKey(k, n[1])) candSet.add(k); };
+    if (w.sieve && NOTES[w.sieve] && NOTES[w.sieve].midi >= 41) addCand(bestOctaveKey(w.sieve, pm, nm, p95 + 2));
+    if (w.pyin && NOTES[w.pyin] && NOTES[w.pyin].midi >= 41) addCand(bestOctaveKey(w.pyin, pm, nm, p95 + 2));
+    if (followHint.has(i)) addCand(followHint.get(i));
+    const cands = [...candSet];
+    const tryRemove = !!w.earAdded && lv <= -3.0;
+    if (!cands.length && !tryRemove) continue;
+    const T = st + n[0];
+    const base = await scoreWin(buildPlayRows(), T);
+    let bestR = base.rating, bestKey = null, doRemove = false;
+    for (const ck of cands) {
+      const v = await scoreWin(buildPlayRows({ renameIdx: i, renameKey: ck }), T);
+      if (v.melody > base.melody + REFINE_MELODY_MARGIN && v.rating > bestR) { bestR = v.rating; bestKey = ck; doRemove = false; }
+    }
+    if (tryRemove) {
+      const v = await scoreWin(buildPlayRows({ removeIdx: i }), T);
+      if (v.rating > base.rating + REFINE_REMOVE_MARGIN && v.rating > bestR) { bestR = v.rating; bestKey = null; doRemove = true; }
+    }
+    if (doRemove && r.notes.length > 1) {
+      r.notes[i] = [n[0], n[1], n[2], 'g'];
+      refRemoves++;
+    } else if (bestKey && bestR > base.rating + REFINE_RENAME_MARGIN) {
+      const oldKey = n[1];
+      r.notes[i][1] = bestKey;
+      r.levels[i] = estLevel(n[0], bestKey, w.sieve == null && w.pyin == null);
+      refRenames++;
+      if (made) made.push({ kind: 'RENAME', source: 'EAR_REFINE', t: n[0], from: oldKey, to: bestKey, before: Math.round(base.rating * 10) / 10, after: Math.round(bestR * 10) / 10, made: true });
+      if (i + 1 < r.notes.length && !isG(r.notes[i + 1]) && r.notes[i + 1][1] === oldKey && r.notes[i + 1][0] - n[0] <= 0.25) {
+        const wNxt = i + 1 < W.length && W[i + 1] ? W[i + 1] : {};
+        if (wNxt.sieve == null && wNxt.pyin == null) {
+          followHint.set(i + 1, bestKey);
+          if (!r1Idxs.includes(i + 1)) r1Idxs.push(i + 1);
+        }
+      }
+    }
+  }
+
+  // Pass R2: Ear-verified promotion of remaining non-twin 'g' notes
+  for (const i of r2Idxs) {
+    onStep(doneSteps++ / totalSteps);
+    if (i >= r.notes.length || !isG(r.notes[i])) continue;
+    const n = r.notes[i], T = st + n[0];
+    const withoutRes = await scoreWin(buildPlayRows(), T);
+    const withRes = await scoreWin(buildPlayRows({ promoteIdx: i }), T);
+    if (withRes.rating > withoutRes.rating + REFINE_PROMOTE_MARGIN) {
+      let p = i - 1; while (p >= 0 && isG(r.notes[p])) p--;
+      r.notes[i] = p >= 0 && r.notes[p][1] === n[1] ? [n[0], n[1], n[2], 'r'] : [n[0], n[1], n[2]];
+      refPromotes++;
+    }
+  }
+  r.earRefine = { renames: refRenames, demotes: refRemoves, promotes: refPromotes, adds: 0 };
+  onStep(1);
 }
 // MEL_AFTER (js/upload-analyze.js): the melody judge's renames, made after The Ear on notes it left with the same name
 // (also called by js/my-songs.js when The Ear Pass does not run or fails; a rename is made once)
@@ -672,7 +881,21 @@ export function applyMelAfter(r, NOTES) {
 async function earPass0(r, y, NOTES, render, onStep) {
   const C = (r.suggestions || []).slice().sort((a, b) => a.t - b.t);
   if (!C.length) return [];
-  const objs = (list) => list.map((q, i) => ({ t: q.t, dur: Math.max(0.05, (i + 1 < list.length ? list[i + 1].t : q.t + 0.5) - q.t), midi: NOTES[q.key].midi + lift(r), string: NOTES[q.key].string, gain: 0.9 }));
+  const useL = EAR_PASS_LISTEN && Array.isArray(r.levels) && r.levels.length === r.notes.length;
+  const up = useL ? r.offset || 0 : lift(r), rOff = useL ? 0 : r.offset;
+  const objs = (list) => {
+    let sc = 1;
+    if (useL && list.length) {
+      const gs = list.map((q) => 0.9 * 10 ** (Math.max(-12, Math.min(8, q.lv ?? 0)) / 20));
+      sc = 0.9 / Math.sqrt(gs.reduce((u, x) => u + x * x, 0) / gs.length);
+      return list.map((q, i) => ({
+        t: q.t, dur: Math.max(0.05, (i + 1 < list.length ? list[i + 1].t : q.t + 0.5) - q.t),
+        midi: NOTES[q.key].midi + up, rawMidi: NOTES[q.key].midi, string: NOTES[q.key].string,
+        finger: NOTES[q.key].finger, gain: gs[i] * sc, ...(q.grace ? { grace: true } : {}),
+      }));
+    }
+    return list.map((q, i) => ({ t: q.t, dur: Math.max(0.05, (i + 1 < list.length ? list[i + 1].t : q.t + 0.5) - q.t), midi: NOTES[q.key].midi + up, string: NOTES[q.key].string, gain: 0.9 }));
+  };
   // the window: T - 1 .. T + 1 s, cut at the recording's start as the Mac's (EAR_MAC; before, a change in its first second
   // was rated on a window padded with silence: Player 2 at 0.17 s)
   const lowOf = (T) => (EAR_MAC ? Math.max(0, T - 1) : T - 1), lenOf = (T) => Math.round((T + 1 - lowOf(T)) * SR);
@@ -686,12 +909,13 @@ async function earPass0(r, y, NOTES, render, onStep) {
   const made = [];
   for (let i = 0; i < C.length; i++) {
     onStep(i / C.length);
-    const c = C[i], T = r.start + c.t, rows = r.notes.map((n) => ({ t: r.start + n[0], key: n[1] }));
+    const c = C[i], T = r.start + c.t;
+    const rows = r.notes.map((n, idx) => ({ t: r.start + n[0], key: n[1], lv: r.levels && r.levels[idx] != null ? r.levels[idx] : 0, grace: n[3] === 'g' }));
     const at = (key) => r.notes.findIndex((n) => Math.abs(r.start + n[0] - T) < 0.002 && n[1] === key);
     let after = null, k = -1;
     if (EAR_DOUBLE && c.kind === 'ADD' && r.notes.some((n) => n[3] !== 'g' && n[1] === c.note[1] && Math.abs(n[0] - c.t) <= 0.07)) { c.judge = 'double'; continue; }   // a note already written there
-    if (c.kind === 'ADD' && NOTES[c.note[1]]) after = [...rows, { t: T, key: c.note[1] }].sort((a, b) => a.t - b.t);
-    else if (c.kind === 'RENAME' && NOTES[c.to] && (k = at(c.from)) >= 0) after = rows.map((q, n) => (n === k ? { t: q.t, key: c.to } : q));
+    if (c.kind === 'ADD' && NOTES[c.note[1]]) after = [...rows, { t: T, key: c.note[1], lv: c.level ?? 0, grace: c.note[3] === 'g' }].sort((a, b) => a.t - b.t);
+    else if (c.kind === 'RENAME' && NOTES[c.to] && (k = at(c.from)) >= 0) after = rows.map((q, n) => (n === k ? { ...q, key: c.to } : q));
     else if (c.kind === 'REMOVE' && (k = at(c.key)) >= 0) after = rows.filter((_, n) => n !== k);
     if (!after) continue;
     if (OCT_JUDGE && c.kind === 'RENAME' && Math.abs(Math.abs(NOTES[c.to].midi - NOTES[c.from].midi) - 12) < 0.3) {
@@ -704,7 +928,7 @@ async function earPass0(r, y, NOTES, render, onStep) {
     }
     const i0 = Math.round(lowOf(T) * SR), o = new Float32Array(lenOf(T));
     for (let q = 0; q < o.length; q++) { const j = i0 + q; if (j >= 0 && j < y.length) o[q] = y[j]; }
-    const a = rate(o, await windowOf(rows, T), 1.0, r.offset).rating, b = rate(o, await windowOf(after, T), 1.0, r.offset).rating;
+    const a = rate(o, await windowOf(rows, T), 1.0, rOff).rating, b = rate(o, await windowOf(after, T), 1.0, rOff).rating;
     c.before = Math.round(a * 10) / 10; c.after = Math.round(b * 10) / 10;
     if (!(b > a + EAR_MARGIN)) continue;
     if (c.kind === 'ADD') { let p = r.notes.findIndex((n) => n[0] > c.t); if (p < 0) p = r.notes.length; r.notes.splice(p, 0, c.note); if (r.levels) r.levels.splice(p, 0, c.level); if (EAR_WITNESS_SYNC && Array.isArray(r.witnesses)) r.witnesses.splice(Math.min(p, r.witnesses.length), 0, { sieve: null, pyin: null, rise: null, earAdded: true }); }
@@ -738,10 +962,10 @@ async function earTrem0(r, y, NOTES, render, onStep) {
     gainOf = (i) => g[i] * k;
   }
   rows.forEach((q, i) => { q.gain = gainOf(i); });
-  const objs = (list) => list.map((q, i) => ({ t: q.t, dur: Math.max(0.05, (i + 1 < list.length ? list[i + 1].t : q.t + 0.5) - q.t), midi: NOTES[q.key].midi + up, string: NOTES[q.key].string, gain: EAR_LISTEN ? q.gain : 0.9, ...(EAR_LISTEN && q.grace ? { grace: true } : {}), ...(EAR_LISTEN ? { finger: NOTES[q.key].finger } : {}) }));
+  const objs = (list) => list.map((q, i) => ({ t: q.t, dur: Math.max(0.05, (i + 1 < list.length ? list[i + 1].t : q.t + 0.5) - q.t), midi: NOTES[q.key].midi + up, rawMidi: NOTES[q.key].midi, string: NOTES[q.key].string, gain: EAR_LISTEN ? q.gain : 0.9, ...(EAR_LISTEN && q.grace ? { grace: true } : {}), ...(EAR_LISTEN ? { finger: NOTES[q.key].finger } : {}) }));
   const abs = (sp, way) => ({ ...sp, way, t0: sp.t0 + r.start, t1: sp.t1 + r.start, midi: sp.midi + up,
     start: sp.start != null ? sp.start + r.start : undefined, times: sp.times ? sp.times.map((t) => t + r.start) : undefined,
-    midis: sp.midis ? sp.midis.map((m) => m + up) : undefined });
+    midis: sp.midis ? sp.midis.map((m) => m + up) : undefined, rawMidis: sp.midis ? sp.midis.slice() : undefined });
   // TREM_OWN (2026-12-03, the owner's recipe; js/plucks.js mode 'own'): each stroke at its own time, tremolo style, at the
   // recording's loudness: the DEFAULT way of every span, in place of "as written"; the 8 other ways (and 'own' at one
   // strength) replace it only when The Ear rates them higher. Every way's rating is kept on the span (sp.ratings).
@@ -817,4 +1041,4 @@ async function earTrem0(r, y, NOTES, render, onStep) {
   return changed;
 }
 // The Ear's switches, for the upload's log (js/my-songs.js)
-export const SWITCHES = { EAR_WHOLE, EAR_MAC, EAR_MARGIN, TREM_OWN, TREM_STRICT, OCT_JUDGE, EAR_DOUBLE, EAR_WITNESS_SYNC, GHOST_PRUNE, MEL_G_RENAME, W2_WIDE_RENAME, BOTH_AGREE_PROMOTE, RESTRIKE_OCT_FIT, OCT_SPLIT_PROMOTE, SIEVE_HI_PROMOTE, LIFTED_CONFIRMED_PROMOTE, PYIN_HI_PROMOTE, POST_EAR_LEVELS, VALLEY_RESTRIKE_PRUNE, SUBHARM_RESCUE, W2_OCT_RENAME, SUBHARM_PYIN_PROMOTE, GAP_STROKE_PROMOTE, RING_REPEAT_PROMOTE, OCT_SPLIT_LOUD, WITNESS_LOUD_PROMOTE, DEAD_RESTRIKE_PRUNE, TREM_PERSPAN, EAR_LISTEN };
+export const SWITCHES = { EAR_WHOLE, EAR_MAC, EAR_MARGIN, TREM_OWN, TREM_STRICT, OCT_JUDGE, EAR_DOUBLE, EAR_WITNESS_SYNC, GHOST_PRUNE, MEL_G_RENAME, W2_WIDE_RENAME, BOTH_AGREE_PROMOTE, RESTRIKE_OCT_FIT, OCT_SPLIT_PROMOTE, SIEVE_HI_PROMOTE, LIFTED_CONFIRMED_PROMOTE, PYIN_HI_PROMOTE, POST_EAR_LEVELS, VALLEY_RESTRIKE_PRUNE, SUBHARM_RESCUE, W2_OCT_RENAME, SUBHARM_PYIN_PROMOTE, GAP_STROKE_PROMOTE, RING_REPEAT_PROMOTE, OCT_SPLIT_LOUD, WITNESS_LOUD_PROMOTE, DEAD_RESTRIKE_PRUNE, TREM_STROKE_PROMOTE, EAR_PASS_LISTEN, EAR_REFINE, TREM_PERSPAN, EAR_LISTEN };
