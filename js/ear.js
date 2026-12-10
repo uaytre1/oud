@@ -350,8 +350,92 @@ export async function earPass(r, y, NOTES, render, onStep = () => {}) {
     try { await earRefine0(r, y, NOTES, render, made, (f) => onStep(0.65 + f * 0.35)); }
     finally { setEarRender(false); }
   }
+  mergeDoubles(r, NOTES);
   onStep(1);
   return made;
+}
+// DOUBLE_MERGE (2026-12-10, second builder; the owner's upload of انتحل شخصيتك: one stroke written as two notes): a main
+// note with the same key as the main note before it, under DOUBLE_MS after it and outside every tremolo span, is the same
+// stroke read twice (its attack split): dropped. No hand re-picks one string that fast outside a tremolo (16 a second);
+// measured: that video's doubles 52-58 ms apart, every real re-pick on the p1 / upload charts 69 ms or more.
+export const DOUBLE_MERGE = true, DOUBLE_MS = 60, PRE_TOUCH = true, SYMPATHY_GUARD = true, LOW_HUM = true, EDGE_OVERTONE = true;
+export function mergeDoubles(r, NOTES = null) {
+  if (!DOUBLE_MERGE || !r || !Array.isArray(r.notes)) return 0;
+  const spans = Array.isArray(r.tremolo) ? r.tremolo : [];
+  // the LOUDER of the two is the stroke (the split is a quiet touch, then the attack): the quieter one goes
+  const lv = (i) => (Array.isArray(r.levels) && r.levels[i] != null ? r.levels[i] : 0);
+  const drop = (i) => { r.notes.splice(i, 1); if (Array.isArray(r.levels) && r.levels.length > i) r.levels.splice(i, 1); if (Array.isArray(r.witnesses) && r.witnesses.length > i) r.witnesses.splice(i, 1); };
+  let li = -1, n = 0;
+  for (let i = 0; i < r.notes.length; i++) {
+    const x = r.notes[i];
+    if (x[3] === 'g') continue;
+    const last = li >= 0 ? r.notes[li] : null;
+    if (last && x[1] === last[1] && x[0] - last[0] < DOUBLE_MS / 1000 && !spans.some((sp) => x[0] >= sp.t0 - 0.03 && x[0] <= sp.t1 + 0.03)) {
+      n++;
+      if (lv(i) > lv(li)) { drop(li); i--; li = i; } else { drop(i); i--; }
+      continue;
+    }
+    li = i;
+  }
+  r.doublesMerged = n;
+  // PRE_TOUCH (same day): a main note under 70 ms before a DIFFERENT main note 10 dB or more louder is the pick touching a
+  // string on its way to the stroke (the video: 3 such, each 12-16 dB under the stroke). Measured: 0 such on the p1 / p2 /
+  // upload charts and the bw, arabic, nahawand clips.
+  if (PRE_TOUCH) {
+    let t = 0;
+    for (let i = 0; i < r.notes.length; i++) {
+      if (r.notes[i][3] === 'g') continue;
+      let j = i + 1; while (j < r.notes.length && r.notes[j][3] === 'g') j++;
+      if (j >= r.notes.length) break;
+      const a = r.notes[i], b = r.notes[j];
+      if (b[1] !== a[1] && b[0] - a[0] < 0.07 && lv(j) - lv(i) >= 10) { drop(i); i--; t++; }
+    }
+    r.preTouches = t; n += t;
+  }
+  // SYMPATHY_GUARD (same day): only an OPEN string rings in sympathy, so a re-strike add (r.restrikeAfter) on an open string
+  // whose pitch class sounded nowhere in the 3 s before is that ringing, not a stroke (the video: the open دو string at
+  // 26.70 s, a note the song never plays). Measured: no other re-strike add on any chart or clip is of this kind.
+  if (SYMPATHY_GUARD && NOTES && Array.isArray(r.restrikeAfter)) {
+    let y = 0;
+    const pc = (k) => (NOTES[k] ? ((NOTES[k].midi % 12) + 12) % 12 : null);
+    for (const x of r.restrikeAfter) {
+      if (!x.made || !NOTES[x.key] || NOTES[x.key].finger !== 0) continue;
+      const i = r.notes.findIndex((q) => Math.abs(q[0] - x.t) < 0.002 && q[1] === x.key);
+      if (i < 0) continue;
+      const before = r.notes.slice(0, i).some((q) => x.t - q[0] <= 3 && pc(q[1]) != null && Math.abs(pc(q[1]) - pc(x.key)) < 0.3);
+      if (!before) { drop(i); y++; }
+    }
+    r.sympathyDropped = y; n += y;
+  }
+  // LOW_HUM (same day): a main note under فا low (midi 41) with no attack (rise under 3 dB) that lies 5 or more half steps
+  // under every other main note within 3 s is a hum or the tail of a sound the recording started in (the video's first
+  // "note", a low دو at 0.19 s); measured: no such note on any other chart or clip.
+  if (LOW_HUM && NOTES && Array.isArray(r.witnesses)) {
+    let h = 0;
+    for (let i = 0; i < r.notes.length; i++) {
+      const x = r.notes[i], w = r.witnesses[i];
+      if (x[3] === 'g' || !NOTES[x[1]] || NOTES[x[1]].midi >= 41 || !w || w.rise == null || w.rise >= 3) continue;
+      const near = r.notes.filter((q, k) => k !== i && q[3] !== 'g' && NOTES[q[1]] && Math.abs(q[0] - x[0]) <= 3).map((q) => NOTES[q[1]].midi);
+      if (near.length && Math.min(...near) - NOTES[x[1]].midi >= 5) { drop(i); i--; h++; }
+    }
+    r.lowHums = h; n += h;
+  }
+  // EDGE_OVERTONE (same day): the first or last note has a neighbour on one side only, so the melody checks that need both
+  // (OCT_MELODY_FIT) pass it by. When it lies 12 or more half steps from that neighbour and the pitch 12, 19 or 24 under it
+  // lies within 3 of the neighbour, it is that lower note's overtone (the video's last note: reH for a low صول, the low
+  // strings cut by the phone's microphone). Measured: no other first or last note on any chart or clip is of this kind.
+  if (EDGE_OVERTONE && NOTES) {
+    const mains = r.notes.map((q, i) => i).filter((i) => r.notes[i][3] !== 'g' && NOTES[r.notes[i][1]]);
+    for (const [e, nb] of mains.length >= 2 ? [[mains[0], mains[1]], [mains[mains.length - 1], mains[mains.length - 2]]] : []) {
+      const m = NOTES[r.notes[e][1]].midi, mb = NOTES[r.notes[nb][1]].midi;
+      if (m - mb < 12) continue;
+      const d = [12, 19, 24].find((x) => Math.abs(m - x - mb) <= 3); if (!d) continue;
+      const used = new Set(r.notes.map((q) => q[1])), keys = Object.keys(NOTES).filter((k) => Math.abs(NOTES[k].midi - (m - d)) < 0.3);
+      const k = keys.find((x) => used.has(x)) || keys[0];
+      if (k) { r.notes[e] = [r.notes[e][0], k, ...r.notes[e].slice(2)]; r.edgeOvertones = (r.edgeOvertones || 0) + 1; n++; }
+    }
+  }
+  return n;
 }
 function earBroadbandDb(y, t, a = 0.005, b = 0.060) {
   const i0 = Math.max(0, Math.round((t + a) * SR)), i1 = Math.min(y.length, Math.round((t + b) * SR)), L = i1 - i0;
@@ -1150,4 +1234,4 @@ async function earTrem0(r, y, NOTES, render, onStep) {
   return changed;
 }
 // The Ear's switches, for the upload's log (js/my-songs.js)
-export const SWITCHES = { EAR_WHOLE, EAR_MAC, EAR_MARGIN, TREM_OWN, TREM_STRICT, OCT_JUDGE, EAR_DOUBLE, EAR_WITNESS_SYNC, GHOST_PRUNE, MEL_G_RENAME, W2_WIDE_RENAME, BOTH_AGREE_PROMOTE, RESTRIKE_OCT_FIT, OCT_SPLIT_PROMOTE, SIEVE_HI_PROMOTE, LIFTED_CONFIRMED_PROMOTE, PYIN_HI_PROMOTE, POST_EAR_LEVELS, VALLEY_RESTRIKE_PRUNE, SUBHARM_RESCUE, W2_OCT_RENAME, SUBHARM_PYIN_PROMOTE, GAP_STROKE_PROMOTE, RING_REPEAT_PROMOTE, OCT_SPLIT_LOUD, WITNESS_LOUD_PROMOTE, DEAD_RESTRIKE_PRUNE, TREM_STROKE_PROMOTE, OCT_MELODY_FIT, EAR_PASS_LISTEN, EAR_REFINE, TREM_PERSPAN, EAR_LISTEN };
+export const SWITCHES = { EAR_WHOLE, EAR_MAC, EAR_MARGIN, TREM_OWN, TREM_STRICT, OCT_JUDGE, EAR_DOUBLE, EAR_WITNESS_SYNC, GHOST_PRUNE, MEL_G_RENAME, W2_WIDE_RENAME, BOTH_AGREE_PROMOTE, RESTRIKE_OCT_FIT, OCT_SPLIT_PROMOTE, SIEVE_HI_PROMOTE, LIFTED_CONFIRMED_PROMOTE, PYIN_HI_PROMOTE, POST_EAR_LEVELS, VALLEY_RESTRIKE_PRUNE, SUBHARM_RESCUE, W2_OCT_RENAME, SUBHARM_PYIN_PROMOTE, GAP_STROKE_PROMOTE, RING_REPEAT_PROMOTE, OCT_SPLIT_LOUD, WITNESS_LOUD_PROMOTE, DEAD_RESTRIKE_PRUNE, TREM_STROKE_PROMOTE, OCT_MELODY_FIT, EAR_PASS_LISTEN, EAR_REFINE, TREM_PERSPAN, EAR_LISTEN, DOUBLE_MERGE, PRE_TOUCH, SYMPATHY_GUARD, LOW_HUM, EDGE_OVERTONE };

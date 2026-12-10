@@ -10,7 +10,7 @@ export const NOTES = {
   reHF: { ar: 'ري½♭', name: 'Re half-flat (high)', midi: 61.5, string: 1, finger: 1 },
   reHSL: { ar: 'ري½♯', name: 'Re half-sharp', midi: 50.5, string: 3, finger: 1 },
   reHS: { ar: 'ري½♯', name: 'Re half-sharp (high)', midi: 62.5, string: 1, finger: 2 },
-  si:  { ar: 'سي',  name: 'Si♭', midi: 58,   string: 2, finger: 2 },
+  si:  { ar: 'سي♭', name: 'Si♭', midi: 58,   string: 2, finger: 2 },
   do:  { ar: 'دو',  name: 'Do',  midi: 60,   string: 1, finger: 0 },
   la:  { ar: 'لا',  name: 'La',  midi: 57,   string: 2, finger: 1 },
   sol: { ar: 'صول', name: 'Sol', midi: 55,   string: 2, finger: 0 },

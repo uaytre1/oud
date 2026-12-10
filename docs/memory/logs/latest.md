@@ -7,6 +7,32 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-10 [claude] Build 2026-12-10.1: one stroke written once, and the ends of a recording (DOUBLE_MERGE, PRE_TOUCH, SYMPATHY_GUARD, LOW_HUM, EDGE_OVERTONE)
+- The owner's upload of انتحل شخصيتك (a YouTube lesson; private truth from the video's written notes, 98 notes) came out
+  with 9 added notes. Causes: one stroke read as two picks 40-70 ms apart (a quiet touch, then the attack), a quiet touch
+  of another string just before a stroke, and a "re-strike" added on the open دو string that the song never plays.
+- At the end of the Ear pipeline (js/ear.js mergeDoubles, also on the no-Ear path in js/my-songs.js): two same notes
+  under 60 ms apart outside a tremolo keep only the louder; a note under 70 ms before a different note 10 dB louder is
+  dropped; a re-strike add on an open string whose pitch class did not sound in the 3 s before is dropped.
+- Measured (analyzer readings reused, Ear passes rerun): the video 94 of 98 right (=), added 9 -> 2; p1 199, p2 103,
+  upload 196 right and their added notes unchanged; hiss / wobble guards unchanged; bw, nahawand unchanged; arabic 6
+  doubles merged, closeness 79.2 -> 79.1. Forms that failed are in the second builder's marks (a plain 90 ms window cost
+  p1 5 and upload 6 real notes; keeping the earlier note of a pair hurt the Arabic clip). The dev exam scores the
+  analyzer before The Ear, so it cannot move. Release tests: guided_compare (phone, iPad), offline_update, practice_loop.
+- Also (same build): LOW_HUM drops a main note under فا low with no attack lying 5+ half steps under every note within
+  3 s (the video starts mid-sound: its first "note" was a low دو hum); EDGE_OVERTONE moves a first or last note that is
+  an overtone of the pitch beside its one neighbour (the video's last note reH -> low صول); سي is shown سي♭ (it is Si♭).
+  Each measured: no other chart or clip has a note of these kinds. The video's Ear closeness falls 66 -> 58 with the hum
+  gone (the recording does start with that sound).
+- The video against its sheet (the owner: the recording starts after the first note; 97 notes): live 94 right, added 10;
+  now 95 right, 1 wrong, 1 missed, 2 added, in the app's key (two half steps under the sheet's ري).
+- Tried and taken out (patch in the private proof folder): Nahawand with both 7ths (it took the key of the حب من تحب
+  upload chart away: 196 -> 3 right); OPEN_KEY, the key from the steadiest notes being open strings (right with a finer
+  pitch measure in Python, but the app's own per-pick pitch is too coarse: 7 "steady" notes, a tie, nothing moved).
+- Still open: the key (sound alone cannot tell a 370-440 Hz tuning from a key; the open-string sign needs a finer pitch
+  reader), the maqam name (the sheet names none: its phrases rest on لا 8 times, on ري 5), a لازمة فا heard as صول, one
+  real low note left quiet, one double 73 ms apart.
+
 ## 2026-12-08 [antigravity] Release 2026-12-08.5: clean tremolo entry (`TREM_JOIN`, 25 ms `FINGER_LIFT`) + extended octave fit & witness-confirmed Ear promotion
 - Cleaned up `TREM_JOIN` and `FINGER_LIFT` in `js/plucks.js`: removed `times` midpoint hole-filling (inserted strokes into real pauses, costing -3.1 pts), non-flow 3-point gain smoothing (-1.5 to -2.1 pts), and `keepFirst` `trem:true` (prematurely damped stroke 1, costing -2.4 to -6.0 pts), while keeping power-mean `FLOW_LEVEL`, same-course 35 ms collision guard, centered `o.soft`, and un-offset `rawMidi`; shortened `FINGER_LIFT` `LIFT_T` from 60 ms to 25 ms (10 of 10 benchmark clips equal or higher, mean 68.20 -> 68.25, eliminating pre-note silent dips). Restored `ahib` tremolo 0 from 59.7 (rejected) to 67.4 (accepted as `times+loudness+first`, `earTrem` 4 of 9), completely removing the awkward pause entering the tremolo.
 - Extended `OCT_MELODY_FIT` and `EAR_REFINE` Pass R2 in `js/ear.js`: allows slow-tempo (`<= 2.5 s`) isolated `re -> reH` drops when flanked by high notes (`>= 58`) and `'g'` sieve octave lifts (+3 more right notes on 40 blind `dev` made recordings, 0 regressions on made and takes), and promotes witness-confirmed non-twin `'g'` notes down to `-7.5 dB` when Ear rating rises `>= 1.0` with positive rhythm (`>= 0.5`) or both-agree melody (`>= 1.0`), without rejecting Ear-renamed notes on stale pre-rename `rise`.
