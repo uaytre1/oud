@@ -351,8 +351,59 @@ export async function earPass(r, y, NOTES, render, onStep = () => {}) {
     finally { setEarRender(false); }
   }
   mergeDoubles(r, NOTES);
+  if (RESTRIKE_RESIDUAL && y && y.length) residualRestrikes(r, y, NOTES);
   onStep(1);
   return made;
+}
+// RESTRIKE_RESIDUAL (2026-12-10, second builder; the owner's بسك تيجي حارتنا: a quick فا under a ringing open صول): the
+// analyzer's re-strike finder (r.restrike3At, recording time) hears a fresh attack while a note rings and calls it that
+// ringing note again, so nothing new is written. Here the attack's NEW energy is read on its own: the spectrum 10-60 ms
+// after minus the 5-50 ms before (the ringing part cancels), scored on each note the recording uses (five harmonics).
+// When it names another note with half or more of the score and that note is fretted (a pluck before the finger lands
+// sounds the open string), that note was played: added. Measured: بسك 14.09 s فا (52 -> 53 right); nothing on the p1 /
+// p2 / upload charts or the other clips. Rescuing the Ear's rejected adds the same way added a wrong note: not used.
+export const RESTRIKE_RESIDUAL = true;
+function goertzelMag(y, i0, n, f) {
+  const w = 2 * Math.PI * f / SR, c = 2 * Math.cos(w); let s1 = 0, s2 = 0;
+  for (let i = 0; i < n; i++) { const h = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / (n - 1)), s0 = (y[i0 + i] || 0) * h + c * s1 - s2; s2 = s1; s1 = s0; }
+  return Math.sqrt(Math.max(0, s1 * s1 + s2 * s2 - c * s1 * s2));
+}
+function residualShares(y, t, keys, NOTES, off) {
+  const a0 = Math.round((t + 0.01) * SR), b0 = Math.round((t - 0.05) * SR), n = Math.round(0.045 * SR), out = {};
+  if (b0 < 0 || a0 + n >= y.length) return null;
+  let tot = 0;
+  for (const k of keys) {
+    const f0 = 440 * 2 ** ((NOTES[k].midi - 69 + off) / 12); let v = 0;
+    for (let h = 1; h <= 5; h++) {
+      let best = 0;
+      for (const d of [-0.008, 0, 0.008]) { const f = h * f0 * (1 + d); if (f >= SR / 2) continue; best = Math.max(best, goertzelMag(y, a0, n, f) - goertzelMag(y, b0, n, f)); }
+      v += Math.max(0, best) / h;
+    }
+    out[k] = v; tot += v;
+  }
+  if (tot <= 0) return null;
+  for (const k of keys) out[k] /= tot;
+  return out;
+}
+function residualRestrikes(r, y, NOTES) {
+  if (!Array.isArray(r.restrike3At) || !r.restrike3At.length) return 0;
+  const keys = [...new Set(r.notes.map((q) => q[1]).filter((k) => NOTES[k]))], st = r.start || 0, off = r.offset || 0;
+  let added = 0;
+  for (const x of r.restrike3At) {
+    const t = x[0] - st, k0 = x[1];
+    if (t <= 0 || r.notes.some((q) => Math.abs(q[0] - t) < 0.06)) continue;
+    const sh = residualShares(y, x[0], keys, NOTES, off); if (!sh) continue;
+    const b = Object.keys(sh).sort((p, q) => sh[q] - sh[p])[0];
+    if (b === k0 || sh[b] < 0.45 || NOTES[b].finger === 0) continue;
+    let p = r.notes.findIndex((q) => q[0] > t); if (p < 0) p = r.notes.length;
+    const line = (r.notes[Math.max(0, p - 1)] || [0, '', 1])[2];
+    r.notes.splice(p, 0, [Math.round(t * 1000) / 1000, b, line]);
+    if (Array.isArray(r.levels)) r.levels.splice(p, 0, 0);
+    if (Array.isArray(r.witnesses)) r.witnesses.splice(Math.min(p, r.witnesses.length), 0, { sieve: null, pyin: null, rise: null, residual: +sh[b].toFixed(2) });
+    added++;
+  }
+  r.residualAdded = added;
+  return added;
 }
 // DOUBLE_MERGE (2026-12-10, second builder; the owner's upload of انتحل شخصيتك: one stroke written as two notes): a main
 // note with the same key as the main note before it, under DOUBLE_MS after it and outside every tremolo span, is the same
@@ -1283,4 +1334,4 @@ async function earTrem0(r, y, NOTES, render, onStep) {
   return changed;
 }
 // The Ear's switches, for the upload's log (js/my-songs.js)
-export const SWITCHES = { EAR_WHOLE, EAR_MAC, EAR_MARGIN, TREM_OWN, TREM_STRICT, OCT_JUDGE, EAR_DOUBLE, EAR_WITNESS_SYNC, GHOST_PRUNE, MEL_G_RENAME, W2_WIDE_RENAME, BOTH_AGREE_PROMOTE, RESTRIKE_OCT_FIT, OCT_SPLIT_PROMOTE, SIEVE_HI_PROMOTE, LIFTED_CONFIRMED_PROMOTE, PYIN_HI_PROMOTE, POST_EAR_LEVELS, VALLEY_RESTRIKE_PRUNE, SUBHARM_RESCUE, W2_OCT_RENAME, SUBHARM_PYIN_PROMOTE, GAP_STROKE_PROMOTE, RING_REPEAT_PROMOTE, OCT_SPLIT_LOUD, WITNESS_LOUD_PROMOTE, DEAD_RESTRIKE_PRUNE, TREM_STROKE_PROMOTE, OCT_MELODY_FIT, EAR_PASS_LISTEN, EAR_REFINE, TREM_PERSPAN, EAR_LISTEN, DOUBLE_MERGE, PRE_TOUCH, SYMPATHY_GUARD, LOW_HUM, EDGE_OVERTONE, BASS_CUT_PROMOTE, SPIKE_FOLD };
+export const SWITCHES = { EAR_WHOLE, EAR_MAC, EAR_MARGIN, TREM_OWN, TREM_STRICT, OCT_JUDGE, EAR_DOUBLE, EAR_WITNESS_SYNC, GHOST_PRUNE, MEL_G_RENAME, W2_WIDE_RENAME, BOTH_AGREE_PROMOTE, RESTRIKE_OCT_FIT, OCT_SPLIT_PROMOTE, SIEVE_HI_PROMOTE, LIFTED_CONFIRMED_PROMOTE, PYIN_HI_PROMOTE, POST_EAR_LEVELS, VALLEY_RESTRIKE_PRUNE, SUBHARM_RESCUE, W2_OCT_RENAME, SUBHARM_PYIN_PROMOTE, GAP_STROKE_PROMOTE, RING_REPEAT_PROMOTE, OCT_SPLIT_LOUD, WITNESS_LOUD_PROMOTE, DEAD_RESTRIKE_PRUNE, TREM_STROKE_PROMOTE, OCT_MELODY_FIT, EAR_PASS_LISTEN, EAR_REFINE, TREM_PERSPAN, EAR_LISTEN, DOUBLE_MERGE, PRE_TOUCH, SYMPATHY_GUARD, LOW_HUM, EDGE_OVERTONE, BASS_CUT_PROMOTE, SPIKE_FOLD, RESTRIKE_RESIDUAL };

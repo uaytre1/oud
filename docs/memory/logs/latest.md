@@ -7,6 +7,20 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-10 [claude] Build 2026-12-10.5: a note played under a ringing string, read from its attack (RESTRIKE_RESIDUAL)
+- The owner's بسك تيجي حارتنا (private clip + chart, 59 melody notes): live .4 52 right. Where the analyzer's re-strike
+  finder hears a fresh attack while a note rings, it called it that ringing note again and wrote nothing (a quick فا under
+  an open صول). Now the attack's NEW energy is read alone (10-60 ms after minus 5-50 ms before, five harmonics of each note
+  the recording uses, Goertzel on the 22 kHz audio): when it names a different FRETTED note with half or more of the
+  score, that note is added. بسك 52 -> 53 (14.09 s فا); p1 199, p2 104, upload 196, انتحل 97 of 98, Conan 52 of 53, bw,
+  arabic, nahawand unchanged (it fires nowhere else).
+- Measured first (Python, at all 59 chart onsets): the attack residual agrees with the chart at 54 of 59 and with every
+  real same-note re-pick. Not used: as a renamer of written notes (it turned a right فا into مي), and to rescue the Ear's
+  rejected adds (one wrong ري). Open-string answers are not trusted (a pluck before the finger lands sounds the open
+  string: 17.95 s read as open ري). Left: 10.26 s (the residual is unsure), the two low دو (the residual reads low صول), the
+  second فا at 11.08 s (one held فا in the sound), 16.21 s quiet صول.
+- The owner: the app must never write a note because a chart says so; every rule reads only the sound.
+
 ## 2026-12-10 [claude] Build 2026-12-10.4: a quiet overtone at the end of a recording (TAIL_GHOST)
 - The owner's audit of بسك تيجي حارتنا: a quiet reH ringing out after the last note (20.19 s). TAIL_GHOST drops a quiet
   note after the last main note, 12 / 19 / 24 above it and -9 dB or quieter. It fires on none of the charts or clips we
