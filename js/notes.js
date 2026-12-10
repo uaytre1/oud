@@ -24,7 +24,7 @@ export const NOTES = {
   doL: { ar: 'دو',  name: 'Do (low)', midi: 48, string: 4, finger: 2, low: true },
   laHF: { ar: 'لا', name: 'La half-flat', midi: 56.5, string: 2, finger: 1 },
   miH: { ar: 'مي',  name: 'Mi♭ (high)', midi: 63, string: 1, finger: 2 },
-  siL: { ar: 'سي',  name: 'Si♭ (low)', midi: 46, string: 4, finger: 1, low: true },
+  siL: { ar: 'سي♭', name: 'Si♭ (low)', midi: 46, string: 4, finger: 1, low: true },
   // The 8 maqamat (js/songs/maqamat.js) name every flat and half-flat, since one scale has سي♭ and the next سي½♭.
   // Half-flats sit 20 cents under the exact quarter tone, as measured for مي (players put them a little low).
   // Fingers by the rule above; four half steps = finger 3 (فا# on ري, سي on صول).
