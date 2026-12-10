@@ -32,8 +32,8 @@ import { audioCtx, oudInto } from './audio.js';
 // hard clipping on the phone (2026-11-30). 1.5, with the soft limit below for the few peaks still over.
 const GAIN = 1.5;
 let bank = null, loading = null;
-export const MADE_PLUCKS = false;   // off until the owner hears the A/B (made low فا vs the computer oud)
-const lowest = () => (MADE_PLUCKS && !EAR_RENDER ? bank.minAll : bank.min);
+export const MADE_PLUCKS = true;   // played notes only: a quiet ('g') note keeps the computer oud (its low twins matched it better)
+const lowest = (n) => (MADE_PLUCKS && !EAR_RENDER && !(n && n.grace) ? bank.minAll : bank.min);
 
 // One output stage per audio context: every pluck voice is summed into it, so a loud chord or a ringing pile-up is
 // rounded off softly instead of clipping. Halved, then a curve built for inputs -2..+2 (the WaveShaper reads -1..1):
@@ -354,7 +354,7 @@ function plan(notes, speed, base) {
   for (const n of notes) {
     const t = (n.t - base) / speed, m = n.midi, c = n.string, o = { n, t, stops: [], stroke: 'down' };
     let stroke = 'down';
-    if ((TREM_JOIN && n.rawMidi != null ? n.rawMidi : m) < lowest() - 2) o.synth = true;
+    if ((TREM_JOIN && n.rawMidi != null ? n.rawMidi : m) < lowest(n) - 2) o.synth = true;
     else {
       const pool = nearest(m, c), lp = lastPick.get(c);
       if (c !== 6 && lp && ((TREM_WRIST && n.trem && lp.trem && t - lp.t < 0.22) || (Math.abs(lp.m - m) < 0.3 && (n.trem || t - lp.t < (STD_RING ? ALT_GAP : PAIR_AGAIN))))) stroke = lp.stroke === 'down' ? 'up' : 'down';   // a tremolo always alternates
@@ -420,7 +420,7 @@ function planDry(notes, speed, base) {
   for (const o of out) {
     const m = o.n.midi, lt = last.get(o.n.string);
     o.quick = lt != null && o.t - lt < QUICK; last.set(o.n.string, o.t);
-    if (m < lowest() - 2) { o.synth = true; continue; }
+    if (m < lowest(o.n) - 2) { o.synth = true; continue; }
     const pool = nearest(m, o.n.string), key = pool[0].pitch + ':' + pool[0].course, c = cnt.get(key) || 0;
     cnt.set(key, c + 1); o.s = pool[c % pool.length]; o.rate = 2 ** ((m - o.s.pitch) / 12);
   }

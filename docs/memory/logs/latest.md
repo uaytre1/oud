@@ -7,6 +7,12 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-10 [claude] Build 2026-12-10.9: the made low فا on for played notes (MADE_PLUCKS)
+- Developed, not dropped (the owner: "ideas don't get ditched, they get improved"): made low فا for every note lost on
+  the quiet low twins; for played notes only (a quiet 'g' note keeps the computer oud) it is better or equal everywhere:
+  bw 58.1 / 58.8 -> 58.8 / 59.0, upload 68.7 / 70.5 and arabic 79.4 / 71.7 unchanged (listening closeness, skip-quiet /
+  all); no written note changes. Quick check only (three clips, The Ear reused), as the owner asked.
+
 ## 2026-12-10 [claude] Build 2026-12-10.8: the missing plucks listed, made plucks ready (MADE_PLUCKS, off)
 - The owner: "record it as missing notes, but try to apply them by taking my real oud noise and ... modify it". The list
   is in docs/memory/songs-and-audio/oud-sound.md ("Missing plucks"). The first made pluck: low فا (41, his string 5) from

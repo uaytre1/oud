@@ -373,5 +373,6 @@ MADE_PLUCKS (`js/plucks.js`, off): takes marked `made` in plucks.json, built fro
 recorded, fill only what no real take reaches, in what he hears only (The Ear keeps his real takes). The first: low فا
 (41, string 5) from his four la takes slowed by 2^(4/12) (`made_from_run1_s4_*`, appended to plucks-s1.wav (s4 is at the 3 MB file limit)). Measured:
 no written note changes; listening closeness bw 58.1 -> 58.8, upload 70.5 -> 69.7 and arabic 71.7 -> 70.5 counting quiet
-notes (their quiet low twins matched the computer oud better): off until the owner's ear decides. A real take of a
+notes (their quiet low twins matched the computer oud better). Build 2026-12-10.9: ON for played notes only (a quiet
+'g' note keeps the computer oud): bw 58.1 / 58.8 -> 58.8 / 59.0, upload and arabic unchanged; no written note changes. A real take of a
 pitch replaces its made one (delete the made entries when the real ones are added).
