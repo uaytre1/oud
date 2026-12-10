@@ -22,11 +22,16 @@ export const PATTERNS = {
     strokes: [{ s: 0, d: '↓' }, { s: 1, d: '↑' }, { s: 2, d: '↓' }, { s: 3, d: '↑' }] },
   s1: { name: '1 per beat', perBeat: 1, slots: 1, strokes: [{ s: 0, d: '↓' }] },
   s2: { name: '2 per beat', perBeat: 2, slots: 2, strokes: [{ s: 0, d: '↓' }, { s: 1, d: '↑' }] },
+  // ABU_RAMI_LADDER (2026-12-11, his risha ladder: open رش, صد, صد ورد, ثلاثية, then 4): three per beat, ↓↑↓
+  s3: { name: 'Three per beat (ثلاثية)', perBeat: 3, slots: 3, strokes: [{ s: 0, d: '↓' }, { s: 1, d: '↑' }, { s: 2, d: '↓' }] },
   s4: { name: '4 per beat', perBeat: 4, slots: 4, strokes: [{ s: 0, d: '↓' }, { s: 1, d: '↑' }, { s: 2, d: '↓' }, { s: 3, d: '↑' }] },
   arabi: { name: 'إيقاع عربي', count: 4, perBeat: 2, slots: 4,
     strokes: [{ s: 0, d: '↓' }, { s: 1, d: '↑' }, { s: 2, d: '↓' }, { s: 3, d: '↓', bass: true }] },
   maqsum: { name: 'مقسوم', count: 5, perBeat: 2, slots: 8,
     strokes: [{ s: 0, d: '↓', bass: true }, { s: 1, d: '↓' }, { s: 3, d: '↓' }, { s: 4, d: '↓', bass: true }, { s: 6, d: '↓' }] },
+  // his قرار وجواب: a bass stroke, then صد ورد صد on the treble (anchors the beat; used on repeated melody notes)
+  qj: { name: 'قرار وجواب', count: 4, perBeat: 2, slots: 4,
+    strokes: [{ s: 0, d: '↓', bass: true }, { s: 1, d: '↓' }, { s: 2, d: '↑' }, { s: 3, d: '↓' }] },
   rumba: { name: 'رومبا', count: 8, perBeat: 2, slots: 8,
     strokes: [{ s: 0, d: '↓', bass: true }, { s: 1, d: '↓' }, { s: 2, d: '↑' }, { s: 3, d: '↓', acc: true }, { s: 4, d: '↓' }, { s: 5, d: '↑' }, { s: 6, d: '↓', acc: true }, { s: 7, d: '↑' }] },
   // More rhythms, from the دم/تك chart of M. Frishkopf ("Some Arab rhythmic cycles", 2009; read 2026-11-23):
@@ -50,7 +55,9 @@ const ABOUT = {                                  // one line under the exercise 
   walk2: 'Down-up on each string, thickest to thinnest and back.',
   s1: 'One down stroke per beat on string 3.',
   s2: 'Down-up (صد رد) on string 3.',
+  s3: 'Down-up-down in each beat (ثلاثية), the step before tremolo.',
   s4: 'Down-up-down-up per beat: the start of tremolo.',
+  qj: 'One bass stroke, then ↓↑↓ on string 3 (قرار وجواب).',
   arabi: 'Gulf rhythm: ↓ ↑ ↓ then قرار.', maqsum: 'Egyptian rhythm: قرار ↓ · ↓ قرار · ↓ ·', rumba: 'Gulf rhythm: 8 strokes, 3-3-2.',
   baladi: 'دم دم · تك دم · تك ·  (دم = قرار, تك = string 3)', saidi: 'دم تك · دم دم · تك ·', malfuf: 'In two: دم · · تك · · تك ·', khaliji: 'In two: دم · · دم · · تك ·',
 };

@@ -7,6 +7,15 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-11 [claude] Build 2026-12-11.8: ثلاثية and قرار وجواب (Abu Rami's risha ladder)
+- **What changed:** two patterns in `js/pace.js` (s3: ↓↑↓ three per beat; qj: bass ↓ then ↓↑↓ on string 3), their
+  buttons in the risha picker (`index.html`), and two path steps (`js/path.js`: r3 before Tremolo 4 per beat, qj after
+  رومبا). TODO.md has a new "Abu Rami's method" section with what is left; his patterns 1 and 2 wait for a hearing agent
+  to measure their timing (not guessed).
+- **Tested:** both patterns open in the trainer (Watch screen right, names read left to right); note_fix, close,
+  today_progress PASS. Not played through with a mic.
+- **Next:** "Sing the names" cue on Open strings and the scales; بياتي on صول.
+
 ## 2026-12-11 [claude] Build 2026-12-11.7: marked neck (Abu Rami's beginner lines)
 - **What changed:** MARKED_NECK (`js/app.js` big note card section `neckSVG` + settings wiring, `index.html` Settings →
   Practice, `style.css`): quiet dashed lines on the lesson neck one half step apart; the line under the finger is lit

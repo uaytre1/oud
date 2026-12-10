@@ -46,6 +46,7 @@ export const STAGES = [
       { id: 'bay-t', t: 'بياتي scale, In time', kind: 'lesson', song: 'maqamat', ver: 'bayati', need: 'time' },
       { id: 'hob-s', t: 'حب إيه, every line Slowly', kind: 'lesson', song: 'hob-eih', need: 'slow' },
       { id: 'hob-t', t: 'حب إيه, In time', d: 'Line by line, then the whole intro.', kind: 'lesson', song: 'hob-eih', need: 'time' },
+      { id: 'r3', t: 'Risha: ثلاثية, 3 per beat', d: '↓↑↓ in each beat, In time at 60 BPM. Abu Rami\'s step before tremolo.', kind: 'pace', pat: 's3', bpm: 60 },
       { id: 'trem', t: 'Tremolo start: 4 per beat', d: '↓↑↓↑ on one string, In time at 60 BPM.', kind: 'pace', pat: 's4', bpm: 60 },
       { id: 'd-trem', t: 'Drill: tremolo preparation', d: 'Obeidat 2015, ex. 3: alternate picking that builds to tremolo.', kind: 'lesson', song: 'drills', ver: 'tremolo-prep', need: 'slow' },
       { id: 'walk2', t: 'صد رد on every string', d: 'Down-up on each string, In time.', kind: 'pace', pat: 'walk2', bpm: 60 },
@@ -82,6 +83,7 @@ export const STAGES = [
     steps: [
       { id: 'arabi', t: 'إيقاع عربي', d: 'Watch, Slowly, then In time at 60.', kind: 'pace', pat: 'arabi', bpm: 60 },
       { id: 'rumba', t: 'رومبا', kind: 'pace', pat: 'rumba', bpm: 60 },
+      { id: 'qj', t: 'قرار وجواب', d: 'Abu Rami: a bass stroke, then ↓↑↓ on string 3. It keeps the beat steady.', kind: 'pace', pat: 'qj', bpm: 60 },
       { id: 'arabiS', t: 'إيقاع عربي on the بياتي scale', d: 'Turn on "On the Bayati scale".', kind: 'pace', pat: 'arabi', bpm: 60, scale: true },
       { id: 'maqsum', t: 'مقسوم', d: 'For Egyptian songs.', kind: 'pace', pat: 'maqsum', bpm: 60 },
       { id: 'khaliji', t: 'خليجي', kind: 'pace', pat: 'khaliji', bpm: 60, optional: true },
