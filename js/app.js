@@ -741,7 +741,10 @@ function guideResult(clean, retry) {
     if (session.items[index]) guideTimer = setTimeout(next, 1800);
   } else {
     const moveOn = () => { clearTimeout(guideTimer); const s2 = guideSession(); store.set('guidedLesson', { ...s2, index: s2.index + 1, helped: [...(s2.helped || []), s2.index] }); openGuideStep(true); };
-    setActions([{ label: String(step) === 'time' ? 'Try again slower' : 'Try this step again', primary: true, fn: retry, id: 'mainBtn' },
+    // LOOP_GUIDE: in a guided lesson a take that is not right yet starts again by itself (1.5 s); a tap on either button wins
+    const again = () => { clearTimeout(guideTimer); retry(); };
+    guideTimer = setTimeout(again, 1500);
+    setActions([{ label: String(step) === 'time' ? 'Try again slower' : 'Try this step again', primary: true, fn: again, id: 'mainBtn' },
       ...(NEVER_STUCK ? [{ label: session.items[session.index + 1] ? 'Next step ›' : 'Finish lesson ✓', fn: moveOn, id: 'nextStepBtn' }]
         : [{ label: 'Pause lesson', fn: () => go('#/daily', true) }])]);   // with Next step, Back (‹) is the pause: it returns to Today
   }
@@ -1189,7 +1192,7 @@ const repeat = {
   timer: 0,
   on() { return store.get('repeat', true); },
   cancel() { clearInterval(this.timer); this.timer = 0; const b = $('#againIn'); if (b) b.remove(); },
-  start(fn, secs = 4, label = 'Again', force = false) {
+  start(fn, secs = 2, label = 'Again', force = false) {   // LOOP_GUIDE: 4 s felt long (owner)
     this.cancel(); if (!force && !this.on()) return;
     let k = secs; const box = el('div', 'again-in'); box.id = 'againIn';
     box.addEventListener('click', () => this.cancel());
@@ -1433,7 +1436,9 @@ let timeSpeed = 0.6;
 // Loop (owner, 2026-11-27: "maqam training should be able to train on loop"): after each take the next one starts by
 // itself on the same microphone stream. In time increases speed after a clean round up to 100%.
 // On by default for the 8 maqamat, with a switch on every lesson.
-const loopOn = () => !currentGuideItem() && store.get('loop.' + song.id, song.id === 'maqamat');
+// LOOP_GUIDE (2026-12-11, the owner: "trying again takes 3 seconds, which I think it's annoying. It should be a loop";
+// "it should speed up if you are in time, and then it should auto guide you"): Loop is on by default for every song
+const loopOn = () => !currentGuideItem() && store.get('loop.' + song.id, true);
 // Listen has its own loop (owner, 2026-11-28: "real player slow down is nice", loop a phrase): the line plays again and
 // again, at the chosen speed, until Stop. Kept apart from the practice loop so one does not switch the other.
 const listenLoopOn = () => !currentGuideItem() && store.get('loopListen', false);
@@ -2267,8 +2272,11 @@ const practice = {
     const againSlow = () => { lessonSlow(); practice.start('wait'); };
     if (guideResult(!skipped && errs <= Math.max(1, Math.floor(n * 0.15)), againSlow)) return;
     setActions([{ label: 'Next: play it in time ›', primary: true, fn: () => setStep('time'), id: 'mainBtn' }, { label: '↻ Again', fn: againSlow }]);
-    if (loopOn()) againSlow();
-    else if (errs || skipped) repeat.start(againSlow);
+    // LOOP_GUIDE: a take with mistakes starts again at once; a good take moves on to In time by itself (2 s, Stop cancels)
+    const good = !skipped && errs <= Math.max(1, Math.floor(n * 0.15));
+    if (loopOn() && good) repeat.start(() => { setStep('time'); lessonTime.chosen = true; renderLesson(); practice.start('along'); }, 2, 'Now in time', true);
+    else if (loopOn()) againSlow();
+    else if (errs || skipped) repeat.start(againSlow, 2);
   },
 
   // ---- in time: count-in at the song's beat, notes slide to the line, judged live and at the end
@@ -2373,8 +2381,14 @@ const practice = {
     if (clean && !nextJoin && speed < 1 && nl) acts.push({ label: `${lineLabel(nl)} ›`, fn: toNext });
     setActions(acts.slice(0, 2));
     $('#actions .primary').id = 'mainBtn';
-    if (loopOn()) again(clean ? fasterThan(speed) : speed, true)();
-    else if (!clean) repeat.start(again(speed));
+    // LOOP_GUIDE: clean -> a step faster at once; clean at full speed -> the next line by itself; two takes in a row
+    // not clean -> a step slower (never stuck at a speed that is too fast)
+    if (loopOn()) {
+      this.missRun = clean ? 0 : (this.missRun || 0) + 1;
+      if (clean && speed >= 1 && nl) { this.missRun = 0; repeat.start(toNext, 2, `Full speed ✓ · ${lineLabel(nl)}`, true); }
+      else if (this.missRun >= 2 && speed > TIME_SPEEDS[0]) { this.missRun = 0; toast(`A little slower: ${pct(slowerThan(speed))}`); again(slowerThan(speed), true)(); }
+      else { if (clean && speed < 1) toast(`Clean! Faster: ${pct(fasterThan(speed))}`); again(clean ? fasterThan(speed) : speed, true)(); }
+    } else if (!clean) repeat.start(again(speed), 2);
   },
 };
 
@@ -2866,7 +2880,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-11.2';
+const BUILD = '2026-12-11.3';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

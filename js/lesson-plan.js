@@ -9,7 +9,7 @@ export function notesForSection(notes, line) {
   return line === 'all' ? notes : notes.filter(n => join ? n.line === join || n.line === join + 1 : n.line === line);
 }
 
-export const practiceSpeeds = [0.4, 0.5, 0.6, 0.8, 1];
+export const practiceSpeeds = [0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1];   // LOOP_GUIDE: 10% steps when Loop speeds up
 
 export function planLesson({ song, version, pass, lines, get, warmup, hard, hasPractised }) {
   const learned = row => Boolean(row.time && (row.time.pass ?? row.time.score >= 70));

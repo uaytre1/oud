@@ -7,6 +7,22 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-11 [claude] Build 2026-12-11.3: practice loops and guides by itself (LOOP_GUIDE)
+- The owner (2026-12-11): the app is not usable to train with; "trying again takes 3 seconds, which I think it's annoying.
+  It should be a loop"; "it should speed up if you are in time, and then it should auto guide you". Practice is now the
+  priority over transcription.
+- Loop is on by default for every song (was only the maqamat). Slowly: a take with mistakes starts again at once; a good
+  take (no skips, mistakes on 15% of notes or fewer) counts down 2 s and starts In time by itself. In time: clean -> one
+  step faster at once; clean at full speed -> the next line by itself (2 s); two takes in a row not clean -> one step
+  slower. Speeds now go in 10% steps (40-100%). With Loop off the countdown is 2 s (was 4). In a guided lesson a take
+  that is not right yet starts again by itself after 1.5 s.
+- Tested: note_fix, close (2 modes), today_progress tests all pass; a fake-mic run of حب إيه line 1 on repeat: Slowly
+  clean at 5.5 s -> "Now in time in 2" -> In time at 7.6 s -> two misses -> "A little slower: 40%" at 29.4 s. The faster
+  step and the next-line step were not seen in a run (the looped file is not in time with the count-in). Speed picker with
+  7 speeds fits at 390 px. Not tested on his iPhone.
+- Mockups of three note displays for the owner to choose (tools/lab/design/notes-view.html ?v=A list going down, B
+  whole line small, C falling notes on the strings); not in the app.
+
 ## 2026-12-11 [claude] Build 2026-12-11.2: a written note renamed down when both residual windows agree (RESIDUAL_RENAME)
 - From the owner's بسك تيجي chart: the low دو at 7.45 s was written ري. The residual reader (new sound after the attack)
   could not name دو: it only compared keys already written in the song. Now, for a main note outside tremolo, it also

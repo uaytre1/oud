@@ -1,0 +1,121 @@
+<!doctype html>
+<!-- Mockup only (2026-12-11, owner: "the notes are too big or horizontal, fast notes are hard to spot and see the order:
+     propose ideas and send me pictures"). Three ways to show a line while practising, with the real notes of حب إيه
+     line 1 (player-4). Open with ?v=A, ?v=B or ?v=C. Not the app. -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700;800&family=Noto+Naskh+Arabic:wght@500;700&family=Amiri:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#120a05;--card:#21150c;--card2:#2c1d11;--line:#3b2a1c;--text:#f8eacd;--muted:#c9ae88;--gold:#f2b24c;--ok:#8fd3a3;--bad:#e06b55;
+--ui:'Archivo',-apple-system,sans-serif;--ar:'Noto Naskh Arabic','Geeza Pro',serif;--arb:'Amiri','Noto Naskh Arabic',serif}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--text);font-family:var(--ui);width:390px;height:844px;overflow:hidden;position:relative}
+.top{height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 18px;border-bottom:1px solid var(--line)}
+.top b{font-size:17px}.top .back{font-size:24px;color:var(--muted)}
+.loop{display:flex;align-items:center;gap:8px;padding:10px 18px;font-size:14px;color:var(--muted)}
+.pill{border:1px solid var(--line);border-radius:999px;padding:6px 12px;color:var(--text);font-weight:700;font-size:14px}
+.pill.gold{border-color:var(--gold);color:var(--gold)}
+.dots{letter-spacing:3px;color:var(--ok);font-size:15px}.dots i{color:#5a4632;font-style:normal}
+.ar{font-family:var(--ar);direction:ltr;unicode-bidi:isolate}
+.stop{position:absolute;left:18px;right:18px;bottom:22px;height:54px;border-radius:999px;border:1.5px solid var(--bad);color:var(--bad);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;gap:10px}
+.tag{position:absolute;top:62px;right:14px;font-size:10px;color:#6d5640;letter-spacing:1px}
+.hear{font-size:13px;color:var(--muted);text-align:center;margin-top:6px}
+.hear b{color:var(--ok)}
+/* A: lyrics scroll */
+.lane{position:absolute;left:0;right:0;top:110px;bottom:250px;overflow:hidden;-webkit-mask-image:linear-gradient(transparent,#000 18%,#000 85%,transparent)}
+.row{position:absolute;left:18px;right:18px;display:flex;align-items:center;justify-content:space-between;height:40px;padding:0 14px;border-radius:12px}
+.row .nm{font-family:var(--ar);font-size:24px;font-weight:700}
+.row .sf{font-size:14px;color:var(--muted);font-weight:700}
+.row.done{opacity:.45}.row.done .ok{color:var(--ok);margin-right:8px}
+.row.now{background:var(--card2);border:1.5px solid var(--gold);height:64px;box-shadow:0 0 30px #f2b24c33}
+.row.now .nm{font-family:var(--arb);font-size:40px;color:var(--gold)}.row.now .sf{color:var(--text);font-size:17px}
+.row.next{opacity:.9}.row.later{opacity:.55}
+.fast{position:absolute;left:6px;width:4px;border-radius:3px;background:var(--gold)}
+.fastl{position:absolute;left:-2px;font-size:10px;color:var(--gold);transform:rotate(-90deg);transform-origin:left top;font-weight:800;letter-spacing:1px}
+.times{font-size:12px;color:var(--gold);font-weight:800;margin-left:6px}
+.mini{position:absolute;left:18px;right:18px;bottom:96px;height:120px;border-radius:14px;background:linear-gradient(90deg,#5a3a20,#7b5230 70%,#a07040);overflow:hidden}
+.mini .s{position:absolute;left:0;right:0;height:1.5px;background:#e9d6b0aa}
+.mini .s.lit{height:3px;background:var(--gold)}
+.mini .nut{position:absolute;left:0;top:0;bottom:0;width:6px;background:#2a1a0e}
+.fd{position:absolute;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;transform:translate(-50%,-50%)}
+.fd.now{background:var(--gold);color:#1d1108;box-shadow:0 0 18px var(--gold)}
+.fd.nx{border:2px dashed #f8eacdaa;color:#f8eacd;background:#0004;width:26px;height:26px;font-size:13px}
+.slab{position:absolute;left:10px;font-size:10px;color:#f8eacd99;transform:translateY(-50%)}
+/* B: compact sheet */
+.big{text-align:center;margin-top:14px}.big .n{font-family:var(--arb);font-size:64px;color:var(--gold);line-height:1.1}
+.big .w{font-size:18px;font-weight:700}
+.sheet{margin:16px 14px 0;padding:14px 10px;border-radius:16px;background:var(--card);display:flex;flex-wrap:wrap;direction:rtl;gap:8px 6px}
+.c{direction:ltr;min-width:46px;padding:6px 6px 4px;border-radius:10px;background:var(--card2);text-align:center;position:relative}
+.c .nm{font-family:var(--ar);font-size:19px;font-weight:700;line-height:1.2}
+.c .sf{font-size:10.5px;color:var(--muted);font-weight:700}
+.c.done{background:#8fd3a322}.c.done .nm{color:var(--ok)}
+.c.bad{background:#e06b5522}.c.bad .nm{color:var(--bad)}
+.c.now{outline:2px solid var(--gold);box-shadow:0 0 16px #f2b24c55}.c.now .nm{color:var(--gold)}
+.grp{display:flex;gap:2px;padding:3px;border-radius:12px;border:1.5px dashed var(--gold);position:relative;direction:rtl}
+.grp .c{min-width:40px;border-radius:8px}
+.grp .lb{position:absolute;top:-9px;right:8px;background:var(--card);color:var(--gold);font-size:9.5px;font-weight:800;padding:0 4px;letter-spacing:.5px}
+.rep .pips{font-size:9px;letter-spacing:2px;color:var(--gold)}
+/* C: falling notes */
+.board{position:absolute;left:14px;right:14px;top:104px;bottom:96px;border-radius:16px;background:linear-gradient(#1a100800,#2a1a0e 40%,#3a2614);overflow:hidden}
+.col{position:absolute;top:0;bottom:0;width:1.5px;background:#e9d6b055}
+.col.lit{background:var(--gold);width:2.5px}
+.hit{position:absolute;left:0;right:0;height:3px;background:var(--gold);box-shadow:0 0 14px var(--gold)}
+.colh{position:absolute;font-size:12px;font-weight:800;color:var(--muted);transform:translateX(-50%)}
+.bead{position:absolute;transform:translate(-50%,-50%);min-width:50px;height:38px;padding:0 8px;border-radius:14px;background:var(--card2);border:1.5px solid #6b5137;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.bead .nm{font-family:var(--ar);font-size:16px;font-weight:700;line-height:1.1}
+.bead .f{font-size:10.5px;font-weight:800;color:var(--muted)}
+.bead.now{border-color:var(--gold);background:#3a2614;box-shadow:0 0 22px #f2b24c66;height:54px;min-width:60px}.bead.now .nm{color:var(--gold);font-size:22px}.bead.now .f{color:var(--text)}
+.bead.fastb{border-color:#f2b24c99}
+.bead.done{opacity:.25}
+.wait{position:absolute;left:0;right:0;text-align:center;font-size:12px;color:var(--gold);font-weight:700}
+</style></head><body>
+<div class="top"><span class="back">‹</span><b>Line 1 · <span class="ar">حب إيه</span></b><span style="color:var(--muted)">⚙︎</span></div>
+<div class="tag">MOCKUP</div>
+<div class="loop"><span class="pill gold">⟳ Loop</span><span class="pill">80%</span><span>clean runs</span><span class="dots">✓<i>○○</i></span><span style="margin-left:auto">→ 85%</span></div>
+<div id="v"></div>
+<div class="stop">■ Stop</div>
+<script>
+const N=[{"t":0,"ar":"سي♭","s":2,"f":2},{"t":0.88,"ar":"دو","s":1,"f":0},{"t":1.29,"ar":"لا","s":2,"f":1},{"t":2.08,"ar":"صول","s":2,"f":0},{"t":2.47,"ar":"ري","s":3,"f":0},{"t":2.67,"ar":"مي","s":3,"f":1},{"t":2.87,"ar":"فا","s":6,"f":0},{"t":3.23,"ar":"فا","s":3,"f":2},{"t":3.45,"ar":"فا","s":3,"f":2},{"t":3.82,"ar":"فا","s":3,"f":2},{"t":4.01,"ar":"فا","s":3,"f":2}];
+const NOW=5, sf=(n)=>`S${n.s} · ${n.f?'F'+n.f:'open'}`, v=new URLSearchParams(location.search).get('v')||'A', box=document.getElementById('v');
+const FAST=(i)=>(i>0&&N[i].t-N[i-1].t<0.25)||(i+1<N.length&&N[i+1].t-N[i].t<0.25);
+// the neck: x of a finger place (to scale, as the app's neck), y of a string
+const neck=(el,n,cls,h)=>{const y=12+(6-n.s)*(h-24)/5, x=n.f? 30+[0,52,96,130,158][n.f]*1.45 : 14; const d=document.createElement('div'); d.className='fd '+cls; d.style.left=x+'px'; d.style.top=y+'px'; d.textContent=n.f||'0'; el.append(d);};
+function mini(){const m=document.createElement('div');m.className='mini';m.innerHTML='<div class="nut"></div>';for(let s=1;s<=6;s++){const l=document.createElement('div');l.className='s'+(s===N[NOW].s?' lit':'');l.style.top=(12+(6-s)*96/5)+'px';m.append(l);const t=document.createElement('div');t.className='slab';t.style.top=(12+(6-s)*96/5)+'px';t.textContent=s;}
+ neck(m,N[NOW],'now',120); neck(m,N[NOW+1],'nx',120); box.append(m);}
+if(v==='A'){ // lyrics scroll: time runs down the screen, space between rows = time between notes
+  const lane=document.createElement('div');lane.className='lane';box.append(lane);
+  const Y0=190; let rows=new Array(N.length); rows[NOW]=Y0;
+  const gap=(a,b)=>Math.max(46,(N[b].t-N[a].t)*70)+((a===NOW||b===NOW)?14:0);
+  for(let i=NOW+1;i<N.length;i++) rows[i]=rows[i-1]+gap(i-1,i);
+  for(let i=NOW-1;i>=0;i--) rows[i]=rows[i+1]-gap(i,i+1);
+  // repeats of one note shown once with ×4
+  N.forEach((n,i)=>{ if(i>7||rows[i]<10) return; const r=document.createElement('div'); r.className='row '+(i<NOW?'done':i===NOW?'now':i===NOW+1?'next':'later'); r.style.top=(rows[i]-(i===NOW?32:20))+'px';
+    const rep=i===7?'<span class="times">×4</span>':''; r.innerHTML=`<span class="sf">${i<NOW?'<span class="ok">✓</span>':''}${sf(n)}</span><span><span class="nm ar">${n.ar}</span>${rep}</span>`; lane.append(r);});
+  const f=document.createElement('div');f.className='fast';f.style.top=(rows[4]-20)+'px';f.style.height=(rows[6]-rows[4]+40)+'px';f.style.left='8px';lane.append(f);
+  const fl=document.createElement('div');fl.className='fastl';fl.style.top=(rows[6]+18)+'px';fl.style.left='0px';fl.textContent='FAST';lane.append(fl);
+  const h=document.createElement('div');h.className='hear';h.style.cssText='position:absolute;left:0;right:0;bottom:226px';h.innerHTML='I hear <b class="ar">ري</b> ✓ · now <span class="ar" style="color:var(--gold)">مي</span>';box.append(h);
+  mini();
+}
+if(v==='B'){ // compact sheet: the whole line in small chips, read right to left like Arabic; fast notes boxed together
+  box.insertAdjacentHTML('beforeend',`<div class="big"><div class="n ar">${N[NOW].ar}</div><div class="w">String ${N[NOW].s} · finger ${N[NOW].f}</div></div>`);
+  const sh=document.createElement('div');sh.className='sheet';box.append(sh);
+  const chip=(i,extra='')=>`<div class="c ${i<NOW?(i===2?'bad':'done'):i===NOW?'now':''} ${extra}"><div class="nm ar">${N[i].ar}</div><div class="sf">${N[i].s}·${N[i].f||'o'}</div></div>`;
+  sh.insertAdjacentHTML('beforeend',chip(0)+chip(1)+chip(2)+chip(3));
+  sh.insertAdjacentHTML('beforeend',`<div class="grp"><span class="lb">FAST</span>${chip(4)}${chip(5)}${chip(6)}</div>`);
+  sh.insertAdjacentHTML('beforeend',`<div class="c rep"><div class="nm"><span class="ar">فا</span> <span style="font-size:13px;color:var(--gold)">×4</span></div><div class="pips">○○○○</div></div>`);
+  ['صول','فا','صول','لا','لا'].forEach((a,k)=>sh.insertAdjacentHTML('beforeend',`<div class="c" style="opacity:.55"><div class="nm ar">${a}</div><div class="sf">line 2</div></div>`));
+  const h=document.createElement('div');h.className='hear';h.style.marginTop='10px';h.innerHTML='<span style="color:var(--bad)">لا</span> was low last run · tap a note to hear it';box.append(h);
+  const m=document.createElement('div');m.className='mini';m.style.bottom='96px';box.append(m);m.remove();mini();
+}
+if(v==='C'){ // falling notes: each string is a lane, notes fall to the line; space = time, so fast notes arrive close
+  const b=document.createElement('div');b.className='board';box.append(b);
+  const W=362, X=(s)=>W-((s-0.5)*W/6); // string 1 on the right (thinnest), as you look down at the oud
+  for(let s=1;s<=6;s++){const c=document.createElement('div');c.className='col'+(s===N[NOW].s?' lit':'');c.style.left=X(s)+'px';b.append(c);
+    const t=document.createElement('div');t.className='colh';t.style.left=X(s)+'px';t.style.bottom='8px';t.textContent=s;b.append(t);}
+  const HIT=520, px=270;
+  const h=document.createElement('div');h.className='hit';h.style.top=HIT+'px';b.append(h);
+  const w=document.createElement('div');w.className='wait';w.style.top=(HIT+34)+'px';w.style.textAlign='left';w.style.left='12px';w.textContent='waits here for you';b.append(w);
+  N.forEach((n,i)=>{ if(i<NOW-1) return; const y=i<NOW?HIT+60:HIT-(n.t-N[NOW].t)*px; if(y<-30) return; const d=document.createElement('div');
+    d.className='bead'+(i===NOW?' now':i<NOW?' done':'')+(FAST(i)&&i>NOW?' fastb':''); d.style.left=X(n.s)+'px'; d.style.top=y+'px';
+    d.innerHTML=`<div class="nm ar">${n.ar}</div><div class="f">${n.f?'finger '+n.f:'open'}</div>`; b.append(d);});
+}
+</script></body></html>
