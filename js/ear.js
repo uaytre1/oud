@@ -358,7 +358,7 @@ export async function earPass(r, y, NOTES, render, onStep = () => {}) {
 // note with the same key as the main note before it, under DOUBLE_MS after it and outside every tremolo span, is the same
 // stroke read twice (its attack split): dropped. No hand re-picks one string that fast outside a tremolo (16 a second);
 // measured: that video's doubles 52-58 ms apart, every real re-pick on the p1 / upload charts 69 ms or more.
-export const DOUBLE_MERGE = true, DOUBLE_MS = 60, PRE_TOUCH = true, SYMPATHY_GUARD = true, LOW_HUM = true, EDGE_OVERTONE = true;
+export const DOUBLE_MERGE = true, DOUBLE_MS = 60, PRE_TOUCH = true, SYMPATHY_GUARD = true, LOW_HUM = true, EDGE_OVERTONE = true, BASS_CUT_PROMOTE = true;
 export function mergeDoubles(r, NOTES = null) {
   if (!DOUBLE_MERGE || !r || !Array.isArray(r.notes)) return 0;
   const spans = Array.isArray(r.tremolo) ? r.tremolo : [];
@@ -416,9 +416,32 @@ export function mergeDoubles(r, NOTES = null) {
       const x = r.notes[i], w = r.witnesses[i];
       if (x[3] === 'g' || !NOTES[x[1]] || NOTES[x[1]].midi >= 41 || !w || w.rise == null || w.rise >= 3) continue;
       const near = r.notes.filter((q, k) => k !== i && q[3] !== 'g' && NOTES[q[1]] && Math.abs(q[0] - x[0]) <= 3).map((q) => NOTES[q[1]].midi);
-      if (near.length && Math.min(...near) - NOTES[x[1]].midi >= 5) { drop(i); i--; h++; }
+      if (near.length && Math.min(...near) - NOTES[x[1]].midi >= 5) {
+        // its sieve may name the octave the melody is in (the video's first ري, read an octave low): that note, kept
+        const sv = w.sieve && NOTES[w.sieve] ? NOTES[w.sieve].midi : null;
+        if (sv != null && sv - NOTES[x[1]].midi >= 5 && near.some((m) => Math.abs(m - sv) <= 5)) { r.notes[i] = [x[0], w.sieve, ...x.slice(2)]; h++; continue; }
+        drop(i); i--; h++;
+      }
     }
     r.lowHums = h; n += h;
+    // START_QUIET: a quiet note in the first 0.3 s that comes under 0.25 s before the first main note is the same start
+    // read early (the video: a quiet low note at 0.00 before the first ري at 0.19); no other clip starts so
+    const f = r.notes.findIndex((q) => q[3] !== 'g'), gone = [];
+    for (let i = 0; i < f; i++) if (r.notes[i][3] === 'g' && r.notes[i][0] < 0.3 && r.notes[f][0] - r.notes[i][0] < 0.25) gone.push(i);
+    for (const i of gone.reverse()) { drop(i); n++; }
+  }
+  // BASS_CUT_PROMOTE (same day): a phone that cuts the bass (bassBalance -15 dB or less) makes low notes measure quiet, so a
+  // low note (under ري) that both witnesses name as written, no quieter than -10 dB, not a bass twin, with main notes within
+  // 0.6 s on both sides, is a played note (the video's closing دو, -9.6 dB). Measured: no other note on any chart or clip.
+  if (BASS_CUT_PROMOTE && NOTES && Array.isArray(r.witnesses) && (r.bassBalance ?? 0) <= -15) {
+    const isMain = (q) => q[3] !== 'g';
+    for (let i = 0; i < r.notes.length; i++) {
+      const x = r.notes[i], w = r.witnesses[i];
+      if (isMain(x) || !NOTES[x[1]] || NOTES[x[1]].midi >= 50 || !w || w.sieve !== x[1] || w.pyin !== x[1] || lv(i) < -10) continue;
+      const mains = r.notes.filter((q, k) => k !== i && isMain(q));
+      if (mains.some((q) => Math.abs(q[0] - x[0]) < 0.05)) continue;
+      if (mains.some((q) => q[0] < x[0] && x[0] - q[0] <= 0.6) && mains.some((q) => q[0] > x[0] && q[0] - x[0] <= 0.6)) { r.notes[i] = x.slice(0, 3); n++; r.bassCutPromoted = (r.bassCutPromoted || 0) + 1; }
+    }
   }
   // EDGE_OVERTONE (same day): the first or last note has a neighbour on one side only, so the melody checks that need both
   // (OCT_MELODY_FIT) pass it by. When it lies 12 or more half steps from that neighbour and the pitch 12, 19 or 24 under it
@@ -1234,4 +1257,4 @@ async function earTrem0(r, y, NOTES, render, onStep) {
   return changed;
 }
 // The Ear's switches, for the upload's log (js/my-songs.js)
-export const SWITCHES = { EAR_WHOLE, EAR_MAC, EAR_MARGIN, TREM_OWN, TREM_STRICT, OCT_JUDGE, EAR_DOUBLE, EAR_WITNESS_SYNC, GHOST_PRUNE, MEL_G_RENAME, W2_WIDE_RENAME, BOTH_AGREE_PROMOTE, RESTRIKE_OCT_FIT, OCT_SPLIT_PROMOTE, SIEVE_HI_PROMOTE, LIFTED_CONFIRMED_PROMOTE, PYIN_HI_PROMOTE, POST_EAR_LEVELS, VALLEY_RESTRIKE_PRUNE, SUBHARM_RESCUE, W2_OCT_RENAME, SUBHARM_PYIN_PROMOTE, GAP_STROKE_PROMOTE, RING_REPEAT_PROMOTE, OCT_SPLIT_LOUD, WITNESS_LOUD_PROMOTE, DEAD_RESTRIKE_PRUNE, TREM_STROKE_PROMOTE, OCT_MELODY_FIT, EAR_PASS_LISTEN, EAR_REFINE, TREM_PERSPAN, EAR_LISTEN, DOUBLE_MERGE, PRE_TOUCH, SYMPATHY_GUARD, LOW_HUM, EDGE_OVERTONE };
+export const SWITCHES = { EAR_WHOLE, EAR_MAC, EAR_MARGIN, TREM_OWN, TREM_STRICT, OCT_JUDGE, EAR_DOUBLE, EAR_WITNESS_SYNC, GHOST_PRUNE, MEL_G_RENAME, W2_WIDE_RENAME, BOTH_AGREE_PROMOTE, RESTRIKE_OCT_FIT, OCT_SPLIT_PROMOTE, SIEVE_HI_PROMOTE, LIFTED_CONFIRMED_PROMOTE, PYIN_HI_PROMOTE, POST_EAR_LEVELS, VALLEY_RESTRIKE_PRUNE, SUBHARM_RESCUE, W2_OCT_RENAME, SUBHARM_PYIN_PROMOTE, GAP_STROKE_PROMOTE, RING_REPEAT_PROMOTE, OCT_SPLIT_LOUD, WITNESS_LOUD_PROMOTE, DEAD_RESTRIKE_PRUNE, TREM_STROKE_PROMOTE, OCT_MELODY_FIT, EAR_PASS_LISTEN, EAR_REFINE, TREM_PERSPAN, EAR_LISTEN, DOUBLE_MERGE, PRE_TOUCH, SYMPATHY_GUARD, LOW_HUM, EDGE_OVERTONE, BASS_CUT_PROMOTE };

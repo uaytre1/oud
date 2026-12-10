@@ -7,6 +7,19 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-10 [claude] Build 2026-12-10.2: the first and the low notes of a bass-cut recording (LOW_HUM rename, START_QUIET, BASS_CUT_PROMOTE)
+- The owner's list on انتحل شخصيتك after .1: the opening ري written an octave low and quiet, the closing phrase's دو
+  quiet. LOW_HUM now renames a very low note with no attack to its sieve's pitch when that fits the melody (the first ري
+  is a real note, read an octave low) and only drops it otherwise; START_QUIET drops a quiet note in the first 0.3 s that
+  comes under 0.25 s before the first main note; BASS_CUT_PROMOTE makes a quiet low note main in a bass-cut recording
+  (bassBalance -15 or less) when both witnesses name it as written, it is no quieter than -10 dB, it is not a bass twin,
+  and main notes lie within 0.6 s on both sides.
+- Measured: the video 97 of 98 right, 0 octave, 0 missed, 1 wrong, 2 added (was 94, 2 octave, 1 missed); p1 199, p2 103,
+  upload 196 unchanged; bw, arabic unchanged; each new rule fires on no other chart or clip.
+- Left, with why: the extra لا at 8.47 s (a quiet pick 73 ms before the stroke: real re-picks on the charts look the
+  same, 69-93 ms); the لازمة at 24.9 s (صول held, then a left-hand slur down to فا with no pluck: the analyzer called it a
+  tremolo; dropping attack-less tremolo strokes would cost p1 7, p2 10, upload 8 real notes: needs slur detection).
+
 ## 2026-12-10 [claude] Build 2026-12-10.1: one stroke written once, and the ends of a recording (DOUBLE_MERGE, PRE_TOUCH, SYMPATHY_GUARD, LOW_HUM, EDGE_OVERTONE)
 - The owner's upload of انتحل شخصيتك (a YouTube lesson; private truth from the video's written notes, 98 notes) came out
   with 9 added notes. Causes: one stroke read as two picks 40-70 ms apart (a quiet touch, then the attack), a quiet touch
