@@ -1266,6 +1266,16 @@ function neckSVG(n, others = [], heard = null) {
     `<rect x="${nut - 2}" y="${top - 9}" width="${W - nut}" height="${gap * 5 + 18}" rx="3" fill="url(#${gw})"/>` +
     `<rect class="nut" x="${nut - 2}" y="${top - 9}" width="3" height="${gap * 5 + 18}"/>` +
     `<text class="lbl" x="${nut + 16}" y="${H - 2}">pegs</text><text class="lbl" x="${W - 18}" y="${H - 2}">body</text>`;
+  // MARKED_NECK (Abu Rami: a beginner marks the neck with lines; back half a line = half flat, a whole line = flat): one
+  // line per half step above the open string; the line under the finger is lit, a half-flat lights the two it sits between
+  if (store.get('neckLines', true)) {
+    const semi = n && n.finger ? n.midi - STRINGS[n.string - 1].midi : null;
+    for (let k = 1; k <= 6; k++) {
+      const x = NECK.nut + NECK.L * (1 - 2 ** (-k / 12)); if (x > W - 4) break;
+      const on = semi != null && Math.abs(semi - k) < 0.26, near = semi != null && !on && Math.abs(semi - k) < 0.76;
+      s += `<line class="nline${on ? ' on' : near ? ' near' : ''}" x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${top - 9}" y2="${bottom + 9}"/>`;   // no numbers: strings and fingers are numbered already
+    }
+  }
   for (let k = 1; k <= 6; k++) {
     const y = neckY(k), on = n && n.string === k;
     s += `<line class="${on ? 'str on' : 'str'}" style="stroke-width:${on ? 3.2 : 1.1 + (k - 1) * 0.35}" x1="${nut}" x2="${W}" y1="${y}" y2="${y}"/>` +
@@ -2875,6 +2885,7 @@ function renderSettings() {
   document.querySelectorAll('#setLearn button').forEach((b) => b.classList.toggle('on', b.dataset.m === store.get('learnMode', null)));   // LEARN_MODE
   $('#setProfSub').textContent = `${courses()} strings · low ` + ($('#setLowVal').textContent);   // SETTINGS_V2: the profile line
   $('#s5Hint').textContent = is5 ? 'On a 5-string oud this is your lowest string: the قرار of the rhythms.' : 'The tuner and the exercises follow this.';
+  $('#setLines').checked = store.get('neckLines', true);
   $('#setRepeat').checked = repeat.on(); $('#setMain').checked = mainOnly; $('#setClick').checked = store.get('pace.click', true);
   $('#setVersion').textContent = `Version ${BUILD}. A new version shows "Tap to update" at the top.`;
 }
@@ -2882,6 +2893,7 @@ $$('#setCourses button').forEach((b) => b.addEventListener('click', () => { stor
 $('#setRepeat').addEventListener('change', (e) => { store.set('repeat', e.target.checked); if (!e.target.checked) repeat.cancel(); });
 $('#setMain').addEventListener('change', (e) => { mainOnly = e.target.checked; store.set('mainOnly2', mainOnly); if (song && pass) setPass(pass.id); });
 $('#setClick').addEventListener('change', (e) => pace.preset({ click: e.target.checked }));
+$('#setLines').addEventListener('change', (e) => store.set('neckLines', e.target.checked));   // MARKED_NECK
 $('#setIntro').addEventListener('click', openIntro);
 $('#setPath').addEventListener('click', () => go('#/path'));
 $('#setHowto').addEventListener('click', () => openHowtoList());
@@ -2920,7 +2932,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-11.6';
+const BUILD = '2026-12-11.7';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

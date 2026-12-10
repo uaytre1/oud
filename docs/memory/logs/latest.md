@@ -7,6 +7,15 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-11 [claude] Build 2026-12-11.7: marked neck (Abu Rami's beginner lines)
+- **What changed:** MARKED_NECK (`js/app.js` big note card section `neckSVG` + settings wiring, `index.html` Settings →
+  Practice, `style.css`): quiet dashed lines on the lesson neck one half step apart; the line under the finger is lit
+  gold, a half-flat lights the two it sits between. On by default (store `neckLines`); the setting gives his cm ruler.
+- **Tested:** screenshots of سي♭ (string 2, line 3) and فا (string 3, line 3); note_fix, close, today_progress PASS.
+  A half-flat note was not screenshotted (none in حب إيه line 1 main notes). Not on his phone.
+- **Next:** Abu Rami's path order (open strings with صد/صد ورد and sung names, his scale by string, the 4 maqamat on
+  ري + بياتي صول, his 3 rhythm patterns) set against the app's current path.
+
 ## 2026-12-11 [claude] Build 2026-12-11.6: the tuner's octave check (Abu Rami's العيار)
 - **What changed:** OCTAVE_CHECK in `js/tuner.js` (+ `tuner.css`): a "Check the octaves" button under the tuner (gold
   once every string was heard in tune). For each low open string (3 and up) it asks for the open string, then the same

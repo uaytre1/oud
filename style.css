@@ -1856,3 +1856,10 @@ body:has(#intro:not([hidden])) { overflow: hidden; }
 #lesson .r3.ok .r3v { color: var(--ok); }
 #lesson .r3.fix .r3v { color: var(--text); }
 #lesson .r3v .ar { font-size: 19px; color: var(--gold); }
+
+/* MARKED_NECK: Abu Rami's beginner lines, quiet; the one under the finger lit */
+.neck .nline { stroke: #f6e7cf; opacity: .22; stroke-width: 1.2; stroke-dasharray: 3 3; }
+.neck .nline.near { opacity: .5; }
+.neck .nline.on { stroke: var(--gold); opacity: .9; stroke-dasharray: none; stroke-width: 1.6; }
+.neck .nlno { fill: var(--muted); font: 700 9px var(--ui); text-anchor: middle; opacity: .7; }
+.neck .nlno.on { fill: var(--gold); opacity: 1; }
