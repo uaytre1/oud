@@ -74,6 +74,11 @@ body{background:var(--bg);color:var(--text);font-family:var(--ui);width:390px;he
 .neck .s{position:absolute;left:0;right:0;height:1.5px;background:#e9d6b0aa}.neck .s.lit{height:3px;background:var(--gold)}
 .neck .nut{position:absolute;left:0;top:0;bottom:0;width:6px;background:#2a1a0e}
 .sheet.d{margin-top:10px}
+.en{text-align:center;margin-top:34px}.en .n{font-family:var(--arb);font-size:76px;color:var(--text);line-height:1.05;text-shadow:0 0 24px #f2b24c44}
+.en .w{font-size:20px;font-weight:800;margin-top:6px}
+.enx{display:table;margin:14px auto 0;border:1px solid var(--line);border-radius:999px;padding:8px 16px;font-size:14px;color:var(--muted)}.enx b{font-family:var(--ar);color:var(--text);font-size:17px;margin:0 6px}
+.strip{position:absolute;left:14px;right:14px;bottom:96px;display:flex;flex-direction:row-reverse;gap:6px;overflow:hidden}
+.strip .c{min-width:42px;flex:none}
 </style></head><body>
 <div class="top"><span class="back">‹</span><b>Line 1 · <span class="ar">حب إيه</span></b><span style="color:var(--muted)">⚙︎</span></div>
 <div class="tag">MOCKUP</div>
@@ -127,7 +132,17 @@ function drawD(tc){const NOW=nowAt(tc);
   const dot=(n,cls)=>{const y=14+(6-n.s)*122/5, x=n.f?30+[0,52,96,130,158][n.f]*1.45:14; m.append(el('fd '+cls,String(n.f||0),`left:${x}px;top:${y}px`));};
   dot(N[NOW],'now'); if(N[NOW+1]) dot(N[NOW+1],'nx');
   const nx=N[NOW+1]; box.append(el('dnext',nx?`next <b class="ar">${nx.ar}</b> · ${sf(nx)}`:'line done ✓'));}
-const DRAW={A:drawA,B:drawB,C:drawC,D:drawD}[v];
+// E: today's screen as it is, the letters smaller: the note, string and finger, the neck, next, and a row of small chips
+function drawE(tc){const NOW=nowAt(tc);
+  box.append(el('en',`<div class="n ar">${N[NOW].ar}</div><div class="w">String ${N[NOW].s} · ${N[NOW].f?'finger '+N[NOW].f:'open'}</div>`));
+  const m=el('neck','<div class="nut"></div>');box.append(m);
+  for(let s=1;s<=6;s++){m.append(el('s'+(s===N[NOW].s?' lit':''),null,`top:${14+(6-s)*122/5}px`));m.append(el('slab',String(s),`top:${14+(6-s)*122/5}px`));}
+  const dot=(n,cls)=>{const y=14+(6-n.s)*122/5, x=n.f?30+[0,52,96,130,158][n.f]*1.45:14; m.append(el('fd '+cls,String(n.f||0),`left:${x}px;top:${y}px`));};
+  dot(N[NOW],'now'); if(N[NOW+1]) dot(N[NOW+1],'nx');
+  const nx=N[NOW+1]; box.append(el('enx',nx?`Next <b class="ar">${nx.ar}</b> String ${nx.s} · ${nx.f?'finger '+nx.f:'open'}`:'Line done ✓'));
+  const st=el('strip');box.append(st);const first=Math.max(0,NOW-2);
+  for(let i=first;i<N.length;i++) st.insertAdjacentHTML('beforeend',`<div class="c ${i<NOW?'done':i===NOW?'now':''}"><div class="nm ar">${N[i].ar}</div><div class="sf">${N[i].s}·${N[i].f||'o'}</div></div>`);}
+const DRAW={A:drawA,B:drawB,C:drawC,D:drawD,E:drawE}[v];
 function frame(tc){box.innerHTML='';DRAW(tc);}
 if(Q.get('play')){frame(-0.5); window.go=()=>{const t0=performance.now();const tick=()=>{const tc=(performance.now()-t0)/1000-0.506;frame(tc);if(tc<5.6)requestAnimationFrame(tick);};requestAnimationFrame(tick);};}
 else frame(2.68);
