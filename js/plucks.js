@@ -250,6 +250,8 @@ function dropDoubles(notes) {
     return true;
   })));
 }
+export let FAST_DAMP = true, FAST_T = 0.30; const FAST_DT = 0.10, FAST_FLOOR = -20;
+export const setFastDamp = (on, t) => { FAST_DAMP = on; if (t) FAST_T = t; };
 const STD_RING = true, ALT_GAP = 0.18, DIP_TO = 10 ** (-9 / 20), DIP_IN = 0.015, LOW_RING = 4, CUT_T = 0.015;
 // TREM_PLAY with EAR_TREM (2026-12-03, the owner: "maybe a system for tremolos ... it just needs to be in smoothly, really
 // smoothly and better"; "it should also be generous about trying them. It should try to sound accurate too"): a tremolo
@@ -359,6 +361,12 @@ function plan(notes, speed, base) {
     o.soft = STD_RING && TREM_SOFT && n.trem && newest >= 0 && out[newest].n.trem && Math.abs(out[newest].n.midi - m) < 0.3 && t - out[newest].t < QUICK;   // TREM_SOFT
     if (STD_RING && FINGER_LIFT && !n.trem) {   // FINGER_LIFT: a fingered note on another course dips as the finger moves
       for (const [c2, h2] of ring) if (c2 !== c) for (const i of h2) if (!out[i].lifted && !out[i].n.trem && out[i].n.finger) { out[i].stops.push([t - LIFT_T, LIFT_T, 10 ** (-LIFT_DB / 20)]); out[i].lifted = true; }
+    }
+    // FAST_DAMP (2026-12-10, the owner: "make it depend if fast"): in fast playing the hand damps the string just played when
+    // the next note comes on another string; in slow playing strings ring on (the ring rule). A note on another course picked
+    // under FAST_T before this one (not a tremolo stroke) fades to FAST_FLOOR over FAST_DT.
+    if (STD_RING && FAST_DAMP && !EAR_RENDER && !n.trem) {   // what he hears only: The Ear judges notes on the sound it was measured on
+      for (const [c2, h2] of ring) if (c2 !== c) for (const i of h2) if (!out[i].damped && !out[i].n.trem && t - out[i].t < FAST_T) { out[i].stops.push([t - EARLY, FAST_DT, 10 ** (FAST_FLOOR / 20)]); out[i].damped = true; }
     }
     if (STD_RING) {
       const held = ring.get(c) || [];

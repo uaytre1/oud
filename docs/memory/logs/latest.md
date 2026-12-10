@@ -7,6 +7,17 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-10 [claude] Build 2026-12-10.7: strings ring in slow playing, the hand damps them in fast playing (FAST_DAMP)
+- The owner: "make it depend if fast". The ring rule (2026-12-02: a string rings until the same string is hit again) stays
+  for slow playing; when the next note (not a tremolo stroke) comes on another string under 0.30 s after a note, that
+  note fades to -20 dB over 0.1 s, as a player's hand damps it. Only in what he hears: The Ear's own renders keep the
+  sound it was measured on, so no written note changes (checked: identical notes on all nine clips).
+- Listening closeness (the bench's rate() on the listening render, skip-quiet / all): بسك 52.7 / 53.6 -> 59.1 / 60.4,
+  p1 65.6 / 63.7 -> 67.2 / 64.8, p2 52.6 / 59.0 -> 53.5 / 60.0, Conan 63.6 -> 64.2, upload 68.3 / 70.0 -> 68.7 / 70.5,
+  انتحل 66.9 -> 67.1, bw =, arabic 79.1 / 72.3 -> 79.4 / 71.7, nahawand 47.0 / 50.1 -> 46.3 / 49.6 (the one dip). 0.25 s
+  is about the same. Damping in The Ear's renders too changed notes (p1 199 -> 197, upload 196 -> 195): not done.
+- A per-note render scan (private PROOF/render-scan) measures the sound note by note against the recording.
+
 ## 2026-12-10 [claude] Build 2026-12-10.6: the attack read again once the finger lands (RESTRIKE_RESIDUAL: SETTLED, LOW)
 - The owner's two physics notes on بسك تيجي حارتنا: (1) a pluck before the finger seals the fret sounds the open string for
   15-20 ms: when the attack residual names an open string or nearly ties with one, it is read again 20-75 ms after the
