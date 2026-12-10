@@ -7,6 +7,17 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-11 [claude] Build 2026-12-11.5: Abu Rami's three checks after a take
+- **What changed:** THREE_CHECKS (`js/app.js` practice/result section, `style.css`): the result card's in-tune/off/wrong
+  count is now three rows in his order: Spacing المسافات (low notes: fingers toward the body; high: toward the pegs; an
+  open string off: tune it), Timing الزمن (In time: late/early past 0.12 s), Phrase الجملة (wrong and skipped notes: sing
+  it with Hear it, then play). In time's loop restarts at once, so the first check to fix shows as a 5 s line instead.
+  Source: the private Abu Rami research summary, section 6A.
+- **Tested:** note_fix, close, today_progress PASS; fake-mic run of حب إيه line 1: the Slowly card showed ✓ spacing and
+  "1 wrong" phrase, In time's loop showed "Timing: 6 early ..." then "A little slower: 40% · Timing: 3 late ...".
+  Not on his phone.
+- **Next:** the octave check after tuning (Re-Re, La-La, Sol-Sol) and the marked-neck option.
+
 ## 2026-12-11 [claude] Build 2026-12-11.4: the line sheet (the owner picked B)
 - **What changed:** the lesson's note row is now a small card of the whole line under the note and above the neck
   (LINE_SHEET, `js/app.js` lesson section `renderStrip` + `centerChip`, `index.html`, `style.css`). Chips wrap right to

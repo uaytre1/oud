@@ -2279,7 +2279,7 @@ const practice = {
       stars, head: skipped ? `${skipped} skipped` : errs ? (ONE_WRONG ? `${errs} note${errs > 1 ? 's' : ''} to fix` : `${errs} wrong`) : 'No mistakes!',
       sub: skipped ? `${n - skipped} of ${n} notes played` : errs ? `Tricky: ${list}` : `All ${n} notes right${rh ? ` · rhythm ${rh.score}%` : ''}`,
       tip: skipped ? 'Play this line slowly again without skipping.' : errs ? first.fix.replace(/^✗ /, '')
-        : rh && rh.tip ? rh.tip : 'Now try it in time.', take, review: buildReview(this),
+        : rh && rh.tip ? rh.tip : 'Now try it in time.', take, review: { ...buildReview(this), skipped },
     });
     const againSlow = () => { lessonSlow(); practice.start('wait'); };
     if (guideResult(!skipped && errs <= Math.max(1, Math.floor(n * 0.15)), againSlow)) return;
@@ -2371,7 +2371,11 @@ const practice = {
     if (clean && s.notes >= 95 && timing >= 85) { head = speed < 1 ? `Clean at ${pct(speed)} speed!` : 'Clean at full speed!'; const all = s.notes === 100 && timing === 100 ? 'Every note right and on time.' : 'Almost every note right and on time.'; tip = speed < 1 ? `${all} Try it a bit faster.` : `${all} That line is yours.`; }
     else if (clean) { head = speed < 1 ? `Good at ${pct(speed)} speed` : 'Good at full speed'; tip = res.tips[0] ? res.tips[0].text : ''; }
     else { head = s.notes < 80 ? 'Some notes to fix' : 'Notes good, timing next'; tip = res.tips[0] ? res.tips[0].text : 'Try it a little slower.'; }
-    showResult({ stars, head, sub: `Notes ${s.notes}% · on time ${s.timing == null ? '—' : s.timing + '%'}`, tip, take, review: buildReviewAlong(res, this) });
+    const reviewA = buildReviewAlong(res, this);
+    showResult({ stars, head, sub: `Notes ${s.notes}% · on time ${s.timing == null ? '—' : s.timing + '%'}`, tip, take, review: reviewA });
+    // THREE_CHECKS in the loop: the result card goes by at once, so the first check to fix rides along as a short line
+    const fix3 = reviewA.ev.length ? threeChecks(reviewA).find((c) => !c.ok) : null;
+    const fixLine = fix3 ? `${fix3.k}: ${fix3.text.replace(/<[^>]+>/g, '')}` : '';
     const acts = [];
     const joined = joinedAfter(lineNo);
     const nextJoin = typeof lineNo === 'number' && lineNo > 1 && prog.done(lineNo - 1) && !prog.done('join-' + (lineNo - 1))
@@ -2398,8 +2402,8 @@ const practice = {
     if (loopOn()) {
       this.missRun = clean ? 0 : (this.missRun || 0) + 1;
       if (clean && speed >= 1 && nl) { this.missRun = 0; repeat.start(toNext, 2, `Full speed ✓ · ${lineLabel(nl)}`, true); }
-      else if (this.missRun >= 2 && speed > TIME_SPEEDS[0]) { this.missRun = 0; toast(`A little slower: ${pct(slowerThan(speed))}`); again(slowerThan(speed), true)(); }
-      else { if (clean && speed < 1) toast(`Clean! Faster: ${pct(fasterThan(speed))}`); again(clean ? fasterThan(speed) : speed, true)(); }
+      else if (this.missRun >= 2 && speed > TIME_SPEEDS[0]) { this.missRun = 0; toast(`A little slower: ${pct(slowerThan(speed))}${fixLine ? ' · ' + fixLine : ''}`, 5000); again(slowerThan(speed), true)(); }
+      else { if (clean && speed < 1) toast(`Clean! Faster: ${pct(fasterThan(speed))}`); else if (fixLine) toast(fixLine, 5000); again(clean ? fasterThan(speed) : speed, true)(); }
     } else if (!clean) repeat.start(again(speed), 2);
   },
 };
@@ -2465,11 +2469,35 @@ function buildReviewAlong(res, pr) {
     const c = it.cents, st = c == null || Math.abs(c) <= 25 ? 'ok' : 'off';
     let tip = st === 'ok' ? 'In tune ✓' : slideTip(n, c);
     if (it.dt != null && Math.abs(it.dt) > 0.12) tip += it.dt > 0 ? ' · a bit late' : ' · a bit early';
-    ev.push({ t: it.played.t - t0, k, n, midi: it.played.midi, cents: c, status: st, tip });
+    ev.push({ t: it.played.t - t0, k, n, midi: it.played.midi, cents: c, status: st, tip, dt: it.dt });
   }
   ev.sort((a, b) => a.t - b.t);
   const count = (s) => ev.filter((e) => e.status === s).length;
-  return { ev, ok: count('ok'), off: count('off'), wrong: count('wrong') };
+  return { ev, ok: count('ok'), off: count('off'), wrong: count('wrong'), skipped: res.items.filter((it) => !it.ref.grace && !it.played).length, timed: true };
+}
+// THREE_CHECKS (2026-12-11, Abu Rami's way of finding what sounds wrong, in his order): 1 the spacing of the fingers
+// (المسافات: fingers too close give low notes, stretched too far give high ones; an open string off means tuning), 2 the
+// timing (الزمن, In time only), 3 the phrase (الجملة: notes added, wrong or skipped; his fix is to know the tune by heart
+// before playing, so sing it with Hear it first). One row each: a tick, or what to change.
+function threeChecks(review) {
+  const off = review.ev.filter((e) => e.status === 'off' && e.cents != null), fing = off.filter((e) => e.n.finger), open = off.filter((e) => !e.n.finger);
+  const low = fing.filter((e) => e.cents < 0), high = fing.filter((e) => e.cents > 0);
+  const worst = (a) => a.slice().sort((x, y) => Math.abs(y.cents) - Math.abs(x.cents))[0];
+  let sp;
+  if (!fing.length && !open.length) sp = { ok: true, text: 'Fingers in the right places' };
+  else if (open.length && open.length >= fing.length) sp = { ok: false, text: `Open string ${worst(open).n.string} sounds ${worst(open).cents < 0 ? 'low' : 'high'}: tune it` };
+  else if (low.length >= high.length) sp = { ok: false, text: `${low.length} low, like <bdi class="ar">${worst(low).n.ar}</bdi>: fingers a little toward the body` };
+  else sp = { ok: false, text: `${high.length} high, like <bdi class="ar">${worst(high).n.ar}</bdi>: fingers a little toward the pegs` };
+  let tm = null;
+  if (review.timed) {
+    const d = review.ev.filter((e) => e.dt != null), late = d.filter((e) => e.dt > 0.12).length, early = d.filter((e) => e.dt < -0.12).length;
+    tm = !late && !early ? { ok: true, text: 'On the beat' }
+      : { ok: false, text: late >= early ? `${late} late: count along and start each note on the beat` : `${early} early: wait for the beat, don't rush` };
+  }
+  const wrong = review.ev.filter((e) => e.status === 'wrong'), sk = review.skipped || 0;
+  const ph = !wrong.length && !sk ? { ok: true, text: 'Every note, in order' }
+    : { ok: false, text: [wrong.length ? `${wrong.length} wrong` : '', sk ? `${sk} skipped` : ''].filter(Boolean).join(', ') + ': sing it with Hear it, then play' };
+  return [{ k: 'Spacing', ar: 'المسافات', ...sp }, tm && { k: 'Timing', ar: 'الزمن', ...tm }, { k: 'Phrase', ar: 'الجملة', ...ph }].filter(Boolean);
 }
 function openReplay(review, blob) {
   repeat.cancel();
@@ -2524,8 +2552,8 @@ function showResult({ stars, head, sub, tip, take, review }) {
   // then Replay and Practice side by side. The same buttons and handlers as before.
   const mood = clean ? 'Clean take' : stars === 2 ? 'Almost there' : stars === 1 ? 'Good start' : review ? 'Keep going' : '';
   const fix = (sub ? `<div class="r-sub">${sub}</div>` : '') + (tip ? `<p class="r-tip">${arSpan(tip)}</p>` : '') +
-    (review && review.ev.length ? `<div class="r-check"><span class="ok">${review.ok} in tune</span>` +
-      (review.off ? `<span class="off">${review.off} a bit off</span>` : '') + (review.wrong ? `<span class="bad">${review.wrong} wrong</span>` : '') + '</div>' : '');
+    (review && review.ev.length ? '<div class="r-3">' + threeChecks(review).map((c) =>
+      `<div class="r3 ${c.ok ? 'ok' : 'fix'}"><span class="r3k">${c.k} <bdi class="ar">${c.ar}</bdi></span><span class="r3v">${c.ok ? '✓ ' : ''}${c.text}</span></div>`).join('') + '</div>' : '');
   box.innerHTML = (clean && !(review && review.ev.length) ? '<div class="r-ring" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>' : '') +
     // RESULT_V2 (the owner's pick): a score ring of the notes right, the kind word, the result
     `<div class="r-top">${review && review.ev.length ? `<span class="ring r-ring2${review.ok === review.ev.length ? ' full' : ''}">${ringSVG(review.ok, review.ev.length, 132, 8)}</span>` : `<div class="r-stars">${stars ? starStr(stars) : ''}</div>`}${mood ? `<div class="r-mood">${mood}</div>` : ''}<div class="r-head">${head}</div></div>` +
@@ -2892,7 +2920,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-11.4';
+const BUILD = '2026-12-11.5';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

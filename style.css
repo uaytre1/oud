@@ -1846,3 +1846,13 @@ body:has(#intro:not([hidden])) { overflow: hidden; }
   #lesson .big > #strip { grid-column: 2; grid-row: 1 / span 9; margin: 0; max-height: calc(100vh - 236px); max-height: calc(100dvh - 236px); }
   #lesson .big .big-note { font-size: 44px; }
 }
+
+/* THREE_CHECKS: Abu Rami's three checks after a take, one row each */
+#lesson .r-3 { display: grid; gap: 8px; text-align: start; margin-top: 4px; }
+#lesson .r3 { display: grid; grid-template-columns: 112px 1fr; gap: 10px; align-items: baseline; padding: 9px 12px; border-radius: 12px; background: var(--card2); }
+#lesson .r3k { font: 700 13px var(--ui); color: var(--muted); }
+#lesson .r3k .ar { display: block; font-size: 15px; font-weight: 600; }
+#lesson .r3v { font: 600 15px/1.35 var(--ui); }
+#lesson .r3.ok .r3v { color: var(--ok); }
+#lesson .r3.fix .r3v { color: var(--text); }
+#lesson .r3v .ar { font-size: 19px; color: var(--gold); }

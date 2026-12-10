@@ -192,6 +192,8 @@ Don't reopen a line without new evidence; if you do, add a new dated line below 
   recordings play it there; a short note that at most a quarter of them play is a decoration. Script and numbers
   are summarised in `docs/memory/songs-and-audio/songs.md`.
 - 2026-11-22: **Versions are chips on the song screen**, best first. Rejected: versions only behind ⚙︎ (owner couldn't find them).
+- 2026-12-11: **Lesson note row = the line sheet (B)**: the whole line in small wrapping chips under the note, fast notes boxed, smaller note. Rejected (owner watched all as videos): A list going down, C falling notes, today's screen with smaller letters, D (both).
+- 2026-12-11: **After a take, Abu Rami's three checks** (spacing المسافات, timing الزمن, phrase الجملة; one row each; in the In time loop the first to fix shows as a short line). Rejected: the single "in tune / a bit off / wrong" count, which said what went wrong but not what to change.
 - 2026-11-22: **Listen plays every pick of the version** even when "Main notes only" is on; the screen shows the main notes. Why: the main-notes-only sound didn't sound like the song.
 - 2026-11-22: **Screen stays on** in lessons and the tuner: Wake Lock plus a silent looping video on iPhone (`js/awake.js`). Why: owner's phone slept mid-practice; iOS often ignores Wake Lock alone.
 - 2026-11-22: **Guided path**: song → line → Listen, Slowly, In time; one main button per screen; settings behind ⚙︎. Rejected: the 4-tab layout (Learn/Practice/Tuner/Progress) with mode/timing switches ("too many controls", "I don't know how to use it").
