@@ -32,6 +32,8 @@ import { audioCtx, oudInto } from './audio.js';
 // hard clipping on the phone (2026-11-30). 1.5, with the soft limit below for the few peaks still over.
 const GAIN = 1.5;
 let bank = null, loading = null;
+export const MADE_PLUCKS = false;   // off until the owner hears the A/B (made low فا vs the computer oud)
+const lowest = () => (MADE_PLUCKS && !EAR_RENDER ? bank.minAll : bank.min);
 
 // One output stage per audio context: every pluck voice is summed into it, so a loud chord or a ringing pile-up is
 // rounded off softly instead of clipping. Halved, then a curve built for inputs -2..+2 (the WaveShaper reads -1..1):
@@ -128,7 +130,9 @@ export function loadPlucks() {
       }
       const buf = Object.values(bufs)[0], r = buf.sampleRate / meta.rate;
       const S = meta.samples.map((s) => ({ ...s, data: bufs[s.file].getChannelData(0).subarray(Math.round(s.offset * r), Math.round((s.offset + s.frames) * r)) }));
-      bank = { S, sr: buf.sampleRate, min: Math.min(...S.map((s) => s.pitch)), bufs: new Map() };
+      // MADE_PLUCKS (2026-12-10): takes marked made (built from his real plucks for pitches he has not recorded: low فا, his
+      // string 5) play in what he hears; The Ear renders with his real takes only (min, nearest), so no written note changes
+      bank = { S, sr: buf.sampleRate, min: Math.min(...S.filter((s) => !s.made).map((s) => s.pitch)), minAll: Math.min(...S.map((s) => s.pitch)), bufs: new Map() };
       live();                             // the ring's impulse response is computed now, not when Listen is pressed
     } catch (_) { bank = null; }
     loading = null; return bank;
@@ -329,12 +333,20 @@ function curve(f, dur, g) { const n = Math.round(dur / 0.0005) + 1; return Float
 
 // the bank pluck for a note: nearest in pitch, same course first, within 2.5 half steps; then all takes of that position
 function nearest(m, course) {
-  let best = null, bk = null;
-  for (const s of bank.S) {
-    const k = [Math.abs(s.pitch - m) > 2.5 ? 1 : 0, s.course !== course ? 1 : 0, Math.abs(s.pitch - m)];
-    if (!bk || k[0] < bk[0] || (k[0] === bk[0] && (k[1] < bk[1] || (k[1] === bk[1] && k[2] < bk[2])))) { bk = k; best = s; }
-  }
-  return bank.S.filter((s) => s.pitch === best.pitch && s.course === best.course);
+  // a real take within 2.5 half steps always wins; a made take (MADE_PLUCKS) only fills what no real take reaches
+  const pick = (ok) => {
+    let best = null, bk = null;
+    for (const s of bank.S) {
+      if (!ok(s)) continue;
+      const k = [Math.abs(s.pitch - m) > 2.5 ? 1 : 0, s.course !== course ? 1 : 0, Math.abs(s.pitch - m)];
+      if (!bk || k[0] < bk[0] || (k[0] === bk[0] && (k[1] < bk[1] || (k[1] === bk[1] && k[2] < bk[2])))) { bk = k; best = s; }
+    }
+    return best && { best, far: bk[0] };
+  };
+  let r = pick((s) => !s.made);
+  if (r && r.far && MADE_PLUCKS && !EAR_RENDER) { const md = pick(() => true); if (md && !md.far) r = md; }
+  const b = r.best;
+  return bank.S.filter((s) => s.pitch === b.pitch && s.course === b.course && !!s.made === !!b.made);
 }
 // pairs (render_import2.py): which pluck and stroke plays each note, and when each string's old sound stops ([from, fade])
 function plan(notes, speed, base) {
@@ -342,7 +354,7 @@ function plan(notes, speed, base) {
   for (const n of notes) {
     const t = (n.t - base) / speed, m = n.midi, c = n.string, o = { n, t, stops: [], stroke: 'down' };
     let stroke = 'down';
-    if ((TREM_JOIN && n.rawMidi != null ? n.rawMidi : m) < bank.min - 2) o.synth = true;
+    if ((TREM_JOIN && n.rawMidi != null ? n.rawMidi : m) < lowest() - 2) o.synth = true;
     else {
       const pool = nearest(m, c), lp = lastPick.get(c);
       if (c !== 6 && lp && ((TREM_WRIST && n.trem && lp.trem && t - lp.t < 0.22) || (Math.abs(lp.m - m) < 0.3 && (n.trem || t - lp.t < (STD_RING ? ALT_GAP : PAIR_AGAIN))))) stroke = lp.stroke === 'down' ? 'up' : 'down';   // a tremolo always alternates
@@ -408,7 +420,7 @@ function planDry(notes, speed, base) {
   for (const o of out) {
     const m = o.n.midi, lt = last.get(o.n.string);
     o.quick = lt != null && o.t - lt < QUICK; last.set(o.n.string, o.t);
-    if (m < bank.min - 2) { o.synth = true; continue; }
+    if (m < lowest() - 2) { o.synth = true; continue; }
     const pool = nearest(m, o.n.string), key = pool[0].pitch + ':' + pool[0].course, c = cnt.get(key) || 0;
     cnt.set(key, c + 1); o.s = pool[c % pool.length]; o.rate = 2 ** ((m - o.s.pitch) / 12);
   }

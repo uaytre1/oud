@@ -7,6 +7,14 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-10 [claude] Build 2026-12-10.8: the missing plucks listed, made plucks ready (MADE_PLUCKS, off)
+- The owner: "record it as missing notes, but try to apply them by taking my real oud noise and ... modify it". The list
+  is in docs/memory/songs-and-audio/oud-sound.md ("Missing plucks"). The first made pluck: low فا (41, his string 5) from
+  his four la takes slowed 4 half steps, four takes appended to plucks-s1.wav (s4 is at the 3 MB file limit) and marked made in plucks.json. The player
+  uses a made take only where no real take lies within 2.5 half steps, and never in The Ear's renders. Off by default:
+  listening closeness was mixed (bw better, upload / arabic quiet low twins worse); an A/B for his ear is in the private
+  samples folder (demofa-computer-oud vs demofa-made-plucks). No written note changes either way.
+
 ## 2026-12-10 [claude] Build 2026-12-10.7: strings ring in slow playing, the hand damps them in fast playing (FAST_DAMP)
 - The owner: "make it depend if fast". The ring rule (2026-12-02: a string rings until the same string is hit again) stays
   for slow playing; when the next note (not a tremolo stroke) comes on another string under 0.30 s after a note, that

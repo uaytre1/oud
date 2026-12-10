@@ -359,3 +359,19 @@ depending on the tune the person was using".
   song's gains so their power mean is 0.9 (the song as loud as with one strength: on two twins +0.28 / -0.20 dB). A note
   renders within 0.01 dB of the level asked; a song without levels renders exactly as before. The joins are unchanged
   (the owner's rule for a string struck again stays); the "soft repeat joins the ring" idea was withdrawn by the lead.
+
+## Missing plucks (2026-12-10, second builder)
+The bank (`media/plucks/plucks.json`) has real takes at 17 pitches on strings 1-4: 45 47 48 49 50 51.3 52 53 54 55 57 58
+59 60 63 64 65. Every other note the app writes is played from the nearest take shifted (up to 2.5 half steps) or, under
+43, by the computer oud. To record, most useful first:
+1. **Strings 5 and 6 open** (the owner's oud: string 5 = فا 41, string 6 lower): today the computer oud plays every note
+   under صول low (36-42), and low صول (43) is la's take shifted 2 down (15 times on the bass-cut clip).
+2. **High string 1 past finger 4**: صول high (67), لا♭ / لا high (68, 69): la is 65 shifted up 3-4.
+3. **Gaps in first position**: سي♭ low (46, string 4 finger 1), لا♭ (56, string 2 finger 1), دو♯ / ري high (61, 62,
+   string 1 finger 1), and the quarter tones سي½♭ low (46.3), لا½♭ low (44.3), ري½♭ high (61.5).
+MADE_PLUCKS (`js/plucks.js`, off): takes marked `made` in plucks.json, built from his real takes for pitches he has not
+recorded, fill only what no real take reaches, in what he hears only (The Ear keeps his real takes). The first: low فا
+(41, string 5) from his four la takes slowed by 2^(4/12) (`made_from_run1_s4_*`, appended to plucks-s1.wav (s4 is at the 3 MB file limit)). Measured:
+no written note changes; listening closeness bw 58.1 -> 58.8, upload 70.5 -> 69.7 and arabic 71.7 -> 70.5 counting quiet
+notes (their quiet low twins matched the computer oud better): off until the owner's ear decides. A real take of a
+pitch replaces its made one (delete the made entries when the real ones are added).
