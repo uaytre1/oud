@@ -26,6 +26,11 @@ the numbers are their claims, not independent studies. Read this before changing
 - Live feedback per note with green / red / amber close (Yousician), Abu Rami's three checks after a take.
 - Slowly (practise) and In time (prove) (Melodics lessons and stages).
 
+## The owner's answer (2026-12-11)
+Gaps 2-6 below are side work to him. What matters is that playing works: the app hears him right live, the songs are
+right, and the tuner beats a piano tuner. Take from these apps what makes live playing feel fair (Yousician's instant
+right/close/wrong, Rocksmith's loop and slow-down), not their streak and reward mechanics.
+
 ## The gaps, in order of what helps him most
 1. **A visible streak with slack** (Duolingo, Melodics): a day counts if he played anything; one missed day a week
    does not break it; shown on Today as the week's days. **Done 2026-12-11.10** (WEEK_STREAK, `js/app.js`).

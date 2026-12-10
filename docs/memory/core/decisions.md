@@ -192,6 +192,15 @@ Don't reopen a line without new evidence; if you do, add a new dated line below 
   recordings play it there; a short note that at most a quarter of them play is a decoration. Script and numbers
   are summarised in `docs/memory/songs-and-audio/songs.md`.
 - 2026-11-22: **Versions are chips on the song screen**, best first. Rejected: versions only behind ⚙︎ (owner couldn't find them).
+- 2026-12-11: **Tuning pitch (A = 410-440 Hz), shared by tuner, lessons and the app's sound** (REF_PITCH, `js/audio.js`):
+  Abu Rami tunes with Pano Tuner at 415-420; at a fixed 440 such an oud read about a semitone low and a 420 Ajam scale
+  stalled on its first note (16/16 followed once set to 420). The tuner offers it when 3+ strings sit 15+ cents off
+  together (within 20 of each other). Rejected: telling him to retune to 440 (Abu Rami: the lower pitch is a choice).
+- 2026-12-11: **Slowly: a wrong verdict waits 0.3 s** (PRE_PICK_WAIT): a false low reading 80 ms before a real pick had
+  flashed a red ✗ and counted; a new pick within 0.2 s replaces it. Right notes stay instant. **Picking the last right
+  note again is not a mistake** (AGAIN_OK, twice per note). His 2026-12-02 Ajam take: 4 errors -> 2, both real.
+- 2026-12-11: **Owner's priority: live hearing, songs and the tuner first** ("I care about the usability of the app ...
+  especially playing"); streaks, milestones and weekly goals are side work. The streak shipped in .10 stays; no more.
 - 2026-12-11: **Lesson note row = the line sheet (B)**: the whole line in small wrapping chips under the note, fast notes boxed, smaller note. Rejected (owner watched all as videos): A list going down, C falling notes, today's screen with smaller letters, D (both).
 - 2026-12-11: **Marked neck on by default**: Abu Rami's beginner lines on the lesson neck, one per half step (his rule: back half a line = half flat, a whole line = flat), the line under the finger lit; Settings → Marked neck turns them off and gives his cm for marking a real oud (3, 3.5, 3.5, 3, 3, 2.5). Lines drawn at true half steps, not at his cm, so the finger dot always sits on its line. Rejected: numbering the lines (strings and fingers are numbered already).
 - 2026-12-11: **Tuner: Abu Rami's octave check (العيار)** after tuning: each low open string against the same note an octave up on a higher string, heard by the app (open pair off = tune; fretted pair off = finger or string). It reads the frame's own pitch, because the string tracker folds an octave up into the open string. Rejected: leaving it as an ear-only instruction.

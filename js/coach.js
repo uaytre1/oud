@@ -6,7 +6,8 @@
 export function createCoach(d) {
   const { $, $$, el, store, listener, audioCtx, playNote, stopAll, nameOf, NOTES, SONGS, buildPass, useSong,
     neckSVG, neckX, neckY, NECK, go, toast, ctx, setSong } = d;
-  const dayNote = d.dayNote || (() => {});   // DAY_LINE: today's log (js/app.js)
+  const dayNote = d.dayNote || (() => {});
+  const refHz = d.refHz || (() => 440);   // REF_PITCH (js/audio.js)   // DAY_LINE: today's log (js/app.js)
   const SOLFA = { do: 0, re: 2, mi: 4, fa: 5, sol: 7, la: 9, si: 11 };
   const pcOf = (m) => ((m % 12) + 12) % 12;
   const pcDist = (a, b) => { const x = pcOf(a - b); return Math.min(x, 12 - x); };
@@ -32,7 +33,7 @@ export function createCoach(d) {
       this.stop(true);
       if (pc == null) return;
       const ac = audioCtx(); ac.resume();
-      const m = 43 + pcOf(pc - 43), f = 440 * 2 ** ((m - 69) / 12), t = ac.currentTime;
+      const m = 43 + pcOf(pc - 43), f = refHz() * 2 ** ((m - 69) / 12), t = ac.currentTime;
       const out = ac.createGain(); out.gain.setValueAtTime(0, t); out.gain.linearRampToValueAtTime(0.05, t + DRONE_FADE);
       const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900; lp.Q.value = 0.4;
       const oscs = [['sawtooth', f, 0.8], ['sine', f / 2, 0.9]].map(([type, freq, g]) => {
@@ -652,7 +653,7 @@ export function createCoach(d) {
       const body = F.filter((f) => f.t >= c.t + 0.08 && f.t <= c.t + 0.6 && f.db > peak - 20);
       const voiced = body.filter((f) => f.f0 > 0 && f.conf > 0.5);
       const clear = body.length ? voiced.reduce((a, f) => a + f.conf, 0) / body.length : 0;   // 0..1
-      const ms = voiced.map((f) => 12 * Math.log2(f.f0 / 440) + 69), mid = ms.length ? ms.slice().sort((a, b) => a - b)[ms.length >> 1] : c.midi;
+      const ms = voiced.map((f) => 12 * Math.log2(f.f0 / refHz()) + 69), mid = ms.length ? ms.slice().sort((a, b) => a - b)[ms.length >> 1] : c.midi;
       const near = ms.filter((m) => Math.abs(m - mid) < 0.5);
       const wobble = near.length > 3 ? Math.sqrt(near.reduce((a, m) => a + (m - mid) ** 2, 0) / near.length) * 100 : 99;   // cents
       const last = F.filter((f) => f.db > peak - 20).pop(), rings = last ? last.t - c.t : 0;

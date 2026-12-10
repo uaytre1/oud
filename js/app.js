@@ -3,7 +3,7 @@ import { SONGS, WANTED, buildPass, linesOf, groupsOf, xLabel, touchLabel, clearB
 import { mySongs, createUpload, shortNames, exportUploads } from './my-songs.js';
 import { loadPlucks, plucksReady, playPlucks, stopPlucks } from './plucks.js';
 const PLUCKS_ON = true;    // his plucks in Listen (owner, 2026-11-29: yes, put them live); docs/memory/songs-and-audio/upload-in-app.md
-import { Listener, audioCtx, playNote, stopAll, click, hzToMidi } from './audio.js';
+import { Listener, audioCtx, playNote, stopAll, click, hzToMidi, refHz, setRefHz } from './audio.js';
 import { analyzeTake, setScale, nearestInScale, pitchMatch, isQuarter } from './analyze.js';
 import { takes, Recorder, shareTake, shareAllTakes, zipBlob } from './takes.js';
 import { mediaStore, durationOf, matchVersion } from './media.js';
@@ -34,6 +34,9 @@ const store = {
   set(k, v) { try { localStorage.setItem('oudcoach.' + k, JSON.stringify(v)); } catch (_) {} },
 };
 const debug = (window.__coach = { notes: [], results: [] });
+setRefHz(store.get('refHz', 440));   // REF_PITCH (js/audio.js): his oud's A, before anything listens or plays
+let setTunerRefNow = () => {};
+function setRef(hz) { store.set('refHz', +hz); setRefHz(+hz); setTunerRefNow(refHz()); const r = document.querySelector('#setRef'); if (r) r.value = String(refHz()); }
 function toast(msg, ms = 3500) {
   const t = $('#toast'); t.textContent = msg; t.hidden = false;
   clearTimeout(toast.h); toast.h = setTimeout(() => (t.hidden = true), ms);
@@ -1936,7 +1939,7 @@ async function saveTaqsim({ maqam, notes }) {
   try { await mySongs.save({ id, song, at: Date.now() }); addSong(song); toast(`Saved in My songs as “${song.title}”.`, 3500); return true; }
   catch (_) { toast('It could not be saved on this phone.'); return false; }
 }
-const coach = createCoach({ saveTaqsim, dayNote: (k, m) => dayLog((d) => { if (k === 'hint') d.hints++; else d.ear[m] = (d.ear[m] || 0) + 1; }), $, $$, el, store, listener, audioCtx, playNote, stopAll, nameOf, NOTES, SONGS, buildPass, useSong,
+const coach = createCoach({ saveTaqsim, refHz, dayNote: (k, m) => dayLog((d) => { if (k === 'hint') d.hints++; else d.ear[m] = (d.ear[m] || 0) + 1; }), $, $$, el, store, listener, audioCtx, playNote, stopAll, nameOf, NOTES, SONGS, buildPass, useSong,
   neckSVG, neckX, neckY, NECK, go, toast, setSong, ctx: () => ({ song, version, pass, real, player }) });
 function renderPractice() { renderDailyCard(); renderPathPractice(); $('#hardLabel').textContent = coach.hard.label(); }
 // ---- My songs: make a song from a recording (js/my-songs.js, 2026-11-29)
@@ -1979,6 +1982,7 @@ function renderDroneBtn() {
 }
 debug.listener = listener; debug.coach = coach;   // read by tools/lab/coach_test.cjs
 const pitchOk = (midi, n) => !!pitchMatch(midi, n);
+const PRE_PICK_WAIT = true, BAD_WAIT = 0.3;   // see waitNote
 let heardCandidate = null, heardAt = -Infinity, heardShown = '', meterTimer = 0;
 function resetMicLabel() {
   heardCandidate = null; heardAt = -Infinity; heardShown = '';
@@ -2187,7 +2191,7 @@ const practice = {
     if (this.active && this.saidWi !== this.wi) { this.saidWi = this.wi; sayNote(n); }
   },
   advance() {
-    this.missHere = 0; $('#neck').classList.remove('pulse'); $('#lesson').classList.remove('reveal');
+    this.missHere = 0; this.againHere = 0; $('#neck').classList.remove('pulse'); $('#lesson').classList.remove('reveal');
     if (--this.left > 0) { this.stepWait(); return; }
     this.wi++;
     if (this.wi >= this.list.length) { this.complete = true; this.stop(); return; }
@@ -2196,6 +2200,10 @@ const practice = {
   },
   waitNote(p) {
     const n = this.list[this.wi]; if (!n || p.legato) return;
+    // PRE_PICK_WAIT (2026-12-11, his Ajam take replayed: a false low reading 80 ms before the real pick, 43.8 then سي
+    // 58.5, flashed "✗ Heard لا♭" and counted a mistake): a wrong verdict waits BAD_WAIT s; a new pick within 0.2 s of
+    // it replaces it (the real pick behind a ghost). Right notes are still taken at once.
+    if (this.badPend && p.t - this.badPend.t < 0.2) { clearTimeout(this.badTimer); this.badPend = null; }
     const previousPick = this.lastOk?.pick;
     if (previousPick && p.t > previousPick.t + 0.05 && p.t < previousPick.t + 0.6 &&
         p.lvl != null && p.lvl < (p.weak && p.rise < 6 ? 1 : 0.3) &&
@@ -2215,6 +2223,14 @@ const practice = {
     // the note just played right, heard again within half a second: it is still ringing, not a mistake
     const prev = this.lastOk;
     if (!how && prev && p.t - prev.t < 0.5 && pitchMatch(p.midi, prev.n)) return;
+    // AGAIN_OK (2026-12-11, his Ajam take of 2026-12-02: 2 of its 4 "mistakes" were دو picked again before ري): a beginner
+    // plucks the note he just got right again to check it. Picking the last right note again, with no wrong note since,
+    // is never a mistake: a calm "again · now X" instead (twice per note; a third time counts, he may be stuck on it).
+    if (!how && prev && !this.lastBad && p.t - prev.t < 8 && pitchMatch(p.midi, prev.n) && (this.againHere || 0) < 2) {
+      this.againHere = (this.againHere || 0) + 1;
+      say(`${prev.n.ar} again · now ${n.ar}${n.string ? ` (string ${n.string}${n.finger ? `, finger ${n.finger}` : ', open'})` : ''}`, 'warn');
+      return;
+    }
     // Safety net: a FAST note (it comes less than 0.2 s after the pick before it in the song) that was not heard must
     // never stall the lesson. If this pick is the note after one or two fast notes, pass over them and carry on.
     // Normal notes are never passed over. (owner, 2026-11-26: "I'm scared this will ruin future songs")
@@ -2243,7 +2259,19 @@ const practice = {
       else if (Math.abs(cents) > 40) say(`✓ ${n.ar} · check tuning`, 'warn');
       else say(`✓ ${n.ar}`, 'good');
       this.advance();
-    } else {
+    } else if (p.weak || !PRE_PICK_WAIT) this.waitBad(p, n, d);
+    else {
+      clearTimeout(this.badTimer);
+      const gen = this.gen, wi = this.wi; this.badPend = p;
+      this.badTimer = setTimeout(() => {
+        if (this.badPend !== p) return;
+        this.badPend = null;
+        if (this.gen === gen && this.wi === wi && this.active) this.waitBad(p, n, d);
+      }, BAD_WAIT * 1000);
+    }
+  },
+  waitBad(p, n, d) {
+    {
       // F3 (owner, 2026-12-02: "the ringing of the note before is making it trigger"): the same wrong pitch heard again
       // within 1.5 s of the last wrong trigger, with no right note between, is the same mistake still ringing (or picked
       // again): not counted, shown or said again. Counted on his takes: 20 of 23 ring triggers silenced, 0 of 30 right
@@ -2838,8 +2866,9 @@ const tuner = {
   stop() { if (tunerImpl) tunerImpl.stop(); },
   render() { if (tunerImpl) tunerImpl.render(); },
 };
-import('./tuner.js').then(({ createTuner }) => {
-  tunerImpl = debug.tuner = createTuner({ audioCtx, strings: tunerStrings, toast, applyTuning: (t) => {
+import('./tuner.js').then(({ createTuner, setTunerRef }) => {
+  setTunerRefNow = setTunerRef; setTunerRef(refHz());
+  tunerImpl = debug.tuner = createTuner({ audioCtx, strings: tunerStrings, toast, refPitch: { get: refHz, set: setRef }, applyTuning: (t) => {
     store.set('s5', t.s5); store.set('s6', validS6Index(t.s5, t.s6));
     setOpenLow(); syncS6Select(); tuner.render(); renderOudLinks();
     toast(`Strings 5 and 6 set to ${t.ar}. Change it in Settings any time.`, 4000);
@@ -2917,6 +2946,7 @@ function renderSettings() {
   $('#setProfSub').textContent = `${courses()} strings · low ` + ($('#setLowVal').textContent);   // SETTINGS_V2: the profile line
   $('#s5Hint').textContent = is5 ? 'On a 5-string oud this is your lowest string: the قرار of the rhythms.' : 'The tuner and the exercises follow this.';
   $('#setLines').checked = store.get('neckLines', true);
+  $('#setRef').value = String(refHz());   // REF_PITCH
   $('#setRepeat').checked = repeat.on(); $('#setMain').checked = mainOnly; $('#setClick').checked = store.get('pace.click', true);
   $('#setVersion').textContent = `Version ${BUILD}. A new version shows "Tap to update" at the top.`;
 }
@@ -2925,6 +2955,9 @@ $('#setRepeat').addEventListener('change', (e) => { store.set('repeat', e.target
 $('#setMain').addEventListener('change', (e) => { mainOnly = e.target.checked; store.set('mainOnly2', mainOnly); if (song && pass) setPass(pass.id); });
 $('#setClick').addEventListener('change', (e) => pace.preset({ click: e.target.checked }));
 $('#setLines').addEventListener('change', (e) => store.set('neckLines', e.target.checked));   // MARKED_NECK
+[440, 435, 432, 430, 425, 420, 415, 410].forEach((hz) => $('#setRef').append(new Option(`A = ${hz} Hz${hz === 440 ? ' · standard' : hz === 415 ? ' · Abu Rami' : ''}`, hz)));   // REF_PITCH
+$('#setRef').value = String(refHz());
+$('#setRef').addEventListener('change', (e) => { setRef(+e.target.value); toast(`Tuning pitch A = ${refHz()} Hz: the tuner, the lessons and Hear it follow it.`, 4000); });
 $('#setIntro').addEventListener('click', openIntro);
 $('#setPath').addEventListener('click', () => go('#/path'));
 $('#setHowto').addEventListener('click', () => openHowtoList());
@@ -2963,7 +2996,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-11.10';
+const BUILD = '2026-12-11.11';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

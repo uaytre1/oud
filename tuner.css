@@ -132,3 +132,4 @@ html #tunerView .tu-act .btn { width: 100%; min-height: 54px; padding-block: 12p
   #tunerView .tuner { margin-bottom: 8px; }
 }
 .tu-oct { margin: 12px auto 0; display: block; }
+.tu-refoffer { margin: 12px auto 0; display: block; max-width: 340px; white-space: normal; line-height: 1.3; }

@@ -15,6 +15,11 @@ import { nameOf, STRING6_OPTIONS, TUNING_PRESETS_6 } from './notes.js';
 export const A4 = 440;
 export const IN_TUNE = 10;                       // cents either side that count as in tune
 export const hzToMidi = (f) => 69 + 12 * Math.log2(f / A4);
+// REF_PITCH (js/audio.js): the tuner reads strings against the chosen reference (A = 440 by default; 415-432 offered
+// when all strings sit low together). hzToMidi above stays at 440 for the sample recorder.
+let REF_SHIFT = 0;
+export function setTunerRef(hz) { REF_SHIFT = 12 * Math.log2((+hz || 440) / 440); }
+const midiRef = (f) => hzToMidi(f) - REF_SHIFT;
 const LATIN = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
 export const latinName = (midi) => { const r = Math.round(midi); return LATIN[((r % 12) + 12) % 12] + (Math.floor(r / 12) - 1); };
 const median = (a) => { const s = [...a].sort((x, y) => x - y), k = s.length >> 1; return s.length % 2 ? s[k] : (s[k - 1] + s[k]) / 2; };
@@ -144,7 +149,7 @@ export class StringTracker {
       const pool = this.locked ? this.strings.filter((s) => s.n === this.locked) : this.strings;
       for (const c of fr.cands) {
         if (c.k === 3 && !this.locked) continue;   // in Auto a 12th above a string would pass for that string
-        const m = hzToMidi(c.f);
+        const m = midiRef(c.f);
         for (const s of pool) {
           const dev = (m - s.midi) * 100;
           if (Math.abs(dev) > (this.locked ? 650 : c.k === 1 ? 250 : 75)) continue;   // other multiples only fix an octave slip
@@ -164,7 +169,7 @@ export class StringTracker {
       // a low string the Settings do not have (below the lowest string): remembered for the tuning offer even when the
       // pitch is not clear enough for "not an open string" (low strings on a phone mic are less periodic)
       if (loud && recent && c1 && c1.d < 0.3 && !this.locked) {
-        const m1 = hzToMidi(c1.f);
+        const m1 = midiRef(c1.f);
         if (m1 > 33 && m1 < 41.6) {
           (this.lowRun ||= []).push([t, m1]); while (this.lowRun[0][0] < t - 0.6) this.lowRun.shift();
           if (this.lowRun.length >= 8) this.lowHeard = median(this.lowRun.map((x) => x[1]));
@@ -172,7 +177,7 @@ export class StringTracker {
       }
       if (loud && recent && c1 && c1.d < 0.2 && !this.locked) {
         this.farSince ??= t;
-        if (t - this.farSince > 0.5 && t - this.lastGood > HOLD) { this.mode = 'far'; this.heard = hzToMidi(c1.f); this.cur = null; this.target = null; this.disp = null; this.snap = true; }
+        if (t - this.farSince > 0.5 && t - this.lastGood > HOLD) { this.mode = 'far'; this.heard = midiRef(c1.f); this.cur = null; this.target = null; this.disp = null; this.snap = true; }
       } else this.farSince = null;
       return;
     }
@@ -259,7 +264,7 @@ function buildGauge(svg) {
  * Elements (index.html #tunerView): #tuCard #tuString #tuLatin #tuNote #tuGauge #tuCents #tuHint
  * #tuMode #tuLevel #tuStrings #tuStart.
  */
-export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning = null }) {
+export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning = null, refPitch = null }) {
   const $ = (s) => document.querySelector(s);
   const ui = { card: $('#tuCard'), str: $('#tuString'), note: $('#tuNote'), latin: $('#tuLatin'), cents: $('#tuCents'), hint: $('#tuHint'),
     mode: $('#tuMode'), lvl: $('#tuLevel'), list: $('#tuStrings'), btn: $('#tuStart') };
@@ -284,6 +289,22 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
   const octBtn = document.createElement('button'); octBtn.type = 'button'; octBtn.className = 'btn second tu-oct'; octBtn.hidden = true;
   octBtn.innerHTML = 'Check the octaves <bdi class="ar">العيار</bdi>';
   fixBtn.after(octBtn);
+  // REF_PITCH offer (2026-12-11): Pano Tuner makes you set A = 415/420 by hand (Abu Rami does). Here, when three or more
+  // strings each hold steady about the same distance from 440 (within 20 cents of each other, 15+ cents off), the oud is
+  // tuned together at another pitch: one tap keeps it there, and the lessons then hear it in tune too.
+  const refBtn = document.createElement('button'); refBtn.type = 'button'; refBtn.className = 'btn second tu-refoffer'; refBtn.hidden = true;
+  octBtn.before(refBtn);
+  const refLab = document.querySelector('#tunerView .tu-ref');
+  const devs = new Map();   // string n -> its recent steady readings (cents)
+  function refOffer() {
+    if (!refPitch) return null;
+    const meds = [...devs.values()].filter((a) => a.length >= 12).map(median);
+    if (meds.length < 3) return null;
+    const mean = meds.reduce((a, b) => a + b, 0) / meds.length;
+    if (Math.abs(mean) < 15 || Math.max(...meds) - Math.min(...meds) > 20) return null;
+    const hz = Math.round(refPitch.get() * 2 ** (mean / 1200));
+    return hz >= 400 && hz <= 452 && hz !== refPitch.get() ? { hz, cents: Math.round(mean), n: meds.length } : null;
+  }
   let oct = null;
   const FING = [0, 1, 1, 2, 3, 4];
   function octPairs() {
@@ -312,7 +333,7 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
       if (oct.i >= oct.pairs.length) oct.done = true;
       draw(true); return;
     }
-    const c1 = fr.db > tr.floor + 5 && fr.db > -70 ? fr.cands.find((c) => c.k === 1 && c.d < 0.2) : null, m = c1 ? hzToMidi(c1.f) : null;
+    const c1 = fr.db > tr.floor + 5 && fr.db > -70 ? fr.cands.find((c) => c.k === 1 && c.d < 0.2) : null, m = c1 ? midiRef(c1.f) : null;
     if (oct.stage === 0) {
       if (m != null && Math.abs(m - p.L.midi) < 0.7) oct.s.push(m);
       if (oct.s.length >= 20) { oct.low = median(oct.s.slice(-20)); oct.stage = 1; oct.s = []; draw(true); }
@@ -372,10 +393,14 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
     if (force) shown = {};
     const v = tr.view, s = v.string, live = v.mode === 'live' || v.mode === 'hold';
     if (active && v.mode === 'live' && v.inTune && s) tr.strings.filter((x) => x.midi === s.midi).forEach((x) => tunedNow.add(x.n));
+    if (active && !oct && v.mode === 'live' && s && tr.target != null && tr.buf.length >= 3) {   // REF_PITCH: steady readings per string
+      const a = devs.get(s.n) || []; a.push(tr.target); if (a.length > 40) a.shift(); devs.set(s.n, a);
+    }
     const state = !active ? 'off' : oct ? (oct.done ? (oct.res.every(Boolean) ? 'ok' : 'near') : oct.until ? (Math.abs(oct.cents) <= 12 ? 'ok' : 'far') : 'near') : live ? (v.inTune ? 'ok' : Math.abs(v.cents) <= 30 ? 'near' : 'far') : v.mode === 'far' ? 'other' : 'wait';
     set('state', ui.card.dataset, 'state', state);
     set('held', ui.card.dataset, 'held', String(v.mode === 'hold'));
     set('mode', ui.mode, 'textContent', tr.locked ? `🔒 String ${tr.locked}` : 'Auto');
+    if (refPitch && refLab) set('refLab', refLab, 'textContent', `A4 = ${refPitch.get()} Hz`);   // REF_PITCH
     let str = '', note = '', latin = '', cents = '', hint = '', fix = null;
     if (!active) {
       const L = tr.locked && tr.strings.find((x) => x.n === tr.locked);
@@ -413,6 +438,14 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
     if (shown.ob !== ob) {
       shown.ob = ob; octBtn.hidden = ob === 'hide'; octBtn.classList.toggle('primary', ob === 'ready'); octBtn.classList.toggle('second', ob !== 'ready');
       octBtn.innerHTML = ob === 'stop' ? 'Stop the octave check' : ob === 'again' ? 'Back to tuning' : 'Check the octaves <bdi class="ar">العيار</bdi>';
+    }
+    const ro = active && !oct ? refOffer() : null, rk = ro ? `${ro.hz}` : '';
+    if (shown.ref !== rk) {
+      shown.ref = rk; refBtn.hidden = !ro;
+      if (ro) {
+        refBtn.innerHTML = `All ${ro.n} strings are ${Math.abs(ro.cents)}¢ ${ro.cents < 0 ? 'low' : 'high'} together · keep it: A = ${ro.hz} Hz`;
+        refBtn.onclick = () => { refPitch.set(ro.hz); devs.clear(); tr.clear(); shown = {}; toast(`Tuning pitch A = ${ro.hz} Hz. The tuner and the lessons follow it; 440 is in Settings.`, 4500); };
+      }
     }
     const fk = fix ? `${fix.s5}/${fix.s6}` : '';
     if (shown.fix !== fk) {
@@ -474,7 +507,7 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
     const sink = ac.createGain(); sink.gain.value = 0;    // keeps the graph pulling on Safari, silently
     src.connect(hp).connect(lp1).connect(lp2).connect(an).connect(sink).connect(ac.destination);
     nodes = [src, hp, lp1, lp2, an, sink];
-    tr.setStrings(strings()); tr.reset(); log.length = 0; silentSince = null; heardAny = false; tunedNow.clear();
+    tr.setStrings(strings()); tr.reset(); log.length = 0; silentSince = null; heardAny = false; tunedNow.clear(); devs.clear();
     active = true; lastA = 0;
     draw(true);
     raf = requestAnimationFrame(loop);

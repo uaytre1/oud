@@ -7,6 +7,22 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-11 [claude] Build 2026-12-11.11: tuning pitch (A = 415/420), and Slowly stops blaming false readings
+- **Owner:** focus on live hearing, songs and the tuner, not streaks or milestones.
+- **His takes replayed** (2026-12-02 Ajam, 30 s and 70 s) through today's app, every pick checked with pyin: the app
+  named every note right; the "mistakes" were real except two kinds, now fixed:
+  - PRE_PICK_WAIT (`js/app.js` lesson section, waitNote/waitBad): a false low reading 80 ms before a real pick (43.8
+    then سي 58.5) gave a red ✗; a wrong verdict now waits 0.3 s and a pick within 0.2 s replaces it.
+  - AGAIN_OK: picking the last right note again (دو دو before ري) is "again · now ري", not a mistake.
+  - Result on the 30 s take: errors 4 -> 2 (both real: 57.8 for فا, open string 4 for دو), two runs.
+- **REF_PITCH** (`js/audio.js`, `js/tuner.js`, `js/plucks.js`, `js/coach.js`, Settings row, tuner offer): Abu Rami tunes
+  to 415-420 Hz. Synthetic 420 plucks: tuner offered "All 3 strings are 81¢ low together · keep it: A = 420 Hz" at
+  5.9 s, then read 0¢ on all; an unevenly tuned 440 oud got no offer. Ajam scale at 420 into Slowly: 0/16 at 440,
+  16/16 at 420; at 440 into 440 unchanged 16/16.
+- **Tested:** the above, note_fix, today_progress, close (both forms; the close test now reads 0.45 s after a pick).
+  Not on his phone or a real oud tuned low.
+- **Next:** In time: the same pre-pick ghost may count as an extra note; check his In time takes the same way.
+
 ## 2026-12-11 [claude] Build 2026-12-11.10: research on learning apps + days in a row on Today
 - **Research:** `docs/memory/teaching-and-ui/learning-apps.md` (Duolingo, Melodics, Rocksmith, Fender Play, Simply
   Piano, Yousician, interleaving research): what each does, what Oud Coach already has, six gaps in order.

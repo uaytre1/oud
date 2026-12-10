@@ -26,7 +26,7 @@
 // 15 ms and fades in 250 ms, another note fades in 30 ms, no open strings (render_import2.py --dry).
 // Not ported on purpose: render_import2.py --dyn (each note at the player's own level); the owner heard it as muted.
 // Used for every song played note by note (made songs and any version without a My oud recording).
-import { audioCtx, oudInto } from './audio.js';
+import { audioCtx, oudInto, refHz, refShift } from './audio.js';
 
 // 2.0 matched the computer oud's loudness (RMS) on a made song (2026-11-29), but loud made songs then peaked at 1.8:
 // hard clipping on the phone (2026-11-30). 1.5, with the soft limit below for the few peaks still over.
@@ -75,7 +75,7 @@ let WET = WET0;     // ring.py: measured on 46 note sets (site songs and made so
 function stringsIR(rate) {
   const sr = RING_SR, N = Math.round(IR_SECS * sr), h = new Float64Array(N);
   for (const m of OPEN) {
-    const D = Math.round(sr / (440 * 2 ** ((m - 69) / 12))), g = 10 ** (-3 * D / (sr * T60)), c0 = g * TAPS[0], c1 = g * TAPS[1];
+    const D = Math.round(sr / (refHz() * 2 ** ((m - 69) / 12))), g = 10 ** (-3 * D / (sr * T60)), c0 = g * TAPS[0], c1 = g * TAPS[1];
     const y = new Float64Array(N); y[0] = 1;            // an impulse through y[n] = x[n] + c0 y[n-D] + c1 y[n-D-1]
     for (let n = D; n < N; n++) y[n] += c0 * y[n - D] + (n > D ? c1 * y[n - D - 1] : 0);
     for (let n = 1; n < N; n++) h[n] += y[n];           // only what the string adds (output minus input: y[0] is the input)
@@ -365,7 +365,7 @@ function plan(notes, speed, base) {
         if (use.length > 1 && cnt.get(key) === use[k]) k = (k + 1) % use.length;
         o.s = use[k]; cnt.set(key, o.s);
       } else { const k = cnt.get(key) || 0; cnt.set(key, k + 1); o.s = use[k % use.length]; }
-      o.rate = 2 ** ((m - o.s.pitch) / 12);
+      o.rate = 2 ** ((m + refShift() - o.s.pitch) / 12);
     }
     lastPick.set(c, { m, t, stroke, trem: !!n.trem }); o.stroke = stroke;
     const both = [last.get(c + ':down'), last.get(c + ':up')], newest = Math.max(-1, ...both.filter((i) => i != null));
@@ -422,7 +422,7 @@ function planDry(notes, speed, base) {
     o.quick = lt != null && o.t - lt < QUICK; last.set(o.n.string, o.t);
     if (m < lowest(o.n) - 2) { o.synth = true; continue; }
     const pool = nearest(m, o.n.string), key = pool[0].pitch + ':' + pool[0].course, c = cnt.get(key) || 0;
-    cnt.set(key, c + 1); o.s = pool[c % pool.length]; o.rate = 2 ** ((m - o.s.pitch) / 12);
+    cnt.set(key, c + 1); o.s = pool[c % pool.length]; o.rate = 2 ** ((m + refShift() - o.s.pitch) / 12);
   }
   return out;
 }

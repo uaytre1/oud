@@ -1,6 +1,13 @@
 // Microphone, note tracking and the oud sound.
-const hzToMidi = (f) => 69 + 12 * Math.log2(f / 440);
-const midiToHz = (m) => 440 * Math.pow(2, (m - 69) / 12);
+// REF_PITCH (2026-12-11; Abu Rami tunes with Pano Tuner set to A = 415-420 Hz, many Gulf players tune lower than 440):
+// the oud's reference pitch. Every pitch the app hears (lessons, tuner) and plays (Hear it, the oud sound) is measured
+// against it, so an oud tuned lower as a whole is heard in tune, and Hear it sounds at his oud's pitch.
+let REF = 440;
+export const refHz = () => REF;
+export const refShift = () => 12 * Math.log2(REF / 440);            // semitones from 440
+export function setRefHz(hz) { REF = +hz >= 380 && +hz <= 460 ? +hz : 440; }
+const hzToMidi = (f) => 69 + 12 * Math.log2(f / REF);
+const midiToHz = (m) => REF * Math.pow(2, (m - 69) / 12);
 export { hzToMidi, midiToHz };
 
 let ctx = null;
