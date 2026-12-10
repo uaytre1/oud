@@ -67,6 +67,13 @@ body{background:var(--bg);color:var(--text);font-family:var(--ui);width:390px;he
 .bead.fastb{border-color:#f2b24c99}
 .bead.done{opacity:.25}
 .wait{position:absolute;left:0;right:0;text-align:center;font-size:12px;color:var(--gold);font-weight:700}
+.dn{text-align:center;margin-top:18px;display:flex;align-items:baseline;justify-content:center;gap:14px}
+.dn .n{font-family:var(--arb);font-size:52px;color:var(--gold);line-height:1}.dn .w{font-size:19px;font-weight:800}
+.dnext{text-align:center;font-size:14px;color:var(--muted);margin-top:8px}.dnext b{font-family:var(--ar);color:var(--text);font-size:17px}
+.neck{position:relative;margin:18px 18px 0;height:150px;border-radius:14px;background:linear-gradient(90deg,#5a3a20,#7b5230 70%,#a07040);overflow:hidden}
+.neck .s{position:absolute;left:0;right:0;height:1.5px;background:#e9d6b0aa}.neck .s.lit{height:3px;background:var(--gold)}
+.neck .nut{position:absolute;left:0;top:0;bottom:0;width:6px;background:#2a1a0e}
+.sheet.d{margin-top:10px}
 </style></head><body>
 <div class="top"><span class="back">‹</span><b>Line 1 · <span class="ar">حب إيه</span></b><span style="color:var(--muted)">⚙︎</span></div>
 <div class="tag">MOCKUP</div>
@@ -107,7 +114,20 @@ function drawC(tc){const b=el('board');box.append(b);const NOW=nowAt(tc), W=362,
   b.append(el('hit',null,`top:${HIT}px`));
   N.forEach((n,i)=>{const dt=n.t-tc; if(dt<-0.35||dt>2.2) return; const y=HIT-Math.max(dt,-0.35)*px, cur=i===NOW&&dt>-0.3;
     const d=el('bead'+(cur?' now':'')+(dt<-0.1&&!cur?' done':'')+(FAST(i)&&!cur?' fastb':''),`<div class="nm ar">${n.ar}</div><div class="f">${n.f?'finger '+n.f:'open'}</div>`,`left:${X(n.s)}px;top:${y}px`);b.append(d);});}
-const DRAW={A:drawA,B:drawB,C:drawC}[v];
+// D: today's screen kept (note, string and finger, the neck) with smaller letters, and B's whole line on top
+function drawD(tc){const NOW=nowAt(tc);
+  const sh=el('sheet d');box.append(sh);
+  const chip=(i)=>`<div class="c ${i<NOW?'done':i===NOW?'now':''}"><div class="nm ar">${N[i].ar}</div><div class="sf">${N[i].s}·${N[i].f||'o'}</div></div>`;
+  sh.insertAdjacentHTML('beforeend',chip(0)+chip(1)+chip(2)+chip(3)+`<div class="grp"><span class="lb">FAST</span>${chip(4)}${chip(5)}${chip(6)}</div>`);
+  const rp=[7,8,9,10].map(j=>tc>=N[j].t-0.04?'●':'○').join('');
+  sh.insertAdjacentHTML('beforeend',`<div class="c rep ${NOW>=REP0?'now':''}"><div class="nm"><span class="ar">فا</span> <span style="font-size:13px;color:var(--gold)">×4</span></div><div class="pips">${rp}</div></div>`);
+  box.append(el('dn',`<span class="n ar">${N[NOW].ar}</span><span class="w">String ${N[NOW].s} · ${N[NOW].f?'finger '+N[NOW].f:'open'}</span>`));
+  const m=el('neck','<div class="nut"></div>');box.append(m);
+  for(let s=1;s<=6;s++){m.append(el('s'+(s===N[NOW].s?' lit':''),null,`top:${14+(6-s)*122/5}px`));m.append(el('slab',String(s),`top:${14+(6-s)*122/5}px`));}
+  const dot=(n,cls)=>{const y=14+(6-n.s)*122/5, x=n.f?30+[0,52,96,130,158][n.f]*1.45:14; m.append(el('fd '+cls,String(n.f||0),`left:${x}px;top:${y}px`));};
+  dot(N[NOW],'now'); if(N[NOW+1]) dot(N[NOW+1],'nx');
+  const nx=N[NOW+1]; box.append(el('dnext',nx?`next <b class="ar">${nx.ar}</b> · ${sf(nx)}`:'line done ✓'));}
+const DRAW={A:drawA,B:drawB,C:drawC,D:drawD}[v];
 function frame(tc){box.innerHTML='';DRAW(tc);}
 if(Q.get('play')){frame(-0.5); window.go=()=>{const t0=performance.now();const tick=()=>{const tc=(performance.now()-t0)/1000-0.506;frame(tc);if(tc<5.6)requestAnimationFrame(tick);};requestAnimationFrame(tick);};}
 else frame(2.68);
