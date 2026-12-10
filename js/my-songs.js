@@ -64,7 +64,7 @@ export function summaryLine(r, k) {
   const made = (kind) => (L && L.reading && L.reading.suggestions || []).filter((c) => c.kind === kind && c.made).length;
   const sp = p.tremolo || [];
   return [`${k}. ${s.title} (${new Date(r.at || Date.parse(s.made) || 0).toLocaleString()})`,
-    `   ${p.notes.length} notes, ${main} to practise · ${s.maqam}`,
+    `   ${p.notes.length} notes, ${main} to practice · ${s.maqam}`,
     L ? `   The Ear: ${made('ADD')} added, ${made('RENAME')} renamed, ${made('REMOVE')} removed (of ${(L.reading && L.reading.suggestions || []).length} suggested) · ${sp.length} tremolos, ${sp.filter((x) => x.way).length} played another way`
       : '   (made before upload logs: no log)',
     L ? `   build ${L.build} · ${L.file.seconds ?? '?'} s of recording · read in ${L.steps['saved recording'] ?? '?'} s${L.errors.length ? ' · problems: ' + L.errors.join('; ') : ''}` : '',
@@ -194,15 +194,15 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
     const unsure = v.passes[0].notes.filter((n) => n[3] === 'g' && NOTES[n[1]] && NOTES[n[1]].midi >= 41).length;   // what "All notes" adds (F2)
     const unlabelled = v.passes[0].unlabelledPicks?.length || 0;
     box.append(el('h1', 'up-name up-done', `<bdi>${esc(s.title)}</bdi>`));
-    box.append(el('p', 'up-lead', `Maqam estimate: ${s.maqam} · ${main} notes to practise`));
+    box.append(el('p', 'up-lead', `Maqam estimate: ${s.maqam} · ${main} notes to practice`));
     const preview = el('div', 'upload-playback'); box.append(preview);
     onPreview(preview, s);
     box.append(el('p', 'muted small', v.media
-      ? `Saved in My songs.${unsure ? ` Turn on “All ${v.passes[0].notes.length} notes” in lesson Options to practise the ${unsure} uncertain picks too.` : ''}`
+      ? `Saved in My songs.${unsure ? ` Turn on “All ${v.passes[0].notes.length} notes” in lesson Options to practice the ${unsure} uncertain picks too.` : ''}`
       : 'Notes saved in My songs.'));
     if (unlabelled) box.append(el('p', 'muted small', `${unlabelled} ${unlabelled === 1 ? 'pick has' : 'picks have'} an unclear pitch.`));
     const open = mode => { const sg = job.song; job = null; onSaved(sg, mode); };
-    const o = el('button', 'btn primary wide', 'Open song and practise'); o.type = 'button';
+    const o = el('button', 'btn primary wide', 'Open song and practice'); o.type = 'button';
     o.addEventListener('click', () => open('song')); box.append(o);
     const a = el('button', 'btn second wide', 'Make another'); a.type = 'button';
     a.addEventListener('click', () => { job = null; render(); }); box.append(a);

@@ -73,7 +73,7 @@ export function createCoach(d) {
   // ------------------------------------------------------------------ YOUR HARD NOTES
   // Every Check my take adds to per-note counts (in tune / a bit off / wrong). The hardest notes (wrong counts double,
   // good results pull a note back down) become a drill: each hard note between the notes that come before and after it
-  // in the songs, so it is practised the way it is played. Opens as a Slowly lesson.
+  // in the songs, so it is practiced the way it is played. Opens as a Slowly lesson.
   const hard = {
     record(review) {
       if (!review || !review.ev) return;
@@ -496,7 +496,7 @@ export function createCoach(d) {
   // (owner, 2026-11-28: "write what i play is good and more appealing to advanced users"). He plays freely; every note
   // heard is written as a chip (Arabic name, string·finger, and how many cents off), the neck shows the last one. He can
   // play it back with its own rhythm, copy it as text (to share or keep a transcription), or save it as his own
-  // exercise ("My phrases", practised like any song: Slowly, In time, By ear). Notes are read by the same Listener.
+  // exercise ("My phrases", practiced like any song: Slowly, In time, By ear). Notes are read by the same Listener.
   const WRITE_ONLY_OUD = true;   // Write what I play writes plucked strings only (see heard)
   const KEYS = Object.keys(NOTES);
   const keyFor = (midi) => { let best = null, bd = 9; for (const k of KEYS) { const dd = Math.abs(NOTES[k].midi - midi); if (dd < bd) { bd = dd; best = k; } } return bd <= 0.6 ? best : null; };
@@ -578,7 +578,7 @@ export function createCoach(d) {
       const P = store.get('myPhrases', []), id = 'p' + Date.now().toString(36);
       P.push({ id, title: `Phrase ${P.length + 1}`, at: Date.now(), notes, end: +(notes[notes.length - 1][0] + 1.4).toFixed(3) });
       store.set('myPhrases', P); this.register();
-      toast(`Saved as Phrase ${P.length}. Practise it below, or in Slowly and In time like a song.`, 4000);
+      toast(`Saved as Phrase ${P.length}. Practice it below, or in Slowly and In time like a song.`, 4000);
       this.drawSaved();
     },
     // the saved phrases as one practice "song" with a version per phrase
@@ -595,7 +595,7 @@ export function createCoach(d) {
       P.slice().reverse().forEach((p) => {
         const r = el('div', 'wr-saved');
         r.append(el('span', '', `<b>${p.title}</b><small> <bdi class="ar">${p.notes.slice(0, 6).map((n) => NOTES[n[1]].ar).join(' ')}${p.notes.length > 6 ? ' …' : ''}</bdi></small>`));
-        const go1 = el('button', 'btn second', 'Practise'); go1.type = 'button';
+        const go1 = el('button', 'btn second', 'Practice'); go1.type = 'button';
         go1.onclick = () => { const s = this.register(); store.set('ver.mine', p.id); setSong(s); go('#/lesson/all/slow'); };
         const del = el('button', 'btn ghost', '✕'); del.type = 'button'; del.setAttribute('aria-label', `Delete ${p.title}`);
         del.onclick = () => { store.set('myPhrases', store.get('myPhrases', []).filter((x) => x.id !== p.id)); this.register(); this.drawSaved(); };

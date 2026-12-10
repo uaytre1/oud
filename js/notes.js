@@ -73,6 +73,13 @@ export const NOTES = {
   solH: { ar: 'صول', name: 'Sol (high)', midi: 67, string: 1, finger: 4, high: true },
   laQH: { ar: 'لا½♭', name: 'La half-flat (high)', midi: 68.3, string: 1, finger: 4, high: true },
 };
+// NAME_ISO (2026-12-11, owner's roadmap: "سي♭ shows as ♭سي"): in a right-to-left line the ♭ / ♯ / ½ of a name moved
+// to the other side of it. A name with a sign is held left-to-right inside an isolate (U+2066 ... U+2069, invisible), so
+// it always reads سي♭ and stays one unit beside other names. Display only: speech and the analysis use n.name / midi.
+export const isoName = (ar) => (/[♭♯½#+\-♮]/.test(ar) && !ar.startsWith('\u2066') ? '\u2066' + ar + '\u2069' : ar);
+// a plain Arabic word inside English text (string 5 = صول · 6 = فا): isolated so the numbers beside it keep their place
+export const isoWord = (ar) => '\u2066' + ar + '\u2069';
+for (const n of Object.values(NOTES)) n.ar = isoName(n.ar);
 
 
 // Six strings, numbered from the thinnest (string 1, nearest the floor).
@@ -147,5 +154,5 @@ export function nameOf(midi) {
   const q = Math.round(midi * 2);
   const idx = ((q % 24) + 24) % 24;
   const [ar, en] = QT[idx];
-  return { ar, en, octave: Math.floor(q / 24) - 1 };
+  return { ar: isoName(ar), en, octave: Math.floor(q / 24) - 1 };
 }

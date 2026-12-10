@@ -94,7 +94,7 @@ export const HOWTO = {
       'Reverse it: صد on the thinner string, رد on the thicker one. Start around 45 BPM.',
       'Skip a string: صد on string 3 (ري), رد on string 1 (دو), jumping over صول.',
       'Pedal skip: scale notes with صد, high دو (string 1) with رد between them.',
-      'Practise until your hand finds the strings without looking at the oud.',
+      'Practice until your hand finds the strings without looking at the oud.',
     ],
     check: [
       'Every note comes from the string you meant. Slowly marks a wrong string in red.',
@@ -119,7 +119,7 @@ export const HOWTO = {
       'Open string: lay one finger, or all three, lightly across it with the left hand.',
       'Drill: rest a finger on the string and pluck. You should hear only a dull, muted sound.',
       'Press and play the note, then relax back to resting. Repeat, faster each time.',
-      'Practise rests: 4 counts of sound, 4 of silence at 60 BPM, silenced as above (our choice).',
+      'Practice rests: 4 counts of sound, 4 of silence at 60 BPM, silenced as above (our choice).',
     ],
     check: [
       'The sound stops right on the beat and nothing rings into the next note (our choice).',
@@ -163,7 +163,7 @@ export const HOWTO = {
   findnotes: {
     t: 'Finding notes on a fretless neck', ar: 'أماكن النغمات على الزند',
     steps: [
-      'Tune first: on an untuned oud your ear won’t hear what’s right, however much you practise.',
+      'Tune first: on an untuned oud your ear won’t hear what’s right, however much you practice.',
       'Learn one note at a time with a tuner. Move the finger until the tuner shows green.',
       'Keep the hand steady (thumb behind, straight wrist, gaps) so the finger lands in the same place.',
       'Hum or sing the note, then play it, and match the finger to your voice.',
@@ -241,7 +241,7 @@ export const HOWTO = {
   },
 
   metronome: {
-    t: 'Practising with a metronome', ar: 'المترونوم',
+    t: 'Practicing with a metronome', ar: 'المترونوم',
     steps: [
       'Use the click for every exercise: the risha trainer and In time have one built in.',
       'Start slow: Mustafa starts beginner drills between 45 and 70 BPM, most often 60.',
@@ -282,7 +282,7 @@ export const HOWTO = {
       'Record yourself and listen back: the app keeps your takes.',
     ],
     mistakes: [
-      ['Practising at random with no plan: you will most likely stay at the same level.', 'Follow the stages above.'],
+      ['Practicing at random with no plan: you will most likely stay at the same level.', 'Follow the stages above.'],
       ['Songs far above your level: frustrating, and they build bad habits.', 'Choose songs for your level.'],
       ['One move keeps failing.', 'Turn it into a tiny exercise of its own.'],
     ],

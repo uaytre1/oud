@@ -7,6 +7,18 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-11 [claude] Build 2026-12-11.1: screen fixes from the owner's roadmap (signs beside note names, string labels, one spelling)
+- "سي♭ shows as ♭سي": in right-to-left lines the ♭ / ♯ / ½ landed on the other side of the name. Every note name with a
+  sign is now held left to right inside an invisible isolate (notes.js isoName, applied to NOTES and nameOf), so it
+  reads سي♭ everywhere. Display only: speech and the analysis use name / midi.
+- Tuner footer read "string 5 = فا = 6 · صول" (the Arabic words pulled the 6 across): each name isolated, now
+  "string 5 = صول · 6 = فا". Settings "Low strings" and the "Your oud" line now read 6 then 5 left to right, as labelled.
+- One spelling: Practice / practicing everywhere on screen (was Practise on buttons, Practice on the tab).
+- Checked, not a bug: By ear / By notes in Settings is highlighted. String 5 = صول is the app's default; his oud is فا
+  (Settings > Low strings).
+- Tested: phone-size screenshots of tuner, settings and song page (private review/2026-12-11-ui), measured positions of
+  فا and صول, every main screen opened with no page errors. Not tested on his iPhone.
+
 ## 2026-12-10 [claude] Build 2026-12-10.9: the made low فا on for played notes (MADE_PLUCKS)
 - Developed, not dropped (the owner: "ideas don't get ditched, they get improved"): made low فا for every note lost on
   the quiet low twins; for played notes only (a quiet 'g' note keeps the computer oud) it is better or equal everywhere:

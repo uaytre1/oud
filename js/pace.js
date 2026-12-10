@@ -1,5 +1,5 @@
 // Right hand (risha), in the same three steps as a song lesson (owner, 2026-11-23: "show me the order first,
-// let me practise slowly, then in time; tell me which string"):
+// let me practice slowly, then in time; tell me which string"):
 //  1 Watch: the computer plays the pattern slowly while each box lights up (you hear and see the order).
 //  2 Slowly (mode `step`): no metronome; the coach waits for each stroke and checks the string (bass or not, and the
 //    note when the scale is on), then moves to the next box.
@@ -367,7 +367,7 @@ export function createPace({ $, el, listener, store, toast, onDone, saveTake, ta
     const notesPct = noteT.length ? Math.round(100 * noteOk / noteT.length) : null;
     const tip = missed > targets.length * 0.2 ? `${missed} strokes missing. Go back to Slowly until the order is easy, then try again.`
       : stringsPct != null && stringsPct < 80 ? (P().walk ? 'Some strokes were on the wrong string. The gold box says which string; try Slowly first.'
-        : `The قرار strokes go on the low ${BASS().ar} (string ${BASS().string}), the others on string 3. Practise Slowly first.`)
+        : `The قرار strokes go on the low ${BASS().ar} (string ${BASS().string}), the others on string 3. Practice Slowly first.`)
         : notesPct != null && notesPct < 80 ? 'Some strokes were not on the note shown. Move the left hand only when the next cycle starts.'
           : mean < -0.025 ? 'You rush a little: you play before the click. Wait for it.'
             : mean > 0.025 ? 'You drag a little: you play after the click. Play right on it.'
