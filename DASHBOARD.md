@@ -4,6 +4,10 @@ One page to follow the team. Agents update it after every step, and remove what 
 **The owner's live board is https://uaytre1.github.io/oud/dash/** (he reads it on his phone). Update it with `python3 tools/dash_update.py` (see its header), push, and send an ntfy note with the button "Open the live board".
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
+## 2026-12-11 (Claude): live 2026-12-11.9
+- The lesson shows the whole line under the note (the owner picked B); after a take, Abu Rami's three checks; tuner octave check; marked neck; two new risha steps; sing the names. Not yet on his iPhone.
+- Next: Wait for me ignoring ringing strings; بياتي on صول; his rhythm patterns 1 and 2 (timing to be heard first).
+
 ## Tonight (2026-12-02)
 - 2026-12-08.5 Round 11 smooth tremolo entry & Compare accuracy: cleaned `TREM_JOIN` + 25 ms `FINGER_LIFT` (`js/plucks.js`) eliminates the awkward pre-tremolo/entry pause (`ahib` tremolo 0 restored 59.7->67.4, 10 of 10 clips equal or higher on `LIFT_T=25 ms`), while extended `OCT_MELODY_FIT` (+3 more right notes on blind `dev` made, 0 regressions) and witness-confirmed `EAR_REFINE` promotion (`js/ear.js`) lift `p1` Compare 92.3->93.2% (193 of 207, 0 extra adds; blind `dev` real `p2` 92.4->94.6%), `p2` `all` 58.5->58.9, `upload` `all` 69.9->70.0, `bw` unsure 22->21, `arabic` unsure 21->18, `ahib` unsure 15->14, and hold all guards (`hiss` 25, `wobble` 62) with 0 regressions
 - 2026-12-08.4 Round 10 pitch & octave naming accuracy: `OCT_MELODY_FIT` (`js/ear.js`) cuts blind `dev` exam octave errors 40% (15->9, +6 right notes, 0 regressions across 40 recordings) and fixes isolated octave drops/spikes across real uploads (`s2a`, `s2b`, `nahawand`, `upload`), while `EAR_REFINE` cascade promotion + comb-guarded direct-witness pitch rescue fixes the 7.7-8.9s `Ahib Al-Lail` errors (`7.697 siL->solL`, `8.208 sol` recovered), raises `arabic` to 79.2, `upload` to 68.2, `s2b` to 67.0, and holds all 3 truths & 2 guards with 0 regressions
