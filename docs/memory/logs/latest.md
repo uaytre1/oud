@@ -7,6 +7,16 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-10 [claude] Build 2026-12-10.6: the attack read again once the finger lands (RESTRIKE_RESIDUAL: SETTLED, LOW)
+- The owner's two physics notes on بسك تيجي حارتنا: (1) a pluck before the finger seals the fret sounds the open string for
+  15-20 ms: when the attack residual names an open string or nearly ties with one, it is read again 20-75 ms after the
+  onset (17.95 s: open ري at the attack, فا after: added); (2) a low candidate (under 160 Hz) must show new energy at its f0
+  or 2f0, else it is a phantom of other notes' harmonics (low صول from ري's 2nd and دو's 3rd).
+- بسك 53 -> 54 of 59; p1 199, p2 104, upload 196, انتحل 97 of 98, Conan 52 of 53, bw / arabic / nahawand identical to .5.
+- Tried with both fixes, not used: renaming written re-strike notes (fixed 10.26 s but turned the right 9.84 s فا into مي);
+  rescuing the Ear's rejected adds (no gain, an unknown add on bw). A 5 ms longer first window turned 14.09 s into مي:
+  the first read keeps .5's 45 ms. The two low دو are still not named confidently by the residual.
+
 ## 2026-12-10 [claude] Build 2026-12-10.5: a note played under a ringing string, read from its attack (RESTRIKE_RESIDUAL)
 - The owner's بسك تيجي حارتنا (private clip + chart, 59 melody notes): live .4 52 right. Where the analyzer's re-strike
   finder hears a fresh attack while a note rings, it called it that ringing note again and wrote nothing (a quick فا under

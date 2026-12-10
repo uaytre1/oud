@@ -361,24 +361,30 @@ export async function earPass(r, y, NOTES, render, onStep = () => {}) {
 // after minus the 5-50 ms before (the ringing part cancels), scored on each note the recording uses (five harmonics).
 // When it names another note with half or more of the score and that note is fretted (a pluck before the finger lands
 // sounds the open string), that note was played: added. Measured: بسك 14.09 s فا (52 -> 53 right); nothing on the p1 /
-// p2 / upload charts or the other clips. Rescuing the Ear's rejected adds the same way added a wrong note: not used.
+// p2 / upload charts or the other clips. Rescuing the Ear's rejected adds the same way added a wrong note: not used;
+// renaming written notes by it fixed one and broke one: not used. With SETTLED: بسك 17.95 s فا too (53 -> 54).
 export const RESTRIKE_RESIDUAL = true;
 function goertzelMag(y, i0, n, f) {
   const w = 2 * Math.PI * f / SR, c = 2 * Math.cos(w); let s1 = 0, s2 = 0;
   for (let i = 0; i < n; i++) { const h = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / (n - 1)), s0 = (y[i0 + i] || 0) * h + c * s1 - s2; s2 = s1; s1 = s0; }
   return Math.sqrt(Math.max(0, s1 * s1 + s2 * s2 - c * s1 * s2));
 }
-function residualShares(y, t, keys, NOTES, off) {
-  const a0 = Math.round((t + 0.01) * SR), b0 = Math.round((t - 0.05) * SR), n = Math.round(0.045 * SR), out = {};
+// a, len: the window after the onset (start, length). LOW (the owner, 2026-12-10): a candidate under 160 Hz must show new energy at its f0 or
+// 2f0 (a quarter of its strongest harmonic), else it is a phantom made of other notes' harmonics (low صول from ري's 2nd and
+// دو's 3rd).
+function residualShares(y, t, keys, NOTES, off, a = 0.01, len = 0.045) {
+  const a0 = Math.round((t + a) * SR), b0 = Math.round((t - 0.05) * SR), n = Math.round(len * SR), out = {};
   if (b0 < 0 || a0 + n >= y.length) return null;
   let tot = 0;
   for (const k of keys) {
-    const f0 = 440 * 2 ** ((NOTES[k].midi - 69 + off) / 12); let v = 0;
+    const f0 = 440 * 2 ** ((NOTES[k].midi - 69 + off) / 12), hs = [];
     for (let h = 1; h <= 5; h++) {
       let best = 0;
       for (const d of [-0.008, 0, 0.008]) { const f = h * f0 * (1 + d); if (f >= SR / 2) continue; best = Math.max(best, goertzelMag(y, a0, n, f) - goertzelMag(y, b0, n, f)); }
-      v += Math.max(0, best) / h;
+      hs.push(Math.max(0, best));
     }
+    let v = hs.reduce((z, x, i) => z + x / (i + 1), 0);
+    if (f0 < 160 && Math.max(hs[0], hs[1]) < 0.25 * Math.max(...hs)) v = 0;
     out[k] = v; tot += v;
   }
   if (tot <= 0) return null;
@@ -392,8 +398,14 @@ function residualRestrikes(r, y, NOTES) {
   for (const x of r.restrike3At) {
     const t = x[0] - st, k0 = x[1];
     if (t <= 0 || r.notes.some((q) => Math.abs(q[0] - t) < 0.06)) continue;
-    const sh = residualShares(y, x[0], keys, NOTES, off); if (!sh) continue;
-    const b = Object.keys(sh).sort((p, q) => sh[q] - sh[p])[0];
+    let sh = residualShares(y, x[0], keys, NOTES, off); if (!sh) continue;
+    let b = Object.keys(sh).sort((p, q) => sh[q] - sh[p])[0];
+    // SETTLED (the owner, 2026-12-10): an open-string answer, or a near tie with one, is often the pick sounding the open
+    // string before the finger lands: read again 20-75 ms after the onset (بسك 17.95 s: open ري at the attack, فا after)
+    if (NOTES[b].finger === 0 || Object.keys(sh).some((m) => m !== b && NOTES[m].finger === 0 && sh[b] - sh[m] < 0.1)) {
+      sh = residualShares(y, x[0], keys, NOTES, off, 0.02, 0.055); if (!sh) continue;
+      b = Object.keys(sh).sort((p, q) => sh[q] - sh[p])[0];
+    }
     if (b === k0 || sh[b] < 0.45 || NOTES[b].finger === 0) continue;
     let p = r.notes.findIndex((q) => q[0] > t); if (p < 0) p = r.notes.length;
     const line = (r.notes[Math.max(0, p - 1)] || [0, '', 1])[2];
