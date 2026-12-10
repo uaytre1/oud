@@ -7,6 +7,16 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-11 [claude] Build 2026-12-11.6: the tuner's octave check (Abu Rami's العيار)
+- **What changed:** OCTAVE_CHECK in `js/tuner.js` (+ `tuner.css`): a "Check the octaves" button under the tuner (gold
+  once every string was heard in tune). For each low open string (3 and up) it asks for the open string, then the same
+  note an octave up on a higher string (default tuning: ري 3 / string 1 finger 1, لا 4 / string 2 finger 1, صول 5 /
+  string 2 open, فا 6 / string 3 finger 2), hears both and says "Same note" (within 12¢) or what to change.
+- **Tested:** synthetic plucks as the fake mic, one pair planted +30¢: 3 agreed at 0¢, the planted one said "30¢ high:
+  finger a little toward the pegs (or string 2 is high)", summary 3/4. note_fix, close, today_progress PASS. Not on his
+  phone or with a real oud.
+- **Next:** the marked-neck option (his 3 / 3.5 / 3.5 / 3 / 3 / 2.5 cm lines on the lesson neck).
+
 ## 2026-12-11 [claude] Build 2026-12-11.5: Abu Rami's three checks after a take
 - **What changed:** THREE_CHECKS (`js/app.js` practice/result section, `style.css`): the result card's in-tune/off/wrong
   count is now three rows in his order: Spacing المسافات (low notes: fingers toward the body; high: toward the pegs; an

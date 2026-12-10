@@ -277,6 +277,67 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
     const p = TUNING_PRESETS_6.find((q) => q.s6 === k6 && q.s5 === 1) || TUNING_PRESETS_6.find((q) => q.s6 === k6);
     return p ? { s5: p.s5, s6: p.s6, ar: p.ar, low: STRING6_OPTIONS[k6].ar } : { s5: 1, s6: k6, ar: `${STRING6_OPTIONS[k6].ar} · فا`, low: STRING6_OPTIONS[k6].ar };
   }
+  // OCTAVE_CHECK (2026-12-11, Abu Rami's عيار after tuning): each low open string against the same note an octave up on
+  // a higher string (his three: open ري with ري on string 1, open لا with لا on string 2, open string 5 with string 2).
+  // He plays the low one, then the high one; the app hears both and says if they are the same note. An open pair that
+  // differs means a string is off; a fretted pair also checks where the finger sits.
+  const octBtn = document.createElement('button'); octBtn.type = 'button'; octBtn.className = 'btn second tu-oct'; octBtn.hidden = true;
+  octBtn.innerHTML = 'Check the octaves <bdi class="ar">العيار</bdi>';
+  fixBtn.after(octBtn);
+  let oct = null;
+  const FING = [0, 1, 1, 2, 3, 4];
+  function octPairs() {
+    const S = [...tr.strings].sort((a, b) => a.midi - b.midi), out = [];
+    for (const L of S) {
+      if (L.n < 3) continue;
+      let best = null;
+      for (const H of S) { const d = Math.round(L.midi + 12 - H.midi); if (H.n < L.n && d >= 0 && d <= 5 && (!best || d < best.d)) best = { H, d }; }
+      if (best) out.push({ L, H: best.H, d: best.d, ar: nameOf(L.midi + 12).ar });
+    }
+    return out.sort((a, b) => a.L.n - b.L.n);
+  }
+  const highWhere = (p) => `string ${p.H.n}${p.d ? ` · finger ${FING[p.d]}` : ' · open'}`;
+  octBtn.addEventListener('click', () => {
+    if (oct) { oct = null; draw(true); return; }
+    const pairs = octPairs(); if (!pairs.length) return;
+    tr.lock(null); oct = { pairs, i: 0, stage: 0, s: [], res: [], until: 0 }; draw(true);
+  });
+  // reads the frame's own pitch: the string tracker folds an octave up into the open string, which is the very note asked for
+  function octStep(t, fr) {
+    if (!oct || oct.done) return;
+    const p = oct.pairs[oct.i];
+    if (oct.until) {
+      if (t < oct.until) return;
+      oct.until = 0; oct.i++; oct.stage = 0; oct.s = [];
+      if (oct.i >= oct.pairs.length) oct.done = true;
+      draw(true); return;
+    }
+    const c1 = fr.db > tr.floor + 5 && fr.db > -70 ? fr.cands.find((c) => c.k === 1 && c.d < 0.2) : null, m = c1 ? hzToMidi(c1.f) : null;
+    if (oct.stage === 0) {
+      if (m != null && Math.abs(m - p.L.midi) < 0.7) oct.s.push(m);
+      if (oct.s.length >= 20) { oct.low = median(oct.s.slice(-20)); oct.stage = 1; oct.s = []; draw(true); }
+    } else {
+      if (m != null && Math.abs(m - oct.low - 12) < 0.7) oct.s.push(m);
+      if (oct.s.length >= 20) {
+        const c = Math.round((median(oct.s.slice(-20)) - oct.low - 12) * 100), ok = Math.abs(c) <= 12;
+        oct.res.push(ok);
+        oct.msg = ok ? `✓ Same note: strings ${p.L.n} and ${p.H.n} agree`
+          : p.d === 0 ? `String ${p.H.n} is ${Math.abs(c)}¢ ${c < 0 ? 'low: tighten it' : 'high: loosen it'}`
+          : `${Math.abs(c)}¢ ${c < 0 ? 'low: finger a little toward the body' : 'high: finger a little toward the pegs'} (or string ${p.H.n} is ${c < 0 ? 'low' : 'high'})`;
+        oct.cents = c; oct.until = t + 2.8; draw(true);
+      }
+    }
+  }
+  function octDraw() {
+    if (oct.done) {
+      const k = oct.res.filter(Boolean).length;
+      return { str: 'Octave check', note: k === oct.res.length ? '✓' : `${k}/${oct.res.length}`, latin: '', hint: k === oct.res.length ? 'All octaves match. Your oud is in tune.' : `${k} of ${oct.res.length} match. Tune the string it named, then check again.` };
+    }
+    const p = oct.pairs[oct.i], head = `Octave ${oct.i + 1} of ${oct.pairs.length}`;
+    if (oct.until) return { str: head, note: p.ar, latin: '', hint: oct.msg };
+    if (oct.stage === 0) return { str: head, note: p.L.ar, latin: latinName(p.L.midi), hint: `Play open string ${p.L.n} and let it ring` };
+    return { str: head, note: p.ar, latin: latinName(p.L.midi + 12), hint: `Now the same note higher: ${highWhere(p)}` };
+  }
   const tr = new StringTracker(strings());
   let heardAny = false, gen = 0, active = false, stream = null, nodes = [], an = null, buf = null, raf = 0, lastA = 0, silentSince = null, shown = {};
   const log = [];
@@ -311,7 +372,7 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
     if (force) shown = {};
     const v = tr.view, s = v.string, live = v.mode === 'live' || v.mode === 'hold';
     if (active && v.mode === 'live' && v.inTune && s) tr.strings.filter((x) => x.midi === s.midi).forEach((x) => tunedNow.add(x.n));
-    const state = !active ? 'off' : live ? (v.inTune ? 'ok' : Math.abs(v.cents) <= 30 ? 'near' : 'far') : v.mode === 'far' ? 'other' : 'wait';
+    const state = !active ? 'off' : oct ? (oct.done ? (oct.res.every(Boolean) ? 'ok' : 'near') : oct.until ? (Math.abs(oct.cents) <= 12 ? 'ok' : 'far') : 'near') : live ? (v.inTune ? 'ok' : Math.abs(v.cents) <= 30 ? 'near' : 'far') : v.mode === 'far' ? 'other' : 'wait';
     set('state', ui.card.dataset, 'state', state);
     set('held', ui.card.dataset, 'held', String(v.mode === 'hold'));
     set('mode', ui.mode, 'textContent', tr.locked ? `🔒 String ${tr.locked}` : 'Auto');
@@ -338,21 +399,28 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
       hint = L ? `Play string ${L.n}` : 'Play one open string';
       if (!heardAny && silentSince != null && tr.lastT != null && tr.lastT - silentSince > 3) hint = 'No sound from the mic. Check Safari → aA → Website Settings → Microphone';
     }
+    if (active && oct) { const o = octDraw(); str = o.str; note = o.note; latin = o.latin; hint = o.hint; cents = oct.until && oct.cents != null ? `${fmtCents(oct.cents)}¢` : ''; }
     set('str', ui.str, 'textContent', str);
     set('note', ui.note, 'textContent', note);
     set('latin', ui.latin, 'textContent', latin);
     set('cents', ui.cents, 'textContent', cents);
-    if (active && !live) {
+    if (active && !live && !oct) {
       fix = lowFix(tr.lowHeard != null ? tr.lowHeard : v.mode === 'far' ? v.heard : null);
       if (fix) hint = `Sounds like low ${fix.low} on string 6`;
     }
     set('hint', ui.hint, 'textContent', hint);
+    const ob = !active ? 'hide' : oct ? (oct.done ? 'again' : 'stop') : tunedNow.size >= tr.strings.length ? 'ready' : 'show';
+    if (shown.ob !== ob) {
+      shown.ob = ob; octBtn.hidden = ob === 'hide'; octBtn.classList.toggle('primary', ob === 'ready'); octBtn.classList.toggle('second', ob !== 'ready');
+      octBtn.innerHTML = ob === 'stop' ? 'Stop the octave check' : ob === 'again' ? 'Back to tuning' : 'Check the octaves <bdi class="ar">العيار</bdi>';
+    }
     const fk = fix ? `${fix.s5}/${fix.s6}` : '';
     if (shown.fix !== fk) {
       shown.fix = fk; fixBtn.hidden = !fix;
       if (fix) { fixBtn.innerHTML = `Use <b dir="rtl">${fix.ar}</b> tuning`; fixBtn.onclick = () => { applyTuning(fix); fixBtn.hidden = true; }; }
     }
-    const deg = live && v.cents != null ? Math.max(-50, Math.min(50, v.cents)) * DEG_PER_CENT : 0;
+    const deg = oct ? (oct.until && oct.cents != null ? Math.max(-50, Math.min(50, oct.cents)) * DEG_PER_CENT : 0)
+      : live && v.cents != null ? Math.max(-50, Math.min(50, v.cents)) * DEG_PER_CENT : 0;
     const tf = `rotate(${deg.toFixed(2)} ${CX} ${CY})`;
     if (shown.tf !== tf) { shown.tf = tf; needle.setAttribute('transform', tf); }
     const lv = active ? Math.max(0, Math.min(1, (v.db + 80) / 55)) : 0;
@@ -375,6 +443,7 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
       tr.push(fr, t);
       if (fr.db < -110) silentSince ??= t; else { silentSince = null; heardAny = true; }
       tr.tick(t);
+      octStep(t, fr);
       const deg = draw();
       const v = tr.view;
       if (log.length < 30000) log.push({ t: +t.toFixed(3), db: +fr.db.toFixed(1), mode: v.mode, n: v.string ? v.string.n : 0,
@@ -418,7 +487,7 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
     nodes.forEach((n) => { try { n.disconnect(); } catch (_) {} }); nodes = [];
     if (stream) stream.getTracks().forEach((t) => t.stop());
     stream = null; an = null;
-    tr.reset(); draw(true);
+    tr.reset(); oct = null; draw(true);
   }
 
   function render() { tr.setStrings(strings()); draw(true); }

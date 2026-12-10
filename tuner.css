@@ -131,3 +131,4 @@ html #tunerView .tu-act .btn { width: 100%; min-height: 54px; padding-block: 12p
   #tunerView .tu-strings button.tstr { min-height: 54px; }
   #tunerView .tuner { margin-bottom: 8px; }
 }
+.tu-oct { margin: 12px auto 0; display: block; }
