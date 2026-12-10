@@ -364,6 +364,7 @@ export async function earPass(r, y, NOTES, render, onStep = () => {}) {
 // p2 / upload charts or the other clips. Rescuing the Ear's rejected adds the same way added a wrong note: not used;
 // renaming written notes by it fixed one and broke one: not used. With SETTLED: بسك 17.95 s فا too (53 -> 54).
 export const RESTRIKE_RESIDUAL = true;
+export let RESIDUAL_RENAME = true;
 function goertzelMag(y, i0, n, f) {
   const w = 2 * Math.PI * f / SR, c = 2 * Math.cos(w); let s1 = 0, s2 = 0;
   for (let i = 0; i < n; i++) { const h = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / (n - 1)), s0 = (y[i0 + i] || 0) * h + c * s1 - s2; s2 = s1; s1 = s0; }
@@ -392,9 +393,36 @@ function residualShares(y, t, keys, NOTES, off, a = 0.01, len = 0.045) {
   return out;
 }
 function residualRestrikes(r, y, NOTES) {
-  if (!Array.isArray(r.restrike3At) || !r.restrike3At.length) return 0;
+  if (!Array.isArray(r.restrike3At)) r.restrike3At = [];
   const keys = [...new Set(r.notes.map((q) => q[1]).filter((k) => NOTES[k]))], st = r.start || 0, off = r.offset || 0;
   let added = 0;
+  // RESIDUAL_RENAME (2026-12-11; developed from "renaming by the residual", which fixed بسك 10.26 s and broke 9.84 s): a
+  // main note is renamed only when the new sound at its attack (10-55 ms) AND once settled (20-75 ms) both name the same
+  // other fretted key with 0.2 or more of the share, and give the written key under 0.1 in both. Measured on six clips
+  // (9 clips): one rename, بسك 7.45 s ري -> low دو (the chart's note: 54 -> 55 of 59 right); 0.5 renamed none
+  r.residualRenamed = [];
+  const base = (ar) => ar.replace(/[^\u0600-\u06ff]/g, '');
+  // the rename may also name a whole-number neighbour (2 half steps or less) of a written key, not only the written keys:
+  // بسك 7.45 s low دو was written ري, and دو is nowhere else in the song, so the reader could not name it
+  const nb = Object.keys(NOTES).filter((k) => !NOTES[k].high && Number.isInteger(NOTES[k].midi) && !keys.includes(k) && keys.some((w) => Math.abs(NOTES[w].midi - NOTES[k].midi) <= 2 && NOTES[w].midi !== NOTES[k].midi))
+    .filter((k, i, A) => A.findIndex((m) => NOTES[m].midi === NOTES[k].midi) === i)
+    // not another form of a written letter (مي½♭ -> مي is the maqam's choice, not this reader's: بسك 18.8 s went wrong)
+    .filter((k) => !keys.some((w) => base(NOTES[w].ar) === base(NOTES[k].ar))), keysR = [...keys, ...nb];
+  if (RESIDUAL_RENAME) for (let i = 0; i < r.notes.length; i++) {
+    const q = r.notes[i]; if (q[3] === 'g' || !NOTES[q[1]]) continue;
+    if ((r.tremolo || []).some((s) => q[0] >= s[0] - 0.05 && q[0] <= s[1] + 0.05)) continue;
+    const a = residualShares(y, q[0] + st, keysR, NOTES, off), z = a && residualShares(y, q[0] + st, keysR, NOTES, off, 0.02, 0.055);
+    if (!a || !z) continue;
+    const ba = Object.keys(a).sort((p, w) => a[w] - a[p])[0], bz = Object.keys(z).sort((p, w) => z[w] - z[p])[0];
+    // a neighbour key only (4 half steps or less): an octave, twelfth or fifth away shares the partials, and the phone's
+    // cut bass hides a low note's fundamental (first form renamed 37 low لا / صول to their octave on p1, p2, upload)
+    if (Math.abs(NOTES[ba].midi - NOTES[q[1]].midi) > 4) continue;
+    // down only: every upward rename on 9 clips was wrong (بسك 10.17 صول -> لا, the chart has فا) or has no chart to check
+    // (Arabic 35.47 and bass-cut 28.87 صول -> لا, Nahawand 5.53 دو -> ري high); the one downward rename was right
+    if (NOTES[ba].midi > NOTES[q[1]].midi) continue;
+    if (ba !== bz || ba === q[1] || NOTES[ba].finger === 0 || a[ba] < 0.2 || z[bz] < 0.2 || (a[q[1]] || 0) >= 0.1 || (z[q[1]] || 0) >= 0.1) continue;
+    r.residualRenamed.push([q[0], q[1], ba]); q[1] = ba;
+  }
   for (const x of r.restrike3At) {
     const t = x[0] - st, k0 = x[1];
     if (t <= 0 || r.notes.some((q) => Math.abs(q[0] - t) < 0.06)) continue;
@@ -1346,4 +1374,4 @@ async function earTrem0(r, y, NOTES, render, onStep) {
   return changed;
 }
 // The Ear's switches, for the upload's log (js/my-songs.js)
-export const SWITCHES = { EAR_WHOLE, EAR_MAC, EAR_MARGIN, TREM_OWN, TREM_STRICT, OCT_JUDGE, EAR_DOUBLE, EAR_WITNESS_SYNC, GHOST_PRUNE, MEL_G_RENAME, W2_WIDE_RENAME, BOTH_AGREE_PROMOTE, RESTRIKE_OCT_FIT, OCT_SPLIT_PROMOTE, SIEVE_HI_PROMOTE, LIFTED_CONFIRMED_PROMOTE, PYIN_HI_PROMOTE, POST_EAR_LEVELS, VALLEY_RESTRIKE_PRUNE, SUBHARM_RESCUE, W2_OCT_RENAME, SUBHARM_PYIN_PROMOTE, GAP_STROKE_PROMOTE, RING_REPEAT_PROMOTE, OCT_SPLIT_LOUD, WITNESS_LOUD_PROMOTE, DEAD_RESTRIKE_PRUNE, TREM_STROKE_PROMOTE, OCT_MELODY_FIT, EAR_PASS_LISTEN, EAR_REFINE, TREM_PERSPAN, EAR_LISTEN, DOUBLE_MERGE, PRE_TOUCH, SYMPATHY_GUARD, LOW_HUM, EDGE_OVERTONE, BASS_CUT_PROMOTE, SPIKE_FOLD, RESTRIKE_RESIDUAL };
+export const SWITCHES = { EAR_WHOLE, EAR_MAC, EAR_MARGIN, TREM_OWN, TREM_STRICT, OCT_JUDGE, EAR_DOUBLE, EAR_WITNESS_SYNC, GHOST_PRUNE, MEL_G_RENAME, W2_WIDE_RENAME, BOTH_AGREE_PROMOTE, RESTRIKE_OCT_FIT, OCT_SPLIT_PROMOTE, SIEVE_HI_PROMOTE, LIFTED_CONFIRMED_PROMOTE, PYIN_HI_PROMOTE, POST_EAR_LEVELS, VALLEY_RESTRIKE_PRUNE, SUBHARM_RESCUE, W2_OCT_RENAME, SUBHARM_PYIN_PROMOTE, GAP_STROKE_PROMOTE, RING_REPEAT_PROMOTE, OCT_SPLIT_LOUD, WITNESS_LOUD_PROMOTE, DEAD_RESTRIKE_PRUNE, TREM_STROKE_PROMOTE, OCT_MELODY_FIT, EAR_PASS_LISTEN, EAR_REFINE, TREM_PERSPAN, EAR_LISTEN, DOUBLE_MERGE, PRE_TOUCH, SYMPATHY_GUARD, LOW_HUM, EDGE_OVERTONE, BASS_CUT_PROMOTE, SPIKE_FOLD, RESTRIKE_RESIDUAL, RESIDUAL_RENAME };

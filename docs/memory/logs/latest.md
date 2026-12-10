@@ -7,6 +7,16 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-11 [claude] Build 2026-12-11.2: a written note renamed down when both residual windows agree (RESIDUAL_RENAME)
+- From the owner's بسك تيجي chart: the low دو at 7.45 s was written ري. The residual reader (new sound after the attack)
+  could not name دو: it only compared keys already written in the song. Now, for a main note outside tremolo, it also
+  compares whole-number neighbours (2 half steps or less, not another form of a written letter), and renames only when
+  the attack window (10-55 ms) and the settled window (20-75 ms) name the same lower fretted key with 0.2+ of the share
+  and the written key under 0.1 in both.
+- Measured (The Ear on saved readings, 9 clips): one rename, بسك 7.45 ري -> low دو: 54 -> 55 of 59 right. p1 199 of
+  207 unchanged; no other clip changes. Forms not kept: share 0.5 (renamed nothing); any interval (37 low notes renamed
+  to their octave); upward renames (بسك 10.17 صول -> لا where the chart has فا; three more with no chart). Ideas ledger.
+
 ## 2026-12-11 [claude] Build 2026-12-11.1: screen fixes from the owner's roadmap (signs beside note names, string labels, one spelling)
 - "سي♭ shows as ♭سي": in right-to-left lines the ♭ / ♯ / ½ landed on the other side of the name. Every note name with a
   sign is now held left to right inside an invisible isolate (notes.js isoName, applied to NOTES and nameOf), so it
