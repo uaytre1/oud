@@ -38,8 +38,8 @@ function toast(msg, ms = 3500) {
   const t = $('#toast'); t.textContent = msg; t.hidden = false;
   clearTimeout(toast.h); toast.h = setTimeout(() => (t.hidden = true), ms);
 }
-const where = (n) => (n.finger ? `String ${n.string} · finger ${n.finger}` : `String ${n.string} · open`);
-const sf = (n) => `S${n.string}·${n.finger ? 'F' + n.finger : 'open'}`;   // short string/finger label on a chip
+const where = (n) => (n.high ? `String ${n.string} · high up the neck` : n.finger ? `String ${n.string} · finger ${n.finger}` : `String ${n.string} · open`);   // high: past finger 4 (2026-12-10)
+const sf = (n) => `S${n.string}·${n.high ? 'high' : n.finger ? 'F' + n.finger : 'open'}`;   // short string/finger label on a chip
 const arSpan = (s) => s.replace(/([؀-ۿ]+)/g, '<bdi class="ar">$1</bdi>');
 const pct = (v) => `${Math.round(v * 100)}%`;
 
@@ -2866,7 +2866,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-10.2';
+const BUILD = '2026-12-10.3';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

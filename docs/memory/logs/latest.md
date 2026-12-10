@@ -7,6 +7,20 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-10 [claude] Build 2026-12-10.3: Nahawand's name, overtone spikes, high notes (NAHAWAND_NAT, OPEN_TONIC, SPIKE_FOLD)
+- The owner's deep audit (two videos: انتحل شخصيتك and the Conan theme, both natural-minor Nahawand on ري).
+- NAHAWAND_NAT: Nahawand with its falling 7th is its own family with exactly the notes of Kurd on its 5th and Ajam on
+  its 3rd: it adds a name to a tie and never moves a key (adding the 7th to Nahawand itself moved the upload chart's key).
+  OPEN_TONIC: a tie of same-note maqams goes to the one whose home note the piece opens on, else the old order. Result:
+  انتحل "Nahawand on do" (on ري in the sheet's key), Conan "Nahawand on re" (was Ajam on fa), p2 "Nahawand on sol" (was
+  Ajam on fa: its tie held two note sets, the opening chose, p2 103 -> 104 right); p1, upload: no change of name or note.
+- SPIKE_FOLD: a note between two of one same note, 12 / 19 / 24 above it and not sounding with another, is its
+  overtone: main renamed, quiet dropped (Conan 17.18 s reH; bw low octaves 21 -> 22 of 24).
+- High notes past string 1's fourth finger (فا½# فا♯ صول لا♭ لا½♭ لا high) show "high up the neck" instead of finger 4.
+- Checked: p1 199, p2 104, upload 196; the videos: انتحل 97 of 98, Conan 140 notes; hiss 25, wobble 62; arabic,
+  nahawand unchanged; lines and close tests pass. Tried and left: a fresh-click test for 55-110 ms doubles (real re-picks
+  +1..+18 dB, splits +2..+25: no line between them; Gulf players add fast risha strokes the sheets do not write).
+
 ## 2026-12-10 [claude] Build 2026-12-10.2: the first and the low notes of a bass-cut recording (LOW_HUM rename, START_QUIET, BASS_CUT_PROMOTE)
 - The owner's list on انتحل شخصيتك after .1: the opening ري written an octave low and quiet, the closing phrase's دو
   quiet. LOW_HUM now renames a very low note with no attack to its sieve's pitch when that fits the melody (the first ري

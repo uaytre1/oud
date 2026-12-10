@@ -358,7 +358,7 @@ export async function earPass(r, y, NOTES, render, onStep = () => {}) {
 // note with the same key as the main note before it, under DOUBLE_MS after it and outside every tremolo span, is the same
 // stroke read twice (its attack split): dropped. No hand re-picks one string that fast outside a tremolo (16 a second);
 // measured: that video's doubles 52-58 ms apart, every real re-pick on the p1 / upload charts 69 ms or more.
-export const DOUBLE_MERGE = true, DOUBLE_MS = 60, PRE_TOUCH = true, SYMPATHY_GUARD = true, LOW_HUM = true, EDGE_OVERTONE = true, BASS_CUT_PROMOTE = true;
+export const DOUBLE_MERGE = true, DOUBLE_MS = 60, PRE_TOUCH = true, SYMPATHY_GUARD = true, LOW_HUM = true, EDGE_OVERTONE = true, BASS_CUT_PROMOTE = true, SPIKE_FOLD = true;
 export function mergeDoubles(r, NOTES = null) {
   if (!DOUBLE_MERGE || !r || !Array.isArray(r.notes)) return 0;
   const spans = Array.isArray(r.tremolo) ? r.tremolo : [];
@@ -429,6 +429,21 @@ export function mergeDoubles(r, NOTES = null) {
     const f = r.notes.findIndex((q) => q[3] !== 'g'), gone = [];
     for (let i = 0; i < f; i++) if (r.notes[i][3] === 'g' && r.notes[i][0] < 0.3 && r.notes[f][0] - r.notes[i][0] < 0.25) gone.push(i);
     for (const i of gone.reverse()) { drop(i); n++; }
+  }
+  // SPIKE_FOLD (same day, the owner's audit of a Conan video): a note between two neighbours of one same note K (each within
+  // 0.35 s), lying 12, 19 or 24 half steps ABOVE K and not sounding with another note, is K's overtone heard for a moment
+  // (17.18 s: reH inside a ري tremolo). Main: renamed K; quiet: dropped. Measured: none on the p1 / p2 / upload charts or
+  // the arabic / nahawand / antahil clips; 4 on the bass-cut bw clip.
+  if (SPIKE_FOLD && NOTES) {
+    for (let i = 1; i < r.notes.length - 1; i++) {
+      const a = r.notes[i - 1], x = r.notes[i], b = r.notes[i + 1];
+      if (a[1] !== b[1] || x[1] === a[1] || !NOTES[a[1]] || !NOTES[x[1]] || x[0] - a[0] > 0.35 || b[0] - x[0] > 0.35) continue;
+      if (r.notes.some((q) => q !== x && Math.abs(q[0] - x[0]) < 0.006)) continue;
+      const dd = NOTES[x[1]].midi - NOTES[a[1]].midi;
+      if (![12, 19, 24].some((k) => Math.abs(dd - k) < 0.3)) continue;
+      if (x[3] === 'g') { drop(i); i--; } else r.notes[i] = [x[0], a[1], ...x.slice(2)];
+      n++; r.spikesFolded = (r.spikesFolded || 0) + 1;
+    }
   }
   // BASS_CUT_PROMOTE (same day): a phone that cuts the bass (bassBalance -15 dB or less) makes low notes measure quiet, so a
   // low note (under ري) that both witnesses name as written, no quieter than -10 dB, not a bass twin, with main notes within
@@ -1257,4 +1272,4 @@ async function earTrem0(r, y, NOTES, render, onStep) {
   return changed;
 }
 // The Ear's switches, for the upload's log (js/my-songs.js)
-export const SWITCHES = { EAR_WHOLE, EAR_MAC, EAR_MARGIN, TREM_OWN, TREM_STRICT, OCT_JUDGE, EAR_DOUBLE, EAR_WITNESS_SYNC, GHOST_PRUNE, MEL_G_RENAME, W2_WIDE_RENAME, BOTH_AGREE_PROMOTE, RESTRIKE_OCT_FIT, OCT_SPLIT_PROMOTE, SIEVE_HI_PROMOTE, LIFTED_CONFIRMED_PROMOTE, PYIN_HI_PROMOTE, POST_EAR_LEVELS, VALLEY_RESTRIKE_PRUNE, SUBHARM_RESCUE, W2_OCT_RENAME, SUBHARM_PYIN_PROMOTE, GAP_STROKE_PROMOTE, RING_REPEAT_PROMOTE, OCT_SPLIT_LOUD, WITNESS_LOUD_PROMOTE, DEAD_RESTRIKE_PRUNE, TREM_STROKE_PROMOTE, OCT_MELODY_FIT, EAR_PASS_LISTEN, EAR_REFINE, TREM_PERSPAN, EAR_LISTEN, DOUBLE_MERGE, PRE_TOUCH, SYMPATHY_GUARD, LOW_HUM, EDGE_OVERTONE, BASS_CUT_PROMOTE };
+export const SWITCHES = { EAR_WHOLE, EAR_MAC, EAR_MARGIN, TREM_OWN, TREM_STRICT, OCT_JUDGE, EAR_DOUBLE, EAR_WITNESS_SYNC, GHOST_PRUNE, MEL_G_RENAME, W2_WIDE_RENAME, BOTH_AGREE_PROMOTE, RESTRIKE_OCT_FIT, OCT_SPLIT_PROMOTE, SIEVE_HI_PROMOTE, LIFTED_CONFIRMED_PROMOTE, PYIN_HI_PROMOTE, POST_EAR_LEVELS, VALLEY_RESTRIKE_PRUNE, SUBHARM_RESCUE, W2_OCT_RENAME, SUBHARM_PYIN_PROMOTE, GAP_STROKE_PROMOTE, RING_REPEAT_PROMOTE, OCT_SPLIT_LOUD, WITNESS_LOUD_PROMOTE, DEAD_RESTRIKE_PRUNE, TREM_STROKE_PROMOTE, OCT_MELODY_FIT, EAR_PASS_LISTEN, EAR_REFINE, TREM_PERSPAN, EAR_LISTEN, DOUBLE_MERGE, PRE_TOUCH, SYMPATHY_GUARD, LOW_HUM, EDGE_OVERTONE, BASS_CUT_PROMOTE, SPIKE_FOLD };

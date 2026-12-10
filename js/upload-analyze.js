@@ -1263,7 +1263,12 @@ export function fitOffset(m, w, km, lo = -3.5, hi = 3.5, prior = 0.02) {
 }
 export const FAMILIES = { Bayati: [0, 1.5, 3, 5, 7, 8, 10], Rast: [0, 2, 3.5, 5, 7, 9, 10.5], Hijaz: [0, 1, 4, 5, 7, 8, 10],
   Saba: [0, 1.5, 3, 4, 7, 8, 10], Nahawand: [0, 2, 3, 5, 7, 8, 11], Kurd: [0, 1, 3, 5, 7, 8, 10],
-  Ajam: [0, 2, 4, 5, 7, 9, 11], Sikah: [0, 1.5, 3.5, 5.5, 7, 8.5, 10.5] };
+  Ajam: [0, 2, 4, 5, 7, 9, 11], Sikah: [0, 1.5, 3.5, 5.5, 7, 8.5, 10.5],
+  // NAHAWAND_NAT (2026-12-10): Nahawand with its falling (natural) 7th, as most Arabic and Gulf songs play it. Exactly the
+  // notes of Kurd on its 5th and Ajam on its 3rd, so it only adds a NAME to a tie and never moves a key (adding the 7th to
+  // Nahawand itself moved the upload chart's key: 196 -> 3 right). Shown as Nahawand (FAM_LABEL).
+  NahawandNat: [0, 2, 3, 5, 7, 8, 10] };
+export const FAM_LABEL = (f) => (f === 'NahawandNat' ? 'Nahawand' : f);
 export const SOLFA = ['do', 'doS', 're', 'miB', 'mi', 'fa', 'faS', 'sol', 'laB', 'la', 'si', 'siN'];
 const LO = 36, HI = 69;
 function scaleKeys(pcs) {
@@ -1494,11 +1499,12 @@ function crepeWindow(M, y16, cache, o, nxt, a = 0.025, b = 0.15, minc = 0.3) {
 // progress(fraction, words). The maqam step reads pitch at 44.1 kHz with fmin 65, as import_pilot.py does on a phone
 // recording (measured 2026-11-29: at 22.05 kHz / fmin 60 one of the three test recordings tied with a quarter-tone
 // neighbour and lost).
+export const OPEN_TONIC = true;   // a tie of same-note maqams goes to the one the piece opens on (readTuning)
 let VOTE_SIEVE = true; export const setVoteSieve = (v) => { VOTE_SIEVE = v; };
 // The usual tonics of each maqam (pitch class of the tonic), from the app's own maqam exercises and songs. Sikah: its
 // tonic, مي half-flat, sits between 3 and 4.
 export const USUAL_TONICS = { Bayati: [2, 7, 9], Rast: [0, 7, 5], Hijaz: [2, 7, 9, 0], Saba: [2, 7, 9], Nahawand: [0, 7, 2, 9],
-  Kurd: [2, 7, 9], Ajam: [0, 5, 10, 7], Sikah: [3, 4] };
+  Kurd: [2, 7, 9], Ajam: [0, 5, 10, 7], Sikah: [3, 4], NahawandNat: [0, 7, 2, 9] };
 // Maqam and tuning, the usual-key reading (gate, 2026-11-30): the whole half steps of a tuning cannot be heard (one
 // maqam on tonic T at offset d and on T-1 at d+1 are the same sounds; reading them from the open strings was measured
 // and failed), so they are CHOSEN: every recording is written in the usual key of its maqam, as if the oud were tuned
@@ -1525,14 +1531,21 @@ export function readTuning(ts, track, pm, appKeys = null) {
   const C = fits[0].cost, ties = fits.filter((f) => f.cost <= C + 0.0005);
   // 3. a member already on a usual tonic: kept as it is (k = 0), named by the earliest family in the alphabet
   const usual = (f, t) => USUAL_TONICS[f].includes(((t % 12) + 12) % 12), byName = (a, b) => (a.fam < b.fam ? -1 : a.fam > b.fam ? 1 : a.tonic - b.tonic);
-  let pick = ties.filter((f) => usual(f.fam, f.tonic)).sort(byName).map((f) => ({ ...f, shift: 0 }))[0] || null;
+  // OPEN_TONIC (2026-12-10): ties are the same notes under other names (Ajam on فا = Nahawand on ري = Kurd on لا); the
+  // name whose home note the piece opens on wins (Arabic songs and teachers start on the tonic: both test videos open on
+  // ري); else the old order. Only the maqam's name changes, never a note.
+  let open1 = null;
+  { const wq = windowPitch(track, ts.slice(0, 6)); for (let i = 0; i < wq.m.length; i++) if (!isNaN(wq.m[i]) && wq.c[i] >= 0.5) { open1 = wq.m[i]; break; } }
+  const opens = (f) => open1 != null && ((((Math.round(open1 - f.off) - f.tonic) % 12) + 12) % 12) === 0;
+  const byOpen = (a, b) => (OPEN_TONIC ? (opens(b) ? 1 : 0) - (opens(a) ? 1 : 0) : 0) || byName(a, b);
+  let pick = ties.filter((f) => usual(f.fam, f.tonic)).sort(byOpen).map((f) => ({ ...f, shift: 0 }))[0] || null;
   // 4. else only readings that say "the oud is tuned DOWN": tonic T + k for k = 1, 2, 3 (offset d0 - k) inside
   // [-3.6, 0], the smallest k that lands on a usual tonic. k = 1 is the old half-step case and needs nothing more (a
   // 16-pick scale a half step low must still be read right); k = 2 or 3 needs 30 picks. 5. A reading that tunes the
   // oud UP by a half step or more is never chosen; if nothing fits, the best fit as it is (k = 0).
   for (let k = 1; !pick && k <= 3; k++) {
     if (k >= 2 && ts.length < 30) break;
-    pick = ties.filter((f) => usual(f.fam, f.tonic + k) && f.off - k >= -3.6 && f.off - k <= 0).sort(byName)
+    pick = ties.filter((f) => usual(f.fam, f.tonic + k) && f.off - k >= -3.6 && f.off - k <= 0).sort(byOpen)
       .map((f) => ({ fam: f.fam, tonic: (f.tonic + k) % 12, off: f.off - k, shift: k }))[0] || null;
   }
   if (!pick) pick = { ...fits[0], shift: 0 };
@@ -2527,8 +2540,8 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
     for (const i of up) { notes[i] = notes[i].slice(0, 3); pyinOwn++; pyinOwnAt.push([Math.round((st + notes[i][0]) * 1000) / 1000, notes[i][1]]); }
   }
   return { switches: SWITCHES, pyinOwn, pyinOwnAt, restrike3, restrike3At, restrike5At, restrike7At, miss2At, softNameAt, softDropped, restrikeAfter: [...[...restrike3At, ...restrike5At, ...restrike7At].map(([a, key]) => ({ t: Math.round((a - Math.round((first + rebase) * 1000) / 1000) * 1000) / 1000, key })), ...miss2At.map(([a, key, hg]) => ({ t: Math.round((a - Math.round((first + rebase) * 1000) / 1000) * 1000) / 1000, key, win: 0.045, ...(hg ? { heard: true } : {}) })), ...softNameAt.map(([a, key, hg]) => ({ t: Math.round((a - Math.round((first + rebase) * 1000) / 1000) * 1000) / 1000, key, win: 0.045, same: 0.12, ...(hg ? { heard: true } : {}) }))], keyGated: keyGatedN, demoteAfter, melRenamed, melAfter, attack2, w2Renamed,   // the analyzer's switches, for the upload's log
-    notes, levels, start: Math.round((first + rebase) * 1000) / 1000, offset: off, maqam: `${win.fam} on ${SOLFA[win.tonic]}`, shift, keyQuick: T.quick, keyWritten,
-    maqamFamily: win.fam, tonic: SOLFA[win.tonic], fits: fits.slice(0, 4).map((f) => [`${f.fam} on ${SOLFA[f.tonic]}`, +f.cost.toFixed(3)]),
+    notes, levels, start: Math.round((first + rebase) * 1000) / 1000, offset: off, maqam: `${FAM_LABEL(win.fam)} on ${SOLFA[win.tonic]}`, shift, keyQuick: T.quick, keyWritten,
+    maqamFamily: FAM_LABEL(win.fam), tonic: SOLFA[win.tonic], fits: fits.slice(0, 4).map((f) => [`${f.fam} on ${SOLFA[f.tonic]}`, +f.cost.toFixed(3)]),
     votes: names.map((n) => n.who), tremTrim: tremTrimmed, tremFlow, crepeFrames: ccache.size, picks: ts.length, merged, dropped: ts.length - D.length, droppedAt, lifted, liftKept, octRunLow, miss2Echo, miss2Open, touches, lowAdded, added, addedFC3, earTrem: EAR_TREM, suggestions: [...earAdd.map((c) => ({ kind: 'ADD', ...c })), ...earRename.map((c) => ({ kind: 'RENAME', ...c })), ...(EAR_REMOVE ? notes.slice(1).filter((n) => n[3] === 'g').map((n) => ({ kind: 'REMOVE', t: n[0], key: n[1], source: 'LISTEN-ONLY' })) : [])].sort((a, b) => a.t - b.t), restruck, quiet, tremolo, byNeighbours, bassBalance: Math.round(bass * 10) / 10, confirmed, lowHeardOnly: low, witnesses: W, end: notes[notes.length - 1][0] + 1,
     seconds: (Date.now() - t0) / 1000,
   };

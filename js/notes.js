@@ -57,8 +57,8 @@ export const NOTES = {
   faHS: { ar: 'فا½#', name: 'Fa half-sharp', midi: 53.5, string: 3, finger: 2 },
   miNH: { ar: 'مي♮', name: 'Mi (high)', midi: 64, string: 1, finger: 3 },
   faH: { ar: 'فا', name: 'Fa (high)', midi: 65, string: 1, finger: 4 },
-  laBH: { ar: 'لا♭', name: 'La♭ (high)', midi: 68, string: 1, finger: 4 },
-  laH: { ar: 'لا', name: 'La (high)', midi: 69, string: 1, finger: 4 },
+  laBH: { ar: 'لا♭', name: 'La♭ (high)', midi: 68, string: 1, finger: 4, high: true },
+  laH: { ar: 'لا', name: 'La (high)', midi: 69, string: 1, finger: 4, high: true },
   // 2026-12-10 (the owner's audit): scale notes of the usual maqams that had no key, so the upload dropped them silently
   // (Bayati on لا, Rast on دو / صول, Saba on لا need a low سي½♭; almost every maqam reaches a high صول). Half-flats sit 20
   // cents under the quarter tone, as for مي and سي. Low notes are placed on this oud's strings by placeLow; notes above
@@ -68,10 +68,10 @@ export const NOTES = {
   faSL: { ar: 'فا♯', name: 'Fa♯ (low)', midi: 42, string: 6, finger: 1, low: true },
   laQL: { ar: 'لا½♭', name: 'La half-flat (low)', midi: 44.3, string: 5, finger: 1, low: true },
   siLQ: { ar: 'سي½♭', name: 'Si half-flat (low)', midi: 46.3, string: 4, finger: 1, low: true },
-  faHSH: { ar: 'فا½#', name: 'Fa half-sharp (high)', midi: 65.5, string: 1, finger: 4 },
-  faSH: { ar: 'فا♯', name: 'Fa♯ (high)', midi: 66, string: 1, finger: 4 },
-  solH: { ar: 'صول', name: 'Sol (high)', midi: 67, string: 1, finger: 4 },
-  laQH: { ar: 'لا½♭', name: 'La half-flat (high)', midi: 68.3, string: 1, finger: 4 },
+  faHSH: { ar: 'فا½#', name: 'Fa half-sharp (high)', midi: 65.5, string: 1, finger: 4, high: true },
+  faSH: { ar: 'فا♯', name: 'Fa♯ (high)', midi: 66, string: 1, finger: 4, high: true },
+  solH: { ar: 'صول', name: 'Sol (high)', midi: 67, string: 1, finger: 4, high: true },
+  laQH: { ar: 'لا½♭', name: 'La half-flat (high)', midi: 68.3, string: 1, finger: 4, high: true },
 };
 
 
