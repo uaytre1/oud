@@ -58,6 +58,7 @@ The December 7 guided setup and upload playback changes are in `docs/memory/teac
 |---|---|---|
 | `docs/memory/teaching-and-ui/quality.md` | **What "done" means and how the app should feel** (Design D "Stage" rules, 6-string neck rules, review checklist) | **required before touching UI or releasing** |
 | `docs/memory/teaching-and-ui/oud-teaching.md` | How oud teachers teach and practise, instrument facts, sources | changing exercises or coaching |
+| `docs/memory/teaching-and-ui/learning-apps.md` | What Duolingo, Melodics, Rocksmith, Fender Play, Simply Piano, Yousician do to teach and keep learners; what Oud Coach has and lacks | changing Today, the path or the practice loop |
 | `docs/memory/teaching-and-ui/path.md` | The learning path (8 stages): order, sources, choices | changing the path or adding stages |
 | `docs/memory/teaching-and-ui/testing.md` | How to test, test audio locations, known regression results | before showing or shipping any change |
 

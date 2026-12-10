@@ -4,8 +4,8 @@ One page to follow the team. Agents update it after every step, and remove what 
 **The owner's live board is https://uaytre1.github.io/oud/dash/** (he reads it on his phone). Update it with `python3 tools/dash_update.py` (see its header), push, and send an ntfy note with the button "Open the live board".
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
-## 2026-12-11 (Claude): live 2026-12-11.9
-- The lesson shows the whole line under the note (the owner picked B); after a take, Abu Rami's three checks; tuner octave check; marked neck; two new risha steps; sing the names. Not yet on his iPhone.
+## 2026-12-11 (Claude): live 2026-12-11.10
+- The lesson shows the whole line under the note (the owner picked B); after a take, Abu Rami's three checks; tuner octave check; marked neck; two new risha steps; sing the names; Today shows your last 7 days and days in a row (one day off is fine). Not yet on his iPhone.
 - Next: Wait for me ignoring ringing strings; بياتي on صول; his rhythm patterns 1 and 2 (timing to be heard first).
 
 ## Tonight (2026-12-02)

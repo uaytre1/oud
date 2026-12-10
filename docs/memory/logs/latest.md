@@ -7,6 +7,16 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-11 [claude] Build 2026-12-11.10: research on learning apps + days in a row on Today
+- **Research:** `docs/memory/teaching-and-ui/learning-apps.md` (Duolingo, Melodics, Rocksmith, Fender Play, Simply
+  Piano, Yousician, interleaving research): what each does, what Oud Coach already has, six gaps in order.
+- **What changed:** WEEK_STREAK (`js/app.js` home section `streakInfo`/`renderWeek`, `index.html`, `style.css`): the
+  last 7 days on Today (played ✓, a kept day as a ring, today dashed) and "N days in a row". A day counts when a lesson
+  take, warm-up or risha run was saved (tuning alone does not); one missed day in any 7 is forgiven; two in a row end it.
+- **Tested:** seeded histories: none, 5 with a kept Monday, today played, two misses in a row, tuning only, all
+  counted as designed; screenshot of Today; note_fix, close, today_progress PASS. Not on his phone.
+- **Next:** gap 2 (a 5-minute short day) and gap 3 (a moment at the end of today's lesson).
+
 ## 2026-12-11 [claude] Build 2026-12-11.9: sing the names (Abu Rami's first lesson)
 - **What changed:** SING_NAMES (`js/app.js` lesson render): on warm-ups and the maqam scales, Slowly's hint says "Sing
   each note name out loud as you pluck it." and stays (other hints hide after three visits). Not in By ear mode.

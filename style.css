@@ -1863,3 +1863,16 @@ body:has(#intro:not([hidden])) { overflow: hidden; }
 .neck .nline.on { stroke: var(--gold); opacity: .9; stroke-dasharray: none; stroke-width: 1.6; }
 .neck .nlno { fill: var(--muted); font: 700 9px var(--ui); text-anchor: middle; opacity: .7; }
 .neck .nlno.on { fill: var(--gold); opacity: 1; }
+
+/* WEEK_STREAK: the last 7 days on Today (played = gold ✓, kept = ring, today still open = dashed) */
+.home-week { margin: 4px 0 26px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; position: relative; z-index: 1; }
+.hw-days { display: flex; gap: 6px; }
+.hw-day { display: grid; justify-items: center; gap: 3px; }
+.hw-day i { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font: 800 13px var(--ui); font-style: normal;
+  background: var(--card2); color: var(--on-gold); border: 1.5px solid transparent; }
+.hw-day.on i { background: var(--gold); }
+.hw-day.kept i { border-color: var(--gold); background: transparent; }
+.hw-day.now i { border: 1.5px dashed var(--gold); background: transparent; }
+.hw-day small { font: 700 11px var(--ui); color: var(--muted); }
+.hw-msg { margin: 0; font: 600 15px var(--ui); color: var(--muted); }
+.hw-msg b { color: var(--text); }
