@@ -75,47 +75,40 @@ body{background:var(--bg);color:var(--text);font-family:var(--ui);width:390px;he
 <div class="stop">■ Stop</div>
 <script>
 const N=[{"t":0,"ar":"سي♭","s":2,"f":2},{"t":0.88,"ar":"دو","s":1,"f":0},{"t":1.29,"ar":"لا","s":2,"f":1},{"t":2.08,"ar":"صول","s":2,"f":0},{"t":2.47,"ar":"ري","s":3,"f":0},{"t":2.67,"ar":"مي","s":3,"f":1},{"t":2.87,"ar":"فا","s":6,"f":0},{"t":3.23,"ar":"فا","s":3,"f":2},{"t":3.45,"ar":"فا","s":3,"f":2},{"t":3.82,"ar":"فا","s":3,"f":2},{"t":4.01,"ar":"فا","s":3,"f":2}];
-const NOW=5, sf=(n)=>`S${n.s} · ${n.f?'F'+n.f:'open'}`, v=new URLSearchParams(location.search).get('v')||'A', box=document.getElementById('v');
+const Q=new URLSearchParams(location.search), v=Q.get('v')||'A', box=document.getElementById('v'), sf=(n)=>`S${n.s} · ${n.f?'F'+n.f:'open'}`;
+const REP0=7;   // فا ×4: notes 7-10 are one note picked four times
 const FAST=(i)=>(i>0&&N[i].t-N[i-1].t<0.25)||(i+1<N.length&&N[i+1].t-N[i].t<0.25);
-// the neck: x of a finger place (to scale, as the app's neck), y of a string
-const neck=(el,n,cls,h)=>{const y=12+(6-n.s)*(h-24)/5, x=n.f? 30+[0,52,96,130,158][n.f]*1.45 : 14; const d=document.createElement('div'); d.className='fd '+cls; d.style.left=x+'px'; d.style.top=y+'px'; d.textContent=n.f||'0'; el.append(d);};
-function mini(){const m=document.createElement('div');m.className='mini';m.innerHTML='<div class="nut"></div>';for(let s=1;s<=6;s++){const l=document.createElement('div');l.className='s'+(s===N[NOW].s?' lit':'');l.style.top=(12+(6-s)*96/5)+'px';m.append(l);const t=document.createElement('div');t.className='slab';t.style.top=(12+(6-s)*96/5)+'px';t.textContent=s;}
- neck(m,N[NOW],'now',120); neck(m,N[NOW+1],'nx',120); box.append(m);}
-if(v==='A'){ // lyrics scroll: time runs down the screen, space between rows = time between notes
-  const lane=document.createElement('div');lane.className='lane';box.append(lane);
-  const Y0=190; let rows=new Array(N.length); rows[NOW]=Y0;
-  const gap=(a,b)=>Math.max(46,(N[b].t-N[a].t)*70)+((a===NOW||b===NOW)?14:0);
-  for(let i=NOW+1;i<N.length;i++) rows[i]=rows[i-1]+gap(i-1,i);
-  for(let i=NOW-1;i>=0;i--) rows[i]=rows[i+1]-gap(i,i+1);
-  // repeats of one note shown once with ×4
-  N.forEach((n,i)=>{ if(i>7||rows[i]<10) return; const r=document.createElement('div'); r.className='row '+(i<NOW?'done':i===NOW?'now':i===NOW+1?'next':'later'); r.style.top=(rows[i]-(i===NOW?32:20))+'px';
-    const rep=i===7?'<span class="times">×4</span>':''; r.innerHTML=`<span class="sf">${i<NOW?'<span class="ok">✓</span>':''}${sf(n)}</span><span><span class="nm ar">${n.ar}</span>${rep}</span>`; lane.append(r);});
-  const f=document.createElement('div');f.className='fast';f.style.top=(rows[4]-20)+'px';f.style.height=(rows[6]-rows[4]+40)+'px';f.style.left='8px';lane.append(f);
-  const fl=document.createElement('div');fl.className='fastl';fl.style.top=(rows[6]+18)+'px';fl.style.left='0px';fl.textContent='FAST';lane.append(fl);
-  const h=document.createElement('div');h.className='hear';h.style.cssText='position:absolute;left:0;right:0;bottom:226px';h.innerHTML='I hear <b class="ar">ري</b> ✓ · now <span class="ar" style="color:var(--gold)">مي</span>';box.append(h);
-  mini();
-}
-if(v==='B'){ // compact sheet: the whole line in small chips, read right to left like Arabic; fast notes boxed together
-  box.insertAdjacentHTML('beforeend',`<div class="big"><div class="n ar">${N[NOW].ar}</div><div class="w">String ${N[NOW].s} · finger ${N[NOW].f}</div></div>`);
-  const sh=document.createElement('div');sh.className='sheet';box.append(sh);
-  const chip=(i,extra='')=>`<div class="c ${i<NOW?(i===2?'bad':'done'):i===NOW?'now':''} ${extra}"><div class="nm ar">${N[i].ar}</div><div class="sf">${N[i].s}·${N[i].f||'o'}</div></div>`;
-  sh.insertAdjacentHTML('beforeend',chip(0)+chip(1)+chip(2)+chip(3));
-  sh.insertAdjacentHTML('beforeend',`<div class="grp"><span class="lb">FAST</span>${chip(4)}${chip(5)}${chip(6)}</div>`);
-  sh.insertAdjacentHTML('beforeend',`<div class="c rep"><div class="nm"><span class="ar">فا</span> <span style="font-size:13px;color:var(--gold)">×4</span></div><div class="pips">○○○○</div></div>`);
-  ['صول','فا','صول','لا','لا'].forEach((a,k)=>sh.insertAdjacentHTML('beforeend',`<div class="c" style="opacity:.55"><div class="nm ar">${a}</div><div class="sf">line 2</div></div>`));
-  const h=document.createElement('div');h.className='hear';h.style.marginTop='10px';h.innerHTML='<span style="color:var(--bad)">لا</span> was low last run · tap a note to hear it';box.append(h);
-  const m=document.createElement('div');m.className='mini';m.style.bottom='96px';box.append(m);m.remove();mini();
-}
-if(v==='C'){ // falling notes: each string is a lane, notes fall to the line; space = time, so fast notes arrive close
-  const b=document.createElement('div');b.className='board';box.append(b);
-  const W=362, X=(s)=>W-((s-0.5)*W/6); // string 1 on the right (thinnest), as you look down at the oud
-  for(let s=1;s<=6;s++){const c=document.createElement('div');c.className='col'+(s===N[NOW].s?' lit':'');c.style.left=X(s)+'px';b.append(c);
-    const t=document.createElement('div');t.className='colh';t.style.left=X(s)+'px';t.style.bottom='8px';t.textContent=s;b.append(t);}
-  const HIT=520, px=270;
-  const h=document.createElement('div');h.className='hit';h.style.top=HIT+'px';b.append(h);
-  const w=document.createElement('div');w.className='wait';w.style.top=(HIT+34)+'px';w.style.textAlign='left';w.style.left='12px';w.textContent='waits here for you';b.append(w);
-  N.forEach((n,i)=>{ if(i<NOW-1) return; const y=i<NOW?HIT+60:HIT-(n.t-N[NOW].t)*px; if(y<-30) return; const d=document.createElement('div');
-    d.className='bead'+(i===NOW?' now':i<NOW?' done':'')+(FAST(i)&&i>NOW?' fastb':''); d.style.left=X(n.s)+'px'; d.style.top=y+'px';
-    d.innerHTML=`<div class="nm ar">${n.ar}</div><div class="f">${n.f?'finger '+n.f:'open'}</div>`; b.append(d);});
-}
+const nowAt=(tc)=>{let k=0;for(let i=0;i<N.length;i++) if(N[i].t<=tc+0.04) k=i; return k;};
+const el=(cls,html,st)=>{const d=document.createElement('div');d.className=cls;if(html!=null)d.innerHTML=html;if(st)d.style.cssText=st;return d;};
+function mini(NOW){const m=el('mini','<div class="nut"></div>');for(let s=1;s<=6;s++){m.append(el('s'+(s===N[NOW].s?' lit':''),null,`top:${12+(6-s)*96/5}px`));m.append(el('slab',String(s),`top:${12+(6-s)*96/5}px`));}
+  const dot=(n,cls)=>{const y=12+(6-n.s)*96/5, x=n.f?30+[0,52,96,130,158][n.f]*1.45:14; m.append(el('fd '+cls,String(n.f||0),`left:${x}px;top:${y}px`));};
+  dot(N[NOW],'now'); if(N[NOW+1]) dot(N[NOW+1],'nx'); box.append(m);}
+// A: rows keep a fixed spacing (46 px or more, longer gaps longer); the list slides up as the line plays
+const ROWS=(()=>{const r=[0];for(let i=1;i<=REP0;i++) r.push(r[i-1]+Math.max(46,(N[i].t-N[i-1].t)*70));return r;})();
+function drawA(tc){const NOW=nowAt(tc), k=Math.min(NOW,REP0), nx=Math.min(k+1,REP0), f=k<REP0?Math.max(0,Math.min(1,(tc-N[k].t)/((N[k+1]?N[k+1].t:N[k].t+1)-N[k].t))):0;
+  const scroll=ROWS[k]+(ROWS[nx]-ROWS[k])*Math.pow(f,3), lane=el('lane');box.append(lane);
+  for(let i=0;i<=REP0;i++){const y=190+ROWS[i]-scroll, cur=i===k, done=i<k; if(y<-40||y>560) continue;
+    const pips=i===REP0?`<span class="times">${[7,8,9,10].map(j=>j<=NOW&&tc>=N[j].t-0.04?'●':'○').join('')}</span>`:'';
+    lane.append(el('row '+(done?'done':cur?'now':i===k+1?'next':'later'),`<span class="sf">${done?'<span class="ok">✓</span>':''}${sf(N[i])}</span><span><span class="nm ar">${N[i].ar}</span>${pips}</span>`,`top:${y-(cur?32:20)}px`));}
+  const a=190+ROWS[4]-scroll, b=190+ROWS[6]-scroll; lane.append(el('fast',null,`left:8px;top:${a-20}px;height:${b-a+40}px`)); lane.append(el('fastl','FAST',`left:0;top:${b+18}px`));
+  box.append(el('hear',`now <span class="ar" style="color:var(--gold)">${N[NOW].ar}</span> · ${sf(N[NOW])}`,'position:absolute;left:0;right:0;bottom:226px'));mini(NOW);}
+// B: the whole line in small chips (read right to left); fast notes boxed together; repeats are one chip with dots
+function drawB(tc){const NOW=nowAt(tc);box.append(el('big',`<div class="n ar">${N[NOW].ar}</div><div class="w">String ${N[NOW].s} · ${N[NOW].f?'finger '+N[NOW].f:'open'}</div>`));
+  const sh=el('sheet');box.append(sh);
+  const chip=(i)=>`<div class="c ${i<NOW?'done':i===NOW?'now':''}"><div class="nm ar">${N[i].ar}</div><div class="sf">${N[i].s}·${N[i].f||'o'}</div></div>`;
+  sh.insertAdjacentHTML('beforeend',chip(0)+chip(1)+chip(2)+chip(3)+`<div class="grp"><span class="lb">FAST</span>${chip(4)}${chip(5)}${chip(6)}</div>`);
+  const rp=[7,8,9,10].map(j=>tc>=N[j].t-0.04?'●':'○').join('');
+  sh.insertAdjacentHTML('beforeend',`<div class="c rep ${NOW>=REP0?'now':''}"><div class="nm"><span class="ar">فا</span> <span style="font-size:13px;color:var(--gold)">×4</span></div><div class="pips">${rp}</div></div>`);
+  ['صول','فا','صول','لا','لا'].forEach(a=>sh.insertAdjacentHTML('beforeend',`<div class="c" style="opacity:.5"><div class="nm ar">${a}</div><div class="sf">line 2</div></div>`));
+  mini(NOW);}
+// C: each string is a lane; notes fall to the gold line, the space between them is the time between them
+function drawC(tc){const b=el('board');box.append(b);const NOW=nowAt(tc), W=362, X=(s)=>W-((s-0.5)*W/6), HIT=520, px=270;
+  for(let s=1;s<=6;s++){b.append(el('col'+(s===N[NOW].s?' lit':''),null,`left:${X(s)}px`));b.append(el('colh',String(s),`left:${X(s)}px;bottom:8px`));}
+  b.append(el('hit',null,`top:${HIT}px`));
+  N.forEach((n,i)=>{const dt=n.t-tc; if(dt<-0.35||dt>2.2) return; const y=HIT-Math.max(dt,-0.35)*px, cur=i===NOW&&dt>-0.3;
+    const d=el('bead'+(cur?' now':'')+(dt<-0.1&&!cur?' done':'')+(FAST(i)&&!cur?' fastb':''),`<div class="nm ar">${n.ar}</div><div class="f">${n.f?'finger '+n.f:'open'}</div>`,`left:${X(n.s)}px;top:${y}px`);b.append(d);});}
+const DRAW={A:drawA,B:drawB,C:drawC}[v];
+function frame(tc){box.innerHTML='';DRAW(tc);}
+if(Q.get('play')){frame(-0.5); window.go=()=>{const t0=performance.now();const tick=()=>{const tc=(performance.now()-t0)/1000-0.506;frame(tc);if(tc<5.6)requestAnimationFrame(tick);};requestAnimationFrame(tick);};}
+else frame(2.68);
 </script></body></html>
