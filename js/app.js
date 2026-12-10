@@ -1326,11 +1326,18 @@ function say(text, cls = '') {
 }
 
 function renderStrip(groups, opts = {}) {
-  const box = $('#strip'); box.innerHTML = '';
-  let lastLine = null, prevT = -9, prevStroke = 'up';
-  for (const g of groups) {
-    if (lastLine != null && g.line !== lastLine) box.append(el('span', 'br'));
+  const strip = $('#strip'); strip.innerHTML = '';
+  let lastLine = null, prevT = -9, prevStroke = 'up', box = strip;
+  // LINE_SHEET (2026-12-11, the owner: "faster notes really hard to spot and see the order"): notes under 0.25 s apart
+  // sit together in one dashed FAST box
+  const tEnd = (g) => g.notes[g.notes.length - 1].t;
+  const fastAt = (k) => (k > 0 && groups[k].t - tEnd(groups[k - 1]) < 0.25 && groups[k].line === groups[k - 1].line)
+    || (k + 1 < groups.length && groups[k + 1].t - tEnd(groups[k]) < 0.25 && groups[k + 1].line === groups[k].line);
+  groups.forEach((g, k) => {
+    if (lastLine != null && g.line !== lastLine) { box = strip; strip.append(el('span', 'br')); }
     lastLine = g.line;
+    if (fastAt(k) && !g.grace) { if (box === strip) { box = el('span', 'grp'); strip.append(box); } }
+    else box = strip;
     // risha, quiet (owner 2026-11-27: "shouldnt be too much"): a note with time before it is a down stroke (صد ↓);
     // a fast note (under 0.25 s after the one before) takes the other stroke; a note picked again and again ↓↑
     const stroke = g.t - prevT < 0.25 ? (prevStroke === 'down' ? 'up' : 'down') : 'down';
@@ -1347,7 +1354,7 @@ function renderStrip(groups, opts = {}) {
       audioCtx().resume(); playNote(g.midi, 0, 1.1); showBig(g);
     });
     box.append(c);
-  }
+  });
   applyMemory();   // REMEMBER_IT
 }
 // REMEMBER_IT (TWO-PATHS-DESIGN, by notes: "remember it"; marks.md: memory grows by taking the support away step by step):
@@ -1402,6 +1409,11 @@ function setRealHud(n, next) {
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 function centerChip(c) {
   const strip = $('#strip'); if (!c || !strip) return;
+  if (getComputedStyle(strip).flexWrap === 'wrap') {   // LINE_SHEET: rows; bring the playing row into view, gently
+    const r = c.getBoundingClientRect(), s = strip.getBoundingClientRect();
+    if (r.top < s.top + 4 || r.bottom > s.bottom - 4) strip.scrollTo({ top: strip.scrollTop + r.top - s.top - 8, behavior: reduceMotion ? 'auto' : 'smooth' });
+    return;
+  }
   const r = c.getBoundingClientRect(), s = strip.getBoundingClientRect();
   const at = (r.left + r.width / 2 - s.left) / s.width;
   if (at >= 0.3 && at <= 0.9) return;                      // still comfortably in view: do not move the row
@@ -2880,7 +2892,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-11.3';
+const BUILD = '2026-12-11.4';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

@@ -7,6 +7,18 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-11 [claude] Build 2026-12-11.4: the line sheet (the owner picked B)
+- **What changed:** the lesson's note row is now a small card of the whole line under the note and above the neck
+  (LINE_SHEET, `js/app.js` lesson section `renderStrip` + `centerChip`, `index.html`, `style.css`). Chips wrap right to
+  left in rows; notes under 0.25 s apart sit in one dashed FAST box; the big note is smaller (48-66 px). iPad is now one
+  centred column (the old right column held the row); a phone on its side puts the line on the right. Mockups that led
+  here: `tools/lab/design/notes-view.html` (`?v=A..E`, `&play=1` plays line 1); the owner chose B over "today's screen
+  with smaller letters".
+- **Tested:** note_fix_test, close_test, today_progress_test all PASS (Chromium, 390x844); screenshots at 390x844,
+  820x1180 and 844x390 looked right. Not tested on his iPhone/iPad; the In time lane is unchanged.
+- **Next:** apply the Abu Rami method (private research): the skill ladder as the path, sung note names, 3-check
+  feedback (spacing, timing, phrase), the marked-neck option, the octave check after tuning.
+
 ## 2026-12-11 [claude] Build 2026-12-11.3: practice loops and guides by itself (LOOP_GUIDE)
 - The owner (2026-12-11): the app is not usable to train with; "trying again takes 3 seconds, which I think it's annoying.
   It should be a loop"; "it should speed up if you are in time, and then it should auto guide you". Practice is now the
