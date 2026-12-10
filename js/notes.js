@@ -1,6 +1,8 @@
 // Where each note is played on a 6-course oud tuned (thinnest first) دو صول ري لا · · فا.
 // Songs refer to notes by key. Add a key here when a new song needs a new note.
-// midi uses fractional values for quarter tones (مي half-flat = 51.5).
+// midi uses fractional values for quarter tones (مي half-flat = 51.3).
+// NAMES_EXPLICIT (2026-12-11): every flat and half-flat carries its sign (مي½♭, لا½♭, مي♭), as the maqam exercises
+// always did; before, the songs' مي half-flat and the high مي♭ both showed a plain مي.
 // Fingers follow the usual oud rule (owner, 2026-11-23: "فا is third string, second finger"): a whole step above the
 // open string = finger 1, three half steps = finger 2 (فا on ري, سي♭ on صول, دو on لا), five = finger 4.
 export const NOTES = {
@@ -16,14 +18,14 @@ export const NOTES = {
   sol: { ar: 'صول', name: 'Sol', midi: 55,   string: 2, finger: 0 },
   re:  { ar: 'ري',  name: 'Re',  midi: 50,   string: 3, finger: 0 },
   // real players put the half-flat مي a little under the exact quarter tone (measured: about -20 cents)
-  mi:  { ar: 'مي',  name: 'Mi half-flat', midi: 51.3, string: 3, finger: 1 },
+  mi:  { ar: 'مي½♭', name: 'Mi half-flat', midi: 51.3, string: 3, finger: 1 },
   fa:  { ar: 'فا',  name: 'Fa',  midi: 53,   string: 3, finger: 2 },
   faL: { ar: 'فا',  name: 'Fa (low)', midi: 41, string: 6, finger: 0, low: true },
   laL: { ar: 'لا',  name: 'La (low)', midi: 45, string: 4, finger: 0, low: true },
   reH: { ar: 'ري',  name: 'Re (high)', midi: 62, string: 1, finger: 1 },
   doL: { ar: 'دو',  name: 'Do (low)', midi: 48, string: 4, finger: 2, low: true },
-  laHF: { ar: 'لا', name: 'La half-flat', midi: 56.5, string: 2, finger: 1 },
-  miH: { ar: 'مي',  name: 'Mi♭ (high)', midi: 63, string: 1, finger: 2 },
+  laHF: { ar: 'لا½♭', name: 'La half-flat', midi: 56.5, string: 2, finger: 1 },
+  miH: { ar: 'مي♭',  name: 'Mi♭ (high)', midi: 63, string: 1, finger: 2 },
   siL: { ar: 'سي♭', name: 'Si♭ (low)', midi: 46, string: 4, finger: 1, low: true },
   // The 8 maqamat (js/songs/maqamat.js) name every flat and half-flat, since one scale has سي♭ and the next سي½♭.
   // Half-flats sit 20 cents under the exact quarter tone, as measured for مي (players put them a little low).
@@ -144,7 +146,7 @@ export function validS6Index(s5Idx, s6Idx) {
 // Name any pitch in quarter tones, Arabic solfège.
 const QT = [
   ['دو', 'Do'], ['دو+', 'Do quarter-sharp'], ['دو#', 'Do♯'], ['ري-', 'Re half-flat'],
-  ['ري', 'Re'], ['ري+', 'Re quarter-sharp'], ['مي♭', 'Mi♭'], ['مي', 'Mi half-flat'],
+  ['ري', 'Re'], ['ري+', 'Re quarter-sharp'], ['مي♭', 'Mi♭'], ['مي½♭', 'Mi half-flat'],
   ['مي♮', 'Mi'], ['فا-', 'Fa quarter-flat'], ['فا', 'Fa'], ['فا+', 'Fa quarter-sharp'],
   ['فا#', 'Fa♯'], ['صول-', 'Sol half-flat'], ['صول', 'Sol'], ['صول+', 'Sol quarter-sharp'],
   ['لا♭', 'La♭'], ['لا-', 'La half-flat'], ['لا', 'La'], ['لا+', 'La quarter-sharp'],

@@ -7,6 +7,17 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-11 [claude] Build 2026-12-11.13: half-flat signs everywhere, FAST box relative to the song
+- From an outside review of an upload (Bayati on ري, 20 s): items 4 and 5 done here, items 1-3 (analyzer) not yet.
+- NAMES_EXPLICIT (`js/notes.js`): mi -> مي½♭, laHF -> لا½♭, miH (high Mi♭) -> مي♭, heard-name table مي½♭. Live
+  vs new: حب من تحب showed مي for both مي♭ and مي½♭; أحب الليل showed لا for لا½♭.
+- FAST_RELATIVE (`js/app.js` lesson section, renderStrip): boxed notes live -> new: حب إيه 20/30 -> 2, حب من تحب
+  51/63 -> 12, أحب الليل 63/72 -> 15, maqam scale 0 -> 0.
+- Analyzer items: (1) gating repeats by rise matches C9 and the 2026-11-23 decision (real fast repeats are weak too);
+  (2) octave from neighbours matches B19 (right 1 of 6 on real charts), only the unanimous-vote form is new;
+  (3) open-string bleed between fast fretted notes is new. Each needs the exam (dev) and the clip, which is not here.
+- **Tested:** note_fix, today_progress, close PASS; strip counts above. Not on his phone.
+
 ## 2026-12-11 [claude] Build 2026-12-11.12: In time follows his tempo (his 47 takes of the night)
 - **His takes** (zip of 2026-12-11 00:56-01:01, kept privately outside the repo, in the Support folder): Upload 23
   lines 1, 2, 4, In time at 40-50%: notes 75-100%, on time 0-33% in nearly every take, line 4 at 40% 0% ten times and

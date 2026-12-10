@@ -192,6 +192,13 @@ Don't reopen a line without new evidence; if you do, add a new dated line below 
   recordings play it there; a short note that at most a quarter of them play is a decoration. Script and numbers
   are summarised in `docs/memory/songs-and-audio/songs.md`.
 - 2026-11-22: **Versions are chips on the song screen**, best first. Rejected: versions only behind ⚙︎ (owner couldn't find them).
+- 2026-12-11: **Every flat and half-flat shows its sign** (NAMES_EXPLICIT, `js/notes.js`): مي half-flat in the songs
+  showed a plain مي (the maqam exercises: مي½♭), the high مي♭ showed مي, لا half-flat showed لا (أحب الليل). Now
+  مي½♭, مي♭, لا½♭ everywhere. Rejected: plain مي as the Arabic convention for the sika note (a beginner cannot tell it
+  from مي♮, and حب من تحب then showed two different notes with one name).
+- 2026-12-11: **FAST box relative to the song** (FAST_RELATIVE, `js/app.js` renderStrip): fast = under 0.65 x the
+  song's median gap (at most 0.25 s); a line three quarters FAST gets no box. حب إيه: 20 of 30 notes boxed -> 2 (its
+  ornament); an upload played at 0.18-0.24 s a note was boxed almost everywhere. Asked by an outside review.
 - 2026-12-11: **In time below full speed follows his own tempo** (TEMPO_FOLLOW, `js/analyze.js`): his 39 In time
   takes that night at 40-50% scored notes 75-100%, on time 0-33%; one take: asked 40%, he played 4 notes evenly at
   about 75%, all "early", and the ladder slowed him further (30 takes at 40%). When he is faster than asked (up to full

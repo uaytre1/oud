@@ -1375,8 +1375,19 @@ function renderStrip(groups, opts = {}) {
   // LINE_SHEET (2026-12-11, the owner: "faster notes really hard to spot and see the order"): notes under 0.25 s apart
   // sit together in one dashed FAST box
   const tEnd = (g) => g.notes[g.notes.length - 1].t;
-  const fastAt = (k) => (k > 0 && groups[k].t - tEnd(groups[k - 1]) < 0.25 && groups[k].line === groups[k - 1].line)
-    || (k + 1 < groups.length && groups[k + 1].t - tEnd(groups[k]) < 0.25 && groups[k + 1].line === groups[k].line);
+  // FAST_RELATIVE (2026-12-11, an upload played at 0.18-0.24 s a note had nearly every row in a FAST box): fast is
+  // fast for THIS song: under 0.65 x its usual gap between notes (at most 0.25 s), and a line that would be three
+  // quarters FAST gets no box at all (the box is for the runs that stand out).
+  const gapAt = (k) => (k > 0 && groups[k].line === groups[k - 1].line ? groups[k].t - tEnd(groups[k - 1]) : null);
+  const gaps = groups.map((_, k) => gapAt(k)).filter((x) => x != null && x > 0).sort((a, b) => a - b);
+  const cut = gaps.length ? Math.min(0.25, 0.65 * gaps[gaps.length >> 1]) : 0.25;
+  const fast0 = (k) => (gapAt(k) != null && gapAt(k) < cut) || (k + 1 < groups.length && gapAt(k + 1) != null && gapAt(k + 1) < cut);
+  const busy = new Set();
+  for (const ln of new Set(groups.map((g) => g.line))) {
+    const ks = groups.map((g, k) => k).filter((k) => groups[k].line === ln && !groups[k].grace);
+    if (ks.length >= 4 && ks.filter(fast0).length > 0.75 * ks.length) busy.add(ln);
+  }
+  const fastAt = (k) => fast0(k) && !busy.has(groups[k].line);
   groups.forEach((g, k) => {
     if (lastLine != null && g.line !== lastLine) { box = strip; strip.append(el('span', 'br')); }
     lastLine = g.line;
@@ -3002,7 +3013,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-11.12';
+const BUILD = '2026-12-11.13';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
