@@ -7,6 +7,17 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-10 [claude] Build 2026-12-10.4: a quiet overtone at the end of a recording (TAIL_GHOST)
+- The owner's audit of بسك تيجي حارتنا: a quiet reH ringing out after the last note (20.19 s). TAIL_GHOST drops a quiet
+  note after the last main note, 12 / 19 / 24 above it and -9 dB or quieter. It fires on none of the charts or clips we
+  hold (the owner's clip is needed to see it work); antahil, the Conan clip and p1 come out identical.
+- The Conan clean clip against the owner's chart (53 melody notes): 52 right, 0 octave, 0 missed; the one "wrong" (1.29 s
+  sol for re) is where the chart and the report's written line disagree.
+- Tried and left (measured): the 60-95 ms same-note doubles by "the second 6 dB quieter" (fires on no clip, Conan's
+  doubles are not quieter) and by the full-band energy jump at the second onset (real re-picks on the charts -5.2..+9.5 dB,
+  the doubles -3.5..+15: no line; a 0.5 dB bar would delete 8+ real notes). The chart writes melody only: Conan's
+  doubles may be risha strokes.
+
 ## 2026-12-10 [claude] Build 2026-12-10.3: Nahawand's name, overtone spikes, high notes (NAHAWAND_NAT, OPEN_TONIC, SPIKE_FOLD)
 - The owner's deep audit (two videos: انتحل شخصيتك and the Conan theme, both natural-minor Nahawand on ري).
 - NAHAWAND_NAT: Nahawand with its falling 7th is its own family with exactly the notes of Kurd on its 5th and Ajam on

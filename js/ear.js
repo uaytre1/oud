@@ -472,6 +472,17 @@ export function mergeDoubles(r, NOTES = null) {
       const k = keys.find((x) => used.has(x)) || keys[0];
       if (k) { r.notes[e] = [r.notes[e][0], k, ...r.notes[e].slice(2)]; r.edgeOvertones = (r.edgeOvertones || 0) + 1; n++; }
     }
+    // TAIL_GHOST (same day, the owner's audit of بسك تيجي حارتنا): a QUIET note after the last main note, 12 / 19 / 24 above
+    // it and -9 dB or quieter, is that note's overtone ringing out as the recording ends: dropped. Fires on none of the
+    // charts or clips we hold; its case (20.19 s reH) is in the owner's clip.
+    if (mains.length) {
+      const last = r.notes[mains[mains.length - 1]], lm = NOTES[last[1]] ? NOTES[last[1]].midi : null;
+      for (let i = r.notes.length - 1; i > mains[mains.length - 1]; i--) {
+        const q = r.notes[i];
+        if (lm == null || q[3] !== 'g' || !NOTES[q[1]] || lv(i) > -9) continue;
+        if ([12, 19, 24].some((d) => Math.abs(NOTES[q[1]].midi - lm - d) < 0.3)) { drop(i); n++; r.tailGhosts = (r.tailGhosts || 0) + 1; }
+      }
+    }
   }
   return n;
 }
