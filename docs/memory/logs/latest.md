@@ -29,6 +29,13 @@ another agent's entry; add a correction line. Keep entries short; older entries 
 - Tried and taken out (patch in the private proof folder): Nahawand with both 7ths (it took the key of the حب من تحب
   upload chart away: 196 -> 3 right); OPEN_KEY, the key from the steadiest notes being open strings (right with a finer
   pitch measure in Python, but the app's own per-pick pitch is too coarse: 7 "steady" notes, a tie, nothing moved).
+- The owner's audit (also this build): (1) scale notes of the usual maqams with no app key were dropped silently: added
+  faSL (فا♯ low), laQL (لا½♭ low), siLQ (سي½♭ low: Bayati on لا, Rast on دو / صول, Saba on لا), faHSH, faSH, solH (high
+  صول, in almost every maqam), laQH; doSLL and miQLL (37, 39.3) are in NOTES but not named (on the hiss guard, noise read
+  as 37 was lifted into two quiet notes). The key check keeps its old list (KEY_PREF): with the new keys the upload
+  chart's key moved (196 -> 0 right). (2) placeLow now places EVERY note under string 4 on this oud's strings 4-6 (four
+  low notes all said "string 6 open"; low لا♭ is finger 2 over an open فا). Checked: p1 199, p2 103, upload 196 right,
+  the video 95 of 97; hiss 25 (7 main), wobble 62 (55 main); close, note_fix, lines, settings tests pass.
 - Still open: the key (sound alone cannot tell a 370-440 Hz tuning from a key; the open-string sign needs a finer pitch
   reader), the maqam name (the sheet names none: its phrases rest on لا 8 times, on ري 5), a لازمة فا heard as صول, one
   real low note left quiet, one double 73 ms apart.

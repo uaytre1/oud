@@ -1546,7 +1546,7 @@ export function readTuning(ts, track, pm, appKeys = null) {
   // KEY: the other reading to name the notes in, when today's drops picks by the quick look (see KEY_ON)
   let alt = null, quick = null;
   if (KEY_ON && appKeys) {
-    const has = (m) => PREF.some((k) => appKeys[k] && Math.abs(appKeys[k].midi - m) <= 0.3);
+    const has = (m) => KEY_PREF.some((k) => appKeys[k] && Math.abs(appKeys[k].midi - m) <= 0.3);   // the key list it was measured with
     const drops = (r) => {
       const km = scaleKeys(FAMILIES[r.fam].map((i) => (r.tonic + i) % 12)).map((k) => k[1]); let d = 0;
       wp.m.forEach((m) => { if (isNaN(m)) return; let b = km[0]; for (const k of km) if (Math.abs(m - r.off - k) < Math.abs(m - r.off - b)) b = k; if (!has(b)) d++; });
@@ -1572,8 +1572,14 @@ export function readTuning(ts, track, pm, appKeys = null) {
 }
 // siQ (58.3) and miHQ (63.3) since 2026-11-30: before, every pick named سي half-flat or high مي half-flat had no key
 // and was dropped (39 picks on made dev, all on true notes). Order matters only for an exact tie in keyOf.
-export const PREF = ['doLL', 'reLL', 'miBLL', 'miLL', 'faL', 'faHSL', 'solL', 'laBL', 'laL', 'siL', 'siLN', 'doL', 're', 'miB', 'mi', 'miN',
-  'fa', 'faHS', 'faS', 'sol', 'laB', 'laHF', 'la', 'si', 'siN', 'siQ', 'do', 'reH', 'miH', 'miNH', 'miHQ', 'faH', 'laBH', 'laH', 'doSL', 'doS', 'reHFL', 'reHF', 'reHSL', 'reHS'];
+// KEY_PREF: the key list the key check (KEY_ON) was measured with. The keys added 2026-12-10 (faSL, laQL, siLQ, faHSH,
+// faSH, solH, laQH; the lowest two, doSLL and miQLL, are not named: on the hiss guard noise read as 37 was lifted into two
+// quiet low دو♯) name notes but do not vote on the key: with them a wrong key dropped no picks and the
+// upload chart's key moved (196 -> 0 right).
+const NEW_KEYS = new Set(['doSLL', 'miQLL', 'faSL', 'laQL', 'siLQ', 'faHSH', 'faSH', 'solH', 'laQH']);
+export const PREF = ['doLL', 'reLL', 'miBLL', 'miLL', 'faL', 'faHSL', 'faSL', 'solL', 'laBL', 'laQL', 'laL', 'siL', 'siLQ', 'siLN', 'doL', 're', 'miB', 'mi', 'miN',
+  'fa', 'faHS', 'faS', 'sol', 'laB', 'laHF', 'la', 'si', 'siN', 'siQ', 'do', 'reH', 'miH', 'miNH', 'miHQ', 'faH', 'faHSH', 'faSH', 'solH', 'laBH', 'laQH', 'laH', 'doSL', 'doS', 'reHFL', 'reHF', 'reHSL', 'reHS'];
+const KEY_PREF = PREF.filter((k) => !NEW_KEYS.has(k));
 export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null, crepe = null } = {}) {
   const CM = crepe && y16 ? crepeModel(crepe) : null, ccache = new Map();
   const t0 = Date.now();
@@ -1616,7 +1622,7 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
   // KEY: the notes named in the other reading too; it replaces today's when it writes KEY_SHARE more of the picks
   let keyWritten = null;
   if (T.alt) {
-    const has = (m) => PREF.some((k) => appKeys[k] && Math.abs(appKeys[k].midi - m) <= 0.3), written = (nm) => nm.filter((n) => has(n.midi)).length;
+    const has = (m) => KEY_PREF.some((k) => appKeys[k] && Math.abs(appKeys[k].midi - m) <= 0.3), written = (nm) => nm.filter((n) => has(n.midi)).length;
     const before = { win, keys, km, off, shift, S, A, names };
     ({ win, keys, km, off, shift } = T.alt); S = templateScores(y, ts, km, off); A = new WAudio(y32, off);
     const n2 = ts.map((t, i) => nameAt(ts, S, wp, i));

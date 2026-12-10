@@ -59,6 +59,19 @@ export const NOTES = {
   faH: { ar: 'فا', name: 'Fa (high)', midi: 65, string: 1, finger: 4 },
   laBH: { ar: 'لا♭', name: 'La♭ (high)', midi: 68, string: 1, finger: 4 },
   laH: { ar: 'لا', name: 'La (high)', midi: 69, string: 1, finger: 4 },
+  // 2026-12-10 (the owner's audit): scale notes of the usual maqams that had no key, so the upload dropped them silently
+  // (Bayati on لا, Rast on دو / صول, Saba on لا need a low سي½♭; almost every maqam reaches a high صول). Half-flats sit 20
+  // cents under the quarter tone, as for مي and سي. Low notes are placed on this oud's strings by placeLow; notes above
+  // string 1's fourth finger keep finger 4 (a shift up the neck), as faH / laH do.
+  doSLL: { ar: 'دو♯', name: 'Do♯ (lowest)', midi: 37, string: 6, finger: 1, low: true },
+  miQLL: { ar: 'مي½♭', name: 'Mi half-flat (lowest)', midi: 39.3, string: 6, finger: 2, low: true },
+  faSL: { ar: 'فا♯', name: 'Fa♯ (low)', midi: 42, string: 6, finger: 1, low: true },
+  laQL: { ar: 'لا½♭', name: 'La half-flat (low)', midi: 44.3, string: 5, finger: 1, low: true },
+  siLQ: { ar: 'سي½♭', name: 'Si half-flat (low)', midi: 46.3, string: 4, finger: 1, low: true },
+  faHSH: { ar: 'فا½#', name: 'Fa half-sharp (high)', midi: 65.5, string: 1, finger: 4 },
+  faSH: { ar: 'فا♯', name: 'Fa♯ (high)', midi: 66, string: 1, finger: 4 },
+  solH: { ar: 'صول', name: 'Sol (high)', midi: 67, string: 1, finger: 4 },
+  laQH: { ar: 'لا½♭', name: 'La half-flat (high)', midi: 68.3, string: 1, finger: 4 },
 };
 
 
@@ -82,13 +95,16 @@ export const STRING6_OPTIONS = [
 // The low فا and low صول sit on whichever low string the oud has: low فا is string 6 open on most ouds but string 5
 // open when string 5 is tuned to فا (the owner's oud); low صول is string 5 open, or string 5 finger 1 above a فا.
 // Called by the app with this oud's strings (Settings) before songs are built.
+// LOW_PLACE (2026-12-10, the owner's audit: four different low notes all said "string 6 open"): EVERY note under string 4's
+// open لا is placed on this oud's own strings 4-6, on the string whose open note lies closest under it (within five half
+// steps), the finger by the rule above (a quarter tone takes the finger of the half step above it).
 export function placeLow(strings) {
-  const finger = [0, 1, 1, 2, 3, 4];               // half steps above the open string -> finger (rule above)
-  for (const k of ['faL', 'solL']) {
-    const m = NOTES[k].midi;
-    const opts = strings.filter((s) => s.n >= 5 && m - s.midi > -0.3 && m - s.midi < 5.3)
-      .map((s) => ({ s, d: Math.round(m - s.midi) })).sort((a, b) => a.d - b.d || b.s.n - a.s.n);
-    if (opts.length) { NOTES[k].string = opts[0].s.n; NOTES[k].finger = finger[opts[0].d]; }
+  const fingerOf = (d) => (d < 0.25 ? 0 : d <= 2.2 ? 1 : d <= 3.2 ? 2 : d <= 4.2 ? 3 : 4);   // half steps above the open string
+  for (const k of Object.keys(NOTES)) {
+    const m = NOTES[k].midi; if (m >= 45 && k !== 'faL' && k !== 'solL') continue;
+    const opts = strings.filter((s) => s.n >= 4 && m - s.midi > -0.3 && m - s.midi < 5.3)
+      .map((s) => ({ s, d: m - s.midi })).sort((a, b) => a.d - b.d || b.s.n - a.s.n);
+    if (opts.length) { NOTES[k].string = opts[0].s.n; NOTES[k].finger = fingerOf(opts[0].d); }
   }
 }
 export const STRING5_OPTIONS = [
