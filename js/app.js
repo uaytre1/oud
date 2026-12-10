@@ -1231,8 +1231,11 @@ function renderLesson() {
     const session = guideSession();
     guideLabel.textContent = `Today’s lesson · Step ${session.index + 1} of ${session.items.length}`;
   }
-  $('#stepHint').textContent = guided?.reason || (joinedAfter(lineNo) ? 'Keep playing through the line change.' : STEP_HINT[step]);
-  $('#stepHint').hidden = !guided && !joinedAfter(lineNo) && seen >= 3;
+  // SING_NAMES (2026-12-11, Abu Rami's first lesson: he sings each name while he plucks, so the ear learns with the hand):
+  // on warm-ups and scales, Slowly asks for it and the hint stays
+  const sing = step === 'slow' && (song.id === 'warmups' || song.id === 'maqamat') && !earOn();
+  $('#stepHint').textContent = guided?.reason || (joinedAfter(lineNo) ? 'Keep playing through the line change.' : sing ? 'Sing each note name out loud as you pluck it.' : STEP_HINT[step]);
+  $('#stepHint').hidden = !guided && !joinedAfter(lineNo) && !sing && seen >= 3;
   store.set('hint.' + step, seen + 1);
   $('#lesson').dataset.step = step;
   $('#lessonOptions').open = false;
@@ -2932,7 +2935,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-11.8';
+const BUILD = '2026-12-11.9';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

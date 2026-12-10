@@ -7,6 +7,12 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-11 [claude] Build 2026-12-11.9: sing the names (Abu Rami's first lesson)
+- **What changed:** SING_NAMES (`js/app.js` lesson render): on warm-ups and the maqam scales, Slowly's hint says "Sing
+  each note name out loud as you pluck it." and stays (other hints hide after three visits). Not in By ear mode.
+- **Tested:** بياتي scale Slowly shows it; note_fix, close, today_progress PASS.
+- **Next:** بياتي on صول (needs the song-data docs read first; `js/songs/maqamat.js`), then the رش ladder.
+
 ## 2026-12-11 [claude] Build 2026-12-11.8: ثلاثية and قرار وجواب (Abu Rami's risha ladder)
 - **What changed:** two patterns in `js/pace.js` (s3: ↓↑↓ three per beat; qj: bass ↓ then ↓↑↓ on string 3), their
   buttons in the risha picker (`index.html`), and two path steps (`js/path.js`: r3 before Tremolo 4 per beat, qj after

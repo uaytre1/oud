@@ -4,10 +4,9 @@ This is the plan for every agent (see `AGENTS.md`). The "Now" section is the one
 Claim an item with `(claimed: <agent> <date>)` before starting it; log the result in `docs/memory/logs/latest.md`.
 
 ## Abu Rami's method (owner, 2026-12-11: apply his research; research is private, outside the repo)
-- Done 2026-12-11: line sheet (B), three checks after a take, octave check in the tuner, marked neck, ثلاثية and قرار وجواب risha steps.
+- Done 2026-12-11: line sheet (B), three checks after a take, octave check in the tuner, marked neck, ثلاثية and قرار وجواب risha steps, the sing-the-names hint on warm-ups and scales.
 - His rhythm patterns 1 and 2 (تا تا تَرَ = ↓↓↓↑ and تَرَ تا تا = ↓↑↓↓): the exact timing must be heard from his rhythm
   videos (IDs in the private research summary, section 5A) by a hearing agent before they go in `js/pace.js`. Not guessed.
-- Sing the note names while plucking (his first lesson): a "Sing the names" cue on Open strings and the scales.
 - بياتي on صول (his most-used Gulf maqam) next to بياتي on ري in the maqam list.
 - The rhythmic رش (↓↑↓↑ ↓ ↓) and the 6-step رش ladder after Tremolo 4 per beat.
 - His starter songs (Gulf), only if the owner wants them: song data must be measured from a recording.
