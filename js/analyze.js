@@ -99,6 +99,7 @@ function fitTempo(pts) {
 // but its note was heard at some time inside the tremolo's stretch (its first stroke to its last, 0.15 s either side).
 // A learner's tremolo rarely hits each written stroke; the note sounding there is what he is asked for.
 export const TREM_ALONG = true;
+export const TEMPO_FOLLOW = true;   // see analyzeTake
 export function analyzeTake(played, ref, opts = {}) {
   setScale(opts.scaleNotes || ref);
   if (!ref.length) return { items: [], extras: played, score: { notes: null, tuning: null, timing: null, tempo: 1, latency: 0 }, tips: [] };
@@ -165,6 +166,25 @@ export function analyzeTake(played, ref, opts = {}) {
     }
   }
 
+  // TEMPO_FOLLOW (2026-12-11, his 39 In time takes of that night at 40-50%: notes 75-100% but on time 0-33% in almost
+  // every one. In one, the app asked 40% and he played the four notes evenly at about 75%: every note "early", and the
+  // speed ladder then slowed him further, so he stayed at 40% for 30 takes): below full speed, when his own steady tempo
+  // is faster than the one asked (up to full speed) and 70% of his notes sit within 0.12 s of it, the slow speed was
+  // only a help. His timing is then judged at his own tempo and score.hisSpeed says the speed he played.
+  let hisSpeed = null;
+  if (TEMPO_FOLLOW && opts.mode === 'along' && (opts.speed || 1) < 1) {
+    const ok = items.filter((it) => it.status === 'ok' && it.played && !it.ref.grace && !it.ref.rep);
+    const fit = ok.length >= 3 ? fitTempo(ok.map((it) => [it.ref.t, it.played.t])) : null;   // played s per song s
+    const his = fit && fit.b > 0 ? 1 / fit.b : 0;
+    if (fit && his > opts.speed * 1.15 && his <= 1.15) {
+      const off = (it) => it.played.t - (fit.a + fit.b * it.ref.t);
+      if (ok.filter((it) => Math.abs(off(it)) <= 0.12).length >= 0.7 * ok.length) {
+        hisSpeed = Math.min(1, his); latency = 0;
+        for (const it of items) if (it.played && it.dt != null) it.dt = off(it);
+      }
+    }
+  }
+
   // rhythm: compare each gap between matched notes with the real player's gap
   const matched = items.filter((it) => it.played && it.status !== 'wrong' && !it.ref.grace);
   for (let k = 0; k + 1 < matched.length; k++) {
@@ -187,7 +207,7 @@ export function analyzeTake(played, ref, opts = {}) {
     tuning: judged.length ? Math.round(100 * inTune / judged.length) : 0,
     timing: !judgeTiming ? null : opts.mode === 'along' ? (ok ? Math.round(100 * onTime / ok) : 0)
       : (matched.length ? Math.round(100 * rhythmOk / matched.length) : 0),
-    tempo, latency: Math.round(latency * 1000),
+    tempo, latency: Math.round(latency * 1000), hisSpeed,
   };
   return { items, extras: extras.map((i) => played[i]), score, tips: makeTips(items, extras.map((i) => played[i]), opts) };
 }

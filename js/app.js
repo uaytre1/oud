@@ -2423,7 +2423,13 @@ const practice = {
     res.items.forEach((it) => { if (!it.ref.grace && it.status !== 'ok') bumpWeak(it.ref.key); });
     const take = buildTake({ mode: 'along', speed: this.alongSpeed, score: res.score, res, audio });
     takes.save(take); markDay(song.exercise ? 'left' : 'song'); if (!song.exercise) store.set('lastSong', song.id);
-    const s = res.score, speed = this.alongSpeed, timing = s.timing == null ? 100 : s.timing;
+    const s = res.score;
+    // TEMPO_FOLLOW (js/analyze.js): he played faster than asked with his notes in time at his own tempo: the take counts
+    // at the step at or below his speed, and the next one starts there (never slowed under what he really plays)
+    const hisStep = s.hisSpeed ? [...TIME_SPEEDS].reverse().find((x) => x <= s.hisSpeed + 1e-6) || TIME_SPEEDS[0] : null;
+    const speed = hisStep ? Math.max(this.alongSpeed, hisStep) : this.alongSpeed;
+    if (hisStep && speed > this.alongSpeed) toast(`You played at about ${pct(s.hisSpeed)}: the next take follows you at ${pct(speed)}`, 4500);
+    const timing = s.timing == null ? 100 : s.timing;
     const clean = s.notes >= 80 && timing >= 70;
     if (!song.exercise && typeof lineNo === 'number') {
       const evidence = store.get('lessonEvidence', {});
@@ -2996,7 +3002,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-11.11';
+const BUILD = '2026-12-11.12';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

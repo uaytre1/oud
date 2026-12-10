@@ -192,6 +192,12 @@ Don't reopen a line without new evidence; if you do, add a new dated line below 
   recordings play it there; a short note that at most a quarter of them play is a decoration. Script and numbers
   are summarised in `docs/memory/songs-and-audio/songs.md`.
 - 2026-11-22: **Versions are chips on the song screen**, best first. Rejected: versions only behind ⚙︎ (owner couldn't find them).
+- 2026-12-11: **In time below full speed follows his own tempo** (TEMPO_FOLLOW, `js/analyze.js`): his 39 In time
+  takes that night at 40-50% scored notes 75-100%, on time 0-33%; one take: asked 40%, he played 4 notes evenly at
+  about 75%, all "early", and the ladder slowed him further (30 takes at 40%). When he is faster than asked (up to full
+  speed) and 70% of notes sit within 0.12 s of his own tempo, timing is judged at his tempo and the next take starts at
+  the step at or below it. Uneven rhythm and slower-than-asked are judged as before. Rejected: a click through the line
+  (tested: a click at the moment of a pick made the app hear the pick up to 0.2 s late; clicks alone are never notes).
 - 2026-12-11: **Tuning pitch (A = 410-440 Hz), shared by tuner, lessons and the app's sound** (REF_PITCH, `js/audio.js`):
   Abu Rami tunes with Pano Tuner at 415-420; at a fixed 440 such an oud read about a semitone low and a 420 Ajam scale
   stalled on its first note (16/16 followed once set to 420). The tuner offers it when 3+ strings sit 15+ cents off

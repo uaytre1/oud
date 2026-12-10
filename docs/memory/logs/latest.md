@@ -7,6 +7,22 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-11 [claude] Build 2026-12-11.12: In time follows his tempo (his 47 takes of the night)
+- **His takes** (zip of 2026-12-11 00:56-01:01, kept privately outside the repo, in the Support folder): Upload 23
+  lines 1, 2, 4, In time at 40-50%: notes 75-100%, on time 0-33% in nearly every take, line 4 at 40% 0% ten times and
+  at 100% 100%. One take rebuilt from its saved dt: asked 40%, he played the 4 notes evenly at about 71-75%.
+- **TEMPO_FOLLOW** (`js/analyze.js` analyzeTake; `js/app.js` lesson section, finishAlong): below full speed, faster than
+  asked and in time with himself -> judged at his tempo, take counts at the step at or below it, next take there, toast
+  "You played at about N%". Unit check (`tf_test.mjs` in the session scratchpad): his take 0% -> 100% at 71%; exactly
+  40% unchanged; uneven fast 50%; slower than asked 25%; full speed unchanged.
+- **Tried and dropped:** a metronome click through the line: mixed into a scale, a click on a pick made the pick heard
+  up to 0.2 s late (as a slide), so timing would be judged wrong. Clicks alone: no notes.
+- **Also seen:** on string 3 his fingers 1 and 2 land almost on one spot (مي♭ read 51.8, فا 52.3); the app's tips said
+  so. Not a hearing error.
+- **Tested:** unit check, note_fix, today_progress, close PASS; In time render line 1 notes 100%. Not on his phone.
+- **Next:** the first note after the count-in was late by 0.3-1.4 s at 40% (count-in beats 1-2 s apart): a quicker
+  count-in at slow speeds.
+
 ## 2026-12-11 [claude] Build 2026-12-11.11: tuning pitch (A = 415/420), and Slowly stops blaming false readings
 - **Owner:** focus on live hearing, songs and the tuner, not streaks or milestones.
 - **His takes replayed** (2026-12-02 Ajam, 30 s and 70 s) through today's app, every pick checked with pyin: the app
