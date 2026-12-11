@@ -2503,6 +2503,20 @@ another agent's entry; add a correction line. Keep entries short; older entries 
   10 of 28: for their PASS lines. Tests: lesson, upload browser, offline update.
 - Next: EAR_POOL on with its PASS line; EAR_REMOVE with its own.
 
+## 2026-12-11 [claude] Build .76: the design worker's pass merged (design about 6 -> 8 of 10)
+- Four Opus fix workers run in their own worktrees/branches (work/upload, work/code, work/design, work/lesson) from a shared
+  base (.75 + `style-lesson.css`, `style-upload.css`, one owner each); rules: Support/State/review/2026-12-11-critique/
+  01-WORKER-RULES.md. The coordinator merges, tests and releases one at a time.
+- Merged work/design (7d9d693, c1d62c3, 3ef6c02, 9277a68): `--warn` amber apart from gold, non-text contrast (✓ on green
+  8.2:1, Stop on gold 10.35:1), lesson bottom bar even, iPad lesson bar at the bottom, one disabled style, designed
+  disclosure chevrons and scrubber, Songs rows 68 pt with chevrons (first song at 98 pt, was 245), tuner steady, layout shift
+  Home 0.27 -> 0.001, Tuner 0.18 -> 0.02; one 12-size type scale + `tools/lint_css.py` (515 problems -> 0); the flat sign
+  one look in Latin too; developer words gone from version descriptions (text only).
+- Tested after the merge: design-measure.cjs 104 PASS / 3 FAIL (the upload screen's empty gap: upload worker's file),
+  design-signs PASS, lint_css 0 problems, and train_auto, loop_lead, moment_decide, song_list, join_chips, chip_text,
+  time_exit, keep_on_result, countdown_bar PASS; offline update PASS. Chromium only.
+- Next: lint_css into CI and pre-commit (with the code worker's gate); the brand mark (3 drafts) is the owner's pick.
+
 ## 2026-12-11 [claude] Build .75: bug and usability review fixes
 - Bugs critic (6/10): B1 the song player's loop restarted on other screens (a module-level svGap token, bumped by every stop
   and by leaving the song screen); B4 Pause during the loop's wait started playback; B5 a moved Start did not move the loop;
