@@ -67,7 +67,8 @@ export const slowPassed = (runs) => (runs || 0) >= PASS.slowRuns;
 export const timeClean = ({ notes, timing }) => notes >= PASS.notes && (timing == null ? 100 : timing) >= PASS.timing;
 export const timePassed = ({ notes, timing, speed }) => timeClean({ notes, timing }) && speed >= PASS.timeSpeed - 1e-9;
 export const timeStars = (speed) => (speed >= 1 - 1e-9 ? 3 : speed >= 0.8 - 1e-9 ? 2 : speed >= 0.6 - 1e-9 ? 1 : 0);
-export const PASS_TEXT = { slow: 'Pass: 2 runs in a row, at most 1 mistake', time: 'Pass: 80% speed · 80% notes · 70% on time' };
+export const PASS_TEXT = { slow: 'Pass: 2 runs in a row, at most 1 mistake', time: 'Pass: 80% speed · 80% notes · 70% on time',
+  slowShort: 'Pass: 2 good runs in a row', timeShort: 'Pass: clean at 80% speed' };
 // SAME_FAULT: how many takes in a row (ending with this one) had the same first fault; the loop stops at SAME_FAULT_N
 export const SAME_FAULT_N = 3;
 export function faultRun(history, key) {

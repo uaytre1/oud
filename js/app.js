@@ -1978,7 +1978,8 @@ async function lessonListen() {
 function lessonSlow() {
   const list = groupsOf(sectionNotes().filter((n) => !n.grace));
   renderStrip(list, { quiet: true });
-  showBig(list[0], list.slice(1, 4), needPicks(list[0]) > 1 ? ` · pick it ${needPicks(list[0])} times` : '');   // a tremolo asks for 3 picks, never its strokes (TREM_SHOW)
+  showBig(list[0], list.slice(1, 4), TREM_RATE && isTremG(list[0]) ? ` · رش: ${tremNeed(list[0])} quick strokes` : needPicks(list[0]) > 1 ? ` · pick it ${needPicks(list[0])} times` : '');   // a tremolo asks for 3 picks, never its strokes (TREM_SHOW); TREM_RATE: its strokes
+  if (PASS_HOLDS && !focus && !currentGuideItem()) say(PASS_TEXT.slowShort);   // PASS_HOLDS: the rule before he starts
   setActions([{ label: '🎤 Start', primary: true, fn: () => practice.start('wait'), id: 'mainBtn' },
     { label: '▶ Hear it', fn: () => playPhrase(sectionNotes(), 0.75) }]);
 }
@@ -1995,6 +1996,7 @@ function lessonTime() {
   showBig(groups.find((g) => !g.grace), null);
   $('#bigWhere').textContent = 'Get ready';
   $('#countIn').textContent = '';
+  if (PASS_HOLDS && !currentGuideItem()) say(PASS_TEXT.timeShort);   // PASS_HOLDS: the rule before he starts
   setActions([{ label: '🎤 Start', primary: true, fn: () => practice.start('along'), id: 'mainBtn' },
     { label: '▶ Hear it', fn: () => playPhrase(sectionNotes(), timeSpeed, null, soundNotes()) }]);
 }
@@ -2275,7 +2277,7 @@ const FINGER_CHECK = true, FINGER_OFF = 25;
 // (js/lesson-plan.js PASS); SAME_FAULT the same first fault 3 takes in a row stops the loop (finishAlong);
 // TREM_RATE Slowly judges a tremolo by its rate (tremStroke); BEAT_ON a soft beat through In time below 80% (startAlong)
 const HONEST_CARD = true, FIX_FIRST = true, WARM_PICKS = true, WARM_PICK_S = 4, PASS_HOLDS = true, SAME_FAULT = true;
-const TREM_RATE = true, BEAT_ON = true, BEAT_BELOW = 0.8;
+const TREM_RATE = true, BEAT_ON = true, BEAT_BELOW = 0.8, BEAT_LVL = 1;
 const beatOn = () => BEAT_ON && store.get('beat', true);
 const isTremG = (g) => !!(g && g.tremSpan && g.count > 1);
 const tremGoal = () => (store.get('path.stage', 0) >= 3 ? 8 : 4);   // strokes a second: 4 up to the first tremolo stage (weeks 3-7), then 8
@@ -2404,6 +2406,10 @@ const practice = {
       if (n.t < this.ignoreUntil || currentSpeech || n.t < this.speechUntil) return;
       const wantM = mode === 'wait' && this.list && this.list[this.wi] ? this.list[this.wi].midi : null;
       if (coach.drone.fake(n, wantM)) return;        // the drone heard through the phone's speaker (js/coach.js)
+      // BEAT_ON: the tick heard through the phone's speaker can re-trigger a ringing string (teaching-beat.cjs: 2 extra لا in
+      // 3 takes, level jump -0.2 and 0.1 dB; the virtual player's real picks 2-109 dB): an onset just after a tick with no
+      // level jump is the tick, not a pick
+      if (mode === 'along' && this.beatTimes && this.beatTimes.length && n.lvl != null && n.lvl < BEAT_LVL && this.beatTimes.some((t) => n.t - t > -0.03 && n.t - t < 0.15)) return;
       debug.notes.push(n); this.played.push(n); this.heardAll.push(n);
       if (mode === 'wait') this.waitNote(n); else this.alongNote(n);
     };
@@ -2755,19 +2761,21 @@ const practice = {
     const showRhythm = rh && !firstDays();
     const fixKs = [...new Set([...badKs, ...farKs, ...closeKs])].sort((a, b) => a - b), fixN = HONEST_CARD ? fixKs.length : errs;
     const fixNames = [...new Set(fixKs.map((k) => this.list[k] && this.list[k].ar).filter(Boolean))].slice(0, 3);
-    const counts = [`${right} right`, closeU ? `${closeU} close` : '', farU ? `${farU} off` : '', wrongU ? `${wrongU} ${skipped ? 'wrong or skipped' : 'wrong'}` : ''].filter(Boolean).join(' · ');
+    // ONE_STORY: "right" in the ring's unit (picks when a note is picked more than once), the rest by note
+    const nw = (k, w) => `${k}${byPicks ? ` note${k > 1 ? 's' : ''}` : ''} ${w}`;
+    const counts = [`${right} of ${of} ${unit} right`, closeKs.size ? nw(closeKs.size, 'close') : '', farKs.size ? nw(farKs.size, 'off') : '', badKs.size ? nw(badKs.size, skipped ? 'wrong or skipped' : 'wrong') : ''].filter(Boolean).join(' · ');
     const worstOff = offs.slice().sort((a, b) => Math.abs(b.cents) - Math.abs(a.cents))[0];
     const clean = !skipped && !fixN && !untuned;
     showResult({
       stars, head: skipped ? `${skipped} skipped` : untuned ? `Tune ${tune ? `string ${tune.string}` : 'your oud'} first`
         : fixN ? (ONE_WRONG ? `${fixN} note${fixN > 1 ? 's' : ''} to fix` : `${errs} wrong`) : 'No mistakes!',
       sub: untuned ? `All ${of} ${unit} found · they sound ${lowOud ? 'low' : 'high'}`
-        : HONEST_CARD ? (skipped || fixN ? `${counts} · of ${of}` : `All ${of} ${unit} right`)
+        : HONEST_CARD ? (skipped || fixN ? counts : `All ${of} ${unit} right`)
           : skipped || errs ? `${right} of ${of} ${unit} right${errs ? ` · Tricky: ${list}` : ''}` : `All ${of} ${unit} right`,
       tip: skipped ? 'Play this line slowly again without skipping.' : untuned ? 'Tune, then play it again.' : errs ? first.fix.replace(/^✗ /, '')
         : fixN && worstOff ? worstOff.tip : currentGuideItem() ? '' : passed ? 'Now try it in time.' : 'Clean! Once more to pass.', take, review: { ...rv, skipped },
       tune, count: { right, of, unit, warn: !!untuned }, mood: untuned ? 'Almost there' : null, drill: !FIX_FIRST,
-      rule: PASS_HOLDS && !currentGuideItem() && !untuned ? `${PASS_TEXT.slow}${passed ? ' ✓' : runs ? ` · ${runs} of ${PASS.slowRuns}` : ''}` : '',
+      rule: PASS_HOLDS && !currentGuideItem() && !untuned && (runOk || passed) ? `${PASS_TEXT.slow}${passed ? ' ✓' : ` · ${runs} of ${PASS.slowRuns}`}` : '',
       next: showRhythm && rh.score < 80 && !skipped && !errs ? `${rh.tip} (rhythm ${rh.score}%)` : '',
     });
     const againSlow = () => { lessonSlow(); practice.start('wait'); };
@@ -2971,14 +2979,14 @@ const practice = {
     const allOk = res.items.every((it) => it.ref.grace || (it.status === 'ok' && (!HONEST_CARD || it.grade === 'right')));
     const nOf = (f) => counted.filter(f).length, closeA = nOf((it) => it.grade === 'close'), farA = nOf((it) => it.grade === 'far');
     const wrongA = nOf((it) => it.status === 'wrong'), missA = nOf((it) => it.status === 'missed');
-    const countsA = [`${okN} right`, closeA ? `${closeA} close` : '', farA ? `${farA} off` : '', wrongA ? `${wrongA} wrong` : '', missA ? `${missA} not heard` : ''].filter(Boolean).join(' · ');
+    const countsA = [`${okN} of ${counted.length} right`, closeA ? `${closeA} close` : '', farA ? `${farA} off` : '', wrongA ? `${wrongA} wrong` : '', missA ? `${missA} not heard` : ''].filter(Boolean).join(' · ');
     const groupsA = groupsOf(sectionNotes().filter((x) => !x.grace)), kOfA = (ref) => groupsA.findIndex((g) => g.notes.some((x) => x.i === ref.i));
     const fixKsA = [...new Set(counted.filter((it) => !(it.status === 'ok' && it.grade === 'right')).map((it) => kOfA(it.ref)).filter((k) => k >= 0))].sort((a, b) => a - b);
     const fixNamesA = [...new Set(fixKsA.map((k) => groupsA[k].ar))].slice(0, 3).join(' · ');
     if (clean && !allOk && /^Clean/.test(head)) head = head.replace(/^Clean/, 'Good');
-    showResult({ stars, head, sub: HONEST_CARD && !allOk ? `${countsA} · of ${counted.length} · on time ${s.timing == null ? '—' : s.timing + '%'}` : `${okN} of ${counted.length} note${counted.length === 1 ? '' : 's'} right · on time ${s.timing == null ? '—' : s.timing + '%'}`, tip, take, review: reviewA, tune: tuneA,
+    showResult({ stars, head, sub: HONEST_CARD && !allOk ? `${countsA} · on time ${s.timing == null ? '—' : s.timing + '%'}` : `${okN} of ${counted.length} note${counted.length === 1 ? '' : 's'} right · on time ${s.timing == null ? '—' : s.timing + '%'}`, tip, take, review: reviewA, tune: tuneA,
       count: { right: okN, of: counted.length, unit: counted.length === 1 ? 'note' : 'notes', warn: !!tuneA && okN >= counted.length }, mood: clean ? (allOk ? 'Clean take' : 'Good take') : null,
-      drill: !FIX_FIRST, rule: PASS_HOLDS && !currentGuideItem() ? `${PASS_TEXT.time}${passNow ? ' ✓' : clean ? ` · clean at ${pct(speed)}` : ''}` : '' });
+      drill: !FIX_FIRST, rule: PASS_HOLDS && !currentGuideItem() && clean ? `${PASS_TEXT.time}${passNow ? ' ✓' : ` · clean at ${pct(speed)}`}` : '' });
     // THREE_CHECKS in the loop: the result card goes by at once, so the first check to fix rides along as a short line
     const fix3 = reviewA.ev.length ? threeChecks(reviewA, tuneA).find((c) => !c.ok) : null;
     const fixLine = fix3 ? fix3.short || fix3.k : '';   // SHORT_LOOP: 6 words at most
