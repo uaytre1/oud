@@ -1,8 +1,8 @@
 {
- "updated": "2026-12-11T05:38:42+03:00",
- "build": "2026-12-11.33",
- "headline": "Tonight (11 Dec): a stricter tuner, fairer live lessons, songs and practice linked. Live: 2026-12-11.14 to .33.",
- "sub": "Checked with tests on the computer, not yet on your iPhone.",
+ "updated": "2026-12-11T14:25:09+03:00",
+ "build": "2026-12-11.48",
+ "headline": "Build .48 live: upload asks for a name, tuner reads any note, lessons point to the tuner",
+ "sub": "Nothing tried on his iPhone yet",
  "needs_you": [
   {
    "id": "listen2",
@@ -48,6 +48,11 @@
    "who": "The lead thinker",
    "state": "working",
    "what": "In charge of all of it"
+  },
+  {
+   "who": "Claude",
+   "state": "working",
+   "what": "Design review of the main screens; next: more live-hearing checks"
   }
  ],
  "changed": [
@@ -147,6 +152,26 @@
  ],
  "done": [
   {
+   "title": "Design tidy",
+   "note": "Bigger speed buttons, Song, Practice, Settings cleaned (.45, .48)"
+  },
+  {
+   "title": "Half-flat check",
+   "note": "Mi♭ for half-flat مي is named, with half a line to move (.43)"
+  },
+  {
+   "title": "Finger check",
+   "note": "A finger 25+ cents off gets Check X in the tuner (.42, .44)"
+  },
+  {
+   "title": "Tuner: Any note",
+   "note": "Names the nearest note of your song with cents, string and finger (.41)"
+  },
+  {
+   "title": "Upload names",
+   "note": "After reading it asks for a name; empty box, the suggestion as hint (.40, .47)"
+  },
+  {
    "title": "Pairs on the website",
    "note": "A course is two strings; hitting a string again stops it, the other rings on. Build .12."
   },
@@ -232,6 +257,11 @@
    "title": "Record my oud: Only what we need",
    "state": "yours",
    "note": "About 8 minutes, when the room is quiet. It accepts your tuning."
+  },
+  {
+   "title": "Download the low صول pluck",
+   "state": "yours",
+   "note": "Needs your Freesound sign-in in the browser pane"
   },
   {
    "title": "Notes right on real players, about 95 in 100",
