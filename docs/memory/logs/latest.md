@@ -7,6 +7,22 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-11 [claude] Build 2026-12-11.64: short takes read in tune (IN_TUNE_FIRST); why his takes scored 65.5%
+- The owner: "Why are my takes not good ... does the upload get better in general? Some of my takes are wrong". Measured:
+  pyin (independent) at every answer-key note of the 18 dev takes: he played the key's note on almost all; the key is
+  doubtful on a few (a faS he played between فا and فا♯, a do he played as si, a miN he played near re; solF4 is the
+  same pitch as sol under a fingering name, so `sol` scores wrong). The analyzer's misses were (a) two short takes read
+  as a tuned-DOWN oud (091636 -1.16 with 7 picks, 192821 -2.6) so every name moved; (b) his half-flat مي (51.5) named
+  miN because the take was read as Nahawand. Uploads of whole songs read the key from many notes (made 96.5%, real
+  92.1%), so this helps short uploads only.
+- js/upload-analyze.js readTuning, IN_TUNE_FIRST: before the oud is read as tuned down, an in-tune reading on a usual tonic
+  within 15% of the best fit's cost is taken; a half step down needs 10 picks (K1_MIN).
+- **Short check only** (the owner): the rule acts only where the old code shifted the tuning or fell back to an unusual
+  tonic, so every such recording was re-read: the six real tuned-down made ones (half-steps -2.02, Player 1/2 -0.9,
+  Ajam / Saba scales -0.9 with 16 picks, little-finger -0.5) unchanged; takes 091636 0 -> 3 of 4, 192821 0 -> 1 of 4 (the
+  other 3: solF4 naming twice, miN doubtful), 052458 name of the maqam only (notes the same). Takes on the exam: 36 ->
+  40 of 55 (65.5% -> 72.7%, computed, not a full run); made and real unchanged (the rule does not reach them).
+
 ## 2026-12-11 [claude] Build 2026-12-11.63: a melody wave is no longer played as a short tremolo (SHORT_MELODY)
 - A review of the playback (motashabiha_clean_for_app.mp3, no real tremolo): 5 tremolo spans on .60. js/upload-analyze.js
   lastPass: a SHORT span (TREM_SHORT) with a main note of another pitch class written inside it is dropped (notes as

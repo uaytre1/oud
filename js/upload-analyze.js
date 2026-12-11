@@ -1527,7 +1527,7 @@ function crepeWindow(M, y16, cache, o, nxt, a = 0.025, b = 0.15, minc = 0.3) {
 // progress(fraction, words). The maqam step reads pitch at 44.1 kHz with fmin 65, as import_pilot.py does on a phone
 // recording (measured 2026-11-29: at 22.05 kHz / fmin 60 one of the three test recordings tied with a quarter-tone
 // neighbour and lost).
-export const OPEN_TONIC = true, END_TONIC = true;   // a tie of same-note maqams goes to the one the piece opens on (readTuning)
+export const OPEN_TONIC = true, END_TONIC = true, IN_TUNE_FIRST = true, K0_TOL = 0.15, K1_MIN = 10;   // a tie of same-note maqams goes to the one the piece opens on (readTuning)
 let VOTE_SIEVE = true; export const setVoteSieve = (v) => { VOTE_SIEVE = v; };
 // The usual tonics of each maqam (pitch class of the tonic), from the app's own maqam exercises and songs. Sikah: its
 // tonic, مي half-flat, sits between 3 and 4.
@@ -1578,8 +1578,17 @@ export function readTuning(ts, track, pm, appKeys = null) {
   // [-3.6, 0], the smallest k that lands on a usual tonic. k = 1 is the old half-step case and needs nothing more (a
   // 16-pick scale a half step low must still be read right); k = 2 or 3 needs 30 picks. 5. A reading that tunes the
   // oud UP by a half step or more is never chosen; if nothing fits, the best fit as it is (k = 0).
+  // IN_TUNE_FIRST (2026-12-11, the owner: his short takes scored 65.5%; pyin shows he played in tune, but two takes were read
+  // tuned down 1.16 and 2.6 semitones and every name moved): before the oud is read as tuned down, an IN-TUNE reading on a
+  // usual tonic that fits within K0_TOL of the best is taken; and a half step down needs K1_MIN picks (a 7-pick take was
+  // read a half step low). Real tuned-down recordings (Player 1 / 2 -0.9, the half-steps drill -2.0, 16-pick scales
+  // -0.9) keep their reading only if no in-tune usual reading fits nearly as well: checked on them before keeping.
+  if (!pick && IN_TUNE_FIRST) {
+    pick = fits.filter((f) => f.cost <= C * (1 + K0_TOL) && usual(f.fam, f.tonic) && Math.abs(f.off) <= 0.5).sort((a, b) => a.cost - b.cost || byOpen(a, b)).map((f) => ({ ...f, shift: 0 }))[0] || null;
+  }
   for (let k = 1; !pick && k <= 3; k++) {
     if (k >= 2 && ts.length < 30) break;
+    if (IN_TUNE_FIRST && k === 1 && ts.length < K1_MIN) continue;
     pick = ties.filter((f) => usual(f.fam, f.tonic + k) && f.off - k >= -3.6 && f.off - k <= 0).sort(byOpen)
       .map((f) => ({ fam: f.fam, tonic: (f.tonic + k) % 12, off: f.off - k, shift: k }))[0] || null;
   }
