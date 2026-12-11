@@ -62,3 +62,28 @@
 .takes-team[open] summary::after { transform: rotate(90deg); }
 .takes-team .btn { margin-top: 6px; }
 .takes-clear { color: var(--bad); }
+
+/* SHORT_PHONE_PLAY (2026-12-11, ui F4: at 375 x 667 the neck and "Next" were under the Stop bar): while practising on a
+   short screen the note card starts at the top, the note is smaller, the line sheet is one scrolling row (the current
+   chip is scrolled into view) and the neck is shorter, so note, string, neck and Next stay above the bar. */
+@media (max-height: 740px) {
+  #lesson.practising .big { justify-content: flex-start; padding-top: 2px; }
+  #lesson.practising .msg { font-size: 18px; min-height: 2.4em; }
+  #lesson.practising .big-note { font-size: clamp(52px, 9.5vh, 70px); line-height: 1.05; }
+  #lesson.practising .big-where { font-size: 18px; }
+  #lesson.practising #strip { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; max-height: none; padding: 12px 6px 6px; }
+  #lesson.practising #strip .br { display: none; }
+  #lesson.practising #strip .grp { flex-wrap: nowrap; flex: 0 0 auto; }
+  #lesson.practising #strip .chip { flex: 0 0 auto; min-width: 48px; padding: 3px 6px 2px; }
+  #lesson.practising #strip .chip .ar { font-size: 22px; line-height: 1.15; }
+  #lesson.practising #strip .chip .sf { font-size: 13px; margin-top: 0; line-height: 1.15; }
+  #lesson.practising #strip .chip .rs { font-size: 13px; margin-top: 0; line-height: 1; }
+  #lesson.practising .neck svg { max-height: 12vh; }
+}
+@media (max-height: 600px) {
+  #lesson.practising .msg { min-height: 1.3em; }
+  #lesson.practising #strip { padding-top: 10px; }
+  #lesson.practising .neck svg { max-height: 11vh; }
+}
+/* IN_TIME_LANE (ui F14): the lane is the In time screen; at least 22% of a phone screen, up to 240 px */
+#lesson .lane { height: clamp(150px, 24vh, 240px); }

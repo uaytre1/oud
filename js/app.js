@@ -278,6 +278,27 @@ $$('[data-back]').forEach((b) => b.addEventListener('click', () => {
 // HOME_BUTTON removed (the owner, 2026-12-06 evening: "remove the pencil and the home. There should be only 2 buttons up";
 // the tab bar is home): bars keep back (and settings where there is one)
 $$('[data-gear]').forEach((b) => b.addEventListener('click', openSettings));
+// SHEET_DIALOG (2026-12-11, ui F11: the lesson settings sheet kept focus on the gear behind it and Escape did nothing): every
+// sheet (but the welcome intro, which has its own) is a modal dialog: on open, focus moves to its first control; Escape
+// closes it; on close, focus goes back to the button that opened it.
+$$('.sheet').forEach((sh) => {
+  if (sh.id === 'intro') return;
+  const boxEl = sh.querySelector('.sheet-box'); if (boxEl) { boxEl.setAttribute('aria-modal', 'true'); if (!boxEl.hasAttribute('tabindex')) boxEl.tabIndex = -1; }
+  let opener = null;
+  new MutationObserver(() => {
+    if (!sh.hidden) {
+      if (sh.contains(document.activeElement)) return;
+      opener = document.activeElement && document.activeElement !== document.body ? document.activeElement : null;
+      const first = sh.querySelector('[data-close], button:not([hidden]), [href], input, select, summary');
+      requestAnimationFrame(() => { if (!sh.hidden) (first || boxEl || sh).focus({ preventScroll: true }); });
+    } else if (opener) { const o = opener; opener = null; if (document.body.contains(o) && !o.closest('[hidden]')) o.focus({ preventScroll: true }); }
+  }).observe(sh, { attributes: true, attributeFilter: ['hidden'] });
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  const open = $$('.sheet').filter((x) => !x.hidden && x.id !== 'intro').pop();
+  if (open) { e.preventDefault(); open.hidden = true; }
+});
 $$('.sheet').forEach((s) => s.addEventListener('click', (e) => { if (e.target === s || e.target.closest('[data-close]')) {
   if (s.id === 'intro') $('#introOk').click();
   else s.hidden = true;
@@ -1186,6 +1207,11 @@ function renderSong() {
   const rm = $('#svRemove'); rm.hidden = !song.mine;
   rm.onclick = async () => { if (await removeMine(song)) go('#/songs', true); };
   renderWatchEntry(); renderSongPlayer();
+  // FIRST_ACTION (2026-12-11, usability F8: on an uploaded song the two-player Compare card pushed "Practice line 1" off the
+  // first screen): on a My song the Compare card goes below the Next card; built-in songs keep the player at the top
+  const cslot = $('#songCompareSlot');
+  if (song.mine && cslot.previousElementSibling !== $('#svNext')) $('#svNext').after(cslot);
+  else if (!song.mine && cslot.nextElementSibling !== $('#svPlaybackTools')) $('#svPlaybackTools').before(cslot);
   if (song.mine) placeComparison($('#songCompareSlot'), song, version, pass, fullPassNotes());
   const selectedLine = box.querySelector('.sel');
   if (selectedLine) {
