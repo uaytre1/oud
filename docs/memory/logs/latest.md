@@ -7,6 +7,17 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-11 [claude] Build 2026-12-11.49: the tuner plays the note it tunes to (TUNE_HEAR)
+- Goal "better than a piano tuner" (which plays the target). js/tuner.js (createTuner: hearBtn, showHear, muteUntil),
+  js/app.js (tuner section: playTone = stopAll + playNote, so the app's oud sound at the chosen A), tuner.css.
+  - "▶ Hear string N" under Start once there is a target: a locked string (also with the tuner off) or the last string
+    read; in Any note "▶ Hear <note>". The mic is not read while the tone sounds (2.3 s), so the tuner never takes its
+    own tone for the string and never ticks a string from it.
+- **Tested:** page test (scratchpad ui/tunehear.cjs, fake mic on string 3): no button before a target; "Hear string 3"
+  when locked with the tuner off and after it is read; the reading level is -120 during the tone and back after; Any
+  note "Hear ري"; PASS. tuner_fix_test 4/4, Any note page test and 33/33, a11y scan unchanged. The tone itself was not
+  listened to (headless); not on his phone.
+
 ## 2026-12-11 [claude] Build 2026-12-11.48: design tidy from a review of the main screens (ui-ux-pro-max checklist)
 - The owner: "use design plug ins to improve the design too". Screens shot at iPhone size and checked against the
   ui-ux-pro-max pre-delivery list. Fixed (style.css SONG_TIDY / SETTINGS_TIDY, index.html Settings rows):

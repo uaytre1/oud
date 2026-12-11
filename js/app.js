@@ -3089,7 +3089,7 @@ import('./tuner.js').then(({ createTuner, setTunerRef }) => {
   // ANY_NOTE: the notes of the song he is on (main notes of the version, every pass), low to high
   const songNotes = () => { const keys = new Set(); for (const p of (version && version.passes) || []) for (const n of p.notes || []) if (n[3] !== 'g' && NOTES[n[1]]) keys.add(n[1]);
     return { label: (song && song.exercise && version && version.name) || (song && song.title) || 'the song', notes: [...keys].map((k) => NOTES[k]).sort((a, b) => a.midi - b.midi) }; };
-  tunerImpl = debug.tuner = createTuner({ audioCtx, strings: tunerStrings, toast, songNotes, refPitch: { get: refHz, set: setRef }, applyTuning: (t) => {
+  tunerImpl = debug.tuner = createTuner({ audioCtx, strings: tunerStrings, toast, songNotes, playTone: (m, d) => { stopAll(); playNote(m, 0, d); }, refPitch: { get: refHz, set: setRef }, applyTuning: (t) => {
     store.set('s5', t.s5); store.set('s6', validS6Index(t.s5, t.s6));
     setOpenLow(); syncS6Select(); tuner.render(); renderOudLinks();
     toast(`Strings 5 and 6 set to ${t.ar}. Change it in Settings any time.`, 4000);
@@ -3217,7 +3217,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-11.48';
+const BUILD = '2026-12-11.49';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

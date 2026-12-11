@@ -356,17 +356,33 @@ function buildGauge(svg, zone = null) {   /* zone: ANY_NOTE's green half-width i
  * Elements (index.html #tunerView): #tuCard #tuString #tuLatin #tuNote #tuGauge #tuCents #tuHint
  * #tuMode #tuLevel #tuStrings #tuStart.
  */
-export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning = null, refPitch = null, songNotes = null }) {   /* songNotes: () => { label, notes } (ANY_NOTE) */
+export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning = null, refPitch = null, songNotes = null, playTone = null }) {   /* playTone(midi, dur): TUNE_HEAR */   /* songNotes: () => { label, notes } (ANY_NOTE) */
   const $ = (s) => document.querySelector(s);
   const ui = { card: $('#tuCard'), str: $('#tuString'), note: $('#tuNote'), latin: $('#tuLatin'), cents: $('#tuCents'), hint: $('#tuHint'),
     mode: $('#tuMode'), lvl: $('#tuLevel'), list: $('#tuStrings'), btn: $('#tuStart') };
   let needle = buildGauge($('#tuGauge'));
+  // TUNE_HEAR (2026-12-11, goal: better than a piano tuner, which plays the target note): "▶ Hear string N" (or the
+  // note, in Any note) plays the target in the app's oud sound at the chosen A. The mic is not read while it sounds,
+  // so the tuner never takes its own tone for the string. Shown only when there is a target (a locked or heard string).
+  const hearBtn = document.createElement('button'); hearBtn.type = 'button'; hearBtn.className = 'btn second wide tu-hear'; hearBtn.hidden = true;
+  ui.btn.after(hearBtn);
+  let hearTarget = null, muteUntil = -1;
+  hearBtn.addEventListener('click', () => {
+    if (!hearTarget || !playTone) return;
+    const ac = audioCtx(); ac.resume().catch(() => {});
+    playTone(hearTarget.midi, 1.8); muteUntil = ac.currentTime + 2.3;
+  });
+  let lastStr = null, lastNote = null;   /* the last string / note read: the button stays after the reading fades */
+  const showHear = (t) => {   /* t: { midi, label } or null */
+    hearTarget = t; const k = t && playTone ? t.label : '';
+    if (shown.hear !== k) { shown.hear = k; hearBtn.hidden = !k; if (k) hearBtn.innerHTML = `▶ ${k}`; }
+  };
   // ANY_NOTE: Open strings | Any note (#tuSeg); Any note hides the strings and the string-only offers
   let anyNote = false;
   const nt = new NoteTracker(), seg = $('#tuSeg'), tip = $('#tunerView .tu-tip');
   function setAny(on) {
     if (!ANY_NOTE || on === anyNote) return;
-    anyNote = on; oct = null; pair = null; tr.clear(); nt.reset();
+    anyNote = on; oct = null; pair = null; lastStr = lastNote = null; tr.clear(); nt.reset();
     if (on && songNotes) nt.setNotes(songNotes().notes);
     seg.querySelectorAll('[data-tm]').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.tm === 'note') === on)));
     ui.list.hidden = on; if (tip) tip.hidden = on;
@@ -525,6 +541,9 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
     const lvs = `${((active ? Math.max(0, Math.min(1, (v.db + 80) / 55)) : 0) * 100).toFixed(0)}%`;
     if (shown.lv !== lvs) { shown.lv = lvs; ui.lvl.style.width = lvs; }
     set('btn', ui.btn, 'textContent', active ? '■ Stop tuner' : '🎤 Start tuner');
+    if (n) lastNote = n;
+    const hn = active ? lastNote : null;
+    showHear(hn ? { midi: hn.midi, label: `Hear <bdi class="ar">${hn.ar}</bdi>` } : null);
     return deg;
   }
   function draw(force) {
@@ -618,6 +637,9 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
     if (shown.lv !== lvs) { shown.lv = lvs; ui.lvl.style.width = lvs; }
     if (shown.chips !== chipKey()) chips();
     set('btn', ui.btn, 'textContent', active ? '■ Stop tuner' : '🎤 Start tuner');
+    if (s && v.mode !== 'wait') lastStr = s;
+    { const L = tr.locked ? tr.strings.find((x) => x.n === tr.locked) : active ? lastStr : null;   /* TUNE_HEAR */
+      showHear(L && !oct ? { midi: L.midi, label: `Hear string ${L.n}` } : null); }
     return deg;
   }
 
@@ -630,6 +652,7 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
       lastA = now;
       an.getFloatTimeDomainData(buf);
       const fr = analyzeFrame(buf, ac.sampleRate);
+      if (t < muteUntil) { fr.cands = []; fr.db = -120; }   /* TUNE_HEAR: its own tone is not a reading */
       if (anyNote) { nt.push(fr, t); nt.tick(t); tr.lastT = t; } else tr.push(fr, t);   /* ANY_NOTE */
       if (fr.db < -110) silentSince ??= t; else { silentSince = null; heardAny = true; }
       if (!anyNote) { tr.tick(t); octStep(t, fr); }
@@ -676,7 +699,7 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
     nodes.forEach((n) => { try { n.disconnect(); } catch (_) {} }); nodes = [];
     if (stream) stream.getTracks().forEach((t) => t.stop());
     stream = null; an = null;
-    tr.reset(); nt.reset(); oct = null; draw(true);
+    tr.reset(); nt.reset(); oct = null; lastStr = lastNote = null; draw(true);
   }
 
   function render() { tr.setStrings(strings()); if (anyNote && songNotes) nt.setNotes(songNotes().notes); draw(true); }
