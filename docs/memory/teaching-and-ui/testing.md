@@ -94,3 +94,15 @@ vibration first (`tools/plain/notes.mjs` piped into `tools/plain/render.py`).
 | 2026-11-21 | Real performances into their own versions (free play) | Player 1 100%, 2 94%, 3 90%, 4 93%, Lesson 82% |
 | 2026-11-21 | Real-recording sync, sampled moments | 41/43, 63/63, 108/108, 74/78 |
 Not tested by an agent: the owner's real iPhone mic in his room (he tests and sends takes).
+
+## Fake-mic limits found 2026-12-11 (Claude)
+- The app's own renders (`tools/render_versions.js`, computer oud or PLUCKS=on) are NOT heard as picks by the lesson
+  listener (their attacks are smoothed by the joins, ring and limiter): 0 notes taken, on every build. Use his real
+  recorded takes, his bank plucks placed in time (`media/plucks`), or synthetic plucks with a sharp attack.
+- Synthetic plucks that ring 2.4 s at full level with 1.2 s between them make the next pick read as a slide (legato);
+  his real bank plucks are heard at 0.8 and 1.2 s apart (Ajam 16/16). Use 2 s gaps for synthetic whole-song checks.
+- In time absorbs up to 150 ms of steady lateness as phone delay (`score.latency`): a take 0.25 s late on every note
+  still scores 100% on time. Test timing with uneven offsets, not a constant one.
+- Loop is stored per song (`oudcoach.loop.<song id>`, on by default), not `oudcoach.loop`.
+- Page tests that drive the judge directly (`practice.waitNote`, `practice.alongNote`, `practice.played` + `stop()`) are
+  exact and fast; examples in the session tests of builds 2026-12-11.21-.35 (logs/latest.md).
