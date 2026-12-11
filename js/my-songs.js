@@ -507,6 +507,10 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
     const T0 = performance.now(), log = { build: build(), made: new Date().toISOString(), readAgain: again ? { from: (again.log && again.log.build) || 'before upload logs', first: again.at || null } : undefined, file: { name: file.name || '', type: file.type || '', size: file.size || 0 }, steps: {}, errors: [] };
     const step = (k) => { log.steps[k] = Math.round(performance.now() - T0) / 1000; };
     awake.on(); render();
+    // UP_PRELOAD (2026-12-11, the code worker: a 1.3 s freeze just before The Ear, when the pluck bank and the first audio
+    // context are made, about 0.3 s for the context alone in Chromium): made now, while the recording is decoded and read
+    // in the worker, so it never adds to The Ear's own work; also inside his tap, which iOS wants for audio
+    import('./plucks.js').then((P) => P.loadPlucks()).catch(() => {});
     me.tick = setInterval(() => { if (job !== me || me.state !== 'work') { clearInterval(me.tick); return; } show(me); }, 1000);
     try {
       let ab, full;
@@ -569,6 +573,7 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
       log.reading = r;   // everything the analyzer read and decided: notes, levels, votes, witnesses, tremolo spans and ways, suggestions with The Ear's scores
       try {
         await mySongs.save({ id, song, at: again ? again.at || Date.now() : Date.now(), log });
+        import('./keep-data.js').then((m) => m.keepData()).catch(() => {});   // KEEP_DATA (code worker): ask the browser to keep his songs
       } catch (error) {
         if (kept && !again) await mediaStore.remove(recording);
         throw error;

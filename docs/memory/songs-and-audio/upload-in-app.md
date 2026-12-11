@@ -8,6 +8,31 @@ Owner: "user uploads a file of oud playing, then it analyzes it and gets the plu
 computer generated out of the plucks library and it saves it in users songs"; "it should also detect what maqam it is";
 "doesn't matter if there is a loading screen or takes a couple of mins"; "it needs to be accurate though and consistent".
 
+## 2026-12-11 upload worker (after the upload critique of 2026-12-11, kept privately in Support/State/review)
+- **Time left (UP_ETA2, `js/my-songs.js`)**: the bar and "About N minutes left" come from the work done, never a clock.
+  The analyzer reports its share of the reading's TIME (stage marks timed on four files: picks 1%, pitch 3.5%, maqam
+  8%, naming 17-45%, witnesses 45-52%, quick notes 53-74%, tremolos 74%, re-check 82-100%). The Ear Pass and the tremolos
+  are estimated from what the reading found (suggestions and spans per second of recording) and then from their own
+  progress. "Less than a minute" only when every step left has measured itself. Each upload's log keeps `progress`
+  ([seconds, bar %, seconds said left] every 2 s) to check it on his phone. Steps show as "Step 2 of 3 · ...".
+- **Refusals in plain words**: a file that is not sound ("could not be read as sound", no word about video); a video
+  with no sound track ("This video has no sound", read from the movie's own track list); **not solo oud** (UP_NOT_OUD,
+  `oudCheck` in the analyzer: all three readers agree at under 7% of the picks, or pyin hears a pitch at under 40%;
+  dev half lowest 13% and 61%; noise 2% / 15%, pure tones 0%). The exam card prints "refused as not oud" per part
+  (must be 0; 0 of 60 dev). A voice is not caught (it has overtones); the start screen says what works.
+- **Cut before decoding (UP_CUT)**: MP4 / M4A / MOV keep only the sample-table chunks of the first 302 s (whole chunks,
+  so up to ~370 s on an m4a with long chunks), WAV its data size; the song keeps the whole length. Measured in Chromium
+  on a 60-minute m4a (42 MB): all Chromium processes 976 MB at the peak before (idle page 299), 701 after (idle 319).
+- **Maqam (MAQAM_UNSURE)**: no rule found that names حب من تحب's lines Nahawand on Sol (they open on سي♭ and hold it
+  most; opening, ending, most held and lowest note tried on the made dev half). When the same notes fit two maqams and
+  the pick is not both the opening and the ending note, the label names both ("Ajam on Si♭ or Nahawand on Sol"; tile
+  "maqam, not sure which"). Made dev: first name right 14/24, named 21/24; the real recording 0/2 (read Bayati on Re).
+- **The exam measures the saved song**: `tools/lab/exam/saved.mjs` (README step 9) runs `finishReading` (the page's own
+  Ear steps, now one exported function in `js/my-songs.js`) in headless Chromium; cache key: the analyzer, notes.js,
+  ear.js, plucks.js, audio.js and finishReading's section. It prints WRONG AMONG SURE.
+- Tests: `tools/lab/ui-tests/upload-run.cjs` (time left, tiles), `upload-errors.cjs`, `upload-cut.cjs`,
+  `upload-memory.cjs`, `upload-start.cjs` (no empty gap over 140 pt at 390x844, 375x667, 320x568, 820x1180).
+
 ## READ THIS FIRST: what the analyzer is today (build 2026-11-30.10, Claude Fable; owner: "from now on you take on everything")
 - **The analyzer is 29.8 again plus two fixes.** Everything from 29.9 to 30.1 below (PESTO, re-checks, recovered fast and
   repeated picks, unnamed picks, tuning limit, string-6 rule) was taken out of `js/upload-analyze.js`. Measured against
