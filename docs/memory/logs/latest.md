@@ -7,6 +7,18 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-11 [claude] Build 2026-12-11.43: a plain note played for a half-flat one is named (ACCIDENTAL)
+- Abu Rami's first check (the spacing) has a third case: the other maqam's note. js/app.js (lesson section, waitBad):
+  in Slowly, Mi♭ or natural Mi where the maqam wants half-flat مي now says "مي♭ · half-flat: ½ line to body" (or "to
+  pegs"; "a bit" when the neck lines are off) instead of "A little higher". A finger a little off keeps "A little higher".
+- js/analyze.js `within`: a half-flat counts right from -27 cents (was -30). At -30 Mi♭ itself (51.0 against 51.3) sat on
+  the edge, and a Mi♭ a cent sharp counted as half-flat, against the comment and decisions.md ("Mi♭ stays wrong"). His
+  479 picks in the takes of 2026-12-02 and 12-11: none of his half-flats lies in the removed -30..-27 band (14 picks
+  there, all plain notes asked as plain notes).
+- **Tested:** page test (scratchpad ui/accidental.cjs): Bayati مي½♭ asked: Mi♭ -> "مي♭ · half-flat: ½ line to body",
+  Mi♮ -> "... to pegs", 25 cents below Mi♭ -> "A little higher"; Ajam near miss unchanged; PASS. close_test 5/5,
+  practice_loop_test PASS. Not on his phone.
+
 ## 2026-12-11 [claude] Build 2026-12-11.42: a finger that sits off gets "Check X in the tuner" (FINGER_CHECK)
 - js/app.js (lesson section: fingerDrift, openTunerAny; tuner section: the scale's name in Any note's hint).
   - After a Slowly take with the strings in tune, the fingered note played right but furthest off on average (25 cents or

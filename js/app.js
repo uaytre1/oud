@@ -61,6 +61,7 @@ const NEVER_STUCK = true, STUCK_S = 7, STUCK_HEAR = true;   // Slowly: 'I played
 const WRONG_STRING = true;
 const OPEN_STRING = Object.fromEntries(STRINGS.filter((x) => x.n <= 4).map((x) => [x.n, x.midi]));   // the four top strings, the same on every oud
 const ONE_WRONG = true;     // Slowly: one red ✗ per note, then calm hints; a missed note counts once (see waitNote)
+const ACCIDENTAL = true;   // Slowly: the neighbouring plain note played for a half-flat one is named (see waitBad)
 const CLOSE_GENTLE = true;   // Slowly: a near miss is an amber 'a little higher / lower' with an arrow (see waitNote)
 function wrongString(midi, n) {
   if (!WRONG_STRING || !OPEN_STRING[n.string]) return 0;
@@ -2453,6 +2454,10 @@ const practice = {
         else if (Math.abs(d) < 1.6 && n.finger) fix = `✗ Too ${d < 0 ? 'low' : 'high'}: finger toward ${d < 0 ? 'body' : 'pegs'}`;
         else if (wrongString(p.midi, n)) fix = `✗ That's string ${wrongString(p.midi, n)} · play ${n.ar} on string ${n.string}`;
         else fix = `✗ Heard ${got} · play ${n.ar}`;
+      } else if (ACCIDENTAL && isQuarter(n) && n.finger && Math.abs(d) < 1 && Math.abs(p.midi - Math.round(p.midi)) < 0.2) {
+        // ACCIDENTAL (2026-12-11, Abu Rami's first check, the spacing: Mi♭ or natural Mi where the maqam wants half-flat
+        // Mi is the other maqam's note, not a finger a little off): it names the note he played and the half step's half
+        fix = `${nameOf(Math.round(p.midi)).ar} · half-flat: ${store.get('neckLines', true) ? '½ line' : 'a bit'} to ${d < 0 ? 'body' : 'pegs'}`;
       } else if (close) fix = `A little ${way} · ${n.finger ? `finger to ${d < 0 ? 'body' : 'pegs'}` : `open string ${n.string}`}`;
       else if (isQuarter(n) && Math.abs(d) < 1) fix = `✗ Half-flat · finger to ${d > 0 ? 'pegs' : 'body'}`;
       else if (Math.abs(d) < 1.6 && n.finger) fix = `✗ Too ${d < 0 ? 'low' : 'high'} · finger to ${d < 0 ? 'body' : 'pegs'}`;
@@ -3209,7 +3214,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-11.42';
+const BUILD = '2026-12-11.43';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
