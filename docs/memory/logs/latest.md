@@ -7,6 +7,20 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-11 [claude] Build 2026-12-11.34: fixes from a third code review (.27-.33)
+- A read-only review (Opus) of .27-.33: no crash, no start-order read. Fixed (js/app.js):
+  1. HANDS_FREE: a step tab ends it (the flag could survive a tab change) [setStep].
+  2. Correction to my .30 entry: the loop stops after the WHOLE part (LOOP_GUIDE moves from the last line to the
+     whole, as designed), not after the last line. New: a one-line song or exercise has no "whole" that repeats it.
+  3. LINE_HARD: a drill opened from a song line ends with "Back to ‹song› · Line N ›" (it led to the goal song's next
+     line instead).
+  4. RISHA_RUNG: the next step never above 160 BPM (the trainer's top).
+  Left: a hard note inside a tremolo group is listed but not underlined (cosmetic); In time names the out-of-tune
+  string but has no Tune button (Slowly has it).
+- **Tested:** drill round trip (song page -> drill clean in time -> Back to حب إيه · Line 1 -> #/lesson/1/slow) PASS; a
+  tab change during hands-free -> no autoplay PASS; hands-free, back-to-song, risha tile, line-hard, note_fix,
+  today_test, today_progress, close, practice_loop, home 7/7, learn_mode, offline_update PASS. Not on his phone.
+
 ## 2026-12-11 [claude] Build 2026-12-11.33: the song page marks the next line's hard notes and drills them first
 - From the third design review (Rocksmith's "loop the hard bit"): LINE_HARD (js/app.js song page; js/coach.js
   hard.build/open take a set of keys): in "Next to learn", the line's notes he often misses (coach.hard score >= 1,

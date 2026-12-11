@@ -498,6 +498,7 @@ function openPathPractice() {
 }
 // PATH_PRACTICE: the practice that fits his path, shown on Today and at the top of Practice
 const FOR_YOUR_SONG = true;   // FOR_YOUR_SONG: see below
+let drillReturn = null;   // LINE_HARD: the song line a hard-notes drill was opened from
 const LINE_HARD = true;   // LINE_HARD: the song page marks the next line's hard notes (renderSong)
 function renderPathPractice() {
   const mode = store.get('learnMode', null), m = maqamOfDay({ song: goalSong(), learned: maqamLearned, day: dayNumber() });
@@ -1041,7 +1042,8 @@ function renderSong() {
     const hard = LINE_HARD && !joining && ln && !song.exercise ? [...new Set(ln.filter((n) => !n.grace).map((n) => n.key))].filter((k) => coach.hard.score(k) >= 1) : [];
     if (hard.length) {
       preview.innerHTML = groupsOf(ln.filter((n) => !n.grace)).map((g) => (hard.includes(g.key) ? `<mark class="hardn">${g.ar}</mark>` : g.ar)).join(' ');
-      hl.textContent = `Practice ${hard.map((k) => NOTES[k].ar).join(' ')} first ›`; hl.hidden = false; hl.onclick = () => coach.hard.open(hard);
+      hl.textContent = `Practice ${hard.map((k) => NOTES[k].ar).join(' ')} first ›`; hl.hidden = false;
+      hl.onclick = () => { drillReturn = { song, version, pass: pass.id, line: sel }; coach.hard.open(hard); };
     } else hl.hidden = true; }
   $('#svScale').hidden = $('#maqamCard').hidden; $('#svScaleName').textContent = song.id === 'maqamat' ? version.name : (song.maqam || '');
   linesOf(pass.notes).forEach((line, k) => {
@@ -1276,7 +1278,7 @@ const repeat = {
 };
 let focus = null;   // "Practice these notes": { ks: indices of the notes in the line, clean: clean rounds in a row }
 function setStep(s) {
-  step = s; fromApp = true; focus = null;
+  step = s; fromApp = true; focus = null; lessonListen.handsFree = null;   // HANDS_FREE: a tab he taps ends it
   history.replaceState(null, '', `#/lesson/${lineNo}/${s}`);
   stopEverything(); renderLesson();
 }
@@ -2012,7 +2014,7 @@ function renderRishaTile() {
   const good = h.filter((r) => r.pattern === pat && r.score >= 85 && (r.strings == null || r.strings >= 80));
   if (!pat || !good.length) { sm.textContent = sm.dataset.def; return; }
   const best = Math.max(...good.map((r) => r.bpm)), name = (PACE_PATTERNS[pat] || {}).name || pat;
-  sm.textContent = `${name}: clean at ${best} · next ${best + 5} BPM`;
+  sm.textContent = best >= 160 ? `${name}: clean at ${best} BPM, the top` : `${name}: clean at ${best} · next ${Math.min(160, best + 5)} BPM`;
 }
 // ---- My songs: make a song from a recording (js/my-songs.js, 2026-11-29)
 // READ_AGAIN (2026-12-04): an upload's song screen offers "Read again with the newest app" (js/my-songs.js readAgain)
@@ -2627,7 +2629,7 @@ const practice = {
     const nextJoin = typeof lineNo === 'number' && lineNo > 1 && prog.done(lineNo - 1) && !prog.done('join-' + (lineNo - 1))
       ? 'join-' + (lineNo - 1) : null;
     const endLine = joined ? joined + 1 : lineNo;
-    const nl = nextJoin || (lineNo === 'all' ? null : endLine < lineCount() ? endLine + 1 : 'all');
+    const nl = nextJoin || (lineNo === 'all' ? null : endLine < lineCount() ? endLine + 1 : lineCount() > 1 ? 'all' : null);   // one line: no "whole" that repeats it
     const toNext = () => go(`#/lesson/${nl}/listen`, true);
     const again = (sp, loopRestart = false) => () => {
       timeSpeed = sp; lessonTime.chosen = true; renderLesson(); practice.start('along', { loopRestart });
@@ -2636,6 +2638,7 @@ const practice = {
     if (clean && nextJoin) acts.push({ label: lineLabel(nextJoin) + ' ›', primary: true, fn: toNext });
     else if (clean && speed < 1) acts.push({ label: `Faster: ${pct(fasterThan(speed))} ›`, primary: true, fn: again(fasterThan(speed)) });
     else if (clean && nl) acts.push({ label: `Next: ${lineLabel(nl)} ›`, primary: true, fn: toNext });
+    else if (clean && BACK_TO_SONG && song.id === 'hardnotes' && drillReturn) { const r = drillReturn; acts.push({ label: `Back to ${r.song.title} · Line ${r.line} ›`, primary: true, fn: () => { drillReturn = null; setSong(r.song); setVersion(r.version); setPass(r.pass); go(`#/lesson/${r.line}/slow`); } }); }   // LINE_HARD: back to the line he came from
     else if (clean && BACK_TO_SONG && song.exercise && !song.homeSong && goalSong()) { const g = goalSong(); acts.push({ label: `Now your song · ${g.title} ›`, primary: true, fn: () => openSongNext(g) }); }
     else if (clean) acts.push({ label: 'Done ✓', primary: true, fn: () => go('#/song', true) });
     else if (s.notes < 80) acts.push({ label: 'Practice it slowly ›', primary: true, fn: () => setStep('slow') });
@@ -3177,7 +3180,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-11.33';
+const BUILD = '2026-12-11.34';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
