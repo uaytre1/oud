@@ -172,14 +172,9 @@ export const plucksReady = () => !!bank;
 const QUICK = 0.12, QUICK_GAIN = 0.85, QUICK_SKIP = 0.010, QUICK_IN = 48 / 24000;   // a quick re-pick, its 48-sample fade-in
 const DIP = 0.35, DIP_T = 0.015, UNDER_T = 0.25, MOVE_DRY = 0.030, EARLY_DRY = 0.005;   // dry: the same note again, another note
 const PAIR_AGAIN = 0.3, HIT_T = 0.035, MOVE_T = 0.140, EARLY = 0.004;
-// COURSE_MOVE (2026-12-05, the owner on the honest Arabic pair: "seconds 4 and 6 there is something wrong ... it doesnt
-// sound smooth"; at second 4 la rings over the open sol on the same course): measured on 28 cases on three recordings (a
-// note, then ANOTHER note on the SAME course), 40-140 ms after the new note the render held the old note 3-7 dB louder
-// than the recording (a fingered note then the open string: the recording -20 dB, the render -8 to -13): a string sounds
-// one pitch, the finger leaves it at once. So under STD_RING another note on the course fades the old one over MOVE_FAST
-// (40 ms), not MOVE_T (140 ms). The same note again, tremolos, other courses: unchanged. COURSE_MOVE = false: 140 ms.
-const COURSE_MOVE = false, MOVE_FAST = 0.040;   // UPLOAD_BEST (2026-12-06): off: the hearing agent preferred the old sound at second 4, and it cost Player 1 a right note through The Ear                // pairs: the other stroke within 0.3 s; the fades
-// THE RING RULE, switch STD_RING (2026-12-02, the owner: "if a string is hit, it keeps ringing until the same string is hit again. If it isn't
+// (COURSE_MOVE, off since 2026-12-06, removed 2026-12-11: another note on the course fades the old one over MOVE_T.)
+// UPLOAD_BEST (2026-12-06): off: the hearing agent preferred the old sound at second 4, and it cost Player 1 a right note through The Ear                // pairs: the other stroke within 0.3 s; the fades
+// THE RING RULE (was the switch STD_RING, on since 2026-12-02, removed 2026-12-11; the owner: "if a string is hit, it keeps ringing until the same string is hit again. If it isn't
 // hit again, then it keeps ringing until it ends. And tremolo, it plays up and down, up and down ... and they keep
 // ringing too"): the written standard, docs/memory/songs-and-audio/oud-sound.md ("Fast picks and ringing" F1-F3 and the
 // "Ringing rule"). (1) The same note picked again: a stroke cuts the last sound of its OWN direction (down after down, up
@@ -189,11 +184,8 @@ const COURSE_MOVE = false, MOVE_FAST = 0.040;   // UPLOAD_BEST (2026-12-06): off
 // last one on its string started 10 ms into the take at 85%; F1: every take keeps its own attack. (4) the computer oud's
 // low notes were released at their written length; the ringing rule: a note rings until the SAME string is struck again
 // (its course damps it there) or ends by itself. Another note on the same string still fades the old one in 140 ms
-// (ring 2); other strings ring to their natural end. STD_RING = false: as before.
-// TAKE_BY_TIME (2026-12-02, The Ear's standard E2, docs/memory/songs-and-audio/the-ear.md): each take chosen from the
-// note's own time instead of a running count, so renders are repeatable. Written but OFF: on Player 1 it turned The
-// Ear's verdict on one real missed note (19.81 s la: +1.4 -> -0.2); E6 asks for its own check before it goes on.
-const TAKE_BY_TIME = false;
+// (ring 2); other strings ring to their natural end.
+// (TAKE_BY_TIME was never turned on; removed 2026-12-11.)
 // TREM_SMOOTH (2026-12-06, the owner: tremolos played "smoothly, really smoothly"; measured on Player 1 and his take: in
 // FAST tremolo spans the app's render dipped deeper between strokes than the real oud (his sol at 10.16 s: 14.9 dB against
 // 7.8), because a stroke cut the last sound of its own direction in 15 ms): inside a tremolo, when that sound began less
@@ -283,7 +275,7 @@ function dropDoubles(notes) {
 }
 export let FAST_DAMP = true, FAST_T = 0.30; const FAST_DT = 0.10, FAST_FLOOR = -20;
 export const setFastDamp = (on, t) => { FAST_DAMP = on; if (t) FAST_T = t; };
-const STD_RING = true, ALT_GAP = 0.18, DIP_TO = 10 ** (-9 / 20), DIP_IN = 0.015, LOW_RING = 4, CUT_T = 0.015;
+const ALT_GAP = 0.18, DIP_TO = 10 ** (-9 / 20), DIP_IN = 0.015, LOW_RING = 4, CUT_T = 0.015;
 // TREM_PLAY with EAR_TREM (2026-12-03, the owner: "maybe a system for tremolos ... it just needs to be in smoothly, really
 // smoothly and better"; "it should also be generous about trying them. It should try to sound accurate too"): a tremolo
 // span {t0, t1, midi, rate, count, start, times, gains} is played another way ONLY by the way The Ear chose for it on the
@@ -384,59 +376,45 @@ function plan(notes, speed, base) {
     if ((TREM_JOIN && n.rawMidi != null ? n.rawMidi : m) < lowest(n) - 2) o.synth = true;
     else {
       const pool = nearest(m, c), lp = lastPick.get(c);
-      if (c !== 6 && lp && ((TREM_WRIST && n.trem && lp.trem && t - lp.t < 0.22) || (Math.abs(lp.m - m) < 0.3 && (n.trem || t - lp.t < (STD_RING ? ALT_GAP : PAIR_AGAIN))))) stroke = lp.stroke === 'down' ? 'up' : 'down';   // a tremolo always alternates
+      if (c !== 6 && lp && ((TREM_WRIST && n.trem && lp.trem && t - lp.t < 0.22) || (Math.abs(lp.m - m) < 0.3 && (n.trem || t - lp.t < ALT_GAP)))) stroke = lp.stroke === 'down' ? 'up' : 'down';   // a tremolo always alternates
       const sub = pool.filter((s) => s.stroke === stroke), use = sub.length ? sub : pool;
       const key = pool[0].pitch + ':' + pool[0].course + ':' + stroke;
-      if (STD_RING && TAKE_BY_TIME) {   // E2 (the-ear.md): the take from the note's own time, so one renamed note never changes later notes'
-        let k = Math.round(n.t * 1000) % use.length;   // takes; never the same take twice in a row on that string and stroke
-        if (use.length > 1 && cnt.get(key) === use[k]) k = (k + 1) % use.length;
-        o.s = use[k]; cnt.set(key, o.s);
-      } else { const k = cnt.get(key) || 0; cnt.set(key, k + 1); o.s = use[k % use.length]; }
+      { const k = cnt.get(key) || 0; cnt.set(key, k + 1); o.s = use[k % use.length]; }   // the takes in turn (TAKE_BY_TIME, never on, removed)
       o.rate = 2 ** ((m + refShift() - o.s.pitch) / 12);
     }
     lastPick.set(c, { m, t, stroke, trem: !!n.trem }); o.stroke = stroke;
     const both = [last.get(c + ':down'), last.get(c + ':up')], newest = Math.max(-1, ...both.filter((i) => i != null));
-    o.quick = !STD_RING && newest >= 0 && t - out[newest].t < QUICK;
-    o.soft = STD_RING && TREM_SOFT && n.trem && newest >= 0 && out[newest].n.trem && Math.abs(out[newest].n.midi - m) < 0.3 && t - out[newest].t < QUICK;   // TREM_SOFT
+    o.quick = false;   // the ring rule: every take keeps its own attack (F1)
+    o.soft = TREM_SOFT && n.trem && newest >= 0 && out[newest].n.trem && Math.abs(out[newest].n.midi - m) < 0.3 && t - out[newest].t < QUICK;   // TREM_SOFT
     const gapPrev = out.length ? t - out[out.length - 1].t : 9; o.rapid = gapPrev < 0.17;
-    if (SOUND_V3 && V3.overlap && STD_RING) {   // V3: other courses' fingered notes settle 2.75 dB over 150 ms from 22 ms AFTER this attack
+    if (SOUND_V3 && V3.overlap) {   // V3: other courses' fingered notes settle 2.75 dB over 150 ms from 22 ms AFTER this attack
       for (const [c2, h2] of ring) if (c2 !== c) for (const i of h2) if (!out[i].settled && !out[i].n.trem && out[i].n.finger) { out[i].stops.push([t + 0.022, 0.15, 10 ** (-2.75 / 20)]); out[i].settled = true; }
     }
-    if (STD_RING && FINGER_LIFT && !(SOUND_V3 && V3.overlap) && !n.trem) {   // FINGER_LIFT: a fingered note on another course dips as the finger moves
+    if (FINGER_LIFT && !(SOUND_V3 && V3.overlap) && !n.trem) {   // FINGER_LIFT: a fingered note on another course dips as the finger moves
       for (const [c2, h2] of ring) if (c2 !== c) for (const i of h2) if (!out[i].lifted && !out[i].n.trem && out[i].n.finger) { out[i].stops.push([t - LIFT_T, LIFT_T, 10 ** (-LIFT_DB / 20)]); out[i].lifted = true; }
     }
     // FAST_DAMP (2026-12-10, the owner: "make it depend if fast"): in fast playing the hand damps the string just played when
     // the next note comes on another string; in slow playing strings ring on (the ring rule). A note on another course picked
     // under FAST_T before this one (not a tremolo stroke) fades to FAST_FLOOR over FAST_DT.
-    if (STD_RING && FAST_DAMP && !(SOUND_V3 && V3.overlap) && !EAR_RENDER && !n.trem) {   // what he hears only: The Ear judges notes on the sound it was measured on
+    if (FAST_DAMP && !(SOUND_V3 && V3.overlap) && !EAR_RENDER && !n.trem) {   // what he hears only: The Ear judges notes on the sound it was measured on
       for (const [c2, h2] of ring) if (c2 !== c) for (const i of h2) if (!out[i].damped && !out[i].n.trem && t - out[i].t < FAST_T) { out[i].stops.push([t - EARLY, FAST_DT, 10 ** (FAST_FLOOR / 20)]); out[i].damped = true; }
     }
-    if (STD_RING) {
-      const held = ring.get(c) || [];
-      if (held.length && Math.abs(out[held[0]].n.midi - m) < 0.3) {
-        // the same note again (owner on .36, 2026-12-02: "playing the same note again should cut the one before to silence,
-        // depends if he hit up or down. If he hit up twice then it cuts instantly"; "if it's a tremolo ... up down up, the
-        // third up should stop the first one ringing, cut it"): a stroke CUTS the last sound of its own direction in about
-        // 15 ms and leaves the last sound of the other direction ringing: never more than the last down and the last up
-        const keep = [];
-        const damp = TREM_DAMP && n.trem;   // TREM_DAMP: a tremolo stroke damps its course (both strokes tremolo strokes)
-        held.forEach((i) => {
-          const both = damp && out[i].n.trem;
-          if (out[i].stroke === stroke) out[i].stops.push(SOUND_V3 && V3.overlap && !n.trem ? [t + (o.rapid ? 0.012 : 0.005), 0.052] : [t - EARLY, !both && TREM_SMOOTH && n.trem && out[i].n.trem && t - out[i].t < TREM_FAST ? CUT_TREM : CUT_T]);
-          else { if (both) out[i].stops.push([t - DAMP_T, DAMP_T, 10 ** (-DAMP_DB / 20)]); keep.push(i); }
-        });
-        keep.push(out.length); ring.set(c, keep);
-      }
-      else { held.forEach((i) => out[i].stops.push(SOUND_V3 && V3.overlap ? [t + (o.rapid ? 0.012 : 0.005), 0.068] : [t - EARLY, COURSE_MOVE ? MOVE_FAST : MOVE_T])); ring.set(c, [out.length]); }
-      out.push(o); last.set(c + ':' + stroke, out.length - 1);
-      continue;
+    const held = ring.get(c) || [];
+    if (held.length && Math.abs(out[held[0]].n.midi - m) < 0.3) {
+      // the same note again (owner on .36, 2026-12-02: "playing the same note again should cut the one before to silence,
+      // depends if he hit up or down. If he hit up twice then it cuts instantly"; "if it's a tremolo ... up down up, the
+      // third up should stop the first one ringing, cut it"): a stroke CUTS the last sound of its own direction in about
+      // 15 ms and leaves the last sound of the other direction ringing: never more than the last down and the last up
+      const keep = [];
+      const damp = TREM_DAMP && n.trem;   // TREM_DAMP: a tremolo stroke damps its course (both strokes tremolo strokes)
+      held.forEach((i) => {
+        const both = damp && out[i].n.trem;
+        if (out[i].stroke === stroke) out[i].stops.push(SOUND_V3 && V3.overlap && !n.trem ? [t + (o.rapid ? 0.012 : 0.005), 0.052] : [t - EARLY, !both && TREM_SMOOTH && n.trem && out[i].n.trem && t - out[i].t < TREM_FAST ? CUT_TREM : CUT_T]);
+        else { if (both) out[i].stops.push([t - DAMP_T, DAMP_T, 10 ** (-DAMP_DB / 20)]); keep.push(i); }
+      });
+      keep.push(out.length); ring.set(c, keep);
     }
-    both.forEach((i, w) => {
-      if (i == null) return;
-      const pv = out[i];
-      if (Math.abs(pv.n.midi - m) >= 0.3) pv.stops.push([t - EARLY, MOVE_T]);                    // the finger moved: both strings
-      else if ((w ? 'up' : 'down') === stroke || c === 6) pv.stops.push([t - EARLY, HIT_T]);   // this very string struck again
-    });                                                                                          // else: the other string rings on
+    else { held.forEach((i) => out[i].stops.push(SOUND_V3 && V3.overlap ? [t + (o.rapid ? 0.012 : 0.005), 0.068] : [t - EARLY, MOVE_T])); ring.set(c, [out.length]); }
     out.push(o); last.set(c + ':' + stroke, out.length - 1);
   }
   return out;
@@ -539,7 +517,7 @@ export function playPlucks(notes, t0, base, speed = 1, spans = null) {
     const until = typeof document !== 'undefined' && document.hidden ? Infinity : ac.currentTime + LOOKAHEAD;
     while (k < P.length && t0 + P[k].t <= until) {
       const o = P[k++];
-      const s = o.synth ? liveOud(o.n.midi, t0 + o.t, STD_RING ? LOW_RING : o.n.dur / speed, o.n.gain ?? 0.9) : voice(ac, liveIn, o, t0 + o.t);
+      const s = o.synth ? liveOud(o.n.midi, t0 + o.t, LOW_RING, o.n.gain ?? 0.9) : voice(ac, liveIn, o, t0 + o.t);
       active.add(s); s.onended = () => active.delete(s);
     }
     if (k < P.length) job.timer = setTimeout(feed, TICK * 1000); else feeding.delete(job);
@@ -564,10 +542,10 @@ export async function renderPlucks(notes, speed = 1, { dry = false, limit = true
   const out0 = limit ? outStage(oc) : oc.destination, out = SOUND_V3 ? v3Stage(oc, out0) : out0, dest = dry ? out : ringStage(oc, out);
   const oud = oudInto(oc, dest);                                                  // low notes: the computer oud, same ring and stage
   for (const o of P) {
-    if (o.synth) oud(o.n.midi, 0.1 + o.t, STD_RING ? LOW_RING : o.n.dur / speed, o.n.gain ?? 0.9);
+    if (o.synth) oud(o.n.midi, 0.1 + o.t, LOW_RING, o.n.gain ?? 0.9);
     else voice(oc, dest, o, 0.1 + o.t);
   }
   return oc.startRendering();
 }
 // the player's switches and knobs, for the upload's log (js/my-songs.js)
-export const SWITCHES = { QUICK, QUICK_GAIN, QUICK_SKIP, QUICK_IN, DIP, DIP_T, UNDER_T, MOVE_DRY, EARLY_DRY, PAIR_AGAIN, HIT_T, MOVE_T, EARLY, TAKE_BY_TIME, STD_RING, ALT_GAP, DIP_TO, DIP_IN, LOW_RING, CUT_T, TREM_PLAY, SOUND_C2, TREM_SMOOTH, TREM_DAMP, TREM_RING_SOFT, DAMP_DB, DAMP_T, FLOW_LEVEL, OCT_DOUBLE, BASS_TWIN_PLAY, FINGER_LIFT, LIFT_DB, LIFT_T, TREM_SOFT, SOFT_SKIP, TREM_WRIST, WRIST_SHIFT, WRIST_PASS, WRIST_IN, COURSE_MOVE, MOVE_FAST, TREM_ONSET, TREM_JOIN };
+export const SWITCHES = { QUICK, QUICK_GAIN, QUICK_SKIP, QUICK_IN, DIP, DIP_T, UNDER_T, MOVE_DRY, EARLY_DRY, PAIR_AGAIN, HIT_T, MOVE_T, EARLY, ALT_GAP, DIP_TO, DIP_IN, LOW_RING, CUT_T, TREM_PLAY, SOUND_C2, TREM_SMOOTH, TREM_DAMP, TREM_RING_SOFT, DAMP_DB, DAMP_T, FLOW_LEVEL, OCT_DOUBLE, BASS_TWIN_PLAY, FINGER_LIFT, LIFT_DB, LIFT_T, TREM_SOFT, SOFT_SKIP, TREM_WRIST, WRIST_SHIFT, WRIST_PASS, WRIST_IN, TREM_ONSET, TREM_JOIN };

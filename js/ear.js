@@ -13,24 +13,24 @@
 // high or low.
 import { SR, fft, rate as rateCore } from './ear-rate.js';
 export { SR };
-// EAR_WHOLE (2026-12-03, to agree with the Mac's Ear, proof/join join_rename.py): every render The Ear Pass rates holds
-// all notes from the song's start to 1.2 s after the change, so each note gets the same take and ring as in the whole
-// song (the 6 s window before it gave some notes other takes than the Mac's whole-song render).
-export const EAR_WHOLE = true;
+// WHOLE (was EAR_WHOLE, on since 2026-12-03, switch removed 2026-12-11; decisions.md): every render The Ear Pass rates
+// holds all notes from the song's start to 1.2 s after the change, so each note gets the same take and ring as in the
+// whole song (the 6 s window before it gave some notes other takes than the Mac's whole-song render).
+const WHOLE_AFTER = 1.2;
 import { setEarRender } from './plucks.js';   // SOUND_C2: The Ear's renders keep the sound it was measured on
-// EAR_MAC (2026-12-03, the same Ear as the Mac's, second builder's "THE EAR ON THE MAC, EXACTLY"): (1) E3 by rolling the
+// THE MAC'S EAR (was EAR_MAC, on since 2026-12-03, switch removed 2026-12-11; second builder's "THE EAR ON THE MAC,
+// EXACTLY"): (1) E3 by rolling the
 // RECORDING's chroma by -round(offset x 2) quarter-tone bins, the notes rendered at their written pitch (rendering them
 // at midi + offset changed the player's sound itself: Player 1 at 5.29 s, loudness 65 -> 31); (2) each render placed
 // so that its first ATTACK (the first 2 ms block at half the loudest of its first 0.4 s) sits on the first note's time,
 // not its start 0.1 s (the plucks' attacks come 5-9 ms in; rhythm at 5.29 s 81 -> 89). Checked on the Mac's own renders:
 // rhythm and loudness equal to 0.1; melody (FFT chroma for the Mac's constant-Q) within a few points.
-export const EAR_MAC = true;
 // EAR_MARGIN (2026-12-03): The Ear Pass makes a change only if the 2 s rating rises by more than this. On Player 1 the
 // rises under 1 were one wrong rename (34.51 fa -> mi, +0.7; the chart says fa) and one with no chart note (37.14, +0.2);
 // every change the charts call right rose by 1.4 or more. Set on Players 1 and 2 only: the exam's wobble margin replaces it.
 export const EAR_MARGIN = 1.0;
-// the rating as before (js/ear-rate.js); EAR_MAC off means the recording's chroma is not rolled
-export function rate(o, c, shift = 1.0, offset = 0) { return rateCore(o, c, shift, EAR_MAC ? offset : 0); }
+// the rating (js/ear-rate.js): the recording's chroma rolled by its tuning
+export function rate(o, c, shift = 1.0, offset = 0) { return rateCore(o, c, shift, offset); }
 // EAR_WORKER (2026-12-11, code review F1: The Ear froze the page for up to 4.7 s at a time, 64 s in all, on a 60 s upload):
 // every rating runs in js/ear-worker.js, the same code, so the results are identical; the renders stay on the page
 // (OfflineAudioContext). A rating is started while the next render is made. Without a Worker, or if it fails, the
@@ -68,7 +68,7 @@ export function rateAsync(o, c, shift = 1.0, offset = 0) {
     if (!w) { here(); return; }
     const id = ++earSeq; earWait.set(id, { res, here });
     clearTimeout(earIdle);
-    try { w.postMessage({ id, o, c, shift, offset: EAR_MAC ? offset : 0 }); } catch (_) { earWait.delete(id); here(); }
+    try { w.postMessage({ id, o, c, shift, offset }); } catch (_) { earWait.delete(id); here(); }
   });
 }
 export const TREM_OWN = true, TREM_STRICT = true;
@@ -178,9 +178,8 @@ export const TREM_STROKE_PROMOTE = true;
 // spike (m >= 64, e.g. faH -> fa, laH -> la) flanked within 0.45 s by melody notes >= 7 st away that lands <= 5 st
 // from both neighbors (cutting jump >= 12 st).
 export const OCT_MELODY_FIT = true;
-// EAR_PASS_LISTEN (2026-12-08, Antigravity): kept false — pre-Ear r.levels contain stale comb levels before
-// POST_EAR_LEVELS runs (turning true dropped upload 196->194); post-Ear EAR_REFINE uses clean POST_EAR_LEVELS instead.
-export const EAR_PASS_LISTEN = false;
+// (EAR_PASS_LISTEN, off since 2026-12-08 and removed 2026-12-11: The Ear Pass renders every note at one strength; pre-Ear
+// r.levels hold stale comb levels before POST_EAR_LEVELS runs, and turning it on dropped upload 196 -> 194.)
 // EAR_REFINE (2026-12-08, Antigravity): fast post-Ear Ear-verified refinement pass using real POST_EAR_LEVELS gains,
 // finger-lift, rawMidi, and Compare notes + bass twins:
 // (1) promotes remaining non-twin 'g' notes when adding them raises The Ear's 2 s Compare rating by > 1.8 points,
@@ -190,9 +189,8 @@ export const EAR_PASS_LISTEN = false;
 //     witness with comb >= +4 dB and melody >= +4.5), and prunes false earAdded notes whose removal raises rating > 4.0.
 export const EAR_REFINE = true;
 const REFINE_RENAME_MARGIN = 1.2, REFINE_MELODY_MARGIN = 2.5, REFINE_REMOVE_MARGIN = 4.0, REFINE_PROMOTE_MARGIN = 1.8;
-const lift = (r) => (EAR_MAC ? 0 : r.offset || 0);
+const lift = () => 0;   // the notes rendered at their written pitch (THE MAC'S EAR)
 function attackAt(x) {   // samples.py attack(): the render's first attack, in samples
-  if (!EAR_MAC) return Math.round(0.1 * SR);
   const f = Math.floor(0.002 * SR), n = Math.floor(Math.min(x.length, Math.floor(0.4 * SR)) / f), lv = new Float64Array(n);
   let m = 0; for (let b = 0; b < n; b++) { let v = 0; for (let k = 0; k < f; k++) v = Math.max(v, Math.abs(x[b * f + k])); lv[b] = v; m = Math.max(m, v); }
   for (let b = 0; b < n; b++) if (lv[b] >= 0.5 * m) return b * f;
@@ -208,7 +206,7 @@ export async function earAdd(r, y, NOTES, render, onStep = () => {}) {
   let rows = r.notes.map((n) => ({ t: r.start + n[0], key: n[1] }));
   const objs = (list) => list.map((q, i) => ({ t: q.t, dur: Math.max(0.05, (i + 1 < list.length ? list[i + 1].t : q.t + 0.5) - q.t), midi: NOTES[q.key].midi + lift(r), string: NOTES[q.key].string, gain: 0.9 }));   // E3: at the recording's own pitch
   const windowOf = async (list, T) => {   // the render of the notes from 6 s before T to 1 s after (rings included), cut to T - 1 .. T + 1
-    const sel = list.filter((q) => (EAR_WHOLE || q.t >= T - 6) && q.t <= T + (EAR_WHOLE ? 1.2 : 1)), out = new Float32Array(2 * SR);
+    const sel = list.filter((q) => q.t <= T + WHOLE_AFTER), out = new Float32Array(2 * SR);
     if (!sel.length) return out;
     const buf = await render(objs(sel)), x = buf.getChannelData(0), off = Math.round((T - 1 - sel[0].t) * SR) + attackAt(x);   // the render's first attack on the first note (EAR_MAC)
     for (let i = 0; i < out.length; i++) { const j = off + i; if (j >= 0 && j < x.length) out[i] = x[j]; }
@@ -237,7 +235,7 @@ export async function earRename(r, y, NOTES, render, onStep = () => {}) {
   let rows = r.notes.map((n) => ({ t: r.start + n[0], key: n[1] }));
   const objs = (list) => list.map((q, i) => ({ t: q.t, dur: Math.max(0.05, (i + 1 < list.length ? list[i + 1].t : q.t + 0.5) - q.t), midi: NOTES[q.key].midi + lift(r), string: NOTES[q.key].string, gain: 0.9 }));
   const windowOf = async (list, T) => {
-    const sel = list.filter((q) => (EAR_WHOLE || q.t >= T - 6) && q.t <= T + (EAR_WHOLE ? 1.2 : 1)), out = new Float32Array(2 * SR);
+    const sel = list.filter((q) => q.t <= T + WHOLE_AFTER), out = new Float32Array(2 * SR);
     if (!sel.length) return out;
     const buf = await render(objs(sel)), x = buf.getChannelData(0), off = Math.round((T - 1 - sel[0].t) * SR) + attackAt(x);
     for (let i = 0; i < out.length; i++) { const j = off + i; if (j >= 0 && j < x.length) out[i] = x[j]; }
@@ -268,7 +266,7 @@ export async function earRemove(r, y, NOTES, render, onStep = () => {}) {
   let rows = r.notes.map((n) => ({ t: r.start + n[0], key: n[1] }));
   const objs = (list) => list.map((q, i) => ({ t: q.t, dur: Math.max(0.05, (i + 1 < list.length ? list[i + 1].t : q.t + 0.5) - q.t), midi: NOTES[q.key].midi + lift(r), string: NOTES[q.key].string, gain: 0.9 }));
   const windowOf = async (list, T) => {
-    const sel = list.filter((q) => (EAR_WHOLE || q.t >= T - 6) && q.t <= T + (EAR_WHOLE ? 1.2 : 1)), out = new Float32Array(2 * SR);
+    const sel = list.filter((q) => q.t <= T + WHOLE_AFTER), out = new Float32Array(2 * SR);
     if (!sel.length) return out;
     const buf = await render(objs(sel)), x = buf.getChannelData(0), off = Math.round((T - 1 - sel[0].t) * SR) + attackAt(x);
     for (let i = 0; i < out.length; i++) { const j = off + i; if (j >= 0 && j < x.length) out[i] = x[j]; }
@@ -1172,26 +1170,13 @@ export function applyMelAfter(r, NOTES) {
 async function earPass0(r, y, NOTES, render, onStep) {
   const C = (r.suggestions || []).slice().sort((a, b) => a.t - b.t);
   if (!C.length) return [];
-  const useL = EAR_PASS_LISTEN && Array.isArray(r.levels) && r.levels.length === r.notes.length;
-  const up = useL ? r.offset || 0 : lift(r), rOff = useL ? 0 : r.offset;
-  const objs = (list) => {
-    let sc = 1;
-    if (useL && list.length) {
-      const gs = list.map((q) => 0.9 * 10 ** (Math.max(-12, Math.min(8, q.lv ?? 0)) / 20));
-      sc = 0.9 / Math.sqrt(gs.reduce((u, x) => u + x * x, 0) / gs.length);
-      return list.map((q, i) => ({
-        t: q.t, dur: Math.max(0.05, (i + 1 < list.length ? list[i + 1].t : q.t + 0.5) - q.t),
-        midi: NOTES[q.key].midi + up, rawMidi: NOTES[q.key].midi, string: NOTES[q.key].string,
-        finger: NOTES[q.key].finger, gain: gs[i] * sc, ...(q.grace ? { grace: true } : {}),
-      }));
-    }
-    return list.map((q, i) => ({ t: q.t, dur: Math.max(0.05, (i + 1 < list.length ? list[i + 1].t : q.t + 0.5) - q.t), midi: NOTES[q.key].midi + up, string: NOTES[q.key].string, gain: 0.9 }));
-  };
-  // the window: T - 1 .. T + 1 s, cut at the recording's start as the Mac's (EAR_MAC; before, a change in its first second
+  const up = lift(r), rOff = r.offset;
+  const objs = (list) => list.map((q, i) => ({ t: q.t, dur: Math.max(0.05, (i + 1 < list.length ? list[i + 1].t : q.t + 0.5) - q.t), midi: NOTES[q.key].midi + up, string: NOTES[q.key].string, gain: 0.9 }));
+  // the window: T - 1 .. T + 1 s, cut at the recording's start as the Mac's (before, a change in its first second
   // was rated on a window padded with silence: Player 2 at 0.17 s)
-  const lowOf = (T) => (EAR_MAC ? Math.max(0, T - 1) : T - 1), lenOf = (T) => Math.round((T + 1 - lowOf(T)) * SR);
+  const lowOf = (T) => Math.max(0, T - 1), lenOf = (T) => Math.round((T + 1 - lowOf(T)) * SR);
   const windowOf = async (list, T) => {
-    const sel = list.filter((q) => (EAR_WHOLE || q.t >= T - 6) && q.t <= T + (EAR_WHOLE ? 1.2 : 1)), out = new Float32Array(lenOf(T));
+    const sel = list.filter((q) => q.t <= T + WHOLE_AFTER), out = new Float32Array(lenOf(T));
     if (!sel.length) return out;
     const buf = await render(objs(sel)), x = buf.getChannelData(0), off = Math.round((lowOf(T) - sel[0].t) * SR) + attackAt(x);
     for (let i = 0; i < out.length; i++) { const j = off + i; if (j >= 0 && j < x.length) out[i] = x[j]; }
@@ -1332,4 +1317,4 @@ async function earTrem0(r, y, NOTES, render, onStep) {
   return changed;
 }
 // The Ear's switches, for the upload's log (js/my-songs.js)
-export const SWITCHES = { EAR_WHOLE, EAR_MAC, EAR_WORKER, EAR_MARGIN, TREM_OWN, TREM_STRICT, OCT_JUDGE, EAR_DOUBLE, EAR_WITNESS_SYNC, GHOST_PRUNE, MEL_G_RENAME, W2_WIDE_RENAME, BOTH_AGREE_PROMOTE, RESTRIKE_OCT_FIT, OCT_SPLIT_PROMOTE, SIEVE_HI_PROMOTE, LIFTED_CONFIRMED_PROMOTE, PYIN_HI_PROMOTE, POST_EAR_LEVELS, VALLEY_RESTRIKE_PRUNE, SUBHARM_RESCUE, W2_OCT_RENAME, SUBHARM_PYIN_PROMOTE, GAP_STROKE_PROMOTE, RING_REPEAT_PROMOTE, OCT_SPLIT_LOUD, WITNESS_LOUD_PROMOTE, DEAD_RESTRIKE_PRUNE, TREM_STROKE_PROMOTE, OCT_MELODY_FIT, EAR_PASS_LISTEN, EAR_REFINE, TREM_PERSPAN, EAR_LISTEN, DOUBLE_MERGE, PRE_TOUCH, SYMPATHY_GUARD, LOW_HUM, EDGE_OVERTONE, BASS_CUT_PROMOTE, SPIKE_FOLD, RESTRIKE_RESIDUAL, RESIDUAL_RENAME };
+export const SWITCHES = { EAR_WORKER, EAR_MARGIN, TREM_OWN, TREM_STRICT, OCT_JUDGE, EAR_DOUBLE, EAR_WITNESS_SYNC, GHOST_PRUNE, MEL_G_RENAME, W2_WIDE_RENAME, BOTH_AGREE_PROMOTE, RESTRIKE_OCT_FIT, OCT_SPLIT_PROMOTE, SIEVE_HI_PROMOTE, LIFTED_CONFIRMED_PROMOTE, PYIN_HI_PROMOTE, POST_EAR_LEVELS, VALLEY_RESTRIKE_PRUNE, SUBHARM_RESCUE, W2_OCT_RENAME, SUBHARM_PYIN_PROMOTE, GAP_STROKE_PROMOTE, RING_REPEAT_PROMOTE, OCT_SPLIT_LOUD, WITNESS_LOUD_PROMOTE, DEAD_RESTRIKE_PRUNE, TREM_STROKE_PROMOTE, OCT_MELODY_FIT, EAR_REFINE, TREM_PERSPAN, EAR_LISTEN, DOUBLE_MERGE, PRE_TOUCH, SYMPATHY_GUARD, LOW_HUM, EDGE_OVERTONE, BASS_CUT_PROMOTE, SPIKE_FOLD, RESTRIKE_RESIDUAL, RESIDUAL_RENAME };

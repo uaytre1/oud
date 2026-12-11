@@ -19,7 +19,7 @@ const server = http.createServer((req, res) => {
   const check = (name, ok, info = '') => { console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${info ? ': ' + info : ''}`); if (!ok) fails.push(name); };
   const browser = await pw.chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
   const ctx = await browser.newContext();
-  await ctx.route('**/js/plucks-base.js', (r) => r.fulfill({ contentType: 'text/javascript', body: oldPlucks }));
+  await ctx.route('**/js/plucks-base.js*', (r) => r.fulfill({ contentType: 'text/javascript', body: oldPlucks }));
   const run = async (mod, cpu, reps, speed, wait) => {
     const page = await ctx.newPage(), cdp = await ctx.newCDPSession(page);
     await page.goto(url + 'version.json');
@@ -71,6 +71,22 @@ const server = http.createServer((req, res) => {
     `${A.length} vs ${B.length} events, ${a.notes} notes` + (firstDiff >= 0 ? `; first difference: ${A[firstDiff]} | ${B[firstDiff]}` : ''));
   check('every voice after the first second made at least 1 s before it sounds', b.minLead >= 1, `now: ${b.minLead.toFixed(2)} s (before: ${a.minLead.toFixed(2)} s)`);
   check('the call builds only the first seconds', b.madeAtOnce < a.madeAtOnce / 2, `voices made at the call: ${a.madeAtOnce} -> ${b.madeAtOnce}`);
+  // the offline render (tests, renders, The Ear's renders use it): as close to before as the old code is to itself
+  // (two renders of the same notes differ a little between pages: measured, the old code against itself)
+  { const page = await ctx.newPage(); await page.goto(url + 'version.json');
+    const r = await page.evaluate(async () => {
+      const O = await import('/js/plucks-base.js'), N = await import('/js/plucks.js'), O2 = await import('/js/plucks-base.js?again'), { buildPass, SONGS } = await import('/js/library.js');
+      const out = [];
+      for (const id of ['hob-eih', 'hob-min-tihib', 'ahib-al-lail']) {
+        const notes = buildPass(SONGS.find((s) => s.id === id).versions[0].passes[0]).notes.slice(0, 60);
+        const ra = (await O.renderPlucks(notes, 1, { sr: 22050 })).getChannelData(0), rn = (await N.renderPlucks(notes, 1, { sr: 22050 })).getChannelData(0), r2 = (await O2.renderPlucks(notes, 1, { sr: 22050 })).getChannelData(0);
+        const d = (x, y) => { let m = 0, e = 0, p = 0; for (let i = 0; i < x.length; i++) { const q = x[i] - y[i]; m = Math.max(m, Math.abs(q)); e += q * q; p += x[i] * x[i]; } return { maxAbs: +m.toExponential(2), snrDb: e ? +(10 * Math.log10(p / e)).toFixed(1) : Infinity }; };
+        out.push({ id, len: [ra.length, rn.length], oldVsOld: d(ra, r2), oldVsNow: d(ra, rn) });
+      }
+      return out;
+    }); await page.close();
+    for (const x of r) check(`offline render ${x.id}: as close to before as before is to itself`, x.len[0] === x.len[1] && (x.oldVsNow.snrDb >= Math.min(x.oldVsOld.snrDb, 60)), JSON.stringify(x));
+  }
   // the cost of the call: 5 passes at speed 1, at 1x and 4x CPU slowdown (no waiting: stopped right after)
   for (const cpu of [1, 4]) {
     const x = await run('/js/plucks-base.js', cpu, 25, 1, 50), y = await run('/js/plucks.js', cpu, 25, 1, 50);
