@@ -27,8 +27,6 @@ const ASSETS = [
   "js/lesson-plan.js",
   "js/library.js",
   "js/media.js",
-  "js/mic.js",
-  "js/mic-capture-worklet.js",
   "js/my-songs.js",
   "js/notes.js",
   "js/note-cues.js",

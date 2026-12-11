@@ -10,7 +10,6 @@
 import { nameOf, NOTES, TUNING_PRESETS_6, STRING5_OPTIONS, STRING6_OPTIONS } from './notes.js';
 import { analyzeFrame, frameSize, hzToMidi, latinName, IN_TUNE, StringTracker } from './tuner.js';
 import { loadPlucks, playPlucks, plucksReady } from './plucks.js';
-import { openMic, captureNode } from './mic.js';   // MIC_SHARED: the shared mic; the capture is an AudioWorklet (no ScriptProcessorNode)
 
 const OUT_SR = 32000;          // 32 kHz mono 16-bit PCM WAV (clean, compact, matches oud-sound.md)
 const PREROLL_S = 0.12;        // keep 120 ms before onset so pick attack is never clipped
@@ -325,7 +324,7 @@ export function createOudRecorder({ $, el, audioCtx, playNote, strings, courses,
 
   // Audio graph state
   let running = false, pendingMic = null;
-  let stream = null, mic = null, src = null, lp1 = null, lp2 = null, ana = null, proc = null, sink = null;
+  let stream = null, src = null, lp1 = null, lp2 = null, ana = null, proc = null, sink = null;
   let raf = 0, buf = null, sr = 48000;
   let tracker = null;
 
@@ -352,14 +351,13 @@ export function createOudRecorder({ $, el, audioCtx, playNote, strings, courses,
     running = false;
     cancelAnimationFrame(raf);
     cap = null;
-    if (proc) { proc.port.onmessage = null; try { proc.port.close(); } catch (_) {} try { proc.disconnect(); } catch (_) {} proc = null; }
+    if (proc) { proc.onaudioprocess = null; try { proc.disconnect(); } catch (_) {} proc = null; }
     if (sink) { try { sink.disconnect(); } catch (_) {} sink = null; }
     if (ana) { try { ana.disconnect(); } catch (_) {} ana = null; }
     if (lp2) { try { lp2.disconnect(); } catch (_) {} lp2 = null; }
     if (lp1) { try { lp1.disconnect(); } catch (_) {} lp1 = null; }
-    src = null;
-    if (mic) { mic.close(); mic = null; }   // MIC_SHARED: our links off the shared source; the stream stops with the last user
-    stream = null;
+    if (src) { try { src.disconnect(); } catch (_) {} src = null; }
+    if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; }
     updateMicButtons();
   }
 
@@ -372,14 +370,16 @@ export function createOudRecorder({ $, el, audioCtx, playNote, strings, courses,
       const ctx = audioCtx();
       if (ctx.state === 'suspended') await ctx.resume();
       if (pendingMic !== request) return;
-      const granted = await openMic(ctx);   // MIC_SHARED (js/mic.js): the same constraints as before
+      const granted = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 },
+      });
       if (pendingMic !== request) {
-        granted.close();
+        granted.getTracks().forEach(track => track.stop());
         return;
       }
-      mic = granted; stream = granted.stream;
+      stream = granted;
       sr = ctx.sampleRate;
-      src = granted.source;
+      src = ctx.createMediaStreamSource(stream);
       lp1 = ctx.createBiquadFilter(); lp1.type = 'lowpass'; lp1.frequency.value = 2000; lp1.Q.value = 0.707;
       lp2 = ctx.createBiquadFilter(); lp2.type = 'lowpass'; lp2.frequency.value = 2000; lp2.Q.value = 0.707;
       ana = ctx.createAnalyser();
@@ -387,14 +387,16 @@ export function createOudRecorder({ $, el, audioCtx, playNote, strings, courses,
       let n = 1024; while (n < need) n <<= 1;
       ana.fftSize = n;
       buf = new Float32Array(n);
-      mic.connect(lp1); lp1.connect(lp2); lp2.connect(ana);
+      src.connect(lp1); lp1.connect(lp2); lp2.connect(ana);
 
       // Raw mono capture into rolling pre-roll buffer + active capture chunks
       const ringLen = Math.ceil(sr * PREROLL_S);
       ring = new Float32Array(ringLen);
       ringPos = 0;
-      // the same 2048-sample blocks the ScriptProcessorNode(2048, 1, 1) gave, from an AudioWorklet (js/mic-capture-worklet.js)
-      const node = await captureNode(ctx, 2048, (ch) => {
+      proc = ctx.createScriptProcessor(2048, 1, 1);
+      sink = ctx.createGain(); sink.gain.value = 0;
+      proc.onaudioprocess = (ev) => {
+        const ch = ev.inputBuffer.getChannelData(0);
         if (cap && cap.recording) {
           const copy = new Float32Array(ch.length);
           copy.set(ch);
@@ -406,11 +408,8 @@ export function createOudRecorder({ $, el, audioCtx, playNote, strings, courses,
           ring[ringPos] = ch[i];
           ringPos = (ringPos + 1) % ring.length;
         }
-      });
-      if (pendingMic !== request) { node.port.onmessage = null; return; }   // stopped while the worklet loaded (stopMic closed the mic)
-      proc = node;
-      sink = ctx.createGain(); sink.gain.value = 0;
-      mic.connect(proc); proc.connect(sink); sink.connect(ctx.destination);
+      };
+      src.connect(proc); proc.connect(sink); sink.connect(ctx.destination);
 
       tracker = new StringTracker(curStrings());
       floorDb = -75;

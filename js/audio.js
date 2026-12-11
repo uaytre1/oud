@@ -10,8 +10,6 @@ const hzToMidi = (f) => 69 + 12 * Math.log2(f / REF);
 const midiToHz = (m) => REF * Math.pow(2, (m - 69) / 12);
 export { hzToMidi, midiToHz };
 
-import { openMic } from './mic.js';   // MIC_SHARED: one mic stream and source for the lesson, the tuner and Record my oud
-
 let ctx = null;
 export function audioCtx() {
   if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
@@ -98,15 +96,16 @@ export class Listener {
         throw new Error('Microphone audio processing is unavailable. Open the https:// site in an updated Safari or Chrome.');
       await ac.audioWorklet.addModule(new URL('./detector-worklet.js', import.meta.url));
       if (generation !== (this.generation || 0)) return false;
-      const mic = await openMic(ac);   // MIC_SHARED (js/mic.js): the same constraints as before
-      if (generation !== (this.generation || 0)) { mic.close(); return false; }
-      const stream = mic.stream;
-      this.mic = mic; this.stream = stream;
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 },
+      });
+      if (generation !== (this.generation || 0)) { stream.getTracks().forEach((t) => t.stop()); return false; }
+      this.stream = stream;
       try {
-        this.src = mic.source;
+        this.src = ac.createMediaStreamSource(stream);
         this.node = new AudioWorkletNode(ac, 'oud-detector');
         this.sink = ac.createGain(); this.sink.gain.value = 0;   // keep the graph pulling, silently
-        mic.connect(this.node); this.node.connect(this.sink); this.sink.connect(ac.destination);
+        this.src.connect(this.node); this.node.connect(this.sink); this.sink.connect(ac.destination);
         // every session starts clean: nothing "still ringing" from the last one
         this.frames = []; this.pending = null; this.lastNote = null; this.lastPickT = null;
         this.legRun = 0; this.legSum = 0; this.log = { onsets: [], frames: [] };
@@ -155,10 +154,10 @@ export class Listener {
     this.generation = (this.generation || 0) + 1;
     this.clearInterruptionWatch?.(); this.clearInterruptionWatch = null;
     this.starting = null; this.running = false;
-    if (this.mic) this.mic.close();   // MIC_SHARED: the stream stops when no other screen still listens
+    if (this.stream) this.stream.getTracks().forEach((t) => t.stop());
     if (this.node) { this.node.onprocessorerror = null; this.node.port.onmessage = null; this.node.port.close(); }
-    for (const node of [this.node, this.sink]) if (node) node.disconnect();   // the shared source: only our link (mic.close)
-    this.mic = null; this.stream = null; this.node = null; this.src = null; this.sink = null;
+    for (const node of [this.src, this.node, this.sink]) if (node) node.disconnect();
+    this.stream = null; this.node = null; this.src = null; this.sink = null;
     this.pending = null; this.lastNote = null; this.lastPickT = null; this.frames = [];
     this.legRun = 0; this.legSum = 0;
   }
