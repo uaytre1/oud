@@ -347,7 +347,40 @@ function route() {
   }
   autoGuided = false;
 }
-window.addEventListener('hashchange', route);
+// MOTION_VT (motion builder, 2026-12-12, motion.md F5 / fix 7: every screen change was a hard cut): a screen change moves
+// with its direction (a push slides in from the right, Back from the left, a tab cross-fades; style.css "MOTION") through
+// the View Transitions API (Safari 18+, Chrome 111+). Only when nothing plays or listens (a take, its count-in, Listen, the
+// mic carried between takes, the tuner, a song or recording playing, an upload reading), never for a guided step that
+// starts a take by itself, never with Reduce Motion; otherwise route() runs at once, exactly as before.
+const MOTION_VT = true;
+function soundBusy() {
+  try {
+    if (practice.active || practice.starting || practice.finishing || listener.running || player.playing) return true;
+    if (real.el && !real.el.paused) return true;
+    if (tunerImpl && tunerImpl.active) return true;
+    const sv = $('#svAudio'); if (sv && !sv.paused) return true;
+    return !!upload.busy();
+  } catch (_) { return true; }
+}
+function navKind() {
+  if (!lastRoute) return null;
+  const here = navHash(), nav = navOf();
+  if (TAB_ROOTS.includes(here) && TAB_ROOTS.includes(lastRoute.h)) return 'tab';
+  if (!nav || nav.stack.length === lastRoute.stack.length) return 'tab';
+  return nav.stack.length < lastRoute.stack.length ? 'back' : 'push';
+}
+function onHashChange() {
+  const calm = (() => { try { return !matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } })();
+  const kind = MOTION_VT && typeof document.startViewTransition === 'function' && document.visibilityState === 'visible' && calm && !autoGuided && !soundBusy() ? navKind() : null;
+  if (!kind) { route(); return; }
+  const root = document.documentElement, mine = (onHashChange.n = (onHashChange.n || 0) + 1);
+  root.dataset.nav = kind;
+  let vt;
+  try { vt = document.startViewTransition(() => route()); } catch (_) { delete root.dataset.nav; route(); return; }
+  vt.finished.catch(() => {}).then(() => { if (onHashChange.n === mine) delete root.dataset.nav; });
+  vt.ready.catch(() => {});
+}
+window.addEventListener('hashchange', onHashChange);
 // switching apps or locking the phone cancels a take instead of leaving the mic running (from Codex's review)
 let interruptedLesson = false;
 document.addEventListener('visibilitychange', () => {
