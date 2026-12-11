@@ -23,9 +23,10 @@ const RUN = new RegExp(`${WORD}(?:${GAP}${WORD})*`, 'gu');
 const WORD_G = new RegExp(WORD, 'gu');
 const IS_NOTE = new RegExp(`^\\u2066?${NAME}(½?[♭♯♮#])?\\u2069?$`, 'u');
 const HAS_AR = new RegExp(`[${LET}]`, 'u');
-const ISO = /[⁦-⁩]/g;
+const ISO = /[\u2066-\u2069]/g;
+const PLAIN_ISO = new RegExp(`^\\u2066${NAME}\\u2069$`, 'u');
 
-/** true for a note name with or without its sign (دو, سي♭, مي½♭, ⁦فا♯⁩) */
+/** true for a note name with or without its sign (دو, سي♭, مي½♭, \u2066فا♯\u2069) */
 export const isNoteName = (w) => IS_NOTE.test(w);
 const clean = (w) => w.replace(ISO, '').replace(/#/g, '♯');
 
@@ -50,7 +51,9 @@ function runsOf(t) {
     if (open > close && t[end] === ')') end += 1;
     if (close > open && i > 0 && t[i - 1] === '(') i -= 1;
     const parts = partsOf(t.slice(i, end)), words = parts.filter((p) => p.word);
-    out.push({ i, end, parts, single: words.length === 1 && words[0].note && parts.length === 1 });
+    // a PLAIN name the app isolated itself (isoWord: "6 then 5" in Settings) asks for left-to-right order: kept
+    const ltr = words.length > 1 && words.some((p) => PLAIN_ISO.test(p.t));
+    out.push({ i, end, parts, ltr, single: words.length === 1 && words[0].note && parts.length === 1 });
   }
   return out;
 }
@@ -62,9 +65,10 @@ export function arNotes(text, { ltr = false } = {}) {
   let out = '', last = 0;
   for (const r of runsOf(text)) {
     out += text.slice(last, r.i);
-    const one = (p) => (p.note ? '⁦' + clean(p.t) + '⁩' : p.word && ltr ? '⁧' + p.t.replace(ISO, '') + '⁩' : p.t.replace(ISO, ''));
+    const L = ltr || r.ltr;
+    const one = (p) => (p.note ? '\u2066' + clean(p.t) + '\u2069' : p.word && L ? '\u2067' + p.t.replace(ISO, '') + '\u2069' : p.t.replace(ISO, ''));
     const body = r.parts.map(one).join('');
-    out += r.single || ltr ? body : '⁧' + body + '⁩';
+    out += r.single || L ? body : '\u2067' + body + '\u2069';
     last = r.end;
   }
   return out + text.slice(last);
@@ -105,7 +109,8 @@ function ltrHere(p) {
 }
 function mk(tag, cls, dir) { const e = document.createElement(tag); e.className = cls; e.dir = dir; return e; }
 function noteEl(t) {
-  const b = mk('bdi', 'n', 'ltr'); const s = clean(t); let last = 0;
+  // the app's own isolate marks stay in the text (code reads textContent back: Settings copies "6 then 5" from one line to another)
+  const b = mk('bdi', 'n', 'ltr'); const s = t.replace(/#/g, '♯'); let last = 0;
   s.replace(/[♭♯♮]/g, (m, i) => {
     if (i > last) b.append(s.slice(last, i));
     const sp = document.createElement('span'); sp.className = 'nsign'; sp.textContent = m; b.append(sp);
@@ -125,10 +130,11 @@ function fixText(node) {
   const ltr = !inRun && ltrHere(p), frag = document.createDocumentFragment(); let last = 0;
   for (const r of runs) {
     if (r.i > last) frag.append(t.slice(last, r.i));
-    const into = r.single || ltr || inRun ? frag : frag.appendChild(mk('bdi', 'nr', 'rtl'));
+    const L = ltr || (r.ltr && !inRun);
+    const into = r.single || L || inRun ? frag : frag.appendChild(mk('bdi', 'nr', 'rtl'));
     for (const q of r.parts) {
       if (q.note) into.append(noteEl(q.t));
-      else if (q.word && ltr) { const w = mk('bdi', 'nr', 'rtl'); w.textContent = q.t.replace(ISO, ''); into.append(w); }
+      else if (q.word && L) { const w = mk('bdi', 'nr', 'rtl'); w.textContent = q.t.replace(ISO, ''); into.append(w); }
       else into.append(q.word ? q.t.replace(ISO, '') : q.t);
     }
     last = r.end;
@@ -146,9 +152,9 @@ const ALL_AR = new RegExp(`^\\s*${WORD}(?:${GAP}${WORD})*\\s*$`, 'u');
 const ONLY_GAP = new RegExp(`^(?:${GAP})?$`, 'u');
 const COUNT = /^\s*[×x]\d+(?: tremolo)?\s*$/;
 const kindOf = (k) => {
-  if (k.nodeType === 3) return ONLY_GAP.test(k.nodeValue.replace(ISO, '')) ? 'G' : 'X';
+  if (k.nodeType === 3) return !k.nodeValue.includes('\n') && ONLY_GAP.test(k.nodeValue.replace(ISO, '')) ? 'G' : 'X';
   if (k.nodeType !== 1 || !INLINE.test(k.tagName)) return 'X';
-  if (k.matches('bdi.n, bdi.nr')) return 'A';
+  if (k.matches('bdi.n, bdi.nr')) return PLAIN_ISO.test(k.textContent) ? 'X' : 'A';   // isoWord: the app wants it left to right
   if (k.getAttribute('dir') === 'ltr') return 'X';
   const t = k.textContent.replace(ISO, '');
   return ALL_AR.test(t) ? 'A' : COUNT.test(t) ? 'G' : 'X';
@@ -172,7 +178,12 @@ export function fixList(e) {
     if (kinds[i] !== 'A') continue;
     let j = i, last = i, n = 1;
     while (j + 1 < kids.length && (kinds[j + 1] === 'G' || kinds[j + 1] === 'A')) { j++; if (kinds[j] === 'A') { last = j; n++; } }
-    if (n >= 2 && !(i === 0 && last === kids.length - 1 && e.matches('bdi'))) {
+    // only pieces written as one line of text, with a space or " · " between each two: never two boxes side by side
+    // (a chip's name and its tag) or markup laid out over several source lines (no getComputedStyle: it forced a 70 ms
+    // style pass in the lesson)
+    let flows = true;
+    for (let q = i + 1; q <= last && flows; q++) if (kinds[q] === 'A' && kinds[q - 1] !== 'G') flows = false;
+    if (n >= 2 && flows && !(i === 0 && last === kids.length - 1 && e.matches('bdi'))) {
       const wrap = mk('bdi', 'nr', 'rtl'); kids[i].before(wrap);
       for (let q = i; q <= last; q++) wrap.append(kids[q]);
     }

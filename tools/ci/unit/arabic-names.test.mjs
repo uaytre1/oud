@@ -1,9 +1,9 @@
 // js/note-name.js + js/notes.js: one sign set, one way to draw a name (words critique W1 W2 W3 W10).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { NOTES, nameOf, STRINGS, STRING5_OPTIONS, STRING6_OPTIONS, TUNING_PRESETS_6, arNotes, noteHTML, notesHTML, octaveOf, isNoteName } from '../../../js/notes.js';
+import { NOTES, nameOf, STRINGS, STRING5_OPTIONS, STRING6_OPTIONS, TUNING_PRESETS_6, arNotes, noteHTML, notesHTML, octaveOf, isNoteName, maqamLabel } from '../../../js/notes.js';
 
-const strip = (s) => s.replace(/[⁦-⁩]/g, '');
+const strip = (s) => s.replace(/[\u2066-\u2069]/g, '');
 const allNames = () => [
   ...Object.values(NOTES).map((n) => n.ar), ...STRINGS.map((s) => s.ar), ...STRING5_OPTIONS.map((s) => s.ar),
   ...STRING6_OPTIONS.map((s) => s.ar), ...TUNING_PRESETS_6.map((p) => p.ar),
@@ -32,8 +32,8 @@ test('the English names of nameOf are unchanged (the analysis and record-oud rea
   assert.equal(nameOf(60.5).en, 'Do quarter-sharp'); assert.equal(nameOf(61.5).en, 'Re half-flat'); assert.equal(nameOf(54).en, 'Fa♯');
 });
 test('arNotes: a list is one right-to-left isolate, each name a left-to-right isolate; numbers stay outside', () => {
-  const RLI = '⁧', LRI = '⁦', PDI = '⁩';
-  assert.equal(arNotes('Practice ⁦سي♭⁩ دو لا first'), `Practice ${RLI}${LRI}سي♭${PDI} ${LRI}دو${PDI} ${LRI}لا${PDI}${PDI} first`);
+  const RLI = '\u2067', LRI = '\u2066', PDI = '\u2069';
+  assert.equal(arNotes('Practice \u2066سي♭\u2069 دو لا first'), `Practice ${RLI}${LRI}سي♭${PDI} ${LRI}دو${PDI} ${LRI}لا${PDI}${PDI} first`);
   assert.equal(arNotes('play مي½♭ now'), `play ${LRI}مي½♭${PDI} now`);
   assert.equal(arNotes('string 5 = صول · 6 = فا'), `string 5 = ${LRI}صول${PDI} · 6 = ${LRI}فا${PDI}`);
   assert.equal(arNotes('(ري مي♭ فا# صول: wide'), `(${RLI}${LRI}ري${PDI} ${LRI}مي♭${PDI} ${LRI}فا♯${PDI} ${LRI}صول${PDI}${PDI}: wide`);
@@ -47,5 +47,14 @@ test('noteHTML / notesHTML: the sign in a small span, inside the name; octave ta
   assert.match(noteHTML(NOTES.faL, { oct: true }), /<small class="oct">قرار<\/small>/);
   assert.equal(noteHTML(NOTES.fa, { oct: true }), '<bdi class="n" dir="ltr">فا</bdi>');
   assert.match(notesHTML([NOTES.si, NOTES.do, NOTES.la]), /^<bdi class="nr" dir="rtl">.*سي.* · .*دو.* · .*لا.*<\/bdi>$/);
-  assert.ok(isNoteName('سي♭') && isNoteName('⁦مي½♭⁩') && !isNoteName('بياتي'));
+  assert.ok(isNoteName('سي♭') && isNoteName('\u2066مي½♭\u2069') && !isNoteName('بياتي'));
+});
+test('maqamLabel: the home note in Arabic, the data unchanged', () => {
+  assert.equal(maqamLabel('Bayati on Re'), 'Bayati on ري');
+  assert.equal(maqamLabel('Nahawand on Sol'), 'Nahawand on صول');
+  assert.equal(maqamLabel('Ajam and Rast on Do'), 'Ajam and Rast on دو');
+  assert.equal(maqamLabel('Bayati on Si♭ or Kurd on Re'), 'Bayati on سي♭ or Kurd on ري');
+  assert.equal(maqamLabel('Saba on Sol♯'.replace('♯', '')), 'Saba on صول');
+  assert.equal(maqamLabel('8 maqamat'), '8 maqamat');
+  assert.equal(maqamLabel('Sold on Lake'), 'Sold on Lake');
 });

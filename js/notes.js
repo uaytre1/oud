@@ -85,6 +85,11 @@ for (const n of Object.values(NOTES)) n.ar = isoName(n.ar);
 // NOTE_NAME (2026-12-12): the one note-name component lives in js/note-name.js; code that builds markup draws a name with
 // noteHTML(NOTES.si) / a list with notesHTML([...]) (octave tag قرار / جواب with { oct: true }), plain text with arNotes().
 export { noteHTML, notesHTML, arNotes, octaveOf, isNoteName } from './note-name.js';
+// MAQAM_TONIC_AR (2026-12-12, words critique W5: "Bayati on Re" beside "On ري"): a maqam label as shown, its home note in
+// Arabic ("Bayati on Re" -> "Bayati on ري"). The data keeps the Latin name: app.js / coach.js read the tonic from it.
+// Uploads (js/my-songs.js TONIC) write "Mi" for the key mi, which is the half-flat مي½♭, and "Si" for siN, the natural.
+const TONIC_AR = { 'Do♯': 'دو♯', Do: 'دو', Re: 'ري', 'Mi♭': 'مي♭', Mi: 'مي½♭', 'Fa♯': 'فا♯', Fa: 'فا', Sol: 'صول', 'La♭': 'لا♭', La: 'لا', 'Si♭': 'سي♭', Si: 'سي♮' };
+export const maqamLabel = (s) => String(s || '').replace(/\bon (Do♯|Do|Re|Mi♭|Mi|Fa♯|Fa|Sol|La♭|La|Si♭|Si)(?![A-Za-z])/g, (m, n) => 'on ' + TONIC_AR[n]);
 
 
 // Six strings, numbered from the thinnest (string 1, nearest the floor).

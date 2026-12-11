@@ -13,15 +13,16 @@ const sizes = (process.argv[4] || '390x844').split(',').map((s) => s.split('x').
 const LIST = 'لا دو سي';
 const CASES = [
   // [name, how, content, expected visual order left to right (letters only)]
-  ['hard notes (song page, textContent)', 'text', 'Practice ⁦سي♭⁩ دو لا first ›', LIST],
-  ['tricky (result, textContent)', 'text', 'Tricky: ⁦سي♭⁩ · دو · لا', LIST],
+  ['hard notes (song page, textContent)', 'text', 'Practice \u2066سي♭\u2069 دو لا first ›', LIST],
+  ['tricky (result, textContent)', 'text', 'Tricky: \u2066سي♭\u2069 · دو · لا', LIST],
   ['Bayati about (prose)', 'text', 'On ري. Jins Bayati (ري مي½♭ فا صول) + Nahawand on صول.', 'ري صول فا مي ري صول'],
   ['Hijaz about (prose, #)', 'text', 'On ري. Jins Hijaz (ري مي♭ فا# صول: the wide step from مي♭ to فا#) + Nahawand on صول.', 'ري صول فا مي ري مي فا صول'],
-  ['wrong note (lesson line)', 'text', '✗ Heard ⁦مي♭⁩ · play ⁦مي½♭⁩', 'مي مي'],
+  ['wrong note (lesson line)', 'text', '✗ Heard \u2066مي♭\u2069 · play \u2066مي½♭\u2069', 'مي مي'],
   ['say() through arSpan', 'html', 'Practice <bdi class="ar">سي</bdi>♭ <bdi class="ar">دو</bdi> <bdi class="ar">لا</bdi> first', LIST],
-  ['preview with <mark>', 'html', '<mark class="hardn">⁦سي♭⁩</mark> دو لا', LIST],
-  ['tuner profile (numbers)', 'text', '6-string oud · string 5 = ⁦صول⁩ · 6 = ⁦فا⁩ · Settings ›', 'صول فا'],
-  ['dir=ltr label (6 then 5)', 'ltr', '⁦فا⁩ · ⁦صول⁩', 'فا صول'],
+  ['preview with <mark>', 'html', '<mark class="hardn">\u2066سي♭\u2069</mark> دو لا', LIST],
+  ['tuner profile (numbers)', 'text', '6-string oud · string 5 = \u2066صول\u2069 · 6 = \u2066فا\u2069 · Settings ›', 'صول فا'],
+  ['Your oud line (isoWord: 6 then 5)', 'text', '6 strings \u00b7 low \u2066\u0641\u0627\u2069 \u00b7 \u2066\u0635\u0648\u0644\u2069', 'فا صول'],
+  ['dir=ltr label (6 then 5)', 'ltr', '\u2066فا\u2069 · \u2066صول\u2069', 'فا صول'],
   ['Arabic phrase in English', 'text', 'Play مي نصف بيمول (السيكاه) now', 'السيكاه بيمول نصف مي'],
   ['how-to title (arSpan)', 'html', '<bdi class="ar">الصد</bdi> <bdi class="ar">والرد</bdi>', 'والرد الصد'],
   ['song title in English', 'text', 'For your song · حب إيه', 'إيه حب'],
