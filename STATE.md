@@ -4,11 +4,11 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex (the top of this file). The summary comes first; every build's earlier state is kept below it. The full history is in `docs/memory/logs/latest.md`.
 
-## Build 2026-12-11.69 (Claude, live)
+## Build 2026-12-11.70 (Claude, live)
 Nothing since 2026-11-22 has been tried on the owner's iPhone except his takes. Each build's details: the log.
 
 ## What is live, by area
-- **Lessons (Slowly / In time):** Loop restarts give 1 s for the notes to reach the line (.69); joins are chips between the lines (.69); short advice (6 words), amber near misses, one red ✗ per note, stuck note plays itself,
+- **Lessons (Slowly / In time):** hands-free from Practice line (.70); In time shows each repeated pick as its own chip (.70); playback loops wait 1 s (.70); Loop restarts give 1 s for the notes to reach the line (.69); joins are chips between the lines (.69); short advice (6 words), amber near misses, one red ✗ per note, stuck note plays itself,
   "Tune string N" when an open string sits off, "Check X in the tuner" when a finger sits off, Mi♭/Mi♮ for half-flat
   مي named; Loop goes faster after a clean take; Abu Rami's three checks after a take.
 - **Tuner:** green within 3 cents on the settled reading; each course string by string; octave check; A = 415-440;

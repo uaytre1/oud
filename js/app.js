@@ -105,9 +105,18 @@ function setPass(id = store.get('pass.' + song.id)) {
   pass = dropRemoved(song.id, version.id, raw.id, practisePass(song, raw)); store.set('pass.' + song.id, pass.id);   // his own edits, lines kept (NOTE_FIX)
   setScale(pass.notes);
 }
+const OLD_UPLOADS_GONE = true;
 // one-time: phones that had Player 4 chosen move to the new Main version of حب إيه (2026-11-25)
 if (!store.get('mig.main')) { if (store.get('ver.hob-eih') === 'player-4') { try { localStorage.removeItem('oudcoach.ver.hob-eih'); } catch (_) {} } store.set('mig.main', 1); }
 // My songs (made on this phone from a recording, js/my-songs.js) are listed before the first screen
+// OLD_UPLOADS_GONE (2026-12-11, the owner: "remove the old songs, they were created with the old app and they're not good
+// anymore ... right now"): once, every upload made before this build goes, with its recording
+if (OLD_UPLOADS_GONE && !store.get('oldUploadsGone')) {
+  const recs = await mySongs.all(); let n = 0;
+  for (const r of recs) { if (!r || !r.id) continue; await mySongs.remove(r.id); try { await mediaStore.remove(`${r.id}:upload`); } catch (_) {} n++; }
+  store.set('oldUploadsGone', { n, at: Date.now() });
+  if (n) setTimeout(() => toast(`Removed ${n} old song${n === 1 ? '' : 's'} made with the old app. Make them again from their recordings for the new notes.`, 6000), 1500);
+}
 for (const r of await shortNames(await mySongs.all())) { try { addSong(r.song); } catch (_) {} }
 { const t = store.get('testSong'); if (t && t.versions) addSong(t); }   // tests only: tools/run_test.js MYSONG=<song.json>
 setSong(SONGS.find((s) => s.id === store.get('song')) || SONGS[0]);
@@ -1035,7 +1044,7 @@ function renderSong() {
   // an upload's part is already "Whole recording" (it read "Whole whole recording" until .32)
   const whole = /^whole /i.test(song.part) ? song.part : 'Whole ' + song.part.toLowerCase();
   start.textContent = joining ? 'Practice the join' : sel === 'all' ? 'Play the ' + whole.toLowerCase() : 'Practice line ' + sel;
-  start.onclick = () => { svSel = null; go(`#/lesson/${sel}`); };
+  start.onclick = () => { svSel = null; if (TRAIN_AUTO && !currentGuideItem() && loopOn()) { lessonListen.handsFree = `${song.id}|${version.id}|${pass.id}|#/lesson/${sel}/listen`; go(`#/lesson/${sel}/listen`); } else go(`#/lesson/${sel}`); };   // TRAIN_AUTO
   // SONG_CLEAN: the card says what comes next and how far he is
   $('#svNext').hidden = Boolean(song.exercise);
   { let d = 0; for (let k = 1; k <= lineCount(); k++) if (prog.done(k)) d++;
@@ -1196,11 +1205,12 @@ async function renderSongPlayer() {
   let seg = whole;
   const show = () => { $('#svPlayT').textContent = seg.t; $('#svPlayS').textContent = seg.s; $('#svPlayTime').textContent = src ? mmss(seg.len / seg.rate) : ''; $('#svPlayBar').style.width = '0%'; };
   show();
-  const stop = () => { au.pause(); box.classList.remove('playing'); $('#svPlay').setAttribute('aria-label', 'Play the song'); };
+  let gapTok = 0;   // LOOP_GAP: a Stop (or anything that stops) cancels the waiting restart
+  const stop = () => { gapTok++; au.pause(); box.classList.remove('playing'); $('#svPlay').setAttribute('aria-label', 'Play the song'); };
   au.ontimeupdate = () => { const t = au.currentTime - seg.from, w0 = au.currentTime - whole.from;
     // a loop shows where it is in the whole part (the Start / End marks sit there); a stretch shows its own progress and time left
     $('#svPlayBar').style.width = `${Math.max(0, Math.min(100, (100 * (seg.loop ? w0 / whole.len : t / seg.len))))}%`; $('#svPlayTime').textContent = seg.loop ? mmss(Math.max(0, w0)) : mmss(Math.max(0, (seg.len - t) / seg.rate));
-    if (t >= seg.len) { if (seg.loop) au.currentTime = seg.from; else { stop(); au.currentTime = seg.from; } } };   // AB_LOOP: a loop starts again
+    if (t >= seg.len) { if (seg.loop) { if (LOOP_GAP) { if (!au.paused) { const s1 = seg, tok = ++gapTok; au.pause(); au.currentTime = seg.from; setTimeout(() => { if (tok === gapTok && seg === s1 && seg.loop && au.paused) au.play().catch(() => {}); }, LOOP_GAP_S * 1000); } } else au.currentTime = seg.from; } else { stop(); au.currentTime = seg.from; } } };   // LOOP_GAP   // AB_LOOP: a loop starts again
   au.onended = stop;
   const play = async (from0) => {
     comparison.pause();
@@ -1575,6 +1585,17 @@ let timeSpeed = 0.6;
 // LOOP_GUIDE (2026-12-11, the owner: "trying again takes 3 seconds, which I think it's annoying. It should be a loop";
 // "it should speed up if you are in time, and then it should auto guide you"): Loop is on by default for every song
 const LOOP_LEAD = true, LOOP_LEAD_S = 1.0, JOIN_CHIPS = true;
+// LOOP_GAP (2026-12-11, the owner: "when it loops, the playback cursor doesn't give room for the player, it starts directly
+// at the note"): Listen's loop and the song player's Start / End loop wait 1 s before they play again
+const LOOP_GAP = true, LOOP_GAP_S = 1.0;
+// SPLIT_REPEATS (the owner: "when there is a couple of the same note it says the note and a number above it, it shouldn't
+// do that in timed, because these notes get grouped together where timing is different and it matters"): In time shows
+// every repeated pick as its own chip; a tremolo run stays one chip
+const SPLIT_REPEATS = true;
+// TRAIN_AUTO (the owner: "most of the players just want to train ... holding an oud and a risha ... it should be auto hands
+// free"): "Practice line" starts hands-free at once (it plays the line, then Slowly, In time, faster, the next line by
+// themselves); a finger hint no longer stops the In time loop
+const TRAIN_AUTO = true;
 const loopOn = () => !currentGuideItem() && store.get('loop.' + song.id, true);
 // Listen has its own loop (owner, 2026-11-28: "real player slow down is nice", loop a phrase): the line plays again and
 // again, at the chosen speed, until Stop. Kept apart from the practice loop so one does not switch the other.
@@ -1822,7 +1843,7 @@ async function lessonListen() {
         say('Now slowly · 2'); setActions([{ label: '■ Stop', primary: true, cls: 'stop', fn: () => { clearInterval(t); say(''); idle(); }, id: 'mainBtn' }]);
         return;
       }
-      if (listenLoopOn() && stillHere()) listen();
+      if (listenLoopOn() && stillHere()) { if (LOOP_GAP) { idle(); setTimeout(() => { if (listenLoopOn() && stillHere() && !lessonListen.stopped) listen(); }, LOOP_GAP_S * 1000); } else listen(); }   // LOOP_GAP
       else idle();
     };
     if (song.mine && !mode && PLUCKS_ON && store.get('myOudPlayback', true) && !plucksReady()) {
@@ -2564,7 +2585,7 @@ const practice = {
 
   // ---- in time: count-in at the song's beat, notes slide to the line, judged live and at the end
   startAlong(loopRestart) {
-    const ac = audioCtx(), speed = timeSpeed, notes = sectionNotes(), groups = groupsOf(notes);
+    const ac = audioCtx(), speed = timeSpeed, notes = sectionNotes(), groups = groupsOf(notes, { splitRepeats: SPLIT_REPEATS });
     lane.build(groups);
     // a loop restart has no count-in (2026-11-29, the owner: "it keeps changing too fast"; kept 2026-12-11: the hit line
     // now pulses on every beat, so the beat is visible between loops)
@@ -2707,7 +2728,7 @@ const practice = {
     const fdA = FINGER_CHECK ? fingerDrift(reviewA.ev.filter((e) => e.cents != null && e.n && e.status !== 'wrong').map((e) => ({ n: e.n, midi: e.n.midi + e.cents / 100 }))) : null;   // FINGER_CHECK in time
     setActions([...acts.slice(0, 2), ...(fdA ? [{ label: `Check ${fdA.n.ar} in the tuner ›`, fn: openTunerAny, id: 'fingerBtn' }] : [])]);
     $('#actions .primary').id = 'mainBtn';
-    if (fdA && !currentGuideItem()) { this.missRun = 0; return; }   // FINGER_CHECK: as in Slowly, no auto-loop over the button
+    if (fdA && !currentGuideItem() && !(TRAIN_AUTO && loopOn())) { this.missRun = 0; return; }   // TRAIN_AUTO: with Loop on, the hint stays a button and the loop goes on   // FINGER_CHECK: as in Slowly, no auto-loop over the button
     // LOOP_GUIDE: clean -> a step faster at once; clean at full speed -> the next line by itself; two takes in a row
     // not clean -> a step slower (never stuck at a speed that is too fast)
     if (loopOn()) {
@@ -3257,7 +3278,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-11.69';
+const BUILD = '2026-12-11.70';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

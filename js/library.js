@@ -221,12 +221,12 @@ export function linesOf(notes) {
 // (TREM_GROUP), shown as "×N tremolo" (xLabel).
 export const xLabel = (g) => `×${g.count}${g.tremSpan && g.count > 2 ? ' tremolo' : ''}`;   // two strokes are just "×2" (lead, 2026-12-03)
 export const touchLabel = (g) => (g.tremSeg && g.tremSeg.touches.length ? '+ ' + g.tremSeg.touches.map((x) => NOTES[x].ar).join(' ') : '');   // TREM_SHOW: the other notes a flow tremolo touches
-export function groupsOf(notes) {
+export function groupsOf(notes, { splitRepeats = false } = {}) {   // splitRepeats: In time (SPLIT_REPEATS), each repeated pick its own chip
   const g = [];
   for (const n of notes) {
     const last = g[g.length - 1];
     if (last && n.tremSeg && last.tremSeg === n.tremSeg) { last.notes.push(n); last.count++; last.dur += n.dur; }   // TREM_SHOW: one chip per run of a tremolo, whatever was written in it
-    else if (last && !n.tremSeg && !last.tremSeg && last.key === n.key && (n.rep || (n.tremSpan && last.tremSpan === n.tremSpan))) { last.notes.push(n); last.count++; last.dur += n.dur; }
+    else if (last && !n.tremSeg && !last.tremSeg && last.key === n.key && ((n.rep && !splitRepeats) || (n.tremSpan && last.tremSpan === n.tremSpan))) { last.notes.push(n); last.count++; last.dur += n.dur; }
     else if (n.tremSeg) { const N = NOTES[n.tremSeg.key]; g.push({ ...n, ...N, key: n.tremSeg.key, notes: [n], count: 1 }); }
     else g.push({ ...n, notes: [n], count: 1 });
   }

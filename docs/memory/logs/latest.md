@@ -2503,6 +2503,20 @@ another agent's entry; add a correction line. Keep entries short; older entries 
   10 of 28: for their PASS lines. Tests: lesson, upload browser, offline update.
 - Next: EAR_POOL on with its PASS line; EAR_REMOVE with its own.
 
+## 2026-12-11 [claude] Build .70: hands-free training, 1 s playback loop gap, repeats split in In time, old uploads gone
+- The owner: the loop "starts directly at the note" (the PLAYBACK loops, not In time's), "a couple of the same note ... with
+  a number above it shouldn't be in timed", "most players just want to train ... auto hands free", "remove the old songs".
+- `js/app.js`: LOOP_GAP (Listen's loop and the song player's Start / End loop wait 1 s; a Stop cancels the wait);
+  SPLIT_REPEATS (In time's lane groups with `groupsOf(notes, { splitRepeats })` in `js/library.js`: each repeated pick its
+  own chip, a tremolo run still one); TRAIN_AUTO ("Practice line" / "Practice the join" start hands-free: the line plays,
+  Slowly starts, then In time, faster, the next line; a finger hint no longer stops the In time loop); OLD_UPLOADS_GONE
+  (once, every saved upload and its recording is removed, with a toast).
+- Tested (Playwright, 390 px, silent mic; a range-capable test server, `python3 -m http.server` cannot seek audio):
+  train_auto.cjs PASS (upload removed + flag; loop paused 950 ms then played; 10 chips for 10 notes; Practice line ->
+  Listen plays -> Slowly active); loop_lead, join_chips, moment_decide PASS again; offline update PASS. Listen's own loop
+  gap not tested directly. Not tried on his iPhone.
+- Next: his "old songs" meant his uploads (removed); أول الألحان went in .69 (his phone needs Tap to update).
+
 ## 2026-12-11 [claude] Build .69: Loop lead-in, join chips, أول الألحان removed (owner's list)
 - `js/app.js` (lesson section, startAlong): LOOP_LEAD, a Loop restart in In time starts the notes 1 s before the line
   (was 0.08 s). His takes of 00:56-01:01: the first note of every restart was missed, so a 4-note line stayed at 75% notes,

@@ -4,7 +4,8 @@ One page to follow the team. Agents update it after every step, and remove what 
 **The owner's live board is https://uaytre1.github.io/oud/dash/** (he reads it on his phone). Update it with `python3 tools/dash_update.py` (see its header), push, and send an ntfy note with the button "Open the live board".
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
-## 2026-12-11 (Claude): live 2026-12-11.69
+## 2026-12-11 (Claude): live 2026-12-11.70
+- .70: training is hands-free from "Practice line" (Listen, Slowly, In time, faster, next line by themselves); the song player and Listen loops wait 1 s before playing again; In time shows every repeated note as its own chip; the old uploads are removed once.
 - .69: a Loop restart in In time gives the notes 1 s to reach the line (the first note was missed, so Loop never sped up); joins sit between the line chips ("1+2"); أول الألحان removed.
 - .68: on an uploaded song, each uncertain note in Moments to check has Keep (make it a real note) and Remove.
 - .39: a made song's result says how sure the app is in one line.
