@@ -2503,6 +2503,20 @@ another agent's entry; add a correction line. Keep entries short; older entries 
   10 of 28: for their PASS lines. Tests: lesson, upload browser, offline update.
 - Next: EAR_POOL on with its PASS line; EAR_REMOVE with its own.
 
+## 2026-12-11 [claude] Build .78: design second pass + the upload worker merged (design about 8.8, upload about 7.8)
+- work/design pass 2 (5aa2a40, d256cf0, 5ceb3dc, a92c308): tuner labels outside the ticks (js/tuner.js label radius only),
+  28 radii -> 4 tokens, ~83 colour literals -> 32 tokens, lint extended (radius, colour literals), compact upload song
+  page ("Practice line 1" at 477 px on 375x667), 11 on-screen sizes, polish (one gold action on the song page, Practice
+  tab icon a pick on strings, sentence case).
+- work/upload (033eadf, 11a49e1, 8bf8308; fix-upload.md): progress and time left from measured work ("Step 2 of 3"),
+  plain error words, long MP4/M4A/MOV/WAV cut to 5 minutes before decoding (upload share 677 -> 382 MB on a 60-min m4a),
+  non-oud refused (noise, tones; 0 of 60 dev recordings refused), maqam label says "X or Y" when unsure, a saved-song exam
+  runner (tools/lab/exam/saved.mjs), the start screen filled. Exam dev unchanged: made 96.5, real 92.1, takes 76.4. Found:
+  as SAVED (after the Ear) his takes are 70.9% (the Ear lowers them; real players rise 92.1 -> 96.6).
+- The coordinator: style-upload.css sizes and radius to tokens (lint 0 in it). Tested after the merges: design-measure ALL
+  PASS (the upload gap fixed), design-song-upload, design-signs, upload-errors 6/6, upload-cut, upload-start, upload-run,
+  lesson tests (result 22/23: the known open item), my 9 earlier tests PASS; offline update PASS. Chromium only.
+
 ## 2026-12-11 [claude] Build .77: the lesson worker's pass merged (usability about 5.5 -> 7.5-8)
 - Merged work/lesson (d37bad8, 49ac484, 2ac5c82, 32e90f2, da5c1fd; details in Support/State/review/2026-12-11-critique/
   fix-lesson.md): one-story result card (ring = headline; "Tune your oud first" when strings are far off), day one starts in
