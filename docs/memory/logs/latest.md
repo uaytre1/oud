@@ -7,6 +7,18 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-11 [claude] Build 2026-12-11.66: V3 "lite" (no room, no vibrato), still off; measured against the real recording
+- The owner on the .65 clips: V3 "sounds too weird", the notes "sound too fast", "sometimes a slight pause", "like a person
+  learning". Measured (scratchpad ui/render_vs_real.py: the motashabiha answer-key notes rendered vs the real recording):
+  pause frames (render 6 dB under the real one while it plays) now 4%, V3 6%; envelope correlation now 0.26, V3 0.14;
+  bands 80-140 Hz now -8.2 dB, V3 -2.6. One part off at a time: without the ROOM pauses 2%, correlation 0.29 (the room
+  made the pauses, as the owner heard on 2026-11-30); vibrato changed no measure. js/plucks.js V3 parts (V3.room,
+  V3.vib false): "v3 lite" = pauses 2%, correlation 0.29, bass -3.3 dB, boxy 250-450 Hz +2.1 (now +4.9).
+- Timing: the key's note times sit within 24 ms of the real attacks for 90% of notes; snapping them changed nothing
+  measurable (0.29 -> 0.27). The low correlation (~0.3 for every sound) points at notes not in the chart (rhythm strokes
+  between the melody notes, as the report found on Conan): next.
+- **Tested:** renders with every combination of parts, no page errors; SOUND_V3 stays OFF; new clips (now / v3lite) sent.
+
 ## 2026-12-11 [claude] Build 2026-12-11.65: the "V3 Studio Oud" sound built behind a switch (OFF; the owner chooses by ear)
 - From a report the owner sent ("Oud_Missed_Notes_And_V3_Sound_System_Report"). js/plucks.js SOUND_V3 (false): each
   pluck from its measured attack (22% of the slice's early peak, 1.5 ms fade-in), no damping before the next note (an old

@@ -37,6 +37,7 @@ const GAIN = 1.5;
 // fingered notes, a 5-band wooden-bowl EQ, a short procedural room, and the open-string ring 5 dB lower. Against the owner's
 // 2026-11-30 choice ("ring 2": no room, which then added static) and FAST_DAMP / FINGER_LIFT: so only behind this switch.
 export let SOUND_V3 = false; export const setSoundV3 = (v) => { SOUND_V3 = !!v; liveOut = null; };
+export const V3 = { pat: true, overlap: true, lift: true, up: true, vib: false, eq: true, room: false, ring: true };   /* room and vibrato off: measured against the real recording they made more pauses (6% -> 2% without) and he heard V3 as weird */   // its parts, each measurable alone
 let bank = null, loading = null;
 export const MADE_PLUCKS = true;   // played notes only: a quiet ('g') note keeps the computer oud (its low twins matched it better)
 const lowest = (n) => (MADE_PLUCKS && !EAR_RENDER && !(n && n.grace) ? bank.minAll : bank.min);
@@ -109,7 +110,7 @@ function stringsIR(rate) {
 function ringStage(ctx, dest) {
   // The Ear renders only offline: the live player's ring stage (built once per audio context) always gets C2, even when
   // it is first built while The Ear is rendering (.81; in .80 it then kept the old sound until a reload)
-  const c2 = SOUND_C2 && !(EAR_RENDER && typeof OfflineAudioContext !== 'undefined' && ctx instanceof OfflineAudioContext); WET = (c2 ? 2 * WET0 : WET0) * (SOUND_V3 ? 10 ** (-5 / 20) : 1);   // V3: the open-string ring 5 dB lower (-19 dB under dry)
+  const c2 = SOUND_C2 && !(EAR_RENDER && typeof OfflineAudioContext !== 'undefined' && ctx instanceof OfflineAudioContext); WET = (c2 ? 2 * WET0 : WET0) * (SOUND_V3 && V3.ring ? 10 ** (-5 / 20) : 1);   // V3: the open-string ring 5 dB lower (-19 dB under dry)
   const input = ctx.createGain(), out = ctx.createGain(), conv = ctx.createConvolver();
   const h = stringsIR(ctx.sampleRate, c2), b = ctx.createBuffer(1, h.length, ctx.sampleRate); b.copyToChannel(h, 0);
   conv.normalize = false; conv.buffer = b;                         // normalize off before the buffer, or it rescales it
@@ -123,7 +124,7 @@ function ringStage(ctx, dest) {
 function v3Stage(ctx, dest) {
   const bands = [['peaking', 115, 3.5, 0.85], ['peaking', 340, -4.0, 1.1], ['peaking', 1150, -1.5, 1.4], ['peaking', 3000, 1.5, 1.0], ['lowpass', 5800, 0, 0.707]];
   const input = ctx.createGain(); let node = input;
-  for (const [type, f, gain, q] of bands) { const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; if (type === 'peaking') b.gain.value = gain; node.connect(b); node = b; }
+  for (const [type, f, gain, q] of V3.eq ? bands : []) { const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; if (type === 'peaking') b.gain.value = gain; node.connect(b); node = b; }
   const sr = ctx.sampleRate, n = Math.round(0.65 * sr), ir = new Float32Array(n);
   let seed = 12345; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647 - 0.5) * 2;
   [[0.010, 0.55], [0.019, 0.42], [0.027, 0.36], [0.038, 0.3], [0.056, 0.24]].forEach(([t, a]) => { ir[Math.round(t * sr)] += a; });
@@ -131,7 +132,7 @@ function v3Stage(ctx, dest) {
   let e = 0; for (const v of ir) e += v * v; const k = 1 / Math.sqrt(e); for (let i = 0; i < n; i++) ir[i] *= k;
   const conv = ctx.createConvolver(), buf = ctx.createBuffer(1, n, sr); buf.copyToChannel(ir, 0); conv.normalize = false; conv.buffer = buf;
   const hp = ctx.createBiquadFilter(), lp = ctx.createBiquadFilter(), wet = ctx.createGain(), dry = ctx.createGain();
-  hp.type = 'highpass'; hp.frequency.value = 110; lp.type = 'lowpass'; lp.frequency.value = 3400; wet.gain.value = 0.28 * 1.27; dry.gain.value = 0.86 * 1.27;   /* +2.1 dB: as loud as the old sound (measured on motashabiha's notes) */
+  hp.type = 'highpass'; hp.frequency.value = 110; lp.type = 'lowpass'; lp.frequency.value = 3400; wet.gain.value = V3.room ? 0.28 * 1.27 : 0; dry.gain.value = 0.86 * 1.27;   /* +2.1 dB: as loud as the old sound (measured on motashabiha's notes) */
   node.connect(dry).connect(dest); node.connect(conv).connect(hp).connect(lp).connect(wet).connect(dest);
   return input;
 }
@@ -398,16 +399,16 @@ function plan(notes, speed, base) {
     o.quick = !STD_RING && newest >= 0 && t - out[newest].t < QUICK;
     o.soft = STD_RING && TREM_SOFT && n.trem && newest >= 0 && out[newest].n.trem && Math.abs(out[newest].n.midi - m) < 0.3 && t - out[newest].t < QUICK;   // TREM_SOFT
     const gapPrev = out.length ? t - out[out.length - 1].t : 9; o.rapid = gapPrev < 0.17;
-    if (SOUND_V3 && STD_RING) {   // V3: other courses' fingered notes settle 2.75 dB over 150 ms from 22 ms AFTER this attack
+    if (SOUND_V3 && V3.overlap && STD_RING) {   // V3: other courses' fingered notes settle 2.75 dB over 150 ms from 22 ms AFTER this attack
       for (const [c2, h2] of ring) if (c2 !== c) for (const i of h2) if (!out[i].settled && !out[i].n.trem && out[i].n.finger) { out[i].stops.push([t + 0.022, 0.15, 10 ** (-2.75 / 20)]); out[i].settled = true; }
     }
-    if (STD_RING && FINGER_LIFT && !SOUND_V3 && !n.trem) {   // FINGER_LIFT: a fingered note on another course dips as the finger moves
+    if (STD_RING && FINGER_LIFT && !(SOUND_V3 && V3.overlap) && !n.trem) {   // FINGER_LIFT: a fingered note on another course dips as the finger moves
       for (const [c2, h2] of ring) if (c2 !== c) for (const i of h2) if (!out[i].lifted && !out[i].n.trem && out[i].n.finger) { out[i].stops.push([t - LIFT_T, LIFT_T, 10 ** (-LIFT_DB / 20)]); out[i].lifted = true; }
     }
     // FAST_DAMP (2026-12-10, the owner: "make it depend if fast"): in fast playing the hand damps the string just played when
     // the next note comes on another string; in slow playing strings ring on (the ring rule). A note on another course picked
     // under FAST_T before this one (not a tremolo stroke) fades to FAST_FLOOR over FAST_DT.
-    if (STD_RING && FAST_DAMP && !SOUND_V3 && !EAR_RENDER && !n.trem) {   // what he hears only: The Ear judges notes on the sound it was measured on
+    if (STD_RING && FAST_DAMP && !(SOUND_V3 && V3.overlap) && !EAR_RENDER && !n.trem) {   // what he hears only: The Ear judges notes on the sound it was measured on
       for (const [c2, h2] of ring) if (c2 !== c) for (const i of h2) if (!out[i].damped && !out[i].n.trem && t - out[i].t < FAST_T) { out[i].stops.push([t - EARLY, FAST_DT, 10 ** (FAST_FLOOR / 20)]); out[i].damped = true; }
     }
     if (STD_RING) {
@@ -421,12 +422,12 @@ function plan(notes, speed, base) {
         const damp = TREM_DAMP && n.trem;   // TREM_DAMP: a tremolo stroke damps its course (both strokes tremolo strokes)
         held.forEach((i) => {
           const both = damp && out[i].n.trem;
-          if (out[i].stroke === stroke) out[i].stops.push(SOUND_V3 && !n.trem ? [t + (o.rapid ? 0.012 : 0.005), 0.052] : [t - EARLY, !both && TREM_SMOOTH && n.trem && out[i].n.trem && t - out[i].t < TREM_FAST ? CUT_TREM : CUT_T]);
+          if (out[i].stroke === stroke) out[i].stops.push(SOUND_V3 && V3.overlap && !n.trem ? [t + (o.rapid ? 0.012 : 0.005), 0.052] : [t - EARLY, !both && TREM_SMOOTH && n.trem && out[i].n.trem && t - out[i].t < TREM_FAST ? CUT_TREM : CUT_T]);
           else { if (both) out[i].stops.push([t - DAMP_T, DAMP_T, 10 ** (-DAMP_DB / 20)]); keep.push(i); }
         });
         keep.push(out.length); ring.set(c, keep);
       }
-      else { held.forEach((i) => out[i].stops.push(SOUND_V3 ? [t + (o.rapid ? 0.012 : 0.005), 0.068] : [t - EARLY, COURSE_MOVE ? MOVE_FAST : MOVE_T])); ring.set(c, [out.length]); }
+      else { held.forEach((i) => out[i].stops.push(SOUND_V3 && V3.overlap ? [t + (o.rapid ? 0.012 : 0.005), 0.068] : [t - EARLY, COURSE_MOVE ? MOVE_FAST : MOVE_T])); ring.set(c, [out.length]); }
       out.push(o); last.set(c + ':' + stroke, out.length - 1);
       continue;
     }
@@ -459,20 +460,20 @@ function planDry(notes, speed, base) {
 function voice(ctx, dest, o, when) {
   let b = bank.bufs.get(o.s) && ctx === audioCtx() ? bank.bufs.get(o.s) : null;
   if (!b) { b = ctx.createBuffer(1, o.s.data.length, bank.sr); b.copyToChannel(o.s.data, 0); if (ctx === audioCtx()) bank.bufs.set(o.s, b); }
-  const src = ctx.createBufferSource(), g = ctx.createGain(), G = GAIN * (o.n.gain ?? 0.9) / 0.9 * (o.quick ? QUICK_GAIN : 1) * (SOUND_V3 && o.stroke === 'up' ? 0.86 : 1);
+  const src = ctx.createBufferSource(), g = ctx.createGain(), G = GAIN * (o.n.gain ?? 0.9) / 0.9 * (o.quick ? QUICK_GAIN : 1) * (SOUND_V3 && V3.up && o.stroke === 'up' ? 0.86 : 1);
   src.buffer = b; src.playbackRate.value = o.rate;
   if (SOUND_V3 && !o.quick && !o.soft) {   // V3: shaping between the source and its gain
     const lift = ctx.createGain(), n = 400, L = new Float32Array(n);   // sustain lift over 2 s
     for (let i = 0; i < n; i++) { const u = (i / (n - 1)) * 2; L[i] = (1 + 0.8 * (1 - Math.exp(-u / 0.1)) * Math.exp(-u / 1.15)) / 1.45; }
-    lift.gain.setValueCurveAtTime(L, when, 2);
+    if (V3.lift) lift.gain.setValueCurveAtTime(L, when, 2); else lift.gain.value = 1 / 1.45;
     let head = lift;
-    if (o.stroke === 'up') {   // up-strokes: 38% through a 3.1 kHz low-pass
+    if (V3.up && o.stroke === 'up') {   // up-strokes: 38% through a 3.1 kHz low-pass
       const lp = ctx.createBiquadFilter(), dry = ctx.createGain(), wet = ctx.createGain(), sum = ctx.createGain();
       lp.type = 'lowpass'; lp.frequency.value = 3100; dry.gain.value = 0.62; wet.gain.value = 0.38;
       lift.connect(dry).connect(sum); lift.connect(lp).connect(wet).connect(sum); head = sum;
     }
     src.connect(lift); src.v3 = head;
-    if (o.n.finger && (o.n.dur || 0) >= 0.34 && src.detune) {   // vibrato: 5.1 Hz, 5.5 cents, from 150 to 330 ms
+    if (V3.vib && o.n.finger && (o.n.dur || 0) >= 0.34 && src.detune) {   // vibrato: 5.1 Hz, 5.5 cents, from 150 to 330 ms
       const lfo = ctx.createOscillator(), dep = ctx.createGain(); lfo.frequency.value = 5.1;
       dep.gain.setValueAtTime(0, when); dep.gain.setValueAtTime(0, when + 0.15); dep.gain.linearRampToValueAtTime(5.5, when + 0.33);
       lfo.connect(dep).connect(src.detune); lfo.start(when); lfo.stop(when + Math.min(6, (o.n.dur || 1) + 1.5));
@@ -488,7 +489,7 @@ function voice(ctx, dest, o, when) {
     g.gain.setValueAtTime(0, when); g.gain.linearRampToValueAtTime(G, when + QUICK_IN); free = when + QUICK_IN;
     src.start(when, QUICK_SKIP * o.rate);
   } else if (o.soft) { const tin = TREM_WRIST ? WRIST_IN : QUICK_IN, w0 = TREM_ONSET ? (TREM_JOIN ? when + SOFT_SKIP - tin * 0.5 : when + SOFT_SKIP) : when; g.gain.setValueAtTime(0, w0); g.gain.linearRampToValueAtTime(G, w0 + tin); free = w0 + tin; src.start(w0, SOFT_SKIP * o.rate); }   // TREM_SOFT / TREM_WRIST: into the take, smooth fade-in; TREM_ONSET / TREM_JOIN: centered on time
-  else if (SOUND_V3 && o.s && o.s.attackSec != null) {   // V3 PAT: start 1.5 ms (heard) before the slice's attack, 1.5 ms fade-in
+  else if (SOUND_V3 && V3.pat && o.s && o.s.attackSec != null) {   // V3 PAT: start 1.5 ms (heard) before the slice's attack, 1.5 ms fade-in
     const off = Math.max(0, o.s.attackSec - 0.0015 * o.rate), g0 = o.rapid ? 0.45 * G : 0;
     g.gain.setValueAtTime(g0, when); g.gain.linearRampToValueAtTime(G, when + (o.rapid ? 0.004 : 0.0015)); free = when + (o.rapid ? 0.004 : 0.0015);
     src.start(when, off);
