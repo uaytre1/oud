@@ -7,6 +7,18 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-11 [claude] Build 2026-12-11.41: the tuner reads any note of the song (ANY_NOTE)
+- TODO "the tuner only reads open strings"; the owner wants the tuner to beat a piano tuner app. js/tuner.js (NoteTracker,
+  drawNote, buildGauge zone), index.html (#tuSeg), tuner.css, js/app.js (tuner section: songNotes).
+  - An "Open strings | Any note" switch on the tuner. Any note names the nearest MAIN note of the song he is on (quarter
+    tones included), with its cents, "string 2 · finger 1", and "slide toward the body / the pegs" (tighten / loosen
+    for an open string). In tune: the settled reading within 8 cents (a finger's reach; open strings keep 3). A pitch
+    more than 60 cents from every note of the song says "Not a note of this song" with its own name.
+- **Tested:** synthetic plucks, every note of حب إيه player-4 at 0, -20, +15, +6 cents plus a pitch between notes: 33 of
+  33 right (name, within 1.5 cents, in-tune verdict); page test with a fake mic (La -20 "Too low · slide toward the
+  body", Si♭ in tune, "Not a note of this song", back to Open strings) PASS; tuner_fix_test (open strings) PASS.
+  Real plucks and his iPhone: not tested.
+
 ## 2026-12-11 [claude] Build 2026-12-11.40: name an upload; a too-big video says so
 - The owner (after 08:00): "keep going". Two items left from the upload design review (js/my-songs.js, index.html,
   js/app.js Song screen section, style.css):

@@ -252,6 +252,74 @@ export class StringTracker {
   }
 }
 
+// ANY_NOTE (2026-12-11, TODO "the tuner only reads open strings"; the owner: the tuner must beat a piano tuner app, which
+// reads any note): a second mode names the nearest note OF THE SONG he is on (its main notes, quarter tones included) and
+// shows the cents to it, so a finger placed a little off shows as too high or too low instead of as another note. A pitch
+// more than 60 cents from every note of the song is "not a note of this song" with its own name. In tune: the settled
+// reading (as TUNE_SETTLED) within NOTE_OK cents, a finger's reach; the open strings keep their 3 cents in Open strings.
+export const ANY_NOTE = true, NOTE_OK = 8, NOTE_NEAR = 60;
+export class NoteTracker {
+  constructor(notes = []) { this.notes = notes; this.reset(); }
+  setNotes(n) { const same = n.length === this.notes.length && n.every((x, i) => x.midi === this.notes[i].midi); this.notes = n; if (!same) this.reset(); }
+  reset() {
+    Object.assign(this, { cur: null, buf: [], sbuf: [], target: null, disp: null, pend: null, pendN: 0, floor: null, lv: [], onsetT: -1e9,
+      lastGood: -1e9, lastT: null, tickT: null, mode: 'wait', heard: null, farSince: null, db: -120 });
+  }
+  push(fr, t) {
+    const dt = this.lastT == null ? 0 : Math.min(0.2, t - this.lastT); this.lastT = t; this.db = fr.db;
+    this.floor = this.floor == null || fr.db < this.floor ? Math.max(-100, fr.db) : this.floor + dt;
+    this.lv.push([t, fr.db]); while (this.lv.length && this.lv[0][0] < t - 0.12) this.lv.shift();
+    const lo = Math.min(...this.lv.map((v) => v[1]));
+    if (fr.db - lo > 6 && t - this.onsetT > 0.15) { this.onsetT = t; this.buf = []; this.sbuf = []; }
+    const recent = t - this.onsetT < 1.5, loud = fr.db > this.floor + 5 && fr.db > -95;
+    if (!loud) return;
+    let best = null;
+    for (const c of fr.cands) {
+      if (c.k === 3 || c.d > 0.3) continue;
+      const m = midiRef(c.f);
+      for (const n of this.notes) {
+        const dev = (m - n.midi) * 100;
+        if (Math.abs(dev) > NOTE_NEAR) continue;
+        const sc = c.d + K_PEN[c.k] + Math.abs(dev) * 0.0015 - (this.cur && n.midi === this.cur.midi ? 0.05 : 0);
+        if (!best || sc < best.sc) best = { n, dev, sc, m };
+      }
+    }
+    if (!best) {
+      const c1 = fr.cands.find((c) => c.k === 1);
+      if (recent && c1 && c1.d < 0.2) {
+        this.farSince ??= t;
+        if (t - this.farSince > 0.4 && t - this.lastGood > HOLD) { this.mode = 'far'; this.heard = midiRef(c1.f); this.cur = null; this.target = null; this.disp = null; }
+      } else this.farSince = null;
+      return;
+    }
+    this.farSince = null;
+    if (!this.cur || best.n.midi !== this.cur.midi) {
+      if (this.pend === best.n.midi) this.pendN++; else { this.pend = best.n.midi; this.pendN = 1; }
+      if (this.pendN < 3) return;
+      this.cur = best.n; this.buf = []; this.sbuf = []; this.disp = null;
+    }
+    this.pend = null; this.pendN = 0;
+    this.buf.push(best.dev); if (this.buf.length > 5) this.buf.shift();
+    this.target = median(this.buf);
+    if (t - this.onsetT >= SETTLE_SKIP) { this.sbuf.push(best.dev); if (this.sbuf.length > 60) this.sbuf.shift(); }
+    if (this.disp == null || this.mode !== 'live') this.disp = this.target;
+    this.lastGood = t; this.mode = 'live'; this.heard = best.m;
+  }
+  tick(t) {
+    const dt = this.tickT == null ? 0 : Math.max(0, Math.min(0.1, t - this.tickT)); this.tickT = t;
+    if (this.mode === 'live' && t - this.lastGood > HOLD) this.mode = 'hold';
+    if (this.mode === 'hold' && t - this.lastGood > FORGET) { const keep = { floor: this.floor, lv: this.lv, onsetT: this.onsetT, lastT: this.lastT }; this.reset(); Object.assign(this, keep); }
+    if (this.mode === 'far' && this.farSince == null && t - (this.farEnd ??= t) > 1.5) { this.mode = 'wait'; this.farEnd = null; }
+    if (this.mode !== 'far') this.farEnd = null;
+    if (this.target != null && this.disp != null && this.mode === 'live') this.disp += (this.target - this.disp) * (1 - Math.exp(-dt / SMOOTH_NEAR));
+  }
+  get view() {
+    const settled = this.sbuf.length >= 8 ? median(this.sbuf) : null, c = settled ?? this.disp;
+    return { mode: this.mode, note: this.cur, cents: this.disp, settled, inTune: settled != null && Math.abs(settled) <= NOTE_OK,
+      almost: c != null && Math.abs(c) <= 2 * NOTE_OK, heard: this.heard, db: this.db };
+  }
+}
+
 // ---------------------------------------------------------------- screen
 const SVGNS = 'http://www.w3.org/2000/svg';
 const DEG_PER_CENT = 1.4;                     // ±50 cents = ±70°
@@ -261,13 +329,14 @@ const degOf = (c) => (TUNE_SETTLED ? Math.sign(c) * (Math.abs(c) <= 10 ? 4 * Mat
 const polar = (c, r) => { const a = (degOf(c) * Math.PI) / 180; return [CX + r * Math.sin(a), CY - r * Math.cos(a)]; };
 const fmtCents = (c) => { const r = Math.round(c); return r === 0 ? '0' : (r > 0 ? '+' : '−') + Math.abs(r); };
 
-function buildGauge(svg) {
+function buildGauge(svg, zone = null) {   /* zone: ANY_NOTE's green half-width in cents */
   const add = (tag, attrs, parent = svg) => { const e = document.createElementNS(SVGNS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.append(e); return e; };
   const arc = (c1, c2, r) => { const [x1, y1] = polar(c1, r), [x2, y2] = polar(c2, r); return `M${x1.toFixed(1)} ${y1.toFixed(1)} A${r} ${r} 0 0 1 ${x2.toFixed(1)} ${y2.toFixed(1)}`; };
   svg.innerHTML = '';
   add('path', { d: arc(-50, 50, R), class: 'g-track' });
+  if (zone) { add('path', { d: arc(-2 * zone, 2 * zone, R), class: 'g-near' }); add('path', { d: arc(-zone, zone, R), class: 'g-zone' }); } else {
   if (TUNE_SETTLED) add('path', { d: arc(-IN_TUNE, IN_TUNE, R), class: 'g-near' });
-  add('path', { d: arc(TUNE_SETTLED ? -IN_TUNE_FINE : -IN_TUNE, TUNE_SETTLED ? IN_TUNE_FINE : IN_TUNE, R), class: 'g-zone' });
+  add('path', { d: arc(TUNE_SETTLED ? -IN_TUNE_FINE : -IN_TUNE, TUNE_SETTLED ? IN_TUNE_FINE : IN_TUNE, R), class: 'g-zone' }); }
   const ticks = TUNE_SETTLED ? [-50, -40, -30, -20, -10, -8, -6, -4, -2, 0, 2, 4, 6, 8, 10, 20, 30, 40, 50] : Array.from({ length: 21 }, (_, k) => -50 + 5 * k);
   for (const c of ticks) {
     const major = TUNE_SETTLED ? c % 10 === 0 : c % 10 === 0, [x1, y1] = polar(c, R + 9), [x2, y2] = polar(c, R + (c === 0 ? 24 : major ? 18 : 13));
@@ -287,11 +356,24 @@ function buildGauge(svg) {
  * Elements (index.html #tunerView): #tuCard #tuString #tuLatin #tuNote #tuGauge #tuCents #tuHint
  * #tuMode #tuLevel #tuStrings #tuStart.
  */
-export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning = null, refPitch = null }) {
+export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning = null, refPitch = null, songNotes = null }) {   /* songNotes: () => { label, notes } (ANY_NOTE) */
   const $ = (s) => document.querySelector(s);
   const ui = { card: $('#tuCard'), str: $('#tuString'), note: $('#tuNote'), latin: $('#tuLatin'), cents: $('#tuCents'), hint: $('#tuHint'),
     mode: $('#tuMode'), lvl: $('#tuLevel'), list: $('#tuStrings'), btn: $('#tuStart') };
-  const needle = buildGauge($('#tuGauge'));
+  let needle = buildGauge($('#tuGauge'));
+  // ANY_NOTE: Open strings | Any note (#tuSeg); Any note hides the strings and the string-only offers
+  let anyNote = false;
+  const nt = new NoteTracker(), seg = $('#tuSeg'), tip = $('#tunerView .tu-tip');
+  function setAny(on) {
+    if (!ANY_NOTE || on === anyNote) return;
+    anyNote = on; oct = null; tr.clear(); nt.reset();
+    if (on && songNotes) nt.setNotes(songNotes().notes);
+    seg.querySelectorAll('[data-tm]').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.tm === 'note') === on)));
+    ui.list.hidden = on; if (tip) tip.hidden = on;
+    needle = buildGauge($('#tuGauge'), on ? NOTE_OK : null);
+    draw(true);
+  }
+  if (seg) { seg.hidden = !ANY_NOTE || !songNotes; seg.addEventListener('click', (e) => { const b = e.target.closest('[data-tm]'); if (b) setAny(b.dataset.tm === 'note'); }); }
   // A low string the Settings do not expect (owner, 2026-11-28: "strings 5 and 6 don't pick up correctly"; his oud is
   // دو · فا, the default is فا · صول, so his string 6 showed nothing and string 5 showed as string 6). When a steady low
   // note matches another string-6 tuning, offer to switch to it with one tap.
@@ -413,8 +495,41 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
     draw(true);
   });
 
+  function drawNote() {   /* ANY_NOTE */
+    const v = nt.view, n = v.note, live = v.mode === 'live' || v.mode === 'hold', label = songNotes ? songNotes().label : '';
+    set('state', ui.card.dataset, 'state', !active ? 'off' : live ? (v.inTune ? 'ok' : v.almost ? 'near' : 'far') : v.mode === 'far' ? 'other' : 'wait');
+    set('held', ui.card.dataset, 'held', String(v.mode === 'hold'));
+    set('mode', ui.mode, 'textContent', 'Any note');
+    if (refPitch && refLab) set('refLab', refLab, 'textContent', `A4 = ${refPitch.get()} Hz`);
+    let str = ' ', note = '—', latin = '', cents = '', hint;
+    if (!active) hint = `Tap Start, then play a note of ${label}`;
+    else if (live) {
+      const rc = v.settled ?? v.cents, r = Math.round(rc), open = !n.finger;
+      str = n.name.replace(/ \((high|low)\)$/, ''); note = n.ar; latin = n.string ? (open ? `open string ${n.string}` : `string ${n.string} · finger ${n.finger}`) : '';
+      cents = `${fmtCents(rc)}¢`;
+      const up = open ? 'tighten' : 'slide toward the body', down = open ? 'loosen' : 'slide toward the pegs';
+      hint = v.inTune ? '✓ In tune' : v.settled == null && v.almost ? 'Let it ring…' : r < 0 ? `↑ Too low · ${up}` : `↓ Too high · ${down}`;
+      if (v.mode === 'hold') hint = `Last reading · ${hint.replace('✓ ', '')}`;
+    } else if (v.mode === 'far') {
+      str = 'Not a note of this song'; note = v.heard != null ? nameOf(v.heard).ar : '—'; latin = v.heard != null ? latinName(v.heard) : '';
+      hint = `Play a note of ${label}`;
+    } else {
+      hint = `Play a note of ${label}`;
+      if (!heardAny && silentSince != null && tr.lastT != null && tr.lastT - silentSince > 3) hint = 'No sound from the mic. Check Safari → aA → Website Settings → Microphone';
+    }
+    set('str', ui.str, 'textContent', str); set('note', ui.note, 'textContent', note); set('latin', ui.latin, 'textContent', latin);
+    set('cents', ui.cents, 'textContent', cents); set('hint', ui.hint, 'textContent', hint);
+    if (shown.ob !== 'any') { shown.ob = 'any'; octBtn.hidden = true; refBtn.hidden = true; fixBtn.hidden = true; shown.ref = shown.fix = 'any'; }
+    const deg = live && v.cents != null ? degOf(Math.max(-50, Math.min(50, v.cents))) : 0, tf = `rotate(${deg.toFixed(2)} ${CX} ${CY})`;
+    if (shown.tf !== tf) { shown.tf = tf; needle.setAttribute('transform', tf); }
+    const lvs = `${((active ? Math.max(0, Math.min(1, (v.db + 80) / 55)) : 0) * 100).toFixed(0)}%`;
+    if (shown.lv !== lvs) { shown.lv = lvs; ui.lvl.style.width = lvs; }
+    set('btn', ui.btn, 'textContent', active ? '■ Stop tuner' : '🎤 Start tuner');
+    return deg;
+  }
   function draw(force) {
     if (force) shown = {};
+    if (anyNote) return drawNote();
     const v = tr.view, s = v.string, live = v.mode === 'live' || v.mode === 'hold';
     // TUNE_PAIRS: each pluck's settled reading (a new pick = a new pluck), the last two per course
     const paired = TUNE_PAIRS && TUNE_SETTLED && s && tr.strings.some((x) => x.midi === s.midi && x.n <= 5);
@@ -515,16 +630,15 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
       lastA = now;
       an.getFloatTimeDomainData(buf);
       const fr = analyzeFrame(buf, ac.sampleRate);
-      tr.push(fr, t);
+      if (anyNote) { nt.push(fr, t); nt.tick(t); tr.lastT = t; } else tr.push(fr, t);   /* ANY_NOTE */
       if (fr.db < -110) silentSince ??= t; else { silentSince = null; heardAny = true; }
-      tr.tick(t);
-      octStep(t, fr);
+      if (!anyNote) { tr.tick(t); octStep(t, fr); }
       const deg = draw();
       const v = tr.view;
       if (log.length < 30000) log.push({ t: +t.toFixed(3), db: +fr.db.toFixed(1), mode: v.mode, n: v.string ? v.string.n : 0,
         cents: v.cents == null ? null : +v.cents.toFixed(2), target: tr.target == null ? null : +tr.target.toFixed(2), inTune: v.inTune, deg: +deg.toFixed(2),
         raw: fr.cands.map((c) => [+hzToMidi(c.f).toFixed(3), +c.d.toFixed(3), c.k]) });
-    } else { tr.tick(t); draw(); }
+    } else { if (anyNote) nt.tick(t); else tr.tick(t); draw(); }
   }
 
   async function start() {
@@ -549,7 +663,7 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
     const sink = ac.createGain(); sink.gain.value = 0;    // keeps the graph pulling on Safari, silently
     src.connect(hp).connect(lp1).connect(lp2).connect(an).connect(sink).connect(ac.destination);
     nodes = [src, hp, lp1, lp2, an, sink];
-    tr.setStrings(strings()); tr.reset(); log.length = 0; silentSince = null; heardAny = false; tunedNow.clear(); devs.clear(); pair = null;
+    tr.setStrings(strings()); tr.reset(); nt.reset(); if (anyNote && songNotes) nt.setNotes(songNotes().notes); log.length = 0; silentSince = null; heardAny = false; tunedNow.clear(); devs.clear(); pair = null;
     active = true; lastA = 0;
     draw(true);
     raf = requestAnimationFrame(loop);
@@ -562,12 +676,12 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
     nodes.forEach((n) => { try { n.disconnect(); } catch (_) {} }); nodes = [];
     if (stream) stream.getTracks().forEach((t) => t.stop());
     stream = null; an = null;
-    tr.reset(); oct = null; draw(true);
+    tr.reset(); nt.reset(); oct = null; draw(true);
   }
 
-  function render() { tr.setStrings(strings()); draw(true); }
+  function render() { tr.setStrings(strings()); if (anyNote && songNotes) nt.setNotes(songNotes().notes); draw(true); }
 
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') stop(); });
   render();
-  return { start, stop, render, get active() { return active; }, tracker: tr, log };
+  return { start, stop, render, get active() { return active; }, tracker: tr, notes: nt, setAny, log };
 }

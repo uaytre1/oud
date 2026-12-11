@@ -559,6 +559,8 @@
   <header class="bar"><button class="icon-btn" data-back type="button" aria-label="Back">‹</button>
     <div class="bar-title">Tune your oud</div><span class="icon-btn"></span></header>
   <div class="wrap tu-wrap">
+    <!-- ANY_NOTE (2026-12-11): open strings, or any note of the song he is on (js/tuner.js) -->
+    <div class="tu-seg" id="tuSeg" role="group" aria-label="What to tune" hidden><button type="button" data-tm="strings" aria-pressed="true">Open strings</button><button type="button" data-tm="note" aria-pressed="false">Any note</button></div>
     <div class="card tuner" id="tuCard" data-state="off">
       <div class="tu-top"><span class="tu-ref">A4 = 440 Hz</span><span class="tu-level" aria-hidden="true"><i id="tuLevel"></i></span><span class="tu-mode" id="tuMode">Auto</span></div>
       <div class="tu-string"><span id="tuString">&nbsp;</span><span class="tu-latin" id="tuLatin"></span></div>

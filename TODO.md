@@ -178,8 +178,8 @@ Listed in the order he asked for. Each item says where to look and how to know i
   target (51.3) and tolerance (−25/+45 cents, `js/analyze.js`).
 - [ ] **In time on a real oud is untested.** His one In-time take (Fingers warm-up, 60%): every note 0.1–0.5 s early,
   timing 9%. Check whether that was him or the mic-delay estimate (clamped −0.05…0.15 s in `js/analyze.js`).
-- [ ] **The tuner only reads open strings.** A how-to card tells him to check fingered notes; a "check any note"
-  mode (show the nearest note name and cents) would let him place fingers. `js/tuner.js`.
+- [x] **The tuner only reads open strings.** Done 2026-12-11 (build .41, ANY_NOTE): "Any note" reads the nearest note of
+  the song he is on, with cents, string and finger. Not on his iPhone yet.
 - [ ] Nothing since 2026-11-22 has been tried on his iPhone except his takes: the share sheet with a zip, the speed
   ladder, Settings, the how-to sheets. Ask him for a screen recording of one full daily practice.
 
