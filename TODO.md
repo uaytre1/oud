@@ -245,8 +245,8 @@ were NOT reviewed in that pass: do them first.
   hidden; since .54 My takes is grouped by day with "★ best" on the best take of each part and way of playing.
 - [x] **iPad:** checked 2026-12-11 at 1180x820: home, songs, song, practice, path, settings and the tuner sit in a
   centred 760 px column (none stretch).
-- [ ] **Arabic font:** `--ar` names Noto Naskh Arabic but no font file is loaded; iPhone falls back to Geeza Pro,
-  Android to something else. Either load one font or accept and remove the name.
+- [x] **Arabic font:** checked 2026-12-11: fonts/fonts.css loads Noto Naskh Arabic (5 files, OFL) and Amiri for the
+  big notes; Geeza Pro is only the fallback.
 - [x] **Dark mode colours**: measured 2026-12-11 (WCAG ratios, the pairs in use): muted on bg/card/card2 9.2/8.4/7.7,
   text on card 15.0, gold on card 9.6, on-gold on gold 9.9, ok on card 10.2, bad on bg 6.0, muted on the ok/bad/gold
   soft boxes 5.4/6.3/5.5, the upload name hint 5.8: all over 4.5. (Red text is never on the red box; only its border.)
