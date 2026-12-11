@@ -227,14 +227,14 @@ were NOT reviewed in that pass: do them first.
   fake mic (`tools/run_test.js` flow) and judge size of feedback, wording, what the eye lands on.
 - [ ] **No welcome for a new user.** The intro sheet only appears at the first lesson. A first-run step should ask
   "5 or 6 strings?" and the tuning of strings 5/6, then point to Your path. Matters now that he shares the app.
-- [ ] **The big button covers content.** On the risha and tuner screens the sticky Start button hides the options /
-  the last row of strings behind a fade; it reads as cut off. Give those screens bottom padding or un-stick the button.
-- [ ] **Small tap targets:** the "How" pill (about 30 px high), the step number circle (36 px), version chips, the
-  "Change ▾" link. Aim for 44 px.
+- [x] **The big button covers content.** Checked 2026-12-11 (375x667, scrolled to the end): nothing on the risha or
+  tremolo screens sits under the button; the tuner's button is no longer sticky.
+- [x] **Small tap targets:** an accessibility scan of 12 screens (2026-12-11, scratchpad ui/a11y_scan.cjs) finds no
+  control under 44 points except the Settings switches, which sit in full-width label rows; the speed row fixed in .45.
 - [ ] **Small text while holding an oud:** lesson hint line (14 px), "pegs / body →" and string numbers on the neck
   drawing, the risha "Order:" line and legend (12–13 px), chip labels "S2·F1" (about 10 px).
-- [ ] **Sideways lists with no hint:** note chips under the lesson card and version chips on a song scroll sideways
-  but look cut off. Add a fade edge or wrap them.
+- [x] **Sideways lists with no hint:** checked 2026-12-11: the lesson's note chips wrap (two rows in Slowly), the
+  version is a "Version ›" row now, and the song's line chips wrap since .48.
 - [ ] **Risha screen is mostly empty for steady patterns** (one box in a big card) and crowded for rhythms. The big
   note / string should be the hero there, like the lesson card.
 - [ ] **How-to guides are text only.** Posture, risha grip and finger placement need a simple drawing each. With two
