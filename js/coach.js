@@ -112,8 +112,8 @@ export function createCoach(d) {
       const top = (o) => Object.keys(o).sort((x, y) => o[y] - o[x]);
       return { prev: top(prev), next: top(next) };
     },
-    build() {
-      const keys = this.list(); if (!keys.length) return null;
+    build(only = null) {   // only: these keys (LINE_HARD: one line's hard notes), else his top four
+      const keys = only && only.length ? only : this.list(); if (!keys.length) return null;
       const lines = keys.map((k) => {
         const { prev, next } = this.neighbours(k);
         const a = prev[0] || next[0] || k, b = next[0] || prev[1] || a;
@@ -122,8 +122,8 @@ export function createCoach(d) {
       return useSong({ id: 'hardnotes', title: 'نوتاتك الصعبة', titleEn: 'Your hard notes', artist: '', part: 'Drill', maqam: '', exercise: true,
         versions: [{ id: 'hard', name: 'Your hard notes', paced: true, about: 'Each hard note between the notes around it in your songs.', lines }] });
     },
-    open() {
-      const s = this.build();
+    open(only = null) {
+      const s = this.build(only);
       if (!s) { toast('No hard notes yet: play a few lines and Check my take will find them.', 4000); return; }
       setSong(s); go('#/lesson/all/slow');
     },

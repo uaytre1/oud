@@ -1899,3 +1899,6 @@ body:has(#intro:not([hidden])) { overflow: hidden; }
 /* PLAY_READABLE fix (review 2026-12-11): #lesson .msg is one line with an ellipsis; while practising it wraps into its
    two reserved lines and is never cut at both ends (safe centring) */
 #lesson.practising .msg { white-space: normal; overflow: visible; text-overflow: clip; justify-content: safe center; text-align: center; }
+/* LINE_HARD: the next line's notes he often misses, and the link that drills them first */
+.hardn { background: none; color: var(--warn); border-bottom: 2px solid var(--warn); padding: 0 1px; }
+.sv-hard { display: block; margin: 6px 0 0; min-height: 44px; color: var(--gold); font-weight: 700; font-size: 15px; text-align: start; }

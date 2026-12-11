@@ -498,6 +498,7 @@ function openPathPractice() {
 }
 // PATH_PRACTICE: the practice that fits his path, shown on Today and at the top of Practice
 const FOR_YOUR_SONG = true;   // FOR_YOUR_SONG: see below
+const LINE_HARD = true;   // LINE_HARD: the song page marks the next line's hard notes (renderSong)
 function renderPathPractice() {
   const mode = store.get('learnMode', null), m = maqamOfDay({ song: goalSong(), learned: maqamLearned, day: dayNumber() });
   const t = mode === 'ear' ? `Notes by ear · ${MAQAM_NAME[m]}` : `Maqam notes · ${MAQAM_NAME[m]}`;
@@ -1033,7 +1034,15 @@ function renderSong() {
     svLine = sel; { const sl = $('#svHearSlow'); if (sl) { sl.hidden = typeof sel !== 'number'; sl.textContent = `▶ Hear line ${sel} slower`; } }   // SLOW_LINE
     const preview = $('#svNextNotes');
     preview.dir = joining ? 'ltr' : 'rtl'; preview.classList.toggle('join-help', !!joining);
-    preview.textContent = joining ? 'Practice the transition between the two lines.' : ln ? groupsOf(ln.filter((n) => !n.grace)).map((g) => g.ar).join(' ') : ''; }
+    preview.textContent = joining ? 'Practice the transition between the two lines.' : ln ? groupsOf(ln.filter((n) => !n.grace)).map((g) => g.ar).join(' ') : '';
+    // LINE_HARD (2026-12-11, a third design review; Rocksmith's "loop the hard bit"): the notes of this line he often
+    // misses are marked, and one link drills just them before the line
+    let hl = $('#svHardLink'); if (!hl) { hl = el('button', 'link sv-hard'); hl.id = 'svHardLink'; hl.type = 'button'; preview.after(hl); }
+    const hard = LINE_HARD && !joining && ln && !song.exercise ? [...new Set(ln.filter((n) => !n.grace).map((n) => n.key))].filter((k) => coach.hard.score(k) >= 1) : [];
+    if (hard.length) {
+      preview.innerHTML = groupsOf(ln.filter((n) => !n.grace)).map((g) => (hard.includes(g.key) ? `<mark class="hardn">${g.ar}</mark>` : g.ar)).join(' ');
+      hl.textContent = `Practice ${hard.map((k) => NOTES[k].ar).join(' ')} first ›`; hl.hidden = false; hl.onclick = () => coach.hard.open(hard);
+    } else hl.hidden = true; }
   $('#svScale').hidden = $('#maqamCard').hidden; $('#svScaleName').textContent = song.id === 'maqamat' ? version.name : (song.maqam || '');
   linesOf(pass.notes).forEach((line, k) => {
     const l = k + 1, done = prog.done(l), stars = prog.stars(l);
@@ -3168,7 +3177,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-11.32';
+const BUILD = '2026-12-11.33';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

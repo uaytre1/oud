@@ -7,6 +7,15 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-11 [claude] Build 2026-12-11.33: the song page marks the next line's hard notes and drills them first
+- From the third design review (Rocksmith's "loop the hard bit"): LINE_HARD (js/app.js song page; js/coach.js
+  hard.build/open take a set of keys): in "Next to learn", the line's notes he often misses (coach.hard score >= 1,
+  from his takes) are underlined, and "Practice ‹notes› first ›" opens the hard-notes drill for just them. With no
+  misses on file nothing changes.
+- **Tested:** page test (سي♭ of حب إيه line 1 seeded as missed: underlined, the link opens a drill with سي♭ between
+  its neighbours; no stats: no mark, no link) PASS, screenshot looked at; home 7/7, learn_mode, path, song-page line
+  select, note_fix PASS. Not on his phone.
+
 ## 2026-12-11 [claude] Build 2026-12-11.32: the Right hand tile shows his rung on the risha ladder
 - From the third design review: RISHA_RUNG (js/app.js Practice section, renderRishaTile): the Right hand tile shows his
   latest pattern's best clean speed and the next step (+5 BPM, the trainer's own ladder): "2 per beat: clean at 80 ·
