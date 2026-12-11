@@ -1,1 +1,100 @@
 /* The home builder owns this file (2026-12-12). Use only the shared tokens (tools/lint_css.py). */
+
+/* ---- TODAY_ONE_SCREEN (critique-2 menus F3-F6, design D1): one lesson card, then three Keep going rows, on one screen
+   at 390 x 844. Surfaces: the page, one raised level (--card) for the card and the grouped rows, a control level (--card2).
+   Brass (--gold) only on Start; "now" (the current rib) in pearl when the design tokens have it. */
+#home .td-wrap { padding-top: 0; }
+#home .home-title { margin: 0 0 12px; padding-left: 0; }
+.td-day { margin: -4px 0 12px; color: var(--muted); font-size: var(--t-sub); line-height: 1.35; }
+
+.td-card { background: var(--card); border-radius: var(--r-card); padding: 18px 18px 8px; }
+.td-meta { margin: 0 0 6px; color: var(--muted); font-size: var(--t-cap); font-weight: 600; letter-spacing: .1px; }
+.td-step { margin: 0; font: 700 var(--t-title)/1.2 var(--ui); color: var(--text); letter-spacing: -.2px; }
+.td-why { margin: 6px 0 0; color: var(--muted); font-size: var(--t-sub); line-height: 1.35;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* the steps as ribs (the bowl's ribs, design.md "the motif"): done, now, still to come */
+.td-ribs { list-style: none; display: flex; gap: 4px; margin: 16px 0; padding: 0; align-items: center; }
+.td-ribs li { flex: 1; height: 6px; border-radius: var(--r-pill); background: var(--card2); }
+.td-ribs li.done { background: color-mix(in srgb, var(--ok) 65%, var(--card2)); }
+.td-ribs li.now { height: 8px; background: var(--pearl, var(--text-hi)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--pearl, var(--text-hi)) 16%, transparent); }
+
+#home .td-go { width: 100%; margin: 0; min-height: var(--btn-h); border-radius: var(--r-pill); font-size: var(--t-row); }
+#home .td-card.finished .td-go { background: var(--card2); color: var(--text); box-shadow: none; }
+
+.td-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 4px; min-height: 44px; }
+.td-goal { display: inline-flex; align-items: center; gap: 6px; min-width: 0; min-height: 44px; color: var(--muted); font-size: var(--t-sub); position: relative; cursor: pointer; }
+.td-goal select { appearance: none; -webkit-appearance: none; min-width: 0; max-width: 46vw; background: none; border: 0; padding: 0 18px 0 0; margin: 0;
+  color: var(--text); font: 700 var(--t-row)/1.2 var(--ar); text-overflow: ellipsis; cursor: pointer; field-sizing: content; }
+.td-goal::after { content: '▾'; position: absolute; right: 0; color: var(--muted); font-size: var(--t-cap); pointer-events: none; }
+.td-goal select:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: var(--r-tile); }
+.td-all { flex: 0 0 auto; min-height: 44px; padding: 0 2px; background: none; border: 0; color: var(--text); font-size: var(--t-sub); font-weight: 600;
+  text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 4px; cursor: pointer; }
+
+/* all steps, opened in place */
+.td-list { list-style: none; margin: 4px 0 8px; padding: 0; display: grid; gap: 0; }
+.td-list li { display: grid; grid-template-columns: 28px 1fr auto; align-items: center; gap: 12px; min-height: 44px; padding: 4px 0;
+  box-shadow: inset 0 1px 0 var(--line); }
+.td-list li > i { width: 26px; height: 26px; border-radius: var(--r-round); display: grid; place-items: center; font-style: normal;
+  font-size: var(--t-cap); font-weight: 700; color: var(--muted); background: var(--card2); }
+.td-list li.done > i { background: color-mix(in srgb, var(--ok) 65%, var(--card2)); color: var(--on-ok); }
+.td-list li.now > i { background: var(--pearl, var(--text-hi)); color: var(--on-gold); }
+.td-list b { font-size: var(--t-body); font-weight: 600; } .td-list li.done b { color: var(--muted); }
+.td-list small { color: var(--muted); font-size: var(--t-cap); }
+
+/* Keep going: one grouped container, rows with inset hairlines */
+.td-label { margin: 22px 0 8px; font-size: var(--t-sub); font-weight: 600; color: var(--muted); letter-spacing: 0; text-transform: none; }
+.td-keep { background: var(--card); border-radius: var(--r-card); overflow: hidden; }
+.td-row { position: relative; display: flex; align-items: center; width: 100%; min-height: 64px; }
+.td-keep > * + *::before { content: ''; position: absolute; top: 0; left: 58px; right: 0; height: 1px; background: var(--line); }
+.td-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; min-height: 64px; padding: 10px 16px; background: none; border: 0;
+  text-align: left; color: var(--text); cursor: pointer; }
+.td-main:active { background: var(--card2); }
+.td-main:focus-visible, .td-pill:focus-visible, .td-all:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
+.td-ic { flex: 0 0 28px; display: grid; place-items: center; color: var(--gold); }
+.td-ic .dic { width: 28px; height: 28px; }
+.td-b { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.td-b b { font-size: var(--t-row); font-weight: 700; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.td-b b.ar { font: 700 var(--t-card)/1.3 var(--ar); }
+.td-b b bdi.ar { font-family: var(--ar); font-weight: 700; }
+.td-b > span { color: var(--muted); font-size: var(--t-sub); line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.td-main > i { font-style: normal; color: var(--muted); font-size: var(--t-card); }
+.td-pill { flex: 0 0 auto; margin-right: 14px; min-height: 44px; padding: 0 16px; border-radius: var(--r-pill); border: 1px solid var(--line);
+  background: var(--card2); color: var(--text); font-size: var(--t-sub); font-weight: 700; white-space: nowrap; cursor: pointer; }
+.td-pill:active { background: var(--bg); }
+
+/* a step of Today's lesson that runs in the risha trainer: a bar under its top bar (renderPaceGuide) */
+.step-guide { display: flex; align-items: center; gap: 12px; max-width: 640px; margin: 4px auto 0; padding: 10px 12px 10px 16px;
+  background: var(--card); border-radius: var(--r-card); }
+.step-guide[hidden] { display: none; }
+.step-guide .sg-msg { flex: 1; margin: 0; font-size: var(--t-sub); font-weight: 600; line-height: 1.3; }
+.step-guide .btn { flex: 0 0 auto; min-height: 44px; margin: 0; padding: 0 14px; border-radius: var(--r-pill); }
+
+/* ---- PRACTICE_ONE_SCREEN (critique-2 menus F7/F8, design D7): twelve tiles, three to a row, in three groups */
+#practiceView .px-wrap { padding-top: 0; }
+.px-groups .px-group:first-child .td-label { margin-top: 4px; }
+#practiceView .td-label { margin: 16px 0 8px; }
+.px-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+@media (min-width: 700px) { .px-tiles { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+.px-tile { display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 10px; min-height: 84px; padding: 12px;
+  background: var(--card); border: 0; border-radius: var(--r-tile); color: var(--text); text-align: left; cursor: pointer;
+  transition: transform .12s ease, background-color .12s ease; }
+.px-tile:active { transform: scale(.97); background: var(--card2); }
+.px-tile:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.px-tile b { font-size: var(--t-sub); font-weight: 700; line-height: 1.2; }
+.px-tile small { display: none; }
+.px-ic { display: grid; place-items: center; color: var(--gold); }
+.px-ic .dic { width: 26px; height: 26px; }
+@media (prefers-reduced-motion: reduce) { .px-tile { transition: none; } .px-tile:active { transform: none; } }
+
+/* short phones (375 x 667, 320 x 568): a little less air so Today's card and Practice's groups stay on about one screen */
+@media (max-height: 700px) {
+  #home .home-title { margin-bottom: 8px; }
+  .td-card { padding-top: 14px; }
+  .td-ribs { margin: 12px 0; }
+  .td-label { margin-top: 16px; }
+  .td-row, .td-main { min-height: 58px; }
+  .td-main { padding-block: 8px; }
+  .px-tile { min-height: 76px; padding: 10px; gap: 8px; }
+  #practiceView .td-label { margin: 12px 0 6px; }
+}

@@ -187,18 +187,19 @@ export function createPath({ $, el, store, prog, pickVersion, openLesson, openPa
       const recommendation = el('div', 'path-next-step',
         `<small>Suggested next</small><strong>${ar(next.t)}</strong>${next.d ? `<p>${ar(next.d)}</p>` : ''}`);
       card.append(recommendation);
-      // PATH_IN_TODAY: the next step is done from Today (one place says what to do next)
-      recommendation.querySelector('small').textContent = 'Next, on Today';
-      button.className = 'btn second wide'; button.textContent = 'Go to Today';
-      button.onclick = () => go('#/');
+      // PATH_IN_TODAY: the next step is in Today's lesson (TODAY_FROM_PATH); here it starts straight away (critique-2 menus F6:
+      // the page's only button was "Go to Today", a dead end back where he came from)
+      recommendation.querySelector('small').textContent = 'Next · also in today’s lesson';
+      button.className = 'btn primary wide'; button.textContent = 'Start this step';
+      button.onclick = () => launch(next);
     } else if (current + 1 < STAGES.length) {
       card.append(el('p', '', `You’re ready for ${ar(STAGES[current + 1].title)}.`));
       button.textContent = 'Continue to the next stage';
       button.onclick = () => { store.set('path.stage', current + 1); view = null; render(); window.scrollTo(0, 0); };
     } else {
       card.append(el('p', '', 'You’ve completed the learning path. Return to Today for a fresh practice suggestion.'));
-      button.textContent = 'Open Today’s Lesson';
-      button.onclick = () => go('#/daily');
+      button.textContent = 'Open Today';
+      button.onclick = () => go('#/');   // TODAY_MERGED: the lesson plan page is Today now
     }
     card.append(button);
     body.append(card);
@@ -265,7 +266,25 @@ export function createPath({ $, el, store, prog, pickVersion, openLesson, openPa
     else if (!i.last) store.set('path.stage', cur() + 1);
     else go('#/path');
   }
-  return { nextInfo, launchNext, render: () => {
+  // TODAY_FROM_PATH (2026-12-12, teaching critique F2: "Today follows the path"): the next unfinished steps of the current
+  // stage that Today's lesson can run (a lesson on a song or scale, or the risha trainer), in the stage's order; the stage's
+  // maqam is the first scale step of the stage (the one not yet done first), so Today names one maqam, the stage's own
+  // (first-week critique F4/fix 5: "How to sit and hold" is step 1 on day 1) a reading step comes with them and does not count
+  function nextSteps(n = 2) {
+    const stage = STAGES[cur()], out = []; let k = 0;
+    for (const s of required(stage)) {
+      if (done(s) || !['lesson', 'pace', 'read'].includes(s.kind)) continue;
+      if (s.kind !== 'read') { if (k >= n) break; k++; }
+      out.push(s);
+    }
+    return out;
+  }
+  function stageMaqam() {
+    const scales = STAGES[cur()].steps.filter((s) => s.song === 'maqamat' && s.ver);
+    return (scales.find((s) => !done(s)) || scales[0] || {}).ver || null;
+  }
+  const stepById = (id) => STAGES.flatMap((st) => st.steps).find((s) => s.id === id);
+  return { nextInfo, launchNext, nextSteps, stageMaqam, openStep: (id) => { const s = stepById(id); if (s) launch(s); }, stepDone: (id) => { const s = stepById(id); return !!(s && done(s)); }, render: () => {
     view = null;
     $('#pathStages').open = false;
     const details = $('#pathSteps'); if (details) details.open = false;

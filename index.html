@@ -46,50 +46,40 @@
   </div>
 </section>
 
-<!-- HOME (Today): one step, one Continue. Design "D", owner 2026-11-27 (docs/memory/quality.md) -->
+<!-- TODAY (home builder, 2026-12-12; critique-2 menus.md F3-F6, design.md D1, teaching.md F2): one screen. Today's lesson
+     is one card: the step to do now, the steps as a row of ribs, Start, the song it ends with (a picker) and "All steps"
+     opening the list in place; the lesson plan page (#/daily) is merged into it. Then "Keep going": your song (a pill
+     straight into its next line), the maqams (one maqam named, the one of today's plan), your path. -->
 <section id="home" class="screen tabbed">
   <header class="bar bar-quiet home-bar"><span class="home-when" id="homeWhen"></span>
     <button class="icon-btn" id="goSettingsTop" type="button" aria-label="Settings"><svg class="gear" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></header>
-  <div class="wrap home-wrap">
-    <!-- HOME_CLEAN (2026-12-06, the approved proposal and cleaner): a plain title, today's lesson in one card with its
-         steps as dots, then "Keep going": the song he is in the middle of and his learning path, as rows -->
-    <!-- TODAY_PATH (2026-12-06, the owner's pick, "It's like steps"): today's lesson as a path of its steps; the current one
-         opens with the main button (the same #goPath); then your song with a ring, and your learning path -->
-    <h1 class="home-title v2-title">Today’s lesson</h1>
-    <p class="home-sub" id="homeLessonGoal"></p>
-    <!-- WEEK_STREAK (2026-12-11, docs/memory/teaching-and-ui/learning-apps.md): his last 7 days and days in a row -->
-    <div class="home-week" id="homeWeek"></div>
-    <!-- DAY_LINE: one line on what he did today -->
-    <p class="home-day" id="homeDayLine" hidden></p>
-    <ol class="home-path" id="homeSteps"></ol>
-    <div class="hero today-hero sr-only" aria-hidden="true">
-      <div class="home-next"><span id="homeLessonProgress" class="hero-progress"></span><strong id="homeLessonNext"></strong><span id="homeLessonThen" class="home-then"></span></div>
-      <div class="home-dots" id="homeDots"></div>
-    </div>
-    <button class="btn primary huge home-go" id="goPath" type="button">Start today’s lesson</button>
-    <button class="btn ghost home-plan-link" id="homePlanLink" type="button">Lesson plan &amp; song goal</button>
-    <!-- TODAY_V3: his path's practice right under today's lesson -->
-    <div class="label home-label" id="homePracLabel">Also today</div>
-    <div class="home-rows home-prac">
-      <!-- PATH_PRACTICE (the owner: "make the practice show more ... in the home ... or in the top of the practice ... for each of the players") -->
-      <!-- PATH_IN_TODAY: the path's next step, opened from here -->
-      <button class="home-row" id="goCoursePath" type="button"><span class="hr-ico" aria-hidden="true"><svg class="dic" viewBox="0 0 32 32" aria-hidden="true"><path d="M7 25h8a4 4 0 0 0 0-8h-4a4 4 0 0 1 0-8h12"/><circle class="f" cx="7" cy="25" r="3.2"/><circle cx="7" cy="25" r="3.2"/><path class="c" d="M23 4v10M23 4.5h5.5l-1.6 2.3 1.6 2.3H23"/></svg></span>
-        <span class="hr-b"><b id="homePathT">Your learning path</b><span id="homePathSub"></span></span><i aria-hidden="true">›</i></button>
-      <button class="home-row path-prac" id="homePathPrac" type="button" hidden><span class="hr-ico" aria-hidden="true"><svg class="dic" viewBox="0 0 32 32"><path class="f" d="M4 8.5A3.5 3.5 0 0 1 7.5 5h11A3.5 3.5 0 0 1 22 8.5v6a3.5 3.5 0 0 1-3.5 3.5H12l-5 4v-4.2A3.5 3.5 0 0 1 4 14.5z"/><path d="M4 8.5A3.5 3.5 0 0 1 7.5 5h11A3.5 3.5 0 0 1 22 8.5v6a3.5 3.5 0 0 1-3.5 3.5H12l-5 4v-4.2A3.5 3.5 0 0 1 4 14.5z"/><path class="c" d="M9 11.5h1M12.5 9.5v4M16 10.5v2"/><path d="M25.5 9.5c1.6 1.8 1.6 4.7 0 6.5M28.3 7c3 3.3 3 8.7 0 12"/></svg></span>
-        <span class="hr-b"><b id="homePathPracT"></b><span id="homePathPracS"></span></span><i aria-hidden="true">›</i></button>
-    </div>
-    <!-- MAQAM_WEEK: one maqam a week, its feel, a song in it, its notes on the neck -->
-    <div class="label home-label" id="homeMaqamWeekLabel" hidden>Maqam of the week</div>
-    <button class="mw-card" id="homeMaqamWeek" type="button" hidden></button>
-    <!-- MAQAMS_ROW (TWO PATHS: "both of the persons need to know the maqams really well ... the basic maqams at first"):
-         the eight maqams, the basic four first; learned ones ticked, today's marked; a tap opens its scale -->
-    <div class="label home-label" id="homeMaqamsLabel" hidden>Your maqams</div>
-    <div class="home-maqams" id="homeMaqams" hidden></div>
-    <div class="label home-label">Keep going</div>
-    <div class="home-rows">
-      <button class="home-row" id="homeSong" type="button"><span class="hr-ico" aria-hidden="true"><svg class="dic" viewBox="0 0 32 32" aria-hidden="true"><path class="f" d="M12 23V8l14-3v15"/><path d="M12 23V8l14-3v15M12 12l14-3"/><circle class="f" cx="8.5" cy="23" r="3.5"/><circle cx="8.5" cy="23" r="3.5"/><circle class="c" cx="22.5" cy="20" r="3.5"/></svg></span>
-        <span class="hr-b"><b id="homeSongName" class="ar"></b><span id="homeSongSub"></span>
-          <span class="sv-prog home-prog"><b id="homeSongBar"></b></span></span><span class="ring" id="homeSongRing"></span></button>
+  <div class="wrap home-wrap td-wrap">
+    <h1 class="home-title v2-title">Today</h1>
+    <p class="td-day" id="homeDayLine" hidden></p>
+    <article class="td-card" id="homeLesson" aria-labelledby="homeLessonNext">
+      <p class="td-meta" id="homeLessonMeta"></p>
+      <h2 class="td-step" id="homeLessonNext"></h2>
+      <p class="td-why" id="homeLessonWhy"></p>
+      <ol class="td-ribs" id="homeRibs"></ol>
+      <button class="btn primary huge td-go" id="goPath" type="button">Start today’s lesson</button>
+      <div class="td-foot">
+        <label class="td-goal" id="homeGoalLabel"><span>Ends with</span><select id="homeGoal" aria-label="The song today’s lesson ends with"></select></label>
+        <button class="td-all" id="homeAllSteps" type="button" aria-expanded="false" aria-controls="homeSteps"></button>
+        <button class="td-all" id="homeFull" type="button" hidden>The full lesson</button>
+      </div>
+      <ol class="td-list" id="homeSteps" hidden></ol>
+    </article>
+    <h2 class="td-label">Keep going</h2>
+    <div class="td-keep">
+      <div class="td-row td-song">
+        <button class="td-main" id="homeSong" type="button"><span class="td-ic" aria-hidden="true"><svg class="dic" viewBox="0 0 32 32" aria-hidden="true"><path class="f" d="M12 23V8l14-3v15"/><path d="M12 23V8l14-3v15M12 12l14-3"/><circle class="f" cx="8.5" cy="23" r="3.5"/><circle cx="8.5" cy="23" r="3.5"/><circle class="c" cx="22.5" cy="20" r="3.5"/></svg></span>
+          <span class="td-b"><b id="homeSongName" class="ar"></b><span id="homeSongSub"></span></span></button>
+        <button class="td-pill" id="homeSongGo" type="button" hidden></button>
+      </div>
+      <button class="td-row td-main" id="homeMaqamRow" type="button"><span class="td-ic" aria-hidden="true"><svg class="dic" viewBox="0 0 32 32" aria-hidden="true"><path class="f" d="M5 27V21h5v-5h5v-5h5V6h6v21z"/><path d="M5 27V21h5v-5h5v-5h5V6h6v21z"/><circle class="c" cx="7.5" cy="17.5" r="1.6"/><circle class="c" cx="12.5" cy="12.5" r="1.6"/><circle class="c" cx="17.5" cy="7.5" r="1.6"/></svg></span>
+        <span class="td-b"><b id="homeMaqamT"></b><span id="homeMaqamS"></span></span><i aria-hidden="true">›</i></button>
+      <button class="td-row td-main" id="homePath" type="button"><span class="td-ic" aria-hidden="true"><svg class="dic" viewBox="0 0 32 32" aria-hidden="true"><path d="M7 25h8a4 4 0 0 0 0-8h-4a4 4 0 0 1 0-8h12"/><circle class="f" cx="7" cy="25" r="3.2"/><circle cx="7" cy="25" r="3.2"/><path class="c" d="M23 4v10M23 4.5h5.5l-1.6 2.3 1.6 2.3H23"/></svg></span>
+        <span class="td-b"><b id="homePathT"></b><span id="homePathSub"></span></span><i aria-hidden="true">›</i></button>
     </div>
   </div>
 </section>
@@ -107,41 +97,39 @@
     <div class="label" hidden>Songs waiting for a recording</div><div id="wantedList" hidden></div></div>
 </section>
 
-<!-- PRACTICE tab: daily practice, both hands, scales, drills, takes -->
+<!-- PRACTICE (home builder, 2026-12-12; critique-2 menus.md F7/F8, design.md D7): one screen of tiles in three honest
+     groups, nothing that repeats Today (the lesson card and the maqam card are gone: they live on Today), My takes in
+     reach, and a door to the maqam quiz ("Know the maqam"). The tile ids are the old ones, so their handlers stay. -->
 <section id="practiceView" class="screen tabbed" hidden>
   <header class="bar bar-quiet home-bar"><h1 class="home-title">Practice</h1>
     <button class="icon-btn" id="goSettings" type="button" aria-label="Settings"><svg class="gear" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></header>
-  <!-- PRACTICE_TILES (2026-12-06, the owner: "they should be icons"), made light in SIMPLE_ROOMY (the owner: "the icons on
-       each one is too big, and it feels like too much"): a grid of tiles, each a small icon and a name -->
-  <div class="wrap tab-clean pt-wrap">
-    <p class="home-sub">Short exercises beside your songs.</p>
-    <button class="path-card" id="practicePathCard" type="button" hidden><span class="pc-k" id="practicePathK"></span><b id="practicePathT"></b><small id="practicePathS"></small></button>
-    <button class="daily-card pt-daily" id="goDaily" type="button"></button>
-    <div id="practiceTiles" class="practice-groups">
-      <section class="pt-group">
-        <h2>Warm up</h2>
-        <div class="ptiles">
-          <button class="ptile" id="goRisha" type="button" style="--i:3"><span class="pt-ic" aria-hidden="true"><svg class="dic" viewBox="0 0 32 32" aria-hidden="true"><path class="f" d="M14 4c6 0 10 3 10 8 0 6.5-6 12.5-10 16.5C10 24.5 4 18.5 4 12c0-5 4-8 10-8z"/><path d="M14 4c6 0 10 3 10 8 0 6.5-6 12.5-10 16.5C10 24.5 4 18.5 4 12c0-5 4-8 10-8z"/><path class="c" d="M10 11c1.3-2 6.7-2 8 0"/><path d="M26.5 20.5l3 1.5M25.5 24l2.5 2.5"/></svg></span><b>Right hand</b><small>Risha strokes and rhythms</small></button>
-          <button class="ptile" id="goWarm" type="button" style="--i:4"><span class="pt-ic" aria-hidden="true"><svg class="dic" viewBox="0 0 32 32" aria-hidden="true"><rect class="f" x="4" y="5" width="24" height="22" rx="4"/><path d="M8 5v22M14 5v22M20 5v22M26 5v22"/><circle class="c" cx="14" cy="11" r="2.6"/><circle class="c" cx="20" cy="16.5" r="2.6"/><circle class="c" cx="26" cy="22" r="2.6"/></svg></span><b>Left hand</b><small>Finger warm-ups</small></button>
-          <button class="ptile" id="goDrills" type="button" style="--i:7"><span class="pt-ic" aria-hidden="true"><svg class="dic" viewBox="0 0 32 32" aria-hidden="true"><path class="f" d="M16 8c-2.6-1.8-6.2-2.5-11-2.5v18c4.8 0 8.4.7 11 2.5 2.6-1.8 6.2-2.5 11-2.5v-18c-4.8 0-8.4.7-11 2.5z"/><path d="M16 8c-2.6-1.8-6.2-2.5-11-2.5v18c4.8 0 8.4.7 11 2.5 2.6-1.8 6.2-2.5 11-2.5v-18c-4.8 0-8.4.7-11 2.5zM16 8v18"/><path class="c" d="M8.5 11h4M8.5 15h4M19.5 11h4M19.5 15h4"/></svg></span><b>Drills</b><small>From oud books</small></button>
-          <button class="ptile" id="goTremolo" type="button" style="--i:9"><span class="pt-ic" aria-hidden="true"><svg class="dic" viewBox="0 0 32 32" aria-hidden="true"><circle class="f" cx="16" cy="16" r="11"/><path d="M4 16h3l2-6 3 12 3-12 3 12 3-12 3 12 2-6h2"/></svg></span><b>Tremolo</b><small>How fast, how even</small></button>
+  <div class="wrap tab-clean px-wrap">
+    <div id="practiceTiles" class="px-groups">
+      <section class="px-group" aria-label="Hands">
+        <h2 class="td-label">Hands</h2>
+        <div class="px-tiles">
+          <button class="px-tile" id="goRisha" type="button"><span class="px-ic" aria-hidden="true"><svg class="dic" viewBox="0 0 32 32" aria-hidden="true"><path class="f" d="M14 4c6 0 10 3 10 8 0 6.5-6 12.5-10 16.5C10 24.5 4 18.5 4 12c0-5 4-8 10-8z"/><path d="M14 4c6 0 10 3 10 8 0 6.5-6 12.5-10 16.5C10 24.5 4 18.5 4 12c0-5 4-8 10-8z"/><path class="c" d="M10 11c1.3-2 6.7-2 8 0"/><path d="M26.5 20.5l3 1.5M25.5 24l2.5 2.5"/></svg></span><b>Right hand</b><small>Risha strokes and rhythms</small></button>
+          <button class="px-tile" id="goWarm" type="button"><span class="px-ic" aria-hidden="true"><svg class="dic" viewBox="0 0 32 32" aria-hidden="true"><rect class="f" x="4" y="5" width="24" height="22" rx="4"/><path d="M8 5v22M14 5v22M20 5v22M26 5v22"/><circle class="c" cx="14" cy="11" r="2.6"/><circle class="c" cx="20" cy="16.5" r="2.6"/><circle class="c" cx="26" cy="22" r="2.6"/></svg></span><b>Left hand</b><small>Finger warm-ups</small></button>
+          <button class="px-tile" id="goTremolo" type="button"><span class="px-ic" aria-hidden="true"><svg class="dic" viewBox="0 0 32 32" aria-hidden="true"><circle class="f" cx="16" cy="16" r="11"/><path d="M4 16h3l2-6 3 12 3-12 3 12 3-12 3 12 2-6h2"/></svg></span><b>Tremolo</b><small>How fast, how even</small></button>
+          <button class="px-tile" id="goDrills" type="button"><span class="px-ic" aria-hidden="true"><svg class="dic" viewBox="0 0 32 32" aria-hidden="true"><path class="f" d="M16 8c-2.6-1.8-6.2-2.5-11-2.5v18c4.8 0 8.4.7 11 2.5 2.6-1.8 6.2-2.5 11-2.5v-18c-4.8 0-8.4.7-11 2.5z"/><path d="M16 8c-2.6-1.8-6.2-2.5-11-2.5v18c4.8 0 8.4.7 11 2.5 2.6-1.8 6.2-2.5 11-2.5v-18c-4.8 0-8.4.7-11 2.5zM16 8v18"/><path class="c" d="M8.5 11h4M8.5 15h4M19.5 11h4M19.5 15h4"/></svg></span><b>Drills</b><small>From oud books</small></button>
+          <button class="px-tile" id="goTone" type="button"><span class="px-ic" aria-hidden="true"><svg class="dic" viewBox="0 0 32 32" aria-hidden="true"><rect class="f" x="3" y="6" width="26" height="20" rx="6"/><rect x="3" y="6" width="26" height="20" rx="6"/><path class="c" d="M6.5 16h4l2.5-6 4 12 3-9 1.8 3h3.7"/></svg></span><b>Clean tone</b><small>Clean or buzzing, and why</small></button>
+          <button class="px-tile" id="goHard" type="button"><span class="px-ic" aria-hidden="true"><svg class="dic" viewBox="0 0 32 32" aria-hidden="true"><circle class="f" cx="15" cy="17" r="11"/><circle cx="15" cy="17" r="11"/><circle cx="15" cy="17" r="6.5"/><circle class="c" cx="15" cy="17" r="2.2"/><path d="M15 17l11-11M22.5 5.5L26 6l.5 3.5"/></svg></span><b>Hard notes</b><small id="hardLabel">Play a few lines first</small></button>
         </div>
       </section>
-      <section class="pt-group">
-        <h2>Train your ear</h2>
-        <div class="ptiles">
-          <button class="ptile" id="goEcho" type="button" style="--i:0"><span class="pt-ic" aria-hidden="true"><svg class="dic" viewBox="0 0 32 32" aria-hidden="true"><path class="f" d="M4 8.5A3.5 3.5 0 0 1 7.5 5h11A3.5 3.5 0 0 1 22 8.5v6a3.5 3.5 0 0 1-3.5 3.5H12l-5 4v-4.2A3.5 3.5 0 0 1 4 14.5z"/><path d="M4 8.5A3.5 3.5 0 0 1 7.5 5h11A3.5 3.5 0 0 1 22 8.5v6a3.5 3.5 0 0 1-3.5 3.5H12l-5 4v-4.2A3.5 3.5 0 0 1 4 14.5z"/><path class="c" d="M9 11.5h1M12.5 9.5v4M16 10.5v2"/><path d="M25.5 9.5c1.6 1.8 1.6 4.7 0 6.5M28.3 7c3 3.3 3 8.7 0 12"/></svg></span><b>Call and response</b><small>Hear it, play it back</small></button>
-          <button class="ptile" id="goHard" type="button" style="--i:2"><span class="pt-ic" aria-hidden="true"><svg class="dic" viewBox="0 0 32 32" aria-hidden="true"><circle class="f" cx="15" cy="17" r="11"/><circle cx="15" cy="17" r="11"/><circle cx="15" cy="17" r="6.5"/><circle class="c" cx="15" cy="17" r="2.2"/><path d="M15 17l11-11M22.5 5.5L26 6l.5 3.5"/></svg></span><b>Hard notes</b><small id="hardLabel">Play a few lines first</small></button>
-          <button class="ptile" id="goMaqam" type="button" style="--i:6"><span class="pt-ic" aria-hidden="true"><svg class="dic" viewBox="0 0 32 32" aria-hidden="true"><path class="f" d="M5 27V21h5v-5h5v-5h5V6h6v21z"/><path d="M5 27V21h5v-5h5v-5h5V6h6v21z"/><circle class="c" cx="7.5" cy="17.5" r="1.6"/><circle class="c" cx="12.5" cy="12.5" r="1.6"/><circle class="c" cx="17.5" cy="7.5" r="1.6"/></svg></span><b>The 8 maqamat</b><small>One scale at a time</small></button>
-          <button class="ptile" id="goTaqsim" type="button" style="--i:8"><span class="pt-ic" aria-hidden="true"><svg class="dic" viewBox="0 0 32 32" aria-hidden="true"><path class="f" d="M3 20c3-6 6-6 9 0s6 6 9 0 5-5 8-2v9H3z"/><path d="M3 20c3-6 6-6 9 0s6 6 9 0 5-5 8-2"/><path class="c" d="M21 13V5l5 1.5"/><circle class="c" cx="19" cy="13" r="2.2"/></svg></span><b>Taqsim</b><small>Improvise over a drone</small></button>
+      <section class="px-group" aria-label="Ear and maqam">
+        <h2 class="td-label">Ear and maqam</h2>
+        <div class="px-tiles">
+          <button class="px-tile" id="goMaqam" type="button"><span class="px-ic" aria-hidden="true"><svg class="dic" viewBox="0 0 32 32" aria-hidden="true"><path class="f" d="M5 27V21h5v-5h5v-5h5V6h6v21z"/><path d="M5 27V21h5v-5h5v-5h5V6h6v21z"/><circle class="c" cx="7.5" cy="17.5" r="1.6"/><circle class="c" cx="12.5" cy="12.5" r="1.6"/><circle class="c" cx="17.5" cy="7.5" r="1.6"/></svg></span><b>The 8 maqamat</b><small>One scale at a time</small></button>
+          <button class="px-tile" id="goQuiz" type="button"><span class="px-ic" aria-hidden="true"><svg class="dic" viewBox="0 0 32 32" aria-hidden="true"><circle class="f" cx="16" cy="16" r="12"/><circle cx="16" cy="16" r="12"/><path d="M12.2 12.6a3.9 3.9 0 1 1 5.6 3.5c-1.2.6-1.8 1.4-1.8 2.7v.7"/><circle class="c" cx="16" cy="23" r="1.3"/></svg></span><b>Know the maqam</b></button>
+          <button class="px-tile" id="goEcho" type="button"><span class="px-ic" aria-hidden="true"><svg class="dic" viewBox="0 0 32 32" aria-hidden="true"><path class="f" d="M4 8.5A3.5 3.5 0 0 1 7.5 5h11A3.5 3.5 0 0 1 22 8.5v6a3.5 3.5 0 0 1-3.5 3.5H12l-5 4v-4.2A3.5 3.5 0 0 1 4 14.5z"/><path d="M4 8.5A3.5 3.5 0 0 1 7.5 5h11A3.5 3.5 0 0 1 22 8.5v6a3.5 3.5 0 0 1-3.5 3.5H12l-5 4v-4.2A3.5 3.5 0 0 1 4 14.5z"/><path class="c" d="M9 11.5h1M12.5 9.5v4M16 10.5v2"/><path d="M25.5 9.5c1.6 1.8 1.6 4.7 0 6.5M28.3 7c3 3.3 3 8.7 0 12"/></svg></span><b>Call and response</b><small>Hear it, play it back</small></button>
         </div>
       </section>
-      <section class="pt-group">
-        <h2>Your playing</h2>
-        <div class="ptiles">
-          <button class="ptile" id="goTone" type="button" style="--i:5"><span class="pt-ic" aria-hidden="true"><svg class="dic" viewBox="0 0 32 32" aria-hidden="true"><rect class="f" x="3" y="6" width="26" height="20" rx="6"/><rect x="3" y="6" width="26" height="20" rx="6"/><path class="c" d="M6.5 16h4l2.5-6 4 12 3-9 1.8 3h3.7"/></svg></span><b>Clean tone</b><small>Clean or buzzing, and why</small></button>
-          <button class="ptile" id="goWrite" type="button" style="--i:1"><span class="pt-ic" aria-hidden="true"><svg class="dic" viewBox="0 0 32 32" aria-hidden="true"><path class="f" d="M6 4h13l5 5v19H6z"/><path d="M6 4h13l5 5v19H6zM19 4v5h5"/><path class="c" d="M10 15h7M10 19h5"/><circle cx="12.5" cy="11" r="1.6" class="c"/><path d="M14.1 11V7.5l2.4 1"/><path d="M27.5 13.5l-8 8-3 1 1-3 8-8z"/></svg></span><b>Write what I play</b><small>Notes appear as you play</small></button>
-          <button class="ptile wide" id="goTakes" type="button" style="--i:10"><span class="pt-ic" aria-hidden="true"><svg class="dic" viewBox="0 0 32 32" aria-hidden="true"><rect class="f" x="11" y="3" width="10" height="16" rx="5"/><rect x="11" y="3" width="10" height="16" rx="5"/><path class="c" d="M14 8h4M14 11.5h4"/><path d="M7 14a9 9 0 0 0 18 0M16 23v5M11.5 28h9"/></svg></span><span class="pt-txt"><b>My takes</b><small>Hear them, send them to Claude</small></span><i aria-hidden="true">›</i></button>
+      <section class="px-group" aria-label="Play freely">
+        <h2 class="td-label">Play freely</h2>
+        <div class="px-tiles">
+          <button class="px-tile" id="goTaqsim" type="button"><span class="px-ic" aria-hidden="true"><svg class="dic" viewBox="0 0 32 32" aria-hidden="true"><path class="f" d="M3 20c3-6 6-6 9 0s6 6 9 0 5-5 8-2v9H3z"/><path d="M3 20c3-6 6-6 9 0s6 6 9 0 5-5 8-2"/><path class="c" d="M21 13V5l5 1.5"/><circle class="c" cx="19" cy="13" r="2.2"/></svg></span><b>Taqsim</b><small>Improvise over a drone</small></button>
+          <button class="px-tile" id="goWrite" type="button"><span class="px-ic" aria-hidden="true"><svg class="dic" viewBox="0 0 32 32" aria-hidden="true"><path class="f" d="M6 4h13l5 5v19H6z"/><path d="M6 4h13l5 5v19H6zM19 4v5h5"/><path class="c" d="M10 15h7M10 19h5"/><circle cx="12.5" cy="11" r="1.6" class="c"/><path d="M14.1 11V7.5l2.4 1"/><path d="M27.5 13.5l-8 8-3 1 1-3 8-8z"/></svg></span><b>Write what I play</b><small>Notes appear as you play</small></button>
+          <button class="px-tile" id="goTakes" type="button"><span class="px-ic" aria-hidden="true"><svg class="dic" viewBox="0 0 32 32" aria-hidden="true"><rect class="f" x="11" y="3" width="10" height="16" rx="5"/><rect x="11" y="3" width="10" height="16" rx="5"/><path class="c" d="M14 8h4M14 11.5h4"/><path d="M7 14a9 9 0 0 0 18 0M16 23v5M11.5 28h9"/></svg></span><b>My takes</b></button>
         </div>
       </section>
     </div>
@@ -437,19 +425,7 @@
   </div>
 </section>
 
-<!-- DAILY PRACTICE -->
-<section id="dailyView" class="screen" hidden>
-  <header class="bar"><button class="icon-btn" data-back type="button" aria-label="Back">‹</button>
-    <div class="bar-title">Today’s lesson</div><span class="icon-btn"></span></header>
-  <div class="wrap">
-    <label class="set-row lesson-goal" id="goalPicker"><span>Song goal</span><select id="dailySong"></select></label>
-    <p class="sub" id="dailySub"></p>
-    <ol id="dailyList"></ol>
-    <div class="actions daily-actions">
-      <button class="btn primary huge wide" id="dailyStart" type="button">Start lesson</button>
-    </div>
-  </div>
-</section>
+<!-- TODAY_MERGED (2026-12-12): the lesson plan page (#/daily) is Today now; the route opens Today -->
 
 <!-- SETTINGS for the whole app: the oud, practice options, help, version -->
 <section id="settingsView" class="screen" hidden>

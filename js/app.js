@@ -451,27 +451,8 @@ const MAQAM_FEEL = { ajam: 'Bright and joyful, close to a major scale.', nahawan
   rast: 'Proud and balanced: many call it the mother of the maqams.', bayati: 'Warm and earthy: the most loved sound in Arabic songs.',
   kurd: 'Soft and sad, with a gentle half step at the start.', hijaz: 'The desert sound: a wide step in the middle that pulls at you.',
   saba: 'Deep sorrow: the most moving of them all.', sikah: 'Floating: it rests on a three-quarter note.' };
-function maqamNeckDots(v) {
-  const maq = SONGS.find((x) => x.id === 'maqamat'), notes = practisePass(maq, v.passes[0]).notes; if (!notes.length) return '';
-  const tonicPc = Math.round(notes[0].midi) % 12, seen = new Map();
-  for (const n of notes) if (n.string && !seen.has(n.string + ':' + n.midi)) seen.set(n.string + ':' + n.midi, n);
-  let dots = '';
-  for (const n of seen.values()) { const x = n.finger ? neckX(n.midi, n.string) : NECK.nut + 16, y = neckY(n.string), home = Math.round(n.midi) % 12 === tonicPc;
-    dots += `<circle class="${home ? 'mhome' : 'mnote'}" cx="${x.toFixed(1)}" cy="${y}" r="${home ? 8 : 6}"/>`; }
-  return neckSVG(null).replace('</svg>', dots + '</svg>');
-}
-function renderMaqamWeek() {
-  const b = $('#homeMaqamWeek'); if (!b) return;
-  const maq = SONGS.find((x) => x.id === 'maqamat'), m = MAQAM_ORDER[Math.floor(dayNumber() / 7) % MAQAM_ORDER.length], v = maq && maq.versions.find((x) => x.id === m);
-  b.hidden = !v; $('#homeMaqamWeekLabel').hidden = !v; if (!v) return;
-  const fam = (s) => ((/^([A-Za-z]+)/.exec(s || '') || [])[1] || '').toLowerCase();
-  const songs = SONGS.filter((x) => !x.exercise && !x.mine && fam(x.maqam) === m);
-  b.innerHTML = `<span class="mw-top"><b class="ar">${MAQAM_AR[m]}</b><span>${MAQAM_NAME[m]}</span></span>` +
-    `<span class="mw-feel">${MAQAM_FEEL[m] || ''}</span>` +
-    (songs.length ? `<span class="mw-song">In it: ${songs.map((x) => `<bdi class="ar">${escH(x.title)}</bdi>`).join(' · ')}</span>` : `<span class="mw-song">Its notes first; songs in it come on your path.</span>`) +
-    `<span class="neck mw-neck" aria-hidden="true">${maqamNeckDots(v)}</span><span class="mw-go">Hear and play its notes ›</span>`;
-  b.onclick = () => { setSong(maq); setVersion(v); go('#/song'); };
-}
+// MAQAM_WEEK's card was removed from Today (2026-12-12, critique-2 menus F4 / design D1: "Maqam of the day: Bayati" and
+// "Maqam of the week: Nahawand" on one screen); one maqam is named on Today, the one of today's plan (todayMaqam)
 // DAY_LINE: today's small log, written by the first builder's hooks (a clean line in Slowly or In time, found by ear or
 // from memory, the maqam quiz, Notes by ear phrases and hints); a new day starts it again
 function dayLog(fn) {
@@ -489,72 +470,81 @@ function dayLine() {
   for (const [m, s] of Object.entries(d.quiz)) parts.push(`${MAQAM_NAME[m] || m} quiz ${s} of 5`);
   return parts.length ? parts.join(' · ') : '';
 }
+// TODAY_ONE_SCREEN (2026-12-12, home builder; critique-2 menus F3-F6, design D1, teaching F2; the owner: "Today has too much
+// scrolling ... Home may be confusing"): one lesson card (the step now, the steps as ribs, Start, the song it ends with,
+// all steps in place), then Keep going: your song (a pill into its next line), the maqams, your path
+const TODAY_ONE_SCREEN = true;
+let homeStepsOpen = false;
 function renderHome() {
   const target = goalSong();
   const g = guideSession();
-  const items = g?.items || planForGoal(), index = g?.index ?? 0;
+  const items = g?.items || planForGoal(), index = Math.min(g?.index ?? 0, items.length);
   const current = items[index];
-  const goal = $('#homeLessonGoal');
-  goal.replaceChildren(document.createTextNode(current ? `${items.length} short steps · it ends with ` : 'Done for today · you played '));
-  const name = el('bdi', 'ar'); name.textContent = target.title; goal.append(name);
-  $('#homeLessonProgress').textContent = current
-    ? (index ? `Step ${index + 1} of ${items.length}` : 'First up') : 'Lesson complete';
-  $('#homeLessonNext').textContent = current?.title || `All ${items.length} steps done`;
-  // HOME_CLEAN: what comes after this step, and the steps as dots (done, now, still to come)
-  const then = items[index + 1];
-  $('#homeLessonThen').textContent = then ? `Then: ${then.title}` : current ? 'The last step' : 'Come back tomorrow for the next one';
-  const dots = $('#homeDots'); dots.replaceChildren();
-  items.forEach((_, k) => dots.append(el('i', k < index || !current ? 'done' : k === index ? 'on' : '')));
-  $('#goPath').textContent = !current ? 'Look at today’s lesson' : g ? 'Continue today’s lesson' : 'Start today’s lesson';
-  $('#home .today-hero').classList.toggle('finished', !current);
-  { const t = dayLine(), b = $('#homeDayLine'); b.hidden = !t; if (t) b.textContent = (current ? 'So far today: ' : 'Today: ') + t + '.'; }   // DAY_LINE
-  renderMaqamWeek();   // MAQAM_WEEK
-  renderWeek();   // WEEK_STREAK
-  // MAQAMS_ROW: the eight maqams for both paths, once he has chosen how to learn
-  { const mode = store.get('learnMode', null), row = $('#homeMaqams'), maq = SONGS.find((x) => x.id === 'maqamat');
-    row.hidden = $('#homeMaqamsLabel').hidden = !mode || !maq;
-    if (mode && maq) {
-      const learned = maqamLearned;
-      const today = maqamOfDay({ song: target, learned, day: dayNumber() });
-      row.replaceChildren();
-      MAQAM_ORDER.forEach((m, k) => {
-        const b = el('button', 'hm-maq' + (learned(m) ? ' done' : '') + (m === today ? ' today' : '') + (k < 4 ? ' basic' : ''));
-        b.type = 'button'; b.innerHTML = `<bdi class="ar">${MAQAM_AR[m]}</bdi><small>${learned(m) ? '✓ ' : ''}${MAQAM_NAME[m]}</small>`;
-        b.setAttribute('aria-label', `${MAQAM_NAME[m]}${learned(m) ? ', learned' : ''}${m === today ? ', today' : ''}`);
-        b.addEventListener('click', () => { setSong(maq); const v = maq.versions.find((x) => x.id === m); if (v) setVersion(v); go('#/song'); });
-        row.append(b);
-      });
-    } }
-  renderPathPractice();   // PATH_PRACTICE
-  // TODAY_PATH: the steps as a path (done, now, still to come); the main button sits in the current step
   const hrs = new Date().getHours();
-  $('#homeWhen').textContent = new Date().toLocaleDateString('en-GB', { weekday: 'long' }) + (hrs < 12 ? ' morning' : hrs < 18 ? ' afternoon' : ' evening');
-  const path = $('#homeSteps'), go1 = $('#goPath'), planLink = $('#homePlanLink'); path.replaceChildren();
+  $('#homeWhen').textContent = `Day ${dayCount()} · ` + new Date().toLocaleDateString('en-GB', { weekday: 'long' }) + (hrs < 12 ? ' morning' : hrs < 18 ? ' afternoon' : ' evening');   // DAY_COUNT
+  const back = !g && comeback(), ago = back ? lastPlayedAgo() : 0;   // WELCOME_BACK
+  $('#home .home-title').textContent = back ? 'Welcome back' : 'Today';
+  $('#homeFull').hidden = !back; $('#homeAllSteps').hidden = back;
+  { const t = back ? `${ago - 1} days off. Your place is kept; a short lesson first.` : dayLine(), b = $('#homeDayLine'); b.hidden = !t; if (t) b.textContent = back ? t : (current ? 'So far today: ' : 'Today: ') + t + '.'; }   // DAY_LINE
+  // the card: the step to do now
+  const left = items.slice(index).reduce((m, it) => m + (it.minutes || 0), 0);
+  $('#homeLessonMeta').textContent = current ? `Step ${index + 1} of ${items.length} · about ${left} min` : `All ${items.length} steps done`;
+  $('#homeLessonNext').textContent = current ? current.title : 'Lesson complete';
+  $('#homeLessonWhy').textContent = current ? (current.reason || '') : 'Come back tomorrow for the next steps.';
+  const ribs = $('#homeRibs'); ribs.replaceChildren();
+  ribs.setAttribute('aria-label', current ? `Step ${index + 1} of ${items.length}` : 'Every step done');
+  items.forEach((it, k) => { const li = el('li', k < index || !current ? 'done' : k === index ? 'now' : ''); li.title = it.title; ribs.append(li); });
+  $('#goPath').textContent = !current ? 'Play your song' : g && index ? 'Continue today’s lesson' : 'Start today’s lesson';
+  $('#homeLesson').classList.toggle('finished', !current);
+  // the song it ends with: the old lesson plan page's picker (TODAY_MERGED)
+  const pick = $('#homeGoal'); pick.replaceChildren();
+  for (const s2 of goalSongs()) { const op = el('option'); op.value = s2.id; op.textContent = s2.title; pick.append(op); }
+  pick.value = target.id;
+  $('#homeGoalLabel').hidden = !items.some((it) => it.song === target.id);
+  // every step, in place
+  const all = $('#homeAllSteps'); all.textContent = homeStepsOpen ? 'Hide the steps' : `All ${items.length} steps`;
+  all.setAttribute('aria-expanded', String(homeStepsOpen));
+  const list = $('#homeSteps'); list.hidden = !homeStepsOpen; list.replaceChildren();
   items.forEach((it, k) => {
     const state = k < index || !current ? 'done' : k === index ? 'now' : '';
-    const li = el('li', state); const mark = el('i', '', state === 'done' ? '✓' : ''); const body = el('span');
+    const li = el('li', state); if (state === 'now') li.setAttribute('aria-current', 'step');
+    const mark = el('i', '', state === 'done' ? '✓' : String(k + 1)); mark.setAttribute('aria-hidden', 'true');
     const t = el('b'); t.textContent = it.title; const m = el('small'); m.textContent = it.minutes ? `${it.minutes} min` : '';
-    body.append(t, m); li.append(mark, body); path.append(li);
-    if (state === 'now') { if (it.reason) { const why = el('small', 'why'); why.textContent = it.reason; body.append(why); } body.append(go1, planLink); }
+    li.append(mark, t, m); list.append(li);
   });
-  if (!current) path.after(go1, planLink);
-  // the song he is in the middle of (the one open last; an exercise does not count)
-  const sRow = $('#homeSong'), mid = !song.exercise;
-  const s2 = mid ? song : target;
+  // Keep going 1: the song he is in the middle of (the one open last; an exercise does not count), with a pill into its next line
+  const mid = !song.exercise, s2 = mid ? song : target;
   $('#homeSongName').textContent = s2.title;
+  const go2 = $('#homeSongGo');
   if (mid) {
     let d = 0; const n = lineCount(); for (let k = 1; k <= n; k++) if (prog.done(k)) d++;
     const nxt = nextLine();
-    $('#homeSongSub').textContent = (nxt === 'all' ? 'Every line learned' : `Line ${nxt} next`) + ` · ${d} of ${n} learned`;
-    $('#homeSongBar').style.width = `${Math.round((100 * d) / Math.max(1, n))}%`;
-    $('#homeSongRing').innerHTML = ringSVG(d, n, 58, 5);
-  } else $('#homeSongSub').textContent = 'Open the song and its lines';
-  sRow.querySelector('.home-prog').hidden = !mid; $('#homeSongRing').hidden = !mid;
-  sRow.onclick = () => { if (!mid) setSong(s2); go('#/song'); };
+    $('#homeSongSub').textContent = nxt === 'all' ? `Every line learned · ${n} of ${n}` : `${d} of ${n} lines learned`;
+    go2.hidden = nxt === 'all'; go2.textContent = `Line ${nxt} ›`; go2.setAttribute('aria-label', `Practise line ${nxt} of ${s2.title}`);
+    go2.onclick = () => go(`#/lesson/${nxt}/${prog.get(nxt).slow ? 'time' : 'slow'}`);
+  } else {
+    $('#homeSongSub').textContent = 'Open the song and its lines';
+    go2.hidden = true;
+  }
+  $('#homeSong').onclick = () => { if (!mid) setSong(s2); go('#/song'); };
+  // Keep going 2: the maqams, named once: today's maqam
+  const m = todayMaqam(), learnedN = MAQAM_ORDER.filter(maqamLearned).length;
+  $('#homeMaqamT').innerHTML = `Maqams · <bdi class="ar">${MAQAM_AR[m]}</bdi> today`;
+  $('#homeMaqamS').textContent = `${learnedN} of ${MAQAM_ORDER.length} learned · hear it, play it, name it`;
+  // Keep going 3: the learning path (its page: the stage's steps and the other stages)
   const st = Math.max(0, Math.min(STAGES.length - 1, store.get('path.stage', 0)));
-  $('#homePathSub').textContent = `Stage ${st + 1} of ${STAGES.length} · ${STAGES[st].title}`;
-  { const i = pathNext();   // PATH_IN_TODAY (renderHome has its own `path`: the step list): the path's next step itself, opened from Today
-    $('#homePathT').textContent = i.next ? i.next.t : i.last ? 'Your learning path' : `Stage ${i.n} done: on to stage ${i.n + 1}`; }
+  $('#homePathT').textContent = `Your path · stage ${st + 1} of ${STAGES.length}`;
+  $('#homePathSub').innerHTML = STAGES[st].title.replace(/([؀-ۿ][؀-ۿ\s]*[؀-ۿ]|[؀-ۿ])/g, '<bdi class="ar">$1</bdi>');
+}
+// the maqam Today names: the one in today's plan, else the path stage's scale, else (first two stages) عجم, the first maqam
+// of the path, else the maqam of the day (learn-mode.js)
+function todayMaqam() {
+  const g = guideSession(), items = g?.items || planForGoal();
+  const inPlan = items.find((it) => it.song === 'maqamat' && MAQAM_ORDER.includes(it.version));
+  if (inPlan) return inPlan.version;
+  const st = path.stageMaqam && path.stageMaqam();
+  if (st) return st;
+  return store.get('path.stage', 0) < 2 ? 'ajam' : maqamOfDay({ song: goalSong(), learned: maqamLearned, day: dayNumber() });
 }
 // MAQAM_QUIZ / the learned rule (the lead's design: "learned when its scale was played clean on 2 different days AND the
 // quiz is right 4 of 5 at least twice"): clean days are kept from the scale's lessons, quiz scores from the quiz
@@ -572,7 +562,7 @@ function maqamEarSong(m) {
     exercise: true, singleNotes: true, versions: [{ id: 'ear', name: 'Notes by ear', paced: true, lines: groups.map((g) => g.map((i) => pal[i]).filter(Boolean)) }] });
 }
 function openPathPractice() {
-  const m = maqamOfDay({ song: goalSong(), learned: maqamLearned, day: dayNumber() });
+  const m = todayMaqam();
   if (store.get('learnMode') === 'ear') { const s = maqamEarSong(m); if (s) { setSong(s); go('#/echo'); } return; }
   const maq = SONGS.find((x) => x.id === 'maqamat'); setSong(maq); const v = maq.versions.find((x) => x.id === m); if (v) setVersion(v); go('#/lesson/1/slow');
 }
@@ -580,28 +570,9 @@ function openPathPractice() {
 const FOR_YOUR_SONG = true;   // FOR_YOUR_SONG: see below
 let drillReturn = null;   // LINE_HARD: the song line a hard-notes drill was opened from
 const LINE_HARD = true;   // LINE_HARD: the song page marks the next line's hard notes (renderSong)
-function renderPathPractice() {
-  const mode = store.get('learnMode', null), m = maqamOfDay({ song: goalSong(), learned: maqamLearned, day: dayNumber() });
-  const t = mode === 'ear' ? `Notes by ear · ${MAQAM_NAME[m]}` : `Maqam notes · ${MAQAM_NAME[m]}`;
-  const s = mode === 'ear' ? 'It plays a note, you play it back. Then two, three, a whole phrase.' : 'Its notes with string and finger, up and down.';
-  for (const id of ['#homePathPrac', '#practicePathCard']) { const b = $(id); if (b) b.hidden = !mode; }
-  // FOR_YOUR_SONG (2026-12-11, a third design review: Practice opened on a generic grid; Abu Rami teaches the maqam,
-  // then the song in it): with no path chosen yet, Practice still opens with one card for his song: its maqam's notes
-  // (or, once learned, the next maqam beside it: his rotation). Today stays as it was.
-  if (!mode && FOR_YOUR_SONG) {
-    const g = goalSong(), own = g && maqamOf(g) === m, b = $('#practicePathCard'); b.hidden = false;
-    $('#practicePathK').textContent = g ? `For your song · ${g.title}` : 'Your practice';
-    $('#practicePathT').textContent = `Maqam notes · ${MAQAM_NAME[m]}`;
-    $('#practicePathS').textContent = own ? 'The scale of your song: its notes with string and finger.' : 'A new maqam beside your song (Abu Rami: rotate the maqamat).';
-  }
-  // PATH_IN_TODAY: the label stays (the path's next step is always there)
-  if (!mode) return;
-  $('#homePathPracT').textContent = t; $('#homePathPracS').textContent = s;
-  $('#practicePathK').textContent = mode === 'ear' ? 'Your practice · by ear' : 'Your practice · by notes';
-  $('#practicePathT').textContent = t; $('#practicePathS').textContent = s;
-}
-$('#homePathPrac').addEventListener('click', openPathPractice);
-$('#practicePathCard').addEventListener('click', openPathPractice);
+// PATH_PRACTICE's cards (Today's "Also today" and the card on top of Practice) were removed on 2026-12-12 (critique-2 menus F6/F7:
+// they repeated Today's lesson); the path's steps are in Today's lesson, the maqam in Keep going. Kept as a no-op for renderPractice.
+function renderPathPractice() {}
 // LEARN_MODE: picking a way to learn (Today's card and Settings); today's plan is made again for it
 function setLearnMode(m) {
   if (store.get('learnMode') === m) return;
@@ -722,15 +693,16 @@ function renderSongs() {
   WANTED.forEach((w) => wl.append(el('div', 'wanted', `<bdi class="ar">${w.title}</bdi> <span class="muted">${w.artist || ''}</span>`)));
 }
 $('#goTuner').addEventListener('click', () => go('#/tuner'));
-$('#goDaily').addEventListener('click', () => go('#/daily'));
-$('#goPath').addEventListener('click', () => {
-  const session = guideSession();
-  if (session && session.index >= session.items.length) go('#/daily');
-  else startGuidedLesson();
-});
-$('#homePlanLink').addEventListener('click', () => go('#/daily'));
+$('#goPath').addEventListener('click', () => startGuidedLesson());   // a finished lesson opens the song (startGuidedLesson)
+// TODAY_ONE_SCREEN: all steps open in place; the song picker sets the song the lesson ends with (was on #/daily)
+$('#homeAllSteps').addEventListener('click', () => { homeStepsOpen = !homeStepsOpen; renderHome(); });
+$('#homeGoal').addEventListener('change', (e) => { store.set('lessonGoal', e.target.value); store.set('guidedLesson', null); renderHome(); });
+$('#homeMaqamRow').addEventListener('click', () => { const maq = SONGS.find((x) => x.id === 'maqamat'), v = maq && maq.versions.find((x) => x.id === todayMaqam()); if (!maq) return; setSong(maq); if (v) setVersion(v); go('#/song'); });
+$('#homePath').addEventListener('click', () => go('#/path'));
+$('#homeFull').addEventListener('click', () => { store.set('fullLesson', dayKey()); store.set('guidedLesson', null); renderHome(); });   // WELCOME_BACK
+// KNOW_THE_MAQAM (critique-2 menus F8: the quiz had no door): the quiz on today's maqam, from Practice
+$('#goQuiz').addEventListener('click', () => quiz.start(todayMaqam()));
 function pathNext() { return path.nextInfo(); }   // the learning path's next step (module-level `path`)
-$('#goCoursePath').addEventListener('click', () => { path.launchNext(); if (!$('#home').hidden) renderHome(); });   // PATH_IN_TODAY
 // practice tiles: each part of the app has one place on the home screen
 const openExercise = (id) => { setSong(SONGS.find((x) => x.id === id)); go('#/song'); };
 $('#goRisha').addEventListener('click', () => go('#/pace'));
@@ -814,12 +786,61 @@ function planForGoal() {
     warmup: { song: 'warmups', version: warmVersion, pass: warmVersion },
     hard: weak ? { song: weak.id, version: 'hard', pass: 'hard' } : null }),
     { mode: store.get('learnMode', null), song: target, learned: maqamLearned, yesterday: memYesterday() });   // TOMORROW_MEMORY
+  if (TODAY_FROM_PATH) items = fromPath(items, { target, ver, part, hasPractised });
   if (firstDays()) items = items.filter((it) => it.mode !== 'quiz');   // FIRST_DAYS: no maqam ear quiz yet
   // TUNE_FIRST (2026-12-11, the usability critique F2: the first lesson never tuned; with every string 45 cents flat Slowly
   // said "No mistakes!"): every Today's lesson starts in the tuner; the step ticks itself when every string has read green
   // once, and "Continue lesson" moves on without it (owner's daily practice, 2026-11-23: tune, right hand, left hand, song)
-  if (TUNE_FIRST) items = [{ song: 'tuner', version: '', pass: '', mode: 'tune', section: 0, title: 'Tune your oud', reason: 'Pick each string until it turns green.', minutes: 1 }, ...items];
+  if (TODAY_FROM_PATH && comeback()) items = comebackPlan(items);   // WELCOME_BACK
+  if (TUNE_FIRST) items = [...items.filter((it) => it.mode === 'read'), { song: 'tuner', version: '', pass: '', mode: 'tune', section: 0, title: 'Tune your oud', reason: 'Pick each string until it turns green.', minutes: 1 }, ...items.filter((it) => it.mode !== 'read')];   // a reading step (hold the oud) comes before tuning
   return items;
+}
+// TODAY_FROM_PATH (2026-12-12, teaching critique F2: "Today's steps come from the current stage"; decision 2026-11-23 "Daily
+// practice follows its current stage"): Today's lesson starts with the path's next two steps of the current stage (a lesson
+// or the risha trainer); the plan's own warm-up gives way to them. One maqam: from stage 2 on, the plan's other maqam steps
+// give way to the stage's scale; in the first two stages (hold, open strings, risha, عجم) there is no half-flat maqam step.
+// The song is a short "Hear it" until stage 3 unless he has already practised it (welcome "I can already play songs" starts
+// at stage 3).
+const TODAY_FROM_PATH = true;
+function pathItem(s) {
+  if (s.kind === 'read') return { song: 'read', version: s.id, pass: '', mode: 'read', section: 0, title: s.t, reason: s.d || 'A short read with pictures.', minutes: 1, path: s.id };
+  if (s.kind === 'pace') return { song: 'pace', version: s.pat, pass: '', mode: 'pace', section: 0, title: s.t, reason: s.d || `In time at ${s.bpm} BPM.`, minutes: 2, path: s.id };
+  const tgt = SONGS.find((x) => x.id === s.song); if (!tgt) return null;
+  const v = s.ver ? selectableVersions(tgt).find((x) => x.id === s.ver) : pickVersion(tgt); if (!v) return null;
+  const part = practisePass(tgt, v.passes[0]), n = linesOf(part.notes).length;
+  const ok = (l) => (s.need === 'time' ? prog.done(l, tgt, part) : (prog.get(l, tgt, part).slow || 0) >= 1 || prog.done(l, tgt, part));
+  const line = Array.from({ length: n }, (_, i) => i + 1).find((l) => !ok(l)) || 1;
+  return { song: tgt.id, version: v.id, pass: part.id, mode: s.need === 'time' ? 'time' : 'slow', section: line,
+    title: s.t, reason: s.d || (s.need === 'time' ? 'Play it with the beat.' : 'The coach waits for every note.'), minutes: s.need === 'time' ? 3 : 2, path: s.id };
+}
+// WELCOME_BACK (first-week critique F5, fix 4: "day 6 after two days away is identical to day 3 plus the quiz"): after two or
+// more days without playing, Today offers a short lesson (tune, the path's first step, his line Slowly; no quiz) with "The
+// full lesson" a tap away; DAY_COUNT: the header says which day of his playing this is
+function lastPlayedAgo(now = new Date()) {
+  for (let k = 1; k <= 60; k++) { const d = new Date(now); d.setDate(d.getDate() - k); if (playedOn(d)) return k; }
+  return null;
+}
+const comeback = () => { const k = lastPlayedAgo(); return k != null && k >= 3 && store.get('fullLesson') !== dayKey() && !playedOn(new Date()); };
+function comebackPlan(items) {
+  const first = items.find((it) => it.song !== goalSong().id && it.mode !== 'quiz' && it.mode !== 'read');
+  const line = items.find((it) => it.song === goalSong().id && (it.mode === 'slow' || it.mode === 'ear' || it.mode === 'listen'));
+  return [first, line].filter(Boolean).map((it) => ({ ...it, minutes: Math.min(it.minutes || 2, 3) }));
+}
+const dayCount = () => daysPlayed() + (playedOn(new Date()) ? 0 : 1);
+function fromPath(items, { target, ver, part, hasPractised }) {
+  const stage = Math.max(0, Math.min(STAGES.length - 1, store.get('path.stage', 0)));
+  const steps = path.nextSteps(2).map(pathItem).filter(Boolean);
+  const same = (a, b) => a.song === b.song && a.version === b.version && a.mode === b.mode && String(a.section) === String(b.section);
+  let rest = items.filter((it) => (steps.length ? it.song !== 'warmups' : true) && !steps.some((p) => same(p, it)));
+  const stageMaq = path.stageMaqam(), pathMaq = steps.find((it) => it.song === 'maqamat');
+  if (stage < 2) rest = rest.filter((it) => it.song !== 'maqamat');
+  else if (pathMaq || stageMaq) rest = rest.filter((it) => it.song !== 'maqamat' || (it.version === (pathMaq ? pathMaq.version : stageMaq) && !(pathMaq && it.mode !== 'quiz')));
+  rest = rest.map((it) => (it.song === 'maqamat' && /^Maqam of the day: /.test(it.title) ? { ...it, title: it.title.replace(/^Maqam of the day: (.+)$/, '$1 scale, Slowly') } : it));
+  if (stage < 2 && !hasPractised) {
+    rest = rest.filter((it) => it.song !== target.id && !it.memory);
+    rest.push({ song: target.id, version: ver.id, pass: part.id, mode: 'listen', section: 1, title: 'Hear your song', reason: `Line 1 of ${target.title}. You play it yourself from stage 3 of your path.`, minutes: 1 });
+  }
+  return [...steps, ...rest];
 }
 // ---- TUNE_FIRST: the guided tuning step (the tuner screen with a bar: strings in tune so far, Continue lesson)
 const TUNE_FIRST = true;
@@ -830,7 +851,26 @@ function advanceTune(done) {
   store.set('guidedLesson', { ...s, index: s.index + 1, ...(done ? {} : { helped: [...(s.helped || []), s.index] }) });
   openGuideStep(true);
 }
+// TODAY_FROM_PATH: a risha-trainer step of Today's lesson: a bar on top of the trainer (the step, Continue lesson); the step
+// counts as done when the path ticks it (85% on time at its speed), else it is marked as helped
+function renderPaceGuide() {
+  const s = guideSession(), it = s && s.items[s.index], on = curScreen === 'paceView' && it && it.mode === 'pace';
+  let bar = $('#paceGuide');
+  if (!on) { if (bar) bar.hidden = true; return; }
+  if (!bar) {
+    bar = el('div', 'step-guide', '<p class="sg-msg" role="status"></p><button class="btn second" type="button" id="paceGuideNext">Continue lesson ›</button>');
+    bar.id = 'paceGuide'; $('#paceView .bar').after(bar);
+    $('#paceGuideNext').addEventListener('click', () => {
+      const s2 = guideSession(), it2 = s2 && s2.items[s2.index]; if (!it2 || it2.mode !== 'pace') return;
+      store.set('guidedLesson', { ...s2, index: s2.index + 1, ...(path.stepDone(it2.path) ? {} : { helped: [...(s2.helped || []), s2.index] }) });
+      openGuideStep(true);
+    });
+  }
+  bar.hidden = false;
+  $('#paceGuide .sg-msg').textContent = `Lesson step ${s.index + 1} of ${s.items.length} · ${it.title}`;
+}
 function renderTuneGuide() {
+  renderPaceGuide();
   clearInterval(tuneGuideTimer);
   let bar = $('#tuneGuide');
   if (curScreen !== 'tunerView' || !tuneGuideItem()) { if (bar) bar.hidden = true; return; }
@@ -849,45 +889,11 @@ function renderTuneGuide() {
   };
   tick(); tuneGuideTimer = setInterval(tick, 400);
 }
-function renderDailyCard() {
-  $('#goDaily').innerHTML = '<span><b>Today’s lesson</b><small>About 10 minutes, step by step, ending on your song</small></span><span class="go">Open</span>';
-}
-function renderDaily() {
-  const session = guideSession(), items = session?.items || planForGoal();
-  const picker = $('#dailySong'); picker.replaceChildren();
-  for (const song of goalSongs()) {
-    const op = el('option'); op.value = song.id; op.textContent = song.title; picker.append(op);
-  }
-  picker.value = goalSong().id;
-  picker.onchange = () => { store.set('lessonGoal', picker.value); store.set('guidedLesson', null); renderDaily(); };
-  const completed = session?.index || 0;
-  const done = completed >= items.length;
-  const lastPlayed = done && items.filter((item, index) => item.song === goalSong().id &&
-    item.mode === 'time' && !session.helped?.includes(index)).at(-1);
-  $('#dailySub').textContent = done ? (lastPlayed
-    ? `Lesson complete. You played ${lineLabel(lastPlayed.section).toLowerCase()} in time.`
-    : 'Lesson complete. You can listen to your song or practice it again.') : session
-    ? completed + ' of ' + items.length + ' steps done'
-    : 'Play in order. Finish on your song.';
-  // his week from his own takes (TODAY_PROGRESS, js/today-progress.js), above the steps
-  let prog = $('#dailyProgress');
-  if (!prog) { prog = el('div'); prog.id = 'dailyProgress'; $('#dailyList').before(prog); }
-  takes.list().then((list) => renderProgress(prog, weekStats(list), store.get('weak', {}))).catch(() => {});
-  const box = $('#dailyList'); box.replaceChildren();
-  items.forEach((item, i) => {
-    const active = i === completed;
-    const row = el('li', 'guided-step' + (i < completed ? ' done' : active ? ' current' : ''));
-    if (active) row.setAttribute('aria-current', 'step');
-    row.style.animationDelay = `${i * 70}ms`;   // the steps come in one after another (TODAY_PROGRESS's style)
-    const mark = el('span', 'pr-num'); mark.textContent = i < completed ? '✓' : i + 1;
-    const text = el('span'); const title = el('b'), reason = el('small');
-    title.textContent = item.title; reason.textContent = item.reason;
-    text.append(title, reason); row.append(mark, text); box.append(row);
-  });
-  const button = $('#dailyStart');
-  button.textContent = done ? 'Play the song again' : session ? 'Continue lesson' : 'Start lesson';
-  button.onclick = startGuidedLesson;
-}
+// TODAY_MERGED (2026-12-12, critique-2 menus F5: "Today's lesson" was the Today tab, a card on Practice and the #/daily page):
+// the lesson plan lives on Today (all steps in place, the song picker); #/daily, and every Back or Pause that went there,
+// opens Today
+function renderDailyCard() {}
+function renderDaily() { go('#/', true); }
 function startGuidedLesson() {
   if (store.get('exploring', false)) store.set('exploring', false);
   const session = guideSession();
@@ -904,7 +910,10 @@ function currentGuideItem() {
 }
 function openGuideStep(autoplay) {
   const session = guideSession(), item = session?.items[session.index];
-  if (!item) { go('#/daily', true); return; }
+  if (!item) { go('#/', true); return; }   // TODAY_MERGED
+  if (item.mode === 'pace') { path.openStep(item.path); return; }
+  // a reading step (How to sit and hold): its guide opens over Today and the lesson moves on to the next step
+  if (item.mode === 'read') { store.set('guidedLesson', { ...session, index: session.index + 1 }); if (curScreen === 'home') { renderHome(); path.openStep(item.path); } else { go('#/', true); setTimeout(() => path.openStep(item.path), 400); } return; }   // TODAY_FROM_PATH: the risha trainer (renderPaceGuide adds the bar)
   if (item.mode === 'quiz') { quiz.start(item.version, true); return; }   // MAQAM_QUIZ (TWO PATHS): the ear quiz is its own screen
   if (item.mode === 'tune') { go('#/tuner', true); return; }   // TUNE_FIRST: renderTuneGuide adds the step's bar
   const target = item.song === 'hardnotes' ? coach.hard.build() : SONGS.find(s => s.id === item.song);
@@ -929,7 +938,7 @@ function guideResult(clean, retry) {
     store.set('guidedLesson', { ...session, index });
     const next = () => { clearTimeout(guideTimer); openGuideStep(true); };
     setActions([{ label: session.items[index] ? 'Continue lesson ›' : 'Finish lesson ✓', primary: true, fn: next, id: 'mainBtn' },
-      { label: 'Pause lesson', fn: () => go('#/daily', true) }]);
+      { label: 'Pause lesson', fn: () => go('#/', true) }]);
     if (session.items[index]) guideTimer = setTimeout(next, 1800);
   } else {
     const moveOn = () => { clearTimeout(guideTimer); const s2 = guideSession(); store.set('guidedLesson', { ...s2, index: s2.index + 1, helped: [...(s2.helped || []), s2.index] }); openGuideStep(true); };
@@ -940,7 +949,7 @@ function guideResult(clean, retry) {
     guideTimer = setTimeout(GUIDE_EXIT && guideMiss.n >= 3 && session.items[session.index + 1] ? moveOn : again, 1500);
     setActions([{ label: String(step) === 'time' ? 'Try again slower' : 'Try this step again', primary: true, fn: again, id: 'mainBtn' },
       ...(NEVER_STUCK ? [{ label: session.items[session.index + 1] ? 'Next step ›' : 'Finish lesson ✓', fn: moveOn, id: 'nextStepBtn' }]
-        : [{ label: 'Pause lesson', fn: () => go('#/daily', true) }])]);   // with Next step, Back (‹) is the pause: it returns to Today
+        : [{ label: 'Pause lesson', fn: () => go('#/', true) }])]);   // with Next step, Back (‹) is the pause: it returns to Today
   }
   return true;
 }
@@ -969,7 +978,7 @@ const quiz = {
     this.phrase(this.answer).forEach((n, i) => playNote(n.midi, t0 + i * .42, .7));
   },
   render() {
-    if (!this.m) { this.m = maqamOfDay({ song: goalSong(), learned: maqamLearned, day: dayNumber() }); this.k = 0; this.right = 0; this.next(); }
+    if (!this.m) { this.m = todayMaqam(); this.k = 0; this.right = 0; this.next(); }
     const dots = $('#qzDots'); dots.replaceChildren();
     for (let i = 0; i < 5; i++) dots.append(el('i', i < this.k ? 'done' : i === this.k ? 'on' : ''));
     const end = this.k >= 5;
@@ -1005,7 +1014,7 @@ $('#qzNext').addEventListener('click', () => {
   if (quiz.k >= 5) {
     const s = guideSession(), item = s?.items[s.index];
     if (quiz.guided && item?.mode === 'quiz') { store.set('guidedLesson', { ...s, index: s.index + 1 }); quiz.m = null; openGuideStep(true); return; }
-    quiz.m = null; go('#/', true);
+    quiz.m = null; if (fromApp && history.length > 1) history.back(); else go('#/', true);   // KNOW_THE_MAQAM: back where it was opened
   }
 });
 
