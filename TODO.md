@@ -241,8 +241,8 @@ were NOT reviewed in that pass: do them first.
   three or four 64x88; longer rhythms keep the small boxes.
 - [ ] **How-to guides are text only.** Posture, risha grip and finger placement need a simple drawing each. With two
   cards in one sheet the title shows twice.
-- [ ] **Home leftovers:** the lead sentence repeats the path card; "Songs waiting for a recording" is dead weight for
-  other users (move to Settings or remove); My takes sheet is plain (no grouping by day, no best score).
+- [x] **Home leftovers:** checked 2026-12-11: the lead no longer repeats the path card, the waiting-songs list is
+  hidden; since .54 My takes is grouped by day with "★ best" on the best take of each part and way of playing.
 - [ ] **iPad:** only the lesson has a wide layout; home, path, settings stretch across the screen.
 - [ ] **Arabic font:** `--ar` names Noto Naskh Arabic but no font file is loaded; iPhone falls back to Geeza Pro,
   Android to something else. Either load one font or accept and remove the name.

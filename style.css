@@ -1954,3 +1954,7 @@ body:has(#intro:not([hidden])) { overflow: hidden; }
 /* READ_AT_ARM (2026-12-11, TODO "small text while holding an oud"): the Next line under the big note was 13-14 px
    (a later rule won over #bigNext's 15); 15 px. The chips' S2·F1 and arrows are already 15 / 18 px while practising. */
 #lesson #bigNext .nx1 small, #lesson #bigNext .nx1 .next-lbl { font-size: 15px; }
+/* TAKES_DAYS: My takes by day, the best take marked */
+#history .take-day { list-style: none; margin: 14px 0 4px; font-weight: 800; font-size: 15px; color: var(--gold); }
+#history .take-day:first-child { margin-top: 0; }
+.take-best { display: inline-block; margin-left: 4px; padding: 1px 8px; border-radius: 10px; background: var(--gold-soft); color: var(--gold); font-size: 13px; font-weight: 800; white-space: nowrap; }

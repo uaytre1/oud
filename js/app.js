@@ -3025,15 +3025,27 @@ async function openTakes() {
   const list = await takes.list();
   $('#sendAll').hidden = $('#sendEvery').hidden = !list.length;
   if (!list.length) ul.append(el('li', 'muted', 'No takes yet.'));
-  list.slice(0, 30).forEach((t) => {
+  // TAKES_DAYS (2026-12-11, TODO "My takes is plain: no grouping by day, no best score"): a header per day (Today,
+  // Yesterday, then the date) and "★ best" on the best take of each song part and way of playing (when it has 2+)
+  const shown = list.slice(0, 30), modeOf = (t) => ({ wait: 'Slowly', along: 'In time', free: 'Free', step: 'Slowly', time: 'In time' }[t.mode] || t.mode);
+  const keyOf = (t) => `${t.kind || ''}|${t.song}|${t.partLabel}|${modeOf(t)}`;
+  const valOf = (t) => { const s = t.score || {}; return t.kind === 'risha' ? (t.mode === 'step' ? -(s.wrong || 0) : (s.onTime || 0) + (t.bpm || 0) / 1000) : t.mode === 'wait' ? -(t.waitErrors || 0) : (s.notes || 0) + (s.timing || 0) / 1000 + (t.speed || 0); };
+  const best = new Map(), count = new Map();
+  for (const t of shown) { const k = keyOf(t); count.set(k, (count.get(k) || 0) + 1); if (!best.has(k) || valOf(t) > valOf(best.get(k))) best.set(k, t); }
+  const dayName = (ms) => { const d = new Date(ms), a = new Date(); a.setHours(0, 0, 0, 0); const diff = Math.round((a - new Date(d).setHours(0, 0, 0, 0)) / 864e5);
+    return diff === 0 ? 'Today' : diff === 1 ? 'Yesterday' : d.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'short' }); };
+  let lastDay = '';
+  shown.forEach((t) => {
+    const day = dayName(t.at); if (day !== lastDay) { lastDay = day; ul.append(el('li', 'take-day', day)); }
     const d = new Date(t.at), s = t.score || {};
     const sc = t.kind === 'risha' ? (t.mode === 'step' ? `${s.wrong || 0} wrong of ${s.strokes}` : `on time ${s.onTime}% · ${t.bpm} BPM`)
       : t.mode === 'wait' ? `${t.waitErrors || 0} wrong` : `notes ${s.notes}%` + (s.timing == null ? '' : ` · on time ${s.timing}%`) + (t.speed ? ` · ${pct(t.speed)} speed` : '');
     const li = el('li', 'take');
-    li.append(el('div', 'take-info', `<b>${arSpan((t.song || '').split(' (')[0])} · ${t.partLabel} · ${{ wait: 'Slowly', along: 'In time', free: 'Free', step: 'Slowly', time: 'In time' }[t.mode] || t.mode}</b>` +
-      `<span class="muted">${d.toLocaleDateString()} ${d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} · ${sc}</span>`));
+    const isBest = count.get(keyOf(t)) > 1 && best.get(keyOf(t)) === t;
+    li.append(el('div', 'take-info', `<b>${arSpan((t.song || '').split(' (')[0])} · ${t.partLabel} · ${modeOf(t)}${isBest ? ' <span class="take-best">★ best</span>' : ''}</b>` +
+      `<span class="muted">${d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} · ${sc}</span>`));
     const act = el('div', 'take-act'); takeLinks(t, act);
-    const del = el('button', 'link', '✕'); del.type = 'button'; del.title = 'Delete';
+    const del = el('button', 'link', '✕'); del.type = 'button'; del.title = 'Delete'; del.setAttribute('aria-label', 'Delete this take');
     del.addEventListener('click', async () => { await takes.remove(t.id); openTakes(); });
     act.append(del); li.append(act); ul.append(li);
   });
@@ -3225,7 +3237,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-11.53';
+const BUILD = '2026-12-11.54';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

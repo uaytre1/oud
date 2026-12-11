@@ -7,6 +7,14 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-11 [claude] Build 2026-12-11.54: My takes by day, the best take marked (TAKES_DAYS)
+- TODO "My takes is plain". js/app.js openTakes (takes section), style.css: a header per day (Today, Yesterday, then
+  the weekday and date), each take shows its time only; "★ best" on the best take of each song part and way of playing
+  when it has two or more (In time: notes, then on time, then speed; Slowly: fewest wrong; risha: on time / fewest
+  wrong). The delete ✕ has a spoken name.
+- **Tested:** scratchpad ui/takesdays.cjs (five takes over three days: Today / Yesterday / Tuesday, Dec 8; ★ only on
+  the 95% take of two; times without dates) PASS; screenshot looked at. Not on his phone.
+
 ## 2026-12-11 [claude] Build 2026-12-11.53: a shared link says what the app is (SHARE_POLISH) + four TODO items closed
 - index.html head: a description and a link preview (og title, line, image = icon-512.png, twitter summary);
   manifest.webmanifest: a description, its colours = the page's #120a05 (was #14110f).
