@@ -4,7 +4,7 @@
    at 390 x 844. Surfaces: the page, one raised level (--card) for the card and the grouped rows, a control level (--card2).
    Brass (--gold) only on Start; "now" (the current rib) in pearl when the design tokens have it. */
 #home .td-wrap { padding-top: 0; }
-#home .home-title { margin: 0 0 12px; padding-left: 0; }
+#home .home-title { margin: 0 0 22px; padding-left: 0; }   /* owner 2026-12-12: more room under "Today" */
 .td-day { margin: -4px 0 12px; color: var(--muted); font-size: var(--t-sub); line-height: 1.35; }
 
 .td-card { background: var(--card); border-radius: var(--r-card); padding: 18px 18px 8px; }

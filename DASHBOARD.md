@@ -4,7 +4,8 @@ One page to follow the team. Agents update it after every step, and remove what 
 **The owner's live board is https://uaytre1.github.io/oud/dash/** (he reads it on his phone). Update it with `python3 tools/dash_update.py` (see its header), push, and send an ntfy note with the button "Open the live board".
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
-## 2026-12-12 (Claude): live 2026-12-12.85
+## 2026-12-12 (Claude): live 2026-12-12.86
+- .86: more room under the "Today" title (owner).
 - .85: tremolo: the chip reads "×9 رش" without covering the note name, the risha trainer climbs to 6 and 8 strokes a beat and a held رش, the tremolo meter aims up to 12 a second.
 - .84: the song page fits one screen ("Practice line N" always above the fold), a calm player row, lines as bowl ribs, version and recording in ⋯; the Songs list with a "Learning now" card.
 - .83: the new look (ebony page, walnut surfaces, brass for the one action, pearl for "now", ebony fingerboard), almost no boxed frames, lighter type, and a floating bottom bar with three tabs and a round Tune button.

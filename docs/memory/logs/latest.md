@@ -2503,6 +2503,10 @@ another agent's entry; add a correction line. Keep entries short; older entries 
   10 of 28: for their PASS lines. Tests: lesson, upload browser, offline update.
 - Next: EAR_POOL on with its PASS line; EAR_REMOVE with its own.
 
+## 2026-12-12 [claude] Build .86: more room under "Today" (owner)
+- The owner: "under the text Today there isn't enough space". style-home.css: the title's bottom margin 12 -> 22 px (the
+  card starts at 125 px; Today still 1.00 screen at 390x844). Tested: ui/today_gap.cjs, lint 0, offline update.
+
 ## 2026-12-12 [claude] Build .85: the tremolo builder (chips, the رش ladder, exam columns)
 - Merged work2/tremolo (d80494e, 7da2fbd, 225a7ad; build-tremolo.md): "×N رش" chip labels inside the chip (12 of 12 screens
   overlapped before, 0 after), the risha trainer's ladder 6 / 8 per beat and a held رش (pace.js; made WAVs: 8 per beat at
