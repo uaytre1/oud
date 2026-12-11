@@ -2503,6 +2503,11 @@ another agent's entry; add a correction line. Keep entries short; older entries 
   10 of 28: for their PASS lines. Tests: lesson, upload browser, offline update.
 - Next: EAR_POOL on with its PASS line; EAR_REMOVE with its own.
 
+## 2026-12-12 [claude] Build .88: Today's card spacing (owner)
+- The owner: a little more space above and under the step bar (ribs) in Today's card. style-home.css: .td-ribs margin
+  16 -> 22 above / 24 below (short screens 12 -> 16 / 18); the short-screen title gap 8 -> 14 px. Today 1.00 screen at
+  390x844, 1.06 at 375x667. Tested: ui/today_gap.cjs at both sizes, lint 0, offline update.
+
 ## 2026-12-12 [claude] Build .87: the arabic builder (one note-name component)
 - Merged work2/arabic (cc49025, 84b899c; build-arabic.md): js/note-name.js, used through note-signs.js tightSigns() so every
   screen gets it: each name an LTR <bdi class="n"> (sign on its right, the owner's "سي♭ shows as ♭سي"), each Arabic run one
