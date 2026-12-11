@@ -129,13 +129,21 @@ const SMOOTH_NEAR = 0.16;   // s, near the target (within 15 cents) the needle s
 // heard on his iPhone with the right tuning). Low strings (below 46) on a phone mic are quieter and less periodic in
 // their first frames, so they get a slightly lower loudness margin and a looser periodicity bar.
 const LOW_MIDI = 46, D_NEW = 0.25, D_SAME = 0.3, D_NEW_LOW = 0.32, D_SAME_LOW = 0.36;
+// TUNER_GLIDE (2026-12-12, listening critique F7: talking showed a live string 24 s of 30): a voice slides, a plucked string
+// holds its pitch. Of the confident frame-to-frame steps in the last GLIDE_WIN s, when GLIDE_SHARE or more are 8-80 cents
+// (the lesson Listener's THE GLIDE, js/audio.js), the frame is not taken as a string.
+export const TUNER_GLIDE = true, GLIDE_WIN = 0.3, GLIDE_SHARE = 0.55;
+// WRONG_STRING (2026-12-12, tuner-design critique T3: locked to string 4, string 3 read "+503¢ · Far too high · loosen"):
+// locked, a pitch that sits within OTHER_NEAR cents of another open string and more than OTHER_FAR cents from the locked
+// one is that other string: "That was string 3", no needle, no verdict.
+export const WRONG_STRING = true, OTHER_NEAR = 40, OTHER_FAR = 150;
 
 /** Turns frames into a steady reading: which string, how many cents, live / held / waiting. */
 export class StringTracker {
   constructor(strings = []) { this.strings = strings; this.locked = null; this.reset(); }
   reset() {
     Object.assign(this, { cur: null, buf: [], sbuf: [], target: null, disp: null, lastGood: -1e9, mode: 'wait', heard: null,
-      floor: null, lv: [], onsetT: -1e9, pend: null, pendN: 0, farSince: null, glitch: 0, snap: true, tickT: null, db: -120, lastT: null, bestD: 1, nbuf: [], lowRun: [], lowHeard: null });
+      floor: null, lv: [], onsetT: -1e9, pend: null, pendN: 0, farSince: null, glitch: 0, snap: true, tickT: null, db: -120, lastT: null, bestD: 1, nbuf: [], lowRun: [], lowHeard: null, gl: [], other: null, lastSet: null });
   }
   setStrings(s) {
     const same = s.length === this.strings.length && s.every((x, i) => x.midi === this.strings[i].midi);
@@ -143,7 +151,7 @@ export class StringTracker {
     if (!same) this.clear();
   }
   lock(n) { this.locked = n || null; this.clear(); }
-  clear() { Object.assign(this, { cur: null, buf: [], sbuf: [], target: null, disp: null, mode: 'wait', pend: null, pendN: 0, snap: true, bestD: 1, nbuf: [], lowRun: [], lowHeard: null }); }
+  clear() { Object.assign(this, { cur: null, buf: [], sbuf: [], target: null, disp: null, mode: 'wait', pend: null, pendN: 0, snap: true, bestD: 1, nbuf: [], lowRun: [], lowHeard: null, other: null }); }
 
   push(fr, t) {
     const dt = this.lastT == null ? 0 : Math.min(0.2, t - this.lastT); this.lastT = t;
@@ -158,6 +166,35 @@ export class StringTracker {
     const fresh = t - this.onsetT < 0.3, recent = t - this.onsetT < 1.5;
     const lowSet = this.strings.some((s) => s.midi < LOW_MIDI);
     const loud = fr.db > this.floor + (lowSet ? 4 : 5) && fr.db > -95;
+    // TUNER_GLIDE: the share of gliding steps over the last GLIDE_WIN s of confident readings
+    const c0 = fr.cands.find((c) => c.k === 1 && c.d < 0.3);
+    if (c0 && loud) this.gl.push([t, midiRef(c0.f)]);
+    while (this.gl.length && this.gl[0][0] < Math.max(t - GLIDE_WIN, this.onsetT - 0.02)) this.gl.shift();
+    if (TUNER_GLIDE && this.voiceAt === this.onsetT) { this.farSince = null; this.pend = null; this.pendN = 0; return; }   // this sound is a voice until the next pick
+    if (TUNER_GLIDE && loud && this.gl.length >= 3) {
+      let n = 0, g = 0;
+      for (let k = 1; k < this.gl.length; k++) {
+        if (this.gl[k][0] - this.gl[k - 1][0] > 0.04) continue;
+        const d = Math.abs(this.gl[k][1] - this.gl[k - 1][1]) * 100; n++; if (d >= 8 && d <= 80) g++;
+      }
+      if (n >= 2 && g / n >= GLIDE_SHARE) {
+        this.voiceAt = this.onsetT; this.farSince = null; this.pend = null; this.pendN = 0;
+        if (this.cur && this.curAt === this.onsetT) { this.cur = null; this.target = null; this.disp = null; this.mode = 'wait'; this.snap = true; }   // a voice taken for a string a moment ago
+        return;
+      }
+    }
+    // WRONG_STRING: locked, and the YIN pick is another open string while no reading fits the locked one
+    if (WRONG_STRING && this.locked && loud && recent && c0) {
+      const L = this.strings.find((s) => s.n === this.locked), m0 = midiRef(c0.f);
+      const fitsLocked = L && fr.cands.some((c) => c.d < 0.3 && Math.abs(midiRef(c.f) - L.midi) * 100 <= OTHER_FAR);
+      const O = !fitsLocked && L && this.strings.filter((s) => s.n !== L.n && Math.abs(m0 - s.midi) * 100 <= OTHER_NEAR && Math.abs(s.midi - L.midi) * 100 > OTHER_FAR)
+        .sort((x, y) => Math.abs(m0 - x.midi) - Math.abs(m0 - y.midi))[0];
+      if (O) {
+        this.otherRun = this.other && this.other.n === O.n ? (this.otherRun || 0) + 1 : 1; this.other = O;
+        if (this.otherRun >= 3) { this.mode = 'far'; this.heard = m0; this.cur = null; this.target = null; this.disp = null; this.snap = true; this.farSince = t; this.lastGood = -1e9; }
+        return;
+      }
+    }
     let best = null;
     if (loud) {
       const pool = this.locked ? this.strings.filter((s) => s.n === this.locked) : this.strings;
@@ -167,6 +204,7 @@ export class StringTracker {
         for (const s of pool) {
           const dev = (m - s.midi) * 100;
           if (Math.abs(dev) > (this.locked ? 650 : c.k === 1 ? 250 : 75)) continue;   // other multiples only fix an octave slip
+          if (WRONG_STRING && this.locked && this.mode === 'far' && this.other && Math.abs(dev) > OTHER_FAR) continue;   // the other string fading
           let sc = c.d + K_PEN[c.k] + Math.abs(dev) * (this.locked ? 0.0003 : 0.0015);
           const same = this.cur && s.n === this.cur.n;
           if (!same && !recent) continue;
@@ -191,15 +229,15 @@ export class StringTracker {
       }
       if (loud && recent && c1 && c1.d < 0.2 && !this.locked) {
         this.farSince ??= t;
-        if (t - this.farSince > 0.5 && t - this.lastGood > HOLD) { this.mode = 'far'; this.heard = midiRef(c1.f); this.cur = null; this.target = null; this.disp = null; this.snap = true; }
+        if (t - this.farSince > 0.5 && t - this.lastGood > HOLD) { this.mode = 'far'; this.other = null; this.heard = midiRef(c1.f); this.cur = null; this.target = null; this.disp = null; this.snap = true; }
       } else this.farSince = null;
       return;
     }
-    this.farSince = null;
+    this.farSince = null; this.other = null; this.otherRun = 0;
     if (!this.cur || best.s.n !== this.cur.n) {
       if (this.pend === best.s.n) this.pendN++; else { this.pend = best.s.n; this.pendN = 1; }
       if (this.pendN < (!this.cur || this.mode !== 'live' ? 2 : fresh ? 2 : 6)) return;
-      this.cur = best.s; this.buf = []; this.sbuf = []; this.snap = true; this.glitch = 0; this.bestD = 1; this.nbuf = [];
+      this.cur = best.s; this.curAt = this.onsetT; this.buf = []; this.sbuf = []; this.snap = true; this.glitch = 0; this.bestD = 1; this.nbuf = [];
     }
     this.pend = null; this.pendN = 0;
     let v = best.dev;
@@ -224,6 +262,7 @@ export class StringTracker {
     this.buf.push(v); if (this.buf.length > 5) this.buf.shift();
     this.target = median(this.buf);
     if (t - this.onsetT >= SETTLE_SKIP) { this.sbuf.push(v); if (this.sbuf.length > 60) this.sbuf.shift(); }   // TUNE_SETTLED
+    if (this.sbuf.length >= SETTLE_N) this.lastSet = { n: this.cur.n, midi: this.cur.midi, v: median(this.sbuf), t };   // ONE_TRUTH: shown until the next pluck settles
     if (this.snap || this.disp == null || this.mode !== 'live' && t - this.lastGood > 1) { this.disp = this.target; this.snap = false; }
     this.lastGood = t; this.mode = 'live'; this.heard = best.m;
   }
@@ -247,8 +286,9 @@ export class StringTracker {
     // in at IN_TUNE_FINE, out again only past IN_TUNE_FINE + 1 (a string hovering at 3 cents flipped 11 times)
     this.fineIn = settled != null && Math.abs(settled) <= IN_TUNE_FINE + (this.fineIn ? 1 : 0);
     const inTune = TUNE_SETTLED ? this.fineIn : c != null && Math.abs(Math.round(c)) <= IN_TUNE;
-    return { mode: this.mode, string: this.cur, cents: c, inTune, settled, almost: c != null && Math.abs(settled ?? c) <= IN_TUNE,
-      heard: this.heard, locked: this.locked, db: this.db };
+    const prev = settled == null && this.cur && this.lastSet && this.lastSet.n === this.cur.n ? this.lastSet.v : null;
+    return { mode: this.mode, string: this.cur, cents: c, inTune, settled, prev, almost: c != null && Math.abs(settled ?? c) <= IN_TUNE,
+      heard: this.heard, locked: this.locked, db: this.db, other: this.mode === 'far' ? this.other : null };
   }
 }
 
