@@ -14,7 +14,7 @@ export default {
   maqam: 'Bayati on Re',
   versions: [
   {
-    id: 'main', name: 'Main', about: 'Player 4, note for note from his own recording. The owner calls it perfect (2026-11-27).',
+    id: 'main', name: 'Main', about: 'A solo oud player, note for note from his own recording.',
     media: { file: 'hob-eih-player-4', duration: 59.233, starts: { p1: 13.13 } },
     source: 'Fable\'s rebuild (docs/memory/songs-and-audio/fable-method.md): Player 4 measured pick by pick (pyin pitch), the owner\'s three tune rules, then the gate (three low ري removed, soft notes kept). Data: tools/candidates/hob-eih-player-4-mirror.json.',
     passes: [
@@ -65,7 +65,7 @@ export default {
     ],
   },
   {
-    id: 'player-4', name: 'Player 4', about: "Player 4's timing with the teacher's notes: ري مي فا قرار, four فا on string 3, then صول فا صول لا.",
+    id: 'player-4', name: 'Player 4', about: "The same player's timing with the teacher's notes: ري مي فا قرار, four فا on string 3, then صول فا صول لا.",
     media: { file: 'hob-eih-player-4', duration: 59.233, starts: { p1: 13.13 } },
     source: 'Measured pick by pick from a performance video (tuning offset -2.28 semitones removed).',
     passes: [

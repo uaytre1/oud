@@ -3,19 +3,19 @@
 #tunerView .tuner { text-align: center; padding: 10px 14px 14px; margin-bottom: 10px; transition: border-color .25s; }
 #tunerView .tuner[data-state="ok"] { border-color: var(--ok); box-shadow: 0 0 0 1px var(--ok); }
 
-.tu-top { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); }
+.tu-top { display: flex; align-items: center; gap: 10px; font-size: var(--t-cap); color: var(--muted); }
 .tu-ref { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tu-level { flex: 1; height: 4px; border-radius: 99px; background: var(--card2); overflow: hidden; }
 .tu-level i { display: block; height: 100%; width: 0; background: var(--muted); border-radius: 99px; transition: width .08s linear; }
 .tu-mode { white-space: nowrap; font-weight: 700; color: var(--muted); }
 .tuner:not([data-state="off"]) .tu-level i { background: var(--gold); }
 
-#tunerView .tu-string { font-size: 20px; font-weight: 700; color: var(--text); margin: 6px 0 4px; min-height: 29px; }
+#tunerView .tu-string { font-size: var(--t-card); font-weight: 700; color: var(--text); margin: 6px 0 4px; min-height: 29px; }
 
 .tu-gauge { position: relative; width: 100%; max-width: 360px; margin: 0 auto; }
 .tu-gauge svg { display: block; width: 100%; height: auto; overflow: visible; }
 .tu-center { position: absolute; left: 0; right: 0; bottom: -6%; text-align: center; pointer-events: none; }
-#tunerView .tu-note { font-family: var(--ar); font-size: 84px; line-height: 1.25; height: 105px; font-weight: 700; color: var(--text); }
+#tunerView .tu-note { font-family: var(--ar); font-size: var(--t-d3); line-height: 1.25; height: 105px; font-weight: 700; color: var(--text); }
 .tuner[data-state="off"] .tu-note, .tuner[data-state="wait"] .tu-note, .tuner[data-state="other"] .tu-note { color: var(--muted); opacity: .6; }
 .tu-latin { color: var(--muted); margin-left: 8px; letter-spacing: .5px; }
 .tu-latin:empty { display: none; }
@@ -27,7 +27,7 @@
 .g-tick { stroke: var(--muted); stroke-width: 2; stroke-linecap: round; }
 .g-minor { stroke-width: 1.2; opacity: .6; }
 .g-zero { stroke: var(--text); stroke-width: 3; }
-.g-lab { fill: var(--muted); font-size: 12px; text-anchor: middle; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
+.g-lab { fill: var(--muted); font-size: var(--t-cap); text-anchor: middle; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
 .g-tip { stroke: var(--text); stroke-width: 9; stroke-linecap: round; }
 .tuner[data-state="ok"] .g-tip { stroke: var(--ok); }
 .tuner[data-state="near"] .g-tip { stroke: var(--warn); }
@@ -35,13 +35,13 @@
 .tuner[data-state="off"] .g-needle, .tuner[data-state="wait"] .g-needle, .tuner[data-state="other"] .g-needle { opacity: .25; }
 .tuner[data-held="true"] .g-needle { opacity: .5; }
 
-#tunerView .tu-cents { font-size: 56px; line-height: 1.05; font-weight: 800; min-height: 59px; margin-top: 18px;
+#tunerView .tu-cents { font-size: var(--t-d2); line-height: 1.05; font-weight: 800; min-height: 59px; margin-top: 18px;
   font-variant-numeric: tabular-nums; color: var(--text); }
 .tuner[data-state="ok"] .tu-cents, .tuner[data-state="ok"] .tu-hint { color: var(--ok); }
 .tuner[data-state="near"] .tu-cents, .tuner[data-state="near"] .tu-hint { color: var(--warn); }
 .tuner[data-state="far"] .tu-cents, .tuner[data-state="far"] .tu-hint { color: var(--bad); }
 .tuner[data-held="true"] .tu-cents { opacity: .5; }
-.tu-hint { font-size: 19px; font-weight: 700; min-height: 27px; color: var(--muted); }
+.tu-hint { font-size: var(--t-card); font-weight: 700; min-height: 27px; color: var(--muted); }
 .tuner[data-state="off"] .tu-hint, .tuner[data-state="wait"] .tu-hint { font-weight: 500; }
 .tuner[data-held="true"] .tu-hint { color: var(--muted); font-weight: 500; }
 
@@ -49,19 +49,19 @@
 .tu-strings { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .tu-strings button { width: 100%; display: grid; grid-template-columns: 1fr auto; align-items: baseline; text-align: left; column-gap: 4px;
   background: var(--card); border: 1.5px solid var(--line); border-radius: 14px; padding: 6px 10px 7px; cursor: pointer; }
-.tu-strings .ar { font-family: var(--ar); font-size: 24px; line-height: 1.3; font-weight: 700; }
-.tu-strings i { font-style: normal; font-size: 13px; color: var(--muted); font-weight: 700; }
-.tu-strings small { grid-column: 1 / -1; color: var(--muted); font-size: 13px; line-height: 1.2; }
+.tu-strings .ar { font-family: var(--ar); font-size: var(--t-title); line-height: 1.3; font-weight: 700; }
+.tu-strings i { font-style: normal; font-size: var(--t-cap); color: var(--muted); font-weight: 700; }
+.tu-strings small { grid-column: 1 / -1; color: var(--muted); font-size: var(--t-cap); line-height: 1.2; }
 .tu-strings button.ok { border-color: var(--ok); background: var(--ok-soft); }
 .tu-strings button.off { border-color: var(--warn); background: var(--gold-soft); }
 .tu-strings button.lock { box-shadow: 0 0 0 2px var(--gold); }
 .tu-strings button.lock small::after { content: ' 🔒'; }
-.tu-tip { margin: 6px 2px 0; font-size: 13px; color: var(--muted); text-align: center; }
-#tunerView .s5 { margin: 6px 0 4px; font-size: 15px; }
+.tu-tip { margin: 6px 2px 0; font-size: var(--t-cap); color: var(--muted); text-align: center; }
+#tunerView .s5 { margin: 6px 0 4px; font-size: var(--t-sub); }
 
 @media (max-height: 700px) {
-  #tunerView .tu-note { font-size: 72px; height: 90px; }
-  #tunerView .tu-cents { font-size: 48px; min-height: 51px; }
+  #tunerView .tu-note { font-size: var(--t-d3); height: 90px; }
+  #tunerView .tu-cents { font-size: var(--t-d1); min-height: 51px; }
 }
 
 /* ---- design D (2026-11-27): the strings as the neck (same wood as the lesson neck), 6 on top, 1 at the bottom ---- */
@@ -70,11 +70,11 @@
 .tu-strings li { display: block; }
 .tu-strings button.tstr { position: relative; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 46px; padding: 0 12px 0 0;
   background: transparent; border: 0; border-radius: 0; box-shadow: none; text-align: left; cursor: pointer; color: #f6e7cf; }
-.tu-strings .tn { width: 46px; flex: none; text-align: center; font: 700 13px var(--ui); color: #e9d7b8; opacity: .75; }
+.tu-strings .tn { width: 46px; flex: none; text-align: center; font: 700 var(--t-cap) var(--ui); color: #e9d7b8; opacity: .75; }
 .tu-strings .tline { position: absolute; left: 50px; right: 96px; top: 50%; height: 2px; background: #ecdcc0; opacity: .5; }
-.tu-strings .ar { margin-left: auto; position: relative; font-size: 20px; text-shadow: 0 1px 2px #0008; }
-.tu-strings i { position: relative; font-size: 12px; color: #f0dfc4; opacity: .8; width: 26px; }
-.tu-strings .tok { position: relative; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 14px;
+.tu-strings .ar { margin-left: auto; position: relative; font-size: var(--t-card); text-shadow: 0 1px 2px #0008; }
+.tu-strings i { position: relative; font-size: var(--t-cap); color: #f0dfc4; opacity: .8; width: 26px; }
+.tu-strings .tok { position: relative; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: var(--t-sub);
   border: 1.5px solid rgba(240, 223, 196, .45); color: #10261a; }
 .tu-strings .tuned .tok { background: var(--ok); border-color: var(--ok); }
 .tu-strings .tuned .tline { background: var(--ok); opacity: .9; }
@@ -89,43 +89,43 @@
 html #tunerView .tu-wrap { padding-top: 12px; padding-bottom: calc(92px + env(safe-area-inset-bottom)); }
 #tunerView .tuner { padding: 14px 16px 16px; margin-bottom: 14px; border-radius: 24px; }
 #tunerView .tu-gauge { max-width: 300px; }
-#tunerView .tu-cents { font-size: 46px; min-height: 50px; margin-top: 8px; }
-#tunerView .tu-hint { font-size: 17px; }
+#tunerView .tu-cents { font-size: var(--t-d1); min-height: 50px; margin-top: 8px; }
+#tunerView .tu-hint { font-size: var(--t-row); }
 html #tunerView .tu-act { position: static; margin: 14px 0 0; padding: 0; background: none; }
-html #tunerView .tu-act .btn { width: 100%; min-height: 54px; padding-block: 12px; font-size: 19px; }
+html #tunerView .tu-act .btn { width: 100%; min-height: 54px; padding-block: 12px; font-size: var(--t-card); }
 /* the strings: six wood tiles, 6 5 4 on top, 3 2 1 below; the string runs along each tile's foot */
 #tunerView .tu-strings { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 0; background: none; border-radius: 0; overflow: visible; }
 #tunerView .tu-strings button.tstr { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "tn tok" "ar ar" "lt lt";
   align-items: center; justify-items: start; row-gap: 0; min-height: 76px; padding: 8px 10px 12px; border-radius: 16px;
   background: linear-gradient(160deg, #6e4527, #4f2f17); border: 1.5px solid rgba(240, 223, 196, .14); color: #f6e7cf; }
-#tunerView .tu-strings .tn { grid-area: tn; width: auto; text-align: left; font-size: 12px; }
-#tunerView .tu-strings .tok { grid-area: tok; width: 22px; height: 22px; font-size: 12px; }
-#tunerView .tu-strings .ar { grid-area: ar; margin: 0; font-size: 22px; line-height: 1.25; }
-#tunerView .tu-strings i { grid-area: lt; width: auto; font-size: 12px; }
+#tunerView .tu-strings .tn { grid-area: tn; width: auto; text-align: left; font-size: var(--t-cap); }
+#tunerView .tu-strings .tok { grid-area: tok; width: 22px; height: 22px; font-size: var(--t-cap); }
+#tunerView .tu-strings .ar { grid-area: ar; margin: 0; font-size: var(--t-title); line-height: 1.25; }
+#tunerView .tu-strings i { grid-area: lt; width: auto; font-size: var(--t-cap); }
 #tunerView .tu-strings .tline { left: 10px; right: 10px; top: auto; bottom: 6px; }
 #tunerView .tu-strings button.ok { border-color: var(--ok); background: linear-gradient(160deg, #3d5a33, #23381f); }
 #tunerView .tu-strings button.off { border-color: var(--gold); }
 #tunerView .tu-strings button.lock { box-shadow: 0 0 0 2px var(--gold); }
 #tunerView .tu-tip { margin: 10px 4px 0; }
-#tunerView .oud-link { display: block; margin: 2px auto 0; min-height: 44px; font-size: 14px; }
+#tunerView .oud-link { display: block; margin: 2px auto 0; min-height: 44px; font-size: var(--t-sub); }
 @media (max-height: 700px) {
   #tunerView .tu-gauge { max-width: 250px; }
-  #tunerView .tu-note { font-size: 64px; height: 80px; }
-  #tunerView .tu-cents { font-size: 38px; min-height: 42px; margin-top: 4px; }
+  #tunerView .tu-note { font-size: var(--t-d2); height: 80px; }
+  #tunerView .tu-cents { font-size: var(--t-large); min-height: 42px; margin-top: 4px; }
   #tunerView .tuner { padding: 10px 14px 14px; margin-bottom: 10px; }
-  #tunerView .tu-string { margin: 2px 0; min-height: 24px; font-size: 18px; }
+  #tunerView .tu-string { margin: 2px 0; min-height: 24px; font-size: var(--t-row); }
   html #tunerView .tu-act { margin-top: 10px; }
   html #tunerView .tu-act .btn { min-height: 50px; padding-block: 10px; }
   #tunerView .tu-strings button.tstr { min-height: 66px; padding: 6px 10px 10px; }
-  #tunerView .tu-strings .ar { font-size: 20px; }
+  #tunerView .tu-strings .ar { font-size: var(--t-card); }
   #tunerView .tu-tip { display: none; }
   #tunerView .tu-gauge { max-width: 226px; }
-  #tunerView .tu-note { font-size: 56px; height: 68px; }
-  #tunerView .tu-cents { font-size: 32px; min-height: 36px; margin-top: 2px; }
-  #tunerView .tu-string { min-height: 22px; font-size: 17px; }
-  #tunerView .tu-hint { font-size: 16px; min-height: 22px; }
+  #tunerView .tu-note { font-size: var(--t-d2); height: 68px; }
+  #tunerView .tu-cents { font-size: var(--t-large); min-height: 36px; margin-top: 2px; }
+  #tunerView .tu-string { min-height: 22px; font-size: var(--t-row); }
+  #tunerView .tu-hint { font-size: var(--t-body); min-height: 22px; }
   #tunerView .tu-strings button.tstr { min-height: 58px; padding: 5px 10px 9px; }
-  #tunerView .tu-strings .ar { font-size: 19px; line-height: 1.15; }
+  #tunerView .tu-strings .ar { font-size: var(--t-card); line-height: 1.15; }
   #tunerView .oud-link { min-height: 40px; }
   html #tunerView .tu-wrap { padding-top: 8px; padding-bottom: calc(70px + env(safe-area-inset-bottom)); }
   #tunerView .tu-strings { gap: 6px; }
@@ -141,5 +141,20 @@ html #tunerView .tu-act .btn { width: 100%; min-height: 54px; padding-block: 12p
 .tu-seg button[aria-pressed="true"] { background: var(--gold-soft, #f4e7c8); color: var(--text, #222); }
 /* TUNE_HEAR: the "Hear string N" button under Start */
 html #tunerView .tu-act { display: flex; flex-direction: column; align-items: stretch; }
-html #tunerView .tu-act .tu-hear { margin-top: 10px; min-height: 48px; font-size: 17px; width: 100%; flex: none; }
+html #tunerView .tu-act .tu-hear { margin-top: 10px; min-height: 48px; font-size: var(--t-row); width: 100%; flex: none; }
 html #tunerView .tu-hear .ar { font-family: var(--ar); font-size: 1.15em; }
+/* ---- DESIGN_9 (2026-12-11 critique, design.md step 7): no collisions, the same height idle and listening, the string
+   tiles on the app's own card surface with readable numbers ---- */
+/* the note sits inside the gauge (it hung 6% below it and its dots touched the cents) */
+#tunerView .tu-center { bottom: 0; }
+/* the octave check appears once the tuner listens: its room (12 + 54 px) is kept round the hint while it is hidden,
+   so the card and the tiles under it never move */
+#tunerView .tuner:not(:has(.tu-oct:not([hidden]))) .tu-hint { box-sizing: content-box; padding-block: 33px; }
+#tunerView .tu-strings button.tstr { background: var(--card2); border: 1.5px solid var(--line); color: var(--text); }
+#tunerView .tu-strings .tn, #tunerView .tu-strings i { font-size: var(--t-cap); color: var(--muted); opacity: 1; }
+#tunerView .tu-strings .tok { border-color: var(--line); color: var(--on-ok); }
+#tunerView .tu-strings .tline { background: var(--gold); opacity: .35; }
+#tunerView .tu-strings button.ok { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 14%, var(--card2)); }
+#tunerView .tu-strings button.off { border-color: var(--warn); }
+#tunerView .tu-strings button.off .tline { background: var(--warn); opacity: 1; }
+#tunerView .tu-strings button.off .tn { color: var(--warn); }
