@@ -83,6 +83,23 @@ async function ctxFor(b, w, h, mic) {
       const t = window.__coach && window.__coach.tuner; if (!t || !t.show) return 'no hook';
       const out = []; for (const c of [-50, 0, 50]) { t.show({ cents: c }); await new Promise((r) => setTimeout(r, 80)); out.push(c); } return out;
     }).catch(() => 'err');
+    // the needle pinned at each scale end and at the ±10 marks must not cross a label (points along the needle, its
+    // stroke half-width as a margin)
+    R.needle = await p.evaluate(() => {
+      const g = document.querySelector('#tuGauge .g-needle'), tip = g && g.querySelector('line'); if (!tip) return 'no needle';
+      const svg = tip.ownerSVGElement, labs = [...svg.querySelectorAll('.g-lab')].map((t) => t.getBoundingClientRect());
+      const sw = parseFloat(getComputedStyle(tip).strokeWidth) * (svg.getBoundingClientRect().width / svg.viewBox.baseVal.width) / 2;
+      const hits = [];
+      for (const deg of [-70, -40, 0, 40, 70]) {
+        g.setAttribute('transform', `rotate(${deg} 150 152)`);
+        const m = tip.getScreenCTM(); const P = (x, y) => { const q = svg.createSVGPoint(); q.x = x; q.y = y; return q.matrixTransform(m); };
+        const a = P(+tip.getAttribute('x1'), +tip.getAttribute('y1')), z = P(+tip.getAttribute('x2'), +tip.getAttribute('y2'));
+        for (let k = 0; k <= 40; k++) { const x = a.x + (z.x - a.x) * k / 40, y = a.y + (z.y - a.y) * k / 40;
+          labs.forEach((r, i) => { if (x > r.left - sw && x < r.right + sw && y > r.top - sw && y < r.bottom + sw) hits.push([deg, i]); }); }
+      }
+      g.setAttribute('transform', 'rotate(0 150 152)');
+      return [...new Set(hits.map((h) => h.join(':')))];
+    });
     await p.click('#tuStart').catch(() => {});
     // 5. disabled buttons look disabled (Write what I play, Record my oud)
     R.disabled = [];
@@ -200,6 +217,7 @@ async function ctxFor(b, w, h, mic) {
     check(Math.abs(R.tunerIdle.card - R.tunerOn.card) <= 2, `${tag} tuner card same height idle/listening`, [R.tunerIdle.card, R.tunerOn.card]);
     check(R.tunerIdle.tilesTop === R.tunerOn.tilesTop, `${tag} tuner tiles do not move`, [R.tunerIdle.tilesTop, R.tunerOn.tilesTop]);
     check(R.tunerOn.noteCents === 0 && R.tunerOn.needleLabels === 0, `${tag} tuner no overlaps`, R.tunerOn);
+    check(Array.isArray(R.needle) && R.needle.length === 0, `${tag} tuner needle never covers a label (±70°, ±40°, 0°)`, R.needle);
     check(R.disabled.every((d) => d[2] <= 0.5), `${tag} disabled buttons look disabled`, R.disabled.filter((d) => d[2] > 0.5));
     for (const s of ['listen', 'slow', 'time']) {
       const f = R.foot[s];
@@ -214,6 +232,7 @@ async function ctxFor(b, w, h, mic) {
     check(R.path.checkOnGreen >= 3, `${tag} path ✓ on green >= 3:1`, R.path);
     check(R.stepOk === null || R.stepOk >= 3, `${tag} step ✓ >= 3:1`, R.stepOk);
     for (const r of ['#/path', '#/upload']) check(R.gaps[r].gap <= 140, `${tag} ${r} largest empty gap <= 140`, R.gaps[r]);
+    check(R.renderedSizes.length <= 14, `${tag} on-screen font sizes <= 14 (11 main screens)`, R.renderedSizes);
     check(R.native.length === 0, `${tag} no native details markers or range tracks`, R.native);
   }
   console.log(fails.length ? `${fails.length} FAIL` : 'ALL PASS');

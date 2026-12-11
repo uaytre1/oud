@@ -342,8 +342,10 @@ function buildGauge(svg, zone = null) {   /* zone: ANY_NOTE's green half-width i
     const major = TUNE_SETTLED ? c % 10 === 0 : c % 10 === 0, [x1, y1] = polar(c, R + 9), [x2, y2] = polar(c, R + (c === 0 ? 24 : major ? 18 : 13));
     add('line', { x1, y1, x2, y2, class: c === 0 ? 'g-tick g-zero' : major ? 'g-tick' : 'g-tick g-minor' });
   }
+  // DESIGN_9 (2026-12-11 critique): the labels sit outside the ticks, beyond the needle's tip (R + 14) and clear of the
+  // note in the middle, so neither the needle (even pinned at the scale's end) nor a long note name covers "+50" or "+10"
   for (const c of TUNE_SETTLED ? [-50, -10, 10, 50] : [-50, -25, 25, 50]) {
-    const [x, y] = polar(c, R - 20);
+    const [x, y] = polar(c, R + 36);
     add('text', { x, y: y + 5, class: 'g-lab' }).textContent = c > 0 ? `+${c}` : `−${-c}`;
   }
   const g = add('g', { class: 'g-needle' });
