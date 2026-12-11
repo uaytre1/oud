@@ -7,6 +7,14 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-11 [claude] Build 2026-12-11.20: a string out of tune is named in the Spacing check, not his fingers
+- Seen on the overnight picture sheet: after a take with string 3 25 cents low, Abu Rami's Spacing check still said
+  "fingers a little toward the body". With a tune drift (TUNE_FROM_LESSON) Spacing now says "Tune first: string N is X¢
+  low, so every note on it reads off" (Abu Rami's order: rule out the tuning first); the separate line under the checks
+  that said the same is gone (js/app.js result section: threeChecks, showResult).
+- **Tested:** fake-mic Ajam scale 25 cents flat: the check says Tune first, one line, the button opens the tuner on
+  string 3; in tune: moves on to In time; close_test PASS. Not on his phone.
+
 ## 2026-12-11 [claude] Build 2026-12-11.19: the week row is off Home; his takes of the night: the app heard him right
 - The owner (this night): streaks and weekly goals are "very side stuff"; "removing unnecessary stuff". WEEK_STREAK
   (Home's week row, added in .10) is switched off (js/app.js Home section; the code stays); Home opens on the lesson.

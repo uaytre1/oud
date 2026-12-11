@@ -2634,12 +2634,14 @@ function buildReviewAlong(res, pr) {
 // (المسافات: fingers too close give low notes, stretched too far give high ones; an open string off means tuning), 2 the
 // timing (الزمن, In time only), 3 the phrase (الجملة: notes added, wrong or skipped; his fix is to know the tune by heart
 // before playing, so sing it with Hear it first). One row each: a tick, or what to change.
-function threeChecks(review) {
+function threeChecks(review, tune = null) {
   const off = review.ev.filter((e) => e.status === 'off' && e.cents != null), fing = off.filter((e) => e.n.finger), open = off.filter((e) => !e.n.finger);
   const low = fing.filter((e) => e.cents < 0), high = fing.filter((e) => e.cents > 0);
   const worst = (a) => a.slice().sort((x, y) => Math.abs(y.cents) - Math.abs(x.cents))[0];
   let sp;
-  if (!fing.length && !open.length) sp = { ok: true, text: 'Fingers in the right places' };
+  // TUNE_FROM_LESSON + Abu Rami's order (rule out the tuning first): with a string off, spacing is not judged on the fingers
+  if (tune) sp = { ok: false, text: `Tune first: string ${tune.string} is ${Math.abs(tune.cents)}¢ ${tune.cents < 0 ? 'low' : 'high'}, so every note on it reads off` };
+  else if (!fing.length && !open.length) sp = { ok: true, text: 'Fingers in the right places' };
   else if (open.length && open.length >= fing.length) sp = { ok: false, text: `Open string ${worst(open).n.string} sounds ${worst(open).cents < 0 ? 'low' : 'high'}: tune it` };
   else if (low.length >= high.length) sp = { ok: false, text: `${low.length} low, like <bdi class="ar">${worst(low).n.ar}</bdi>: fingers a little toward the body` };
   else sp = { ok: false, text: `${high.length} high, like <bdi class="ar">${worst(high).n.ar}</bdi>: fingers a little toward the pegs` };
@@ -2707,13 +2709,12 @@ function showResult({ stars, head, sub, tip, take, review, tune = null }) {
   // then Replay and Practice side by side. The same buttons and handlers as before.
   const mood = clean ? 'Clean take' : stars === 2 ? 'Almost there' : stars === 1 ? 'Good start' : review ? 'Keep going' : '';
   const fix = (sub ? `<div class="r-sub">${sub}</div>` : '') + (tip ? `<p class="r-tip">${arSpan(tip)}</p>` : '') +
-    (review && review.ev.length ? '<div class="r-3">' + threeChecks(review).map((c) =>
+    (review && review.ev.length ? '<div class="r-3">' + threeChecks(review, tune).map((c) =>
       `<div class="r3 ${c.ok ? 'ok' : 'fix'}"><span class="r3k">${c.k} <bdi class="ar">${c.ar}</bdi></span><span class="r3v">${c.ok ? '✓ ' : ''}${c.text}</span></div>`).join('') + '</div>' : '');
   box.innerHTML = (clean && !(review && review.ev.length) ? '<div class="r-ring" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>' : '') +
     // RESULT_V2 (the owner's pick): a score ring of the notes right, the kind word, the result
     `<div class="r-top">${review && review.ev.length ? `<span class="ring r-ring2${review.ok === review.ev.length ? ' full' : ''}">${ringSVG(review.ok, review.ev.length, 132, 8)}</span>` : `<div class="r-stars">${stars ? starStr(stars) : ''}</div>`}${mood ? `<div class="r-mood">${mood}</div>` : ''}<div class="r-head">${head}</div></div>` +
     (fix ? `<div class="r-fix">${fix}</div>` : '') +
-    (tune ? `<p class="r-tune">String ${tune.string} is ${Math.abs(tune.cents)}¢ ${tune.cents < 0 ? 'low' : 'high'}: tune it, then every note sounds right.</p>` : '') +
     '<div class="r-acts">' + (review && review.ev.length ? '<button class="btn second r-replay" type="button">▶ Replay my take</button>' : '') + '</div>' +
     '<details class="r-more"><summary>⋯ More</summary><div class="r-links"></div></details>';
   const rb = box.querySelector('.r-replay'); if (rb) rb.addEventListener('click', () => openReplay(review, take.audio));
@@ -3083,7 +3084,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-11.19';
+const BUILD = '2026-12-11.20';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
