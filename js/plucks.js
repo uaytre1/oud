@@ -1,6 +1,6 @@
 // The owner's own oud plucks in the browser (owner, 2026-11-29: "my plucks the library that codex built is fine to upload
 // to the website live"). Bank: the strict bank of 2026-11-30 (owner on the A/B: "the stricter plucks sound better"):
-// 62 levelled plucks on strings 1-4 kept by tools/lab/oud/audit_plucks.py, one file per string (media/plucks/plucks-s1..s4.wav
+// 62 levelled plucks on strings 1-4 kept by tools/lab/oud/audit_plucks.py, one file per string (media/plucks/plucks-s1..s4.m4a since .61, AAC 96 kb/s
 // + plucks.json, split by tools/lab/oud/web_bank.py; checked: no voice, only isolated takes).
 // A port of tools/lab/oud/render_import2.py, the smooth joins (owner, 2026-11-30: "the cuts sound kind of rough ... I want
 // it to sound like actually someone playing"; on the samples, smooth joins sound like someone playing):

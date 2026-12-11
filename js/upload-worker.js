@@ -1,12 +1,12 @@
 // Runs js/upload-analyze.js off the main thread (My songs, js/my-songs.js), posting progress.
-import { analyze } from './upload-analyze.js';
+import { analyze, crepeWeights } from './upload-analyze.js';
 import { NOTES } from './notes.js';
 
 // The service worker caches the same pitch model used online.
 async function loadPitchWeights(file) {
   try {
     const response = await fetch(new URL('../media/' + file, import.meta.url));
-    if (response.ok) return new Float32Array(await response.arrayBuffer());
+    if (response.ok) return crepeWeights(await response.arrayBuffer());   // CREPE_F16: float16 on disk
   } catch (_) {}
   throw new Error('The pitch model could not load. Reconnect and reopen Oud Coach, then try the recording again.');
 }

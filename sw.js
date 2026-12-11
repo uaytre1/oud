@@ -1,7 +1,7 @@
 // SW_SPLIT (2026-12-11, a review: every build re-downloaded ~15 MB): code in a cache per build, media and fonts in ONE
 // stable cache. Each media file carries a content rev (tools/sw_media_revs.py writes them; tools/check_docs.py fails
 // when one is stale); a new build fetches only media that is missing or whose rev changed, one file at a time with retry.
-const CACHE = 'oud-coach-2026-12-11.60';
+const CACHE = 'oud-coach-2026-12-11.61';
 const MEDIA_CACHE = 'oud-media';
 const ASSETS = [
   "./",
@@ -67,16 +67,16 @@ const MEDIA = {
   "fonts/k3kPo8UDI-1M0wlSV9XAw6lQkqWY8Q82sLydOxKsv4Rn.woff2": "3ccd4df45c",
   "media/ahib-al-lail-my-oud.m4a": "8cbaf7cb45",
   "media/ahib-al-lail-solo.m4a": "787aa2d736",
-  "media/crepe-tiny.bin": "c51bc39d78",
+  "media/crepe-tiny.bin": "961ce511d2",
   "media/hob-eih-my-oud.m4a": "e03397fd63",
   "media/hob-eih-player-4.m4a": "8191e1f9f2",
   "media/hob-min-tihib-my-oud.m4a": "13fd01cd68",
   "media/hob-min-tihib-player-1.m4a": "02eba48573",
-  "media/plucks/plucks-s1.wav": "3231aa3b3a",
-  "media/plucks/plucks-s2.wav": "23d5be6f80",
-  "media/plucks/plucks-s3.wav": "93130b86d7",
-  "media/plucks/plucks-s4.wav": "b5c6fdb26b",
-  "media/plucks/plucks.json": "dae53b4d7b",
+  "media/plucks/plucks-s1.m4a": "cdb13f2cd7",
+  "media/plucks/plucks-s2.m4a": "9c9ec6ff99",
+  "media/plucks/plucks-s3.m4a": "f761e2ed3f",
+  "media/plucks/plucks-s4.m4a": "51ed5e30a1",
+  "media/plucks/plucks.json": "716d4b7feb",
   "media/say-notes.wav": "f9fdf969de"
 };
 // MEDIA_REVS_END

@@ -71,7 +71,7 @@ ALLOWED = {'awake.mp4', 'media/say-notes.wav',   # silent screen-awake clip and 
            # the live board's listening slots (owner on the board, 2026-11-30: "put them in the website here so I hear it"):
            # notes-alone renders made ONLY from his published pluck bank below; never a player's recording, never a take
            'dash/samples/1.mp3', 'dash/samples/2.mp3', 'dash/samples/3.mp3', 'dash/samples/4.mp3',
-           'media/plucks/plucks-s1.wav', 'media/plucks/plucks-s2.wav', 'media/plucks/plucks-s3.wav', 'media/plucks/plucks-s4.wav'}   # his graded pluck bank (owner, 2026-11-29: "fine to upload to the website live")
+           'media/plucks/plucks-s1.m4a', 'media/plucks/plucks-s2.m4a', 'media/plucks/plucks-s3.m4a', 'media/plucks/plucks-s4.m4a'}   # AAC 96 kb/s since .61 (PLUCKS_AAC)   # his graded pluck bank (owner, 2026-11-29: "fine to upload to the website live")
 
 
 def no_recordings():

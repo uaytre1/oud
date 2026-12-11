@@ -1448,6 +1448,19 @@ function witnesses(A, notes, onStep) {
 // Same as torchcrepe: 1024 samples at 16 kHz, mean 0 / std 1, six conv layers (relu, batch norm, max pool 2), sigmoid.
 const CIN = [1, 128, 16, 16, 16, 32], COUT = [128, 16, 16, 16, 32, 64], CK = [512, 64, 64, 64, 64, 64];
 const CBINS = Float64Array.from({ length: 360 }, (_, i) => 69 + 12 * Math.log2(10 * 2 ** ((1997.3794084376191 + 20 * i) / 1200) / 440));
+// CREPE_F16 (2026-12-11, a review: install size): media/crepe-tiny.bin holds the weights as float16 (974 KB, was 1.9 MB
+// in float32). Measured on 2000 frames of his take: 1998 within 1 cent, confident frames at most 1.5 cents apart,
+// confidence within 0.001. crepeWeights() takes either file (an old float32 copy still loads) and gives float32.
+const CREPE_N = 487096;   /* floats in the model */
+export function crepeWeights(buf) {
+  const b = buf instanceof ArrayBuffer ? buf : buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
+  if (b.byteLength === CREPE_N * 4) return new Float32Array(b);
+  if (b.byteLength !== CREPE_N * 2) throw new Error('CREPE weights: wrong size');
+  const h = new Uint16Array(b), w = new Float32Array(h.length);
+  for (let i = 0; i < h.length; i++) { const x = h[i], s = x & 0x8000 ? -1 : 1, e = (x >> 10) & 0x1f, m = x & 0x3ff;
+    w[i] = e === 0 ? s * m * 2 ** -24 : e === 31 ? (m ? NaN : s * Infinity) : s * (1 + m / 1024) * 2 ** (e - 15); }
+  return w;
+}
 export function crepeModel(w) {
   let o = 0; const take = (n) => { const a = w.subarray(o, o + n); o += n; return a; };
   const L = CIN.map((ci, i) => { const co = COUT[i], k = CK[i]; return { ci, co, k, W: take(co * ci * k), b: take(co), g: take(co), be: take(co), mu: take(co), v: take(co) }; });
@@ -1494,9 +1507,13 @@ export function crepeAt(M, y16, k, cache) {
   const r = crepeFrame(M, fr); cache.set(k, r); return r;
 }
 // transcribe.window_pitch on the CREPE track, computing only the frames it needs
+// CREPE_FEW (2026-12-11, a review of main: reading took 108 s for 59 s of audio, 54% of it in crepeFrame): at most
+// CREPE_MAX frames of a note's window (evenly spread, its first and last kept), not every 10 ms
+export const CREPE_FEW = true, CREPE_MAX = 3;
+const fewOf = (r) => { if (!CREPE_FEW || r.length <= CREPE_MAX) return r; const o = []; for (let i = 0; i < CREPE_MAX; i++) o.push(r[Math.round(i * (r.length - 1) / (CREPE_MAX - 1))]); return [...new Set(o)]; };
 function crepeWindow(M, y16, cache, o, nxt, a = 0.025, b = 0.15, minc = 0.3) {
   const hi = Math.max(o + a + 0.03, Math.min(nxt - 0.005, o + b)), nf = Math.floor(y16.length / 160) + 1;
-  const frames = (lo, up) => { const r = []; for (let k = Math.max(0, Math.ceil(lo / 0.01 - 1e-9)); k < nf && k * 0.01 <= up + 1e-9; k++) r.push(k); return r; };
+  const frames = (lo, up) => { const r = []; for (let k = Math.max(0, Math.ceil(lo / 0.01 - 1e-9)); k < nf && k * 0.01 <= up + 1e-9; k++) r.push(k); return fewOf(r); };
   let s = frames(o + a, hi).map((k) => crepeAt(M, y16, k, cache)).filter((r) => r[1] >= minc);
   if (s.length < 2) s = frames(o, o + 0.08).map((k) => crepeAt(M, y16, k, cache));
   if (!s.length) return NaN;

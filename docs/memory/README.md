@@ -65,7 +65,7 @@ The December 7 guided setup and upload playback changes are in `docs/memory/teac
 ## 4. Session Logs & Plan (`docs/memory/logs/`, `STATE.md`, `TODO.md`)
 | File | Holds | Open it when |
 |---|---|---|
-| `STATE.md` | Short (< 40 lines) live operational state, auto-injected on session start | every session |
+| `STATE.md` | Live operational state: a summary on top, earlier builds' state below in full; its top is auto-injected on session start | every session |
 | `docs/memory/logs/latest.md` | Newest session entries (< 10 KB), newest first | start and end of every session |
 | `docs/memory/logs/archive/2026-11.md` | Archived older session log entries | looking up older history |
 | `TODO.md` | Longer-term plan and idea backlog (active task graph also tracked in Beads via `bd ready`) | choosing the next task |

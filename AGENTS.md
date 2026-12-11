@@ -11,7 +11,7 @@ and coaches him through songs, note by note. Live at https://uaytre1.github.io/o
 ## Start here (every session)
 Use the shared tool routine in `docs/memory/core/tool-routine.md` at session start and task wrap-up.
 
-1. Read `STATE.md` (live < 40-line snapshot; auto-injected at session start by `tools/guard/agent_guard.py`), `docs/memory/README.md` (the index), and run `bd ready` (Beads task graph) + `TODO.md`.
+1. Read `STATE.md` (live state: a summary on top, then every build's earlier state; its top is auto-injected at session start by `tools/guard/agent_guard.py`), `docs/memory/README.md` (the index), and run `bd ready` (Beads task graph) + `TODO.md`.
 2. Read `docs/memory/logs/latest.md` to see what the last agent did and left unfinished (older history is in `docs/memory/logs/archive/2026-11.md`).
 3. Before investigating anything, check `docs/memory/core/decisions.md`: it lists questions already settled and
    options already tried and rejected. Don't reopen one without new evidence, and say what the evidence is.

@@ -7,6 +7,27 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-11 [claude] Build 2026-12-11.61: upload reading faster, install smaller (review items 3 and 4; accuracy first)
+- The owner: "accuracy first ... I need to be accurate better than faster": kept only because the exam is at least as
+  accurate on every measure.
+- 3 CREPE_FEW (js/upload-analyze.js crepeWindow): CREPE on at most 3 frames of a note's window (first, middle, last),
+  not every 10 ms. His 72 s take: 60.2 -> 43.8 s, CREPE frames 958 -> 342.
+- 4 PLUCKS_AAC: media/plucks/plucks-s1..s4 as AAC 96 kb/s .m4a (8.3 MB -> 1.7 MB; Chromium decodes them the same length,
+  lag 0, 35 dB SNR, so plucks.json offsets hold; a whole render vs the WAV bank 26.5 dB SNR); tools/lab/oud/web_bank.py
+  makes AAC; check_docs allow-list and the worker's media revs updated. CREPE_F16: media/crepe-tiny.bin in float16 (974 KB,
+  was 1.9 MB), crepeWeights() reads either format (old float32 copies still load); export_crepe_tiny.py writes float16.
+- **Exam dev on the final analyzer (327fff78fd)**: made RIGHT 96.5% (= 96.5), added 2 (was 3), STRICT 96.4% (=), real
+  92.1% (was 91.6), takes 65.5% (=). The same with float32 weights (a004fccc67). His take: the same 131 notes with float16
+  as with float32. Browser upload (worker) and upload_export PASS; the AAC bank loads and plays in the app.
+- Not tested: Safari (AAC sample alignment, the worker); the owner has not heard the AAC plucks.
+
+## 2026-12-11 [claude] STATE.md restored in full; its length rule removed (the owner)
+- The owner did not want STATE.md trimmed (.58 cut it to 28 lines): "If it has important details tell it. And tell it
+  to remove the instruction where it says it needs to be short". STATE.md now has the summary on top and, under
+  "Earlier state, build by build (kept in full)", every line it held before .58. The archive file
+  docs/memory/logs/archive/state-history-2026-12.md is gone (its text is back in STATE.md). The 40-line rule is removed
+  from STATE.md, AGENTS.md and docs/memory/README.md. Correction to the .58 entry below: STATE.md is no longer trimmed.
+
 ## 2026-12-11 [claude] Build 2026-12-11.60: strings 1-2 read an octave low keep their real pitch (OCT_UP_HINT, review item 5)
 - Checked first: in Slowly a string 1-2 note read an octave low already counted RIGHT (pitchMatch 'octave'), so no note
   was missed; but as 'octave' it had no cents: no finger advice, and the tune / finger checks skipped it.
