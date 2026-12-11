@@ -8,6 +8,8 @@ const ASSETS = [
   "index.html",
   "style.css",
   "tuner.css",
+  "style-lesson.css",
+  "style-upload.css",
   "manifest.webmanifest",
   "icon.svg",
   "icon-180.png",
