@@ -45,7 +45,7 @@ const server = http.createServer((req, res) => {
   const a = await hear('/js/audio-base.js'), b = await hear('/js/audio.js'), c = await hear('/js/audio-base.js');
   const oldOld = unmatched(a, c) + unmatched(c, a), oldNew = Math.min(unmatched(a, b) + unmatched(b, a), unmatched(c, b) + unmatched(b, c));
   console.log(`notes heard: before ${a.length}, now ${b.length}, before again ${c.length}; differing: before vs before ${oldOld}, before vs now ${oldNew}`);
-  check('the lesson hears the same notes as before (no more different than the old code from itself)', a.length >= 3 && oldNew <= Math.max(oldOld, 2), `${oldNew} vs ${oldOld}`);
+  check('the lesson hears the same notes as before (no more different than the old code from itself)', a.length > 10 && oldNew <= Math.max(oldOld, 1), `${oldNew} vs ${oldOld}`);
 
   // 2. sharing in the app
   {
