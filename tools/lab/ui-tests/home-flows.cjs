@@ -24,11 +24,16 @@ const seed = (st) => async (ctx) => ctx.addInitScript((st) => {
   // 1. day one
   { const { ctx, p } = await open({ played: 'new', 'path.stage': 0, learnMode: 'notes' });
     const s = await steps(p);
-    check(s[0] === 'Tune your oud' && s.includes('Open strings') && s.includes('Risha: 1 per beat'), 'day one: the plan is the path stage 1', s);
+    check(s[0] === 'How to sit and hold' && s[1] === 'Tune your oud' && s.includes('Open strings') && s.includes('Risha: 1 per beat'), 'day one: the plan is the path stage 1, holding the oud first', s);
+    check(/^Day 1 · /.test(await p.textContent('#homeWhen')), 'day one: the header says Day 1', await p.textContent('#homeWhen'));
     check(!s.some((t) => /in time/i.test(t)) && !s.some((t) => /scale|maqam/i.test(t)), 'day one: no In time step and no maqam step', s);
     check(s.at(-1) === 'Hear your song', 'day one: the song is a short Hear step', s.at(-1));
     await p.click('#goPath'); await p.waitForTimeout(600);
-    check(p.url().endsWith('#/tuner'), 'Start opens the tuner (step 1)', p.url());
+    check(await p.isVisible('#howtoSheet') && p.url().endsWith('#/'), 'Start opens the hold guide over Today (step 1)', p.url());
+    await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+    check(/Step 2 of/.test(await p.textContent('#homeLessonMeta')), 'Today moves on to step 2', await p.textContent('#homeLessonMeta'));
+    await p.click('#goPath'); await p.waitForTimeout(600);
+    check(p.url().endsWith('#/tuner'), 'Continue opens the tuner (step 2)', p.url());
     await p.click('#tuneGuideNext'); await p.waitForTimeout(800);
     check(/#\/lesson\/1\/slow$/.test(p.url()), 'Continue lesson opens Open strings, Slowly', p.url());
     await p.click('#lesson [data-back]'); await p.waitForTimeout(800);
@@ -68,6 +73,16 @@ const seed = (st) => async (ctx) => ctx.addInitScript((st) => {
     check(p.url().endsWith('#/practice'), 'Back from the quiz returns to Practice', p.url());
     await p.click('#goTakes'); await p.waitForTimeout(700);
     check(await p.evaluate(() => [...document.querySelectorAll('.sheet')].some((s) => !s.hidden)), 'My takes opens its sheet');
+    await ctx.close(); }
+  // 5. welcome back: last played 3 days ago -> a short lesson, the full one a tap away
+  { const d = (k) => { const x = new Date(); x.setDate(x.getDate() - k); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
+    const { ctx, p } = await open({ played: 'little', 'path.stage': 1, learnMode: 'notes', lastSong: 'hob-eih', ['day.' + d(3)]: { song: 1 }, ['day.' + d(4)]: { song: 1 } });
+    const n = await p.$$eval('#homeRibs li', (x) => x.length);
+    check(/Welcome back/.test(await p.textContent('#home .home-title')) && n <= 3, 'after two days off: Welcome back and a short lesson', [await p.textContent('#homeDayLine'), n]);
+    check(/^Day 3 · /.test(await p.textContent('#homeWhen')), 'the header says Day 3 (two days played before)', await p.textContent('#homeWhen'));
+    await p.click('#homeFull'); await p.waitForTimeout(300);
+    const n2 = await p.$$eval('#homeRibs li', (x) => x.length);
+    check(n2 > n && /Today/.test(await p.textContent('#home .home-title')), 'The full lesson brings back every step', [n, n2]);
     await ctx.close(); }
   check(errors.length === 0, 'no page errors', errors);
   await b.close();

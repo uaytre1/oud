@@ -478,8 +478,11 @@ function renderHome() {
   const items = g?.items || planForGoal(), index = Math.min(g?.index ?? 0, items.length);
   const current = items[index];
   const hrs = new Date().getHours();
-  $('#homeWhen').textContent = new Date().toLocaleDateString('en-GB', { weekday: 'long' }) + (hrs < 12 ? ' morning' : hrs < 18 ? ' afternoon' : ' evening');
-  { const t = dayLine(), b = $('#homeDayLine'); b.hidden = !t; if (t) b.textContent = (current ? 'So far today: ' : 'Today: ') + t + '.'; }   // DAY_LINE
+  $('#homeWhen').textContent = `Day ${dayCount()} · ` + new Date().toLocaleDateString('en-GB', { weekday: 'long' }) + (hrs < 12 ? ' morning' : hrs < 18 ? ' afternoon' : ' evening');   // DAY_COUNT
+  const back = !g && comeback(), ago = back ? lastPlayedAgo() : 0;   // WELCOME_BACK
+  $('#home .home-title').textContent = back ? 'Welcome back' : 'Today';
+  $('#homeFull').hidden = !back; $('#homeAllSteps').hidden = back;
+  { const t = back ? `${ago - 1} days off. Your place is kept; a short lesson first.` : dayLine(), b = $('#homeDayLine'); b.hidden = !t; if (t) b.textContent = back ? t : (current ? 'So far today: ' : 'Today: ') + t + '.'; }   // DAY_LINE
   // the card: the step to do now
   const left = items.slice(index).reduce((m, it) => m + (it.minutes || 0), 0);
   $('#homeLessonMeta').textContent = current ? `Step ${index + 1} of ${items.length} · about ${left} min` : `All ${items.length} steps done`;
@@ -693,6 +696,7 @@ $('#homeAllSteps').addEventListener('click', () => { homeStepsOpen = !homeStepsO
 $('#homeGoal').addEventListener('change', (e) => { store.set('lessonGoal', e.target.value); store.set('guidedLesson', null); renderHome(); });
 $('#homeMaqamRow').addEventListener('click', () => { const maq = SONGS.find((x) => x.id === 'maqamat'), v = maq && maq.versions.find((x) => x.id === todayMaqam()); if (!maq) return; setSong(maq); if (v) setVersion(v); go('#/song'); });
 $('#homePath').addEventListener('click', () => go('#/path'));
+$('#homeFull').addEventListener('click', () => { store.set('fullLesson', dayKey()); store.set('guidedLesson', null); renderHome(); });   // WELCOME_BACK
 // KNOW_THE_MAQAM (critique-2 menus F8: the quiz had no door): the quiz on today's maqam, from Practice
 $('#goQuiz').addEventListener('click', () => quiz.start(todayMaqam()));
 function pathNext() { return path.nextInfo(); }   // the learning path's next step (module-level `path`)
@@ -784,7 +788,8 @@ function planForGoal() {
   // TUNE_FIRST (2026-12-11, the usability critique F2: the first lesson never tuned; with every string 45 cents flat Slowly
   // said "No mistakes!"): every Today's lesson starts in the tuner; the step ticks itself when every string has read green
   // once, and "Continue lesson" moves on without it (owner's daily practice, 2026-11-23: tune, right hand, left hand, song)
-  if (TUNE_FIRST) items = [{ song: 'tuner', version: '', pass: '', mode: 'tune', section: 0, title: 'Tune your oud', reason: 'Pick each string until it turns green.', minutes: 1 }, ...items];
+  if (TODAY_FROM_PATH && comeback()) items = comebackPlan(items);   // WELCOME_BACK
+  if (TUNE_FIRST) items = [...items.filter((it) => it.mode === 'read'), { song: 'tuner', version: '', pass: '', mode: 'tune', section: 0, title: 'Tune your oud', reason: 'Pick each string until it turns green.', minutes: 1 }, ...items.filter((it) => it.mode !== 'read')];   // a reading step (hold the oud) comes before tuning
   return items;
 }
 // TODAY_FROM_PATH (2026-12-12, teaching critique F2: "Today's steps come from the current stage"; decision 2026-11-23 "Daily
@@ -795,6 +800,7 @@ function planForGoal() {
 // at stage 3).
 const TODAY_FROM_PATH = true;
 function pathItem(s) {
+  if (s.kind === 'read') return { song: 'read', version: s.id, pass: '', mode: 'read', section: 0, title: s.t, reason: s.d || 'A short read with pictures.', minutes: 1, path: s.id };
   if (s.kind === 'pace') return { song: 'pace', version: s.pat, pass: '', mode: 'pace', section: 0, title: s.t, reason: s.d || `In time at ${s.bpm} BPM.`, minutes: 2, path: s.id };
   const tgt = SONGS.find((x) => x.id === s.song); if (!tgt) return null;
   const v = s.ver ? selectableVersions(tgt).find((x) => x.id === s.ver) : pickVersion(tgt); if (!v) return null;
@@ -804,6 +810,20 @@ function pathItem(s) {
   return { song: tgt.id, version: v.id, pass: part.id, mode: s.need === 'time' ? 'time' : 'slow', section: line,
     title: s.t, reason: s.d || (s.need === 'time' ? 'Play it with the beat.' : 'The coach waits for every note.'), minutes: s.need === 'time' ? 3 : 2, path: s.id };
 }
+// WELCOME_BACK (first-week critique F5, fix 4: "day 6 after two days away is identical to day 3 plus the quiz"): after two or
+// more days without playing, Today offers a short lesson (tune, the path's first step, his line Slowly; no quiz) with "The
+// full lesson" a tap away; DAY_COUNT: the header says which day of his playing this is
+function lastPlayedAgo(now = new Date()) {
+  for (let k = 1; k <= 60; k++) { const d = new Date(now); d.setDate(d.getDate() - k); if (playedOn(d)) return k; }
+  return null;
+}
+const comeback = () => { const k = lastPlayedAgo(); return k != null && k >= 3 && store.get('fullLesson') !== dayKey() && !playedOn(new Date()); };
+function comebackPlan(items) {
+  const first = items.find((it) => it.song !== goalSong().id && it.mode !== 'quiz' && it.mode !== 'read');
+  const line = items.find((it) => it.song === goalSong().id && (it.mode === 'slow' || it.mode === 'ear' || it.mode === 'listen'));
+  return [first, line].filter(Boolean).map((it) => ({ ...it, minutes: Math.min(it.minutes || 2, 3) }));
+}
+const dayCount = () => daysPlayed() + (playedOn(new Date()) ? 0 : 1);
 function fromPath(items, { target, ver, part, hasPractised }) {
   const stage = Math.max(0, Math.min(STAGES.length - 1, store.get('path.stage', 0)));
   const steps = path.nextSteps(2).map(pathItem).filter(Boolean);
@@ -888,7 +908,9 @@ function currentGuideItem() {
 function openGuideStep(autoplay) {
   const session = guideSession(), item = session?.items[session.index];
   if (!item) { go('#/', true); return; }   // TODAY_MERGED
-  if (item.mode === 'pace') { path.openStep(item.path); return; }   // TODAY_FROM_PATH: the risha trainer (renderPaceGuide adds the bar)
+  if (item.mode === 'pace') { path.openStep(item.path); return; }
+  // a reading step (How to sit and hold): its guide opens over Today and the lesson moves on to the next step
+  if (item.mode === 'read') { store.set('guidedLesson', { ...session, index: session.index + 1 }); if (curScreen === 'home') { renderHome(); path.openStep(item.path); } else { go('#/', true); setTimeout(() => path.openStep(item.path), 400); } return; }   // TODAY_FROM_PATH: the risha trainer (renderPaceGuide adds the bar)
   if (item.mode === 'quiz') { quiz.start(item.version, true); return; }   // MAQAM_QUIZ (TWO PATHS): the ear quiz is its own screen
   if (item.mode === 'tune') { go('#/tuner', true); return; }   // TUNE_FIRST: renderTuneGuide adds the step's bar
   const target = item.song === 'hardnotes' ? coach.hard.build() : SONGS.find(s => s.id === item.song);

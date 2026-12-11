@@ -269,16 +269,22 @@ export function createPath({ $, el, store, prog, pickVersion, openLesson, openPa
   // TODAY_FROM_PATH (2026-12-12, teaching critique F2: "Today follows the path"): the next unfinished steps of the current
   // stage that Today's lesson can run (a lesson on a song or scale, or the risha trainer), in the stage's order; the stage's
   // maqam is the first scale step of the stage (the one not yet done first), so Today names one maqam, the stage's own
+  // (first-week critique F4/fix 5: "How to sit and hold" is step 1 on day 1) a reading step comes with them and does not count
   function nextSteps(n = 2) {
-    const stage = STAGES[cur()];
-    return required(stage).filter((s) => !done(s) && (s.kind === 'lesson' || s.kind === 'pace')).slice(0, n);
+    const stage = STAGES[cur()], out = []; let k = 0;
+    for (const s of required(stage)) {
+      if (done(s) || !['lesson', 'pace', 'read'].includes(s.kind)) continue;
+      if (s.kind !== 'read') { if (k >= n) break; k++; }
+      out.push(s);
+    }
+    return out;
   }
   function stageMaqam() {
     const scales = STAGES[cur()].steps.filter((s) => s.song === 'maqamat' && s.ver);
     return (scales.find((s) => !done(s)) || scales[0] || {}).ver || null;
   }
   const stepById = (id) => STAGES.flatMap((st) => st.steps).find((s) => s.id === id);
-  return { nextInfo, launchNext, nextSteps, stageMaqam, openStep: (id) => { const s = stepById(id); if (s) open(s); }, stepDone: (id) => { const s = stepById(id); return !!(s && done(s)); }, render: () => {
+  return { nextInfo, launchNext, nextSteps, stageMaqam, openStep: (id) => { const s = stepById(id); if (s) launch(s); }, stepDone: (id) => { const s = stepById(id); return !!(s && done(s)); }, render: () => {
     view = null;
     $('#pathStages').open = false;
     const details = $('#pathSteps'); if (details) details.open = false;
