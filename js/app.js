@@ -195,7 +195,7 @@ function route() {
   }
   $$('.screen').forEach((s) => (s.hidden = s.id !== name));
   showTabs(name);
-  if (name === 'uploadView' && upload.busy()) awake.on(); else if (['lesson', 'tunerView', 'paceView', 'recordOudView', 'echoView', 'taqsimView', 'tremoloView', 'writeView', 'toneView'].includes(name)) awake.on(); else awake.off();   // screen stays on while playing
+  if (upload.busy()) awake.on(); else if (['lesson', 'tunerView', 'paceView', 'recordOudView', 'echoView', 'taqsimView', 'tremoloView', 'writeView', 'toneView'].includes(name)) awake.on(); else awake.off();   // screen stays on while playing
   window.scrollTo(0, 0);
   // his plucks ready before the first Listen; never while Slowly / In time start (decoding them made Slowly miss notes)
   if (PLUCKS_ON && (name === 'songView' || (name === 'lesson' && step === 'listen'))) loadPlucks();
@@ -3182,7 +3182,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-11.35';
+const BUILD = '2026-12-11.36';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

@@ -7,6 +7,20 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-11 [claude] Build 2026-12-11.36: upload: time left, the screen stays on, no stale bar after Cancel
+- A fourth design review (Fable, the upload experience). Built (js/my-songs.js, js/app.js route):
+  - UP_ETA: while a recording is read, "About N min left · Keep the app open; you can use other screens meanwhile"
+    (from the time so far and the share done; updated with the bar). It said only "Keep this screen open."
+  - The screen stays awake while an upload is being read, on any screen (it dropped when he left the upload screen).
+  - Bug: after Cancel, the old reading's ear / tremolo steps kept moving the NEW upload's bar (no job check): guarded.
+- Not built yet from that review: a plain "how sure" line and "Start line 1" on the result; Keep / Remove on the
+  moments to check; a name field; telling when only the first 5 minutes are read; Read again checks the recording
+  first; a size guard for long videos.
+- **Tested:** page test with one of his ~70 s takes: "About 1 min left" shown, Songs screen keeps the screen awake while
+  it reads, PASS; upload_export PASS; home 7/7. upload_progress_test ("steps named in plain words") and read_again_test
+  ("notes replaced 20 -> 17") fail with this input on this build AND on the untouched .13: pre-existing, not from this.
+  Not on his phone.
+
 ## 2026-12-11 [claude] Build 2026-12-11.35: a string out of tune after In time: the loop stops at "Tune string N"
 - Left from the third code review: In time named the out-of-tune string but had no button and Loop rolled on. Now (not
   in a guided lesson) the loop stops and the actions are "Tune string N ›" / "↻ Again", as in Slowly (js/app.js In

@@ -183,7 +183,9 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
       box.append(el('div', 'up-pct', `${Math.min(99, Math.round(job.f * 100))}%`));
       const bar = el('span', 'progress up-bar'); const i = el('i'); i.style.width = `${Math.round(job.f * 100)}%`; bar.append(i); box.append(bar);
       box.append(el('p', 'up-step', esc(job.words)));
-      box.append(el('p', 'muted small', 'Keep this screen open.'));
+      // UP_ETA (2026-12-11, a design review: only a percent and "keep this screen open"; a long file takes minutes): the
+      // time left, from the time so far and the share done (shown once a tenth is done), and that he may switch screens
+      box.append(el('p', 'muted small up-eta', etaText(job)));
       if (!job.saving) {
         const c = el('button', 'btn second wide', 'Cancel'); c.type = 'button';
         c.addEventListener('click', cancelImport); box.append(c);
@@ -232,8 +234,10 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
     const [a, b] = PROG_SMOOTH ? STEP[k] : OLD[k], x = Math.max(0, Math.min(1, f || 0));
     setP(a + (b - a) * x, PROG_SMOOTH ? STEP[k][2] : words || STEP[k][2]);
   };
+  const etaText = (j) => { const el0 = j.startAt ? (Date.now() - j.startAt) / 1000 : 0, left = j.f > 0.1 && el0 > 5 ? el0 * (1 - j.f) / j.f : null;
+    return `${left != null ? (left < 60 ? 'Less than a minute left · ' : `About ${Math.round(left / 60)} min left · `) : ''}Keep the app open; you can use other screens meanwhile.`; };   // UP_ETA
   const setP = (f, words) => { if (!job) return; if (PROG_SMOOTH) { f = Math.max(job.f || 0, f);
-    if (PROG_EVEN) { const now = Date.now(), dt = Math.max(0.05, (now - (job.setAt || now)) / 1000); job.setAt = now; f = Math.min(f, (job.f || 0) + 0.08 * dt); }   /* PROG_EVEN: at most 8 points a second, so never more than 5 between two looks */ if (Math.round(f * 100) !== Math.round((job.f || 0) * 100)) job.changed = Date.now(); } job.f = f; job.words = words; if (!view().hidden) { const p = $('#upBody .up-pct'), b = $('#upBody .up-bar i'), w = $('#upBody .up-step'); if (p) { p.textContent = `${Math.min(99, Math.round(f * 100))}%`; b.style.width = `${Math.round(f * 100)}%`; w.textContent = words; } else render(); } };
+    if (PROG_EVEN) { const now = Date.now(), dt = Math.max(0.05, (now - (job.setAt || now)) / 1000); job.setAt = now; f = Math.min(f, (job.f || 0) + 0.08 * dt); }   /* PROG_EVEN: at most 8 points a second, so never more than 5 between two looks */ if (Math.round(f * 100) !== Math.round((job.f || 0) * 100)) job.changed = Date.now(); } job.f = f; job.words = words; if (!view().hidden) { const p = $('#upBody .up-pct'), b = $('#upBody .up-bar i'), w = $('#upBody .up-step'); if (p) { p.textContent = `${Math.min(99, Math.round(f * 100))}%`; b.style.width = `${Math.round(f * 100)}%`; w.textContent = words; const e = $('#upBody .up-eta'); if (e) e.textContent = etaText(job); } else render(); } };
   // again: an upload already saved (READ_AGAIN, 2026-12-04, the lead: an old upload "gets the live fixes and a log"):
   // its saved recording is read by today's app; the song keeps its id, name and recording, its notes are replaced
   async function start(file, again = null) {
@@ -242,7 +246,7 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
     const own = (file.name || '').replace(/\.[a-z0-9]+$/i, '').replace(/[_-]+/g, ' ').trim();
     let name = again ? again.song.title : own;
     if (!again && fileLike(own)) { const recs = await mySongs.all(); name = uploadName(Math.max(recs.length, ...recs.map((r) => uploadNo(r?.song?.title))) + 1, Date.now()); }
-    const me = job = { state: 'work', f: 0, words: 'Opening the recording', name };
+    const me = job = { state: 'work', f: 0, words: 'Opening the recording', name, startAt: Date.now() };
     // UPLOAD LOG (2026-12-03, the owner: "all upload logs can get saved and then an export all button with everything you
     // need to make this better"): saved with the song; leaves the phone only through Export all uploads (exportUploads)
     const T0 = performance.now(), log = { build: build(), made: new Date().toISOString(), readAgain: again ? { from: (again.log && again.log.build) || 'before upload logs', first: again.at || null } : undefined, file: { name: file.name || '', type: file.type || '', size: file.size || 0 }, steps: {}, errors: [] };
@@ -302,7 +306,7 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
         goP('ear', 0);
         try {
           const [{ earPass }, { renderPlucks }] = await Promise.all([import('./ear.js'), import('./plucks.js')]);
-          const made = await earPass(r, yEar, NOTES, (notes) => renderPlucks(notes, 1, { sr: 22050 }), (f) => goP('ear', f));
+          const made = await earPass(r, yEar, NOTES, (notes) => renderPlucks(notes, 1, { sr: 22050 }), (f) => { if (job === me) goP('ear', f); });   // a cancelled reading never moves the new one's bar
           r.earMade = made.length; r.earSeconds = (Date.now() - t0) / 1000;
         } catch (e) { r.earMade = 0; log.errors.push('ear pass: ' + (e && e.message || e)); }   // never block a song on the ear: the notes stay as written
         step('ear pass');
@@ -314,7 +318,7 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
         goP('trem', 0);
         try {
           const [{ earTrem }, { renderPlucks }] = await Promise.all([import('./ear.js'), import('./plucks.js')]);
-          r.earTremChanged = await earTrem(r, yEar, NOTES, (notes, spans) => renderPlucks(notes, 1, { sr: 22050, spans }), (f) => goP('trem', f));
+          r.earTremChanged = await earTrem(r, yEar, NOTES, (notes, spans) => renderPlucks(notes, 1, { sr: 22050, spans }), (f) => { if (job === me) goP('trem', f); });
         } catch (e) { r.tremolo.forEach((sp) => { delete sp.way; }); log.errors.push('ear tremolo: ' + (e && e.message || e)); }   // never block a song on the ear: as written
         step('ear tremolo');
         if (job !== me) return;
