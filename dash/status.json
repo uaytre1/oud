@@ -1,7 +1,7 @@
 {
- "updated": "2026-12-11T04:04:13+03:00",
- "build": "2026-12-11.19",
- "headline": "Tonight (11 Dec): a stricter tuner, clearer live lessons, upload fixes. Six updates are live (2026-12-11.14 to .19).",
+ "updated": "2026-12-11T04:33:38+03:00",
+ "build": "2026-12-11.26",
+ "headline": "Tonight (11 Dec): a stricter tuner, fairer live lessons, upload fixes. Live: 2026-12-11.14 to .26.",
  "sub": "Checked with tests on the computer, not yet on your iPhone.",
  "needs_you": [
   {
@@ -52,6 +52,36 @@
  ],
  "changed": [
   {
+   "t": "04:33",
+   "at": "2026-12-11T04:33:38+03:00",
+   "title": "Bayati on صول",
+   "note": "Abu Rami's Gulf Bayati scale, in Songs › maqamat and in your path."
+  },
+  {
+   "t": "04:33",
+   "at": "2026-12-11T04:33:38+03:00",
+   "title": "In time: no red for a stray sound",
+   "note": "A red mark waits 0.3 s and disappears if your right note comes."
+  },
+  {
+   "t": "04:33",
+   "at": "2026-12-11T04:33:38+03:00",
+   "title": "Slow count-in ticks between beats",
+   "note": "At 40% you hear a soft tick every second, so you know when to start."
+  },
+  {
+   "t": "04:33",
+   "at": "2026-12-11T04:33:38+03:00",
+   "title": "Hands-free with Loop",
+   "note": "After a line at full speed, the next line plays and Slowly starts by itself."
+  },
+  {
+   "t": "04:33",
+   "at": "2026-12-11T04:33:38+03:00",
+   "title": "Tuner: both strings of each pair",
+   "note": "After one string is green it asks for the other; ✓ only when both match."
+  },
+  {
    "t": "04:04",
    "at": "2026-12-11T04:04:13+03:00",
    "title": "Your takes tonight: heard right",
@@ -68,36 +98,6 @@
    "at": "2026-12-11T04:04:13+03:00",
    "title": "Stuck on a note? You hear it",
    "note": "After 7 s the note plays once by itself: listen, then find it."
-  },
-  {
-   "t": "04:04",
-   "at": "2026-12-11T04:04:13+03:00",
-   "title": "Songs: Continue · Line N",
-   "note": "The last song is first; one tap goes back into its lesson."
-  },
-  {
-   "t": "04:04",
-   "at": "2026-12-11T04:04:13+03:00",
-   "title": "In time: the beat flashes",
-   "note": "The gold line flashes on every beat; a nearly right note is amber with an arrow."
-  },
-  {
-   "t": "04:04",
-   "at": "2026-12-11T04:04:13+03:00",
-   "title": "Out of tune? 'Tune string N'",
-   "note": "After a slow take, if an open string sits 15+ cents off, one tap opens the tuner on that string."
-  },
-  {
-   "t": "04:04",
-   "at": "2026-12-11T04:04:13+03:00",
-   "title": "Lesson advice: shorter and bigger",
-   "note": "Six words at most, 22 px, the note no longer jumps; the listening dot is gold."
-  },
-  {
-   "t": "04:04",
-   "at": "2026-12-11T04:04:13+03:00",
-   "title": "Tuner: green only within 3 cents",
-   "note": "Judged once the note settles; 'Almost · tighten a hair' before that; the needle zooms in near zero."
   }
  ],
  "next": [
