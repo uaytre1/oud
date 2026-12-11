@@ -210,8 +210,8 @@ Listed in the order he asked for. Each item says where to look and how to know i
   risha steps say the whole rule paceOk() checks ("85% on time, 60 BPM or faster · strings 80% right", "on the scale").
 - [x] **A tune from the path opens its line list**: no longer true (checked 2026-12-01 in a page: the دولاب step opens
   `#/lesson/1/slow`, its first unfinished line; path tunes are `homeSong`, so `openLesson` picks the next line).
-- [ ] **Result after a good risha run shows for only 5 s** before the next run starts. Let him read it (longer
-  pause, or start the next run on a tap).
+- [x] **Result after a good risha run shows for only 5 s**: checked 2026-12-11: the next run waits 8 s with a countdown
+  ("Faster: run 2 of N at 65 BPM in 8… (Stop to rest)", js/pace.js nextRun).
 - [ ] **"Send to Claude"** means nothing to other people he shares the app with. Maybe "Share take", with Claude as
   one target of the share sheet.
 - [ ] **Real recordings must be loaded by hand** per song from files sent in chat (old item, still true).
@@ -246,10 +246,11 @@ were NOT reviewed in that pass: do them first.
 - [ ] **iPad:** only the lesson has a wide layout; home, path, settings stretch across the screen.
 - [ ] **Arabic font:** `--ar` names Noto Naskh Arabic but no font file is loaded; iPhone falls back to Geeza Pro,
   Android to something else. Either load one font or accept and remove the name.
-- [ ] **Dark mode colours** were only eyeballed: check contrast of muted text, green/red result boxes and the gold
-  outline on the dark cards.
-- [ ] **Sharing polish:** check there is a home-screen icon, a page title/description and a link preview image
-  (`index.html` head); add a short "what this is" line for someone opening the link cold.
+- [x] **Dark mode colours**: measured 2026-12-11 (WCAG ratios, the pairs in use): muted on bg/card/card2 9.2/8.4/7.7,
+  text on card 15.0, gold on card 9.6, on-gold on gold 9.9, ok on card 10.2, bad on bg 6.0, muted on the ok/bad/gold
+  soft boxes 5.4/6.3/5.5, the upload name hint 5.8: all over 4.5. (Red text is never on the red box; only its border.)
+- [x] **Sharing polish:** since .53 the page has a description and a link preview (title, line, the 512 icon); the
+  home-screen icons were there; the installed app's colour now matches the page's (#120a05).
 - [ ] **Arabic interface, later.** A beginner trying the shared site has limited English. Translate onboarding, Songs,
   Today’s Lesson and Listen / Slowly / In time first. Check right-to-left layout and keep the Arabic note names.
 - [x] (2026-11-27, local branch claude/ui, waits for the owner) **Mixed icon styles remain:** home uses line icons, buttons still use emoji (🎤 ▶ ■ ↗ ⚙︎). Pick one style.

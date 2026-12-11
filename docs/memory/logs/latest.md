@@ -7,6 +7,14 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-11 [claude] Build 2026-12-11.53: a shared link says what the app is (SHARE_POLISH) + four TODO items closed
+- index.html head: a description and a link preview (og title, line, image = icon-512.png, twitter summary);
+  manifest.webmanifest: a description, its colours = the page's #120a05 (was #14110f).
+- TODO closed with their checks: risha result (8 s countdown already), dark-mode contrast (all pairs in use over 4.5:1,
+  the lowest muted on the ok box 5.4), sharing polish, small text (.52).
+- **Tested:** offline_update_test PASS (the new build activates offline, a saved take and progress kept), home 7/7,
+  manifest parses. The link preview itself shows only once the page is live and shared: not seen.
+
 ## 2026-12-11 [claude] Build 2026-12-11.52: the lesson's Next line at 15 px (READ_AT_ARM)
 - TODO "small text while holding an oud", measured on Slowly and In time: every text under 15 px listed. While practising
   the chips' S2·F1 and arrows are already 15 / 18 px; the "Next · String 1 · open" line under the big note was 13-14 px
