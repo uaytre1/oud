@@ -7,6 +7,18 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-11 [claude] Build 2026-12-11.38: fixes from a fourth code review (.34-.37)
+- Review (Opus, read only), each checked and fixed in js/app.js:
+  1. drillReturn could survive and later turn Practice's own hard-notes drill into "Back to ‹old song›": cleared when
+     the drill opens from Practice.
+  2. A finished or failed upload turned the screen-awake off on whatever screen he was on (awake.js is one flag):
+     the upload module now gets an awake whose off() keeps it on in a lesson, the tuner and the trainers.
+  3. The In time tune stop now resets missRun. 4. route's upload.busy() read is guarded during boot.
+- My own slip again: a `//` comment added mid-line hid createUpload's NOTES and build arguments (caught by
+  upload_export_test "FAIL build"); fixed with a block comment, rechecked the edited lines.
+- **Tested:** upload ends while in the tuner -> still awake there, Songs lets it sleep, PASS; upload_export PASS;
+  home 7/7; practice_loop, offline_update PASS. Not on his phone.
+
 ## 2026-12-11 [claude] Build 2026-12-11.37: Read again checks first; a long recording says only 5 minutes were read
 - From the upload review: Read again (js/app.js song page) opened the upload screen before knowing the recording was on
   the phone and silently cancelled another reading in progress: now it says so and stays. A recording over 5 minutes

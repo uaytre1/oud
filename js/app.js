@@ -175,7 +175,8 @@ function go(hash, replace = false) {
   else location.hash = hash;
 }
 let guideTimer = 0, autoGuided = false;
-let tunerAutoLock = null;   // TUNE_FROM_LESSON: the string a lesson locked the tuner on; unlocked when he leaves the tuner
+let tunerAutoLock = null;
+let curScreen = null; const AWAKE_SCREENS = ['lesson', 'tunerView', 'paceView', 'recordOudView', 'echoView', 'taqsimView', 'tremoloView', 'writeView', 'toneView'];   // screens that keep the screen on   // TUNE_FROM_LESSON: the string a lesson locked the tuner on; unlocked when he leaves the tuner
 function stopEverything() { if (tunerAutoLock && tunerImpl && location.hash !== '#/tuner') { tunerImpl.tracker.lock(null); tunerAutoLock = null; } clearTimeout(guideTimer); repeat.cancel(); player.stop(); real.stop(); practice.stop(true); tuner.stop(); if (typeof pace !== 'undefined') pace.stop(); if (typeof oudRec !== 'undefined') oudRec.stop(); if (typeof coach !== 'undefined') coach.stop(); }
 function route() {
   stopEverything(); focus = null;
@@ -195,7 +196,8 @@ function route() {
   }
   $$('.screen').forEach((s) => (s.hidden = s.id !== name));
   showTabs(name);
-  if (upload.busy()) awake.on(); else if (['lesson', 'tunerView', 'paceView', 'recordOudView', 'echoView', 'taqsimView', 'tremoloView', 'writeView', 'toneView'].includes(name)) awake.on(); else awake.off();   // screen stays on while playing
+  curScreen = name;
+  if ((() => { try { return upload.busy(); } catch (_) { return false; } })()) awake.on(); else if (AWAKE_SCREENS.includes(name)) awake.on(); else if (['lesson', 'tunerView', 'paceView', 'recordOudView', 'echoView', 'taqsimView', 'tremoloView', 'writeView', 'toneView'].includes(name)) awake.on(); else awake.off();   // screen stays on while playing
   window.scrollTo(0, 0);
   // his plucks ready before the first Listen; never while Slowly / In time start (decoding them made Slowly miss notes)
   if (PLUCKS_ON && (name === 'songView' || (name === 'lesson' && step === 'listen'))) loadPlucks();
@@ -2021,7 +2023,7 @@ function renderRishaTile() {
 // ---- My songs: make a song from a recording (js/my-songs.js, 2026-11-29)
 // READ_AGAIN (2026-12-04): an upload's song screen offers "Read again with the newest app" (js/my-songs.js readAgain)
 const READ_AGAIN = true;
-const upload = createUpload({ $, el, go, toast, awake, NOTES, build: () => BUILD,
+const upload = createUpload({ $, el, go, toast, awake: { on: () => awake.on(), off: () => { if (!AWAKE_SCREENS.includes(curScreen)) awake.off(); } }, /* a reading that ends never turns the screen off in a lesson or the tuner */ NOTES, build: () => BUILD,
   onPreview: (host, s) => {
     if (!host) {
       if (comparisonContext?.host.closest('#uploadView')) clearComparison();
@@ -2045,7 +2047,7 @@ const upload = createUpload({ $, el, go, toast, awake, NOTES, build: () => BUILD
 const songForEar = () => { if (song.exercise) setSong(SONGS.find((x) => x.id === store.get('lastSong')) || SONGS[0]); go('#/echo'); };
 $('#goEcho').addEventListener('click', songForEar);
 $('#svEcho').addEventListener('click', () => go('#/echo'));
-$('#goHard').addEventListener('click', () => coach.hard.open());
+$('#goHard').addEventListener('click', () => { drillReturn = null; coach.hard.open(); });   // LINE_HARD: from Practice there is no line to return to
 $('#goTaqsim').addEventListener('click', () => go('#/taqsim'));
 $('#goTremolo').addEventListener('click', () => go('#/tremolo'));
 $('#goWrite').addEventListener('click', () => go('#/write'));
@@ -2648,7 +2650,7 @@ const practice = {
     if (!clean && speed > TIME_SPEEDS[0]) acts.push({ label: `Slower: ${pct(slowerThan(speed))}`, fn: again(slowerThan(speed)) });
     if (clean && !nextJoin && speed < 1 && nl) acts.push({ label: `${lineLabel(nl)} ›`, fn: toNext });
     // TUNE_FROM_LESSON in time: a string out of tune stops the loop and tuning is the main action, as in Slowly
-    if (tuneA && !currentGuideItem()) { setActions([{ label: `Tune string ${tuneA.string} ›`, primary: true, fn: () => openTunerOn(tuneA.string), id: 'mainBtn' }, { label: '↻ Again', fn: again(speed) }]); return; }
+    if (tuneA && !currentGuideItem()) { this.missRun = 0; setActions([{ label: `Tune string ${tuneA.string} ›`, primary: true, fn: () => openTunerOn(tuneA.string), id: 'mainBtn' }, { label: '↻ Again', fn: again(speed) }]); return; }
     setActions(acts.slice(0, 2));
     $('#actions .primary').id = 'mainBtn';
     // LOOP_GUIDE: clean -> a step faster at once; clean at full speed -> the next line by itself; two takes in a row
@@ -3184,7 +3186,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-11.37';
+const BUILD = '2026-12-11.38';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
