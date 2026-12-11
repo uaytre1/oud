@@ -1,7 +1,7 @@
 {
- "updated": "2026-12-11T14:25:09+03:00",
- "build": "2026-12-11.48",
- "headline": "Build .48 live: upload asks for a name, tuner reads any note, lessons point to the tuner",
+ "updated": "2026-12-11T14:47:37+03:00",
+ "build": "2026-12-11.55",
+ "headline": "Build .55 live: upload asks for a name, tuner plays its note, design tidied",
  "sub": "Nothing tried on his iPhone yet",
  "needs_you": [
   {
@@ -52,7 +52,7 @@
   {
    "who": "Claude",
    "state": "working",
-   "what": "Design review of the main screens; next: more live-hearing checks"
+   "what": "Bug review of .47-.55 running; then the next fix"
   }
  ],
  "changed": [
@@ -151,6 +151,22 @@
   }
  ],
  "done": [
+  {
+   "title": "Design and TODO tidy",
+   "note": "Song, Practice, Settings, risha strokes, takes by day, link preview (.48-.55)"
+  },
+  {
+   "title": "Welcome asks strings",
+   "note": "5 or 6 strings, asked when you have your oud (.51)"
+  },
+  {
+   "title": "Tuner plays its note",
+   "note": "Hear string N / Hear the note; the mic ignores its own tone (.49)"
+  },
+  {
+   "title": "Upload name box",
+   "note": "Empty box, the suggestion as hint; result as three tiles (.47)"
+  },
   {
    "title": "Design tidy",
    "note": "Bigger speed buttons, Song, Practice, Settings cleaned (.45, .48)"
