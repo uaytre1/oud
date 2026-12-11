@@ -9,7 +9,9 @@ Fails when the CSS drifts from the one set of design tokens:
   4. no stray brand-gold hex outside the token definitions (the old #f2b24c amber-gold and the icon's #e8b04a / #c98f3a);
   5. corners: every border-radius is a corner token var(--r-*) (or 0), and there are at most MAX_RADII corner tokens;
   6. colours: no hex, rgb() or rgba() literal in a declaration; colours are var(--token) or color-mix() of tokens, and the
-     literal values live only in custom-property definitions (--name: #hex).
+     literal values live only in custom-property definitions (--name: #hex);
+  7. weights (look A, 2026-12-12, design critique round 2): every font-weight (and the weight in the font shorthand) is
+     500 (body), 600 (rows, labels) or 650 (titles, the one action); no 700-900 "shouting" Latin, no 100-400.
 
 usage: python3 tools/lint_css.py [file.css ...]    (default: every .css file in the repo root)
 """
@@ -18,9 +20,10 @@ import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-MAX_SIZES = 12
+MAX_SIZES = 13   # 12 + the tab bar's 11 px label (look A, 2026-12-12)
 MAX_RADII = 4
 STRAY_GOLDS = ['#f2b24c', '#e8b04a', '#c98f3a']
+WEIGHTS = {'500', '600', '650', 'inherit', 'initial', 'unset'}
 OK_SIZE = re.compile(r'^(var\(--t-[\w-]+\)|[\d.]+(em|%)|0|inherit|initial|unset|smaller|larger)$')
 OK_FN = re.compile(r'^(clamp|min|max)\((.*)\)$')
 
@@ -91,6 +94,12 @@ def lint(files):
             lit = re.search(r'#[0-9a-fA-F]{3,8}\b|\brgba?\(', val)
             if lit:
                 errors.append(f'{f.name}:{line_of(m.start(2))}: colour literal in {prop}: "{val.strip()[:60]}": use a token')
+        for m in re.finditer(r'(?<![-\w])font-weight\s*:\s*([^;}]+)', text):
+            if m.group(1).replace('!important', '').strip() not in WEIGHTS:
+                errors.append(f'{f.name}:{line_of(m.start())}: font-weight "{m.group(1).strip()}": use 500, 600 or 650')
+        for m in re.finditer(r'(?<![-\w])font\s*:\s*(\d{3})\b', text):
+            if m.group(1) not in WEIGHTS:
+                errors.append(f'{f.name}:{line_of(m.start())}: font weight {m.group(1)}: use 500, 600 or 650')
         for g in STRAY_GOLDS:
             for m in re.finditer(re.escape(g), text, flags=re.I):
                 errors.append(f'{f.name}:{line_of(m.start())}: stray gold {g}: use var(--gold) or var(--warn)')

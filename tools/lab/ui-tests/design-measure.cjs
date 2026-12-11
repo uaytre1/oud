@@ -130,7 +130,7 @@ async function ctxFor(b, w, h, mic) {
       const line = toRgb('var(--line)'), card = toRgb('var(--card)'), page = toRgb(bg);
       const on = document.querySelector('#lesson .steps button.on'); let tab = null;
       if (on) { const cs = getComputedStyle(on); const sh = cs.boxShadow; const m = sh && sh.match(/rgba?\([^)]+\)/); const bb = cs.borderBottomColor; const mark = m ? m[0] : (parseFloat(cs.borderBottomWidth) > 0 ? bb : cs.backgroundColor); tab = { mark, ratio: cr(mark, toRgb('var(--bg)')) }; }
-      return { borderOnPage: cr(line, page), borderOnCard: cr(line, card), tab, warnIsGold: getComputedStyle(document.documentElement).getPropertyValue('--warn').trim() === getComputedStyle(document.documentElement).getPropertyValue('--gold').trim() };
+      return { borderOnPage: cr(line, page), borderOnCard: cr(line, card), cardOnPage: cr(card, page), frame: toRgb('var(--frame)'), tab, warnIsGold: getComputedStyle(document.documentElement).getPropertyValue('--warn').trim() === getComputedStyle(document.documentElement).getPropertyValue('--gold').trim() };
     }, lumJs);
     // Stop icon on gold while practising Slowly
     await go('#/lesson/1/slow', 1200);
@@ -226,7 +226,9 @@ async function ctxFor(b, w, h, mic) {
       if (f.label && /%/.test(f.label)) check(/speed/i.test(f.label), `${tag} speed labelled in ${s}`, f.label);
     }
     check(!R.contrast.warnIsGold, `${tag} --warn differs from --gold`);
-    check(R.contrast.borderOnPage >= 1.8, `${tag} card border >= 1.8:1 on page`, R.contrast.borderOnPage);
+    // look A (2026-12-12, design critique round 2, D3): cards have no outline; they stand off the page by value (walnut on
+    // ebony), so the round-1 check "card border >= 1.8:1" becomes "no card frame, and the card's own fill steps off the page"
+    check(/rgba\(0, 0, 0, 0\)|transparent/.test(R.contrast.frame) && R.contrast.cardOnPage >= 1.07, `${tag} cards stand off the page by value, not a frame`, { frame: R.contrast.frame, cardOnPage: R.contrast.cardOnPage, hairline: R.contrast.borderOnPage });
     check(R.contrast.tab && R.contrast.tab.ratio >= 3, `${tag} selected lesson tab marker >= 3:1`, R.contrast.tab);
     check(R.stop && R.stop.ratio >= 3, `${tag} Stop icon >= 3:1 on its button`, R.stop);
     check(R.path.checkOnGreen >= 3, `${tag} path ✓ on green >= 3:1`, R.path);
