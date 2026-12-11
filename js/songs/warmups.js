@@ -17,9 +17,17 @@ export default {
       lines: [['do', 'do', 'sol', 'sol'], ['re', 're', 'laL', 'laL'], ['laL', 're', 'sol', 'do']],
     },
     {
+      // FINGERS_WHOLE (2026-12-12, teaching critique F3: the first left-hand exercise asked for the half-flat مي, and his
+      // finger 1 went where every method puts it first, a whole step up: مي♮, "half-flat" six times): finger 1 a whole step
+      // (Abu Rami's ruler, 3 cm), finger 2 a half step more. The half-flat comes with بياتي (version 'mi-half').
       id: 'fingers', name: 'Fingers', paced: true,
-      about: 'Left hand: open string, finger 1, finger 2 and back, on strings 3, 2 and 1.',
-      lines: [['re', 'mi', 'fa', 'mi', 're'], ['sol', 'la', 'si', 'la', 'sol'], ['do', 'reH', 'do']],
+      about: 'Left hand: open string, finger 1 (a whole step up), finger 2 and back, on strings 3, 2 and 1.',
+      lines: [['re', 'miN', 'fa', 'miN', 're'], ['sol', 'la', 'si', 'la', 'sol'], ['do', 'reH', 'do']],
+    },
+    {
+      id: 'mi-half', name: 'مي♮ and مي½♭', paced: true,
+      about: 'Finger 1 on string 3: مي♮ (a whole step), then slide back half a line to مي½♭, the note of بياتي. Hear the difference.',
+      lines: [['re', 'miN', 'mi', 're'], ['miN', 'mi', 'miN', 'mi'], ['re', 'mi', 'fa', 'mi', 're']],
     },
     {
       id: 'four-fingers', name: 'Four fingers', paced: true,

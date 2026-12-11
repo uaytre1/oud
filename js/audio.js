@@ -2,6 +2,7 @@
 // REF_PITCH (2026-12-11; Abu Rami tunes with Pano Tuner set to A = 415-420 Hz, many Gulf players tune lower than 440):
 // the oud's reference pitch. Every pitch the app hears (lessons, tuner) and plays (Hear it, the oud sound) is measured
 // against it, so an oud tuned lower as a whole is heard in tune, and Hear it sounds at his oud's pitch.
+import { analyzeFrame, frameSize } from './tuner.js';   // LOW_READ: the tuner's own analysis for strings under the worklet's floor
 let REF = 440;
 export const refHz = () => REF;
 export const refShift = () => 12 * Math.log2(REF / 440);            // semitones from 440
@@ -56,14 +57,33 @@ const KNOCK_CLICK = true, KNOCK_RISE = 50, KNOCK_LVL = 21;
 // A slide needs a string sounding from a real pick: every real slide note measured came 0.17-0.76 s after one. So a slide
 // note is made only within LEGATO_PICK s after the last picked note.
 const KNOCK_LEGATO = true, LEGATO_PICK = 1.5;
+// WEAK_PLUCKED (2026-12-12, listening critic round 2, fix 1: with no oud played, 20 knocks ticked 5 of 8 Slowly notes and
+// talking at his level 6-7 of 8, because every flagged sound still reached the lesson as a WEAK note). Every weak note now
+// says why it is weak (`why`: level, knock, voice, soft) and whether it is a plucked string (`plucked`): never a knock; a voice
+// only when its pitch HOLDS (HOLD_MIN of the readings 30-300 ms after the onset within HOLD_CENTS of their median; a voice
+// glides, a string holds); never at the pitch (any octave) of a non-pick sound heard ECHO_FROM-ECHO_TO s before it with no
+// pick between (the open strings answering a knock). A sound flagged because it dies at once (LIVE_STEADY's fall: a knock) is
+// never a plucked string either. The lesson counts only weak notes that are plucked.
+const WEAK_PLUCKED = true, HOLD_MIN = 0.8, HOLD_CENTS = 40, HOLD_TO = 0.3, ECHO_FROM = 0.05, ECHO_TO = 1.5;
+function holdShare(t, frames) {
+  const R = frames.filter((x) => x.t >= t + 0.03 && x.t <= t + HOLD_TO && x.f0 > 0 && x.conf > 0.55).map((x) => hzToMidi(x.f0));
+  if (R.length < 3) return 0;
+  const m = median(R);
+  return R.filter((x) => Math.abs(x - m) * 100 <= HOLD_CENTS).length / R.length;
+}
+// LOW_READ (2026-12-12, listening critic round 2, fix 3, the owner's go through the lead: the worklet hears nothing under
+// 70 Hz, so a low دو string (C2, 65 Hz) was never heard in a lesson). A pick with no pitch readings at all is read once more
+// from an AnalyserNode with the tuner's own analysis (js/tuner.js analyzeFrame, from 55 Hz), and kept only when that reading
+// is under the worklet's floor (LOW_READ_MAX Hz): every pick the worklet can read is decided exactly as before.
+const LOW_READ = true, LOW_READ_MIN = 55, LOW_READ_MAX = 71, LOW_READ_D = 0.35;
 function unsteady(t, frames) {
   const W0 = 0.03, W1 = 0.17, gl = glide(t - 0.3, t + W1, frames);
-  if (gl != null && gl >= STEADY_GLIDE) return true;
+  if (gl != null && gl >= STEADY_GLIDE) return 'voice';   // WEAK_PLUCKED: a glide is a voice…
   const F = frames.filter((x) => x.t >= t + W0 && x.t <= t + W1);
   if (!F.length || F[F.length - 1].t < t + W1 - 0.02) return false;   // the window is not full (a pick came soon after)
   const mean = (a) => a.reduce((u, v) => u + v, 0) / a.length;
   const d0 = F.filter((x) => x.t <= t + W0 + (W1 - W0) / 3).map((x) => x.db), d1 = F.filter((x) => x.t >= t + W1 - (W1 - W0) / 3).map((x) => x.db);
-  return !!(d0.length && d1.length && mean(d1) - mean(d0) < STEADY_FALL);
+  return d0.length && d1.length && mean(d1) - mean(d0) < STEADY_FALL ? 'fall' : false;   // …a sound that dies at once is a knock
 }
 
 export class Listener {
@@ -106,8 +126,15 @@ export class Listener {
         this.node = new AudioWorkletNode(ac, 'oud-detector');
         this.sink = ac.createGain(); this.sink.gain.value = 0;   // keep the graph pulling, silently
         this.src.connect(this.node); this.node.connect(this.sink); this.sink.connect(ac.destination);
+        if (LOW_READ) {   // LOW_READ: the tuner's filters and analysis on the same mic (see LOW_READ above)
+          const mk = (type, f) => { const b = ac.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = 0; return b; };
+          this.lowNodes = [mk('highpass', 45), mk('lowpass', 1000), mk('lowpass', 1000), ac.createAnalyser()];
+          const an = this.lowNodes[3]; let size = 2048; while (size < frameSize(ac.sampleRate)) size *= 2;
+          an.fftSize = Math.min(32768, size); an.smoothingTimeConstant = 0; this.lowBuf = new Float32Array(an.fftSize);
+          this.src.connect(this.lowNodes[0]).connect(this.lowNodes[1]).connect(this.lowNodes[2]).connect(an).connect(this.sink);
+        }
         // every session starts clean: nothing "still ringing" from the last one
-        this.frames = []; this.pending = null; this.lastNote = null; this.lastPickT = null;
+        this.frames = []; this.pending = null; this.lastNote = null; this.lastPickT = null; this.nonPick = []; this.holdWait = []; this.knockT = null;
         this.legRun = 0; this.legSum = 0; this.log = { onsets: [], frames: [] };
         this.node.port.onmessage = (e) => this._msg(e.data);
         this.running = true;
@@ -156,7 +183,8 @@ export class Listener {
     this.starting = null; this.running = false;
     if (this.stream) this.stream.getTracks().forEach((t) => t.stop());
     if (this.node) { this.node.onprocessorerror = null; this.node.port.onmessage = null; this.node.port.close(); }
-    for (const node of [this.src, this.node, this.sink]) if (node) node.disconnect();
+    for (const node of [this.src, this.node, this.sink, ...(this.lowNodes || [])]) if (node) node.disconnect();
+    this.lowNodes = null; this.nonPick = []; this.holdWait = [];
     this.stream = null; this.node = null; this.src = null; this.sink = null;
     this.pending = null; this.lastNote = null; this.lastPickT = null; this.frames = [];
     this.legRun = 0; this.legSum = 0;
@@ -174,6 +202,12 @@ export class Listener {
       this.onFrame && this.onFrame(m);
       this._collect(m);
       this._legato(m);
+      // WEAK_PLUCKED: a voice-flagged weak note waits until its hold window is full, then goes out with its hold
+      while (this.holdWait && this.holdWait.length && m.t > this.holdWait[0].n.t + HOLD_TO) {
+        const n = this.holdWait.shift().n; n.hold = +holdShare(n.t, this.frames).toFixed(2); n.plucked = !n.echo && !n.afterKnock && n.hold >= HOLD_MIN;
+        if (!n.plucked) (this.nonPick ||= []).push({ t: n.t, midi: n.midi });
+        this.onWeak && this.onWeak(n);
+      }
     } else if (m.type === 'click') {
       if (this.pending && Math.abs(this.pending.t - m.t) < 1e-6) this.pending.rise = m.rise;
       else if (this.lastNote && Math.abs(this.lastNote.t - m.t) < 1e-6) this.lastNote.rise = m.rise;
@@ -182,6 +216,7 @@ export class Listener {
       this.onOnset && this.onOnset(m);   // raw picks (the tremolo meter counts them); does not change note detection
       this._finishPending();
       this.pending = { t: m.t, strength: m.strength, f: [], rise: null };
+      this.pendingAt = audioCtx().currentTime;
       // collect pitch frames from 30 ms to 170 ms after the pick
       this.pendingUntil = m.t + 0.17;
     }
@@ -191,13 +226,47 @@ export class Listener {
     const p = this.pending; if (!p) return;
     // right after a detected pick, a moderately confident reading is enough (phone mics are noisy)
     if (fr.t >= p.t + 0.03 && fr.t <= this.pendingUntil && fr.f0 > 0 && fr.conf > 0.55) { p.f.push(hzToMidi(fr.f0)); (p.ft ||= []).push(fr.t); }
-    if (fr.t > this.pendingUntil) this._finishPending();
+    if (fr.t > this.pendingUntil) this._finishPending(true);
   }
 
-  _finishPending() {
+  // LOW_READ: the pick's pitch from the tuner's analysis, only under the worklet's floor; null when none. Read only when the
+  // pick's window has just ended (the analyser holds the newest samples, so a later call would read another sound)
+  _lowRead(p) {
+    const an = this.lowNodes && this.lowNodes[3]; if (!an) return null;
+    const age = audioCtx().currentTime - p.t; if (!(age >= 0.12 && age <= 0.45)) return null;
+    an.getFloatTimeDomainData(this.lowBuf);
+    const fr = analyzeFrame(this.lowBuf, audioCtx().sampleRate);
+    const c = fr.cands.filter((x) => x.f >= LOW_READ_MIN && x.f <= LOW_READ_MAX && x.d <= LOW_READ_D).sort((a, b) => a.d - b.d)[0];
+    (this.log.lowRead ||= []).push([+p.t.toFixed(3), +age.toFixed(3), c ? +c.f.toFixed(1) : null, +fr.db.toFixed(1)]);
+    return c ? hzToMidi(c.f) : null;
+  }
+
+  // WEAK_PLUCKED: every weak note goes out through here, with why it is weak and whether it is a plucked string
+  _weak(p, midi, lvl, why) {
+    const n = { t: p.t, midi, spread: 0, conf: Math.min(1, p.f.length / 6), legato: false, strength: p.strength, rise: p.rise, lvl, weak: true, why };
+    if (WEAK_PLUCKED) {
+      const near = (a, b) => [0, 12, -12, 24, -24].some((k) => Math.abs(a - b - k) < 0.7);
+      this.nonPick = (this.nonPick || []).filter((q) => p.t - q.t <= ECHO_TO);
+      n.echo = this.nonPick.some((q) => p.t - q.t >= ECHO_FROM && near(midi, q.midi));
+      n.afterKnock = (why === 'level' || why === 'soft' || why === 'voice') && this.knockT != null && p.t - this.knockT <= ECHO_TO;
+      if (why === 'voice') { (this.holdWait ||= []).push({ n }); return; }   // goes out once its hold is known (_msg)
+      // after a knock, with no pick since, the weakest kinds (a small level jump, a soft click) are the strings it set ringing,
+      // whatever their pitch; each one carries the knock on (the strings swell for seconds: KNOCK_LEGATO measured 4-13 s)
+      n.plucked = why !== 'knock' && why !== 'fall' && !n.echo && !n.afterKnock;
+      if (why === 'knock' || why === 'fall' || n.afterKnock) this.knockT = p.t;
+      if (!n.plucked) this.nonPick.push({ t: p.t, midi });   // only a sound that is not a pick can be answered by the strings
+    }
+    this.onWeak && this.onWeak(n);
+  }
+
+  _finishPending(windowEnd = false) {
     const p = this.pending; this.pending = null;
     if (!p) return;
-    if (p.f.length < 2) return;                       // a muted stroke or noise: no clear pitch
+    if (p.f.length < 2) {                             // a muted stroke or noise: no clear pitch…
+      const low = LOW_READ && windowEnd ? this._lowRead(p) : null;   // …or a string under the worklet's floor (LOW_READ)
+      if (low == null) return;
+      p.f = [low, low, low]; p.ft = [p.t + 0.1, p.t + 0.12, p.t + 0.14]; p.low = true;
+    }
     // Right after a pick the previous note is still ringing, so early readings can land between
     // the two notes. Use the later half of the window when it has enough readings.
     const late = p.f.filter((_, k) => p.ft[k] >= p.t + 0.09);
@@ -221,17 +290,18 @@ export class Listener {
       (this.log.skipped ||= []).push([+p.t.toFixed(3), +midi.toFixed(2), p.rise == null ? -1 : +p.rise.toFixed(1), +lvl.toFixed(1)]);
       // Not thrown away: handed over as a WEAK note. A lesson may count it when it is the expected note (so a soft
       // real pick never stalls Slowly) and must ignore it otherwise (so a false onset is never a wrong note).
-      this.onWeak && this.onWeak({ t: p.t, midi, spread: 0, conf: Math.min(1, p.f.length / 6), legato: false, strength: p.strength, rise: p.rise, lvl, weak: true });
+      this._weak(p, midi, lvl, 'level');
       return;
     }
     if (KNOCK_CLICK && p.rise != null && p.rise >= KNOCK_RISE && lvl != null && lvl >= KNOCK_LVL && lvl <= 60) {   // a knock (see KNOCK_CLICK)
       (this.log.skipped ||= []).push([+p.t.toFixed(3), +midi.toFixed(2), +p.rise.toFixed(1), +lvl.toFixed(1), 'knock']);
-      this.onWeak && this.onWeak({ t: p.t, midi, spread: 0, conf: Math.min(1, p.f.length / 6), legato: false, strength: p.strength, rise: p.rise, lvl, weak: true });
+      this._weak(p, midi, lvl, 'knock');
       return;
     }
-    if (LIVE_STEADY && unsteady(p.t, this.frames)) {   // a voice or a knock, not a plucked string (see LIVE_STEADY)
+    const unst = LIVE_STEADY && unsteady(p.t, this.frames);
+    if (unst) {   // a voice or a knock, not a plucked string (see LIVE_STEADY)
       (this.log.skipped ||= []).push([+p.t.toFixed(3), +midi.toFixed(2), p.rise == null ? -1 : +p.rise.toFixed(1), lvl == null ? -1 : +lvl.toFixed(1), 'steady']);
-      this.onWeak && this.onWeak({ t: p.t, midi, spread: 0, conf: Math.min(1, p.f.length / 6), legato: false, strength: p.strength, rise: p.rise, lvl, weak: true });
+      this._weak(p, midi, lvl, unst);   // 'voice' or 'fall' (WEAK_PLUCKED)
       return;
     }
     // Octave-down misreads: on the owner's oud (calibration take, 2026-11-24) fast strokes on string 3 (ري 49.9)
@@ -261,7 +331,7 @@ export class Listener {
     // plucks and soft plucks no worse; his take 010306 gains the real صول at 24.48 s (rise 4.5, level 15.9).
     if (p.rise != null && slow && !(NOISY_ROOM && lvl != null && lvl >= NOISY_LVL && p.rise >= NOISY_RISE) && (p.rise < 6 || (p.rise < CLICK_MIN && sameAsRinging))) {
       (this.log.skipped ||= []).push([+p.t.toFixed(3), +midi.toFixed(2), +p.rise.toFixed(1)]);
-      this.onWeak && this.onWeak({ t: p.t, midi, spread: 0, conf: Math.min(1, p.f.length / 6), legato: false, strength: p.strength, rise: p.rise, lvl, weak: true });   // a soft pick may still be the expected note
+      this._weak(p, midi, lvl, 'soft');   // a soft pick may still be the expected note
       return;
     }
     const sorted = [...use].sort((a, b) => a - b);
@@ -273,8 +343,10 @@ export class Listener {
     // reading itself), the note carries it as `up`. Only a lesson that ASKS for that higher note uses it (waitNote).
     { const early = p.f.filter((_, k) => p.ft[k] < p.t + 0.09), up = early.filter((x) => Math.abs(x - midi - 12) < 0.6);
       if (up.length >= 2 && !early.some((x) => Math.abs(x - midi) < 0.6)) n.up = median(up); }
+    if (p.low) n.low = true;   // LOW_READ
     this.lastNote = n;
     this.lastPickT = p.t;
+    this.nonPick = []; this.knockT = null;   // WEAK_PLUCKED: a pick between ends the echo of an earlier non-pick sound
     this.onNote && this.onNote(n);
   }
 

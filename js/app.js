@@ -4,7 +4,7 @@ import { mySongs, createUpload, shortNames, exportUploads, renameMine, decideMom
 import { loadPlucks, plucksReady, playPlucks, stopPlucks } from './plucks.js';
 const PLUCKS_ON = true;    // his plucks in Listen (owner, 2026-11-29: yes, put them live); docs/memory/songs-and-audio/upload-in-app.md
 import { Listener, audioCtx, playNote, stopAll, click, hzToMidi, refHz, setRefHz } from './audio.js';
-import { analyzeTake, setScale, nearestInScale, pitchMatch, isQuarter, weakWrong } from './analyze.js';
+import { analyzeTake, setScale, nearestInScale, pitchMatch, isQuarter, weakWrong, gradeOf, topFault } from './analyze.js';
 import { takes, Recorder, shareTake, shareAllTakes, zipBlob } from './takes.js';
 import { mediaStore, durationOf, matchVersion } from './media.js';
 import { awake } from './awake.js';
@@ -15,7 +15,7 @@ import { HOWTO, HOWTO_FOR } from './howto.js';
 import { startIcons } from './icons.js';
 import { tightSigns } from './note-signs.js';
 import { createCoach } from './coach.js';
-import { joinedAfter, notesForSection, planLesson, practiceSpeeds } from './lesson-plan.js';
+import { joinedAfter, notesForSection, planLesson, practiceSpeeds, slowRunOk, nextSlowRun, slowPassed, timeClean, timePassed, timeStars, PASS, PASS_TEXT, SAME_FAULT_N, faultRun } from './lesson-plan.js';
 import { registerOffline, activateUpdate } from './offline.js';
 import { loadNoteCues, noteCue } from './note-cues.js';
 import { dropRemoved, openEditor } from './note-edit.js';
@@ -1698,7 +1698,10 @@ function renderStrip(groups, opts = {}) {
     // risha, quiet (owner 2026-11-27: "shouldnt be too much"): a note with time before it is a down stroke (صد ↓);
     // a fast note (under 0.25 s after the one before) takes the other stroke; a note picked again and again ↓↑
     const stroke = g.t - prevT < 0.25 ? (prevStroke === 'down' ? 'up' : 'down') : 'down';
-    const rs = g.tremSeg && g.count > 2 ? '↓↑↓↑' : g.count > 1 ? '↓↑' : stroke === 'down' ? '↓' : '↑';   // TREM_SHOW: a tremolo's strokes keep going
+    // REP_ARROWS (2026-12-12, the tremolo builder: ×5 showed ↓↑ and ×9 ↓↑↓↑): a repeat shows one arrow per pick (up to 6);
+    // a tremolo (رش) shows its strokes going on (↓↑↓↑…), not a count
+    const alt = (k) => Array.from({ length: Math.min(6, k) }, (_, i) => (i % 2 ? '↑' : '↓')).join('') + (k > 6 ? '…' : '');
+    const rs = g.tremSeg && g.count > 2 ? '↓↑↓↑…' : g.count > 1 ? alt(g.count) : stroke === 'down' ? '↓' : '↑';   // TREM_SHOW: a tremolo's strokes keep going
     prevStroke = g.count > 1 ? 'up' : stroke; prevT = g.notes[g.notes.length - 1].t;
     // every note shows its string and finger; tap it to see where it is (and hear it when not practicing)
     const c = el('button', 'chip' + (g.grace ? ' grace' : '') + (g.count > 1 ? ' multi' : '') + (g.tremSeg && g.count > 2 ? ' tremchip' : ''),
@@ -2092,7 +2095,8 @@ async function lessonListen() {
 function lessonSlow() {
   const list = groupsOf(sectionNotes().filter((n) => !n.grace));
   renderStrip(list, { quiet: true });
-  showBig(list[0], list.slice(1, 4), needPicks(list[0]) > 1 ? ` · pick it ${needPicks(list[0])} times` : '');   // a tremolo asks for 3 picks, never its strokes (TREM_SHOW)
+  showBig(list[0], list.slice(1, 4), TREM_RATE && isTremG(list[0]) ? ` · رش: ${tremNeed(list[0])} quick strokes` : needPicks(list[0]) > 1 ? ` · pick it ${needPicks(list[0])} times` : '');   // a tremolo asks for 3 picks, never its strokes (TREM_SHOW); TREM_RATE: its strokes
+  if (PASS_HOLDS && !focus && !currentGuideItem()) say(PASS_TEXT.slowShort);   // PASS_HOLDS: the rule before he starts
   setActions([{ label: '🎤 Start', primary: true, fn: () => practice.start('wait'), id: 'mainBtn' },
     { label: '▶ Hear it', fn: () => playPhrase(sectionNotes(), 0.75) }]);
 }
@@ -2109,6 +2113,7 @@ function lessonTime() {
   showBig(groups.find((g) => !g.grace), null);
   $('#bigWhere').textContent = 'Get ready';
   $('#countIn').textContent = '';
+  if (PASS_HOLDS && !currentGuideItem()) say(PASS_TEXT.timeShort);   // PASS_HOLDS: the rule before he starts
   setActions([{ label: '🎤 Start', primary: true, fn: () => practice.start('along'), id: 'mainBtn' },
     { label: '▶ Hear it', fn: () => playPhrase(sectionNotes(), timeSpeed, null, soundNotes()) }]);
 }
@@ -2382,6 +2387,19 @@ function openStringDrift(okTimes) {
 // he played right but furthest off on average (FINGER_OFF cents or more over 2+ picks) gets "Check <note> in the tuner ›",
 // which opens the tuner on Any note, where he can slide the finger until it is green.
 const FINGER_CHECK = true, FINGER_OFF = 25;
+// TEACHING round 2 (2026-12-12, critique teaching.md and tremolo.md; each flag's comment is where it acts):
+// HONEST_CARD the result card counts right / close / off / wrong from the notes' cents (finishWait, finishAlong);
+// FIX_FIRST a weak take makes "Fix it: <notes>" the main button (drillOn); WARM_PICKS picks before the first note in the
+// first 3 s are tuning checks, not mistakes (waitNote); PASS_HOLDS two good Slowly runs in a row / In time at 80% speed
+// (js/lesson-plan.js PASS); SAME_FAULT the same first fault 3 takes in a row stops the loop (finishAlong);
+// TREM_RATE Slowly judges a tremolo by its rate (tremStroke); BEAT_ON a soft beat through In time below 80% (startAlong)
+const HONEST_CARD = true, FIX_FIRST = true, WARM_PICKS = true, WARM_PICK_S = 4, PASS_HOLDS = true, SAME_FAULT = true;
+const TREM_RATE = true, BEAT_ON = true, BEAT_BELOW = 0.8, BEAT_LVL = 1;
+const WEAK_PLUCKED_ON = true, WEAK_ALONG = true;   // see listener.onWeak in practice.start
+const beatOn = () => BEAT_ON && store.get('beat', true);
+const isTremG = (g) => !!(g && g.tremSpan && g.count > 1);
+const tremGoal = () => (store.get('path.stage', 0) >= 3 ? 8 : 4);   // strokes a second: 4 up to the first tremolo stage (weeks 3-7), then 8
+const tremNeed = (g) => Math.min(4, g.count || 4);   // a setting key ('beat') so a switch can turn it off
 const WEAK_WRONG_ON = false;   // OFF: no rule passed the measurement (weakWrong in js/analyze.js, tools/lab/ui-tests/lesson-wrongnote.mjs)
 function fingerDrift(okTimes) {
   const by = new Map();
@@ -2506,13 +2524,34 @@ const practice = {
       if (n.t < this.ignoreUntil || currentSpeech || n.t < this.speechUntil) return;
       const wantM = mode === 'wait' && this.list && this.list[this.wi] ? this.list[this.wi].midi : null;
       if (coach.drone.fake(n, wantM)) return;        // the drone heard through the phone's speaker (js/coach.js)
+      // BEAT_ON: the tick heard through the phone's speaker can re-trigger a ringing string (teaching-beat.cjs: 2 extra لا in
+      // 3 takes, level jump -0.2 and 0.1 dB; the virtual player's real picks 2-109 dB): an onset just after a tick with no
+      // level jump is the tick, not a pick
+      if (mode === 'along' && this.beatTimes && this.beatTimes.length && n.lvl != null && n.lvl < BEAT_LVL && this.beatTimes.some((t) => n.t - t > -0.03 && n.t - t < 0.15)) return;
       debug.notes.push(n); this.played.push(n); this.heardAll.push(n);
       if (mode === 'wait') this.waitNote(n); else this.alongNote(n);
     };
     // weak onsets (small level jump, soft click): Slowly may use one as the expected note, never as a mistake
+    // WEAK_PLUCKED (js/audio.js, 2026-12-12, the listening critique F1/F2: knocks ticked 5 of 8 notes and talk 6-7 of 8 in
+    // Slowly through weak notes; In time used no weak note at all, real soft picks included): only a weak note the Listener
+    // calls a plucked string counts (never a knock, a voice only when its pitch holds, never the strings answering a knock).
+    // WEAK_ALONG: In time takes such a note too, only at the lane note inside its window, never a red mark; not on a beat tick
+    // (BEAT_ON) and not the note just played still ringing.
     listener.onWeak = (n) => {
-      const wantM = this.list && this.list[this.wi] ? this.list[this.wi].midi : null;
-      if (mode === 'wait' && this.active && !currentSpeech && n.t >= Math.max(this.ignoreUntil, this.speechUntil) && !coach.drone.fake(n, wantM)) { this.heardAll.push(n); this.waitNote(n); }
+      // REPEAT_KNOCK: the one exception, in Slowly: while he is playing the line (a right note in the last 3 s), the asked
+      // note with a sharp attack that tripped the knock gate counts (the virtual player's synthesized picks: rise 54, level
+      // jump 32; KNOCK_CLICK found 2 such real notes in about 600). Knocks with no oud played never tick.
+      const tgt = mode === 'wait' && this.list ? this.list[this.wi] : null;
+      const repeatKnock = n.why === 'knock' && tgt && this.lastOk && n.t - this.lastOk.t < 3 && pitchMatch(n.midi, tgt);
+      if (WEAK_PLUCKED_ON && n.plucked === false && !repeatKnock) return;
+      if (!this.active || currentSpeech || n.t < Math.max(this.ignoreUntil, this.speechUntil)) return;
+      const wantM = mode === 'wait' && this.list && this.list[this.wi] ? this.list[this.wi].midi : null;
+      if (coach.drone.fake(n, wantM)) return;
+      if (mode === 'wait') { this.heardAll.push(n); this.waitNote(n); return; }
+      if (!WEAK_ALONG || (this.beatTimes && this.beatTimes.some((t) => n.t - t > -0.03 && n.t - t < 0.15))) return;
+      const last = this.played.length ? this.played[this.played.length - 1] : null;
+      if (last && n.t - last.t > 0.45 && n.t - last.t < 1.5 && Math.abs(last.midi - n.midi) < 0.6) return;
+      if (this.alongNote(n)) { debug.notes.push(n); this.played.push(n); this.played.sort((a, b) => a.t - b.t); this.heardAll.push(n); }   // a voice-checked weak note comes 0.13 s late: keep time order
     };
     if (mode === 'wait') this.startWait(speakFirst); else this.startAlong(loopRestart);
   },
@@ -2573,7 +2612,7 @@ const practice = {
       }
       if (optional.length) this.decorations.set(group.t, optional);
     }
-    this.wi = 0; this.stuckHeard = -1; this.trustShown = -1; this.errors = 0; this.skipped = 0; this.trusted = 0; this.okTimes = []; this.missesAll = 0; this.skipKs = []; this.left = needPicks(this.list[0]); this.complete = false; this.missHere = 0; this.saidWi = spokeFirst ? 0 : -1;
+    this.wi = 0; this.trem = null; this.stuckHeard = -1; this.trustShown = -1; this.errors = 0; this.skipped = 0; this.trusted = 0; this.okTimes = []; this.missesAll = 0; this.skipKs = []; this.left = needPicks(this.list[0]); this.complete = false; this.missHere = 0; this.saidWi = spokeFirst ? 0 : -1;
     renderStrip(this.list, { quiet: true });
     this.stepWait();
     this.stopButton();
@@ -2603,7 +2642,12 @@ const practice = {
         this.trustShown = wi;
         // STUCK_HEAR (2026-12-11, a design review + Abu Rami's ear-first method: hear it, then find it): stuck on a note,
         // he hears it once by itself (the mic ignores the app's own sound meanwhile), with the hands still on the oud
-        if (STUCK_HEAR && this.stuckHeard !== wi) { this.stuckHeard = wi; playNote(n.midi, 0, 1.2); this.ignoreUntil = listener.now() + 1.6; say(`Listen: ${n.ar} · now find it`); }
+        // TREM_KEEP (2026-12-12, the tremolo critique F2 / fix 2: one right stroke of a tremolo, then "Listen: ري · now find it"
+        // played ري to him): a note he has started (strokes or picks heard) says keep going and plays nothing; the name is
+        // isolated so the space after "Listen:" stays (bidi)
+        const started = (TREM_RATE && isTremG(n) && this.trem && this.trem.wi === wi && this.trem.t.length) || this.left < needPicks(n);
+        if (STUCK_HEAR && started) say(`Keep going: ${isTremG(n) ? '↓↑↓↑' : '↓↑'} on ${n.ar.startsWith('\u2066') ? n.ar : isoWord(n.ar)} · ${isTremG(n) && TREM_RATE ? Math.max(1, tremNeed(n) - this.trem.t.length) : this.left} more`);
+        else if (STUCK_HEAR && this.stuckHeard !== wi) { this.stuckHeard = wi; playNote(n.midi, 0, 1.2); this.ignoreUntil = listener.now() + 1.6; say(`Listen: ${n.ar.startsWith('\u2066') ? n.ar : isoWord(n.ar)} · now find it`); }
         else say('Played it? Tap “I played it ›”');
         this.stopButton([
           { label: 'I played it ›', fn: () => { this.trusted = (this.trusted || 0) + 1; this.advance(); say('Counted ✓'); }, id: 'trustBtn' },
@@ -2616,7 +2660,7 @@ const practice = {
     this.list.forEach((m, k) => markStrip(m.i, k < this.wi ? 'ok' : k === this.wi ? 'now' : null));
     const c = markStrip(n.i, 'now'); if (c) centerChip(c);
     showBig(n, this.list.slice(this.wi + 1, this.wi + 4),
-      needPicks(n) > 1 ? (this.left === needPicks(n) ? ` · pick it ${needPicks(n)} times` : ` · ${this.left} more`) : '');
+      TREM_RATE && isTremG(n) ? ` · رش: ${tremNeed(n)} quick strokes` : needPicks(n) > 1 ? (this.left === needPicks(n) ? ` · pick it ${needPicks(n)} times` : ` · ${this.left} more`) : '');
     if (this.active && this.saidWi !== this.wi) { this.saidWi = this.wi; sayNote(n); }
   },
   advance() {
@@ -2635,7 +2679,7 @@ const practice = {
     // it replaces it (the real pick behind a ghost). Right notes are still taken at once.
     if (this.badPend && p.t - this.badPend.t < 0.2) { clearTimeout(this.badTimer); this.badPend = null; }
     const previousPick = this.lastOk?.pick;
-    if (previousPick && p.t > previousPick.t + 0.05 && p.t < previousPick.t + 0.6 &&
+    if (previousPick && !(TREM_RATE && isTremG(n)) && p.t > previousPick.t + 0.05 && p.t < previousPick.t + 0.6 &&
         p.lvl != null && p.lvl < (p.weak && p.rise < 6 ? 1 : 0.3) &&
         p.rise != null && previousPick.rise > 0 && p.rise < 0.6 * previousPick.rise &&
         [0, 12, -12, 19.02, -19.02, 24, -24].some(delta => Math.abs(p.midi - previousPick.midi - delta) < 0.6)) return;
@@ -2654,6 +2698,11 @@ const practice = {
     // already counted right, without its cents)
     if (p.up != null && !p.weak && pitchMatch(p.midi, n) !== 'ok' && pitchMatch(p.up, n) === 'ok') p = { ...p, midi: p.up };
     const d = p.midi - n.midi, how = pitchMatch(p.midi, n);
+    // WARM_PICKS (2026-12-12, teaching critique F5: his tuning check, open دو and صول at 1.35 and 2.89 s before the first ري at
+    // 5.0 s, counted 2 of the 3 "wrong"): before the first note is found, a wrong pick of an OPEN string in the first
+    // WARM_PICK_S seconds is a tuning check, not a mistake (4 s: the fake mic replay of that take hears them about 1 s later)
+    if (WARM_PICKS && !how && this.wi === 0 && !(this.okTimes && this.okTimes.length) && p.t - this.audioT0 < WARM_PICK_S &&
+        STRINGS.some((o) => Math.abs(p.midi - o.midi) < 0.5)) return;
     // A written decoration before this target can sound like a later melody pick.
     if (!how && this.decorations?.get(n.t)?.some(midi => Math.abs(midi - p.midi) < 0.4)) return;
     // the note just played right, heard again within half a second: it is still ringing, not a mistake
@@ -2686,6 +2735,7 @@ const practice = {
         }
       }
     }
+    if (how && TREM_RATE && isTremG(n)) { this.tremStroke(p, n, how); return; }
     if (how) {
       this.lastOk = { t: p.t, n, pick: p }; this.lastBad = null;   // a right note ends "the same mistake" (F3)
       if (this.left === needPicks(n)) this.okTimes.push({ t: p.t, k: this.wi, n, midi: p.midi, octave: how === 'octave', ...(p.spread > 0.4 ? { wobbly: true } : {}) });   // first pick of this group (pitch kept for "Check my take")
@@ -2706,6 +2756,30 @@ const practice = {
         if (this.gen === gen && this.wi === wi && this.active) this.waitBad(p, n, d);
       }, BAD_WAIT * 1000);
     }
+  },
+  // TREM_RATE (2026-12-12, the tremolo critique F2 / fix 5: a tremolo passed on any 3 picks, even a second apart): a tremolo
+  // (رش) passes on tremNeed strokes at its pitch in one run whose median gap is at most 1 / tremGoal (4 a second in the
+  // first stages, 8 later); a gap over 2 / tremGoal starts the run again. The big note shows the strokes so far.
+  tremStroke(p, n, how) {
+    const goal = tremGoal(), need = tremNeed(n);
+    if (!this.trem || this.trem.wi !== this.wi) this.trem = { wi: this.wi, t: [] };
+    const run = this.trem.t, last = run[run.length - 1];
+    if (last != null && p.t - last < 0.04) return;
+    if (last != null && p.t - last > 2 / goal) run.length = 0;
+    run.push(p.t);
+    if (!this.lastOk || this.lastOk.n !== n) {
+      this.lastOk = { t: p.t, n, pick: p }; this.lastBad = null;
+      this.okTimes.push({ t: p.t, k: this.wi, n, midi: p.midi, octave: how === 'octave', ...(p.spread > 0.4 ? { wobbly: true } : {}) });
+    }
+    pop('good');
+    const gaps = run.slice(1).map((t, i) => t - run[i]).slice(-(need - 1)).sort((a, b) => a - b);
+    const med = gaps.length ? gaps[gaps.length >> 1] : Infinity;
+    if (run.length >= need && med <= 1 / goal + 1e-3) {
+      say(`✓ ${n.ar.startsWith('\u2066') ? n.ar : isoWord(n.ar)} · رش ${Math.round(1 / med)} a second`, 'good');
+      this.trem = null; this.left = 1; this.advance(); return;
+    }
+    showBig(n, this.list.slice(this.wi + 1, this.wi + 4), ` · ${run.length} of ${need} strokes`);
+    if (run.length >= need) say(`Faster: about ${goal} a second`, 'warn');
   },
   waitBad(p, n, d) {
     {
@@ -2783,11 +2857,28 @@ const practice = {
     }
     // a skipped note is not a learned note: no stars, no tick (from Codex's review)
     const errs = this.errors, n = this.list.length, skipped = this.skipped || 0, all = ONE_WRONG ? (this.missesAll || 0) : errs;
-    const stars = skipped ? 0 : errs === 0 ? 3 : errs <= 2 ? 2 : 1;
-    if (!skipped) { prog.set(lineNo, { slow: Math.max(stars, prog.get(lineNo).slow || 0) }); $$('#steps button')[1].classList.add('ok'); }
+    const rv = buildReview(this), badKs = new Set([...this.waitMistakes.map((m) => m.k), ...(this.skipKs || [])]);
+    // HONEST_CARD (2026-12-12, teaching critique F1/F5): a note the lesson accepted is graded by its cents: close (25-60)
+    // and off (60 or more) are notes to fix, and an off one is a mistake for the pass mark; one count on the whole card
+    const farKs = new Set(), closeKs = new Set();
+    if (HONEST_CARD) for (const e of rv.ev) if (e.status !== 'wrong' && !badKs.has(e.k)) { if (e.grade === 'far') farKs.add(e.k); else if (e.grade === 'close') closeKs.add(e.k); }
+    for (const k of farKs) closeKs.delete(k);
+    const mistakes = badKs.size + farKs.size, weighted = mistakes + 0.5 * closeKs.size;
+    const stars = skipped ? 0 : !HONEST_CARD ? (errs === 0 ? 3 : errs <= 2 ? 2 : 1) : weighted === 0 ? 3 : weighted <= 2 ? 2 : 1;
+    // PASS_HOLDS (js/lesson-plan.js PASS): the line's Slowly tick needs two runs in a row with at most one mistake
+    const runOk = slowRunOk({ mistakes: HONEST_CARD ? mistakes : errs, skipped });
+    const runs = PASS_HOLDS ? nextSlowRun(prog.get(lineNo).slowRun, runOk) : (skipped ? 0 : 2);
+    const passed = PASS_HOLDS ? slowPassed(runs) : !skipped;
+    if (PASS_HOLDS) prog.set(lineNo, { slowRun: runs });
+    if (passed) { prog.set(lineNo, { slow: Math.max(stars || 1, prog.get(lineNo).slow || 0) }); $$('#steps button')[1].classList.add('ok'); }
     const rh = rhythmAtOwnSpeed(this.okTimes);
-    const take = buildTake({ mode: 'wait', score: { notes: Math.round(100 * (n - skipped) / (n + all)), rhythm: rh ? rh.score : null }, audio,
-      extra: { waitErrors: all, notesMissed: errs, skipped, trusted: this.trusted || 0, waitMistakes: this.waitMistakes, rhythm: rh } });
+    const picksAll = this.list.reduce((a, g) => a + needPicks(g), 0), byPicks = picksAll > n;
+    const of = byPicks ? picksAll : n, units = (set) => [...set].reduce((a, k) => a + (byPicks && this.list[k] ? needPicks(this.list[k]) : 1), 0);
+    const wrongU = units(badKs), farU = HONEST_CARD ? units(farKs) : 0, closeU = HONEST_CARD ? units(closeKs) : 0;
+    const right = Math.max(0, of - wrongU - farU - closeU);
+    const take = buildTake({ mode: 'wait', score: { notes: HONEST_CARD ? Math.round(100 * (right + 0.5 * closeU) / Math.max(1, of)) : Math.round(100 * (n - skipped) / (n + all)), rhythm: rh ? rh.score : null,
+      ...(HONEST_CARD ? { right, close: closeU, far: farU, wrong: wrongU, of } : {}) }, audio,
+      extra: { waitErrors: all, notesMissed: errs, skipped, trusted: this.trusted || 0, waitMistakes: this.waitMistakes, rhythm: rh, slowRun: runs, passed } });
     keepTake(take); markDay(song.exercise ? 'left' : 'song'); if (!song.exercise) store.set('lastSong', song.id);
     say('');
     // which notes went wrong, once each
@@ -2799,21 +2890,27 @@ const practice = {
     // ONE_STORY: the ring counts the notes (or picks, when a note is picked more than once) right of those asked; a note
     // with a miss or skipped is not right. Every note right but most of them out of tune (the whole oud 45 cents flat
     // ended "No mistakes!") says tune first. FIRST_DAYS: no rhythm score in Slowly; later it is a "Next time" line.
-    const rv = buildReview(this), badKs = new Set([...this.waitMistakes.map((m) => m.k), ...(this.skipKs || [])]);
-    const picksAll = this.list.reduce((a, g) => a + needPicks(g), 0), byPicks = picksAll > n;
-    const of = byPicks ? picksAll : n, right = Math.max(0, of - [...badKs].reduce((a, k) => a + (byPicks && this.list[k] ? needPicks(this.list[k]) : 1), 0));
     const unit = of === 1 ? (byPicks ? 'pick' : 'note') : byPicks ? 'picks' : 'notes';
-    const offs = rv.ev.filter((e) => e.status === 'off' && e.cents != null), allOff = !errs && !skipped && rv.ev.length >= 3 && offs.length * 2 >= rv.ev.length;
-    const untuned = !errs && !skipped && (tune || allOff), lowOud = (tune ? tune.cents : offs.reduce((a, e) => a + e.cents, 0)) < 0;
+    const offs = rv.ev.filter((e) => e.status === 'off' && e.cents != null), allOff = !badKs.size && !skipped && rv.ev.length >= 3 && offs.length * 2 >= rv.ev.length;
+    const untuned = !badKs.size && !skipped && (tune || allOff), lowOud = (tune ? tune.cents : offs.reduce((a, e) => a + e.cents, 0)) < 0;
     const showRhythm = rh && !firstDays();
+    const fixKs = [...new Set([...badKs, ...farKs, ...closeKs])].sort((a, b) => a - b), fixN = HONEST_CARD ? fixKs.length : errs;
+    const fixNames = [...new Set(fixKs.map((k) => this.list[k] && this.list[k].ar).filter(Boolean))].slice(0, 3);
+    // ONE_STORY: "right" in the ring's unit (picks when a note is picked more than once), the rest by note
+    const nw = (k, w) => `${k}${byPicks ? ` note${k > 1 ? 's' : ''}` : ''} ${w}`;
+    const counts = [`${right} of ${of} ${unit} right`, closeKs.size ? nw(closeKs.size, 'close') : '', farKs.size ? nw(farKs.size, 'off') : '', badKs.size ? nw(badKs.size, skipped ? 'wrong or skipped' : 'wrong') : ''].filter(Boolean).join(' · ');
+    const worstOff = offs.slice().sort((a, b) => Math.abs(b.cents) - Math.abs(a.cents))[0];
+    const clean = !skipped && !fixN && !untuned;
     showResult({
-      stars, head: skipped ? `${skipped} skipped` : errs ? (ONE_WRONG ? `${errs} note${errs > 1 ? 's' : ''} to fix` : `${errs} wrong`)
-        : untuned ? `Tune ${tune ? `string ${tune.string}` : 'your oud'} first` : 'No mistakes!',
-      sub: skipped || errs ? `${right} of ${of} ${unit} right${errs ? ` · Tricky: ${list}` : ''}`
-        : untuned ? `All ${of} ${unit} found · they sound ${lowOud ? 'low' : 'high'}` : `All ${of} ${unit} right`,
-      tip: skipped ? 'Play this line slowly again without skipping.' : errs ? first.fix.replace(/^✗ /, '')
-        : untuned ? 'Tune, then play it again.' : currentGuideItem() ? '' : 'Now try it in time.', take, review: { ...rv, skipped },
-      tune, count: { right, of, unit, warn: !!untuned }, mood: untuned ? 'Almost there' : null,
+      stars, head: skipped ? `${skipped} skipped` : untuned ? `Tune ${tune ? `string ${tune.string}` : 'your oud'} first`
+        : fixN ? (ONE_WRONG ? `${fixN} note${fixN > 1 ? 's' : ''} to fix` : `${errs} wrong`) : 'No mistakes!',
+      sub: untuned ? `All ${of} ${unit} found · they sound ${lowOud ? 'low' : 'high'}`
+        : HONEST_CARD ? (skipped || fixN ? counts : `All ${of} ${unit} right`)
+          : skipped || errs ? `${right} of ${of} ${unit} right${errs ? ` · Tricky: ${list}` : ''}` : `All ${of} ${unit} right`,
+      tip: skipped ? 'Play this line slowly again without skipping.' : untuned ? 'Tune, then play it again.' : errs ? first.fix.replace(/^✗ /, '')
+        : fixN && worstOff ? worstOff.tip : currentGuideItem() ? '' : passed ? 'Now try it in time.' : 'Clean! Once more to pass.', take, review: { ...rv, skipped },
+      tune, count: { right, of, unit, warn: !!untuned }, mood: untuned ? 'Almost there' : null, drill: !FIX_FIRST,
+      rule: PASS_HOLDS && !currentGuideItem() && !untuned && (runOk || passed) ? `${PASS_TEXT.slow}${passed ? ' ✓' : ` · ${runs} of ${PASS.slowRuns}`}` : '',
       next: showRhythm && rh.score < 80 && !skipped && !errs ? `${rh.tip} (rhythm ${rh.score}%)` : '',
     });
     const againSlow = () => { lessonSlow(); practice.start('wait'); };
@@ -2827,18 +2924,49 @@ const practice = {
         { label: 'Next: in time ›', fn: () => setStep('time') }]);
       return;
     }
-    if (guideResult(!skipped && errs <= Math.max(1, Math.floor(n * 0.15)), againSlow)) return;
+    if (guideResult(PASS_HOLDS ? runOk : !skipped && errs <= Math.max(1, Math.floor(n * 0.15)), againSlow)) return;
     const fd = FINGER_CHECK && !skipped ? fingerDrift(this.okTimes) : null;   // FINGER_CHECK: an extra button, the loop goes on
-    setActions([{ label: 'Next: play it in time ›', primary: true, fn: () => setStep('time'), id: 'mainBtn' }, { label: '↻ Again', fn: againSlow },
-      ...(fd ? [{ label: `Check ${fd.n.ar} in the tuner ›`, fn: openTunerAny, id: 'fingerBtn' }] : [])]);
-    // LOOP_GUIDE: a take with mistakes starts again at once; a good take moves on to In time by itself (2 s, Stop cancels)
-    const good = !skipped && errs <= Math.max(1, Math.floor(n * 0.15));
+    const fingerBtn = fd ? [{ label: `Check ${fd.n.ar} in the tuner ›`, fn: openTunerAny, id: 'fingerBtn' }] : [];
+    // FIX_FIRST (2026-12-12, teaching critique F5: 3/5 with a spacing error had "Next: play it in time" as the gold button):
+    // a take that is not clean makes the drill the main action (the notes to fix, one each side, until two clean runs);
+    // a clean run that has not passed yet asks for the second one; "Next" only when the line passed
+    if (FIX_FIRST && !clean && fixKs.length) setActions([{ label: `Fix it: ${fixNames.join(' · ')} ›`, primary: true, fn: () => drillOn(fixKs), id: 'mainBtn' }, { label: '↻ Again', fn: againSlow }, ...fingerBtn]);
+    else if (PASS_HOLDS && clean && !passed) setActions([{ label: `Once more · ${runs} of ${PASS.slowRuns} ›`, primary: true, fn: againSlow, id: 'mainBtn' }, { label: 'Next: in time ›', fn: () => setStep('time') }, ...fingerBtn]);
+    else setActions([{ label: 'Next: play it in time ›', primary: true, fn: () => setStep('time'), id: 'mainBtn' }, { label: '↻ Again', fn: againSlow }, ...fingerBtn]);
+    // LOOP_GUIDE: a take with mistakes starts again at once; a good take moves on to In time by itself (2 s, Stop cancels).
+    // PASS_HOLDS: "good" = the line's Slowly pass (two runs in a row with at most one mistake); one good run asks for one more
+    const good = PASS_HOLDS ? passed : !skipped && errs <= Math.max(1, Math.floor(n * 0.15));
     if (fd && !currentGuideItem()) return;   // FINGER_CHECK (review 2026-12-11): the loop would replace the button at once; he chooses
     if (loopOn() && good) repeat.start(() => { practice.carryMic = true; setStep('time'); practice.carryMic = false; lessonTime.chosen = true; renderLesson(); practice.start('along'); }, 2, 'Now in time', true);
+    else if (loopOn() && PASS_HOLDS && runOk) repeat.start(againSlow, 2, `Once more · ${runs} of ${PASS.slowRuns}`, true);
     else if (loopOn()) againSlow();
     else if (errs || skipped) repeat.start(againSlow, 2);
   },
-
+  // SAME_FAULT: the card that stops the loop (no timer: it waits for a tap)
+  sameFault(f, speed, again, groups, kOf) {
+    repeat.cancel();
+    const head = $('#result .r-head'), tip = $('#result .r-tip'), sayBox = $('#resultSay');
+    const nm = f.ar ? `<bdi class="ar">${f.ar}</bdi>` : '';
+    const words = f.kind === 'timing' ? (f.dir === 'late' ? 'Late 3 times in a row' : 'Early 3 times in a row')
+      : f.kind === 'spacing' ? `${nm} ${f.dir} 3 times in a row` : `${nm} missed 3 times in a row`;
+    const todo = f.kind === 'timing' ? (f.dir === 'late' ? 'Slower, with the beat.' : 'You play faster than this: go up a step.')
+      : f.kind === 'spacing' ? `Hear yours, then the right one. Then fix it alone.` : 'Play it alone a few times.';
+    if (head) head.innerHTML = words;
+    if (tip) tip.textContent = todo;
+    if (sayBox) sayBox.textContent = `${words.replace(/<[^>]+>/g, '')}. ${todo}`;
+    const k = f.it ? kOf(f.it.ref) : -1, acts = [];
+    if (f.kind === 'timing') {
+      const sp = f.dir === 'late' ? slowerThan(speed) : fasterThan(speed);
+      if (sp !== speed) acts.push({ label: `${f.dir === 'late' ? 'Slower' : 'Faster'}: ${pct(sp)} ›`, primary: true, fn: again(sp), id: 'mainBtn' });
+    } else if (k >= 0) {
+      acts.push({ label: `Fix it: ${f.ar} ›`, primary: true, fn: () => drillOn([k]), id: 'mainBtn' });
+      const his = f.it && f.it.played ? f.it.played.midi : null, want = f.it.ref.midi;
+      if (his != null && f.kind === 'spacing') acts.push({ label: '▶ Yours · right', fn: () => { const t = audioCtx().currentTime; playNote(his, t + 0.05, 1.0); playNote(want, t + 1.35, 1.2); }, id: 'abBtn' });
+    }
+    acts.push({ label: '↻ Again', primary: !acts.length, fn: again(speed) });
+    setActions(acts.slice(0, 3));
+    if (!$('#actions .primary')) { const b = $('#actions button'); if (b) b.classList.add('primary'); }
+  },
   // LOOP_RESCUE: the card at the end of a stuck loop (no timer: it waits for a tap)
   rescue(review, res, nl, toNext) {
     const miss = (review.unheard && review.unheard[0]) || review.ev.find((e) => e.status !== 'ok')?.n.ar || res.items.find((it) => !it.ref.grace && it.status !== 'ok')?.ref.ar;
@@ -2848,7 +2976,8 @@ const practice = {
     if (tip) tip.textContent = miss ? 'Play it alone a few times, or move on.' : 'Move on, or try it slowly again.';
     const sayBox = $('#resultSay'); if (sayBox) sayBox.textContent = miss ? `I can't hear ${miss} here. Play it alone, or move on.` : 'Move on, or try it slowly.';
     setActions([
-      ...(k >= 0 ? [{ label: `Practise ${miss} alone ›`, primary: true, fn: () => { repeat.cancel(); focus = { ks: [k - 1, k, k + 1].filter((x) => x >= 0 && x < groups.length), clean: 0 }; setStep('slow'); lessonSlow(); practice.start('wait'); }, id: 'mainBtn' }] : []),
+      // (2026-12-12: setStep clears focus, so the drill is set after it; before, "Practise X alone" played the whole line)
+      ...(k >= 0 ? [{ label: `Practise ${miss} alone ›`, primary: true, fn: () => drillOn([k]), id: 'mainBtn' }] : []),
       { label: nl ? 'Move on ›' : 'Done ›', primary: k < 0, fn: () => (nl ? toNext() : go('#/song', true)), id: k < 0 ? 'mainBtn' : 'moveOnBtn' },
     ]);
   },
@@ -2870,6 +2999,12 @@ const practice = {
     this.alongStart = t0 + count * beat; this.alongSpeed = speed; this.groups = groups; this.base = notes[0].t;
     const end = notes[notes.length - 1].t + Math.min(1, notes[notes.length - 1].dur);
     this.alongEnd = this.alongStart + (end - this.base) / speed;
+    // BEAT_ON (2026-12-12, teaching critique F6: 40 of his 41 In time takes at 40-50% averaged 13.9% on time, 23 at 0%, with
+    // a beat he could only see; one take at full speed: 100%): below BEAT_BELOW speed a soft tick sounds on every beat through
+    // the take, not only in the count-in. The decision of 2026-12-11 rejected a click through the line because a click at a
+    // pick made the pick heard late; tools/lab/ui-tests/teaching-beat.cjs measures that with the speaker heard by the mic.
+    this.beatTimes = [];
+    if (beatOn() && speed < BEAT_BELOW) for (let t = this.alongStart; t <= this.alongEnd + 1e-3; t += beat) { click(t, false, true); this.beatTimes.push(t); }
     this.stopButton();
     say('');
     this.dueI = null;
@@ -2907,7 +3042,8 @@ const practice = {
       if (!nearest || dt < nearest.dt) nearest = { g, dt };
       if (g.state !== 'ok' && dt <= win && pitchOk(p.midi, g) && (!best || dt < best.dt)) best = { g, dt };
     }
-    if (best) { clearTimeout(best.g.badT); best.g.okAt = nowRef; lane.mark(best.g, 'ok'); pop('good', 'lane'); }
+    if (p.weak && !best) return false;   // WEAK_PLUCK: a weak note only ever ticks the lane note it matches
+    if (best) { clearTimeout(best.g.badT); best.g.okAt = nowRef; lane.mark(best.g, 'ok'); pop('good', 'lane'); return true; }
     else if (ALONG_FAIR && this.groups.some((g) => g.state === 'ok' && g.okAt != null && nowRef - g.okAt < 0.5 * this.alongSpeed && pitchOk(p.midi, g))) return;   // the note he just played, still ringing or picked again
     else if (ALONG_FAIR && nearest && !nearest.g.grace && nearest.g.state !== 'ok') {
       // ALONG_FAIR: the red waits BAD_WAIT (0.3 s) and is dropped if the right pick comes (a ghost just before his pick)
@@ -2958,10 +3094,13 @@ const practice = {
     }
     const score = Math.round(0.6 * s.notes + 0.4 * timing);
     const prev = prog.get(lineNo).time;
-    const better = !prev || (clean && !prev.pass) || (clean === !!prev.pass && (speed > prev.speed || (speed === prev.speed && score > prev.score)));
-    if (better) prog.set(lineNo, { time: { score, notes: s.notes, timing: s.timing, speed, pass: clean } });
-    if (clean) $$('#steps button')[2].classList.add('ok');
-    const stars = clean ? starsFor(speed) : 0;
+    // PASS_HOLDS (2026-12-12, teaching critique F4: "learned" at 40% speed): a line is learned In time only by a clean take
+    // at 80% speed or more (js/lesson-plan.js PASS); a clean take below that is practice. Stars: 60% ★, 80% ★★, full ★★★
+    const passNow = PASS_HOLDS ? timePassed({ notes: s.notes, timing, speed }) : clean;
+    const better = !prev || (passNow && !prev.pass) || (passNow === !!prev.pass && (speed > prev.speed || (speed === prev.speed && score > prev.score)));
+    if (better) prog.set(lineNo, { time: { score, notes: s.notes, timing: s.timing, speed, pass: passNow } });
+    if (passNow) $$('#steps button')[2].classList.add('ok');
+    const stars = clean ? (PASS_HOLDS ? timeStars(speed) : starsFor(speed)) : 0;
     let head, tip;
     if (clean && s.notes >= 95 && timing >= 85) { head = speed < 1 ? `Clean at ${pct(speed)} speed!` : 'Clean at full speed!'; const all = s.notes === 100 && timing === 100 ? 'Every note right and on time.' : 'Almost every note right and on time.'; tip = speed < 1 ? `${all} Try it a bit faster.` : `${all} That line is yours.`; }
     else if (clean) { head = speed < 1 ? `Good at ${pct(speed)} speed` : 'Good at full speed'; tip = res.tips[0] ? res.tips[0].text : ''; }
@@ -2971,11 +3110,19 @@ const practice = {
     const tuneA = TUNE_FROM_LESSON ? openStringDrift(reviewA.ev.filter((e) => e.cents != null && e.n).map((e) => ({ n: e.n, midi: e.n.midi + e.cents / 100 }))) : null;
     // ONE_STORY: the ring is the notes right of the notes asked (the same count as "Notes %"); "Clean take" only with none
     // missed or wrong (repeats included: "Clean take" sat over "Pick صول 2 times here")
-    const counted = res.items.filter((it) => !it.ref.grace && !it.ref.rep), okN = counted.filter((it) => it.status === 'ok').length;
-    const allOk = res.items.every((it) => it.ref.grace || it.status === 'ok');
+    // HONEST_CARD: right = found and within 25 cents; close and off (60+) are counted apart, as in Slowly
+    const counted = res.items.filter((it) => !it.ref.grace && !it.ref.rep), okN = counted.filter((it) => it.status === 'ok' && (!HONEST_CARD || it.grade === 'right')).length;
+    const allOk = res.items.every((it) => it.ref.grace || (it.status === 'ok' && (!HONEST_CARD || it.grade === 'right')));
+    const nOf = (f) => counted.filter(f).length, closeA = nOf((it) => it.grade === 'close'), farA = nOf((it) => it.grade === 'far');
+    const wrongA = nOf((it) => it.status === 'wrong'), missA = nOf((it) => it.status === 'missed');
+    const countsA = [`${okN} of ${counted.length} right`, closeA ? `${closeA} close` : '', farA ? `${farA} off` : '', wrongA ? `${wrongA} wrong` : '', missA ? `${missA} not heard` : ''].filter(Boolean).join(' · ');
+    const groupsA = groupsOf(sectionNotes().filter((x) => !x.grace)), kOfA = (ref) => groupsA.findIndex((g) => g.notes.some((x) => x.i === ref.i));
+    const fixKsA = [...new Set(counted.filter((it) => !(it.status === 'ok' && it.grade === 'right')).map((it) => kOfA(it.ref)).filter((k) => k >= 0))].sort((a, b) => a - b);
+    const fixNamesA = [...new Set(fixKsA.map((k) => groupsA[k].ar))].slice(0, 3).join(' · ');
     if (clean && !allOk && /^Clean/.test(head)) head = head.replace(/^Clean/, 'Good');
-    showResult({ stars, head, sub: `${okN} of ${counted.length} note${counted.length === 1 ? '' : 's'} right · on time ${s.timing == null ? '—' : s.timing + '%'}`, tip, take, review: reviewA, tune: tuneA,
-      count: { right: okN, of: counted.length, unit: counted.length === 1 ? 'note' : 'notes', warn: !!tuneA && okN >= counted.length }, mood: clean ? (allOk ? 'Clean take' : 'Good take') : null });
+    showResult({ stars, head, sub: HONEST_CARD && !allOk ? `${countsA} · on time ${s.timing == null ? '—' : s.timing + '%'}` : `${okN} of ${counted.length} note${counted.length === 1 ? '' : 's'} right · on time ${s.timing == null ? '—' : s.timing + '%'}`, tip, take, review: reviewA, tune: tuneA,
+      count: { right: okN, of: counted.length, unit: counted.length === 1 ? 'note' : 'notes', warn: !!tuneA && okN >= counted.length }, mood: clean ? (allOk ? 'Clean take' : 'Good take') : null,
+      drill: !FIX_FIRST, rule: PASS_HOLDS && !currentGuideItem() && clean ? `${PASS_TEXT.time}${passNow ? ' ✓' : ` · clean at ${pct(speed)}`}` : '' });
     // THREE_CHECKS in the loop: the result card goes by at once, so the first check to fix rides along as a short line
     const fix3 = reviewA.ev.length ? threeChecks(reviewA, tuneA).find((c) => !c.ok) : null;
     const fixLine = fix3 ? fix3.short || fix3.k : '';   // SHORT_LOOP: 6 words at most
@@ -2996,6 +3143,8 @@ const practice = {
     else if (clean && BACK_TO_SONG && song.id === 'hardnotes' && drillReturn) { const r = drillReturn; acts.push({ label: `Back to ${escH(r.song.title)} · Line ${r.line} ›`, primary: true, fn: () => { drillReturn = null; setSong(r.song); setVersion(r.version); setPass(r.pass); go(`#/lesson/${r.line}/slow`); } }); }   // LINE_HARD: back to the line he came from
     else if (clean && BACK_TO_SONG && song.exercise && !song.homeSong && goalSong()) { const g = goalSong(); acts.push({ label: `Now your song · ${escH(g.title)} ›`, primary: true, fn: () => openSongNext(g) }); }
     else if (clean) acts.push({ label: 'Done ✓', primary: true, fn: () => go('#/song', true) });
+    // FIX_FIRST: notes not right -> the drill on them is the main action ("Practice it slowly" took him to the whole line)
+    else if (FIX_FIRST && s.notes < 80 && fixKsA.length) acts.push({ label: `Fix it: ${fixNamesA} ›`, primary: true, fn: () => drillOn(fixKsA) });
     else if (s.notes < 80) acts.push({ label: 'Practice it slowly ›', primary: true, fn: () => setStep('slow') });
     acts.push({ label: '↻ Again', primary: !acts.length, fn: again(speed) });
     if (!clean && speed > TIME_SPEEDS[0]) acts.push({ label: `Slower: ${pct(slowerThan(speed))}`, fn: again(slowerThan(speed)) });
@@ -3008,6 +3157,16 @@ const practice = {
     if (fdA && !currentGuideItem() && !(TRAIN_AUTO && loopOn())) { this.missRun = 0; return; }   // TRAIN_AUTO: with Loop on, the hint stays a button and the loop goes on   // FINGER_CHECK: as in Slowly, no auto-loop over the button
     // LOOP_GUIDE: clean -> a step faster at once; clean at full speed -> the next line by itself; two takes in a row
     // not clean -> a step slower (never stuck at a speed that is too fast)
+    // SAME_FAULT (2026-12-12, teaching critique F7 / fix 8: line 4 looped 11 times at 40% with "سي♭ is too low" each time):
+    // the same first fault (js/analyze.js topFault) on 3 takes in a row of one line stops the loop on a card that waits,
+    // with the exercise that fixes it: a finger fault -> the drill on that note and "Yours / right" to hear the difference;
+    // late -> slower; early -> faster (he plays at his own tempo). His 12 line-4 takes replayed: the stop comes at take 3.
+    if (SAME_FAULT && loopOn() && !clean) {
+      const f = topFault(res.items, 'along'), lk = `${song.id}|${version.id}|${pass.id}|${lineNo}`;
+      if (this.faultLine !== lk) { this.faultLine = lk; this.faults = []; }
+      this.faults.push(f ? f.key : null);
+      if (f && faultRun(this.faults, f.key) >= SAME_FAULT_N) { this.faults = []; this.missRun = 0; this.sameFault(f, speed, again, groupsA, kOfA); return; }
+    } else if (clean) this.faults = [];
     if (loopOn()) {
       this.missRun = clean ? 0 : (this.missRun || 0) + 1;
       if (clean && speed >= 1 && nl) { this.missRun = 0; repeat.start(() => { if (HANDS_FREE) lessonListen.handsFree = `${song.id}|${version.id}|${pass.id}|#/lesson/${nl}/listen`; toNext(); }, 2, `Full speed ✓ · ${lineLabel(nl)}`, true); }
@@ -3064,17 +3223,26 @@ function slideTip(n, c) {
   if (!n.finger) return `String ${n.string} is ${c < 0 ? 'low' : 'high'}: tune it`;
   return c < 0 ? `A little low (${c} cents): slide toward the body` : `A little high (+${c} cents): slide toward the pegs`;
 }
+// FIX_FIRST: the drill on the notes to fix (indices into the line's groups), one each side, at most 6, in Slowly until two
+// clean runs in a row ("Practice these notes"); from In time it switches to Slowly first (setStep clears focus)
+function drillOn(ks) {
+  repeat.cancel();
+  const nG = groupsOf(sectionNotes().filter((x) => !x.grace)).length;
+  const around = [...new Set(ks.flatMap((k) => [k - 1, k, k + 1]))].filter((k) => k >= 0 && k < nG).sort((a, b) => a - b).slice(0, 6);
+  if (step !== 'slow') setStep('slow');
+  focus = { ks: around, clean: 0 }; lessonSlow(); practice.start('wait');
+}
 function buildReview(pr) {
   const t0 = pr.audioT0 || 0, ev = [];
   for (const o of pr.okTimes || []) {
     if (o.midi == null) continue;
     const c = centsOff(o.midi, o.n, o.octave), st = Math.abs(c) <= 25 ? 'ok' : 'off';
-    ev.push({ t: o.t - t0, k: o.k, n: o.n, midi: o.midi, cents: c, status: st, tip: st === 'ok' ? 'In tune ✓' : slideTip(o.n, c) });
+    ev.push({ t: o.t - t0, k: o.k, n: o.n, midi: o.midi, cents: c, status: st, grade: gradeOf(c), tip: st === 'ok' ? 'In tune ✓' : slideTip(o.n, c) });
   }
   for (const m of pr.waitMistakes || []) {
     if (m.t == null) continue;
     const n = pr.list[m.k]; if (!n) continue;
-    ev.push({ t: m.t - t0, k: m.k, n, midi: m.midi, cents: null, status: 'wrong', tip: `Heard ${m.heard}: play ${n.ar}` });
+    ev.push({ t: m.t - t0, k: m.k, n, midi: m.midi, cents: null, status: 'wrong', semis: m.semitones, tip: `Heard ${m.heard}: play ${n.ar}` });
   }
   ev.sort((a, b) => a.t - b.t);
   const count = (s) => ev.filter((e) => e.status === s).length;
@@ -3087,11 +3255,11 @@ function buildReviewAlong(res, pr) {
   for (const it of res.items) {
     if (it.ref.grace || !it.played) continue;
     const n = it.ref, k = kOf(n);
-    if (it.status === 'wrong') { ev.push({ t: it.played.t - t0, k, n, midi: it.played.midi, cents: null, status: 'wrong', tip: `Heard ${nameOf(it.played.midi).ar}: play ${n.ar}` }); continue; }
+    if (it.status === 'wrong') { ev.push({ t: it.played.t - t0, k, n, midi: it.played.midi, cents: null, status: 'wrong', semis: it.semis, tip: `Heard ${nameOf(it.played.midi).ar}: play ${n.ar}` }); continue; }
     const c = it.cents, st = c == null || Math.abs(c) <= 25 ? 'ok' : 'off';
     let tip = st === 'ok' ? 'In tune ✓' : slideTip(n, c);
     if (it.dt != null && Math.abs(it.dt) > 0.12) tip += it.dt > 0 ? ' · a bit late' : ' · a bit early';
-    ev.push({ t: it.played.t - t0, k, n, midi: it.played.midi, cents: c, status: st, tip, dt: it.dt });
+    ev.push({ t: it.played.t - t0, k, n, midi: it.played.midi, cents: c, status: st, grade: it.grade || 'right', tip, dt: it.dt });
   }
   ev.sort((a, b) => a.t - b.t);
   const count = (s) => ev.filter((e) => e.status === s).length;
@@ -3103,7 +3271,9 @@ function buildReviewAlong(res, pr) {
 // timing (الزمن, In time only), 3 the phrase (الجملة: notes added, wrong or skipped; his fix is to know the tune by heart
 // before playing, so sing it with Hear it first). One row each: a tick, or what to change.
 function threeChecks(review, tune = null) {
-  const off = review.ev.filter((e) => e.status === 'off' && e.cents != null), fing = off.filter((e) => e.n.finger), open = off.filter((e) => !e.n.finger);
+  // ONE_STORY: a note already counted wrong (Phrase) is not counted again here when its later pick was found off
+  const wrongKs = HONEST_CARD ? new Set(review.ev.filter((e) => e.status === 'wrong').map((e) => e.k)) : new Set();
+  const off = review.ev.filter((e) => e.status === 'off' && e.cents != null && !wrongKs.has(e.k)), fing = off.filter((e) => e.n.finger), open = off.filter((e) => !e.n.finger);
   const low = fing.filter((e) => e.cents < 0), high = fing.filter((e) => e.cents > 0);
   const worst = (a) => a.slice().sort((x, y) => Math.abs(y.cents) - Math.abs(x.cents))[0];
   let sp;
@@ -3120,12 +3290,17 @@ function threeChecks(review, tune = null) {
     tm = !late && !early ? { ok: true, text: 'On the beat' }
       : { ok: false, text: late >= early ? `${late} late: count along and start each note on the beat` : `${early} early: wait for the beat, don't rush`, short: late >= early ? 'Start on the beat' : "Don't rush the beat" };
   }
-  const wrong = review.ev.filter((e) => e.status === 'wrong'), sk = review.skipped || 0;
+  // ONE_STORY (2026-12-12, teaching critique F5: "2 notes to fix" over "Phrase: 3 wrong"): a note counts once however
+  // often it was missed (the replay keeps every miss); a wrong note within a half step and a half is a finger place
+  // (Abu Rami's spacing), so its advice is the finger, not "sing it"
+  const wrongAll = review.ev.filter((e) => e.status === 'wrong'), sk = review.skipped || 0;
+  const wrong = HONEST_CARD ? wrongAll.filter((e, i) => wrongAll.findIndex((x) => x.k === e.k) === i) : wrongAll;
+  const nearOnly = HONEST_CARD && wrong.length && wrong.every((e) => e.semis != null && Math.abs(e.semis) < 1.6 && e.n.finger);
   // NOT_HEARD (2026-12-11, the usability critique F1: In time said "2 skipped" for notes he played that the mic missed): in
   // In time a note with nothing heard is "not heard" and named; "skipped" stays for Slowly, where he tapped Skip
   const unheard = review.timed && sk ? `${sk} not heard${review.unheard && review.unheard.length ? ` (${review.unheard.slice(0, 2).map((x) => `<bdi class="ar">${x}</bdi>`).join(', ')})` : ''}` : '';
   const ph = !wrong.length && !sk ? { ok: true, text: 'Every note, in order' }
-    : { ok: false, text: [wrong.length ? `${wrong.length} wrong` : '', unheard || (sk ? `${sk} skipped` : '')].filter(Boolean).join(', ') + (wrong.length || !review.timed ? ': sing it with Hear it, then play' : ': pick it clearly'),
+    : { ok: false, text: [wrong.length ? `${wrong.length} wrong` : '', unheard || (sk ? `${sk} skipped` : '')].filter(Boolean).join(', ') + (nearOnly && !sk ? `: a half step off, move finger ${wrong[0].n.finger} ${wrong[0].semis < 0 ? 'toward the body' : 'toward the pegs'}` : wrong.length || !review.timed ? ': sing it with Hear it, then play' : ': pick it clearly'),
       short: `Watch ${wrong.length ? wrong[0].n.ar : (review.unheard && review.unheard[0]) || 'every note'}` };
   return [{ k: 'Spacing', ar: 'المسافات', ...sp }, tm && { k: 'Timing', ar: 'الزمن', ...tm }, { k: 'Phrase', ar: 'الجملة', ...ph }].filter(Boolean);
 }
@@ -3159,7 +3334,7 @@ function openReplay(review, blob) {
   sheet.hidden = false; show(0);
   const obs = new MutationObserver(() => { if (sheet.hidden) { pause(); obs.disconnect(); } }); obs.observe(sheet, { attributes: true, attributeFilter: ['hidden'] });
 }
-function showResult({ stars, head, sub, tip, take, review, tune = null, count = null, mood = null, next = '' }) {
+function showResult({ stars, head, sub, tip, take, review, tune = null, count = null, mood = null, next = '', drill = true, rule = '' }) {
   if (stars === 3 && step === 'slow' && !song.exercise && /^\d+$/.test(String(lineNo))) memRecord();   // TOMORROW_MEMORY
   if (stars === 3 && (step === 'slow' || step === 'time') && !song.exercise && /^\d+$/.test(String(lineNo))) {   // DAY_LINE
     const how = step === 'time' ? 'time' : earOn() ? 'ear' : $('#lesson').classList.contains('memory') ? 'memory' : 'clean';
@@ -3190,7 +3365,8 @@ function showResult({ stars, head, sub, tip, take, review, tune = null, count = 
     (checks.length ? '<div class="r-3">' + fixChecks.map((c) =>
       `<div class="r3 fix"><span class="r3k">${c.k} <bdi class="ar">${c.ar}</bdi></span><span class="r3v">${c.text}</span></div>`).join('') +
       (okChecks.length ? `<p class="r3ok">${okChecks.map((c) => `<span>✓ ${c.k} <bdi class="ar">${c.ar}</bdi></span>`).join('')}</p>` : '') + '</div>' : '') +
-    (next ? `<p class="r-later"><b>Next time</b> ${arSpan(next)}</p>` : '');
+    (next ? `<p class="r-later"><b>Next time</b> ${arSpan(next)}</p>` : '') +
+    (rule ? `<p class="r-rule">${rule}</p>` : '');   // PASS_HOLDS: the pass rule is visible on the card
   const ringLabel = ringN ? `${ringN.right} of ${ringN.of} ${ringN.unit || 'notes'} right` : '';
   box.innerHTML = (clean && !ringN ? '<div class="r-ring" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>' : '') +
     // RESULT_V2 (the owner's pick): a score ring of the notes right, the kind word, the result
@@ -3204,7 +3380,7 @@ function showResult({ stars, head, sub, tip, take, review, tune = null, count = 
   const rb = box.querySelector('.r-replay'); if (rb) rb.addEventListener('click', () => openReplay(review, take.audio));
   // "Practice these notes" (Rocksmith-style loop of the hard bit): the notes that were off or wrong, one each side
   const bad = review ? [...new Set(review.ev.filter((e) => e.status !== 'ok').map((e) => e.k))] : [];
-  if (bad.length) {
+  if (bad.length && drill) {   // FIX_FIRST: when "Fix it" is the main button, this second copy of it is not shown
     const ks = [...new Set(bad.flatMap((k) => [k - 1, k, k + 1]))].filter((k) => k >= 0).sort((a, b) => a - b).slice(0, 6);
     const pb = el('button', 'btn second r-replay', `↻ Practice ${ks.length} note${ks.length === 1 ? '' : 's'}`); pb.type = 'button';
     pb.addEventListener('click', () => { repeat.cancel(); focus = { ks, clean: 0 }; lessonSlow(); practice.start('wait'); });

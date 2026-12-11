@@ -21,6 +21,8 @@
 #lesson .r3ok .ar { font-size: var(--t-sub); font-weight: 600; }
 #lesson .r-later { margin: 0; font-weight: 600; font-size: var(--t-sub); line-height: 1.35; color: var(--text); }
 #lesson .r-later b { display: block; color: var(--gold); font-size: var(--t-cap); }
+/* PASS_HOLDS (teaching, 2026-12-12): the pass rule under the checks, one quiet caption line */
+#lesson .r-rule { margin: 0; font-weight: 600; font-size: var(--t-cap); line-height: 1.3; color: var(--muted); }
 #lesson .r-acts { margin-top: 12px; }
 #lesson .r-acts .r-replay { min-height: 48px; }
 #lesson .r-more { margin-top: 4px; }
