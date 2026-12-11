@@ -1,8 +1,8 @@
 {
- "updated": "2026-12-01T21:26:25+03:00",
- "build": "2026-11-30.19",
- "headline": "Build .19 is live: every note now plays at its own measured strength, the light ones quieter.",
- "sub": "No note added or removed; names and times as in .18. Checked at 21:26.",
+ "updated": "2026-12-11T04:04:13+03:00",
+ "build": "2026-12-11.19",
+ "headline": "Tonight (11 Dec): a stricter tuner, clearer live lessons, upload fixes. Six updates are live (2026-12-11.14 to .19).",
+ "sub": "Checked with tests on the computer, not yet on your iPhone.",
  "needs_you": [
   {
    "id": "listen2",
@@ -27,17 +27,17 @@
   {
    "who": "Me, the gate",
    "state": "working",
-   "what": "Review, the sealed tests, and you. Fewer messages from now on"
+   "what": "Working through the night on live playing, songs, the tuner (short tests only)."
   },
   {
    "who": "First builder",
-   "state": "working",
-   "what": "Next: the naming fix (no confusion with the ringing note), then loudness"
+   "state": "idle",
+   "what": "Not running tonight."
   },
   {
    "who": "Second builder",
-   "state": "working",
-   "what": "At the lead thinker's call"
+   "state": "idle",
+   "what": "Not running tonight."
   },
   {
    "who": "The critic",
@@ -52,52 +52,52 @@
  ],
  "changed": [
   {
-   "t": "21:26",
-   "at": "2026-12-01T21:26:25+03:00",
-   "title": "Build .19: light notes play lighter",
-   "note": "A note too light to be measured used to play at the song's middle strength; such notes are really about 6 dB softer. Now every note gets its own reading."
+   "t": "04:04",
+   "at": "2026-12-11T04:04:13+03:00",
+   "title": "Your takes tonight: heard right",
+   "note": "Checked against a second listener: the app heard you right; the misses were real notes."
   },
   {
-   "t": "15:43",
-   "at": "2026-12-01T15:43:31+03:00",
-   "title": "Nine hours lost overnight",
-   "note": "Work stopped at 06:08 when usage ran out and nobody was set to wake the team when it came back. A wake-up at every usage reset is being added."
+   "t": "04:04",
+   "at": "2026-12-11T04:04:13+03:00",
+   "title": "Upload: fewer extra notes",
+   "note": "Octave slips and ringing open strings in fast runs dropped; no fake tremolo over a run."
   },
   {
-   "t": "15:43",
-   "at": "2026-12-01T15:43:31+03:00",
-   "title": "Build .18: the naming fix",
-   "note": "Your first fault. On your plucks planted in real recordings: named right 53.4 to 63.3 in 100; named as the note before 9.8 to 3.0. Two narrow misses: one more planted note missed, and one note fewer right on the exam's real players (82.3, was 82.8). Your takes went up (61.8 to 65.5)."
+   "t": "04:04",
+   "at": "2026-12-11T04:04:13+03:00",
+   "title": "Stuck on a note? You hear it",
+   "note": "After 7 s the note plays once by itself: listen, then find it."
   },
   {
-   "t": "01:30",
-   "at": "2026-12-01T01:30:57+03:00",
-   "title": "Build .15: loudness within limits",
-   "note": "No stroke plays more than 12 dB under or 8 dB over the song's middle, so a wrongly named note can no longer play almost silently. Scores unchanged."
+   "t": "04:04",
+   "at": "2026-12-11T04:04:13+03:00",
+   "title": "Songs: Continue · Line N",
+   "note": "The last song is first; one tap goes back into its lesson."
   },
   {
-   "t": "01:20",
-   "at": "2026-12-01T01:20:49+03:00",
-   "title": "The naming fix: left out",
-   "note": "It passed on notes with exact truth (57 of 70) but real players fell from 82.8 to 82.3 on the exam, so it is not in."
+   "t": "04:04",
+   "at": "2026-12-11T04:04:13+03:00",
+   "title": "In time: the beat flashes",
+   "note": "The gold line flashes on every beat; a nearly right note is amber with an arrow."
   },
   {
-   "t": "01:20",
-   "at": "2026-12-01T01:20:49+03:00",
-   "title": "Build .14: each stroke at its own strength",
-   "note": "The upload now writes how loud each stroke was and Listen plays it; the song stays as loud as before. Read right within 3 dB for 97 in 100 notes on the test material. Old songs play as before."
+   "t": "04:04",
+   "at": "2026-12-11T04:04:13+03:00",
+   "title": "Out of tune? 'Tune string N'",
+   "note": "After a slow take, if an open string sits 15+ cents off, one tap opens the tuner on that string."
   },
   {
-   "t": "00:08",
-   "at": "2026-12-01T00:08:52+03:00",
-   "title": "Build .13: no stroke written twice",
-   "note": "Two picks of the same note under 50 ms apart are one stroke. On your six uploads: 25 such doubles, now 0. No true stroke lost on the test material; the exam is unchanged."
+   "t": "04:04",
+   "at": "2026-12-11T04:04:13+03:00",
+   "title": "Lesson advice: shorter and bigger",
+   "note": "Six words at most, 22 px, the note no longer jumps; the listening dot is gold."
   },
   {
-   "t": "22:18",
-   "at": "2026-11-30T22:18:06+03:00",
-   "title": "The critics on me",
-   "note": "Their main point: I act on every half-finished number at once, as a new job and a message to you. From now: one clip as the goal (upload 1, 20 seconds), three jobs at most, no sample before it passes."
+   "t": "04:04",
+   "at": "2026-12-11T04:04:13+03:00",
+   "title": "Tuner: green only within 3 cents",
+   "note": "Judged once the note settles; 'Almost · tighten a hair' before that; the needle zooms in near zero."
   }
  ],
  "next": [
