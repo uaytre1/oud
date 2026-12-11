@@ -4,7 +4,8 @@ One page to follow the team. Agents update it after every step, and remove what 
 **The owner's live board is https://uaytre1.github.io/oud/dash/** (he reads it on his phone). Update it with `python3 tools/dash_update.py` (see its header), push, and send an ntfy note with the button "Open the live board".
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
-## 2026-12-11 (Claude): live 2026-12-11.31
+## 2026-12-11 (Claude): live 2026-12-11.32
+- .32: the Right hand tile shows your clean speed and the next step.
 - .31: Practice starts with a card for your song's maqam.
 - .30: finishing an exercise offers "Now your song"; a finished last line no longer repeats forever.
 - .29: in Practice exercises, tapping a line now opens it (it only highlighted before).

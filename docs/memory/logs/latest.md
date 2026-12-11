@@ -7,6 +7,13 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-11 [claude] Build 2026-12-11.32: the Right hand tile shows his rung on the risha ladder
+- From the third design review: RISHA_RUNG (js/app.js Practice section, renderRishaTile): the Right hand tile shows his
+  latest pattern's best clean speed and the next step (+5 BPM, the trainer's own ladder): "2 per beat: clean at 80 ·
+  next 85 BPM". No clean run yet: the old text.
+- **Tested:** page test (no runs -> "Risha strokes and rhythms"; seeded runs -> "2 per beat: clean at 80 · next 85 BPM",
+  the failed 85 run not counted) PASS; learn_mode, home 7/7 PASS.
+
 ## 2026-12-11 [claude] Build 2026-12-11.31: Practice opens with a card for his song
 - From the third design review: Practice opened on a generic grid unless a learning path (by ear / by notes) was
   chosen. FOR_YOUR_SONG (js/app.js renderPathPractice): with no path chosen, Practice still opens with one card, "For

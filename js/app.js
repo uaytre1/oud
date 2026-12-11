@@ -8,7 +8,7 @@ import { analyzeTake, setScale, nearestInScale, pitchMatch, isQuarter } from './
 import { takes, Recorder, shareTake, shareAllTakes, zipBlob } from './takes.js';
 import { mediaStore, durationOf, matchVersion } from './media.js';
 import { awake } from './awake.js';
-import { createPace } from './pace.js';
+import { createPace, PATTERNS as PACE_PATTERNS } from './pace.js';
 import { createPath, STAGES } from './path.js';
 import { createOudRecorder } from './record-oud.js';
 import { HOWTO, HOWTO_FOR } from './howto.js';
@@ -1994,7 +1994,17 @@ async function saveTaqsim({ maqam, notes }) {
 }
 const coach = createCoach({ saveTaqsim, refHz, dayNote: (k, m) => dayLog((d) => { if (k === 'hint') d.hints++; else d.ear[m] = (d.ear[m] || 0) + 1; }), $, $$, el, store, listener, audioCtx, playNote, stopAll, nameOf, NOTES, SONGS, buildPass, useSong,
   neckSVG, neckX, neckY, NECK, go, toast, setSong, ctx: () => ({ song, version, pass, real, player }) });
-function renderPractice() { renderDailyCard(); renderPathPractice(); $('#hardLabel').textContent = coach.hard.label(); }
+function renderPractice() { renderDailyCard(); renderPathPractice(); $('#hardLabel').textContent = coach.hard.label(); renderRishaTile(); }
+// RISHA_RUNG (2026-12-11, a third design review: the risha ladder is a ladder only if he sees the rung): the Right hand
+// tile shows his latest pattern's best clean speed and the next step (+5 BPM, the trainer's own speed ladder)
+function renderRishaTile() {
+  const sm = $('#goRisha small'); if (!sm) return; sm.dataset.def ??= sm.textContent;
+  const h = store.get('pace.hist', []), pat = h[0] && h[0].pattern;
+  const good = h.filter((r) => r.pattern === pat && r.score >= 85 && (r.strings == null || r.strings >= 80));
+  if (!pat || !good.length) { sm.textContent = sm.dataset.def; return; }
+  const best = Math.max(...good.map((r) => r.bpm)), name = (PACE_PATTERNS[pat] || {}).name || pat;
+  sm.textContent = `${name}: clean at ${best} · next ${best + 5} BPM`;
+}
 // ---- My songs: make a song from a recording (js/my-songs.js, 2026-11-29)
 // READ_AGAIN (2026-12-04): an upload's song screen offers "Read again with the newest app" (js/my-songs.js readAgain)
 const READ_AGAIN = true;
@@ -3158,7 +3168,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-11.31';
+const BUILD = '2026-12-11.32';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
