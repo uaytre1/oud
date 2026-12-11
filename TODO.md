@@ -235,8 +235,8 @@ were NOT reviewed in that pass: do them first.
   drawing, the risha "Order:" line and legend (12–13 px), chip labels "S2·F1" (about 10 px).
 - [x] **Sideways lists with no hint:** checked 2026-12-11: the lesson's note chips wrap (two rows in Slowly), the
   version is a "Version ›" row now, and the song's line chips wrap since .48.
-- [ ] **Risha screen is mostly empty for steady patterns** (one box in a big card) and crowded for rhythms. The big
-  note / string should be the hero there, like the lesson card.
+- [x] **Risha screen is mostly empty for steady patterns**: since .50 (RISHA_HERO) one or two strokes are drawn 92x112,
+  three or four 64x88; longer rhythms keep the small boxes.
 - [ ] **How-to guides are text only.** Posture, risha grip and finger placement need a simple drawing each. With two
   cards in one sheet the title shows twice.
 - [ ] **Home leftovers:** the lead sentence repeats the path card; "Songs waiting for a recording" is dead weight for

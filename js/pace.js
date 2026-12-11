@@ -107,7 +107,7 @@ export function createPace({ $, el, listener, store, toast, onDone, saveTake, ta
 
   // the pattern as boxes: arrow, قرار for bass, and the string (and finger) of each stroke
   function drawBoxes(cur = -1, c = 0, marks = {}) {
-    const p = P(); ui.boxes.innerHTML = '';
+    const p = P(); ui.boxes.innerHTML = ''; ui.boxes.dataset.n = p.slots;   /* RISHA_HERO: few strokes are drawn big (style.css) */
     for (let s = 0; s < p.slots; s++) {
       const k = p.strokes.find((x) => x.s === s);
       const n = k && noteOf(k, c);

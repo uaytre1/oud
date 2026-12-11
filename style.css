@@ -1944,3 +1944,10 @@ body:has(#intro:not([hidden])) { overflow: hidden; }
 .ref-row select { flex: 1 1 100%; margin-left: 56px; min-height: 44px; font-size: 16px; padding: 8px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--card2); color: var(--text); }
 .learn-row .seg { flex: 1 1 100%; margin-left: 56px; }
 .learn-row .seg button { min-height: 44px; }
+/* RISHA_HERO (2026-12-11, TODO "the risha screen is mostly empty for steady patterns: the stroke should be the hero"):
+   a pattern of one to four strokes is drawn big, like the lesson's note; longer rhythms keep the small boxes */
+#pacePattern[data-n="1"] .pbox, #pacePattern[data-n="2"] .pbox { width: 92px; height: 112px; font-size: 52px; border-radius: 18px; }
+#pacePattern[data-n="3"] .pbox, #pacePattern[data-n="4"] .pbox { width: 64px; height: 88px; font-size: 38px; border-radius: 14px; }
+#pacePattern[data-n="1"] .pbox em, #pacePattern[data-n="2"] .pbox em { font-size: 16px; margin-top: 4px; }
+#pacePattern[data-n="3"] .pbox em, #pacePattern[data-n="4"] .pbox em { font-size: 13px; }
+#pacePattern[data-n="1"] .pbox small, #pacePattern[data-n="2"] .pbox small, #pacePattern[data-n="3"] .pbox small, #pacePattern[data-n="4"] .pbox small { font-size: 14px; }

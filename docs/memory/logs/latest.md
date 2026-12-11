@@ -7,6 +7,14 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-11 [claude] Build 2026-12-11.50: the risha stroke is the hero (RISHA_HERO)
+- TODO design item: the risha screen showed one small box in a big card for steady patterns. js/pace.js drawBoxes
+  sets data-n (the pattern's slots); style.css draws 1-2 strokes at 92x112 (52 px arrow), 3-4 at 64x88; longer
+  rhythms keep the small boxes. Also closed in TODO with their checks: button over content, tap targets, sideways lists.
+- Tremolo exam on .49 measured (dev): strict 21/34, octave-free 25/34, as on 12-06; the misses are the made exam's
+  low-la octave (ledger: TREMOLO EXAM ON BUILD .49). Nothing changed in the analyzer.
+- **Tested:** s1, s2, s4, arabi, qj at 375x667: no box past the card; screenshots looked at. Not on his phone.
+
 ## 2026-12-11 [claude] Build 2026-12-11.49: the tuner plays the note it tunes to (TUNE_HEAR)
 - Goal "better than a piano tuner" (which plays the target). js/tuner.js (createTuner: hearBtn, showHear, muteUntil),
   js/app.js (tuner section: playTone = stopAll + playNote, so the app's oud sound at the chosen A), tuner.css.
