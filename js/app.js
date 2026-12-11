@@ -188,11 +188,27 @@ function go(hash, replace = false) {
   if (location.hash === hash) { route(); return; }
   if (replace) location.replace(location.pathname + location.search + hash);
   else location.hash = hash;
+  stampLesson();
+}
+// LESSON_SONG (bugs B7, 2026-12-11: Back twice after changing song opened "Line 3" of the other song): every lesson entry
+// in the history keeps the song, version and part it was opened with (history.state); route() puts them back. The hash
+// stays #/lesson/<line>/<step>, so old links still work.
+function stampLesson() {
+  if (!/^#\/(lesson\/|song$)/.test(location.hash) || !song) return;   // the song page too, so Forward shows the song it showed
+  try { history.replaceState({ ...(history.state || {}), lessonOf: { song: song.id, version: version && version.id, pass: pass && pass.id } }, ''); } catch (_) {}
+}
+function restoreLessonSong() {
+  const st = history.state && history.state.lessonOf; if (!st || !st.song) { stampLesson(); return; }
+  if (song && st.song === song.id && (!st.version || version.id === st.version) && (!st.pass || pass.id === st.pass)) return;
+  const s = SONGS.find((x) => x.id === st.song); if (!s) return;
+  if (s !== song) setSong(s);
+  const v = st.version && selectableVersions(s).find((x) => x.id === st.version); if (v && v !== version) setVersion(v);
+  if (st.pass && pass.id !== st.pass) setPass(st.pass);
 }
 let guideTimer = 0, autoGuided = false;
 let tunerAutoLock = null;
 let curScreen = null; const AWAKE_SCREENS = ['lesson', 'tunerView', 'paceView', 'recordOudView', 'echoView', 'taqsimView', 'tremoloView', 'writeView', 'toneView'];   // screens that keep the screen on   // TUNE_FROM_LESSON: the string a lesson locked the tuner on; unlocked when he leaves the tuner
-function stopEverything() { if (typeof lessonListen !== 'undefined') clearInterval(lessonListen.hfTimer); if (tunerAutoLock && tunerImpl && location.hash !== '#/tuner') { tunerImpl.tracker.lock(null); tunerAutoLock = null; } clearTimeout(guideTimer); repeat.cancel(); player.stop(); real.stop(); practice.stop(true); tuner.stop(); if (typeof pace !== 'undefined') pace.stop(); if (typeof oudRec !== 'undefined') oudRec.stop(); if (typeof coach !== 'undefined') coach.stop(); }
+function stopEverything() { if (typeof lessonListen !== 'undefined') clearInterval(lessonListen.hfTimer); clearInterval(tuneGuideTimer); if (tunerAutoLock && tunerImpl && location.hash !== '#/tuner') { tunerImpl.tracker.lock(null); tunerAutoLock = null; } clearTimeout(guideTimer); repeat.cancel(); player.stop(); real.stop(); practice.stop(true); tuner.stop(); if (typeof pace !== 'undefined') pace.stop(); if (typeof oudRec !== 'undefined') oudRec.stop(); if (typeof coach !== 'undefined') coach.stop(); }
 function route() {
   stopEverything(); focus = null;
   stopExploreSample();
@@ -203,7 +219,9 @@ function route() {
   const name = { welcome: 'welcomeView', compare: 'songView', song: 'songView', songs: 'songsView', practice: 'practiceView', lesson: 'lesson', tuner: 'tunerView', daily: 'dailyView', pace: 'paceView', path: 'pathView', settings: 'settingsView', 'record-oud': 'recordOudView', echo: 'echoView', taqsim: 'taqsimView', tremolo: 'tremoloView', write: 'writeView', tone: 'toneView', upload: 'uploadView', quiz: 'quizView' }[h[0]] || 'home';
   if (name === 'home' && !store.get('introSeen')) { go('#/welcome', true); return; }
   if (name !== 'lesson') fromLearningPath = false;
+  if (h[0] === 'song') restoreLessonSong();   // LESSON_SONG
   if (name === 'lesson') {
+    restoreLessonSong();
     const join = joinedAfter(h[1]);
     lineNo = join && join < lineCount() ? 'join-' + join
       : h[1] === 'all' ? 'all' : Math.min(lineCount(), Math.max(1, +h[1] || 1));
@@ -223,6 +241,7 @@ function route() {
   if (name !== 'songView') { svGap++; const au = $('#svAudio'); if (au && !au.paused) au.pause(); $('#svPlayer')?.classList.remove('playing'); }   // SONG_V3
   ({ welcomeView: renderWelcome, home: renderHome, songsView: renderSongs, practiceView: renderPractice, echoView: () => coach.echo.render(), taqsimView: () => coach.taqsim.render(), tremoloView: () => coach.tremolo.render(), writeView: () => coach.write.render(), toneView: () => coach.tone.render(), uploadView: () => upload.render(), quizView: () => quiz.render(), songView: renderSong, lesson: renderLesson, tunerView: () => tuner.render(), dailyView: renderDaily, paceView: () => pace.render(), pathView: () => path.render(), settingsView: renderSettings, recordOudView: () => oudRec.render() })[name]();
   renderOudLinks();
+  renderTuneGuide();
   if (name === 'lesson' && autoGuided && currentGuideItem()) {
     const expected = location.hash;
     if (step !== 'listen') setTimeout(() => {
@@ -259,6 +278,27 @@ $$('[data-back]').forEach((b) => b.addEventListener('click', () => {
 // HOME_BUTTON removed (the owner, 2026-12-06 evening: "remove the pencil and the home. There should be only 2 buttons up";
 // the tab bar is home): bars keep back (and settings where there is one)
 $$('[data-gear]').forEach((b) => b.addEventListener('click', openSettings));
+// SHEET_DIALOG (2026-12-11, ui F11: the lesson settings sheet kept focus on the gear behind it and Escape did nothing): every
+// sheet (but the welcome intro, which has its own) is a modal dialog: on open, focus moves to its first control; Escape
+// closes it; on close, focus goes back to the button that opened it.
+$$('.sheet').forEach((sh) => {
+  if (sh.id === 'intro') return;
+  const boxEl = sh.querySelector('.sheet-box'); if (boxEl) { boxEl.setAttribute('aria-modal', 'true'); if (!boxEl.hasAttribute('tabindex')) boxEl.tabIndex = -1; }
+  let opener = null;
+  new MutationObserver(() => {
+    if (!sh.hidden) {
+      if (sh.contains(document.activeElement)) return;
+      opener = document.activeElement && document.activeElement !== document.body ? document.activeElement : null;
+      const first = sh.querySelector('[data-close], button:not([hidden]), [href], input, select, summary');
+      requestAnimationFrame(() => { if (!sh.hidden) (first || boxEl || sh).focus({ preventScroll: true }); });
+    } else if (opener) { const o = opener; opener = null; if (document.body.contains(o) && !o.closest('[hidden]')) o.focus({ preventScroll: true }); }
+  }).observe(sh, { attributes: true, attributeFilter: ['hidden'] });
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  const open = $$('.sheet').filter((x) => !x.hidden && x.id !== 'intro').pop();
+  if (open) { e.preventDefault(); open.hidden = true; }
+});
 $$('.sheet').forEach((s) => s.addEventListener('click', (e) => { if (e.target === s || e.target.closest('[data-close]')) {
   if (s.id === 'intro') $('#introOk').click();
   else s.hidden = true;
@@ -739,6 +779,16 @@ function guideSession() {
   const goal = goalSong();
   return session.items.some(item => item.song === goal.id && goal.hiddenVersions?.includes(item.version)) ? null : session;
 }
+// FIRST_DAYS (2026-12-11, the usability critique: a 16-tap maqam quiz and a rhythm score in Slowly on the day he said "I'm
+// just starting"): the first 3 days he plays (a take, a warm-up or the risha trainer) have no maqam ear quiz in Today's lesson
+// and no rhythm score in Slowly.
+const FIRST_DAYS = 3;
+function daysPlayed() {
+  let n = 0;
+  try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (!k || !k.startsWith('oudcoach.day.')) continue; const d = store.get(k.slice(9), null); if (d && (d.song || d.left || d.right)) n++; } } catch (_) {}
+  return n;
+}
+const firstDays = () => daysPlayed() < FIRST_DAYS;
 function planForGoal() {
   const target = goalSong(), ver = pickVersion(target);
   const part = practisePass(target, ver.passes.find(p => p.id === store.get('pass.' + target.id)) || ver.passes[0]);
@@ -749,11 +799,45 @@ function planForGoal() {
   const weak = coach.hard.build();
   const evidence = store.get('lessonEvidence', {});
   // LEARN_MODE (js/learn-mode.js, the first builder): the maqam of the day for both paths; by ear, hear-then-find steps
-  return planWithMode(planLesson({ song: target.id, version: ver.id, pass: part.id, lines: linesOf(part.notes).length,
+  let items = planWithMode(planLesson({ song: target.id, version: ver.id, pass: part.id, lines: linesOf(part.notes).length,
     get: i => ({ ...prog.get(i, target, part), recent: evidence[[target.id, ver.id, part.id, i].join('/')] }), hasPractised: warmVersion !== 'open-strings',
     warmup: { song: 'warmups', version: warmVersion, pass: warmVersion },
     hard: weak ? { song: weak.id, version: 'hard', pass: 'hard' } : null }),
     { mode: store.get('learnMode', null), song: target, learned: maqamLearned, yesterday: memYesterday() });   // TOMORROW_MEMORY
+  if (firstDays()) items = items.filter((it) => it.mode !== 'quiz');   // FIRST_DAYS: no maqam ear quiz yet
+  // TUNE_FIRST (2026-12-11, the usability critique F2: the first lesson never tuned; with every string 45 cents flat Slowly
+  // said "No mistakes!"): every Today's lesson starts in the tuner; the step ticks itself when every string has read green
+  // once, and "Continue lesson" moves on without it (owner's daily practice, 2026-11-23: tune, right hand, left hand, song)
+  if (TUNE_FIRST) items = [{ song: 'tuner', version: '', pass: '', mode: 'tune', section: 0, title: 'Tune your oud', reason: 'Pick each string until it turns green.', minutes: 1 }, ...items];
+  return items;
+}
+// ---- TUNE_FIRST: the guided tuning step (the tuner screen with a bar: strings in tune so far, Continue lesson)
+const TUNE_FIRST = true;
+let tuneGuideTimer = 0;
+function tuneGuideItem() { const s = guideSession(), it = s && s.items[s.index]; return it && it.mode === 'tune' ? it : null; }
+function advanceTune(done) {
+  clearInterval(tuneGuideTimer); const s = guideSession(); if (!s || !tuneGuideItem()) return;
+  store.set('guidedLesson', { ...s, index: s.index + 1, ...(done ? {} : { helped: [...(s.helped || []), s.index] }) });
+  openGuideStep(true);
+}
+function renderTuneGuide() {
+  clearInterval(tuneGuideTimer);
+  let bar = $('#tuneGuide');
+  if (curScreen !== 'tunerView' || !tuneGuideItem()) { if (bar) bar.hidden = true; return; }
+  if (!bar) {
+    bar = el('div', 'tune-guide', '<p class="tg-msg" role="status"></p><button class="btn second" type="button" id="tuneGuideNext">Continue lesson ›</button>');
+    bar.id = 'tuneGuide'; $('#tunerView').append(bar);
+    $('#tuneGuideNext').addEventListener('click', () => advanceTune(false));
+  }
+  bar.hidden = false; $('#tuneGuideNext').textContent = 'Continue lesson ›';
+  let doneAt = 0;
+  const tick = () => {
+    if (curScreen !== 'tunerView' || !tuneGuideItem()) { clearInterval(tuneGuideTimer); return; }
+    const all = $$('#tunerView .tstr').length || courses(), done = $$('#tunerView .tstr.tuned').length;
+    $('#tuneGuide .tg-msg').textContent = done >= all ? 'Every string in tune ✓' : `Lesson step 1 · ${done} of ${all} strings in tune`;
+    if (done >= all && !doneAt) { doneAt = Date.now(); $('#tuneGuideNext').textContent = 'Next step ›'; setTimeout(() => { if (curScreen === 'tunerView' && tuneGuideItem()) advanceTune(true); }, 1500); }
+  };
+  tick(); tuneGuideTimer = setInterval(tick, 400);
 }
 function renderDailyCard() {
   $('#goDaily').innerHTML = '<span><b>Today’s lesson</b><small>About 10 minutes, step by step, ending on your song</small></span><span class="go">Open</span>';
@@ -812,6 +896,7 @@ function openGuideStep(autoplay) {
   const session = guideSession(), item = session?.items[session.index];
   if (!item) { go('#/daily', true); return; }
   if (item.mode === 'quiz') { quiz.start(item.version, true); return; }   // MAQAM_QUIZ (TWO PATHS): the ear quiz is its own screen
+  if (item.mode === 'tune') { go('#/tuner', true); return; }   // TUNE_FIRST: renderTuneGuide adds the step's bar
   const target = item.song === 'hardnotes' ? coach.hard.build() : SONGS.find(s => s.id === item.song);
   const chosen = target && selectableVersions(target).find(v => v.id === item.version);
   if (!chosen) {
@@ -1127,6 +1212,11 @@ function renderSong() {
   const rm = $('#svRemove'); rm.hidden = !song.mine;
   rm.onclick = async () => { if (await removeMine(song)) go('#/songs', true); };
   renderWatchEntry(); renderSongPlayer();
+  // FIRST_ACTION (2026-12-11, usability F8: on an uploaded song the two-player Compare card pushed "Practice line 1" off the
+  // first screen): on a My song the Compare card goes below the Next card; built-in songs keep the player at the top
+  const cslot = $('#songCompareSlot');
+  if (song.mine && cslot.previousElementSibling !== $('#svNext')) $('#svNext').after(cslot);
+  else if (!song.mine && cslot.nextElementSibling !== $('#svPlaybackTools')) $('#svPlaybackTools').before(cslot);
   if (song.mine) placeComparison($('#songCompareSlot'), song, version, pass, fullPassNotes());
   const selectedLine = box.querySelector('.sel');
   if (selectedLine) {
@@ -1325,7 +1415,7 @@ const repeat = {
 let focus = null;   // "Practice these notes": { ks: indices of the notes in the line, clean: clean rounds in a row }
 function setStep(s) {
   step = s; fromApp = true; focus = null; lessonListen.handsFree = null;   // HANDS_FREE: a tab he taps ends it
-  history.replaceState(null, '', `#/lesson/${lineNo}/${s}`);
+  history.replaceState(history.state, '', `#/lesson/${lineNo}/${s}`);   // LESSON_SONG: keep the song with the entry
   stopEverything(); renderLesson();
 }
 $$('#steps button').forEach((b) => b.addEventListener('click', () => setStep(b.dataset.step)));
@@ -2225,6 +2315,10 @@ function coachDot(f) {
   clearTimeout(coachDot.h); coachDot.h = setTimeout(() => (g.style.display = 'none'), 600);
 }
 // the song's own beat for the count-in: the typical gap between main notes
+// SHORT_LOOP (2026-12-11, the usability critique F10: "A little slower: 40% · Phrase: 2 skipped: sing it with Hear it, then
+// play", 17 words, stayed over the next result): a loop message is 6 words at most, shows while the next take begins and
+// goes when a result opens (showResult hides it). Not spoken: the mic is open during the take and would hear the voice.
+function loopSay(text) { toast(text, 3000); }
 function songBeat(notes) {
   const main = notes.filter((n) => !n.grace && !n.rep);
   const gaps = main.slice(1).map((n, k) => n.t - main[k].t).filter((g) => g > 0.12).sort((a, b) => a - b);
@@ -2252,9 +2346,14 @@ const practice = {
     try { if (!(await listener.start()) || gen !== this.gen) return; }
     catch (e) {
       if (gen === this.gen) stopNoteSpeech();
-      if (gen === this.gen) say(location.protocol === 'https:' || location.hostname === 'localhost'
-        ? 'The microphone is blocked. On iPhone: tap "aA" next to the web address → Website Settings → Microphone → Allow. Then tap Start again.'
-        : 'The microphone needs the https:// address of this site.', 'bad');
+      // MIC_WHY (bugs B10, 2026-12-11: every failure said "blocked"): blocked, busy (a call or another app), no mic, or the
+      // page not on https, each in its own words
+      const why = !window.isSecureContext ? 'The microphone needs the https:// address of this site.'
+        : e && (e.name === 'NotAllowedError' || e.name === 'SecurityError') ? 'The microphone is blocked. On iPhone: tap "aA" next to the web address → Website Settings → Microphone → Allow. Then tap Start again.'
+          : e && (e.name === 'NotReadableError' || e.name === 'AbortError') ? 'The microphone is busy (a call or another app). Close it, then tap Start.'
+            : e && (e.name === 'NotFoundError' || e.name === 'OverconstrainedError') ? 'No microphone found. Connect one, then tap Start.'
+              : `The microphone could not start${e && e.message ? ` (${String(e.message).slice(0, 80)})` : ''}. Tap Start to try again.`;
+      if (gen === this.gen) say(why, 'bad');
       return;
     } finally { if (gen === this.gen) this.starting = false; }
     this.active = true; this.played = []; this.waitMistakes = []; this.ignoreUntil = 0;
@@ -2350,7 +2449,7 @@ const practice = {
       }
       if (optional.length) this.decorations.set(group.t, optional);
     }
-    this.wi = 0; this.stuckHeard = -1; this.trustShown = -1; this.errors = 0; this.skipped = 0; this.trusted = 0; this.okTimes = []; this.missesAll = 0; this.left = needPicks(this.list[0]); this.complete = false; this.missHere = 0; this.saidWi = spokeFirst ? 0 : -1;
+    this.wi = 0; this.stuckHeard = -1; this.trustShown = -1; this.errors = 0; this.skipped = 0; this.trusted = 0; this.okTimes = []; this.missesAll = 0; this.skipKs = []; this.left = needPicks(this.list[0]); this.complete = false; this.missHere = 0; this.saidWi = spokeFirst ? 0 : -1;
     renderStrip(this.list, { quiet: true });
     this.stepWait();
     this.stopButton();
@@ -2385,7 +2484,7 @@ const practice = {
         this.stopButton([
           { label: 'I played it ›', fn: () => { this.trusted = (this.trusted || 0) + 1; this.advance(); say('Counted ✓'); }, id: 'trustBtn' },
           { label: '▶ Hear it', fn: () => { playNote(n.midi, 0, 1.2); this.ignoreUntil = listener.now() + 1.6; } },
-          ...(this.missHere >= 3 ? [{ label: 'Skip ›', fn: () => { this.skipped = (this.skipped || 0) + 1; this.left = 1; this.advance(); say('Skipped note'); } }] : []),
+          ...(this.missHere >= 3 ? [{ label: 'Skip ›', fn: () => { this.skipped = (this.skipped || 0) + 1; (this.skipKs ||= []).push(this.wi); this.left = 1; this.advance(); say('Skipped note'); } }] : []),
         ]);
       };
       this.stuckT = setTimeout(fire, STUCK_S * 1000);
@@ -2532,7 +2631,7 @@ const practice = {
           // NEVER_STUCK: once "I played it" was offered on this note it stays (a third miss used to take it away)
           ...(NEVER_STUCK && this.trustShown === this.wi ? [{ label: 'I played it ›', fn: () => { this.trusted = (this.trusted || 0) + 1; this.advance(); say('Counted ✓'); }, id: 'trustBtn' }] : []),
           { label: '▶ Hear it', fn: () => { playNote(n.midi, 0, 1.2); this.ignoreUntil = listener.now() + 1.6; } },
-          { label: 'Skip ›', fn: () => { this.skipped = (this.skipped || 0) + 1; this.left = 1; this.advance(); say('Skipped note'); } },
+          { label: 'Skip ›', fn: () => { this.skipped = (this.skipped || 0) + 1; (this.skipKs ||= []).push(this.wi); this.left = 1; this.advance(); say('Skipped note'); } },
         ]);
       }
     }
@@ -2550,7 +2649,7 @@ const practice = {
         setActions([{ label: 'Play the whole line ›', primary: true, fn: () => { lessonSlow(); practice.start('wait'); }, id: 'mainBtn' }]);
         return;
       }
-      showResult({ stars: 0, head: clean ? `Clean ${focus.clean} of 2` : 'Again, slowly', sub: `Practicing ${this.list.length} notes`, tip: rv.ev.find((e) => e.status !== 'ok')?.tip || '', take: { audio: null }, review: null });
+      showResult({ stars: 0, head: clean ? `Clean ${focus.clean} of 2` : 'Again, slowly', sub: `Practicing ${this.list.length} note${this.list.length === 1 ? '' : 's'}`, tip: rv.ev.find((e) => e.status !== 'ok')?.tip || '', take: { audio: null }, review: null });
       setActions([{ label: '■ Stop practicing these', fn: () => { focus = null; repeat.cancel(); lessonSlow(); }, id: 'mainBtn' }]);
       againFocus();
       return;
@@ -2562,7 +2661,7 @@ const practice = {
     const rh = rhythmAtOwnSpeed(this.okTimes);
     const take = buildTake({ mode: 'wait', score: { notes: Math.round(100 * (n - skipped) / (n + all)), rhythm: rh ? rh.score : null }, audio,
       extra: { waitErrors: all, notesMissed: errs, skipped, trusted: this.trusted || 0, waitMistakes: this.waitMistakes, rhythm: rh } });
-    takes.save(take); markDay(song.exercise ? 'left' : 'song'); if (!song.exercise) store.set('lastSong', song.id);
+    keepTake(take); markDay(song.exercise ? 'left' : 'song'); if (!song.exercise) store.set('lastSong', song.id);
     say('');
     // which notes went wrong, once each
     const byNote = new Map();
@@ -2570,16 +2669,34 @@ const practice = {
     const list = [...byNote.values()].map((m) => `${m.expected}${m.k > 1 ? ` ×${m.k}` : ''}`).join(' · ');
     const first = [...byNote.values()][0];
     const tune = TUNE_FROM_LESSON && !skipped ? openStringDrift(this.okTimes) : null;
+    // ONE_STORY: the ring counts the notes (or picks, when a note is picked more than once) right of those asked; a note
+    // with a miss or skipped is not right. Every note right but most of them out of tune (the whole oud 45 cents flat
+    // ended "No mistakes!") says tune first. FIRST_DAYS: no rhythm score in Slowly; later it is a "Next time" line.
+    const rv = buildReview(this), badKs = new Set([...this.waitMistakes.map((m) => m.k), ...(this.skipKs || [])]);
+    const picksAll = this.list.reduce((a, g) => a + needPicks(g), 0), byPicks = picksAll > n;
+    const of = byPicks ? picksAll : n, right = Math.max(0, of - [...badKs].reduce((a, k) => a + (byPicks && this.list[k] ? needPicks(this.list[k]) : 1), 0));
+    const unit = of === 1 ? (byPicks ? 'pick' : 'note') : byPicks ? 'picks' : 'notes';
+    const offs = rv.ev.filter((e) => e.status === 'off' && e.cents != null), allOff = !errs && !skipped && rv.ev.length >= 3 && offs.length * 2 >= rv.ev.length;
+    const untuned = !errs && !skipped && (tune || allOff), lowOud = (tune ? tune.cents : offs.reduce((a, e) => a + e.cents, 0)) < 0;
+    const showRhythm = rh && !firstDays();
     showResult({
-      stars, head: skipped ? `${skipped} skipped` : errs ? (ONE_WRONG ? `${errs} note${errs > 1 ? 's' : ''} to fix` : `${errs} wrong`) : 'No mistakes!',
-      sub: skipped ? `${n - skipped} of ${n} notes played` : errs ? `Tricky: ${list}` : `All ${n} notes right${rh ? ` · rhythm ${rh.score}%` : ''}`,
+      stars, head: skipped ? `${skipped} skipped` : errs ? (ONE_WRONG ? `${errs} note${errs > 1 ? 's' : ''} to fix` : `${errs} wrong`)
+        : untuned ? `Tune ${tune ? `string ${tune.string}` : 'your oud'} first` : 'No mistakes!',
+      sub: skipped || errs ? `${right} of ${of} ${unit} right${errs ? ` · Tricky: ${list}` : ''}`
+        : untuned ? `All ${of} ${unit} found · they sound ${lowOud ? 'low' : 'high'}` : `All ${of} ${unit} right`,
       tip: skipped ? 'Play this line slowly again without skipping.' : errs ? first.fix.replace(/^✗ /, '')
-        : rh && rh.tip ? rh.tip : 'Now try it in time.', take, review: { ...buildReview(this), skipped },
-      tune,
+        : untuned ? 'Tune, then play it again.' : currentGuideItem() ? '' : 'Now try it in time.', take, review: { ...rv, skipped },
+      tune, count: { right, of, unit, warn: !!untuned }, mood: untuned ? 'Almost there' : null,
+      next: showRhythm && rh.score < 80 && !skipped && !errs ? `${rh.tip} (rhythm ${rh.score}%)` : '',
     });
     const againSlow = () => { lessonSlow(); practice.start('wait'); };
     if (tune && !currentGuideItem()) {   // TUNE_FROM_LESSON: no auto-loop; tuning is the main action (a guided lesson goes on as before)
       setActions([{ label: `Tune string ${tune.string} ›`, primary: true, fn: () => openTunerOn(tune.string), id: 'mainBtn' }, { label: '↻ Again', fn: againSlow },
+        { label: 'Next: in time ›', fn: () => setStep('time') }]);
+      return;
+    }
+    if (untuned && !currentGuideItem()) {   // ONE_STORY: most notes off the same way, no one string to name: the tuner first
+      setActions([{ label: 'Tune my oud ›', primary: true, fn: () => go('#/tuner'), id: 'mainBtn' }, { label: '↻ Again', fn: againSlow },
         { label: 'Next: in time ›', fn: () => setStep('time') }]);
       return;
     }
@@ -2685,13 +2802,13 @@ const practice = {
     debug.results.push(res); debug.lastResult = res;
     res.items.forEach((it) => { if (!it.ref.grace && it.status !== 'ok') bumpWeak(it.ref.key); });
     const take = buildTake({ mode: 'along', speed: this.alongSpeed, score: res.score, res, audio });
-    takes.save(take); markDay(song.exercise ? 'left' : 'song'); if (!song.exercise) store.set('lastSong', song.id);
+    keepTake(take); markDay(song.exercise ? 'left' : 'song'); if (!song.exercise) store.set('lastSong', song.id);
     const s = res.score;
     // TEMPO_FOLLOW (js/analyze.js): he played faster than asked with his notes in time at his own tempo: the take counts
     // at the step at or below his speed, and the next one starts there (never slowed under what he really plays)
     const hisStep = s.hisSpeed ? [...TIME_SPEEDS].reverse().find((x) => x <= s.hisSpeed + 1e-6) || TIME_SPEEDS[0] : null;
     const speed = hisStep ? Math.max(this.alongSpeed, hisStep) : this.alongSpeed;
-    if (hisStep && speed > this.alongSpeed) toast(`You played at about ${pct(s.hisSpeed)}: the next take follows you at ${pct(speed)}`, 4500);
+    if (hisStep && speed > this.alongSpeed) loopSay(`You played faster: now ${pct(speed)}`);
     const timing = s.timing == null ? 100 : s.timing;
     const clean = s.notes >= 80 && timing >= 70;
     if (!song.exercise && typeof lineNo === 'number') {
@@ -2712,10 +2829,16 @@ const practice = {
     const reviewA = buildReviewAlong(res, this);
     // TUNE_FROM_LESSON in time too: the open strings' cents from the review (the Spacing check then says tune first)
     const tuneA = TUNE_FROM_LESSON ? openStringDrift(reviewA.ev.filter((e) => e.cents != null && e.n).map((e) => ({ n: e.n, midi: e.n.midi + e.cents / 100 }))) : null;
-    showResult({ stars, head, sub: `Notes ${s.notes}% · on time ${s.timing == null ? '—' : s.timing + '%'}`, tip, take, review: reviewA, tune: tuneA });
+    // ONE_STORY: the ring is the notes right of the notes asked (the same count as "Notes %"); "Clean take" only with none
+    // missed or wrong (repeats included: "Clean take" sat over "Pick صول 2 times here")
+    const counted = res.items.filter((it) => !it.ref.grace && !it.ref.rep), okN = counted.filter((it) => it.status === 'ok').length;
+    const allOk = res.items.every((it) => it.ref.grace || it.status === 'ok');
+    if (clean && !allOk && /^Clean/.test(head)) head = head.replace(/^Clean/, 'Good');
+    showResult({ stars, head, sub: `${okN} of ${counted.length} note${counted.length === 1 ? '' : 's'} right · on time ${s.timing == null ? '—' : s.timing + '%'}`, tip, take, review: reviewA, tune: tuneA,
+      count: { right: okN, of: counted.length, unit: counted.length === 1 ? 'note' : 'notes', warn: !!tuneA && okN >= counted.length }, mood: clean ? (allOk ? 'Clean take' : 'Good take') : null });
     // THREE_CHECKS in the loop: the result card goes by at once, so the first check to fix rides along as a short line
     const fix3 = reviewA.ev.length ? threeChecks(reviewA, tuneA).find((c) => !c.ok) : null;
-    const fixLine = fix3 ? `${fix3.k}: ${fix3.text.replace(/<[^>]+>/g, '')}` : '';
+    const fixLine = fix3 ? fix3.short || fix3.k : '';   // SHORT_LOOP: 6 words at most
     const acts = [];
     const joined = joinedAfter(lineNo);
     const nextJoin = typeof lineNo === 'number' && lineNo > 1 && prog.done(lineNo - 1) && !prog.done('join-' + (lineNo - 1))
@@ -2753,8 +2876,8 @@ const practice = {
       // speed for 20+ takes): three missed runs in a row at the slowest speed go back to Slowly by themselves (it waits for
       // each note); Stop cancels
       else if (TIME_EXIT && this.missRun >= 3 && speed <= TIME_SPEEDS[0]) { this.missRun = 0; repeat.start(() => { setStep('slow'); practice.start('wait'); }, 2, 'Back to Slowly', true); }
-      else if (this.missRun >= 2 && speed > TIME_SPEEDS[0]) { this.missRun = 0; toast(`A little slower: ${pct(slowerThan(speed))}${fixLine ? ' · ' + fixLine : ''}`, 5000); again(slowerThan(speed), true)(); }
-      else { if (clean && speed < 1) toast(`Clean! Faster: ${pct(fasterThan(speed))}`); else if (fixLine) toast(fixLine, 5000); again(clean ? fasterThan(speed) : speed, true)(); }
+      else if (this.missRun >= 2 && speed > TIME_SPEEDS[0]) { this.missRun = 0; loopSay(`Slower: ${pct(slowerThan(speed))}${fixLine ? ' · ' + fixLine : ''}`); again(slowerThan(speed), true)(); }
+      else { if (clean && speed < 1) loopSay(`Clean! Faster: ${pct(fasterThan(speed))}`); else if (fixLine) loopSay(fixLine); again(clean ? fasterThan(speed) : speed, true)(); }
     } else if (!clean) repeat.start(again(speed), 2);
   },
 };
@@ -2824,7 +2947,8 @@ function buildReviewAlong(res, pr) {
   }
   ev.sort((a, b) => a.t - b.t);
   const count = (s) => ev.filter((e) => e.status === s).length;
-  return { ev, ok: count('ok'), off: count('off'), wrong: count('wrong'), skipped: res.items.filter((it) => !it.ref.grace && !it.played).length, timed: true };
+  const unplayed = res.items.filter((it) => !it.ref.grace && !it.played);
+  return { ev, ok: count('ok'), off: count('off'), wrong: count('wrong'), skipped: unplayed.length, unheard: [...new Set(unplayed.map((it) => it.ref.ar))], timed: true };
 }
 // THREE_CHECKS (2026-12-11, Abu Rami's way of finding what sounds wrong, in his order): 1 the spacing of the fingers
 // (المسافات: fingers too close give low notes, stretched too far give high ones; an open string off means tuning), 2 the
@@ -2836,20 +2960,25 @@ function threeChecks(review, tune = null) {
   const worst = (a) => a.slice().sort((x, y) => Math.abs(y.cents) - Math.abs(x.cents))[0];
   let sp;
   // TUNE_FROM_LESSON + Abu Rami's order (rule out the tuning first): with a string off, spacing is not judged on the fingers
-  if (tune) sp = { ok: false, text: `Tune first: string ${tune.string} is ${Math.abs(tune.cents)}¢ ${tune.cents < 0 ? 'low' : 'high'}, so every note on it reads off` };
+  // SHORT_LOOP (2026-12-11): each check also has a short line (6 words at most) for the hands-free loop
+  if (tune) sp = { ok: false, text: `Tune first: string ${tune.string} is ${Math.abs(tune.cents)}¢ ${tune.cents < 0 ? 'low' : 'high'}, so every note on it reads off`, short: `Tune string ${tune.string}` };
   else if (!fing.length && !open.length) sp = { ok: true, text: 'Fingers in the right places' };
-  else if (open.length && open.length >= fing.length) sp = { ok: false, text: `Open string ${worst(open).n.string} sounds ${worst(open).cents < 0 ? 'low' : 'high'}: tune it` };
-  else if (low.length >= high.length) sp = { ok: false, text: `${low.length} low, like <bdi class="ar">${worst(low).n.ar}</bdi>: fingers a little toward the body` };
-  else sp = { ok: false, text: `${high.length} high, like <bdi class="ar">${worst(high).n.ar}</bdi>: fingers a little toward the pegs` };
+  else if (open.length && open.length >= fing.length) sp = { ok: false, text: `Open string ${worst(open).n.string} sounds ${worst(open).cents < 0 ? 'low' : 'high'}: tune it`, short: `Tune string ${worst(open).n.string}` };
+  else if (low.length >= high.length) sp = { ok: false, text: `${low.length} low, like <bdi class="ar">${worst(low).n.ar}</bdi>: fingers a little toward the body`, short: `${worst(low).n.ar} low · finger to body` };
+  else sp = { ok: false, text: `${high.length} high, like <bdi class="ar">${worst(high).n.ar}</bdi>: fingers a little toward the pegs`, short: `${worst(high).n.ar} high · finger to pegs` };
   let tm = null;
   if (review.timed) {
     const d = review.ev.filter((e) => e.dt != null), late = d.filter((e) => e.dt > 0.12).length, early = d.filter((e) => e.dt < -0.12).length;
     tm = !late && !early ? { ok: true, text: 'On the beat' }
-      : { ok: false, text: late >= early ? `${late} late: count along and start each note on the beat` : `${early} early: wait for the beat, don't rush` };
+      : { ok: false, text: late >= early ? `${late} late: count along and start each note on the beat` : `${early} early: wait for the beat, don't rush`, short: late >= early ? 'Start on the beat' : "Don't rush the beat" };
   }
   const wrong = review.ev.filter((e) => e.status === 'wrong'), sk = review.skipped || 0;
+  // NOT_HEARD (2026-12-11, the usability critique F1: In time said "2 skipped" for notes he played that the mic missed): in
+  // In time a note with nothing heard is "not heard" and named; "skipped" stays for Slowly, where he tapped Skip
+  const unheard = review.timed && sk ? `${sk} not heard${review.unheard && review.unheard.length ? ` (${review.unheard.slice(0, 2).map((x) => `<bdi class="ar">${x}</bdi>`).join(', ')})` : ''}` : '';
   const ph = !wrong.length && !sk ? { ok: true, text: 'Every note, in order' }
-    : { ok: false, text: [wrong.length ? `${wrong.length} wrong` : '', sk ? `${sk} skipped` : ''].filter(Boolean).join(', ') + ': sing it with Hear it, then play' };
+    : { ok: false, text: [wrong.length ? `${wrong.length} wrong` : '', unheard || (sk ? `${sk} skipped` : '')].filter(Boolean).join(', ') + (wrong.length || !review.timed ? ': sing it with Hear it, then play' : ': pick it clearly'),
+      short: `Watch ${wrong.length ? wrong[0].n.ar : (review.unheard && review.unheard[0]) || 'every note'}` };
   return [{ k: 'Spacing', ar: 'المسافات', ...sp }, tm && { k: 'Timing', ar: 'الزمن', ...tm }, { k: 'Phrase', ar: 'الجملة', ...ph }].filter(Boolean);
 }
 function openReplay(review, blob) {
@@ -2882,7 +3011,7 @@ function openReplay(review, blob) {
   sheet.hidden = false; show(0);
   const obs = new MutationObserver(() => { if (sheet.hidden) { pause(); obs.disconnect(); } }); obs.observe(sheet, { attributes: true, attributeFilter: ['hidden'] });
 }
-function showResult({ stars, head, sub, tip, take, review, tune = null }) {
+function showResult({ stars, head, sub, tip, take, review, tune = null, count = null, mood = null, next = '' }) {
   if (stars === 3 && step === 'slow' && !song.exercise && /^\d+$/.test(String(lineNo))) memRecord();   // TOMORROW_MEMORY
   if (stars === 3 && (step === 'slow' || step === 'time') && !song.exercise && /^\d+$/.test(String(lineNo))) {   // DAY_LINE
     const how = step === 'time' ? 'time' : earOn() ? 'ear' : $('#lesson').classList.contains('memory') ? 'memory' : 'clean';
@@ -2898,27 +3027,38 @@ function showResult({ stars, head, sub, tip, take, review, tune = null }) {
   }
   $('#lesson').classList.add('showing-result');
   const box = $('#result'); box.hidden = false;
-  // a calm reward (design D): a big ✓ ring when the take had no mistakes and nothing skipped
-  const clean = stars === 3;
-  // RESULT_LOOK (2026-12-06, the owner: "The two wrong page looks bad like it was just made fast, Redesgin it"): a small
-  // star row and a kind word, the result, then what to fix in one quiet card (the tricky notes, the hint, the counts),
-  // then Replay and Practice side by side. The same buttons and handlers as before.
-  const mood = clean ? 'Clean take' : stars === 2 ? 'Almost there' : stars === 1 ? 'Good start' : review ? 'Keep going' : '';
+  const tst = $('#toast'); if (tst && !tst.hidden && curScreen === 'lesson') tst.hidden = true;   // SHORT_LOOP: a loop message never sits on a result
+  // ONE_STORY (2026-12-11, the usability and UI critiques: a full green "8/8" ring beside "Some notes to fix · Notes 71%",
+  // "0/8" beside "No mistakes!"): the ring counts what the headline counts (count = { right, of, unit, warn }: notes or
+  // picks right of those asked); "Clean take" only when nothing was missed, wrong or out of tune; the Spacing / Timing /
+  // Phrase checks that passed share one line, the one to fix keeps its row; a tip about next time sits under "Next time".
+  const ringN = count || (review && review.ev.length ? { right: review.ok, of: review.ev.length, unit: 'notes' } : null);
+  const all = !!ringN && ringN.right >= ringN.of && !ringN.warn;
+  const clean = stars === 3 && (!ringN || all);
+  if (!mood) mood = clean ? 'Clean take' : ringN && ringN.right >= ringN.of ? 'Almost there' : stars === 2 ? 'Almost there' : stars === 1 ? 'Good start' : review ? 'Keep going' : '';
+  const checks = review && review.ev.length ? threeChecks(review, tune) : [];
+  const okChecks = checks.filter((c) => c.ok), fixChecks = checks.filter((c) => !c.ok);
   const fix = (sub ? `<div class="r-sub">${sub}</div>` : '') + (tip ? `<p class="r-tip">${arSpan(tip)}</p>` : '') +
-    (review && review.ev.length ? '<div class="r-3">' + threeChecks(review, tune).map((c) =>
-      `<div class="r3 ${c.ok ? 'ok' : 'fix'}"><span class="r3k">${c.k} <bdi class="ar">${c.ar}</bdi></span><span class="r3v">${c.ok ? '✓ ' : ''}${c.text}</span></div>`).join('') + '</div>' : '');
-  box.innerHTML = (clean && !(review && review.ev.length) ? '<div class="r-ring" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>' : '') +
+    (checks.length ? '<div class="r-3">' + fixChecks.map((c) =>
+      `<div class="r3 fix"><span class="r3k">${c.k} <bdi class="ar">${c.ar}</bdi></span><span class="r3v">${c.text}</span></div>`).join('') +
+      (okChecks.length ? `<p class="r3ok">${okChecks.map((c) => `<span>✓ ${c.k} <bdi class="ar">${c.ar}</bdi></span>`).join('')}</p>` : '') + '</div>' : '') +
+    (next ? `<p class="r-later"><b>Next time</b> ${arSpan(next)}</p>` : '');
+  const ringLabel = ringN ? `${ringN.right} of ${ringN.of} ${ringN.unit || 'notes'} right` : '';
+  box.innerHTML = (clean && !ringN ? '<div class="r-ring" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>' : '') +
     // RESULT_V2 (the owner's pick): a score ring of the notes right, the kind word, the result
-    `<div class="r-top">${review && review.ev.length ? `<span class="ring r-ring2${review.ok === review.ev.length ? ' full' : ''}">${ringSVG(review.ok, review.ev.length, 132, 8)}</span>` : `<div class="r-stars">${stars ? starStr(stars) : ''}</div>`}${mood ? `<div class="r-mood">${mood}</div>` : ''}<div class="r-head">${head}</div></div>` +
+    `<div class="r-top">${ringN ? `<span class="ring r-ring2${all ? ' full' : ''}${ringN.warn ? ' warn' : ''}" role="img" aria-label="${ringLabel}">${ringSVG(ringN.right, ringN.of, 132, 8)}</span>` : `<div class="r-stars">${stars ? starStr(stars) : ''}</div>`}<div class="r-words">${mood ? `<div class="r-mood">${mood}</div>` : ''}<div class="r-head">${head}</div></div></div>` +
     (fix ? `<div class="r-fix">${fix}</div>` : '') +
     '<div class="r-acts">' + (review && review.ev.length ? '<button class="btn second r-replay" type="button">▶ Replay my take</button>' : '') + '</div>' +
     '<details class="r-more"><summary>⋯ More</summary><div class="r-links"></div></details>';
+  // RESULT_SAY: VoiceOver hears one line (the live region is outside the card, so the whole card is not read again)
+  const sayBox = $('#resultSay'); if (sayBox) { sayBox.textContent = ''; const plain = (x) => String(x || '').replace(/<[^>]+>/g, '').trim();
+    setTimeout(() => { sayBox.textContent = [ringLabel, plain(mood), plain(head), plain(sub)].filter(Boolean).join('. '); }, 60); }
   const rb = box.querySelector('.r-replay'); if (rb) rb.addEventListener('click', () => openReplay(review, take.audio));
   // "Practice these notes" (Rocksmith-style loop of the hard bit): the notes that were off or wrong, one each side
   const bad = review ? [...new Set(review.ev.filter((e) => e.status !== 'ok').map((e) => e.k))] : [];
   if (bad.length) {
     const ks = [...new Set(bad.flatMap((k) => [k - 1, k, k + 1]))].filter((k) => k >= 0).sort((a, b) => a - b).slice(0, 6);
-    const pb = el('button', 'btn second r-replay', `↻ Practice ${ks.length} notes`); pb.type = 'button';
+    const pb = el('button', 'btn second r-replay', `↻ Practice ${ks.length} note${ks.length === 1 ? '' : 's'}`); pb.type = 'button';
     pb.addEventListener('click', () => { repeat.cancel(); focus = { ks, clean: 0 }; lessonSlow(); practice.start('wait'); });
     box.querySelector('.r-acts').append(pb);
   }
@@ -2938,7 +3078,7 @@ function takeLinks(take, box) {
     });
     box.append(play);
   }
-  const send = el('button', 'link', '↗ Send to Claude'); send.type = 'button';
+  const send = el('button', 'link', '↗ Share this take'); send.type = 'button';   // TAKES_FOR_CUSTOMER: was "Send to Claude"
   send.addEventListener('click', async () => {
     const r = await shareTake(take);
     if (r === 'shared') toast('Sent. Ask Claude how it went.');
@@ -3072,16 +3212,43 @@ $('#realFile').addEventListener('change', async (e) => {
 
 // ------------------------------------------------------------------ takes sheet
 function bumpWeak(key) { const w = store.get('weak', {}); w[key] = (w[key] || 0) + 1; store.set('weak', w); }
+// TAKE_SAVE (2026-12-11, the critiques: a take that could not be saved said nothing; takes and their recordings grew without
+// end): a failed save says so once per visit; the newest TAKES_AUDIO takes keep their recording, older ones keep only
+// their notes and scores, and the newest TAKES_CAP takes are kept.
+const TAKES_AUDIO = 100, TAKES_CAP = 500;
+let takeSaveWarned = false, takeSaves = 0;
+async function keepTake(take) {
+  const ok = await takes.save(take);
+  if (!ok) { if (!takeSaveWarned) { takeSaveWarned = true; toast('This take could not be saved on this phone (storage full?).', 6000); } return false; }
+  if (takeSaves++ % 10 === 0) trimTakes();
+  return true;
+}
+async function trimTakes() {
+  try {
+    const all = await takes.list();
+    for (const t of all.slice(TAKES_CAP)) await takes.remove(t.id);
+    for (const t of all.slice(TAKES_AUDIO, TAKES_CAP)) if (t.audio) await takes.save({ ...t, audio: null, audioDropped: true });
+  } catch (_) {}
+}
+// TAKES_FOR_CUSTOMER (2026-12-11, the usability critique F4, F5): the gold action is "Practise these notes"; sharing files
+// is folded under "Share takes as a file"; a take is deleted with a 44 px button and can be brought back for 5 s (Undo)
+let takeUndo = null;
+function commitTakeDelete() { if (!takeUndo) return; const u = takeUndo; takeUndo = null; clearTimeout(u.timer); $('#takesUndo').hidden = true; takes.remove(u.id); }
 async function openTakes() {
+  commitTakeDelete();
   $('#takesSheet').hidden = false;
   const w = store.get('weak', {});
   const box = $('#weak'); box.innerHTML = '';
-  const top = Object.entries(w).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  const top = Object.entries(w).filter(([k]) => NOTES[k]).sort((a, b) => b[1] - a[1]).slice(0, 5);
   if (!top.length) box.append(el('span', 'muted', 'Nothing yet. Practice a line and this fills in.'));
   top.forEach(([k, n]) => box.append(el('span', 'weak-chip', `<span class="ar">${NOTES[k].ar}</span><small>${where(NOTES[k])} · ${n}× not right</small>`)));
+  const pr = $('#takesPractise'); pr.hidden = !top.length || !coach.hard.build();
+  pr.onclick = () => { $('#takesSheet').hidden = true; drillReturn = null; coach.hard.open(); };
   const ul = $('#history'); ul.innerHTML = '';
   const list = await takes.list();
   $('#sendAll').hidden = $('#sendEvery').hidden = !list.length;
+  $('#takesTeam').hidden = !list.length && !SONGS.some((x) => x.mine);
+  $('#clearHist').hidden = !list.length;
   if (!list.length) ul.append(el('li', 'muted', 'No takes yet.'));
   // TAKES_DAYS (2026-12-11, TODO "My takes is plain: no grouping by day, no best score"): a header per day (Today,
   // Yesterday, then the date) and "★ best" on the best take of each song part and way of playing (when it has 2+)
@@ -3100,11 +3267,18 @@ async function openTakes() {
       : t.mode === 'wait' ? `${t.waitErrors || 0} wrong` : `notes ${s.notes}%` + (s.timing == null ? '' : ` · on time ${s.timing}%`) + (t.speed ? ` · ${pct(t.speed)} speed` : '');
     const li = el('li', 'take');
     const isBest = count.get(keyOf(t)) > 1 && best.get(keyOf(t)) === t;
-    li.append(el('div', 'take-info', `<b>${arSpan(escH((t.song || '').split(' (')[0]))} · ${escH(t.partLabel)} · ${modeOf(t)}${isBest ? ' <span class="take-best">★ best</span>' : ''}</b>` +
+    li.append(el('div', 'take-info', `<b>${escH((t.song || '').split(' (')[0]).replace(/([\u0600-\u06FF][\u0600-\u06FF\s]*[\u0600-\u06FF]|[\u0600-\u06FF])/g, '<bdi class="ar">$1</bdi>')} · ${escH(t.partLabel)} · ${modeOf(t)}${isBest ? ' <span class="take-best">★ best</span>' : ''}</b>` +
       `<span class="muted">${d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} · ${sc}</span>`));
     const act = el('div', 'take-act'); takeLinks(t, act);
-    const del = el('button', 'link', '✕'); del.type = 'button'; del.title = 'Delete'; del.setAttribute('aria-label', 'Delete this take');
-    del.addEventListener('click', async () => { await takes.remove(t.id); openTakes(); });
+    const del = el('button', 'take-del', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>');
+    del.type = 'button'; del.setAttribute('aria-label', `Delete this take (${modeOf(t)}, ${d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })})`);
+    del.addEventListener('click', () => {
+      commitTakeDelete();
+      li.hidden = true;
+      const bar = $('#takesUndo'); bar.hidden = false;
+      takeUndo = { id: t.id, li, timer: setTimeout(commitTakeDelete, 5000) };
+      $('#takesUndoBtn').focus({ preventScroll: true });
+    });
     act.append(del); li.append(act); ul.append(li);
   });
 }
@@ -3129,6 +3303,7 @@ async function exportAllUploads() {
 $('#exportUploads').addEventListener('click', exportAllUploads);
 $('#sendAll').addEventListener('click', () => sendTakes(1));
 $('#sendEvery').addEventListener('click', () => sendTakes(0));
+$('#takesUndoBtn').addEventListener('click', () => { if (!takeUndo) return; const u = takeUndo; takeUndo = null; clearTimeout(u.timer); u.li.hidden = false; $('#takesUndo').hidden = true; toast('Take kept.', 1500); });
 $('#clearHist').addEventListener('click', async () => { if (confirm('Delete all saved takes and recordings?')) { await takes.clear(); store.set('weak', {}); openTakes(); } });
 
 // ------------------------------------------------------------------ TUNER

@@ -1,1 +1,89 @@
 /* Lesson screens (Listen, Slowly, In time, results, takes): the lesson worker owns this file (2026-12-11). */
+
+/* ONE_STORY result card (2026-12-11): the ring and the words side by side on phones, the checks that passed on one line,
+   "Next time" for a tip about the next take; the whole card fits a 375 x 667 phone above the button bar. */
+#lesson .r-top { grid-template-columns: auto minmax(0, 1fr); justify-items: start; align-items: center; column-gap: 16px; text-align: start; }
+#lesson .r-top > .r-stars { grid-column: 1 / -1; justify-self: center; }
+#lesson .r-top .r-words { display: grid; gap: 2px; }
+#lesson .r-top .r-mood { margin-top: 0; font-size: 17px; }
+#lesson .r-top .r-head { font-size: 28px; line-height: 1.15; }
+#lesson .r-ring2 svg { width: 104px; height: 104px; }
+#lesson .r-ring2 > b { font-size: 32px; }
+.r-ring2.warn .rg-f { stroke: var(--warn); }
+#lesson .result { justify-content: flex-start; }
+#lesson .r-fix { margin-top: 14px; padding: 14px 14px 12px; gap: 8px; text-align: start; }
+#lesson .r-fix .r-sub { font-size: 15px; }
+#lesson .r-fix .r-tip { font-size: 17px; line-height: 1.35; }
+#lesson .r-fix .r-tip .ar { font-size: 22px; }
+#lesson .r-3 { gap: 6px; margin-top: 0; }
+#lesson .r3 { grid-template-columns: 96px 1fr; padding: 7px 10px; }
+#lesson .r3ok { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; font: 600 14px/1.3 var(--ui); color: var(--ok); }
+#lesson .r3ok .ar { font-size: 14px; font-weight: 600; }
+#lesson .r-later { margin: 0; font: 600 15px/1.35 var(--ui); color: var(--text); }
+#lesson .r-later b { display: block; color: var(--gold); font-size: 13px; }
+#lesson .r-acts { margin-top: 12px; }
+#lesson .r-acts .r-replay { min-height: 48px; }
+#lesson .r-more { margin-top: 4px; }
+@media (max-height: 760px) {
+  #lesson .result { margin-top: 6px; padding: 10px 12px; }
+  #lesson .r-ring2 svg { width: 84px; height: 84px; }
+  #lesson .r-ring2 > b { font-size: 26px; }
+  #lesson .r-top .r-head { font-size: 24px; }
+  #lesson .r-top .r-mood { font-size: 15px; }
+  #lesson .r-fix { margin-top: 10px; padding: 10px 12px; gap: 6px; }
+  #lesson .r-fix .r-tip { font-size: 16px; }
+  #lesson .r-acts { margin-top: 8px; gap: 8px; }
+  #lesson .r-acts .r-replay { min-height: 44px; padding: 6px 10px; }
+  #lesson .r-more summary { min-height: 44px; }
+}
+
+/* TUNE_FIRST: the guided tuning step bar, above the tab bar on the tuner screen */
+.tune-guide { position: fixed; left: 12px; right: 12px; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 7; display: flex; align-items: center; gap: 12px;
+  padding: 8px 8px 8px 16px; border-radius: 20px; background: var(--card2); border: 1px solid var(--line); box-shadow: 0 6px 24px rgba(0, 0, 0, .45); }
+.tune-guide[hidden] { display: none; }
+.tune-guide .tg-msg { flex: 1; margin: 0; font: 600 15px/1.3 var(--ui); color: var(--text); }
+.tune-guide .btn { flex: 0 0 auto; min-height: 48px; margin: 0; padding: 0 16px; }
+#tunerView:has(.tune-guide:not([hidden])) .tu-wrap { padding-bottom: 170px; }
+
+/* TAKES_FOR_CUSTOMER: My takes. A 44 px delete with Undo; sharing files folded under one row; Delete all as a quiet red link */
+.take-del { width: 44px; height: 44px; flex: 0 0 44px; display: grid; place-items: center; border: 0; border-radius: 22px; background: none; color: var(--muted); cursor: pointer; }
+.take-del svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.take-del:active { background: var(--card2); color: var(--bad); }
+#takesSheet .history li[hidden] { display: none; }
+#takesPractise { margin: 10px 0 4px; }
+.takes-undo { position: sticky; bottom: 8px; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 8px 0; padding: 6px 6px 6px 16px;
+  border-radius: 18px; background: var(--card2); border: 1px solid var(--line); font: 600 15px var(--ui); color: var(--text); }
+.takes-undo[hidden] { display: none; }
+.takes-undo .btn { min-height: 44px; margin: 0; padding: 0 18px; }
+.takes-team { margin: 14px 0 6px; border-top: 1px solid var(--line); padding-top: 6px; }
+.takes-team summary { min-height: 44px; display: flex; align-items: center; color: var(--muted); font: 600 15px var(--ui); cursor: pointer; list-style: none; }
+.takes-team summary::-webkit-details-marker { display: none; }
+.takes-team summary::after { content: "›"; margin-left: 8px; transition: transform .2s; }
+.takes-team[open] summary::after { transform: rotate(90deg); }
+.takes-team .btn { margin-top: 6px; }
+.takes-clear { color: var(--bad); }
+
+/* SHORT_PHONE_PLAY (2026-12-11, ui F4: at 375 x 667 the neck and "Next" were under the Stop bar): while practising on a
+   short screen the note card starts at the top, the note is smaller, the line sheet is one scrolling row (the current
+   chip is scrolled into view) and the neck is shorter, so note, string, neck and Next stay above the bar. */
+@media (max-height: 740px) {
+  #lesson.practising .big { justify-content: flex-start; padding-top: 2px; }
+  #lesson.practising .msg { font-size: 18px; min-height: 2.4em; }
+  #lesson.practising .big-note { font-size: clamp(52px, 9.5vh, 70px); line-height: 1.05; }
+  #lesson.practising .big-where { font-size: 18px; }
+  #lesson.practising #strip { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; max-height: none; padding: 12px 6px 6px; }
+  #lesson.practising #strip .br { display: none; }
+  #lesson.practising #strip .grp { flex-wrap: nowrap; flex: 0 0 auto; }
+  #lesson.practising #strip .chip { flex: 0 0 auto; min-width: 48px; padding: 3px 6px 2px; }
+  #lesson.practising #strip .chip .ar { font-size: 22px; line-height: 1.15; }
+  #lesson.practising #strip .chip .sf { font-size: 13px; margin-top: 0; line-height: 1.15; }
+  #lesson.practising #strip .chip .rs { font-size: 13px; margin-top: 0; line-height: 1; }
+  #lesson.practising .neck svg { max-height: 12vh; }
+}
+@media (max-height: 600px) {
+  #lesson.practising .msg { min-height: 1.3em; }
+  #lesson.practising #strip { padding-top: 10px; }
+  #lesson.practising .neck svg { max-height: 11vh; }
+}
+/* IN_TIME_LANE (ui F14): the lane is the In time screen; at least 22% of a phone screen, up to 240 px */
+#lesson .lane { height: clamp(150px, 24vh, 240px); }
