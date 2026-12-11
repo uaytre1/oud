@@ -243,7 +243,8 @@ were NOT reviewed in that pass: do them first.
   cards in one sheet the title shows twice.
 - [x] **Home leftovers:** checked 2026-12-11: the lead no longer repeats the path card, the waiting-songs list is
   hidden; since .54 My takes is grouped by day with "★ best" on the best take of each part and way of playing.
-- [ ] **iPad:** only the lesson has a wide layout; home, path, settings stretch across the screen.
+- [x] **iPad:** checked 2026-12-11 at 1180x820: home, songs, song, practice, path, settings and the tuner sit in a
+  centred 760 px column (none stretch).
 - [ ] **Arabic font:** `--ar` names Noto Naskh Arabic but no font file is loaded; iPhone falls back to Geeza Pro,
   Android to something else. Either load one font or accept and remove the name.
 - [x] **Dark mode colours**: measured 2026-12-11 (WCAG ratios, the pairs in use): muted on bg/card/card2 9.2/8.4/7.7,
