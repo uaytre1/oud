@@ -749,12 +749,18 @@
     <div class="sheet-scroll">
       <div class="label">Notes to work on</div>
       <div id="weak" class="weak"></div>
+      <button class="btn primary wide" id="takesPractise" type="button" hidden>Practise these notes ›</button>
       <div class="label">Takes on this phone</div>
-      <button class="btn primary wide" id="sendAll" type="button" hidden>↗ Send today's takes to Claude (one file)</button>
-      <button class="btn second wide" id="sendEvery" type="button" hidden style="margin-top:6px">↗ Send all takes (one file)</button>
-      <button class="btn second wide" id="exportUploads" type="button" style="margin-top:6px">↗ Export all uploads (one file)</button>
       <ul id="history" class="history"></ul>
-      <button class="btn ghost" id="clearHist" type="button">Delete all takes</button>
+      <div class="takes-undo" id="takesUndo" role="status" hidden><span>Take deleted</span><button class="btn second" id="takesUndoBtn" type="button">Undo</button></div>
+      <!-- TAKES_FOR_CUSTOMER: sharing files (what the team uses) folded away; the ids and handlers are unchanged -->
+      <details class="takes-team" id="takesTeam" hidden>
+        <summary>Share takes as a file</summary>
+        <button class="btn second wide" id="sendAll" type="button" hidden>↗ Today's takes (one file)</button>
+        <button class="btn second wide" id="sendEvery" type="button" hidden>↗ All takes (one file)</button>
+        <button class="btn second wide" id="exportUploads" type="button">↗ All my uploads (one file)</button>
+      </details>
+      <button class="btn ghost takes-clear" id="clearHist" type="button" hidden>Delete all takes</button>
     </div>
   </div>
 </div>

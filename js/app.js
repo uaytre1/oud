@@ -2607,7 +2607,7 @@ const practice = {
     const rh = rhythmAtOwnSpeed(this.okTimes);
     const take = buildTake({ mode: 'wait', score: { notes: Math.round(100 * (n - skipped) / (n + all)), rhythm: rh ? rh.score : null }, audio,
       extra: { waitErrors: all, notesMissed: errs, skipped, trusted: this.trusted || 0, waitMistakes: this.waitMistakes, rhythm: rh } });
-    takes.save(take); markDay(song.exercise ? 'left' : 'song'); if (!song.exercise) store.set('lastSong', song.id);
+    keepTake(take); markDay(song.exercise ? 'left' : 'song'); if (!song.exercise) store.set('lastSong', song.id);
     say('');
     // which notes went wrong, once each
     const byNote = new Map();
@@ -2748,7 +2748,7 @@ const practice = {
     debug.results.push(res); debug.lastResult = res;
     res.items.forEach((it) => { if (!it.ref.grace && it.status !== 'ok') bumpWeak(it.ref.key); });
     const take = buildTake({ mode: 'along', speed: this.alongSpeed, score: res.score, res, audio });
-    takes.save(take); markDay(song.exercise ? 'left' : 'song'); if (!song.exercise) store.set('lastSong', song.id);
+    keepTake(take); markDay(song.exercise ? 'left' : 'song'); if (!song.exercise) store.set('lastSong', song.id);
     const s = res.score;
     // TEMPO_FOLLOW (js/analyze.js): he played faster than asked with his notes in time at his own tempo: the take counts
     // at the step at or below his speed, and the next one starts there (never slowed under what he really plays)
@@ -3024,7 +3024,7 @@ function takeLinks(take, box) {
     });
     box.append(play);
   }
-  const send = el('button', 'link', '↗ Send to Claude'); send.type = 'button';
+  const send = el('button', 'link', '↗ Share this take'); send.type = 'button';   // TAKES_FOR_CUSTOMER: was "Send to Claude"
   send.addEventListener('click', async () => {
     const r = await shareTake(take);
     if (r === 'shared') toast('Sent. Ask Claude how it went.');
@@ -3158,16 +3158,43 @@ $('#realFile').addEventListener('change', async (e) => {
 
 // ------------------------------------------------------------------ takes sheet
 function bumpWeak(key) { const w = store.get('weak', {}); w[key] = (w[key] || 0) + 1; store.set('weak', w); }
+// TAKE_SAVE (2026-12-11, the critiques: a take that could not be saved said nothing; takes and their recordings grew without
+// end): a failed save says so once per visit; the newest TAKES_AUDIO takes keep their recording, older ones keep only
+// their notes and scores, and the newest TAKES_CAP takes are kept.
+const TAKES_AUDIO = 100, TAKES_CAP = 500;
+let takeSaveWarned = false, takeSaves = 0;
+async function keepTake(take) {
+  const ok = await takes.save(take);
+  if (!ok) { if (!takeSaveWarned) { takeSaveWarned = true; toast('This take could not be saved on this phone (storage full?).', 6000); } return false; }
+  if (takeSaves++ % 10 === 0) trimTakes();
+  return true;
+}
+async function trimTakes() {
+  try {
+    const all = await takes.list();
+    for (const t of all.slice(TAKES_CAP)) await takes.remove(t.id);
+    for (const t of all.slice(TAKES_AUDIO, TAKES_CAP)) if (t.audio) await takes.save({ ...t, audio: null, audioDropped: true });
+  } catch (_) {}
+}
+// TAKES_FOR_CUSTOMER (2026-12-11, the usability critique F4, F5): the gold action is "Practise these notes"; sharing files
+// is folded under "Share takes as a file"; a take is deleted with a 44 px button and can be brought back for 5 s (Undo)
+let takeUndo = null;
+function commitTakeDelete() { if (!takeUndo) return; const u = takeUndo; takeUndo = null; clearTimeout(u.timer); $('#takesUndo').hidden = true; takes.remove(u.id); }
 async function openTakes() {
+  commitTakeDelete();
   $('#takesSheet').hidden = false;
   const w = store.get('weak', {});
   const box = $('#weak'); box.innerHTML = '';
-  const top = Object.entries(w).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  const top = Object.entries(w).filter(([k]) => NOTES[k]).sort((a, b) => b[1] - a[1]).slice(0, 5);
   if (!top.length) box.append(el('span', 'muted', 'Nothing yet. Practice a line and this fills in.'));
   top.forEach(([k, n]) => box.append(el('span', 'weak-chip', `<span class="ar">${NOTES[k].ar}</span><small>${where(NOTES[k])} · ${n}× not right</small>`)));
+  const pr = $('#takesPractise'); pr.hidden = !top.length || !coach.hard.build();
+  pr.onclick = () => { $('#takesSheet').hidden = true; drillReturn = null; coach.hard.open(); };
   const ul = $('#history'); ul.innerHTML = '';
   const list = await takes.list();
   $('#sendAll').hidden = $('#sendEvery').hidden = !list.length;
+  $('#takesTeam').hidden = !list.length && !SONGS.some((x) => x.mine);
+  $('#clearHist').hidden = !list.length;
   if (!list.length) ul.append(el('li', 'muted', 'No takes yet.'));
   // TAKES_DAYS (2026-12-11, TODO "My takes is plain: no grouping by day, no best score"): a header per day (Today,
   // Yesterday, then the date) and "★ best" on the best take of each song part and way of playing (when it has 2+)
@@ -3186,11 +3213,18 @@ async function openTakes() {
       : t.mode === 'wait' ? `${t.waitErrors || 0} wrong` : `notes ${s.notes}%` + (s.timing == null ? '' : ` · on time ${s.timing}%`) + (t.speed ? ` · ${pct(t.speed)} speed` : '');
     const li = el('li', 'take');
     const isBest = count.get(keyOf(t)) > 1 && best.get(keyOf(t)) === t;
-    li.append(el('div', 'take-info', `<b>${arSpan(escH((t.song || '').split(' (')[0]))} · ${escH(t.partLabel)} · ${modeOf(t)}${isBest ? ' <span class="take-best">★ best</span>' : ''}</b>` +
+    li.append(el('div', 'take-info', `<b>${escH((t.song || '').split(' (')[0]).replace(/([\u0600-\u06FF][\u0600-\u06FF\s]*[\u0600-\u06FF]|[\u0600-\u06FF])/g, '<bdi class="ar">$1</bdi>')} · ${escH(t.partLabel)} · ${modeOf(t)}${isBest ? ' <span class="take-best">★ best</span>' : ''}</b>` +
       `<span class="muted">${d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} · ${sc}</span>`));
     const act = el('div', 'take-act'); takeLinks(t, act);
-    const del = el('button', 'link', '✕'); del.type = 'button'; del.title = 'Delete'; del.setAttribute('aria-label', 'Delete this take');
-    del.addEventListener('click', async () => { await takes.remove(t.id); openTakes(); });
+    const del = el('button', 'take-del', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>');
+    del.type = 'button'; del.setAttribute('aria-label', `Delete this take (${modeOf(t)}, ${d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })})`);
+    del.addEventListener('click', () => {
+      commitTakeDelete();
+      li.hidden = true;
+      const bar = $('#takesUndo'); bar.hidden = false;
+      takeUndo = { id: t.id, li, timer: setTimeout(commitTakeDelete, 5000) };
+      $('#takesUndoBtn').focus({ preventScroll: true });
+    });
     act.append(del); li.append(act); ul.append(li);
   });
 }
@@ -3215,6 +3249,7 @@ async function exportAllUploads() {
 $('#exportUploads').addEventListener('click', exportAllUploads);
 $('#sendAll').addEventListener('click', () => sendTakes(1));
 $('#sendEvery').addEventListener('click', () => sendTakes(0));
+$('#takesUndoBtn').addEventListener('click', () => { if (!takeUndo) return; const u = takeUndo; takeUndo = null; clearTimeout(u.timer); u.li.hidden = false; $('#takesUndo').hidden = true; toast('Take kept.', 1500); });
 $('#clearHist').addEventListener('click', async () => { if (confirm('Delete all saved takes and recordings?')) { await takes.clear(); store.set('weak', {}); openTakes(); } });
 
 // ------------------------------------------------------------------ TUNER

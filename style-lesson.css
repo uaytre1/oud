@@ -44,3 +44,21 @@
 .tune-guide .tg-msg { flex: 1; margin: 0; font: 600 15px/1.3 var(--ui); color: var(--text); }
 .tune-guide .btn { flex: 0 0 auto; min-height: 48px; margin: 0; padding: 0 16px; }
 #tunerView:has(.tune-guide:not([hidden])) .tu-wrap { padding-bottom: 170px; }
+
+/* TAKES_FOR_CUSTOMER: My takes. A 44 px delete with Undo; sharing files folded under one row; Delete all as a quiet red link */
+.take-del { width: 44px; height: 44px; flex: 0 0 44px; display: grid; place-items: center; border: 0; border-radius: 22px; background: none; color: var(--muted); cursor: pointer; }
+.take-del svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.take-del:active { background: var(--card2); color: var(--bad); }
+#takesSheet .history li[hidden] { display: none; }
+#takesPractise { margin: 10px 0 4px; }
+.takes-undo { position: sticky; bottom: 8px; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 8px 0; padding: 6px 6px 6px 16px;
+  border-radius: 18px; background: var(--card2); border: 1px solid var(--line); font: 600 15px var(--ui); color: var(--text); }
+.takes-undo[hidden] { display: none; }
+.takes-undo .btn { min-height: 44px; margin: 0; padding: 0 18px; }
+.takes-team { margin: 14px 0 6px; border-top: 1px solid var(--line); padding-top: 6px; }
+.takes-team summary { min-height: 44px; display: flex; align-items: center; color: var(--muted); font: 600 15px var(--ui); cursor: pointer; list-style: none; }
+.takes-team summary::-webkit-details-marker { display: none; }
+.takes-team summary::after { content: "›"; margin-left: 8px; transition: transform .2s; }
+.takes-team[open] summary::after { transform: rotate(90deg); }
+.takes-team .btn { margin-top: 6px; }
+.takes-clear { color: var(--bad); }
