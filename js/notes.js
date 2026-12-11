@@ -29,10 +29,10 @@ export const NOTES = {
   siL: { ar: 'سي♭', name: 'Si♭ (low)', midi: 46, string: 4, finger: 1, low: true },
   // The 8 maqamat (js/songs/maqamat.js) name every flat and half-flat, since one scale has سي♭ and the next سي½♭.
   // Half-flats sit 20 cents under the exact quarter tone, as measured for مي (players put them a little low).
-  // Fingers by the rule above; four half steps = finger 3 (فا# on ري, سي on صول).
+  // Fingers by the rule above; four half steps = finger 3 (فا♯ on ري, سي♮ on صول).
   miQ:  { ar: 'مي½♭', name: 'Mi half-flat', midi: 51.3, string: 3, finger: 1 },
   miB:  { ar: 'مي♭',  name: 'Mi♭', midi: 51,   string: 3, finger: 1 },
-  faS:  { ar: 'فا#',  name: 'Fa♯', midi: 54,   string: 3, finger: 3 },
+  faS:  { ar: 'فا♯',  name: 'Fa♯', midi: 54,   string: 3, finger: 3 },
   solB: { ar: 'صول♭', name: 'Sol♭', midi: 54,  string: 3, finger: 3 },
   laB:  { ar: 'لا♭',  name: 'La♭', midi: 56,   string: 2, finger: 1 },
   siB:  { ar: 'سي♭',  name: 'Si♭', midi: 58,   string: 2, finger: 2 },
@@ -53,10 +53,10 @@ export const NOTES = {
   doLL: { ar: 'دو', name: 'Do (lowest)', midi: 36, string: 6, finger: 0, low: true },
   reLL: { ar: 'ري', name: 'Re (lowest)', midi: 38, string: 6, finger: 0, low: true },
   miBLL: { ar: 'مي♭', name: 'Mi♭ (lowest)', midi: 39, string: 6, finger: 0, low: true },
-  miLL: { ar: 'مي', name: 'Mi (lowest)', midi: 40, string: 6, finger: 0, low: true },
-  faHSL: { ar: 'فا½#', name: 'Fa half-sharp (low)', midi: 41.5, string: 6, finger: 1, low: true },
+  miLL: { ar: 'مي♮', name: 'Mi (lowest)', midi: 40, string: 6, finger: 0, low: true },
+  faHSL: { ar: 'فا½♯', name: 'Fa half-sharp (low)', midi: 41.5, string: 6, finger: 1, low: true },
   laBL: { ar: 'لا♭', name: 'La♭ (low)', midi: 44, string: 5, finger: 1, low: true },
-  faHS: { ar: 'فا½#', name: 'Fa half-sharp', midi: 53.5, string: 3, finger: 2 },
+  faHS: { ar: 'فا½♯', name: 'Fa half-sharp', midi: 53.5, string: 3, finger: 2 },
   miNH: { ar: 'مي♮', name: 'Mi (high)', midi: 64, string: 1, finger: 3 },
   faH: { ar: 'فا', name: 'Fa (high)', midi: 65, string: 1, finger: 4 },
   laBH: { ar: 'لا♭', name: 'La♭ (high)', midi: 68, string: 1, finger: 4, high: true },
@@ -70,7 +70,7 @@ export const NOTES = {
   faSL: { ar: 'فا♯', name: 'Fa♯ (low)', midi: 42, string: 6, finger: 1, low: true },
   laQL: { ar: 'لا½♭', name: 'La half-flat (low)', midi: 44.3, string: 5, finger: 1, low: true },
   siLQ: { ar: 'سي½♭', name: 'Si half-flat (low)', midi: 46.3, string: 4, finger: 1, low: true },
-  faHSH: { ar: 'فا½#', name: 'Fa half-sharp (high)', midi: 65.5, string: 1, finger: 4, high: true },
+  faHSH: { ar: 'فا½♯', name: 'Fa half-sharp (high)', midi: 65.5, string: 1, finger: 4, high: true },
   faSH: { ar: 'فا♯', name: 'Fa♯ (high)', midi: 66, string: 1, finger: 4, high: true },
   solH: { ar: 'صول', name: 'Sol (high)', midi: 67, string: 1, finger: 4, high: true },
   laQH: { ar: 'لا½♭', name: 'La half-flat (high)', midi: 68.3, string: 1, finger: 4, high: true },
@@ -78,10 +78,13 @@ export const NOTES = {
 // NAME_ISO (2026-12-11, owner's roadmap: "سي♭ shows as ♭سي"): in a right-to-left line the ♭ / ♯ / ½ of a name moved
 // to the other side of it. A name with a sign is held left-to-right inside an isolate (U+2066 ... U+2069, invisible), so
 // it always reads سي♭ and stays one unit beside other names. Display only: speech and the analysis use n.name / midi.
-export const isoName = (ar) => (/[♭♯½#+\-♮]/.test(ar) && !ar.startsWith('\u2066') ? '\u2066' + ar + '\u2069' : ar);
+export const isoName = (ar) => (/[♭♯½♮]/.test(ar) && !ar.startsWith('\u2066') ? '\u2066' + ar + '\u2069' : ar);
 // a plain Arabic word inside English text (string 5 = صول · 6 = فا): isolated so the numbers beside it keep their place
 export const isoWord = (ar) => '\u2066' + ar + '\u2069';
 for (const n of Object.values(NOTES)) n.ar = isoName(n.ar);
+// NOTE_NAME (2026-12-12): the one note-name component lives in js/note-name.js; code that builds markup draws a name with
+// noteHTML(NOTES.si) / a list with notesHTML([...]) (octave tag قرار / جواب with { oct: true }), plain text with arNotes().
+export { noteHTML, notesHTML, arNotes, octaveOf, isNoteName } from './note-name.js';
 
 
 // Six strings, numbered from the thinnest (string 1, nearest the floor).
@@ -97,7 +100,7 @@ export const STRINGS = [
 // String 6 also varies (owner's oud, calibration take 2026-11-24: string 5 = فا 41, string 6 ≈ 37).
 export const STRING6_OPTIONS = [
   { ar: 'فا', name: 'Fa (low)', midi: 41 },
-  { ar: 'مي', name: 'Mi (low)', midi: 40 },
+  { ar: 'مي♮', name: 'Mi (low)', midi: 40 },
   { ar: 'ري', name: 'Re (low)', midi: 38 },
   { ar: 'دو', name: 'Do (low)', midi: 36 },
 ];
@@ -119,18 +122,18 @@ export function placeLow(strings) {
 export const STRING5_OPTIONS = [
   { ar: 'صول', name: 'Sol (low)', midi: 43 },
   { ar: 'فا', name: 'Fa', midi: 41 },
-  { ar: 'مي', name: 'Mi', midi: 40 },
+  { ar: 'مي♮', name: 'Mi', midi: 40 },
   { ar: 'ري', name: 'Re (low)', midi: 38 },
 ];
 
 // Standard 6-course Arabic oud tunings (courses 6 & 5 below لا A2 · ري D3 · صول G3 · دو C4):
 // S6 must always sit strictly below S5 so the two low courses never merge onto the same note.
 export const TUNING_PRESETS_6 = [
-  { id: 'do-fa',  ar: 'دو · فا',  en: 'Standard Arabic (C2·F2)', s5: 1, s6: 3 },
-  { id: 're-fa',  ar: 'ري · فا',  en: 'Bayati bass (D2·F2)',     s5: 1, s6: 2 },
-  { id: 'fa-sol', ar: 'فا · صول', en: 'Egyptian (F2·G2)',        s5: 0, s6: 0 },
-  { id: 're-sol', ar: 'ري · صول', en: 'Traditional (D2·G2)',     s5: 0, s6: 2 },
-  { id: 'do-mi',  ar: 'دو · مي',  en: 'Syrian / fourths (C2·E2)', s5: 2, s6: 3 },
+  { id: 'do-fa',  ar: 'دو · فا',  en: 'Standard Arabic', s5: 1, s6: 3 },
+  { id: 're-fa',  ar: 'ري · فا',  en: 'Bayati bass',     s5: 1, s6: 2 },
+  { id: 'fa-sol', ar: 'فا · صول', en: 'Egyptian',        s5: 0, s6: 0 },
+  { id: 're-sol', ar: 'ري · صول', en: 'Traditional',     s5: 0, s6: 2 },
+  { id: 'do-mi',  ar: 'دو · مي♮', en: 'Syrian / fourths', s5: 2, s6: 3 },
 ];
 
 // Default lower partner on String 6 for each String 5 choice (prevents S5 and S6 merging onto one pitch):
@@ -144,13 +147,17 @@ export function validS6Index(s5Idx, s6Idx) {
 }
 
 // Name any pitch in quarter tones, Arabic solfège.
+// ONE_SIGN_SET (2026-12-12, words critique W3): the signs are ♭ ♯ ♮ ½♭ ½♯ as everywhere else in the app. Before, a pitch
+// off the scale was named "ري-", "دو+", "فا#" (a dash, a plus, a hash), and the lesson stripped the +/- so a half-flat ري
+// showed as plain ري (a wrong name). A quarter tone above a note is its half-sharp (½♯, نصف دييز), below its half-flat
+// (½♭, نصف بيمول); natural مي and سي carry ♮ (the maqamat meet them in three forms). The English names are unchanged.
 const QT = [
-  ['دو', 'Do'], ['دو+', 'Do quarter-sharp'], ['دو#', 'Do♯'], ['ري-', 'Re half-flat'],
-  ['ري', 'Re'], ['ري+', 'Re quarter-sharp'], ['مي♭', 'Mi♭'], ['مي½♭', 'Mi half-flat'],
-  ['مي♮', 'Mi'], ['فا-', 'Fa quarter-flat'], ['فا', 'Fa'], ['فا+', 'Fa quarter-sharp'],
-  ['فا#', 'Fa♯'], ['صول-', 'Sol half-flat'], ['صول', 'Sol'], ['صول+', 'Sol quarter-sharp'],
-  ['لا♭', 'La♭'], ['لا-', 'La half-flat'], ['لا', 'La'], ['لا+', 'La quarter-sharp'],
-  ['سي♭', 'Si♭'], ['سي-', 'Si half-flat'], ['سي', 'Si'], ['سي+', 'Si quarter-sharp'],
+  ['دو', 'Do'], ['دو½♯', 'Do quarter-sharp'], ['دو♯', 'Do♯'], ['ري½♭', 'Re half-flat'],
+  ['ري', 'Re'], ['ري½♯', 'Re quarter-sharp'], ['مي♭', 'Mi♭'], ['مي½♭', 'Mi half-flat'],
+  ['مي♮', 'Mi'], ['فا½♭', 'Fa quarter-flat'], ['فا', 'Fa'], ['فا½♯', 'Fa quarter-sharp'],
+  ['فا♯', 'Fa♯'], ['صول½♭', 'Sol half-flat'], ['صول', 'Sol'], ['صول½♯', 'Sol quarter-sharp'],
+  ['لا♭', 'La♭'], ['لا½♭', 'La half-flat'], ['لا', 'La'], ['لا½♯', 'La quarter-sharp'],
+  ['سي♭', 'Si♭'], ['سي½♭', 'Si half-flat'], ['سي♮', 'Si'], ['سي½♯', 'Si quarter-sharp'],
 ];
 export function nameOf(midi) {
   const q = Math.round(midi * 2);
