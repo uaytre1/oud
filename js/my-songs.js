@@ -197,6 +197,7 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
     const unlabelled = v.passes[0].unlabelledPicks?.length || 0;
     box.append(el('h1', 'up-name up-done', `<bdi>${esc(s.title)}</bdi>`));
     box.append(el('p', 'up-lead', `Maqam estimate: ${s.maqam} · ${main} notes to practice`));
+    if (job.cut) box.append(el('p', 'muted small', `Only the first ${MAX_SECONDS / 60} minutes of the recording were read.`));
     const preview = el('div', 'upload-playback'); box.append(preview);
     onPreview(preview, s);
     box.append(el('p', 'muted small', v.media
@@ -260,7 +261,7 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
       let x = new Float32Array(n);
       for (let c = 0; c < ch; c++) { const d = ab.getChannelData(c); for (let i = 0; i < n; i++) x[i] += d[i] / ch; }
       const duration = ab.length / ab.sampleRate;
-      me.seconds = duration; log.file.seconds = +duration.toFixed(3); log.file.rate = ab.sampleRate; log.file.channels = ch; step('decoded');
+      me.seconds = duration; me.cut = duration > MAX_SECONDS + 1; /* only the first MAX_SECONDS are read: said on the result */ log.file.seconds = +duration.toFixed(3); log.file.rate = ab.sampleRate; log.file.channels = ch; step('decoded');
       const rate = ab.sampleRate;
       ab = null;
       if (duration < 2) throw new Error('This recording is too short. Choose one of at least a few seconds.');

@@ -7,6 +7,15 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-11 [claude] Build 2026-12-11.37: Read again checks first; a long recording says only 5 minutes were read
+- From the upload review: Read again (js/app.js song page) opened the upload screen before knowing the recording was on
+  the phone and silently cancelled another reading in progress: now it says so and stays. A recording over 5 minutes
+  says on its result "Only the first 5 minutes of the recording were read." (js/my-songs.js).
+- My own slip, caught by upload_export_test: a `//` comment added mid-line hid the log's file length; fixed (a block
+  comment). The other one-line edits of tonight were checked for the same slip: none.
+- **Tested:** upload_export PASS; read_again shows only its known failure (as on .13); the time-left page test and
+  home 7/7 PASS. The 5-minute note itself is untested (it needs a reading of a file over 5 minutes).
+
 ## 2026-12-11 [claude] Build 2026-12-11.36: upload: time left, the screen stays on, no stale bar after Cancel
 - A fourth design review (Fable, the upload experience). Built (js/my-songs.js, js/app.js route):
   - UP_ETA: while a recording is read, "About N min left · Keep the app open; you can use other screens meanwhile"
