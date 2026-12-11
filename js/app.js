@@ -667,8 +667,12 @@ function streakInfo(now = new Date()) {
   return { n, today: playedOn(day(0)), kept, week: Array.from({ length: 7 }, (_, i) => { const k = 6 - i, d = day(k);
     return { k, letter: d.toLocaleDateString('en-GB', { weekday: 'narrow' }), played: playedOn(d), kept: kept.includes(k) }; }) };
 }
+// Off since 2026-12-11 (.19): the owner, the same night: weekly goals and streaks are "very side stuff"; he asked for
+// unnecessary things to be removed. The code stays for a later choice; Home shows nothing.
+const WEEK_STREAK = false;
 function renderWeek() {
   const box = $('#homeWeek'); if (!box) return;
+  if (!WEEK_STREAK) { box.hidden = true; box.innerHTML = ''; return; }
   const s = streakInfo();
   const dots = s.week.map((d) => `<span class="hw-day${d.played ? ' on' : d.kept ? ' kept' : d.k === 0 ? ' now' : ''}" title="${d.kept ? 'Kept: one missed day a week is fine' : ''}"><i>${d.played ? '✓' : ''}</i><small>${d.letter}</small></span>`).join('');
   const msg = s.n === 0 ? 'Play today to start your days in a row'
@@ -3079,7 +3083,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-11.18';
+const BUILD = '2026-12-11.19';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

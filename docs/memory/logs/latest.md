@@ -7,6 +7,19 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-11 [claude] Build 2026-12-11.19: the week row is off Home; his takes of the night: the app heard him right
+- The owner (this night): streaks and weekly goals are "very side stuff"; "removing unnecessary stuff". WEEK_STREAK
+  (Home's week row, added in .10) is switched off (js/app.js Home section; the code stays); Home opens on the lesson.
+- Accessibility pass (a scan of 8 screens at 390x844): no tap target under 44 px, every button named. Small text: the
+  line-sheet chips' S·F labels are 10.5 px (the owner's picked design B; the big note shows string and finger large),
+  left as they are.
+- His 47 takes of 2026-12-11 against pyin (an independent reader): the app heard him right. The wrong / missed verdicts
+  are real notes: line 4 opened on لا where صول is asked; a low سي (47.3) for صول; مي♮ for مي♭ three times (Abu Rami's
+  finger-spacing fault). His صول string read about 20 cents flat (the .14 "Tune string" offer catches that).
+- Correction to my .18 entry: today_test part B passes; its failure came from my test input (a C♯ next to دو counts as
+  right by the scale rule). With a clearly wrong note B PASSES on .18.
+- **Tested:** home_test 7/7 and today_progress PASS; Home screenshot looked at. Not on his phone.
+
 ## 2026-12-11 [claude] Build 2026-12-11.18: stuck on a note, he hears it once by itself (STUCK_HEAR)
 - From a design review and Abu Rami's ear-first method (hear it, then find it): after 7 s with nothing right heard
   (NEVER_STUCK), the note now plays once by itself (the mic ignores the app's own sound for 1.6 s) with "Listen: X ·
