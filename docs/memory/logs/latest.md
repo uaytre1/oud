@@ -7,6 +7,13 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-11 [claude] Build 2026-12-11.35: a string out of tune after In time: the loop stops at "Tune string N"
+- Left from the third code review: In time named the out-of-tune string but had no button and Loop rolled on. Now (not
+  in a guided lesson) the loop stops and the actions are "Tune string N ›" / "↻ Again", as in Slowly (js/app.js In
+  time section, finishAlong).
+- **Tested:** page-driven whole-scale take with Loop on: 25 cents flat -> "Tune string 3 › / Again"; in tune -> "Now
+  your song · حب إيه ›"; practice_loop, hands-free, back-to-song, lane tests PASS.
+
 ## 2026-12-11 [claude] Build 2026-12-11.34: fixes from a third code review (.27-.33)
 - A read-only review (Opus) of .27-.33: no crash, no start-order read. Fixed (js/app.js):
   1. HANDS_FREE: a step tab ends it (the flag could survive a tab change) [setStep].

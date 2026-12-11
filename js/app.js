@@ -2645,6 +2645,8 @@ const practice = {
     acts.push({ label: '↻ Again', primary: !acts.length, fn: again(speed) });
     if (!clean && speed > TIME_SPEEDS[0]) acts.push({ label: `Slower: ${pct(slowerThan(speed))}`, fn: again(slowerThan(speed)) });
     if (clean && !nextJoin && speed < 1 && nl) acts.push({ label: `${lineLabel(nl)} ›`, fn: toNext });
+    // TUNE_FROM_LESSON in time: a string out of tune stops the loop and tuning is the main action, as in Slowly
+    if (tuneA && !currentGuideItem()) { setActions([{ label: `Tune string ${tuneA.string} ›`, primary: true, fn: () => openTunerOn(tuneA.string), id: 'mainBtn' }, { label: '↻ Again', fn: again(speed) }]); return; }
     setActions(acts.slice(0, 2));
     $('#actions .primary').id = 'mainBtn';
     // LOOP_GUIDE: clean -> a step faster at once; clean at full speed -> the next line by itself; two takes in a row
@@ -3180,7 +3182,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-11.34';
+const BUILD = '2026-12-11.35';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
