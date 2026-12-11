@@ -8,11 +8,15 @@
 // Printed per part: RIGHT for the analyzer and as saved; as saved, sure notes only; WRONG AMONG SURE (sure notes written
 // with another name, or added on a made recording, out of all sure notes paired or added: what Slowly holds him to);
 // and the notes to practise.
-// usage: node tools/lab/exam/saved.mjs <exam dir> [dev] [--jobs 2] [--limit 540] [--only id,id]
+// TREM_EXAM_PRINT (tremolo builder, 2026-12-12; tremolo critic round 2, fix 10): also printed per part, the TREMOLO-KIND notes
+// (a true note with a true note of the same pitch under 150 ms before or after it: a repeat or a tremolo stroke) right for the
+// analyzer and as saved, against all other notes; with --trem <trem-exam dir> the 34-case tremolo exam (trem.mjs) under the card.
+// usage: node tools/lab/exam/saved.mjs <exam dir> [dev] [--jobs 2] [--limit 540] [--only id,id] [--trem <trem-exam dir>]
 //   (Support/Tools/pw/node/bin/node; PWMOD = Playwright; ffmpeg on PATH). dev only while fixing, as score.mjs says.
 import fs from 'node:fs'; import path from 'node:path'; import crypto from 'node:crypto'; import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process'; import { fileURLToPath } from 'node:url';
 import { examItems, analyseAll, pairNotes, compare } from './score.mjs';
+import { tremCard } from './trem.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), REPO = path.join(HERE, '..', '..', '..');
 const FILES = ['js/upload-analyze.js', 'js/notes.js', 'js/my-songs.js', 'js/ear.js', 'js/plucks.js', 'js/audio.js'];
 // of js/my-songs.js only its "after the reading" section counts (finishReading and what it calls): its screen text does not
@@ -86,6 +90,15 @@ async function main() {
       // wrong among sure: every sure written note paired to a true note (wrong if another name), and on made recordings
       // every sure added note (wrong: nobody played it)
       const { of, left } = pairNotes(want, got, x.bass || []);
+      // TREM_EXAM_PRINT: right among tremolo-kind true notes (same pitch as a true neighbour under 150 ms) and among the rest
+      const ord = want.map((w, i) => i).sort((a, b) => want[a].t - want[b].t);
+      ord.forEach((i, k) => {
+        const w = want[i]; if (w.open) return;
+        const p = k ? want[ord[k - 1]] : null, q = k < ord.length - 1 ? want[ord[k + 1]] : null;
+        const tk = (p && Math.abs(p.midi - w.midi) < 0.3 && w.t - p.t < 0.15) || (q && Math.abs(q.midi - w.midi) < 0.3 && q.t - w.t < 0.15);
+        const g = of.get(i), ok = !!g && Math.abs(g.midi - w.midi) <= 0.3;
+        add(x.kind, col + (tk ? 'TremN' : 'OtherN')); if (ok) add(x.kind, col + (tk ? 'TremRight' : 'OtherRight'));
+      });
       want.forEach((w, i) => { if (w.open || !of.has(i)) return; const g = of.get(i); if (!g.sure) return; add(x.kind, col + 'SureN'); if (Math.abs(g.midi - w.midi) > 0.3) { add(x.kind, col + 'SureWrong'); if (col === 'saved') (T[x.kind].wrongAt ||= []).push(`${x.id.slice(0, 30)}@${g.t.toFixed(2)}`); } });
       if (made) left.filter((g) => g.sure).forEach(() => { add(x.kind, col + 'SureN'); add(x.kind, col + 'SureWrong'); });
       if (col === 'saved') { const cs = compare(want, got.filter((g) => g.sure), { added: made, bass: x.bass || [] }); add(x.kind, 'sureRight', cs.right); }
@@ -97,8 +110,10 @@ async function main() {
   for (const [kind, c] of Object.entries(T)) {
     console.log(`${kind.padEnd(6)} ${String(c.recs).padStart(3)} recordings ${String(c.cliNotes).padStart(5)} notes | RIGHT analyzer ${p(c.cliRight, c.cliNotes)} -> as saved ${p(c.savedRight, c.savedNotes)} (sure notes only ${p(c.sureRight, c.savedNotes)}) | missed ${p(c.cliMissed, c.cliNotes)} -> ${p(c.savedMissed, c.savedNotes)}` +
       (kind === 'made' ? ` | added ${c.cliAdded || 0} -> ${c.savedAdded || 0}` : '') +
+      `\n${''.padEnd(6)} TREMOLO-KIND notes RIGHT analyzer ${c.cliTremRight || 0}/${c.cliTremN || 0} = ${p(c.cliTremRight || 0, c.cliTremN)} -> as saved ${c.savedTremRight || 0}/${c.savedTremN || 0} = ${p(c.savedTremRight || 0, c.savedTremN)} | other notes ${p(c.cliOtherRight || 0, c.cliOtherN)} -> ${p(c.savedOtherRight || 0, c.savedOtherN)}` +
       `\n${''.padEnd(6)} WRONG AMONG SURE analyzer ${c.cliSureWrong || 0}/${c.cliSureN || 0} = ${p(c.cliSureWrong || 0, c.cliSureN)} -> as saved ${c.savedSureWrong || 0}/${c.savedSureN || 0} = ${p(c.savedSureWrong || 0, c.savedSureN)} | to practise ${c.cliMain} -> ${c.savedMain} | Ear ${(c.seconds || 0).toFixed(0)} s${c.earErrors ? ` | Ear errors on ${c.earErrors}` : ''}`);
   }
+  if (flag('trem', '')) console.log(tremCard(flag('trem', ''), which));
   if (args.includes('--where')) for (const [kind, c] of Object.entries(T)) console.log(kind, 'wrong sure notes:', (c.wrongAt || []).join(' '));
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main();
