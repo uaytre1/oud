@@ -7,6 +7,15 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-11 [claude] Build 2026-12-11.17: Songs: Continue straight into the lesson (CONTINUE_PILL)
+- From a design review: a song in progress took two taps and a scroll to get back to playing. CONTINUE_PILL
+  (js/app.js renderSongs, style.css): the song played last is first in "Learn a song", and a song in progress has
+  "▶ Continue · Line N ›" under its card (44 px, the dark second style) that opens that line's next step.
+- **Tested:** a page test (line 1 of حب من تحب learned, played last): one Continue, "Line 2", حب من تحب first, the tap
+  opens #/lesson/2/slow with Start visible at 390x844, no page errors, PASS, screenshot looked at; home_test,
+  practice_loop, note_fix, today_progress PASS. Not on his phone.
+- Next: a stuck note plays Hear it by itself after 7 s; Abu Rami's ladder items.
+
 ## 2026-12-11 [claude] Build 2026-12-11.16: In time shows the beat and a near miss in amber (BEAT_PULSE)
 - From a design review (Fable, read only) of the live lesson: a beginner cannot hold the tempo in silence; the lane had
   only right / wrong. BEAT_PULSE (js/app.js practice section, startAlong / alongNote; lane.mark takes two classes;

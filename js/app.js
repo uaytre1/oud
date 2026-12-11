@@ -565,11 +565,16 @@ $('#exploreListen').onclick = () => {
   $('#exploreListen').textContent = 'Stop sample';
   exploreSampleTimer = setTimeout(stopExploreSample, (notes.at(-1).t - base + 2) * 1000);
 };
+const CONTINUE_PILL = true;   // CONTINUE_PILL: see below
 function renderSongs() {
   $('#exploreCard').hidden = !store.get('exploring', false);
   if (!$('#exploreCard').hidden) loadPlucks();
   const box = $('#homeSongs'); box.innerHTML = '';
-  for (const s of SONGS.filter((x) => !x.exercise || x.homeSong)) {
+  // CONTINUE_PILL (2026-12-11, a design review: a song in progress took two taps and a scroll to get back to playing):
+  // the song played last comes first, and a song in progress gets "Continue · Line N ›" straight into its lesson
+  const last = store.get('lastSong', null), list = SONGS.filter((x) => !x.exercise || x.homeSong);
+  if (CONTINUE_PILL && last) list.sort((a, b) => (b.id === last && !b.mine) - (a.id === last && !a.mine));
+  for (const s of list) {
     const v = pickVersion(s), p = practisePass(s, v.passes.find((x) => x.id === store.get('pass.' + s.id)) || v.passes[0]);
     const n = linesOf(p.notes).length;
     let done = 0; for (let k = 1; k <= n; k++) if (prog.done(k, s, p)) done++;
@@ -591,6 +596,17 @@ function renderSongs() {
       del.addEventListener('click', async () => { if (await removeMine(s)) renderSongs(); });
       row.dataset.mine = '1'; row.append(card, del); box.append(row);
     } else box.append(card);
+    if (CONTINUE_PILL && done && done < n && !s.homeSong) {
+      let k = 1; while (k <= n && prog.done(k, s, p)) k++;
+      const go2 = el('button', 'btn second sc-continue', `▶ Continue · Line ${k} ›`); go2.type = 'button';
+      if (s.mine) go2.dataset.mine = '1';
+      go2.addEventListener('click', () => {
+        setSong(s);
+        const line = Array.from({ length: lineCount() }, (_, i) => i + 1).find((q) => !prog.done(q)) ?? k;
+        go(`#/lesson/${line}/${prog.get(line).slow ? 'time' : 'slow'}`);
+      });
+      box.append(go2);
+    }
   }
   const mk = el('button', 'row-btn up-entry'); mk.type = 'button';
   mk.innerHTML = '<svg class="dic up-ic" viewBox="0 0 32 32" aria-hidden="true"><path class="f" d="M8 3h11l6 6v17a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M8 3h11l6 6v17a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM19 3v6h6"/><path d="M10.5 18v3M13.5 15v9M16.5 17v5"/><circle class="g" cx="24" cy="24" r="6.5"/><path class="d" d="M24 27.2v-6.2M21.4 23.4 24 20.8l2.6 2.6"/></svg><span><b>Make a song from a recording</b><small>Find the notes in an oud video or audio file</small></span><i>›</i>';
@@ -3060,7 +3076,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-11.16';
+const BUILD = '2026-12-11.17';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

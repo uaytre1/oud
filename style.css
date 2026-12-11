@@ -1893,3 +1893,5 @@ body:has(#intro:not([hidden])) { overflow: hidden; }
 .lchip.close.up::after { content: '↑'; } .lchip.close.down::after { content: '↓'; }
 @media (prefers-reduced-motion: reduce) { .lane .hit { transition: none; } .lane.beat .hit { transform: none; } }
 .lchip.close * { color: #241608; opacity: 1; }
+/* CONTINUE_PILL: under a song in progress, one tap back into its lesson */
+.sc-continue { display: block; width: 100%; min-height: 44px; margin: -4px 0 14px; font-size: 16px; font-weight: 700; color: var(--gold); }
