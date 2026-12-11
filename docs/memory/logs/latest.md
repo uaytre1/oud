@@ -7,6 +7,12 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-11 [claude] Build 2026-12-11.44: "Check X in the tuner" after In time too
+- js/app.js (lesson section, In time result): FINGER_CHECK from the take's review (notes not wrong, 25 cents or more
+  over 2+ picks): a third button "Check <note> in the tuner ›" beside the two the result shows; the loop is unchanged.
+- **Tested:** page test (scratchpad ui/finger_along.cjs, Ajam In time 100%): fingers +30 -> "Check دو in the tuner ›";
+  all exact -> none; open strings -30 -> "Tune string 3" and none. Not on his phone.
+
 ## 2026-12-11 [claude] Build 2026-12-11.43: a plain note played for a half-flat one is named (ACCIDENTAL)
 - Abu Rami's first check (the spacing) has a third case: the other maqam's note. js/app.js (lesson section, waitBad):
   in Slowly, Mi♭ or natural Mi where the maqam wants half-flat مي now says "مي♭ · half-flat: ½ line to body" (or "to

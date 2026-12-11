@@ -2676,7 +2676,8 @@ const practice = {
     if (clean && !nextJoin && speed < 1 && nl) acts.push({ label: `${lineLabel(nl)} ›`, fn: toNext });
     // TUNE_FROM_LESSON in time: a string out of tune stops the loop and tuning is the main action, as in Slowly
     if (tuneA && !currentGuideItem()) { this.missRun = 0; setActions([{ label: `Tune string ${tuneA.string} ›`, primary: true, fn: () => openTunerOn(tuneA.string), id: 'mainBtn' }, { label: '↻ Again', fn: again(speed) }]); return; }
-    setActions(acts.slice(0, 2));
+    const fdA = FINGER_CHECK ? fingerDrift(reviewA.ev.filter((e) => e.cents != null && e.n && e.status !== 'wrong').map((e) => ({ n: e.n, midi: e.n.midi + e.cents / 100 }))) : null;   // FINGER_CHECK in time
+    setActions([...acts.slice(0, 2), ...(fdA ? [{ label: `Check ${fdA.n.ar} in the tuner ›`, fn: openTunerAny, id: 'fingerBtn' }] : [])]);
     $('#actions .primary').id = 'mainBtn';
     // LOOP_GUIDE: clean -> a step faster at once; clean at full speed -> the next line by itself; two takes in a row
     // not clean -> a step slower (never stuck at a speed that is too fast)
@@ -3214,7 +3215,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-11.43';
+const BUILD = '2026-12-11.44';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
