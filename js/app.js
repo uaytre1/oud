@@ -1993,7 +1993,21 @@ function renderDroneBtn() {
 }
 debug.listener = listener; debug.coach = coach;   // read by tools/lab/coach_test.cjs
 const pitchOk = (midi, n) => !!pitchMatch(midi, n);
-const PRE_PICK_WAIT = true, BAD_WAIT = 0.3;   // see waitNote
+const PRE_PICK_WAIT = true, BAD_WAIT = 0.3;
+const SHORT_FIX = true;
+// TUNE_FROM_LESSON (2026-12-11, a design review: on an oud out of tune every fretted note reads wrong too, and he cannot
+// tell his finger from his string): after a Slowly take, the open strings he played right are read again; when one sits
+// TUNE_OFF cents or more off on average (2+ picks of it), the result offers "String N is X¢ low · Tune it ›", which
+// opens the tuner on that string.
+const TUNE_FROM_LESSON = true, TUNE_OFF = 15;
+function openTunerOn(n) { go('#/tuner'); setTimeout(() => { if (tunerImpl) { tunerImpl.tracker.lock(n); tunerImpl.render(); } }, 60); }
+function openStringDrift(okTimes) {
+  const by = new Map();
+  for (const o of okTimes || []) { if (!o.n || o.n.finger || o.octave || o.midi == null) continue; const a = by.get(o.n.string) || []; a.push(100 * (o.midi - o.n.midi)); by.set(o.n.string, a); }
+  let worst = null;
+  for (const [string, a] of by) { if (a.length < 2) continue; const s = [...a].sort((x, y) => x - y), m = s[s.length >> 1]; if (Math.abs(m) >= TUNE_OFF && (!worst || Math.abs(m) > Math.abs(worst.cents))) worst = { string, cents: Math.round(m) }; }
+  return worst;
+}   // SHORT_FIX: wrong-note advice in 6 words or fewer (waitNote)   // see waitNote
 let heardCandidate = null, heardAt = -Infinity, heardShown = '', meterTimer = 0;
 function resetMicLabel() {
   heardCandidate = null; heardAt = -Infinity; heardShown = '';
@@ -2303,10 +2317,18 @@ const practice = {
       const close = CLOSE_GENTLE && Math.abs(d) < 1.6, way = d < 0 ? 'higher ↑' : 'lower ↓';
       if (close) pop(d < 0 ? 'up' : 'down'); else if (!calm) pop('bad');
       let fix;
-      if (close) fix = `A little ${way} · ${isQuarter(n) ? 'half-flat: ' : ''}${n.finger ? `finger toward the ${d < 0 ? 'body' : 'pegs'}` : `${n.ar} is string ${n.string} open`}`;
-      else if (isQuarter(n) && Math.abs(d) < 1) fix = `✗ Half-flat: finger toward ${d > 0 ? 'pegs' : 'body'}`;
-      else if (Math.abs(d) < 1.6 && n.finger) fix = `✗ Too ${d < 0 ? 'low' : 'high'}: finger toward ${d < 0 ? 'body' : 'pegs'}`;
-      else if (wrongString(p.midi, n)) fix = `✗ That's string ${wrongString(p.midi, n)} · play ${n.ar} on string ${n.string}`;
+      // SHORT_FIX (2026-12-11, a design review: he reads this at arm's length with the oud in his hands; the standard says
+      // nothing longer than 6 words while playing): the same advice, fewer words.
+      if (!SHORT_FIX) {
+        if (close) fix = `A little ${way} · ${isQuarter(n) ? 'half-flat: ' : ''}${n.finger ? `finger toward the ${d < 0 ? 'body' : 'pegs'}` : `${n.ar} is string ${n.string} open`}`;
+        else if (isQuarter(n) && Math.abs(d) < 1) fix = `✗ Half-flat: finger toward ${d > 0 ? 'pegs' : 'body'}`;
+        else if (Math.abs(d) < 1.6 && n.finger) fix = `✗ Too ${d < 0 ? 'low' : 'high'}: finger toward ${d < 0 ? 'body' : 'pegs'}`;
+        else if (wrongString(p.midi, n)) fix = `✗ That's string ${wrongString(p.midi, n)} · play ${n.ar} on string ${n.string}`;
+        else fix = `✗ Heard ${got} · play ${n.ar}`;
+      } else if (close) fix = `A little ${way} · ${n.finger ? `finger to ${d < 0 ? 'body' : 'pegs'}` : `open string ${n.string}`}`;
+      else if (isQuarter(n) && Math.abs(d) < 1) fix = `✗ Half-flat · finger to ${d > 0 ? 'pegs' : 'body'}`;
+      else if (Math.abs(d) < 1.6 && n.finger) fix = `✗ Too ${d < 0 ? 'low' : 'high'} · finger to ${d < 0 ? 'body' : 'pegs'}`;
+      else if (wrongString(p.midi, n)) fix = `✗ ${n.ar} is on string ${n.string}`;
       else fix = `✗ Heard ${got} · play ${n.ar}`;
       this.waitMistakes.push({ expected: n.ar, where: where(n), heard: got, semitones: +d.toFixed(2), fix, t: p.t, midi: p.midi, k: this.wi });
       say(calm ? fix.replace(/^✗ /, '') : fix, close || calm ? 'warn' : 'bad');
@@ -2355,13 +2377,19 @@ const practice = {
     for (const m of this.waitMistakes) { const o = byNote.get(m.expected) || { ...m, k: 0 }; o.k++; byNote.set(m.expected, o); }
     const list = [...byNote.values()].map((m) => `${m.expected}${m.k > 1 ? ` ×${m.k}` : ''}`).join(' · ');
     const first = [...byNote.values()][0];
+    const tune = TUNE_FROM_LESSON && !skipped ? openStringDrift(this.okTimes) : null;
     showResult({
       stars, head: skipped ? `${skipped} skipped` : errs ? (ONE_WRONG ? `${errs} note${errs > 1 ? 's' : ''} to fix` : `${errs} wrong`) : 'No mistakes!',
       sub: skipped ? `${n - skipped} of ${n} notes played` : errs ? `Tricky: ${list}` : `All ${n} notes right${rh ? ` · rhythm ${rh.score}%` : ''}`,
       tip: skipped ? 'Play this line slowly again without skipping.' : errs ? first.fix.replace(/^✗ /, '')
         : rh && rh.tip ? rh.tip : 'Now try it in time.', take, review: { ...buildReview(this), skipped },
+      tune,
     });
     const againSlow = () => { lessonSlow(); practice.start('wait'); };
+    if (tune) {   // TUNE_FROM_LESSON: no auto-loop; the one main action is to tune that string
+      setActions([{ label: `Tune string ${tune.string} ›`, primary: true, fn: () => openTunerOn(tune.string), id: 'mainBtn' }, { label: '↻ Again', fn: againSlow }]);
+      return;
+    }
     if (guideResult(!skipped && errs <= Math.max(1, Math.floor(n * 0.15)), againSlow)) return;
     setActions([{ label: 'Next: play it in time ›', primary: true, fn: () => setStep('time'), id: 'mainBtn' }, { label: '↻ Again', fn: againSlow }]);
     // LOOP_GUIDE: a take with mistakes starts again at once; a good take moves on to In time by itself (2 s, Stop cancels)
@@ -2615,7 +2643,7 @@ function openReplay(review, blob) {
   sheet.hidden = false; show(0);
   const obs = new MutationObserver(() => { if (sheet.hidden) { pause(); obs.disconnect(); } }); obs.observe(sheet, { attributes: true, attributeFilter: ['hidden'] });
 }
-function showResult({ stars, head, sub, tip, take, review }) {
+function showResult({ stars, head, sub, tip, take, review, tune = null }) {
   if (stars === 3 && step === 'slow' && !song.exercise && /^\d+$/.test(String(lineNo))) memRecord();   // TOMORROW_MEMORY
   if (stars === 3 && (step === 'slow' || step === 'time') && !song.exercise && /^\d+$/.test(String(lineNo))) {   // DAY_LINE
     const how = step === 'time' ? 'time' : earOn() ? 'ear' : $('#lesson').classList.contains('memory') ? 'memory' : 'clean';
@@ -2644,6 +2672,7 @@ function showResult({ stars, head, sub, tip, take, review }) {
     // RESULT_V2 (the owner's pick): a score ring of the notes right, the kind word, the result
     `<div class="r-top">${review && review.ev.length ? `<span class="ring r-ring2${review.ok === review.ev.length ? ' full' : ''}">${ringSVG(review.ok, review.ev.length, 132, 8)}</span>` : `<div class="r-stars">${stars ? starStr(stars) : ''}</div>`}${mood ? `<div class="r-mood">${mood}</div>` : ''}<div class="r-head">${head}</div></div>` +
     (fix ? `<div class="r-fix">${fix}</div>` : '') +
+    (tune ? `<p class="r-tune">String ${tune.string} is ${Math.abs(tune.cents)}¢ ${tune.cents < 0 ? 'low' : 'high'}: tune it, then every note sounds right.</p>` : '') +
     '<div class="r-acts">' + (review && review.ev.length ? '<button class="btn second r-replay" type="button">▶ Replay my take</button>' : '') + '</div>' +
     '<details class="r-more"><summary>⋯ More</summary><div class="r-links"></div></details>';
   const rb = box.querySelector('.r-replay'); if (rb) rb.addEventListener('click', () => openReplay(review, take.audio));
@@ -3013,7 +3042,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-11.13';
+const BUILD = '2026-12-11.14';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

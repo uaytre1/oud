@@ -13,7 +13,16 @@
 import { nameOf, STRING6_OPTIONS, TUNING_PRESETS_6 } from './notes.js';
 
 export const A4 = 440;
-export const IN_TUNE = 10;                       // cents either side that count as in tune
+export const IN_TUNE = 10;                       // cents either side that count as in tune (record-oud; the tuner's amber zone)
+// TUNE_SETTLED (2026-12-11, the owner: "the tuning should be better than piano tuner"; a design review of the tuner):
+// the tuner read an exact tone to 0.05 cents on every string (synthetic plucks, scratchpad tune/synth.mjs) but judged
+// "in tune" on a reading of 5 frames (80 ms) within 10 cents, and a single passing frame gave a string its tick for
+// good. His real plucks move 2-5 cents (p10-p90) after the attack: the string itself, sharp at the pick, then the two
+// strings of a course beating. So the verdict is now taken on the SETTLED reading (the median of the readings from
+// SETTLE_SKIP s after the pick, at least SETTLE_N of them): green within IN_TUNE_FINE (3 cents; 10 cents between a
+// course's two strings beats audibly), amber "almost" within IN_TUNE, and a string's tick is lost again when its
+// settled reading is later more than TICK_LOSE off. The needle zooms in: 4 degrees a cent inside 10 cents.
+export const TUNE_SETTLED = true, IN_TUNE_FINE = 3, TICK_LOSE = 5, SETTLE_SKIP = 0.25, SETTLE_N = 12;
 export const hzToMidi = (f) => 69 + 12 * Math.log2(f / A4);
 // REF_PITCH (js/audio.js): the tuner reads strings against the chosen reference (A = 440 by default; 415-432 offered
 // when all strings sit low together). hzToMidi above stays at 440 for the sample recorder.
@@ -120,7 +129,7 @@ const LOW_MIDI = 46, D_NEW = 0.25, D_SAME = 0.3, D_NEW_LOW = 0.32, D_SAME_LOW = 
 export class StringTracker {
   constructor(strings = []) { this.strings = strings; this.locked = null; this.reset(); }
   reset() {
-    Object.assign(this, { cur: null, buf: [], target: null, disp: null, lastGood: -1e9, mode: 'wait', heard: null,
+    Object.assign(this, { cur: null, buf: [], sbuf: [], target: null, disp: null, lastGood: -1e9, mode: 'wait', heard: null,
       floor: null, lv: [], onsetT: -1e9, pend: null, pendN: 0, farSince: null, glitch: 0, snap: true, tickT: null, db: -120, lastT: null, bestD: 1, nbuf: [], lowRun: [], lowHeard: null });
   }
   setStrings(s) {
@@ -129,7 +138,7 @@ export class StringTracker {
     if (!same) this.clear();
   }
   lock(n) { this.locked = n || null; this.clear(); }
-  clear() { Object.assign(this, { cur: null, buf: [], target: null, disp: null, mode: 'wait', pend: null, pendN: 0, snap: true, bestD: 1, nbuf: [], lowRun: [], lowHeard: null }); }
+  clear() { Object.assign(this, { cur: null, buf: [], sbuf: [], target: null, disp: null, mode: 'wait', pend: null, pendN: 0, snap: true, bestD: 1, nbuf: [], lowRun: [], lowHeard: null }); }
 
   push(fr, t) {
     const dt = this.lastT == null ? 0 : Math.min(0.2, t - this.lastT); this.lastT = t;
@@ -140,7 +149,7 @@ export class StringTracker {
     // hum or buzz in the room never shows as a string.
     this.lv.push([t, fr.db]); while (this.lv.length && this.lv[0][0] < t - 0.12) this.lv.shift();
     const lo = Math.min(...this.lv.map((v) => v[1]));
-    if (fr.db - lo > 6 && t - this.onsetT > 0.15) { this.onsetT = t; this.buf = []; this.glitch = 0; this.bestD = 1; this.nbuf = []; }
+    if (fr.db - lo > 6 && t - this.onsetT > 0.15) { this.onsetT = t; this.buf = []; this.sbuf = []; this.glitch = 0; this.bestD = 1; this.nbuf = []; }
     const fresh = t - this.onsetT < 0.3, recent = t - this.onsetT < 1.5;
     const lowSet = this.strings.some((s) => s.midi < LOW_MIDI);
     const loud = fr.db > this.floor + (lowSet ? 4 : 5) && fr.db > -95;
@@ -185,7 +194,7 @@ export class StringTracker {
     if (!this.cur || best.s.n !== this.cur.n) {
       if (this.pend === best.s.n) this.pendN++; else { this.pend = best.s.n; this.pendN = 1; }
       if (this.pendN < (!this.cur || this.mode !== 'live' ? 2 : fresh ? 2 : 6)) return;
-      this.cur = best.s; this.buf = []; this.snap = true; this.glitch = 0; this.bestD = 1; this.nbuf = [];
+      this.cur = best.s; this.buf = []; this.sbuf = []; this.snap = true; this.glitch = 0; this.bestD = 1; this.nbuf = [];
     }
     this.pend = null; this.pendN = 0;
     let v = best.dev;
@@ -209,6 +218,7 @@ export class StringTracker {
     this.glitch = 0;
     this.buf.push(v); if (this.buf.length > 5) this.buf.shift();
     this.target = median(this.buf);
+    if (t - this.onsetT >= SETTLE_SKIP) { this.sbuf.push(v); if (this.sbuf.length > 60) this.sbuf.shift(); }   // TUNE_SETTLED
     if (this.snap || this.disp == null || this.mode !== 'live' && t - this.lastGood > 1) { this.disp = this.target; this.snap = false; }
     this.lastGood = t; this.mode = 'live'; this.heard = best.m;
   }
@@ -228,7 +238,11 @@ export class StringTracker {
 
   get view() {
     const c = this.disp;
-    return { mode: this.mode, string: this.cur, cents: c, inTune: c != null && Math.abs(Math.round(c)) <= IN_TUNE,
+    const settled = TUNE_SETTLED && this.sbuf && this.sbuf.length >= SETTLE_N ? median(this.sbuf) : null;
+    // in at IN_TUNE_FINE, out again only past IN_TUNE_FINE + 1 (a string hovering at 3 cents flipped 11 times)
+    this.fineIn = settled != null && Math.abs(settled) <= IN_TUNE_FINE + (this.fineIn ? 1 : 0);
+    const inTune = TUNE_SETTLED ? this.fineIn : c != null && Math.abs(Math.round(c)) <= IN_TUNE;
+    return { mode: this.mode, string: this.cur, cents: c, inTune, settled, almost: c != null && Math.abs(settled ?? c) <= IN_TUNE,
       heard: this.heard, locked: this.locked, db: this.db };
   }
 }
@@ -237,7 +251,9 @@ export class StringTracker {
 const SVGNS = 'http://www.w3.org/2000/svg';
 const DEG_PER_CENT = 1.4;                     // ±50 cents = ±70°
 const CX = 150, CY = 152, R = 128;
-const polar = (c, r) => { const a = (c * DEG_PER_CENT * Math.PI) / 180; return [CX + r * Math.sin(a), CY - r * Math.cos(a)]; };
+// TUNE_SETTLED: 4 degrees a cent inside 10 cents (3 cents = 12 degrees, visible), 0.75 a cent from 10 to 50 (still 70)
+const degOf = (c) => (TUNE_SETTLED ? Math.sign(c) * (Math.abs(c) <= 10 ? 4 * Math.abs(c) : 40 + 0.75 * (Math.min(Math.abs(c), 60) - 10)) : c * DEG_PER_CENT);
+const polar = (c, r) => { const a = (degOf(c) * Math.PI) / 180; return [CX + r * Math.sin(a), CY - r * Math.cos(a)]; };
 const fmtCents = (c) => { const r = Math.round(c); return r === 0 ? '0' : (r > 0 ? '+' : '−') + Math.abs(r); };
 
 function buildGauge(svg) {
@@ -245,12 +261,14 @@ function buildGauge(svg) {
   const arc = (c1, c2, r) => { const [x1, y1] = polar(c1, r), [x2, y2] = polar(c2, r); return `M${x1.toFixed(1)} ${y1.toFixed(1)} A${r} ${r} 0 0 1 ${x2.toFixed(1)} ${y2.toFixed(1)}`; };
   svg.innerHTML = '';
   add('path', { d: arc(-50, 50, R), class: 'g-track' });
-  add('path', { d: arc(-IN_TUNE, IN_TUNE, R), class: 'g-zone' });
-  for (let c = -50; c <= 50; c += 5) {
-    const major = c % 10 === 0, [x1, y1] = polar(c, R + 9), [x2, y2] = polar(c, R + (c === 0 ? 24 : major ? 18 : 13));
+  if (TUNE_SETTLED) add('path', { d: arc(-IN_TUNE, IN_TUNE, R), class: 'g-near' });
+  add('path', { d: arc(TUNE_SETTLED ? -IN_TUNE_FINE : -IN_TUNE, TUNE_SETTLED ? IN_TUNE_FINE : IN_TUNE, R), class: 'g-zone' });
+  const ticks = TUNE_SETTLED ? [-50, -40, -30, -20, -10, -8, -6, -4, -2, 0, 2, 4, 6, 8, 10, 20, 30, 40, 50] : Array.from({ length: 21 }, (_, k) => -50 + 5 * k);
+  for (const c of ticks) {
+    const major = TUNE_SETTLED ? c % 10 === 0 : c % 10 === 0, [x1, y1] = polar(c, R + 9), [x2, y2] = polar(c, R + (c === 0 ? 24 : major ? 18 : 13));
     add('line', { x1, y1, x2, y2, class: c === 0 ? 'g-tick g-zero' : major ? 'g-tick' : 'g-tick g-minor' });
   }
-  for (const c of [-50, -25, 25, 50]) {
+  for (const c of TUNE_SETTLED ? [-50, -10, 10, 50] : [-50, -25, 25, 50]) {
     const [x, y] = polar(c, R - 20);
     add('text', { x, y: y + 5, class: 'g-lab' }).textContent = c > 0 ? `+${c}` : `−${-c}`;
   }
@@ -393,6 +411,7 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
     if (force) shown = {};
     const v = tr.view, s = v.string, live = v.mode === 'live' || v.mode === 'hold';
     if (active && v.mode === 'live' && v.inTune && s) tr.strings.filter((x) => x.midi === s.midi).forEach((x) => tunedNow.add(x.n));
+    else if (TUNE_SETTLED && active && v.mode === 'live' && s && v.settled != null && Math.abs(v.settled) > TICK_LOSE) tr.strings.filter((x) => x.midi === s.midi).forEach((x) => tunedNow.delete(x.n));
     if (active && !oct && v.mode === 'live' && s && tr.target != null && tr.buf.length >= 3) {   // REF_PITCH: steady readings per string
       const a = devs.get(s.n) || []; a.push(tr.target); if (a.length > 40) a.shift(); devs.set(s.n, a);
     }
@@ -409,9 +428,11 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
     } else if (live) {
       str = `String ${tr.strings.filter((x) => x.midi === s.midi).map((x) => x.n).join(' or ')}`;
       note = s.ar; latin = latinName(s.midi);
-      cents = `${fmtCents(v.cents)}¢`;
-      const r = Math.round(v.cents);
+      const rc = TUNE_SETTLED && v.settled != null ? v.settled : v.cents;
+      cents = `${fmtCents(rc)}¢`;
+      const r = Math.round(rc);
       hint = v.inTune ? '✓ In tune' : r < 0 ? (r < -50 ? '↑ Far too low · tighten' : '↑ Too low · tighten') : r > 50 ? '↓ Far too high · loosen' : '↓ Too high · loosen';
+      if (TUNE_SETTLED && !v.inTune && v.almost) hint = v.settled == null ? 'Let it ring…' : r < 0 ? '↑ Almost · tighten a hair' : '↓ Almost · loosen a hair';
       if (v.mode === 'hold') hint = `Last reading · ${hint.replace('✓ ', '')}`;
     } else if (v.mode === 'far') {
       str = 'Not an open string';
@@ -452,8 +473,8 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
       shown.fix = fk; fixBtn.hidden = !fix;
       if (fix) { fixBtn.innerHTML = `Use <b dir="rtl">${fix.ar}</b> tuning`; fixBtn.onclick = () => { applyTuning(fix); fixBtn.hidden = true; }; }
     }
-    const deg = oct ? (oct.until && oct.cents != null ? Math.max(-50, Math.min(50, oct.cents)) * DEG_PER_CENT : 0)
-      : live && v.cents != null ? Math.max(-50, Math.min(50, v.cents)) * DEG_PER_CENT : 0;
+    const deg = oct ? (oct.until && oct.cents != null ? degOf(Math.max(-50, Math.min(50, oct.cents))) : 0)
+      : live && v.cents != null ? degOf(Math.max(-50, Math.min(50, v.cents))) : 0;
     const tf = `rotate(${deg.toFixed(2)} ${CX} ${CY})`;
     if (shown.tf !== tf) { shown.tf = tf; needle.setAttribute('transform', tf); }
     const lv = active ? Math.max(0, Math.min(1, (v.db + 80) / 55)) : 0;

@@ -1876,3 +1876,11 @@ body:has(#intro:not([hidden])) { overflow: hidden; }
 .hw-day small { font: 700 11px var(--ui); color: var(--muted); }
 .hw-msg { margin: 0; font: 600 15px var(--ui); color: var(--muted); }
 .hw-msg b { color: var(--text); }
+/* PLAY_READABLE (2026-12-11, a design review: he reads the advice at arm's length with the oud in his hands): while
+   practising the advice is larger and its two lines are always reserved, so the big note never jumps when it appears;
+   the listening dot is gold (red means "wrong" everywhere else). */
+#lesson.practising .msg { font-size: 22px; min-height: 2.6em; display: flex; align-items: center; justify-content: center; }
+#lesson.practising .msg:empty { display: flex; }
+#lesson.practising .mark { font-size: 56px; }
+.mic-dot { background: var(--gold); }
+.r-tune { margin: 10px 4px 0; color: var(--warn); font-weight: 700; font-size: 16px; }   /* TUNE_FROM_LESSON */

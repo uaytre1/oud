@@ -7,6 +7,41 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-11 [claude] Build 2026-12-11.14: the review's fixes 2-3 + tremolo reach, a tuner judged on the settled note, clearer lesson advice
+- The owner: "run only these two exam on fixes 2-3" (an outside review of a 20 s Bayati upload) and, overnight, "the
+  tuning should be better than piano tuner", "the live playing, hearing should be perfect". Marks written first (the
+  lead's marks file, 02:55 / 03:35 / 03:55).
+- **Upload, js/upload-analyze.js lastPass (run last on the finished notes):** TWIN_DROP form 2b (a 0 ms low listen-only
+  twin under its octave is dropped on a bass-poor recording unless both its readers, sieve and pyin, name it) and
+  RING_BLEED (an open string written again between two quick fretted notes, sounded in the second before, no own pyin,
+  rise under 5 dB). Exam vs the same analyzer with both off: made dev right 2355 = 2355, added 5 -> 3, one octave-off
+  true note became missed; made sealed right 1864 = 1864, added 5 -> 1; real and takes equal; no picked bass dropped
+  (made bass lists, both halves). The review's clip against its truth chart (90 notes, ear + a spectral pass): right
+  89/90 = 89/90, added 27 -> 21 (solL 3.67, faL 11.65 twins and ري 16.78, 17.01 gone). Form 1 (no reader test) dropped
+  16 real bass picks of 19 on dev: out, ledger note.
+- **REACH_STOP (tremolo spans):** a passage's reach stops where the reached strokes carry 2+ other written notes (a run).
+  The clip's fake ري tremolo 15.81-18.16 s (26 strokes, 22 reached into a descending run) -> 15.81-16.75 (11). Tremolo
+  exam dev 21/34 = 21/34, clean 10/10 = 10/10; notes identical on 3 made files.
+- **Tried, parked (ledger):** the review's fix 1 (repeats gated by rise >= 3 dB): on its own clip 37 of 89 right notes
+  rise under 2.5 dB; a narrow echo form caught 1 of 21 extras. Switch ECHO_DROP=false.
+- **TUNE_SETTLED (js/tuner.js, tuner.css):** measured first: the tuner reads exact synthetic plucks to 0.05 cents on
+  every string; his real plucks move 2-5 cents after the pick (the string itself). So the verdict is taken on the
+  settled reading (median from 0.25 s after the pick, 12+ frames, 0.45 s): green within 3 cents (in at 3, out past 4),
+  amber "Almost · tighten a hair" to 10, a string's ✓ lost again past 5; the needle zooms (4 degrees a cent inside 10).
+  Synthetic: +0/+2/+2.5 in tune, +4/-8 not; his 27 open plucks: the worst flicker 11 -> 3 flips. In the app (fake mic,
+  his ري and لا plucks): "✓ In tune +2¢", "−4¢ · Almost · tighten a hair" (screenshots). tuner_fix_test 4/4 PASS.
+- **Lesson (js/app.js lesson section, style.css):** SHORT_FIX (advice in 6 words or fewer: "A little higher ↑ ·
+  finger to body", "✗ ري is on string 3"); PLAY_READABLE (advice 22 px with its two lines reserved: the big note moved
+  14 px when advice appeared, now 0; listening dot gold, red means wrong); TUNE_FROM_LESSON (after a Slowly take, open
+  strings he played right are read again; one 15+ cents off on average -> no auto-loop, main button "Tune string N ›"
+  opens the tuner locked on it). Fake mic, Ajam scale 25 cents flat: "Tune string 3 ›" -> #/tuner "🔒 String 3"; in tune:
+  moves on to In time as before.
+- **Tested:** close_test (both modes), note_fix, today_progress, offline_update PASS; tuner_fix 4/4. practice_loop_test
+  times out at line 67 on this build AND on the untouched .13 (pre-existing, not from this change). Not on his phone.
+- Design: the app before tonight is kept as git tag design-original-2026-12-11.
+- Next: fix practice_loop_test's pre-existing timeout; then Fable's review items 2 (In time: beat pulse, close colour)
+  and 5 (Songs: Continue pill).
+
 ## 2026-12-11 [claude] Build 2026-12-11.13: half-flat signs everywhere, FAST box relative to the song
 - From an outside review of an upload (Bayati on ري, 20 s): items 4 and 5 done here, items 1-3 (analyzer) not yet.
 - NAMES_EXPLICIT (`js/notes.js`): mi -> مي½♭, laHF -> لا½♭, miH (high Mi♭) -> مي♭, heard-name table مي½♭. Live

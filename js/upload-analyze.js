@@ -490,6 +490,11 @@ const TREM_TRIM = true;
 // strokes are clear over the chain's key; before, one weak stroke turned the whole touch back to the chain's note.
 // Measured: the Arabic video 85.2 -> 87.0 on the tremolo score; every other reading's flow keys identical. false: every stroke clear.
 const TREM_TOUCH = true;
+// REACH_STOP (2026-12-11, the outside review's fix 1b): a passage's reach (FLOW_REACH) walked 22 strokes past the end of
+// a real re tremolo into a descending run (motashabiha 16.8-18.2 s): the open re still ringing made the strokes read as
+// re. The reach now stops before the first stroke written as another note once the reached strokes carry REACH_CLASSES
+// other pitch classes (a run); a tremolo with one touched note keeps its reach.
+export const REACH_STOP = true, REACH_CLASSES = 2, REACH_NEAR = 0.05;
 const TREM_FLOW = true, FLOW_GAP = 0.12, FLOW_MIN = 12, FLOW_PURE = 0.85, FLOW_LONG = 20, FLOW_HALF = 0.5, FLOW_LEN = 0.6, FLOW_REACH = 0.16, FLOW_SHARE = 0.6, FLOW_FALL = 5, FLOW_UPS = 0.15, FLOW_CLEAR = 2;
 const flowWin = new Map();
 function strokeKeys(y, T, cands, appKeys, off) {   // per stroke: the candidate key whose partials 2-12 (under 5 kHz; the median of each one's peak within a quarter of a half step) are highest in a Hann frame from 8 ms after the stroke to the next stroke (30-62 ms)
@@ -564,6 +569,12 @@ function flowSpans(y, Atk, at, notes, appKeys, off) {   // the tremolo passages 
           { const B = []; for (let k = i + e0 + 1; k < Atk.length && Atk[k] - Atk[k - 1] <= FLOW_REACH && B.length < 60; k++) B.push(Atk[k]);
             if (B.length) { const kb = strokeKeys(y, B, near(B), appKeys, off); let q = 0;
               for (;;) { if (q < B.length && pcOf(kb[q]) === last.c) { post.push(B[q]); q++; } else if (q + 1 < B.length && pcOf(kb[q + 1]) === last.c) { post.push(B[q], B[q + 1]); q += 2; } else if (q + 2 < B.length && pcOf(kb[q + 2]) === last.c) { post.push(B[q], B[q + 1], B[q + 2]); q += 3; } else break; } } }
+          if (REACH_STOP) {   // REACH_STOP: the reach ends where the written notes become a run (2+ other classes)
+            const cls = (t) => { let b = null, d = REACH_NEAR; notes.forEach((nn, q) => { if (appKeys[nn[1]] && Math.abs(at[q] - t) <= d) { d = Math.abs(at[q] - t); b = pcOf(nn[1]); } }); return b; };
+            const cut = (B, c) => { const seen = new Set(); let firstOther = -1; for (let q = 0; q < B.length; q++) { const k = cls(B[q]); if (k == null || k === c) continue; if (firstOther < 0) firstOther = q; seen.add(k); if (seen.size >= REACH_CLASSES) return firstOther; } return B.length; };
+            const np = cut(post, last.c); post.splice(np);
+            const rp = pre.slice().reverse(), nq = cut(rp, first.c); pre.splice(0, pre.length - nq);
+          }
           out.push({ T: [...pre, ...T.slice(s0, e0 + 1), ...post], K: [...pre.map(() => first.key), ...keys.slice(s0, e0 + 1), ...post.map(() => last.key)], chains: ch.map((x) => [T[x.s], T[x.e], x.n, x.key, x.e - x.s + 1]), reach: [pre.length, post.length] });
         }
       }
@@ -1593,6 +1604,73 @@ const NEW_KEYS = new Set(['doSLL', 'miQLL', 'faSL', 'laQL', 'siLQ', 'faHSH', 'fa
 export const PREF = ['doLL', 'reLL', 'miBLL', 'miLL', 'faL', 'faHSL', 'faSL', 'solL', 'laBL', 'laQL', 'laL', 'siL', 'siLQ', 'siLN', 'doL', 're', 'miB', 'mi', 'miN',
   'fa', 'faHS', 'faS', 'sol', 'laB', 'laHF', 'la', 'si', 'siN', 'siQ', 'do', 'reH', 'miH', 'miNH', 'miHQ', 'faH', 'faHSH', 'faSH', 'solH', 'laBH', 'laQH', 'laH', 'doSL', 'doS', 'reHFL', 'reHF', 'reHSL', 'reHS'];
 const KEY_PREF = PREF.filter((k) => !NEW_KEYS.has(k));
+// TWIN_DROP (2026-12-11, an outside review of a 20 s Bayati upload, fix 2 of 5): LOW_ON writes the tune note over a low
+// reading and keeps the low string as a listen-only twin at the same moment; on a recording with little bass
+// (bassBalance under TWIN_BASS dB) that low reading is the octave slip, not a bass string picked, and the twin showed as a
+// separate صول (string 5) or فا (string 6) chip in the middle of a run. Such a twin is dropped.
+// RING_BLEED (same review, fix 3): an open string still ringing was written again between quick fretted notes (ري at
+// 16.78 and 17.01 s in a descending run). An open-string note (not 'g') is dropped when a note of another key lies
+// within BLEED_GAP s on each side, the same key sounded in the second before, its own pyin reading does not name it, and
+// it has no fresh attack (rise under BLEED_RISE dB).
+// Form 2 (same day): the first form also dropped 16 real bass picks in the exam's made dev half (laL under la). Every
+// real one had a fresh attack (rise 8.6 dB or more) and both its own readings (sieve and pyin) naming the low note;
+// none of the 7 slips (3 made, 4 on the clip) had all three. So a twin with all three (TWIN_KEEP_RISE) is kept.
+// Form 2b (same night, after the sealed half): the real أحب الليل solo had twins both readers name with a rise of only
+// 4.2-4.8 dB (low sol under sol, a bass a player picks): the rise test is dropped; both readers naming it keeps a twin.
+// Both run last, on the finished notes (lastPass), so the exam can score them on stored results. false = as before.
+export const TWIN_KEEP_RISE = -Infinity;
+export const TWIN_DROP = true, TWIN_BASS = -15, RING_BLEED = true, BLEED_GAP = 0.15, BLEED_RISE = 5;
+// ECHO_DROP (same review, fix 1 developed; candidate, off): the brief's rise gate alone fails (on its own clip 37 of 89
+// right notes rise under 2.5 dB, 20 of them repeats). Its extras sit about 0.1 s after a real note, half the pulse:
+// a note of the SAME key as the written note before, under ECHO_GAP s after it, with no fresh attack (rise under
+// ECHO_RISE dB), where the note before came after a normal gap (ECHO_GAP or more) and the next note is not quick either
+// (ECHO_GAP or more after it): a lone echo, never inside a run of quick strokes (tremolo, quick repeats).
+export const ECHO_DROP = false, ECHO_GAP = 0.13, ECHO_RISE = 2.5;
+export function lastPass(r, appKeys, { twin = TWIN_DROP, bleed = RING_BLEED, echo = ECHO_DROP } = {}) {
+  const N = r.notes, W = r.witnesses || [], L = r.levels || [], mid = (k) => (k && appKeys[k] ? appKeys[k].midi : null);
+  const isG = (n) => n.length > 3 && n[3] === 'g', drop = new Set(), out = { twinDropped: [], bleedDropped: [] };
+  if (twin && r.bassBalance != null && r.bassBalance < TWIN_BASS) {
+    N.forEach((n, i) => {
+      const m = mid(n[1]); if (!isG(n) || m == null || m >= 48) return;
+      const w = W[i] || {}, names = (k) => k != null && mid(k) != null && Math.abs(mid(k) - m) <= 0.3;
+      if (names(w.sieve) && names(w.pyin) && (w.rise ?? -99) >= TWIN_KEEP_RISE) return;   // a bass string picked
+      if (N.some((x, j) => j !== i && !isG(x) && Math.abs(x[0] - n[0]) < 0.005 && mid(x[1]) != null && [12, 19, 24].some((d) => Math.abs(mid(x[1]) - m - d) <= 0.3))) { drop.add(i); out.twinDropped.push([n[0], n[1]]); }
+    });
+  }
+  if (bleed) {
+    N.forEach((n, i) => {
+      const k = appKeys[n[1]]; if (!k || k.finger !== 0 || isG(n) || drop.has(i)) return;
+      const live = (j) => !drop.has(j) && N[j][1];
+      let a = i - 1; while (a >= 0 && !live(a)) a--;
+      let b = i + 1; while (b < N.length && !live(b)) b++;
+      if (a < 0 || b >= N.length || n[0] - N[a][0] > BLEED_GAP || N[b][0] - n[0] > BLEED_GAP) return;
+      if (Math.abs(mid(N[a][1]) - k.midi) <= 0.3 || Math.abs(mid(N[b][1]) - k.midi) <= 0.3) return;
+      if (!N.some((x, j) => j < i && live(j) && n[0] - x[0] <= 1.0 && Math.abs(mid(x[1]) - k.midi) <= 0.3)) return;
+      const w = W[i] || {};
+      if (w.pyin != null && mid(w.pyin) != null && Math.abs(mid(w.pyin) - k.midi) <= 0.3) return;
+      if (w.rise != null && w.rise >= BLEED_RISE) return;
+      drop.add(i); out.bleedDropped.push([n[0], n[1]]);
+    });
+  }
+  if (echo) {
+    out.echoDropped = [];
+    const live = (j) => !drop.has(j) && N[j][1];
+    N.forEach((n, i) => {
+      if (drop.has(i) || !n[1]) return;
+      let a = i - 1; while (a >= 0 && !live(a)) a--;
+      let b = i + 1; while (b < N.length && !live(b)) b++;
+      if (a < 0 || Math.abs(mid(N[a][1]) - mid(n[1])) > 0.3 || n[0] - N[a][0] >= ECHO_GAP) return;
+      let z = a - 1; while (z >= 0 && !live(z)) z--;
+      if (z >= 0 && N[a][0] - N[z][0] < ECHO_GAP) return;
+      if (b < N.length && N[b][0] - n[0] < ECHO_GAP) return;
+      const w = W[i] || {}; if (w.rise == null || w.rise >= ECHO_RISE) return;
+      drop.add(i); out.echoDropped.push([n[0], n[1]]);
+    });
+  }
+  if (drop.size) { const keep = (_, i) => !drop.has(i); r.notes = N.filter(keep); if (r.witnesses) r.witnesses = W.filter(keep); if (r.levels && L.length === N.length) r.levels = L.filter(keep); }
+  return out;
+}
+
 export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null, crepe = null } = {}) {
   const CM = crepe && y16 ? crepeModel(crepe) : null, ccache = new Map();
   const t0 = Date.now();
@@ -2539,14 +2617,16 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
     });
     for (const i of up) { notes[i] = notes[i].slice(0, 3); pyinOwn++; pyinOwnAt.push([Math.round((st + notes[i][0]) * 1000) / 1000, notes[i][1]]); }
   }
-  return { switches: SWITCHES, pyinOwn, pyinOwnAt, restrike3, restrike3At, restrike5At, restrike7At, miss2At, softNameAt, softDropped, restrikeAfter: [...[...restrike3At, ...restrike5At, ...restrike7At].map(([a, key]) => ({ t: Math.round((a - Math.round((first + rebase) * 1000) / 1000) * 1000) / 1000, key })), ...miss2At.map(([a, key, hg]) => ({ t: Math.round((a - Math.round((first + rebase) * 1000) / 1000) * 1000) / 1000, key, win: 0.045, ...(hg ? { heard: true } : {}) })), ...softNameAt.map(([a, key, hg]) => ({ t: Math.round((a - Math.round((first + rebase) * 1000) / 1000) * 1000) / 1000, key, win: 0.045, same: 0.12, ...(hg ? { heard: true } : {}) }))], keyGated: keyGatedN, demoteAfter, melRenamed, melAfter, attack2, w2Renamed,   // the analyzer's switches, for the upload's log
+  const res = { switches: SWITCHES, pyinOwn, pyinOwnAt, restrike3, restrike3At, restrike5At, restrike7At, miss2At, softNameAt, softDropped, restrikeAfter: [...[...restrike3At, ...restrike5At, ...restrike7At].map(([a, key]) => ({ t: Math.round((a - Math.round((first + rebase) * 1000) / 1000) * 1000) / 1000, key })), ...miss2At.map(([a, key, hg]) => ({ t: Math.round((a - Math.round((first + rebase) * 1000) / 1000) * 1000) / 1000, key, win: 0.045, ...(hg ? { heard: true } : {}) })), ...softNameAt.map(([a, key, hg]) => ({ t: Math.round((a - Math.round((first + rebase) * 1000) / 1000) * 1000) / 1000, key, win: 0.045, same: 0.12, ...(hg ? { heard: true } : {}) }))], keyGated: keyGatedN, demoteAfter, melRenamed, melAfter, attack2, w2Renamed,   // the analyzer's switches, for the upload's log
     notes, levels, start: Math.round((first + rebase) * 1000) / 1000, offset: off, maqam: `${FAM_LABEL(win.fam)} on ${SOLFA[win.tonic]}`, shift, keyQuick: T.quick, keyWritten,
     maqamFamily: FAM_LABEL(win.fam), tonic: SOLFA[win.tonic], fits: fits.slice(0, 4).map((f) => [`${f.fam} on ${SOLFA[f.tonic]}`, +f.cost.toFixed(3)]),
     votes: names.map((n) => n.who), tremTrim: tremTrimmed, tremFlow, crepeFrames: ccache.size, picks: ts.length, merged, dropped: ts.length - D.length, droppedAt, lifted, liftKept, octRunLow, miss2Echo, miss2Open, touches, lowAdded, added, addedFC3, earTrem: EAR_TREM, suggestions: [...earAdd.map((c) => ({ kind: 'ADD', ...c })), ...earRename.map((c) => ({ kind: 'RENAME', ...c })), ...(EAR_REMOVE ? notes.slice(1).filter((n) => n[3] === 'g').map((n) => ({ kind: 'REMOVE', t: n[0], key: n[1], source: 'LISTEN-ONLY' })) : [])].sort((a, b) => a.t - b.t), restruck, quiet, tremolo, byNeighbours, bassBalance: Math.round(bass * 10) / 10, confirmed, lowHeardOnly: low, witnesses: W, end: notes[notes.length - 1][0] + 1,
     seconds: (Date.now() - t0) / 1000,
   };
+  Object.assign(res, lastPass(res, appKeys));   // TWIN_DROP, RING_BLEED
+  return res;
 }
 // For the exam's prints only (tools/lab/exam/prints.mjs): the analyzer's own measures, unchanged, reachable from a tool.
 export const _debug = { WAudio, sieve, DETECTORS, FPS, SR, m2hz, clickDb, bassBalance, rise3, strokeAttacks, flowSpans, trebleAttacks, strokeKeys, bandLevel, shortSpans, strictStrokes };
 // every switch and knob above, for the upload's log (js/my-songs.js, the owner's "all upload logs")
-export const SWITCHES = { P2_ON, P2_GAP, P2_LOUDER, P2_CLICK, P2_QUIET, F1_ON, F1_CLICK, OCT3_LIFT, OCT3_NEIGHBOURS, BASS_CUT, OCT4_BAR, RESTRIKE_ON, RS_WINDOW, RS_RING, EAR_RENAME, READER_RENAME, WITNESS_RENAME, W2_RENAME, W2_GUARD, W2_CAND, KEY_ON, KEY_SHARE, LOW_ON, LOW2_ON, V1R2_ON, V1R3_CLICK, FC3_ON, FC3_NEAR, FC3_BAR, EAR_ADD, EAR_POOL, POOL_SIEVE, POOL_V1R2, EAR_S1, S1_NEAR, EAR_REMOVE, MISS_ON, MISS_NEAR, MISS_GAP_LO, MISS_GAP_HI, MISS_SPAN, MISS_CLEAR, QUIET_ON, QUIET_DB, TREM_SPAN, TREM_STRENGTH, TREM_WINDOWS, TREM_RUNS, TREM_RUN_GAP, TREM_RUN_STRENGTH, TREM_SOS, TREM_SG, TREM_COUNT, TREM_RUNS3, TREM_STROKES, TREM_BEATFILL, TREM_MIN, ATTACK2, EAR_TREM, LEVEL_SOS, TREM_ONE, TREM_RECOUNT, TREM_GRID, TREM_SPLIT, A2_LOUD, MEL_RENAME, MEL_AFTER, RESTRIKE3, RESTRIKE5, PYIN_OWN, MISS2, KEY_GATE, PICK_SHADOW2, TREM_TRIM, RESTRIKE7, SOFT_NAME, SOFT_FINDER, SF_LOUD, TREM_FLOW, FLOW_GAP, FLOW_MIN, FLOW_PURE, FLOW_LONG, FLOW_HALF, FLOW_LEN, FLOW_REACH, FLOW_SHARE, FLOW_FALL, FLOW_UPS, FLOW_CLEAR, TREM_TOUCH, TREM_SHORT, SHORT_GAP, SHORT_MIN, SHORT_PURE, SHORT_LEN, LIFT_KEEP, LIFT_KEEP_GAP, OCT_RUN_LOW, PYIN_OWN_AGREE, SUBHARM_GUARD, FLOW_STRICT, MISS2_ECHO, MISS2_OPEN, OPEN_MIDI, OPEN_RING, TREM_ONSET, ONSET_HOP, ONSET_BACK };
+export const SWITCHES = { TWIN_DROP, RING_BLEED, ECHO_DROP, REACH_STOP, P2_ON, P2_GAP, P2_LOUDER, P2_CLICK, P2_QUIET, F1_ON, F1_CLICK, OCT3_LIFT, OCT3_NEIGHBOURS, BASS_CUT, OCT4_BAR, RESTRIKE_ON, RS_WINDOW, RS_RING, EAR_RENAME, READER_RENAME, WITNESS_RENAME, W2_RENAME, W2_GUARD, W2_CAND, KEY_ON, KEY_SHARE, LOW_ON, LOW2_ON, V1R2_ON, V1R3_CLICK, FC3_ON, FC3_NEAR, FC3_BAR, EAR_ADD, EAR_POOL, POOL_SIEVE, POOL_V1R2, EAR_S1, S1_NEAR, EAR_REMOVE, MISS_ON, MISS_NEAR, MISS_GAP_LO, MISS_GAP_HI, MISS_SPAN, MISS_CLEAR, QUIET_ON, QUIET_DB, TREM_SPAN, TREM_STRENGTH, TREM_WINDOWS, TREM_RUNS, TREM_RUN_GAP, TREM_RUN_STRENGTH, TREM_SOS, TREM_SG, TREM_COUNT, TREM_RUNS3, TREM_STROKES, TREM_BEATFILL, TREM_MIN, ATTACK2, EAR_TREM, LEVEL_SOS, TREM_ONE, TREM_RECOUNT, TREM_GRID, TREM_SPLIT, A2_LOUD, MEL_RENAME, MEL_AFTER, RESTRIKE3, RESTRIKE5, PYIN_OWN, MISS2, KEY_GATE, PICK_SHADOW2, TREM_TRIM, RESTRIKE7, SOFT_NAME, SOFT_FINDER, SF_LOUD, TREM_FLOW, FLOW_GAP, FLOW_MIN, FLOW_PURE, FLOW_LONG, FLOW_HALF, FLOW_LEN, FLOW_REACH, FLOW_SHARE, FLOW_FALL, FLOW_UPS, FLOW_CLEAR, TREM_TOUCH, TREM_SHORT, SHORT_GAP, SHORT_MIN, SHORT_PURE, SHORT_LEN, LIFT_KEEP, LIFT_KEEP_GAP, OCT_RUN_LOW, PYIN_OWN_AGREE, SUBHARM_GUARD, FLOW_STRICT, MISS2_ECHO, MISS2_OPEN, OPEN_MIDI, OPEN_RING, TREM_ONSET, ONSET_HOP, ONSET_BACK };

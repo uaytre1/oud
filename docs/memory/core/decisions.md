@@ -11,6 +11,21 @@ One line each: what was decided or rejected, the date, why, and where the eviden
 - 2026-11-28: **Quieter-take listening choices.** Keep the first isolated open دو. Both isolated سي upstrokes sound the same to the owner. The owner leans toward B for حب إيه, and likes both حب من تحب excerpts. Natural ringing remains the approved direction. These are listening preferences for the clips, separate from release checks.
 Don't reopen a line without new evidence; if you do, add a new dated line below it instead of editing it.
 
+## 2026-12-11 The tuner judges the settled note, not one frame (Claude)
+- Decided: "in tune" is taken on the median of the readings from 0.25 s after the pick (green within 3 cents, amber to
+  10), with a small hysteresis, and a string's tick can be lost again. Evidence: exact synthetic plucks read to 0.05
+  cents (the engine is precise); his real plucks move 2-5 cents after the attack (the string), so a 3-cent zone on the
+  raw 80 ms reading flickered (11 flips on one pluck), and the old 10-cent zone on one frame gave ticks to strings
+  10 cents apart (audible beating in a course).
+- Rejected: a 3-cent zone on the raw reading (flickers); keeping 10 cents (not better than a piano tuner).
+
+## 2026-12-11 Upload: drop a low twin only when neither reader names it (Claude)
+- Decided: TWIN_DROP keeps a 0 ms low twin whenever both its readers (sieve and pyin) name it. Rejected: form 1 (bass
+  balance only), which dropped 16 of 19 real bass picks on the exam's made dev half; and a rise >= 5 dB test, which would
+  drop a real low sol under sol in the أحب الليل solo (rise 4.2-4.8 dB, both readers naming it).
+- The outside review's fix 1 (gate repeats by rise >= 3 dB) stays rejected (C9, 2026-11-23): on its own clip 37 of 89
+  right notes rise under 2.5 dB.
+
 ## Product
 - 2026-11-30: **The analyzer's key list (PREF) holds every app key the scale can name** (build 2026-11-30.10: siQ 58.3
   and miHQ 63.3 added; before, 39 picks on made dev were found, named سي half-flat and dropped). A pick is never given a

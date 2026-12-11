@@ -21,6 +21,7 @@
 .tu-latin:empty { display: none; }
 
 .g-track { fill: none; stroke: var(--card2); stroke-width: 14; stroke-linecap: round; }
+.g-near { fill: none; stroke: var(--warn); stroke-width: 14; opacity: .28; }   /* TUNE_SETTLED: amber 'almost' 3-10 cents */
 .g-zone { fill: none; stroke: var(--ok-soft); stroke-width: 14; }
 .tuner[data-state="ok"] .g-zone { stroke: var(--ok); }
 .g-tick { stroke: var(--muted); stroke-width: 2; stroke-linecap: round; }
