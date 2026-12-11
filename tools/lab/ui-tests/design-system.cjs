@@ -89,6 +89,17 @@ const ratio = (a, b) => { const x = lum(a), y = lum(b); if (x == null || y == nu
         all.tabbar[`${w}x${h}-${n}`] = tb;
       }
     }
+    // the press state: hold a pointer on a control and read its transform (motion.md F6: one press for everything)
+    if (w === 390) {
+      all.press = {};
+      for (const [r, sel] of [['#/songs', '#songsView .song-card'], ['#/songs', '#tabbar [data-tab=practice]'], ['#/', '#home .btn.primary'], ['#/tuner', '#tabbar [data-tab=tuner]']]) {
+        await p.evaluate((x) => { location.hash = x; }, r); await p.waitForTimeout(500);
+        const el = p.locator(sel).first(); const bx = await el.boundingBox().catch(() => null); if (!bx) { all.press[sel] = 'missing'; continue; }
+        await p.mouse.move(bx.x + bx.width / 2, bx.y + bx.height / 2); await p.mouse.down(); await p.waitForTimeout(160);
+        all.press[sel] = await el.evaluate((e) => getComputedStyle(e).transform); await p.mouse.up(); await p.waitForTimeout(100);
+        await p.evaluate((x) => { location.hash = x; }, r); await p.waitForTimeout(300);
+      }
+    }
     // song page and the lesson (Slowly)
     await p.evaluate(() => { location.hash = '#/songs'; }); await p.waitForTimeout(600);
     await p.evaluate(() => { location.hash = '#/song'; }); await p.waitForTimeout(900); await p.evaluate(() => scrollTo(0, 0));
@@ -145,6 +156,7 @@ const ratio = (a, b) => { const x = lum(a), y = lum(b); if (x == null || y == nu
   check(bars.every((t) => !t.house), 'no house icon on Today');
   check(bars.every((t) => t.strokes.length === 1), 'one stroke width in the bar', bars.map((t) => t.strokes));
   check(bars.every((t) => t.buttons.every((q) => q[3] >= 44)), 'every bar button >= 44 px tall');
+  check(all.press && Object.values(all.press).every((t) => /matrix\(0\.9/.test(t)), 'a press scales every tested control (.97)', all.press);
   const nar = all.tabbar['320x568-songs'], pad = all.tabbar['820x1180-songs'];
   check(nar && !nar.labelOverflow && !nar.overflowX, 'bar fits a 320 px phone', nar);
   check(pad && pad.width <= 520, 'bar stays a capsule on an iPad (not a full-width strip)', pad);

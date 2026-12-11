@@ -17,7 +17,8 @@
   --gold-hi: #e7c27f; --gold-lo: #d9ae62; --gold-hi-press: #dcb46f; --gold-lo-press: #c99d52;
   /* mother-of-pearl: three stops of the inlay, the note's own light colour, and its soft halo */
   --pearl-1: #f7f2e8; --pearl-2: #d6ebe4; --pearl-3: #e9dcf1; --pearl-ink: #f6f1e8; --pearl-glow: #d6ebe473;
-  --pearl: linear-gradient(135deg, var(--pearl-1) 0%, var(--pearl-2) 45%, var(--pearl-3) 100%);
+  --pearl: #dfece6;   /* one solid pearl colour (works in color-mix and as a fill; the home builder's Today uses it) */
+  --pearl-sheen: linear-gradient(135deg, var(--pearl-1) 0%, var(--pearl-2) 45%, var(--pearl-3) 100%);   /* the inlay, for a fill only */
   /* the fingerboard: ebony with spruce strings (real oud fingerboards are black; the light-wood neck read as a guitar) */
   --board: #0a0807; --board-edge: #241c15;
   /* DESIGN_9 palette (2026-12-11): every colour in the CSS is one of these tokens (tools/lint_css.py: no hex outside :root) */
@@ -25,6 +26,9 @@
   --string: #e6dccb; --text-hi: #f6f1e8; --placeholder: #8f826f; --black: #000; --white: #fff;
   --ok: #8fd3a3; --ok-soft: #8fd3a333; --on-ok: #10301c; --info-soft: #8fb8e033; --warn: #f0a640; --warn-soft: #f0a64033; --bad: #e06b55; --bad-soft: #e06b5533; --info: #8fb8e0;
   /* surfaces float by value, not by outlines: a faint top light on raised things and one soft shadow under floating ones */
+  /* motion (motion.md section 3): press in 80 ms, out 140 ms; quick 140, base 220, move 320, slow 600; arrive / leave curves */
+  --m-press: 80ms; --m-release: 140ms; --m-quick: 140ms; --m-base: 220ms; --m-move: 320ms; --m-slow: 600ms;
+  --e-out: cubic-bezier(.2, .8, .2, 1); --e-in: cubic-bezier(.4, 0, 1, 1);
   --lift: inset 0 1px 0 color-mix(in srgb, var(--white) 5%, transparent);
   --float: 0 10px 30px -8px color-mix(in srgb, var(--black) 70%, transparent), inset 0 1px 0 color-mix(in srgb, var(--white) 6%, transparent);
   /* DESIGN_9 corners (2026-12-11): four only, checked by tools/lint_css.py: a card 20, a tile or inner box 12, chips and
@@ -937,7 +941,7 @@ body.has-tabs .screen:not([hidden]) .actions { bottom: calc(76px + env(safe-area
 .home-next strong { font-size: var(--t-row); }
 #home .home-go { margin: 0; min-height: 56px; height: auto; border-radius: var(--r-tile); }
 #goCoursePath { margin-top: 12px; min-height: 44px; border-color: transparent; }
-#goPath:active, #dailyStart:active { transform: translateY(1px); }
+#goPath:active, #dailyStart:active { transform: scale(.97); }   /* look A: the one press (motion.md F6) */
 
 #dailyView .lesson-goal, .join-lines { margin: 0 0 16px; }
 .lesson-goal select, .join-lines select { min-height: 44px; max-width: 65%; }
@@ -2220,9 +2224,10 @@ html select { background-color: var(--card2); border-color: transparent; color: 
 
 /* -- 3. buttons: one brass action, the rest walnut-2; four states -- */
 .btn { border-color: transparent; background: var(--card2); color: var(--text); box-shadow: var(--lift); font-weight: 600;
-  transition: transform .12s ease, background-color .12s ease, box-shadow .12s ease; }
+  transition: transform var(--m-release) var(--e-out), background-color var(--m-quick) var(--e-out), box-shadow var(--m-quick) var(--e-out); }
+html .btn.primary:active:not(:disabled) { transform: scale(.97); transition-duration: var(--m-press); }
 html .btn.primary { font-weight: 650; box-shadow: inset 0 1px 0 color-mix(in srgb, var(--white) 35%, transparent), 0 8px 24px -12px color-mix(in srgb, var(--gold) 55%, transparent); }
-.btn:active:not(:disabled) { transform: scale(.98); }
+.btn:active:not(:disabled) { transform: scale(.97); transition-duration: var(--m-press); }
 .btn:not(.primary):active:not(:disabled) { background: var(--card); }
 .btn.ghost { background: transparent; box-shadow: none; color: var(--muted); }
 .btn.stop { background: var(--card2); border-color: transparent; }
@@ -2251,7 +2256,7 @@ html .btn.primary:focus-visible { outline: 2px solid var(--pearl-2); outline-off
 
 /* -- 5. "now" in pearl: path steps, the note chips, the big note -- */
 .path-row.next { border-color: transparent; box-shadow: var(--lift), inset 0 0 0 1.5px var(--pearl-2); }
-.path-row.next .pr-num, .guided-step.current .pr-num { background: var(--pearl); color: var(--on-gold); box-shadow: 0 0 12px var(--pearl-glow); }
+.path-row.next .pr-num, .guided-step.current .pr-num { background: var(--pearl-sheen); color: var(--on-gold); box-shadow: 0 0 12px var(--pearl-glow); }
 .pr-body em { background: var(--card2); color: var(--text); }
 .chip { border-color: transparent; background: var(--card); }
 .chip.multi { border-color: transparent; box-shadow: inset 0 0 0 1px var(--warn); }
@@ -2295,10 +2300,14 @@ html .btn.primary:focus-visible { outline: 2px solid var(--pearl-2); outline-off
 .neck .mhome { fill: var(--pearl-2); stroke: var(--board); }
 
 /* -- 7. one icon set: 24 px line icons at one 1.75 stroke, no duotone fills -- */
-:is(.tabbar, .ico, .gear, .pt-ico, .dic, .home-btn, .mine-del, .bi, .up-disc, .up-ready, .r-ring) { stroke-width: 1.75; }
+:is(.tabbar, .ico, .gear, .pt-ico, .home-btn, .mine-del, .bi, .up-disc, .up-ready, .r-ring) { stroke-width: 1.75; }
+/* the duotone icons (.dic) are drawn on a 32 grid: 2.33 there is the same 1.75 line at 24 px; Today's rows and Practice's
+   tiles show them at 24 px like the tab bar */
+.dic { stroke-width: 2.33; }
+html :is(.td-ic, .px-ic) .dic { width: 24px; height: 24px; }
 :is(.tabbar, .home-btn, .mine-del, .up-disc, .up-ready, .r-ring) svg { stroke-width: 1.75; }
 .dic .f { fill: none; }
-.dic .d { stroke-width: 1.75; }
+.dic .d { stroke-width: 2.33; }
 
 /* -- 8. the bottom bar: a floating capsule with the three places, Tune as a round tool beside it (option A2).
       11 px labels; the selected place is a brass-tinted pill (a shape, not only a colour); no hairline, no full-width strip -- */
@@ -2309,21 +2318,23 @@ html .btn.primary:focus-visible { outline: 2px solid var(--pearl-2); outline-off
   background: color-mix(in srgb, var(--card2) 84%, transparent); -webkit-backdrop-filter: blur(18px) saturate(1.3); backdrop-filter: blur(18px) saturate(1.3);
   box-shadow: var(--float); }
 .tabbar button { min-width: 0; min-height: 0; gap: 2px; justify-content: center; font: 600 var(--t-mini)/1.1 var(--ui); letter-spacing: .1px; color: var(--muted);
-  transition: background-color .15s ease, color .15s ease, transform .12s ease; }
+  transition: background-color var(--m-base) var(--e-out), color var(--m-base) var(--e-out), transform var(--m-release) var(--e-out); }
 .tabbar button span { white-space: nowrap; }
 .tab-places button { flex: 1; height: 52px; border-radius: var(--r-pill); }
 .tabbar .tab-tool { flex: 0 0 64px; width: 64px; height: 64px; border-radius: var(--r-round); color: var(--text);
   background: color-mix(in srgb, var(--card2) 84%, transparent); -webkit-backdrop-filter: blur(18px) saturate(1.3); backdrop-filter: blur(18px) saturate(1.3);
   box-shadow: var(--float); }
 .tabbar svg { width: 24px; height: 24px; stroke-width: 1.75; }
-.tabbar button:active { transform: scale(.96); }
+.tabbar button:active { transform: scale(.97); transition-duration: var(--m-press); }
 .tab-places button:active:not(.on) { background: color-mix(in srgb, var(--text) 7%, transparent); }
 .tabbar button.on, .tabbar button[aria-current="page"] { color: var(--gold-hi); background: var(--gold-soft); }
 .tabbar .tab-tool.on, .tabbar .tab-tool[aria-current="page"] { background: color-mix(in srgb, var(--gold) 22%, var(--card2)); box-shadow: var(--float), inset 0 0 0 1.5px var(--gold); }
 #tabbar button[aria-current="page"]::before { content: none; }
 :is(#intro, #tabbar) :is(button, summary):focus-visible { outline: 2px solid var(--pearl-2); outline-offset: 2px; }
-body.has-tabs .screen:not([hidden]) .wrap { padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
-body.has-tabs .screen:not([hidden]) .actions { bottom: calc(88px + env(safe-area-inset-bottom)); }
+/* room under the floating bar: its bottom gap + 64 px + 20 px of air (84 + 12 = 96 px on a phone with no home bar,
+   84 + 26 = 110 px on an iPhone with one); a sticky action row sits 10 px above the bar */
+body.has-tabs .screen:not([hidden]) .wrap { padding-bottom: calc(max(12px, env(safe-area-inset-bottom) - 8px) + 84px); }
+body.has-tabs .screen:not([hidden]) .actions { bottom: calc(max(12px, env(safe-area-inset-bottom) - 8px) + 74px); }
 
 /* -- 9. the frames that were a control's only shape get a walnut-2 fill (found by turning --frame on and listing the
       controls with no fill and no shadow: the song player's loop / speed pills, Hear it slower, the path's How pills) -- */
@@ -2364,3 +2375,11 @@ body.has-tabs .screen:not([hidden]) .actions { bottom: calc(88px + env(safe-area
 b, strong, h1, h2, h3, h4, th { font-weight: 650; }
 .ar, bdi.ar { font-weight: 600; }
 svg text { font-family: var(--ui); }
+
+/* -- 11. one press for everything tappable (motion.md F6 / fix 8): scale .97, in 80 ms, out 140 ms, on buttons, the tab
+      bar, rows, cards and chips (the song list's "transform: none" is lifted) -- */
+:is(.song-card, .tool, .path-row, .row-btn, .vchip, .pchip, .mc-link, .ps-how, .loop-btn, .rp-chip, .seg button, .tu-seg button, .tstr, .ptile, .home-row, .lm-opt) {
+  transition: transform var(--m-release) var(--e-out), background-color var(--m-quick) var(--e-out); }
+:is(.song-card, .tool, .path-row, .row-btn, .vchip, .pchip, .mc-link, .ps-how, .loop-btn, .rp-chip, .seg button, .tu-seg button, .tstr, .ptile, .home-row, .lm-opt):active:not(:disabled) {
+  transform: scale(.97); transition-duration: var(--m-press); }
+#songsView .song-list .song-card:active { transform: scale(.97); }
