@@ -26,8 +26,12 @@ const check = (ok, what) => { if (!ok) fails++; console.log(`${ok ? 'PASS' : 'FA
   // hold each open string with the virtual player; the tuner should tick them
   await p.click('#tuStart'); await p.waitForTimeout(800);
   const opens = await p.evaluate(() => window.__coach.tuner.tracker.strings.map((s) => s.midi));
-  for (const m of opens) { await p.evaluate((x) => { window.__vp.cfg.tone = x; }, m); await p.waitForTimeout(6500);
-    console.log('  string', m, await p.evaluate(() => document.querySelector('#tuneGuide .tg-msg').innerText)); }
+  for (const m of opens) {
+    const before = await p.evaluate(() => document.querySelector('#tuneGuide .tg-msg').innerText);
+    await p.evaluate((x) => { window.__vp.cfg.tone = x; }, m);
+    for (let k = 0; k < 32; k++) { await p.waitForTimeout(250); const now = await p.evaluate(() => document.querySelector('#tuneGuide .tg-msg')?.innerText || ''); if (now !== before) break; }
+    await p.evaluate(() => { window.__vp.cfg.tone = null; }); await p.waitForTimeout(1700);   // the tone stops before the next string (and before the lesson goes on)
+    console.log('  string', m, await p.evaluate(() => document.querySelector('#tuneGuide .tg-msg')?.innerText || location.hash)); }
   await p.evaluate(() => { window.__vp.cfg.tone = null; });
   // watch what follows for 12 s: the step should tick by itself, then the warm-up plays (virtual player) and shows its result
   const seen = [];
