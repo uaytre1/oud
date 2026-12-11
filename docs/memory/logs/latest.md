@@ -2503,6 +2503,15 @@ another agent's entry; add a correction line. Keep entries short; older entries 
   10 of 28: for their PASS lines. Tests: lesson, upload browser, offline update.
 - Next: EAR_POOL on with its PASS line; EAR_REMOVE with its own.
 
+## 2026-12-11 [claude] Build .73: UI review fixes for hands-free practice
+- From the Opus UI critic (6/10): the "Now in time in 2... Stop" countdown was hidden under the sticky button bar and only a
+  tap on it stopped it. `js/app.js` (lesson section, repeat.start): COUNTDOWN_BAR, the countdown is the top row of the button
+  bar and any tap stops it (decision 2026-11-23); lane: LANE_FIT, chips centred on their own width; showTabs: body.in-lesson.
+  `style.css`: count-in above the chips (z 3), lane chips grow with the note name (min 60 px), string labels 12 px, lesson
+  toasts at the top (TOAST_TOP).
+- Tested (Playwright, 390 px, a made recording of حب إيه line 1 as the mic): countdown_bar.cjs PASS (countdown in view and
+  on top, a tap elsewhere stops it, 10 chips none too narrow, count-in z 3, toast at the top); offline update PASS.
+
 ## 2026-12-11 [claude] Build .72: names cannot run as code (SAFE_NAMES)
 - The Opus code critic proved an upload named `<img onerror=...>` ran script on a maqam's song page and in My takes.
   `js/app.js`: escH() for every song title / take label put into innerHTML (the maqam list, the song page's maqam card, the

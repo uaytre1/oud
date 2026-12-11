@@ -567,7 +567,7 @@ $$('#setLearn button').forEach(b => b.addEventListener('click', () => setLearnMo
 const TAB_OF = { home: 'home', songsView: 'songs', practiceView: 'practice', tunerView: 'tuner' };
 function showTabs(name) {
   const tab = TAB_OF[name], bar = $('#tabbar');
-  bar.hidden = !tab; document.body.classList.toggle('has-tabs', !!tab);
+  bar.hidden = !tab; document.body.classList.toggle('has-tabs', !!tab); document.body.classList.toggle('in-lesson', name === 'lesson');   // TOAST_TOP
   if (!tab) return;
   store.set('tab', tab);
   for (const button of $$('#tabbar button')) {
@@ -1302,13 +1302,15 @@ function setActions(list) {
 const repeat = {
   timer: 0,
   on() { return store.get('repeat', true); },
-  cancel() { clearInterval(this.timer); this.timer = 0; const b = $('#againIn'); if (b) b.remove(); },
+  cancel() { clearInterval(this.timer); this.timer = 0; const b = $('#againIn'); if (b) b.remove(); if (this.any) { document.removeEventListener('pointerdown', this.any, true); this.any = null; } },
   start(fn, secs = 2, label = 'Again', force = false) {   // LOOP_GUIDE: 4 s felt long (owner)
     this.cancel(); if (!force && !this.on()) return;
     let k = secs; const box = el('div', 'again-in'); box.id = 'againIn';
     box.addEventListener('click', () => { this.cancel(); releaseCarriedMic(); });
     const draw = () => (box.innerHTML = `${label} in <b>${k}</b>… <button class="link" type="button">Stop</button>`);
-    draw(); $('#result').append(box);
+    // COUNTDOWN_BAR (2026-12-11, the UI review: "Now in time in 2... Stop" sat under the sticky button bar, its Stop covered;
+    // the 2026-11-23 decision says any tap stops it): it shows at the top of the button bar, and any tap stops it
+    draw(); if (COUNTDOWN_BAR) { $('#actions').prepend(box); this.any = () => { if (this.timer) { this.cancel(); releaseCarriedMic(); } }; document.addEventListener('pointerdown', this.any, true); } else $('#result').append(box);
     this.timer = setInterval(() => { k--; if (k <= 0) { this.cancel(); fn(); } else draw(); }, 1000);
   },
 };
@@ -1585,7 +1587,7 @@ let timeSpeed = 0.6;
 // On by default for the 8 maqamat, with a switch on every lesson.
 // LOOP_GUIDE (2026-12-11, the owner: "trying again takes 3 seconds, which I think it's annoying. It should be a loop";
 // "it should speed up if you are in time, and then it should auto guide you"): Loop is on by default for every song
-const LOOP_LEAD = true, LOOP_LEAD_S = 1.0, JOIN_CHIPS = true;
+const LOOP_LEAD = true, LOOP_LEAD_S = 1.0, JOIN_CHIPS = true, COUNTDOWN_BAR = true;
 // LOOP_GAP (2026-12-11, the owner: "when it loops, the playback cursor doesn't give room for the player, it starts directly
 // at the note"): Listen's loop and the song player's Start / End loop wait 1 s before they play again
 const LOOP_GAP = true, LOOP_GAP_S = 1.0;
@@ -1903,7 +1905,7 @@ const lane = {
       L = k === 0 ? 0 : Math.max(L + (g.t - groups[k - 1].t) * PPS, L + (g.grace || groups[k - 1].grace ? GAP * 0.75 : GAP));
       g.L = L;
       g.el = el('div', 'lchip' + (g.grace ? ' grace' : '') + (g.tremSeg && g.count > 2 ? ' tremchip' : ''), `<span class="ar">${g.ar}</span><span class="sf">${sf(g)}</span>${g.count > 1 ? `<span class="x${g.tremSpan ? ' trem' : ''}">${xLabel(g)}</span>` : ''}`);
-      box.append(g.el);
+      box.append(g.el); g.hw = (g.el.offsetWidth || 60) / 2;   // LANE_FIT
     });
   },
   // where the strip is at song time nowRef: each chip reaches the line exactly at its own time
@@ -1918,7 +1920,7 @@ const lane = {
     const W = $('#lane').clientWidth || 340, hit = W * 0.8, off = this.offset(nowRef);
     for (const g of this.groups) {
       const x = hit - (g.L - off);
-      g.el.style.transform = `translateX(${(x - 30).toFixed(1)}px)`;
+      g.el.style.transform = `translateX(${(x - (g.hw || 30)).toFixed(1)}px)`;   // LANE_FIT: centred on its own width
       g.el.style.visibility = x < -70 || x > W + 70 ? 'hidden' : 'visible';
     }
   },
@@ -3279,7 +3281,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-11.72';
+const BUILD = '2026-12-11.73';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
