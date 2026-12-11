@@ -2503,6 +2503,13 @@ another agent's entry; add a correction line. Keep entries short; older entries 
   10 of 28: for their PASS lines. Tests: lesson, upload browser, offline update.
 - Next: EAR_POOL on with its PASS line; EAR_REMOVE with its own.
 
+## 2026-12-11 [claude] Build .74: design review quick wins (chip labels, flat sign, toast)
+- `style.css`: the lesson strip's string/finger labels 10.5 -> 13 px and risha arrows 10 -> 14 px (design critic's step 1);
+  FLAT_SIGN, `.nsign` a small raised sign (0.62 em, UI font, apart from the letter) (step 3); the lesson toast smaller and
+  over the header only (the UI critic: the top toast reached 12 px into the In time lane).
+- Tested (Playwright): chip_text.cjs PASS (16 labels, min 13 px, none clipped, no sideways scroll); toast_lane.cjs: no
+  overlap with the lane at 390x844, 375x667, 320x568; offline update PASS.
+
 ## 2026-12-11 [claude] Build .73: UI review fixes for hands-free practice
 - From the Opus UI critic (6/10): the "Now in time in 2... Stop" countdown was hidden under the sticky button bar and only a
   tap on it stopped it. `js/app.js` (lesson section, repeat.start): COUNTDOWN_BAR, the countdown is the top row of the button
