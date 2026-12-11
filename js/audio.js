@@ -17,7 +17,8 @@ export function audioCtx() {
 }
 
 // ---------------------------------------------------------------- listening
-const CLICK_MIN = 10;   // dB the treble must jump at a pick for it to count as a new note
+const CLICK_MIN = 10;
+const NOISY_ROOM = true, NOISY_LVL = 15, NOISY_RISE = 3;   // see the weak gate in Listener._finishPending   // dB the treble must jump at a pick for it to count as a new note
 // A real pick makes the level jump; false onsets (pitch flutter, a finger moving, the string swelling) do not.
 // Measured on the owner's own clips, 2026-11-25: see docs/memory/songs-and-audio/detection.md.
 const LEVEL_MIN = 5, LEVEL_MIN_MID = 4, LEVEL_MIN_FAST = 3, CLICK_STRONG = 13;
@@ -253,7 +254,12 @@ export class Listener {
     const sameAsRinging = last && p.t - last.t < 4 && [0, 12, -12, 24, -24, 19.02, -19.02].some((k) => Math.abs(d - k) < 0.7);
     // Fast repeated picks (tremolo, ×4) come within ~0.4 s and can have a smaller click: keep those.
     const slow = !last || p.t - last.t > 0.42;
-    if (p.rise != null && slow && (p.rise < 6 || (p.rise < CLICK_MIN && sameAsRinging))) {
+    // NOISY_ROOM (2026-12-11, a review of main: fan / AC noise hides the pick click, so clean plucks with a 15-36 dB level
+    // jump were made WEAK): a jump of NOISY_LVL dB with at least a small click (NOISY_RISE) is a pick. The click floor
+    // keeps out a hum switching on (fan alone: rise 1.6-2.0, level 18-28, at the hum's 100 Hz = 43.4). Made clips
+    // (scratchpad livetruth): AC hiss at -12 / -8 dB found 11 -> 16 and 6 -> 11 of 24; fan alone, knocks, talking, ringing,
+    // plucks and soft plucks no worse; his take 010306 gains the real صول at 24.48 s (rise 4.5, level 15.9).
+    if (p.rise != null && slow && !(NOISY_ROOM && lvl != null && lvl >= NOISY_LVL && p.rise >= NOISY_RISE) && (p.rise < 6 || (p.rise < CLICK_MIN && sameAsRinging))) {
       (this.log.skipped ||= []).push([+p.t.toFixed(3), +midi.toFixed(2), +p.rise.toFixed(1)]);
       this.onWeak && this.onWeak({ t: p.t, midi, spread: 0, conf: Math.min(1, p.f.length / 6), legato: false, strength: p.strength, rise: p.rise, lvl, weak: true });   // a soft pick may still be the expected note
       return;

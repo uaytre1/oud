@@ -7,6 +7,18 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-11 [claude] Build 2026-12-11.59: clean plucks heard in a noisy room (NOISY_ROOM, review item 1)
+- js/audio.js (Listener section, _finishPending weak gate): a slow pluck with a small click (rise < 6) is no longer
+  made WEAK when its level jumps 15 dB or more AND its click rises at least 3 dB.
+- Form 1 (the review's, level >= 15 alone) REJECTED on made clips: fan noise alone gave a note (the fan's 100 Hz hum =
+  43.4, rise 1.6-2.0, level 18-28, when it swells); the click floor of 3 dB separates (recovered real plucks had 3.4-8.9).
+- **Tested** (scratchpad livetruth: tools/lab/proof/live_truth.py clips + made fan and AC-hiss clips under his 24 bank
+  plucks; tools/lab/proof/live_count.cjs on copies of .58 and the change): AC hiss -18/-12/-8 dB found 18/11/6 -> 19/16/11
+  of 24; fan noise alone 0 notes; knocks 0 (current build 0-2 between runs), talking 8 (current 10-12); ring 8/8,
+  plucks 21/24, soft 13/24 unchanged. His takes 010236 / 010306 replayed: 86 -> 87 and 23 -> 24 notes; the one note
+  this gate adds is the real صول of the descending Ajam at 24.48 s (between لا 22.97 and فا 25.04). close_test 5/5,
+  practice_loop PASS. Not on his phone; real fan noise not recorded.
+
 ## 2026-12-11 [claude] Build 2026-12-11.58: review of main 7cf1a9f, items 2, 6, 7 (media cached once, STATE trimmed, Tune tab)
 - A review of GitHub main at 7cf1a9f (build .49) sent 7 items + 3 roadmap items. This build does three of them:
   - 2 SW_SPLIT (sw.js, tools/sw_media_revs.py, tools/check_docs.py, release.md): code in a cache per build; media and

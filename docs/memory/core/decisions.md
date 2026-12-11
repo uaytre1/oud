@@ -422,3 +422,6 @@ Don't reopen a line without new evidence; if you do, add a new dated line below 
   default and "All notes" in lesson Options still adds them. Reopen only if a learner who can judge by ear asks for it.
 - 2026-12-11 [claude]: **Half-flat right window -27/+50 cents** (was -30/+50 since 2026-11-26; the 2026-11-22 entry's -25/+45
   was widened then). -30 let Mi♭ itself count as half-flat مي. Rejected: back to -25 (undoes the owner's "too strict").
+- 2026-12-11 [claude]: **A slow pluck with a hidden click counts when its level jumps 15 dB and its click rises 3 dB**
+  (NOISY_ROOM, js/audio.js). Rejected: the level jump alone (a review's form): a fan's hum swelling made a note.
+
