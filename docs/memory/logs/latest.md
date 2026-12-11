@@ -7,6 +7,15 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-11 [claude] Build 2026-12-11.18: stuck on a note, he hears it once by itself (STUCK_HEAR)
+- From a design review and Abu Rami's ear-first method (hear it, then find it): after 7 s with nothing right heard
+  (NEVER_STUCK), the note now plays once by itself (the mic ignores the app's own sound for 1.6 s) with "Listen: X ·
+  now find it"; I played it / Hear it stay. Once per note per take (js/app.js practice section, stepWait).
+- **Tested:** a page test (silent mic, 8 s: one note sounded after 6.5 s, the message, I played it shown) PASS;
+  today_test part A (the stuck path) PASS on this build and on .13. Part B (Today's guided lesson with wrong notes
+  offers Next step) FAILS on this build AND on the untouched .13: pre-existing, next to look at. Not on his phone.
+- Next: today_test part B (guided lesson with wrong notes never offers Next step within 90 s).
+
 ## 2026-12-11 [claude] Build 2026-12-11.17: Songs: Continue straight into the lesson (CONTINUE_PILL)
 - From a design review: a song in progress took two taps and a scroll to get back to playing. CONTINUE_PILL
   (js/app.js renderSongs, style.css): the song played last is first in "Learn a song", and a song in progress has

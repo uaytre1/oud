@@ -54,7 +54,7 @@ const STEP_HINT = {
   time: 'Play each note as it reaches the gold line.'
 };
 const STEPS = ['listen', 'slow', 'time'];
-const NEVER_STUCK = true, STUCK_S = 7;   // Slowly: 'I played it' after 7 s with nothing right heard (see stepWait)
+const NEVER_STUCK = true, STUCK_S = 7, STUCK_HEAR = true;   // Slowly: 'I played it' after 7 s with nothing right heard (see stepWait)
 // WRONG_STRING (2026-12-06, the owner: "the live doesn't listen to you very well"): in his worst take 46 of 76 'wrong'
 // notes were the asked note's place played on the next string (سي♮ asked on string 2, played on string 3: فا). The app
 // heard right but said only "Heard فا", which reads as not hearing him; Slowly now names the string (scoring unchanged).
@@ -2202,7 +2202,7 @@ const practice = {
       }
       if (optional.length) this.decorations.set(group.t, optional);
     }
-    this.wi = 0; this.errors = 0; this.skipped = 0; this.trusted = 0; this.okTimes = []; this.missesAll = 0; this.left = needPicks(this.list[0]); this.complete = false; this.missHere = 0; this.saidWi = spokeFirst ? 0 : -1;
+    this.wi = 0; this.stuckHeard = -1; this.errors = 0; this.skipped = 0; this.trusted = 0; this.okTimes = []; this.missesAll = 0; this.left = needPicks(this.list[0]); this.complete = false; this.missHere = 0; this.saidWi = spokeFirst ? 0 : -1;
     renderStrip(this.list, { quiet: true });
     this.stepWait();
     this.stopButton();
@@ -2227,7 +2227,10 @@ const practice = {
       clearTimeout(this.stuckT); const gen = this.gen, wi = this.wi, left = this.left;
       this.stuckT = setTimeout(() => {
         if (!this.active || this.mode !== 'wait' || gen !== this.gen || this.wi !== wi || this.left !== left || this.complete) return;
-        say('Played it? Tap “I played it ›”');
+        // STUCK_HEAR (2026-12-11, a design review + Abu Rami's ear-first method: hear it, then find it): stuck on a note,
+        // he hears it once by itself (the mic ignores the app's own sound meanwhile), with the hands still on the oud
+        if (STUCK_HEAR && this.stuckHeard !== wi) { this.stuckHeard = wi; playNote(n.midi, 0, 1.2); this.ignoreUntil = listener.now() + 1.6; say(`Listen: ${n.ar} · now find it`); }
+        else say('Played it? Tap “I played it ›”');
         this.stopButton([
           { label: 'I played it ›', fn: () => { this.trusted = (this.trusted || 0) + 1; this.advance(); say('Counted ✓'); }, id: 'trustBtn' },
           { label: '▶ Hear it', fn: () => { playNote(n.midi, 0, 1.2); this.ignoreUntil = listener.now() + 1.6; } },
@@ -3076,7 +3079,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-11.17';
+const BUILD = '2026-12-11.18';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
