@@ -2503,6 +2503,16 @@ another agent's entry; add a correction line. Keep entries short; older entries 
   10 of 28: for their PASS lines. Tests: lesson, upload browser, offline update.
 - Next: EAR_POOL on with its PASS line; EAR_REMOVE with its own.
 
+## 2026-12-11 [claude] Playback "pauses" in حب من تحب: measured, nothing shipped
+- The owner hears the app's حب من تحب "stop, then think" (12.6-14.6 s); the player "doesn't stop, it's continuous".
+- Ruled out by measurement: missing strokes, synth notes, start times (the app plays the chart to 2-3 ms, the chart is right
+  to ~3-4 ms), deeper silences (the app sinks less above 150 Hz), the ring (no effect), take choice (r = 0.09).
+- Tried, owner said still bad: even take loudness + his per-note strengths; slides into 22 notes (V3 lab code, not committed).
+- Open: the low strings. Between notes the player's 60-150 Hz holds (-14.7 dB), the app's dies (-21.5). An A/B with 61
+  measured bass strokes added (today's sound otherwise) moves every band toward the player; sent to the owner. Whether he
+  strikes those strings or they only ring is not decided by any valid measure (details: the private ideas ledger).
+- Next: the owner's ear on "A today / B with bass strings". If B wins: a measured bass layer per version (playback only).
+
 ## 2026-12-02 [claude] Build 2026-12-02.43: The Ear Pass, RENAME; RESTRIKE switched off (EAR_RENAME)
 - The second builder found harm in RESTRIKE with The Ear at the recording's pitch (its 7 moves on the B&W video made three
   stretches farther from the recording). By the owner's word (worse = off, then keep both): `RESTRIKE_ON = false`;
