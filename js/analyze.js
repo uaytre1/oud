@@ -287,3 +287,25 @@ function makeTips(items, extras, opts) {
   }
   return [...seen.values()].sort((a, b) => b.weight - a.weight);
 }
+
+// WEAK_WRONG (2026-12-11, the usability critique F6: a whole tone too high in Slowly got no mark when it reached the lesson as a
+// WEAK onset, i.e. with a small level jump while the note before still rang). A weak onset is never a mistake by default
+// (Listener: swells, talk, knocks). It counts as a wrong note only when all of these hold: 1 to 3.5 half steps from the
+// note asked (a clear wrong note, not a near miss and not an octave), not the pitch (or an octave / octave and a fifth) of
+// anything heard in the RING_S seconds before (a string still ringing or picked again), and a real pick's click and jump
+// (rise and level jump at least RISE / LVL dB).
+// MEASURED 2026-12-11 (tools/lab/ui-tests/lesson-replay.cjs + lesson-wrongnote.mjs, every onset of a recording through the
+// lesson's own Listener): his 36 Slowly takes (779 weak onsets, 611 with a confirmed target) and 45 takes of 2026-12-10/11
+// (104 weak) give 17 + 1 candidates with no floor, 6 + 1 at rise 6 / jump 3, 2 at 20 / 10, 0 from 30 / 15 up. But the
+// virtual player's wrong note (the app's synthesized oud) is weak by the KNOCK gate (rise ~50, jump ~31), and at every floor
+// that reaches it the made clips give knocks 20 of 20 and talk 15-32 weak onsets of that strength. No floor marks his takes
+// zero times AND leaves knocks and talk alone, so WEAK_WRONG_ON is false in js/app.js (judging unchanged). A real wrong
+// pick reaches Slowly as a normal onset and is already marked (virtual player, a wrong note after the low فا: marked).
+export const WEAK_WRONG = { min: 0.9, max: 3.5, ringS: 2.5, rise: 6, lvl: 3 };
+export function weakWrong(p, n, before = []) {
+  if (!p || !n || p.legato || n.midi == null || p.midi == null) return false;
+  const d = p.midi - n.midi, ad = Math.abs(d);
+  if (ad < WEAK_WRONG.min || ad > WEAK_WRONG.max || pitchMatch(p.midi, n)) return false;
+  if (before.some((q) => p.t - q.t <= WEAK_WRONG.ringS && [0, 12, -12, 24, -24, 19.02, -19.02].some((k) => Math.abs(p.midi - q.midi - k) < 0.6))) return false;
+  return p.rise != null && p.rise >= WEAK_WRONG.rise && p.lvl != null && p.lvl >= WEAK_WRONG.lvl;
+}
