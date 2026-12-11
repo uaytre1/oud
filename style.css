@@ -1884,3 +1884,12 @@ body:has(#intro:not([hidden])) { overflow: hidden; }
 #lesson.practising .mark { font-size: 56px; }
 .mic-dot { background: var(--gold); }
 .r-tune { margin: 10px 4px 0; color: var(--warn); font-weight: 700; font-size: 16px; }   /* TUNE_FROM_LESSON */
+/* BEAT_PULSE: the hit line flashes on each beat; a near miss in the lane is amber with its arrow */
+.lane .hit { transition: transform .12s ease-out, box-shadow .12s ease-out; }
+.lane.beat .hit { transform: scaleX(2.2); box-shadow: 0 0 18px 3px var(--gold); }
+.lchip.close { background: #f2b24c; color: #241608; border-color: #f2b24c; }   /* amber, distinct from the cream chips */
+.lchip.close::after { position: absolute; top: -13px; left: 50%; transform: translateX(-50%); width: 24px; height: 24px; border-radius: 50%;
+  background: #241608; color: #f2b24c; box-shadow: 0 0 0 2px #f2b24c; font-size: 16px; font-weight: 900; line-height: 24px; text-align: center; }
+.lchip.close.up::after { content: '↑'; } .lchip.close.down::after { content: '↓'; }
+@media (prefers-reduced-motion: reduce) { .lane .hit { transition: none; } .lane.beat .hit { transform: none; } }
+.lchip.close * { color: #241608; opacity: 1; }

@@ -1820,7 +1820,7 @@ const lane = {
       g.el.style.visibility = x < -70 || x > W + 70 ? 'hidden' : 'visible';
     }
   },
-  mark(g, state) { g.state = state; g.el.classList.remove('ok', 'bad', 'miss'); if (state) g.el.classList.add(state); },
+  mark(g, state) { g.state = state; g.el.classList.remove('ok', 'bad', 'miss', 'close', 'up', 'down'); if (state) g.el.classList.add(...state.split(' ')); },
 };
 
 // ------------------------------------------------------------------ playback: computer sound
@@ -1995,6 +1995,11 @@ debug.listener = listener; debug.coach = coach;   // read by tools/lab/coach_tes
 const pitchOk = (midi, n) => !!pitchMatch(midi, n);
 const PRE_PICK_WAIT = true, BAD_WAIT = 0.3;
 const SHORT_FIX = true;
+// BEAT_PULSE (2026-12-11, a design review: a beginner cannot hold the tempo in silence; Yousician's third colour): In
+// time pulses the gold hit line on every beat (visual only: a click through the line made picks heard late) and a near
+// miss is an amber chip with ↑/↓ instead of red. Scoring is unchanged. (A 2-click count-in on loop restarts was tried
+// and dropped: loops keep only the first count-in, the owner's 2026-11-29 "it keeps changing too fast".)
+const BEAT_PULSE = true;
 // MIC_CARRY (2026-12-11, found by tools/lab/practice_loop_test.cjs, which had timed out since LOOP_GUIDE): after a good
 // Slowly take the 2 s "Now in time" countdown closed the mic at once and In time opened a new one (a second
 // getUserMedia: on iPad a gap, a new audio route, maybe a prompt). The mic now stays open through the countdown and
@@ -2408,6 +2413,8 @@ const practice = {
   startAlong(loopRestart) {
     const ac = audioCtx(), speed = timeSpeed, notes = sectionNotes(), groups = groupsOf(notes);
     lane.build(groups);
+    // a loop restart has no count-in (2026-11-29, the owner: "it keeps changing too fast"; kept 2026-12-11: the hit line
+    // now pulses on every beat, so the beat is visible between loops)
     const beat = songBeat(notes) / speed, count = loopRestart ? 0 : 3;
     const t0 = ac.currentTime + (loopRestart ? 0.08 : 0.3);
     for (let k = 0; k < count; k++) click(t0 + k * beat, k === 0);
@@ -2421,6 +2428,7 @@ const practice = {
       if (!this.active) return;
       const nowReal = ac.currentTime - this.alongStart, nowRef = nowReal * speed + this.base;
       lane.update(nowRef);
+      if (BEAT_PULSE) { const on = nowReal > -count * beat && ((nowReal / beat) % 1 + 1) % 1 < 0.16; if (on !== this.pulseOn) { this.pulseOn = on; $('#lane').classList.toggle('beat', on); } }
       if (nowReal < 0) {
         $('#countIn').textContent = count ? String(Math.min(count, Math.ceil(-nowReal / beat))) : '';
       } else {
@@ -2432,7 +2440,7 @@ const practice = {
           const k = groups.indexOf(due);
           showBig(due, groups.slice(k + 1).filter((g) => !g.grace).slice(0, 3), due.count > 1 ? ` · ${xLabel(due)}` : '');
         }
-        for (const g of groups) if (!g.grace && g.state !== 'ok' && nowRef - (g.t + g.dur) > 0.45 * speed + 0.15) { if (g.state !== 'miss' && g.state !== 'bad') lane.mark(g, 'miss'); }
+        for (const g of groups) if (!g.grace && g.state !== 'ok' && nowRef - (g.t + g.dur) > 0.45 * speed + 0.15) { if (g.state !== 'miss' && g.state !== 'bad' && !String(g.state || '').startsWith('close')) lane.mark(g, 'miss'); }
       }
       if (ac.currentTime > this.alongEnd + 0.7) { this.stop(); return; }
       this.raf = requestAnimationFrame(tick);
@@ -2451,7 +2459,12 @@ const practice = {
       if (g.state !== 'ok' && dt <= win && pitchOk(p.midi, g) && (!best || dt < best.dt)) best = { g, dt };
     }
     if (best) { lane.mark(best.g, 'ok'); pop('good', 'lane'); }
-    else if (nearest && !nearest.g.grace && nearest.g.state !== 'ok') { lane.mark(nearest.g, 'bad'); pop('bad', 'lane'); }
+    else if (nearest && !nearest.g.grace && nearest.g.state !== 'ok') {
+      // BEAT_PULSE: a near miss (under 1.6 half steps, as in Slowly's CLOSE_GENTLE) is an amber chip with its arrow
+      const d = nearest.g.midi != null ? p.midi - nearest.g.midi : null;
+      if (BEAT_PULSE && d != null && Math.abs(d) < 1.6) lane.mark(nearest.g, `close ${d < 0 ? 'up' : 'down'}`);
+      else { lane.mark(nearest.g, 'bad'); pop('bad', 'lane'); }
+    }
   },
   finishAlong(audio) {
     const ref = sectionNotes();
@@ -3047,7 +3060,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-11.15';
+const BUILD = '2026-12-11.16';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

@@ -4,7 +4,8 @@ One page to follow the team. Agents update it after every step, and remove what 
 **The owner's live board is https://uaytre1.github.io/oud/dash/** (he reads it on his phone). Update it with `python3 tools/dash_update.py` (see its header), push, and send an ntfy note with the button "Open the live board".
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
-## 2026-12-11 (Claude): live 2026-12-11.15
+## 2026-12-11 (Claude): live 2026-12-11.16
+- .16: In time: the gold line flashes on every beat; a nearly-right note is amber with an arrow, not red.
 - .15: the mic no longer closes and reopens between Slowly and In time (a gap on iPad).
 - Tuner: green only within 3 cents once the note settles ("Almost · tighten a hair" before that); lesson advice shorter
   and bigger; an out-of-tune open string after a take offers "Tune string N"; upload: fewer extra notes, no fake tremolo.

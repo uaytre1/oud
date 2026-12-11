@@ -4,7 +4,7 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex. Keep under 40 lines; full history lives in `docs/memory/logs/latest.md`.
 
-## Build 2026-12-11.15 (Claude, live: mic stays open from Slowly into In time; .14 tuner judged on the settled note + clearer lesson advice + upload fixes)
+## Build 2026-12-11.16 (Claude, live: In time beat pulse + amber near miss; .15 mic stays open from Slowly into In time; .14 tuner judged on the settled note + clearer lesson advice + upload fixes)
 - **.14:** tuner green within 3 cents on the settled reading, amber "almost" to 10, zoomed needle; lesson advice in 6
   words, 22 px, no note jump; a flat open string after a Slowly take -> "Tune string N ›"; upload: low octave-slip twins
   and ringing open strings in fast runs dropped, a tremolo no longer reaches into a run (exam: right equal, added down).

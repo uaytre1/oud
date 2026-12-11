@@ -7,6 +7,19 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-11 [claude] Build 2026-12-11.16: In time shows the beat and a near miss in amber (BEAT_PULSE)
+- From a design review (Fable, read only) of the live lesson: a beginner cannot hold the tempo in silence; the lane had
+  only right / wrong. BEAT_PULSE (js/app.js practice section, startAlong / alongNote; lane.mark takes two classes;
+  style.css): the gold hit line flashes on every beat (visual only: a click through the line made picks heard late,
+  2026-12-11.12), and a near miss (1.0-1.6 half steps; under 1.0 the scale rule already counts it right) is an amber
+  chip with ↑/↓ instead of red. Scoring unchanged.
+- Tried and dropped: a 2-click count-in on loop restarts. practice_loop_test holds the 2026-11-29 choice (loops keep
+  only the first count-in, the owner: "it keeps changing too fast"); the pulsing line shows the beat between loops.
+- **Tested:** a page test driving the In-time judge (near miss -> amber ↑ chip, right -> green, far -> red in a fresh
+  take; the line on about 16% of frames) PASS, screenshot looked at; practice_loop, note_fix, today_progress,
+  close_test, offline_update PASS. Not on his phone.
+- Next: Songs: Continue straight to the lesson (Fable's item 5); a stuck note plays Hear it by itself.
+
 ## 2026-12-11 [claude] Build 2026-12-11.15: the mic stays open from Slowly into In time (MIC_CARRY)
 - tools/lab/practice_loop_test.cjs had timed out on every build since LOOP_GUIDE (.3): it waited 1 s for Slowly to
   restart after a clean take, but a clean take now moves on to In time after a 2 s countdown. Updated the wait (In time
