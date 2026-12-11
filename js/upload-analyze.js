@@ -264,7 +264,7 @@ const MISS_ON = true, MISS_NEAR = 0.10, MISS_GAP_LO = 0.150, MISS_GAP_HI = 0.200
 // more than QUIET_DB dB under the recording's loudest written note (80-4000 Hz, 40 ms after the pick): room noise in a
 // quiet recording, not a stroke. (Count: the tremolo file's 19 notes in room noise at -60 dBFS lie 28-31 dB under its
 // plucks, C3 under 4.70 for 16; on Player 1 and 2 no chart note meets either.) QUIET_ON = false: as before.
-const QUIET_ON = true, QUIET_DB = 20;
+const QUIET_ON = true, QUIET_DB = 20, QUIET_LOCAL = true, QUIET_WIN = 8;
 // TREM_SPAN (2026-12-02, the owner: "tremolos, you need to be able to identify them and play them smoothly"; second
 // builder): a tremolo is one note struck again and again at a steady rate, so the 80-1500 Hz loudness BEATS. In 0.5 s
 // windows every 50 ms, the strongest beat 6-25 per second must stand TREM_STRENGTH times over the mean of 4-40 per
@@ -1527,7 +1527,7 @@ function crepeWindow(M, y16, cache, o, nxt, a = 0.025, b = 0.15, minc = 0.3) {
 // progress(fraction, words). The maqam step reads pitch at 44.1 kHz with fmin 65, as import_pilot.py does on a phone
 // recording (measured 2026-11-29: at 22.05 kHz / fmin 60 one of the three test recordings tied with a quarter-tone
 // neighbour and lost).
-export const OPEN_TONIC = true;   // a tie of same-note maqams goes to the one the piece opens on (readTuning)
+export const OPEN_TONIC = true, END_TONIC = true;   // a tie of same-note maqams goes to the one the piece opens on (readTuning)
 let VOTE_SIEVE = true; export const setVoteSieve = (v) => { VOTE_SIEVE = v; };
 // The usual tonics of each maqam (pitch class of the tonic), from the app's own maqam exercises and songs. Sikah: its
 // tonic, مي half-flat, sits between 3 and 4.
@@ -1565,7 +1565,14 @@ export function readTuning(ts, track, pm, appKeys = null) {
   let open1 = null;
   { const wq = windowPitch(track, ts.slice(0, 6)); for (let i = 0; i < wq.m.length; i++) if (!isNaN(wq.m[i]) && wq.c[i] >= 0.5) { open1 = wq.m[i]; break; } }
   const opens = (f) => open1 != null && ((((Math.round(open1 - f.off) - f.tonic) % 12) + 12) % 12) === 0;
-  const byOpen = (a, b) => (OPEN_TONIC ? (opens(b) ? 1 : 0) - (opens(a) ? 1 : 0) : 0) || byName(a, b);
+  // END_TONIC (2026-12-11, a review of main, roadmap #16: ties used only the opening note): the last confident note
+  // votes too (Arabic pieces end on the tonic). The opening note still wins; the ending decides when the opening says
+  // nothing (it is no tie member's tonic) or two members are level. Only the maqam's name changes, never a note.
+  let end1 = null;
+  if (END_TONIC) { const wq = windowPitch(track, ts.slice(-6)); for (let i = wq.m.length - 1; i >= 0; i--) if (!isNaN(wq.m[i]) && wq.c[i] >= 0.5) { end1 = wq.m[i]; break; } }
+  const ends = (f) => end1 != null && ((((Math.round(end1 - f.off) - f.tonic) % 12) + 12) % 12) === 0;
+  const tieScore = (f) => (OPEN_TONIC && opens(f) ? 2 : 0) + (END_TONIC && ends(f) ? 1 : 0);
+  const byOpen = (a, b) => tieScore(b) - tieScore(a) || byName(a, b);
   let pick = ties.filter((f) => usual(f.fam, f.tonic)).sort(byOpen).map((f) => ({ ...f, shift: 0 }))[0] || null;
   // 4. else only readings that say "the oud is tuned DOWN": tonic T + k for k = 1, 2, 3 (offset d0 - k) inside
   // [-3.6, 0], the smallest k that lands on a usual tonic. k = 1 is the old half-step case and needs nothing more (a
@@ -1995,8 +2002,11 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
       return 10 * Math.log10(e / L + 1e-20);
     };
     const lv = at.map(bandLv), top = Math.max(...lv);
+    // QUIET_LOCAL (2026-12-11, a review of main, roadmap #14): "quiet" against the loudest written note within
+    // QUIET_WIN s, not the whole recording's (a loud passage made a soft passage minutes away read as room noise)
+    const topNear = (i) => { if (!QUIET_LOCAL) return top; let m = -Infinity; for (let j = 0; j < lv.length; j++) if (Math.abs(at[j] - at[i]) <= QUIET_WIN && lv[j] > m) m = lv[j]; return m; };
     for (let i = notes.length - 1; i >= 0 && notes.length > 1; i--) {
-      if (lv[i] >= top - QUIET_DB) continue;
+      if (lv[i] >= topNear(i) - QUIET_DB) continue;
       if (c3At(yq, at[i]) >= FC3_BAR) continue;
       notes.splice(i, 1); at.splice(i, 1); W.splice(i, 1); levels.splice(i, 1); lv.splice(i, 1); quiet++;
     }

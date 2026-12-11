@@ -7,6 +7,26 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-11 [claude] Build 2026-12-11.62: four review bugs, roadmap #3 / #14 / #16, softer playback levels
+- Bugs from a code review (all checked in the code first):
+  1 js/tuner.js: after "Hear string N" no false "No sound from the mic" (the mute's blank frames no longer count as a
+    silent mic; muteUntil reset on Stop). 2 js/app.js: the hands-free "Now slowly" countdown is kept on
+    lessonListen.hfTimer and cleared by stopEverything(). 3 sw.js: code files fetched 6 at a time; a broken media-revs
+    entry only means fetching the media again. 4 js/app.js: the duplicate awake branch removed.
+- Roadmap #3 SIGN_TIGHT (js/note-signs.js, new; style.css): no app font has ♭ ♯ ♮, so the phone drew them from a fallback
+  font a whole em wide (80 px at 80 px); inside text drawn in the Arabic fonts each sign is wrapped and pulled in
+  (-0.18 em). The text is unchanged (سي♭).
+- Roadmap #14 QUIET_LOCAL (js/upload-analyze.js): "quiet" against the loudest written note within 8 s, not the whole
+  recording's. Roadmap #16 END_TONIC: the last confident note breaks a maqam tie when the opening note does not (the
+  opening still wins). Dev exam (895326c454): made 96.5 =, added 2 =, STRICT 96.4 =, real 92.1 =, takes 65.5 =; maqam
+  name changed on 2 takes only (no maqam truth there; 124258 now Nahawand on re like the rest of that session).
+- LEVEL_SOFT (js/library.js buildPass): a made song's per-note levels are taken from the pass median and soft-compressed
+  into +-4 dB (4 tanh(d/4)); levels -5.9 / 0 / -12 / +8 / +1 now play -4.0 / -0.4 / -4.4 / +3.4 / +0.6 dB (were up
+  to 20 dB apart). Not heard by the owner yet.
+- The owner asked for very short exams only from now on (this full dev run was already half done).
+- **Tested:** Hear before plucking: no warning during the tone; handsfree.cjs, sw_split.cjs, practice_loop PASS; signs
+  measured and seen in Slowly (سي♭, مي½♭); accidental and Any note page tests PASS. Not on his phone.
+
 ## 2026-12-11 [claude] Build 2026-12-11.61: upload reading faster, install smaller (review items 3 and 4; accuracy first)
 - The owner: "accuracy first ... I need to be accurate better than faster": kept only because the exam is at least as
   accurate on every measure.

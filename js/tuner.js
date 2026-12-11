@@ -654,7 +654,7 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
       const fr = analyzeFrame(buf, ac.sampleRate);
       if (t < muteUntil) { fr.cands = []; fr.db = -120; }   /* TUNE_HEAR: its own tone is not a reading */
       if (anyNote) { nt.push(fr, t); nt.tick(t); tr.lastT = t; } else tr.push(fr, t);   /* ANY_NOTE */
-      if (fr.db < -110) silentSince ??= t; else { silentSince = null; heardAny = true; }
+      if (t >= muteUntil) { if (fr.db < -110) silentSince ??= t; else { silentSince = null; heardAny = true; } }   /* (review) its own tone's mute is not a silent mic */
       if (!anyNote) { tr.tick(t); octStep(t, fr); }
       const deg = draw();
       const v = tr.view;
@@ -699,7 +699,7 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
     nodes.forEach((n) => { try { n.disconnect(); } catch (_) {} }); nodes = [];
     if (stream) stream.getTracks().forEach((t) => t.stop());
     stream = null; an = null;
-    tr.reset(); nt.reset(); oct = null; lastStr = lastNote = null; draw(true);
+    tr.reset(); nt.reset(); oct = null; lastStr = lastNote = null; muteUntil = -1; draw(true);
   }
 
   function render() { tr.setStrings(strings()); if (anyNote && songNotes) nt.setNotes(songNotes().notes); draw(true); }

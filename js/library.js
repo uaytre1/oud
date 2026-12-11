@@ -130,6 +130,7 @@ function showTremolo(sp, k, list) {
     g.mine.forEach((n) => { n.tremSpan = k + 1; n.tremSeg = seg; if (allGrace) n.grace = false; });
   });
 }
+export const LEVEL_SOFT = true, LEVEL_SPAN = 4;
 export function buildPass(p0, mainOnly = false) {
   const cache = mainOnly ? builtMain : built;
   if (cache.has(p0)) return cache.get(p0);
@@ -142,6 +143,12 @@ export function buildPass(p0, mainOnly = false) {
   const keepTrem = mainOnly && TREM_GROUP && TREM_SHOW && p0.tremolo && p0.tremolo.some((sp) => sp.way) ? new Set(buildPass(p0).notes.filter((n) => n.tremSeg && n.tremSeg.allGrace).map((n) => n.i)) : null;
   const lv = p0.levels, keepNote = (n, i) => !mainOnly || n[3] !== 'g' || (keepTrem && keepTrem.has(i));
   const p = mainOnly ? { ...p0, notes: p0.notes.filter(keepNote), levels: lv && lv.filter((_, i) => keepNote(p0.notes[i], i)) } : p0;
+  // LEVEL_SOFT (2026-12-11, a review of the playback: a phone mic's per-note levels jump -12..+8 dB, so playback whispered
+  // one note and blasted the next): each level is taken from the pass's median and soft-compressed into +-LEVEL_SPAN dB
+  // (4 * tanh(d / 4): small steps stay as measured, big ones are tamed smoothly, never clipped flat)
+  let lvMed = 0;
+  if (LEVEL_SOFT && p.levels) { const v = p.levels.filter((x) => x != null).sort((a, b) => a - b); lvMed = v.length ? v[v.length >> 1] : 0; }
+  const levelDb = (x) => (LEVEL_SOFT ? LEVEL_SPAN * Math.tanh((x - lvMed) / LEVEL_SPAN) : Math.max(-12, Math.min(8, x)));
   const list = p.notes.map(([t, key, line, flag], i) => {
     const next = i + 1 < p.notes.length ? p.notes[i + 1][0] : p.end;
     if (!NOTES[key]) throw new Error(`Unknown note key "${key}"`);
@@ -150,7 +157,7 @@ export function buildPass(p0, mainOnly = false) {
     return { i, t, dur, key, line, grace: flag === 'g', rep: flag === 'r', quick: flag !== 'g' && dur < 0.16, ...NOTES[key],
       // held within -12..+8 dB here too (as js/upload-analyze.js writes them since .15): a song saved while .14 was live
       // can hold unbounded levels, and the player must stay safe whatever a saved song holds
-      ...(p.levels && p.levels[i] != null ? { gain: +(0.9 * 10 ** (Math.max(-12, Math.min(8, p.levels[i])) / 20)).toFixed(4) } : {}) };
+      ...(p.levels && p.levels[i] != null ? { gain: +(0.9 * 10 ** (levelDb(p.levels[i]) / 20)).toFixed(4) } : {}) };
   });
   // the song as loud as with one strength (lead, 2026-12-01): with levels, every gain is scaled so that their power mean is
   // the one strength (0.9) every note had before; the steps between notes stay as measured

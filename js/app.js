@@ -13,6 +13,7 @@ import { createPath, STAGES } from './path.js';
 import { createOudRecorder } from './record-oud.js';
 import { HOWTO, HOWTO_FOR } from './howto.js';
 import { startIcons } from './icons.js';
+import { tightSigns } from './note-signs.js';
 import { createCoach } from './coach.js';
 import { joinedAfter, notesForSection, planLesson, practiceSpeeds } from './lesson-plan.js';
 import { registerOffline, activateUpdate } from './offline.js';
@@ -34,6 +35,7 @@ const store = {
   set(k, v) { try { localStorage.setItem('oudcoach.' + k, JSON.stringify(v)); } catch (_) {} },
 };
 const debug = (window.__coach = { notes: [], results: [] });
+tightSigns();   // SIGN_TIGHT: ♭ ♯ ♮ beside Arabic note names without the fallback font's wide gap
 setRefHz(store.get('refHz', 440));   // REF_PITCH (js/audio.js): his oud's A, before anything listens or plays
 let setTunerRefNow = () => {};
 function setRef(hz) { store.set('refHz', +hz); setRefHz(+hz); setTunerRefNow(refHz()); const r = document.querySelector('#setRef'); if (r) r.value = String(refHz()); }
@@ -178,7 +180,7 @@ function go(hash, replace = false) {
 let guideTimer = 0, autoGuided = false;
 let tunerAutoLock = null;
 let curScreen = null; const AWAKE_SCREENS = ['lesson', 'tunerView', 'paceView', 'recordOudView', 'echoView', 'taqsimView', 'tremoloView', 'writeView', 'toneView'];   // screens that keep the screen on   // TUNE_FROM_LESSON: the string a lesson locked the tuner on; unlocked when he leaves the tuner
-function stopEverything() { if (tunerAutoLock && tunerImpl && location.hash !== '#/tuner') { tunerImpl.tracker.lock(null); tunerAutoLock = null; } clearTimeout(guideTimer); repeat.cancel(); player.stop(); real.stop(); practice.stop(true); tuner.stop(); if (typeof pace !== 'undefined') pace.stop(); if (typeof oudRec !== 'undefined') oudRec.stop(); if (typeof coach !== 'undefined') coach.stop(); }
+function stopEverything() { if (typeof lessonListen !== 'undefined') clearInterval(lessonListen.hfTimer); if (tunerAutoLock && tunerImpl && location.hash !== '#/tuner') { tunerImpl.tracker.lock(null); tunerAutoLock = null; } clearTimeout(guideTimer); repeat.cancel(); player.stop(); real.stop(); practice.stop(true); tuner.stop(); if (typeof pace !== 'undefined') pace.stop(); if (typeof oudRec !== 'undefined') oudRec.stop(); if (typeof coach !== 'undefined') coach.stop(); }
 function route() {
   stopEverything(); focus = null;
   stopExploreSample();
@@ -201,7 +203,7 @@ function route() {
   // a lesson or another screen opened it (Tune string N, Check X in the tuner), so he can return there
   if (name === 'tunerView') { const bk = $('#tunerView [data-back]'); if (bk) bk.style.visibility = !curScreen || ['home', 'songsView', 'practiceView', 'tunerView', 'welcomeView'].includes(curScreen) ? 'hidden' : ''; }
   curScreen = name;
-  if ((() => { try { return upload.busy(); } catch (_) { return false; } })()) awake.on(); else if (AWAKE_SCREENS.includes(name)) awake.on(); else if (['lesson', 'tunerView', 'paceView', 'recordOudView', 'echoView', 'taqsimView', 'tremoloView', 'writeView', 'toneView'].includes(name)) awake.on(); else awake.off();   // screen stays on while playing
+  if ((() => { try { return upload.busy(); } catch (_) { return false; } })()) awake.on(); else if (AWAKE_SCREENS.includes(name)) awake.on(); else awake.off();   // screen stays on while playing
   window.scrollTo(0, 0);
   // his plucks ready before the first Listen; never while Slowly / In time start (decoding them made Slowly miss notes)
   if (PLUCKS_ON && (name === 'songView' || (name === 'lesson' && step === 'listen'))) loadPlucks();
@@ -1811,7 +1813,8 @@ async function lessonListen() {
       if (guideResult(true)) return;
       if (HANDS_FREE && lessonListen.handsFree === `${song.id}|${version.id}|${pass.id}|${location.hash}` && stillHere()) {   // HANDS_FREE: heard once, then Slowly by itself
         lessonListen.handsFree = null; let k = 2;
-        const t = setInterval(() => { if (!stillHere()) { clearInterval(t); return; } if (--k <= 0) { clearInterval(t); setStep('slow'); practice.start('wait'); } else say(`Now slowly · ${k}`); }, 1000);
+        clearInterval(lessonListen.hfTimer);   // (review) kept on lessonListen so stopEverything() cancels it
+        const t = lessonListen.hfTimer = setInterval(() => { if (!stillHere()) { clearInterval(t); return; } if (--k <= 0) { clearInterval(t); setStep('slow'); practice.start('wait'); } else say(`Now slowly · ${k}`); }, 1000);
         say('Now slowly · 2'); setActions([{ label: '■ Stop', primary: true, cls: 'stop', fn: () => { clearInterval(t); say(''); idle(); }, id: 'mainBtn' }]);
         return;
       }
@@ -3247,7 +3250,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-11.61';
+const BUILD = '2026-12-11.62';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

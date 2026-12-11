@@ -1,7 +1,7 @@
 // SW_SPLIT (2026-12-11, a review: every build re-downloaded ~15 MB): code in a cache per build, media and fonts in ONE
 // stable cache. Each media file carries a content rev (tools/sw_media_revs.py writes them; tools/check_docs.py fails
 // when one is stale); a new build fetches only media that is missing or whose rev changed, one file at a time with retry.
-const CACHE = 'oud-coach-2026-12-11.61';
+const CACHE = 'oud-coach-2026-12-11.62';
 const MEDIA_CACHE = 'oud-media';
 const ASSETS = [
   "./",
@@ -29,6 +29,7 @@ const ASSETS = [
   "js/notes.js",
   "js/note-cues.js",
   "js/note-edit.js",
+  "js/note-signs.js",
   "js/learn-mode.js",
   "js/today-progress.js",
   "js/offline.js",
@@ -92,9 +93,10 @@ async function addWithRetry(cache, url, tries = 3) {
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const code = await caches.open(CACHE);
-    for (const url of ASSETS) await addWithRetry(code, url);
+    for (let i = 0; i < ASSETS.length; i += 6) await Promise.all(ASSETS.slice(i, i + 6).map((url) => addWithRetry(code, url)));   // (review) 6 at a time
     const media = await caches.open(MEDIA_CACHE);
-    const old = await media.match(REVS_KEY), revs = old ? await old.json() : {};
+    const old = await media.match(REVS_KEY); let revs = {};
+    try { revs = old ? await old.json() : {}; } catch (_) { revs = {}; }   // (review) a broken revs entry only means: fetch the media again
     for (const [url, rev] of Object.entries(MEDIA)) {
       if (revs[url] === rev && await media.match(scope0() + url)) continue;   // unchanged and already here
       await addWithRetry(media, scope0() + url); revs[url] = rev;
