@@ -2021,6 +2021,10 @@ const SHORT_FIX = true;
 // miss is an amber chip with ↑/↓ instead of red. Scoring is unchanged. (A 2-click count-in on loop restarts was tried
 // and dropped: loops keep only the first count-in, the owner's 2026-11-29 "it keeps changing too fast".)
 const BEAT_PULSE = true;
+// ALONG_FAIR (2026-12-11, a second design review: "red for a sound he did not make is the unfairness he complains about"):
+// In time's live lane gets Slowly's protections: a red mark waits BAD_WAIT and is dropped when the right pick follows,
+// and the note he just played right (ringing, or picked again within 0.5 s) marks nothing. Scoring is unchanged.
+const ALONG_FAIR = true;
 // MIC_CARRY (2026-12-11, found by tools/lab/practice_loop_test.cjs, which had timed out since LOOP_GUIDE): after a good
 // Slowly take the 2 s "Now in time" countdown closed the mic at once and In time opened a new one (a second
 // getUserMedia: on iPad a gap, a new audio route, maybe a prompt). The mic now stays open through the countdown and
@@ -2497,7 +2501,17 @@ const practice = {
       if (!nearest || dt < nearest.dt) nearest = { g, dt };
       if (g.state !== 'ok' && dt <= win && pitchOk(p.midi, g) && (!best || dt < best.dt)) best = { g, dt };
     }
-    if (best) { lane.mark(best.g, 'ok'); pop('good', 'lane'); }
+    if (best) { clearTimeout(best.g.badT); best.g.okAt = nowRef; lane.mark(best.g, 'ok'); pop('good', 'lane'); }
+    else if (ALONG_FAIR && this.groups.some((g) => g.state === 'ok' && g.okAt != null && nowRef - g.okAt < 0.5 * this.alongSpeed && pitchOk(p.midi, g))) return;   // the note he just played, still ringing or picked again
+    else if (ALONG_FAIR && nearest && !nearest.g.grace && nearest.g.state !== 'ok') {
+      // ALONG_FAIR: the red waits BAD_WAIT (0.3 s) and is dropped if the right pick comes (a ghost just before his pick)
+      const g = nearest.g, d = g.midi != null ? p.midi - g.midi : null, gen = this.gen; clearTimeout(g.badT);
+      g.badT = setTimeout(() => {
+        if (gen !== this.gen || !this.active || g.state === 'ok') return;
+        if (BEAT_PULSE && d != null && Math.abs(d) < 1.6 && !pitchOk(p.midi, g)) lane.mark(g, `close ${d < 0 ? 'up' : 'down'}`);
+        else { lane.mark(g, 'bad'); pop('bad', 'lane'); }
+      }, BAD_WAIT * 1000);
+    }
     else if (nearest && !nearest.g.grace && nearest.g.state !== 'ok') {
       // BEAT_PULSE: a near miss (under 1.6 half steps, as in Slowly's CLOSE_GENTLE) is an amber chip with its arrow
       const d = nearest.g.midi != null ? p.midi - nearest.g.midi : null;
@@ -3100,7 +3114,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-11.22';
+const BUILD = '2026-12-11.23';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

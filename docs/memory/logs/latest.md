@@ -7,6 +7,17 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-11 [claude] Build 2026-12-11.23: In time no longer flashes red for a sound just before his pick (ALONG_FAIR)
+- From the second design review: In time's live lane marked the nearest chip red at once for any stray sound; Slowly
+  waits (PRE_PICK_WAIT). ALONG_FAIR (js/app.js practice section, alongNote): a red (or amber) mark waits BAD_WAIT 0.3 s
+  and is dropped if the right pick comes; a pick of the note he just played right, within 0.5 s, marks nothing.
+  Scoring (analyzeTake) is unchanged: this is what he sees while playing.
+- **Tested:** page tests driving alongNote: a ghost 80 ms before the right pick is never red (MutationObserver) PASS,
+  and FAILS on the original app (it flashed red); far miss red after 0.3 s, near miss amber, late right note not amber,
+  line normal after Stop PASS. The "same note again" case passes on both builds at this tempo (it only matters when
+  two chips are under 0.5 s apart; not proven). note_fix, today_progress, practice_loop, offline_update PASS; a full
+  fake-mic scale take moves on to In time. Not on his phone.
+
 ## 2026-12-11 [claude] Build 2026-12-11.22: Slowly fixes from a second design review; Bayati on صول on the path
 - A second read-only design review (Fable) of the live lesson after .21; its bugs, each checked in the code and fixed
   (js/app.js practice and result sections):
