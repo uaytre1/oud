@@ -17,3 +17,4 @@ __pycache__/
 .beads/*.pid
 .beads/*.sock
 .beads/*.log
+_site/

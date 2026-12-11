@@ -2503,6 +2503,23 @@ another agent's entry; add a correction line. Keep entries short; older entries 
   10 of 28: for their PASS lines. Tests: lesson, upload browser, offline update.
 - Next: EAR_POOL on with its PASS line; EAR_REMOVE with its own.
 
+## 2026-12-11 [claude] Build .79: the code worker and the lesson worker's last pass merged (all four workers stopped)
+- work/code (fix-code.md): release gate in CI (tools/ci/check_release.mjs: every module parses, every file index.html
+  reaches is in sw.js; tools/ci/smoke.cjs; deploy `needs: check` and publishes only the app's files via build_site.mjs),
+  an error screen instead of a dead page, KEEP_DATA (storage.persist, saveTake: a failed save said, 200 takes + each line's
+  best), SW installs only the build version.json names and keeps media by rev, the Ear rates in a Worker (60 s clip: worst
+  freeze 4.5 s -> 0.19 s, the same song), 41 unit tests in CI, Listen builds voices 3 s ahead, old switches removed.
+  HELD (reverted here, e18bb3b f6be188): the one shared mic (4af4abf, deeb68c), until a check on his iPhone.
+- work/lesson last pass (1ec0cd7): a rescue card ("I can't hear دو here": Practise it alone / Move on) the second time a
+  line drops from In time at 40%, iPad bar at the bottom, welcome choices move on (5 taps to the first lesson), takes saved
+  through saveTake (one cap), style-lesson.css on tokens. Naming a quiet wrong note in Slowly measured and left OFF: no rule
+  gave zero false marks on his 36 Slowly takes (WEAK_WRONG_ON = false).
+- Merge fix 2d691b4: both branches declared keepData in app.js (did not parse): caught by the new release check.
+- Tested (short checks; the owner: no long tests, so the full battery was stopped part way): release check OK, 41 unit
+  tests, lint_css 0, smoke 16 screens + 4 offline OK, code-boot-error / keep-data / sw-safe / listen-lookahead PASS,
+  upload-errors 6/6, design-measure ALL PASS, design-song-upload ALL PASS, lesson bugs/dayone/loop/short/takes/result ALL
+  PASS, train_auto, loop_lead, moment_decide, song_list PASS; offline update PASS. The first CI run on GitHub is unproven.
+
 ## 2026-12-11 [claude] Build .78: design second pass + the upload worker merged (design about 8.8, upload about 7.8)
 - work/design pass 2 (5aa2a40, d256cf0, 5ceb3dc, a92c308): tuner labels outside the ticks (js/tuner.js label radius only),
   28 radii -> 4 tokens, ~83 colour literals -> 32 tokens, lint extended (radius, colour literals), compact upload song
