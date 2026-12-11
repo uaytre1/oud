@@ -644,7 +644,7 @@ function onsetSnap(y, F) {   // TREM_ONSET: the passage's strokes onto the recor
   }
   return { ...F, T: TT, onset: true };
 }
-const TREM_SHORT = true, SHORT_GAP = 0.11, SHORT_MIN = 6, SHORT_PURE = 0.8, SHORT_LEN = 0.3;
+const TREM_SHORT = true, SHORT_GAP = 0.11, SHORT_MIN = 6, SHORT_PURE = 0.8, SHORT_LEN = 0.3, SHORT_MELODY = true;
 function shortSpans(y, S, at, notes, appKeys, off, busy, Atk = []) {   // the short tremolos (TREM_SHORT): [{ T, K, chains, reach }] in TREM_FLOW's form
   const out = [], pcOf = (k) => (k == null ? -1 : (((Math.round(appKeys[k].midi * 2) / 2) % 12) + 12) % 12);
   for (let i = 0; i < S.length;) {
@@ -1652,6 +1652,14 @@ export const TWIN_DROP = true, TWIN_BASS = -15, RING_BLEED = true, BLEED_GAP = 0
 export const ECHO_DROP = false, ECHO_GAP = 0.13, ECHO_RISE = 2.5;
 export function lastPass(r, appKeys, { twin = TWIN_DROP, bleed = RING_BLEED, echo = ECHO_DROP } = {}) {
   const N = r.notes, W = r.witnesses || [], L = r.levels || [], mid = (k) => (k && appKeys[k] ? appKeys[k].midi : null);
+  // SHORT_MELODY (2026-12-11, a review of the playback: motashabiha 6.03-6.54, a do -> reH -> do wave played as 7 strokes at
+  // 11/s, "a buzz"): a SHORT tremolo span (TREM_SHORT) with a main note (not 'g') of another pitch class written inside
+  // it is a melody, not a tremolo: the span is dropped (its notes play as written). Read on the final names (earlier,
+  // during TREM_SHORT, the wave's reH was not yet named).
+  if (SHORT_MELODY && Array.isArray(r.tremolo)) {
+    const pc = (k) => { const m = mid(k); return m == null ? null : (((Math.round(m * 2) / 2) % 12) + 12) % 12; };
+    r.tremolo = r.tremolo.filter((sp) => !(sp.short && N.some((n) => (n.length < 4 || n[3] !== 'g') && pc(n[1]) != null && pc(n[1]) !== pc(sp.key) && n[0] >= sp.t0 - 0.02 && n[0] <= sp.t1 + 0.02)));
+  }
   const isG = (n) => n.length > 3 && n[3] === 'g', drop = new Set(), out = { twinDropped: [], bleedDropped: [] };
   if (twin && r.bassBalance != null && r.bassBalance < TWIN_BASS) {
     N.forEach((n, i) => {

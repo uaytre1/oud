@@ -7,6 +7,18 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-11 [claude] Build 2026-12-11.63: a melody wave is no longer played as a short tremolo (SHORT_MELODY)
+- A review of the playback (motashabiha_clean_for_app.mp3, no real tremolo): 5 tremolo spans on .60. js/upload-analyze.js
+  lastPass: a SHORT span (TREM_SHORT) with a main note of another pitch class written inside it is dropped (notes as
+  written). Read on the final names (during TREM_SHORT the wave's reH was not yet named, so a guard there did nothing).
+- Short checks only (the owner: "very short exams"): motashabiha 5 -> 4 spans (the do -> reH -> do wave at 6.03 no
+  longer a 7-stroke 11/s buzz); tremolo exam dev 21/34 strict, 25/34 octave-free (= before). Notes never change, so the
+  note exam cannot move.
+- Not changed, with reasons: the re span at 15.81 (11 strokes at 10.6/s over 4-5 written re a second): its strokes come in
+  pairs 50-60 ms apart, and a real 17/s tremolo has gaps that short too; no safe guard found yet. Up-strokes: the bank
+  already has separate up and down plucks (plucks.js picks by stroke). Room and the 140 ms same-string fade: the owner's
+  own choices of 2026-11-30 ("ring 2": no room, which added static he heard).
+
 ## 2026-12-11 [claude] Build 2026-12-11.62: four review bugs, roadmap #3 / #14 / #16, softer playback levels
 - Bugs from a code review (all checked in the code first):
   1 js/tuner.js: after "Hear string N" no false "No sound from the mic" (the mute's blank frames no longer count as a
