@@ -1766,6 +1766,12 @@ async function lessonListen() {
       if (!played) { idle(); return; }
       prog.set(lineNo, { heard: 1 }); $$('#steps button')[0].classList.add('ok');
       if (guideResult(true)) return;
+      if (HANDS_FREE && lessonListen.handsFree === location.hash && stillHere()) {   // HANDS_FREE: heard once, then Slowly by itself
+        lessonListen.handsFree = null; let k = 2;
+        const t = setInterval(() => { if (!stillHere()) { clearInterval(t); return; } if (--k <= 0) { clearInterval(t); setStep('slow'); practice.start('wait'); } else say(`Now slowly · ${k}`); }, 1000);
+        say('Now slowly · 2'); setActions([{ label: '■ Stop', primary: true, cls: 'stop', fn: () => { clearInterval(t); say(''); idle(); }, id: 'mainBtn' }]);
+        return;
+      }
       if (listenLoopOn() && stillHere()) listen();
       else idle();
     };
@@ -1778,7 +1784,9 @@ async function lessonListen() {
     playPhrase(sectionNotes(), listenSpeed, done, soundNotes());
   };
   idle();
-  if (lessonListen.auto === location.hash && currentGuideItem()) {
+  if (lessonListen.handsFree && lessonListen.handsFree !== location.hash) lessonListen.handsFree = null;   // he went elsewhere
+  if (HANDS_FREE && lessonListen.handsFree === location.hash && loopOn()) listen();   // HANDS_FREE: the next line plays by itself
+  else if (lessonListen.auto === location.hash && currentGuideItem()) {
     lessonListen.auto = null;
     listen();
   }
@@ -2025,7 +2033,11 @@ const BEAT_PULSE = true;
 // In time's live lane gets Slowly's protections: a red mark waits BAD_WAIT and is dropped when the right pick follows,
 // and the note he just played right (ringing, or picked again within 0.5 s) marks nothing. Scoring is unchanged.
 const ALONG_FAIR = true;
-const COUNT_SUB = true;   // COUNT_SUB: soft half-beat ticks in a slow count-in (startAlong)
+const COUNT_SUB = true;
+// HANDS_FREE (2026-12-11, a second design review: three taps a line with the risha in his hand): with Loop on, a clean
+// full-speed line moves to the next line (as before), which now plays once by itself and then starts Slowly after a
+// 2 s "Now slowly" (Stop cancels). A guided lesson keeps its own flow.
+const HANDS_FREE = true;   // COUNT_SUB: soft half-beat ticks in a slow count-in (startAlong)
 // MIC_CARRY (2026-12-11, found by tools/lab/practice_loop_test.cjs, which had timed out since LOOP_GUIDE): after a good
 // Slowly take the 2 s "Now in time" countdown closed the mic at once and In time opened a new one (a second
 // getUserMedia: on iPad a gap, a new audio route, maybe a prompt). The mic now stays open through the countdown and
@@ -2590,7 +2602,7 @@ const practice = {
     // not clean -> a step slower (never stuck at a speed that is too fast)
     if (loopOn()) {
       this.missRun = clean ? 0 : (this.missRun || 0) + 1;
-      if (clean && speed >= 1 && nl) { this.missRun = 0; repeat.start(toNext, 2, `Full speed ✓ · ${lineLabel(nl)}`, true); }
+      if (clean && speed >= 1 && nl) { this.missRun = 0; repeat.start(() => { if (HANDS_FREE) lessonListen.handsFree = `#/lesson/${nl}/listen`; toNext(); }, 2, `Full speed ✓ · ${lineLabel(nl)}`, true); }
       else if (this.missRun >= 2 && speed > TIME_SPEEDS[0]) { this.missRun = 0; toast(`A little slower: ${pct(slowerThan(speed))}${fixLine ? ' · ' + fixLine : ''}`, 5000); again(slowerThan(speed), true)(); }
       else { if (clean && speed < 1) toast(`Clean! Faster: ${pct(fasterThan(speed))}`); else if (fixLine) toast(fixLine, 5000); again(clean ? fasterThan(speed) : speed, true)(); }
     } else if (!clean) repeat.start(again(speed), 2);
@@ -3118,7 +3130,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-11.24';
+const BUILD = '2026-12-11.25';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

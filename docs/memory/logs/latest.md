@@ -7,6 +7,17 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-11 [claude] Build 2026-12-11.25: hands-free line change with Loop on (HANDS_FREE)
+- From the second design review: with Loop on, a clean full-speed line already moved to the next line (LOOP_GUIDE),
+  then stopped on its Listen: three taps a line with the risha in his hand. HANDS_FREE (js/app.js lesson section:
+  lessonListen, finishAlong): the next line plays once by itself, then "Now slowly · 2, 1" and Slowly starts (the mic
+  opens again after the playback, so it never hears the app's own sound). Stop cancels and leaves the usual Listen
+  buttons. Only from the loop's own move; a guided lesson keeps its flow; going elsewhere forgets it.
+- **Tested:** page test: a clean 100% take of line 1 -> #/lesson/2/listen plays -> "Now slowly 2, 1" -> #/lesson/2/slow
+  active, no taps, PASS; Stop during "Now slowly" stays on Listen, PASS. note_fix, today_progress, today_test, close,
+  practice_loop, home 7/7, path, learn_mode PASS. On iPhone a real recording's video may need a tap to play: then it
+  stops on Listen as before (not tested on his phone).
+
 ## 2026-12-11 [claude] Build 2026-12-11.24: a slow count-in ticks softly between beats (COUNT_SUB)
 - His In time takes at 40% started 0.3-1.4 s late: the count-in clicked every 1-2.25 s, too slow to feel. COUNT_SUB
   (js/app.js practice section, startAlong; js/audio.js click() takes a soft flag, sound section): when a beat is
