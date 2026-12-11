@@ -428,3 +428,9 @@ Don't reopen a line without new evidence; if you do, add a new dated line below 
 - 2026-12-11 [claude]: **A slow pluck with a hidden click counts when its level jumps 15 dB and its click rises 3 dB**
   (NOISY_ROOM, js/audio.js). Rejected: the level jump alone (a review's form): a fan's hum swelling made a note.
 
+
+## 2026-12-12: three tabs (Today, Songs, Practice) and Tune as a tool
+Chosen (lead, with the owner's "you choose"): a floating capsule bar with three tabs and a round Tune button beside it;
+the tuner opens as a tool from anywhere and the guided lesson runs full screen. Rejected: the four equal tabs of design D
+(2026-11-27). Evidence: menus critique F9 (Tune was both a tab and lesson step 1; 4-5 taps to tune mid-lesson) and the
+owner's note that the bottom buttons "feel like TikTok" (Support/State/review/2026-12-11-critique-2/menus.md, design.md).

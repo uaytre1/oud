@@ -2503,6 +2503,19 @@ another agent's entry; add a correction line. Keep entries short; older entries 
   10 of 28: for their PASS lines. Tests: lesson, upload browser, offline update.
 - Next: EAR_POOL on with its PASS line; EAR_REMOVE with its own.
 
+## 2026-12-12 [claude] Build .83: the design builder (look A and the floating bar)
+- Merged work2/design (58c0a53, f2c64e9, 57ad0ca; build-design.md): palette A (ebony #0f0c0a, walnut, spruce text >= 4.7:1,
+  brass only for the one action and the selected tab, pearl for "now", amber for out of tune), no brown glow, frames off via
+  --frame (framed boxes Today 16 -> 1, lesson 18 -> 1, song 20 -> 0), press / selected / disabled / focus states and motion
+  tokens, weights 500/600/650 only (lint), the ebony fingerboard, no inner scroll in the note sheet, the floating capsule bar
+  (Today, Songs, Practice) with a round Tune button and new one-stroke icons. Lead after the merge: Today's weights 700 ->
+  650, theme colour and boot-error screen in ebony.
+- Lead's decision (recorded): three tabs with Tune as a tool, replacing the four tabs of design D (2026-11-27); evidence:
+  menus.md F9 and the owner's "the buttons at the bottom feel like TikTok".
+- Tested (quick): release check, lint 0, smoke, design-system 15/16 (the Tune press check reads a hidden bar), home-flows
+  ALL PASS, menus-nav 12/15 (the 3 F9 checks expect the tuner first; a fresh day 1 starts with the hold guide, then the
+  guided tuner step shows ✕ and no tab bar: checked with ui/guided_tune.cjs), offline update.
+
 ## 2026-12-12 [claude] Build .82: the menus builder (navigation and one Settings)
 - Merged work2/menus (4ab375c; build-menus.md): F1 lesson Back no longer leaves a second song entry; F10 tab to tab replaces
   history and each tab keeps its scroll (a tap on the current tab goes to its top); F12 cold links Back to the parent;
