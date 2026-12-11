@@ -2503,6 +2503,18 @@ another agent's entry; add a correction line. Keep entries short; older entries 
   10 of 28: for their PASS lines. Tests: lesson, upload browser, offline update.
 - Next: EAR_POOL on with its PASS line; EAR_REMOVE with its own.
 
+## 2026-12-11 [claude] Build .75: bug and usability review fixes
+- Bugs critic (6/10): B1 the song player's loop restarted on other screens (a module-level svGap token, bumped by every stop
+  and by leaving the song screen); B4 Pause during the loop's wait started playback; B5 a moved Start did not move the loop;
+  B6 Again during Listen's loop wait played twice; B2 one Keep / Remove on the upload result emptied the compare panel (now
+  redrawn there from the saved song). All in `js/app.js` (song player, lesson Listen, placeComparison's decide).
+- Usability critic (5.5/10, blocker): hands-free In time looped forever when a note was never heard. TIME_EXIT: three missed
+  runs in a row at the slowest speed (or with nothing heard) go back to Slowly by themselves, with the countdown and Stop.
+- Tested (Playwright, range-capable server): the critic's d2_abloop.js (leaked loop stays paused 15 s; Pause in the gap
+  stops), keep_on_result.cjs PASS, time_exit.cjs PASS (silent mic at 40%: back to Slowly after 3 takes, 46 s); train_auto,
+  loop_lead, moment_decide, countdown_bar, song_list, join_chips PASS again; offline update PASS.
+- All six critiques: Support/State/review/2026-12-11-critique/ (private), each with a Path to 9/10.
+
 ## 2026-12-11 [claude] Build .74: design review quick wins (chip labels, flat sign, toast)
 - `style.css`: the lesson strip's string/finger labels 10.5 -> 13 px and risha arrows 10 -> 14 px (design critic's step 1);
   FLAT_SIGN, `.nsign` a small raised sign (0.62 em, UI font, apart from the letter) (step 3); the lesson toast smaller and

@@ -4,7 +4,8 @@ One page to follow the team. Agents update it after every step, and remove what 
 **The owner's live board is https://uaytre1.github.io/oud/dash/** (he reads it on his phone). Update it with `python3 tools/dash_update.py` (see its header), push, and send an ntfy note with the button "Open the live board".
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
-## 2026-12-11 (Claude): live 2026-12-11.74
+## 2026-12-11 (Claude): live 2026-12-11.75
+- .75: hands-free In time goes back to Slowly after 3 missed runs at the slowest speed (it looped forever); the song player loop no longer keeps playing on other screens; Keep/Remove on the upload result keeps the panel.
 - .74: lesson chip labels 13 px (were 10.5) and arrows 14 px; the flat sign small and raised; lesson messages over the header only.
 - .73: the "Now in time in 2… Stop" countdown sits in the button bar (any tap stops it); the count-in number shows above the chips; In time chips fit their note names; lesson messages at the top.
 - .72: a song or take name can no longer run as code on the page (found by the code review).

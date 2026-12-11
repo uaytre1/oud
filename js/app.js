@@ -220,7 +220,7 @@ function route() {
   // his plucks ready before the first Listen; never while Slowly / In time start (decoding them made Slowly miss notes)
   if (PLUCKS_ON && (name === 'songView' || (name === 'lesson' && step === 'listen'))) loadPlucks();
   if (name === 'tunerView') markDay('tune');
-  if (name !== 'songView') { const au = $('#svAudio'); if (au && !au.paused) au.pause(); $('#svPlayer')?.classList.remove('playing'); }   // SONG_V3
+  if (name !== 'songView') { svGap++; const au = $('#svAudio'); if (au && !au.paused) au.pause(); $('#svPlayer')?.classList.remove('playing'); }   // SONG_V3
   ({ welcomeView: renderWelcome, home: renderHome, songsView: renderSongs, practiceView: renderPractice, echoView: () => coach.echo.render(), taqsimView: () => coach.taqsim.render(), tremoloView: () => coach.tremolo.render(), writeView: () => coach.write.render(), toneView: () => coach.tone.render(), uploadView: () => upload.render(), quizView: () => quiz.render(), songView: renderSong, lesson: renderLesson, tunerView: () => tuner.render(), dailyView: renderDaily, paceView: () => pace.render(), pathView: () => path.render(), settingsView: renderSettings, recordOudView: () => oudRec.render() })[name]();
   renderOudLinks();
   if (name === 'lesson' && autoGuided && currentGuideItem()) {
@@ -1132,12 +1132,13 @@ function renderSong() {
 const comparisonPanel = $('#comparePanel');
 const comparison = createComparison(comparisonPanel, () => {
   stopExploreSample();
-  $('#svAudio').pause();
+  svGap++; $('#svAudio').pause();
   $('#svPlayer').classList.remove('playing');
   $('#svPlay').setAttribute('aria-label', 'Play the song');
   stopAll();
 });
 let comparisonContext = null;
+let svGap = 0;   // LOOP_GAP: bumped by anything that stops the song player, so a waiting loop restart never fires (bug review B1)
 function clearComparison() {
   if (!comparisonContext) return;
   comparisonContext = null;
@@ -1174,7 +1175,9 @@ async function placeComparison(host, selected, ver, part, chart, excerpt = null)
     named: selected.mine ? raw.notes.filter(n => n[3] === 'g' && NOTES[n[1]]).map(n => ({ t: n[0], label: NOTES[n[1]].ar || n[1] })) : [],
     decide: selected.mine ? async (t, keep) => {
       if (!(await decideMoment(selected, ver.id, raw.id, t, keep))) { toast('That note could not be changed.', 3000); return false; }
-      toast(keep ? 'Kept as a note.' : 'Removed.', 2000); clearComparison(); addSong(selected); if (selected === song) setPass(raw.id); renderSong(); return true;
+      toast(keep ? 'Kept as a note.' : 'Removed.', 2000); const h = comparisonContext?.host; clearComparison(); addSong(selected); if (selected === song) setPass(raw.id);
+      // B2 (bug review): on the upload's result the panel is drawn again there, from the saved song; on the song page renderSong does it
+      if (h && h.isConnected && h.closest('#uploadView')) { const np = buildPass(ver.passes.find((q) => q.id === raw.id)); placeComparison(h, selected, ver, np, np.notes, excerpt); } else renderSong(); return true;
     } : null });
 }
 // SONG_V3: the song's own player: the real recording of the part (built in, or the one he loaded), else Listen with the app's oud
@@ -1188,7 +1191,7 @@ async function songAudioSrc(v) {
   return (svUrl = URL.createObjectURL(r.blob));
 }
 async function renderSongPlayer() {
-  const box = $('#svPlayer'), au = $('#svAudio'); au.pause(); box.classList.remove('playing');
+  svGap++; const box = $('#svPlayer'), au = $('#svAudio'); au.pause(); box.classList.remove('playing');
   const tools = $('#svPlaybackTools');
   tools.hidden = !song.mine;
   if (tools.dataset.song !== song.id) { tools.open = false; tools.dataset.song = song.id; }
@@ -1206,12 +1209,12 @@ async function renderSongPlayer() {
   let seg = whole;
   const show = () => { $('#svPlayT').textContent = seg.t; $('#svPlayS').textContent = seg.s; $('#svPlayTime').textContent = src ? mmss(seg.len / seg.rate) : ''; $('#svPlayBar').style.width = '0%'; };
   show();
-  let gapTok = 0;   // LOOP_GAP: a Stop (or anything that stops) cancels the waiting restart
-  const stop = () => { gapTok++; au.pause(); box.classList.remove('playing'); $('#svPlay').setAttribute('aria-label', 'Play the song'); };
+  let gapWait = false;   // LOOP_GAP: true during the 1 s wait (Pause then stops it, bug review B4)
+  const stop = () => { svGap++; gapWait = false; au.pause(); box.classList.remove('playing'); $('#svPlay').setAttribute('aria-label', 'Play the song'); };
   au.ontimeupdate = () => { const t = au.currentTime - seg.from, w0 = au.currentTime - whole.from;
     // a loop shows where it is in the whole part (the Start / End marks sit there); a stretch shows its own progress and time left
     $('#svPlayBar').style.width = `${Math.max(0, Math.min(100, (100 * (seg.loop ? w0 / whole.len : t / seg.len))))}%`; $('#svPlayTime').textContent = seg.loop ? mmss(Math.max(0, w0)) : mmss(Math.max(0, (seg.len - t) / seg.rate));
-    if (t >= seg.len) { if (seg.loop) { if (LOOP_GAP) { if (!au.paused) { const s1 = seg, tok = ++gapTok; au.pause(); au.currentTime = seg.from; setTimeout(() => { if (tok === gapTok && seg === s1 && seg.loop && au.paused) au.play().catch(() => {}); }, LOOP_GAP_S * 1000); } } else au.currentTime = seg.from; } else { stop(); au.currentTime = seg.from; } } };   // LOOP_GAP   // AB_LOOP: a loop starts again
+    if (t >= seg.len) { if (seg.loop) { if (LOOP_GAP) { if (!au.paused) { const s1 = seg, tok = ++svGap; gapWait = true; au.pause(); au.currentTime = seg.from; setTimeout(() => { if (tok === svGap && gapWait && seg === s1 && seg.loop && au.paused && !$('#songView').hidden) { gapWait = false; au.play().catch(() => {}); } }, LOOP_GAP_S * 1000); } } else au.currentTime = seg.from; } else { stop(); au.currentTime = seg.from; } } };   // LOOP_GAP   // AB_LOOP: a loop starts again
   au.onended = stop;
   const play = async (from0) => {
     comparison.pause();
@@ -1222,7 +1225,7 @@ async function renderSongPlayer() {
   };
   $('#svPlay').onclick = async () => {
     if (!src) { realMode = false; useRealInListen = false; store.set('realMode', false); store.set('useReal', false); go('#/lesson/all/listen'); return; }
-    if (!au.paused) { stop(); return; }
+    if (!au.paused || gapWait) { stop(); return; }   // B4: Pause during the loop's wait stops it
     if (seg !== whole && !seg.loop) { seg = whole; show(); await play(seg.from); return; }   // the big button is the whole part again (a loop keeps looping)
     if (seg.loop) { await play(); return; }
     await play();
@@ -1240,7 +1243,7 @@ async function renderSongPlayer() {
   };
   const now = () => (au.currentTime >= whole.from && au.currentTime <= whole.from + whole.len ? au.currentTime : whole.from);
   const loopSeg = () => ({ from: A, len: B - A, rate, loop: true, t: 'Loop', s: `${mmss(A - whole.from)}–${mmss(B - whole.from)} · ${Math.round(rate * 100)}% · looping` });
-  $('#svMarkA').onclick = () => { A = now(); if (B != null && B <= A + 0.3) B = null; drawMarks(); };
+  $('#svMarkA').onclick = () => { A = now(); if (B != null && B <= A + 0.3) B = null; if (seg.loop) { if (B != null) { seg = loopSeg(); show(); } else { seg = whole; show(); } } drawMarks(); };   // B5: a moved Start moves the loop
   $('#svMarkB').onclick = async () => {
     const t = now(); if (A == null) A = whole.from;
     if (t <= A + 0.3) { toast('Set the end after the start.'); return; }
@@ -1587,7 +1590,7 @@ let timeSpeed = 0.6;
 // On by default for the 8 maqamat, with a switch on every lesson.
 // LOOP_GUIDE (2026-12-11, the owner: "trying again takes 3 seconds, which I think it's annoying. It should be a loop";
 // "it should speed up if you are in time, and then it should auto guide you"): Loop is on by default for every song
-const LOOP_LEAD = true, LOOP_LEAD_S = 1.0, JOIN_CHIPS = true, COUNTDOWN_BAR = true;
+const LOOP_LEAD = true, LOOP_LEAD_S = 1.0, JOIN_CHIPS = true, COUNTDOWN_BAR = true, TIME_EXIT = true;
 // LOOP_GAP (2026-12-11, the owner: "when it loops, the playback cursor doesn't give room for the player, it starts directly
 // at the note"): Listen's loop and the song player's Start / End loop wait 1 s before they play again
 const LOOP_GAP = true, LOOP_GAP_S = 1.0;
@@ -1832,6 +1835,7 @@ async function lessonListen() {
   const stillHere = () => gen === lessonListen.gen && !lessonListen.stopped && step === 'listen' && !$('#lesson').hidden;
   let playRequest = 0;
   const listen = async () => {
+    clearTimeout(lessonListen.gapT);   // B6: Again during the loop's wait plays once, not twice
     const request = ++playRequest;
     lessonListen.stopped = false;
     setActions([{ label: '■ Stop', primary: true, cls: 'stop', fn: () => { playRequest++; lessonListen.stopped = true; lessonListen.handsFree = null; player.stop(); real.stop(); lessonListen.partAt = `${song.id}|${version.id}|${pass.id}|${lineNo}`; idle(); }, id: 'mainBtn' }]);
@@ -1846,7 +1850,7 @@ async function lessonListen() {
         say('Now slowly · 2'); setActions([{ label: '■ Stop', primary: true, cls: 'stop', fn: () => { clearInterval(t); say(''); idle(); }, id: 'mainBtn' }]);
         return;
       }
-      if (listenLoopOn() && stillHere()) { if (LOOP_GAP) { idle(); setTimeout(() => { if (listenLoopOn() && stillHere() && !lessonListen.stopped) listen(); }, LOOP_GAP_S * 1000); } else listen(); }   // LOOP_GAP
+      if (listenLoopOn() && stillHere()) { if (LOOP_GAP) { idle(); clearTimeout(lessonListen.gapT); lessonListen.gapT = setTimeout(() => { if (listenLoopOn() && stillHere() && !lessonListen.stopped) listen(); }, LOOP_GAP_S * 1000); } else listen(); }   // LOOP_GAP
       else idle();
     };
     if (song.mine && !mode && PLUCKS_ON && store.get('myOudPlayback', true) && !plucksReady()) {
@@ -2666,7 +2670,9 @@ const practice = {
     const played = this.played.filter((p) => p.t > this.alongStart - 0.5 && p.t < this.alongEnd + 0.35);
     if (!played.length) {
       lessonTime.chosen = true; lessonTime();
-      if (loopOn()) this.start('along', { loopRestart: true });
+      this.missRun = (this.missRun || 0) + 1;   // TIME_EXIT: a take with nothing heard counts as missed too
+      if (loopOn() && TIME_EXIT && this.missRun >= 3) { this.missRun = 0; repeat.start(() => { setStep('slow'); practice.start('wait'); }, 2, 'Back to Slowly', true); }
+      else if (loopOn()) this.start('along', { loopRestart: true });
       else say('No notes heard. Play a little louder or closer to the phone.', 'warn');
       return;
     }
@@ -2738,6 +2744,10 @@ const practice = {
       this.missRun = clean ? 0 : (this.missRun || 0) + 1;
       if (clean && speed >= 1 && nl) { this.missRun = 0; repeat.start(() => { if (HANDS_FREE) lessonListen.handsFree = `${song.id}|${version.id}|${pass.id}|#/lesson/${nl}/listen`; toNext(); }, 2, `Full speed ✓ · ${lineLabel(nl)}`, true); }
       else if (BACK_TO_SONG && clean && speed >= 1 && !nl) { this.missRun = 0; }   // done: the last line clean at full speed ends the loop (Done / Now your song)
+      // TIME_EXIT (2026-12-11, the usability review: a note the mic never hears kept hands-free In time looping at the slowest
+      // speed for 20+ takes): three missed runs in a row at the slowest speed go back to Slowly by themselves (it waits for
+      // each note); Stop cancels
+      else if (TIME_EXIT && this.missRun >= 3 && speed <= TIME_SPEEDS[0]) { this.missRun = 0; repeat.start(() => { setStep('slow'); practice.start('wait'); }, 2, 'Back to Slowly', true); }
       else if (this.missRun >= 2 && speed > TIME_SPEEDS[0]) { this.missRun = 0; toast(`A little slower: ${pct(slowerThan(speed))}${fixLine ? ' · ' + fixLine : ''}`, 5000); again(slowerThan(speed), true)(); }
       else { if (clean && speed < 1) toast(`Clean! Faster: ${pct(fasterThan(speed))}`); else if (fixLine) toast(fixLine, 5000); again(clean ? fasterThan(speed) : speed, true)(); }
     } else if (!clean) repeat.start(again(speed), 2);
@@ -3281,7 +3291,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-11.74';
+const BUILD = '2026-12-11.75';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
