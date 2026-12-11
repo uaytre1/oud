@@ -7,6 +7,18 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-11 [claude] Build 2026-12-11.15: the mic stays open from Slowly into In time (MIC_CARRY)
+- tools/lab/practice_loop_test.cjs had timed out on every build since LOOP_GUIDE (.3): it waited 1 s for Slowly to
+  restart after a clean take, but a clean take now moves on to In time after a 2 s countdown. Updated the wait (In time
+  or Slowly, countdown gone, 4 s). It then failed on a real bug: the countdown closed the mic at once and In time
+  opened a new one (a second getUserMedia: on iPad a gap and a new audio route).
+- MIC_CARRY (js/app.js practice section: stop(), the countdown, LOOP_GUIDE): the mic stays open through the countdown
+  and the step change; Stop on the countdown closes it.
+- **Tested:** practice_loop_test PASS (same track, one mic request, reconnects); a new check (countdown keeps the mic,
+  its Stop closes it, mic hidden) PASS; note_fix, today_progress, close_test PASS; a fake-mic Ajam scale take moves on
+  to In time. Not on his iPad (the reason for the fix: please watch for a mic gap between Slowly and In time).
+- Next: Fable's review items 2 (In time beat pulse, close colour) and 5 (Songs Continue pill).
+
 ## 2026-12-11 [claude] Build 2026-12-11.14: the review's fixes 2-3 + tremolo reach, a tuner judged on the settled note, clearer lesson advice
 - The owner: "run only these two exam on fixes 2-3" (an outside review of a 20 s Bayati upload) and, overnight, "the
   tuning should be better than piano tuner", "the live playing, hearing should be perfect". Marks written first (the

@@ -1226,7 +1226,7 @@ const repeat = {
   start(fn, secs = 2, label = 'Again', force = false) {   // LOOP_GUIDE: 4 s felt long (owner)
     this.cancel(); if (!force && !this.on()) return;
     let k = secs; const box = el('div', 'again-in'); box.id = 'againIn';
-    box.addEventListener('click', () => this.cancel());
+    box.addEventListener('click', () => { this.cancel(); if (MIC_CARRY && !practice.active && !practice.starting) { listener.stop(); $('#mic').hidden = true; $('#lesson').classList.remove('practising'); } });
     const draw = () => (box.innerHTML = `${label} in <b>${k}</b>… <button class="link" type="button">Stop</button>`);
     draw(); $('#result').append(box);
     this.timer = setInterval(() => { k--; if (k <= 0) { this.cancel(); fn(); } else draw(); }, 1000);
@@ -1995,6 +1995,11 @@ debug.listener = listener; debug.coach = coach;   // read by tools/lab/coach_tes
 const pitchOk = (midi, n) => !!pitchMatch(midi, n);
 const PRE_PICK_WAIT = true, BAD_WAIT = 0.3;
 const SHORT_FIX = true;
+// MIC_CARRY (2026-12-11, found by tools/lab/practice_loop_test.cjs, which had timed out since LOOP_GUIDE): after a good
+// Slowly take the 2 s "Now in time" countdown closed the mic at once and In time opened a new one (a second
+// getUserMedia: on iPad a gap, a new audio route, maybe a prompt). The mic now stays open through the countdown and
+// the step change; Stop on the countdown closes it.
+const MIC_CARRY = true;
 // TUNE_FROM_LESSON (2026-12-11, a design review: on an oud out of tune every fretted note reads wrong too, and he cannot
 // tell his finger from his string): after a Slowly take, the open strings he played right are read again; when one sits
 // TUNE_OFF cents or more off on average (2+ picks of it), the result offers "String N is X¢ low · Tune it ›", which
@@ -2127,7 +2132,7 @@ const practice = {
     if (!this.active) {
       this.finishing = false;
       this.starting = false;
-      listener.stop();
+      if (!(MIC_CARRY && this.carryMic)) listener.stop();
       if (!silent && cancelled && !$('#lesson').hidden) {
         if (this.mode === 'wait') lessonSlow(); else { lessonTime.chosen = true; lessonTime(); }
       }
@@ -2153,7 +2158,7 @@ const practice = {
     }
     if (this.mode === 'wait') this.finishWait(audio);
     else this.finishAlong(audio);
-    if (keepMic && !this.starting && !this.active) {
+    if (keepMic && !this.starting && !this.active && !(MIC_CARRY && repeat.timer)) {
       listener.stop();
       $('#mic').hidden = true; $('#lesson').classList.remove('practising');
     }
@@ -2394,7 +2399,7 @@ const practice = {
     setActions([{ label: 'Next: play it in time ›', primary: true, fn: () => setStep('time'), id: 'mainBtn' }, { label: '↻ Again', fn: againSlow }]);
     // LOOP_GUIDE: a take with mistakes starts again at once; a good take moves on to In time by itself (2 s, Stop cancels)
     const good = !skipped && errs <= Math.max(1, Math.floor(n * 0.15));
-    if (loopOn() && good) repeat.start(() => { setStep('time'); lessonTime.chosen = true; renderLesson(); practice.start('along'); }, 2, 'Now in time', true);
+    if (loopOn() && good) repeat.start(() => { practice.carryMic = true; setStep('time'); practice.carryMic = false; lessonTime.chosen = true; renderLesson(); practice.start('along'); }, 2, 'Now in time', true);
     else if (loopOn()) againSlow();
     else if (errs || skipped) repeat.start(againSlow, 2);
   },
@@ -3042,7 +3047,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-11.14';
+const BUILD = '2026-12-11.15';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

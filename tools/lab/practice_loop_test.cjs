@@ -64,7 +64,10 @@ async function main() {
       practice.left = 1;
       practice.waitNote({ t: 6, midi: practice.list.at(-1).midi, rise: 20, lvl: 10 });
     });
-    await page.waitForFunction(() => __coach.practice.active && __coach.practice.wi === 0, null, { timeout: 1000 });
+    // LOOP_GUIDE (since 2026-12-06): a clean Slowly take moves on to In time by itself after a 2 s countdown (a take with
+    // mistakes restarts Slowly at once); either way the next take must start on the same mic track (2026-12-11 update:
+    // this line waited 1 s for Slowly to restart and timed out on every build since LOOP_GUIDE)
+    await page.waitForFunction(() => __coach.practice.active && (__coach.practice.mode === 'along' || __coach.practice.wi === 0) && !document.querySelector('#againIn'), null, { timeout: 4000 });
     const restart = await page.evaluate(() => ({
       sameTrack: firstTrack === __coach.listener.stream.getAudioTracks()[0],
       calls: testMicCalls, countdown: !!document.querySelector('#againIn'),
