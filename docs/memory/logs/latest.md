@@ -7,6 +7,22 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-11 [claude] Build 2026-12-11.65: the "V3 Studio Oud" sound built behind a switch (OFF; the owner chooses by ear)
+- From a report the owner sent ("Oud_Missed_Notes_And_V3_Sound_System_Report"). js/plucks.js SOUND_V3 (false): each
+  pluck from its measured attack (22% of the slice's early peak, 1.5 ms fade-in), no damping before the next note (an old
+  note on the same course fades 68 ms from 5 ms after the new attack, the same note same stroke 52 ms; other courses'
+  fingered notes settle 2.75 dB over 150 ms from 22 ms after; rapid runs under 170 ms: 12 ms and a 4 ms attack ramp from
+  0.45), a sustain lift, up-strokes 1.3 dB softer and 38% through a 3.1 kHz low-pass, vibrato 5.1 Hz / 5.5 cents from
+  150 ms on fingered notes of 340 ms and more, a 5-band EQ (115 +3.5, 340 -4, 1150 -1.5, 3000 +1.5 dB, low-pass 5.8 kHz), a
+  procedural room (reflections 10-56 ms, 0.18 s tail, 110-3400 Hz, 28% wet), the open-string ring 5 dB lower, +2.1 dB
+  makeup (as loud as now). Off because it overrides the owner's 2026-11-30 "ring 2" choice (no room: it added static)
+  and his FAST_DAMP ("make it depend if fast").
+- Not built from the report: its "dual-layer" track (melody strip + every pick for Listen) and the analyzer items beyond
+  those done today (.62 levels, .63 melody-wave tremolo): one at a time, short checks only.
+- **Tested:** with the switch off, a render equals .64 sample for sample (SNR 135 dB); the motashabiha answer-key notes
+  rendered both ways: every note sounds, the same loudness (-14.8 dB RMS), no page errors. The two renders went to the
+  owner in chat (notes alone, his plucks). Not heard by anyone here; not in Safari.
+
 ## 2026-12-11 [claude] Correction to the .64 entry: takes 65.5% -> 76.4% (computed), not 72.7%
 - The exam scores by pitch (within 0.3), not by key name (tools/lab/exam/score.mjs compare), so solF4 = sol (both 55)
   counts right. Recounted by pitch: 091636 3 of 4, 192821 3 of 4 (only the doubtful miN missed): 36 -> 42 of 55. Still
