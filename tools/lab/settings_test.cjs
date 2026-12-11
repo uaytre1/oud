@@ -27,6 +27,7 @@ const pw = require(process.env.PWMOD); const [port, out] = process.argv.slice(2)
       const saved = key ? await p.evaluate((k) => localStorage.getItem('oudcoach.' + k), key) : 'n/a';
       ok(`${w}: ${id} switch flips and saves`, after === !before && (key ? saved === String(after) : true), `${before} -> ${after}, saved ${saved}`);
     }
+    if (await p.$('#setAdvanced')) { await p.click('#setAdvanced summary'); await p.waitForTimeout(200); }   // ONE_SETTINGS (2026-12-12): team tools fold under Advanced
     await p.click('#setRecordOud'); await p.waitForTimeout(300); ok(`${w}: Record my oud row opens it`, await p.evaluate(() => location.hash === '#/record-oud'));
     await ctx.close();
   }
