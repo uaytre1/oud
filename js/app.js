@@ -1028,7 +1028,7 @@ function renderSong() {
     i > 0 && i + 1 <= (nxt === 'all' ? lineCount() : nxt) &&
     prog.done(i) && prog.done(i + 1) && !prog.done('join-' + i));
   // SONG_V3: the chip he tapped (this song and part only), else the next line
-  const sel = svSel && svSel.k === `${song.id}|${version.id}|${pass.id}` && (svSel.l === 'all' || svSel.l <= lineCount())
+  const sel = svSel && svSel.k === `${song.id}|${version.id}|${pass.id}` && (svSel.l === 'all' || svSel.l <= lineCount() || (joinedAfter(svSel.l) && joinedAfter(svSel.l) < lineCount()))
     ? svSel.l : readyJoin > 0 ? 'join-' + readyJoin : nxt;
   const joining = joinedAfter(sel);
   start.hidden = Boolean(song.exercise);
@@ -1077,6 +1077,15 @@ function renderSong() {
     // line and nothing could start it): on an exercise a line opens its lesson at once (Listen first, the same steps)
     row.addEventListener('click', () => { if (song.exercise) { svSel = null; go(`#/lesson/${l}`); return; } svSel = { k: `${song.id}|${version.id}|${pass.id}`, l }; renderSong(); });
     box.append(row);
+    // JOIN_CHIPS (2026-12-11, the owner: "join these lines, needs to be integrated better"; before, a "Join two lines"
+    // dropdown at the foot of the page): once two lines are learned, their join sits between them in the list
+    if (JOIN_CHIPS && !song.exercise && l < lineCount() && done && prog.done(l + 1)) {
+      const j = 'join-' + l, jd = prog.done(j);
+      const jb = el('button', 'path-row join-row' + (jd ? ' done' : '') + (sel === j ? ' sel' : '')); jb.type = 'button'; jb.setAttribute('aria-pressed', String(sel === j));
+      jb.innerHTML = `<span class="pr-num">${jd ? '✓' : '+'}</span><span class="pr-body"><b>${l}+${l + 1}</b></span><span class="pr-stars">${jd ? starStr(prog.stars(j)) : '›'}</span>`; jb.setAttribute('aria-label', `Lines ${l} and ${l + 1} together${jd ? ', done' : ''}`);
+      jb.addEventListener('click', () => { svSel = { k: `${song.id}|${version.id}|${pass.id}`, l: j }; renderSong(); });
+      box.append(jb);
+    }
   });
   const all = el('button', 'path-row whole' + (nxt === 'all' ? ' next' : ''));
   all.type = 'button';
@@ -1089,19 +1098,7 @@ function renderSong() {
   // went up under the main button so he need not scroll): right after the lines, first of what comes once they are
   // learnt; the main button itself becomes "Play the whole ..." when every line is done
   $('#svWhole')?.remove(); all.id = 'svWhole'; all.classList.add('sv-whole'); $('#svNext').after(all);   // SONG_V3: after the chosen line's card
-  const joins = $('#joinLines'), pairs = $('#joinPair');
-  joins.hidden = song.exercise || lineCount() < 2;
-  if (!joins.hidden) {
-    pairs.replaceChildren();
-    let suggested = 0;
-    for (let i = 1; i < lineCount(); i++) {
-      const op = el('option'); op.value = i; op.textContent = 'Lines ' + i + ' and ' + (i + 1);
-      if (!suggested && prog.done(i) && prog.done(i + 1) && !prog.done('join-' + i)) suggested = i;
-      pairs.append(op);
-    }
-    pairs.value = suggested || Math.max(1, Math.min(lineCount() - 1, Number(nxt) - 1 || 1));
-    $('#joinGo').onclick = () => go('#/lesson/join-' + pairs.value);
-  }
+  $('#joinLines')?.remove();   // JOIN_CHIPS: the joins are in the line list now
   const ag = $('#svAgain'); ag.hidden = !(READ_AGAIN && song.mine && song.versions[0].media);
   ag.onclick = async () => {
     if (!confirm(`Read “${song.title}” again with the newest app? Its notes are replaced; the recording stays.`)) return;
@@ -1577,6 +1574,7 @@ let timeSpeed = 0.6;
 // On by default for the 8 maqamat, with a switch on every lesson.
 // LOOP_GUIDE (2026-12-11, the owner: "trying again takes 3 seconds, which I think it's annoying. It should be a loop";
 // "it should speed up if you are in time, and then it should auto guide you"): Loop is on by default for every song
+const LOOP_LEAD = true, LOOP_LEAD_S = 1.0, JOIN_CHIPS = true;
 const loopOn = () => !currentGuideItem() && store.get('loop.' + song.id, true);
 // Listen has its own loop (owner, 2026-11-28: "real player slow down is nice", loop a phrase): the line plays again and
 // again, at the chosen speed, until Stop. Kept apart from the practice loop so one does not switch the other.
@@ -2570,8 +2568,11 @@ const practice = {
     lane.build(groups);
     // a loop restart has no count-in (2026-11-29, the owner: "it keeps changing too fast"; kept 2026-12-11: the hit line
     // now pulses on every beat, so the beat is visible between loops)
-    const beat = songBeat(notes) / speed, count = loopRestart ? 0 : 3;
-    const t0 = ac.currentTime + (loopRestart ? 0.08 : 0.3);
+    // LOOP_LEAD (2026-12-11, the owner: "it starts on the note ... it should be empty or one second before, the player moving
+    // until it reaches the first note"; his takes: the first note of every restart was missed, so a 4-note line never got
+    // past 75% and Loop never sped up): a restart gives the notes LOOP_LEAD s to slide to the line, still without clicks
+    const beat = songBeat(notes) / speed, count = loopRestart ? 0 : 3, lead = loopRestart && LOOP_LEAD ? LOOP_LEAD_S : 0;
+    const t0 = ac.currentTime + (loopRestart ? 0.08 + lead : 0.3);
     // COUNT_SUB (2026-12-11, his takes at 40%: the first note 0.3-1.4 s late; a second design review): when a beat is
     // longer than 1 s the count-in also ticks softly between beats, so the pulse can be felt (same length, same numbers)
     const sub = COUNT_SUB && count && beat > 1 ? 2 : 1;   // half beats
@@ -3256,7 +3257,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-11.68';
+const BUILD = '2026-12-11.69';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

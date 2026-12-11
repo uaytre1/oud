@@ -1972,3 +1972,7 @@ body:has(#intro:not([hidden])) { overflow: hidden; }
 .moment-note { flex: 1 1 auto; min-width: 3em; font-size: 18px; color: var(--ink, inherit); }
 .moment-row .mc-link { min-height: 44px; }
 .moment-act { color: var(--muted); }
+
+/* JOIN_CHIPS: a join between two learned lines, in the line chips */
+#songView #path.sv-chips .path-row.join-row { border-style: dashed; padding-inline: 14px; }
+#songView #path.sv-chips .path-row.join-row:not(.done):not(.sel) { border-color: rgba(233, 207, 156, .55); }

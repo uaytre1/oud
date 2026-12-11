@@ -34,8 +34,6 @@ export const STAGES = [
       { id: 'r2b', t: 'Risha ↓↑ at 80 BPM', d: 'Raise the speed only after a clean run.', kind: 'pace', pat: 's2', bpm: 80 },
       { id: 'd-ff', t: 'Drill: first fingers', d: 'From the Tunisian conservatory method (ex. 4). Slowly.', kind: 'lesson', song: 'drills', ver: 'first-fingers', need: 'slow' },
       { id: 'd-keep', t: 'Drill: keep the finger down', d: 'Obeidat 2015, ex. 5. Slowly.', kind: 'lesson', song: 'drills', ver: 'keep-finger', need: 'slow', optional: true },
-      { id: 'tune1', t: 'First tune in عجم: طلعت من بيت أبوها', d: 'The first song of an online oud course (izif). Line by line, Slowly.', kind: 'lesson', song: 'first-tunes', ver: 'min-beit-abuha', need: 'slow' },
-      { id: 'tune2', t: 'Another عجم tune: طلعت يا محلا نورها', d: 'Sayed Darwish. Slowly.', kind: 'lesson', song: 'first-tunes', ver: 'mahla-nourha', need: 'slow', optional: true },
     ],
     watch: ['Keep fingers close to the strings; don’t lift them high.', 'Press just enough for a clear note.'],
     next: 'عجم In time with no mistakes.' },
@@ -50,7 +48,6 @@ export const STAGES = [
       { id: 'trem', t: 'Tremolo start: 4 per beat', d: '↓↑↓↑ on one string, In time at 60 BPM.', kind: 'pace', pat: 's4', bpm: 60 },
       { id: 'd-trem', t: 'Drill: tremolo preparation', d: 'Obeidat 2015, ex. 3: alternate picking that builds to tremolo.', kind: 'lesson', song: 'drills', ver: 'tremolo-prep', need: 'slow' },
       { id: 'walk2', t: 'صد رد on every string', d: 'Down-up on each string, In time.', kind: 'pace', pat: 'walk2', bpm: 60 },
-      { id: 'doulab', t: 'دولاب بياتي', d: 'A short instrumental piece in بياتي (izif). Slowly.', kind: 'lesson', song: 'first-tunes', ver: 'doulab-bayati', need: 'slow', optional: true },
       // BAYATI_SOL (2026-12-11): Abu Rami's Gulf Bayati, the same jins from صول (optional: no song of his needs it yet)
       { id: 'bay-sol', t: 'بياتي on صول, Slowly', d: 'The Bayati of Gulf songs (Abu Rami). لا is half-flat; the top two notes go up string 1.', kind: 'lesson', song: 'maqamat', ver: 'bayati-sol', need: 'slow', optional: true },
     ],
@@ -61,7 +58,6 @@ export const STAGES = [
     steps: [
       { id: 'nah-s', t: 'نهاوند scale, Slowly', kind: 'lesson', song: 'maqamat', ver: 'nahawand', need: 'slow' },
       { id: 'nah-t', t: 'نهاوند scale, In time', kind: 'lesson', song: 'maqamat', ver: 'nahawand', need: 'time' },
-      { id: 'shal', t: 'A نهاوند tune: البنت الشلبية', d: 'Line by line, Slowly.', kind: 'lesson', song: 'first-tunes', ver: 'shalabiya', need: 'slow', optional: true },
       { id: 'hmt', t: 'حب من تحب, In time', kind: 'lesson', song: 'hob-min-tihib', need: 'time' },
       { id: 'ahib', t: 'أحب الليل والسهرة, In time', d: 'Long notes: hold them with tremolo.', kind: 'lesson', song: 'ahib-al-lail', need: 'time' },
       { id: 'trem80', t: 'Tremolo: 4 per beat at 80 BPM', kind: 'pace', pat: 's4', bpm: 80 },
@@ -75,7 +71,6 @@ export const STAGES = [
       { id: 'hijaz', t: 'حجاز scale, In time', d: 'The wide step from مي♭ to فا#.', kind: 'lesson', song: 'maqamat', ver: 'hijaz', need: 'time' },
       { id: 'rast', t: 'راست scale, In time', kind: 'lesson', song: 'maqamat', ver: 'rast', need: 'time' },
       { id: 'd-rast', t: 'Drill: راست on دو', d: 'Obeidat 2015, ex. 2c. Slowly.', kind: 'lesson', song: 'drills', ver: 'rast-do', need: 'slow', optional: true },
-      { id: 'helwa', t: 'A حجاز tune: الحلوة دي', d: 'Sayed Darwish. Line by line, Slowly.', kind: 'lesson', song: 'first-tunes', ver: 'helwa-di', need: 'slow', optional: true },
       { id: 'd-little', t: 'Drill: little finger', d: 'Obeidat 2015, ex. 7. Slowly.', kind: 'lesson', song: 'drills', ver: 'little-finger', need: 'slow' },
     ],
     watch: ['Say each note’s name as you play it.'],

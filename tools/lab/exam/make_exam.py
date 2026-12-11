@@ -25,7 +25,7 @@ def pluck(m, string, cnt):
 # collections are many different tunes, so each chart is its own: that collection's chart ids sorted, alternating dev,
 # sealed, dev, ... (so maqam families and drills are in both halves). Both variants (v0, v1) of a chart share a half.
 SONG_HALF = {'hob-min-tihib': 'dev', 'hob-eih': 'sealed', 'ahib-al-lail': 'sealed'}
-COLLECTIONS = ('maqamat', 'drills', 'first-tunes', 'warmups')
+COLLECTIONS = ('maqamat', 'drills', 'warmups')   # first-tunes removed from the app 2026-12-11
 CHARTS = json.load(open(charts))['made']
 def half(cid):
     song = cid.split('__')[0]

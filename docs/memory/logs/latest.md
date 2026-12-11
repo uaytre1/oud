@@ -2503,6 +2503,19 @@ another agent's entry; add a correction line. Keep entries short; older entries 
   10 of 28: for their PASS lines. Tests: lesson, upload browser, offline update.
 - Next: EAR_POOL on with its PASS line; EAR_REMOVE with its own.
 
+## 2026-12-11 [claude] Build .69: Loop lead-in, join chips, أول الألحان removed (owner's list)
+- `js/app.js` (lesson section, startAlong): LOOP_LEAD, a Loop restart in In time starts the notes 1 s before the line
+  (was 0.08 s). His takes of 00:56-01:01: the first note of every restart was missed, so a 4-note line stayed at 75% notes,
+  never "clean" (80%), and Loop never sped up. (TEMPO_FOLLOW, built from the same takes, was already live.)
+- `js/app.js` (song section) + `style.css` + `index.html`: JOIN_CHIPS, once two lines are learned a dashed "1+2" chip sits
+  between them in the line chips (preselected when ready, main button "Practice the join"); the "Join two lines" dropdown
+  is gone.
+- Removed أول الألحان (`js/library.js`, the 5 path steps in `js/path.js`, `sw.js`, the song file; exam COLLECTIONS).
+- Tested (Playwright, 390 px): loop_lead.cjs PASS (restart lead 1.08 s, first chip 82 px from the line, no count-in);
+  join_chips.cjs PASS (Songs without it, path and Home open, 1+2 between Line 1 and 2, opens join-1); offline update PASS.
+  Not tried on his iPhone.
+- Next: which "old songs" he wants removed (asked).
+
 ## 2026-12-11 [claude] Build .68: Keep / Remove for "Moments to check" on uploads
 - `js/song-compare.js` (open: named + decide), `js/my-songs.js` (decideMoment: a new pass object, levels kept one per
   note), `js/app.js` (song section: placeComparison passes them, then setPass + renderSong), `style.css`, `index.html` help line.

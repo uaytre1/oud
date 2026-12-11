@@ -105,7 +105,7 @@ Open: the teacher's video (owner sending it) may use other tonics (e.g. Ajam on 
 Tested 2026-11-23: each scale rendered with the app's sound into Slowly, whole exercise: 16/16, ★★★ (Nahawand stalled
 once at note 11 in the first run, then passed 3 times; not reproduced).
 
-## Drills and first tunes (exercises, files `js/songs/drills.js`, `js/songs/first-tunes.js`), 2026-11-24
+## Drills and first tunes (exercises, files `js/songs/drills.js`, js/songs/first-tunes.js, removed by the owner 2026-12-11), 2026-11-24
 From written oud methods and published scores, not recordings: notes and rhythms as printed (read page by page, research
 2026-11-23/24 in the owner's private notes). Not played or checked by ear. The books write the oud an octave up; the data
 is sounding pitch, all in first position. Lines are 1–2 bars. Repeats are not written out (except زوروني's two endings).

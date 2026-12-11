@@ -1,7 +1,7 @@
 // SW_SPLIT (2026-12-11, a review: every build re-downloaded ~15 MB): code in a cache per build, media and fonts in ONE
 // stable cache. Each media file carries a content rev (tools/sw_media_revs.py writes them; tools/check_docs.py fails
 // when one is stale); a new build fetches only media that is missing or whose rev changed, one file at a time with retry.
-const CACHE = 'oud-coach-2026-12-11.68';
+const CACHE = 'oud-coach-2026-12-11.69';
 const MEDIA_CACHE = 'oud-media';
 const ASSETS = [
   "./",
@@ -41,7 +41,6 @@ const ASSETS = [
   "js/record-oud.js",
   "js/songs/ahib-al-lail.js",
   "js/songs/drills.js",
-  "js/songs/first-tunes.js",
   "js/songs/hob-eih.js",
   "js/songs/hob-min-tihib.js",
   "js/songs/maqamat.js",
