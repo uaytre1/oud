@@ -660,61 +660,65 @@ function renderSongs() {
   $('#exploreCard').hidden = !store.get('exploring', false);
   if (!$('#exploreCard').hidden) loadPlucks();
   const box = $('#homeSongs'); box.innerHTML = '';
-  // CONTINUE_PILL (2026-12-11, a design review: a song in progress took two taps and a scroll to get back to playing):
-  // the song played last comes first, and a song in progress gets "Continue · Line N ›" straight into its lesson
+  // SONGS_R2 (2026-12-12, second-round critiques): one "Learning now" card with the screen's one gold button (the song he
+  // played last, if it is under way, else the first under way), then the library as calm rows whose progress shows as
+  // bowl ribs (as on the song page), then his own songs apart. CONTINUE_PILL (2026-12-11): a song in progress is one tap
+  // from its lesson, from the card
   const last = store.get('lastSong', null), list = SONGS.filter((x) => !x.exercise || x.homeSong);
   if (CONTINUE_PILL && last) list.sort((a, b) => (b.id === last && !b.mine) - (a.id === last && !a.mine));
-  // SONG_LIST (2026-12-11, the owner: "the songs ... should be a list"): one grouped list for the songs, one for his own
-  const panel = el('div', 'song-list'), minePanel = el('div', 'song-list mine-list');
+  const ribs = (done, n) => { const r = el('span', 'sl-ribs'); r.setAttribute('aria-hidden', 'true'); for (let k = 1; k <= n; k++) r.append(el('i', done(k) ? 'd' : '')); return r; };
+  const panel = el('div', 'sl-list'), minePanel = el('div', 'sl-list sl-mine');
+  let hero = null;
   for (const s of list) {
     const v = pickVersion(s), p = practisePass(s, v.passes.find((x) => x.id === store.get('pass.' + s.id)) || v.passes[0]);
-    const n = linesOf(p.notes).length;
-    let done = 0; for (let k = 1; k <= n; k++) if (prog.done(k, s, p)) done++;
-    const card = el('button', 'song-card' + (done && !s.homeSong ? ' going' : ''));   // CHARACTER: a song in progress gets the gold Continue
+    const n = linesOf(p.notes).length, isDone = (k) => prog.done(k, s, p);
+    let done = 0; for (let k = 1; k <= n; k++) if (isDone(k)) done++;
+    let nextL = 1; while (nextL <= n && isDone(nextL)) nextL++;
+    if (CONTINUE_PILL && !hero && done && done < n && !s.homeSong) hero = { s, n, done, nextL, isDone };
+    const card = el('button', 'song-card sl-row' + (done && !s.homeSong ? ' going' : ''));
     card.type = 'button';
-    // one compact row per song: title, what it is, how far along
-    const count = s.homeSong ? `${s.versions.length} tunes` : done ? `${done} of ${n} lines` : `${n} lines`;
-    // SONG_CARDS (REDESIGN_V2, the owner's pick): the title big, who and the maqam, a ring for the lines learned
-    // DESIGN_9 (2026-12-11 critique): every row one height (title and second line one line each, ellipsis), the ring at its
-    // drawn size so its numbers stay readable, and a chevron that says the row opens
-    card.innerHTML = '<span class="sc-row"><span class="sc-txt"><span class="sc-ar" dir="rtl"></span>' +
-      '<span class="sc-sub"><span class="sc-en"></span><span class="sc-maq"></span></span></span>' +
-      (s.homeSong ? `<span class="sc-side"><small>${count}</small></span>` : `<span class="ring sc-ring">${ringSVG(done, n, 44, 4)}</span>`) +
-      '<i class="sc-chev" aria-hidden="true">›</i></span>';
-    card.querySelector('.sc-ar').textContent = s.title; card.querySelector('.sc-ar').classList.toggle('latin', !/[\u0600-\u06ff]/.test(s.title));   // SONG_LIST: a Latin upload name in the UI font
-    card.querySelector('.sc-en').textContent = [s.titleEn, s.homeSong ? '' : s.artist].filter(Boolean).join(' · ');
-    const mq = card.querySelector('.sc-maq'); if (s.maqam && !s.homeSong) mq.textContent = s.maqam.replace(/ on .*/, ''); else mq.remove();
+    const count = s.homeSong ? `${s.versions.length} tunes` : done ? `${done}/${n}` : `${n} lines`;
+    card.innerHTML = '<span class="sl-txt"><span class="sl-t"></span><span class="sl-sub"></span></span><span class="sl-side"></span><i class="sl-chev" aria-hidden="true">›</i>';
+    const t = card.querySelector('.sl-t'); t.textContent = s.title; t.classList.toggle('latin', !/[؀-ۿ]/.test(s.title)); if (!t.classList.contains('latin')) t.dir = 'rtl';
+    card.querySelector('.sl-sub').textContent = [s.mine ? '' : s.titleEn, s.homeSong || s.mine ? '' : s.artist, s.maqam && !s.homeSong ? s.maqam.replace(/ on .*/, '') : '', s.mine ? `${n} lines` : ''].filter(Boolean).join(' · ');
+    const side = card.querySelector('.sl-side'); side.textContent = s.mine && !done ? '' : count; side.classList.toggle('on', done > 0 && !s.homeSong);
+    if (done && !s.homeSong) card.querySelector('.sl-txt').append(ribs(isDone, n));
+    card.setAttribute('aria-label', `${s.title}${s.titleEn ? ', ' + s.titleEn : ''}${s.homeSong ? '' : done ? `, ${done} of ${n} lines learned` : `, ${n} lines`}`);
     card.addEventListener('click', () => { setSong(s); go('#/song'); });
     if (s.mine) {   // delete straight from the list (owner 2026-12-02: "a way to delete them faster"): one confirm
-      const row = el('div', 'mine-row'), del = el('button', 'icon-btn mine-del', TRASH_ICON);
+      const row = el('div', 'mine-row sl-mrow'), del = el('button', 'icon-btn mine-del sl-del', TRASH_ICON);
       del.type = 'button'; del.setAttribute('aria-label', 'Remove ' + s.title);
       del.addEventListener('click', async () => { if (await removeMine(s)) renderSongs(); });
       row.dataset.mine = '1'; row.append(card, del); minePanel.append(row);
     } else panel.append(card);
-    if (CONTINUE_PILL && done && done < n && !s.homeSong) {
-      let k = 1; while (k <= n && prog.done(k, s, p)) k++;
-      const go2 = el('button', 'btn second sc-continue', `▶ Continue · Line ${k} ›`); go2.type = 'button';
-      if (s.mine) go2.dataset.mine = '1';
-      go2.addEventListener('click', () => {
-        setSong(s);
-        const line = Array.from({ length: lineCount() }, (_, i) => i + 1).find((q) => !prog.done(q)) ?? k;
-        go(`#/lesson/${line}/${prog.get(line).slow ? 'time' : 'slow'}`);
-      });
-      (s.mine ? minePanel : panel).append(go2);
-    }
   }
-  const mk = el('button', 'song-card up-row'); mk.type = 'button';   // DESIGN_9: "Make a song" is the last row of My songs
-  mk.innerHTML = '<svg class="dic up-ic" viewBox="0 0 32 32" aria-hidden="true"><path class="f" d="M8 3h11l6 6v17a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M8 3h11l6 6v17a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM19 3v6h6"/><path d="M10.5 18v3M13.5 15v9M16.5 17v5"/><circle class="g" cx="24" cy="24" r="6.5"/><path class="d" d="M24 27.2v-6.2M21.4 23.4 24 20.8l2.6 2.6"/></svg><span class="sc-txt"><b>Make a song from a recording</b><small>From an oud video or audio file</small></span><i class="sc-chev" aria-hidden="true">›</i>';
+  if (hero) {
+    const { s, n, done, nextL, isDone } = hero;
+    const h = el('div', 'sl-now'); h.id = 'songsNow';
+    h.innerHTML = `<span class="sl-label">Learning now · ${done} of ${n} lines learned</span><b class="sl-now-t"></b>`;
+    const ht = h.querySelector('.sl-now-t'); ht.textContent = s.title; ht.classList.toggle('latin', !/[؀-ۿ]/.test(s.title));
+    h.append(ribs(isDone, n));
+    const go2 = el('button', 'btn primary wide sc-continue sl-go', `Continue line ${nextL}`); go2.type = 'button';
+    if (s.mine) go2.dataset.mine = '1';
+    go2.addEventListener('click', () => {
+      setSong(s);
+      const line = Array.from({ length: lineCount() }, (_, i) => i + 1).find((q) => !prog.done(q)) ?? nextL;
+      go(`#/lesson/${line}/${prog.get(line).slow ? 'time' : 'slow'}`);
+    });
+    h.append(go2); box.append(h);
+  }
+  const mk = el('button', 'song-card sl-row up-row sl-make'); mk.type = 'button';   // DESIGN_9: "Make a song" is the last row of My songs
+  mk.innerHTML = '<span class="sl-plus" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></span><span class="sl-txt"><b>Make a song from a recording</b><span class="sl-sub">From an oud video or audio file</span></span><i class="sl-chev" aria-hidden="true">›</i>';
   mk.addEventListener('click', () => go('#/upload'));
-  if (panel.children.length) box.append(el('div', 'label pr-label', 'Learn a song'), panel);
+  if (panel.children.length) box.append(el('div', 'sl-head', `<span>All songs</span><span>${panel.children.length}</span>`), panel);
   const hasMine = minePanel.children.length > 0;
   minePanel.append(mk);
-  if (hasMine) {   // DESIGN_9: export is a quiet row at the end of My songs, not a big pill in the list
-    const ex = el('button', 'song-card up-export-row', '<span class="sc-txt"><b>Export all uploads</b><small>One file with every song you made</small></span><i class="sc-chev" aria-hidden="true">›</i>'); ex.type = 'button';
+  if (hasMine) {   // DESIGN_9: export is a quiet row at the end of My songs
+    const ex = el('button', 'song-card sl-row up-export-row', '<span class="sl-txt"><b>Export all uploads</b><span class="sl-sub">One file with every song you made</span></span><i class="sl-chev" aria-hidden="true">›</i>'); ex.type = 'button';
     ex.addEventListener('click', exportAllUploads);
     minePanel.append(ex);
   }
-  box.append(el('div', 'label pr-label', 'My songs'), minePanel);
+  box.append(el('div', 'sl-head', '<span>My songs</span>'), minePanel);
   const wl = $('#wantedList'); wl.innerHTML = '';
   WANTED.forEach((w) => wl.append(el('div', 'wanted', `<bdi class="ar">${w.title}</bdi> <span class="muted">${w.artist || ''}</span>`)));
 }
@@ -1075,17 +1079,20 @@ function primaryMediaVer(s = song) {
   return !s.exercise ? (s.versions.find((v) => v.id === BEST[s.id] && v.media) || s.versions.find((v) => v.media)) : null;
 }
 function renderSong() {
-  const title = el('bdi', /[\u0600-\u06ff]/.test(song.title) ? 'ar' : ''); title.textContent = song.title;   // a Latin name (an upload) in the UI font
+  const title = el('bdi', /[؀-ۿ]/.test(song.title) ? 'ar' : ''); title.textContent = song.title;   // a Latin name (an upload) in the UI font
   $('#svTitle').replaceChildren(title);
-  $('#svSub').textContent = [song.titleEn, song.artist].filter(Boolean).join(' · ');
   renderMaqamCard();
-  // the versions, right on the song screen: tap one to switch (including "Real player" for learners who prefer real oud over synth)
+  // SONG_R2: the versions. A song's version is a choice made once, so it lives in the song's ⋯ sheet, with a Version row on
+  // the page that opens it (2026-11-22: versions must stay findable on the song screen); a scale or drill shows its
+  // choices on the page, because there they are the content (which maqam, which drill)
   const vc = $('#verChips'); vc.innerHTML = '';
   vc.classList.toggle('wrap', !!song.exercise);
-  $('#verLabel').textContent = song.versionLabel || 'Version';
-  // SONG_CLEAN: the version folds into one row showing the choice; a scale or drill shows its choices open (they are the content)
+  const vLabel = song.versionLabel || 'Version';
+  $('#verLabel').textContent = vLabel; $('#svVerHead').textContent = vLabel;
   $('#svVerVal').textContent = version.name + (version.passes.length > 1 ? ' · ' + pass.title : '');
-  if (song.exercise) $('#svVer').open = true;
+  { const vb = $('#svVer'), host = song.exercise ? $('#svExVer') : $('#svMore .sheet-scroll');
+    if (vb.parentElement !== host) host.prepend(vb);
+    $('#svVerRow').hidden = Boolean(song.exercise); $('#svVerHead').hidden = Boolean(song.exercise); }
   $('#verAbout').hidden = !song.exercise; $('#verAbout').innerHTML = song.exercise ? arSpan(version.about || '') : '';
   const mediaVer = primaryMediaVer(song);
   const realChipActive = !!(mediaVer && realMode && version.media);
@@ -1095,7 +1102,7 @@ function renderSong() {
   vc.classList.toggle('short-list', !song.exercise && shown.length <= 2);
   const makeRealChip = () => {
     const rb = el('button', 'vchip real-ver' + (realChipActive ? ' on' : ''), 'Real player');
-    rb.type = 'button';
+    rb.type = 'button'; rb.setAttribute('aria-pressed', String(realChipActive));
     rb.addEventListener('click', async () => {
       if (!version.media) setVersion(mediaVer);
       realMode = true; useRealInListen = true;
@@ -1108,8 +1115,9 @@ function renderSong() {
   };
   let addedReal = false;
   shown.forEach((v) => {
-    const b = el('button', 'vchip' + (v === version && !realChipActive ? ' on' : ''), `${v.name}${v.id === BEST[song.id] ? ' <i>★ best</i>' : v.id === 'original' ? ' <i>real song</i>' : ''}`);
-    b.type = 'button';
+    const on = v === version && !realChipActive;
+    const b = el('button', 'vchip' + (on ? ' on' : ''), `${escH(v.name)}${v.id === BEST[song.id] ? ' <i>★ best</i>' : v.id === 'original' ? ' <i>real song</i>' : ''}`);
+    b.type = 'button'; b.setAttribute('aria-pressed', String(on));
     b.addEventListener('click', () => {
       realMode = false; useRealInListen = false;
       store.set('realMode', false); store.set('useReal', false);
@@ -1121,21 +1129,21 @@ function renderSong() {
   });
   if (mediaVer && !addedReal) vc.prepend(makeRealChip());
   const hidden = choices.filter((v) => v.more && v !== version).length;
-  if (hidden) { const m = el('button', 'vchip more', `+${hidden} more`); m.type = 'button'; m.addEventListener('click', openSettings); vc.append(m); }
+  if (hidden) { const m = el('button', 'vchip more', `+${hidden} more`); m.type = 'button'; m.addEventListener('click', () => { $('#svMore').hidden = true; openSettings(); }); vc.append(m); }
   const seg = $('#passSeg'); seg.innerHTML = '';
   seg.hidden = version.passes.length < 2;
   version.passes.forEach((p) => {
-    const b = el('button', p.id === pass.id ? 'on' : '', p.title); b.type = 'button';
+    const b = el('button', p.id === pass.id ? 'on' : '', escH(p.title)); b.type = 'button';
     b.addEventListener('click', () => { setPass(p.id); renderSong(); });
     seg.append(b);
   });
   const box = $('#path'); box.innerHTML = '';
-  const nxt = nextLine(), start = $('#svContinue');
+  const nxt = nextLine(), start = $('#svContinue'), n = lineCount();
   const readyJoin = !song.exercise && linesOf(pass.notes).findIndex((_, i) =>
-    i > 0 && i + 1 <= (nxt === 'all' ? lineCount() : nxt) &&
+    i > 0 && i + 1 <= (nxt === 'all' ? n : nxt) &&
     prog.done(i) && prog.done(i + 1) && !prog.done('join-' + i));
-  // SONG_V3: the chip he tapped (this song and part only), else the next line
-  const sel = svSel && svSel.k === `${song.id}|${version.id}|${pass.id}` && (svSel.l === 'all' || svSel.l <= lineCount() || (joinedAfter(svSel.l) && joinedAfter(svSel.l) < lineCount()))
+  // SONG_V3: the line he tapped (this song and part only), else the join that is ready, else the next line
+  const sel = svSel && svSel.k === `${song.id}|${version.id}|${pass.id}` && (svSel.l === 'all' || svSel.l <= n || (joinedAfter(svSel.l) && joinedAfter(svSel.l) < n))
     ? svSel.l : readyJoin > 0 ? 'join-' + readyJoin : nxt;
   const joining = joinedAfter(sel);
   start.hidden = Boolean(song.exercise);
@@ -1143,94 +1151,84 @@ function renderSong() {
   const whole = /^whole /i.test(song.part) ? song.part : 'Whole ' + song.part.toLowerCase();
   start.textContent = joining ? 'Practice the join' : sel === 'all' ? 'Play the ' + whole.toLowerCase() : 'Practice line ' + sel;
   start.onclick = () => { svSel = null; if (TRAIN_AUTO && !currentGuideItem() && loopOn()) { lessonListen.handsFree = `${song.id}|${version.id}|${pass.id}|#/lesson/${sel}/listen`; go(`#/lesson/${sel}/listen`); } else go(`#/lesson/${sel}`); };   // TRAIN_AUTO
-  // SONG_CLEAN: the card says what comes next and how far he is
+  // the card: which line, where he is with it, its notes, the one gold button
   $('#svNext').hidden = Boolean(song.exercise);
-  { let d = 0; for (let k = 1; k <= lineCount(); k++) if (prog.done(k)) d++;
-    $('#svNextK').textContent = joining ? 'Next · connect what you learned' : sel === 'all'
-      ? (nxt === 'all' ? 'Every line learned' : 'Once you know the lines') : sel === nxt ? 'Next to learn' : prog.done(sel) ? 'Learned ✓' : 'Still to learn';
-    $('#svNextT').textContent = sel === 'all' ? `Now the ${whole.toLowerCase()}` : lineLabel(sel);
-    $('#svProgBar').style.width = `${Math.round((100 * d) / Math.max(1, lineCount()))}%`;
-    $('#svProgTxt').textContent = `${d} of ${lineCount()} lines learned`; }
-  // SONG_HERO: the title huge, the maqam, a dot per line, the next line's notes
-  $('#svHeroT').textContent = song.title; $('#svHeroT').classList.toggle('latin', !/[\u0600-\u06ff]/.test(song.title));   // LATIN_TITLE (.164): an upload's Latin name on one line at a title's size
-  $('#svHeroMaq').textContent = song.exercise ? '' : (song.maqam || ''); $('#svHeroMaq').hidden = !song.maqam || Boolean(song.exercise);
-  { const map = $('#svMap'); map.replaceChildren(); map.hidden = Boolean(song.exercise);
-    for (let k = 1; k <= lineCount(); k++) map.append(el('i', prog.done(k) ? 'd' : k === nxt ? 'n' : ''));
-    const ln = sel === 'all' ? null : linesOf(pass.notes)[sel - 1];
-    svLine = sel; { const sl = $('#svHearSlow'); if (sl) { sl.hidden = typeof sel !== 'number'; sl.textContent = `▶ Hear line ${sel} slower`; } }   // SLOW_LINE
+  let learned = 0; for (let k = 1; k <= n; k++) if (prog.done(k)) learned++;
+  $('#svNextT').textContent = joining ? `Lines ${joining} + ${joining + 1}` : sel === 'all' ? whole : `Line ${sel}`;
+  $('#svNextK').textContent = joining ? '· join them' : sel === 'all'
+    ? (nxt === 'all' ? '· every line learned' : '· once you know the lines') : sel === nxt ? '· next to learn' : prog.done(sel) ? '· learned ✓' : '· still to learn';
+  $('#svProgTxt').textContent = song.exercise ? '' : `${learned} of ${n} learned`;
+  $('#svLinesLabel').textContent = n > 8 && typeof sel === 'number' ? `Line ${sel} of ${n}` : 'Lines';
+  // SONG_R2 hero: the name, then who and the maqam on one quiet line (no pill: it is not a button)
+  $('#svHeroT').textContent = song.title; $('#svHeroT').classList.toggle('latin', !/[؀-ۿ]/.test(song.title));   // LATIN_TITLE (.164)
+  $('#svHeroT').classList.toggle('long', song.title.length > 14);
+  $('#svHeroMaq').textContent = [song.titleEn && song.titleEn !== song.title ? song.titleEn : '', song.artist, song.exercise ? '' : song.maqam].filter(Boolean).join(' · ');
+  { const ln = sel === 'all' ? null : linesOf(pass.notes)[sel - 1];
+    svLine = sel; { const sl = $('#svHearSlow'); sl.hidden = typeof sel !== 'number'; sl.setAttribute('aria-label', `Hear line ${sel} slower`); }   // SLOW_LINE
     const preview = $('#svNextNotes');
     preview.dir = joining ? 'ltr' : 'rtl'; preview.classList.toggle('join-help', !!joining);
-    preview.textContent = joining ? 'Practice the transition between the two lines.' : ln ? groupsOf(ln.filter((n) => !n.grace)).map((g) => g.ar).join(' ') : '';
-    // LINE_HARD (2026-12-11, a third design review; Rocksmith's "loop the hard bit"): the notes of this line he often
-    // misses are marked, and one link drills just them before the line
-    let hl = $('#svHardLink'); if (!hl) { hl = el('button', 'link sv-hard'); hl.id = 'svHardLink'; hl.type = 'button'; preview.after(hl); }
-    const hard = LINE_HARD && !joining && ln && !song.exercise ? [...new Set(ln.filter((n) => !n.grace).map((n) => n.key))].filter((k) => coach.hard.score(k) >= 1) : [];
+    preview.textContent = joining ? 'The end of one line into the start of the next.' : ln ? groupsOf(ln.filter((x) => !x.grace)).map((g) => g.ar).join(' ') : sel === 'all' ? `All ${n} lines in one go.` : '';
+    if (sel === 'all') preview.dir = 'ltr';
+    // LINE_HARD (2026-12-11; Rocksmith's "loop the hard bit"): the notes of this line he often misses are marked, and one
+    // link drills just them before the line
+    let hl = $('#svHardLink'); if (!hl) { hl = el('button', 'sg-link sg-hard'); hl.id = 'svHardLink'; hl.type = 'button'; preview.after(hl); }
+    const hard = LINE_HARD && !joining && ln && !song.exercise ? [...new Set(ln.filter((x) => !x.grace).map((x) => x.key))].filter((k) => coach.hard.score(k) >= 1) : [];
     if (hard.length) {
-      preview.innerHTML = groupsOf(ln.filter((n) => !n.grace)).map((g) => (hard.includes(g.key) ? `<mark class="hardn">${g.ar}</mark>` : g.ar)).join(' ');
+      preview.innerHTML = groupsOf(ln.filter((x) => !x.grace)).map((g) => (hard.includes(g.key) ? `<mark class="hardn">${g.ar}</mark>` : g.ar)).join(' ');
       hl.textContent = `Practice ${hard.map((k) => NOTES[k].ar).join(' ')} first ›`; hl.hidden = false;
       hl.onclick = () => { drillReturn = { song, version, pass: pass.id, line: sel }; coach.hard.open(hard); };
     } else hl.hidden = true; }
   $('#svScale').hidden = $('#maqamCard').hidden; $('#svScaleName').textContent = song.id === 'maqamat' ? version.name : (song.maqam || '');
+  // SONG_R2 ribs: one slim segment per line, like the ribs of the oud's bowl. Pearl = the line shown in the card, green =
+  // learned (two tones, as a bowl's ribs alternate), a + between two learned lines = their join (JOIN_CHIPS)
+  box.classList.toggle('long', n > 8);
   linesOf(pass.notes).forEach((line, k) => {
-    const l = k + 1, done = prog.done(l), stars = prog.stars(l);
-    const row = el('button', 'path-row' + (done ? ' done' : '') + (l === nxt ? ' next' : '') + (l === sel ? ' sel' : ''));
-    row.type = 'button'; row.setAttribute('aria-pressed', String(l === sel));
-    const preview = groupsOf(line.filter((n) => !n.grace)).map((g) => g.ar + (g.count > 1 ? `<sub>${xLabel(g)}</sub>` : '')).join(' ');
-    row.innerHTML = `<span class="pr-num">${done ? '✓' : l}</span>` +
-      `<span class="pr-body"><b>Line ${l}${l === nxt ? ' <em>next</em>' : ''}</b><span class="pr-notes" dir="rtl">${preview}</span></span>` +
-      `<span class="pr-stars">${done ? starStr(stars) : '›'}</span>`;
-    // SONG_V3: a chip shows its line in the card; the card's button opens it
-    // EXERCISE_ROW (2026-12-11, a review: an exercise page has no "Practice line N" card, so a tap only highlighted the
-    // line and nothing could start it): on an exercise a line opens its lesson at once (Listen first, the same steps)
-    row.addEventListener('click', () => { if (song.exercise) { svSel = null; go(`#/lesson/${l}`); return; } svSel = { k: `${song.id}|${version.id}|${pass.id}`, l }; renderSong(); });
-    box.append(row);
-    // JOIN_CHIPS (2026-12-11, the owner: "join these lines, needs to be integrated better"; before, a "Join two lines"
-    // dropdown at the foot of the page): once two lines are learned, their join sits between them in the list
-    if (JOIN_CHIPS && !song.exercise && l < lineCount() && done && prog.done(l + 1)) {
+    const l = k + 1, done = prog.done(l);
+    const rib = el('button', 'sg-rib' + (done ? ' done' : '') + (done && l % 2 === 0 ? ' alt' : '') + (l === nxt ? ' next' : '') + (l === sel ? ' sel' : ''), `<b>${l}</b>${done ? '<i aria-hidden="true">✓</i>' : ''}`);
+    rib.type = 'button'; rib.setAttribute('role', 'listitem'); rib.setAttribute('aria-pressed', String(l === sel));
+    rib.setAttribute('aria-label', `Line ${l}${done ? `, learned ${starStr(prog.stars(l))}` : ''}${l === nxt ? ', next to learn' : ''}`);
+    // EXERCISE_ROW (2026-12-11): on an exercise there is no card, so a line opens its lesson at once (Listen first)
+    rib.addEventListener('click', () => { if (song.exercise) { svSel = null; go(`#/lesson/${l}`); return; } svSel = { k: `${song.id}|${version.id}|${pass.id}`, l }; renderSong(); });
+    box.append(rib);
+    if (JOIN_CHIPS && !song.exercise && l < n && done && prog.done(l + 1)) {
       const j = 'join-' + l, jd = prog.done(j);
-      const jb = el('button', 'path-row join-row' + (jd ? ' done' : '') + (sel === j ? ' sel' : '')); jb.type = 'button'; jb.setAttribute('aria-pressed', String(sel === j));
-      jb.innerHTML = `<span class="pr-num">${jd ? '✓' : '+'}</span><span class="pr-body"><b>${l}+${l + 1}</b></span><span class="pr-stars">${jd ? starStr(prog.stars(j)) : '›'}</span>`; jb.setAttribute('aria-label', `Lines ${l} and ${l + 1} together${jd ? ', done' : ''}`);
+      const jb = el('button', 'sg-join' + (jd ? ' done' : '') + (sel === j ? ' sel' : ''), jd ? '✓' : '+'); jb.type = 'button';
+      jb.setAttribute('role', 'listitem'); jb.setAttribute('aria-pressed', String(sel === j)); jb.setAttribute('aria-label', `Lines ${l} and ${l + 1} together${jd ? ', done' : ''}`);
       jb.addEventListener('click', () => { svSel = { k: `${song.id}|${version.id}|${pass.id}`, l: j }; renderSong(); });
       box.append(jb);
     }
   });
-  const all = el('button', 'path-row whole' + (nxt === 'all' ? ' next' : ''));
-  all.type = 'button';
-  // SONG_CLEAN (owner: "mostly people use whole recording to listen to the song rather than want to do the whole song itself"):
-  // listening to the whole song is the first tile; PLAYING it yourself is here, once the lines are learned
-  all.innerHTML = `<span class="pr-num">∞</span><span class="pr-body"><b>Play the ${whole.toLowerCase()} yourself${nxt === 'all' ? ' <em>next</em>' : ''}</b>` +
-    `<span class="pr-notes plain">Once you know the lines · all ${lineCount()} in one go</span></span><span class="pr-stars">${prog.done('all') ? starStr(prog.stars('all')) : '›'}</span>`;
-  all.addEventListener('click', () => go('#/lesson/all'));
-  // SONG_ROOMY (owner 2026-12-06: "The whole intro, it shouldn't be the first thing on the top"; before, 2026-12-02, it
-  // went up under the main button so he need not scroll): right after the lines, first of what comes once they are
-  // learnt; the main button itself becomes "Play the whole ..." when every line is done
-  $('#svWhole')?.remove(); all.id = 'svWhole'; all.classList.add('sv-whole'); $('#svNext').after(all);   // SONG_V3: after the chosen line's card
-  $('#joinLines')?.remove();   // JOIN_CHIPS: the joins are in the line list now
+  // playing the whole part yourself (SONG_CLEAN: listening to it is the player; PLAYING it comes once the lines are learned)
+  { const wr = $('#svWhole');
+    $('#svWholeT').innerHTML = `Play the ${escH(whole.toLowerCase())} yourself${nxt === 'all' ? ' <em>next</em>' : ''}`;
+    $('#svWholeS').textContent = `Once you know the lines · all ${n} in one go`;
+    $('#svWholeV').textContent = prog.done('all') ? starStr(prog.stars('all')) : '';
+    wr.onclick = () => go('#/lesson/all'); }
   const ag = $('#svAgain'); ag.hidden = !(READ_AGAIN && song.mine && song.versions[0].media);
   ag.onclick = async () => {
     if (!confirm(`Read “${song.title}” again with the newest app? Its notes are replaced; the recording stays.`)) return;
-    // (2026-12-11, a review: it opened the upload screen before knowing the recording was there, and silently cancelled
-    // another reading in progress)
     if (upload.busy()) { toast('Another recording is being read. Try again when it is ready.', 4000); return; }
     if (await upload.readAgain(song.id)) go('#/upload'); else toast('The recording of this song is not on this phone.');
   };
   const rn = $('#svRename'); rn.hidden = !song.mine;   // UP_NAME
   rn.onclick = async () => { if (await renameMine(song)) { addSong(song); renderSong(); } };
   const rm = $('#svRemove'); rm.hidden = !song.mine;
-  rm.onclick = async () => { if (await removeMine(song)) go('#/songs', true); };
+  rm.onclick = async () => { if (await removeMine(song)) { $('#svMore').hidden = true; go('#/songs', true); } };
   renderWatchEntry(); renderSongPlayer();
-  // FIRST_ACTION (2026-12-11, usability F8: on an uploaded song the two-player Compare card pushed "Practice line 1" off the
-  // first screen): on a My song the Compare card goes below the Next card; built-in songs keep the player at the top
-  const cslot = $('#songCompareSlot');
-  if (song.mine && cslot.previousElementSibling !== $('#svNext')) $('#svNext').after(cslot);
-  else if (!song.mine && cslot.nextElementSibling !== $('#svPlaybackTools')) $('#svPlaybackTools').before(cslot);
+  // FIRST_ACTION (usability F8): an upload's Compare card never pushes "Practice line 1" down: it is a fold under the card
+  $('#svCheck').hidden = !song.mine;
   if (song.mine) placeComparison($('#songCompareSlot'), song, version, pass, fullPassNotes());
   const selectedLine = box.querySelector('.sel');
-  if (selectedLine) {
+  if (selectedLine && box.scrollWidth > box.clientWidth) {
     const row = selectedLine.getBoundingClientRect(), strip = box.getBoundingClientRect();
-    if (row.left < strip.left || row.right > strip.right) box.scrollLeft += row.left - strip.left;
+    if (row.left < strip.left + 24 || row.right > strip.right - 24) box.scrollLeft += row.left - strip.left - (strip.width - row.width) / 2;
   }
 }
+// SONG_R2: the ⋯ sheet, the Version row that opens it, and the bar title that appears once the big title scrolls away
+$('#svMoreBtn').addEventListener('click', () => { $('#svMore').hidden = false; });
+$('#svVerRow').addEventListener('click', () => { $('#svMore').hidden = false; });
+$('#svRecRow').addEventListener('click', () => { $('#svMore').hidden = true; openSettings(); });
+if ('IntersectionObserver' in window) new IntersectionObserver(([e]) => { $('#songView .sg-bar').classList.toggle('scrolled', !e.isIntersecting && !$('#songView').hidden); }, { rootMargin: '-56px 0px 0px 0px' }).observe($('#svHeroT'));
 const comparisonPanel = $('#comparePanel');
 const comparison = createComparison(comparisonPanel, () => {
   stopExploreSample();
@@ -1294,33 +1292,34 @@ async function songAudioSrc(v) {
 }
 async function renderSongPlayer() {
   svGap++; const box = $('#svPlayer'), au = $('#svAudio'); au.pause(); box.classList.remove('playing');
-  const tools = $('#svPlaybackTools');
-  tools.hidden = !song.mine;
-  if (tools.dataset.song !== song.id) { tools.open = false; tools.dataset.song = song.id; }
-  if (song.mine && box.parentElement !== tools) tools.append(box);
-  if (!song.mine && box.parentElement === tools) tools.after(box);
   box.hidden = Boolean(song.exercise); if (box.hidden) return;
   const curS = song, curV = version, mv = version.media ? version : primaryMediaVer(song);
   const src = await songAudioSrc(mv);
   if ($('#songView').hidden || song !== curS || version !== curV) return;
+  box.classList.toggle('no-rec', !src);
   const p0 = mv && (mv === version ? pass : mv.passes[0]), s0 = mv ? (mv.media.starts[p0.id] ?? 0) : 0;
   const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-  // a stretch of the recording: the whole part at full speed, or a line slower (SLOW_LINE)
+  // a stretch of the recording: the whole part at full speed, or a line slower (SLOW_LINE), or a loop (AB_LOOP)
   const whole = { from: s0, len: mv ? Math.min((p0.end || 30) + 1.5, (mv.media.duration || 1e9) - s0) : 0, rate: 1,
-    t: song.mine ? 'Hear your recording' : 'Hear the song', s: src ? (song.mine ? 'The recording you made it from' : 'Real oud · the part you learn') : 'Played by the app, with its notes' };
+    t: src ? (song.mine ? 'Your recording' : 'The real recording') : 'Hear it played by the app', s: '' };
   let seg = whole;
-  const show = () => { $('#svPlayT').textContent = seg.t; $('#svPlayS').textContent = seg.s; $('#svPlayTime').textContent = src ? mmss(seg.len / seg.rate) : ''; $('#svPlayBar').style.width = '0%'; };
+  const seek = $('#svSeek');
+  const show = () => { $('#svPlayT').textContent = seg.t; $('#svPlayS').textContent = seg.s; $('#svPlayTime').textContent = src ? mmss(seg.len / seg.rate) : ''; $('#svPlayBar').style.width = '0%'; seek.setAttribute('aria-valuenow', '0'); };
   show();
   let gapWait = false;   // LOOP_GAP: true during the 1 s wait (Pause then stops it, bug review B4)
   const stop = () => { svGap++; gapWait = false; au.pause(); box.classList.remove('playing'); $('#svPlay').setAttribute('aria-label', 'Play the song'); };
-  au.ontimeupdate = () => { const t = au.currentTime - seg.from, w0 = au.currentTime - whole.from;
-    // a loop shows where it is in the whole part (the Start / End marks sit there); a stretch shows its own progress and time left
-    $('#svPlayBar').style.width = `${Math.max(0, Math.min(100, (100 * (seg.loop ? w0 / whole.len : t / seg.len))))}%`; $('#svPlayTime').textContent = seg.loop ? mmss(Math.max(0, w0)) : mmss(Math.max(0, (seg.len - t) / seg.rate));
+  const paint = () => { const t = au.currentTime - seg.from, w0 = au.currentTime - whole.from;
+    // a loop shows where it is in the whole part (its marks sit there); a stretch shows its own progress and time left
+    const f = Math.max(0, Math.min(100, (100 * (seg.loop ? w0 / whole.len : t / seg.len))));
+    $('#svPlayBar').style.width = `${f}%`; seek.setAttribute('aria-valuenow', String(Math.round(f)));
+    $('#svPlayTime').textContent = seg.loop ? mmss(Math.max(0, w0)) : mmss(Math.max(0, (seg.len - t) / seg.rate)); return t; };
+  au.ontimeupdate = () => { const t = paint();
     if (t >= seg.len) { if (seg.loop) { if (LOOP_GAP) { if (!au.paused) { const s1 = seg, tok = ++svGap; gapWait = true; au.pause(); au.currentTime = seg.from; setTimeout(() => { if (tok === svGap && gapWait && seg === s1 && seg.loop && au.paused && !$('#songView').hidden) { gapWait = false; au.play().catch(() => {}); } }, LOOP_GAP_S * 1000); } } else au.currentTime = seg.from; } else { stop(); au.currentTime = seg.from; } } };   // LOOP_GAP   // AB_LOOP: a loop starts again
   au.onended = stop;
+  const load = async () => { if (au.getAttribute('src') !== src) { au.src = src; await new Promise((r) => { au.onloadedmetadata = r; au.load(); setTimeout(r, 1500); }); } };
   const play = async (from0) => {
     comparison.pause();
-    if (au.getAttribute('src') !== src) { au.src = src; await new Promise((r) => { au.onloadedmetadata = r; au.load(); setTimeout(r, 1500); }); }
+    await load();
     au.playbackRate = seg.rate; au.preservesPitch = true; au.webkitPreservesPitch = true;
     au.currentTime = from0 ?? (au.currentTime < seg.from || au.currentTime >= seg.from + seg.len ? seg.from : au.currentTime);
     try { await au.play(); box.classList.add('playing'); $('#svPlay').setAttribute('aria-label', 'Pause'); } catch (_) { toast('Tap again to play.'); }
@@ -1328,30 +1327,48 @@ async function renderSongPlayer() {
   $('#svPlay').onclick = async () => {
     if (!src) { realMode = false; useRealInListen = false; store.set('realMode', false); store.set('useReal', false); go('#/lesson/all/listen'); return; }
     if (!au.paused || gapWait) { stop(); return; }   // B4: Pause during the loop's wait stops it
-    if (seg !== whole && !seg.loop) { seg = whole; show(); await play(seg.from); return; }   // the big button is the whole part again (a loop keeps looping)
-    if (seg.loop) { await play(); return; }
+    if (seg !== whole && !seg.loop) { seg = whole; show(); await play(seg.from); return; }   // the play button is the whole part again (a loop keeps looping)
     await play();
   };
-  // AB_LOOP (the owner's pick: "mark a start and an end on the real recording and loop that part, slowed if he wants"):
-  // Start and End mark the playing point; with both, the stretch loops; the speed button: 100, 75, 60 % (pitch kept)
+  // SONG_R2 scrub: tap or drag the bar to move in the part (arrow keys too); a loop keeps its marks
+  seek.onpointerdown = async (e) => {
+    if (!src) return; e.preventDefault();
+    const r = seek.getBoundingClientRect(), at = (x) => whole.from + whole.len * Math.max(0, Math.min(1, (x - r.left) / r.width));
+    await load(); if (seg !== whole && !seg.loop) { seg = whole; show(); }
+    au.currentTime = at(e.clientX); paint();
+    const move = (ev) => { au.currentTime = at(ev.clientX); paint(); };
+    const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); };
+    addEventListener('pointermove', move); addEventListener('pointerup', up);
+  };
+  seek.onkeydown = async (e) => {
+    if (!src || !['ArrowLeft', 'ArrowRight'].includes(e.key)) return; e.preventDefault();
+    await load(); au.currentTime = Math.max(whole.from, Math.min(whole.from + whole.len, au.currentTime + (e.key === 'ArrowRight' ? 2 : -2))); paint();
+  };
+  // AB_LOOP (the owner's pick: "mark a start and an end on the real recording and loop that part, slowed if he wants"),
+  // as one button: the first tap marks the start where it plays, the second the end (then that stretch loops), the
+  // third ends the loop. The speed button: 100, 75, 60 % (pitch kept)
   let A = null, B = null, rate = 1;
-  const row = $('#svLoopRow'); row.hidden = !src;
+  $('#svLoopRow').hidden = !src;
   const pos = (t) => `${Math.max(0, Math.min(100, (100 * (t - whole.from)) / whole.len))}%`;
+  const loopBtn = $('#svLoop');
   const drawMarks = () => {
-    $('#svMarkA').textContent = A == null ? 'Start' : `Start ${mmss(A - whole.from)}`; $('#svMarkB').textContent = B == null ? 'End' : `End ${mmss(B - whole.from)}`;
-    $('#svMarkA').classList.toggle('on', A != null); $('#svMarkB').classList.toggle('on', B != null); $('#svLoopOff').hidden = !(seg && seg.loop);
+    const looping = !!(seg && seg.loop);
+    $('#svLoopTag').textContent = looping ? 'A–B' : A != null ? 'A' : '';
+    loopBtn.classList.toggle('on', looping || A != null); loopBtn.setAttribute('aria-pressed', String(looping));
+    loopBtn.setAttribute('aria-label', looping ? `Looping ${mmss(A - whole.from)} to ${mmss(B - whole.from)}: tap to stop the loop` : A != null ? 'Loop: tap at its end' : 'Loop a part: tap at its start');
     $('#svMarkAt').hidden = A == null; $('#svMarkBt').hidden = B == null; if (A != null) $('#svMarkAt').style.left = pos(A); if (B != null) $('#svMarkBt').style.left = pos(B);
-    $('#svSpeed').textContent = `${Math.round(rate * 100)}%`;
+    $('#svSpeed').textContent = `${Math.round(rate * 100)}%`; $('#svSpeed').setAttribute('aria-label', `Speed ${Math.round(rate * 100)}%`);
+    $('#svSpeed').classList.toggle('on', rate !== 1);
   };
   const now = () => (au.currentTime >= whole.from && au.currentTime <= whole.from + whole.len ? au.currentTime : whole.from);
-  const loopSeg = () => ({ from: A, len: B - A, rate, loop: true, t: 'Loop', s: `${mmss(A - whole.from)}–${mmss(B - whole.from)} · ${Math.round(rate * 100)}% · looping` });
-  $('#svMarkA').onclick = () => { A = now(); if (B != null && B <= A + 0.3) B = null; if (seg.loop) { if (B != null) { seg = loopSeg(); show(); } else { seg = whole; show(); } } drawMarks(); };   // B5: a moved Start moves the loop
-  $('#svMarkB').onclick = async () => {
-    const t = now(); if (A == null) A = whole.from;
-    if (t <= A + 0.3) { toast('Set the end after the start.'); return; }
+  const loopSeg = () => ({ from: A, len: B - A, rate, loop: true, t: 'Loop', s: `${mmss(A - whole.from)}–${mmss(B - whole.from)}` });
+  loopBtn.onclick = async () => {
+    if (seg.loop) { stop(); seg = whole; A = B = null; whole.rate = rate; show(); drawMarks(); return; }   // loop off: the whole part again
+    if (A == null) { A = now(); B = null; drawMarks(); toast('Loop start marked. Tap again at its end.', 2600); return; }
+    const t = now();
+    if (t <= A + 0.3) { toast('Play on a little, then tap at the end.'); return; }
     B = t; stop(); seg = loopSeg(); show(); drawMarks(); await play(A);
   };
-  $('#svLoopOff').onclick = () => { stop(); seg = whole; A = B = null; whole.rate = rate; show(); drawMarks(); };
   $('#svSpeed').onclick = () => { rate = rate === 1 ? 0.75 : rate === 0.75 ? 0.6 : 1; if (seg.loop) { seg.rate = rate; seg.s = loopSeg().s; $('#svPlayS').textContent = seg.s; } else if (seg === whole) whole.rate = rate;
     au.playbackRate = seg.rate; au.preservesPitch = true; au.webkitPreservesPitch = true; drawMarks(); };
   drawMarks();
@@ -1363,12 +1380,12 @@ async function renderSongPlayer() {
     const L = svLine, line = typeof L === 'number' ? linesOf(pass.notes)[L - 1] : null; if (!line || !line.length) return;
     if (src && mv === version) {
       const last = line[line.length - 1], nxt = pass.notes[last.i + 1], a0 = s0 + line[0].t - 0.3, b0 = nxt ? s0 + nxt.t : s0 + pass.end + 0.1;
-      stop(); seg = { from: Math.max(0, a0), len: b0 - Math.max(0, a0), rate: 0.6, t: `Line ${L} · slower`, s: '60% speed, the same pitch' }; show(); $('#svLoopOff').hidden = true;
+      stop(); A = B = null; seg = { from: Math.max(0, a0), len: b0 - Math.max(0, a0), rate: 0.6, t: `Line ${L}`, s: 'slower, same pitch' }; show(); drawMarks();
       await play(seg.from); return;
     }
     audioCtx().resume(); stopAll();
     const ac = audioCtx(), t0 = ac.currentTime + 0.1, base = line[0].t;
-    line.filter((n) => !n.grace).forEach((n) => playNote(n.midi, t0 + (n.t - base) / 0.6, Math.min(1.6, Math.max(0.35, (n.dur || 0.5) / 0.6))));
+    line.filter((x) => !x.grace).forEach((x) => playNote(x.midi, t0 + (x.t - base) / 0.6, Math.min(1.6, Math.max(0.35, (x.dur || 0.5) / 0.6))));
     toast(`Line ${L}, slower, played by the app.`, 2500);
   };
 }
