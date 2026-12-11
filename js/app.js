@@ -2573,9 +2573,11 @@ const practice = {
     else if (clean) { head = speed < 1 ? `Good at ${pct(speed)} speed` : 'Good at full speed'; tip = res.tips[0] ? res.tips[0].text : ''; }
     else { head = s.notes < 80 ? 'Some notes to fix' : 'Notes good, timing next'; tip = res.tips[0] ? res.tips[0].text : 'Try it a little slower.'; }
     const reviewA = buildReviewAlong(res, this);
-    showResult({ stars, head, sub: `Notes ${s.notes}% · on time ${s.timing == null ? '—' : s.timing + '%'}`, tip, take, review: reviewA });
+    // TUNE_FROM_LESSON in time too: the open strings' cents from the review (the Spacing check then says tune first)
+    const tuneA = TUNE_FROM_LESSON ? openStringDrift(reviewA.ev.filter((e) => e.cents != null && e.n).map((e) => ({ n: e.n, midi: e.n.midi + e.cents / 100 }))) : null;
+    showResult({ stars, head, sub: `Notes ${s.notes}% · on time ${s.timing == null ? '—' : s.timing + '%'}`, tip, take, review: reviewA, tune: tuneA });
     // THREE_CHECKS in the loop: the result card goes by at once, so the first check to fix rides along as a short line
-    const fix3 = reviewA.ev.length ? threeChecks(reviewA).find((c) => !c.ok) : null;
+    const fix3 = reviewA.ev.length ? threeChecks(reviewA, tuneA).find((c) => !c.ok) : null;
     const fixLine = fix3 ? `${fix3.k}: ${fix3.text.replace(/<[^>]+>/g, '')}` : '';
     const acts = [];
     const joined = joinedAfter(lineNo);
@@ -3130,7 +3132,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-11.26';
+const BUILD = '2026-12-11.27';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

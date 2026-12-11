@@ -7,6 +7,14 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-11 [claude] Build 2026-12-11.27: "Tune first" after an In time take too
+- The second design review: the tune notice existed only after Slowly. In time's review already holds each note's
+  cents; openStringDrift reads its open strings (js/app.js In time section, finishAlong), so the Spacing check (and
+  the one-line tip that rides along in Loop) says "Tune first: string N is X¢ low" there too. No new button (In time
+  keeps its own flow).
+- **Tested:** page-driven In time take of the whole Ajam scale: 25 cents flat -> "Tune first: string 3 is 25¢ low";
+  in tune -> "Fingers in the right places"; practice_loop, the lane test, hands-free PASS. Not on his phone.
+
 ## 2026-12-11 [claude] Build 2026-12-11.26: the tuner tunes a course string by string (TUNE_PAIRS)
 - The owner: "the tuning should be better than piano tuner"; a second design review: two strings of a course 8 cents
   apart average to green. TUNE_PAIRS (js/tuner.js, createTuner draw): strings 1-5 are pairs (6 is one string); the
