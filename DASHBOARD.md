@@ -4,7 +4,8 @@ One page to follow the team. Agents update it after every step, and remove what 
 **The owner's live board is https://uaytre1.github.io/oud/dash/** (he reads it on his phone). Update it with `python3 tools/dash_update.py` (see its header), push, and send an ntfy note with the button "Open the live board".
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
-## 2026-12-11 (Claude): live 2026-12-11.79
+## 2026-12-12 (Claude): live 2026-12-12.80
+- .80: Today's lesson no longer breaks at step 3, and a guided step moves on after 3 misses instead of retrying forever.
 - .79: the code worker (checks before every deploy, an error screen, data kept, safer updates, no freeze during an upload, unit tests) and the lesson worker's last pass (a rescue card when a note is never heard, fewer welcome taps). The shared mic change is held until a phone check.
 - .78: design second pass (colour and corner tokens, tuner labels clear, a compact song page) and the upload worker (honest time left, clear errors, long files cut first, noise and tones refused, the start screen filled).
 - .77: the lesson worker's pass: the result ring matches the headline, day one starts with tuning, short loop messages, delete a take with Undo, the note and neck stay visible on small phones, Back/Forward keep the song.

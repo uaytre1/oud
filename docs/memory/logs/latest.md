@@ -2503,6 +2503,15 @@ another agent's entry; add a correction line. Keep entries short; older entries 
   10 of 28: for their PASS lines. Tests: lesson, upload browser, offline update.
 - Next: EAR_POOL on with its PASS line; EAR_REMOVE with its own.
 
+## 2026-12-12 [claude] Build .80: hotfix, Today's lesson (first-week critique F1, F2)
+- F1: steps 2 and 3 of the guided lesson share #/lesson/1/slow; go() re-routed without stamping the history entry, so
+  restoreLessonSong() put the warm-up song back and step 3 never started (from the LESSON_SONG fix, B7). go() now calls
+  stampLesson() before route() on the same address (js/app.js navigation).
+- F2: a guided step that is not right yet retried every 1.5 s forever (25 takes in 8 minutes). GUIDE_EXIT: three misses on
+  one step move the lesson on by itself (marked helped), as "Next step" does.
+- Tested (quick): the critic's probe-step3.cjs: step 3 (maqamat / bayati) opens, is played, the lesson moves to step 4;
+  release check, 41 unit tests, smoke, offline update. F2 by code reading only. Told the home and menus builders (their files).
+
 ## 2026-12-11 [claude] Build .79: the code worker and the lesson worker's last pass merged (all four workers stopped)
 - work/code (fix-code.md): release gate in CI (tools/ci/check_release.mjs: every module parses, every file index.html
   reaches is in sw.js; tools/ci/smoke.cjs; deploy `needs: check` and publishes only the app's files via build_site.mjs),

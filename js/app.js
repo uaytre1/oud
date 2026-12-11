@@ -187,7 +187,7 @@ function suggestStep(l) { const g = prog.get(l); return !g.heard ? 'listen' : !g
 let fromApp = false, fromLearningPath = false;
 function go(hash, replace = false) {
   fromApp = true;
-  if (location.hash === hash) { route(); return; }
+  if (location.hash === hash) { stampLesson(); route(); return; }   // GUIDE_STEP_FIX (first-week critique F1): the same address keeps the song now open
   if (replace) location.replace(location.pathname + location.search + hash);
   else location.hash = hash;
   stampLesson();
@@ -207,7 +207,10 @@ function restoreLessonSong() {
   const v = st.version && selectableVersions(s).find((x) => x.id === st.version); if (v && v !== version) setVersion(v);
   if (st.pass && pass.id !== st.pass) setPass(st.pass);
 }
-let guideTimer = 0, autoGuided = false;
+let guideTimer = 0, autoGuided = false, guideMiss = { i: -1, n: 0 };
+// GUIDE_EXIT (first-week critique F2: a guided In time step retried 25 times in 8 minutes): three misses on one step move
+// the lesson to the next step by itself (the step is marked helped); a tap on either button still wins
+const GUIDE_EXIT = true;
 let tunerAutoLock = null;
 let curScreen = null; const AWAKE_SCREENS = ['lesson', 'tunerView', 'paceView', 'recordOudView', 'echoView', 'taqsimView', 'tremoloView', 'writeView', 'toneView'];   // screens that keep the screen on   // TUNE_FROM_LESSON: the string a lesson locked the tuner on; unlocked when he leaves the tuner
 function stopEverything() { if (typeof lessonListen !== 'undefined') clearInterval(lessonListen.hfTimer); clearInterval(tuneGuideTimer); if (tunerAutoLock && tunerImpl && location.hash !== '#/tuner') { tunerImpl.tracker.lock(null); tunerAutoLock = null; } clearTimeout(guideTimer); repeat.cancel(); player.stop(); real.stop(); practice.stop(true); tuner.stop(); if (typeof pace !== 'undefined') pace.stop(); if (typeof oudRec !== 'undefined') oudRec.stop(); if (typeof coach !== 'undefined') coach.stop(); }
@@ -932,7 +935,9 @@ function guideResult(clean, retry) {
     const moveOn = () => { clearTimeout(guideTimer); const s2 = guideSession(); store.set('guidedLesson', { ...s2, index: s2.index + 1, helped: [...(s2.helped || []), s2.index] }); openGuideStep(true); };
     // LOOP_GUIDE: in a guided lesson a take that is not right yet starts again by itself (1.5 s); a tap on either button wins
     const again = () => { clearTimeout(guideTimer); retry(); };
-    guideTimer = setTimeout(again, 1500);
+    if (guideMiss.i !== session.index) guideMiss = { i: session.index, n: 0 };
+    guideMiss.n++;
+    guideTimer = setTimeout(GUIDE_EXIT && guideMiss.n >= 3 && session.items[session.index + 1] ? moveOn : again, 1500);
     setActions([{ label: String(step) === 'time' ? 'Try again slower' : 'Try this step again', primary: true, fn: again, id: 'mainBtn' },
       ...(NEVER_STUCK ? [{ label: session.items[session.index + 1] ? 'Next step ›' : 'Finish lesson ✓', fn: moveOn, id: 'nextStepBtn' }]
         : [{ label: 'Pause lesson', fn: () => go('#/daily', true) }])]);   // with Next step, Back (‹) is the pause: it returns to Today
@@ -3491,7 +3496,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-11.79';
+const BUILD = '2026-12-12.80';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
