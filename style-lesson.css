@@ -1,1 +1,46 @@
 /* Lesson screens (Listen, Slowly, In time, results, takes): the lesson worker owns this file (2026-12-11). */
+
+/* ONE_STORY result card (2026-12-11): the ring and the words side by side on phones, the checks that passed on one line,
+   "Next time" for a tip about the next take; the whole card fits a 375 x 667 phone above the button bar. */
+#lesson .r-top { grid-template-columns: auto minmax(0, 1fr); justify-items: start; align-items: center; column-gap: 16px; text-align: start; }
+#lesson .r-top > .r-stars { grid-column: 1 / -1; justify-self: center; }
+#lesson .r-top .r-words { display: grid; gap: 2px; }
+#lesson .r-top .r-mood { margin-top: 0; font-size: 17px; }
+#lesson .r-top .r-head { font-size: 28px; line-height: 1.15; }
+#lesson .r-ring2 svg { width: 104px; height: 104px; }
+#lesson .r-ring2 > b { font-size: 32px; }
+.r-ring2.warn .rg-f { stroke: var(--warn); }
+#lesson .result { justify-content: flex-start; }
+#lesson .r-fix { margin-top: 14px; padding: 14px 14px 12px; gap: 8px; text-align: start; }
+#lesson .r-fix .r-sub { font-size: 15px; }
+#lesson .r-fix .r-tip { font-size: 17px; line-height: 1.35; }
+#lesson .r-fix .r-tip .ar { font-size: 22px; }
+#lesson .r-3 { gap: 6px; margin-top: 0; }
+#lesson .r3 { grid-template-columns: 96px 1fr; padding: 7px 10px; }
+#lesson .r3ok { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; font: 600 14px/1.3 var(--ui); color: var(--ok); }
+#lesson .r3ok .ar { font-size: 14px; font-weight: 600; }
+#lesson .r-later { margin: 0; font: 600 15px/1.35 var(--ui); color: var(--text); }
+#lesson .r-later b { display: block; color: var(--gold); font-size: 13px; }
+#lesson .r-acts { margin-top: 12px; }
+#lesson .r-acts .r-replay { min-height: 48px; }
+#lesson .r-more { margin-top: 4px; }
+@media (max-height: 760px) {
+  #lesson .result { margin-top: 6px; padding: 10px 12px; }
+  #lesson .r-ring2 svg { width: 84px; height: 84px; }
+  #lesson .r-ring2 > b { font-size: 26px; }
+  #lesson .r-top .r-head { font-size: 24px; }
+  #lesson .r-top .r-mood { font-size: 15px; }
+  #lesson .r-fix { margin-top: 10px; padding: 10px 12px; gap: 6px; }
+  #lesson .r-fix .r-tip { font-size: 16px; }
+  #lesson .r-acts { margin-top: 8px; gap: 8px; }
+  #lesson .r-acts .r-replay { min-height: 44px; padding: 6px 10px; }
+  #lesson .r-more summary { min-height: 44px; }
+}
+
+/* TUNE_FIRST: the guided tuning step bar, above the tab bar on the tuner screen */
+.tune-guide { position: fixed; left: 12px; right: 12px; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 7; display: flex; align-items: center; gap: 12px;
+  padding: 8px 8px 8px 16px; border-radius: 20px; background: var(--card2); border: 1px solid var(--line); box-shadow: 0 6px 24px rgba(0, 0, 0, .45); }
+.tune-guide[hidden] { display: none; }
+.tune-guide .tg-msg { flex: 1; margin: 0; font: 600 15px/1.3 var(--ui); color: var(--text); }
+.tune-guide .btn { flex: 0 0 auto; min-height: 48px; margin: 0; padding: 0 16px; }
+#tunerView:has(.tune-guide:not([hidden])) .tu-wrap { padding-bottom: 170px; }
