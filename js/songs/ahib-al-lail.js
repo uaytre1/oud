@@ -9,7 +9,7 @@ export default {
   maqam: 'Bayati on Sol',
   versions: [
   {
-    id: 'solo', name: 'Solo', about: 'A solo oud player, note for note from his own recording. Owner: sounds right (2026-11-27).',
+    id: 'solo', name: 'Solo', about: 'A solo oud player, note for note from his own recording.',
     media: { file: 'ahib-al-lail-solo', duration: 41.516, starts: { p1: 1.91 } },
     source: 'Built by docs/memory/songs-and-audio/fable-method.md section 4 (tools/fable/build.py), then the gate (PASS at the normal setting). Data: tools/candidates/ahib-al-lail-solo-fable.json (its "app" part: 3 double picks merged, unsure soft notes).',
     passes: [
