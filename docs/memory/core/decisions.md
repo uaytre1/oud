@@ -434,3 +434,9 @@ Chosen (lead, with the owner's "you choose"): a floating capsule bar with three 
 the tuner opens as a tool from anywhere and the guided lesson runs full screen. Rejected: the four equal tabs of design D
 (2026-11-27). Evidence: menus critique F9 (Tune was both a tab and lesson step 1; 4-5 taps to tune mid-lesson) and the
 owner's note that the bottom buttons "feel like TikTok" (Support/State/review/2026-12-11-critique-2/menus.md, design.md).
+
+## 2026-12-12: a soft beat through In time below 80% speed (reverses the 2026-12-11 click rejection)
+Chosen: a soft tick on each beat in In time at speeds under 80%, with a Settings switch (key `beat`, on by default).
+The 2026-12-11 rejection was because a click made picks register late; new evidence (teaching critique F6 and the teaching
+builder's test with the speaker mixed into the mic): no pick heard late, extra notes 2 -> 0 once ticks without a level jump
+are ignored; and his 40 In time takes at 40-50% averaged 13.9% on time with no audible beat (23 at 0%).

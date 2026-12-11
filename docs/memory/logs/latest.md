@@ -2503,6 +2503,22 @@ another agent's entry; add a correction line. Keep entries short; older entries 
   10 of 28: for their PASS lines. Tests: lesson, upload browser, offline update.
 - Next: EAR_POOL on with its PASS line; EAR_REMOVE with its own.
 
+## 2026-12-12 [claude] Build .91: the teaching builder (grades, Fix it, pass marks, beat, listening)
+- Merged work2/teaching (550c2aa, d9f3409, 391ea5f, 9e16a5c; build-teaching.md): each accepted note graded right <= 25 cents
+  / close 25-60 (half credit) / off >= 60 (not right) (his 41 In time takes: "notes 100%" with in tune <= 25% 8 -> 0); a weak
+  take makes "Fix it" the main button; one count on the card; at most 3 tips; whole-step fingers warm-up (+ a mi-half
+  version); pass marks: 2 Slowly runs in a row with <= 1 mistake, In time learned only clean at >= 80% speed; the same fault
+  3 takes in a row stops the loop (Fix it / Yours · right / Slower / Faster); a soft beat through In time below 80% speed
+  (ticks without a level jump ignored by the Listener: extra notes 2 -> 0); tremolo: In time credits only heard strokes,
+  Slowly judges رش by its rate; listening fixes (the tremolo builder's audio.js patch + REPEAT_KNOCK): talk at his level
+  5/8 -> 1/8 ticks, knocks 0, weak notes with no oud 39 -> 3 (knocks) / 93 -> 2 (talk), In time usable notes on his takes
+  105 -> 116, the low دو 0/6 -> 6/6. Short of target: hiss -12 dB 21/24 (22), his soft notes kept 11/16 in Slowly.
+- Lead: BEAT_SWITCH (Settings "Beat in In time", store key beat, on by default); decision recorded (the beat reverses the
+  2026-12-11 click rejection with new evidence).
+- Tested (quick): release check, unit 54, lint 0, smoke, lesson-result / loop / bugs / takes ALL PASS, ui/beat_switch.cjs
+  PASS, offline update. lesson-dayone fails 3 checks that expect day 1 to start with tuning (it starts with how to hold
+  since .81; the tuner hides the old guide bar since .89): the test needs updating, not the app.
+
 ## 2026-12-12 [claude] Build .90: the sound builder (re-voiced bank, joins, one room)
 - Merged work2/sound (53d9c26, 05a0ad6, f4e1ac5, 5ad2ecf; build-sound.md): tools/lab/oud/render_charts.cjs + sound_exam.py
   (a standing sound exam, correct clock), the bank re-voiced OFFLINE into media/plucks/*.m4a (EQ toward the players'
