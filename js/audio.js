@@ -268,6 +268,11 @@ export class Listener {
     const q = (x) => sorted[Math.min(sorted.length - 1, Math.floor(x * sorted.length))];
     const spread = q(0.75) - q(0.25);          // how steady the pitch was while measured
     const n = { t: p.t, midi, spread, conf: Math.min(1, p.f.length / 6), legato: false, strength: p.strength, rise: p.rise, lvl };
+    // OCT_UP_HINT (2026-12-11, a review of main: strings 1-2 read an octave low while lower strings ring; the octave
+    // check above works only below 40.5): when the first 90 ms held the pitch an octave higher (2+ readings, none at the
+    // reading itself), the note carries it as `up`. Only a lesson that ASKS for that higher note uses it (waitNote).
+    { const early = p.f.filter((_, k) => p.ft[k] < p.t + 0.09), up = early.filter((x) => Math.abs(x - midi - 12) < 0.6);
+      if (up.length >= 2 && !early.some((x) => Math.abs(x - midi) < 0.6)) n.up = median(up); }
     this.lastNote = n;
     this.lastPickT = p.t;
     this.onNote && this.onNote(n);

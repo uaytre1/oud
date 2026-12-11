@@ -2384,6 +2384,10 @@ const practice = {
       const last = this.played.length ? this.played[this.played.length - 1].t : -9;
       if (p.t - last > 0.45 && this.played.some((q) => p.t - q.t < 1.5 && Math.abs(q.midi - p.midi) < 0.6)) return;
     }
+    // OCT_UP_HINT (js/audio.js): a string 1-2 note read an octave low while lower strings ring, whose first 90 ms held
+    // the asked note: judged at that pitch, so its cents feed the advice and the tune / finger checks (as 'octave' it
+    // already counted right, without its cents)
+    if (p.up != null && !p.weak && pitchMatch(p.midi, n) !== 'ok' && pitchMatch(p.up, n) === 'ok') p = { ...p, midi: p.up };
     const d = p.midi - n.midi, how = pitchMatch(p.midi, n);
     // A written decoration before this target can sound like a later melody pick.
     if (!how && this.decorations?.get(n.t)?.some(midi => Math.abs(midi - p.midi) < 0.4)) return;
@@ -3243,7 +3247,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-11.59';
+const BUILD = '2026-12-11.60';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

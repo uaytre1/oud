@@ -7,6 +7,16 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-11 [claude] Build 2026-12-11.60: strings 1-2 read an octave low keep their real pitch (OCT_UP_HINT, review item 5)
+- Checked first: in Slowly a string 1-2 note read an octave low already counted RIGHT (pitchMatch 'octave'), so no note
+  was missed; but as 'octave' it had no cents: no finger advice, and the tune / finger checks skipped it.
+- js/audio.js (Listener section): when the first 90 ms held the pitch an octave above the reading (2+ readings, none at
+  the reading), the note carries `up`. js/app.js (lesson section, waitNote): when the asked note matches `up` (and not
+  the reading), the note is judged at `up`. A lesson asking for the low note never uses it.
+- **Tested:** Ajam Slowly with strings 1-2 fed an octave low and up = +20 cents: all counted right, octave false, the
+  +20 cents kept (feeds FINGER_CHECK); close_test 5/5. The Listener's `up` itself is not tested on a real recording
+  (none of his takes with a ringing lower string was replayed for it). Not on his phone.
+
 ## 2026-12-11 [claude] Build 2026-12-11.59: clean plucks heard in a noisy room (NOISY_ROOM, review item 1)
 - js/audio.js (Listener section, _finishPending weak gate): a slow pluck with a small click (rise < 6) is no longer
   made WEAK when its level jumps 15 dB or more AND its click rises at least 3 dB.
