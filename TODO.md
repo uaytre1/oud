@@ -78,7 +78,7 @@ Marks for each fix are written first in the team's private marks file; a fix tha
 - [ ] **The decoration label (F1).** 119 of 189 notes on the working real chart are marked "listen only"; no rule passed
   (every rule that made enough of them main also made noise in pauses main). Since build .21 "All N notes" on the
   lesson screen lets him practise every note anyway.
-- [ ] **Live listening (F3): other sounds and ringing play a note.** Build .25: a wrong note still ringing now counts once (take 010236: 78 -> 30); knocks and voice still open. On his take, of 76 wrong notes 52 were real strokes
+- [ ] **Live listening (F3): other sounds and ringing play a note.** Build .25: a wrong note still ringing now counts once (take 010236: 78 -> 30); knocks and voice still open. 2026-12-11 (Claude, synthetic only): in Slowly a sung vowel at a wrong pitch, sung note names with a consonant attack (even at the asked note and its octave) and knocks on a table were not heard as notes (0 heard, 0 errors; fake mic). A real voice and real knocks on his iPhone are still untested. On his take, of 76 wrong notes 52 were real strokes
   of another string, 21 the note before still ringing, 1 like a voice. A count for "the same wrong note still ringing
   is one mistake" is in work.
 - [ ] **Extra notes.** "A note whose pitch does not rise above its own fall is extra" failed (it caught 39 of 197 ringing
