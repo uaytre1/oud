@@ -7,6 +7,15 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-11 [claude] Check (no code change): the three songs, whole-song Slowly, from the lesson's own notes
+- The notes each lesson asks for (main notes, read from the app) were synthesised as sharp plucks and played into a
+  whole-song Slowly take (fake mic, build .28): at 2 s between picks حب إيه Main 30/30, حب من تحب Player 1 63/63, أحب
+  الليل Solo 72/72, 0 errors each, then In time. At 1.2 s the synthetic notes (2.4 s ring, loud) made the next pick
+  read as a slide ("legato") and takes stalled; with his real bank plucks (Ajam scale) 16/16 at 1.2 s AND at 0.8 s
+  between picks, 0 errors. So the song data plays through Slowly, and real plucks a second apart are heard; the
+  synthetic model, not the app, failed. Renders of the app's own sound are not usable as input (their attacks are
+  smoothed; see .28).
+
 ## 2026-12-11 [claude] Build 2026-12-11.28: fixes from a second code review (.21-.26)
 - A read-only review (Opus) of .21-.26; each finding checked in the code (js/app.js, js/tuner.js):
   1. HANDS_FREE's flag leaked after Stop (his own later Listen started Slowly) and was keyed by the line number only
