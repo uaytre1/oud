@@ -11,7 +11,8 @@
 // order, only if the rating of the 2 s around each (chance shift 1 s) rises when it is added (E4). E3: the notes are
 // played at the recording's own pitch (the tuning the app read, r.offset), so The Ear hears pitch on a recording tuned
 // high or low.
-export const SR = 22050;
+import { SR, fft, rate as rateCore } from './ear-rate.js';
+export { SR };
 // EAR_WHOLE (2026-12-03, to agree with the Mac's Ear, proof/join join_rename.py): every render The Ear Pass rates holds
 // all notes from the song's start to 1.2 s after the change, so each note gets the same take and ring as in the whole
 // song (the 6 s window before it gave some notes other takes than the Mac's whole-song render).
@@ -28,6 +29,48 @@ export const EAR_MAC = true;
 // rises under 1 were one wrong rename (34.51 fa -> mi, +0.7; the chart says fa) and one with no chart note (37.14, +0.2);
 // every change the charts call right rose by 1.4 or more. Set on Players 1 and 2 only: the exam's wobble margin replaces it.
 export const EAR_MARGIN = 1.0;
+// the rating as before (js/ear-rate.js); EAR_MAC off means the recording's chroma is not rolled
+export function rate(o, c, shift = 1.0, offset = 0) { return rateCore(o, c, shift, EAR_MAC ? offset : 0); }
+// EAR_WORKER (2026-12-11, code review F1: The Ear froze the page for up to 4.7 s at a time, 64 s in all, on a 60 s upload):
+// every rating runs in js/ear-worker.js, the same code, so the results are identical; the renders stay on the page
+// (OfflineAudioContext). A rating is started while the next render is made. Without a Worker, or if it fails, the
+// page rates as before, after a pause that lets a tap through. The worker closes after 20 s without work.
+export const EAR_WORKER = true;
+let earW = null, earSeq = 0, earIdle = 0;
+const earWait = new Map();
+function earWorker() {
+  if (earW === false || !EAR_WORKER || typeof Worker === 'undefined') return null;
+  if (earW) return earW;
+  try {
+    earW = new Worker(new URL('./ear-worker.js', import.meta.url), { type: 'module' });
+    earW.onmessage = ({ data: m }) => {
+      const q = earWait.get(m.id); if (!q) return;
+      earWait.delete(m.id); if (m.error != null) q.here(); else q.res(m.r);
+      clearTimeout(earIdle);
+      if (!earWait.size) earIdle = setTimeout(() => { if (!earWait.size && earW) { earW.terminate(); earW = null; } }, 20000);
+    };
+    earW.onerror = (e) => {   // it could not start (or broke): the waiting ratings are made on the page
+      if (e && e.preventDefault) e.preventDefault();
+      const w = earW; earW = false; try { w.terminate(); } catch (_) {}
+      const q = [...earWait.values()]; earWait.clear(); q.forEach((x) => x.here());
+    };
+  } catch (_) { earW = false; }
+  return earW || null;
+}
+// a pause that lets the page handle a tap (a MessageChannel message: not slowed down in a background tab as a timer is)
+const earPause = () => new Promise((r) => { if (typeof MessageChannel === 'undefined') { setTimeout(r, 0); return; } const ch = new MessageChannel(); ch.port1.onmessage = () => { ch.port1.close(); r(); }; ch.port2.postMessage(0); });
+let earPausedAt = 0;
+const earBreathe = () => { const now = Date.now(); if (now - earPausedAt < 40) return null; earPausedAt = now; return earPause(); };   // at most every 40 ms of work
+export function rateAsync(o, c, shift = 1.0, offset = 0) {
+  return new Promise((res, rej) => {
+    const here = () => earPause().then(() => { try { res(rate(o, c, shift, offset)); } catch (e) { rej(e); } });
+    const w = earWorker();
+    if (!w) { here(); return; }
+    const id = ++earSeq; earWait.set(id, { res, here });
+    clearTimeout(earIdle);
+    try { w.postMessage({ id, o, c, shift, offset: EAR_MAC ? offset : 0 }); } catch (_) { earWait.delete(id); here(); }
+  });
+}
 export const TREM_OWN = true, TREM_STRICT = true;
 // TREM_PERSPAN (2026-12-06, the owner: tremolos played "smoothly, really smoothly"; measured on .83: on Player 1 and his take
 // NO tremolo was played as a tremolo: 'own' was every span's default way even when it rated below as written, so every span
@@ -156,93 +199,6 @@ function attackAt(x) {   // samples.py attack(): the render's first attack, in s
   return 0;
 }
 
-function fft(re, im) {   // in place, radix 2
-  const n = re.length;
-  for (let i = 1, j = 0; i < n; i++) { let b = n >> 1; for (; j & b; b >>= 1) j ^= b; j ^= b; if (i < j) { [re[i], re[j]] = [re[j], re[i]]; [im[i], im[j]] = [im[j], im[i]]; } }
-  for (let len = 2; len <= n; len <<= 1) {
-    const a = -2 * Math.PI / len, wr = Math.cos(a), wi = Math.sin(a);
-    for (let i = 0; i < n; i += len) {
-      let cr = 1, ci = 0;
-      for (let k = 0; k < len / 2; k++) {
-        const ur = re[i + k], ui = im[i + k], vr = re[i + k + len / 2] * cr - im[i + k + len / 2] * ci, vi = re[i + k + len / 2] * ci + im[i + k + len / 2] * cr;
-        re[i + k] = ur + vr; im[i + k] = ui + vi; re[i + k + len / 2] = ur - vr; im[i + k + len / 2] = ui - vi;
-        const t = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = t;
-      }
-    }
-  }
-}
-// power STFT, centred (reflect padding), periodic Hann; returns frames of nfft/2+1 powers
-function stft(y, nfft, hop) {
-  const pad = nfft >> 1, L = y.length, x = new Float64Array(L + 2 * pad);
-  for (let i = 0; i < x.length; i++) { let j = i - pad; if (j < 0) j = -j; if (j >= L) j = 2 * L - 2 - j; x[i] = y[Math.max(0, Math.min(L - 1, j))] || 0; }
-  const win = Float64Array.from({ length: nfft }, (_, k) => 0.5 - 0.5 * Math.cos(2 * Math.PI * k / nfft)), F = 1 + Math.floor(L / hop), out = [];
-  for (let f = 0; f < F; f++) {
-    const re = new Float64Array(nfft), im = new Float64Array(nfft);
-    for (let k = 0; k < nfft; k++) re[k] = (x[f * hop + k] || 0) * win[k];
-    fft(re, im); const p = new Float64Array(nfft / 2 + 1); for (let k = 0; k <= nfft / 2; k++) p[k] = re[k] * re[k] + im[k] * im[k]; out.push(p);
-  }
-  return out;
-}
-let MEL = null;
-function melBank() {   // librosa.filters.mel(sr 22050, n_fft 2048, n_mels 128), Slaney scale and norm
-  if (MEL) return MEL;
-  const fsp = 200 / 3, minLogHz = 1000, minLogMel = minLogHz / fsp, step = Math.log(6.4) / 27;
-  const toMel = (f) => (f < minLogHz ? f / fsp : minLogMel + Math.log(f / minLogHz) / step), toHz = (m) => (m < minLogMel ? m * fsp : minLogHz * Math.exp(step * (m - minLogMel)));
-  const n = 128, nb = 1025, mmax = toMel(SR / 2), pts = Array.from({ length: n + 2 }, (_, i) => toHz(mmax * i / (n + 1)));
-  MEL = [];
-  for (let m = 0; m < n; m++) {
-    const w = new Float64Array(nb), lo = pts[m], c = pts[m + 1], hi = pts[m + 2], norm = 2 / (hi - lo);
-    for (let k = 0; k < nb; k++) { const f = k * SR / 2048, v = Math.max(0, Math.min((f - lo) / (c - lo), (hi - f) / (hi - c))); w[k] = v * norm; }
-    MEL.push(w);
-  }
-  return MEL;
-}
-function onset(y) {
-  const P = stft(y, 2048, 256), M = melBank(), F = P.length, S = P.map((p) => M.map((w) => { let s = 0; for (let k = 0; k < w.length; k++) if (w[k]) s += w[k] * p[k]; return 10 * Math.log10(Math.max(1e-10, s)); }));
-  let top = -Infinity; for (const fr of S) for (const v of fr) if (v > top) top = v;
-  for (const fr of S) for (let m = 0; m < fr.length; m++) fr[m] = Math.max(fr[m], top - 80);
-  const o = new Float64Array(F);
-  for (let f = 1; f < F; f++) { let s = 0; for (let m = 0; m < 128; m++) s += Math.max(0, S[f][m] - S[f - 1][m]); o[f] = s / 128; }
-  const env = new Float64Array(F); for (let f = 0; f < F; f++) env[f] = f >= 5 ? o[f - 4] : 0;   // librosa pads lag + n_fft/(2 hop) = 5 frames in front
-  const out = new Float64Array(F); for (let f = 0; f < F; f++) out[f] = Math.max(env[f], env[(f + 1) % F], env[(f - 1 + F) % F]);   // sound_rating's 3-frame max
-  return out;
-}
-function rms(y) {
-  const F = 1 + Math.floor(y.length / 512), out = new Float64Array(F);
-  for (let f = 0; f < F; f++) { let s = 0; for (let k = 0; k < 1024; k++) { const j = f * 512 - 512 + k; const v = j >= 0 && j < y.length ? y[j] : 0; s += v * v; } out[f] = 20 * Math.log10(Math.sqrt(s / 1024) + 1e-6); }
-  return out;
-}
-function chroma(y) {
-  const P = stft(y, 4096, 512), cls = new Int16Array(2049).fill(-1);
-  for (let k = 1; k <= 2048; k++) { const f = k * SR / 4096; if (f >= 55 && f <= 4200) cls[k] = ((Math.round(24 * Math.log2(f / 440)) % 24) + 24) % 24; }
-  return P.map((p) => { const c = new Float64Array(24); for (let k = 1; k <= 2048; k++) if (cls[k] >= 0) c[cls[k]] += Math.sqrt(p[k]); let m = 0; for (const v of c) m = Math.max(m, v); if (m > 0) for (let i = 0; i < 24; i++) c[i] /= m; return c; });
-}
-const features = (y) => ({ o: onset(y), c: chroma(y), r: rms(y) });
-function pear(a, b) {
-  const n = Math.min(a.length, b.length); let ma = 0, mb = 0; for (let i = 0; i < n; i++) { ma += a[i]; mb += b[i]; } ma /= n; mb /= n;
-  let sab = 0, saa = 0, sbb = 0; for (let i = 0; i < n; i++) { const u = a[i] - ma, v = b[i] - mb; sab += u * v; saa += u * u; sbb += v * v; }
-  return saa < 1e-18 || sbb < 1e-18 ? 0 : sab / Math.sqrt(saa * sbb);
-}
-function sims(fo, fc) {
-  const n = Math.min(fo.c.length, fc.c.length); let top = -Infinity; for (let i = 0; i < n; i++) top = Math.max(top, fo.r[i]);
-  let s = 0, k = 0;
-  for (let i = 0; i < n; i++) {
-    if (fo.r[i] < top - 40) continue;
-    let d = 0, na = 0, nb = 0; for (let j = 0; j < 24; j++) { d += fo.c[i][j] * fc.c[i][j]; na += fo.c[i][j] ** 2; nb += fc.c[i][j] ** 2; }
-    s += d / (Math.sqrt(na) * Math.sqrt(nb) + 1e-9); k++;
-  }
-  return [pear(fo.o, fc.o), k ? s / k : 0, pear(fo.r, fc.r)];
-}
-// the rating of a candidate render c against the recording o (same length, 22050 Hz), chance = c shifted by `shift` s
-export function rate(o, c, shift = 1.0, offset = 0) {
-  const fo = features(o), k = EAR_MAC ? Math.round(offset * 2) : 0;
-  if (k) fo.c = fo.c.map((v) => Float64Array.from({ length: 24 }, (_, i) => v[(((i + k) % 24) + 24) % 24]));   // np.roll(chroma, -k)
-  const n = c.length, sh = Math.round(shift * SR) % n, cr = new Float32Array(n);
-  for (let i = 0; i < n; i++) cr[(i + sh) % n] = c[i];
-  const s = sims(fo, features(c)), s0 = sims(fo, features(cr));
-  const parts = s.map((x, i) => (s0[i] < 1 ? Math.max(0, 100 * (x - s0[i]) / (1 - s0[i])) : 0));
-  return { rhythm: parts[0], melody: parts[1], loudness: parts[2], rating: (parts[0] + parts[1] + parts[2]) / 3 };
-}
 // earAdd: r = the analysis (notes relative to r.start, levels, earAdd candidates); y = the recording at 22050 Hz;
 // render(notes) = js/plucks.js renderPlucks at 22050 (notes {t, dur, midi, string, gain} in seconds of the recording).
 // Returns the candidates kept, in time order. Every note plays at one strength (as the Mac tool's renders).
@@ -264,7 +220,7 @@ export async function earAdd(r, y, NOTES, render, onStep = () => {}) {
     const T = r.start + C[i].t, i0 = Math.round((T - 1) * SR), o = new Float32Array(2 * SR);
     for (let k = 0; k < o.length; k++) { const j = i0 + k; if (j >= 0 && j < y.length) o[k] = y[j]; }
     const withC = [...rows, { t: T, key: C[i].note[1] }].sort((a, b) => a.t - b.t);
-    const a = rate(o, await windowOf(rows, T), 1.0, r.offset).rating, b = rate(o, await windowOf(withC, T), 1.0, r.offset).rating;
+    const pa = rateAsync(o, await windowOf(rows, T), 1.0, r.offset), cb = await windowOf(withC, T), a = (await pa).rating, b = (await rateAsync(o, cb, 1.0, r.offset)).rating;
     C[i].without = Math.round(a * 10) / 10; C[i].with = Math.round(b * 10) / 10;
     if (b > a) { kept.push(C[i]); rows = withC; }
   }
@@ -295,7 +251,7 @@ export async function earRename(r, y, NOTES, render, onStep = () => {}) {
     const i0 = Math.round((T - 1) * SR), o = new Float32Array(2 * SR);
     for (let q = 0; q < o.length; q++) { const j = i0 + q; if (j >= 0 && j < y.length) o[q] = y[j]; }
     const withC = rows.map((q, n) => (n === k ? { t: q.t, key: C[i].to } : q));
-    const a = rate(o, await windowOf(rows, T), 1.0, r.offset).rating, b = rate(o, await windowOf(withC, T), 1.0, r.offset).rating;
+    const pa = rateAsync(o, await windowOf(rows, T), 1.0, r.offset), cb = await windowOf(withC, T), a = (await pa).rating, b = (await rateAsync(o, cb, 1.0, r.offset)).rating;
     C[i].without = Math.round(a * 10) / 10; C[i].with = Math.round(b * 10) / 10;
     if (b > a) { rows = withC; const n = r.notes.findIndex((m) => Math.abs(r.start + m[0] - T) < 0.002 && m[1] === C[i].from); if (n >= 0) r.notes[n][1] = C[i].to; C[i].made = true; made.push(C[i]); }
   }
@@ -326,7 +282,7 @@ export async function earRemove(r, y, NOTES, render, onStep = () => {}) {
     const i0 = Math.round((T - 1) * SR), o = new Float32Array(2 * SR);
     for (let q = 0; q < o.length; q++) { const j = i0 + q; if (j >= 0 && j < y.length) o[q] = y[j]; }
     const without = rows.filter((_, n) => n !== k);
-    const a = rate(o, await windowOf(rows, T), 1.0, r.offset).rating, b = rate(o, await windowOf(without, T), 1.0, r.offset).rating;
+    const pa = rateAsync(o, await windowOf(rows, T), 1.0, r.offset), cb = await windowOf(without, T), a = (await pa).rating, b = (await rateAsync(o, cb, 1.0, r.offset)).rating;
     C[i].with = Math.round(a * 10) / 10; C[i].without = Math.round(b * 10) / 10;
     if (b > a) {
       rows = without; C[i].gone = true; gone.push(C[i]);
@@ -351,7 +307,7 @@ export async function earPass(r, y, NOTES, render, onStep = () => {}) {
     finally { setEarRender(false); }
   }
   mergeDoubles(r, NOTES);
-  if (RESTRIKE_RESIDUAL && y && y.length) residualRestrikes(r, y, NOTES);
+  if (RESTRIKE_RESIDUAL && y && y.length) await residualRestrikes(r, y, NOTES);
   onStep(1);
   return made;
 }
@@ -392,7 +348,7 @@ function residualShares(y, t, keys, NOTES, off, a = 0.01, len = 0.045) {
   for (const k of keys) out[k] /= tot;
   return out;
 }
-function residualRestrikes(r, y, NOTES) {
+async function residualRestrikes(r, y, NOTES) {   // async only to pause for the page between notes (EAR_WORKER); same results
   if (!Array.isArray(r.restrike3At)) r.restrike3At = [];
   const keys = [...new Set(r.notes.map((q) => q[1]).filter((k) => NOTES[k]))], st = r.start || 0, off = r.offset || 0;
   let added = 0;
@@ -411,6 +367,7 @@ function residualRestrikes(r, y, NOTES) {
   if (RESIDUAL_RENAME) for (let i = 0; i < r.notes.length; i++) {
     const q = r.notes[i]; if (q[3] === 'g' || !NOTES[q[1]]) continue;
     if ((r.tremolo || []).some((s) => q[0] >= s[0] - 0.05 && q[0] <= s[1] + 0.05)) continue;
+    { const p = earBreathe(); if (p) await p; }
     const a = residualShares(y, q[0] + st, keysR, NOTES, off), z = a && residualShares(y, q[0] + st, keysR, NOTES, off, 0.02, 0.055);
     if (!a || !z) continue;
     const ba = Object.keys(a).sort((p, w) => a[w] - a[p])[0], bz = Object.keys(z).sort((p, w) => z[w] - z[p])[0];
@@ -424,6 +381,7 @@ function residualRestrikes(r, y, NOTES) {
     r.residualRenamed.push([q[0], q[1], ba]); q[1] = ba;
   }
   for (const x of r.restrike3At) {
+    { const p = earBreathe(); if (p) await p; }
     const t = x[0] - st, k0 = x[1];
     if (t <= 0 || r.notes.some((q) => Math.abs(q[0] - t) < 0.06)) continue;
     let sh = residualShares(y, x[0], keys, NOTES, off); if (!sh) continue;
@@ -1049,7 +1007,7 @@ async function earRefine0(r, y, NOTES, render, made, onStep = () => {}) {
     }
     const o = new Float32Array(L), i0 = Math.round(lo * SR);
     for (let i = 0; i < L; i++) { const j = i0 + i; if (j >= 0 && j < y.length) o[i] = y[j]; }
-    return rate(o, c, 1.0, 0);
+    return rateAsync(o, c, 1.0, 0);
   };
   const mainMidis = r.notes.filter((x) => !isG(x) && NOTES[x[1]]).map((x) => NOTES[x[1]].midi).sort((a, b) => a - b);
   const p95 = mainMidis.length ? mainMidis[Math.min(mainMidis.length - 1, Math.floor(0.95 * mainMidis.length))] : 65;
@@ -1261,7 +1219,7 @@ async function earPass0(r, y, NOTES, render, onStep) {
     }
     const i0 = Math.round(lowOf(T) * SR), o = new Float32Array(lenOf(T));
     for (let q = 0; q < o.length; q++) { const j = i0 + q; if (j >= 0 && j < y.length) o[q] = y[j]; }
-    const a = rate(o, await windowOf(rows, T), 1.0, rOff).rating, b = rate(o, await windowOf(after, T), 1.0, rOff).rating;
+    const pa = rateAsync(o, await windowOf(rows, T), 1.0, rOff), cb = await windowOf(after, T), a = (await pa).rating, b = (await rateAsync(o, cb, 1.0, rOff)).rating;
     c.before = Math.round(a * 10) / 10; c.after = Math.round(b * 10) / 10;
     if (!(b > a + EAR_MARGIN)) continue;
     if (c.kind === 'ADD') { let p = r.notes.findIndex((n) => n[0] > c.t); if (p < 0) p = r.notes.length; r.notes.splice(p, 0, c.note); if (r.levels) r.levels.splice(p, 0, c.level); if (EAR_WITNESS_SYNC && Array.isArray(r.witnesses)) r.witnesses.splice(Math.min(p, r.witnesses.length), 0, { sieve: null, pyin: null, rise: null, earAdded: true }); }
@@ -1323,7 +1281,7 @@ async function earTrem0(r, y, NOTES, render, onStep) {
       const ctx = S.slice(0, i).filter((q) => q.way).map((q) => abs(q, q.way));   // the ways already chosen for earlier spans stay in
       const buf = await render(objs(sel), way ? [...ctx, abs(sp, way)] : ctx), x = buf.getChannelData(0), off = Math.round((a - sel[0].t) * SR) + attackAt(x), c = new Float32Array(n);
       for (let q = 0; q < n; q++) { const j = off + q; if (j >= 0 && j < x.length) c[q] = x[j]; }
-      return rate(o, c, (b - a) / 2, rOff).rating;
+      return (await rateAsync(o, c, (b - a) / 2, rOff)).rating;
     };
     const r1 = (v) => Math.round(v * 10) / 10, aw = await win(null);
     sp.asWritten = r1(aw); sp.ratings = { 'as written': r1(aw) };
@@ -1342,7 +1300,7 @@ async function earTrem0(r, y, NOTES, render, onStep) {
   const whole = async (spans) => {
     const x = (await render(all, spans)).getChannelData(0), off = Math.round((0 - all[0].t) * SR) + attackAt(x), c = new Float32Array(y.length);
     for (let q = 0; q < c.length; q++) { const j = off + q; if (j >= 0 && j < x.length) c[q] = x[j]; }
-    return rate(y, c, 2.5, rOff).rating;
+    return (await rateAsync(y, c, 2.5, rOff)).rating;
   };
   if (all.length && TREM_PERSPAN) {   // the whole clip as a guard only (TREM_PERSPAN)
     const live = () => S.filter((q) => q.way).map((q) => abs(q, q.way)), none = await whole(null);
@@ -1374,4 +1332,4 @@ async function earTrem0(r, y, NOTES, render, onStep) {
   return changed;
 }
 // The Ear's switches, for the upload's log (js/my-songs.js)
-export const SWITCHES = { EAR_WHOLE, EAR_MAC, EAR_MARGIN, TREM_OWN, TREM_STRICT, OCT_JUDGE, EAR_DOUBLE, EAR_WITNESS_SYNC, GHOST_PRUNE, MEL_G_RENAME, W2_WIDE_RENAME, BOTH_AGREE_PROMOTE, RESTRIKE_OCT_FIT, OCT_SPLIT_PROMOTE, SIEVE_HI_PROMOTE, LIFTED_CONFIRMED_PROMOTE, PYIN_HI_PROMOTE, POST_EAR_LEVELS, VALLEY_RESTRIKE_PRUNE, SUBHARM_RESCUE, W2_OCT_RENAME, SUBHARM_PYIN_PROMOTE, GAP_STROKE_PROMOTE, RING_REPEAT_PROMOTE, OCT_SPLIT_LOUD, WITNESS_LOUD_PROMOTE, DEAD_RESTRIKE_PRUNE, TREM_STROKE_PROMOTE, OCT_MELODY_FIT, EAR_PASS_LISTEN, EAR_REFINE, TREM_PERSPAN, EAR_LISTEN, DOUBLE_MERGE, PRE_TOUCH, SYMPATHY_GUARD, LOW_HUM, EDGE_OVERTONE, BASS_CUT_PROMOTE, SPIKE_FOLD, RESTRIKE_RESIDUAL, RESIDUAL_RENAME };
+export const SWITCHES = { EAR_WHOLE, EAR_MAC, EAR_WORKER, EAR_MARGIN, TREM_OWN, TREM_STRICT, OCT_JUDGE, EAR_DOUBLE, EAR_WITNESS_SYNC, GHOST_PRUNE, MEL_G_RENAME, W2_WIDE_RENAME, BOTH_AGREE_PROMOTE, RESTRIKE_OCT_FIT, OCT_SPLIT_PROMOTE, SIEVE_HI_PROMOTE, LIFTED_CONFIRMED_PROMOTE, PYIN_HI_PROMOTE, POST_EAR_LEVELS, VALLEY_RESTRIKE_PRUNE, SUBHARM_RESCUE, W2_OCT_RENAME, SUBHARM_PYIN_PROMOTE, GAP_STROKE_PROMOTE, RING_REPEAT_PROMOTE, OCT_SPLIT_LOUD, WITNESS_LOUD_PROMOTE, DEAD_RESTRIKE_PRUNE, TREM_STROKE_PROMOTE, OCT_MELODY_FIT, EAR_PASS_LISTEN, EAR_REFINE, TREM_PERSPAN, EAR_LISTEN, DOUBLE_MERGE, PRE_TOUCH, SYMPATHY_GUARD, LOW_HUM, EDGE_OVERTONE, BASS_CUT_PROMOTE, SPIKE_FOLD, RESTRIKE_RESIDUAL, RESIDUAL_RENAME };
