@@ -5,6 +5,8 @@
 // سي♭); names set later (textContent / innerHTML) are wrapped as they appear.
 // DESIGN_9 (2026-12-11 design critique, step 3): Latin text too ("Ajam on Si♭" drew a tiny system "b"), so the sign has one
 // look everywhere; never inside SVG text, form fields or scripts, where a <span> does not belong.
+import { fixNames, fixList } from './note-name.js';
+
 const SIGN = /[♭♯♮]/, SKIP = /^(TEXTAREA|SCRIPT|STYLE|OPTION|TITLE|INPUT)$/;
 
 function wrapText(node) {
@@ -28,12 +30,17 @@ function wrapIn(root) {
   found.forEach(wrapText);
 }
 
+// NOTE_NAME (2026-12-12): before the signs, every Arabic note name and run is drawn the one way (js/note-name.js):
+// names as left-to-right isolates (sign on the right), lists and Arabic phrases as one right-to-left isolate.
 export function tightSigns(root = document.body) {
-  wrapIn(root);
+  fixNames(root); wrapIn(root);
   new MutationObserver((list) => {
+    const targets = new Set();
     for (const m of list) {
-      if (m.type === 'characterData') wrapText(m.target);
-      else m.addedNodes.forEach(wrapIn);
+      if (m.type === 'characterData') { if (m.target.isConnected) { const p = m.target.parentElement; fixNames(m.target); if (p) targets.add(p); } continue; }
+      m.addedNodes.forEach((n) => { if (n.isConnected) fixNames(n); });
+      fixList(m.target); targets.add(m.target);
     }
+    targets.forEach((t) => { if (t.isConnected) wrapIn(t); });
   }).observe(root, { childList: true, subtree: true, characterData: true });
 }
