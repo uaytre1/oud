@@ -29,6 +29,11 @@
   /* motion (motion.md section 3): press in 80 ms, out 140 ms; quick 140, base 220, move 320, slow 600; arrive / leave curves */
   --m-press: 80ms; --m-release: 140ms; --m-quick: 140ms; --m-base: 220ms; --m-move: 320ms; --m-slow: 600ms;
   --e-out: cubic-bezier(.2, .8, .2, 1); --e-in: cubic-bezier(.4, 0, 1, 1);
+  /* MOTION_TOKENS (motion builder, 2026-12-12, motion.md fix 14): the only durations in the CSS (tools/lint_css.py rejects a raw
+     duration or cubic-bezier outside :root). pluck = a feedback hit (instant attack, gone in 160 ms); meter = a bar or needle
+     following a live value (linear); tick = a progress bar updated 4 times a second (linear, so it glides between updates);
+     count = repeat.start's 2 s countdown in js/app.js (linear); ambient = a slow turn nobody waits on; off = Reduce Motion */
+  --m-pluck: 160ms; --m-meter: 80ms; --m-tick: 250ms; --m-count: 2000ms; --m-ambient: 24s; --m-off: .01ms;
   --lift: inset 0 1px 0 color-mix(in srgb, var(--white) 5%, transparent);
   --float: 0 10px 30px -8px color-mix(in srgb, var(--black) 70%, transparent), inset 0 1px 0 color-mix(in srgb, var(--white) 6%, transparent);
   /* DESIGN_9 corners (2026-12-11): four only, checked by tools/lint_css.py: a card 20, a tile or inner box 12, chips and
@@ -118,7 +123,7 @@ button { touch-action: manipulation; }
 .steps button.on:not(.ok) i { background: var(--pearl-2); color: var(--on-gold); }
 .step-hint { color: var(--muted); font-size: var(--t-sub); margin: 8px 2px; text-align: center; line-height: 1.3; }
 
-.big { text-align: center; background: var(--card); border: 1px solid var(--frame); border-radius: var(--r-card); padding: 6px 12px 10px; transition: border-color .2s; }
+.big { text-align: center; background: var(--card); border: 1px solid var(--frame); border-radius: var(--r-card); padding: 6px 12px 10px; transition: border-color var(--m-base) var(--e-out); }
 .big-note { font-family: var(--ar); font-size: var(--t-d4); line-height: 1.1; font-weight: 650; color: var(--gold); min-height: 100px; }
 .big-where { font-size: var(--t-title); font-weight: 650; min-height: 30px; }
 .neck { max-width: 250px; margin: 2px auto 0; }
@@ -136,15 +141,8 @@ button { touch-action: manipulation; }
 .neck .fo { fill: var(--gold); font-size: var(--t-cap); font-weight: 650; text-anchor: middle; }
 .big-next { color: var(--muted); min-height: 24px; font-size: var(--t-sub); }
 .big-next .ar { font-size: var(--t-card); }
-.big.good { animation: pop .35s ease; border-color: var(--ok); }
-.big.bad { animation: shake .35s ease; border-color: var(--bad); }
-@keyframes pop { 0% { transform: scale(1); } 40% { transform: scale(1.03); } 100% { transform: scale(1); } }
-@keyframes shake { 0%, 100% { transform: none; } 30% { transform: translateX(-8px); } 60% { transform: translateX(8px); } }
 
 .flash { position: fixed; inset: 0; pointer-events: none; z-index: 20; opacity: 0; }
-.flash.good { background: var(--ok); animation: flash .45s ease-out; }
-.flash.bad { background: var(--bad); animation: flash .45s ease-out; }
-@keyframes flash { 0% { opacity: .32; } 100% { opacity: 0; } }
 
 .strip { display: flex; gap: 8px; direction: rtl; overflow-x: auto; padding: 14px 2px 6px; scrollbar-width: none; }
 .strip::-webkit-scrollbar { display: none; }
@@ -177,10 +175,10 @@ button { touch-action: manipulation; }
 .lchip.miss { opacity: .35; border-style: dashed; }
 
 .mic { display: flex; align-items: center; gap: 10px; margin: 4px 2px 0; font-size: var(--t-sub); color: var(--muted); }
-.mic-dot { width: 10px; height: 10px; border-radius: var(--r-round); background: var(--bad); animation: blink 1.2s infinite; }
-@keyframes blink { 50% { opacity: .3; } }
+/* QUIET_PLAY (motion.md F9 / fix 12): the dot is steady; the level bar beside it is what lives */
+.mic-dot { width: 10px; height: 10px; border-radius: var(--r-round); background: var(--bad); }
 .lvl { flex: 1; height: 8px; background: var(--card2); border-radius: var(--r-pill); overflow: hidden; }
-.lvl i { display: block; height: 100%; width: 0; background: var(--ok); transition: width .08s linear; }
+.lvl i { display: block; height: 100%; width: 0; background: var(--ok); transition: width var(--m-meter) linear; }
 .hear b { font-family: var(--ar); font-size: var(--t-title); color: var(--text); display: inline-block; min-width: 34px; text-align: center; }
 .msg { min-height: 0; font-size: var(--t-row); font-weight: 650; text-align: center; margin: 2px 0 0; line-height: 1.3; }
 .msg:empty { display: none; }
@@ -230,7 +228,7 @@ button { touch-action: manipulation; }
 .tu-dial { position: relative; height: 54px; margin: 10px 6px; border-radius: var(--r-tile);
   background: linear-gradient(90deg, var(--bad) 0, var(--warn) 30%, var(--ok) 45%, var(--ok) 55%, var(--warn) 70%, var(--bad) 100%); opacity: .9; }
 .tu-zero { position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; background: var(--text); }
-.tu-needle { position: absolute; top: -6px; bottom: -6px; width: 6px; left: calc(50% - 3px); background: var(--text); border-radius: var(--r-pill); transition: left .1s linear; }
+.tu-needle { position: absolute; top: -6px; bottom: -6px; width: 6px; left: calc(50% - 3px); background: var(--text); border-radius: var(--r-pill); transition: left var(--m-meter) linear; }
 .tu-prompt { font-family: var(--ui); font-size: var(--t-card); color: var(--muted); }
 .tu-cents { font-size: var(--t-title); font-weight: 650; min-height: 30px; }
 .strings { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
@@ -287,9 +285,8 @@ button { touch-action: manipulation; }
 .big-next .ar { font-size: var(--t-title); color: var(--text); }
 .msg { font-size: var(--t-row); margin: 4px 0 0; }
 .mark { position: absolute; right: 14px; top: 30%; font-size: var(--t-d2); font-weight: 650; line-height: 1; opacity: 0; pointer-events: none; }
-.mark.good { color: var(--ok); animation: markin .9s ease-out; }
-.mark.bad { color: var(--bad); animation: markin .9s ease-out; }
-@keyframes markin { 0% { opacity: 1; transform: scale(1.3); } 60% { opacity: 1; transform: scale(1); } 100% { opacity: 0; } }
+.mark.good { color: var(--ok); }
+.mark.bad { color: var(--bad); }
 
 .neck { width: 100%; max-width: 420px; margin: 4px auto 0; }
 .neck .str { stroke: var(--muted); opacity: .6; }
@@ -299,7 +296,8 @@ button { touch-action: manipulation; }
 .neck .fn { font-size: var(--t-row); }
 .neck .fo { font-size: var(--t-sub); }
 .neck .ring { stroke-width: 3; }
-.neck.pulse .dot, .neck.pulse .ring { animation: npulse 1s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+/* QUIET_PLAY: "here it is" pulses twice when the hint appears, then holds still (it pulsed at 60 a minute, whatever the song) */
+.neck.pulse .dot, .neck.pulse .ring { animation: npulse var(--m-slow) var(--e-out) 2; transform-box: fill-box; transform-origin: center; }
 @keyframes npulse { 50% { transform: scale(1.35); } }
 
 .btn.stop { background: var(--card2); color: var(--text); border-color: var(--line); }
@@ -319,8 +317,8 @@ button { touch-action: manipulation; }
 .lchip.grace .ar { font-size: var(--t-title); }
 .lchip.ok { color: var(--on-ok); }
 .lane .hit { width: 4px; margin-left: -2px; }
-.lane.hitgood .hit { animation: hitg .35s ease-out; }
-.lane.hitbad .hit { animation: hitb .35s ease-out; }
+.lane.hitgood .hit { animation: hitg var(--m-move) var(--e-out); }
+.lane.hitbad .hit { animation: hitb var(--m-move) var(--e-out); }
 @keyframes hitg { 0% { background: var(--ok); box-shadow: 0 0 24px 8px var(--ok); } }
 @keyframes hitb { 0% { background: var(--bad); box-shadow: 0 0 24px 8px var(--bad); } }
 .count-in { position: absolute; inset: 0; display: grid; place-items: center; font-size: var(--t-d2); font-weight: 650; color: var(--gold); pointer-events: none; text-shadow: 0 2px 12px var(--bg); }
@@ -412,7 +410,7 @@ button { touch-action: manipulation; }
 .day-row small { display: block; color: var(--muted); font-size: var(--t-sub); }
 /* steady picking */
 .pace-big { text-align: center; background: var(--card); border: 1px solid var(--frame); border-radius: var(--r-card); padding: 16px 12px; }
-.pace-dot { width: 64px; height: 64px; border-radius: var(--r-round); margin: 0 auto; background: var(--card2); border: 2px solid var(--frame); transition: background .05s; }
+.pace-dot { width: 64px; height: 64px; border-radius: var(--r-round); margin: 0 auto; background: var(--card2); border: 2px solid var(--frame); transition: background var(--m-meter) linear; }
 .pace-dot.on { background: var(--pearl-2); border-color: var(--pearl-2); }
 .pace-count { font-size: var(--t-d2); font-weight: 650; color: var(--gold); min-height: 66px; line-height: 1.2; }
 .pace-lane { position: relative; height: 54px; margin: 6px 4px; border-radius: var(--r-tile); background: var(--card2); overflow: hidden; }
@@ -667,7 +665,7 @@ button { touch-action: manipulation; }
 .ro-neck { margin: 6px auto 8px; max-width: 280px; }
 .ro-how { margin: 0 0 4px; }
 .ro-guide { display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; margin: 2px 0 6px; }
-.ro-guide span { width: 30px; height: 38px; border-radius: var(--r-tile); display: grid; place-items: center; font-size: var(--t-title); font-weight: 650; color: var(--muted); background: var(--card2); border: 1px solid var(--frame); transition: background .06s, color .06s, transform .06s; }
+.ro-guide span { width: 30px; height: 38px; border-radius: var(--r-tile); display: grid; place-items: center; font-size: var(--t-title); font-weight: 650; color: var(--muted); background: var(--card2); border: 1px solid var(--frame); transition: background var(--m-meter), color var(--m-meter), transform var(--m-meter); }
 .ro-guide span.on { background: var(--pearl-2); color: var(--on-gold); border-color: var(--pearl-2); transform: scale(1.12); }
 .ro-how-txt { font-size: var(--t-body); line-height: 1.4; font-weight: 600; margin: 2px 0 0; }
 .ro-neck-svg { width: 100%; height: auto; display: block; color: var(--text); }
@@ -685,7 +683,7 @@ button { touch-action: manipulation; }
 .ro-tools .btn { min-height: 48px; padding: 8px 4px; font-size: var(--t-sub); }
 .ro-prog { margin-bottom: 10px; }
 .ro-prog-bar { height: 6px; border-radius: var(--r-pill); background: var(--card2); overflow: hidden; margin-bottom: 4px; }
-.ro-prog-bar i { display: block; height: 100%; width: 0; background: var(--gold); transition: width .2s; }
+.ro-prog-bar i { display: block; height: 100%; width: 0; background: var(--gold); transition: width var(--m-tick) linear; }
 .ro-prog small { color: var(--muted); font-size: var(--t-cap); }
 .ro-back-tune { display: block; margin: 14px auto 0; color: var(--muted); font-size: var(--t-sub); padding: 8px 12px; }
 .ro-done { display: flex; flex-direction: column; gap: 6px; padding: 10px 4px; }
@@ -808,7 +806,7 @@ body.has-tabs .screen:not([hidden]) .actions { bottom: calc(76px + env(safe-area
 
 /* reduce motion (UI UX Pro Max checklist, 2026-11-27): no pulsing or sliding for people who switched it off */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+  *, *::before, *::after { animation-duration: var(--m-off) !important; animation-iteration-count: 1 !important; transition-duration: var(--m-off) !important; scroll-behavior: auto !important; }
 }
 
 /* ---- By ear (2026-11-27): hide what to play while practising Slowly; found notes show themselves; 3 misses reveal ---- */
@@ -837,12 +835,12 @@ body.has-tabs .screen:not([hidden]) .actions { bottom: calc(76px + env(safe-area
 .ec-top { display: flex; justify-content: space-between; align-items: baseline; color: var(--muted); font-size: var(--t-sub); }
 .ec-top .ar { font-size: var(--t-card); color: var(--text); }
 .ec-state { text-align: center; font: 650 var(--t-title-l) var(--ui); min-height: 40px; margin-top: 10px; letter-spacing: -.3px; }
-.ec-state.call { color: var(--gold); animation: ecPulse 1.2s ease-in-out infinite; }
+.ec-state.call { color: var(--gold); animation: ecPulse var(--m-slow) var(--e-out) 1; }   /* QUIET_PLAY: one breath as "Listen" appears, not a 50 bpm pulse */
 .ec-state.respond { color: var(--text); }
 @keyframes ecPulse { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
 .ec-beads { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; min-height: 64px; margin: 6px 0; }
 .ec-bead { min-width: 56px; height: 56px; padding: 0 8px; border-radius: var(--r-tile); border: 2px solid var(--frame); display: grid; place-items: center;
-  font: 650 var(--t-title) var(--ui); color: var(--muted); transition: transform .15s, background .2s, border-color .2s; }
+  font: 650 var(--t-title) var(--ui); color: var(--muted); transition: transform var(--m-quick) var(--e-out), background var(--m-base), border-color var(--m-base); }
 .ec-bead .ar { font-size: var(--t-title); }
 .ec-bead.now { border-color: var(--pearl-2); transform: scale(1.06); }
 .ec-bead.ok { background: var(--ok-soft); border-color: var(--ok); color: var(--ok); }
@@ -862,22 +860,22 @@ body.has-tabs .screen:not([hidden]) .actions { bottom: calc(76px + env(safe-area
 .tr-big span { display: block; font: 650 var(--t-d4)/1 var(--ui); color: var(--text); letter-spacing: -2px; }
 .tr-big small { color: var(--muted); font-size: var(--t-body); }
 .tr-pulse { width: 18px; height: 18px; border-radius: var(--r-round); background: var(--line); margin: 10px auto; }
-.tr-pulse.hit { animation: trHit .18s ease-out; }
+.tr-pulse.hit { animation: trHit var(--m-pluck) var(--e-out); }
 @keyframes trHit { 0% { background: var(--gold); transform: scale(1.6); } 100% { background: var(--line); transform: scale(1); } }
 .tr-even { height: 10px; border-radius: var(--r-pill); background: var(--card2); overflow: hidden; margin: 6px 20px 0; }
-.tr-even i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--gold), var(--ok)); transition: width .25s; }
+.tr-even i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--gold), var(--ok)); transition: width var(--m-tick) linear; }
 .tr-even-txt { text-align: center; color: var(--muted); font-size: var(--t-sub); }
 .tr-best { text-align: center; color: var(--gold); font-weight: 650; min-height: 22px; }
 
 /* ---- calm feedback (2026-11-28, owner on his iPhone: red "spams", green overlay "not clean", "I hear" not smooth) ---- */
-.big.good { animation: ringOk .55s ease-out; border-color: var(--ok); }
-.big.bad { animation: ringBad .55s ease-out; border-color: var(--bad); }
+.big.good { animation: ringOk var(--m-slow) var(--e-out); border-color: var(--ok); }
+.big.bad { animation: ringBad var(--m-slow) var(--e-out); border-color: var(--bad); }
 @keyframes ringOk { 0% { box-shadow: 0 0 0 0 var(--ok-soft); } 35% { box-shadow: 0 0 0 7px var(--ok-soft); } 100% { box-shadow: 0 0 0 12px transparent; } }
 @keyframes ringBad { 0% { box-shadow: 0 0 0 0 var(--bad-soft); } 35% { box-shadow: 0 0 0 6px var(--bad-soft); } 100% { box-shadow: 0 0 0 10px transparent; } }
 .mark { font-size: var(--t-d1); top: 14px; right: 16px; }
-.mark.good, .mark.bad { animation: markSoft .8s ease-out; }
+.mark.good, .mark.bad { animation: markSoft var(--m-slow) var(--e-out); }
 @keyframes markSoft { 0% { opacity: 0; transform: scale(.8); } 20% { opacity: .95; transform: scale(1); } 100% { opacity: 0; } }
-.hear b { transition: opacity .3s ease; opacity: .35; }
+.hear b { transition: opacity var(--m-move) var(--e-out); opacity: .35; }
 .mic.hearing .hear b { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .big.good, .big.bad, .mark.good, .mark.bad { animation: none; } }
 /* Practice tab: Taqsim and Tremolo under "More" (owner, 2026-11-28); looks like the other rows */
@@ -885,7 +883,7 @@ body.has-tabs .screen:not([hidden]) .actions { bottom: calc(76px + env(safe-area
 .more-rows > summary { list-style: none; cursor: pointer; min-height: 56px; padding: 14px 8px 14px 16px; display: flex;
   align-items: baseline; gap: 10px; font-weight: 650; font-size: var(--t-row); color: var(--text); }
 .more-rows > summary::-webkit-details-marker { display: none; }
-.more-rows > summary::after { content: '›'; margin-left: auto; color: var(--muted); transition: transform .2s; }
+.more-rows > summary::after { content: '›'; margin-left: auto; color: var(--muted); transition: transform var(--m-base) var(--e-out); }
 .more-rows[open] > summary::after { transform: rotate(90deg); }
 .more-rows > summary small { color: var(--muted); font-weight: 500; font-size: var(--t-sub); }
 /* tuner: offer the right low tuning (2026-11-28) */
@@ -967,12 +965,12 @@ body.has-tabs .screen:not([hidden]) .actions { bottom: calc(76px + env(safe-area
   border: 1px solid var(--frame); border-radius: var(--r-card); padding: 8px 14px; color: var(--muted); font-size: var(--t-sub); font-weight: 600; }
 .lesson-options summary::-webkit-details-marker { display: none; }
 .lesson-options summary::after { content: ''; width: 7px; height: 7px; border: solid currentColor; border-width: 0 1.5px 1.5px 0;
-  transform: translateY(-2px) rotate(45deg); transition: transform .15s ease; }
+  transform: translateY(-2px) rotate(45deg); transition: transform var(--m-quick) var(--e-out); }
 .lesson-options[open] summary { background: var(--card2); color: var(--text); }
 .lesson-options[open] summary::after { transform: translateY(2px) rotate(225deg); }
 .lesson-panel { position: absolute; inset: calc(100% + 6px) 0 auto; padding: 10px;
   background: var(--card); border: 1px solid var(--frame); border-radius: var(--r-tile); box-shadow: 0 8px 22px color-mix(in srgb, var(--black) 40%, transparent);
-  animation: lesson-options-in .14s ease-out; }
+  animation: lesson-options-in var(--m-quick) var(--e-out); }
 .lesson-panel .speeds { margin: 0; }
 .lesson-panel .speeds button { min-height: 44px; }
 .lesson-panel .speeds:not([hidden]) + .toggles:has(button:not([hidden])) { margin-top: 8px; }
@@ -1005,7 +1003,7 @@ body.has-tabs .screen:not([hidden]) .actions { bottom: calc(76px + env(safe-area
 .up-name { font-size: var(--t-title); font-weight: 650; }
 .up-pct { font-size: var(--t-d2); font-weight: 650; color: var(--gold); line-height: 1; margin-top: 18px; }
 .up-bar { height: 10px; margin: 6px 0; }
-.up-bar i { transition: width .3s; }
+.up-bar i { transition: width var(--m-tick) linear; }
 .up-step { font-size: var(--t-row); margin: 0; min-height: 1.4em; }
 .up-done { margin: 16px 0 0; }
 .up-error { color: var(--bad); font-size: var(--t-body); margin: 0; }
@@ -1068,7 +1066,7 @@ body.has-tabs .screen:not([hidden]) .actions { bottom: calc(76px + env(safe-area
 .join-lines:not([open]) { gap: 0; }
 .join-lines summary { list-style: none; display: flex; align-items: center; justify-content: space-between; padding: 6px 2px; cursor: pointer; font-weight: 650; }
 .join-lines summary::-webkit-details-marker { display: none; }
-.join-lines summary::after { content: '›'; color: var(--gold); font-size: var(--t-title); line-height: 1; transition: transform .15s; }
+.join-lines summary::after { content: '›'; color: var(--gold); font-size: var(--t-title); line-height: 1; transition: transform var(--m-quick) var(--e-out); }
 .join-lines[open] summary::after { transform: rotate(90deg); }
 
 /* ---- REAL_ROOM (2026-12-06, the owner: "Watch real player ... everything is too cramped"): a recording with no picture
@@ -1099,7 +1097,7 @@ body.has-tabs .screen:not([hidden]) .actions { bottom: calc(76px + env(safe-area
 .sv-ver summary::-webkit-details-marker { display: none; }
 .sv-ver summary #verLabel { flex: 0 0 auto; text-transform: none; letter-spacing: 0; font-size: var(--t-body); color: var(--text); }
 .sv-ver-val { flex: 1; text-align: right; color: var(--muted); font-weight: 500; }
-.sv-ver summary::after { content: '›'; color: var(--gold); font-size: var(--t-title); transition: transform .15s; }
+.sv-ver summary::after { content: '›'; color: var(--gold); font-size: var(--t-title); transition: transform var(--m-quick) var(--e-out); }
 .sv-ver[open] summary::after { transform: rotate(90deg); }
 .sv-ver[open] { padding-bottom: 12px; }
 #songView .sv-lines-label { margin-top: 18px; text-transform: none; letter-spacing: 0; font-size: var(--t-sub); font-weight: 600; }
@@ -1185,7 +1183,7 @@ body.has-tabs .screen:not([hidden]) .actions { bottom: calc(76px + env(safe-area
 .srow small { color: var(--muted); font-size: var(--t-sub); line-height: 1.35; }
 .srow .v { color: var(--muted); font-size: var(--t-body); white-space: nowrap; }
 .srow .v.ar { font: 600 var(--t-card)/1.3 var(--ar); color: var(--text); }
-.srow .chev { font-style: normal; color: var(--muted); font-size: var(--t-title); transition: transform .2s; }
+.srow .chev { font-style: normal; color: var(--muted); font-size: var(--t-title); transition: transform var(--m-base) var(--e-out); }
 .srow:active { background: var(--card); }
 .srow .seg button { padding: 8px 18px; }
 .srow-more > summary { list-style: none; }
@@ -1197,9 +1195,9 @@ body.has-tabs .screen:not([hidden]) .actions { bottom: calc(76px + env(safe-area
 .sc-open .set-presets > small { font-size: var(--t-sub); line-height: 1.35; }
 /* a switch drawn from the checkbox itself (the ids and change handlers stay the same) */
 input.switch { appearance: none; -webkit-appearance: none; flex: 0 0 auto; width: 52px; height: 32px; margin: 0; border-radius: var(--r-tile);
-  background: var(--card2); border: 1px solid var(--frame); position: relative; cursor: pointer; transition: background .2s; }
+  background: var(--card2); border: 1px solid var(--frame); position: relative; cursor: pointer; transition: background var(--m-base) var(--e-out); }
 input.switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: var(--r-round);
-  background: var(--muted); transition: transform .2s, background .2s; }
+  background: var(--muted); transition: transform var(--m-base) var(--e-out), background var(--m-base) var(--e-out); }
 input.switch:checked { background: var(--gold); border-color: var(--gold); }
 input.switch:checked::after { transform: translateX(20px); background: var(--on-gold); }
 input.switch:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
@@ -1241,7 +1239,7 @@ input.switch:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px
 .ro-fold > summary > span { flex: 1; display: grid; gap: 2px; }
 .ro-fold > summary b { font-size: var(--t-row); }
 .ro-fold > summary small { color: var(--muted); font-size: var(--t-sub); }
-.ro-fold > summary > i { font-style: normal; color: var(--muted); font-size: var(--t-title); transition: transform .2s; }
+.ro-fold > summary > i { font-style: normal; color: var(--muted); font-size: var(--t-title); transition: transform var(--m-base) var(--e-out); }
 .ro-fold[open] > summary > i { transform: rotate(90deg); }
 .ro-fold-body { display: flex; flex-direction: column; gap: 12px; padding: 0 0 16px; }
 .ro-fold-body .ro-mode-row { margin: 0; display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
@@ -1269,7 +1267,7 @@ input.switch:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px
 @media (min-width: 700px) { .ptiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .ptile { display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 22px; min-height: 112px;
   padding: 18px 16px 16px; text-align: left; color: var(--text); font: inherit; cursor: pointer; border-radius: var(--r-card);
-  background: var(--card); border: 1px solid transparent; transition: transform .12s ease, background .2s; -webkit-tap-highlight-color: transparent; }
+  background: var(--card); border: 1px solid transparent; transition: transform var(--m-release) var(--e-out), background var(--m-quick) var(--e-out); -webkit-tap-highlight-color: transparent; }
 .ptile:active { transform: scale(.97); background: var(--card2); }
 .ptile:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
 .ptile b { font-size: var(--t-body); line-height: 1.25; font-weight: 650; }
@@ -1372,7 +1370,7 @@ input.switch:checked::after { background: var(--gold); }
    empty box. From the top: a small star row and a kind word, the result; one quiet card with what to fix (the tricky notes,
    the hint in large Arabic, the counts as dots); Replay and Practise side by side; More. Calm, with room. ---- */
 #lesson .result { justify-content: flex-start; text-align: center; gap: 0; padding: 22px 6px 8px; margin-top: 14px;
-  background: none; border: 0; border-radius: 0; animation: r-in .32s cubic-bezier(.2, .8, .2, 1) both; }
+  background: none; border: 0; border-radius: 0; animation: r-in var(--m-move) var(--e-out) both; }
 @keyframes r-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { #lesson .result { animation: none; } }
 .r-top { display: grid; justify-items: center; gap: 2px; }
@@ -1413,7 +1411,7 @@ input.switch:checked::after { background: var(--gold); }
 .sv-scale > summary { list-style: none; display: flex; align-items: center; justify-content: space-between; min-height: 56px; cursor: pointer; color: var(--muted); }
 .sv-scale > summary::-webkit-details-marker { display: none; }
 .sv-scale > summary b { color: var(--text); }
-.sv-scale > summary i { font-style: normal; font-size: var(--t-title); transition: transform .2s; }
+.sv-scale > summary i { font-style: normal; font-size: var(--t-title); transition: transform var(--m-base) var(--e-out); }
 .sv-scale[open] > summary i { transform: rotate(90deg); }
 /* the next note: where to play it, clearly */
 #bigNext { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 4px 12px; margin-top: 10px; }
@@ -1442,7 +1440,7 @@ input.switch:checked::after { background: var(--gold); }
 .up-hero, .up-spin { position: relative; display: grid; place-items: center; height: 168px; margin: 0 0 4px; }
 .up-hero::before, .up-spin::before { content: ''; position: absolute; width: 168px; height: 168px; left: 50%; top: 0; margin-left: -84px;
   background: var(--rosette) center / contain no-repeat; opacity: .32; }
-.up-spin::before { animation: up-turn 24s linear infinite; opacity: .4; }
+.up-spin::before { animation: up-turn var(--m-ambient) linear infinite; opacity: .4; }
 @keyframes up-turn { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .up-spin::before { animation: none; } }
 .up-disc { position: relative; display: grid; place-items: center; width: 76px; height: 76px; border-radius: var(--r-round);
@@ -1641,7 +1639,7 @@ html .btn.primary:active { background: linear-gradient(180deg, var(--gold-hi-pre
 .svp-btn svg { width: 24px; height: 24px; fill: var(--on-gold); } .svp-btn .ps { display: none; } .playing .svp-btn .ps { display: inline; } .playing .svp-btn .pl { display: none; }
 .svp-btn:active { transform: scale(.95); }
 .svp-b { flex: 1; min-width: 0; display: grid; gap: 2px; } .svp-b b { font-size: var(--t-row); } .svp-b small { color: var(--muted); font-size: var(--t-sub); }
-.svp-bar { height: 4px; border-radius: var(--r-pill); background: var(--card2); margin-top: 8px; overflow: hidden; } .svp-bar i { display: block; height: 100%; width: 0; background: var(--gold); transition: width .25s linear; }
+.svp-bar { height: 4px; border-radius: var(--r-pill); background: var(--card2); margin-top: 8px; overflow: hidden; } .svp-bar i { display: block; height: 100%; width: 0; background: var(--gold); transition: width var(--m-tick) linear; }
 .svp-time { flex: none; color: var(--muted); font-size: var(--t-cap); font-variant-numeric: tabular-nums; align-self: flex-end; }
 #songView .sv-lines-label { margin: 0 0 10px; }
 #songView .sv-chips { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x proximity; padding: 2px 2px 6px; margin: 0 -2px 14px; scrollbar-width: none; }
@@ -1919,7 +1917,7 @@ body:has(#intro:not([hidden])) { overflow: hidden; }
 .mic-dot { background: var(--gold); }
 .r-tune { margin: 10px 4px 0; color: var(--warn); font-weight: 650; font-size: var(--t-body); }   /* TUNE_FROM_LESSON */
 /* BEAT_PULSE: the hit line flashes on each beat; a near miss in the lane is amber with its arrow */
-.lane .hit { transition: transform .12s ease-out, box-shadow .12s ease-out; }
+.lane .hit { transition: transform var(--m-quick) var(--e-out), box-shadow var(--m-quick) var(--e-out); }
 .lane.beat .hit { transform: scaleX(2.2); box-shadow: 0 0 18px 3px var(--gold); }
 .lchip.close { background: var(--warn); color: var(--on-gold); border-color: var(--warn); }   /* amber, distinct from the cream chips */
 .lchip.close::after { position: absolute; top: -13px; left: 50%; transform: translateX(-50%); width: 24px; height: 24px; border-radius: var(--r-round);
@@ -1995,7 +1993,7 @@ body:has(#intro:not([hidden])) { overflow: hidden; }
 /* MOTION_ALL (2026-12-11, overnight list item 10 + ui-ux-pro-max "respect reduced motion"): with Reduce Motion on, every
    animation and transition ends at once (its end state still shows); 5 rules above covered only some of the 16 */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+  *, *::before, *::after { animation-duration: var(--m-off) !important; animation-iteration-count: 1 !important; transition-duration: var(--m-off) !important; scroll-behavior: auto !important; }
 }
 /* SIGN_TIGHT (js/note-signs.js): the fallback font's ♭ ♯ ♮ is a whole em wide; pull it in beside the letters */
 .nsign { font-family: var(--ui); font-size: .62em; font-weight: 600; vertical-align: .38em; line-height: 0; margin-inline: .06em; }   /* FLAT_SIGN (design review): a small raised sign, a little apart, the same in every font */
@@ -2076,7 +2074,7 @@ html .btn.primary:disabled { background: var(--card2); color: var(--text); }
 .more-vers > summary::-webkit-details-marker, .ro-howto > summary::-webkit-details-marker { display: none; }
 .path-disclosure > summary::after, .upload-demo > summary::after, .compare-review > summary::after, .more-vers > summary::after, .ro-howto > summary::after {
   content: ''; flex: none; width: 8px; height: 8px; margin: 0 6px 4px 0; border: solid var(--gold); border-width: 0 2px 2px 0;
-  transform: rotate(45deg); transition: transform .2s ease-out; }
+  transform: rotate(45deg); transition: transform var(--m-base) var(--e-out); }
 .path-disclosure[open] > summary::after, .upload-demo[open] > summary::after, .compare-review[open] > summary::after,
 .more-vers[open] > summary::after, .ro-howto[open] > summary::after { transform: rotate(225deg); margin-bottom: -4px; }
 .path-disclosure > summary { min-height: var(--btn-h); }
@@ -2168,9 +2166,9 @@ input[type="range"]:focus-visible { outline: 2px solid var(--gold); outline-offs
 /* the lesson's settings sheet uses the same switch as the Settings page (it showed square checkboxes), on the right */
 #settings .pill-row { align-items: center; }
 #settings .pill-row input[type="checkbox"] { order: 2; appearance: none; -webkit-appearance: none; flex: 0 0 auto; width: 52px; height: 32px; margin: 0 0 0 auto;
-  border-radius: var(--r-pill); background: var(--card); border: 1px solid var(--frame); position: relative; cursor: pointer; transition: background .2s; }
+  border-radius: var(--r-pill); background: var(--card); border: 1px solid var(--frame); position: relative; cursor: pointer; transition: background var(--m-base) var(--e-out); }
 #settings .pill-row input[type="checkbox"]::after { content: ''; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: var(--r-round);
-  background: var(--muted); transition: transform .2s, background .2s; }
+  background: var(--muted); transition: transform var(--m-base) var(--e-out), background var(--m-base) var(--e-out); }
 #settings .pill-row input[type="checkbox"]:checked { background: var(--gold); border-color: var(--gold); }
 #settings .pill-row input[type="checkbox"]:checked::after { transform: translateX(20px); background: var(--on-gold); }
 #settings .pill-row input[type="checkbox"]:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
@@ -2383,3 +2381,102 @@ svg text { font-family: var(--ui); }
 :is(.song-card, .tool, .path-row, .row-btn, .vchip, .pchip, .mc-link, .ps-how, .loop-btn, .rp-chip, .seg button, .tu-seg button, .tstr, .ptile, .home-row, .lm-opt):active:not(:disabled) {
   transform: scale(.97); transition-duration: var(--m-press); }
 #songsView .song-list .song-card:active { transform: scale(.97); }
+
+/* ==== MOTION (motion builder, 2026-12-12; motion.md fixes 6-14, measured by tools/lab/ui-tests/motion-system.cjs) ====
+   Three rules: time-tied things move at constant speed (linear: the lane, the countdown, progress); feedback is a pluck
+   (instant attack, short decay); everything else (screens, sheets, toasts, rewards) is quick and directional, arrives on
+   --e-out, leaves faster on --e-in, and stops while he plays. Every duration is a token (:root). Reduce Motion: the two
+   blocks above end every animation at once; the countdown bar (information, like the lane) keeps its time. */
+
+/* -- sheets rise from the bottom and sink back (motion.md F5 / fix 6). Pure CSS on the hidden attribute, so every sheet
+      and every way of closing it (Done, Escape, the backdrop, a screen change) gets it. The closing sheet stays drawn for
+      --m-base (display transitions with allow-discrete; Safari 17.4+, Chrome 117+; elsewhere it closes at once as before)
+      and lets taps through while it goes. -- */
+.sheet { opacity: 1; transition: opacity var(--m-base) var(--e-out); }
+.sheet > .sheet-box { transform: none; transition: transform var(--m-move) var(--e-out); }
+.sheet[hidden] { opacity: 0; pointer-events: none; transition: opacity var(--m-base) var(--e-in), display var(--m-base) allow-discrete; }
+.sheet[hidden] > .sheet-box { transform: translateY(100%); transition: transform var(--m-base) var(--e-in); }
+@media (prefers-reduced-motion: no-preference) {   /* with Reduce Motion the sheet is simply there in its first frame */
+  @starting-style {
+    .sheet:not([hidden]) { opacity: 0; }
+    .sheet:not([hidden]) > .sheet-box { transform: translateY(100%); }
+  }
+}
+
+/* -- toasts arrive from the edge they sit on (bottom: rise 12 px; in a lesson, top: drop 12 px) and leave faster. While he
+      plays a toast just appears: nothing slides over the notes. -- */
+.toast { opacity: 1; transform: none; transition: opacity var(--m-base) var(--e-out), transform var(--m-base) var(--e-out); }
+.toast[hidden] { opacity: 0; transform: translateY(12px); pointer-events: none;
+  transition: opacity var(--m-quick) var(--e-in), transform var(--m-quick) var(--e-in), display var(--m-quick) allow-discrete; }
+body.in-lesson .toast[hidden] { transform: translateY(-12px); }
+@media (prefers-reduced-motion: no-preference) {
+  @starting-style {
+    .toast:not([hidden]) { opacity: 0; transform: translateY(12px); }
+    body.in-lesson .toast:not([hidden]) { opacity: 0; transform: translateY(-12px); }
+  }
+}
+body:has(#lesson.practising) .toast, body:has(#lesson.practising) .toast[hidden] { transition: none; }
+
+/* -- screen changes (motion.md F5 / fix 7): js/app.js "navigation" (MOTION_VT) wraps route() in a View Transition only when
+      nothing plays or listens and Reduce Motion is off, and names the move on <html data-nav>: a push slides the new screen
+      in from 24 px right, Back from 24 px left, a tab cross-fades. The tab bar is its own layer and holds still. -- */
+.tabbar { view-transition-name: tabbar; }
+::view-transition-group(root) { animation-duration: var(--m-base); }
+::view-transition-old(root) { animation: var(--m-quick) var(--e-in) both vt-out; }
+::view-transition-new(root) { animation: var(--m-quick) var(--e-out) both vt-in; }
+html[data-nav="push"]::view-transition-new(root) { animation: var(--m-base) var(--e-out) both vt-from-right; }
+html[data-nav="back"]::view-transition-new(root) { animation: var(--m-base) var(--e-out) both vt-from-left; }
+::view-transition-group(tabbar) { animation-duration: var(--m-base); animation-timing-function: var(--e-out); }
+::view-transition-old(tabbar) { animation: none; opacity: 0; }
+::view-transition-new(tabbar) { animation: none; }
+::view-transition-old(tabbar):only-child { animation: var(--m-quick) var(--e-in) both vt-out; opacity: 1; }
+::view-transition-new(tabbar):only-child { animation: var(--m-base) var(--e-out) both vt-in; }
+@keyframes vt-out { to { opacity: 0; } }
+@keyframes vt-in { from { opacity: 0; } }
+@keyframes vt-from-right { from { opacity: 0; transform: translateX(24px); } }
+@keyframes vt-from-left { from { opacity: 0; transform: translateX(-24px); } }
+
+/* -- the selected tab's pill slides to the tab he chose (motion.md F11), instead of jumping -- */
+@supports selector(:has(a)) {
+  .tab-places { position: relative; }
+  .tab-places > button { position: relative; }
+  .tab-places::before { content: ''; position: absolute; top: 6px; bottom: 6px; left: 6px; width: calc((100% - 12px) / 3); border-radius: var(--r-pill);
+    background: var(--gold-soft); opacity: 0; pointer-events: none; transition: transform var(--m-base) var(--e-out), opacity var(--m-quick) var(--e-out); }
+  .tab-places:has(> button:is(.on, [aria-current="page"]))::before { opacity: 1; }
+  .tab-places:has(> button:nth-child(2):is(.on, [aria-current="page"]))::before { transform: translateX(100%); }
+  .tab-places:has(> button:nth-child(3):is(.on, [aria-current="page"]))::before { transform: translateX(200%); }
+  .tabbar .tab-places > button:is(.on, [aria-current="page"]) { background: transparent; }
+}
+
+/* -- one press for everything tappable (motion.md F6 / fix 8), extending section 11 above to the controls it missed (found by
+      the press probe: Today's rows and its pill, the songs list card, the lesson's step tabs, every top-bar icon button,
+      Settings rows, the tuner's strings, the song page's rows and play disc, a take's delete) -- */
+html :is(.icon-btn, .steps button, .td-main, .td-pill, .srow, .sg-row, .sg-join, .sg-rib, .sg-play, .take-del, .home-btn, .lesson-options summary, .link, .tstr) {
+  transition: transform var(--m-release) var(--e-out), background-color var(--m-quick) var(--e-out), color var(--m-quick) var(--e-out); }
+html :is(.icon-btn, .steps button, .td-main, .td-pill, .srow, .take-del, .home-btn, .lesson-options summary, .tstr):active:not(:disabled) { transform: scale(.97); transition-duration: var(--m-press); }
+html #songsView .song-card:active:not(:disabled) { transform: scale(.97); transition-duration: var(--m-press); }
+html #songView :is(.sg-row, .sg-join, .sg-rib, .sg-play):active { transition-duration: var(--m-press); }
+html #songView .sg-row:active { transform: scale(.98); }   /* a full-width row: 2% is already 8 px at the edges */
+
+/* -- rewards (motion.md F7 / fix 9): the result ring fills from empty with the take (600 ms, arriving curve) and, when every
+      note was right, turns green as it closes; a clean take (the result box carries .clean, see build-motion.md "needs from
+      lessonui") gets one brass bloom of 8 dots after the ring closes. Once, never a loop, and only on the result card, so
+      never while he plays. -- */
+#lesson .r-ring2 .rg-f { animation: ring-fill var(--m-slow) var(--e-out) both; }
+#lesson .r-ring2.full .rg-f { animation: ring-fill var(--m-slow) var(--e-out) both, ring-close var(--m-slow) linear both; }
+@keyframes ring-fill { from { stroke-dasharray: 0 999; } }
+@keyframes ring-close { 0%, 85% { stroke: var(--gold); } }
+#lesson .result.clean .r-ring2::after, #lesson .result .r-ring::after { content: ''; position: absolute; left: 50%; top: 50%; width: 6px; height: 6px;
+  margin: -3px 0 0 -3px; border-radius: var(--r-round); pointer-events: none; opacity: 0;
+  box-shadow: 0 -62px var(--gold), 44px -44px var(--gold), 62px 0 var(--gold), 44px 44px var(--gold), 0 62px var(--gold), -44px 44px var(--gold), -62px 0 var(--gold), -44px -44px var(--gold);
+  animation: bloom var(--m-slow) var(--e-out) var(--m-slow) both; }
+#lesson .result .r-ring { position: relative; }
+@keyframes bloom { 0% { opacity: 0; transform: scale(.7); } 15% { opacity: 1; } 100% { opacity: 0; transform: scale(1.3); } }
+
+/* -- a countdown you can see (motion.md F11 / fix 10): "Now in time in 2…" drains a thin brass line over repeat.start's 2 s,
+      linear, so it empties as the next take starts. Information like the lane: it keeps its time under Reduce Motion. -- */
+.again-in { position: relative; overflow: hidden; }
+.again-in::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--gold); transform-origin: left center;
+  animation: drain var(--m-count) linear both; pointer-events: none; }
+@keyframes drain { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) { .again-in::after { animation-duration: var(--m-count) !important; } }
