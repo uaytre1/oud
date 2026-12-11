@@ -7,6 +7,18 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-11 [claude] Build 2026-12-11.42: a finger that sits off gets "Check X in the tuner" (FINGER_CHECK)
+- js/app.js (lesson section: fingerDrift, openTunerAny; tuner section: the scale's name in Any note's hint).
+  - After a Slowly take with the strings in tune, the fingered note played right but furthest off on average (25 cents or
+    more over 2+ picks) adds a button "Check <note> in the tuner ›" that opens the tuner on Any note. An extra button: the
+    loop and "Next" are unchanged; a string out of tune still comes first ("Tune string N").
+  - Any note on a scale says "play a note of Ajam عجم", not the exercise collection's name.
+- ANY_NOTE on his real plucks (media/plucks, 66): 63 named as their bank pitch, the 3 others his half-flat مي read 26-38
+  cents above مي♭ (the test's grid had no half-flats: right); median 3.1 cents, p90 7.1.
+- **Tested:** page test (scratchpad ui/fingercheck.cjs): fingers +30 -> "Check دو in the tuner ›" opens Any note; all exact
+  -> no button; open strings -30 -> "Tune string 3" and no finger button; PASS. Any note page test PASS; close_test 5/5;
+  practice_loop_test PASS. Not on his phone.
+
 ## 2026-12-11 [claude] Build 2026-12-11.41: the tuner reads any note of the song (ANY_NOTE)
 - TODO "the tuner only reads open strings"; the owner wants the tuner to beat a piano tuner app. js/tuner.js (NoteTracker,
   drawNote, buildGauge zone), index.html (#tuSeg), tuner.css, js/app.js (tuner section: songNotes).

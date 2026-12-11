@@ -2111,6 +2111,22 @@ function openStringDrift(okTimes) {
   for (const [string, a] of by) { if (a.length < 2) continue; const s = [...a].sort((x, y) => x - y), k = s.length >> 1, m = s.length % 2 ? s[k] : (s[k - 1] + s[k]) / 2; if (Math.abs(m) >= TUNE_OFF && (!worst || Math.abs(m) > Math.abs(worst.cents))) worst = { string, cents: Math.round(m) }; }
   return worst;
 }   // SHORT_FIX: wrong-note advice in 6 words or fewer (waitNote)   // see waitNote
+// FINGER_CHECK (2026-12-11, with the tuner's Any note): after a Slowly take with the strings in tune, the fingered note
+// he played right but furthest off on average (FINGER_OFF cents or more over 2+ picks) gets "Check <note> in the tuner ›",
+// which opens the tuner on Any note, where he can slide the finger until it is green.
+const FINGER_CHECK = true, FINGER_OFF = 25;
+function fingerDrift(okTimes) {
+  const by = new Map();
+  for (const o of okTimes || []) { if (!o.n || !o.n.finger || o.octave || o.wobbly || o.midi == null) continue; const a = by.get(o.n.key) || { n: o.n, c: [] }; a.c.push(100 * (o.midi - o.n.midi)); by.set(o.n.key, a); }
+  let worst = null;
+  for (const { n, c } of by.values()) { if (c.length < 2) continue; const s = [...c].sort((x, y) => x - y), k = s.length >> 1, m = s.length % 2 ? s[k] : (s[k - 1] + s[k]) / 2; if (Math.abs(m) >= FINGER_OFF && (!worst || Math.abs(m) > Math.abs(worst.cents))) worst = { n, cents: Math.round(m) }; }
+  return worst;
+}
+function openTunerAny() {
+  go('#/tuner'); let k = 0;
+  const setIt = () => { if (location.hash !== '#/tuner') return; if (tunerImpl) tunerImpl.setAny(true); else if (k++ < 40) setTimeout(setIt, 50); };
+  setTimeout(setIt, 60);
+}
 let heardCandidate = null, heardAt = -Infinity, heardShown = '', meterTimer = 0;
 function resetMicLabel() {
   heardCandidate = null; heardAt = -Infinity; heardShown = '';
@@ -2506,7 +2522,9 @@ const practice = {
       return;
     }
     if (guideResult(!skipped && errs <= Math.max(1, Math.floor(n * 0.15)), againSlow)) return;
-    setActions([{ label: 'Next: play it in time ›', primary: true, fn: () => setStep('time'), id: 'mainBtn' }, { label: '↻ Again', fn: againSlow }]);
+    const fd = FINGER_CHECK && !skipped ? fingerDrift(this.okTimes) : null;   // FINGER_CHECK: an extra button, the loop goes on
+    setActions([{ label: 'Next: play it in time ›', primary: true, fn: () => setStep('time'), id: 'mainBtn' }, { label: '↻ Again', fn: againSlow },
+      ...(fd ? [{ label: `Check ${fd.n.ar} in the tuner ›`, fn: openTunerAny, id: 'fingerBtn' }] : [])]);
     // LOOP_GUIDE: a take with mistakes starts again at once; a good take moves on to In time by itself (2 s, Stop cancels)
     const good = !skipped && errs <= Math.max(1, Math.floor(n * 0.15));
     if (loopOn() && good) repeat.start(() => { practice.carryMic = true; setStep('time'); practice.carryMic = false; lessonTime.chosen = true; renderLesson(); practice.start('along'); }, 2, 'Now in time', true);
@@ -3062,7 +3080,7 @@ import('./tuner.js').then(({ createTuner, setTunerRef }) => {
   setTunerRefNow = setTunerRef; setTunerRef(refHz());
   // ANY_NOTE: the notes of the song he is on (main notes of the version, every pass), low to high
   const songNotes = () => { const keys = new Set(); for (const p of (version && version.passes) || []) for (const n of p.notes || []) if (n[3] !== 'g' && NOTES[n[1]]) keys.add(n[1]);
-    return { label: (song && song.title) || 'the song', notes: [...keys].map((k) => NOTES[k]).sort((a, b) => a.midi - b.midi) }; };
+    return { label: (song && song.exercise && version && version.name) || (song && song.title) || 'the song', notes: [...keys].map((k) => NOTES[k]).sort((a, b) => a.midi - b.midi) }; };
   tunerImpl = debug.tuner = createTuner({ audioCtx, strings: tunerStrings, toast, songNotes, refPitch: { get: refHz, set: setRef }, applyTuning: (t) => {
     store.set('s5', t.s5); store.set('s6', validS6Index(t.s5, t.s6));
     setOpenLow(); syncS6Select(); tuner.render(); renderOudLinks();
@@ -3191,7 +3209,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-11.41';
+const BUILD = '2026-12-11.42';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
