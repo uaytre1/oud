@@ -3465,23 +3465,41 @@ const setOpenLow = () => {
 };
 setOpenLow();
 let tunerImpl = null;
+// TUNER_CALM (2026-12-12, tuner-design critique T7): the tuner listens as soon as its screen opens (route() renders it);
+// a render from Settings while another screen shows does not start the mic
 const tuner = {
-  start() { return tunerImpl && tunerImpl.start(); },
+  start() { return tunerImpl && tunerImpl.listen(); },
   stop() { if (tunerImpl) tunerImpl.stop(); },
-  render() { if (tunerImpl) tunerImpl.render(); },
+  render() { if (tunerImpl) { tunerImpl.render(); if (curScreen === 'tunerView' && location.hash === '#/tuner' && !tunerImpl.active) tunerImpl.listen(); } },
 };
+// the way back when a lesson opened the tuner ("Tune string N ›"): its brass button is "Back to line N", and it goes back by
+// itself 2 s after string N turns green (fix 9). The lesson's address is read from the hashchange that opened the tuner.
+let tunerReturn = null;
+window.addEventListener('hashchange', (e) => {
+  if (location.hash !== '#/tuner') { tunerReturn = null; return; }
+  const old = (() => { try { return new URL(e.oldURL).hash; } catch (_) { return ''; } })(), m = /^#\/lesson\/([^/]+)/.exec(old);
+  tunerReturn = m ? { hash: old, label: /^\d+$/.test(m[1]) ? `Back to line ${m[1]}` : 'Back to the lesson' } : null;
+  if (tunerImpl) tunerImpl.render();
+});
+const tunerBack = () => tunerReturn && { label: tunerReturn.label, n: tunerAutoLock, fn: () => { const h = tunerReturn && tunerReturn.hash; tunerReturn = null; if (history.length > 1) history.back(); else go(h); } };
+// Today's lesson tune step (TUNE_FIRST, DAILY PRACTICE section): the tuner's own buttons drive it (its bar is hidden in
+// style-tuner.css): "Skip tuning ›" = Continue lesson (helped), "Next step ›" after 6 of 6 = done
+const tunerGuide = { on: () => !!tuneGuideItem(), done: () => advanceTune(true), skip: () => advanceTune(false) };
+// iOS starts audio only inside a tap: the tap that opens the tuner also wakes the audio clock
+document.addEventListener('click', (e) => { if (e.target.closest('[data-tab="tuner"], #goTuner, #introTune, #mainBtn, #dailyStart, #tuStart')) { try { const ac = audioCtx(); if (ac.state !== 'running') ac.resume().catch(() => {}); } catch (_) {} } }, true);
 import('./tuner.js').then(({ createTuner, setTunerRef }) => {
   setTunerRefNow = setTunerRef; setTunerRef(refHz());
   // ANY_NOTE: the notes of the song he is on (main notes of the version, every pass), low to high
   const songNotes = () => { const keys = new Set(); for (const p of (version && version.passes) || []) for (const n of p.notes || []) if (n[3] !== 'g' && NOTES[n[1]]) keys.add(n[1]);
     return { label: (song && song.exercise && version && version.name) || (song && song.title) || 'the song', notes: [...keys].map((k) => NOTES[k]).sort((a, b) => a.midi - b.midi) }; };
-  tunerImpl = debug.tuner = createTuner({ audioCtx, strings: tunerStrings, toast, songNotes, playTone: (m, d) => { stopAll(); playNote(m, 0, d); }, refPitch: { get: refHz, set: setRef }, applyTuning: (t) => {
+  tunerImpl = debug.tuner = createTuner({ audioCtx, strings: tunerStrings, toast, songNotes, guide: tunerGuide, back: tunerBack, playTone: (m, d) => { stopAll(); playNote(m, 0, d); }, refPitch: { get: refHz, set: setRef }, applyTuning: (t) => {
     store.set('s5', t.s5); store.set('s6', validS6Index(t.s5, t.s6));
     setOpenLow(); syncS6Select(); tuner.render(); renderOudLinks();
     toast(`Strings 5 and 6 set to ${t.ar}. Change it in Settings any time.`, 4000);
   } });
+  tuner.render();   // the module loads after the first route: a tuner opened by the address starts listening now
 });
-$('#tuStart').addEventListener('click', () => tuner.start());
+$('#tuRef').addEventListener('click', () => go('#/settings'));
 STRING5_OPTIONS.forEach((o, k) => $('#s5').append(new Option(`${o.ar} · ${o.name}`, k)));
 STRING6_OPTIONS.forEach((o, k) => $('#s6').append(new Option(`${o.ar} · ${o.name}`, k)));
 function syncS6Select() {

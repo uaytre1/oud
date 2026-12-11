@@ -560,25 +560,30 @@
 <!-- TUNER -->
 <section id="tunerView" class="screen tabbed" hidden>
   <header class="bar"><button class="icon-btn" data-back type="button" aria-label="Back">‹</button>
-    <div class="bar-title">Tune your oud</div><span class="icon-btn"></span></header>
-  <div class="wrap tu-wrap">
-    <!-- ANY_NOTE (2026-12-11): open strings, or any note of the song he is on (js/tuner.js) -->
-    <div class="tu-seg" id="tuSeg" role="group" aria-label="What to tune" hidden><button type="button" data-tm="strings" aria-pressed="true">Open strings</button><button type="button" data-tm="note" aria-pressed="false">Any note</button></div>
-    <div class="card tuner" id="tuCard" data-state="off">
-      <div class="tu-top"><span class="tu-ref">A4 = 440 Hz</span><span class="tu-level" aria-hidden="true"><i id="tuLevel"></i></span><span class="tu-mode" id="tuMode">Auto</span></div>
-      <div class="tu-string"><span id="tuString">&nbsp;</span><span class="tu-latin" id="tuLatin"></span></div>
-      <div class="tu-gauge">
-        <svg id="tuGauge" viewBox="0 0 300 160" aria-hidden="true"></svg>
-        <div class="tu-center"><div class="tu-note ar" id="tuNote">—</div></div>
+    <div class="bar-title">Tune</div><button class="tz-ref" id="tuRef" type="button" aria-label="Tuning pitch, in Settings">A 440</button></header>
+  <!-- TUNER_CALM (2026-12-12, tuner-design critique round 2): listens as soon as it opens; six pegs on top; one meter, one
+       number, one colour; the instruction is the biggest word; one brass button, always the next step; fixed slots -->
+  <div class="wrap tz-wrap">
+    <ul class="tz-pegs" id="tuStrings" aria-label="Strings, low to high. Tap one to tune only that string."></ul>
+    <div class="tz-card" id="tuCard" data-state="off">
+      <div class="tz-top"><span class="tz-level" aria-hidden="true"><i id="tuLevel"></i></span><span class="tz-mode" id="tuMode">Auto</span></div>
+      <div class="tz-head"><span id="tuString">&nbsp;</span><span class="tz-latin" id="tuLatin"></span></div>
+      <div class="tz-gauge"><div class="tz-dial">
+        <svg id="tuGauge" viewBox="-22 -26 344 182" aria-hidden="true"></svg>
+        <div class="tz-note ar" id="tuNote"></div>
+      </div></div>
+      <div class="tz-word" id="tuWord" aria-live="polite"></div>
+      <div class="tz-cents" id="tuCents"></div>
+      <div class="tz-hint" id="tuHint"></div>
+      <div class="tz-links"><button type="button" class="tz-link" id="tuHear" hidden></button><button type="button" class="tz-link" id="tuOct" hidden>Octave check</button><span id="tuSeg"><button type="button" class="tz-link" data-tm="note">Any note</button></span><button type="button" class="tz-link" id="tuSkip" hidden>Skip tuning ›</button></div>
+      <div class="tz-act"><button class="btn primary tz-main" id="tuStart" type="button">Pluck any open string</button></div>
+      <div class="tz-sheet" id="tuRefSheet" role="dialog" aria-labelledby="tuRefT" hidden>
+        <p class="tz-sheet-t" id="tuRefT">Your oud is tuned lower, all together</p>
+        <p class="tz-sheet-b" id="tuRefB"></p>
+        <button class="btn primary tz-main" id="tuRefYes" type="button">Keep my oud at A = 415</button>
+        <button class="tz-link" id="tuRefNo" type="button">No, I tune to A = 440</button>
       </div>
-      <div class="tu-cents" id="tuCents" aria-live="off"></div>
-      <div class="tu-hint" id="tuHint">Tap Start, then play one open string</div>
-      <!-- TUNER_ONE: the button inside the card, so the whole tuner is one screen -->
-      <div class="actions tu-act"><button class="btn primary huge" id="tuStart" type="button">🎤 Start tuner</button></div>
     </div>
-    <ul class="tu-strings" id="tuStrings" aria-label="Strings. Tap one to tune only that string."></ul>
-    <p class="tu-tip">Tap a string to tune only that one. Tap it again for Auto.</p>
-    <button class="link oud-link" data-oud type="button"></button>
   </div>
 </section>
 
