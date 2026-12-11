@@ -232,8 +232,9 @@ were NOT reviewed in that pass: do them first.
   tremolo screens sits under the button; the tuner's button is no longer sticky.
 - [x] **Small tap targets:** an accessibility scan of 12 screens (2026-12-11, scratchpad ui/a11y_scan.cjs) finds no
   control under 44 points except the Settings switches, which sit in full-width label rows; the speed row fixed in .45.
-- [ ] **Small text while holding an oud:** lesson hint line (14 px), "pegs / body →" and string numbers on the neck
-  drawing, the risha "Order:" line and legend (12–13 px), chip labels "S2·F1" (about 10 px).
+- [x] **Small text while holding an oud:** measured 2026-12-11: the hint line is 15 px+, the chips' S2·F1 and arrows
+  are 15 / 18 px while practising (10.5 px only before Start), the Next line 15 px since .52, the risha strokes big
+  since .50. Left small: the neck drawing's labels (part of a picture) and the risha legend under the strokes.
 - [x] **Sideways lists with no hint:** checked 2026-12-11: the lesson's note chips wrap (two rows in Slowly), the
   version is a "Version ›" row now, and the song's line chips wrap since .48.
 - [x] **Risha screen is mostly empty for steady patterns**: since .50 (RISHA_HERO) one or two strokes are drawn 92x112,

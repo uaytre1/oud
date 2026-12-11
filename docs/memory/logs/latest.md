@@ -7,6 +7,12 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-11 [claude] Build 2026-12-11.52: the lesson's Next line at 15 px (READ_AT_ARM)
+- TODO "small text while holding an oud", measured on Slowly and In time: every text under 15 px listed. While practising
+  the chips' S2·F1 and arrows are already 15 / 18 px; the "Next · String 1 · open" line under the big note was 13-14 px
+  (a later rule beat #bigNext's 15): now 15 px, the line still fits (332 of 390 px). style.css only.
+- **Tested:** sizes read back 15 px; the line's width checked. Not on his phone.
+
 ## 2026-12-11 [claude] Build 2026-12-11.51: the welcome asks how many strings (WELCOME_STRINGS)
 - TODO "no welcome asks 5 or 6 strings". The welcome sets introSeen, so the intro sheet's 5/6 question was never
   reached by a new user: every new oud counted as 6 strings. js/app.js (welcome section): a second question, only when
