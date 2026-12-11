@@ -2040,9 +2040,9 @@ function openTunerOn(n) {
 }
 function openStringDrift(okTimes) {
   const by = new Map();
-  for (const o of okTimes || []) { if (!o.n || o.n.finger || o.octave || o.midi == null) continue; const a = by.get(o.n.string) || []; a.push(100 * (o.midi - o.n.midi)); by.set(o.n.string, a); }
+  for (const o of okTimes || []) { if (!o.n || o.n.finger || o.octave || o.wobbly || o.midi == null) continue; const a = by.get(o.n.string) || []; a.push(100 * (o.midi - o.n.midi)); by.set(o.n.string, a); }
   let worst = null;
-  for (const [string, a] of by) { if (a.length < 2) continue; const s = [...a].sort((x, y) => x - y), m = s[s.length >> 1]; if (Math.abs(m) >= TUNE_OFF && (!worst || Math.abs(m) > Math.abs(worst.cents))) worst = { string, cents: Math.round(m) }; }
+  for (const [string, a] of by) { if (a.length < 2) continue; const s = [...a].sort((x, y) => x - y), k = s.length >> 1, m = s.length % 2 ? s[k] : (s[k - 1] + s[k]) / 2; if (Math.abs(m) >= TUNE_OFF && (!worst || Math.abs(m) > Math.abs(worst.cents))) worst = { string, cents: Math.round(m) }; }
   return worst;
 }   // SHORT_FIX: wrong-note advice in 6 words or fewer (waitNote)   // see waitNote
 let heardCandidate = null, heardAt = -Infinity, heardShown = '', meterTimer = 0;
@@ -2237,8 +2237,11 @@ const practice = {
     // played, kept in the take as 'trusted') or hear it; the 3-wrong-notes Skip stays as it was.
     if (NEVER_STUCK) {
       clearTimeout(this.stuckT); const gen = this.gen, wi = this.wi, left = this.left;
-      this.stuckT = setTimeout(() => {
+      const fire = () => {
         if (!this.active || this.mode !== 'wait' || gen !== this.gen || this.wi !== wi || this.left !== left || this.complete) return;
+        // STUCK_HEAR: he picked in the last 1.5 s (finding the note): wait, do not play over him and go deaf
+        if (STUCK_HEAR && this.lastPickAt != null && listener.now() - this.lastPickAt < 1.5) { this.stuckT = setTimeout(fire, 1500); return; }
+        this.trustShown = wi;
         // STUCK_HEAR (2026-12-11, a design review + Abu Rami's ear-first method: hear it, then find it): stuck on a note,
         // he hears it once by itself (the mic ignores the app's own sound meanwhile), with the hands still on the oud
         if (STUCK_HEAR && this.stuckHeard !== wi) { this.stuckHeard = wi; playNote(n.midi, 0, 1.2); this.ignoreUntil = listener.now() + 1.6; say(`Listen: ${n.ar} · now find it`); }
@@ -2248,7 +2251,8 @@ const practice = {
           { label: '▶ Hear it', fn: () => { playNote(n.midi, 0, 1.2); this.ignoreUntil = listener.now() + 1.6; } },
           ...(this.missHere >= 3 ? [{ label: 'Skip ›', fn: () => { this.skipped = (this.skipped || 0) + 1; this.left = 1; this.advance(); say('Skipped note'); } }] : []),
         ]);
-      }, STUCK_S * 1000);
+      };
+      this.stuckT = setTimeout(fire, STUCK_S * 1000);
     }
     this.list.forEach((m, k) => markStrip(m.i, k < this.wi ? 'ok' : k === this.wi ? 'now' : null));
     const c = markStrip(n.i, 'now'); if (c) centerChip(c);
@@ -2265,6 +2269,7 @@ const practice = {
     this.stepWait(); this.stopButton();
   },
   waitNote(p) {
+    this.lastPickAt = p.t;   // STUCK_HEAR: the stuck timer waits while he is picking
     const n = this.list[this.wi]; if (!n || p.legato) return;
     // PRE_PICK_WAIT (2026-12-11, his Ajam take replayed: a false low reading 80 ms before the real pick, 43.8 then سي
     // 58.5, flashed "✗ Heard لا♭" and counted a mistake): a wrong verdict waits BAD_WAIT s; a new pick within 0.2 s of
@@ -2318,7 +2323,7 @@ const practice = {
     }
     if (how) {
       this.lastOk = { t: p.t, n, pick: p }; this.lastBad = null;   // a right note ends "the same mistake" (F3)
-      if (this.left === needPicks(n)) this.okTimes.push({ t: p.t, k: this.wi, n, midi: p.midi, octave: how === 'octave' });   // first pick of this group (pitch kept for "Check my take")
+      if (this.left === needPicks(n)) this.okTimes.push({ t: p.t, k: this.wi, n, midi: p.midi, octave: how === 'octave', ...(p.spread > 0.4 ? { wobbly: true } : {}) });   // first pick of this group (pitch kept for "Check my take")
       pop('good');
       const cents = how === 'octave' || p.spread > 0.4 ? 0 : Math.round(d * 100);
       if (Math.abs(cents) > 40 && n.finger) say(`✓ ${n.ar} · finger toward ${cents > 0 ? 'pegs' : 'body'}`, 'warn');
@@ -2380,6 +2385,8 @@ const practice = {
         if (!ONE_WRONG) say('Hear it or skip ›', 'bad');   // ONE_WRONG: the hint stays; the buttons below say it
         $('#neck').classList.add('pulse');
         this.stopButton([
+          // NEVER_STUCK: once "I played it" was offered on this note it stays (a third miss used to take it away)
+          ...(NEVER_STUCK && this.trustShown === this.wi ? [{ label: 'I played it ›', fn: () => { this.trusted = (this.trusted || 0) + 1; this.advance(); say('Counted ✓'); }, id: 'trustBtn' }] : []),
           { label: '▶ Hear it', fn: () => { playNote(n.midi, 0, 1.2); this.ignoreUntil = listener.now() + 1.6; } },
           { label: 'Skip ›', fn: () => { this.skipped = (this.skipped || 0) + 1; this.left = 1; this.advance(); say('Skipped note'); } },
         ]);
@@ -3093,7 +3100,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-11.21';
+const BUILD = '2026-12-11.22';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

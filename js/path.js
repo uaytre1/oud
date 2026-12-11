@@ -51,6 +51,8 @@ export const STAGES = [
       { id: 'd-trem', t: 'Drill: tremolo preparation', d: 'Obeidat 2015, ex. 3: alternate picking that builds to tremolo.', kind: 'lesson', song: 'drills', ver: 'tremolo-prep', need: 'slow' },
       { id: 'walk2', t: 'صد رد on every string', d: 'Down-up on each string, In time.', kind: 'pace', pat: 'walk2', bpm: 60 },
       { id: 'doulab', t: 'دولاب بياتي', d: 'A short instrumental piece in بياتي (izif). Slowly.', kind: 'lesson', song: 'first-tunes', ver: 'doulab-bayati', need: 'slow', optional: true },
+      // BAYATI_SOL (2026-12-11): Abu Rami's Gulf Bayati, the same jins from صول (optional: no song of his needs it yet)
+      { id: 'bay-sol', t: 'بياتي on صول, Slowly', d: 'The Bayati of Gulf songs (Abu Rami). لا is half-flat; the top two notes go up string 1.', kind: 'lesson', song: 'maqamat', ver: 'bayati-sol', need: 'slow', optional: true },
     ],
     watch: ['Tremolo comes from a loose wrist, not a stiff arm.', 'If it gets messy, slow down.'],
     next: 'حب إيه In time, and 4 per beat even at 60.' },

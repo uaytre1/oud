@@ -7,6 +7,22 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-11 [claude] Build 2026-12-11.22: Slowly fixes from a second design review; Bayati on صول on the path
+- A second read-only design review (Fable) of the live lesson after .21; its bugs, each checked in the code and fixed
+  (js/app.js practice and result sections):
+  - the tune offer's "median" of two picks was the higher one (-2 and +16 cents read as 16 high): a true median now;
+    wobbly picks (spread > 0.4, already ignored for cents in the lesson) no longer feed it.
+  - a third miss after the 7 s stuck offer took "I played it" away (Skip only, costing the stars): it stays.
+  - STUCK_HEAR played the note (and ignored the mic 1.6 s) even when he had just picked: now it waits 1.5 s more
+    while he is picking.
+- js/path.js: an optional step "بياتي on صول, Slowly" in the Bayati stage (opens the new scale).
+- Not done from that review yet (queued): one beat grid for In time loops, In time's judge with Slowly's ghost / ring
+  protection, hands-free line change with Loop on, the course tuned one string at a time, the tune offer after In time.
+- **Tested:** fake mic: silence then three wrong picks -> I played it / Hear it / Skip; a pick at 6.6 s -> the note
+  plays at 8.5 s, not over him; the 25-cent-flat scale still offers Tune string 3; the path step opens the scale;
+  close_test (both), today_test, note_fix, practice_loop, path_test (3 of 3; one earlier run flaked on load) PASS.
+  Not on his phone.
+
 ## 2026-12-11 [claude] Build 2026-12-11.21: six fixes from a code review of tonight's builds; Bayati on صول
 - A read-only review (an Opus helper) of builds .14-.20 found, each checked in the code and fixed (js/app.js practice /
   result / In time sections, style.css):
