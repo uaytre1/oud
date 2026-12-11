@@ -2040,7 +2040,16 @@ const COUNT_SUB = true;
 // HANDS_FREE (2026-12-11, a second design review: three taps a line with the risha in his hand): with Loop on, a clean
 // full-speed line moves to the next line (as before), which now plays once by itself and then starts Slowly after a
 // 2 s "Now slowly" (Stop cancels). A guided lesson keeps its own flow.
-const HANDS_FREE = true;   // COUNT_SUB: soft half-beat ticks in a slow count-in (startAlong)
+const HANDS_FREE = true;
+// BACK_TO_SONG (2026-12-11, a third design review: practice led him away from his song; Abu Rami: the scale and the
+// risha serve the song): an exercise finished clean (In time, no line left) offers "Now your song · X ›", which opens
+// his song's next line to learn (the same rule as the Songs list's Continue).
+const BACK_TO_SONG = true;
+function openSongNext(s) {
+  setSong(s);
+  const line = Array.from({ length: lineCount() }, (_, i) => i + 1).find((q) => !prog.done(q)) ?? 'all';
+  go(`#/lesson/${line}/${line !== 'all' && prog.get(line).slow ? 'time' : 'slow'}`);
+}   // COUNT_SUB: soft half-beat ticks in a slow count-in (startAlong)
 // MIC_CARRY (2026-12-11, found by tools/lab/practice_loop_test.cjs, which had timed out since LOOP_GUIDE): after a good
 // Slowly take the 2 s "Now in time" countdown closed the mic at once and In time opened a new one (a second
 // getUserMedia: on iPad a gap, a new audio route, maybe a prompt). The mic now stays open through the countdown and
@@ -2598,6 +2607,7 @@ const practice = {
     if (clean && nextJoin) acts.push({ label: lineLabel(nextJoin) + ' ›', primary: true, fn: toNext });
     else if (clean && speed < 1) acts.push({ label: `Faster: ${pct(fasterThan(speed))} ›`, primary: true, fn: again(fasterThan(speed)) });
     else if (clean && nl) acts.push({ label: `Next: ${lineLabel(nl)} ›`, primary: true, fn: toNext });
+    else if (clean && BACK_TO_SONG && song.exercise && !song.homeSong && goalSong()) { const g = goalSong(); acts.push({ label: `Now your song · ${g.title} ›`, primary: true, fn: () => openSongNext(g) }); }
     else if (clean) acts.push({ label: 'Done ✓', primary: true, fn: () => go('#/song', true) });
     else if (s.notes < 80) acts.push({ label: 'Practice it slowly ›', primary: true, fn: () => setStep('slow') });
     acts.push({ label: '↻ Again', primary: !acts.length, fn: again(speed) });
@@ -2610,6 +2620,7 @@ const practice = {
     if (loopOn()) {
       this.missRun = clean ? 0 : (this.missRun || 0) + 1;
       if (clean && speed >= 1 && nl) { this.missRun = 0; repeat.start(() => { if (HANDS_FREE) lessonListen.handsFree = `${song.id}|${version.id}|${pass.id}|#/lesson/${nl}/listen`; toNext(); }, 2, `Full speed ✓ · ${lineLabel(nl)}`, true); }
+      else if (BACK_TO_SONG && clean && speed >= 1 && !nl) { this.missRun = 0; }   // done: the last line clean at full speed ends the loop (Done / Now your song)
       else if (this.missRun >= 2 && speed > TIME_SPEEDS[0]) { this.missRun = 0; toast(`A little slower: ${pct(slowerThan(speed))}${fixLine ? ' · ' + fixLine : ''}`, 5000); again(slowerThan(speed), true)(); }
       else { if (clean && speed < 1) toast(`Clean! Faster: ${pct(fasterThan(speed))}`); else if (fixLine) toast(fixLine, 5000); again(clean ? fasterThan(speed) : speed, true)(); }
     } else if (!clean) repeat.start(again(speed), 2);
@@ -3137,7 +3148,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-11.29';
+const BUILD = '2026-12-11.30';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

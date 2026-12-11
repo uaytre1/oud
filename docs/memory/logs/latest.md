@@ -7,6 +7,16 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-11 [claude] Build 2026-12-11.30: a finished exercise leads to his song; a finished last line stops looping
+- From the third design review (songs and practice): practice led him away from his song. BACK_TO_SONG (js/app.js In
+  time section, finishAlong): an exercise finished clean (In time at full speed, no line left) offers "Now your song ·
+  X ›" (his goal song, the next line to learn, as the Songs list's Continue).
+- Found while testing it: with Loop on (the default), a clean full-speed take of the LAST line (or the whole part)
+  started again forever, so "Done" was never seen. Now it stops there (Done / Now your song); other loop moves as before.
+- **Tested:** page test with Loop on: a clean whole-scale take at 100% -> "Now your song · حب من تحب ›" + Again; the
+  tap opens حب من تحب line 1 Slowly. today_test, today_progress, note_fix, practice_loop, home 7/7, hands-free, lane
+  tests PASS. Not on his phone.
+
 ## 2026-12-11 [claude] Build 2026-12-11.29: an exercise's line opens its lesson (it only highlighted)
 - A third design review (Fable, songs and practice) found a dead tap: on an exercise page (warm-ups, drills, the 8
   maqamat) the song page's "Practice line N" card is hidden, so tapping Line 2 only highlighted it. EXERCISE_ROW
