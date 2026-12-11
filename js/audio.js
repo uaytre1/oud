@@ -417,9 +417,23 @@ function roomIR(ac) {
   }
   return ir;
 }
-function buildBody(ac, dest = ac.destination) {
+// ONE_ROOM (2026-12-12, the sound critique F8 and F2: under his plucks the computer oud was a second instrument in a second
+// room, with its own room, its own compressor, +10.5 dB at 1.8 kHz and no fundamental under 140 Hz). Where it plays the
+// lowest notes for the plucks (oudInto), it now shares their stage: no room of its own, no compressor (the plucks' soft limit
+// holds the peaks), the presence +4 dB, a high-pass at 55 Hz so a bass note keeps its fundamental, and STAGE_GAIN to sit at
+// the plucks' level. Measured with tools/lab/oud/synth_vs_pluck.cjs (one note at 45, synth against his pluck, dB against the
+// whole note, synth minus pluck): 1-3 kHz +6.8 -> +0.3, 60-1000 Hz within 2 dB, level -4.6 -> +0.2 dB. The computer sound alone
+// (playNote, Settings -> Computer, renderOffline) is unchanged. oudInto(ctx, dest, false): the old chain (The Ear, EAR_OLD_JOINS).
+const BODY_STAGE = BODY.map(([type, fr, q, gain]) => type === 'highpass' ? [type, 55, q, gain] : fr === 1792 ? [type, fr, q, 4] : [type, fr, q, gain]);
+const STAGE_GAIN = 10 ** (4.6 / 20);
+function buildBody(ac, dest = ac.destination, stage = false) {
   const inp = ac.createGain();
   let node = inp;
+  if (stage) {   // ONE_ROOM: the plucks' stage, nothing of its own
+    for (const [type, fr, q, gain] of BODY_STAGE) { const b = ac.createBiquadFilter(); b.type = type; b.frequency.value = fr; b.Q.value = q; b.gain.value = gain; node.connect(b); node = b; }
+    const out = ac.createGain(); out.gain.value = LEVEL.pre * LEVEL.out * STAGE_GAIN; node.connect(out).connect(dest);
+    return { inp, out, voices: new Map() };
+  }
   for (const [type, fr, q, gain] of BODY) {
     const b = ac.createBiquadFilter(); b.type = type; b.frequency.value = fr; b.Q.value = q; b.gain.value = gain;
     node.connect(b); node = b;
@@ -473,7 +487,7 @@ export async function renderOffline(notes, speed = 1) {
 }
 
 // The computer oud into another output (js/plucks.js: low notes under the pluck bank share its soft limit).
-export function oudInto(ctx, dest) { const chain = buildBody(ctx, dest); return (midi, when, dur, gain = 0.9) => schedule(ctx, chain, midi, when, dur, gain); }
+export function oudInto(ctx, dest, stage = true) { const chain = buildBody(ctx, dest, stage); return (midi, when, dur, gain = 0.9) => schedule(ctx, chain, midi, when, dur, gain); }
 
 const playing = new Set();
 export function playNote(midi, when = 0, dur = 1.6, gain = 0.9) {
