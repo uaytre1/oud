@@ -1928,3 +1928,19 @@ body:has(#intro:not([hidden])) { overflow: hidden; }
 .up-fact small { font-size: 12.5px; line-height: 1.25; color: var(--muted); }
 .up-fact.up-sure b { color: var(--gold); }
 .up-facts .up-fact.up-sure { margin: 0; }
+/* SONG_TIDY (2026-12-11, a design review against the ui-ux-pro-max checklist): the line chips wrap instead of scrolling
+   sideways (Line 5 was hidden past the edge with no sign of more), and a plain sub-line wraps instead of "all 5 in on…" */
+#songView .sv-chips { flex-wrap: wrap; overflow-x: visible; }
+.pr-notes.plain { white-space: normal; overflow: visible; text-overflow: clip; }
+/* SONG_TIDY: the "For your song" card on Practice is a button but showed no sign of it (the cards round it have › or
+   Open): a gold › like the other row cards; plain sub-lines wrap without a lone last word where the browser can */
+#practicePathCard { position: relative; padding-right: 46px; }
+#practicePathCard::after { content: '›'; position: absolute; right: 20px; top: 50%; transform: translateY(-50%); color: var(--gold); font-size: 28px; font-weight: 700; line-height: 1; }
+.pr-notes.plain, .up-help, .path-card small { text-wrap: pretty; }
+/* SETTINGS_TIDY (2026-12-11, design review): Tuning pitch and Learn look like the other rows (icon, title, line); the
+   pitch picker gets its own full line under the text (it was cut to "A = 440 Hz · stanc"), the Learn switch too */
+.ref-row, .learn-row { flex-wrap: wrap; }
+.ref-row .b, .learn-row .b { flex: 1 1 calc(100% - 64px); }
+.ref-row select { flex: 1 1 100%; margin-left: 56px; min-height: 44px; font-size: 16px; padding: 8px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--card2); color: var(--text); }
+.learn-row .seg { flex: 1 1 100%; margin-left: 56px; }
+.learn-row .seg button { min-height: 44px; }

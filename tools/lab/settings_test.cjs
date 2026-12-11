@@ -14,7 +14,8 @@ const pw = require(process.env.PWMOD); const [port, out] = process.argv.slice(2)
     await p.screenshot({ path: `${out}/${w}x${h}-settings-low-open.png`, fullPage: true });
     const chips = p.locator('#s6Presets .pchip'); await chips.nth(1).click(); await p.waitForTimeout(300);
     const v1 = await p.textContent('#setLowVal'), want = await chips.nth(1).locator('b').textContent();
-    ok(`${w}: a preset changes the value`, v1 === want, `${v1} / ${want}`);
+    const bare = (x) => (x || '').replace(/[\u2066-\u2069]/g, '');   // NAMES_EXPLICIT isolates note names in the value, not in the chip
+    ok(`${w}: a preset changes the value`, bare(v1) === bare(want), `${v1} / ${want}`);
     await p.click('#setCourses button[data-c="5"]'); await p.waitForTimeout(300);
     const t5 = await p.evaluate(() => [document.querySelector('#setLowT').textContent, document.querySelector('#setLowVal').textContent, document.querySelector('#s6Row').hidden]);
     ok(`${w}: 5 strings: one lowest string`, t5[0] === 'Lowest string' && !/·/.test(t5[1]) && t5[2], JSON.stringify(t5));

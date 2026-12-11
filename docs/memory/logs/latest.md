@@ -7,6 +7,20 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-11 [claude] Build 2026-12-11.48: design tidy from a review of the main screens (ui-ux-pro-max checklist)
+- The owner: "use design plug ins to improve the design too". Screens shot at iPhone size and checked against the
+  ui-ux-pro-max pre-delivery list. Fixed (style.css SONG_TIDY / SETTINGS_TIDY, index.html Settings rows):
+  - Song screen: the line chips wrap (Line 5 was hidden past the edge with no sign of more); "Play the whole intro
+    yourself" no longer cut to "all 5 in on…".
+  - Practice: the "For your song" card is a button but showed no sign of it: a gold › like the other row cards.
+  - Settings: Tuning pitch and Learn got the icon + title + line of the other rows; the pitch picker has its own full
+    line (it showed "A = 440 Hz · stanc"), 44 px, 16 px text.
+  - Sub-lines use text-wrap: pretty (no lone last word where the browser supports it).
+- tools/lab/settings_test.cjs: compares the low-strings value without the note-name isolates (it failed since
+  NAMES_EXPLICIT on the untouched .47 too; the app was right).
+- **Tested:** a11y scan (only the Settings switches inside their label rows), settings_test ALL PASS, home 7/7,
+  learn_mode PASS, path PASS. Not on his phone.
+
 ## 2026-12-11 [claude] Build 2026-12-11.47: the upload result asks for a name (empty box, suggestion as hint)
 - The owner: after reading, ask him to name it; a suggested name is kept if he types nothing, and typing starts from an
   empty box (no deleting the generated name). Designed with the ui-ux-pro-max guidance (visible label, not placeholder
