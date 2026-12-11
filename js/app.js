@@ -188,6 +188,22 @@ function go(hash, replace = false) {
   if (location.hash === hash) { route(); return; }
   if (replace) location.replace(location.pathname + location.search + hash);
   else location.hash = hash;
+  stampLesson();
+}
+// LESSON_SONG (bugs B7, 2026-12-11: Back twice after changing song opened "Line 3" of the other song): every lesson entry
+// in the history keeps the song, version and part it was opened with (history.state); route() puts them back. The hash
+// stays #/lesson/<line>/<step>, so old links still work.
+function stampLesson() {
+  if (!/^#\/(lesson\/|song$)/.test(location.hash) || !song) return;   // the song page too, so Forward shows the song it showed
+  try { history.replaceState({ ...(history.state || {}), lessonOf: { song: song.id, version: version && version.id, pass: pass && pass.id } }, ''); } catch (_) {}
+}
+function restoreLessonSong() {
+  const st = history.state && history.state.lessonOf; if (!st || !st.song) { stampLesson(); return; }
+  if (song && st.song === song.id && (!st.version || version.id === st.version) && (!st.pass || pass.id === st.pass)) return;
+  const s = SONGS.find((x) => x.id === st.song); if (!s) return;
+  if (s !== song) setSong(s);
+  const v = st.version && selectableVersions(s).find((x) => x.id === st.version); if (v && v !== version) setVersion(v);
+  if (st.pass && pass.id !== st.pass) setPass(st.pass);
 }
 let guideTimer = 0, autoGuided = false;
 let tunerAutoLock = null;
@@ -203,7 +219,9 @@ function route() {
   const name = { welcome: 'welcomeView', compare: 'songView', song: 'songView', songs: 'songsView', practice: 'practiceView', lesson: 'lesson', tuner: 'tunerView', daily: 'dailyView', pace: 'paceView', path: 'pathView', settings: 'settingsView', 'record-oud': 'recordOudView', echo: 'echoView', taqsim: 'taqsimView', tremolo: 'tremoloView', write: 'writeView', tone: 'toneView', upload: 'uploadView', quiz: 'quizView' }[h[0]] || 'home';
   if (name === 'home' && !store.get('introSeen')) { go('#/welcome', true); return; }
   if (name !== 'lesson') fromLearningPath = false;
+  if (h[0] === 'song') restoreLessonSong();   // LESSON_SONG
   if (name === 'lesson') {
+    restoreLessonSong();
     const join = joinedAfter(h[1]);
     lineNo = join && join < lineCount() ? 'join-' + join
       : h[1] === 'all' ? 'all' : Math.min(lineCount(), Math.max(1, +h[1] || 1));
@@ -1366,7 +1384,7 @@ const repeat = {
 let focus = null;   // "Practice these notes": { ks: indices of the notes in the line, clean: clean rounds in a row }
 function setStep(s) {
   step = s; fromApp = true; focus = null; lessonListen.handsFree = null;   // HANDS_FREE: a tab he taps ends it
-  history.replaceState(null, '', `#/lesson/${lineNo}/${s}`);
+  history.replaceState(history.state, '', `#/lesson/${lineNo}/${s}`);   // LESSON_SONG: keep the song with the entry
   stopEverything(); renderLesson();
 }
 $$('#steps button').forEach((b) => b.addEventListener('click', () => setStep(b.dataset.step)));
@@ -2297,9 +2315,14 @@ const practice = {
     try { if (!(await listener.start()) || gen !== this.gen) return; }
     catch (e) {
       if (gen === this.gen) stopNoteSpeech();
-      if (gen === this.gen) say(location.protocol === 'https:' || location.hostname === 'localhost'
-        ? 'The microphone is blocked. On iPhone: tap "aA" next to the web address → Website Settings → Microphone → Allow. Then tap Start again.'
-        : 'The microphone needs the https:// address of this site.', 'bad');
+      // MIC_WHY (bugs B10, 2026-12-11: every failure said "blocked"): blocked, busy (a call or another app), no mic, or the
+      // page not on https, each in its own words
+      const why = !window.isSecureContext ? 'The microphone needs the https:// address of this site.'
+        : e && (e.name === 'NotAllowedError' || e.name === 'SecurityError') ? 'The microphone is blocked. On iPhone: tap "aA" next to the web address → Website Settings → Microphone → Allow. Then tap Start again.'
+          : e && (e.name === 'NotReadableError' || e.name === 'AbortError') ? 'The microphone is busy (a call or another app). Close it, then tap Start.'
+            : e && (e.name === 'NotFoundError' || e.name === 'OverconstrainedError') ? 'No microphone found. Connect one, then tap Start.'
+              : `The microphone could not start${e && e.message ? ` (${String(e.message).slice(0, 80)})` : ''}. Tap Start to try again.`;
+      if (gen === this.gen) say(why, 'bad');
       return;
     } finally { if (gen === this.gen) this.starting = false; }
     this.active = true; this.played = []; this.waitMistakes = []; this.ignoreUntil = 0;
@@ -2595,7 +2618,7 @@ const practice = {
         setActions([{ label: 'Play the whole line ›', primary: true, fn: () => { lessonSlow(); practice.start('wait'); }, id: 'mainBtn' }]);
         return;
       }
-      showResult({ stars: 0, head: clean ? `Clean ${focus.clean} of 2` : 'Again, slowly', sub: `Practicing ${this.list.length} notes`, tip: rv.ev.find((e) => e.status !== 'ok')?.tip || '', take: { audio: null }, review: null });
+      showResult({ stars: 0, head: clean ? `Clean ${focus.clean} of 2` : 'Again, slowly', sub: `Practicing ${this.list.length} note${this.list.length === 1 ? '' : 's'}`, tip: rv.ev.find((e) => e.status !== 'ok')?.tip || '', take: { audio: null }, review: null });
       setActions([{ label: '■ Stop practicing these', fn: () => { focus = null; repeat.cancel(); lessonSlow(); }, id: 'mainBtn' }]);
       againFocus();
       return;
@@ -2621,7 +2644,7 @@ const practice = {
     const rv = buildReview(this), badKs = new Set([...this.waitMistakes.map((m) => m.k), ...(this.skipKs || [])]);
     const picksAll = this.list.reduce((a, g) => a + needPicks(g), 0), byPicks = picksAll > n;
     const of = byPicks ? picksAll : n, right = Math.max(0, of - [...badKs].reduce((a, k) => a + (byPicks && this.list[k] ? needPicks(this.list[k]) : 1), 0));
-    const unit = byPicks ? 'picks' : 'notes';
+    const unit = of === 1 ? (byPicks ? 'pick' : 'note') : byPicks ? 'picks' : 'notes';
     const offs = rv.ev.filter((e) => e.status === 'off' && e.cents != null), allOff = !errs && !skipped && rv.ev.length >= 3 && offs.length * 2 >= rv.ev.length;
     const untuned = !errs && !skipped && (tune || allOff), lowOud = (tune ? tune.cents : offs.reduce((a, e) => a + e.cents, 0)) < 0;
     const showRhythm = rh && !firstDays();
@@ -2780,8 +2803,8 @@ const practice = {
     const counted = res.items.filter((it) => !it.ref.grace && !it.ref.rep), okN = counted.filter((it) => it.status === 'ok').length;
     const allOk = res.items.every((it) => it.ref.grace || it.status === 'ok');
     if (clean && !allOk && /^Clean/.test(head)) head = head.replace(/^Clean/, 'Good');
-    showResult({ stars, head, sub: `${okN} of ${counted.length} notes right · on time ${s.timing == null ? '—' : s.timing + '%'}`, tip, take, review: reviewA, tune: tuneA,
-      count: { right: okN, of: counted.length, unit: 'notes', warn: !!tuneA && okN >= counted.length }, mood: clean ? (allOk ? 'Clean take' : 'Good take') : null });
+    showResult({ stars, head, sub: `${okN} of ${counted.length} note${counted.length === 1 ? '' : 's'} right · on time ${s.timing == null ? '—' : s.timing + '%'}`, tip, take, review: reviewA, tune: tuneA,
+      count: { right: okN, of: counted.length, unit: counted.length === 1 ? 'note' : 'notes', warn: !!tuneA && okN >= counted.length }, mood: clean ? (allOk ? 'Clean take' : 'Good take') : null });
     // THREE_CHECKS in the loop: the result card goes by at once, so the first check to fix rides along as a short line
     const fix3 = reviewA.ev.length ? threeChecks(reviewA, tuneA).find((c) => !c.ok) : null;
     const fixLine = fix3 ? fix3.short || fix3.k : '';   // SHORT_LOOP: 6 words at most
@@ -3004,7 +3027,7 @@ function showResult({ stars, head, sub, tip, take, review, tune = null, count = 
   const bad = review ? [...new Set(review.ev.filter((e) => e.status !== 'ok').map((e) => e.k))] : [];
   if (bad.length) {
     const ks = [...new Set(bad.flatMap((k) => [k - 1, k, k + 1]))].filter((k) => k >= 0).sort((a, b) => a - b).slice(0, 6);
-    const pb = el('button', 'btn second r-replay', `↻ Practice ${ks.length} notes`); pb.type = 'button';
+    const pb = el('button', 'btn second r-replay', `↻ Practice ${ks.length} note${ks.length === 1 ? '' : 's'}`); pb.type = 'button';
     pb.addEventListener('click', () => { repeat.cancel(); focus = { ks, clean: 0 }; lessonSlow(); practice.start('wait'); });
     box.querySelector('.r-acts').append(pb);
   }
