@@ -5,8 +5,8 @@
 
 .tu-top { display: flex; align-items: center; gap: 10px; font-size: var(--t-cap); color: var(--muted); }
 .tu-ref { font-variant-numeric: tabular-nums; white-space: nowrap; }
-.tu-level { flex: 1; height: 4px; border-radius: 99px; background: var(--card2); overflow: hidden; }
-.tu-level i { display: block; height: 100%; width: 0; background: var(--muted); border-radius: 99px; transition: width .08s linear; }
+.tu-level { flex: 1; height: 4px; border-radius: var(--r-pill); background: var(--card2); overflow: hidden; }
+.tu-level i { display: block; height: 100%; width: 0; background: var(--muted); border-radius: var(--r-pill); transition: width .08s linear; }
 .tu-mode { white-space: nowrap; font-weight: 700; color: var(--muted); }
 .tuner:not([data-state="off"]) .tu-level i { background: var(--gold); }
 
@@ -48,7 +48,7 @@
 /* string chips: tap to lock the tuner to one string */
 .tu-strings { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .tu-strings button { width: 100%; display: grid; grid-template-columns: 1fr auto; align-items: baseline; text-align: left; column-gap: 4px;
-  background: var(--card); border: 1.5px solid var(--line); border-radius: 14px; padding: 6px 10px 7px; cursor: pointer; }
+  background: var(--card); border: 1.5px solid var(--line); border-radius: var(--r-tile); padding: 6px 10px 7px; cursor: pointer; }
 .tu-strings .ar { font-family: var(--ar); font-size: var(--t-title); line-height: 1.3; font-weight: 700; }
 .tu-strings i { font-style: normal; font-size: var(--t-cap); color: var(--muted); font-weight: 700; }
 .tu-strings small { grid-column: 1 / -1; color: var(--muted); font-size: var(--t-cap); line-height: 1.2; }
@@ -65,17 +65,17 @@
 }
 
 /* ---- design D (2026-11-27): the strings as the neck (same wood as the lesson neck), 6 on top, 1 at the bottom ---- */
-.tu-strings { display: flex; flex-direction: column; gap: 0; padding: 6px 0; border-radius: 10px; overflow: hidden;
-  background: linear-gradient(90deg, #3a2212 0 46px, #5a3519 46px, #6e4527 78%, #b98a55); }
+.tu-strings { display: flex; flex-direction: column; gap: 0; padding: 6px 0; border-radius: var(--r-tile); overflow: hidden;
+  background: linear-gradient(90deg, var(--wood-dark) 0 46px, var(--wood) 46px, var(--wood-mid) 78%, var(--wood-light)); }
 .tu-strings li { display: block; }
 .tu-strings button.tstr { position: relative; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 46px; padding: 0 12px 0 0;
-  background: transparent; border: 0; border-radius: 0; box-shadow: none; text-align: left; cursor: pointer; color: #f6e7cf; }
-.tu-strings .tn { width: 46px; flex: none; text-align: center; font: 700 var(--t-cap) var(--ui); color: #e9d7b8; opacity: .75; }
-.tu-strings .tline { position: absolute; left: 50px; right: 96px; top: 50%; height: 2px; background: #ecdcc0; opacity: .5; }
-.tu-strings .ar { margin-left: auto; position: relative; font-size: var(--t-card); text-shadow: 0 1px 2px #0008; }
-.tu-strings i { position: relative; font-size: var(--t-cap); color: #f0dfc4; opacity: .8; width: 26px; }
-.tu-strings .tok { position: relative; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: var(--t-sub);
-  border: 1.5px solid rgba(240, 223, 196, .45); color: #10261a; }
+  background: transparent; border: 0; border-radius: 0; box-shadow: none; text-align: left; cursor: pointer; color: var(--text); }
+.tu-strings .tn { width: 46px; flex: none; text-align: center; font: 700 var(--t-cap) var(--ui); color: var(--string); opacity: .75; }
+.tu-strings .tline { position: absolute; left: 50px; right: 96px; top: 50%; height: 2px; background: var(--string); opacity: .5; }
+.tu-strings .ar { margin-left: auto; position: relative; font-size: var(--t-card); text-shadow: 0 1px 2px color-mix(in srgb, var(--black) 53%, transparent); }
+.tu-strings i { position: relative; font-size: var(--t-cap); color: var(--string); opacity: .8; width: 26px; }
+.tu-strings .tok { position: relative; width: 26px; height: 26px; border-radius: var(--r-round); display: grid; place-items: center; font-size: var(--t-sub);
+  border: 1.5px solid color-mix(in srgb, var(--text) 45%, transparent); color: var(--on-ok); }
 .tu-strings .tuned .tok { background: var(--ok); border-color: var(--ok); }
 .tu-strings .tuned .tline { background: var(--ok); opacity: .9; }
 .tu-strings button.off .tline { background: var(--gold); opacity: 1; height: 3px; }
@@ -87,7 +87,7 @@
 
 /* ---- TUNER_ONE (.146, the owner: the tuner on one phone screen, "design it like an iPhone app", never cramped) ---- */
 html #tunerView .tu-wrap { padding-top: 12px; padding-bottom: calc(92px + env(safe-area-inset-bottom)); }
-#tunerView .tuner { padding: 14px 16px 16px; margin-bottom: 14px; border-radius: 24px; }
+#tunerView .tuner { padding: 14px 16px 16px; margin-bottom: 14px; border-radius: var(--r-card); }
 #tunerView .tu-gauge { max-width: 300px; }
 #tunerView .tu-cents { font-size: var(--t-d1); min-height: 50px; margin-top: 8px; }
 #tunerView .tu-hint { font-size: var(--t-row); }
@@ -96,14 +96,14 @@ html #tunerView .tu-act .btn { width: 100%; min-height: 54px; padding-block: 12p
 /* the strings: six wood tiles, 6 5 4 on top, 3 2 1 below; the string runs along each tile's foot */
 #tunerView .tu-strings { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 0; background: none; border-radius: 0; overflow: visible; }
 #tunerView .tu-strings button.tstr { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "tn tok" "ar ar" "lt lt";
-  align-items: center; justify-items: start; row-gap: 0; min-height: 76px; padding: 8px 10px 12px; border-radius: 16px;
-  background: linear-gradient(160deg, #6e4527, #4f2f17); border: 1.5px solid rgba(240, 223, 196, .14); color: #f6e7cf; }
+  align-items: center; justify-items: start; row-gap: 0; min-height: 76px; padding: 8px 10px 12px; border-radius: var(--r-tile);
+  background: linear-gradient(160deg, var(--wood-mid), var(--wood)); border: 1.5px solid color-mix(in srgb, var(--text) 14%, transparent); color: var(--text); }
 #tunerView .tu-strings .tn { grid-area: tn; width: auto; text-align: left; font-size: var(--t-cap); }
 #tunerView .tu-strings .tok { grid-area: tok; width: 22px; height: 22px; font-size: var(--t-cap); }
 #tunerView .tu-strings .ar { grid-area: ar; margin: 0; font-size: var(--t-title); line-height: 1.25; }
 #tunerView .tu-strings i { grid-area: lt; width: auto; font-size: var(--t-cap); }
 #tunerView .tu-strings .tline { left: 10px; right: 10px; top: auto; bottom: 6px; }
-#tunerView .tu-strings button.ok { border-color: var(--ok); background: linear-gradient(160deg, #3d5a33, #23381f); }
+#tunerView .tu-strings button.ok { border-color: var(--ok); background: linear-gradient(160deg, var(--ok-soft), var(--ok-soft)); }
 #tunerView .tu-strings button.off { border-color: var(--gold); }
 #tunerView .tu-strings button.lock { box-shadow: 0 0 0 2px var(--gold); }
 #tunerView .tu-tip { margin: 10px 4px 0; }
@@ -135,10 +135,10 @@ html #tunerView .tu-act .btn { width: 100%; min-height: 54px; padding-block: 12p
 .tu-oct { margin: 12px auto 0; display: block; }
 .tu-refoffer { margin: 12px auto 0; display: block; max-width: 340px; white-space: normal; line-height: 1.3; }
 /* ANY_NOTE: the Open strings | Any note switch */
-.tu-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; margin: 0 0 10px; border-radius: 14px; background: var(--card, #fff); border: 1px solid var(--line, #ddd); }
+.tu-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; margin: 0 0 10px; border-radius: var(--r-tile); background: var(--card); border: 1px solid var(--line); }
 .tu-seg[hidden] { display: none; }
-.tu-seg button { min-height: 44px; border: 0; border-radius: 10px; background: transparent; font: inherit; font-weight: 700; color: var(--muted); }
-.tu-seg button[aria-pressed="true"] { background: var(--gold-soft, #f4e7c8); color: var(--text, #222); }
+.tu-seg button { min-height: 44px; border: 0; border-radius: var(--r-tile); background: transparent; font: inherit; font-weight: 700; color: var(--muted); }
+.tu-seg button[aria-pressed="true"] { background: var(--gold-soft); color: var(--text); }
 /* TUNE_HEAR: the "Hear string N" button under Start */
 html #tunerView .tu-act { display: flex; flex-direction: column; align-items: stretch; }
 html #tunerView .tu-act .tu-hear { margin-top: 10px; min-height: 48px; font-size: var(--t-row); width: 100%; flex: none; }

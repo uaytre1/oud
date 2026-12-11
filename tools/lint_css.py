@@ -6,7 +6,10 @@ Fails when the CSS drifts from the one set of design tokens:
      (em, %), 0, inherit or a clamp()/min()/max() built only from tokens and viewport units; never a literal px value;
   2. the type scale itself (the --t-* custom properties) has at most MAX_SIZES distinct px values;
   3. --warn is not the same colour as --gold (a warning must not look like a label);
-  4. no stray brand-gold hex outside the token definitions (the old #f2b24c amber-gold and the icon's #e8b04a / #c98f3a).
+  4. no stray brand-gold hex outside the token definitions (the old #f2b24c amber-gold and the icon's #e8b04a / #c98f3a);
+  5. corners: every border-radius is a corner token var(--r-*) (or 0), and there are at most MAX_RADII corner tokens;
+  6. colours: no hex, rgb() or rgba() literal in a declaration; colours are var(--token) or color-mix() of tokens, and the
+     literal values live only in custom-property definitions (--name: #hex).
 
 usage: python3 tools/lint_css.py [file.css ...]    (default: every .css file in the repo root)
 """
@@ -16,6 +19,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 MAX_SIZES = 12
+MAX_RADII = 4
 STRAY_GOLDS = ['#f2b24c', '#e8b04a', '#c98f3a']
 OK_SIZE = re.compile(r'^(var\(--t-[\w-]+\)|[\d.]+(em|%)|0|inherit|initial|unset|smaller|larger)$')
 OK_FN = re.compile(r'^(clamp|min|max)\((.*)\)$')
@@ -55,7 +59,7 @@ def font_shorthand_size(v):
 
 
 def lint(files):
-    errors, scale = [], {}
+    errors, scale, radii = [], {}, {}
     for f in files:
         text = strip_comments(f.read_text())
         line_of = lambda pos: text.count('\n', 0, pos) + 1
@@ -73,12 +77,28 @@ def lint(files):
             gold = re.search(r'--gold\s*:\s*([^;]+);', text)
             if gold and gold.group(1).strip().lower() == warn:
                 errors.append(f'{f.name}:{line_of(m.start())}: --warn equals --gold ({warn})')
+        for m in re.finditer(r'(?<![-\w])border(?:-(?:top|bottom)-(?:left|right))?-radius\s*:\s*([^;}]+)', text):
+            for part in m.group(1).replace('!important', '').split():
+                if not (part == '0' or re.match(r'^var\(--r-[\w-]+\)$', part)):
+                    errors.append(f'{f.name}:{line_of(m.start())}: border-radius "{m.group(1).strip()}" is not a corner token')
+                    break
+        for m in re.finditer(r'(--r-[\w-]+)\s*:\s*([^;]+);', text):
+            radii[m.group(1)] = m.group(2).strip()
+        for m in re.finditer(r'(?<=[{;])\s*([\w-]+)\s*:\s*([^;{}]+)(?=[;}])', text):
+            prop, val = m.group(1), m.group(2)
+            if prop.startswith('--'):
+                continue
+            lit = re.search(r'#[0-9a-fA-F]{3,8}\b|\brgba?\(', val)
+            if lit:
+                errors.append(f'{f.name}:{line_of(m.start(2))}: colour literal in {prop}: "{val.strip()[:60]}": use a token')
         for g in STRAY_GOLDS:
             for m in re.finditer(re.escape(g), text, flags=re.I):
                 errors.append(f'{f.name}:{line_of(m.start())}: stray gold {g}: use var(--gold) or var(--warn)')
     sizes = sorted(set(scale.values()))
     if len(sizes) > MAX_SIZES:
         errors.append(f'type scale has {len(sizes)} sizes (max {MAX_SIZES}): {sizes}')
+    if len(set(radii.values())) > MAX_RADII:
+        errors.append(f'{len(set(radii.values()))} corner tokens (max {MAX_RADII}): {radii}')
     return errors, sizes
 
 
