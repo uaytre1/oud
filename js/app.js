@@ -185,13 +185,93 @@ function suggestStep(l) { const g = prog.get(l); return !g.heard ? 'listen' : !g
 
 // ------------------------------------------------------------------ navigation (hash routes, so iOS swipe-back works)
 let fromApp = false, fromLearningPath = false;
+// MENUS_NAV (2026-12-12, the menus critique F1, F10, F12; menus builder): every history entry the app makes carries the
+// in-app screens under it (history.state.nav.stack, newest last, each {h: hash, s: song id}). With it:
+// - Back pops one step: a screen that asks to "replace itself with X" when X is already the entry under it goes back to
+//   that entry instead (the lesson's Back to #/song made a second #/song entry: two taps to leave the song page);
+// - the three tabs (Today, Songs, Practice) never pile up history: a tab tap from a tab replaces it;
+// - a step that replaces itself never replaces a tab's own entry (Start today's lesson replaced Today with the tuner);
+// - a cold link (nothing in the app under it) goes Back to its parent screen (song -> Songs, a Practice tool -> Practice).
+// Tune and Settings are tools: pushed screens with Back, opened from any screen (data-tool="tuner" / "settings").
+const TAB_ROOTS = ['#/', '#/songs', '#/practice'];
+const navHash = (h = location.hash) => (!h || h === '#' || h === '#/' ? '#/' : h);
+const navOf = (st = history.state) => (st && st.nav && Array.isArray(st.nav.stack) ? st.nav : null);
+function stampNav(nav) { try { history.replaceState({ ...(history.state || {}), nav }, ''); } catch (_) {} }
+const navEntry = (h) => ({ h, s: song ? song.id : null });
+const sameEntry = (e, h) => e && e.h === h && (!/^#\/(song|lesson\/)/.test(h) || !song || !e.s || e.s === song.id);
 function go(hash, replace = false) {
   fromApp = true;
-  if (location.hash === hash) { route(); return; }
+  if (hash === '#/daily') hash = '#/';   // .81 (home builder): the lesson plan page is part of Today now
+  const cur = navHash(), to = navHash(hash), stack = (navOf() || { stack: [] }).stack;
+  // .80 hotfix kept (first-week F1: steps 2 and 3 of Today's lesson share #/lesson/1/slow): stamp the song before route()
+  if (cur === to) { if (TAB_ROOTS.includes(to)) tabToTop = true; stampLesson(); route(); return; }   // a tab tapped again: its top
+  const flow = replace && to === '#/tuner' && !!tuneGuideItem();   // MENUS_FLOW: the tuner opened AS today's step 1 (not Tune the tool)
+  if (TAB_ROOTS.includes(cur) && TAB_ROOTS.includes(to)) replace = true;   // MENUS_NAV: tab to tab
+  else if (replace && TAB_ROOTS.includes(cur) && curScreen && curScreen !== 'welcomeView') replace = false;   // keep the tab under a flow
+  if (replace && sameEntry(stack.at(-1), to)) { history.back(); return; }   // MENUS_NAV (F1): that screen is right under this one
+  const under = replace ? stack : [...stack, navEntry(cur)].slice(-40);
   if (replace) location.replace(location.pathname + location.search + hash);
   else location.hash = hash;
+  stampNav(flow ? { stack: under, flow } : { stack: under });
   stampLesson();
 }
+// back to the nearest entry `hash` under this one (several steps at once), else replace this screen with it
+function backTo(hash) {
+  const to = navHash(hash), stack = (navOf() || { stack: [] }).stack;
+  for (let i = stack.length - 1; i >= 0; i--) if (sameEntry(stack[i], to)) { fromApp = true; history.go(i - stack.length); return; }
+  go(hash, true);
+}
+// MENUS_NAV (F12): where Back goes from a screen opened straight from a link
+const tabHash = () => { const t = store.get('tab', 'home'); return t === 'songs' || t === 'practice' ? '#/' + t : '#/'; };
+function parentOf(name) {
+  if (name === 'songView') return song && song.exercise && !song.homeSong ? '#/practice' : '#/songs';
+  if (name === 'lesson') return '#/song';
+  if (name === 'uploadView') return '#/songs';
+  if (['echoView', 'taqsimView', 'tremoloView', 'writeView', 'toneView', 'paceView', 'quizView'].includes(name)) return '#/practice';
+  if (name === 'recordOudView') return '#/settings';
+  return name === 'pathView' || name === 'dailyView' ? '#/' : tabHash();   // settings, tuner: the tab he was on
+}
+function goBack() {
+  if (flowStep()) { endFlow(); return; }   // MENUS_FLOW: in today's guided lesson the corner button is ✕
+  if (!$('#lesson').hidden) { backTo(fromLearningPath ? '#/path' : '#/song'); return; }
+  if ((navOf() || { stack: [] }).stack.length) { fromApp = true; history.back(); return; }
+  const to = parentOf(curScreen);
+  go(navHash() === to ? '#/' : to, true);
+}
+// MENUS_FLOW (menus critique F9): today's guided lesson is a flow, not a tab. Its tuner, lesson and quiz steps show
+// "Step N of M · <step>" in the bar and ✕ instead of ‹; ✕ ends the lesson (its place is kept: Today says Continue) and
+// goes back to the screen it was started from (Today), never leaving an extra entry behind.
+function flowStep() {
+  const s = guideSession(), it = s && s.items[s.index];
+  if (!it) return null;
+  const on = (curScreen === 'lesson' && currentGuideItem()) || (curScreen === 'tunerView' && it.mode === 'tune' && inTuneFlow()) || (curScreen === 'quizView' && it.mode === 'quiz' && quiz.guided);
+  return on ? { n: s.index + 1, of: s.items.length, it } : null;
+}
+function inTuneFlow() { const n = navOf(); return !!(n && n.flow); }
+function endFlow() { clearTimeout(guideTimer); backTo('#/'); }
+const BAR_TITLES = new Map();
+function renderFlowHead() {
+  for (const b of $$('[data-back][data-flow]')) { b.textContent = '‹'; b.setAttribute('aria-label', 'Back'); delete b.dataset.flow; }
+  for (const [t, txt] of BAR_TITLES) t.textContent = txt;
+  BAR_TITLES.clear();
+  const f = flowStep(), scr = curScreen && document.getElementById(curScreen);
+  if (!f || !scr) return;
+  const b = scr.querySelector('[data-back]');
+  if (b) { b.textContent = '✕'; b.setAttribute('aria-label', 'End today’s lesson'); b.dataset.flow = '1'; b.style.visibility = ''; }
+  const t = curScreen !== 'lesson' && scr.querySelector('.bar-title');   // the lesson says its step under the bar already
+  if (t) { BAR_TITLES.set(t, t.textContent); t.textContent = `Step ${f.n} of ${f.of} · ${f.it.mode === 'tune' ? 'Tune' : f.it.mode === 'quiz' ? 'Maqam' : f.it.title}`; }
+}
+// tools on every screen: data-tool="tuner" | "settings" | "quiz" | "song-options" (the round Tune button, ⚙, a quiz tile)
+function openQuiz(m) { quiz.start(m && MAQAM_NAME[m] ? m : maqamOfDay({ song: goalSong(), learned: maqamLearned, day: dayNumber() }), false); }
+document.addEventListener('click', (e) => {
+  const t = e.target.closest && e.target.closest('[data-tool]'); if (!t) return;
+  const k = t.dataset.tool;
+  if (k === 'tuner') go('#/tuner'); else if (k === 'settings') go('#/settings'); else if (k === 'quiz') openQuiz(t.dataset.maqam);
+  else if (k === 'song-options') openSongOptions();
+});
+// scroll kept per screen (F10): a tab, or a screen gone back to, opens where it was left
+const scrollMem = new Map();
+let lastRoute = null, tabToTop = false;
 // LESSON_SONG (bugs B7, 2026-12-11: Back twice after changing song opened "Line 3" of the other song): every lesson entry
 // in the history keeps the song, version and part it was opened with (history.state); route() puts them back. The hash
 // stays #/lesson/<line>/<step>, so old links still work.
@@ -212,6 +292,7 @@ let tunerAutoLock = null;
 let curScreen = null; const AWAKE_SCREENS = ['lesson', 'tunerView', 'paceView', 'recordOudView', 'echoView', 'taqsimView', 'tremoloView', 'writeView', 'toneView'];   // screens that keep the screen on   // TUNE_FROM_LESSON: the string a lesson locked the tuner on; unlocked when he leaves the tuner
 function stopEverything() { if (typeof lessonListen !== 'undefined') clearInterval(lessonListen.hfTimer); clearInterval(tuneGuideTimer); if (tunerAutoLock && tunerImpl && location.hash !== '#/tuner') { tunerImpl.tracker.lock(null); tunerAutoLock = null; } clearTimeout(guideTimer); repeat.cancel(); player.stop(); real.stop(); practice.stop(true); tuner.stop(); if (typeof pace !== 'undefined') pace.stop(); if (typeof oudRec !== 'undefined') oudRec.stop(); if (typeof coach !== 'undefined') coach.stop(); }
 function route() {
+  const leftY = window.scrollY;   // MENUS_NAV: read before the screens change (a shorter page clamps it)
   stopEverything(); focus = null;
   stopExploreSample();
   clearComparison();
@@ -220,6 +301,7 @@ function route() {
   const h = location.hash.replace(/^#\/?/, '').split('/');
   const name = { welcome: 'welcomeView', compare: 'songView', song: 'songView', songs: 'songsView', practice: 'practiceView', lesson: 'lesson', tuner: 'tunerView', daily: 'dailyView', pace: 'paceView', path: 'pathView', settings: 'settingsView', 'record-oud': 'recordOudView', echo: 'echoView', taqsim: 'taqsimView', tremolo: 'tremoloView', write: 'writeView', tone: 'toneView', upload: 'uploadView', quiz: 'quizView' }[h[0]] || 'home';
   if (name === 'home' && !store.get('introSeen')) { go('#/welcome', true); return; }
+  if (h[0] === 'daily') { go('#/', true); return; }   // .81: #/daily is Today (an old link or a saved entry)
   if (name !== 'lesson') fromLearningPath = false;
   if (h[0] === 'song') restoreLessonSong();   // LESSON_SONG
   if (name === 'lesson') {
@@ -229,11 +311,18 @@ function route() {
       : h[1] === 'all' ? 'all' : Math.min(lineCount(), Math.max(1, +h[1] || 1));
     step = STEPS.includes(h[2]) ? h[2] : suggestStep(lineNo);
   }
+  if (h[0] === 'quiz' && MAQAM_NAME[h[1]] && (quiz.m !== h[1] || quiz.guided)) { quiz.m = h[1]; quiz.guided = false; quiz.k = 0; quiz.right = 0; quiz.saved = false; quiz.next(); }   // #/quiz/<maqam>
   $$('.screen').forEach((s) => (s.hidden = s.id !== name));
-  showTabs(name);
-  // TUNE_TAB_BACK (2026-12-11, a review: the Tune tab had a Back arrow): no Back when Tune is opened as a tab; kept when
-  // a lesson or another screen opened it (Tune string N, Check X in the tuner), so he can return there
-  if (name === 'tunerView') { const bk = $('#tunerView [data-back]'); if (bk) bk.style.visibility = !curScreen || ['home', 'songsView', 'practiceView', 'tunerView', 'welcomeView'].includes(curScreen) ? 'hidden' : ''; }
+  // MENUS_NAV: Tune is a tool now (a pushed screen with Back, no tab bar), so only the three places show the bar
+  showTabs(name === 'tunerView' ? null : name);
+  // MENUS_NAV: the scroll of the screen he leaves is kept; a new entry with nothing under it is a cold link
+  const here = navHash(), key = here + (/^#\/(song|lesson\/)/.test(here) && song ? '@' + song.id : '');
+  let nav = navOf();
+  if (!nav) { nav = { stack: lastRoute ? [...lastRoute.stack, { h: lastRoute.h, s: lastRoute.s }].slice(-40) : [] }; stampNav(nav); }   // a link or a typed hash
+  if (lastRoute) scrollMem.set(lastRoute.key, leftY);
+  const wentBack = !!lastRoute && nav.stack.length < lastRoute.stack.length;
+  const keepScroll = !tabToTop && scrollMem.has(key) && (TAB_ROOTS.includes(here) || wentBack || (lastRoute && lastRoute.key === key));
+  lastRoute = { h: here, s: song ? song.id : null, key, stack: nav.stack }; tabToTop = false;
   curScreen = name;
   if ((() => { try { return upload.busy(); } catch (_) { return false; } })()) awake.on(); else if (AWAKE_SCREENS.includes(name)) awake.on(); else awake.off();   // screen stays on while playing
   window.scrollTo(0, 0);
@@ -244,6 +333,8 @@ function route() {
   ({ welcomeView: renderWelcome, home: renderHome, songsView: renderSongs, practiceView: renderPractice, echoView: () => coach.echo.render(), taqsimView: () => coach.taqsim.render(), tremoloView: () => coach.tremolo.render(), writeView: () => coach.write.render(), toneView: () => coach.tone.render(), uploadView: () => upload.render(), quizView: () => quiz.render(), songView: renderSong, lesson: renderLesson, tunerView: () => tuner.render(), dailyView: renderDaily, paceView: () => pace.render(), pathView: () => path.render(), settingsView: renderSettings, recordOudView: () => oudRec.render() })[name]();
   renderOudLinks();
   renderTuneGuide();
+  renderFlowHead();   // MENUS_FLOW
+  if (keepScroll) { const y = scrollMem.get(key); window.scrollTo(0, y); requestAnimationFrame(() => { if (lastRoute && lastRoute.key === key) window.scrollTo(0, y); }); }
   if (name === 'lesson' && autoGuided && currentGuideItem()) {
     const expected = location.hash;
     if (step !== 'listen') setTimeout(() => {
@@ -267,19 +358,12 @@ document.addEventListener('visibilitychange', () => {
     if (!$('#lesson').hidden) { renderLesson(); say('Tap Start to reconnect the microphone.', 'warn'); }
   }
 });
-$$('[data-back]').forEach((b) => b.addEventListener('click', () => {
-  if (!$('#lesson').hidden) go(currentGuideItem() ? '#/daily' : fromLearningPath ? '#/path' : '#/song', true);
-  else if (fromApp && history.length > 1) history.back();
-  else {   // back to the tab you came from; Home when that tab is this screen (opened straight on Tune: Back did nothing, the tap test, 2026-12-02)
-    const tab = store.get('tab', 'home'), to = tab === 'home' ? '#/' : '#/' + tab;
-    go(location.hash === to ? '#/' : to, true);
-  }
-}));
+$$('[data-back]').forEach((b) => b.addEventListener('click', goBack));   // MENUS_NAV: see goBack
 // Home in one tap (owner 2026-12-02: "when I go into a song and keep going, I need to press the back button [many
 // times]. A single button that gets me to home"): beside Back on every screen that is not a tab's first screen.
 // HOME_BUTTON removed (the owner, 2026-12-06 evening: "remove the pencil and the home. There should be only 2 buttons up";
 // the tab bar is home): bars keep back (and settings where there is one)
-$$('[data-gear]').forEach((b) => b.addEventListener('click', openSettings));
+$$('[data-gear]').forEach((b) => b.addEventListener('click', openSettings));   // the song's own options (Song options sheet)
 // SHEET_DIALOG (2026-12-11, ui F11: the lesson settings sheet kept focus on the gear behind it and Escape did nothing): every
 // sheet (but the welcome intro, which has its own) is a modal dialog: on open, focus moves to its first control; Escape
 // closes it; on close, focus goes back to the button that opened it.
@@ -320,7 +404,7 @@ function openNoteEdit() {
 }
 // TWO_BUTTONS: the ✎ moves from the lesson bar into the ⋯ menu (same id, same openNoteEdit)
 { const row = $('#lessonOptions .lp-row');
-  if (row) { const b = el('button', 'loop-btn', '✎ Edit notes'); b.type = 'button'; b.id = 'editNotesBtn'; b.setAttribute('aria-label', 'Edit notes'); b.addEventListener('click', () => { $('#lessonOptions').open = false; openNoteEdit(); }); row.append(b); } }
+  if (row) { const b = el('button', 'loop-btn', '✎ Edit notes'); b.type = 'button'; b.id = 'editNotesBtn'; b.hidden = !store.get('editNotes', true); b.setAttribute('aria-label', 'Edit notes'); b.addEventListener('click', () => { $('#lessonOptions').open = false; openNoteEdit(); }); row.append(b); } }
 debug.openNoteEdit = openNoteEdit;
 
 // first-day card: how strings and fingers are numbered, tune first
@@ -351,7 +435,6 @@ $$('#introCourses button').forEach(b => b.addEventListener('click', () => {
 }));
 $('#introOk').addEventListener('click', () => closeIntro(true));
 $('#introTune').addEventListener('click', () => { closeIntro(); go('#/tuner'); });
-$('#introAgain').addEventListener('click', () => { $('#settings').hidden = true; openIntro(); });
 
 $('#intro').addEventListener('keydown', e => {
   if (e.key === 'Escape') { e.preventDefault(); $('#introOk').click(); return; }
@@ -3146,8 +3229,11 @@ function tagOf(v) {
   if (v.id === 'original') return '<span class="tag real">the real song</span>';
   return v.paced ? '<span class="tag notes">even pace</span>' : '<span class="tag measured">real timing</span>';
 }
+// ONE_SETTINGS (2026-12-12, menus critique F2; menus builder): this sheet is "Song options": only what belongs to the open
+// song (its version and its real recording). Main notes only, Repeat until right and How to read the notes live on the one
+// Settings page (they were here as well, with other words and other switches). The hidden #mainOnly stays only because the
+// lesson's "All notes" button still sets it.
 function openSettings() {
-  $('#mainOnly').checked = mainOnly; $('#repeatOn').checked = repeat.on();
   const list = $('#versionList'); list.innerHTML = '';
   const mediaVer = primaryMediaVer(song);
   const realRowActive = !!(mediaVer && realMode && version.media);
@@ -3208,11 +3294,7 @@ async function renderRecBox() {
     box.append(ld);
   }
 }
-$('#repeatOn').addEventListener('change', (e) => { store.set('repeat', e.target.checked); if (!e.target.checked) repeat.cancel(); });
-$('#mainOnly').addEventListener('change', (e) => {
-  mainOnly = e.target.checked; store.set('mainOnly2', mainOnly);
-  setPass(pass.id); const keep = !$('#settings').hidden; route(); if (keep) $('#settings').hidden = false;
-});
+const openSongOptions = openSettings;   // ONE_SETTINGS: the name it has now (data-tool="song-options" or [data-gear])
 $('#realFile').addEventListener('change', async (e) => {
   const f = e.target.files && e.target.files[0]; e.target.value = '';
   if (!f) { pendingWatch = false; return; }
@@ -3438,25 +3520,30 @@ function renderSettings() {
     $('#setLowVal').dir = 'ltr'; $('#setLowVal').textContent = is5 ? s5.ar : `${isoWord(s6.ar)} · ${isoWord(s5.ar)}`; }   // left to right, as the label reads: 6 then 5 (each name isolated, or the two join into one right-to-left run)
   { const lm = store.get('learnMode', null) || 'notes';   /* (review 2026-12-11) none chosen yet = the app shows notes: shown as By notes */
     document.querySelectorAll('#setLearn button').forEach((b) => { b.classList.toggle('on', b.dataset.m === lm); b.setAttribute('aria-pressed', String(b.dataset.m === lm)); }); }   // LEARN_MODE
-  $('#setProfSub').textContent = `${courses()} strings · low ` + ($('#setLowVal').textContent);   // SETTINGS_V2: the profile line
   $('#s5Hint').textContent = is5 ? 'On a 5-string oud this is your lowest string: the قرار of the rhythms.' : 'The tuner and the exercises follow this.';
   $('#setLines').checked = store.get('neckLines', true);
   $('#setRef').value = String(refHz());   // REF_PITCH
   $('#setRepeat').checked = repeat.on(); $('#setMain').checked = mainOnly; $('#setClick').checked = store.get('pace.click', true);
-  $('#setVersion').textContent = `Version ${BUILD}. A new version shows "Tap to update" at the top.`;
+  $('#setEditNotes').checked = store.get('editNotes', true);   // ONE_SETTINGS: Advanced
+  $('#setVersion').textContent = `Version ${BUILD}`;   // a newer one shows "Tap to update" at the top by itself
 }
 $$('#setCourses button').forEach((b) => b.addEventListener('click', () => { store.set('courses', +b.dataset.c); setOpenLow(); tuner.render(); renderSettings(); toast(`Set for a ${b.dataset.c}-string oud.`); }));
 $('#setRepeat').addEventListener('change', (e) => { store.set('repeat', e.target.checked); if (!e.target.checked) repeat.cancel(); });
-$('#setMain').addEventListener('change', (e) => { mainOnly = e.target.checked; store.set('mainOnly2', mainOnly); if (song && pass) setPass(pass.id); });
+$('#setMain').addEventListener('change', (e) => { mainOnly = e.target.checked; store.set('mainOnly2', mainOnly); $('#mainOnly').checked = mainOnly; if (song && pass) setPass(pass.id); });
 $('#setClick').addEventListener('change', (e) => pace.preset({ click: e.target.checked }));
 $('#setLines').addEventListener('change', (e) => store.set('neckLines', e.target.checked));   // MARKED_NECK
 [440, 435, 432, 430, 425, 420, 415, 410].forEach((hz) => $('#setRef').append(new Option(`A = ${hz} Hz${hz === 440 ? ' · standard' : hz === 415 ? ' · Abu Rami' : ''}`, hz)));   // REF_PITCH
 $('#setRef').value = String(refHz());
 $('#setRef').addEventListener('change', (e) => { setRef(+e.target.value); toast(`Tuning pitch A = ${refHz()} Hz: the tuner, the lessons and Hear it follow it.`, 4000); });
 $('#setIntro').addEventListener('click', openIntro);
-$('#setPath').addEventListener('click', () => go('#/path'));
 $('#setHowto').addEventListener('click', () => openHowtoList());
+// ONE_SETTINGS (menus critique F11): the team's tools in one folded "Advanced" group. "Your learning path" left Help: the
+// path lives on Today (menus F6). Edit notes stays on by default: the owner asked for it (2026-12-06, "user needs to be
+// able to remove notes he doesnt think theyre right"); off, the ✎ leaves the lesson's ⋯.
 $('#setRecordOud').addEventListener('click', () => go('#/record-oud'));
+$('#setSendTakes').addEventListener('click', () => sendTakes(0));
+$('#setExportSongs').addEventListener('click', exportAllUploads);
+$('#setEditNotes').addEventListener('change', (e) => { store.set('editNotes', e.target.checked); const b = $('#editNotesBtn'); if (b) b.hidden = !e.target.checked; });
 
 // ------------------------------------------------------------------ HOW-TO GUIDES
 // Short sourced guides (js/howto.js), opened from a path step, the risha trainer or Settings → Help.
