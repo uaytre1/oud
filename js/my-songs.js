@@ -37,7 +37,7 @@ export async function shortNames(recs) {
   const ok = recs.filter((r) => r && r.song && r.song.versions).sort((a, b) => (a.at || 0) - (b.at || 0) || (a.id < b.id ? -1 : 1));
   let n = Math.max(0, ...ok.map((r) => uploadNo(r.song.title)));
   for (const r of ok) {
-    if (uploadNo(r.song.title) || !fileLike(r.song.title)) continue;
+    if (r.song.named || uploadNo(r.song.title) || !fileLike(r.song.title)) continue;   // named: he chose it (UP_NAME)
     r.song.title = uploadName(++n, r.at || Date.parse(r.song.made) || Date.now());
     try { await mySongs.save(r); } catch (_) {}
   }
@@ -56,9 +56,9 @@ export const mySongs = {
 export async function renameMine(song) {
   const t = (prompt('Name this song', song.title) || '').trim().slice(0, 40);
   if (!t || t === song.title) return false;
-  song.title = t;
+  song.title = t; song.named = true;
   const rec = (await mySongs.all()).find((r) => r && r.id === song.id);
-  if (rec) { rec.song.title = t; try { await mySongs.save(rec); } catch (_) {} }
+  if (rec) { rec.song.title = t; rec.song.named = true; try { await mySongs.save(rec); } catch (_) {} }
   return true;
 }
 
@@ -114,7 +114,7 @@ export async function decodeRecording(file) {
   if (movie) {
     try { return await decodeAudio(await movieAudio(file)); } catch (_) {}
   }
-  if ((file.size || 0) > BIG_FILE) throw Object.assign(new Error(`This file is too big to read on a phone (${Math.round(file.size / 1e6)} MB). Trim the video to the part you want, or save its sound only, then try again.`), { plain: true });
+  if ((file.size || 0) > BIG_FILE) throw Object.assign(new Error(`This file is too big to read on a phone (${Math.round(file.size / 1e6)} MB). ${movie ? 'Trim the video to the part you want, or save its sound only' : 'Cut it to the part you want'}, then try again.`), { plain: true });
   return decodeAudio(file);
 }
 // band-limited resampling (windowed sinc), used when the browser cannot render at that rate

@@ -2102,7 +2102,7 @@ function releaseCarriedMic() { if (MIC_CARRY && !practice.active && !practice.st
 const TUNE_FROM_LESSON = true, TUNE_OFF = 15;
 function openTunerOn(n) {
   go('#/tuner'); tunerAutoLock = n; let k = 0;
-  const lockIt = () => { if (location.hash !== '#/tuner') return; if (tunerImpl) { tunerImpl.tracker.lock(n); tunerImpl.render(); } else if (k++ < 40) setTimeout(lockIt, 50); };
+  const lockIt = () => { if (location.hash !== '#/tuner') return; if (tunerImpl) { tunerImpl.setAny(false); tunerImpl.tracker.lock(n); tunerImpl.render(); } else if (k++ < 40) setTimeout(lockIt, 50); };
   setTimeout(lockIt, 60);
 }
 function openStringDrift(okTimes) {
@@ -2532,6 +2532,7 @@ const practice = {
       ...(fd ? [{ label: `Check ${fd.n.ar} in the tuner ›`, fn: openTunerAny, id: 'fingerBtn' }] : [])]);
     // LOOP_GUIDE: a take with mistakes starts again at once; a good take moves on to In time by itself (2 s, Stop cancels)
     const good = !skipped && errs <= Math.max(1, Math.floor(n * 0.15));
+    if (fd && !currentGuideItem()) return;   // FINGER_CHECK (review 2026-12-11): the loop would replace the button at once; he chooses
     if (loopOn() && good) repeat.start(() => { practice.carryMic = true; setStep('time'); practice.carryMic = false; lessonTime.chosen = true; renderLesson(); practice.start('along'); }, 2, 'Now in time', true);
     else if (loopOn()) againSlow();
     else if (errs || skipped) repeat.start(againSlow, 2);
@@ -2679,6 +2680,7 @@ const practice = {
     const fdA = FINGER_CHECK ? fingerDrift(reviewA.ev.filter((e) => e.cents != null && e.n && e.status !== 'wrong').map((e) => ({ n: e.n, midi: e.n.midi + e.cents / 100 }))) : null;   // FINGER_CHECK in time
     setActions([...acts.slice(0, 2), ...(fdA ? [{ label: `Check ${fdA.n.ar} in the tuner ›`, fn: openTunerAny, id: 'fingerBtn' }] : [])]);
     $('#actions .primary').id = 'mainBtn';
+    if (fdA && !currentGuideItem()) { this.missRun = 0; return; }   // FINGER_CHECK: as in Slowly, no auto-loop over the button
     // LOOP_GUIDE: clean -> a step faster at once; clean at full speed -> the next line by itself; two takes in a row
     // not clean -> a step slower (never stuck at a speed that is too fast)
     if (loopOn()) {
@@ -3215,7 +3217,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-11.45';
+const BUILD = '2026-12-11.46';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

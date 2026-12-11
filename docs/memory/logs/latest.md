@@ -7,6 +7,20 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-11 [claude] Build 2026-12-11.46: fixes from a bug review of .40-.44
+- A temporary Opus reviewer read the diff of .40-.44; all its findings were checked in the code and fixed:
+  - js/app.js openTunerOn: "Tune string N" from a lesson now switches the tuner back to Open strings (it stayed on Any
+    note, showing no lock).
+  - js/app.js FINGER_CHECK: with Loop on, the auto-restart replaced the new button at once; a take that offers "Check X
+    in the tuner" now waits for his choice (Slowly and In time), as "Tune string N" does.
+  - js/my-songs.js: a name he gives is kept (`named`); shortNames renamed any name over 24 letters to "Upload N" at the
+    next start. The too-big message says "video" only for a video.
+  - js/tuner.js: "Not a note of this song" clears in silence (farSince was kept on quiet frames); switching modes
+    forgets the last pair of plucks.
+- **Tested:** scratchpad ui/review_fixes.cjs (Loop on: the button still there 3 s later; Any note left on, then Tune
+  string 3 -> Open strings locked on 3; a 26-letter name kept after reload) PASS; far note back to waiting 1.5 s after the
+  sound stops; anynote 33/33, page tests anynote, fingercheck, finger_along x3, accidental, upname, practice_loop PASS.
+
 ## 2026-12-11 [claude] Build 2026-12-11.45: speed buttons big enough to tap (SPEED_TAP)
 - An accessibility scan of 12 screens at iPhone size (scratchpad ui/a11y_scan.cjs: visible controls under 44x44 points,
   controls without a name): all clean except the In time speed row (seven buttons, 35 points wide) and the Settings

@@ -272,7 +272,7 @@ export class NoteTracker {
     const lo = Math.min(...this.lv.map((v) => v[1]));
     if (fr.db - lo > 6 && t - this.onsetT > 0.15) { this.onsetT = t; this.buf = []; this.sbuf = []; }
     const recent = t - this.onsetT < 1.5, loud = fr.db > this.floor + 5 && fr.db > -95;
-    if (!loud) return;
+    if (!loud) { this.farSince = null; return; }   /* (review 2026-12-11) so "not a note of this song" clears in silence */
     let best = null;
     for (const c of fr.cands) {
       if (c.k === 3 || c.d > 0.3) continue;
@@ -366,7 +366,7 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
   const nt = new NoteTracker(), seg = $('#tuSeg'), tip = $('#tunerView .tu-tip');
   function setAny(on) {
     if (!ANY_NOTE || on === anyNote) return;
-    anyNote = on; oct = null; tr.clear(); nt.reset();
+    anyNote = on; oct = null; pair = null; tr.clear(); nt.reset();
     if (on && songNotes) nt.setNotes(songNotes().notes);
     seg.querySelectorAll('[data-tm]').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.tm === 'note') === on)));
     ui.list.hidden = on; if (tip) tip.hidden = on;
