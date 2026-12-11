@@ -1965,3 +1965,10 @@ body:has(#intro:not([hidden])) { overflow: hidden; }
 }
 /* SIGN_TIGHT (js/note-signs.js): the fallback font's ♭ ♯ ♮ is a whole em wide; pull it in beside the letters */
 .nsign { margin-inline: -0.18em; }
+
+/* MOMENT_DECIDE: a moment to check with its note and Keep / Remove */
+.moment-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid var(--line); }
+.moment-row:first-child { border-top: 0; }
+.moment-note { flex: 1 1 auto; min-width: 3em; font-size: 18px; color: var(--ink, inherit); }
+.moment-row .mc-link { min-height: 44px; }
+.moment-act { color: var(--muted); }

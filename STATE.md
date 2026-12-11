@@ -4,7 +4,7 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex (the top of this file). The summary comes first; every build's earlier state is kept below it. The full history is in `docs/memory/logs/latest.md`.
 
-## Build 2026-12-11.67 (Claude, live)
+## Build 2026-12-11.68 (Claude, live)
 Nothing since 2026-11-22 has been tried on the owner's iPhone except his takes. Each build's details: the log.
 
 ## What is live, by area
@@ -13,7 +13,7 @@ Nothing since 2026-11-22 has been tried on the owner's iPhone except his takes. 
   مي named; Loop goes faster after a clean take; Abu Rami's three checks after a take.
 - **Tuner:** green within 3 cents on the settled reading; each course string by string; octave check; A = 415-440;
   "Any note" (nearest note of the song, cents, string, finger); "Hear string N" plays the target.
-- **Upload:** exam dev made RIGHT 96.5%, added 2, real 92.1% (.61, about 27% faster); asks for a name (empty box, suggestion as hint); how sure in tiles;
+- **Upload:** exam dev made RIGHT 96.5%, added 2, real 92.1% (.61, about 27% faster); asks for a name (empty box, suggestion as hint); Moments to check have Keep / Remove on his uploads (.68); how sure in tiles;
   time left; too-big file refused plainly. Analyzer changes are judged by the exam (`tools/lab/exam/README.md`).
 - **Songs:** حب إيه Main = Player 4 (owner: "perfect"; ask before changing), أحب الليل, حب من تحب, first tunes,
   maqam scales (Bayati on صول too). Song data only by `docs/memory/songs-and-audio/song-standard.md`.

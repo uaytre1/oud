@@ -1,6 +1,6 @@
 import { STRINGS, STRING5_OPTIONS, STRING6_OPTIONS, TUNING_PRESETS_6, validS6Index, nameOf, NOTES, placeLow, isoWord } from './notes.js';
 import { SONGS, WANTED, buildPass, linesOf, groupsOf, xLabel, touchLabel, clearBuilt, useSong, addSong, removeSong, LINE_SPLIT } from './library.js';
-import { mySongs, createUpload, shortNames, exportUploads, renameMine } from './my-songs.js';
+import { mySongs, createUpload, shortNames, exportUploads, renameMine, decideMoment } from './my-songs.js';
 import { loadPlucks, plucksReady, playPlucks, stopPlucks } from './plucks.js';
 const PLUCKS_ON = true;    // his plucks in Listen (owner, 2026-11-29: yes, put them live); docs/memory/songs-and-audio/upload-in-app.md
 import { Listener, audioCtx, playNote, stopAll, click, hzToMidi, refHz, setRefHz } from './audio.js';
@@ -1162,7 +1162,13 @@ async function placeComparison(host, selected, ver, part, chart, excerpt = null)
   const notes = selected.mine ? chart.filter((n, i) => !n.grace || isBassTwin(n, i)) : chart;
   comparison.open({ src: recorded?.blob ? URL.createObjectURL(recorded.blob) : builtInMedia(ver),
     start, seconds, notes, spans: raw.tremolo, uncertain, omitted: chart.length - notes.length,
-    originalLabel: selected.mine ? undefined : 'The original performance.' });
+    originalLabel: selected.mine ? undefined : 'The original performance.',
+    // MOMENT_DECIDE: on his own uploads, each named uncertain pick gets Keep / Remove; the song is shown again after
+    named: selected.mine ? raw.notes.filter(n => n[3] === 'g' && NOTES[n[1]]).map(n => ({ t: n[0], label: NOTES[n[1]].ar || n[1] })) : [],
+    decide: selected.mine ? async (t, keep) => {
+      if (!(await decideMoment(selected, ver.id, raw.id, t, keep))) { toast('That note could not be changed.', 3000); return false; }
+      toast(keep ? 'Kept as a note.' : 'Removed.', 2000); clearComparison(); addSong(selected); if (selected === song) setPass(raw.id); renderSong(); return true;
+    } : null });
 }
 // SONG_V3: the song's own player: the real recording of the part (built in, or the one he loaded), else Listen with the app's oud
 let svSel = null, svUrl = null, svLine = null;
@@ -3250,7 +3256,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-11.67';
+const BUILD = '2026-12-11.68';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

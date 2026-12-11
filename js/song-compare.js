@@ -130,7 +130,7 @@ export function createComparison(view, stopOtherPlayback) {
   }
   buttons.forEach(b => b.addEventListener('click', () => select(b.dataset.source)));
   seek.oninput = () => { if (session && !session.switching) jump(session, Number(seek.value)); };
-  function open({ src, start, seconds, notes, spans, uncertain, omitted = 0, originalLabel = 'The recording you uploaded.' }) {
+  function open({ src, start, seconds, notes, spans, uncertain, omitted = 0, originalLabel = 'The recording you uploaded.', named = [], decide = null }) {
     close();
     seek.max = seconds;
     const job = session = { src, start, seconds, notes, spans, omitted, originalLabel, audio: original, offset: start, mode: 'original' };
@@ -158,7 +158,17 @@ export function createComparison(view, stopOtherPlayback) {
       button.onclick = () => {
         if (session === job) select(job.src ? job.mode : 'oud', Math.max(0, t - .08));
       };
-      list.append(button);
+      // MOMENT_DECIDE: a named uncertain pick can be kept as a real note or removed (uploads only)
+      const own = decide ? named.find(n => Math.abs(n.t - t) < 0.0005) : null;
+      if (!own) { list.append(button); continue; }
+      const row = document.createElement('div'); row.className = 'moment-row';
+      const label = document.createElement('span'); label.className = 'moment-note ar'; label.textContent = own.label;
+      const mk = (word, keep) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'mc-link moment-act'; b.textContent = word;
+        b.setAttribute('aria-label', `${word} the ${own.label} at ${momentLabel(t)}`);
+        b.onclick = async () => { row.querySelectorAll('button').forEach(x => { x.disabled = true; }); if (!(await decide(own.t, keep))) row.querySelectorAll('button').forEach(x => { x.disabled = false; }); };
+        return b; };
+      row.append(button, label, mk('Keep', true), mk('Remove', false));
+      list.append(row);
     }
   }
   return { open, close, pause };

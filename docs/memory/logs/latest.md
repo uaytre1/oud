@@ -2503,6 +2503,14 @@ another agent's entry; add a correction line. Keep entries short; older entries 
   10 of 28: for their PASS lines. Tests: lesson, upload browser, offline update.
 - Next: EAR_POOL on with its PASS line; EAR_REMOVE with its own.
 
+## 2026-12-11 [claude] Build .68: Keep / Remove for "Moments to check" on uploads
+- `js/song-compare.js` (open: named + decide), `js/my-songs.js` (decideMoment: a new pass object, levels kept one per
+  note), `js/app.js` (song section: placeComparison passes them, then setPass + renderSong), `style.css`, `index.html` help line.
+- Tested (Playwright, 390 px, an upload of an app render): rows show the note and 44 px Keep / Remove; Keep drops the 'g'
+  flag, Remove takes the note and its level out; both last after a reload; no page errors (two found and fixed: levels
+  out of step, stale built pass). Not tried on his iPhone.
+- Next: his use of it on a real take.
+
 ## 2026-12-11 [claude] Playback "pauses" in حب من تحب: measured, nothing shipped
 - The owner hears the app's حب من تحب "stop, then think" (12.6-14.6 s); the player "doesn't stop, it's continuous".
 - Ruled out by measurement: missing strokes, synth notes, start times (the app plays the chart to 2-3 ms, the chart is right

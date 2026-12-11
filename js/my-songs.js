@@ -61,6 +61,24 @@ export async function renameMine(song) {
   await saveName(song, t, true);
   return true;
 }
+// MOMENT_DECIDE (2026-12-11, the lead's plan: Keep / Remove for "Moments to check"): an uncertain pick ('g') of an
+// upload is made a real note (Keep: the flag goes) or taken out (Remove), in the song now shown and in the saved record.
+// True when something changed.
+export async function decideMoment(song, verId, passId, t, keep) {
+  // a NEW pass object (js/library.js caches each built pass by its object) whose levels stay one per note
+  const hit = (s) => { const v = s.versions.find((x) => x.id === verId), j = v ? v.passes.findIndex((q) => q.id === passId) : -1;
+    const p = j >= 0 ? v.passes[j] : null, i = p ? p.notes.findIndex((n) => n[3] === 'g' && Math.abs(n[0] - t) < 0.0005) : -1;
+    if (i < 0) return false;
+    const notes = p.notes.slice(), levels = p.levels ? p.levels.slice() : p.levels;
+    if (keep) notes[i] = notes[i].slice(0, 3); else { notes.splice(i, 1); if (levels) levels.splice(i, 1); }
+    v.passes[j] = { ...p, notes, levels }; return true; };
+  const rec = (await mySongs.all()).find((r) => r && r.id === song.id);
+  if (!rec || !hit(rec.song)) return false;
+  if (rec.song !== song) hit(song);
+  rec.song.decided = (rec.song.decided || 0) + 1;
+  try { await mySongs.save(rec); } catch (_) { return false; }
+  return true;
+}
 export async function saveName(song, t, named) {
   song.title = t; song.named = named;
   const rec = (await mySongs.all()).find((r) => r && r.id === song.id);
