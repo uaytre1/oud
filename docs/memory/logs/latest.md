@@ -2503,6 +2503,17 @@ another agent's entry; add a correction line. Keep entries short; older entries 
   10 of 28: for their PASS lines. Tests: lesson, upload browser, offline update.
 - Next: EAR_POOL on with its PASS line; EAR_REMOVE with its own.
 
+## 2026-12-12 [claude] Build .89: the tuner builder
+- Merged work2/tuner (755c50d engine, d5a3d27 screen; build-tuner.md): a gliding voice ignored (talk 24.2 -> 3.4-5.0 s of 30
+  with a string shown; knocks 14.8 -> 3.2-3.8 s), a locked tuner names the other string (13 rows of "+503¢ loosen" -> 0),
+  pairs kept for the session (a tuned oud reaches 6 of 6 and moves on; was stuck at 4), A = 415 asked before any red (7 red
+  -> 0), one value for needle / number / colour, listening on open (no Start / Stop), six pegs, the instruction 34 px, one
+  brass next-step button, 1.00 screen at every size; engine accuracy and speed unchanged (his 15 bank plucks identical).
+  Lead after the merge: style-tuner.css weights to 650 (lint).
+- Tested (quick): release check, unit 41, lint 0, smoke, tuner-calm on t10_six_in_tune as a tool (470 in-tune frames, 0
+  red rows), the guided Today tune step (ui/guided_tune2.cjs: listening, "✓ In tune", ✕, no tab bar), offline update.
+  The harness's own --guided mode assumes the old route (test, not app).
+
 ## 2026-12-12 [claude] Build .88: Today's card spacing (owner)
 - The owner: a little more space above and under the step bar (ribs) in Today's card. style-home.css: .td-ribs margin
   16 -> 22 above / 24 below (short screens 12 -> 16 / 18); the short-screen title gap 8 -> 14 px. Today 1.00 screen at
