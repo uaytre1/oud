@@ -2025,6 +2025,7 @@ const BEAT_PULSE = true;
 // In time's live lane gets Slowly's protections: a red mark waits BAD_WAIT and is dropped when the right pick follows,
 // and the note he just played right (ringing, or picked again within 0.5 s) marks nothing. Scoring is unchanged.
 const ALONG_FAIR = true;
+const COUNT_SUB = true;   // COUNT_SUB: soft half-beat ticks in a slow count-in (startAlong)
 // MIC_CARRY (2026-12-11, found by tools/lab/practice_loop_test.cjs, which had timed out since LOOP_GUIDE): after a good
 // Slowly take the 2 s "Now in time" countdown closed the mic at once and In time opened a new one (a second
 // getUserMedia: on iPad a gap, a new audio route, maybe a prompt). The mic now stays open through the countdown and
@@ -2460,7 +2461,10 @@ const practice = {
     // now pulses on every beat, so the beat is visible between loops)
     const beat = songBeat(notes) / speed, count = loopRestart ? 0 : 3;
     const t0 = ac.currentTime + (loopRestart ? 0.08 : 0.3);
-    for (let k = 0; k < count; k++) click(t0 + k * beat, k === 0);
+    // COUNT_SUB (2026-12-11, his takes at 40%: the first note 0.3-1.4 s late; a second design review): when a beat is
+    // longer than 1 s the count-in also ticks softly between beats, so the pulse can be felt (same length, same numbers)
+    const sub = COUNT_SUB && count && beat > 1 ? Math.ceil(beat) : 1;
+    for (let k = 0; k < count; k++) { click(t0 + k * beat, k === 0); for (let j = 1; j < sub; j++) click(t0 + k * beat + (j * beat) / sub, false, true); }
     this.alongStart = t0 + count * beat; this.alongSpeed = speed; this.groups = groups; this.base = notes[0].t;
     const end = notes[notes.length - 1].t + Math.min(1, notes[notes.length - 1].dur);
     this.alongEnd = this.alongStart + (end - this.base) / speed;
@@ -3114,7 +3118,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-11.23';
+const BUILD = '2026-12-11.24';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

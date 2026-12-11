@@ -487,12 +487,12 @@ export function stopClicks() {
 }
 export const pendingClicks = () => clicks.size;     // for tests
 
-export function click(when, accent = false) {
+export function click(when, accent = false, soft = false) {   // soft: a half-beat tick of a slow count-in (COUNT_SUB, js/app.js)
   const ac = audioCtx();
   const o = ac.createOscillator(), g = ac.createGain();
-  o.frequency.value = accent ? 1800 : 1200;
+  o.frequency.value = accent ? 1800 : soft ? 1000 : 1200;
   g.gain.setValueAtTime(0.0001, when);
-  g.gain.exponentialRampToValueAtTime(accent ? 0.5 : 0.3, when + 0.002);
+  g.gain.exponentialRampToValueAtTime(accent ? 0.5 : soft ? 0.14 : 0.3, when + 0.002);
   g.gain.exponentialRampToValueAtTime(0.0001, when + 0.05);
   o.connect(g).connect(ac.destination); o.start(when); o.stop(when + 0.06);
   const c = { o, g }; clicks.add(c); o.onended = () => clicks.delete(c);

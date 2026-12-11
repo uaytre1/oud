@@ -7,6 +7,15 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-11 [claude] Build 2026-12-11.24: a slow count-in ticks softly between beats (COUNT_SUB)
+- His In time takes at 40% started 0.3-1.4 s late: the count-in clicked every 1-2.25 s, too slow to feel. COUNT_SUB
+  (js/app.js practice section, startAlong; js/audio.js click() takes a soft flag, sound section): when a beat is
+  longer than 1 s, soft ticks fill it (1000 Hz, lower). Same length, same numbers; loops still have no count-in
+  (2026-11-29). Measured in the page: حب إيه line 1 at 40% clicks every 0.99 s (beat 1.97 s, soft between), 5.9 s
+  in all; at 100% three clicks 0.79 s apart, as before.
+- **Tested:** the count-in page test above, practice_loop, the In time lane test PASS. Whether he starts on time
+  with it: only his next takes can say.
+
 ## 2026-12-11 [claude] Build 2026-12-11.23: In time no longer flashes red for a sound just before his pick (ALONG_FAIR)
 - From the second design review: In time's live lane marked the nearest chip red at once for any stray sound; Slowly
   waits (PRE_PICK_WAIT). ALONG_FAIR (js/app.js practice section, alongNote): a red (or amber) mark waits BAD_WAIT 0.3 s
