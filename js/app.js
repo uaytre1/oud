@@ -197,6 +197,9 @@ function route() {
   }
   $$('.screen').forEach((s) => (s.hidden = s.id !== name));
   showTabs(name);
+  // TUNE_TAB_BACK (2026-12-11, a review: the Tune tab had a Back arrow): no Back when Tune is opened as a tab; kept when
+  // a lesson or another screen opened it (Tune string N, Check X in the tuner), so he can return there
+  if (name === 'tunerView') { const bk = $('#tunerView [data-back]'); if (bk) bk.style.visibility = !curScreen || ['home', 'songsView', 'practiceView', 'tunerView', 'welcomeView'].includes(curScreen) ? 'hidden' : ''; }
   curScreen = name;
   if ((() => { try { return upload.busy(); } catch (_) { return false; } })()) awake.on(); else if (AWAKE_SCREENS.includes(name)) awake.on(); else if (['lesson', 'tunerView', 'paceView', 'recordOudView', 'echoView', 'taqsimView', 'tremoloView', 'writeView', 'toneView'].includes(name)) awake.on(); else awake.off();   // screen stays on while playing
   window.scrollTo(0, 0);
@@ -3185,7 +3188,8 @@ function renderSettings() {
     $('#setLowT').textContent = is5 ? 'Lowest string' : 'Low strings';
     $('#setLowSub').textContent = is5 ? 'String 5' : 'Strings 6 and 5';
     $('#setLowVal').dir = 'ltr'; $('#setLowVal').textContent = is5 ? s5.ar : `${isoWord(s6.ar)} · ${isoWord(s5.ar)}`; }   // left to right, as the label reads: 6 then 5 (each name isolated, or the two join into one right-to-left run)
-  document.querySelectorAll('#setLearn button').forEach((b) => b.classList.toggle('on', b.dataset.m === store.get('learnMode', null)));   // LEARN_MODE
+  { const lm = store.get('learnMode', null) || 'notes';   /* (review 2026-12-11) none chosen yet = the app shows notes: shown as By notes */
+    document.querySelectorAll('#setLearn button').forEach((b) => { b.classList.toggle('on', b.dataset.m === lm); b.setAttribute('aria-pressed', String(b.dataset.m === lm)); }); }   // LEARN_MODE
   $('#setProfSub').textContent = `${courses()} strings · low ` + ($('#setLowVal').textContent);   // SETTINGS_V2: the profile line
   $('#s5Hint').textContent = is5 ? 'On a 5-string oud this is your lowest string: the قرار of the rhythms.' : 'The tuner and the exercises follow this.';
   $('#setLines').checked = store.get('neckLines', true);
@@ -3239,7 +3243,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-11.57';
+const BUILD = '2026-12-11.58';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

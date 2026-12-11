@@ -7,6 +7,20 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-11 [claude] Build 2026-12-11.58: review of main 7cf1a9f, items 2, 6, 7 (media cached once, STATE trimmed, Tune tab)
+- A review of GitHub main at 7cf1a9f (build .49) sent 7 items + 3 roadmap items. This build does three of them:
+  - 2 SW_SPLIT (sw.js, tools/sw_media_revs.py, tools/check_docs.py, release.md): code in a cache per build; media and
+    fonts in one stable cache with a content rev per file (sha1); a new build fetches only missing or changed media,
+    one file at a time with 3 tries. check_docs fails when a rev is stale.
+  - 6 STATE.md: 614 -> 28 lines (current build, what is live by area, open items); its old content moved unchanged to
+    docs/memory/logs/archive/state-history-2026-12.md.
+  - 7 js/app.js: Settings > Learn shows By notes selected when none is chosen yet (the app behaves so), with
+    aria-pressed; the Tune tab has no Back arrow when opened as a tab, and keeps it when a lesson opened it.
+- **Tested:** scratchpad ui/sw_split.cjs on a copy of the app with a logging server: build A fetched the media, build B
+  fetched code only (0 media), offline media and code 200 from cache, a changed rev fetched that one file only, PASS;
+  offline_update_test PASS; Tune Back hidden direct / from the tab, shown from a lesson (Back returns there). Not on
+  his phone.
+
 ## 2026-12-11 [claude] Build 2026-12-11.57: Reduce Motion stops every animation (MOTION_ALL)
 - style.css: with the phone's Reduce Motion on, every animation and transition ends at once (the end state still
   shows); before, 5 rules covered some of the 16 animations. Nothing changes with it off.

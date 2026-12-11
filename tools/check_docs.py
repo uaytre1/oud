@@ -43,7 +43,9 @@ def main():
     print(f'checked {len(DOCS)} docs: {"OK" if not bad else str(len(bad)) + " dead pointer(s)"}')
     media = no_recordings()
     versions = check_build_version()
-    return 1 if bad or media or versions else 0
+    import subprocess, sys   # SW_SPLIT: the offline worker's media revs must match the files (tools/sw_media_revs.py)
+    revs = subprocess.run([sys.executable, str(ROOT / 'tools' / 'sw_media_revs.py'), '--check']).returncode != 0
+    return 1 if bad or media or versions or revs else 0
 
 
 def check_build_version():
