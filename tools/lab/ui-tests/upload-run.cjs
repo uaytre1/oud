@@ -9,7 +9,7 @@ const fs = require('node:fs');
 const { chromium } = require(process.env.PWMOD);
 const args = process.argv.slice(2), save = args.includes('--save') ? args[args.indexOf('--save') + 1] : null;
 const [file, origin = 'http://127.0.0.1:8861'] = args.filter((a, i) => !a.startsWith('--') && args[i - 1] !== '--save');
-const said = (eta) => { if (/Less than a minute/.test(eta)) return 30; const m = /About (\d+) minutes? left/.exec(eta); return m ? 60 * +m[1] : null; };
+const said = (eta) => { if (/Less than a minute|half a minute/.test(eta)) return 30; if (/1½ minutes/.test(eta)) return 90; const m = /About (\d+) minutes? left/.exec(eta); return m ? 60 * +m[1] : null; };
 (async () => {
   const b = await chromium.launch();
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, colorScheme: 'dark' });
@@ -38,8 +38,8 @@ const said = (eta) => { if (/Less than a minute/.test(eta)) return 30; const m =
     let stall = 0, since = looks[0].t, last = -1;
     for (const l of looks) { if (l.pct !== last) { since = l.t; last = l.pct; } stall = Math.max(stall, l.t - since); }
     const judged = looks.filter((l) => l.pct >= 10 && said(l.eta) != null).map((l) => ({ ...l, left: total - l.t, said: said(l.eta) }));
-    const ok = (l) => (l.said === 30 ? l.left <= 60 : Math.abs(l.said - l.left) <= Math.max(20, 0.3 * l.left)), good = judged.filter(ok).length;   // "Less than a minute" is right whenever a minute or less is left
-    const lessWrong = judged.filter((l) => l.said === 30 && l.left > 60).length;
+    const ok = (l) => (l.said === 30 && /Less than/.test(l.eta) ? l.left <= 60 : Math.abs(l.said - l.left) <= Math.max(20, 0.3 * l.left)), good = judged.filter(ok).length;   // "Less than a minute" is right whenever a minute or less is left
+    const lessWrong = judged.filter((l) => /Less than/.test(l.eta) && l.left > 60).length;
     out.eta = { looks: judged.length, within30: judged.length ? +(good / judged.length).toFixed(2) : null, lessThanMinuteWrong: lessWrong, longestStill: +stall.toFixed(1),
       wrong: judged.filter((l) => !ok(l)).map((l) => `${l.t}s ${l.pct}%: said ${l.said}, left ${Math.round(l.left)}`).filter((_, i, A) => i % Math.ceil(A.length / 8) === 0),
       steps: [...new Set(looks.map((l) => l.step))] };

@@ -451,7 +451,7 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
   //    while running, from their own progress.
   // The bar is the time done / (time done + time left), never back; the time left is said in whole minutes, and "Less than
   // a minute" only when every step left has measured itself. A clock only re-reads the estimate once a second.
-  const READ_K = 1.4, POST_K = 1.6, EAR_K = [0.35, 0.9], TREM_K = 5;
+  const READ_K = 1.4, POST_K = 1.6, EAR_K = [0.3, 0.65], TREM_K = 5;
   const STEP_WORDS = { open: 'Opening the recording', read: 'Listening to the notes', ear: 'Checking the notes by ear', trem: 'Shaping the tremolos', save: 'Saving' };
   const startStep = (j, k) => { if (j.cur === k) return; const now = Date.now(); if (j.cur) j.took[j.cur] = (now - j.stepAt) / 1000; j.cur = k; j.stepAt = now; j.stepF = 0; };
   const stepEst = (j, k, el = 0, f = 0) => {   // seconds the step k takes in all (el, f: its time so far and share done)
@@ -474,7 +474,7 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
     const keep = 'Keep the app open; you can use other screens meanwhile.';
     if (!j.startAt || !j.cur || j.cur === 'open' || (Date.now() - j.startAt) < 3000) return 'Working out the time left. ' + keep;
     const { left, sure } = timing(j);
-    const say = left < 40 && sure ? 'Less than a minute left' : left < 80 ? 'About 1 minute left' : `About ${Math.round(left / 60)} minutes left`;
+    const say = left < 40 ? (sure ? 'Less than a minute left' : 'About half a minute left') : left < 75 ? 'About 1 minute left' : left < 105 ? 'About 1½ minutes left' : `About ${Math.round(left / 60)} minutes left`;
     return `${say}. ${keep}`;
   };
   const stepLine = (j) => {   // "Step 2 of 3 · Checking the notes by ear"
@@ -483,7 +483,10 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
   };
   const show = (j) => {   // the bar, its number, the step and the time left, from the work done
     if (job !== j || j.state !== 'work') return;
-    j.f = Math.max(j.f || 0, Math.min(0.99, timing(j).f)); j.words = stepLine(j);
+    // the bar never goes back; when a new estimate puts it behind, it keeps moving at the pace that ends it when the time
+    // said ends (it then never stands still while work goes on)
+    const now = Date.now(), tm = timing(j), dt = j.shownAt ? (now - j.shownAt) / 1000 : 0; j.shownAt = now;
+    j.f = Math.min(0.99, tm.f > (j.f || 0) ? tm.f : (j.f || 0) + (0.99 - (j.f || 0)) * Math.min(1, dt / Math.max(1, tm.left))); j.words = stepLine(j);
     if (j.trace && (!j.trace.length || Date.now() - j.traceAt >= 2000) && j.trace.length < 600) { j.traceAt = Date.now(); j.trace.push([+((Date.now() - j.startAt) / 1000).toFixed(1), Math.round(j.f * 100), Math.round(timing(j).left)]); }
     if (view().hidden) return;
     const p = $('#upBody .up-pct'), b = $('#upBody .up-bar i'), w = $('#upBody .up-step'), e = $('#upBody .up-eta');
