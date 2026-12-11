@@ -7,6 +7,14 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-11 [claude] Build 2026-12-11.31: Practice opens with a card for his song
+- From the third design review: Practice opened on a generic grid unless a learning path (by ear / by notes) was
+  chosen. FOR_YOUR_SONG (js/app.js renderPathPractice): with no path chosen, Practice still opens with one card, "For
+  your song · X · Maqam notes · <its maqam>", which opens that maqam's scale (the maqam of the day: the song's own
+  until learned, then Abu Rami's rotation). Today unchanged.
+- **Tested:** page test (no path chosen, last song حب إيه): card visible "For your song · حب إيه · Maqam notes · Bayati";
+  tap -> Bayati scale #/lesson/1/slow; screenshot looked at; learn_mode, home 7/7, path, today_progress PASS.
+
 ## 2026-12-11 [claude] Build 2026-12-11.30: a finished exercise leads to his song; a finished last line stops looping
 - From the third design review (songs and practice): practice led him away from his song. BACK_TO_SONG (js/app.js In
   time section, finishAlong): an exercise finished clean (In time at full speed, no line left) offers "Now your song ·

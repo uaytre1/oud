@@ -497,11 +497,21 @@ function openPathPractice() {
   const maq = SONGS.find((x) => x.id === 'maqamat'); setSong(maq); const v = maq.versions.find((x) => x.id === m); if (v) setVersion(v); go('#/lesson/1/slow');
 }
 // PATH_PRACTICE: the practice that fits his path, shown on Today and at the top of Practice
+const FOR_YOUR_SONG = true;   // FOR_YOUR_SONG: see below
 function renderPathPractice() {
   const mode = store.get('learnMode', null), m = maqamOfDay({ song: goalSong(), learned: maqamLearned, day: dayNumber() });
   const t = mode === 'ear' ? `Notes by ear · ${MAQAM_NAME[m]}` : `Maqam notes · ${MAQAM_NAME[m]}`;
   const s = mode === 'ear' ? 'It plays a note, you play it back. Then two, three, a whole phrase.' : 'Its notes with string and finger, up and down.';
   for (const id of ['#homePathPrac', '#practicePathCard']) { const b = $(id); if (b) b.hidden = !mode; }
+  // FOR_YOUR_SONG (2026-12-11, a third design review: Practice opened on a generic grid; Abu Rami teaches the maqam,
+  // then the song in it): with no path chosen yet, Practice still opens with one card for his song: its maqam's notes
+  // (or, once learned, the next maqam beside it: his rotation). Today stays as it was.
+  if (!mode && FOR_YOUR_SONG) {
+    const g = goalSong(), own = g && maqamOf(g) === m, b = $('#practicePathCard'); b.hidden = false;
+    $('#practicePathK').textContent = g ? `For your song · ${g.title}` : 'Your practice';
+    $('#practicePathT').textContent = `Maqam notes · ${MAQAM_NAME[m]}`;
+    $('#practicePathS').textContent = own ? 'The scale of your song: its notes with string and finger.' : 'A new maqam beside your song (Abu Rami: rotate the maqamat).';
+  }
   // PATH_IN_TODAY: the label stays (the path's next step is always there)
   if (!mode) return;
   $('#homePathPracT').textContent = t; $('#homePathPracS').textContent = s;
@@ -3148,7 +3158,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-11.30';
+const BUILD = '2026-12-11.31';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
