@@ -1034,7 +1034,9 @@ function renderSong() {
       `<span class="pr-body"><b>Line ${l}${l === nxt ? ' <em>next</em>' : ''}</b><span class="pr-notes" dir="rtl">${preview}</span></span>` +
       `<span class="pr-stars">${done ? starStr(stars) : '›'}</span>`;
     // SONG_V3: a chip shows its line in the card; the card's button opens it
-    row.addEventListener('click', () => { svSel = { k: `${song.id}|${version.id}|${pass.id}`, l }; renderSong(); });
+    // EXERCISE_ROW (2026-12-11, a review: an exercise page has no "Practice line N" card, so a tap only highlighted the
+    // line and nothing could start it): on an exercise a line opens its lesson at once (Listen first, the same steps)
+    row.addEventListener('click', () => { if (song.exercise) { svSel = null; go(`#/lesson/${l}`); return; } svSel = { k: `${song.id}|${version.id}|${pass.id}`, l }; renderSong(); });
     box.append(row);
   });
   const all = el('button', 'path-row whole' + (nxt === 'all' ? ' next' : ''));
@@ -3135,7 +3137,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-11.28';
+const BUILD = '2026-12-11.29';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

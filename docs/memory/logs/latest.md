@@ -7,7 +7,19 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-11 [claude] Build 2026-12-11.29: an exercise's line opens its lesson (it only highlighted)
+- A third design review (Fable, songs and practice) found a dead tap: on an exercise page (warm-ups, drills, the 8
+  maqamat) the song page's "Practice line N" card is hidden, so tapping Line 2 only highlighted it. EXERCISE_ROW
+  (js/app.js song page, renderSong line rows): on an exercise a line opens its lesson at once; songs keep the
+  select-then-button card.
+- REACH_STOP also checked on the tremolo exam's SEALED half: 19 of 34 = 19 of 34, clean 10/10 = 10/10 (no change).
+- **Tested:** page test: warm-ups, drills, maqamat line 2 -> #/lesson/2; a song page still selects line 2 and its
+  button reads "Practice line 2"; home 7/7, path, learn_mode PASS. Not on his phone.
+
 ## 2026-12-11 [claude] Check (no code change): the three songs, whole-song Slowly, from the lesson's own notes
+- In time with his real bank plucks on the Ajam line's beats (fake mic, 100%): notes 100%, on time 100%, measured
+  delay 7 ms. The same 0.25 s late every note: also 100% (the app takes up to 150 ms as the phone's delay, 0.11 s left
+  is inside the window): a steady lateness cannot be told from mic delay, by design.
 - The notes each lesson asks for (main notes, read from the app) were synthesised as sharp plucks and played into a
   whole-song Slowly take (fake mic, build .28): at 2 s between picks حب إيه Main 30/30, حب من تحب Player 1 63/63, أحب
   الليل Solo 72/72, 0 errors each, then In time. At 1.2 s the synthetic notes (2.4 s ring, loud) made the next pick

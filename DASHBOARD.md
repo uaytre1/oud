@@ -4,7 +4,8 @@ One page to follow the team. Agents update it after every step, and remove what 
 **The owner's live board is https://uaytre1.github.io/oud/dash/** (he reads it on his phone). Update it with `python3 tools/dash_update.py` (see its header), push, and send an ntfy note with the button "Open the live board".
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
-## 2026-12-11 (Claude): live 2026-12-11.28
+## 2026-12-11 (Claude): live 2026-12-11.29
+- .29: in Practice exercises, tapping a line now opens it (it only highlighted before).
 - .28: five small fixes from a second code review (hands-free after Stop, a late right note amber, count-in half beats).
 - .27: after an In time take too, an out-of-tune string is named ("Tune first").
 - .26: the tuner checks both strings of each pair: "now pluck the other string", then ✓ only when both match.
