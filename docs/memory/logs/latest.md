@@ -2503,6 +2503,18 @@ another agent's entry; add a correction line. Keep entries short; older entries 
   10 of 28: for their PASS lines. Tests: lesson, upload browser, offline update.
 - Next: EAR_POOL on with its PASS line; EAR_REMOVE with its own.
 
+## 2026-12-12 [claude] Build .87: the arabic builder (one note-name component)
+- Merged work2/arabic (cc49025, 84b899c; build-arabic.md): js/note-name.js, used through note-signs.js tightSigns() so every
+  screen gets it: each name an LTR <bdi class="n"> (sign on its right, the owner's "سي♭ shows as ♭سي"), each Arabic run one
+  RTL <bdi class="nr"> (lists keep their order; arSpan output and the song page's <mark> list repaired); one sign set in
+  notes.js (no # + - in names; ½♭ / ½♯; ♮ on natural مي / سي; heardName never a wrong plain name); maqamLabel() shows the
+  tonic in Arabic. Lead: js/note-name.js added to the sw.js list.
+- Lead's decision: the قرار / جواب octave tag (built) stays OFF: قرار already names the bass stroke and an exercise.
+- Found by the builder, not fixed yet: the tonic regex reads "on Si♭" as natural Si (uploads in Bayati on Si♭).
+- Tested (quick): release check, unit 47, lint 0, smoke, arabic-bidi at 390x844 (probe 13/13, 24 screens: loose names 0,
+  signs on the left 0, lists out of order 0, page errors 0), offline update. The wording patch (words-patch.md, 104 changes)
+  is applied last, after the remaining builders.
+
 ## 2026-12-12 [claude] Build .86: more room under "Today" (owner)
 - The owner: "under the text Today there isn't enough space". style-home.css: the title's bottom margin 12 -> 22 px (the
   card starts at 125 px; Today still 1.00 screen at 390x844). Tested: ui/today_gap.cjs, lint 0, offline update.
