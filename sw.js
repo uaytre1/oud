@@ -40,6 +40,8 @@ const ASSETS = [
   "js/plucks.js",
   "js/song-compare.js",
   "js/ear.js",
+  "js/ear-rate.js",
+  "js/ear-worker.js",
   "js/path.js",
   "js/record-oud.js",
   "js/songs/ahib-al-lail.js",
@@ -84,25 +86,41 @@ const MEDIA = {
 };
 // MEDIA_REVS_END
 
-const REVS_KEY = scope0() + '__media-revs.json';
+// SW_SAFE (2026-12-11, code review F8):
+// 1. VERSION_CHECK: install goes on only if the server's version.json names this worker's build, and the cached
+//    js/app.js carries it too. A CDN edge still serving the last build for a few minutes would otherwise fill this
+//    build's cache with old code until the next release. A failed install is tried again at the next update check
+//    (the app's "Tap to update" retries it), and the old build keeps working meanwhile.
+// 2. MEDIA_BY_REV: each media file is kept under its rev (url?rev=<rev>), so while a new build installs, the old one
+//    still serves its own files (its plucks.json with its own plucks). activate removes what this build does not list.
+//    Files kept the old way (one entry per url, with __media-revs.json) are moved over when their rev is unchanged:
+//    the move costs no download.
+const BUILD = CACHE.replace(/^oud-coach-/, '');
+const REVS_KEY = scope0() + '__media-revs.json';   // the old layout's list (read once to move files over)
+const mediaKey = (url, rev) => scope0() + url + '?rev=' + rev;
 function scope0() { return self.registration.scope; }
-async function addWithRetry(cache, url, tries = 3) {
+async function addWithRetry(cache, url, tries = 3, key = url) {
   for (let k = 1; ; k++) {
-    try { const r = await fetch(new Request(url, { cache: 'reload' })); if (!r.ok) throw new Error(r.status); await cache.put(url, r); return; }
+    try { const r = await fetch(new Request(url, { cache: 'reload' })); if (!r.ok) throw new Error(r.status); await cache.put(key, r); return; }
     catch (e) { if (k >= tries) throw e; await new Promise((res) => setTimeout(res, 800 * k)); }
   }
 }
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
+    const v = await (await fetch(new Request('version.json', { cache: 'no-store' }))).json();
+    if (!v || v.build !== BUILD) throw new Error(`version.json names ${v && v.build}, this worker is ${BUILD}: try again later`);
     const code = await caches.open(CACHE);
     for (let i = 0; i < ASSETS.length; i += 6) await Promise.all(ASSETS.slice(i, i + 6).map((url) => addWithRetry(code, url)));   // (review) 6 at a time
+    const app = await code.match('js/app.js');
+    if (!app || !(await app.text()).includes(`const BUILD = '${BUILD}'`)) { await caches.delete(CACHE); throw new Error('js/app.js is not build ' + BUILD + ' yet: try again later'); }
     const media = await caches.open(MEDIA_CACHE);
     const old = await media.match(REVS_KEY); let revs = {};
     try { revs = old ? await old.json() : {}; } catch (_) { revs = {}; }   // (review) a broken revs entry only means: fetch the media again
     for (const [url, rev] of Object.entries(MEDIA)) {
-      if (revs[url] === rev && await media.match(scope0() + url)) continue;   // unchanged and already here
-      await addWithRetry(media, scope0() + url); revs[url] = rev;
-      await media.put(REVS_KEY, new Response(JSON.stringify(revs), { headers: { 'Content-Type': 'application/json' } }));
+      const key = mediaKey(url, rev);
+      if (await media.match(key)) continue;   // this rev is here already
+      if (revs[url] === rev) { const was = await media.match(scope0() + url); if (was) { await media.put(key, was); continue; } }   // the old layout, same file
+      await addWithRetry(media, scope0() + url, 3, key);
     }
   })());
 });
@@ -111,8 +129,8 @@ self.addEventListener('activate', event => {
   event.waitUntil((async () => {
     const obsolete = (await caches.keys()).filter(key => key.startsWith('oud-coach-') && key !== CACHE);
     await Promise.all(obsolete.map(key => caches.delete(key)));
-    const media = await caches.open(MEDIA_CACHE), keep = new Set(Object.keys(MEDIA).map((u) => scope0() + u).concat(REVS_KEY));
-    for (const req of await media.keys()) if (!keep.has(req.url)) await media.delete(req);   // media no build lists any more
+    const media = await caches.open(MEDIA_CACHE), keep = new Set(Object.entries(MEDIA).map(([u, rev]) => mediaKey(u, rev)));
+    for (const req of await media.keys()) if (!keep.has(req.url)) await media.delete(req);   // other builds' revs, the old layout
     await self.clients.claim();
   })());
 });
@@ -152,7 +170,7 @@ self.addEventListener('fetch', event => {
       try { return await fetch(request, { cache: 'no-store' }); }
       catch (_) { return (await cache.match(base)) || Response.error(); }
     }
-    const hit = inMedia ? await (await caches.open(MEDIA_CACHE)).match(base) : await cache.match(base);
+    const hit = inMedia ? await (await caches.open(MEDIA_CACHE)).match(mediaKey(asset, MEDIA[asset])) : await cache.match(base);   // MEDIA_BY_REV
     if (!hit) return fetch(request);
     const range = request.headers.get('Range');
     return range ? mediaRange(hit, range) : hit;
