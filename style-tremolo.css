@@ -1,1 +1,16 @@
 /* The tremolo builder owns this file (2026-12-12). Use only the shared tokens (tools/lint_css.py). */
+
+/* TREM_LABEL (tremolo critic round 2, fix 1): a chip's count ("×5", "×9 رش") sits INSIDE the chip, on its own line under the
+   string and finger, never over the note's name and never out into the next chip (before: "×9 tremolo" covered صول and ran
+   into the next chip's "×2"). A repeat's count stays filled gold, a tremolo's (رش) outlined. */
+.chip .x, .chip .x.trem, #lesson.practising .strip .chip .x {
+  position: static; transform: none; display: inline-block; margin-top: 2px; top: auto; left: auto;
+  font-size: var(--t-cap); line-height: 1.25; white-space: nowrap; unicode-bidi: isolate; direction: ltr; }
+.chip.tremchip { min-width: 0; }
+/* the count shares the strokes' line ("×5 ↓↑", "×9 رش ↓↑↓↑"), so a chip with a count is no taller than one without */
+.chip.multi .rs, #lesson.practising .strip .chip.multi .rs { display: inline-block; margin: 2px 0 0 4px; vertical-align: middle; }
+.chip.multi .x { vertical-align: middle; }
+/* In time's lane: the chips have a fixed height, so the count hangs on the chip's lower edge, under the string and finger */
+.lchip .x, .lchip .x.trem { top: auto; bottom: -9px; left: 50%; transform: translateX(-50%); white-space: nowrap;
+  font-size: var(--t-cap); line-height: 1.25; unicode-bidi: isolate; direction: ltr; z-index: 2; }
+.lchip.tremchip { width: auto; min-width: 64px; padding: 0 6px; }

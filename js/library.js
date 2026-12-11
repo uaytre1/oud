@@ -218,8 +218,9 @@ export function linesOf(notes) {
 }
 
 // Group a note with the repeated picks that follow it: فا فا فا فا -> one group of 4; a tremolo's strokes -> one group
-// (TREM_GROUP), shown as "×N tremolo" (xLabel).
-export const xLabel = (g) => `×${g.count}${g.tremSpan && g.count > 2 ? ' tremolo' : ''}`;   // two strokes are just "×2" (lead, 2026-12-03)
+// (TREM_GROUP), shown as "×N رش" (xLabel; TREM_LABEL 2026-12-12, tremolo critic round 2: رش, the word the lessons and the
+// how-to use, not "tremolo"; the label sits inside the chip, style-tremolo.css).
+export const xLabel = (g) => `×${g.count}${g.tremSpan && g.count > 2 ? ' رش' : ''}`;   // two strokes are just "×2" (lead, 2026-12-03)
 export const touchLabel = (g) => (g.tremSeg && g.tremSeg.touches.length ? '+ ' + g.tremSeg.touches.map((x) => NOTES[x].ar).join(' ') : '');   // TREM_SHOW: the other notes a flow tremolo touches
 export function groupsOf(notes, { splitRepeats = false } = {}) {   // splitRepeats: In time (SPLIT_REPEATS), each repeated pick its own chip
   const g = [];
