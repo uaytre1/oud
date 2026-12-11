@@ -2503,6 +2503,16 @@ another agent's entry; add a correction line. Keep entries short; older entries 
   10 of 28: for their PASS lines. Tests: lesson, upload browser, offline update.
 - Next: EAR_POOL on with its PASS line; EAR_REMOVE with its own.
 
+## 2026-12-12 [claude] Build .84: the songs builder (song page and Songs list)
+- Merged work2/songs (3e32165, 888aab6; build-songs.md): the song page on one screen (390x844 1.28-1.61 -> 1.00; "Practice
+  line 1" at 375x667 673-727 px -> 415-469 px), bar ‹ and ⋯ (Song options: versions with Real player, watch with notes,
+  recording and lesson settings, the scale, upload actions), a quiet hero, one 64 px player row (play, scrub, loop in 3
+  taps, speed 100/75/60), lines as bowl ribs (+ for joins), one card with the one gold button, the Version row kept on the
+  page (2026-11-22 decision), the Songs list with a "Learning now" card and grouped rows. Outlined pills 16-28 -> 0.
+- Lead after the merge: style-song.css weights to 500/650 (lint).
+- Tested (quick): release check, unit 41, lint 0, songs-page ALL PASS, smoke, offline update. Built-in m4a playback not
+  testable in Playwright's Chromium (checked on a WAV upload by the builder).
+
 ## 2026-12-12 [claude] Build .83: the design builder (look A and the floating bar)
 - Merged work2/design (58c0a53, f2c64e9, 57ad0ca; build-design.md): palette A (ebony #0f0c0a, walnut, spruce text >= 4.7:1,
   brass only for the one action and the selected tab, pearl for "now", amber for out of tune), no brown glow, frames off via
