@@ -95,3 +95,10 @@ ear", and so that "getting over the test won't work anymore". Before this, chang
    notes paired or added: what Slowly holds him to; mark: under 1%), and the notes to practise. A change that touches
    reading is kept only if no dev number goes down in either card.
 
+10. **The tremolo cost of a change** (TREM_EXAM_PRINT, 2026-12-12, tremolo critic round 2 fix 10): `score.mjs` and `saved.mjs`
+   take `--trem <Support/State/proof/trem-exam>` and print the 34-case tremolo exam under the card (`tools/lab/exam/trem.mjs`,
+   the same scoring as `tools/lab/proof/trem_exam_score.py`, STRICT and OCTAVE-FREE; its reading is cached per analyzer in
+   `trem-exam/cache/`, about 200 s the first time). `saved.mjs` also prints per part the TREMOLO-KIND notes (a true note with
+   a same-pitch true neighbour under 150 ms) right for the analyzer and as saved, against all other notes. On .79 (analyzer
+   5f616e5a82): tremolo exam dev 21 of 34 strict, 25 octave-free; Player 1 real tremolo-kind 36/43 -> 39/43 as saved, the
+   made hard copy 10/14 -> 13/14 (the critic's numbers). `node tools/lab/exam/trem.mjs <trem-exam dir> dev --lines` alone.

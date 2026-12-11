@@ -2,7 +2,7 @@
 // tools/lab/analyze_recording.mjs) on every exam recording and compares note by note with the known answers.
 // A note is RIGHT only with the exact name (same octave, within 0.3 half step) within 60 ms, notes paired one to one. Also counted: octave off,
 // other note, missed, and (made recordings only, where every pick is known) ADDED notes that nobody played.
-// usage: node tools/lab/exam/score.mjs <exam dir> [dev|sealed|all] [--jobs 2] [--label text]
+// usage: node tools/lab/exam/score.mjs <exam dir> [dev|sealed|all] [--jobs 2] [--label text] [--trem <trem-exam dir>]
 //   dev = the half to work with; sealed = the half to look at only for a final score, never while fixing.
 // Results are cached per version of the analyzer in <exam dir>/cache/<hash>/.
 // compare() and card() are exported so other checks (cheats.mjs) are scored by exactly the same rules.
@@ -171,6 +171,7 @@ async function main() {
   }
   console.log(`\nEXAM (${which}) ${flag('label', '')}  analyzer ${analyzerHash()}`);
   for (const [kind, c] of Object.entries(T)) console.log(card(kind, c) + (c.mqN ? `\n${''.padEnd(6)} maqam right ${c.mqRight || 0}/${c.mqN}, named (first or "or" name) ${c.mqNamed || 0}/${c.mqN} (recordings whose truth names a maqam)` : '') + `\n${''.padEnd(6)} refused as not oud: ${c.refused || 0} of ${c.recs} (must be 0)`);
+  if (flag('trem', '')) console.log((await import('./trem.mjs')).tremCard(flag('trem', ''), which === 'sealed' ? 'sealed' : 'dev'));   // TREM_EXAM_PRINT
   worst.sort((a, b) => a[0] - b[0]); console.log('lowest:', worst.slice(0, 8).map((w) => `${w[1]} ${w[2]} (${w[3]}, ${w[4]})`).join(' ; '));
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main();
