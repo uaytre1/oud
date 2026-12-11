@@ -1,1 +1,18 @@
 /* The upload screens (#/upload, its result, My songs): the upload worker owns this file (2026-12-11). */
+
+/* UP_START_FILL (2026-12-11, upload worker; the design worker measured an empty 369 pt under the button at 390x844 and
+   760 pt on an iPad): the start screen holds what works and what happens (the shared numbered steps, .up-steps in
+   style.css) and the last song made; on a tall screen its blocks spread evenly, so no empty gap is over 140 pt. */
+#upBody.up-start { min-height: calc(100dvh - 72px); justify-content: space-evenly; padding-bottom: 24px; }
+#upBody.up-start .up-how { margin: 0; text-align: start; }
+#upBody.up-start .up-how span { font-size: 15px; }
+.up-last-go { display: grid; gap: 2px; width: 100%; min-height: 56px; padding: 10px 18px; border-radius: 16px; text-align: start;
+  background: var(--card); border: 1px solid var(--line); color: var(--text); font: inherit; cursor: pointer; }
+.up-last-go small { color: var(--muted); font-size: 13px; }
+.up-last-go b { font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.up-last-go:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+@media (min-width: 700px) and (min-height: 900px) {
+  #upBody.up-start .up-hero { height: 150px; }
+  #upBody.up-start .up-hero::before { width: 150px; height: 150px; margin-left: -75px; }
+  #upBody.up-start .up-title { font-size: 34px; }
+}

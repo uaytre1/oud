@@ -52,7 +52,13 @@ ear", and so that "getting over the test won't work anymore". Before this, chang
    120-130 ms late, so the answer times were early for every note they played). make_exam.py ends with the truth check:
    `python tools/lab/exam/check_truth.py <made dir>` (the steepest level rise within 30 ms of each true note; 81.3% pass
    after the trim, most of the rest because the next pick is the steepest; target 99%, not reached).
-3. `node tools/lab/exam/score.mjs ../Support/State/exam dev --jobs 2` (Support/Tools/pw/node/bin/node; ffmpeg on PATH)
+3. `node tools/lab/exam/score.mjs ../Support/State/exam dev --jobs 2` (Support/Tools/pw/node/bin/node; ffmpeg on PATH).
+   **Put `Support/Tools/pw/node/bin` FIRST on PATH** (2026-12-11, upload critic F11): `Support/Tools/node` is an old Node
+   that fails every analysis with "Named export 'NOTES' not found"; the card then prints FAILED lines, never read it as 0%.
+   Since 2026-12-11 the card also prints, per part: **maqam right** (the first name) and **named** (the first or the "or"
+   name, MAQAM_UNSURE) over the recordings whose truth names a maqam (`maqamOf` in score.mjs: "Nahawand on Sol", "Ajam
+   عجم", "دولاب بياتي"; exercises with no maqam in their name are left out), and **refused as not oud** (UP_NOT_OUD; must
+   be 0 on every part).
    A failed analysis is not cached; its exception line is printed with the file and the recording's id.
    Results are keyed by the file's path, size and modified time: a re-made recording is always analysed again.
 4. Is the scorer right? `node tools/lab/exam/cheats.mjs ../Support/State/exam`: two fake analyzers on the made dev half,
@@ -77,3 +83,15 @@ ear", and so that "getting over the test won't work anymore". Before this, chang
    gap to the note before, in 5.8 ms frames, against the clip's pulse), `tape-make` / `tape` (the first 20 s at speed
    0.8 and 1.25: does a written note follow the tape?), `truth` (written notes on exact truth by true / false, repeat,
    and unsure because of the name or the stroke; pairs under 50 ms with their detectors via `strokes_print.mjs detectors`).
+9. **The song as SAVED** (UP_SAVED_EXAM, 2026-12-11; upload critic F2: the card above scores the analyzer alone, while the
+   page then runs The Ear Pass, the melody renames and The Ear's tremolos, which write most of the final notes):
+   `PWMOD=<Support/Tools/pw/node_modules/playwright> node tools/lab/exam/saved.mjs ../Support/State/exam dev --jobs 3
+   [--limit 540] [--where]`. Each recording's analyzer result (score.mjs's cache) goes through `js/my-songs.js`
+   finishReading, the function the page runs before saving, in headless Chromium (no server: the browser serves this
+   copy's files itself). Cached per version of js/upload-analyze.js, notes.js, my-songs.js, ear.js, plucks.js and audio.js,
+   so a change to The Ear or the player is judged on what he gets. It stops starting new recordings after --limit seconds
+   (short runs); run it again to finish. Prints per part: RIGHT analyzer -> as saved (and sure notes only), missed, added,
+   **WRONG AMONG SURE** (sure notes paired with another name, plus sure added notes on made recordings, out of all sure
+   notes paired or added: what Slowly holds him to; mark: under 1%), and the notes to practise. A change that touches
+   reading is kept only if no dev number goes down in either card.
+

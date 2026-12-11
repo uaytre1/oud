@@ -1527,6 +1527,7 @@ function crepeWindow(M, y16, cache, o, nxt, a = 0.025, b = 0.15, minc = 0.3) {
 // progress(fraction, words). The maqam step reads pitch at 44.1 kHz with fmin 65, as import_pilot.py does on a phone
 // recording (measured 2026-11-29: at 22.05 kHz / fmin 60 one of the three test recordings tied with a quarter-tone
 // neighbour and lost).
+export const MAQAM_UNSURE = true, MAQAM_ALT_SHARE = 0.6;   // the label names a second maqam when not sure (readTuning)
 export const OPEN_TONIC = true, END_TONIC = true, IN_TUNE_FIRST = true, K0_TOL = 0.15, K1_MIN = 10;   // a tie of same-note maqams goes to the one the piece opens on (readTuning)
 let VOTE_SIEVE = true; export const setVoteSieve = (v) => { VOTE_SIEVE = v; };
 // The usual tonics of each maqam (pitch class of the tonic), from the app's own maqam exercises and songs. Sikah: its
@@ -1593,6 +1594,22 @@ export function readTuning(ts, track, pm, appKeys = null) {
       .map((f) => ({ fam: f.fam, tonic: (f.tonic + k) % 12, off: f.off - k, shift: k }))[0] || null;
   }
   if (!pick) pick = { ...fits[0], shift: 0 };
+  // MAQAM_UNSURE (2026-12-11, the upload critic F5: all 11 dev recordings of حب من تحب, "Nahawand on Sol", were labelled
+  // "Ajam on Si♭"): the same notes can be named after several tonics, and the opening note picks one. Measured on the made
+  // dev half: the line opens on سي♭ and سي♭ is also its most held note (a fifth of the time), so neither the opening, the
+  // ending, the most held note nor the lowest note names صول (tried 2026-12-11: 0-5 of 10 each, and the lowest note broke
+  // others). So the label says when it is not sure: another tie member on a usual tonic is named beside the pick ("Ajam on
+  // Si♭ or Nahawand on Sol") when the pick is not both the opening and the ending note and that member's tonic is held at
+  // least MAQAM_ALT_SHARE as long as the pick's. Only the label changes, never a note.
+  let altName = null;
+  if (MAQAM_UNSURE && pick.shift != null) {
+    const k = pick.shift, held = new Array(12).fill(0), w0 = windowPitch(track, ts);
+    w0.m.forEach((m, i) => { if (isNaN(m)) return; const d = Math.min(1.5, (i + 1 < ts.length ? ts[i + 1] : ts[i] + 0.5) - ts[i]); held[((Math.round(m - pick.off) % 12) + 12) % 12] += d; });
+    const pc = (t) => ((t % 12) + 12) % 12, same = ties.filter((f) => f.cost <= C + 0.0005 && usual(f.fam, f.tonic + k)).map((f) => ({ fam: f.fam, tonic: pc(f.tonic + k) }));
+    const mine = held[pick.tonic], sure = tieScore(pick) >= 3;   // tieScore is the same for a reading moved by k
+    const other = same.filter((f) => f.tonic !== pick.tonic && FAM_LABEL(f.fam) !== FAM_LABEL(pick.fam)).sort((a, b) => held[b.tonic] - held[a.tonic] || byName(a, b))[0];
+    if (!sure && other && mine > 0 && held[other.tonic] >= MAQAM_ALT_SHARE * mine) altName = other;
+  }
   // 6. the window pitches against the chosen scale, the tuning held within 0.15 of the chosen one
   const wp = windowPitch(track, ts);
   const settle = (p) => {
@@ -1625,7 +1642,7 @@ export function readTuning(ts, track, pm, appKeys = null) {
       if (best) alt = settle(best);
     }
   }
-  return { fits, ...settle(pick), wp, ties: ties.length, alt, quick };
+  return { fits, ...settle(pick), wp, ties: ties.length, alt, quick, altName };
 }
 // siQ (58.3) and miHQ (63.3) since 2026-11-30: before, every pick named سي half-flat or high مي half-flat had no key
 // and was dropped (39 picks on made dev, all on true notes). Order matters only for an exact tie in keyOf.
@@ -1715,19 +1732,25 @@ export function lastPass(r, appKeys, { twin = TWIN_DROP, bleed = RING_BLEED, ech
 export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null, crepe = null } = {}) {
   const CM = crepe && y16 ? crepeModel(crepe) : null, ccache = new Map();
   const t0 = Date.now();
-  progress(0.02, 'Finding the picks');
+  // UP_ETA2 (2026-12-11, the upload critic: the page's time left was wrong for minutes): the reading's progress is its
+  // share of the TIME a reading takes, never back. The marks below are the mean shares of the reading's stages, timed on
+  // four files (a real player, a made copy, one of his takes, noise; each stage's share varies about 2x between them).
+  // Only the progress numbers changed: no note, name or time.
+  { const report = progress; let most = 0; progress = (f, w) => { most = Math.max(most, Math.min(1, f)); report(most, w); }; }
+  let nameSpan = [0.17, 0.45];   // the share the naming loop below fills (the first naming, then the added picks')
+  progress(0.01, 'Finding the picks');
   const { env } = envelopes(y);
   let ts = noteStarts(env, 0, y.length / SR);
   const ts0 = ts.slice();   // today's picks, before any merge (V1R2 adds only away from them)
   if (!ts.length) throw new Error('No oud picks found in this recording.');
-  progress(0.15, 'Listening to the pitch');
+  progress(0.035, 'Listening to the pitch');
   const py = pyin(y, { fmin: 60, fmax: 900, sr: SR, frame: 2048, hop: 256 });
   const track = { t: Array.from(py.f0, (_, i) => i * 256 / SR), m: Array.from(py.f0, (f) => (f > 0 ? hz2m(f) : NaN)), c: py.vprob };
-  progress(0.3, 'Finding the maqam');
+  progress(0.08, 'Finding the maqam');
   const pm = pyin(y44, { fmin: 65, fmax: 900, sr: 44100, frame: 2048, hop: 256 });
   const T = readTuning(ts, track, pm, appKeys), { fits, wp } = T;
   let { win, keys, km, off } = T, shift = T.shift;
-  progress(0.5, 'Naming the notes');
+  progress(0.17, 'Naming the notes');
   let S = templateScores(y, ts, km, off);
   // third voter (the browser has no CREPE / PESTO): Three Witnesses' harmonic sieve on the new partials at the pick
   let A = new WAudio(y32, off);
@@ -1743,7 +1766,7 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
     // CREPE only where the three do not all agree (where they agree it cannot change the winner)
     const nv = (VOTE_SIEVE ? 3 : 2);
     if (CM && Math.max(...votes) < nv) {
-      if (i % 4 === 0) progress(0.5 + 0.1 * i / tl.length, 'Naming the notes');
+      if (i % 4 === 0) progress(nameSpan[0] + (nameSpan[1] - nameSpan[0]) * i / tl.length, 'Naming the notes');
       const cm = crepeWindow(CM, y16, ccache, t, i + 1 < tl.length ? tl[i + 1] : t + 1);
       if (!isNaN(cm)) { let cj = 0; km.forEach((k, j) => { if (Math.abs(cm - off - k) < Math.abs(cm - off - km[cj])) cj = j; }); votes[cj]++; who.crepe = km[cj]; }
     }
@@ -1759,7 +1782,7 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
     ({ win, keys, km, off, shift } = T.alt); S = templateScores(y, ts, km, off); A = new WAudio(y32, off);
     const n2 = ts.map((t, i) => nameAt(ts, S, wp, i));
     keyWritten = [written(names), written(n2)];
-    if (keyWritten[1] - keyWritten[0] >= KEY_SHARE * ts.length) names = n2;
+    if (keyWritten[1] - keyWritten[0] >= KEY_SHARE * ts.length) { names = n2; T.altName = null; }   // MAQAM_UNSURE was read for the other key
     else ({ win, keys, km, off, shift, S, A, names } = before);
   }
   // One stroke written twice (2026-11-30, the owner heard "two notes fast, the first is wrong"): two neighbouring picks
@@ -1780,11 +1803,11 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
   // the picks dropped because their name has no app key: [time, the scale midi it was named] (2026-11-30, for the exam)
   const droppedAt = ts.map((t, i) => [Math.round(t * 1000) / 1000, names[i].midi]).filter(([, m]) => !keyOf(m));
   if (!D.length) throw new Error('No notes on the oud found in this recording.');
-  progress(0.6, 'Checking each note (Three Witnesses)');
+  progress(0.45, 'Checking each note (Three Witnesses)');
   const first = D[0].t;
   const wn = D.map((d, i) => ({ t: d.t, g: i + 1 < D.length ? D[i + 1].t - d.t : 0.3, key: d.key, midi: appKeys[d.key].midi }));
   wn.forEach((n, i) => { const c = new Map(); wn.forEach((m, j) => { if (j !== i) c.set(m.key, m.midi); }); n.cand = [...c].map(([key, midi]) => ({ key, midi })).sort((a, b) => a.midi - b.midi || (a.key < b.key ? -1 : 1)); });
-  const W = witnesses(A, wn, (f) => progress(0.6 + 0.38 * f, 'Checking each note (Three Witnesses)'));
+  const W = witnesses(A, wn, (f) => progress(0.45 + 0.07 * f, 'Checking each note (Three Witnesses)'));
   const same = (a, b) => a && b && Math.abs(appKeys[a].midi - appKeys[b].midi) <= 0.3;
   const bass = bassBalance(y);
   const notes = [], at = [], liftedAt = new Set(), rescuedAt = new Set(); let liftKept = 0, line = 1, inline = 0, lastMain = null, confirmed = 0, low = 0, lifted = 0, byNeighbours = 0, octRunLow = 0;
@@ -1941,6 +1964,7 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
     // the first note dropped: the song starts at the stroke after it (note times are from the first written note)
     if (notes.length && notes[0][0] > 0) { const s0 = notes[0][0]; for (const n of notes) n[0] = Math.round((n[0] - s0) * 1000) / 1000; rebase = s0; }
   }
+  progress(0.53, 'Looking for quick notes'); nameSpan = [0.53, 0.62];
   const earAdd = [];   // THE EAR PASS, ADD: candidates for the page (see EAR_ADD, EAR_POOL)
   // V1R2: V1's extra picks, added only (see V1R2_ON)
   let added = 0;
@@ -2029,6 +2053,7 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
     }
     if (quiet && notes.length && notes[0][0] > 0) { const s0 = notes[0][0]; for (const n of notes) n[0] = Math.round((n[0] - s0) * 1000) / 1000; rebase += s0; }
   }
+  progress(0.62, 'Looking for quick notes'); nameSpan = [0.62, 0.74];
   // FC3: the near picks, added only, each with C3 >= FC3_BAR (see FC3_ON). Read after V1R2/V1R3: no written note changes.
   // (Run after LOW, merged in .33: LOW reads the notes as it was judged on, and adds no new times, so FC3's candidates
   // are the same; the other order let FC3's listen-only additions block 2 of LOW's chart moments.)
@@ -2082,6 +2107,7 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
       }
     }
   }
+  progress(0.74, 'Finding the tremolos');
   // TREM_SPAN: the tremolo spans, beside the notes (see TREM_SPAN)
   let attack2 = 0;
   if (ATTACK2 && notes.length) {
@@ -2479,7 +2505,7 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
   }
   // THE EAR PASS, RENAME: the candidates whose note is still written, in song time
   const earRename = [...renameAt.map((c) => ({ ...c, source: 'RESTRIKE' })), ...readerRenames].filter((c) => at.some((q, k) => Math.abs(q - c.at) < 0.0005 && notes[k][1] === c.from)).filter((c) => !(W2_GUARD && w2At.some((q) => Math.abs(q - c.at) <= 1.0))).map((c) => ({ t: Math.round((c.at - (first + rebase)) * 1000) / 1000, from: c.from, to: c.to, source: c.source }));
-  progress(1, 'Done');
+  progress(0.82, 'Checking each note again');
   let restrike3 = 0, restrike3At = [], restrike5At = [], restrike7At = [];
   if (RESTRIKE3 && notes.length) {
     const st = Math.round((first + rebase) * 1000) / 1000, N = notes.filter((n) => appKeys[n[1]]).map((n) => ({ t: st + n[0], n })), T = N.map((x) => x.t);
@@ -2551,6 +2577,7 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
   };
   let keyGatedN = 0;
   let miss2Echo = 0, miss2Open = 0;
+  progress(0.84, 'Checking each note again');
   if (MISS2 && notes.length) {
     const st = Math.round((first + rebase) * 1000) / 1000, Tn = notes.filter((n) => appKeys[n[1]]).map((n) => st + n[0]);
     const SK = [...new Set(km.map((m) => keyOf(m)).filter(Boolean))], hzOf = (k) => 440 * 2 ** ((appKeys[k].midi + off - 69) / 12);
@@ -2643,6 +2670,7 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
       restrike3 = restrike3At.length;
     }
   }
+  progress(0.995, 'Checking each note again');
   let pyinOwn = 0; const pyinOwnAt = [], demoteAfter = [];
   if (PYIN_OWN && notes.length) {
     const st = Math.round((first + rebase) * 1000) / 1000, isG = (n) => n.length > 3 && n[3] === 'g';
@@ -2663,12 +2691,28 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
   }
   const res = { switches: SWITCHES, pyinOwn, pyinOwnAt, restrike3, restrike3At, restrike5At, restrike7At, miss2At, softNameAt, softDropped, restrikeAfter: [...[...restrike3At, ...restrike5At, ...restrike7At].map(([a, key]) => ({ t: Math.round((a - Math.round((first + rebase) * 1000) / 1000) * 1000) / 1000, key })), ...miss2At.map(([a, key, hg]) => ({ t: Math.round((a - Math.round((first + rebase) * 1000) / 1000) * 1000) / 1000, key, win: 0.045, ...(hg ? { heard: true } : {}) })), ...softNameAt.map(([a, key, hg]) => ({ t: Math.round((a - Math.round((first + rebase) * 1000) / 1000) * 1000) / 1000, key, win: 0.045, same: 0.12, ...(hg ? { heard: true } : {}) }))], keyGated: keyGatedN, demoteAfter, melRenamed, melAfter, attack2, w2Renamed,   // the analyzer's switches, for the upload's log
     notes, levels, start: Math.round((first + rebase) * 1000) / 1000, offset: off, maqam: `${FAM_LABEL(win.fam)} on ${SOLFA[win.tonic]}`, shift, keyQuick: T.quick, keyWritten,
-    maqamFamily: FAM_LABEL(win.fam), tonic: SOLFA[win.tonic], fits: fits.slice(0, 4).map((f) => [`${f.fam} on ${SOLFA[f.tonic]}`, +f.cost.toFixed(3)]),
+    maqamFamily: FAM_LABEL(win.fam), tonic: SOLFA[win.tonic], maqamOr: T.altName ? { family: FAM_LABEL(T.altName.fam), tonic: SOLFA[T.altName.tonic] } : null, fits: fits.slice(0, 4).map((f) => [`${f.fam} on ${SOLFA[f.tonic]}`, +f.cost.toFixed(3)]),
     votes: names.map((n) => n.who), tremTrim: tremTrimmed, tremFlow, crepeFrames: ccache.size, picks: ts.length, merged, dropped: ts.length - D.length, droppedAt, lifted, liftKept, octRunLow, miss2Echo, miss2Open, touches, lowAdded, added, addedFC3, earTrem: EAR_TREM, suggestions: [...earAdd.map((c) => ({ kind: 'ADD', ...c })), ...earRename.map((c) => ({ kind: 'RENAME', ...c })), ...(EAR_REMOVE ? notes.slice(1).filter((n) => n[3] === 'g').map((n) => ({ kind: 'REMOVE', t: n[0], key: n[1], source: 'LISTEN-ONLY' })) : [])].sort((a, b) => a.t - b.t), restruck, quiet, tremolo, byNeighbours, bassBalance: Math.round(bass * 10) / 10, confirmed, lowHeardOnly: low, witnesses: W, end: notes[notes.length - 1][0] + 1,
     seconds: (Date.now() - t0) / 1000,
   };
   Object.assign(res, lastPass(res, appKeys));   // TWIN_DROP, RING_BLEED
+  res.oud = oudCheck(res);   // UP_NOT_OUD: read by the page before The Ear (js/my-songs.js notOud)
   return res;
+}
+// UP_NOT_OUD (2026-12-11, the upload critic F1: 10 s of pink noise became a 60-note "song" marked clear, and pure tones a
+// 31-note one): is this solo oud? An oud string sounds its overtones, so where the readers hear a note they agree: the
+// harmonic template, pyin and the sieve name the same note at most picks (median 85% on the exam's dev half), and pyin
+// hears a pitch at nearly every pick (median 100%). Noise: 2% agree, a pitch at 15% of picks; pure tones (no overtones):
+// 0% agree. Refused when, over 5 picks or more, all three agree at under ALL_MIN of them or pyin hears a pitch at under
+// VOICED_MIN. Chosen on the dev half only, with room: its lowest are 13% and 61% (one of his phone takes). Not caught:
+// a voice (it has overtones too; singing reads like a played tune), so the start screen says what works.
+export const OUD_CHECK = { ALL_MIN: 0.07, VOICED_MIN: 0.4, PICKS_MIN: 5 };
+export function oudCheck(r) {
+  const V = (r.votes || []).filter(Boolean), n = V.length;
+  const all = V.filter((v) => v.template != null && v.template === v.pyin && v.pyin === v.sieve).length / Math.max(1, n);
+  const voiced = V.filter((v) => v.pyin != null).length / Math.max(1, n);
+  const notOud = n >= OUD_CHECK.PICKS_MIN && (all < OUD_CHECK.ALL_MIN || voiced < OUD_CHECK.VOICED_MIN);
+  return { picks: n, agree: Math.round(all * 100) / 100, voiced: Math.round(voiced * 100) / 100, notOud };
 }
 // For the exam's prints only (tools/lab/exam/prints.mjs): the analyzer's own measures, unchanged, reachable from a tool.
 export const _debug = { WAudio, sieve, DETECTORS, FPS, SR, m2hz, clickDb, bassBalance, rise3, strokeAttacks, flowSpans, trebleAttacks, strokeKeys, bandLevel, shortSpans, strictStrokes };

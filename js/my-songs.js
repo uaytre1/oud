@@ -125,21 +125,135 @@ export async function exportUploads(getRecording, onStep = () => {}) {
 
 // ------------------------------------------------------------------ decoding
 const OAC = () => window.OfflineAudioContext || window.webkitOfflineAudioContext;
-async function decodeAudio(file) {
-  const buf = await file.arrayBuffer(), C = OAC();
+async function decodeAudio(blob) {
+  const buf = await blob.arrayBuffer(), C = OAC();
   const ctx = new C(1, 1, 44100);
   return new Promise((res, rej) => { const p = ctx.decodeAudioData(buf, res, rej); if (p && p.then) p.then(res, rej); });
 }
 // UP_BIG (2026-12-11, a design review: a long 4K video is read whole into memory when its audio track can't be taken
 // out alone, which can close the page on a phone): over BIG_FILE that is not tried; he is told what to do instead.
 export const BIG_FILE = 300e6;
-export async function decodeRecording(file) {
-  const movie = file.type.startsWith('video/') || /\.(mov|mp4|m4v)$/i.test(file.name || '');
-  if (movie) {
-    try { return await decodeAudio(await movieAudio(file)); } catch (_) {}
+const plainError = (m) => Object.assign(new Error(m), { plain: true });
+const NOT_SOUND = 'This file could not be read as sound. Choose an oud recording saved as M4A, MP3 or WAV.';
+const tag4 = (b, at) => String.fromCharCode(b[at], b[at + 1], b[at + 2], b[at + 3]);
+// the top-level boxes of an MP4 / MOV / M4A file (type, start, end), read 16 bytes at a time; null when it is not one
+async function topBoxes(file) {
+  const out = [];
+  for (let at = 0; at + 8 <= file.size;) {
+    const b = new Uint8Array(await file.slice(at, at + 16).arrayBuffer()), v = new DataView(b.buffer);
+    let len = v.getUint32(0); const type = tag4(b, 4);
+    if (len === 1 && b.length >= 16) len = Number(v.getBigUint64(8)); else if (len === 0) len = file.size - at;
+    if (!/^[\x20-\x7e]{4}$/.test(type) || len < 8 || at + len > file.size + 8) return out.length ? out : null;
+    out.push({ type, start: at, end: Math.min(file.size, at + len) }); at += len;
   }
-  if ((file.size || 0) > BIG_FILE) throw Object.assign(new Error(`This file is too big to read on a phone (${Math.round(file.size / 1e6)} MB). ${movie ? 'Trim the video to the part you want, or save its sound only' : 'Cut it to the part you want'}, then try again.`), { plain: true });
-  return decodeAudio(file);
+  return out.length ? out : null;
+}
+// UP_NO_SOUND (2026-12-11, the upload critic: a video with no sound track was told "The audio track could not be read"):
+// true / false when the movie's own list of tracks says whether one is sound ('soun'), null when it cannot be told
+async function hasSoundTrack(file) {
+  try {
+    const boxes = await topBoxes(file), moov = boxes && boxes.find((x) => x.type === 'moov');
+    if (!moov || moov.end - moov.start > 64e6) return null;
+    const b = new Uint8Array(await file.slice(moov.start, moov.end).arrayBuffer());
+    // hdlr box: size, 'hdlr', version + flags, pre_defined, then the handler type
+    for (let i = 4; i + 16 <= b.length; i++) if (b[i] === 0x68 && tag4(b, i) === 'hdlr' && tag4(b, i + 12) === 'soun') return true;
+    return false;
+  } catch (_) { return null; }
+}
+// UP_CUT (2026-12-11, the upload critic: the whole file was decoded before the 5-minute cut, so a long recording could
+// close the page): only the first `seconds` are given to the decoder. MP4 / M4A / MOV: the sound track, repacked alone
+// (js/upload-movie-audio.js), keeps only the chunks that cover the time: its sample tables say so (their counts lowered,
+// the bytes freed turned into 'free' boxes so nothing else in the file moves) and its data ends there. WAV: the data
+// size. Returns { blob, full } (full = the whole recording's length in seconds), or null when it cannot be read so.
+async function cutMp4(blob, seconds) {
+  const boxes = await topBoxes(blob), moovB = boxes && boxes.find((x) => x.type === 'moov'), mdatB = boxes && boxes.find((x) => x.type === 'mdat');
+  if (!moovB || !mdatB || moovB.end > mdatB.start || moovB.end - moovB.start > 64e6) return null;
+  const b = new Uint8Array(await blob.slice(moovB.start, moovB.end).arrayBuffer()), v = new DataView(b.buffer);
+  const kids = (s, e) => { const o = []; for (let at = s; at + 8 <= e;) { const len = v.getUint32(at); if (len < 8 || at + len > e) return o; o.push({ type: tag4(b, at + 4), start: at, end: at + len }); at += len; } return o; };
+  const find = (s, e, type) => kids(s, e).find((x) => x.type === type);
+  const traks = kids(8, b.length).filter((x) => x.type === 'trak'), mvhd = find(8, b.length, 'mvhd');
+  if (traks.length !== 1 || !mvhd) return null;
+  const trak = traks[0], tkhd = find(trak.start + 8, trak.end, 'tkhd'), mdia = find(trak.start + 8, trak.end, 'mdia');
+  const mdhd = mdia && find(mdia.start + 8, mdia.end, 'mdhd'), minf = mdia && find(mdia.start + 8, mdia.end, 'minf');
+  const stbl = minf && find(minf.start + 8, minf.end, 'stbl');
+  if (!tkhd || !mdhd || !stbl) return null;
+  const T = (t) => find(stbl.start + 8, stbl.end, t), stts = T('stts'), stsz = T('stsz'), stsc = T('stsc'), stco = T('stco') || T('co64');
+  if (!stts || !stsz || !stsc || !stco) return null;
+  const v1 = (x) => b[x.start + 8] === 1, wide = stco.type === 'co64', ow = wide ? 8 : 4;
+  const scale = v.getUint32(mdhd.start + (v1(mdhd) ? 28 : 20)), dur = v1(mdhd) ? Number(v.getBigUint64(mdhd.start + 32)) : v.getUint32(mdhd.start + 24);
+  const full = scale ? dur / scale : 0;
+  if (!scale) return null;
+  if (!(full > seconds + 2)) return { blob, full };
+  // the samples needed: stts (count, delta) runs up to `seconds`
+  const nStts = v.getUint32(stts.start + 12), want = seconds * scale; let need = 0, tt = 0;
+  for (let e = 0; e < nStts && tt < want; e++) { const c = v.getUint32(stts.start + 16 + 8 * e), d = v.getUint32(stts.start + 20 + 8 * e) || 1, k = Math.min(c, Math.ceil((want - tt) / d)); need += k; tt += k * d; }
+  // whole chunks: stsc (first chunk, samples per chunk, description) runs; sample sizes from stsz
+  const nChunks = v.getUint32(stco.start + 12), nRuns = v.getUint32(stsc.start + 12), fixed = v.getUint32(stsz.start + 12), nSamples = v.getUint32(stsz.start + 16);
+  const size = (i) => fixed || v.getUint32(stsz.start + 20 + 4 * i), off = (i) => (wide ? Number(v.getBigUint64(stco.start + 16 + 8 * i)) : v.getUint32(stco.start + 16 + 4 * i));
+  let K = 0, S = 0, run = 0, endByte = 0;
+  while (K < nChunks && S < need) {
+    while (run + 1 < nRuns && v.getUint32(stsc.start + 16 + 12 * (run + 1)) <= K + 1) run++;
+    const per = v.getUint32(stsc.start + 20 + 12 * run); let bytes = 0;
+    for (let j = 0; j < per && S + j < nSamples; j++) bytes += size(S + j);
+    endByte = Math.max(endByte, off(K) + bytes); S += per; K++;
+  }
+  S = Math.min(S, nSamples);
+  if (K >= nChunks - 1 || !S || endByte <= mdatB.start + 8 || endByte > mdatB.end) return { blob, full };
+  let e = 0, cnt = 0; const ends = []; for (; e < nStts && cnt < S; e++) { const k = Math.min(v.getUint32(stts.start + 16 + 8 * e), S - cnt); ends.push(k); cnt += k; }
+  let runs = 0; while (runs < nRuns && v.getUint32(stsc.start + 16 + 12 * runs) <= K) runs++;
+  const plan = [[stts, 16 + 8 * e], [stsc, 16 + 12 * runs], [stsz, fixed ? 20 : 20 + 4 * S], [stco, 16 + ow * K]];
+  if (plan.some(([x, len]) => { const left = x.end - x.start - len; return left > 0 && left < 8; })) return { blob, full };
+  // the new tables: counts lowered; each box shrinks to its new length and the rest becomes a 'free' box (parents unchanged)
+  let mediaDur = 0; ends.forEach((k, i) => { v.setUint32(stts.start + 16 + 8 * i, k); mediaDur += k * v.getUint32(stts.start + 20 + 8 * i); });
+  v.setUint32(stts.start + 12, e); v.setUint32(stsc.start + 12, runs); v.setUint32(stsz.start + 16, S); v.setUint32(stco.start + 12, K);
+  for (const [x, len] of plan) { const left = x.end - x.start - len; if (!left) continue; v.setUint32(x.start, len); v.setUint32(x.start + len, left); b.set([0x66, 0x72, 0x65, 0x65], x.start + len + 4); }
+  // the lengths in the headers (media time in mdhd, movie time in mvhd and tkhd)
+  const mScale = v.getUint32(mvhd.start + (v1(mvhd) ? 28 : 20)), mDur = Math.round(mediaDur / scale * mScale);
+  if (v1(mdhd)) v.setBigUint64(mdhd.start + 32, BigInt(mediaDur)); else v.setUint32(mdhd.start + 24, mediaDur);
+  if (v1(mvhd)) v.setBigUint64(mvhd.start + 32, BigInt(mDur)); else v.setUint32(mvhd.start + 24, mDur);
+  if (v1(tkhd)) v.setBigUint64(tkhd.start + 36, BigInt(mDur)); else v.setUint32(tkhd.start + 28, mDur);
+  const head = new Uint8Array(8); new DataView(head.buffer).setUint32(0, endByte - mdatB.start); head.set([0x6d, 0x64, 0x61, 0x74], 4);
+  return { blob: new Blob([blob.slice(0, moovB.start), b, blob.slice(moovB.end, mdatB.start), head, blob.slice(mdatB.start + 8, endByte)], { type: blob.type }), full };
+}
+async function cutWav(file, seconds) {
+  const h = new Uint8Array(await file.slice(0, Math.min(file.size, 4096)).arrayBuffer()), v = new DataView(h.buffer);
+  if (h.length < 44 || tag4(h, 0) !== 'RIFF' || tag4(h, 8) !== 'WAVE') return null;
+  let rate = 0, align = 0;
+  for (let at = 12; at + 8 <= h.length;) {
+    const id = tag4(h, at), len = v.getUint32(at + 4, true);
+    if (id === 'fmt ') { rate = v.getUint32(at + 8 + 8, true); align = v.getUint16(at + 8 + 12, true); }
+    if (id === 'data') {
+      if (!rate || !align) return null;
+      const all = Math.min(len, file.size - at - 8), full = all / rate, keep = Math.floor(seconds * rate / align) * align;
+      if (keep >= all) return { blob: file, full };
+      const head = h.slice(0, at + 8), hv = new DataView(head.buffer); hv.setUint32(4, at + keep, true); hv.setUint32(at + 4, keep, true);
+      return { blob: new Blob([head, file.slice(at + 8, at + 8 + keep)], { type: 'audio/wav' }), full };
+    }
+    at += 8 + len + (len & 1);
+  }
+  return null;
+}
+// the recording as sound, only its first `seconds` decoded (UP_CUT); full = the whole recording's length when known
+export async function decodeRecording(file, seconds = MAX_SECONDS + 2) {
+  const name = file.name || '', movie = file.type.startsWith('video/') || /\.(mov|mp4|m4v)$/i.test(name);
+  const mp4 = movie || /\.(m4a|m4b|aac|3gp)$/i.test(name) || /^audio\/(mp4|x-m4a|aac|3gpp)/.test(file.type);
+  if (mp4) {
+    let track = null;
+    try { track = await movieAudio(file); } catch (_) {}
+    if (track) {
+      let cut = null; try { cut = await cutMp4(track, seconds); } catch (_) {}
+      try { return { ab: await decodeAudio(cut ? cut.blob : track), full: cut ? cut.full : null }; } catch (_) {}
+    }
+    if (movie && await hasSoundTrack(file) === false) throw plainError('This video has no sound. Choose a video where the oud can be heard, or its sound file.');
+  }
+  if (/\.wav$/i.test(name) || /wav/.test(file.type)) {
+    let cut = null; try { cut = await cutWav(file, seconds); } catch (_) {}
+    if (cut) { try { return { ab: await decodeAudio(cut.blob), full: cut.full }; } catch (_) { throw plainError(NOT_SOUND); } }
+  }
+  if ((file.size || 0) > BIG_FILE) throw plainError(`This file is too big to read on a phone (${Math.round(file.size / 1e6)} MB). ${movie ? 'Trim the video to the part you want, or save its sound only' : 'Cut it to the part you want'}, then try again.`);
+  try { return { ab: await decodeAudio(file), full: null }; } catch (_) {
+    throw plainError(movie ? 'The sound in this video could not be read. Try saving the video again as MP4, or its sound as M4A.' : NOT_SOUND);
+  }
 }
 // band-limited resampling (windowed sinc), used when the browser cannot render at that rate
 function resampleJS(x, sIn, sOut) {
@@ -163,13 +277,51 @@ async function resample(x, sIn, sOut) {
   } catch (_) { return resampleJS(x, sIn, sOut); }
 }
 
+// ------------------------------------------------------------------ after the reading: The Ear (as the song is saved)
+// The steps after the reading, exactly as a song is saved: THE EAR PASS over THE SUGGESTER's list (js/upload-analyze.js
+// `suggestions`: each proposed change ADD, RENAME, REMOVE is made only where THE EAR, js/ear.js and
+// docs/memory/songs-and-audio/the-ear.md, rates the 2 s around it higher), the melody renames and re-strikes it did not
+// make, and THE EAR, TREMOLO (EAR_TREM): for each tremolo span, the way of playing it The Ear rates highest. Changes r in
+// place. The exam's "as saved" column runs this same function (tools/lab/exam/saved.mjs, UP_SAVED_EXAM), so the exam
+// judges what he gets. onStep(step, f): step 'ear' or 'trem'; mark(name): a step's end, for the log; errors: a list the
+// problems go to (The Ear never blocks a song: the notes then stay as written); alive(): false once he cancelled.
+export async function finishReading(r, y22, NOTES, { onStep = () => {}, mark = () => {}, errors = [], alive = () => true } = {}) {
+  if (r.suggestions && r.suggestions.length) {
+    const t0 = Date.now();
+    onStep('ear', 0);
+    try {
+      const [{ earPass }, { renderPlucks }] = await Promise.all([import('./ear.js'), import('./plucks.js')]);
+      const made = await earPass(r, y22, NOTES, (notes) => renderPlucks(notes, 1, { sr: 22050 }), (f) => { if (alive()) onStep('ear', f); });   // a cancelled reading never moves the new one's bar
+      r.earMade = made.length; r.earSeconds = (Date.now() - t0) / 1000;
+    } catch (e) { r.earMade = 0; errors.push('ear pass: ' + (e && e.message || e)); }
+    mark('ear pass');
+    if (!alive()) return false;
+  }
+  if ((r.melAfter && r.melAfter.length) || (r.restrikeAfter && r.restrikeAfter.length)) { try { const { applyMelAfter, applyRestrikeAfter, mergeDoubles } = await import('./ear.js'); applyMelAfter(r, NOTES); applyRestrikeAfter(r, NOTES); mergeDoubles(r, NOTES); } catch (e) { errors.push('melody renames / re-strikes: ' + (e && e.message || e)); } }   // MEL_AFTER, when The Ear Pass did not make them
+  if (r.earTrem && r.tremolo && r.tremolo.length) {
+    onStep('trem', 0);
+    try {
+      const [{ earTrem }, { renderPlucks }] = await Promise.all([import('./ear.js'), import('./plucks.js')]);
+      r.earTremChanged = await earTrem(r, y22, NOTES, (notes, spans) => renderPlucks(notes, 1, { sr: 22050, spans }), (f) => { if (alive()) onStep('trem', f); });
+    } catch (e) { r.tremolo.forEach((sp) => { delete sp.way; }); errors.push('ear tremolo: ' + (e && e.message || e)); }   // never block a song on the ear: as written
+    mark('ear tremolo');
+    if (!alive()) return false;
+  }
+  return true;
+}
+// UP_NOT_OUD (2026-12-11, the upload critic: noise and pure tones became songs with practice notes): refused, plainly
+export const NOT_OUD = 'This doesn\'t sound like solo oud, so no song was made. Try a clip with only the oud, close to the phone, without singing or other instruments.';
+// true-ish (the reading's oud check, js/upload-analyze.js oudCheck) when the recording does not sound like solo oud
+export function notOud(r) { return r && r.oud && r.oud.notOud ? r.oud : null; }
+
 // ------------------------------------------------------------------ the song
 const TONIC = { do: 'Do', doS: 'Do♯', re: 'Re', miB: 'Mi♭', mi: 'Mi', fa: 'Fa', faS: 'Fa♯', sol: 'Sol', laB: 'La♭', la: 'La', si: 'Si♭', siN: 'Si' };
 export function makeSong(r, { id, name, duration }) {
   const main = r.notes.filter((n) => n[3] !== 'g').length;
   return {
     id, title: name, titleEn: 'My song', artist: '', part: 'Whole recording', mine: true,
-    maqam: `${r.maqamFamily} on ${TONIC[r.tonic] || r.tonic}`, made: new Date().toISOString().slice(0, 10),
+    // MAQAM_UNSURE (js/upload-analyze.js): when the same notes fit two maqams about as well, both are named
+    maqam: `${r.maqamFamily} on ${TONIC[r.tonic] || r.tonic}` + (r.maqamOr ? ` or ${r.maqamOr.family} on ${TONIC[r.maqamOr.tonic] || r.maqamOr.tonic}` : ''), maqamSure: !r.maqamOr, made: new Date().toISOString().slice(0, 10),
     versions: [{
       id: 'upload', name: 'My oud notes',
       about: `Made on this phone: ${r.notes.length} picks, ${main} checked by Three Witnesses (asked in Slowly), the rest heard only.`,
@@ -198,14 +350,29 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
     const box = $('#upBody'); if (!box) return;
     onPreview(null);
     box.innerHTML = '';
+    box.classList.toggle('up-start', !job || job.state === 'error');   // UP_START_FILL: the start screen spreads over the phone
     if (!job || job.state === 'error') {
       // Keep the file picker and sample comparison within reach on the same screen.
       box.append(el('div', 'up-hero', '<span class="up-disc" aria-hidden="true"><svg class="dic up-ic" viewBox="0 0 32 32" aria-hidden="true"><path class="f" d="M8 3h11l6 6v17a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M8 3h11l6 6v17a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM19 3v6h6"/><path d="M10.5 18v3M13.5 15v9M16.5 17v5"/><circle class="g" cx="24" cy="24" r="6.5"/><path class="d" d="M24 27.2v-6.2M21.4 23.4 24 20.8l2.6 2.6"/></svg></span>'));
       box.append(el('h1', 'up-title', 'Make a song from a recording'));
-      box.append(el('p', 'up-lead', 'Choose an oud video or audio file. The app finds the notes in the first five minutes on this device.'));
+      box.append(el('p', 'up-lead', 'Choose an oud video or audio file. The app finds its notes on this phone; nothing is uploaded.'));
       if (job && job.state === 'error') box.append(el('p', 'up-error', job.error));
       const b = el('button', 'btn primary wide up-go', 'Choose a recording'); b.type = 'button';
       b.addEventListener('click', () => $('#upFile').click()); box.append(b);
+      // UP_START_FILL (2026-12-11, the design worker: 369 pt of empty screen under the button at 390x844, 760 on an iPad):
+      // what works and what happens, in three short steps (the upload critic F1 / F7: say what works before he chooses),
+      // and the last song he made, one tap away
+      box.append(el('ol', 'up-steps up-how', '<li><b>A clip of solo oud</b><span>Phone close, no singing, up to 5 min</span></li>'
+        + '<li><b>The app listens</b><span>Every note, then checked by ear</span></li>'
+        + '<li><b>Practise it</b><span>Saved in My songs, line by line</span></li>'));
+      const last = el('div', 'up-last'); last.hidden = true; box.append(last);
+      mySongs.all().then((recs) => {
+        const r = recs.filter((x) => x && x.song && x.song.versions).sort((a, c) => (c.at || 0) - (a.at || 0))[0];
+        if (!r || !last.isConnected) return;
+        const go = el('button', 'up-last-go', `<small>Your last song</small><b><bdi>${esc(r.song.title)}</bdi></b>`); go.type = 'button';
+        go.addEventListener('click', () => onSaved(r.song, 'song'));
+        last.append(go); last.hidden = false;
+      });
       const demo = el('details', 'upload-demo');
       const slot = el('div');
       demo.append(el('summary', '', 'Try a sound comparison'), el('p', 'muted small', 'Hear the opening of <bdi lang="ar">حب إيه</bdi> in both versions.'), slot);
@@ -231,7 +398,9 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
       return;
     }
     const s = job.song, v = s.versions[0], main = v.passes[0].notes.filter((n) => n[3] !== 'g').length;
-    const unsure = v.passes[0].notes.filter((n) => n[3] === 'g' && NOTES[n[1]] && NOTES[n[1]].midi >= 41).length;   // what "All notes" adds (F2)
+    // UP_COUNTS (2026-12-11, the upload critic: "17 to practise + 35 unsure" beside "All 60 notes"): the two tiles add up to
+    // every written note, the number the lesson's "All N notes" button shows; picks with no pitch are said apart
+    const total = v.passes[0].notes.length, unsure = total - main;
     const unlabelled = v.passes[0].unlabelledPicks?.length || 0;
     // UP_RESULT (2026-12-11, the owner: after reading it asks him to name it; the suggestion is kept when he types nothing,
     // and typing starts from an empty box): a plain "ready" line, the name box (visible label, the suggestion as a readable
@@ -253,15 +422,15 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
     inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); } });
     if (job.cut) box.append(el('p', 'muted small', `Only the first ${MAX_SECONDS / 60} minutes of the recording were read.`));
     /* UP_SURE (2026-12-11, a design review: how sure the app is, in one plain line): now the third tile */
-    { const all = main + unsure + unlabelled, share = all ? main / all : 1, word = share >= 0.85 ? 'Clear' : share >= 0.65 ? 'Mostly clear' : 'Hard to hear';
+    { const all = total + unlabelled, share = all ? main / all : 1, word = share >= 0.85 ? 'Clear' : share >= 0.65 ? 'Mostly clear' : 'Hard to hear';
       const facts = el('div', 'up-facts'), tile = (b, sm, cls = '') => facts.append(el('div', 'up-fact ' + cls, `<b>${b}</b><small>${sm}</small>`));
-      tile(esc(s.maqam), 'likely maqam'); tile(main, 'notes to practice');
-      tile(word, unsure + unlabelled ? `${unsure + unlabelled} unsure left out` : 'every note sure', 'up-sure');
+      tile(esc(s.maqam), s.maqamSure === false ? 'maqam, not sure which' : 'likely maqam'); tile(main, 'notes to practice');
+      tile(word, unsure ? `${unsure} unsure left out` : 'every note sure', 'up-sure');
       box.append(facts); }
     const preview = el('div', 'upload-playback'); box.append(preview);
     onPreview(preview, s);
     box.append(el('p', 'muted small', v.media
-      ? `Saved in My songs.${unsure ? ` Turn on “All ${v.passes[0].notes.length} notes” in lesson Options to practice the ${unsure} uncertain picks too.` : ''}`
+      ? `Saved in My songs.${unsure ? ` Turn on “All ${total} notes” in the lesson to practice the ${unsure} unsure ones too.` : ''}`
       : 'Notes saved in My songs.'));
     if (unlabelled) box.append(el('p', 'muted small', `${unlabelled} ${unlabelled === 1 ? 'pick has' : 'picks have'} an unclear pitch.`));
     const open = async (mode) => { const sg = job.song; await job.applyName?.(); job = null; onSaved(sg, mode); };
@@ -271,85 +440,100 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
     a.addEventListener('click', async () => { await job.applyName?.(); job = null; render(); }); box.append(a);
   }
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  // PROG_SMOOTH (2026-12-04, the owner: the bar "goes from 0 to 99%, and it gets stuck to 99% ... I want it to go smoothly
-  // from 0 to 100%, so that people can know how fast it's loading"): ONE bar over every step, each with its share by the
-  // time it usually takes (reading 3-45; then The Ear Pass and the tremolo choice share 45-96 by their usual times, only
-  // the ones that run; saving 96-98; 100 only when saved), moving inside a step by its own progress, never back, and a
-  // half-second clock that moves it 1 when it has stood 2.5 s (up to 98), the step named in plain words under it.
-  const PROG_SMOOTH = true, PROG_EVEN = true;
-  const STEP0 = { open: [0, 0.03, 'Opening the recording'], read: [0.03, 0.45, 'Listening to the pitch'], ear: [0.45, 0.68, 'Checking the notes by ear'],
-    trem: [0.68, 0.96, 'Shaping the tremolos'], save: [0.96, 0.98, 'Saving'] };
-  const STEP = {};   // this upload's shares (STEP0 copied at each start; a step may start lower, PROG_EVEN)
-  const OLD = { open: [0.01, 0.01], read: [0.02, 0.98], ear: [0.985, 0.989], trem: [0.989, 0.989], save: [0.99, 0.99] };
-  const plan = (ear, trem) => {   // the steps that will run share 45-96 by their usual times (the logs: ear pass 1, tremolos 1.3)
-    const w = (ear ? 1 : 0) + (trem ? 1.3 : 0); if (!w) return;
-    let a = 0.45; if (ear) { STEP.ear = [a, a + 0.51 / w, STEP.ear[2]]; a = STEP.ear[1]; } if (trem) STEP.trem = [a, 0.96, STEP.trem[2]];
+  // UP_ETA2 (2026-12-11, the upload critic: "Less than a minute left" stood for up to 5 minutes and a 92 s video sat at
+  // 92-98% for 4 min 46 s, because a clock pushed the bar and the time left came from that bar; the owner before:
+  // "so that people can know how fast it's loading"). Now the bar and the time left come from the WORK done, never a
+  // clock. Each step's time is estimated, and re-estimated from its own progress as it runs:
+  //  - reading: before it has measured itself, READ_K x the recording's seconds; then its time so far / its share done
+  //    (js/upload-analyze.js reports its share of the reading's TIME);
+  //  - The Ear Pass and the tremolos: unknown until the reading ends (POST_K x the reading's time); then from what the
+  //    reading found (suggestions and tremolo spans per second of recording, measured on the critic's five uploads);
+  //    while running, from their own progress.
+  // The bar is the time done / (time done + time left), never back; the time left is said in whole minutes, and "Less than
+  // a minute" only when every step left has measured itself. A clock only re-reads the estimate once a second.
+  const READ_K = 1.4, POST_K = 1.6, EAR_K = [0.35, 0.9], TREM_K = 5;
+  const STEP_WORDS = { open: 'Opening the recording', read: 'Listening to the notes', ear: 'Checking the notes by ear', trem: 'Shaping the tremolos', save: 'Saving' };
+  const startStep = (j, k) => { if (j.cur === k) return; const now = Date.now(); if (j.cur) j.took[j.cur] = (now - j.stepAt) / 1000; j.cur = k; j.stepAt = now; j.stepF = 0; };
+  const stepEst = (j, k, el = 0, f = 0) => {   // seconds the step k takes in all (el, f: its time so far and share done)
+    const sec = Math.max(4, j.seconds || 20);
+    const prior = k === 'read' ? READ_K * sec : k === 'post' ? POST_K * (j.took.read || READ_K * sec) : k === 'ear' ? (j.took.read || READ_K * sec) * (EAR_K[0] + EAR_K[1] * (j.nSugg || 0) / sec)
+      : k === 'trem' ? (j.took.read || READ_K * sec) * Math.min(1.5, TREM_K * (j.nTrem || 0) / sec) : 1;
+    if (!(f > 0.02) || el < 2) return Math.max(prior, el * 1.1);
+    const w = Math.min(1, f / 0.3);   // its own rate takes over as its share grows
+    return Math.max(el / f * w + prior * (1 - w), el + 0.5);
   };
-  const goP = (k, f, words) => {
-    if (job && job.stepK !== k) {
-      job.stepK = k; job.stepAt = Date.now();
-      // PROG_EVEN (2026-12-04): a step starts from where the bar is, not from its planned share (a step that ended early made
-      // the bar jump to the next share: 78 -> 96 at "Saving")
-      if (PROG_EVEN && STEP[k] && (job.f || 0) < STEP[k][0] && (job.f || 0) < STEP[k][1]) STEP[k] = [job.f || 0, STEP[k][1], STEP[k][2]];
-    }
-    const [a, b] = PROG_SMOOTH ? STEP[k] : OLD[k], x = Math.max(0, Math.min(1, f || 0));
-    setP(a + (b - a) * x, PROG_SMOOTH ? STEP[k][2] : words || STEP[k][2]);
+  const timing = (j) => {   // { f: the bar's share, left: seconds left, sure: every step left has measured itself }
+    const now = Date.now(), el = (now - j.startAt) / 1000, k = j.cur || 'open', elS = (now - j.stepAt) / 1000;
+    const est = stepEst(j, k, elS, j.stepF), cur = Math.max(0, est - elS);
+    const rest = (k === 'open' ? (1 + POST_K) * stepEst(j, 'read') : k === 'read' ? POST_K * est : k === 'ear' && j.nTrem ? stepEst(j, 'trem') : 0) + (k === 'save' ? 0 : 1);
+    // sure: the step running has measured itself and no step after it is still a guess
+    const left = cur + rest, sure = k === 'save' || (j.stepF > 0.1 && (k === 'trem' || (k === 'ear' && !j.nTrem)));
+    return { f: el / (el + left), left, sure };
   };
-  const etaText = (j) => { const el0 = j.startAt ? (Date.now() - j.startAt) / 1000 : 0, left = j.f > 0.1 && el0 > 5 ? el0 * (1 - j.f) / j.f : null;
-    return `${left != null ? (left < 60 ? 'Less than a minute left · ' : `About ${Math.round(left / 60)} min left · `) : ''}Keep the app open; you can use other screens meanwhile.`; };   // UP_ETA
-  const setP = (f, words) => { if (!job) return; if (PROG_SMOOTH) { f = Math.max(job.f || 0, f);
-    if (PROG_EVEN) { const now = Date.now(), dt = Math.max(0.05, (now - (job.setAt || now)) / 1000); job.setAt = now; f = Math.min(f, (job.f || 0) + 0.08 * dt); }   /* PROG_EVEN: at most 8 points a second, so never more than 5 between two looks */ if (Math.round(f * 100) !== Math.round((job.f || 0) * 100)) job.changed = Date.now(); } job.f = f; job.words = words; if (!view().hidden) { const p = $('#upBody .up-pct'), b = $('#upBody .up-bar i'), w = $('#upBody .up-step'); if (p) { p.textContent = `${Math.min(99, Math.round(f * 100))}%`; b.style.width = `${Math.round(f * 100)}%`; w.textContent = words; const e = $('#upBody .up-eta'); if (e) e.textContent = etaText(job); } else render(); } };
+  const etaText = (j) => {   // UP_ETA2
+    const keep = 'Keep the app open; you can use other screens meanwhile.';
+    if (!j.startAt || !j.cur || j.cur === 'open' || (Date.now() - j.startAt) < 3000) return 'Working out the time left. ' + keep;
+    const { left, sure } = timing(j);
+    const say = left < 40 && sure ? 'Less than a minute left' : left < 80 ? 'About 1 minute left' : `About ${Math.round(left / 60)} minutes left`;
+    return `${say}. ${keep}`;
+  };
+  const stepLine = (j) => {   // "Step 2 of 3 · Checking the notes by ear"
+    const all = ['read', ...(j.nSugg == null || j.nSugg ? ['ear'] : []), ...(j.nTrem == null || j.nTrem ? ['trem'] : [])], i = all.indexOf(j.cur);
+    return i >= 0 && all.length > 1 ? `Step ${i + 1} of ${all.length} · ${STEP_WORDS[j.cur]}` : STEP_WORDS[j.cur || 'open'];
+  };
+  const show = (j) => {   // the bar, its number, the step and the time left, from the work done
+    if (job !== j || j.state !== 'work') return;
+    j.f = Math.max(j.f || 0, Math.min(0.99, timing(j).f)); j.words = stepLine(j);
+    if (j.trace && (!j.trace.length || Date.now() - j.traceAt >= 2000) && j.trace.length < 600) { j.traceAt = Date.now(); j.trace.push([+((Date.now() - j.startAt) / 1000).toFixed(1), Math.round(j.f * 100), Math.round(timing(j).left)]); }
+    if (view().hidden) return;
+    const p = $('#upBody .up-pct'), b = $('#upBody .up-bar i'), w = $('#upBody .up-step'), e = $('#upBody .up-eta');
+    if (!p) { render(); return; }
+    p.textContent = `${Math.round(j.f * 100)}%`; b.style.width = `${Math.round(j.f * 100)}%`; w.textContent = j.words; if (e) e.textContent = etaText(j);
+  };
+  const goP = (j, k, f = 0) => { if (job !== j) return; startStep(j, k); j.stepF = Math.max(j.stepF || 0, Math.min(1, f || 0)); show(j); };
   // again: an upload already saved (READ_AGAIN, 2026-12-04, the lead: an old upload "gets the live fixes and a log"):
   // its saved recording is read by today's app; the song keeps its id, name and recording, its notes are replaced
   async function start(file, again = null) {
     if (job?.saving) return;
     cancelImport();
-    const own = (file.name || '').replace(/[<>]/g, '').replace(/\.[a-z0-9]+$/i, '').replace(/[_-]+/g, ' ').trim();
+    // UP_NAME_SPACES (2026-12-11, the upload critic: "Hob min tihib - player 1" became "Hob min tihib   player 1")
+    const own = (file.name || '').replace(/[<>]/g, '').replace(/\.[a-z0-9]+$/i, '').replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
     let name = again ? again.song.title : own;
     if (!again && fileLike(own)) { const recs = await mySongs.all(); name = uploadName(Math.max(recs.length, ...recs.map((r) => uploadNo(r?.song?.title))) + 1, Date.now()); }
-    const me = job = { state: 'work', f: 0, words: 'Opening the recording', name, startAt: Date.now() };
+    const me = job = { state: 'work', f: 0, words: STEP_WORDS.open, name, startAt: Date.now(), took: {}, trace: [] };
+    startStep(me, 'open');
     // UPLOAD LOG (2026-12-03, the owner: "all upload logs can get saved and then an export all button with everything you
     // need to make this better"): saved with the song; leaves the phone only through Export all uploads (exportUploads)
     const T0 = performance.now(), log = { build: build(), made: new Date().toISOString(), readAgain: again ? { from: (again.log && again.log.build) || 'before upload logs', first: again.at || null } : undefined, file: { name: file.name || '', type: file.type || '', size: file.size || 0 }, steps: {}, errors: [] };
     const step = (k) => { log.steps[k] = Math.round(performance.now() - T0) / 1000; };
     awake.on(); render();
+    me.tick = setInterval(() => { if (job !== me || me.state !== 'work') { clearInterval(me.tick); return; } show(me); }, 1000);
     try {
-      let ab;
-      try { ab = await decodeRecording(file); } catch (e) { throw new Error(e && e.plain ? e.message : 'The audio track could not be read. Try exporting the video as MP4 or its audio as M4A or WAV.'); }
+      let ab, full;
+      try { ({ ab, full } = await decodeRecording(file)); } catch (e) { throw new Error(e && e.plain ? e.message : NOT_SOUND); }
       if (job !== me) return;
       const ch = ab.numberOfChannels, n = Math.min(ab.length, Math.round(MAX_SECONDS * ab.sampleRate));
       let x = new Float32Array(n);
       for (let c = 0; c < ch; c++) { const d = ab.getChannelData(c); for (let i = 0; i < n; i++) x[i] += d[i] / ch; }
-      const duration = ab.length / ab.sampleRate;
-      me.seconds = duration; me.cut = duration > MAX_SECONDS + 1; /* only the first MAX_SECONDS are read: said on the result */ log.file.seconds = +duration.toFixed(3); log.file.rate = ab.sampleRate; log.file.channels = ch; step('decoded');
+      const duration = Math.max(full || 0, ab.length / ab.sampleRate);   // UP_CUT: the whole recording's length, though only its start was decoded
+      me.seconds = Math.min(duration, MAX_SECONDS); me.cut = duration > MAX_SECONDS + 1; /* only the first MAX_SECONDS are read: said on the result */ log.file.seconds = +duration.toFixed(3); log.file.decoded = +(ab.length / ab.sampleRate).toFixed(3); log.file.rate = ab.sampleRate; log.file.channels = ch; step('decoded');
       const rate = ab.sampleRate;
       ab = null;
       if (duration < 2) throw new Error('This recording is too short. Choose one of at least a few seconds.');
-      for (const k in STEP0) STEP[k] = STEP0[k].slice();
-      goP('open', 0.5);
-      if (PROG_SMOOTH) {   // the clock: never still more than 3 s, never past 98 before the song is saved
-        me.changed = Date.now();
-        me.tick = setInterval(() => {
-          if (job !== me || me.state !== 'work') { clearInterval(me.tick); return; }
-          // eased by the clock: each step moves toward its end by its usual time (about 1.3, 0.6 and 1 times the
-          // recording's length for the reading, The Ear Pass and the tremolos), and 1 more after 1.5 s standing
-          const k = me.stepK, E = { open: 2, read: 1.3, ear: 0.6, trem: 1, save: 1 }[k] * (k === 'open' || k === 'save' ? 1 : Math.max(4, me.seconds || 20));
-          if (k && STEP[k]) { const [a, b] = STEP[k]; setP(a + (b - a) * Math.min(0.95, (Date.now() - me.stepAt) / 1000 / E), me.words); }
-          if (Date.now() - (me.changed || 0) >= 1500 && me.f < 0.98) setP(Math.min(0.98, me.f + 0.01), me.words);
-        }, 400);
-      }
+      goP(me, 'open', 0.5);
       const y44 = await resample(x, rate, 44100), y22 = await resample(x, rate, 22050), y32 = await resample(x, rate, 32000), y16 = await resample(x, rate, 16000);
       x = null;
       if (job !== me) return;
       const yEar = y22.slice();   // the recording for the page's ear (y22 goes to the worker)
       step('resampled');
+      goP(me, 'read', 0);
       const r = await new Promise((res, rej) => {
         const w = new Worker(new URL('./upload-worker.js', import.meta.url), { type: 'module' });
         const stop = () => { w.terminate(); me.cancelWorker = null; };
         me.cancelWorker = () => { stop(); rej(new Error('Import cancelled.')); };
         w.onmessage = ({ data: m }) => {
           if (job !== me) return;
-          if (m.type === 'progress') { goP('read', m.f, m.words); return; }
+          if (m.type === 'progress') { goP(me, 'read', m.f); return; }
           stop();
           if (m.type === 'done') res(m.result);
           else rej(new Error(m.message));
@@ -358,39 +542,20 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
         w.postMessage({ y22, y32, y44, y16 }, [y22.buffer, y32.buffer, y44.buffer, y16.buffer]);
       });
       if (job !== me) return;
-      plan(!!(r.suggestions && r.suggestions.length), !!(r.earTrem && r.tremolo && r.tremolo.length));
+      me.nSugg = (r.suggestions || []).length; me.nTrem = r.earTrem && r.tremolo ? r.tremolo.length : 0;
       step('read'); log.notesRead = r.notes.map((n) => n.slice()); log.levelsRead = r.levels ? r.levels.slice() : null;
-      // THE EAR PASS over THE SUGGESTER's list (js/upload-analyze.js `suggestions`): each proposed change (ADD, RENAME,
-      // REMOVE) is made only where THE EAR (js/ear.js; docs/memory/songs-and-audio/the-ear.md) rates the 2 s around it higher
-      if (r.suggestions && r.suggestions.length) {
-        const t0 = Date.now();
-        goP('ear', 0);
-        try {
-          const [{ earPass }, { renderPlucks }] = await Promise.all([import('./ear.js'), import('./plucks.js')]);
-          const made = await earPass(r, yEar, NOTES, (notes) => renderPlucks(notes, 1, { sr: 22050 }), (f) => { if (job === me) goP('ear', f); });   // a cancelled reading never moves the new one's bar
-          r.earMade = made.length; r.earSeconds = (Date.now() - t0) / 1000;
-        } catch (e) { r.earMade = 0; log.errors.push('ear pass: ' + (e && e.message || e)); }   // never block a song on the ear: the notes stay as written
-        step('ear pass');
-        if (job !== me) return;
-      }
-      if ((r.melAfter && r.melAfter.length) || (r.restrikeAfter && r.restrikeAfter.length)) { try { const { applyMelAfter, applyRestrikeAfter, mergeDoubles } = await import('./ear.js'); applyMelAfter(r, NOTES); applyRestrikeAfter(r, NOTES); mergeDoubles(r, NOTES); } catch (e) { log.errors.push('melody renames / re-strikes: ' + (e && e.message || e)); } }   // MEL_AFTER, when The Ear Pass did not make them
-      // THE EAR, TREMOLO (EAR_TREM): for each tremolo span, the way of playing it The Ear rates highest (saved on the span)
-      if (r.earTrem && r.tremolo && r.tremolo.length) {
-        goP('trem', 0);
-        try {
-          const [{ earTrem }, { renderPlucks }] = await Promise.all([import('./ear.js'), import('./plucks.js')]);
-          r.earTremChanged = await earTrem(r, yEar, NOTES, (notes, spans) => renderPlucks(notes, 1, { sr: 22050, spans }), (f) => { if (job === me) goP('trem', f); });
-        } catch (e) { r.tremolo.forEach((sp) => { delete sp.way; }); log.errors.push('ear tremolo: ' + (e && e.message || e)); }   // never block a song on the ear: as written
-        step('ear tremolo');
-        if (job !== me) return;
-      }
+      // UP_NOT_OUD (see notOud): a recording that is not solo oud is refused before The Ear spends minutes on it
+      const odd = notOud(r, NOTES);
+      if (odd) { log.notOud = odd; throw new Error(NOT_OUD); }
+      await finishReading(r, yEar, NOTES, { onStep: (k, f) => goP(me, k, f), mark: step, errors: log.errors, alive: () => job === me });
+      if (job !== me) return;
       if (!r.notes.some(n => n[3] !== 'g')) {
         throw new Error('No clear notes could be confirmed for practice. Try a short passage with clearly picked oud notes.');
       }
       const id = again ? again.id : 'my-' + Date.now().toString(36), song = makeSong(r, { id, name, duration });
       if (again?.song?.named) song.named = true;   // (review) Read again keeps a name he chose
       me.saving = true;
-      goP('save', 0);
+      goP(me, 'save', 0);
       if (!view().hidden) render();
       const recording = `${id}:upload`;
       const kept = again ? !!(await mediaStore.get(recording)) : await mediaStore.put(recording, file, file.name || name);   // read again: the saved recording stays as it is
@@ -400,6 +565,7 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
         const [E, P] = await Promise.all([import('./ear.js'), import('./plucks.js')]);
         log.switches = { analyzer: r.switches || null, ear: E.SWITCHES || null, player: P.SWITCHES || null };
       } catch (e) { log.errors.push('switches: ' + (e && e.message || e)); }
+      log.progress = me.trace;   // UP_ETA2: [seconds, bar %, seconds left said] every 2 s, to check the time left on his phone
       log.reading = r;   // everything the analyzer read and decided: notes, levels, votes, witnesses, tremolo spans and ways, suggestions with The Ear's scores
       try {
         await mySongs.save({ id, song, at: again ? again.at || Date.now() : Date.now(), log });

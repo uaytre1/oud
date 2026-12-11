@@ -420,6 +420,9 @@ Don't reopen a line without new evidence; if you do, add a new dated line below 
 - Rejected: Keep / Remove per unsure moment (from the fourth design review). It asks the owner to settle single notes by
   ear; on 2026-12-04 he said he can no longer hear these reliably at this accuracy. The unsure notes stay left out by
   default and "All notes" in lesson Options still adds them. Reopen only if a learner who can judge by ear asks for it.
+- 2026-12-11 [claude, upload worker]: **REVERSED, Keep / Remove shipped in build .68** (MOMENT_DECIDE, `js/my-songs.js`
+  decideMoment; the panel stays after a tap since .75). The rejection above is no longer the rule: do not remove the
+  buttons on its strength. Unsure notes still stay left out by default.
 - 2026-12-11 [claude]: **Half-flat right window -27/+50 cents** (was -30/+50 since 2026-11-26; the 2026-11-22 entry's -25/+45
   was widened then). -30 let Mi♭ itself count as half-flat مي. Rejected: back to -25 (undoes the owner's "too strict").
 - 2026-12-11 [claude]: **A slow pluck with a hidden click counts when its level jumps 15 dB and its click rises 3 dB**
