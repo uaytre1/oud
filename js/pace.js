@@ -25,6 +25,13 @@ export const PATTERNS = {
   // ABU_RAMI_LADDER (2026-12-11, his risha ladder: open رش, صد, صد ورد, ثلاثية, then 4): three per beat, ↓↑↓
   s3: { name: 'Three per beat (ثلاثية)', perBeat: 3, slots: 3, strokes: [{ s: 0, d: '↓' }, { s: 1, d: '↑' }, { s: 2, d: '↓' }] },
   s4: { name: '4 per beat', perBeat: 4, slots: 4, strokes: [{ s: 0, d: '↓' }, { s: 1, d: '↑' }, { s: 2, d: '↓' }, { s: 3, d: '↑' }] },
+  // RISHA_LADDER (2026-12-12, tremolo critic round 2, F7 / fix 6: the path stopped at 4 strokes a beat while the how-to asks
+  // for 8): the رش ladder past 4 per beat, each a speed the live counter can follow (it hears up to about 14 strokes a second):
+  // 4 per beat at 90 (6 a second) -> 6 per beat at 70 (7) -> 8 per beat at 70 (9.3) -> a held رش (8 per beat, every beat of the
+  // run, no rest) -> رش on a long note of his song. LADDER below says where each step starts and what comes next.
+  s6: { name: '6 per beat', perBeat: 6, slots: 6, strokes: [0, 1, 2, 3, 4, 5].map((s) => ({ s, d: s % 2 ? '↑' : '↓' })) },
+  s8: { name: '8 per beat (رش)', perBeat: 8, slots: 8, strokes: [0, 1, 2, 3, 4, 5, 6, 7].map((s) => ({ s, d: s % 2 ? '↑' : '↓' })) },
+  hold: { name: 'Held رش', perBeat: 8, slots: 8, hold: true, strokes: [0, 1, 2, 3, 4, 5, 6, 7].map((s) => ({ s, d: s % 2 ? '↑' : '↓' })) },
   arabi: { name: 'إيقاع عربي', count: 4, perBeat: 2, slots: 4,
     strokes: [{ s: 0, d: '↓' }, { s: 1, d: '↑' }, { s: 2, d: '↓' }, { s: 3, d: '↓', bass: true }] },
   maqsum: { name: 'مقسوم', count: 5, perBeat: 2, slots: 8,
@@ -50,6 +57,9 @@ const HIGH = NOTES.re;                            // the non-bass strokes: strin
 const BASS_MAX = 47.5;                           // a stroke below this (strings 4–6) counts as a bass stroke
 const TOTAL_BEATS = 32, WATCH_STEP = 0.6;     // Watch: 0.6 s per box, slow enough to follow
 const LADDER_RUNS = 6;                           // the speed ladder stops after this many runs in a row
+// RISHA_LADDER: the رش steps in order, with the speed each starts at (BPM) and where it is passed (a good run at `pass` BPM)
+export const LADDER = [{ pat: 's4', bpm: 60, pass: 90 }, { pat: 's6', bpm: 70, pass: 70 }, { pat: 's8', bpm: 70, pass: 70 }, { pat: 'hold', bpm: 70, pass: 70 }];
+export const ladderNext = (pat, bpm) => { const k = LADDER.findIndex((x) => x.pat === pat); return k >= 0 && k < LADDER.length - 1 && bpm >= LADDER[k].pass ? LADDER[k + 1] : null; };
 const ABOUT = {                                  // one line under the exercise name
   walk1: '4 down strokes on each string, thickest to thinnest and back.',
   walk2: 'Down-up on each string, thickest to thinnest and back.',
@@ -57,6 +67,9 @@ const ABOUT = {                                  // one line under the exercise 
   s2: 'Down-up (صد رد) on string 3.',
   s3: 'Down-up-down in each beat (ثلاثية), the step before tremolo.',
   s4: 'Down-up-down-up per beat: the start of tremolo.',
+  s6: 'Six strokes per beat, ↓↑ without a break: start at 70 BPM.',
+  s8: 'Eight per beat at 70 BPM: about 9 strokes a second, the رش.',
+  hold: 'رش with no break: 8 per beat for the whole run, wrist loose.',
   qj: 'One bass stroke, then ↓↑↓ on string 3 (قرار وجواب).',
   arabi: 'Gulf rhythm: ↓ ↑ ↓ then قرار.', maqsum: 'Egyptian rhythm: قرار ↓ · ↓ قرار · ↓ ·', rumba: 'Gulf rhythm: 8 strokes, 3-3-2.',
   baladi: 'دم دم · تك دم · تك ·  (دم = قرار, تك = string 3)', saidi: 'دم تك · دم دم · تك ·', malfuf: 'In two: دم · · تك · · تك ·', khaliji: 'In two: دم · · دم · · تك ·',
@@ -161,6 +174,13 @@ export function createPace({ $, el, listener, store, toast, onDone, saveTake, ta
   function setMode(m) { if (st.active) stop(true); st.mode = m; store.set('pace.mode', m); ui.result.hidden = true; ui.msg.textContent = ''; render(); }
   $('#paceMinus').addEventListener('click', () => !st.active && setBpm(st.bpm - 5));
   $('#pacePlus').addEventListener('click', () => !st.active && setBpm(st.bpm + 5));
+  // RISHA_LADDER: the menu offers the new رش steps after "↓↑↓↑ 4" (made here, so the page's markup is unchanged)
+  { const s4b = document.querySelector('#pacePats button[data-pat="s4"]');
+    if (s4b && !document.querySelector('#pacePats button[data-pat="s6"]')) {
+      const row = el('div', 'seg trem-ladder'), lab = el('div', 'label', 'Tremolo <span class="ar">(رش)</span>');
+      [['s6', '↓↑ 6'], ['s8', '↓↑ 8'], ['hold', 'Held <span class="ar">رش</span>']].forEach(([pat, html]) => { const b = el('button', '', html); b.type = 'button'; b.dataset.pat = pat; row.append(b); });
+      s4b.parentElement.after(lab, row);
+    } }
   document.querySelectorAll('#pacePats button').forEach((b) => b.addEventListener('click', () => {
     if (st.active) return; if (st.waiting) stop(true);
     st.pat = b.dataset.pat; store.set('pace.pat', st.pat); ui.result.hidden = true; $('#pacePats').hidden = true; render();
@@ -372,6 +392,9 @@ export function createPace({ $, el, listener, store, toast, onDone, saveTake, ta
     const score = Math.round(100 * onBeat / targets.length);
     const stringsPct = (P().walk || P().strokes.some((k) => k.bass)) && bassT.length + highT.length ? Math.round(100 * (bassOk + highOk) / (bassT.length + highT.length)) : null;
     const notesPct = noteT.length ? Math.round(100 * noteOk / noteT.length) : null;
+    // RISHA_LADDER, the held رش: the longest run of strokes with none missing, in beats (a held رش is judged on not breaking)
+    let run = 0, longest = 0; got.forEach((n) => { run = n ? run + 1 : 0; longest = Math.max(longest, run); });
+    const heldBeats = P().hold ? Math.floor(longest / P().perBeat) : null;
     const tip = missed > targets.length * 0.2 ? `${missed} strokes missing. Go back to Slowly until the order is easy, then try again.`
       : stringsPct != null && stringsPct < 80 ? (P().walk ? 'Some strokes were on the wrong string. The gold box says which string; try Slowly first.'
         : `The قرار strokes go on the low ${BASS().ar} (string ${BASS().string}), the others on string 3. Practice Slowly first.`)
@@ -385,7 +408,8 @@ export function createPace({ $, el, listener, store, toast, onDone, saveTake, ta
     ui.result.hidden = false;
     ui.result.innerHTML = `<div class="r-big">${score}%</div><div class="r-sub">strokes on time · <bdi>${P().name}</bdi> · ${st.bpm} BPM</div>` +
       `<div class="r-sub">average ${res.meanMs > 0 ? '+' : ''}${res.meanMs} ms · spread ±${res.sdMs} ms · ${missed} missed` +
-      `${stringsPct != null ? ` · strings right ${stringsPct}%` : ''}${notesPct != null ? ` · notes right ${notesPct}%` : ''}</div><p class="r-tip">${tip}</p><div class="r-links"></div>`;
+      `${stringsPct != null ? ` · strings right ${stringsPct}%` : ''}${notesPct != null ? ` · notes right ${notesPct}%` : ''}</div>` +
+      `${heldBeats != null ? `<div class="r-sub trem-held">Held without a break: ${heldBeats} beat${heldBeats === 1 ? '' : 's'}${heldBeats >= 4 ? ' ✓' : ' (aim for 4)'}</div>` : ''}<p class="r-tip">${tip}</p><div class="r-links"></div>`;
     const p0 = st.play0;
     keepTake({ mode: 'time', bpm: st.bpm, click: st.clickOn,
       score: { onTime: score, missed, strings: stringsPct, notes: notesPct, meanMs: res.meanMs, sdMs: res.sdMs, latencyMs: res.latencyMs }, tips: [tip],
@@ -397,12 +421,19 @@ export function createPace({ $, el, listener, store, toast, onDone, saveTake, ta
     ui.msg.textContent = '';
     ui.result.scrollIntoView({ behavior: 'smooth', block: 'center' });
     const hist = store.get('pace.hist', []); hist.unshift(res); store.set('pace.hist', hist.slice(0, 50));
-    const good = score >= 85 && (stringsPct == null || stringsPct >= 80);
-    if (good && st.bpm < 160) setBpm(st.bpm + 5); else if (score < 60 && st.bpm > 40) setBpm(st.bpm - 5);
+    const good = score >= 85 && (stringsPct == null || stringsPct >= 80) && (heldBeats == null || heldBeats >= 4);
+    // RISHA_LADDER: a good run at the step's pass speed offers the next رش step (one tap: its pattern at its start speed)
+    const nx = good ? ladderNext(st.pat, st.bpm) : null;
+    if (nx) {
+      const b = el('button', 'btn trem-next', `Next: <bdi>${PATTERNS[nx.pat].name}</bdi> at ${nx.bpm} BPM ›`); b.type = 'button';
+      b.addEventListener('click', () => { stop(true); st.pat = nx.pat; store.set('pace.pat', nx.pat); st.runs = 0; ui.result.hidden = true; setBpm(nx.bpm); });
+      ui.result.querySelector('.r-links').before(b);
+    }
+    if (good && st.bpm < 160 && !nx) setBpm(st.bpm + 5); else if (score < 60 && st.bpm > 40) setBpm(st.bpm - 5);
     if (onDone) onDone(res);
     // the speed ladder: start the next run by itself (setting "Repeat until right"); any Stop ends it
     st.runs = (st.runs || 0) + 1;
-    if (store.get('repeat', true) && st.runs < LADDER_RUNS) nextRun(good ? 'Faster' : score >= 60 ? 'Again' : 'A little slower');
+    if (store.get('repeat', true) && st.runs < LADDER_RUNS && !nx) nextRun(good ? 'Faster' : score >= 60 ? 'Again' : 'A little slower');
     return res;
   }
   function nextRun(word) {

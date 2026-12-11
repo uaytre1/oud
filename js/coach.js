@@ -439,8 +439,12 @@ export function createCoach(d) {
 
   // ------------------------------------------------------------------ TREMOLO METER
   // Counts the picks the detector hears (raw onsets, up to about 14 a second) on the chosen string: picks per second
-  // over the last 2 seconds and how even they are (100% = every gap the same). Goals rise from 4 to 10 a second.
-  const GOALS = [4, 6, 8, 10];
+  // over the last 2 seconds and how even they are (100% = every gap the same). Goals rise from 4 to 12 a second.
+  // RISHA_LADDER (tremolo builder, 2026-12-12; tremolo critic round 2, F1 / F7: the goals stopped at 10 while real رش in his
+  // songs runs at 12-20 a second): a 12 a second goal (the live counter hears up to about 14 strokes a second; faster goals
+  // wait for a faster counter in the worklet, the owner's call), and HELD: how long he has kept the goal, even, without a break
+  // (the ladder's last step: hold رش 4 beats, about 3 seconds at 70 BPM).
+  const GOALS = [4, 6, 8, 10, 12], HOLD_GOAL = 3;
   const tremolo = {
     on: false, times: [], best: 0, gen: 0, raf: 0,
     render() {
@@ -457,7 +461,7 @@ export function createCoach(d) {
       catch (_) { toast('Microphone blocked. On iPhone: "aA" → Website Settings → Microphone → Allow.', 4000); return; }
       listener.onNote = null; listener.onFrame = null; listener.onWeak = null;
       listener.onOnset = (m) => { if (m.db > -62) { this.times.push(m.t); this.flash(); } };
-      this.on = true; this.times = []; this.best = 0;
+      this.on = true; this.times = []; this.best = 0; this.heldFrom = null; this.held = 0;
       const loop = () => { if (!this.on) return; this.draw(); this.raf = requestAnimationFrame(loop); };
       this.raf = requestAnimationFrame(loop);
       this.render();
@@ -480,13 +484,16 @@ export function createCoach(d) {
     draw() {
       const s = this.on ? this.stats() : null, goal = store.get('trem.goal', 4);
       if (s && s.rate > this.best && s.even >= 50) this.best = s.rate;
+      // RISHA_LADDER: held = seconds at the goal (within 10%) and even (70% or more) without a break
+      const at = s && s.rate >= 0.9 * goal && s.even >= 70, now = audioCtx().currentTime;
+      if (at) { this.heldFrom ??= now; this.held = Math.max(this.held || 0, now - this.heldFrom); } else this.heldFrom = null;
       $('#trRate').textContent = s ? s.rate.toFixed(1) : '—';
       $('#trEven').style.width = `${s ? s.even : 0}%`;
       $('#trEvenTxt').textContent = s ? `${s.even}% even` : this.on ? 'Play tremolo on one string…' : 'Tap Start, then tremolo on one string.';
-      $('#trBest').textContent = this.best ? `Best: ${this.best.toFixed(1)} a second` : '';
+      $('#trBest').textContent = this.best ? `Best: ${this.best.toFixed(1)} a second${this.held >= 0.5 ? ` · held ${this.held.toFixed(1)} s` : ''}` : '';
       const tip = $('#trTip');
       if (!s) tip.textContent = '';
-      else if (s.rate >= goal && s.even >= 75) { tip.textContent = `Goal reached: ${goal} a second, even ✓`; tip.className = 'ec-msg win'; }
+      else if (s.rate >= goal && s.even >= 75) { tip.textContent = this.held >= HOLD_GOAL ? `Held ${goal} a second for ${HOLD_GOAL} s ✓` : `Goal reached: ${goal} a second, even ✓ Now hold it ${HOLD_GOAL} s`; tip.className = 'ec-msg win'; }
       else if (s.even < 60) { tip.textContent = 'Make down and up the same size: loose wrist, small strokes.'; tip.className = 'ec-msg close'; }
       else if (s.rate < goal) { tip.textContent = `Even ✓ Now a little faster, toward ${goal} a second.`; tip.className = 'ec-msg close'; }
       else { tip.textContent = 'Fast ✓ Now make it more even.'; tip.className = 'ec-msg close'; }
