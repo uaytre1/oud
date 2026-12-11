@@ -55,3 +55,23 @@ export function planLesson({ song, version, pass, lines, get, warmup, hard, hasP
   if (left) add(goal, 'time', 'join-' + left, 'Join the two lines', 'Keep playing through the change from one line to the next.', 2);
   return items;
 }
+
+// PASS_HOLDS (2026-12-12, the teaching critique F4 / fix 6: one Slowly run with any number of mistakes ticked a path step,
+// and In time passed at 40% speed): rungs that hold weight, one rule shown on the card and used for the ticks.
+// Slowly: two runs in a row with at most one mistake (a wrong or skipped note, or a note 60 cents or more off).
+// In time: a clean take (notes 80%, on time 70%) at 80% speed or more. Stars by speed: 60% ★, 80% ★★, full ★★★.
+export const PASS = { slowRuns: 2, slowMistakes: 1, timeSpeed: 0.8, notes: 80, timing: 70 };
+export const slowRunOk = ({ mistakes = 0, skipped = 0 } = {}) => !skipped && mistakes <= PASS.slowMistakes;
+export const nextSlowRun = (prev, ok) => (ok ? (prev || 0) + 1 : 0);
+export const slowPassed = (runs) => (runs || 0) >= PASS.slowRuns;
+export const timeClean = ({ notes, timing }) => notes >= PASS.notes && (timing == null ? 100 : timing) >= PASS.timing;
+export const timePassed = ({ notes, timing, speed }) => timeClean({ notes, timing }) && speed >= PASS.timeSpeed - 1e-9;
+export const timeStars = (speed) => (speed >= 1 - 1e-9 ? 3 : speed >= 0.8 - 1e-9 ? 2 : speed >= 0.6 - 1e-9 ? 1 : 0);
+export const PASS_TEXT = { slow: 'Pass: 2 runs in a row, at most 1 mistake', time: 'Pass: 80% speed · 80% notes · 70% on time' };
+// SAME_FAULT: how many takes in a row (ending with this one) had the same first fault; the loop stops at SAME_FAULT_N
+export const SAME_FAULT_N = 3;
+export function faultRun(history, key) {
+  if (!key) return 0;
+  let k = 0; for (let i = history.length - 1; i >= 0 && history[i] === key; i--) k++;
+  return k;
+}

@@ -35,6 +35,18 @@ export function pitchMatch(midi, r) {
   if (octaveRelated(d, tol)) return 'octave';
   return null;
 }
+// HONEST_GRADE (2026-12-12, the teaching critique F1: in his 41 In time takes of 2026-12-11, 37% of the notes counted
+// "right" were 70 cents or more off, while the same card's tip said "too low: almost a half step"). pitchMatch / pitchCost
+// still decide which note a pick IS (nearest-scale acceptance, 2026-11-21: the lesson moves on); the SCORE grades each
+// accepted note by its cents: right within 25 (green), close under 60 (amber, half credit), 60 or more: not right.
+// A note with no cents (an octave reading, a pitch that wobbled while it was measured) keeps the benefit of the doubt.
+export const HONEST_GRADE = true;
+export const GRADE = { right: 25, close: 60 };
+export function gradeOf(cents) {
+  if (cents == null) return 'right';
+  const a = Math.abs(cents);
+  return a <= GRADE.right ? 'right' : a < GRADE.close ? 'close' : 'far';
+}
 function pitchCost(p, r) {
   const d = p.midi - r.midi, ad = Math.abs(d);
   const tol = pitchTol(r);
@@ -101,6 +113,8 @@ function fitTempo(pts) {
 // but its note was heard at some time inside the tremolo's stretch (its first stroke to its last, 0.15 s either side).
 // A learner's tremolo rarely hits each written stroke; the note sounding there is what he is asked for.
 export const TREM_ALONG = true;
+export const TREM_HEARD = true;     // see analyzeTake
+export const TIPS_MAX = 3;          // see makeTips
 export const TEMPO_FOLLOW = true;   // see analyzeTake
 export function analyzeTake(played, ref, opts = {}) {
   setScale(opts.scaleNotes || ref);
@@ -146,15 +160,30 @@ export function analyzeTake(played, ref, opts = {}) {
   if (TREM_ALONG) {
     const spans = new Map();
     for (const it of items) { const s = it.ref.tremSpan; if (s) { if (!spans.has(s)) spans.set(s, []); spans.get(s).push(it); } }
+    // TREM_HEARD (2026-12-12, the tremolo critique F3: one pick held through the span counted the whole tremolo, and as on
+    // time): a stroke with no pick of its own counts only when a heard onset of its pitch, not already used by another
+    // stroke, falls within 1.5 stroke gaps of it. One pick held = the first stroke only; a real tremolo keeps its strokes.
+    const used = new Set(items.filter((it) => it.played).map((it) => it.played));
     for (const list of spans.values()) {
       if (list.length < 2) continue;
       const a = list[0].ref.t - 0.15, b = list[list.length - 1].ref.t + 0.15;
+      const gaps = list.slice(1).map((it, k) => it.ref.t - list[k].ref.t).filter((g) => g > 0).sort((x, y) => x - y);
+      const gap = gaps.length ? gaps[gaps.length >> 1] : 0.1;
       for (const it of list.slice(1)) {
         if (it.status !== 'missed') continue;
-        if (played.some((pn) => pitchCost(pn, it.ref) === 0 && map(pn) >= a && map(pn) <= b)) { it.status = 'ok'; it.held = true; }
+        if (TREM_HEARD) {
+          let best = null;
+          for (const pn of played) {
+            if (used.has(pn) || pitchCost(pn, it.ref) !== 0) continue;
+            const d = Math.abs(map(pn) - it.ref.t); if (d <= 1.5 * gap && (!best || d < best.d)) best = { pn, d };
+          }
+          if (best) { used.add(best.pn); it.status = 'ok'; it.held = true; }
+        } else if (played.some((pn) => pitchCost(pn, it.ref) === 0 && map(pn) >= a && map(pn) <= b)) { it.status = 'ok'; it.held = true; }
       }
     }
   }
+  // HONEST_GRADE: every note found gets its grade (right / close / far); a tremolo stroke heard (held) is right
+  for (const it of items) if (it.status === 'ok') it.grade = it.held || it.octaveUnsure ? 'right' : gradeOf(it.cents);
 
   // Play along: the phone hears every pick a little late (mic delay). A steady offset up to 0.15 s is
   // taken as that delay and removed; anything beyond it is the player's own timing.
@@ -197,6 +226,8 @@ export function analyzeTake(played, ref, opts = {}) {
 
   const counted = items.filter((it) => !it.ref.grace && !it.ref.rep);   // repeats have their own tip
   const ok = counted.filter((it) => it.status === 'ok').length;
+  const nRight = counted.filter((it) => it.grade === 'right').length, nClose = counted.filter((it) => it.grade === 'close').length;
+  const nFar = counted.filter((it) => it.grade === 'far').length;
   const judged = counted.filter((it) => it.status === 'ok' && it.cents != null);
   const inTune = judged.filter((it) => Math.abs(it.cents) <= 35).length;
   const onTime = counted.filter((it) => (it.played && it.status === 'ok' && Math.abs(it.dt) <= 0.12) || it.held).length;   // a tremolo stroke held through (TREM_ALONG) is on time
@@ -205,7 +236,8 @@ export function analyzeTake(played, ref, opts = {}) {
 
   const judgeTiming = opts.judgeTiming !== false;
   const score = {
-    notes: Math.round(100 * ok / counted.length),
+    notes: HONEST_GRADE ? Math.round(100 * (nRight + 0.5 * nClose) / counted.length) : Math.round(100 * ok / counted.length),
+    right: nRight, close: nClose, far: nFar, found: ok,
     tuning: judged.length ? Math.round(100 * inTune / judged.length) : 0,
     timing: !judgeTiming ? null : opts.mode === 'along' ? (ok ? Math.round(100 * onTime / ok) : 0)
       : (matched.length ? Math.round(100 * rhythmOk / matched.length) : 0),
@@ -220,14 +252,14 @@ function where(n) {
 
 function makeTips(items, extras, opts) {
   const tips = [];
-  const add = (weight, text, refIdx, tuneString) => tips.push({ weight, text, refIdx, tuneString });
+  const add = (weight, text, refIdx, tuneString, kind = 'phrase', key = null) => tips.push({ weight, text, refIdx, tuneString, kind, key });
   // play along: a steady early/late is one tip, not one per note
   let steady = false;
   if (opts.mode === 'along' && opts.judgeTiming !== false) {
     const ok = items.filter((it) => it.status === 'ok' && it.dt != null && !it.ref.grace);
     const late = ok.filter((it) => it.dt > 0.12).length, early = ok.filter((it) => it.dt < -0.12).length;
-    if (ok.length >= 4 && late >= 0.6 * ok.length) { steady = true; add(2.9, 'Steady, but behind the beat. Pick each note right as it reaches the line.', null); }
-    else if (ok.length >= 4 && early >= 0.6 * ok.length) { steady = true; add(2.9, 'Steady, but ahead of the beat. Wait for each note to reach the line.', null); }
+    if (ok.length >= 4 && late >= 0.6 * ok.length) { steady = true; add(2.9, 'Steady, but behind the beat. Pick each note right as it reaches the line.', null, null, 'timing', 'late'); }
+    else if (ok.length >= 4 && early >= 0.6 * ok.length) { steady = true; add(2.9, 'Steady, but ahead of the beat. Wait for each note to reach the line.', null, null, 'timing', 'early'); }
   }
 
   // repeated picks: one tip per group (e.g. فا ×4), not one per pick
@@ -236,44 +268,44 @@ function makeTips(items, extras, opts) {
     let j = k + 1; while (j < items.length && items[j].ref.rep && items[j].ref.key === r.key) j++;
     const count = j - k; if (count < 2) continue;
     const got = items.slice(k, j).filter((it) => it.status !== 'missed').length;
-    if (got < count) add(2.6, `Pick ${r.ar} ${count} times here (${where(r).toLowerCase()}). You played it ${got} time${got === 1 ? '' : 's'}.`, r.i);
+    if (got < count) add(2.6, `Pick ${r.ar} ${count} times here (${where(r).toLowerCase()}). You played it ${got} time${got === 1 ? '' : 's'}.`, r.i, null, 'phrase', `rep:${r.key}`);
   }
   for (const it of items) {
     const r = it.ref;
     if (r.grace) continue;
     if (it.status === 'missed' && (r.rep || r.quick)) continue;
-    if (it.status === 'missed') add(3, `Missed ${r.ar} (${where(r)}).`, r.i);
+    if (it.status === 'missed') add(3, `Missed ${r.ar} (${where(r)}).`, r.i, null, 'phrase', `miss:${r.key}`);
     else if (it.status === 'wrong') {
       const got = nameOf(it.played.midi);
       const s = it.semis;
       if (isQuarter(r) && Math.abs(s) < 1) {
-        add(3.3, `${r.ar} here is half-flat, between the flat and the natural note. Yours was ${s > 0 ? 'too high (closer to the natural one)' : 'too low (closer to the flat one)'}: move finger ${r.finger} a hair ${s > 0 ? 'toward the pegs' : 'toward the body'}.`, r.i, r.string);
+        add(3.3, `${r.ar} here is half-flat, between the flat and the natural note. Yours was ${s > 0 ? 'too high (closer to the natural one)' : 'too low (closer to the flat one)'}: move finger ${r.finger} a hair ${s > 0 ? 'toward the pegs' : 'toward the body'}.`, r.i, r.string, 'spacing', `pitch:${r.key}:${s > 0 ? 'high' : 'low'}`);
       } else if (Math.abs(s) < 1.6 && r.finger) {
         add(3.2, `${r.ar} came out as ${got.ar}: ${s < 0 ? 'too low' : 'too high'} by about a half step. ` +
-          `Move finger ${r.finger} ${s < 0 ? 'toward the body (away from the pegs)' : 'toward the pegs'}.`, r.i);
+          `Move finger ${r.finger} ${s < 0 ? 'toward the body (away from the pegs)' : 'toward the pegs'}.`, r.i, null, 'spacing', `pitch:${r.key}:${s < 0 ? 'low' : 'high'}`);
       } else if (Math.abs(s) < 1.6) {
-        add(3, `${r.ar} sounded like ${got.ar}. String ${r.string} may be out of tune: check it in the tuner.`, r.i, r.string);
-      } else add(3.4, `Expected ${r.ar} (${where(r)}), heard ${got.ar}.`, r.i);
-    } else if (it.status === 'ok' && it.cents != null && Math.abs(it.cents) > 35) {
+        add(3, `${r.ar} sounded like ${got.ar}. String ${r.string} may be out of tune: check it in the tuner.`, r.i, r.string, 'spacing', `tune:${r.string}`);
+      } else add(3.4, `Expected ${r.ar} (${where(r)}), heard ${got.ar}.`, r.i, null, 'phrase', `wrong:${r.key}`);
+    } else if (it.status === 'ok' && it.cents != null && Math.abs(it.cents) > (HONEST_GRADE ? GRADE.right : 35)) {
       const amount = Math.abs(it.cents) >= 70 ? `${it.cents > 0 ? 'too high' : 'too low'}: almost a half step` : `a little ${it.cents > 0 ? 'high' : 'low'}`;
       if (r.finger) add(1.6 + Math.abs(it.cents) / 100, `${r.ar} is ${amount} (${it.cents > 0 ? '+' : ''}${it.cents} cents). ` +
-        `Move finger ${r.finger} slightly ${it.cents > 0 ? 'toward the pegs' : 'toward the body'}.`, r.i);
-      else add(1.5 + Math.abs(it.cents) / 100, `String ${r.string} (${r.ar}) is ${it.cents > 0 ? 'sharp' : 'flat'} by ${Math.abs(it.cents)} cents. Tune it.`, r.i, r.string);
+        `Move finger ${r.finger} slightly ${it.cents > 0 ? 'toward the pegs' : 'toward the body'}.`, r.i, null, 'spacing', `pitch:${r.key}:${it.cents > 0 ? 'high' : 'low'}`);
+      else add(1.5 + Math.abs(it.cents) / 100, `String ${r.string} (${r.ar}) is ${it.cents > 0 ? 'sharp' : 'flat'} by ${Math.abs(it.cents)} cents. Tune it.`, r.i, r.string, 'spacing', `tune:${r.string}`);
     }
     if (opts.judgeTiming !== false && it.lengthRatio != null && it.status === 'ok' && Math.abs(it.lengthDiff) > 0.2) {
-      if (it.lengthRatio > 1.7) add(1.4 + Math.min(1, it.lengthRatio / 4), `You held ${r.ar} too long. Move on to the next note sooner.`, r.i);
-      else if (it.lengthRatio < 0.55) add(1.4 + Math.min(1, 1 / it.lengthRatio / 4), `${r.ar} was rushed. Let it ring a bit longer.`, r.i);
+      if (it.lengthRatio > 1.7) add(1.4 + Math.min(1, it.lengthRatio / 4), `You held ${r.ar} too long. Move on to the next note sooner.`, r.i, null, 'timing', `long:${r.key}`);
+      else if (it.lengthRatio < 0.55) add(1.4 + Math.min(1, 1 / it.lengthRatio / 4), `${r.ar} was rushed. Let it ring a bit longer.`, r.i, null, 'timing', `short:${r.key}`);
     }
     if (!steady && opts.judgeTiming !== false && opts.mode === 'along' && it.status === 'ok' && Math.abs(it.dt) > 0.15) {
-      add(1.2 + Math.min(1, Math.abs(it.dt)), `${r.ar} came ${Math.round(Math.abs(it.dt) * 1000)} ms ${it.dt > 0 ? 'late' : 'early'}.`, r.i);
+      add(1.2 + Math.min(1, Math.abs(it.dt)), `${r.ar} came ${Math.round(Math.abs(it.dt) * 1000)} ms ${it.dt > 0 ? 'late' : 'early'}.`, r.i, null, 'timing', `dt:${r.key}:${it.dt > 0 ? 'late' : 'early'}`);
     }
   }
   const quickMissed = items.filter((it) => it.ref.quick && !it.ref.rep && it.status === 'missed').length;
-  if (quickMissed >= 2) add(1.0, `${quickMissed} quick notes were not heard clearly. Pick them a little stronger.`, null);
+  if (quickMissed >= 2) add(1.0, `${quickMissed} quick notes were not heard clearly. Pick them a little stronger.`, null, null, 'phrase', 'quick');
   const realExtras = extras.filter((e) => !e.legato);
-  if (realExtras.length >= 3 && realExtras.length >= 0.15 * items.length) add(1.3, `${realExtras.length} extra notes (decorations or other strings ringing). Fine if on purpose; for the clean version, pick only the notes shown.`, null);
+  if (realExtras.length >= 3 && realExtras.length >= 0.15 * items.length) add(1.3, `${realExtras.length} extra notes (decorations or other strings ringing). Fine if on purpose; for the clean version, pick only the notes shown.`, null, null, 'phrase', 'extras');
   const slides = extras.filter((e) => e.legato);
-  if (slides.length) add(1.1, `Some notes slid into each other. Lift the finger cleanly before the next note.`, null);
+  if (slides.length) add(1.1, `Some notes slid into each other. Lift the finger cleanly before the next note.`, null, null, 'phrase', 'slides');
 
   // one tuning message per string (a "check the tuner" and a "string is sharp" would repeat each other)
   const byString = new Map();
@@ -285,7 +317,17 @@ function makeTips(items, extras, opts) {
     const k = t.text.replace(/\(.*?\)|\d+/g, '');
     if (!seen.has(k) || seen.get(k).weight < t.weight) seen.set(k, t);
   }
-  return [...seen.values()].sort((a, b) => b.weight - a.weight);
+  const all = [...seen.values()].sort((a, b) => b.weight - a.weight);
+  if (!TIPS_MAX) return all;
+  // TIPS_MAX (2026-12-11 critique F7: 5.1 tips a take, up to 6, on 4-7 s takes): at most 3, in Abu Rami's order (spacing,
+  // then timing, then the phrase), the strongest of each kind first, never two about the same note
+  const order = { spacing: 0, timing: 1, phrase: 2 }, notes = new Set(), out = [];
+  for (const t of all.slice().sort((a, b) => order[a.kind] - order[b.kind] || b.weight - a.weight)) {
+    if (t.refIdx != null && notes.has(t.refIdx)) continue;
+    if (t.refIdx != null) notes.add(t.refIdx);
+    out.push(t); if (out.length >= TIPS_MAX) break;
+  }
+  return out;
 }
 
 // WEAK_WRONG (2026-12-11, the usability critique F6: a whole tone too high in Slowly got no mark when it reached the lesson as a
@@ -308,4 +350,27 @@ export function weakWrong(p, n, before = []) {
   if (ad < WEAK_WRONG.min || ad > WEAK_WRONG.max || pitchMatch(p.midi, n)) return false;
   if (before.some((q) => p.t - q.t <= WEAK_WRONG.ringS && [0, 12, -12, 24, -24, 19.02, -19.02].some((k) => Math.abs(p.midi - q.midi - k) < 0.6))) return false;
   return p.rise != null && p.rise >= WEAK_WRONG.rise && p.lvl != null && p.lvl >= WEAK_WRONG.lvl;
+}
+
+// SAME_FAULT (2026-12-12, the teaching critique F7 / fix 8: he looped one 5-note line 11 times with the same two tips): the
+// one fault a teacher would name first, in Abu Rami's order, as a key that is equal when the fault is the same. Spacing: the
+// note furthest off (close or far, or a wrong note under a half step and a half away) and its direction; timing (In time):
+// steady late or early; phrase: the first note missed or wrong. Works on analyzeTake's items and on a saved take's items.
+export function topFault(items, mode = 'along') {
+  const main = (items || []).filter((it) => !(it.grace || (it.ref && it.ref.grace)));
+  const ar = (it) => (it.ref ? it.ref.ar : it.ar);
+  const off = main.filter((it) => it.status === 'ok' && it.cents != null && Math.abs(it.cents) > GRADE.right)
+    .sort((a, b) => Math.abs(b.cents) - Math.abs(a.cents))[0];
+  const near = main.find((it) => it.status === 'wrong' && it.semis != null && Math.abs(it.semis) < 1.6);
+  if (off) return { kind: 'spacing', ar: ar(off), dir: off.cents < 0 ? 'low' : 'high', key: `spacing:${ar(off)}:${off.cents < 0 ? 'low' : 'high'}`, it: off };
+  if (near) return { kind: 'spacing', ar: ar(near), dir: near.semis < 0 ? 'low' : 'high', key: `spacing:${ar(near)}:${near.semis < 0 ? 'low' : 'high'}`, it: near };
+  if (mode === 'along') {
+    const ok = main.filter((it) => it.status === 'ok' && it.dt != null);
+    const late = ok.filter((it) => it.dt > 0.12).length, early = ok.filter((it) => it.dt < -0.12).length;
+    if (ok.length >= 2 && late >= 0.6 * ok.length) return { kind: 'timing', dir: 'late', key: 'timing:late' };
+    if (ok.length >= 2 && early >= 0.6 * ok.length) return { kind: 'timing', dir: 'early', key: 'timing:early' };
+  }
+  const bad = main.find((it) => it.status === 'missed' || it.status === 'wrong');
+  if (bad) return { kind: 'phrase', ar: ar(bad), key: `phrase:${ar(bad)}`, it: bad };
+  return null;
 }
