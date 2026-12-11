@@ -1,6 +1,6 @@
 import { STRINGS, STRING5_OPTIONS, STRING6_OPTIONS, TUNING_PRESETS_6, validS6Index, nameOf, NOTES, placeLow, isoWord } from './notes.js';
 import { SONGS, WANTED, buildPass, linesOf, groupsOf, xLabel, touchLabel, clearBuilt, useSong, addSong, removeSong, LINE_SPLIT } from './library.js';
-import { mySongs, createUpload, shortNames, exportUploads } from './my-songs.js';
+import { mySongs, createUpload, shortNames, exportUploads, renameMine } from './my-songs.js';
 import { loadPlucks, plucksReady, playPlucks, stopPlucks } from './plucks.js';
 const PLUCKS_ON = true;    // his plucks in Listen (owner, 2026-11-29: yes, put them live); docs/memory/songs-and-audio/upload-in-app.md
 import { Listener, audioCtx, playNote, stopAll, click, hzToMidi, refHz, setRefHz } from './audio.js';
@@ -1094,6 +1094,8 @@ function renderSong() {
     if (upload.busy()) { toast('Another recording is being read. Try again when it is ready.', 4000); return; }
     if (await upload.readAgain(song.id)) go('#/upload'); else toast('The recording of this song is not on this phone.');
   };
+  const rn = $('#svRename'); rn.hidden = !song.mine;   // UP_NAME
+  rn.onclick = async () => { if (await renameMine(song)) { addSong(song); renderSong(); } };
   const rm = $('#svRemove'); rm.hidden = !song.mine;
   rm.onclick = async () => { if (await removeMine(song)) go('#/songs', true); };
   renderWatchEntry(); renderSongPlayer();
@@ -3186,7 +3188,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-11.39';
+const BUILD = '2026-12-11.40';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

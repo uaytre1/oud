@@ -7,6 +7,19 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-11 [claude] Build 2026-12-11.40: name an upload; a too-big video says so
+- The owner (after 08:00): "keep going". Two items left from the upload design review (js/my-songs.js, index.html,
+  js/app.js Song screen section, style.css):
+  - UP_NAME: "Rename" under the name on the upload result, and "Rename this song" on an upload's song screen (the
+    phone's own name box; empty or Cancel keeps it; at most 40 letters; saved with the song).
+  - UP_BIG: a file over 300 MB whose audio track can't be taken out alone is no longer read whole into memory (that can
+    close the page on a phone); it says the size and to trim the video or save its sound only.
+- Not built: Keep / Remove on the moments to check. It asks him to judge single notes by ear, which he said on 2026-12-04
+  he can no longer do at this accuracy (decisions.md).
+- **Tested:** page test (scratchpad ui/upname.cjs): rename on the result and on the song screen, kept after reload, a
+  301 MB fake movie refused with the plain line, no page errors, PASS; upload_export PASS; home 3/3 PASS. Not on his phone.
+- Next: the low صول pluck from Freesound once the owner signs in there (it needs a login); then live hearing work.
+
 ## 2026-12-11 [claude] 08:00 long test (the only one worth it): the upload exam on the final analyzer
 - Full exam DEV half on build .39's analyzer (b14298f7d2, all three switches on): made RIGHT 96.5% (= baseline), added
   3 (baseline 5), STRICT 96.4% (96.3); real 91.6% =; takes 65.5% =. The same as the offline estimate from stored

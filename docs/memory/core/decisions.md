@@ -415,3 +415,8 @@ Don't reopen a line without new evidence; if you do, add a new dated line below 
   click it added 78 notes on hiss). Limit, as the judge wrote it: proven on one real chart (3 of 13 fast misses found,
   right +2 and +2, every live note identical) and his 192 plucks; two lines sat exactly at their edge. Judged by the
   quick check only; the long safety run is owed before others see the app.
+
+## 2026-12-11 [claude] No Keep / Remove buttons on an upload's moments to check
+- Rejected: Keep / Remove per unsure moment (from the fourth design review). It asks the owner to settle single notes by
+  ear; on 2026-12-04 he said he can no longer hear these reliably at this accuracy. The unsure notes stay left out by
+  default and "All notes" in lesson Options still adds them. Reopen only if a learner who can judge by ear asks for it.

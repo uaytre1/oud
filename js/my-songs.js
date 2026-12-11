@@ -51,6 +51,16 @@ export const mySongs = {
   async save(rec) { await run('readwrite', (s) => s.put(rec)); },
   async remove(id) { try { await run('readwrite', (s) => s.delete(id)); } catch (_) {} },
 };
+// UP_NAME (2026-12-11, a design review: an upload gets "Upload 3 · 11 Dec" and could not be named): he names it himself.
+// Asks with the phone's own box; an empty answer or Cancel keeps the name. True when the name changed.
+export async function renameMine(song) {
+  const t = (prompt('Name this song', song.title) || '').trim().slice(0, 40);
+  if (!t || t === song.title) return false;
+  song.title = t;
+  const rec = (await mySongs.all()).find((r) => r && r.id === song.id);
+  if (rec) { rec.song.title = t; try { await mySongs.save(rec); } catch (_) {} }
+  return true;
+}
 
 // ------------------------------------------------------------------ export all uploads (one zip, through the share sheet)
 // Per upload a folder: log.json (js/my-songs.js UPLOAD LOG; uploads made before build 2026-12-02.51 have none), song.json
@@ -96,11 +106,15 @@ async function decodeAudio(file) {
   const ctx = new C(1, 1, 44100);
   return new Promise((res, rej) => { const p = ctx.decodeAudioData(buf, res, rej); if (p && p.then) p.then(res, rej); });
 }
+// UP_BIG (2026-12-11, a design review: a long 4K video is read whole into memory when its audio track can't be taken
+// out alone, which can close the page on a phone): over BIG_FILE that is not tried; he is told what to do instead.
+export const BIG_FILE = 300e6;
 export async function decodeRecording(file) {
   const movie = file.type.startsWith('video/') || /\.(mov|mp4|m4v)$/i.test(file.name || '');
   if (movie) {
     try { return await decodeAudio(await movieAudio(file)); } catch (_) {}
   }
+  if ((file.size || 0) > BIG_FILE) throw Object.assign(new Error(`This file is too big to read on a phone (${Math.round(file.size / 1e6)} MB). Trim the video to the part you want, or save its sound only, then try again.`), { plain: true });
   return decodeAudio(file);
 }
 // band-limited resampling (windowed sinc), used when the browser cannot render at that rate
@@ -196,6 +210,8 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
     const unsure = v.passes[0].notes.filter((n) => n[3] === 'g' && NOTES[n[1]] && NOTES[n[1]].midi >= 41).length;   // what "All notes" adds (F2)
     const unlabelled = v.passes[0].unlabelledPicks?.length || 0;
     box.append(el('h1', 'up-name up-done', `<bdi>${esc(s.title)}</bdi>`));
+    { const rn = el('button', 'link up-rename', 'Rename'); rn.type = 'button';   /* UP_NAME */
+      rn.addEventListener('click', async () => { if (await renameMine(s)) { onSaved(s, false); render(); } }); box.append(rn); }
     box.append(el('p', 'up-lead', `Maqam estimate: ${s.maqam} · ${main} notes to practice`));
     if (job.cut) box.append(el('p', 'muted small', `Only the first ${MAX_SECONDS / 60} minutes of the recording were read.`));
     /* UP_SURE (2026-12-11, a design review: how sure the app is, in one plain line) */
@@ -258,7 +274,7 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
     awake.on(); render();
     try {
       let ab;
-      try { ab = await decodeRecording(file); } catch (_) { throw new Error('The audio track could not be read. Try exporting the video as MP4 or its audio as M4A or WAV.'); }
+      try { ab = await decodeRecording(file); } catch (e) { throw new Error(e && e.plain ? e.message : 'The audio track could not be read. Try exporting the video as MP4 or its audio as M4A or WAV.'); }
       if (job !== me) return;
       const ch = ab.numberOfChannels, n = Math.min(ab.length, Math.round(MAX_SECONDS * ab.sampleRate));
       let x = new Float32Array(n);
