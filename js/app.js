@@ -2424,7 +2424,12 @@ const practice = {
     // WEAK_ALONG: In time takes such a note too, only at the lane note inside its window, never a red mark; not on a beat tick
     // (BEAT_ON) and not the note just played still ringing.
     listener.onWeak = (n) => {
-      if (WEAK_PLUCKED_ON && n.plucked === false) return;
+      // REPEAT_KNOCK: the one exception, in Slowly: while he is playing the line (a right note in the last 3 s), the asked
+      // note with a sharp attack that tripped the knock gate counts (the virtual player's synthesized picks: rise 54, level
+      // jump 32; KNOCK_CLICK found 2 such real notes in about 600). Knocks with no oud played never tick.
+      const tgt = mode === 'wait' && this.list ? this.list[this.wi] : null;
+      const repeatKnock = n.why === 'knock' && tgt && this.lastOk && n.t - this.lastOk.t < 3 && pitchMatch(n.midi, tgt);
+      if (WEAK_PLUCKED_ON && n.plucked === false && !repeatKnock) return;
       if (!this.active || currentSpeech || n.t < Math.max(this.ignoreUntil, this.speechUntil)) return;
       const wantM = mode === 'wait' && this.list && this.list[this.wi] ? this.list[this.wi].midi : null;
       if (coach.drone.fake(n, wantM)) return;
@@ -2527,8 +2532,8 @@ const practice = {
         // played ري to him): a note he has started (strokes or picks heard) says keep going and plays nothing; the name is
         // isolated so the space after "Listen:" stays (bidi)
         const started = (TREM_RATE && isTremG(n) && this.trem && this.trem.wi === wi && this.trem.t.length) || this.left < needPicks(n);
-        if (STUCK_HEAR && started) say(`Keep going: ${isTremG(n) ? '↓↑↓↑' : '↓↑'} on ${isoWord(n.ar)} · ${isTremG(n) && TREM_RATE ? Math.max(1, tremNeed(n) - this.trem.t.length) : this.left} more`);
-        else if (STUCK_HEAR && this.stuckHeard !== wi) { this.stuckHeard = wi; playNote(n.midi, 0, 1.2); this.ignoreUntil = listener.now() + 1.6; say(`Listen: ${isoWord(n.ar)} · now find it`); }
+        if (STUCK_HEAR && started) say(`Keep going: ${isTremG(n) ? '↓↑↓↑' : '↓↑'} on ${n.ar.startsWith('\u2066') ? n.ar : isoWord(n.ar)} · ${isTremG(n) && TREM_RATE ? Math.max(1, tremNeed(n) - this.trem.t.length) : this.left} more`);
+        else if (STUCK_HEAR && this.stuckHeard !== wi) { this.stuckHeard = wi; playNote(n.midi, 0, 1.2); this.ignoreUntil = listener.now() + 1.6; say(`Listen: ${n.ar.startsWith('\u2066') ? n.ar : isoWord(n.ar)} · now find it`); }
         else say('Played it? Tap “I played it ›”');
         this.stopButton([
           { label: 'I played it ›', fn: () => { this.trusted = (this.trusted || 0) + 1; this.advance(); say('Counted ✓'); }, id: 'trustBtn' },
@@ -2656,7 +2661,7 @@ const practice = {
     const gaps = run.slice(1).map((t, i) => t - run[i]).slice(-(need - 1)).sort((a, b) => a - b);
     const med = gaps.length ? gaps[gaps.length >> 1] : Infinity;
     if (run.length >= need && med <= 1 / goal + 1e-3) {
-      say(`✓ ${isoWord(n.ar)} · رش ${Math.round(1 / med)} a second`, 'good');
+      say(`✓ ${n.ar.startsWith('\u2066') ? n.ar : isoWord(n.ar)} · رش ${Math.round(1 / med)} a second`, 'good');
       this.trem = null; this.left = 1; this.advance(); return;
     }
     showBig(n, this.list.slice(this.wi + 1, this.wi + 4), ` · ${run.length} of ${need} strokes`);
