@@ -11,7 +11,7 @@ import fs from 'node:fs'; import path from 'node:path';
 const a = process.argv.slice(2), opt = (k) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : null; };
 const APP = a[0];
 const { analyzeFrame, StringTracker, frameSize } = await import(path.resolve(APP, 'js/tuner.js'));
-const sr = 48000, N = frameSize(sr);
+const sr = 48000, N = frameSize(sr), PHASE = +(process.env.PHASE || 0);   // PHASE (s): shifts the analysis frames, as the screen's frames fall anywhere
 const q = (v, p) => { const s = [...v].sort((u, w) => u - w); return s[Math.min(s.length - 1, Math.floor(p * s.length))]; };
 let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647 - 0.5);
 function biquad(x, type, fc, rate = sr) {
@@ -41,20 +41,20 @@ const mk = (arr) => arr.map(([n, midi]) => ({ n, midi, ar: '', name: '' }));
 const DEF = mk([[1, 60], [2, 55], [3, 50], [4, 45], [5, 43], [6, 41]]), DOFA = mk([[1, 60], [2, 55], [3, 50], [4, 45], [5, 41], [6, 36]]);
 const pad = (x, pre = 0.3, post = 0.2) => { const y = new Float32Array(Math.round((pre + post) * sr) + x.length); y.set(x, Math.round(pre * sr)); return y; };
 function run(y, strings, want, t0 = 0.3) {
-  const tr = new StringTracker(strings); let first = null, settledAt = null, settled = null, wrong = 0, liveT = 0;
-  for (let t = 0; t < y.length / sr - 0.01; t += 1 / 60) {
+  const tr = new StringTracker(strings); let first = null, settledAt = null, settled = null, wrong = 0, liveT = 0, voice = 0;
+  for (let t = PHASE; t < y.length / sr - 0.01; t += 1 / 60) {
     const end = Math.round(t * sr); if (end < N) continue;
-    tr.push(analyzeFrame(y.subarray(end - N, end), sr), t); tr.tick(t); const v = tr.view;
+    tr.push(analyzeFrame(y.subarray(end - N, end), sr), t); tr.tick(t); const v = tr.view; if (tr.voiceAt != null && tr.voiceAt === tr.onsetT) voice = 1;
     if (v.mode === 'live' && v.string) { liveT += 1 / 60; if (want && v.string.n !== want.n) wrong++; else if (first == null) first = t - t0; }
     if (want && v.settled != null && v.string && v.string.n === want.n) { settledAt ??= t - t0; settled = v.settled; }
   }
   return { first: first == null ? null : +first.toFixed(2), settledAt: settledAt == null ? null : +settledAt.toFixed(2),
-    err: settled == null || !want ? null : +(settled - want.cents).toFixed(1), wrong, liveS: +liveT.toFixed(1) };
+    err: settled == null || !want ? null : +(settled - want.cents).toFixed(1), wrong, liveS: +liveT.toFixed(1), voice };
 }
 const summary = (name, R) => {
   const ok = R.filter((r) => r.err != null), fr = R.filter((r) => r.first != null);
   console.log(`== ${name}: settled ${ok.length}/${R.length}; first reading median ${q(fr.map((r) => r.first), 0.5)} s max ${Math.max(...fr.map((r) => r.first))};` +
-    ` settled at median ${q(ok.map((r) => r.settledAt), 0.5)} s max ${Math.max(...ok.map((r) => r.settledAt))}; |err| median ${q(ok.map((r) => Math.abs(r.err)), 0.5)} max ${Math.max(...ok.map((r) => Math.abs(r.err)))} c; wrong-string frames ${R.reduce((s, r) => s + r.wrong, 0)}`);
+    ` settled at median ${q(ok.map((r) => r.settledAt), 0.5)} s max ${Math.max(...ok.map((r) => r.settledAt))}; |err| median ${q(ok.map((r) => Math.abs(r.err)), 0.5)} max ${Math.max(...ok.map((r) => Math.abs(r.err)))} c; wrong-string frames ${R.reduce((s, r) => s + r.wrong, 0)}; plucks taken for a voice ${R.reduce((s, r) => s + (r.voice || 0), 0)}`);
 };
 // synth
 {
