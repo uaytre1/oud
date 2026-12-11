@@ -198,6 +198,9 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
     box.append(el('h1', 'up-name up-done', `<bdi>${esc(s.title)}</bdi>`));
     box.append(el('p', 'up-lead', `Maqam estimate: ${s.maqam} · ${main} notes to practice`));
     if (job.cut) box.append(el('p', 'muted small', `Only the first ${MAX_SECONDS / 60} minutes of the recording were read.`));
+    /* UP_SURE (2026-12-11, a design review: how sure the app is, in one plain line) */
+    { const all = main + unsure + unlabelled, share = all ? main / all : 1, word = share >= 0.85 ? 'Clear' : share >= 0.65 ? 'Mostly clear' : 'Hard to hear';
+      box.append(el('p', 'up-sure', `${word}: ${main} sure notes${unsure + unlabelled ? ` · ${unsure + unlabelled} unsure, left out` : ''}`)); }
     const preview = el('div', 'upload-playback'); box.append(preview);
     onPreview(preview, s);
     box.append(el('p', 'muted small', v.media

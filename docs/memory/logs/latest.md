@@ -7,6 +7,12 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-11 [claude] Build 2026-12-11.39: the upload result says how sure, in one line
+- From the upload review: UP_SURE (js/my-songs.js result, style.css): "Clear / Mostly clear / Hard to hear: N sure
+  notes · M unsure, left out" (share of sure notes: 85% / 65%). The detail lines stay below.
+- **Tested:** upload of an Ajam scale -> "Clear: 17 sure notes" PASS; upload_export PASS.
+- Next (left from the upload review): Keep / Remove on the moments to check; a name field; a size guard.
+
 ## 2026-12-11 [claude] Build 2026-12-11.38: fixes from a fourth code review (.34-.37)
 - Review (Opus, read only), each checked and fixed in js/app.js:
   1. drillReturn could survive and later turn Practice's own hard-notes drill into "Back to ‹old song›": cleared when

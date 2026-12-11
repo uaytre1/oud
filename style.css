@@ -1902,3 +1902,4 @@ body:has(#intro:not([hidden])) { overflow: hidden; }
 /* LINE_HARD: the next line's notes he often misses, and the link that drills them first */
 .hardn { background: none; color: var(--warn); border-bottom: 2px solid var(--warn); padding: 0 1px; }
 .sv-hard { display: block; margin: 6px 0 0; min-height: 44px; color: var(--gold); font-weight: 700; font-size: 15px; text-align: start; }
+.up-sure { margin: 6px 0 0; font-weight: 700; color: var(--text); }   /* UP_SURE */
