@@ -25,7 +25,7 @@
 #songView .sg-title { display: block; font: 700 var(--t-d2)/1.2 var(--ar-big); color: var(--text); margin: 0; }
 #songView .sg-title.long { font-size: var(--t-d1); line-height: 1.3; }
 #songView .sg-title.latin { font: 700 var(--t-title-l)/1.25 var(--ui); padding-top: 8px; }
-#songView .sg-meta { display: block; margin-top: 4px; color: var(--muted); font-size: var(--t-sub); font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#songView .sg-meta { display: block; margin-top: 4px; color: var(--muted); font-size: var(--t-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #songView .sg-meta:empty { display: none; }
 
 /* ---- the real recording: one calm row (play, scrub, time, loop, speed) ---- */
@@ -41,7 +41,7 @@
 #songView .sg-pmid { flex: 1 1 auto; min-width: 0; display: grid; gap: 0; }
 #songView .sg-pcap { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: var(--t-cap); color: var(--muted); }
 #songView .sg-pcap b { font-weight: 600; color: var(--text); }
-#songView .sg-pcap b::after { content: ' · '; font-weight: 400; color: var(--muted); }
+#songView .sg-pcap b::after { content: ' · '; font-weight: inherit; color: var(--muted); }
 #songView .sg-pcap small:empty, #songView .sg-pcap b:has(+ small:empty)::after { display: none; }
 #songView .sg-bar-hit { height: 22px; display: flex; align-items: center; cursor: pointer; touch-action: none; }
 #songView .sg-bar-hit:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; border-radius: var(--r-pill); }
@@ -162,10 +162,10 @@
 
 /* ---- the Songs list ---- */
 #songsView .sl-head { display: flex; justify-content: space-between; align-items: baseline; margin: 22px 4px 8px; color: var(--muted); font-size: var(--t-sub); font-weight: 600; }
-#songsView .sl-head span + span { color: var(--sg-faint); font-size: var(--t-cap); font-weight: 400; }
+#songsView .sl-head span + span { color: var(--sg-faint); font-size: var(--t-cap); }
 #songsView .sl-list { background: var(--card); border-radius: var(--r-card); overflow: hidden; box-shadow: var(--sg-raise); }
 #songsView .sl-list .song-card { position: relative; display: flex; flex-direction: row; align-items: center; gap: 12px; width: 100%; min-height: 72px; margin: 0;
-  padding: 10px 14px 10px 16px; border: 0; border-radius: 0; background: none; color: var(--text); text-align: left; transform: none; }
+  padding: 10px 14px 10px 16px; border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--text); text-align: left; transform: none; }
 #songsView .sl-list .song-card:active { background: var(--card2); }
 #songsView .sl-list > * + *::before, #songsView .sl-list > .sl-mrow + .song-card::before { content: ''; position: absolute; top: 0; left: 16px; right: 0; height: 1px; background: var(--line); }
 #songsView .sl-list > .sl-mrow { position: relative; display: flex; align-items: stretch; margin: 0; gap: 0; }
@@ -191,7 +191,7 @@
 
 /* the one card for the song under way, with the screen's one gold button */
 #songsView .sl-now { margin: 6px 0 4px; padding: 14px 16px 16px; background: var(--card); border-radius: var(--r-card); box-shadow: var(--sg-raise); }
-#songsView .sl-now .sl-label { display: block; color: var(--muted); font-size: var(--t-cap); font-weight: 400; }
+#songsView .sl-now .sl-label { display: block; color: var(--muted); font-size: var(--t-cap); }
 #songsView .sl-now-t { display: block; margin: 2px 0 0; font: 700 var(--t-title-l)/1.3 var(--ar-big); text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #songsView .sl-now-t.latin { font: 700 var(--t-card)/1.3 var(--ui); }
 #songsView .sl-now .sl-ribs { max-width: none; height: 6px; gap: 3px; margin: 12px 0 14px; }

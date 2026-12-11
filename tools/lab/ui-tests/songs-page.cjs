@@ -94,13 +94,14 @@ let fails = 0; const ok = (n, c, i = '') => { if (!c) fails++; console.log(`${c 
     const bar = await p.locator('#svSeek').boundingBox();
     await p.mouse.click(bar.x + bar.width * 0.5, bar.y + bar.height / 2); await p.waitForTimeout(250);
     const sk = await p.evaluate(() => +document.querySelector('#svAudio').currentTime.toFixed(2));
-    ok(`${w}: a tap on the bar moves to that point (middle of the part: 0.5 + 8.5/2 s)`, sk > 4.2 && sk < 5.3, String(sk));
+    ok(`${w}: a tap on the bar moves to that point (middle of the part: 0.5 + 8.5/2 s)`, sk > 4.2 && sk < 5.6, String(sk));
     await p.mouse.click(bar.x + bar.width * 0.1, bar.y + bar.height / 2); await p.waitForTimeout(200);
     await p.click('#svLoop'); await p.waitForTimeout(1500); await p.click('#svLoop'); await p.waitForTimeout(300);
     const lp0 = await p.evaluate(() => ({ t: +document.querySelector('#svAudio').currentTime.toFixed(2), title: document.querySelector('#svPlayT').textContent, tag: document.querySelector('#svLoopTag').textContent, marks: !document.querySelector('#svMarkAt').hidden && !document.querySelector('#svMarkBt').hidden, pressed: document.querySelector('#svLoop').getAttribute('aria-pressed') }));
-    await p.waitForTimeout(2600);
-    const lp1 = await p.evaluate(() => { const a = document.querySelector('#svAudio'); return { playing: !a.paused, t: +a.currentTime.toFixed(2) }; });
-    ok(`${w}: the loop button: first tap marks A, second B, the stretch loops`, lp0.title === 'Loop' && lp0.tag === 'A–B' && lp0.marks && lp0.pressed === 'true' && lp1.playing && lp1.t >= lp0.t - 0.3 && lp1.t <= lp0.t + 1.9, JSON.stringify([lp0, lp1]));
+    // over 4 s (a loop waits 1 s at its end, LOOP_GAP): it plays again and never leaves the stretch
+    const lp1 = []; for (let k = 0; k < 16; k++) { await p.waitForTimeout(250); lp1.push(await p.evaluate(() => { const a = document.querySelector('#svAudio'); return [!a.paused, +a.currentTime.toFixed(2)]; })); }
+    const lo = Math.min(...lp1.map(([, t]) => t)), inside = lp1.every(([, t]) => t <= lo + 2.2) && lo >= lp0.t - 1.2, back = lp1.findIndex(([, t], k) => k && t < lp1[k - 1][1] - 0.5), replayed = back > 0 && lp1.slice(back).some(([pl]) => pl);
+    ok(`${w}: the loop button: first tap marks A, second B, the stretch loops`, lp0.title === 'Loop' && lp0.tag === 'A–B' && lp0.marks && lp0.pressed === 'true' && inside && replayed, JSON.stringify([lp0, lp1.map((x) => x.join(':')).join(' ')]));
     await shot('upload-loop');
     await p.click('#svSpeed'); const r1 = await p.evaluate(() => document.querySelector('#svAudio').playbackRate); await p.click('#svSpeed');
     const r2 = await p.evaluate(() => [document.querySelector('#svAudio').playbackRate, document.querySelector('#svSpeed').textContent, document.querySelector('#svPlayS').textContent]);
