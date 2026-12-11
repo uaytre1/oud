@@ -2503,6 +2503,16 @@ another agent's entry; add a correction line. Keep entries short; older entries 
   10 of 28: for their PASS lines. Tests: lesson, upload browser, offline update.
 - Next: EAR_POOL on with its PASS line; EAR_REMOVE with its own.
 
+## 2026-12-12 [claude] Build .85: the tremolo builder (chips, the رش ladder, exam columns)
+- Merged work2/tremolo (d80494e, 7da2fbd, 225a7ad; build-tremolo.md): "×N رش" chip labels inside the chip (12 of 12 screens
+  overlapped before, 0 after), the risha trainer's ladder 6 / 8 per beat and a held رش (pace.js; made WAVs: 8 per beat at
+  70 BPM 255 of 256 strokes), the meter's goals 4-12 a second with "held N s" (coach.js TREMOLO METER), tremolo columns in
+  the exam (tools/lab/exam/trem.mjs; score.mjs / saved.mjs --trem): on .79 21/34 strict, 25 octave-free; main exam dev
+  unchanged. Not done: the reader's low-string octave and short real رش (no real low-string evidence; a made-only rule
+  would game the exam). Needs the owner's OK: a 40 ms stroke counter in js/detector-worklet.js for rates over 14/s.
+- Tested (quick): release check, unit 41, lint 0, smoke, the trainer lists s6 / s8 / held (ui/pace_pats.cjs); the
+  builder's tremolo-ladder "shots" mode times out on its own toggle of the pattern list (test, not app); offline update.
+
 ## 2026-12-12 [claude] Build .84: the songs builder (song page and Songs list)
 - Merged work2/songs (3e32165, 888aab6; build-songs.md): the song page on one screen (390x844 1.28-1.61 -> 1.00; "Practice
   line 1" at 375x667 673-727 px -> 415-469 px), bar ‹ and ⋯ (Song options: versions with Real player, watch with notes,
