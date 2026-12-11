@@ -1,0 +1,51 @@
+// js/lesson-plan.js: lines, joined lines and today's lesson plan.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { joinedAfter, notesForSection, planLesson, practiceSpeeds } from '../../../js/lesson-plan.js';
+
+test('joinedAfter reads "join-N"', () => {
+  assert.equal(joinedAfter('join-3'), 3);
+  assert.equal(joinedAfter(3), 0);
+  assert.equal(joinedAfter('all'), 0);
+});
+test('notesForSection: one line, two joined lines, or all', () => {
+  const notes = [1, 1, 2, 3, 3].map((line, i) => ({ i, line }));
+  assert.deepEqual(notesForSection(notes, 1).map((n) => n.i), [0, 1]);
+  assert.deepEqual(notesForSection(notes, 'join-2').map((n) => n.i), [2, 3, 4]);
+  assert.equal(notesForSection(notes, 'all').length, 5);
+});
+test('practice speeds go up in 10% steps to full speed', () => {
+  assert.deepEqual(practiceSpeeds, [0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1]);
+});
+const plan = (rows, extra = {}) => planLesson({ song: 's', version: 'v', pass: 'p', lines: rows.length, get: (l) => rows[l - 1],
+  warmup: { song: 'warmups', version: 'fingers' }, hard: null, hasPractised: true, ...extra });
+test('day one: first picks, hear, slowly, then In time at 50% on line 1', () => {
+  const items = plan([{}, {}], { hasPractised: false });
+  assert.deepEqual(items.map((x) => x.mode), ['slow', 'listen', 'slow', 'time']);
+  assert.equal(items[0].title, 'Play your first four picks');
+  assert.equal(items.at(-1).section, 1);
+  assert.equal(items.at(-1).speed, 0.5);
+});
+test('the next line not learned is the one practised; a learned neighbour is joined', () => {
+  const items = plan([{ heard: 1, slow: 3, time: { pass: true, notes: 90, timing: 80, speed: 1 } }, { heard: 1, slow: 1, time: { score: 50, notes: 90, timing: 80, speed: 0.6 } }]);
+  const time = items.find((x) => x.mode === 'time' && x.section === 2);
+  assert.ok(time);
+  assert.equal(time.speed, 0.7);   // notes and timing good at 60% -> 70%
+  assert.ok(items.some((x) => x.section === 'join-1'));
+});
+test('weak timing slows down; shaky notes ask for Slowly again', () => {
+  const t = plan([{ heard: 1, slow: 2, time: { score: 40, notes: 90, timing: 50, speed: 0.7 } }]);
+  assert.equal(t.find((x) => x.mode === 'time').speed, 0.6);
+  assert.match(t.find((x) => x.mode === 'time').reason, /Focus on the beat/);
+  const s = plan([{ heard: 1, slow: 2, time: { score: 40, notes: 60, timing: 90, speed: 0.7 } }]);
+  assert.ok(s.some((x) => x.mode === 'slow' && x.title === 'Play it slowly'));
+});
+test('all lines learned: the weakest line comes back', () => {
+  const good = { pass: true, notes: 95, timing: 95, speed: 1 };
+  const items = plan([{ heard: 1, slow: 3, time: good }, { heard: 1, slow: 3, time: good, recent: { notes: 60, timing: 90 } }]);
+  assert.equal(items.find((x) => x.mode === 'time').section, 2);
+});
+test('a hard-notes drill is added when there is one', () => {
+  const items = plan([{}], { hard: { song: 'hard', version: 'v' } });
+  assert.ok(items.some((x) => x.title === 'Your hard notes'));
+});

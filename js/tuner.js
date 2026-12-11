@@ -11,6 +11,7 @@
 // scores them against the strings the oud actually has, preferring the string already ringing.
 
 import { nameOf, STRING6_OPTIONS, TUNING_PRESETS_6 } from './notes.js';
+import { openMic } from './mic.js';   // MIC_SHARED: one mic stream and source for the lesson, the tuner and Record my oud
 
 export const A4 = 440;
 export const IN_TUNE = 10;                       // cents either side that count as in tune (record-oud; the tuner's amber zone)
@@ -483,7 +484,7 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
     return { str: head, note: p.ar, latin: latinName(p.L.midi + 12), hint: `Now the same note higher: ${highWhere(p)}` };
   }
   const tr = new StringTracker(strings());
-  let heardAny = false, gen = 0, active = false, stream = null, nodes = [], an = null, buf = null, raf = 0, lastA = 0, silentSince = null, shown = {};
+  let heardAny = false, gen = 0, active = false, stream = null, mic = null, nodes = [], an = null, buf = null, raf = 0, lastA = 0, silentSince = null, shown = {};
   const log = [];
 
   const set = (key, elm, prop, val) => { if (shown[key] !== val) { shown[key] = val; elm[prop] = val; } };
@@ -670,15 +671,14 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
     if (active) { stop(); return; }
     const my = ++gen, ac = audioCtx();
     const resumed = ac.resume().catch(() => {});  // in the tap itself: iOS only starts audio from a gesture
-    let s;
+    let m;
     try {
-      s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } });
+      m = await openMic(ac);   // MIC_SHARED (js/mic.js): the same constraints as before
     } catch (_) { if (my === gen) toast('Microphone blocked. On iPhone: "aA" → Website Settings → Microphone → Allow.'); return; }
     await resumed;
-    if (my !== gen) { s.getTracks().forEach((t) => t.stop()); return; }
+    if (my !== gen) { m.close(); return; }
     if (ac.state !== 'running') { try { await ac.resume(); } catch (_) {} }
-    stream = s;
-    const src = ac.createMediaStreamSource(stream);
+    mic = m; stream = m.stream;
     const mk = (type, f) => { const b = ac.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = 0; return b; };
     const hp = mk('highpass', 45), lp1 = mk('lowpass', 1000), lp2 = mk('lowpass', 1000);
     an = ac.createAnalyser();
@@ -686,8 +686,8 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
     an.fftSize = Math.min(32768, size); an.smoothingTimeConstant = 0;
     buf = new Float32Array(an.fftSize);
     const sink = ac.createGain(); sink.gain.value = 0;    // keeps the graph pulling on Safari, silently
-    src.connect(hp).connect(lp1).connect(lp2).connect(an).connect(sink).connect(ac.destination);
-    nodes = [src, hp, lp1, lp2, an, sink];
+    mic.connect(hp).connect(lp1).connect(lp2).connect(an).connect(sink).connect(ac.destination);
+    nodes = [hp, lp1, lp2, an, sink];   // the shared source is mic's: mic.close() takes only our link away
     tr.setStrings(strings()); tr.reset(); nt.reset(); if (anyNote && songNotes) nt.setNotes(songNotes().notes); log.length = 0; silentSince = null; heardAny = false; tunedNow.clear(); devs.clear(); pair = null;
     active = true; lastA = 0;
     draw(true);
@@ -699,8 +699,8 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
     if (!active) return;
     active = false; cancelAnimationFrame(raf);
     nodes.forEach((n) => { try { n.disconnect(); } catch (_) {} }); nodes = [];
-    if (stream) stream.getTracks().forEach((t) => t.stop());
-    stream = null; an = null;
+    if (mic) mic.close();
+    mic = null; stream = null; an = null;
     tr.reset(); nt.reset(); oct = null; lastStr = lastNote = null; muteUntil = -1; draw(true);
   }
 

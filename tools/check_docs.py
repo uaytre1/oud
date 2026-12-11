@@ -45,7 +45,19 @@ def main():
     versions = check_build_version()
     import subprocess, sys   # SW_SPLIT: the offline worker's media revs must match the files (tools/sw_media_revs.py)
     revs = subprocess.run([sys.executable, str(ROOT / 'tools' / 'sw_media_revs.py'), '--check']).returncode != 0
-    return 1 if bad or media or versions or revs else 0
+    return 1 if bad or media or versions or revs or release_check() else 0
+
+
+def release_check():
+    """RELEASE_GATE (2026-12-11): every JS module parses and every file the page loads is in sw.js (tools/ci/check_release.mjs).
+    Runs here too, so the pre-commit hook catches a module missing from the offline list; skipped when node is not on PATH
+    (CI always has it)."""
+    import shutil, subprocess
+    node = shutil.which('node')
+    if not node:
+        print('release check: skipped (node is not on PATH; CI runs it)')
+        return False
+    return subprocess.run([node, str(ROOT / 'tools' / 'ci' / 'check_release.mjs')]).returncode != 0
 
 
 def check_build_version():

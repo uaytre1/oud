@@ -1,4 +1,6 @@
-# Publishes the site to GitHub Pages on every push to main.
+# Publishes the site to GitHub Pages on every push to main, ONLY after the release gate passes (release-check.yml:
+# syntax, offline list, docs check, smoke test, error screen). Only the app's files are published (tools/ci/build_site.mjs):
+# STATE.md, DASHBOARD.md, TODO.md, docs/ and tools/ stay in the repo and are not served on the site.
 name: Deploy site
 on:
   push:
@@ -12,16 +14,23 @@ concurrency:
   group: pages
   cancel-in-progress: true
 jobs:
+  check:
+    uses: ./.github/workflows/release-check.yml
   deploy:
+    needs: check
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node tools/ci/build_site.mjs _site
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: .
+          path: _site
       - id: deployment
         uses: actions/deploy-pages@v4

@@ -1,0 +1,35 @@
+# The release gate (2026-12-11, code review F3): runs on every push and pull request, and the deploy (pages.yml) calls it
+# and waits for it. Fails on: a unit test (tools/ci/unit/), a JS file that does not parse, a file the page loads that is missing from the offline list
+# (sw.js), a dead doc pointer or a stale media rev (tools/check_docs.py), or the smoke test (a page error, a console error,
+# a failed request, a blank screen, or the app not opening offline) run on the exact folder that will be published.
+name: Release check
+on:
+  push:
+    branches-ignore: [main]   # main runs it through pages.yml, before the deploy
+  pull_request:
+  workflow_call:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Docs, media revs and build numbers
+        run: python3 tools/check_docs.py
+      - name: Every module parses; everything the page loads is in the offline list
+        run: node tools/ci/check_release.mjs
+      - name: Unit tests (judging, lesson plan, song building, notes, take cap, the exam's scorer)
+        run: node --test tools/ci/unit/
+      - name: Build the folder to publish (app files only)
+        run: node tools/ci/build_site.mjs _site
+      - name: Install Playwright (CI only; the app itself has no build step)
+        run: |
+          npm install --no-save --no-package-lock playwright@1.65.1
+          npx playwright install --with-deps chromium
+      - name: Smoke test of the folder to publish
+        run: node tools/ci/smoke.cjs _site
+      - name: The error screen shows instead of a blank page
+        run: node tools/lab/ui-tests/code-boot-error.cjs _site

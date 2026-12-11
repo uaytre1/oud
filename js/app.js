@@ -22,6 +22,7 @@ import { dropRemoved, openEditor } from './note-edit.js';
 import { planWithMode, maqamOf, maqamOfDay, dayNumber, MAQAM_ORDER, MAQAM_NAME, MAQAM_AR } from './learn-mode.js';
 import { weekStats, renderProgress } from './today-progress.js';
 import { createComparison } from './song-compare.js';
+import { keepData, saveTake } from './keep-data.js';   // KEEP_DATA: storage kept; saveTake says when a take could not be saved
 
 // Screens: home (songs) → song (its lines, a path) → lesson (one line: Listen → Slowly → In time).
 // Settings (version, main notes, real recording) sit behind the gear; the tuner and saved takes on home.
@@ -121,6 +122,7 @@ if (OLD_UPLOADS_GONE && !store.get('oldUploadsGone')) {
   if (n) setTimeout(() => toast(`Removed ${n} old song${n === 1 ? '' : 's'} made with the old app. Make them again from their recordings for the new notes.`, 6000), 1500);
 }
 for (const r of await shortNames(await mySongs.all())) { try { addSong(r.song); } catch (_) {} }
+if (store.get('introSeen')) keepData();   // KEEP_DATA: a returning player's songs, takes and progress are kept (no prompt in Safari or Chrome)
 { const t = store.get('testSong'); if (t && t.versions) addSong(t); }   // tests only: tools/run_test.js MYSONG=<song.json>
 setSong(SONGS.find((s) => s.id === store.get('song')) || SONGS[0]);
 const lineCount = () => linesOf(pass.notes).length;
