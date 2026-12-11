@@ -175,7 +175,8 @@ function go(hash, replace = false) {
   else location.hash = hash;
 }
 let guideTimer = 0, autoGuided = false;
-function stopEverything() { clearTimeout(guideTimer); repeat.cancel(); player.stop(); real.stop(); practice.stop(true); tuner.stop(); if (typeof pace !== 'undefined') pace.stop(); if (typeof oudRec !== 'undefined') oudRec.stop(); if (typeof coach !== 'undefined') coach.stop(); }
+let tunerAutoLock = null;   // TUNE_FROM_LESSON: the string a lesson locked the tuner on; unlocked when he leaves the tuner
+function stopEverything() { if (tunerAutoLock && tunerImpl && location.hash !== '#/tuner') { tunerImpl.tracker.lock(null); tunerAutoLock = null; } clearTimeout(guideTimer); repeat.cancel(); player.stop(); real.stop(); practice.stop(true); tuner.stop(); if (typeof pace !== 'undefined') pace.stop(); if (typeof oudRec !== 'undefined') oudRec.stop(); if (typeof coach !== 'undefined') coach.stop(); }
 function route() {
   stopEverything(); focus = null;
   stopExploreSample();
@@ -1246,7 +1247,7 @@ const repeat = {
   start(fn, secs = 2, label = 'Again', force = false) {   // LOOP_GUIDE: 4 s felt long (owner)
     this.cancel(); if (!force && !this.on()) return;
     let k = secs; const box = el('div', 'again-in'); box.id = 'againIn';
-    box.addEventListener('click', () => { this.cancel(); if (MIC_CARRY && !practice.active && !practice.starting) { listener.stop(); $('#mic').hidden = true; $('#lesson').classList.remove('practising'); } });
+    box.addEventListener('click', () => { this.cancel(); releaseCarriedMic(); });
     const draw = () => (box.innerHTML = `${label} in <b>${k}</b>… <button class="link" type="button">Stop</button>`);
     draw(); $('#result').append(box);
     this.timer = setInterval(() => { k--; if (k <= 0) { this.cancel(); fn(); } else draw(); }, 1000);
@@ -2025,12 +2026,18 @@ const BEAT_PULSE = true;
 // getUserMedia: on iPad a gap, a new audio route, maybe a prompt). The mic now stays open through the countdown and
 // the step change; Stop on the countdown closes it.
 const MIC_CARRY = true;
+// the mic kept open for the countdown is closed when the countdown ends any other way than the next take (Stop, Replay)
+function releaseCarriedMic() { if (MIC_CARRY && !practice.active && !practice.starting && listener.running) { listener.stop(); $('#mic').hidden = true; $('#lesson').classList.remove('practising'); } }
 // TUNE_FROM_LESSON (2026-12-11, a design review: on an oud out of tune every fretted note reads wrong too, and he cannot
 // tell his finger from his string): after a Slowly take, the open strings he played right are read again; when one sits
 // TUNE_OFF cents or more off on average (2+ picks of it), the result offers "String N is X¢ low · Tune it ›", which
 // opens the tuner on that string.
 const TUNE_FROM_LESSON = true, TUNE_OFF = 15;
-function openTunerOn(n) { go('#/tuner'); setTimeout(() => { if (tunerImpl) { tunerImpl.tracker.lock(n); tunerImpl.render(); } }, 60); }
+function openTunerOn(n) {
+  go('#/tuner'); tunerAutoLock = n; let k = 0;
+  const lockIt = () => { if (location.hash !== '#/tuner') return; if (tunerImpl) { tunerImpl.tracker.lock(n); tunerImpl.render(); } else if (k++ < 40) setTimeout(lockIt, 50); };
+  setTimeout(lockIt, 60);
+}
 function openStringDrift(okTimes) {
   const by = new Map();
   for (const o of okTimes || []) { if (!o.n || o.n.finger || o.octave || o.midi == null) continue; const a = by.get(o.n.string) || []; a.push(100 * (o.midi - o.n.midi)); by.set(o.n.string, a); }
@@ -2165,6 +2172,7 @@ const practice = {
     }
     this.active = false; this.finishing = !silent && !cancelled;
     cancelAnimationFrame(this.raf); stopAll();
+    if (this.pulseOn) { this.pulseOn = false; $('#lane').classList.remove('beat'); }   // BEAT_PULSE: never left wide after Stop
     listener.onNote = null; listener.onFrame = null; listener.onWeak = null; listener.onLost = null;
     const rec = this.recorder; this.recorder = null;
     const audioPromise = rec?.stop();
@@ -2419,8 +2427,9 @@ const practice = {
       tune,
     });
     const againSlow = () => { lessonSlow(); practice.start('wait'); };
-    if (tune) {   // TUNE_FROM_LESSON: no auto-loop; the one main action is to tune that string
-      setActions([{ label: `Tune string ${tune.string} ›`, primary: true, fn: () => openTunerOn(tune.string), id: 'mainBtn' }, { label: '↻ Again', fn: againSlow }]);
+    if (tune && !currentGuideItem()) {   // TUNE_FROM_LESSON: no auto-loop; tuning is the main action (a guided lesson goes on as before)
+      setActions([{ label: `Tune string ${tune.string} ›`, primary: true, fn: () => openTunerOn(tune.string), id: 'mainBtn' }, { label: '↻ Again', fn: againSlow },
+        { label: 'Next: in time ›', fn: () => setStep('time') }]);
       return;
     }
     if (guideResult(!skipped && errs <= Math.max(1, Math.floor(n * 0.15)), againSlow)) return;
@@ -2485,7 +2494,7 @@ const practice = {
     else if (nearest && !nearest.g.grace && nearest.g.state !== 'ok') {
       // BEAT_PULSE: a near miss (under 1.6 half steps, as in Slowly's CLOSE_GENTLE) is an amber chip with its arrow
       const d = nearest.g.midi != null ? p.midi - nearest.g.midi : null;
-      if (BEAT_PULSE && d != null && Math.abs(d) < 1.6) lane.mark(nearest.g, `close ${d < 0 ? 'up' : 'down'}`);
+      if (BEAT_PULSE && d != null && Math.abs(d) < 1.6 && !pitchOk(p.midi, nearest.g)) lane.mark(nearest.g, `close ${d < 0 ? 'up' : 'down'}`);
       else { lane.mark(nearest.g, 'bad'); pop('bad', 'lane'); }
     }
   },
@@ -2657,7 +2666,7 @@ function threeChecks(review, tune = null) {
   return [{ k: 'Spacing', ar: 'المسافات', ...sp }, tm && { k: 'Timing', ar: 'الزمن', ...tm }, { k: 'Phrase', ar: 'الجملة', ...ph }].filter(Boolean);
 }
 function openReplay(review, blob) {
-  repeat.cancel();
+  repeat.cancel(); releaseCarriedMic();   // a Replay during the "Now in time" countdown (review 2026-12-11: the mic stayed open)
   const sheet = $('#replaySheet'), ev = review.ev; if (!ev.length) return;
   let i = 0, au = null;
   const row = $('#rpRow'); row.innerHTML = '';
@@ -3084,7 +3093,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-11.20';
+const BUILD = '2026-12-11.21';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

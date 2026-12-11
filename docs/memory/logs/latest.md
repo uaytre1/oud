@@ -7,6 +7,26 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-11 [claude] Build 2026-12-11.21: six fixes from a code review of tonight's builds; Bayati on صول
+- A read-only review (an Opus helper) of builds .14-.20 found, each checked in the code and fixed (js/app.js practice /
+  result / In time sections, style.css):
+  1. MIC_CARRY: Replay during the "Now in time" countdown left the mic open -> closed (releaseCarriedMic).
+  2. BEAT_PULSE: a right-pitch note just outside the time window got an amber pitch arrow -> amber only when the pitch
+     is not right.
+  3. TUNE_FROM_LESSON stopped Today's guided lesson (no Next step) -> not inside a guided lesson (the Spacing line
+     still says tune first); outside it "Next: in time ›" stays offered beside Tune string N.
+  4. PLAY_READABLE: #lesson .msg is nowrap with an ellipsis, so long advice was cut at both ends -> wraps while
+     practising, safe centring.
+  5. "Tune string N" left the tuner locked on that string for later visits -> unlocked when he leaves the tuner; the
+     lock waits for the tuner module.
+  6. The beat line could stay wide after Stop -> cleared on stop.
+- BAYATI_SOL (js/songs/maqamat.js): Bayati on صول (Abu Rami: the most used Gulf maqam; G A½♭ B♭ C D E♭ F G), a new
+  version beside Bayati on ري, not in the weekly order. Fake-mic scale 16/16, 0 errors.
+- **Tested:** a check per fix (Replay closes the mic; a late right note is not amber; the beat line after Stop; a long
+  message inside its box at 375 px with the note not moving; the tuner back on Auto after leaving) PASS; note_fix,
+  today_progress, close_test, today_test A+B, practice_loop, home_test 7/7, offline_update, countdown/Stop, Songs
+  Continue, stuck note PASS. Not on his phone.
+
 ## 2026-12-11 [claude] Build 2026-12-11.20: a string out of tune is named in the Spacing check, not his fingers
 - Seen on the overnight picture sheet: after a take with string 3 25 cents low, Abu Rami's Spacing check still said
   "fingers a little toward the body". With a tune drift (TUNE_FROM_LESSON) Spacing now says "Tune first: string N is X¢
