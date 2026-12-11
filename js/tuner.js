@@ -452,7 +452,7 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
         // the earlier pluck may be this same string before the peg was turned: never say which string it was
         if (P.length < 2 || Math.abs(P[0].v) > IN_TUNE_FINE + 1) hint = '✓ In tune · now pluck the other string of the pair';
         else if (gap > PAIR_GAP) hint = `✓ In tune · the pair is ${gap}¢ apart: match the other string`;
-        else hint = '✓ Both strings in tune';
+        else hint = '✓ Both plucks in tune';   // two plucks of one string pass too: the tuner cannot tell the two strings apart
       }
       if (v.mode === 'hold') hint = `Last reading · ${hint.replace('✓ ', '')}`;
     } else if (v.mode === 'far') {

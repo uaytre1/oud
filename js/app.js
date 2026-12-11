@@ -1761,12 +1761,12 @@ async function lessonListen() {
   const listen = async () => {
     const request = ++playRequest;
     lessonListen.stopped = false;
-    setActions([{ label: '■ Stop', primary: true, cls: 'stop', fn: () => { playRequest++; lessonListen.stopped = true; player.stop(); real.stop(); lessonListen.partAt = `${song.id}|${version.id}|${pass.id}|${lineNo}`; idle(); }, id: 'mainBtn' }]);
+    setActions([{ label: '■ Stop', primary: true, cls: 'stop', fn: () => { playRequest++; lessonListen.stopped = true; lessonListen.handsFree = null; player.stop(); real.stop(); lessonListen.partAt = `${song.id}|${version.id}|${pass.id}|${lineNo}`; idle(); }, id: 'mainBtn' }]);
     const done = (played = true) => {
-      if (!played) { idle(); return; }
+      if (!played) { lessonListen.handsFree = null; idle(); return; }   // HANDS_FREE: a playback that could not start ends it
       prog.set(lineNo, { heard: 1 }); $$('#steps button')[0].classList.add('ok');
       if (guideResult(true)) return;
-      if (HANDS_FREE && lessonListen.handsFree === location.hash && stillHere()) {   // HANDS_FREE: heard once, then Slowly by itself
+      if (HANDS_FREE && lessonListen.handsFree === `${song.id}|${version.id}|${pass.id}|${location.hash}` && stillHere()) {   // HANDS_FREE: heard once, then Slowly by itself
         lessonListen.handsFree = null; let k = 2;
         const t = setInterval(() => { if (!stillHere()) { clearInterval(t); return; } if (--k <= 0) { clearInterval(t); setStep('slow'); practice.start('wait'); } else say(`Now slowly · ${k}`); }, 1000);
         say('Now slowly · 2'); setActions([{ label: '■ Stop', primary: true, cls: 'stop', fn: () => { clearInterval(t); say(''); idle(); }, id: 'mainBtn' }]);
@@ -1784,8 +1784,9 @@ async function lessonListen() {
     playPhrase(sectionNotes(), listenSpeed, done, soundNotes());
   };
   idle();
-  if (lessonListen.handsFree && lessonListen.handsFree !== location.hash) lessonListen.handsFree = null;   // he went elsewhere
-  if (HANDS_FREE && lessonListen.handsFree === location.hash && loopOn()) listen();   // HANDS_FREE: the next line plays by itself
+  const hfKey = `${song.id}|${version.id}|${pass.id}|${location.hash}`;
+  if (lessonListen.handsFree && lessonListen.handsFree !== hfKey) lessonListen.handsFree = null;   // he went elsewhere
+  if (HANDS_FREE && lessonListen.handsFree === hfKey && loopOn()) listen();   // HANDS_FREE: the next line plays by itself
   else if (lessonListen.auto === location.hash && currentGuideItem()) {
     lessonListen.auto = null;
     listen();
@@ -2231,7 +2232,7 @@ const practice = {
       }
       if (optional.length) this.decorations.set(group.t, optional);
     }
-    this.wi = 0; this.stuckHeard = -1; this.errors = 0; this.skipped = 0; this.trusted = 0; this.okTimes = []; this.missesAll = 0; this.left = needPicks(this.list[0]); this.complete = false; this.missHere = 0; this.saidWi = spokeFirst ? 0 : -1;
+    this.wi = 0; this.stuckHeard = -1; this.trustShown = -1; this.errors = 0; this.skipped = 0; this.trusted = 0; this.okTimes = []; this.missesAll = 0; this.left = needPicks(this.list[0]); this.complete = false; this.missHere = 0; this.saidWi = spokeFirst ? 0 : -1;
     renderStrip(this.list, { quiet: true });
     this.stepWait();
     this.stopButton();
@@ -2475,7 +2476,7 @@ const practice = {
     const t0 = ac.currentTime + (loopRestart ? 0.08 : 0.3);
     // COUNT_SUB (2026-12-11, his takes at 40%: the first note 0.3-1.4 s late; a second design review): when a beat is
     // longer than 1 s the count-in also ticks softly between beats, so the pulse can be felt (same length, same numbers)
-    const sub = COUNT_SUB && count && beat > 1 ? Math.ceil(beat) : 1;
+    const sub = COUNT_SUB && count && beat > 1 ? 2 : 1;   // half beats
     for (let k = 0; k < count; k++) { click(t0 + k * beat, k === 0); for (let j = 1; j < sub; j++) click(t0 + k * beat + (j * beat) / sub, false, true); }
     this.alongStart = t0 + count * beat; this.alongSpeed = speed; this.groups = groups; this.base = notes[0].t;
     const end = notes[notes.length - 1].t + Math.min(1, notes[notes.length - 1].dur);
@@ -2524,14 +2525,16 @@ const practice = {
       const g = nearest.g, d = g.midi != null ? p.midi - g.midi : null, gen = this.gen; clearTimeout(g.badT);
       g.badT = setTimeout(() => {
         if (gen !== this.gen || !this.active || g.state === 'ok') return;
-        if (BEAT_PULSE && d != null && Math.abs(d) < 1.6 && !pitchOk(p.midi, g)) lane.mark(g, `close ${d < 0 ? 'up' : 'down'}`);
+        if (BEAT_PULSE && pitchOk(p.midi, g)) lane.mark(g, 'close');   // the right note, just off time
+        else if (BEAT_PULSE && d != null && Math.abs(d) < 1.6) lane.mark(g, `close ${d < 0 ? 'up' : 'down'}`);
         else { lane.mark(g, 'bad'); pop('bad', 'lane'); }
       }, BAD_WAIT * 1000);
     }
     else if (nearest && !nearest.g.grace && nearest.g.state !== 'ok') {
       // BEAT_PULSE: a near miss (under 1.6 half steps, as in Slowly's CLOSE_GENTLE) is an amber chip with its arrow
       const d = nearest.g.midi != null ? p.midi - nearest.g.midi : null;
-      if (BEAT_PULSE && d != null && Math.abs(d) < 1.6 && !pitchOk(p.midi, nearest.g)) lane.mark(nearest.g, `close ${d < 0 ? 'up' : 'down'}`);
+      if (BEAT_PULSE && pitchOk(p.midi, nearest.g)) lane.mark(nearest.g, 'close');   // the right note, just off time: amber, no pitch arrow
+      else if (BEAT_PULSE && d != null && Math.abs(d) < 1.6) lane.mark(nearest.g, `close ${d < 0 ? 'up' : 'down'}`);
       else { lane.mark(nearest.g, 'bad'); pop('bad', 'lane'); }
     }
   },
@@ -2604,7 +2607,7 @@ const practice = {
     // not clean -> a step slower (never stuck at a speed that is too fast)
     if (loopOn()) {
       this.missRun = clean ? 0 : (this.missRun || 0) + 1;
-      if (clean && speed >= 1 && nl) { this.missRun = 0; repeat.start(() => { if (HANDS_FREE) lessonListen.handsFree = `#/lesson/${nl}/listen`; toNext(); }, 2, `Full speed ✓ · ${lineLabel(nl)}`, true); }
+      if (clean && speed >= 1 && nl) { this.missRun = 0; repeat.start(() => { if (HANDS_FREE) lessonListen.handsFree = `${song.id}|${version.id}|${pass.id}|#/lesson/${nl}/listen`; toNext(); }, 2, `Full speed ✓ · ${lineLabel(nl)}`, true); }
       else if (this.missRun >= 2 && speed > TIME_SPEEDS[0]) { this.missRun = 0; toast(`A little slower: ${pct(slowerThan(speed))}${fixLine ? ' · ' + fixLine : ''}`, 5000); again(slowerThan(speed), true)(); }
       else { if (clean && speed < 1) toast(`Clean! Faster: ${pct(fasterThan(speed))}`); else if (fixLine) toast(fixLine, 5000); again(clean ? fasterThan(speed) : speed, true)(); }
     } else if (!clean) repeat.start(again(speed), 2);
@@ -3132,7 +3135,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-11.27';
+const BUILD = '2026-12-11.28';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

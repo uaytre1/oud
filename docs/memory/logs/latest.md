@@ -7,6 +7,22 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-11 [claude] Build 2026-12-11.28: fixes from a second code review (.21-.26)
+- A read-only review (Opus) of .21-.26; each finding checked in the code (js/app.js, js/tuner.js):
+  1. HANDS_FREE's flag leaked after Stop (his own later Listen started Slowly) and was keyed by the line number only
+     -> keyed by song/version/part/line, cleared on Stop and on a playback that could not start.
+  2. A right note just off time was red (since .21) -> amber without a pitch arrow ('close' only).
+  3. trustShown was never reset -> reset with each Slowly take.
+  4. COUNT_SUB gave triplets for beats over 2 s -> half beats always.
+  5. TUNE_PAIRS cannot tell the two strings apart -> the hint says "✓ Both plucks in tune", not "both strings".
+  Not changed: "the mic stays open after the Tune offer" (stop() closes it when no countdown follows: checked).
+- Also checked tonight: the app's own renders (computer oud and his plucks) are not heard as picks in the fake-mic
+  harness, on this build and on .13 alike (their attacks are smoothed); his real recorded takes and synthetic plucks
+  are heard. Song lessons cannot be self-tested with renders; his takes are the input for that.
+- **Tested:** hands-free (plays and starts Slowly; Stop cancels; after Stop his own Listen does not start Slowly),
+  lane tests (late right note amber with no arrow; ghost, far, near, stop), count-in 40% every 0.99 s, tuner pair
+  sequences, note_fix, today_test, close, practice_loop, home 7/7, stuck PASS. Not on his phone.
+
 ## 2026-12-11 [claude] Build 2026-12-11.27: "Tune first" after an In time take too
 - The second design review: the tune notice existed only after Slowly. In time's review already holds each note's
   cents; openStringDrift reads its open strings (js/app.js In time section, finishAlong), so the Spacing check (and
