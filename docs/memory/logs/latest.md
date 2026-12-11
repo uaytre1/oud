@@ -2503,6 +2503,17 @@ another agent's entry; add a correction line. Keep entries short; older entries 
   10 of 28: for their PASS lines. Tests: lesson, upload browser, offline update.
 - Next: EAR_POOL on with its PASS line; EAR_REMOVE with its own.
 
+## 2026-12-11 [claude] Build .77: the lesson worker's pass merged (usability about 5.5 -> 7.5-8)
+- Merged work/lesson (d37bad8, 49ac484, 2ac5c82, 32e90f2, da5c1fd; details in Support/State/review/2026-12-11-critique/
+  fix-lesson.md): one-story result card (ring = headline; "Tune your oud first" when strings are far off), day one starts in
+  the tuner and moves on when every string is green, no quiz / Slowly rhythm score in the first 3 days, loop messages 6
+  words and hidden at a result, My takes for a customer (Undo on delete, failed save said, capped), B7 Back/Forward keep the
+  song (history.state), B10 mic errors told apart, short phones keep note/neck/Next above the bar, In time lane 203 px,
+  lesson sheets as dialogs.
+- Tested after the merge: lesson-bugs 6, dayone 8, loop 5, short 36, takes 10 PASS; lesson-result 22/23 (the open item:
+  a wrong note in Slowly, being done with a takes replay); my 9 earlier tests PASS; design-measure 104 PASS / 3 FAIL (the
+  upload screen's gap: the upload branch fixes it); offline update PASS. Chromium only.
+
 ## 2026-12-11 [claude] Build .76: the design worker's pass merged (design about 6 -> 8 of 10)
 - Four Opus fix workers run in their own worktrees/branches (work/upload, work/code, work/design, work/lesson) from a shared
   base (.75 + `style-lesson.css`, `style-upload.css`, one owner each); rules: Support/State/review/2026-12-11-critique/
