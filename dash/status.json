@@ -1,7 +1,7 @@
 {
- "updated": "2026-12-11T04:33:38+03:00",
- "build": "2026-12-11.26",
- "headline": "Tonight (11 Dec): a stricter tuner, fairer live lessons, upload fixes. Live: 2026-12-11.14 to .26.",
+ "updated": "2026-12-11T05:38:42+03:00",
+ "build": "2026-12-11.33",
+ "headline": "Tonight (11 Dec): a stricter tuner, fairer live lessons, songs and practice linked. Live: 2026-12-11.14 to .33.",
  "sub": "Checked with tests on the computer, not yet on your iPhone.",
  "needs_you": [
   {
@@ -52,6 +52,30 @@
  ],
  "changed": [
   {
+   "t": "05:38",
+   "at": "2026-12-11T05:38:42+03:00",
+   "title": "Right hand tile",
+   "note": "Shows your clean speed and the next step on the risha ladder."
+  },
+  {
+   "t": "05:38",
+   "at": "2026-12-11T05:38:42+03:00",
+   "title": "Exercise lines open",
+   "note": "Tapping a line in an exercise opens it (it only highlighted before)."
+  },
+  {
+   "t": "05:38",
+   "at": "2026-12-11T05:38:42+03:00",
+   "title": "Hard notes on the song page",
+   "note": "The notes you often miss in the next line are underlined, with 'Practice them first'."
+  },
+  {
+   "t": "05:38",
+   "at": "2026-12-11T05:38:42+03:00",
+   "title": "Practice → your song",
+   "note": "Finishing an exercise offers 'Now your song'; Practice opens with your song's maqam."
+  },
+  {
    "t": "04:33",
    "at": "2026-12-11T04:33:38+03:00",
    "title": "Bayati on صول",
@@ -74,30 +98,6 @@
    "at": "2026-12-11T04:33:38+03:00",
    "title": "Hands-free with Loop",
    "note": "After a line at full speed, the next line plays and Slowly starts by itself."
-  },
-  {
-   "t": "04:33",
-   "at": "2026-12-11T04:33:38+03:00",
-   "title": "Tuner: both strings of each pair",
-   "note": "After one string is green it asks for the other; ✓ only when both match."
-  },
-  {
-   "t": "04:04",
-   "at": "2026-12-11T04:04:13+03:00",
-   "title": "Your takes tonight: heard right",
-   "note": "Checked against a second listener: the app heard you right; the misses were real notes."
-  },
-  {
-   "t": "04:04",
-   "at": "2026-12-11T04:04:13+03:00",
-   "title": "Upload: fewer extra notes",
-   "note": "Octave slips and ringing open strings in fast runs dropped; no fake tremolo over a run."
-  },
-  {
-   "t": "04:04",
-   "at": "2026-12-11T04:04:13+03:00",
-   "title": "Stuck on a note? You hear it",
-   "note": "After 7 s the note plays once by itself: listen, then find it."
   }
  ],
  "next": [
