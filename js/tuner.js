@@ -370,7 +370,7 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
   hearBtn.addEventListener('click', () => {
     if (!hearTarget || !playTone) return;
     const ac = audioCtx(); ac.resume().catch(() => {});
-    playTone(hearTarget.midi, 1.8); muteUntil = ac.currentTime + 2.3;
+    playTone(hearTarget.midi, 1.8); muteUntil = ac.currentTime + 3.4;   /* (review) an open string's buffer is 2.4 s, then the room's tail and the output delay */
   });
   let lastStr = null, lastNote = null;   /* the last string / note read: the button stays after the reading fades */
   const showHear = (t) => {   /* t: { midi, label } or null */

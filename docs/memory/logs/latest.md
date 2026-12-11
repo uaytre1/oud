@@ -7,6 +7,16 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-11 [claude] Build 2026-12-11.56: fixes from a bug review of .47-.55
+- A second temporary Opus reviewer read the diff of .47-.55; each finding checked in the code and fixed:
+  - js/app.js My takes: a Slowly take is ranked by its notes score (skips count), not only by wrong notes (a take that
+    skipped half the line could get "★ best"). The welcome's "N of M" follows the first answer at once.
+  - js/tuner.js TUNE_HEAR: the mic is not read for 3.4 s (was 2.3; an open string's tone is 2.4 s plus the room tail),
+    so the tail of its own tone cannot tick a string he never played.
+  - js/my-songs.js: Read again keeps a name he chose (`named`); a name timer from an earlier render never acts on a
+    later upload (it read job.suggest after the job was gone).
+- **Tested:** tunehear (now waits 4 s for the mic), upname2, takesdays, welcome5 PASS. Not on his phone.
+
 ## 2026-12-11 [claude] Build 2026-12-11.55: the "Repeat until right" line says what it does now
 - index.html Settings: "A take that isn't right starts again by itself; a good one moves on, a little faster" (songs
   with Loop and the risha ladder both go faster after a clean take since LOOP_GUIDE). The owner's name for the setting

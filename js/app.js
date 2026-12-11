@@ -340,6 +340,8 @@ function renderWelcome() {
     button.setAttribute('aria-pressed', String(selected));
     button.onclick = () => {
       welcomeAnswers[welcomeStep] = value;
+      { const asked2 = welcomeQuestions.map((_, k) => k).filter((k) => !welcomeQuestions[k].when || welcomeQuestions[k].when(welcomeAnswers));
+        $('#welcomeProgress').textContent = `${asked2.indexOf(welcomeStep) + 1} of ${asked2.length}`; }   /* (review) the count follows the answer */
       for (const option of choices.children) {
         option.classList.toggle('on', option === button);
         option.setAttribute('aria-pressed', String(option === button));
@@ -3029,7 +3031,7 @@ async function openTakes() {
   // Yesterday, then the date) and "★ best" on the best take of each song part and way of playing (when it has 2+)
   const shown = list.slice(0, 30), modeOf = (t) => ({ wait: 'Slowly', along: 'In time', free: 'Free', step: 'Slowly', time: 'In time' }[t.mode] || t.mode);
   const keyOf = (t) => `${t.kind || ''}|${t.song}|${t.partLabel}|${modeOf(t)}`;
-  const valOf = (t) => { const s = t.score || {}; return t.kind === 'risha' ? (t.mode === 'step' ? -(s.wrong || 0) : (s.onTime || 0) + (t.bpm || 0) / 1000) : t.mode === 'wait' ? -(t.waitErrors || 0) : (s.notes || 0) + (s.timing || 0) / 1000 + (t.speed || 0); };
+  const valOf = (t) => { const s = t.score || {}; return t.kind === 'risha' ? (t.mode === 'step' ? -(s.wrong || 0) : (s.onTime || 0) + (t.bpm || 0) / 1000) : t.mode === 'wait' ? (s.notes || 0) - (t.waitErrors || 0) / 1000 : (s.notes || 0) + (s.timing || 0) / 1000 + (t.speed || 0); };
   const best = new Map(), count = new Map();
   for (const t of shown) { const k = keyOf(t); count.set(k, (count.get(k) || 0) + 1); if (!best.has(k) || valOf(t) > valOf(best.get(k))) best.set(k, t); }
   const dayName = (ms) => { const d = new Date(ms), a = new Date(); a.setHours(0, 0, 0, 0); const diff = Math.round((a - new Date(d).setHours(0, 0, 0, 0)) / 864e5);
@@ -3237,7 +3239,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-11.55';
+const BUILD = '2026-12-11.56';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

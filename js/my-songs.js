@@ -225,7 +225,8 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
     const help = el('small', 'up-help', `Leave it empty to keep “<bdi>${esc(job.suggest)}</bdi>”.`); help.id = 'upNameHelp';
     field.append(el('span', 'up-flabel', 'Name your song'), inp, help); box.append(field);
     let nameTimer = 0;
-    const applyName = async () => { clearTimeout(nameTimer); const typed = inp.value.trim().slice(0, 40), t = typed || job.suggest;
+    const mine = job, suggest = job.suggest;   /* (review) a timer from an earlier render never touches a later job */
+    const applyName = async () => { clearTimeout(nameTimer); if (job !== mine) return; const typed = inp.value.trim().slice(0, 40), t = typed || suggest;
       if (t === s.title && !!typed === !!s.named) return; await saveName(s, t, !!typed); onSaved(s, false); };
     job.applyName = applyName;
     inp.addEventListener('input', () => { if (job) job.typed = inp.value; clearTimeout(nameTimer); nameTimer = setTimeout(applyName, 600); });
@@ -368,6 +369,7 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
         throw new Error('No clear notes could be confirmed for practice. Try a short passage with clearly picked oud notes.');
       }
       const id = again ? again.id : 'my-' + Date.now().toString(36), song = makeSong(r, { id, name, duration });
+      if (again?.song?.named) song.named = true;   // (review) Read again keeps a name he chose
       me.saving = true;
       goP('save', 0);
       if (!view().hidden) render();
