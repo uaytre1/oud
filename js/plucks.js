@@ -37,7 +37,7 @@ const GAIN = 1.5;
 // fingered notes, a 5-band wooden-bowl EQ, a short procedural room, and the open-string ring 5 dB lower. Against the owner's
 // 2026-11-30 choice ("ring 2": no room, which then added static) and FAST_DAMP / FINGER_LIFT: so only behind this switch.
 export let SOUND_V3 = false; export const setSoundV3 = (v) => { SOUND_V3 = !!v; liveOut = null; };
-export const V3 = { pat: true, overlap: true, lift: true, up: true, vib: false, eq: true, room: false, ring: true };   /* room and vibrato off: measured against the real recording they made more pauses (6% -> 2% without) and he heard V3 as weird */   // its parts, each measurable alone
+export const V3 = { hfTo: 1000, hfT: 0.08, ringOff: false, hf: true, pat: true, overlap: true, lift: false, up: true, vib: false, eq: true, room: false, ring: true };   /* room and vibrato off: measured against the real recording they made more pauses (6% -> 2% without) and he heard V3 as weird */   // its parts, each measurable alone
 let bank = null, loading = null;
 export const MADE_PLUCKS = true;   // played notes only: a quiet ('g') note keeps the computer oud (its low twins matched it better)
 const lowest = (n) => (MADE_PLUCKS && !EAR_RENDER && !(n && n.grace) ? bank.minAll : bank.min);
@@ -110,7 +110,7 @@ function stringsIR(rate) {
 function ringStage(ctx, dest) {
   // The Ear renders only offline: the live player's ring stage (built once per audio context) always gets C2, even when
   // it is first built while The Ear is rendering (.81; in .80 it then kept the old sound until a reload)
-  const c2 = SOUND_C2 && !(EAR_RENDER && typeof OfflineAudioContext !== 'undefined' && ctx instanceof OfflineAudioContext); WET = (c2 ? 2 * WET0 : WET0) * (SOUND_V3 && V3.ring ? 10 ** (-5 / 20) : 1);   // V3: the open-string ring 5 dB lower (-19 dB under dry)
+  const c2 = SOUND_C2 && !(EAR_RENDER && typeof OfflineAudioContext !== 'undefined' && ctx instanceof OfflineAudioContext); WET = (c2 ? 2 * WET0 : WET0) * (SOUND_V3 && V3.ringOff ? 0 : SOUND_V3 && V3.ring ? 10 ** (-5 / 20) : 1);   // V3: the open-string ring 5 dB lower (-19 dB under dry)
   const input = ctx.createGain(), out = ctx.createGain(), conv = ctx.createConvolver();
   const h = stringsIR(ctx.sampleRate, c2), b = ctx.createBuffer(1, h.length, ctx.sampleRate); b.copyToChannel(h, 0);
   conv.normalize = false; conv.buffer = b;                         // normalize off before the buffer, or it rescales it
@@ -479,7 +479,12 @@ function voice(ctx, dest, o, when) {
       lfo.connect(dep).connect(src.detune); lfo.start(when); lfo.stop(when + Math.min(6, (o.n.dur || 1) + 1.5));
     }
   }
-  const head = src.v3 || src;
+  let head = src.v3 || src;
+  if (SOUND_V3 && V3.hf && ctx.createBiquadFilter) {   // HF_DECAY: the string's brightness falls after the pick (real: the sound before the
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 0.5;    // next note sits 5.2 dB under its pick in 2-7 kHz; the render 1.0 dB)
+    lp.frequency.setValueAtTime(9000, when); lp.frequency.exponentialRampToValueAtTime(V3.hfTo, when + V3.hfT);
+    head.connect(lp); head = lp;
+  }
   if (dest.ringIn) {   // SOUND_C2: the sound straight on; into the combs only the stroke (0.6 s, then a 0.3 s fade)
     head.connect(g); g.connect(dest.dry); const gate = ctx.createGain(); g.connect(gate).connect(dest.ringIn);
     gate.gain.setValueAtTime(1, when); gate.gain.setValueAtTime(1, when + 0.6); gate.gain.linearRampToValueAtTime(0, when + 0.9);

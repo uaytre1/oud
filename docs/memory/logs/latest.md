@@ -7,6 +7,17 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-11 [claude] Build 2026-12-11.67: V3 = the picks cut through (HF_DECAY), no sustain lift; still OFF
+- The owner: the render plays "like the person stops, then thinks what's the next note"; "his hand keeps moving". Measured
+  (Fable's "hand gaps": pick clicks in 2-7 kHz, share of time in gaps over 1.4 pulses) on حب من تحب Player 1: real 12.2%,
+  today's sound 18.6%, V3 lite 36.5%. V3's sustain lift buried the picks (off: 21.7%); the sound before each note sits
+  only 1.0 dB under its pick in the render (real 5.2 dB). js/plucks.js V3: HF_DECAY (each pluck's brightness falls 9 kHz
+  -> 1 kHz in 80 ms, as a real string): 10.1% with the open-string ring kept (11.6% without it); V3.lift false.
+- Tried and not kept (measured worse on this song): Fable's measured extra strokes (25-26%) and per-note strengths.
+  On motashabiha all sounds already match the stroke rhythm (6.0%, real 10.8%); V3's tone is closer (80-140 Hz -3.6 vs
+  -8.2 dB, 250-450 Hz +2.2 vs +4.9).
+- Clips (today / new2) of both songs sent to the owner. SOUND_V3 stays off until he chooses. Not in Safari.
+
 ## 2026-12-11 [claude] Build 2026-12-11.66: V3 "lite" (no room, no vibrato), still off; measured against the real recording
 - The owner on the .65 clips: V3 "sounds too weird", the notes "sound too fast", "sometimes a slight pause", "like a person
   learning". Measured (scratchpad ui/render_vs_real.py: the motashabiha answer-key notes rendered vs the real recording):

@@ -4,7 +4,7 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex (the top of this file). The summary comes first; every build's earlier state is kept below it. The full history is in `docs/memory/logs/latest.md`.
 
-## Build 2026-12-11.66 (Claude, live)
+## Build 2026-12-11.67 (Claude, live)
 Nothing since 2026-11-22 has been tried on the owner's iPhone except his takes. Each build's details: the log.
 
 ## What is live, by area
