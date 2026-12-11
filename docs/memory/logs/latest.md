@@ -7,6 +7,14 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-11 [claude] Build 2026-12-11.45: speed buttons big enough to tap (SPEED_TAP)
+- An accessibility scan of 12 screens at iPhone size (scratchpad ui/a11y_scan.cjs: visible controls under 44x44 points,
+  controls without a name): all clean except the In time speed row (seven buttons, 35 points wide) and the Settings
+  switches (52x32, but each sits in a full-width label row, so the row is the target: left as is).
+- style.css: the speed row is a grid, the "Speed" label on its own line, four speeds a row: every button 77x44.
+- **Tested:** the scan again (only the Settings switches listed), speeds hidden in Slowly, practice_loop_test PASS.
+  Not on his phone.
+
 ## 2026-12-11 [claude] Build 2026-12-11.44: "Check X in the tuner" after In time too
 - js/app.js (lesson section, In time result): FINGER_CHECK from the take's review (notes not wrong, 25 cents or more
   over 2+ picks): a third button "Check <note> in the tuner ›" beside the two the result shows; the loop is unchanged.
