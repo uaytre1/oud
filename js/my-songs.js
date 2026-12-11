@@ -80,6 +80,7 @@ export async function decideMoment(song, verId, passId, t, keep) {
   return true;
 }
 export async function saveName(song, t, named) {
+  t = String(t).replace(/[<>]/g, '').trim() || song.title;   // SAFE_NAMES: no markup in a name
   song.title = t; song.named = named;
   const rec = (await mySongs.all()).find((r) => r && r.id === song.id);
   if (rec) { rec.song.title = t; rec.song.named = named; try { await mySongs.save(rec); } catch (_) {} }
@@ -303,7 +304,7 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
   async function start(file, again = null) {
     if (job?.saving) return;
     cancelImport();
-    const own = (file.name || '').replace(/\.[a-z0-9]+$/i, '').replace(/[_-]+/g, ' ').trim();
+    const own = (file.name || '').replace(/[<>]/g, '').replace(/\.[a-z0-9]+$/i, '').replace(/[_-]+/g, ' ').trim();
     let name = again ? again.song.title : own;
     if (!again && fileLike(own)) { const recs = await mySongs.all(); name = uploadName(Math.max(recs.length, ...recs.map((r) => uploadNo(r?.song?.title))) + 1, Date.now()); }
     const me = job = { state: 'work', f: 0, words: 'Opening the recording', name, startAt: Date.now() };

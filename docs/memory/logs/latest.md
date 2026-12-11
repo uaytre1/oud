@@ -2503,6 +2503,12 @@ another agent's entry; add a correction line. Keep entries short; older entries 
   10 of 28: for their PASS lines. Tests: lesson, upload browser, offline update.
 - Next: EAR_POOL on with its PASS line; EAR_REMOVE with its own.
 
+## 2026-12-11 [claude] Build .72: names cannot run as code (SAFE_NAMES)
+- The Opus code critic proved an upload named `<img onerror=...>` ran script on a maqam's song page and in My takes.
+  `js/app.js`: escH() for every song title / take label put into innerHTML (the maqam list, the song page's maqam card, the
+  "Now your song" and "Back to" buttons, the takes sheet); `js/my-songs.js`: `<` and `>` stripped from names when saved.
+- Tested: the critic's own probe (xss_probe.cjs) fires on 2 screens of .70 and on 0 of 4 screens here; offline update PASS.
+
 ## 2026-12-11 [claude] Build .71: Songs as a list
 - The owner: "the songs ... should be a list". `js/app.js` (songs section, renderSongs) + `style.css`: SONG_LIST, the songs in
   one grouped panel (a row each: Arabic title, English name, artist and maqam on one line, a 40 px ring of lines learned;

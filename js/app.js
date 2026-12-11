@@ -29,6 +29,9 @@ import { createComparison } from './song-compare.js';
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
+// SAFE_NAMES (2026-12-11, the code review: an upload named <img onerror=...> ran script): text that is not ours (song titles,
+// take labels) goes through escH before any innerHTML
+const escH = (x) => String(x ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 const store = {
   get(k, d) { try { const v = localStorage.getItem('oudcoach.' + k); return v == null ? d : JSON.parse(v); } catch (_) { return d; } },
@@ -415,7 +418,7 @@ function renderMaqamWeek() {
   const songs = SONGS.filter((x) => !x.exercise && !x.mine && fam(x.maqam) === m);
   b.innerHTML = `<span class="mw-top"><b class="ar">${MAQAM_AR[m]}</b><span>${MAQAM_NAME[m]}</span></span>` +
     `<span class="mw-feel">${MAQAM_FEEL[m] || ''}</span>` +
-    (songs.length ? `<span class="mw-song">In it: ${songs.map((x) => `<bdi class="ar">${x.title}</bdi>`).join(' · ')}</span>` : `<span class="mw-song">Its notes first; songs in it come on your path.</span>`) +
+    (songs.length ? `<span class="mw-song">In it: ${songs.map((x) => `<bdi class="ar">${escH(x.title)}</bdi>`).join(' · ')}</span>` : `<span class="mw-song">Its notes first; songs in it come on your path.</span>`) +
     `<span class="neck mw-neck" aria-hidden="true">${maqamNeckDots(v)}</span><span class="mw-go">Hear and play its notes ›</span>`;
   b.onclick = () => { setSong(maq); setVersion(v); go('#/song'); };
 }
@@ -933,7 +936,7 @@ function renderMaqamCard() {
     const songs = SONGS.filter((x) => !x.exercise && fam(x.maqam) && fam(x.maqam).toLowerCase() === version.id);
     if (songs.length) {
       const row = el('div', 'mc-links', '<span>Songs in this maqam</span>');
-      songs.forEach((x) => { const b = el('button', 'mc-link', `<bdi class="ar">${x.title}</bdi> ›`); b.type = 'button'; b.addEventListener('click', () => { setSong(x); go('#/song'); }); row.append(b); });
+      songs.forEach((x) => { const b = el('button', 'mc-link', `<bdi class="ar">${escH(x.title)}</bdi> ›`); b.type = 'button'; b.addEventListener('click', () => { setSong(x); go('#/song'); }); row.append(b); });
       box.append(row);
     }
   } else if (maq && fam(song.maqam)) {
@@ -2714,8 +2717,8 @@ const practice = {
     if (clean && nextJoin) acts.push({ label: lineLabel(nextJoin) + ' ›', primary: true, fn: toNext });
     else if (clean && speed < 1) acts.push({ label: `Faster: ${pct(fasterThan(speed))} ›`, primary: true, fn: again(fasterThan(speed)) });
     else if (clean && nl) acts.push({ label: `Next: ${lineLabel(nl)} ›`, primary: true, fn: toNext });
-    else if (clean && BACK_TO_SONG && song.id === 'hardnotes' && drillReturn) { const r = drillReturn; acts.push({ label: `Back to ${r.song.title} · Line ${r.line} ›`, primary: true, fn: () => { drillReturn = null; setSong(r.song); setVersion(r.version); setPass(r.pass); go(`#/lesson/${r.line}/slow`); } }); }   // LINE_HARD: back to the line he came from
-    else if (clean && BACK_TO_SONG && song.exercise && !song.homeSong && goalSong()) { const g = goalSong(); acts.push({ label: `Now your song · ${g.title} ›`, primary: true, fn: () => openSongNext(g) }); }
+    else if (clean && BACK_TO_SONG && song.id === 'hardnotes' && drillReturn) { const r = drillReturn; acts.push({ label: `Back to ${escH(r.song.title)} · Line ${r.line} ›`, primary: true, fn: () => { drillReturn = null; setSong(r.song); setVersion(r.version); setPass(r.pass); go(`#/lesson/${r.line}/slow`); } }); }   // LINE_HARD: back to the line he came from
+    else if (clean && BACK_TO_SONG && song.exercise && !song.homeSong && goalSong()) { const g = goalSong(); acts.push({ label: `Now your song · ${escH(g.title)} ›`, primary: true, fn: () => openSongNext(g) }); }
     else if (clean) acts.push({ label: 'Done ✓', primary: true, fn: () => go('#/song', true) });
     else if (s.notes < 80) acts.push({ label: 'Practice it slowly ›', primary: true, fn: () => setStep('slow') });
     acts.push({ label: '↻ Again', primary: !acts.length, fn: again(speed) });
@@ -3080,7 +3083,7 @@ async function openTakes() {
       : t.mode === 'wait' ? `${t.waitErrors || 0} wrong` : `notes ${s.notes}%` + (s.timing == null ? '' : ` · on time ${s.timing}%`) + (t.speed ? ` · ${pct(t.speed)} speed` : '');
     const li = el('li', 'take');
     const isBest = count.get(keyOf(t)) > 1 && best.get(keyOf(t)) === t;
-    li.append(el('div', 'take-info', `<b>${arSpan((t.song || '').split(' (')[0])} · ${t.partLabel} · ${modeOf(t)}${isBest ? ' <span class="take-best">★ best</span>' : ''}</b>` +
+    li.append(el('div', 'take-info', `<b>${arSpan(escH((t.song || '').split(' (')[0]))} · ${escH(t.partLabel)} · ${modeOf(t)}${isBest ? ' <span class="take-best">★ best</span>' : ''}</b>` +
       `<span class="muted">${d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} · ${sc}</span>`));
     const act = el('div', 'take-act'); takeLinks(t, act);
     const del = el('button', 'link', '✕'); del.type = 'button'; del.title = 'Delete'; del.setAttribute('aria-label', 'Delete this take');
@@ -3276,7 +3279,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-11.71';
+const BUILD = '2026-12-11.72';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
