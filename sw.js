@@ -80,11 +80,16 @@ const MEDIA = {
   "media/hob-eih-player-4.m4a": "8191e1f9f2",
   "media/hob-min-tihib-my-oud.m4a": "13fd01cd68",
   "media/hob-min-tihib-player-1.m4a": "02eba48573",
-  "media/plucks/plucks-s1.m4a": "cdb13f2cd7",
-  "media/plucks/plucks-s2.m4a": "9c9ec6ff99",
-  "media/plucks/plucks-s3.m4a": "f761e2ed3f",
-  "media/plucks/plucks-s4.m4a": "51ed5e30a1",
-  "media/plucks/plucks.json": "716d4b7feb",
+  "media/plucks/ear/plucks-s1.m4a": "cdb13f2cd7",
+  "media/plucks/ear/plucks-s2.m4a": "9c9ec6ff99",
+  "media/plucks/ear/plucks-s3.m4a": "f761e2ed3f",
+  "media/plucks/ear/plucks-s4.m4a": "51ed5e30a1",
+  "media/plucks/ear/plucks.json": "716d4b7feb",
+  "media/plucks/plucks-s1.m4a": "85b8b6b7e1",
+  "media/plucks/plucks-s2.m4a": "b17f202fe5",
+  "media/plucks/plucks-s3.m4a": "118ead50d9",
+  "media/plucks/plucks-s4.m4a": "d5b5a03c83",
+  "media/plucks/plucks.json": "3e3699ac37",
   "media/say-notes.wav": "f9fdf969de"
 };
 // MEDIA_REVS_END
