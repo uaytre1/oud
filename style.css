@@ -1958,3 +1958,8 @@ body:has(#intro:not([hidden])) { overflow: hidden; }
 #history .take-day { list-style: none; margin: 14px 0 4px; font-weight: 800; font-size: 15px; color: var(--gold); }
 #history .take-day:first-child { margin-top: 0; }
 .take-best { display: inline-block; margin-left: 4px; padding: 1px 8px; border-radius: 10px; background: var(--gold-soft); color: var(--gold); font-size: 13px; font-weight: 800; white-space: nowrap; }
+/* MOTION_ALL (2026-12-11, overnight list item 10 + ui-ux-pro-max "respect reduced motion"): with Reduce Motion on, every
+   animation and transition ends at once (its end state still shows); 5 rules above covered only some of the 16 */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}

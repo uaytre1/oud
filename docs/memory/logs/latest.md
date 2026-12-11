@@ -7,6 +7,13 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-11 [claude] Build 2026-12-11.57: Reduce Motion stops every animation (MOTION_ALL)
+- style.css: with the phone's Reduce Motion on, every animation and transition ends at once (the end state still
+  shows); before, 5 rules covered some of the 16 animations. Nothing changes with it off.
+- Also today: tools/lab/tap_everything_test on .55: 182 taps on 20 screens, ERROR 0, CANNOT TAP 0 (14 "no change" are
+  taps on the tab or option already chosen).
+- **Tested:** six screens with reduced motion emulated: 0 animations longer than 0.01 ms, no page errors.
+
 ## 2026-12-11 [claude] Build 2026-12-11.56: fixes from a bug review of .47-.55
 - A second temporary Opus reviewer read the diff of .47-.55; each finding checked in the code and fixed:
   - js/app.js My takes: a Slowly take is ranked by its notes score (skips count), not only by wrong notes (a take that
