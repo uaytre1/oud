@@ -9,7 +9,7 @@
 
 .td-card { background: var(--card); border-radius: var(--r-card); padding: 18px 18px 8px; }
 .td-meta { margin: 0 0 6px; color: var(--muted); font-size: var(--t-cap); font-weight: 600; letter-spacing: .1px; }
-.td-step { margin: 0; font: 700 var(--t-title)/1.2 var(--ui); color: var(--text); letter-spacing: -.2px; }
+.td-step { margin: 0; font: 650 var(--t-title)/1.2 var(--ui); color: var(--text); letter-spacing: -.2px; }
 .td-why { margin: 6px 0 0; color: var(--muted); font-size: var(--t-sub); line-height: 1.35;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 
@@ -25,7 +25,7 @@
 .td-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 4px; min-height: 44px; }
 .td-goal { display: inline-flex; align-items: center; gap: 6px; min-width: 0; min-height: 44px; color: var(--muted); font-size: var(--t-sub); position: relative; cursor: pointer; }
 .td-goal select { appearance: none; -webkit-appearance: none; min-width: 0; max-width: 46vw; background: none; border: 0; padding: 0 18px 0 0; margin: 0;
-  color: var(--text); font: 700 var(--t-row)/1.2 var(--ar); text-overflow: ellipsis; cursor: pointer; field-sizing: content; }
+  color: var(--text); font: 650 var(--t-row)/1.2 var(--ar); text-overflow: ellipsis; cursor: pointer; field-sizing: content; }
 .td-goal::after { content: '▾'; position: absolute; right: 0; color: var(--muted); font-size: var(--t-cap); pointer-events: none; }
 .td-goal select:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: var(--r-tile); }
 .td-all { flex: 0 0 auto; min-height: 44px; padding: 0 2px; background: none; border: 0; color: var(--text); font-size: var(--t-sub); font-weight: 600;
@@ -36,7 +36,7 @@
 .td-list li { display: grid; grid-template-columns: 28px 1fr auto; align-items: center; gap: 12px; min-height: 44px; padding: 4px 0;
   box-shadow: inset 0 1px 0 var(--line); }
 .td-list li > i { width: 26px; height: 26px; border-radius: var(--r-round); display: grid; place-items: center; font-style: normal;
-  font-size: var(--t-cap); font-weight: 700; color: var(--muted); background: var(--card2); }
+  font-size: var(--t-cap); font-weight: 650; color: var(--muted); background: var(--card2); }
 .td-list li.done > i { background: color-mix(in srgb, var(--ok) 65%, var(--card2)); color: var(--on-ok); }
 .td-list li.now > i { background: var(--pearl, var(--text-hi)); color: var(--on-gold); }
 .td-list b { font-size: var(--t-body); font-weight: 600; } .td-list li.done b { color: var(--muted); }
@@ -54,13 +54,13 @@
 .td-ic { flex: 0 0 28px; display: grid; place-items: center; color: var(--gold); }
 .td-ic .dic { width: 28px; height: 28px; }
 .td-b { flex: 1; min-width: 0; display: grid; gap: 1px; }
-.td-b b { font-size: var(--t-row); font-weight: 700; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.td-b b.ar { font: 700 var(--t-card)/1.3 var(--ar); }
-.td-b b bdi.ar { font-family: var(--ar); font-weight: 700; }
+.td-b b { font-size: var(--t-row); font-weight: 650; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.td-b b.ar { font: 650 var(--t-card)/1.3 var(--ar); }
+.td-b b bdi.ar { font-family: var(--ar); font-weight: 650; }
 .td-b > span { color: var(--muted); font-size: var(--t-sub); line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .td-main > i { font-style: normal; color: var(--muted); font-size: var(--t-card); }
 .td-pill { flex: 0 0 auto; margin-right: 14px; min-height: 44px; padding: 0 16px; border-radius: var(--r-pill); border: 1px solid var(--line);
-  background: var(--card2); color: var(--text); font-size: var(--t-sub); font-weight: 700; white-space: nowrap; cursor: pointer; }
+  background: var(--card2); color: var(--text); font-size: var(--t-sub); font-weight: 650; white-space: nowrap; cursor: pointer; }
 .td-pill:active { background: var(--bg); }
 
 /* a step of Today's lesson that runs in the risha trainer: a bar under its top bar (renderPaceGuide) */
@@ -81,7 +81,7 @@
   transition: transform .12s ease, background-color .12s ease; }
 .px-tile:active { transform: scale(.97); background: var(--card2); }
 .px-tile:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
-.px-tile b { font-size: var(--t-sub); font-weight: 700; line-height: 1.2; }
+.px-tile b { font-size: var(--t-sub); font-weight: 650; line-height: 1.2; }
 .px-tile small { display: none; }
 .px-ic { display: grid; place-items: center; color: var(--gold); }
 .px-ic .dic { width: 26px; height: 26px; }
