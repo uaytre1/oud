@@ -3248,16 +3248,8 @@ $('#realFile').addEventListener('change', async (e) => {
 function bumpWeak(key) { const w = store.get('weak', {}); w[key] = (w[key] || 0) + 1; store.set('weak', w); }
 // TAKE_SAVE (2026-12-11, the critiques: a take that could not be saved said nothing; takes grew without end): every take
 // is saved through the code worker's saveTake (js/keep-data.js: a failed save shows a message; it keeps the newest 200
-// takes plus each line's best). ONE cap, theirs. Loaded on first use, so this file also runs where keep-data.js is not
-// there yet: then the take is saved plainly and a failed save still says so once.
-let keepData = null, takeSaveWarned = false;
-async function keepTake(take) {
-  if (keepData === null) keepData = await import('./keep-data.js').catch(() => false);
-  if (keepData && keepData.saveTake) return keepData.saveTake(take, toast);
-  const ok = await takes.save(take);
-  if (!ok && !takeSaveWarned) { takeSaveWarned = true; toast('This take could not be saved on this phone (storage full?).', 6000); }
-  return ok;
-}
+// takes plus each line's best). ONE cap, theirs. (Merged 2026-12-11: keep-data.js is imported at the top.)
+async function keepTake(take) { return saveTake(take, toast); }
 // TAKES_FOR_CUSTOMER (2026-12-11, the usability critique F4, F5): the gold action is "Practise these notes"; sharing files
 // is folded under "Share takes as a file"; a take is deleted with a 44 px button and can be brought back for 5 s (Undo)
 let takeUndo = null;
