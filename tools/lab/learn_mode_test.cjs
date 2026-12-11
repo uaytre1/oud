@@ -15,7 +15,7 @@ const pw = require(process.env.PWMOD); const [port, out] = process.argv.slice(2)
   for (const [w, h] of [[390, 844], [375, 667]]) {
     let { c, p } = await page({ song: 'hob-eih', lessonGoal: 'hob-eih' }, w, h);
     await p.goto(base + '#/'); await p.waitForTimeout(800);
-    for (const answer of ['yes', 'new']) {
+    for (const answer of ['yes', '6', 'new']) {   // WELCOME_STRINGS: 6 strings
       await p.locator('#welcomeChoices [data-answer="' + answer + '"]').click();
       await p.locator('#welcomeNext').click();
     }

@@ -225,8 +225,9 @@ were NOT reviewed in that pass: do them first.
 - [x] **Practising and result screens**: reviewed 2026-11-27 with `tools/lab/shots.cjs` (fake mic): calm, big note,
   clear result; no change needed. (Risha result and In time not shot yet.) Old note: Shoot them with a
   fake mic (`tools/run_test.js` flow) and judge size of feedback, wording, what the eye lands on.
-- [ ] **No welcome for a new user.** The intro sheet only appears at the first lesson. A first-run step should ask
-  "5 or 6 strings?" and the tuning of strings 5/6, then point to Your path. Matters now that he shares the app.
+- [x] **No welcome for a new user.** The welcome (3 questions) existed but skipped the intro's 5/6 question; since .51
+  it asks "How many strings does your oud have?" when he has his oud (WELCOME_STRINGS); the low tuning is offered by
+  the tuner when it hears it.
 - [x] **The big button covers content.** Checked 2026-12-11 (375x667, scrolled to the end): nothing on the risha or
   tremolo screens sits under the button; the tuner's button is no longer sticky.
 - [x] **Small tap targets:** an accessibility scan of 12 screens (2026-12-11, scratchpad ui/a11y_scan.cjs) finds no

@@ -64,7 +64,7 @@ const viewport = process.env.OUD_IPAD ? {width: 1180, height: 820} : {width: 402
     assert.equal(new URL(page.url()).hash, '#/upload');
     // The player with an instrument starts their guided lesson straight from setup.
     await page.evaluate(() => { localStorage.removeItem('oudcoach.introSeen'); localStorage.removeItem('oudcoach.prog'); });
-    await page.goto(base); await answer('yes'); await answer('new'); await answer('notes');
+    await page.goto(base); await answer('yes'); await answer('6'); await answer('new'); await answer('notes');   /* WELCOME_STRINGS */
     await page.waitForURL('**/#/lesson/1/slow');
     await page.locator('#mainBtn').waitFor();
     await snap('04-playing');

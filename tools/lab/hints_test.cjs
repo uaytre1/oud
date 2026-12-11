@@ -11,7 +11,7 @@ const pw = require(process.env.PWMOD); const [port, out] = process.argv.slice(2)
     await c.addInitScript(() => { if (sessionStorage.getItem('s')) return; sessionStorage.setItem('s', 1); localStorage.setItem('oudcoach.song', '"hob-eih"'); localStorage.setItem('oudcoach.lessonGoal', '"hob-eih"'); });
     let p = await c.newPage(); p.on('pageerror', (e) => errs.push(String(e)));
     // the welcome choice: no toast left over Today
-    await p.goto(base + '#/'); await p.waitForTimeout(800); for (const answer of ['yes', 'new', 'ear']) {
+    await p.goto(base + '#/'); await p.waitForTimeout(800); for (const answer of ['yes', '6', 'new', 'ear']) {   // WELCOME_STRINGS
       await p.locator('#welcomeChoices [data-answer="' + answer + '"]').click();
       await p.locator('#welcomeNext').click();
     }

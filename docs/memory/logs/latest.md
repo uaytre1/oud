@@ -7,6 +7,16 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-11 [claude] Build 2026-12-11.51: the welcome asks how many strings (WELCOME_STRINGS)
+- TODO "no welcome asks 5 or 6 strings". The welcome sets introSeen, so the intro sheet's 5/6 question was never
+  reached by a new user: every new oud counted as 6 strings. js/app.js (welcome section): a second question, only when
+  he has his oud: "How many strings does your oud have?" (6 / 5, count each pair as one); sets courses. Questions with
+  a `when` are skipped both ways; the "N of M" counts only the questions asked.
+- tools/lab learn_mode, played_before, hints, guided_compare: answer the new question (6).
+- **Tested:** scratchpad ui/welcome5.cjs (with oud: 1 of 4 -> 2 of 4, the question, 5 sets courses 5, Back returns to
+  it, Start my lesson; without: 2 of 3, not asked, Explore) PASS; learn_mode, played_before, hints ALL PASS;
+  guided_compare PASS. Not on his phone.
+
 ## 2026-12-11 [claude] Build 2026-12-11.50: the risha stroke is the hero (RISHA_HERO)
 - TODO design item: the risha screen showed one small box in a big card for steady patterns. js/pace.js drawBoxes
   sets data-n (the pattern's slots); style.css draws 1-2 strokes at 92x112 (52 px arrow), 3-4 at 64x88; longer

@@ -308,6 +308,10 @@ $('#intro').addEventListener('keydown', e => {
 const welcomeQuestions = [
   { title: 'Do you have an oud with you?', hint: 'You can hear a lesson even if you don’t have one nearby.',
     choices: [['yes', 'Yes, I’m ready to play'], ['no', 'No, I’m just exploring']] },
+  // WELCOME_STRINGS (2026-12-11, TODO "no welcome asks 5 or 6 strings"): the welcome sets introSeen, so the intro's
+  // 5/6 question was never reached by a new user; asked here when he has his oud (the tuner then offers the low tuning)
+  { key: 'courses', when: (a) => a[0] !== 'no', title: 'How many strings does your oud have?', hint: 'Count each pair of strings as one; a single low string counts as one too.',
+    choices: [['6', '6 strings', 'The most common oud today.'], ['5', '5 strings', 'An older or smaller oud.']] },
   { title: 'How much have you played?', hint: 'We’ll use this to pick where your learning path starts.',
     choices: [['new', 'I’m just starting'], ['little', 'I know a few notes'], ['yes', 'I can already play songs']] },
   { title: 'How do you want to learn?', hint: 'You can change this in Settings anytime.',
@@ -317,12 +321,13 @@ let welcomeStep = 0;
 const welcomeAnswers = [];
 function renderWelcome() {
   const question = welcomeQuestions[welcomeStep], choices = $('#welcomeChoices');
-  $('#welcomeProgress').textContent = `${welcomeStep + 1} of ${welcomeQuestions.length}`;
+  const asked = welcomeQuestions.map((_, k) => k).filter((k) => !welcomeQuestions[k].when || welcomeQuestions[k].when(welcomeAnswers));
+  $('#welcomeProgress').textContent = `${asked.indexOf(welcomeStep) + 1} of ${asked.length}`;
   $('#welcomeTitle').textContent = question.title;
   $('#welcomeHint').textContent = question.hint;
   $('#welcomeBack').disabled = welcomeStep === 0;
   $('#welcomeNext').disabled = !welcomeAnswers[welcomeStep];
-  $('#welcomeNext').textContent = welcomeStep < welcomeQuestions.length - 1 ? 'Continue'
+  $('#welcomeNext').textContent = welcomeStep < asked[asked.length - 1] ? 'Continue'
     : welcomeAnswers[0] === 'no' ? 'Explore Oud Coach' : 'Start my lesson';
   choices.replaceChildren();
   for (const [value, label, description] of question.choices) {
@@ -345,11 +350,14 @@ function renderWelcome() {
   }
   $('#welcomeTitle').focus({preventScroll: true});
 }
-$('#welcomeBack').onclick = () => { if (welcomeStep > 0) { welcomeStep--; renderWelcome(); } };
+const welcomeOn = (k) => !welcomeQuestions[k].when || welcomeQuestions[k].when(welcomeAnswers);
+$('#welcomeBack').onclick = () => { let k = welcomeStep - 1; while (k > 0 && !welcomeOn(k)) k--; if (k >= 0) { welcomeStep = k; renderWelcome(); } };
 $('#welcomeNext').onclick = () => {
   if (!welcomeAnswers[welcomeStep]) return;
-  if (welcomeStep < welcomeQuestions.length - 1) { welcomeStep++; renderWelcome(); return; }
-  const [oud, played, mode] = welcomeAnswers;
+  let k = welcomeStep + 1; while (k < welcomeQuestions.length && !welcomeOn(k)) k++;
+  if (k < welcomeQuestions.length) { welcomeStep = k; renderWelcome(); return; }
+  const [oud, courses, played, mode] = welcomeAnswers;
+  if (oud === 'yes' && courses) { store.set('courses', +courses); setOpenLow(); tuner.render(); renderOudLinks(); }   // WELCOME_STRINGS
   welcomeStep = 0; welcomeAnswers.length = 0;
   store.set('played', played);
   if (!Object.keys(prog.all).length) store.set('path.stage', {new: 0, little: 1, yes: 2}[played]);
@@ -3217,7 +3225,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-11.50';
+const BUILD = '2026-12-11.51';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

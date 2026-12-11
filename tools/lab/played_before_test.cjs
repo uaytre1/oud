@@ -12,6 +12,7 @@ const pw = require(process.env.PWMOD); const [port, out] = process.argv.slice(2)
       await p.goto(base + '#/'); await p.waitForTimeout(800);
       await p.click('#welcomeChoices [data-answer=yes]');
       await p.click('#welcomeNext');
+      await p.click('#welcomeChoices [data-answer="6"]'); await p.click('#welcomeNext');   // WELCOME_STRINGS
       const fit = await p.evaluate(() => ({ shown: !document.querySelector('#welcomeView').hidden,
         bottom: Math.round(document.querySelector('#welcomeNext').getBoundingClientRect().bottom), ih: innerHeight }));
       if (pick === 'new') { ok(`${w}x${h}: experience question fits`, fit.shown && fit.bottom <= fit.ih, JSON.stringify(fit)); await p.screenshot({ path: `${out}/${w}x${h}-welcome-played.png` }); }
