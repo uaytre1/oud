@@ -1,0 +1,96 @@
+#!/usr/bin/env python3
+"""CSS design-token lint (DESIGN_9, 2026-12-11 design critique, design.md step 11).
+
+Fails when the CSS drifts from the one set of design tokens:
+  1. every font size (font-size, and the size in the font shorthand) is a type-scale token var(--t-*), a relative size
+     (em, %), 0, inherit or a clamp()/min()/max() built only from tokens and viewport units; never a literal px value;
+  2. the type scale itself (the --t-* custom properties) has at most MAX_SIZES distinct px values;
+  3. --warn is not the same colour as --gold (a warning must not look like a label);
+  4. no stray brand-gold hex outside the token definitions (the old #f2b24c amber-gold and the icon's #e8b04a / #c98f3a).
+
+usage: python3 tools/lint_css.py [file.css ...]    (default: every .css file in the repo root)
+"""
+import pathlib
+import re
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+MAX_SIZES = 12
+STRAY_GOLDS = ['#f2b24c', '#e8b04a', '#c98f3a']
+OK_SIZE = re.compile(r'^(var\(--t-[\w-]+\)|[\d.]+(em|%)|0|inherit|initial|unset|smaller|larger)$')
+OK_FN = re.compile(r'^(clamp|min|max)\((.*)\)$')
+
+
+def strip_comments(s):
+    return re.sub(r'/\*.*?\*/', lambda m: re.sub(r'[^\n]', ' ', m.group(0)), s, flags=re.S)
+
+
+def size_ok(v):
+    v = v.replace('!important', '').strip()
+    if OK_SIZE.match(v):
+        return True
+    m = OK_FN.match(v)
+    if not m:
+        return False
+    for arg in m.group(2).split(','):
+        a = arg.strip()
+        if not (OK_SIZE.match(a) or re.match(r'^[\d.]+(vh|vw|dvh|svh|vmin|vmax)$', a)):
+            return False
+    return True
+
+
+def font_shorthand_size(v):
+    """The size in `font: [style] [weight] SIZE[/line-height] family` (None for `font: inherit` and the like)."""
+    v = v.replace('!important', '').strip()
+    if v in ('inherit', 'initial', 'unset') or v.startswith('var(') and ' ' not in v:
+        return None
+    toks = re.findall(r'(?:clamp|min|max|var)\([^()]*(?:\([^()]*\)[^()]*)*\)|[^\s/]+|/', v)
+    for i, t in enumerate(toks):
+        if t in ('italic', 'normal', 'bold', 'bolder', 'lighter', 'small-caps') or re.match(r'^\d{3}$', t):
+            continue
+        if i > 0 and toks[i - 1] == '/':
+            continue
+        return t
+    return None
+
+
+def lint(files):
+    errors, scale = [], {}
+    for f in files:
+        text = strip_comments(f.read_text())
+        line_of = lambda pos: text.count('\n', 0, pos) + 1
+        for m in re.finditer(r'(?<![-\w])font-size\s*:\s*([^;}]+)', text):
+            if not size_ok(m.group(1)):
+                errors.append(f'{f.name}:{line_of(m.start())}: font-size "{m.group(1).strip()}" is not a type-scale token')
+        for m in re.finditer(r'(?<![-\w])font\s*:\s*([^;}]+)', text):
+            size = font_shorthand_size(m.group(1))
+            if size is not None and not size_ok(size):
+                errors.append(f'{f.name}:{line_of(m.start())}: font "{m.group(1).strip()}" has a size that is not a type-scale token')
+        for m in re.finditer(r'(--t-[\w-]+)\s*:\s*([\d.]+)px', text):
+            scale[m.group(1)] = float(m.group(2))
+        for m in re.finditer(r'--warn\s*:\s*([^;]+);', text):
+            warn = m.group(1).strip().lower()
+            gold = re.search(r'--gold\s*:\s*([^;]+);', text)
+            if gold and gold.group(1).strip().lower() == warn:
+                errors.append(f'{f.name}:{line_of(m.start())}: --warn equals --gold ({warn})')
+        for g in STRAY_GOLDS:
+            for m in re.finditer(re.escape(g), text, flags=re.I):
+                errors.append(f'{f.name}:{line_of(m.start())}: stray gold {g}: use var(--gold) or var(--warn)')
+    sizes = sorted(set(scale.values()))
+    if len(sizes) > MAX_SIZES:
+        errors.append(f'type scale has {len(sizes)} sizes (max {MAX_SIZES}): {sizes}')
+    return errors, sizes
+
+
+def main(argv):
+    files = [pathlib.Path(a) for a in argv] or sorted(ROOT.glob('*.css'))
+    errors, sizes = lint(files)
+    for e in errors:
+        print(e)
+    print(f'lint_css: {len(files)} files, type scale {len(sizes)} sizes {[int(s) if s == int(s) else s for s in sizes]}, '
+          f'{len(errors)} problems')
+    return 1 if errors else 0
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))
