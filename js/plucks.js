@@ -522,15 +522,36 @@ function voice(ctx, dest, o, when) {
   return src;
 }
 // play notes ({t, dur, midi, string}) from the time t0 of the audio clock; base = the time of the first note
+// LOOKAHEAD (2026-12-11, code review F10: Listen built every voice of a pass at once, 158 ms for 215 notes at 4x CPU, and a
+// 5-minute upload would block about 0.7 s and leave thousands of nodes waiting on the audio thread): the plan is made for
+// the whole pass as before (so every note gets the same pluck, stroke and stops), but the voices are built only for the
+// notes starting in the next LOOKAHEAD seconds, topped up every TICK. Each voice gets exactly the same arguments, so the
+// sound is the same (tools/lab/ui-tests/code-listen-lookahead.cjs compares every scheduled event). A hidden page builds
+// all that is left at once (timers there may run late).
+const LOOKAHEAD = 3, TICK = 0.5;
+const feeding = new Set();
 export function playPlucks(notes, t0, base, speed = 1, spans = null) {
   const ac = live();
   notes = tremoloNotes(dropDoubles(notes), spans);
-  for (const o of plan(notes, speed, base)) {
-    const s = o.synth ? liveOud(o.n.midi, t0 + o.t, STD_RING ? LOW_RING : o.n.dur / speed, o.n.gain ?? 0.9) : voice(ac, liveIn, o, t0 + o.t);
-    active.add(s); s.onended = () => active.delete(s);
-  }
+  const P = plan(notes, speed, base), job = { timer: 0 };
+  let k = 0;
+  const feed = () => {
+    const until = typeof document !== 'undefined' && document.hidden ? Infinity : ac.currentTime + LOOKAHEAD;
+    while (k < P.length && t0 + P[k].t <= until) {
+      const o = P[k++];
+      const s = o.synth ? liveOud(o.n.midi, t0 + o.t, STD_RING ? LOW_RING : o.n.dur / speed, o.n.gain ?? 0.9) : voice(ac, liveIn, o, t0 + o.t);
+      active.add(s); s.onended = () => active.delete(s);
+    }
+    if (k < P.length) job.timer = setTimeout(feed, TICK * 1000); else feeding.delete(job);
+  };
+  feeding.add(job);
+  feed();
 }
-export function stopPlucks() { for (const s of active) { try { s.stop(); } catch (_) {} } active.clear(); }
+export function stopPlucks() {
+  for (const j of feeding) clearTimeout(j.timer);
+  feeding.clear();
+  for (const s of active) { try { s.stop(); } catch (_) {} } active.clear();
+}
 // the same as an offline render (tests: tools/render_versions.js PLUCKS=on), like renderOffline (first note at 0.1 s);
 // dry: true = the sound before ring 2 (one string per course, no open strings), like render_import2.py --dry; limit: false leaves
 // out the output stage (tools/lab/oud/plucks_match.cjs compares the browser with Python sample by sample)
