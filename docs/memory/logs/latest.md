@@ -7,6 +7,19 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-11 [claude] Build 2026-12-11.47: the upload result asks for a name (empty box, suggestion as hint)
+- The owner: after reading, ask him to name it; a suggested name is kept if he types nothing, and typing starts from an
+  empty box (no deleting the generated name). Designed with the ui-ux-pro-max guidance (visible label, not placeholder
+  only; hint contrast 4.5:1+; visible focus ring; 16 px+ so iPhone does not zoom; Done key; 44 px targets).
+  - js/my-songs.js render (done): "✓ Your song is ready", then "Name your song" with an empty box whose grey hint is the
+    suggestion, "Leave it empty to keep …" under it; saved as he types (0.6 s), on Done, and before Open / Make another.
+    The facts are three tiles (likely maqam · notes to practice · Clear/Mostly clear/Hard to hear). saveName() shared.
+  - The song screen's "Rename this song" asks with an empty box too ("New name for …").
+  - style.css UP_RESULT block. The heading keeps the class up-done so the lab tests find the finished screen.
+- **Tested:** scratchpad ui/upname2.cjs (box empty, hint = suggestion, 20 px, 54 px tall, three tiles; a typed name kept
+  after reload; a second upload left empty opens with the suggestion; Rename prompt starts empty) PASS; upload_export PASS;
+  home 7/7. Picture: Support/State/review/2026-12-11-upload-name.png. Not on his phone.
+
 ## 2026-12-11 [claude] Build 2026-12-11.46: fixes from a bug review of .40-.44
 - A temporary Opus reviewer read the diff of .40-.44; all its findings were checked in the code and fixed:
   - js/app.js openTunerOn: "Tune string N" from a lesson now switches the tuner back to Open strings (it stayed on Any

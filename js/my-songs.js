@@ -53,13 +53,18 @@ export const mySongs = {
 };
 // UP_NAME (2026-12-11, a design review: an upload gets "Upload 3 · 11 Dec" and could not be named): he names it himself.
 // Asks with the phone's own box; an empty answer or Cancel keeps the name. True when the name changed.
+// UP_NAME_FRESH (owner 2026-12-11: "if he pressed the text he doesn't need to delete the generated name ... he types a
+// name from the start"): the box starts empty; the present name is only said in the question.
 export async function renameMine(song) {
-  const t = (prompt('Name this song', song.title) || '').trim().slice(0, 40);
+  const t = (prompt(`New name for “${song.title}”`, '') || '').trim().slice(0, 40);
   if (!t || t === song.title) return false;
-  song.title = t; song.named = true;
-  const rec = (await mySongs.all()).find((r) => r && r.id === song.id);
-  if (rec) { rec.song.title = t; rec.song.named = true; try { await mySongs.save(rec); } catch (_) {} }
+  await saveName(song, t, true);
   return true;
+}
+export async function saveName(song, t, named) {
+  song.title = t; song.named = named;
+  const rec = (await mySongs.all()).find((r) => r && r.id === song.id);
+  if (rec) { rec.song.title = t; rec.song.named = named; try { await mySongs.save(rec); } catch (_) {} }
 }
 
 // ------------------------------------------------------------------ export all uploads (one zip, through the share sheet)
@@ -209,25 +214,41 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
     const s = job.song, v = s.versions[0], main = v.passes[0].notes.filter((n) => n[3] !== 'g').length;
     const unsure = v.passes[0].notes.filter((n) => n[3] === 'g' && NOTES[n[1]] && NOTES[n[1]].midi >= 41).length;   // what "All notes" adds (F2)
     const unlabelled = v.passes[0].unlabelledPicks?.length || 0;
-    box.append(el('h1', 'up-name up-done', `<bdi>${esc(s.title)}</bdi>`));
-    { const rn = el('button', 'link up-rename', 'Rename'); rn.type = 'button';   /* UP_NAME */
-      rn.addEventListener('click', async () => { if (await renameMine(s)) { onSaved(s, false); render(); } }); box.append(rn); }
-    box.append(el('p', 'up-lead', `Maqam estimate: ${s.maqam} · ${main} notes to practice`));
+    // UP_RESULT (2026-12-11, the owner: after reading it asks him to name it; the suggestion is kept when he types nothing,
+    // and typing starts from an empty box): a plain "ready" line, the name box (visible label, the suggestion as a readable
+    // grey hint, 16 px so iPhone does not zoom, Done key), then the facts as three tiles
+    job.suggest ??= s.title;
+    box.append(el('h1', 'up-ready up-done', '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M7.5 12.5l3 3 6-6.5"/></svg>Your song is ready'));
+    const field = el('label', 'up-field'), inp = el('input', 'up-name-in');
+    Object.assign(inp, { type: 'text', placeholder: job.suggest, maxLength: 40, autocomplete: 'off', value: job.typed || '' });
+    inp.setAttribute('enterkeyhint', 'done'); inp.setAttribute('autocapitalize', 'words'); inp.setAttribute('dir', 'auto'); inp.setAttribute('aria-describedby', 'upNameHelp');
+    const help = el('small', 'up-help', `Leave it empty to keep “<bdi>${esc(job.suggest)}</bdi>”.`); help.id = 'upNameHelp';
+    field.append(el('span', 'up-flabel', 'Name your song'), inp, help); box.append(field);
+    let nameTimer = 0;
+    const applyName = async () => { clearTimeout(nameTimer); const typed = inp.value.trim().slice(0, 40), t = typed || job.suggest;
+      if (t === s.title && !!typed === !!s.named) return; await saveName(s, t, !!typed); onSaved(s, false); };
+    job.applyName = applyName;
+    inp.addEventListener('input', () => { if (job) job.typed = inp.value; clearTimeout(nameTimer); nameTimer = setTimeout(applyName, 600); });
+    inp.addEventListener('change', applyName);
+    inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); } });
     if (job.cut) box.append(el('p', 'muted small', `Only the first ${MAX_SECONDS / 60} minutes of the recording were read.`));
-    /* UP_SURE (2026-12-11, a design review: how sure the app is, in one plain line) */
+    /* UP_SURE (2026-12-11, a design review: how sure the app is, in one plain line): now the third tile */
     { const all = main + unsure + unlabelled, share = all ? main / all : 1, word = share >= 0.85 ? 'Clear' : share >= 0.65 ? 'Mostly clear' : 'Hard to hear';
-      box.append(el('p', 'up-sure', `${word}: ${main} sure notes${unsure + unlabelled ? ` · ${unsure + unlabelled} unsure, left out` : ''}`)); }
+      const facts = el('div', 'up-facts'), tile = (b, sm, cls = '') => facts.append(el('div', 'up-fact ' + cls, `<b>${b}</b><small>${sm}</small>`));
+      tile(esc(s.maqam), 'likely maqam'); tile(main, 'notes to practice');
+      tile(word, unsure + unlabelled ? `${unsure + unlabelled} unsure left out` : 'every note sure', 'up-sure');
+      box.append(facts); }
     const preview = el('div', 'upload-playback'); box.append(preview);
     onPreview(preview, s);
     box.append(el('p', 'muted small', v.media
       ? `Saved in My songs.${unsure ? ` Turn on “All ${v.passes[0].notes.length} notes” in lesson Options to practice the ${unsure} uncertain picks too.` : ''}`
       : 'Notes saved in My songs.'));
     if (unlabelled) box.append(el('p', 'muted small', `${unlabelled} ${unlabelled === 1 ? 'pick has' : 'picks have'} an unclear pitch.`));
-    const open = mode => { const sg = job.song; job = null; onSaved(sg, mode); };
+    const open = async (mode) => { const sg = job.song; await job.applyName?.(); job = null; onSaved(sg, mode); };
     const o = el('button', 'btn primary wide', 'Open song and practice'); o.type = 'button';
     o.addEventListener('click', () => open('song')); box.append(o);
     const a = el('button', 'btn second wide', 'Make another'); a.type = 'button';
-    a.addEventListener('click', () => { job = null; render(); }); box.append(a);
+    a.addEventListener('click', async () => { await job.applyName?.(); job = null; render(); }); box.append(a);
   }
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   // PROG_SMOOTH (2026-12-04, the owner: the bar "goes from 0 to 99%, and it gets stuck to 99% ... I want it to go smoothly
