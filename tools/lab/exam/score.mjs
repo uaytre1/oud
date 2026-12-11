@@ -116,9 +116,8 @@ export async function analyseAll(dir, files, jobs) {
   return (a) => failed.has(a) ? { error: true, why: failed.get(a), notes: [], midi: {}, start: 0 } : JSON.parse(fs.readFileSync(ckey(a)));
 }
 
-async function main() {
-  const args = process.argv.slice(2), flag = (n, d) => { const i = args.indexOf('--' + n); return i >= 0 ? args[i + 1] : d; };
-  const dir = args[0], which = ['dev', 'sealed', 'all'].includes(args[1]) ? args[1] : 'dev', jobs = +flag('jobs', 2);
+// every exam item of a half (also used by saved.mjs, the "as saved" column)
+export function examItems(dir, which = 'dev') {
   const items = [];
   for (const m of JSON.parse(fs.readFileSync(path.join(dir, 'made', 'made.json')))) items.push({ ...m, audio: path.join(dir, 'made', m.audio) });
   const charts = JSON.parse(fs.readFileSync(path.join(dir, 'charts.json')));
@@ -129,9 +128,30 @@ async function main() {
   if (fs.existsSync(takes)) {
     Object.entries(JSON.parse(fs.readFileSync(takes))).forEach(([id, notes], k) => items.push({ id: 'take__' + id, kind: 'takes', set: k % 2 ? 'sealed' : 'dev', audio: path.join(dir, 'takes', id + '.m4a'), offset: null, maqam: '', notes }));
   }
-  const use = items.filter((x) => which === 'all' || x.set === which);
+  return items.filter((x) => which === 'all' || x.set === which);
+}
+// MAQAM_EXAM (2026-12-11, the upload critic F5: the "likely maqam" was wrong on all 11 dev recordings of حب من تحب and
+// nothing measured it): the truth's maqam as { fam, tonic } when the item names one (a family, and a tonic when it says
+// one: "Nahawand on Sol", "Ajam on دو", "Hijaz حجاز", "دولاب بياتي"); null for an exercise with no maqam in its name
+const FAM_WORDS = { Bayati: /bayati|بيات/i, Rast: /rast|راست/i, Hijaz: /hijaz|حجاز/i, Saba: /saba|صبا/i, Nahawand: /nahawand|نهاوند/i, Kurd: /kurd|كرد/i, Ajam: /ajam|عجم/i, Sikah: /sikah|سيكاه/i };
+const TONIC_WORDS = [['do', /^(do|دو)$/i], ['re', /^(re|ري)$/i], ['mi', /^(mi|مي)$/i], ['fa', /^(fa|فا)$/i], ['sol', /^(sol|صول)$/i], ['la', /^(la|لا)$/i], ['si', /^(si|سي)$/i]];
+export function maqamOf(label) {
+  const fam = Object.keys(FAM_WORDS).find((f) => FAM_WORDS[f].test(label || '')); if (!fam) return null;
+  const on = /\bon\s+(\S+)\s*$/i.exec(label || ''), t = on ? TONIC_WORDS.find(([, re]) => re.test(on[1].replace('♭', ''))) : null;
+  return { fam, tonic: t ? t[0] : null };
+}
+// the written maqam ("Nahawand on sol") against the truth: right when the family matches, and the tonic where the truth has one
+export function maqamRight(written, truth) {
+  const w = maqamOf(written), t = maqamOf(truth); if (!t) return null; if (!w) return false;
+  return w.fam === t.fam && (!t.tonic || w.tonic === t.tonic);
+}
+
+async function main() {
+  const args = process.argv.slice(2), flag = (n, d) => { const i = args.indexOf('--' + n); return i >= 0 ? args[i + 1] : d; };
+  const dir = args[0], which = ['dev', 'sealed', 'all'].includes(args[1]) ? args[1] : 'dev', jobs = +flag('jobs', 2);
+  const use = examItems(dir, which);
   const result = await analyseAll(dir, use.map((x) => x.audio), jobs);
-  const T = {}, add = (kind, f, n = 1) => { (T[kind] ||= { notes: 0, right: 0, octave: 0, other: 0, missed: 0, added: 0, recs: 0, tuning: 0, tuned: 0, errors: 0, rightAnyKey: 0, otherKey: 0, nokey: 0, prevName: 0, twice: 0, right30: 0, open: 0, complete: 0 })[f] += n; };
+  const T = {}, add = (kind, f, n = 1) => { (T[kind] ||= { notes: 0, right: 0, octave: 0, other: 0, missed: 0, added: 0, recs: 0, tuning: 0, tuned: 0, errors: 0, rightAnyKey: 0, otherKey: 0, nokey: 0, prevName: 0, twice: 0, right30: 0, open: 0, complete: 0 }); T[kind][f] = (T[kind][f] || 0) + n; };
   const worst = [];
   for (const x of use) {
     const r = result(x.audio); add(x.kind, 'recs'); if (r.error) { console.log(`FAILED ${x.id}: ${r.why}`); add(x.kind, 'errors'); add(x.kind, 'notes', x.notes.length); add(x.kind, 'missed', x.notes.length); continue; }
@@ -145,10 +165,12 @@ async function main() {
     if (x.kind === 'made' || x.complete) T[x.kind].complete = 1;          // strict only where every played note is in the key
     if (c.shift) add(x.kind, 'otherKey');
     if (x.kind === 'made' && !x.nokey) { add('made', 'tuned'); if (Math.abs(r.offset - x.offset) <= 0.15) add('made', 'tuning'); }
+    if (r.oud && r.oud.notOud) { add(x.kind, 'refused'); console.log(`REFUSED as not oud (UP_NOT_OUD): ${x.id} ${JSON.stringify(r.oud)}`); }
+    const mq = maqamRight(r.maqam, x.maqam); if (mq != null) { add(x.kind, 'mqN'); if (mq) add(x.kind, 'mqRight'); if (mq || (r.maqamOr && maqamRight(`${r.maqamOr.family} on ${r.maqamOr.tonic}`, x.maqam))) add(x.kind, 'mqNamed'); }
     worst.push([c.right / want.length, x.id, `${c.right}/${want.length}`, r.maqam, r.offset]);
   }
   console.log(`\nEXAM (${which}) ${flag('label', '')}  analyzer ${analyzerHash()}`);
-  for (const [kind, c] of Object.entries(T)) console.log(card(kind, c));
+  for (const [kind, c] of Object.entries(T)) console.log(card(kind, c) + (c.mqN ? `\n${''.padEnd(6)} maqam right ${c.mqRight || 0}/${c.mqN}, named (first or "or" name) ${c.mqNamed || 0}/${c.mqN} (recordings whose truth names a maqam)` : '') + `\n${''.padEnd(6)} refused as not oud: ${c.refused || 0} of ${c.recs} (must be 0)`);
   worst.sort((a, b) => a[0] - b[0]); console.log('lowest:', worst.slice(0, 8).map((w) => `${w[1]} ${w[2]} (${w[3]}, ${w[4]})`).join(' ; '));
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main();
