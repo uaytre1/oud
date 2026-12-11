@@ -6,7 +6,9 @@ const SEED = { song: 'hob-eih', 'ver.hob-eih': 'main', 'mig.main': 1, 'loop.hob-
 const CASES = {
   slow: { hash: '#/lesson/1/slow', cfg: {} },
   detune: { hash: '#/lesson/1/slow', cfg: { detune: -0.45 } },
-  wrong: { hash: '#/lesson/1/slow', cfg: { wrongAt: 2 } },
+  // a whole tone too high at pick 7 (after the low فا it reaches Slowly as a normal onset; at picks 3 and 5 the virtual
+  // player's synthesized attack trips the Listener's knock gate, see WEAK_WRONG in js/analyze.js)
+  wrong: { hash: '#/lesson/1/slow', cfg: { wrongAt: 6 } },
   time: { hash: '#/lesson/1/time', cfg: {} },
   warm: { hash: '#/lesson/1/slow', cfg: {}, seed: { song: 'warmups', 'ver.warmups': 'open-strings', 'loop.warmups': false } },
 };

@@ -4,7 +4,7 @@ import { mySongs, createUpload, shortNames, exportUploads, renameMine, decideMom
 import { loadPlucks, plucksReady, playPlucks, stopPlucks } from './plucks.js';
 const PLUCKS_ON = true;    // his plucks in Listen (owner, 2026-11-29: yes, put them live); docs/memory/songs-and-audio/upload-in-app.md
 import { Listener, audioCtx, playNote, stopAll, click, hzToMidi, refHz, setRefHz } from './audio.js';
-import { analyzeTake, setScale, nearestInScale, pitchMatch, isQuarter } from './analyze.js';
+import { analyzeTake, setScale, nearestInScale, pitchMatch, isQuarter, weakWrong } from './analyze.js';
 import { takes, Recorder, shareTake, shareAllTakes, zipBlob } from './takes.js';
 import { mediaStore, durationOf, matchVersion } from './media.js';
 import { awake } from './awake.js';
@@ -404,6 +404,11 @@ function renderWelcome() {
         option.setAttribute('aria-pressed', String(option === button));
       }
       $('#welcomeNext').disabled = false;
+      // WELCOME_ONE_TAP (usability F13: two taps per question, 8 before the first lesson): a choice moves on by itself
+      // (Back is there); the last question keeps its button ("Start my lesson")
+      const asked3 = welcomeQuestions.map((_, k) => k).filter((k) => !welcomeQuestions[k].when || welcomeQuestions[k].when(welcomeAnswers));
+      const at = welcomeStep;
+      if (at < asked3[asked3.length - 1]) setTimeout(() => { if (welcomeStep === at && welcomeAnswers[at] === value && !$('#welcomeView').hidden) $('#welcomeNext').click(); }, 280);
     };
     choices.append(button);
   }
@@ -1416,6 +1421,7 @@ function setStep(s) {
 $$('#steps button').forEach((b) => b.addEventListener('click', () => setStep(b.dataset.step)));
 
 function renderLesson() {
+  if (step !== 'slow') { const ml = $('#memLine'); if (ml) ml.hidden = true; $('#lesson').classList.remove('memory', 'memnow'); }   // usability F13: "From memory" is Slowly's label only
   // TITLE_FIX (.147, the owner's phone read "Whole whole recording · Uploa..."): an upload's whole recording is named by the
   // song alone; a title with no Arabic in it uses the UI font, not the Arabic one
   const arTitle = /[\u0600-\u06ff]/.test(song.title), solo = song.mine && lineNo === 'all';
@@ -2132,6 +2138,7 @@ const real = {
 
 // ------------------------------------------------------------------ the coach listening
 const listener = new Listener();
+debug.listener = listener;   // tests: replay a recording through the lesson's own Listener (tools/lab/ui-tests/lesson-wrongnote.cjs)
 // ------------------------------------------------------------------ COACHING TOOLS (js/coach.js, 2026-11-27):
 // Call and response, Drone, Your hard notes, Taqsim playground, Tremolo meter
 // TAQSIM_REVIEW: a taqsim he played, saved into My songs like an upload (no recording: the app plays it; practiced like any song)
@@ -2254,6 +2261,7 @@ function openStringDrift(okTimes) {
 // he played right but furthest off on average (FINGER_OFF cents or more over 2+ picks) gets "Check <note> in the tuner ›",
 // which opens the tuner on Any note, where he can slide the finger until it is green.
 const FINGER_CHECK = true, FINGER_OFF = 25;
+const WEAK_WRONG_ON = false;   // OFF: no rule passed the measurement (weakWrong in js/analyze.js, tools/lab/ui-tests/lesson-wrongnote.mjs)
 function fingerDrift(okTimes) {
   const by = new Map();
   for (const o of okTimes || []) { if (!o.n || !o.n.finger || o.octave || o.wobbly || o.midi == null) continue; const a = by.get(o.n.key) || { n: o.n, c: [] }; a.c.push(100 * (o.midi - o.n.midi)); by.set(o.n.key, a); }
@@ -2351,7 +2359,7 @@ const practice = {
       if (gen === this.gen) say(why, 'bad');
       return;
     } finally { if (gen === this.gen) this.starting = false; }
-    this.active = true; this.played = []; this.waitMistakes = []; this.ignoreUntil = 0;
+    this.active = true; this.played = []; this.heardAll = []; this.waitMistakes = []; this.ignoreUntil = 0;
     if (listener.stream !== previousStream) resetMicLabel();
     if (listener.stream !== previousStream || mode !== 'wait') this.lastOk = null;
     this.lastBad = null; this.fastPassed = 0;
@@ -2377,13 +2385,13 @@ const practice = {
       if (n.t < this.ignoreUntil || currentSpeech || n.t < this.speechUntil) return;
       const wantM = mode === 'wait' && this.list && this.list[this.wi] ? this.list[this.wi].midi : null;
       if (coach.drone.fake(n, wantM)) return;        // the drone heard through the phone's speaker (js/coach.js)
-      debug.notes.push(n); this.played.push(n);
+      debug.notes.push(n); this.played.push(n); this.heardAll.push(n);
       if (mode === 'wait') this.waitNote(n); else this.alongNote(n);
     };
     // weak onsets (small level jump, soft click): Slowly may use one as the expected note, never as a mistake
     listener.onWeak = (n) => {
       const wantM = this.list && this.list[this.wi] ? this.list[this.wi].midi : null;
-      if (mode === 'wait' && this.active && !currentSpeech && n.t >= Math.max(this.ignoreUntil, this.speechUntil) && !coach.drone.fake(n, wantM)) this.waitNote(n);
+      if (mode === 'wait' && this.active && !currentSpeech && n.t >= Math.max(this.ignoreUntil, this.speechUntil) && !coach.drone.fake(n, wantM)) { this.heardAll.push(n); this.waitNote(n); }
     };
     if (mode === 'wait') this.startWait(speakFirst); else this.startAlong(loopRestart);
   },
@@ -2511,12 +2519,14 @@ const practice = {
         p.rise != null && previousPick.rise > 0 && p.rise < 0.6 * previousPick.rise &&
         [0, 12, -12, 19.02, -19.02, 24, -24].some(delta => Math.abs(p.midi - previousPick.midi - delta) < 0.6)) return;
     if (p.weak) {
-      if (!pitchMatch(p.midi, n)) return;
+      // WEAK_WRONG (js/analyze.js): a weak onset is a wrong note only when it is clearly another note (1-3.5 half steps
+      // off), not anything still ringing, and has a pick's click and jump; it then waits PRE_PICK_WAIT like any wrong note
+      if (!pitchMatch(p.midi, n)) { if (!(WEAK_WRONG_ON && weakWrong(p, n, (this.heardAll || []).filter((q) => q !== p && q.t < p.t)))) return; }
       // a weak sound at a pitch that was just played is that note still ringing, not a new pick (owner: "the note
       // lingers and plays the next one by accident")
       // …unless it comes right after the last pick: that is a real soft repeat (فا فا فا); ringing swells up later
       const last = this.played.length ? this.played[this.played.length - 1].t : -9;
-      if (p.t - last > 0.45 && this.played.some((q) => p.t - q.t < 1.5 && Math.abs(q.midi - p.midi) < 0.6)) return;
+      if (pitchMatch(p.midi, n) && p.t - last > 0.45 && this.played.some((q) => p.t - q.t < 1.5 && Math.abs(q.midi - p.midi) < 0.6)) return;
     }
     // OCT_UP_HINT (js/audio.js): a string 1-2 note read an octave low while lower strings ring, whose first 90 ms held
     // the asked note: judged at that pitch, so its cents feed the advice and the tune / finger checks (as 'octave' it
@@ -2560,11 +2570,12 @@ const practice = {
       if (this.left === needPicks(n)) this.okTimes.push({ t: p.t, k: this.wi, n, midi: p.midi, octave: how === 'octave', ...(p.spread > 0.4 ? { wobbly: true } : {}) });   // first pick of this group (pitch kept for "Check my take")
       pop('good');
       const cents = how === 'octave' || p.spread > 0.4 ? 0 : Math.round(d * 100);
-      if (Math.abs(cents) > 40 && n.finger) say(`✓ ${n.ar} · finger toward ${cents > 0 ? 'pegs' : 'body'}`, 'warn');
-      else if (Math.abs(cents) > 40) say(`✓ ${n.ar} · check tuning`, 'warn');
-      else say(`✓ ${n.ar}`, 'good');
+      const nm = n.ar.startsWith('\u2066') ? n.ar : isoWord(n.ar);   // BIDI: "✓ دو · check tuning" kept in order
+      if (Math.abs(cents) > 40 && n.finger) say(`✓ ${nm} · finger toward ${cents > 0 ? 'pegs' : 'body'}`, 'warn');
+      else if (Math.abs(cents) > 40) say(`✓ ${nm} · check tuning`, 'warn');
+      else say(`✓ ${nm}`, 'good');
       this.advance();
-    } else if (p.weak || !PRE_PICK_WAIT) this.waitBad(p, n, d);
+    } else if (!PRE_PICK_WAIT) this.waitBad(p, n, d);   // a weak wrong note (WEAK_WRONG) waits like a strong one
     else {
       clearTimeout(this.badTimer);
       const gen = this.gen, wi = this.wi; this.badPend = p;
@@ -2707,6 +2718,19 @@ const practice = {
     else if (errs || skipped) repeat.start(againSlow, 2);
   },
 
+  // LOOP_RESCUE: the card at the end of a stuck loop (no timer: it waits for a tap)
+  rescue(review, res, nl, toNext) {
+    const miss = (review.unheard && review.unheard[0]) || review.ev.find((e) => e.status !== 'ok')?.n.ar || res.items.find((it) => !it.ref.grace && it.status !== 'ok')?.ref.ar;
+    const groups = groupsOf(sectionNotes().filter((n) => !n.grace)), k = miss ? groups.findIndex((g) => g.ar === miss) : -1;
+    const head = $('#result .r-head'), tip = $('#result .r-tip');
+    if (head) head.innerHTML = miss ? `I can't hear <bdi class="ar">${miss}</bdi> here` : 'Let’s take a break here';
+    if (tip) tip.textContent = miss ? 'Play it alone a few times, or move on.' : 'Move on, or try it slowly again.';
+    const sayBox = $('#resultSay'); if (sayBox) sayBox.textContent = miss ? `I can't hear ${miss} here. Play it alone, or move on.` : 'Move on, or try it slowly.';
+    setActions([
+      ...(k >= 0 ? [{ label: `Practise ${miss} alone ›`, primary: true, fn: () => { repeat.cancel(); focus = { ks: [k - 1, k, k + 1].filter((x) => x >= 0 && x < groups.length), clean: 0 }; setStep('slow'); lessonSlow(); practice.start('wait'); }, id: 'mainBtn' }] : []),
+      { label: nl ? 'Move on ›' : 'Done ›', primary: k < 0, fn: () => (nl ? toNext() : go('#/song', true)), id: k < 0 ? 'mainBtn' : 'moveOnBtn' },
+    ]);
+  },
   // ---- in time: count-in at the song's beat, notes slide to the line, judged live and at the end
   startAlong(loopRestart) {
     const ac = audioCtx(), speed = timeSpeed, notes = sectionNotes(), groups = groupsOf(notes, { splitRepeats: SPLIT_REPEATS });
@@ -2870,7 +2894,15 @@ const practice = {
       // TIME_EXIT (2026-12-11, the usability review: a note the mic never hears kept hands-free In time looping at the slowest
       // speed for 20+ takes): three missed runs in a row at the slowest speed go back to Slowly by themselves (it waits for
       // each note); Stop cancels
-      else if (TIME_EXIT && this.missRun >= 3 && speed <= TIME_SPEEDS[0]) { this.missRun = 0; repeat.start(() => { setStep('slow'); practice.start('wait'); }, 2, 'Back to Slowly', true); }
+      else if (TIME_EXIT && this.missRun >= 3 && speed <= TIME_SPEEDS[0]) {
+        this.missRun = 0;
+        // LOOP_RESCUE (2026-12-11, usability F1 "Fix": the second time the same line falls back from In time at the slowest
+        // speed, the hands-free loop stops on a card that waits: "I can't hear دو here" with Practise it alone / Move on)
+        const key = `${song.id}|${version.id}|${pass.id}|${lineNo}`;
+        this.exitCount = this.exitKey === key ? (this.exitCount || 0) + 1 : 1; this.exitKey = key;
+        if (this.exitCount >= 2) { this.exitCount = 0; this.rescue(reviewA, res, nl, toNext); return; }
+        repeat.start(() => { setStep('slow'); practice.start('wait'); }, 2, 'Back to Slowly', true);
+      }
       else if (this.missRun >= 2 && speed > TIME_SPEEDS[0]) { this.missRun = 0; loopSay(`Slower: ${pct(slowerThan(speed))}${fixLine ? ' · ' + fixLine : ''}`); again(slowerThan(speed), true)(); }
       else { if (clean && speed < 1) loopSay(`Clean! Faster: ${pct(fasterThan(speed))}`); else if (fixLine) loopSay(fixLine); again(clean ? fasterThan(speed) : speed, true)(); }
     } else if (!clean) repeat.start(again(speed), 2);
@@ -3207,23 +3239,17 @@ $('#realFile').addEventListener('change', async (e) => {
 
 // ------------------------------------------------------------------ takes sheet
 function bumpWeak(key) { const w = store.get('weak', {}); w[key] = (w[key] || 0) + 1; store.set('weak', w); }
-// TAKE_SAVE (2026-12-11, the critiques: a take that could not be saved said nothing; takes and their recordings grew without
-// end): a failed save says so once per visit; the newest TAKES_AUDIO takes keep their recording, older ones keep only
-// their notes and scores, and the newest TAKES_CAP takes are kept.
-const TAKES_AUDIO = 100, TAKES_CAP = 500;
-let takeSaveWarned = false, takeSaves = 0;
+// TAKE_SAVE (2026-12-11, the critiques: a take that could not be saved said nothing; takes grew without end): every take
+// is saved through the code worker's saveTake (js/keep-data.js: a failed save shows a message; it keeps the newest 200
+// takes plus each line's best). ONE cap, theirs. Loaded on first use, so this file also runs where keep-data.js is not
+// there yet: then the take is saved plainly and a failed save still says so once.
+let keepData = null, takeSaveWarned = false;
 async function keepTake(take) {
+  if (keepData === null) keepData = await import('./keep-data.js').catch(() => false);
+  if (keepData && keepData.saveTake) return keepData.saveTake(take, toast);
   const ok = await takes.save(take);
-  if (!ok) { if (!takeSaveWarned) { takeSaveWarned = true; toast('This take could not be saved on this phone (storage full?).', 6000); } return false; }
-  if (takeSaves++ % 10 === 0) trimTakes();
-  return true;
-}
-async function trimTakes() {
-  try {
-    const all = await takes.list();
-    for (const t of all.slice(TAKES_CAP)) await takes.remove(t.id);
-    for (const t of all.slice(TAKES_AUDIO, TAKES_CAP)) if (t.audio) await takes.save({ ...t, audio: null, audioDropped: true });
-  } catch (_) {}
+  if (!ok && !takeSaveWarned) { takeSaveWarned = true; toast('This take could not be saved on this phone (storage full?).', 6000); }
+  return ok;
 }
 // TAKES_FOR_CUSTOMER (2026-12-11, the usability critique F4, F5): the gold action is "Practise these notes"; sharing files
 // is folded under "Share takes as a file"; a take is deleted with a 44 px button and can be brought back for 5 s (Undo)
@@ -3497,7 +3523,7 @@ checkUpdate();
 window.addEventListener('online', checkUpdate);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(); });
 
-const pace = createPace({ $, el, listener, store, toast, saveTake: (t) => takes.save(t), takeLinks, oud: () => tunerStrings(), onDone: (r) => { if (r.score >= 60) markDay('right'); } });
+const pace = createPace({ $, el, listener, store, toast, saveTake: (t) => keepTake(t), takeLinks, oud: () => tunerStrings(), onDone: (r) => { if (r.score >= 60) markDay('right'); } });
 const path = createPath({ $, el, store, prog, pickVersion, go, toast, howto: (id) => HOWTO_FOR[id], openHowto,
   openPace: (o) => { pace.preset(o); go('#/pace'); },
   openLesson: (sid, vid, need) => {

@@ -20,6 +20,7 @@ const LINES = (process.env.LINES || '1,2,3,4,5').split(',');
       const need = mode === 'slow' ? ['note', 'where', 'neck', 'next'] : ['lane', 'note'];
       const bad = need.filter((k) => !m[k] || m[k].bottom > m.foot.top + 1);
       check(!bad.length, `${w}x${h} ${mode} line ${line}: ${need.join(', ')} above the bar (foot ${m.foot.top}; ${need.map((k) => `${k} ${m[k] ? m[k].bottom : 'none'}`).join(', ')})`);
+      if (w >= 760) check(Math.abs(m.foot.bottom - h) <= 2, `${w}x${h} ${mode} line ${line}: the bar sits at the bottom (${m.foot.bottom} of ${h})`);
       if (mode === 'time' && w === 390) check(m.lane && m.lane.h >= 0.22 * h, `390x844 lane at least 22% of the screen (${m.lane && m.lane.h} px)`);
       if (process.env.SHOT) await p.screenshot({ path: `${process.env.OUT || require('os').tmpdir()}/lesson-out-short-${w}-${mode}-${line}.png` });
       await p.click('#mainBtn').catch(() => {}); await p.waitForTimeout(300);

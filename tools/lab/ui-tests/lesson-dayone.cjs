@@ -7,9 +7,12 @@ const check = (ok, what) => { if (!ok) fails++; console.log(`${ok ? 'PASS' : 'FA
 (async () => {
   const { b, p, log } = await launch({ fresh: true });
   await p.goto(BASE); await p.waitForTimeout(900);
-  for (const s of ['text=Yes, I’m ready to play', '#welcomeNext', 'text=6 strings', '#welcomeNext', 'text=I’m just starting', '#welcomeNext', 'text=By notes', '#welcomeNext']) {
-    await p.locator(s).first().click(); await p.waitForTimeout(250);
+  // one tap per answer (a choice moves on by itself), then "Start my lesson": 5 taps (was 8)
+  let taps = 0;
+  for (const s of ['text=Yes, I’m ready to play', 'text=6 strings', 'text=I’m just starting', 'text=By notes', '#welcomeNext']) {
+    await p.locator(s).first().click(); taps++; await p.waitForTimeout(500);
   }
+  check(taps === 5, `welcome to the first lesson in ${taps} taps`);
   await p.waitForTimeout(800);
   const plan = await p.evaluate(() => JSON.parse(localStorage.getItem('oudcoach.guidedLesson')));
   console.log('PLAN', plan.items.map((i) => `${i.mode}:${i.title}`).join(' | '));
