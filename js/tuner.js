@@ -22,6 +22,11 @@ export const IN_TUNE = 10;                       // cents either side that count
 // SETTLE_SKIP s after the pick, at least SETTLE_N of them): green within IN_TUNE_FINE (3 cents; 10 cents between a
 // course's two strings beats audibly), amber "almost" within IN_TUNE, and a string's tick is lost again when its
 // settled reading is later more than TICK_LOSE off. The needle zooms in: 4 degrees a cent inside 10 cents.
+// TUNE_PAIRS (2026-12-11, a second design review: two strings of a course 8 cents apart can average to green; unisons are
+// what a piano tuner really tunes): strings 1-5 are pairs (string 6 is one string). The last two plucks of a course are
+// kept (each its settled reading); the ✓ needs both within IN_TUNE_FINE and within PAIR_GAP of each other. After the
+// first green pluck the hint asks for the other string of the pair.
+export const TUNE_PAIRS = true, PAIR_GAP = 3;
 export const TUNE_SETTLED = true, IN_TUNE_FINE = 3, TICK_LOSE = 5, SETTLE_SKIP = 0.25, SETTLE_N = 12;
 export const hzToMidi = (f) => 69 + 12 * Math.log2(f / A4);
 // REF_PITCH (js/audio.js): the tuner reads strings against the chosen reference (A = 440 by default; 415-432 offered
@@ -398,7 +403,8 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
     }
     shown.chips = chipKey();
   }
-  const tunedNow = new Set();   // strings heard in tune since the tuner started (session only)
+  const tunedNow = new Set();
+  let pair = null;   // TUNE_PAIRS: { midi, plucks: [{ onset, v }] } of the course being tuned   // strings heard in tune since the tuner started (session only)
   const chipKey = () => { const v = tr.view; return `${tr.strings.map((s) => s.midi).join()}|${tr.locked}|${v.mode !== 'wait' && v.string ? v.string.n : ''}|${v.inTune}|${[...tunedNow].join()}`; };
   ui.list.addEventListener('click', (e) => {
     const b = e.target.closest('button[data-n]'); if (!b) return;
@@ -410,7 +416,15 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
   function draw(force) {
     if (force) shown = {};
     const v = tr.view, s = v.string, live = v.mode === 'live' || v.mode === 'hold';
-    if (active && v.mode === 'live' && v.inTune && s) tr.strings.filter((x) => x.midi === s.midi).forEach((x) => tunedNow.add(x.n));
+    // TUNE_PAIRS: each pluck's settled reading (a new pick = a new pluck), the last two per course
+    const paired = TUNE_PAIRS && TUNE_SETTLED && s && tr.strings.some((x) => x.midi === s.midi && x.n <= 5);
+    if (paired && active && !oct && v.mode === 'live' && v.settled != null) {
+      if (!pair || pair.midi !== s.midi) pair = { midi: s.midi, plucks: [] };
+      const last = pair.plucks[pair.plucks.length - 1];
+      if (!last || last.onset !== tr.onsetT) { pair.plucks.push({ onset: tr.onsetT, v: v.settled }); if (pair.plucks.length > 2) pair.plucks.shift(); } else last.v = v.settled;
+    }
+    const pairOk = !paired || (pair && pair.midi === s.midi && pair.plucks.length === 2 && pair.plucks.every((q) => Math.abs(q.v) <= IN_TUNE_FINE + 1) && Math.abs(pair.plucks[0].v - pair.plucks[1].v) <= PAIR_GAP);
+    if (active && v.mode === 'live' && v.inTune && s && pairOk) tr.strings.filter((x) => x.midi === s.midi).forEach((x) => tunedNow.add(x.n));
     else if (TUNE_SETTLED && active && v.mode === 'live' && s && v.settled != null && Math.abs(v.settled) > TICK_LOSE) tr.strings.filter((x) => x.midi === s.midi).forEach((x) => tunedNow.delete(x.n));
     if (active && !oct && v.mode === 'live' && s && tr.target != null && tr.buf.length >= 3) {   // REF_PITCH: steady readings per string
       const a = devs.get(s.n) || []; a.push(tr.target); if (a.length > 40) a.shift(); devs.set(s.n, a);
@@ -433,6 +447,13 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
       const r = Math.round(rc);
       hint = v.inTune ? '✓ In tune' : r < 0 ? (r < -50 ? '↑ Far too low · tighten' : '↑ Too low · tighten') : r > 50 ? '↓ Far too high · loosen' : '↓ Too high · loosen';
       if (TUNE_SETTLED && !v.inTune && v.almost) hint = v.settled == null ? 'Let it ring…' : r < 0 ? '↑ Almost · tighten a hair' : '↓ Almost · loosen a hair';
+      if (TUNE_PAIRS && v.inTune && v.mode === 'live' && pair && pair.midi === s.midi && tr.strings.some((x) => x.midi === s.midi && x.n <= 5)) {
+        const P = pair.plucks, gap = P.length === 2 ? Math.round(Math.abs(P[0].v - P[1].v)) : null;
+        // the earlier pluck may be this same string before the peg was turned: never say which string it was
+        if (P.length < 2 || Math.abs(P[0].v) > IN_TUNE_FINE + 1) hint = '✓ In tune · now pluck the other string of the pair';
+        else if (gap > PAIR_GAP) hint = `✓ In tune · the pair is ${gap}¢ apart: match the other string`;
+        else hint = '✓ Both strings in tune';
+      }
       if (v.mode === 'hold') hint = `Last reading · ${hint.replace('✓ ', '')}`;
     } else if (v.mode === 'far') {
       str = 'Not an open string';
@@ -528,7 +549,7 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
     const sink = ac.createGain(); sink.gain.value = 0;    // keeps the graph pulling on Safari, silently
     src.connect(hp).connect(lp1).connect(lp2).connect(an).connect(sink).connect(ac.destination);
     nodes = [src, hp, lp1, lp2, an, sink];
-    tr.setStrings(strings()); tr.reset(); log.length = 0; silentSince = null; heardAny = false; tunedNow.clear(); devs.clear();
+    tr.setStrings(strings()); tr.reset(); log.length = 0; silentSince = null; heardAny = false; tunedNow.clear(); devs.clear(); pair = null;
     active = true; lastA = 0;
     draw(true);
     raf = requestAnimationFrame(loop);

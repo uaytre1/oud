@@ -7,6 +7,18 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-11 [claude] Build 2026-12-11.26: the tuner tunes a course string by string (TUNE_PAIRS)
+- The owner: "the tuning should be better than piano tuner"; a second design review: two strings of a course 8 cents
+  apart average to green. TUNE_PAIRS (js/tuner.js, createTuner draw): strings 1-5 are pairs (6 is one string); the
+  last two plucks of a course keep their settled readings; the ✓ needs both within 3 (+1) cents and within 3 of each
+  other. Hints: "✓ In tune · now pluck the other string of the pair", "✓ In tune · the pair is N¢ apart: match the
+  other string", "✓ Both strings in tune". The earlier pluck may be the same string before the peg turned, so the
+  hint never says which string was off.
+- **Tested:** fake mic, string 3, two plucks: +1/-1 -> ✓ "Both strings in tune"; +1/-7 -> no ✓, "Almost · tighten a
+  hair"; +2.5/-2 -> no ✓, "the pair is 5¢ apart"; tuner_fix_test 4/4; the verdict test on his real plucks (22 flips
+  over 27 plucks, mostly the in-tune moment). A course plucked as one (both strings together) still reads as one: the
+  hint asks for one string at a time. Not on his phone.
+
 ## 2026-12-11 [claude] Build 2026-12-11.25: hands-free line change with Loop on (HANDS_FREE)
 - From the second design review: with Loop on, a clean full-speed line already moved to the next line (LOOP_GUIDE),
   then stopped on its Listen: three taps a line with the risha in his hand. HANDS_FREE (js/app.js lesson section:
