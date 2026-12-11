@@ -7,6 +7,13 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-11 [claude] 08:00 long test (the only one worth it): the upload exam on the final analyzer
+- Full exam DEV half on build .39's analyzer (b14298f7d2, all three switches on): made RIGHT 96.5% (= baseline), added
+  3 (baseline 5), STRICT 96.4% (96.3); real 91.6% =; takes 65.5% =. The same as the offline estimate from stored
+  results: fixes 2-3 confirmed end to end. No other long test was needed: the rest was settled by short tests.
+- Next: his iPhone (tuner pairs, Tune string N, hands-free Loop, In time beat pulse); Keep / Remove on an upload's
+  moments to check; Abu Rami's rhythm patterns once their timing is heard.
+
 ## 2026-12-11 [claude] Build 2026-12-11.39: the upload result says how sure, in one line
 - From the upload review: UP_SURE (js/my-songs.js result, style.css): "Clear / Mostly clear / Hard to hear: N sure
   notes · M unsure, left out" (share of sure notes: 85% / 65%). The detail lines stay below.
