@@ -2,9 +2,12 @@
 /* Design D "Stage" (owner, 2026-11-27; docs/memory/quality.md): dark wood under a warm spotlight, brass, one font.
    Dark on every phone: the owner chose this look; the old light colours were removed on purpose. */
 :root {
-  --bg: #120a05; --card: #21150c; --card2: #2c1d11; --line: #3b2a1c;
-  --text: #f8eacd; --muted: #c9ae88; --gold: #f2b24c; --gold-soft: #f2b24c33; --on-gold: #1d1108;
-  --ok: #8fd3a3; --ok-soft: #8fd3a333; --warn: #f2b24c; --bad: #e06b55; --bad-soft: #e06b5533; --info: #8fb8e0;
+  --bg: #120a05; --card: #21150c; --card2: #2c1d11; --line: #503b28;   /* line 1.85:1 on the page (was #3b2a1c, 1.43:1) */
+  --text: #f8eacd; --muted: #c9ae88; --gold: #e9cf9c; --gold-soft: #e9cf9c33; --on-gold: #241608;
+  /* DESIGN_9 (2026-12-11 critique): one gold family (text, the button's two stops and their pressed pair) and a warning
+     amber of its own (#f0a640, 8.4:1 on the card), so "almost" never looks like a label */
+  --gold-hi: #f3dcaa; --gold-lo: #e5c27f; --gold-hi-press: #ead096; --gold-lo-press: #dab56f;
+  --ok: #8fd3a3; --ok-soft: #8fd3a333; --on-ok: #10301c; --warn: #f0a640; --warn-soft: #f0a64033; --bad: #e06b55; --bad-soft: #e06b5533; --info: #8fb8e0;
   --radius: 18px;
   --ui: 'Archivo', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --ar: 'Noto Naskh Arabic', 'Geeza Pro', 'Damascus', serif;
@@ -76,7 +79,7 @@ button { touch-action: manipulation; }
 .steps button { border: 1px solid var(--line); background: var(--card); border-radius: 14px; padding: 8px 4px; cursor: pointer;
   display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 15px; font-weight: 600; color: var(--muted); }
 .steps i { font-style: normal; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; background: var(--card2); }
-.steps button.ok i { background: var(--ok); color: #fff; }
+.steps button.ok i { background: var(--ok); color: var(--on-ok); }
 .steps button.ok i { font-size: 0; }
 .steps button.ok i::after { content: '✓'; font-size: 13px; }
 .steps button.on { border-color: var(--gold); color: var(--text); background: var(--gold-soft); }
@@ -137,7 +140,7 @@ button { touch-action: manipulation; }
   background: var(--card2); border: 1px solid var(--line); will-change: transform; }
 .lchip .ar { font-size: 24px; }
 .lchip.grace { height: 38px; top: 22px; opacity: .6; }
-.lchip.ok { background: var(--ok); color: #fff; border-color: var(--ok); }
+.lchip.ok { background: var(--ok); color: var(--on-ok); border-color: var(--ok); }
 .lchip.bad { background: var(--bad); color: #fff; border-color: var(--bad); }
 .lchip.miss { opacity: .35; border-style: dashed; }
 
@@ -178,7 +181,7 @@ button { touch-action: manipulation; }
   background: linear-gradient(transparent, rgba(18, 10, 5, .88) 58%); display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
 .real-note { display: flex; align-items: baseline; gap: 10px; }
 .real-note .rn-ar { font-family: var(--ar-big); font-size: 46px; line-height: 1; font-weight: 700; color: #fff2dc;
-  text-shadow: 0 0 24px rgba(242, 178, 76, .55), 0 2px 8px #000; }
+  text-shadow: 0 0 24px color-mix(in srgb, var(--gold) 55%, transparent), 0 2px 8px #000; }
 .real-note .rn-where { font: 700 14px var(--ui); color: var(--gold); background: rgba(29, 17, 8, .82); border: 1px solid var(--gold);
   border-radius: 99px; padding: 3px 10px; white-space: nowrap; }
 .real-next { font-size: 13px; color: var(--muted); white-space: nowrap; text-shadow: 0 1px 6px #000; }
@@ -419,13 +422,13 @@ button { touch-action: manipulation; }
 .pbox { height: 58px; }
 .pbox em { font-style: normal; font-size: 10px; font-weight: 800; color: var(--muted); margin-top: 2px; letter-spacing: .2px; }
 .pbox.now em { color: var(--on-gold); }
-.pbox.ok { background: var(--ok); color: #fff; border-color: var(--ok); }
+.pbox.ok { background: var(--ok); color: var(--on-ok); border-color: var(--ok); }
 .pbox.bad { background: var(--bad); color: #fff; border-color: var(--bad); }
 .pace-order { font-size: 13px; color: var(--muted); margin: 0 0 6px; line-height: 1.5; }
 .pace-order b { color: var(--text); }
 .pace-order .ar { font-size: 15px; }
 #paceView .steps { margin-top: 10px; }
-.pbox.ok em, .pbox.ok small, .pbox.bad em, .pbox.bad small { color: #fff; }
+.pbox.ok em, .pbox.ok small { color: var(--on-ok); } .pbox.bad em, .pbox.bad small { color: #fff; }
 .pace-order b { margin-right: 2px; }
 .pace-order .legend { font-size: 12px; margin-top: 2px; }
 #paceView.practising #pacePats, #paceView.practising .step-hint, #paceView.practising .pill-row { display: none; }
@@ -464,7 +467,7 @@ button { touch-action: manipulation; }
 .ps-steps { display: flex; flex-direction: column; gap: 8px; }
 .ps-step { display: flex; align-items: stretch; gap: 8px; }
 .ps-mark { flex: 0 0 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--card2); font-weight: 800; font-size: 16px; cursor: pointer; color: var(--text); }
-.ps-step.ok .ps-mark { background: var(--ok); color: #fff; border-color: var(--ok); }
+.ps-step.ok .ps-mark { background: var(--ok); color: var(--on-ok); border-color: var(--ok); }
 .ps-main { flex: 1; position: relative; text-align: left; border: 1px solid var(--line); background: var(--card); border-radius: 12px; padding: 10px 34px 10px 12px; cursor: pointer; color: var(--text); display: flex; flex-direction: column; gap: 2px; }
 .ps-main b { font-size: 16px; line-height: 1.3; }
 .ps-main small { color: var(--muted); font-size: 13px; line-height: 1.35; }
@@ -710,7 +713,7 @@ body.has-tabs .screen:not([hidden]) .actions { bottom: calc(76px + env(safe-area
 
 /* ---- design D step 2 (2026-11-27): the lesson. Wood neck to scale, glowing note, quiet risha, quiet while playing ---- */
 #lesson .big:not(.good):not(.bad) { background: transparent; border-color: transparent; }
-#lesson .big-note { color: #fff2dc; text-shadow: 0 0 34px rgba(242, 178, 76, .42); }
+#lesson .big-note { color: #fff2dc; text-shadow: 0 0 34px color-mix(in srgb, var(--gold) 42%, transparent); }
 #lesson .big-where { font-weight: 700; margin-top: 10px; }
 .neck .pegbox { fill: #3a2212; }
 .neck .nut { fill: #e9d7b8; opacity: .85; }
@@ -743,7 +746,7 @@ body.has-tabs .screen:not([hidden]) .actions { bottom: calc(76px + env(safe-area
 .neck .heard.ok { fill: var(--ok); }
 .neck .heard.off { fill: #ffd28a; }
 .replay { background: #1a0f07; }
-.rp-note { text-align: center; font-size: 76px; line-height: 1.3; color: #fff2dc; text-shadow: 0 0 28px rgba(242, 178, 76, .4); }
+.rp-note { text-align: center; font-size: 76px; line-height: 1.3; color: #fff2dc; text-shadow: 0 0 28px color-mix(in srgb, var(--gold) 40%, transparent); }
 .rp-where { text-align: center; font-weight: 700; margin-bottom: 6px; }
 .rp-neck { margin: 4px auto 0; }
 .rp-tip { text-align: center; font: 700 17px var(--ui); min-height: 26px; margin: 6px 0 10px; }
@@ -1043,7 +1046,7 @@ body.has-tabs .screen:not([hidden]) .actions { bottom: calc(76px + env(safe-area
 .real-stage.audio-only { background: var(--card2); }
 .real-stage.audio-only video { display: none; }
 .real-stage.audio-only .real-hud { position: static; background: none; padding: 12px 16px 12px; flex-direction: column; align-items: flex-start; gap: 8px; }
-.real-stage.audio-only .real-note .rn-ar { font-size: 52px; text-shadow: 0 0 20px rgba(242, 178, 76, .4); }
+.real-stage.audio-only .real-note .rn-ar { font-size: 52px; text-shadow: 0 0 20px color-mix(in srgb, var(--gold) 40%, transparent); }
 .real-stage.audio-only .real-note .rn-where { font-size: 16px; padding: 4px 12px; }
 .real-stage.audio-only .real-next { font-size: 15px; white-space: normal; text-shadow: none; }
 .real-stage.audio-only .real-next .ar { font-size: 22px; }
@@ -1260,21 +1263,21 @@ input.switch:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px
 
 /* the main button (the owner on .131-.134: "Make it cream, but very light. Going to the gold, very lightly ... It needs to be
    cream, not golden"): a light cream with only a hint of gold, dark text */
-html .btn.primary { background: linear-gradient(180deg, #efd298 0%, #dfb46a 100%); color: #261608; border: 0; text-shadow: none;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), inset 0 -2px 0 rgba(150, 110, 50, .18), 0 10px 22px -14px rgba(240, 215, 165, .55); }
-html .btn.primary:active { background: linear-gradient(180deg, #e6c789, #d4a85c); transform: translateY(1px); }
+html .btn.primary { background: linear-gradient(180deg, var(--gold-hi) 0%, var(--gold-lo) 100%); color: #261608; border: 0; text-shadow: none;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), inset 0 -2px 0 rgba(150, 110, 50, .18), 0 10px 22px -14px color-mix(in srgb, var(--gold-hi) 55%, transparent); }
+html .btn.primary:active { background: linear-gradient(180deg, var(--gold-hi-press), var(--gold-lo-press)); transform: translateY(1px); }
 html .btn.primary:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
 html .btn.primary .ico, html .btn.primary svg { stroke: currentColor; }
 /* the gold kept for the one action: the next line is marked with a gold ring and a gold word, not two gold fills */
 #songView .path-row.next .pr-num { background: transparent; color: var(--gold); box-shadow: inset 0 0 0 2px var(--gold); }
 #songView .pr-body em { background: transparent; color: var(--gold); box-shadow: inset 0 0 0 1.5px var(--gold); }
-input.switch:checked { background: rgba(242, 178, 76, .32); border-color: rgba(242, 178, 76, .6); }
+input.switch:checked { background: color-mix(in srgb, var(--gold) 32%, transparent); border-color: color-mix(in srgb, var(--gold) 60%, transparent); }
 input.switch:checked::after { background: var(--gold); }
 
 /* ---- REDESIGN_V2 base (2026-12-06, the owner's picks, lead/OWNER-REDESIGN-PICKS.md): the duotone icon set, "between the two":
    more drawn than thin line icons, no round discs; a soft brass fill under brass lines with a cream accent; about 30 px. ---- */
 .dic { width: 30px; height: 30px; fill: none; stroke: var(--gold); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; flex: 0 0 auto; }
-.dic .f { fill: rgba(242, 178, 76, .26); stroke: none; }
+.dic .f { fill: color-mix(in srgb, var(--gold) 26%, transparent); stroke: none; }
 .dic .c { stroke: var(--text); }
 .dic circle.c { fill: var(--text); stroke: none; }
 .hr-ico .dic, .sv-tile .dic { width: 30px; height: 30px; }
@@ -1284,7 +1287,7 @@ input.switch:checked::after { background: var(--gold); }
 /* ---- TODAY_PATH, SONG_CARDS, PRACTICE_CARD (REDESIGN_V2 2 of 4, the owner's picks): Today as a path of steps ("It's like
    steps"), the songs as cards with their maqam and a ring, the make-a-song card on top of Songs (a proper card, no disc),
    and Practice's "Today's lesson" card kept as he liked it in version 1 (wood, the rosette, the gold button). ---- */
-:root { --rosette: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20200%20200%22%20fill%3D%22none%22%20stroke%3D%22%23f2b24c%22%20stroke-width%3D%221.2%22%3E%3Ccircle%20cx%3D%22100%22%20cy%3D%22100%22%20r%3D%2292%22/%3E%3Ccircle%20cx%3D%22100%22%20cy%3D%22100%22%20r%3D%2284%22/%3E%3Ccircle%20cx%3D%22142.0%22%20cy%3D%22100.0%22%20r%3D%2242%22/%3E%3Ccircle%20cx%3D%22136.4%22%20cy%3D%22121.0%22%20r%3D%2242%22/%3E%3Ccircle%20cx%3D%22121.0%22%20cy%3D%22136.4%22%20r%3D%2242%22/%3E%3Ccircle%20cx%3D%22100.0%22%20cy%3D%22142.0%22%20r%3D%2242%22/%3E%3Ccircle%20cx%3D%2279.0%22%20cy%3D%22136.4%22%20r%3D%2242%22/%3E%3Ccircle%20cx%3D%2263.6%22%20cy%3D%22121.0%22%20r%3D%2242%22/%3E%3Ccircle%20cx%3D%2258.0%22%20cy%3D%22100.0%22%20r%3D%2242%22/%3E%3Ccircle%20cx%3D%2263.6%22%20cy%3D%2279.0%22%20r%3D%2242%22/%3E%3Ccircle%20cx%3D%2279.0%22%20cy%3D%2263.6%22%20r%3D%2242%22/%3E%3Ccircle%20cx%3D%22100.0%22%20cy%3D%2258.0%22%20r%3D%2242%22/%3E%3Ccircle%20cx%3D%22121.0%22%20cy%3D%2263.6%22%20r%3D%2242%22/%3E%3Ccircle%20cx%3D%22136.4%22%20cy%3D%2279.0%22%20r%3D%2242%22/%3E%3Ccircle%20cx%3D%22100%22%20cy%3D%22100%22%20r%3D%2218%22/%3E%3C/svg%3E"); }
+:root { --rosette: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20200%20200%22%20fill%3D%22none%22%20stroke%3D%22%23e9cf9c%22%20stroke-width%3D%221.2%22%3E%3Ccircle%20cx%3D%22100%22%20cy%3D%22100%22%20r%3D%2292%22/%3E%3Ccircle%20cx%3D%22100%22%20cy%3D%22100%22%20r%3D%2284%22/%3E%3Ccircle%20cx%3D%22142.0%22%20cy%3D%22100.0%22%20r%3D%2242%22/%3E%3Ccircle%20cx%3D%22136.4%22%20cy%3D%22121.0%22%20r%3D%2242%22/%3E%3Ccircle%20cx%3D%22121.0%22%20cy%3D%22136.4%22%20r%3D%2242%22/%3E%3Ccircle%20cx%3D%22100.0%22%20cy%3D%22142.0%22%20r%3D%2242%22/%3E%3Ccircle%20cx%3D%2279.0%22%20cy%3D%22136.4%22%20r%3D%2242%22/%3E%3Ccircle%20cx%3D%2263.6%22%20cy%3D%22121.0%22%20r%3D%2242%22/%3E%3Ccircle%20cx%3D%2258.0%22%20cy%3D%22100.0%22%20r%3D%2242%22/%3E%3Ccircle%20cx%3D%2263.6%22%20cy%3D%2279.0%22%20r%3D%2242%22/%3E%3Ccircle%20cx%3D%2279.0%22%20cy%3D%2263.6%22%20r%3D%2242%22/%3E%3Ccircle%20cx%3D%22100.0%22%20cy%3D%2258.0%22%20r%3D%2242%22/%3E%3Ccircle%20cx%3D%22121.0%22%20cy%3D%2263.6%22%20r%3D%2242%22/%3E%3Ccircle%20cx%3D%22136.4%22%20cy%3D%2279.0%22%20r%3D%2242%22/%3E%3Ccircle%20cx%3D%22100%22%20cy%3D%22100%22%20r%3D%2218%22/%3E%3C/svg%3E"); }
 .sr-only { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .home-when { color: var(--gold); font-weight: 700; font-size: 14.5px; padding-left: 6px; }
 #home .v2-title { font: 800 36px/1.08 var(--ui); letter-spacing: -.6px; margin: 2px 0 4px; }
@@ -1295,11 +1298,11 @@ input.switch:checked::after { background: var(--gold); }
 .home-path li > i { flex: 0 0 28px; height: 28px; border-radius: 50%; border: 2px solid var(--line); background: var(--bg); display: grid; place-items: center;
   font-style: normal; font-size: 14px; font-weight: 800; position: relative; z-index: 1; }
 .home-path li.done > i { background: var(--ok); border-color: var(--ok); color: #0f2a19; }
-.home-path li.now > i { border-color: var(--gold); box-shadow: 0 0 0 5px rgba(242, 178, 76, .15); }
+.home-path li.now > i { border-color: var(--gold); box-shadow: 0 0 0 5px color-mix(in srgb, var(--gold) 15%, transparent); }
 .home-path li > span { flex: 1; display: grid; gap: 1px; padding-top: 3px; }
 .home-path b { font-size: 17px; } .home-path small { color: var(--muted); font-size: 14px; }
 .home-path li.done b { color: var(--muted); }
-.home-path li.now > span { background: var(--card); border: 1px solid rgba(242, 178, 76, .2); border-radius: 22px; padding: 18px; margin-top: -8px; }
+.home-path li.now > span { background: var(--card); border: 1px solid color-mix(in srgb, var(--gold) 20%, transparent); border-radius: 22px; padding: 18px; margin-top: -8px; }
 .home-path li.now b { font-size: 21px; line-height: 1.2; } .home-path li.now .why { margin-top: 4px; font-size: 14.5px; }
 .home-path li.now .home-go { margin-top: 16px; }
 #home .home-go { min-height: 56px; border-radius: 28px; font-size: 17px; width: 100%; }
@@ -1310,7 +1313,7 @@ input.switch:checked::after { background: var(--gold); }
 .ring svg { display: block; } .ring > b { position: absolute; font-size: 14px; font-weight: 800; } .ring > b small { font-size: .7em; color: var(--muted); font-weight: 700; }
 .rg-t { fill: none; stroke: rgba(255, 255, 255, .08); } .rg-f { fill: none; stroke: var(--gold); stroke-linecap: round; }
 /* Songs */
-#songsView .up-entry { background: linear-gradient(150deg, #36230f, #22160b 62%, #1c1209); border: 1px solid rgba(242, 178, 76, .25); border-radius: 22px;
+#songsView .up-entry { background: linear-gradient(150deg, #36230f, #22160b 62%, #1c1209); border: 1px solid color-mix(in srgb, var(--gold) 25%, transparent); border-radius: 22px;
   padding: 18px; margin: 4px 0 6px; gap: 16px; box-shadow: 0 16px 30px -22px #000; }
 #songsView .up-entry .dic { width: 34px; height: 34px; }
 #songsView .up-entry b { font-size: 18px; }
@@ -1318,17 +1321,17 @@ input.switch:checked::after { background: var(--gold); }
 #songsView .song-card:active { transform: scale(.98); }
 #songsView .sc-ar { font: 700 30px/1.3 'Amiri', var(--ar); }
 #songsView .sc-maq { justify-self: start; display: inline-block; margin-top: 8px; font-size: 13px; font-weight: 700; color: var(--gold);
-  border: 1px solid rgba(242, 178, 76, .38); border-radius: 10px; padding: 1px 9px; width: fit-content; }
+  border: 1px solid color-mix(in srgb, var(--gold) 38%, transparent); border-radius: 10px; padding: 1px 9px; width: fit-content; }
 #songsView .sc-side b { color: var(--gold); }
 #songsView .song-card .progress { display: none; }
 /* Practice: today's lesson as he liked it (version 1) */
 #practiceView .pt-daily { position: relative; overflow: hidden; display: flex; align-items: center; gap: 12px; padding: 20px; border-radius: 24px;
-  border: 1px solid rgba(242, 178, 76, .24); background: linear-gradient(150deg, #36230f, #22160b 62%, #1c1209); box-shadow: inset 0 1px 0 rgba(255, 228, 185, .07), 0 16px 30px -22px #000; }
+  border: 1px solid color-mix(in srgb, var(--gold) 24%, transparent); background: linear-gradient(150deg, #36230f, #22160b 62%, #1c1209); box-shadow: inset 0 1px 0 rgba(255, 228, 185, .07), 0 16px 30px -22px #000; }
 #practiceView .pt-daily::after { content: ''; position: absolute; right: -64px; top: -60px; width: 200px; height: 200px; background: var(--rosette) center / contain no-repeat; opacity: .13; pointer-events: none; }
 #practiceView .pt-daily > span { position: relative; z-index: 1; }
 #practiceView .pt-daily > span:first-child { flex: 1; }
 #practiceView .pt-daily .go { padding: 10px 18px; border-radius: 22px; font-size: 16px; font-weight: 800; color: #2a1a0b;
-  background: linear-gradient(180deg, #efd298 0%, #dfb46a 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), 0 10px 20px -14px rgba(240, 215, 165, .55); }
+  background: linear-gradient(180deg, var(--gold-hi) 0%, var(--gold-lo) 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), 0 10px 20px -14px color-mix(in srgb, var(--gold-hi) 55%, transparent); }
 #home .v2-title { padding-left: 0; }
 #songsView .up-entry small { display: block; line-height: 1.35; margin-top: 3px; }
 #songsView .up-entry span { line-height: 1.3; }
@@ -1368,7 +1371,7 @@ input.switch:checked::after { background: var(--gold); }
 #songView #svSub { display: none; }
 .sv-hero { text-align: center; margin: 2px 0 14px; display: grid; justify-items: center; gap: 6px; }
 .sv-hero-t { font: 700 48px/1.3 'Amiri', var(--ar); }
-.sv-maq { font-size: 13px; font-weight: 700; color: var(--gold); border: 1px solid rgba(242, 178, 76, .38); border-radius: 10px; padding: 1px 10px; }
+.sv-maq { font-size: 13px; font-weight: 700; color: var(--gold); border: 1px solid color-mix(in srgb, var(--gold) 38%, transparent); border-radius: 10px; padding: 1px 10px; }
 .sv-map { display: flex; gap: 4px; margin: 0 0 16px; }
 .sv-map i { flex: 1; height: 8px; border-radius: 4px; background: var(--card2); }
 .sv-map i.d { background: var(--ok); } .sv-map i.n { background: transparent; box-shadow: inset 0 0 0 2px var(--gold); }
@@ -1382,7 +1385,7 @@ input.switch:checked::after { background: var(--gold); }
 .sv-scale[open] > summary i { transform: rotate(90deg); }
 /* the next note: where to play it, clearly */
 #bigNext { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 4px 12px; margin-top: 10px; }
-#bigNext .nx1 { display: inline-flex; align-items: baseline; gap: 8px; padding: 6px 14px; border-radius: 16px; background: var(--card); border: 1px solid rgba(242, 178, 76, .2); }
+#bigNext .nx1 { display: inline-flex; align-items: baseline; gap: 8px; padding: 6px 14px; border-radius: 16px; background: var(--card); border: 1px solid color-mix(in srgb, var(--gold) 20%, transparent); }
 #bigNext .nx1 .next-lbl { color: var(--muted); font-weight: 700; font-size: 14px; }
 #bigNext .nx1 .ar { font-size: 24px; color: var(--gold); }
 #bigNext .nx1 small { font-size: 15px; font-weight: 700; color: var(--text); }
@@ -1412,33 +1415,33 @@ input.switch:checked::after { background: var(--gold); }
 @media (prefers-reduced-motion: reduce) { .up-spin::before { animation: none; } }
 .up-disc { position: relative; display: grid; place-items: center; width: 76px; height: 76px; border-radius: 50%;
   background: radial-gradient(circle at 30% 25%, #ffffff 0%, transparent 34%), conic-gradient(from 210deg, #f6ecd8, #d8e6e4, #efd8e2, #e9e2c8, #d6e1ea, #f6ecd8);
-  box-shadow: 0 0 0 4px #1d130a, 0 0 0 5px rgba(242, 178, 76, .4), 0 14px 26px -10px rgba(0, 0, 0, .9); }
+  box-shadow: 0 0 0 4px #1d130a, 0 0 0 5px color-mix(in srgb, var(--gold) 40%, transparent), 0 14px 26px -10px rgba(0, 0, 0, .9); }
 .up-disc svg { width: 34px; height: 34px; fill: none; stroke: #3b2a1c; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .up-title { font: 800 28px/1.15 var(--ui); margin: 0; text-align: center; }
 .up-wrap > .up-lead { text-align: center; color: var(--muted); font-size: 16px; }
-.up-steps { list-style: none; counter-reset: up; margin: 8px 0 6px; padding: 6px 16px; border-radius: 22px; border: 1px solid rgba(242, 178, 76, .13);
+.up-steps { list-style: none; counter-reset: up; margin: 8px 0 6px; padding: 6px 16px; border-radius: 22px; border: 1px solid color-mix(in srgb, var(--gold) 13%, transparent);
   background: var(--wood-grain), linear-gradient(165deg, #2f2013 0%, #22160c 55%, #1b1209 100%);
   box-shadow: inset 0 1px 0 rgba(255, 228, 185, .07), 0 12px 24px -18px rgba(0, 0, 0, .9); }
 .up-steps li { counter-increment: up; display: grid; grid-template-columns: 36px 1fr; column-gap: 14px; align-items: center; padding: 12px 0;
-  border-bottom: 1px solid rgba(242, 178, 76, .1); }
+  border-bottom: 1px solid color-mix(in srgb, var(--gold) 10%, transparent); }
 .up-steps li:last-child { border-bottom: 0; }
 .up-steps li::before { content: counter(up); grid-row: 1 / 3; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center;
-  font-weight: 800; color: #2a1708; background: radial-gradient(circle at 34% 28%, #ffe2a0 0%, #f2b24c 40%, #b77a22 85%);
-  box-shadow: 0 0 0 2px #1d130a, 0 0 0 3px rgba(242, 178, 76, .35); }
+  font-weight: 800; color: #2a1708; background: radial-gradient(circle at 34% 28%, var(--gold-hi) 0%, var(--gold-lo) 45%, #8a6a3e 90%);
+  box-shadow: 0 0 0 2px #1d130a, 0 0 0 3px color-mix(in srgb, var(--gold) 35%, transparent); }
 .up-steps b { font-size: 17px; }
 .up-steps span { color: var(--muted); font-size: 14.5px; }
-.up-wrap .up-go { margin-top: 6px; min-height: 58px; border-radius: 29px; box-shadow: 0 10px 22px -10px rgba(242, 178, 76, .6); }
+.up-wrap .up-go { margin-top: 6px; min-height: 58px; border-radius: 29px; box-shadow: 0 10px 22px -10px color-mix(in srgb, var(--gold) 60%, transparent); }
 .up-wrap .up-name { text-align: center; }
 .up-wrap .up-pct { text-align: center; margin-top: -116px; position: relative; font-size: 44px; text-shadow: 0 2px 12px rgba(0, 0, 0, .8); }
 .up-spin + .up-name { order: -1; }
 .up-spin .up-disc { opacity: 0; }
 .up-wrap .up-step, .up-wrap .up-pct + .up-bar + .up-step { text-align: center; }
 .up-wrap .up-bar { margin-top: 70px; height: 8px; background: rgba(0, 0, 0, .35); }
-.up-wrap .up-bar i { background: linear-gradient(90deg, #b77a22, #f2b24c 70%, #ffd88a); }
+.up-wrap .up-bar i { background: linear-gradient(90deg, var(--gold-lo), var(--gold-hi)); }
 .up-wrap .muted.small { text-align: center; }
 .up-wrap .up-done { font: 700 34px/1.3 var(--ar-big, var(--ar)); text-align: center; margin-top: 8px; }
 .up-wrap .up-done + .up-lead { text-align: center; color: var(--muted); font-size: 16px; }
-.up-wrap .btn.primary { box-shadow: 0 10px 22px -10px rgba(242, 178, 76, .6); }
+.up-wrap .btn.primary { box-shadow: 0 10px 22px -10px color-mix(in srgb, var(--gold) 60%, transparent); }
 
 
 /* UPLOAD_V1 (the owner's pick: version 1 "but no CD-like icon on the upload"): the upload icon itself, no disc */
@@ -1449,14 +1452,14 @@ input.switch:checked::after { background: var(--gold); }
 /* ---- SETTINGS_V2 (REDESIGN_V2 4 of 4, the owner's pick: version 2; "simple icons are fine here"): your oud as a profile card,
    the groups as inset lists, each row's icon in a small rounded square ---- */
 .set-prof { display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-radius: 22px; margin: 6px 0 4px;
-  background: linear-gradient(135deg, #3b2410, #21150c); border: 1px solid rgba(242, 178, 76, .2); }
-.set-prof-ic { width: 52px; height: 52px; border-radius: 16px; background: rgba(242, 178, 76, .14); display: grid; place-items: center; }
+  background: linear-gradient(135deg, #3b2410, #21150c); border: 1px solid color-mix(in srgb, var(--gold) 20%, transparent); }
+.set-prof-ic { width: 52px; height: 52px; border-radius: 16px; background: color-mix(in srgb, var(--gold) 14%, transparent); display: grid; place-items: center; }
 .set-prof-ic .dic { width: 34px; height: 34px; }
 .set-prof > span:last-child { display: grid; } .set-prof b { font-size: 18px; } .set-prof small { color: var(--muted); font-size: 14.5px; }
 .set-prof small:not(:empty) { unicode-bidi: plaintext; }
 .set-clean .sc-rows { background: var(--card); border-radius: 18px; padding: 0 14px; }
 .set-clean .sc-label { margin-top: 24px; }
-.sc-ic { width: 34px; height: 34px; border-radius: 10px; background: rgba(242, 178, 76, .12); color: var(--gold); }
+.sc-ic { width: 34px; height: 34px; border-radius: 10px; background: color-mix(in srgb, var(--gold) 12%, transparent); color: var(--gold); }
 .sc-ic .pt-ico { width: 19px; height: 19px; }
 .up-disc svg.dic { stroke: var(--gold); fill: none; }
 .up-steps { background: linear-gradient(165deg, #2f2013 0%, #22160c 55%, #1b1209 100%) !important; }
@@ -1465,8 +1468,8 @@ input.switch:checked::after { background: var(--gold); }
 /* ---- OWNER_FIXES (2026-12-06, the owner on .131-.134, lead/OWNER-REDESIGN-PICKS.md): "I like it more cream": the accent a creamy
    gold, not gold; titles in the app's normal font (Arabic keeps Amiri); smaller song cards; simpler upload steps; no circle
    around the next line's number or the finger on the neck; the switch as it was on .130 ---- */
-:root { --gold: #e9cf9c; --gold-soft: #e9cf9c33; --on-gold: #241608; --warn: #e9cf9c; }
-.dic .f { fill: rgba(233, 207, 156, .22); }
+/* (the gold, gold-soft and on-gold values now live in the first :root; --warn is its own amber since DESIGN_9) */
+.dic .f { fill: color-mix(in srgb, var(--gold) 22%, transparent); }
 .rg-f { stroke: var(--gold); }
 .chip.now { background: #f1e2c3; border-color: #f1e2c3; color: #241608; }
 /* titles: the normal font first, Amiri only for the Arabic letters */
@@ -1495,7 +1498,7 @@ input.switch:checked::after { background: var(--gold); }
 #songsView .sc-maq { display: inline-block; margin: 0 0 0 8px; vertical-align: 1px; }
 
 /* ---- LEARN_MODE (2026-12-06, the owner: by ear, سماعي, or by notes; js/learn-mode.js): the choice on Today until he picks ---- */
-.lm-choose { margin: 0 0 22px; padding: 20px 18px 16px; border-radius: 22px; background: var(--card); border: 1px solid rgba(233, 207, 156, .3); }
+.lm-choose { margin: 0 0 22px; padding: 20px 18px 16px; border-radius: 22px; background: var(--card); border: 1px solid color-mix(in srgb, var(--gold) 30%, transparent); }
 .lm-choose h2 { font: 800 22px/1.2 var(--ui); margin: 0 0 14px; }
 .lm-opt { display: grid; gap: 3px; width: 100%; text-align: left; padding: 16px; margin: 0 0 10px; border-radius: 18px; cursor: pointer;
   background: var(--card2); border: 1px solid var(--line); color: var(--text); font: inherit; }
@@ -1555,7 +1558,7 @@ input.switch:checked::after { background: var(--gold); }
 .qz-dots i { flex: 1; height: 5px; border-radius: 3px; background: var(--card2); } .qz-dots i.done { background: var(--ok); } .qz-dots i.on { background: var(--gold); }
 .qz-q { font: 800 26px/1.2 var(--ui); margin: 0 0 22px; }
 .qz-play { width: 120px; height: 120px; border-radius: 50%; border: 0; display: grid; place-items: center; cursor: pointer;
-  background: linear-gradient(180deg, #efd298 0%, #dfb46a 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), 0 16px 34px -14px rgba(223, 180, 106, .6); }
+  background: linear-gradient(180deg, var(--gold-hi) 0%, var(--gold-lo) 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), 0 16px 34px -14px color-mix(in srgb, var(--gold-lo) 60%, transparent); }
 .qz-play svg { width: 46px; height: 46px; fill: #261608; margin-left: 6px; } .qz-play:active { transform: scale(.96); }
 .qz-sub { color: var(--muted); font-size: 14.5px; margin: 12px 0 26px; }
 .qz-choices { display: grid; gap: 12px; width: 100%; max-width: 360px; }
@@ -1583,7 +1586,7 @@ input.switch:checked::after { background: var(--gold); }
 
 /* ---- PATH_PRACTICE (the owner: the practice for his path "in the home ... or in the top of the practice") ---- */
 .path-card { display: grid; gap: 3px; width: 100%; text-align: left; padding: 18px 20px; margin: 4px 0 12px; border-radius: 22px; cursor: pointer;
-  background: linear-gradient(150deg, #3a2614, #22160b 62%, #1c1209); border: 1px solid rgba(233, 207, 156, .35); color: var(--text); font: inherit; }
+  background: linear-gradient(150deg, #3a2614, #22160b 62%, #1c1209); border: 1px solid color-mix(in srgb, var(--gold) 35%, transparent); color: var(--text); font: inherit; }
 .path-card .pc-k { color: var(--gold); font-weight: 700; font-size: 14px; } .path-card b { font-size: 20px; } .path-card small { color: var(--muted); font-size: 14.5px; }
 .path-card:active { transform: scale(.98); }
 
@@ -1592,9 +1595,9 @@ input.switch:checked::after { background: var(--gold); }
 #lesson .lesson-foot .actions { flex-wrap: wrap; }
 #lesson .lesson-foot .actions .btn { overflow-wrap: normal; word-break: normal; hyphens: none; flex: 1 1 auto; min-width: min-content; }
 /* ---- .147 BUTTON_B (the owner: "change the button color to b instead of c"): cream with a lean to gold ---- */
-html .btn.primary { background: linear-gradient(180deg, #f3dcaa 0%, #e5c27f 100%); color: #2a1a0b; }
-html .btn.primary:active { background: linear-gradient(180deg, #ead096, #dab56f); }
-#practiceView .pt-daily .go, .qz-play { background: linear-gradient(180deg, #f3dcaa 0%, #e5c27f 100%); }
+html .btn.primary { background: linear-gradient(180deg, var(--gold-hi) 0%, var(--gold-lo) 100%); color: #2a1a0b; }
+html .btn.primary:active { background: linear-gradient(180deg, var(--gold-hi-press), var(--gold-lo-press)); }
+#practiceView .pt-daily .go, .qz-play { background: linear-gradient(180deg, var(--gold-hi) 0%, var(--gold-lo) 100%); }
 .qz-play svg { fill: #2a1a0b; }
 
 /* ---- SONG_V3 (an iPhone-like song page: the player on top, the lines as chips, the chosen line's card, a calm list) ---- */
@@ -1603,7 +1606,7 @@ html .btn.primary:active { background: linear-gradient(180deg, #ead096, #dab56f)
   background: var(--card); border: 1px solid var(--line); }
 #songView .sv-player[hidden] { display: none; }
 .svp-btn { flex: none; width: 56px; height: 56px; border-radius: 50%; border: 0; display: grid; place-items: center; cursor: pointer;
-  background: linear-gradient(180deg, #f3dcaa 0%, #e5c27f 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), 0 8px 18px -10px rgba(229, 194, 127, .6); }
+  background: linear-gradient(180deg, var(--gold-hi) 0%, var(--gold-lo) 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), 0 8px 18px -10px rgba(229, 194, 127, .6); }
 .svp-btn svg { width: 24px; height: 24px; fill: #2a1a0b; } .svp-btn .ps { display: none; } .playing .svp-btn .ps { display: inline; } .playing .svp-btn .pl { display: none; }
 .svp-btn:active { transform: scale(.95); }
 .svp-b { flex: 1; min-width: 0; display: grid; gap: 2px; } .svp-b b { font-size: 17px; } .svp-b small { color: var(--muted); font-size: 14px; }
@@ -1618,7 +1621,7 @@ html .btn.primary:active { background: linear-gradient(180deg, #ead096, #dab56f)
 #songView #path.sv-chips .pr-body { display: block; } #songView #path.sv-chips .pr-body b { font-size: 16px; white-space: nowrap; }
 #songView #path.sv-chips .pr-body em, #songView #path.sv-chips .pr-notes, #songView #path.sv-chips .pr-stars { display: none; }
 #songView #path.sv-chips .path-row.done .pr-num { background: var(--ok); color: #10261a; }
-#songView #path.sv-chips .path-row.next:not(.sel) { border-color: rgba(233, 207, 156, .45); }
+#songView #path.sv-chips .path-row.next:not(.sel) { border-color: color-mix(in srgb, var(--gold) 45%, transparent); }
 #songView #path.sv-chips .path-row.sel { border-color: var(--gold); background: var(--card2); box-shadow: inset 0 0 0 1px var(--gold); }
 #songView .sv-next { margin-top: 0; }
 #songView .sv-whole { margin-top: 18px; }
@@ -1631,7 +1634,7 @@ html .btn.primary:active { background: linear-gradient(180deg, #ead096, #dab56f)
 #songView #path.sv-chips .path-row.done { border-color: rgba(120, 190, 120, .5); }
 #songView #path.sv-chips .path-row.done .pr-body b::before { content: '✓ '; color: var(--ok); }
 #songView #path.sv-chips .path-row.sel { border-color: var(--gold); background: var(--card2); box-shadow: inset 0 0 0 1px var(--gold); }
-#songView #path.sv-chips .path-row.next:not(.sel) { border-color: rgba(233, 207, 156, .45); }
+#songView #path.sv-chips .path-row.next:not(.sel) { border-color: color-mix(in srgb, var(--gold) 45%, transparent); }
 #songView #path.sv-chips .path-row::before, #songView #path.sv-chips .path-row::after { display: none; }
 #songView #path.sv-chips .path-row:first-child { border-top: 1.5px solid var(--line); }
 #songView #path.sv-chips .path-row.sel:first-child { border-top-color: var(--gold); }
@@ -1644,7 +1647,7 @@ html .btn.primary:active { background: linear-gradient(180deg, #ead096, #dab56f)
 #home .home-path li:not(.now) > span small { flex: none; font-size: 13.5px; }
 #home .home-path li.done > span b { color: var(--muted); }
 #home .home-prac { margin-bottom: 6px; }
-#home .home-prac .home-row { background: var(--card); border: 1px solid rgba(233, 207, 156, .28); border-radius: 20px; }
+#home .home-prac .home-row { background: var(--card); border: 1px solid color-mix(in srgb, var(--gold) 28%, transparent); border-radius: 20px; }
 
 /* ---- STEP_HINTS: one more hint after each miss, under the message ---- */
 .ec-hint { margin: 6px auto 0; max-width: 34ch; text-align: center; color: var(--gold); font-size: 16px; font-weight: 600; line-height: 1.35; }
@@ -1696,7 +1699,7 @@ html #home .home-go { min-height: var(--btn-h); border-radius: var(--r-pill); }
 #songView .sv-slow[hidden] { display: none; }
 /* ---- MAQAM_WEEK: the maqam of the week on Today ---- */
 .mw-card { display: grid; gap: 6px; width: 100%; text-align: left; padding: 16px 18px; border-radius: var(--r-card); cursor: pointer; color: var(--text); font: inherit;
-  background: linear-gradient(150deg, #33220f, #22160b 62%, #1c1209); border: 1px solid rgba(233, 207, 156, .3); }
+  background: linear-gradient(150deg, #33220f, #22160b 62%, #1c1209); border: 1px solid color-mix(in srgb, var(--gold) 30%, transparent); }
 .mw-card[hidden] { display: none; }
 .mw-top { display: flex; align-items: baseline; gap: 12px; } .mw-top b { font: 700 30px/1.1 var(--ar-big, var(--ar)); } .mw-top span { color: var(--gold); font-weight: 700; font-size: var(--t-row); }
 .mw-feel { font-size: var(--t-body); } .mw-song { color: var(--muted); font-size: var(--t-sub); } .mw-song .ar { color: var(--text); font-size: 18px; }
@@ -1887,12 +1890,12 @@ body:has(#intro:not([hidden])) { overflow: hidden; }
 /* BEAT_PULSE: the hit line flashes on each beat; a near miss in the lane is amber with its arrow */
 .lane .hit { transition: transform .12s ease-out, box-shadow .12s ease-out; }
 .lane.beat .hit { transform: scaleX(2.2); box-shadow: 0 0 18px 3px var(--gold); }
-.lchip.close { background: #f2b24c; color: #241608; border-color: #f2b24c; }   /* amber, distinct from the cream chips */
+.lchip.close { background: var(--warn); color: var(--on-gold); border-color: var(--warn); }   /* amber, distinct from the cream chips */
 .lchip.close::after { position: absolute; top: -13px; left: 50%; transform: translateX(-50%); width: 24px; height: 24px; border-radius: 50%;
-  background: #241608; color: #f2b24c; box-shadow: 0 0 0 2px #f2b24c; font-size: 16px; font-weight: 900; line-height: 24px; text-align: center; }
+  background: var(--on-gold); color: var(--warn); box-shadow: 0 0 0 2px var(--warn); font-size: 16px; font-weight: 900; line-height: 24px; text-align: center; }
 .lchip.close.up::after { content: '↑'; } .lchip.close.down::after { content: '↓'; }
 @media (prefers-reduced-motion: reduce) { .lane .hit { transition: none; } .lane.beat .hit { transform: none; } }
-.lchip.close * { color: #241608; opacity: 1; }
+.lchip.close * { color: var(--on-gold); opacity: 1; }
 /* CONTINUE_PILL: under a song in progress, one tap back into its lesson */
 .sc-continue { display: block; width: 100%; min-height: 44px; margin: -4px 0 14px; font-size: 16px; font-weight: 700; color: var(--gold); }
 .home-week[hidden] { display: none; }   /* WEEK_STREAK off (.19) */
@@ -1975,7 +1978,7 @@ body:has(#intro:not([hidden])) { overflow: hidden; }
 
 /* JOIN_CHIPS: a join between two learned lines, in the line chips */
 #songView #path.sv-chips .path-row.join-row { border-style: dashed; padding-inline: 14px; }
-#songView #path.sv-chips .path-row.join-row:not(.done):not(.sel) { border-color: rgba(233, 207, 156, .55); }
+#songView #path.sv-chips .path-row.join-row:not(.done):not(.sel) { border-color: color-mix(in srgb, var(--gold) 55%, transparent); }
 
 /* SONG_LIST (2026-12-11, the owner: "the songs should be a list"): one grouped panel, a row per song, hairlines between */
 #songsView .song-list { background: var(--card); border-radius: 22px; overflow: hidden; margin: 0 0 16px; }
@@ -1989,7 +1992,7 @@ body:has(#intro:not([hidden])) { overflow: hidden; }
 #songsView .song-list .sc-maq::before { content: ' · '; color: var(--muted); font-weight: 400; }
 #songsView .song-list .sc-ring svg { width: 40px; height: 40px; }
 #songsView .song-list .sc-continue { display: flex; width: 100%; margin: 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0;
-  background: rgba(242, 178, 76, .08); color: var(--gold); justify-content: flex-start; padding: 10px 16px; min-height: 48px; font-size: 15px; }
+  background: color-mix(in srgb, var(--gold) 8%, transparent); color: var(--gold); justify-content: flex-start; padding: 10px 16px; min-height: 48px; font-size: 15px; }
 #songsView .mine-list .mine-row { margin: 0; gap: 0; border-bottom: 1px solid var(--line); }
 #songsView .mine-list .mine-row .song-card { border-bottom: 0; }
 #songsView .mine-list .mine-del { flex: none; min-width: 52px; border: 0; border-radius: 0; background: none; }
@@ -2008,3 +2011,78 @@ body:has(#intro:not([hidden])) { overflow: hidden; }
 /* TOAST_TOP: in a lesson, messages show at the top, not over the notes and the neck */
 body.in-lesson .toast { top: calc(4px + env(safe-area-inset-top)); bottom: auto; padding: 8px 14px; font-size: 14px; line-height: 1.3;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }   /* over the header only, never the lane (UI review) */
+
+/* ---- DESIGN_9 (2026-12-11, the six critiques: design.md and ui.md "Path to 9/10"; checked by
+   tools/lab/ui-tests/design-measure.cjs at 390x844, 375x667, 320x568 and 820x1180) ---- */
+/* non-text contrast: the Stop square on the gold button in the button's own ink (red on gold was 1.9:1) */
+html .btn.primary.stop .bi { color: var(--on-gold); stroke: var(--on-gold); }
+/* the selected lesson step: a gold underline (its fill alone was 1.2:1 against the bar) */
+#lesson .steps button.on { box-shadow: inset 0 -2px 0 var(--gold); }
+/* the lesson foot: Options the same 54 px as Start and Hear it; a slowed speed reads "Speed / 75%", not "⋯ 75%" */
+.lesson-foot .lesson-options summary { height: var(--btn-h); min-width: var(--btn-h); border-radius: var(--r-pill); }
+.lesson-foot .lesson-options summary:has(#lessonOptionsLabel:not(:empty)) { padding: 0 14px; }
+.lesson-foot .lesson-options summary:has(#lessonOptionsLabel:not(:empty)) .lo-dots { display: none; }
+.lesson-foot #lessonOptionsLabel:not(:empty) { display: flex; flex-direction: column; align-items: center; line-height: 1.1; font-size: var(--t-sub); }
+.lesson-foot #lessonOptionsLabel:not(:empty)::before { content: 'Speed'; font-size: var(--t-cap); font-weight: 600; color: var(--muted); }
+/* iPad: the lesson stays one column whose foot sits on the screen's bottom (it floated mid-screen) */
+@media (min-width: 760px) and (min-height: 521px) {
+  #lesson .lesson-wrap { display: flex; flex-direction: column; min-height: calc(100dvh - 61px - env(safe-area-inset-top)); }
+  #lesson .lesson-foot { margin-top: auto; }
+}
+/* one disabled look for every button: dimmed, no gold (Write's Play / Save / Copy looked live) */
+html button:disabled:not(.ps-mark), html .btn:disabled { opacity: .45; cursor: default; box-shadow: none; }
+html .btn.primary:disabled { background: var(--card2); color: var(--text); }
+/* Record my oud at 320 px: the two buttons stack (Start recording ran 38 px off the screen) */
+@media (max-width: 359px) {
+  #roPhaseTune .ro-actions { flex-direction: column; }
+  #roPhaseTune .ro-actions #roTuneStart, #roPhaseTune .ro-actions .btn.huge { width: 100%; }
+}
+/* designed disclosure rows: a chevron on the right that turns when open, no browser triangle */
+.path-disclosure > summary, .upload-demo > summary, .compare-review > summary, .more-vers > summary, .ro-howto > summary {
+  list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: var(--btn-h-sm); }
+.path-disclosure > summary::-webkit-details-marker, .upload-demo > summary::-webkit-details-marker, .compare-review > summary::-webkit-details-marker,
+.more-vers > summary::-webkit-details-marker, .ro-howto > summary::-webkit-details-marker { display: none; }
+.path-disclosure > summary::after, .upload-demo > summary::after, .compare-review > summary::after, .more-vers > summary::after, .ro-howto > summary::after {
+  content: ''; flex: none; width: 8px; height: 8px; margin: 0 6px 4px 0; border: solid var(--gold); border-width: 0 2px 2px 0;
+  transform: rotate(45deg); transition: transform .2s ease-out; }
+.path-disclosure[open] > summary::after, .upload-demo[open] > summary::after, .compare-review[open] > summary::after,
+.more-vers[open] > summary::after, .ro-howto[open] > summary::after { transform: rotate(225deg); margin-bottom: -4px; }
+.path-disclosure > summary { min-height: var(--btn-h); }
+/* a designed scrubber (Compare the sound): a slim track and a gold thumb instead of the browser's slider */
+input[type="range"] { -webkit-appearance: none; appearance: none; background: transparent; height: 44px; cursor: pointer; }
+input[type="range"]::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--card2); box-shadow: inset 0 0 0 1px var(--line); }
+input[type="range"]::-moz-range-track { height: 4px; border-radius: 2px; background: var(--card2); }
+input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; margin-top: -9px; border-radius: 50%; border: 0;
+  background: var(--gold); box-shadow: 0 1px 4px rgba(0, 0, 0, .5); }
+input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; border: 0; background: var(--gold); }
+input[type="range"]:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+/* Songs: one list of equal rows (title and second line one line each), the ring's numbers readable, a chevron per row,
+   "Make a song from a recording" and Export as rows of My songs */
+#songsView .song-list > .song-card, #songsView .song-list > .mine-row { min-height: 68px; }
+#songsView .song-list .song-card { height: 68px; padding: 0 12px 0 16px; display: flex; align-items: center; }
+#songsView .song-list .sc-row { width: 100%; gap: 10px; }
+#songsView .song-list .sc-txt { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center; min-width: 0; gap: 0; }
+#songsView .song-list .sc-ar { font: 700 var(--t-card)/1.4 'Amiri', var(--ar); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#songsView .song-list .sc-ar.latin { font: 700 var(--t-row)/1.4 var(--ui); }
+#songsView .song-list .sc-sub { display: block; color: var(--muted); font-size: var(--t-cap); line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#songsView .song-list .sc-sub .sc-en, #songsView .song-list .sc-sub .sc-maq { font-size: inherit; }
+#songsView .song-list .sc-ring svg { width: 44px; height: 44px; }
+#songsView .song-list .sc-ring > b { font-size: var(--t-cap); } #songsView .song-list .sc-ring > b small { font-size: var(--t-cap); }
+#songsView .song-list .sc-side small { font-size: var(--t-cap); }
+#songsView .sc-chev { flex: none; width: 12px; font-style: normal; font-size: var(--t-card); line-height: 1; color: var(--muted); text-align: center; }
+#songsView .song-list .up-row, #songsView .song-list .up-export-row { gap: 12px; text-align: left; color: var(--text); background: none; border: 0; }
+#songsView .song-list .up-row .up-ic { width: 32px; height: 32px; flex: none; }
+#songsView .song-list .up-row b { color: var(--gold); }
+#songsView .song-list .up-row b, #songsView .song-list .up-export-row b { font-size: var(--t-row); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#songsView .song-list .up-row small, #songsView .song-list .up-export-row small { color: var(--muted); font-size: var(--t-cap); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#songsView .song-list .up-export-row { border-bottom: 0; }
+#songsView .mine-list .mine-row { display: flex; align-items: stretch; }
+#songsView .mine-list .mine-row .song-card { flex: 1 1 auto; min-width: 0; }
+#songsView .mine-list .mine-del { width: 48px; color: var(--muted); }
+#songsView .tab-clean { padding-top: 4px; }
+#songsView .pr-label:first-child { margin-top: 8px; }
+/* the tuner: the switch's room kept before tuner.js shows it (the card jumped 64 px down on load) */
+#tunerView .tu-seg[hidden] { display: grid !important; visibility: hidden; }
+/* Today: nothing under the title shows until its steps are drawn, so nothing jumps (the rows moved 282 px on load) */
+#home:has(#homeWhen:empty) .home-wrap > :not(.home-title) { visibility: hidden; }
+#home:has(#homeWhen:empty) #homeSteps { min-height: 337px; }

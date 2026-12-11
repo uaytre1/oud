@@ -628,9 +628,12 @@ function renderSongs() {
     // one compact row per song: title, what it is, how far along
     const count = s.homeSong ? `${s.versions.length} tunes` : done ? `${done} of ${n} lines` : `${n} lines`;
     // SONG_CARDS (REDESIGN_V2, the owner's pick): the title big, who and the maqam, a ring for the lines learned
+    // DESIGN_9 (2026-12-11 critique): every row one height (title and second line one line each, ellipsis), the ring at its
+    // drawn size so its numbers stay readable, and a chevron that says the row opens
     card.innerHTML = '<span class="sc-row"><span class="sc-txt"><span class="sc-ar" dir="rtl"></span>' +
-      '<span class="sc-en"></span><span class="sc-maq"></span></span>' +
-      (s.homeSong ? `<span class="sc-side"><small>${count}</small><b>Open ›</b></span>` : `<span class="ring sc-ring">${ringSVG(done, n, 54, 5)}</span>`) + '</span>';
+      '<span class="sc-sub"><span class="sc-en"></span><span class="sc-maq"></span></span></span>' +
+      (s.homeSong ? `<span class="sc-side"><small>${count}</small></span>` : `<span class="ring sc-ring">${ringSVG(done, n, 44, 4)}</span>`) +
+      '<i class="sc-chev" aria-hidden="true">›</i></span>';
     card.querySelector('.sc-ar').textContent = s.title; card.querySelector('.sc-ar').classList.toggle('latin', !/[\u0600-\u06ff]/.test(s.title));   // SONG_LIST: a Latin upload name in the UI font
     card.querySelector('.sc-en').textContent = [s.titleEn, s.homeSong ? '' : s.artist].filter(Boolean).join(' · ');
     const mq = card.querySelector('.sc-maq'); if (s.maqam && !s.homeSong) mq.textContent = s.maqam.replace(/ on .*/, ''); else mq.remove();
@@ -653,16 +656,18 @@ function renderSongs() {
       (s.mine ? minePanel : panel).append(go2);
     }
   }
-  const mk = el('button', 'row-btn up-entry'); mk.type = 'button';
-  mk.innerHTML = '<svg class="dic up-ic" viewBox="0 0 32 32" aria-hidden="true"><path class="f" d="M8 3h11l6 6v17a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M8 3h11l6 6v17a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM19 3v6h6"/><path d="M10.5 18v3M13.5 15v9M16.5 17v5"/><circle class="g" cx="24" cy="24" r="6.5"/><path class="d" d="M24 27.2v-6.2M21.4 23.4 24 20.8l2.6 2.6"/></svg><span><b>Make a song from a recording</b><small>Find the notes in an oud video or audio file</small></span><i>›</i>';
+  const mk = el('button', 'song-card up-row'); mk.type = 'button';   // DESIGN_9: "Make a song" is the last row of My songs
+  mk.innerHTML = '<svg class="dic up-ic" viewBox="0 0 32 32" aria-hidden="true"><path class="f" d="M8 3h11l6 6v17a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M8 3h11l6 6v17a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM19 3v6h6"/><path d="M10.5 18v3M13.5 15v9M16.5 17v5"/><circle class="g" cx="24" cy="24" r="6.5"/><path class="d" d="M24 27.2v-6.2M21.4 23.4 24 20.8l2.6 2.6"/></svg><span class="sc-txt"><b>Make a song from a recording</b><small>From an oud video or audio file</small></span><i class="sc-chev" aria-hidden="true">›</i>';
   mk.addEventListener('click', () => go('#/upload'));
   if (panel.children.length) box.append(el('div', 'label pr-label', 'Learn a song'), panel);
-  if (minePanel.children.length) {
-    const ex = el('button', 'btn second wide up-export', '↗ Export all uploads (one file)'); ex.type = 'button';
+  const hasMine = minePanel.children.length > 0;
+  minePanel.append(mk);
+  if (hasMine) {   // DESIGN_9: export is a quiet row at the end of My songs, not a big pill in the list
+    const ex = el('button', 'song-card up-export-row', '<span class="sc-txt"><b>Export all uploads</b><small>One file with every song you made</small></span><i class="sc-chev" aria-hidden="true">›</i>'); ex.type = 'button';
     ex.addEventListener('click', exportAllUploads);
-    box.append(el('div', 'label pr-label', 'My songs'), minePanel, ex);
+    minePanel.append(ex);
   }
-  box.prepend(mk);
+  box.append(el('div', 'label pr-label', 'My songs'), minePanel);
   const wl = $('#wantedList'); wl.innerHTML = '';
   WANTED.forEach((w) => wl.append(el('div', 'wanted', `<bdi class="ar">${w.title}</bdi> <span class="muted">${w.artist || ''}</span>`)));
 }

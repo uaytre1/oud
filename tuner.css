@@ -143,3 +143,18 @@ html #tunerView .tu-act .btn { width: 100%; min-height: 54px; padding-block: 12p
 html #tunerView .tu-act { display: flex; flex-direction: column; align-items: stretch; }
 html #tunerView .tu-act .tu-hear { margin-top: 10px; min-height: 48px; font-size: 17px; width: 100%; flex: none; }
 html #tunerView .tu-hear .ar { font-family: var(--ar); font-size: 1.15em; }
+/* ---- DESIGN_9 (2026-12-11 critique, design.md step 7): no collisions, the same height idle and listening, the string
+   tiles on the app's own card surface with readable numbers ---- */
+/* the note sits inside the gauge (it hung 6% below it and its dots touched the cents) */
+#tunerView .tu-center { bottom: 0; }
+/* the octave check appears once the tuner listens: its room (12 + 54 px) is kept round the hint while it is hidden,
+   so the card and the tiles under it never move */
+#tunerView .tuner:not(:has(.tu-oct:not([hidden]))) .tu-hint { box-sizing: content-box; padding-block: 33px; }
+#tunerView .tu-strings button.tstr { background: var(--card2); border: 1.5px solid var(--line); color: var(--text); }
+#tunerView .tu-strings .tn, #tunerView .tu-strings i { font-size: var(--t-cap); color: var(--muted); opacity: 1; }
+#tunerView .tu-strings .tok { border-color: var(--line); color: var(--on-ok); }
+#tunerView .tu-strings .tline { background: var(--gold); opacity: .35; }
+#tunerView .tu-strings button.ok { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 14%, var(--card2)); }
+#tunerView .tu-strings button.off { border-color: var(--warn); }
+#tunerView .tu-strings button.off .tline { background: var(--warn); opacity: 1; }
+#tunerView .tu-strings button.off .tn { color: var(--warn); }

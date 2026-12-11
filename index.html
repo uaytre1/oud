@@ -94,7 +94,8 @@
 <section id="songsView" class="screen tabbed" hidden>
   <header class="bar bar-quiet home-bar"><h1 class="home-title">Songs</h1><span class="icon-btn"></span></header>
   <!-- TABS_CLEAN (2026-12-06): a plain title and one line on what this tab is for -->
-  <div class="wrap tab-clean"><p class="home-sub">Learn a song line by line, or make one from a recording.</p><div class="card explore-card" id="exploreCard" hidden>
+  <!-- DESIGN_9 (2026-12-11 critique): no intro line; the first song starts high on the screen -->
+  <div class="wrap tab-clean"><div class="card explore-card" id="exploreCard" hidden>
       <h2>Explore without an oud</h2>
       <p>Hear a short oud phrase here. When you’re ready, find exercises in Practice.</p>
       <button class="btn primary wide" id="exploreListen" type="button">Listen to a sample</button>
@@ -503,7 +504,7 @@
 <!-- YOUR PATH: what to practice now and when to move on (js/path.js) -->
 <section id="pathView" class="screen" hidden>
   <header class="bar"><button class="icon-btn" data-back type="button" aria-label="Back">‹</button>
-    <div class="bar-title">Learning Path</div><span class="icon-btn"></span></header>
+    <div class="bar-title">Learning path</div><span class="icon-btn"></span></header>
   <div class="wrap">
     <div id="pathBody"></div>
     <details class="path-disclosure" id="pathStages">
