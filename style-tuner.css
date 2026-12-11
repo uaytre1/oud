@@ -11,7 +11,7 @@
 
 /* the tuning pitch, top right; Settings changes it */
 #tunerView .tz-ref { min-width: 44px; min-height: 44px; padding: 5px 12px; border: 0; border-radius: var(--r-pill); background: var(--card2);
-  background-clip: content-box; color: var(--muted); font-size: var(--t-cap); font-weight: 700; font-variant-numeric: tabular-nums; cursor: pointer; }
+  background-clip: content-box; color: var(--muted); font-size: var(--t-cap); font-weight: 650; font-variant-numeric: tabular-nums; cursor: pointer; }
 
 /* ---- six pegs, string 6 (low) on the left; one pip per string of the course ---- */
 #tunerView .tz-pegs { flex: none; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
@@ -20,7 +20,7 @@
   background: none; color: var(--muted); cursor: pointer; }
 #tunerView .tz-peg { width: 46px; height: 46px; border-radius: var(--r-round); display: grid; place-items: center; background: var(--card2);
   box-shadow: inset 0 0 0 1.5px var(--line); transition: box-shadow .2s, background-color .2s; }
-#tunerView .tz-peg .ar { font-size: var(--t-sub); line-height: 1; font-weight: 700; color: var(--text); }
+#tunerView .tz-peg .ar { font-size: var(--t-sub); line-height: 1; font-weight: 650; color: var(--text); }
 #tunerView .tz-pips { display: flex; gap: 4px; height: 6px; }
 #tunerView .tz-pips i { width: 6px; height: 6px; border-radius: var(--r-round); background: var(--line); }
 #tunerView .tz-pips i.f { background: var(--ok); }
@@ -39,7 +39,7 @@
 #tunerView .tz-level { flex: 1; height: 3px; border-radius: var(--r-pill); background: var(--card2); overflow: hidden; }
 #tunerView .tz-level i { display: block; height: 100%; width: 0; background: var(--muted); border-radius: var(--r-pill); transition: width .08s linear; }
 #tunerView .tz-mode { white-space: nowrap; font-weight: 600; }
-#tunerView .tz-head { flex: none; height: 26px; line-height: 26px; font-size: var(--t-row); font-weight: 700; color: var(--text);
+#tunerView .tz-head { flex: none; height: 26px; line-height: 26px; font-size: var(--t-row); font-weight: 650; color: var(--text);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #tunerView .tz-latin { margin-left: 8px; color: var(--muted); font-weight: 600; }
 #tunerView .tz-latin:empty { display: none; }
@@ -48,8 +48,8 @@
 #tunerView .tz-dial { position: relative; width: min(100%, 189cqh); aspect-ratio: 344 / 182; }
 #tunerView .tz-dial svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 #tunerView .tz-note { position: absolute; left: 0; right: 0; bottom: 2%; font-family: var(--ar-big); font-size: var(--t-d4); line-height: 1.05;
-  font-weight: 700; color: var(--text); pointer-events: none; }
-#tunerView .tz-word { flex: none; height: 44px; line-height: 44px; font-size: var(--t-large); font-weight: 800; color: var(--text);
+  font-weight: 650; color: var(--text); pointer-events: none; }
+#tunerView .tz-word { flex: none; height: 44px; line-height: 44px; font-size: var(--t-large); font-weight: 650; color: var(--text);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -.2px; }
 #tunerView .tz-word.long { font-size: var(--t-title); }
 #tunerView .tz-cents { flex: none; height: 24px; line-height: 24px; font-size: var(--t-row); font-weight: 600; color: var(--text);
@@ -89,7 +89,7 @@
 #tunerView .tz-sheet { position: absolute; left: -6px; right: -6px; bottom: 0; z-index: 2; padding: 18px 18px 8px; border-radius: var(--r-card);
   background: var(--card2); box-shadow: 0 -12px 32px color-mix(in srgb, var(--black) 55%, transparent); text-align: left; }
 #tunerView .tz-sheet[hidden] { display: none; }
-#tunerView .tz-sheet-t { margin: 0 0 6px; font-size: var(--t-card); font-weight: 800; line-height: 1.25; color: var(--text); }
+#tunerView .tz-sheet-t { margin: 0 0 6px; font-size: var(--t-card); font-weight: 650; line-height: 1.25; color: var(--text); }
 #tunerView .tz-sheet-b { margin: 0 0 14px; font-size: var(--t-sub); line-height: 1.35; color: var(--muted); }
 #tunerView .tz-sheet .btn { width: 100%; height: 54px; border-radius: var(--r-pill); font-size: var(--t-row); }
 #tunerView .tz-sheet .tz-link { display: block; width: 100%; margin-top: 2px; }
