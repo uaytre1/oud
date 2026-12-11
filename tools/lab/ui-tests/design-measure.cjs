@@ -232,6 +232,7 @@ async function ctxFor(b, w, h, mic) {
     check(R.path.checkOnGreen >= 3, `${tag} path ✓ on green >= 3:1`, R.path);
     check(R.stepOk === null || R.stepOk >= 3, `${tag} step ✓ >= 3:1`, R.stepOk);
     for (const r of ['#/path', '#/upload']) check(R.gaps[r].gap <= 140, `${tag} ${r} largest empty gap <= 140`, R.gaps[r]);
+    check(R.renderedSizes.length <= 14, `${tag} on-screen font sizes <= 14 (11 main screens)`, R.renderedSizes);
     check(R.native.length === 0, `${tag} no native details markers or range tracks`, R.native);
   }
   console.log(fails.length ? `${fails.length} FAIL` : 'ALL PASS');

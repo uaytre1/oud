@@ -142,7 +142,7 @@ html #tunerView .tu-act .btn { width: 100%; min-height: 54px; padding-block: 12p
 /* TUNE_HEAR: the "Hear string N" button under Start */
 html #tunerView .tu-act { display: flex; flex-direction: column; align-items: stretch; }
 html #tunerView .tu-act .tu-hear { margin-top: 10px; min-height: 48px; font-size: var(--t-row); width: 100%; flex: none; }
-html #tunerView .tu-hear .ar { font-family: var(--ar); font-size: 1.15em; }
+html #tunerView .tu-hear .ar { font-family: var(--ar); font-size: var(--t-card); }
 /* ---- DESIGN_9 (2026-12-11 critique, design.md step 7): no collisions, the same height idle and listening, the string
    tiles on the app's own card surface with readable numbers ---- */
 /* the note sits inside the gauge (it hung 6% below it and its dots touched the cents) */
