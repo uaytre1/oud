@@ -2503,6 +2503,17 @@ another agent's entry; add a correction line. Keep entries short; older entries 
   10 of 28: for their PASS lines. Tests: lesson, upload browser, offline update.
 - Next: EAR_POOL on with its PASS line; EAR_REMOVE with its own.
 
+## 2026-12-12 [claude] Build .81: the home builder (Today and Practice on about one screen)
+- Merged work2/home (d856a0b, 781cbfd; build-home.md in Support/State/review/2026-12-11-critique-2/): Today is one lesson
+  card ("Step N of M · about X min", ribs, one Start) + "Ends with <song>" + three keep-going rows (song with "Line N",
+  maqams, path); #/daily merged into Today; the plan comes from the learning path (stage steps first, no half-flat maqam in
+  stages 1-2, the song a short "Hear your song" until stage 3); day 1 starts with how to hold, "Day N", "Welcome back" with
+  a 3-step lesson after 2+ days off. Practice: 12 tiles in three groups (Hands; Ear and maqam with a new "Know the maqam"
+  quiz; Play freely with My takes), no repeat of Today. Screens tall at 390x844: Today 2.32 -> 0.94, Practice 1.50 -> 0.87.
+- Lead's decision: Today names the path stage's maqam (عجم at stage 2) while his song (بياتي) stays in the keep-going row.
+- Tested (quick): release check, 41 unit tests, lint 0, smoke, home-measure --check 44/44, home-flows ALL PASS, offline
+  update. Known: tools/lab/guided_compare_test.cjs (not in CI) expects the old #/daily flow: to be retired / rewritten.
+
 ## 2026-12-12 [claude] Build .80: hotfix, Today's lesson (first-week critique F1, F2)
 - F1: steps 2 and 3 of the guided lesson share #/lesson/1/slow; go() re-routed without stamping the history entry, so
   restoreLessonSong() put the warm-up song back and step 3 never started (from the LESSON_SONG fix, B7). go() now calls
