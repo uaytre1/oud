@@ -2503,6 +2503,16 @@ another agent's entry; add a correction line. Keep entries short; older entries 
   10 of 28: for their PASS lines. Tests: lesson, upload browser, offline update.
 - Next: EAR_POOL on with its PASS line; EAR_REMOVE with its own.
 
+## 2026-12-12 [claude] Build .82: the menus builder (navigation and one Settings)
+- Merged work2/menus (4ab375c; build-menus.md): F1 lesson Back no longer leaves a second song entry; F10 tab to tab replaces
+  history and each tab keeps its scroll (a tap on the current tab goes to its top); F12 cold links Back to the parent;
+  F9 Tune as a tool (data-tool="tuner" from anywhere, Back returns) and the guided lesson as a flow (✕, no tab bar);
+  F2/F11 one Settings (Your oud, Lessons, Help, folded Advanced with the team tools; the song sheet is "Song options"
+  with Version and Real recording only; Settings 1.94 -> 1.42 screens); F8 #/quiz on purpose. Edit notes kept ON by
+  default (the owner asked for it on 2026-12-06) with a switch under Advanced. Merge conflict in go() resolved to the
+  menus version, which keeps the .80 stamp (GUIDE_STEP_FIX) and the .81 daily -> Today redirect.
+- Tested (quick): release check, unit 41, lint 0, menus-nav ALL PASS, home-flows ALL PASS, smoke, offline update.
+
 ## 2026-12-12 [claude] Build .81: the home builder (Today and Practice on about one screen)
 - Merged work2/home (d856a0b, 781cbfd; build-home.md in Support/State/review/2026-12-11-critique-2/): Today is one lesson
   card ("Step N of M · about X min", ribs, one Start) + "Ends with <song>" + three keep-going rows (song with "Line N",
