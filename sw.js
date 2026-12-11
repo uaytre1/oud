@@ -13,6 +13,7 @@ const ASSETS = [
   "style-home.css",
   "style-song.css",
   "style-tremolo.css",
+  "style-tuner.css",
   "manifest.webmanifest",
   "icon.svg",
   "icon-180.png",
