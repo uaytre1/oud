@@ -7,6 +7,11 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-11 [claude] Correction to the .64 entry: takes 65.5% -> 76.4% (computed), not 72.7%
+- The exam scores by pitch (within 0.3), not by key name (tools/lab/exam/score.mjs compare), so solF4 = sol (both 55)
+  counts right. Recounted by pitch: 091636 3 of 4, 192821 3 of 4 (only the doubtful miN missed): 36 -> 42 of 55. Still
+  computed from the re-read takes, not a full exam run.
+
 ## 2026-12-11 [claude] Build 2026-12-11.64: short takes read in tune (IN_TUNE_FIRST); why his takes scored 65.5%
 - The owner: "Why are my takes not good ... does the upload get better in general? Some of my takes are wrong". Measured:
   pyin (independent) at every answer-key note of the 18 dev takes: he played the key's note on almost all; the key is
