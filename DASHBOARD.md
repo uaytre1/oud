@@ -4,7 +4,8 @@ One page to follow the team. Agents update it after every step, and remove what 
 **The owner's live board is https://uaytre1.github.io/oud/dash/** (he reads it on his phone). Update it with `python3 tools/dash_update.py` (see its header), push, and send an ntfy note with the button "Open the live board".
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
-## 2026-12-12 (Claude): live 2026-12-12.89
+## 2026-12-12 (Claude): live 2026-12-12.90
+- .90: the app's oud sound: your plucks re-voiced toward the real players (the note itself strongest, a real low end), no holes before picks, more variety; uploads still judged on the old sound (accuracy kept).
 - .89: the tuner listens as soon as it opens, six pegs at the top, the instruction as the biggest word, tuning reaches 6 of 6, a wrong string is named instead of "+503¢", an A = 415 oud gets no red, talking barely shows a string.
 - .88: more room above and below the step bar in Today's card (owner).
 - .87: Arabic note names drawn one way everywhere: lists keep their order and the ♭ sits on the right side in every sentence; one set of signs (½♭, ♯, ♮; no # + -).

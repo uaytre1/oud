@@ -2503,6 +2503,20 @@ another agent's entry; add a correction line. Keep entries short; older entries 
   10 of 28: for their PASS lines. Tests: lesson, upload browser, offline update.
 - Next: EAR_POOL on with its PASS line; EAR_REMOVE with its own.
 
+## 2026-12-12 [claude] Build .90: the sound builder (re-voiced bank, joins, one room)
+- Merged work2/sound (53d9c26, 05a0ad6, f4e1ac5, 5ad2ecf; build-sound.md): tools/lab/oud/render_charts.cjs + sound_exam.py
+  (a standing sound exam, correct clock), the bank re-voiced OFFLINE into media/plucks/*.m4a (EQ toward the players'
+  partial balance, a short bowl boost under the fundamental, each take starting 1.5 ms before its attack, early fades
+  evened; same 1.6 MB), joins: EARLY 0, FINGER_LIFT from the attack at 6 dB (re-checked on the Arabic-text video),
+  MORE_TAKES (a missing stroke borrowed within 1 half step), VARY (+-1 dB, +-3 cents; what he hears only), ONE_ROOM (the
+  computer oud under the plucks: no own room or compressor, presence +4 dB, high-pass 55 Hz). On 3 real charts: fundamental
+  strongest 20-33% -> 69-82% (players 57-75%), holes 15/4/8/5 -> 6/2/1/1, 110-150 Hz on P1 -9.5 -> -0.3 (player +3.4).
+- EAR_BANK: The Ear renders with the .79 bank (media/plucks/ear/, byte-identical to the earlier files, allow-listed in
+  check_docs.py) and the .79 joins, since the new bank cost it 2 notes on Player 1.
+- Tested (quick): saved exam on Player 1 p1+p2 and the differing take, new vs before: real 96.6 = 96.6 (sure 93.6 -> 94.1),
+  the take 50 = 50; release check, unit, lint 0, smoke, sw media revs, offline update. Not done: dynamics (built-in songs
+  carry no levels), new recordings (needs his oud). Clips for his ear sent.
+
 ## 2026-12-12 [claude] Build .89: the tuner builder
 - Merged work2/tuner (755c50d engine, d5a3d27 screen; build-tuner.md): a gliding voice ignored (talk 24.2 -> 3.4-5.0 s of 30
   with a string shown; knocks 14.8 -> 3.2-3.8 s), a locked tuner names the other string (13 rows of "+503¢ loosen" -> 0),
