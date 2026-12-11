@@ -7,6 +7,13 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-11 [claude] Build 2026-12-11.55: the "Repeat until right" line says what it does now
+- index.html Settings: "A take that isn't right starts again by itself; a good one moves on, a little faster" (songs
+  with Loop and the risha ladder both go faster after a clean take since LOOP_GUIDE). The owner's name for the setting
+  is kept. TODO closed with their checks: two words for one thing, iPad layout (a centred 760 px column on every main
+  screen), Arabic font (Noto Naskh Arabic and Amiri are loaded).
+- **Tested:** settings_test ALL PASS. Not on his phone.
+
 ## 2026-12-11 [claude] Build 2026-12-11.54: My takes by day, the best take marked (TAKES_DAYS)
 - TODO "My takes is plain". js/app.js openTakes (takes section), style.css: a header per day (Today, Yesterday, then
   the weekday and date), each take shows its time only; "★ best" on the best take of each song part and way of playing
