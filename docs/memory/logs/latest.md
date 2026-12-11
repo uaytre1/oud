@@ -2503,6 +2503,16 @@ another agent's entry; add a correction line. Keep entries short; older entries 
   10 of 28: for their PASS lines. Tests: lesson, upload browser, offline update.
 - Next: EAR_POOL on with its PASS line; EAR_REMOVE with its own.
 
+## 2026-12-11 [claude] Build .71: Songs as a list
+- The owner: "the songs ... should be a list". `js/app.js` (songs section, renderSongs) + `style.css`: SONG_LIST, the songs in
+  one grouped panel (a row each: Arabic title, English name, artist and maqam on one line, a 40 px ring of lines learned;
+  a song in progress has its gold Continue row), My songs in a second panel with the delete in the row; a Latin upload name
+  in the UI font.
+- Tested (Playwright, 390 px): song_list.cjs PASS (2 lists, rows 48 px+, Continue row, opens the song, no errors);
+  offline update PASS. Not tried on his iPhone.
+- In progress: six Opus critics (design, usability, UI, bugs, code, upload) on a frozen copy of .70; their briefs go to
+  Support/State/review/2026-12-11-critique/ (private).
+
 ## 2026-12-11 [claude] Build .70: hands-free training, 1 s playback loop gap, repeats split in In time, old uploads gone
 - The owner: the loop "starts directly at the note" (the PLAYBACK loops, not In time's), "a couple of the same note ... with
   a number above it shouldn't be in timed", "most players just want to train ... auto hands free", "remove the old songs".

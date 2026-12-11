@@ -614,6 +614,8 @@ function renderSongs() {
   // the song played last comes first, and a song in progress gets "Continue · Line N ›" straight into its lesson
   const last = store.get('lastSong', null), list = SONGS.filter((x) => !x.exercise || x.homeSong);
   if (CONTINUE_PILL && last) list.sort((a, b) => (b.id === last && !b.mine) - (a.id === last && !a.mine));
+  // SONG_LIST (2026-12-11, the owner: "the songs ... should be a list"): one grouped list for the songs, one for his own
+  const panel = el('div', 'song-list'), minePanel = el('div', 'song-list mine-list');
   for (const s of list) {
     const v = pickVersion(s), p = practisePass(s, v.passes.find((x) => x.id === store.get('pass.' + s.id)) || v.passes[0]);
     const n = linesOf(p.notes).length;
@@ -626,7 +628,7 @@ function renderSongs() {
     card.innerHTML = '<span class="sc-row"><span class="sc-txt"><span class="sc-ar" dir="rtl"></span>' +
       '<span class="sc-en"></span><span class="sc-maq"></span></span>' +
       (s.homeSong ? `<span class="sc-side"><small>${count}</small><b>Open ›</b></span>` : `<span class="ring sc-ring">${ringSVG(done, n, 54, 5)}</span>`) + '</span>';
-    card.querySelector('.sc-ar').textContent = s.title;
+    card.querySelector('.sc-ar').textContent = s.title; card.querySelector('.sc-ar').classList.toggle('latin', !/[\u0600-\u06ff]/.test(s.title));   // SONG_LIST: a Latin upload name in the UI font
     card.querySelector('.sc-en').textContent = [s.titleEn, s.homeSong ? '' : s.artist].filter(Boolean).join(' · ');
     const mq = card.querySelector('.sc-maq'); if (s.maqam && !s.homeSong) mq.textContent = s.maqam.replace(/ on .*/, ''); else mq.remove();
     card.addEventListener('click', () => { setSong(s); go('#/song'); });
@@ -634,8 +636,8 @@ function renderSongs() {
       const row = el('div', 'mine-row'), del = el('button', 'icon-btn mine-del', TRASH_ICON);
       del.type = 'button'; del.setAttribute('aria-label', 'Remove ' + s.title);
       del.addEventListener('click', async () => { if (await removeMine(s)) renderSongs(); });
-      row.dataset.mine = '1'; row.append(card, del); box.append(row);
-    } else box.append(card);
+      row.dataset.mine = '1'; row.append(card, del); minePanel.append(row);
+    } else panel.append(card);
     if (CONTINUE_PILL && done && done < n && !s.homeSong) {
       let k = 1; while (k <= n && prog.done(k, s, p)) k++;
       const go2 = el('button', 'btn second sc-continue', `▶ Continue · Line ${k} ›`); go2.type = 'button';
@@ -645,22 +647,18 @@ function renderSongs() {
         const line = Array.from({ length: lineCount() }, (_, i) => i + 1).find((q) => !prog.done(q)) ?? k;
         go(`#/lesson/${line}/${prog.get(line).slow ? 'time' : 'slow'}`);
       });
-      box.append(go2);
+      (s.mine ? minePanel : panel).append(go2);
     }
   }
   const mk = el('button', 'row-btn up-entry'); mk.type = 'button';
   mk.innerHTML = '<svg class="dic up-ic" viewBox="0 0 32 32" aria-hidden="true"><path class="f" d="M8 3h11l6 6v17a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M8 3h11l6 6v17a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM19 3v6h6"/><path d="M10.5 18v3M13.5 15v9M16.5 17v5"/><circle class="g" cx="24" cy="24" r="6.5"/><path class="d" d="M24 27.2v-6.2M21.4 23.4 24 20.8l2.6 2.6"/></svg><span><b>Make a song from a recording</b><small>Find the notes in an oud video or audio file</small></span><i>›</i>';
   mk.addEventListener('click', () => go('#/upload'));
-  const firstMine = [...box.children].find((c) => c.dataset.mine);
-  if (firstMine) {
-    box.insertBefore(el('div', 'label pr-label', 'My songs'), firstMine);
+  if (panel.children.length) box.append(el('div', 'label pr-label', 'Learn a song'), panel);
+  if (minePanel.children.length) {
     const ex = el('button', 'btn second wide up-export', '↗ Export all uploads (one file)'); ex.type = 'button';
     ex.addEventListener('click', exportAllUploads);
-    const lastMine = [...box.children].filter((c) => c.dataset.mine).pop(); lastMine.after(ex);
+    box.append(el('div', 'label pr-label', 'My songs'), minePanel, ex);
   }
-  // TABS_CLEAN: the built-in songs under their own plain label, after the make-a-song row
-  const firstSong = box.firstElementChild;
-  if (firstSong && !firstSong.dataset.mine) box.insertBefore(el('div', 'label pr-label', 'Learn a song'), firstSong);
   box.prepend(mk);
   const wl = $('#wantedList'); wl.innerHTML = '';
   WANTED.forEach((w) => wl.append(el('div', 'wanted', `<bdi class="ar">${w.title}</bdi> <span class="muted">${w.artist || ''}</span>`)));
@@ -3278,7 +3276,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-11.70';
+const BUILD = '2026-12-11.71';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

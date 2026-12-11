@@ -1976,3 +1976,22 @@ body:has(#intro:not([hidden])) { overflow: hidden; }
 /* JOIN_CHIPS: a join between two learned lines, in the line chips */
 #songView #path.sv-chips .path-row.join-row { border-style: dashed; padding-inline: 14px; }
 #songView #path.sv-chips .path-row.join-row:not(.done):not(.sel) { border-color: rgba(233, 207, 156, .55); }
+
+/* SONG_LIST (2026-12-11, the owner: "the songs should be a list"): one grouped panel, a row per song, hairlines between */
+#songsView .song-list { background: var(--card); border-radius: 22px; overflow: hidden; margin: 0 0 16px; }
+#songsView .song-list .song-card { background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; margin: 0; padding: 12px 16px; min-height: 68px; }
+#songsView .song-list > :last-child, #songsView .song-list > :last-child .song-card { border-bottom: 0; }
+#songsView .song-list .song-card:active { transform: none; background: var(--card2); }
+#songsView .song-list .sc-txt { display: block; min-width: 0; }
+#songsView .song-list .sc-ar { display: block; font: 700 23px/1.3 'Amiri', var(--ar); }
+#songsView .song-list .sc-en, #songsView .song-list .sc-maq { display: inline; font-size: 14px; }
+#songsView .song-list .sc-maq { margin: 0; padding: 0; border: 0; border-radius: 0; font-weight: 600; }
+#songsView .song-list .sc-maq::before { content: ' · '; color: var(--muted); font-weight: 400; }
+#songsView .song-list .sc-ring svg { width: 40px; height: 40px; }
+#songsView .song-list .sc-continue { display: flex; width: 100%; margin: 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0;
+  background: rgba(242, 178, 76, .08); color: var(--gold); justify-content: flex-start; padding: 10px 16px; min-height: 48px; font-size: 15px; }
+#songsView .mine-list .mine-row { margin: 0; gap: 0; border-bottom: 1px solid var(--line); }
+#songsView .mine-list .mine-row .song-card { border-bottom: 0; }
+#songsView .mine-list .mine-del { flex: none; min-width: 52px; border: 0; border-radius: 0; background: none; }
+#songsView .up-export { margin-top: -4px; }
+#songsView .song-list .sc-ar.latin { font: 700 19px/1.35 var(--ui); }
