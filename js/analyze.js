@@ -374,3 +374,4 @@ export function topFault(items, mode = 'along') {
   if (bad) return { kind: 'phrase', ar: ar(bad), key: `phrase:${ar(bad)}`, it: bad };
   return null;
 }
+

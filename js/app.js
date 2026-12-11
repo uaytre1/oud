@@ -1584,7 +1584,10 @@ function renderStrip(groups, opts = {}) {
     // risha, quiet (owner 2026-11-27: "shouldnt be too much"): a note with time before it is a down stroke (صد ↓);
     // a fast note (under 0.25 s after the one before) takes the other stroke; a note picked again and again ↓↑
     const stroke = g.t - prevT < 0.25 ? (prevStroke === 'down' ? 'up' : 'down') : 'down';
-    const rs = g.tremSeg && g.count > 2 ? '↓↑↓↑' : g.count > 1 ? '↓↑' : stroke === 'down' ? '↓' : '↑';   // TREM_SHOW: a tremolo's strokes keep going
+    // REP_ARROWS (2026-12-12, the tremolo builder: ×5 showed ↓↑ and ×9 ↓↑↓↑): a repeat shows one arrow per pick (up to 6);
+    // a tremolo (رش) shows its strokes going on (↓↑↓↑…), not a count
+    const alt = (k) => Array.from({ length: Math.min(6, k) }, (_, i) => (i % 2 ? '↑' : '↓')).join('') + (k > 6 ? '…' : '');
+    const rs = g.tremSeg && g.count > 2 ? '↓↑↓↑…' : g.count > 1 ? alt(g.count) : stroke === 'down' ? '↓' : '↑';   // TREM_SHOW: a tremolo's strokes keep going
     prevStroke = g.count > 1 ? 'up' : stroke; prevT = g.notes[g.notes.length - 1].t;
     // every note shows its string and finger; tap it to see where it is (and hear it when not practicing)
     const c = el('button', 'chip' + (g.grace ? ' grace' : '') + (g.count > 1 ? ' multi' : '') + (g.tremSeg && g.count > 2 ? ' tremchip' : ''),
@@ -2278,6 +2281,7 @@ const FINGER_CHECK = true, FINGER_OFF = 25;
 // TREM_RATE Slowly judges a tremolo by its rate (tremStroke); BEAT_ON a soft beat through In time below 80% (startAlong)
 const HONEST_CARD = true, FIX_FIRST = true, WARM_PICKS = true, WARM_PICK_S = 4, PASS_HOLDS = true, SAME_FAULT = true;
 const TREM_RATE = true, BEAT_ON = true, BEAT_BELOW = 0.8, BEAT_LVL = 1;
+const WEAK_PLUCKED_ON = true, WEAK_ALONG = true;   // see listener.onWeak in practice.start
 const beatOn = () => BEAT_ON && store.get('beat', true);
 const isTremG = (g) => !!(g && g.tremSpan && g.count > 1);
 const tremGoal = () => (store.get('path.stage', 0) >= 3 ? 8 : 4);   // strokes a second: 4 up to the first tremolo stage (weeks 3-7), then 8
@@ -2414,9 +2418,21 @@ const practice = {
       if (mode === 'wait') this.waitNote(n); else this.alongNote(n);
     };
     // weak onsets (small level jump, soft click): Slowly may use one as the expected note, never as a mistake
+    // WEAK_PLUCKED (js/audio.js, 2026-12-12, the listening critique F1/F2: knocks ticked 5 of 8 notes and talk 6-7 of 8 in
+    // Slowly through weak notes; In time used no weak note at all, real soft picks included): only a weak note the Listener
+    // calls a plucked string counts (never a knock, a voice only when its pitch holds, never the strings answering a knock).
+    // WEAK_ALONG: In time takes such a note too, only at the lane note inside its window, never a red mark; not on a beat tick
+    // (BEAT_ON) and not the note just played still ringing.
     listener.onWeak = (n) => {
-      const wantM = this.list && this.list[this.wi] ? this.list[this.wi].midi : null;
-      if (mode === 'wait' && this.active && !currentSpeech && n.t >= Math.max(this.ignoreUntil, this.speechUntil) && !coach.drone.fake(n, wantM)) { this.heardAll.push(n); this.waitNote(n); }
+      if (WEAK_PLUCKED_ON && n.plucked === false) return;
+      if (!this.active || currentSpeech || n.t < Math.max(this.ignoreUntil, this.speechUntil)) return;
+      const wantM = mode === 'wait' && this.list && this.list[this.wi] ? this.list[this.wi].midi : null;
+      if (coach.drone.fake(n, wantM)) return;
+      if (mode === 'wait') { this.heardAll.push(n); this.waitNote(n); return; }
+      if (!WEAK_ALONG || (this.beatTimes && this.beatTimes.some((t) => n.t - t > -0.03 && n.t - t < 0.15))) return;
+      const last = this.played.length ? this.played[this.played.length - 1] : null;
+      if (last && n.t - last.t > 0.45 && n.t - last.t < 1.5 && Math.abs(last.midi - n.midi) < 0.6) return;
+      if (this.alongNote(n)) { debug.notes.push(n); this.played.push(n); this.played.sort((a, b) => a.t - b.t); this.heardAll.push(n); }   // a voice-checked weak note comes 0.13 s late: keep time order
     };
     if (mode === 'wait') this.startWait(speakFirst); else this.startAlong(loopRestart);
   },
@@ -2907,7 +2923,8 @@ const practice = {
       if (!nearest || dt < nearest.dt) nearest = { g, dt };
       if (g.state !== 'ok' && dt <= win && pitchOk(p.midi, g) && (!best || dt < best.dt)) best = { g, dt };
     }
-    if (best) { clearTimeout(best.g.badT); best.g.okAt = nowRef; lane.mark(best.g, 'ok'); pop('good', 'lane'); }
+    if (p.weak && !best) return false;   // WEAK_PLUCK: a weak note only ever ticks the lane note it matches
+    if (best) { clearTimeout(best.g.badT); best.g.okAt = nowRef; lane.mark(best.g, 'ok'); pop('good', 'lane'); return true; }
     else if (ALONG_FAIR && this.groups.some((g) => g.state === 'ok' && g.okAt != null && nowRef - g.okAt < 0.5 * this.alongSpeed && pitchOk(p.midi, g))) return;   // the note he just played, still ringing or picked again
     else if (ALONG_FAIR && nearest && !nearest.g.grace && nearest.g.state !== 'ok') {
       // ALONG_FAIR: the red waits BAD_WAIT (0.3 s) and is dropped if the right pick comes (a ghost just before his pick)

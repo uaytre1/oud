@@ -22,7 +22,7 @@ async function one(file) {
   const ev = await p.evaluate(async (secs) => {
     const L = window.__coach.listener, ev = [];
     let t0 = null;
-    const rec = (weak) => (n) => ev.push({ t: +(n.t - t0).toFixed(3), midi: +n.midi.toFixed(2), weak, rise: n.rise == null ? null : +n.rise.toFixed(1), lvl: n.lvl == null ? null : +n.lvl.toFixed(1), legato: !!n.legato, up: n.up ?? null });
+    const rec = (weak) => (n) => ev.push({ t: +(n.t - t0).toFixed(3), midi: +n.midi.toFixed(2), weak, rise: n.rise == null ? null : +n.rise.toFixed(1), lvl: n.lvl == null ? null : +n.lvl.toFixed(1), legato: !!n.legato, up: n.up ?? null, why: n.why || null, hold: n.hold == null ? null : +n.hold.toFixed(2), plucked: n.plucked ?? null, low: !!n.low });
     let fr = 0; L.onFrame = () => { fr++; }; L.onNote = rec(false); L.onWeak = rec(true);
     await L.start(); t0 = L.now();
     await new Promise((r) => setTimeout(r, (secs + 1.5) * 1000));

@@ -69,3 +69,4 @@ test('In time tremolo: a real 11/s tremolo with a few strokes missed by the mic 
   const r = analyzeTake([...heard, { t: 11.2, midi: 57 }], tremRef(), { mode: 'along', start: 10, speed: 1 });
   assert.ok(tremOk(r) >= 7, String(tremOk(r)));
 });
+
