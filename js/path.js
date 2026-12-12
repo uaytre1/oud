@@ -33,7 +33,6 @@ export const STAGES = [
       { id: 'ajam-t', t: 'عجم scale, In time', kind: 'lesson', song: 'maqamat', ver: 'ajam', need: 'time' },
       { id: 'r2b', t: 'Risha ↓↑ at 80 BPM', d: 'Raise the speed only after a clean run.', kind: 'pace', pat: 's2', bpm: 80 },
       { id: 'd-ff', t: 'Drill: first fingers', d: 'From the Tunisian conservatory method (ex. 4). Slowly.', kind: 'lesson', song: 'drills', ver: 'first-fingers', need: 'slow' },
-      { id: 'd-keep', t: 'Drill: keep the finger down', d: 'Obeidat 2015, ex. 5. Slowly.', kind: 'lesson', song: 'drills', ver: 'keep-finger', need: 'slow', optional: true },
     ],
     watch: ['Keep fingers close to the strings; don’t lift them high.', 'Press just enough for a clear note.'],
     next: 'عجم In time with no mistakes.' },
@@ -41,6 +40,9 @@ export const STAGES = [
     why: 'Your songs are بياتي, so it comes second (one Arabic course does this with حب إيه). Tremolo comes after the first scale in every course.',
     steps: [
       { id: 'bay-s', t: 'بياتي scale, Slowly', d: 'مي is half-flat: between مي♭ and مي. Listen first.', kind: 'lesson', song: 'maqamat', ver: 'bayati', need: 'slow' },
+      // KEEP_AFTER_BAYATI (2026-12-12, fit builder; teaching builder's ask, teaching-quarter.mjs): this drill is راست on دو, with
+      // half-flat مي and سي, so it comes after the first half-flat note (bay-s), not in stage 2 (no quarter tones there)
+      { id: 'd-keep', t: 'Drill: keep the finger down', d: 'Obeidat 2015, ex. 5. Slowly. مي and سي are half-flat here.', kind: 'lesson', song: 'drills', ver: 'keep-finger', need: 'slow', optional: true },
       { id: 'bay-t', t: 'بياتي scale, In time', kind: 'lesson', song: 'maqamat', ver: 'bayati', need: 'time' },
       { id: 'hob-s', t: 'حب إيه, every line Slowly', kind: 'lesson', song: 'hob-eih', need: 'slow' },
       { id: 'hob-t', t: 'حب إيه, In time', d: 'Line by line, then the whole intro.', kind: 'lesson', song: 'hob-eih', need: 'time' },
