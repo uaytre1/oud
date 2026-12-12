@@ -9,7 +9,7 @@
 - Speech transcripts of the 7 ornament videos: OK to download mlx-whisper + the 1.6 GB whisper-large-v3-turbo model?
 - By ear (critic, 2026-12-12): (1) your ±0.45 "right" window accepts Bayati's مي½♭ anywhere between مي♭ and مي; tighten to ±0.30 on quarter tones? (2) Fade the higher/lower help in Blind round 3 and in Review (research says less help sticks better)? (3) Fold the new echo game into the existing "Notes by ear" practice (with the drone) instead of a third by-ear game?
 
-## Build 2026-12-12.102 (Claude, live)
+## Build 2026-12-12.103 (Claude, live)
 Nothing since 2026-11-22 has been tried on the owner's iPhone except his takes. Each build's details: the log.
 
 ## What is live, by area
