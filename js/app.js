@@ -3386,7 +3386,7 @@ const practice = {
     showResult({ stars, head, sub: HONEST_CARD && !allOk ? `${countsA} · on time ${s.timing == null ? '—' : s.timing + '%'}` : `${okN} of ${counted.length} note${counted.length === 1 ? '' : 's'} right · on time ${s.timing == null ? '—' : s.timing + '%'}`, tip, take, review: reviewA, tune: tuneA,
       count: { right: okN, of: counted.length, unit: counted.length === 1 ? 'note' : 'notes', warn: !!tuneA && okN >= counted.length }, mood: clean ? (allOk ? 'Clean take' : 'Good take') : null,
       drill: !FIX_FIRST, rule: PASS_HOLDS && !currentGuideItem() && clean ? `${PASS_TEXT.time}${passNow ? ' ✓' : ` · <span class="nw">clean at ${pct(speed)}</span>`}` : '',
-      beads: groupsA.map((g, k) => { const its = counted.filter((it) => kOfA(it.ref) === k); return { ar: g.ar, st: its.some((it) => it.status !== 'ok') ? 'bad' : its.some((it) => HONEST_CARD && it.grade && it.grade !== 'right') ? 'close' : 'ok' }; }) });
+      beads: beadsAlong(groupsA, counted, kOfA) });
     // THREE_CHECKS in the loop: the result card goes by at once, so the first check to fix rides along as a short line
     const fix3 = reviewA.ev.length ? threeChecks(reviewA, tuneA).find((c) => !c.ok) : null;
     const fixLine = fix3 ? fix3.short || fix3.k : '';   // SHORT_LOOP: 6 words at most
@@ -3598,6 +3598,18 @@ function openReplay(review, blob) {
   $('#rpNext').onclick = () => { pause(); show(Math.min(ev.length - 1, i + 1)); };
   sheet.hidden = false; show(0);
   const obs = new MutationObserver(() => { if (sheet.hidden) { pause(); obs.disconnect(); } }); obs.observe(sheet, { attributes: true, attributeFilter: ['hidden'] });
+}
+// BEAD_COUNT (2026-12-12, overall critique item 3: "5 of 7 right" over 8 chips, 6 green): a chip is coloured only by the
+// picks the count counts; a group of repeat picks alone (no counted pick) joins the chip before it of the same note as ×n,
+// or else shows dim ('rep'), so the green chips are the notes right and green + amber + red is the count's "of"
+function beadsAlong(groups, counted, kOf) {
+  const out = [];
+  groups.forEach((g, k) => {
+    const its = counted.filter((it) => kOf(it.ref) === k), prev = out[out.length - 1];
+    if (!its.length && prev && prev.key === g.key && prev.st !== 'rep') { prev.n = (prev.n || 1) + (g.count || 1); return; }
+    out.push({ key: g.key, ar: g.ar, n: its.length ? g.count || 1 : 0, st: !its.length ? 'rep' : its.some((it) => it.status !== 'ok') ? 'bad' : its.some((it) => HONEST_CARD && it.grade && it.grade !== 'right') ? 'close' : 'ok' });
+  });
+  return out.map((b) => ({ ar: b.n > 1 ? `${b.ar}<small class="bx">×${b.n}</small>` : b.ar, st: b.st }));
 }
 // RESULT_SHEET (2026-12-12, lesson-design.md L4; lessonui): the result is a sheet over the dimmed lesson (nothing under it
 // moves): the ring and one sentence, the line as beads (wrong boxed red, close amber), the fix, the checks; "Replay my take"

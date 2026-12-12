@@ -197,6 +197,9 @@
   background: var(--ok-soft); color: var(--ok); border: 2px solid transparent; }
 #lesson #stage .result .r-beads > span.close { background: var(--warn-soft); color: var(--warn); }
 #lesson #stage .result .r-beads > span.bad { background: var(--bad-soft); color: var(--bad); border-color: var(--bad); }
+/* BEAD_COUNT: a chip of repeat picks the count does not count is dim; repeats joined to a chip show as ×n */
+#lesson #stage .result .r-beads > span.rep { background: var(--card2); color: var(--muted); opacity: .6; }
+#lesson #stage .result .r-beads .bx { margin-inline-start: 2px; font: 600 .7em/1 var(--ui); direction: ltr; unicode-bidi: isolate; }
 #lesson #stage .result .r-fix { display: grid; gap: 8px; margin: 0; padding: 12px 14px; border-radius: var(--r-tile); background: var(--card2); text-align: start; }
 #lesson #stage .result .r-sub { margin: 0; font-size: var(--t-sub); color: var(--muted); }
 #lesson #stage .result .r-tip { margin: 0; font-size: var(--t-row); line-height: 1.35; color: var(--text); }
