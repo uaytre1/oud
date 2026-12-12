@@ -320,7 +320,7 @@ export async function finishReading(r, y22, NOTES, { onStep = () => {}, mark = (
     onStep('ear', 0);
     try {
       const [{ earPass }, { renderPlucks }] = await Promise.all([import('./ear.js'), import('./plucks.js')]);
-      const made = await earPass(r, y22, NOTES, (notes) => renderPlucks(notes, 1, { sr: 22050 }), (f) => { if (alive()) onStep('ear', f); });   // a cancelled reading never moves the new one's bar
+      const made = await earPass(r, y22, NOTES, (notes, opt) => renderPlucks(notes, 1, { sr: 22050, ...opt }), (f) => { if (alive()) onStep('ear', f); });   // opt: EAR_CLIP's part   // a cancelled reading never moves the new one's bar
       r.earMade = made.length; r.earSeconds = (Date.now() - t0) / 1000;
     } catch (e) { r.earMade = 0; errors.push('ear pass: ' + (e && e.message || e)); }
     mark('ear pass');
@@ -331,7 +331,7 @@ export async function finishReading(r, y22, NOTES, { onStep = () => {}, mark = (
     onStep('trem', 0);
     try {
       const [{ earTrem }, { renderPlucks }] = await Promise.all([import('./ear.js'), import('./plucks.js')]);
-      r.earTremChanged = await earTrem(r, y22, NOTES, (notes, spans) => renderPlucks(notes, 1, { sr: 22050, spans }), (f) => { if (alive()) onStep('trem', f); });
+      r.earTremChanged = await earTrem(r, y22, NOTES, (notes, spans, opt) => renderPlucks(notes, 1, { sr: 22050, spans, ...opt }), (f) => { if (alive()) onStep('trem', f); });
     } catch (e) { r.tremolo.forEach((sp) => { delete sp.way; }); errors.push('ear tremolo: ' + (e && e.message || e)); }   // never block a song on the ear: as written
     mark('ear tremolo');
     if (!alive()) return false;

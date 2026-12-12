@@ -576,7 +576,15 @@ export function stopPlucks() {
 // the same as an offline render (tests: tools/render_versions.js PLUCKS=on), like renderOffline (first note at 0.1 s);
 // dry: true = the sound before ring 2 (one string per course, no open strings), like render_import2.py --dry; limit: false leaves
 // out the output stage (tools/lab/oud/plucks_match.cjs compares the browser with Python sample by sample)
-export async function renderPlucks(notes, speed = 1, { dry = false, limit = true, spans = null, sr: rate = null, startAt = null } = {}) {
+// EAR_CLIP (2026-12-12, the owner's upload orders item 3: The Ear took 106 s of a 3 min upload, two thirds of it rendering;
+// js/ear.js): win = { from, to } in seconds of the full render (its 0 is 0.1 s before the first note) asks only for that
+// part. The plan still holds every note, so each keeps its take, stroke and stops; only the voices that still sound in
+// the part are made (a voice that ended CLIP_PAD before it, its ring and stage tails included, adds nothing there), from
+// the last 128-frame block before the first of them (so every voice keeps its place in the render's blocks), and the render
+// ends where the part ends. The buffer says where it starts in the full render: clipShift (frames). The sound in the part is
+// the same (js/ear.js EAR_CLIP: measured sample by sample against the full render).
+const CLIP_PAD = IR_SECS + 0.65 + 0.1;   // the ring stage's comb response (2.4 s) and the V3 room (0.65 s) after a voice's end, and a margin
+export async function renderPlucks(notes, speed = 1, { dry = false, limit = true, spans = null, sr: rate = null, startAt = null, win = null } = {}) {
   // EAR_BANK: exactly one await, as before, once both banks are in (The Ear reads EAR_RENDER after it, as it always did)
   await (EAR_RENDER && EAR_BANK && !earBank ? Promise.all([loadPlucks(), loadEarBank()]) : loadPlucks());
   const ear = EAR_RENDER && EAR_BANK ? earBank : null, main = bank;
@@ -585,14 +593,22 @@ export async function renderPlucks(notes, speed = 1, { dry = false, limit = true
   notes = tremoloNotes(dropDoubles(notes), spans);
   const sr = rate || audioCtx().sampleRate, base = startAt ?? notes[0].t, P = (dry ? planDry : plan)(notes, speed, base);
   const len = (notes[notes.length - 1].t - base) / speed + 4;
-  const oc = new OfflineAudioContext(1, Math.ceil(len * sr), sr);
+  let frames = Math.ceil(len * sr), sh = 0, use = P;
+  if (win) {   // EAR_CLIP
+    const endOf = (o) => { if (o.synth) return LOW_RING + 1; const cut = (o.stops || []).filter((x) => !x[2]); return cut.length ? Math.min(...cut.map(([a, d]) => a + d)) - o.t + 0.01 : o.s.data.length / bank.sr / (o.rate || 1) + 0.01; };
+    use = P.filter((o) => 0.1 + o.t < win.to && 0.1 + o.t + endOf(o) + CLIP_PAD > win.from);
+    let first = win.from; for (const o of use) first = Math.min(first, 0.1 + o.t);
+    sh = Math.max(0, Math.floor(first * sr / 128) * 128);
+    frames = Math.max(128, Math.min(frames, Math.ceil(win.to * sr)) - sh);
+  }
+  const oc = new OfflineAudioContext(1, frames, sr), at = sh / sr;
   const out0 = limit ? outStage(oc) : oc.destination, out = SOUND_V3 ? v3Stage(oc, out0) : out0, dest = dry ? out : ringStage(oc, out);
   const oud = oudInto(oc, dest, !(EAR_RENDER && EAR_OLD_JOINS));                                                  // low notes: the computer oud, same ring and stage
-  for (const o of P) {
-    if (o.synth) oud(o.n.midi, 0.1 + o.t, LOW_RING, o.n.gain ?? 0.9);
-    else voice(oc, dest, o, 0.1 + o.t);
+  for (const o of use) {
+    if (o.synth) oud(o.n.midi, 0.1 + o.t - at, LOW_RING, o.n.gain ?? 0.9);
+    else voice(oc, dest, o, 0.1 + o.t - at);
   }
-  return oc.startRendering();
+  return win ? oc.startRendering().then((b) => { b.clipShift = sh; return b; }) : oc.startRendering();
   } finally { bank = main; }   // every voice has copied its take by now (voice() is synchronous)
 }
 // the player's switches and knobs, for the upload's log (js/my-songs.js)

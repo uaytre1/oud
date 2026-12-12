@@ -9,6 +9,17 @@ computer generated out of the plucks library and it saves it in users songs"; "i
 "doesn't matter if there is a loading screen or takes a couple of mins"; "it needs to be accurate though and consistent".
 
 ## 2026-12-12 second upload builder (the owner's upload orders, items 1-6; per item, kept or not, with numbers: Support/State/review/upload-orders-build-2026-12-12.md)
+- **The Ear renders only the part it rates (EAR_CLIP, item 3, `js/ear.js` cutRender, `js/plucks.js` renderPlucks `win`)**:
+  measured on Player 1 (40 s): The Ear made 137 renders, 2201 s of sound (16 s each: every note from the song's start, plus
+  a 4 s tail) for 2-3 s rated each; renders were 73 of its 113 s. Now the plan still holds every note (each keeps its
+  take, stroke and stops) but only the voices still sounding in the rated part are made (a voice that ended 3.15 s before
+  it, the ring stage's 2.4 s comb response and the V3 room included, adds nothing), from the last 128-frame block before
+  the first of them, and the render ends at the part's end; the first attack is read from a 0.45 s render of the start.
+  Checked by `tools/lab/ui-tests/ear-clip-same.cjs` (old ear.js against new, same reading): every earPass window equal to
+  3.6e-7 (-129 dB under its peak), and the reading after The Ear byte for byte identical on Player 1 (37124 bytes; 90.3
+  -> 53.7 s on a busy Mac) and the made shalabiya v1 (25089 bytes; 19.8 -> 13.4 s). The bench (render calls timed):
+  renders 137 -> 230 (93 are the 0.45 s starts), sound rendered 2201 -> 1299 s, render time 73 -> 42 s. The tremolo step
+  gains little (its renders already started 6 s before the span; its whole-clip guard renders the whole song).
 - **What was assumed, and Move the song (UP_ASSUMED / UP_MOVE, item 5, `js/my-songs.js` result screen)**: under the tiles
   one line says what the app assumed: "Assumed: Nahawand on صول, on an oud tuned 2 half steps lower than standard, so
   the notes are written 2 half steps up, in the usual key." (or "on an oud in standard tuning"). Below it a stepper,
