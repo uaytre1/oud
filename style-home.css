@@ -76,7 +76,7 @@
 .px-groups .px-group:first-child .td-label { margin-top: 4px; }
 #practiceView .td-label { margin: 16px 0 8px; }
 .px-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-@media (min-width: 700px) { .px-tiles { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+/* IPAD_COLUMN (critique item 8): Practice keeps its 3 columns in the 680 px column (6 then 3 read as two layouts) */
 .px-tile { display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 10px; min-height: 84px; padding: 12px;
   background: var(--card); border: 0; border-radius: var(--r-tile); color: var(--text); text-align: left; cursor: pointer;
   transition: transform .12s ease, background-color .12s ease; }

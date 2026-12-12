@@ -347,8 +347,10 @@ button { touch-action: manipulation; }
   #lesson.showing-result .result { grid-column: 1 / -1; grid-row: 3 / 5; }
   #lesson.showing-result .actions { grid-column: 1 / -1; justify-content: center; }
 }
-@media (min-width: 760px) {
-  .wrap { max-width: 760px; }
+/* IPAD_COLUMN (2026-12-12, overall critique item 8: the iPad was a stretched phone): from 700 px wide every screen is one
+   centred column of at most 680 px (the lesson stage has its own two-column layout, style-lesson.css) */
+@media (min-width: 700px) {
+  .wrap { max-width: 680px; }
 }
 
 #lesson.practising .speeds, #lesson.practising .step-hint { display: none; }
@@ -1120,7 +1122,7 @@ body.has-tabs .screen:not([hidden]) .actions { bottom: calc(76px + env(safe-area
    steps as dots and the gold button, then "Keep going" rows: the song in progress (line next, how many learned, a bar)
    and the learning path (the stage). No spaced capitals; nothing under 14 px. ---- */
 #home .home-bar, .home-bar { padding-top: 14px; max-width: 640px; margin: 0 auto; }
-@media (min-width: 760px) { #home .home-bar, .home-bar { max-width: 760px; } }
+@media (min-width: 700px) { #home .home-bar, .home-bar { max-width: 680px; } }   /* IPAD_COLUMN */
 #home .home-wrap { min-height: 0; }
 .home-title { font: 650 var(--t-d1)/1.05 var(--ui); letter-spacing: -.5px; margin: 0; padding-left: 6px; }
 .home-sub { color: var(--muted); font-size: var(--t-body); margin: 0 0 18px; }

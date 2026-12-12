@@ -307,7 +307,7 @@
 /* ---- iPad (and any wide screen): a two-column stage; left the note and the line, right the neck at about 520 px ---- */
 @media (min-width: 768px) {
   #lesson #stage { max-width: 1100px; padding: 16px 32px 0; }
-  #lesson #stage .big { display: grid; column-gap: 32px; row-gap: 8px; align-content: center;
+  #lesson #stage .big { display: grid; column-gap: 32px; row-gap: 8px; align-content: start; padding-top: 24px;   /* IPAD_COLUMN: top-aligned (450 px stood empty above the note) */
     grid-template-areas: "note neck" "msg neck" "where neck" "strip strip" "mem mem" "next next"; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); }
   #lesson #stage .big > * { grid-column: auto; }
   #lesson #stage .mic { left: 32px; right: 32px; }
