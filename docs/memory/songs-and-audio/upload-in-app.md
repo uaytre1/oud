@@ -8,6 +8,15 @@ Owner: "user uploads a file of oud playing, then it analyzes it and gets the plu
 computer generated out of the plucks library and it saves it in users songs"; "it should also detect what maqam it is";
 "doesn't matter if there is a loading screen or takes a couple of mins"; "it needs to be accurate though and consistent".
 
+## 2026-12-12 second upload builder (the owner's upload orders, items 1-6; per item, kept or not, with numbers: Support/State/review/upload-orders-build-2026-12-12.md)
+- **Every resampling step down is the app's own windowed sinc (UP_RESAMPLE, item 1, `js/my-songs.js` resample)**:
+  Chromium's OfflineAudioContext resamples a buffer with no low-pass (measured: a 12 kHz tone comes out of 44.1 -> 16 kHz
+  at rms 0.279 of 0.354, folded to 4 kHz; resampleJS 0.00003). On the hiss copy of Player 1 (203 notes), the page's old
+  path read 132 right, resampleJS 145 (ffmpeg, as the exam reads: 146); with CD_FLOOR 153 -> 163 (ffmpeg 163); the clean
+  recording 187 both ways. resampleJS is now polyphase (taps once per phase; the same output to 1.5e-8): 300 s at three
+  rates in 4.6 s on the Mac (the direct form took about 10x longer). The exam reads through ffmpeg, so its card is unchanged.
+  Not timed on his phone.
+
 ## 2026-12-12 upload-accuracy builder (the owner's list of seven; per item, kept or not, with numbers: Support/State/review/upload-accuracy-2026-12-12.md)
 - **The tuning on the result (UP_PITCH, item 7, `js/my-songs.js` result screen, `js/app.js` onPreview)**: the saved song keeps
   `versions[0].tuning = { offset, shift }`; the result says "The oud in this recording is 2.1 half steps lower than standard.

@@ -255,8 +255,13 @@ export async function decodeRecording(file, seconds = MAX_SECONDS + 2) {
     throw plainError(movie ? 'The sound in this video could not be read. Try saving the video again as MP4, or its sound as M4A.' : NOT_SOUND);
   }
 }
-// band-limited resampling (windowed sinc), used when the browser cannot render at that rate
-function resampleJS(x, sIn, sOut) {
+// band-limited resampling (windowed sinc: a Hann-windowed sinc, 16 zero crossings, cut at the lower Nyquist)
+// UP_RESAMPLE (2026-12-12, the owner's upload orders item 1): EVERY step down uses this. Chromium's OfflineAudioContext
+// resamples a buffer by interpolation with no low-pass, so the highs above the new Nyquist fold down into the band the
+// analyzer reads (measured on hiss: see upload-in-app.md). The filter is the same as before; for rates with a small
+// ratio (44.1 kHz -> 22.05 / 32 / 16 kHz) its taps are computed once per phase (polyphase), so a 5-minute recording
+// takes seconds, not minutes; the output equals the direct form (resampleDirect) to float rounding.
+function resampleDirect(x, sIn, sOut) {
   const r = sOut / sIn, n = Math.floor(x.length * r), out = new Float32Array(n), fc = Math.min(1, r), half = 16;
   for (let i = 0; i < n; i++) {
     const c = i / r, a = Math.ceil(c - half / fc), b = Math.floor(c + half / fc); let s = 0;
@@ -268,14 +273,37 @@ function resampleJS(x, sIn, sOut) {
   }
   return out;
 }
+const gcd = (a, b) => (b ? gcd(b, a % b) : a);
+export function resampleJS(x, sIn, sOut) {
+  if (!Number.isInteger(sIn) || !Number.isInteger(sOut)) return resampleDirect(x, sIn, sOut);
+  const g = gcd(sIn, sOut), p = sOut / g, q = sIn / g;
+  if (p > 4096) return resampleDirect(x, sIn, sOut);
+  const r = sOut / sIn, n = Math.floor(x.length * r), out = new Float32Array(n), fc = Math.min(1, r), half = 16, L = x.length;
+  const lo = new Int32Array(p), taps = [];
+  for (let ph = 0; ph < p; ph++) {   // output i = k * p + ph sits at input c = floor(i * q / p) + ph * q % p / p
+    const fr = (ph * q % p) / p, a = Math.ceil(fr - half / fc), b = Math.floor(fr + half / fc), w = new Float64Array(b - a + 1);
+    for (let m = a; m <= b; m++) { const d = (m - fr) * fc, win = 0.5 + 0.5 * Math.cos(Math.PI * d / half), sinc = d === 0 ? 1 : Math.sin(Math.PI * d) / (Math.PI * d); w[m - a] = fc * sinc * win; }
+    lo[ph] = a; taps.push(w);
+  }
+  for (let i = 0; i < n; i++) {
+    const ph = i % p, ci = Math.floor(i * q / p), w = taps[ph], j0 = ci + lo[ph];
+    let s = 0;
+    const m0 = Math.max(0, -j0), m1 = Math.min(w.length, L - j0);
+    for (let m = m0; m < m1; m++) s += x[j0 + m] * w[m];
+    out[i] = s;
+  }
+  return out;
+}
 async function resample(x, sIn, sOut) {
   if (sIn === sOut) return x;
+  if (sOut < sIn) return resampleJS(x, sIn, sOut);   // UP_RESAMPLE: never the browser's for a step down
   try {
     const C = OAC(), n = Math.ceil(x.length * sOut / sIn), c = new C(1, n, sOut), b = c.createBuffer(1, x.length, sIn);
     b.copyToChannel(x, 0); const s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start();
     return (await c.startRendering()).getChannelData(0).slice();
   } catch (_) { return resampleJS(x, sIn, sOut); }
 }
+export { resampleDirect };
 
 // ------------------------------------------------------------------ after the reading: The Ear (as the song is saved)
 // The steps after the reading, exactly as a song is saved: THE EAR PASS over THE SUGGESTER's list (js/upload-analyze.js
