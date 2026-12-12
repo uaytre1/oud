@@ -12,7 +12,7 @@ export default {
   home: true,                 // shown on the home screen after the songs
   title: 'المقامات الثمانية',
   titleEn: 'The 8 maqamat',
-  artist: 'scales',
+  artist: '9 scales: Bayati twice',   // 8 maqamat, 9 scales (Bayati on ري and on صول): the list shows 9 (critique item 14)
   part: 'Exercise',
   maqam: '8 maqamat',
   versionLabel: 'Maqam',

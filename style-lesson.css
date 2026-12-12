@@ -72,9 +72,12 @@
 #lesson #stage #strip .chip.bad { background: var(--bad-soft); color: var(--bad); }
 #lesson #stage #strip .chip.ok .rs, #lesson #stage #strip .chip.bad .rs { color: inherit; }
 #lesson #stage #strip .br { flex: 0 0 100%; height: 0; margin: 0; }
-#lesson #stage #strip .grp { position: relative; display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 10px; padding: 2px;
+#lesson #stage #strip .grp { position: relative; display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 14px; padding: 2px;
   border: 1.5px dashed var(--warn); border-radius: var(--r-tile); }
-#lesson #stage #strip .grp::before { bottom: -12px; padding: 0 6px; line-height: 1.3; font-size: var(--t-sub); background: var(--bg); color: var(--warn); }
+/* FAST_ONE (2026-12-12, overall critique item 14: the label was defined 4 times and hid under the ×3 chip): the one FAST
+   rule; it hangs from the dashed edge below the chips (never over one) and paints above them */
+#lesson #stage #strip .grp::before { content: 'FAST'; position: absolute; z-index: 3; top: calc(100% - 3px); right: 8px; padding: 0 6px;
+  font: 650 var(--t-sub)/1.1 var(--ui); letter-spacing: .5px; background: var(--bg); color: var(--warn); pointer-events: none; }
 
 /* the neck, the second hero: numbers drawn at 20 svg units read 15-18 px at the sizes below */
 #lesson #stage .neck { display: block; width: 100%; max-width: 320px; margin: 12px auto 0; }

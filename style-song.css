@@ -22,7 +22,7 @@
 
 /* ---- hero: the name, then who and the maqam ---- */
 #songView .sg-hero { margin: 0 0 18px; }
-#songView .sg-title { display: block; font: 650 var(--t-d2)/1.2 var(--ar-big); color: var(--text); margin: 0; }
+#songView .sg-title { display: block; font: 650 var(--t-d2)/1.2 var(--ar-big); color: var(--text); margin: 0; padding-inline: .1em; }   /* the last letter (ر) hangs past its box: kept inside the screen (critique item 14) */
 #songView .sg-title.long { font-size: var(--t-d1); line-height: 1.3; }
 #songView .sg-title.latin { font: 650 var(--t-title-l)/1.25 var(--ui); padding-top: 8px; }
 #songView .sg-meta { display: block; margin-top: 4px; color: var(--muted); font-size: var(--t-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

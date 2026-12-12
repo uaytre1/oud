@@ -487,7 +487,7 @@ export function createCoach(d) {
       // RISHA_LADDER: held = seconds at the goal (within 10%) and even (70% or more) without a break
       const at = s && s.rate >= 0.9 * goal && s.even >= 70, now = audioCtx().currentTime;
       if (at) { this.heldFrom ??= now; this.held = Math.max(this.held || 0, now - this.heldFrom); } else this.heldFrom = null;
-      $('#trRate').textContent = s ? s.rate.toFixed(1) : '—';
+      const rateEl = $('#trRate'); rateEl.textContent = s ? s.rate.toFixed(1) : '0'; rateEl.classList.toggle('idle', !s);   // a dim 0 at rest (the '—' read as a broken bar; critique item 14)
       $('#trEven').style.width = `${s ? s.even : 0}%`;
       $('#trEvenTxt').textContent = s ? `${s.even}% even` : this.on ? 'Play tremolo on one string…' : 'Tap Start, then tremolo on one string.';
       $('#trBest').textContent = this.best ? `Best: ${this.best.toFixed(1)} a second${this.held >= 0.5 ? ` · held ${this.held.toFixed(1)} s` : ''}` : '';

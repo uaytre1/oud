@@ -637,7 +637,7 @@ function renderHome() {
   if (mid) {
     let d = 0; const n = lineCount(); for (let k = 1; k <= n; k++) if (prog.done(k)) d++;
     const nxt = nextLine();
-    $('#homeSongSub').textContent = nxt === 'all' ? `Every line learned · ${n} of ${n}` : `${d} of ${n} lines learned`;
+    $('#homeSongSub').textContent = nxt === 'all' ? `Every line learned · ${n} of ${n}` : d ? `${d} of ${n} lines learned` : `${n} lines`;   // DAY_ONE: no zeros
     go2.hidden = nxt === 'all'; go2.textContent = `Line ${nxt} ›`; go2.setAttribute('aria-label', `Practise line ${nxt} of ${s2.title}`);
     go2.onclick = () => go(`#/lesson/${nxt}/${prog.get(nxt).slow ? 'time' : 'slow'}`);
   } else {
@@ -648,7 +648,11 @@ function renderHome() {
   // Keep going 2: the maqams, named once: today's maqam
   const m = todayMaqam(), learnedN = MAQAM_ORDER.filter(maqamLearned).length;
   $('#homeMaqamT').innerHTML = `Maqams · <bdi class="ar">${MAQAM_AR[m]}</bdi> today`;
-  $('#homeMaqamS').textContent = `${learnedN} of ${MAQAM_ORDER.length} learned · hear it, play it, name it`;
+  $('#homeMaqamS').textContent = `${learnedN ? `${learnedN} of ${MAQAM_ORDER.length} learned · ` : ''}hear it, play it, name it`;
+  // DAY_ONE (2026-12-12, overall critique item 14: day one said "Keep going" over "0 of 8" counts): nothing learned yet ->
+  // "Up next", and no zero counts
+  const anyDone = learnedN > 0 || Object.values(prog.all).some((x) => x && (x.time || x.slow || x.heard));
+  $('#homeKeepLabel').textContent = anyDone ? 'Keep going' : 'Up next';
   // Keep going 3: the learning path (its page: the stage's steps and the other stages)
   const st = Math.max(0, Math.min(STAGES.length - 1, store.get('path.stage', 0)));
   $('#homePathT').textContent = `Your path · stage ${st + 1} of ${STAGES.length}`;

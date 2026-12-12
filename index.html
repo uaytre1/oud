@@ -70,7 +70,7 @@
       </div>
       <ol class="td-list" id="homeSteps" hidden></ol>
     </article>
-    <h2 class="td-label">Keep going</h2>
+    <h2 class="td-label" id="homeKeepLabel">Keep going</h2>
     <div class="td-keep">
       <!-- BY_EAR: the spaced review (1, 3, 7, 14 days) of the lines learned by ear; shown only when some are due -->
       <button class="td-row td-main be-due" id="homeReview" type="button" hidden><span class="td-ic" aria-hidden="true"><svg class="dic" viewBox="0 0 32 32" aria-hidden="true"><path class="f" d="M10 13a7 7 0 1 1 13 3.6c-1.4 2.2-3.6 3-3.6 6.4a4 4 0 0 1-7.4 2"/><path d="M10 13a7 7 0 1 1 13 3.6c-1.4 2.2-3.6 3-3.6 6.4a4 4 0 0 1-7.4 2"/><path class="c" d="M14 13a3 3 0 0 1 6 0"/></svg></span>
@@ -152,7 +152,7 @@
     <div class="ec-msg" id="ecMsg" aria-live="polite"></div>
     <p class="ec-hint" id="ecHint" aria-live="polite" hidden></p>
     <div class="neck ec-neck" id="ecNeck" hidden></div>
-    <p class="ec-help">The app plays a short phrase. Listen, then play it back on your oud by ear. It tells you when you are close.</p>
+    <p class="ec-help">The app tells you when you are close.</p>
     <div class="toggles"><button class="loop-btn" id="ecDrone" type="button">Drone: off</button></div>
     <div class="actions"><button class="btn primary huge" id="ecGo" type="button">Start</button>
       <button class="btn second" id="ecAgain" type="button">↻ Again</button><button class="btn second" id="ecSkip" type="button">Skip ›</button></div>
@@ -187,7 +187,7 @@
     <div class="bar-title">Tremolo meter</div><span class="icon-btn"></span></header>
   <div class="wrap ec-wrap">
     <p class="ec-help">Pick one string fast, down and up (صد رد), as evenly as you can.</p>
-    <div class="tr-big"><span id="trRate">—</span><small>picks a second</small></div>
+    <div class="tr-big"><span id="trRate" class="idle">0</span><small>picks a second</small></div>
     <div class="tr-pulse" id="trPulse" aria-hidden="true"></div>
     <div class="tr-even" aria-hidden="true"><i id="trEven"></i></div>
     <div class="tr-even-txt" id="trEvenTxt"></div>
