@@ -312,7 +312,7 @@
 /* ---- iPad (and any wide screen): a two-column stage; left the note and the line, right the neck at about 520 px ---- */
 @media (min-width: 768px) {
   #lesson #stage { max-width: 1100px; padding: 16px 32px 0; }
-  #lesson #stage .big { display: grid; column-gap: 32px; row-gap: 8px; align-content: start;   /* IPAD_COLUMN: top-aligned (450 px stood empty above the note) */
+  #lesson #stage .big { display: grid; column-gap: 32px; row-gap: 8px; align-content: start; padding-top: 8px;   /* IPAD_COLUMN: top-aligned (450 px stood empty above the note); 8 px keeps the note box clear of the step tabs */
     grid-template-areas: "note neck" "msg neck" "where neck" "strip strip" "mem mem" "next next"; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); }
   #lesson #stage .big > * { grid-column: auto; }
   #lesson #stage .mic { left: 32px; right: 32px; }
@@ -322,7 +322,7 @@
   #lesson #stage .msg { grid-area: msg; font-size: var(--t-title-l); }
   #lesson:not(.practising):not([data-step=time]) #stage .msg { white-space: nowrap; font-size: var(--t-title); min-height: calc(2.4 * var(--t-title-l)); }   /* the pass rule at rest: one line, the slot as tall as while playing (critique item 4) */
   #lesson #stage .big-where { grid-area: where; font-size: var(--t-large); }
-  #lesson #stage #strip { grid-area: strip; margin-top: 64px; gap: 10px; }
+  #lesson #stage #strip { grid-area: strip; margin-top: 56px; gap: 10px; }
   #lesson #stage #strip .chip .ar { font-size: var(--t-large); }
   #lesson #stage .mem-line { grid-area: mem; }
   #lesson #stage .neck { grid-area: neck; align-self: center; max-width: 600px; margin: 0; }
