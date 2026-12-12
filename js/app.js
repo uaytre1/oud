@@ -2288,14 +2288,30 @@ const lane = {
     if (beatRef) pps = Math.max(110, Math.min(pps, (hit - 44) / (3 * beatRef + 0.3 * timeSpeed)));   // the count-in: the first chip whole in view at the Start tap
     this.pps = pps;
     const t0 = groups[0].t;
-    groups.forEach((g, k) => {
+    // LANE_ROWS (critique L1, 2026-12-12: tight chips were at least 40 px wide however close, so close notes overlapped,
+    // "صولري"): two neighbours whose chips (as drawn, the "now" one 12% bigger) would touch take turns above and below the
+    // middle (row-a / row-b, 64 px tall), so a chip's room is the distance to the next chip in ITS row; the name gets
+    // smaller only when even that is short (fit-m 24 px, fit-s 20 px)
+    groups.forEach((g) => {
       g.state = null; g.cls = ''; g.L = (g.t - t0) * pps;
-      const room = Math.min(k > 0 ? (g.t - groups[k - 1].t) * pps : 1e9, k + 1 < groups.length ? (groups[k + 1].t - g.t) * pps : 1e9);
-      const tight = !g.grace && room < LANE_GAP - 6;
-      g.el = el('div', 'lchip' + (g.grace ? ' grace' : '') + (tight ? ' tight' : '') + (g.tremSeg && g.count > 2 ? ' tremchip' : ''),
+      g.el = el('div', 'lchip' + (g.grace ? ' grace' : '') + (g.tremSeg && g.count > 2 ? ' tremchip' : ''),
         `<div class="lc"><span class="ar">${g.ar}</span><span class="sf">${sf(g)}</span></div>${g.count > 1 ? `<span class="x${g.tremSpan ? ' trem' : ''}">${xLabel(g)}</span>` : ''}`);
-      if (tight) g.el.firstChild.style.width = `${Math.max(40, Math.round(room - 6))}px`;
-      box.append(g.el); g.hw = (g.el.offsetWidth || 72) / 2;   // LANE_FIT
+      g.el.style.visibility = 'hidden';   // until update() places it (else, for a frame, every chip sat at the lane's left edge)
+      box.append(g.el); g.nw = g.el.firstChild.offsetWidth || 72;
+    });
+    const gapPx = (a, b) => (groups[b].t - groups[a].t) * pps;
+    const near = (a, b) => a >= 0 && b < groups.length && !groups[a].grace && !groups[b].grace && gapPx(a, b) < Math.max(LANE_GAP - 6, (groups[a].nw + groups[b].nw) / 2 * 1.12 + 4);
+    let row = 0;
+    groups.forEach((g, k) => {
+      const tight = near(k - 1, k) || near(k, k + 1);
+      if (tight) {
+        row = near(k - 1, k) ? 1 - row : 0;
+        const same = Math.min(near(k - 2, k - 1) && near(k - 1, k) ? gapPx(k - 2, k) : 1e9, near(k, k + 1) && near(k + 1, k + 2) ? gapPx(k, k + 2) : 1e9);
+        const w = Math.max(30, Math.min(72, Math.round(same / 1.12 - 6)));
+        g.el.classList.add('tight', row ? 'row-b' : 'row-a'); if (w < 52) g.el.classList.add(w < 40 ? 'fit-s' : 'fit-m');
+        g.el.firstChild.style.width = `${w}px`;
+      }
+      g.hw = (g.el.offsetWidth || 72) / 2;   // LANE_FIT
     });
     // beat lines, one per beat of the song, from three beats before the first note to the end
     const bx = $('#laneBeats'); bx.textContent = ''; this.lines = [];
@@ -3141,6 +3157,9 @@ const practice = {
     if (loopOn() && good) repeat.start(() => { practice.carryMic = true; setStep('time'); practice.carryMic = false; lessonTime.chosen = true; renderLesson(); practice.start('along'); }, 2, 'Now in time', true);
     else if (loopOn() && PASS_HOLDS && runOk) repeat.start(againSlow, 2, `Once more · ${runs} of ${PASS.slowRuns}`, true);
     else if (loopOn()) againSlow();
+    // L2 (critique 2026-12-12: the countdown ran on "Again" while the main button said "Fix it"): when Fix it is offered, the
+    // countdown is on Fix it
+    else if (FIX_FIRST && !clean && fixKs.length) repeat.start(() => drillOn(fixKs), 2, `Fix it: ${fixNames.join(' · ')}`);
     else if (errs || skipped) repeat.start(againSlow, 2);
   },
   // SAME_FAULT: the card that stops the loop (no timer: it waits for a tap)
@@ -3408,7 +3427,8 @@ const practice = {
       }
       else if (this.missRun >= 2 && speed > TIME_SPEEDS[0]) { this.missRun = 0; loopSay(`Slower: ${pct(slowerThan(speed))}${fixLine ? ' · ' + fixLine : ''}`); again(slowerThan(speed), true)(); }
       else { if (clean && speed < 1) loopSay(`Clean! Faster: ${pct(fasterThan(speed))}`); else if (fixLine) loopSay(fixLine); again(clean ? fasterThan(speed) : speed, true)(); }
-    } else if (!clean) repeat.start(again(speed), 2);
+    } else if (!clean && FIX_FIRST && s.notes < 80 && fixKsA.length) repeat.start(() => drillOn(fixKsA), 2, `Fix it: ${fixNamesA}`);   // L2: the countdown on Fix it
+    else if (!clean) repeat.start(again(speed), 2);
   },
 };
 
