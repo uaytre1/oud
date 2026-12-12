@@ -125,7 +125,7 @@ let fails = 0; const ok = (n, c, i = '') => { if (!c) fails++; console.log(`${c 
     await p.evaluate((pass) => { localStorage.setItem('oudcoach.prog', JSON.stringify({ [`hob-eih/${pass}/1`]: { time: { pass: true, speed: 1 } }, [`hob-eih/${pass}/2`]: { slow: 1, time: { pass: true, speed: 1 } } })); localStorage.setItem('oudcoach.lastSong', '"hob-eih"'); }, pass);
     await p.goto(base + '?u=3#/songs'); await p.waitForTimeout(1000);
     const sl0 = await p.evaluate(() => ({ now: document.querySelector('#songsNow .sl-go')?.textContent, rows: document.querySelectorAll('#homeSongs .sl-list:not(.sl-mine) .song-card').length, mine: document.querySelectorAll('#homeSongs .sl-mine .mine-row').length, del: document.querySelectorAll('#homeSongs .sl-del').length, make: !!document.querySelector('#homeSongs .sl-make'), exp: !!document.querySelector('#homeSongs .up-export-row'), ribs: document.querySelectorAll('#songsNow .sl-ribs i.d').length }));
-    ok(`${w}: Songs: "Continue line 3" card, 3 songs, 2 uploads apart with delete, Make and Export rows`, sl0.now === 'Continue line 3' && sl0.rows === 3 && sl0.mine === 2 && sl0.del === 2 && sl0.make && sl0.exp && sl0.ribs === 2, JSON.stringify(sl0));
+    ok(`${w}: Songs: "Continue line 3" card, 4 songs, 2 uploads apart with delete, Make and Export rows`, sl0.now === 'Continue line 3' && sl0.rows === 4 && sl0.mine === 2 && sl0.del === 2 && sl0.make && sl0.exp && sl0.ribs === 2, JSON.stringify(sl0));
     await shot('songs');
     await p.click('#songsNow .sl-go'); await p.waitForTimeout(500);
     ok(`${w}: Continue opens line 3 in Slowly`, await p.evaluate(() => location.hash === '#/lesson/3/slow'), await p.evaluate(() => location.hash));
