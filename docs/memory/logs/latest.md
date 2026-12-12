@@ -7,6 +7,17 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-12 [claude] Upload ornaments, phase 3 (branch work6/ornaments, not pushed)
+- js/upload-analyze.js ornPass (section "ornaments"): a main note carries its grace / mordent / trill as its fifth field
+  {kind, midi, len, way}; five rules kept one at a time (commits "Upload ornaments 1/5".."5/5"); js/my-songs.js keeps the
+  field in the saved song and Move the song moves it. No UI or sound change.
+- Tested: made ornament exam (dev) written-as-main per kind 48-90% -> 2-32%, main notes with ornaments 95.3 -> 96.6; dev
+  exam note for note the same; as saved = (The Ear re-run twice on Player 1); tremolo 21 / 25 =; video 5 ornaments 0 -> 3
+  of 4; sealed ornament exam once (report): SOUND over-fires on phone-like plain copies (11 of 214). check_release, unit,
+  lint_css, smoke OK. Not on his phone. Details: Support/State/review/build-ornaments-2026-12-12.md.
+- Next: judge the SOUND rule on more phone-like truth before lessons use it; then phase 4 (show and play the ornaments).
+- Note: this file holds a leftover merge marker below (from before this branch); not touched here.
+
 <<<<<<< HEAD
 ## 2026-12-12 [claude] Build .102: the wording patch (last) and the Si♭ tonic
 - Applied the arabic builder's words-patch (critique-2/words-patch.py) LAST, after every builder's merge: 86 of 104
