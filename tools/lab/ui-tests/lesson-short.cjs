@@ -17,7 +17,7 @@ const LINES = (process.env.LINES || '1,2,3,4,5').split(',');
         const box = (s) => { const e = document.querySelector(s); if (!e || e.hidden || e.closest('[hidden]')) return null; const r = e.getBoundingClientRect(); return r.height ? { top: Math.round(r.top), bottom: Math.round(r.bottom), h: Math.round(r.height) } : null; };
         return { foot: box('.lesson-foot'), note: box('#bigNote'), where: box('#bigWhere'), neck: box('#neck'), next: box('#bigNext'), lane: box('#lane'), inner: innerHeight, practising: document.querySelector('#lesson').classList.contains('practising') };
       });
-      const need = mode === 'slow' ? ['note', 'where', 'neck', 'next'] : ['lane', 'note'];
+      const need = mode === 'slow' ? ['note', 'where', 'neck', 'next'] : ['lane', 'next', 'neck'];   // IN_TIME_STAGE (lessonui): In time has no note card; Next and the neck sit under the lane
       const bad = need.filter((k) => !m[k] || m[k].bottom > m.foot.top + 1);
       check(!bad.length, `${w}x${h} ${mode} line ${line}: ${need.join(', ')} above the bar (foot ${m.foot.top}; ${need.map((k) => `${k} ${m[k] ? m[k].bottom : 'none'}`).join(', ')})`);
       if (w >= 760) check(Math.abs(m.foot.bottom - h) <= 2, `${w}x${h} ${mode} line ${line}: the bar sits at the bottom (${m.foot.bottom} of ${h})`);

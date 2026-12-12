@@ -1,40 +1,301 @@
-/* Lesson screens (Listen, Slowly, In time, results, takes): the lesson worker owns this file (2026-12-11). */
+/* Lesson screens (Listen, Slowly, In time, results, takes): the lessonui builder owns this file (2026-12-12). */
 
-/* ONE_STORY result card (2026-12-11): the ring and the words side by side on phones, the checks that passed on one line,
-   "Next time" for a tip about the next take; the whole card fits a 375 x 667 phone above the button bar. */
-#lesson .r-top { grid-template-columns: auto minmax(0, 1fr); justify-items: start; align-items: center; column-gap: 16px; text-align: start; }
-#lesson .r-top > .r-stars { grid-column: 1 / -1; justify-self: center; }
-#lesson .r-top .r-words { display: grid; gap: 2px; }
-#lesson .r-top .r-mood { margin-top: 0; font-size: var(--t-row); }
-#lesson .r-top .r-head { font-size: clamp(var(--t-card), 7vw, var(--t-large)); line-height: 1.15; }
-#lesson .r-ring2 svg { width: 104px; height: 104px; }
-#lesson .r-ring2 > b { font-size: clamp(var(--t-card), 8vw, var(--t-large)); }
-.r-ring2.warn .rg-f { stroke: var(--warn); }
-#lesson .result { justify-content: flex-start; }
-#lesson .r-fix { margin-top: 14px; padding: 14px 14px 12px; gap: 8px; text-align: start; }
-#lesson .r-fix .r-sub { font-size: var(--t-sub); }
-#lesson .r-fix .r-tip { font-size: var(--t-row); line-height: 1.35; }
-#lesson .r-fix .r-tip .ar { font-size: var(--t-card); }
-#lesson .r-3 { gap: 6px; margin-top: 0; }
-#lesson .r3 { grid-template-columns: 96px 1fr; padding: 7px 10px; }
-#lesson .r3ok { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; font-weight: 600; font-size: var(--t-cap); line-height: 1.3; color: var(--ok); }
-#lesson .r3ok .ar { font-size: var(--t-sub); font-weight: 600; }
-#lesson .r-later { margin: 0; font-weight: 600; font-size: var(--t-sub); line-height: 1.35; color: var(--text); }
-#lesson .r-later b { display: block; color: var(--gold); font-size: var(--t-cap); }
-/* PASS_HOLDS (teaching, 2026-12-12): the pass rule under the checks, one quiet caption line */
-#lesson .r-rule { margin: 0; font-weight: 600; font-size: var(--t-cap); line-height: 1.3; color: var(--muted); }
-#lesson .r-acts { margin-top: 12px; }
-#lesson .r-acts .r-replay { min-height: 48px; }
-#lesson .r-more { margin-top: 4px; }
-@media (max-height: 760px) {
-  #lesson .result { margin-top: 6px; padding: 10px 12px; }
-  #lesson .r-ring2 svg { width: 84px; height: 84px; }
-  #lesson .r-top .r-mood { font-size: var(--t-sub); }
-  #lesson .r-fix { margin-top: 10px; padding: 10px 12px; gap: 6px; }
-  #lesson .r-fix .r-tip { font-size: var(--t-body); }
-  #lesson .r-acts { margin-top: 8px; gap: 8px; }
-  #lesson .r-acts .r-replay { min-height: 44px; padding: 6px 10px; }
-  #lesson .r-more summary { min-height: 44px; }
+/* ==== STAGE (2026-12-12, lesson-design.md "one stage, read from the stand", motion.md fixes 1-5; lessonui builder) ====
+   One rule per element and per size class, all under `#lesson #stage` (two ids), so no older lesson rule in style.css can
+   win: those are dead now and listed in build-lessonui.md for the design builder to delete. Size classes: the phone,
+   short phones (max-height 700px), and the iPad stage (min-width 768px, two columns).
+   Rules: (1) read at arm's length: nothing under 15 px while playing; where to play and the verdict 24-28 px; the note
+   120 px (80 on short phones, 160 on iPad); (2) one "now", in pearl, in one place per step; (3) a verdict is a shape on the
+   note (✓ / ≈ / ✕) plus a short line plus the neck; (4) nothing moves or resizes at Start: `practising` changes opacity
+   only; (5) spacing on one rhythm: 4 inside a group, 16 between groups, 24 around the stage. */
+
+#lesson #stage { position: relative; display: flex; flex-direction: column; max-width: 640px; margin: 0 auto; padding: 8px 16px 0;
+  min-height: calc(100dvh - 61px - env(safe-area-inset-top)); }
+
+/* the step tabs and the first-visit hint: they keep their place while playing (they only dim) */
+#lesson #stage .steps { display: flex; justify-content: center; gap: 4px; margin: 0 0 4px; padding: 0; min-height: 44px;
+  background: none; border: 0; transition: opacity var(--m-base) var(--e-out); }
+#lesson.practising #stage .steps { display: flex; opacity: 0; pointer-events: none; }   /* the mic row takes the tabs' place */
+#lesson #stage .guided-label { margin: 8px 0 8px; text-align: center; font-size: var(--t-sub); font-weight: 600; color: var(--muted); }
+#lesson #stage .step-hint { margin: 4px 0 4px; text-align: center; font-size: var(--t-sub); line-height: 1.35; color: var(--muted); }
+#lesson.practising #stage .step-hint, #lesson.practising #stage .guided-label { display: block; visibility: hidden; }
+#lesson.practising #stage .step-hint[hidden], #lesson.practising #stage .guided-label[hidden] { display: none; }
+
+/* ---- the note card (Listen, Slowly) ---- */
+#lesson #stage .big { position: static; flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center;
+  min-height: 0; padding: 8px 0 8px; margin: 0; text-align: center; background: none; border: 0; border-radius: 0; animation: none; }
+/* the mic row sits in the step tabs' place while he plays (the tabs fade out there), so opening the mic moves nothing */
+#lesson #stage .mic { position: absolute; top: 8px; left: 16px; right: 16px; z-index: 2; display: flex; align-items: center; gap: 10px; height: 44px; margin: 0;
+  font-size: var(--t-sub); color: var(--muted); transition: opacity var(--m-base) var(--e-out); }
+#lesson #stage .mic.idle { visibility: hidden; opacity: 0; }
+#lesson #stage .mic-dot { animation: none; background: var(--gold); }   /* motion.md fix 12: nothing pulses for ever while he plays */
+#lesson #stage .note-box { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; column-gap: 12px; font-size: var(--t-d4); }
+#lesson #stage .big-note { grid-column: 2; font: 650 1.25em/1.04 var(--ar-big); min-height: 0; margin: -.14em 0 .14em;   /* Amiri's tails hang low: the line box sits a little higher */ color: var(--pearl-ink);
+  text-shadow: 0 0 36px var(--pearl-glow); transform-origin: 50% 60%; }
+/* by ear, and a note played from memory: the name stays hidden (a "?" from style.css) until he finds it */
+#lesson.byear:not(.reveal) #stage .big-note, #lesson.memnow #stage .big-note { position: relative; color: transparent; text-shadow: none; }
+#lesson #stage .big.good .big-note { color: var(--ok); text-shadow: 0 0 36px var(--ok-soft); }
+/* the verdict badge ON the note (not a corner mark, never over "I hear"): ✓ filled green, ≈ amber ring, ✕ filled red */
+#lesson #stage .mark { grid-column: 3; justify-self: start; position: static; inset: auto; display: grid; place-items: center;
+  width: 56px; height: 56px; border-radius: var(--r-round); font: 650 var(--t-large)/1 var(--ui); opacity: 0; animation: none;
+  border: 3px solid transparent; pointer-events: none; }
+#lesson #stage .mark.good { opacity: 1; background: var(--ok); color: var(--on-ok); border-color: var(--ok); }
+#lesson #stage .mark.close { opacity: 1; background: none; color: var(--warn); border-color: var(--warn); }
+#lesson #stage .mark.bad { opacity: 1; background: var(--bad); color: var(--white); border-color: var(--bad); }
+#lesson #stage .mark.fade { opacity: 0; transition: opacity var(--m-move) var(--e-in); }
+/* the verdict words (and the pass rule before Start): one fixed two-line slot, so a message never pushes the neck */
+#lesson #stage .msg { display: flex; align-items: center; justify-content: center; min-height: 2.4em; height: auto; margin: 4px 0 0; padding: 0;
+  font: 650 var(--t-title)/1.25 var(--ui); white-space: normal; overflow: hidden; text-overflow: clip; text-align: center; }
+#lesson #stage .msg:empty { display: flex; }
+#lesson.practising #stage .msg { height: 2.4em; }
+#lesson #stage .msg .ar { font-size: 1.15em; }
+#lesson #stage .big-where { min-height: 1.2em; margin: 0; font: 650 var(--t-title-l)/1.2 var(--ui); letter-spacing: -.01em; color: var(--text); }
+
+/* the whole line (LINE_SHEET B, the owner's pick): names only, 28 px; where to play is said once, by the neck and the line
+   above it; done green, close amber, wrong red, now pearl */
+#lesson #stage #strip { display: flex; flex-wrap: wrap; justify-content: center; align-content: flex-start; gap: 8px; margin: 12px 0 0;
+  padding: 10px 0 0; max-height: none; overflow: visible; background: none; mask-image: none; -webkit-mask-image: none; }
+#lesson #stage #strip .chip { position: relative; min-width: 52px; min-height: 0; padding: 2px 10px 2px; border: 0; border-radius: var(--r-tile);
+  background: var(--card); color: var(--text); box-shadow: none; transform: none; transition: background var(--m-quick), color var(--m-quick); }
+#lesson #stage #strip .chip .ar { display: block; font-size: var(--t-title-l); line-height: 1.15; }
+#lesson #stage #strip .chip .sf { display: none; }
+#lesson #stage #strip .chip .tw { font-size: var(--t-sub); }
+#lesson #stage #strip .chip .rs { display: block; margin: 0; font-size: var(--t-sub); line-height: 1; color: var(--muted); }
+#lesson #stage #strip .chip .x { top: -10px; font-size: var(--t-sub); }
+#lesson #stage #strip .chip.grace { opacity: .7; }
+#lesson #stage #strip .chip.now { background: var(--card2); color: var(--text-hi); box-shadow: inset 0 0 0 2px var(--pearl-2), 0 0 14px -2px var(--pearl-glow); }
+#lesson #stage #strip .chip.ok { background: var(--ok-soft); color: var(--ok); }
+#lesson #stage #strip .chip.ok.close { background: var(--warn-soft); color: var(--warn); }
+#lesson #stage #strip .chip.bad { background: var(--bad-soft); color: var(--bad); }
+#lesson #stage #strip .chip.ok .rs, #lesson #stage #strip .chip.bad .rs { color: inherit; }
+#lesson #stage #strip .br { flex: 0 0 100%; height: 0; margin: 0; }
+#lesson #stage #strip .grp { position: relative; display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 10px; padding: 2px;
+  border: 1.5px dashed var(--warn); border-radius: var(--r-tile); }
+#lesson #stage #strip .grp::before { bottom: -12px; padding: 0 6px; line-height: 1.3; font-size: var(--t-sub); background: var(--bg); color: var(--warn); }
+
+/* the neck, the second hero: numbers drawn at 20 svg units read 15-18 px at the sizes below */
+#lesson #stage .neck { display: block; width: 100%; max-width: 320px; margin: 12px auto 0; }
+#lesson #stage .neck svg { display: block; width: 100%; height: auto; max-height: none; overflow: visible; }
+#lesson #stage .neck .sn { font-size: var(--t-card); }
+#lesson #stage .neck .lbl { font-size: var(--t-row); }
+#lesson #stage .neck .fn { font-size: var(--t-card); }
+#lesson #stage .neck .fo { font-size: var(--t-row); }
+#lesson #stage .neck.pulse .dot, #lesson #stage .neck.pulse .ring { animation: none; }
+/* his finger, where the pitch heard sits: an amber ring with an arrow to the target (close), a red ring (wrong) */
+#lesson #stage .neck .you circle { fill: none; stroke-width: 3.5; }
+#lesson #stage .neck .you.close circle { stroke: var(--warn); }
+#lesson #stage .neck .you.bad circle { stroke: var(--bad); }
+#lesson #stage .neck .you path { fill: none; stroke: var(--warn); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+#lesson #stage .big-next { min-height: 1.5em; margin: 12px 0 0; font: 600 var(--t-card)/1.4 var(--ui); color: var(--muted); }
+#lesson #stage .big-next .nx1 { display: inline-flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 4px 10px;
+  padding: 0; background: none; border: 0; box-shadow: none; }
+#lesson #stage .big-next .ar, #lesson #stage #bigNext .nx1 .ar { font: 650 var(--t-title-l)/1.2 var(--ar); color: var(--text); }
+#lesson #stage #bigNext .nx1 small, #lesson #stage #bigNext .nx1 .next-lbl { font-size: var(--t-card); }
+/* a flat or half-flat sign is part of the name: never under 15 px on a playing screen (style.css draws it at 13 px) */
+#lesson #stage :is(.chip, .msg, .big-next, .lchip, .r-beads, .big-where, .mic) .nsign { font-size: var(--t-sub); }
+
+/* ---- In time: one row (lead), made bigger; the chip at the fret is the only "now" ---- */
+#lesson #stage .lane { position: relative; height: 300px; margin: 8px -16px 0; overflow: hidden; border: 0; border-radius: 0;
+  background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--card) 70%, transparent) 18%, color-mix(in srgb, var(--card) 70%, transparent) 82%, transparent); }
+#lesson #stage .lane .beats { position: absolute; inset: 0; pointer-events: none; }
+#lesson #stage .lane .beats i { position: absolute; left: 0; top: 18px; bottom: 18px; width: 1px; background: color-mix(in srgb, var(--string) 16%, transparent); will-change: transform; }
+/* the hit line: a pearl fret; the beat is a pluck on it (motion.md fix 2: --p is set every frame from the audio clock) */
+#lesson #stage .lane .hit { left: 74%; top: 0; bottom: 0; width: 4px; margin-left: -2px; border-radius: var(--r-pill); background: var(--pearl-1);
+  transform: scaleX(calc(1 + 1.2 * var(--p, 0))); box-shadow: 0 0 calc(6px + 22px * var(--p, 0)) var(--pearl-glow); transition: none; animation: none; }
+#lesson #stage .lane.beat .hit { transform: scaleX(calc(1 + 1.2 * var(--p, 0))); }
+#lesson #stage .lane.hitgood .hit { animation: lsHitOk var(--m-base) var(--e-out); }
+#lesson #stage .lane.hitbad .hit { animation: lsHitBad var(--m-base) var(--e-out); }
+@keyframes lsHitOk { 0% { background: var(--ok); box-shadow: 0 0 24px 6px var(--ok); } }
+@keyframes lsHitBad { 0% { background: var(--bad); box-shadow: 0 0 24px 6px var(--bad); } }
+/* a chip: the outer box only rides the lane (translateX); the inner box carries the look, "now" and the hit pluck */
+#lesson #stage .lchip { position: absolute; left: 0; top: calc(50% - 48px); width: auto; min-width: 0; height: auto; padding: 0; margin: 0;
+  display: block; background: none; border: 0; border-radius: 0; box-shadow: none; opacity: 1; will-change: transform; }
+#lesson #stage .lchip .lc { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 72px; height: 96px;
+  padding: 0 10px; border-radius: var(--r-tile); border: 2px solid transparent; background: var(--card2); color: var(--text);
+  transition: border-color var(--m-quick), background var(--m-quick), scale var(--m-base) var(--e-out); }
+#lesson #stage .lchip .ar { font-size: var(--t-d1); line-height: 1.1; }
+#lesson #stage .lchip .sf { display: block; margin: 2px 0 0; font-size: var(--t-row); font-weight: 650; color: var(--muted); white-space: nowrap; }
+#lesson #stage .lchip .x { top: -12px; font-size: var(--t-sub); }
+#lesson #stage .lchip.near .lc { border-color: var(--gold); }
+#lesson #stage .lchip.now .lc { scale: 1.12; border-color: var(--pearl-1); color: var(--text-hi); box-shadow: 0 0 18px -4px var(--pearl-glow); }
+#lesson #stage .lchip.now .sf { color: var(--text); }
+#lesson #stage .lchip.ok .lc { background: var(--ok); border-color: var(--ok); color: var(--on-ok); }
+#lesson #stage .lchip.close .lc { background: var(--warn); border-color: var(--warn); color: var(--on-gold); }
+#lesson #stage .lchip.bad .lc { background: var(--bad); border-color: var(--bad); color: var(--white); }
+#lesson #stage .lchip.ok .sf, #lesson #stage .lchip.close .sf, #lesson #stage .lchip.bad .sf { color: inherit; }
+#lesson #stage .lchip.miss .lc { opacity: .4; border: 2px dashed var(--muted); background: none; }
+#lesson #stage .lchip.grace { top: calc(50% - 32px); }
+#lesson #stage .lchip.grace .lc { min-width: 52px; height: 64px; opacity: .7; }
+#lesson #stage .lchip.grace .ar { font-size: var(--t-title); }
+#lesson #stage .lchip.grace .sf, #lesson #stage .lchip.tight .sf { display: none; }
+#lesson #stage .lchip.tight .lc { min-width: 0; padding: 0 4px; }
+#lesson #stage .lchip.tight .ar { font-size: var(--t-title-l); }
+/* the count-in: a small brass disc on top of the fret with three dots under it; never over a chip (motion.md fix 3) */
+#lesson #stage .lane .count-in { position: absolute; inset: auto; left: 74%; top: 10px; width: 44px; height: 44px; margin-left: -22px; z-index: 3;
+  display: grid; place-items: center; border-radius: var(--r-round); background: var(--gold); color: var(--on-gold);
+  font: 650 var(--t-title-l)/1 var(--ui); text-shadow: none; pointer-events: none; }
+#lesson #stage .lane .count-in:empty { display: none; }
+#lesson #stage .cin-dots { position: absolute; left: 74%; bottom: 10px; z-index: 3; display: flex; gap: 6px; transform: translateX(-50%); visibility: hidden; }
+#lesson #stage .cin-dots.on { visibility: visible; }
+#lesson #stage .cin-dots i { width: 14px; height: 14px; border-radius: var(--r-round); border: 2px solid var(--gold); }
+#lesson #stage .cin-dots i.on { background: var(--gold); }
+/* under the lane: the loop message / pass rule, "Next" and the neck; no second note card (the chip at the fret is "now") */
+#lesson[data-step=time] #stage .big { flex: 1 1 auto; justify-content: flex-start; padding-top: 4px; }
+#lesson[data-step=time] #stage .note-box, #lesson[data-step=time] #stage .big-where { display: none; }
+#lesson[data-step=time] #stage .big-next { order: 1; margin: 4px 0 0; font-size: var(--t-title); color: var(--text); }
+#lesson[data-step=time] #stage .neck { display: block; order: 2; max-width: 400px; margin-top: 12px; }
+
+/* ---- the foot: one bar in every step, [main][▶][⋯], the same three places (critique L7) ---- */
+#lesson #stage .lesson-foot { position: sticky; bottom: 0; z-index: 6; display: flex; align-items: center; gap: 10px; margin: auto -16px 0;
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: var(--bg); }
+#lesson #stage .lesson-foot .actions { position: static; display: flex; flex: 1 1 auto; flex-wrap: wrap; gap: 10px; min-width: 0; margin: 0; padding: 0; background: none; }
+#lesson #stage .lesson-foot .actions .btn { flex: 1 1 0; min-width: min-content; min-height: var(--btn-h); height: auto; margin: 0; padding: 6px 14px;
+  border-radius: var(--r-pill); font-size: var(--t-body); line-height: 1.15; white-space: normal; overflow-wrap: normal; }
+#lesson #stage .lesson-foot .actions .btn.primary { flex-grow: 2.2; font-size: var(--t-row); }
+#lesson #stage .lesson-foot .actions .btn.round { flex: 0 0 var(--btn-h); width: var(--btn-h); min-width: 0; padding: 0; font-size: var(--t-card); }
+#lesson #stage .lesson-toolbar { position: relative; flex: 0 0 auto; align-self: center; margin: 0; }
+#lesson #stage .lesson-options summary { width: var(--btn-h); min-width: var(--btn-h); height: var(--btn-h); padding: 0; border-radius: var(--r-pill); }
+#lesson #stage .lesson-options summary .lo-dots { display: block; }
+#lesson #stage #lessonOptionsLabel { display: none; }
+#lesson.practising #stage .lesson-toolbar { display: none; }
+/* COUNT_IN_BUTTON (critique L4, motion.md fix 10): the countdown IS the main button; it fills over 2 s, then starts */
+#lesson #stage .actions .btn.counting { position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: center; gap: 2px; }
+#lesson #stage .actions .btn.counting .cd-fill { position: absolute; inset: 0 auto 0 0; width: 0; background: color-mix(in srgb, var(--on-gold) 18%, transparent); pointer-events: none; }
+#lesson #stage .actions .btn.counting .cd-l { position: relative; }
+#lesson #stage .actions .btn.counting small { position: relative; font-size: var(--t-cap); font-weight: 600; opacity: .8; }
+
+/* ---- after a take: a sheet over the dimmed lesson (nothing under it moves) ---- */
+#lesson.showing-result #stage .big, #lesson.showing-result #stage .lane { opacity: .16; pointer-events: none; transition: opacity var(--m-move) var(--e-out); }
+#lesson.showing-result #stage .steps { opacity: .32; }
+#lesson.showing-result #stage .step-hint, #lesson.showing-result #stage .guided-label { visibility: hidden; }
+#lesson #stage .result { position: fixed; left: 50%; bottom: var(--foot-h, 84px); z-index: 7; width: min(640px, 100%); max-height: calc(100dvh - var(--foot-h, 84px) - 72px);
+  overflow-y: auto; transform: translateX(-50%); margin: 0; padding: 20px 20px 12px; display: flex; flex-direction: column; gap: 12px;
+  text-align: start; background: var(--card); border: 0; border-radius: var(--r-card) var(--r-card) 0 0; box-shadow: var(--float);
+  animation: lsSheet var(--m-move) var(--e-out); }
+@keyframes lsSheet { from { transform: translate(-50%, 24px); opacity: 0; } }
+#lesson.showing-result #stage .lesson-foot { background: var(--card); }
+#lesson #stage .result .r-top { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; justify-items: start; column-gap: 16px; margin: 0; text-align: start; }
+#lesson #stage .result .r-top > .r-stars { grid-column: 1 / -1; justify-self: center; font-size: var(--t-title); color: var(--gold); }
+#lesson #stage .result .r-words { display: grid; gap: 2px; }
+#lesson #stage .result .r-mood { margin: 0; font-size: var(--t-row); color: var(--gold); }
+#lesson #stage .result .r-head { margin: 0; font-size: var(--t-title-l); font-weight: 650; line-height: 1.15; }
+#lesson #stage .result .r-ring2 svg { width: 96px; height: 96px; }
+#lesson #stage .result .r-ring2 > b { font-size: var(--t-title-l); }
+#lesson #stage .result .r-ring2.warn .rg-f { stroke: var(--warn); }
+#lesson #stage .result .r-beads { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; direction: rtl; margin: 0; padding: 0; }
+#lesson #stage .result .r-beads span { min-width: 40px; padding: 2px 8px; border-radius: var(--r-tile); text-align: center; font: 600 var(--t-card)/1.4 var(--ar);
+  background: var(--ok-soft); color: var(--ok); border: 2px solid transparent; }
+#lesson #stage .result .r-beads span.close { background: var(--warn-soft); color: var(--warn); }
+#lesson #stage .result .r-beads span.bad { background: var(--bad-soft); color: var(--bad); border-color: var(--bad); }
+#lesson #stage .result .r-fix { display: grid; gap: 8px; margin: 0; padding: 12px 14px; border-radius: var(--r-tile); background: var(--card2); text-align: start; }
+#lesson #stage .result .r-sub { margin: 0; font-size: var(--t-sub); color: var(--muted); }
+#lesson #stage .result .r-tip { margin: 0; font-size: var(--t-row); line-height: 1.35; color: var(--text); }
+#lesson #stage .result .r-tip .ar { font-size: var(--t-card); }
+#lesson #stage .result .r-3 { display: grid; gap: 6px; margin: 0; }
+#lesson #stage .result .r3 { display: grid; grid-template-columns: 96px 1fr; gap: 10px; align-items: baseline; padding: 6px 0 0; background: none; border-top: 1px solid var(--line); border-radius: 0; }
+#lesson #stage .result .r3k { font: 650 var(--t-cap) var(--ui); color: var(--muted); }
+#lesson #stage .result .r3v { font: 600 var(--t-sub)/1.35 var(--ui); }
+#lesson #stage .result .r3ok { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; font-weight: 600; font-size: var(--t-cap); line-height: 1.3; color: var(--ok); }
+#lesson #stage .result .r-later { margin: 0; font-weight: 600; font-size: var(--t-sub); line-height: 1.35; color: var(--text); }
+#lesson #stage .result .r-later b { display: block; color: var(--gold); font-size: var(--t-cap); }
+#lesson #stage .result .r-rule { margin: 0; font-weight: 600; font-size: var(--t-cap); line-height: 1.3; color: var(--muted); }
+#lesson #stage .result .r-mem { margin: 0; font-size: var(--t-sub); color: var(--muted); }
+#lesson #stage .result .r-acts { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+#lesson #stage .result .r-acts:empty { display: none; }
+#lesson #stage .result .r-acts .r-replay { flex: 1 1 auto; min-height: 44px; margin: 0; }
+#lesson #stage .result .r-more { margin: 0; }
+#lesson #stage .result .r-more summary { min-height: 44px; display: flex; align-items: center; color: var(--muted); }
+/* the rescue: its own calm screen (no ring, no score): the note, why, the neck at the note */
+#lesson #stage .result.rescue { align-items: center; text-align: center; gap: 8px; }
+#lesson #stage .result.rescue .rs-note { font: 650 var(--t-d4)/1.1 var(--ar-big); color: var(--pearl-ink); text-shadow: 0 0 36px var(--pearl-glow); }
+#lesson #stage .result.rescue .r-head { font-size: var(--t-title-l); }
+#lesson #stage .result.rescue .r-tip { color: var(--muted); }
+#lesson #stage .result.rescue .neck { max-width: 360px; margin-top: 8px; }
+
+/* ---- short phones (375 x 667 and smaller): the same stage, smaller; the line is one row that scrolls ---- */
+@media (max-height: 700px) {
+  #lesson #stage { padding-top: 4px; }
+  #lesson #stage .steps { margin-bottom: 0; }
+  #lesson #stage .note-box { font-size: var(--t-d2); }
+  #lesson #stage .mark { width: 44px; height: 44px; font-size: var(--t-title-l); }
+  #lesson #stage .big { padding: 0; }
+  #lesson #stage .msg { font-size: var(--t-title); margin-top: 0; min-height: 2.2em; }
+  #lesson.practising #stage .msg { height: 2.2em; }
+  #lesson #stage .big-where { font-size: var(--t-title); }
+  #lesson #stage #strip { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; overflow-y: hidden; margin-top: 8px; padding: 12px 4px 4px; scrollbar-width: none; }
+  #lesson #stage #strip .br { display: none; }
+  #lesson #stage #strip .grp { flex-wrap: nowrap; flex: 0 0 auto; margin-bottom: 12px; }
+  #lesson #stage #strip .chip { flex: 0 0 auto; }
+  #lesson #stage #strip .chip .ar { font-size: var(--t-title); }
+  #lesson #stage .neck { max-width: 280px; margin-top: 8px; }
+  #lesson #stage .big-next { margin-top: 4px; }
+  #lesson #stage .lane { height: 230px; }
+  #lesson[data-step=time] #stage .msg { min-height: 1.25em; }
+  #lesson.practising[data-step=time] #stage .msg { height: 1.25em; }
+  #lesson[data-step=time] #stage .neck { max-width: 300px; margin-top: 4px; }
+  #lesson[data-step=time] #stage .neck .sn { font-size: var(--t-title); }
+  #lesson[data-step=time] #stage .neck .lbl { display: none; }
+  #lesson #stage .lesson-foot { padding-top: 8px; padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
+  #lesson #stage .result { padding: 16px 16px 10px; gap: 10px; }
+  #lesson #stage .result .r-ring2 svg { width: 80px; height: 80px; }
+}
+/* the smallest phones (568-600 px high, an iPhone SE): one line of words, a smaller neck, no first-visit hint */
+@media (max-height: 600px) {
+  #lesson #stage .step-hint, #lesson.practising #stage .step-hint { display: none; }
+  #lesson #stage .msg { min-height: 1.25em; }
+  #lesson.practising #stage .msg { height: 1.25em; white-space: nowrap; text-overflow: ellipsis; display: block; line-height: 1.25; }
+  #lesson #stage #strip { margin-top: 4px; padding-top: 10px; }
+  #lesson #stage #strip .chip .ar { font-size: var(--t-card); }
+  #lesson #stage .neck { max-width: 220px; margin-top: 4px; }
+  #lesson #stage .lesson-foot { padding-top: 6px; padding-bottom: calc(6px + env(safe-area-inset-bottom)); }
+  #lesson #stage .neck .sn, #lesson #stage .neck .fn { font-size: var(--t-title); }
+  #lesson #stage .neck .lbl { display: none; }
+  #lesson #stage .big-next { margin-top: 0; }
+  #lesson #stage .lane { height: 210px; }
+  #lesson #stage .lane .count-in { top: 6px; width: 36px; height: 36px; margin-left: -18px; font-size: var(--t-title); }
+  #lesson #stage .cin-dots { bottom: 6px; }
+  #lesson[data-step=time] #stage .neck { max-width: 220px; }
+}
+/* very narrow phones (320 px): the side room goes to the neck */
+@media (max-width: 359px) {
+  #lesson #stage { padding-left: 12px; padding-right: 12px; }
+  #lesson #stage .lane, #lesson #stage .lesson-foot { margin-left: -12px; margin-right: -12px; }
+  #lesson #stage .lesson-foot { padding-left: 12px; padding-right: 12px; }
+  #lesson #stage .neck .sn, #lesson #stage .neck .fn { font-size: var(--t-title); }
+}
+
+/* ---- iPad (and any wide screen): a two-column stage; left the note and the line, right the neck at about 520 px ---- */
+@media (min-width: 768px) {
+  #lesson #stage { max-width: 1100px; padding: 16px 32px 0; }
+  #lesson #stage .big { display: grid; column-gap: 32px; row-gap: 8px; align-content: center;
+    grid-template-areas: "note neck" "msg neck" "where neck" "strip strip" "mem mem" "next next"; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); }
+  #lesson #stage .big > * { grid-column: auto; }
+  #lesson #stage .mic { left: 32px; right: 32px; }
+  #lesson #stage .note-box { grid-area: note; font-size: var(--t-d4); }
+  #lesson #stage .big-note { font-size: 1.667em; }
+  #lesson #stage .mark { width: 72px; height: 72px; font-size: var(--t-d1); }
+  #lesson #stage .msg { grid-area: msg; font-size: var(--t-title-l); }
+  #lesson #stage .big-where { grid-area: where; font-size: var(--t-large); }
+  #lesson #stage #strip { grid-area: strip; margin-top: 72px; gap: 10px; }
+  #lesson #stage #strip .chip .ar { font-size: var(--t-large); }
+  #lesson #stage .mem-line { grid-area: mem; }
+  #lesson #stage .neck { grid-area: neck; align-self: center; max-width: 600px; margin: 0; }
+  #lesson #stage .big-next { grid-area: next; margin-top: 40px; font-size: var(--t-title); }
+  #lesson #stage .lesson-foot { margin-left: -32px; margin-right: -32px; padding-left: 32px; padding-right: 32px; }
+  #lesson #stage .lesson-foot .actions { max-width: 640px; margin: 0 auto; }
+  #lesson #stage .lane { height: 420px; margin: 8px -32px 0; }
+  #lesson[data-step=time] #stage .big { display: flex; }
+  #lesson[data-step=time] #stage .neck { max-width: 600px; margin-top: 16px; }
+  #lesson #stage .result { width: min(640px, calc(100% - 64px)); border-radius: var(--r-card); bottom: calc(var(--foot-h, 84px) + 12px); }
+}
+@media (min-width: 768px) and (max-height: 700px) {   /* a phone on its side: one column, the stage as on a phone */
+  #lesson #stage .big { display: flex; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #lesson #stage .lane .hit { transform: none; }
+  #lesson #stage .result { animation: none; }
+  #lesson #stage .lchip .lc { transition: none; }
 }
 
 /* TUNE_FIRST: the guided tuning step bar, above the tab bar on the tuner screen */
@@ -58,42 +319,8 @@
 .takes-team { margin: 14px 0 6px; border-top: 1px solid var(--line); padding-top: 6px; }
 .takes-team summary { min-height: 44px; display: flex; align-items: center; color: var(--muted); font-weight: 600; font-size: var(--t-sub); cursor: pointer; list-style: none; }
 .takes-team summary::-webkit-details-marker { display: none; }
-.takes-team summary::after { content: "›"; margin-left: 8px; transition: transform .2s; }
+.takes-team summary::after { content: "›"; margin-left: 8px; transition: transform var(--m-base); }
 .takes-team[open] summary::after { transform: rotate(90deg); }
 .takes-team .btn { margin-top: 6px; }
 .takes-clear { color: var(--bad); }
 
-/* SHORT_PHONE_PLAY (2026-12-11, ui F4: at 375 x 667 the neck and "Next" were under the Stop bar): while practising on a
-   short screen the note card starts at the top, the note is smaller, the line sheet is one scrolling row (the current
-   chip is scrolled into view) and the neck is shorter, so note, string, neck and Next stay above the bar. */
-@media (max-height: 740px) {
-  #lesson.practising .big { justify-content: flex-start; padding-top: 2px; }
-  #lesson.practising .msg { font-size: var(--t-row); min-height: 2.4em; }
-  #lesson.practising .big-note { font-size: 3.75em; line-height: 1.05; }
-  #lesson.practising .big-where { font-size: var(--t-row); }
-  #lesson.practising #strip { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; max-height: none; padding: 12px 6px 6px; }
-  #lesson.practising #strip .br { display: none; }
-  #lesson.practising #strip .grp { flex-wrap: nowrap; flex: 0 0 auto; }
-  #lesson.practising #strip .chip { flex: 0 0 auto; min-width: 48px; padding: 3px 6px 2px; }
-  #lesson.practising #strip .chip .ar { font-size: var(--t-card); line-height: 1.15; }
-  #lesson.practising #strip .chip .sf { font-size: var(--t-cap); margin-top: 0; line-height: 1.15; }
-  #lesson.practising #strip .chip .rs { font-size: var(--t-cap); margin-top: 0; line-height: 1; }
-  #lesson.practising .neck svg { max-height: 12vh; }
-}
-@media (max-height: 600px) {
-  #lesson.practising .msg { min-height: 1.3em; }
-  #lesson.practising #strip { padding-top: 10px; }
-  #lesson.practising .neck svg { max-height: 11vh; }
-}
-/* IN_TIME_LANE (ui F14): the lane is the In time screen; at least 22% of a phone screen, up to 240 px */
-#lesson .lane { height: clamp(150px, 24vh, 240px); }
-
-/* IPAD_FOOT (2026-12-11, ui F6: on iPad the lesson button bar floated mid-screen with 500-600 px empty below): on tablets
-   (not a phone on its side) the lesson stays one centred column that fills the screen, so the bar sits at the bottom like
-   on the phone; the note, lane and chips grow with the height. */
-@media (min-width: 760px) and (min-height: 700px) {
-  #lesson .lesson-wrap { display: flex; flex-direction: column; min-height: calc(100dvh - 61px - env(safe-area-inset-top)); }
-  #lesson .lesson-foot { margin-top: auto; }
-  #lesson .lane { height: clamp(200px, 24vh, 300px); }
-  #lesson.practising .big-note { font-size: 6em; }
-}
