@@ -145,7 +145,7 @@ async function playPart() {
       if (seen != null) {
         const c = box.querySelector('.rg-f'), ag = document.querySelector('#againIn');
         const af = ag ? getComputedStyle(ag, '::after') : null;
-        rows.push({ t: Math.round(now - seen), dash: c ? getComputedStyle(c).strokeDasharray : '', stroke: c ? getComputedStyle(c).stroke : '', ag: !!ag, bar: af && af.content !== 'none' ? af.transform : '', anims: document.getAnimations().map((a) => window.__desc(a)).filter((d) => /ring|bloom|drain|r-in|rg/.test(d.name)).map((d) => `${d.name} ${d.dur} ${d.ease}`).join('|'), active: !!(window.__coach && window.__coach.practice.active) });
+        rows.push({ t: Math.round(now - seen), dash: c ? getComputedStyle(c).strokeDasharray : '', stroke: c ? getComputedStyle(c).stroke : '', ag: !!ag, bar: af && af.content !== 'none' ? af.transform : '', fill: ag && ag.classList.contains('cd-fill') ? +(ag.getBoundingClientRect().width / ag.parentElement.getBoundingClientRect().width).toFixed(3) : null, anims: document.getAnimations().map((a) => window.__desc(a)).filter((d) => /ring|bloom|drain|r-in|rg/.test(d.name)).map((d) => `${d.name} ${d.dur} ${d.ease}`).join('|'), active: !!(window.__coach && window.__coach.practice.active) });
       }
       if (now - t0 > 45000 || (seen != null && now - seen > 3200)) return done({ rows, seen: seen != null });
       requestAnimationFrame(f);
@@ -160,6 +160,10 @@ async function playPart() {
     R.ring = { firstDash: rows[0].dash, final, fullAtMs: firstFull && firstFull.t, at: rows.filter((_, k) => k % 6 === 0).slice(0, 8).map((r) => `${r.t}:${dashLen(r.dash).toFixed(0)}`).join(' '), stroke0: rows[0].stroke, stroke300: at(300).stroke, stroke700: at(700).stroke };
     R.anims = [...new Set(rows.map((r) => r.anims).join('|').split('|').filter(Boolean))];
     const ag = rows.filter((r) => r.ag), sx = (tf) => { const m = /matrix\(([\d.e-]+)/.exec(tf || ''); return m ? +(+m[1]).toFixed(3) : tf === 'none' || !tf ? null : tf; };
+    // COUNT_IN_BUTTON (lessonui, 2026-12-12): the countdown is now the main button's .cd-fill (#againIn), filling 0 -> 100% linearly,
+    // not the old ::after bar draining; read its width share
+    const fillAt = (ms) => { const r = ag.find((x) => x.t - ag[0].t >= ms); return r ? r.fill : null; };
+    R.countFill = ag.length && ag[0].fill != null ? { at: ag.filter((_, k) => k % 15 === 0).map((r) => `${r.t - ag[0].t}:${r.fill}`).join(' '), mid: fillAt(1000), last: ag[ag.length - 1].fill, rising: ag.every((r, k) => !k || r.fill >= ag[k - 1].fill - 0.002), lastMs: ag[ag.length - 1].t - ag[0].t } : null;
     R.countdown = { shownMs: ag.length ? ag[0].t : null, endMs: ag.length ? ag[ag.length - 1].t : null, bar: ag.filter((_, k) => k % 15 === 0).map((r) => `${r.t - ag[0].t}:${sx(r.bar)}`).join(' '), timeStartedMs: (rows.find((r) => r.active && r.t > (ag.length ? ag[0].t : 0)) || {}).t, barLeftAtLast: ag.length ? sx(ag[ag.length - 1].bar) : null };
   }
   // Back during a take (the In time take that followed): no View Transition, the take stops
@@ -210,7 +214,8 @@ async function playPart() {
     check(/x1|x2/.test(P.neckPulse), `play: the neck target pulses a set number of times (${P.neckPulse})`);
     if (P.ring) check(P.ring.fullAtMs >= 500 && P.ring.fullAtMs <= 700, `play: the result ring fills in 500-700 ms (full at ${P.ring.fullAtMs} ms; ${P.ring.at})`);
     if (P.ring) check(P.ring.stroke300 !== P.ring.stroke700, `play: a full ring turns green as it closes (300 ms ${P.ring.stroke300}, 700 ms ${P.ring.stroke700})`);
-    if (P.countdown) check(P.countdown.bar && /:0\.[0-9]/.test(P.countdown.bar) && P.countdown.barLeftAtLast < 0.06, `play: the countdown bar drains linearly to empty as In time starts (${P.countdown.bar}; left at the last frame ${P.countdown.barLeftAtLast}; In time at ${P.countdown.timeStartedMs} ms)`);
+    if (P.countFill) check(P.countFill.rising && P.countFill.mid > 0.35 && P.countFill.mid < 0.65 && P.countFill.last > 0.9, `play: the countdown fill on the button grows linearly to full as In time starts (${P.countFill.at}; at 1 s ${P.countFill.mid}, last ${P.countFill.last} at ${P.countFill.lastMs} ms)`);
+    else if (P.countdown) check(P.countdown.bar && /:0\.[0-9]/.test(P.countdown.bar) && P.countdown.barLeftAtLast < 0.06, `play: the countdown bar drains linearly to empty as In time starts (${P.countdown.bar}; left at the last frame ${P.countdown.barLeftAtLast}; In time at ${P.countdown.timeStartedMs} ms)`);
     check(P.backDuringTake.activeBefore && P.backDuringTake.vt === 0, `play: Back during a take has no View Transition (active ${P.backDuringTake.activeBefore}, vt ${P.backDuringTake.vt})`);
   }
   if (OUT) fs.writeFileSync(OUT, JSON.stringify(res, null, 1));

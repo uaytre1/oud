@@ -4,10 +4,12 @@
 //  B  version.json fixed: it installs; only the changed media file is downloaded (the rest moved over, no download);
 //     while it waits, the open page still gets plucks.json "A"; after Update it gets "B"; old media entries are gone.
 //  C  a build whose js/app.js the "CDN" still serves as B: its install must fail, B stays in charge.
-// usage: PWMOD=<playwright> node tools/lab/ui-tests/code-sw-safe.cjs [base commit, default 1e47512]
+// usage: PWMOD=<playwright> node tools/lab/ui-tests/code-sw-safe.cjs [base commit, default HEAD]
+// (2026-12-12, test-debt builder: the default was 1e47512, the build before MEDIA_BY_REV; its sw.js precaches tuner.css,
+// which is gone, so its install fails on today's tree and A never takes over. HEAD = release to release with today's sw.js.)
 const http = require('node:http'), fs = require('node:fs'), path = require('node:path'), { execFileSync } = require('node:child_process');
 const pw = require(process.env.PWMOD || 'playwright');
-const ROOT = path.resolve(__dirname, '../../..'), base = process.argv[2] || '1e47512';
+const ROOT = path.resolve(__dirname, '../../..'), base = process.argv[2] || 'HEAD';
 const current = JSON.parse(fs.readFileSync(path.join(ROOT, 'version.json'), 'utf8')).build;
 const oldSw = execFileSync('git', ['show', `${base}:sw.js`], { cwd: ROOT, encoding: 'utf8' }), newSw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.m4a': 'audio/mp4', '.mp4': 'video/mp4',

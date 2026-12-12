@@ -27,7 +27,7 @@ const check = (ok, what) => { if (!ok) fails++; console.log(`${ok ? 'PASS' : 'FA
     await b.close();
   }
   // B10: getUserMedia made to fail in three ways
-  for (const [name, want] of [['NotAllowedError', /blocked/], ['NotReadableError', /busy/], ['NotFoundError', /No microphone/]]) {
+  for (const [name, want] of [['NotAllowedError', /blocked|mic is off/], ['NotReadableError', /busy/], ['NotFoundError', /No microphone/]]) {
     const { b, p } = await launch({ vp: false, seed: { song: 'hob-eih', 'ver.hob-eih': 'main', 'mig.main': 1 } });
     await p.addInitScript((n) => { navigator.mediaDevices.getUserMedia = async () => { throw new DOMException('test', n); }; }, name);
     await p.goto(BASE + '#/lesson/1/slow'); await p.waitForTimeout(1200);

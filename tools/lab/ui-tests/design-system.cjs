@@ -82,7 +82,7 @@ const ratio = (a, b) => { const x = lum(a), y = lum(b); if (x == null || y == nu
           const house = [...bar.querySelectorAll('path')].some((pth) => /M4 11l8-6 8 6/.test(pth.getAttribute('d') || ''));
           const capsules = [...bar.querySelectorAll('button')].map((x) => x.getBoundingClientRect()).map((q) => [Math.round(q.left), Math.round(q.top), Math.round(q.width), Math.round(q.height)]);
           return { left: Math.round(r.left), rightGap: Math.round(innerWidth - r.right), bottomGap: Math.round(innerHeight - r.bottom), height: Math.round(r.height),
-            onBg: cs(on) && cs(on).backgroundColor, onColor: cs(on) && cs(on).color, offColor: cs(off) && cs(off).color, barBg: getComputedStyle(bar.querySelector('.tab-places') || bar).backgroundColor,
+            onBg: cs(on) && (/rgba\(0, 0, 0, 0\)|transparent/.test(cs(on).backgroundColor) && on.parentElement.classList.contains('tab-places') && getComputedStyle(on.parentElement, '::before').opacity === '1' ? getComputedStyle(on.parentElement, '::before').backgroundColor : cs(on).backgroundColor),   // motion builder 2026-12-12: the filled pill is .tab-places::before, sliding to the chosen tab onColor: cs(on) && cs(on).color, offColor: cs(off) && cs(off).color, barBg: getComputedStyle(bar.querySelector('.tab-places') || bar).backgroundColor,
             strokes: [...strokes], tune: tr && { w: Math.round(tr.width), h: Math.round(tr.height), right: Math.round(innerWidth - tr.right) }, house, buttons: capsules,
             labelSize: cs(off) && cs(off).fontSize };
         });
@@ -92,7 +92,7 @@ const ratio = (a, b) => { const x = lum(a), y = lum(b); if (x == null || y == nu
     // the press state: hold a pointer on a control and read its transform (motion.md F6: one press for everything)
     if (w === 390) {
       all.press = {};
-      for (const [r, sel] of [['#/songs', '#songsView .song-card'], ['#/songs', '#tabbar [data-tab=practice]'], ['#/', '#home .btn.primary'], ['#/tuner', '#tabbar [data-tab=tuner]']]) {
+      for (const [r, sel] of [['#/songs', '#songsView .song-card'], ['#/songs', '#tabbar [data-tab=practice]'], ['#/', '#home .btn.primary'], ['#/songs', '#tabbar [data-tab=tuner]']]   /* menus builder 2026-12-12: #/tuner is a tool with no tab bar; press its tab from Songs (on Today the Start press just before leaves the hold guide sheet over the bar) */) {
         await p.evaluate((x) => { location.hash = x; }, r); await p.waitForTimeout(500);
         const el = p.locator(sel).first(); const bx = await el.boundingBox().catch(() => null); if (!bx) { all.press[sel] = 'missing'; continue; }
         await p.mouse.move(bx.x + bx.width / 2, bx.y + bx.height / 2); await p.mouse.down(); await p.waitForTimeout(160);

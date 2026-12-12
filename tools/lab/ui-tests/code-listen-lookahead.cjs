@@ -4,6 +4,8 @@
 // node made) relative to the start time. The two logs must be identical; each event must be made at least 1 s before it
 // sounds; and the time the call blocks the page is measured (at 1x and 4x CPU slowdown).
 // usage: PWMOD=<playwright> node tools/lab/ui-tests/code-listen-lookahead.cjs [base commit, default 1e47512]
+// One-off (test-debt builder, 2026-12-12): the pluck bank was re-voiced after this (05a0ad6), so against 1e47512 the 'same
+// events' and 'offline render' checks now fail by design (different sound, not a LOOKAHEAD fault); the speed checks still pass.
 const http = require('node:http'), fs = require('node:fs'), path = require('node:path'), { execFileSync } = require('node:child_process');
 const pw = require(process.env.PWMOD || 'playwright');
 const ROOT = path.resolve(__dirname, '../../..'), base = process.argv[2] || '1e47512';

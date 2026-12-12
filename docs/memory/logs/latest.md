@@ -7,6 +7,20 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-12 [claude] Test debt on .102: the UI tests follow today's app (branch work6/tests, builder)
+- Stale tests fixed (no app change): menus-nav (song ⋯ sheet #svMoreBtn, hold guide before the tuner, #tuSkip), home-flows
+  (#tuSkip), arabic-bidi (sign beside the 120 px note), lesson-bugs (mic-off wording), lesson-takes ("Practice"),
+  design-system (sliding tab pill, Tune tab pressed from Songs), motion-system (countdown = the button's fill),
+  design-measure (Songs list selectors), code-sw-safe (base HEAD). code-listen-lookahead marked one-off.
+- One app fix (style-tuner.css, PEGS_HELD): the empty peg row keeps the pegs' height, so a cold #/tuner no longer jumps
+  67-73 px (layout shift 0.085-0.093 -> 0.003); new test tuner-cold-shift.cjs 5 FAIL before, 6/6 after.
+- Left for the owners of the screens (tests are right): lesson-short at 320x568 (Slowly "Next" 9 px under the Stop bar
+  when "pick it 2 times" wraps; In time's neck 5 px under), Songs "Make a song" row 85 px at 320, d-keep's quarter tones
+  in stage 2 (teaching-quarter). The suite list with results is in testing.md.
+- Found: this file has committed merge markers (`<<<<<<< HEAD` ... `>>>>>>> work5/upload2`) from the .101/.102 merge.
+- Tested: everything listed in testing.md's suite entry; release check OK, unit 76/76, lint_css 0, smoke OK.
+- Next: lessonui builder fixes the 320x568 overflow (run `SIZES=320x568 node tools/lab/ui-tests/lesson-short.cjs`).
+
 <<<<<<< HEAD
 ## 2026-12-12 [claude] Build .102: the wording patch (last) and the Si♭ tonic
 - Applied the arabic builder's words-patch (critique-2/words-patch.py) LAST, after every builder's merge: 86 of 104

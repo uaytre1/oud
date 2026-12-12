@@ -50,6 +50,24 @@ Every change is tested before it is shown to the owner. Say plainly what was and
 - `tools/lab/ui-tests/lessonui-stage.cjs` also checks (2026-12-12 critique L1-L4): no two In time chips overlap, every gap in
   Slowly >= 2 px (72 px note at 568 high), the countdown on Fix it when Fix it is the main button, "⋯ More" whole inside the
   result sheet.
+- **The UI test suite on build .102 (2026-12-12, test-debt builder; serve with a Range server, env PWMOD, BASE for the
+  lesson-lib tests; full notes in the private review folder, build-tests-2026-12-12.md):**
+  PASS: `tools/ci/smoke.cjs`, `menus-nav.cjs <base> <out> after` 13/13, `home-flows.cjs` 25/25, `lesson-loop.cjs` 4/4,
+  `lesson-bugs` 5/5, `lesson-dayone` 9/9, `lesson-result` 23/23, `lesson-takes` 9/9, `lesson-sheets-upload` (part 1) 3/3,
+  `lessonui-stage` 120/120, `motion-system` 45/45, `design-system` 15/15, `design-signs`, `arabic-bidi`,
+  `home-measure --check` 44/44, `songs-page` 55/55, `byear-fixes-probe` 24/24, `code-boot-error` 6/6, `code-keep-data` 6/6,
+  `code-sw-safe` 10/10 (base HEAD), `upload-start` 4/4, `tremolo-ladder shots`, `sound-revoice`, `tuner-engine.mjs .` (synth
+  18/18), `tuner-cold-shift.cjs` 6/6 (new: a cold #/tuner does not jump). Measure-only (no marks): `songs-measure`.
+  FAIL, app findings (tests right): `lesson-short` 7 of 35 (at 320x568 the Slowly "where" line wraps on a repeated note,
+  "pick it 2 times", and pushes "Next" 9 px under the Stop bar; In time's neck 5 px under the bar at 320x568; the Slowly
+  stage 10 px taller than 390x844 on line 2; the page scrolls 1-10 px in each), `design-measure` 106/107 (320x568 "Make
+  a song from a recording" row 85 px, its title wraps), `teaching-quarter.mjs` (the optional stage-2 drill `d-keep` has
+  مي½♭ / سي½♭; the teaching builder asked the home builder to move it after `bay-s`).
+  One-off, not a gate any more: `code-listen-lookahead` (compares with 1e47512; the bank was re-voiced since).
+  Not run (need private audio or files, or longer than 2 minutes): the upload tests with files, `code-ear-same`,
+  `ear-clip-same`, `code-upload-freeze`, `design-song-upload`, `teaching-warm`, `teaching-noise`, `teaching-beat`,
+  `tremolo-chips`, `tuner-calm`, `lesson-replay` and the replay `.mjs` tools, `lesson-drive`, `byear-probe` (3 min),
+  the screenshot tools (`lessonui-shots`, `motion-shots`, `arabic-octave-demo`).
 - `tools/lab/tone_test.cjs <port> <wav> <expected,...> <seconds> <outdir>`: Clean tone check verdicts per note. 8/8
   2026-11-28 on his plucks (clean x4, muted). Buzz not proven (needs a real buzzing take).
 - `tools/lab/say_test.cjs <port> <wav> <seconds> <outdir>`: Say notes says the names in order and the line still

@@ -30,7 +30,7 @@ const sheet = (p) => p.evaluate(() => {
   console.log('ONE', JSON.stringify(s));
   check(s.rows === 1, 'the take is listed');
   check(!/Claude/.test(s.text), 'no "Claude" on the sheet before Share is opened');
-  check(s.gold.length <= 1 && (!s.gold.length || /Practise/.test(s.gold[0])), `the only gold action is Practise (${s.gold})`);
+  check(s.gold.length <= 1 && (!s.gold.length || /Practi[cs]e/.test(s.gold[0]))   /* the wording patch (.102) spells it Practice */, `the only gold action is Practise (${s.gold})`);
   check(s.dels.length === 1 && s.dels[0][0] >= 44 && s.dels[0][1] >= 44, `delete target 44 x 44 (${JSON.stringify(s.dels)})`);
   await p.click('#history .take-del'); await p.waitForTimeout(300);
   const undoVis = await p.evaluate(() => !document.querySelector('#takesUndo').hidden);

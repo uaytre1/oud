@@ -53,11 +53,11 @@ const say = (ok, what, detail = '') => { results.push({ ok, what, detail }); con
   await page.waitForTimeout(150);
   await tap('#tabbar [data-tab="songs"]'); await tap('#tabbar [data-tab="practice"]');
   const backY = await page.evaluate(() => window.scrollY);
-  say(Math.abs(backY - maxY) <= 10, 'F10 Practice scroll kept across tabs', `left at ${maxY}, back at ${backY}`);
+  say(maxY < 20 ? null : Math.abs(backY - maxY) <= 10, 'F10 Practice scroll kept across tabs' + (maxY < 20 ? ' (not measured: Practice does not scroll at this size)' : ''), `left at ${maxY}, back at ${backY}`);
   await page.evaluate((y) => window.scrollTo(0, y), maxY); await page.waitForTimeout(150);
   await tap('#goTone'); await tap('#toneView [data-back]');
   const backY2 = await page.evaluate(() => window.scrollY);
-  say(Math.abs(backY2 - maxY) <= 10 && (await screen()) === 'practiceView', 'F10 Practice scroll kept after Clean tone and Back', `left at ${maxY}, back at ${backY2}`);
+  say(maxY < 20 ? ((await screen()) === 'practiceView' ? null : false) : Math.abs(backY2 - maxY) <= 10 && (await screen()) === 'practiceView', 'F10 Practice scroll kept after Clean tone and Back' + (maxY < 20 ? ' (scroll not measured; back on Practice checked)' : ''), `left at ${maxY}, back at ${backY2}`);
 
   // F12: cold links, Back goes to the parent screen
   for (const [h, sel, want] of [['#/song', '#songView [data-back]', '#/songs'], ['#/echo', '#echoView [data-back]', '#/practice'], ['#/quiz', '#quizView [data-back]', '#/practice'], ['#/settings', '#settingsView [data-back]', 'TAB'], ['#/lesson/2/slow', '#lesson [data-back]', '#/song']]) {
@@ -68,12 +68,18 @@ const say = (ok, what, detail = '') => { results.push({ ok, what, detail }); con
   }
 
   // F2: one Settings. Count the switches that exist twice in the DOM, the "Settings" titles, and what the song sheet holds
-  await fresh('#/song'); await page.locator('#songView [data-gear]').click(); await page.waitForTimeout(400);
-  const sheet = await page.evaluate(() => ({ title: document.querySelector('#settings .sheet-head b').textContent,
-    rows: [...document.querySelectorAll('#settings .label')].map((x) => x.textContent),
-    dupes: ['Main notes only', 'Repeat until right', 'How to read the notes'].filter((t) => [...document.querySelectorAll('#settings b, #settings button')].some((x) => !x.closest('[hidden]') && x.textContent.trim() === t)) }));
+  // (2026-12-12 SONG_R2: the song page's menu is its ⋯ button #svMoreBtn -> the #svMore sheet; the lesson bar's
+  // [data-gear] still opens the #settings sheet. Both must hold only song things.)
+  const songSheet = (id) => page.evaluate((id) => ({ title: document.querySelector(`#${id} .sheet-head b`).textContent,
+    rows: [...document.querySelectorAll(`#${id} .label, #${id} .sg-label, #${id} .sg-row b`)].filter((x) => !x.closest('[hidden]')).map((x) => x.textContent),
+    dupes: ['Main notes only', 'Repeat until right', 'How to read the notes'].filter((t) => [...document.querySelectorAll(`#${id} b, #${id} button`)].some((x) => !x.closest('[hidden]') && x.textContent.trim() === t)) }), id);
+  await fresh('#/song'); await page.locator('#svMoreBtn').click(); await page.waitForTimeout(400);
+  const sheet = await songSheet('svMore');
   await page.screenshot({ path: `${OUT}/${MODE}-song-options-390x844.png` });
-  say(sheet.title !== 'Settings' && sheet.dupes.length === 0, 'F2 the song sheet holds only song things', JSON.stringify(sheet));
+  say(sheet.title !== 'Settings' && sheet.dupes.length === 0, 'F2 the song ⋯ sheet holds only song things', JSON.stringify(sheet));
+  await fresh('#/lesson/1/slow'); await page.locator('#lesson [data-gear]').click(); await page.waitForTimeout(400);
+  const sheet2 = await songSheet('settings');
+  say(sheet2.title !== 'Settings' && sheet2.dupes.length === 0, 'F2 the lesson gear sheet holds only song things', JSON.stringify(sheet2));
 
   // Settings page height (usable screens = page height / window height) at both phones
   for (const vp of [{ width: 390, height: 844 }, { width: 375, height: 667 }]) {
@@ -84,8 +90,12 @@ const say = (ok, what, detail = '') => { results.push({ ok, what, detail }); con
     await ctx.close();
   }
 
-  // F9: Start today's lesson -> step 1 is the tuner: tab bar hidden, ✕ and a step title; ✕ goes back to Today with no extra entry
-  await fresh('#/'); const g0 = await hlen(); await tap('#goPath');
+  // F9: Start today's lesson -> the tune step: tab bar hidden, ✕ and a step title; ✕ goes back to Today with no extra entry.
+  // (2026-12-12 home builder: on day one step 1 is "How to sit and hold", a sheet over Today; the tuner is step 2. The
+  // helper closes that sheet and taps Continue, so the check still lands on the tune step.)
+  const toTune = async () => { await tap('#goPath');
+    if (await page.locator('#howtoSheet').isVisible()) { await page.keyboard.press('Escape'); await page.waitForTimeout(400); await tap('#goPath'); } };
+  await fresh('#/'); const g0 = await hlen(); await toTune();
   const g = await page.evaluate(() => { const b = document.querySelector('#tunerView [data-back]'); return { hash: location.hash, tabbar: document.getElementById('tabbar').hidden, back: b && getComputedStyle(b).visibility, mark: b && b.textContent, title: document.querySelector('#tunerView .bar-title').textContent }; });
   await page.screenshot({ path: `${OUT}/${MODE}-guided-tune-step.png` });
   say(g.tabbar && g.back === 'visible' && g.mark === '✕', 'F9 guided tune step: no tab bar, ✕ to end', JSON.stringify(g));
@@ -97,7 +107,7 @@ const say = (ok, what, detail = '') => { results.push({ ok, what, detail }); con
 
   // F9: step 2 (after "Continue lesson" on the tuner) is a lesson or quiz step with ✕; ✕ goes back to Today in one tap
   if (MODE === 'after') {
-    await fresh('#/'); await tap('#goPath'); await tap('#tuneGuideNext'); await page.waitForTimeout(600);
+    await fresh('#/'); await toTune(); await tap('#tuSkip');   /* TUNER_CALM: Skip tuning (was #tuneGuideNext) */ await page.waitForTimeout(600);
     const s2 = await page.evaluate(() => { const sc = document.querySelector('.screen:not([hidden])'), b = sc.querySelector('[data-back]'); return { screen: sc.id, hash: location.hash, mark: b && b.textContent, tabbar: document.getElementById('tabbar').hidden }; });
     await page.screenshot({ path: `${OUT}/${MODE}-guided-step2.png` });
     await page.locator('.screen:not([hidden]) [data-back]').click(); await page.waitForTimeout(700);
