@@ -1814,11 +1814,39 @@ export function hfRise(y, t, w = 0.015, sr = SR) {
   for (let i = 4; i < n; i++) { const ft = (f0 + i - 2) * H / sr + 64 / sr + 0.005; if (ft >= t - w && ft <= t + w) best = Math.max(best, e[i] - e[i - 4]); }   // the first 0.1 s lets the filter settle (frames there are never read)
   return best === -Infinity ? null : best;
 }
+// The two-pitch reader (the lab's two_note.py salience, validated there on made legato trills of 1 and 2 half steps, notes
+// 40-120 ms: 12 of 12 notes read, the rate within 1%): per frame (Hann 1024 = 46 ms, zero-padded to 4096, every `hop`
+// samples, frame time = its centre) each candidate's harmonics 1-6, the peak within +-0.3 half step, weighted 1/sqrt(h), dB.
+const ORN_HANN = hannS(1024);
+export function salience(y, t0, t1, mids, hop = 32, sr = SR) {
+  const n = 1024, NF = 4096, a = Math.floor(t0 * sr) - n / 2, b = Math.floor(t1 * sr) - n / 2, T = [], S = [];
+  const bands = mids.map((m) => { const f = 440 * 2 ** ((m - 69) / 12); return [1, 2, 3, 4, 5, 6].map((h) => [Math.ceil(h * f * 2 ** (-0.3 / 12) * NF / sr), Math.floor(h * f * 2 ** (0.3 / 12) * NF / sr), 1 / Math.sqrt(h)]); });
+  for (let s = Math.max(0, a); s < b && s + n <= y.length; s += hop) {
+    const p = rfft(y, NF, s, n, ORN_HANN), row = [];
+    for (const B of bands) { let v = 0; for (const [lo, hi, w] of B) { let mx = -1; for (let k = lo; k <= hi && k <= NF / 2; k++) mx = Math.max(mx, Math.hypot(p.re[k], p.im[k])); if (mx >= 0) v += mx * w; } row.push(20 * Math.log10(v + 1e-9)); }
+    T.push((s + n / 2) / sr); S.push(row);
+  }
+  return { T, S };
+}
+// The pitches inside one stroke, in order (the lab's measure.py runs_of): each frame labelled with its top candidate when it
+// leads the second by 1.5 dB or more; a label's frames under 30 ms apart joined; runs under 12 ms dropped; then neighbours
+// with the same label joined. -> [{ l: candidate index, a, b }] (s of the recording).
+export function strokeRuns(y, t0, t1, mids, hop = 32) {
+  const { T, S } = salience(y, t0, t1, mids, hop), R = [];
+  let cur = null;
+  T.forEach((t, k) => {
+    const row = S[k], o = row.map((_, j) => j).sort((u, v) => row[v] - row[u]); if (row[o[0]] - row[o[1]] < 1.5) return;
+    const l = o[0]; if (cur && cur.l === l && t - cur.b < 0.03) cur.b = t; else { cur = { l, a: t, b: t }; R.push(cur); }
+  });
+  const out = []; for (const r of R.filter((q) => q.b - q.a >= 0.012)) { if (out.length && out[out.length - 1].l === r.l) out[out.length - 1].b = r.b; else out.push({ ...r }); }
+  return out;
+}
 export const ORN_TRILL = true, TR_NOTE_LO = 0.03, TR_NOTE_HI = 0.15, TR_CHANGES = 4, TR_RATE_LO = 6, TR_RATE_HI = 16, TR_HELD = 1.5;
 export const ORN_GRACE = true, GR_LO = 0.045, GR_HI = 0.13, GR_HOLD = 2.5, GR_BEFORE = 3.5;
-export function ornPass(r, appKeys, y, { trill = ORN_TRILL, grace = ORN_GRACE } = {}) {
+export const ORN_SOUND = true, SO_START = 0.020, SO_MAX = 0.45, SO_LO = 0.025, SO_HI = 0.13;
+export function ornPass(r, appKeys, y, { trill = ORN_TRILL, grace = ORN_GRACE, sound = ORN_SOUND } = {}) {
   const N = r.notes, st = r.start || 0, out = { ornAt: [] };
-  if (!Array.isArray(N) || N.length < 2 || !(trill || grace)) return out;
+  if (!Array.isArray(N) || N.length < 2 || !(trill || grace || sound)) return out;
   const mid = (k) => (k && appKeys[k] ? appKeys[k].midi : null), T = (i) => N[i][0], M = (i) => mid(N[i][1]);
   const gap = (i) => (i + 1 < N.length ? T(i + 1) - T(i) : Infinity), near = (a, b) => a != null && b != null && Math.abs(a - b) <= 0.3;
   const step = (a, b) => a != null && b != null && Math.abs(a - b) >= ORN_STEP_LO && Math.abs(a - b) <= ORN_STEP_HI;
@@ -1857,6 +1885,37 @@ export function ornPass(r, appKeys, y, { trill = ORN_TRILL, grace = ORN_GRACE } 
     if (picked(i + 1)) { main.set(i + 1, { key: N[i + 1][1], flag: N[i + 1][3], orn: { ...orn, way: 'own' } }); drop.add(i); }
     else { main.set(i, { key: N[i + 1][1], flag: N[i + 1][3], orn: { ...orn, way: 'same' } }); drop.add(i + 1); }
     i++;
+  }
+  // SOUND: what the written notes cannot show, read inside each stroke (strokeRuns) between the note's own pitch and its
+  // nearest written neighbours 0.6-2.6 half steps above and below: a neighbour first, 25-130 ms, then the note held to the
+  // stroke's end = a grace in the same stroke (the note keeps its time and name); the note, a neighbour 25-130 ms, the note
+  // again = a mordent in the same stroke (a same-name note written for the return without a pick of its own goes); a short
+  // first pitch that is the WRITTEN name, then a neighbour held to the end = the note was named after its grace: renamed,
+  // unless that neighbour is the note before's pitch (still ringing: a made sol became fa that way).
+  if (sound && y) {
+    const off = r.offset || 0, used = [...new Set(N.filter((n) => n[3] !== 'g').map((n) => n[1]).filter((k) => mid(k) != null))].map((k) => [k, mid(k)]);
+    for (let i = 0; i < N.length; i++) {
+      if (!free(i) || N[i][3] === 'g' || inTrem(i)) continue;
+      const x = M(i), t0 = st + T(i) + SO_START, t1 = st + T(i) + Math.min(SO_MAX, gap(i) - 0.01); if (t1 - t0 < 0.1) continue;
+      const nb = (sg) => used.filter(([, m]) => sg * (m - x) >= ORN_STEP_LO && sg * (m - x) <= ORN_STEP_HI).sort((u, v) => Math.abs(u[1] - x) - Math.abs(v[1] - x))[0];
+      const C = [[N[i][1], x], nb(1), nb(-1)].filter(Boolean); if (C.length < 2) continue;
+      const R = strokeRuns(y, t0, t1, C.map(([, m]) => m + off)); if (R.length < 2 || R.length > 3) continue;
+      const len = (q) => q.b - q.a, toEnd = R[R.length - 1].b >= t1 - 0.03, sw = (R[0].b + R[1].a) / 2 - (st + T(i));
+      if (R.length === 2 && toEnd && sw >= SO_LO && sw <= SO_HI && len(R[1]) >= 2 * sw) {
+        if (R[0].l !== 0 && R[1].l === 0) main.set(i, { key: N[i][1], flag: N[i][3], orn: { kind: 'grace', midi: C[R[0].l][1], len: r3(sw), way: 'same' } });
+        else if (R[0].l === 0 && R[1].l !== 0 && !(i > 0 && near(M(i - 1), C[R[1].l][1]))) main.set(i, { key: C[R[1].l][0], flag: N[i][3], orn: { kind: 'grace', midi: x, len: r3(sw), way: 'same' } });
+      } else if (R.length === 2 && toEnd && R[0].l === 0 && R[1].l !== 0 && sw >= 0.04 && t1 - (st + T(i)) - sw >= SO_LO && t1 - (st + T(i)) - sw <= SO_HI + 0.01 && free(i + 1) && N[i + 1][1] === N[i][1] && T(i + 1) - T(i) <= 0.3 && !picked(i + 1)) {
+        // the mordent whose return the reader wrote as its own note (same name, no pick): the note, the neighbour to the next
+        // written note, then that note = x once with the mordent
+        main.set(i, { key: N[i][1], flag: N[i][3], orn: { kind: 'mordent', midi: C[R[1].l][1], len: r3(t1 - (st + T(i)) - sw), way: 'same' } }); drop.add(i + 1);
+      } else if (R.length === 3 && R[0].l === 0 && R[2].l === 0 && toEnd) {
+        const a1 = (R[0].b + R[1].a) / 2, b1 = (R[1].b + R[2].a) / 2;
+        if (a1 - (st + T(i)) >= 0.04 && b1 - a1 >= SO_LO && b1 - a1 <= SO_HI) {
+          main.set(i, { key: N[i][1], flag: N[i][3], orn: { kind: 'mordent', midi: C[R[1].l][1], len: r3(b1 - a1), way: 'same' } });
+          for (let k = i + 1; k < N.length && T(k) <= T(i) + 0.3; k++) if (free(k) && N[k][1] === N[i][1] && !picked(k)) drop.add(k);
+        }
+      }
+    }
   }
   if (!main.size) return out;
   const L = r.levels, W = r.witnesses, keep = (_, i) => !drop.has(i), spans = [];
