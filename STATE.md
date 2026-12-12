@@ -4,6 +4,10 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex (the top of this file). The summary comes first; every build's earlier state is kept below it. The full history is in `docs/memory/logs/latest.md`.
 
+## Owner questions parked (overnight 2026-12-12, Claude)
+- SwiftF0 (ONNX, MIT) as a fourth pitch voter, lab only: needs a download from the internet. OK to download it?
+- Speech transcripts of the 7 ornament videos: OK to download mlx-whisper + the 1.6 GB whisper-large-v3-turbo model?
+
 ## Build 2026-12-12.95 (Claude, live)
 Nothing since 2026-11-22 has been tried on the owner's iPhone except his takes. Each build's details: the log.
 
