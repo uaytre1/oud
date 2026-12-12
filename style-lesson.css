@@ -245,6 +245,10 @@
   #lesson #stage .neck { max-width: 280px; margin-top: 8px; }
   #lesson #stage .big-next { margin-top: 4px; }
   #lesson #stage .lane { height: 230px; }
+  /* L1: the rows of close notes, closer to the middle: the top row clear of the count-in disc (10-54 px) on a 230 px lane */
+  #lesson #stage .lchip.tight.row-a { top: calc(50% - 25px - 30px); }
+  #lesson #stage .lchip.tight.row-b { top: calc(50% - 25px + 30px); }
+  #lesson #stage .lchip.tight.row-a .lc, #lesson #stage .lchip.tight.row-b .lc { height: 50px; }
   #lesson[data-step=time] #stage .msg { min-height: 1.25em; }
   #lesson.practising[data-step=time] #stage .msg { height: 1.25em; }
   #lesson[data-step=time] #stage .neck { max-width: 300px; margin-top: 4px; }

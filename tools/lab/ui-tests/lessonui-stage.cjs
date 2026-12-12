@@ -48,6 +48,14 @@ const MEASURE = () => {
 };
 const shift = (a, b, keys) => keys.filter((k) => a[k] && b[k]).map((k) => [k, Math.abs(a[k].y - b[k].y) + Math.abs(a[k].h - b[k].h)]);
 const gaps = (m, keys) => { const v = keys.map((k) => [k, m[k]]).filter(([, x]) => x).sort((a, b) => a[1].y - b[1].y); return v.slice(1).map(([k, x], i) => `${v[i][0]}>${k} ${x.y - v[i][1].b}`); };
+// blocks that share columns (overlap left-right) and stand closer than 2 px top-bottom: the iPad's two columns (the note
+// beside the neck) are not a clash; the mic row sits in the step tabs' place by design
+const clashes = (m, keys) => { const v = keys.map((k) => [k, m[k]]).filter(([, x]) => x), out = [];
+  for (let i = 0; i < v.length; i++) for (let j = i + 1; j < v.length; j++) { const [ka, a] = v[i], [kb, b] = v[j];
+    if ([ka, kb].includes('steps') && [ka, kb].includes('mic')) continue;
+    if (Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) <= 0) continue;
+    const [u, l] = a.y <= b.y ? [[ka, a], [kb, b]] : [[kb, b], [ka, a]], gap = l[1].y - u[1].b; if (gap < 2) out.push(`${u[0]}>${l[0]} ${gap}`); }
+  return out; };
 
 (async () => {
   for (const [W, H] of SIZES) {
@@ -71,8 +79,8 @@ const gaps = (m, keys) => { const v = keys.map((k) => [k, m[k]]).filter(([, x]) 
     r.slowGaps = gaps(r.slowPlay, ['steps', 'mic', 'note', 'msg', 'where', 'strip', 'neck', 'next', 'foot']);
     console.log(`      ${tag} Slowly spacing: ${r.slowGaps.join(' · ')}`);
     // L3: no two blocks touch or overlap while playing (the mic row sits in the tabs' place by design)
-    const tight = r.slowGaps.filter((x) => !/^steps>mic /.test(x) && +x.split(' ').pop() < 2);
-    check(!tight.length, `${tag} Slowly: every gap >= 2 px (${tight.join(', ') || 'ok'})`);
+    const tight = clashes(r.slowPlay, ['steps', 'mic', 'note', 'msg', 'where', 'strip', 'neck', 'next', 'foot']);
+    check(!tight.length, `${tag} Slowly: every gap >= 2 px between blocks in the same column (${tight.join(', ') || 'ok'})`);
     // right: the hand-off, frame by frame
     await p.evaluate(() => { window.__rec = []; const t0 = performance.now(); (function f() { const n = document.querySelector('#bigNote'), m = document.querySelector('#mark'), cs = getComputedStyle(n);
       window.__rec.push({ t: performance.now() - t0, note: n.textContent, mark: m.className, op: +cs.opacity, tr: cs.transform }); if (window.__rec.length < 2400) requestAnimationFrame(f); })(); });
