@@ -253,7 +253,7 @@ export function createPace({ $, el, listener, store, toast, onDone, saveTake, ta
     const gen = ++st.gen, p = P();
     ui.result.hidden = true; ui.msg.textContent = 'Opening the microphone…';
     try { if (!(await listener.start()) || gen !== st.gen) return; }
-    catch (e) { ui.msg.textContent = 'The microphone is blocked. On iPhone: "aA" → Website Settings → Microphone → Allow.'; return; }
+    catch (e) { ui.msg.textContent = 'The mic is off for this site. Tap aA → Website Settings → Microphone → Allow, then Start.'; return; }
     startRec(); const t0 = listener.now ? listener.now() : 0, log = [];
     const seq = [], cycles = p.walk ? walkOrder().length
       : st.scale ? Math.min(SCALE.length, Math.max(4, Math.ceil(16 / p.strokes.length))) : Math.max(4, Math.ceil(8 / p.strokes.length));
@@ -315,7 +315,7 @@ export function createPace({ $, el, listener, store, toast, onDone, saveTake, ta
     ui.result.hidden = true; ui.lane.querySelectorAll('.pdot').forEach((d) => d.remove());
     ui.msg.textContent = 'Opening the microphone…';
     try { if (!(await listener.start()) || gen !== st.gen) return; }
-    catch (e) { ui.msg.textContent = 'The microphone is blocked. On iPhone: "aA" → Website Settings → Microphone → Allow.'; return; }
+    catch (e) { ui.msg.textContent = 'The mic is off for this site. Tap aA → Website Settings → Microphone → Allow, then Start.'; return; }
     const ac = audioCtx(); ac.resume();
     const beat = 60 / st.bpm, step = beat / p.perBeat, cycle = p.slots * step;
     const passBeats = walkOrder().length * p.slots / p.perBeat;               // across the strings: whole passes
@@ -407,7 +407,7 @@ export function createPace({ $, el, listener, store, toast, onDone, saveTake, ta
       meanMs: Math.round(mean * 1000), sdMs: Math.round(sd * 1000), latencyMs: Math.round(lat * 1000) };
     ui.result.hidden = false;
     ui.result.innerHTML = `<div class="r-big">${score}%</div><div class="r-sub">strokes on time · <bdi>${P().name}</bdi> · ${st.bpm} BPM</div>` +
-      `<div class="r-sub">average ${res.meanMs > 0 ? '+' : ''}${res.meanMs} ms · spread ±${res.sdMs} ms · ${missed} missed` +
+      `<div class="r-sub">${missed} missed` +
       `${stringsPct != null ? ` · strings right ${stringsPct}%` : ''}${notesPct != null ? ` · notes right ${notesPct}%` : ''}</div>` +
       `${heldBeats != null ? `<div class="r-sub trem-held">Held without a break: ${heldBeats} beat${heldBeats === 1 ? '' : 's'}${heldBeats >= 4 ? ' ✓' : ' (aim for 4)'}</div>` : ''}<p class="r-tip">${tip}</p><div class="r-links"></div>`;
     const p0 = st.play0;

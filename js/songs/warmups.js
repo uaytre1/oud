@@ -31,7 +31,7 @@ export default {
     },
     {
       id: 'four-fingers', name: 'Four fingers', paced: true,
-      about: 'Left hand: fingers 1-2-3-4 on string 3 (ري مي♮ فا فا# صول) and string 2 (صول لا سي♭ سي♮ دو). Keep each finger down until the next one plays.',
+      about: 'Left hand: fingers 1-2-3-4 on string 3 (ري مي♮ فا فا♯ صول) and string 2 (صول لا سي♭ سي♮ دو). Keep each finger down until the next one plays.',
       lines: [['re', 'miN', 'fa', 'faS', 'solF4'], ['solF4', 'faS', 'fa', 'miN', 're'], ['sol', 'la', 'siB', 'siN', 'doF4'], ['doF4', 'siN', 'siB', 'la', 'sol']],
     },
     {

@@ -166,9 +166,10 @@ export const partAt = (n, i) => { const P = partsOf(n); return P.find(([a, b]) =
 // ---- the echo game's key (critique B2: Nahawand on Sol was played on Do): the song's tonic from "Nahawand on Sol"
 export const LETTERS = ['Do', 'Re', 'Mi', 'Fa', 'Sol', 'La', 'Si'];
 export function tonicOf(maqamText) {
-  const m = /\bon\s+([A-Za-z]+)/.exec(maqamText || ''); if (!m) return null;
+  // TONIC_SIGN (2026-12-12, build-arabic.md: "on Si♭" was read as Si natural): the sign after the letter is kept
+  const m = /\bon\s+([A-Za-z]+)([♭♯#]?)/.exec(maqamText || ''); if (!m) return null;
   const t = m[1][0].toUpperCase() + m[1].slice(1).toLowerCase();
-  return LETTERS.includes(t) ? t : null;
+  return LETTERS.includes(t) ? t + (m[2] === '#' ? '♯' : m[2]) : null;
 }
 export const letterOf = (note) => { const m = /^(Do|Re|Mi|Fa|Sol|La|Si)/.exec((note && note.name) || ''); return m ? m[1] : null; };
 // the scale `keys` (NOTES keys, the home note first) moved so its home note is `tonic` (a letter: 'Sol'), at or above the
@@ -176,9 +177,10 @@ export const letterOf = (note) => { const m = /^(Do|Re|Mi|Fa|Sol|La|Si)/.exec((n
 // the letter it moved to (فا♯ not صول♭). Returns note objects with their key; [] when a step has no key at that pitch.
 export function transposeScale(keys, notes, tonic) {
   const first = notes[keys[0]]; if (!first || !tonic) return keys.map((k) => ({ ...notes[k], key: k }));
-  const from = LETTERS.indexOf(letterOf(first)), to = LETTERS.indexOf(tonic); if (from < 0 || to < 0) return [];
-  if (from === to) return keys.map((k) => ({ ...notes[k], key: k }));
-  const base = { Do: 0, Re: 2, Mi: 4, Fa: 5, Sol: 7, La: 9, Si: 11 }[tonic];
+  const letter = tonic.replace(/[♭♯]$/, ''), acc = tonic.endsWith('♭') ? -1 : tonic.endsWith('♯') ? 1 : 0;
+  const from = LETTERS.indexOf(letterOf(first)), to = LETTERS.indexOf(letter); if (from < 0 || to < 0) return [];
+  if (from === to && !acc && Math.abs(first.midi - Math.round(first.midi)) < 0.01 && ((Math.round(first.midi) % 12) + 12) % 12 === { Do: 0, Re: 2, Mi: 4, Fa: 5, Sol: 7, La: 9, Si: 11 }[letter]) return keys.map((k) => ({ ...notes[k], key: k }));
+  const base = ({ Do: 0, Re: 2, Mi: 4, Fa: 5, Sol: 7, La: 9, Si: 11 }[letter] + acc + 12) % 12;
   let tm = Math.round(first.midi) - (((Math.round(first.midi) % 12) + 12) % 12) + base; if (tm < first.midi - 0.01) tm += 12;
   const shift = tm - first.midi, steps = (to - from + 7) % 7, all = Object.entries(notes);
   const out = [];

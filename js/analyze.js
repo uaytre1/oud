@@ -279,7 +279,7 @@ function makeTips(items, extras, opts) {
       const got = nameOf(it.played.midi);
       const s = it.semis;
       if (isQuarter(r) && Math.abs(s) < 1) {
-        add(3.3, `${r.ar} here is half-flat, between the flat and the natural note. Yours was ${s > 0 ? 'too high (closer to the natural one)' : 'too low (closer to the flat one)'}: move finger ${r.finger} a hair ${s > 0 ? 'toward the pegs' : 'toward the body'}.`, r.i, r.string, 'spacing', `pitch:${r.key}:${s > 0 ? 'high' : 'low'}`);
+        add(3.3, `${r.ar} too ${s > 0 ? 'high' : 'low'} · finger ${r.finger} toward the ${s > 0 ? 'pegs' : 'body'}`, r.i, r.string, 'spacing', `pitch:${r.key}:${s > 0 ? 'high' : 'low'}`);
       } else if (Math.abs(s) < 1.6 && r.finger) {
         add(3.2, `${r.ar} came out as ${got.ar}: ${s < 0 ? 'too low' : 'too high'} by about a half step. ` +
           `Move finger ${r.finger} ${s < 0 ? 'toward the body (away from the pegs)' : 'toward the pegs'}.`, r.i, null, 'spacing', `pitch:${r.key}:${s < 0 ? 'low' : 'high'}`);
@@ -297,13 +297,13 @@ function makeTips(items, extras, opts) {
       else if (it.lengthRatio < 0.55) add(1.4 + Math.min(1, 1 / it.lengthRatio / 4), `${r.ar} was rushed. Let it ring a bit longer.`, r.i, null, 'timing', `short:${r.key}`);
     }
     if (!steady && opts.judgeTiming !== false && opts.mode === 'along' && it.status === 'ok' && Math.abs(it.dt) > 0.15) {
-      add(1.2 + Math.min(1, Math.abs(it.dt)), `${r.ar} came ${Math.round(Math.abs(it.dt) * 1000)} ms ${it.dt > 0 ? 'late' : 'early'}.`, r.i, null, 'timing', `dt:${r.key}:${it.dt > 0 ? 'late' : 'early'}`);
+      add(1.2 + Math.min(1, Math.abs(it.dt)), `${r.ar} came ${it.dt > 0 ? 'late' : 'early'}.`, r.i, null, 'timing', `dt:${r.key}:${it.dt > 0 ? 'late' : 'early'}`);
     }
   }
   const quickMissed = items.filter((it) => it.ref.quick && !it.ref.rep && it.status === 'missed').length;
   if (quickMissed >= 2) add(1.0, `${quickMissed} quick notes were not heard clearly. Pick them a little stronger.`, null, null, 'phrase', 'quick');
   const realExtras = extras.filter((e) => !e.legato);
-  if (realExtras.length >= 3 && realExtras.length >= 0.15 * items.length) add(1.3, `${realExtras.length} extra notes (decorations or other strings ringing). Fine if on purpose; for the clean version, pick only the notes shown.`, null, null, 'phrase', 'extras');
+  if (realExtras.length >= 3 && realExtras.length >= 0.15 * items.length) add(1.3, `${realExtras.length} extra notes. Fine if you meant them.`, null, null, 'phrase', 'extras');
   const slides = extras.filter((e) => e.legato);
   if (slides.length) add(1.1, `Some notes slid into each other. Lift the finger cleanly before the next note.`, null, null, 'phrase', 'slides');
 

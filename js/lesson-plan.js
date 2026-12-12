@@ -26,9 +26,9 @@ export function planLesson({ song, version, pass, lines, get, warmup, hard, hasP
     items.push({ ...source, mode, section, title, reason, minutes });
   const goal = { song, version, pass };
   const shaky = performance && performance.notes < 80;
-  add(warmup, 'slow', 1, hasPractised ? 'Warm up' : 'Play your first four picks',
+  add(warmup, 'slow', 1, hasPractised ? 'Warm up' : 'Your first four strokes',
     warmup.version === 'four-fingers' ? 'Warm up all four fingers on string 3.'
-      : hasPractised ? 'Warm up with fingers 1 and 2.' : 'Follow the highlighted string, one pick at a time.', 1);
+      : hasPractised ? 'Warm up with fingers 1 and 2.' : 'Follow the highlighted string, one stroke at a time.', 1);
   if (hard) add(hard, 'slow', 1, 'Your hard notes', 'A short drill from notes you’ve missed.', 2);
   if (!row.heard) add(goal, 'listen', line, 'Hear the line', 'Hear the rhythm and watch where the notes land.', 1);
   if (!row.slow || shaky) {

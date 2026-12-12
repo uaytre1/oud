@@ -38,11 +38,11 @@ export const HOWTO = {
       'Make a thumbs-up, then rest the thumb against the side of your index finger.',
       'Pinch the risha: the meaty part of the thumb on top, the index fingertip under it.',
       'Let about 1 cm of the tip stick out. Less sticking out gives harder, stronger strokes.',
-      'Curl the other fingers loosely round the tail, across the fingers and top of the palm (our choice).',
+      'Curl the other fingers loosely round the tail, across the fingers and top of the palm.',
       'Keep the thumb straight or slightly curved down. Grip firm but relaxed.',
     ],
     check: [
-      'After a minute of strokes (our choice), the risha has not turned or slid.',
+      'After a minute of strokes, the risha has not turned or slid.',
       'The thumb knuckle does not stick out.',
       'Your hand is not tired or aching.',
     ],
@@ -66,7 +66,7 @@ export const HOWTO = {
       'Down stroke (صد): push the string toward the floor; let the risha rest on the next thinner string.',
       'Move with a small turn of forearm and wrist, like fanning yourself. Elbow and shoulder stay still.',
       'Up stroke (رد): let the صد bounce off, then come back upward, not out away from the oud.',
-      'First sessions: only صد on open strings. Add رد once they are clean and even (our choice).',
+      'First sessions: only صد on open strings. Add رد once they are clean and even.',
       'Let each note ring for its full count. Train رد to sound as strong as صد.',
     ],
     check: [
@@ -119,10 +119,10 @@ export const HOWTO = {
       'Open string: lay one finger, or all three, lightly across it with the left hand.',
       'Drill: rest a finger on the string and pluck. You should hear only a dull, muted sound.',
       'Press and play the note, then relax back to resting. Repeat, faster each time.',
-      'Practice rests: 4 counts of sound, 4 of silence at 60 BPM, silenced as above (our choice).',
+      'Practice rests: 4 counts of sound, 4 of silence at 60 BPM, silenced as above.',
     ],
     check: [
-      'The sound stops right on the beat and nothing rings into the next note (our choice).',
+      'The sound stops right on the beat and nothing rings into the next note.',
     ],
     mistakes: [
       ['The finger leaves the string, so the open string rings on.', 'The finger that presses the string never stops touching it.'],
@@ -140,7 +140,7 @@ export const HOWTO = {
       'Rest the thumb lightly behind the neck as an anchor, near first position. Don’t squeeze.',
       'Don’t hook the thumb over the neck. Keep the wrist straight, in line with the forearm.',
       'Come down on the very tip of the finger (رأس الإصبع), not the pad (مخدة). Keep nails short.',
-      'Press just enough for a clean note (our choice). Keep fingers down for later notes where you can.',
+      'Press just enough for a clean note. Keep fingers down for later notes where you can.',
       'Lift fingers only a little, stay close to the string, and get the next finger ready.',
     ],
     check: [
@@ -168,10 +168,10 @@ export const HOWTO = {
       'Keep the hand steady (thumb behind, straight wrist, gaps) so the finger lands in the same place.',
       'Hum or sing the note, then play it, and match the finger to your voice.',
       'In scale drills keep fingers down; the positions stick faster.',
-      'Keep one finger map (our choice): whole step up = finger 1, 3 half steps = 2, 4 = 3, 5 = 4.',
+      'Keep one finger map: whole step up = finger 1, 3 half steps = 2, 4 = 3, 5 = 4.',
     ],
     check: [
-      'Eyes closed, play مي, فا and صول on string 3 (fingers 1, 2, 4): right on the first try (our choice).',
+      'Eyes closed, play مي, فا and صول on string 3 (fingers 1, 2, 4): right on the first try.',
       'The app’s Tuner reads open strings only; for fretted notes, Slowly in a warm-up marks ✓ or ✗.',
       'Kasis and Mustafa use one finger per half step instead (on ري: مي = finger 2). Pick one map and stay with it.',
     ],
@@ -198,7 +198,7 @@ export const HOWTO = {
     ],
     check: [
       'It sounds like neither مي♭ nor مي. Listen to both as many times as you need to hear the difference.',
-      'On a cents display it sits between مي♭ and مي; a quarter tone is about 50 cents (our note).',
+      'On a cents display it sits between مي♭ and مي; a quarter tone is about 50 cents.',
       'In the بياتي scale, Slowly accepts a range for مي½♭ but marks مي♭ or مي with ✗.',
     ],
     mistakes: [
@@ -221,12 +221,12 @@ export const HOWTO = {
       'Small motion from forearm and wrist; elbow and shoulder stay still at the edge of the face.',
       'Make the wrist motion big at first, then smaller. Watch yourself in a mirror.',
       'Hold whole notes (4 counts) with the metronome, rest a moment, repeat. About 10 minutes a day.',
-      'Start at 4 strokes per beat (our choice); aim for 8 per beat, Kasis’s first stage.',
+      'Start at 4 strokes per beat; aim for 8 per beat, Kasis’s first stage.',
     ],
     check: [
       'The strokes are even in loudness and spacing, with no gaps. In time shows how many land on time.',
       'Your arm does not tire. Fatigue means the wrong muscles.',
-      'Start tremolo once صد رد on one string is even at a slow, steady tempo (our choice).',
+      'Start tremolo once صد رد on one string is even at a slow, steady tempo.',
     ],
     mistakes: [
       ['Moving from the elbow and shoulder: uneven and tiring.', 'Forearm and wrist only.'],
@@ -252,7 +252,7 @@ export const HOWTO = {
     ],
     check: [
       'Notes land on the click, not ahead of it. In time tells you if you rush or drag.',
-      'In time raises the speed by 5 BPM by itself after a run with 85% or more on time (our choice).',
+      'In time raises the speed by 5 BPM by itself after a run with 85% or more on time.',
     ],
     mistakes: [
       ['Rushing: it makes you repeat mistakes.', 'Accuracy before speed.'],
@@ -307,7 +307,7 @@ export const HOWTO = {
     check: [
       'The Tuner shows ✓ In tune (within 10 cents) on every string.',
       'The two strings of a pair give one steady sound, with no slow wobble.',
-      'Once a week tune by ear, fourths down from دو, then check it on the Tuner (our choice).',
+      'Once a week tune by ear, fourths down from دو, then check it on the Tuner.',
     ],
     mistakes: [
       ['Forcing a stuck peg: it can twist and break.', 'Stop and take it to a repairer.'],
@@ -351,7 +351,7 @@ export const HOWTO = {
     t: 'Starting taqsim', ar: 'التقاسيم',
     steps: [
       'Pick one maqam you already play well and stay in it.',
-      'Copy one short phrase from a master, note by note. No free improvising yet (our choice).',
+      'Copy one short phrase from a master, note by note. No free improvising yet.',
       'Listen while you read: written taqsim does not show the exact timing.',
       'Play slowly, don’t rush between notes, and let the phrase settle on its resting note.',
       'Vary it: another stroke pattern, more or fewer notes, or stop on a different note.',
@@ -359,7 +359,7 @@ export const HOWTO = {
     ],
     check: [
       'Each phrase ends on a clear resting note.',
-      'You can play two copied phrases from memory (our choice).',
+      'You can play two copied phrases from memory.',
     ],
     mistakes: [
       ['Playing random notes on the scale.', 'A maqam has its own starting, ending and pausing points: copy real phrases first.'],
@@ -384,8 +384,8 @@ export const HOWTO = {
       'Monthly, look for a lifting bridge, wood cracks, open seams or a new buzz; if found, see a luthier.',
     ],
     check: [
-      'The hygrometer reads in range, and the string height matches last month’s (our choice).',
-      'No new buzz or rattle (our choice), and the Tuner shows the strings are not drifting fast.',
+      'The hygrometer reads in range, and the string height matches last month’s.',
+      'No new buzz or rattle, and the Tuner shows the strings are not drifting fast.',
     ],
     mistakes: [
       ['Leaving it in a parked car.', 'Take it with you: heat that would hurt a dog can hurt the oud.'],

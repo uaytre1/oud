@@ -1,4 +1,4 @@
-import { STRINGS, STRING5_OPTIONS, STRING6_OPTIONS, TUNING_PRESETS_6, validS6Index, nameOf, NOTES, placeLow, isoWord } from './notes.js';
+import { STRINGS, STRING5_OPTIONS, STRING6_OPTIONS, TUNING_PRESETS_6, validS6Index, nameOf, NOTES, placeLow, isoWord, maqamLabel } from './notes.js';
 import { SONGS, WANTED, buildPass, linesOf, groupsOf, xLabel, touchLabel, clearBuilt, useSong, addSong, removeSong, LINE_SPLIT } from './library.js';
 import { mySongs, createUpload, shortNames, exportUploads, renameMine, decideMoment } from './my-songs.js';
 import { loadPlucks, plucksReady, playPlucks, stopPlucks } from './plucks.js';
@@ -121,7 +121,7 @@ if (OLD_UPLOADS_GONE && !store.get('oldUploadsGone')) {
   const recs = await mySongs.all(); let n = 0;
   for (const r of recs) { if (!r || !r.id) continue; await mySongs.remove(r.id); try { await mediaStore.remove(`${r.id}:upload`); } catch (_) {} n++; }
   store.set('oldUploadsGone', { n, at: Date.now() });
-  if (n) setTimeout(() => toast(`Removed ${n} old song${n === 1 ? '' : 's'} made with the old app. Make them again from their recordings for the new notes.`, 6000), 1500);
+  if (n) setTimeout(() => toast(`${n} old song${n === 1 ? ' was' : 's were'} removed. Make ${n === 1 ? 'it' : 'them'} again from the recording.`, 6000), 1500);
 }
 for (const r of await shortNames(await mySongs.all())) { try { addSong(r.song); } catch (_) {} }
 if (store.get('introSeen')) keepData();   // KEEP_DATA: a returning player's songs, takes and progress are kept (no prompt in Safari or Chrome)
@@ -144,7 +144,7 @@ function heardName(m) {
     const n = pass.notes.find((x) => Math.abs((((x.midi - s) % 12) + 12) % 12) < 0.01);
     if (n) return `<bdi class="ar">${n.ar}</bdi>`;
   }
-  return `<bdi class="ar">${nameOf(m).ar.replace(/[+\-]/g, '')}</bdi>`;
+  return `<bdi class="ar">${nameOf(m).ar}</bdi>`;
 }
 
 // ------------------------------------------------------------------ progress (per song / part / line)
@@ -566,7 +566,7 @@ function ringSVG(done, all, size = 56, w = 5) {
 // neck"): one maqam a week in the basic order (week number since the app's day 0), its feel, the app's songs in it (no song
 // is named that the app does not have: song data is measured, never guessed), its notes on the neck; a tap opens its scale
 const MAQAM_FEEL = { ajam: 'Bright and joyful, close to a major scale.', nahawand: 'Tender and longing, close to a minor scale.',
-  rast: 'Proud and balanced: many call it the mother of the maqams.', bayati: 'Warm and earthy: the most loved sound in Arabic songs.',
+  rast: 'Proud and balanced: many call it the mother of the maqamat.', bayati: 'Warm and earthy: the most loved sound in Arabic songs.',
   kurd: 'Soft and sad, with a gentle half step at the start.', hijaz: 'The desert sound: a wide step in the middle that pulls at you.',
   saba: 'Deep sorrow: the most moving of them all.', sikah: 'Floating: it rests on a three-quarter note.' };
 // MAQAM_WEEK's card was removed from Today (2026-12-12, critique-2 menus F4 / design D1: "Maqam of the day: Bayati" and
@@ -713,7 +713,7 @@ function setLearnMode(m) {
   store.set('learnMode', m); store.set('guidedLesson', null);
   // .152 (the lead saw it over the Your practice card): no toast when the choice is made in the welcome (the choice is
   // marked there, and the sheet closes onto Today); Settings still says it
-  if ($('#intro').hidden) toast(m === 'ear' ? 'By ear: hear it, then find it on your oud.' : 'By notes: each note with its string and finger.');
+  if ($('#intro').hidden) toast(m === 'ear' ? 'By ear: hear it, then find it' : 'By notes: each note with its string and finger');
   if (!$('#home').hidden) renderHome();
   if (!$('#settingsView').hidden) renderSettings();
 }
@@ -1145,9 +1145,9 @@ $('#qzNext').addEventListener('click', () => {
 const SOLFA = { do: 0, re: 2, mi: 4, fa: 5, sol: 7, la: 9, si: 11 };
 function renderMaqamCard() {
   const box = $('#maqamCard'), notes = practisePass(song, version.passes[0]).notes;
-  const m = /\bon (Do|Re|Mi|Fa|Sol|La|Si)\b/i.exec(song.exercise ? '' : song.maqam || '');
-  const tonicPc = m ? SOLFA[m[1].toLowerCase()] : notes.length ? Math.round(notes[0].midi) % 12 : null;
-  const name = song.id === 'maqamat' ? version.name : song.maqam;
+  const m = /\bon (Do|Re|Mi|Fa|Sol|La|Si)([♭♯#]?)(?![A-Za-z])/i.exec(song.exercise ? '' : song.maqam || '');
+  const tonicPc = m ? (SOLFA[m[1].toLowerCase()] + (m[2] === '♭' ? 11 : m[2] ? 1 : 0)) % 12 : notes.length ? Math.round(notes[0].midi) % 12 : null;
+  const name = song.id === 'maqamat' ? version.name : maqamLabel(song.maqam);
   if (!notes.length || tonicPc == null || !name || /^\d|,/.test(name)) { box.hidden = true; return; }
   const seen = new Map();
   for (const n of notes) if (n.string && !seen.has(n.string + ':' + n.midi)) seen.set(n.string + ':' + n.midi, n);
@@ -1232,14 +1232,14 @@ function renderSong() {
   const shown = choices.filter((v) => !v.more || v === version).sort((a, b) => rank(a) - rank(b));
   vc.classList.toggle('short-list', !song.exercise && shown.length <= 2);
   const makeRealChip = () => {
-    const rb = el('button', 'vchip real-ver' + (realChipActive ? ' on' : ''), 'Real player');
+    const rb = el('button', 'vchip real-ver' + (realChipActive ? ' on' : ''), 'Recording');
     rb.type = 'button'; rb.setAttribute('aria-pressed', String(realChipActive));
     rb.addEventListener('click', async () => {
       if (!version.media) setVersion(mediaVer);
       realMode = true; useRealInListen = true;
       store.set('realMode', true); store.set('useReal', true);
       real.forget(); renderSong();
-      if (await hasSavedMedia(song, version)) toast('Real player: real oud recording with live notes on top.', 4000);
+      if (await hasSavedMedia(song, version)) toast('Recording, with the notes on top', 4000);
       else { pendingWatch = false; toast(`Pick ${version.media.file} from your files or photos to practice with the real recording.`, 4500); $('#realFile').click(); }
     });
     return rb;
@@ -1309,7 +1309,7 @@ function renderSong() {
       hl.textContent = `Practice ${hard.map((k) => NOTES[k].ar).join(' ')} first ›`; hl.hidden = false;
       hl.onclick = () => { drillReturn = { song, version, pass: pass.id, line: sel }; coach.hard.open(hard); };
     } else hl.hidden = true; }
-  $('#svScale').hidden = $('#maqamCard').hidden; $('#svScaleName').textContent = song.id === 'maqamat' ? version.name : (song.maqam || '');
+  $('#svScale').hidden = $('#maqamCard').hidden; $('#svScaleName').textContent = song.id === 'maqamat' ? version.name : maqamLabel(song.maqam);
   // SONG_R2 ribs: one slim segment per line, like the ribs of the oud's bowl. Pearl = the line shown in the card, green =
   // learned (two tones, as a bowl's ribs alternate), a + between two learned lines = their join (JOIN_CHIPS)
   box.classList.toggle('long', n > 8);
@@ -1337,7 +1337,7 @@ function renderSong() {
     wr.onclick = () => go('#/lesson/all'); }
   const ag = $('#svAgain'); ag.hidden = !(READ_AGAIN && song.mine && song.versions[0].media);
   ag.onclick = async () => {
-    if (!confirm(`Read “${song.title}” again with the newest app? Its notes are replaced; the recording stays.`)) return;
+    if (!confirm(`Update the notes of “${song.title}”? Your recording stays.`)) return;
     if (upload.busy()) { toast('Another recording is being read. Try again when it is ready.', 4000); return; }
     if (await upload.readAgain(song.id)) go('#/upload'); else toast('The recording of this song is not on this phone.');
   };
@@ -1996,7 +1996,7 @@ function renderEar() {
   const earListen = step === 'listen' && currentGuideItem()?.learnMode === 'ear';
   $('#lesson').classList.toggle('earlisten', earListen);
   $('#earListen').hidden = !earListen;
-  if (earListen) { $('#elTitle').textContent = song.title; $('#elMaq').textContent = song.maqam || ''; $('#elMaq').hidden = !song.maqam; }
+  if (earListen) { $('#elTitle').textContent = song.title; $('#elMaq').textContent = maqamLabel(song.maqam); $('#elMaq').hidden = !song.maqam; }
   renderEarHint();
 }
 // EAR_HINT: the maqam's notes to try (tap one to hear it), the line slower, and "Show this note" (the same reveal as after
@@ -2025,7 +2025,7 @@ $('#earShow').addEventListener('click', () => $('#lesson').classList.add('reveal
 $('#earBtn').addEventListener('click', () => {
   store.set('byear', !earOn()); renderEar(); renderSay();
   if (earOn()) stopNoteSpeech();
-  if (earOn()) toast('By ear: the line plays first, then find it on your oud. Names are hidden.', 4000);
+  if (earOn()) toast('By ear: hear it, then find it', 4000);
 });
 // Spoken note names are part of the offline app. Ignore the speaker through the mic.
 const sayOn = () => store.get('sayNotes', false);
@@ -2162,9 +2162,9 @@ async function lessonListen() {
   if (version.media && !song.exercise) {
     rb.hidden = false;
     rb.classList.toggle('on', showReal && !song.mine);
-    rb.textContent = !available ? 'Load real player video' : song.mine
-      ? (showReal ? 'Hear detected notes' : 'Hear original recording')
-      : (showReal ? 'Real player: on' : 'Real player: off');
+    rb.textContent = !available ? 'Load the recording' : song.mine
+      ? (showReal ? 'Hear the notes' : 'Hear the recording')
+      : (showReal ? 'Recording: on' : 'Recording: off');
     rb.onclick = () => {
       if (!available) { pendingWatch = false; toast(`Pick ${version.media.file} from your files or photos.`, 4500); $('#realFile').click(); return; }
       useRealInListen = !showReal; realMode = useRealInListen;
@@ -2714,7 +2714,7 @@ const practice = {
       // MIC_WHY (bugs B10, 2026-12-11: every failure said "blocked"): blocked, busy (a call or another app), no mic, or the
       // page not on https, each in its own words
       const why = !window.isSecureContext ? 'The microphone needs the https:// address of this site.'
-        : e && (e.name === 'NotAllowedError' || e.name === 'SecurityError') ? 'The microphone is blocked. On iPhone: tap "aA" next to the web address → Website Settings → Microphone → Allow. Then tap Start again.'
+        : e && (e.name === 'NotAllowedError' || e.name === 'SecurityError') ? 'The mic is off for this site. Tap aA → Website Settings → Microphone → Allow, then Start.'
           : e && (e.name === 'NotReadableError' || e.name === 'AbortError') ? 'The microphone is busy (a call or another app). Close it, then tap Start.'
             : e && (e.name === 'NotFoundError' || e.name === 'OverconstrainedError') ? 'No microphone found. Connect one, then tap Start.'
               : `The microphone could not start${e && e.message ? ` (${String(e.message).slice(0, 80)})` : ''}. Tap Start to try again.`;
@@ -2848,7 +2848,7 @@ const practice = {
       say('Listen…');
       playPhrase(notes, 0.75, () => {
         if (!this.active || gen !== this.gen) return;
-        this.ignoreUntil = listener.now() + 0.5; this.stepWait(); say('Your turn: find it on your oud');
+        this.ignoreUntil = listener.now() + 0.5; this.stepWait(); say('Your turn: find it');
       });
     } else say('');   // the owner, 2026-12-06: "why does it say play the big note? ... It shouldn't say this"
   },
@@ -3216,7 +3216,7 @@ const practice = {
     const sayBox = $('#resultSay'); if (sayBox) sayBox.textContent = miss ? `I can't hear ${miss} here. Play it alone, or move on.` : 'Move on, or try it slowly.';
     setActions([
       // (2026-12-12: setStep clears focus, so the drill is set after it; before, "Practise X alone" played the whole line)
-      ...(k >= 0 ? [{ label: `Practise ${miss} alone ›`, primary: true, fn: () => drillOn([k]), id: 'mainBtn' }] : []),
+      ...(k >= 0 ? [{ label: `Practice ${miss} alone ›`, primary: true, fn: () => drillOn([k]), id: 'mainBtn' }] : []),
       { label: nl ? 'Move on ›' : 'Done ›', primary: k < 0, fn: () => (nl ? toNext() : go('#/song', true)), id: k < 0 ? 'mainBtn' : 'moveOnBtn' },
     ]);
   },
@@ -3326,7 +3326,7 @@ const practice = {
       this.missRun = (this.missRun || 0) + 1;   // TIME_EXIT: a take with nothing heard counts as missed too
       if (loopOn() && TIME_EXIT && this.missRun >= 3) { this.missRun = 0; repeat.start(() => { setStep('slow'); practice.start('wait'); }, 2, 'Back to Slowly', true); }
       else if (loopOn()) this.start('along', { loopRestart: true });
-      else say('No notes heard. Play a little louder or closer to the phone.', 'warn');
+      else say('Nothing heard · move the phone closer', 'warn');
       return;
     }
     const res = analyzeTake(played, ref, { mode: 'along', start: this.alongStart, speed: this.alongSpeed, judgeTiming: true, scaleNotes: pass.notes });
@@ -3466,8 +3466,8 @@ function rhythmAtOwnSpeed(okTimes) {
     if (!worst || Math.abs(Math.log(r)) > Math.abs(Math.log(worst.r))) worst = { ...p, r };
   }
   const tip = !worst || (worst.r > 0.6 && worst.r < 1.6) ? 'Your rhythm follows the song. Now try it in time.'
-    : worst.r >= 1.6 ? `You took too long from ${worst.a.ar} to ${worst.b.ar}. Practice that change until it flows.`
-      : `${worst.a.ar} was too short: hold it longer before ${worst.b.ar}.`;
+    : worst.r >= 1.6 ? `${worst.a.ar} to ${worst.b.ar} was slow. Practice that change.`
+      : `Hold ${worst.a.ar} longer before ${worst.b.ar}.`;
   return { score: Math.round(100 * ok / pairs.length), speed: Math.max(1, Math.round(100 / tempo)), tip };
 }
 
@@ -3536,7 +3536,7 @@ function threeChecks(review, tune = null) {
   let sp;
   // TUNE_FROM_LESSON + Abu Rami's order (rule out the tuning first): with a string off, spacing is not judged on the fingers
   // SHORT_LOOP (2026-12-11): each check also has a short line (6 words at most) for the hands-free loop
-  if (tune) sp = { ok: false, text: `Tune first: string ${tune.string} is ${Math.abs(tune.cents)}¢ ${tune.cents < 0 ? 'low' : 'high'}, so every note on it reads off`, short: `Tune string ${tune.string}` };
+  if (tune) sp = { ok: false, text: `Tune string ${tune.string} first: it’s ${tune.cents < 0 ? 'low' : 'high'}`, short: `Tune string ${tune.string}` };
   else if (!fing.length && !open.length) sp = { ok: true, text: 'Fingers in the right places' };
   else if (open.length && open.length >= fing.length) sp = { ok: false, text: `Open string ${worst(open).n.string} sounds ${worst(open).cents < 0 ? 'low' : 'high'}: tune it`, short: `Tune string ${worst(open).n.string}` };
   else if (low.length >= high.length) sp = { ok: false, text: `${low.length} low, like <bdi class="ar">${worst(low).n.ar}</bdi>: fingers a little toward the body`, short: `${worst(low).n.ar} low · finger to body` };
@@ -3578,7 +3578,7 @@ function openReplay(review, blob) {
     $$('#rpRow .rp-chip').forEach((c, j) => c.classList.toggle('now', j === k));
     const cur = row.children[k]; if (cur) cur.scrollIntoView({ block: 'nearest', inline: 'center' });
   }
-  function pause() { if (au) au.pause(); $('#rpPlay').textContent = '▶ Play my take'; }
+  function pause() { if (au) au.pause(); $('#rpPlay').textContent = '▶ Hear my take'; }
   $('#rpPlay').onclick = () => {
     if (!blob) return;
     if (au && !au.paused) { pause(); return; }
@@ -3690,8 +3690,8 @@ function takeLinks(take, box) {
   const send = el('button', 'link', '↗ Share this take'); send.type = 'button';   // TAKES_FOR_CUSTOMER: was "Send to Claude"
   send.addEventListener('click', async () => {
     const r = await shareTake(take);
-    if (r === 'shared') toast('Sent. Ask Claude how it went.');
-    else if (r === 'downloaded') toast('Saved the files. Attach them in your Claude chat.');
+    if (r === 'shared') toast('Sent ✓');
+    else if (r === 'downloaded') toast('Saved to your files ✓');
   });
   box.append(send);
 }
@@ -3718,7 +3718,7 @@ function buildTake({ mode, speed, score, res, audio, extra = {} }) {
 // ------------------------------------------------------------------ settings sheet
 function tagOf(v) {
   if (v.id === BEST[song.id]) return '<span class="tag best">best</span>';
-  if (v.id === 'original') return '<span class="tag real">the real song</span>';
+  if (v.id === 'original') return '<span class="tag real">recording</span>';
   return v.paced ? '<span class="tag notes">even pace</span>' : '<span class="tag measured">real timing</span>';
 }
 // ONE_SETTINGS (2026-12-12, menus critique F2; menus builder): this sheet is "Song options": only what belongs to the open
@@ -3748,14 +3748,14 @@ function openSettings() {
   choices.filter((v) => !isMore(v)).forEach((v) => {
     list.append(row(v));
     if (mediaVer && v.id === BEST[song.id]) {
-      const rb = el('button', 'ver-row' + (realRowActive ? ' on' : ''), '<b>Real player</b><span class="tag real">real oud + notes</span><small>Practice to the real player’s recording with live Arabic notes and finger places shown on top.</small>');
+      const rb = el('button', 'ver-row' + (realRowActive ? ' on' : ''), '<b>Recording</b><span class="tag real">recording + notes</span><small>Play along with the recording; the notes and finger places show on top.</small>');
       rb.type = 'button';
       rb.addEventListener('click', async () => {
         if (!version.media) setVersion(mediaVer);
         realMode = true; useRealInListen = true;
         store.set('realMode', true); store.set('useReal', true);
         real.forget(); route();
-        if (await hasSavedMedia(song, version)) toast('Version: Real player');
+        if (await hasSavedMedia(song, version)) toast('Version: Recording');
         else { pendingWatch = false; toast(`Pick ${version.media.file} from your files or photos.`, 4500); $('#realFile').click(); }
       });
       list.append(rb);
@@ -3887,8 +3887,8 @@ async function sendTakes(days) {
   if (!list.length) { toast(days ? 'No takes today yet.' : 'No takes yet.'); return; }
   toast(`Packing ${list.length} take${list.length > 1 ? 's' : ''}…`, 2000);
   const r = await shareAllTakes(list);
-  if (r === 'shared') toast('Sent. Ask Claude how it went.');
-  else if (r === 'downloaded') toast('Saved as one zip file. Attach it in your Claude chat.');
+  if (r === 'shared') toast('Sent ✓');
+  else if (r === 'downloaded') toast('Saved as one file ✓');
 }
 // every upload's log, song and recording in one zip (the owner: "an export all button with everything you need to make
 // this better"); only through the share sheet when he taps it
@@ -3896,8 +3896,8 @@ async function exportAllUploads() {
   toast('Packing your uploads…', 2000);
   const r = await exportUploads((key) => mediaStore.get(key));
   if (r === 'none') toast('No uploads yet. Make a song from a recording first.');
-  else if (r === 'shared') toast('Sent. Ask Claude how it went.');
-  else if (r === 'downloaded') toast('Saved as one zip file. Attach it in your Claude chat.');
+  else if (r === 'shared') toast('Sent ✓');
+  else if (r === 'downloaded') toast('Saved as one file ✓');
 }
 $('#exportUploads').addEventListener('click', exportAllUploads);
 $('#sendAll').addEventListener('click', () => sendTakes(1));
@@ -4048,9 +4048,9 @@ $('#setBeat').addEventListener('change', (e) => store.set('beat', e.target.check
 $('#setMain').addEventListener('change', (e) => { mainOnly = e.target.checked; store.set('mainOnly2', mainOnly); $('#mainOnly').checked = mainOnly; if (song && pass) setPass(pass.id); });
 $('#setClick').addEventListener('change', (e) => pace.preset({ click: e.target.checked }));
 $('#setLines').addEventListener('change', (e) => store.set('neckLines', e.target.checked));   // MARKED_NECK
-[440, 435, 432, 430, 425, 420, 415, 410].forEach((hz) => $('#setRef').append(new Option(`A = ${hz} Hz${hz === 440 ? ' · standard' : hz === 415 ? ' · Abu Rami' : ''}`, hz)));   // REF_PITCH
+[440, 435, 432, 430, 425, 420, 415, 410].forEach((hz) => $('#setRef').append(new Option(`A = ${hz} Hz${hz === 440 ? ' · standard' : ''}`, hz)));   // REF_PITCH
 $('#setRef').value = String(refHz());
-$('#setRef').addEventListener('change', (e) => { setRef(+e.target.value); toast(`Tuning pitch A = ${refHz()} Hz: the tuner, the lessons and Hear it follow it.`, 4000); });
+$('#setRef').addEventListener('change', (e) => { setRef(+e.target.value); toast(`Tuning set to A = ${refHz()} Hz ✓`, 4000); });
 $('#setIntro').addEventListener('click', openIntro);
 $('#setHowto').addEventListener('click', () => openHowtoList());
 // ONE_SETTINGS (menus critique F11): the team's tools in one folded "Advanced" group. "Your learning path" left Help: the
@@ -4103,7 +4103,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-12.101';
+const BUILD = '2026-12-12.102';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

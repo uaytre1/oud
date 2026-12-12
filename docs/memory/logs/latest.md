@@ -8,6 +8,17 @@ Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested,
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
 <<<<<<< HEAD
+## 2026-12-12 [claude] Build .102: the wording patch (last) and the Si♭ tonic
+- Applied the arabic builder's words-patch (critique-2/words-patch.py) LAST, after every builder's merge: 86 of 104
+  changes; the other 18 strings had already been changed by builders (e.g. "gold line", Abu Rami names in the UI) and
+  were left as they are. The patch re-added an import that my-songs.js already had (module did not parse; caught by the
+  release check and unit tests) -> the duplicate removed.
+- TONIC_SIGN: "on Si♭" was read as Si natural (app.js renderMaqamCard, coach.js tonicPc, by-ear-core tonicOf /
+  transposeScale): the sign after the letter now moves the home note. Unit test added (home note pc 10). Limit: the low
+  octave has no key at 59.5, so a low Bayati on Si♭ cannot be spelled exactly in the echo game.
+- Tested (quick): release check, unit 76/76, lint 0, smoke, lessonui-stage ALL PASS (4 sizes), byear-fixes-probe 24/24,
+  songs-page 56 PASS, offline update.
+
 ## 2026-12-12 [claude] Build .101: the owner's review orders 1-6 (second upload builder)
 - Merged work5/upload2 (5c56cac ebbb523 9227e6e 3bcbdfa 5cabb0f cfff2aa f584862 af24c2d e7178fd 5bb3c32;
   review/upload-orders-build-2026-12-12.md): damaged dev copies (echo, Opus 16k, limiter, hiss) in make_exam.py;

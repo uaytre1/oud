@@ -1884,11 +1884,11 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
   // the picks dropped because their name has no app key: [time, the scale midi it was named] (2026-11-30, for the exam)
   const droppedAt = ts.map((t, i) => [Math.round(t * 1000) / 1000, names[i].midi]).filter(([, m]) => !keyOf(m));
   if (!D.length) throw new Error('No notes on the oud found in this recording.');
-  progress(0.45, 'Checking each note (Three Witnesses)');
+  progress(0.45, 'Checking each note');
   const first = D[0].t;
   const wn = D.map((d, i) => ({ t: d.t, g: i + 1 < D.length ? D[i + 1].t - d.t : 0.3, key: d.key, midi: appKeys[d.key].midi }));
   wn.forEach((n, i) => { const c = new Map(); wn.forEach((m, j) => { if (j !== i) c.set(m.key, m.midi); }); n.cand = [...c].map(([key, midi]) => ({ key, midi })).sort((a, b) => a.midi - b.midi || (a.key < b.key ? -1 : 1)); });
-  const W = witnesses(A, wn, (f) => progress(0.45 + 0.07 * f, 'Checking each note (Three Witnesses)'));
+  const W = witnesses(A, wn, (f) => progress(0.45 + 0.07 * f, 'Checking each note'));
   const same = (a, b) => a && b && Math.abs(appKeys[a].midi - appKeys[b].midi) <= 0.3;
   const bass = bassBalance(y);
   const notes = [], at = [], liftedAt = new Set(), rescuedAt = new Set(); let liftKept = 0, line = 1, inline = 0, lastMain = null, confirmed = 0, low = 0, lifted = 0, byNeighbours = 0, octRunLow = 0;

@@ -8,7 +8,7 @@ export function registerOffline(status) {
     registration = navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' })
       .then(async reg => {
         await navigator.serviceWorker.ready;
-        status('Offline practice ready on this device.');
+        status('Offline practice ready on this phone.');
         return reg;
       })
       .catch(() => {

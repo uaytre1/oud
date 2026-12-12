@@ -68,7 +68,7 @@ export const STAGES = [
     why: 'One maqam a week. كرد and حجاز sit on ري like بياتي; راست brings the half-flat سي.',
     steps: [
       { id: 'kurd', t: 'كرد scale, In time', d: 'Like بياتي but مي♭.', kind: 'lesson', song: 'maqamat', ver: 'kurd', need: 'time' },
-      { id: 'hijaz', t: 'حجاز scale, In time', d: 'The wide step from مي♭ to فا#.', kind: 'lesson', song: 'maqamat', ver: 'hijaz', need: 'time' },
+      { id: 'hijaz', t: 'حجاز scale, In time', d: 'The wide step from مي♭ to فا♯.', kind: 'lesson', song: 'maqamat', ver: 'hijaz', need: 'time' },
       { id: 'rast', t: 'راست scale, In time', kind: 'lesson', song: 'maqamat', ver: 'rast', need: 'time' },
       { id: 'd-rast', t: 'Drill: راست on دو', d: 'Obeidat 2015, ex. 2c. Slowly.', kind: 'lesson', song: 'drills', ver: 'rast-do', need: 'slow', optional: true },
       { id: 'd-little', t: 'Drill: little finger', d: 'Obeidat 2015, ex. 7. Slowly.', kind: 'lesson', song: 'drills', ver: 'little-finger', need: 'slow' },
@@ -104,7 +104,7 @@ export const STAGES = [
       { id: 'free', t: 'Play your copied phrases as a warm-up', d: 'In order, slowly. Free improvising comes later.', kind: 'manual' },
     ],
     watch: ['Play what you can sing.'],
-    next: 'This is where a teacher’s ear helps most: send Claude a take.' },
+    next: 'A teacher’s ear helps most here. Share a take.' },
 ];
 
 export function createPath({ $, el, store, prog, pickVersion, openLesson, openPace, go, toast, howto, openHowto }) {

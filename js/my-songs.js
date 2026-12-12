@@ -377,7 +377,7 @@ export function makeSong(r, { id, name, duration }) {
     maqamRead: { family: r.maqamFamily, tonic: r.tonic, or: r.maqamOr || null },   // UP_MOVE: the maqam's parts, so "Move the song" can move its home note
     versions: [{
       id: 'upload', name: 'My oud notes',
-      about: `Made on this phone: ${r.notes.length} picks, ${main} checked by Three Witnesses (asked in Slowly), the rest heard only.`,
+      about: `Made from your recording. ${main} notes are sure.`,
       media: { file: id, duration: +duration.toFixed(3), starts: { p1: r.start } },
       tuning: { offset: r.offset, shift: r.shift ?? 0 },   // UP_PITCH: the tuning the app read (half steps from standard; shift = the whole half steps moved to the usual key)
       source: `js/upload-analyze.js on the phone; maqam ${r.maqam}, tuning ${r.offset >= 0 ? '+' : ''}${r.offset.toFixed(2)}; ${main} of ${r.notes.length} notes confirmed.`,
@@ -418,7 +418,7 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
       // and the last song he made, one tap away
       box.append(el('ol', 'up-steps up-how', '<li><b>A clip of solo oud</b><span>Phone close, no singing, up to 5 min</span></li>'
         + '<li><b>The app listens</b><span>Every note, then checked by ear</span></li>'
-        + '<li><b>Practise it</b><span>Saved in My songs, line by line</span></li>'));
+        + '<li><b>Practice it</b><span>Saved in My songs, line by line</span></li>'));
       const last = el('div', 'up-last'); last.hidden = true; box.append(last);
       mySongs.all().then((recs) => {
         const r = recs.filter((x) => x && x.song && x.song.versions).sort((a, c) => (c.at || 0) - (a.at || 0))[0];
@@ -478,7 +478,7 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
     /* UP_SURE (2026-12-11, a design review: how sure the app is, in one plain line): now the third tile */
     { const all = total + unlabelled, share = all ? main / all : 1, word = share >= 0.85 ? 'Clear' : share >= 0.65 ? 'Mostly clear' : 'Hard to hear';
       const facts = el('div', 'up-facts'), tile = (b, sm, cls = '') => facts.append(el('div', 'up-fact ' + cls, `<b>${b}</b><small>${sm}</small>`));
-      tile(esc(s.maqam), s.maqamSure === false ? 'maqam, not sure which' : 'likely maqam'); tile(main, 'notes to practice');
+      tile(esc(maqamLabel(s.maqam)), s.maqamSure === false ? 'maqam, not sure which' : 'likely maqam'); tile(main, 'notes to practice');
       tile(word, unsure ? `${unsure} unsure left out` : 'every note sure', 'up-sure');
       box.append(facts); }
     // UP_PITCH (2026-12-12, the owner's list item 7): the app writes a recording in the usual key of its maqam; when the
@@ -519,7 +519,7 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
     box.append(el('p', 'muted small', v.media
       ? `Saved in My songs.${unsure ? ` Turn on “All ${total} notes” in the lesson to practice the ${unsure} unsure ones too.` : ''}`
       : 'Notes saved in My songs.'));
-    if (unlabelled) box.append(el('p', 'muted small', `${unlabelled} ${unlabelled === 1 ? 'pick has' : 'picks have'} an unclear pitch.`));
+    if (unlabelled) box.append(el('p', 'muted small', `${unlabelled} ${unlabelled === 1 ? 'note was' : 'notes were'} too unclear to name.`));
     const open = async (mode) => { const sg = job.song; await job.applyName?.(); job = null; onSaved(sg, mode); };
     const o = el('button', 'btn primary wide', 'Open song and practice'); o.type = 'button';
     o.addEventListener('click', () => open('song')); box.append(o);

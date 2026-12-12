@@ -186,7 +186,7 @@
     <div class="bar-title">Tremolo meter</div><span class="icon-btn"></span></header>
   <div class="wrap ec-wrap">
     <p class="ec-help">Pick one string fast, down and up (صد رد), as evenly as you can.</p>
-    <div class="tr-big"><span id="trRate" class="idle">0</span><small>picks a second</small></div>
+    <div class="tr-big"><span id="trRate" class="idle">0</span><small>strokes a second</small></div>
     <div class="tr-pulse" id="trPulse" aria-hidden="true"></div>
     <div class="tr-even" aria-hidden="true"><i id="trEven"></i></div>
     <div class="tr-even-txt" id="trEvenTxt"></div>
@@ -340,8 +340,8 @@
     <div class="card compare-card">
       <h2>Compare the sound</h2>
       <div class="seg compare-sources" role="group" aria-label="Audio source">
-        <button type="button" data-source="original"><span class="cmp-glyph" aria-hidden="true">▶</span> Original recording</button>
-        <button type="button" data-source="oud"><span class="cmp-glyph" aria-hidden="true">▶</span> Generated oud</button>
+        <button type="button" data-source="original"><span class="cmp-glyph" aria-hidden="true">▶</span> Recording</button>
+        <button type="button" data-source="oud"><span class="cmp-glyph" aria-hidden="true">▶</span> App’s oud</button>
       </div>
       <p id="cmpStatus" class="muted small" role="status"></p>
       <label class="compare-seek">
@@ -353,7 +353,7 @@
     </div>
     <details id="cmpReview" class="card compare-review" hidden>
       <summary>Moments to check</summary>
-      <p class="muted small">Tap a time to hear the uncertain pick and compare it with the original. On your own uploads, <b>Keep</b> makes it a real note and <b>Remove</b> takes it out.</p>
+      <p class="muted small">Tap a time to hear a note the app wasn’t sure of. On your own songs, <b>Keep</b> it or <b>Remove</b> it.</p>
       <div id="cmpMoments"></div>
     </details>
 </section>
@@ -380,7 +380,7 @@
       <span class="el-ic" aria-hidden="true"><svg class="dic" viewBox="0 0 32 32"><path class="f" d="M4 8.5A3.5 3.5 0 0 1 7.5 5h11A3.5 3.5 0 0 1 22 8.5v6a3.5 3.5 0 0 1-3.5 3.5H12l-5 4v-4.2A3.5 3.5 0 0 1 4 14.5z"/><path d="M4 8.5A3.5 3.5 0 0 1 7.5 5h11A3.5 3.5 0 0 1 22 8.5v6a3.5 3.5 0 0 1-3.5 3.5H12l-5 4v-4.2A3.5 3.5 0 0 1 4 14.5z"/><path class="c" d="M9 11.5h1M12.5 9.5v4M16 10.5v2"/><path d="M25.5 9.5c1.6 1.8 1.6 4.7 0 6.5M28.3 7c3 3.3 3 8.7 0 12"/></svg></span>
       <b class="el-t" id="elTitle"></b>
       <span class="sv-maq" id="elMaq"></span>
-      <p class="el-p">The notes stay hidden: you find them on your oud in the next step.</p>
+      <p class="el-p">Just listen. You’ll find it next.</p>
     </div>
     <div class="real-stage" id="realStage" hidden>
       <video id="realVideo" playsinline webkit-playsinline preload="auto"></video>
@@ -433,7 +433,7 @@
           <div class="seg speeds" id="speedSeg"></div>
           <div class="toggles">
             <button class="loop-btn" id="myOudBtn" type="button" hidden>My oud</button>
-            <button class="loop-btn" id="realBtn" type="button" hidden>Real player</button>
+            <button class="loop-btn" id="realBtn" type="button" hidden>Recording</button>
             <button class="loop-btn" id="earBtn" type="button" aria-pressed="false" hidden>By ear: off</button>
             <button class="loop-btn" id="sayBtn" type="button" aria-pressed="false" hidden>Say notes: off</button>
             <button class="loop-btn" id="droneBtn" type="button" aria-pressed="false" hidden>Drone: off</button>
@@ -635,7 +635,7 @@
             <span><b>Session</b></span>
           <div class="seg" id="roModeSeg">
             <button data-m="full" type="button">Full oud</button>
-            <button data-m="quick" type="button">Quick test (S3)</button>
+            <button data-m="quick" type="button">Quick: string 3 only</button>
             <button data-m="needed" type="button">Only what we need</button>
           </div>
           </div>
@@ -657,7 +657,7 @@
             <li><b>Each take:</b> pick once, firmly, let it ring and keep your hands off the string until the page says Saved.</li>
             <li><b>Test phrases (the last 5):</b> play exactly what the screen says, at your own normal speed. A mistake is
               fine: tap Redo and play it again.</li>
-            <li><b>At the end:</b> "Export .zip" and send the file to Claude in the chat.</li>
+            <li><b>At the end:</b> tap Share the recordings and send the file.</li>
           </ol>
         </div>
       </details>
@@ -687,10 +687,10 @@
       <div class="ro-tools">
         <button class="btn second" id="roHear" type="button">▶ Hear</button>
         <button class="btn second" id="roRedo" type="button">↺ Redo</button>
-        <button class="btn second" id="roPlayLast" type="button">🔊 Last</button>
+        <button class="btn second" id="roPlayLast" type="button">🔊 Hear the last note</button>
         <button class="btn second" id="roSkip" type="button">Skip ›</button>
       </div>
-      <button class="btn primary wide" id="roExportMid" type="button" hidden style="margin-top:10px">📦 Export .zip</button>
+      <button class="btn primary wide" id="roExportMid" type="button" hidden style="margin-top:10px">📦 Share the recordings</button>
       <button class="link ro-back-tune" id="roBackTune" type="button">‹ Back to tune check</button>
     </div>
 
@@ -700,8 +700,8 @@
         <div class="ro-done" id="roDoneStats"></div>
       </div>
       <div class="ro-actions">
-        <button class="btn primary huge" id="roExportDone" type="button">📦 Export .zip</button>
-        <button class="btn second huge" id="roNextRun" type="button">🔁 Start Run 2</button>
+        <button class="btn primary huge" id="roExportDone" type="button">📦 Share the recordings</button>
+        <button class="btn second huge" id="roNextRun" type="button">🔁 Record it again</button>
         <button class="link ro-back-tune" id="roDoneTune" type="button">‹ Back to tune check</button>
       </div>
     </div>
@@ -717,7 +717,7 @@
       <input type="checkbox" id="mainOnly" hidden aria-hidden="true" tabindex="-1">
       <div class="label">Version</div>
       <div id="versionList"></div>
-      <div class="label">Real recording</div>
+      <div class="label">Recording</div>
       <div id="recBox"></div>
     </div>
   </div>
@@ -742,15 +742,15 @@
 
 <!-- Replay my take (design D step 4): each note of the take on the neck, with the recording -->
 <div id="replaySheet" class="sheet" hidden>
-  <div class="sheet-box replay" role="dialog" aria-label="Replay my take">
-    <div class="sheet-head"><b>Replay my take</b><button class="btn ghost" data-close type="button">Done</button></div>
+  <div class="sheet-box replay" role="dialog" aria-label="Hear my take">
+    <div class="sheet-head"><b>Hear my take</b><button class="btn ghost" data-close type="button">Done</button></div>
     <div class="rp-note ar" id="rpNote"></div>
     <div class="rp-where" id="rpWhere"></div>
     <div class="neck rp-neck" id="rpNeck"></div>
     <div class="rp-tip" id="rpTip"></div>
     <div class="rp-row" id="rpRow"></div>
     <div class="rp-ctl"><button class="btn second" id="rpPrev" type="button" aria-label="Previous note">‹</button>
-      <button class="btn primary" id="rpPlay" type="button">▶ Play my take</button>
+      <button class="btn primary" id="rpPlay" type="button">▶ Hear my take</button>
       <button class="btn second" id="rpNext" type="button" aria-label="Next note">›</button></div>
   </div>
 </div>
@@ -762,7 +762,7 @@
     <div class="sheet-scroll">
       <div class="label">Notes to work on</div>
       <div id="weak" class="weak"></div>
-      <button class="btn primary wide" id="takesPractise" type="button" hidden>Practise these notes ›</button>
+      <button class="btn primary wide" id="takesPractise" type="button" hidden>Practice these notes ›</button>
       <div class="label">Takes on this phone</div>
       <ul id="history" class="history"></ul>
       <div class="takes-undo" id="takesUndo" role="status" hidden><span>Take deleted</span><button class="btn second" id="takesUndoBtn" type="button">Undo</button></div>

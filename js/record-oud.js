@@ -422,7 +422,7 @@ export function createOudRecorder({ $, el, audioCtx, playNote, strings, courses,
       if (pendingMic !== request) return;
       stopMic();
       const message = e.name === 'NotAllowedError'
-        ? 'Allow microphone access in your browser settings, then try again.'
+        ? 'The mic is off for this site. Tap aA → Website Settings → Microphone → Allow, then Start.'
         : 'Could not open the microphone. Check your input, then try again.';
       if (phase === 'tune') $('#roTuneHint').textContent = message;
       else setStatus('warn', message);
@@ -723,7 +723,7 @@ export function createOudRecorder({ $, el, audioCtx, playNote, strings, courses,
     const expBtn = $('#roExportMid');
     if (expBtn) {
       expBtn.hidden = !takes.length;
-      expBtn.textContent = `📦 Export .zip (${takes.length})`;
+      expBtn.textContent = `📦 Share the recordings (${takes.length})`;
     }
     const playBtn = $('#roPlayLast');
     if (playBtn) playBtn.disabled = !takes.length;
@@ -811,7 +811,7 @@ export function createOudRecorder({ $, el, audioCtx, playNote, strings, courses,
       $('#roDoneStats').innerHTML =
         `<b>Run ${runNo} complete — ${takes.filter((t) => t.wav).length} clean recordings saved</b>` +
         `<small>Average tuning accuracy: ±${avgCents}¢ · 32 kHz WAV + manifest.json ready to share.</small>`;
-      $('#roExportDone').textContent = `📦 Export .zip (${takes.length} files)`;
+      $('#roExportDone').textContent = `📦 Share the recordings (${takes.length})`;
       $('#roNextRun').textContent = `🔁 Start Run ${runNo + 1}`;
     }
   }
@@ -839,7 +839,7 @@ export function createOudRecorder({ $, el, audioCtx, playNote, strings, courses,
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       try {
         await navigator.share({ files: [file], title: `Oud samples (${takes.length})` });
-        toast('Shared! Send it to Antigravity / Claude.');
+        toast('Shared ✓');
         return 'shared';
       } catch (e) {
         if (e && e.name === 'AbortError') return 'cancelled';

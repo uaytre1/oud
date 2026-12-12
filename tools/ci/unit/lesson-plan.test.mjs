@@ -22,7 +22,7 @@ const plan = (rows, extra = {}) => planLesson({ song: 's', version: 'v', pass: '
 test('day one: first picks, hear, slowly, then In time at 50% on line 1', () => {
   const items = plan([{}, {}], { hasPractised: false });
   assert.deepEqual(items.map((x) => x.mode), ['slow', 'listen', 'slow', 'time']);
-  assert.equal(items[0].title, 'Play your first four picks');
+  assert.equal(items[0].title, 'Your first four strokes');
   assert.equal(items.at(-1).section, 1);
   assert.equal(items.at(-1).speed, 0.5);
 });

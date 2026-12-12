@@ -18,7 +18,7 @@ export default {
   versionLabel: 'Maqam',
   versions: [
     { id: 'ajam', name: 'Ajam عجم', paced: true,
-      about: 'On دو: the first maqam in most beginner courses (no quarter tones). Jins Ajam (دو ري مي♮ فا) + Ajam on صول: like a major scale.',
+      about: 'On دو. No quarter tones: it sounds like a major scale.',
       lines: [['doL', 're', 'miN', 'fa'], ['sol', 'la', 'siN', 'do'], ['do', 'siN', 'la', 'sol'], ['fa', 'miN', 're', 'doL']] },
     { id: 'nahawand', name: 'Nahawand نهاوند', paced: true,
       about: 'On دو. Jins Nahawand (دو ري مي♭ فا) + Hijaz on صول going up (لا♭ سي♮), Kurd going down (سي♭).',
@@ -35,11 +35,11 @@ export default {
     // BAYATI_SOL (2026-12-11, Abu Rami's lessons L4 / L21: Bayati on صول is the most used maqam in Gulf songs; his notes
     // G A½♭ B♭ C D E♭ F G = jins Bayati on صول + Nahawand on ري, as Maqam World lists Bayati's upper jins). Beyond the first
     // position: the top فا and صول are on string 1 with the little finger and above it. Not in the weekly order (MAQAM_ORDER).
-    { id: 'bayati-sol', name: 'Bayati on صول بياتي صول', paced: true,
+    { id: 'bayati-sol', name: 'Bayati on صول', paced: true,
       about: 'On صول: the Bayati of Gulf songs (Abu Rami). Jins Bayati (صول لا½♭ سي♭ دو) + Nahawand on ري.',
       lines: [['sol', 'laHF', 'siB', 'do'], ['reH', 'miH', 'faH', 'solH'], ['solH', 'faH', 'miH', 'reH'], ['do', 'siB', 'laHF', 'sol']] },
     { id: 'hijaz', name: 'Hijaz حجاز', paced: true,
-      about: 'On ري. Jins Hijaz (ري مي♭ فا# صول: the wide step from مي♭ to فا#) + Nahawand on صول.',
+      about: 'On ري. Jins Hijaz (ري مي♭ فا♯ صول: the wide step from مي♭ to فا♯) + Nahawand on صول.',
       lines: [['re', 'miB', 'faS', 'sol'], ['la', 'siB', 'do', 'reH'], ['reH', 'do', 'siB', 'la'], ['sol', 'faS', 'miB', 're']] },
     { id: 'saba', name: 'Saba صبا', paced: true,
       about: 'On ري. Jins Saba (ري مي½♭ فا صول♭) + Hijaz on فا + Ajam on سي♭. صول♭ is finger 3 on string 3, not the open صول.',

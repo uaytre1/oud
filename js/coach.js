@@ -3,6 +3,7 @@
 // feedback), Drone (a soft home note), Your hard notes (a drill from the notes he misses), Taqsim playground
 // (improvise in a maqam, the neck shows what is inside it), Tremolo meter (picks per second and evenness).
 // The lesson's note judging is not touched: these screens read the same Listener.
+import { maqamLabel } from './notes.js';
 export function createCoach(d) {
   const { $, $$, el, store, listener, audioCtx, playNote, stopAll, nameOf, NOTES, SONGS, buildPass, useSong,
     neckSVG, neckX, neckY, NECK, go, toast, ctx, setSong } = d;
@@ -14,8 +15,8 @@ export function createCoach(d) {
   const arName = (m) => nameOf(m).ar;
   // the home note (tonic) of a song or scale: "… on Sol" in its maqam, or the first note of a scale
   function tonicPc(song, version) {
-    const m = /\bon (Do|Re|Mi|Fa|Sol|La|Si)\b/i.exec(song && !song.exercise ? song.maqam || '' : '');
-    if (m) return SOLFA[m[1].toLowerCase()];
+    const m = /\bon (Do|Re|Mi|Fa|Sol|La|Si)([♭♯#]?)(?![A-Za-z])/i.exec(song && !song.exercise ? song.maqam || '' : '');
+    if (m) return (SOLFA[m[1].toLowerCase()] + (m[2] === '♭' ? 11 : m[2] ? 1 : 0)) % 12;   /* TONIC_SIGN: on Si♭ is Si♭ */
     const ns = version && version.passes ? buildPass(version.passes[0], true).notes : [];
     return ns.length ? pcOf(Math.round(ns[0].midi * 2) / 2) : null;
   }
@@ -124,7 +125,7 @@ export function createCoach(d) {
     },
     open(only = null) {
       const s = this.build(only);
-      if (!s) { toast('No hard notes yet: play a few lines and Check my take will find them.', 4000); return; }
+      if (!s) { toast('No hard notes yet. Play a few lines first.', 4000); return; }
       setSong(s); go('#/lesson/all/slow');
     },
     label() { const l = this.list(); return l.length ? l.map((k) => NOTES[k].ar).join(' · ') : 'None yet'; },   // TILE_LINE: one line on the tile (a tap says to play a few lines first)
@@ -164,7 +165,7 @@ export function createCoach(d) {
       $('#echoView .bar-title').textContent = one ? 'Notes by ear' : 'Call and response';
       $('#echoView .ec-help').hidden = one;   // the line above says it for this practice
       this.sw = droneSwitch($('#ecDrone'), one ? 'drone.earnotes' : 'drone.echo', () => tonicPc(ctx().song, ctx().version), one);
-      this.reset(); this.draw(one ? `From maqam ${song.maqam}. It plays one note over the home note; play it back. Then two, then three.` : 'Tap Start, listen, then play it back by ear.', '');
+      this.reset(); this.draw(one ? `From maqam ${maqamLabel(song.maqam)}. It plays one note over the home note; play it back. Then two, then three.` : 'Tap Start, listen, then play it back by ear.', '');
       this.controls();
     },
     reset() { this.j = 0; this.marks = []; this.played = []; this.lastNear = []; this.tries = 0; this.reveal = false; const h = $('#ecHint'); if (h) { h.hidden = true; h.textContent = ''; } },
@@ -198,7 +199,7 @@ export function createCoach(d) {
       const g = ++this.gen;
       try { await ctx().real.load(); } catch (_) {}   // his own recording of this version, if he loaded one (else the app's oud)
       try { if (!(await listener.start()) || g !== this.gen) return; }
-      catch (_) { toast('Microphone blocked. On iPhone: "aA" → Website Settings → Microphone → Allow.', 4000); return; }
+      catch (_) { toast('The mic is off for this site. Tap aA → Website Settings → Microphone → Allow, then Start.', 4000); return; }
       listener.onFrame = null; listener.onWeak = null;
       listener.onNote = (n) => this.heard(n);
       if (this.sw && this.sw.on()) drone.start(tonicPc(ctx().song, ctx().version));
@@ -400,7 +401,7 @@ export function createCoach(d) {
     async start() {
       const g = ++this.gen;
       try { if (!(await listener.start()) || g !== this.gen) return; }
-      catch (_) { toast('Microphone blocked. On iPhone: "aA" → Website Settings → Microphone → Allow.', 4000); return; }
+      catch (_) { toast('The mic is off for this site. Tap aA → Website Settings → Microphone → Allow, then Start.', 4000); return; }
       listener.onFrame = null; listener.onWeak = null;
       listener.onNote = (n) => this.heard(n);
       this.on = true; this.trail = []; this.rec = []; $('#tqReview').hidden = true; $('#tqGo').classList.replace('second', 'primary'); $('#taqsimView').classList.remove('reviewing');   // TAQSIM_REVIEW
@@ -458,7 +459,7 @@ export function createCoach(d) {
     async start() {
       const g = ++this.gen;
       try { if (!(await listener.start()) || g !== this.gen) return; }
-      catch (_) { toast('Microphone blocked. On iPhone: "aA" → Website Settings → Microphone → Allow.', 4000); return; }
+      catch (_) { toast('The mic is off for this site. Tap aA → Website Settings → Microphone → Allow, then Start.', 4000); return; }
       listener.onNote = null; listener.onFrame = null; listener.onWeak = null;
       listener.onOnset = (m) => { if (m.db > -62) { this.times.push(m.t); this.flash(); } };
       this.on = true; this.times = []; this.best = 0; this.heldFrom = null; this.held = 0;
@@ -547,7 +548,7 @@ export function createCoach(d) {
     async start() {
       const g = ++this.gen;
       try { if (!(await listener.start()) || g !== this.gen) return; }
-      catch (_) { toast('Microphone blocked. On iPhone: "aA" → Website Settings → Microphone → Allow.', 4000); return; }
+      catch (_) { toast('The mic is off for this site. Tap aA → Website Settings → Microphone → Allow, then Start.', 4000); return; }
       listener.onFrame = null; listener.onWeak = null;
       listener.onNote = (n) => this.heard(n);
       this.on = true; this.notes = []; this.render();
@@ -586,7 +587,7 @@ export function createCoach(d) {
       const P = store.get('myPhrases', []), id = 'p' + Date.now().toString(36);
       P.push({ id, title: `Phrase ${P.length + 1}`, at: Date.now(), notes, end: +(notes[notes.length - 1][0] + 1.4).toFixed(3) });
       store.set('myPhrases', P); this.register();
-      toast(`Saved as Phrase ${P.length}. Practice it below, or in Slowly and In time like a song.`, 4000);
+      toast(`Saved as phrase ${P.length} ✓`, 4000);
       this.drawSaved();
     },
     // the saved phrases as one practice "song" with a version per phrase
@@ -628,7 +629,7 @@ export function createCoach(d) {
     async start() {
       const g = ++this.gen;
       try { if (!(await listener.start()) || g !== this.gen) return; }
-      catch (_) { toast('Microphone blocked. On iPhone: "aA" → Website Settings → Microphone → Allow.', 4000); return; }
+      catch (_) { toast('The mic is off for this site. Tap aA → Website Settings → Microphone → Allow, then Start.', 4000); return; }
       listener.onWeak = null;
       listener.onNote = (n) => { if (!n.legato && !drone.fake(n)) this.note(n); };
       listener.onFrame = (f) => this.frame(f);

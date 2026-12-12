@@ -28,9 +28,9 @@ async function page(b, wav, seed) {
   await p.waitForTimeout(600);
   const check = await p.evaluate(() => (document.querySelector('.r-check') || {}).textContent || '');
   ok('result shows the check line', /in tune/.test(check), check);
-  ok('Replay button', await p.isVisible('text=Replay my take'));
+  ok('Replay button', await p.isVisible('text=Hear my take'));
   await p.screenshot({ path: `${out}/f1-result.png` });
-  await p.click('text=Replay my take'); await p.waitForTimeout(500);
+  await p.click('text=Hear my take'); await p.waitForTimeout(500);
   ok('replay sheet opens', await p.isVisible('#replaySheet'));
   const chips = await p.$$eval('#rpRow .rp-chip', (c) => c.length);
   ok('replay has one chip per note heard', chips > 0, `${chips} chips`);

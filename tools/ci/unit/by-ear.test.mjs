@@ -145,3 +145,11 @@ test('critique B4: the hints step sound -> scale -> string -> finger; how far in
   assert.equal(stepWords(-1, 'Bayati'), 'The next note down in Bayati');
   assert.equal(stepWords(0), 'The same note again');
 });
+
+test('TONIC_SIGN: "on Si♭" keeps its flat (build-arabic.md)', () => {
+  assert.equal(tonicOf('Bayati on Si♭'), 'Si♭'); assert.equal(tonicOf('Rast on Do'), 'Do'); assert.equal(tonicOf('Hijaz on Fa#'), 'Fa♯');
+  const bay = transposeScale(['re', 'miQ', 'fa', 'sol', 'la', 'siB', 'do', 'reH'], NOTES, 'Si♭');
+  assert.ok(bay.length === 8, 'every step has a key');
+  assert.equal(((Math.round(bay[0].midi) % 12) + 12) % 12, 10, 'home note is Si♭ (pc 10)');
+  // (no key at 59.5 below the high octave, so the low Bayati on Si♭ cannot be spelled exactly: only the home note is checked)
+});

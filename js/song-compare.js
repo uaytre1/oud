@@ -125,7 +125,7 @@ export function createComparison(view, stopOtherPlayback) {
     audio.addEventListener('pause', () => { if (session?.audio === audio) update(session); });
     audio.addEventListener('ended', () => { if (session?.audio === audio) update(session); });
     audio.addEventListener('error', () => {
-      if (session?.audio === audio && audio.getAttribute('src')) status.textContent = 'This recording could not be played on this device.';
+      if (session?.audio === audio && audio.getAttribute('src')) status.textContent = 'This recording could not be played on this phone.';
     });
   }
   buttons.forEach(b => b.addEventListener('click', () => select(b.dataset.source)));
@@ -135,7 +135,7 @@ export function createComparison(view, stopOtherPlayback) {
     seek.max = seconds;
     const job = session = { src, start, seconds, notes, spans, omitted, originalLabel, audio: original, offset: start, mode: 'original' };
     if (src) original.src = src;
-    status.textContent = src ? originalLabel : 'The original isn’t saved on this device.';
+    status.textContent = src ? originalLabel : 'The recording isn’t saved on this phone.';
     for (const b of buttons) {
       b.disabled = b.dataset.source === 'original' ? !src : !notes.length;
     }

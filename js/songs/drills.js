@@ -40,7 +40,7 @@ export default {
         ['faL:0.5', 'laL:0.5', 'faL:0.5', 'laL:0.5', 're:0.5', 'sol:0.5', 'do'],
       ] },
     { id: 'first-fingers', name: 'First fingers', paced: true,
-      about: 'The first left-hand notes: سي (finger 1) and دو (finger 2) on string 4, then مي (finger 1) on string 3, in eighths. Tunisian method «المنهج الميسّر» (Tunis 2000), ex. 4, PDF p. 20.',
+      about: 'The first left-hand notes: سي♮ (finger 1) and دو (finger 2) on string 4, then مي♮ (finger 1) on string 3, in eighths. Tunisian method «المنهج الميسّر» (Tunis 2000), ex. 4, PDF p. 20.',
       lines: [
         ['laL:0.5', 'siLN:0.5', 'doL:0.5', 'doL:0.5', 'doL:0.5', 'siLN:0.5', 'doL:0.5', 'doL:0.5'],
         ['doL:0.5', 'siLN:0.5', 'laL:0.5', 'laL:0.5', 'laL:0.5', 'siLN:0.5', 'laL:0.5', 'laL:0.5'],
@@ -82,7 +82,7 @@ export default {
         ['do:0.5', 'sol:0.5', 'do:0.5', 'sol:0.5', 'miQ:0.5', 'sol:0.5', 'doL'],
       ] },
     { id: 'half-steps', name: 'Half steps on ري', paced: true, beat: 0.9,
-      about: 'All four fingers on the ري string in sixteenths (ري مي♭ مي فا فا#): the paper asks for every finger on one string, so one finger per half step (مي♭ 1, مي 2, فا 3, فا# 4; fingers not printed); the app shows its usual finger map. Obeidat 2015, ex. 4, p. 135.',
+      about: 'All four fingers on the ري string in sixteenths (ري مي♭ مي♮ فا فا♯): the paper asks for every finger on one string, so one finger per half step (مي♭ 1, مي♮ 2, فا 3, فا♯ 4; fingers not printed); the app shows its usual finger map. Obeidat 2015, ex. 4, p. 135.',
       lines: [
         ['re:0.25', 'miB:0.25', 'miN:0.25', 'miB:0.25', 're:0.25', 'miB:0.25', 'miN:0.25', 'miB:0.25'],
         ['re:0.25', 'miB:0.25', 'miN:0.25', 'miB:0.25', 're:0.25', 'miB:0.25', 'miN:0.25', 'miB:0.25'],
