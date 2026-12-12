@@ -46,9 +46,9 @@ async function ctxFor(b, w, h, mic) {
     // 2. Songs list
     await go('#/songs');
     R.songs = await p.evaluate(() => {
-      const rows = [...document.querySelectorAll('#songsView .song-list > .song-card, #songsView .song-list > .mine-row')].map((e) => e.getBoundingClientRect());
+      const rows = [...document.querySelectorAll('#songsView .sl-list > .song-card')].map((e) => e.getBoundingClientRect());
       let minFont = 99; const small = [];
-      for (const e of document.querySelectorAll('#songsView .song-list *')) {
+      for (const e of document.querySelectorAll('#songsView .sl-list *')) {
         const r = e.getBoundingClientRect(); if (!r.width || e.closest('[hidden]')) continue;
         let fs = parseFloat(getComputedStyle(e).fontSize);
         if (e.tagName.toLowerCase() === 'text') { const svg = e.ownerSVGElement; const vb = svg.viewBox.baseVal; fs = fs * (svg.getBoundingClientRect().width / (vb.width || 1)); }
@@ -56,7 +56,7 @@ async function ctxFor(b, w, h, mic) {
         if (own && fs < minFont) minFont = +fs.toFixed(1);
         if (own && fs < 12) small.push([e.textContent.trim().slice(0, 12), +fs.toFixed(1)]);
       }
-      const chev = [...document.querySelectorAll('#songsView .song-list > .song-card, #songsView .song-list > .mine-row')].filter((c) => c.querySelector('.sc-chev') || /›\s*$/.test(c.textContent)).length;
+      const chev = [...document.querySelectorAll('#songsView .sl-list > .song-card')].filter((c) => c.querySelector('.sc-chev') || /›\s*$/.test(c.textContent)).length;
       const widths = [...new Set(rows.map((r) => Math.round(r.width)))];
       return { n: rows.length, hmin: Math.min(...rows.map((r) => r.height)) | 0, hmax: Math.max(...rows.map((r) => r.height)) | 0,
         firstTop: rows.length ? Math.round(rows[0].top) : null, minFont, small: small.slice(0, 5), chevrons: chev, widths };

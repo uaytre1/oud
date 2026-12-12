@@ -50,9 +50,9 @@ function measure(root) {
     for (const tk of toks) {
       const r = document.createRange(); r.setStart(n, tk.i); r.setEnd(n, tk.i + tk.s.length);
       const rc = [...r.getClientRects()].filter((x) => x.width > 0); if (!rc.length) continue;
-      const box = { l: Math.min(...rc.map((x) => x.left)), r: Math.max(...rc.map((x) => x.right)), y: rc[0].top };
+      const box = { l: Math.min(...rc.map((x) => x.left)), r: Math.max(...rc.map((x) => x.right)), y: rc[0].top, b: rc[0].bottom };
       if (tk.k === 'w') { lastWord = { w: tk.s, ...box, node: n, el: p }; words.push(lastWord); }
-      else if (lastWord && lastWord.r !== undefined) signs.push({ s: tk.s, name: lastWord.w, right: box.l >= lastWord.r - 1.5 && Math.abs(box.y - lastWord.y) < 40 });
+      else if (lastWord && lastWord.r !== undefined) signs.push({ s: tk.s, name: lastWord.w, right: box.l >= lastWord.r - 1.5 && (Math.abs(box.y - lastWord.y) < 40 || (box.y < lastWord.b && box.b > lastWord.y)) });   // same line: tops within 40 px, or the sign inside the name's line box (the 120 px lesson note: a 34 px sign sits 92 px below the name's line-box top, 2026-12-12)
     }
   }
   return { words, signs };
