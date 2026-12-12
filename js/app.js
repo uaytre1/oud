@@ -2228,7 +2228,7 @@ async function lessonListen() {
 function lessonSlow() {
   const list = groupsOf(sectionNotes().filter((n) => !n.grace));
   renderStrip(list, { quiet: true });
-  showBig(list[0], list.slice(1, 4), TREM_RATE && isTremG(list[0]) ? ` · رش: ${tremNeed(list[0])} quick strokes` : needPicks(list[0]) > 1 ? ` · pick it ${needPicks(list[0])} times` : '');   // a tremolo asks for 3 picks, never its strokes (TREM_SHOW); TREM_RATE: its strokes
+  showBig(list[0], list.slice(1, 4), TREM_RATE && isTremG(list[0]) ? ` · رش: ${tremNeed(list[0])} quick strokes` : needPicks(list[0]) > 1 ? ` · ${needPicks(list[0])} picks` : '');   // a tremolo asks for 3 picks, never its strokes (TREM_SHOW); TREM_RATE: its strokes; WHERE_ONE_LINE (2026-12-12, fit builder): "2 picks", not "pick it 2 times", which wrapped at 320 px and pushed Next under the bar
   if (PASS_HOLDS && !focus && !currentGuideItem()) say(PASS_TEXT.slowShort);   // PASS_HOLDS: the rule before he starts
   setActions([{ label: '🎤 Start', primary: true, fn: () => practice.start('wait'), id: 'mainBtn' },
     { label: '▶ Hear it', round: true, fn: () => playPhrase(sectionNotes(), 0.75) }]);
@@ -2884,7 +2884,7 @@ const practice = {
     this.list.forEach((m, k) => markStrip(m.i, k < this.wi ? (this.grades && this.grades.get(k) && this.grades.get(k) !== 'right' ? 'ok close' : 'ok') : k === this.wi ? 'now' : null));
     const c = markStrip(n.i, 'now'); if (c) centerChip(c);
     showBig(n, this.list.slice(this.wi + 1, this.wi + 4),
-      TREM_RATE && isTremG(n) ? ` · رش: ${tremNeed(n)} quick strokes` : needPicks(n) > 1 ? (this.left === needPicks(n) ? ` · pick it ${needPicks(n)} times` : ` · ${this.left} more`) : '');
+      TREM_RATE && isTremG(n) ? ` · رش: ${tremNeed(n)} quick strokes` : needPicks(n) > 1 ? (this.left === needPicks(n) ? ` · ${needPicks(n)} picks` : ` · ${this.left} more`) : '');
     if (this.active && this.saidWi !== this.wi) { this.saidWi = this.wi; sayNote(n); }
   },
   advance() {

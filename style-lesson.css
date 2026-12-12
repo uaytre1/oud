@@ -27,8 +27,10 @@
 #lesson .bar .ls-opts svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
 
 /* ---- the note card (Listen, Slowly) ---- */
+/* STAGE_FITS (2026-12-12, fit builder; lesson-short.cjs): no padding under the note card (the foot's own 12 px is the room
+   above the bar), the neck 8 px under the line and Next 8 px under the neck, so a line with two FAST rows still ends above the bar at 390 x 844 */
 #lesson #stage .big { position: static; flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center;
-  min-height: 0; padding: 2px 0 8px; margin: 0; text-align: center; background: none; border: 0; border-radius: 0; animation: none; }
+  min-height: 0; padding: 0; margin: 0; text-align: center; background: none; border: 0; border-radius: 0; animation: none; }
 /* the mic row sits in the step tabs' place while he plays (the tabs fade out there), so opening the mic moves nothing */
 #lesson #stage .mic { position: absolute; top: 8px; left: 16px; right: 16px; z-index: 2; display: flex; align-items: center; gap: 10px; height: 44px; margin: 0;
   font-size: var(--t-sub); color: var(--muted); transition: opacity var(--m-base) var(--e-out); }
@@ -85,7 +87,7 @@
   font: 650 var(--t-sub)/1.1 var(--ui); letter-spacing: .5px; background: var(--bg); color: var(--warn); pointer-events: none; }
 
 /* the neck, the second hero: numbers drawn at 20 svg units read 15-18 px at the sizes below */
-#lesson #stage .neck { display: block; width: 100%; max-width: 320px; margin: 12px auto 0; }
+#lesson #stage .neck { display: block; width: 100%; max-width: 320px; margin: 8px auto 0; }   /* STAGE_FITS: 8 px (was 12) */
 #lesson #stage .neck svg { display: block; width: 100%; height: auto; max-height: none; overflow: visible; }
 #lesson #stage .neck .sn { font-size: var(--t-card); }
 #lesson #stage .neck .lbl { font-size: var(--t-row); }
@@ -97,7 +99,7 @@
 #lesson #stage .neck .you.close circle { stroke: var(--warn); }
 #lesson #stage .neck .you.bad circle { stroke: var(--bad); }
 #lesson #stage .neck .you path { fill: none; stroke: var(--warn); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
-#lesson #stage .big-next { min-height: 1.5em; margin: 12px 0 0; font: 600 var(--t-card)/1.4 var(--ui); color: var(--muted); }
+#lesson #stage .big-next { min-height: 1.5em; margin: 8px 0 0; font: 600 var(--t-card)/1.4 var(--ui); color: var(--muted); }
 #lesson #stage .big-next .nx1 { display: inline-flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 4px 10px;
   padding: 0; background: none; border: 0; box-shadow: none; }
 #lesson #stage .big-next .ar, #lesson #stage #bigNext .nx1 .ar { font: 650 var(--t-title-l)/1.2 var(--ar); color: var(--text); }
@@ -266,6 +268,10 @@
   #lesson[data-step=time] #stage .msg { min-height: 1.25em; }
   #lesson.practising[data-step=time] #stage .msg { height: 1.25em; }
   #lesson[data-step=time] #stage .neck { max-width: 300px; margin-top: 4px; }
+  /* STAGE_FITS: In time, the lane 4 px under the tabs and no padding over the words: the neck ended 1 px (375 x 667) and
+     5 px (320 x 568) under the bar */
+  #lesson[data-step=time] #stage .lane { margin-top: 4px; }
+  #lesson[data-step=time] #stage .big { padding-top: 0; }
   #lesson[data-step=time] #stage .neck .sn { font-size: var(--t-title); }
   #lesson[data-step=time] #stage .neck .lbl { display: none; }
   #lesson #stage .lesson-foot { padding-top: 8px; padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
