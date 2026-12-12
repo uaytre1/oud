@@ -1303,6 +1303,10 @@ export const FAMILIES = { Bayati: [0, 1.5, 3, 5, 7, 8, 10], Rast: [0, 2, 3.5, 5,
   NahawandNat: [0, 2, 3, 5, 7, 8, 10] };
 export const FAM_LABEL = (f) => (f === 'NahawandNat' ? 'Nahawand' : f);
 export const SOLFA = ['do', 'doS', 're', 'miB', 'mi', 'fa', 'faS', 'sol', 'laB', 'la', 'si', 'siN'];
+// HIGH_F5 (2026-12-12, the owner's upload orders item 6): js/notes.js has a key for every quarter tone up to the high فا
+// (midi 77) and PREF lists them, but the NAMES the reading votes on still stop at HI: with the vote's candidates up to 77
+// (tried: HI_NAME) the template and sieve gave 17 dev recordings octave- and twelfth-up names (Hijaz on do: every doS ->
+// doSH), made 96.7 -> 96.6. A note is named above لا only when its own pitch witnesses say so: not built yet (ledger).
 const LO = 36, HI = 69;
 function scaleKeys(pcs) {
   const k = [];
@@ -1672,9 +1676,10 @@ export function readTuning(ts, track, pm, appKeys = null) {
 // faSH, solH, laQH; the lowest two, doSLL and miQLL, are not named: on the hiss guard noise read as 37 was lifted into two
 // quiet low دو♯) name notes but do not vote on the key: with them a wrong key dropped no picks and the
 // upload chart's key moved (196 -> 0 right).
-const NEW_KEYS = new Set(['doSLL', 'miQLL', 'faSL', 'laQL', 'siLQ', 'faHSH', 'faSH', 'solH', 'laQH']);
+const HIGH_F5_KEYS = ['laHSH', 'siBH', 'siQH', 'siNH', 'siHSH', 'doH', 'doHSH', 'doSH', 'reHFH', 'reHH', 'reHSH', 'miBHH', 'miQHH', 'miNHH', 'faQHH', 'faHH'];   // HIGH_F5: name, never vote on the key
+const NEW_KEYS = new Set(['doSLL', 'miQLL', 'faSL', 'laQL', 'siLQ', 'faHSH', 'faSH', 'solH', 'laQH', ...HIGH_F5_KEYS]);
 export const PREF = ['doLL', 'reLL', 'miBLL', 'miLL', 'faL', 'faHSL', 'faSL', 'solL', 'laBL', 'laQL', 'laL', 'siL', 'siLQ', 'siLN', 'doL', 're', 'miB', 'mi', 'miN',
-  'fa', 'faHS', 'faS', 'sol', 'laB', 'laHF', 'la', 'si', 'siN', 'siQ', 'do', 'reH', 'miH', 'miNH', 'miHQ', 'faH', 'faHSH', 'faSH', 'solH', 'laBH', 'laQH', 'laH', 'doSL', 'doS', 'reHFL', 'reHF', 'reHSL', 'reHS'];
+  'fa', 'faHS', 'faS', 'sol', 'laB', 'laHF', 'la', 'si', 'siN', 'siQ', 'do', 'reH', 'miH', 'miNH', 'miHQ', 'faH', 'faHSH', 'faSH', 'solH', 'laBH', 'laQH', 'laH', 'doSL', 'doS', 'reHFL', 'reHF', 'reHSL', 'reHS', ...HIGH_F5_KEYS];
 const KEY_PREF = PREF.filter((k) => !NEW_KEYS.has(k));
 // TWIN_DROP (2026-12-11, an outside review of a 20 s Bayati upload, fix 2 of 5): LOW_ON writes the tune note over a low
 // reading and keeps the low string as a listen-only twin at the same moment; on a recording with little bass

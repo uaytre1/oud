@@ -35,3 +35,11 @@ test('strings: the four top strings are the same on every oud; low string choice
   }
   assert.equal(typeof placeLow, 'function');
 });
+// HIGH_F5 (2026-12-12): every quarter-tone step from لا½♯ to the high فا has one key, named as nameOf names its pitch
+test('high keys up to F5: one key per quarter tone above high La, named as nameOf', () => {
+  for (let q = 139; q <= 154; q++) {
+    const ks = Object.keys(NOTES).filter((k) => Math.abs(NOTES[k].midi - q / 2) <= 0.21);
+    assert.equal(ks.length, 1, `${q / 2}: ${ks}`);
+    const n = NOTES[ks[0]]; assert.equal(n.ar, nameOf(n.midi).ar, ks[0]); assert.equal(n.string, 1); assert.equal(n.finger, 4); assert.ok(n.high);
+  }
+});

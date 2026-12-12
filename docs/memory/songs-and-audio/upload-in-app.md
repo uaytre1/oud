@@ -9,6 +9,13 @@ computer generated out of the plucks library and it saves it in users songs"; "i
 "doesn't matter if there is a loading screen or takes a couple of mins"; "it needs to be accurate though and consistent".
 
 ## 2026-12-12 second upload builder (the owner's upload orders, items 1-6; per item, kept or not, with numbers: Support/State/review/upload-orders-build-2026-12-12.md)
+- **Keys up to the high فا (HIGH_F5, item 6, PARTLY: `js/notes.js`, PREF)**: one key for every quarter tone from لا½♯ (69.5)
+  to فا (77), string 1 finger 4, named as nameOf names the pitch (unit test). Write what I play and Move the song name them
+  now; The Ear's octave searches stop at 69 as before (EAR_TOP). NOT kept: the reading's vote with candidates up to 77
+  (scaleKeys for the names; the fit stayed at 69): 17 dev recordings got octave- or twelfth-UP names (Hijaz on do: every
+  doS -> doSH), made 96.7 -> 96.6, noisy hiss 163 -> 161, echo 150 -> 149. With the keys only, the dev exam is note for note
+  identical on 67 of 67 recordings and the tremolo exam 21 / 25. So the upload still writes nothing above لا: no dev truth
+  note is up there to tell a better form (ledger: HIGH_F5 form 2, pyin and CREPE both reading the high pitch).
 - **The Ear renders only the part it rates (EAR_CLIP, item 3, `js/ear.js` cutRender, `js/plucks.js` renderPlucks `win`)**:
   measured on Player 1 (40 s): The Ear made 137 renders, 2201 s of sound (16 s each: every note from the song's start, plus
   a 4 s tail) for 2-3 s rated each; renders were 73 of its 113 s. Now the plan still holds every note (each keeps its

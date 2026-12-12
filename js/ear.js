@@ -29,6 +29,9 @@ import { setEarRender } from './plucks.js';   // SOUND_C2: The Ear's renders kee
 // rises under 1 were one wrong rename (34.51 fa -> mi, +0.7; the chart says fa) and one with no chart note (37.14, +0.2);
 // every change the charts call right rose by 1.4 or more. Set on Players 1 and 2 only: the exam's wobble margin replaces it.
 export const EAR_MARGIN = 1.0;
+// HIGH_F5 (2026-12-12, the owner's upload orders item 6: js/notes.js names notes up to the high فا, midi 77): naming only,
+// so The Ear's octave searches still stop at high لا (69), where the keys stopped when they were measured.
+const EAR_TOP = 69.01;
 // the rating (js/ear-rate.js): the recording's chroma rolled by its tuning
 export function rate(o, c, shift = 1.0, offset = 0) { return rateCore(o, c, shift, offset); }
 // EAR_WORKER (2026-12-11, code review F1: The Ear froze the page for up to 4.7 s at a time, 64 s in all, on a 60 s upload):
@@ -635,7 +638,7 @@ function pruneAfterEar(r, y, NOTES, made) {
     const m0 = NOTES[key].midi;
     const cands = [key];
     for (const [k, v] of Object.entries(NOTES)) {
-      if (v.midi >= 41 && v.midi <= maxMidi && Math.abs(Math.abs(v.midi - m0) - 12) <= 0.3) cands.push(k);
+      if (v.midi >= 41 && v.midi <= maxMidi && v.midi <= EAR_TOP && Math.abs(Math.abs(v.midi - m0) - 12) <= 0.3) cands.push(k);
     }
     if (pm == null && nm == null) return cands.find((k) => NOTES[k].midi >= 41) || key;
     let best = cands[0], bc = Infinity;
@@ -749,7 +752,7 @@ function pruneAfterEar(r, y, NOTES, made) {
   if (OCT_MELODY_FIT && r.notes.length >= 3) {
     const keyOfMidi = (target) => {
       let best = null, bd = 0.35;
-      for (const [k, v] of Object.entries(NOTES)) { const d = Math.abs(v.midi - target); if (d < bd) { bd = d; best = k; } }
+      for (const [k, v] of Object.entries(NOTES)) { if (v.midi > EAR_TOP) continue; const d = Math.abs(v.midi - target); if (d < bd) { bd = d; best = k; } }
       return best;
     };
     const bassCut0 = (r.bassBalance ?? 0) <= -12;
@@ -977,7 +980,7 @@ async function earRefine0(r, y, NOTES, render, made, onStep = () => {}) {
     if (!NOTES[key]) return null;
     const m0 = NOTES[key].midi, cands = [key];
     for (const [k, v] of Object.entries(NOTES)) {
-      if (v.midi >= 41 && v.midi <= maxMidi && Math.abs(Math.abs(v.midi - m0) - 12) <= 0.3) cands.push(k);
+      if (v.midi >= 41 && v.midi <= maxMidi && v.midi <= EAR_TOP && Math.abs(Math.abs(v.midi - m0) - 12) <= 0.3) cands.push(k);
     }
     let best = null, bc = Infinity;
     for (const k of cands) {

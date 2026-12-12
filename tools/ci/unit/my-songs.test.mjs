@@ -40,3 +40,8 @@ test('moveSong: notes, spans, maqam and tuning move together; no key, no move', 
   assert.deepEqual(down.versions[0].passes[0].notes.map((n) => n[1]), ['doL', 'reHFL', 'fa']);
   assert.equal(down.maqam, 'Bayati on Do');
 });
+test('moveSong: a song with high La moves up into the high keys (HIGH_F5)', () => {
+  const base = { id: 'my-y', maqam: 'Ajam on Do', maqamRead: { family: 'Ajam', tonic: 'do', or: null },
+    versions: [{ id: 'upload', tuning: { offset: 0, shift: 0 }, passes: [{ id: 'p1', notes: [[0, 'do', 1], [0.5, 'laH', 1]] }] }] };
+  assert.deepEqual(moveSong(base, 3, NOTES, PREF, SOLFA).versions[0].passes[0].notes.map((n) => n[1]), ['miH', 'doH']);
+});

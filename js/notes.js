@@ -74,6 +74,27 @@ export const NOTES = {
   faSH: { ar: 'فا♯', name: 'Fa♯ (high)', midi: 66, string: 1, finger: 4, high: true },
   solH: { ar: 'صول', name: 'Sol (high)', midi: 67, string: 1, finger: 4, high: true },
   laQH: { ar: 'لا½♭', name: 'La half-flat (high)', midi: 68.3, string: 1, finger: 4, high: true },
+  // HIGH_F5 (2026-12-12, the owner's upload orders item 6: notes above high لا could not be written): every quarter-tone
+  // step from لا½♯ up to the high فا (F5, midi 77), so an upload names them. Half-flats 20 cents under the quarter tone (as
+  // سي½♭ and مي½♭), the other quarter tones on it (as ري½♭ / فا½♯ above). All on string 1 with finger 4 (a shift up the
+  // neck), as faH / laH. Naming only: Write what I play and Move the song name them now; the upload's reading still
+  // votes on names up to لا (js/upload-analyze.js HI: with candidates up to فا it wrote octave-up names, made 96.7 -> 96.6).
+  laHSH: { ar: 'لا½♯', name: 'La half-sharp (high)', midi: 69.5, string: 1, finger: 4, high: true },
+  siBH: { ar: 'سي♭', name: 'Si♭ (high)', midi: 70, string: 1, finger: 4, high: true },
+  siQH: { ar: 'سي½♭', name: 'Si half-flat (high)', midi: 70.3, string: 1, finger: 4, high: true },
+  siNH: { ar: 'سي♮', name: 'Si (high)', midi: 71, string: 1, finger: 4, high: true },
+  siHSH: { ar: 'سي½♯', name: 'Si half-sharp (high)', midi: 71.5, string: 1, finger: 4, high: true },
+  doH: { ar: 'دو', name: 'Do (high)', midi: 72, string: 1, finger: 4, high: true },
+  doHSH: { ar: 'دو½♯', name: 'Do half-sharp (high)', midi: 72.5, string: 1, finger: 4, high: true },
+  doSH: { ar: 'دو♯', name: 'Do♯ (high)', midi: 73, string: 1, finger: 4, high: true },
+  reHFH: { ar: 'ري½♭', name: 'Re half-flat (very high)', midi: 73.5, string: 1, finger: 4, high: true },
+  reHH: { ar: 'ري', name: 'Re (very high)', midi: 74, string: 1, finger: 4, high: true },
+  reHSH: { ar: 'ري½♯', name: 'Re half-sharp (very high)', midi: 74.5, string: 1, finger: 4, high: true },
+  miBHH: { ar: 'مي♭', name: 'Mi♭ (very high)', midi: 75, string: 1, finger: 4, high: true },
+  miQHH: { ar: 'مي½♭', name: 'Mi half-flat (very high)', midi: 75.3, string: 1, finger: 4, high: true },
+  miNHH: { ar: 'مي♮', name: 'Mi (very high)', midi: 76, string: 1, finger: 4, high: true },
+  faQHH: { ar: 'فا½♭', name: 'Fa half-flat (very high)', midi: 76.5, string: 1, finger: 4, high: true },
+  faHH: { ar: 'فا', name: 'Fa (very high)', midi: 77, string: 1, finger: 4, high: true },
 };
 // NAME_ISO (2026-12-11, owner's roadmap: "سي♭ shows as ♭سي"): in a right-to-left line the ♭ / ♯ / ½ of a name moved
 // to the other side of it. A name with a sign is held left-to-right inside an isolate (U+2066 ... U+2069, invisible), so
