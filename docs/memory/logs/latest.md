@@ -2503,6 +2503,15 @@ another agent's entry; add a correction line. Keep entries short; older entries 
   10 of 28: for their PASS lines. Tests: lesson, upload browser, offline update.
 - Next: EAR_POOL on with its PASS line; EAR_REMOVE with its own.
 
+## 2026-12-12 [claude] Build .96: By ear (the By Ear builder)
+- Merged work4/byear (3f794ee, a3905f1, 9bc1d5a, b7d403f; build-byear-2026-12-12.md): #/lesson/<line>/ear with Find
+  (only the first note named; higher / lower / right within 0.45 st; Hint: play -> string -> finger; reveal after 30 s),
+  Blind x3 with a 1.2 s peek, the bridge (last 2 + next 2), a contour SVG; spaced review on Today (1 -> 3 -> 7 -> 14 days,
+  localStorage); a 3-5 note maqam echo game. New js/by-ear-core.js, js/by-ear.js, style-byear.css; small app.js hooks.
+  An octave off counts as right (the mic folds octaves); weak notes never count as slips.
+- Tested (quick): release check, unit 66/66, lint 0, smoke, byear-probe 19/19 PASS (virtual player), offline update.
+  Not tested: a real oud (ringing strings in Find/Blind), iPad, Reduce Motion, real days for the review.
+
 ## 2026-12-12 [claude] Build .95: Motashabiha recording tuned to its chart
 - Overnight review found media/motashabiha.m4a 2.00 half steps below its chart. Measured (pyin, median per chart note,
   88 notes): source -1.99, tuned copy -0.07. Tuned +2.00 with librosa pitch_shift as tools/lab/import_to_song.py does,
