@@ -63,6 +63,10 @@ Every change is tested before it is shown to the owner. Say plainly what was and
   stage 10 px taller than 390x844 on line 2; the page scrolls 1-10 px in each), `design-measure` 106/107 (320x568 "Make
   a song from a recording" row 85 px, its title wraps), `teaching-quarter.mjs` (the optional stage-2 drill `d-keep` has
   مي½♭ / سي½♭; the teaching builder asked the home builder to move it after `bay-s`).
+  **Fixed on work7/fit (2026-12-12, fit builder):** `lesson-short` 96/96 at 375x667, 320x568, 390x844, 820x1180 (it now
+  also checks that the page does not scroll: 14 FAIL on .103 with that check), `design-measure` 107/107,
+  `teaching-quarter.mjs` PASS (d-keep after `bay-s`). Run lesson-short with `SIZES=`; in zsh `LINES` is the shell's own
+  variable (the terminal height), so `LINES=1,2 node ...` runs only one line: leave it unset.
   One-off, not a gate any more: `code-listen-lookahead` (compares with 1e47512; the bank was re-voiced since).
   Not run (need private audio or files, or longer than 2 minutes): the upload tests with files, `code-ear-same`,
   `ear-clip-same`, `code-upload-freeze`, `design-song-upload`, `teaching-warm`, `teaching-noise`, `teaching-beat`,
