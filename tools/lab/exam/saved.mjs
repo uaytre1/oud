@@ -12,7 +12,7 @@
 // (a true note with a true note of the same pitch under 150 ms before or after it: a repeat or a tremolo stroke) right for the
 // analyzer and as saved, against all other notes; with --trem <trem-exam dir> the 34-case tremolo exam (trem.mjs) under the card.
 // usage: node tools/lab/exam/saved.mjs <exam dir> [dev] [--jobs 2] [--limit 540] [--only id,id] [--trem <trem-exam dir>]
-//   (Support/Tools/pw/node/bin/node; PWMOD = Playwright; ffmpeg on PATH). dev only while fixing, as score.mjs says.
+//   [--tag t] (Support/Tools/pw/node/bin/node; PWMOD = Playwright; ffmpeg on PATH). dev only while fixing, as score.mjs says.
 import fs from 'node:fs'; import path from 'node:path'; import crypto from 'node:crypto'; import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process'; import { fileURLToPath } from 'node:url';
 import { examItems, analyseAll, pairNotes, compare } from './score.mjs';
@@ -21,7 +21,9 @@ const HERE = path.dirname(fileURLToPath(import.meta.url)), REPO = path.join(HERE
 const FILES = ['js/upload-analyze.js', 'js/notes.js', 'js/my-songs.js', 'js/ear.js', 'js/plucks.js', 'js/audio.js'];
 // of js/my-songs.js only its "after the reading" section counts (finishReading and what it calls): its screen text does not
 // change a saved note
-const part = (f) => { const t = fs.readFileSync(path.join(REPO, f), 'utf8'); if (f !== 'js/my-songs.js') return t; const a = t.indexOf('// ---------------------------------------------------------------- after the reading'), b = t.indexOf('// ------------------------------------------------------------------ the song'); return a >= 0 && b > a ? t.slice(a, b) : t; };
+// (2026-12-12: the markers are found whatever their dash count; the first marker had two dashes fewer than the file's, so
+// the whole file was hashed and every screen change ran the as-saved card again)
+const part = (f) => { const t = fs.readFileSync(path.join(REPO, f), 'utf8'); if (f !== 'js/my-songs.js') return t; const a = t.search(/\/\/ -+ after the reading/), b = t.search(/\/\/ -+ the song\n/); return a >= 0 && b > a ? t.slice(a, b) : t; };
 export const savedHash = () => { const h = crypto.createHash('sha1'); for (const f of FILES) h.update(part(f)); return 's' + h.digest('hex').slice(0, 10); };
 const TYPES = { '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.html': 'text/html', '.css': 'text/css', '.m4a': 'audio/mp4', '.wav': 'audio/wav', '.bin': 'application/octet-stream' };
 
@@ -44,7 +46,9 @@ async function main() {
   const t0 = Date.now();
   let use = examItems(dir, which); if (only) use = use.filter((x) => only.split(',').includes(x.id));
   const result = await analyseAll(dir, use.map((x) => x.audio), jobs);
-  const H = savedHash(), cdir = path.join(dir, 'cache', H); fs.mkdirSync(cdir, { recursive: true });
+  // --tag t: a fresh run in its own cache (cache/<hash>-t), to compare with a RE-RUN base (The Ear is not repeatable to
+  // one note: docs/memory/songs-and-audio/upload-in-app.md, "the as-saved card is not repeatable")
+  const H = savedHash() + (flag('tag', '') ? '-' + flag('tag', '') : ''), cdir = path.join(dir, 'cache', H); fs.mkdirSync(cdir, { recursive: true });
   const ckey = (a) => { const st = fs.statSync(a); return path.join(cdir, crypto.createHash('sha1').update(`${a}|${st.size}|${Math.round(st.mtimeMs)}`).digest('hex').slice(0, 12) + '.json'); };
   const todo = [...new Set(use.map((x) => x.audio))].filter((a) => !fs.existsSync(ckey(a)) && !result(a).error);
   if (todo.length) {
