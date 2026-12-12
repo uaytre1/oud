@@ -9,6 +9,19 @@ computer generated out of the plucks library and it saves it in users songs"; "i
 "doesn't matter if there is a loading screen or takes a couple of mins"; "it needs to be accurate though and consistent".
 
 ## 2026-12-12 second upload builder (the owner's upload orders, items 1-6; per item, kept or not, with numbers: Support/State/review/upload-orders-build-2026-12-12.md)
+- **What was assumed, and Move the song (UP_ASSUMED / UP_MOVE, item 5, `js/my-songs.js` result screen)**: under the tiles
+  one line says what the app assumed: "Assumed: Nahawand on صول, on an oud tuned 2 half steps lower than standard, so
+  the notes are written 2 half steps up, in the usual key." (or "on an oud in standard tuning"). Below it a stepper,
+  − Move the song +, 3 half steps down to 3 up. The whole half steps of a tuning cannot be heard (fix 2 below), so a move
+  changes that choice: every note and tremolo span k half steps up to the key of its new pitch (PREF order; a quarter
+  tone keeps its place, x.3 or x.5 as the keys have it, within 0.21), the maqam's home note with them (`maqamRead`, kept
+  on the song), the tuning read k lower (offset - k, shift + k, `moved: k`), so Video's pitch still plays the recording's
+  own pitch. Always made from the song as read; saved at once (the name he typed first); a move a note cannot make is
+  skipped (a Bayati مي½♭ + 1 has no key, so + goes straight to 2 up). Tested in Chromium at 390 and 320 wide
+  (scratchpad move-test.cjs, a motashabiha clip tuned 2 down: read Nahawand on صول -1.98; + to لا♭ -2.98, لا -3.98; -
+  down to مي -3: offset +1.02, every saved note moved by k, the song list holds the moved song, no page error, no sideways
+  overflow); unit test tools/ci/unit/my-songs.test.mjs. Not on his phone. Known: a tonic on the key mi is labelled
+  "Mi" -> مي½♭ by maqamLabel (TONIC in my-songs.js, older than this change).
 - **The per-bin floor on noisy recordings (CD_FLOOR, item 2, `js/upload-analyze.js` envelopes)**: on a NOISY recording the
   complex-domain detector reads each bin above its own floor (2 x the 25th percentile of |X[k]| over every 4th frame,
   phase kept). Noisy = median over 1-5 kHz bins of p25 / p95 over -15 dB AND the 2-8 kHz floor flat as hiss (geometric /

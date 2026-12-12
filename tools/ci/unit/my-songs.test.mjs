@@ -17,3 +17,26 @@ test('resampleJS: polyphase equals the direct form; highs above the new Nyquist 
   const y = resampleJS(tone, 44100, 16000).slice(2000, -2000), rms = Math.sqrt(y.reduce((s, v) => s + v * v, 0) / y.length);
   assert.ok(rms < 0.001, `12 kHz at 16 kHz: rms ${rms}`);
 });
+
+// UP_MOVE: "Move the song" moves every note and tremolo span by whole half steps to the key of the new pitch, the maqam's
+// home note with them, and the tuning read the other way; a move a note cannot make (no key there) is not offered
+import { moveSong } from '../../../js/my-songs.js';
+import { NOTES } from '../../../js/notes.js';
+import { PREF, SOLFA } from '../../../js/upload-analyze.js';
+test('moveSong: notes, spans, maqam and tuning move together; no key, no move', () => {
+  const base = { id: 'my-x', title: 'x', maqam: 'Bayati on Re', maqamRead: { family: 'Bayati', tonic: 're', or: null },
+    versions: [{ id: 'upload', tuning: { offset: -0.9, shift: 1 }, passes: [{ id: 'p1', notes: [[0, 're', 1], [0.4, 'mi', 1, 'g'], [0.8, 'sol', 1]], levels: [0, -3, 0],
+      tremolo: [{ t0: 0.8, t1: 1.2, key: 'sol', midi: 55, times: [0.8, 0.9] }] }] }] };
+  assert.equal(moveSong(base, 0, NOTES, PREF, SOLFA), base);
+  assert.equal(moveSong(base, 1, NOTES, PREF, SOLFA), null);   // مي½♭ + 1 has no key
+  const up = moveSong(base, 2, NOTES, PREF, SOLFA), p = up.versions[0].passes[0];
+  assert.deepEqual(p.notes.map((n) => n[1]), ['miN', 'faHS', 'la']);
+  assert.deepEqual(p.notes[1], [0.4, 'faHS', 1, 'g']);
+  assert.equal(p.tremolo[0].key, 'la'); assert.equal(p.tremolo[0].midi, 57);
+  assert.equal(up.maqam, 'Bayati on Mi'); assert.deepEqual(up.versions[0].tuning, { offset: -2.9, shift: 3, moved: 2 });
+  assert.deepEqual(p.levels, [0, -3, 0]);
+  assert.deepEqual(base.versions[0].passes[0].notes[0], [0, 're', 1]);   // the song as read is never changed
+  const down = moveSong(base, -2, NOTES, PREF, SOLFA);
+  assert.deepEqual(down.versions[0].passes[0].notes.map((n) => n[1]), ['doL', 'reHFL', 'fa']);
+  assert.equal(down.maqam, 'Bayati on Do');
+});
