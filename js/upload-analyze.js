@@ -1815,9 +1815,10 @@ export function hfRise(y, t, w = 0.015, sr = SR) {
   return best === -Infinity ? null : best;
 }
 export const ORN_TRILL = true, TR_NOTE_LO = 0.03, TR_NOTE_HI = 0.15, TR_CHANGES = 4, TR_RATE_LO = 6, TR_RATE_HI = 16, TR_HELD = 1.5;
-export function ornPass(r, appKeys, y, { trill = ORN_TRILL } = {}) {
+export const ORN_GRACE = true, GR_LO = 0.045, GR_HI = 0.13, GR_HOLD = 2.5, GR_BEFORE = 3.5;
+export function ornPass(r, appKeys, y, { trill = ORN_TRILL, grace = ORN_GRACE } = {}) {
   const N = r.notes, st = r.start || 0, out = { ornAt: [] };
-  if (!Array.isArray(N) || N.length < 2 || !(trill)) return out;
+  if (!Array.isArray(N) || N.length < 2 || !(trill || grace)) return out;
   const mid = (k) => (k && appKeys[k] ? appKeys[k].midi : null), T = (i) => N[i][0], M = (i) => mid(N[i][1]);
   const gap = (i) => (i + 1 < N.length ? T(i + 1) - T(i) : Infinity), near = (a, b) => a != null && b != null && Math.abs(a - b) <= 0.3;
   const step = (a, b) => a != null && b != null && Math.abs(a - b) >= ORN_STEP_LO && Math.abs(a - b) <= ORN_STEP_HI;
@@ -1844,6 +1845,18 @@ export function ornPass(r, appKeys, y, { trill = ORN_TRILL } = {}) {
     main.set(i, { key: mk, flag: N[i][3], orn: { kind: 'trill', midi: other, len: r3(T(j) - T(i) + med), way, notes: ch + 1, rate: Math.round(rate * 10) / 10 } });
     for (let k = i + 1; k <= j; k++) drop.add(k);
     i = j;
+  }
+  // GRACE: a note 30-130 ms long, 0.6-2.6 half steps from the next, the next held GR_HOLD times longer or more. With no pick
+  // at the next note (one stroke, the teacher's "with the same risha"): the main note is at the grace's stroke with the
+  // next note's name. With a pick of its own there: the main note stays where it is struck and the grace goes.
+  if (grace) for (let i = 0; i + 1 < N.length; i++) {
+    if (!free(i) || !free(i + 1) || !step(M(i), M(i + 1)) || gap(i) < GR_LO || gap(i) > GR_HI || gap(i + 1) < GR_HOLD * gap(i)) continue;
+    if (N[i + 1][3] === 'g' && N[i][3] !== 'g') continue;
+    if (i > 0 && T(i) - T(i - 1) < GR_BEFORE * gap(i)) continue;   // an ISOLATED short note: the note before it held GR_BEFORE times its length or more (Player 1's quick reH reH do, sol sol la are figures his chart writes as notes)   // an unsure note never displaces a sure one (two made mordents whose return was not written lost their main note)
+    const orn = { kind: 'grace', midi: M(i), len: r3(gap(i)) };
+    if (picked(i + 1)) { main.set(i + 1, { key: N[i + 1][1], flag: N[i + 1][3], orn: { ...orn, way: 'own' } }); drop.add(i); }
+    else { main.set(i, { key: N[i + 1][1], flag: N[i + 1][3], orn: { ...orn, way: 'same' } }); drop.add(i + 1); }
+    i++;
   }
   if (!main.size) return out;
   const L = r.levels, W = r.witnesses, keep = (_, i) => !drop.has(i), spans = [];
