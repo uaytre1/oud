@@ -40,6 +40,19 @@ another agent's entry; add a correction line. Keep entries short; older entries 
 - Tested: everything listed in testing.md's suite entry; release check OK, unit 76/76, lint_css 0, smoke OK.
 - Next: lessonui builder fixes the 320x568 overflow (run `SIZES=320x568 node tools/lab/ui-tests/lesson-short.cjs`).
 
+## 2026-12-12 [claude] Upload ornaments, phase 3 (branch work6/ornaments, not pushed)
+- js/upload-analyze.js ornPass (section "ornaments"): a main note carries its grace / mordent / trill as its fifth field
+  {kind, midi, len, way}; five rules kept one at a time (commits "Upload ornaments 1/5".."5/5"); js/my-songs.js keeps the
+  field in the saved song and Move the song moves it. No UI or sound change.
+- Tested: made ornament exam (dev) written-as-main per kind 48-90% -> 2-32%, main notes with ornaments 95.3 -> 96.6; dev
+  exam note for note the same; as saved = (The Ear re-run twice on Player 1); tremolo 21 / 25 =; video 5 ornaments 0 -> 3
+  of 4; sealed ornament exam once (report): SOUND over-fires on phone-like plain copies (11 of 214). check_release, unit,
+  lint_css, smoke OK. Not on his phone. Details: Support/State/review/build-ornaments-2026-12-12.md.
+- Next: judge the SOUND rule on more phone-like truth before lessons use it; then phase 4 (show and play the ornaments).
+- Note: this file holds a leftover merge marker below (from before this branch); not touched here.
+
+<<<<<<< HEAD
+
 ## 2026-12-12 [claude] Build .104: small-screen fit (fit builder)
 - Merged work7/fit (7bb75e0 e35acf4 d2174ca c8467aa; review/build-fit-2026-12-12.md): "· 2 picks" instead of "pick it
   2 times"; STAGE_FITS spacing in style-lesson.css (no text smaller); lesson-short now checks no page scroll; d-keep

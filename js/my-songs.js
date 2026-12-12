@@ -357,7 +357,7 @@ export function moveSong(base, k, NOTES, PREF, SOLFA) {
   if (!k) return base;
   const keyAt = (m) => { let best = null; for (const key of PREF) { const n = NOTES[key]; if (n && Math.abs(n.midi - m) <= 0.21 && (!best || Math.abs(n.midi - m) < Math.abs(NOTES[best].midi - m) - 1e-9)) best = key; } return best; };
   const v = base.versions[0], p = v.passes[0];
-  const notes = []; for (const n of p.notes) { if (!n[1]) { notes.push(n.slice()); continue; } const key = NOTES[n[1]] && keyAt(NOTES[n[1]].midi + k); if (!key) return null; notes.push([n[0], key, ...n.slice(2)]); }
+  const notes = []; for (const n of p.notes) { if (!n[1]) { notes.push(n.slice()); continue; } const key = NOTES[n[1]] && keyAt(NOTES[n[1]].midi + k); if (!key) return null; const q = [n[0], key, ...n.slice(2)]; if (q[4] && q[4].midi != null) q[4] = { ...q[4], midi: q[4].midi + k }; notes.push(q); }   // ORN: a main note's ornament (its fifth field) moves with it
   const tremolo = []; for (const sp of p.tremolo || []) {
     const key = sp.key ? NOTES[sp.key] && keyAt(NOTES[sp.key].midi + k) : null; if (sp.key && !key) return null;
     tremolo.push({ ...sp, ...(sp.key ? { key } : {}), ...(sp.midi != null ? { midi: sp.midi + k } : {}), ...(sp.midi2 != null ? { midi2: sp.midi2 + k } : {}), ...(Array.isArray(sp.midis) ? { midis: sp.midis.map((m) => m + k) } : {}) });
@@ -368,6 +368,10 @@ export function moveSong(base, k, NOTES, PREF, SOLFA) {
     maqamRead: mr && { family: mr.family, tonic: up(mr.tonic), or: mr.or && { family: mr.or.family, tonic: up(mr.or.tonic) } },
     versions: [{ ...v, tuning: { offset: +(tun.offset - k).toFixed(3), shift: (tun.shift || 0) + k, moved: k }, passes: [{ ...p, notes, tremolo: p.tremolo ? tremolo : p.tremolo }, ...v.passes.slice(1)] }] };
 }
+// ORN (2026-12-12, the ornaments builder, js/upload-analyze.js ornPass): a main note can carry its ornament as its fifth field,
+// [t, key, line, flag, { kind, midi, len, way }] (kind 'grace' | 'mordent' | 'trill'; midi: the ornament's other pitch in the
+// app's keys; len s; way 'same' | 'own' | 'each' | 'pair' | 'rash'); its notes are not written as notes. Kept in the saved
+// song as read (r.notes is stored as it is), so a later step can show and play it; nothing here shows or plays it yet.
 export function makeSong(r, { id, name, duration }) {
   const main = r.notes.filter((n) => n[3] !== 'g').length;
   return {
@@ -381,7 +385,7 @@ export function makeSong(r, { id, name, duration }) {
       media: { file: id, duration: +duration.toFixed(3), starts: { p1: r.start } },
       tuning: { offset: r.offset, shift: r.shift ?? 0 },   // UP_PITCH: the tuning the app read (half steps from standard; shift = the whole half steps moved to the usual key)
       source: `js/upload-analyze.js on the phone; maqam ${r.maqam}, tuning ${r.offset >= 0 ? '+' : ''}${r.offset.toFixed(2)}; ${main} of ${r.notes.length} notes confirmed.`,
-      passes: [{ id: 'p1', title: 'Whole recording', end: +r.end.toFixed(3), notes: r.notes, levels: r.levels, unlabelledPicks: r.unlabelledPicks, tremolo: r.tremolo }],   // tremolo: spans for Listen (js/plucks.js TREM_PLAY)
+      passes: [{ id: 'p1', title: 'Whole recording', end: +r.end.toFixed(3), notes: r.notes, levels: r.levels, unlabelledPicks: r.unlabelledPicks, tremolo: r.tremolo, ...(r.notes.some((n) => n[4]) ? { ornaments: r.notes.filter((n) => n[4]).length } : {}) }],   // tremolo: spans for Listen (js/plucks.js TREM_PLAY); ornaments: how many main notes carry one (ORN)
     }],
   };
 }

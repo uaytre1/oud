@@ -11,6 +11,15 @@ One line each: what was decided or rejected, the date, why, and where the eviden
 - 2026-11-28: **Quieter-take listening choices.** Keep the first isolated open دو. Both isolated سي upstrokes sound the same to the owner. The owner leans toward B for حب إيه, and likes both حب من تحب excerpts. Natural ringing remains the approved direction. These are listening preferences for the clips, separate from release checks.
 Don't reopen a line without new evidence; if you do, add a new dated line below it instead of editing it.
 
+## 2026-12-12 Upload: an ornament rides on its main note; 'g' means unsure only (Claude, ornaments builder)
+- Decided: the reading stores a grace / mordent / trill as the main note's fifth field {kind, midi, len, way} and writes
+  none of its notes; 'g' stays "unsure". Evidence: the made ornament exam (Support/State/research/ornament-videos-2026-12-12)
+  showed 'g' found 0-13% of ornaments; with the five rules (upload-in-app.md) ornaments written as main fell to 2-32% per
+  kind and the main notes rose 95.3 -> 96.6 with the dev exam note for note the same.
+- Rejected: a separate list of ornaments by time (not built: it would need matching again after The Ear's renames and
+  splices, while a field on the note moves with it); a grace rule on any short note before a
+  long one (Player 1's quick figures are notes in his chart: dev made 96.7 -> 96.3, real 92.1 -> 91.1, takes 76.4 -> 74.5).
+
 ## 2026-12-11 The tuner judges the settled note, not one frame (Claude)
 - Decided: "in tune" is taken on the median of the readings from 0.25 s after the pick (green within 3 cents, amber to
   10), with a small hysteresis, and a string's tick can be lost again. Evidence: exact synthetic plucks read to 0.05

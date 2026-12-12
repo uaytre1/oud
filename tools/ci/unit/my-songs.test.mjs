@@ -46,3 +46,15 @@ test('moveSong: a song with high La moves up into the high keys (HIGH_F5)', () =
     versions: [{ id: 'upload', tuning: { offset: 0, shift: 0 }, passes: [{ id: 'p1', notes: [[0, 'do', 1], [0.5, 'laH', 1]] }] }] };
   assert.deepEqual(moveSong(base, 3, NOTES, PREF, SOLFA).versions[0].passes[0].notes.map((n) => n[1]), ['miH', 'doH']);
 });
+
+// ORN: an upload's ornaments ride on their main notes (fifth field) into the saved song, and move with "Move the song"
+import { makeSong } from '../../../js/my-songs.js';
+test('makeSong keeps a main note\'s ornament; moveSong moves its pitch with the note', () => {
+  const r = { notes: [[0, 're', 1, '', { kind: 'trill', midi: 51, len: 0.6, way: 'pair' }], [0.8, 'sol', 1]], levels: [0, 0], tremolo: [], end: 2,
+    maqamFamily: 'Bayati', tonic: 're', maqamOr: null, maqam: 'Bayati on re', offset: 0, shift: 0, start: 0.5 };
+  const song = makeSong(r, { id: 'my-o', name: 'o', duration: 3 }), p = song.versions[0].passes[0];
+  assert.deepEqual(p.notes[0][4], { kind: 'trill', midi: 51, len: 0.6, way: 'pair' }); assert.equal(p.ornaments, 1);
+  assert.equal(JSON.parse(JSON.stringify(song)).versions[0].passes[0].notes[0][4].kind, 'trill');   // survives storage
+  const up = moveSong({ ...song, maqamRead: { family: 'Bayati', tonic: 're', or: null } }, 2, NOTES, PREF, SOLFA).versions[0].passes[0];
+  assert.deepEqual(up.notes.map((n) => n[1]), ['miN', 'la']); assert.equal(up.notes[0][4].midi, 53); assert.equal(p.notes[0][4].midi, 51);
+});
