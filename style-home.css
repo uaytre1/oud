@@ -24,9 +24,10 @@
 
 .td-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 4px; min-height: 44px; }
 .td-goal { display: inline-flex; align-items: center; gap: 6px; min-width: 0; min-height: 44px; color: var(--muted); font-size: var(--t-sub); position: relative; cursor: pointer; }
-.td-goal select { appearance: none; -webkit-appearance: none; min-width: 0; max-width: 46vw; background: none; border: 0; padding: 0 18px 0 0; margin: 0;
+/* GOAL_TAP (2026-12-12, overall critique item 12: the picker was 65 x 20 px with a 10 px ▾): a 44 px tall target, a bigger ▾ */
+.td-goal select { appearance: none; -webkit-appearance: none; min-width: 0; min-height: 44px; max-width: 46vw; background: none; border: 0; padding: 12px 24px 12px 0; margin: 0;
   color: var(--text); font: 650 var(--t-row)/1.2 var(--ar); text-overflow: ellipsis; cursor: pointer; field-sizing: content; }
-.td-goal::after { content: '▾'; position: absolute; right: 0; color: var(--muted); font-size: var(--t-cap); pointer-events: none; }
+.td-goal::after { content: '▾'; position: absolute; right: 2px; top: 50%; transform: translateY(-50%); color: var(--text); font-size: var(--t-card); line-height: 1; pointer-events: none; }
 .td-goal select:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: var(--r-tile); }
 .td-all { flex: 0 0 auto; min-height: 44px; padding: 0 2px; background: none; border: 0; color: var(--text); font-size: var(--t-sub); font-weight: 600;
   text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 4px; cursor: pointer; }
