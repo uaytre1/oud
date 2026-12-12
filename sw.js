@@ -1,7 +1,7 @@
 // SW_SPLIT (2026-12-11, a review: every build re-downloaded ~15 MB): code in a cache per build, media and fonts in ONE
 // stable cache. Each media file carries a content rev (tools/sw_media_revs.py writes them; tools/check_docs.py fails
 // when one is stale); a new build fetches only media that is missing or whose rev changed, one file at a time with retry.
-const CACHE = 'oud-coach-2026-12-12.94';
+const CACHE = 'oud-coach-2026-12-12.95';
 const MEDIA_CACHE = 'oud-media';
 const ASSETS = [
   "./",
@@ -83,7 +83,7 @@ const MEDIA = {
   "media/hob-eih-player-4.m4a": "8191e1f9f2",
   "media/hob-min-tihib-my-oud.m4a": "13fd01cd68",
   "media/hob-min-tihib-player-1.m4a": "02eba48573",
-  "media/motashabiha.m4a": "f9108906b5",
+  "media/motashabiha.m4a": "1cb56a848e",
   "media/plucks/ear/plucks-s1.m4a": "cdb13f2cd7",
   "media/plucks/ear/plucks-s2.m4a": "9c9ec6ff99",
   "media/plucks/ear/plucks-s3.m4a": "f761e2ed3f",

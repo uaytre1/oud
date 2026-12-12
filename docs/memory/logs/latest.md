@@ -2503,6 +2503,12 @@ another agent's entry; add a correction line. Keep entries short; older entries 
   10 of 28: for their PASS lines. Tests: lesson, upload browser, offline update.
 - Next: EAR_POOL on with its PASS line; EAR_REMOVE with its own.
 
+## 2026-12-12 [claude] Build .95: Motashabiha recording tuned to its chart
+- Overnight review found media/motashabiha.m4a 2.00 half steps below its chart. Measured (pyin, median per chart note,
+  88 notes): source -1.99, tuned copy -0.07. Tuned +2.00 with librosa pitch_shift as tools/lab/import_to_song.py does,
+  same length (20.45 s); chart unchanged; chart notes with an onset within 30 ms 53 -> 59 of 90. sw media rev updated.
+- Tested (quick): the pitch and onset check above, release check, offline update.
+
 ## 2026-12-12 [claude] Build .94: the lesson-screens builder
 - Merged work3/lessonui (7455c9a, 11dfd2f, e930b60; build-lessonui.md): stage readable from the stand, the ✓ / ≈ / ✕
   badge on the note, bigger In time lane, countdown in the main button, rescue as its own screen, motion fixes 1-5, the
