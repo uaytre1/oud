@@ -342,7 +342,7 @@ function route() {
   if (keepScroll) { const y = scrollMem.get(key); window.scrollTo(0, y); requestAnimationFrame(() => { if (lastRoute && lastRoute.key === key) window.scrollTo(0, y); }); }
   if (name === 'lesson' && autoGuided && currentGuideItem()) {
     const expected = location.hash;
-    if (step !== 'listen') setTimeout(() => {
+    if (step !== 'listen' && step !== 'ear') setTimeout(() => {   // BY_EAR_GUIDE: By ear starts with his tap
       if (location.hash === expected && currentGuideItem() && !practice.active && !practice.starting) practice.start(step === 'time' ? 'along' : 'wait');
     }, 150);
     else lessonListen.auto = expected;
@@ -919,7 +919,11 @@ function planForGoal() {
     get: i => ({ ...prog.get(i, target, part), recent: evidence[[target.id, ver.id, part.id, i].join('/')] }), hasPractised: warmVersion !== 'open-strings',
     warmup: { song: 'warmups', version: warmVersion, pass: warmVersion },
     hard: weak ? { song: weak.id, version: 'hard', pass: 'hard' } : null }),
-    { mode: store.get('learnMode', null), song: target, learned: maqamLearned, yesterday: memYesterday() });   // TOMORROW_MEMORY
+    { mode: store.get('learnMode', null), song: target, learned: maqamLearned, yesterday: earDue(target) || memYesterday() });   // TOMORROW_MEMORY
+  // BY_EAR_GUIDE (critique B3 step A): "Yesterday's line from memory" is a due By ear review first (one blind round there)
+  const due = earDue(target);
+  if (due) items = items.map((it) => (it.memory === 'all' && it.song === due.song && String(it.section) === String(due.line)
+    ? { ...it, mode: 'ear', memory: undefined, title: `Review line ${due.line} by ear`, reason: 'Play it blind, once. One slip is fine.' } : it));
   if (TODAY_FROM_PATH) items = fromPath(items, { target, ver, part, hasPractised });
   if (firstDays()) items = items.filter((it) => it.mode !== 'quiz');   // FIRST_DAYS: no maqam ear quiz yet
   // TUNE_FIRST (2026-12-11, the usability critique F2: the first lesson never tuned; with every string 45 cents flat Slowly
@@ -1035,10 +1039,13 @@ function startGuidedLesson() {
   if (!session) store.set('guidedLesson', { date: dayKey(), items: planForGoal(), index: 0 });
   openGuideStep(false);
 }
+// BY_EAR_GUIDE (critique B3 step A, 2026-12-12: Today's "Find line N by ear" opened Slowly's old by-ear mode, a third by-ear
+// system): a song line's by-ear step opens the By ear step (#/lesson/<n>/ear); a maqam scale's (an exercise) stays in Slowly
+const guideStepOf = (item, s = SONGS.find((x) => x.id === item.song)) => (item.mode === 'ear' ? (s && !s.exercise ? 'ear' : 'slow') : item.mode);
 function currentGuideItem() {
   const session = guideSession(), item = session?.items[session.index];
   if (!item || item.song !== song.id || item.version !== version.id || item.pass !== pass.id ||
-      String(item.section) !== String(lineNo) || (item.mode === 'ear' ? 'slow' : item.mode) !== step ||
+      String(item.section) !== String(lineNo) || guideStepOf(item, song) !== step ||
       $('#lesson').hidden) return null;
   return item;
 }
@@ -1061,7 +1068,7 @@ function openGuideStep(autoplay) {
   // song's real recording when the version has one; the other steps keep his own choice
   if (item.learnMode === 'ear' && item.mode === 'listen' && !target.exercise && chosen.media) { realMode = true; useRealInListen = true; }
   autoGuided = autoplay;
-  go('#/lesson/' + item.section + '/' + (item.mode === 'ear' ? 'slow' : item.mode), true);
+  go('#/lesson/' + item.section + '/' + guideStepOf(item, target), true);   // BY_EAR_GUIDE
 }
 function guideResult(clean, retry) {
   const item = currentGuideItem();
@@ -1867,6 +1874,10 @@ const memOn = () => store.get('learnMode', null) === 'notes' && step === 'slow' 
 let memPeek = null;
 function memOrder(n) { const odd = [], even = []; for (let i = n - 1; i >= 1; i--) (i % 2 ? odd : even).push(i); return [...odd, ...even, 0]; }
 // TOMORROW_MEMORY: the line he last played clean (Slowly, a whole line), by day; the plan asks for one from an earlier day
+// BY_EAR_GUIDE: the first By ear review due today for this song (js/by-ear.js), in the shape memYesterday gives
+function earDue(target = goalSong()) {
+  try { const it = byEar.due().find((x) => x.song === target.id && /^\d+$/.test(String(x.line))); return it ? { day: it.due, song: it.song, version: it.version, pass: it.pass, line: +it.line } : null; } catch (_) { return null; }
+}
 function memYesterday() {
   const t = dayKey(), a = store.get('memLine', null), b = store.get('memPrev', null);
   return a && a.day !== t ? a : b && b.day !== t ? b : null;
@@ -2476,11 +2487,15 @@ const coach = createCoach({ saveTaqsim, refHz, dayNote: (k, m) => dayLog((d) => 
 // BY_EAR (js/by-ear.js, the By ear builder, 2026-12-12): the By ear step (find, blind x3, bridge), its spaced review and the
 // maqam echo game. It reads the lesson's own Listener and draws in #byEar; app.js only hands it the lesson's parts.
 const byEar = createByEar({ $, el, store, listener, neckSVG, where, setActions, go, toast, lineLabel,
-  ctx: () => ({ song, version, pass, lineNo, lineCount: lineCount() }),
-  onLearned: (l) => { if (/^\d+$/.test(String(l))) dayLog((d) => { d.lines[`${song.id}#${l}`] = 'ear'; }); } });   // DAY_LINE: "found line 2 by ear"
+  ctx: () => ({ song, version, pass, lineNo, lineCount: lineCount(), mainOnly }),
+  onLearned: (l) => { if (/^\d+$/.test(String(l))) dayLog((d) => { d.lines[`${song.id}#${l}`] = 'ear'; }); },   // DAY_LINE: "found line 2 by ear"
+  onFinish: () => guideResult(true, () => {}),
+  onTab: () => { const t = $('#steps [data-step=ear]'); if (t) t.classList.toggle('ok', byEar.learnedHere()); } });   // the By ear tab's ✓ (critique B16)   // BY_EAR_GUIDE: a session's end is the step's end in Today's lesson (Continue lesson)
 byEar.setOpenLine((it) => {   // a due review: open its song, version and part, then the line's By ear step
-  const s = SONGS.find((x) => x.id === it.song); if (!s) { toast('That song is not on this phone any more.'); return; }
-  setSong(s); const v = selectableVersions(s).find((x) => x.id === it.version); if (v) setVersion(v);
+  // critique B16: a review whose song or version is gone is cleared (it stayed due on Today for ever)
+  const s = SONGS.find((x) => x.id === it.song), v = s && selectableVersions(s).find((x) => x.id === it.version);
+  if (!s || !v) { byEar.drop(it.key); toast(s ? 'That version is gone: its review is cleared.' : 'That song is not on this phone any more: its review is cleared.'); if (curScreen === 'home') renderHome(); return; }
+  setSong(s); setVersion(v);
   if (it.pass && pass.id !== it.pass) setPass(it.pass);
   go(`#/lesson/${it.line}/ear`);
 });

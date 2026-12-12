@@ -19,10 +19,10 @@ import { maqamOf, MAQAM_NAME, MAQAM_AR } from './learn-mode.js';
 import {
   judgePitch, verdictWords, REVEAL_S, PEEK_MS, BLIND_ROUNDS, HINTS, REVIEW_DAYS, contourSVG, bridgeOf, nextPhase,
   learnedItem, reviewed, isDue, dueList, reviewPassed, whenWords, makePhrase, nextLevel, scaleKeys, GAME_MIN, dayKeyOf, daysBetween,
-  plural, partAt, tonicOf, transposeScale,
+  plural, partAt, tonicOf, transposeScale, scaleSteps, stepWords,
 } from './by-ear-core.js';
 
-export function createByEar({ $, el, store, listener, neckSVG, where, setActions, go, toast, ctx, lineLabel, onLearned = () => {} }) {
+export function createByEar({ $, el, store, listener, neckSVG, where, setActions, go, toast, ctx, lineLabel, onLearned = () => {}, onFinish = () => false, onTab = () => {} }) {
   const today = () => dayKeyOf(new Date());
   const lesson = () => $('#lesson');
   const panel = () => $('#byEar');
@@ -37,8 +37,8 @@ export function createByEar({ $, el, store, listener, neckSVG, where, setActions
 
   // ---- the line now open
   function here() {
-    const { song, version, pass, lineNo, lineCount } = ctx();
-    const key = `${song.id}/${version.id}/${pass.id}/${lineNo}`;
+    const { song, version, pass, lineNo, lineCount, mainOnly = true } = ctx();
+    const key = `${song.id}/${version.id}/${pass.id}/${lineNo}${mainOnly ? '' : '/every'}`;   // B16: "Main notes only" off is another line
     const groupsAt = (l) => groupsOf(notesForSection(pass.notes, l).filter((n) => !n.grace));
     const groups = groupsAt(lineNo);
     const num = /^\d+$/.test(String(lineNo)) ? +lineNo : null;
@@ -65,7 +65,8 @@ export function createByEar({ $, el, store, listener, neckSVG, where, setActions
   const S = {
     view: 'line', active: false, gen: 0, phase: null, round: 0, targets: [], wi: 0, ok: [], shown: new Set(), hint: 0,
     noteAt: 0, revealed: false, misses: 0, missHere: false, peeks: 0, hints: 0, quietUntil: 0, lastOk: null, wrongSince: false,
-    timers: [], tick: 0, peekT: 0, result: null, game: null,
+    timers: [], tick: 0, peekT: 0, result: null, game: null, gameKey: null, roundMisses: 0, roundPeeks: 0, lastPickT: -9,
+    reveals: 0, meterAt: 0, hearUntil: 0,
   };
   const later = (fn, ms) => { const g = S.gen; S.timers.push(setTimeout(() => { if (g === S.gen) fn(); }, ms)); };
   const clearTimers = () => { S.timers.forEach(clearTimeout); S.timers = []; clearInterval(S.tick); S.tick = 0; clearTimeout(S.peekT); };
@@ -114,7 +115,7 @@ export function createByEar({ $, el, store, listener, neckSVG, where, setActions
     box.innerHTML = contourSVG(list.map((g) => g.midi), states, xs ? { w: Math.round(r.width), h: Math.round(r.height) || 56, xs } : {});
   }
   function meter(f) {
-    const now = performance.now(); if (now - (meter.at || 0) < 60) return; meter.at = now;
+    const now = performance.now(); if (now - S.meterAt < 60) return; S.meterAt = now;
     const v = Math.max(0, Math.min(1, (f.db + 70) / 45)), i = $('#beLvl'); if (i) i.style.width = `${Math.round(v * 100)}%`;
   }
 
@@ -143,7 +144,7 @@ export function createByEar({ $, el, store, listener, neckSVG, where, setActions
     const n0 = h.groups[0];
     if (st.phase === 'find') {
       stage(upTo ? `Find the notes · ${upTo} of ${h.groups.length} found` : `Find the notes · ${plural(h.groups.length, 'note')}`);
-      say(upTo ? 'Go on from where you stopped.' : 'First note given. Find the rest.');
+      say(upTo ? 'Go on from where you stopped.' : 'Hear it, hum it, then find it.');   // B4 (d): the voice first
       hintLine(n0 ? `First: <bdi class="ar">${esc(n0.ar)}</bdi> · ${esc(where(n0))}` : '');
       neck(n0);
     } else if (st.phase === 'blind') {
@@ -162,13 +163,19 @@ export function createByEar({ $, el, store, listener, neckSVG, where, setActions
       hintLine(rv && rv.done ? 'Reviewed for two weeks: yours for good.' : days != null ? `Review ${whenWords(days)}.` : '');
     }
     const startWords = { find: '🎤 Start by ear', blind: `🎤 Start blind · ${st.round} of ${BLIND_ROUNDS}`, bridge: '🎤 Start the bridge', review: '🎤 Start review', again: '🎤 Play it blind' }[st.phase];
-    setActions([{ label: startWords, primary: true, fn: () => start(st), id: 'mainBtn' },
-      { label: '▶ Hear the line', round: true, fn: hearLine }]);
+    acts([{ label: startWords, primary: true, fn: () => start(st), id: 'mainBtn' },
+      { label: '▶ Hear the line', round: true, fn: hearLine, cap: 'line' }]);
+  }
+  // B12: the foot's round ▶ says what it plays under it ("line" / "note"), so two ▶ never look alike
+  function acts(list) {
+    setActions(list);
+    list.forEach((a, i) => { if (!a.cap) return; const b = $('#actions').children[i]; if (b) { const c = el('span', 'be-cap', a.cap); c.setAttribute('aria-hidden', 'true'); b.append(c); b.classList.add('be-capped'); } });
   }
   function whenAgo(day) { const d = daysBetween(day, today()); return d <= 0 ? 'today' : d === 1 ? 'yesterday' : `${d} days ago`; }
   function hearLine() {
     const h = here(), list = S.phase === 'bridge' ? asNotes(h.bridge) : h.notes;
     const end = sound(list, 0.75); S.quietUntil = Math.max(S.quietUntil, end + 0.4);
+    return end;
   }
 
   // ---- the mic
@@ -208,7 +215,7 @@ export function createByEar({ $, el, store, listener, neckSVG, where, setActions
   async function start(st) {
     S.result = null;
     if (!(await openMic())) return;
-    S.misses = 0; S.peeks = 0; S.hints = 0;
+    S.misses = 0; S.peeks = 0; S.hints = 0; S.reveals = 0;
     begin(st.phase, st.round || 1);
   }
   function begin(phase, round = 1) {
@@ -225,8 +232,15 @@ export function createByEar({ $, el, store, listener, neckSVG, where, setActions
     S.missHere = false; S.roundMisses = 0; S.roundPeeks = 0;
     $('#beCard').hidden = true; $('#beGame').hidden = true;
     stepNote();
-    say(phase === 'find' ? (S.wi ? `Now note ${S.wi + 1}` : 'Play the first note') : phase === 'bridge' ? 'Into the next line' : 'From memory');
     S.quietUntil = Math.max(S.quietUntil, listener.now() + 0.2);
+    const ask = phase === 'find' ? (S.wi ? `Now find note ${S.wi + 1}` : 'Play the first note') : phase === 'bridge' ? 'Into the next line' : 'From memory';
+    if (phase === 'find') {
+      // B4 (a): Find plays the whole line first (the mic deaf to it), then asks; the 30 s clock starts when it ends
+      const end = hearLine(), ms = Math.max(0, (end - audioCtx().currentTime) * 1000) + 400;
+      S.hearUntil = performance.now() + ms; S.noteAt = S.hearUntil;
+      say(S.wi ? `Listen… then find note ${S.wi + 1}` : 'Listen… then play the first note');
+      later(() => { if (S.phase === 'find' && !$('#beSay').classList.contains('bad') && !$('#beSay').classList.contains('warn')) say(ask); }, ms);
+    } else say(ask);
     clearInterval(S.tick); S.tick = setInterval(clock, 250);
   }
   function stageWords() {
@@ -254,6 +268,7 @@ export function createByEar({ $, el, store, listener, neckSVG, where, setActions
     if (S.phase === 'find') {
       $('#beClock').hidden = S.wi === 0;
       if (S.wi === 0 && n) { hintLine(`<bdi class="ar">${esc(n.ar)}</bdi> · ${esc(where(n))}`); neck(n); }
+      else if (S.wi <= 2 && !S.revealed) hintLine('When the bar is full, the note shows');   // B12: the bar, said for the first two
     } else $('#beClock').hidden = true;
     draw(); buttons();
   }
@@ -261,30 +276,47 @@ export function createByEar({ $, el, store, listener, neckSVG, where, setActions
     const stopB = { label: '■ Stop', primary: true, cls: 'stop', fn: () => stop(), id: 'mainBtn' };
     if (S.phase === 'find') {
       const n = S.targets[S.wi];
-      if (S.revealed || S.wi === 0) setActions([stopB, ...(S.revealed ? [{ label: 'I played it ›', fn: () => right(true), id: 'beTrust', cls: 'be-one' }] : []), { label: '▶ Hear it', round: true, fn: () => hearNote(n) }]);
-      else setActions([stopB, { label: HINT_LABEL[Math.min(S.hint, HINTS.length)], fn: hint, id: 'beHintBtn', cls: 'be-one' }, { label: '▶ Hear the line', round: true, fn: hearLine }]);
-    } else setActions([stopB, { label: 'Peek', fn: peek, id: 'bePeek', cls: 'be-one' }]);
+      // B12: the note's own button is words ("Hear note 1"); the round ▶ is captioned "line" or "note"
+      if (S.wi === 0 && !S.revealed) acts([stopB, { label: 'Hear note 1', fn: () => hearNote(n), id: 'beNote', cls: 'be-one' }, { label: '▶ Hear the line', round: true, fn: hearLine, cap: 'line' }]);
+      else if (S.revealed) acts([stopB, { label: 'I played it ›', fn: () => right(true), id: 'beTrust', cls: 'be-one' }, { label: '▶ Hear the note again', round: true, fn: () => hearNote(n), cap: 'note' }]);
+      else acts([stopB, { label: hintLabel(), fn: hint, id: 'beHintBtn', cls: 'be-one' }, { label: '▶ Hear the line', round: true, fn: hearLine, cap: 'line' }]);
+    } else acts([stopB, { label: 'Peek', fn: peek, id: 'bePeek', cls: 'be-one' }]);
   }
-  const HINT_LABEL = ['Hint: hear it', 'Hint: string', 'Hint: finger', '▶ Again'];
+  // B4: the hints, in order: hear the step (the last found note, then this one) -> how many scale notes up or down -> the string
+  // -> the finger and the neck; then "Hear the step" again. A step the scale cannot say (no maqam known) is left out.
+  const HINT_LABEL = { sound: 'Hint: hear the step', scale: 'Hint: how far', string: 'Hint: string', finger: 'Hint: finger' };
+  function hintSteps() { return HINTS.filter((k) => k !== 'scale' || stepHint() != null); }
+  function hintLabel() { const st = hintSteps(); return S.hint < st.length ? HINT_LABEL[st[S.hint]] : 'Hear the step'; }
+  function stepHint() {
+    const n = S.targets[S.wi], prev = S.targets[S.wi - 1]; if (!n || !prev) return null;
+    const sc = gameScale(); if (!sc.m) return null;
+    const k = scaleSteps(sc.notes.map((x) => x.midi), prev.midi, n.midi);
+    return k == null ? null : stepWords(k, sc.family);
+  }
   function hearNote(n) { if (!n) return; const end = sound(one(n)); S.quietUntil = Math.max(S.quietUntil, end + 0.3); }
+  function hearStep() {
+    const n = S.targets[S.wi], prev = S.targets[S.wi - 1]; if (!n) return;
+    const end = sound(prev ? asNotes([prev, n], 0.9) : one(n)); S.quietUntil = Math.max(S.quietUntil, end + 0.3);
+  }
   function hint() {
     const n = S.targets[S.wi]; if (!n) return;
-    const k = S.hint;
-    if (k === 0 || k >= HINTS.length) hearNote(n);
-    if (k === 1) hintLine(`String ${n.string}`);
-    if (k >= 2) { hintLine(esc(where(n))); neck(n); }
-    if (k < HINTS.length) { S.hint++; S.hints++; }
+    const st = hintSteps(), k = st[S.hint];
+    if (!k || k === 'sound') hearStep();
+    if (k === 'scale') hintLine(esc(stepHint() || ''));
+    if (k === 'string') hintLine(`String ${n.string}`);
+    if (k === 'finger') { hintLine(esc(where(n))); neck(n); }
+    if (k) { S.hint++; S.hints++; }
     buttons();
   }
   function clock() {
     if (!S.active || S.phase !== 'find' || S.revealed || S.wi === 0) return;
-    const f = Math.min(1, (performance.now() - S.noteAt) / (REVEAL_S * 1000));
+    const f = Math.max(0, Math.min(1, (performance.now() - S.noteAt) / (REVEAL_S * 1000)));
     const fill = $('#beClockFill'); if (fill) fill.style.width = `${(f * 100).toFixed(1)}%`;
     if (f >= 1) reveal();
   }
   function reveal() {
     const n = S.targets[S.wi]; if (!n) return;
-    S.revealed = true; S.shown.add(S.wi); $('#beClock').hidden = true;
+    S.revealed = true; S.shown.add(S.wi); $('#beClock').hidden = true; S.reveals++;   // B15: counted, like a peek
     hintLine(`<bdi class="ar">${esc(n.ar)}</bdi> · ${esc(where(n))}`); neck(n);
     say('Here it is. Now play it.', 'warn'); draw(); buttons();
   }
@@ -318,6 +350,7 @@ export function createByEar({ $, el, store, listener, neckSVG, where, setActions
     // B7: the verdict names the note it was about and says which note is asked now; then a plain prompt
     const oct = j && j.octave ? ' (other octave)' : '';
     say(`✓ ${trusted ? 'Counted' : n.ar}${oct} · now note ${S.wi + 1}`, 'good');
+    if (!trusted) $('#beSay').innerHTML = `<span>✓ <bdi class="ar">${esc(n.ar)}</bdi>${oct} · now note ${S.wi + 1}</span>`;   /* the name isolated (bidi) */
     const wi = S.wi; later(() => { if (S.wi === wi && $('#beSay').classList.contains('good')) say(`Note ${wi + 1}`); }, 900);
     stepNote();
   }
@@ -339,7 +372,7 @@ export function createByEar({ $, el, store, listener, neckSVG, where, setActions
     }
     if (S.phase === 'bridge') { setLine(h.key, { bridged: true }); learned(h); return; }
     if (S.phase === 'review') {
-      const ok = reviewPassed({ misses: S.misses, peeks: S.peeks }), it = reviewed(reviews()[h.key], ok, today());
+      const ok = reviewPassed({ misses: S.misses, peeks: S.peeks + S.reveals }), it = reviewed(reviews()[h.key], ok, today());
       setReview(h.key, it); finish({ kind: 'review', ok, item: it }); return;
     }
     finish({ kind: 'again', clean: !S.misses && !S.peeks });
@@ -355,11 +388,11 @@ export function createByEar({ $, el, store, listener, neckSVG, where, setActions
   function finish(r) {
     const h = here();
     S.result = r; stop(true);
-    { const t = document.querySelector('#steps [data-step=ear]'); if (t && (r.kind === 'learned' || reviews()[h.key])) t.classList.add('ok'); }   // the tab's tick
+    try { onTab(); } catch (_) {}   // the tab's tick (app.js draws its own tabs, B16)
     lesson().classList.remove('practising', 'be-on');
     $('#beClock').hidden = true; neck(null); hintLine('');
     S.targets = h.groups; S.wi = h.groups.length; S.ok = S.targets.map(() => true); draw();   // the whole line, named
-    const slips = `${S.misses ? `${S.misses} ${S.misses === 1 ? 'slip' : 'slips'}` : 'no slips'}${S.peeks ? ` · ${S.peeks} ${S.peeks === 1 ? 'peek' : 'peeks'}` : ''}${S.hints ? ` · ${S.hints} ${S.hints === 1 ? 'hint' : 'hints'}` : ''}`;
+    const slips = `${S.misses ? plural(S.misses, 'slip') : 'no slips'}${S.peeks ? ` · ${plural(S.peeks, 'peek')}` : ''}${S.hints ? ` · ${plural(S.hints, 'hint')}` : ''}${S.reveals ? ` · ${S.reveals} shown` : ''}`;
     let head, sub, mark = '✓', cls = 'good';
     if (r.kind === 'learned') { head = `${lineLabel(h.lineNo)} learned by ear`; sub = `Review ${whenWords(REVIEW_DAYS[0])} · ${slips}`; }
     else if (r.kind === 'review') {
@@ -373,14 +406,15 @@ export function createByEar({ $, el, store, listener, neckSVG, where, setActions
     $('#beGame').hidden = true;
     const due = dueList(reviews(), today()).filter((x) => x.key !== h.key);
     const nextLine = h.num && h.num < h.lineCount ? h.num + 1 : null;
-    const acts = [];
+    const out = [];
     // B10: a review that did not pass asks to find the line again (found, blind and bridge start over), not the next line
-    if (r.kind === 'review' && !r.ok) acts.push({ label: 'Find it again ›', primary: true, fn: () => { setLine(h.key, { found: false, blind: 0, bridged: false, foundUpTo: 0 }); S.result = null; render(); }, id: 'mainBtn' });
-    else if (r.kind === 'review' && due.length) acts.push({ label: `Next review ›`, primary: true, fn: () => openReview(due[0]), id: 'mainBtn' });
-    else if (nextLine) acts.push({ label: `Line ${nextLine} by ear ›`, primary: true, fn: () => go(`#/lesson/${nextLine}/ear`, true), id: 'mainBtn' });
-    else acts.push({ label: 'Again ›', primary: true, fn: () => { S.result = null; render(); }, id: 'mainBtn' });
-    acts.push({ label: 'Maqam game', fn: openGame, id: 'beGameBtn', cls: 'be-one' });
-    setActions(acts);
+    if (r.kind === 'review' && !r.ok) out.push({ label: 'Find it again ›', primary: true, fn: () => { setLine(h.key, { found: false, blind: 0, bridged: false, foundUpTo: 0 }); S.result = null; render(); }, id: 'mainBtn' });
+    else if (r.kind === 'review' && due.length) out.push({ label: `Next review ›`, primary: true, fn: () => openReview(due[0]), id: 'mainBtn' });
+    else if (nextLine) out.push({ label: `Line ${nextLine} by ear ›`, primary: true, fn: () => go(`#/lesson/${nextLine}/ear`, true), id: 'mainBtn' });
+    else out.push({ label: 'Again ›', primary: true, fn: () => { S.result = null; render(); }, id: 'mainBtn' });
+    out.push({ label: 'Maqam game', fn: openGame, id: 'beGameBtn', cls: 'be-one' });
+    acts(out);
+    try { onFinish(r); } catch (_) {}   // Today's lesson: its own Continue lesson (app.js guideResult)
   }
   let openLine = () => {};
   function openReview(item) { stop(true); S.view = 'line'; openLine(item); }
@@ -399,21 +433,22 @@ export function createByEar({ $, el, store, listener, neckSVG, where, setActions
     const notes = (moved ? transposeScale(keys, NOTES, tonic) : keys.map((k) => ({ ...NOTES[k], key: k }))).filter((n) => n.midi != null);
     if (notes.length >= 5) {
       const home = notes[0].ar.replace(/[\u2066-\u2069]/g, '');
-      return { m: vOn ? vOn.id : moved ? `${m}-${tonic.toLowerCase()}` : m, name: `${MAQAM_NAME[m] || v.name.split(' ')[0]} on ${home}`, ar: `${MAQAM_AR[m] || ''} ${home}`.trim(), notes };
+      return { family: MAQAM_NAME[m] || v.name.split(' ')[0], m: vOn ? vOn.id : moved ? `${m}-${tonic.toLowerCase()}` : m, name: `${MAQAM_NAME[m] || v.name.split(' ')[0]} on ${home}`, ar: `${MAQAM_AR[m] || ''} ${home}`.trim(), notes };
     }
     // no known maqam (an upload): the song's own notes, low to high
     const seen = new Map(); for (const n of pass.notes) if (!n.grace && !seen.has(n.key)) seen.set(n.key, n);
     const own = [...seen.values()].sort((a, b) => a.midi - b.midi).slice(0, 8);
     return { m: null, name: 'the song’s notes', ar: '', notes: own };
   }
-  function openGame() {
-    stop(true); S.view = 'game'; S.gameKey = here().key;
+  function newGame() {
+    S.gameKey = here().key;
     const sc = gameScale(), best = store.get('byear.game', {})[sc.m || 'song'] || GAME_MIN;
     S.game = { state: 'idle', scale: sc, len: Math.max(GAME_MIN, Math.min(best, 5)), streak: 0, phrase: [], j: 0, tries: [], misses: 0, done: 0, rand: Math.random };
-    render();
   }
+  function openGame() { stop(true); S.view = 'game'; newGame(); render(); }
   function renderGame() {
-    const G = S.game || (openGame(), S.game); if (!G) return;
+    if (!S.game) newGame();   // B16: no openGame -> render -> renderGame re-entry
+    const G = S.game;
     $('#beCard').hidden = true; $('#beClock').hidden = true; neck(null);
     $('#beGame').hidden = false; $('#beGame').textContent = '‹ Back to the line';
     stage(`Maqam echo · ${G.scale.name}`);   // B2: the tonic named (Nahawand on صول)
@@ -469,7 +504,8 @@ export function createByEar({ $, el, store, listener, neckSVG, where, setActions
     const lv = nextLevel({ len: G.len, streak: G.streak }, clean, G.misses), up = lv.len > G.len;
     G.len = lv.len; G.streak = lv.streak;
     const all = store.get('byear.game', {}), k = G.scale.m || 'song'; if (G.len > (all[k] || 0)) { all[k] = G.len; store.set('byear.game', all); }
-    say(up ? `✓ Got it · now ${G.len} notes` : clean ? '✓ Got it' : `✓ Done · ${G.misses} ${G.misses === 1 ? 'slip' : 'slips'}`, 'good');
+    say(up ? `✓ Got it · now ${G.len} notes` : clean ? '✓ Got it' : `✓ Done · ${plural(G.misses, 'slip')}`, 'good');
+    hintLine(`${G.len} notes · ${G.streak} clean in a row`);   // B14: the line under it says the new level at once
     later(newPhrase, 1800);
   }
 
@@ -480,7 +516,9 @@ export function createByEar({ $, el, store, listener, neckSVG, where, setActions
     render, stop: (silent = true) => stop(silent), due, openReview,
     setOpenLine(fn) { openLine = fn; },
     learned: (key) => { const it = reviews()[key]; return !!it; },
+    drop: (key) => { const all = reviews(); if (all[key]) { delete all[key]; store.set('byear.review', all); } },   // B16: a review whose song or version is gone
     learnedHere: () => { const h = here(); return !!reviews()[h.key]; },
+    key: () => here().key,   // tests (tools/lab/ui-tests/byear-fixes-probe.cjs)
     leave() { stop(true); S.view = 'line'; const p = panel(); if (p) p.hidden = true; const L = lesson(); if (L) L.classList.remove('be-game'); },
     get state() { return S; },
   };

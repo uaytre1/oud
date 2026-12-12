@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {
   judgePitch, verdictWords, addDays, daysBetween, learnedItem, reviewed, isDue, dueList, reviewPassed, whenWords,
   contourPoints, contourSVG, shapeWords, bridgeOf, nextPhase, rng, makePhrase, nextLevel, scaleKeys, REVIEW_DAYS,
-  plural, partsOf, partAt, tonicOf, transposeScale,
+  plural, partsOf, partAt, tonicOf, transposeScale, scaleSteps, stepWords, HINTS,
 } from '../../../js/by-ear-core.js';
 import { NOTES } from '../../../js/notes.js';
 
@@ -131,4 +131,17 @@ test('critique B2: the echo game in the song\'s key', () => {
   assert.deepEqual(transposeScale(nah, NOTES, 'Do').map((n) => n.key), nah);   // already on Do
   const bay = transposeScale(['re', 'miQ', 'fa', 'sol', 'la', 'siB', 'do', 'reH'], NOTES, 'La');
   assert.equal(bay[0].midi, 57); assert.equal(bay[1].midi, 58.3);   // the half-flat moves as a half-flat
+});
+
+test('critique B4: the hints step sound -> scale -> string -> finger; how far in the scale', () => {
+  assert.deepEqual(HINTS, ['sound', 'scale', 'string', 'finger']);
+  const bay = [50, 51.3, 53, 55, 57, 58, 60, 62];            // Bayati on Re, with its octave
+  assert.equal(scaleSteps(bay, 50, 53), 2);                  // ري -> فا: 2 notes up
+  assert.equal(scaleSteps(bay, 58, 55), -2);                 // سي♭ -> صول
+  assert.equal(scaleSteps(bay, 60, 62), 1);                  // over the octave
+  assert.equal(scaleSteps(bay, 45, 50), 3);                  // low لا -> ري
+  assert.equal(scaleSteps(bay, 50, 52), null);               // مي natural is not in Bayati
+  assert.equal(stepWords(2, 'Bayati'), '2 notes up in Bayati');
+  assert.equal(stepWords(-1, 'Bayati'), 'The next note down in Bayati');
+  assert.equal(stepWords(0), 'The same note again');
 });

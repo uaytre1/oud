@@ -10,7 +10,7 @@ export const CLOSE_TOL = 1.6;           // under 1.6 half steps: "a little highe
 export const REVEAL_S = 30;             // a hidden note shows itself after 30 s on it
 export const PEEK_MS = 1200;            // a peek in Blind shows the names for 1.2 s
 export const BLIND_ROUNDS = 3;          // the whole line blind, 3 times
-export const HINTS = ['sound', 'string', 'finger'];   // the Hint button, step by step
+export const HINTS = ['sound', 'scale', 'string', 'finger'];   // the Hint button, step by step (critique B4: the step heard, then how far in the scale)
 export const REVIEW_DAYS = [1, 3, 7, 14];             // spaced review: a day, 3 days, a week, two weeks; then learned for good
 export const GAME_MIN = 3, GAME_MAX = 5;               // the maqam echo game: phrases of 3 to 5 notes
 
@@ -190,4 +190,19 @@ export function transposeScale(keys, notes, tonic) {
     out.push({ ...any[0][1], key: any[0][0] });
   }
   return out;
+}
+
+// ---- critique B4 (c): a hint between the sound and the string: how many notes of the maqam's scale up or down from the last
+// note found. scale: the scale's midis (one octave up from the home note; the octave note may be there too)
+export function scaleSteps(scale, from, to, tol = 0.35) {
+  const pcs = [...new Set((scale || []).map((m) => +m.toFixed(2)))].sort((a, b) => a - b).filter((m, i, a) => i === 0 || Math.abs(m - a[0] - 12) > tol);
+  if (pcs.length < 5) return null;
+  const deg = (m) => { for (let i = 0; i < pcs.length; i++) { const d = (m - pcs[i]) / 12, o = Math.round(d); if (Math.abs(m - pcs[i] - 12 * o) <= tol) return o * pcs.length + i; } return null; };
+  const a = deg(from), b = deg(to);
+  return a == null || b == null ? null : b - a;
+}
+export function stepWords(k, name = 'the scale') {
+  if (k === 0) return 'The same note again';
+  const n = Math.abs(k);
+  return `${n === 1 ? 'The next note' : `${n} notes`} ${k > 0 ? 'up' : 'down'} in ${name}`;
 }

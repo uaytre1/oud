@@ -55,6 +55,7 @@
 /* the verdict (higher / lower / right) and the hint under it: one fixed slot each, so nothing pushes the neck */
 #lesson #stage .be-say { display: flex; align-items: center; justify-content: center; min-height: 2.5em; margin: 0; font: 650 var(--t-title)/1.25 var(--ui); color: var(--text); }
 #lesson #stage .be-say.good { color: var(--ok); }
+#lesson #stage .be-say .ar { font-family: var(--ar); }
 #lesson #stage .be-say.warn { color: var(--warn); }
 #lesson #stage .be-say.bad { color: var(--bad); }
 #lesson #stage .be-hint { min-height: 1.4em; margin: 0; font: 600 var(--t-row)/1.35 var(--ui); color: var(--muted); }
@@ -82,6 +83,10 @@
   #lesson #stage .lesson-foot .actions .btn.be-one { padding-left: 10px; padding-right: 10px; font-size: var(--t-sub); }
   #lesson[data-step=ear] #stage .lesson-foot .actions .btn.stop { padding-left: 10px; padding-right: 10px; }
 }
+
+/* B12: the round ▶ in the foot says what it plays ("line" / "note") under the triangle */
+#lesson #stage .lesson-foot .actions .btn.round.be-capped { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; line-height: 1; }
+#lesson #stage .lesson-foot .actions .btn.round .be-cap { display: block; margin-top: 1px; font: 600 var(--t-sub)/1 var(--ui); color: var(--muted); }
 
 /* the way into (and back from) the maqam echo game: a quiet link, 44 px */
 #lesson #stage .be-link { align-self: center; min-height: 44px; margin: 8px 0 0; padding: 0 12px; background: none; border: 0; cursor: pointer;

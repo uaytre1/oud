@@ -54,8 +54,9 @@ const PLAYER = `(() => {
   await waitFor(async () => (await st()).wi >= 1, 10);
   await p.evaluate(() => { window.__bePlayer.off = true; });
   const hints = [];
-  for (let k = 0; k < 3; k++) { const lbl = await p.evaluate(() => document.querySelector('#beHintBtn') && document.querySelector('#beHintBtn').textContent.trim()); hints.push(lbl); await p.click('#beHintBtn'); await p.waitForTimeout(300); hints.push(await p.evaluate(() => document.querySelector('#beHint').textContent.trim() + (document.querySelector('#beNeck svg') ? ' [neck]' : ''))); }
-  check('Hint steps: hear it -> string -> finger', /hear it/i.test(hints[0]) && /string/i.test(hints[2]) && /^String \d$/.test(hints[3]) && /finger/i.test(hints[4]) && /\[neck\]/.test(hints[5]), hints.join(' / '));
+  for (let k = 0; k < 4; k++) { const lbl = await p.evaluate(() => document.querySelector('#beHintBtn') && document.querySelector('#beHintBtn').textContent.trim()); hints.push(lbl); await p.click('#beHintBtn'); await p.waitForTimeout(300); hints.push(await p.evaluate(() => document.querySelector('#beHint').textContent.trim() + (document.querySelector('#beNeck svg') ? ' [neck]' : ''))); }
+    // critique B4: hear the step -> how far in the scale -> string -> finger (with the neck)
+  check('Hint steps: hear the step -> how far -> string -> finger', /hear the step/i.test(hints[0]) && /how far/i.test(hints[2]) && /(up|down|same).*(in|again)/i.test(hints[3]) && /string/i.test(hints[4]) && /^String \d$/.test(hints[5]) && /finger/i.test(hints[6]) && /\[neck\]/.test(hints[7]), hints.join(' / '));
   await p.screenshot({ path: path.join(OUT, '02-find-hint-390.png') });
   await p.waitForTimeout(1600);   // the hint's sound is over (the mic is deaf to it)
   await p.evaluate(() => { window.__bePlayer.off = false; });
