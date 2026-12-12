@@ -1080,7 +1080,7 @@ another agent's entry; add a correction line. Keep entries short; older entries 
   ري + بياتي صول, his 3 rhythm patterns) set against the app's current path.
 
 ## 2026-12-11 [claude] Build 2026-12-11.6: the tuner's octave check (Abu Rami's العيار)
-- **What changed:** OCTAVE_CHECK in `js/tuner.js` (+ `tuner.css`): a "Check the octaves" button under the tuner (gold
+- **What changed:** OCTAVE_CHECK in `js/tuner.js` (+ tuner.css): a "Check the octaves" button under the tuner (gold
   once every string was heard in tune). For each low open string (3 and up) it asks for the open string, then the same
   note an octave up on a higher string (default tuning: ري 3 / string 1 finger 1, لا 4 / string 2 finger 1, صول 5 /
   string 2 open, فا 6 / string 3 finger 2), hears both and says "Same note" (within 12¢) or what to change.
