@@ -32,6 +32,8 @@ Static site, no build step, no server. Plain ES modules loaded by `index.html`. 
 | `js/songs/warmups.js` | Left-hand warm-ups (open strings, fingers, Bayati scale), an `exercise` played through the lesson steps |
 | `tools/transcribe/transcribe.py` | Finds the notes in a recording (vote of detectors); see its README |
 | `tools/follow/follow.py` | Follows a known song in any oud video; overlay videos with the notes |
+| `js/by-ear.js` | The lesson's By ear step (find, blind x3, bridge), its spaced review (Today's row) and the Maqam echo game; draws in `#byEar`, styles in `style-byear.css` |
+| `js/by-ear-core.js` | By ear's pure parts (higher / lower / right, review days 1-3-7-14, contour, bridge, echo phrases); unit tests in `tools/ci/unit/by-ear.test.mjs` |
 | `js/awake.js` | Keeps the screen on in lessons and the tuner (Wake Lock + silent video on iPhone) |
 | `awake.mp4` | 1.5 KB silent black video used by `js/awake.js` |
 | `tools/run_test.js` | Drives a lesson in headless Chromium with a WAV as the mic |
@@ -39,7 +41,7 @@ Static site, no build step, no server. Plain ES modules loaded by `index.html`. 
 ## Screens and routes (hash routes, so iOS swipe-back works)
 - `#/` home: songs with progress, Tune, My takes.
 - `#/song`: version chips, part tabs, the lines as a path (✓, stars, "next").
-- `#/lesson/<line|all>/<listen|slow|time>`: one line, three steps. One main button at the bottom.
+- `#/lesson/<line|all>/<listen|slow|time|ear>`: one line, four steps (By ear: `js/by-ear.js`). One main button at the bottom.
 - `#/tuner`.
 - `#/daily`: daily practice (tune, right hand, left hand, your song), a tick per item per day and a streak.
 - `#/pace`: right hand · risha trainer.
@@ -47,6 +49,8 @@ Static site, no build step, no server. Plain ES modules loaded by `index.html`. 
 - `#/settings`: the whole app's settings: strings (5/6, store `courses`), string 5 tuning (`s5`), repeat until right,
   main notes only, metronome click. Tuner and risha trainer show a link to it instead of their own selects.
 - Progress lives in localStorage `oudcoach.prog`, per song / part / line.
+  By ear keeps its own: `oudcoach.byear.lines` (found, blind rounds, bridge per line), `oudcoach.byear.review`
+  (the spaced review: stage, due day) and `oudcoach.byear.game` (the echo game's level per maqam).
 
 ## Listening, in one paragraph
 The worklet posts pitch frames (YIN, 70–700 Hz) and onsets (treble jump). For each onset it also measures

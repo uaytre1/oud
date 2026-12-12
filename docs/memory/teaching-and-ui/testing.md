@@ -37,6 +37,11 @@ Every change is tested before it is shown to the owner. Say plainly what was and
   listed, all the tab or step already open or a select's picker.
 - Ports: other sessions leave servers on 8765, 8791, 8795, 8796, 8797 (IPv6, build .17); Chromium's "localhost" can
   reach them instead of yours. Check `curl localhost:<port>/version.json` before a test that takes a port.
+- `tools/lab/ui-tests/byear-probe.cjs <outdir> [reveal]` (env PWMOD, BASE): the By ear step with the virtual player as the mic
+  (find with a wrong note and the Hint steps, blind x3 with a peek, the bridge, Today's review card and a review, the maqam
+  echo game, 320 x 568 with no page scroll, the 30 s reveal with `reveal`). 20/20 PASS 2026-12-12 (about 3 minutes). The
+  virtual player's picks 1.1 s apart trip the knock gate; By ear counts such a pick as the asked note while he is playing
+  (the lesson's REPEAT_KNOCK), so the probe plays its wrong notes after a 2.6 s pause.
 - `tools/lab/tone_test.cjs <port> <wav> <expected,...> <seconds> <outdir>`: Clean tone check verdicts per note. 8/8
   2026-11-28 on his plucks (clean x4, muted). Buzz not proven (needs a real buzzing take).
 - `tools/lab/say_test.cjs <port> <wav> <seconds> <outdir>`: Say notes says the names in order and the line still
