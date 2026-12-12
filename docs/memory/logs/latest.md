@@ -7,6 +7,20 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-12 [claude] Build .100: the polish builder (overall critic fixes)
+- Merged work5/polish (978acaf 41e981b 01ca1bd a506a5a 4a34cfa 699c5b6 fadf31b 5463f2f 70d330f ed603bd d0fa9da 46f9ecb
+  27dc8d8; build-polish-2026-12-12.md): items 3-15 of 2026-12-12-critique-overall/REPORT.md: In time chips match the
+  count (repeat-only groups dimmed); note-to-Pass gap 4-26 px at 5 sizes (was -7..-22); first lane chip 12 px in at rest;
+  phrase check names as one RTL group; one-line foot buttons ("In time ›", countdown as the fill); song picker 44 px;
+  FAST label once; no UI string names a colour; iPad: one centred 680 px column, Practice 3 columns, Slowly top-aligned;
+  sit-and-hold sheet ends with "I'm sitting right · Next: tune ›"; lesson gear -> sliders "Song options" (Main, Simple,
+  More versions); tile descriptions, Hard notes disabled when empty; false switches WEEK_STREAK and WEAK_WRONG_ON and
+  their branches removed; 95 dead lesson rules removed from style.css (computed styles identical); tuner.css merged into
+  style-tuner.css. Build numbers: the update check compares with !==, so .100 after .99 is fine.
+- Tested (quick): release, unit 71/71, lint 0, smoke, lessonui-stage ALL PASS (4 sizes), byear-fixes-probe 24/24,
+  ui/mota2.cjs, offline update. Known test debt (same on .99): home-flows stops at the tuner's Continue button;
+  songs-page expects 3 songs.
+
 ## 2026-12-12 [claude] Build .99: two Motashabiha bugs from the overall critic
 - Overall critic (2026-12-12-critique-overall: 7.3/10). Fixed by the lead: (1) 'motashabiha' added to BUILT_IN_MEDIA
   (app.js), so its recording is offered ("The real recording"); (2) ½♭ wrapped as one sign in js/note-signs.js and
