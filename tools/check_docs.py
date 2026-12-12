@@ -76,7 +76,7 @@ MEDIA = ('.m4a', '.wav', '.mp3', '.aac', '.ogg', '.flac', '.mov', '.mp4', '.webm
 ALLOWED = {'awake.mp4', 'media/say-notes.wav',   # silent screen-awake clip and generated offline spoken note cues
            # The players' tuned recordings the notes were measured from (owner's decision 2026-11-28, see
            # docs/memory/core/decisions.md): allowed while the site is only for him; remove before it is shared.
-           'media/hob-eih-player-4.m4a', 'media/ahib-al-lail-solo.m4a', 'media/hob-min-tihib-player-1.m4a',
+           'media/hob-eih-player-4.m4a', 'media/ahib-al-lail-solo.m4a', 'media/hob-min-tihib-player-1.m4a', 'media/motashabiha.m4a',
            # Owner-approved renders from the isolated pluck set. Takes and contributed recordings stay private.
            'media/hob-eih-my-oud.m4a', 'media/ahib-al-lail-my-oud.m4a', 'media/hob-min-tihib-my-oud.m4a',
            # Songs made from his uploads (2026-11-29, tools/lab/import_to_song.py): the tuned recording and the My oud render.

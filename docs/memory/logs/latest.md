@@ -2503,6 +2503,24 @@ another agent's entry; add a correction line. Keep entries short; older entries 
   10 of 28: for their PASS lines. Tests: lesson, upload browser, offline update.
 - Next: EAR_POOL on with its PASS line; EAR_REMOVE with its own.
 
+## 2026-12-12 [claude] Build .93: Motashabiha added (owner's chart)
+- The owner sent js/songs/motashabiha.js (90 verified notes from @fnan_alarab1's clean recording, snapped to 1 ms pick
+  transients; Bayati on Re; 5 lines) and asked to put it on the site fast with minimal usage: added as is to js/library.js
+  SONGS and sw.js; its recording (his earlier motashabiha_clean_for_app.mp3, 20.45 s) as media/motashabiha.m4a (AAC 96k,
+  251 KB), allow-listed in tools/check_docs.py like the other players' recordings (remove before the site is shared),
+  media rev added. No re-analysis and no gate run, by his instruction.
+- Tested (quick): release check, ui/mota_open.cjs (listed, song page, line 1 with 7 notes, no errors), offline update.
+
+## 2026-12-12 [claude] Build .92: the motion builder
+- Merged work3/motion (f172b84, 863fd9e, c209092; build-motion.md): motion tokens (pluck, meter, tick, count, ambient,
+  off) and a lint rule against raw durations (style.css 45 -> 0; other files pending in DURATION_PENDING); sheets rise
+  319 ms / close 240 ms, toasts 220 / 162 ms (lessons from the top; instant while playing); View Transitions on screen
+  changes (tabs 140 ms cross-fade, push 220 ms, Back from the left) never during a take, Listen, the tuner, playback, an
+  upload or Reduce Motion; the tab pill slides; press feel on 19 of 19 controls; the result ring fills in ~560 ms; the
+  countdown bar drains; no endless pulses while practising. Not built here: the upload's ETA patch, the tuner needle
+  (other owners; texts in build-motion.md). Mic dot stays gold (motion.md).
+- Tested (quick): release check, unit, lint 0, smoke, motion-system ALL PASS (47), offline update.
+
 ## 2026-12-12 [claude] Build .91: the teaching builder (grades, Fix it, pass marks, beat, listening)
 - Merged work2/teaching (550c2aa, d9f3409, 391ea5f, 9e16a5c; build-teaching.md): each accepted note graded right <= 25 cents
   / close 25-60 (half credit) / off >= 60 (not right) (his 41 In time takes: "notes 100%" with in tune <= 25% 8 -> 0); a weak

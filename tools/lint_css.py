@@ -11,7 +11,11 @@ Fails when the CSS drifts from the one set of design tokens:
   6. colours: no hex, rgb() or rgba() literal in a declaration; colours are var(--token) or color-mix() of tokens, and the
      literal values live only in custom-property definitions (--name: #hex);
   7. weights (look A, 2026-12-12, design critique round 2): every font-weight (and the weight in the font shorthand) is
-     500 (body), 600 (rows, labels) or 650 (titles, the one action); no 700-900 "shouting" Latin, no 100-400.
+     500 (body), 600 (rows, labels) or 650 (titles, the one action); no 700-900 "shouting" Latin, no 100-400;
+  8. motion (motion builder, 2026-12-12, motion.md fix 14): every duration and delay in a transition or animation is a motion
+     token var(--m-*) (or 0s), and every curve a token var(--e-*) or a keyword (linear, ease-out, ...); no raw "0.2s" or
+     cubic-bezier() outside the token definitions in :root. Files in DURATION_PENDING (other builders' page files, written
+     before the tokens) are listed but do not fail yet: take a file out of the set once its owner has moved it to tokens.
 
 usage: python3 tools/lint_css.py [file.css ...]    (default: every .css file in the repo root)
 """
@@ -24,6 +28,10 @@ MAX_SIZES = 13   # 12 + the tab bar's 11 px label (look A, 2026-12-12)
 MAX_RADII = 4
 STRAY_GOLDS = ['#f2b24c', '#e8b04a', '#c98f3a']
 WEIGHTS = {'500', '600', '650', 'inherit', 'initial', 'unset'}
+MOTION_PROPS = re.compile(r'^(transition|animation)(-duration|-delay|-timing-function)?$')
+RAW_TIME = re.compile(r'(?<![\w.-])(\d*\.?\d+)(ms|s)\b')
+RAW_CURVE = re.compile(r'\b(cubic-bezier|steps|linear)\(')
+DURATION_PENDING = {'style-home.css', 'style-lesson.css', 'style-song.css', 'style-tuner.css', 'tuner.css'}
 OK_SIZE = re.compile(r'^(var\(--t-[\w-]+\)|[\d.]+(em|%)|0|inherit|initial|unset|smaller|larger)$')
 OK_FN = re.compile(r'^(clamp|min|max)\((.*)\)$')
 
@@ -61,8 +69,22 @@ def font_shorthand_size(v):
     return None
 
 
-def lint(files):
+def motion_problems(prop, val):
+    """Raw durations and curves in one transition / animation declaration (rule 8)."""
+    out = []
+    if not MOTION_PROPS.match(prop):
+        return out
+    for m in RAW_TIME.finditer(val):
+        if float(m.group(1)) != 0:
+            out.append(f'raw duration "{m.group(0)}" in {prop}: use a var(--m-*) token')
+    if RAW_CURVE.search(val):
+        out.append(f'raw curve in {prop}: use var(--e-out) / var(--e-in) or a keyword')
+    return out
+
+
+def lint(files, pending=None):
     errors, scale, radii = [], {}, {}
+    pending = [] if pending is None else pending
     for f in files:
         text = strip_comments(f.read_text())
         line_of = lambda pos: text.count('\n', 0, pos) + 1
@@ -94,6 +116,8 @@ def lint(files):
             lit = re.search(r'#[0-9a-fA-F]{3,8}\b|\brgba?\(', val)
             if lit:
                 errors.append(f'{f.name}:{line_of(m.start(2))}: colour literal in {prop}: "{val.strip()[:60]}": use a token')
+            for msg in motion_problems(prop, val):
+                (pending if f.name in DURATION_PENDING else errors).append(f'{f.name}:{line_of(m.start(2))}: {msg}')
         for m in re.finditer(r'(?<![-\w])font-weight\s*:\s*([^;}]+)', text):
             if m.group(1).replace('!important', '').strip() not in WEIGHTS:
                 errors.append(f'{f.name}:{line_of(m.start())}: font-weight "{m.group(1).strip()}": use 500, 600 or 650')
@@ -113,9 +137,14 @@ def lint(files):
 
 def main(argv):
     files = [pathlib.Path(a) for a in argv] or sorted(ROOT.glob('*.css'))
-    errors, sizes = lint(files)
+    pending = []
+    errors, sizes = lint(files, pending)
     for e in errors:
         print(e)
+    if pending:
+        print(f'motion tokens pending in other builders\' files ({len(pending)}, not failing; see DURATION_PENDING):')
+        for e in pending:
+            print('  ' + e)
     print(f'lint_css: {len(files)} files, type scale {len(sizes)} sizes {[int(s) if s == int(s) else s for s in sizes]}, '
           f'{len(errors)} problems')
     return 1 if errors else 0
