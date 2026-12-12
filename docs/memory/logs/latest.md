@@ -7,6 +7,19 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-12 [claude] Upload orders items 1-6 (second upload builder, branch work5/upload2, not pushed)
+- Owner: "Numbers are RIGHT of 203 on the dev tune ... never touch the oud sound". Review: Support/State/review/upload-orders-build-2026-12-12.md.
+- Kept: (4) degraded dev copies in the exam (echo, Opus 16 kb/s, limiter, hiss: parts n-real / n-made); (1) every resampling
+  step down by the app's windowed sinc (hiss through the page path 132 -> 145 of 203); (2) per-bin floor on noisy recordings
+  only (hiss 146 -> 163, all clean dev identical); (5) upload result says what was assumed and has Move the song (3 down to 3
+  up); (3) The Ear renders only the part it rates (reading byte-identical, Player 1 Ear 90 -> 54 s); (6) partly: keys up to
+  the high فا in notes.js (the reading's vote stays at لا: extending it gave octave-up names, made 96.7 -> 96.6).
+- Sections: js/my-songs.js decoding + the screen + finishReading's render callbacks; js/upload-analyze.js envelopes + PREF;
+  js/ear.js cutRender; js/plucks.js renderPlucks (length and which voices only); js/notes.js keys; style.css upload.
+- Tested: dev exam (made 96.7, real 92.1, takes 76.4 =), as saved vs a re-run base, tremolo exam 21 / 25 =, ear-clip-same
+  (2 recordings), Move the song in Chromium 390 / 320, unit 75, lint 0, release, smoke. Not tested: his iPhone, Safari, sealed.
+- Next: the lead reviews and merges work5/upload2; HIGH_F5 form 2 and an echo sign for CD_FLOOR are in the ideas ledger.
+
 ## 2026-12-12 [claude] Build .98: the owner's 7 upload items (upload-accuracy builder)
 - Merged work4/upload (3db156a 842d448 207d312 bb72486 05a70df f3206a1 61a372a 21499c5; review/upload-accuracy-2026-12-12.md).
   Kept: contour guard for octave/fifth flips (made 96.5 -> 96.7, octave 0.6 -> 0.5); tuning shown on the upload result
