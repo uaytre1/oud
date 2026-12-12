@@ -816,7 +816,7 @@ function renderSongs() {
     h.append(go2); box.append(h);
   }
   const mk = el('button', 'song-card sl-row up-row sl-make'); mk.type = 'button';   // DESIGN_9: "Make a song" is the last row of My songs
-  mk.innerHTML = '<span class="sl-plus" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></span><span class="sl-txt"><b>Make a song from a recording</b><span class="sl-sub">From an oud video or audio file</span></span><i class="sl-chev" aria-hidden="true">›</i>';
+  mk.innerHTML = '<span class="sl-plus" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></span><span class="sl-txt"><b>Make a song</b><span class="sl-sub">From an oud video or audio file</span></span><i class="sl-chev" aria-hidden="true">›</i>';   // MAKE_ONE_LINE (fit builder 2026-12-12): "Make a song from a recording" wrapped at 320 px (an 85 px row); the second line says from what
   mk.addEventListener('click', () => go('#/upload'));
   if (panel.children.length) box.append(el('div', 'sl-head', `<span>All songs</span><span>${panel.children.length}</span>`), panel);
   const hasMine = minePanel.children.length > 0;
