@@ -8,6 +8,61 @@ import sys, os, json, zlib, numpy as np, soundfile as sf, librosa
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'oud'))
 from pluck_start import trim   # every clip from 10 ms before its attack (some takes start up to 130 ms late: the truth was early)
 from scipy import signal
+
+# NOISY (2026-12-12, the owner's upload orders item 4): degraded copies of DEV recordings only, so a change can be judged
+# on what phones and the web do to a recording: a long room echo, Opus at 16 kb/s, a heavy limiter, white hiss.
+# Sources: the real Player 1 recording of حب من تحب (both dev items, 203 notes) and the clean made copy of its line 1
+# (111 notes, every note known, so ADDED counts). The sealed half is never copied.
+# usage: python make_exam.py degraded <exam dir>    (writes <exam dir>/noisy/*.wav and noisy.json; score.mjs reads them)
+def degraded(exam):
+    import subprocess, tempfile
+    REPO = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..'); SR = 44100
+    out = os.path.join(exam, 'noisy'); os.makedirs(out, exist_ok=True)
+    charts = json.load(open(os.path.join(exam, 'charts.json'))); made = json.load(open(os.path.join(exam, 'made', 'made.json')))
+    REAL = ['real__hob-min-tihib__player-1__p1', 'real__hob-min-tihib__player-1__p2']; MADE = ['hob-min-tihib__player-1__p1__v0']
+    def load(f):   # any file -> mono float at 44.1 kHz (ffmpeg, as the exam reads it)
+        b = subprocess.run(['ffmpeg', '-v', 'error', '-nostdin', '-i', f, '-vn', '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout
+        return np.frombuffer(b, np.float32).astype(np.float64)
+    def echo(x, rng):    # a long room: exponentially decaying noise, RT60 1.5 s, the wet part as loud as the dry
+        n = int(1.5 * SR); ir = rng.normal(0, 1, n) * np.exp(-6.91 * np.arange(n) / n); ir[:int(.012 * SR)] = 0
+        w = signal.fftconvolve(x, ir)[:len(x)]; w *= np.sqrt(np.mean(x ** 2) / (np.mean(w ** 2) + 1e-20)); return x + w
+    def opus(x, rng):    # Opus 16 kb/s (a voice-call / messenger codec), decoded back
+        with tempfile.TemporaryDirectory() as d:
+            sf.write(d + '/a.wav', x, SR, subtype='FLOAT')
+            subprocess.run(['ffmpeg', '-v', 'error', '-nostdin', '-y', '-i', d + '/a.wav', '-c:a', 'libopus', '-b:a', '16k', d + '/a.opus'], check=True)
+            y = load(d + '/a.opus')
+        return y[:len(x)] if len(y) >= len(x) else np.pad(y, (0, len(x) - len(y)))
+    def limiter(x, rng): # +20 dB into a brick-wall limiter (5 ms look-ahead, instant attack, 60 ms release, ceiling -1 dB)
+        g0 = 10 ** (20 / 20); y = x * g0; ceil = 10 ** (-1 / 20); la = int(.005 * SR)
+        pk = np.abs(y)
+        from scipy.ndimage import maximum_filter1d
+        need = np.minimum(1.0, ceil / np.maximum(maximum_filter1d(pk, 2 * la + 1), 1e-12))
+        rel = np.exp(-1 / (.06 * SR)); g = np.empty_like(need); cur = 1.0
+        for i, v in enumerate(need): cur = v if v < cur else v + (cur - v) * rel; g[i] = cur
+        return np.clip(y * g, -ceil, ceil)
+    def hiss(x, rng):    # white noise 10 dB under the recording's own RMS
+        return x + rng.normal(0, np.sqrt(np.mean(x ** 2)) * 10 ** (-10 / 20), len(x))
+    KINDS = [('echo', echo), ('opus16', opus), ('limiter', limiter), ('hiss', hiss)]
+    src = {}   # audio file -> items using it
+    for r in charts['real']:
+        if r['id'] in REAL: src.setdefault(os.path.join(REPO, r['audio']), []).append({**r, 'complete': False})
+    for m in made:
+        if m['id'] in MADE: src.setdefault(os.path.join(exam, 'made', m['audio']), []).append({**m, 'complete': True})
+    manifest = []
+    for f, items in src.items():
+        x = load(f); base = os.path.splitext(os.path.basename(f))[0]
+        for kind, fn in KINDS:
+            rng = np.random.default_rng(zlib.crc32(f'{base}#{kind}'.encode()))
+            y = fn(x, rng); y *= min(1, .95 / np.abs(y).max())
+            name = f'{base}__{kind}.wav'; sf.write(os.path.join(out, name), y, SR, subtype='PCM_16')
+            for it in items:
+                manifest.append({'id': f"noisy__{it['id']}__{kind}", 'kind': 'n-made' if it['complete'] else 'n-real', 'degr': kind, 'set': 'dev',
+                                 'audio': name, 'maqam': it.get('maqam', ''), 'notes': it['notes'], 'bass': it.get('bass', []), 'complete': it['complete'],
+                                 'source': it['id']})
+            print(name, f'{len(x) / SR:.1f} s')
+    json.dump(manifest, open(os.path.join(out, 'noisy.json'), 'w')); print(len(manifest), 'noisy items (dev only)')
+
+if sys.argv[1] == 'degraded': degraded(sys.argv[2]); sys.exit(0)
 charts, bank_dir, lowfa, out = sys.argv[1:5]
 bank, rate = sf.read(bank_dir + '/plucks.wav'); bank = bank if bank.ndim == 1 else bank[:, 0]
 S = json.load(open(bank_dir + '/plucks.json'))['samples']; LOWEST = min(r['pitch'] for r in S)

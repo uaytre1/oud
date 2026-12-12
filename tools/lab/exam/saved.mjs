@@ -109,7 +109,7 @@ async function main() {
   console.log(`\nEXAM AS SAVED (${which})  saved ${H} (analyzer + notes + my-songs + ear + plucks + audio)${missing ? `  NOT YET RUN: ${missing} recordings (run again)` : ''}`);
   for (const [kind, c] of Object.entries(T)) {
     console.log(`${kind.padEnd(6)} ${String(c.recs).padStart(3)} recordings ${String(c.cliNotes).padStart(5)} notes | RIGHT analyzer ${p(c.cliRight, c.cliNotes)} -> as saved ${p(c.savedRight, c.savedNotes)} (sure notes only ${p(c.sureRight, c.savedNotes)}) | missed ${p(c.cliMissed, c.cliNotes)} -> ${p(c.savedMissed, c.savedNotes)}` +
-      (kind === 'made' ? ` | added ${c.cliAdded || 0} -> ${c.savedAdded || 0}` : '') +
+      (kind === 'made' || kind === 'n-made' ? ` | added ${c.cliAdded || 0} -> ${c.savedAdded || 0}` : '') +
       `\n${''.padEnd(6)} TREMOLO-KIND notes RIGHT analyzer ${c.cliTremRight || 0}/${c.cliTremN || 0} = ${p(c.cliTremRight || 0, c.cliTremN)} -> as saved ${c.savedTremRight || 0}/${c.savedTremN || 0} = ${p(c.savedTremRight || 0, c.savedTremN)} | other notes ${p(c.cliOtherRight || 0, c.cliOtherN)} -> ${p(c.savedOtherRight || 0, c.savedOtherN)}` +
       `\n${''.padEnd(6)} WRONG AMONG SURE analyzer ${c.cliSureWrong || 0}/${c.cliSureN || 0} = ${p(c.cliSureWrong || 0, c.cliSureN)} -> as saved ${c.savedSureWrong || 0}/${c.savedSureN || 0} = ${p(c.savedSureWrong || 0, c.savedSureN)} | to practise ${c.cliMain} -> ${c.savedMain} | Ear ${(c.seconds || 0).toFixed(0)} s${c.earErrors ? ` | Ear errors on ${c.earErrors}` : ''}`);
   }

@@ -11,6 +11,7 @@ ear", and so that "getting over the test won't work anymore". Before this, chang
 | made | every chart of the app rendered from his pluck bank, twice: clean, and hard (tuned off, tempo changed, uneven plucks, bass picked under the melody, low cut, noise) | we wrote the notes, so every name and time is known; ADDED notes can be counted |
 | real | the approved charts against the players' recordings in `media/` | real ringing and real hands; charts leave out flicks he removed, so ADDED is not counted |
 | takes | his own Slowly takes, the notes Slowly confirmed | his oud, his phone, his playing |
+| n-real, n-made | (2026-12-12, upload orders item 4) DEV copies only, damaged: a long room echo (RT60 1.5 s, wet = dry), Opus 16 kb/s, +20 dB into a brick-wall limiter, white hiss 10 dB under the RMS; of the real Player 1 recording (203 notes) and the clean made Player 1 line 1 (111 notes, ADDED counted). `python make_exam.py degraded <exam dir>` writes `<exam dir>/noisy/` | the same truth as their sources (time-aligned: lag 0-1 samples); the card prints RIGHT per damage. Base (analyzer 3ebdbf548c): real echo 150, opus 179, limiter 181, hiss 146 of 203 (clean 187); made 102 / 106 / 108 / 108 of 111, added 0 |
 
 ## Rules
 1. A note is right only with the exact name, octave included, within 60 ms. True and written notes are paired **one to

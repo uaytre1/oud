@@ -78,7 +78,7 @@ export function compare(want, got, { added = false, bass = [] } = {}) {
 export function card(kind, c) {
   const p = (v) => (100 * v / c.notes).toFixed(1) + '%', h = (v) => (100 * v / c.notes).toFixed(1);
   return `${kind.padEnd(6)} ${String(c.recs).padStart(3)} recordings ${String(c.notes).padStart(5)} notes | RIGHT ${p(c.right)} | any key ${p(c.rightAnyKey)} | octave off ${p(c.octave)} | other note ${p(c.other)} | missed ${p(c.missed)}` +
-    (kind === 'made' ? ` | added ${c.added} (${p(c.added)})` + (c.tuned ? ` | tuning read right ${c.tuning}/${c.tuned}${c.nokey ? ` (${c.nokey} with no key left out)` : ''}` : '') + ` | in another key: ${c.otherKey} recordings` : '') + (c.errors ? ` | FAILED to analyse ${c.errors}` : '') +
+    (kind === 'made' || kind === 'n-made' ? ` | added ${c.added} (${p(c.added)})` + (c.tuned ? ` | tuning read right ${c.tuning}/${c.tuned}${c.nokey ? ` (${c.nokey} with no key left out)` : ''}` : '') + ` | in another key: ${c.otherKey} recordings` : '') + (c.errors ? ` | FAILED to analyse ${c.errors}` : '') +
     (c.complete ? `\n${''.padEnd(6)} STRICT ${(100 * c.right / (c.notes + c.added)).toFixed(1)}% (right / (true + added)) | per 100 true notes: named as the note before ${h(c.prevName)}, added ${h(c.added)}, missed ${h(c.missed)}, written twice ${h(c.twice)}, octave ${h(c.octave)}, other ${h(c.other)} | right at 30 ms ${p(c.right30)} | open ${c.open} (${(100 * c.open / (c.notes + c.open)).toFixed(1)}%)`
       : `\n${''.padEnd(6)} strict: not scored (the truth leaves notes out)`);
 }
@@ -128,6 +128,10 @@ export function examItems(dir, which = 'dev') {
   if (fs.existsSync(takes)) {
     Object.entries(JSON.parse(fs.readFileSync(takes))).forEach(([id, notes], k) => items.push({ id: 'take__' + id, kind: 'takes', set: k % 2 ? 'sealed' : 'dev', audio: path.join(dir, 'takes', id + '.m4a'), offset: null, maqam: '', notes }));
   }
+  // NOISY (2026-12-12, upload orders item 4): degraded copies of dev recordings (make_exam.py degraded): parts n-real and
+  // n-made, dev only; each item says its damage in `degr` (echo, opus16, limiter, hiss)
+  const noisy = path.join(dir, 'noisy', 'noisy.json');
+  if (fs.existsSync(noisy)) for (const m of JSON.parse(fs.readFileSync(noisy))) items.push({ ...m, audio: path.join(dir, 'noisy', m.audio), offset: null });
   return items.filter((x) => which === 'all' || x.set === which);
 }
 // MAQAM_EXAM (2026-12-11, the upload critic F5: the "likely maqam" was wrong on all 11 dev recordings of حب من تحب and
@@ -152,7 +156,7 @@ async function main() {
   const use = examItems(dir, which);
   const result = await analyseAll(dir, use.map((x) => x.audio), jobs);
   const T = {}, add = (kind, f, n = 1) => { (T[kind] ||= { notes: 0, right: 0, octave: 0, other: 0, missed: 0, added: 0, recs: 0, tuning: 0, tuned: 0, errors: 0, rightAnyKey: 0, otherKey: 0, nokey: 0, prevName: 0, twice: 0, right30: 0, open: 0, complete: 0 }); T[kind][f] = (T[kind][f] || 0) + n; };
-  const worst = [];
+  const worst = [], D = {};
   for (const x of use) {
     const r = result(x.audio); add(x.kind, 'recs'); if (r.error) { console.log(`FAILED ${x.id}: ${r.why}`); add(x.kind, 'errors'); add(x.kind, 'notes', x.notes.length); add(x.kind, 'missed', x.notes.length); continue; }
     const got = r.notes.filter((n) => n[1]).map((n) => ({ t: r.start + n[0], midi: r.midi[n[1]] })), want = x.notes.map((n) => ({ t: n.t, midi: n.midi ?? r.midi[n.key], open: !!n.open }));
@@ -168,9 +172,11 @@ async function main() {
     if (r.oud && r.oud.notOud) { add(x.kind, 'refused'); console.log(`REFUSED as not oud (UP_NOT_OUD): ${x.id} ${JSON.stringify(r.oud)}`); }
     const mq = maqamRight(r.maqam, x.maqam); if (mq != null) { add(x.kind, 'mqN'); if (mq) add(x.kind, 'mqRight'); if (mq || (r.maqamOr && maqamRight(`${r.maqamOr.family} on ${r.maqamOr.tonic}`, x.maqam))) add(x.kind, 'mqNamed'); }
     worst.push([c.right / want.length, x.id, `${c.right}/${want.length}`, r.maqam, r.offset]);
+    if (x.degr) { const k = `${x.kind} ${x.degr}`; (D[k] ||= { right: 0, notes: 0, added: 0 }); D[k].right += c.right; D[k].notes += c.notes; D[k].added += c.added; }
   }
   console.log(`\nEXAM (${which}) ${flag('label', '')}  analyzer ${analyzerHash()}`);
   for (const [kind, c] of Object.entries(T)) console.log(card(kind, c) + (c.mqN ? `\n${''.padEnd(6)} maqam right ${c.mqRight || 0}/${c.mqN}, named (first or "or" name) ${c.mqNamed || 0}/${c.mqN} (recordings whose truth names a maqam)` : '') + `\n${''.padEnd(6)} refused as not oud: ${c.refused || 0} of ${c.recs} (must be 0)`);
+  if (Object.keys(D).length) console.log('noisy copies, RIGHT per damage: ' + Object.entries(D).map(([k, d]) => `${k} ${d.right}/${d.notes}${k.startsWith('n-made') ? ` +${d.added}` : ''}`).join(' | '));
   if (flag('trem', '')) console.log((await import('./trem.mjs')).tremCard(flag('trem', ''), which === 'sealed' ? 'sealed' : 'dev'));   // TREM_EXAM_PRINT
   worst.sort((a, b) => a[0] - b[0]); console.log('lowest:', worst.slice(0, 8).map((w) => `${w[1]} ${w[2]} (${w[3]}, ${w[4]})`).join(' ; '));
 }
