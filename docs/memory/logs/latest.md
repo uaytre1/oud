@@ -7,6 +7,25 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-12 [claude] The lesson stage fits above the bar; Songs "Make a song" one line; d-keep after بياتي (branch work7/fit, builder)
+- Asked (lead, from the test-debt findings): fix the three app findings the tests are right about, each test failing before
+  and passing after. Not pushed.
+- Lesson (style-lesson.css STAGE_FITS; app.js LESSON step 2 and practice.stepWait, wording only): the where line says
+  "· 2 picks" (was "· pick it 2 times", which wrapped at 320 px and pushed Next 9 px under Stop); no padding under the note
+  card; the neck and Next 8 px apart (were 12); on short phones In time's lane 4 px under the tabs and no padding above its
+  words (the neck was 5 px under the bar at 320x568, 1 px at 375x667). Judging untouched.
+- Songs (app.js Songs list string, style-song.css MAKE_ONE_LINE): the row title is "Make a song" (the second line still
+  says "From an oud video or audio file"); row titles are one line with … (85 px row at 320 -> 72).
+- Path (js/path.js KEEP_AFTER_BAYATI): the optional drill d-keep (راست on دو, half-flat مي and سي) moved from stage 2 to
+  right after bay-s; same id, so progress is kept.
+- Tested: lesson-short (now also "the page does not scroll") 14 FAIL on .103 -> 96/96 at 4 sizes; lessonui-stage ALL PASS
+  at the 4 sizes; byear-fixes-probe 24/24 at 390x844 and 320x568; design-measure 106/107 -> 107/107; songs-page ALL PASS;
+  teaching-quarter FAIL -> PASS; release check OK, unit 76/76, lint_css 0, smoke OK. Screenshots looked at: 320x568
+  Slowly line 4, 390x844 Slowly line 2, Songs at 320x568.
+  Not tested: a real iPhone / Safari; tremolo where lines on uploads (" · رش: 4 quick strokes" is 411 px at 24 px and still
+  wraps on a phone; only uploads have tremolo groups).
+- Next: the lead merges work7/fit and runs lesson-short + design-measure once on the merged build.
+
 ## 2026-12-12 [claude] Test debt on .102: the UI tests follow today's app (branch work6/tests, builder)
 - Stale tests fixed (no app change): menus-nav (song ⋯ sheet #svMoreBtn, hold guide before the tuner, #tuSkip), home-flows
   (#tuSkip), arabic-bidi (sign beside the 120 px note), lesson-bugs (mic-off wording), lesson-takes ("Practice"),
