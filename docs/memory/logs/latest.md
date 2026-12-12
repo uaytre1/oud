@@ -2503,6 +2503,14 @@ another agent's entry; add a correction line. Keep entries short; older entries 
   10 of 28: for their PASS lines. Tests: lesson, upload browser, offline update.
 - Next: EAR_POOL on with its PASS line; EAR_REMOVE with its own.
 
+## 2026-12-12 [claude] Build .94: the lesson-screens builder
+- Merged work3/lessonui (7455c9a, 11dfd2f, e930b60; build-lessonui.md): stage readable from the stand, the ✓ / ≈ / ✕
+  badge on the note, bigger In time lane, countdown in the main button, rescue as its own screen, motion fixes 1-5, the
+  clean-take bloom class; lesson-dayone.cjs follows today's flow.
+- Tested (quick): release check, unit 54/54, lint 0, smoke, lessonui-stage ALL PASS (4 sizes), lesson-dayone ALL PASS,
+  offline update. Not run: lesson-loop / lesson-short (long). Open: at 50% speed close notes get narrow chips without
+  the string/finger label (owner to judge); 0 px gap under the verdict line at 390x844.
+
 ## 2026-12-12 [claude] Build .93: Motashabiha added (owner's chart)
 - The owner sent js/songs/motashabiha.js (90 verified notes from @fnan_alarab1's clean recording, snapped to 1 ms pick
   transients; Bayati on Re; 5 lines) and asked to put it on the site fast with minimal usage: added as is to js/library.js
