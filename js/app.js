@@ -2331,7 +2331,7 @@ function renderRishaTile() {
 // READ_AGAIN (2026-12-04): an upload's song screen offers "Read again with the newest app" (js/my-songs.js readAgain)
 const READ_AGAIN = true;
 const upload = createUpload({ $, el, go, toast, awake: { on: () => awake.on(), off: () => { if (!AWAKE_SCREENS.includes(curScreen)) awake.off(); } }, /* a reading that ends never turns the screen off in a lesson or the tuner */ NOTES, build: () => BUILD,
-  onPreview: (host, s) => {
+  onPreview: (host, s, { offset = 0 } = {}) => {   // UP_PITCH: offset (half steps) plays the notes at the video's own pitch
     if (!host) {
       if (comparisonContext?.host.closest('#uploadView')) clearComparison();
       return;
@@ -2340,8 +2340,15 @@ const upload = createUpload({ $, el, go, toast, awake: { on: () => awake.on(), o
     const target = s || SONGS.find(x => x.id === 'hob-eih');
     const v = example ? target.versions.find(x => x.id === 'player-4') : target.versions[0];
     const part = buildPass(v.passes[0]);
-    const notes = example ? part.notes.filter(n => n.t < 8) : part.notes;
-    placeComparison(host, target, v, part, notes, example ? 8 : null);
+    let notes = example ? part.notes.filter(n => n.t < 8) : part.notes, ver = v;
+    if (offset) {   // notes and tremolo spans alike (plucks.js matches a span's strokes to its notes by pitch)
+      notes = notes.map(n => ({ ...n, midi: n.midi + offset }));
+      ver = { ...v, passes: v.passes.map(q => ({ ...q, tremolo: (q.tremolo || []).map(sp => ({ ...sp, ...(sp.midi != null ? { midi: sp.midi + offset } : {}), ...(sp.midi2 != null ? { midi2: sp.midi2 + offset } : {}), ...(Array.isArray(sp.midis) ? { midis: sp.midis.map(m => m + offset) } : {}) })) })) };
+    }
+    // buildPass keeps one part per pass, so placeComparison would keep the panel as it is: a new pitch places it again
+    if (comparisonContext?.host === host && comparisonContext.offset !== offset) clearComparison();
+    placeComparison(host, target, ver, part, notes, example ? 8 : null);
+    if (comparisonContext?.host === host) comparisonContext.offset = offset;
   },
   onSaved: (s, open) => {
   addSong(s);

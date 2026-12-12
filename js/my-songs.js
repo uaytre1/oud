@@ -326,6 +326,7 @@ export function makeSong(r, { id, name, duration }) {
       id: 'upload', name: 'My oud notes',
       about: `Made on this phone: ${r.notes.length} picks, ${main} checked by Three Witnesses (asked in Slowly), the rest heard only.`,
       media: { file: id, duration: +duration.toFixed(3), starts: { p1: r.start } },
+      tuning: { offset: r.offset, shift: r.shift ?? 0 },   // UP_PITCH: the tuning the app read (half steps from standard; shift = the whole half steps moved to the usual key)
       source: `js/upload-analyze.js on the phone; maqam ${r.maqam}, tuning ${r.offset >= 0 ? '+' : ''}${r.offset.toFixed(2)}; ${main} of ${r.notes.length} notes confirmed.`,
       passes: [{ id: 'p1', title: 'Whole recording', end: +r.end.toFixed(3), notes: r.notes, levels: r.levels, unlabelledPicks: r.unlabelledPicks, tremolo: r.tremolo }],   // tremolo: spans for Listen (js/plucks.js TREM_PLAY)
     }],
@@ -427,8 +428,27 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
       tile(esc(s.maqam), s.maqamSure === false ? 'maqam, not sure which' : 'likely maqam'); tile(main, 'notes to practice');
       tile(word, unsure ? `${unsure} unsure left out` : 'every note sure', 'up-sure');
       box.append(facts); }
+    // UP_PITCH (2026-12-12, the owner's list item 7): the app writes a recording in the usual key of its maqam; when the
+    // oud was tuned away from standard it says so, and the preview plays at standard pitch or at the video's own pitch
+    const tun = v.tuning, off = tun && Number.isFinite(tun.offset) ? tun.offset : 0, moved = Math.abs(off) >= 0.15;
+    if (tun) {
+      const hs = (x) => { const a = Math.round(Math.abs(x) * 10) / 10; return `${a} half step${a === 1 ? '' : 's'}`; };
+      const words = !moved ? 'The oud in this recording is in standard tuning.'
+        : `The oud in this recording is ${hs(off)} ${off < 0 ? 'lower' : 'higher'} than standard. The notes are written in the usual key${tun.shift ? ` (moved ${tun.shift > 0 ? 'up' : 'down'} ${hs(tun.shift)})` : ''}.`;
+      box.append(el('p', 'muted small up-tuning', words));
+      if (moved) {
+        job.pitch ??= 'standard';
+        const seg = el('div', 'seg up-pitch'); seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'Play the notes at');
+        for (const [k, label] of [['standard', 'Standard pitch'], ['video', 'Video’s pitch']]) {
+          const b = el('button', job.pitch === k ? 'on' : '', label); b.type = 'button'; b.dataset.pitch = k; b.setAttribute('aria-pressed', String(job.pitch === k));
+          b.addEventListener('click', () => { if (job.pitch === k) return; job.pitch = k; seg.querySelectorAll('button').forEach((x) => { const on = x.dataset.pitch === k; x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on)); }); onPreview(preview, s, { offset: k === 'video' ? off : 0 }); });
+          seg.append(b);
+        }
+        box.append(seg);
+      }
+    }
     const preview = el('div', 'upload-playback'); box.append(preview);
-    onPreview(preview, s);
+    onPreview(preview, s, { offset: moved && job.pitch === 'video' ? off : 0 });
     box.append(el('p', 'muted small', v.media
       ? `Saved in My songs.${unsure ? ` Turn on “All ${total} notes” in the lesson to practice the ${unsure} unsure ones too.` : ''}`
       : 'Notes saved in My songs.'));

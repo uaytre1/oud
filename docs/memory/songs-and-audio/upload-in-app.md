@@ -8,6 +8,14 @@ Owner: "user uploads a file of oud playing, then it analyzes it and gets the plu
 computer generated out of the plucks library and it saves it in users songs"; "it should also detect what maqam it is";
 "doesn't matter if there is a loading screen or takes a couple of mins"; "it needs to be accurate though and consistent".
 
+## 2026-12-12 upload-accuracy builder (the owner's list of seven; per item, kept or not, with numbers: Support/State/review/upload-accuracy-2026-12-12.md)
+- **The tuning on the result (UP_PITCH, item 7, `js/my-songs.js` result screen, `js/app.js` onPreview)**: the saved song keeps
+  `versions[0].tuning = { offset, shift }`; the result says "The oud in this recording is 2.1 half steps lower than standard.
+  The notes are written in the usual key (moved up 2 half steps)." (or "in standard tuning" under 0.15), and, when moved, a
+  Standard pitch / Video's pitch switch plays the generated oud at the written pitch or at midi + offset (notes and tremolo
+  spans alike). Tested in Chromium (motashabiha, offset -2.06: first note 195.7 Hz -> 172.9 Hz, -2.14 half steps, and back;
+  Conan, +0.07: the line, no switch); not on his phone.
+
 ## 2026-12-11 upload worker (after the upload critique of 2026-12-11, kept privately in Support/State/review)
 - **Time left (UP_ETA2, `js/my-songs.js`)**: the bar and "About N minutes left" come from the work done, never a clock.
   The analyzer reports its share of the reading's TIME (stage marks timed on four files: picks 1%, pitch 3.5%, maqam
