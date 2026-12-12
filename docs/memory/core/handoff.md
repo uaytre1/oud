@@ -4,6 +4,12 @@ status: live
 ---
 # Handoff: start here in a fresh chat (rewritten 2026-11-29 by Claude Opus, covering the whole long session)
 
+> **Newest (2026-12-12, build .102):** the full hand-off of the 2026-12-11/12 session (owner rules, release routine,
+> critics-and-builders method, mistakes, prompts, open items) is in the team's private notes (handoff/2026-12-12-fresh-chat.md
+> in the Support State folder), because it names private paths and research. Public summary: live .102; all builder branches
+> merged; dev exam made 96.7 / real 92.1 / takes 76.4; owner questions parked in `STATE.md`; next is the ornaments work
+> (main note / ornament kind / unsure in the upload), judged by an ornament exam + the dev exam.
+
 After `AGENTS.md` and `STATE.md`, read this page and use `docs/memory/core/tool-routine.md`. The dashboard on main is
 the shared status page. This page replaces reading old chats.
 **The owner:** a beginner oud player who judges by ear, reads on an iPhone/iPad with the oud in his hands, small budget.
