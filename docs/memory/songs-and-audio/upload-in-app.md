@@ -8,6 +8,29 @@ Owner: "user uploads a file of oud playing, then it analyzes it and gets the plu
 computer generated out of the plucks library and it saves it in users songs"; "it should also detect what maqam it is";
 "doesn't matter if there is a loading screen or takes a couple of mins"; "it needs to be accurate though and consistent".
 
+## 2026-12-12 ornaments builder (phase 3 of the ornaments lab; per rule, kept or not, with numbers: Support/State/review/build-ornaments-2026-12-12.md)
+Owner: the upload "is mostly decorations, and it can be learned from what is decoration and what is not". Before, every
+doubtful note got 'g' (listen-only) and the researcher's made ornament exam showed 'g' almost never meant ornament.
+- **Ornaments on their main notes (ornPass, `js/upload-analyze.js`, run last after lastPass)**: a main note may carry its
+  ornament as its FIFTH field, `[t, key, line, flag, {kind, midi, len, way}]` (kind grace / mordent / trill; midi = the other
+  pitch in the app's keys; way same / own / each / pair / rash); the ornament's notes are not written; 'g' means unsure only;
+  `r.ornAt` lists them for the log. The Ear's ADD suggestions and re-strike adds inside an ornament are dropped. Five rules,
+  each kept alone (commits "Upload ornaments 1/5" .. "5/5"): TRILL (written alternation), GRACE (an isolated 45-130 ms note
+  a step before a note held 2.5x; own stroke if the main has a pick, hfRise >= 6 dB), SOUND (inside one stroke: neighbour
+  then note = grace; note, neighbour, note = mordent; a note named after its grace is renamed), MORDENT (x y x written in
+  300 ms), TRILL_SOUND (alternation heard across re-strikes: pair trills, rash). Measures ported from the lab and checked
+  against it on video 5: hfRise (sig.py, within 0.1 dB), salience (two_note.py, 0.01 dB).
+- Made ornament exam (dev; Support/State/research/ornament-videos-2026-12-12/lab; scorer score_orn2 there): written as main
+  grace_same 48 -> 20%, grace_own 64 -> 4%, mordent_same 12 -> 4% (return 64 -> 28%), mordent_own 60 -> 8% (return 92 ->
+  32%), trill_pair 15.8 -> 2.1% (main-again 64 -> 14%), trill_each 89.9 -> 6.7%; main notes with ornaments 95.3 -> 96.6
+  (both copies), without 97.9 =, false ornaments on plain mains 0. Dev exam: right / added / missed note for note the same
+  in every part. Video 5: grace demo ornaments 0 -> 3 of 4, trill notes written as main 20 -> 17.
+- `js/my-songs.js`: makeSong keeps the fifth field (and counts `ornaments` on the pass); Move the song moves orn.midi with
+  its note (unit test). Nothing shows or plays an ornament yet: lessons and playback are the next builder's (phase 4).
+- Not reached (REPORT.md section 5 marks): main notes with ornaments 97.9 (96.6), named as their own ornament 0 (8),
+  grace_same and the mordent returns written as main under 10% (20 / 28-32%), trill_pair main-again (14%), video 5's
+  trills (17 > 4: its passage do is read as fa / doS, a naming error before any ornament rule), its G3 main (same error).
+
 ## 2026-12-12 second upload builder (the owner's upload orders, items 1-6; per item, kept or not, with numbers: Support/State/review/upload-orders-build-2026-12-12.md)
 - **Keys up to the high فا (HIGH_F5, item 6, PARTLY: `js/notes.js`, `HIGH_F5_KEYS` in js/upload-analyze.js)**: one key for
   every quarter tone from لا½♯ (69.5) to فا (77), string 1 finger 4, named as nameOf names the pitch (unit test). Write what
