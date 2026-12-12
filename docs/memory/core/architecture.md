@@ -42,6 +42,8 @@ Static site, no build step, no server. Plain ES modules loaded by `index.html`. 
 - `#/` home: songs with progress, Tune, My takes.
 - `#/song`: version chips, part tabs, the lines as a path (✓, stars, "next").
 - `#/lesson/<line|all>/<listen|slow|time|ear>`: one line, four steps (By ear: `js/by-ear.js`). One main button at the bottom.
+  By ear is for a numbered line of a song: `all` and a join open line 1 / the join's first line, an exercise opens Slowly
+  (no By ear tab there). Today's by-ear song steps open it too (`guideStepOf`); a maqam scale's by-ear step stays in Slowly.
 - `#/tuner`.
 - `#/daily`: daily practice (tune, right hand, left hand, your song), a tick per item per day and a streak.
 - `#/pace`: right hand · risha trainer.

@@ -125,12 +125,14 @@ const gaps = (m, keys) => { const v = keys.map((k) => [k, m[k]]).filter(([, x]) 
       band = Math.max(band, rb.bottom - Math.max(...kids.map((k) => k.bottom)) - 24);
       const btns = [...document.querySelectorAll('#lesson button')].filter((x) => x.offsetParent && x.getBoundingClientRect().height > 0).map((x) => x.textContent.trim().slice(0, 30));
       const main = document.querySelector('#actions #mainBtn'), cd = document.querySelector('#againIn');
+      const sm = box.querySelector('.r-more summary'), mr = sm && sm.getBoundingClientRect(), moreIn = !sm || (mr.top >= rb.top - 1 && mr.bottom <= rb.bottom + 1 && box.scrollTop === 0 && box.scrollHeight <= box.clientHeight + 1);
       return { top: Math.round(rb.top), bottom: Math.round(rb.bottom), footTop: Math.round(foot.top), band: Math.round(band), scrollH: document.scrollingElement.scrollHeight, inner: innerHeight, beads: box.querySelectorAll('.r-beads span').length, btns,
-        fix: !!main && /Fix it/.test(main.textContent), counting: !!main && main.classList.contains('counting'), cdOther: !!cd && !!main && !main.contains(cd) };
+        moreIn, fix: !!main && /Fix it/.test(main.textContent), counting: !!main && main.classList.contains('counting'), cdOther: !!cd && !!main && !main.contains(cd) };
     });
     // L2 (critique 2026-12-12): with "Fix it" as the main button, the countdown runs on it, not on "Again"
     if (r.slowResult.fix || r.slowResult.cdOther) check(!r.slowResult.cdOther && (r.slowResult.counting || !r.slowResult.btns.length), `${tag} result: the countdown is on Fix it (counting ${r.slowResult.counting}, elsewhere ${r.slowResult.cdOther})`);
     check(r.slowResult.bottom <= r.slowResult.footTop + 1, `${tag} result: the sheet ends above the foot (${r.slowResult.bottom} / ${r.slowResult.footTop})`);
+    check(r.slowResult.moreIn, `${tag} result: "⋯ More" whole inside the sheet, the sheet itself not scrolled (L4)`);
     check(r.slowResult.band <= 80, `${tag} result: no empty band over 80 px inside (${r.slowResult.band})`);
     check(r.slowResult.scrollH <= r.slowResult.inner + 1, `${tag} result: no page scroll (${r.slowResult.scrollH} of ${r.slowResult.inner})`);
     console.log(`      ${tag} result buttons: ${r.slowResult.btns.join(' | ')}; beads ${r.slowResult.beads}`);

@@ -3142,7 +3142,7 @@ const practice = {
         : fixN && worstOff ? worstOff.tip : currentGuideItem() ? '' : passed ? 'Now try it in time.' : 'Clean! Once more to pass.', take, review: { ...rv, skipped },
       tune, count: { right, of, unit, warn: !!untuned }, mood: untuned ? 'Almost there' : null, drill: !FIX_FIRST,
       beads: this.list.map((g, k) => ({ ar: g.ar, st: badKs.has(k) ? 'bad' : farKs.has(k) || closeKs.has(k) ? 'close' : 'ok' })),
-      rule: PASS_HOLDS && !currentGuideItem() && !untuned && (runOk || passed) ? `${PASS_TEXT.slow}${passed ? ' ✓' : ` · ${runs} of ${PASS.slowRuns}`}` : '',
+      rule: PASS_HOLDS && !currentGuideItem() && !untuned && (runOk || passed) ? `${PASS_TEXT.slow}${passed ? ' ✓' : ` · <span class="nw">${runs} of ${PASS.slowRuns}</span>`}` : '',
       next: showRhythm && rh.score < 80 && !skipped && !errs ? `${rh.tip} (rhythm ${rh.score}%)` : '',
     });
     const againSlow = () => { lessonSlow(); practice.start('wait'); };
@@ -3378,7 +3378,7 @@ const practice = {
     if (clean && !allOk && /^Clean/.test(head)) head = head.replace(/^Clean/, 'Good');
     showResult({ stars, head, sub: HONEST_CARD && !allOk ? `${countsA} · on time ${s.timing == null ? '—' : s.timing + '%'}` : `${okN} of ${counted.length} note${counted.length === 1 ? '' : 's'} right · on time ${s.timing == null ? '—' : s.timing + '%'}`, tip, take, review: reviewA, tune: tuneA,
       count: { right: okN, of: counted.length, unit: counted.length === 1 ? 'note' : 'notes', warn: !!tuneA && okN >= counted.length }, mood: clean ? (allOk ? 'Clean take' : 'Good take') : null,
-      drill: !FIX_FIRST, rule: PASS_HOLDS && !currentGuideItem() && clean ? `${PASS_TEXT.time}${passNow ? ' ✓' : ` · clean at ${pct(speed)}`}` : '',
+      drill: !FIX_FIRST, rule: PASS_HOLDS && !currentGuideItem() && clean ? `${PASS_TEXT.time}${passNow ? ' ✓' : ` · <span class="nw">clean at ${pct(speed)}</span>`}` : '',
       beads: groupsA.map((g, k) => { const its = counted.filter((it) => kOfA(it.ref) === k); return { ar: g.ar, st: its.some((it) => it.status !== 'ok') ? 'bad' : its.some((it) => HONEST_CARD && it.grade && it.grade !== 'right') ? 'close' : 'ok' }; }) });
     // THREE_CHECKS in the loop: the result card goes by at once, so the first check to fix rides along as a short line
     const fix3 = reviewA.ev.length ? threeChecks(reviewA, tuneA).find((c) => !c.ok) : null;
@@ -3558,7 +3558,7 @@ function threeChecks(review, tune = null) {
   // In time a note with nothing heard is "not heard" and named; "skipped" stays for Slowly, where he tapped Skip
   const unheard = review.timed && sk ? `${sk} not heard${review.unheard && review.unheard.length ? ` (${review.unheard.slice(0, 2).map((x) => `<bdi class="ar">${x}</bdi>`).join(', ')})` : ''}` : '';
   const ph = !wrong.length && !sk ? { ok: true, text: 'Every note, in order' }
-    : { ok: false, text: [wrong.length ? `${wrong.length} wrong` : '', unheard || (sk ? `${sk} skipped` : '')].filter(Boolean).join(', ') + (nearOnly && !sk ? `: a half step off, move finger ${wrong[0].n.finger} ${wrong[0].semis < 0 ? 'toward the body' : 'toward the pegs'}` : wrong.length || !review.timed ? ': sing it with Hear it, then play' : ': pick it clearly'),
+    : { ok: false, text: [wrong.length ? `${wrong.length} wrong` : '', unheard || (sk ? `${sk} skipped` : '')].filter(Boolean).join(', ') + (nearOnly && !sk ? `: a half step off, move finger ${wrong[0].n.finger} ${wrong[0].semis < 0 ? 'toward the body' : 'toward the pegs'}` : wrong.length || !review.timed ? ': hear it, sing it, then play it' : ': pick it clearly'),   // L5 (critique 2026-12-12)
       short: `Watch ${wrong.length ? wrong[0].n.ar : (review.unheard && review.unheard[0]) || 'every note'}` };
   return [{ k: 'Spacing', ar: 'المسافات', ...sp }, tm && { k: 'Timing', ar: 'الزمن', ...tm }, { k: 'Phrase', ar: 'الجملة', ...ph }].filter(Boolean);
 }
@@ -3625,7 +3625,7 @@ function showResult({ stars, head, sub, tip, take, review, tune = null, count = 
   const fix = (sub ? `<div class="r-sub">${sub}</div>` : '') + (tip ? `<p class="r-tip">${arSpan(tip)}</p>` : '') +
     (checks.length ? '<div class="r-3">' + fixChecks.map((c) =>
       `<div class="r3 fix"><span class="r3k">${c.k} <bdi class="ar">${c.ar}</bdi></span><span class="r3v">${c.text}</span></div>`).join('') +
-      (okChecks.length ? `<p class="r3ok">${okChecks.map((c) => `<span>✓ ${c.k} <bdi class="ar">${c.ar}</bdi></span>`).join('')}</p>` : '') + '</div>' : '') +
+      (okChecks.length && !fixChecks.length ? `<p class="r3ok">${okChecks.map((c) => `<span>✓ ${c.k} <bdi class="ar">${c.ar}</bdi></span>`).join('')}</p>` : '') + '</div>' : '') +
     (next ? `<p class="r-later"><b>Next time</b> ${arSpan(next)}</p>` : '') +
     (rule ? `<p class="r-rule">${rule}</p>` : '');   // PASS_HOLDS: the pass rule is visible on the card
   const ringLabel = ringN ? `${ringN.right} of ${ringN.of} ${ringN.unit || 'notes'} right` : '';

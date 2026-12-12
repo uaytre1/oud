@@ -214,6 +214,11 @@
 #lesson #stage .result .r-acts:empty { display: none; }
 #lesson #stage .result .r-acts .r-replay { flex: 1 1 auto; min-height: 44px; margin: 0; }
 #lesson #stage .result .r-more { margin: 0; }
+/* L4 (critique 2026-12-12: at 320 x 568 "⋯ More" sat half under the foot): the card's middle scrolls itself, the head, the
+   buttons and More stay whole; the pass count never wraps alone ("1 of 2") */
+#lesson #stage .result > * { flex: none; }
+#lesson #stage .result > .r-fix { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
+#lesson #stage .result .r-rule .nw { white-space: nowrap; }
 #lesson #stage .result .r-more summary { min-height: 44px; display: flex; align-items: center; color: var(--muted); }
 /* the rescue: its own calm screen (no ring, no score): the note, why, the neck at the note */
 #lesson #stage .result.rescue { align-items: center; text-align: center; gap: 8px; }

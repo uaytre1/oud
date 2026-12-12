@@ -42,6 +42,14 @@ Every change is tested before it is shown to the owner. Say plainly what was and
   echo game, 320 x 568 with no page scroll, the 30 s reveal with `reveal`). 20/20 PASS 2026-12-12 (about 3 minutes). The
   virtual player's picks 1.1 s apart trip the knock gate; By ear counts such a pick as the asked note while he is playing
   (the lesson's REPEAT_KNOCK), so the probe plays its wrong notes after a 2.6 s pause.
+- `tools/lab/ui-tests/byear-fixes-probe.cjs <outdir> [W H]` (env PWMOD, BASE): the By ear critique's fixes (2026-12-12 REPORT
+  B1-B16): no By ear on the whole song / a join, the line played first in Find, the verdict naming the note, a reveal
+  counted, a failed review's "Find it again", 1-note lines blind, the echo game in the song's key (Nahawand on صول,
+  bayati-sol), the level line, Today's by-ear step opening the By ear step and ending with Finish / Continue lesson, a due
+  review in Today's plan, a review of a missing version cleared. 24/24 at 390x844 and 320x568 2026-12-12 (about 2 minutes).
+- `tools/lab/ui-tests/lessonui-stage.cjs` also checks (2026-12-12 critique L1-L4): no two In time chips overlap, every gap in
+  Slowly >= 2 px (72 px note at 568 high), the countdown on Fix it when Fix it is the main button, "⋯ More" whole inside the
+  result sheet.
 - `tools/lab/tone_test.cjs <port> <wav> <expected,...> <seconds> <outdir>`: Clean tone check verdicts per note. 8/8
   2026-11-28 on his plucks (clean x4, muted). Buzz not proven (needs a real buzzing take).
 - `tools/lab/say_test.cjs <port> <wav> <seconds> <outdir>`: Say notes says the names in order and the line still
