@@ -8,6 +8,40 @@ Owner: "user uploads a file of oud playing, then it analyzes it and gets the plu
 computer generated out of the plucks library and it saves it in users songs"; "it should also detect what maqam it is";
 "doesn't matter if there is a loading screen or takes a couple of mins"; "it needs to be accurate though and consistent".
 
+## 2026-12-12 upload-accuracy builder (the owner's list of seven; per item, kept or not, with numbers: Support/State/review/upload-accuracy-2026-12-12.md)
+- **The tuning on the result (UP_PITCH, item 7, `js/my-songs.js` result screen, `js/app.js` onPreview)**: the saved song keeps
+  `versions[0].tuning = { offset, shift }`; the result says "The oud in this recording is 2.1 half steps lower than standard.
+  The notes are written in the usual key (moved up 2 half steps)." (or "in standard tuning" under 0.15), and, when moved, a
+  Standard pitch / Video's pitch switch plays the generated oud at the written pitch or at midi + offset (notes and tremolo
+  spans alike). Tested in Chromium (motashabiha, offset -2.06: first note 195.7 Hz -> 172.9 Hz, -2.14 half steps, and back;
+  Conan, +0.07: the line, no switch); not on his phone.
+- **P2_PITCHED (item 3, rule P2)**: a pickup P2 would drop as the pick's touch is kept when pyin names its own pitch and
+  that pitch differs from the next note. Dev exam unchanged (fires on none of the 13 dev touches); targets unchanged.
+- **LOOP_TAIL (item 6, lastPass)**: the last written note, inside the recording's last 0.35 s, after a gap of 0.55 s or
+  more, with the same key as the first note, is a looping video starting again: dropped (`loopTail` in the result). Dev
+  exam unchanged (fires on no dev recording); on a made loop (motashabiha 0-6.2 s + 0.7 s quiet + its first 0.1 s) the
+  repeated sol at 6.885 s is dropped, and kept by the build before.
+- **HIGH_KEYS (item 2, two of its three parts)**: KEY_GATE reads a high note's (midi 60+) own rise from partials 2-5 with a
+  13 dB bar (9 for the rest); a high maqam note finds its key within 0.38 (0.3). Dev exam and as saved unchanged (the
+  keyOf tolerance fires on no dev recording). Left out: partials 2-5 weighing twice in the naming template (analyzer real
+  92.1 -> 92.6, but as saved made 96.9 -> 96.8, real 96.6 -> 96.1). The 3oodmusic Motashabiha target (reH at 0:08) was not
+  found on this machine, so it is unchecked.
+- **OCT_CONTOUR (item 4, lastPass)**: a note that leaps 6.5 half steps or more from BOTH neighbours (each within 0.5 s,
+  neither within 60 ms: not a twin), whose neighbours lie within 5 of each other, takes its octave / fifth / twelfth that
+  fits them, when that key is written in the recording and its own sieve or pyin names it (`contourAt` in the result).
+  Dev exam: made 96.5 -> 96.7% (strict 96.4 -> 96.6, octave 0.6 -> 0.5, added 2 = 2), real 92.1 =, takes 76.4 =; as
+  saved made 96.9 -> 97.0, added 4 = 4, real 96.6 = (sure only 93.6 -> 94.1), takes 70.9 =; tremolo exam 21 / 25 =.
+  Form 1 (no twin test) moved a low twin under re to re (shalabiya 54.219: written twice as saved, added 4 -> 5).
+- **SOFT_GAP (item 1)**: a pick only ONE detector finds, in a gap of 0.35 s+ between the 2-of-3 picks (0.10 s from both),
+  with a treble click of 4.5 dB+, pyin confidence 0.35+ and a pitch within 0.35 of a maqam note, is added LAST as a
+  listen-only note named by that pitch, except where The Ear Pass has a candidate of its own (`softGapAt`). Dev exam and
+  as saved unchanged (it fires on 4 take notes, no truth there: 124041 3.647 re, 124602 12.923 la, 125304 29.390 miN,
+  192821 36.439 sol, each the key of the note before, 0.15-0.41 s after it). Form 1 (among the picks) cost takes 76.4 ->
+  74.5; form 2 (beside an Ear candidate) made The Ear take two FC3 adds on Conan (19.957, 7 ms from it, and 22.755).
+- **The as-saved card is not repeatable to one note** (The Ear): the same analyzer notes gave take 091617's 0.143 do
+  kept once and dropped three times (takes missed 7.3 / 9.1%), the half-steps drill 22.419 / 25.118 sol main or not, and
+  real "sure notes only" 93.1 once and 93.6 on a re-run. Compare a change with a re-run base, never one stored run.
+
 ## 2026-12-11 upload worker (after the upload critique of 2026-12-11, kept privately in Support/State/review)
 - **Time left (UP_ETA2, `js/my-songs.js`)**: the bar and "About N minutes left" come from the work done, never a clock.
   The analyzer reports its share of the reading's TIME (stage marks timed on four files: picks 1%, pitch 3.5%, maqam

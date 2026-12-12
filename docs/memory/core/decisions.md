@@ -19,6 +19,15 @@ Don't reopen a line without new evidence; if you do, add a new dated line below 
   10 cents apart (audible beating in a course).
 - Rejected: a 3-cent zone on the raw reading (flickers); keeping 10 cents (not better than a piano tuner).
 
+## 2026-12-12 Upload: the owner's list of seven, measured one by one (Claude, builder)
+- Decided: OCT_CONTOUR (an isolated octave / fifth flip takes the contour's octave only when its own sieve or pyin names
+  it and it is no twin) and UP_PITCH (the result says the tuning; Standard / Video's pitch switch). Neutral, kept:
+  SOFT_GAP form 3, HIGH_KEYS gate + keyOf, P2_PITCHED, LOOP_TAIL.
+- Rejected: tremolo only at IOI <= 95 ms (tremolo exam 21 -> 18 / 25 -> 19: real tremolos at 5-9 a second); partials 2-5
+  weighing twice in the naming template (as saved made 96.9 -> 96.8, real 96.6 -> 96.1); RING_BLEED kept on a treble click
+  (kept 2 notes the truth lacks); soft picks put among the picks (takes 76.4 -> 74.5). Evidence:
+  Support/State/review/upload-accuracy-2026-12-12.md and the ideas ledger.
+
 ## 2026-12-11 Upload: drop a low twin only when neither reader names it (Claude)
 - Decided: TWIN_DROP keeps a 0 ms low twin whenever both its readers (sieve and pyin) name it. Rejected: form 1 (bass
   balance only), which dropped 16 of 19 real bass picks on the exam's made dev half; and a rise >= 5 dB test, which would

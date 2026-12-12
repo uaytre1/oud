@@ -1917,6 +1917,9 @@ body:has(#intro:not([hidden])) { overflow: hidden; }
 .up-name-in::placeholder { color: var(--placeholder); opacity: 1; font-weight: 600; }
 .up-name-in:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 0 3px var(--gold-soft); }
 .up-help { color: var(--muted); font-size: var(--t-sub); line-height: 1.35; }
+.up-tuning { margin: 12px 0 6px; }
+.up-pitch { margin: 0 0 10px; }
+.up-pitch button { min-height: 44px; }
 .up-facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .up-fact { display: flex; flex-direction: column; justify-content: center; gap: 2px; min-height: 72px; padding: 10px 8px; border-radius: var(--r-tile);
   background: var(--card); border: 1px solid var(--frame); text-align: center; }

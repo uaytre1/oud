@@ -116,9 +116,11 @@ const roundEven = (x) => { const r = Math.round(x); return Math.abs(x % 1) === 0
 
 // ------------------------------------------------------------------ 1. picks (transcribe.py envelopes / note_starts)
 const SR = 22050, HOP = 128, FPS = SR / HOP;
+const SOFT_GAP = true, SG_GAP = 0.35, SG_CLEAR = 0.10, SG_HF = 4.5, SG_CONF = 0.35, SG_TOL = 0.35;
 // Rule P2 (2026-12-02; the second builder's rule, the owner's suggestion "the pick touches before it plucks"): the first
 // of two written notes is a pick's touch, not a stroke, when the second comes within 100 ms and is 6 dB or more louder,
 // the first's click is at most 30 dB, and no written note lies in the 500 ms before the first (a note after quiet).
+const P2_PITCHED = true;
 const P2_ON = true, P2_GAP = 0.100, P2_LOUDER = 6, P2_CLICK = 30, P2_QUIET = 0.5;
 // Main notes by the click (F1, 2026-12-02; owner: "many of the notes are considered decoration, where they aren't"): a
 // note is main, not "listen only", when it is sure (sieve, pyin, a 5 dB rise) OR the sieve names it and its pick has a
@@ -378,6 +380,12 @@ const PYIN_OWN = true;
 // on .76 and dropped once fewer notes were made main before it, The Ear judging the whole clip): PYIN_OWN promotes as
 // before and KEY_GATE's demotions are made AFTER The Ear Pass (r.demoteAfter), so The Ear judges the reading it judges today.
 const KEY_GATE = true;
+// HIGH_KEYS (2026-12-12, the owner's list item 2, "high notes (midi 60 and up, reH)"): KEY_GATE reads a high note's own rise
+// from its partials 2-5 and makes it heard-only only when another pitch class rises HK_GATE dB over it (9 for the rest);
+// a high maqam note finds its app key within HK_TOL half step (0.3 for the rest). The third part the owner named, partials
+// 2-5 weighing twice in the naming template, was measured and left out (ideas ledger: it lost 3 right notes as saved).
+// false = as before.
+const HIGH_KEYS = true, HK_TOL = 0.38, HK_GATE = 13;
 // SOFT_NAME (2026-12-06, the owner: "we need to fix soft plucks, and name them" / "fix it, it looks really promising"; the
 // lead's two helpers' measures, tools/lab/proof/soft_name.py and soft_gate.py, ported by the second builder; proof
 // tools/lab/proof/miss2_gate.py): a soft stroke right after a louder one has an attack but no name, because the louder notes
@@ -1675,8 +1683,10 @@ export const TWIN_DROP = true, TWIN_BASS = -15, RING_BLEED = true, BLEED_GAP = 0
 // a note of the SAME key as the written note before, under ECHO_GAP s after it, with no fresh attack (rise under
 // ECHO_RISE dB), where the note before came after a normal gap (ECHO_GAP or more) and the next note is not quick either
 // (ECHO_GAP or more after it): a lone echo, never inside a run of quick strokes (tremolo, quick repeats).
+export const OCT_CONTOUR = true, OC_GAP = 0.5, OC_LEAP = 6.5, OC_NEAR = 5;
 export const ECHO_DROP = false, ECHO_GAP = 0.13, ECHO_RISE = 2.5;
-export function lastPass(r, appKeys, { twin = TWIN_DROP, bleed = RING_BLEED, echo = ECHO_DROP } = {}) {
+export const LOOP_TAIL = true, LT_END = 0.35, LT_GAP = 0.55;
+export function lastPass(r, appKeys, { twin = TWIN_DROP, bleed = RING_BLEED, echo = ECHO_DROP, dur = null } = {}) {
   const N = r.notes, W = r.witnesses || [], L = r.levels || [], mid = (k) => (k && appKeys[k] ? appKeys[k].midi : null);
   // SHORT_MELODY (2026-12-11, a review of the playback: motashabiha 6.03-6.54, a do -> reH -> do wave played as 7 strokes at
   // 11/s, "a buzz"): a SHORT tremolo span (TREM_SHORT) with a main note (not 'g') of another pitch class written inside
@@ -1687,6 +1697,13 @@ export function lastPass(r, appKeys, { twin = TWIN_DROP, bleed = RING_BLEED, ech
     r.tremolo = r.tremolo.filter((sp) => !(sp.short && N.some((n) => (n.length < 4 || n[3] !== 'g') && pc(n[1]) != null && pc(n[1]) !== pc(sp.key) && n[0] >= sp.t0 - 0.02 && n[0] <= sp.t1 + 0.02)));
   }
   const isG = (n) => n.length > 3 && n[3] === 'g', drop = new Set(), out = { twinDropped: [], bleedDropped: [] };
+  // LOOP_TAIL (2026-12-12, the owner's list item 6): a video that loops starts again in its last moments: the LAST written
+  // note, inside the recording's last LT_END s, after a gap of LT_GAP s or more, with the same key as the first note, is
+  // the loop's start, not played: dropped. Needs the recording's length (dur, s). false = as before.
+  if (LOOP_TAIL && dur != null && N.length >= 3) {
+    const i = N.length - 1, n = N[i], abs = (r.start || 0) + n[0];
+    if (dur - abs <= LT_END && n[0] - N[i - 1][0] >= LT_GAP && n[1] === N[0][1]) { drop.add(i); out.loopTail = [n[0], n[1]]; }
+  }
   if (twin && r.bassBalance != null && r.bassBalance < TWIN_BASS) {
     N.forEach((n, i) => {
       const m = mid(n[1]); if (!isG(n) || m == null || m >= 48) return;
@@ -1726,6 +1743,28 @@ export function lastPass(r, appKeys, { twin = TWIN_DROP, bleed = RING_BLEED, ech
     });
   }
   if (drop.size) { const keep = (_, i) => !drop.has(i); r.notes = N.filter(keep); if (r.witnesses) r.witnesses = W.filter(keep); if (r.levels && L.length === N.length) r.levels = L.filter(keep); }
+  // OCT_CONTOUR (2026-12-12, the owner's list item 4): an isolated octave / fifth flip against the melodic contour. A note
+  // that leaps OC_LEAP half steps or more from BOTH neighbours (each within OC_GAP s), whose neighbours lie within OC_NEAR of
+  // each other, takes the octave / fifth / twelfth of itself that lies within OC_NEAR of both, when that key is already
+  // written in the recording AND one of its own readers (sieve or pyin) names it; never a note with another within 60 ms
+  // (a twin). false = as before.
+  if (OCT_CONTOUR) {
+    const M = r.notes, V = r.witnesses || [], used = [...new Set(M.map((n) => n[1]).filter((k) => mid(k) != null))];
+    out.contourAt = [];
+    for (let i = 1; i + 1 < M.length; i++) {
+      const m = mid(M[i][1]), p = mid(M[i - 1][1]), q = mid(M[i + 1][1]); if (m == null || p == null || q == null) continue;
+      if (M[i][0] - M[i - 1][0] > OC_GAP || M[i + 1][0] - M[i][0] > OC_GAP) continue;
+      if (M[i][0] - M[i - 1][0] < 0.06 || M[i + 1][0] - M[i][0] < 0.06) continue;   // not a twin or a pair struck together (a low twin moved up wrote the tune note twice)
+      if (Math.abs(m - p) < OC_LEAP || Math.abs(m - q) < OC_LEAP || Math.abs(p - q) > OC_NEAR) continue;
+      const w = V[i] || {};
+      for (const d of [12, -12, 7, -7, 19, -19, 5, -5]) {
+        const c = m + d, k = used.find((u) => Math.abs(mid(u) - c) < 0.3); if (!k) continue;
+        if (Math.abs(c - p) > OC_NEAR || Math.abs(c - q) > OC_NEAR) continue;
+        if (![w.sieve, w.pyin].some((v) => mid(v) != null && Math.abs(mid(v) - c) < 0.3)) continue;
+        out.contourAt.push([M[i][0], M[i][1], k]); M[i] = [M[i][0], k, ...M[i].slice(2)]; break;
+      }
+    }
+  }
   return out;
 }
 
@@ -1750,6 +1789,25 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
   const pm = pyin(y44, { fmin: 65, fmax: 900, sr: 44100, frame: 2048, hop: 256 });
   const T = readTuning(ts, track, pm, appKeys), { fits, wp } = T;
   let { win, keys, km, off } = T, shift = T.shift;
+  // SOFT_GAP (2026-12-12, the owner's list item 1; form 2): a soft pick only ONE detector catches, inside a long gap
+  // between the 2-of-3 picks, is a pick when its treble click rises SG_HF dB (clickDb), pyin hears a pitch there with
+  // confidence SG_CONF or more, and that pitch is within SG_TOL half step of a maqam note. Form 1 put it among the picks
+  // and moved the naming windows of the notes around it (a take's sol became low sol): now it is only ADDED at the end, as a
+  // listen-only note named by that pyin pitch, and nothing else changes; form 3 leaves the moments The Ear Pass has a
+  // candidate for to The Ear. false = as before.
+  const softGapAt = [];
+  if (SOFT_GAP && LAST_LISTS) {
+    const one = []; LAST_LISTS.forEach((L, di) => L.forEach((t) => { if (!LAST_LISTS.some((M, dj) => dj !== di && M.some((q) => Math.abs(q - t) <= 0.03))) one.push(t); }));
+    for (const c of mono(one, 0.035)) {
+      let p = -Infinity, n = Infinity; for (const q of ts) { if (q < c) p = q; else { n = q; break; } }
+      if (c - p < SG_CLEAR || n - c < SG_CLEAR || n - p < SG_GAP) continue;
+      const cl = clickDb(y, c); if (cl == null || cl < SG_HF) continue;
+      const fr = []; for (let i = 0; i < track.t.length; i++) if (track.t[i] >= c + 0.02 && track.t[i] <= Math.min(n, c + 0.12)) fr.push(i);
+      const vm = fr.filter((i) => !isNaN(track.m[i])); if (!vm.length || median(fr.map((i) => track.c[i])) < SG_CONF) continue;
+      const m = median(vm.map((i) => track.m[i])) - off; let bk = null; for (const k of km) if (Math.abs(k - m) <= SG_TOL && (bk == null || Math.abs(k - m) < Math.abs(bk - m))) bk = k;
+      if (bk != null) softGapAt.push([c, bk]);
+    }
+  }
   progress(0.17, 'Naming the notes');
   let S = templateScores(y, ts, km, off);
   // third voter (the browser has no CREPE / PESTO): Three Witnesses' harmonic sieve on the new partials at the pick
@@ -1798,7 +1856,9 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
   let merged = keep.filter((k) => !k).length;
   ts = ts.filter((_, i) => keep[i]); names = names.filter((_, i) => keep[i]);
   // to the app's keys (import_to_song.py key_of: the nearest key within 0.3 half step, in PREF order)
-  const keyOf = (m) => { let best = null; for (const k of PREF) if (appKeys[k] && Math.abs(appKeys[k].midi - m) <= 0.3 && (!best || Math.abs(appKeys[k].midi - m) < Math.abs(appKeys[best].midi - m))) best = k; return best; };
+  const keyOf0 = (m, tol = 0.3) => { let best = null; for (const k of PREF) if (appKeys[k] && Math.abs(appKeys[k].midi - m) <= tol && (!best || Math.abs(appKeys[k].midi - m) < Math.abs(appKeys[best].midi - m))) best = k; return best; };
+  // HIGH_KEYS: a high maqam note (midi 60 and up) finds its key within HK_TOL
+  const keyOf = (m) => keyOf0(m) || (HIGH_KEYS && m >= 60 && km.some((k) => Math.abs(k - m) < 0.01) ? keyOf0(m, HK_TOL) : null);
   const D = ts.map((t, i) => ({ t, key: keyOf(names[i].midi), agree: names[i].agree })).filter((d) => d.key);
   // the picks dropped because their name has no app key: [time, the scale midi it was named] (2026-11-30, for the exam)
   const droppedAt = ts.map((t, i) => [Math.round(t * 1000) / 1000, names[i].midi]).filter(([, m]) => !keyOf(m));
@@ -1950,6 +2010,9 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
       if (at[j] - at[a] > P2_GAP || levels[j] == null || levels[a] == null || levels[j] - levels[a] < P2_LOUDER) continue;
       if (a > 0 && at[a] - at[a - 1] <= P2_QUIET) continue;
       const c = clickDb(y, at[a]); if (c == null || c > P2_CLICK) continue;
+      // P2_PITCHED (2026-12-12, the owner's list item 3): a pickup with its own pitch (pyin names it) that differs from the
+      // next note is a note played before it, not the pick's touch: kept
+      if (P2_PITCHED && Math.abs(appKeys[notes[a][1]].midi - appKeys[notes[j][1]].midi) > 0.3 && W[a] && same(W[a].pyin, notes[a][1])) continue;
       drop.push(a);
     }
     for (const a of drop.reverse()) {
@@ -2570,10 +2633,11 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
   const keyGated = (t, key) => {   // KEY_GATE: true when the note should stay heard-only
     if (!KEY_GATE) return false;
     const Bf = susFrame(y, t - 0.050), Af = susFrame(y, t + 0.025); if (!Bf || !Af) return false;
-    const rise = (k) => { const f = 440 * 2 ** ((appKeys[k].midi + off - 69) / 12), la = susLevels(Af, f), lb = susLevels(Bf, f); return medianOf(la.map((v, q) => v - lb[q])); };
+    const hi = HIGH_KEYS && appKeys[key].midi >= 60;   // HIGH_KEYS: a high note's own rise from its partials 2-5, the bar 13 dB
+    const rise = (k, p25 = false) => { const f = 440 * 2 ** ((appKeys[k].midi + off - 69) / 12), la = susLevels(Af, f), lb = susLevels(Bf, f); const d = la.map((v, q) => v - lb[q]); return medianOf(p25 && d.length >= 5 ? d.slice(1, 5) : d); };
     const pcd2 = (a, b) => Math.abs((((appKeys[a].midi - appKeys[b].midi + 6) % 12) + 12) % 12 - 6);
-    const own = rise(key); let best = -Infinity; for (const k of kgKeys) if (pcd2(k, key) > 0.3) best = Math.max(best, rise(k));
-    return best - own >= 9 || own < -3;
+    const own = rise(key, hi); let best = -Infinity; for (const k of kgKeys) if (pcd2(k, key) > 0.3) best = Math.max(best, rise(k));
+    return best - own >= (hi ? HK_GATE : 9) || own < -3;
   };
   let keyGatedN = 0;
   let miss2Echo = 0, miss2Open = 0;
@@ -2689,13 +2753,28 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
     });
     for (const i of up) { notes[i] = notes[i].slice(0, 3); pyinOwn++; pyinOwnAt.push([Math.round((st + notes[i][0]) * 1000) / 1000, notes[i][1]]); }
   }
-  const res = { switches: SWITCHES, pyinOwn, pyinOwnAt, restrike3, restrike3At, restrike5At, restrike7At, miss2At, softNameAt, softDropped, restrikeAfter: [...[...restrike3At, ...restrike5At, ...restrike7At].map(([a, key]) => ({ t: Math.round((a - Math.round((first + rebase) * 1000) / 1000) * 1000) / 1000, key })), ...miss2At.map(([a, key, hg]) => ({ t: Math.round((a - Math.round((first + rebase) * 1000) / 1000) * 1000) / 1000, key, win: 0.045, ...(hg ? { heard: true } : {}) })), ...softNameAt.map(([a, key, hg]) => ({ t: Math.round((a - Math.round((first + rebase) * 1000) / 1000) * 1000) / 1000, key, win: 0.045, same: 0.12, ...(hg ? { heard: true } : {}) }))], keyGated: keyGatedN, demoteAfter, melRenamed, melAfter, attack2, w2Renamed,   // the analyzer's switches, for the upload's log
+  let softGap = 0;
+  if (softGapAt.length && notes.length) {   // SOFT_GAP: added last, listen-only, between the notes as they are
+    const st = Math.round((first + rebase) * 1000) / 1000;
+    // its level as strokeLevels reads every note: against the middle of the notes' own readings, held to -12..+8 dB
+    const midL = median(notes.filter((n) => appKeys[n[1]]).map((n) => levelAfter(y, st + n[0], m2hz(appKeys[n[1]].midi + off))));
+    for (const [c, m] of softGapAt) {
+      const key = keyOf(m), t = Math.round((c - st) * 1000) / 1000; if (!key || t <= 0) continue;
+      let i = notes.findIndex((n) => n[0] > t); if (i < 0) i = notes.length;
+      if ((i > 0 && t - notes[i - 1][0] < SG_CLEAR) || (i < notes.length && notes[i][0] - t < SG_CLEAR)) continue;
+      // form 3: where The Ear Pass has a candidate of its own (an ADD, or a MISS2 / SOFT_NAME / re-strike note) it decides;
+      // a listen-only note there changed its verdicts (Conan: its FC3 adds at 19.957 and 22.755 s went in, one 7 ms from this)
+      if (earAdd.some((e) => Math.abs(e.t - t) < SG_CLEAR) || [...restrike3At, ...restrike5At, ...restrike7At, ...miss2At, ...softNameAt].some((x) => Math.abs(x[0] - c) < SG_CLEAR)) continue;
+      notes.splice(i, 0, [t, key, i > 0 ? notes[i - 1][2] : 1, 'g']); W.splice(i, 0, { sieve: null, pyin: null, rise: null }); levels.splice(i, 0, Math.round(10 * Math.max(-12, Math.min(8, levelAfter(y, c, m2hz(appKeys[key].midi + off)) - midL))) / 10); softGap++;
+    }
+  }
+  const res = { switches: SWITCHES, softGap, softGapAt, pyinOwn, pyinOwnAt, restrike3, restrike3At, restrike5At, restrike7At, miss2At, softNameAt, softDropped, restrikeAfter: [...[...restrike3At, ...restrike5At, ...restrike7At].map(([a, key]) => ({ t: Math.round((a - Math.round((first + rebase) * 1000) / 1000) * 1000) / 1000, key })), ...miss2At.map(([a, key, hg]) => ({ t: Math.round((a - Math.round((first + rebase) * 1000) / 1000) * 1000) / 1000, key, win: 0.045, ...(hg ? { heard: true } : {}) })), ...softNameAt.map(([a, key, hg]) => ({ t: Math.round((a - Math.round((first + rebase) * 1000) / 1000) * 1000) / 1000, key, win: 0.045, same: 0.12, ...(hg ? { heard: true } : {}) }))], keyGated: keyGatedN, demoteAfter, melRenamed, melAfter, attack2, w2Renamed,   // the analyzer's switches, for the upload's log
     notes, levels, start: Math.round((first + rebase) * 1000) / 1000, offset: off, maqam: `${FAM_LABEL(win.fam)} on ${SOLFA[win.tonic]}`, shift, keyQuick: T.quick, keyWritten,
     maqamFamily: FAM_LABEL(win.fam), tonic: SOLFA[win.tonic], maqamOr: T.altName ? { family: FAM_LABEL(T.altName.fam), tonic: SOLFA[T.altName.tonic] } : null, fits: fits.slice(0, 4).map((f) => [`${f.fam} on ${SOLFA[f.tonic]}`, +f.cost.toFixed(3)]),
     votes: names.map((n) => n.who), tremTrim: tremTrimmed, tremFlow, crepeFrames: ccache.size, picks: ts.length, merged, dropped: ts.length - D.length, droppedAt, lifted, liftKept, octRunLow, miss2Echo, miss2Open, touches, lowAdded, added, addedFC3, earTrem: EAR_TREM, suggestions: [...earAdd.map((c) => ({ kind: 'ADD', ...c })), ...earRename.map((c) => ({ kind: 'RENAME', ...c })), ...(EAR_REMOVE ? notes.slice(1).filter((n) => n[3] === 'g').map((n) => ({ kind: 'REMOVE', t: n[0], key: n[1], source: 'LISTEN-ONLY' })) : [])].sort((a, b) => a.t - b.t), restruck, quiet, tremolo, byNeighbours, bassBalance: Math.round(bass * 10) / 10, confirmed, lowHeardOnly: low, witnesses: W, end: notes[notes.length - 1][0] + 1,
     seconds: (Date.now() - t0) / 1000,
   };
-  Object.assign(res, lastPass(res, appKeys));   // TWIN_DROP, RING_BLEED
+  Object.assign(res, lastPass(res, appKeys, { dur: y.length / SR }));   // TWIN_DROP, RING_BLEED
   res.oud = oudCheck(res);   // UP_NOT_OUD: read by the page before The Ear (js/my-songs.js notOud)
   return res;
 }
