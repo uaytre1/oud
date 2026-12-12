@@ -40,6 +40,16 @@ another agent's entry; add a correction line. Keep entries short; older entries 
 - Tested: everything listed in testing.md's suite entry; release check OK, unit 76/76, lint_css 0, smoke OK.
 - Next: lessonui builder fixes the 320x568 overflow (run `SIZES=320x568 node tools/lab/ui-tests/lesson-short.cjs`).
 
+## 2026-12-12 [claude] Build .105: ornaments stored on the main note (ornaments builder, phase 3)
+- Merged work6/ornaments (a5b665c beef2eb f78f741 2ef0343 63e599e 6b3fa42 60abcba; review/build-ornaments-2026-12-12.md):
+  TRILL, GRACE, MORDENT, TRILL_SOUND kept; note field 5 = {kind, midi, len, way}; 'g' = unsure only; makeSong and Move the
+  song carry it. Dev ornament exam, ornament notes written as main: grace_own 64 -> 4%, grace_same 48 -> 20%, mordent_own
+  60 -> 8%, trill_pair 15.8 -> 2.1%, trill_each 89.9 -> 6.7%; main notes with ornaments 95.3 -> 96.6.
+- Lead: ORN_SOUND (in-stroke graces/mordents + renaming) switched OFF at merge: the builder's one sealed run showed it
+  putting ornaments on plain phone-like notes (plain v1 main 98.1 -> 97.2). Re-judge on more phone-like truth first.
+- Lead re-ran the dev exam on the merge with SOUND off: made 96.7, real 92.1, takes 76.4, n-real 82.9 (673/812), n-made
+  95.5 (= before). Quick checks; offline update. Nothing shows or plays ornaments yet (phase 4).
+
 ## 2026-12-12 [claude] Upload ornaments, phase 3 (branch work6/ornaments, not pushed)
 - js/upload-analyze.js ornPass (section "ornaments"): a main note carries its grace / mordent / trill as its fifth field
   {kind, midi, len, way}; five rules kept one at a time (commits "Upload ornaments 1/5".."5/5"); js/my-songs.js keeps the

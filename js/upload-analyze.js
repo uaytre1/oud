@@ -1845,7 +1845,7 @@ export const ORN_TRILL = true, TR_NOTE_LO = 0.03, TR_NOTE_HI = 0.15, TR_CHANGES 
 export const ORN_TRILL_SOUND = true, TS_GAP = 0.2, TS_MIN = 0.25, TS_RUN_HI = 0.15, TS_HELD = 2;
 export const ORN_MORDENT = true, MO_FIRST = 0.04, MO_NB_LO = 0.025, MO_NB_HI = 0.13, MO_SPAN = 0.30, MO_HOLD = 1.5;
 export const ORN_GRACE = true, GR_LO = 0.045, GR_HI = 0.13, GR_HOLD = 2.5, GR_BEFORE = 3.5;
-export const ORN_SOUND = true, SO_START = 0.020, SO_MAX = 0.45, SO_LO = 0.025, SO_HI = 0.13;
+export const ORN_SOUND = false,   /* off at merge (lead, 2026-12-12): the sealed ornament exam showed it putting ornaments on plain phone-like notes (plain v1 main 98.1 -> 97.2); judge on more phone-like truth first */ SO_START = 0.020, SO_MAX = 0.45, SO_LO = 0.025, SO_HI = 0.13;
 export function ornPass(r, appKeys, y, { trill = ORN_TRILL, trillSound = ORN_TRILL_SOUND, mordent = ORN_MORDENT, grace = ORN_GRACE, sound = ORN_SOUND } = {}) {
   const N = r.notes, st = r.start || 0, out = { ornAt: [] };
   if (!Array.isArray(N) || N.length < 2 || !(trill || trillSound || mordent || grace || sound)) return out;
