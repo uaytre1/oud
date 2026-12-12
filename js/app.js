@@ -1596,7 +1596,7 @@ const repeat = {
     const main = COUNT_IN_BUTTON && (same || $('#actions #mainBtn') || $('#actions .btn.primary'));
     if (main) {
       this.btn = main; this.html = main.innerHTML; main.classList.add('counting');
-      main.innerHTML = `<span class="cd-fill" id="againIn"></span><span class="cd-l">${arSpan(label)}</span><small>starts by itself</small>`;
+      main.innerHTML = `<span class="cd-fill" id="againIn"></span><span class="cd-l">${arSpan(label)}</span>`;   // BTN_ONE_LINE (critique item 11): the fill is the countdown; "starts by itself" made the button two lines (said in its aria-label)
       main.setAttribute('aria-label', `${label.replace(/<[^>]+>/g, '')}: starts in ${secs} seconds. Tap elsewhere to stay.`);
       const fill = main.querySelector('.cd-fill');
       if (fill.animate) fill.animate([{ width: '0%' }, { width: '100%' }], { duration: secs * 1000, easing: 'linear', fill: 'forwards' });
@@ -2264,7 +2264,7 @@ function lessonTime() {
   // IN_TIME_STAGE: the lane shows the chips Start will move, where they will be at the Start tap (three beats and the 0.3 s
   // lead before the first note), so nothing jumps; under it "First" + the note and its place, and the neck at that note
   const groups = groupsOf(sectionNotes(), { splitRepeats: SPLIT_REPEATS }), bt = songBeat(sectionNotes());
-  lane.build(groups, bt); lane.update(groups[0].t - 3 * bt - 0.3 * timeSpeed);
+  lane.build(groups, bt); lane.fitRest(groups[0].t - 3 * bt - 0.3 * timeSpeed); lane.update(groups[0].t - 3 * bt - 0.3 * timeSpeed);
   const first = groups.find((g) => !g.grace);
   showBig(first, null);
   $('#bigWhere').textContent = 'Get ready';
@@ -2284,9 +2284,9 @@ function lessonTime() {
 // a beat of the fret warms to brass; beat lines ride with the notes; a hit plucks the chip (motion.md fix 5).
 const PPS = 170, LANE_GAP = 86, LANE_MIN = 150, LANE_MAX = 340, HIT_AT = 0.74;
 const lane = {
-  groups: [], pps: PPS, beat: null, lines: [],
+  groups: [], pps: PPS, beat: null, lines: [], shift: 0, shiftFrom: 0,
   build(groups, beatRef = null) {
-    const box = $('#lane');
+    const box = $('#lane'); this.shift = 0;
     for (const c of box.querySelectorAll('.lchip')) box.removeChild(c);
     this.groups = groups; this.beat = beatRef;
     const W = box.clientWidth || 358, hit = W * HIT_AT;
@@ -2333,8 +2333,17 @@ const lane = {
   },
   // where the strip is at song time nowRef: each chip reaches the line exactly at its own time
   offset(now) { return (now - this.groups[0].t) * this.pps; },
+  // LANE_REST (2026-12-12, overall critique item 6: at rest the first chip was cut by the left edge, -25..47 px at 390, off
+  // screen at 320): at rest the strip sits right by what the first chip needs to be whole (12 px in); from the Start tap that
+  // shift eases out over the first count-in beat, so nothing jumps and every chip still reaches the line at its own time
+  fitRest(nowRef) {
+    this.shift = 0; const g = this.groups[0]; if (!g) return;
+    const W = $('#lane').clientWidth || 340, left = W * HIT_AT - (g.L - this.offset(nowRef)) - (g.hw || 36);
+    this.shift = Math.max(0, 12 - left); this.shiftFrom = nowRef;
+  },
   update(nowRef) {
-    const W = $('#lane').clientWidth || 340, hit = W * HIT_AT, off = this.offset(nowRef);
+    const W = $('#lane').clientWidth || 340, off = this.offset(nowRef);
+    const k = this.shift ? Math.min(1, Math.max(0, (nowRef - this.shiftFrom) / (this.beat || 0.5))) : 1, hit = W * HIT_AT + this.shift * (1 - k) ** 2;
     let due = null; for (const g of this.groups) if (!g.grace && !g.state && g.t > nowRef - 0.12) { due = g; break; }
     const soon = this.beat || 0.5;
     for (const g of this.groups) {
@@ -3155,12 +3164,12 @@ const practice = {
     const againSlow = () => { lessonSlow(); practice.start('wait'); };
     if (tune && !currentGuideItem()) {   // TUNE_FROM_LESSON: no auto-loop; tuning is the main action (a guided lesson goes on as before)
       setActions([{ label: `Tune string ${tune.string} ›`, primary: true, fn: () => openTunerOn(tune.string), id: 'mainBtn' }, { label: '↻ Again', fn: againSlow },
-        { label: 'Next: in time ›', fn: () => setStep('time') }]);
+        { label: 'In time ›', fn: () => setStep('time') }]);
       return;
     }
     if (untuned && !currentGuideItem()) {   // ONE_STORY: most notes off the same way, no one string to name: the tuner first
       setActions([{ label: 'Tune my oud ›', primary: true, fn: () => go('#/tuner'), id: 'mainBtn' }, { label: '↻ Again', fn: againSlow },
-        { label: 'Next: in time ›', fn: () => setStep('time') }]);
+        { label: 'In time ›', fn: () => setStep('time') }]);
       return;
     }
     if (guideResult(PASS_HOLDS ? runOk : !skipped && errs <= Math.max(1, Math.floor(n * 0.15)), againSlow)) return;
@@ -3170,7 +3179,7 @@ const practice = {
     // a take that is not clean makes the drill the main action (the notes to fix, one each side, until two clean runs);
     // a clean run that has not passed yet asks for the second one; "Next" only when the line passed
     if (FIX_FIRST && !clean && fixKs.length) setActions([{ label: `Fix it: ${fixNames.join(' · ')} ›`, primary: true, fn: () => drillOn(fixKs), id: 'mainBtn' }, { label: '↻ Again', fn: againSlow }, ...fingerBtn]);
-    else if (PASS_HOLDS && clean && !passed) setActions([{ label: `Once more · ${runs} of ${PASS.slowRuns} ›`, primary: true, fn: againSlow, id: 'mainBtn' }, { label: 'Next: in time ›', fn: () => setStep('time') }, ...fingerBtn]);
+    else if (PASS_HOLDS && clean && !passed) setActions([{ label: `Once more · ${runs} of ${PASS.slowRuns} ›`, primary: true, fn: againSlow, id: 'mainBtn' }, { label: 'In time ›', fn: () => setStep('time') }, ...fingerBtn]);
     else setActions([{ label: 'Next: play it in time ›', primary: true, fn: () => setStep('time'), id: 'mainBtn' }, { label: '↻ Again', fn: againSlow }, ...fingerBtn]);
     // LOOP_GUIDE: a take with mistakes starts again at once; a good take moves on to In time by itself (2 s, Stop cancels).
     // PASS_HOLDS: "good" = the line's Slowly pass (two runs in a row with at most one mistake); one good run asks for one more
@@ -3231,7 +3240,7 @@ const practice = {
   // ---- in time: count-in at the song's beat, notes slide to the line, judged live and at the end
   startAlong(loopRestart) {
     const ac = audioCtx(), speed = timeSpeed, notes = sectionNotes(), groups = groupsOf(notes, { splitRepeats: SPLIT_REPEATS });
-    lane.build(groups, songBeat(notes));
+    lane.build(groups, songBeat(notes)); if (!loopRestart) lane.fitRest(notes[0].t - 3 * songBeat(notes) - 0.3 * speed);   // LANE_REST: the strip leaves from where it rested
     // a loop restart has no count-in (2026-11-29, the owner: "it keeps changing too fast"; kept 2026-12-11: the hit line
     // now pulses on every beat, so the beat is visible between loops)
     // LOOP_LEAD (2026-12-11, the owner: "it starts on the note ... it should be empty or one second before, the player moving
@@ -3563,9 +3572,12 @@ function threeChecks(review, tune = null) {
   const nearOnly = HONEST_CARD && wrong.length && wrong.every((e) => e.semis != null && Math.abs(e.semis) < 1.6 && e.n.finger);
   // NOT_HEARD (2026-12-11, the usability critique F1: In time said "2 skipped" for notes he played that the mic missed): in
   // In time a note with nothing heard is "not heard" and named; "skipped" stays for Slowly, where he tapped Skip
-  const unheard = review.timed && sk ? `${sk} not heard${review.unheard && review.unheard.length ? ` (${review.unheard.slice(0, 2).map((x) => `<bdi class="ar">${x}</bdi>`).join(', ')})` : ''}` : '';
+  // RTL_NAMES (2026-12-12, overall critique item 10: "(دو, صول)" broke across lines at 320 with the comma on the wrong side):
+  // the names are one right-to-left group that never breaks, put first ("دو · صول not heard"); more than two: the count
+  const shown = (review.unheard || []).slice(0, 2), names = shown.length ? `<bdi dir="rtl" class="ar nw">${shown.join(' · ')}</bdi>` : '';
+  const unheard = review.timed && sk ? (!names ? `${sk} not heard` : sk <= shown.length ? `${names} not heard` : `${sk} not heard (${names} …)`) : '';
   const ph = !wrong.length && !sk ? { ok: true, text: 'Every note, in order' }
-    : { ok: false, text: [wrong.length ? `${wrong.length} wrong` : '', unheard || (sk ? `${sk} skipped` : '')].filter(Boolean).join(', ') + (nearOnly && !sk ? `: a half step off, move finger ${wrong[0].n.finger} ${wrong[0].semis < 0 ? 'toward the body' : 'toward the pegs'}` : wrong.length || !review.timed ? ': hear it, sing it, then play it' : ': pick it clearly'),   // L5 (critique 2026-12-12)
+    : { ok: false, text: [wrong.length ? `${wrong.length} wrong` : '', unheard || (sk ? `${sk} skipped` : '')].filter(Boolean).join(', ') + (nearOnly && !sk ? `: a half step off, move finger ${wrong[0].n.finger} ${wrong[0].semis < 0 ? 'toward the body' : 'toward the pegs'}` : wrong.length || !review.timed ? ': hear it, sing it, then play it' : sk > 1 ? ': pick them clearly' : ': pick it clearly'),   // L5 (critique 2026-12-12)
       short: `Watch ${wrong.length ? wrong[0].n.ar : (review.unheard && review.unheard[0]) || 'every note'}` };
   return [{ k: 'Spacing', ar: 'المسافات', ...sp }, tm && { k: 'Timing', ar: 'الزمن', ...tm }, { k: 'Phrase', ar: 'الجملة', ...ph }].filter(Boolean);
 }

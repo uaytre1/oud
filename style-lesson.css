@@ -23,14 +23,14 @@
 
 /* ---- the note card (Listen, Slowly) ---- */
 #lesson #stage .big { position: static; flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center;
-  min-height: 0; padding: 8px 0 8px; margin: 0; text-align: center; background: none; border: 0; border-radius: 0; animation: none; }
+  min-height: 0; padding: 2px 0 8px; margin: 0; text-align: center; background: none; border: 0; border-radius: 0; animation: none; }
 /* the mic row sits in the step tabs' place while he plays (the tabs fade out there), so opening the mic moves nothing */
 #lesson #stage .mic { position: absolute; top: 8px; left: 16px; right: 16px; z-index: 2; display: flex; align-items: center; gap: 10px; height: 44px; margin: 0;
   font-size: var(--t-sub); color: var(--muted); transition: opacity var(--m-base) var(--e-out); }
 #lesson #stage .mic.idle { visibility: hidden; opacity: 0; }
 #lesson #stage .mic-dot { animation: none; background: var(--gold); }   /* motion.md fix 12: nothing pulses for ever while he plays */
 #lesson #stage .note-box { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; column-gap: 12px; font-size: var(--t-d4); }
-#lesson #stage .big-note { grid-column: 2; font: 650 1.25em/1.04 var(--ar-big); min-height: 0; margin: -.14em 0 .14em;   /* Amiri's tails hang low: the line box sits a little higher */ color: var(--pearl-ink);
+#lesson #stage .big-note { grid-column: 2; font: 650 1.25em/1.04 var(--ar-big); min-height: 0; margin: -.22em 0 .32em;   /* Amiri's tails hang low: the line box sits a little higher; .32em below keeps the dots of يـ clear of the words under it (critique item 4) */ color: var(--pearl-ink);
   text-shadow: 0 0 36px var(--pearl-glow); transform-origin: 50% 60%; }
 /* by ear, and a note played from memory: the name stays hidden (a "?" from style.css) until he finds it */
 #lesson.byear:not(.reveal) #stage .big-note, #lesson.memnow #stage .big-note { position: relative; color: transparent; text-shadow: none; }
@@ -159,9 +159,13 @@
 #lesson #stage .lesson-foot { position: sticky; bottom: 0; z-index: 6; display: flex; align-items: center; gap: 10px; margin: auto -16px 0;
   padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: var(--bg); }
 #lesson #stage .lesson-foot .actions { position: static; display: flex; flex: 1 1 auto; flex-wrap: wrap; gap: 10px; min-width: 0; margin: 0; padding: 0; background: none; }
-#lesson #stage .lesson-foot .actions .btn { flex: 1 1 0; min-width: min-content; min-height: var(--btn-h); height: auto; margin: 0; padding: 6px 14px;
-  border-radius: var(--r-pill); font-size: var(--t-body); line-height: 1.15; white-space: normal; overflow-wrap: normal; }
-#lesson #stage .lesson-foot .actions .btn.primary { flex-grow: 2.2; font-size: var(--t-row); }
+/* BTN_ONE_LINE (2026-12-12, overall critique item 11: "Next: in time ›" and "Fix it: دو · صول / starts by itself" wrapped):
+   one line each; a second button keeps its words whole, the main one takes the rest and ends in … if it must; a third
+   button goes to a row of its own */
+#lesson #stage .lesson-foot .actions .btn { flex: 0 0 auto; min-width: 0; min-height: var(--btn-h); height: auto; margin: 0; padding: 6px 14px;
+  border-radius: var(--r-pill); font-size: var(--t-body); line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#lesson #stage .lesson-foot .actions .btn.primary { flex: 1 1 0; min-width: min(100%, 9.5em); font-size: var(--t-row); }
+#lesson #stage .lesson-foot .actions .btn:only-child, #lesson #stage .lesson-foot .actions .btn.second:first-child { flex: 1 1 0; }
 #lesson #stage .lesson-foot .actions .btn.round { flex: 0 0 var(--btn-h); width: var(--btn-h); min-width: 0; padding: 0; font-size: var(--t-card); }
 #lesson #stage .lesson-toolbar { position: relative; flex: 0 0 auto; align-self: center; margin: 0; }
 #lesson #stage .lesson-options summary { width: var(--btn-h); min-width: var(--btn-h); height: var(--btn-h); padding: 0; border-radius: var(--r-pill); }
@@ -171,8 +175,7 @@
 /* COUNT_IN_BUTTON (critique L4, motion.md fix 10): the countdown IS the main button; it fills over 2 s, then starts */
 #lesson #stage .actions .btn.counting { position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: center; gap: 2px; flex-grow: 2.2; padding-left: 8px; padding-right: 8px; }
 #lesson #stage .actions .btn.counting .cd-fill { position: absolute; inset: 0 auto 0 0; width: 0; background: color-mix(in srgb, var(--on-gold) 18%, transparent); pointer-events: none; }
-#lesson #stage .actions .btn.counting .cd-l { position: relative; }
-#lesson #stage .actions .btn.counting small { position: relative; font-size: var(--t-sub); font-weight: 600; line-height: 1.15; white-space: nowrap; opacity: .85; }   /* read from the stand: 15 px, one line */
+#lesson #stage .actions .btn.counting .cd-l { position: relative; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ---- after a take: a sheet over the dimmed lesson (nothing under it moves) ---- */
 #lesson.showing-result #stage .big, #lesson.showing-result #stage .lane { opacity: .16; pointer-events: none; transition: opacity var(--m-move) var(--e-out); }
@@ -274,7 +277,7 @@
   #lesson #stage .neck .lbl { display: none; }
   #lesson #stage .big-next { margin-top: 0; line-height: 1.2; }
   #lesson #stage .big-next .ar, #lesson #stage #bigNext .nx1 .ar { line-height: 1.1; }
-  #lesson #stage .note-box { margin-bottom: 8px; }   /* the tail of يـ hangs below the line box: never into the words under it */
+  #lesson #stage .note-box { margin-bottom: 15px; }   /* the tail of يـ hangs below the line box: never into the words under it */
   #lesson #stage .lane { height: 210px; }
   #lesson #stage .lane .count-in { top: 6px; width: 36px; height: 36px; margin-left: -18px; font-size: var(--t-title); }
   #lesson #stage .cin-dots { bottom: 6px; }
@@ -285,7 +288,7 @@
   #lesson[data-step=time] #stage .neck { max-width: 220px; }
   /* L3 (critique 2026-12-12: at 320 x 568 the note ran 13 px into the "I hear" row; msg>where and neck>next touched): a 72 px
      note and 4 px between the blocks (the neck stays 220 px: at 200 its numbers drew under 15 px) */
-  #lesson #stage .big-note { font-size: 1.125em; }
+  #lesson #stage .big-note { font-size: 1.125em; line-height: .82; margin-top: -.1em; }   /* item 4: a tighter line box, so the dots under يـ clear the words and the box clears the mic row */
   #lesson #stage .big-next { margin-top: 4px; }
   #lesson:not([data-step=time]) #stage .big { justify-content: flex-start; padding-top: 16px; }   /* the note's line box (its -.14em) clear of the mic row */
   #lesson #stage #strip { padding-top: 4px; }   /* the count sits inside its chip now (style-tremolo.css): no room needed above */
@@ -309,8 +312,9 @@
   #lesson #stage .big-note { font-size: 1.667em; }
   #lesson #stage .mark { width: 72px; height: 72px; font-size: var(--t-d1); }
   #lesson #stage .msg { grid-area: msg; font-size: var(--t-title-l); }
+  #lesson:not(.practising):not([data-step=time]) #stage .msg { white-space: nowrap; font-size: var(--t-title); min-height: calc(2.4 * var(--t-title-l)); }   /* the pass rule at rest: one line, the slot as tall as while playing (critique item 4) */
   #lesson #stage .big-where { grid-area: where; font-size: var(--t-large); }
-  #lesson #stage #strip { grid-area: strip; margin-top: 72px; gap: 10px; }
+  #lesson #stage #strip { grid-area: strip; margin-top: 64px; gap: 10px; }
   #lesson #stage #strip .chip .ar { font-size: var(--t-large); }
   #lesson #stage .mem-line { grid-area: mem; }
   #lesson #stage .neck { grid-area: neck; align-self: center; max-width: 600px; margin: 0; }

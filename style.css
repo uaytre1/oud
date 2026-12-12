@@ -60,6 +60,7 @@ button { touch-action: manipulation; }
 .muted { color: var(--muted); }
 .small { font-size: var(--t-sub); }
 .ar { font-family: var(--ar); }
+.nw { white-space: nowrap; }   /* a group of words or note names that must not break (critique item 10: "(دو, صول)" split RTL at 320) */
 
 /* ---- screens and top bar ---- */
 .bar { position: sticky; top: 0; z-index: 6; display: flex; align-items: center; justify-content: space-between; gap: 8px;
