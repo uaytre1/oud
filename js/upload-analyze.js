@@ -1842,11 +1842,12 @@ export function strokeRuns(y, t0, t1, mids, hop = 32) {
   return out;
 }
 export const ORN_TRILL = true, TR_NOTE_LO = 0.03, TR_NOTE_HI = 0.15, TR_CHANGES = 4, TR_RATE_LO = 6, TR_RATE_HI = 16, TR_HELD = 1.5;
+export const ORN_MORDENT = true, MO_FIRST = 0.04, MO_NB_LO = 0.025, MO_NB_HI = 0.13, MO_SPAN = 0.30, MO_HOLD = 1.5;
 export const ORN_GRACE = true, GR_LO = 0.045, GR_HI = 0.13, GR_HOLD = 2.5, GR_BEFORE = 3.5;
 export const ORN_SOUND = true, SO_START = 0.020, SO_MAX = 0.45, SO_LO = 0.025, SO_HI = 0.13;
-export function ornPass(r, appKeys, y, { trill = ORN_TRILL, grace = ORN_GRACE, sound = ORN_SOUND } = {}) {
+export function ornPass(r, appKeys, y, { trill = ORN_TRILL, mordent = ORN_MORDENT, grace = ORN_GRACE, sound = ORN_SOUND } = {}) {
   const N = r.notes, st = r.start || 0, out = { ornAt: [] };
-  if (!Array.isArray(N) || N.length < 2 || !(trill || grace || sound)) return out;
+  if (!Array.isArray(N) || N.length < 2 || !(trill || mordent || grace || sound)) return out;
   const mid = (k) => (k && appKeys[k] ? appKeys[k].midi : null), T = (i) => N[i][0], M = (i) => mid(N[i][1]);
   const gap = (i) => (i + 1 < N.length ? T(i + 1) - T(i) : Infinity), near = (a, b) => a != null && b != null && Math.abs(a - b) <= 0.3;
   const step = (a, b) => a != null && b != null && Math.abs(a - b) >= ORN_STEP_LO && Math.abs(a - b) <= ORN_STEP_HI;
@@ -1873,6 +1874,15 @@ export function ornPass(r, appKeys, y, { trill = ORN_TRILL, grace = ORN_GRACE, s
     main.set(i, { key: mk, flag: N[i][3], orn: { kind: 'trill', midi: other, len: r3(T(j) - T(i) + med), way, notes: ch + 1, rate: Math.round(rate * 10) / 10 } });
     for (let k = i + 1; k <= j; k++) drop.add(k);
     i = j;
+  }
+  // MORDENT (neighbour and back): x (40 ms or more), y (25-130 ms, 0.6-2.6 half steps away), x again, all within 300 ms,
+  // the return held MO_HOLD times the longer of the two or more: x once, with the mordent.
+  if (mordent) for (let i = 0; i + 2 < N.length; i++) {
+    if (!free(i) || !free(i + 1) || !free(i + 2) || !near(M(i), M(i + 2)) || !step(M(i), M(i + 1))) continue;
+    if (gap(i) < MO_FIRST || gap(i + 1) < MO_NB_LO || gap(i + 1) > MO_NB_HI || T(i + 2) - T(i) > MO_SPAN) continue;
+    if (gap(i + 2) < MO_HOLD * Math.max(gap(i), gap(i + 1))) continue;
+    main.set(i, { key: N[i][1], flag: N[i][3], orn: { kind: 'mordent', midi: M(i + 1), len: r3(gap(i + 1)), way: picked(i + 1) ? 'own' : 'same' } });
+    drop.add(i + 1); drop.add(i + 2); i += 2;
   }
   // GRACE: a note 30-130 ms long, 0.6-2.6 half steps from the next, the next held GR_HOLD times longer or more. With no pick
   // at the next note (one stroke, the teacher's "with the same risha"): the main note is at the grace's stroke with the
