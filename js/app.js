@@ -4,7 +4,7 @@ import { mySongs, createUpload, shortNames, exportUploads, renameMine, decideMom
 import { loadPlucks, plucksReady, playPlucks, stopPlucks } from './plucks.js';
 const PLUCKS_ON = true;    // his plucks in Listen (owner, 2026-11-29: yes, put them live); docs/memory/songs-and-audio/upload-in-app.md
 import { Listener, audioCtx, playNote, stopAll, click, hzToMidi, refHz, setRefHz } from './audio.js';
-import { analyzeTake, setScale, nearestInScale, pitchMatch, isQuarter, weakWrong, gradeOf, topFault } from './analyze.js';
+import { analyzeTake, setScale, nearestInScale, pitchMatch, isQuarter, gradeOf, topFault } from './analyze.js';
 import { takes, Recorder, shareTake, shareAllTakes, zipBlob } from './takes.js';
 import { mediaStore, durationOf, matchVersion } from './media.js';
 import { awake } from './awake.js';
@@ -857,37 +857,10 @@ $('#goSettingsTop').addEventListener('click', () => go('#/settings'));
 // About 10 minutes: tune, right hand (steady picking), left hand (warm-ups), then your song. A tick per item per
 // day; the streak counts days with at least 3 of the 4 (owner, 2026-11-23: "my daily practice").
 const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-// WEEK_STREAK (2026-12-11, learning-apps.md: Duolingo's streak with slack, Melodics' "missed days never reset your
-// place"): a day counts when he played anything (a lesson take, a warm-up or the risha trainer; tuning alone does not).
-// One missed day in any 7 is forgiven (kept, shown as a ring), so one busy day never breaks it; two in a row end it.
+// a day counts as played when he played anything (a lesson take, a warm-up or the risha trainer; tuning alone does not)
 const playedOn = (d) => { const x = store.get('day.' + dayKey(d), null); return !!(x && (x.song || x.left || x.right)); };
-function streakInfo(now = new Date()) {
-  const day = (k) => { const d = new Date(now); d.setDate(d.getDate() - k); return d; };
-  let n = 0; const kept = [];
-  for (let k = 0; k < 400; k++) {
-    if (playedOn(day(k))) { n++; continue; }
-    if (k === 0) continue;                                            // today is not over yet
-    if (n && playedOn(day(k + 1)) && kept.every((j) => j - k >= 7)) { kept.push(k); continue; }
-    break;
-  }
-  return { n, today: playedOn(day(0)), kept, week: Array.from({ length: 7 }, (_, i) => { const k = 6 - i, d = day(k);
-    return { k, letter: d.toLocaleDateString('en-GB', { weekday: 'narrow' }), played: playedOn(d), kept: kept.includes(k) }; }) };
-}
-// Off since 2026-12-11 (.19): the owner, the same night: weekly goals and streaks are "very side stuff"; he asked for
-// unnecessary things to be removed. The code stays for a later choice; Home shows nothing.
-const WEEK_STREAK = false;
-function renderWeek() {
-  const box = $('#homeWeek'); if (!box) return;
-  if (!WEEK_STREAK) { box.hidden = true; box.innerHTML = ''; return; }
-  const s = streakInfo();
-  const dots = s.week.map((d) => `<span class="hw-day${d.played ? ' on' : d.kept ? ' kept' : d.k === 0 ? ' now' : ''}" title="${d.kept ? 'Kept: one missed day a week is fine' : ''}"><i>${d.played ? '✓' : ''}</i><small>${d.letter}</small></span>`).join('');
-  const msg = s.n === 0 ? 'Play today to start your days in a row'
-    : s.today ? `<b>${s.n} ${s.n === 1 ? 'day' : 'days'}</b> in a row`
-    : `<b>${s.n} ${s.n === 1 ? 'day' : 'days'}</b> in a row · play today for ${s.n + 1}`;
-  const off = s.n && s.kept.some((k) => k < 7) ? ' · one day off is fine' : '';
-  box.innerHTML = `<div class="hw-days" aria-hidden="true">${dots}</div><p class="hw-msg">${msg}${off}</p>`;
-  box.setAttribute('aria-label', box.querySelector('.hw-msg').textContent);
-}
+// WEEK_STREAK (2026-12-11; off since .19, the owner: streaks are "very side stuff") was deleted 2026-12-12 (critique item 15):
+// the 7-day strip and its streak count were never shown. git history has them.
 function markDay(item) { const k = 'day.' + dayKey(), d = store.get(k, {}); if (!d[item]) { d[item] = Date.now(); store.set(k, d); } }
 const goalSongs = () => SONGS.filter(s => !s.exercise);
 function goalSong() {
@@ -2643,7 +2616,7 @@ const beatOn = () => BEAT_ON && store.get('beat', true);
 const isTremG = (g) => !!(g && g.tremSpan && g.count > 1);
 const tremGoal = () => (store.get('path.stage', 0) >= 3 ? 8 : 4);   // strokes a second: 4 up to the first tremolo stage (weeks 3-7), then 8
 const tremNeed = (g) => Math.min(4, g.count || 4);   // a setting key ('beat') so a switch can turn it off
-const WEAK_WRONG_ON = false;   // OFF: no rule passed the measurement (weakWrong in js/analyze.js, tools/lab/ui-tests/lesson-wrongnote.mjs)
+// WEAK_WRONG_ON (off: no rule passed the measurement, js/analyze.js weakWrong) deleted 2026-12-12 with its branch (critique item 15)
 function fingerDrift(okTimes) {
   const by = new Map();
   for (const o of okTimes || []) { if (!o.n || !o.n.finger || o.octave || o.wobbly || o.midi == null) continue; const a = by.get(o.n.key) || { n: o.n, c: [] }; a.c.push(100 * (o.midi - o.n.midi)); by.set(o.n.key, a); }
@@ -2937,7 +2910,7 @@ const practice = {
     if (p.weak) {
       // WEAK_WRONG (js/analyze.js): a weak onset is a wrong note only when it is clearly another note (1-3.5 half steps
       // off), not anything still ringing, and has a pick's click and jump; it then waits PRE_PICK_WAIT like any wrong note
-      if (!pitchMatch(p.midi, n)) { if (!(WEAK_WRONG_ON && weakWrong(p, n, (this.heardAll || []).filter((q) => q !== p && q.t < p.t)))) return; }
+      if (!pitchMatch(p.midi, n)) return;
       // a weak sound at a pitch that was just played is that note still ringing, not a new pick (owner: "the note
       // lingers and plays the next one by accident")
       // …unless it comes right after the last pick: that is a real soft repeat (فا فا فا); ringing swells up later

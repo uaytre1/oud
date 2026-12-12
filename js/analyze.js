@@ -341,7 +341,7 @@ function makeTips(items, extras, opts) {
 // (104 weak) give 17 + 1 candidates with no floor, 6 + 1 at rise 6 / jump 3, 2 at 20 / 10, 0 from 30 / 15 up. But the
 // virtual player's wrong note (the app's synthesized oud) is weak by the KNOCK gate (rise ~50, jump ~31), and at every floor
 // that reaches it the made clips give knocks 20 of 20 and talk 15-32 weak onsets of that strength. No floor marks his takes
-// zero times AND leaves knocks and talk alone, so WEAK_WRONG_ON is false in js/app.js (judging unchanged). A real wrong
+// zero times AND leaves knocks and talk alone, so js/app.js does not use it (judging unchanged; its switch was deleted 2026-12-12). A real wrong
 // pick reaches Slowly as a normal onset and is already marked (virtual player, a wrong note after the low فا: marked).
 export const WEAK_WRONG = { min: 0.9, max: 3.5, ringS: 2.5, rise: 6, lvl: 3 };
 export function weakWrong(p, n, before = []) {

@@ -1864,18 +1864,6 @@ body:has(#intro:not([hidden])) { overflow: hidden; }
 .neck .nlno { fill: var(--muted); font: 650 var(--t-cap) var(--ui); text-anchor: middle; opacity: .7; }
 .neck .nlno.on { fill: var(--pearl-2); opacity: 1; }
 
-/* WEEK_STREAK: the last 7 days on Today (played = gold ✓, kept = ring, today still open = dashed) */
-.home-week { margin: 4px 0 26px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; position: relative; z-index: 1; }
-.hw-days { display: flex; gap: 6px; }
-.hw-day { display: grid; justify-items: center; gap: 3px; }
-.hw-day i { width: 26px; height: 26px; border-radius: var(--r-round); display: grid; place-items: center; font: 650 var(--t-cap) var(--ui); font-style: normal;
-  background: var(--card2); color: var(--on-gold); border: 1.5px solid transparent; }
-.hw-day.on i { background: var(--pearl-2); }
-.hw-day.kept i { border-color: var(--pearl-2); background: transparent; }
-.hw-day.now i { border: 1.5px dashed var(--pearl-2); background: transparent; }
-.hw-day small { font: 650 var(--t-cap) var(--ui); color: var(--muted); }
-.hw-msg { margin: 0; font: 600 var(--t-sub) var(--ui); color: var(--muted); }
-.hw-msg b { color: var(--text); }
 /* PLAY_READABLE (2026-12-11, a design review: he reads the advice at arm's length with the oud in his hands): while
    practising the advice is larger and its two lines are always reserved, so the big note never jumps when it appears;
    the listening dot is gold (red means "wrong" everywhere else). */
@@ -1895,7 +1883,6 @@ body:has(#intro:not([hidden])) { overflow: hidden; }
 .lchip.close * { color: var(--on-gold); opacity: 1; }
 /* CONTINUE_PILL: under a song in progress, one tap back into its lesson */
 .sc-continue { display: block; width: 100%; min-height: 44px; margin: -4px 0 14px; font-size: var(--t-body); font-weight: 650; color: var(--gold); }
-.home-week[hidden] { display: none; }   /* WEEK_STREAK off (.19) */
 /* PLAY_READABLE fix (review 2026-12-11): #lesson .msg is one line with an ellipsis; while practising it wraps into its
    two reserved lines and is never cut at both ends (safe centring) */
 #lesson.practising .msg { white-space: normal; overflow: visible; text-overflow: clip; justify-content: safe center; text-align: center; }
