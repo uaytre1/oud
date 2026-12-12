@@ -70,6 +70,11 @@
 
 /* the foot's second button (Hint, Peek, Again): one line, never two (read from the stand) */
 #lesson #stage .lesson-foot .actions .btn.be-one { flex: 1.4 0 auto; white-space: nowrap; }
+#lesson[data-step=ear] #stage .lesson-foot .actions .btn.stop { white-space: nowrap; }
+@media (max-width: 359px) {   /* 320 px: Stop, the second button and ▶ on one row, each on one line */
+  #lesson #stage .lesson-foot .actions .btn.be-one { padding-left: 10px; padding-right: 10px; font-size: var(--t-sub); }
+  #lesson[data-step=ear] #stage .lesson-foot .actions .btn.stop { padding-left: 10px; padding-right: 10px; }
+}
 
 /* the way into (and back from) the maqam echo game: a quiet link, 44 px */
 #lesson #stage .be-link { align-self: center; min-height: 44px; margin: 8px 0 0; padding: 0 12px; background: none; border: 0; cursor: pointer;
