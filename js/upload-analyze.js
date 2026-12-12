@@ -1677,7 +1677,8 @@ export const TWIN_DROP = true, TWIN_BASS = -15, RING_BLEED = true, BLEED_GAP = 0
 // ECHO_RISE dB), where the note before came after a normal gap (ECHO_GAP or more) and the next note is not quick either
 // (ECHO_GAP or more after it): a lone echo, never inside a run of quick strokes (tremolo, quick repeats).
 export const ECHO_DROP = false, ECHO_GAP = 0.13, ECHO_RISE = 2.5;
-export function lastPass(r, appKeys, { twin = TWIN_DROP, bleed = RING_BLEED, echo = ECHO_DROP } = {}) {
+export const LOOP_TAIL = true, LT_END = 0.35, LT_GAP = 0.55;
+export function lastPass(r, appKeys, { twin = TWIN_DROP, bleed = RING_BLEED, echo = ECHO_DROP, dur = null } = {}) {
   const N = r.notes, W = r.witnesses || [], L = r.levels || [], mid = (k) => (k && appKeys[k] ? appKeys[k].midi : null);
   // SHORT_MELODY (2026-12-11, a review of the playback: motashabiha 6.03-6.54, a do -> reH -> do wave played as 7 strokes at
   // 11/s, "a buzz"): a SHORT tremolo span (TREM_SHORT) with a main note (not 'g') of another pitch class written inside
@@ -1688,6 +1689,13 @@ export function lastPass(r, appKeys, { twin = TWIN_DROP, bleed = RING_BLEED, ech
     r.tremolo = r.tremolo.filter((sp) => !(sp.short && N.some((n) => (n.length < 4 || n[3] !== 'g') && pc(n[1]) != null && pc(n[1]) !== pc(sp.key) && n[0] >= sp.t0 - 0.02 && n[0] <= sp.t1 + 0.02)));
   }
   const isG = (n) => n.length > 3 && n[3] === 'g', drop = new Set(), out = { twinDropped: [], bleedDropped: [] };
+  // LOOP_TAIL (2026-12-12, the owner's list item 6): a video that loops starts again in its last moments: the LAST written
+  // note, inside the recording's last LT_END s, after a gap of LT_GAP s or more, with the same key as the first note, is
+  // the loop's start, not played: dropped. Needs the recording's length (dur, s). false = as before.
+  if (LOOP_TAIL && dur != null && N.length >= 3) {
+    const i = N.length - 1, n = N[i], abs = (r.start || 0) + n[0];
+    if (dur - abs <= LT_END && n[0] - N[i - 1][0] >= LT_GAP && n[1] === N[0][1]) { drop.add(i); out.loopTail = [n[0], n[1]]; }
+  }
   if (twin && r.bassBalance != null && r.bassBalance < TWIN_BASS) {
     N.forEach((n, i) => {
       const m = mid(n[1]); if (!isG(n) || m == null || m >= 48) return;
@@ -2699,7 +2707,7 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
     votes: names.map((n) => n.who), tremTrim: tremTrimmed, tremFlow, crepeFrames: ccache.size, picks: ts.length, merged, dropped: ts.length - D.length, droppedAt, lifted, liftKept, octRunLow, miss2Echo, miss2Open, touches, lowAdded, added, addedFC3, earTrem: EAR_TREM, suggestions: [...earAdd.map((c) => ({ kind: 'ADD', ...c })), ...earRename.map((c) => ({ kind: 'RENAME', ...c })), ...(EAR_REMOVE ? notes.slice(1).filter((n) => n[3] === 'g').map((n) => ({ kind: 'REMOVE', t: n[0], key: n[1], source: 'LISTEN-ONLY' })) : [])].sort((a, b) => a.t - b.t), restruck, quiet, tremolo, byNeighbours, bassBalance: Math.round(bass * 10) / 10, confirmed, lowHeardOnly: low, witnesses: W, end: notes[notes.length - 1][0] + 1,
     seconds: (Date.now() - t0) / 1000,
   };
-  Object.assign(res, lastPass(res, appKeys));   // TWIN_DROP, RING_BLEED
+  Object.assign(res, lastPass(res, appKeys, { dur: y.length / SR }));   // TWIN_DROP, RING_BLEED
   res.oud = oudCheck(res);   // UP_NOT_OUD: read by the page before The Ear (js/my-songs.js notOud)
   return res;
 }

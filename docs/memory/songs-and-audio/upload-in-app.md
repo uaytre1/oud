@@ -17,6 +17,10 @@ computer generated out of the plucks library and it saves it in users songs"; "i
   Conan, +0.07: the line, no switch); not on his phone.
 - **P2_PITCHED (item 3, rule P2)**: a pickup P2 would drop as the pick's touch is kept when pyin names its own pitch and
   that pitch differs from the next note. Dev exam unchanged (fires on none of the 13 dev touches); targets unchanged.
+- **LOOP_TAIL (item 6, lastPass)**: the last written note, inside the recording's last 0.35 s, after a gap of 0.55 s or
+  more, with the same key as the first note, is a looping video starting again: dropped (`loopTail` in the result). Dev
+  exam unchanged (fires on no dev recording); on a made loop (motashabiha 0-6.2 s + 0.7 s quiet + its first 0.1 s) the
+  repeated sol at 6.885 s is dropped, and kept by the build before.
 
 ## 2026-12-11 upload worker (after the upload critique of 2026-12-11, kept privately in Support/State/review)
 - **Time left (UP_ETA2, `js/my-songs.js`)**: the bar and "About N minutes left" come from the work done, never a clock.
