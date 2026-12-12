@@ -7,6 +7,327 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-12 [claude] Build .98: the owner's 7 upload items (upload-accuracy builder)
+- Merged work4/upload (3db156a 842d448 207d312 bb72486 05a70df f3206a1 61a372a 21499c5; review/upload-accuracy-2026-12-12.md).
+  Kept: contour guard for octave/fifth flips (made 96.5 -> 96.7, octave 0.6 -> 0.5); tuning shown on the upload result
+  with a Standard / Video's pitch switch; neutral guards (soft picks in long gaps as listen-only, KEY_GATE 13 dB for high
+  notes, P2 pickup, looped tail). Rejected (lowered a number): the tremolo 95 ms rule, RING_BLEED, double-weighted
+  partials. The 3oodmusic Motashabiha recording was not found (targets skipped). The as-saved card is not repeatable
+  run to run (one note).
+- Lead re-ran the dev exam on the merge: made 96.7, real 92.1, takes 76.4 (= the builder's). Quick checks, offline update.
+
+## 2026-12-12 [claude] Build .97: critic fixes for By ear and the lesson screens
+- Critic (2026-12-12-critique-byear/REPORT.md: By ear 6.5, lessons 7.5). Merged work4/byear2 (721e881, 479fb12, c551541,
+  b93c962, 8f28109, 2e02cd6, 946e072; build-byear2-2026-12-12.md): B1 By ear only on single lines; B2 the echo game in
+  the song's own key; B5 0 px jump; B6 contour dots on their chips; B7, B8 (Stop keeps progress), B10, B11; B3 step A
+  (Today's by-ear step opens By ear for song lines); B4 hear the line first, a "hear the step" hint, a scale-step hint;
+  L1 In time close chips above/below (overlap 17 -> 0 px); L2 the countdown runs on Fix it; L3 320x568 gaps; L4-L6.
+  A 375x667 count-in regression found on merge was fixed (946e072). Not done (owner's calls, parked in STATE.md): B9, B13,
+  B3 step B.
+- Tested (quick): release, unit 71/71, lint 0, smoke, lessonui-stage ALL PASS at 4 sizes, byear-fixes-probe 24/24,
+  byear-probe 19/19, offline update. Not tested: a real oud, Safari, iPhone.
+
+## 2026-12-12 [claude] Build .96: By ear (the By Ear builder)
+- Merged work4/byear (3f794ee, a3905f1, 9bc1d5a, b7d403f; build-byear-2026-12-12.md): #/lesson/<line>/ear with Find
+  (only the first note named; higher / lower / right within 0.45 st; Hint: play -> string -> finger; reveal after 30 s),
+  Blind x3 with a 1.2 s peek, the bridge (last 2 + next 2), a contour SVG; spaced review on Today (1 -> 3 -> 7 -> 14 days,
+  localStorage); a 3-5 note maqam echo game. New js/by-ear-core.js, js/by-ear.js, style-byear.css; small app.js hooks.
+  An octave off counts as right (the mic folds octaves); weak notes never count as slips.
+- Tested (quick): release check, unit 66/66, lint 0, smoke, byear-probe 19/19 PASS (virtual player), offline update.
+  Not tested: a real oud (ringing strings in Find/Blind), iPad, Reduce Motion, real days for the review.
+
+## 2026-12-12 [claude] Build .95: Motashabiha recording tuned to its chart
+- Overnight review found media/motashabiha.m4a 2.00 half steps below its chart. Measured (pyin, median per chart note,
+  88 notes): source -1.99, tuned copy -0.07. Tuned +2.00 with librosa pitch_shift as tools/lab/import_to_song.py does,
+  same length (20.45 s); chart unchanged; chart notes with an onset within 30 ms 53 -> 59 of 90. sw media rev updated.
+- Tested (quick): the pitch and onset check above, release check, offline update.
+
+## 2026-12-12 [claude] Build .94: the lesson-screens builder
+- Merged work3/lessonui (7455c9a, 11dfd2f, e930b60; build-lessonui.md): stage readable from the stand, the ✓ / ≈ / ✕
+  badge on the note, bigger In time lane, countdown in the main button, rescue as its own screen, motion fixes 1-5, the
+  clean-take bloom class; lesson-dayone.cjs follows today's flow.
+- Tested (quick): release check, unit 54/54, lint 0, smoke, lessonui-stage ALL PASS (4 sizes), lesson-dayone ALL PASS,
+  offline update. Not run: lesson-loop / lesson-short (long). Open: at 50% speed close notes get narrow chips without
+  the string/finger label (owner to judge); 0 px gap under the verdict line at 390x844.
+
+## 2026-12-12 [claude] Build .93: Motashabiha added (owner's chart)
+- The owner sent js/songs/motashabiha.js (90 verified notes from @fnan_alarab1's clean recording, snapped to 1 ms pick
+  transients; Bayati on Re; 5 lines) and asked to put it on the site fast with minimal usage: added as is to js/library.js
+  SONGS and sw.js; its recording (his earlier motashabiha_clean_for_app.mp3, 20.45 s) as media/motashabiha.m4a (AAC 96k,
+  251 KB), allow-listed in tools/check_docs.py like the other players' recordings (remove before the site is shared),
+  media rev added. No re-analysis and no gate run, by his instruction.
+- Tested (quick): release check, ui/mota_open.cjs (listed, song page, line 1 with 7 notes, no errors), offline update.
+
+## 2026-12-12 [claude] Build .92: the motion builder
+- Merged work3/motion (f172b84, 863fd9e, c209092; build-motion.md): motion tokens (pluck, meter, tick, count, ambient,
+  off) and a lint rule against raw durations (style.css 45 -> 0; other files pending in DURATION_PENDING); sheets rise
+  319 ms / close 240 ms, toasts 220 / 162 ms (lessons from the top; instant while playing); View Transitions on screen
+  changes (tabs 140 ms cross-fade, push 220 ms, Back from the left) never during a take, Listen, the tuner, playback, an
+  upload or Reduce Motion; the tab pill slides; press feel on 19 of 19 controls; the result ring fills in ~560 ms; the
+  countdown bar drains; no endless pulses while practising. Not built here: the upload's ETA patch, the tuner needle
+  (other owners; texts in build-motion.md). Mic dot stays gold (motion.md).
+- Tested (quick): release check, unit, lint 0, smoke, motion-system ALL PASS (47), offline update.
+
+## 2026-12-12 [claude] Build .91: the teaching builder (grades, Fix it, pass marks, beat, listening)
+- Merged work2/teaching (550c2aa, d9f3409, 391ea5f, 9e16a5c; build-teaching.md): each accepted note graded right <= 25 cents
+  / close 25-60 (half credit) / off >= 60 (not right) (his 41 In time takes: "notes 100%" with in tune <= 25% 8 -> 0); a weak
+  take makes "Fix it" the main button; one count on the card; at most 3 tips; whole-step fingers warm-up (+ a mi-half
+  version); pass marks: 2 Slowly runs in a row with <= 1 mistake, In time learned only clean at >= 80% speed; the same fault
+  3 takes in a row stops the loop (Fix it / Yours · right / Slower / Faster); a soft beat through In time below 80% speed
+  (ticks without a level jump ignored by the Listener: extra notes 2 -> 0); tremolo: In time credits only heard strokes,
+  Slowly judges رش by its rate; listening fixes (the tremolo builder's audio.js patch + REPEAT_KNOCK): talk at his level
+  5/8 -> 1/8 ticks, knocks 0, weak notes with no oud 39 -> 3 (knocks) / 93 -> 2 (talk), In time usable notes on his takes
+  105 -> 116, the low دو 0/6 -> 6/6. Short of target: hiss -12 dB 21/24 (22), his soft notes kept 11/16 in Slowly.
+- Lead: BEAT_SWITCH (Settings "Beat in In time", store key beat, on by default); decision recorded (the beat reverses the
+  2026-12-11 click rejection with new evidence).
+- Tested (quick): release check, unit 54, lint 0, smoke, lesson-result / loop / bugs / takes ALL PASS, ui/beat_switch.cjs
+  PASS, offline update. lesson-dayone fails 3 checks that expect day 1 to start with tuning (it starts with how to hold
+  since .81; the tuner hides the old guide bar since .89): the test needs updating, not the app.
+
+## 2026-12-12 [claude] Build .90: the sound builder (re-voiced bank, joins, one room)
+- Merged work2/sound (53d9c26, 05a0ad6, f4e1ac5, 5ad2ecf; build-sound.md): tools/lab/oud/render_charts.cjs + sound_exam.py
+  (a standing sound exam, correct clock), the bank re-voiced OFFLINE into media/plucks/*.m4a (EQ toward the players'
+  partial balance, a short bowl boost under the fundamental, each take starting 1.5 ms before its attack, early fades
+  evened; same 1.6 MB), joins: EARLY 0, FINGER_LIFT from the attack at 6 dB (re-checked on the Arabic-text video),
+  MORE_TAKES (a missing stroke borrowed within 1 half step), VARY (+-1 dB, +-3 cents; what he hears only), ONE_ROOM (the
+  computer oud under the plucks: no own room or compressor, presence +4 dB, high-pass 55 Hz). On 3 real charts: fundamental
+  strongest 20-33% -> 69-82% (players 57-75%), holes 15/4/8/5 -> 6/2/1/1, 110-150 Hz on P1 -9.5 -> -0.3 (player +3.4).
+- EAR_BANK: The Ear renders with the .79 bank (media/plucks/ear/, byte-identical to the earlier files, allow-listed in
+  check_docs.py) and the .79 joins, since the new bank cost it 2 notes on Player 1.
+- Tested (quick): saved exam on Player 1 p1+p2 and the differing take, new vs before: real 96.6 = 96.6 (sure 93.6 -> 94.1),
+  the take 50 = 50; release check, unit, lint 0, smoke, sw media revs, offline update. Not done: dynamics (built-in songs
+  carry no levels), new recordings (needs his oud). Clips for his ear sent.
+
+## 2026-12-12 [claude] Build .89: the tuner builder
+- Merged work2/tuner (755c50d engine, d5a3d27 screen; build-tuner.md): a gliding voice ignored (talk 24.2 -> 3.4-5.0 s of 30
+  with a string shown; knocks 14.8 -> 3.2-3.8 s), a locked tuner names the other string (13 rows of "+503¢ loosen" -> 0),
+  pairs kept for the session (a tuned oud reaches 6 of 6 and moves on; was stuck at 4), A = 415 asked before any red (7 red
+  -> 0), one value for needle / number / colour, listening on open (no Start / Stop), six pegs, the instruction 34 px, one
+  brass next-step button, 1.00 screen at every size; engine accuracy and speed unchanged (his 15 bank plucks identical).
+  Lead after the merge: style-tuner.css weights to 650 (lint).
+- Tested (quick): release check, unit 41, lint 0, smoke, tuner-calm on t10_six_in_tune as a tool (470 in-tune frames, 0
+  red rows), the guided Today tune step (ui/guided_tune2.cjs: listening, "✓ In tune", ✕, no tab bar), offline update.
+  The harness's own --guided mode assumes the old route (test, not app).
+
+## 2026-12-12 [claude] Build .88: Today's card spacing (owner)
+- The owner: a little more space above and under the step bar (ribs) in Today's card. style-home.css: .td-ribs margin
+  16 -> 22 above / 24 below (short screens 12 -> 16 / 18); the short-screen title gap 8 -> 14 px. Today 1.00 screen at
+  390x844, 1.06 at 375x667. Tested: ui/today_gap.cjs at both sizes, lint 0, offline update.
+
+## 2026-12-12 [claude] Build .87: the arabic builder (one note-name component)
+- Merged work2/arabic (cc49025, 84b899c; build-arabic.md): js/note-name.js, used through note-signs.js tightSigns() so every
+  screen gets it: each name an LTR <bdi class="n"> (sign on its right, the owner's "سي♭ shows as ♭سي"), each Arabic run one
+  RTL <bdi class="nr"> (lists keep their order; arSpan output and the song page's <mark> list repaired); one sign set in
+  notes.js (no # + - in names; ½♭ / ½♯; ♮ on natural مي / سي; heardName never a wrong plain name); maqamLabel() shows the
+  tonic in Arabic. Lead: js/note-name.js added to the sw.js list.
+- Lead's decision: the قرار / جواب octave tag (built) stays OFF: قرار already names the bass stroke and an exercise.
+- Found by the builder, not fixed yet: the tonic regex reads "on Si♭" as natural Si (uploads in Bayati on Si♭).
+- Tested (quick): release check, unit 47, lint 0, smoke, arabic-bidi at 390x844 (probe 13/13, 24 screens: loose names 0,
+  signs on the left 0, lists out of order 0, page errors 0), offline update. The wording patch (words-patch.md, 104 changes)
+  is applied last, after the remaining builders.
+
+## 2026-12-12 [claude] Build .86: more room under "Today" (owner)
+- The owner: "under the text Today there isn't enough space". style-home.css: the title's bottom margin 12 -> 22 px (the
+  card starts at 125 px; Today still 1.00 screen at 390x844). Tested: ui/today_gap.cjs, lint 0, offline update.
+
+## 2026-12-12 [claude] Build .85: the tremolo builder (chips, the رش ladder, exam columns)
+- Merged work2/tremolo (d80494e, 7da2fbd, 225a7ad; build-tremolo.md): "×N رش" chip labels inside the chip (12 of 12 screens
+  overlapped before, 0 after), the risha trainer's ladder 6 / 8 per beat and a held رش (pace.js; made WAVs: 8 per beat at
+  70 BPM 255 of 256 strokes), the meter's goals 4-12 a second with "held N s" (coach.js TREMOLO METER), tremolo columns in
+  the exam (tools/lab/exam/trem.mjs; score.mjs / saved.mjs --trem): on .79 21/34 strict, 25 octave-free; main exam dev
+  unchanged. Not done: the reader's low-string octave and short real رش (no real low-string evidence; a made-only rule
+  would game the exam). Needs the owner's OK: a 40 ms stroke counter in js/detector-worklet.js for rates over 14/s.
+- Tested (quick): release check, unit 41, lint 0, smoke, the trainer lists s6 / s8 / held (ui/pace_pats.cjs); the
+  builder's tremolo-ladder "shots" mode times out on its own toggle of the pattern list (test, not app); offline update.
+
+## 2026-12-12 [claude] Build .84: the songs builder (song page and Songs list)
+- Merged work2/songs (3e32165, 888aab6; build-songs.md): the song page on one screen (390x844 1.28-1.61 -> 1.00; "Practice
+  line 1" at 375x667 673-727 px -> 415-469 px), bar ‹ and ⋯ (Song options: versions with Real player, watch with notes,
+  recording and lesson settings, the scale, upload actions), a quiet hero, one 64 px player row (play, scrub, loop in 3
+  taps, speed 100/75/60), lines as bowl ribs (+ for joins), one card with the one gold button, the Version row kept on the
+  page (2026-11-22 decision), the Songs list with a "Learning now" card and grouped rows. Outlined pills 16-28 -> 0.
+- Lead after the merge: style-song.css weights to 500/650 (lint).
+- Tested (quick): release check, unit 41, lint 0, songs-page ALL PASS, smoke, offline update. Built-in m4a playback not
+  testable in Playwright's Chromium (checked on a WAV upload by the builder).
+
+## 2026-12-12 [claude] Build .83: the design builder (look A and the floating bar)
+- Merged work2/design (58c0a53, f2c64e9, 57ad0ca; build-design.md): palette A (ebony #0f0c0a, walnut, spruce text >= 4.7:1,
+  brass only for the one action and the selected tab, pearl for "now", amber for out of tune), no brown glow, frames off via
+  --frame (framed boxes Today 16 -> 1, lesson 18 -> 1, song 20 -> 0), press / selected / disabled / focus states and motion
+  tokens, weights 500/600/650 only (lint), the ebony fingerboard, no inner scroll in the note sheet, the floating capsule bar
+  (Today, Songs, Practice) with a round Tune button and new one-stroke icons. Lead after the merge: Today's weights 700 ->
+  650, theme colour and boot-error screen in ebony.
+- Lead's decision (recorded): three tabs with Tune as a tool, replacing the four tabs of design D (2026-11-27); evidence:
+  menus.md F9 and the owner's "the buttons at the bottom feel like TikTok".
+- Tested (quick): release check, lint 0, smoke, design-system 15/16 (the Tune press check reads a hidden bar), home-flows
+  ALL PASS, menus-nav 12/15 (the 3 F9 checks expect the tuner first; a fresh day 1 starts with the hold guide, then the
+  guided tuner step shows ✕ and no tab bar: checked with ui/guided_tune.cjs), offline update.
+
+## 2026-12-12 [claude] Build .82: the menus builder (navigation and one Settings)
+- Merged work2/menus (4ab375c; build-menus.md): F1 lesson Back no longer leaves a second song entry; F10 tab to tab replaces
+  history and each tab keeps its scroll (a tap on the current tab goes to its top); F12 cold links Back to the parent;
+  F9 Tune as a tool (data-tool="tuner" from anywhere, Back returns) and the guided lesson as a flow (✕, no tab bar);
+  F2/F11 one Settings (Your oud, Lessons, Help, folded Advanced with the team tools; the song sheet is "Song options"
+  with Version and Real recording only; Settings 1.94 -> 1.42 screens); F8 #/quiz on purpose. Edit notes kept ON by
+  default (the owner asked for it on 2026-12-06) with a switch under Advanced. Merge conflict in go() resolved to the
+  menus version, which keeps the .80 stamp (GUIDE_STEP_FIX) and the .81 daily -> Today redirect.
+- Tested (quick): release check, unit 41, lint 0, menus-nav ALL PASS, home-flows ALL PASS, smoke, offline update.
+
+## 2026-12-12 [claude] Build .81: the home builder (Today and Practice on about one screen)
+- Merged work2/home (d856a0b, 781cbfd; build-home.md in Support/State/review/2026-12-11-critique-2/): Today is one lesson
+  card ("Step N of M · about X min", ribs, one Start) + "Ends with <song>" + three keep-going rows (song with "Line N",
+  maqams, path); #/daily merged into Today; the plan comes from the learning path (stage steps first, no half-flat maqam in
+  stages 1-2, the song a short "Hear your song" until stage 3); day 1 starts with how to hold, "Day N", "Welcome back" with
+  a 3-step lesson after 2+ days off. Practice: 12 tiles in three groups (Hands; Ear and maqam with a new "Know the maqam"
+  quiz; Play freely with My takes), no repeat of Today. Screens tall at 390x844: Today 2.32 -> 0.94, Practice 1.50 -> 0.87.
+- Lead's decision: Today names the path stage's maqam (عجم at stage 2) while his song (بياتي) stays in the keep-going row.
+- Tested (quick): release check, 41 unit tests, lint 0, smoke, home-measure --check 44/44, home-flows ALL PASS, offline
+  update. Known: tools/lab/guided_compare_test.cjs (not in CI) expects the old #/daily flow: to be retired / rewritten.
+
+## 2026-12-12 [claude] Build .80: hotfix, Today's lesson (first-week critique F1, F2)
+- F1: steps 2 and 3 of the guided lesson share #/lesson/1/slow; go() re-routed without stamping the history entry, so
+  restoreLessonSong() put the warm-up song back and step 3 never started (from the LESSON_SONG fix, B7). go() now calls
+  stampLesson() before route() on the same address (js/app.js navigation).
+- F2: a guided step that is not right yet retried every 1.5 s forever (25 takes in 8 minutes). GUIDE_EXIT: three misses on
+  one step move the lesson on by itself (marked helped), as "Next step" does.
+- Tested (quick): the critic's probe-step3.cjs: step 3 (maqamat / bayati) opens, is played, the lesson moves to step 4;
+  release check, 41 unit tests, smoke, offline update. F2 by code reading only. Told the home and menus builders (their files).
+
+## 2026-12-11 [claude] Build .79: the code worker and the lesson worker's last pass merged (all four workers stopped)
+- work/code (fix-code.md): release gate in CI (tools/ci/check_release.mjs: every module parses, every file index.html
+  reaches is in sw.js; tools/ci/smoke.cjs; deploy `needs: check` and publishes only the app's files via build_site.mjs),
+  an error screen instead of a dead page, KEEP_DATA (storage.persist, saveTake: a failed save said, 200 takes + each line's
+  best), SW installs only the build version.json names and keeps media by rev, the Ear rates in a Worker (60 s clip: worst
+  freeze 4.5 s -> 0.19 s, the same song), 41 unit tests in CI, Listen builds voices 3 s ahead, old switches removed.
+  HELD (reverted here, e18bb3b f6be188): the one shared mic (4af4abf, deeb68c), until a check on his iPhone.
+- work/lesson last pass (1ec0cd7): a rescue card ("I can't hear دو here": Practise it alone / Move on) the second time a
+  line drops from In time at 40%, iPad bar at the bottom, welcome choices move on (5 taps to the first lesson), takes saved
+  through saveTake (one cap), style-lesson.css on tokens. Naming a quiet wrong note in Slowly measured and left OFF: no rule
+  gave zero false marks on his 36 Slowly takes (WEAK_WRONG_ON = false).
+- Merge fix 2d691b4: both branches declared keepData in app.js (did not parse): caught by the new release check.
+- Tested (short checks; the owner: no long tests, so the full battery was stopped part way): release check OK, 41 unit
+  tests, lint_css 0, smoke 16 screens + 4 offline OK, code-boot-error / keep-data / sw-safe / listen-lookahead PASS,
+  upload-errors 6/6, design-measure ALL PASS, design-song-upload ALL PASS, lesson bugs/dayone/loop/short/takes/result ALL
+  PASS, train_auto, loop_lead, moment_decide, song_list PASS; offline update PASS. The first CI run on GitHub is unproven.
+
+## 2026-12-11 [claude] Build .78: design second pass + the upload worker merged (design about 8.8, upload about 7.8)
+- work/design pass 2 (5aa2a40, d256cf0, 5ceb3dc, a92c308): tuner labels outside the ticks (js/tuner.js label radius only),
+  28 radii -> 4 tokens, ~83 colour literals -> 32 tokens, lint extended (radius, colour literals), compact upload song
+  page ("Practice line 1" at 477 px on 375x667), 11 on-screen sizes, polish (one gold action on the song page, Practice
+  tab icon a pick on strings, sentence case).
+- work/upload (033eadf, 11a49e1, 8bf8308; fix-upload.md): progress and time left from measured work ("Step 2 of 3"),
+  plain error words, long MP4/M4A/MOV/WAV cut to 5 minutes before decoding (upload share 677 -> 382 MB on a 60-min m4a),
+  non-oud refused (noise, tones; 0 of 60 dev recordings refused), maqam label says "X or Y" when unsure, a saved-song exam
+  runner (tools/lab/exam/saved.mjs), the start screen filled. Exam dev unchanged: made 96.5, real 92.1, takes 76.4. Found:
+  as SAVED (after the Ear) his takes are 70.9% (the Ear lowers them; real players rise 92.1 -> 96.6).
+- The coordinator: style-upload.css sizes and radius to tokens (lint 0 in it). Tested after the merges: design-measure ALL
+  PASS (the upload gap fixed), design-song-upload, design-signs, upload-errors 6/6, upload-cut, upload-start, upload-run,
+  lesson tests (result 22/23: the known open item), my 9 earlier tests PASS; offline update PASS. Chromium only.
+
+## 2026-12-11 [claude] Build .77: the lesson worker's pass merged (usability about 5.5 -> 7.5-8)
+- Merged work/lesson (d37bad8, 49ac484, 2ac5c82, 32e90f2, da5c1fd; details in Support/State/review/2026-12-11-critique/
+  fix-lesson.md): one-story result card (ring = headline; "Tune your oud first" when strings are far off), day one starts in
+  the tuner and moves on when every string is green, no quiz / Slowly rhythm score in the first 3 days, loop messages 6
+  words and hidden at a result, My takes for a customer (Undo on delete, failed save said, capped), B7 Back/Forward keep the
+  song (history.state), B10 mic errors told apart, short phones keep note/neck/Next above the bar, In time lane 203 px,
+  lesson sheets as dialogs.
+- Tested after the merge: lesson-bugs 6, dayone 8, loop 5, short 36, takes 10 PASS; lesson-result 22/23 (the open item:
+  a wrong note in Slowly, being done with a takes replay); my 9 earlier tests PASS; design-measure 104 PASS / 3 FAIL (the
+  upload screen's gap: the upload branch fixes it); offline update PASS. Chromium only.
+
+## 2026-12-11 [claude] Build .76: the design worker's pass merged (design about 6 -> 8 of 10)
+- Four Opus fix workers run in their own worktrees/branches (work/upload, work/code, work/design, work/lesson) from a shared
+  base (.75 + `style-lesson.css`, `style-upload.css`, one owner each); rules: Support/State/review/2026-12-11-critique/
+  01-WORKER-RULES.md. The coordinator merges, tests and releases one at a time.
+- Merged work/design (7d9d693, c1d62c3, 3ef6c02, 9277a68): `--warn` amber apart from gold, non-text contrast (✓ on green
+  8.2:1, Stop on gold 10.35:1), lesson bottom bar even, iPad lesson bar at the bottom, one disabled style, designed
+  disclosure chevrons and scrubber, Songs rows 68 pt with chevrons (first song at 98 pt, was 245), tuner steady, layout shift
+  Home 0.27 -> 0.001, Tuner 0.18 -> 0.02; one 12-size type scale + `tools/lint_css.py` (515 problems -> 0); the flat sign
+  one look in Latin too; developer words gone from version descriptions (text only).
+- Tested after the merge: design-measure.cjs 104 PASS / 3 FAIL (the upload screen's empty gap: upload worker's file),
+  design-signs PASS, lint_css 0 problems, and train_auto, loop_lead, moment_decide, song_list, join_chips, chip_text,
+  time_exit, keep_on_result, countdown_bar PASS; offline update PASS. Chromium only.
+- Next: lint_css into CI and pre-commit (with the code worker's gate); the brand mark (3 drafts) is the owner's pick.
+
+## 2026-12-11 [claude] Build .75: bug and usability review fixes
+- Bugs critic (6/10): B1 the song player's loop restarted on other screens (a module-level svGap token, bumped by every stop
+  and by leaving the song screen); B4 Pause during the loop's wait started playback; B5 a moved Start did not move the loop;
+  B6 Again during Listen's loop wait played twice; B2 one Keep / Remove on the upload result emptied the compare panel (now
+  redrawn there from the saved song). All in `js/app.js` (song player, lesson Listen, placeComparison's decide).
+- Usability critic (5.5/10, blocker): hands-free In time looped forever when a note was never heard. TIME_EXIT: three missed
+  runs in a row at the slowest speed (or with nothing heard) go back to Slowly by themselves, with the countdown and Stop.
+- Tested (Playwright, range-capable server): the critic's d2_abloop.js (leaked loop stays paused 15 s; Pause in the gap
+  stops), keep_on_result.cjs PASS, time_exit.cjs PASS (silent mic at 40%: back to Slowly after 3 takes, 46 s); train_auto,
+  loop_lead, moment_decide, countdown_bar, song_list, join_chips PASS again; offline update PASS.
+- All six critiques: Support/State/review/2026-12-11-critique/ (private), each with a Path to 9/10.
+
+## 2026-12-11 [claude] Build .74: design review quick wins (chip labels, flat sign, toast)
+- `style.css`: the lesson strip's string/finger labels 10.5 -> 13 px and risha arrows 10 -> 14 px (design critic's step 1);
+  FLAT_SIGN, `.nsign` a small raised sign (0.62 em, UI font, apart from the letter) (step 3); the lesson toast smaller and
+  over the header only (the UI critic: the top toast reached 12 px into the In time lane).
+- Tested (Playwright): chip_text.cjs PASS (16 labels, min 13 px, none clipped, no sideways scroll); toast_lane.cjs: no
+  overlap with the lane at 390x844, 375x667, 320x568; offline update PASS.
+
+## 2026-12-11 [claude] Build .73: UI review fixes for hands-free practice
+- From the Opus UI critic (6/10): the "Now in time in 2... Stop" countdown was hidden under the sticky button bar and only a
+  tap on it stopped it. `js/app.js` (lesson section, repeat.start): COUNTDOWN_BAR, the countdown is the top row of the button
+  bar and any tap stops it (decision 2026-11-23); lane: LANE_FIT, chips centred on their own width; showTabs: body.in-lesson.
+  `style.css`: count-in above the chips (z 3), lane chips grow with the note name (min 60 px), string labels 12 px, lesson
+  toasts at the top (TOAST_TOP).
+- Tested (Playwright, 390 px, a made recording of حب إيه line 1 as the mic): countdown_bar.cjs PASS (countdown in view and
+  on top, a tap elsewhere stops it, 10 chips none too narrow, count-in z 3, toast at the top); offline update PASS.
+
+## 2026-12-11 [claude] Build .72: names cannot run as code (SAFE_NAMES)
+- The Opus code critic proved an upload named `<img onerror=...>` ran script on a maqam's song page and in My takes.
+  `js/app.js`: escH() for every song title / take label put into innerHTML (the maqam list, the song page's maqam card, the
+  "Now your song" and "Back to" buttons, the takes sheet); `js/my-songs.js`: `<` and `>` stripped from names when saved.
+- Tested: the critic's own probe (xss_probe.cjs) fires on 2 screens of .70 and on 0 of 4 screens here; offline update PASS.
+
+## 2026-12-11 [claude] Build .71: Songs as a list
+- The owner: "the songs ... should be a list". `js/app.js` (songs section, renderSongs) + `style.css`: SONG_LIST, the songs in
+  one grouped panel (a row each: Arabic title, English name, artist and maqam on one line, a 40 px ring of lines learned;
+  a song in progress has its gold Continue row), My songs in a second panel with the delete in the row; a Latin upload name
+  in the UI font.
+- Tested (Playwright, 390 px): song_list.cjs PASS (2 lists, rows 48 px+, Continue row, opens the song, no errors);
+  offline update PASS. Not tried on his iPhone.
+- In progress: six Opus critics (design, usability, UI, bugs, code, upload) on a frozen copy of .70; their briefs go to
+  Support/State/review/2026-12-11-critique/ (private).
+
+## 2026-12-11 [claude] Build .70: hands-free training, 1 s playback loop gap, repeats split in In time, old uploads gone
+- The owner: the loop "starts directly at the note" (the PLAYBACK loops, not In time's), "a couple of the same note ... with
+  a number above it shouldn't be in timed", "most players just want to train ... auto hands free", "remove the old songs".
+- `js/app.js`: LOOP_GAP (Listen's loop and the song player's Start / End loop wait 1 s; a Stop cancels the wait);
+  SPLIT_REPEATS (In time's lane groups with `groupsOf(notes, { splitRepeats })` in `js/library.js`: each repeated pick its
+  own chip, a tremolo run still one); TRAIN_AUTO ("Practice line" / "Practice the join" start hands-free: the line plays,
+  Slowly starts, then In time, faster, the next line; a finger hint no longer stops the In time loop); OLD_UPLOADS_GONE
+  (once, every saved upload and its recording is removed, with a toast).
+- Tested (Playwright, 390 px, silent mic; a range-capable test server, `python3 -m http.server` cannot seek audio):
+  train_auto.cjs PASS (upload removed + flag; loop paused 950 ms then played; 10 chips for 10 notes; Practice line ->
+  Listen plays -> Slowly active); loop_lead, join_chips, moment_decide PASS again; offline update PASS. Listen's own loop
+  gap not tested directly. Not tried on his iPhone.
+- Next: his "old songs" meant his uploads (removed); أول الألحان went in .69 (his phone needs Tap to update).
+
+## 2026-12-11 [claude] Build .69: Loop lead-in, join chips, أول الألحان removed (owner's list)
+- `js/app.js` (lesson section, startAlong): LOOP_LEAD, a Loop restart in In time starts the notes 1 s before the line
+  (was 0.08 s). His takes of 00:56-01:01: the first note of every restart was missed, so a 4-note line stayed at 75% notes,
+  never "clean" (80%), and Loop never sped up. (TEMPO_FOLLOW, built from the same takes, was already live.)
+- `js/app.js` (song section) + `style.css` + `index.html`: JOIN_CHIPS, once two lines are learned a dashed "1+2" chip sits
+  between them in the line chips (preselected when ready, main button "Practice the join"); the "Join two lines" dropdown
+  is gone.
+- Removed أول الألحان (`js/library.js`, the 5 path steps in `js/path.js`, `sw.js`, the song file; exam COLLECTIONS).
+- Tested (Playwright, 390 px): loop_lead.cjs PASS (restart lead 1.08 s, first chip 82 px from the line, no count-in);
+  join_chips.cjs PASS (Songs without it, path and Home open, 1+2 between Line 1 and 2, opens join-1); offline update PASS.
+  Not tried on his iPhone.
+- Next: which "old songs" he wants removed (asked).
+
+## 2026-12-11 [claude] Build .68: Keep / Remove for "Moments to check" on uploads
+- `js/song-compare.js` (open: named + decide), `js/my-songs.js` (decideMoment: a new pass object, levels kept one per
+  note), `js/app.js` (song section: placeComparison passes them, then setPass + renderSong), `style.css`, `index.html` help line.
+- Tested (Playwright, 390 px, an upload of an app render): rows show the note and 44 px Keep / Remove; Keep drops the 'g'
+  flag, Remove takes the note and its level out; both last after a reload; no page errors (two found and fixed: levels
+  out of step, stale built pass). Not tried on his iPhone.
+- Next: his use of it on a real take.
+
 ## 2026-12-12 [claude] Upload accuracy, the owner's list of seven (builder, branch work4/upload, not pushed)
 - Each item tried alone on a copy of .93, judged on the DEV half (analyzer card, as saved, tremolo exam, motashabiha and
   Conan); per item: Support/State/review/upload-accuracy-2026-12-12.md; failed forms in the ideas ledger.
@@ -2515,327 +2836,6 @@ another agent's entry; add a correction line. Keep entries short; older entries 
   EAR_REMOVE on (a copy, not built): video 12 5 of 21 made, B&W 50 of 136, Arabic 25 of 87, Player 1 19 of 62, Player 2
   10 of 28: for their PASS lines. Tests: lesson, upload browser, offline update.
 - Next: EAR_POOL on with its PASS line; EAR_REMOVE with its own.
-
-## 2026-12-12 [claude] Build .98: the owner's 7 upload items (upload-accuracy builder)
-- Merged work4/upload (3db156a 842d448 207d312 bb72486 05a70df f3206a1 61a372a 21499c5; review/upload-accuracy-2026-12-12.md).
-  Kept: contour guard for octave/fifth flips (made 96.5 -> 96.7, octave 0.6 -> 0.5); tuning shown on the upload result
-  with a Standard / Video's pitch switch; neutral guards (soft picks in long gaps as listen-only, KEY_GATE 13 dB for high
-  notes, P2 pickup, looped tail). Rejected (lowered a number): the tremolo 95 ms rule, RING_BLEED, double-weighted
-  partials. The 3oodmusic Motashabiha recording was not found (targets skipped). The as-saved card is not repeatable
-  run to run (one note).
-- Lead re-ran the dev exam on the merge: made 96.7, real 92.1, takes 76.4 (= the builder's). Quick checks, offline update.
-
-## 2026-12-12 [claude] Build .97: critic fixes for By ear and the lesson screens
-- Critic (2026-12-12-critique-byear/REPORT.md: By ear 6.5, lessons 7.5). Merged work4/byear2 (721e881, 479fb12, c551541,
-  b93c962, 8f28109, 2e02cd6, 946e072; build-byear2-2026-12-12.md): B1 By ear only on single lines; B2 the echo game in
-  the song's own key; B5 0 px jump; B6 contour dots on their chips; B7, B8 (Stop keeps progress), B10, B11; B3 step A
-  (Today's by-ear step opens By ear for song lines); B4 hear the line first, a "hear the step" hint, a scale-step hint;
-  L1 In time close chips above/below (overlap 17 -> 0 px); L2 the countdown runs on Fix it; L3 320x568 gaps; L4-L6.
-  A 375x667 count-in regression found on merge was fixed (946e072). Not done (owner's calls, parked in STATE.md): B9, B13,
-  B3 step B.
-- Tested (quick): release, unit 71/71, lint 0, smoke, lessonui-stage ALL PASS at 4 sizes, byear-fixes-probe 24/24,
-  byear-probe 19/19, offline update. Not tested: a real oud, Safari, iPhone.
-
-## 2026-12-12 [claude] Build .96: By ear (the By Ear builder)
-- Merged work4/byear (3f794ee, a3905f1, 9bc1d5a, b7d403f; build-byear-2026-12-12.md): #/lesson/<line>/ear with Find
-  (only the first note named; higher / lower / right within 0.45 st; Hint: play -> string -> finger; reveal after 30 s),
-  Blind x3 with a 1.2 s peek, the bridge (last 2 + next 2), a contour SVG; spaced review on Today (1 -> 3 -> 7 -> 14 days,
-  localStorage); a 3-5 note maqam echo game. New js/by-ear-core.js, js/by-ear.js, style-byear.css; small app.js hooks.
-  An octave off counts as right (the mic folds octaves); weak notes never count as slips.
-- Tested (quick): release check, unit 66/66, lint 0, smoke, byear-probe 19/19 PASS (virtual player), offline update.
-  Not tested: a real oud (ringing strings in Find/Blind), iPad, Reduce Motion, real days for the review.
-
-## 2026-12-12 [claude] Build .95: Motashabiha recording tuned to its chart
-- Overnight review found media/motashabiha.m4a 2.00 half steps below its chart. Measured (pyin, median per chart note,
-  88 notes): source -1.99, tuned copy -0.07. Tuned +2.00 with librosa pitch_shift as tools/lab/import_to_song.py does,
-  same length (20.45 s); chart unchanged; chart notes with an onset within 30 ms 53 -> 59 of 90. sw media rev updated.
-- Tested (quick): the pitch and onset check above, release check, offline update.
-
-## 2026-12-12 [claude] Build .94: the lesson-screens builder
-- Merged work3/lessonui (7455c9a, 11dfd2f, e930b60; build-lessonui.md): stage readable from the stand, the ✓ / ≈ / ✕
-  badge on the note, bigger In time lane, countdown in the main button, rescue as its own screen, motion fixes 1-5, the
-  clean-take bloom class; lesson-dayone.cjs follows today's flow.
-- Tested (quick): release check, unit 54/54, lint 0, smoke, lessonui-stage ALL PASS (4 sizes), lesson-dayone ALL PASS,
-  offline update. Not run: lesson-loop / lesson-short (long). Open: at 50% speed close notes get narrow chips without
-  the string/finger label (owner to judge); 0 px gap under the verdict line at 390x844.
-
-## 2026-12-12 [claude] Build .93: Motashabiha added (owner's chart)
-- The owner sent js/songs/motashabiha.js (90 verified notes from @fnan_alarab1's clean recording, snapped to 1 ms pick
-  transients; Bayati on Re; 5 lines) and asked to put it on the site fast with minimal usage: added as is to js/library.js
-  SONGS and sw.js; its recording (his earlier motashabiha_clean_for_app.mp3, 20.45 s) as media/motashabiha.m4a (AAC 96k,
-  251 KB), allow-listed in tools/check_docs.py like the other players' recordings (remove before the site is shared),
-  media rev added. No re-analysis and no gate run, by his instruction.
-- Tested (quick): release check, ui/mota_open.cjs (listed, song page, line 1 with 7 notes, no errors), offline update.
-
-## 2026-12-12 [claude] Build .92: the motion builder
-- Merged work3/motion (f172b84, 863fd9e, c209092; build-motion.md): motion tokens (pluck, meter, tick, count, ambient,
-  off) and a lint rule against raw durations (style.css 45 -> 0; other files pending in DURATION_PENDING); sheets rise
-  319 ms / close 240 ms, toasts 220 / 162 ms (lessons from the top; instant while playing); View Transitions on screen
-  changes (tabs 140 ms cross-fade, push 220 ms, Back from the left) never during a take, Listen, the tuner, playback, an
-  upload or Reduce Motion; the tab pill slides; press feel on 19 of 19 controls; the result ring fills in ~560 ms; the
-  countdown bar drains; no endless pulses while practising. Not built here: the upload's ETA patch, the tuner needle
-  (other owners; texts in build-motion.md). Mic dot stays gold (motion.md).
-- Tested (quick): release check, unit, lint 0, smoke, motion-system ALL PASS (47), offline update.
-
-## 2026-12-12 [claude] Build .91: the teaching builder (grades, Fix it, pass marks, beat, listening)
-- Merged work2/teaching (550c2aa, d9f3409, 391ea5f, 9e16a5c; build-teaching.md): each accepted note graded right <= 25 cents
-  / close 25-60 (half credit) / off >= 60 (not right) (his 41 In time takes: "notes 100%" with in tune <= 25% 8 -> 0); a weak
-  take makes "Fix it" the main button; one count on the card; at most 3 tips; whole-step fingers warm-up (+ a mi-half
-  version); pass marks: 2 Slowly runs in a row with <= 1 mistake, In time learned only clean at >= 80% speed; the same fault
-  3 takes in a row stops the loop (Fix it / Yours · right / Slower / Faster); a soft beat through In time below 80% speed
-  (ticks without a level jump ignored by the Listener: extra notes 2 -> 0); tremolo: In time credits only heard strokes,
-  Slowly judges رش by its rate; listening fixes (the tremolo builder's audio.js patch + REPEAT_KNOCK): talk at his level
-  5/8 -> 1/8 ticks, knocks 0, weak notes with no oud 39 -> 3 (knocks) / 93 -> 2 (talk), In time usable notes on his takes
-  105 -> 116, the low دو 0/6 -> 6/6. Short of target: hiss -12 dB 21/24 (22), his soft notes kept 11/16 in Slowly.
-- Lead: BEAT_SWITCH (Settings "Beat in In time", store key beat, on by default); decision recorded (the beat reverses the
-  2026-12-11 click rejection with new evidence).
-- Tested (quick): release check, unit 54, lint 0, smoke, lesson-result / loop / bugs / takes ALL PASS, ui/beat_switch.cjs
-  PASS, offline update. lesson-dayone fails 3 checks that expect day 1 to start with tuning (it starts with how to hold
-  since .81; the tuner hides the old guide bar since .89): the test needs updating, not the app.
-
-## 2026-12-12 [claude] Build .90: the sound builder (re-voiced bank, joins, one room)
-- Merged work2/sound (53d9c26, 05a0ad6, f4e1ac5, 5ad2ecf; build-sound.md): tools/lab/oud/render_charts.cjs + sound_exam.py
-  (a standing sound exam, correct clock), the bank re-voiced OFFLINE into media/plucks/*.m4a (EQ toward the players'
-  partial balance, a short bowl boost under the fundamental, each take starting 1.5 ms before its attack, early fades
-  evened; same 1.6 MB), joins: EARLY 0, FINGER_LIFT from the attack at 6 dB (re-checked on the Arabic-text video),
-  MORE_TAKES (a missing stroke borrowed within 1 half step), VARY (+-1 dB, +-3 cents; what he hears only), ONE_ROOM (the
-  computer oud under the plucks: no own room or compressor, presence +4 dB, high-pass 55 Hz). On 3 real charts: fundamental
-  strongest 20-33% -> 69-82% (players 57-75%), holes 15/4/8/5 -> 6/2/1/1, 110-150 Hz on P1 -9.5 -> -0.3 (player +3.4).
-- EAR_BANK: The Ear renders with the .79 bank (media/plucks/ear/, byte-identical to the earlier files, allow-listed in
-  check_docs.py) and the .79 joins, since the new bank cost it 2 notes on Player 1.
-- Tested (quick): saved exam on Player 1 p1+p2 and the differing take, new vs before: real 96.6 = 96.6 (sure 93.6 -> 94.1),
-  the take 50 = 50; release check, unit, lint 0, smoke, sw media revs, offline update. Not done: dynamics (built-in songs
-  carry no levels), new recordings (needs his oud). Clips for his ear sent.
-
-## 2026-12-12 [claude] Build .89: the tuner builder
-- Merged work2/tuner (755c50d engine, d5a3d27 screen; build-tuner.md): a gliding voice ignored (talk 24.2 -> 3.4-5.0 s of 30
-  with a string shown; knocks 14.8 -> 3.2-3.8 s), a locked tuner names the other string (13 rows of "+503¢ loosen" -> 0),
-  pairs kept for the session (a tuned oud reaches 6 of 6 and moves on; was stuck at 4), A = 415 asked before any red (7 red
-  -> 0), one value for needle / number / colour, listening on open (no Start / Stop), six pegs, the instruction 34 px, one
-  brass next-step button, 1.00 screen at every size; engine accuracy and speed unchanged (his 15 bank plucks identical).
-  Lead after the merge: style-tuner.css weights to 650 (lint).
-- Tested (quick): release check, unit 41, lint 0, smoke, tuner-calm on t10_six_in_tune as a tool (470 in-tune frames, 0
-  red rows), the guided Today tune step (ui/guided_tune2.cjs: listening, "✓ In tune", ✕, no tab bar), offline update.
-  The harness's own --guided mode assumes the old route (test, not app).
-
-## 2026-12-12 [claude] Build .88: Today's card spacing (owner)
-- The owner: a little more space above and under the step bar (ribs) in Today's card. style-home.css: .td-ribs margin
-  16 -> 22 above / 24 below (short screens 12 -> 16 / 18); the short-screen title gap 8 -> 14 px. Today 1.00 screen at
-  390x844, 1.06 at 375x667. Tested: ui/today_gap.cjs at both sizes, lint 0, offline update.
-
-## 2026-12-12 [claude] Build .87: the arabic builder (one note-name component)
-- Merged work2/arabic (cc49025, 84b899c; build-arabic.md): js/note-name.js, used through note-signs.js tightSigns() so every
-  screen gets it: each name an LTR <bdi class="n"> (sign on its right, the owner's "سي♭ shows as ♭سي"), each Arabic run one
-  RTL <bdi class="nr"> (lists keep their order; arSpan output and the song page's <mark> list repaired); one sign set in
-  notes.js (no # + - in names; ½♭ / ½♯; ♮ on natural مي / سي; heardName never a wrong plain name); maqamLabel() shows the
-  tonic in Arabic. Lead: js/note-name.js added to the sw.js list.
-- Lead's decision: the قرار / جواب octave tag (built) stays OFF: قرار already names the bass stroke and an exercise.
-- Found by the builder, not fixed yet: the tonic regex reads "on Si♭" as natural Si (uploads in Bayati on Si♭).
-- Tested (quick): release check, unit 47, lint 0, smoke, arabic-bidi at 390x844 (probe 13/13, 24 screens: loose names 0,
-  signs on the left 0, lists out of order 0, page errors 0), offline update. The wording patch (words-patch.md, 104 changes)
-  is applied last, after the remaining builders.
-
-## 2026-12-12 [claude] Build .86: more room under "Today" (owner)
-- The owner: "under the text Today there isn't enough space". style-home.css: the title's bottom margin 12 -> 22 px (the
-  card starts at 125 px; Today still 1.00 screen at 390x844). Tested: ui/today_gap.cjs, lint 0, offline update.
-
-## 2026-12-12 [claude] Build .85: the tremolo builder (chips, the رش ladder, exam columns)
-- Merged work2/tremolo (d80494e, 7da2fbd, 225a7ad; build-tremolo.md): "×N رش" chip labels inside the chip (12 of 12 screens
-  overlapped before, 0 after), the risha trainer's ladder 6 / 8 per beat and a held رش (pace.js; made WAVs: 8 per beat at
-  70 BPM 255 of 256 strokes), the meter's goals 4-12 a second with "held N s" (coach.js TREMOLO METER), tremolo columns in
-  the exam (tools/lab/exam/trem.mjs; score.mjs / saved.mjs --trem): on .79 21/34 strict, 25 octave-free; main exam dev
-  unchanged. Not done: the reader's low-string octave and short real رش (no real low-string evidence; a made-only rule
-  would game the exam). Needs the owner's OK: a 40 ms stroke counter in js/detector-worklet.js for rates over 14/s.
-- Tested (quick): release check, unit 41, lint 0, smoke, the trainer lists s6 / s8 / held (ui/pace_pats.cjs); the
-  builder's tremolo-ladder "shots" mode times out on its own toggle of the pattern list (test, not app); offline update.
-
-## 2026-12-12 [claude] Build .84: the songs builder (song page and Songs list)
-- Merged work2/songs (3e32165, 888aab6; build-songs.md): the song page on one screen (390x844 1.28-1.61 -> 1.00; "Practice
-  line 1" at 375x667 673-727 px -> 415-469 px), bar ‹ and ⋯ (Song options: versions with Real player, watch with notes,
-  recording and lesson settings, the scale, upload actions), a quiet hero, one 64 px player row (play, scrub, loop in 3
-  taps, speed 100/75/60), lines as bowl ribs (+ for joins), one card with the one gold button, the Version row kept on the
-  page (2026-11-22 decision), the Songs list with a "Learning now" card and grouped rows. Outlined pills 16-28 -> 0.
-- Lead after the merge: style-song.css weights to 500/650 (lint).
-- Tested (quick): release check, unit 41, lint 0, songs-page ALL PASS, smoke, offline update. Built-in m4a playback not
-  testable in Playwright's Chromium (checked on a WAV upload by the builder).
-
-## 2026-12-12 [claude] Build .83: the design builder (look A and the floating bar)
-- Merged work2/design (58c0a53, f2c64e9, 57ad0ca; build-design.md): palette A (ebony #0f0c0a, walnut, spruce text >= 4.7:1,
-  brass only for the one action and the selected tab, pearl for "now", amber for out of tune), no brown glow, frames off via
-  --frame (framed boxes Today 16 -> 1, lesson 18 -> 1, song 20 -> 0), press / selected / disabled / focus states and motion
-  tokens, weights 500/600/650 only (lint), the ebony fingerboard, no inner scroll in the note sheet, the floating capsule bar
-  (Today, Songs, Practice) with a round Tune button and new one-stroke icons. Lead after the merge: Today's weights 700 ->
-  650, theme colour and boot-error screen in ebony.
-- Lead's decision (recorded): three tabs with Tune as a tool, replacing the four tabs of design D (2026-11-27); evidence:
-  menus.md F9 and the owner's "the buttons at the bottom feel like TikTok".
-- Tested (quick): release check, lint 0, smoke, design-system 15/16 (the Tune press check reads a hidden bar), home-flows
-  ALL PASS, menus-nav 12/15 (the 3 F9 checks expect the tuner first; a fresh day 1 starts with the hold guide, then the
-  guided tuner step shows ✕ and no tab bar: checked with ui/guided_tune.cjs), offline update.
-
-## 2026-12-12 [claude] Build .82: the menus builder (navigation and one Settings)
-- Merged work2/menus (4ab375c; build-menus.md): F1 lesson Back no longer leaves a second song entry; F10 tab to tab replaces
-  history and each tab keeps its scroll (a tap on the current tab goes to its top); F12 cold links Back to the parent;
-  F9 Tune as a tool (data-tool="tuner" from anywhere, Back returns) and the guided lesson as a flow (✕, no tab bar);
-  F2/F11 one Settings (Your oud, Lessons, Help, folded Advanced with the team tools; the song sheet is "Song options"
-  with Version and Real recording only; Settings 1.94 -> 1.42 screens); F8 #/quiz on purpose. Edit notes kept ON by
-  default (the owner asked for it on 2026-12-06) with a switch under Advanced. Merge conflict in go() resolved to the
-  menus version, which keeps the .80 stamp (GUIDE_STEP_FIX) and the .81 daily -> Today redirect.
-- Tested (quick): release check, unit 41, lint 0, menus-nav ALL PASS, home-flows ALL PASS, smoke, offline update.
-
-## 2026-12-12 [claude] Build .81: the home builder (Today and Practice on about one screen)
-- Merged work2/home (d856a0b, 781cbfd; build-home.md in Support/State/review/2026-12-11-critique-2/): Today is one lesson
-  card ("Step N of M · about X min", ribs, one Start) + "Ends with <song>" + three keep-going rows (song with "Line N",
-  maqams, path); #/daily merged into Today; the plan comes from the learning path (stage steps first, no half-flat maqam in
-  stages 1-2, the song a short "Hear your song" until stage 3); day 1 starts with how to hold, "Day N", "Welcome back" with
-  a 3-step lesson after 2+ days off. Practice: 12 tiles in three groups (Hands; Ear and maqam with a new "Know the maqam"
-  quiz; Play freely with My takes), no repeat of Today. Screens tall at 390x844: Today 2.32 -> 0.94, Practice 1.50 -> 0.87.
-- Lead's decision: Today names the path stage's maqam (عجم at stage 2) while his song (بياتي) stays in the keep-going row.
-- Tested (quick): release check, 41 unit tests, lint 0, smoke, home-measure --check 44/44, home-flows ALL PASS, offline
-  update. Known: tools/lab/guided_compare_test.cjs (not in CI) expects the old #/daily flow: to be retired / rewritten.
-
-## 2026-12-12 [claude] Build .80: hotfix, Today's lesson (first-week critique F1, F2)
-- F1: steps 2 and 3 of the guided lesson share #/lesson/1/slow; go() re-routed without stamping the history entry, so
-  restoreLessonSong() put the warm-up song back and step 3 never started (from the LESSON_SONG fix, B7). go() now calls
-  stampLesson() before route() on the same address (js/app.js navigation).
-- F2: a guided step that is not right yet retried every 1.5 s forever (25 takes in 8 minutes). GUIDE_EXIT: three misses on
-  one step move the lesson on by itself (marked helped), as "Next step" does.
-- Tested (quick): the critic's probe-step3.cjs: step 3 (maqamat / bayati) opens, is played, the lesson moves to step 4;
-  release check, 41 unit tests, smoke, offline update. F2 by code reading only. Told the home and menus builders (their files).
-
-## 2026-12-11 [claude] Build .79: the code worker and the lesson worker's last pass merged (all four workers stopped)
-- work/code (fix-code.md): release gate in CI (tools/ci/check_release.mjs: every module parses, every file index.html
-  reaches is in sw.js; tools/ci/smoke.cjs; deploy `needs: check` and publishes only the app's files via build_site.mjs),
-  an error screen instead of a dead page, KEEP_DATA (storage.persist, saveTake: a failed save said, 200 takes + each line's
-  best), SW installs only the build version.json names and keeps media by rev, the Ear rates in a Worker (60 s clip: worst
-  freeze 4.5 s -> 0.19 s, the same song), 41 unit tests in CI, Listen builds voices 3 s ahead, old switches removed.
-  HELD (reverted here, e18bb3b f6be188): the one shared mic (4af4abf, deeb68c), until a check on his iPhone.
-- work/lesson last pass (1ec0cd7): a rescue card ("I can't hear دو here": Practise it alone / Move on) the second time a
-  line drops from In time at 40%, iPad bar at the bottom, welcome choices move on (5 taps to the first lesson), takes saved
-  through saveTake (one cap), style-lesson.css on tokens. Naming a quiet wrong note in Slowly measured and left OFF: no rule
-  gave zero false marks on his 36 Slowly takes (WEAK_WRONG_ON = false).
-- Merge fix 2d691b4: both branches declared keepData in app.js (did not parse): caught by the new release check.
-- Tested (short checks; the owner: no long tests, so the full battery was stopped part way): release check OK, 41 unit
-  tests, lint_css 0, smoke 16 screens + 4 offline OK, code-boot-error / keep-data / sw-safe / listen-lookahead PASS,
-  upload-errors 6/6, design-measure ALL PASS, design-song-upload ALL PASS, lesson bugs/dayone/loop/short/takes/result ALL
-  PASS, train_auto, loop_lead, moment_decide, song_list PASS; offline update PASS. The first CI run on GitHub is unproven.
-
-## 2026-12-11 [claude] Build .78: design second pass + the upload worker merged (design about 8.8, upload about 7.8)
-- work/design pass 2 (5aa2a40, d256cf0, 5ceb3dc, a92c308): tuner labels outside the ticks (js/tuner.js label radius only),
-  28 radii -> 4 tokens, ~83 colour literals -> 32 tokens, lint extended (radius, colour literals), compact upload song
-  page ("Practice line 1" at 477 px on 375x667), 11 on-screen sizes, polish (one gold action on the song page, Practice
-  tab icon a pick on strings, sentence case).
-- work/upload (033eadf, 11a49e1, 8bf8308; fix-upload.md): progress and time left from measured work ("Step 2 of 3"),
-  plain error words, long MP4/M4A/MOV/WAV cut to 5 minutes before decoding (upload share 677 -> 382 MB on a 60-min m4a),
-  non-oud refused (noise, tones; 0 of 60 dev recordings refused), maqam label says "X or Y" when unsure, a saved-song exam
-  runner (tools/lab/exam/saved.mjs), the start screen filled. Exam dev unchanged: made 96.5, real 92.1, takes 76.4. Found:
-  as SAVED (after the Ear) his takes are 70.9% (the Ear lowers them; real players rise 92.1 -> 96.6).
-- The coordinator: style-upload.css sizes and radius to tokens (lint 0 in it). Tested after the merges: design-measure ALL
-  PASS (the upload gap fixed), design-song-upload, design-signs, upload-errors 6/6, upload-cut, upload-start, upload-run,
-  lesson tests (result 22/23: the known open item), my 9 earlier tests PASS; offline update PASS. Chromium only.
-
-## 2026-12-11 [claude] Build .77: the lesson worker's pass merged (usability about 5.5 -> 7.5-8)
-- Merged work/lesson (d37bad8, 49ac484, 2ac5c82, 32e90f2, da5c1fd; details in Support/State/review/2026-12-11-critique/
-  fix-lesson.md): one-story result card (ring = headline; "Tune your oud first" when strings are far off), day one starts in
-  the tuner and moves on when every string is green, no quiz / Slowly rhythm score in the first 3 days, loop messages 6
-  words and hidden at a result, My takes for a customer (Undo on delete, failed save said, capped), B7 Back/Forward keep the
-  song (history.state), B10 mic errors told apart, short phones keep note/neck/Next above the bar, In time lane 203 px,
-  lesson sheets as dialogs.
-- Tested after the merge: lesson-bugs 6, dayone 8, loop 5, short 36, takes 10 PASS; lesson-result 22/23 (the open item:
-  a wrong note in Slowly, being done with a takes replay); my 9 earlier tests PASS; design-measure 104 PASS / 3 FAIL (the
-  upload screen's gap: the upload branch fixes it); offline update PASS. Chromium only.
-
-## 2026-12-11 [claude] Build .76: the design worker's pass merged (design about 6 -> 8 of 10)
-- Four Opus fix workers run in their own worktrees/branches (work/upload, work/code, work/design, work/lesson) from a shared
-  base (.75 + `style-lesson.css`, `style-upload.css`, one owner each); rules: Support/State/review/2026-12-11-critique/
-  01-WORKER-RULES.md. The coordinator merges, tests and releases one at a time.
-- Merged work/design (7d9d693, c1d62c3, 3ef6c02, 9277a68): `--warn` amber apart from gold, non-text contrast (✓ on green
-  8.2:1, Stop on gold 10.35:1), lesson bottom bar even, iPad lesson bar at the bottom, one disabled style, designed
-  disclosure chevrons and scrubber, Songs rows 68 pt with chevrons (first song at 98 pt, was 245), tuner steady, layout shift
-  Home 0.27 -> 0.001, Tuner 0.18 -> 0.02; one 12-size type scale + `tools/lint_css.py` (515 problems -> 0); the flat sign
-  one look in Latin too; developer words gone from version descriptions (text only).
-- Tested after the merge: design-measure.cjs 104 PASS / 3 FAIL (the upload screen's empty gap: upload worker's file),
-  design-signs PASS, lint_css 0 problems, and train_auto, loop_lead, moment_decide, song_list, join_chips, chip_text,
-  time_exit, keep_on_result, countdown_bar PASS; offline update PASS. Chromium only.
-- Next: lint_css into CI and pre-commit (with the code worker's gate); the brand mark (3 drafts) is the owner's pick.
-
-## 2026-12-11 [claude] Build .75: bug and usability review fixes
-- Bugs critic (6/10): B1 the song player's loop restarted on other screens (a module-level svGap token, bumped by every stop
-  and by leaving the song screen); B4 Pause during the loop's wait started playback; B5 a moved Start did not move the loop;
-  B6 Again during Listen's loop wait played twice; B2 one Keep / Remove on the upload result emptied the compare panel (now
-  redrawn there from the saved song). All in `js/app.js` (song player, lesson Listen, placeComparison's decide).
-- Usability critic (5.5/10, blocker): hands-free In time looped forever when a note was never heard. TIME_EXIT: three missed
-  runs in a row at the slowest speed (or with nothing heard) go back to Slowly by themselves, with the countdown and Stop.
-- Tested (Playwright, range-capable server): the critic's d2_abloop.js (leaked loop stays paused 15 s; Pause in the gap
-  stops), keep_on_result.cjs PASS, time_exit.cjs PASS (silent mic at 40%: back to Slowly after 3 takes, 46 s); train_auto,
-  loop_lead, moment_decide, countdown_bar, song_list, join_chips PASS again; offline update PASS.
-- All six critiques: Support/State/review/2026-12-11-critique/ (private), each with a Path to 9/10.
-
-## 2026-12-11 [claude] Build .74: design review quick wins (chip labels, flat sign, toast)
-- `style.css`: the lesson strip's string/finger labels 10.5 -> 13 px and risha arrows 10 -> 14 px (design critic's step 1);
-  FLAT_SIGN, `.nsign` a small raised sign (0.62 em, UI font, apart from the letter) (step 3); the lesson toast smaller and
-  over the header only (the UI critic: the top toast reached 12 px into the In time lane).
-- Tested (Playwright): chip_text.cjs PASS (16 labels, min 13 px, none clipped, no sideways scroll); toast_lane.cjs: no
-  overlap with the lane at 390x844, 375x667, 320x568; offline update PASS.
-
-## 2026-12-11 [claude] Build .73: UI review fixes for hands-free practice
-- From the Opus UI critic (6/10): the "Now in time in 2... Stop" countdown was hidden under the sticky button bar and only a
-  tap on it stopped it. `js/app.js` (lesson section, repeat.start): COUNTDOWN_BAR, the countdown is the top row of the button
-  bar and any tap stops it (decision 2026-11-23); lane: LANE_FIT, chips centred on their own width; showTabs: body.in-lesson.
-  `style.css`: count-in above the chips (z 3), lane chips grow with the note name (min 60 px), string labels 12 px, lesson
-  toasts at the top (TOAST_TOP).
-- Tested (Playwright, 390 px, a made recording of حب إيه line 1 as the mic): countdown_bar.cjs PASS (countdown in view and
-  on top, a tap elsewhere stops it, 10 chips none too narrow, count-in z 3, toast at the top); offline update PASS.
-
-## 2026-12-11 [claude] Build .72: names cannot run as code (SAFE_NAMES)
-- The Opus code critic proved an upload named `<img onerror=...>` ran script on a maqam's song page and in My takes.
-  `js/app.js`: escH() for every song title / take label put into innerHTML (the maqam list, the song page's maqam card, the
-  "Now your song" and "Back to" buttons, the takes sheet); `js/my-songs.js`: `<` and `>` stripped from names when saved.
-- Tested: the critic's own probe (xss_probe.cjs) fires on 2 screens of .70 and on 0 of 4 screens here; offline update PASS.
-
-## 2026-12-11 [claude] Build .71: Songs as a list
-- The owner: "the songs ... should be a list". `js/app.js` (songs section, renderSongs) + `style.css`: SONG_LIST, the songs in
-  one grouped panel (a row each: Arabic title, English name, artist and maqam on one line, a 40 px ring of lines learned;
-  a song in progress has its gold Continue row), My songs in a second panel with the delete in the row; a Latin upload name
-  in the UI font.
-- Tested (Playwright, 390 px): song_list.cjs PASS (2 lists, rows 48 px+, Continue row, opens the song, no errors);
-  offline update PASS. Not tried on his iPhone.
-- In progress: six Opus critics (design, usability, UI, bugs, code, upload) on a frozen copy of .70; their briefs go to
-  Support/State/review/2026-12-11-critique/ (private).
-
-## 2026-12-11 [claude] Build .70: hands-free training, 1 s playback loop gap, repeats split in In time, old uploads gone
-- The owner: the loop "starts directly at the note" (the PLAYBACK loops, not In time's), "a couple of the same note ... with
-  a number above it shouldn't be in timed", "most players just want to train ... auto hands free", "remove the old songs".
-- `js/app.js`: LOOP_GAP (Listen's loop and the song player's Start / End loop wait 1 s; a Stop cancels the wait);
-  SPLIT_REPEATS (In time's lane groups with `groupsOf(notes, { splitRepeats })` in `js/library.js`: each repeated pick its
-  own chip, a tremolo run still one); TRAIN_AUTO ("Practice line" / "Practice the join" start hands-free: the line plays,
-  Slowly starts, then In time, faster, the next line; a finger hint no longer stops the In time loop); OLD_UPLOADS_GONE
-  (once, every saved upload and its recording is removed, with a toast).
-- Tested (Playwright, 390 px, silent mic; a range-capable test server, `python3 -m http.server` cannot seek audio):
-  train_auto.cjs PASS (upload removed + flag; loop paused 950 ms then played; 10 chips for 10 notes; Practice line ->
-  Listen plays -> Slowly active); loop_lead, join_chips, moment_decide PASS again; offline update PASS. Listen's own loop
-  gap not tested directly. Not tried on his iPhone.
-- Next: his "old songs" meant his uploads (removed); أول الألحان went in .69 (his phone needs Tap to update).
-
-## 2026-12-11 [claude] Build .69: Loop lead-in, join chips, أول الألحان removed (owner's list)
-- `js/app.js` (lesson section, startAlong): LOOP_LEAD, a Loop restart in In time starts the notes 1 s before the line
-  (was 0.08 s). His takes of 00:56-01:01: the first note of every restart was missed, so a 4-note line stayed at 75% notes,
-  never "clean" (80%), and Loop never sped up. (TEMPO_FOLLOW, built from the same takes, was already live.)
-- `js/app.js` (song section) + `style.css` + `index.html`: JOIN_CHIPS, once two lines are learned a dashed "1+2" chip sits
-  between them in the line chips (preselected when ready, main button "Practice the join"); the "Join two lines" dropdown
-  is gone.
-- Removed أول الألحان (`js/library.js`, the 5 path steps in `js/path.js`, `sw.js`, the song file; exam COLLECTIONS).
-- Tested (Playwright, 390 px): loop_lead.cjs PASS (restart lead 1.08 s, first chip 82 px from the line, no count-in);
-  join_chips.cjs PASS (Songs without it, path and Home open, 1+2 between Line 1 and 2, opens join-1); offline update PASS.
-  Not tried on his iPhone.
-- Next: which "old songs" he wants removed (asked).
-
-## 2026-12-11 [claude] Build .68: Keep / Remove for "Moments to check" on uploads
-- `js/song-compare.js` (open: named + decide), `js/my-songs.js` (decideMoment: a new pass object, levels kept one per
-  note), `js/app.js` (song section: placeComparison passes them, then setPass + renderSong), `style.css`, `index.html` help line.
-- Tested (Playwright, 390 px, an upload of an app render): rows show the note and 44 px Keep / Remove; Keep drops the 'g'
-  flag, Remove takes the note and its level out; both last after a reload; no page errors (two found and fixed: levels
-  out of step, stale built pass). Not tried on his iPhone.
-- Next: his use of it on a real take.
 
 ## 2026-12-11 [claude] Playback "pauses" in حب من تحب: measured, nothing shipped
 - The owner hears the app's حب من تحب "stop, then think" (12.6-14.6 s); the player "doesn't stop, it's continuous".
