@@ -1,0 +1,147 @@
+// BY_EAR core (the By ear builder, 2026-12-12): the pure parts of the By ear mode (js/by-ear.js), no page and no sound, so
+// the unit tests (tools/ci/unit/by-ear.test.mjs) can run them in Node.
+// The owner's request: a By ear mode beside Slowly and In time (find the hidden notes with higher / lower / right, a Hint
+// that steps sound -> string -> finger, the note shown after 30 s, then the line blind 3 times with a 1.2 s peek, its
+// contour, a bridge into the next line), a spaced review of the lines learned by ear (1 -> 3 -> 7 -> 14 days), and a
+// 3-5 note maqam echo game.
+
+export const RIGHT_TOL = 0.45;          // a note is right within 0.45 half step of the hidden note (the owner's number)
+export const CLOSE_TOL = 1.6;           // under 1.6 half steps: "a little higher / lower" (the lesson's CLOSE_GENTLE bar)
+export const REVEAL_S = 30;             // a hidden note shows itself after 30 s on it
+export const PEEK_MS = 1200;            // a peek in Blind shows the names for 1.2 s
+export const BLIND_ROUNDS = 3;          // the whole line blind, 3 times
+export const HINTS = ['sound', 'string', 'finger'];   // the Hint button, step by step
+export const REVIEW_DAYS = [1, 3, 7, 14];             // spaced review: a day, 3 days, a week, two weeks; then learned for good
+export const GAME_MIN = 3, GAME_MAX = 5;               // the maqam echo game: phrases of 3 to 5 notes
+
+// higher / lower / right for a pick at `midi` against the hidden note `want` (midi numbers, quarter tones as .5).
+// The phone mic often hears a note an octave off, so the same note an octave away counts as right ("never punished for
+// the mic", quality.md); `octave` says so.
+export function judgePitch(midi, want, tol = RIGHT_TOL) {
+  const d = midi - want;
+  if (Math.abs(d) <= tol) return { verdict: 'right', d, octave: false, close: true };
+  const o = d - 12 * Math.round(d / 12);
+  if (Math.abs(d) > 6 && Math.abs(o) <= tol) return { verdict: 'right', d, octave: true, close: true };
+  return { verdict: d < 0 ? 'higher' : 'lower', d, octave: false, close: Math.abs(d) < CLOSE_TOL };
+}
+// the words for a verdict, at most 4 (read at arm's length)
+export function verdictWords(j) {
+  if (j.verdict === 'right') return j.octave ? '✓ Right (other octave)' : '✓ Right';
+  const arrow = j.verdict === 'higher' ? '↑' : '↓', word = j.verdict === 'higher' ? 'higher' : 'lower';
+  return j.close ? `A little ${word} ${arrow}` : `${word[0].toUpperCase()}${word.slice(1)} ${arrow}`;
+}
+
+// ---- days (local calendar days as "YYYY-MM-DD", like the app's dayKey)
+const pad = (n) => String(n).padStart(2, '0');
+export const dayKeyOf = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+export function addDays(key, n) {
+  const [y, m, d] = key.split('-').map(Number);
+  return dayKeyOf(new Date(y, m - 1, d + n, 12));
+}
+export function daysBetween(a, b) {
+  const t = (k) => { const [y, m, d] = k.split('-').map(Number); return Date.UTC(y, m - 1, d); };
+  return Math.round((t(b) - t(a)) / 864e5);
+}
+
+// ---- spaced review (stored as oudcoach.byear.review: { key: item })
+// stage k: the next review comes REVIEW_DAYS[k] days after the last one. Learned -> stage 0 (tomorrow). A passed review moves
+// up one stage; passing the 14-day review ends it (done). A failed review goes back one stage (never below the first).
+export function learnedItem(base, today) {
+  return { ...base, stage: 0, learned: today, last: today, due: addDays(today, REVIEW_DAYS[0]), done: false, reviews: 0 };
+}
+export function reviewed(item, ok, today) {
+  const reviews = (item.reviews || 0) + 1;
+  if (ok) {
+    const stage = item.stage + 1;
+    if (stage >= REVIEW_DAYS.length) return { ...item, stage, last: today, due: null, done: true, reviews };
+    return { ...item, stage, last: today, due: addDays(today, REVIEW_DAYS[stage]), done: false, reviews };
+  }
+  const stage = Math.max(0, item.stage - 1);
+  return { ...item, stage, last: today, due: addDays(today, REVIEW_DAYS[stage]), done: false, reviews };
+}
+export const isDue = (item, today) => !!item && !item.done && !!item.due && item.due <= today;
+export function dueList(all, today) {
+  return Object.entries(all || {}).filter(([, it]) => isDue(it, today))
+    .map(([key, it]) => ({ key, ...it })).sort((a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : a.key < b.key ? -1 : 1));
+}
+// a review passes with at most one slip and no peek
+export const reviewPassed = ({ misses = 0, peeks = 0 } = {}) => misses <= 1 && peeks === 0;
+// "tomorrow", "in 3 days", "in a week", "in 2 weeks"
+export function whenWords(days) {
+  return days <= 1 ? 'tomorrow' : days === 7 ? 'in a week' : days === 14 ? 'in 2 weeks' : `in ${days} days`;
+}
+
+// ---- the line's contour: the up / down shape of its notes, no names
+// midis: one per note; returns the points of a polyline in a w x h box (pad inside), a flat line in the middle. rtl: the
+// first note on the right, as the line's chips read (right to left, like the lesson's strip)
+export function contourPoints(midis, w = 280, h = 56, pad = 8, rtl = false) {
+  if (!midis.length) return [];
+  const lo = Math.min(...midis), hi = Math.max(...midis), span = Math.max(hi - lo, 4);   // 4 half steps at least: a small step looks small
+  const mid = (lo + hi) / 2, n = midis.length;
+  return midis.map((m, i) => ({
+    x: +(n === 1 ? w / 2 : rtl ? w - pad - (i * (w - 2 * pad)) / (n - 1) : pad + (i * (w - 2 * pad)) / (n - 1)).toFixed(1),
+    y: +(h / 2 - ((m - mid) / span) * (h - 2 * pad)).toFixed(1),
+  }));
+}
+// states: one per note, '' (hidden), 'ok' (found / played), 'now' (asked now), 'shown' (its name is on screen)
+export function contourSVG(midis, states = [], { w = 280, h = 56, rtl = true, label = 'The shape of the line' } = {}) {
+  const P = contourPoints(midis, w, h, 8, rtl);
+  const path = P.map((p, i) => `${i ? 'L' : 'M'}${p.x} ${p.y}`).join('');
+  const dots = P.map((p, i) => `<circle class="bc-dot ${states[i] || ''}" cx="${p.x}" cy="${p.y}" r="${states[i] === 'now' ? 7 : 5}"/>`).join('');
+  return `<svg class="be-contour" viewBox="0 0 ${w} ${h}" role="img" aria-label="${label}: ${shapeWords(midis)}"><path class="bc-line" d="${path}"/>${dots}</svg>`;
+}
+// the shape in words, for VoiceOver: "up, up, down, same"
+export function shapeWords(midis) {
+  const out = [];
+  for (let i = 1; i < midis.length; i++) { const d = midis[i] - midis[i - 1]; out.push(Math.abs(d) < 0.25 ? 'same' : d > 0 ? 'up' : 'down'); }
+  return out.join(', ') || 'one note';
+}
+
+// the bridge: the last 2 notes of this line and the first 2 of the next (fewer when a line is shorter)
+export function bridgeOf(thisLine, nextLine) {
+  if (!thisLine.length || !nextLine || !nextLine.length) return [];
+  return [...thisLine.slice(-2), ...nextLine.slice(0, 2)];
+}
+
+// what a line asks for next: find its notes, then blind (round k of 3), then the bridge, then it is learned
+export function nextPhase(lp = {}, hasBridge = false) {
+  if (!lp.found) return { phase: 'find' };
+  if ((lp.blind || 0) < BLIND_ROUNDS) return { phase: 'blind', round: (lp.blind || 0) + 1 };
+  if (hasBridge && !lp.bridged) return { phase: 'bridge' };
+  return { phase: 'learned' };
+}
+
+// ---- the maqam echo game
+// a small seeded random (tests and the same phrase on "again")
+export function rng(seed = 1) {
+  let s = seed >>> 0 || 1;
+  return () => { s ^= s << 13; s >>>= 0; s ^= s >> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; };
+}
+// a phrase of `len` notes from a scale of `n` notes (indices, 0 = the home note): mostly steps, sometimes a skip of one,
+// never the same note twice in a row, kept inside the scale; it starts low in the scale (the first five notes) and a phrase
+// of 4 or more ends on the home note or the fifth note when it can reach one with a step
+export function makePhrase(n, len, rand = Math.random) {
+  if (n < 2) return Array.from({ length: len }, () => 0);
+  const top = n - 1, out = [Math.floor(rand() * Math.min(5, n))];
+  while (out.length < len) {
+    const cur = out[out.length - 1], last = out.length === len - 1;
+    let step = (rand() < 0.72 ? 1 : 2) * (rand() < 0.5 ? -1 : 1);
+    if (last && len >= 4) { const home = [0, Math.min(4, top)].find((h) => h !== cur && Math.abs(h - cur) <= 2); if (home != null) { out.push(home); continue; } }
+    let nx = cur + step;
+    if (nx < 0 || nx > top) nx = cur - step;
+    nx = Math.max(0, Math.min(top, nx));
+    if (nx === cur) nx = cur === 0 ? 1 : cur - 1;
+    out.push(nx);
+  }
+  return out;
+}
+// the level after a phrase: 2 clean in a row adds a note (up to 5); a phrase with 4 slips or more takes one away (down to 3)
+export function nextLevel({ len, streak }, clean, misses) {
+  if (clean) { const s = streak + 1; return s >= 2 && len < GAME_MAX ? { len: len + 1, streak: 0 } : { len, streak: s }; }
+  return { len: misses >= 4 && len > GAME_MIN ? len - 1 : len, streak: 0 };
+}
+// the maqam's scale as note keys, up from the home note (js/songs/maqamat.js: its first two lines are the scale going up)
+export function scaleKeys(maqamVersion) {
+  if (!maqamVersion || !maqamVersion.lines) return [];
+  return [...maqamVersion.lines[0], ...maqamVersion.lines[1]].filter((k, i, a) => a.indexOf(k) === i);
+}
