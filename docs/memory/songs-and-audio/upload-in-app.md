@@ -9,6 +9,16 @@ computer generated out of the plucks library and it saves it in users songs"; "i
 "doesn't matter if there is a loading screen or takes a couple of mins"; "it needs to be accurate though and consistent".
 
 ## 2026-12-12 second upload builder (the owner's upload orders, items 1-6; per item, kept or not, with numbers: Support/State/review/upload-orders-build-2026-12-12.md)
+- **The per-bin floor on noisy recordings (CD_FLOOR, item 2, `js/upload-analyze.js` envelopes)**: on a NOISY recording the
+  complex-domain detector reads each bin above its own floor (2 x the 25th percentile of |X[k]| over every 4th frame,
+  phase kept). Noisy = median over 1-5 kHz bins of p25 / p95 over -15 dB AND the 2-8 kHz floor flat as hiss (geometric /
+  arithmetic mean over 0.95); the result says it in `noise` ({m1, flat, floor}). Measured on every dev recording: made,
+  real and takes all stay off (1-5 kHz at most -13.4 dB, on his take 125304, flatness 0.76 there; made hard copies up to
+  -19.3 with flatness 1.00), the hiss copies are on (-11.6 / -12.1, 1.00), the quiet-set hiss-white and pink on, brown
+  off. Dev exam: made 96.7 / real 92.1 / takes 76.4 unchanged, 65 of 67 recordings note for note identical (the other
+  two are the hiss copies); noisy part: real hiss 146 -> 163 of 203, made hiss 108 = 108 of 111, echo / Opus / limiter
+  unchanged (off); tremolo exam 21 / 25 of 34 =. Always on (tried first): real echo 150 -> 155, limiter 181 -> 183, but
+  Opus 179 -> 177 and the made limiter copy added 0 -> 1, so it is on only for hiss.
 - **Every resampling step down is the app's own windowed sinc (UP_RESAMPLE, item 1, `js/my-songs.js` resample)**:
   Chromium's OfflineAudioContext resamples a buffer with no low-pass (measured: a 12 kHz tone comes out of 44.1 -> 16 kHz
   at rms 0.279 of 0.354, folded to 4 kHz; resampleJS 0.00003). On the hiss copy of Player 1 (203 notes), the page's old
