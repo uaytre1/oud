@@ -1575,7 +1575,7 @@ const repeat = {
     const main = COUNT_IN_BUTTON && (same || $('#actions #mainBtn') || $('#actions .btn.primary'));
     if (main) {
       this.btn = main; this.html = main.innerHTML; main.classList.add('counting');
-      main.innerHTML = `<span class="cd-fill" id="againIn"></span><span class="cd-l">${arSpan(label)}</span><small>starts by itself · tap to stay</small>`;
+      main.innerHTML = `<span class="cd-fill" id="againIn"></span><span class="cd-l">${arSpan(label)}</span><small>starts by itself</small>`;
       main.setAttribute('aria-label', `${label.replace(/<[^>]+>/g, '')}: starts in ${secs} seconds. Tap elsewhere to stay.`);
       const fill = main.querySelector('.cd-fill');
       if (fill.animate) fill.animate([{ width: '0%' }, { width: '100%' }], { duration: secs * 1000, easing: 'linear', fill: 'forwards' });

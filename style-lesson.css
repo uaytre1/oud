@@ -159,10 +159,10 @@
 #lesson #stage #lessonOptionsLabel { display: none; }
 #lesson.practising #stage .lesson-toolbar { display: none; }
 /* COUNT_IN_BUTTON (critique L4, motion.md fix 10): the countdown IS the main button; it fills over 2 s, then starts */
-#lesson #stage .actions .btn.counting { position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: center; gap: 2px; }
+#lesson #stage .actions .btn.counting { position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: center; gap: 2px; flex-grow: 2.2; padding-left: 8px; padding-right: 8px; }
 #lesson #stage .actions .btn.counting .cd-fill { position: absolute; inset: 0 auto 0 0; width: 0; background: color-mix(in srgb, var(--on-gold) 18%, transparent); pointer-events: none; }
 #lesson #stage .actions .btn.counting .cd-l { position: relative; }
-#lesson #stage .actions .btn.counting small { position: relative; font-size: var(--t-cap); font-weight: 600; opacity: .8; }
+#lesson #stage .actions .btn.counting small { position: relative; font-size: var(--t-sub); font-weight: 600; line-height: 1.15; white-space: nowrap; opacity: .85; }   /* read from the stand: 15 px, one line */
 
 /* ---- after a take: a sheet over the dimmed lesson (nothing under it moves) ---- */
 #lesson.showing-result #stage .big, #lesson.showing-result #stage .lane { opacity: .16; pointer-events: none; transition: opacity var(--m-move) var(--e-out); }
@@ -183,10 +183,10 @@
 #lesson #stage .result .r-ring2 > b { font-size: var(--t-title-l); }
 #lesson #stage .result .r-ring2.warn .rg-f { stroke: var(--warn); }
 #lesson #stage .result .r-beads { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; direction: rtl; margin: 0; padding: 0; }
-#lesson #stage .result .r-beads span { min-width: 40px; padding: 2px 8px; border-radius: var(--r-tile); text-align: center; font: 600 var(--t-card)/1.4 var(--ar);
+#lesson #stage .result .r-beads > span { min-width: 40px; padding: 2px 8px; border-radius: var(--r-tile); text-align: center; font: 600 var(--t-card)/1.4 var(--ar);
   background: var(--ok-soft); color: var(--ok); border: 2px solid transparent; }
-#lesson #stage .result .r-beads span.close { background: var(--warn-soft); color: var(--warn); }
-#lesson #stage .result .r-beads span.bad { background: var(--bad-soft); color: var(--bad); border-color: var(--bad); }
+#lesson #stage .result .r-beads > span.close { background: var(--warn-soft); color: var(--warn); }
+#lesson #stage .result .r-beads > span.bad { background: var(--bad-soft); color: var(--bad); border-color: var(--bad); }
 #lesson #stage .result .r-fix { display: grid; gap: 8px; margin: 0; padding: 12px 14px; border-radius: var(--r-tile); background: var(--card2); text-align: start; }
 #lesson #stage .result .r-sub { margin: 0; font-size: var(--t-sub); color: var(--muted); }
 #lesson #stage .result .r-tip { margin: 0; font-size: var(--t-row); line-height: 1.35; color: var(--text); }
@@ -247,10 +247,12 @@
   #lesson #stage #strip { margin-top: 4px; padding-top: 10px; }
   #lesson #stage #strip .chip .ar { font-size: var(--t-card); }
   #lesson #stage .neck { max-width: 220px; margin-top: 4px; }
-  #lesson #stage .lesson-foot { padding-top: 6px; padding-bottom: calc(6px + env(safe-area-inset-bottom)); }
+  #lesson #stage .lesson-foot { padding-top: 4px; padding-bottom: calc(4px + env(safe-area-inset-bottom)); }
   #lesson #stage .neck .sn, #lesson #stage .neck .fn { font-size: var(--t-title); }
   #lesson #stage .neck .lbl { display: none; }
-  #lesson #stage .big-next { margin-top: 0; }
+  #lesson #stage .big-next { margin-top: 0; line-height: 1.2; }
+  #lesson #stage .big-next .ar, #lesson #stage #bigNext .nx1 .ar { line-height: 1.1; }
+  #lesson #stage .note-box { margin-bottom: 8px; }   /* the tail of يـ hangs below the line box: never into the words under it */
   #lesson #stage .lane { height: 210px; }
   #lesson #stage .lane .count-in { top: 6px; width: 36px; height: 36px; margin-left: -18px; font-size: var(--t-title); }
   #lesson #stage .cin-dots { bottom: 6px; }

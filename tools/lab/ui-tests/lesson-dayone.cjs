@@ -38,10 +38,12 @@ const check = (ok, what) => { if (!ok) fails++; console.log(`${ok ? 'PASS' : 'FA
   // hold each open string with the virtual player; the tuner should tick them
   await p.click('#tuStart'); await p.waitForTimeout(800);
   const opens = await p.evaluate(() => window.__coach.tuner.tracker.strings.map((s) => s.midi));
-  for (const m of opens) {
-    const before = await p.evaluate(() => document.querySelector('#tuneGuide .tg-msg').innerText);
+  // since .89 a string ticks after two plucks in tune ("Pluck it once more to confirm"; the virtual player re-plucks every
+  // 1.6 s): hold each string until the count has gone up by one (up to 12 s), not only until the words change
+  for (const [i, m] of opens.entries()) {
     await p.evaluate((x) => { window.__vp.cfg.tone = x; }, m);
-    for (let k = 0; k < 32; k++) { await p.waitForTimeout(250); const now = await p.evaluate(() => document.querySelector('#tuneGuide .tg-msg')?.innerText || ''); if (now !== before) break; }
+    for (let k = 0; k < 48; k++) { await p.waitForTimeout(250); const now = await p.evaluate(() => document.querySelector('#tuneGuide .tg-msg')?.innerText || location.hash);
+      if (new RegExp(`\\b${i + 1} of`).test(now) || /Every string/.test(now) || !/strings in tune/.test(now)) break; }
     await p.evaluate(() => { window.__vp.cfg.tone = null; }); await p.waitForTimeout(1700);   // the tone stops before the next string (and before the lesson goes on)
     console.log('  string', m, await p.evaluate(() => document.querySelector('#tuneGuide .tg-msg')?.innerText || location.hash)); }
   await p.evaluate(() => { window.__vp.cfg.tone = null; });
