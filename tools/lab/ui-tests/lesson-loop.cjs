@@ -14,7 +14,9 @@ const check = (ok, what) => { if (!ok) fails++; console.log(`${ok ? 'PASS' : 'FA
   while (Date.now() - t0 < SECS * 1000) {
     await p.waitForTimeout(250);
     const s = await p.evaluate(() => { const t = document.querySelector('#toast'), r = document.querySelector('#result'), pr = window.__coach.practice;
-      return { toast: !t.hidden ? t.innerText.trim() : '', res: !r.hidden ? (r.querySelector('.r-head')?.innerText || '') : '', speed: pr.alongSpeed, mode: pr.mode, active: pr.active, hash: location.hash }; });
+      // LOOP_CUE (lessonui, 2026-12-12): in the lesson the loop's word is the stage's message line (amber), not a toast
+      const cue = pr.mode === 'along' && pr.active ? document.querySelector('#msg.warn') : null;
+      return { toast: !t.hidden ? t.innerText.trim() : cue ? cue.innerText.trim() : '', res: !r.hidden ? (r.querySelector('.r-head')?.innerText || '') : '', speed: pr.alongSpeed, mode: pr.mode, active: pr.active, hash: location.hash }; });
     if (s.toast && s.toast !== lastT) toasts.push(s.toast);
     if (s.toast && s.res) over.push(s.toast);
     if (s.res && s.res !== lastH) { heads.push(`${s.hash} ${s.res}`); if (s.mode === 'along' && s.speed <= 0.4) { slowest++; maxSlowest = Math.max(maxSlowest, slowest); } else slowest = 0; }

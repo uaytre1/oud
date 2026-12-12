@@ -1,4 +1,5 @@
-// Day one (critique usability F2, F7): a fresh "just starting" user's first Today's lesson starts with tuning, has no maqam
+// Day one (critique usability F2, F7): a fresh "just starting" user's first Today's lesson starts with how to sit and hold
+// (since .81), then tuning (the tuner shows the step itself since .89; lessonui updated this test 2026-12-12), has no maqam
 // ear quiz, and the tuning step ticks itself when every string read green (virtual player holds each open string in turn);
 // "Continue lesson" also moves on. Slowly in the first days shows no rhythm score.
 const { launch, BASE, waitResult, readResult } = require('./lesson-lib.cjs');
@@ -16,23 +17,33 @@ const check = (ok, what) => { if (!ok) fails++; console.log(`${ok ? 'PASS' : 'FA
   await p.waitForTimeout(800);
   const plan = await p.evaluate(() => JSON.parse(localStorage.getItem('oudcoach.guidedLesson')));
   console.log('PLAN', plan.items.map((i) => `${i.mode}:${i.title}`).join(' | '));
-  check(plan.items[0].mode === 'tune', 'step 1 is tuning');
+  // since build .81 day one starts with how to sit and hold (a reading step), then tuning (lessonui, 2026-12-12: updated)
+  check(plan.items[0].mode === 'read' && plan.items[1].mode === 'tune', 'step 1 is how to hold, step 2 is tuning');
   check(!plan.items.some((i) => i.mode === 'quiz'), 'no maqam quiz on day one');
   console.log('HASH', await p.evaluate(() => location.hash));
-  check(await p.evaluate(() => location.hash === '#/tuner'), 'Start my lesson opens the tuner');
-  const bar = await p.evaluate(() => { const g = document.querySelector('#tuneGuide'); if (!g || g.hidden) return null; const r = g.getBoundingClientRect(), t = document.querySelector('.tabbar')?.getBoundingClientRect();
-    return { txt: g.innerText.replace(/\s+/g, ' '), top: r.top, bottom: r.bottom, tabTop: t ? t.top : null, btnH: document.querySelector('#tuneGuideNext').getBoundingClientRect().height }; });
+  const howto = await p.evaluate(() => { const s = document.querySelector('#howtoSheet'); return s && !s.hidden ? document.querySelector('#howtoTitle').innerText : ''; });
+  check(!!howto, `Start my lesson opens the how-to-hold guide over Today (${howto})`);
+  await p.click('#howtoSheet [data-close]'); await p.waitForTimeout(500);
+  await p.click('#goPath'); await p.waitForTimeout(1200);
+  console.log('HASH', await p.evaluate(() => location.hash));
+  check(await p.evaluate(() => location.hash === '#/tuner'), 'Continue on Today opens the tuner (step 2)');
+  // since .89 the tuner shows the lesson step itself (its own skip button); the old guide bar is hidden there, but still
+  // counts the strings in tune
+  const bar = await p.evaluate(() => { const g = document.querySelector('#tuneGuide .tg-msg'), sk = document.querySelector('#tuSkip');
+    return { txt: g ? g.textContent : '', skip: !!(sk && !sk.hidden && sk.getBoundingClientRect().height >= 44), skipTxt: sk ? sk.innerText : '' }; });
   console.log('BAR', JSON.stringify(bar));
-  check(!!bar && /0 of 6 strings/.test(bar.txt), 'the tuning bar shows strings in tune so far');
-  check(!!bar && (bar.tabTop == null || bar.bottom <= bar.tabTop) && bar.btnH >= 44, 'the bar sits above the tab bar, 44 px button');
+  check(/0 of 6 strings/.test(bar.txt), 'the lesson counts the strings in tune so far');
+  check(bar.skip, `the tuner shows the lesson step's own button, 44 px (${bar.skipTxt})`);
   await p.screenshot({ path: `${process.env.OUT || require("os").tmpdir()}/lesson-out-dayone-tuner.png` });
   // hold each open string with the virtual player; the tuner should tick them
   await p.click('#tuStart'); await p.waitForTimeout(800);
   const opens = await p.evaluate(() => window.__coach.tuner.tracker.strings.map((s) => s.midi));
-  for (const m of opens) {
-    const before = await p.evaluate(() => document.querySelector('#tuneGuide .tg-msg').innerText);
+  // since .89 a string ticks after two plucks in tune ("Pluck it once more to confirm"; the virtual player re-plucks every
+  // 1.6 s): hold each string until the count has gone up by one (up to 12 s), not only until the words change
+  for (const [i, m] of opens.entries()) {
     await p.evaluate((x) => { window.__vp.cfg.tone = x; }, m);
-    for (let k = 0; k < 32; k++) { await p.waitForTimeout(250); const now = await p.evaluate(() => document.querySelector('#tuneGuide .tg-msg')?.innerText || ''); if (now !== before) break; }
+    for (let k = 0; k < 48; k++) { await p.waitForTimeout(250); const now = await p.evaluate(() => document.querySelector('#tuneGuide .tg-msg')?.innerText || location.hash);
+      if (new RegExp(`\\b${i + 1} of`).test(now) || /Every string/.test(now) || !/strings in tune/.test(now)) break; }
     await p.evaluate(() => { window.__vp.cfg.tone = null; }); await p.waitForTimeout(1700);   // the tone stops before the next string (and before the lesson goes on)
     console.log('  string', m, await p.evaluate(() => document.querySelector('#tuneGuide .tg-msg')?.innerText || location.hash)); }
   await p.evaluate(() => { window.__vp.cfg.tone = null; });

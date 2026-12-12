@@ -360,7 +360,9 @@
   <header class="bar"><button class="icon-btn" data-back type="button" aria-label="Back">‹</button>
     <div class="bar-title" id="lsTitle"></div>
     <button class="icon-btn" data-gear type="button" aria-label="Settings">⚙︎</button></header>
-  <div class="wrap lesson-wrap">
+  <!-- STAGE (2026-12-12, lesson-design.md "one stage, read from the stand"; lessonui builder): every lesson rule is in
+       style-lesson.css under #lesson #stage; nothing here moves or resizes at Start (only the step tabs dim) -->
+  <div class="wrap lesson-wrap" id="stage">
     <div class="steps" id="steps" role="group" aria-label="Practice mode">
       <button data-step="listen" type="button"><i>1</i>Listen</button>
       <button data-step="slow" type="button"><i>2</i>Slowly</button>
@@ -383,15 +385,17 @@
         <div class="real-next" id="realNext"></div>
       </div>
     </div>
-    <div class="lane" id="lane" hidden><div class="hit"></div><div class="count-in" id="countIn"></div></div>
+    <!-- IN_TIME_STAGE: one row, made bigger (lead); beat lines ride with the notes; the hit line is a pearl fret; the count-in is
+         a small disc on top of the fret and three dots under it, never over a chip -->
+    <div class="lane" id="lane" hidden><div class="beats" id="laneBeats"></div><div class="hit"></div><div class="count-in" id="countIn"></div><div class="cin-dots" id="cinDots" aria-hidden="true"><i></i><i></i><i></i></div></div>
     <div class="big" id="big">
-      <div class="mic" id="mic" hidden>
+      <div class="mic idle" id="mic">
         <span class="mic-dot"></span><div class="lvl"><i id="lvl"></i></div>
         <span class="hear">I hear <b id="hear">—</b></span>
       </div>
+      <!-- VERDICT_BADGE (lead: a right note lands as a BADGE on the note card): ✓ right, ≈ close, ✕ wrong, beside the note -->
+      <div class="note-box"><div class="big-note" id="bigNote">—</div><div class="mark" id="mark" aria-hidden="true"></div></div>
       <div class="msg" id="msg" aria-live="polite"></div>
-      <div class="big-note" id="bigNote">—</div>
-      <div class="mark" id="mark" aria-hidden="true"></div>
       <div class="big-where" id="bigWhere"></div>
       <!-- LINE_SHEET (2026-12-11, the owner picked B): the whole line in small chips, under the note, above the neck -->
       <!-- REMEMBER_IT: how many of the line's notes he plays from memory; a peek for this take -->

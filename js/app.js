@@ -1541,22 +1541,55 @@ async function renderWatchEntry() {
 }
 
 // ------------------------------------------------------------------ LESSON
+// ONE_FOOT (2026-12-12, lesson-design.md L7; lessonui): one bar in every step, [main][▶][⋯]: "Hear it" is a round ▶ beside
+// the main button (round: true, its words kept as the label for VoiceOver), the speed is said in the main button's words
 function setActions(list) {
   const box = $('#actions'); box.innerHTML = '';
-  list.forEach(({ label, fn, primary, id, cls }) => {
-    const b = el('button', 'btn ' + (primary ? 'primary huge' : 'second') + (cls ? ' ' + cls : ''), label); b.type = 'button';
+  list.forEach(({ label, fn, primary, id, cls, round }) => {
+    const b = el('button', 'btn ' + (primary ? 'primary huge' : 'second') + (round ? ' round' : '') + (cls ? ' ' + cls : ''), round ? '▶' : label); b.type = 'button';
+    if (round) b.setAttribute('aria-label', label.replace(/^▶\s*/, ''));
     if (id) b.id = id;
     b.addEventListener('click', () => { $('#lessonOptions').open = false; repeat.cancel(); fn(); }); box.append(b);
   });
 }
 // Repeat until right (owner, 2026-11-23): a take that isn't right yet starts again by itself after a short
 // countdown, until it is. Any tap stops it; it can be switched off in ⚙︎.
+// COUNT_IN_BUTTON (2026-12-12, lesson-design.md L4, motion.md fix 10; lessonui): the countdown is the main button itself: its
+// words say what comes ("Now in time"), a fill runs across it for the 2 s (linear, on the clock), a tap on it starts at once,
+// a tap anywhere else stops it (2026-11-23) and gives the button back as it was. No second band that does the same thing.
+const COUNT_IN_BUTTON = true;
 const repeat = {
   timer: 0,
   on() { return store.get('repeat', true); },
-  cancel() { clearInterval(this.timer); this.timer = 0; const b = $('#againIn'); if (b) b.remove(); if (this.any) { document.removeEventListener('pointerdown', this.any, true); this.any = null; } },
+  cancel() {
+    clearInterval(this.timer); clearTimeout(this.timer); this.timer = 0; const b = $('#againIn'); if (b) b.remove();
+    if (this.any) { document.removeEventListener('pointerdown', this.any, true); this.any = null; }
+    const cb = this.btn; this.btn = null;
+    if (cb) { cb.classList.remove('counting'); cb.innerHTML = this.html; cb.removeAttribute('aria-label'); }
+  },
   start(fn, secs = 2, label = 'Again', force = false) {   // LOOP_GUIDE: 4 s felt long (owner)
     this.cancel(); if (!force && !this.on()) return;
+    // the button that does the same thing counts down ("Again" -> the ↻ Again button); else the main button
+    const word = (x) => x.replace(/^[^A-Za-z]+/, '').replace(/[›\s]+$/, '').toLowerCase();
+    const same = $$('#actions .btn').find((x) => word(x.textContent) === word(label));
+    const main = COUNT_IN_BUTTON && (same || $('#actions #mainBtn') || $('#actions .btn.primary'));
+    if (main) {
+      this.btn = main; this.html = main.innerHTML; main.classList.add('counting');
+      main.innerHTML = `<span class="cd-fill" id="againIn"></span><span class="cd-l">${arSpan(label)}</span><small>starts by itself</small>`;
+      main.setAttribute('aria-label', `${label.replace(/<[^>]+>/g, '')}: starts in ${secs} seconds. Tap elsewhere to stay.`);
+      const fill = main.querySelector('.cd-fill');
+      if (fill.animate) fill.animate([{ width: '0%' }, { width: '100%' }], { duration: secs * 1000, easing: 'linear', fill: 'forwards' });
+      const go = () => { this.cancel(); fn(); };
+      // a tap ON the button starts now (its own click is eaten, so the old action does not run after it)
+      this.any = (e) => {
+        if (!this.btn) return;
+        if (main.contains(e.target)) { e.preventDefault(); main.addEventListener('click', (c) => { c.stopImmediatePropagation(); c.preventDefault(); }, { capture: true, once: true }); go(); }
+        else { this.cancel(); releaseCarriedMic(); }
+      };
+      document.addEventListener('pointerdown', this.any, true);
+      this.timer = setTimeout(go, secs * 1000);
+      return;
+    }
     let k = secs; const box = el('div', 'again-in'); box.id = 'againIn';
     box.addEventListener('click', () => { this.cancel(); releaseCarriedMic(); });
     const draw = () => (box.innerHTML = `${label} in <b>${k}</b>… <button class="link" type="button">Stop</button>`);
@@ -1573,6 +1606,8 @@ function setStep(s) {
   stopEverything(); renderLesson();
 }
 $$('#steps button').forEach((b) => b.addEventListener('click', () => setStep(b.dataset.step)));
+// RESULT_SHEET (lessonui): the result sits on the foot as one sheet; the foot's height is kept in --foot-h
+if (window.ResizeObserver) { const f = $('#lesson .lesson-foot'); new ResizeObserver(() => $('#lesson').style.setProperty('--foot-h', `${Math.round(f.getBoundingClientRect().height)}px`)).observe(f); }
 
 function renderLesson() {
   if (step !== 'slow') { const ml = $('#memLine'); if (ml) ml.hidden = true; $('#lesson').classList.remove('memory', 'memnow'); }   // usability F13: "From memory" is Slowly's label only
@@ -1607,7 +1642,7 @@ function renderLesson() {
   $('#lessonOptions').open = false;
   $('#lesson').classList.remove('showing-result', 'has-real');
   $('#result').hidden = true; say('');
-  $('#mic').hidden = true; $('#lane').hidden = step !== 'time'; $('#strip').hidden = step === 'time';
+  $('#mic').classList.add('idle'); $('#lane').hidden = step !== 'time'; $('#strip').hidden = step === 'time';
   $('#realStage').hidden = true; $('#big').hidden = false; $('#realBtn').hidden = true; $('#myOudBtn').hidden = true;
   showBig(null);
   renderSpeeds(); renderLoop(); renderAllNotes(); renderEar(); renderSay(); renderDroneBtn();
@@ -1674,7 +1709,27 @@ function othersOnString(n) {
   for (const m of sectionNotes()) if (m.string === n.string && m.finger && !seen.has(m.midi)) { seen.add(m.midi); out.push(m); }
   return out;
 }
+// HAND_OFF (2026-12-12, motion.md fix 1 / F1: the ✓ for the note just played landed on the NEXT note, in the same frame;
+// lessonui): a right note stays on the card for HAND_HOLD ms, green, with its ✓ badge (cause before consequence), then the
+// next note slides in from the left (the line reads right to left), in by about 380 ms. A close note (amber ≈) stays
+// CLOSE_HOLD ms so the neck can show where his finger was. Only while practising; any other call draws at once.
+const HAND_OFF = true, HAND_HOLD = 160, CLOSE_HOLD = 700;
 function showBig(n, next, extra) {
+  if (HAND_OFF && showBig.until > performance.now() && $('#lesson').classList.contains('practising')) { showBig.pend = [n, next, extra]; return; }
+  clearTimeout(showBig.t); showBig.pend = null; showBig.until = 0;
+  drawBig(n, next, extra);
+}
+function holdBig(ms) { showBig.until = performance.now() + ms; clearTimeout(showBig.t); showBig.t = setTimeout(flushBig, ms); }
+function flushBig() {
+  clearTimeout(showBig.t); showBig.until = 0;
+  const pend = showBig.pend; showBig.pend = null;
+  $('#big').classList.remove('good'); const m = $('#mark'); m.className = 'mark'; m.textContent = '';
+  if (!pend) return;
+  drawBig(...pend);
+  const note = $('#bigNote');
+  if (!reduceMotion && note.animate) note.animate([{ transform: 'translateX(-24px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: 'cubic-bezier(.2,.8,.2,1)' });
+}
+function drawBig(n, next, extra) {
   { const L = $('#lesson'), c = n && n.i != null && L.classList.contains('memory') ? $$('#strip .chip').find((x) => n.i >= +x.dataset.i && n.i <= +x.dataset.last) : null;
     L.classList.toggle('memnow', !!(c && c.classList.contains('mem') && !c.classList.contains('ok'))); }   // REMEMBER_IT
   $('#bigNote').textContent = n ? n.ar : '—';
@@ -1683,23 +1738,54 @@ function showBig(n, next, extra) {
   // NEXT_CLEAR (the owner: "He should know where to play"): the next note with its string and finger, then the ones after it
   $('#bigNext').innerHTML = next?.length ? `<span class="nx1"><span class="next-lbl">Next</span> <bdi class="ar">${next[0].ar}</bdi> <small>${where(next[0])}</small></span>` : '';
 }
-// feedback: Slowly rings the note card and shows a small ✓/✗; In time only lights the line and the chip.
+// feedback: Slowly puts a verdict badge on the note; In time only lights the line and the chip.
 // Calm (owner, 2026-11-28, on his iPhone: the red "spams", the green overlay "doesn't look clean"): no full-screen
-// flash and no shake any more; one soft ring that fades. A wrong note ringing on is not shown again (see waitNote).
-function pop(cls, mode = 'full') {
+// flash and no shake any more. A wrong note ringing on is not shown again (see waitNote).
+// VERDICT_BADGE (2026-12-12, lesson-design.md L2 and the lead: a right note lands as a BADGE on the note card; lessonui):
+// three verdicts that differ by shape AND colour, on the note: ✓ filled green (right), ≈ amber ring (close: an accepted
+// note 25 cents off or more, or a near miss under 1.6 half steps, CLOSE_GENTLE), ✕ filled red (another note). Close and
+// wrong also show his finger on the neck beside the target (info = { midi, n }). The badge plucks in (motion.md rule 2).
+function pop(cls, mode = 'full', info = null) {
   const b = $('#big'), m = $('#mark');
   if (mode === 'full') {
-    b.classList.remove('good', 'bad'); m.className = 'mark'; m.style.color = ''; void b.offsetWidth;
-    // CLOSE_GENTLE: a near miss shows an amber arrow (which way to go) and no ring round the note
-    if (cls === 'up' || cls === 'down') { m.textContent = cls === 'up' ? '↑' : '↓'; m.className = 'mark good'; m.style.color = 'var(--warn)'; }
-    else { b.classList.add(cls); m.textContent = cls === 'good' ? '✓' : '✗'; m.className = 'mark ' + cls; }
+    if (showBig.pend) flushBig();   // a new verdict while the last one still holds: hand the last one off first
+    clearTimeout(pop.h);
+    const kind = cls === 'good' ? 'good' : cls === 'bad' ? 'bad' : 'close';
+    b.classList.remove('good', 'bad');
+    m.textContent = kind === 'good' ? '✓' : kind === 'bad' ? '✕' : '≈'; m.className = 'mark ' + kind; m.style.color = '';
+    if (!reduceMotion && m.animate) m.animate([{ transform: 'scale(1.3)' }, { transform: 'none' }], { duration: 160, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    if (kind === 'good') {
+      b.classList.add('good');
+      const note = $('#bigNote'); if (!reduceMotion && note.animate) note.animate([{ transform: 'scale(1.08)' }, { transform: 'none' }], { duration: 160, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    }
+    if (info && info.midi != null && info.n && kind !== 'good') neckYou(info.midi, info.n, kind);
+    if (kind === 'good' || (info && info.accepted)) holdBig(kind === 'good' ? HAND_HOLD : CLOSE_HOLD);
+    else pop.h = setTimeout(() => { if (m.className === 'mark ' + kind) m.classList.add('fade'); }, 1400);   // the target stays: the mark fades
   } else {
     const l = $('#lane'); l.classList.remove('hitgood', 'hitbad'); void l.offsetWidth; l.classList.add(cls === 'good' ? 'hitgood' : 'hitbad');
   }
-  clearTimeout(pop.h); pop.h = setTimeout(() => b.classList.remove('good', 'bad'), 600);
+}
+// his finger on the neck: where the pitch heard sits (on the target's string when it can be played there, else the nearest
+// string that can), as a ring; a close note gets an arrow to the target (lesson-design.md L2, rule 3)
+function neckYou(midi, n, kind) {
+  const svg = $('#neck svg'); if (!svg || !n || !n.string) return;
+  for (const old of svg.querySelectorAll('.you')) old.parentNode.removeChild(old);
+  const fits = (k) => STRINGS[k - 1] && midi >= STRINGS[k - 1].midi - 0.5 && neckX(midi, k) <= NECK.W - 6;
+  let s = n.string;
+  if (!fits(s)) { s = STRINGS.map((_, k) => k + 1).filter(fits).sort((a, b) => Math.abs(a - n.string) - Math.abs(b - n.string))[0]; if (!s) return; }
+  const x = Math.max(NECK.nut + 10, neckX(midi, s)), y = neckY(s);
+  const tx = n.finger ? neckX(n.midi, n.string) : NECK.nut + 16;
+  let g = `<g class="you ${kind}"><circle cx="${x.toFixed(1)}" cy="${y}" r="15"/>`;
+  if (kind === 'close' && s === n.string && Math.abs(tx - x) > 34) {
+    const dir = Math.sign(tx - x), a = x + dir * 18, z = tx - dir * 20;
+    g += `<path d="M${a.toFixed(1)} ${y}H${z.toFixed(1)}M${(z - dir * 6).toFixed(1)} ${y - 5}L${z.toFixed(1)} ${y}L${(z - dir * 6).toFixed(1)} ${y + 5}"/>`;
+  }
+  svg.insertAdjacentHTML('beforeend', g + '</g>');
 }
 function say(text, cls = '') {
-  const m = $('#msg'), html = text ? arSpan(text) : '';
+  // MSG_ONE_LINE (lessonui; lesson-design.md L2 saw "Heardري· playدو"): the words sit in one span, so the line box (a flex
+  // box, to centre it in its fixed slot) never splits them into items that drop the spaces between words and names
+  const m = $('#msg'), html = text ? `<span>${arSpan(text)}</span>` : '';
   if (m.innerHTML === html && m.className === 'msg ' + cls) return;   // same words: do not redraw (no flicker)
   m.innerHTML = html; m.className = 'msg ' + cls;
 }
@@ -1785,7 +1871,7 @@ function applyMemory() {
 }
 function markStrip(i, cls) {
   const c = $$('#strip .chip').find((x) => i >= +x.dataset.i && i <= +x.dataset.last);
-  if (c) { c.classList.remove('now', 'ok', 'bad', 'miss'); if (cls) c.classList.add(cls); }
+  if (c) { c.classList.remove('now', 'ok', 'bad', 'miss', 'close'); if (cls) c.classList.add(...cls.split(' ')); }
   return c;
 }
 function setRealHud(n, next) {
@@ -2004,7 +2090,7 @@ function renderSpeeds() {
   seg.hidden = step === 'slow';
   const opts = step === 'listen' ? [0.5, 0.75, 1] : TIME_SPEEDS;
   const cur = step === 'listen' ? listenSpeed : timeSpeed;
-  $('#lessonOptionsLabel').textContent = step === 'slow' || cur === 1 ? '' : pct(cur);   // LESSON_CLEAN: the round ⋯ button shows only a slowed speed
+  $('#lessonOptionsLabel').textContent = '';   // ONE_FOOT: the round button is always ⋯ More; the speed is in the main button's words
   seg.append(el('span', 'seg-label', 'Speed'));
   opts.forEach((v) => {
     const b = el('button', v === cur ? 'on' : '', pct(v)); b.type = 'button';
@@ -2082,7 +2168,7 @@ async function lessonListen() {
       ? [{ label: '▶ Continue', primary: true, fn: listen, id: 'mainBtn' }, { label: '↺ From the start', fn: again }]
       : heard
         ? [{ label: 'Next: play it slowly ›', primary: true, fn: () => setStep('slow'), id: 'mainBtn' }, { label: '▶ Again', fn: again }]
-        : [{ label: '▶ Listen', primary: true, fn: listen, id: 'mainBtn' }]);
+        : [{ label: `▶ Listen${listenSpeed < 1 ? ` · ${pct(listenSpeed)}` : ''}`, primary: true, fn: listen, id: 'mainBtn' }]);
   };
   const gen = lessonListen.gen = (lessonListen.gen || 0) + 1;
   const stillHere = () => gen === lessonListen.gen && !lessonListen.stopped && step === 'listen' && !$('#lesson').hidden;
@@ -2131,7 +2217,7 @@ function lessonSlow() {
   showBig(list[0], list.slice(1, 4), TREM_RATE && isTremG(list[0]) ? ` · رش: ${tremNeed(list[0])} quick strokes` : needPicks(list[0]) > 1 ? ` · pick it ${needPicks(list[0])} times` : '');   // a tremolo asks for 3 picks, never its strokes (TREM_SHOW); TREM_RATE: its strokes
   if (PASS_HOLDS && !focus && !currentGuideItem()) say(PASS_TEXT.slowShort);   // PASS_HOLDS: the rule before he starts
   setActions([{ label: '🎤 Start', primary: true, fn: () => practice.start('wait'), id: 'mainBtn' },
-    { label: '▶ Hear it', fn: () => playPhrase(sectionNotes(), 0.75) }]);
+    { label: '▶ Hear it', round: true, fn: () => playPhrase(sectionNotes(), 0.75) }]);
 }
 
 // ---- step 3: in time (notes slide to the line)
@@ -2141,49 +2227,81 @@ function lessonTime() {
     (best && best.pass ? fasterThan(best.speed) : best ? best.speed : 0.5);
   lessonTime.chosen = false;
   renderSpeeds();
-  const groups = groupsOf(sectionNotes());
-  lane.build(groups); lane.update(groups[0].t - 0.6);
-  showBig(groups.find((g) => !g.grace), null);
+  // IN_TIME_STAGE: the lane shows the chips Start will move, where they will be at the Start tap (three beats and the 0.3 s
+  // lead before the first note), so nothing jumps; under it "First" + the note and its place, and the neck at that note
+  const groups = groupsOf(sectionNotes(), { splitRepeats: SPLIT_REPEATS }), bt = songBeat(sectionNotes());
+  lane.build(groups, bt); lane.update(groups[0].t - 3 * bt - 0.3 * timeSpeed);
+  const first = groups.find((g) => !g.grace);
+  showBig(first, null);
   $('#bigWhere').textContent = 'Get ready';
-  $('#countIn').textContent = '';
+  $('#bigNext').innerHTML = first ? `<span class="nx1"><span class="next-lbl">First</span> <bdi class="ar">${first.ar}</bdi> <small>${where(first)}</small></span>` : '';
+  $('#countIn').textContent = ''; $('#cinDots').classList.remove('on'); $('#lane').style.setProperty('--p', '0');
   if (PASS_HOLDS && !currentGuideItem()) say(PASS_TEXT.timeShort);   // PASS_HOLDS: the rule before he starts
-  setActions([{ label: '🎤 Start', primary: true, fn: () => practice.start('along'), id: 'mainBtn' },
-    { label: '▶ Hear it', fn: () => playPhrase(sectionNotes(), timeSpeed, null, soundNotes()) }]);
+  setActions([{ label: `🎤 Start${timeSpeed < 1 ? ` · ${pct(timeSpeed)}` : ''}`, primary: true, fn: () => practice.start('along'), id: 'mainBtn' },
+    { label: '▶ Hear it', round: true, fn: () => playPhrase(sectionNotes(), timeSpeed, null, soundNotes()) }]);
 }
 
 // moving lane for "In time": future notes come from the left (Arabic order) to the line on the right
-const PPS = 170, GAP = 70;   // pixels per second of the song; chips never closer than GAP
+// ONE_SPEED (2026-12-12, motion.md F3 / fix 4: the lane ran 85-184 px/s on line 1 because close notes were pushed apart in
+// space but not in time; lessonui): in a lane distance IS time, so each line has one speed: fast enough that the two
+// closest notes sit a chip apart (LANE_MIN..LANE_MAX px per song second), and slow enough that the first chip is in the
+// lane from the first click of the count-in. Notes still closer than a chip get narrow ("tight") chips, never more space.
+// IN_TIME_STAGE (lesson-design.md L3): the chip coming to the fret is the one "now" (pearl, a little bigger); a chip within
+// a beat of the fret warms to brass; beat lines ride with the notes; a hit plucks the chip (motion.md fix 5).
+const PPS = 170, LANE_GAP = 86, LANE_MIN = 150, LANE_MAX = 340, HIT_AT = 0.74;
 const lane = {
-  groups: [],
-  build(groups) {
-    const box = $('#lane'); box.querySelectorAll('.lchip').forEach((c) => c.remove());
-    this.groups = groups;
-    let L = 0;
+  groups: [], pps: PPS, beat: null, lines: [],
+  build(groups, beatRef = null) {
+    const box = $('#lane');
+    for (const c of box.querySelectorAll('.lchip')) box.removeChild(c);
+    this.groups = groups; this.beat = beatRef;
+    const W = box.clientWidth || 358, hit = W * HIT_AT;
+    let need = LANE_MIN;
+    for (let k = 1; k < groups.length; k++) {
+      const dt = groups[k].t - groups[k - 1].t;
+      if (dt > 0.02) need = Math.max(need, (groups[k].grace || groups[k - 1].grace ? 0.7 : 1) * LANE_GAP / dt);
+    }
+    let pps = Math.min(LANE_MAX, need);
+    if (beatRef) pps = Math.max(110, Math.min(pps, (hit - 44) / (3 * beatRef + 0.3 * timeSpeed)));   // the count-in: the first chip whole in view at the Start tap
+    this.pps = pps;
+    const t0 = groups[0].t;
     groups.forEach((g, k) => {
-      g.state = null;
-      L = k === 0 ? 0 : Math.max(L + (g.t - groups[k - 1].t) * PPS, L + (g.grace || groups[k - 1].grace ? GAP * 0.75 : GAP));
-      g.L = L;
-      g.el = el('div', 'lchip' + (g.grace ? ' grace' : '') + (g.tremSeg && g.count > 2 ? ' tremchip' : ''), `<span class="ar">${g.ar}</span><span class="sf">${sf(g)}</span>${g.count > 1 ? `<span class="x${g.tremSpan ? ' trem' : ''}">${xLabel(g)}</span>` : ''}`);
-      box.append(g.el); g.hw = (g.el.offsetWidth || 60) / 2;   // LANE_FIT
+      g.state = null; g.cls = ''; g.L = (g.t - t0) * pps;
+      const room = Math.min(k > 0 ? (g.t - groups[k - 1].t) * pps : 1e9, k + 1 < groups.length ? (groups[k + 1].t - g.t) * pps : 1e9);
+      const tight = !g.grace && room < LANE_GAP - 6;
+      g.el = el('div', 'lchip' + (g.grace ? ' grace' : '') + (tight ? ' tight' : '') + (g.tremSeg && g.count > 2 ? ' tremchip' : ''),
+        `<div class="lc"><span class="ar">${g.ar}</span><span class="sf">${sf(g)}</span></div>${g.count > 1 ? `<span class="x${g.tremSpan ? ' trem' : ''}">${xLabel(g)}</span>` : ''}`);
+      if (tight) g.el.firstChild.style.width = `${Math.max(40, Math.round(room - 6))}px`;
+      box.append(g.el); g.hw = (g.el.offsetWidth || 72) / 2;   // LANE_FIT
     });
-  },
-  // where the strip is at song time nowRef: each chip reaches the line exactly at its own time
-  offset(now) {
-    const G = this.groups, n = G.length;
-    if (now <= G[0].t) return G[0].L - (G[0].t - now) * PPS;
-    if (now >= G[n - 1].t) return G[n - 1].L + (now - G[n - 1].t) * PPS;
-    let k = 0; while (k + 1 < n && G[k + 1].t <= now) k++;
-    return G[k].L + (now - G[k].t) / (G[k + 1].t - G[k].t) * (G[k + 1].L - G[k].L);
-  },
-  update(nowRef) {
-    const W = $('#lane').clientWidth || 340, hit = W * 0.8, off = this.offset(nowRef);
-    for (const g of this.groups) {
-      const x = hit - (g.L - off);
-      g.el.style.transform = `translateX(${(x - (g.hw || 30)).toFixed(1)}px)`;   // LANE_FIT: centred on its own width
-      g.el.style.visibility = x < -70 || x > W + 70 ? 'hidden' : 'visible';
+    // beat lines, one per beat of the song, from three beats before the first note to the end
+    const bx = $('#laneBeats'); bx.textContent = ''; this.lines = [];
+    if (beatRef) {
+      const tEnd = groups[groups.length - 1].t + beatRef;
+      for (let t = t0 - 3 * beatRef; t <= tEnd + 1e-6 && this.lines.length < 400; t += beatRef) { const i = document.createElement('i'); bx.append(i); this.lines.push({ el: i, L: (t - t0) * pps }); }
     }
   },
-  mark(g, state) { g.state = state; g.el.classList.remove('ok', 'bad', 'miss', 'close', 'up', 'down'); if (state) g.el.classList.add(...state.split(' ')); },
+  // where the strip is at song time nowRef: each chip reaches the line exactly at its own time
+  offset(now) { return (now - this.groups[0].t) * this.pps; },
+  update(nowRef) {
+    const W = $('#lane').clientWidth || 340, hit = W * HIT_AT, off = this.offset(nowRef);
+    let due = null; for (const g of this.groups) if (!g.grace && !g.state && g.t > nowRef - 0.12) { due = g; break; }
+    const soon = this.beat || 0.5;
+    for (const g of this.groups) {
+      const x = hit - (g.L - off);
+      g.el.style.transform = `translateX(${(x - (g.hw || 36)).toFixed(1)}px)`;   // LANE_FIT: centred on its own width
+      g.el.style.visibility = x < -100 || x > W + 100 ? 'hidden' : 'visible';
+      const cls = g.state ? '' : g === due ? 'now' : !g.grace && g.t > nowRef && g.t - nowRef <= soon ? 'near' : '';
+      if (cls !== g.cls) { if (g.cls) g.el.classList.remove(g.cls); if (cls) g.el.classList.add(cls); g.cls = cls; }
+    }
+    for (const l of this.lines) l.el.style.transform = `translateX(${(hit - (l.L - off)).toFixed(1)}px)`;
+  },
+  mark(g, state) {
+    g.state = state; g.el.classList.remove('ok', 'bad', 'miss', 'close', 'up', 'down', 'now', 'near'); g.cls = '';
+    if (state) g.el.classList.add(...state.split(' '));
+    const lc = g.el.firstChild;
+    if (state === 'ok' && !reduceMotion && lc && lc.animate) lc.animate([{ transform: 'scale(1.14)' }, { transform: 'none' }], { duration: 160, easing: 'cubic-bezier(.2,.8,.2,1)' });
+  },
 };
 
 // ------------------------------------------------------------------ playback: computer sound
@@ -2398,7 +2516,7 @@ function openSongNext(s) {
 // the step change; Stop on the countdown closes it.
 const MIC_CARRY = true;
 // the mic kept open for the countdown is closed when the countdown ends any other way than the next take (Stop, Replay)
-function releaseCarriedMic() { if (MIC_CARRY && !practice.active && !practice.starting && listener.running) { listener.stop(); $('#mic').hidden = true; $('#lesson').classList.remove('practising'); } }
+function releaseCarriedMic() { if (MIC_CARRY && !practice.active && !practice.starting && listener.running) { listener.stop(); $('#mic').classList.add('idle'); $('#lesson').classList.remove('practising'); } }
 // TUNE_FROM_LESSON (2026-12-11, a design review: on an oud out of tune every fretted note reads wrong too, and he cannot
 // tell his finger from his string): after a Slowly take, the open strings he played right are read again; when one sits
 // TUNE_OFF cents or more off on average (2+ picks of it), the result offers "String N is X¢ low · Tune it ›", which
@@ -2493,7 +2611,14 @@ function coachDot(f) {
 // SHORT_LOOP (2026-12-11, the usability critique F10: "A little slower: 40% · Phrase: 2 skipped: sing it with Hear it, then
 // play", 17 words, stayed over the next result): a loop message is 6 words at most, shows while the next take begins and
 // goes when a result opens (showResult hides it). Not spoken: the mic is open during the take and would hear the voice.
-function loopSay(text) { toast(text, 3000); }
+// LOOP_CUE (2026-12-12, lesson-design.md L3: the loop's word was a 15 px toast over the header; lessonui): in the lesson it is
+// the stage's message line (24 px, under the lane), kept across the restart for 3 s; elsewhere a toast as before
+function loopSay(text) {
+  if (curScreen !== 'lesson') { toast(text, 3000); return; }
+  const c = loopSay.cue = { text, until: performance.now() + 3000 };
+  say(text, 'warn'); clearTimeout(loopSay.t);
+  loopSay.t = setTimeout(() => { if (loopSay.cue === c && $('#msg').textContent === text) say(''); }, 3000);
+}
 function songBeat(notes) {
   const main = notes.filter((n) => !n.grace && !n.rep);
   const gaps = main.slice(1).map((n, k) => n.t - main[k].t).filter((g) => g > 0.12).sort((a, b) => a - b);
@@ -2537,7 +2662,7 @@ const practice = {
     this.lastBad = null; this.fastPassed = 0;
     this.startedAt = Date.now(); this.audioT0 = listener.now();
     this.recorder = new Recorder(listener.stream); this.recorder.start();
-    $('#mic').hidden = false; $('#lesson').classList.add('practising');
+    $('#mic').classList.remove('idle'); $('#lesson').classList.add('practising');
     listener.onLost = async () => {
       const stopped = this.gen + 1;
       await this.stop(true, true);
@@ -2604,12 +2729,13 @@ const practice = {
     this.active = false; this.finishing = !silent && !cancelled;
     cancelAnimationFrame(this.raf); stopAll();
     if (this.pulseOn) { this.pulseOn = false; $('#lane').classList.remove('beat'); }   // BEAT_PULSE: never left wide after Stop
+    $('#lane').style.setProperty('--p', '0'); $('#countIn').textContent = ''; $('#cinDots').classList.remove('on');
     listener.onNote = null; listener.onFrame = null; listener.onWeak = null; listener.onLost = null;
     const rec = this.recorder; this.recorder = null;
     const audioPromise = rec?.stop();
     const keepMic = this.finishing && (loopOn() || !!focus);
     if (!this.finishing) listener.stop();
-    if (!keepMic) { $('#mic').hidden = true; $('#lesson').classList.remove('practising'); }
+    if (!keepMic) { $('#mic').classList.add('idle'); $('#lesson').classList.remove('practising'); }
     const audio = this.finishing && audioPromise ? await audioPromise : null;
     if (gen !== this.gen) return;                     // the player left or pressed Stop while saving
     this.finishing = false;
@@ -2624,7 +2750,7 @@ const practice = {
     else this.finishAlong(audio);
     if (keepMic && !this.starting && !this.active && !(MIC_CARRY && repeat.timer)) {
       listener.stop();
-      $('#mic').hidden = true; $('#lesson').classList.remove('practising');
+      $('#mic').classList.add('idle'); $('#lesson').classList.remove('practising');
     }
   },
   stopButton(extra = []) {
@@ -2645,7 +2771,7 @@ const practice = {
       }
       if (optional.length) this.decorations.set(group.t, optional);
     }
-    this.wi = 0; this.trem = null; this.stuckHeard = -1; this.trustShown = -1; this.errors = 0; this.skipped = 0; this.trusted = 0; this.okTimes = []; this.missesAll = 0; this.skipKs = []; this.left = needPicks(this.list[0]); this.complete = false; this.missHere = 0; this.saidWi = spokeFirst ? 0 : -1;
+    this.wi = 0; this.grades = new Map(); this.trem = null; this.stuckHeard = -1; this.trustShown = -1; this.errors = 0; this.skipped = 0; this.trusted = 0; this.okTimes = []; this.missesAll = 0; this.skipKs = []; this.left = needPicks(this.list[0]); this.complete = false; this.missHere = 0; this.saidWi = spokeFirst ? 0 : -1;
     renderStrip(this.list, { quiet: true });
     this.stepWait();
     this.stopButton();
@@ -2690,7 +2816,7 @@ const practice = {
       };
       this.stuckT = setTimeout(fire, STUCK_S * 1000);
     }
-    this.list.forEach((m, k) => markStrip(m.i, k < this.wi ? 'ok' : k === this.wi ? 'now' : null));
+    this.list.forEach((m, k) => markStrip(m.i, k < this.wi ? (this.grades && this.grades.get(k) && this.grades.get(k) !== 'right' ? 'ok close' : 'ok') : k === this.wi ? 'now' : null));
     const c = markStrip(n.i, 'now'); if (c) centerChip(c);
     showBig(n, this.list.slice(this.wi + 1, this.wi + 4),
       TREM_RATE && isTremG(n) ? ` · رش: ${tremNeed(n)} quick strokes` : needPicks(n) > 1 ? (this.left === needPicks(n) ? ` · pick it ${needPicks(n)} times` : ` · ${this.left} more`) : '');
@@ -2772,12 +2898,18 @@ const practice = {
     if (how) {
       this.lastOk = { t: p.t, n, pick: p }; this.lastBad = null;   // a right note ends "the same mistake" (F3)
       if (this.left === needPicks(n)) this.okTimes.push({ t: p.t, k: this.wi, n, midi: p.midi, octave: how === 'octave', ...(p.spread > 0.4 ? { wobbly: true } : {}) });   // first pick of this group (pitch kept for "Check my take")
-      pop('good');
       const cents = how === 'octave' || p.spread > 0.4 ? 0 : Math.round(d * 100);
       const nm = n.ar.startsWith('\u2066') ? n.ar : isoWord(n.ar);   // BIDI: "✓ دو · check tuning" kept in order
-      if (Math.abs(cents) > 40 && n.finger) say(`✓ ${nm} · finger toward ${cents > 0 ? 'pegs' : 'body'}`, 'warn');
-      else if (Math.abs(cents) > 40) say(`✓ ${nm} · check tuning`, 'warn');
-      else say(`✓ ${nm}`, 'good');
+      // VERDICT_BADGE (display only): the note's grade (js/analyze.js gradeOf: right within 25 cents) picks the badge, the
+      // chip colour and the words; a close one shows his finger on the neck. Which note it is and its score are unchanged.
+      const grade = gradeOf(cents);
+      (this.grades ||= new Map()).set(this.wi, grade);
+      if (grade === 'right') { pop('good'); say(`✓ ${nm}`, 'good'); }
+      else {
+        pop('close', 'full', { midi: p.midi, n, accepted: true });
+        const way = cents > 0 ? 'high' : 'low', how2 = grade === 'far' ? 'Too' : 'A little';
+        say(n.finger ? `${how2} ${way} · finger to ${cents > 0 ? 'pegs' : 'body'}` : `${how2} ${way} · check tuning`, 'warn');
+      }
       this.advance();
     } else if (!PRE_PICK_WAIT) this.waitBad(p, n, d);   // a weak wrong note (WEAK_WRONG) waits like a strong one
     else {
@@ -2834,7 +2966,7 @@ const practice = {
       // CLOSE_GENTLE (2026-12-06, the owner: "Now make the live lesson better": a gentle "a little higher / lower" when he
       // is close): a near miss (under 1.6 semitones) is an amber hint with an arrow, not a red ✗. It still counts.
       const close = CLOSE_GENTLE && Math.abs(d) < 1.6, way = d < 0 ? 'higher ↑' : 'lower ↓';
-      if (close) pop(d < 0 ? 'up' : 'down'); else if (!calm) pop('bad');
+      if (close) pop(d < 0 ? 'up' : 'down', 'full', { midi: p.midi, n }); else if (!calm) pop('bad', 'full', { midi: p.midi, n });
       let fix;
       // SHORT_FIX (2026-12-11, a design review: he reads this at arm's length with the oud in his hands; the standard says
       // nothing longer than 6 words while playing): the same advice, fewer words.
@@ -2943,6 +3075,7 @@ const practice = {
       tip: skipped ? 'Play this line slowly again without skipping.' : untuned ? 'Tune, then play it again.' : errs ? first.fix.replace(/^✗ /, '')
         : fixN && worstOff ? worstOff.tip : currentGuideItem() ? '' : passed ? 'Now try it in time.' : 'Clean! Once more to pass.', take, review: { ...rv, skipped },
       tune, count: { right, of, unit, warn: !!untuned }, mood: untuned ? 'Almost there' : null, drill: !FIX_FIRST,
+      beads: this.list.map((g, k) => ({ ar: g.ar, st: badKs.has(k) ? 'bad' : farKs.has(k) || closeKs.has(k) ? 'close' : 'ok' })),
       rule: PASS_HOLDS && !currentGuideItem() && !untuned && (runOk || passed) ? `${PASS_TEXT.slow}${passed ? ' ✓' : ` · ${runs} of ${PASS.slowRuns}`}` : '',
       next: showRhythm && rh.score < 80 && !skipped && !errs ? `${rh.tip} (rhythm ${rh.score}%)` : '',
     });
@@ -3004,9 +3137,14 @@ const practice = {
   rescue(review, res, nl, toNext) {
     const miss = (review.unheard && review.unheard[0]) || review.ev.find((e) => e.status !== 'ok')?.n.ar || res.items.find((it) => !it.ref.grace && it.status !== 'ok')?.ref.ar;
     const groups = groupsOf(sectionNotes().filter((n) => !n.grace)), k = miss ? groups.findIndex((g) => g.ar === miss) : -1;
-    const head = $('#result .r-head'), tip = $('#result .r-tip');
-    if (head) head.innerHTML = miss ? `I can't hear <bdi class="ar">${miss}</bdi> here` : 'Let’s take a break here';
-    if (tip) tip.textContent = miss ? 'Play it alone a few times, or move on.' : 'Move on, or try it slowly again.';
+    // RESCUE_SCREEN (2026-12-12, lesson-design.md L4: the rescue kept the last take's ring, "9/10 · Almost there", over "I can't
+    // hear دو here"; lessonui): its own calm screen, no ring, no score: the note, why, and the neck at that note
+    const g = k >= 0 ? groups[k] : null, box = $('#result');
+    box.className = 'result rescue'; box.hidden = false; $('#lesson').classList.add('showing-result');
+    box.innerHTML = (g ? `<div class="rs-note" aria-hidden="true">${g.ar}</div>` : '') +
+      `<div class="r-head">${miss ? `I can't hear <bdi class="ar">${miss}</bdi> yet` : 'Let’s take a break here'}</div>` +
+      `<p class="r-tip">${miss ? 'Three tries at the slowest speed. Play it alone first, or move on.' : 'Move on, or try it slowly again.'}</p>` +
+      (g ? `<div class="neck">${neckSVG(g, [])}</div>` : '');
     const sayBox = $('#resultSay'); if (sayBox) sayBox.textContent = miss ? `I can't hear ${miss} here. Play it alone, or move on.` : 'Move on, or try it slowly.';
     setActions([
       // (2026-12-12: setStep clears focus, so the drill is set after it; before, "Practise X alone" played the whole line)
@@ -3017,7 +3155,7 @@ const practice = {
   // ---- in time: count-in at the song's beat, notes slide to the line, judged live and at the end
   startAlong(loopRestart) {
     const ac = audioCtx(), speed = timeSpeed, notes = sectionNotes(), groups = groupsOf(notes, { splitRepeats: SPLIT_REPEATS });
-    lane.build(groups);
+    lane.build(groups, songBeat(notes));
     // a loop restart has no count-in (2026-11-29, the owner: "it keeps changing too fast"; kept 2026-12-11: the hit line
     // now pulses on every beat, so the beat is visible between loops)
     // LOOP_LEAD (2026-12-11, the owner: "it starts on the note ... it should be empty or one second before, the player moving
@@ -3040,16 +3178,32 @@ const practice = {
     if (beatOn() && speed < BEAT_BELOW) for (let t = this.alongStart; t <= this.alongEnd + 1e-3; t += beat) { click(t, false, true); this.beatTimes.push(t); }
     this.stopButton();
     say('');
-    this.dueI = null;
+    if (loopSay.cue && loopSay.cue.until > performance.now()) say(loopSay.cue.text, 'warn');   // LOOP_CUE: the loop's word stays on the stage
+    this.dueI = null; this.pLast = null;
+    const laneEl = $('#lane'), cin = $('#countIn'), dots = $('#cinDots'), dotEls = [...dots.children];
     const tick = () => {
       if (!this.active) return;
       const nowReal = ac.currentTime - this.alongStart, nowRef = nowReal * speed + this.base;
       lane.update(nowRef);
-      if (BEAT_PULSE) { const on = nowReal > -count * beat && ((nowReal / beat) % 1 + 1) % 1 < 0.16; if (on !== this.pulseOn) { this.pulseOn = on; $('#lane').classList.toggle('beat', on); } }
+      // BEAT_PLUCK (2026-12-12, motion.md F2 / fix 2: the pulse peaked 83 ms after the click and stayed 250 ms): the fret is
+      // set every frame from the audio clock, p = exp(-phase / 0.11 s), phase measured from when the click is heard
+      // (outputLatency); peak on the beat, under 10% by 0.25 s. Count-in beats a little stronger. Reduce Motion: no growth.
+      if (BEAT_PULSE) {
+        const ph = nowReal - (ac.outputLatency || 0); let pv = 0;
+        if (ph > -count * beat - 1e-3) { const phase = (((ph / beat) % 1) + 1) % 1 * beat; pv = Math.exp(-phase / 0.11) * (ph < 0 ? 1 : 0.8); }
+        const pr = pv < 0.03 ? '0' : pv.toFixed(2); if (pr !== this.pLast) { this.pLast = pr; laneEl.style.setProperty('--p', pr); }
+      }
       if (nowReal < 0) {
-        $('#countIn').textContent = count ? String(Math.min(count, Math.ceil(-nowReal / beat))) : '';
+        // COUNT_ON_FRET (motion.md fix 3): nothing in the 0.3 s lead; then the number on a disc at the top of the fret, plucked
+        // on its click, and one more dot filled under the fret per click (never over a chip)
+        const k = count && nowReal >= -count * beat - 1e-3 ? Math.min(count, Math.ceil(-nowReal / beat - 1e-6)) : 0, txt = k ? String(k) : '';
+        if (cin.textContent !== txt) {
+          cin.textContent = txt;
+          if (txt && !reduceMotion && cin.animate) cin.animate([{ transform: 'scale(1.25)' }, { transform: 'none' }], { duration: 160, easing: 'cubic-bezier(.2,.8,.2,1)' });
+          dots.classList.toggle('on', !!k); dotEls.forEach((d, j) => d.classList.toggle('on', !!k && j < count - k + 1));
+        }
       } else {
-        $('#countIn').textContent = '';
+        if (cin.textContent) { cin.textContent = ''; dots.classList.remove('on'); }
         // the big card shows the note coming to the line next (or the one sounding right now)
         const due = groups.find((g) => !g.grace && g.t > nowRef - 0.12);
         if (due && this.dueI !== due.i) {
@@ -3155,7 +3309,8 @@ const practice = {
     if (clean && !allOk && /^Clean/.test(head)) head = head.replace(/^Clean/, 'Good');
     showResult({ stars, head, sub: HONEST_CARD && !allOk ? `${countsA} · on time ${s.timing == null ? '—' : s.timing + '%'}` : `${okN} of ${counted.length} note${counted.length === 1 ? '' : 's'} right · on time ${s.timing == null ? '—' : s.timing + '%'}`, tip, take, review: reviewA, tune: tuneA,
       count: { right: okN, of: counted.length, unit: counted.length === 1 ? 'note' : 'notes', warn: !!tuneA && okN >= counted.length }, mood: clean ? (allOk ? 'Clean take' : 'Good take') : null,
-      drill: !FIX_FIRST, rule: PASS_HOLDS && !currentGuideItem() && clean ? `${PASS_TEXT.time}${passNow ? ' ✓' : ` · clean at ${pct(speed)}`}` : '' });
+      drill: !FIX_FIRST, rule: PASS_HOLDS && !currentGuideItem() && clean ? `${PASS_TEXT.time}${passNow ? ' ✓' : ` · clean at ${pct(speed)}`}` : '',
+      beads: groupsA.map((g, k) => { const its = counted.filter((it) => kOfA(it.ref) === k); return { ar: g.ar, st: its.some((it) => it.status !== 'ok') ? 'bad' : its.some((it) => HONEST_CARD && it.grade && it.grade !== 'right') ? 'close' : 'ok' }; }) });
     // THREE_CHECKS in the loop: the result card goes by at once, so the first check to fix rides along as a short line
     const fix3 = reviewA.ev.length ? threeChecks(reviewA, tuneA).find((c) => !c.ok) : null;
     const fixLine = fix3 ? fix3.short || fix3.k : '';   // SHORT_LOOP: 6 words at most
@@ -3367,7 +3522,10 @@ function openReplay(review, blob) {
   sheet.hidden = false; show(0);
   const obs = new MutationObserver(() => { if (sheet.hidden) { pause(); obs.disconnect(); } }); obs.observe(sheet, { attributes: true, attributeFilter: ['hidden'] });
 }
-function showResult({ stars, head, sub, tip, take, review, tune = null, count = null, mood = null, next = '', drill = true, rule = '' }) {
+// RESULT_SHEET (2026-12-12, lesson-design.md L4; lessonui): the result is a sheet over the dimmed lesson (nothing under it
+// moves): the ring and one sentence, the line as beads (wrong boxed red, close amber), the fix, the checks; "Replay my take"
+// and the take's files are under ⋯ More; the main action is the foot's main button (FIX_FIRST: the drill on a weak take)
+function showResult({ stars, head, sub, tip, take, review, tune = null, count = null, mood = null, next = '', drill = true, rule = '', beads = null }) {
   if (stars === 3 && step === 'slow' && !song.exercise && /^\d+$/.test(String(lineNo))) memRecord();   // TOMORROW_MEMORY
   if (stars === 3 && (step === 'slow' || step === 'time') && !song.exercise && /^\d+$/.test(String(lineNo))) {   // DAY_LINE
     const how = step === 'time' ? 'time' : earOn() ? 'ear' : $('#lesson').classList.contains('memory') ? 'memory' : 'clean';
@@ -3382,7 +3540,7 @@ function showResult({ stars, head, sub, tip, take, review, tune = null, count = 
     const c = store.get('maqamClean', {}), d = dayKey(), m = version.id; c[m] = [...new Set([...(c[m] || []), d])].slice(-10); store.set('maqamClean', c);
   }
   $('#lesson').classList.add('showing-result');
-  const box = $('#result'); box.hidden = false;
+  const box = $('#result'); box.hidden = false; box.className = 'result';
   const tst = $('#toast'); if (tst && !tst.hidden && curScreen === 'lesson') tst.hidden = true;   // SHORT_LOOP: a loop message never sits on a result
   // ONE_STORY (2026-12-11, the usability and UI critiques: a full green "8/8" ring beside "Some notes to fix · Notes 71%",
   // "0/8" beside "No mistakes!"): the ring counts what the headline counts (count = { right, of, unit, warn }: notes or
@@ -3404,9 +3562,19 @@ function showResult({ stars, head, sub, tip, take, review, tune = null, count = 
   box.innerHTML = (clean && !ringN ? '<div class="r-ring" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>' : '') +
     // RESULT_V2 (the owner's pick): a score ring of the notes right, the kind word, the result
     `<div class="r-top">${ringN ? `<span class="ring r-ring2${all ? ' full' : ''}${ringN.warn ? ' warn' : ''}" role="img" aria-label="${ringLabel}">${ringSVG(ringN.right, ringN.of, 132, 8)}</span>` : `<div class="r-stars">${stars ? starStr(stars) : ''}</div>`}<div class="r-words">${mood ? `<div class="r-mood">${mood}</div>` : ''}<div class="r-head">${head}</div></div></div>` +
+    (beads && beads.length > 1 ? `<div class="r-beads" aria-hidden="true">${beads.map((b) => `<span class="${b.st}">${b.ar}</span>`).join('')}</div>` : '') +
     (fix ? `<div class="r-fix">${fix}</div>` : '') +
-    '<div class="r-acts">' + (review && review.ev.length ? '<button class="btn second r-replay" type="button">▶ Replay my take</button>' : '') + '</div>' +
-    '<details class="r-more"><summary>⋯ More</summary><div class="r-links"></div></details>';
+    '<div class="r-acts"></div>' +
+    '<details class="r-more"><summary>⋯ More</summary><div class="r-links">' + (review && review.ev.length ? '<button class="link r-replay" type="button">▶ Replay my take</button>' : '') + '</div></details>';
+  // RING_COUNT (motion.md fix 9, with the motion builder's ring fill and one-time brass bloom on a clean take): the card says
+  // "clean" so the bloom shows; the ring's number counts up with the fill (600 ms, eased); Reduce Motion: the number at once
+  box.classList.toggle('clean', clean);
+  const rn = box.querySelector('.r-ring2 > b');
+  if (rn && ringN && ringN.right > 0 && !reduceMotion) {
+    const t0 = performance.now(), to = ringN.right, tail = rn.innerHTML.replace(/^\d+/, '');
+    const tick = (now) => { const k = Math.min(1, (now - t0) / 600), e = 1 - (1 - k) ** 3; rn.innerHTML = `${Math.round(to * e)}${tail}`; if (k < 1 && rn.isConnected) requestAnimationFrame(tick); };
+    requestAnimationFrame(tick);
+  }
   // RESULT_SAY: VoiceOver hears one line (the live region is outside the card, so the whole card is not read again)
   const sayBox = $('#resultSay'); if (sayBox) { sayBox.textContent = ''; const plain = (x) => String(x || '').replace(/<[^>]+>/g, '').trim();
     setTimeout(() => { sayBox.textContent = [ringLabel, plain(mood), plain(head), plain(sub)].filter(Boolean).join('. '); }, 60); }
@@ -3419,7 +3587,7 @@ function showResult({ stars, head, sub, tip, take, review, tune = null, count = 
     pb.addEventListener('click', () => { repeat.cancel(); focus = { ks, clean: 0 }; lessonSlow(); practice.start('wait'); });
     box.querySelector('.r-acts').append(pb);
   }
-  if (take && take.id) takeLinks(take, box.querySelector('.r-links')); else box.querySelector('.r-more').remove();
+  if (take && take.id) takeLinks(take, box.querySelector('.r-links')); else if (!rb) box.querySelector('.r-more').remove();
   if (review && take && take.id) coach.hard.record(review);   // Your hard notes learns from every real take
   window.scrollTo(0, 0);
 }
