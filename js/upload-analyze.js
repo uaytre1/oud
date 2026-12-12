@@ -379,6 +379,12 @@ const PYIN_OWN = true;
 // on .76 and dropped once fewer notes were made main before it, The Ear judging the whole clip): PYIN_OWN promotes as
 // before and KEY_GATE's demotions are made AFTER The Ear Pass (r.demoteAfter), so The Ear judges the reading it judges today.
 const KEY_GATE = true;
+// HIGH_KEYS (2026-12-12, the owner's list item 2, "high notes (midi 60 and up, reH)"): KEY_GATE reads a high note's own rise
+// from its partials 2-5 and makes it heard-only only when another pitch class rises HK_GATE dB over it (9 for the rest);
+// a high maqam note finds its app key within HK_TOL half step (0.3 for the rest). The third part the owner named, partials
+// 2-5 weighing twice in the naming template, was measured and left out (ideas ledger: it lost 3 right notes as saved).
+// false = as before.
+const HIGH_KEYS = true, HK_TOL = 0.38, HK_GATE = 13;
 // SOFT_NAME (2026-12-06, the owner: "we need to fix soft plucks, and name them" / "fix it, it looks really promising"; the
 // lead's two helpers' measures, tools/lab/proof/soft_name.py and soft_gate.py, ported by the second builder; proof
 // tools/lab/proof/miss2_gate.py): a soft stroke right after a louder one has an attack but no name, because the louder notes
@@ -1807,7 +1813,9 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
   let merged = keep.filter((k) => !k).length;
   ts = ts.filter((_, i) => keep[i]); names = names.filter((_, i) => keep[i]);
   // to the app's keys (import_to_song.py key_of: the nearest key within 0.3 half step, in PREF order)
-  const keyOf = (m) => { let best = null; for (const k of PREF) if (appKeys[k] && Math.abs(appKeys[k].midi - m) <= 0.3 && (!best || Math.abs(appKeys[k].midi - m) < Math.abs(appKeys[best].midi - m))) best = k; return best; };
+  const keyOf0 = (m, tol = 0.3) => { let best = null; for (const k of PREF) if (appKeys[k] && Math.abs(appKeys[k].midi - m) <= tol && (!best || Math.abs(appKeys[k].midi - m) < Math.abs(appKeys[best].midi - m))) best = k; return best; };
+  // HIGH_KEYS: a high maqam note (midi 60 and up) finds its key within HK_TOL
+  const keyOf = (m) => keyOf0(m) || (HIGH_KEYS && m >= 60 && km.some((k) => Math.abs(k - m) < 0.01) ? keyOf0(m, HK_TOL) : null);
   const D = ts.map((t, i) => ({ t, key: keyOf(names[i].midi), agree: names[i].agree })).filter((d) => d.key);
   // the picks dropped because their name has no app key: [time, the scale midi it was named] (2026-11-30, for the exam)
   const droppedAt = ts.map((t, i) => [Math.round(t * 1000) / 1000, names[i].midi]).filter(([, m]) => !keyOf(m));
@@ -2582,10 +2590,11 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
   const keyGated = (t, key) => {   // KEY_GATE: true when the note should stay heard-only
     if (!KEY_GATE) return false;
     const Bf = susFrame(y, t - 0.050), Af = susFrame(y, t + 0.025); if (!Bf || !Af) return false;
-    const rise = (k) => { const f = 440 * 2 ** ((appKeys[k].midi + off - 69) / 12), la = susLevels(Af, f), lb = susLevels(Bf, f); return medianOf(la.map((v, q) => v - lb[q])); };
+    const hi = HIGH_KEYS && appKeys[key].midi >= 60;   // HIGH_KEYS: a high note's own rise from its partials 2-5, the bar 13 dB
+    const rise = (k, p25 = false) => { const f = 440 * 2 ** ((appKeys[k].midi + off - 69) / 12), la = susLevels(Af, f), lb = susLevels(Bf, f); const d = la.map((v, q) => v - lb[q]); return medianOf(p25 && d.length >= 5 ? d.slice(1, 5) : d); };
     const pcd2 = (a, b) => Math.abs((((appKeys[a].midi - appKeys[b].midi + 6) % 12) + 12) % 12 - 6);
-    const own = rise(key); let best = -Infinity; for (const k of kgKeys) if (pcd2(k, key) > 0.3) best = Math.max(best, rise(k));
-    return best - own >= 9 || own < -3;
+    const own = rise(key, hi); let best = -Infinity; for (const k of kgKeys) if (pcd2(k, key) > 0.3) best = Math.max(best, rise(k));
+    return best - own >= (hi ? HK_GATE : 9) || own < -3;
   };
   let keyGatedN = 0;
   let miss2Echo = 0, miss2Open = 0;

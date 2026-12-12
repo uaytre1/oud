@@ -21,6 +21,11 @@ computer generated out of the plucks library and it saves it in users songs"; "i
   more, with the same key as the first note, is a looping video starting again: dropped (`loopTail` in the result). Dev
   exam unchanged (fires on no dev recording); on a made loop (motashabiha 0-6.2 s + 0.7 s quiet + its first 0.1 s) the
   repeated sol at 6.885 s is dropped, and kept by the build before.
+- **HIGH_KEYS (item 2, two of its three parts)**: KEY_GATE reads a high note's (midi 60+) own rise from partials 2-5 with a
+  13 dB bar (9 for the rest); a high maqam note finds its key within 0.38 (0.3). Dev exam and as saved unchanged (the
+  keyOf tolerance fires on no dev recording). Left out: partials 2-5 weighing twice in the naming template (analyzer real
+  92.1 -> 92.6, but as saved made 96.9 -> 96.8, real 96.6 -> 96.1). The 3oodmusic Motashabiha target (reH at 0:08) was not
+  found on this machine, so it is unchecked.
 
 ## 2026-12-11 upload worker (after the upload critique of 2026-12-11, kept privately in Support/State/review)
 - **Time left (UP_ETA2, `js/my-songs.js`)**: the bar and "About N minutes left" come from the work done, never a clock.
