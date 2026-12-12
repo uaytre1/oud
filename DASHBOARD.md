@@ -4,7 +4,8 @@ One page to follow the team. Agents update it after every step, and remove what 
 **The owner's live board is https://uaytre1.github.io/oud/dash/** (he reads it on his phone). Update it with `python3 tools/dash_update.py` (see its header), push, and send an ntfy note with the button "Open the live board".
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
-## 2026-12-12 (Claude): live 2026-12-12.103
+## 2026-12-12 (Claude): live 2026-12-12.104
+- .104: on small phones the lesson fits above the bottom bar ("· 2 picks"); the Songs row says "Make a song"; the quarter-tone drill comes after Bayati.
 - .103: the tuner no longer jumps when opened directly; the UI tests are up to date with today's app.
 - .102: plainer words everywhere (no team words like "send to Claude"; one spelling, Practice); a song "on Si♭" now gets Si♭ as its home note (maqam card, drone, echo game).
 - .101: uploads: noisy (hissy) recordings read better, The Ear check about 40% faster with the same sound, the result says what it assumed (maqam, tuning) and "Move the song" shifts it up to 3 half steps up or down.

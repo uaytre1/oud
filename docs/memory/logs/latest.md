@@ -40,6 +40,14 @@ another agent's entry; add a correction line. Keep entries short; older entries 
 - Tested: everything listed in testing.md's suite entry; release check OK, unit 76/76, lint_css 0, smoke OK.
 - Next: lessonui builder fixes the 320x568 overflow (run `SIZES=320x568 node tools/lab/ui-tests/lesson-short.cjs`).
 
+## 2026-12-12 [claude] Build .104: small-screen fit (fit builder)
+- Merged work7/fit (7bb75e0 e35acf4 d2174ca c8467aa; review/build-fit-2026-12-12.md): "· 2 picks" instead of "pick it
+  2 times"; STAGE_FITS spacing in style-lesson.css (no text smaller); lesson-short now checks no page scroll; d-keep
+  after bay-s; Songs row "Make a song", row titles one line. Open: a tremolo note's where-to-play line wraps (411 px;
+  tremolo owner's wording); the upload page heading still says "Make a song from a recording".
+- Tested (quick): release, unit 76/76, lint 0, smoke, lesson-short on the merge (66 PASS, 0 FAIL), offline update.
+  Weekly usage at release: see STATE.md (owner's 70% rule).
+
 ## 2026-12-12 [claude] Build .103: the test-debt builder; merge markers removed from this log
 - Merged work6/tests (99d31f9 1f86353 8770cad ef02594; review/build-tests-2026-12-12.md): menus-nav 13/13, home-flows
   25/25, lesson-loop 4/4 and seven other stale tests updated to today's flow; app fix: a cold open of #/tuner jumped
