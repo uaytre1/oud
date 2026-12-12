@@ -49,9 +49,7 @@ another agent's entry; add a correction line. Keep entries short; older entries 
   of 4; sealed ornament exam once (report): SOUND over-fires on phone-like plain copies (11 of 214). check_release, unit,
   lint_css, smoke OK. Not on his phone. Details: Support/State/review/build-ornaments-2026-12-12.md.
 - Next: judge the SOUND rule on more phone-like truth before lessons use it; then phase 4 (show and play the ornaments).
-- Note: this file holds a leftover merge marker below (from before this branch); not touched here.
 
-<<<<<<< HEAD
 
 ## 2026-12-12 [claude] Build .104: small-screen fit (fit builder)
 - Merged work7/fit (7bb75e0 e35acf4 d2174ca c8467aa; review/build-fit-2026-12-12.md): "· 2 picks" instead of "pick it
