@@ -7,6 +7,13 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-12 [claude] Build .99: two Motashabiha bugs from the overall critic
+- Overall critic (2026-12-12-critique-overall: 7.3/10). Fixed by the lead: (1) 'motashabiha' added to BUILT_IN_MEDIA
+  (app.js), so its recording is offered ("The real recording"); (2) ½♭ wrapped as one sign in js/note-signs.js and
+  js/note-name.js (noteEl, signHTML), so the ½ no longer draws in the big Amiri font.
+- Tested (quick): ui/mota2.cjs (song page says real recording; 4 of 4 signs include the ½; no lone ½), unit 71/71,
+  release check, smoke, offline update.
+
 ## 2026-12-12 [claude] Build .98: the owner's 7 upload items (upload-accuracy builder)
 - Merged work4/upload (3db156a 842d448 207d312 bb72486 05a70df f3206a1 61a372a 21499c5; review/upload-accuracy-2026-12-12.md).
   Kept: contour guard for octave/fifth flips (made 96.5 -> 96.7, octave 0.6 -> 0.5); tuning shown on the upload result

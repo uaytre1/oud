@@ -7,16 +7,16 @@
 // look everywhere; never inside SVG text, form fields or scripts, where a <span> does not belong.
 import { fixNames, fixList } from './note-name.js';
 
-const SIGN = /[♭♯♮]/, SKIP = /^(TEXTAREA|SCRIPT|STYLE|OPTION|TITLE|INPUT)$/;
+const SIGN = /½?[♭♯♮]/, SKIP = /^(TEXTAREA|SCRIPT|STYLE|OPTION|TITLE|INPUT)$/;
 
 function wrapText(node) {
   const t = node.nodeValue, p = node.parentElement;
   if (!t || !SIGN.test(t) || !p || p.classList.contains('nsign') || SKIP.test(p.tagName) || p.namespaceURI !== 'http://www.w3.org/1999/xhtml' || p.isContentEditable) return;
   const frag = document.createDocumentFragment(); let last = 0;
-  t.replace(/[♭♯♮]/g, (m, i) => {
+  t.replace(/½?[♭♯♮]/g, (m, i) => {
     if (i > last) frag.append(t.slice(last, i));
     const s = document.createElement('span'); s.className = 'nsign'; s.textContent = m; frag.append(s);
-    last = i + 1; return m;
+    last = i + m.length; return m;
   });
   if (last < t.length) frag.append(t.slice(last));
   node.replaceWith(frag);

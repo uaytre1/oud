@@ -76,7 +76,7 @@ export function arNotes(text, { ltr = false } = {}) {
 
 // ---- 2. markup ----
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const signHTML = (s) => esc(s).replace(/[♭♯♮]/g, (m) => `<span class="nsign">${m}</span>`);
+const signHTML = (s) => esc(s).replace(/½?[♭♯♮]/g, (m) => `<span class="nsign">${m}</span>`);
 
 /** قرار for a note of the low octave, جواب for the high one (the same notes the English names mark "(low)" / "(high)") */
 export function octaveOf(note) {
@@ -111,10 +111,10 @@ function mk(tag, cls, dir) { const e = document.createElement(tag); e.className 
 function noteEl(t) {
   // the app's own isolate marks stay in the text (code reads textContent back: Settings copies "6 then 5" from one line to another)
   const b = mk('bdi', 'n', 'ltr'); const s = t.replace(/#/g, '♯'); let last = 0;
-  s.replace(/[♭♯♮]/g, (m, i) => {
+  s.replace(/½?[♭♯♮]/g, (m, i) => {
     if (i > last) b.append(s.slice(last, i));
     const sp = document.createElement('span'); sp.className = 'nsign'; sp.textContent = m; b.append(sp);
-    last = i + 1; return m;
+    last = i + m.length; return m;
   });
   if (last < s.length) b.append(s.slice(last));
   return b;
