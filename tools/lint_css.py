@@ -31,7 +31,7 @@ WEIGHTS = {'500', '600', '650', 'inherit', 'initial', 'unset'}
 MOTION_PROPS = re.compile(r'^(transition|animation)(-duration|-delay|-timing-function)?$')
 RAW_TIME = re.compile(r'(?<![\w.-])(\d*\.?\d+)(ms|s)\b')
 RAW_CURVE = re.compile(r'\b(cubic-bezier|steps|linear)\(')
-DURATION_PENDING = {'style-home.css', 'style-lesson.css', 'style-song.css', 'style-tuner.css', 'tuner.css'}
+DURATION_PENDING = {'style-home.css', 'style-lesson.css', 'style-song.css', 'style-tuner.css'}
 OK_SIZE = re.compile(r'^(var\(--t-[\w-]+\)|[\d.]+(em|%)|0|inherit|initial|unset|smaller|larger)$')
 OK_FN = re.compile(r'^(clamp|min|max)\((.*)\)$')
 

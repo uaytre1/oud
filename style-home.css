@@ -24,9 +24,10 @@
 
 .td-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 4px; min-height: 44px; }
 .td-goal { display: inline-flex; align-items: center; gap: 6px; min-width: 0; min-height: 44px; color: var(--muted); font-size: var(--t-sub); position: relative; cursor: pointer; }
-.td-goal select { appearance: none; -webkit-appearance: none; min-width: 0; max-width: 46vw; background: none; border: 0; padding: 0 18px 0 0; margin: 0;
+/* GOAL_TAP (2026-12-12, overall critique item 12: the picker was 65 x 20 px with a 10 px ▾): a 44 px tall target, a bigger ▾ */
+.td-goal select { appearance: none; -webkit-appearance: none; min-width: 0; min-height: 44px; max-width: 46vw; background: none; border: 0; padding: 12px 24px 12px 0; margin: 0;
   color: var(--text); font: 650 var(--t-row)/1.2 var(--ar); text-overflow: ellipsis; cursor: pointer; field-sizing: content; }
-.td-goal::after { content: '▾'; position: absolute; right: 0; color: var(--muted); font-size: var(--t-cap); pointer-events: none; }
+.td-goal::after { content: '▾'; position: absolute; right: 2px; top: 50%; transform: translateY(-50%); color: var(--text); font-size: var(--t-card); line-height: 1; pointer-events: none; }
 .td-goal select:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: var(--r-tile); }
 .td-all { flex: 0 0 auto; min-height: 44px; padding: 0 2px; background: none; border: 0; color: var(--text); font-size: var(--t-sub); font-weight: 600;
   text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 4px; cursor: pointer; }
@@ -75,14 +76,19 @@
 .px-groups .px-group:first-child .td-label { margin-top: 4px; }
 #practiceView .td-label { margin: 16px 0 8px; }
 .px-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-@media (min-width: 700px) { .px-tiles { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+/* IPAD_COLUMN (critique item 8): Practice keeps its 3 columns in the 680 px column (6 then 3 read as two layouts) */
 .px-tile { display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 10px; min-height: 84px; padding: 12px;
   background: var(--card); border: 0; border-radius: var(--r-tile); color: var(--text); text-align: left; cursor: pointer;
   transition: transform .12s ease, background-color .12s ease; }
 .px-tile:active { transform: scale(.97); background: var(--card2); }
 .px-tile:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .px-tile b { font-size: var(--t-sub); font-weight: 650; line-height: 1.2; }
-.px-tile small { display: none; }
+/* TILE_LINE (2026-12-12, overall critique item 13: the tiles' descriptions were hidden): one line each, 13 px, cut with …;
+   Hard notes with no notes yet is dim and says why (aria-disabled; a tap still explains) */
+.px-tile { min-width: 0; }
+.px-tile small { display: block; max-width: 100%; margin-top: -6px; font-size: var(--t-cap); line-height: 1.25; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.px-tile[aria-disabled="true"] { opacity: .5; }
+.px-tile[aria-disabled="true"] .px-ic { color: var(--muted); }
 .px-ic { display: grid; place-items: center; color: var(--gold); }
 .px-ic .dic { width: 26px; height: 26px; }
 @media (prefers-reduced-motion: reduce) { .px-tile { transition: none; } .px-tile:active { transform: none; } }

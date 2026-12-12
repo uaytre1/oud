@@ -12,7 +12,7 @@ Static site, no build step, no server. Plain ES modules loaded by `index.html`. 
 |---|---|
 | `index.html` | All screens as `<section class="screen">`: home, song, lesson, tuner; sheets for settings, takes, first-day card |
 | `style.css` | Theme tokens (dark default, light via prefers-color-scheme), layout, phone and iPad rules |
-| `tuner.css` | Tuner styles |
+| `style-tuner.css` | Tuner styles (tuner.css merged in, 2026-12-12); the other `style-*.css` files are one screen each |
 | `js/app.js` | Screens, routing, lesson steps, practice engine, settings, takes sheet. Sections marked `// ----` |
 | `js/tuner.js` | Tuner logic (string detection, cents, needle) |
 | `js/audio.js` | Two separate parts: `Listener` (mic → picks + pitch → notes) and the oud sound (synth, `playNote`, `renderOffline`) |

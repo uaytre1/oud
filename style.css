@@ -60,6 +60,7 @@ button { touch-action: manipulation; }
 .muted { color: var(--muted); }
 .small { font-size: var(--t-sub); }
 .ar { font-family: var(--ar); }
+.nw { white-space: nowrap; }   /* a group of words or note names that must not break (critique item 10: "(دو, صول)" split RTL at 320) */
 
 /* ---- screens and top bar ---- */
 .bar { position: sticky; top: 0; z-index: 6; display: flex; align-items: center; justify-content: space-between; gap: 8px;
@@ -125,7 +126,6 @@ button { touch-action: manipulation; }
 
 .big { text-align: center; background: var(--card); border: 1px solid var(--frame); border-radius: var(--r-card); padding: 6px 12px 10px; transition: border-color var(--m-base) var(--e-out); }
 .neck { max-width: 250px; margin: 2px auto 0; }
-#lesson[data-step=time] .neck { max-width: 200px; }
 .neck svg { width: 100%; display: block; }
 .neck .str { stroke: var(--line); stroke-width: 2; }
 .neck .str.on { stroke: var(--pearl-2); stroke-width: 4; }
@@ -205,9 +205,7 @@ button { touch-action: manipulation; }
   border-radius: var(--r-pill); padding: 3px 10px; white-space: nowrap; }
 .real-next { font-size: var(--t-cap); color: var(--muted); white-space: nowrap; text-shadow: 0 1px 6px var(--black); }
 .real-next .ar { font-size: var(--t-row); color: var(--text); }
-#lesson.has-real .big { flex: 0 0 auto; padding: 2px 8px 4px; }
 #lesson.has-real .big-note, #lesson.has-real .big-where, #lesson.has-real .big-next { display: none; }
-#lesson.has-real .neck svg { max-height: 18vh; }
 
 /* ---- tuner ---- */
 .card { background: var(--card); border: 1px solid var(--frame); border-radius: var(--r-card); padding: 16px; margin: 0 0 12px; }
@@ -264,8 +262,6 @@ button { touch-action: manipulation; }
 @media (min-height: 800px) { .neck { max-width: 290px; } }
 
 /* ---- round 2 (reviewers): fit the screen, readable from the stand, calmer feedback ---- */
-#lesson .lesson-wrap { display: flex; flex-direction: column; min-height: calc(100dvh - 61px - env(safe-area-inset-top)); padding-bottom: 0; }
-#lesson .actions { margin-top: auto; }
 .big { position: relative; flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center; min-height: 0; }
 .msg { font-size: var(--t-row); margin: 4px 0 0; }
 
@@ -288,18 +284,13 @@ button { touch-action: manipulation; }
   stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
 
 /* In time: the lane leads, the card is small, no full-screen flash */
-#lesson[data-step=time] .neck { display: none; }
-#lesson[data-step=time] .big { flex: 0 0 auto; padding: 4px 12px 8px; }
 /* (L6, 2026-12-12: the old lane / big note sizes here were dead: style-lesson.css "#lesson #stage" sets them all) */
 .lchip.grace .ar { font-size: var(--t-title); }
 .lchip.ok { color: var(--on-ok); }
-.lane .hit { width: 4px; margin-left: -2px; }
 .lane.hitgood .hit { animation: hitg var(--m-move) var(--e-out); }
 .lane.hitbad .hit { animation: hitb var(--m-move) var(--e-out); }
 @keyframes hitg { 0% { background: var(--ok); box-shadow: 0 0 24px 8px var(--ok); } }
 @keyframes hitb { 0% { background: var(--bad); box-shadow: 0 0 24px 8px var(--bad); } }
-.count-in { position: absolute; inset: 0; display: grid; place-items: center; font-size: var(--t-d2); font-weight: 650; color: var(--gold); pointer-events: none; text-shadow: 0 2px 12px var(--bg); }
-.count-in:empty { display: none; }
 
 /* when a result shows it takes the card's place */
 #lesson.showing-result .big, #lesson.showing-result .lane, #lesson.showing-result .strip,
@@ -342,12 +333,13 @@ button { touch-action: manipulation; }
   #lesson.has-real .big { grid-row: 5; }
   #lesson .lane, #lesson .strip { grid-column: 2; grid-row: 4; min-width: 0; }
   #lesson .actions { grid-column: 2; grid-row: 5; align-self: start; }
-  #lesson .big-note { font-size: var(--t-d4); } @media (max-height: 700px) { #lesson .big-note { font-size: var(--t-d3); } }
   #lesson.showing-result .result { grid-column: 1 / -1; grid-row: 3 / 5; }
   #lesson.showing-result .actions { grid-column: 1 / -1; justify-content: center; }
 }
-@media (min-width: 760px) {
-  .wrap { max-width: 760px; }
+/* IPAD_COLUMN (2026-12-12, overall critique item 8: the iPad was a stretched phone): from 700 px wide every screen is one
+   centred column of at most 680 px (the lesson stage has its own two-column layout, style-lesson.css) */
+@media (min-width: 700px) {
+  .wrap { max-width: 680px; }
 }
 
 #lesson.practising .speeds, #lesson.practising .step-hint { display: none; }
@@ -366,9 +358,6 @@ button { touch-action: manipulation; }
 .chip .sf, .lchip .sf { display: block; font-size: var(--t-cap); font-weight: 650; color: var(--muted); letter-spacing: .2px; line-height: 1.1; white-space: nowrap; }
 .chip.now .sf { color: var(--on-gold); }
 .lchip { flex-direction: column; display: flex; align-items: center; justify-content: center; }
-.lchip .ar { line-height: 1.1; }
-.lchip.ok .sf, .lchip.bad .sf { color: inherit; }
-.lchip { width: 64px; }
 
 /* repeat until right: the countdown under a result */
 .again-in { margin-top: 12px; padding: 10px 12px; border-radius: var(--r-tile); background: var(--gold-soft); color: var(--text); font-size: var(--t-body); }
@@ -527,6 +516,8 @@ button { touch-action: manipulation; }
 .ht-row i { font-style: normal; color: var(--gold); font-size: var(--t-card); font-weight: 650; }
 .single .howto h3 .ht-t { display: none; }
 .single .howto h3 { margin-top: 0; }
+.howto h3 .ht-t[hidden] + .ar { margin-inline-start: 0; }
+#howtoBody .ht-next { display: block; width: 100%; margin: 16px 0 8px; border-radius: var(--r-pill); font-size: var(--t-row); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* SIT_NEXT */
 .wide-tool { width: 100%; margin-top: 12px; display: grid; grid-template-columns: auto 1fr; column-gap: 12px; align-items: center; }
 .wide-tool span { grid-row: span 2; }
 
@@ -582,11 +573,6 @@ button { touch-action: manipulation; }
 /* ---- 2026-11-27 quality.md UI fixes 1-5: clear hierarchy, calm result card, 96px clearance, ≥44px targets, strip fade ---- */
 .steps button { min-height: 44px; padding: 8px 6px; }
 .step-hint { font-size: var(--t-body); line-height: 1.4; }
-#lesson.practising .big-note { font-size: var(--t-d4); line-height: 1.12; }
-#lesson.practising .big-where { font-size: var(--t-title); font-weight: 650; } @media (max-height: 700px) { #lesson.practising .big-where { font-size: var(--t-card); } }
-#lesson .big { padding: 4px 12px 6px; }
-#lesson .neck svg { max-height: 19vh; }
-#lesson .actions { padding-top: 8px; margin-top: 2px; background: var(--bg); }
 #lesson .msg { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .strip { padding: 8px 6px 8px; mask-image: linear-gradient(90deg, transparent 0, var(--black) 22px, var(--black) calc(100% - 8px), transparent 100%);
   -webkit-mask-image: linear-gradient(90deg, transparent 0, var(--black) 22px, var(--black) calc(100% - 8px), transparent 100%); }
@@ -719,9 +705,6 @@ body.has-tabs .screen:not([hidden]) .actions { bottom: calc(76px + env(safe-area
 .row-btn > i { font-style: normal; color: var(--muted); font-size: var(--t-title); }
 
 /* ---- design D step 2 (2026-11-27): the lesson. Wood neck to scale, glowing note, quiet risha, quiet while playing ---- */
-#lesson .big:not(.good):not(.bad) { background: transparent; border-color: transparent; }
-#lesson .big-note { color: var(--text-hi); text-shadow: 0 0 34px color-mix(in srgb, var(--gold) 42%, transparent); }
-#lesson .big-where { font-weight: 650; margin-top: 10px; }
 .neck .pegbox { fill: var(--wood-dark); }
 .neck .nut { fill: var(--string); opacity: .85; }
 .neck .str { stroke: var(--string); opacity: .55; }
@@ -740,7 +723,6 @@ body.has-tabs .screen:not([hidden]) .actions { bottom: calc(76px + env(safe-area
 .chip { position: relative; }
 .chip .rs { display: block; font-style: normal; font-size: var(--t-cap); line-height: 1; color: var(--muted); opacity: .9; margin-top: 2px; }
 .chip.now .rs { color: var(--on-gold); opacity: .85; }
-#lesson.practising #steps, #lesson.practising .step-hint { display: none; }
 #lesson.practising .bar { opacity: .45; }
 .r-ring { width: 96px; height: 96px; margin: 8px auto 4px; border-radius: var(--r-round); border: 2px solid var(--ok); background: var(--ok-soft); display: grid; place-items: center; }
 .r-ring svg { width: 48px; height: 48px; fill: none; stroke: var(--ok); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
@@ -790,7 +772,6 @@ body.has-tabs .screen:not([hidden]) .actions { bottom: calc(76px + env(safe-area
 .toggles { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
 .toggles .loop-btn { margin: 8px 0 0; }
 #lesson.practising .toggles { display: none; }
-#lesson.byear:not(.reveal) .big-note { position: relative; color: transparent; text-shadow: none; }
 #lesson.byear:not(.reveal) .big-note::after { content: '?'; position: absolute; inset: 0; display: grid; place-items: center;
   color: var(--muted); font-family: var(--ui); font-weight: 650; }
 #lesson.byear:not(.reveal) .big-where, #lesson.byear:not(.reveal) .big-next { visibility: hidden; }
@@ -823,8 +804,8 @@ body.has-tabs .screen:not([hidden]) .actions { bottom: calc(76px + env(safe-area
 .ec-bead.ok { background: var(--ok-soft); border-color: var(--ok); color: var(--ok); }
 .ec-bead.close, .ec-bead.oct { background: var(--gold-soft); border-color: var(--gold); color: var(--gold); }
 .ec-bead.miss, .ec-bead.out { border-color: var(--bad); color: var(--bad); }
-.ec-msg { text-align: center; font: 650 var(--t-card) var(--ui); min-height: 30px; color: var(--muted); }
-.ec-msg.ok { color: var(--ok); } .ec-msg.close { color: var(--gold); } .ec-msg.far { color: var(--bad); }
+.ec-msg { text-align: center; font: 650 var(--t-card) var(--ui); min-height: 30px; color: var(--muted); text-wrap: balance; }   /* balance: no word alone on a line ("ear.", critique item 14) */
+.ec-msg.ok { color: var(--ok); } .ec-msg.close { color: var(--warn); }   /* "close" is a verdict (amber), not brass: brass = the one action (critique item 5) */ .ec-msg.far { color: var(--bad); }
 .ec-msg.win { color: var(--ok); font-size: var(--t-title); }
 .ec-help { color: var(--muted); font-size: var(--t-sub); text-align: center; margin: 4px 0; }
 .ec-neck { max-width: 340px; margin: 0 auto; }
@@ -836,6 +817,7 @@ body.has-tabs .screen:not([hidden]) .actions { bottom: calc(76px + env(safe-area
 .tr-big { text-align: center; margin-top: 18px; }
 .tr-big span { display: block; font: 650 var(--t-d4)/1 var(--ui); color: var(--text); letter-spacing: -2px; }
 .tr-big small { color: var(--muted); font-size: var(--t-body); }
+.tr-big span.idle { color: var(--faint); }
 .tr-pulse { width: 18px; height: 18px; border-radius: var(--r-round); background: var(--line); margin: 10px auto; }
 .tr-pulse.hit { animation: trHit var(--m-pluck) var(--e-out); }
 @keyframes trHit { 0% { background: var(--gold); transform: scale(1.6); } 100% { background: var(--line); transform: scale(1); } }
@@ -953,25 +935,14 @@ body.has-tabs .screen:not([hidden]) .actions { bottom: calc(76px + env(safe-area
 .lesson-panel .speeds:not([hidden]) + .toggles:has(button:not([hidden])) { margin-top: 8px; }
 @keyframes lesson-options-in { from { opacity: 0; transform: translateY(-4px); } }
 #lesson.practising .lesson-toolbar, #lesson.showing-result .lesson-toolbar { display: none; }
-#lesson .step-hint { margin: 7px 2px; }
 #lesson .actions:focus-within { z-index: 5; }
 
 @media (max-width: 759px) and (max-height: 740px) {
-  #lesson:not(.practising) .big-note { font-size: var(--t-d3); line-height: 1.02; } @media (max-height: 700px) { #lesson:not(.practising) .big-note { font-size: var(--t-d2); } }
-  #lesson:not(.practising) .big-where { margin-top: 3px; }
-  #lesson:not(.practising) .neck svg { max-height: 16vh; }
-  #lesson .strip { padding-top: 10px; }
-  #lesson .actions .btn.huge { padding-block: 13px; }
   #lesson .r-ring { width: 64px; height: 64px; }
   #lesson .r-ring svg { width: 32px; height: 32px; }
 }
 @media (min-width: 600px) and (max-height: 520px) {
   #lesson .bar { padding-block: 2px; }
-  #lesson .lesson-wrap { padding-top: 6px; }
-  #lesson .step-hint { font-size: var(--t-cap); }
-  #lesson .lesson-toolbar { margin-top: 0; }
-  #lesson .strip { padding-bottom: 2px; }
-  #lesson .lane { height: 84px; }
 }
 
 /* My songs: make a song from a recording (js/my-songs.js) */
@@ -1002,12 +973,7 @@ body.has-tabs .screen:not([hidden]) .actions { bottom: calc(76px + env(safe-area
    while a lesson plays (Slowly and In time), the line's notes along the bottom are read from a phone on a stand with the
    oud in the hands: about twice the size (name 40 px, string and finger 15 px, the stroke 18 px), more room between
    them. Only how they look; what a lesson asks and hears is unchanged. ---- */
-#lesson.practising .strip { gap: 10px; padding: 16px 4px 8px; }
-#lesson.practising .strip .chip { min-width: 80px; padding: 8px 12px 6px; border-radius: var(--r-card); border-width: 1.5px; }
-#lesson.practising .strip .chip .ar { font-size: var(--t-d1); line-height: 1.2; }
 #lesson.practising .strip .chip .sf { font-size: var(--t-sub); margin-top: 2px; }
-#lesson.practising .strip .chip .rs { font-size: var(--t-row); margin-top: 3px; }
-#lesson.practising .strip .chip .x { font-size: var(--t-cap); top: -10px; }
 #lesson.practising .strip .chip .tw { font-size: var(--t-sub); }
 #lesson.practising .strip .chip.tremchip { min-width: 104px; }
 #lesson.practising .strip .chip.grace { transform: scale(.85); }
@@ -1039,7 +1005,6 @@ body.has-tabs .screen:not([hidden]) .actions { bottom: calc(76px + env(safe-area
 /* ---- POLISH_1 (2026-12-06, the owner: "polished, better design ... I don't want stuff to be cramped"): two lesson buttons
    side by side keep their icon on the line ("▶ Continue" wrapped its icon above the word); "Join two lines" is one plain
    row with a › (it showed as a tall empty card when closed). ---- */
-#lesson .actions .btn { white-space: nowrap; }
 .join-lines:not([open]) { gap: 0; }
 .join-lines summary { list-style: none; display: flex; align-items: center; justify-content: space-between; padding: 6px 2px; cursor: pointer; font-weight: 650; }
 .join-lines summary::-webkit-details-marker { display: none; }
@@ -1095,11 +1060,7 @@ body.has-tabs .screen:not([hidden]) .actions { bottom: calc(76px + env(safe-area
 #lesson .steps button i { display: none; }
 #lesson .steps button.ok i { display: inline-grid; width: auto; height: auto; background: none; color: var(--ok); }
 #lesson .steps button.ok i::after { font-size: var(--t-sub); }
-#lesson .steps button.on { background: var(--card2); color: var(--text); box-shadow: none; }
-#lesson .step-hint { font-size: var(--t-sub); margin: 10px 2px 2px; }
 .lesson-foot { display: flex; gap: 12px; align-items: flex-start; }
-#lesson .lesson-foot { margin-top: auto; position: sticky; bottom: 0; z-index: 6; background: var(--bg); padding-top: 8px; }
-#lesson .lesson-foot .actions { position: static; margin: 0; padding-top: 0; background: none; }
 .lesson-foot .actions { flex: 1; min-width: 0; }
 .lesson-foot .lesson-toolbar { margin: 0; flex: 0 0 auto; align-self: flex-start; justify-content: flex-end; }
 .lesson-foot .lesson-options summary { min-width: 64px; height: 64px; border-radius: var(--r-card); padding: 0 16px; background: var(--card2);
@@ -1118,7 +1079,7 @@ body.has-tabs .screen:not([hidden]) .actions { bottom: calc(76px + env(safe-area
    steps as dots and the gold button, then "Keep going" rows: the song in progress (line next, how many learned, a bar)
    and the learning path (the stage). No spaced capitals; nothing under 14 px. ---- */
 #home .home-bar, .home-bar { padding-top: 14px; max-width: 640px; margin: 0 auto; }
-@media (min-width: 760px) { #home .home-bar, .home-bar { max-width: 760px; } }
+@media (min-width: 700px) { #home .home-bar, .home-bar { max-width: 680px; } }   /* IPAD_COLUMN */
 #home .home-wrap { min-height: 0; }
 .home-title { font: 650 var(--t-d1)/1.05 var(--ui); letter-spacing: -.5px; margin: 0; padding-left: 6px; }
 .home-sub { color: var(--muted); font-size: var(--t-body); margin: 0 0 18px; }
@@ -1353,13 +1314,9 @@ input.switch:checked::after { background: var(--gold); }
 .r-top { display: grid; justify-items: center; gap: 2px; }
 #lesson .r-stars { font-size: var(--t-title); letter-spacing: 6px; line-height: 1; color: var(--gold); min-height: 0; }
 .r-mood { margin-top: 12px; color: var(--gold); font-size: var(--t-body); font-weight: 650; }
-#lesson .r-head { font-size: var(--t-large); font-weight: 650; line-height: 1.15; margin: 2px 0 0; }
 .r-fix { margin: 26px 0 0; padding: 18px 18px 16px; border-radius: var(--r-card); background: var(--card); text-align: center; display: grid; gap: 10px; }
-#lesson .r-fix .r-sub { margin: 0; color: var(--muted); font-size: var(--t-body); }
 #lesson .r-fix .r-sub .ar, .r-fix .r-sub bdi { color: var(--text); }
-#lesson .r-fix .r-tip { margin: 0; font-size: var(--t-row); line-height: 1.4; color: var(--text); }
 #lesson .r-fix .r-tip .ar { font-size: var(--t-title); color: var(--gold); }
-#lesson .r-check { margin: 2px 0 0; display: flex; justify-content: center; flex-wrap: wrap; gap: 6px 16px; font: 600 var(--t-sub) var(--ui); color: var(--muted); }
 .r-check > span { display: inline-flex; align-items: center; gap: 7px; }
 .r-check > span::before { content: ''; width: 9px; height: 9px; border-radius: var(--r-round); background: currentColor; }
 .r-check .ok { color: var(--ok); } .r-check .off { color: var(--warn); } .r-check .bad { color: var(--bad); }
@@ -1368,7 +1325,6 @@ input.switch:checked::after { background: var(--gold); }
 #lesson .r-acts .r-replay { margin: 0; min-height: 52px; border-radius: var(--r-tile); font-size: var(--t-sub); font-weight: 650; padding: 8px 12px;
   background: transparent; border: 1px solid var(--frame); color: var(--text); }
 #lesson .r-acts .r-replay:active { background: var(--card); }
-#lesson .r-more { margin-top: 10px; }
 #lesson .result .again-in { margin: 14px auto 0; background: var(--card); color: var(--muted); border-radius: var(--r-tile); }
 #lesson .result .again-in b { color: var(--gold); }
 
@@ -1399,15 +1355,12 @@ input.switch:checked::after { background: var(--gold); }
 #bigNext .nx-rest .ar { font-size: var(--t-card); color: var(--muted); }
 /* the result's score ring */
 .r-ring2 > b { font-size: var(--t-d1); } .r-ring2 > b small { font-size: var(--t-card); }
-#lesson .r-top .r-mood { margin-top: 14px; font-size: var(--t-card); }
 .r-ring2.full .rg-f { stroke: var(--ok); }
 /* the hint above the note stays clear of the listening ring (the lead, 2026-12-06: it cut through "Play the big note.") */
 /* the lesson's foot: two action buttons and the round ⋯ share the row (at the end of Listen "Again" slid over ⋯) */
 .lesson-foot .actions { display: flex; gap: 10px; }
 .lesson-foot .actions .btn { min-width: 0; flex: 1 1 0; white-space: normal; line-height: 1.15; padding-left: 12px; padding-right: 12px; }
 .lesson-foot .actions .btn.primary { flex-grow: 1.7; }
-#lesson .lesson-foot .actions .btn { white-space: normal; height: auto; min-height: 56px; overflow-wrap: anywhere; font-size: var(--t-body); }
-#lesson .lesson-foot .actions .btn.primary { font-size: var(--t-row); }
 
 /* ---- UPLOAD_LOOK (2026-12-06, the owner: "make the design better look good ... it's kind of boring"; the approved
    Upload proposal: the three steps in plain words, then the gold button). A mother-of-pearl disc on the oud's rosette;
@@ -1448,7 +1401,6 @@ input.switch:checked::after { background: var(--gold); }
 .up-wrap .up-done { font: 650 var(--t-large)/1.3 var(--ar-big, var(--ar)); text-align: center; margin-top: 8px; }
 .up-wrap .up-done + .up-lead { text-align: center; color: var(--muted); font-size: var(--t-body); }
 .up-wrap .btn.primary { box-shadow: 0 10px 22px -10px color-mix(in srgb, var(--gold) 60%, transparent); }
-
 
 /* UPLOAD_V1 (the owner's pick: version 1 "but no CD-like icon on the upload"): the upload icon itself, no disc */
 .up-disc { background: none !important; box-shadow: none !important; width: 88px; height: 88px; }
@@ -1522,11 +1474,8 @@ input.switch:checked::after { background: var(--gold); }
 .eh-note:active { background: var(--gold); color: var(--on-gold); }
 .eh-acts { display: flex; gap: 8px; margin-top: 10px; }
 .eh-btn { flex: 1; min-height: 44px; border-radius: var(--r-tile); border: 1px solid var(--frame); background: transparent; color: var(--text); font: 650 var(--t-sub) var(--ui); cursor: pointer; }
-#lesson:not(.byear) .ear-hint { display: none; }
 /* by ear: nothing on the neck points at the answer (the glow too); a compact helper that fits above the buttons */
 #lesson.byear:not(.reveal) .neck circle[fill^="url"] { display: none; }
-#lesson.byear .neck { max-width: 280px; margin-left: auto; margin-right: auto; }
-#lesson.byear .big-note { font-size: var(--t-d3); }
 .eh-notes { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
 .eh-note { flex: 0 0 auto; min-width: 42px; min-height: 42px; font-size: var(--t-row); }
 .ear-hint { padding: 10px 12px; }
@@ -1598,7 +1547,6 @@ input.switch:checked::after { background: var(--gold); }
 
 /* ---- .147 FOOT_TWO: words in the foot row never break inside (the owner's phone showed "Con / tinu / e"); each button is at
    least as wide as its longest word, the row wraps before a word does ---- */
-#lesson .lesson-foot .actions { flex-wrap: wrap; }
 #lesson .lesson-foot .actions .btn { overflow-wrap: normal; word-break: normal; hyphens: none; flex: 1 1 auto; min-width: min-content; }
 /* ---- .147 BUTTON_B (the owner: "change the button color to b instead of c"): cream with a lean to gold ---- */
 html .btn.primary { background: linear-gradient(180deg, var(--gold-hi) 0%, var(--gold-lo) 100%); color: var(--on-gold); }
@@ -1662,7 +1610,6 @@ html .btn.primary:active { background: linear-gradient(180deg, var(--gold-hi-pre
 /* ---- REMEMBER_IT (by notes: the line's notes fade as he learns it) ---- */
 #lesson .chip.mem:not(.ok) .ar, #lesson .chip.mem:not(.ok) .sf, #lesson .chip.mem:not(.ok) .tw { visibility: hidden; }
 #lesson .chip.mem:not(.ok)::before { content: '?'; position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font-weight: 650; font-size: var(--t-card); }
-#lesson.memnow .big-note { position: relative; color: transparent; text-shadow: none; }
 #lesson.memnow .big-note::after { content: '?'; position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font-family: var(--ui); font-weight: 650; }
 #lesson.memnow .big-where, #lesson.memory .big-next { visibility: hidden; }
 #lesson.memnow .neck .dot, #lesson.memnow .neck .target, #lesson.memnow .neck .fn, #lesson.memnow .neck .ring, #lesson.memnow .neck .fo, #lesson.memnow .neck .omark { display: none; }
@@ -1759,11 +1706,8 @@ html #home .home-go { min-height: var(--btn-h); border-radius: var(--r-pill); }
 #home .home-plan-link { display: block; width: 100%; min-height: 44px; margin-top: 4px; padding: 8px 0; border-color: transparent; font-size: var(--t-sub); }
 #songView #svCompare { flex-basis: 100%; }
 #songView .sv-next-notes.join-help { font: 500 var(--t-sub)/1.4 var(--ui); color: var(--muted); }
-#lesson .big-where { font-size: var(--t-card); letter-spacing: -.02em; } @media (min-width: 700px) { #lesson .big-where { font-size: var(--t-title-l); } }
 #lesson .big-next .nx1 { display: inline-flex; align-items: center; justify-content: center; gap: 8px; max-width: 100%;
   padding: 3px 12px; border: 1px solid var(--frame); border-radius: var(--r-pill); color: var(--muted); font-size: var(--t-sub); }
-#lesson .big-next .nx1 .ar { font: 650 var(--t-title)/1.2 var(--ar); color: var(--text); }
-#lesson .big-next .nx1 small { font-size: var(--t-cap); }
 .compare-sources button { min-height: 48px; }
 .compare-sources [aria-pressed="true"] { background: var(--card2); color: var(--pearl-2); font-weight: 650; }
 .compare-sources button:disabled { opacity: .55; }
@@ -1790,12 +1734,6 @@ html #home .home-go { min-height: var(--btn-h); border-radius: var(--r-pill); }
 .compare-review { padding: 0 14px; margin-bottom: 0; }
 .compare-review[open] { padding-bottom: 12px; }
 #svPlaybackTools { margin: 0 0 12px; }
-#lesson .guided-label { margin: 7px 0 0; text-align: center; color: var(--gold); font-size: var(--t-cap); }
-#lesson.practising .guided-label, #lesson.showing-result .guided-label { display: none; }
-@media (orientation: landscape) and (max-height: 500px) {
-  #lesson .guided-label { display: none; }
-}
-
 
 /* Standard iPhone entry and practice. */
 #intro .sheet-box { max-height: 94vh; max-height: 94dvh; overflow-y: auto; overscroll-behavior: contain; }
@@ -1828,29 +1766,17 @@ body:has(#intro:not([hidden])) { overflow: hidden; }
   margin: 12px 0 10px; background: var(--card); border-radius: var(--r-tile); mask-image: none; -webkit-mask-image: none; align-content: flex-start; }
 #lesson #strip .chip .sf { font-size: var(--t-cap); }
 #lesson #strip .chip.tremchip { min-width: 64px; }
-#lesson #strip .grp::before { content: 'FAST'; position: absolute; bottom: -8px; right: 8px; background: var(--card); color: var(--gold);
-  font: 650 var(--t-cap) var(--ui); letter-spacing: .5px; padding: 0 4px; line-height: 1.4; }
 /* LINE_SHEET on iPad: the line now sits under the note, so the lesson is one centred column like the phone (the old
    second column held the note row) */
-@media (min-width: 760px), (min-width: 600px) and (max-height: 520px) {
-  #lesson .lesson-wrap { display: block; max-width: 640px; margin: 0 auto; }
-  #lesson .lesson-foot { margin-top: 10px; }
-}
 /* LINE_SHEET, phone on its side (short and wide): the note and the neck on the left, the line on the right */
 @media (min-width: 600px) and (max-height: 520px) {
-  #lesson .lesson-wrap { max-width: 980px; }
   #lesson .big { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 20px; align-items: start; }
   #lesson .big > * { grid-column: 1; }
 }
 
 /* THREE_CHECKS: Abu Rami's three checks after a take, one row each */
-#lesson .r-3 { display: grid; gap: 8px; text-align: start; margin-top: 4px; }
-#lesson .r3 { display: grid; grid-template-columns: 112px 1fr; gap: 10px; align-items: baseline; padding: 9px 12px; border-radius: var(--r-tile); background: var(--card2); }
-#lesson .r3k { font: 650 var(--t-cap) var(--ui); color: var(--muted); }
 #lesson .r3k .ar { display: block; font-size: var(--t-sub); font-weight: 600; }
-#lesson .r3v { font: 600 var(--t-sub)/1.35 var(--ui); }
 #lesson .r3.ok .r3v { color: var(--ok); }
-#lesson .r3.fix .r3v { color: var(--text); }
 #lesson .r3v .ar { font-size: var(--t-card); color: var(--gold); }
 
 /* MARKED_NECK: Abu Rami's beginner lines, quiet; the one under the finger lit */
@@ -1860,24 +1786,9 @@ body:has(#intro:not([hidden])) { overflow: hidden; }
 .neck .nlno { fill: var(--muted); font: 650 var(--t-cap) var(--ui); text-anchor: middle; opacity: .7; }
 .neck .nlno.on { fill: var(--pearl-2); opacity: 1; }
 
-/* WEEK_STREAK: the last 7 days on Today (played = gold ✓, kept = ring, today still open = dashed) */
-.home-week { margin: 4px 0 26px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; position: relative; z-index: 1; }
-.hw-days { display: flex; gap: 6px; }
-.hw-day { display: grid; justify-items: center; gap: 3px; }
-.hw-day i { width: 26px; height: 26px; border-radius: var(--r-round); display: grid; place-items: center; font: 650 var(--t-cap) var(--ui); font-style: normal;
-  background: var(--card2); color: var(--on-gold); border: 1.5px solid transparent; }
-.hw-day.on i { background: var(--pearl-2); }
-.hw-day.kept i { border-color: var(--pearl-2); background: transparent; }
-.hw-day.now i { border: 1.5px dashed var(--pearl-2); background: transparent; }
-.hw-day small { font: 650 var(--t-cap) var(--ui); color: var(--muted); }
-.hw-msg { margin: 0; font: 600 var(--t-sub) var(--ui); color: var(--muted); }
-.hw-msg b { color: var(--text); }
 /* PLAY_READABLE (2026-12-11, a design review: he reads the advice at arm's length with the oud in his hands): while
    practising the advice is larger and its two lines are always reserved, so the big note never jumps when it appears;
    the listening dot is gold (red means "wrong" everywhere else). */
-#lesson.practising .msg { font-size: var(--t-title); min-height: 2.6em; display: flex; align-items: center; justify-content: center; }
-#lesson.practising .msg:empty { display: flex; }
-#lesson.practising .mark { font-size: var(--t-d2); }
 .mic-dot { background: var(--gold); }
 .r-tune { margin: 10px 4px 0; color: var(--warn); font-weight: 650; font-size: var(--t-body); }   /* TUNE_FROM_LESSON */
 /* BEAT_PULSE: the hit line flashes on each beat; a near miss in the lane is amber with its arrow */
@@ -1891,10 +1802,8 @@ body:has(#intro:not([hidden])) { overflow: hidden; }
 .lchip.close * { color: var(--on-gold); opacity: 1; }
 /* CONTINUE_PILL: under a song in progress, one tap back into its lesson */
 .sc-continue { display: block; width: 100%; min-height: 44px; margin: -4px 0 14px; font-size: var(--t-body); font-weight: 650; color: var(--gold); }
-.home-week[hidden] { display: none; }   /* WEEK_STREAK off (.19) */
 /* PLAY_READABLE fix (review 2026-12-11): #lesson .msg is one line with an ellipsis; while practising it wraps into its
    two reserved lines and is never cut at both ends (safe centring) */
-#lesson.practising .msg { white-space: normal; overflow: visible; text-overflow: clip; justify-content: safe center; text-align: center; }
 /* LINE_HARD: the next line's notes he often misses, and the link that drills them first */
 .hardn { background: none; color: var(--warn); border-bottom: 2px solid var(--warn); padding: 0 1px; }
 .sv-hard { display: block; margin: 6px 0 0; min-height: 44px; color: var(--gold); font-weight: 650; font-size: var(--t-sub); text-align: start; }
@@ -1952,7 +1861,6 @@ body:has(#intro:not([hidden])) { overflow: hidden; }
 #pacePattern[data-n="1"] .pbox small, #pacePattern[data-n="2"] .pbox small, #pacePattern[data-n="3"] .pbox small, #pacePattern[data-n="4"] .pbox small { font-size: var(--t-sub); }
 /* READ_AT_ARM (2026-12-11, TODO "small text while holding an oud"): the Next line under the big note was 13-14 px
    (a later rule won over #bigNext's 15); 15 px. The chips' S2·F1 and arrows are already 15 / 18 px while practising. */
-#lesson #bigNext .nx1 small, #lesson #bigNext .nx1 .next-lbl { font-size: var(--t-sub); }
 /* TAKES_DAYS: My takes by day, the best take marked */
 #history .take-day { list-style: none; margin: 14px 0 4px; font-weight: 650; font-size: var(--t-sub); color: var(--gold); }
 #history .take-day:first-child { margin-top: 0; }
@@ -1999,11 +1907,8 @@ body:has(#intro:not([hidden])) { overflow: hidden; }
 .actions .again-in { order: -1; flex: 1 1 100%; margin: 0 0 2px; text-align: center; }
 .actions { flex-wrap: wrap; }
 /* the count-in number above the note chips (the UI review: the first chip painted over "1") */
-.count-in { z-index: 3; }
 /* LANE_FIT: a chip grows with its note name (مي½♭ was 87 px in a 64 px chip); its string label a little larger */
-.lchip { width: auto; min-width: 60px; padding: 0 8px; }
 .lchip.grace { width: auto; min-width: 48px; }
-.lchip .sf { font-size: var(--t-cap); }
 /* TOAST_TOP: in a lesson, messages show at the top, not over the notes and the neck */
 body.in-lesson .toast { top: calc(4px + env(safe-area-inset-top)); bottom: auto; padding: 8px 14px; font-size: var(--t-sub); line-height: 1.3;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }   /* over the header only, never the lane (UI review) */
@@ -2013,7 +1918,6 @@ body.in-lesson .toast { top: calc(4px + env(safe-area-inset-top)); bottom: auto;
 /* non-text contrast: the Stop square on the gold button in the button's own ink (red on gold was 1.9:1) */
 html .btn.primary.stop .bi { color: var(--on-gold); stroke: var(--on-gold); }
 /* the selected lesson step: a gold underline (its fill alone was 1.2:1 against the bar) */
-#lesson .steps button.on { box-shadow: inset 0 -2px 0 var(--pearl-2); }
 /* the lesson foot: Options the same 54 px as Start and Hear it; a slowed speed reads "Speed / 75%", not "⋯ 75%" */
 .lesson-foot .lesson-options summary { height: var(--btn-h); min-width: var(--btn-h); border-radius: var(--r-pill); }
 .lesson-foot .lesson-options summary:has(#lessonOptionsLabel:not(:empty)) { padding: 0 14px; }
@@ -2022,8 +1926,6 @@ html .btn.primary.stop .bi { color: var(--on-gold); stroke: var(--on-gold); }
 .lesson-foot #lessonOptionsLabel:not(:empty)::before { content: 'Speed'; font-size: var(--t-cap); font-weight: 600; color: var(--muted); }
 /* iPad: the lesson stays one column whose foot sits on the screen's bottom (it floated mid-screen) */
 @media (min-width: 760px) and (min-height: 521px) {
-  #lesson .lesson-wrap { display: flex; flex-direction: column; min-height: calc(100dvh - 61px - env(safe-area-inset-top)); }
-  #lesson .lesson-foot { margin-top: auto; }
   #lesson .lesson-wrap > .big, #lesson .lesson-wrap > .lesson-foot, #lesson .lesson-wrap > .result { align-self: stretch; }
 }
 /* one disabled look for every button: dimmed, no gold (Write's Play / Save / Copy looked live) */
@@ -2083,9 +1985,6 @@ input[type="range"]:focus-visible { outline: 2px solid var(--gold); outline-offs
 /* Today: nothing under the title shows until its steps are drawn, so nothing jumps (the rows moved 282 px on load) */
 #home:has(#homeWhen:empty) .home-wrap > :not(.home-title) { visibility: hidden; }
 #home:has(#homeWhen:empty) #homeSteps { min-height: 337px; }
-/* the FAST label at the scale's smallest size (13 px) sits below its dashed box, clear of the chips */
-#lesson #strip .grp { margin-bottom: 14px; }
-#lesson #strip .grp::before { bottom: -11px; line-height: 1.3; padding: 0 5px; }
 /* ---- DESIGN_9 song page, compact (2026-12-11, the lesson worker / usability F8: on an upload's page "Practice line 1"
    must be on the first screen at 375 x 667, end <= 620 px; tools/lab/ui-tests/design-song-upload.cjs) ---- */
 /* an upload's name is already the bar title: the big second copy goes (design F12 "the title appears twice"), its maqam stays */
@@ -2235,7 +2134,6 @@ html .btn.primary:focus-visible { outline: 2px solid var(--pearl-2); outline-off
 .rp-chip.off { border-color: var(--warn); color: var(--warn); }
 .big-note { color: var(--pearl-ink); }
 #lesson .big-note, .rp-note { color: var(--pearl-ink); text-shadow: 0 0 36px var(--pearl-glow); }
-#lesson .big { border-color: transparent; }
 #bigNext .nx1, #lesson .big-next .nx1 { background: none; border-color: transparent; box-shadow: none; }
 .steps button { border-color: transparent; background: none; }
 .steps button.on { border-color: transparent; background: none; color: var(--text); box-shadow: inset 0 -2px 0 var(--gold); border-radius: 0; }
@@ -2307,13 +2205,8 @@ body.has-tabs .screen:not([hidden]) .actions { bottom: calc(max(12px, env(safe-a
 .mc-link:active, .ps-how:active { background: var(--card); transform: scale(.98); }
 /* the lesson: the step control is quiet text with a brass underline under the chosen step (a tab, so brass), the note
    sheet sits on the page (no walnut box), fast notes are grouped by an amber dashed edge ("watch out", not a label) */
-#lesson .steps { background: none; border-color: transparent; padding: 0; gap: 4px; }
 #lesson .steps button { background: none; border-radius: 0; }
 #lesson .steps button.on { background: none; color: var(--text); box-shadow: inset 0 -2px 0 var(--gold); }
-#lesson #strip { background: none; }
-#lesson #strip .chip { background: var(--card); }
-#lesson #strip .grp { border-color: var(--warn); }
-#lesson #strip .grp::before { background: var(--bg); color: var(--warn); }
 .lesson-foot .lesson-options summary { border-color: transparent; box-shadow: var(--lift); }
 .lesson-foot .lesson-options summary:active { background: var(--card); }
 /* Today's maqam chips: today = now (pearl ring), its caption spruce */
@@ -2328,13 +2221,6 @@ body.has-tabs .screen:not([hidden]) .actions { bottom: calc(max(12px, env(safe-a
 #songView .svp-btn:active { background: var(--card); transform: scale(.97); }
 .sv-maq { border-color: transparent; padding: 0; font-size: var(--t-sub); font-weight: 600; }
 /* the note sheet never scrolls inside a box (design.md D5: 18 px of chips were cut off on an 8-note line) */
-#lesson #strip { max-height: none; overflow: visible; }
-@media (max-height: 700px) {
-  #lesson #strip { padding: 4px 2px 2px; margin: 4px 0 2px; gap: 4px; }
-  #lesson #strip .chip { padding: 2px 6px 1px; }
-  #lesson #strip .chip .rs { font-size: var(--t-cap); margin-top: 0; }
-  #lesson #strip .grp { margin: 2px 0 6px; padding: 2px; }
-}
 /* -- 10. fewer text styles: three weights only (500 body, 600 rows and labels, 650 titles), the browser's bold (700) never
       used; Arabic in rows and chips one weight (600); SVG captions in the app's font -- */
 b, strong, h1, h2, h3, h4, th { font-weight: 650; }

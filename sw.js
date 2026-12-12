@@ -7,7 +7,6 @@ const ASSETS = [
   "./",
   "index.html",
   "style.css",
-  "tuner.css",
   "style-lesson.css",
   "style-upload.css",
   "style-home.css",

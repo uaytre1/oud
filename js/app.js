@@ -4,7 +4,7 @@ import { mySongs, createUpload, shortNames, exportUploads, renameMine, decideMom
 import { loadPlucks, plucksReady, playPlucks, stopPlucks } from './plucks.js';
 const PLUCKS_ON = true;    // his plucks in Listen (owner, 2026-11-29: yes, put them live); docs/memory/songs-and-audio/upload-in-app.md
 import { Listener, audioCtx, playNote, stopAll, click, hzToMidi, refHz, setRefHz } from './audio.js';
-import { analyzeTake, setScale, nearestInScale, pitchMatch, isQuarter, weakWrong, gradeOf, topFault } from './analyze.js';
+import { analyzeTake, setScale, nearestInScale, pitchMatch, isQuarter, gradeOf, topFault } from './analyze.js';
 import { takes, Recorder, shareTake, shareAllTakes, zipBlob } from './takes.js';
 import { mediaStore, durationOf, matchVersion } from './media.js';
 import { awake } from './awake.js';
@@ -58,7 +58,7 @@ const BEST = { 'hob-eih': 'main', 'ahib-al-lail': 'solo', 'hob-min-tihib': 'play
 const STEP_HINT = {
   listen: 'Listen, or tap a note to hear it alone.',
   slow: 'Play the highlighted note when ready.',
-  time: 'Play each note as it reaches the gold line.',
+  time: 'Play each note as it reaches the line.',   // NO_COLOUR_WORDS (critique item 5): the line is pearl; copy never names a colour
   ear: 'Find the hidden notes by ear.'   // BY_EAR
 };
 const STEPS = ['listen', 'slow', 'time', 'ear'];   // BY_EAR (js/by-ear.js): the fourth step
@@ -637,7 +637,7 @@ function renderHome() {
   if (mid) {
     let d = 0; const n = lineCount(); for (let k = 1; k <= n; k++) if (prog.done(k)) d++;
     const nxt = nextLine();
-    $('#homeSongSub').textContent = nxt === 'all' ? `Every line learned · ${n} of ${n}` : `${d} of ${n} lines learned`;
+    $('#homeSongSub').textContent = nxt === 'all' ? `Every line learned · ${n} of ${n}` : d ? `${d} of ${n} lines learned` : `${n} lines`;   // DAY_ONE: no zeros
     go2.hidden = nxt === 'all'; go2.textContent = `Line ${nxt} ›`; go2.setAttribute('aria-label', `Practise line ${nxt} of ${s2.title}`);
     go2.onclick = () => go(`#/lesson/${nxt}/${prog.get(nxt).slow ? 'time' : 'slow'}`);
   } else {
@@ -648,7 +648,11 @@ function renderHome() {
   // Keep going 2: the maqams, named once: today's maqam
   const m = todayMaqam(), learnedN = MAQAM_ORDER.filter(maqamLearned).length;
   $('#homeMaqamT').innerHTML = `Maqams · <bdi class="ar">${MAQAM_AR[m]}</bdi> today`;
-  $('#homeMaqamS').textContent = `${learnedN} of ${MAQAM_ORDER.length} learned · hear it, play it, name it`;
+  $('#homeMaqamS').textContent = `${learnedN ? `${learnedN} of ${MAQAM_ORDER.length} learned · ` : ''}hear it, play it, name it`;
+  // DAY_ONE (2026-12-12, overall critique item 14: day one said "Keep going" over "0 of 8" counts): nothing learned yet ->
+  // "Up next", and no zero counts
+  const anyDone = learnedN > 0 || Object.values(prog.all).some((x) => x && (x.time || x.slow || x.heard));
+  $('#homeKeepLabel').textContent = anyDone ? 'Keep going' : 'Up next';
   // Keep going 3: the learning path (its page: the stage's steps and the other stages)
   const st = Math.max(0, Math.min(STAGES.length - 1, store.get('path.stage', 0)));
   $('#homePathT').textContent = `Your path · stage ${st + 1} of ${STAGES.length}`;
@@ -853,37 +857,10 @@ $('#goSettingsTop').addEventListener('click', () => go('#/settings'));
 // About 10 minutes: tune, right hand (steady picking), left hand (warm-ups), then your song. A tick per item per
 // day; the streak counts days with at least 3 of the 4 (owner, 2026-11-23: "my daily practice").
 const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-// WEEK_STREAK (2026-12-11, learning-apps.md: Duolingo's streak with slack, Melodics' "missed days never reset your
-// place"): a day counts when he played anything (a lesson take, a warm-up or the risha trainer; tuning alone does not).
-// One missed day in any 7 is forgiven (kept, shown as a ring), so one busy day never breaks it; two in a row end it.
+// a day counts as played when he played anything (a lesson take, a warm-up or the risha trainer; tuning alone does not)
 const playedOn = (d) => { const x = store.get('day.' + dayKey(d), null); return !!(x && (x.song || x.left || x.right)); };
-function streakInfo(now = new Date()) {
-  const day = (k) => { const d = new Date(now); d.setDate(d.getDate() - k); return d; };
-  let n = 0; const kept = [];
-  for (let k = 0; k < 400; k++) {
-    if (playedOn(day(k))) { n++; continue; }
-    if (k === 0) continue;                                            // today is not over yet
-    if (n && playedOn(day(k + 1)) && kept.every((j) => j - k >= 7)) { kept.push(k); continue; }
-    break;
-  }
-  return { n, today: playedOn(day(0)), kept, week: Array.from({ length: 7 }, (_, i) => { const k = 6 - i, d = day(k);
-    return { k, letter: d.toLocaleDateString('en-GB', { weekday: 'narrow' }), played: playedOn(d), kept: kept.includes(k) }; }) };
-}
-// Off since 2026-12-11 (.19): the owner, the same night: weekly goals and streaks are "very side stuff"; he asked for
-// unnecessary things to be removed. The code stays for a later choice; Home shows nothing.
-const WEEK_STREAK = false;
-function renderWeek() {
-  const box = $('#homeWeek'); if (!box) return;
-  if (!WEEK_STREAK) { box.hidden = true; box.innerHTML = ''; return; }
-  const s = streakInfo();
-  const dots = s.week.map((d) => `<span class="hw-day${d.played ? ' on' : d.kept ? ' kept' : d.k === 0 ? ' now' : ''}" title="${d.kept ? 'Kept: one missed day a week is fine' : ''}"><i>${d.played ? '✓' : ''}</i><small>${d.letter}</small></span>`).join('');
-  const msg = s.n === 0 ? 'Play today to start your days in a row'
-    : s.today ? `<b>${s.n} ${s.n === 1 ? 'day' : 'days'}</b> in a row`
-    : `<b>${s.n} ${s.n === 1 ? 'day' : 'days'}</b> in a row · play today for ${s.n + 1}`;
-  const off = s.n && s.kept.some((k) => k < 7) ? ' · one day off is fine' : '';
-  box.innerHTML = `<div class="hw-days" aria-hidden="true">${dots}</div><p class="hw-msg">${msg}${off}</p>`;
-  box.setAttribute('aria-label', box.querySelector('.hw-msg').textContent);
-}
+// WEEK_STREAK (2026-12-11; off since .19, the owner: streaks are "very side stuff") was deleted 2026-12-12 (critique item 15):
+// the 7-day strip and its streak count were never shown. git history has them.
 function markDay(item) { const k = 'day.' + dayKey(), d = store.get(k, {}); if (!d[item]) { d[item] = Date.now(); store.set(k, d); } }
 const goalSongs = () => SONGS.filter(s => !s.exercise);
 function goalSong() {
@@ -930,7 +907,7 @@ function planForGoal() {
   // said "No mistakes!"): every Today's lesson starts in the tuner; the step ticks itself when every string has read green
   // once, and "Continue lesson" moves on without it (owner's daily practice, 2026-11-23: tune, right hand, left hand, song)
   if (TODAY_FROM_PATH && comeback()) items = comebackPlan(items);   // WELCOME_BACK
-  if (TUNE_FIRST) items = [...items.filter((it) => it.mode === 'read'), { song: 'tuner', version: '', pass: '', mode: 'tune', section: 0, title: 'Tune your oud', reason: 'Pick each string until it turns green.', minutes: 1 }, ...items.filter((it) => it.mode !== 'read')];   // a reading step (hold the oud) comes before tuning
+  if (TUNE_FIRST) items = [...items.filter((it) => it.mode === 'read'), { song: 'tuner', version: '', pass: '', mode: 'tune', section: 0, title: 'Tune your oud', reason: 'Pick each string until it shows ✓.', minutes: 1 }, ...items.filter((it) => it.mode !== 'read')];   // a reading step (hold the oud) comes before tuning
   return items;
 }
 // TODAY_FROM_PATH (2026-12-12, teaching critique F2: "Today's steps come from the current stage"; decision 2026-11-23 "Daily
@@ -1054,7 +1031,10 @@ function openGuideStep(autoplay) {
   if (!item) { go('#/', true); return; }   // TODAY_MERGED
   if (item.mode === 'pace') { path.openStep(item.path); return; }
   // a reading step (How to sit and hold): its guide opens over Today and the lesson moves on to the next step
-  if (item.mode === 'read') { store.set('guidedLesson', { ...session, index: session.index + 1 }); if (curScreen === 'home') { renderHome(); path.openStep(item.path); } else { go('#/', true); setTimeout(() => path.openStep(item.path), 400); } return; }   // TODAY_FROM_PATH: the risha trainer (renderPaceGuide adds the bar)
+  // SIT_NEXT (2026-12-12, overall critique item 7: the first minute ended in a text-only sheet with a grey Done): opened from
+  // Today's lesson, the guide ends with the main button to the next step ("I'm sitting right · Next: tune ›")
+  const readStep = () => { howtoNext = () => openGuideStep(false); path.openStep(item.path); howtoNext = null; };
+  if (item.mode === 'read') { store.set('guidedLesson', { ...session, index: session.index + 1 }); if (curScreen === 'home') { renderHome(); readStep(); } else { go('#/', true); setTimeout(readStep, 400); } return; }   // TODAY_FROM_PATH: the risha trainer (renderPaceGuide adds the bar)
   if (item.mode === 'quiz') { quiz.start(item.version, true); return; }   // MAQAM_QUIZ (TWO PATHS): the ear quiz is its own screen
   if (item.mode === 'tune') { go('#/tuner', true); return; }   // TUNE_FIRST: renderTuneGuide adds the step's bar
   const target = item.song === 'hardnotes' ? coach.hard.build() : SONGS.find(s => s.id === item.song);
@@ -1180,7 +1160,7 @@ function renderMaqamCard() {
   box.hidden = false;
   box.innerHTML = `<div class="mc-head"><b>${arSpan(name)}</b>${tonic ? `<span>home note <bdi class="ar">${tonic.ar}</bdi></span>` : ''}</div>` +
     `<div class="neck mc-neck">${neckSVG(null).replace('</svg>', dots + '</svg>')}</div>` +
-    `<div class="mc-foot">${seen.size} notes of this ${song.exercise ? 'scale' : 'song'} on your oud · brass = the home note</div>`;
+    `<div class="mc-foot">${seen.size} notes of this ${song.exercise ? 'scale' : 'song'} on your oud · the big dot is the home note</div>`;
   // teachers teach a maqam, then songs in it: link the scale and the songs both ways
   const fam = (s) => (/^([A-Za-z]+)/.exec(s || '') || [])[1];
   const maq = SONGS.find((x) => x.id === 'maqamat');
@@ -1596,7 +1576,7 @@ const repeat = {
     const main = COUNT_IN_BUTTON && (same || $('#actions #mainBtn') || $('#actions .btn.primary'));
     if (main) {
       this.btn = main; this.html = main.innerHTML; main.classList.add('counting');
-      main.innerHTML = `<span class="cd-fill" id="againIn"></span><span class="cd-l">${arSpan(label)}</span><small>starts by itself</small>`;
+      main.innerHTML = `<span class="cd-fill" id="againIn"></span><span class="cd-l">${arSpan(label)}</span>`;   // BTN_ONE_LINE (critique item 11): the fill is the countdown; "starts by itself" made the button two lines (said in its aria-label)
       main.setAttribute('aria-label', `${label.replace(/<[^>]+>/g, '')}: starts in ${secs} seconds. Tap elsewhere to stay.`);
       const fill = main.querySelector('.cd-fill');
       if (fill.animate) fill.animate([{ width: '0%' }, { width: '100%' }], { duration: secs * 1000, easing: 'linear', fill: 'forwards' });
@@ -2264,7 +2244,7 @@ function lessonTime() {
   // IN_TIME_STAGE: the lane shows the chips Start will move, where they will be at the Start tap (three beats and the 0.3 s
   // lead before the first note), so nothing jumps; under it "First" + the note and its place, and the neck at that note
   const groups = groupsOf(sectionNotes(), { splitRepeats: SPLIT_REPEATS }), bt = songBeat(sectionNotes());
-  lane.build(groups, bt); lane.update(groups[0].t - 3 * bt - 0.3 * timeSpeed);
+  lane.build(groups, bt); lane.fitRest(groups[0].t - 3 * bt - 0.3 * timeSpeed); lane.update(groups[0].t - 3 * bt - 0.3 * timeSpeed);
   const first = groups.find((g) => !g.grace);
   showBig(first, null);
   $('#bigWhere').textContent = 'Get ready';
@@ -2284,9 +2264,9 @@ function lessonTime() {
 // a beat of the fret warms to brass; beat lines ride with the notes; a hit plucks the chip (motion.md fix 5).
 const PPS = 170, LANE_GAP = 86, LANE_MIN = 150, LANE_MAX = 340, HIT_AT = 0.74;
 const lane = {
-  groups: [], pps: PPS, beat: null, lines: [],
+  groups: [], pps: PPS, beat: null, lines: [], shift: 0, shiftFrom: 0,
   build(groups, beatRef = null) {
-    const box = $('#lane');
+    const box = $('#lane'); this.shift = 0;
     for (const c of box.querySelectorAll('.lchip')) box.removeChild(c);
     this.groups = groups; this.beat = beatRef;
     const W = box.clientWidth || 358, hit = W * HIT_AT;
@@ -2333,8 +2313,17 @@ const lane = {
   },
   // where the strip is at song time nowRef: each chip reaches the line exactly at its own time
   offset(now) { return (now - this.groups[0].t) * this.pps; },
+  // LANE_REST (2026-12-12, overall critique item 6: at rest the first chip was cut by the left edge, -25..47 px at 390, off
+  // screen at 320): at rest the strip sits right by what the first chip needs to be whole (12 px in); from the Start tap that
+  // shift eases out over the first count-in beat, so nothing jumps and every chip still reaches the line at its own time
+  fitRest(nowRef) {
+    this.shift = 0; const g = this.groups[0]; if (!g) return;
+    const W = $('#lane').clientWidth || 340, left = W * HIT_AT - (g.L - this.offset(nowRef)) - (g.hw || 36);
+    this.shift = Math.max(0, 12 - left); this.shiftFrom = nowRef;
+  },
   update(nowRef) {
-    const W = $('#lane').clientWidth || 340, hit = W * HIT_AT, off = this.offset(nowRef);
+    const W = $('#lane').clientWidth || 340, off = this.offset(nowRef);
+    const k = this.shift ? Math.min(1, Math.max(0, (nowRef - this.shiftFrom) / (this.beat || 0.5))) : 1, hit = W * HIT_AT + this.shift * (1 - k) ** 2;
     let due = null; for (const g of this.groups) if (!g.grace && !g.state && g.t > nowRef - 0.12) { due = g; break; }
     const soon = this.beat || 0.5;
     for (const g of this.groups) {
@@ -2500,7 +2489,10 @@ byEar.setOpenLine((it) => {   // a due review: open its song, version and part, 
   go(`#/lesson/${it.line}/ear`);
 });
 debug.byEar = byEar;
-function renderPractice() { renderDailyCard(); renderPathPractice(); $('#hardLabel').textContent = coach.hard.label(); renderRishaTile(); }
+function renderPractice() {
+  renderDailyCard(); renderPathPractice(); $('#hardLabel').textContent = coach.hard.label(); renderRishaTile();
+  $('#goHard').setAttribute('aria-disabled', String(!coach.hard.list().length));   // TILE_LINE: dim until he has hard notes
+}
 // RISHA_RUNG (2026-12-11, a third design review: the risha ladder is a ladder only if he sees the rung): the Right hand
 // tile shows his latest pattern's best clean speed and the next step (+5 BPM, the trainer's own speed ladder)
 function renderRishaTile() {
@@ -2624,7 +2616,7 @@ const beatOn = () => BEAT_ON && store.get('beat', true);
 const isTremG = (g) => !!(g && g.tremSpan && g.count > 1);
 const tremGoal = () => (store.get('path.stage', 0) >= 3 ? 8 : 4);   // strokes a second: 4 up to the first tremolo stage (weeks 3-7), then 8
 const tremNeed = (g) => Math.min(4, g.count || 4);   // a setting key ('beat') so a switch can turn it off
-const WEAK_WRONG_ON = false;   // OFF: no rule passed the measurement (weakWrong in js/analyze.js, tools/lab/ui-tests/lesson-wrongnote.mjs)
+// WEAK_WRONG_ON (off: no rule passed the measurement, js/analyze.js weakWrong) deleted 2026-12-12 with its branch (critique item 15)
 function fingerDrift(okTimes) {
   const by = new Map();
   for (const o of okTimes || []) { if (!o.n || !o.n.finger || o.octave || o.wobbly || o.midi == null) continue; const a = by.get(o.n.key) || { n: o.n, c: [] }; a.c.push(100 * (o.midi - o.n.midi)); by.set(o.n.key, a); }
@@ -2918,7 +2910,7 @@ const practice = {
     if (p.weak) {
       // WEAK_WRONG (js/analyze.js): a weak onset is a wrong note only when it is clearly another note (1-3.5 half steps
       // off), not anything still ringing, and has a pick's click and jump; it then waits PRE_PICK_WAIT like any wrong note
-      if (!pitchMatch(p.midi, n)) { if (!(WEAK_WRONG_ON && weakWrong(p, n, (this.heardAll || []).filter((q) => q !== p && q.t < p.t)))) return; }
+      if (!pitchMatch(p.midi, n)) return;
       // a weak sound at a pitch that was just played is that note still ringing, not a new pick (owner: "the note
       // lingers and plays the next one by accident")
       // …unless it comes right after the last pick: that is a real soft repeat (فا فا فا); ringing swells up later
@@ -3155,12 +3147,12 @@ const practice = {
     const againSlow = () => { lessonSlow(); practice.start('wait'); };
     if (tune && !currentGuideItem()) {   // TUNE_FROM_LESSON: no auto-loop; tuning is the main action (a guided lesson goes on as before)
       setActions([{ label: `Tune string ${tune.string} ›`, primary: true, fn: () => openTunerOn(tune.string), id: 'mainBtn' }, { label: '↻ Again', fn: againSlow },
-        { label: 'Next: in time ›', fn: () => setStep('time') }]);
+        { label: 'In time ›', fn: () => setStep('time') }]);
       return;
     }
     if (untuned && !currentGuideItem()) {   // ONE_STORY: most notes off the same way, no one string to name: the tuner first
       setActions([{ label: 'Tune my oud ›', primary: true, fn: () => go('#/tuner'), id: 'mainBtn' }, { label: '↻ Again', fn: againSlow },
-        { label: 'Next: in time ›', fn: () => setStep('time') }]);
+        { label: 'In time ›', fn: () => setStep('time') }]);
       return;
     }
     if (guideResult(PASS_HOLDS ? runOk : !skipped && errs <= Math.max(1, Math.floor(n * 0.15)), againSlow)) return;
@@ -3170,7 +3162,7 @@ const practice = {
     // a take that is not clean makes the drill the main action (the notes to fix, one each side, until two clean runs);
     // a clean run that has not passed yet asks for the second one; "Next" only when the line passed
     if (FIX_FIRST && !clean && fixKs.length) setActions([{ label: `Fix it: ${fixNames.join(' · ')} ›`, primary: true, fn: () => drillOn(fixKs), id: 'mainBtn' }, { label: '↻ Again', fn: againSlow }, ...fingerBtn]);
-    else if (PASS_HOLDS && clean && !passed) setActions([{ label: `Once more · ${runs} of ${PASS.slowRuns} ›`, primary: true, fn: againSlow, id: 'mainBtn' }, { label: 'Next: in time ›', fn: () => setStep('time') }, ...fingerBtn]);
+    else if (PASS_HOLDS && clean && !passed) setActions([{ label: `Once more · ${runs} of ${PASS.slowRuns} ›`, primary: true, fn: againSlow, id: 'mainBtn' }, { label: 'In time ›', fn: () => setStep('time') }, ...fingerBtn]);
     else setActions([{ label: 'Next: play it in time ›', primary: true, fn: () => setStep('time'), id: 'mainBtn' }, { label: '↻ Again', fn: againSlow }, ...fingerBtn]);
     // LOOP_GUIDE: a take with mistakes starts again at once; a good take moves on to In time by itself (2 s, Stop cancels).
     // PASS_HOLDS: "good" = the line's Slowly pass (two runs in a row with at most one mistake); one good run asks for one more
@@ -3231,7 +3223,7 @@ const practice = {
   // ---- in time: count-in at the song's beat, notes slide to the line, judged live and at the end
   startAlong(loopRestart) {
     const ac = audioCtx(), speed = timeSpeed, notes = sectionNotes(), groups = groupsOf(notes, { splitRepeats: SPLIT_REPEATS });
-    lane.build(groups, songBeat(notes));
+    lane.build(groups, songBeat(notes)); if (!loopRestart) lane.fitRest(notes[0].t - 3 * songBeat(notes) - 0.3 * speed);   // LANE_REST: the strip leaves from where it rested
     // a loop restart has no count-in (2026-11-29, the owner: "it keeps changing too fast"; kept 2026-12-11: the hit line
     // now pulses on every beat, so the beat is visible between loops)
     // LOOP_LEAD (2026-12-11, the owner: "it starts on the note ... it should be empty or one second before, the player moving
@@ -3386,7 +3378,7 @@ const practice = {
     showResult({ stars, head, sub: HONEST_CARD && !allOk ? `${countsA} · on time ${s.timing == null ? '—' : s.timing + '%'}` : `${okN} of ${counted.length} note${counted.length === 1 ? '' : 's'} right · on time ${s.timing == null ? '—' : s.timing + '%'}`, tip, take, review: reviewA, tune: tuneA,
       count: { right: okN, of: counted.length, unit: counted.length === 1 ? 'note' : 'notes', warn: !!tuneA && okN >= counted.length }, mood: clean ? (allOk ? 'Clean take' : 'Good take') : null,
       drill: !FIX_FIRST, rule: PASS_HOLDS && !currentGuideItem() && clean ? `${PASS_TEXT.time}${passNow ? ' ✓' : ` · <span class="nw">clean at ${pct(speed)}</span>`}` : '',
-      beads: groupsA.map((g, k) => { const its = counted.filter((it) => kOfA(it.ref) === k); return { ar: g.ar, st: its.some((it) => it.status !== 'ok') ? 'bad' : its.some((it) => HONEST_CARD && it.grade && it.grade !== 'right') ? 'close' : 'ok' }; }) });
+      beads: beadsAlong(groupsA, counted, kOfA) });
     // THREE_CHECKS in the loop: the result card goes by at once, so the first check to fix rides along as a short line
     const fix3 = reviewA.ev.length ? threeChecks(reviewA, tuneA).find((c) => !c.ok) : null;
     const fixLine = fix3 ? fix3.short || fix3.k : '';   // SHORT_LOOP: 6 words at most
@@ -3563,9 +3555,12 @@ function threeChecks(review, tune = null) {
   const nearOnly = HONEST_CARD && wrong.length && wrong.every((e) => e.semis != null && Math.abs(e.semis) < 1.6 && e.n.finger);
   // NOT_HEARD (2026-12-11, the usability critique F1: In time said "2 skipped" for notes he played that the mic missed): in
   // In time a note with nothing heard is "not heard" and named; "skipped" stays for Slowly, where he tapped Skip
-  const unheard = review.timed && sk ? `${sk} not heard${review.unheard && review.unheard.length ? ` (${review.unheard.slice(0, 2).map((x) => `<bdi class="ar">${x}</bdi>`).join(', ')})` : ''}` : '';
+  // RTL_NAMES (2026-12-12, overall critique item 10: "(دو, صول)" broke across lines at 320 with the comma on the wrong side):
+  // the names are one right-to-left group that never breaks, put first ("دو · صول not heard"); more than two: the count
+  const shown = (review.unheard || []).slice(0, 2), names = shown.length ? `<bdi dir="rtl" class="ar nw">${shown.join(' · ')}</bdi>` : '';
+  const unheard = review.timed && sk ? (!names ? `${sk} not heard` : sk <= shown.length ? `${names} not heard` : `${sk} not heard (${names} …)`) : '';
   const ph = !wrong.length && !sk ? { ok: true, text: 'Every note, in order' }
-    : { ok: false, text: [wrong.length ? `${wrong.length} wrong` : '', unheard || (sk ? `${sk} skipped` : '')].filter(Boolean).join(', ') + (nearOnly && !sk ? `: a half step off, move finger ${wrong[0].n.finger} ${wrong[0].semis < 0 ? 'toward the body' : 'toward the pegs'}` : wrong.length || !review.timed ? ': hear it, sing it, then play it' : ': pick it clearly'),   // L5 (critique 2026-12-12)
+    : { ok: false, text: [wrong.length ? `${wrong.length} wrong` : '', unheard || (sk ? `${sk} skipped` : '')].filter(Boolean).join(', ') + (nearOnly && !sk ? `: a half step off, move finger ${wrong[0].n.finger} ${wrong[0].semis < 0 ? 'toward the body' : 'toward the pegs'}` : wrong.length || !review.timed ? ': hear it, sing it, then play it' : sk > 1 ? ': pick them clearly' : ': pick it clearly'),   // L5 (critique 2026-12-12)
       short: `Watch ${wrong.length ? wrong[0].n.ar : (review.unheard && review.unheard[0]) || 'every note'}` };
   return [{ k: 'Spacing', ar: 'المسافات', ...sp }, tm && { k: 'Timing', ar: 'الزمن', ...tm }, { k: 'Phrase', ar: 'الجملة', ...ph }].filter(Boolean);
 }
@@ -3598,6 +3593,18 @@ function openReplay(review, blob) {
   $('#rpNext').onclick = () => { pause(); show(Math.min(ev.length - 1, i + 1)); };
   sheet.hidden = false; show(0);
   const obs = new MutationObserver(() => { if (sheet.hidden) { pause(); obs.disconnect(); } }); obs.observe(sheet, { attributes: true, attributeFilter: ['hidden'] });
+}
+// BEAD_COUNT (2026-12-12, overall critique item 3: "5 of 7 right" over 8 chips, 6 green): a chip is coloured only by the
+// picks the count counts; a group of repeat picks alone (no counted pick) joins the chip before it of the same note as ×n,
+// or else shows dim ('rep'), so the green chips are the notes right and green + amber + red is the count's "of"
+function beadsAlong(groups, counted, kOf) {
+  const out = [];
+  groups.forEach((g, k) => {
+    const its = counted.filter((it) => kOf(it.ref) === k), prev = out[out.length - 1];
+    if (!its.length && prev && prev.key === g.key && prev.st !== 'rep') { prev.n = (prev.n || 1) + (g.count || 1); return; }
+    out.push({ key: g.key, ar: g.ar, n: its.length ? g.count || 1 : 0, st: !its.length ? 'rep' : its.some((it) => it.status !== 'ok') ? 'bad' : its.some((it) => HONEST_CARD && it.grade && it.grade !== 'right') ? 'close' : 'ok' });
+  });
+  return out.map((b) => ({ ar: b.n > 1 ? `${b.ar}<small class="bx">×${b.n}</small>` : b.ar, st: b.st }));
 }
 // RESULT_SHEET (2026-12-12, lesson-design.md L4; lessonui): the result is a sheet over the dimmed lesson (nothing under it
 // moves): the ring and one sentence, the line as beads (wrong boxed red, close amber), the fix, the checks; "Replay my take"
@@ -3733,7 +3740,12 @@ function openSettings() {
     return b;
   };
   const choices = selectableVersions(song);
-  choices.filter((v) => !v.more).forEach((v) => {
+  // SONG_OPTIONS_TWO (2026-12-12, overall critique item 9: six versions of حب إيه, Main and Player 4 side by side): a song
+  // shows Main (its best, or its first) and Simple; the others fold under "More versions" (an exercise or his own upload
+  // keeps every version in view: there each one is a scale or a take of his)
+  const first = (v) => v.id === BEST[song.id] || v === choices[0] || v.id === 'simple';
+  const isMore = (v) => !!v.more || (!song.exercise && !song.mine && !first(v));
+  choices.filter((v) => !isMore(v)).forEach((v) => {
     list.append(row(v));
     if (mediaVer && v.id === BEST[song.id]) {
       const rb = el('button', 'ver-row' + (realRowActive ? ' on' : ''), '<b>Real player</b><span class="tag real">real oud + notes</span><small>Practice to the real player’s recording with live Arabic notes and finger places shown on top.</small>');
@@ -3749,7 +3761,7 @@ function openSettings() {
       list.append(rb);
     }
   });
-  const more = choices.filter((v) => v.more);
+  const more = choices.filter(isMore);
   if (more.length) {
     const d = el('details', 'more-vers'); d.open = more.includes(version);
     d.append(el('summary', '', `More versions (${more.length})`));
@@ -4059,11 +4071,20 @@ function howtoCard(k) {
     (c.mistakes && c.mistakes.length ? `<div class="ht-box bad"><b>Common mistakes</b><ul>${c.mistakes.map(([m, f]) => `<li>${arSpan(m)} → ${arSpan(f)}</li>`).join('')}</ul></div>` : '') +
     (c.src && c.src.length ? `<p class="ht-src">Sources: ${c.src.map((u, i) => `<a href="${u}" target="_blank" rel="noopener">${i + 1}</a>`).join(' · ')}</p>` : '') + '</section>';
 }
+let howtoNext = null;   // SIT_NEXT: set while Today's lesson opens a reading step (openGuideStep)
 function openHowto(keys, title) {
   const ks = (Array.isArray(keys) ? keys : [keys]).filter((k) => HOWTO[k]); if (!ks.length) return;
   $('#howtoTitle').textContent = title || HOWTO[ks[0]].t;
   $('#howtoBody').innerHTML = ks.map(howtoCard).join('');
   $('#howtoBody').classList.toggle('single', ks.length === 1);           // one card: its title is already in the header
+  if (!title) { const t1 = $('#howtoBody .howto .ht-t'); if (t1) t1.hidden = true; }   // SIT_NEXT: the first card's title is the header (it said it twice)
+  const nx = howtoNext; howtoNext = null;
+  if (nx) {   // SIT_NEXT: from Today's lesson, one main button to the next step at the end of the guide
+    const s = guideSession(), it = s?.items[s.index];
+    const b = el('button', 'btn primary huge ht-next', `${ks[0] === 'hold' ? 'I’m sitting right' : 'Got it'} · Next: ${it && it.mode === 'tune' ? 'tune' : 'next step'} ›`); b.type = 'button';
+    b.addEventListener('click', () => { $('#howtoSheet').hidden = true; nx(); });
+    $('#howtoBody').append(b);
+  }
   $('#howtoSheet').hidden = false; $('#howtoBody').scrollTop = 0;
 }
 function openHowtoList() {

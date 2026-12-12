@@ -127,7 +127,7 @@ export function createCoach(d) {
       if (!s) { toast('No hard notes yet: play a few lines and Check my take will find them.', 4000); return; }
       setSong(s); go('#/lesson/all/slow');
     },
-    label() { const l = this.list(); return l.length ? l.map((k) => NOTES[k].ar).join(' · ') : 'Play a few lines first'; },
+    label() { const l = this.list(); return l.length ? l.map((k) => NOTES[k].ar).join(' · ') : 'None yet'; },   // TILE_LINE: one line on the tile (a tap says to play a few lines first)
   };
 
   // ------------------------------------------------------------------ CALL AND RESPONSE
@@ -339,7 +339,7 @@ export function createCoach(d) {
         chips.append(b);
       });
       this.sw = droneSwitch($('#tqDrone'), 'drone.taqsim', () => this.tonic(), true);
-      this.neck(null); this.drawTrail(); this.say(this.on ? 'Play freely. Green = inside the maqam.' : 'Tap Start and improvise. Green = inside the maqam.', '');
+      this.neck(null); this.drawTrail(); this.say(this.on ? 'Play freely. The neck marks each note: inside the maqam or not.' : 'Tap Start and improvise. The neck marks each note: inside the maqam or not.', '');   // copy never names a colour (critique item 5)
       $('#tqGo').textContent = this.on ? 'Stop' : 'Start';
       $('#tqGo').onclick = () => (this.on ? this.stop(true) : this.start());
     },
@@ -487,7 +487,7 @@ export function createCoach(d) {
       // RISHA_LADDER: held = seconds at the goal (within 10%) and even (70% or more) without a break
       const at = s && s.rate >= 0.9 * goal && s.even >= 70, now = audioCtx().currentTime;
       if (at) { this.heldFrom ??= now; this.held = Math.max(this.held || 0, now - this.heldFrom); } else this.heldFrom = null;
-      $('#trRate').textContent = s ? s.rate.toFixed(1) : '—';
+      const rateEl = $('#trRate'); rateEl.textContent = s ? s.rate.toFixed(1) : '0'; rateEl.classList.toggle('idle', !s);   // a dim 0 at rest (the '—' read as a broken bar; critique item 14)
       $('#trEven').style.width = `${s ? s.even : 0}%`;
       $('#trEvenTxt').textContent = s ? `${s.even}% even` : this.on ? 'Play tremolo on one string…' : 'Tap Start, then tremolo on one string.';
       $('#trBest').textContent = this.best ? `Best: ${this.best.toFixed(1)} a second${this.held >= 0.5 ? ` · held ${this.held.toFixed(1)} s` : ''}` : '';
