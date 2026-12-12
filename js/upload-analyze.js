@@ -119,6 +119,7 @@ const SR = 22050, HOP = 128, FPS = SR / HOP;
 // Rule P2 (2026-12-02; the second builder's rule, the owner's suggestion "the pick touches before it plucks"): the first
 // of two written notes is a pick's touch, not a stroke, when the second comes within 100 ms and is 6 dB or more louder,
 // the first's click is at most 30 dB, and no written note lies in the 500 ms before the first (a note after quiet).
+const P2_PITCHED = true;
 const P2_ON = true, P2_GAP = 0.100, P2_LOUDER = 6, P2_CLICK = 30, P2_QUIET = 0.5;
 // Main notes by the click (F1, 2026-12-02; owner: "many of the notes are considered decoration, where they aren't"): a
 // note is main, not "listen only", when it is sure (sieve, pyin, a 5 dB rise) OR the sieve names it and its pick has a
@@ -1950,6 +1951,9 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
       if (at[j] - at[a] > P2_GAP || levels[j] == null || levels[a] == null || levels[j] - levels[a] < P2_LOUDER) continue;
       if (a > 0 && at[a] - at[a - 1] <= P2_QUIET) continue;
       const c = clickDb(y, at[a]); if (c == null || c > P2_CLICK) continue;
+      // P2_PITCHED (2026-12-12, the owner's list item 3): a pickup with its own pitch (pyin names it) that differs from the
+      // next note is a note played before it, not the pick's touch: kept
+      if (P2_PITCHED && Math.abs(appKeys[notes[a][1]].midi - appKeys[notes[j][1]].midi) > 0.3 && W[a] && same(W[a].pyin, notes[a][1])) continue;
       drop.push(a);
     }
     for (const a of drop.reverse()) {

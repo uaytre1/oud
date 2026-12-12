@@ -15,6 +15,8 @@ computer generated out of the plucks library and it saves it in users songs"; "i
   Standard pitch / Video's pitch switch plays the generated oud at the written pitch or at midi + offset (notes and tremolo
   spans alike). Tested in Chromium (motashabiha, offset -2.06: first note 195.7 Hz -> 172.9 Hz, -2.14 half steps, and back;
   Conan, +0.07: the line, no switch); not on his phone.
+- **P2_PITCHED (item 3, rule P2)**: a pickup P2 would drop as the pick's touch is kept when pyin names its own pitch and
+  that pitch differs from the next note. Dev exam unchanged (fires on none of the 13 dev touches); targets unchanged.
 
 ## 2026-12-11 upload worker (after the upload critique of 2026-12-11, kept privately in Support/State/review)
 - **Time left (UP_ETA2, `js/my-songs.js`)**: the bar and "About N minutes left" come from the work done, never a clock.
