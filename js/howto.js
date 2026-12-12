@@ -97,7 +97,7 @@ export const HOWTO = {
       'Practice until your hand finds the strings without looking at the oud.',
     ],
     check: [
-      'Every note comes from the string you meant. Slowly marks a wrong string in red.',
+      'Every note comes from the string you meant. Slowly marks a wrong string with ✕.',
       'The rhythm stays even with the metronome. In time shows strings right and strokes on time.',
     ],
     mistakes: [
@@ -164,7 +164,7 @@ export const HOWTO = {
     t: 'Finding notes on a fretless neck', ar: 'أماكن النغمات على الزند',
     steps: [
       'Tune first: on an untuned oud your ear won’t hear what’s right, however much you practice.',
-      'Learn one note at a time with a tuner. Move the finger until the tuner shows green.',
+      'Learn one note at a time with a tuner. Move the finger until the tuner shows ✓.',
       'Keep the hand steady (thumb behind, straight wrist, gaps) so the finger lands in the same place.',
       'Hum or sing the note, then play it, and match the finger to your voice.',
       'In scale drills keep fingers down; the positions stick faster.',
@@ -305,7 +305,7 @@ export const HOWTO = {
       'Go round all strings a second time. New strings: retune twice a day for a week.',
     ],
     check: [
-      'The Tuner shows ✓ In tune (green, within 10 cents) on every string.',
+      'The Tuner shows ✓ In tune (within 10 cents) on every string.',
       'The two strings of a pair give one steady sound, with no slow wobble.',
       'Once a week tune by ear, fourths down from دو, then check it on the Tuner (our choice).',
     ],

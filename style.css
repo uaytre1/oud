@@ -825,7 +825,7 @@ body.has-tabs .screen:not([hidden]) .actions { bottom: calc(76px + env(safe-area
 .ec-bead.close, .ec-bead.oct { background: var(--gold-soft); border-color: var(--gold); color: var(--gold); }
 .ec-bead.miss, .ec-bead.out { border-color: var(--bad); color: var(--bad); }
 .ec-msg { text-align: center; font: 650 var(--t-card) var(--ui); min-height: 30px; color: var(--muted); text-wrap: balance; }   /* balance: no word alone on a line ("ear.", critique item 14) */
-.ec-msg.ok { color: var(--ok); } .ec-msg.close { color: var(--gold); } .ec-msg.far { color: var(--bad); }
+.ec-msg.ok { color: var(--ok); } .ec-msg.close { color: var(--warn); }   /* "close" is a verdict (amber), not brass: brass = the one action (critique item 5) */ .ec-msg.far { color: var(--bad); }
 .ec-msg.win { color: var(--ok); font-size: var(--t-title); }
 .ec-help { color: var(--muted); font-size: var(--t-sub); text-align: center; margin: 4px 0; }
 .ec-neck { max-width: 340px; margin: 0 auto; }

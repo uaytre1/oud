@@ -58,7 +58,7 @@ const BEST = { 'hob-eih': 'main', 'ahib-al-lail': 'solo', 'hob-min-tihib': 'play
 const STEP_HINT = {
   listen: 'Listen, or tap a note to hear it alone.',
   slow: 'Play the highlighted note when ready.',
-  time: 'Play each note as it reaches the gold line.',
+  time: 'Play each note as it reaches the line.',   // NO_COLOUR_WORDS (critique item 5): the line is pearl; copy never names a colour
   ear: 'Find the hidden notes by ear.'   // BY_EAR
 };
 const STEPS = ['listen', 'slow', 'time', 'ear'];   // BY_EAR (js/by-ear.js): the fourth step
@@ -934,7 +934,7 @@ function planForGoal() {
   // said "No mistakes!"): every Today's lesson starts in the tuner; the step ticks itself when every string has read green
   // once, and "Continue lesson" moves on without it (owner's daily practice, 2026-11-23: tune, right hand, left hand, song)
   if (TODAY_FROM_PATH && comeback()) items = comebackPlan(items);   // WELCOME_BACK
-  if (TUNE_FIRST) items = [...items.filter((it) => it.mode === 'read'), { song: 'tuner', version: '', pass: '', mode: 'tune', section: 0, title: 'Tune your oud', reason: 'Pick each string until it turns green.', minutes: 1 }, ...items.filter((it) => it.mode !== 'read')];   // a reading step (hold the oud) comes before tuning
+  if (TUNE_FIRST) items = [...items.filter((it) => it.mode === 'read'), { song: 'tuner', version: '', pass: '', mode: 'tune', section: 0, title: 'Tune your oud', reason: 'Pick each string until it shows ✓.', minutes: 1 }, ...items.filter((it) => it.mode !== 'read')];   // a reading step (hold the oud) comes before tuning
   return items;
 }
 // TODAY_FROM_PATH (2026-12-12, teaching critique F2: "Today's steps come from the current stage"; decision 2026-11-23 "Daily
@@ -1184,7 +1184,7 @@ function renderMaqamCard() {
   box.hidden = false;
   box.innerHTML = `<div class="mc-head"><b>${arSpan(name)}</b>${tonic ? `<span>home note <bdi class="ar">${tonic.ar}</bdi></span>` : ''}</div>` +
     `<div class="neck mc-neck">${neckSVG(null).replace('</svg>', dots + '</svg>')}</div>` +
-    `<div class="mc-foot">${seen.size} notes of this ${song.exercise ? 'scale' : 'song'} on your oud · brass = the home note</div>`;
+    `<div class="mc-foot">${seen.size} notes of this ${song.exercise ? 'scale' : 'song'} on your oud · the big dot is the home note</div>`;
   // teachers teach a maqam, then songs in it: link the scale and the songs both ways
   const fam = (s) => (/^([A-Za-z]+)/.exec(s || '') || [])[1];
   const maq = SONGS.find((x) => x.id === 'maqamat');

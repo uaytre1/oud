@@ -339,7 +339,7 @@ export function createCoach(d) {
         chips.append(b);
       });
       this.sw = droneSwitch($('#tqDrone'), 'drone.taqsim', () => this.tonic(), true);
-      this.neck(null); this.drawTrail(); this.say(this.on ? 'Play freely. Green = inside the maqam.' : 'Tap Start and improvise. Green = inside the maqam.', '');
+      this.neck(null); this.drawTrail(); this.say(this.on ? 'Play freely. The neck marks each note: inside the maqam or not.' : 'Tap Start and improvise. The neck marks each note: inside the maqam or not.', '');   // copy never names a colour (critique item 5)
       $('#tqGo').textContent = this.on ? 'Stop' : 'Start';
       $('#tqGo').onclick = () => (this.on ? this.stop(true) : this.start());
     },

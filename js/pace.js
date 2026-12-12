@@ -104,7 +104,7 @@ export function createPace({ $, el, listener, store, toast, onDone, saveTake, ta
   const walkOrder = () => { const n = strings().length, down = Array.from({ length: n }, (_, i) => n - i); return [...down, ...down.slice(1, -1).reverse()]; };
   const noteOf = (k, c = 0) => (P().walk ? openNote(walkOrder()[c % walkOrder().length]) : k.bass ? BASS() : st.scale ? NOTES[SCALE[c % SCALE.length]] : HIGH);
   const HINTS = () => ({
-    watch: `Watch and listen: the computer plays it slowly. Gold box = now.${P().walk ? '' : ` قرار = the low ${BASS().ar} string (${BASS().string}).`}`,
+    watch: `Watch and listen: the computer plays it slowly. The lit box = now.${P().walk ? '' : ` قرار = the low ${BASS().ar} string (${BASS().string}).`}`,
     step: 'No click. Play the lit box; the coach checks the string and waits for you, then moves on.',
     time: 'After 4 clicks, play on the click. The coach judges every stroke; a good run starts the next one faster.',
   });
@@ -240,7 +240,7 @@ export function createPace({ $, el, listener, store, toast, onDone, saveTake, ta
       }
       if (now > end + 0.4) {
         stop(false); ui.msg.textContent = 'Now play it yourself, slowly.';
-        const g = st.gen; setTimeout(() => { if (g === st.gen && !st.active) { setMode('step'); ui.msg.textContent = 'Now you: tap Start and play the gold box.'; } }, 1500);
+        const g = st.gen; setTimeout(() => { if (g === st.gen && !st.active) { setMode('step'); ui.msg.textContent = 'Now you: tap Start and play the lit box.'; } }, 1500);
         return;
       }
       st.raf = requestAnimationFrame(tick);
@@ -396,7 +396,7 @@ export function createPace({ $, el, listener, store, toast, onDone, saveTake, ta
     let run = 0, longest = 0; got.forEach((n) => { run = n ? run + 1 : 0; longest = Math.max(longest, run); });
     const heldBeats = P().hold ? Math.floor(longest / P().perBeat) : null;
     const tip = missed > targets.length * 0.2 ? `${missed} strokes missing. Go back to Slowly until the order is easy, then try again.`
-      : stringsPct != null && stringsPct < 80 ? (P().walk ? 'Some strokes were on the wrong string. The gold box says which string; try Slowly first.'
+      : stringsPct != null && stringsPct < 80 ? (P().walk ? 'Some strokes were on the wrong string. The lit box says which string; try Slowly first.'
         : `The قرار strokes go on the low ${BASS().ar} (string ${BASS().string}), the others on string 3. Practice Slowly first.`)
         : notesPct != null && notesPct < 80 ? 'Some strokes were not on the note shown. Move the left hand only when the next cycle starts.'
           : mean < -0.025 ? 'You rush a little: you play before the click. Wait for it.'
