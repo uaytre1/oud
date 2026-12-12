@@ -62,7 +62,7 @@ const gaps = (m, keys) => { const v = keys.map((k) => [k, m[k]]).filter(([, x]) 
     r.slowPlay = await p.evaluate(MEASURE);
     const sh = shift(r.slowIdle, r.slowPlay, ['note', 'where', 'strip', 'neck', 'next']);
     check(sh.every(([, d]) => d <= 2), `${tag} Slowly: nothing moves at Start (${sh.map(([k, d]) => `${k} ${d}`).join(', ')})`);
-    const noteMin = pad ? 140 : short ? 80 : 120;
+    const noteMin = pad ? 140 : H <= 600 ? 72 : short ? 80 : 120;   // L3 (critique 2026-12-12): 72 px on the smallest phones
     check(r.slowPlay.noteFs >= noteMin, `${tag} Slowly: the note ${r.slowPlay.noteFs} px (>= ${noteMin})`);
     check(r.slowPlay.whereFs >= 22 && r.slowPlay.msgFs >= 22, `${tag} Slowly: where to play ${r.slowPlay.whereFs} px, verdict line ${r.slowPlay.msgFs} px (>= 22)`);
     check(r.slowPlay.min >= 15, `${tag} Slowly playing: smallest text ${r.slowPlay.min} px (${r.slowPlay.minAt})`);
@@ -70,6 +70,9 @@ const gaps = (m, keys) => { const v = keys.map((k) => [k, m[k]]).filter(([, x]) 
     check(r.slowIdle.scrollH <= r.slowIdle.inner + 1 && r.slowPlay.scrollH <= r.slowPlay.inner + 1, `${tag} Slowly: no scroll (${r.slowIdle.scrollH}, ${r.slowPlay.scrollH} of ${H})`);
     r.slowGaps = gaps(r.slowPlay, ['steps', 'mic', 'note', 'msg', 'where', 'strip', 'neck', 'next', 'foot']);
     console.log(`      ${tag} Slowly spacing: ${r.slowGaps.join(' · ')}`);
+    // L3: no two blocks touch or overlap while playing (the mic row sits in the tabs' place by design)
+    const tight = r.slowGaps.filter((x) => !/^steps>mic /.test(x) && +x.split(' ').pop() < 2);
+    check(!tight.length, `${tag} Slowly: every gap >= 2 px (${tight.join(', ') || 'ok'})`);
     // right: the hand-off, frame by frame
     await p.evaluate(() => { window.__rec = []; const t0 = performance.now(); (function f() { const n = document.querySelector('#bigNote'), m = document.querySelector('#mark'), cs = getComputedStyle(n);
       window.__rec.push({ t: performance.now() - t0, note: n.textContent, mark: m.className, op: +cs.opacity, tr: cs.transform }); if (window.__rec.length < 2400) requestAnimationFrame(f); })(); });
@@ -121,9 +124,15 @@ const gaps = (m, keys) => { const v = keys.map((k) => [k, m[k]]).filter(([, x]) 
       let band = 0; for (let i = 1; i < kids.length; i++) band = Math.max(band, kids[i].top - kids[i - 1].bottom);
       band = Math.max(band, rb.bottom - Math.max(...kids.map((k) => k.bottom)) - 24);
       const btns = [...document.querySelectorAll('#lesson button')].filter((x) => x.offsetParent && x.getBoundingClientRect().height > 0).map((x) => x.textContent.trim().slice(0, 30));
-      return { top: Math.round(rb.top), bottom: Math.round(rb.bottom), footTop: Math.round(foot.top), band: Math.round(band), scrollH: document.scrollingElement.scrollHeight, inner: innerHeight, beads: box.querySelectorAll('.r-beads span').length, btns };
+      const main = document.querySelector('#actions #mainBtn'), cd = document.querySelector('#againIn');
+      const sm = box.querySelector('.r-more summary'), mr = sm && sm.getBoundingClientRect(), moreIn = !sm || (mr.top >= rb.top - 1 && mr.bottom <= rb.bottom + 1 && box.scrollTop === 0 && box.scrollHeight <= box.clientHeight + 1);
+      return { top: Math.round(rb.top), bottom: Math.round(rb.bottom), footTop: Math.round(foot.top), band: Math.round(band), scrollH: document.scrollingElement.scrollHeight, inner: innerHeight, beads: box.querySelectorAll('.r-beads span').length, btns,
+        moreIn, fix: !!main && /Fix it/.test(main.textContent), counting: !!main && main.classList.contains('counting'), cdOther: !!cd && !!main && !main.contains(cd) };
     });
+    // L2 (critique 2026-12-12): with "Fix it" as the main button, the countdown runs on it, not on "Again"
+    if (r.slowResult.fix || r.slowResult.cdOther) check(!r.slowResult.cdOther && (r.slowResult.counting || !r.slowResult.btns.length), `${tag} result: the countdown is on Fix it (counting ${r.slowResult.counting}, elsewhere ${r.slowResult.cdOther})`);
     check(r.slowResult.bottom <= r.slowResult.footTop + 1, `${tag} result: the sheet ends above the foot (${r.slowResult.bottom} / ${r.slowResult.footTop})`);
+    check(r.slowResult.moreIn, `${tag} result: "⋯ More" whole inside the sheet, the sheet itself not scrolled (L4)`);
     check(r.slowResult.band <= 80, `${tag} result: no empty band over 80 px inside (${r.slowResult.band})`);
     check(r.slowResult.scrollH <= r.slowResult.inner + 1, `${tag} result: no page scroll (${r.slowResult.scrollH} of ${r.slowResult.inner})`);
     console.log(`      ${tag} result buttons: ${r.slowResult.btns.join(' | ')}; beads ${r.slowResult.beads}`);
@@ -152,7 +161,10 @@ const gaps = (m, keys) => { const v = keys.map((k) => [k, m[k]]).filter(([, x]) 
         const cin = document.querySelector('#countIn'), cr = cin.getBoundingClientRect(), chips = [...lane.querySelectorAll('.lchip')].filter((c) => c.style.visibility !== 'hidden').map((c) => (c.firstElementChild || c).getBoundingClientRect());
         const lr = lane.getBoundingClientRect(), onScreen = chips.filter((c) => c.right > lr.left && c.left < lr.right).length;
         const hitCin = cin.textContent && chips.some((c) => c.left < cr.right && c.right > cr.left && c.top < cr.bottom && c.bottom > cr.top);
-        window.__lrec.push({ ac: ac.currentTime, x: m ? +m[1] : null, p: ((t) => (t === 'none' ? 0 : +t.split('(')[1].split(',')[0] - 1))(getComputedStyle(lane.querySelector('.hit')).transform), cin: cin.textContent, hitCin, onScreen, now: lane.querySelectorAll('.lchip.now').length,
+        // L1 (critique 2026-12-12): no two chips on screen overlap (more than 1 px each way)
+        let ovl = 0; const vis = chips.filter((c) => c.right > lr.left && c.left < lr.right);
+        for (let i = 0; i < vis.length; i++) for (let j = i + 1; j < vis.length; j++) { const a = vis[i], q = vis[j]; const w = Math.min(a.right, q.right) - Math.max(a.left, q.left), h = Math.min(a.bottom, q.bottom) - Math.max(a.top, q.top); if (w > 1 && h > 1) ovl = Math.max(ovl, Math.round(w)); }
+        window.__lrec.push({ ac: ac.currentTime, x: m ? +m[1] : null, p: ((t) => (t === 'none' ? 0 : +t.split('(')[1].split(',')[0] - 1))(getComputedStyle(lane.querySelector('.hit')).transform), cin: cin.textContent, hitCin, ovl, onScreen, now: lane.querySelectorAll('.lchip.now').length,
           start: pr.alongStart, speed: pr.alongSpeed, base: pr.base, lat: ac.outputLatency || 0 }); }
       if (window.__lrec.length < 5000) requestAnimationFrame(f); })(); });
     await p.waitForTimeout(700);
@@ -179,11 +191,13 @@ const gaps = (m, keys) => { const v = keys.map((k) => [k, m[k]]).filter(([, x]) 
       const beat = beatT.length > 1 ? beatT[1] - beatT[0] : null, peaks = [];
       if (beat) for (let k = -3; k < 6; k++) { const bt = st + k * beat + R[R.length - 1].lat;   /* the output latency as reported once the sound runs (it reads 0 at first) */ const w = R.filter((x) => x.ac >= bt - 0.05 && x.ac <= bt + 0.3); if (w.length < 5) continue; const pk = w.reduce((a, x) => (x.p > a.p ? x : a), w[0]); const late = R.filter((x) => x.ac >= bt + 0.29 && x.ac <= bt + 0.32); const prev = R[R.indexOf(pk) - 1];
         if (pk.p > 0.02) peaks.push({ d: Math.round((pk.ac - bt) * 1000), first: !!prev && prev.ac < bt, left: late.length ? late[0].p / pk.p : null }); }
-      return { countOk, cinOver, nowCounts, zeroAt, speeds: s2.map((v) => Math.round(v)), spread: spread == null ? null : +spread.toFixed(3), peaks };
+      const overlap = Math.max(0, ...R.map((x) => x.ovl || 0));
+      return { overlap, countOk, cinOver, nowCounts, zeroAt, speeds: s2.map((v) => Math.round(v)), spread: spread == null ? null : +spread.toFixed(3), peaks };
     });
     r.lane = L;
     check(L && L.countOk, `${tag} In time: a chip on screen at the first count`);
     check(L && !L.cinOver, `${tag} In time: the count-in never sits over a chip`);
+    check(L && L.overlap === 0, `${tag} In time: no two chips overlap (widest overlap ${L && L.overlap} px)`);
     check(L && L.nowCounts.length === 1 && L.nowCounts[0] === 1, `${tag} In time: exactly one "now" chip (seen ${L && L.nowCounts.join('/')}${L && L.zeroAt.length ? ' at ' + L.zeroAt.join(' ') : ''})`);
     check(L && L.spread != null && L.spread <= 0.05, `${tag} In time: one lane speed (spread ${L && L.spread}; ${L && L.speeds.slice(0, 12).join(' ')} px/s)`);
     const pk = (L && L.peaks) || [], dmed = pk.length ? pk.map((x) => x.d).sort((a, b) => a - b)[pk.length >> 1] : null, leftMax = pk.length ? Math.max(...pk.map((x) => x.left || 0)) : null;

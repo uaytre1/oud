@@ -342,7 +342,7 @@ function route() {
   if (keepScroll) { const y = scrollMem.get(key); window.scrollTo(0, y); requestAnimationFrame(() => { if (lastRoute && lastRoute.key === key) window.scrollTo(0, y); }); }
   if (name === 'lesson' && autoGuided && currentGuideItem()) {
     const expected = location.hash;
-    if (step !== 'listen') setTimeout(() => {
+    if (step !== 'listen' && step !== 'ear') setTimeout(() => {   // BY_EAR_GUIDE: By ear starts with his tap
       if (location.hash === expected && currentGuideItem() && !practice.active && !practice.starting) practice.start(step === 'time' ? 'along' : 'wait');
     }, 150);
     else lessonListen.auto = expected;
@@ -919,7 +919,11 @@ function planForGoal() {
     get: i => ({ ...prog.get(i, target, part), recent: evidence[[target.id, ver.id, part.id, i].join('/')] }), hasPractised: warmVersion !== 'open-strings',
     warmup: { song: 'warmups', version: warmVersion, pass: warmVersion },
     hard: weak ? { song: weak.id, version: 'hard', pass: 'hard' } : null }),
-    { mode: store.get('learnMode', null), song: target, learned: maqamLearned, yesterday: memYesterday() });   // TOMORROW_MEMORY
+    { mode: store.get('learnMode', null), song: target, learned: maqamLearned, yesterday: earDue(target) || memYesterday() });   // TOMORROW_MEMORY
+  // BY_EAR_GUIDE (critique B3 step A): "Yesterday's line from memory" is a due By ear review first (one blind round there)
+  const due = earDue(target);
+  if (due) items = items.map((it) => (it.memory === 'all' && it.song === due.song && String(it.section) === String(due.line)
+    ? { ...it, mode: 'ear', memory: undefined, title: `Review line ${due.line} by ear`, reason: 'Play it blind, once. One slip is fine.' } : it));
   if (TODAY_FROM_PATH) items = fromPath(items, { target, ver, part, hasPractised });
   if (firstDays()) items = items.filter((it) => it.mode !== 'quiz');   // FIRST_DAYS: no maqam ear quiz yet
   // TUNE_FIRST (2026-12-11, the usability critique F2: the first lesson never tuned; with every string 45 cents flat Slowly
@@ -1035,10 +1039,13 @@ function startGuidedLesson() {
   if (!session) store.set('guidedLesson', { date: dayKey(), items: planForGoal(), index: 0 });
   openGuideStep(false);
 }
+// BY_EAR_GUIDE (critique B3 step A, 2026-12-12: Today's "Find line N by ear" opened Slowly's old by-ear mode, a third by-ear
+// system): a song line's by-ear step opens the By ear step (#/lesson/<n>/ear); a maqam scale's (an exercise) stays in Slowly
+const guideStepOf = (item, s = SONGS.find((x) => x.id === item.song)) => (item.mode === 'ear' ? (s && !s.exercise ? 'ear' : 'slow') : item.mode);
 function currentGuideItem() {
   const session = guideSession(), item = session?.items[session.index];
   if (!item || item.song !== song.id || item.version !== version.id || item.pass !== pass.id ||
-      String(item.section) !== String(lineNo) || (item.mode === 'ear' ? 'slow' : item.mode) !== step ||
+      String(item.section) !== String(lineNo) || guideStepOf(item, song) !== step ||
       $('#lesson').hidden) return null;
   return item;
 }
@@ -1061,7 +1068,7 @@ function openGuideStep(autoplay) {
   // song's real recording when the version has one; the other steps keep his own choice
   if (item.learnMode === 'ear' && item.mode === 'listen' && !target.exercise && chosen.media) { realMode = true; useRealInListen = true; }
   autoGuided = autoplay;
-  go('#/lesson/' + item.section + '/' + (item.mode === 'ear' ? 'slow' : item.mode), true);
+  go('#/lesson/' + item.section + '/' + guideStepOf(item, target), true);   // BY_EAR_GUIDE
 }
 function guideResult(clean, retry) {
   const item = currentGuideItem();
@@ -1623,7 +1630,14 @@ $$('#steps button').forEach((b) => b.addEventListener('click', () => setStep(b.d
 // RESULT_SHEET (lessonui): the result sits on the foot as one sheet; the foot's height is kept in --foot-h
 if (window.ResizeObserver) { const f = $('#lesson .lesson-foot'); new ResizeObserver(() => $('#lesson').style.setProperty('--foot-h', `${Math.round(f.getBoundingClientRect().height)}px`)).observe(f); }
 
+// BY_EAR_LINES (critique B1, 2026-12-12: #/lesson/all/ear hid 63 notes on a 1219 px page): By ear is for one numbered line of
+// a song; the whole song or a join opens its first line's By ear, an exercise (scales, warm-ups) opens Slowly
+const earLineOk = (l = lineNo) => /^\d+$/.test(String(l)) && !song.exercise;
 function renderLesson() {
+  if (step === 'ear' && !earLineOk()) {
+    if (song.exercise) step = 'slow'; else lineNo = joinedAfter(lineNo) || 1;
+    history.replaceState(history.state, '', `#/lesson/${lineNo}/${step}`);
+  }
   if (step !== 'slow') { const ml = $('#memLine'); if (ml) ml.hidden = true; $('#lesson').classList.remove('memory', 'memnow'); }   // usability F13: "From memory" is Slowly's label only
   // TITLE_FIX (.147, the owner's phone read "Whole whole recording · Uploa..."): an upload's whole recording is named by the
   // song alone; a title with no Arabic in it uses the UI font, not the Arabic one
@@ -1635,6 +1649,7 @@ function renderLesson() {
   $$('#steps button').forEach((b) => {
     const s = b.dataset.step, ok = s === 'listen' ? g.heard : s === 'slow' ? g.slow : s === 'ear' ? byEar.learnedHere() : prog.done(lineNo);   // BY_EAR
     b.classList.toggle('on', s === step); b.classList.toggle('ok', !!ok);
+    if (s === 'ear') b.hidden = !earLineOk();   // BY_EAR_LINES
     b.setAttribute('aria-pressed', String(s === step));
   });
   // the hint shows on the first few visits of each step only
@@ -1859,6 +1874,10 @@ const memOn = () => store.get('learnMode', null) === 'notes' && step === 'slow' 
 let memPeek = null;
 function memOrder(n) { const odd = [], even = []; for (let i = n - 1; i >= 1; i--) (i % 2 ? odd : even).push(i); return [...odd, ...even, 0]; }
 // TOMORROW_MEMORY: the line he last played clean (Slowly, a whole line), by day; the plan asks for one from an earlier day
+// BY_EAR_GUIDE: the first By ear review due today for this song (js/by-ear.js), in the shape memYesterday gives
+function earDue(target = goalSong()) {
+  try { const it = byEar.due().find((x) => x.song === target.id && /^\d+$/.test(String(x.line))); return it ? { day: it.due, song: it.song, version: it.version, pass: it.pass, line: +it.line } : null; } catch (_) { return null; }
+}
 function memYesterday() {
   const t = dayKey(), a = store.get('memLine', null), b = store.get('memPrev', null);
   return a && a.day !== t ? a : b && b.day !== t ? b : null;
@@ -2280,14 +2299,30 @@ const lane = {
     if (beatRef) pps = Math.max(110, Math.min(pps, (hit - 44) / (3 * beatRef + 0.3 * timeSpeed)));   // the count-in: the first chip whole in view at the Start tap
     this.pps = pps;
     const t0 = groups[0].t;
-    groups.forEach((g, k) => {
+    // LANE_ROWS (critique L1, 2026-12-12: tight chips were at least 40 px wide however close, so close notes overlapped,
+    // "صولري"): two neighbours whose chips (as drawn, the "now" one 12% bigger) would touch take turns above and below the
+    // middle (row-a / row-b, 64 px tall), so a chip's room is the distance to the next chip in ITS row; the name gets
+    // smaller only when even that is short (fit-m 24 px, fit-s 20 px)
+    groups.forEach((g) => {
       g.state = null; g.cls = ''; g.L = (g.t - t0) * pps;
-      const room = Math.min(k > 0 ? (g.t - groups[k - 1].t) * pps : 1e9, k + 1 < groups.length ? (groups[k + 1].t - g.t) * pps : 1e9);
-      const tight = !g.grace && room < LANE_GAP - 6;
-      g.el = el('div', 'lchip' + (g.grace ? ' grace' : '') + (tight ? ' tight' : '') + (g.tremSeg && g.count > 2 ? ' tremchip' : ''),
+      g.el = el('div', 'lchip' + (g.grace ? ' grace' : '') + (g.tremSeg && g.count > 2 ? ' tremchip' : ''),
         `<div class="lc"><span class="ar">${g.ar}</span><span class="sf">${sf(g)}</span></div>${g.count > 1 ? `<span class="x${g.tremSpan ? ' trem' : ''}">${xLabel(g)}</span>` : ''}`);
-      if (tight) g.el.firstChild.style.width = `${Math.max(40, Math.round(room - 6))}px`;
-      box.append(g.el); g.hw = (g.el.offsetWidth || 72) / 2;   // LANE_FIT
+      g.el.style.visibility = 'hidden';   // until update() places it (else, for a frame, every chip sat at the lane's left edge)
+      box.append(g.el); g.nw = g.el.firstChild.offsetWidth || 72;
+    });
+    const gapPx = (a, b) => (groups[b].t - groups[a].t) * pps;
+    const near = (a, b) => a >= 0 && b < groups.length && !groups[a].grace && !groups[b].grace && gapPx(a, b) < Math.max(LANE_GAP - 6, (groups[a].nw + groups[b].nw) / 2 * 1.12 + 4);
+    let row = 0;
+    groups.forEach((g, k) => {
+      const tight = near(k - 1, k) || near(k, k + 1);
+      if (tight) {
+        row = near(k - 1, k) ? 1 - row : 0;
+        const same = Math.min(near(k - 2, k - 1) && near(k - 1, k) ? gapPx(k - 2, k) : 1e9, near(k, k + 1) && near(k + 1, k + 2) ? gapPx(k, k + 2) : 1e9);
+        const w = Math.max(30, Math.min(72, Math.round(same / 1.12 - 6)));
+        g.el.classList.add('tight', row ? 'row-b' : 'row-a'); if (w < 52) g.el.classList.add(w < 40 ? 'fit-s' : 'fit-m');
+        g.el.firstChild.style.width = `${w}px`;
+      }
+      g.hw = (g.el.offsetWidth || 72) / 2;   // LANE_FIT
     });
     // beat lines, one per beat of the song, from three beats before the first note to the end
     const bx = $('#laneBeats'); bx.textContent = ''; this.lines = [];
@@ -2452,11 +2487,15 @@ const coach = createCoach({ saveTaqsim, refHz, dayNote: (k, m) => dayLog((d) => 
 // BY_EAR (js/by-ear.js, the By ear builder, 2026-12-12): the By ear step (find, blind x3, bridge), its spaced review and the
 // maqam echo game. It reads the lesson's own Listener and draws in #byEar; app.js only hands it the lesson's parts.
 const byEar = createByEar({ $, el, store, listener, neckSVG, where, setActions, go, toast, lineLabel,
-  ctx: () => ({ song, version, pass, lineNo, lineCount: lineCount() }),
-  onLearned: (l) => { if (/^\d+$/.test(String(l))) dayLog((d) => { d.lines[`${song.id}#${l}`] = 'ear'; }); } });   // DAY_LINE: "found line 2 by ear"
+  ctx: () => ({ song, version, pass, lineNo, lineCount: lineCount(), mainOnly }),
+  onLearned: (l) => { if (/^\d+$/.test(String(l))) dayLog((d) => { d.lines[`${song.id}#${l}`] = 'ear'; }); },   // DAY_LINE: "found line 2 by ear"
+  onFinish: () => guideResult(true, () => {}),
+  onTab: () => { const t = $('#steps [data-step=ear]'); if (t) t.classList.toggle('ok', byEar.learnedHere()); } });   // the By ear tab's ✓ (critique B16)   // BY_EAR_GUIDE: a session's end is the step's end in Today's lesson (Continue lesson)
 byEar.setOpenLine((it) => {   // a due review: open its song, version and part, then the line's By ear step
-  const s = SONGS.find((x) => x.id === it.song); if (!s) { toast('That song is not on this phone any more.'); return; }
-  setSong(s); const v = selectableVersions(s).find((x) => x.id === it.version); if (v) setVersion(v);
+  // critique B16: a review whose song or version is gone is cleared (it stayed due on Today for ever)
+  const s = SONGS.find((x) => x.id === it.song), v = s && selectableVersions(s).find((x) => x.id === it.version);
+  if (!s || !v) { byEar.drop(it.key); toast(s ? 'That version is gone: its review is cleared.' : 'That song is not on this phone any more: its review is cleared.'); if (curScreen === 'home') renderHome(); return; }
+  setSong(s); setVersion(v);
   if (it.pass && pass.id !== it.pass) setPass(it.pass);
   go(`#/lesson/${it.line}/ear`);
 });
@@ -3103,7 +3142,7 @@ const practice = {
         : fixN && worstOff ? worstOff.tip : currentGuideItem() ? '' : passed ? 'Now try it in time.' : 'Clean! Once more to pass.', take, review: { ...rv, skipped },
       tune, count: { right, of, unit, warn: !!untuned }, mood: untuned ? 'Almost there' : null, drill: !FIX_FIRST,
       beads: this.list.map((g, k) => ({ ar: g.ar, st: badKs.has(k) ? 'bad' : farKs.has(k) || closeKs.has(k) ? 'close' : 'ok' })),
-      rule: PASS_HOLDS && !currentGuideItem() && !untuned && (runOk || passed) ? `${PASS_TEXT.slow}${passed ? ' ✓' : ` · ${runs} of ${PASS.slowRuns}`}` : '',
+      rule: PASS_HOLDS && !currentGuideItem() && !untuned && (runOk || passed) ? `${PASS_TEXT.slow}${passed ? ' ✓' : ` · <span class="nw">${runs} of ${PASS.slowRuns}</span>`}` : '',
       next: showRhythm && rh.score < 80 && !skipped && !errs ? `${rh.tip} (rhythm ${rh.score}%)` : '',
     });
     const againSlow = () => { lessonSlow(); practice.start('wait'); };
@@ -3133,6 +3172,9 @@ const practice = {
     if (loopOn() && good) repeat.start(() => { practice.carryMic = true; setStep('time'); practice.carryMic = false; lessonTime.chosen = true; renderLesson(); practice.start('along'); }, 2, 'Now in time', true);
     else if (loopOn() && PASS_HOLDS && runOk) repeat.start(againSlow, 2, `Once more · ${runs} of ${PASS.slowRuns}`, true);
     else if (loopOn()) againSlow();
+    // L2 (critique 2026-12-12: the countdown ran on "Again" while the main button said "Fix it"): when Fix it is offered, the
+    // countdown is on Fix it
+    else if (FIX_FIRST && !clean && fixKs.length) repeat.start(() => drillOn(fixKs), 2, `Fix it: ${fixNames.join(' · ')}`);
     else if (errs || skipped) repeat.start(againSlow, 2);
   },
   // SAME_FAULT: the card that stops the loop (no timer: it waits for a tap)
@@ -3336,7 +3378,7 @@ const practice = {
     if (clean && !allOk && /^Clean/.test(head)) head = head.replace(/^Clean/, 'Good');
     showResult({ stars, head, sub: HONEST_CARD && !allOk ? `${countsA} · on time ${s.timing == null ? '—' : s.timing + '%'}` : `${okN} of ${counted.length} note${counted.length === 1 ? '' : 's'} right · on time ${s.timing == null ? '—' : s.timing + '%'}`, tip, take, review: reviewA, tune: tuneA,
       count: { right: okN, of: counted.length, unit: counted.length === 1 ? 'note' : 'notes', warn: !!tuneA && okN >= counted.length }, mood: clean ? (allOk ? 'Clean take' : 'Good take') : null,
-      drill: !FIX_FIRST, rule: PASS_HOLDS && !currentGuideItem() && clean ? `${PASS_TEXT.time}${passNow ? ' ✓' : ` · clean at ${pct(speed)}`}` : '',
+      drill: !FIX_FIRST, rule: PASS_HOLDS && !currentGuideItem() && clean ? `${PASS_TEXT.time}${passNow ? ' ✓' : ` · <span class="nw">clean at ${pct(speed)}</span>`}` : '',
       beads: groupsA.map((g, k) => { const its = counted.filter((it) => kOfA(it.ref) === k); return { ar: g.ar, st: its.some((it) => it.status !== 'ok') ? 'bad' : its.some((it) => HONEST_CARD && it.grade && it.grade !== 'right') ? 'close' : 'ok' }; }) });
     // THREE_CHECKS in the loop: the result card goes by at once, so the first check to fix rides along as a short line
     const fix3 = reviewA.ev.length ? threeChecks(reviewA, tuneA).find((c) => !c.ok) : null;
@@ -3400,7 +3442,8 @@ const practice = {
       }
       else if (this.missRun >= 2 && speed > TIME_SPEEDS[0]) { this.missRun = 0; loopSay(`Slower: ${pct(slowerThan(speed))}${fixLine ? ' · ' + fixLine : ''}`); again(slowerThan(speed), true)(); }
       else { if (clean && speed < 1) loopSay(`Clean! Faster: ${pct(fasterThan(speed))}`); else if (fixLine) loopSay(fixLine); again(clean ? fasterThan(speed) : speed, true)(); }
-    } else if (!clean) repeat.start(again(speed), 2);
+    } else if (!clean && FIX_FIRST && s.notes < 80 && fixKsA.length) repeat.start(() => drillOn(fixKsA), 2, `Fix it: ${fixNamesA}`);   // L2: the countdown on Fix it
+    else if (!clean) repeat.start(again(speed), 2);
   },
 };
 
@@ -3515,7 +3558,7 @@ function threeChecks(review, tune = null) {
   // In time a note with nothing heard is "not heard" and named; "skipped" stays for Slowly, where he tapped Skip
   const unheard = review.timed && sk ? `${sk} not heard${review.unheard && review.unheard.length ? ` (${review.unheard.slice(0, 2).map((x) => `<bdi class="ar">${x}</bdi>`).join(', ')})` : ''}` : '';
   const ph = !wrong.length && !sk ? { ok: true, text: 'Every note, in order' }
-    : { ok: false, text: [wrong.length ? `${wrong.length} wrong` : '', unheard || (sk ? `${sk} skipped` : '')].filter(Boolean).join(', ') + (nearOnly && !sk ? `: a half step off, move finger ${wrong[0].n.finger} ${wrong[0].semis < 0 ? 'toward the body' : 'toward the pegs'}` : wrong.length || !review.timed ? ': sing it with Hear it, then play' : ': pick it clearly'),
+    : { ok: false, text: [wrong.length ? `${wrong.length} wrong` : '', unheard || (sk ? `${sk} skipped` : '')].filter(Boolean).join(', ') + (nearOnly && !sk ? `: a half step off, move finger ${wrong[0].n.finger} ${wrong[0].semis < 0 ? 'toward the body' : 'toward the pegs'}` : wrong.length || !review.timed ? ': hear it, sing it, then play it' : ': pick it clearly'),   // L5 (critique 2026-12-12)
       short: `Watch ${wrong.length ? wrong[0].n.ar : (review.unheard && review.unheard[0]) || 'every note'}` };
   return [{ k: 'Spacing', ar: 'المسافات', ...sp }, tm && { k: 'Timing', ar: 'الزمن', ...tm }, { k: 'Phrase', ar: 'الجملة', ...ph }].filter(Boolean);
 }
@@ -3582,7 +3625,7 @@ function showResult({ stars, head, sub, tip, take, review, tune = null, count = 
   const fix = (sub ? `<div class="r-sub">${sub}</div>` : '') + (tip ? `<p class="r-tip">${arSpan(tip)}</p>` : '') +
     (checks.length ? '<div class="r-3">' + fixChecks.map((c) =>
       `<div class="r3 fix"><span class="r3k">${c.k} <bdi class="ar">${c.ar}</bdi></span><span class="r3v">${c.text}</span></div>`).join('') +
-      (okChecks.length ? `<p class="r3ok">${okChecks.map((c) => `<span>✓ ${c.k} <bdi class="ar">${c.ar}</bdi></span>`).join('')}</p>` : '') + '</div>' : '') +
+      (okChecks.length && !fixChecks.length ? `<p class="r3ok">${okChecks.map((c) => `<span>✓ ${c.k} <bdi class="ar">${c.ar}</bdi></span>`).join('')}</p>` : '') + '</div>' : '') +
     (next ? `<p class="r-later"><b>Next time</b> ${arSpan(next)}</p>` : '') +
     (rule ? `<p class="r-rule">${rule}</p>` : '');   // PASS_HOLDS: the pass rule is visible on the card
   const ringLabel = ringN ? `${ringN.right} of ${ringN.of} ${ringN.unit || 'notes'} right` : '';

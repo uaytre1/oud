@@ -4,7 +4,9 @@ import assert from 'node:assert/strict';
 import {
   judgePitch, verdictWords, addDays, daysBetween, learnedItem, reviewed, isDue, dueList, reviewPassed, whenWords,
   contourPoints, contourSVG, shapeWords, bridgeOf, nextPhase, rng, makePhrase, nextLevel, scaleKeys, REVIEW_DAYS,
+  plural, partsOf, partAt, tonicOf, transposeScale, scaleSteps, stepWords, HINTS,
 } from '../../../js/by-ear-core.js';
+import { NOTES } from '../../../js/notes.js';
 
 test('right within 0.45 half step, else higher / lower; an octave off is right (the phone mic)', () => {
   assert.equal(judgePitch(50.44, 50).verdict, 'right');
@@ -100,4 +102,46 @@ test('the level: 2 clean in a row adds a note (to 5), 4 slips take one away (to 
 test('the maqam scale: its first two lines, no repeats', () => {
   assert.deepEqual(scaleKeys({ lines: [['re', 'mi', 'fa', 'sol'], ['la', 'si', 'do', 'reH'], ['x']] }), ['re', 'mi', 'fa', 'sol', 'la', 'si', 'do', 'reH']);
   assert.deepEqual(scaleKeys(null), []);
+});
+
+test('critique B11: a line of 1 or 2 notes starts blind; plurals', () => {
+  assert.deepEqual(nextPhase({}, false, 1), { phase: 'blind', round: 1 });
+  assert.deepEqual(nextPhase({}, false, 2), { phase: 'blind', round: 1 });
+  assert.deepEqual(nextPhase({}, false, 3), { phase: 'find' });
+  assert.equal(plural(1, 'note'), '1 note'); assert.equal(plural(3, 'note'), '3 notes');
+});
+test('critique B1: a line over 12 notes is worked in parts of at most 8', () => {
+  assert.deepEqual(partsOf(8), [[0, 8]]); assert.deepEqual(partsOf(12), [[0, 12]]);
+  assert.deepEqual(partsOf(13), [[0, 7], [7, 13]]);
+  assert.deepEqual(partsOf(20), [[0, 7], [7, 14], [14, 20]]);
+  assert.ok(partsOf(63).every(([a, b]) => b - a <= 8));
+  assert.deepEqual(partAt(20, 8), [7, 14]);
+});
+test('critique B6: the contour can take the chips\' x', () => {
+  const P = contourPoints([50, 52, 53], 300, 56, 8, true, [250, 150, 50]);
+  assert.deepEqual(P.map((p) => p.x), [250, 150, 50]);
+});
+test('critique B2: the echo game in the song\'s key', () => {
+  assert.equal(tonicOf('Nahawand on Sol'), 'Sol'); assert.equal(tonicOf('Bayati on Re'), 'Re'); assert.equal(tonicOf('8 maqamat'), null);
+  const nah = ['doL', 're', 'miB', 'fa', 'sol', 'laB', 'siN', 'do'];
+  const sol = transposeScale(nah, NOTES, 'Sol');
+  assert.deepEqual(sol.map((n) => n.midi), [55, 57, 58, 60, 62, 63, 66, 67]);
+  assert.equal(sol[0].ar, 'صول');
+  assert.equal(sol[6].key, 'faSH');                     // فا♯, not صول♭
+  assert.deepEqual(transposeScale(nah, NOTES, 'Do').map((n) => n.key), nah);   // already on Do
+  const bay = transposeScale(['re', 'miQ', 'fa', 'sol', 'la', 'siB', 'do', 'reH'], NOTES, 'La');
+  assert.equal(bay[0].midi, 57); assert.equal(bay[1].midi, 58.3);   // the half-flat moves as a half-flat
+});
+
+test('critique B4: the hints step sound -> scale -> string -> finger; how far in the scale', () => {
+  assert.deepEqual(HINTS, ['sound', 'scale', 'string', 'finger']);
+  const bay = [50, 51.3, 53, 55, 57, 58, 60, 62];            // Bayati on Re, with its octave
+  assert.equal(scaleSteps(bay, 50, 53), 2);                  // ري -> فا: 2 notes up
+  assert.equal(scaleSteps(bay, 58, 55), -2);                 // سي♭ -> صول
+  assert.equal(scaleSteps(bay, 60, 62), 1);                  // over the octave
+  assert.equal(scaleSteps(bay, 45, 50), 3);                  // low لا -> ري
+  assert.equal(scaleSteps(bay, 50, 52), null);               // مي natural is not in Bayati
+  assert.equal(stepWords(2, 'Bayati'), '2 notes up in Bayati');
+  assert.equal(stepWords(-1, 'Bayati'), 'The next note down in Bayati');
+  assert.equal(stepWords(0), 'The same note again');
 });

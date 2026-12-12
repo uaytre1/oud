@@ -10,7 +10,7 @@ export const CLOSE_TOL = 1.6;           // under 1.6 half steps: "a little highe
 export const REVEAL_S = 30;             // a hidden note shows itself after 30 s on it
 export const PEEK_MS = 1200;            // a peek in Blind shows the names for 1.2 s
 export const BLIND_ROUNDS = 3;          // the whole line blind, 3 times
-export const HINTS = ['sound', 'string', 'finger'];   // the Hint button, step by step
+export const HINTS = ['sound', 'scale', 'string', 'finger'];   // the Hint button, step by step (critique B4: the step heard, then how far in the scale)
 export const REVIEW_DAYS = [1, 3, 7, 14];             // spaced review: a day, 3 days, a week, two weeks; then learned for good
 export const GAME_MIN = 3, GAME_MAX = 5;               // the maqam echo game: phrases of 3 to 5 notes
 
@@ -74,18 +74,19 @@ export function whenWords(days) {
 // ---- the line's contour: the up / down shape of its notes, no names
 // midis: one per note; returns the points of a polyline in a w x h box (pad inside), a flat line in the middle. rtl: the
 // first note on the right, as the line's chips read (right to left, like the lesson's strip)
-export function contourPoints(midis, w = 280, h = 56, pad = 8, rtl = false) {
+// xs (optional): the x of each note given by the page (the centre of its chip, B6), else spread evenly
+export function contourPoints(midis, w = 280, h = 56, pad = 8, rtl = false, xs = null) {
   if (!midis.length) return [];
   const lo = Math.min(...midis), hi = Math.max(...midis), span = Math.max(hi - lo, 4);   // 4 half steps at least: a small step looks small
   const mid = (lo + hi) / 2, n = midis.length;
   return midis.map((m, i) => ({
-    x: +(n === 1 ? w / 2 : rtl ? w - pad - (i * (w - 2 * pad)) / (n - 1) : pad + (i * (w - 2 * pad)) / (n - 1)).toFixed(1),
+    x: +(xs && xs.length === n ? xs[i] : n === 1 ? w / 2 : rtl ? w - pad - (i * (w - 2 * pad)) / (n - 1) : pad + (i * (w - 2 * pad)) / (n - 1)).toFixed(1),
     y: +(h / 2 - ((m - mid) / span) * (h - 2 * pad)).toFixed(1),
   }));
 }
 // states: one per note, '' (hidden), 'ok' (found / played), 'now' (asked now), 'shown' (its name is on screen)
-export function contourSVG(midis, states = [], { w = 280, h = 56, rtl = true, label = 'The shape of the line' } = {}) {
-  const P = contourPoints(midis, w, h, 8, rtl);
+export function contourSVG(midis, states = [], { w = 280, h = 56, rtl = true, label = 'The shape of the line', xs = null } = {}) {
+  const P = contourPoints(midis, w, h, 8, rtl, xs);
   const path = P.map((p, i) => `${i ? 'L' : 'M'}${p.x} ${p.y}`).join('');
   const dots = P.map((p, i) => `<circle class="bc-dot ${states[i] || ''}" cx="${p.x}" cy="${p.y}" r="${states[i] === 'now' ? 7 : 5}"/>`).join('');
   return `<svg class="be-contour" viewBox="0 0 ${w} ${h}" role="img" aria-label="${label}: ${shapeWords(midis)}"><path class="bc-line" d="${path}"/>${dots}</svg>`;
@@ -103,9 +104,11 @@ export function bridgeOf(thisLine, nextLine) {
   return [...thisLine.slice(-2), ...nextLine.slice(0, 2)];
 }
 
-// what a line asks for next: find its notes, then blind (round k of 3), then the bridge, then it is learned
-export function nextPhase(lp = {}, hasBridge = false) {
-  if (!lp.found) return { phase: 'find' };
+// what a line asks for next: find its notes, then blind (round k of 3), then the bridge, then it is learned. A line of 1 or 2
+// notes has nothing to find (its first note is given): it starts blind (critique B11)
+export const FIND_MIN = 3;
+export function nextPhase(lp = {}, hasBridge = false, count = FIND_MIN) {
+  if (!lp.found && count >= FIND_MIN) return { phase: 'find' };
   if ((lp.blind || 0) < BLIND_ROUNDS) return { phase: 'blind', round: (lp.blind || 0) + 1 };
   if (hasBridge && !lp.bridged) return { phase: 'bridge' };
   return { phase: 'learned' };
@@ -144,4 +147,62 @@ export function nextLevel({ len, streak }, clean, misses) {
 export function scaleKeys(maqamVersion) {
   if (!maqamVersion || !maqamVersion.lines) return [];
   return [...maqamVersion.lines[0], ...maqamVersion.lines[1]].filter((k, i, a) => a.indexOf(k) === i);
+}
+
+// "1 note", "3 notes" (critique B11: "1 notes")
+export const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+// ---- long lines (critique B1): a line of more than 12 notes is worked in parts of at most 8 (an upload's long line); the
+// chips and the contour show one part at a time, never two rows
+export const PART_MAX = 12, PART_SIZE = 8;
+export function partsOf(n) {
+  if (n <= PART_MAX) return [[0, n]];
+  const k = Math.ceil(n / PART_SIZE), size = Math.ceil(n / k), out = [];
+  for (let a = 0; a < n; a += size) out.push([a, Math.min(n, a + size)]);
+  return out;
+}
+export const partAt = (n, i) => { const P = partsOf(n); return P.find(([a, b]) => i >= a && i < b) || P[P.length - 1]; };
+
+// ---- the echo game's key (critique B2: Nahawand on Sol was played on Do): the song's tonic from "Nahawand on Sol"
+export const LETTERS = ['Do', 'Re', 'Mi', 'Fa', 'Sol', 'La', 'Si'];
+export function tonicOf(maqamText) {
+  const m = /\bon\s+([A-Za-z]+)/.exec(maqamText || ''); if (!m) return null;
+  const t = m[1][0].toUpperCase() + m[1].slice(1).toLowerCase();
+  return LETTERS.includes(t) ? t : null;
+}
+export const letterOf = (note) => { const m = /^(Do|Re|Mi|Fa|Sol|La|Si)/.exec((note && note.name) || ''); return m ? m[1] : null; };
+// the scale `keys` (NOTES keys, the home note first) moved so its home note is `tonic` (a letter: 'Sol'), at or above the
+// scale's own home note; each step goes to the NOTES key at that pitch (within a sixth of a tone; quarter tones .3 / .5) with
+// the letter it moved to (فا♯ not صول♭). Returns note objects with their key; [] when a step has no key at that pitch.
+export function transposeScale(keys, notes, tonic) {
+  const first = notes[keys[0]]; if (!first || !tonic) return keys.map((k) => ({ ...notes[k], key: k }));
+  const from = LETTERS.indexOf(letterOf(first)), to = LETTERS.indexOf(tonic); if (from < 0 || to < 0) return [];
+  if (from === to) return keys.map((k) => ({ ...notes[k], key: k }));
+  const base = { Do: 0, Re: 2, Mi: 4, Fa: 5, Sol: 7, La: 9, Si: 11 }[tonic];
+  let tm = Math.round(first.midi) - (((Math.round(first.midi) % 12) + 12) % 12) + base; if (tm < first.midi - 0.01) tm += 12;
+  const shift = tm - first.midi, steps = (to - from + 7) % 7, all = Object.entries(notes);
+  const out = [];
+  for (const k of keys) {
+    const n = notes[k], want = n.midi + shift, letter = LETTERS[(LETTERS.indexOf(letterOf(n)) + steps) % 7];
+    const near = all.filter(([, x]) => Math.abs(x.midi - want) <= 0.36 && !x.low).sort((a, b) => (letterOf(b[1]) === letter) - (letterOf(a[1]) === letter) || Math.abs(a[1].midi - want) - Math.abs(b[1].midi - want) || a[1].string - b[1].string);
+    const any = near.length ? near : all.filter(([, x]) => Math.abs(x.midi - want) <= 0.36).sort((a, b) => (letterOf(b[1]) === letter) - (letterOf(a[1]) === letter));
+    if (!any.length) return [];
+    out.push({ ...any[0][1], key: any[0][0] });
+  }
+  return out;
+}
+
+// ---- critique B4 (c): a hint between the sound and the string: how many notes of the maqam's scale up or down from the last
+// note found. scale: the scale's midis (one octave up from the home note; the octave note may be there too)
+export function scaleSteps(scale, from, to, tol = 0.35) {
+  const pcs = [...new Set((scale || []).map((m) => +m.toFixed(2)))].sort((a, b) => a - b).filter((m, i, a) => i === 0 || Math.abs(m - a[0] - 12) > tol);
+  if (pcs.length < 5) return null;
+  const deg = (m) => { for (let i = 0; i < pcs.length; i++) { const d = (m - pcs[i]) / 12, o = Math.round(d); if (Math.abs(m - pcs[i] - 12 * o) <= tol) return o * pcs.length + i; } return null; };
+  const a = deg(from), b = deg(to);
+  return a == null || b == null ? null : b - a;
+}
+export function stepWords(k, name = 'the scale') {
+  if (k === 0) return 'The same note again';
+  const n = Math.abs(k);
+  return `${n === 1 ? 'The next note' : `${n} notes`} ${k > 0 ? 'up' : 'down'} in ${name}`;
 }

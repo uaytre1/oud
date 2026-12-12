@@ -49,7 +49,7 @@
 #lesson #stage .msg:empty { display: flex; }
 #lesson.practising #stage .msg { height: 2.4em; }
 #lesson #stage .msg .ar { font-size: 1.15em; }
-#lesson #stage .big-where { min-height: 1.2em; margin: 0; font: 650 var(--t-title-l)/1.2 var(--ui); letter-spacing: -.01em; color: var(--text); }
+#lesson #stage .big-where { min-height: 1.2em; margin: 4px 0 0; font: 650 var(--t-title-l)/1.2 var(--ui); letter-spacing: -.01em; color: var(--text); }
 
 /* the whole line (LINE_SHEET B, the owner's pick): names only, 28 px; where to play is said once, by the neck and the line
    above it; done green, close amber, wrong red, now pearl */
@@ -62,6 +62,9 @@
 #lesson #stage #strip .chip .tw { font-size: var(--t-sub); }
 #lesson #stage #strip .chip .rs { display: block; margin: 0; font-size: var(--t-sub); line-height: 1; color: var(--muted); }
 #lesson #stage #strip .chip .x { top: -10px; font-size: var(--t-sub); }
+/* L3: a repeat's count shares the strokes' line (style-tremolo.css), here too: the rule above made the strokes a block, so a
+   "×3" chip was 67 px tall and stretched every chip in the row to 85 */
+#lesson #stage #strip .chip.multi .rs { display: inline-block; margin: 2px 0 0 4px; vertical-align: middle; }
 #lesson #stage #strip .chip.grace { opacity: .7; }
 #lesson #stage #strip .chip.now { background: var(--card2); color: var(--text-hi); box-shadow: inset 0 0 0 2px var(--pearl-2), 0 0 14px -2px var(--pearl-glow); }
 #lesson #stage #strip .chip.ok { background: var(--ok-soft); color: var(--ok); }
@@ -128,8 +131,15 @@
 #lesson #stage .lchip.grace .lc { min-width: 52px; height: 64px; opacity: .7; }
 #lesson #stage .lchip.grace .ar { font-size: var(--t-title); }
 #lesson #stage .lchip.grace .sf, #lesson #stage .lchip.tight .sf { display: none; }
-#lesson #stage .lchip.tight .lc { min-width: 0; padding: 0 4px; }
-#lesson #stage .lchip.tight .ar { font-size: var(--t-title-l); }
+#lesson #stage .lchip.tight .lc { min-width: 0; padding: 0 4px; overflow: hidden; }
+#lesson #stage .lchip.tight .ar { font-size: var(--t-title-l); white-space: nowrap; }
+/* L1 (critique 2026-12-12: close notes overlapped, "صولري"): notes closer than a chip take turns above and below the middle,
+   64 px tall; the name gets smaller only when even that leaves no room (fit-m 24 px, fit-s 20 px) */
+#lesson #stage .lchip.tight.row-a { top: calc(50% - 32px - 37px); }
+#lesson #stage .lchip.tight.row-b { top: calc(50% - 32px + 37px); }
+#lesson #stage .lchip.tight.row-a .lc, #lesson #stage .lchip.tight.row-b .lc { height: 64px; }
+#lesson #stage .lchip.tight.fit-m .ar { font-size: var(--t-title); }
+#lesson #stage .lchip.tight.fit-s .ar { font-size: var(--t-card); }
 /* the count-in: a small brass disc on top of the fret with three dots under it; never over a chip (motion.md fix 3) */
 #lesson #stage .lane .count-in { position: absolute; inset: auto; left: 74%; top: 10px; width: 44px; height: 44px; margin-left: -22px; z-index: 3;
   display: grid; place-items: center; border-radius: var(--r-round); background: var(--gold); color: var(--on-gold);
@@ -204,6 +214,11 @@
 #lesson #stage .result .r-acts:empty { display: none; }
 #lesson #stage .result .r-acts .r-replay { flex: 1 1 auto; min-height: 44px; margin: 0; }
 #lesson #stage .result .r-more { margin: 0; }
+/* L4 (critique 2026-12-12: at 320 x 568 "⋯ More" sat half under the foot): the card's middle scrolls itself, the head, the
+   buttons and More stay whole; the pass count never wraps alone ("1 of 2") */
+#lesson #stage .result > * { flex: none; }
+#lesson #stage .result > .r-fix { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
+#lesson #stage .result .r-rule .nw { white-space: nowrap; }
 #lesson #stage .result .r-more summary { min-height: 44px; display: flex; align-items: center; color: var(--muted); }
 /* the rescue: its own calm screen (no ring, no score): the note, why, the neck at the note */
 #lesson #stage .result.rescue { align-items: center; text-align: center; gap: 8px; }
@@ -256,7 +271,17 @@
   #lesson #stage .lane { height: 210px; }
   #lesson #stage .lane .count-in { top: 6px; width: 36px; height: 36px; margin-left: -18px; font-size: var(--t-title); }
   #lesson #stage .cin-dots { bottom: 6px; }
+  /* L1: the rows of close notes, a little closer to the middle (clear of the count-in disc at the top of a 210 px lane) */
+  #lesson #stage .lchip.tight.row-a { top: calc(50% - 26px - 31px); }
+  #lesson #stage .lchip.tight.row-b { top: calc(50% - 26px + 31px); }
+  #lesson #stage .lchip.tight.row-a .lc, #lesson #stage .lchip.tight.row-b .lc { height: 52px; }
   #lesson[data-step=time] #stage .neck { max-width: 220px; }
+  /* L3 (critique 2026-12-12: at 320 x 568 the note ran 13 px into the "I hear" row; msg>where and neck>next touched): a 72 px
+     note and 4 px between the blocks (the neck stays 220 px: at 200 its numbers drew under 15 px) */
+  #lesson #stage .big-note { font-size: 1.125em; }
+  #lesson #stage .big-next { margin-top: 4px; }
+  #lesson:not([data-step=time]) #stage .big { justify-content: flex-start; padding-top: 16px; }   /* the note's line box (its -.14em) clear of the mic row */
+  #lesson #stage #strip { padding-top: 4px; }   /* the count sits inside its chip now (style-tremolo.css): no room needed above */
 }
 /* very narrow phones (320 px): the side room goes to the neck */
 @media (max-width: 359px) {
