@@ -1058,7 +1058,10 @@ function openGuideStep(autoplay) {
   if (!item) { go('#/', true); return; }   // TODAY_MERGED
   if (item.mode === 'pace') { path.openStep(item.path); return; }
   // a reading step (How to sit and hold): its guide opens over Today and the lesson moves on to the next step
-  if (item.mode === 'read') { store.set('guidedLesson', { ...session, index: session.index + 1 }); if (curScreen === 'home') { renderHome(); path.openStep(item.path); } else { go('#/', true); setTimeout(() => path.openStep(item.path), 400); } return; }   // TODAY_FROM_PATH: the risha trainer (renderPaceGuide adds the bar)
+  // SIT_NEXT (2026-12-12, overall critique item 7: the first minute ended in a text-only sheet with a grey Done): opened from
+  // Today's lesson, the guide ends with the main button to the next step ("I'm sitting right · Next: tune ›")
+  const readStep = () => { howtoNext = () => openGuideStep(false); path.openStep(item.path); howtoNext = null; };
+  if (item.mode === 'read') { store.set('guidedLesson', { ...session, index: session.index + 1 }); if (curScreen === 'home') { renderHome(); readStep(); } else { go('#/', true); setTimeout(readStep, 400); } return; }   // TODAY_FROM_PATH: the risha trainer (renderPaceGuide adds the bar)
   if (item.mode === 'quiz') { quiz.start(item.version, true); return; }   // MAQAM_QUIZ (TWO PATHS): the ear quiz is its own screen
   if (item.mode === 'tune') { go('#/tuner', true); return; }   // TUNE_FIRST: renderTuneGuide adds the step's bar
   const target = item.song === 'hardnotes' ? coach.hard.build() : SONGS.find(s => s.id === item.song);
@@ -3761,7 +3764,12 @@ function openSettings() {
     return b;
   };
   const choices = selectableVersions(song);
-  choices.filter((v) => !v.more).forEach((v) => {
+  // SONG_OPTIONS_TWO (2026-12-12, overall critique item 9: six versions of حب إيه, Main and Player 4 side by side): a song
+  // shows Main (its best, or its first) and Simple; the others fold under "More versions" (an exercise or his own upload
+  // keeps every version in view: there each one is a scale or a take of his)
+  const first = (v) => v.id === BEST[song.id] || v === choices[0] || v.id === 'simple';
+  const isMore = (v) => !!v.more || (!song.exercise && !song.mine && !first(v));
+  choices.filter((v) => !isMore(v)).forEach((v) => {
     list.append(row(v));
     if (mediaVer && v.id === BEST[song.id]) {
       const rb = el('button', 'ver-row' + (realRowActive ? ' on' : ''), '<b>Real player</b><span class="tag real">real oud + notes</span><small>Practice to the real player’s recording with live Arabic notes and finger places shown on top.</small>');
@@ -3777,7 +3785,7 @@ function openSettings() {
       list.append(rb);
     }
   });
-  const more = choices.filter((v) => v.more);
+  const more = choices.filter(isMore);
   if (more.length) {
     const d = el('details', 'more-vers'); d.open = more.includes(version);
     d.append(el('summary', '', `More versions (${more.length})`));
@@ -4087,11 +4095,20 @@ function howtoCard(k) {
     (c.mistakes && c.mistakes.length ? `<div class="ht-box bad"><b>Common mistakes</b><ul>${c.mistakes.map(([m, f]) => `<li>${arSpan(m)} → ${arSpan(f)}</li>`).join('')}</ul></div>` : '') +
     (c.src && c.src.length ? `<p class="ht-src">Sources: ${c.src.map((u, i) => `<a href="${u}" target="_blank" rel="noopener">${i + 1}</a>`).join(' · ')}</p>` : '') + '</section>';
 }
+let howtoNext = null;   // SIT_NEXT: set while Today's lesson opens a reading step (openGuideStep)
 function openHowto(keys, title) {
   const ks = (Array.isArray(keys) ? keys : [keys]).filter((k) => HOWTO[k]); if (!ks.length) return;
   $('#howtoTitle').textContent = title || HOWTO[ks[0]].t;
   $('#howtoBody').innerHTML = ks.map(howtoCard).join('');
   $('#howtoBody').classList.toggle('single', ks.length === 1);           // one card: its title is already in the header
+  if (!title) { const t1 = $('#howtoBody .howto .ht-t'); if (t1) t1.hidden = true; }   // SIT_NEXT: the first card's title is the header (it said it twice)
+  const nx = howtoNext; howtoNext = null;
+  if (nx) {   // SIT_NEXT: from Today's lesson, one main button to the next step at the end of the guide
+    const s = guideSession(), it = s?.items[s.index];
+    const b = el('button', 'btn primary huge ht-next', `${ks[0] === 'hold' ? 'I’m sitting right' : 'Got it'} · Next: ${it && it.mode === 'tune' ? 'tune' : 'next step'} ›`); b.type = 'button';
+    b.addEventListener('click', () => { $('#howtoSheet').hidden = true; nx(); });
+    $('#howtoBody').append(b);
+  }
   $('#howtoSheet').hidden = false; $('#howtoBody').scrollTop = 0;
 }
 function openHowtoList() {

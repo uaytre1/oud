@@ -21,6 +21,11 @@
 #lesson.practising #stage .step-hint, #lesson.practising #stage .guided-label { display: block; visibility: hidden; }
 #lesson.practising #stage .step-hint[hidden], #lesson.practising #stage .guided-label[hidden] { display: none; }
 
+/* SONG_OPTIONS_ICON (2026-12-12, overall critique item 9: the gear meant app Settings on Today and Song options here): the
+   lesson's button is a sliders icon, in the text colour (brass is the one action) */
+#lesson .bar .ls-opts { color: var(--text); }
+#lesson .bar .ls-opts svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+
 /* ---- the note card (Listen, Slowly) ---- */
 #lesson #stage .big { position: static; flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center;
   min-height: 0; padding: 2px 0 8px; margin: 0; text-align: center; background: none; border: 0; border-radius: 0; animation: none; }
