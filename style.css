@@ -124,11 +124,8 @@ button { touch-action: manipulation; }
 .step-hint { color: var(--muted); font-size: var(--t-sub); margin: 8px 2px; text-align: center; line-height: 1.3; }
 
 .big { text-align: center; background: var(--card); border: 1px solid var(--frame); border-radius: var(--r-card); padding: 6px 12px 10px; transition: border-color var(--m-base) var(--e-out); }
-.big-note { font-family: var(--ar); font-size: var(--t-d4); line-height: 1.1; font-weight: 650; color: var(--gold); min-height: 100px; }
-.big-where { font-size: var(--t-title); font-weight: 650; min-height: 30px; }
 .neck { max-width: 250px; margin: 2px auto 0; }
 #lesson[data-step=time] .neck { max-width: 200px; }
-#lesson[data-step=time] .big-note { font-size: var(--t-d3); min-height: 84px; }
 .neck svg { width: 100%; display: block; }
 .neck .str { stroke: var(--line); stroke-width: 2; }
 .neck .str.on { stroke: var(--pearl-2); stroke-width: 4; }
@@ -139,8 +136,6 @@ button { touch-action: manipulation; }
 .neck .fn { fill: var(--on-gold); font-size: var(--t-sub); font-weight: 650; text-anchor: middle; }
 .neck .ring { fill: var(--bg); stroke: var(--gold); stroke-width: 2.5; }
 .neck .fo { fill: var(--gold); font-size: var(--t-cap); font-weight: 650; text-anchor: middle; }
-.big-next { color: var(--muted); min-height: 24px; font-size: var(--t-sub); }
-.big-next .ar { font-size: var(--t-card); }
 
 .flash { position: fixed; inset: 0; pointer-events: none; z-index: 20; opacity: 0; }
 
@@ -164,15 +159,9 @@ button { touch-action: manipulation; }
 .chip.ok { background: var(--ok-soft); border-color: var(--ok); }
 .chip.bad { background: var(--bad-soft); border-color: var(--bad); }
 
-.lane { position: relative; height: 84px; margin: 0 0 10px; background: var(--card); border: 1px solid var(--frame); border-radius: var(--r-card); overflow: hidden; }
 .lane .hit { position: absolute; top: 8px; bottom: 8px; left: 80%; width: 3px; margin-left: -1.5px; background: var(--gold); border-radius: var(--r-pill); box-shadow: 0 0 10px var(--gold); }
 .lchip { position: absolute; left: 0; top: 15px; width: 48px; height: 52px; border-radius: var(--r-tile); display: grid; place-items: center;
   background: var(--card2); border: 1px solid var(--frame); will-change: transform; }
-.lchip .ar { font-size: var(--t-title); }
-.lchip.grace { height: 38px; top: 22px; opacity: .6; }
-.lchip.ok { background: var(--ok); color: var(--on-ok); border-color: var(--ok); }
-.lchip.bad { background: var(--bad); color: var(--white); border-color: var(--bad); }
-.lchip.miss { opacity: .35; border-style: dashed; }
 
 .mic { display: flex; align-items: center; gap: 10px; margin: 4px 2px 0; font-size: var(--t-sub); color: var(--muted); }
 /* QUIET_PLAY (motion.md F9 / fix 12): the dot is steady; the level bar beside it is what lives */
@@ -270,23 +259,15 @@ button { touch-action: manipulation; }
   background: var(--card2); border: 1px solid var(--frame); border-radius: var(--r-tile); padding: 12px 14px; box-shadow: 0 6px 24px color-mix(in srgb, var(--black) 40%, transparent); }
 
 @media (max-width: 380px) {
-  .big-note { font-size: var(--t-d4); min-height: 104px; }
   .steps button { font-size: var(--t-sub); gap: 4px; }
 }
-@media (min-height: 800px) { .big-note { font-size: var(--t-d4); } .neck { max-width: 290px; } }
+@media (min-height: 800px) { .neck { max-width: 290px; } }
 
 /* ---- round 2 (reviewers): fit the screen, readable from the stand, calmer feedback ---- */
 #lesson .lesson-wrap { display: flex; flex-direction: column; min-height: calc(100dvh - 61px - env(safe-area-inset-top)); padding-bottom: 0; }
 #lesson .actions { margin-top: auto; }
 .big { position: relative; flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center; min-height: 0; }
-.big-note { font-size: var(--t-d4); min-height: 0; line-height: 1.25; } @media (max-height: 700px) { .big-note { font-size: var(--t-d3); } }
-.big-where { font-size: var(--t-title); } @media (max-height: 700px) { .big-where { font-size: var(--t-card); } }
-.big-next { font-size: var(--t-row); }
-.big-next .ar { font-size: var(--t-title); color: var(--text); }
 .msg { font-size: var(--t-row); margin: 4px 0 0; }
-.mark { position: absolute; right: 14px; top: 30%; font-size: var(--t-d2); font-weight: 650; line-height: 1; opacity: 0; pointer-events: none; }
-.mark.good { color: var(--ok); }
-.mark.bad { color: var(--bad); }
 
 .neck { width: 100%; max-width: 420px; margin: 4px auto 0; }
 .neck .str { stroke: var(--muted); opacity: .6; }
@@ -309,11 +290,7 @@ button { touch-action: manipulation; }
 /* In time: the lane leads, the card is small, no full-screen flash */
 #lesson[data-step=time] .neck { display: none; }
 #lesson[data-step=time] .big { flex: 0 0 auto; padding: 4px 12px 8px; }
-#lesson[data-step=time] .big-note { font-size: var(--t-d3); } @media (max-height: 700px) { #lesson[data-step=time] .big-note { font-size: var(--t-d2); } }
-.lane { height: clamp(110px, 18vh, 170px); }
-.lchip { width: 60px; height: 68px; top: calc(50% - 34px); border-radius: var(--r-tile); }
-.lchip .ar { font-size: var(--t-large); }
-.lchip.grace { width: 48px; height: 50px; top: calc(50% - 25px); }
+/* (L6, 2026-12-12: the old lane / big note sizes here were dead: style-lesson.css "#lesson #stage" sets them all) */
 .lchip.grace .ar { font-size: var(--t-title); }
 .lchip.ok { color: var(--on-ok); }
 .lane .hit { width: 4px; margin-left: -2px; }
@@ -1849,34 +1826,21 @@ body:has(#intro:not([hidden])) { overflow: hidden; }
    notes boxed together; the big note smaller */
 #lesson #strip { flex-wrap: wrap; overflow-x: hidden; overflow-y: auto; max-height: 172px; gap: 6px; padding: 12px 10px 10px;
   margin: 12px 0 10px; background: var(--card); border-radius: var(--r-tile); mask-image: none; -webkit-mask-image: none; align-content: flex-start; }
-#lesson #strip .chip { min-width: 44px; padding: 5px 7px 3px; border-radius: var(--r-tile); border-width: 1px; }
-#lesson #strip .chip .ar { font-size: var(--t-card); line-height: 1.25; }
 #lesson #strip .chip .sf { font-size: var(--t-cap); }
-#lesson #strip .chip .rs { font-size: var(--t-sub); }
 #lesson #strip .chip.tremchip { min-width: 64px; }
-#lesson #strip .br { flex: 0 0 100%; height: 1px; margin: 2px 0; }
-#lesson #strip .grp { display: flex; flex-wrap: wrap; gap: 3px; padding: 4px 3px 3px; border: 1.5px dashed var(--gold); border-radius: var(--r-tile);
-  position: relative; direction: rtl; margin: 6px 0 6px; }
 #lesson #strip .grp::before { content: 'FAST'; position: absolute; bottom: -8px; right: 8px; background: var(--card); color: var(--gold);
   font: 650 var(--t-cap) var(--ui); letter-spacing: .5px; padding: 0 4px; line-height: 1.4; }
-#lesson .big .big-note { font-size: var(--t-d2); min-height: 0; line-height: 1.15; } @media (max-height: 700px) { #lesson .big .big-note { font-size: var(--t-d1); } }
-#lesson .big .big-where { font-size: var(--t-card); margin-top: 4px; } @media (max-height: 700px) { #lesson .big .big-where { font-size: var(--t-row); } }
 /* LINE_SHEET on iPad: the line now sits under the note, so the lesson is one centred column like the phone (the old
    second column held the note row) */
 @media (min-width: 760px), (min-width: 600px) and (max-height: 520px) {
   #lesson .lesson-wrap { display: block; max-width: 640px; margin: 0 auto; }
   #lesson .lesson-foot { margin-top: 10px; }
-  #lesson #strip { max-height: 230px; }
-  #lesson #strip .chip .ar { font-size: var(--t-title); }
-  #lesson #strip .chip { min-width: 52px; }
 }
 /* LINE_SHEET, phone on its side (short and wide): the note and the neck on the left, the line on the right */
 @media (min-width: 600px) and (max-height: 520px) {
   #lesson .lesson-wrap { max-width: 980px; }
   #lesson .big { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 20px; align-items: start; }
   #lesson .big > * { grid-column: 1; }
-  #lesson .big > #strip { grid-column: 2; grid-row: 1 / span 9; margin: 0; max-height: calc(100vh - 236px); max-height: calc(100dvh - 236px); }
-  #lesson .big .big-note { font-size: var(--t-d1); }
 }
 
 /* THREE_CHECKS: Abu Rami's three checks after a take, one row each */
