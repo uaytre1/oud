@@ -83,7 +83,12 @@
 .px-tile:active { transform: scale(.97); background: var(--card2); }
 .px-tile:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .px-tile b { font-size: var(--t-sub); font-weight: 650; line-height: 1.2; }
-.px-tile small { display: none; }
+/* TILE_LINE (2026-12-12, overall critique item 13: the tiles' descriptions were hidden): one line each, 13 px, cut with …;
+   Hard notes with no notes yet is dim and says why (aria-disabled; a tap still explains) */
+.px-tile { min-width: 0; }
+.px-tile small { display: block; max-width: 100%; margin-top: -6px; font-size: var(--t-cap); line-height: 1.25; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.px-tile[aria-disabled="true"] { opacity: .5; }
+.px-tile[aria-disabled="true"] .px-ic { color: var(--muted); }
 .px-ic { display: grid; place-items: center; color: var(--gold); }
 .px-ic .dic { width: 26px; height: 26px; }
 @media (prefers-reduced-motion: reduce) { .px-tile { transition: none; } .px-tile:active { transform: none; } }

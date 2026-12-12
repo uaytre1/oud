@@ -127,7 +127,7 @@ export function createCoach(d) {
       if (!s) { toast('No hard notes yet: play a few lines and Check my take will find them.', 4000); return; }
       setSong(s); go('#/lesson/all/slow');
     },
-    label() { const l = this.list(); return l.length ? l.map((k) => NOTES[k].ar).join(' · ') : 'Play a few lines first'; },
+    label() { const l = this.list(); return l.length ? l.map((k) => NOTES[k].ar).join(' · ') : 'None yet'; },   // TILE_LINE: one line on the tile (a tap says to play a few lines first)
   };
 
   // ------------------------------------------------------------------ CALL AND RESPONSE

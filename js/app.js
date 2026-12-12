@@ -2516,7 +2516,10 @@ byEar.setOpenLine((it) => {   // a due review: open its song, version and part, 
   go(`#/lesson/${it.line}/ear`);
 });
 debug.byEar = byEar;
-function renderPractice() { renderDailyCard(); renderPathPractice(); $('#hardLabel').textContent = coach.hard.label(); renderRishaTile(); }
+function renderPractice() {
+  renderDailyCard(); renderPathPractice(); $('#hardLabel').textContent = coach.hard.label(); renderRishaTile();
+  $('#goHard').setAttribute('aria-disabled', String(!coach.hard.list().length));   // TILE_LINE: dim until he has hard notes
+}
 // RISHA_RUNG (2026-12-11, a third design review: the risha ladder is a ladder only if he sees the rung): the Right hand
 // tile shows his latest pattern's best clean speed and the next step (+5 BPM, the trainer's own speed ladder)
 function renderRishaTile() {
