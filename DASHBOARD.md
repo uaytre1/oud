@@ -4,7 +4,8 @@ One page to follow the team. Agents update it after every step, and remove what 
 **The owner's live board is https://uaytre1.github.io/oud/dash/** (he reads it on his phone). Update it with `python3 tools/dash_update.py` (see its header), push, and send an ntfy note with the button "Open the live board".
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
-## 2026-12-12 (Claude): live 2026-12-12.96
+## 2026-12-12 (Claude): live 2026-12-12.97
+- .97: By ear plays the line first and gives a "hear the step" hint; the echo game plays in the song's own key; no screen jump; fast notes in In time no longer overlap; Today's by-ear step opens By ear.
 - .96: By ear: a fourth way to practise a line (find each hidden note with higher/lower help, then play it blind 3 times, then join it to the next line), a review card on Today (1, 3, 7, 14 days), and a maqam echo game.
 - .95: the Motashabiha recording now plays at the chart's pitch (it was 2 half steps low).
 - .94: lesson screens: readable from the music stand, a ✓ / ≈ / ✕ mark on each note, a bigger In time lane, the countdown inside the main button, a calmer rescue screen.

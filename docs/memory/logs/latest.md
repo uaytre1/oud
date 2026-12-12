@@ -2503,6 +2503,17 @@ another agent's entry; add a correction line. Keep entries short; older entries 
   10 of 28: for their PASS lines. Tests: lesson, upload browser, offline update.
 - Next: EAR_POOL on with its PASS line; EAR_REMOVE with its own.
 
+## 2026-12-12 [claude] Build .97: critic fixes for By ear and the lesson screens
+- Critic (2026-12-12-critique-byear/REPORT.md: By ear 6.5, lessons 7.5). Merged work4/byear2 (721e881, 479fb12, c551541,
+  b93c962, 8f28109, 2e02cd6, 946e072; build-byear2-2026-12-12.md): B1 By ear only on single lines; B2 the echo game in
+  the song's own key; B5 0 px jump; B6 contour dots on their chips; B7, B8 (Stop keeps progress), B10, B11; B3 step A
+  (Today's by-ear step opens By ear for song lines); B4 hear the line first, a "hear the step" hint, a scale-step hint;
+  L1 In time close chips above/below (overlap 17 -> 0 px); L2 the countdown runs on Fix it; L3 320x568 gaps; L4-L6.
+  A 375x667 count-in regression found on merge was fixed (946e072). Not done (owner's calls, parked in STATE.md): B9, B13,
+  B3 step B.
+- Tested (quick): release, unit 71/71, lint 0, smoke, lessonui-stage ALL PASS at 4 sizes, byear-fixes-probe 24/24,
+  byear-probe 19/19, offline update. Not tested: a real oud, Safari, iPhone.
+
 ## 2026-12-12 [claude] Build .96: By ear (the By Ear builder)
 - Merged work4/byear (3f794ee, a3905f1, 9bc1d5a, b7d403f; build-byear-2026-12-12.md): #/lesson/<line>/ear with Find
   (only the first note named; higher / lower / right within 0.45 st; Hint: play -> string -> finger; reveal after 30 s),
