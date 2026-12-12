@@ -77,8 +77,8 @@ export const NOTES = {
   // HIGH_F5 (2026-12-12, the owner's upload orders item 6: notes above high لا could not be written): every quarter-tone
   // step from لا½♯ up to the high فا (F5, midi 77), so an upload names them. Half-flats 20 cents under the quarter tone (as
   // سي½♭ and مي½♭), the other quarter tones on it (as ري½♭ / فا½♯ above). All on string 1 with finger 4 (a shift up the
-  // neck), as faH / laH. Naming only: Write what I play and Move the song name them now; the upload's reading still
-  // votes on names up to لا (js/upload-analyze.js HI: with candidates up to فا it wrote octave-up names, made 96.7 -> 96.6).
+  // neck), as faH / laH. Naming only: Write what I play and Move the song name them now; the upload's reading never
+  // writes them (js/upload-analyze.js HIGH_F5: with candidates up to فا it wrote octave-up names, made 96.7 -> 96.6).
   laHSH: { ar: 'لا½♯', name: 'La half-sharp (high)', midi: 69.5, string: 1, finger: 4, high: true },
   siBH: { ar: 'سي♭', name: 'Si♭ (high)', midi: 70, string: 1, finger: 4, high: true },
   siQH: { ar: 'سي½♭', name: 'Si half-flat (high)', midi: 70.3, string: 1, finger: 4, high: true },

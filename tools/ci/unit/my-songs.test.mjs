@@ -22,7 +22,8 @@ test('resampleJS: polyphase equals the direct form; highs above the new Nyquist 
 // home note with them, and the tuning read the other way; a move a note cannot make (no key there) is not offered
 import { moveSong } from '../../../js/my-songs.js';
 import { NOTES } from '../../../js/notes.js';
-import { PREF, SOLFA } from '../../../js/upload-analyze.js';
+import { PREF as PREF0, SOLFA, HIGH_F5_KEYS } from '../../../js/upload-analyze.js';
+const PREF = [...PREF0, ...HIGH_F5_KEYS];   // as the result screen passes it
 test('moveSong: notes, spans, maqam and tuning move together; no key, no move', () => {
   const base = { id: 'my-x', title: 'x', maqam: 'Bayati on Re', maqamRead: { family: 'Bayati', tonic: 're', or: null },
     versions: [{ id: 'upload', tuning: { offset: -0.9, shift: 1 }, passes: [{ id: 'p1', notes: [[0, 're', 1], [0.4, 'mi', 1, 'g'], [0.8, 'sol', 1]], levels: [0, -3, 0],

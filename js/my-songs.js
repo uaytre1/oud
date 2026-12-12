@@ -496,7 +496,7 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
         // its songs move by 2: a Bayati مي½♭ + 1 has no key)
         const kit = job.moveKit, k = job.move || 0, ok = kit ? (job.moveOk ??= [-3, -2, -1, 1, 2, 3].filter((j) => !!moveSong(job.base, j, NOTES, kit.PREF, kit.SOLFA)).concat(0)) : [0];
         const next = (d) => { for (let j = k + d; Math.abs(j) <= 3; j += d) if (ok.includes(j)) return j; return null; };
-        if (!kit && !job.kitAsked) { job.kitAsked = true; import('./upload-analyze.js').then(({ PREF, SOLFA }) => { job.moveKit = { PREF, SOLFA }; if (job?.state === 'done' && !view().hidden) render(); }).catch(() => {}); }
+        if (!kit && !job.kitAsked) { job.kitAsked = true; import('./upload-analyze.js').then(({ PREF, SOLFA, HIGH_F5_KEYS = [] }) => { job.moveKit = { PREF: [...PREF, ...HIGH_F5_KEYS], SOLFA }; if (job?.state === 'done' && !view().hidden) render(); }).catch(() => {}); }
         const row = el('div', 'up-move'); row.setAttribute('role', 'group'); row.setAttribute('aria-label', 'Move the song');
         const mv = (d, sign, words) => { const b = el('button', 'up-mv', sign), j = next(d); b.type = 'button'; b.setAttribute('aria-label', words); b.disabled = j == null; b.addEventListener('click', () => { if (j != null) moveTo(j); }); return b; };
         const val = el('div', 'up-mv-val', `<b>Move the song</b><small>${k ? `${hs(k)} ${k > 0 ? 'up' : 'down'}` : 'As read'}</small>`); val.setAttribute('aria-live', 'polite');

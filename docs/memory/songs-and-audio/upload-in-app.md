@@ -9,9 +9,11 @@ computer generated out of the plucks library and it saves it in users songs"; "i
 "doesn't matter if there is a loading screen or takes a couple of mins"; "it needs to be accurate though and consistent".
 
 ## 2026-12-12 second upload builder (the owner's upload orders, items 1-6; per item, kept or not, with numbers: Support/State/review/upload-orders-build-2026-12-12.md)
-- **Keys up to the high فا (HIGH_F5, item 6, PARTLY: `js/notes.js`, PREF)**: one key for every quarter tone from لا½♯ (69.5)
-  to فا (77), string 1 finger 4, named as nameOf names the pitch (unit test). Write what I play and Move the song name them
-  now; The Ear's octave searches stop at 69 as before (EAR_TOP). NOT kept: the reading's vote with candidates up to 77
+- **Keys up to the high فا (HIGH_F5, item 6, PARTLY: `js/notes.js`, `HIGH_F5_KEYS` in js/upload-analyze.js)**: one key for
+  every quarter tone from لا½♯ (69.5) to فا (77), string 1 finger 4, named as nameOf names the pitch (unit test). Write what
+  I play and Move the song name them now; the reading never writes them (not in PREF; SOFT_NAME's key search stops at 69)
+  and The Ear's octave searches stop at 69 as before (EAR_TOP). (First built with the keys in PREF: the dev card was the
+  same, but a soft name took the new doH on the made tremolo-prep drill, added 0 -> 1 as saved, twice in a row; fixed.) NOT kept: the reading's vote with candidates up to 77
   (scaleKeys for the names; the fit stayed at 69): 17 dev recordings got octave- or twelfth-UP names (Hijaz on do: every
   doS -> doSH), made 96.7 -> 96.6, noisy hiss 163 -> 161, echo 150 -> 149. With the keys only, the dev exam is note for note
   identical on 67 of 67 recordings and the tremolo exam 21 / 25. So the upload still writes nothing above لا: no dev truth
