@@ -1842,12 +1842,13 @@ export function strokeRuns(y, t0, t1, mids, hop = 32) {
   return out;
 }
 export const ORN_TRILL = true, TR_NOTE_LO = 0.03, TR_NOTE_HI = 0.15, TR_CHANGES = 4, TR_RATE_LO = 6, TR_RATE_HI = 16, TR_HELD = 1.5;
+export const ORN_TRILL_SOUND = true, TS_GAP = 0.2, TS_MIN = 0.25, TS_RUN_HI = 0.15, TS_HELD = 2;
 export const ORN_MORDENT = true, MO_FIRST = 0.04, MO_NB_LO = 0.025, MO_NB_HI = 0.13, MO_SPAN = 0.30, MO_HOLD = 1.5;
 export const ORN_GRACE = true, GR_LO = 0.045, GR_HI = 0.13, GR_HOLD = 2.5, GR_BEFORE = 3.5;
 export const ORN_SOUND = true, SO_START = 0.020, SO_MAX = 0.45, SO_LO = 0.025, SO_HI = 0.13;
-export function ornPass(r, appKeys, y, { trill = ORN_TRILL, mordent = ORN_MORDENT, grace = ORN_GRACE, sound = ORN_SOUND } = {}) {
+export function ornPass(r, appKeys, y, { trill = ORN_TRILL, trillSound = ORN_TRILL_SOUND, mordent = ORN_MORDENT, grace = ORN_GRACE, sound = ORN_SOUND } = {}) {
   const N = r.notes, st = r.start || 0, out = { ornAt: [] };
-  if (!Array.isArray(N) || N.length < 2 || !(trill || mordent || grace || sound)) return out;
+  if (!Array.isArray(N) || N.length < 2 || !(trill || trillSound || mordent || grace || sound)) return out;
   const mid = (k) => (k && appKeys[k] ? appKeys[k].midi : null), T = (i) => N[i][0], M = (i) => mid(N[i][1]);
   const gap = (i) => (i + 1 < N.length ? T(i + 1) - T(i) : Infinity), near = (a, b) => a != null && b != null && Math.abs(a - b) <= 0.3;
   const step = (a, b) => a != null && b != null && Math.abs(a - b) >= ORN_STEP_LO && Math.abs(a - b) <= ORN_STEP_HI;
@@ -1874,6 +1875,39 @@ export function ornPass(r, appKeys, y, { trill = ORN_TRILL, mordent = ORN_MORDEN
     main.set(i, { key: mk, flag: N[i][3], orn: { kind: 'trill', midi: other, len: r3(T(j) - T(i) + med), way, notes: ch + 1, rate: Math.round(rate * 10) / 10 } });
     for (let k = i + 1; k <= j; k++) drop.add(k);
     i = j;
+  }
+  // TRILL FROM THE SOUND: the trills the written notes do not show (two notes in one stroke: the neighbour is never picked, so
+  // the reader writes the main note re-struck; or with a tremolo). A passage of written notes under TS_GAP s apart, TS_MIN s
+  // or longer, read with strokeRuns between the first note's pitch and the neighbours written in it or next to it (0.6-2.6
+  // half steps): the first pitch and its most-heard neighbour alternating as TRILL asks (four changes or more, 6-16 notes a
+  // second, each run 150 ms at most) = one main note with the trill; its way: 'rash' inside a tremolo span (the span stays),
+  // else 'each' when nearly every trill note has a written pick, else 'pair'.
+  if (trillSound && y) {
+    const off = r.offset || 0, used = [...new Set(N.filter((n) => n[3] !== 'g').map((n) => n[1]).filter((k) => mid(k) != null))];
+    for (let i = 0; i + 2 < N.length; i++) {
+      if (!free(i) || N[i][3] === 'g') continue;
+      let j = i; while (j + 1 < N.length && free(j + 1) && gap(j) <= TS_GAP) j++;
+      const t1 = T(j) + Math.min(gap(j), TS_GAP); if (j - i < 2 || t1 - T(i) < TS_MIN) continue;
+      const x = M(i), C = [[N[i][1], x]];
+      for (const k of new Set([...N.slice(i, j + 1).map((n) => n[1]), ...used])) { const m = mid(k); if (m != null && Math.abs(m - x) >= ORN_STEP_LO && Math.abs(m - x) <= ORN_STEP_HI && !C.some(([, q]) => near(q, m))) C.push([k, m]); }
+      if (C.length < 2) continue;
+      const R = strokeRuns(y, st + T(i) + SO_START, st + t1, C.map(([, m]) => m + off)).filter((q) => q.l === 0 || q.l > 0);
+      const cnt = {}; for (const q of R) if (q.l > 0) cnt[q.l] = (cnt[q.l] || 0) + 1;
+      const yl = +Object.keys(cnt).sort((u, v) => cnt[v] - cnt[u])[0]; if (!yl) continue;
+      const A = []; for (const q of R) if (q.l === 0 || q.l === yl) { if (A.length && A[A.length - 1].l === q.l) A[A.length - 1].b = q.b; else A.push({ ...q }); }
+      const ch = A.length - 1; if (ch < TR_CHANGES) continue;
+      const sw = A.slice(1).map((q, k) => (A[k].b + q.a) / 2), rate = ch / (sw[sw.length - 1] - sw[0] || 1) * ((ch - 1) / ch || 1);
+      const inner = sw.slice(1).map((q, k) => q - sw[k]); if (inner.some((d) => d > TS_RUN_HI) || rate < TR_RATE_LO || rate > TR_RATE_HI) continue;
+      if (sw[0] - (st + T(i)) > TS_RUN_HI + SO_START) continue;   // the trill starts at this note (a plain note of the same pitch before a trill kept its place)
+      const md = [...inner].sort((u, v) => u - v)[inner.length >> 1] || TS_RUN_HI;
+      let h0 = 0, h1 = 0; A.forEach((q, k) => { const d = Math.min(2 * md, (k + 1 < A.length ? sw[k] : q.b) - (k ? sw[k - 1] : q.a)); if (q.l === 0) h0 += d; else h1 += d; });
+      const swp = A[0].l === 0 ? h1 > TS_HELD * h0 : h0 <= TS_HELD * h1, mk = swp ? C[yl][0] : N[i][1], other = swp ? x : C[yl][1];   // the pitch heard at the stroke, unless the other is held TS_HELD times longer (a re-strike's attack hides the main for 20-40 ms, so pair trills read the neighbour longer)
+      let pk = 0; for (let k = i; k <= j; k++) if (picked(k)) pk++;
+      const way = inTrem(i) || inTrem(j) ? 'rash' : pk >= 0.75 * (ch + 1) ? 'each' : 'pair';
+      main.set(i, { key: mk, flag: N[i][3], orn: { kind: 'trill', midi: other, len: r3(t1 - T(i)), way, notes: ch + 1, rate: Math.round(rate * 10) / 10 } });
+      for (let k = i + 1; k <= j; k++) drop.add(k);
+      i = j;
+    }
   }
   // MORDENT (neighbour and back): x (40 ms or more), y (25-130 ms, 0.6-2.6 half steps away), x again, all within 300 ms,
   // the return held MO_HOLD times the longer of the two or more: x once, with the mordent.
