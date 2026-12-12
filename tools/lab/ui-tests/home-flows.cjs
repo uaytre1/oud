@@ -34,7 +34,7 @@ const seed = (st) => async (ctx) => ctx.addInitScript((st) => {
     check(/Step 2 of/.test(await p.textContent('#homeLessonMeta')), 'Today moves on to step 2', await p.textContent('#homeLessonMeta'));
     await p.click('#goPath'); await p.waitForTimeout(600);
     check(p.url().endsWith('#/tuner'), 'Continue opens the tuner (step 2)', p.url());
-    await p.click('#tuneGuideNext'); await p.waitForTimeout(800);
+    await p.click('#tuSkip'); await p.waitForTimeout(800);   // TUNER_CALM: the tuner's own "Skip tuning ›" stands in for the old #tuneGuideNext bar
     check(/#\/lesson\/1\/slow$/.test(p.url()), 'Continue lesson opens Open strings, Slowly', p.url());
     await p.click('#lesson [data-back]'); await p.waitForTimeout(800);
     check(p.url().endsWith('#/') && await p.isVisible('#home'), 'lesson Back returns to Today', p.url());
