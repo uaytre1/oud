@@ -1682,6 +1682,7 @@ export const TWIN_DROP = true, TWIN_BASS = -15, RING_BLEED = true, BLEED_GAP = 0
 // a note of the SAME key as the written note before, under ECHO_GAP s after it, with no fresh attack (rise under
 // ECHO_RISE dB), where the note before came after a normal gap (ECHO_GAP or more) and the next note is not quick either
 // (ECHO_GAP or more after it): a lone echo, never inside a run of quick strokes (tremolo, quick repeats).
+export const OCT_CONTOUR = true, OC_GAP = 0.5, OC_LEAP = 6.5, OC_NEAR = 5;
 export const ECHO_DROP = false, ECHO_GAP = 0.13, ECHO_RISE = 2.5;
 export const LOOP_TAIL = true, LT_END = 0.35, LT_GAP = 0.55;
 export function lastPass(r, appKeys, { twin = TWIN_DROP, bleed = RING_BLEED, echo = ECHO_DROP, dur = null } = {}) {
@@ -1741,6 +1742,28 @@ export function lastPass(r, appKeys, { twin = TWIN_DROP, bleed = RING_BLEED, ech
     });
   }
   if (drop.size) { const keep = (_, i) => !drop.has(i); r.notes = N.filter(keep); if (r.witnesses) r.witnesses = W.filter(keep); if (r.levels && L.length === N.length) r.levels = L.filter(keep); }
+  // OCT_CONTOUR (2026-12-12, the owner's list item 4): an isolated octave / fifth flip against the melodic contour. A note
+  // that leaps OC_LEAP half steps or more from BOTH neighbours (each within OC_GAP s), whose neighbours lie within OC_NEAR of
+  // each other, takes the octave / fifth / twelfth of itself that lies within OC_NEAR of both, when that key is already
+  // written in the recording AND one of its own readers (sieve or pyin) names it; never a note with another within 60 ms
+  // (a twin). false = as before.
+  if (OCT_CONTOUR) {
+    const M = r.notes, V = r.witnesses || [], used = [...new Set(M.map((n) => n[1]).filter((k) => mid(k) != null))];
+    out.contourAt = [];
+    for (let i = 1; i + 1 < M.length; i++) {
+      const m = mid(M[i][1]), p = mid(M[i - 1][1]), q = mid(M[i + 1][1]); if (m == null || p == null || q == null) continue;
+      if (M[i][0] - M[i - 1][0] > OC_GAP || M[i + 1][0] - M[i][0] > OC_GAP) continue;
+      if (M[i][0] - M[i - 1][0] < 0.06 || M[i + 1][0] - M[i][0] < 0.06) continue;   // not a twin or a pair struck together (a low twin moved up wrote the tune note twice)
+      if (Math.abs(m - p) < OC_LEAP || Math.abs(m - q) < OC_LEAP || Math.abs(p - q) > OC_NEAR) continue;
+      const w = V[i] || {};
+      for (const d of [12, -12, 7, -7, 19, -19, 5, -5]) {
+        const c = m + d, k = used.find((u) => Math.abs(mid(u) - c) < 0.3); if (!k) continue;
+        if (Math.abs(c - p) > OC_NEAR || Math.abs(c - q) > OC_NEAR) continue;
+        if (![w.sieve, w.pyin].some((v) => mid(v) != null && Math.abs(mid(v) - c) < 0.3)) continue;
+        out.contourAt.push([M[i][0], M[i][1], k]); M[i] = [M[i][0], k, ...M[i].slice(2)]; break;
+      }
+    }
+  }
   return out;
 }
 

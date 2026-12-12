@@ -26,6 +26,12 @@ computer generated out of the plucks library and it saves it in users songs"; "i
   keyOf tolerance fires on no dev recording). Left out: partials 2-5 weighing twice in the naming template (analyzer real
   92.1 -> 92.6, but as saved made 96.9 -> 96.8, real 96.6 -> 96.1). The 3oodmusic Motashabiha target (reH at 0:08) was not
   found on this machine, so it is unchecked.
+- **OCT_CONTOUR (item 4, lastPass)**: a note that leaps 6.5 half steps or more from BOTH neighbours (each within 0.5 s,
+  neither within 60 ms: not a twin), whose neighbours lie within 5 of each other, takes its octave / fifth / twelfth that
+  fits them, when that key is written in the recording and its own sieve or pyin names it (`contourAt` in the result).
+  Dev exam: made 96.5 -> 96.7% (strict 96.4 -> 96.6, octave 0.6 -> 0.5, added 2 = 2), real 92.1 =, takes 76.4 =; as
+  saved made 96.9 -> 97.0, added 4 = 4, real 96.6 = (sure only 93.6 -> 94.1), takes 70.9 =; tremolo exam 21 / 25 =.
+  Form 1 (no twin test) moved a low twin under re to re (shalabiya 54.219: written twice as saved, added 4 -> 5).
 
 ## 2026-12-11 upload worker (after the upload critique of 2026-12-11, kept privately in Support/State/review)
 - **Time left (UP_ETA2, `js/my-songs.js`)**: the bar and "About N minutes left" come from the work done, never a clock.
