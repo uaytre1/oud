@@ -129,6 +129,7 @@ const PLAYER = `(() => {
   check('B3 Today\'s by-ear step opens #/lesson/1/ear, guided, nothing starts by itself', r.hash === '#/lesson/1/ear' && /Step 1 of 1/.test(r.label) && !r.practising, JSON.stringify(r));
   await p.addScriptTag({ content: PLAYER });
   await p.click('#mainBtn');
+  await waitFor(async () => (await S()).active, 10);   // start() opens the mic first: wait for it, then for the end
   await waitFor(async () => !(await S()).active, 40);
   r = await p.evaluate(() => ({ btns: [...document.querySelectorAll('#actions .btn')].map((x) => x.textContent.trim()), card: document.querySelector('#beCard').innerText.replace(/\s+/g, ' ') }));
   check('B3 the session\'s end is the lesson step\'s end (Finish lesson / Continue lesson)', r.btns.some((t) => /Finish lesson|Continue lesson/.test(t)), `${r.card} · ${r.btns.join(' | ')}`);
