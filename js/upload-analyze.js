@@ -1789,6 +1789,78 @@ export function lastPass(r, appKeys, { twin = TWIN_DROP, bleed = RING_BLEED, ech
   return out;
 }
 
+// ------------------------------------------------------------------ ornaments (ORN_*, 2026-12-12, the ornaments builder)
+// The owner: the upload "is mostly decorations, and it can be learned from what is decoration and what is not". Before
+// this, every doubtful note got one flag 'g' (listen-only), and the researcher's made ornament exam (Support/State/research/
+// ornament-videos-2026-12-12/lab) showed 'g' almost never meant "ornament": same-stroke graces were dropped, own-stroke ones
+// and trills were written as main notes. Rules run LAST, on the finished names (after lastPass), one kind at a time; each
+// kept only if the ornament exam rose and the dev exam, the as-saved card, the tremolo exam and video 5 did not go down.
+// An ornament is stored ON its main note, as the note's fifth field: [t, key, line, flag, orn], orn = { kind, midi, len, way }
+// (kind 'grace' | 'mordent' | 'trill'; midi = the ornament's other pitch, in the app's keys; len = its length in s; way =
+// 'same' (no pick of its own) | 'own' (its own pick) | for a trill 'each' / 'pair' / 'rash'). Its notes are never written
+// as main notes. 'g' stays "unsure" only. false = as before.
+const ORN_SOS = [[0.46916664045167894, -0.9383332809033579, 0.46916664045167894, 1.0, -1.1237429216785335, 0.33468591437747053], [1.0, -2.0, 1.0, 1.0, -1.3957215810419235, 0.6577189485890347]];   // scipy butter(4, 2000, 'highpass', fs 22050, sos)
+export const ORN_PICK_DB = 6, ORN_STEP_LO = 0.6, ORN_STEP_HI = 2.6;
+// The pick measure (the lab's sig.py hf_env / measure.py hf_rise_at, validated there on a click track and plucks: <= 2.3 ms):
+// energy over 2 kHz in frames of 128 samples every 64 (frame i at i x 64 / 22050 s of the recording), the rise over 4
+// frames (12 ms), the largest within +-15 ms of t. A pick rises 26-30 dB on the teacher's video, a pitch change inside one
+// stroke 0.9-3.4 dB.
+export function hfRise(y, t, w = 0.015, sr = SR) {
+  const H = 64, WN = 128, f0 = Math.max(0, Math.floor((t - 0.12) * sr / H)), f1 = Math.ceil((t + w + 0.03) * sr / H);
+  const s0 = f0 * H, s1 = Math.min(y.length, f1 * H + WN); if (s1 - s0 < WN * 8) return null;
+  const h = sosfilt(ORN_SOS, y.subarray(s0, s1)), n = 1 + Math.floor((h.length - WN) / H), e = new Float64Array(n);
+  for (let i = 0; i < n; i++) { let s = 0; for (let k = 0; k < WN; k++) { const v = h[i * H + k]; s += v * v; } e[i] = 10 * Math.log10(s / WN + 1e-12); }
+  let best = -Infinity;
+  for (let i = 4; i < n; i++) { const ft = (f0 + i - 2) * H / sr + 64 / sr + 0.005; if (ft >= t - w && ft <= t + w) best = Math.max(best, e[i] - e[i - 4]); }   // the first 0.1 s lets the filter settle (frames there are never read)
+  return best === -Infinity ? null : best;
+}
+export const ORN_TRILL = true, TR_NOTE_LO = 0.03, TR_NOTE_HI = 0.15, TR_CHANGES = 4, TR_RATE_LO = 6, TR_RATE_HI = 16, TR_HELD = 1.5;
+export function ornPass(r, appKeys, y, { trill = ORN_TRILL } = {}) {
+  const N = r.notes, st = r.start || 0, out = { ornAt: [] };
+  if (!Array.isArray(N) || N.length < 2 || !(trill)) return out;
+  const mid = (k) => (k && appKeys[k] ? appKeys[k].midi : null), T = (i) => N[i][0], M = (i) => mid(N[i][1]);
+  const gap = (i) => (i + 1 < N.length ? T(i + 1) - T(i) : Infinity), near = (a, b) => a != null && b != null && Math.abs(a - b) <= 0.3;
+  const step = (a, b) => a != null && b != null && Math.abs(a - b) >= ORN_STEP_LO && Math.abs(a - b) <= ORN_STEP_HI;
+  const drop = new Set(), main = new Map(), memo = new Map();   // main: index -> { key, flag, orn }
+  const free = (i) => i < N.length && !drop.has(i) && !main.has(i) && M(i) != null;
+  const pick = (i) => { if (!memo.has(i)) memo.set(i, y ? hfRise(y, st + T(i)) : null); return memo.get(i); };
+  const picked = (i) => (pick(i) ?? -99) >= ORN_PICK_DB;
+  const inTrem = (i) => (r.tremolo || []).some((sp) => T(i) >= sp.t0 - 0.02 && T(i) <= sp.t1 + 0.02);
+  const r3 = (x) => Math.round(x * 1000) / 1000;
+  // TRILL: four changes or more between two pitches 0.6-2.6 half steps apart, every note 30-150 ms, 6-16 notes a second.
+  // The main note is the run's first, unless the other pitch is held TR_HELD times longer (each note's length up to twice
+  // the run's middle length): equal notes of a made trill gave the neighbour in 9 of 18 by a hair's difference.
+  if (trill) for (let i = 0; i + TR_CHANGES < N.length; i++) {
+    if (!free(i) || inTrem(i)) continue;
+    const a = M(i); let j = i + 1; if (!free(j) || !step(a, M(j))) continue; const b = M(j);
+    while (j + 1 < N.length && free(j + 1) && !inTrem(j + 1) && near(M(j + 1), (j + 1 - i) % 2 ? b : a) && gap(j) >= TR_NOTE_LO && gap(j) <= TR_NOTE_HI) j++;
+    if (gap(i) < TR_NOTE_LO || gap(i) > TR_NOTE_HI) continue;
+    const ch = j - i, rate = ch / (T(j) - T(i)); if (ch < TR_CHANGES || rate < TR_RATE_LO || rate > TR_RATE_HI) continue;
+    const G = []; for (let k = i; k < j; k++) G.push(gap(k)); G.sort((u, v) => u - v); const med = G[G.length >> 1];
+    let ha = 0, hb = 0; for (let k = i; k <= j; k++) { const h = Math.min(gap(k), 2 * med); if ((k - i) % 2) hb += h; else ha += h; }
+    const sw = hb > TR_HELD * ha, mk = sw ? N[i + 1][1] : N[i][1], other = sw ? a : b;   // the first note's pitch unless the other is clearly held longer
+    let pk = 0; for (let k = i + 1; k <= j; k++) if (picked(k)) pk++;
+    const share = pk / ch, way = share >= 0.75 ? 'each' : 'pair';
+    main.set(i, { key: mk, flag: N[i][3], orn: { kind: 'trill', midi: other, len: r3(T(j) - T(i) + med), way, notes: ch + 1, rate: Math.round(rate * 10) / 10 } });
+    for (let k = i + 1; k <= j; k++) drop.add(k);
+    i = j;
+  }
+  if (!main.size) return out;
+  const L = r.levels, W = r.witnesses, keep = (_, i) => !drop.has(i), spans = [];
+  N.forEach((n, i) => {
+    const m = main.get(i); if (!m) return;
+    const flag = m.flag === 'g' ? 'g' : '';   // 'r' (re-struck) belongs to the dropped stroke's reading
+    N[i] = [n[0], m.key, n[2], flag, m.orn];
+    spans.push([n[0], n[0] + m.orn.len + 0.03]); out.ornAt.push([r3(st + n[0]), m.key, m.orn.kind, m.orn.way, m.orn.midi]);
+  });
+  r.notes = N.filter(keep); if (Array.isArray(L) && L.length === N.length) r.levels = L.filter(keep); if (Array.isArray(W) && W.length === N.length) r.witnesses = W.filter(keep);
+  // The Ear Pass and the after-renames must not write an ornament's notes back as main notes
+  const inside = (t) => spans.some(([a, b]) => t > a + 0.005 && t <= b);
+  if (Array.isArray(r.suggestions)) r.suggestions = r.suggestions.filter((s) => !(s.kind === 'ADD' && inside(s.t)));
+  if (Array.isArray(r.restrikeAfter)) r.restrikeAfter = r.restrikeAfter.filter((s) => !inside(s.t));
+  return out;
+}
+
 export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null, crepe = null } = {}) {
   const CM = crepe && y16 ? crepeModel(crepe) : null, ccache = new Map();
   const t0 = Date.now();
@@ -2796,6 +2868,7 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
     seconds: (Date.now() - t0) / 1000,
   };
   Object.assign(res, lastPass(res, appKeys, { dur: y.length / SR }));   // TWIN_DROP, RING_BLEED
+  Object.assign(res, ornPass(res, appKeys, y));   // ORN_*: ornaments onto their main notes
   res.oud = oudCheck(res);   // UP_NOT_OUD: read by the page before The Ear (js/my-songs.js notOud)
   return res;
 }
