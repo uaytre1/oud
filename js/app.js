@@ -22,7 +22,8 @@ import { dropRemoved, openEditor } from './note-edit.js';
 import { planWithMode, maqamOf, maqamOfDay, dayNumber, MAQAM_ORDER, MAQAM_NAME, MAQAM_AR } from './learn-mode.js';
 import { weekStats, renderProgress } from './today-progress.js';
 import { createComparison } from './song-compare.js';
-import { keepData, saveTake } from './keep-data.js';   // KEEP_DATA: storage kept; saveTake says when a take could not be saved
+import { keepData, saveTake } from './keep-data.js';
+import { createByEar } from './by-ear.js';   // BY_EAR: the lesson's fourth step, Today's review card, the maqam echo game   // KEEP_DATA: storage kept; saveTake says when a take could not be saved
 
 // Screens: home (songs) → song (its lines, a path) → lesson (one line: Listen → Slowly → In time).
 // Settings (version, main notes, real recording) sit behind the gear; the tuner and saved takes on home.
@@ -57,9 +58,10 @@ const BEST = { 'hob-eih': 'main', 'ahib-al-lail': 'solo', 'hob-min-tihib': 'play
 const STEP_HINT = {
   listen: 'Listen, or tap a note to hear it alone.',
   slow: 'Play the highlighted note when ready.',
-  time: 'Play each note as it reaches the gold line.'
+  time: 'Play each note as it reaches the gold line.',
+  ear: 'Find the hidden notes by ear.'   // BY_EAR
 };
-const STEPS = ['listen', 'slow', 'time'];
+const STEPS = ['listen', 'slow', 'time', 'ear'];   // BY_EAR (js/by-ear.js): the fourth step
 const NEVER_STUCK = true, STUCK_S = 7, STUCK_HEAR = true;   // Slowly: 'I played it' after 7 s with nothing right heard (see stepWait)
 // WRONG_STRING (2026-12-06, the owner: "the live doesn't listen to you very well"): in his worst take 46 of 76 'wrong'
 // notes were the asked note's place played on the next string (سي♮ asked on string 2, played on string 3: فا). The app
@@ -293,7 +295,7 @@ let guideTimer = 0, autoGuided = false, guideMiss = { i: -1, n: 0 };
 const GUIDE_EXIT = true;
 let tunerAutoLock = null;
 let curScreen = null; const AWAKE_SCREENS = ['lesson', 'tunerView', 'paceView', 'recordOudView', 'echoView', 'taqsimView', 'tremoloView', 'writeView', 'toneView'];   // screens that keep the screen on   // TUNE_FROM_LESSON: the string a lesson locked the tuner on; unlocked when he leaves the tuner
-function stopEverything() { if (typeof lessonListen !== 'undefined') clearInterval(lessonListen.hfTimer); clearInterval(tuneGuideTimer); if (tunerAutoLock && tunerImpl && location.hash !== '#/tuner') { tunerImpl.tracker.lock(null); tunerAutoLock = null; } clearTimeout(guideTimer); repeat.cancel(); player.stop(); real.stop(); practice.stop(true); tuner.stop(); if (typeof pace !== 'undefined') pace.stop(); if (typeof oudRec !== 'undefined') oudRec.stop(); if (typeof coach !== 'undefined') coach.stop(); }
+function stopEverything() { if (typeof lessonListen !== 'undefined') clearInterval(lessonListen.hfTimer); clearInterval(tuneGuideTimer); if (tunerAutoLock && tunerImpl && location.hash !== '#/tuner') { tunerImpl.tracker.lock(null); tunerAutoLock = null; } clearTimeout(guideTimer); repeat.cancel(); player.stop(); real.stop(); practice.stop(true); tuner.stop(); if (typeof pace !== 'undefined') pace.stop(); if (typeof oudRec !== 'undefined') oudRec.stop(); if (typeof coach !== 'undefined') coach.stop(); try { byEar.stop(true); } catch (_) {} }   // BY_EAR (try: byEar is made later in the file)
 function route() {
   const leftY = window.scrollY;   // MENUS_NAV: read before the screens change (a shorter page clamps it)
   stopEverything(); focus = null;
@@ -651,6 +653,18 @@ function renderHome() {
   const st = Math.max(0, Math.min(STAGES.length - 1, store.get('path.stage', 0)));
   $('#homePathT').textContent = `Your path · stage ${st + 1} of ${STAGES.length}`;
   $('#homePathSub').innerHTML = STAGES[st].title.replace(/([؀-ۿ][؀-ۿ\s]*[؀-ۿ]|[؀-ۿ])/g, '<bdi class="ar">$1</bdi>');
+  renderReviewCard();   // BY_EAR
+}
+// BY_EAR: Today's review card: the lines learned by ear whose day has come (1, 3, 7, 14 days); a tap opens the first
+function renderReviewCard() {
+  const due = byEar.due(), b = $('#homeReview');
+  b.hidden = !due.length; if (!due.length) return;
+  const first = due[0], more = due.length - 1;
+  $('#homeReviewT').textContent = 'Review by ear';
+  $('#homeReviewS').innerHTML = `Line ${escH(first.line)} · <bdi class="ar">${escH(first.title)}</bdi>${more ? ` · ${more} more` : ''}`;
+  $('#homeReviewN').textContent = String(due.length);
+  b.setAttribute('aria-label', `Review by ear: ${due.length} ${due.length === 1 ? 'line is' : 'lines are'} due`);
+  b.onclick = () => byEar.openReview(first);
 }
 // the maqam Today names: the one in today's plan, else the path stage's scale, else (first two stages) عجم, the first maqam
 // of the path, else the maqam of the day (learn-mode.js)
@@ -1619,7 +1633,7 @@ function renderLesson() {
   $('#lsTitle').replaceChildren(...(solo ? [songName] : [`${lineLabel()} `, songName]));
   const g = prog.get(lineNo);
   $$('#steps button').forEach((b) => {
-    const s = b.dataset.step, ok = s === 'listen' ? g.heard : s === 'slow' ? g.slow : prog.done(lineNo);
+    const s = b.dataset.step, ok = s === 'listen' ? g.heard : s === 'slow' ? g.slow : s === 'ear' ? byEar.learnedHere() : prog.done(lineNo);   // BY_EAR
     b.classList.toggle('on', s === step); b.classList.toggle('ok', !!ok);
     b.setAttribute('aria-pressed', String(s === step));
   });
@@ -1649,6 +1663,7 @@ function renderLesson() {
   if (step === 'listen') lessonListen();
   if (step === 'slow') lessonSlow();
   if (step === 'time') lessonTime();
+  if (step === 'ear') byEar.render(); else byEar.leave();   // BY_EAR (js/by-ear.js): its own panel, the lesson's foot
 }
 
 // big note card + neck diagram. String 1 (thinnest) is drawn at the bottom and thinnest.
@@ -1974,7 +1989,7 @@ $('#loopBtn').addEventListener('click', () => {
 // found; after 3 misses on one note it is revealed as a hint. Hear it first (the Hear it button plays the line).
 const earOn = () => currentGuideItem() ? currentGuideItem().mode === 'ear' : store.get('byear', false);
 function renderEar() {
-  const b = $('#earBtn'); b.hidden = step !== 'slow' || Boolean(currentGuideItem());
+  const b = $('#earBtn'); b.hidden = step !== 'slow' || Boolean(currentGuideItem()) || !earOn();   // BY_EAR: By ear is its own step now; the old Slowly switch shows only to switch it off
   b.classList.toggle('on', earOn()); b.setAttribute('aria-pressed', String(earOn()));
   b.textContent = `By ear: ${earOn() ? 'on' : 'off'}`;
   $('#lesson').classList.toggle('byear', earOn() && step === 'slow');
@@ -2434,6 +2449,18 @@ async function saveTaqsim({ maqam, notes }) {
 }
 const coach = createCoach({ saveTaqsim, refHz, dayNote: (k, m) => dayLog((d) => { if (k === 'hint') d.hints++; else d.ear[m] = (d.ear[m] || 0) + 1; }), $, $$, el, store, listener, audioCtx, playNote, stopAll, nameOf, NOTES, SONGS, buildPass, useSong,
   neckSVG, neckX, neckY, NECK, go, toast, setSong, ctx: () => ({ song, version, pass, real, player }) });
+// BY_EAR (js/by-ear.js, the By ear builder, 2026-12-12): the By ear step (find, blind x3, bridge), its spaced review and the
+// maqam echo game. It reads the lesson's own Listener and draws in #byEar; app.js only hands it the lesson's parts.
+const byEar = createByEar({ $, el, store, listener, neckSVG, where, setActions, go, toast, lineLabel,
+  ctx: () => ({ song, version, pass, lineNo, lineCount: lineCount() }),
+  onLearned: (l) => { if (/^\d+$/.test(String(l))) dayLog((d) => { d.lines[`${song.id}#${l}`] = 'ear'; }); } });   // DAY_LINE: "found line 2 by ear"
+byEar.setOpenLine((it) => {   // a due review: open its song, version and part, then the line's By ear step
+  const s = SONGS.find((x) => x.id === it.song); if (!s) { toast('That song is not on this phone any more.'); return; }
+  setSong(s); const v = selectableVersions(s).find((x) => x.id === it.version); if (v) setVersion(v);
+  if (it.pass && pass.id !== it.pass) setPass(it.pass);
+  go(`#/lesson/${it.line}/ear`);
+});
+debug.byEar = byEar;
 function renderPractice() { renderDailyCard(); renderPathPractice(); $('#hardLabel').textContent = coach.hard.label(); renderRishaTile(); }
 // RISHA_RUNG (2026-12-11, a third design review: the risha ladder is a ladder only if he sees the rung): the Right hand
 // tile shows his latest pattern's best clean speed and the next step (+5 BPM, the trainer's own speed ladder)
@@ -2479,7 +2506,7 @@ $('#goWrite').addEventListener('click', () => go('#/write'));
 $('#goTone').addEventListener('click', () => go('#/tone'));
 // a Drone switch in Slowly and In time: the home note of this song or scale, soft, under the practice
 function renderDroneBtn() {
-  const b = $('#droneBtn'); b.hidden = step === 'listen';
+  const b = $('#droneBtn'); b.hidden = step === 'listen' || step === 'ear';   // BY_EAR: no drone under the find-by-ear mic
   const sw = coach.droneSwitch(b, 'drone.lesson', () => coach.tonicPc(song, version));
   if (!b.hidden && sw.on()) coach.drone.start(coach.tonicPc(song, version)); else coach.drone.stop();
 }

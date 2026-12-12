@@ -1,0 +1,449 @@
+// BY_EAR (the By ear builder, 2026-12-12; the owner's request, build-byear-2026-12-12.md): the lesson's fourth step, beside
+// Listen, Slowly and In time. Per line:
+//   1. Find: every note is hidden but the first; each pick gets higher / lower / right (right within 0.45 half step of the
+//      hidden note, js/by-ear-core.js judgePitch); a Hint steps sound -> string -> finger; a note shows itself after 30 s.
+//   2. Blind, 3 times: the whole line hidden, a 1.2 s peek allowed.
+//   3. Bridge: the last 2 notes of this line + the first 2 of the next, blind.
+// The line's contour (its up / down shape, no names) is drawn over the notes. A line learned this way goes into a spaced
+// review (1 -> 3 -> 7 -> 14 days, localStorage oudcoach.byear.review) shown as a card on Today, and the Maqam echo game
+// (3-5 notes in the song's maqam, played back) is one tap away.
+// Uses the lesson's own Listener (passed in), the note names as everywhere (tightSigns draws them), the app's own sound
+// through js/plucks.js (its API only; the computer oud when his plucks are not loaded yet). Nothing here judges Slowly or In
+// time: the lesson's practice engine is not touched.
+import { loadPlucks, plucksReady, playPlucks, stopPlucks } from './plucks.js';
+import { audioCtx, playNote, stopAll } from './audio.js';
+import { groupsOf, SONGS } from './library.js';
+import { notesForSection } from './lesson-plan.js';
+import { NOTES } from './notes.js';
+import { maqamOf, MAQAM_NAME, MAQAM_AR } from './learn-mode.js';
+import {
+  judgePitch, verdictWords, REVEAL_S, PEEK_MS, BLIND_ROUNDS, HINTS, REVIEW_DAYS, contourSVG, bridgeOf, nextPhase,
+  learnedItem, reviewed, isDue, dueList, reviewPassed, whenWords, makePhrase, nextLevel, scaleKeys, GAME_MIN, dayKeyOf, daysBetween,
+} from './by-ear-core.js';
+
+export function createByEar({ $, el, store, listener, neckSVG, where, setActions, go, toast, ctx, lineLabel, onLearned = () => {} }) {
+  const today = () => dayKeyOf(new Date());
+  const lesson = () => $('#lesson');
+  const panel = () => $('#byEar');
+  const esc = (x) => String(x ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+  // ---- stores
+  const lines = () => store.get('byear.lines', {});
+  const lineProg = (key) => lines()[key] || {};
+  const setLine = (key, patch) => { const all = lines(); all[key] = { ...(all[key] || {}), ...patch }; store.set('byear.lines', all); };
+  const reviews = () => store.get('byear.review', {});
+  const setReview = (key, item) => { const all = reviews(); all[key] = item; store.set('byear.review', all); };
+
+  // ---- the line now open
+  function here() {
+    const { song, version, pass, lineNo, lineCount } = ctx();
+    const key = `${song.id}/${version.id}/${pass.id}/${lineNo}`;
+    const groupsAt = (l) => groupsOf(notesForSection(pass.notes, l).filter((n) => !n.grace));
+    const groups = groupsAt(lineNo);
+    const num = /^\d+$/.test(String(lineNo)) ? +lineNo : null;
+    const next = num && num < lineCount ? groupsAt(num + 1) : null;
+    const bridge = next ? bridgeOf(groups, next) : [];
+    return { song, version, pass, lineNo, num, lineCount, key, groups, bridge, notes: notesForSection(pass.notes, lineNo) };
+  }
+
+  // ---- sound: the app's own oud (his plucks through js/plucks.js when loaded, else the computer oud); returns the audio
+  // time it ends, so the mic can stay deaf to it until then
+  function sound(list, speed = 1) {
+    if (!list.length) return audioCtx().currentTime;
+    const ac = audioCtx(); ac.resume().catch(() => {});
+    const t0 = ac.currentTime + 0.12, base = list[0].t;
+    if (plucksReady() && store.get('myOudPlayback', true)) playPlucks(list, t0, base, speed);
+    else { list.forEach((n) => playNote(n.midi, t0 + (n.t - base) / speed, Math.min(1.4, n.dur || 0.8) / speed)); loadPlucks(); }
+    const last = list[list.length - 1];
+    return t0 + (last.t - base) / speed + Math.min(1.2, last.dur || 0.8) / speed;
+  }
+  const one = (g, dur = 1.2) => [{ ...(g.notes ? g.notes[0] : g), t: 0, dur }];
+  const asNotes = (gs, gap = 0.7) => gs.map((g, i) => ({ ...(g.notes ? g.notes[0] : g), t: i * gap, dur: gap * 0.95 }));
+
+  // ---- state
+  const S = {
+    view: 'line', active: false, gen: 0, phase: null, round: 0, targets: [], wi: 0, ok: [], shown: new Set(), hint: 0,
+    noteAt: 0, revealed: false, misses: 0, missHere: false, peeks: 0, hints: 0, quietUntil: 0, lastOk: null, wrongSince: false,
+    timers: [], tick: 0, peekT: 0, result: null, game: null,
+  };
+  const later = (fn, ms) => { const g = S.gen; S.timers.push(setTimeout(() => { if (g === S.gen) fn(); }, ms)); };
+  const clearTimers = () => { S.timers.forEach(clearTimeout); S.timers = []; clearInterval(S.tick); S.tick = 0; clearTimeout(S.peekT); };
+
+  // ---- the panel's parts (made once)
+  function skeleton() {
+    const p = panel();
+    if (p.dataset.built) return p;
+    p.innerHTML = `<div class="be-top"><span class="be-dot" aria-hidden="true"></span><span class="be-lvl" aria-hidden="true"><i id="beLvl"></i></span><p class="be-stage" id="beStage"></p></div>
+      <div class="be-shape" id="beShape"></div>
+      <div class="be-chips" id="beChips"></div>
+      <div class="be-clock" id="beClock" hidden aria-hidden="true"><i id="beClockFill"></i></div>
+      <p class="be-say" id="beSay" aria-live="polite"></p>
+      <p class="be-hint" id="beHint"></p>
+      <div class="neck be-neck" id="beNeck" hidden></div>
+      <div class="be-card" id="beCard" hidden></div>
+      <button class="be-link" id="beGame" type="button">Maqam echo game ›</button>`;
+    p.dataset.built = '1';
+    $('#beGame').addEventListener('click', () => { if (S.view === 'game') { stop(true); S.view = 'line'; render(); } else openGame(); });
+    return p;
+  }
+  function say(text, cls = '') { const b = $('#beSay'); b.textContent = text || ''; b.className = 'be-say ' + cls; }
+  function hintLine(html) { $('#beHint').innerHTML = html || ''; }
+  function neck(n) { $('#beNeck').innerHTML = n ? neckSVG(n) : ''; $('#beNeck').hidden = !n; }
+  function stage(text) { $('#beStage').textContent = text; }
+  function chips(list, state) {   // state(i) -> { cls, name } ; name null = hidden "?"
+    const box = $('#beChips'); box.replaceChildren();
+    list.forEach((g, i) => {
+      const s = state(i), c = el('span', 'be-chip ' + (s.cls || ''));
+      c.innerHTML = s.name ? `<bdi class="ar">${esc(g.ar)}</bdi>` : '<span class="q" aria-hidden="true">?</span>';
+      c.setAttribute('aria-label', s.name ? g.ar : 'hidden note');
+      box.append(c);
+    });
+    const now = box.querySelector('.be-chip.now'); if (now && now.scrollIntoView) now.scrollIntoView({ block: 'nearest', inline: 'center' });
+  }
+  function shape(list, states) { $('#beShape').innerHTML = list.length > 1 ? contourSVG(list.map((g) => g.midi), states) : ''; }
+  function meter(f) {
+    const now = performance.now(); if (now - (meter.at || 0) < 60) return; meter.at = now;
+    const v = Math.max(0, Math.min(1, (f.db + 70) / 45)), i = $('#beLvl'); if (i) i.style.width = `${Math.round(v * 100)}%`;
+  }
+
+  // ---- the line view
+  function lineState(h = here()) {
+    const due = reviews()[h.key];
+    if (isDue(due, today())) return { phase: 'review' };
+    const np = nextPhase(lineProg(h.key), h.bridge.length > 0);
+    return np.phase === 'learned' ? { phase: 'again' } : np;
+  }
+  const PHASE_TITLE = { find: 'Find the notes', blind: 'Blind', bridge: 'Bridge', review: 'Review', again: 'Blind' };
+  function render() {
+    skeleton();
+    const p = panel(); p.hidden = false;
+    if (S.view === 'game' && S.gameKey !== here().key) { stop(true); S.view = 'line'; }   // another line opened: its own view
+    lesson().classList.toggle('be-game', S.view === 'game');
+    if (S.view === 'game') { renderGame(); return; }
+    if (S.active) return;
+    const h = here(), st = lineState(h), rv = reviews()[h.key];
+    S.phase = st.phase;
+    $('#beCard').hidden = true; $('#beGame').hidden = false; $('#beGame').textContent = 'Maqam echo game ›';
+    $('#beClock').hidden = true; neck(null);
+    const list = st.phase === 'bridge' ? h.bridge : h.groups;
+    shape(list, list.map((_, i) => (st.phase === 'find' && i === 0 ? 'shown' : '')));
+    chips(list, (i) => (st.phase === 'find' && i === 0 ? { cls: 'shown', name: true } : {}));
+    const n0 = h.groups[0];
+    if (st.phase === 'find') {
+      stage(`${PHASE_TITLE.find} · ${h.groups.length} notes`);
+      say('First note given. Find the rest.');
+      hintLine(n0 ? `First: <bdi class="ar">${esc(n0.ar)}</bdi> · ${esc(where(n0))}` : '');
+      neck(n0);
+    } else if (st.phase === 'blind') {
+      stage(`Blind · ${st.round} of ${BLIND_ROUNDS}`);
+      say('The whole line, from memory.'); hintLine('Stuck? Peek shows the names for a moment.');
+    } else if (st.phase === 'bridge') {
+      stage(`Bridge · into line ${h.num + 1}`);
+      say('Join the two lines: 4 notes.'); hintLine('The end of this line, the start of the next.');
+    } else if (st.phase === 'review') {
+      stage('Review · by ear');
+      say('Play the line blind, once.'); hintLine(`Learned ${rv && rv.learned ? whenAgo(rv.learned) : ''}. One slip is fine.`);
+    } else {
+      const days = rv && rv.due ? daysBetween(today(), rv.due) : null;
+      stage('Learned by ear ✓');
+      say('Play it blind again, any time.');
+      hintLine(rv && rv.done ? 'Reviewed for two weeks: yours for good.' : days != null ? `Review ${whenWords(days)}.` : '');
+    }
+    const startWords = { find: '🎤 Start by ear', blind: `🎤 Start blind · ${st.round} of ${BLIND_ROUNDS}`, bridge: '🎤 Start the bridge', review: '🎤 Start review', again: '🎤 Play it blind' }[st.phase];
+    setActions([{ label: startWords, primary: true, fn: () => start(st), id: 'mainBtn' },
+      { label: '▶ Hear the line', round: true, fn: hearLine }]);
+  }
+  function whenAgo(day) { const d = daysBetween(day, today()); return d <= 0 ? 'today' : d === 1 ? 'yesterday' : `${d} days ago`; }
+  function hearLine() {
+    const h = here(), list = S.phase === 'bridge' ? asNotes(h.bridge) : h.notes;
+    const end = sound(list, 0.75); S.quietUntil = Math.max(S.quietUntil, end + 0.4);
+  }
+
+  // ---- the mic
+  async function openMic() {
+    const g = ++S.gen;
+    try { if (!(await listener.start()) || g !== S.gen) return false; }
+    catch (e) {
+      const why = !window.isSecureContext ? 'The microphone needs the https:// address.'
+        : e && (e.name === 'NotAllowedError' || e.name === 'SecurityError') ? 'The microphone is blocked. Allow it, then tap Start.'
+          : 'The microphone could not start. Tap Start again.';
+      say(why, 'bad'); return false;
+    }
+    listener.onFrame = meter;
+    S.lastPickT = -9;
+    listener.onNote = (n) => { S.lastPickT = n.t; pick(n, false); };
+    // a weak note counts only as the asked note, never as a slip (the lesson's WEAK_PLUCKED rule); a sharp pick that tripped
+    // the knock gate counts while he is playing (a real pick in the last 3 s), as the lesson's REPEAT_KNOCK does
+    listener.onWeak = (n) => {
+      const playing = n.t - S.lastPickT < 3 || (S.lastOk && n.t - S.lastOk.t < 3);
+      if (n.plucked === false && !(n.why === 'knock' && playing)) return;
+      pick(n, true);
+    };
+    listener.onLost = () => { stop(); say('Microphone disconnected. Tap Start.', 'warn'); };
+    S.active = true; lesson().classList.add('practising', 'be-on');
+    return true;
+  }
+  function stop(silent = false) {
+    const was = S.active;
+    S.gen++; clearTimers(); S.active = false;
+    if (was) { listener.onNote = null; listener.onWeak = null; listener.onFrame = null; listener.onLost = null; listener.stop(); stopAll(); stopPlucks(); }
+    const L = lesson(); if (L) L.classList.remove('practising', 'be-on', 'be-peek');
+    if (S.game) S.game.state = 'idle';
+    if (!silent && L && !L.hidden && L.dataset.step === 'ear') render();   // also after the page was hidden mid-session (its Stop still works)
+  }
+
+  // ---- a session: find -> blind x3 -> bridge (or one review / one blind round)
+  async function start(st) {
+    S.result = null;
+    if (!(await openMic())) return;
+    S.misses = 0; S.peeks = 0; S.hints = 0;
+    begin(st.phase, st.round || 1);
+  }
+  function begin(phase, round = 1) {
+    const h = here();
+    S.phase = phase; S.round = round; S.wi = 0; S.ok = []; S.shown = new Set(); S.lastOk = null; S.wrongSince = false;
+    S.targets = phase === 'bridge' ? h.bridge : h.groups;
+    if (phase === 'find') S.shown.add(0);
+    S.missHere = false; S.roundMisses = 0; S.roundPeeks = 0;
+    $('#beCard').hidden = true; $('#beGame').hidden = true;
+    stepNote();
+    say(phase === 'find' ? 'Play the first note' : phase === 'bridge' ? 'Into the next line' : 'From memory');
+    S.quietUntil = Math.max(S.quietUntil, listener.now() + 0.2);
+    clearInterval(S.tick); S.tick = setInterval(clock, 250);
+  }
+  function stageWords() {
+    const n = S.targets.length;
+    return S.phase === 'find' ? `Find · note ${Math.min(S.wi + 1, n)} of ${n}`
+      : S.phase === 'blind' ? `Blind · ${S.round} of ${BLIND_ROUNDS}` : S.phase === 'bridge' ? 'Bridge · 4 notes'
+        : S.phase === 'review' ? 'Review · blind' : 'Blind · practice';
+  }
+  function draw() {
+    stage(stageWords());
+    const peek = lesson().classList.contains('be-peek');
+    const st = (i) => (S.ok[i] ? 'ok' : i === S.wi ? 'now' : S.shown.has(i) ? 'shown' : '');
+    shape(S.targets, S.targets.map((_, i) => st(i)));
+    chips(S.targets, (i) => ({ cls: st(i), name: !!S.ok[i] || S.shown.has(i) || peek }));
+  }
+  function stepNote() {
+    S.hint = 0; S.noteAt = performance.now(); S.revealed = S.shown.has(S.wi) && S.phase === 'find' && S.wi > 0; S.missHere = false;
+    hintLine(''); neck(null);
+    const n = S.targets[S.wi];
+    if (S.phase === 'find') {
+      $('#beClock').hidden = S.wi === 0;
+      if (S.wi === 0 && n) { hintLine(`<bdi class="ar">${esc(n.ar)}</bdi> · ${esc(where(n))}`); neck(n); }
+    } else $('#beClock').hidden = true;
+    draw(); buttons();
+  }
+  function buttons() {
+    const stopB = { label: '■ Stop', primary: true, cls: 'stop', fn: () => stop(), id: 'mainBtn' };
+    if (S.phase === 'find') {
+      const n = S.targets[S.wi];
+      if (S.revealed || S.wi === 0) setActions([stopB, ...(S.revealed ? [{ label: 'I played it ›', fn: () => right(true), id: 'beTrust', cls: 'be-one' }] : []), { label: '▶ Hear it', round: true, fn: () => hearNote(n) }]);
+      else setActions([stopB, { label: HINT_LABEL[Math.min(S.hint, HINTS.length)], fn: hint, id: 'beHintBtn', cls: 'be-one' }, { label: '▶ Hear the line', round: true, fn: hearLine }]);
+    } else setActions([stopB, { label: 'Peek', fn: peek, id: 'bePeek', cls: 'be-one' }]);
+  }
+  const HINT_LABEL = ['Hint: hear it', 'Hint: string', 'Hint: finger', '▶ Again'];
+  function hearNote(n) { if (!n) return; const end = sound(one(n)); S.quietUntil = Math.max(S.quietUntil, end + 0.3); }
+  function hint() {
+    const n = S.targets[S.wi]; if (!n) return;
+    const k = S.hint;
+    if (k === 0 || k >= HINTS.length) hearNote(n);
+    if (k === 1) hintLine(`String ${n.string}`);
+    if (k >= 2) { hintLine(esc(where(n))); neck(n); }
+    if (k < HINTS.length) { S.hint++; S.hints++; }
+    buttons();
+  }
+  function clock() {
+    if (!S.active || S.phase !== 'find' || S.revealed || S.wi === 0) return;
+    const f = Math.min(1, (performance.now() - S.noteAt) / (REVEAL_S * 1000));
+    const fill = $('#beClockFill'); if (fill) fill.style.width = `${(f * 100).toFixed(1)}%`;
+    if (f >= 1) reveal();
+  }
+  function reveal() {
+    const n = S.targets[S.wi]; if (!n) return;
+    S.revealed = true; S.shown.add(S.wi); $('#beClock').hidden = true;
+    hintLine(`<bdi class="ar">${esc(n.ar)}</bdi> · ${esc(where(n))}`); neck(n);
+    say('Here it is. Now play it.', 'warn'); draw(); buttons();
+  }
+  function peek() {
+    if (!S.active) return;
+    S.peeks++; S.roundPeeks++;
+    lesson().classList.add('be-peek'); draw();
+    clearTimeout(S.peekT);
+    S.peekT = setTimeout(() => { lesson().classList.remove('be-peek'); if (S.active) draw(); }, PEEK_MS);
+  }
+  function pick(n, weak) {
+    if (!S.active || n.t < S.quietUntil || n.legato) return;
+    if (S.view === 'game') { gamePick(n, weak); return; }
+    const want = S.targets[S.wi]; if (!want) return;
+    const j = judgePitch(n.midi, want.midi);
+    if (j.verdict === 'right') { right(false, j); return; }
+    // the note just found, picked again (a check, or a repeat of it): not a slip
+    if (S.lastOk && !S.wrongSince && n.t - S.lastOk.t < 4 && judgePitch(n.midi, S.lastOk.midi).verdict === 'right') return;
+    if (weak) return;   // a soft sound is never a slip (the lesson's rule for weak notes)
+    S.wrongSince = true;
+    if (!S.missHere) { S.missHere = true; S.misses++; S.roundMisses++; }
+    say(verdictWords(j), j.close ? 'warn' : 'bad');
+    const c = $('#beChips .be-chip.now'); if (c) { c.classList.remove('nudge'); void c.offsetWidth; c.classList.add('nudge'); }
+  }
+  function right(trusted, j = null) {
+    const n = S.targets[S.wi]; if (!n) return;
+    S.ok[S.wi] = true; S.lastOk = { t: listener.now(), midi: n.midi }; S.wrongSince = false;
+    say(trusted ? 'Counted ✓' : verdictWords(j || { verdict: 'right' }), 'good');
+    S.wi++;
+    if (S.wi >= S.targets.length) { draw(); phaseDone(); return; }
+    stepNote();
+  }
+  function phaseDone() {
+    clearInterval(S.tick); S.tick = 0; $('#beClock').hidden = true;
+    const h = here(), lp = lineProg(h.key);
+    setActions([{ label: '■ Stop', primary: true, cls: 'stop', fn: () => stop(), id: 'mainBtn' }]);
+    if (S.phase === 'find') {
+      setLine(h.key, { found: true, foundOn: today() });
+      say('✓ All found. Now blind.', 'good');
+      later(() => begin('blind', (lp.blind || 0) + 1), 1800); return;
+    }
+    if (S.phase === 'blind') {
+      const n = (lp.blind || 0) + 1; setLine(h.key, { blind: n });
+      const clean = !S.roundMisses && !S.roundPeeks;
+      if (n < BLIND_ROUNDS) { say(`${clean ? '✓ Clean' : '✓ Done'} · again blind`, 'good'); later(() => begin('blind', n + 1), 1800); return; }
+      if (h.bridge.length) { say('✓ Three times. Now the bridge.', 'good'); later(() => begin('bridge'), 1800); return; }
+      learned(h); return;
+    }
+    if (S.phase === 'bridge') { setLine(h.key, { bridged: true }); learned(h); return; }
+    if (S.phase === 'review') {
+      const ok = reviewPassed({ misses: S.misses, peeks: S.peeks }), it = reviewed(reviews()[h.key], ok, today());
+      setReview(h.key, it); finish({ kind: 'review', ok, item: it }); return;
+    }
+    finish({ kind: 'again', clean: !S.misses && !S.peeks });
+  }
+  function learned(h) {
+    const old = reviews()[h.key];
+    const it = old && !old.done ? old : learnedItem({ song: h.song.id, version: h.version.id, pass: h.pass.id, line: h.lineNo, title: h.song.title }, today());
+    setReview(h.key, it);
+    try { onLearned(h.lineNo); } catch (_) {}
+    finish({ kind: 'learned', item: it });
+  }
+  // the end of a session: a calm card in the panel, the mic closed
+  function finish(r) {
+    const h = here();
+    S.result = r; stop(true);
+    { const t = document.querySelector('#steps [data-step=ear]'); if (t && (r.kind === 'learned' || reviews()[h.key])) t.classList.add('ok'); }   // the tab's tick
+    lesson().classList.remove('practising', 'be-on');
+    $('#beClock').hidden = true; neck(null); hintLine('');
+    S.targets = h.groups; S.wi = h.groups.length; S.ok = S.targets.map(() => true); draw();   // the whole line, named
+    const slips = `${S.misses ? `${S.misses} ${S.misses === 1 ? 'slip' : 'slips'}` : 'no slips'}${S.peeks ? ` · ${S.peeks} ${S.peeks === 1 ? 'peek' : 'peeks'}` : ''}${S.hints ? ` · ${S.hints} ${S.hints === 1 ? 'hint' : 'hints'}` : ''}`;
+    let head, sub, mark = '✓', cls = 'good';
+    if (r.kind === 'learned') { head = `${lineLabel(h.lineNo)} learned by ear`; sub = `Review ${whenWords(REVIEW_DAYS[0])} · ${slips}`; }
+    else if (r.kind === 'review') {
+      head = r.ok ? 'Review passed' : 'Not yet: again soon';
+      sub = r.item.done ? 'Two weeks of reviews: yours for good.' : `Next review ${whenWords(daysBetween(today(), r.item.due))} · ${slips}`;
+      if (!r.ok) { mark = '↻'; cls = 'warn'; }
+    } else { head = r.clean ? 'Clean, from memory' : 'Played from memory'; sub = slips; }
+    const card = $('#beCard'); card.hidden = false; card.className = 'be-card ' + cls;
+    card.innerHTML = `<span class="be-mark" aria-hidden="true">${mark}</span><div><b class="be-head">${esc(head)}</b><span class="be-sub">${esc(sub)}</span></div>`;
+    say(''); stage(r.kind === 'review' ? 'Review · done' : 'By ear · done');
+    $('#beGame').hidden = true;
+    const due = dueList(reviews(), today()).filter((x) => x.key !== h.key);
+    const nextLine = h.num && h.num < h.lineCount ? h.num + 1 : null;
+    const acts = [];
+    if (r.kind === 'review' && due.length) acts.push({ label: `Next review ›`, primary: true, fn: () => openReview(due[0]), id: 'mainBtn' });
+    else if (nextLine) acts.push({ label: `Line ${nextLine} by ear ›`, primary: true, fn: () => go(`#/lesson/${nextLine}/ear`, true), id: 'mainBtn' });
+    else acts.push({ label: 'Again ›', primary: true, fn: () => { S.result = null; render(); }, id: 'mainBtn' });
+    acts.push({ label: 'Maqam game', fn: openGame, id: 'beGameBtn', cls: 'be-one' });
+    setActions(acts);
+  }
+  let openLine = () => {};
+  function openReview(item) { stop(true); S.view = 'line'; openLine(item); }
+
+  // ---- the maqam echo game: 3-5 notes in the song's maqam; he plays them back
+  function gameScale() {
+    const { song, version, pass } = ctx();
+    const m = song.id === 'maqamat' ? version.id : maqamOf(song);
+    const maq = SONGS.find((s) => s.id === 'maqamat'), v = m && maq && maq.versions.find((x) => x.id === m);
+    const keys = scaleKeys(v);
+    if (keys.length >= 5) return { m, name: `${MAQAM_NAME[m] || v.name.split(' ')[0]} · ${MAQAM_AR[m] || ''}`.trim(), notes: keys.map((k) => ({ ...NOTES[k], key: k })).filter((n) => n.midi != null) };
+    // no known maqam (an upload): the song's own notes, low to high
+    const seen = new Map(); for (const n of pass.notes) if (!n.grace && !seen.has(n.key)) seen.set(n.key, n);
+    const own = [...seen.values()].sort((a, b) => a.midi - b.midi).slice(0, 8);
+    return { m: null, name: 'the song’s notes', notes: own };
+  }
+  function openGame() {
+    stop(true); S.view = 'game'; S.gameKey = here().key;
+    const sc = gameScale(), best = store.get('byear.game', {})[sc.m || 'song'] || GAME_MIN;
+    S.game = { state: 'idle', scale: sc, len: Math.max(GAME_MIN, Math.min(best, 5)), streak: 0, phrase: [], j: 0, tries: [], misses: 0, done: 0, rand: Math.random };
+    render();
+  }
+  function renderGame() {
+    const G = S.game || (openGame(), S.game); if (!G) return;
+    $('#beCard').hidden = true; $('#beClock').hidden = true; neck(null);
+    $('#beGame').hidden = false; $('#beGame').textContent = '‹ Back to the line';
+    stage(`Maqam echo · ${G.scale.name}`);
+    gameDraw();
+    if (G.state === 'idle') {
+      say(G.done ? `${G.done} ${G.done === 1 ? 'phrase' : 'phrases'} played back` : `It plays ${G.len} notes. Play them back.`);
+      hintLine(`${G.len} notes now · 2 clean in a row adds one`);
+      setActions([{ label: '🎤 Start the game', primary: true, fn: startGame, id: 'mainBtn' }]);
+    }
+  }
+  function gameDraw() {
+    const G = S.game; if (!G) return;
+    const list = G.phrase.length ? G.phrase.map((k) => G.scale.notes[k]) : Array.from({ length: G.len }, () => ({ ar: '', midi: 0 }));
+    chips(list, (i) => ({ cls: i < G.j ? 'ok' : i === G.j && G.state === 'respond' ? 'now' : '', name: G.phrase.length && (i < G.j || (G.tries[i] || 0) >= 3 || G.state === 'shown') }));
+    $('#beShape').innerHTML = '';
+  }
+  async function startGame() {
+    if (!(await openMic())) return;
+    S.view = 'game'; newPhrase();
+  }
+  function newPhrase() {
+    const G = S.game; if (!G) return;
+    G.phrase = makePhrase(G.scale.notes.length, G.len, G.rand); G.j = 0; G.tries = []; G.misses = 0;
+    callPhrase();
+  }
+  function callPhrase() {
+    const G = S.game; if (!G || !S.active) return;
+    G.state = 'call'; G.j = 0; gameDraw(); say('Listen…'); hintLine(`${G.len} notes · ${G.streak} clean in a row`);
+    setActions([{ label: '■ Stop', primary: true, cls: 'stop', fn: () => stop(), id: 'mainBtn' }, { label: '▶ Again', fn: callPhrase, id: 'beAgain', cls: 'be-one' }]);
+    const end = sound(asNotes(G.phrase.map((k) => G.scale.notes[k]), 0.62));
+    S.quietUntil = end + 0.35;
+    const g = S.gen;
+    later(() => { if (g !== S.gen || G.state !== 'call') return; G.state = 'respond'; gameDraw(); say('Your turn'); }, Math.max(0, (end - audioCtx().currentTime) * 1000) + 350);
+  }
+  function gamePick(n, weak) {
+    const G = S.game; if (!G || G.state !== 'respond') return;
+    const want = G.scale.notes[G.phrase[G.j]]; if (!want) return;
+    const j = judgePitch(n.midi, want.midi);
+    if (j.verdict === 'right') {
+      G.j++; S.lastOk = { t: n.t, midi: want.midi }; say(j.octave ? '✓ (other octave)' : '✓', 'good'); gameDraw();
+      if (G.j >= G.phrase.length) gameDone();
+      return;
+    }
+    const prev = G.j > 0 ? G.scale.notes[G.phrase[G.j - 1]] : null;
+    if (prev && judgePitch(n.midi, prev.midi).verdict === 'right') return;   // the last note again (ringing or a check)
+    if (weak) return;
+    G.tries[G.j] = (G.tries[G.j] || 0) + 1; G.misses++;
+    say(verdictWords(j), j.close ? 'warn' : 'bad'); gameDraw();
+  }
+  function gameDone() {
+    const G = S.game, clean = G.misses === 0;
+    G.done++; G.state = 'done';
+    const lv = nextLevel({ len: G.len, streak: G.streak }, clean, G.misses), up = lv.len > G.len;
+    G.len = lv.len; G.streak = lv.streak;
+    const all = store.get('byear.game', {}), k = G.scale.m || 'song'; if (G.len > (all[k] || 0)) { all[k] = G.len; store.set('byear.game', all); }
+    say(up ? `✓ Got it · now ${G.len} notes` : clean ? '✓ Got it' : `✓ Done · ${G.misses} ${G.misses === 1 ? 'slip' : 'slips'}`, 'good');
+    later(newPhrase, 1800);
+  }
+
+  // ---- Today's card: the lines learned by ear that are due
+  function due() { return dueList(reviews(), today()); }
+
+  return {
+    render, stop: (silent = true) => stop(silent), due, openReview,
+    setOpenLine(fn) { openLine = fn; },
+    learned: (key) => { const it = reviews()[key]; return !!it; },
+    learnedHere: () => { const h = here(); return !!reviews()[h.key]; },
+    leave() { stop(true); S.view = 'line'; const p = panel(); if (p) p.hidden = true; const L = lesson(); if (L) L.classList.remove('be-game'); },
+    get state() { return S; },
+  };
+}

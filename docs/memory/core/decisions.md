@@ -440,3 +440,14 @@ Chosen: a soft tick on each beat in In time at speeds under 80%, with a Settings
 The 2026-12-11 rejection was because a click made picks register late; new evidence (teaching critique F6 and the teaching
 builder's test with the speaker mixed into the mic): no pick heard late, extra notes 2 -> 0 once ticks without a level jump
 are ignored; and his 40 In time takes at 40-50% averaged 13.9% on time with no audible beat (23 at 0%).
+
+## 2026-12-12: By ear is the lesson's fourth step (js/by-ear.js), not a switch inside Slowly
+Chosen (the owner's request to the By ear builder): a "By ear" tab beside Listen / Slowly / In time: find the hidden notes
+(right within ±0.45 half step; higher / lower otherwise; Hint = sound, then string, then finger; the note shows itself
+after 30 s), then the line blind 3 times (a 1.2 s Peek), then a bridge (last 2 notes + the next line's first 2). A line
+learned this way is reviewed after 1, 3, 7 and 14 days (a passed review: at most 1 slip, no peek; a failed one goes back one
+step, not to the start) from a row on Today; the Maqam echo game (3-5 notes, 2 clean in a row adds a note) is one tap away.
+Also: the same note an octave off counts as right (the phone mic folds octaves; "never punished for the mic"); a weak note
+is never a slip; the note just found picked again is not a slip. Rejected: keeping By ear as the Slowly switch (it
+played the line first and named a note after 3 misses; no blind rounds, no review). That switch is now shown only to a
+player who has it on, so he can switch it off; guided "Find line N by ear" steps still use it (learn-mode.js).
