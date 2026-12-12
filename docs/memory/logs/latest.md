@@ -2516,6 +2516,15 @@ another agent's entry; add a correction line. Keep entries short; older entries 
   10 of 28: for their PASS lines. Tests: lesson, upload browser, offline update.
 - Next: EAR_POOL on with its PASS line; EAR_REMOVE with its own.
 
+## 2026-12-12 [claude] Build .98: the owner's 7 upload items (upload-accuracy builder)
+- Merged work4/upload (3db156a 842d448 207d312 bb72486 05a70df f3206a1 61a372a 21499c5; review/upload-accuracy-2026-12-12.md).
+  Kept: contour guard for octave/fifth flips (made 96.5 -> 96.7, octave 0.6 -> 0.5); tuning shown on the upload result
+  with a Standard / Video's pitch switch; neutral guards (soft picks in long gaps as listen-only, KEY_GATE 13 dB for high
+  notes, P2 pickup, looped tail). Rejected (lowered a number): the tremolo 95 ms rule, RING_BLEED, double-weighted
+  partials. The 3oodmusic Motashabiha recording was not found (targets skipped). The as-saved card is not repeatable
+  run to run (one note).
+- Lead re-ran the dev exam on the merge: made 96.7, real 92.1, takes 76.4 (= the builder's). Quick checks, offline update.
+
 ## 2026-12-12 [claude] Build .97: critic fixes for By ear and the lesson screens
 - Critic (2026-12-12-critique-byear/REPORT.md: By ear 6.5, lessons 7.5). Merged work4/byear2 (721e881, 479fb12, c551541,
   b93c962, 8f28109, 2e02cd6, 946e072; build-byear2-2026-12-12.md): B1 By ear only on single lines; B2 the echo game in
