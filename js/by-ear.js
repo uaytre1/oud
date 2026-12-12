@@ -19,6 +19,7 @@ import { maqamOf, MAQAM_NAME, MAQAM_AR } from './learn-mode.js';
 import {
   judgePitch, verdictWords, REVEAL_S, PEEK_MS, BLIND_ROUNDS, HINTS, REVIEW_DAYS, contourSVG, bridgeOf, nextPhase,
   learnedItem, reviewed, isDue, dueList, reviewPassed, whenWords, makePhrase, nextLevel, scaleKeys, GAME_MIN, dayKeyOf, daysBetween,
+  plural, partAt, tonicOf, transposeScale,
 } from './by-ear-core.js';
 
 export function createByEar({ $, el, store, listener, neckSVG, where, setActions, go, toast, ctx, lineLabel, onLearned = () => {} }) {
@@ -92,15 +93,26 @@ export function createByEar({ $, el, store, listener, neckSVG, where, setActions
   function stage(text) { $('#beStage').textContent = text; }
   function chips(list, state) {   // state(i) -> { cls, name } ; name null = hidden "?"
     const box = $('#beChips'); box.replaceChildren();
+    // one row of equal cells (B6); the names get smaller as the cells get narrower (24 -> 20 -> 17 -> 15 px)
+    panel().style.setProperty('--n', String(Math.max(1, list.length)));   /* the chips' row and the contour over it */
+    const gap = parseFloat(getComputedStyle(box).columnGap) || 6;
+    const cell = list.length ? (Math.min(box.parentElement.clientWidth || 358, list.length * 64) - gap * (list.length - 1)) / list.length : 64;
+    box.dataset.fit = cell >= 52 ? '' : cell >= 42 ? 'm' : cell >= 34 ? 's' : 'xs';
     list.forEach((g, i) => {
       const s = state(i), c = el('span', 'be-chip ' + (s.cls || ''));
       c.innerHTML = s.name ? `<bdi class="ar">${esc(g.ar)}</bdi>` : '<span class="q" aria-hidden="true">?</span>';
       c.setAttribute('aria-label', s.name ? g.ar : 'hidden note');
       box.append(c);
     });
-    const now = box.querySelector('.be-chip.now'); if (now && now.scrollIntoView) now.scrollIntoView({ block: 'nearest', inline: 'center' });
   }
-  function shape(list, states) { $('#beShape').innerHTML = list.length > 1 ? contourSVG(list.map((g) => g.midi), states) : ''; }
+  // B6: the contour's dots sit over the chips: drawn from the chips' measured centres, in a box as wide as the chips' row (one
+  // row, never two: style-byear.css)
+  function shape(list, states) {
+    const box = $('#beShape'); if (list.length < 2) { box.innerHTML = ''; return; }
+    const cs = [...$('#beChips').children], r = box.getBoundingClientRect();
+    const xs = cs.length === list.length && r.width ? cs.map((c) => { const b = c.getBoundingClientRect(); return b.left + b.width / 2 - r.left; }) : null;
+    box.innerHTML = contourSVG(list.map((g) => g.midi), states, xs ? { w: Math.round(r.width), h: Math.round(r.height) || 56, xs } : {});
+  }
   function meter(f) {
     const now = performance.now(); if (now - (meter.at || 0) < 60) return; meter.at = now;
     const v = Math.max(0, Math.min(1, (f.db + 70) / 45)), i = $('#beLvl'); if (i) i.style.width = `${Math.round(v * 100)}%`;
@@ -110,10 +122,9 @@ export function createByEar({ $, el, store, listener, neckSVG, where, setActions
   function lineState(h = here()) {
     const due = reviews()[h.key];
     if (isDue(due, today())) return { phase: 'review' };
-    const np = nextPhase(lineProg(h.key), h.bridge.length > 0);
+    const np = nextPhase(lineProg(h.key), h.bridge.length > 0, h.groups.length);
     return np.phase === 'learned' ? { phase: 'again' } : np;
   }
-  const PHASE_TITLE = { find: 'Find the notes', blind: 'Blind', bridge: 'Bridge', review: 'Review', again: 'Blind' };
   function render() {
     skeleton();
     const p = panel(); p.hidden = false;
@@ -126,12 +137,13 @@ export function createByEar({ $, el, store, listener, neckSVG, where, setActions
     $('#beCard').hidden = true; $('#beGame').hidden = false; $('#beGame').textContent = 'Maqam echo game ›';
     $('#beClock').hidden = true; neck(null);
     const list = st.phase === 'bridge' ? h.bridge : h.groups;
-    shape(list, list.map((_, i) => (st.phase === 'find' && i === 0 ? 'shown' : '')));
-    chips(list, (i) => (st.phase === 'find' && i === 0 ? { cls: 'shown', name: true } : {}));
+    const upTo = st.phase === 'find' ? Math.min(lineProg(h.key).foundUpTo || 0, list.length - 1) : 0;   // B8: Find goes on where it stopped
+    const idleSt = (i) => (st.phase !== 'find' ? '' : i < upTo ? 'ok' : i === 0 ? 'shown' : '');
+    showList(list, upTo, idleSt, (i) => st.phase === 'find' && (i === 0 || i < upTo));
     const n0 = h.groups[0];
     if (st.phase === 'find') {
-      stage(`${PHASE_TITLE.find} · ${h.groups.length} notes`);
-      say('First note given. Find the rest.');
+      stage(upTo ? `Find the notes · ${upTo} of ${h.groups.length} found` : `Find the notes · ${plural(h.groups.length, 'note')}`);
+      say(upTo ? 'Go on from where you stopped.' : 'First note given. Find the rest.');
       hintLine(n0 ? `First: <bdi class="ar">${esc(n0.ar)}</bdi> · ${esc(where(n0))}` : '');
       neck(n0);
     } else if (st.phase === 'blind') {
@@ -139,7 +151,7 @@ export function createByEar({ $, el, store, listener, neckSVG, where, setActions
       say('The whole line, from memory.'); hintLine('Stuck? Peek shows the names for a moment.');
     } else if (st.phase === 'bridge') {
       stage(`Bridge · into line ${h.num + 1}`);
-      say('Join the two lines: 4 notes.'); hintLine('The end of this line, the start of the next.');
+      say(`Join the two lines: ${plural(h.bridge.length, 'note')}.`); hintLine('The end of this line, the start of the next.');
     } else if (st.phase === 'review') {
       stage('Review · by ear');
       say('Play the line blind, once.'); hintLine(`Learned ${rv && rv.learned ? whenAgo(rv.learned) : ''}. One slip is fine.`);
@@ -203,26 +215,37 @@ export function createByEar({ $, el, store, listener, neckSVG, where, setActions
     const h = here();
     S.phase = phase; S.round = round; S.wi = 0; S.ok = []; S.shown = new Set(); S.lastOk = null; S.wrongSince = false;
     S.targets = phase === 'bridge' ? h.bridge : h.groups;
-    if (phase === 'find') S.shown.add(0);
+    if (phase === 'find') {
+      S.shown.add(0);
+      const upTo = Math.min(lineProg(h.key).foundUpTo || 0, S.targets.length - 1);   // B8: Stop kept what was found
+      for (let i = 0; i < upTo; i++) S.ok[i] = true;
+      S.wi = upTo;
+      if (upTo) S.lastOk = { t: -9, midi: S.targets[upTo - 1].midi };
+    }
     S.missHere = false; S.roundMisses = 0; S.roundPeeks = 0;
     $('#beCard').hidden = true; $('#beGame').hidden = true;
     stepNote();
-    say(phase === 'find' ? 'Play the first note' : phase === 'bridge' ? 'Into the next line' : 'From memory');
+    say(phase === 'find' ? (S.wi ? `Now note ${S.wi + 1}` : 'Play the first note') : phase === 'bridge' ? 'Into the next line' : 'From memory');
     S.quietUntil = Math.max(S.quietUntil, listener.now() + 0.2);
     clearInterval(S.tick); S.tick = setInterval(clock, 250);
   }
   function stageWords() {
     const n = S.targets.length;
     return S.phase === 'find' ? `Find · note ${Math.min(S.wi + 1, n)} of ${n}`
-      : S.phase === 'blind' ? `Blind · ${S.round} of ${BLIND_ROUNDS}` : S.phase === 'bridge' ? 'Bridge · 4 notes'
+      : S.phase === 'blind' ? `Blind · ${S.round} of ${BLIND_ROUNDS}` : S.phase === 'bridge' ? `Bridge · ${plural(n, 'note')}`
         : S.phase === 'review' ? 'Review · blind' : 'Blind · practice';
   }
   function draw() {
     stage(stageWords());
     const peek = lesson().classList.contains('be-peek');
     const st = (i) => (S.ok[i] ? 'ok' : i === S.wi ? 'now' : S.shown.has(i) ? 'shown' : '');
-    shape(S.targets, S.targets.map((_, i) => st(i)));
-    chips(S.targets, (i) => ({ cls: st(i), name: !!S.ok[i] || S.shown.has(i) || peek }));
+    showList(S.targets, S.wi, st, (i) => !!S.ok[i] || S.shown.has(i) || peek);
+  }
+  // the chips (one row) and the contour over them; a long line shows the part the asked note is in (B1)
+  function showList(list, at, st, named) {
+    const [a, b] = list.length ? partAt(list.length, Math.max(0, Math.min(at, list.length - 1))) : [0, 0], part = list.slice(a, b);
+    chips(part, (i) => ({ cls: st(i + a), name: named(i + a) }));
+    shape(part, part.map((_, i) => st(i + a)));
   }
   function stepNote() {
     S.hint = 0; S.noteAt = performance.now(); S.revealed = S.shown.has(S.wi) && S.phase === 'find' && S.wi > 0; S.missHere = false;
@@ -289,9 +312,13 @@ export function createByEar({ $, el, store, listener, neckSVG, where, setActions
   function right(trusted, j = null) {
     const n = S.targets[S.wi]; if (!n) return;
     S.ok[S.wi] = true; S.lastOk = { t: listener.now(), midi: n.midi }; S.wrongSince = false;
-    say(trusted ? 'Counted ✓' : verdictWords(j || { verdict: 'right' }), 'good');
     S.wi++;
-    if (S.wi >= S.targets.length) { draw(); phaseDone(); return; }
+    if (S.phase === 'find' && S.wi < S.targets.length) setLine(here().key, { foundUpTo: S.wi });   // B8: kept if he stops
+    if (S.wi >= S.targets.length) { say(trusted ? 'Counted ✓' : verdictWords(j || { verdict: 'right' }), 'good'); draw(); phaseDone(); return; }
+    // B7: the verdict names the note it was about and says which note is asked now; then a plain prompt
+    const oct = j && j.octave ? ' (other octave)' : '';
+    say(`✓ ${trusted ? 'Counted' : n.ar}${oct} · now note ${S.wi + 1}`, 'good');
+    const wi = S.wi; later(() => { if (S.wi === wi && $('#beSay').classList.contains('good')) say(`Note ${wi + 1}`); }, 900);
     stepNote();
   }
   function phaseDone() {
@@ -299,7 +326,7 @@ export function createByEar({ $, el, store, listener, neckSVG, where, setActions
     const h = here(), lp = lineProg(h.key);
     setActions([{ label: '■ Stop', primary: true, cls: 'stop', fn: () => stop(), id: 'mainBtn' }]);
     if (S.phase === 'find') {
-      setLine(h.key, { found: true, foundOn: today() });
+      setLine(h.key, { found: true, foundOn: today(), foundUpTo: 0 });
       say('✓ All found. Now blind.', 'good');
       later(() => begin('blind', (lp.blind || 0) + 1), 1800); return;
     }
@@ -347,7 +374,9 @@ export function createByEar({ $, el, store, listener, neckSVG, where, setActions
     const due = dueList(reviews(), today()).filter((x) => x.key !== h.key);
     const nextLine = h.num && h.num < h.lineCount ? h.num + 1 : null;
     const acts = [];
-    if (r.kind === 'review' && due.length) acts.push({ label: `Next review ›`, primary: true, fn: () => openReview(due[0]), id: 'mainBtn' });
+    // B10: a review that did not pass asks to find the line again (found, blind and bridge start over), not the next line
+    if (r.kind === 'review' && !r.ok) acts.push({ label: 'Find it again ›', primary: true, fn: () => { setLine(h.key, { found: false, blind: 0, bridged: false, foundUpTo: 0 }); S.result = null; render(); }, id: 'mainBtn' });
+    else if (r.kind === 'review' && due.length) acts.push({ label: `Next review ›`, primary: true, fn: () => openReview(due[0]), id: 'mainBtn' });
     else if (nextLine) acts.push({ label: `Line ${nextLine} by ear ›`, primary: true, fn: () => go(`#/lesson/${nextLine}/ear`, true), id: 'mainBtn' });
     else acts.push({ label: 'Again ›', primary: true, fn: () => { S.result = null; render(); }, id: 'mainBtn' });
     acts.push({ label: 'Maqam game', fn: openGame, id: 'beGameBtn', cls: 'be-one' });
@@ -357,16 +386,25 @@ export function createByEar({ $, el, store, listener, neckSVG, where, setActions
   function openReview(item) { stop(true); S.view = 'line'; openLine(item); }
 
   // ---- the maqam echo game: 3-5 notes in the song's maqam; he plays them back
+  // B2: in the song's own key: "Nahawand on Sol" plays Nahawand from صول, not from دو. A maqamat version on that tonic when
+  // there is one (bayati-sol), else the family's scale moved to the tonic (js/by-ear-core.js transposeScale)
   function gameScale() {
     const { song, version, pass } = ctx();
-    const m = song.id === 'maqamat' ? version.id : maqamOf(song);
-    const maq = SONGS.find((s) => s.id === 'maqamat'), v = m && maq && maq.versions.find((x) => x.id === m);
+    const m = song.id === 'maqamat' ? version.id.split('-')[0] : maqamOf(song), tonic = song.id === 'maqamat' ? null : tonicOf(song.maqam);
+    const maq = SONGS.find((s) => s.id === 'maqamat');
+    const vOn = m && maq && tonic && maq.versions.find((x) => x.id === `${m}-${tonic.toLowerCase()}`);
+    const v = song.id === 'maqamat' ? version : vOn || (m && maq && maq.versions.find((x) => x.id === m));
     const keys = scaleKeys(v);
-    if (keys.length >= 5) return { m, name: `${MAQAM_NAME[m] || v.name.split(' ')[0]} · ${MAQAM_AR[m] || ''}`.trim(), notes: keys.map((k) => ({ ...NOTES[k], key: k })).filter((n) => n.midi != null) };
+    const moved = !vOn && !!tonic && keys.length && NOTES[keys[0]] && !NOTES[keys[0]].name.startsWith(tonic);
+    const notes = (moved ? transposeScale(keys, NOTES, tonic) : keys.map((k) => ({ ...NOTES[k], key: k }))).filter((n) => n.midi != null);
+    if (notes.length >= 5) {
+      const home = notes[0].ar.replace(/[\u2066-\u2069]/g, '');
+      return { m: vOn ? vOn.id : moved ? `${m}-${tonic.toLowerCase()}` : m, name: `${MAQAM_NAME[m] || v.name.split(' ')[0]} on ${home}`, ar: `${MAQAM_AR[m] || ''} ${home}`.trim(), notes };
+    }
     // no known maqam (an upload): the song's own notes, low to high
     const seen = new Map(); for (const n of pass.notes) if (!n.grace && !seen.has(n.key)) seen.set(n.key, n);
     const own = [...seen.values()].sort((a, b) => a.midi - b.midi).slice(0, 8);
-    return { m: null, name: 'the song’s notes', notes: own };
+    return { m: null, name: 'the song’s notes', ar: '', notes: own };
   }
   function openGame() {
     stop(true); S.view = 'game'; S.gameKey = here().key;
@@ -378,7 +416,7 @@ export function createByEar({ $, el, store, listener, neckSVG, where, setActions
     const G = S.game || (openGame(), S.game); if (!G) return;
     $('#beCard').hidden = true; $('#beClock').hidden = true; neck(null);
     $('#beGame').hidden = false; $('#beGame').textContent = '‹ Back to the line';
-    stage(`Maqam echo · ${G.scale.name}`);
+    stage(`Maqam echo · ${G.scale.name}`);   // B2: the tonic named (Nahawand on صول)
     gameDraw();
     if (G.state === 'idle') {
       say(G.done ? `${G.done} ${G.done === 1 ? 'phrase' : 'phrases'} played back` : `It plays ${G.len} notes. Play them back.`);

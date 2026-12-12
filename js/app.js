@@ -1623,7 +1623,14 @@ $$('#steps button').forEach((b) => b.addEventListener('click', () => setStep(b.d
 // RESULT_SHEET (lessonui): the result sits on the foot as one sheet; the foot's height is kept in --foot-h
 if (window.ResizeObserver) { const f = $('#lesson .lesson-foot'); new ResizeObserver(() => $('#lesson').style.setProperty('--foot-h', `${Math.round(f.getBoundingClientRect().height)}px`)).observe(f); }
 
+// BY_EAR_LINES (critique B1, 2026-12-12: #/lesson/all/ear hid 63 notes on a 1219 px page): By ear is for one numbered line of
+// a song; the whole song or a join opens its first line's By ear, an exercise (scales, warm-ups) opens Slowly
+const earLineOk = (l = lineNo) => /^\d+$/.test(String(l)) && !song.exercise;
 function renderLesson() {
+  if (step === 'ear' && !earLineOk()) {
+    if (song.exercise) step = 'slow'; else lineNo = joinedAfter(lineNo) || 1;
+    history.replaceState(history.state, '', `#/lesson/${lineNo}/${step}`);
+  }
   if (step !== 'slow') { const ml = $('#memLine'); if (ml) ml.hidden = true; $('#lesson').classList.remove('memory', 'memnow'); }   // usability F13: "From memory" is Slowly's label only
   // TITLE_FIX (.147, the owner's phone read "Whole whole recording · Uploa..."): an upload's whole recording is named by the
   // song alone; a title with no Arabic in it uses the UI font, not the Arabic one
@@ -1635,6 +1642,7 @@ function renderLesson() {
   $$('#steps button').forEach((b) => {
     const s = b.dataset.step, ok = s === 'listen' ? g.heard : s === 'slow' ? g.slow : s === 'ear' ? byEar.learnedHere() : prog.done(lineNo);   // BY_EAR
     b.classList.toggle('on', s === step); b.classList.toggle('ok', !!ok);
+    if (s === 'ear') b.hidden = !earLineOk();   // BY_EAR_LINES
     b.setAttribute('aria-pressed', String(s === step));
   });
   // the hint shows on the first few visits of each step only

@@ -5,9 +5,11 @@
 
 /* the step owns the stage: the note card, lane, line sheet, old ear hint, real player and the ⋯ options are not used here */
 #lesson[data-step=ear] #stage :is(.big, .lane, .ear-hint, .real-stage, .ear-listen, .step-hint, .lesson-toolbar, .result) { display: none; }
+#lesson #stage .steps button[hidden] { display: none; }   /* B1: no By ear tab on the whole song, a join or an exercise */
 #lesson[data-step=ear].practising #stage .steps { opacity: .35; pointer-events: none; }   /* the tabs stay as context, dimmed */
 
-#lesson #stage .by-ear { flex: 1 1 auto; display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 8px; min-height: 0; padding: 4px 0 8px; text-align: center; }
+/* B5: the column starts at the top with a fixed space (it was centred: hiding the game link at Start moved everything 30 px) */
+#lesson #stage .by-ear { flex: 1 1 auto; display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 8px; min-height: 0; padding: clamp(4px, 3vh, 28px) 0 8px; text-align: center; }
 #lesson #stage .by-ear[hidden] { display: none; }
 
 /* the top line: the stage ("Find · note 3 of 7") with the mic's dot and level while it listens */
@@ -19,8 +21,8 @@
 #lesson.be-on #stage :is(.be-dot, .be-lvl) { visibility: visible; }
 
 /* the contour: the line's up / down shape, no names (first note on the right, as the line reads) */
-#lesson #stage .be-shape { display: flex; justify-content: center; min-height: 56px; }
-#lesson #stage .be-contour { width: min(100%, 300px); height: 56px; overflow: visible; }
+#lesson #stage .be-shape { display: flex; justify-content: center; height: 56px; width: min(100%, calc(var(--n, 6) * 64px)); margin: 0 auto; }
+#lesson #stage .be-contour { width: 100%; height: 100%; overflow: visible; }
 #lesson #stage .be-contour .bc-line { fill: none; stroke: var(--edge); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 #lesson #stage .be-contour .bc-dot { fill: var(--card2); stroke: var(--edge); stroke-width: 2; transition: fill var(--m-quick), stroke var(--m-quick); }
 #lesson #stage .be-contour .bc-dot.shown { fill: var(--text); stroke: var(--text); }
@@ -28,10 +30,15 @@
 #lesson #stage .be-contour .bc-dot.now { fill: var(--pearl); stroke: var(--pearl-1); stroke-width: 3; }
 
 /* the notes: "?" until found; the name once found (green), given (plain) or peeked; "now" in pearl */
-#lesson #stage .be-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; direction: rtl; min-height: 52px; margin: 0; padding: 2px 0; }
-#lesson #stage .be-chip { display: grid; place-items: center; min-width: 48px; min-height: 48px; padding: 0 8px; border-radius: var(--r-tile);
+/* B6: one row of equal cells, as wide as the contour above it (its dots are drawn at the cells' centres); never two rows */
+#lesson #stage .be-chips { display: grid; grid-template-columns: repeat(var(--n, 6), minmax(0, 1fr)); gap: 6px; direction: rtl; min-height: 52px;
+  width: min(100%, calc(var(--n, 6) * 64px)); margin: 0 auto; padding: 2px 0; }
+#lesson #stage .be-chip { display: grid; place-items: center; min-width: 0; min-height: 48px; padding: 0 2px; border-radius: var(--r-tile); overflow: hidden; white-space: nowrap;
   background: var(--card); color: var(--text); font: 650 var(--t-title)/1.1 var(--ar); transition: background var(--m-quick), color var(--m-quick); }
 #lesson #stage .be-chip .q { font: 650 var(--t-title)/1 var(--ui); color: var(--faint); }
+#lesson #stage .be-chips[data-fit=m] .be-chip { font-size: var(--t-card); }
+#lesson #stage .be-chips[data-fit=s] .be-chip { font-size: var(--t-row); }
+#lesson #stage .be-chips[data-fit=xs] .be-chip { font-size: var(--t-sub); }
 #lesson #stage .be-chip.now { background: var(--card2); box-shadow: inset 0 0 0 2px var(--pearl-2), 0 0 14px -2px var(--pearl-glow); }
 #lesson #stage .be-chip.now .q { color: var(--text-hi); }
 #lesson #stage .be-chip.ok { background: var(--ok-soft); color: var(--ok); }
@@ -79,24 +86,22 @@
 /* the way into (and back from) the maqam echo game: a quiet link, 44 px */
 #lesson #stage .be-link { align-self: center; min-height: 44px; margin: 8px 0 0; padding: 0 12px; background: none; border: 0; cursor: pointer;
   color: var(--text); font: 600 var(--t-sub)/1.2 var(--ui); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 4px; }
-#lesson #stage .be-link[hidden] { display: none; }
+#lesson #stage .be-link[hidden] { display: block; visibility: hidden; }   /* B5: its place kept */
 #lesson #stage .be-link:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: var(--r-tile); }
 #lesson.be-on #stage .be-link { visibility: hidden; }
 
 /* short phones (667 and less): a smaller contour and neck */
 @media (max-height: 700px) {
   #lesson #stage .by-ear { gap: 6px; padding-top: 0; }
-  #lesson #stage .be-shape { min-height: 44px; }
-  #lesson #stage .be-contour { height: 44px; }
+  #lesson #stage .be-shape { height: 44px; }
   #lesson #stage .be-neck { max-width: 250px; }
 }
 /* the smallest phones (568-600 high, iPhone SE 1st gen at 320 x 568) */
 @media (max-height: 600px) {
   #lesson #stage .by-ear { gap: 4px; }
   #lesson #stage .be-top { min-height: 22px; }
-  #lesson #stage .be-chips { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; gap: 4px; min-height: 44px; scrollbar-width: none; }
-  #lesson #stage .be-chip { flex: 0 0 auto; }
-  #lesson #stage .be-chip { min-width: 40px; min-height: 44px; padding: 0 6px; font-size: var(--t-card); }
+  #lesson #stage .be-chips { gap: 4px; min-height: 44px; }
+  #lesson #stage .be-chip { min-height: 44px; }
   #lesson #stage .be-say { min-height: 1.3em; font-size: var(--t-card); }
   #lesson #stage .be-hint { font-size: var(--t-sub); }
   #lesson #stage .be-neck { max-width: 200px; }
@@ -105,8 +110,8 @@
 /* iPad: the same column, a little larger */
 @media (min-width: 768px) {
   #lesson #stage .by-ear { max-width: 640px; width: 100%; margin: 0 auto; gap: 12px; }
-  #lesson #stage .be-contour { width: 420px; height: 72px; }
-  #lesson #stage .be-chip { min-width: 60px; min-height: 60px; font-size: var(--t-title-l); }
+  #lesson #stage .be-shape { height: 72px; }
+  #lesson #stage .be-chip { min-height: 60px; }
   #lesson #stage .be-neck { max-width: 460px; }
 }
 @media (prefers-reduced-motion: reduce) {
