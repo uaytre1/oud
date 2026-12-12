@@ -1,0 +1,48 @@
+// js/my-songs.js: the upload's own steps that need no browser.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { resampleJS, resampleDirect } from '../../../js/my-songs.js';
+
+// UP_RESAMPLE: every step down is the windowed-sinc filter; the polyphase form equals the direct one, and a tone above the
+// new Nyquist is taken out (Chromium's OfflineAudioContext folded a 12 kHz tone into 16 kHz at full level)
+test('resampleJS: polyphase equals the direct form; highs above the new Nyquist are filtered out', () => {
+  const x = Float32Array.from({ length: 44100 }, (_, i) => Math.sin(i * 0.37) * 0.5 + Math.sin(i * 0.011) * 0.3);
+  for (const s of [22050, 32000, 16000]) {
+    const a = resampleJS(x, 44100, s), b = resampleDirect(x, 44100, s);
+    assert.equal(a.length, b.length);
+    let d = 0; for (let i = 0; i < a.length; i++) d = Math.max(d, Math.abs(a[i] - b[i]));
+    assert.ok(d < 1e-6, `${s}: ${d}`);
+  }
+  const tone = Float32Array.from({ length: 44100 }, (_, i) => 0.5 * Math.sin(2 * Math.PI * 12000 * i / 44100));
+  const y = resampleJS(tone, 44100, 16000).slice(2000, -2000), rms = Math.sqrt(y.reduce((s, v) => s + v * v, 0) / y.length);
+  assert.ok(rms < 0.001, `12 kHz at 16 kHz: rms ${rms}`);
+});
+
+// UP_MOVE: "Move the song" moves every note and tremolo span by whole half steps to the key of the new pitch, the maqam's
+// home note with them, and the tuning read the other way; a move a note cannot make (no key there) is not offered
+import { moveSong } from '../../../js/my-songs.js';
+import { NOTES } from '../../../js/notes.js';
+import { PREF as PREF0, SOLFA, HIGH_F5_KEYS } from '../../../js/upload-analyze.js';
+const PREF = [...PREF0, ...HIGH_F5_KEYS];   // as the result screen passes it
+test('moveSong: notes, spans, maqam and tuning move together; no key, no move', () => {
+  const base = { id: 'my-x', title: 'x', maqam: 'Bayati on Re', maqamRead: { family: 'Bayati', tonic: 're', or: null },
+    versions: [{ id: 'upload', tuning: { offset: -0.9, shift: 1 }, passes: [{ id: 'p1', notes: [[0, 're', 1], [0.4, 'mi', 1, 'g'], [0.8, 'sol', 1]], levels: [0, -3, 0],
+      tremolo: [{ t0: 0.8, t1: 1.2, key: 'sol', midi: 55, times: [0.8, 0.9] }] }] }] };
+  assert.equal(moveSong(base, 0, NOTES, PREF, SOLFA), base);
+  assert.equal(moveSong(base, 1, NOTES, PREF, SOLFA), null);   // مي½♭ + 1 has no key
+  const up = moveSong(base, 2, NOTES, PREF, SOLFA), p = up.versions[0].passes[0];
+  assert.deepEqual(p.notes.map((n) => n[1]), ['miN', 'faHS', 'la']);
+  assert.deepEqual(p.notes[1], [0.4, 'faHS', 1, 'g']);
+  assert.equal(p.tremolo[0].key, 'la'); assert.equal(p.tremolo[0].midi, 57);
+  assert.equal(up.maqam, 'Bayati on Mi'); assert.deepEqual(up.versions[0].tuning, { offset: -2.9, shift: 3, moved: 2 });
+  assert.deepEqual(p.levels, [0, -3, 0]);
+  assert.deepEqual(base.versions[0].passes[0].notes[0], [0, 're', 1]);   // the song as read is never changed
+  const down = moveSong(base, -2, NOTES, PREF, SOLFA);
+  assert.deepEqual(down.versions[0].passes[0].notes.map((n) => n[1]), ['doL', 'reHFL', 'fa']);
+  assert.equal(down.maqam, 'Bayati on Do');
+});
+test('moveSong: a song with high La moves up into the high keys (HIGH_F5)', () => {
+  const base = { id: 'my-y', maqam: 'Ajam on Do', maqamRead: { family: 'Ajam', tonic: 'do', or: null },
+    versions: [{ id: 'upload', tuning: { offset: 0, shift: 0 }, passes: [{ id: 'p1', notes: [[0, 'do', 1], [0.5, 'laH', 1]] }] }] };
+  assert.deepEqual(moveSong(base, 3, NOTES, PREF, SOLFA).versions[0].passes[0].notes.map((n) => n[1]), ['miH', 'doH']);
+});

@@ -7,6 +7,7 @@
 import { mediaStore } from './media.js';
 import { movieAudio } from './upload-movie-audio.js';
 import { zipBlob, shareFile } from './takes.js';
+import { maqamLabel } from './notes.js';
 
 const DB = 'oudcoach-mysongs', STORE = 'songs', MAX_SECONDS = 300;
 function open() {
@@ -255,8 +256,13 @@ export async function decodeRecording(file, seconds = MAX_SECONDS + 2) {
     throw plainError(movie ? 'The sound in this video could not be read. Try saving the video again as MP4, or its sound as M4A.' : NOT_SOUND);
   }
 }
-// band-limited resampling (windowed sinc), used when the browser cannot render at that rate
-function resampleJS(x, sIn, sOut) {
+// band-limited resampling (windowed sinc: a Hann-windowed sinc, 16 zero crossings, cut at the lower Nyquist)
+// UP_RESAMPLE (2026-12-12, the owner's upload orders item 1): EVERY step down uses this. Chromium's OfflineAudioContext
+// resamples a buffer by interpolation with no low-pass, so the highs above the new Nyquist fold down into the band the
+// analyzer reads (measured on hiss: see upload-in-app.md). The filter is the same as before; for rates with a small
+// ratio (44.1 kHz -> 22.05 / 32 / 16 kHz) its taps are computed once per phase (polyphase), so a 5-minute recording
+// takes seconds, not minutes; the output equals the direct form (resampleDirect) to float rounding.
+function resampleDirect(x, sIn, sOut) {
   const r = sOut / sIn, n = Math.floor(x.length * r), out = new Float32Array(n), fc = Math.min(1, r), half = 16;
   for (let i = 0; i < n; i++) {
     const c = i / r, a = Math.ceil(c - half / fc), b = Math.floor(c + half / fc); let s = 0;
@@ -268,14 +274,37 @@ function resampleJS(x, sIn, sOut) {
   }
   return out;
 }
+const gcd = (a, b) => (b ? gcd(b, a % b) : a);
+export function resampleJS(x, sIn, sOut) {
+  if (!Number.isInteger(sIn) || !Number.isInteger(sOut)) return resampleDirect(x, sIn, sOut);
+  const g = gcd(sIn, sOut), p = sOut / g, q = sIn / g;
+  if (p > 4096) return resampleDirect(x, sIn, sOut);
+  const r = sOut / sIn, n = Math.floor(x.length * r), out = new Float32Array(n), fc = Math.min(1, r), half = 16, L = x.length;
+  const lo = new Int32Array(p), taps = [];
+  for (let ph = 0; ph < p; ph++) {   // output i = k * p + ph sits at input c = floor(i * q / p) + ph * q % p / p
+    const fr = (ph * q % p) / p, a = Math.ceil(fr - half / fc), b = Math.floor(fr + half / fc), w = new Float64Array(b - a + 1);
+    for (let m = a; m <= b; m++) { const d = (m - fr) * fc, win = 0.5 + 0.5 * Math.cos(Math.PI * d / half), sinc = d === 0 ? 1 : Math.sin(Math.PI * d) / (Math.PI * d); w[m - a] = fc * sinc * win; }
+    lo[ph] = a; taps.push(w);
+  }
+  for (let i = 0; i < n; i++) {
+    const ph = i % p, ci = Math.floor(i * q / p), w = taps[ph], j0 = ci + lo[ph];
+    let s = 0;
+    const m0 = Math.max(0, -j0), m1 = Math.min(w.length, L - j0);
+    for (let m = m0; m < m1; m++) s += x[j0 + m] * w[m];
+    out[i] = s;
+  }
+  return out;
+}
 async function resample(x, sIn, sOut) {
   if (sIn === sOut) return x;
+  if (sOut < sIn) return resampleJS(x, sIn, sOut);   // UP_RESAMPLE: never the browser's for a step down
   try {
     const C = OAC(), n = Math.ceil(x.length * sOut / sIn), c = new C(1, n, sOut), b = c.createBuffer(1, x.length, sIn);
     b.copyToChannel(x, 0); const s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start();
     return (await c.startRendering()).getChannelData(0).slice();
   } catch (_) { return resampleJS(x, sIn, sOut); }
 }
+export { resampleDirect };
 
 // ------------------------------------------------------------------ after the reading: The Ear (as the song is saved)
 // The steps after the reading, exactly as a song is saved: THE EAR PASS over THE SUGGESTER's list (js/upload-analyze.js
@@ -291,7 +320,7 @@ export async function finishReading(r, y22, NOTES, { onStep = () => {}, mark = (
     onStep('ear', 0);
     try {
       const [{ earPass }, { renderPlucks }] = await Promise.all([import('./ear.js'), import('./plucks.js')]);
-      const made = await earPass(r, y22, NOTES, (notes) => renderPlucks(notes, 1, { sr: 22050 }), (f) => { if (alive()) onStep('ear', f); });   // a cancelled reading never moves the new one's bar
+      const made = await earPass(r, y22, NOTES, (notes, opt) => renderPlucks(notes, 1, { sr: 22050, ...opt }), (f) => { if (alive()) onStep('ear', f); });   // opt: EAR_CLIP's part   // a cancelled reading never moves the new one's bar
       r.earMade = made.length; r.earSeconds = (Date.now() - t0) / 1000;
     } catch (e) { r.earMade = 0; errors.push('ear pass: ' + (e && e.message || e)); }
     mark('ear pass');
@@ -302,7 +331,7 @@ export async function finishReading(r, y22, NOTES, { onStep = () => {}, mark = (
     onStep('trem', 0);
     try {
       const [{ earTrem }, { renderPlucks }] = await Promise.all([import('./ear.js'), import('./plucks.js')]);
-      r.earTremChanged = await earTrem(r, y22, NOTES, (notes, spans) => renderPlucks(notes, 1, { sr: 22050, spans }), (f) => { if (alive()) onStep('trem', f); });
+      r.earTremChanged = await earTrem(r, y22, NOTES, (notes, spans, opt) => renderPlucks(notes, 1, { sr: 22050, spans, ...opt }), (f) => { if (alive()) onStep('trem', f); });
     } catch (e) { r.tremolo.forEach((sp) => { delete sp.way; }); errors.push('ear tremolo: ' + (e && e.message || e)); }   // never block a song on the ear: as written
     mark('ear tremolo');
     if (!alive()) return false;
@@ -316,12 +345,36 @@ export function notOud(r) { return r && r.oud && r.oud.notOud ? r.oud : null; }
 
 // ------------------------------------------------------------------ the song
 const TONIC = { do: 'Do', doS: 'Do♯', re: 'Re', miB: 'Mi♭', mi: 'Mi', fa: 'Fa', faS: 'Fa♯', sol: 'Sol', laB: 'La♭', la: 'La', si: 'Si♭', siN: 'Si' };
+const maqamText = (family, tonic, or) => `${family} on ${TONIC[tonic] || tonic}` + (or ? ` or ${or.family} on ${TONIC[or.tonic] || or.tonic}` : '');
+// UP_MOVE (2026-12-12, the owner's upload orders item 5: "Move the song", 3 half steps down to 3 up). The whole half steps
+// of a tuning cannot be heard (one maqam on T played on an oud tuned d is the same sound as on T-1 tuned d+1;
+// docs/memory/songs-and-audio/upload-in-app.md, fix 2), so the reading CHOSE where to write the notes; moving the song
+// by k half steps changes that choice. Every note and tremolo span goes k half steps up, each to the key of its new pitch
+// (the analyzer's PREF order; a quarter tone keeps its place, x.3 or x.5 as the keys have it), the maqam's home note
+// with them, and the tuning read k lower, so the Video's pitch still plays the recording's own pitch. Made from the song
+// AS READ every time (base), so moves never add up. Null when a note would have no key (that move is not offered).
+export function moveSong(base, k, NOTES, PREF, SOLFA) {
+  if (!k) return base;
+  const keyAt = (m) => { let best = null; for (const key of PREF) { const n = NOTES[key]; if (n && Math.abs(n.midi - m) <= 0.21 && (!best || Math.abs(n.midi - m) < Math.abs(NOTES[best].midi - m) - 1e-9)) best = key; } return best; };
+  const v = base.versions[0], p = v.passes[0];
+  const notes = []; for (const n of p.notes) { if (!n[1]) { notes.push(n.slice()); continue; } const key = NOTES[n[1]] && keyAt(NOTES[n[1]].midi + k); if (!key) return null; notes.push([n[0], key, ...n.slice(2)]); }
+  const tremolo = []; for (const sp of p.tremolo || []) {
+    const key = sp.key ? NOTES[sp.key] && keyAt(NOTES[sp.key].midi + k) : null; if (sp.key && !key) return null;
+    tremolo.push({ ...sp, ...(sp.key ? { key } : {}), ...(sp.midi != null ? { midi: sp.midi + k } : {}), ...(sp.midi2 != null ? { midi2: sp.midi2 + k } : {}), ...(Array.isArray(sp.midis) ? { midis: sp.midis.map((m) => m + k) } : {}) });
+  }
+  const up = (t) => { const i = SOLFA.indexOf(t); return i < 0 ? t : SOLFA[(((i + k) % 12) + 12) % 12]; }, mr = base.maqamRead;
+  const tun = v.tuning || { offset: 0, shift: 0 };
+  return { ...base, maqam: mr ? maqamText(mr.family, up(mr.tonic), mr.or && { family: mr.or.family, tonic: up(mr.or.tonic) }) : base.maqam,
+    maqamRead: mr && { family: mr.family, tonic: up(mr.tonic), or: mr.or && { family: mr.or.family, tonic: up(mr.or.tonic) } },
+    versions: [{ ...v, tuning: { offset: +(tun.offset - k).toFixed(3), shift: (tun.shift || 0) + k, moved: k }, passes: [{ ...p, notes, tremolo: p.tremolo ? tremolo : p.tremolo }, ...v.passes.slice(1)] }] };
+}
 export function makeSong(r, { id, name, duration }) {
   const main = r.notes.filter((n) => n[3] !== 'g').length;
   return {
     id, title: name, titleEn: 'My song', artist: '', part: 'Whole recording', mine: true,
     // MAQAM_UNSURE (js/upload-analyze.js): when the same notes fit two maqams about as well, both are named
-    maqam: `${r.maqamFamily} on ${TONIC[r.tonic] || r.tonic}` + (r.maqamOr ? ` or ${r.maqamOr.family} on ${TONIC[r.maqamOr.tonic] || r.maqamOr.tonic}` : ''), maqamSure: !r.maqamOr, made: new Date().toISOString().slice(0, 10),
+    maqam: maqamText(r.maqamFamily, r.tonic, r.maqamOr), maqamSure: !r.maqamOr, made: new Date().toISOString().slice(0, 10),
+    maqamRead: { family: r.maqamFamily, tonic: r.tonic, or: r.maqamOr || null },   // UP_MOVE: the maqam's parts, so "Move the song" can move its home note
     versions: [{
       id: 'upload', name: 'My oud notes',
       about: `Made on this phone: ${r.notes.length} picks, ${main} checked by Three Witnesses (asked in Slowly), the rest heard only.`,
@@ -430,12 +483,26 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
       box.append(facts); }
     // UP_PITCH (2026-12-12, the owner's list item 7): the app writes a recording in the usual key of its maqam; when the
     // oud was tuned away from standard it says so, and the preview plays at standard pitch or at the video's own pitch
+    // UP_ASSUMED (2026-12-12, the owner's upload orders item 5): one plain line says what the app ASSUMED (the maqam and
+    // the tuning), and "Move the song" (3 half steps down to 3 up, UP_MOVE) changes that choice when it sounds wrong
     const tun = v.tuning, off = tun && Number.isFinite(tun.offset) ? tun.offset : 0, moved = Math.abs(off) >= 0.15;
     if (tun) {
       const hs = (x) => { const a = Math.round(Math.abs(x) * 10) / 10; return `${a} half step${a === 1 ? '' : 's'}`; };
-      const words = !moved ? 'The oud in this recording is in standard tuning.'
-        : `The oud in this recording is ${hs(off)} ${off < 0 ? 'lower' : 'higher'} than standard. The notes are written in the usual key${tun.shift ? ` (moved ${tun.shift > 0 ? 'up' : 'down'} ${hs(tun.shift)})` : ''}.`;
-      box.append(el('p', 'muted small up-tuning', words));
+      const tuneWords = !moved ? 'an oud in standard tuning'
+        : `an oud tuned ${hs(off)} ${off < 0 ? 'lower' : 'higher'} than standard, so the notes are written ${tun.shift ? `${hs(tun.shift)} ${tun.shift > 0 ? 'up' : 'down'}, ` : ''}in the usual key`;
+      box.append(el('p', 'muted small up-tuning up-assumed', `<b>Assumed:</b> <bdi>${esc(maqamLabel(s.maqam))}</bdi>${s.maqamSure === false ? ' (not sure which)' : ''}, on ${tuneWords}.`));
+      if (job.base) {   // UP_MOVE
+        // a step goes to the next move that every note can make (a quarter-tone maqam has no key one half step away, so
+        // its songs move by 2: a Bayati مي½♭ + 1 has no key)
+        const kit = job.moveKit, k = job.move || 0, ok = kit ? (job.moveOk ??= [-3, -2, -1, 1, 2, 3].filter((j) => !!moveSong(job.base, j, NOTES, kit.PREF, kit.SOLFA)).concat(0)) : [0];
+        const next = (d) => { for (let j = k + d; Math.abs(j) <= 3; j += d) if (ok.includes(j)) return j; return null; };
+        if (!kit && !job.kitAsked) { job.kitAsked = true; import('./upload-analyze.js').then(({ PREF, SOLFA, HIGH_F5_KEYS = [] }) => { job.moveKit = { PREF: [...PREF, ...HIGH_F5_KEYS], SOLFA }; if (job?.state === 'done' && !view().hidden) render(); }).catch(() => {}); }
+        const row = el('div', 'up-move'); row.setAttribute('role', 'group'); row.setAttribute('aria-label', 'Move the song');
+        const mv = (d, sign, words) => { const b = el('button', 'up-mv', sign), j = next(d); b.type = 'button'; b.setAttribute('aria-label', words); b.disabled = j == null; b.addEventListener('click', () => { if (j != null) moveTo(j); }); return b; };
+        const val = el('div', 'up-mv-val', `<b>Move the song</b><small>${k ? `${hs(k)} ${k > 0 ? 'up' : 'down'}` : 'As read'}</small>`); val.setAttribute('aria-live', 'polite');
+        row.append(mv(-1, '−', 'Move the song down'), val, mv(1, '+', 'Move the song up'));
+        box.append(row);
+      }
       if (moved) {
         job.pitch ??= 'standard';
         const seg = el('div', 'seg up-pitch'); seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'Play the notes at');
@@ -460,6 +527,21 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
     a.addEventListener('click', async () => { await job.applyName?.(); job = null; render(); }); box.append(a);
   }
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  // UP_MOVE: the song moved k half steps from the song as read, saved, and the screen drawn again (the name he typed kept)
+  async function moveTo(k) {
+    const me = job; if (!me || me.state !== 'done' || !me.base || !me.moveKit || me.moving) return;
+    const out = moveSong(me.base, k, NOTES, me.moveKit.PREF, me.moveKit.SOLFA); if (!out) return;
+    me.moving = true;
+    try {
+      await me.applyName?.();   // his name first, so a late name save never puts the unmoved song back
+      const cur = me.song, song = { ...out, title: cur.title, named: cur.named };
+      const rec = (await mySongs.all()).find((x) => x && x.id === song.id);
+      if (rec) { rec.song = song; await mySongs.save(rec); }
+      if (job !== me) return;
+      me.song = song; me.move = k; onSaved(song, false);
+    } catch (_) { toast('The song could not be moved. Try again.', 3500); } finally { me.moving = false; }
+    if (job === me && !view().hidden) render();
+  }
   // UP_ETA2 (2026-12-11, the upload critic: "Less than a minute left" stood for up to 5 minutes and a 92 s video sat at
   // 92-98% for 4 min 46 s, because a clock pushed the bar and the time left came from that bar; the owner before:
   // "so that people can know how fast it's loading"). Now the bar and the time left come from the WORK done, never a
@@ -602,7 +684,7 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
         throw error;
       }
       me.saving = false;
-      me.state = 'done'; me.song = song; awake.off();
+      me.state = 'done'; me.song = song; me.base = { ...song, versions: song.versions.slice(0, 1) }; me.move = 0; awake.off();   // UP_MOVE: as read (addSong adds a version)
       onSaved(song, false);
       if (view().hidden) toast(`Your song “${name}” is ready in Songs.`, 5000); else render();
     } catch (e) {

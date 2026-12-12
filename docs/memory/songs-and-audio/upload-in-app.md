@@ -8,6 +8,58 @@ Owner: "user uploads a file of oud playing, then it analyzes it and gets the plu
 computer generated out of the plucks library and it saves it in users songs"; "it should also detect what maqam it is";
 "doesn't matter if there is a loading screen or takes a couple of mins"; "it needs to be accurate though and consistent".
 
+## 2026-12-12 second upload builder (the owner's upload orders, items 1-6; per item, kept or not, with numbers: Support/State/review/upload-orders-build-2026-12-12.md)
+- **Keys up to the high فا (HIGH_F5, item 6, PARTLY: `js/notes.js`, `HIGH_F5_KEYS` in js/upload-analyze.js)**: one key for
+  every quarter tone from لا½♯ (69.5) to فا (77), string 1 finger 4, named as nameOf names the pitch (unit test). Write what
+  I play and Move the song name them now; the reading never writes them (not in PREF; SOFT_NAME's key search stops at 69)
+  and The Ear's octave searches stop at 69 as before (EAR_TOP). (First built with the keys in PREF: the dev card was the
+  same, but a soft name took the new doH on the made tremolo-prep drill, added 0 -> 1 as saved, twice in a row; fixed.) NOT kept: the reading's vote with candidates up to 77
+  (scaleKeys for the names; the fit stayed at 69): 17 dev recordings got octave- or twelfth-UP names (Hijaz on do: every
+  doS -> doSH), made 96.7 -> 96.6, noisy hiss 163 -> 161, echo 150 -> 149. With the keys only, the dev exam is note for note
+  identical on 67 of 67 recordings and the tremolo exam 21 / 25. So the upload still writes nothing above لا: no dev truth
+  note is up there to tell a better form (ledger: HIGH_F5 form 2, pyin and CREPE both reading the high pitch).
+- **The Ear renders only the part it rates (EAR_CLIP, item 3, `js/ear.js` cutRender, `js/plucks.js` renderPlucks `win`)**:
+  measured on Player 1 (40 s): The Ear made 137 renders, 2201 s of sound (16 s each: every note from the song's start, plus
+  a 4 s tail) for 2-3 s rated each; renders were 73 of its 113 s. Now the plan still holds every note (each keeps its
+  take, stroke and stops) but only the voices still sounding in the rated part are made (a voice that ended 3.15 s before
+  it, the ring stage's 2.4 s comb response and the V3 room included, adds nothing), from the last 128-frame block before
+  the first of them, and the render ends at the part's end; the first attack is read from a 0.45 s render of the start.
+  Checked by `tools/lab/ui-tests/ear-clip-same.cjs` (old ear.js against new, same reading): every earPass window equal to
+  3.6e-7 (-129 dB under its peak), and the reading after The Ear byte for byte identical on Player 1 (37124 bytes; 90.3
+  -> 53.7 s on a busy Mac) and the made shalabiya v1 (25089 bytes; 19.8 -> 13.4 s). The bench (render calls timed):
+  renders 137 -> 230 (93 are the 0.45 s starts), sound rendered 2201 -> 1299 s, render time 73 -> 42 s. The tremolo step
+  gains little (its renders already started 6 s before the span; its whole-clip guard renders the whole song).
+- **What was assumed, and Move the song (UP_ASSUMED / UP_MOVE, item 5, `js/my-songs.js` result screen)**: under the tiles
+  one line says what the app assumed: "Assumed: Nahawand on صول, on an oud tuned 2 half steps lower than standard, so
+  the notes are written 2 half steps up, in the usual key." (or "on an oud in standard tuning"). Below it a stepper,
+  − Move the song +, 3 half steps down to 3 up. The whole half steps of a tuning cannot be heard (fix 2 below), so a move
+  changes that choice: every note and tremolo span k half steps up to the key of its new pitch (PREF order; a quarter
+  tone keeps its place, x.3 or x.5 as the keys have it, within 0.21), the maqam's home note with them (`maqamRead`, kept
+  on the song), the tuning read k lower (offset - k, shift + k, `moved: k`), so Video's pitch still plays the recording's
+  own pitch. Always made from the song as read; saved at once (the name he typed first); a move a note cannot make is
+  skipped (a Bayati مي½♭ + 1 has no key, so + goes straight to 2 up). Tested in Chromium at 390 and 320 wide
+  (scratchpad move-test.cjs, a motashabiha clip tuned 2 down: read Nahawand on صول -1.98; + to لا♭ -2.98, لا -3.98; -
+  down to مي -3: offset +1.02, every saved note moved by k, the song list holds the moved song, no page error, no sideways
+  overflow); unit test tools/ci/unit/my-songs.test.mjs. Not on his phone. Known: a tonic on the key mi is labelled
+  "Mi" -> مي½♭ by maqamLabel (TONIC in my-songs.js, older than this change).
+- **The per-bin floor on noisy recordings (CD_FLOOR, item 2, `js/upload-analyze.js` envelopes)**: on a NOISY recording the
+  complex-domain detector reads each bin above its own floor (2 x the 25th percentile of |X[k]| over every 4th frame,
+  phase kept). Noisy = median over 1-5 kHz bins of p25 / p95 over -15 dB AND the 2-8 kHz floor flat as hiss (geometric /
+  arithmetic mean over 0.95); the result says it in `noise` ({m1, flat, floor}). Measured on every dev recording: made,
+  real and takes all stay off (1-5 kHz at most -13.4 dB, on his take 125304, flatness 0.76 there; made hard copies up to
+  -19.3 with flatness 1.00), the hiss copies are on (-11.6 / -12.1, 1.00), the quiet-set hiss-white and pink on, brown
+  off. Dev exam: made 96.7 / real 92.1 / takes 76.4 unchanged, 65 of 67 recordings note for note identical (the other
+  two are the hiss copies); noisy part: real hiss 146 -> 163 of 203, made hiss 108 = 108 of 111, echo / Opus / limiter
+  unchanged (off); tremolo exam 21 / 25 of 34 =. Always on (tried first): real echo 150 -> 155, limiter 181 -> 183, but
+  Opus 179 -> 177 and the made limiter copy added 0 -> 1, so it is on only for hiss.
+- **Every resampling step down is the app's own windowed sinc (UP_RESAMPLE, item 1, `js/my-songs.js` resample)**:
+  Chromium's OfflineAudioContext resamples a buffer with no low-pass (measured: a 12 kHz tone comes out of 44.1 -> 16 kHz
+  at rms 0.279 of 0.354, folded to 4 kHz; resampleJS 0.00003). On the hiss copy of Player 1 (203 notes), the page's old
+  path read 132 right, resampleJS 145 (ffmpeg, as the exam reads: 146); with CD_FLOOR 153 -> 163 (ffmpeg 163); the clean
+  recording 187 both ways. resampleJS is now polyphase (taps once per phase; the same output to 1.5e-8): 300 s at three
+  rates in 4.6 s on the Mac (the direct form took about 10x longer). The exam reads through ffmpeg, so its card is unchanged.
+  Not timed on his phone.
+
 ## 2026-12-12 upload-accuracy builder (the owner's list of seven; per item, kept or not, with numbers: Support/State/review/upload-accuracy-2026-12-12.md)
 - **The tuning on the result (UP_PITCH, item 7, `js/my-songs.js` result screen, `js/app.js` onPreview)**: the saved song keeps
   `versions[0].tuning = { offset, shift }`; the result says "The oud in this recording is 2.1 half steps lower than standard.

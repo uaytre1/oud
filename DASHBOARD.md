@@ -4,7 +4,8 @@ One page to follow the team. Agents update it after every step, and remove what 
 **The owner's live board is https://uaytre1.github.io/oud/dash/** (he reads it on his phone). Update it with `python3 tools/dash_update.py` (see its header), push, and send an ntfy note with the button "Open the live board".
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
-## 2026-12-12 (Claude): live 2026-12-12.100
+## 2026-12-12 (Claude): live 2026-12-12.101
+- .101: uploads: noisy (hissy) recordings read better, The Ear check about 40% faster with the same sound, the result says what it assumed (maqam, tuning) and "Move the song" shifts it up to 3 half steps up or down.
 - .100: polish from a fresh critic: In time result chips match the count, the big note clears the Pass line, the lane starts on screen, buttons on one line, iPad in a centred column, "Song options" in lessons, Practice tiles say what they do, dead code removed.
 - .99: Motashabiha's real recording can now be played (Hear it, Listen); the half-flat sign (½♭) is drawn small like the other signs.
 - .98: uploads: fewer wrong-octave notes (the tune's up/down shape guards them); the result says how the recording was tuned, with a switch to play it at standard or the video's pitch.

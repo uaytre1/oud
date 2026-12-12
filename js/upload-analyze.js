@@ -1072,6 +1072,7 @@ function melBank(sr, nfft, nm) {
   }
   return bank;
 }
+const CD_FLOOR = true, CDF_M1 = -15, CDF_FLAT = 0.95, CDF_COLS = 4000;
 export function envelopes(y) {
   // spectral flux (librosa.onset.onset_strength: mel power in dB, first difference, mean, centred)
   const bank = melBank(SR, 2048, 128); let S = [];
@@ -1088,8 +1089,21 @@ export function envelopes(y) {
   // rectified complex domain (n_fft 1024)
   const nb = 513, m1 = new Float64Array(nb), m2 = new Float64Array(nb), p1 = new Float64Array(nb), p2 = new Float64Array(nb);
   const cdRaw = [];
+  // CD_FLOOR (2026-12-12, the owner's upload orders item 2): on a NOISY recording the complex-domain detector reads each
+  // bin above its own floor (2 x the 25th percentile of |X[k]| over every 4th frame; at most CDF_COLS frames, so a long
+  // file keeps memory small), phase kept. Noisy = the floor is near the loud frames in 1-5 kHz (median over bins of
+  // p25 / p95 over CDF_M1 dB) AND flat like hiss in 2-8 kHz (geometric / arithmetic mean of p25 over CDF_FLAT). Clean dev
+  // is never switched on (made, real and takes: 1-5 kHz at most -13.4 dB; where that is over -20, flatness at most 0.81),
+  // so it reads as before; the hiss copies are (-11.6 / -12.1, flatness 1.00).
+  const nf = 1 + Math.floor(y.length / HOP), stride = Math.max(4, Math.ceil(nf / CDF_COLS)), nc = Math.ceil(nf / stride), colM = new Float32Array(nb * nc);
+  { let c = 0; stft(y, 1024, HOP, (t, re, im) => { if (t % stride === 0 && c < nc) { for (let k = 0; k < nb; k++) colM[k * nc + c] = Math.hypot(re[k], im[k]); c++; } }); }
+  const pct = (k, q) => percentile(colM.subarray(k * nc, (k + 1) * nc), q), p25 = Float64Array.from({ length: nb }, (_, k) => pct(k, 25));
+  const r15 = [], fl = []; for (let k = 0; k < nb; k++) { const f = k * SR / 1024; if (f > 1000 && f < 5000) r15.push(20 * Math.log10((p25[k] + 1e-12) / (pct(k, 95) + 1e-12))); if (f > 2000 && f < 8000) fl.push(p25[k]); }
+  const nm1 = median(r15), flat = Math.exp(fl.reduce((a, v) => a + Math.log(v + 1e-12), 0) / fl.length) / (fl.reduce((a, v) => a + v, 0) / fl.length + 1e-20);
+  const floorOn = CD_FLOOR && nm1 > CDF_M1 && flat > CDF_FLAT, floor = floorOn ? Float64Array.from(p25, (v) => 2 * v) : null;
   stft(y, 1024, HOP, (t, re, im) => {
     let s = 0;
+    if (floor) for (let k = 0; k < nb; k++) { const m = Math.hypot(re[k], im[k]), g = m > floor[k] ? (m - floor[k]) / m : 0; re[k] *= g; im[k] *= g; }
     for (let k = 0; k < nb; k++) {
       const mag = Math.hypot(re[k], im[k]), ph = Math.atan2(im[k], re[k]);
       if (t >= 2) {
@@ -1108,7 +1122,7 @@ export function envelopes(y) {
   const hfs = Float64Array.from(hf, (_, i) => (R(i - 1) + R(i) + R(i + 1)) / 3);
   const Rs = (i) => hfs[i < 0 ? -i - 1 : i];
   const hfr = Float64Array.from(hfs, (v, i) => { let mn = Infinity; for (let j = i - 6; j <= i; j++) mn = Math.min(mn, Rs(j)); return Math.max(0, v - mn); });
-  return { env: { complex, flux, hf: hfr }, hfs };
+  return { env: { complex, flux, hf: hfr }, hfs, noise: { m1: +nm1.toFixed(2), flat: +flat.toFixed(3), floor: floorOn } };
 }
 function peakPick(x, preMax, postMax, preAvg, postAvg, delta, wait, v1 = false, shadow = false) {
   const out = [], N = x.length, max = (a, b) => { let m = -Infinity; for (let i = a; i < b; i++) if (x[i] > m) m = x[i]; return m; };
@@ -1289,6 +1303,10 @@ export const FAMILIES = { Bayati: [0, 1.5, 3, 5, 7, 8, 10], Rast: [0, 2, 3.5, 5,
   NahawandNat: [0, 2, 3, 5, 7, 8, 10] };
 export const FAM_LABEL = (f) => (f === 'NahawandNat' ? 'Nahawand' : f);
 export const SOLFA = ['do', 'doS', 're', 'miB', 'mi', 'fa', 'faS', 'sol', 'laB', 'la', 'si', 'siN'];
+// HIGH_F5 (2026-12-12, the owner's upload orders item 6): js/notes.js has a key for every quarter tone up to the high فا
+// (midi 77; HIGH_F5_KEYS, not in PREF; SOFT_NAME's key search stops at HI), but the NAMES the reading votes on stop at HI: with the vote's candidates up to 77
+// (tried: HI_NAME) the template and sieve gave 17 dev recordings octave- and twelfth-up names (Hijaz on do: every doS ->
+// doSH), made 96.7 -> 96.6. A note is named above لا only when its own pitch witnesses say so: not built yet (ledger).
 const LO = 36, HI = 69;
 function scaleKeys(pcs) {
   const k = [];
@@ -1658,6 +1676,9 @@ export function readTuning(ts, track, pm, appKeys = null) {
 // faSH, solH, laQH; the lowest two, doSLL and miQLL, are not named: on the hiss guard noise read as 37 was lifted into two
 // quiet low دو♯) name notes but do not vote on the key: with them a wrong key dropped no picks and the
 // upload chart's key moved (196 -> 0 right).
+// HIGH_F5: the keys above لا (js/notes.js) are NOT in PREF: the reading never writes them (its keyOf looks an octave or a
+// twelfth up in several rules, and a soft name took 'doH' on a made drill: added 0 -> 1 as saved). Move the song uses them.
+export const HIGH_F5_KEYS = ['laHSH', 'siBH', 'siQH', 'siNH', 'siHSH', 'doH', 'doHSH', 'doSH', 'reHFH', 'reHH', 'reHSH', 'miBHH', 'miQHH', 'miNHH', 'faQHH', 'faHH'];
 const NEW_KEYS = new Set(['doSLL', 'miQLL', 'faSL', 'laQL', 'siLQ', 'faHSH', 'faSH', 'solH', 'laQH']);
 export const PREF = ['doLL', 'reLL', 'miBLL', 'miLL', 'faL', 'faHSL', 'faSL', 'solL', 'laBL', 'laQL', 'laL', 'siL', 'siLQ', 'siLN', 'doL', 're', 'miB', 'mi', 'miN',
   'fa', 'faHS', 'faS', 'sol', 'laB', 'laHF', 'la', 'si', 'siN', 'siQ', 'do', 'reH', 'miH', 'miNH', 'miHQ', 'faH', 'faHSH', 'faSH', 'solH', 'laBH', 'laQH', 'laH', 'doSL', 'doS', 'reHFL', 'reHF', 'reHSL', 'reHS'];
@@ -1778,7 +1799,7 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
   { const report = progress; let most = 0; progress = (f, w) => { most = Math.max(most, Math.min(1, f)); report(most, w); }; }
   let nameSpan = [0.17, 0.45];   // the share the naming loop below fills (the first naming, then the added picks')
   progress(0.01, 'Finding the picks');
-  const { env } = envelopes(y);
+  const { env, noise } = envelopes(y);
   let ts = noteStarts(env, 0, y.length / SR);
   const ts0 = ts.slice();   // today's picks, before any merge (V1R2 adds only away from them)
   if (!ts.length) throw new Error('No oud picks found in this recording.');
@@ -2705,7 +2726,7 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
         const R = snRead(y, t, prev, scaleMidi), c = R && R.free; if (!c) continue;
         // THE NAME: the own key within 0.25 half step, else the nearest key within 0.5
         let key = null, bd = 9; for (const k of scale) { const d = Math.abs(ownP[k] - c.midi); if (d < bd) { bd = d; key = k; } }
-        if (!(bd <= 0.25)) { key = null; let b2 = 0.5; for (const [k, v] of Object.entries(appKeys)) { const m = v.midi + off; if (m >= 37.5 && m <= 80.5 && Math.abs(m - c.midi) <= b2) { b2 = Math.abs(m - c.midi); key = k; } } }
+        if (!(bd <= 0.25)) { key = null; let b2 = 0.5; for (const [k, v] of Object.entries(appKeys)) { const m = v.midi + off; if (v.midi <= HI && m >= 37.5 && m <= 80.5 && Math.abs(m - c.midi) <= b2) { b2 = Math.abs(m - c.midi); key = k; } } }
         // THE GATE (soft_gate form 1)
         if (!key || c.nfound < 5 || c.lead < 3) continue;
         if (N.some(([u, k]) => u - t > 0 && u - t <= 0.12 && Math.abs(mid(k) - mid(key)) < 0.3)) continue;
@@ -2771,7 +2792,7 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
   const res = { switches: SWITCHES, softGap, softGapAt, pyinOwn, pyinOwnAt, restrike3, restrike3At, restrike5At, restrike7At, miss2At, softNameAt, softDropped, restrikeAfter: [...[...restrike3At, ...restrike5At, ...restrike7At].map(([a, key]) => ({ t: Math.round((a - Math.round((first + rebase) * 1000) / 1000) * 1000) / 1000, key })), ...miss2At.map(([a, key, hg]) => ({ t: Math.round((a - Math.round((first + rebase) * 1000) / 1000) * 1000) / 1000, key, win: 0.045, ...(hg ? { heard: true } : {}) })), ...softNameAt.map(([a, key, hg]) => ({ t: Math.round((a - Math.round((first + rebase) * 1000) / 1000) * 1000) / 1000, key, win: 0.045, same: 0.12, ...(hg ? { heard: true } : {}) }))], keyGated: keyGatedN, demoteAfter, melRenamed, melAfter, attack2, w2Renamed,   // the analyzer's switches, for the upload's log
     notes, levels, start: Math.round((first + rebase) * 1000) / 1000, offset: off, maqam: `${FAM_LABEL(win.fam)} on ${SOLFA[win.tonic]}`, shift, keyQuick: T.quick, keyWritten,
     maqamFamily: FAM_LABEL(win.fam), tonic: SOLFA[win.tonic], maqamOr: T.altName ? { family: FAM_LABEL(T.altName.fam), tonic: SOLFA[T.altName.tonic] } : null, fits: fits.slice(0, 4).map((f) => [`${f.fam} on ${SOLFA[f.tonic]}`, +f.cost.toFixed(3)]),
-    votes: names.map((n) => n.who), tremTrim: tremTrimmed, tremFlow, crepeFrames: ccache.size, picks: ts.length, merged, dropped: ts.length - D.length, droppedAt, lifted, liftKept, octRunLow, miss2Echo, miss2Open, touches, lowAdded, added, addedFC3, earTrem: EAR_TREM, suggestions: [...earAdd.map((c) => ({ kind: 'ADD', ...c })), ...earRename.map((c) => ({ kind: 'RENAME', ...c })), ...(EAR_REMOVE ? notes.slice(1).filter((n) => n[3] === 'g').map((n) => ({ kind: 'REMOVE', t: n[0], key: n[1], source: 'LISTEN-ONLY' })) : [])].sort((a, b) => a.t - b.t), restruck, quiet, tremolo, byNeighbours, bassBalance: Math.round(bass * 10) / 10, confirmed, lowHeardOnly: low, witnesses: W, end: notes[notes.length - 1][0] + 1,
+    votes: names.map((n) => n.who), tremTrim: tremTrimmed, tremFlow, crepeFrames: ccache.size, picks: ts.length, merged, dropped: ts.length - D.length, droppedAt, noise, lifted, liftKept, octRunLow, miss2Echo, miss2Open, touches, lowAdded, added, addedFC3, earTrem: EAR_TREM, suggestions: [...earAdd.map((c) => ({ kind: 'ADD', ...c })), ...earRename.map((c) => ({ kind: 'RENAME', ...c })), ...(EAR_REMOVE ? notes.slice(1).filter((n) => n[3] === 'g').map((n) => ({ kind: 'REMOVE', t: n[0], key: n[1], source: 'LISTEN-ONLY' })) : [])].sort((a, b) => a.t - b.t), restruck, quiet, tremolo, byNeighbours, bassBalance: Math.round(bass * 10) / 10, confirmed, lowHeardOnly: low, witnesses: W, end: notes[notes.length - 1][0] + 1,
     seconds: (Date.now() - t0) / 1000,
   };
   Object.assign(res, lastPass(res, appKeys, { dur: y.length / SR }));   // TWIN_DROP, RING_BLEED

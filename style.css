@@ -1828,6 +1828,13 @@ body:has(#intro:not([hidden])) { overflow: hidden; }
 .up-help { color: var(--muted); font-size: var(--t-sub); line-height: 1.35; }
 .up-tuning { margin: 12px 0 6px; }
 .up-pitch { margin: 0 0 10px; }
+/* UP_MOVE (2026-12-12): Move the song, a stepper: two round 44 px buttons beside the amount moved */
+.up-move { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; }
+.up-mv { flex: none; width: 44px; height: 44px; border-radius: var(--r-round); border: 1px solid var(--frame); background: var(--card); color: var(--text); font: 650 var(--t-card)/1 var(--ui); }
+.up-mv:disabled { opacity: .35; }
+.up-mv-val { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; }
+.up-mv-val b { font: 650 var(--t-body)/1.2 var(--ui); color: var(--text); }
+.up-mv-val small { font-size: var(--t-cap); color: var(--muted); }
 .up-pitch button { min-height: 44px; }
 .up-facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .up-fact { display: flex; flex-direction: column; justify-content: center; gap: 2px; min-height: 72px; padding: 10px 8px; border-radius: var(--r-tile);

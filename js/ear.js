@@ -29,6 +29,9 @@ import { setEarRender } from './plucks.js';   // SOUND_C2: The Ear's renders kee
 // rises under 1 were one wrong rename (34.51 fa -> mi, +0.7; the chart says fa) and one with no chart note (37.14, +0.2);
 // every change the charts call right rose by 1.4 or more. Set on Players 1 and 2 only: the exam's wobble margin replaces it.
 export const EAR_MARGIN = 1.0;
+// HIGH_F5 (2026-12-12, the owner's upload orders item 6: js/notes.js names notes up to the high فا, midi 77): naming only,
+// so The Ear's octave searches still stop at high لا (69), where the keys stopped when they were measured.
+const EAR_TOP = 69.01;
 // the rating (js/ear-rate.js): the recording's chroma rolled by its tuning
 export function rate(o, c, shift = 1.0, offset = 0) { return rateCore(o, c, shift, offset); }
 // EAR_WORKER (2026-12-11, code review F1: The Ear froze the page for up to 4.7 s at a time, 64 s in all, on a 60 s upload):
@@ -195,6 +198,29 @@ function attackAt(x) {   // samples.py attack(): the render's first attack, in s
   let m = 0; for (let b = 0; b < n; b++) { let v = 0; for (let k = 0; k < f; k++) v = Math.max(v, Math.abs(x[b * f + k])); lv[b] = v; m = Math.max(m, v); }
   for (let b = 0; b < n; b++) if (lv[b] >= 0.5 * m) return b * f;
   return 0;
+}
+// EAR_CLIP (2026-12-12, the owner's upload orders item 3: The Ear took 106 s of a 3 min upload; on Player 1, 73 of its 113 s
+// were renders, 137 of them, 2201 s of sound, 16 s each on average, for 2-3 s rated): the same notes are rendered, but only
+// the part a rating reads (js/plucks.js renderPlucks `win`, EAR_CLIP there: every note keeps its take, stroke and stops;
+// the voices that still sound in the part are made, and the render stops at its end). The first attack, which places the
+// render on the recording, is read from a 0.45 s render of the start (the same first 0.4 s), kept while the start's notes
+// stay the same. cutRender returns exactly what the full render gave: c[i] = full[off + i], off = the part's start + the
+// attack. A render callback that ignores the option gives the full render, which is then used as before.
+export const EAR_CLIP = true;
+export { cutRender };   // for the sample-by-sample check (tools/lab/ui-tests/ear-clip-same.cjs)
+const headAt = new Map();
+async function cutRender(render, list, lo, n, extra = []) {
+  const c = new Float32Array(n), put = (x, off, sh) => { for (let i = 0; i < n; i++) { const j = off + i - sh; if (j >= 0 && j < x.length) c[i] = x[j]; } return c; };
+  if (!EAR_CLIP) { const x = (await render(list, ...extra)).getChannelData(0); return put(x, Math.round((lo - list[0].t) * SR) + attackAt(x), 0); }
+  const key = JSON.stringify([list.filter((q) => q.t < list[0].t + 1).map((q) => [q.t, q.dur, q.midi, q.string, q.gain, q.rawMidi, q.grace, q.finger]), extra]);
+  let att = headAt.get(key);
+  if (att == null) {
+    const head = await render(list, ...extra, { win: { from: 0, to: 0.45 } }), x = head.getChannelData(0);
+    if (head.clipShift == null) return put(x, Math.round((lo - list[0].t) * SR) + attackAt(x), 0);   // a full render: as before
+    att = attackAt(x); if (headAt.size > 400) headAt.clear(); headAt.set(key, att);
+  }
+  const off = Math.round((lo - list[0].t) * SR) + att, b = await render(list, ...extra, { win: { from: off / SR - 0.01, to: (off + n) / SR + 0.01 } });
+  return put(b.getChannelData(0), off, b.clipShift || 0);
 }
 
 // earAdd: r = the analysis (notes relative to r.start, levels, earAdd candidates); y = the recording at 22050 Hz;
@@ -612,7 +638,7 @@ function pruneAfterEar(r, y, NOTES, made) {
     const m0 = NOTES[key].midi;
     const cands = [key];
     for (const [k, v] of Object.entries(NOTES)) {
-      if (v.midi >= 41 && v.midi <= maxMidi && Math.abs(Math.abs(v.midi - m0) - 12) <= 0.3) cands.push(k);
+      if (v.midi >= 41 && v.midi <= maxMidi && v.midi <= EAR_TOP && Math.abs(Math.abs(v.midi - m0) - 12) <= 0.3) cands.push(k);
     }
     if (pm == null && nm == null) return cands.find((k) => NOTES[k].midi >= 41) || key;
     let best = cands[0], bc = Infinity;
@@ -726,7 +752,7 @@ function pruneAfterEar(r, y, NOTES, made) {
   if (OCT_MELODY_FIT && r.notes.length >= 3) {
     const keyOfMidi = (target) => {
       let best = null, bd = 0.35;
-      for (const [k, v] of Object.entries(NOTES)) { const d = Math.abs(v.midi - target); if (d < bd) { bd = d; best = k; } }
+      for (const [k, v] of Object.entries(NOTES)) { if (v.midi > EAR_TOP) continue; const d = Math.abs(v.midi - target); if (d < bd) { bd = d; best = k; } }
       return best;
     };
     const bassCut0 = (r.bassBalance ?? 0) <= -12;
@@ -954,7 +980,7 @@ async function earRefine0(r, y, NOTES, render, made, onStep = () => {}) {
     if (!NOTES[key]) return null;
     const m0 = NOTES[key].midi, cands = [key];
     for (const [k, v] of Object.entries(NOTES)) {
-      if (v.midi >= 41 && v.midi <= maxMidi && Math.abs(Math.abs(v.midi - m0) - 12) <= 0.3) cands.push(k);
+      if (v.midi >= 41 && v.midi <= maxMidi && v.midi <= EAR_TOP && Math.abs(Math.abs(v.midi - m0) - 12) <= 0.3) cands.push(k);
     }
     let best = null, bc = Infinity;
     for (const k of cands) {
@@ -998,11 +1024,7 @@ async function earRefine0(r, y, NOTES, render, made, onStep = () => {}) {
   const scoreWin = async (objs, T) => {
     const lo = lowOf(T), L = lenOf(T);
     const sel = objs.filter((q) => q.t >= lo - 2.5 && q.t <= T + 1.2);
-    const c = new Float32Array(L);
-    if (sel.length) {
-      const buf = await render(sel), x = buf.getChannelData(0), offS = Math.round((lo - sel[0].t) * SR) + attackAt(x);
-      for (let i = 0; i < L; i++) { const j = offS + i; if (j >= 0 && j < x.length) c[i] = x[j]; }
-    }
+    const c = sel.length ? await cutRender(render, sel, lo, L) : new Float32Array(L);   // EAR_CLIP
     const o = new Float32Array(L), i0 = Math.round(lo * SR);
     for (let i = 0; i < L; i++) { const j = i0 + i; if (j >= 0 && j < y.length) o[i] = y[j]; }
     return rateAsync(o, c, 1.0, 0);
@@ -1176,11 +1198,9 @@ async function earPass0(r, y, NOTES, render, onStep) {
   // was rated on a window padded with silence: Player 2 at 0.17 s)
   const lowOf = (T) => Math.max(0, T - 1), lenOf = (T) => Math.round((T + 1 - lowOf(T)) * SR);
   const windowOf = async (list, T) => {
-    const sel = list.filter((q) => q.t <= T + WHOLE_AFTER), out = new Float32Array(lenOf(T));
-    if (!sel.length) return out;
-    const buf = await render(objs(sel)), x = buf.getChannelData(0), off = Math.round((lowOf(T) - sel[0].t) * SR) + attackAt(x);
-    for (let i = 0; i < out.length; i++) { const j = off + i; if (j >= 0 && j < x.length) out[i] = x[j]; }
-    return out;
+    const sel = list.filter((q) => q.t <= T + WHOLE_AFTER);
+    if (!sel.length) return new Float32Array(lenOf(T));
+    return cutRender(render, objs(sel), lowOf(T), lenOf(T));   // EAR_CLIP
   };
   const made = [];
   for (let i = 0; i < C.length; i++) {
@@ -1264,8 +1284,7 @@ async function earTrem0(r, y, NOTES, render, onStep) {
     if (!sel.length) continue;
     const win = async (way) => {
       const ctx = S.slice(0, i).filter((q) => q.way).map((q) => abs(q, q.way));   // the ways already chosen for earlier spans stay in
-      const buf = await render(objs(sel), way ? [...ctx, abs(sp, way)] : ctx), x = buf.getChannelData(0), off = Math.round((a - sel[0].t) * SR) + attackAt(x), c = new Float32Array(n);
-      for (let q = 0; q < n; q++) { const j = off + q; if (j >= 0 && j < x.length) c[q] = x[j]; }
+      const c = await cutRender(render, objs(sel), a, n, [way ? [...ctx, abs(sp, way)] : ctx]);   // EAR_CLIP
       return (await rateAsync(o, c, (b - a) / 2, rOff)).rating;
     };
     const r1 = (v) => Math.round(v * 10) / 10, aw = await win(null);

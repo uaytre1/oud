@@ -7,6 +7,18 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+<<<<<<< HEAD
+## 2026-12-12 [claude] Build .101: the owner's review orders 1-6 (second upload builder)
+- Merged work5/upload2 (5c56cac ebbb523 9227e6e 3bcbdfa 5cabb0f cfff2aa f584862 af24c2d e7178fd 5bb3c32;
+  review/upload-orders-build-2026-12-12.md): damaged dev copies (echo, Opus 16k, limiter, hiss) in make_exam.py;
+  resampleJS for every step down (hiss copy 132 -> 145); a per-bin noise floor in the complex-domain detector, on only
+  for hiss (146 -> 163; off on all 59 clean dev recordings); The Ear renders only the notes sounding in the rated part
+  (Player 1 90.3 -> 53.7 s, byte-identical result, windows equal to -129 dB; plucks.js sound unchanged); "Assumed: ..."
+  line and Move the song (-3..+3) on the upload result; 16 note names up to F5 for writing and moving only (the reading
+  still writes nothing above high La).
+- Lead re-ran the dev exam on the merge: made 96.7, real 92.1, takes 76.4 (unchanged). Quick checks, offline update.
+  Open: a home note on the key mi is labelled مي½♭ (older; Move the song shows it more often).
+
 ## 2026-12-12 [claude] Build .100: the polish builder (overall critic fixes)
 - Merged work5/polish (978acaf 41e981b 01ca1bd a506a5a 4a34cfa 699c5b6 fadf31b 5463f2f 70d330f ed603bd d0fa9da 46f9ecb
   27dc8d8; build-polish-2026-12-12.md): items 3-15 of 2026-12-12-critique-overall/REPORT.md: In time chips match the
@@ -27,6 +39,20 @@ another agent's entry; add a correction line. Keep entries short; older entries 
   js/note-name.js (noteEl, signHTML), so the ½ no longer draws in the big Amiri font.
 - Tested (quick): ui/mota2.cjs (song page says real recording; 4 of 4 signs include the ½; no lone ½), unit 71/71,
   release check, smoke, offline update.
+=======
+## 2026-12-12 [claude] Upload orders items 1-6 (second upload builder, branch work5/upload2, not pushed)
+- Owner: "Numbers are RIGHT of 203 on the dev tune ... never touch the oud sound". Review: Support/State/review/upload-orders-build-2026-12-12.md.
+- Kept: (4) degraded dev copies in the exam (echo, Opus 16 kb/s, limiter, hiss: parts n-real / n-made); (1) every resampling
+  step down by the app's windowed sinc (hiss through the page path 132 -> 145 of 203); (2) per-bin floor on noisy recordings
+  only (hiss 146 -> 163, all clean dev identical); (5) upload result says what was assumed and has Move the song (3 down to 3
+  up); (3) The Ear renders only the part it rates (reading byte-identical, Player 1 Ear 90 -> 54 s); (6) partly: keys up to
+  the high فا in notes.js (the reading's vote stays at لا: extending it gave octave-up names, made 96.7 -> 96.6).
+- Sections: js/my-songs.js decoding + the screen + finishReading's render callbacks; js/upload-analyze.js envelopes + PREF;
+  js/ear.js cutRender; js/plucks.js renderPlucks (length and which voices only); js/notes.js keys; style.css upload.
+- Tested: dev exam (made 96.7, real 92.1, takes 76.4 =), as saved vs a re-run base, tremolo exam 21 / 25 =, ear-clip-same
+  (2 recordings), Move the song in Chromium 390 / 320, unit 75, lint 0, release, smoke. Not tested: his iPhone, Safari, sealed.
+- Next: the lead reviews and merges work5/upload2; HIGH_F5 form 2 and an echo sign for CD_FLOOR are in the ideas ledger.
+>>>>>>> work5/upload2
 
 ## 2026-12-12 [claude] Build .98: the owner's 7 upload items (upload-accuracy builder)
 - Merged work4/upload (3db156a 842d448 207d312 bb72486 05a70df f3206a1 61a372a 21499c5; review/upload-accuracy-2026-12-12.md).
