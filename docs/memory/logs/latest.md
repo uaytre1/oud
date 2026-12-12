@@ -7,6 +7,19 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-12 [claude] Upload accuracy, the owner's list of seven (builder, branch work4/upload, not pushed)
+- Each item tried alone on a copy of .93, judged on the DEV half (analyzer card, as saved, tremolo exam, motashabiha and
+  Conan); per item: Support/State/review/upload-accuracy-2026-12-12.md; failed forms in the ideas ledger.
+- Kept: OCT_CONTOUR (item 4: made 96.5 -> 96.7, strict 96.4 -> 96.6), UP_PITCH (item 7, upload result screen and
+  js/app.js onPreview in the My songs section), and as neutral (no number moves) SOFT_GAP form 3 (1), HIGH_KEYS gate +
+  keyOf (2), P2_PITCHED (3), LOOP_TAIL (6). Not kept: the template weighting of item 2, RING_BLEED's click (3), TREM_IOI (5).
+- All kept together (analyzer 3ebdbf548c): made 96.7 (strict 96.6, added 2), real 92.1, takes 76.4; as saved made 96.9,
+  real 96.6, takes 70.9; tremolo 21 / 25 of 34; motashabiha 89/90 (saved 90/90), Conan 53/53.
+- Found: the as-saved card moves by a note or two from run to run on the same analyzer notes (The Ear): compare with a
+  re-run base. The 3oodmusic Motashabiha recording was not on the machine: its two targets are unchecked.
+- Not tested: Safari, his phone, the sealed half.
+- Next: the lead reads the review file, decides on the four neutral changes, and merges work4/upload with a new build.
+
 ## 2026-12-11 [claude] Build 2026-12-11.67: V3 = the picks cut through (HF_DECAY), no sustain lift; still OFF
 - The owner: the render plays "like the person stops, then thinks what's the next note"; "his hand keeps moving". Measured
   (Fable's "hand gaps": pick clicks in 2-7 kHz, share of time in gaps over 1.4 pulses) on حب من تحب Player 1: real 12.2%,
