@@ -32,6 +32,15 @@ computer generated out of the plucks library and it saves it in users songs"; "i
   Dev exam: made 96.5 -> 96.7% (strict 96.4 -> 96.6, octave 0.6 -> 0.5, added 2 = 2), real 92.1 =, takes 76.4 =; as
   saved made 96.9 -> 97.0, added 4 = 4, real 96.6 = (sure only 93.6 -> 94.1), takes 70.9 =; tremolo exam 21 / 25 =.
   Form 1 (no twin test) moved a low twin under re to re (shalabiya 54.219: written twice as saved, added 4 -> 5).
+- **SOFT_GAP (item 1)**: a pick only ONE detector finds, in a gap of 0.35 s+ between the 2-of-3 picks (0.10 s from both),
+  with a treble click of 4.5 dB+, pyin confidence 0.35+ and a pitch within 0.35 of a maqam note, is added LAST as a
+  listen-only note named by that pitch, except where The Ear Pass has a candidate of its own (`softGapAt`). Dev exam and
+  as saved unchanged (it fires on 4 take notes, no truth there: 124041 3.647 re, 124602 12.923 la, 125304 29.390 miN,
+  192821 36.439 sol, each the key of the note before, 0.15-0.41 s after it). Form 1 (among the picks) cost takes 76.4 ->
+  74.5; form 2 (beside an Ear candidate) made The Ear take two FC3 adds on Conan (19.957, 7 ms from it, and 22.755).
+- **The as-saved card is not repeatable to one note** (The Ear): the same analyzer notes gave take 091617's 0.143 do
+  kept once and dropped three times (takes missed 7.3 / 9.1%), the half-steps drill 22.419 / 25.118 sol main or not, and
+  real "sure notes only" 93.1 once and 93.6 on a re-run. Compare a change with a re-run base, never one stored run.
 
 ## 2026-12-11 upload worker (after the upload critique of 2026-12-11, kept privately in Support/State/review)
 - **Time left (UP_ETA2, `js/my-songs.js`)**: the bar and "About N minutes left" come from the work done, never a clock.

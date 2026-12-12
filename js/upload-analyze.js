@@ -116,6 +116,7 @@ const roundEven = (x) => { const r = Math.round(x); return Math.abs(x % 1) === 0
 
 // ------------------------------------------------------------------ 1. picks (transcribe.py envelopes / note_starts)
 const SR = 22050, HOP = 128, FPS = SR / HOP;
+const SOFT_GAP = true, SG_GAP = 0.35, SG_CLEAR = 0.10, SG_HF = 4.5, SG_CONF = 0.35, SG_TOL = 0.35;
 // Rule P2 (2026-12-02; the second builder's rule, the owner's suggestion "the pick touches before it plucks"): the first
 // of two written notes is a pick's touch, not a stroke, when the second comes within 100 ms and is 6 dB or more louder,
 // the first's click is at most 30 dB, and no written note lies in the 500 ms before the first (a note after quiet).
@@ -1788,6 +1789,25 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
   const pm = pyin(y44, { fmin: 65, fmax: 900, sr: 44100, frame: 2048, hop: 256 });
   const T = readTuning(ts, track, pm, appKeys), { fits, wp } = T;
   let { win, keys, km, off } = T, shift = T.shift;
+  // SOFT_GAP (2026-12-12, the owner's list item 1; form 2): a soft pick only ONE detector catches, inside a long gap
+  // between the 2-of-3 picks, is a pick when its treble click rises SG_HF dB (clickDb), pyin hears a pitch there with
+  // confidence SG_CONF or more, and that pitch is within SG_TOL half step of a maqam note. Form 1 put it among the picks
+  // and moved the naming windows of the notes around it (a take's sol became low sol): now it is only ADDED at the end, as a
+  // listen-only note named by that pyin pitch, and nothing else changes; form 3 leaves the moments The Ear Pass has a
+  // candidate for to The Ear. false = as before.
+  const softGapAt = [];
+  if (SOFT_GAP && LAST_LISTS) {
+    const one = []; LAST_LISTS.forEach((L, di) => L.forEach((t) => { if (!LAST_LISTS.some((M, dj) => dj !== di && M.some((q) => Math.abs(q - t) <= 0.03))) one.push(t); }));
+    for (const c of mono(one, 0.035)) {
+      let p = -Infinity, n = Infinity; for (const q of ts) { if (q < c) p = q; else { n = q; break; } }
+      if (c - p < SG_CLEAR || n - c < SG_CLEAR || n - p < SG_GAP) continue;
+      const cl = clickDb(y, c); if (cl == null || cl < SG_HF) continue;
+      const fr = []; for (let i = 0; i < track.t.length; i++) if (track.t[i] >= c + 0.02 && track.t[i] <= Math.min(n, c + 0.12)) fr.push(i);
+      const vm = fr.filter((i) => !isNaN(track.m[i])); if (!vm.length || median(fr.map((i) => track.c[i])) < SG_CONF) continue;
+      const m = median(vm.map((i) => track.m[i])) - off; let bk = null; for (const k of km) if (Math.abs(k - m) <= SG_TOL && (bk == null || Math.abs(k - m) < Math.abs(bk - m))) bk = k;
+      if (bk != null) softGapAt.push([c, bk]);
+    }
+  }
   progress(0.17, 'Naming the notes');
   let S = templateScores(y, ts, km, off);
   // third voter (the browser has no CREPE / PESTO): Three Witnesses' harmonic sieve on the new partials at the pick
@@ -2733,7 +2753,22 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
     });
     for (const i of up) { notes[i] = notes[i].slice(0, 3); pyinOwn++; pyinOwnAt.push([Math.round((st + notes[i][0]) * 1000) / 1000, notes[i][1]]); }
   }
-  const res = { switches: SWITCHES, pyinOwn, pyinOwnAt, restrike3, restrike3At, restrike5At, restrike7At, miss2At, softNameAt, softDropped, restrikeAfter: [...[...restrike3At, ...restrike5At, ...restrike7At].map(([a, key]) => ({ t: Math.round((a - Math.round((first + rebase) * 1000) / 1000) * 1000) / 1000, key })), ...miss2At.map(([a, key, hg]) => ({ t: Math.round((a - Math.round((first + rebase) * 1000) / 1000) * 1000) / 1000, key, win: 0.045, ...(hg ? { heard: true } : {}) })), ...softNameAt.map(([a, key, hg]) => ({ t: Math.round((a - Math.round((first + rebase) * 1000) / 1000) * 1000) / 1000, key, win: 0.045, same: 0.12, ...(hg ? { heard: true } : {}) }))], keyGated: keyGatedN, demoteAfter, melRenamed, melAfter, attack2, w2Renamed,   // the analyzer's switches, for the upload's log
+  let softGap = 0;
+  if (softGapAt.length && notes.length) {   // SOFT_GAP: added last, listen-only, between the notes as they are
+    const st = Math.round((first + rebase) * 1000) / 1000;
+    // its level as strokeLevels reads every note: against the middle of the notes' own readings, held to -12..+8 dB
+    const midL = median(notes.filter((n) => appKeys[n[1]]).map((n) => levelAfter(y, st + n[0], m2hz(appKeys[n[1]].midi + off))));
+    for (const [c, m] of softGapAt) {
+      const key = keyOf(m), t = Math.round((c - st) * 1000) / 1000; if (!key || t <= 0) continue;
+      let i = notes.findIndex((n) => n[0] > t); if (i < 0) i = notes.length;
+      if ((i > 0 && t - notes[i - 1][0] < SG_CLEAR) || (i < notes.length && notes[i][0] - t < SG_CLEAR)) continue;
+      // form 3: where The Ear Pass has a candidate of its own (an ADD, or a MISS2 / SOFT_NAME / re-strike note) it decides;
+      // a listen-only note there changed its verdicts (Conan: its FC3 adds at 19.957 and 22.755 s went in, one 7 ms from this)
+      if (earAdd.some((e) => Math.abs(e.t - t) < SG_CLEAR) || [...restrike3At, ...restrike5At, ...restrike7At, ...miss2At, ...softNameAt].some((x) => Math.abs(x[0] - c) < SG_CLEAR)) continue;
+      notes.splice(i, 0, [t, key, i > 0 ? notes[i - 1][2] : 1, 'g']); W.splice(i, 0, { sieve: null, pyin: null, rise: null }); levels.splice(i, 0, Math.round(10 * Math.max(-12, Math.min(8, levelAfter(y, c, m2hz(appKeys[key].midi + off)) - midL))) / 10); softGap++;
+    }
+  }
+  const res = { switches: SWITCHES, softGap, softGapAt, pyinOwn, pyinOwnAt, restrike3, restrike3At, restrike5At, restrike7At, miss2At, softNameAt, softDropped, restrikeAfter: [...[...restrike3At, ...restrike5At, ...restrike7At].map(([a, key]) => ({ t: Math.round((a - Math.round((first + rebase) * 1000) / 1000) * 1000) / 1000, key })), ...miss2At.map(([a, key, hg]) => ({ t: Math.round((a - Math.round((first + rebase) * 1000) / 1000) * 1000) / 1000, key, win: 0.045, ...(hg ? { heard: true } : {}) })), ...softNameAt.map(([a, key, hg]) => ({ t: Math.round((a - Math.round((first + rebase) * 1000) / 1000) * 1000) / 1000, key, win: 0.045, same: 0.12, ...(hg ? { heard: true } : {}) }))], keyGated: keyGatedN, demoteAfter, melRenamed, melAfter, attack2, w2Renamed,   // the analyzer's switches, for the upload's log
     notes, levels, start: Math.round((first + rebase) * 1000) / 1000, offset: off, maqam: `${FAM_LABEL(win.fam)} on ${SOLFA[win.tonic]}`, shift, keyQuick: T.quick, keyWritten,
     maqamFamily: FAM_LABEL(win.fam), tonic: SOLFA[win.tonic], maqamOr: T.altName ? { family: FAM_LABEL(T.altName.fam), tonic: SOLFA[T.altName.tonic] } : null, fits: fits.slice(0, 4).map((f) => [`${f.fam} on ${SOLFA[f.tonic]}`, +f.cost.toFixed(3)]),
     votes: names.map((n) => n.who), tremTrim: tremTrimmed, tremFlow, crepeFrames: ccache.size, picks: ts.length, merged, dropped: ts.length - D.length, droppedAt, lifted, liftKept, octRunLow, miss2Echo, miss2Open, touches, lowAdded, added, addedFC3, earTrem: EAR_TREM, suggestions: [...earAdd.map((c) => ({ kind: 'ADD', ...c })), ...earRename.map((c) => ({ kind: 'RENAME', ...c })), ...(EAR_REMOVE ? notes.slice(1).filter((n) => n[3] === 'g').map((n) => ({ kind: 'REMOVE', t: n[0], key: n[1], source: 'LISTEN-ONLY' })) : [])].sort((a, b) => a.t - b.t), restruck, quiet, tremolo, byNeighbours, bassBalance: Math.round(bass * 10) / 10, confirmed, lowHeardOnly: low, witnesses: W, end: notes[notes.length - 1][0] + 1,
