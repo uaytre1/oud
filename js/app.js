@@ -2551,6 +2551,7 @@ const upload = createUpload({ $, el, go, toast, awake: { on: () => awake.on(), o
     go('#/song');
   }
 } });
+// ---- Coaching tools: the Practice tab's buttons (echo, hard notes, taqsim, tremolo, write, tone) and the lesson's drone
 const songForEar = () => { if (song.exercise) setSong(SONGS.find((x) => x.id === store.get('lastSong')) || SONGS[0]); go('#/echo'); };
 $('#goEcho').addEventListener('click', songForEar);
 $('#svEcho').addEventListener('click', () => go('#/echo'));
@@ -2566,6 +2567,7 @@ function renderDroneBtn() {
   if (!b.hidden && sw.on()) coach.drone.start(coach.tonicPc(song, version)); else coach.drone.stop();
 }
 debug.listener = listener; debug.coach = coach;   // read by tools/lab/coach_test.cjs
+// ------------------------------------------------------------------ LESSON ENGINE: switches and helpers (mic carry, tuner hand-offs, live meter)
 const pitchOk = (midi, n) => !!pitchMatch(midi, n);
 const PRE_PICK_WAIT = true, BAD_WAIT = 0.3;
 const SHORT_FIX = true;
@@ -2708,6 +2710,7 @@ function songBeat(notes) {
   return Math.max(0.4, Math.min(0.9, g < 0.3 ? g * 2 : g));
 }
 
+// ---- LESSON ENGINE (practice): start, hear, judge and finish a take (Slowly and In time)
 const practice = {
   mode: null, active: false, starting: false, finishing: false, gen: 0,
   async start(mode, { reconnecting = false, loopRestart = false } = {}) {
@@ -4125,7 +4128,6 @@ function openHowtoList() {
 }
 $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('pace.pat', 's1')] || ['strokes'], 'How to play this'));
 
-// ------------------------------------------------------------------ boot
 // ------------------------------------------------------------------ updates
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
@@ -4161,6 +4163,7 @@ checkUpdate();
 window.addEventListener('online', checkUpdate);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(); });
 
+// ------------------------------------------------------------------ boot (the screens' modules are made, the first route drawn)
 const pace = createPace({ $, el, listener, store, toast, saveTake: (t) => keepTake(t), takeLinks, oud: () => tunerStrings(), onDone: (r) => { if (r.score >= 60) markDay('right'); } });
 const path = createPath({ $, el, store, prog, pickVersion, go, toast, howto: (id) => HOWTO_FOR[id], openHowto,
   openPace: (o) => { pace.preset(o); go('#/pace'); },
