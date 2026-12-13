@@ -431,22 +431,48 @@ $$('[data-gear]').forEach((b) => b.addEventListener('click', openSettings));   /
 // SHEET_DIALOG (2026-12-11, ui F11: the lesson settings sheet kept focus on the gear behind it and Escape did nothing): every
 // sheet (but the welcome intro, which has its own) is a modal dialog: on open, focus moves to its first control; Escape
 // closes it; on close, focus goes back to the button that opened it.
+// SHEET_INERT (below): the open sheets, the newest (on top) last
+const INERTED = new Set(), OPEN_SHEETS = [];   // open sheets, the newest (on top) last
+const topSheet = () => OPEN_SHEETS.filter((x) => !x.hidden).at(-1) || null;
 $$('.sheet').forEach((sh) => {
   if (sh.id === 'intro') return;
   const boxEl = sh.querySelector('.sheet-box'); if (boxEl) { boxEl.setAttribute('aria-modal', 'true'); if (!boxEl.hasAttribute('tabindex')) boxEl.tabIndex = -1; }
   let opener = null;
   new MutationObserver(() => {
+    const a = document.activeElement;
+    const k = OPEN_SHEETS.indexOf(sh); if (k >= 0) OPEN_SHEETS.splice(k, 1); if (!sh.hidden) OPEN_SHEETS.push(sh);
+    sheetInert();   // SHEET_INERT: before focus moves (on close the opener is focusable again)
     if (!sh.hidden) {
-      if (sh.contains(document.activeElement)) return;
-      opener = document.activeElement && document.activeElement !== document.body ? document.activeElement : null;
+      if (sh.contains(a)) return;
+      opener = a && a !== document.body ? a : null;
       const first = sh.querySelector('[data-close], button:not([hidden]), [href], input, select, summary');
       requestAnimationFrame(() => { if (!sh.hidden) (first || boxEl || sh).focus({ preventScroll: true }); });
     } else if (opener) { const o = opener; opener = null; if (document.body.contains(o) && !o.closest('[hidden]')) o.focus({ preventScroll: true }); }
   }).observe(sh, { attributes: true, attributeFilter: ['hidden'] });
 });
+// SHEET_INERT (fix round 2026-12-13, review A2: the sheets said aria-modal but Tab walked out into the page behind, 16-24 of
+// 25 stops): while a sheet is open, everything beside it on its way up to <body> is inert (no focus, no taps, out of the
+// accessibility tree). The ⋯ sheet sits inside the song screen, so its siblings go inert, not the screen. Live regions
+// (the toast, the result's spoken line) stay out of it, so they still speak.
+function sheetInert() {
+  for (const e of INERTED) e.inert = false;
+  INERTED.clear();
+  const open = topSheet();
+  if (!open) return;
+  for (let n = open; n.parentElement && n !== document.body; n = n.parentElement)
+    for (const s of n.parentElement.children) if (s !== n && !s.inert && !/^(SCRIPT|STYLE|LINK)$/.test(s.tagName) && !s.matches('[aria-live], [role=status], [role=alert]')) { s.inert = true; INERTED.add(s); }
+}
 document.addEventListener('keydown', (e) => {
+  if (e.key === 'Tab') {   // SHEET_INERT: Tab and Shift-Tab go round the open sheet (not out to the browser)
+    const sh = topSheet(); if (!sh) return;
+    const f = [...sh.querySelectorAll('button, [href], input, select, textarea, summary, [tabindex]:not([tabindex="-1"])')].filter((x) => !x.disabled && x.getClientRects().length && !x.closest('[hidden], [inert], details:not([open]) > :not(summary)') && getComputedStyle(x).visibility !== 'hidden');
+    if (!f.length) return;
+    const a = document.activeElement, i = f.indexOf(a);
+    if (e.shiftKey ? i <= 0 : i === f.length - 1 || i < 0 && !sh.contains(a)) { e.preventDefault(); (e.shiftKey ? f.at(-1) : f[0]).focus(); }
+    return;
+  }
   if (e.key !== 'Escape') return;
-  const open = $$('.sheet').filter((x) => !x.hidden && x.id !== 'intro').pop();
+  const open = topSheet() || $$('.sheet').filter((x) => !x.hidden && x.id !== 'intro').pop();
   if (open) { e.preventDefault(); open.hidden = true; }
 });
 $$('.sheet').forEach((s) => s.addEventListener('click', (e) => { if (e.target === s || e.target.closest('[data-close]')) {
