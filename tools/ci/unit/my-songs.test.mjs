@@ -49,7 +49,7 @@ test('moveSong: a song with high La moves up into the high keys (HIGH_F5)', () =
 
 // ORN: an upload's ornaments ride on their main notes (fifth field) into the saved song, and move with "Move the song"
 import { makeSong } from '../../../js/my-songs.js';
-import { lastPass, ornPass } from '../../../js/upload-analyze.js';
+import { lastPass, ornPass, resolveOctaveTies } from '../../../js/upload-analyze.js';
 import { classifyScene, scoreOudEvent, classifyLiveFrame, highPass4 } from '../../../js/oud-gate.js';
 import { mergeDoubles } from '../../../js/ear.js';
 test('makeSong keeps a main note\'s ornament; moveSong moves its pitch with the note', () => {
@@ -207,4 +207,73 @@ test('oud-gate classifies clean harmonic oud vs steady hiss and percussive drum 
   const oudAttDb = 20 * Math.log10(rmsOf(highPass4(oud220, SR, 110)) / rmsOf(oud220));
   assert.ok(dumAttDb <= -12, `75 Hz attenuation ${dumAttDb.toFixed(1)} dB`);
   assert.ok(oudAttDb >= -0.6, `220 Hz attenuation ${oudAttDb.toFixed(1)} dB`);
+});
+
+test('START_QUIET_DROP removes long-gap pre-play quiet g noise without dropping witnessed starts', () => {
+  const r = {
+    start: 0.337,
+    notes: [
+      [0.0, 'faL', 1, 'g'],       // -12 dB room thump 0.836 s before first real note; neither witness agrees
+      [0.836, 're', 1],           // first real note
+      [1.172, 're', 1, 'r'],
+    ],
+    levels: [-12, -0.5, 2.5],
+    witnesses: [
+      { sieve: 'mi', pyin: 'reLL', rise: 26.5 },
+      { sieve: 're', pyin: 're', rise: 36.8 },
+      { sieve: 're', pyin: 're', rise: -1.2 },
+    ],
+    tremolo: [],
+    melAfter: [{ t: 1.172, from: 're', to: 're' }],
+  };
+  const out = lastPass(r, NOTES);
+  assert.equal(out.startQuietDropped.length, 1);
+  assert.equal(r.notes.length, 2);
+  assert.equal(r.notes[0][0], 0);
+  assert.equal(r.notes[0][1], 're');
+  assert.equal(r.start, 1.173);
+  assert.equal(r.melAfter[0].t, 0.336);
+
+  // A quiet g start note whose witness DOES agree stays untouched
+  const kept = {
+    start: 0.3,
+    notes: [[0.0, 're', 1, 'g'], [0.9, 'la', 1]],
+    levels: [-10.5, 0],
+    witnesses: [{ sieve: 're', pyin: 'sol', rise: 8 }, { sieve: 'la', pyin: 'la', rise: 20 }],
+    tremolo: [],
+  };
+  lastPass(kept, NOTES);
+  assert.equal(kept.notes.length, 2);
+});
+
+test('resolveOctaveTies fixes 2-vs-2 2nd-harmonic octave-up re-strikes without hurting genuine high melody', () => {
+  const keys = [['laL', 45], ['re', 50], ['sol', 55], ['la', 57], ['reH', 62], ['miH', 63], ['solH', 67]];
+  const km = keys.map((k) => k[1]);
+  // Re-struck re (50 -> 62 -> 57) with 2-vs-2 tie {pyin:50, sieve:50} vs {template:62, crepe:62}: must resolve to re (50)
+  const nm = [
+    { name: 're', midi: 50, agree: 1, who: { template: 50, pyin: 50, sieve: 50 } },
+    { name: 'reH', midi: 62, agree: 2 / 3, who: { template: 62, pyin: 50, sieve: 50, crepe: 62 } },
+    { name: 'la', midi: 57, agree: 1, who: { template: 57, pyin: 57, sieve: 57 } },
+  ];
+  assert.equal(resolveOctaveTies([1.173, 1.509, 1.817], nm, keys, km), 1);
+  assert.equal(nm[1].name, 're');
+  assert.equal(nm[1].midi, 50);
+
+  // Genuine high melody (miH 63 -> solH 67 -> miH 63) with 2-vs-2 tie {pyin:55, sieve:55} vs {template:67, crepe:67}: must stay solH (67)
+  const hi = [
+    { name: 'miH', midi: 63, agree: 1, who: { template: 63, pyin: 63, sieve: 63 } },
+    { name: 'solH', midi: 67, agree: 2 / 3, who: { template: 67, pyin: 55, sieve: 55, crepe: 67 } },
+    { name: 'miH', midi: 63, agree: 1, who: { template: 63, pyin: 63, sieve: 63 } },
+  ];
+  assert.equal(resolveOctaveTies([1.0, 1.3, 1.6], hi, keys, km), 0);
+  assert.equal(hi[1].name, 'solH');
+
+  // Sub-re bass tie (45 vs 57) is left alone so bass drones never pull melody down
+  const bass = [
+    { name: 'laL', midi: 45, agree: 1, who: { template: 45, pyin: 45, sieve: 45 } },
+    { name: 'la', midi: 57, agree: 2 / 3, who: { template: 57, pyin: 45, sieve: 45, crepe: 57 } },
+    { name: 'la', midi: 57, agree: 1, who: { template: 57, pyin: 57, sieve: 57 } },
+  ];
+  assert.equal(resolveOctaveTies([1.0, 1.2, 1.4], bass, keys, km), 0);
+  assert.equal(bass[1].name, 'la');
 });

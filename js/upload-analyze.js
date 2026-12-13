@@ -1709,6 +1709,31 @@ export const TWIN_DROP = true, TWIN_BASS = -15, RING_BLEED = true, BLEED_GAP = 0
 // ECHO_RISE dB), where the note before came after a normal gap (ECHO_GAP or more) and the next note is not quick either
 // (ECHO_GAP or more after it): a lone echo, never inside a run of quick strokes (tremolo, quick repeats).
 export const OCT_CONTOUR = true, OC_GAP = 0.5, OC_LEAP = 6.5, OC_NEAR = 5;
+// OCT_TIE_LOW (2026-12-13): on phone/bass-cut recordings, a re-struck string (midi >= 50, re and up) can have its 2nd harmonic
+// +10..15 dB louder than its fundamental, fooling template + crepe into voting +12 st while pyin + sieve both read the true
+// fundamental m. In nameAt's 2-vs-2 tie, +0.01*Z always handed the tie to template. Resolve 2-vs-2 octave-up ties to m when
+// the previous pick within 1 s is m (re-strike) or the surrounding melody sits >=4 st closer to m than m+12.
+export const OCT_TIE_LOW = true;
+export function resolveOctaveTies(tl, nm, keys, km) {
+  let fixed = 0;
+  for (let i = 0; i < nm.length; i++) {
+    const w = nm[i] && nm[i].who;
+    if (!w || w.pyin == null || w.sieve == null || w.template == null || w.crepe == null) continue;
+    const lo = w.pyin, hi = w.template;
+    if (lo < 50 || Math.abs(lo - w.sieve) > 0.3 || Math.abs(hi - w.crepe) > 0.3 || Math.abs((hi - lo) - 12) > 0.3) continue;
+    if (Math.abs(nm[i].midi - hi) > 0.3) continue;
+    const hasPrev = i > 0 && tl[i] - tl[i - 1] <= 1.0, prevM = hasPrev ? nm[i - 1].midi : null;
+    const hasNext = i + 1 < nm.length && tl[i + 1] - tl[i] <= 1.0, nextM = hasNext ? nm[i + 1].midi : null;
+    const prevSame = prevM != null && Math.abs(prevM - lo) <= 0.3;
+    const closer = prevM != null && nextM != null
+      && Math.abs(lo - prevM) + Math.abs(lo - nextM) <= Math.abs(hi - prevM) + Math.abs(hi - nextM) - 4;
+    if (!prevSame && !closer) continue;
+    let bj = -1, bd = 0.35;
+    for (let j = 0; j < km.length; j++) { const d = Math.abs(km[j] - lo); if (d < bd) { bd = d; bj = j; } }
+    if (bj >= 0) { nm[i] = { ...nm[i], name: keys[bj][0], midi: km[bj], octTieLow: true }; fixed++; }
+  }
+  return fixed;
+}
 export const ECHO_DROP = false, ECHO_GAP = 0.13, ECHO_RISE = 2.5;
 export const LOOP_TAIL = true, LT_END = 0.35, LT_GAP = 0.55;
 export const SUB_BASS_CLEAN = true, START_QUIET_DROP = true, GHOST_PRUNE = true, ACOUSTIC_ECHO_PRUNE = true, PRE_ATTACK_DROP = true, OUD_EVENT_GATE = true;
@@ -1795,7 +1820,7 @@ export function lastPass(r, appKeys, { twin = TWIN_DROP, bleed = RING_BLEED, ech
       let i1 = i0 + 1; while (i1 < N.length && drop.has(i1)) i1++;
       if (i1 >= N.length) break;
       const lv0 = L[i0] ?? 0, lv1 = L[i1] ?? 0, w0 = W[i0] || {};
-      const quietG = isG(N[i0]) && lv0 <= -10 && N[i1][0] - N[i0][0] <= 0.35;
+      const quietG = isG(N[i0]) && lv0 <= -10 && (N[i1][0] - N[i0][0] <= 0.35 || (!sameM0(w0.sieve, N[i0][1]) && !sameM0(w0.pyin, N[i0][1])));
       const floorStart = i0 === 0 && (r.start || 0) <= 0.08 && lv0 <= -11.5 && lv1 - lv0 >= 12 && !sameM0(w0.sieve, w0.pyin);
       if (quietG || floorStart) {
         drop.add(i0); out.startQuietDropped.push([N[i0][0], N[i0][1]]); i0 = i1;
@@ -1977,7 +2002,7 @@ export function lastPass(r, appKeys, { twin = TWIN_DROP, bleed = RING_BLEED, ech
         if (sp.start != null) sp.start = r3(sp.start - dt);
         if (Array.isArray(sp.times)) sp.times = sp.times.map((t) => r3(t - dt));
       });
-      for (const arr of [r.suggestions, r.restrikeAfter, r.demoteAfter]) {
+      for (const arr of [r.suggestions, r.restrikeAfter, r.demoteAfter, r.melAfter]) {
         if (Array.isArray(arr)) arr.forEach((x) => { if (x && x.t != null) x.t = r3(x.t - dt); });
       }
       if (r.end != null) r.end = r3(r.notes[r.notes.length - 1][0] + 1);
@@ -2284,6 +2309,7 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
     return { name: keys[b][0], midi: km[b], agree: votes[b] / nv, who };
   };
   let names = ts.map((t, i) => nameAt(ts, S, wp, i));
+  if (OCT_TIE_LOW) resolveOctaveTies(ts, names, keys, km);
   // KEY: the notes named in the other reading too; it replaces today's when it writes KEY_SHARE more of the picks
   let keyWritten = null;
   if (T.alt) {
@@ -2291,6 +2317,7 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
     const before = { win, keys, km, off, shift, S, A, names };
     ({ win, keys, km, off, shift } = T.alt); S = templateScores(yPy, ts, km, off); A = new WAudio(y32Py, off);
     const n2 = ts.map((t, i) => nameAt(ts, S, wp, i));
+    if (OCT_TIE_LOW) resolveOctaveTies(ts, n2, keys, km);
     keyWritten = [written(names), written(n2)];
     if (keyWritten[1] - keyWritten[0] >= KEY_SHARE * ts.length) { names = n2; T.altName = null; }   // MAQAM_UNSURE was read for the other key
     else ({ win, keys, km, off, shift, S, A, names } = before);
@@ -2311,7 +2338,7 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
   const keyOf0 = (m, tol = 0.3) => { let best = null; for (const k of PREF) if (appKeys[k] && Math.abs(appKeys[k].midi - m) <= tol && (!best || Math.abs(appKeys[k].midi - m) < Math.abs(appKeys[best].midi - m))) best = k; return best; };
   // HIGH_KEYS: a high maqam note (midi 60 and up) finds its key within HK_TOL
   const keyOf = (m) => keyOf0(m) || (HIGH_KEYS && m >= 60 && km.some((k) => Math.abs(k - m) < 0.01) ? keyOf0(m, HK_TOL) : null);
-  const D = ts.map((t, i) => ({ t, key: keyOf(names[i].midi), agree: names[i].agree })).filter((d) => d.key);
+  const D = ts.map((t, i) => ({ t, key: keyOf(names[i].midi), agree: names[i].agree, octTieLow: !!names[i].octTieLow })).filter((d) => d.key);
   // the picks dropped because their name has no app key: [time, the scale midi it was named] (2026-11-30, for the exam)
   const droppedAt = ts.map((t, i) => [Math.round(t * 1000) / 1000, names[i].midi]).filter(([, m]) => !keyOf(m));
   if (!D.length) throw new Error('No notes on the oud found in this recording.');
@@ -2322,7 +2349,7 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
   const W = witnesses(A, wn, (f) => progress(0.45 + 0.07 * f, 'Checking each note'));
   const same = (a, b) => a && b && Math.abs(appKeys[a].midi - appKeys[b].midi) <= 0.3;
   const bass = bassBalance(y);
-  const notes = [], at = [], liftedAt = new Set(), rescuedAt = new Set(); let liftKept = 0, line = 1, inline = 0, lastMain = null, confirmed = 0, low = 0, lifted = 0, byNeighbours = 0, octRunLow = 0;
+  const notes = [], at = [], liftedAt = new Set(), rescuedAt = new Set(), octTieAt = new Set(); let liftKept = 0, line = 1, inline = 0, lastMain = null, confirmed = 0, low = 0, lifted = 0, byNeighbours = 0, octRunLow = 0;
   D.forEach((d, i) => {
     const t = Math.round((d.t - first) * 1000) / 1000, w = W[i];
     // Octave (fable-method.md section 4 step 4: "keep the octave the pick itself adds"): a bass name (under re, 50) or
@@ -2346,6 +2373,7 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
       const up = OCT3_LIFT && even >= 3 ? (r(3) + r(5)) / 2 < even - 6 : Math.max(r(1), r(3)) < 5;
       if (up) { d.key = keyOf(appKeys[d.key].midi + 12); lifted++; liftedAt.add(i); }
     } else if (prevLow && appKeys[d.key].midi < 50) { liftKept++; if (bassCut) rescuedAt.add(d.t); }
+    if (d.octTieLow) { rescuedAt.add(d.t); octTieAt.add(d.t); }
     const sure = !!(same(w.sieve, d.key) && same(w.pyin, d.key) && w.rise != null && w.rise >= 5);
     if (sure) confirmed++;
     let ok = sure || (F1_ON && !!same(w.sieve, d.key) && (clickDb(y, d.t) ?? -99) >= F1_CLICK);   // main by the click (F1)
@@ -2446,7 +2474,7 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
       const key = notes[idx][1], w = W[idx], lv = levels[idx];
       if (appKeys[key].midi < 41 || !(w && same(w.sieve, key))) continue;
       const clk = clickDb(y, at[idx]) ?? -99, bj = broadbandJump(y, at[idx]), rs = w.rise ?? -99;
-      if (!(clk >= F1_CLICK || (bj >= 3 && (lv == null || lv >= -5)) || (lv != null && lv >= -1 && rs >= 2.5))) continue;
+      if (!(clk >= F1_CLICK || (bj >= 3 && (lv == null || lv >= -5)) || (lv != null && lv >= -1 && (rs >= 2.5 || octTieAt.has(at[idx]))))) continue;
       let p = idx - 1; while (p >= 0 && notes[p][3] === 'g') p--;
       notes[idx] = p >= 0 && notes[p][1] === key ? [notes[idx][0], key, notes[idx][2], 'r'] : [notes[idx][0], key, notes[idx][2]];
     }
@@ -3382,4 +3410,4 @@ export function oudCheck(r) {
 // For the exam's prints only (tools/lab/exam/prints.mjs): the analyzer's own measures, unchanged, reachable from a tool.
 export const _debug = { WAudio, sieve, DETECTORS, FPS, SR, m2hz, clickDb, bassBalance, rise3, strokeAttacks, flowSpans, trebleAttacks, strokeKeys, bandLevel, shortSpans, strictStrokes };
 // every switch and knob above, for the upload's log (js/my-songs.js, the owner's "all upload logs")
-export const SWITCHES = { TWIN_DROP, RING_BLEED, ECHO_DROP, REACH_STOP, P2_ON, P2_GAP, P2_LOUDER, P2_CLICK, P2_QUIET, F1_ON, F1_CLICK, OCT3_LIFT, OCT3_NEIGHBOURS, BASS_CUT, OCT4_BAR, RESTRIKE_ON, RS_WINDOW, RS_RING, EAR_RENAME, READER_RENAME, WITNESS_RENAME, W2_RENAME, W2_GUARD, W2_CAND, KEY_ON, KEY_SHARE, LOW_ON, LOW2_ON, V1R2_ON, V1R3_CLICK, FC3_ON, FC3_NEAR, FC3_BAR, EAR_ADD, EAR_POOL, POOL_SIEVE, POOL_V1R2, EAR_S1, S1_NEAR, EAR_REMOVE, MISS_ON, MISS_NEAR, MISS_GAP_LO, MISS_GAP_HI, MISS_SPAN, MISS_CLEAR, QUIET_ON, QUIET_DB, TREM_SPAN, TREM_STRENGTH, TREM_WINDOWS, TREM_RUNS, TREM_RUN_GAP, TREM_RUN_STRENGTH, TREM_SOS, TREM_SG, TREM_COUNT, TREM_RUNS3, TREM_STROKES, TREM_BEATFILL, TREM_MIN, ATTACK2, EAR_TREM, LEVEL_SOS, TREM_ONE, TREM_RECOUNT, TREM_GRID, TREM_SPLIT, A2_LOUD, MEL_RENAME, MEL_AFTER, RESTRIKE3, RESTRIKE5, PYIN_OWN, MISS2, KEY_GATE, PICK_SHADOW2, TREM_TRIM, RESTRIKE7, SOFT_NAME, SOFT_FINDER, SF_LOUD, TREM_FLOW, FLOW_GAP, FLOW_MIN, FLOW_PURE, FLOW_LONG, FLOW_HALF, FLOW_LEN, FLOW_REACH, FLOW_SHARE, FLOW_FALL, FLOW_UPS, FLOW_CLEAR, TREM_TOUCH, TREM_SHORT, SHORT_GAP, SHORT_MIN, SHORT_PURE, SHORT_LEN, LIFT_KEEP, LIFT_KEEP_GAP, OCT_RUN_LOW, PYIN_OWN_AGREE, SUBHARM_GUARD, FLOW_STRICT, MISS2_ECHO, MISS2_OPEN, OPEN_MIDI, OPEN_RING, TREM_ONSET, ONSET_HOP, ONSET_BACK };
+export const SWITCHES = { TWIN_DROP, RING_BLEED, ECHO_DROP, REACH_STOP, OCT_TIE_LOW, P2_ON, P2_GAP, P2_LOUDER, P2_CLICK, P2_QUIET, F1_ON, F1_CLICK, OCT3_LIFT, OCT3_NEIGHBOURS, BASS_CUT, OCT4_BAR, RESTRIKE_ON, RS_WINDOW, RS_RING, EAR_RENAME, READER_RENAME, WITNESS_RENAME, W2_RENAME, W2_GUARD, W2_CAND, KEY_ON, KEY_SHARE, LOW_ON, LOW2_ON, V1R2_ON, V1R3_CLICK, FC3_ON, FC3_NEAR, FC3_BAR, EAR_ADD, EAR_POOL, POOL_SIEVE, POOL_V1R2, EAR_S1, S1_NEAR, EAR_REMOVE, MISS_ON, MISS_NEAR, MISS_GAP_LO, MISS_GAP_HI, MISS_SPAN, MISS_CLEAR, QUIET_ON, QUIET_DB, TREM_SPAN, TREM_STRENGTH, TREM_WINDOWS, TREM_RUNS, TREM_RUN_GAP, TREM_RUN_STRENGTH, TREM_SOS, TREM_SG, TREM_COUNT, TREM_RUNS3, TREM_STROKES, TREM_BEATFILL, TREM_MIN, ATTACK2, EAR_TREM, LEVEL_SOS, TREM_ONE, TREM_RECOUNT, TREM_GRID, TREM_SPLIT, A2_LOUD, MEL_RENAME, MEL_AFTER, RESTRIKE3, RESTRIKE5, PYIN_OWN, MISS2, KEY_GATE, PICK_SHADOW2, TREM_TRIM, RESTRIKE7, SOFT_NAME, SOFT_FINDER, SF_LOUD, TREM_FLOW, FLOW_GAP, FLOW_MIN, FLOW_PURE, FLOW_LONG, FLOW_HALF, FLOW_LEN, FLOW_REACH, FLOW_SHARE, FLOW_FALL, FLOW_UPS, FLOW_CLEAR, TREM_TOUCH, TREM_SHORT, SHORT_GAP, SHORT_MIN, SHORT_PURE, SHORT_LEN, LIFT_KEEP, LIFT_KEEP_GAP, OCT_RUN_LOW, PYIN_OWN_AGREE, SUBHARM_GUARD, FLOW_STRICT, MISS2_ECHO, MISS2_OPEN, OPEN_MIDI, OPEN_RING, TREM_ONSET, ONSET_HOP, ONSET_BACK };
