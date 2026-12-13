@@ -18,8 +18,15 @@
 
 /* the step tabs and the first-visit hint: they keep their place while playing (they only dim) */
 #lesson #stage .steps { display: flex; justify-content: center; gap: 4px; margin: 0 0 4px; padding: 0; min-height: 44px;
-  background: none; border: 0; transition: opacity var(--m-base) var(--e-out); }
-#lesson.practising #stage .steps { display: flex; opacity: 0; pointer-events: none; }   /* the mic row takes the tabs' place */
+  background: none; border: 0; transition: opacity var(--m-base) var(--e-out), visibility 0s; }
+/* the mic row takes the tabs' place. A6 (review 2026-12-13: four invisible tabs stayed in the Tab order while playing):
+   hidden, not only see-through, once the fade has run */
+#lesson.practising #stage .steps { display: flex; opacity: 0; visibility: hidden; pointer-events: none;
+  transition: opacity var(--m-base) var(--e-out), visibility 0s linear var(--m-base); }
+/* A6: while playing the bar is calm but readable (it was opacity .45: Back 2.3:1, the title 3.8:1): its words in --muted
+   (7.2:1), nothing see-through */
+#lesson.practising > .bar { opacity: 1; }
+#lesson.practising > .bar :is(.bar-title, .bar-title *, .icon-btn) { color: var(--muted); }
 #lesson #stage .guided-label { margin: 8px 0 8px; text-align: center; font-size: var(--t-sub); font-weight: 600; color: var(--muted); }
 #lesson #stage .step-hint { margin: 4px 0 4px; text-align: center; font-size: var(--t-sub); line-height: 1.35; color: var(--muted); }
 #lesson.practising #stage .step-hint, #lesson.practising #stage .guided-label { display: block; visibility: hidden; }
@@ -231,7 +238,7 @@ body.in-lesson { padding-bottom: 0; }
 
 /* ---- after a take: a sheet over the dimmed lesson (nothing under it moves) ---- */
 #lesson.showing-result #stage .big, #lesson.showing-result #stage .lane { opacity: .16; pointer-events: none; transition: opacity var(--m-move) var(--e-out); }
-#lesson.showing-result #stage .steps { opacity: .32; }
+#lesson.showing-result #stage .steps { opacity: .8; }   /* A6: they still work under the result, so they stay readable (.32 was 1.7:1) */
 #lesson.showing-result #stage .step-hint, #lesson.showing-result #stage .guided-label { visibility: hidden; }
 #lesson #stage .result { position: fixed; left: 50%; bottom: var(--foot-h, 84px); z-index: 7; width: min(640px, 100%); max-height: calc(100dvh - var(--foot-h, 84px) - 72px);
   overflow-y: auto; transform: translateX(-50%); margin: 0; padding: 20px 20px 12px; display: flex; flex-direction: column; gap: 12px;
