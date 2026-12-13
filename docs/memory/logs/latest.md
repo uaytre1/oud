@@ -7,6 +7,11 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-13 [antigravity] Build 2026-12-13.8: recognizable Simplified Version preserving real rhythm & phrase flow (Priority 4)
+- Upgraded simplified(fromVersion) in js/library.js (exported for direct testing): instead of flattening every note onto a robotic 0.7 s grid, measured songs now keep their REAL rhythmic timestamps, phrase breathing pauses, melodic turning points (peaks/valleys), deliberate rhythmic repeats, and natural dynamics (levels), while collapsing tremolos into one single held beat and stripping rapid machine-gun re-picks (<160 ms), mordent flicks (<150 ms), and non-turning passing grace flicks (<130 ms). Paced-only note sheets keep their even-pace fallback.
+- Tested: 98/98 unit tests PASS (new test in tools/ci/unit/library.test.mjs; built-in judging byte-for-byte unchanged), check_release OK, lint_css 0, check_docs OK, smoke OK, offline_update_test PASS.
+- Next: Priority 3 (ornament detection reliability — fretted lead-ins & real teaching clips) and further upload polish.
+
 ## 2026-12-13 [antigravity] Build 2026-12-13.7: upload extra-note precision pass (ACOUSTIC_ECHO_PRUNE) + Oud-vs-Non-Oud scene/event gate (js/oud-gate.js)
 - Rebased cleanly onto Claude's Build 2026-12-13.6 (fa6f7cc), touching only upload files (js/oud-gate.js, js/upload-analyze.js, tools/ci/unit/my-songs.test.mjs) + release metadata (version.json, sw.js, js/app.js BUILD line only, STATE.md, DASHBOARD.md, docs/memory/logs/latest.md).
 - Extra-note precision pass (ACOUSTIC_ECHO_PRUNE in js/upload-analyze.js lastPass): drops 5 falling-energy acoustic classes verified 0/0/0/0 true notes lost across all 72 dev clips (3,954 true notes including noisy) — dead 'r' echoes outside strong tremolos, same-key falling 'g' echoes, no-witness falling 'g' ghosts, quiet negative-click 'g' ghosts, and sandwiched ringing overtones; also drops legacy from=old tremolo spans hollowed below 3 main family notes.

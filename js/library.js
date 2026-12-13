@@ -10,21 +10,97 @@ import drills from './songs/drills.js';
 
 export const SONGS = [hobEih, ahibAlLail, hobMinTihib, motashabiha, maqamat, drills, warmups];   // أول الألحان removed (owner, 2026-12-11)   // exercises: maqamat on home (home: true), warm-ups via Daily
 
-// A simplified version for learning: the measured notes of one pass with the quick notes and
-// repeated picks left out, at an even pace (last note of each line held twice as long).
-function simplified(fromVersion) {
+// A simplified version for learning (2026-12-13, Priority 4): keeps the song's REAL rhythmic skeleton,
+// phrase pauses, melodic turning points, and natural levels while collapsing tremolos into single held
+// beats and stripping quick decorative flicks/ornaments so playback stays immediately recognizable as the song.
+export function simplified(fromVersion) {
   const p = fromVersion.passes[0];
-  const kept = p.notes.filter((n) => n[3] !== 'g');   // repeats are melody too
-  const out = []; let t = 0;
-  kept.forEach((n, k) => {
-    out.push([+t.toFixed(3), n[1], n[2]]);
-    const lastOfLine = k + 1 === kept.length || kept[k + 1][2] !== n[2];
-    t += lastOfLine ? 1.4 : 0.7;
+  const rawLevels = Array.isArray(p.levels) && p.levels.length === p.notes.length ? p.levels : null;
+  const trems = Array.isArray(p.tremolo) ? p.tremolo : [];
+  const mainIdx = [];
+  p.notes.forEach((n, i) => { if (n[3] !== 'g') mainIdx.push(i); });
+  if (!mainIdx.length) return { id: 'simple', name: 'Simple', about: `${fromVersion.name}'s core melody.`, source: `Simplified from ${fromVersion.name}.`, passes: [{ id: 'p1', title: 'First time', end: 1, notes: [] }] };
+
+  // Fallback for paced-only note sheets (no measured audio timing): keep even-pace flow
+  if (fromVersion.paced) {
+    const out = []; let t = 0;
+    mainIdx.forEach((idx, k) => {
+      const n = p.notes[idx];
+      out.push([+t.toFixed(3), n[1], n[2]]);
+      const lastOfLine = k + 1 === mainIdx.length || p.notes[mainIdx[k + 1]][2] !== n[2];
+      t += lastOfLine ? 1.4 : 0.7;
+    });
+    return {
+      id: 'simple', name: 'Simple', paced: true,
+      about: `${fromVersion.name}'s core melody without extras.`,
+      source: `Simplified from ${fromVersion.name}'s notes.`,
+      passes: [{ id: 'p1', title: 'First time', end: +t.toFixed(3), notes: out }],
+    };
+  }
+
+  // 1. Collapse tremolos into one clean held beat at the span's start, keeping original timestamps & levels
+  const usedTrem = new Set();
+  const stage1 = [];
+  for (const idx of mainIdx) {
+    const n = p.notes[idx], t = n[0], lv = rawLevels ? rawLevels[idx] : 0;
+    const ti = trems.findIndex((sp) => t >= sp.t0 - 0.03 && t <= sp.t1 + 0.03);
+    if (ti >= 0) {
+      if (usedTrem.has(ti)) continue;
+      usedTrem.add(ti);
+      const sp = trems[ti];
+      stage1.push({ t: Math.min(t, sp.t0), key: sp.key || n[1], line: n[2], lv, fromTrem: true });
+    } else {
+      stage1.push({ t, key: n[1], line: n[2], lv, fromTrem: false });
+    }
+  }
+
+  // 2. Strip rapid machine-gun re-picks (< 160 ms) and tiny decorative grace/mordent flicks (< 135 ms)
+  // while preserving phrase starts/ends, held beats (>= 220 ms), melodic peaks/valleys, and rhythmic repeats.
+  const mid = (k) => (NOTES[k] ? NOTES[k].midi : null);
+  const kept = [];
+  for (let i = 0; i < stage1.length; i++) {
+    const cur = stage1[i], prev = kept.length ? kept[kept.length - 1] : null, next = i + 1 < stage1.length ? stage1[i + 1] : null;
+    const dur = next ? next.t - cur.t : 0.6;
+    const durNext = i + 2 < stage1.length ? stage1[i + 2].t - next.t : 0.6;
+    const gapPrev = prev ? cur.t - prev.t : 9;
+    const isLineEdge = !prev || !next || prev.line !== cur.line || next.line !== cur.line;
+    const isPhraseEdge = gapPrev >= 0.45 || dur >= 0.45;
+    if (cur.fromTrem || isLineEdge || isPhraseEdge || dur >= 0.22) { kept.push(cur); continue; }
+
+    // Rapid same-key re-pick (< 160 ms): collapse so the first pluck rings cleanly
+    if (prev && cur.key === prev.key && gapPrev < 0.16) continue;
+
+    // Quick mordent return [x, y, x] where y is < 150 ms neighbor step and return x is held
+    const mc = mid(cur.key), mp = prev ? mid(prev.key) : null, mn = next ? mid(next.key) : null;
+    if (prev && next && prev.key === next.key && cur.key !== prev.key && dur < 0.15 && mc != null && mp != null && Math.abs(mc - mp) <= 2.6 && durNext >= 1.6 * dur) {
+      i++; continue;   // skip neighbor y and return x; prev x rings through!
+    }
+
+    // Quick passing/grace flick (< 130 ms) stepping into a longer landing note (>= 2x), not a melodic turning point
+    const isTurn = mp != null && mc != null && mn != null && ((mc > mp && mc > mn) || (mc < mp && mc < mn));
+    if (!isTurn && next && dur < 0.13 && mc != null && mn != null && Math.abs(mc - mn) <= 2.6 && durNext >= 2.0 * dur) continue;
+
+    kept.push(cur);
+  }
+
+  // 3. Rebase to t = 0 and ensure contiguous line numbering (1..L)
+  const baseT = kept.length ? kept[0].t : 0;
+  const lineMap = new Map(); let nextLine = 1;
+  const out = [], outLevels = [];
+  kept.forEach((x, k) => {
+    if (!lineMap.has(x.line)) lineMap.set(x.line, nextLine++);
+    const ln = lineMap.get(x.line), prev = k > 0 ? kept[k - 1] : null;
+    const flag = prev && prev.key === x.key ? 'r' : '';
+    const tRel = +(Math.max(0, x.t - baseT)).toFixed(3);
+    out.push(flag ? [tRel, x.key, ln, flag] : [tRel, x.key, ln]);
+    outLevels.push(x.lv);
   });
+  const end = out.length ? +(Math.max(out[out.length - 1][0] + 0.8, (p.end || 0) - baseT)).toFixed(3) : 1;
   return {
-    id: 'simple', name: 'Simple', about: `${fromVersion.name}'s notes without the extras, at an even pace.`,
+    id: 'simple', name: 'Simple', paced: false,
+    about: `${fromVersion.name}'s core melody and real rhythm, without tremolos or quick decorations.`,
     source: `Simplified from ${fromVersion.name}'s measured notes.`,
-    passes: [{ id: 'p1', title: 'First time', end: +t.toFixed(3), notes: out }],
+    passes: [{ id: 'p1', title: 'First time', end, notes: out, ...(rawLevels ? { levels: outLevels } : {}) }],
   };
 }
 // Versions written only as notes (from note sheets) get an even pace: 0.7 s per note,
@@ -50,7 +126,7 @@ function prepare(s) {
   // exercises: each version is its own exercise, so its pass id is the version id (progress is kept per pass)
   for (const v of s.versions) if (v.lines && !v.passes) v.passes = [pacedPass(v, s.exercise ? v.id : 'p1')];
   if (!s.exercise && !s.versions.some((v) => v.id === 'simple')) {
-    const simple = simplified(s.versions[0]); simple.paced = true;
+    const simple = simplified(s.versions[0]);
     s.versions.splice(1, 0, simple);
   }
   return s;

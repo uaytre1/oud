@@ -80,3 +80,37 @@ test('a song made on the phone is prepared like a built-in one (a Simple version
   removeSong('my-test');
   assert.ok(!SONGS.some((x) => x.id === 'my-test'));
 });
+
+test('simplified preserves real rhythmic timing, collapses tremolos, and strips quick decorative flicks', () => {
+  const src = {
+    id: 'upload', name: 'Mine',
+    passes: [{
+      id: 'p1', title: 'First', end: 4.0,
+      notes: [
+        [0.5, 're', 1],
+        [0.9, 'miB', 1],             // 0.4 s real gap preserved
+        [1.0, 'fa', 1],              // 100 ms quick passing flick into held sol -> stripped
+        [1.1, 'sol', 1],             // held landing note (0.5 s) -> kept!
+        [1.6, 'la', 1],              // tremolo start -> collapsed to 1 held beat
+        [1.68, 'la', 1, 'r'],
+        [1.76, 'la', 1, 'r'],
+        [1.84, 'la', 1, 'r'],
+        [2.3, 'fa', 2],              // line 2 after phrase pause -> kept with real gap!
+        [2.39, 'sol', 2],            // 90 ms mordent flick + return -> collapsed into held fa
+        [2.48, 'fa', 2],
+        [3.1, 're', 2],
+      ],
+      levels: [0, 1, -3, 2, 1, 0, 0, 0, 0, -2, 0, 1],
+      tremolo: [{ t0: 1.6, t1: 1.84, key: 'la', midi: 57, count: 4, rate: 12.5 }],
+    }],
+  };
+  const s = { id: 'my-simp', title: 's', versions: [src] };
+  addSong(s);
+  const sim = s.versions[1], p = sim.passes[0];
+  assert.equal(sim.paced, false);
+  assert.deepEqual(p.notes.map((n) => [n[0], n[1]]), [
+    [0, 're'], [0.4, 'miB'], [0.6, 'sol'], [1.1, 'la'], [1.8, 'fa'], [2.6, 're'],
+  ]);
+  assert.equal(p.levels.length, p.notes.length);
+  removeSong('my-simp');
+});
