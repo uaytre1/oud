@@ -3907,7 +3907,7 @@ function showResult({ stars, head, sub, tip, take, review, tune = null, count = 
   box.innerHTML = (clean && !ringN ? '<div class="r-ring" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>' : '') +
     // RESULT_V2 (the owner's pick): a score ring of the notes right, the kind word, the result
     `<div class="r-top">${count === false ? '' : ringN ? `<span class="ring r-ring2${all ? ' full' : ''}${ringN.warn ? ' warn' : ''}" role="img" aria-label="${ringLabel}">${ringSVG(ringN.right, ringN.of, 132, 8)}</span>` : `<div class="r-stars">${stars ? starStr(stars) : ''}</div>`}<div class="r-words">${mood ? `<div class="r-mood">${mood}</div>` : ''}<div class="r-head">${head}</div></div></div>` +
-    (beads && beads.length > 1 ? `<div class="r-beads" aria-hidden="true">${beads.map((b) => `<span class="${b.st}">${b.ar}${b.st === 'bad' ? '<i class="bx-x">✕</i>' : ''}</span>`).join('')}</div>` : '') +   // V3: ✕ on a wrong note
+    (beads && beads.length > 1 ? `<div class="r-beads" aria-hidden="true">${beads.map((b) => `<span class="${b.st}">${b.ar}${b.st === 'bad' ? '<i class="bx-x">✕</i>' : b.st === 'ok' ? '<i class="bx-ok">✓</i>' : b.st === 'close' ? '<i class="bx-ok">≈</i>' : ''}</span>`).join('')}</div>` : '') +   // V3: ✕ on a wrong note; RC4: ✓ on a right one, ≈ on a close one
     (fix ? `<div class="r-fix">${fix}</div>` : '') +
     '<div class="r-acts"></div>' +
     '<details class="r-more"><summary>⋯ More</summary><div class="r-links">' + (review && review.ev.length ? '<button class="link r-replay" type="button">See my take on the neck</button>' : '') + '</div></details>';
