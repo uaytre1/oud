@@ -8,6 +8,7 @@
 - Usage rule (owner, 2026-12-12): work until the weekly usage reaches 70%, then release only what passes, note the state here, and end. Weekly at 56% when this was set.
 - SwiftF0 (ONNX, MIT) as a fourth pitch voter, lab only: needs a download from the internet. OK to download it?
 - Speech transcripts of the 7 ornament videos: ANSWERED YES (owner, 2026-12-12): mlx-whisper + whisper-large-v3-turbo, language Arabic; each spoken note name is checked against the measured pitch before it becomes a label.
+- More videos (2026-12-13, lead): a named mordent (Oud Soloist part two), the reversed risha slowly with down / up said, slides and vibrato without talking, and 20 down + 20 up plucks on one note would let these be labelled (research/technique-videos-2026-12-13/TECHNIQUES.md section F).
 - By ear (critic, 2026-12-12): (1) your ±0.45 "right" window accepts Bayati's مي½♭ anywhere between مي♭ and مي; tighten to ±0.30 on quarter tones? (2) Fade the higher/lower help in Blind round 3 and in Review (research says less help sticks better)? (3) Fold the new echo game into the existing "Notes by ear" practice (with the drone) instead of a third by-ear game?
 
 ## Build 2026-12-12.105 (Claude, live)

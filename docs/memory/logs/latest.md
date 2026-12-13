@@ -7,6 +7,24 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-13 [claude] Lead: spoken ornament names checked; 8 technique videos read (lab only, no app change)
+- Item 1 of the hand-off (spoken note names of the 7 ornament videos), finished in the private lab folder
+  (research/ornament-videos-2026-12-12/lab: REPORT-2.md, labels-v2.json, clean-transcripts.md, orn_spoken.py). One
+  spoken name agreeing with the pitch is weak proof (the same names at wrong times agree 31-40%); the spoken Bayati scale
+  of one teacher agrees 8 of 8 (at wrong times at most 2): the pitch and tuning measures hold on real teaching audio.
+  2 of 8 named ornament demos are labels (owner's rule: the pitch must agree): a picked re, then mi half-flat by the
+  fingers alone (114-221 ms each), into a held fa, from two teachers. The reader (live, and with ORN_SOUND on) gets both
+  wrong the same way: the lead-in lost, or the main named after it and the held fa lost. ORN_SOUND changed one place
+  on this real truth, a mordent where the teacher shows a "touch"; it harmed neither label.
+- The owner sent 8 more technique videos: speech, on-screen text, pitch tracks and the reader's notes in the private
+  research/technique-videos-2026-12-13; TECHNIQUES.md lists every technique (grace, fretted lead-in, mordent, touch,
+  trill, slide, bend, vibrato, reversed risha, economy risha, tremolo kinds, rhythmic risha, chords) with how to find it
+  and a plan. Found: the reader's maqam is wrong on all 3 of these videos whose teacher names one (Hijaz -> Kurd / Saba,
+  Kurd -> Ajam).
+- Tested: lab measures only (validated measures from the ornament lab; the reader on whole videos, not clips: 11 s clips
+  misread the maqam). Nothing in the app changed; dev exam not needed.
+- Next: item 2 (ORN_SOUND) with this evidence, then the fretted lead-in form (TECHNIQUES.md section E step 1).
+
 ## 2026-12-12 [claude] The lesson stage fits above the bar; Songs "Make a song" one line; d-keep after بياتي (branch work7/fit, builder)
 - Asked (lead, from the test-debt findings): fix the three app findings the tests are right about, each test failing before
   and passing after. Not pushed.
