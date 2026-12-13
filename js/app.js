@@ -49,7 +49,10 @@ const store = {
     }
   },
 };
-const debug = (window.__coach = { notes: [], results: [] });
+// DEBUG_CAP (review T13): the test hooks' lists keep the last 500 (250 dropped at a time), so an hour of practice does not
+// grow them without end; the lab tests read only recent entries
+class Last500 extends Array { push(...x) { super.push(...x); if (this.length > 500) this.splice(0, 250); return this.length; } }
+const debug = (window.__coach = { notes: new Last500(), results: new Last500() });
 tightSigns();   // SIGN_TIGHT: ♭ ♯ ♮ beside Arabic note names without the fallback font's wide gap
 setRefHz(store.get('refHz', 440));   // REF_PITCH (js/audio.js): his oud's A, before anything listens or plays
 let setTunerRefNow = () => {};
