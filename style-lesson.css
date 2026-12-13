@@ -118,8 +118,8 @@
 #lesson #stage .lane.beat .hit { transform: scaleX(calc(1 + 1.2 * var(--p, 0))); }
 #lesson #stage .lane.hitgood .hit { animation: lsHitOk var(--m-base) var(--e-out); }
 #lesson #stage .lane.hitbad .hit { animation: lsHitBad var(--m-base) var(--e-out); }
-@keyframes lsHitOk { 0% { background: var(--ok); box-shadow: 0 0 24px 6px var(--ok); } }
-@keyframes lsHitBad { 0% { background: var(--bad); box-shadow: 0 0 24px 6px var(--bad); } }
+@keyframes lsHitOk { 0% { background: var(--ok); box-shadow: 0 0 12px 2px var(--ok); } }
+@keyframes lsHitBad { 0% { background: var(--bad); box-shadow: 0 0 12px 2px var(--bad); } }
 /* a chip: the outer box only rides the lane (translateX); the inner box carries the look, "now" and the hit pluck */
 #lesson #stage .lchip { position: absolute; left: 0; top: calc(50% - 48px); width: auto; min-width: 0; height: auto; padding: 0; margin: 0;
   display: block; background: none; border: 0; border-radius: 0; box-shadow: none; opacity: 1; will-change: transform; }
@@ -214,8 +214,8 @@
 #lesson #stage .result { position: fixed; left: 50%; bottom: var(--foot-h, 84px); z-index: 7; width: min(640px, 100%); max-height: calc(100dvh - var(--foot-h, 84px) - 72px);
   overflow-y: auto; transform: translateX(-50%); margin: 0; padding: 20px 20px 12px; display: flex; flex-direction: column; gap: 12px;
   text-align: start; background: var(--card); border: 0; border-radius: var(--r-card) var(--r-card) 0 0; box-shadow: var(--float);
-  animation: lsSheet var(--m-move) var(--e-out); }
-@keyframes lsSheet { from { transform: translate(-50%, 24px); opacity: 0; } }
+  animation: lsSheet var(--m-release) var(--e-out); }
+@keyframes lsSheet { from { opacity: 0; } }   /* MOTION_2 (lead, from the motion builder): one 160 ms fade, no rise */
 #lesson.showing-result #stage .lesson-foot { background: var(--card); }
 #lesson #stage .result .r-top { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; justify-items: start; column-gap: 16px; margin: 0; text-align: start; }
 #lesson #stage .result .r-top > .r-stars { grid-column: 1 / -1; justify-self: center; font-size: var(--t-title); color: var(--gold); }
@@ -381,7 +381,8 @@
 /* TAKES_FOR_CUSTOMER: My takes. A 44 px delete with Undo; sharing files folded under one row; Delete all as a quiet red link */
 .take-del { width: 44px; height: 44px; flex: 0 0 44px; display: grid; place-items: center; border: 0; border-radius: var(--r-pill); background: none; color: var(--muted); cursor: pointer; }
 .take-del svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.take-del:active { background: var(--card2); color: var(--bad); }
+.take-del:active { color: var(--bad); }
+#lesson #stage #strip .chip:active { background-image: linear-gradient(var(--press-tint), var(--press-tint)); }   /* MOTION_2: a note chip presses like every row: a tint, nothing moves */
 #takesSheet .history li[hidden] { display: none; }
 #takesPractise { margin: 10px 0 4px; }
 .takes-undo { position: sticky; bottom: 8px; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 8px 0; padding: 6px 6px 6px 16px;

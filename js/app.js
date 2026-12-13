@@ -1750,7 +1750,7 @@ function flushBig() {
   if (!pend) return;
   drawBig(...pend);
   const note = $('#bigNote');
-  if (!reduceMotion && note.animate) note.animate([{ transform: 'translateX(-24px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: 'cubic-bezier(.2,.8,.2,1)' });
+  if (!reduceMotion && note.animate) note.animate([{ transform: 'translateX(-8px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 180, easing: 'cubic-bezier(.2,.8,.2,1)' });
 }
 function drawBig(n, next, extra) {
   { const L = $('#lesson'), c = n && n.i != null && L.classList.contains('memory') ? $$('#strip .chip').find((x) => n.i >= +x.dataset.i && n.i <= +x.dataset.last) : null;
@@ -1805,7 +1805,7 @@ function pop(cls, mode = 'full', info = null) {
     const kind = cls === 'good' ? 'good' : cls === 'bad' ? 'bad' : 'close';
     b.classList.remove('good', 'bad');
     m.textContent = kind === 'good' ? '✓' : kind === 'bad' ? '✕' : '≈'; m.className = 'mark ' + kind; m.style.color = '';
-    if (!reduceMotion && m.animate) m.animate([{ transform: 'scale(1.3)' }, { transform: 'none' }], { duration: 160, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    if (!reduceMotion && m.animate) m.animate([{ transform: 'scale(1.1)' }, { transform: 'none' }], { duration: 160, easing: 'cubic-bezier(.2,.8,.2,1)' });
     if (kind === 'good') {
       b.classList.add('good');
       const note = $('#bigNote'); if (!reduceMotion && note.animate) note.animate([{ transform: 'scale(1.08)' }, { transform: 'none' }], { duration: 160, easing: 'cubic-bezier(.2,.8,.2,1)' });
@@ -2381,7 +2381,7 @@ const lane = {
     g.state = state; g.el.classList.remove('ok', 'bad', 'miss', 'close', 'up', 'down', 'now', 'near'); g.cls = '';
     if (state) g.el.classList.add(...state.split(' '));
     const lc = g.el.firstChild;
-    if (state === 'ok' && !reduceMotion && lc && lc.animate) lc.animate([{ transform: 'scale(1.14)' }, { transform: 'none' }], { duration: 160, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    if (state === 'ok' && !reduceMotion && lc && lc.animate) lc.animate([{ transform: 'scale(1.08)' }, { transform: 'none' }], { duration: 160, easing: 'cubic-bezier(.2,.8,.2,1)' });
   },
 };
 
@@ -3326,7 +3326,7 @@ const practice = {
         const k = count && nowReal >= -count * beat - 1e-3 ? Math.min(count, Math.ceil(-nowReal / beat - 1e-6)) : 0, txt = k ? String(k) : '';
         if (cin.textContent !== txt) {
           cin.textContent = txt;
-          if (txt && !reduceMotion && cin.animate) cin.animate([{ transform: 'scale(1.25)' }, { transform: 'none' }], { duration: 160, easing: 'cubic-bezier(.2,.8,.2,1)' });
+          if (txt && !reduceMotion && cin.animate) cin.animate([{ transform: 'scale(1.1)' }, { transform: 'none' }], { duration: 160, easing: 'cubic-bezier(.2,.8,.2,1)' });
           dots.classList.toggle('on', !!k); dotEls.forEach((d, j) => d.classList.toggle('on', !!k && j < count - k + 1));
         }
       } else {
