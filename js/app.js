@@ -3,7 +3,7 @@ import { SONGS, WANTED, buildPass, linesOf, groupsOf, xLabel, touchLabel, clearB
 import { mySongs, createUpload, shortNames, exportUploads, renameMine, decideMoment } from './my-songs.js';
 import { loadPlucks, plucksReady, playPlucks, stopPlucks, ornamentNotes } from './plucks.js';
 const PLUCKS_ON = true;    // his plucks in Listen (owner, 2026-11-29: yes, put them live); docs/memory/songs-and-audio/upload-in-app.md
-import { Listener, audioCtx, playNote, stopAll, click, hzToMidi, refHz, setRefHz } from './audio.js';
+import { Listener, audioCtx, playNote, stopAll, click, hzToMidi, refHz, setRefHz, micWhy } from './audio.js';
 import { analyzeTake, setScale, nearestInScale, pitchMatch, isQuarter, gradeOf, topFault, ornPitch, ornWindow } from './analyze.js';
 import { takes, Recorder, shareTake, shareAllTakes, zipBlob } from './takes.js';
 import { mediaStore, durationOf, matchVersion } from './media.js';
@@ -278,7 +278,10 @@ function goBack() {
 function flowStep() {
   const s = guideSession(), it = s && s.items[s.index];
   if (!it) return null;
-  const on = (curScreen === 'lesson' && currentGuideItem()) || (curScreen === 'tunerView' && it.mode === 'tune' && inTuneFlow()) || (curScreen === 'quizView' && it.mode === 'quiz' && quiz.guided);
+  // F2 (review 2026-12-13): the risha step too (the trainer opened by Today's lesson, with its "Continue lesson ›" bar), so its
+  // corner is ✕ and ends the lesson, as on every other step (‹ dropped him into a finished step outside the flow)
+  const on = (curScreen === 'lesson' && currentGuideItem()) || (curScreen === 'tunerView' && it.mode === 'tune' && inTuneFlow()) || (curScreen === 'quizView' && it.mode === 'quiz' && quiz.guided)
+    || (curScreen === 'paceView' && it.mode === 'pace');
   return on ? { n: s.index + 1, of: s.items.length, it } : null;
 }
 function inTuneFlow() { const n = navOf(); return !!(n && n.flow); }
@@ -327,7 +330,7 @@ let guideTimer = 0, autoGuided = false, guideMiss = { i: -1, n: 0 };
 const GUIDE_EXIT = true;
 let tunerAutoLock = null;
 let curScreen = null; const AWAKE_SCREENS = ['lesson', 'tunerView', 'paceView', 'recordOudView', 'echoView', 'taqsimView', 'tremoloView', 'writeView', 'toneView'];   // screens that keep the screen on   // TUNE_FROM_LESSON: the string a lesson locked the tuner on; unlocked when he leaves the tuner
-function stopEverything() { if (typeof lessonListen !== 'undefined') clearInterval(lessonListen.hfTimer); clearInterval(tuneGuideTimer); if (tunerAutoLock && tunerImpl && location.hash !== '#/tuner') { tunerImpl.tracker.lock(null); tunerAutoLock = null; } clearTimeout(guideTimer); repeat.cancel(); player.stop(); real.stop(); practice.stop(true); tuner.stop(); if (typeof pace !== 'undefined') pace.stop(); if (typeof oudRec !== 'undefined') oudRec.stop(); if (typeof coach !== 'undefined') coach.stop(); try { byEar.stop(true); } catch (_) {} }   // BY_EAR (try: byEar is made later in the file)
+function stopEverything() { if (typeof lessonListen !== 'undefined') clearInterval(lessonListen.hfTimer); clearInterval(tuneGuideTimer); if (tunerAutoLock && tunerImpl && location.hash !== '#/tuner') { tunerImpl.tracker.lock(null); tunerAutoLock = null; } clearTimeout(guideTimer); repeat.cancel(); player.stop(); real.stop(); stopTakeAudio(); practice.stop(true); tuner.stop(); if (typeof pace !== 'undefined') pace.stop(); if (typeof oudRec !== 'undefined') oudRec.stop(); if (typeof coach !== 'undefined') coach.stop(); try { byEar.stop(true); } catch (_) {} }   // BY_EAR (try: byEar is made later in the file)
 function route() {
   const leftY = window.scrollY;   // MENUS_NAV: read before the screens change (a shorter page clamps it)
   stopEverything(); focus = null;
@@ -450,16 +453,24 @@ function onHashChange() {
 }
 window.addEventListener('hashchange', onHashChange);
 // switching apps or locking the phone cancels a take instead of leaving the mic running (from Codex's review)
-let interruptedLesson = false;
+// LISTEN_BACK (review 2026-12-13 F4: after the phone locked during Listen the button still said "Stop" over silence): Listen
+// playing when the app was hidden is drawn again on return, so the button says Continue / Listen
+let interruptedLesson = false, interruptedListen = false;
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') {
     comparison.pause();
     stopExploreSample();
     interruptedLesson = !$('#lesson').hidden && (practice.active || practice.starting || practice.finishing);
+    const mb = $('#mainBtn');   // Listen's own Stop: playing, or the "Now slowly · 2" count
+    interruptedListen = !$('#lesson').hidden && step === 'listen' && !!mb && mb.classList.contains('stop');
+    if (interruptedListen) { lessonListen.stopped = true; lessonListen.handsFree = null; lessonListen.partAt = `${song.id}|${version.id}|${pass.id}|${lineNo}`; }
     stopEverything();
   } else if (interruptedLesson) {
     interruptedLesson = false;
     if (!$('#lesson').hidden) { renderLesson(); say('Tap Start to reconnect the microphone.', 'warn'); }
+  } else if (interruptedListen) {
+    interruptedListen = false;
+    if (!$('#lesson').hidden && step === 'listen') renderLesson();
   }
 });
 $$('[data-back]').forEach((b) => b.addEventListener('click', goBack));   // MENUS_NAV: see goBack
@@ -1671,6 +1682,9 @@ async function renderWatchEntry() {
 // ------------------------------------------------------------------ LESSON
 // ONE_FOOT (2026-12-12, lesson-design.md L7; lessonui): one bar in every step, [main][▶][⋯]: "Hear it" is a round ▶ beside
 // the main button (round: true, its words kept as the label for VoiceOver), the speed is said in the main button's words
+// R5 (review 2026-12-13: at 320 px "Next: play it slowly ›" + "Again" wrapped to two rows and the foot covered the neck): below
+// 360 px the next step is named by its tab ("Slowly ›") and Listen's Again is the round ▶
+const narrowFoot = () => { try { return matchMedia('(max-width: 359px)').matches; } catch (_) { return false; } };
 function setActions(list) {
   const box = $('#actions'); box.innerHTML = '';
   list.forEach(({ label, fn, primary, id, cls, round }) => {
@@ -1692,6 +1706,7 @@ const repeat = {
   cancel() {
     clearInterval(this.timer); clearTimeout(this.timer); this.timer = 0; const b = $('#againIn'); if (b) b.remove();
     if (this.any) { document.removeEventListener('pointerdown', this.any, true); this.any = null; }
+    if (this.key) { document.removeEventListener('keydown', this.key, true); this.key = null; }   // A13
     const cb = this.btn; this.btn = null;
     if (cb) { cb.classList.remove('counting'); cb.innerHTML = this.html; cb.removeAttribute('aria-label'); }
   },
@@ -1715,6 +1730,14 @@ const repeat = {
         else { this.cancel(); releaseCarriedMic(); }
       };
       document.addEventListener('pointerdown', this.any, true);
+      // A13 (review 2026-12-13: the countdown stopped by touch only): Escape stays, Enter or Space on the button starts now
+      this.key = (e) => {
+        if (!this.btn) return;
+        if (e.key === 'Escape') { e.preventDefault(); this.cancel(); releaseCarriedMic(); }
+        else if ((e.key === 'Enter' || e.key === ' ') && document.activeElement === main) { e.preventDefault(); go(); }
+      };
+      document.addEventListener('keydown', this.key, true);
+      if (document.activeElement === document.body || !document.activeElement) main.focus({ preventScroll: true });
       this.timer = setTimeout(go, secs * 1000);
       return;
     }
@@ -1762,12 +1785,16 @@ function renderLesson() {
   // the hint shows on the first few visits of each step only
   const seen = store.get('hint.' + step, 0);
   const guided = currentGuideItem();
+  // GUIDED_HEAD (review 2026-12-13 U1: in Today's lesson the bar said "Line 1 · تمارين", a song title he could not map to
+  // Today's "Open strings", and the step and its reason vanished as the take started): the bar says the step as Today does,
+  // "Step 3 of 5 · Open strings" (the line under the bar that said it is not needed), and the reason stays while he plays
   const guideLabel = $('#lsGuided');
-  guideLabel.hidden = !guided;
+  guideLabel.hidden = true;
   if (guided) {
-    const session = guideSession();
-    guideLabel.textContent = `Today’s lesson · Step ${session.index + 1} of ${session.items.length}`;
+    const session = guideSession(), t = el('bdi', '', ''); t.textContent = guided.title;
+    $('#lsTitle').replaceChildren(`Step ${session.index + 1} of ${session.items.length} · `, t);
   }
+  $('#lesson').classList.toggle('guided', !!guided);
   // SING_NAMES (2026-12-11, Abu Rami's first lesson: he sings each name while he plucks, so the ear learns with the hand):
   // on warm-ups and scales, Slowly asks for it and the hint stays
   const sing = step === 'slow' && (song.id === 'warmups' || song.id === 'maqamat') && !earOn();
@@ -1786,7 +1813,26 @@ function renderLesson() {
   if (step === 'slow') lessonSlow();
   if (step === 'time') lessonTime();
   if (step === 'ear') byEar.render(); else byEar.leave();   // BY_EAR (js/by-ear.js): its own panel, the lesson's foot
+  fitStage();
 }
+// STAGE_FIT (review 2026-12-13 R2: with the home indicator a line with two FAST rows and the first-visit hint ended 14 px
+// under the foot at 390 x 844): when the stage is taller than the screen, the least needed pieces give way, one at a time:
+// first the neck as on short phones (280 px, no "pegs / body"), then the note one size smaller. Measured at rest (the hint keeps its place while he
+// plays), so nothing moves at Start.
+// V6: a line whose neck had to shrink keeps it smaller in every step, so the neck does not change size between tabs.
+const fitLines = new Set();
+function fitStage() {
+  const L = $('#lesson'); if (L.hidden || step === 'ear') { L.classList.remove('fit-a', 'fit-b'); return; }
+  const key = `${song.id}|${pass.id}|${lineNo}|${innerWidth}x${innerHeight}`;
+  L.classList.remove('fit-a', 'fit-b');
+  const over = () => document.scrollingElement.scrollHeight > innerHeight + 1;
+  if (fitLines.has(key)) L.classList.add('fit-a');
+  if (!over()) return;
+  L.classList.add('fit-a'); fitLines.add(key); if (!over()) return;
+  L.classList.add('fit-b');
+}
+{ let t = 0; const refit = () => { clearTimeout(t); t = setTimeout(() => { if (!$('#lesson').hidden && !$('#lesson').classList.contains('practising')) fitStage(); }, 120); };
+  addEventListener('resize', refit); if (document.fonts && document.fonts.ready) document.fonts.ready.then(refit); }
 
 // big note card + neck diagram. String 1 (thinnest) is drawn at the bottom and thinnest.
 // Design D (2026-11-27): the neck as wood, to scale. A note n half steps above its open string sits at
@@ -1800,7 +1846,9 @@ function neckSVG(n, others = [], heard = null) {
   const { W, gap, top, nut } = NECK, H = top * 2 + gap * 5 + 18, bottom = top + gap * 5;
   const X = n ? neckX(n.midi, n.string) : nut;
   const gw = 'nkw' + (++neckSeq), gg = 'nkg' + neckSeq;   // NECK_WOOD: unique ids, so the wood paints on every neck
-  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${n ? where(n) : ''}">` +
+  // A9 (review 2026-12-13: its 9 <text> labels leaked into the accessibility tree as loose words): one image named by where
+  // to play; with no note it is hidden
+  let s = `<svg viewBox="0 0 ${W} ${H}" ${n ? `role="img" aria-label="Neck: ${where(n)}"` : 'aria-hidden="true"'}><g aria-hidden="true">` +
     `<defs><linearGradient id="${gw}" x1="0" x2="1"><stop offset="0" stop-color="#5a3519"/><stop offset=".78" stop-color="#6e4527"/><stop offset="1" stop-color="#b98a55"/></linearGradient>` +
     `<radialGradient id="${gg}"><stop offset="0" stop-color="#f2b24c" stop-opacity=".55"/><stop offset="1" stop-color="#f2b24c" stop-opacity="0"/></radialGradient></defs>` +
     `<rect class="pegbox" x="6" y="${top - 12}" width="${nut - 8}" height="${gap * 5 + 24}" rx="7"/>` +
@@ -1828,7 +1876,7 @@ function neckSVG(n, others = [], heard = null) {
     for (const o of others) s += `<circle class="omark" cx="${neckX(o.midi, n.string).toFixed(1)}" cy="${y}" r="3.6"/>`;
     if (n.finger) s += `<circle cx="${X.toFixed(1)}" cy="${y}" r="26" fill="url(#${gg})"/><circle class="target" cx="${X.toFixed(1)}" cy="${y}" r="17"/>` +
       `<circle class="dot" cx="${X.toFixed(1)}" cy="${y}" r="13"/><text class="fn" x="${X.toFixed(1)}" y="${y + 5}">${n.finger}</text>`;
-    else s += `<circle class="ring" cx="${nut + 16}" cy="${y}" r="11"/><text class="fo" x="${nut + 16}" y="${y + 4.5}">0</text>`;
+    else s += `<circle class="ring" cx="${nut + 24}" cy="${y}" r="11"/><text class="fo" x="${nut + 24}" y="${y + 4.5}">0</text>`;   // V16 (review 2026-12-13): 8 px clear of the nut, so the heard dot there no longer covers half the ring
     // Replay: where the finger really landed (the pitch heard), when it is near the target
     if (heard && Math.abs(heard.midi - n.midi) <= 1.5) {
       const hx = Math.max(nut + 6, Math.min(W - 8, neckX(heard.midi, n.string)));
@@ -1837,7 +1885,7 @@ function neckSVG(n, others = [], heard = null) {
     // the live coach dot (moved by the listener while playing Slowly), hidden until a pitch is heard
     s += `<g id="liveDot" class="live" style="display:none"><circle r="10"/></g>`;
   }
-  return s + '</svg>';
+  return s + '</g></svg>';
 }
 // the other notes of the current line that sit on this note's string (distinct pitches, fingered only)
 function othersOnString(n) {
@@ -1951,13 +1999,18 @@ function neckYou(midi, n, kind) {
 function say(text, cls = '') {
   // MSG_ONE_LINE (lessonui; lesson-design.md L2 saw "Heardري· playدو"): the words sit in one span, so the line box (a flex
   // box, to centre it in its fixed slot) never splits them into items that drop the spaces between words and names
-  const m = $('#msg'), html = text ? `<span>${arSpan(text)}</span>` : '';
+  // A8 (review 2026-12-13: VoiceOver read "check mark" before every note): a leading ✓ / ≈ / ✕ is drawn but said as a word
+  const SAY_MARK = { '✓': 'Right:', '≈': 'Close:', '✕': 'Wrong:' };
+  const mk = text && SAY_MARK[text[0]] && text[1] === ' ' ? text[0] : '';
+  const body = mk ? `<span aria-hidden="true">${mk}</span><span class="sr-only">${SAY_MARK[mk]}</span> ${arSpan(text.slice(2))}` : text ? arSpan(text) : '';
+  const m = $('#msg'), html = text ? `<span>${body}</span>` : '';
   if (m.innerHTML === html && m.className === 'msg ' + cls) return;   // same words: do not redraw (no flicker)
   m.innerHTML = html; m.className = 'msg ' + cls;
 }
 
 function renderStrip(groups, opts = {}) {
   const strip = $('#strip'); strip.innerHTML = '';
+  strip.setAttribute('role', 'group'); strip.setAttribute('aria-label', 'The line’s notes');   // A10
   let lastLine = null, prevT = -9, prevStroke = 'up', box = strip;
   // LINE_SHEET (2026-12-11, the owner: "faster notes really hard to spot and see the order"): notes under 0.25 s apart
   // sit together in one dashed FAST box
@@ -1994,6 +2047,8 @@ function renderStrip(groups, opts = {}) {
       `<i class="rs" aria-label="${rs === '↓' ? 'down stroke' : rs === '↑' ? 'up stroke' : 'down and up'}">${rs}</i>`);
     c.type = 'button'; c.dataset.i = g.i; c.dataset.last = g.notes[g.notes.length - 1].i;
     c.title = `${g.name}: ${where(g)}`;
+    // A10 (review 2026-12-13: chips were unlabelled buttons named "⁦سي♭⁩ ↓", with no place and no "now"): what VoiceOver says
+    c.setAttribute('aria-label', `Note ${k + 1} of ${groups.length}: ${g.name}, ${where(g)}, ${rs === '↓' ? 'down stroke' : rs === '↑' ? 'up stroke' : `${g.count > 1 ? `${g.count} times, ` : ''}down and up`}`);
     c.addEventListener('click', () => {
       if (practice.active) { toast(`${g.ar}: ${where(g)}`, 2500); return; }   // no sound while the mic listens
       audioCtx().resume(); playNote(g.midi, 0, 1.1); showBig(g);
@@ -2042,6 +2097,7 @@ function applyMemory() {
 function markStrip(i, cls) {
   const c = $$('#strip .chip').find((x) => i >= +x.dataset.i && i <= +x.dataset.last);
   if (c) { c.classList.remove('now', 'ok', 'bad', 'miss', 'close'); if (cls) c.classList.add(...cls.split(' ')); }
+  for (const x of $$('#strip .chip')) { if (x.classList.contains('now')) x.setAttribute('aria-current', 'step'); else x.removeAttribute('aria-current'); }   // A10
   return c;
 }
 function setRealHud(n, next) {
@@ -2078,7 +2134,7 @@ function centerChip(c) {
   centerChip.raf = requestAnimationFrame(step);
 }
 function showNow(n, notes) {
-  $$('#strip .chip.now').forEach((c) => c.classList.remove('now'));
+  $$('#strip .chip.now').forEach((c) => { c.classList.remove('now'); c.removeAttribute('aria-current'); });
   if (!n) return;
   const c = markStrip(n.i, 'now');
   if (c && c !== showNow.last) { centerChip(c); showNow.last = c; }
@@ -2320,9 +2376,9 @@ async function lessonListen() {
     rb.classList.toggle('on', showReal && !song.mine);
     rb.textContent = !available ? 'Load the recording' : song.mine
       ? (showReal ? 'Hear the notes' : 'Hear the recording')
-      : (showReal ? 'Recording: on' : 'Recording: off');
+      : (showReal ? 'Real recording: on' : 'Real recording: off');   // U9: one name for the audio
     rb.onclick = () => {
-      if (!available) { pendingWatch = false; toast(`Pick ${version.media.file} from your files or photos.`, 4500); $('#realFile').click(); return; }
+      if (!available) { pendingWatch = false; toast(`Choose ${version.media.file} from your files or photos.`, 4500); $('#realFile').click(); return; }
       useRealInListen = !showReal; realMode = useRealInListen;
       store.set('useReal', useRealInListen); store.set('realMode', realMode);
       stopEverything(); renderLesson();
@@ -2337,7 +2393,7 @@ async function lessonListen() {
     setActions(part
       ? [{ label: '▶ Continue', primary: true, fn: listen, id: 'mainBtn' }, { label: '↺ From the start', fn: again }]
       : heard
-        ? [{ label: 'Next: play it slowly ›', primary: true, fn: () => setStep('slow'), id: 'mainBtn' }, { label: '▶ Again', fn: again }]
+        ? [{ label: narrowFoot() ? 'Slowly ›' : 'Next: play it slowly ›', primary: true, fn: () => setStep('slow'), id: 'mainBtn' }, { label: '▶ Again', fn: again, round: narrowFoot() }]
         : [{ label: `▶ Listen${listenSpeed < 1 ? ` · ${pct(listenSpeed)}` : ''}`, primary: true, fn: listen, id: 'mainBtn' }]);
   };
   const gen = lessonListen.gen = (lessonListen.gen || 0) + 1;
@@ -2384,7 +2440,7 @@ async function lessonListen() {
 function lessonSlow() {
   const list = groupsOf(sectionNotes().filter((n) => !n.grace));
   renderStrip(list, { quiet: true });
-  showBig(list[0], list.slice(1, 4), TREM_RATE && isTremG(list[0]) ? ` · ×${tremNeed(list[0])} رش` : needPicks(list[0]) > 1 ? ` · ${needPicks(list[0])} picks` : '');   // a tremolo asks for 3 picks, never its strokes (TREM_SHOW); TREM_RATE: its strokes; WHERE_ONE_LINE (2026-12-12, fit builder): "2 picks", not "pick it 2 times", which wrapped at 320 px and pushed Next under the bar; TREM_WHERE_SHORT (lead, 2026-12-13): "×4 رش" as the chip says, not "رش: 4 quick strokes" (411 px at 24 px, wrapped on every phone)
+  showBig(list[0], list.slice(1, 4), TREM_RATE && isTremG(list[0]) ? ` · ×${tremNeed(list[0])} رش` : needPicks(list[0]) > 1 ? ` · ${needPicks(list[0])} plucks` : '');   // a tremolo asks for 3 picks, never its strokes (TREM_SHOW); TREM_RATE: its strokes; WHERE_ONE_LINE (2026-12-12, fit builder): "2 picks", not "pick it 2 times", which wrapped at 320 px and pushed Next under the bar; TREM_WHERE_SHORT (lead, 2026-12-13): "×4 رش" as the chip says, not "رش: 4 quick strokes" (411 px at 24 px, wrapped on every phone)
   if (PASS_HOLDS && !focus && !currentGuideItem()) say(PASS_TEXT.slowShort);   // PASS_HOLDS: the rule before he starts
   setActions([{ label: '🎤 Start', primary: true, fn: () => practice.start('wait'), id: 'mainBtn' },
     { label: '▶ Hear it', round: true, fn: () => playPhrase(sectionNotes(), 0.75) }]);
@@ -2454,9 +2510,16 @@ const lane = {
       if (tight) {
         row = near(k - 1, k) ? 1 - row : 0;
         const same = Math.min(near(k - 2, k - 1) && near(k - 1, k) ? gapPx(k - 2, k) : 1e9, near(k, k + 1) && near(k + 1, k + 2) ? gapPx(k, k + 2) : 1e9);
-        const w = Math.max(30, Math.min(72, Math.round(same / 1.12 - 6)));
-        g.el.classList.add('tight', row ? 'row-b' : 'row-a'); if (w < 52) g.el.classList.add(w < 40 ? 'fit-s' : 'fit-m');
-        g.el.firstChild.style.width = `${w}px`;
+        const room = Math.max(30, Math.min(72, Math.round(same / 1.12 - 6)));
+        g.el.classList.add('tight', row ? 'row-b' : 'row-a');
+        // NAME_WHOLE (review 2026-12-13 R4: 330 of 1224 lane names were cut, "صول" in an 18 px box): the largest name size
+        // that fits the room (28, 24, 20, then 17 px), and the box never narrower than the name it carries
+        const ar = g.el.querySelector('.ar'); let fit = '', need = 0;
+        for (const f of ['', 'fit-m', 'fit-s', 'fit-xs']) {
+          if (fit) g.el.classList.remove(fit); if (f) g.el.classList.add(f); fit = f;
+          need = Math.ceil(ar.getBoundingClientRect().width) + 12; if (need <= room) break;   // 4 + 4 padding, 2 + 2 border
+        }
+        g.el.firstChild.style.width = `${Math.max(room, need)}px`;
       }
       g.hw = (g.el.offsetWidth || 72) / 2;   // LANE_FIT
     });
@@ -2858,7 +2921,7 @@ const practice = {
   async start(mode, { reconnecting = false, loopRestart = false } = {}) {
     if (this.active) { this.stop(false, true); return; }
     if (this.starting || this.finishing) return;
-    player.stop(); real.stop();
+    player.stop(); real.stop(); stopTakeAudio();   // TAKE_AUDIO: never his old take into the mic
     this.speechUntil = 0;
     const speakFirst = mode === 'wait' && sayOn() && !earOn();
     // Resume audio on the Start tap so the first spoken note can play on Safari.
@@ -2874,13 +2937,8 @@ const practice = {
     catch (e) {
       if (gen === this.gen) stopNoteSpeech();
       // MIC_WHY (bugs B10, 2026-12-11: every failure said "blocked"): blocked, busy (a call or another app), no mic, or the
-      // page not on https, each in its own words
-      const why = !window.isSecureContext ? 'The microphone needs the https:// address of this site.'
-        : e && (e.name === 'NotAllowedError' || e.name === 'SecurityError') ? 'The mic is off for this site. Tap aA → Website Settings → Microphone → Allow, then Start.'
-          : e && (e.name === 'NotReadableError' || e.name === 'AbortError') ? 'The microphone is busy (a call or another app). Close it, then tap Start.'
-            : e && (e.name === 'NotFoundError' || e.name === 'OverconstrainedError') ? 'No microphone found. Connect one, then tap Start.'
-              : `The microphone could not start${e && e.message ? ` (${String(e.message).slice(0, 80)})` : ''}. Tap Start to try again.`;
-      if (gen === this.gen) say(why, 'bad');
+      // page not on https, each in its own words: micWhy (js/audio.js), the same sentences as the tuner, By ear and Record my oud
+      if (gen === this.gen) say(micWhy(e, 'Start'), 'bad');
       return;
     } finally { if (gen === this.gen) this.starting = false; }
     this.active = true; this.played = []; this.heardAll = []; this.waitMistakes = []; this.ignoreUntil = 0;
@@ -3046,7 +3104,7 @@ const practice = {
     this.list.forEach((m, k) => markStrip(m.i, k < this.wi ? (this.grades && this.grades.get(k) && this.grades.get(k) !== 'right' ? 'ok close' : 'ok') : k === this.wi ? 'now' : null));
     const c = markStrip(n.i, 'now'); if (c) centerChip(c);
     showBig(n, this.list.slice(this.wi + 1, this.wi + 4),
-      TREM_RATE && isTremG(n) ? ` · ×${tremNeed(n)} رش` : needPicks(n) > 1 ? (this.left === needPicks(n) ? ` · ${needPicks(n)} picks` : ` · ${this.left} more`) : '');
+      TREM_RATE && isTremG(n) ? ` · ×${tremNeed(n)} رش` : needPicks(n) > 1 ? (this.left === needPicks(n) ? ` · ${needPicks(n)} plucks` : ` · ${this.left} more`) : '');
     if (this.active && this.saidWi !== this.wi) { this.saidWi = this.wi; sayNote(n); }
   },
   advance() {
@@ -3299,7 +3357,7 @@ const practice = {
     // ONE_STORY: the ring counts the notes (or picks, when a note is picked more than once) right of those asked; a note
     // with a miss or skipped is not right. Every note right but most of them out of tune (the whole oud 45 cents flat
     // ended "No mistakes!") says tune first. FIRST_DAYS: no rhythm score in Slowly; later it is a "Next time" line.
-    const unit = of === 1 ? (byPicks ? 'pick' : 'note') : byPicks ? 'picks' : 'notes';
+    const unit = of === 1 ? (byPicks ? 'pluck' : 'note') : byPicks ? 'plucks' : 'notes';   // U9 (review 2026-12-13): pluck for sound, pick means choose
     const offs = rv.ev.filter((e) => e.status === 'off' && e.cents != null), allOff = !badKs.size && !skipped && rv.ev.length >= 3 && offs.length * 2 >= rv.ev.length;
     const untuned = !badKs.size && !skipped && (tune || allOff), lowOud = (tune ? tune.cents : offs.reduce((a, e) => a + e.cents, 0)) < 0;
     const showRhythm = rh && !firstDays();
@@ -3311,14 +3369,18 @@ const practice = {
     const worstOff = offs.slice().sort((a, b) => Math.abs(b.cents) - Math.abs(a.cents))[0];
     const clean = !skipped && !fixN && !untuned;
     showResult({
+      // ONE_LINE_CARD (review 2026-12-13 U8: "10/10 · Clean take · No mistakes! · All 10 picks right · Clean! Once more to
+      // pass" said clean four ways; a flat oud showed "0/10", "Almost there" and "All 10 picks found" on one card): one
+      // headline and one fact; a clean take's headline is the count (the ring and "Clean take" say the rest); the pass rule
+      // says how many runs are left; an untuned take has no ring (nothing was wrong: the oud was)
       stars, head: skipped ? `${skipped} skipped` : untuned ? `Tune ${tune ? `string ${tune.string}` : 'your oud'} first`
-        : fixN ? (ONE_WRONG ? `${fixN} note${fixN > 1 ? 's' : ''} to fix` : `${errs} wrong`) : 'No mistakes!',
-      sub: untuned ? `All ${of} ${unit} found · they sound ${lowOud ? 'low' : 'high'}`
-        : HONEST_CARD ? (skipped || fixN ? counts : `All ${of} ${unit} right`)
-          : skipped || errs ? `${right} of ${of} ${unit} right${errs ? ` · Tricky: ${list}` : ''}` : `All ${of} ${unit} right`,
-      tip: skipped ? 'Play this line slowly again without skipping.' : untuned ? 'Tune, then play it again.' : errs ? first.fix.replace(/^✗ /, '')
-        : fixN && worstOff ? worstOff.tip : currentGuideItem() ? '' : passed ? 'Now try it in time.' : 'Clean! Once more to pass.', take, review: { ...rv, skipped },
-      tune, count: { right, of, unit, warn: !!untuned }, mood: untuned ? 'Almost there' : null, drill: !FIX_FIRST,
+        : fixN ? (ONE_WRONG ? `${fixN} note${fixN > 1 ? 's' : ''} to fix` : `${errs} wrong`) : `All ${of} ${unit} right`,
+      sub: untuned ? `${of} ${unit} found · they sound ${lowOud ? 'low' : 'high'}`
+        : HONEST_CARD ? (skipped || fixN ? counts : '')
+          : skipped || errs ? `${right} of ${of} ${unit} right${errs ? ` · Tricky: ${list}` : ''}` : '',
+      tip: skipped ? 'Play this line slowly again without skipping.' : untuned ? '' : errs ? first.fix.replace(/^✗ /, '')
+        : fixN && worstOff ? worstOff.tip : currentGuideItem() ? '' : passed ? 'Now try it in time.' : PASS_HOLDS && (runOk || passed) ? '' : 'Once more to pass.', take, review: { ...rv, skipped },
+      tune, count: untuned ? false : { right, of, unit, warn: false }, mood: untuned ? 'Out of tune' : null, drill: !FIX_FIRST,
       beads: this.list.map((g, k) => ({ ar: g.ar, st: badKs.has(k) ? 'bad' : farKs.has(k) || closeKs.has(k) ? 'close' : 'ok' })),
       rule: PASS_HOLDS && !currentGuideItem() && !untuned && (runOk || passed) ? `${PASS_TEXT.slow}${passed ? ' ✓' : ` · <span class="nw">${runs} of ${PASS.slowRuns}</span>`}` : '',
       next: showRhythm && rh.score < 80 && !skipped && !errs ? `${rh.tip} (rhythm ${rh.score}%)` : '',
@@ -3326,12 +3388,12 @@ const practice = {
     const againSlow = () => { lessonSlow(); practice.start('wait'); };
     if (tune && !currentGuideItem()) {   // TUNE_FROM_LESSON: no auto-loop; tuning is the main action (a guided lesson goes on as before)
       setActions([{ label: `Tune string ${tune.string} ›`, primary: true, fn: () => openTunerOn(tune.string), id: 'mainBtn' }, { label: '↻ Again', fn: againSlow },
-        { label: 'In time ›', fn: () => setStep('time') }]);
+        ...(passed ? [{ label: 'In time ›', fn: () => setStep('time') }] : [])]);   // U8: the next step only once this one passed
       return;
     }
     if (untuned && !currentGuideItem()) {   // ONE_STORY: most notes off the same way, no one string to name: the tuner first
       setActions([{ label: 'Tune my oud ›', primary: true, fn: () => go('#/tuner'), id: 'mainBtn' }, { label: '↻ Again', fn: againSlow },
-        { label: 'In time ›', fn: () => setStep('time') }]);
+        ...(passed ? [{ label: 'In time ›', fn: () => setStep('time') }] : [])]);
       return;
     }
     if (guideResult(PASS_HOLDS ? runOk : !skipped && errs <= Math.max(1, Math.floor(n * 0.15)), againSlow)) return;
@@ -3342,7 +3404,7 @@ const practice = {
     // a clean run that has not passed yet asks for the second one; "Next" only when the line passed
     if (FIX_FIRST && !clean && fixKs.length) setActions([{ label: `Fix it: ${fixNames.join(' · ')} ›`, primary: true, fn: () => drillOn(fixKs), id: 'mainBtn' }, { label: '↻ Again', fn: againSlow }, ...fingerBtn]);
     else if (PASS_HOLDS && clean && !passed) setActions([{ label: `Once more · ${runs} of ${PASS.slowRuns} ›`, primary: true, fn: againSlow, id: 'mainBtn' }, { label: 'In time ›', fn: () => setStep('time') }, ...fingerBtn]);
-    else setActions([{ label: 'Next: play it in time ›', primary: true, fn: () => setStep('time'), id: 'mainBtn' }, { label: '↻ Again', fn: againSlow }, ...fingerBtn]);
+    else setActions([{ label: narrowFoot() ? 'In time ›' : 'Next: play it in time ›', primary: true, fn: () => setStep('time'), id: 'mainBtn' }, { label: '↻ Again', fn: againSlow }, ...fingerBtn]);
     // LOOP_GUIDE: a take with mistakes starts again at once; a good take moves on to In time by itself (2 s, Stop cancels).
     // PASS_HOLDS: "good" = the line's Slowly pass (two runs in a row with at most one mistake); one good run asks for one more
     const good = PASS_HOLDS ? passed : !skipped && errs <= Math.max(1, Math.floor(n * 0.15));
@@ -3567,6 +3629,9 @@ const practice = {
     const fixKsA = [...new Set(counted.filter((it) => !(it.status === 'ok' && it.grade === 'right')).map((it) => kOfA(it.ref)).filter((k) => k >= 0))].sort((a, b) => a - b);
     const fixNamesA = [...new Set(fixKsA.map((k) => groupsA[k].ar))].slice(0, 3).join(' · ');
     if (clean && !allOk && /^Clean/.test(head)) head = head.replace(/^Clean/, 'Good');
+    if (clean && allOk) head = head.replace(/^Clean at/, 'At').replace(/!$/, '');   // ONE_LINE_CARD (U8): "Clean take" says clean once
+    // U8: the analysis says "Missed دو (string 1 open)." where the card says "not heard" and "String 1 · open": one way
+    tip = String(tip || '').replace(/^Missed (.+?) \(string (\d)(?: open|, finger (\d))\)\.$/, (x, nm, st, f) => `${nm} not heard · String ${st} · ${f ? `finger ${f}` : 'open'}`);
     showResult({ stars, head, sub: HONEST_CARD && !allOk ? `${countsA} · on time ${s.timing == null ? '—' : s.timing + '%'}` : `${okN} of ${counted.length} note${counted.length === 1 ? '' : 's'} right · on time ${s.timing == null ? '—' : s.timing + '%'}`, tip, take, review: reviewA, tune: tuneA,
       count: { right: okN, of: counted.length, unit: counted.length === 1 ? 'note' : 'notes', warn: !!tuneA && okN >= counted.length }, mood: clean ? (allOk ? 'Clean take' : 'Good take') : null,
       drill: !FIX_FIRST, rule: PASS_HOLDS && !currentGuideItem() && clean ? `${PASS_TEXT.time}${passNow ? ' ✓' : ` · <span class="nw">clean at ${pct(speed)}</span>`}` : '',
@@ -3753,7 +3818,7 @@ function threeChecks(review, tune = null) {
   const shown = (review.unheard || []).slice(0, 2), names = shown.length ? `<bdi dir="rtl" class="ar nw">${shown.join(' · ')}</bdi>` : '';
   const unheard = review.timed && sk ? (!names ? `${sk} not heard` : sk <= shown.length ? `${names} not heard` : `${sk} not heard (${names} …)`) : '';
   const ph = !wrong.length && !sk ? { ok: true, text: 'Every note, in order' }
-    : { ok: false, text: [wrong.length ? `${wrong.length} wrong` : '', unheard || (sk ? `${sk} skipped` : '')].filter(Boolean).join(', ') + (nearOnly && !sk ? `: a half step off, move finger ${wrong[0].n.finger} ${wrong[0].semis < 0 ? 'toward the body' : 'toward the pegs'}` : wrong.length || !review.timed ? ': hear it, sing it, then play it' : sk > 1 ? ': pick them clearly' : ': pick it clearly'),   // L5 (critique 2026-12-12)
+    : { ok: false, text: [wrong.length ? `${wrong.length} wrong` : '', unheard || (sk ? `${sk} skipped` : '')].filter(Boolean).join(', ') + (nearOnly && !sk ? `: a half step off, move finger ${wrong[0].n.finger} ${wrong[0].semis < 0 ? 'toward the body' : 'toward the pegs'}` : wrong.length || !review.timed ? ': hear it, sing it, then play it' : sk > 1 ? ': pluck them clearly' : ': pluck it clearly'),   // L5 (critique 2026-12-12)
       short: `Watch ${wrong.length ? wrong[0].n.ar : (review.unheard && review.unheard[0]) || 'every note'}` };
   return [{ k: 'Spacing', ar: 'المسافات', ...sp }, tm && { k: 'Timing', ar: 'الزمن', ...tm }, { k: 'Phrase', ar: 'الجملة', ...ph }].filter(Boolean);
 }
@@ -3795,7 +3860,8 @@ function beadsAlong(groups, counted, kOf) {
   groups.forEach((g, k) => {
     const its = counted.filter((it) => kOf(it.ref) === k), prev = out[out.length - 1];
     if (!its.length && prev && prev.key === g.key && prev.st !== 'rep') { prev.n = (prev.n || 1) + (g.count || 1); return; }
-    out.push({ key: g.key, ar: g.ar, n: its.length ? g.count || 1 : 0, st: !its.length ? 'rep' : its.some((it) => it.status !== 'ok') ? 'bad' : its.some((it) => HONEST_CARD && it.grade && it.grade !== 'right') ? 'close' : 'ok' });
+    // V3 (review 2026-12-13): a note the mic did not hear is not a wrong note: 'miss' (dashed, muted), never the red of 'bad'
+    out.push({ key: g.key, ar: g.ar, n: its.length ? g.count || 1 : 0, st: !its.length ? 'rep' : its.some((it) => it.status === 'wrong') ? 'bad' : its.some((it) => it.status !== 'ok') ? 'miss' : its.some((it) => HONEST_CARD && it.grade && it.grade !== 'right') ? 'close' : 'ok' });
   });
   return out.map((b) => ({ ar: b.n > 1 ? `${b.ar}<small class="bx">×${b.n}</small>` : b.ar, st: b.st }));
 }
@@ -3823,10 +3889,10 @@ function showResult({ stars, head, sub, tip, take, review, tune = null, count = 
   // "0/8" beside "No mistakes!"): the ring counts what the headline counts (count = { right, of, unit, warn }: notes or
   // picks right of those asked); "Clean take" only when nothing was missed, wrong or out of tune; the Spacing / Timing /
   // Phrase checks that passed share one line, the one to fix keeps its row; a tip about next time sits under "Next time".
-  const ringN = count || (review && review.ev.length ? { right: review.ok, of: review.ev.length, unit: 'notes' } : null);
+  const ringN = count === false ? null : count || (review && review.ev.length ? { right: review.ok, of: review.ev.length, unit: 'notes' } : null);
   const all = !!ringN && ringN.right >= ringN.of && !ringN.warn;
   const clean = stars === 3 && (!ringN || all);
-  if (!mood) mood = clean ? 'Clean take' : ringN && ringN.right >= ringN.of ? 'Almost there' : stars === 2 ? 'Almost there' : stars === 1 ? 'Good start' : review ? 'Keep going' : '';
+  if (!mood) mood = clean ? 'Clean take' : ringN && ringN.right >= ringN.of ? 'Almost there' : stars === 2 ? 'Almost there' : stars === 1 ? 'Good start' : review ? 'Not yet' : '';   // U8: not the name of Today's section
   const checks = review && review.ev.length ? threeChecks(review, tune) : [];
   const okChecks = checks.filter((c) => c.ok), fixChecks = checks.filter((c) => !c.ok);
   const fix = (sub ? `<div class="r-sub">${sub}</div>` : '') + (tip ? `<p class="r-tip">${arSpan(tip)}</p>` : '') +
@@ -3838,11 +3904,11 @@ function showResult({ stars, head, sub, tip, take, review, tune = null, count = 
   const ringLabel = ringN ? `${ringN.right} of ${ringN.of} ${ringN.unit || 'notes'} right` : '';
   box.innerHTML = (clean && !ringN ? '<div class="r-ring" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>' : '') +
     // RESULT_V2 (the owner's pick): a score ring of the notes right, the kind word, the result
-    `<div class="r-top">${ringN ? `<span class="ring r-ring2${all ? ' full' : ''}${ringN.warn ? ' warn' : ''}" role="img" aria-label="${ringLabel}">${ringSVG(ringN.right, ringN.of, 132, 8)}</span>` : `<div class="r-stars">${stars ? starStr(stars) : ''}</div>`}<div class="r-words">${mood ? `<div class="r-mood">${mood}</div>` : ''}<div class="r-head">${head}</div></div></div>` +
-    (beads && beads.length > 1 ? `<div class="r-beads" aria-hidden="true">${beads.map((b) => `<span class="${b.st}">${b.ar}</span>`).join('')}</div>` : '') +
+    `<div class="r-top">${count === false ? '' : ringN ? `<span class="ring r-ring2${all ? ' full' : ''}${ringN.warn ? ' warn' : ''}" role="img" aria-label="${ringLabel}">${ringSVG(ringN.right, ringN.of, 132, 8)}</span>` : `<div class="r-stars">${stars ? starStr(stars) : ''}</div>`}<div class="r-words">${mood ? `<div class="r-mood">${mood}</div>` : ''}<div class="r-head">${head}</div></div></div>` +
+    (beads && beads.length > 1 ? `<div class="r-beads" aria-hidden="true">${beads.map((b) => `<span class="${b.st}">${b.ar}${b.st === 'bad' ? '<i class="bx-x">✕</i>' : ''}</span>`).join('')}</div>` : '') +   // V3: ✕ on a wrong note
     (fix ? `<div class="r-fix">${fix}</div>` : '') +
     '<div class="r-acts"></div>' +
-    '<details class="r-more"><summary>⋯ More</summary><div class="r-links">' + (review && review.ev.length ? '<button class="link r-replay" type="button">▶ Replay my take</button>' : '') + '</div></details>';
+    '<details class="r-more"><summary>⋯ More</summary><div class="r-links">' + (review && review.ev.length ? '<button class="link r-replay" type="button">See my take on the neck</button>' : '') + '</div></details>';
   // RING_COUNT (motion.md fix 9, with the motion builder's ring fill and one-time brass bloom on a clean take): the card says
   // "clean" so the bloom shows; the ring's number counts up with the fill (600 ms, eased); Reduce Motion: the number at once
   box.classList.toggle('clean', clean);
@@ -3854,7 +3920,7 @@ function showResult({ stars, head, sub, tip, take, review, tune = null, count = 
   }
   // RESULT_SAY: VoiceOver hears one line (the live region is outside the card, so the whole card is not read again)
   const sayBox = $('#resultSay'); if (sayBox) { sayBox.textContent = ''; const plain = (x) => String(x || '').replace(/<[^>]+>/g, '').trim();
-    setTimeout(() => { sayBox.textContent = [ringLabel, plain(mood), plain(head), plain(sub)].filter(Boolean).join('. '); }, 60); }
+    setTimeout(() => { sayBox.textContent = [ringLabel, plain(mood), plain(head), plain(sub)].map((x) => x.replace(/[.!\s]+$/, '')).filter(Boolean).join('. ') + '.'; }, 60); }   // A8: no doubled stop after an exclamation
   const rb = box.querySelector('.r-replay'); if (rb) rb.addEventListener('click', () => openReplay(review, take.audio));
   // "Practice these notes" (Rocksmith-style loop of the hard bit): the notes that were off or wrong, one each side
   const bad = review ? [...new Set(review.ev.filter((e) => e.status !== 'ok').map((e) => e.k))] : [];
@@ -3868,14 +3934,28 @@ function showResult({ stars, head, sub, tip, take, review, tune = null, count = 
   if (review && take && take.id) coach.hard.record(review);   // Your hard notes learns from every real take
   window.scrollTo(0, 0);
 }
+// TAKE_AUDIO (review 2026-12-13 F1: "Hear my take" played on after Back, after closing My takes, and into the mic during the
+// next take): one take plays at a time, from one place, and it stops on every screen change (stopEverything), when a take
+// starts (practice.start) and when the sheet it was played from closes. A function, so stopEverything can call it at any time.
+function stopTakeAudio() {
+  const t = stopTakeAudio.cur; stopTakeAudio.cur = null; if (!t) return;
+  try { t.au.pause(); } catch (_) {}
+  t.btn.textContent = '▶ Hear my take';
+}
+for (const id of ['takesSheet', 'replaySheet']) {
+  const sh = document.getElementById(id);
+  if (sh) new MutationObserver(() => { const t = stopTakeAudio.cur; if (sh.hidden && t && sh.contains(t.btn)) stopTakeAudio(); }).observe(sh, { attributes: true, attributeFilter: ['hidden'] });
+}
 function takeLinks(take, box) {
   if (take.audio) {
     const play = el('button', 'link', '▶ Hear my take'); play.type = 'button';
     let au = null;
     play.addEventListener('click', () => {
-      if (au && !au.paused) { au.pause(); play.textContent = '▶ Hear my take'; return; }
+      if (au && !au.paused) { stopTakeAudio(); return; }
+      stopTakeAudio();
       au = au || new Audio(URL.createObjectURL(take.audio));
-      au.onended = () => (play.textContent = '▶ Hear my take');
+      au.onended = () => { if (stopTakeAudio.cur && stopTakeAudio.cur.au === au) stopTakeAudio(); };
+      stopTakeAudio.cur = { au, btn: play };
       au.currentTime = 0; au.play(); play.textContent = '■ Stop';
     });
     box.append(play);

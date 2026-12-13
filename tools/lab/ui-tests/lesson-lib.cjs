@@ -20,10 +20,20 @@ async function launch({ fresh = false, seed = {}, vp = true, w = 390, h = 844 } 
   }, { fresh, seed });
   if (vp) await ctx.addInitScript({ path: path.join(__dirname, 'lesson-vp.js') });
   const p = await ctx.newPage();
+  // R11 (review 2026-12-13): the phone's safe areas, as on the owner's kind of iPhone (the tests never set one, so they passed
+  // while every lesson step scrolled by the home-indicator inset). INSETS=off for none. Portrait: 34 px at the bottom of a
+  // Face-ID phone (h >= 800), 0 on an SE, 20 on an iPad; on its side: 47 left and right (the notch band) and 21 at the bottom.
+  const ins = insetsFor(w, h);
+  if (ins) { try { const c = await ctx.newCDPSession(p); await c.send('Emulation.setSafeAreaInsetsOverride', { insets: ins }); } catch (_) {} }
   const log = [];
   p.on('pageerror', (e) => log.push('PAGEERROR ' + e.message));
   p.on('console', (m) => { if (m.type() === 'error') log.push('CONSOLE ' + m.text()); });
   return { b, ctx, p, log };
+}
+function insetsFor(w, h) {
+  if ((process.env.INSETS || 'on') === 'off') return null;
+  if (w > h) return w >= 1000 ? { top: 0, left: 0, right: 0, bottom: 20 } : { top: 0, left: 47, right: 47, bottom: 21 };
+  return { top: 0, left: 0, right: 0, bottom: w >= 700 ? 20 : h >= 800 ? 34 : 0 };
 }
 const vis = `(e) => !!e && !e.hidden && !e.closest('[hidden]') && e.getBoundingClientRect().height > 0`;
 async function waitResult(p, secs = 40) {
@@ -44,4 +54,4 @@ async function readResult(p) {
       live: (q('#resultSay') && q('#resultSay').getAttribute('aria-live') && q('#resultSay').textContent) || box.getAttribute('aria-live') || '', focusIn: box.contains(document.activeElement), label: (document.activeElement && document.activeElement.innerText || '').replace(/\s+/g, ' ').slice(0, 80) };
   });
 }
-module.exports = { launch, waitResult, readResult, BASE, vis };
+module.exports = { launch, waitResult, readResult, BASE, vis, insetsFor };
