@@ -31,8 +31,8 @@ async function run(mode, fn) {
 // long code-like run, not IMG_/VID_/RPReplay...); otherwise "Upload N · 2 Dec". Old uploads are renamed on load.
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 export const fileLike = (t) => !t || t.length > 24 || /[A-Za-z0-9]{12,}/.test(t) || /^(img|vid|mov|rpreplay|screen ?recording|trim|copy of|v\d{4})/i.test(t.trim());
-export const uploadName = (n, ms) => { const d = new Date(ms); return `Upload ${n} · ${d.getDate()} ${MONTHS[d.getMonth()]}`; };
-const uploadNo = (t) => { const m = /^Upload (\d+) ·/.exec(t || ''); return m ? +m[1] : 0; };
+export const uploadName = (n, ms) => { const d = new Date(ms); return `Song ${n} · ${d.getDate()} ${MONTHS[d.getMonth()]}`; };   // U9: 'Song N' (was 'Upload N')
+const uploadNo = (t) => { const m = /^(?:Upload|Song) (\d+) ·/.exec(t || ''); return m ? +m[1] : 0; };
 // every saved upload with a file-like name gets a short one (saved back); returns the records, oldest first
 export async function shortNames(recs) {
   const ok = recs.filter((r) => r && r.song && r.song.versions).sort((a, b) => (a.at || 0) - (b.at || 0) || (a.id < b.id ? -1 : 1));
@@ -107,7 +107,7 @@ export function summaryLine(r, k) {
   return [`${k}. ${s.title} (${new Date(r.at || Date.parse(s.made) || 0).toLocaleString()})`,
     `   ${p.notes.length} notes, ${main} to practice · ${s.maqam}`,
     L ? `   The Ear: ${made('ADD')} added, ${made('RENAME')} renamed, ${made('REMOVE')} removed (of ${(L.reading && L.reading.suggestions || []).length} suggested) · ${sp.length} tremolos, ${sp.filter((x) => x.way).length} played another way`
-      : '   (made before upload logs: no log)',
+      : '   (made before the app kept a reading log)',
     L ? `   build ${L.build} · ${L.file.seconds ?? '?'} s of recording · read in ${L.steps['saved recording'] ?? '?'} s${L.errors.length ? ' · problems: ' + L.errors.join('; ') : ''}` : '',
     `   recording ${s.versions[0].media ? 'included' : 'not kept on this phone'}`].filter(Boolean).join('\n');
 }
@@ -118,7 +118,7 @@ export async function exportUploads(getRecording, onStep = () => {}) {
   for (let k = 0; k < recs.length; k++) {
     const r = recs[k]; onStep(k, recs.length);
     let dir = `${String(k + 1).padStart(2, '0')} ${safe(r.song.title)}`; while (used.has(dir)) dir += 'b'; used.add(dir);
-    entries.push({ name: `${dir}/log.json`, data: enc.encode(JSON.stringify(r.log || { note: 'made before upload logs (build 2026-12-02.51)' }, null, 1)) });
+    entries.push({ name: `${dir}/log.json`, data: enc.encode(JSON.stringify(r.log || { note: 'made before the app kept a reading log' }, null, 1)) });
     entries.push({ name: `${dir}/song.json`, data: enc.encode(JSON.stringify(r.song, null, 1)) });
     const media = r.song.versions[0].media ? await getRecording(`${r.id}:upload`) : null;
     if (media && media.blob) entries.push({ name: `${dir}/recording.${extOf(media)}`, data: new Uint8Array(await media.blob.arrayBuffer()) });
@@ -413,15 +413,16 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
   function render() {
     const box = $('#upBody'); if (!box) return;
     onPreview(null);
+    const lost = !document.activeElement || document.activeElement === document.body || box.contains(document.activeElement);   // A7
     box.innerHTML = '';
     box.classList.toggle('up-start', !job || job.state === 'error');   // UP_START_FILL: the start screen spreads over the phone
     if (!job || job.state === 'error') {
       // Keep the file picker and sample comparison within reach on the same screen.
       box.append(el('div', 'up-hero', '<span class="up-disc" aria-hidden="true"><svg class="dic up-ic" viewBox="0 0 32 32" aria-hidden="true"><path class="f" d="M8 3h11l6 6v17a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M8 3h11l6 6v17a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM19 3v6h6"/><path d="M10.5 18v3M13.5 15v9M16.5 17v5"/><circle class="g" cx="24" cy="24" r="6.5"/><path class="d" d="M24 27.2v-6.2M21.4 23.4 24 20.8l2.6 2.6"/></svg></span>'));
       box.append(el('h1', 'up-title', 'Make a song'));   // ONE_NAME (lead, 2026-12-13): the same words as the Songs row; the lead line says from what
-      box.append(el('p', 'up-lead', 'Choose an oud video or audio file. The app finds its notes on this phone; nothing is uploaded.'));
+      box.append(el('p', 'up-lead', 'Choose an oud video or sound file. The app finds its notes on this phone; nothing leaves it.'));
       if (job && job.state === 'error') box.append(el('p', 'up-error', job.error));
-      const b = el('button', 'btn primary wide up-go', 'Choose a recording'); b.type = 'button';
+      const b = el('button', 'btn primary wide up-go', 'Choose a video or sound file'); b.type = 'button';
       b.addEventListener('click', () => $('#upFile').click()); box.append(b);
       // UP_START_FILL (2026-12-11, the design worker: 369 pt of empty screen under the button at 390x844, 760 on an iPad):
       // what works and what happens, in three short steps (the upload critic F1 / F7: say what works before he chooses),
@@ -451,7 +452,11 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
       box.append(el('div', 'up-name', `<bdi>${esc(job.name)}</bdi>`));
       box.append(el('div', 'up-pct', `${Math.min(99, Math.round(job.f * 100))}%`));
       const bar = el('span', 'progress up-bar'); const i = el('i'); i.style.width = `${Math.round(job.f * 100)}%`; bar.append(i); box.append(bar);
-      box.append(el('p', 'up-step', esc(job.words)));
+      // A7 (fix round 2026-12-13, accessibility review: minutes of work and nothing said): the bar is a progressbar, and the
+      // step line is a status that speaks when the step changes (not every percent)
+      Object.entries({ role: 'progressbar', 'aria-label': 'Reading the notes', 'aria-valuemin': '0', 'aria-valuemax': '100' }).forEach(([k, v]) => bar.setAttribute(k, v));
+      setProgress(bar, job);
+      const st = el('p', 'up-step', esc(job.words)); st.setAttribute('role', 'status'); box.append(st);
       // UP_ETA (2026-12-11, a design review: only a percent and "keep this screen open"; a long file takes minutes): the
       // time left, from the time so far and the share done (shown once a tenth is done), and that he may switch screens
       box.append(el('p', 'muted small up-eta', etaText(job)));
@@ -470,7 +475,10 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
     // and typing starts from an empty box): a plain "ready" line, the name box (visible label, the suggestion as a readable
     // grey hint, 16 px so iPhone does not zoom, Done key), then the facts as three tiles
     job.suggest ??= s.title;
-    box.append(el('h1', 'up-ready up-done', '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M7.5 12.5l3 3 6-6.5"/></svg>Your song is ready'));
+    const ready = el('h1', 'up-ready up-done', '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M7.5 12.5l3 3 6-6.5"/></svg>Your song is ready');
+    box.append(ready);
+    // A7: when the reading ends here, focus goes to "Your song is ready" (Cancel, where it was, is gone) and it is said
+    if (lost && !view().hidden) { ready.tabIndex = -1; requestAnimationFrame(() => { if (document.body.contains(ready) && (!document.activeElement || document.activeElement === document.body)) ready.focus({ preventScroll: true }); }); }
     const field = el('label', 'up-field'), inp = el('input', 'up-name-in');
     Object.assign(inp, { type: 'text', placeholder: job.suggest, maxLength: 40, autocomplete: 'off', value: job.typed || '' });
     inp.setAttribute('enterkeyhint', 'done'); inp.setAttribute('autocapitalize', 'words'); inp.setAttribute('dir', 'auto'); inp.setAttribute('aria-describedby', 'upNameHelp');
@@ -531,8 +539,8 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
       : 'Notes saved in My songs.'));
     if (unlabelled) box.append(el('p', 'muted small', `${unlabelled} ${unlabelled === 1 ? 'note was' : 'notes were'} too unclear to name.`));
     const open = async (mode) => { const sg = job.song; await job.applyName?.(); job = null; onSaved(sg, mode); };
-    const o = el('button', 'btn primary wide', 'Open song and practice'); o.type = 'button';
-    o.addEventListener('click', () => open('song')); box.append(o);
+    const o = el('button', 'btn primary wide', 'Practice line 1 ›'); o.type = 'button';
+    o.addEventListener('click', () => open('line')); box.append(o);   // U12: straight to line 1, Slowly (one tap less)
     const a = el('button', 'btn second wide', 'Make another'); a.type = 'button';
     a.addEventListener('click', async () => { await job.applyName?.(); job = null; render(); }); box.append(a);
   }
@@ -564,7 +572,7 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
   // The bar is the time done / (time done + time left), never back; the time left is said in whole minutes, and "Less than
   // a minute" only when every step left has measured itself. A clock only re-reads the estimate once a second.
   const READ_K = 1.4, POST_K = 1.6, EAR_K = [0.3, 0.65], TREM_K = 5;
-  const STEP_WORDS = { open: 'Opening the recording', read: 'Listening to the notes', ear: 'Checking the notes by ear', trem: 'Shaping the tremolos', save: 'Saving' };
+  const STEP_WORDS = { open: 'Opening the recording', read: 'Listening to the notes', ear: 'Checking each note again', trem: 'Shaping the tremolos', save: 'Saving' };
   const startStep = (j, k) => { if (j.cur === k) return; const now = Date.now(); if (j.cur) j.took[j.cur] = (now - j.stepAt) / 1000; j.cur = k; j.stepAt = now; j.stepF = 0; };
   const stepEst = (j, k, el = 0, f = 0) => {   // seconds the step k takes in all (el, f: its time so far and share done)
     const sec = Math.max(4, j.seconds || 20);
@@ -603,8 +611,11 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
     if (view().hidden) return;
     const p = $('#upBody .up-pct'), b = $('#upBody .up-bar i'), w = $('#upBody .up-step'), e = $('#upBody .up-eta');
     if (!p) { render(); return; }
-    p.textContent = `${Math.round(j.f * 100)}%`; b.style.width = `${Math.round(j.f * 100)}%`; w.textContent = j.words; if (e) e.textContent = etaText(j);
+    p.textContent = `${Math.round(j.f * 100)}%`; b.style.width = `${Math.round(j.f * 100)}%`; if (w.textContent !== j.words) w.textContent = j.words; if (e) e.textContent = etaText(j);
+    setProgress(b.parentElement, j);
   };
+  // A7: the progressbar's value, with the step in words
+  function setProgress(bar, j) { const v = Math.min(99, Math.round(j.f * 100)); bar.setAttribute('aria-valuenow', String(v)); bar.setAttribute('aria-valuetext', `${j.words}, ${v}%`); }
   const goP = (j, k, f = 0) => { if (job !== j) return; startStep(j, k); j.stepF = Math.max(j.stepF || 0, Math.min(1, f || 0)); show(j); };
   // again: an upload already saved (READ_AGAIN, 2026-12-04, the lead: an old upload "gets the live fixes and a log"):
   // its saved recording is read by today's app; the song keeps its id, name and recording, its notes are replaced

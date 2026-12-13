@@ -76,7 +76,13 @@ export function arNotes(text, { ltr = false } = {}) {
 
 // ---- 2. markup ----
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const signHTML = (s) => esc(s).replace(/½?[♭♯♮]/g, (m) => `<span class="nsign">${m}</span>`);
+// A4 (fix round 2026-12-13, accessibility review): every Arabic isolate says lang="ar" (a screen reader reads it with an
+// Arabic voice), and a sign has a spoken name ("½♭" read as "one half, flat" before): an English word, as the UI is English
+export const SIGN_WORDS = { '½♭': 'half-flat', '½♯': 'half-sharp', '♭': 'flat', '♯': 'sharp', '♮': 'natural' };
+const signAttrs = (m) => `class="nsign" role="img" aria-label="${SIGN_WORDS[m] || m}" lang="en"`;
+const signHTML = (s) => esc(s).replace(/½?[♭♯♮]/g, (m) => `<span ${signAttrs(m)}>${m}</span>`);
+/** the sign span's spoken name and language (note-signs.js draws signs too) */
+export function markSign(sp, m) { sp.setAttribute('role', 'img'); sp.setAttribute('aria-label', SIGN_WORDS[m] || m); sp.lang = 'en'; return sp; }
 
 /** قرار for a note of the low octave, جواب for the high one (the same notes the English names mark "(low)" / "(high)") */
 export function octaveOf(note) {
@@ -87,15 +93,15 @@ export function octaveOf(note) {
 /** one note name as markup. note: a NOTES entry or an Arabic name. { oct: true } adds the small قرار / جواب tag */
 export function noteHTML(note, { oct = false, cls = '' } = {}) {
   const ar = clean(typeof note === 'string' ? note : (note && note.ar) || '');
-  const n = `<bdi class="n${cls ? ' ' + cls : ''}" dir="ltr">${signHTML(ar)}</bdi>`;
+  const n = `<bdi class="n${cls ? ' ' + cls : ''}" dir="ltr" lang="ar">${signHTML(ar)}</bdi>`;
   const o = oct && typeof note === 'object' ? octaveOf(note) : '';
-  return o ? `<bdi class="nr" dir="rtl">${n}<small class="oct">${o}</small></bdi>` : n;
+  return o ? `<bdi class="nr" dir="rtl" lang="ar">${n}<small class="oct">${o}</small></bdi>` : n;
 }
 
 /** a list of names in playing order, read right to left: one RTL isolate, names joined by " · " (or sep) */
 export function notesHTML(list, { sep = ' · ', oct = false, mark = null } = {}) {
   const items = list.map((x, k) => { const h = noteHTML(x, { oct }); return mark && mark(x, k) ? `<mark class="hardn">${h}</mark>` : h; });
-  return `<bdi class="nr" dir="rtl">${items.join(esc(sep))}</bdi>`;
+  return `<bdi class="nr" dir="rtl" lang="ar">${items.join(esc(sep))}</bdi>`;
 }
 
 // ---- 1. the automatic pass over the page ----
@@ -107,13 +113,13 @@ function ltrHere(p) {
   const d = p.closest('[dir]');
   return !!d && d.getAttribute('dir') === 'ltr' && d !== document.documentElement && d !== document.body;
 }
-function mk(tag, cls, dir) { const e = document.createElement(tag); e.className = cls; e.dir = dir; return e; }
+function mk(tag, cls, dir) { const e = document.createElement(tag); e.className = cls; e.dir = dir; e.lang = 'ar'; return e; }   // A4
 function noteEl(t) {
   // the app's own isolate marks stay in the text (code reads textContent back: Settings copies "6 then 5" from one line to another)
   const b = mk('bdi', 'n', 'ltr'); const s = t.replace(/#/g, '♯'); let last = 0;
   s.replace(/½?[♭♯♮]/g, (m, i) => {
     if (i > last) b.append(s.slice(last, i));
-    const sp = document.createElement('span'); sp.className = 'nsign'; sp.textContent = m; b.append(sp);
+    const sp = document.createElement('span'); sp.className = 'nsign'; sp.textContent = m; b.append(markSign(sp, m));
     last = i + m.length; return m;
   });
   if (last < s.length) b.append(s.slice(last));

@@ -41,12 +41,13 @@ test('arNotes: a list is one right-to-left isolate, each name a left-to-right is
   assert.equal(arNotes('Hello'), 'Hello');
 });
 test('noteHTML / notesHTML: the sign in a small span, inside the name; octave tag قرار / جواب', () => {
-  assert.equal(noteHTML(NOTES.si), '<bdi class="n" dir="ltr">سي<span class="nsign">♭</span></bdi>');
-  assert.equal(noteHTML('فا#'), '<bdi class="n" dir="ltr">فا<span class="nsign">♯</span></bdi>');
+  assert.equal(noteHTML(NOTES.si), '<bdi class="n" dir="ltr" lang="ar">سي<span class="nsign" role="img" aria-label="flat" lang="en">♭</span></bdi>');   // A4: lang + a spoken sign
+  assert.equal(noteHTML('فا#'), '<bdi class="n" dir="ltr" lang="ar">فا<span class="nsign" role="img" aria-label="sharp" lang="en">♯</span></bdi>');
+  assert.match(noteHTML('مي½♭'), /aria-label="half-flat" lang="en">½♭</);
   assert.equal(octaveOf(NOTES.faL), 'قرار'); assert.equal(octaveOf(NOTES.fa), ''); assert.equal(octaveOf(NOTES.reH), 'جواب');
   assert.match(noteHTML(NOTES.faL, { oct: true }), /<small class="oct">قرار<\/small>/);
-  assert.equal(noteHTML(NOTES.fa, { oct: true }), '<bdi class="n" dir="ltr">فا</bdi>');
-  assert.match(notesHTML([NOTES.si, NOTES.do, NOTES.la]), /^<bdi class="nr" dir="rtl">.*سي.* · .*دو.* · .*لا.*<\/bdi>$/);
+  assert.equal(noteHTML(NOTES.fa, { oct: true }), '<bdi class="n" dir="ltr" lang="ar">فا</bdi>');
+  assert.match(notesHTML([NOTES.si, NOTES.do, NOTES.la]), /^<bdi class="nr" dir="rtl" lang="ar">.*سي.* · .*دو.* · .*لا.*<\/bdi>$/);
   assert.ok(isNoteName('سي♭') && isNoteName('\u2066مي½♭\u2069') && !isNoteName('بياتي'));
 });
 test('maqamLabel: the home note in Arabic, the data unchanged', () => {

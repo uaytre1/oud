@@ -5,7 +5,7 @@
 // سي♭); names set later (textContent / innerHTML) are wrapped as they appear.
 // DESIGN_9 (2026-12-11 design critique, step 3): Latin text too ("Ajam on Si♭" drew a tiny system "b"), so the sign has one
 // look everywhere; never inside SVG text, form fields or scripts, where a <span> does not belong.
-import { fixNames, fixList } from './note-name.js';
+import { fixNames, fixList, markSign } from './note-name.js';
 
 const SIGN = /½?[♭♯♮]/, SKIP = /^(TEXTAREA|SCRIPT|STYLE|OPTION|TITLE|INPUT)$/;
 
@@ -15,7 +15,7 @@ function wrapText(node) {
   const frag = document.createDocumentFragment(); let last = 0;
   t.replace(/½?[♭♯♮]/g, (m, i) => {
     if (i > last) frag.append(t.slice(last, i));
-    const s = document.createElement('span'); s.className = 'nsign'; s.textContent = m; frag.append(s);
+    const s = document.createElement('span'); s.className = 'nsign'; s.textContent = m; frag.append(markSign(s, m));
     last = i + m.length; return m;
   });
   if (last < t.length) frag.append(t.slice(last));

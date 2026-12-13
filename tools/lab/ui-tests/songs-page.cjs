@@ -24,7 +24,7 @@ let fails = 0; const ok = (n, c, i = '') => { if (!c) fails++; console.log(`${c 
     // 1. the first screen
     const s1 = await p.evaluate(() => { const g = document.querySelector('#svContinue').getBoundingClientRect(); return { cap: document.querySelector('#svPlayT').textContent, ribs: document.querySelectorAll('#path .sg-rib').length,
       sel: document.querySelector('#path .sg-rib.sel')?.textContent, btn: document.querySelector('#svContinue').textContent, bottom: Math.round(g.bottom), meta: document.querySelector('#svHeroMaq').textContent }; });
-    ok(`${w}: hero, player, 5 ribs, line 1 chosen, "Practice line 1" above the fold`, s1.cap === 'The real recording' && s1.ribs === 5 && /^1/.test(s1.sel) && s1.btn === 'Practice line 1' && s1.bottom <= h && /Bayati/.test(s1.meta), JSON.stringify(s1));
+    ok(`${w}: hero, player, 5 ribs, line 1 chosen, "Practice line 1" above the fold`, s1.cap === 'Real recording' && s1.ribs === 5 && /^1/.test(s1.sel) && s1.btn === 'Practice line 1' && s1.bottom <= h && /Bayati/.test(s1.meta), JSON.stringify(s1));
     await shot('song');
     // 2. a rib shows its line in the card; the card's button opens it
     await p.click('#path .sg-rib:nth-child(3)'); await p.waitForTimeout(250);
@@ -35,20 +35,20 @@ let fails = 0; const ok = (n, c, i = '') => { if (!c) fails++; console.log(`${c 
     await p.goto(base + '#/song'); await p.waitForTimeout(700);
     // 3. the ⋯ sheet: versions (with Real player), the recording and lesson settings, the scale, Watch with notes
     await p.click('#svMoreBtn'); await p.waitForTimeout(250);
-    const m = await p.evaluate(() => ({ open: !document.querySelector('#svMore').hidden, chips: document.querySelectorAll('#svMore .vchip').length, real: !!document.querySelector('#svMore .vchip.real-ver'),
-      on: document.querySelector('#svMore .vchip.on')?.textContent, watch: !document.querySelector('#svWatch').hidden, scale: !document.querySelector('#svScale').hidden, rec: !!document.querySelector('#svRecRow') }));
+    const m = await p.evaluate(() => ({ open: !document.querySelector('#svMore').hidden, chips: document.querySelectorAll('#svMore .ver-row').length, real: !!document.querySelector('#svMore .ver-row.real-ver'),
+      on: document.querySelector('#svMore .ver-row.on')?.textContent, watch: !document.querySelector('#svWatch').hidden, scale: !document.querySelector('#svScale').hidden, rec: !!document.querySelector('#svRecRow') }));
     ok(`${w}: ⋯ opens the song's options: versions + Real player, recording, scale, watch with notes`, m.open && m.chips >= 2 && m.real && m.on && m.watch && m.scale && m.rec, JSON.stringify(m));
     await p.click('#svScale > summary'); await p.waitForTimeout(250);
     ok(`${w}: the scale opens its maqam card`, await sel('#maqamCard .mc-neck'));
     await shot('more');
     await p.click('#svRecRow'); await p.waitForTimeout(300);
-    ok(`${w}: "Recording and lesson settings" opens the settings sheet (main notes only, repeat, recording)`, await p.evaluate(() => !document.querySelector('#settings').hidden && document.querySelector('#svMore').hidden && !!document.querySelector('#mainOnly') && document.querySelector('#recBox').textContent.length > 5));
+    ok(`${w}: "Recording" opens the version and recording sheet (main notes only, repeat, recording)`, await p.evaluate(() => !document.querySelector('#settings').hidden && document.querySelector('#svMore').hidden && !!document.querySelector('#mainOnly') && document.querySelector('#recBox').textContent.length > 5));
     await p.keyboard.press('Escape'); await p.waitForTimeout(200);
     await p.click('#svVerRow'); await p.waitForTimeout(200);
     ok(`${w}: the Version row on the page opens the same sheet`, await p.evaluate(() => !document.querySelector('#svMore').hidden && /Main|Player/.test(document.querySelector('#svVerVal').textContent)));
     await p.keyboard.press('Escape'); await p.waitForTimeout(200);
     ok(`${w}: Escape closes it`, await p.evaluate(() => document.querySelector('#svMore').hidden));
-    ok(`${w}: Learn it by ear and the whole song yourself are on the page`, await sel('#svEcho') && await sel('#svWhole'));
+    ok(`${w}: Call and response and the whole song yourself are on the page`, await sel('#svEcho') && await sel('#svWhole'));
     await p.click('#svWhole'); await p.waitForTimeout(500);
     ok(`${w}: "Play the whole intro yourself" opens the whole part`, await p.evaluate(() => location.hash.startsWith('#/lesson/all')));
     // 4. joins: lines 1 and 2 learned -> a + between them, chosen first

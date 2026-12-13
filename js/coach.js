@@ -162,7 +162,7 @@ export function createCoach(d) {
       $('#ecSong').innerHTML = `<bdi class="ar">${song.title}</bdi>`;
       // NOTES_BY_EAR: the maqam is named and its home note sounds under it (the drone on by default here, as in Taqsim)
       const one = Boolean(song.singleNotes);
-      $('#echoView .bar-title').textContent = one ? 'Notes by ear' : 'Call and response';
+      $('#echoView .bar-title').textContent = 'Call and response';   // U2 (fix round): one name; the line under says single notes
       $('#echoView .ec-help').hidden = one;   // the line above says it for this practice
       this.sw = droneSwitch($('#ecDrone'), one ? 'drone.earnotes' : 'drone.echo', () => tonicPc(ctx().song, ctx().version), one);
       this.reset(); this.draw(one ? `From maqam ${maqamLabel(song.maqam)}. It plays one note over the home note; play it back. Then two, then three.` : 'Tap Start, listen, then play it back by ear.', '');
@@ -634,7 +634,7 @@ export function createCoach(d) {
       listener.onNote = (n) => { if (!n.legato && !drone.fake(n)) this.note(n); };
       listener.onFrame = (f) => this.frame(f);
       this.on = true; this.cur = null; this.render();
-      $('#toMsg').textContent = 'Pick one note and let it ring.';
+      $('#toMsg').textContent = 'Pluck one note and let it ring.';
     },
     stop(byUser) {
       this.gen++; clearTimeout(this.timer);
@@ -682,11 +682,11 @@ export function createCoach(d) {
       const open = r.N && !r.N.finger;
       tip.textContent = {
         clean: 'Good tone. Keep this pressure and this stroke.',
-        buzzing: open ? 'Pick a little lighter, and make sure no finger touches this string.' : 'Press harder with the fingertip, standing up, right on the note.',
+        buzzing: open ? 'Pluck a little lighter, and make sure no finger touches this string.' : 'Press harder with the fingertip, standing up, right on the note.',
         muted: open ? 'Let the risha leave the string, and keep your hand off it.' : 'Press with the tip, not the flat finger, and keep other fingers off the string.',
         wobbly: 'Keep the finger still and the pressure even while it rings.',
       }[r.verdict];
-      $('#toMsg').textContent = 'Pick the next note when you are ready.';
+      $('#toMsg').textContent = 'Pluck the next note when you are ready.';
       if (r.N) $('#toNeck').innerHTML = neckSVG(r.N);
     },
     drawHist() {

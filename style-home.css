@@ -44,14 +44,14 @@
 .td-list small { color: var(--muted); font-size: var(--t-cap); }
 
 /* Keep going: one grouped container, rows with inset hairlines */
-.td-label { margin: 22px 0 8px; font-size: var(--t-sub); font-weight: 600; color: var(--muted); letter-spacing: 0; text-transform: none; }
+.td-label { margin: 24px 0 10px; font-size: var(--t-sub); font-weight: 600;   /* V9: one label rhythm, 15 / 600, 24 above, 10 below */ color: var(--muted); letter-spacing: 0; text-transform: none; }
 .td-keep { background: var(--card); border-radius: var(--r-card); overflow: hidden; }
 .td-row { position: relative; display: flex; align-items: center; width: 100%; min-height: 64px; }
 .td-keep > * + *::before { content: ''; position: absolute; top: 0; left: 58px; right: 0; height: 1px; background: var(--line); }
 .td-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; min-height: 64px; padding: 10px 16px; background: none; border: 0;
   text-align: left; color: var(--text); cursor: pointer; }
 .td-main:focus-visible, .td-pill:focus-visible, .td-all:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
-.td-ic { flex: 0 0 28px; display: grid; place-items: center; color: var(--gold); }
+.td-ic { flex: 0 0 28px; display: grid; place-items: center; color: var(--muted); }   /* V2: brass only on the action */
 .td-ic .dic { width: 28px; height: 28px; }
 .td-b { flex: 1; min-width: 0; display: grid; gap: 1px; }
 .td-b b { font-size: var(--t-row); font-weight: 650; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -71,11 +71,12 @@
 
 /* ---- PRACTICE_ONE_SCREEN (critique-2 menus F7/F8, design D7): twelve tiles, three to a row, in three groups */
 #practiceView .px-wrap { padding-top: 0; }
-.px-groups .px-group:first-child .td-label { margin-top: 4px; }
-#practiceView .td-label { margin: 16px 0 8px; }
+.px-groups .px-group:first-child .td-label { margin-top: 8px; }
+#practiceView .td-label { margin: 24px 0 10px; }
 .px-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 /* IPAD_COLUMN (critique item 8): Practice keeps its 3 columns in the 680 px column (6 then 3 read as two layouts) */
-.px-tile { display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 10px; min-height: 84px; padding: 12px;
+.px-tile { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 10px;   /* V12: titles at one height in a row (space-between dropped a one-line title 9 px beside a two-line one) */
+  min-height: 84px; padding: 12px;
   background: var(--card); border: 0; border-radius: var(--r-tile); color: var(--text); text-align: left; cursor: pointer;
   }
 .px-tile:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
@@ -84,9 +85,10 @@
    Hard notes with no notes yet is dim and says why (aria-disabled; a tap still explains) */
 .px-tile { min-width: 0; }
 .px-tile small { display: block; max-width: 100%; margin-top: -6px; font-size: var(--t-cap); line-height: 1.25; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 359px) { .px-tile small { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; } }   /* R8 / A11: two lines at 320, not "Risha str…" */
 .px-tile[aria-disabled="true"] { opacity: .5; }
 .px-tile[aria-disabled="true"] .px-ic { color: var(--muted); }
-.px-ic { display: grid; place-items: center; color: var(--gold); }
+.px-ic { display: grid; place-items: center; color: var(--muted); }   /* V2 */
 .px-ic .dic { width: 26px; height: 26px; }
 
 /* short phones (375 x 667, 320 x 568): a little less air so Today's card and Practice's groups stay on about one screen */

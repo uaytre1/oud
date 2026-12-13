@@ -12,10 +12,10 @@ let fails = 0; const check = (ok, what) => { if (!ok) fails++; console.log(`${ok
   await ctx.addInitScript(() => { for (const k of ['introSeen', 'seenIntro', 'modeAsked']) localStorage.setItem('oudcoach.' + k, 'true'); });
   const p = await ctx.newPage(); p.on('dialog', (d) => d.accept());
   await p.goto(base + '#/upload'); await p.waitForTimeout(1000);
-  const [fc] = await Promise.all([p.waitForEvent('filechooser'), p.click('text=Choose a recording')]);
+  const [fc] = await Promise.all([p.waitForEvent('filechooser'), p.click('text=Choose a video or sound file')]);
   await fc.setFiles(file);
-  await p.waitForSelector('text=Open song and practice', { timeout: 300000 });
-  await p.click('text=Open song and practice'); await p.waitForTimeout(1800);
+  await p.waitForSelector('text=Practice line 1 ›', { timeout: 300000 });
+  await p.click('text=Practice line 1 ›'); await p.waitForTimeout(1800);   // U12 (fix round): opens line 1; the checks below open #/song
   for (const [w, h, max] of [[390, 844, 800], [375, 667, 620], [320, 568, 560], [820, 1180, 1100]]) {
     await p.setViewportSize({ width: w, height: h }); await p.goto(base + '#/song'); await p.waitForTimeout(1500);
     const r = await p.evaluate(() => {

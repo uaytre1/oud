@@ -25,7 +25,10 @@
 #songView .sg-title { display: block; font: 650 var(--t-d2)/1.2 var(--ar-big); color: var(--text); margin: 0; padding-inline: .1em; }   /* the last letter (ر) hangs past its box: kept inside the screen (critique item 14) */
 #songView .sg-title.long { font-size: var(--t-d1); line-height: 1.3; }
 #songView .sg-title.latin { font: 650 var(--t-title-l)/1.25 var(--ui); padding-top: 8px; }
-#songView .sg-meta { display: block; margin-top: 4px; color: var(--muted); font-size: var(--t-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#songView .sg-meta { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; margin-top: 4px; color: var(--muted); font-size: var(--t-sub); overflow: hidden; }   /* A11: two lines, not cut */
+/* R9 (fix round): a long title takes two lines at most and a size less, so Practice line 1 stays above the fold */
+#songView .sg-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+#songView .sg-title.xlong { font-size: var(--t-title-l); line-height: 1.35; }
 #songView .sg-meta:empty { display: none; }
 
 /* ---- the real recording: one calm row (play, scrub, time, loop, speed) ---- */
@@ -42,7 +45,7 @@
 #songView .sg-pcap b { font-weight: 600; color: var(--text); }
 #songView .sg-pcap b::after { content: ' · '; font-weight: inherit; color: var(--muted); }
 #songView .sg-pcap small:empty, #songView .sg-pcap b:has(+ small:empty)::after { display: none; }
-#songView .sg-bar-hit { height: 22px; display: flex; align-items: center; cursor: pointer; touch-action: none; }
+#songView .sg-bar-hit { height: 44px; margin-block: -11px; display: flex; align-items: center; cursor: pointer; touch-action: none; }   /* R10 / A12: a 44 px hit area, the same layout (was 22 px) */
 #songView .sg-bar-hit:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; border-radius: var(--r-pill); }
 #songView .sg-pbar { position: relative; flex: 1; height: 4px; border-radius: var(--r-pill); background: var(--card2); }
 #songView .sg-pbar i { display: block; height: 100%; width: 0; border-radius: var(--r-pill); background: var(--text); transition: width var(--m-tick) linear; }
@@ -72,8 +75,9 @@
 #songView .sg-rib.done { background: color-mix(in srgb, var(--ok) 22%, var(--card)); color: var(--text); }
 #songView .sg-rib.done.alt { background: color-mix(in srgb, var(--ok) 15%, var(--card)); }
 #songView .sg-rib i { position: absolute; top: 4px; right: 6px; font-style: normal; font-size: var(--t-cap); line-height: 1; color: var(--ok); }
-#songView .sg-rib.sel, #songView .sg-join.sel { background: var(--sg-pearl); color: var(--sg-on-pearl); box-shadow: 0 6px 18px -10px var(--text-hi); }
-#songView .sg-rib.sel i { color: var(--sg-on-pearl); }
+/* V1 (fix round): the chosen line = walnut-2 + spruce + the pearl ring (was a solid pearl block, the brightest thing on the page) */
+#songView .sg-rib.sel, #songView .sg-join.sel { background: var(--card2); color: var(--text); box-shadow: inset 0 0 0 1.5px var(--pearl-2), 0 0 12px -2px var(--pearl-glow); }
+#songView .sg-rib.sel.done { background: color-mix(in srgb, var(--ok) 22%, var(--card)); }
 #songView .sg-join { flex: 0 0 26px; height: 52px; margin: 0 -2px; padding: 0; border: 0; border-radius: var(--r-tile); background: none; cursor: pointer;
   color: var(--text); font: 600 var(--t-row)/1 var(--ui); box-shadow: inset 0 0 0 1px var(--line); }
 #songView .sg-join.done { color: var(--ok); box-shadow: none; }
@@ -92,7 +96,7 @@
 #songView .sg-k b { color: var(--text); font-weight: 600; }
 #songView .sg-link { flex: none; min-height: 44px; padding: 0 2px; border: 0; background: none; color: var(--text); cursor: pointer;
   display: inline-flex; align-items: center; gap: 7px; font: 600 var(--t-sub)/1 var(--ui); }
-#songView #svHearSlow::before { content: ''; width: 9px; height: 10px; background: currentColor; clip-path: polygon(0 0, 100% 50%, 0 100%); }
+/* V8 (fix round): its play mark is the outline line icon of every button (js/icons.js turns the leading ▶ into it); filled only in a round play disc */
 #songView .sg-link[hidden] { display: none; }
 #songView .sg-notes { margin: 0 0 14px; font: 500 var(--t-title)/1.55 var(--ar); color: var(--text); text-align: start; }
 #songView .sg-notes.join-help, #songView .sg-notes[dir="ltr"] { font: 500 var(--t-body)/1.45 var(--ui); color: var(--muted); }
@@ -134,8 +138,8 @@
 #songView .sg-verbox .vchips { padding-bottom: 10px; }
 #songView .vchip { border: 0; background: var(--card2); color: var(--text); }
 #songView #svExVer .vchip { background: var(--card); }
-#songView .vchip.on { background: var(--sg-pearl); color: var(--sg-on-pearl); }
-#songView .vchip.on i { color: var(--sg-on-pearl); }
+#songView .vchip.on { background: var(--card2); color: var(--text); box-shadow: inset 0 0 0 1.5px var(--pearl-2), 0 0 12px -2px var(--pearl-glow); }   /* V1 */
+#songView .vchip.on i { color: var(--pearl-2); }
 #songView .vchip i { color: var(--muted); }
 #songView .vchip.more { color: var(--muted); }
 #songView #svExVer:empty { display: none; }
@@ -154,7 +158,7 @@
 }
 @media (max-width: 340px) {
   #songView .sg-time { display: none; }
-  #songView .sg-tool { min-width: 40px; padding: 0 6px; }
+  #songView .sg-tool { min-width: 44px; padding: 0 6px; }   /* R10: 44 px at 320 too */
   #songView .sg-speed { min-width: 46px; }
 }
 
@@ -175,6 +179,7 @@
 #songsView .sl-t.latin, #songsView .sl-txt > b { font: 600 var(--t-row)/1.35 var(--ui); }
 #songsView .sl-txt > b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* MAKE_ONE_LINE: a row's title is one line, like .sl-t (every row 72 px) */
 #songsView .sl-sub { display: block; color: var(--muted); font-size: var(--t-cap); line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 359px) { #songsView .sl-sub { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; } }   /* A11: two lines at 320 (cut to 164 of 376 px); one line on wider phones keeps the rows one height */
 #songsView .sl-side { flex: none; color: var(--sg-faint); font-size: var(--t-cap); font-variant-numeric: tabular-nums; }
 #songsView .sl-side.on { color: var(--text); font-weight: 600; font-size: var(--t-sub); }
 #songsView .sl-side:empty { display: none; }

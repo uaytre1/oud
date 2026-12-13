@@ -109,7 +109,7 @@ const PLAYER = `(() => {
   // 5. the maqam echo game
   await p.click('#beGameBtn'); await p.waitForTimeout(500);
   const g0 = await p.evaluate(() => ({ stage: document.querySelector('#beStage').textContent, btn: document.querySelector('#mainBtn').textContent.trim(), beads: document.querySelectorAll('#beChips .be-chip').length }));
-  check('game: maqam named, 3 beads, Start', /Maqam echo · Bayati/.test(g0.stage) && g0.beads === 3 && /Start the game/.test(g0.btn), `${g0.stage} · ${g0.beads} · ${g0.btn}`);
+  check('game: maqam named, 3 beads, Start', /Call and response · Bayati/.test(g0.stage) && g0.beads === 3 && /Start the game/.test(g0.btn), `${g0.stage} · ${g0.beads} · ${g0.btn}`);
   await p.screenshot({ path: path.join(OUT, '09-game-idle-390.png') });
   await p.evaluate(() => { window.__bePlayer.wrongAt.add('g0:1'); });
   await p.click('#mainBtn');

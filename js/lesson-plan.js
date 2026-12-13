@@ -30,11 +30,11 @@ export function planLesson({ song, version, pass, lines, get, warmup, hard, hasP
     warmup.version === 'four-fingers' ? 'Warm up all four fingers on string 3.'
       : hasPractised ? 'Warm up with fingers 1 and 2.' : 'Follow the highlighted string, one stroke at a time.', 1);
   if (hard) add(hard, 'slow', 1, 'Your hard notes', 'A short drill from notes you’ve missed.', 2);
-  if (!row.heard) add(goal, 'listen', line, 'Hear the line', 'Hear the rhythm and watch where the notes land.', 1);
+  if (!row.heard) add(goal, 'listen', line, `Listen · line ${line}`, 'Hear the rhythm and watch where the notes land.', 1);
   if (!row.slow || shaky) {
-    add(goal, 'slow', line, 'Play it slowly', shaky ? 'Give the notes another pass before adding speed.' : 'The coach waits for every note.', 3);
+    add(goal, 'slow', line, `Slowly · line ${line}`, shaky ? 'Give the notes another pass before adding speed.' : 'The coach waits for every note.', 3);
   } else if (row.slow === 3 && (!performance || performance.notes >= 80)) {
-    add(goal, 'ear', line, 'Play it by ear', 'You know the notes. Try finding them after hearing the phrase.', 2);
+    add(goal, 'ear', line, `By ear · line ${line}`, 'You know the notes. Try finding them after hearing the phrase.', 2);
   }
   const lastSpeed = Number.isFinite(performance?.speed) ? performance.speed : 0.5;
   const timingNeedsHelp = performance?.timing != null && performance.timing < 70;
@@ -48,7 +48,7 @@ export function planLesson({ song, version, pass, lines, get, warmup, hard, hasP
     ? `${target} Focus on the beat. Last take: ${performance.timing}% on time.`
     : shaky ? `${target} Focus on clean picks. Last take: ${performance.notes}% of notes right.`
       : `${target} Put the notes and rhythm together.`;
-  add(goal, 'time', line, 'Play your song in time', reason, 3);
+  add(goal, 'time', line, `In time · line ${line}`, reason, 3);
   items.at(-1).speed = suggestedSpeed;
   const left = line > 1 && learned(progress[line - 2]) ? line - 1
     : line < lines && learned(progress[line]) ? line : 0;

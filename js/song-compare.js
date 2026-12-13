@@ -130,7 +130,7 @@ export function createComparison(view, stopOtherPlayback) {
   }
   buttons.forEach(b => b.addEventListener('click', () => select(b.dataset.source)));
   seek.oninput = () => { if (session && !session.switching) jump(session, Number(seek.value)); };
-  function open({ src, start, seconds, notes, spans, uncertain, omitted = 0, originalLabel = 'The recording you uploaded.', named = [], decide = null }) {
+  function open({ src, start, seconds, notes, spans, uncertain, omitted = 0, originalLabel = 'Your recording.', named = [], decide = null }) {
     close();
     seek.max = seconds;
     const job = session = { src, start, seconds, notes, spans, omitted, originalLabel, audio: original, offset: start, mode: 'original' };

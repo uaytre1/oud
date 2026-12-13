@@ -109,7 +109,7 @@ function pickVersion(s) {
   const id = store.get('ver.' + s.id), choices = selectableVersions(s);
   return choices.find(v => v.id === id) || choices.find(v => v.id === BEST[s.id]) || choices[0];
 }
-function setSong(s) { song = s; store.set('song', s.id); version = pickVersion(s); setPass(); }
+function setSong(s) { song = s; store.set('song', s.id); if (!s.exercise) store.set('homeSong', s.id); version = pickVersion(s); setPass(); }   // U6: the last SONG opened (not an exercise), for Today's row
 function setVersion(v) { version = v; store.set('ver.' + song.id, v.id); setPass(); }
 // Uploaded songs (owner, 2026-12-02, F2: "you can't get to play the decoration ... not in play slowly or in the timed"):
 // in a song made from a recording, 'g' means only that the analyzer was not sure, not that the note is a decoration.
@@ -140,7 +140,7 @@ if (OLD_UPLOADS_GONE && !store.get('oldUploadsGone')) {
   store.set('oldUploadsGone', { n, at: Date.now() });
   if (n) setTimeout(() => toast(`${n} old song${n === 1 ? ' was' : 's were'} removed. Make ${n === 1 ? 'it' : 'them'} again from the recording.`, 6000), 1500);
 }
-for (const r of await shortNames(await mySongs.all())) { try { addSong(r.song); } catch (_) {} }
+for (const r of await shortNames(await mySongs.all())) { try { addSong(r.song); } catch (e) { noteErr(e, 'addSong upload ' + (r && r.id)); } }   // review T3: a saved upload that fails to load leaves a trace
 if (store.get('introSeen')) keepData();   // KEEP_DATA: a returning player's songs, takes and progress are kept (no prompt in Safari or Chrome)
 { const t = store.get('testSong'); if (t && t.versions) addSong(t); }   // tests only: tools/run_test.js MYSONG=<song.json>
 setSong(SONGS.find((s) => s.id === store.get('song')) || SONGS[0]);
@@ -200,6 +200,15 @@ const starsFor = (speed) => (speed >= 1 ? 3 : speed >= 0.8 ? 2 : 1);
 const needPicks = (g) => (g.tremSpan && g.count > 1 ? Math.min(3, g.count) : 1 + (g.notes || []).slice(1).filter((x, i) => x.t - g.notes[i].t >= 0.15).length);
 const starStr = (k) => '★'.repeat(k) + '☆'.repeat(3 - k);
 function nextLine() { for (let k = 1; k <= lineCount(); k++) if (!prog.done(k)) return k; return 'all'; }
+// U6 (fix round 2026-12-13): a song's lines and its next line without making it the open song (Today's "Line N ›" row
+// stays on his song while he browses a scale or a drill)
+function songLines(s) {
+  if (s === song) { let d = 0; const n = lineCount(); for (let k = 1; k <= n; k++) if (prog.done(k)) d++; return { n, d, next: nextLine(), slow: (k) => !!prog.get(k).slow }; }
+  const v = pickVersion(s), id = store.get('pass.' + s.id), raw = v.passes.find((x) => x.id === id) || v.passes[0];
+  const p = dropRemoved(s.id, v.id, raw.id, practisePass(s, raw)), n = linesOf(p.notes).length;
+  let d = 0, next = 'all'; for (let k = n; k >= 1; k--) if (prog.done(k, s, p)) d++; else next = k;
+  return { n, d, next, slow: (k) => !!prog.get(k, s, p).slow };
+}
 function suggestStep(l) { const g = prog.get(l); return !g.heard ? 'listen' : !g.slow ? 'slow' : 'time'; }
 
 // ------------------------------------------------------------------ navigation (hash routes, so iOS swipe-back works)
@@ -252,7 +261,13 @@ function parentOf(name) {
 }
 function goBack() {
   if (flowStep()) { endFlow(); return; }   // MENUS_FLOW: in today's guided lesson the corner button is ✕
-  if (!$('#lesson').hidden) { backTo(fromLearningPath ? '#/path' : '#/song'); return; }
+  if (!$('#lesson').hidden) {
+    // U5 (fix round 2026-12-13): a lesson opened from a tab (Today's "Line 1 ›") goes Back to that tab, not to a song page
+    // he never saw; only a cold link falls back to the song page
+    const top = (navOf() || { stack: [] }).stack.at(-1);
+    if (top && TAB_ROOTS.includes(top.h)) { fromApp = true; history.back(); return; }
+    backTo(fromLearningPath ? '#/path' : '#/song'); return;
+  }
   if ((navOf() || { stack: [] }).stack.length) { fromApp = true; history.back(); return; }
   const to = parentOf(curScreen);
   go(navHash() === to ? '#/' : to, true);
@@ -356,6 +371,7 @@ function route() {
   renderOudLinks();
   renderTuneGuide();
   renderFlowHead();   // MENUS_FLOW
+  screenHeading(name, here);   // A3
   if (keepScroll) { const y = scrollMem.get(key); window.scrollTo(0, y); requestAnimationFrame(() => { if (lastRoute && lastRoute.key === key) window.scrollTo(0, y); }); }
   if (name === 'lesson' && autoGuided && currentGuideItem()) {
     const expected = location.hash;
@@ -365,6 +381,30 @@ function route() {
     else lessonListen.auto = expected;
   }
   autoGuided = false;
+}
+// A3 (fix round 2026-12-13, accessibility review: no <main>, no heading on 11 screens, the title always "Oud Coach", focus
+// left on <body> after a new screen): the screen on show is the main landmark; it has exactly one level-1 heading (its own
+// <h1>, else the song's title on the song page, else the bar's title); the page title names it; and a pushed screen (not a
+// tab, not the first one) puts focus on that heading, so a screen reader starts there.
+let headedOnce = false;
+function screenHeading(name, here) {
+  const scr = document.getElementById(name); if (!scr) return;
+  $$('.screen[role="main"]').forEach((x) => { if (x !== scr) x.removeAttribute('role'); });
+  scr.setAttribute('role', 'main');
+  const shown = (e) => e && e.getClientRects().length && !e.closest('[hidden]');
+  scr.querySelectorAll('[data-h1]').forEach((e) => { e.removeAttribute('role'); e.removeAttribute('aria-level'); delete e.dataset.h1; });
+  let h = [...scr.querySelectorAll('h1')].find(shown);
+  if (!h) {
+    h = [name === 'songView' && $('#svHeroT'), scr.querySelector('.bar .bar-title')].find((e) => shown(e) && e.textContent.trim());
+    if (h) { h.setAttribute('role', 'heading'); h.setAttribute('aria-level', '1'); h.dataset.h1 = '1'; }
+  }
+  const t = h ? h.textContent.replace(/\s+/g, ' ').trim() : '';
+  document.title = name === 'home' ? 'Today · Oud Coach' : t ? `${t} · Oud Coach` : 'Oud Coach';
+  if (h && headedOnce && !TAB_ROOTS.includes(here) && name !== 'welcomeView' && !OPEN_SHEETS.some((x) => !x.hidden)) {
+    if (!h.hasAttribute('tabindex')) h.tabIndex = -1;
+    h.focus({ preventScroll: true });
+  }
+  headedOnce = true;
 }
 // MOTION_VT (motion builder, 2026-12-12; MOTION_2, 2026-12-13): a push or Back lays the new screen over the old one, from
 // 10 px in its direction (style.css "MOTION_2"), through the View Transitions API (Safari 18+, Chrome 111+). A tab switch, or
@@ -431,22 +471,68 @@ $$('[data-gear]').forEach((b) => b.addEventListener('click', openSettings));   /
 // SHEET_DIALOG (2026-12-11, ui F11: the lesson settings sheet kept focus on the gear behind it and Escape did nothing): every
 // sheet (but the welcome intro, which has its own) is a modal dialog: on open, focus moves to its first control; Escape
 // closes it; on close, focus goes back to the button that opened it.
+// PRESSED (fix round 2026-12-13, accessibility review A5: eight groups of segments and chips drew "selected" with .on only,
+// so a screen reader could not tell which speed, string count or mode was on): a button in a choice group (.seg, .vchips,
+// .preset-chips, the risha trainer's modes) says aria-pressed, kept in step with its .on class wherever the code sets it
+// (pace.js, coach.js, record-oud.js and the lesson's speed row set .on themselves). Buttons that open something
+// (data-more, a "More versions" chip) and groups that already speak (aria-pressed / aria-current set) are left alone.
+const PRESSED_GROUPS = '.seg, .vchips, .preset-chips, #paceModes';
+function syncPressed(b) {
+  if (!b || b.tagName !== 'BUTTON' || b.dataset.noPress !== undefined || b.classList.contains('more') || !b.parentElement || !b.parentElement.matches(PRESSED_GROUPS)) return;
+  const on = b.classList.contains('on') || b.classList.contains('sel');
+  if (on) b.dataset.ps = '1';
+  else if (!b.dataset.ps && b.hasAttribute('aria-pressed')) return;   // a group whose own code sets aria-pressed
+  if (b.getAttribute('aria-pressed') !== String(on)) b.setAttribute('aria-pressed', String(on));
+}
+new MutationObserver((ms) => {
+  for (const m of ms) {
+    if (m.type === 'attributes') syncPressed(m.target);
+    else for (const n of m.addedNodes) if (n.nodeType === 1) { syncPressed(n); if (n.matches(PRESSED_GROUPS)) [...n.children].forEach(syncPressed); else n.querySelectorAll && n.querySelectorAll(':is(' + PRESSED_GROUPS + ') > button').forEach(syncPressed); }
+  }
+}).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+document.querySelectorAll(':is(' + PRESSED_GROUPS + ') > button').forEach(syncPressed);
+// SHEET_INERT (below): the open sheets, the newest (on top) last
+const INERTED = new Set(), OPEN_SHEETS = [];   // open sheets, the newest (on top) last
+const topSheet = () => OPEN_SHEETS.filter((x) => !x.hidden).at(-1) || null;
 $$('.sheet').forEach((sh) => {
   if (sh.id === 'intro') return;
   const boxEl = sh.querySelector('.sheet-box'); if (boxEl) { boxEl.setAttribute('aria-modal', 'true'); if (!boxEl.hasAttribute('tabindex')) boxEl.tabIndex = -1; }
   let opener = null;
   new MutationObserver(() => {
+    const a = document.activeElement;
+    const k = OPEN_SHEETS.indexOf(sh); if (k >= 0) OPEN_SHEETS.splice(k, 1); if (!sh.hidden) OPEN_SHEETS.push(sh);
+    sheetInert();   // SHEET_INERT: before focus moves (on close the opener is focusable again)
     if (!sh.hidden) {
-      if (sh.contains(document.activeElement)) return;
-      opener = document.activeElement && document.activeElement !== document.body ? document.activeElement : null;
+      if (sh.contains(a)) return;
+      opener = a && a !== document.body ? a : null;
       const first = sh.querySelector('[data-close], button:not([hidden]), [href], input, select, summary');
       requestAnimationFrame(() => { if (!sh.hidden) (first || boxEl || sh).focus({ preventScroll: true }); });
     } else if (opener) { const o = opener; opener = null; if (document.body.contains(o) && !o.closest('[hidden]')) o.focus({ preventScroll: true }); }
   }).observe(sh, { attributes: true, attributeFilter: ['hidden'] });
 });
+// SHEET_INERT (fix round 2026-12-13, review A2: the sheets said aria-modal but Tab walked out into the page behind, 16-24 of
+// 25 stops): while a sheet is open, everything beside it on its way up to <body> is inert (no focus, no taps, out of the
+// accessibility tree). The ⋯ sheet sits inside the song screen, so its siblings go inert, not the screen. Live regions
+// (the toast, the result's spoken line) stay out of it, so they still speak.
+function sheetInert() {
+  for (const e of INERTED) e.inert = false;
+  INERTED.clear();
+  const open = topSheet();
+  if (!open) return;
+  for (let n = open; n.parentElement && n !== document.body; n = n.parentElement)
+    for (const s of n.parentElement.children) if (s !== n && !s.inert && !/^(SCRIPT|STYLE|LINK)$/.test(s.tagName) && !s.matches('[aria-live], [role=status], [role=alert]')) { s.inert = true; INERTED.add(s); }
+}
 document.addEventListener('keydown', (e) => {
+  if (e.key === 'Tab') {   // SHEET_INERT: Tab and Shift-Tab go round the open sheet (not out to the browser)
+    const sh = topSheet(); if (!sh) return;
+    const f = [...sh.querySelectorAll('button, [href], input, select, textarea, summary, [tabindex]:not([tabindex="-1"])')].filter((x) => !x.disabled && x.getClientRects().length && !x.closest('[hidden], [inert], details:not([open]) > :not(summary)') && getComputedStyle(x).visibility !== 'hidden');
+    if (!f.length) return;
+    const a = document.activeElement, i = f.indexOf(a);
+    if (e.shiftKey ? i <= 0 : i === f.length - 1 || i < 0 && !sh.contains(a)) { e.preventDefault(); (e.shiftKey ? f.at(-1) : f[0]).focus(); }
+    return;
+  }
   if (e.key !== 'Escape') return;
-  const open = $$('.sheet').filter((x) => !x.hidden && x.id !== 'intro').pop();
+  const open = topSheet() || $$('.sheet').filter((x) => !x.hidden && x.id !== 'intro').pop();
   if (open) { e.preventDefault(); open.hidden = true; }
 });
 $$('.sheet').forEach((s) => s.addEventListener('click', (e) => { if (e.target === s || e.target.closest('[data-close]')) {
@@ -518,7 +604,7 @@ const welcomeQuestions = [
   // 5/6 question was never reached by a new user; asked here when he has his oud (the tuner then offers the low tuning)
   { key: 'courses', when: (a) => a[0] !== 'no', title: 'How many strings does your oud have?', hint: 'Count each pair of strings as one; a single low string counts as one too.',
     choices: [['6', '6 strings', 'The most common oud today.'], ['5', '5 strings', 'An older or smaller oud.']] },
-  { title: 'How much have you played?', hint: 'We’ll use this to pick where your learning path starts.',
+  { title: 'How much have you played?', hint: 'We’ll use this to choose where your path starts.',
     choices: [['new', 'I’m just starting'], ['little', 'I know a few notes'], ['yes', 'I can already play songs']] },
   { title: 'How do you want to learn?', hint: 'You can change this in Settings anytime.',
     choices: [['ear', 'By ear', 'Hear a phrase and find it on the oud.'], ['notes', 'By notes', 'Follow the note, string and finger.']] }
@@ -657,30 +743,35 @@ function renderHome() {
     li.append(mark, t, m); list.append(li);
   });
   // Keep going 1: the song he is in the middle of (the one open last; an exercise does not count), with a pill into its next line
-  const mid = !song.exercise, s2 = mid ? song : target;
+  // U11 (fix round 2026-12-13): day one (nothing played, before stage 3 of the path) offers what today's lesson offers:
+  // hear the song's line, not "Line 1 ›" into Slowly while the lesson card says he plays it from stage 3
+  const learnedN = MAQAM_ORDER.filter(maqamLearned).length;
+  const anyDone = learnedN > 0 || Object.values(prog.all).some((x) => x && (x.time || x.slow || x.heard));
+  const st = Math.max(0, Math.min(STAGES.length - 1, store.get('path.stage', 0)));
+  const early = !anyDone && st < 2;
+  // U6 (fix round): the song is the last SONG he opened, even when a scale or a drill was opened after it
+  const hs = !song.exercise ? song : SONGS.find((x) => x.id === store.get('homeSong') && !x.exercise) || SONGS.find((x) => x.id === store.get('lastSong') && !x.exercise);
+  const mid = !!hs, s2 = hs || target;
   $('#homeSongName').textContent = s2.title;
   const go2 = $('#homeSongGo');
   if (mid) {
-    let d = 0; const n = lineCount(); for (let k = 1; k <= n; k++) if (prog.done(k)) d++;
-    const nxt = nextLine();
+    const { n, d, next: nxt, slow } = songLines(s2);
     $('#homeSongSub').textContent = nxt === 'all' ? `Every line learned · ${n} of ${n}` : d ? `${d} of ${n} lines learned` : `${n} lines`;   // DAY_ONE: no zeros
-    go2.hidden = nxt === 'all'; go2.textContent = `Line ${nxt} ›`; go2.setAttribute('aria-label', `Practise line ${nxt} of ${s2.title}`);
-    go2.onclick = () => go(`#/lesson/${nxt}/${prog.get(nxt).slow ? 'time' : 'slow'}`);
+    go2.hidden = nxt === 'all'; go2.textContent = early ? 'Hear it ›' : `Line ${nxt} ›`; go2.setAttribute('aria-label', early ? `Hear line 1 of ${s2.title}` : `Practice line ${nxt} of ${s2.title}`);
+    go2.onclick = () => { if (s2 !== song) setSong(s2); go(early ? '#/lesson/1/listen' : `#/lesson/${nxt}/${slow(nxt) ? 'time' : 'slow'}`); };
   } else {
     $('#homeSongSub').textContent = 'Open the song and its lines';
     go2.hidden = true;
   }
-  $('#homeSong').onclick = () => { if (!mid) setSong(s2); go('#/song'); };
+  $('#homeSong').onclick = () => { if (s2 !== song) setSong(s2); go('#/song'); };
   // Keep going 2: the maqams, named once: today's maqam
-  const m = todayMaqam(), learnedN = MAQAM_ORDER.filter(maqamLearned).length;
-  $('#homeMaqamT').innerHTML = `Maqams · <bdi class="ar">${MAQAM_AR[m]}</bdi> today`;
-  $('#homeMaqamS').textContent = `${learnedN ? `${learnedN} of ${MAQAM_ORDER.length} learned · ` : ''}hear it, play it, name it`;
+  const m = todayMaqam();
+  $('#homeMaqamT').innerHTML = early ? 'Maqams' : `Maqams · <bdi class="ar">${MAQAM_AR[m]}</bdi> today`;   // U11: no "today" before his lesson has a maqam
+  $('#homeMaqamS').textContent = early ? 'From stage 2 of your path' : `${learnedN ? `${learnedN} of ${MAQAM_ORDER.length} learned · ` : ''}hear it, play it, name it`;
   // DAY_ONE (2026-12-12, overall critique item 14: day one said "Keep going" over "0 of 8" counts): nothing learned yet ->
   // "Up next", and no zero counts
-  const anyDone = learnedN > 0 || Object.values(prog.all).some((x) => x && (x.time || x.slow || x.heard));
   $('#homeKeepLabel').textContent = anyDone ? 'Keep going' : 'Up next';
   // Keep going 3: the learning path (its page: the stage's steps and the other stages)
-  const st = Math.max(0, Math.min(STAGES.length - 1, store.get('path.stage', 0)));
   $('#homePathT').textContent = `Your path · stage ${st + 1} of ${STAGES.length}`;
   $('#homePathSub').innerHTML = STAGES[st].title.replace(/([؀-ۿ][؀-ۿ\s]*[؀-ۿ]|[؀-ۿ])/g, '<bdi class="ar">$1</bdi>');
   renderReviewCard();   // BY_EAR
@@ -718,8 +809,8 @@ function maqamEarSong(m) {
   const pal = [...v.lines[0], ...v.lines[1]].filter((k, i, a) => a.indexOf(k) === i);
   const groups = [[0], [2], [1], [3], [4], [7], [5], [6], [0, 1], [0, 2], [2, 1], [0, 3], [3, 4], [4, 2], [0, 1, 2], [2, 1, 0], [2, 3, 4], [4, 3, 2], [0, 1, 2, 3], [3, 2, 1, 0], [4, 5, 6, 7]];
   const tonic = ((NOTES[pal[0]] || {}).name || 'Re').split(' ')[0];
-  return useSong({ id: 'ear-' + m, title: MAQAM_AR[m], titleEn: `${MAQAM_NAME[m]}: notes by ear`, artist: '', part: 'Notes by ear', maqam: `${MAQAM_NAME[m]} on ${tonic}`,
-    exercise: true, singleNotes: true, versions: [{ id: 'ear', name: 'Notes by ear', paced: true, lines: groups.map((g) => g.map((i) => pal[i]).filter(Boolean)) }] });
+  return useSong({ id: 'ear-' + m, title: MAQAM_AR[m], titleEn: `${MAQAM_NAME[m]}: single notes`, artist: '', part: 'Single notes', maqam: `${MAQAM_NAME[m]} on ${tonic}`,
+    exercise: true, singleNotes: true, versions: [{ id: 'ear', name: 'Single notes', paced: true, lines: groups.map((g) => g.map((i) => pal[i]).filter(Boolean)) }] });
 }
 function openPathPractice() {
   const m = todayMaqam();
@@ -848,7 +939,7 @@ function renderSongs() {
   const hasMine = minePanel.children.length > 0;
   minePanel.append(mk);
   if (hasMine) {   // DESIGN_9: export is a quiet row at the end of My songs
-    const ex = el('button', 'song-card sl-row up-export-row', '<span class="sl-txt"><b>Export all uploads</b><span class="sl-sub">One file with every song you made</span></span><i class="sl-chev" aria-hidden="true">›</i>'); ex.type = 'button';
+    const ex = el('button', 'song-card sl-row up-export-row', '<span class="sl-txt"><b>Export my songs</b><span class="sl-sub">One file with every song you made</span></span><i class="sl-chev" aria-hidden="true">›</i>'); ex.type = 'button';
     ex.addEventListener('click', exportAllUploads);
     minePanel.append(ex);
   }
@@ -933,7 +1024,7 @@ function planForGoal() {
   // said "No mistakes!"): every Today's lesson starts in the tuner; the step ticks itself when every string has read green
   // once, and "Continue lesson" moves on without it (owner's daily practice, 2026-11-23: tune, right hand, left hand, song)
   if (TODAY_FROM_PATH && comeback()) items = comebackPlan(items);   // WELCOME_BACK
-  if (TUNE_FIRST) items = [...items.filter((it) => it.mode === 'read'), { song: 'tuner', version: '', pass: '', mode: 'tune', section: 0, title: 'Tune your oud', reason: 'Pick each string until it shows ✓.', minutes: 1 }, ...items.filter((it) => it.mode !== 'read')];   // a reading step (hold the oud) comes before tuning
+  if (TUNE_FIRST) items = [...items.filter((it) => it.mode === 'read'), { song: 'tuner', version: '', pass: '', mode: 'tune', section: 0, title: 'Tune your oud', reason: 'Pluck each string until it shows ✓.', minutes: 1 }, ...items.filter((it) => it.mode !== 'read')];   // a reading step (hold the oud) comes before tuning
   return items;
 }
 // TODAY_FROM_PATH (2026-12-12, teaching critique F2: "Today's steps come from the current stage"; decision 2026-11-23 "Daily
@@ -979,7 +1070,7 @@ function fromPath(items, { target, ver, part, hasPractised }) {
   rest = rest.map((it) => (it.song === 'maqamat' && /^Maqam of the day: /.test(it.title) ? { ...it, title: it.title.replace(/^Maqam of the day: (.+)$/, '$1 scale, Slowly') } : it));
   if (stage < 2 && !hasPractised) {
     rest = rest.filter((it) => it.song !== target.id && !it.memory);
-    rest.push({ song: target.id, version: ver.id, pass: part.id, mode: 'listen', section: 1, title: 'Hear your song', reason: `Line 1 of ${target.title}. You play it yourself from stage 3 of your path.`, minutes: 1 });
+    rest.push({ song: target.id, version: ver.id, pass: part.id, mode: 'listen', section: 1, title: 'Listen · line 1', reason: `Hear line 1 of ${target.title}. You play it yourself from stage 3 of your path.`, minutes: 1 });
   }
   return [...steps, ...rest];
 }
@@ -1166,6 +1257,7 @@ $('#qzNext').addEventListener('click', () => {
 });
 
 // ------------------------------------------------------------------ SONG: the path
+const EX_TILE = { warmups: 'Left hand', drills: 'Drills', maqamat: 'The 8 maqamat' };   // U9: the Practice tiles' names
 // The maqam card (owner, 2026-11-27; docs/memory/teaching-and-ui/oud-teaching.md): the song's maqam, its home note (tonic), and every
 // note of this version on the neck at its real place, the home notes in brass. Teachers teach a maqam, then songs in it.
 const SOLFA = { do: 0, re: 2, mi: 4, fa: 5, sol: 7, la: 9, si: 11 };
@@ -1257,6 +1349,9 @@ function renderSong() {
   const choices = selectableVersions(song);
   const shown = choices.filter((v) => !v.more || v === version).sort((a, b) => rank(a) - rank(b));
   vc.classList.toggle('short-list', !song.exercise && shown.length <= 2);
+  vc.classList.toggle('vchips', !!song.exercise); vc.classList.toggle('sg-vchips', !!song.exercise); vc.classList.toggle('ver-list', !song.exercise);
+  if (!song.exercise) versionRows(vc, () => renderSong());   // U4 + V5: the same list as the lesson's sheet
+  else {
   const makeRealChip = () => {
     const rb = el('button', 'vchip real-ver' + (realChipActive ? ' on' : ''), 'Recording');
     rb.type = 'button'; rb.setAttribute('aria-pressed', String(realChipActive));
@@ -1266,7 +1361,7 @@ function renderSong() {
       store.set('realMode', true); store.set('useReal', true);
       real.forget(); renderSong();
       if (await hasSavedMedia(song, version)) toast('Recording, with the notes on top', 4000);
-      else { pendingWatch = false; toast(`Pick ${version.media.file} from your files or photos to practice with the real recording.`, 4500); $('#realFile').click(); }
+      else { pendingWatch = false; toast(`Choose ${version.media.file} from your files or photos to practice with the real recording.`, 4500); $('#realFile').click(); }
     });
     return rb;
   };
@@ -1287,6 +1382,7 @@ function renderSong() {
   if (mediaVer && !addedReal) vc.prepend(makeRealChip());
   const hidden = choices.filter((v) => v.more && v !== version).length;
   if (hidden) { const m = el('button', 'vchip more', `+${hidden} more`); m.type = 'button'; m.addEventListener('click', () => { $('#svMore').hidden = true; openSettings(); }); vc.append(m); }
+  }
   const seg = $('#passSeg'); seg.innerHTML = '';
   seg.hidden = version.passes.length < 2;
   version.passes.forEach((p) => {
@@ -1317,9 +1413,12 @@ function renderSong() {
   $('#svProgTxt').textContent = song.exercise ? '' : `${learned} of ${n} learned`;
   $('#svLinesLabel').textContent = n > 8 && typeof sel === 'number' ? `Line ${sel} of ${n}` : 'Lines';
   // SONG_R2 hero: the name, then who and the maqam on one quiet line (no pill: it is not a button)
-  $('#svHeroT').textContent = song.title; $('#svHeroT').classList.toggle('latin', !/[؀-ۿ]/.test(song.title));   // LATIN_TITLE (.164)
-  $('#svHeroT').classList.toggle('long', song.title.length > 14);
-  $('#svHeroMaq').textContent = [song.titleEn && song.titleEn !== song.title ? song.titleEn : '', song.artist, song.exercise ? '' : song.maqam].filter(Boolean).join(' · ');
+  // U9 (fix round): an exercise page is titled as its Practice tile, its Arabic name under it; a maqam's home note in Arabic
+  const heroT = (song.exercise && EX_TILE[song.id]) || song.title;
+  $('#svHeroT').textContent = heroT; $('#svHeroT').classList.toggle('latin', !/[؀-ۿ]/.test(heroT));   // LATIN_TITLE (.164)
+  $('#svHeroT').classList.toggle('long', heroT.length > 14); $('#svHeroT').classList.toggle('xlong', heroT.length > 24);   // R9
+  $('#svHeroMaq').textContent = song.exercise && EX_TILE[song.id] ? [song.title, song.id === 'maqamat' ? song.artist : ''].filter(Boolean).join(' · ')
+    : [song.titleEn && song.titleEn !== song.title ? song.titleEn : '', song.artist, song.exercise ? '' : maqamLabel(song.maqam || '')].filter(Boolean).join(' · ');
   { const ln = sel === 'all' ? null : linesOf(pass.notes)[sel - 1];
     svLine = sel; { const sl = $('#svHearSlow'); sl.hidden = typeof sel !== 'number'; sl.setAttribute('aria-label', `Hear line ${sel} slower`); }   // SLOW_LINE
     const preview = $('#svNextNotes');
@@ -1458,17 +1557,19 @@ async function renderSongPlayer() {
   const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
   // a stretch of the recording: the whole part at full speed, or a line slower (SLOW_LINE), or a loop (AB_LOOP)
   const whole = { from: s0, len: mv ? Math.min((p0.end || 30) + 1.5, (mv.media.duration || 1e9) - s0) : 0, rate: 1,
-    t: src ? (song.mine ? 'Your recording' : 'The real recording') : 'Hear it played by the app', s: '' };
+    t: src ? (song.mine ? 'Your recording' : 'Real recording') : 'Hear it played by the app', s: '' };
   let seg = whole;
   const seek = $('#svSeek');
-  const show = () => { $('#svPlayT').textContent = seg.t; $('#svPlayS').textContent = seg.s; $('#svPlayTime').textContent = src ? mmss(seg.len / seg.rate) : ''; $('#svPlayBar').style.width = '0%'; seek.setAttribute('aria-valuenow', '0'); };
+  // A12 (fix round 2026-12-13): the seek bar says where it is in time ("0:42 of 2:10"), not a bare 0-100
+  const seekText = (f) => seek.setAttribute('aria-valuetext', `${mmss((seg.loop ? whole.len : seg.len) * f / 100)} of ${mmss(seg.loop ? whole.len : seg.len)}`);
+  const show = () => { $('#svPlayT').textContent = seg.t; $('#svPlayS').textContent = seg.s; $('#svPlayTime').textContent = src ? mmss(seg.len / seg.rate) : ''; $('#svPlayBar').style.width = '0%'; seek.setAttribute('aria-valuenow', '0'); seekText(0); };
   show();
   let gapWait = false;   // LOOP_GAP: true during the 1 s wait (Pause then stops it, bug review B4)
   const stop = () => { svGap++; gapWait = false; au.pause(); box.classList.remove('playing'); $('#svPlay').setAttribute('aria-label', 'Play the song'); };
   const paint = () => { const t = au.currentTime - seg.from, w0 = au.currentTime - whole.from;
     // a loop shows where it is in the whole part (its marks sit there); a stretch shows its own progress and time left
     const f = Math.max(0, Math.min(100, (100 * (seg.loop ? w0 / whole.len : t / seg.len))));
-    $('#svPlayBar').style.width = `${f}%`; seek.setAttribute('aria-valuenow', String(Math.round(f)));
+    $('#svPlayBar').style.width = `${f}%`; seek.setAttribute('aria-valuenow', String(Math.round(f))); seekText(f);
     $('#svPlayTime').textContent = seg.loop ? mmss(Math.max(0, w0)) : mmss(Math.max(0, (seg.len - t) / seg.rate)); return t; };
   au.ontimeupdate = () => { const t = paint();
     if (t >= seg.len) { if (seg.loop) { if (LOOP_GAP) { if (!au.paused) { const s1 = seg, tok = ++svGap; gapWait = true; au.pause(); au.currentTime = seg.from; setTimeout(() => { if (tok === svGap && gapWait && seg === s1 && seg.loop && au.paused && !$('#songView').hidden) { gapWait = false; au.play().catch(() => {}); } }, LOOP_GAP_S * 1000); } } else au.currentTime = seg.from; } else { stop(); au.currentTime = seg.from; } } };   // LOOP_GAP   // AB_LOOP: a loop starts again
@@ -1563,7 +1664,7 @@ async function renderWatchEntry() {
     : `Choose the recording to hear it with its notes`;
   b.onclick = () => {
     if (ok) { realMode = true; useRealInListen = true; store.set('realMode', true); store.set('useReal', true); go('#/lesson/all/listen'); }
-    else { pendingWatch = true; toast(`Pick ${curV.media.file} from your files or photos.`, 4500); $('#realFile').click(); }
+    else { pendingWatch = true; toast(`Choose ${curV.media.file} from your files or photos.`, 4500); $('#realFile').click(); }
   };
 }
 
@@ -2583,10 +2684,13 @@ const upload = createUpload({ $, el, go, toast, awake: { on: () => awake.on(), o
   },
   onSaved: (s, open) => {
   addSong(s);
+  // F3 (fix round 2026-12-13): a reading that ends while he is on Songs or Today shows the song there at once (the toast said
+  // "ready in Songs" over a list without it)
+  if (!open) { if (curScreen === 'songsView') renderSongs(); else if (curScreen === 'home') renderHome(); }
   if (open) {
     setSong(s);
     realMode = useRealInListen = false;
-    go('#/song');
+    go(open === 'line' ? '#/lesson/1/slow' : '#/song');   // U12: "Practice line 1 ›" from Make a song
   }
 } });
 // ---- Coaching tools: the Practice tab's buttons (echo, hard notes, taqsim, tremolo, write, tone) and the lesson's drone
@@ -3807,24 +3911,28 @@ function buildTake({ mode, speed, score, res, audio, extra = {} }) {
 // ------------------------------------------------------------------ settings sheet
 function tagOf(v) {
   if (v.id === BEST[song.id]) return '<span class="tag best">best</span>';
-  if (v.id === 'original') return '<span class="tag real">recording</span>';
+  if (v.id === 'original') return '<span class="tag real">real song</span>';
   return v.paced ? '<span class="tag notes">even pace</span>' : '<span class="tag measured">real timing</span>';
 }
 // ONE_SETTINGS (2026-12-12, menus critique F2; menus builder): this sheet is "Song options": only what belongs to the open
 // song (its version and its real recording). Main notes only, Repeat until right and How to read the notes live on the one
 // Settings page (they were here as well, with other words and other switches). The hidden #mainOnly stays only because the
 // lesson's "All notes" button still sets it.
-function openSettings() {
-  const list = $('#versionList'); list.innerHTML = '';
+// U4 + V5 (fix round 2026-12-13: two sheets were both "Song options", one with six version chips, the other with cards and
+// a fold): ONE version list, drawn here for both the song page's ⋯ sheet and the lesson's sheet: Main (its best), the real
+// Recording, Simple, then "More versions"; a card each, the chosen one with the pearl ring, the tags muted.
+function versionRows(list, after) {
+  list.innerHTML = '';
   const mediaVer = primaryMediaVer(song);
   const realRowActive = !!(mediaVer && realMode && version.media);
   const row = (v) => {
-    const b = el('button', 'ver-row' + (v === version && !realRowActive ? ' on' : ''), `<b>${v.name}</b>${tagOf(v)}<small>${v.about}</small>`);
-    b.type = 'button';
+    const on = v === version && !realRowActive;
+    const b = el('button', 'ver-row' + (on ? ' on' : ''), `<b>${escH(v.name)}</b>${tagOf(v)}<small>${v.about || ''}</small>`);
+    b.type = 'button'; b.setAttribute('aria-pressed', String(on));
     b.addEventListener('click', () => {
       realMode = false; useRealInListen = false;
       store.set('realMode', false); store.set('useReal', false);
-      setVersion(v); real.forget(); route(); toast(`Version: ${v.name}`);
+      setVersion(v); real.forget(); after(); toast(`Version: ${v.name}`);
     });
     return b;
   };
@@ -3837,15 +3945,15 @@ function openSettings() {
   choices.filter((v) => !isMore(v)).forEach((v) => {
     list.append(row(v));
     if (mediaVer && v.id === BEST[song.id]) {
-      const rb = el('button', 'ver-row' + (realRowActive ? ' on' : ''), '<b>Recording</b><span class="tag real">recording + notes</span><small>Play along with the recording; the notes and finger places show on top.</small>');
-      rb.type = 'button';
+      const rb = el('button', 'ver-row real-ver' + (realRowActive ? ' on' : ''), '<b>Recording</b><span class="tag real">real recording + notes</span><small>Play along with the real player; the notes and finger places show on top.</small>');
+      rb.type = 'button'; rb.setAttribute('aria-pressed', String(realRowActive));
       rb.addEventListener('click', async () => {
         if (!version.media) setVersion(mediaVer);
         realMode = true; useRealInListen = true;
         store.set('realMode', true); store.set('useReal', true);
-        real.forget(); route();
+        real.forget(); after();
         if (await hasSavedMedia(song, version)) toast('Version: Recording');
-        else { pendingWatch = false; toast(`Pick ${version.media.file} from your files or photos.`, 4500); $('#realFile').click(); }
+        else { pendingWatch = false; toast(`Choose ${version.media.file} from your files or photos.`, 4500); $('#realFile').click(); }
       });
       list.append(rb);
     }
@@ -3856,12 +3964,19 @@ function openSettings() {
     d.append(el('summary', '', `More versions (${more.length})`));
     more.forEach((v) => d.append(row(v))); list.append(d);
   }
+}
+function openSettings() {
+  versionRows($('#versionList'), () => route());
+  // U4: the lesson's sheet is "Version and recording" (an exercise has no recording: "Exercise options")
+  const t = song.exercise ? 'Exercise options' : 'Version and recording';
+  $('#settingsTitle').textContent = t; $('#settings .sheet-box').setAttribute('aria-label', t);
+  $('#settingsRecLabel').hidden = $('#recBox').hidden = !!song.exercise;
   renderRecBox();
   $('#settings').hidden = false;
 }
 async function renderRecBox() {
   const box = $('#recBox'); box.innerHTML = '';
-  if (!version.media) { box.append(el('p', 'muted small', `${version.name} has no recording. Pick a version marked “real timing”.`)); return; }
+  if (!version.media) { box.append(el('p', 'muted small', `${version.name} has no recording. Choose a version marked “real timing”.`)); return; }
   const rec = (await mediaStore.get(`${song.id}:${version.id}`)) || (await mediaStore.get(`file:${version.media.file}`));
   if (rec && rec.blob) {
     box.append(el('p', 'small', `✓ Loaded on this phone. Listen shows the real player with live notes for ${version.name}.`));
@@ -3937,7 +4052,17 @@ async function openTakes() {
   $('#sendAll').hidden = $('#sendEvery').hidden = !list.length;
   $('#takesTeam').hidden = !list.length && !SONGS.some((x) => x.mine);
   $('#clearHist').hidden = !list.length;
-  if (!list.length) ul.append(el('li', 'muted', 'No takes yet.'));
+  if (!list.length && top.length) ul.append(el('li', 'muted', 'No takes yet.'));
+  // V15 (fix round): nothing at all yet: one muted line and one way on (two loose lines in two sizes, no action, before)
+  const empty = !list.length && !top.length;
+  $('#takesEmpty').hidden = !empty;
+  for (const id of ['weakLabel', 'weak', 'historyLabel', 'history']) $('#' + id).hidden = empty;
+  $('#takesStart').onclick = () => {
+    $('#takesSheet').hidden = true;
+    const s = SONGS.find((x) => x.id === store.get('homeSong') && !x.exercise) || SONGS.find((x) => x.id === store.get('lastSong') && !x.exercise) || SONGS.find((x) => !x.exercise);
+    if (s !== song) setSong(s);
+    const n = songLines(s).next; go(`#/lesson/${n === 'all' ? 1 : n}/slow`);
+  };
   // TAKES_DAYS (2026-12-11, TODO "My takes is plain: no grouping by day, no best score"): a header per day (Today,
   // Yesterday, then the date) and "★ best" on the best take of each song part and way of playing (when it has 2+)
   const shown = list.slice(0, 30), modeOf = (t) => ({ wait: 'Slowly', along: 'In time', free: 'Free', step: 'Slowly', time: 'In time' }[t.mode] || t.mode);
@@ -4037,6 +4162,20 @@ window.addEventListener('hashchange', (e) => {
   if (tunerImpl) tunerImpl.render();
 });
 const tunerBack = () => tunerReturn && { label: tunerReturn.label, n: tunerAutoLock, fn: () => { const h = tunerReturn && tunerReturn.hash; tunerReturn = null; if (history.length > 1) history.back(); else go(h); } };
+// U7 (fix round 2026-12-13): Tune as a tool, every string in tune: the brass button plays on, "Play line N ›" of his last song
+// (Slowly until that line has passed Slowly, then In time), like the tuners that hand back to what you were about to play
+let tunerAfterMemo = { at: -1e9, v: null };   // the tuner draws every frame: read the song once a second
+const tunerAfter = () => {
+  if (performance.now() - tunerAfterMemo.at < 1000) return tunerAfterMemo.v;
+  tunerAfterMemo = { at: performance.now(), v: tunerAfterNow() };
+  return tunerAfterMemo.v;
+};
+const tunerAfterNow = () => {
+  const s = SONGS.find((x) => x.id === store.get('homeSong') && !x.exercise) || SONGS.find((x) => x.id === store.get('lastSong') && !x.exercise) || (!song.exercise ? song : null);
+  if (!s) return null;
+  const { next, slow } = songLines(s); if (next === 'all') return null;
+  return { label: `Play line ${next} ›`, fn: () => { if (s !== song) setSong(s); go(`#/lesson/${next}/${slow(next) ? 'time' : 'slow'}`, true); } };
+};
 // Today's lesson tune step (TUNE_FIRST, DAILY PRACTICE section): the tuner's own buttons drive it (its bar is hidden in
 // style-tuner.css): "Skip tuning ›" = Continue lesson (helped), "Next step ›" after 6 of 6 = done
 const tunerGuide = { on: () => !!tuneGuideItem(), done: () => advanceTune(true), skip: () => advanceTune(false) };
@@ -4047,7 +4186,7 @@ import('./tuner.js').then(({ createTuner, setTunerRef }) => {
   // ANY_NOTE: the notes of the song he is on (main notes of the version, every pass), low to high
   const songNotes = () => { const keys = new Set(); for (const p of (version && version.passes) || []) for (const n of p.notes || []) if (n[3] !== 'g' && NOTES[n[1]]) keys.add(n[1]);
     return { label: (song && song.exercise && version && version.name) || (song && song.title) || 'the song', notes: [...keys].map((k) => NOTES[k]).sort((a, b) => a.midi - b.midi) }; };
-  tunerImpl = debug.tuner = createTuner({ audioCtx, strings: tunerStrings, toast, songNotes, guide: tunerGuide, back: tunerBack, playTone: (m, d) => { stopAll(); playNote(m, 0, d); }, refPitch: { get: refHz, set: setRef }, applyTuning: (t) => {
+  tunerImpl = debug.tuner = createTuner({ audioCtx, strings: tunerStrings, toast, songNotes, guide: tunerGuide, back: tunerBack, after: tunerAfter, playTone: (m, d) => { stopAll(); playNote(m, 0, d); }, refPitch: { get: refHz, set: setRef }, applyTuning: (t) => {
     store.set('s5', t.s5); store.set('s6', validS6Index(t.s5, t.s6));
     setOpenLow(); syncS6Select(); tuner.render(); renderOudLinks();
     toast(`Strings 5 and 6 set to ${t.ar}. Change it in Settings any time.`, 4000);
@@ -4133,6 +4272,15 @@ function renderSettings() {
   $('#setEditNotes').checked = store.get('editNotes', true);   // ONE_SETTINGS: Advanced
   $('#setVersion').textContent = `Version ${BUILD}`;   // a newer one shows "Tap to update" at the top by itself
   { const e = errSummary(); $('#setErrs').hidden = !e; if (e) $('#setErrsText').textContent = e.text; }   // ERRLOG (review T3)
+  // T5 (fix round 2026-12-13): how much of the phone the app uses (songs, recordings, takes), so a full phone has a reason
+  // and a place to free room (My takes); nothing is shown where the browser cannot say
+  try {
+    navigator.storage.estimate().then(({ usage }) => {
+      if (!Number.isFinite(usage)) return;
+      const mb = usage / 1e6, t = mb < 1 ? 'under 1 MB' : mb < 10 ? `${mb.toFixed(1)} MB` : `${Math.round(mb)} MB`;
+      $('#setStorageText').textContent = `Oud Coach uses ${t} on this phone: songs, recordings and takes.`; $('#setStorage').hidden = false;
+    }).catch((e) => noteErr(e, 'storage estimate'));
+  } catch (_) { /* no StorageManager (old Safari): the line stays hidden */ }
 }
 $$('#setCourses button').forEach((b) => b.addEventListener('click', () => { store.set('courses', +b.dataset.c); setOpenLow(); tuner.render(); renderSettings(); toast(`Set for a ${b.dataset.c}-string oud.`); }));
 $('#setRepeat').addEventListener('change', (e) => { store.set('repeat', e.target.checked); if (!e.target.checked) repeat.cancel(); });
@@ -4153,6 +4301,7 @@ $('#setSendTakes').addEventListener('click', () => sendTakes(0));
 $('#setExportSongs').addEventListener('click', exportAllUploads);
 $('#setEditNotes').addEventListener('change', (e) => { store.set('editNotes', e.target.checked); const b = $('#editNotesBtn'); if (b) b.hidden = !e.target.checked; });
 // ERRLOG (review T3): "3 problems since Tue 9 Dec · Copy" puts the log on the clipboard, to paste to the team
+$('#setStorageTakes').addEventListener('click', () => openTakes());   // T5: where room is freed
 $('#setErrsCopy').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText(errText()); toast('Copied. Paste it in a message to the team.'); }
   catch (_) { toast('Could not copy here. Send a take instead: it carries the list.'); }
@@ -4160,32 +4309,39 @@ $('#setErrsCopy').addEventListener('click', async () => {
 
 // ------------------------------------------------------------------ HOW-TO GUIDES
 // Short sourced guides (js/howto.js), opened from a path step, the risha trainer or Settings → Help.
-function howtoCard(k) {
+function howtoCard(k, brief = false) {
   const c = HOWTO[k]; if (!c) return '';
   const li = (a) => a.map((x) => `<li>${arSpan(x)}</li>`).join('');
-  return `<section class="howto"><h3><span class="ht-t">${arSpan(c.t)}</span>${c.ar ? ` <bdi class="ar">${c.ar}</bdi>` : ''}</h3><ol>${li(c.steps)}</ol>` +
-    (c.check && c.check.length ? `<div class="ht-box"><b>Check yourself</b><ul>${li(c.check)}</ul></div>` : '') +
+  const more = (c.check && c.check.length ? `<div class="ht-box"><b>Check yourself</b><ul>${li(c.check)}</ul></div>` : '') +
     (c.mistakes && c.mistakes.length ? `<div class="ht-box bad"><b>Common mistakes</b><ul>${c.mistakes.map(([m, f]) => `<li>${arSpan(m)} → ${arSpan(f)}</li>`).join('')}</ul></div>` : '') +
-    (c.src && c.src.length ? `<p class="ht-src">Sources: ${c.src.map((u, i) => `<a href="${u}" target="_blank" rel="noopener">${i + 1}</a>`).join(' · ')}</p>` : '') + '</section>';
+    (c.src && c.src.length ? `<p class="ht-src">Sources: ${c.src.map((u, i) => `<a href="${u}" target="_blank" rel="noopener" aria-label="Source ${i + 1}">${i + 1}</a>`).join(' · ')}</p>` : '');
+  // SIT_BRIEF (fix round, review U3): from Today's lesson only the steps show; the checks and mistakes fold away
+  return `<section class="howto"><h3><span class="ht-t">${arSpan(c.t)}</span>${c.ar ? ` <bdi class="ar">${c.ar}</bdi>` : ''}</h3><ol>${li(c.steps)}</ol>` +
+    (brief && more ? `<details class="ht-more"><summary>Check yourself and common mistakes</summary>${more}</details>` : more) + '</section>';
 }
 let howtoNext = null;   // SIT_NEXT: set while Today's lesson opens a reading step (openGuideStep)
 function openHowto(keys, title) {
   const ks = (Array.isArray(keys) ? keys : [keys]).filter((k) => HOWTO[k]); if (!ks.length) return;
-  $('#howtoTitle').textContent = title || HOWTO[ks[0]].t;
-  $('#howtoBody').innerHTML = ks.map(howtoCard).join('');
-  $('#howtoBody').classList.toggle('single', ks.length === 1);           // one card: its title is already in the header
-  if (!title) { const t1 = $('#howtoBody .howto .ht-t'); if (t1) t1.hidden = true; }   // SIT_NEXT: the first card's title is the header (it said it twice)
   const nx = howtoNext; howtoNext = null;
-  if (nx) {   // SIT_NEXT: from Today's lesson, one main button to the next step at the end of the guide
+  $('#howtoTitle').textContent = title || HOWTO[ks[0]].t;
+  // SIT_BRIEF (fix round 2026-12-13, review U3: the first open ended in a 379-word sheet whose only forward button was
+  // 1980 px down): from Today's lesson the first guide shows its steps only, the other guides and the checks are folded
+  // under them, and the button to the next step stays in view at the foot of the sheet.
+  $('#howtoBody').innerHTML = nx ? howtoCard(ks[0], true) + (ks.length > 1 ? `<details class="ht-more"><summary>More: ${ks.slice(1).map((k) => arSpan(HOWTO[k].t.toLowerCase())).join(', ')}</summary>${ks.slice(1).map((k) => howtoCard(k)).join('')}</details>` : '') : ks.map((k) => howtoCard(k)).join('');
+  $('#howtoBody').classList.toggle('single', ks.length === 1 || !!nx);   // one card: its title is already in the header
+  if (!title) { const t1 = $('#howtoBody .howto .ht-t'); if (t1) t1.hidden = true; }   // SIT_NEXT: the first card's title is the header (it said it twice)
+  const foot = $('#howtoFoot'); foot.innerHTML = ''; foot.hidden = !nx;
+  if (nx) {   // SIT_NEXT: from Today's lesson, one main button to the next step
     const s = guideSession(), it = s?.items[s.index];
-    const b = el('button', 'btn primary huge ht-next', `${ks[0] === 'hold' ? 'I’m sitting right' : 'Got it'} · Next: ${it && it.mode === 'tune' ? 'tune' : 'next step'} ›`); b.type = 'button';
+    const b = el('button', 'btn primary ht-next', `${ks[0] === 'hold' ? 'I’m sitting right' : 'Got it'} · Next: ${it && it.mode === 'tune' ? 'tune' : 'next step'} ›`); b.type = 'button';
     b.addEventListener('click', () => { $('#howtoSheet').hidden = true; nx(); });
-    $('#howtoBody').append(b);
+    foot.append(b);
   }
   $('#howtoSheet').hidden = false; $('#howtoBody').scrollTop = 0;
 }
 function openHowtoList() {
   $('#howtoTitle').textContent = 'How-to guides';
+  $('#howtoFoot').hidden = true; $('#howtoFoot').innerHTML = '';
   const body = $('#howtoBody'); body.innerHTML = ''; body.classList.remove('single');
   Object.entries(HOWTO).forEach(([k, c]) => {
     const b = el('button', 'ht-row', `<b>${arSpan(c.t)}</b>${c.ar ? `<small><bdi class="ar">${c.ar}</bdi></small>` : ''}<i>›</i>`); b.type = 'button';
