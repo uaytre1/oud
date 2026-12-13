@@ -380,6 +380,54 @@ export function tremoloNotes(notes, spans) {
   }
   return out.sort((a, b) => a.t - b.t);
 }
+// ORN_PLAY (2026-12-13, ornaments phase 4; the teachers: a grace "steals its time from the big note" and is "taken with
+// the same risha"; a mordent is main, neighbour, main, fast; a trill alternates the two, one stroke per pair, one per note,
+// or with رش): an upload's main note may carry its ornament (n.orn = {kind, midi, len, way, notes, rate}, js/library.js).
+// What he hears plays it WITH the main note, as more notes through the same plan and voices (nothing about how a pluck
+// sounds changes): grace 'same' = the neighbour on the stroke, the main pitch len later in the same stroke; grace 'own' =
+// the neighbour picked len before the main pick; mordent = main, neighbour len later, main again len after that; trill =
+// main and neighbour alternating at its rate for len (a pair trill picks each main and slurs each neighbour; 'each' picks
+// every note; 'rash' = the tremolo strokes inside the trill alternate the two pitches), ending on the main note. A note in
+// the same stroke (no pick of its own) is played SOFT: plan's existing soft entry (TREM_SOFT: SOFT_SKIP into its take, a
+// WRIST_IN fade-in) at QUICK_GAIN, the existing quick level: the nearest the player has to a slur; a true same-stroke sound
+// would need a new voice path (the owner's ear). Only playPlucks adds them: renderPlucks (The Ear, song-compare) is unchanged,
+// and a note list with no ornament comes back as the very same array. ORN_PLAY = false: as before.
+export const ORN_PLAY = true;
+const ORN_RATE = 10, ORN_MIN = 0.02;   // a trill with no measured rate: 10 notes a second (the reader's trills: 6-16)
+export function ornamentNotes(notes, src = notes) {
+  if (!ORN_PLAY || !src.some((n) => n && n.orn)) return notes;
+  const rash = src.filter((n) => n.orn && !n.trem && n.orn.kind === 'trill' && n.orn.way === 'rash')
+    .map((n) => ({ t0: n.t, t1: n.t + Math.max(0.05, +n.orn.len || 0), midi: n.midi, nb: n.orn.midi, rate: n.orn.rate || ORN_RATE }));
+  const inRash = (n) => rash.find((w) => Math.abs(n.midi - w.midi) < 0.3 && n.t >= w.t0 - 0.02 && n.t < w.t1);
+  const out = [];
+  for (const n of notes) {
+    const { orn: o, ...base } = n;
+    if (n.trem) {   // a tremolo stroke: inside a rash trill every other stroke (by the trill's rate) takes the neighbour
+      const w = inRash(n);
+      out.push(w && Math.floor((n.t - w.t0) * w.rate + 1e-6) % 2 === 1 ? { ...base, midi: w.nb, rawMidi: null } : o ? base : n);
+      continue;
+    }
+    if (!o) { out.push(n); continue; }
+    const dur = n.dur > 0 ? n.dur : 0.5, soft = (x) => ({ ...x, ornSoft: true, gain: (n.gain ?? 0.9) * QUICK_GAIN });
+    const at = (t, midi, d, same) => { const x = { ...base, t: +t.toFixed(4), midi, dur: +Math.max(ORN_MIN, d).toFixed(4), ornOf: n.i ?? true }; return same ? soft(x) : x; };
+    if (o.kind === 'grace') {
+      if (o.way === 'own') { const len = Math.min(0.15, Math.max(0.03, +o.len || 0.06)); out.push(at(n.t - len, o.midi, len, false), base); }
+      else { const len = Math.min(0.9 * dur, Math.max(0.03, +o.len || 0.06)); out.push(at(n.t, o.midi, len, false), at(n.t + len, n.midi, dur - len, true)); }
+    } else if (o.kind === 'mordent') {
+      const len = Math.min(0.3 * dur, Math.max(0.025, +o.len || 0.06)), same = o.way !== 'own';
+      out.push({ ...base, dur: len }, at(n.t + len, o.midi, len, same), at(n.t + 2 * len, n.midi, dur - 2 * len, same));
+    } else if (o.kind === 'trill') {
+      if (o.way === 'rash' && notes.some((m) => m.trem && Math.abs(m.midi - n.midi) < 0.3 && m.t >= n.t - 0.02 && m.t < n.t + (+o.len || 0))) { out.push(base); continue; }   // its strokes are the trill
+      const len = Math.min(0.95 * dur, Math.max(0.05, +o.len || 0.3)), rate = Math.max(4, Math.min(20, +o.rate || ((o.notes || 0) > 1 ? (o.notes - 1) / len : ORN_RATE)));
+      let k = Math.max(2, Math.min(o.notes || Infinity, Math.floor(len * rate + 1e-6) + 1, 40)); if (k % 2 === 0 && n.t + k / rate < n.t + dur - ORN_MIN) k++;   // end on the main note
+      for (let i = 0; i < k; i++) {
+        const t = n.t + i / rate, last = i === k - 1;
+        out.push(i === 0 ? { ...base, dur: 1 / rate } : at(t, i % 2 ? o.midi : n.midi, last ? n.t + dur - t : 1 / rate, o.way === 'pair' && i % 2 === 1));
+      }
+    } else out.push(base);
+  }
+  return out.sort((a, b) => a.t - b.t);
+}
 const fall = (x) => 0.5 + 0.5 * Math.cos(Math.PI * Math.min(1, x));                // 1 -> 0 as x goes 0 -> 1, smooth
 const repick = (u) => u < DIP_T ? 1 - (1 - DIP) * (1 - fall(u / DIP_T)) : DIP * fall((u - DIP_T) / UNDER_T);
 // a fade as one gain curve, a point every 0.5 ms (Web Audio joins the points with straight lines: within 0.1% of the curve)
@@ -428,7 +476,7 @@ function plan(notes, speed, base) {
     lastPick.set(c, { m, t, stroke, trem: !!n.trem }); o.stroke = stroke;
     const both = [last.get(c + ':down'), last.get(c + ':up')], newest = Math.max(-1, ...both.filter((i) => i != null));
     o.quick = false;   // the ring rule: every take keeps its own attack (F1)
-    o.soft = TREM_SOFT && n.trem && newest >= 0 && out[newest].n.trem && Math.abs(out[newest].n.midi - m) < 0.3 && t - out[newest].t < QUICK;   // TREM_SOFT
+    o.soft = (TREM_SOFT && n.trem && newest >= 0 && out[newest].n.trem && Math.abs(out[newest].n.midi - m) < 0.3 && t - out[newest].t < QUICK) || (ORN_PLAY && n.ornSoft === true);   // TREM_SOFT; ORN_PLAY: an ornament's note in the same stroke (only ornamentNotes sets ornSoft)
     const gapPrev = out.length ? t - out[out.length - 1].t : 9; o.rapid = gapPrev < 0.17;
     if (SOUND_V3 && V3.overlap) {   // V3: other courses' fingered notes settle 2.75 dB over 150 ms from 22 ms AFTER this attack
       for (const [c2, h2] of ring) if (c2 !== c) for (const i of h2) if (!out[i].settled && !out[i].n.trem && out[i].n.finger) { out[i].stops.push([t + 0.022, 0.15, 10 ** (-2.75 / 20)]); out[i].settled = true; }
@@ -555,7 +603,7 @@ const LOOKAHEAD = 3, TICK = 0.5;
 const feeding = new Set();
 export function playPlucks(notes, t0, base, speed = 1, spans = null) {
   const ac = live();
-  notes = tremoloNotes(dropDoubles(notes), spans);
+  notes = ornamentNotes(tremoloNotes(dropDoubles(notes), spans), notes);   // ORN_PLAY: what he hears only (renderPlucks has no ornaments)
   const P = plan(notes, speed, base), job = { timer: 0 };
   let k = 0;
   const feed = () => {

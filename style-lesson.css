@@ -148,6 +148,26 @@
 #lesson #stage .lchip.tight.row-a { top: calc(50% - 32px - 37px); }
 #lesson #stage .lchip.tight.row-b { top: calc(50% - 32px + 37px); }
 #lesson #stage .lchip.tight.row-a .lc, #lesson #stage .lchip.tight.row-b .lc { height: 64px; }
+/* ORN_MARK (ornaments phase 4, 2026-12-13): an upload's ornament as a small mark on its main note; it moves nothing but its
+   own chip. On a chip it is a sign raised in the name's line, on the side the line reads from (a grace is written small,
+   before its note): grace = a slashed note head, mordent = its zigzag, trill = tr. On the big card it fills the empty column
+   left of the note, with the other note's name. */
+.orn { display: inline-flex; align-items: center; gap: 3px; color: var(--gold); font: 600 var(--t-sub)/1 var(--ui); white-space: nowrap; pointer-events: none; }
+.orn .orn-ar { font: 600 var(--t-sub)/1 var(--ar); unicode-bidi: isolate; }
+.orn .orn-ic { flex: none; width: 10px; height: 14px; }
+.orn .orn-ic.orn-wide { width: 22px; height: 13px; }
+.orn .orn-ic.orn-wave { width: 14px; height: 8px; margin-left: -1px; }
+.orn .orn-tr { font-style: italic; font-weight: 650; letter-spacing: -.02em; }
+#lesson #stage :is(.chip, .lchip) .ar .orn { vertical-align: top; margin: .1em 0 0 3px; line-height: 1.2; }
+#lesson #stage :is(.chip.ok, .chip.bad, .lchip.ok, .lchip.close, .lchip.bad) .ar .orn { color: inherit; }
+#lesson #stage .orn-big { grid-column: 1; grid-row: 1; justify-self: end; align-self: start; display: flex; margin-top: 6px; font-size: var(--t-row); line-height: 1; }
+#lesson #stage .orn-big[hidden] { display: none; }
+#lesson #stage .orn-big .orn { gap: 5px; min-height: 36px; padding: 4px 12px; border-radius: var(--r-pill); font-size: var(--t-row); box-shadow: inset 0 0 0 1.5px var(--gold); }
+#lesson #stage .orn-big .orn .orn-ar { font-size: var(--t-title); }
+#lesson #stage .orn-big .orn .orn-ic { width: 13px; height: 18px; }
+#lesson #stage .orn-big .orn .orn-ic.orn-wide { width: 28px; height: 16px; }
+#lesson.byear:not(.reveal) #stage .orn-big, #lesson.memnow #stage .orn-big { visibility: hidden; }   /* by ear / from memory: no hint */
+.real-note .orn { align-self: center; }
 #lesson #stage .lchip.tight.fit-m .ar { font-size: var(--t-title); }
 #lesson #stage .lchip.tight.fit-s .ar { font-size: var(--t-card); }
 /* the count-in: a small brass disc on top of the fret with three dots under it; never over a chip (motion.md fix 3) */

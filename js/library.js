@@ -131,6 +131,7 @@ function showTremolo(sp, k, list) {
   });
 }
 export const LEVEL_SOFT = true, LEVEL_SPAN = 4;
+export const ORN_KINDS = ['grace', 'mordent', 'trill'];
 export function buildPass(p0, mainOnly = false) {
   const cache = mainOnly ? builtMain : built;
   if (cache.has(p0)) return cache.get(p0);
@@ -149,12 +150,16 @@ export function buildPass(p0, mainOnly = false) {
   let lvMed = 0;
   if (LEVEL_SOFT && p.levels) { const v = p.levels.filter((x) => x != null).sort((a, b) => a - b); lvMed = v.length ? v[v.length >> 1] : 0; }
   const levelDb = (x) => (LEVEL_SOFT ? LEVEL_SPAN * Math.tanh((x - lvMed) / LEVEL_SPAN) : Math.max(-12, Math.min(8, x)));
-  const list = p.notes.map(([t, key, line, flag], i) => {
+  // ORN_CARRY (2026-12-13, ornaments phase 4): an upload's main note may carry its ornament as its fifth field
+  // ({kind, midi, len, way, ...}, js/upload-analyze.js ornPass); it rides on the note object as `orn` (full and main-notes
+  // passes alike). A note without one gets no `orn` key at all, so built-in songs build exactly as before.
+  const list = p.notes.map(([t, key, line, flag, orn], i) => {
     const next = i + 1 < p.notes.length ? p.notes[i + 1][0] : p.end;
     if (!NOTES[key]) throw new Error(`Unknown note key "${key}"`);
     const dur = +(next - t).toFixed(3);
     // quick: a real note, but so short that a phone mic may not catch it cleanly
     return { i, t, dur, key, line, grace: flag === 'g', rep: flag === 'r', quick: flag !== 'g' && dur < 0.16, ...NOTES[key],
+      ...(orn && typeof orn === 'object' && ORN_KINDS.includes(orn.kind) && Number.isFinite(orn.midi) ? { orn } : {}),
       // held within -12..+8 dB here too (as js/upload-analyze.js writes them since .15): a song saved while .14 was live
       // can hold unbounded levels, and the player must stay safe whatever a saved song holds
       ...(p.levels && p.levels[i] != null ? { gain: +(0.9 * 10 ** (levelDb(p.levels[i]) / 20)).toFixed(4) } : {}) };

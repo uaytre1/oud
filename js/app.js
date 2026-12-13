@@ -1,10 +1,10 @@
 import { STRINGS, STRING5_OPTIONS, STRING6_OPTIONS, TUNING_PRESETS_6, validS6Index, nameOf, NOTES, placeLow, isoWord, maqamLabel } from './notes.js';
 import { SONGS, WANTED, buildPass, linesOf, groupsOf, xLabel, touchLabel, clearBuilt, useSong, addSong, removeSong, LINE_SPLIT } from './library.js';
 import { mySongs, createUpload, shortNames, exportUploads, renameMine, decideMoment } from './my-songs.js';
-import { loadPlucks, plucksReady, playPlucks, stopPlucks } from './plucks.js';
+import { loadPlucks, plucksReady, playPlucks, stopPlucks, ornamentNotes } from './plucks.js';
 const PLUCKS_ON = true;    // his plucks in Listen (owner, 2026-11-29: yes, put them live); docs/memory/songs-and-audio/upload-in-app.md
 import { Listener, audioCtx, playNote, stopAll, click, hzToMidi, refHz, setRefHz } from './audio.js';
-import { analyzeTake, setScale, nearestInScale, pitchMatch, isQuarter, gradeOf, topFault } from './analyze.js';
+import { analyzeTake, setScale, nearestInScale, pitchMatch, isQuarter, gradeOf, topFault, ornPitch, ornWindow } from './analyze.js';
 import { takes, Recorder, shareTake, shareAllTakes, zipBlob } from './takes.js';
 import { mediaStore, durationOf, matchVersion } from './media.js';
 import { awake } from './awake.js';
@@ -1751,6 +1751,35 @@ function drawBig(n, next, extra) {
   $('#neck').innerHTML = neckSVG(n, othersOnString(n));
   // NEXT_CLEAR (the owner: "He should know where to play"): the next note with its string and finger, then the ones after it
   $('#bigNext').innerHTML = next?.length ? `<span class="nx1"><span class="next-lbl">Next</span> <bdi class="ar">${next[0].ar}</bdi> <small>${where(next[0])}</small></span>` : '';
+  { const bo = $('#bigOrn'); if (bo) { const m = ornMark(n, true); bo.innerHTML = m; bo.hidden = !m; } }   // ORN_MARK: the note's ornament beside it
+}
+// ORN_MARK (2026-12-13, ornaments phase 4): an upload's main note may carry its ornament (note.orn, js/library.js). Wherever
+// a lesson shows the note (Listen and Slowly's line sheet, In time's lane, the big note card, the recording's HUD) a small
+// mark rides on it: on a chip it is raised in the name's own line, on the side the line reads from (before the note, as a
+// grace note is written; a chip with one is that much wider, nothing else moves), and on the big card it fills the empty
+// column left of the note: grace = a small slashed note head; mordent = the short zigzag of the mordent sign; trill = "tr"
+// (the card adds the trill's wave and the other note's name to each). The big card adds the neighbour's name to every kind. Each mark
+// says it in words for VoiceOver ("with a grace note سي"). ORN_MARK = false: no marks.
+const ORN_MARK = true;
+// ORN_SLOWLY / ORN_ALONG (judging, same builder): Slowly takes the main note with or without its ornament (practice.waitNote,
+// ornAfter); In time judges main notes only (practice.alongNote here, js/analyze.js ORN_JUDGE after the take). ORN_SLUR: a
+// slide to the main pitch this soon after the grace's pick is the main note (a grace in the same stroke); ORN_AFTER: how long
+// after a mordent's main note its neighbour and return count as the mordent (a trill: its length x 1.3 + 0.3, to 1.6 s).
+// Built-in songs have no ornaments: every one of these checks is false for them.
+const ORN_SLOWLY = true, ORN_ALONG = true, ORN_SLUR = 0.6, ORN_AFTER = 0.6;
+const ornOf = (g) => (g && (g.orn || (g.notes && (g.notes.find((x) => x.orn) || {}).orn))) || null;
+function ornAr(o) { const n = pass.notes.find((x) => Math.abs(x.midi - o.midi) < 0.01); return n ? n.ar : nameOf(o.midi).ar; }   // named as this song names it
+const ORN_SAY = { grace: 'with a grace note', mordent: 'with a mordent to', trill: 'with a trill with' };
+const ORN_SVG = {
+  grace: '<svg class="orn-ic" viewBox="0 0 12 16" aria-hidden="true"><ellipse cx="4.2" cy="12.4" rx="3.2" ry="2.3" transform="rotate(-20 4.2 12.4)" fill="currentColor"/><path d="M7 12V1.5c1.6 1.2 3.6 2 4 4.2M2.5 9.5 10.5 4.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>',
+  mordent: '<svg class="orn-ic orn-wide" viewBox="0 0 24 14" aria-hidden="true"><path d="M1.5 9.5 6 4l4.5 6L15 4l4.5 6L23 5M12.6 1v12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  trill: '<span class="orn-tr">tr</span><svg class="orn-ic orn-wave" viewBox="0 0 18 10" aria-hidden="true"><path d="M1 6c2-4 3-4 4 0s2 4 4 0 2-4 4 0 2 4 4 0" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
+};
+function ornMark(g, big = false) {
+  const o = ORN_MARK && ornOf(g); if (!o || !ORN_SAY[o.kind]) return '';
+  const ar = ornAr(o), name = `<bdi class="orn-ar ar">${ar}</bdi>`;
+  const inner = big ? `${ORN_SVG[o.kind]}${name}` : o.kind === 'trill' ? '<span class="orn-tr">tr</span>' : ORN_SVG[o.kind];   // a chip: the sign alone (narrow); the card names the other note
+  return `<span class="orn orn-${o.kind}" role="img" aria-label="${ORN_SAY[o.kind]} ${ar}" title="${ORN_SAY[o.kind]} ${ar}">${inner}</span>`;
 }
 // feedback: Slowly puts a verdict badge on the note; In time only lights the line and the chip.
 // Calm (owner, 2026-11-28, on his iPhone: the red "spams", the green overlay "doesn't look clean"): no full-screen
@@ -1838,7 +1867,7 @@ function renderStrip(groups, opts = {}) {
     prevStroke = g.count > 1 ? 'up' : stroke; prevT = g.notes[g.notes.length - 1].t;
     // every note shows its string and finger; tap it to see where it is (and hear it when not practicing)
     const c = el('button', 'chip' + (g.grace ? ' grace' : '') + (g.count > 1 ? ' multi' : '') + (g.tremSeg && g.count > 2 ? ' tremchip' : ''),
-      `<span class="ar">${g.ar}</span><span class="sf">${sf(g)}</span>${touchLabel(g) ? `<span class="tw">${touchLabel(g)}</span>` : ''}${g.count > 1 ? `<span class="x${g.tremSpan ? ' trem' : ''}">${xLabel(g)}</span>` : ''}` +
+      `<span class="ar">${g.ar}${ornMark(g)}</span><span class="sf">${sf(g)}</span>${touchLabel(g) ? `<span class="tw">${touchLabel(g)}</span>` : ''}${g.count > 1 ? `<span class="x${g.tremSpan ? ' trem' : ''}">${xLabel(g)}</span>` : ''}` +
       `<i class="rs" aria-label="${rs === '↓' ? 'down stroke' : rs === '↑' ? 'up stroke' : 'down and up'}">${rs}</i>`);
     c.type = 'button'; c.dataset.i = g.i; c.dataset.last = g.notes[g.notes.length - 1].i;
     c.title = `${g.name}: ${where(g)}`;
@@ -1893,7 +1922,7 @@ function markStrip(i, cls) {
   return c;
 }
 function setRealHud(n, next) {
-  $('#realNote').innerHTML = n ? `<span class="rn-ar ar">${n.ar}</span><span class="rn-where">${where(n)}</span>` : '';
+  $('#realNote').innerHTML = n ? `<span class="rn-ar ar">${n.ar}</span>${ornMark(n)}<span class="rn-where">${where(n)}</span>` : '';   // ORN_MARK
   $('#realNext').innerHTML = next && next.length ? `<span dir="rtl"><bdi class="next-lbl">Next ←</bdi> <span class="ar">${next.map((m) => m.ar).join(' · ')}</span></span>` : '';
 }
 // Keep the current note just right of the middle of the note row, sliding smoothly (owner, 2026-11-28: "the notes need
@@ -2290,7 +2319,7 @@ const lane = {
     groups.forEach((g) => {
       g.state = null; g.cls = ''; g.L = (g.t - t0) * pps;
       g.el = el('div', 'lchip' + (g.grace ? ' grace' : '') + (g.tremSeg && g.count > 2 ? ' tremchip' : ''),
-        `<div class="lc"><span class="ar">${g.ar}</span><span class="sf">${sf(g)}</span></div>${g.count > 1 ? `<span class="x${g.tremSpan ? ' trem' : ''}">${xLabel(g)}</span>` : ''}`);
+        `<div class="lc"><span class="ar">${g.ar}${ornMark(g)}</span><span class="sf">${sf(g)}</span></div>${g.count > 1 ? `<span class="x${g.tremSpan ? ' trem' : ''}">${xLabel(g)}</span>` : ''}`);   // ORN_MARK: in the name's line
       g.el.style.visibility = 'hidden';   // until update() places it (else, for a frame, every chip sat at the lane's left edge)
       box.append(g.el); g.nw = g.el.firstChild.offsetWidth || 72;
     });
@@ -2360,7 +2389,7 @@ const player = {
     const end = (Math.max(lastEnd(notes), lastEnd(sound)) - base) / speed;
     // his own plucks (js/plucks.js) when loaded and My oud is on; the computer oud otherwise
     if (PLUCKS_ON && plucksReady() && store.get('myOudPlayback', true)) playPlucks(sound, t0 + (sound[0].t - base) / speed, sound[0].t, speed, pass.tremolo);   // an upload's tremolo spans (TREM_PLAY)
-    else { sound.forEach((n) => playNote(n.midi, t0 + (n.t - base) / speed, n.dur / speed)); if (PLUCKS_ON) loadPlucks(); }
+    else { ornamentNotes(sound).forEach((n) => playNote(n.midi, t0 + (n.t - base) / speed, n.dur / speed)); if (PLUCKS_ON) loadPlucks(); }   // ORN_PLAY: an upload's ornaments with their main notes
     this.playing = true; showNow.big = null; this.endsAt = t0 + end + 0.3;
     const tick = () => {
       if (!this.playing) return;
@@ -2840,7 +2869,7 @@ const practice = {
       }
       if (optional.length) this.decorations.set(group.t, optional);
     }
-    this.wi = 0; this.grades = new Map(); this.trem = null; this.stuckHeard = -1; this.trustShown = -1; this.errors = 0; this.skipped = 0; this.trusted = 0; this.okTimes = []; this.missesAll = 0; this.skipKs = []; this.left = needPicks(this.list[0]); this.complete = false; this.missHere = 0; this.saidWi = spokeFirst ? 0 : -1;
+    this.wi = 0; this.grades = new Map(); this.trem = null; this.ornPick = null; this.ornHeard = 0; this.stuckHeard = -1; this.trustShown = -1; this.errors = 0; this.skipped = 0; this.trusted = 0; this.okTimes = []; this.missesAll = 0; this.skipKs = []; this.left = needPicks(this.list[0]); this.complete = false; this.missHere = 0; this.saidWi = spokeFirst ? 0 : -1;
     renderStrip(this.list, { quiet: true });
     this.stepWait();
     this.stopButton();
@@ -2899,9 +2928,23 @@ const practice = {
     this.left = needPicks(this.list[this.wi]);
     this.stepWait(); this.stopButton();
   },
+  // ORN_SLOWLY: right after a main note with a mordent or a trill, its two pitches (the neighbour, the main again) are the
+  // ornament going on, for ORN_AFTER s (a mordent) or the trill's length and a little more, whatever note is asked next
+  ornAfter(p) {
+    const pv = this.lastOk, o = pv && pv.n && ornOf(pv.n); if (!o || o.kind === 'grace' || pv.k !== this.wi - 1) return false;
+    const span = o.kind === 'mordent' ? ORN_AFTER : Math.min(1.6, Math.max(ORN_AFTER, 1.3 * (+o.len || 0.3) + 0.3));
+    if (p.t - pv.t <= 0.04 || p.t - pv.t > span) return false;
+    const main = { midi: pv.n.midi, orn: o };
+    if (ornPitch(p.midi, main) || pitchMatch(p.midi, main)) { this.ornHeard = (this.ornHeard || 0) + 1; return true; }
+    return false;
+  },
   waitNote(p) {
     this.lastPickAt = p.t;   // STUCK_HEAR: the stuck timer waits while he is picking
-    const n = this.list[this.wi]; if (!n || p.legato) return;
+    const n = this.list[this.wi]; if (!n) return;
+    // ORN_SLOWLY: a grace in the same stroke can be heard as its neighbour at the pick and the main note as a slide (no pick):
+    // that slide, within ORN_SLUR s of the neighbour's pick, is the main note
+    if (p.legato) { if (!(ORN_SLOWLY && this.ornPick && this.ornPick.wi === this.wi && p.t - this.ornPick.t < ORN_SLUR && ornOf(n) && pitchMatch(p.midi, n))) return; p = { ...p, legato: false, slur: true }; }
+    if (ORN_SLOWLY && this.ornAfter(p)) return;
     // PRE_PICK_WAIT (2026-12-11, his Ajam take replayed: a false low reading 80 ms before the real pick, 43.8 then سي
     // 58.5, flashed "✗ Heard لا♭" and counted a mistake): a wrong verdict waits BAD_WAIT s; a new pick within 0.2 s of
     // it replaces it (the real pick behind a ghost). Right notes are still taken at once.
@@ -2933,6 +2976,9 @@ const practice = {
         STRINGS.some((o) => Math.abs(p.midi - o.midi) < 0.5)) return;
     // A written decoration before this target can sound like a later melody pick.
     if (!how && this.decorations?.get(n.t)?.some(midi => Math.abs(midi - p.midi) < 0.4)) return;
+    // ORN_SLOWLY: the asked note's ornament (its other pitch: a grace before it, a mordent or trill starting on it) is not a
+    // wrong note and does not move on; the main note's pitch is what counts
+    if (!how && ORN_SLOWLY && ornOf(n) && ornPitch(p.midi, { midi: n.midi, orn: ornOf(n) })) { this.ornPick = { t: p.t, wi: this.wi }; this.ornHeard = (this.ornHeard || 0) + 1; return; }
     // the note just played right, heard again within half a second: it is still ringing, not a mistake
     const prev = this.lastOk;
     if (!how && prev && p.t - prev.t < 0.5 && pitchMatch(p.midi, prev.n)) return;
@@ -2965,7 +3011,7 @@ const practice = {
     }
     if (how && TREM_RATE && isTremG(n)) { this.tremStroke(p, n, how); return; }
     if (how) {
-      this.lastOk = { t: p.t, n, pick: p }; this.lastBad = null;   // a right note ends "the same mistake" (F3)
+      this.lastOk = { t: p.t, n, pick: p, k: this.wi }; this.lastBad = null;   // a right note ends "the same mistake" (F3); k: ORN_SLOWLY
       if (this.left === needPicks(n)) this.okTimes.push({ t: p.t, k: this.wi, n, midi: p.midi, octave: how === 'octave', ...(p.spread > 0.4 ? { wobbly: true } : {}) });   // first pick of this group (pitch kept for "Check my take")
       const cents = how === 'octave' || p.spread > 0.4 ? 0 : Math.round(d * 100);
       const nm = n.ar.startsWith('\u2066') ? n.ar : isoWord(n.ar);   // BIDI: "✓ دو · check tuning" kept in order
@@ -3291,7 +3337,10 @@ const practice = {
     this.raf = requestAnimationFrame(tick);
   },
   alongNote(p) {
-    if (p.legato || !this.groups) return;
+    if (!this.groups) return;
+    // ORN_ALONG: a slide (no pick) counts only as the main note of a grace in the same stroke (its pick read as the grace)
+    const slur = (g) => { const o = ornOf(g); return !!(o && o.kind === 'grace' && o.way !== 'own'); };
+    if (p.legato && !(ORN_ALONG && this.groups.some((g) => slur(g) && g.state !== 'ok' && pitchOk(p.midi, g)))) return;
     const nowRef = (p.t - this.alongStart) * this.alongSpeed + this.base;
     const win = 0.45 * this.alongSpeed + 0.12;
     let best = null, nearest = null;
@@ -3299,9 +3348,18 @@ const practice = {
       const dt = nowRef < g.t ? g.t - nowRef : Math.max(0, nowRef - (g.t + g.dur));
       if (dt > win + 0.2) continue;
       if (!nearest || dt < nearest.dt) nearest = { g, dt };
-      if (g.state !== 'ok' && dt <= win && pitchOk(p.midi, g) && (!best || dt < best.dt)) best = { g, dt };
+      if (g.state !== 'ok' && dt <= win && pitchOk(p.midi, g) && (!p.legato || slur(g)) && (!best || dt < best.dt)) best = { g, dt };
     }
+    if (p.legato && !best) return;
     if (p.weak && !best) return false;   // WEAK_PLUCK: a weak note only ever ticks the lane note it matches
+    // ORN_ALONG: In time judges main notes only: inside a note's ornament (js/analyze.js ornWindow, a lane window either side)
+    // its other pitch, and inside a mordent or trill its main pitch again, are the ornament: never red, never a tick
+    if (!best && ORN_ALONG && this.groups.some((g) => {
+      const o = ornOf(g); if (!o) return false;
+      const on = (g.notes || [g]).find((x) => x.orn) || g, [a, b] = ornWindow({ t: on.t, orn: o });
+      if (nowRef < a - win || nowRef > b + win) return false;
+      return ornPitch(p.midi, { midi: g.midi, orn: o }) || (o.kind !== 'grace' && g.state === 'ok' && pitchOk(p.midi, g));
+    })) { this.ornHeard = (this.ornHeard || 0) + 1; return; }
     if (best) { clearTimeout(best.g.badT); best.g.okAt = nowRef; lane.mark(best.g, 'ok'); pop('good', 'lane'); return true; }
     else if (ALONG_FAIR && this.groups.some((g) => g.state === 'ok' && g.okAt != null && nowRef - g.okAt < 0.5 * this.alongSpeed && pitchOk(p.midi, g))) return;   // the note he just played, still ringing or picked again
     else if (ALONG_FAIR && nearest && !nearest.g.grace && nearest.g.state !== 'ok') {

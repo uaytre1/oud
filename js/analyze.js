@@ -9,8 +9,10 @@ export function octaveRelated(d, tol) {
 }
 // The notes this song uses, in every octave: a played pitch belongs to the nearest one.
 let SCALE = [];
+// ORN_JUDGE: an ornament's other pitch belongs to the scale too (it is played, though never written as a note), so a pick
+// there is named as itself, not as the main note a half step away (a song with no ornament: the same scale as before)
 export function setScale(notes) {
-  const set = new Set(); for (const n of notes) for (const o of [-12, 0, 12]) set.add(n.midi + o);
+  const set = new Set(); for (const n of notes) for (const o of [-12, 0, 12]) { set.add(n.midi + o); if (ORN_JUDGE && n.orn && Number.isFinite(n.orn.midi)) set.add(n.orn.midi + o); }
   SCALE = [...set].sort((x, y) => x - y);
 }
 export function nearestInScale(m) {
@@ -116,6 +118,38 @@ export const TREM_ALONG = true;
 export const TREM_HEARD = true;     // see analyzeTake
 export const TIPS_MAX = 3;          // see makeTips
 export const TEMPO_FOLLOW = true;   // see analyzeTake
+// ORN_JUDGE (2026-12-13, ornaments phase 4; the teachers: a grace "steals its time from the big note", a mordent is main,
+// neighbour, main, a trill alternates the two): an upload's main note may carry its ornament (ref.orn = {kind, midi, len,
+// way}, js/library.js). In time judges the MAIN notes only: a pick at the ornament's other pitch inside the ornament's
+// stretch (ornWindow: a grace with its own pick sits just before the main note, one in the same stroke and a mordent or
+// trill just after it) is neither an extra nor a wrong note, and inside a mordent or trill the main pitch picked again after
+// its first pick is the ornament too. Those picks are taken out before the notes are matched. A take with no ornament in
+// its notes (every built-in song) is judged exactly as before: nothing runs. opts.ornaments === false: as before.
+export const ORN_JUDGE = true, ORN_SLACK = 0.2;
+export function ornWindow(r) {
+  const o = r.orn, len = Math.max(0.03, Math.min(2, +o.len || 0.1));
+  if (o.kind === 'grace') return o.way === 'own' ? [r.t - len - ORN_SLACK, r.t + ORN_SLACK] : [r.t - ORN_SLACK, r.t + len + ORN_SLACK];
+  if (o.kind === 'mordent') return [r.t - ORN_SLACK, r.t + 3 * len + ORN_SLACK];   // main, neighbour, main (js/plucks.js ornamentNotes)
+  return [r.t - ORN_SLACK, r.t + len + ORN_SLACK];   // trill
+}
+// is the heard pitch the ornament's other note (and not the main note itself)?
+export const ornPitch = (midi, r) => !!(r && r.orn && pitchMatch(midi, { midi: r.orn.midi }) === 'ok' && pitchMatch(midi, r) !== 'ok');
+function dropOrnaments(played, refN, map) {
+  const orn = refN.filter((r) => r.orn);
+  const firstMain = new Map();   // ref -> the first pick at its main pitch inside its window
+  return played.filter((p) => {
+    const tp = map(p); if (tp == null) return true;
+    for (const r of orn) {
+      const [a, b] = ornWindow(r); if (tp < a || tp > b) continue;
+      if (ornPitch(p.midi, r)) return false;
+      if (r.orn.kind !== 'grace' && pitchMatch(p.midi, r) === 'ok') {
+        if (!firstMain.has(r)) { firstMain.set(r, p); return true; }
+        if (firstMain.get(r) !== p) return false;
+      }
+    }
+    return true;
+  });
+}
 export function analyzeTake(played, ref, opts = {}) {
   setScale(opts.scaleNotes || ref);
   if (!ref.length) return { items: [], extras: played, score: { notes: null, tuning: null, timing: null, tempo: 1, latency: 0 }, tips: [] };
@@ -135,6 +169,8 @@ export function analyzeTake(played, ref, opts = {}) {
     map = (p) => (p.t - fit.a) / (fit.b || 1);
     tempo = fit.b ? 1 / fit.b : 1;           // >1 means faster than the real player
   }
+  let ornHeard = 0;   // ORN_JUDGE: picks that were an ornament's notes
+  if (ORN_JUDGE && opts.ornaments !== false && refN.some((r) => r.orn)) { const kept = dropOrnaments(played, refN, map); ornHeard = played.length - kept.length; played = kept; }
   const { pairs, extras: rawExtras } = align(played, refN, map);
   // Picking a long note again while it rings is normal oud playing, not a mistake:
   // an extra note with the same pitch as the note just before it is a re-pick.
@@ -243,7 +279,7 @@ export function analyzeTake(played, ref, opts = {}) {
       : (matched.length ? Math.round(100 * rhythmOk / matched.length) : 0),
     tempo, latency: Math.round(latency * 1000), hisSpeed,
   };
-  return { items, extras: extras.map((i) => played[i]), score, tips: makeTips(items, extras.map((i) => played[i]), opts) };
+  return { items, extras: extras.map((i) => played[i]), score, tips: makeTips(items, extras.map((i) => played[i]), opts), ...(ornHeard ? { ornHeard } : {}) };
 }
 
 function where(n) {
