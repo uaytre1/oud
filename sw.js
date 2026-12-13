@@ -37,6 +37,7 @@ const ASSETS = [
   "js/note-edit.js",
   "js/note-signs.js",
   "js/note-name.js",
+  "js/note-sheet.js",
   "js/learn-mode.js",
   "js/keep-data.js",
   "js/today-progress.js",
