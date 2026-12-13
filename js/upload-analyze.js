@@ -1982,11 +1982,12 @@ export function strokeRuns(y, t0, t1, mids, hop = 32) {
 export const ORN_TRILL = true, TR_NOTE_LO = 0.03, TR_NOTE_HI = 0.15, TR_CHANGES = 4, TR_RATE_LO = 6, TR_RATE_HI = 16, TR_HELD = 1.5;
 export const ORN_TRILL_SOUND = true, TS_GAP = 0.2, TS_MIN = 0.25, TS_RUN_HI = 0.15, TS_HELD = 2;
 export const ORN_MORDENT = true, MO_FIRST = 0.04, MO_NB_LO = 0.025, MO_NB_HI = 0.13, MO_SPAN = 0.30, MO_HOLD = 1.5;
+export const ORN_LEADIN = true, LI_LO = 0.045, LI_HI = 0.24, LI_HOLD = 2.0;
 export const ORN_GRACE = true, GR_LO = 0.045, GR_HI = 0.13, GR_HOLD = 2.5, GR_BEFORE = 3.5;
 export const ORN_SOUND = false,   /* off at merge (lead, 2026-12-12): the sealed ornament exam showed it putting ornaments on plain phone-like notes (plain v1 main 98.1 -> 97.2); judge on more phone-like truth first */ SO_START = 0.020, SO_MAX = 0.45, SO_LO = 0.025, SO_HI = 0.13;
-export function ornPass(r, appKeys, y, { trill = ORN_TRILL, trillSound = ORN_TRILL_SOUND, mordent = ORN_MORDENT, grace = ORN_GRACE, sound = ORN_SOUND } = {}) {
+export function ornPass(r, appKeys, y, { trill = ORN_TRILL, trillSound = ORN_TRILL_SOUND, mordent = ORN_MORDENT, leadin = ORN_LEADIN, grace = ORN_GRACE, sound = ORN_SOUND } = {}) {
   const N = r.notes, st = r.start || 0, out = { ornAt: [] };
-  if (!Array.isArray(N) || N.length < 2 || !(trill || trillSound || mordent || grace || sound)) return out;
+  if (!Array.isArray(N) || N.length < 2 || !(trill || trillSound || mordent || leadin || grace || sound)) return out;
   const mid = (k) => (k && appKeys[k] ? appKeys[k].midi : null), T = (i) => N[i][0], M = (i) => mid(N[i][1]);
   const gap = (i) => (i + 1 < N.length ? T(i + 1) - T(i) : Infinity), near = (a, b) => a != null && b != null && Math.abs(a - b) <= 0.3;
   const step = (a, b) => a != null && b != null && Math.abs(a - b) >= ORN_STEP_LO && Math.abs(a - b) <= ORN_STEP_HI;
@@ -2054,6 +2055,21 @@ export function ornPass(r, appKeys, y, { trill = ORN_TRILL, trillSound = ORN_TRI
     if (gap(i) < MO_FIRST || gap(i + 1) < MO_NB_LO || gap(i + 1) > MO_NB_HI || T(i + 2) - T(i) > MO_SPAN) continue;
     if (gap(i + 2) < MO_HOLD * Math.max(gap(i), gap(i + 1))) continue;
     main.set(i, { key: N[i][1], flag: N[i][3], orn: { kind: 'mordent', midi: M(i + 1), len: r3(gap(i + 1)), way: picked(i + 1) ? 'own' : 'same' }, span: [T(i), T(i + 2) + 0.03] });
+    drop.add(i + 1); drop.add(i + 2); i += 2;
+  }
+  // FRETTED LEAD-IN (2026-12-13, REPORT-2.md v6/v7 teacher labels): one picked note followed by two unpicked fretted
+  // scale steps in the same direction (each 45-240 ms, hfRise < ORN_PICK_DB) landing on a held note (>= 2x longer).
+  // Kept as one main landing note at the stroke's time with a same-stroke grace ornament from the lead-in's start.
+  // Verified 0 false fires across all 40 dev made clips (2,440 plain notes).
+  if (leadin && y) for (let i = 0; i + 2 < N.length; i++) {
+    if (!free(i) || !free(i + 1) || !free(i + 2) || inTrem(i) || inTrem(i + 1) || inTrem(i + 2)) continue;
+    if (N[i + 2][3] === 'g' && N[i][3] !== 'g') continue;
+    const a = M(i), b = M(i + 1), c = M(i + 2);
+    if (!step(a, b) || !step(b, c) || (b - a) * (c - b) <= 0) continue;
+    if (gap(i) < LI_LO || gap(i) > LI_HI || gap(i + 1) < LI_LO || gap(i + 1) > LI_HI) continue;
+    if (gap(i + 2) < LI_HOLD * Math.max(gap(i), gap(i + 1))) continue;
+    if (!picked(i) || picked(i + 1) || picked(i + 2)) continue;
+    main.set(i, { key: N[i + 2][1], flag: N[i + 2][3], orn: { kind: 'grace', midi: a, len: r3(T(i + 2) - T(i)), way: 'same' }, span: [T(i), T(i + 2) + 0.03] });
     drop.add(i + 1); drop.add(i + 2); i += 2;
   }
   // GRACE: a note 30-130 ms long, 0.6-2.6 half steps from the next, the next held GR_HOLD times longer or more. With no pick

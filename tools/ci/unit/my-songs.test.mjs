@@ -50,7 +50,7 @@ test('moveSong: a song with high La moves up into the high keys (HIGH_F5)', () =
 // ORN: an upload's ornaments ride on their main notes (fifth field) into the saved song, and move with "Move the song"
 import { makeSong } from '../../../js/my-songs.js';
 import { lastPass, ornPass } from '../../../js/upload-analyze.js';
-import { classifyScene, scoreOudEvent } from '../../../js/oud-gate.js';
+import { classifyScene, scoreOudEvent, classifyLiveFrame } from '../../../js/oud-gate.js';
 import { mergeDoubles } from '../../../js/ear.js';
 test('makeSong keeps a main note\'s ornament; moveSong moves its pitch with the note', () => {
   const r = { notes: [[0, 're', 1, '', { kind: 'trill', midi: 51, len: 0.6, way: 'pair' }], [0.8, 'sol', 1]], levels: [0, 0], tremolo: [], end: 2,
@@ -75,6 +75,24 @@ test('ornPass spans guard dropped mordent return and leading grace from Ear re-a
   assert.equal(rm.notes[1][4].kind, 'mordent');
   assert.deepEqual(rm.suggestions.map((s) => s.t), [1.45]);
   assert.deepEqual(rm.restrikeAfter.map((s) => s.t), [1.50]);
+});
+
+test('ornPass detects 2-step unpicked fretted lead-ins without firing on picked scales', () => {
+  const SR = 22050, y = new Float32Array(SR * 2);
+  // Sharp HF (>2kHz) risha click ONLY at t=0.20s (first note picked); t=0.35s and t=0.50s are unpicked fretted steps
+  for (let j = 0; j < Math.round(0.015 * SR); j++) y[Math.round(0.20 * SR) + j] = 0.6 * Math.sin(2 * Math.PI * 3800 * j / SR);
+  const r = {
+    start: 0,
+    notes: [[0.2, 're', 1], [0.35, 'miN', 1], [0.5, 'fa', 1], [1.2, 'sol', 1]],
+    levels: [0, -1, -2, 0], witnesses: [{}, {}, {}, {}], tremolo: [],
+    suggestions: [{ kind: 'ADD', t: 0.35 }, { kind: 'ADD', t: 0.50 }, { kind: 'ADD', t: 0.90 }],
+    restrikeAfter: [],
+  };
+  ornPass(r, NOTES, y, { trill: false, trillSound: false, mordent: false, leadin: true, grace: false, sound: false });
+  assert.equal(r.notes.length, 2);
+  assert.equal(r.notes[0][1], 'fa');
+  assert.deepEqual(r.notes[0][4], { kind: 'grace', midi: 50, len: 0.3, way: 'same' });
+  assert.deepEqual(r.suggestions.map((s) => s.t), [0.9]);
 });
 
 test('lastPass cleans sub-41 artifacts, start quiet clicks, and extra ghosts while rebasing start', () => {
@@ -147,4 +165,11 @@ test('oud-gate classifies clean harmonic oud vs steady hiss and percussive drum 
   const sDrums = classifyScene(yDrums, SR);
   assert.equal(sDrums.drums, true);
   assert.equal(scoreOudEvent(yDrums, 0.56, 293.66, SR).isDum, true);
+
+  // Live single-frame classifier: clean oud harmonic frame passes, 68 Hz knock frame rejected as isDum
+  const liveOud = yClean.subarray(Math.round(0.2 * SR), Math.round(0.2 * SR) + 2048);
+  const liveKnock = new Float32Array(2048);
+  for (let j = 0; j < 2048; j++) liveKnock[j] = 0.9 * Math.sin(2 * Math.PI * 68 * j / SR);
+  assert.equal(classifyLiveFrame(liveOud, SR, 220).isOud, true);
+  assert.equal(classifyLiveFrame(liveKnock, SR, 293.66).isDum, true);
 });

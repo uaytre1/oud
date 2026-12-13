@@ -175,3 +175,44 @@ export function classifyScene(y, sr = DEF_SR) {
     },
   };
 }
+
+// Fast single-buffer classifier (~0.15 ms) for live mic / live playback frames (AnalyserNode Float32Array).
+// Detects sub-95Hz drum/table knocks (isDum) and unpitched broadband hiss/claps (isFlatNoise) without touching
+// clean plucked oud strings.
+export function classifyLiveFrame(buf, sr = DEF_SR, f0 = 0) {
+  const L = Math.min(buf.length, 2048);
+  if (L < 256) return { isOud: true, isDum: false, isFlatNoise: false, subDom: -99, flat: 0, hsnr: 0 };
+  const N = L <= 1024 ? 1024 : 2048, fft = N === 1024 ? FFT1024 : FFT2048;
+  const win = Float64Array.from({ length: L }, (_, i) => 0.5 - 0.5 * Math.cos(2 * Math.PI * i / (L - 1)));
+  const { re, im } = fft(buf, 0, L, win);
+  const bin = (f) => Math.max(1, Math.min(N / 2, Math.round(f * N / sr)));
+  const [b35, b95, b110, b1400, b2200, b6500] = [bin(35), bin(95), bin(110), bin(1400), bin(2200), bin(6500)];
+  let sub = 0, oud = 0, logS = 0, linS = 0, cnt = 0;
+  const db = new Float64Array(N / 2 + 1);
+  for (let k = 1; k <= N / 2; k++) {
+    const p = re[k] * re[k] + im[k] * im[k];
+    db[k] = 10 * Math.log10(p + 1e-20);
+    if (k >= b35 && k <= b95) sub += p;
+    if (k >= b110 && k <= b1400) oud += p;
+    if (k >= b2200 && k <= b6500) { logS += Math.log(p + 1e-20); linS += p; cnt++; }
+  }
+  const subDom = 10 * Math.log10((sub + 1e-20) / (oud + 1e-20));
+  const flat = Math.exp(logS / Math.max(1, cnt)) / (linS / Math.max(1, cnt) + 1e-20);
+  let hsnr = 20;
+  if (Number.isFinite(f0) && f0 >= 60) {
+    const snrs = [];
+    for (let h = 1; h <= 4; h++) {
+      const f = f0 * h; if (f > 3500) break;
+      const kc = Math.round(f * N / sr);
+      let pk = -200; for (let k = Math.max(1, kc - 2); k <= Math.min(N / 2, kc + 2); k++) pk = Math.max(pk, db[k]);
+      const fl = []; for (let k = Math.max(1, kc - 12); k <= Math.min(N / 2, kc + 12); k++) if (Math.abs(k - kc) > 3) fl.push(db[k]);
+      fl.sort((a, b) => a - b);
+      if (fl.length) snrs.push(pk - fl[fl.length >> 1]);
+    }
+    snrs.sort((a, b) => a - b);
+    hsnr = snrs.length ? snrs[snrs.length >> 1] : 0;
+  }
+  const isDum = subDom >= 1.0 && hsnr < 12.0;
+  const isFlatNoise = flat >= 0.48 && hsnr < 12.0;
+  return { isOud: !isDum && !isFlatNoise, isDum, isFlatNoise, subDom: +subDom.toFixed(1), flat: +flat.toFixed(3), hsnr: +hsnr.toFixed(1) };
+}
