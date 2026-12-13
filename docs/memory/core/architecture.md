@@ -72,13 +72,21 @@ matches notes live to the sliding chips and judges the take at the end with `ana
 
 ## Note sheet (a picture of a song's notes)
 `js/note-sheet.js`, loaded on the first tap of "Download note sheet" in the song's ⋯ sheet (Song options; built-in songs,
-exercises and My songs alike). It draws the chosen version's pass (as practised: main notes, his removed notes gone) on a
-canvas at 2x, 1200 px wide: a header (title, who, maqam in English and Arabic, version, part, a recording's tuning, A when
-not 440, page n of m), one right-to-left row per line of the song (`linesOf` + `groupsOf`, the names from `NOTES`, signs
-drawn as `.nsign` does, ×n / ×n رش, قرار / جواب and a tremolo's touched notes under the name, an upload's ornament marks
-with a legend), a quiet footer; colours are the style.css tokens read at draw time, fonts the self-hosted ones. Lines are
-never cut; a song taller than 2.6 x the width becomes the fewest pages of about equal height. It saves through the share
-sheet on a touch phone that can share files (iPhone: Save Image), else as a download; files are `<song id>-<version>[-<pass>]-notes[-page-n].png`.
+exercises and My songs alike). The tap closes Song options and opens the preview sheet `#nsPrev` (js/app.js, song
+section, SHEET_SAVE): `buildNoteSheet` draws the pages and makes the PNG files there, the preview shows them, and its one
+brass "Save or share" button calls `saveFiles` on the READY files inside its own tap, nothing awaited first (iPhone
+Safari refuses a share after an await): the share sheet with every page in one call on a touch phone that can share
+files (iPhone: Save Image), else a download per page. It draws the chosen version's pass (as practised: main notes, his
+removed notes gone) on a canvas at 2x, 1200 px wide: a header (title, who, maqam in English and Arabic, version, part,
+a recording's tuning, A when not 440, page n of m; a long title or info line shrinks, then wraps, each line placed
+below the last one's measured ink), one right-to-left row per line of the song (`linesOf` + `groupsOf`, the names
+from `NOTES`, signs drawn as `.nsign` does), the line's number in the RIGHT margin beside its first note. Under a name:
+×n / ×n رش (only ×n held left to right) and قرار / جواب, placed below the names' measured descenders (6 px clear),
+and a tremolo's touched notes (+ فا لا) on a smaller line of their own; an upload's ornament marks, with a legend of
+only the marks on that page. The maqam's home note: Mi is مي♮ except for Sikah (مي½♭); an upload's `maqamRead.tonic`
+names it by its key. A quiet footer; colours are the style.css tokens read at draw time, fonts the self-hosted ones.
+Lines are never cut; a song taller than 2.6 x the width becomes the fewest pages of about equal height. Files are
+`<song id>-<version>[-<pass>]-notes[-page-n].png`.
 `window.__noteSheet` lists every page's rows and texts for `tools/lab/ui-tests/note-sheet.cjs`.
 
 ## Takes (what the owner sends)

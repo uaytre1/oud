@@ -1495,18 +1495,38 @@ function renderSong() {
 $('#svMoreBtn').addEventListener('click', () => { $('#svMore').hidden = false; });
 $('#svVerRow').addEventListener('click', () => { $('#svMore').hidden = false; });
 $('#svRecRow').addEventListener('click', () => { $('#svMore').hidden = true; openSettings(); });
-// NOTE_SHEET (2026-12-13): "Download note sheet", a PNG of this version's lines (js/note-sheet.js, loaded on the first tap)
+// NOTE_SHEET (2026-12-13): "Download note sheet", a PNG of this version's lines (js/note-sheet.js, loaded on the first tap).
+// SHEET_SAVE (2026-12-13, audit 15 item 1): the tap closes Song options and opens a preview sheet; the pictures are built
+// there, and its one "Save or share" button calls navigator.share on the READY files inside its own tap (iPhone Safari
+// refuses a share that comes after an await), all the pages in one call; a download where files cannot be shared.
+let nsFiles = null, nsGen = 0, nsUrls = [];
+const nsClear = () => { nsUrls.forEach((u) => URL.revokeObjectURL(u)); nsUrls = []; nsFiles = null; };
 $('#svSheet').addEventListener('click', async () => {
-  const row = $('#svSheet'), sub = $('#svSheetSub'), was = sub.textContent;
-  if (row.dataset.busy) return;
-  row.dataset.busy = '1'; sub.textContent = 'Making the picture…';
+  const gen = ++nsGen, pics = $('#nsPics'), save = $('#nsSave'), title = song.title;
+  nsClear(); $('#svMore').hidden = true;
+  pics.replaceChildren(el('p', 'ns-wait', 'Making the picture…')); pics.firstChild.setAttribute('role', 'status');
+  save.disabled = true; save.textContent = 'Save or share'; $('#nsPrev').hidden = false;
   try {
-    const { saveNoteSheet } = await import('./note-sheet.js');
-    const r = await saveNoteSheet({ song, version, pass, refHz: refHz() });
-    if (r.how === 'download') toast(r.files.length > 1 ? `Note sheet saved: ${r.files.length} pages` : 'Note sheet saved');
-  } catch (e) { noteErr(e, 'note sheet'); toast('The note sheet could not be made'); }
-  finally { delete row.dataset.busy; sub.textContent = was; }
+    const { buildNoteSheet, saveFiles } = await import('./note-sheet.js');
+    const { files } = await buildNoteSheet({ song, version, pass, refHz: refHz() });
+    if (gen !== nsGen || $('#nsPrev').hidden) return;   // closed (or opened again) while it was being made
+    nsFiles = { files, title, saveFiles };
+    pics.replaceChildren(...files.map((f, i) => { const im = el('img', 'ns-pic'); const u = URL.createObjectURL(f); nsUrls.push(u);
+      im.src = u; im.alt = files.length > 1 ? `Note sheet, page ${i + 1} of ${files.length}` : 'Note sheet'; return im; }));
+    save.textContent = files.length > 1 ? `Save or share ${files.length} pages` : 'Save or share';
+    save.disabled = false;
+  } catch (e) { noteErr(e, 'note sheet'); if (gen === nsGen) pics.replaceChildren(el('p', 'ns-wait', 'The note sheet could not be made')); }
 });
+$('#nsSave').addEventListener('click', () => {   // nothing awaited before saveFiles: the share must start inside this tap
+  if (!nsFiles) return;
+  const { files, title, saveFiles } = nsFiles;
+  saveFiles(files, title).then((r) => {
+    if (r.how === 'cancel') return;
+    $('#nsPrev').hidden = true;
+    if (r.how === 'download') toast(r.files.length > 1 ? `Note sheet saved: ${r.files.length} pages` : 'Note sheet saved');
+  }).catch((e) => { noteErr(e, 'note sheet'); toast('The note sheet could not be saved'); });
+});
+new MutationObserver(() => { if ($('#nsPrev').hidden) { nsGen++; nsClear(); } }).observe($('#nsPrev'), { attributes: true, attributeFilter: ['hidden'] });
 if ('IntersectionObserver' in window) new IntersectionObserver(([e]) => { $('#songView .sg-bar').classList.toggle('scrolled', !e.isIntersecting && !$('#songView').hidden); }, { rootMargin: '-56px 0px 0px 0px' }).observe($('#svHeroT'));
 const comparisonPanel = $('#comparePanel');
 const comparison = createComparison(comparisonPanel, () => {

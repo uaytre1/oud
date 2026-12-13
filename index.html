@@ -718,6 +718,13 @@
 
 <!-- SONG OPTIONS (ONE_SETTINGS, 2026-12-12, menus critique F2): only the open song's own things, its version and its real
      recording. Everything else is on the one Settings page. (id "settings" kept: the code and tests open it by that id.) -->
+<div id="nsPrev" class="sheet" hidden>
+  <div class="sheet-box" role="dialog" aria-labelledby="nsPrevTitle">
+    <div class="sheet-head"><b id="nsPrevTitle">Note sheet</b><button class="btn ghost" data-close type="button">Done</button></div>
+    <div class="sheet-scroll ns-pics" id="nsPics"><p class="ns-wait" id="nsWait" role="status">Making the picture…</p></div>
+    <button class="btn primary wide ns-save" id="nsSave" type="button" disabled>Save or share</button>
+  </div>
+</div>
 <div id="settings" class="sheet" hidden>
   <div class="sheet-box" role="dialog" aria-label="Version and recording">
     <div class="sheet-head"><b id="settingsTitle">Version and recording</b><button class="btn ghost" data-close type="button">Done</button></div>
