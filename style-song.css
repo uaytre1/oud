@@ -93,7 +93,7 @@
 #songView .sg-k b { color: var(--text); font-weight: 600; }
 #songView .sg-link { flex: none; min-height: 44px; padding: 0 2px; border: 0; background: none; color: var(--text); cursor: pointer;
   display: inline-flex; align-items: center; gap: 7px; font: 600 var(--t-sub)/1 var(--ui); }
-#songView #svHearSlow::before { content: ''; width: 9px; height: 10px; background: currentColor; clip-path: polygon(0 0, 100% 50%, 0 100%); }
+/* V8 (fix round): its play mark is the outline line icon of every button (js/icons.js turns the leading ▶ into it); filled only in a round play disc */
 #songView .sg-link[hidden] { display: none; }
 #songView .sg-notes { margin: 0 0 14px; font: 500 var(--t-title)/1.55 var(--ar); color: var(--text); text-align: start; }
 #songView .sg-notes.join-help, #songView .sg-notes[dir="ltr"] { font: 500 var(--t-body)/1.45 var(--ui); color: var(--muted); }

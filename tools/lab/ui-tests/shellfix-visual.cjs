@@ -77,6 +77,13 @@ const routes = ['#/', '#/songs', '#/practice', '#/song', '#/lesson/1/listen', '#
     const solid = /223, 236, 230|214, 235, 228/.test(v.bg);
     check(pearl && !brass && !solid, `V1 ${k}: pearl ring or underline, no brass, no pearl fill`, { bg: v.bg, color: v.color, shadow: v.shadow.slice(0, 60) });
   }
+  // V8 one play form (outline in buttons) and one chevron per row
+  await p.evaluate(() => { location.hash = '#/song'; }); await p.waitForTimeout(900);
+  R.play = await p.evaluate(() => { const b = document.querySelector('#svHearSlow'); return { icon: !!b.querySelector('svg.bi'), before: getComputedStyle(b, '::before').content, fill: b.querySelector('svg.bi') ? getComputedStyle(b.querySelector('svg.bi')).fill : null }; });
+  check(R.play.icon && R.play.before === 'none' && R.play.fill === 'none', 'V8 Hear it slower: the outline play icon, no filled triangle', R.play);
+  await p.evaluate(() => { location.hash = '#/record-oud'; }); await p.waitForTimeout(900);
+  R.roChev = await p.evaluate(() => { const s = [...document.querySelectorAll('#recordOudView summary')].find((x) => /Before you record/.test(x.textContent)); return s ? { arrows: (s.textContent.match(/[›⌄]/g) || []).length, after: getComputedStyle(s, '::after').content !== 'none' } : null; });
+  check(!!R.roChev && R.roChev.arrows === 0 && R.roChev.after, 'V8 Record my oud: one chevron on "Before you record"', R.roChev);
   // V12 Practice tile title tops
   await p.evaluate(() => { location.hash = '#/practice'; }); await p.waitForTimeout(900);
   R.tiles = await p.evaluate(() => { const rows = new Map(); for (const t of document.querySelectorAll('#practiceView .px-tile')) { const r = t.getBoundingClientRect(), b = t.querySelector('b'); if (!b || !r.width) continue; const k = Math.round(r.top); rows.set(k, [...(rows.get(k) || []), Math.round(b.getBoundingClientRect().top - r.top)]); } return [...rows.values()]; });
