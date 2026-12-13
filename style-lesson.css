@@ -127,7 +127,9 @@
 #lesson.fit-b #stage .note-box { font-size: var(--t-d3); }
 @media (max-height: 700px) {
   #lesson.fit-b #stage .note-box { font-size: var(--t-d1); }   /* short phones: 64 -> 44 (the note 55 px) */
-  #lesson.fit-a[data-step=time] #stage .lane { height: 190px; }   /* In time (no note card): the lane gives way first */
+  /* In time (no note card, and a shorter lane would bring the close notes' rows under the count-in disc): the first-visit
+     hint gives way (a guided step keeps its reason) */
+  #lesson.fit-a[data-step=time]:not(.guided) #stage .step-hint { display: none; }
 }
 #lesson #stage .neck.pulse .dot, #lesson #stage .neck.pulse .ring { animation: none; }
 /* his finger, where the pitch heard sits: an amber ring with an arrow to the target (close), a red ring (wrong) */
@@ -436,7 +438,7 @@ body.in-lesson { padding-bottom: 0; }
   #lesson #stage .step-hint { grid-row: 2; grid-column: 2; margin: 0 0 4px; }
   #lesson #stage .mic { top: 0; }
   #lesson #stage .lesson-foot { grid-row: 4; padding-top: 6px; padding-bottom: max(6px, env(safe-area-inset-bottom)); }
-  #lesson #stage .big { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 24px; align-content: center; padding-top: 0;
+  #lesson #stage .big { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 24px; row-gap: 4px; align-content: center; padding-top: 0;
     grid-template-areas: "note strip" "msg neck" "where neck" "next neck" "mem mem"; }
   #lesson #stage .big > * { grid-column: auto; }
   #lesson #stage .note-box { grid-area: note; margin-bottom: 0; font-size: var(--t-d2); }
@@ -446,9 +448,10 @@ body.in-lesson { padding-bottom: 0; }
   #lesson #stage .mem-line { grid-area: mem; }
   #lesson #stage .neck { grid-area: neck; align-self: center; margin: 0 auto; }
   #lesson #stage .big-next { grid-area: next; margin-top: 4px; }
-  #lesson[data-step=time] #stage .lane { grid-column: 1; height: auto; min-height: 180px; margin: 4px 0 0; }
+  #lesson[data-step=time] #stage .lane { grid-column: 1; height: auto; min-height: 160px; margin: 4px 0 0; }
   #lesson[data-step=time] #stage .big { grid-column: 2; display: flex; justify-content: center; padding-top: 0; }
-  #lesson[data-step=time] #stage .neck { max-width: 260px; }
+  #lesson[data-step=time] #stage .neck { max-width: 240px; }
+  #lesson #stage .lane .count-in { top: 4px; width: 32px; height: 32px; margin-left: -16px; font-size: var(--t-card); }   /* a 200 px lane: the disc clear of the top row */
   #lesson #stage .result { max-height: calc(100dvh - var(--foot-h, 84px) - 8px); }
 }
 
