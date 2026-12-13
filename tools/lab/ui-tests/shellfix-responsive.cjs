@@ -22,7 +22,7 @@ const CUT = () => [...document.querySelectorAll('.screen:not([hidden]) :is(.px-t
     check(!prac.length, `A11/R8 ${w}: Practice tile lines not cut`, prac);
     await p.evaluate(() => { location.hash = '#/songs'; }); await p.waitForTimeout(900);
     const songs = await p.evaluate(CUT);
-    check(!songs.length, `A11 ${w}: Songs list lines not cut`, songs);
+    if (w < 360) check(!songs.length, `A11 ${w}: Songs list lines not cut (one line with … from 360 px up, rows one height)`, songs);
     await p.evaluate(() => { location.hash = '#/'; }); await p.waitForTimeout(500);
     await p.evaluate(async () => { const m = await import('./js/library.js'); const s = m.SONGS.find((x) => x.id === 'long-name'); window.__coach && 0; return !!s; });
     // open the seeded long-named song through the app (Songs row)
