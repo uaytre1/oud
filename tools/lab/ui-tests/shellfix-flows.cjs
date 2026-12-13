@@ -42,6 +42,39 @@ const run = (k) => !ONLY || ONLY.split(',').includes(k);
       await p.context().close();
     }
   }
+  if (run('u5')) {   // Back from a lesson opened on Today goes to Today; from the song page, to the song page
+    const p = await page(b, RET);
+    await p.goto(BASE); await p.waitForTimeout(1300);
+    await p.click('#homeSongGo'); await p.waitForTimeout(1200);
+    const at = await p.evaluate(() => location.hash);
+    await p.click('#lesson [data-back]'); await p.waitForTimeout(1200);
+    const back = await p.evaluate(() => ({ hash: location.hash, screen: [...document.querySelectorAll('.screen')].find((s) => !s.hidden).id }));
+    check(/^#\/lesson\//.test(at) && back.screen === 'home', 'U5 Today -> Line 1 › -> Back is on Today in one tap', { at, back });
+    await p.evaluate(() => { location.hash = '#/songs'; }); await p.waitForTimeout(900);
+    await p.evaluate(() => { location.hash = '#/song'; }); await p.waitForTimeout(900);
+    await p.click('#svContinue'); await p.waitForTimeout(1200);
+    await p.click('#lesson [data-back]'); await p.waitForTimeout(1200);
+    const back2 = await p.evaluate(() => location.hash);
+    check(back2 === '#/song', 'U5 Songs -> song -> Practice line 1 -> Back is the song page', back2);
+    check(!p.errs.length, 'U5 no page errors', p.errs);
+    await p.context().close();
+  }
+  if (run('u6')) {   // the maqam row (an exercise) does not take his song's "Line N ›" from Today
+    const p = await page(b, RET);
+    await p.goto(BASE); await p.waitForTimeout(1300);
+    const before = await p.evaluate(() => { const g = document.querySelector('#homeSongGo'); return { hidden: g.hidden, t: g.textContent, sub: document.querySelector('#homeSongSub').textContent }; });
+    await p.click('#homeMaqamRow'); await p.waitForTimeout(1200);
+    const opened = await p.evaluate(() => location.hash);
+    await p.goBack(); await p.waitForTimeout(1200);
+    const after = await p.evaluate(() => { const g = document.querySelector('#homeSongGo'); return { hash: location.hash, hidden: g.hidden, t: g.textContent, sub: document.querySelector('#homeSongSub').textContent, name: document.querySelector('#homeSongName').textContent }; });
+    await p.screenshot({ path: `${OUT}/u6-today-after-maqam.png` });
+    check(!before.hidden && !after.hidden && after.t === before.t, 'U6 after opening the maqam row, Today still offers the line', { before, opened, after });
+    await p.click('#homeSongGo'); await p.waitForTimeout(1200);
+    const sng = await p.evaluate(() => ({ hash: location.hash, title: document.querySelector('#lsTitle') ? document.querySelector('#lsTitle').textContent : '' }));
+    check(/^#\/lesson\/1\//.test(sng.hash), 'U6 the pill opens his song\'s line', sng);
+    check(!p.errs.length, 'U6 no page errors', p.errs);
+    await p.context().close();
+  }
   console.log(fails ? `FAILS ${fails}` : 'ALL PASS');
   await b.close();
 })();

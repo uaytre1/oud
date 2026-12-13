@@ -252,7 +252,13 @@ function parentOf(name) {
 }
 function goBack() {
   if (flowStep()) { endFlow(); return; }   // MENUS_FLOW: in today's guided lesson the corner button is ✕
-  if (!$('#lesson').hidden) { backTo(fromLearningPath ? '#/path' : '#/song'); return; }
+  if (!$('#lesson').hidden) {
+    // U5 (fix round 2026-12-13): a lesson opened from a tab (Today's "Line 1 ›") goes Back to that tab, not to a song page
+    // he never saw; only a cold link falls back to the song page
+    const top = (navOf() || { stack: [] }).stack.at(-1);
+    if (top && TAB_ROOTS.includes(top.h)) { fromApp = true; history.back(); return; }
+    backTo(fromLearningPath ? '#/path' : '#/song'); return;
+  }
   if ((navOf() || { stack: [] }).stack.length) { fromApp = true; history.back(); return; }
   const to = parentOf(curScreen);
   go(navHash() === to ? '#/' : to, true);
