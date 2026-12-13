@@ -87,6 +87,13 @@
 /* L3: a repeat's count shares the strokes' line (style-tremolo.css), here too: the rule above made the strokes a block, so a
    "×3" chip was 67 px tall and stretched every chip in the row to 85 */
 #lesson #stage #strip .chip.multi .rs { display: inline-block; margin: 2px 0 0 4px; vertical-align: middle; }
+/* V11 (review 2026-12-13: chips 51, 61 and 81 px tall in one line; FAST said three ways in amber): the strokes and a count
+   share one 17 px line that never wraps, so every chip is as tall as its neighbours; the count is a quiet outlined pill (the
+   dashed frame is the one amber sign of a fast group) */
+#lesson #stage #strip { align-items: flex-start; }   /* a chip is never stretched to a fast group's height (its frame and label) */
+#lesson #stage #strip .chip { white-space: nowrap; line-height: 17px; }
+#lesson #stage #strip .chip .rs, #lesson #stage #strip .chip .x { height: 17px; line-height: 17px; margin-top: 2px; vertical-align: top; }
+#lesson #stage #strip .chip .x { padding: 0 5px; border-radius: var(--r-pill); background: none; color: var(--text); box-shadow: inset 0 0 0 1.5px var(--edge); }
 #lesson #stage #strip .chip.grace { opacity: .7; }
 #lesson #stage #strip .chip.now { background: var(--card2); color: var(--text-hi); box-shadow: inset 0 0 0 2px var(--pearl-2), 0 0 14px -2px var(--pearl-glow); }
 #lesson #stage #strip .chip.ok { background: var(--ok-soft); color: var(--ok); }
@@ -98,8 +105,8 @@
   border: 1.5px dashed var(--warn); border-radius: var(--r-tile); }
 /* FAST_ONE (2026-12-12, overall critique item 14: the label was defined 4 times and hid under the ×3 chip): the one FAST
    rule; it hangs from the dashed edge below the chips (never over one) and paints above them */
-#lesson #stage #strip .grp::before { content: 'FAST'; position: absolute; z-index: 3; top: calc(100% - 3px); right: 8px; padding: 0 6px;
-  font: 650 var(--t-sub)/1.1 var(--ui); letter-spacing: .5px; background: var(--bg); color: var(--warn); pointer-events: none; }
+#lesson #stage #strip .grp::before { content: 'Fast'; position: absolute; z-index: 3; top: calc(100% - 3px); right: 8px; padding: 0 6px;
+  font: 650 var(--t-sub)/1.1 var(--ui); letter-spacing: 0; background: var(--bg); color: var(--muted); pointer-events: none; }   /* V11: sentence case, quiet */
 
 /* the neck, the second hero: numbers drawn at 20 svg units read 15-18 px at the sizes below */
 /* V6 (review 2026-12-13: the neck was 320 px in Listen / Slowly, 358 in In time, 300 in By ear, so it jumped between tabs):
