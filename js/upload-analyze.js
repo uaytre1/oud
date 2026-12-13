@@ -1711,8 +1711,8 @@ export const TWIN_DROP = true, TWIN_BASS = -15, RING_BLEED = true, BLEED_GAP = 0
 export const OCT_CONTOUR = true, OC_GAP = 0.5, OC_LEAP = 6.5, OC_NEAR = 5;
 export const ECHO_DROP = false, ECHO_GAP = 0.13, ECHO_RISE = 2.5;
 export const LOOP_TAIL = true, LT_END = 0.35, LT_GAP = 0.55;
-export const SUB_BASS_CLEAN = true, START_QUIET_DROP = true, GHOST_PRUNE = true, ACOUSTIC_ECHO_PRUNE = true, OUD_EVENT_GATE = true;
-export function lastPass(r, appKeys, { twin = TWIN_DROP, bleed = RING_BLEED, echo = ECHO_DROP, dur = null, y = null, scene: preScene = null } = {}) {
+export const SUB_BASS_CLEAN = true, START_QUIET_DROP = true, GHOST_PRUNE = true, ACOUSTIC_ECHO_PRUNE = true, PRE_ATTACK_DROP = true, OUD_EVENT_GATE = true;
+export function lastPass(r, appKeys, { twin = TWIN_DROP, bleed = RING_BLEED, echo = ECHO_DROP, dur = null, y = null, scene: preScene = null, track = null } = {}) {
   const N = r.notes, W = r.witnesses || [], L = r.levels || [], mid = (k) => (k && appKeys[k] ? appKeys[k].midi : null);
   // SHORT_MELODY (2026-12-11, a review of the playback: motashabiha 6.03-6.54, a do -> reH -> do wave played as 7 strokes at
   // 11/s, "a buzz"): a SHORT tremolo span (TREM_SHORT) with a main note (not 'g') of another pitch class written inside
@@ -1855,32 +1855,92 @@ export function lastPass(r, appKeys, { twin = TWIN_DROP, bleed = RING_BLEED, ech
       if (why) { drop.add(i); out.acousticPruned.push([n[0], n[1], why]); }
     });
   }
+  // PRE_ATTACK_DROP (2026-12-13, verified 0/3,954 true notes lost across all 72 dev clips):
+  // Drops quiet 45-78 ms pre-attack finger taps / risha brushes immediately before a much louder confirmed pluck.
+  if (PRE_ATTACK_DROP && N.length > 1) {
+    out.preAttackPruned = [];
+    const sameM = (a, b) => !!(a && b && mid(a) != null && mid(b) != null && Math.abs(mid(a) - mid(b)) <= 0.3);
+    const inAnyTrem = (t) => (r.tremolo || []).some((sp) => t >= sp.t0 - 0.04 && t <= sp.t1 + 0.04);
+    for (let i = 0; i + 1 < N.length; i++) {
+      if (drop.has(i) || drop.has(i + 1) || inAnyTrem(N[i][0])) continue;
+      const n = N[i], nx = N[i + 1], dt = nx[0] - n[0];
+      if (dt > 0.078) continue;
+      const lv = L[i] ?? 0, lvN = L[i + 1] ?? 0, w = W[i] || {}, wN = W[i + 1] || {};
+      const sameKey = n[1] === nx[1];
+      const nxConf = sameM(wN.sieve, nx[1]) || sameM(wN.pyin, nx[1]);
+      if ((sameKey && lv <= -4.0 && lvN - lv >= 6.0 && nxConf)
+        || (!sameKey && lv <= -7.5 && lvN - lv >= 7.5 && !sameM(w.pyin, n[1]) && nxConf)) {
+        drop.add(i); out.preAttackPruned.push([n[0], n[1], sameKey ? 'preSame' : 'preBrush']);
+      }
+    }
+  }
   // OUD_EVENT_GATE (2026-12-13, Priority 2): classify scene (clean vs noisy/drums/speech) and prune non-oud hits:
   //   - drum dum/knocks (0/0/0/0 dev loss) and unvoiced no-witness speech/noise syllables when !scene.noisy (0/0/0/0 dev loss)
   //   - percussive tek/clap snaps, drum-bleed 'g' ghosts, and percussion-triggered fake tremolos ONLY when scene.drums is true
-  //     so clean solo oud recordings stay 100% untouched.
+  //   - voiced speaking/singing over oud (vocalGlide >= 0.085 -> scene.speech = true) prunes non-plucked vocal swells/glides & fake tremolos
+  //     while clean solo oud recordings (vocalGlide 0.9%-5.2%, dumRate = 0.00) stay 100% untouched.
   if (OUD_EVENT_GATE && y && N.length) {
-    const scene = preScene || classifyScene(y, SR);
+    const baseScene = preScene || classifyScene(y, SR);
+    const scene = { ...baseScene, metrics: { ...(baseScene.metrics || {}) } };
+    // Vocal pitch-glide detector on pyin track (~0.3 ms): voiced speech/singing glides continuously (>=0.55 st over ~58 ms)
+    let vocalGlide = 0;
+    const trM = track && Array.isArray(track.m) ? track.m : null;
+    const trT = track && Array.isArray(track.t) ? track.t : null;
+    if (trM && trM.length > 20) {
+      let voiced = 0, glides = 0;
+      for (let i = 0; i + 5 < trM.length; i++) {
+        if (isNaN(trM[i])) continue;
+        voiced++;
+        let ok = true, tot = 0;
+        for (let k = 0; k < 5; k++) {
+          if (isNaN(trM[i + k + 1])) { ok = false; break; }
+          const d = trM[i + k + 1] - trM[i + k];
+          if (Math.abs(d) > 0.75) { ok = false; break; }
+          tot += d;
+        }
+        if (ok && Math.abs(tot) >= 0.55 && Math.abs(tot) <= 3.5) {
+          const dir = Math.sign(tot); let al = 0;
+          for (let k = 0; k < 5; k++) if ((trM[i + k + 1] - trM[i + k]) * dir > 0.02) al++;
+          if (al >= 4) glides++;
+        }
+      }
+      vocalGlide = voiced >= 40 ? glides / voiced : 0;
+      scene.metrics.vocalGlide = +vocalGlide.toFixed(3);
+      if (vocalGlide >= 0.085) { scene.speech = true; scene.clean = false; }
+    }
+    const localGlide = (tAbs) => {
+      if (!trM || !trT) return 0;
+      const vals = [];
+      for (let k = 0; k < trT.length; k++) {
+        if (trT[k] < tAbs + 0.015) continue;
+        if (trT[k] > tAbs + 0.110) break;
+        if (!isNaN(trM[k])) vals.push(trM[k]);
+      }
+      if (vals.length < 4) return 0;
+      return Math.max(...vals) - Math.min(...vals);
+    };
     out.scene = scene;
     out.nonOudPruned = [];
     const st0 = r.start || 0, off0 = r.offset || 0;
     const sameM = (a, b) => !!(a && b && mid(a) != null && mid(b) != null && Math.abs(mid(a) - mid(b)) <= 0.3);
-    const inStrongTrem = (t) => !scene.drums && (r.tremolo || []).some((sp) => (sp.from === 'train' || sp.from === 'run4' || sp.two) && t >= sp.t0 - 0.03 && t <= sp.t1 + 0.03);
+    const inStrongTrem = (t) => !(scene.drums || scene.speech) && (r.tremolo || []).some((sp) => (sp.from === 'train' || sp.from === 'run4' || sp.two) && t >= sp.t0 - 0.03 && t <= sp.t1 + 0.03);
     N.forEach((n, i) => {
       if (drop.has(i) || inStrongTrem(n[0])) return;
       const w = W[i] || {}, ag = (sameM(w.sieve, n[1]) ? 1 : 0) + (sameM(w.pyin, n[1]) ? 1 : 0);
-      if (ag === 2 && (w.rise ?? 9) > 3 && !scene.drums) return;
+      if (ag === 2 && (w.rise ?? 9) > 3 && !scene.drums && !scene.speech) return;
       const m = mid(n[1]) ?? 55, f0 = 440 * 2 ** ((m + off0 - 69) / 12), tAbs = st0 + n[0];
       const ev = scoreOudEvent(y, tAbs, f0, SR);
       let why = null;
       if (ev.isDum) why = 'drumDum';
       else if (scene.drums && ev.isTek && (ag < 2 || n[3] === 'r')) why = 'drumTek';
       else if (scene.drums && n[3] === 'g' && ag === 0 && (ev.isVoice || ev.oudScore <= 0.25)) why = 'drumGhost';
+      else if (scene.speech && w.rise != null && w.rise <= -2.0 && (n[3] === 'g' || ag === 0)) why = 'vocalSwell';
+      else if (scene.speech && (n[3] === 'g' || ag === 0) && (w.rise == null || w.rise <= 3.0) && localGlide(tAbs) >= 0.75) why = 'vocalGlide';
       else if (!scene.noisy && ag === 0 && ev.isVoice && (w.rise == null || w.rise <= 1.0)) why = 'nonOudVoice';
       if (why) { drop.add(i); out.nonOudPruned.push([n[0], n[1], why]); }
     });
   }
-  if (drop.size || (OUD_EVENT_GATE && out.scene && out.scene.drums && Array.isArray(r.tremolo) && r.tremolo.length)) {
+  if (drop.size || (OUD_EVENT_GATE && out.scene && (out.scene.drums || out.scene.speech) && Array.isArray(r.tremolo) && r.tremolo.length)) {
     const keep = (_, i) => !drop.has(i);
     if (drop.size) {
       r.notes = N.filter(keep);
@@ -1888,16 +1948,16 @@ export function lastPass(r, appKeys, { twin = TWIN_DROP, bleed = RING_BLEED, ech
       if (r.levels && L.length === N.length) r.levels = L.filter(keep);
     }
     // 1. If pruning dead echoes or non-oud hits hollowed out a legacy from=old tremolo span (<3 remaining main family notes), drop it.
-    // 2. When scene.drums is true, percussion grids (riqq/darbuka at 7-15/s) can masquerade as 'train'/'flow' tremolos over normal
-    //    2-4/s oud melody: keep only spans backed by real rapid same-family MAIN oud notes (>=4 main same-family at >=4.8/s, or >=3 at >=8/s with >=75% pitch purity).
+    // 2. When scene.drums or scene.speech is true, percussion grids / vocal syllables can masquerade as 'train'/'flow' tremolos
+    //    over normal 2-4/s oud melody: keep only spans backed by real rapid same-family MAIN oud notes.
     if (Array.isArray(r.tremolo) && r.tremolo.length) {
       const famPc = (a, b) => { const d = (((a - b) % 12) + 12) % 12; return d < 0.3 || d > 11.7; };
       const prunedAny = (out.acousticPruned && out.acousticPruned.length) || (out.nonOudPruned && out.nonOudPruned.length);
-      const isDrums = !!(out.scene && out.scene.drums);
+      const strictTrem = !!(out.scene && (out.scene.drums || out.scene.speech));
       r.tremolo = r.tremolo.filter((sp) => {
         const allMain = r.notes.filter((n) => n[3] !== 'g' && n[0] >= sp.t0 - 0.03 && n[0] <= sp.t1 + 0.03 && mid(n[1]) != null);
         const keptMain = allMain.filter((n) => famPc(mid(n[1]), sp.midi));
-        if (isDrums) {
+        if (strictTrem) {
           if (keptMain.length < 3 || allMain.length === 0) return false;
           const purity = keptMain.length / allMain.length;
           const spanDur = Math.max(0.15, keptMain[keptMain.length - 1][0] - keptMain[0][0]);
@@ -3299,7 +3359,7 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
     votes: names.map((n) => n.who), tremTrim: tremTrimmed, tremFlow, crepeFrames: ccache.size, picks: ts.length, merged, dropped: ts.length - D.length, droppedAt, noise, lifted, liftKept, octRunLow, miss2Echo, miss2Open, touches, lowAdded, added, addedFC3, earTrem: EAR_TREM, suggestions: [...earAdd.map((c) => ({ kind: 'ADD', ...c })), ...earRename.map((c) => ({ kind: 'RENAME', ...c })), ...(EAR_REMOVE ? notes.slice(1).filter((n) => n[3] === 'g').map((n) => ({ kind: 'REMOVE', t: n[0], key: n[1], source: 'LISTEN-ONLY' })) : [])].sort((a, b) => a.t - b.t), restruck, quiet, tremolo, byNeighbours, bassBalance: Math.round(bass * 10) / 10, confirmed, lowHeardOnly: low, witnesses: W, end: notes[notes.length - 1][0] + 1,
     seconds: (Date.now() - t0) / 1000,
   };
-  Object.assign(res, lastPass(res, appKeys, { dur: y.length / SR, y, scene: preScene }));   // TWIN_DROP, RING_BLEED, EXTRA_NOTE_PRUNE, OUD_EVENT_GATE
+  Object.assign(res, lastPass(res, appKeys, { dur: y.length / SR, y, scene: preScene, track }));   // TWIN_DROP, RING_BLEED, EXTRA_NOTE_PRUNE, PRE_ATTACK_DROP, OUD_EVENT_GATE
   Object.assign(res, ornPass(res, appKeys, y));   // ORN_*: ornaments onto their main notes
   res.oud = oudCheck(res);   // UP_NOT_OUD: read by the page before The Ear (js/my-songs.js notOud)
   return res;

@@ -135,6 +135,23 @@ test('lastPass cleans sub-41 artifacts, start quiet clicks, and extra ghosts whi
   lastPass(r2, NOTES, { dur: 5 });
   assert.equal(r2.start, 1.915);
   assert.deepEqual(r2.notes, [[0, 'si', 1]]);
+
+  // PRE_ATTACK_DROP: quiet 55 ms pre-attack brush immediately before a much louder confirmed pluck is dropped
+  const r3 = {
+    start: 0.2,
+    notes: [[0, 'doL', 1], [1.0, 'laB', 1], [1.055, 'miB', 1], [1.6, 'sol', 1], [1.66, 'sol', 1, 'r']],
+    levels: [2, -12, 3.5, -5, 3.0],
+    witnesses: [
+      { sieve: 'doL', pyin: 'doL', rise: 14 },
+      { sieve: 'laB', pyin: 'miB', rise: 6 },
+      { sieve: 'miB', pyin: 'miB', rise: 18 },
+      { sieve: 'sol', pyin: 'sol', rise: 8 },
+      { sieve: 'sol', pyin: 'sol', rise: 20 },
+    ],
+    tremolo: [], end: 2.5,
+  };
+  lastPass(r3, NOTES, { dur: 4 });
+  assert.deepEqual(r3.notes.map((n) => [n[0], n[1]]), [[0, 'doL'], [1.055, 'miB'], [1.66, 'sol']]);
 });
 
 test('mergeDoubles merges 60 ms same-key split doubles outside tremolos', () => {

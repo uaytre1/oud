@@ -150,10 +150,10 @@ function v3Stage(ctx, dest) {
 function oudNaturalStage(ctx, dest) {
   const bands = [
     ['highpass', 65, 0, 0.707],
-    ['peaking', 118, 3.2, 0.75],
-    ['peaking', 240, 1.4, 1.0],
+    ['peaking', 118, 2.6, 0.75],
+    ['peaking', 235, 1.2, 0.95],
     ['peaking', 780, -3.4, 0.95],
-    ['peaking', 2850, 2.2, 0.95],
+    ['peaking', 2850, 2.0, 0.95],
   ];
   const input = ctx.createGain(); let node = input;
   for (const [type, f, gain, q] of bands) {
@@ -161,18 +161,27 @@ function oudNaturalStage(ctx, dest) {
     if (type === 'peaking') b.gain.value = gain;
     node.connect(b); node = b;
   }
-  // Intimate close-mic acoustic wood room (220 ms, smooth early reflections, band-passed 135-3000 Hz, 14% wet)
-  const sr = ctx.sampleRate, n = Math.round(0.24 * sr), ir = new Float32Array(n);
+  // Gentle acoustic oud bus compression: tames isolated-pluck transient spikes and lifts woody body sustain
+  // so consecutive notes fuse smoothly (real oud decay-before-next ~1-3 dB vs raw isolated plucks ~5.5 dB).
+  if (ctx.createDynamicsCompressor) {
+    const comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -20; comp.knee.value = 12; comp.ratio.value = 3.0;
+    comp.attack.value = 0.008; comp.release.value = 0.16;
+    const mk = ctx.createGain(); mk.gain.value = 1.28;
+    node.connect(comp).connect(mk); node = mk;
+  }
+  // Intimate close-mic wooden bowl + double-course body shimmer (1.8ms/3.5ms micro-taps + 240ms wood room, 18% wet)
+  const sr = ctx.sampleRate, n = Math.round(0.26 * sr), ir = new Float32Array(n);
   let seed = 24681; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647 - 0.5) * 2;
-  [[0.008, 0.58], [0.013, 0.46], [0.019, 0.38], [0.025, 0.31], [0.033, 0.25], [0.041, 0.19], [0.052, 0.14]].forEach(([t, a]) => {
+  [[0.0018, 0.24], [0.0035, 0.18], [0.008, 0.56], [0.013, 0.45], [0.019, 0.37], [0.026, 0.30], [0.034, 0.24], [0.043, 0.18], [0.055, 0.13]].forEach(([t, a]) => {
     const idx = Math.round(t * sr); if (idx < n) ir[idx] += a;
   });
-  for (let i = Math.round(0.010 * sr); i < n; i++) ir[i] += 0.14 * rnd() * Math.exp(-(i / sr - 0.010) / 0.072);
+  for (let i = Math.round(0.010 * sr); i < n; i++) ir[i] += 0.15 * rnd() * Math.exp(-(i / sr - 0.010) / 0.085);
   let e = 0; for (const v of ir) e += v * v; const k = 1 / Math.sqrt(e || 1); for (let i = 0; i < n; i++) ir[i] *= k;
   const conv = ctx.createConvolver(), buf = ctx.createBuffer(1, n, sr); buf.copyToChannel(ir, 0); conv.normalize = false; conv.buffer = buf;
   const hp = ctx.createBiquadFilter(), lp = ctx.createBiquadFilter(), wet = ctx.createGain(), dry = ctx.createGain();
-  hp.type = 'highpass'; hp.frequency.value = 135; lp.type = 'lowpass'; lp.frequency.value = 3000;
-  dry.gain.value = 0.90; wet.gain.value = 0.14;
+  hp.type = 'highpass'; hp.frequency.value = 120; lp.type = 'lowpass'; lp.frequency.value = 3200;
+  dry.gain.value = 0.88; wet.gain.value = 0.18;
   node.connect(dry).connect(dest);
   node.connect(conv).connect(hp).connect(lp).connect(wet).connect(dest);
   return input;
@@ -201,9 +210,29 @@ export function loadPlucks() {
       }
       const buf = Object.values(bufs)[0], r = buf.sampleRate / meta.rate;
       const S = meta.samples.map((s) => ({ ...s, data: bufs[s.file].getChannelData(0).subarray(Math.round(s.offset * r), Math.round((s.offset + s.frames) * r)) }));
-      // SOUND_V3 PAT: where each slice's attack is (22% of its peak in the first 45 ms), in seconds of the slice
-      for (const x of S) { const n45 = Math.min(x.data.length, Math.round(0.045 * buf.sampleRate)); let pk = 0; for (let i = 0; i < n45; i++) pk = Math.max(pk, Math.abs(x.data[i]));
-        let a = 0; while (a < n45 && Math.abs(x.data[a]) < 0.22 * pk) a++; x.attackSec = a / buf.sampleRate; }
+      // SOUND_V3 PAT + OUD_NATURAL take health & body-RMS matching:
+      // detect choked/dead takes (d100 < -10 dB, e.g. c2 m=55 down which dropped -14 dB in 100 ms) and equalize sustained body level
+      const bodyRmsList = [];
+      for (const x of S) {
+        const sr0 = buf.sampleRate, n45 = Math.min(x.data.length, Math.round(0.045 * sr0)); let pk = 0;
+        for (let i = 0; i < n45; i++) pk = Math.max(pk, Math.abs(x.data[i]));
+        let a = 0; while (a < n45 && Math.abs(x.data[a]) < 0.22 * pk) a++; x.attackSec = a / sr0;
+        const rmsSeg = (t0, t1) => {
+          const i0 = Math.max(0, Math.round(t0 * sr0)), i1 = Math.min(x.data.length, Math.round(t1 * sr0));
+          let e = 0; for (let i = i0; i < i1; i++) e += x.data[i] * x.data[i];
+          return Math.sqrt(e / Math.max(1, i1 - i0));
+        };
+        const r0 = rmsSeg(0, 0.04), r1 = rmsSeg(0.08, 0.14), rb = rmsSeg(0.04, 0.24);
+        x.choked = 20 * Math.log10((r1 + 1e-6) / (r0 + 1e-6)) < -10.5;
+        x.bodyRms = rb;
+        if (!x.choked && rb > 1e-4) bodyRmsList.push(rb);
+      }
+      bodyRmsList.sort((u, v) => u - v);
+      const medBody = bodyRmsList.length ? bodyRmsList[bodyRmsList.length >> 1] : 0.1;
+      for (const x of S) {
+        const g = x.bodyRms > 1e-4 ? medBody / x.bodyRms : 1;
+        x.bodyGain = Math.max(0.72, Math.min(1.42, g));
+      }
       // MADE_PLUCKS (2026-12-10): takes marked made (built from his real plucks for pitches he has not recorded: low فا, his
       // string 5) play in what he hears; The Ear renders with his real takes only (min, nearest), so no written note changes
       bank = { S, sr: buf.sampleRate, min: Math.min(...S.filter((s) => !s.made).map((s) => s.pitch)), minAll: Math.min(...S.map((s) => s.pitch)), bufs: new Map() };
@@ -490,10 +519,11 @@ function nearest(m, course) {
     }
     return best && { best, far: bk[0] };
   };
-  let r = pick((s) => !s.made);
+  let r = pick((s) => !s.made && !(OUD_NATURAL && !EAR_RENDER && s.choked));
+  if (!r) r = pick((s) => !s.made);
   if (r && r.far && MADE_PLUCKS && !EAR_RENDER) { const md = pick(() => true); if (md && !md.far) r = md; }
   const b = r.best;
-  return bank.S.filter((s) => s.pitch === b.pitch && s.course === b.course && !!s.made === !!b.made);
+  return bank.S.filter((s) => s.pitch === b.pitch && s.course === b.course && !!s.made === !!b.made && !(OUD_NATURAL && !EAR_RENDER && s.choked));
 }
 // pairs (render_import2.py): which pluck and stroke plays each note, and when each string's old sound stops ([from, fade])
 function plan(notes, speed, base) {
@@ -604,7 +634,8 @@ function voice(ctx, dest, o, when) {
   const nat = OUD_NATURAL && !EAR_RENDER && !SOUND_V3;
   const src = ctx.createBufferSource(), g = ctx.createGain();
   const upGain = (SOUND_V3 && V3.up && o.stroke === 'up') ? 0.86 : (nat && o.stroke === 'up' && !o.n.trem) ? 0.85 : 1;
-  const G = GAIN * (o.n.gain ?? 0.9) / 0.9 * (o.vary || 1) * (o.phraseGain || 1) * (o.quick ? QUICK_GAIN : 1) * upGain;
+  const bodyG = nat && o.s && o.s.bodyGain ? o.s.bodyGain : 1;
+  const G = GAIN * (o.n.gain ?? 0.9) / 0.9 * (o.vary || 1) * (o.phraseGain || 1) * bodyG * (o.quick ? QUICK_GAIN : 1) * upGain;
   src.buffer = b; src.playbackRate.value = o.rate;
   if (nat && !o.quick && !o.soft && src.detune) {
     // Plucked-lute string physics: subtle tension pitch settle (+6c -> 0c in 40 ms) or fretless finger-land glide (±11c -> 0c in 28 ms)
