@@ -38,7 +38,7 @@ test('weak timing slows down; shaky notes ask for Slowly again', () => {
   assert.equal(t.find((x) => x.mode === 'time').speed, 0.6);
   assert.match(t.find((x) => x.mode === 'time').reason, /Focus on the beat/);
   const s = plan([{ heard: 1, slow: 2, time: { score: 40, notes: 60, timing: 90, speed: 0.7 } }]);
-  assert.ok(s.some((x) => x.mode === 'slow' && x.title === 'Play it slowly'));
+  assert.ok(s.some((x) => x.mode === 'slow' && /^Slowly · line \d+$/.test(x.title)));
 });
 test('all lines learned: the weakest line comes back', () => {
   const good = { pass: true, notes: 95, timing: 95, speed: 1 };

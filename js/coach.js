@@ -634,7 +634,7 @@ export function createCoach(d) {
       listener.onNote = (n) => { if (!n.legato && !drone.fake(n)) this.note(n); };
       listener.onFrame = (f) => this.frame(f);
       this.on = true; this.cur = null; this.render();
-      $('#toMsg').textContent = 'Pick one note and let it ring.';
+      $('#toMsg').textContent = 'Pluck one note and let it ring.';
     },
     stop(byUser) {
       this.gen++; clearTimeout(this.timer);
@@ -682,11 +682,11 @@ export function createCoach(d) {
       const open = r.N && !r.N.finger;
       tip.textContent = {
         clean: 'Good tone. Keep this pressure and this stroke.',
-        buzzing: open ? 'Pick a little lighter, and make sure no finger touches this string.' : 'Press harder with the fingertip, standing up, right on the note.',
+        buzzing: open ? 'Pluck a little lighter, and make sure no finger touches this string.' : 'Press harder with the fingertip, standing up, right on the note.',
         muted: open ? 'Let the risha leave the string, and keep your hand off it.' : 'Press with the tip, not the flat finger, and keep other fingers off the string.',
         wobbly: 'Keep the finger still and the pressure even while it rings.',
       }[r.verdict];
-      $('#toMsg').textContent = 'Pick the next note when you are ready.';
+      $('#toMsg').textContent = 'Pluck the next note when you are ready.';
       if (r.N) $('#toNeck').innerHTML = neckSVG(r.N);
     },
     drawHist() {

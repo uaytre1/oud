@@ -28,10 +28,11 @@ const check = (ok, what) => { if (!ok) fails++; console.log(`${ok ? 'PASS' : 'FA
     const { b, p, log } = await launch({ vp: false, w, h });
     p.on('dialog', (d) => d.accept());
     await p.goto(BASE + '#/upload'); await p.waitForTimeout(1000);
-    const [fc] = await Promise.all([p.waitForEvent('filechooser'), p.click('text=Choose a recording')]);
+    const [fc] = await Promise.all([p.waitForEvent('filechooser'), p.click('text=Choose a video or sound file')]);
     await fc.setFiles(file);
-    await p.waitForSelector('text=Open song and practice', { timeout: 300000 });
-    await p.click('text=Open song and practice'); await p.waitForTimeout(1800);
+    await p.waitForSelector('text=Practice line 1 ›', { timeout: 300000 });
+    await p.click('text=Practice line 1 ›'); await p.waitForTimeout(1500);   // U12 (fix round): it opens line 1; the song page is one Back away
+    await p.evaluate(() => { location.hash = '#/song'; }); await p.waitForTimeout(1500);
     const r = await p.evaluate(() => { const e = document.querySelector('#svContinue'); const x = e.getBoundingClientRect(); return { text: e.innerText.trim(), hidden: e.hidden || !!e.closest('[hidden]'), bottom: Math.round(x.bottom), compare: Math.round(document.querySelector('#songCompareSlot').getBoundingClientRect().top) }; });
     console.log(`${w}x${h}`, JSON.stringify(r));
     check(!r.hidden && /Practice line/.test(r.text) && r.bottom <= max, `${w}x${h}: "${r.text}" ends at ${r.bottom} (<= ${max})`);

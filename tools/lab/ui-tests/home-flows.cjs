@@ -27,7 +27,7 @@ const seed = (st) => async (ctx) => ctx.addInitScript((st) => {
     check(s[0] === 'How to sit and hold' && s[1] === 'Tune your oud' && s.includes('Open strings') && s.includes('Risha: 1 per beat'), 'day one: the plan is the path stage 1, holding the oud first', s);
     check(/^Day 1 · /.test(await p.textContent('#homeWhen')), 'day one: the header says Day 1', await p.textContent('#homeWhen'));
     check(!s.some((t) => /in time/i.test(t)) && !s.some((t) => /scale|maqam/i.test(t)), 'day one: no In time step and no maqam step', s);
-    check(s.at(-1) === 'Hear your song', 'day one: the song is a short Hear step', s.at(-1));
+    check(s.at(-1) === 'Listen · line 1', 'day one: the song is a short Listen step', s.at(-1));
     await p.click('#goPath'); await p.waitForTimeout(600);
     check(await p.isVisible('#howtoSheet') && p.url().endsWith('#/'), 'Start opens the hold guide over Today (step 1)', p.url());
     await p.keyboard.press('Escape'); await p.waitForTimeout(300);
@@ -44,7 +44,7 @@ const seed = (st) => async (ctx) => ctx.addInitScript((st) => {
     await p.click('#goPath'); await p.waitForTimeout(800);
     check(p.url().endsWith('#/pace') && await p.isVisible('#paceGuide'), 'the risha step opens the trainer with the lesson bar', [p.url(), await p.isVisible('#paceGuide').catch(() => false)]);
     await p.click('#paceGuideNext'); await p.waitForTimeout(800);
-    check(/#\/lesson\/1\/listen$/.test(p.url()), 'Continue lesson from the trainer opens Hear your song', p.url());
+    check(/#\/lesson\/1\/listen$/.test(p.url()), 'Continue lesson from the trainer opens Listen · line 1', p.url());
     await ctx.close(); }
 
   // 2 + 3. returning

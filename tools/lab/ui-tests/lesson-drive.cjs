@@ -3,7 +3,7 @@
 // counts those forced taps. Scenarios:
 //   day1   fresh phone: welcome (one tap per answer), Today's lesson from the tuner on (the player holds each open string)
 //   song   one tap on "Practice line 1" of حب إيه, then the whole song hands-free
-//   upload <wav>: make a song from a recording, "Open song and practice", "Practice line 1", hands-free
+//   upload <wav>: make a song from a recording, "Practice line 1 ›" (straight to the lesson), hands-free
 // usage: node lesson-drive.cjs <scenario> <secs> [wav]
 const { launch, BASE } = require('./lesson-lib.cjs');
 const [scen, secs0, wav] = process.argv.slice(2);
@@ -28,11 +28,10 @@ const SECS = +secs0 || 240, STALL = +(process.env.STALL || 6);
     await p.goto(BASE + '#/song'); await p.waitForTimeout(1200); await tap('#svContinue', 'Practice line 1');
   } else if (scen === 'upload') {
     await p.goto(BASE + '#/upload'); await p.waitForTimeout(1000);
-    const [fc] = await Promise.all([p.waitForEvent('filechooser'), p.click('text=Choose a recording')]); taps++; tapLog.push('Choose a recording');
+    const [fc] = await Promise.all([p.waitForEvent('filechooser'), p.click('text=Choose a video or sound file')]); taps++; tapLog.push('Choose a recording');
     await fc.setFiles(wav);
-    await p.waitForSelector('text=Open song and practice', { timeout: 300000 });
-    await tap('text=Open song and practice', 'Open song and practice'); await p.waitForTimeout(1500);
-    await tap('#svContinue', 'Practice line 1');
+    await p.waitForSelector('text=Practice line 1 ›', { timeout: 300000 });
+    await tap('text=Practice line 1 ›', 'Practice line 1 ›'); await p.waitForTimeout(1500);   // U12 (fix round): straight to line 1
   }
   const seen = []; let last = '', still = 0; const t0 = Date.now();
   while (Date.now() - t0 < SECS * 1000) {

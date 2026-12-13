@@ -150,7 +150,7 @@ export function buildPlan(strings, mode = 'full') {
         ['test_repeat4', 'ري ×4 fast: ↓↑↓↑ on string 3 open', 3.5, 're re re re'],
         ['test_slow_fast', 'ري مي½♭ فا صول slowly, then the same 4 fast', 9, 're miHF fa sol re miHF fa sol'],
         ['test_soft', 'ري مي½♭ فا صول: loud, soft, loud, soft', 6, 're miHF fa sol (2nd and 4th soft)'],
-        ['test_slide', 'Pick ري, then slide up to مي½♭ without picking again', 4, 're then miHF by slide (one pick)'],
+        ['test_slide', 'Pluck ري, then slide up to مي½♭ without plucking again', 4, 're then miHF by slide (one pick)'],
         ['test_tremolo', 'Tremolo on ري: 8 strokes, stop; three times', 7, 're tremolo 8 strokes x3 (counted: the answer key for tremolo rate)'],
         // 2026-11-30: the cases the upload analyzer gets wrong, played by him so the answers are known (tools/lab/exam)
         // string 5 as this oud has it (any tuning: in ري · صول it is صول); its answer key from the real pitch
@@ -783,7 +783,7 @@ export function createOudRecorder({ $, el, audioCtx, playNote, strings, courses,
       $$('#roModeSeg button').forEach((b) => b.classList.toggle('on', b.dataset.m === mode));
       const planNow = buildPlan(curStrings(), mode), nTakes = planNow.length;
       $('#roModeHint').textContent = mode === 'needed'
-        ? `${nTakes} takes, about ${Math.max(2, Math.round(planNow.reduce((a, s) => a + (s.kind === 'extra' ? s.dur + 4 : 6), 0) / 60))} minutes. Only what the team still needs:`
+        ? `${nTakes} takes, about ${Math.max(2, Math.round(planNow.reduce((a, s) => a + (s.kind === 'extra' ? s.dur + 4 : 6), 0) / 60))} minutes. Only the missing notes:`
         : `${nTakes} takes.`;
       // the list of what is needed, grouped: "String 6 · finger 2 · ↓3 ↑3", "String 3 · 5 s tremolo"
       const need = $('#roNeed'); need.hidden = mode !== 'needed';

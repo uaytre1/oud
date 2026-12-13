@@ -604,7 +604,7 @@ const welcomeQuestions = [
   // 5/6 question was never reached by a new user; asked here when he has his oud (the tuner then offers the low tuning)
   { key: 'courses', when: (a) => a[0] !== 'no', title: 'How many strings does your oud have?', hint: 'Count each pair of strings as one; a single low string counts as one too.',
     choices: [['6', '6 strings', 'The most common oud today.'], ['5', '5 strings', 'An older or smaller oud.']] },
-  { title: 'How much have you played?', hint: 'We’ll use this to pick where your learning path starts.',
+  { title: 'How much have you played?', hint: 'We’ll use this to choose where your path starts.',
     choices: [['new', 'I’m just starting'], ['little', 'I know a few notes'], ['yes', 'I can already play songs']] },
   { title: 'How do you want to learn?', hint: 'You can change this in Settings anytime.',
     choices: [['ear', 'By ear', 'Hear a phrase and find it on the oud.'], ['notes', 'By notes', 'Follow the note, string and finger.']] }
@@ -743,6 +743,12 @@ function renderHome() {
     li.append(mark, t, m); list.append(li);
   });
   // Keep going 1: the song he is in the middle of (the one open last; an exercise does not count), with a pill into its next line
+  // U11 (fix round 2026-12-13): day one (nothing played, before stage 3 of the path) offers what today's lesson offers:
+  // hear the song's line, not "Line 1 ›" into Slowly while the lesson card says he plays it from stage 3
+  const learnedN = MAQAM_ORDER.filter(maqamLearned).length;
+  const anyDone = learnedN > 0 || Object.values(prog.all).some((x) => x && (x.time || x.slow || x.heard));
+  const st = Math.max(0, Math.min(STAGES.length - 1, store.get('path.stage', 0)));
+  const early = !anyDone && st < 2;
   // U6 (fix round): the song is the last SONG he opened, even when a scale or a drill was opened after it
   const hs = !song.exercise ? song : SONGS.find((x) => x.id === store.get('homeSong') && !x.exercise) || SONGS.find((x) => x.id === store.get('lastSong') && !x.exercise);
   const mid = !!hs, s2 = hs || target;
@@ -751,23 +757,21 @@ function renderHome() {
   if (mid) {
     const { n, d, next: nxt, slow } = songLines(s2);
     $('#homeSongSub').textContent = nxt === 'all' ? `Every line learned · ${n} of ${n}` : d ? `${d} of ${n} lines learned` : `${n} lines`;   // DAY_ONE: no zeros
-    go2.hidden = nxt === 'all'; go2.textContent = `Line ${nxt} ›`; go2.setAttribute('aria-label', `Practice line ${nxt} of ${s2.title}`);
-    go2.onclick = () => { if (s2 !== song) setSong(s2); go(`#/lesson/${nxt}/${slow(nxt) ? 'time' : 'slow'}`); };
+    go2.hidden = nxt === 'all'; go2.textContent = early ? 'Hear it ›' : `Line ${nxt} ›`; go2.setAttribute('aria-label', early ? `Hear line 1 of ${s2.title}` : `Practice line ${nxt} of ${s2.title}`);
+    go2.onclick = () => { if (s2 !== song) setSong(s2); go(early ? '#/lesson/1/listen' : `#/lesson/${nxt}/${slow(nxt) ? 'time' : 'slow'}`); };
   } else {
     $('#homeSongSub').textContent = 'Open the song and its lines';
     go2.hidden = true;
   }
   $('#homeSong').onclick = () => { if (s2 !== song) setSong(s2); go('#/song'); };
   // Keep going 2: the maqams, named once: today's maqam
-  const m = todayMaqam(), learnedN = MAQAM_ORDER.filter(maqamLearned).length;
-  $('#homeMaqamT').innerHTML = `Maqams · <bdi class="ar">${MAQAM_AR[m]}</bdi> today`;
-  $('#homeMaqamS').textContent = `${learnedN ? `${learnedN} of ${MAQAM_ORDER.length} learned · ` : ''}hear it, play it, name it`;
+  const m = todayMaqam();
+  $('#homeMaqamT').innerHTML = early ? 'Maqams' : `Maqams · <bdi class="ar">${MAQAM_AR[m]}</bdi> today`;   // U11: no "today" before his lesson has a maqam
+  $('#homeMaqamS').textContent = early ? 'From stage 2 of your path' : `${learnedN ? `${learnedN} of ${MAQAM_ORDER.length} learned · ` : ''}hear it, play it, name it`;
   // DAY_ONE (2026-12-12, overall critique item 14: day one said "Keep going" over "0 of 8" counts): nothing learned yet ->
   // "Up next", and no zero counts
-  const anyDone = learnedN > 0 || Object.values(prog.all).some((x) => x && (x.time || x.slow || x.heard));
   $('#homeKeepLabel').textContent = anyDone ? 'Keep going' : 'Up next';
   // Keep going 3: the learning path (its page: the stage's steps and the other stages)
-  const st = Math.max(0, Math.min(STAGES.length - 1, store.get('path.stage', 0)));
   $('#homePathT').textContent = `Your path · stage ${st + 1} of ${STAGES.length}`;
   $('#homePathSub').innerHTML = STAGES[st].title.replace(/([؀-ۿ][؀-ۿ\s]*[؀-ۿ]|[؀-ۿ])/g, '<bdi class="ar">$1</bdi>');
   renderReviewCard();   // BY_EAR
@@ -935,7 +939,7 @@ function renderSongs() {
   const hasMine = minePanel.children.length > 0;
   minePanel.append(mk);
   if (hasMine) {   // DESIGN_9: export is a quiet row at the end of My songs
-    const ex = el('button', 'song-card sl-row up-export-row', '<span class="sl-txt"><b>Export all uploads</b><span class="sl-sub">One file with every song you made</span></span><i class="sl-chev" aria-hidden="true">›</i>'); ex.type = 'button';
+    const ex = el('button', 'song-card sl-row up-export-row', '<span class="sl-txt"><b>Export my songs</b><span class="sl-sub">One file with every song you made</span></span><i class="sl-chev" aria-hidden="true">›</i>'); ex.type = 'button';
     ex.addEventListener('click', exportAllUploads);
     minePanel.append(ex);
   }
@@ -1020,7 +1024,7 @@ function planForGoal() {
   // said "No mistakes!"): every Today's lesson starts in the tuner; the step ticks itself when every string has read green
   // once, and "Continue lesson" moves on without it (owner's daily practice, 2026-11-23: tune, right hand, left hand, song)
   if (TODAY_FROM_PATH && comeback()) items = comebackPlan(items);   // WELCOME_BACK
-  if (TUNE_FIRST) items = [...items.filter((it) => it.mode === 'read'), { song: 'tuner', version: '', pass: '', mode: 'tune', section: 0, title: 'Tune your oud', reason: 'Pick each string until it shows ✓.', minutes: 1 }, ...items.filter((it) => it.mode !== 'read')];   // a reading step (hold the oud) comes before tuning
+  if (TUNE_FIRST) items = [...items.filter((it) => it.mode === 'read'), { song: 'tuner', version: '', pass: '', mode: 'tune', section: 0, title: 'Tune your oud', reason: 'Pluck each string until it shows ✓.', minutes: 1 }, ...items.filter((it) => it.mode !== 'read')];   // a reading step (hold the oud) comes before tuning
   return items;
 }
 // TODAY_FROM_PATH (2026-12-12, teaching critique F2: "Today's steps come from the current stage"; decision 2026-11-23 "Daily
@@ -1066,7 +1070,7 @@ function fromPath(items, { target, ver, part, hasPractised }) {
   rest = rest.map((it) => (it.song === 'maqamat' && /^Maqam of the day: /.test(it.title) ? { ...it, title: it.title.replace(/^Maqam of the day: (.+)$/, '$1 scale, Slowly') } : it));
   if (stage < 2 && !hasPractised) {
     rest = rest.filter((it) => it.song !== target.id && !it.memory);
-    rest.push({ song: target.id, version: ver.id, pass: part.id, mode: 'listen', section: 1, title: 'Hear your song', reason: `Line 1 of ${target.title}. You play it yourself from stage 3 of your path.`, minutes: 1 });
+    rest.push({ song: target.id, version: ver.id, pass: part.id, mode: 'listen', section: 1, title: 'Listen · line 1', reason: `Hear line 1 of ${target.title}. You play it yourself from stage 3 of your path.`, minutes: 1 });
   }
   return [...steps, ...rest];
 }
@@ -1253,6 +1257,7 @@ $('#qzNext').addEventListener('click', () => {
 });
 
 // ------------------------------------------------------------------ SONG: the path
+const EX_TILE = { warmups: 'Left hand', drills: 'Drills', maqamat: 'The 8 maqamat' };   // U9: the Practice tiles' names
 // The maqam card (owner, 2026-11-27; docs/memory/teaching-and-ui/oud-teaching.md): the song's maqam, its home note (tonic), and every
 // note of this version on the neck at its real place, the home notes in brass. Teachers teach a maqam, then songs in it.
 const SOLFA = { do: 0, re: 2, mi: 4, fa: 5, sol: 7, la: 9, si: 11 };
@@ -1356,7 +1361,7 @@ function renderSong() {
       store.set('realMode', true); store.set('useReal', true);
       real.forget(); renderSong();
       if (await hasSavedMedia(song, version)) toast('Recording, with the notes on top', 4000);
-      else { pendingWatch = false; toast(`Pick ${version.media.file} from your files or photos to practice with the real recording.`, 4500); $('#realFile').click(); }
+      else { pendingWatch = false; toast(`Choose ${version.media.file} from your files or photos to practice with the real recording.`, 4500); $('#realFile').click(); }
     });
     return rb;
   };
@@ -1408,9 +1413,12 @@ function renderSong() {
   $('#svProgTxt').textContent = song.exercise ? '' : `${learned} of ${n} learned`;
   $('#svLinesLabel').textContent = n > 8 && typeof sel === 'number' ? `Line ${sel} of ${n}` : 'Lines';
   // SONG_R2 hero: the name, then who and the maqam on one quiet line (no pill: it is not a button)
-  $('#svHeroT').textContent = song.title; $('#svHeroT').classList.toggle('latin', !/[؀-ۿ]/.test(song.title));   // LATIN_TITLE (.164)
-  $('#svHeroT').classList.toggle('long', song.title.length > 14);
-  $('#svHeroMaq').textContent = [song.titleEn && song.titleEn !== song.title ? song.titleEn : '', song.artist, song.exercise ? '' : song.maqam].filter(Boolean).join(' · ');
+  // U9 (fix round): an exercise page is titled as its Practice tile, its Arabic name under it; a maqam's home note in Arabic
+  const heroT = (song.exercise && EX_TILE[song.id]) || song.title;
+  $('#svHeroT').textContent = heroT; $('#svHeroT').classList.toggle('latin', !/[؀-ۿ]/.test(heroT));   // LATIN_TITLE (.164)
+  $('#svHeroT').classList.toggle('long', heroT.length > 14);
+  $('#svHeroMaq').textContent = song.exercise && EX_TILE[song.id] ? [song.title, song.id === 'maqamat' ? song.artist : ''].filter(Boolean).join(' · ')
+    : [song.titleEn && song.titleEn !== song.title ? song.titleEn : '', song.artist, song.exercise ? '' : maqamLabel(song.maqam || '')].filter(Boolean).join(' · ');
   { const ln = sel === 'all' ? null : linesOf(pass.notes)[sel - 1];
     svLine = sel; { const sl = $('#svHearSlow'); sl.hidden = typeof sel !== 'number'; sl.setAttribute('aria-label', `Hear line ${sel} slower`); }   // SLOW_LINE
     const preview = $('#svNextNotes');
@@ -1549,7 +1557,7 @@ async function renderSongPlayer() {
   const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
   // a stretch of the recording: the whole part at full speed, or a line slower (SLOW_LINE), or a loop (AB_LOOP)
   const whole = { from: s0, len: mv ? Math.min((p0.end || 30) + 1.5, (mv.media.duration || 1e9) - s0) : 0, rate: 1,
-    t: src ? (song.mine ? 'Your recording' : 'The real recording') : 'Hear it played by the app', s: '' };
+    t: src ? (song.mine ? 'Your recording' : 'Real recording') : 'Hear it played by the app', s: '' };
   let seg = whole;
   const seek = $('#svSeek');
   const show = () => { $('#svPlayT').textContent = seg.t; $('#svPlayS').textContent = seg.s; $('#svPlayTime').textContent = src ? mmss(seg.len / seg.rate) : ''; $('#svPlayBar').style.width = '0%'; seek.setAttribute('aria-valuenow', '0'); };
@@ -1654,7 +1662,7 @@ async function renderWatchEntry() {
     : `Choose the recording to hear it with its notes`;
   b.onclick = () => {
     if (ok) { realMode = true; useRealInListen = true; store.set('realMode', true); store.set('useReal', true); go('#/lesson/all/listen'); }
-    else { pendingWatch = true; toast(`Pick ${curV.media.file} from your files or photos.`, 4500); $('#realFile').click(); }
+    else { pendingWatch = true; toast(`Choose ${curV.media.file} from your files or photos.`, 4500); $('#realFile').click(); }
   };
 }
 
@@ -2680,7 +2688,7 @@ const upload = createUpload({ $, el, go, toast, awake: { on: () => awake.on(), o
   if (open) {
     setSong(s);
     realMode = useRealInListen = false;
-    go('#/song');
+    go(open === 'line' ? '#/lesson/1/slow' : '#/song');   // U12: "Practice line 1 ›" from Make a song
   }
 } });
 // ---- Coaching tools: the Practice tab's buttons (echo, hard notes, taqsim, tremolo, write, tone) and the lesson's drone
@@ -3943,7 +3951,7 @@ function versionRows(list, after) {
         store.set('realMode', true); store.set('useReal', true);
         real.forget(); after();
         if (await hasSavedMedia(song, version)) toast('Version: Recording');
-        else { pendingWatch = false; toast(`Pick ${version.media.file} from your files or photos.`, 4500); $('#realFile').click(); }
+        else { pendingWatch = false; toast(`Choose ${version.media.file} from your files or photos.`, 4500); $('#realFile').click(); }
       });
       list.append(rb);
     }
@@ -3966,7 +3974,7 @@ function openSettings() {
 }
 async function renderRecBox() {
   const box = $('#recBox'); box.innerHTML = '';
-  if (!version.media) { box.append(el('p', 'muted small', `${version.name} has no recording. Pick a version marked “real timing”.`)); return; }
+  if (!version.media) { box.append(el('p', 'muted small', `${version.name} has no recording. Choose a version marked “real timing”.`)); return; }
   const rec = (await mediaStore.get(`${song.id}:${version.id}`)) || (await mediaStore.get(`file:${version.media.file}`));
   if (rec && rec.blob) {
     box.append(el('p', 'small', `✓ Loaded on this phone. Listen shows the real player with live notes for ${version.name}.`));

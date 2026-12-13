@@ -173,7 +173,7 @@ export const HOWTO = {
     check: [
       'Eyes closed, play مي, فا and صول on string 3 (fingers 1, 2, 4): right on the first try.',
       'The app’s Tuner reads open strings only; for fretted notes, Slowly in a warm-up marks ✓ or ✗.',
-      'Kasis and Mustafa use one finger per half step instead (on ري: مي = finger 2). Pick one map and stay with it.',
+      'Kasis and Mustafa use one finger per half step instead (on ري: مي = finger 2). Choose one map and stay with it.',
     ],
     mistakes: [
       ['Lifting fingers high to “aim”: slower, and worse pitch.', 'Keep the fingers close and you will find the target.'],
@@ -193,7 +193,7 @@ export const HOWTO = {
       'Hear it: play ري–مي♭–فا, then ري–مي½♭–فا. The middle note is higher the second time.',
       'Then دو–ري–مي♭ (نهاوند), دو–ري–مي½♭ (راست), دو–ري–مي (عجم): the third note goes low, middle, high.',
       'Place it on string 3 between مي♭ and مي: a quarter tone below مي.',
-      'From where you play مي, move the finger a little back toward the pegs (finger 1: our choice).',
+      'From where you play مي, move the finger a little back toward the pegs (finger 1).',
       'Sing ري–مي½♭–فا with the oud; adjust until finger and voice agree.',
     ],
     check: [
@@ -269,7 +269,7 @@ export const HOWTO = {
   routine: {
     t: 'Daily practice and a hard passage', ar: 'برنامج التمرين اليومي',
     steps: [
-      'Plan about 30 minutes (our choice: 5 tune and warm-up, 5 risha, 5 fingers, 10 song, 5 review).',
+      'Plan about 30 minutes: 5 tune and warm-up, 5 risha, 5 fingers, 10 song, 5 review.',
       'Tune first, then warm up: risha drills on open strings (صد رد, sixteenths, a little tremolo).',
       'Finger drills on one maqam: the same maqam all week.',
       'Current song: sing while you play; star the hard bars, but don’t fix them yet.',
@@ -336,7 +336,7 @@ export const HOWTO = {
       'The section plays through without stopping. In a song lesson, In time checks your notes and timing.',
     ],
     mistakes: [
-      ['A song far above your level.', 'Pick one your technique can handle.'],
+      ['A song far above your level.', 'Choose one your technique can handle.'],
       ['An hour stuck on three seconds by ear.', 'Read the notation once or twice, then put it away.'],
     ],
     src: [
@@ -350,7 +350,7 @@ export const HOWTO = {
   taqsim: {
     t: 'Starting taqsim', ar: 'التقاسيم',
     steps: [
-      'Pick one maqam you already play well and stay in it.',
+      'Choose one maqam you already play well and stay in it.',
       'Copy one short phrase from a master, note by note. No free improvising yet.',
       'Listen while you read: written taqsim does not show the exact timing.',
       'Play slowly, don’t rush between notes, and let the phrase settle on its resting note.',

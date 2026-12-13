@@ -164,7 +164,7 @@
 <!-- TAQSIM PLAYGROUND (js/coach.js): improvise in a maqam over a drone -->
 <section id="taqsimView" class="screen" hidden>
   <header class="bar"><button class="icon-btn" data-back type="button" aria-label="Back">‹</button>
-    <div class="bar-title">Taqsim playground</div><span class="icon-btn"></span></header>
+    <div class="bar-title">Taqsim</div><span class="icon-btn"></span></header>
   <div class="wrap ec-wrap">
     <p class="ec-help">Improvise freely, and let your phrase rest on the home note (the big dot).</p>
     <div class="vchips wrap" id="tqMaqams"></div>
@@ -186,9 +186,9 @@
 <!-- TREMOLO METER (js/coach.js): picks per second and evenness -->
 <section id="tremoloView" class="screen" hidden>
   <header class="bar"><button class="icon-btn" data-back type="button" aria-label="Back">‹</button>
-    <div class="bar-title">Tremolo meter</div><span class="icon-btn"></span></header>
+    <div class="bar-title">Tremolo</div><span class="icon-btn"></span></header>
   <div class="wrap ec-wrap">
-    <p class="ec-help">Pick one string fast, down and up (صد رد), as evenly as you can.</p>
+    <p class="ec-help">Pluck one string fast, down and up (صد رد), as evenly as you can.</p>
     <div class="tr-big"><span id="trRate" class="idle">0</span><small>strokes a second</small></div>
     <div class="tr-pulse" id="trPulse" aria-hidden="true"></div>
     <div class="tr-even" aria-hidden="true"><i id="trEven"></i></div>
@@ -203,7 +203,7 @@
 <!-- CLEAN TONE CHECK (js/coach.js): pick one note, let it ring; clean, buzzing, muted or wobbly, with one tip -->
 <section id="toneView" class="screen" hidden>
   <header class="bar"><button class="icon-btn" data-back type="button" aria-label="Back">‹</button>
-    <div class="bar-title">Clean tone check</div><span class="icon-btn"></span></header>
+    <div class="bar-title">Clean tone</div><span class="icon-btn"></span></header>
   <div class="wrap ec-wrap">
     <div class="to-verdict" id="toVerdict">—</div>
     <div class="to-note" id="toNote"></div>
@@ -230,7 +230,7 @@
     <div class="wr-row" id="wrRow" aria-label="The notes you played"></div>
     <div class="actions"><button class="btn primary huge" id="wrGo" type="button">Start</button></div>
     <div class="wr-tools">
-      <button class="btn second" id="wrPlay" type="button">▶ Play</button>
+      <button class="btn second" id="wrPlay" type="button">▶ Hear it</button>
       <button class="btn second" id="wrSave" type="button">Save</button>
       <button class="btn second" id="wrCopy" type="button">Copy</button>
     </div>
@@ -255,7 +255,7 @@
 <!-- SONG: the path through its lines -->
 <section id="uploadView" class="screen" hidden>
   <header class="bar"><button class="icon-btn" data-back type="button" aria-label="Back">‹</button>
-    <div class="bar-title">From a recording</div><span class="icon-btn"></span></header>
+    <div class="bar-title">Make a song</div><span class="icon-btn"></span></header>
   <div class="wrap up-wrap" id="upBody"></div>
 </section>
 <input type="file" id="upFile" accept="video/*,audio/*,.mp4,.m4a,.mov,.mp3,.wav" hidden>
@@ -331,7 +331,7 @@
           <button class="sg-row" id="svRecRow" type="button"><span><b>Recording file</b><small>Built in, or your own copy</small></span><i aria-hidden="true">›</i></button>
           <details class="sg-scale" id="svScale"><summary class="sg-row"><span><b>This song’s scale</b><small id="svScaleName"></small></span><i aria-hidden="true">›</i></summary><div class="maqam-card" id="maqamCard"></div></details>
           <button class="sg-row" id="svRename" type="button" hidden><span><b>Rename this song</b></span><i aria-hidden="true">›</i></button>
-          <button class="sg-row" id="svAgain" type="button" hidden><span><b>Read again with the newest app</b><small>The notes are made again; the recording stays</small></span><i aria-hidden="true">›</i></button>
+          <button class="sg-row" id="svAgain" type="button" hidden><span><b>Read the notes again</b><small>Made with an older version; the recording stays</small></span><i aria-hidden="true">›</i></button>
         </div>
         <button class="sg-row sg-danger" id="svRemove" type="button" hidden><span><b>Remove this song</b></span></button>
       </div>
@@ -467,7 +467,7 @@
           <bdi class="v ar" id="setLowVal"></bdi><i class="chev" aria-hidden="true">›</i></summary>
         <div class="sc-open">
           <div class="set-presets" id="s6PresetsRow">
-            <small class="muted">Pick how your two low strings are tuned. String 6 is always the lower one.</small>
+            <small class="muted">Choose how your two low strings are tuned. String 6 is always the lower one.</small>
             <div class="preset-chips" id="s6Presets"></div>
           </div>
           <label class="set-row"><span><b>String 5</b><small id="s5Hint">The tuner and the exercises follow this.</small></span><select id="s5"></select></label>
@@ -486,7 +486,7 @@
       <label class="srow"><span class="sc-ic" aria-hidden="true"><svg class="pt-ico" viewBox="0 0 24 24"><path d="M9 18V5.5l10-2v12.5"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg></span><span class="b"><b>Main notes only</b><small>No quick decorations</small></span>
         <input type="checkbox" class="switch" id="setMain"></label>
       <!-- BEAT_SWITCH (2026-12-12): the soft beat through In time below 80% speed can be turned off -->
-      <label class="srow"><span class="sc-ic" aria-hidden="true"><svg class="pt-ico" viewBox="0 0 24 24"><path d="M9.5 3h5l4 18h-13z"/><path d="M12 17l4-11"/></svg></span><span class="b"><b>Beat in In time</b><small>A soft tick under slow speeds</small></span>
+      <label class="srow"><span class="sc-ic" aria-hidden="true"><svg class="pt-ico" viewBox="0 0 24 24"><path d="M9.5 3h5l4 18h-13z"/><path d="M12 17l4-11"/></svg></span><span class="b"><b>Soft beat in In time</b><small>A soft tick under slow speeds</small></span>
         <input type="checkbox" class="switch" id="setBeat"></label>
       <!-- MARKED_NECK (2026-12-11, Abu Rami's beginner lines): lines on the lesson neck, one half step apart -->
       <label class="srow"><span class="sc-ic" aria-hidden="true"><svg class="pt-ico" viewBox="0 0 24 24"><path d="M3 8h18v8H3z"/><path d="M8 8v8M12 8v8M16 8v8"/></svg></span><span class="b"><b>Marked neck</b><small>Half-step lines on the neck</small></span>
@@ -502,7 +502,7 @@
     <div class="label sc-label">Advanced</div>
     <div class="sc-rows">
       <details class="srow-more" id="setAdvanced">
-        <summary class="srow"><span class="sc-ic" aria-hidden="true"><svg class="pt-ico" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></span><span class="b"><b>Team tools</b><small>Your oud’s sound, files, note edits</small></span><i class="chev" aria-hidden="true">›</i></summary>
+        <summary class="srow"><span class="sc-ic" aria-hidden="true"><svg class="pt-ico" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></span><span class="b"><b>More</b><small>Record my oud, export, note edits</small></span><i class="chev" aria-hidden="true">›</i></summary>
         <button class="srow" id="setRecordOud" type="button"><span class="sc-ic" aria-hidden="true"><svg class="pt-ico" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></span><span class="b"><b>Record my oud</b><small>The app plays with your oud’s sound</small></span><i class="chev" aria-hidden="true">›</i></button>
         <button class="srow" id="setSendTakes" type="button"><span class="sc-ic" aria-hidden="true"><svg class="pt-ico" viewBox="0 0 24 24"><path d="M12 15V3M7.5 7.5 12 3l4.5 4.5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></span><span class="b"><b>Send all my takes</b><small>One file to share</small></span><i class="chev" aria-hidden="true">›</i></button>
         <button class="srow" id="setExportSongs" type="button"><span class="sc-ic" aria-hidden="true"><svg class="pt-ico" viewBox="0 0 24 24"><path d="M12 15V3M7.5 7.5 12 3l4.5 4.5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></span><span class="b"><b>Export my songs</b><small>One file with the songs you made</small></span><i class="chev" aria-hidden="true">›</i></button>
@@ -519,7 +519,7 @@
 <!-- YOUR PATH: what to practice now and when to move on (js/path.js) -->
 <section id="pathView" class="screen" hidden>
   <header class="bar"><button class="icon-btn" data-back type="button" aria-label="Back">‹</button>
-    <div class="bar-title">Learning path</div><span class="icon-btn"></span></header>
+    <div class="bar-title">Your path</div><span class="icon-btn"></span></header>
   <div class="wrap">
     <div id="pathBody"></div>
     <details class="path-disclosure" id="pathStages">
@@ -640,7 +640,7 @@
           <div class="seg" id="roModeSeg">
             <button data-m="full" type="button">Full oud</button>
             <button data-m="quick" type="button">Quick: string 3 only</button>
-            <button data-m="needed" type="button">Only what we need</button>
+            <button data-m="needed" type="button">Only the missing notes</button>
           </div>
           </div>
           <p class="ro-mode-hint muted small" id="roModeHint"></p>
@@ -775,7 +775,7 @@
         <summary>Share takes as a file</summary>
         <button class="btn second wide" id="sendAll" type="button" hidden>↗ Today's takes (one file)</button>
         <button class="btn second wide" id="sendEvery" type="button" hidden>↗ All takes (one file)</button>
-        <button class="btn second wide" id="exportUploads" type="button">↗ All my uploads (one file)</button>
+        <button class="btn second wide" id="exportUploads" type="button">↗ Export my songs (one file)</button>
       </details>
       <button class="btn ghost takes-clear" id="clearHist" type="button" hidden>Delete all takes</button>
     </div>

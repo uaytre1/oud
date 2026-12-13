@@ -29,7 +29,7 @@ const [BASE, wav, out] = process.argv.slice(2);
   while (Date.now() - t0 < 540000) {
     await page.waitForTimeout(2000);
     const a = Date.now(); const txt = await page.evaluate(() => document.body.innerText); lags.push(Date.now() - a);
-    if (/Open song and practice/.test(txt)) { done = true; break; }
+    if (/Practice line 1 ›|Open song and practice/.test(txt)) { done = true; break; }
     if (/could not be|stopped|too big/i.test(txt)) { console.log('error text'); break; }
   }
   const r = await page.evaluate(async () => {
