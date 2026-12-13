@@ -371,6 +371,7 @@ function route() {
   renderOudLinks();
   renderTuneGuide();
   renderFlowHead();   // MENUS_FLOW
+  screenHeading(name, here);   // A3
   if (keepScroll) { const y = scrollMem.get(key); window.scrollTo(0, y); requestAnimationFrame(() => { if (lastRoute && lastRoute.key === key) window.scrollTo(0, y); }); }
   if (name === 'lesson' && autoGuided && currentGuideItem()) {
     const expected = location.hash;
@@ -380,6 +381,30 @@ function route() {
     else lessonListen.auto = expected;
   }
   autoGuided = false;
+}
+// A3 (fix round 2026-12-13, accessibility review: no <main>, no heading on 11 screens, the title always "Oud Coach", focus
+// left on <body> after a new screen): the screen on show is the main landmark; it has exactly one level-1 heading (its own
+// <h1>, else the song's title on the song page, else the bar's title); the page title names it; and a pushed screen (not a
+// tab, not the first one) puts focus on that heading, so a screen reader starts there.
+let headedOnce = false;
+function screenHeading(name, here) {
+  const scr = document.getElementById(name); if (!scr) return;
+  $$('.screen[role="main"]').forEach((x) => { if (x !== scr) x.removeAttribute('role'); });
+  scr.setAttribute('role', 'main');
+  const shown = (e) => e && e.getClientRects().length && !e.closest('[hidden]');
+  scr.querySelectorAll('[data-h1]').forEach((e) => { e.removeAttribute('role'); e.removeAttribute('aria-level'); delete e.dataset.h1; });
+  let h = [...scr.querySelectorAll('h1')].find(shown);
+  if (!h) {
+    h = [name === 'songView' && $('#svHeroT'), scr.querySelector('.bar .bar-title')].find((e) => shown(e) && e.textContent.trim());
+    if (h) { h.setAttribute('role', 'heading'); h.setAttribute('aria-level', '1'); h.dataset.h1 = '1'; }
+  }
+  const t = h ? h.textContent.replace(/\s+/g, ' ').trim() : '';
+  document.title = name === 'home' ? 'Today · Oud Coach' : t ? `${t} · Oud Coach` : 'Oud Coach';
+  if (h && headedOnce && !TAB_ROOTS.includes(here) && name !== 'welcomeView' && !OPEN_SHEETS.some((x) => !x.hidden)) {
+    if (!h.hasAttribute('tabindex')) h.tabIndex = -1;
+    h.focus({ preventScroll: true });
+  }
+  headedOnce = true;
 }
 // MOTION_VT (motion builder, 2026-12-12; MOTION_2, 2026-12-13): a push or Back lays the new screen over the old one, from
 // 10 px in its direction (style.css "MOTION_2"), through the View Transitions API (Safari 18+, Chrome 111+). A tab switch, or

@@ -65,7 +65,7 @@ const check = (ok, what, d) => { console.log((ok ? 'PASS ' : 'FAIL ') + what + (
   await p.goto(BASE + 'index.html#/songs'); await p.waitForTimeout(1000);
   await p.evaluate(() => { const c = document.querySelector('#songsView [data-song], #songsView .sl-row, #songsView li button, #songsView button.song'); if (c) c.click(); });
   await p.waitForTimeout(900);
-  R.focusAfterPush = await p.evaluate(() => ({ hash: location.hash, el: document.activeElement === document.body ? 'BODY' : document.activeElement.tagName + ':' + document.activeElement.textContent.trim().slice(0, 30) }));
+  R.focusAfterPush = await p.evaluate(() => { const e = document.activeElement; return { hash: location.hash, el: e === document.body ? 'BODY' : (e.tagName === 'H1' || e.getAttribute('aria-level') === '1' ? 'H1' : e.tagName) + ':' + e.textContent.trim().slice(0, 30) }; });
   check(R.focusAfterPush.el.startsWith('H1'), 'A3 focus on the new screen\'s h1 after a push', R.focusAfterPush);
   // A4 the spoken form of a half-flat
   await p.goto(BASE + 'index.html#/settings'); await p.waitForTimeout(800);
