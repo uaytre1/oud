@@ -244,10 +244,28 @@ test('START_QUIET_DROP removes long-gap pre-play quiet g noise without dropping 
   };
   lastPass(kept, NOTES);
   assert.equal(kept.notes.length, 2);
+
+  // Leading -7.6 dB unwitnessed bump (+10.5 dB jump to real note) + trailing -12 dB unwitnessed end thump are both dropped
+  const bookend = {
+    start: 0.12,
+    notes: [[0.0, 'miN', 1, 'g'], [0.35, 're', 1], [1.0, 'la', 1], [1.24, 'sol', 1, 'g']],
+    levels: [-7.6, 2.9, 4.7, -12],
+    witnesses: [
+      { sieve: 'laL', pyin: null, rise: 17 },
+      { sieve: 're', pyin: 're', rise: 25 },
+      { sieve: 'la', pyin: 'la', rise: 18 },
+      { sieve: 'doL', pyin: null, rise: 2 },
+    ],
+    tremolo: [],
+  };
+  const outB = lastPass(bookend, NOTES);
+  assert.equal(outB.startQuietDropped.length, 1);
+  assert.equal(outB.endQuietDropped.length, 1);
+  assert.deepEqual(bookend.notes.map((n) => n[1]), ['re', 'la']);
 });
 
 test('resolveOctaveTies fixes 2-vs-2 2nd-harmonic octave-up re-strikes without hurting genuine high melody', () => {
-  const keys = [['laL', 45], ['re', 50], ['sol', 55], ['la', 57], ['reH', 62], ['miH', 63], ['solH', 67]];
+  const keys = [['laL', 45], ['doL', 48], ['re', 50], ['sol', 55], ['la', 57], ['si', 58], ['do', 60], ['reH', 62], ['miH', 63], ['solH', 67]];
   const km = keys.map((k) => k[1]);
   // Re-struck re (50 -> 62 -> 57) with 2-vs-2 tie {pyin:50, sieve:50} vs {template:62, crepe:62}: must resolve to re (50)
   const nm = [
@@ -259,6 +277,15 @@ test('resolveOctaveTies fixes 2-vs-2 2nd-harmonic octave-up re-strikes without h
   assert.equal(nm[1].name, 're');
   assert.equal(nm[1].midi, 50);
 
+  // Low-register melody (doL 48 -> [doL/do tie] -> re 50) resolves to doL (48) because low register fits >=6 st closer
+  const lowMel = [
+    { name: 'doL', midi: 48, agree: 1, who: { template: 48, pyin: 48, sieve: 48 } },
+    { name: 'do', midi: 60, agree: 2 / 3, who: { template: 60, pyin: 48, sieve: 48, crepe: 60 } },
+    { name: 're', midi: 50, agree: 1, who: { template: 50, pyin: 50, sieve: 50 } },
+  ];
+  assert.equal(resolveOctaveTies([1.0, 1.3, 1.6], lowMel, keys, km), 1);
+  assert.equal(lowMel[1].name, 'doL');
+
   // Genuine high melody (miH 63 -> solH 67 -> miH 63) with 2-vs-2 tie {pyin:55, sieve:55} vs {template:67, crepe:67}: must stay solH (67)
   const hi = [
     { name: 'miH', midi: 63, agree: 1, who: { template: 63, pyin: 63, sieve: 63 } },
@@ -268,14 +295,27 @@ test('resolveOctaveTies fixes 2-vs-2 2nd-harmonic octave-up re-strikes without h
   assert.equal(resolveOctaveTies([1.0, 1.3, 1.6], hi, keys, km), 0);
   assert.equal(hi[1].name, 'solH');
 
-  // Sub-re bass tie (45 vs 57) is left alone so bass drones never pull melody down
+  // Bass drone under high melody (laL 45 -> [laL/la tie] -> si 58) stays la (57)
   const bass = [
     { name: 'laL', midi: 45, agree: 1, who: { template: 45, pyin: 45, sieve: 45 } },
     { name: 'la', midi: 57, agree: 2 / 3, who: { template: 57, pyin: 45, sieve: 45, crepe: 57 } },
-    { name: 'la', midi: 57, agree: 1, who: { template: 57, pyin: 57, sieve: 57 } },
+    { name: 'si', midi: 58, agree: 1, who: { template: 58, pyin: 58, sieve: 58 } },
   ];
   assert.equal(resolveOctaveTies([1.0, 1.2, 1.4], bass, keys, km), 0);
   assert.equal(bass[1].name, 'la');
+});
+
+test('W2_OCTAVE moves unsure g octave flips when both witnesses agree and melody sits >=6 st closer', () => {
+  const r = {
+    start: 0,
+    notes: [[0.0, 're', 1], [0.4, 'siL', 1, 'g'], [0.8, 'do', 1]],
+    levels: [0, -1, 0],
+    witnesses: [{ sieve: 're', pyin: 're', rise: 10 }, { sieve: 'si', pyin: 'si', rise: 9 }, { sieve: 'do', pyin: 'do', rise: 10 }],
+    tremolo: [],
+  };
+  const out = lastPass(r, NOTES, { twin: false, bleed: false, echo: false });
+  assert.equal(r.notes[1][1], 'si');
+  assert.equal(out.contourAt.length, 1);
 });
 
 test('ornPass mordent requires a short first note (<= 130 ms) so held beat phrases keep their return note', () => {

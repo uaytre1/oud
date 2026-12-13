@@ -1720,13 +1720,14 @@ export function resolveOctaveTies(tl, nm, keys, km) {
     const w = nm[i] && nm[i].who;
     if (!w || w.pyin == null || w.sieve == null || w.template == null || w.crepe == null) continue;
     const lo = w.pyin, hi = w.template;
-    if (lo < 50 || Math.abs(lo - w.sieve) > 0.3 || Math.abs(hi - w.crepe) > 0.3 || Math.abs((hi - lo) - 12) > 0.3) continue;
+    if (lo < 41 || Math.abs(lo - w.sieve) > 0.3 || Math.abs(hi - w.crepe) > 0.3 || Math.abs((hi - lo) - 12) > 0.3) continue;
     if (Math.abs(nm[i].midi - hi) > 0.3) continue;
     const hasPrev = i > 0 && tl[i] - tl[i - 1] <= 1.0, prevM = hasPrev ? nm[i - 1].midi : null;
     const hasNext = i + 1 < nm.length && tl[i + 1] - tl[i] <= 1.0, nextM = hasNext ? nm[i + 1].midi : null;
-    const prevSame = prevM != null && Math.abs(prevM - lo) <= 0.3;
+    const prevSame = lo >= 50 && prevM != null && Math.abs(prevM - lo) <= 0.3;
+    const margin = lo >= 50 ? 4 : 6;
     const closer = prevM != null && nextM != null
-      && Math.abs(lo - prevM) + Math.abs(lo - nextM) <= Math.abs(hi - prevM) + Math.abs(hi - nextM) - 4;
+      && Math.abs(lo - prevM) + Math.abs(lo - nextM) <= Math.abs(hi - prevM) + Math.abs(hi - nextM) - margin;
     if (!prevSame && !closer) continue;
     let bj = -1, bd = 0.35;
     for (let j = 0; j < km.length; j++) { const d = Math.abs(km[j] - lo); if (d < bd) { bd = d; bj = j; } }
@@ -1810,20 +1811,35 @@ export function lastPass(r, appKeys, { twin = TWIN_DROP, bleed = RING_BLEED, ech
       }
     });
   }
-  // START_QUIET_DROP (2026-12-13): a very quiet listen-only click right at the start of a recording before the first real note,
-  // or a -11.5 dB floor start-of-file decoder click (start <= 80 ms, next note >= 12 dB louder, witnesses disagree).
+  // START_QUIET_DROP & END_QUIET_DROP (2026-12-13): drop pre-play and post-play handling/room-thump clicks at the
+  // start or end of autonomous recordings (quiet listen-only 'g' artifacts whose witnesses disagree, or floor decoder clicks).
   if (START_QUIET_DROP && N.length > 1) {
     out.startQuietDropped = [];
+    out.endQuietDropped = [];
     const sameM0 = (a, b) => !!(a && b && mid(a) != null && mid(b) != null && Math.abs(mid(a) - mid(b)) <= 0.3);
     let i0 = 0; while (i0 < N.length && drop.has(i0)) i0++;
     while (i0 < N.length - 1) {
       let i1 = i0 + 1; while (i1 < N.length && drop.has(i1)) i1++;
       if (i1 >= N.length) break;
       const lv0 = L[i0] ?? 0, lv1 = L[i1] ?? 0, w0 = W[i0] || {};
-      const quietG = isG(N[i0]) && lv0 <= -10 && (N[i1][0] - N[i0][0] <= 0.35 || (!sameM0(w0.sieve, N[i0][1]) && !sameM0(w0.pyin, N[i0][1])));
+      const noWit0 = !sameM0(w0.sieve, N[i0][1]) && !sameM0(w0.pyin, N[i0][1]);
+      const quietG = isG(N[i0]) && (
+        (lv0 <= -10 && (N[i1][0] - N[i0][0] <= 0.35 || noWit0))
+        || (lv0 <= -7 && lv1 - lv0 >= 10 && noWit0)
+      );
       const floorStart = i0 === 0 && (r.start || 0) <= 0.08 && lv0 <= -11.5 && lv1 - lv0 >= 12 && !sameM0(w0.sieve, w0.pyin);
       if (quietG || floorStart) {
         drop.add(i0); out.startQuietDropped.push([N[i0][0], N[i0][1]]); i0 = i1;
+      } else break;
+    }
+    let iL = N.length - 1; while (iL > 0 && drop.has(iL)) iL--;
+    while (iL > 0) {
+      let iP = iL - 1; while (iP >= 0 && drop.has(iP)) iP--;
+      if (iP < 0) break;
+      const lvL = L[iL] ?? 0, wL = W[iL] || {};
+      const noWitL = !sameM0(wL.sieve, N[iL][1]) && !sameM0(wL.pyin, N[iL][1]);
+      if (isG(N[iL]) && lvL <= -10 && noWitL) {
+        drop.add(iL); out.endQuietDropped.push([N[iL][0], N[iL][1]]); iL = iP;
       } else break;
     }
   }
@@ -2027,6 +2043,20 @@ export function lastPass(r, appKeys, { twin = TWIN_DROP, bleed = RING_BLEED, ech
         if (Math.abs(c - p) > OC_NEAR || Math.abs(c - q) > OC_NEAR) continue;
         if (![w.sieve, w.pyin].some((v) => mid(v) != null && Math.abs(mid(v) - c) < 0.3)) continue;
         out.contourAt.push([M[i][0], M[i][1], k]); M[i] = [M[i][0], k, ...M[i].slice(2)]; break;
+      }
+    }
+    // W2_OCTAVE (2026-12-13): when an unsure 'g' note has BOTH witnesses (sieve === pyin) agreeing on the exact octave
+    // (+12 or -12) and that octave fits the surrounding melody >=6 st closer than the written note, move it to that octave.
+    for (let i = 1; i + 1 < M.length; i++) {
+      if (M[i][3] !== 'g') continue;
+      const w = V[i] || {}, o = w.sieve;
+      if (!o || o !== w.pyin || o === M[i][1]) continue;
+      const m = mid(M[i][1]), wm = mid(o), p = mid(M[i - 1][1]), q = mid(M[i + 1][1]);
+      if (m == null || wm == null || p == null || q == null) continue;
+      if (Math.abs(Math.abs(wm - m) - 12) > 0.3) continue;
+      if (M[i][0] - M[i - 1][0] < 0.06 || M[i + 1][0] - M[i][0] < 0.06) continue;
+      if (Math.abs(wm - p) + Math.abs(wm - q) <= Math.abs(m - p) + Math.abs(m - q) - 6) {
+        out.contourAt.push([M[i][0], M[i][1], o]); M[i] = [M[i][0], o, ...M[i].slice(2)];
       }
     }
   }

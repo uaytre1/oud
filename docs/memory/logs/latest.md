@@ -7,6 +7,13 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-14 [antigravity] Build 2026-12-13.23: General autonomous-recording hardening (END_QUIET_DROP, W2_OCTAVE, full-range OCT_TIE_LOW)
+- Audited all 72 dev exam clips (3,954 true notes) to generalize the three failure classes found on recent phone uploads so future user videos do not hit the same root causes:
+  1. Start & end handling noise (`js/upload-analyze.js`): extended `START_QUIET_DROP` to catch `-7..-10 dB` unwitnessed pre-play bumps before a `>= 10 dB` louder real note and added symmetric `END_QUIET_DROP` to trim trailing `-10 dB` floor-quiet unwitnessed phone-stop clicks (removes 7 false starts + 7 false ends on autonomous iPhone takes with 0 true notes lost across all 72 dev clips).
+  2. Full-range octave resolution (`js/upload-analyze.js`): generalized `resolveOctaveTies` (`OCT_TIE_LOW`) down to `midi >= 41` (`faL` and up) using a 6-semitone melodic continuity margin below `re` (keeps all bass-drone melodies untouched while fixing low-string 2-vs-2 octave-up ties), and added `W2_OCTAVE` inside `lastPass` so unsure `'g'` notes whose two witnesses (`sieve === pyin`) agree on the exact octave (`+-12`) and fit the surrounding melody at least 6 semitones closer move to that octave (+1 right, -1 octave error, 0 wrong on dev).
+- Tested: `check_docs` OK, `lint_css` 0, `check_release` OK, 103/103 unit tests PASS (+1 new test & expanded cases in `tools/ci/unit/my-songs.test.mjs`), `smoke` OK, `offline_update_test` PASS.
+- Next: ready for owner upload tests on any new phone/social videos.
+
 ## 2026-12-14 [antigravity] Build 2026-12-13.22: Mordent first-note upper bound & Simple accented-return preservation (js/upload-analyze.js, js/library.js)
 - Owner ear check on `newref` caught an awkward 0.572 s pause at second 14 (`14.297 la -> 14.869 sol`): `ornPass`'s `ORN_MORDENT` rule had no upper bound on `gap(i)`, so a held 180 ms `la` (`14.297`) + passing `si` (`14.477`, 116 ms) + loud freshly-picked beat-landing `la` (`14.593`, `+14.9 dB` click, `+4.1 dB` level) was swallowed into a single ornament and `14.593` was erased.
 - Fixed in `js/upload-analyze.js` (`MO_FIRST_HI = 0.13`, matching `MO_NB_HI = 0.13` — keeps all 27/27 true mordents in the dev ornament exam where max `gap(i)` is `0.105 s`, while preserving real held beat phrases) and in `js/library.js` (`simplified()` keeps accented beat returns `>= 250 ms` after the first note and promotes the loudness of a `< 170 ms` double-pick when the second strike is at least 5 dB louder).
