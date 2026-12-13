@@ -1709,12 +1709,16 @@ function renderLesson() {
 // under the foot at 390 x 844): when the stage is taller than the screen, the least needed pieces give way, one at a time:
 // first the neck as on short phones (280 px, no "pegs / body"), then the note one size smaller. Measured at rest (the hint keeps its place while he
 // plays), so nothing moves at Start.
+// V6: a line whose neck had to shrink keeps it smaller in every step, so the neck does not change size between tabs.
+const fitLines = new Set();
 function fitStage() {
   const L = $('#lesson'); if (L.hidden || step === 'ear') { L.classList.remove('fit-a', 'fit-b'); return; }
+  const key = `${song.id}|${pass.id}|${lineNo}|${innerWidth}x${innerHeight}`;
   L.classList.remove('fit-a', 'fit-b');
   const over = () => document.scrollingElement.scrollHeight > innerHeight + 1;
+  if (fitLines.has(key)) L.classList.add('fit-a');
   if (!over()) return;
-  L.classList.add('fit-a'); if (!over()) return;
+  L.classList.add('fit-a'); fitLines.add(key); if (!over()) return;
   L.classList.add('fit-b');
 }
 { let t = 0; const refit = () => { clearTimeout(t); t = setTimeout(() => { if (!$('#lesson').hidden && !$('#lesson').classList.contains('practising')) fitStage(); }, 120); };
