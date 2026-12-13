@@ -463,7 +463,17 @@ body.in-lesson { padding-bottom: 0; }
   #lesson[data-step=time] #stage .big { grid-column: 2; display: flex; justify-content: center; padding-top: 0; }
   #lesson[data-step=time] #stage .neck { max-width: 240px; }
   #lesson #stage .lane .count-in { top: 4px; width: 32px; height: 32px; margin-left: -16px; font-size: var(--t-card); }   /* a 200 px lane: the disc clear of the top row */
-  #lesson #stage .result { max-height: calc(100dvh - var(--foot-h, 84px) - 8px); }
+  /* RC6 (recheck 2026-12-13: the card covered the lesson title, and the reason row was cut to an empty divider): two
+     columns under the title bar, the score, the notes and More on the left, the reason on the right, whole */
+  #lesson #stage .result { max-height: calc(100dvh - var(--foot-h, 84px) - 64px); width: min(820px, calc(100% - var(--pl, 0px) - var(--pr, 0px)));
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 20px; row-gap: 8px; align-content: start; padding: 12px 16px 6px; }
+  #lesson #stage .result > * { grid-column: 1; }
+  #lesson #stage .result > .r-fix { grid-column: 2; grid-row: 1 / span 5; align-self: start; max-height: none; overflow: visible; }
+  #lesson #stage .result .r-top { column-gap: 12px; }
+  #lesson #stage .result .r-ring2 svg { width: 64px; height: 64px; }
+  #lesson #stage .result .r-ring2 > b { font-size: var(--t-card); }
+  #lesson #stage .result .r-head { font-size: var(--t-card); }
+  #lesson #stage .result .link, #lesson #stage .result .r-more summary { min-height: 44px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
