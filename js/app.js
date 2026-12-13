@@ -410,16 +410,24 @@ function onHashChange() {
 }
 window.addEventListener('hashchange', onHashChange);
 // switching apps or locking the phone cancels a take instead of leaving the mic running (from Codex's review)
-let interruptedLesson = false;
+// LISTEN_BACK (review 2026-12-13 F4: after the phone locked during Listen the button still said "Stop" over silence): Listen
+// playing when the app was hidden is drawn again on return, so the button says Continue / Listen
+let interruptedLesson = false, interruptedListen = false;
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') {
     comparison.pause();
     stopExploreSample();
     interruptedLesson = !$('#lesson').hidden && (practice.active || practice.starting || practice.finishing);
+    const mb = $('#mainBtn');   // Listen's own Stop: playing, or the "Now slowly · 2" count
+    interruptedListen = !$('#lesson').hidden && step === 'listen' && !!mb && mb.classList.contains('stop');
+    if (interruptedListen) { lessonListen.stopped = true; lessonListen.handsFree = null; lessonListen.partAt = `${song.id}|${version.id}|${pass.id}|${lineNo}`; }
     stopEverything();
   } else if (interruptedLesson) {
     interruptedLesson = false;
     if (!$('#lesson').hidden) { renderLesson(); say('Tap Start to reconnect the microphone.', 'warn'); }
+  } else if (interruptedListen) {
+    interruptedListen = false;
+    if (!$('#lesson').hidden && step === 'listen') renderLesson();
   }
 });
 $$('[data-back]').forEach((b) => b.addEventListener('click', goBack));   // MENUS_NAV: see goBack
