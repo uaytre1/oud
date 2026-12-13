@@ -249,6 +249,12 @@ body.in-lesson { padding-bottom: 0; }
   background: var(--ok-soft); color: var(--ok); border: 2px solid transparent; }
 #lesson #stage .result .r-beads > span.close { background: var(--warn-soft); color: var(--warn); }
 #lesson #stage .result .r-beads > span.bad { background: var(--bad-soft); color: var(--bad); border-color: var(--bad); }
+/* V3 (review 2026-12-13: "not heard" was the red of a wrong note, and colour alone said which): a note not heard is dashed and
+   muted (the mic may have missed it); a wrong note keeps the red and carries a ✕ */
+#lesson #stage .result .r-beads > span { position: relative; }
+#lesson #stage .result .r-beads > span.miss { background: none; color: var(--muted); border: 2px dashed var(--edge); }
+#lesson #stage .result .r-beads .bx-x { position: absolute; top: -8px; inset-inline-start: -8px; display: grid; place-items: center; width: 18px; height: 18px;
+  border-radius: var(--r-round); background: var(--bad); color: var(--white); font: 650 var(--t-cap)/1 var(--ui); font-style: normal; }
 /* BEAD_COUNT: a chip of repeat picks the count does not count is dim; repeats joined to a chip show as ×n */
 #lesson #stage .result .r-beads > span.rep { background: var(--card2); color: var(--muted); opacity: .6; }
 #lesson #stage .result .r-beads .bx { margin-inline-start: 2px; font: 600 .7em/1 var(--ui); direction: ltr; unicode-bidi: isolate; }

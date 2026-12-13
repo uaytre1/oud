@@ -1880,7 +1880,11 @@ function neckYou(midi, n, kind) {
 function say(text, cls = '') {
   // MSG_ONE_LINE (lessonui; lesson-design.md L2 saw "Heardري· playدو"): the words sit in one span, so the line box (a flex
   // box, to centre it in its fixed slot) never splits them into items that drop the spaces between words and names
-  const m = $('#msg'), html = text ? `<span>${arSpan(text)}</span>` : '';
+  // A8 (review 2026-12-13: VoiceOver read "check mark" before every note): a leading ✓ / ≈ / ✕ is drawn but said as a word
+  const SAY_MARK = { '✓': 'Right:', '≈': 'Close:', '✕': 'Wrong:' };
+  const mk = text && SAY_MARK[text[0]] && text[1] === ' ' ? text[0] : '';
+  const body = mk ? `<span aria-hidden="true">${mk}</span><span class="sr-only">${SAY_MARK[mk]}</span> ${arSpan(text.slice(2))}` : text ? arSpan(text) : '';
+  const m = $('#msg'), html = text ? `<span>${body}</span>` : '';
   if (m.innerHTML === html && m.className === 'msg ' + cls) return;   // same words: do not redraw (no flicker)
   m.innerHTML = html; m.className = 'msg ' + cls;
 }
@@ -3244,14 +3248,18 @@ const practice = {
     const worstOff = offs.slice().sort((a, b) => Math.abs(b.cents) - Math.abs(a.cents))[0];
     const clean = !skipped && !fixN && !untuned;
     showResult({
+      // ONE_LINE_CARD (review 2026-12-13 U8: "10/10 · Clean take · No mistakes! · All 10 picks right · Clean! Once more to
+      // pass" said clean four ways; a flat oud showed "0/10", "Almost there" and "All 10 picks found" on one card): one
+      // headline and one fact; a clean take's headline is the count (the ring and "Clean take" say the rest); the pass rule
+      // says how many runs are left; an untuned take has no ring (nothing was wrong: the oud was)
       stars, head: skipped ? `${skipped} skipped` : untuned ? `Tune ${tune ? `string ${tune.string}` : 'your oud'} first`
-        : fixN ? (ONE_WRONG ? `${fixN} note${fixN > 1 ? 's' : ''} to fix` : `${errs} wrong`) : 'No mistakes!',
-      sub: untuned ? `All ${of} ${unit} found · they sound ${lowOud ? 'low' : 'high'}`
-        : HONEST_CARD ? (skipped || fixN ? counts : `All ${of} ${unit} right`)
-          : skipped || errs ? `${right} of ${of} ${unit} right${errs ? ` · Tricky: ${list}` : ''}` : `All ${of} ${unit} right`,
-      tip: skipped ? 'Play this line slowly again without skipping.' : untuned ? 'Tune, then play it again.' : errs ? first.fix.replace(/^✗ /, '')
-        : fixN && worstOff ? worstOff.tip : currentGuideItem() ? '' : passed ? 'Now try it in time.' : 'Clean! Once more to pass.', take, review: { ...rv, skipped },
-      tune, count: { right, of, unit, warn: !!untuned }, mood: untuned ? 'Almost there' : null, drill: !FIX_FIRST,
+        : fixN ? (ONE_WRONG ? `${fixN} note${fixN > 1 ? 's' : ''} to fix` : `${errs} wrong`) : `All ${of} ${unit} right`,
+      sub: untuned ? `${of} ${unit} found · they sound ${lowOud ? 'low' : 'high'}`
+        : HONEST_CARD ? (skipped || fixN ? counts : '')
+          : skipped || errs ? `${right} of ${of} ${unit} right${errs ? ` · Tricky: ${list}` : ''}` : '',
+      tip: skipped ? 'Play this line slowly again without skipping.' : untuned ? '' : errs ? first.fix.replace(/^✗ /, '')
+        : fixN && worstOff ? worstOff.tip : currentGuideItem() ? '' : passed ? 'Now try it in time.' : PASS_HOLDS && (runOk || passed) ? '' : 'Once more to pass.', take, review: { ...rv, skipped },
+      tune, count: untuned ? false : { right, of, unit, warn: false }, mood: untuned ? 'Out of tune' : null, drill: !FIX_FIRST,
       beads: this.list.map((g, k) => ({ ar: g.ar, st: badKs.has(k) ? 'bad' : farKs.has(k) || closeKs.has(k) ? 'close' : 'ok' })),
       rule: PASS_HOLDS && !currentGuideItem() && !untuned && (runOk || passed) ? `${PASS_TEXT.slow}${passed ? ' ✓' : ` · <span class="nw">${runs} of ${PASS.slowRuns}</span>`}` : '',
       next: showRhythm && rh.score < 80 && !skipped && !errs ? `${rh.tip} (rhythm ${rh.score}%)` : '',
@@ -3259,12 +3267,12 @@ const practice = {
     const againSlow = () => { lessonSlow(); practice.start('wait'); };
     if (tune && !currentGuideItem()) {   // TUNE_FROM_LESSON: no auto-loop; tuning is the main action (a guided lesson goes on as before)
       setActions([{ label: `Tune string ${tune.string} ›`, primary: true, fn: () => openTunerOn(tune.string), id: 'mainBtn' }, { label: '↻ Again', fn: againSlow },
-        { label: 'In time ›', fn: () => setStep('time') }]);
+        ...(passed ? [{ label: 'In time ›', fn: () => setStep('time') }] : [])]);   // U8: the next step only once this one passed
       return;
     }
     if (untuned && !currentGuideItem()) {   // ONE_STORY: most notes off the same way, no one string to name: the tuner first
       setActions([{ label: 'Tune my oud ›', primary: true, fn: () => go('#/tuner'), id: 'mainBtn' }, { label: '↻ Again', fn: againSlow },
-        { label: 'In time ›', fn: () => setStep('time') }]);
+        ...(passed ? [{ label: 'In time ›', fn: () => setStep('time') }] : [])]);
       return;
     }
     if (guideResult(PASS_HOLDS ? runOk : !skipped && errs <= Math.max(1, Math.floor(n * 0.15)), againSlow)) return;
@@ -3500,6 +3508,9 @@ const practice = {
     const fixKsA = [...new Set(counted.filter((it) => !(it.status === 'ok' && it.grade === 'right')).map((it) => kOfA(it.ref)).filter((k) => k >= 0))].sort((a, b) => a - b);
     const fixNamesA = [...new Set(fixKsA.map((k) => groupsA[k].ar))].slice(0, 3).join(' · ');
     if (clean && !allOk && /^Clean/.test(head)) head = head.replace(/^Clean/, 'Good');
+    if (clean && allOk) head = head.replace(/^Clean at/, 'At').replace(/!$/, '');   // ONE_LINE_CARD (U8): "Clean take" says clean once
+    // U8: the analysis says "Missed دو (string 1 open)." where the card says "not heard" and "String 1 · open": one way
+    tip = String(tip || '').replace(/^Missed (.+?) \(string (\d)(?: open|, finger (\d))\)\.$/, (x, nm, st, f) => `${nm} not heard · String ${st} · ${f ? `finger ${f}` : 'open'}`);
     showResult({ stars, head, sub: HONEST_CARD && !allOk ? `${countsA} · on time ${s.timing == null ? '—' : s.timing + '%'}` : `${okN} of ${counted.length} note${counted.length === 1 ? '' : 's'} right · on time ${s.timing == null ? '—' : s.timing + '%'}`, tip, take, review: reviewA, tune: tuneA,
       count: { right: okN, of: counted.length, unit: counted.length === 1 ? 'note' : 'notes', warn: !!tuneA && okN >= counted.length }, mood: clean ? (allOk ? 'Clean take' : 'Good take') : null,
       drill: !FIX_FIRST, rule: PASS_HOLDS && !currentGuideItem() && clean ? `${PASS_TEXT.time}${passNow ? ' ✓' : ` · <span class="nw">clean at ${pct(speed)}</span>`}` : '',
@@ -3728,7 +3739,8 @@ function beadsAlong(groups, counted, kOf) {
   groups.forEach((g, k) => {
     const its = counted.filter((it) => kOf(it.ref) === k), prev = out[out.length - 1];
     if (!its.length && prev && prev.key === g.key && prev.st !== 'rep') { prev.n = (prev.n || 1) + (g.count || 1); return; }
-    out.push({ key: g.key, ar: g.ar, n: its.length ? g.count || 1 : 0, st: !its.length ? 'rep' : its.some((it) => it.status !== 'ok') ? 'bad' : its.some((it) => HONEST_CARD && it.grade && it.grade !== 'right') ? 'close' : 'ok' });
+    // V3 (review 2026-12-13): a note the mic did not hear is not a wrong note: 'miss' (dashed, muted), never the red of 'bad'
+    out.push({ key: g.key, ar: g.ar, n: its.length ? g.count || 1 : 0, st: !its.length ? 'rep' : its.some((it) => it.status === 'wrong') ? 'bad' : its.some((it) => it.status !== 'ok') ? 'miss' : its.some((it) => HONEST_CARD && it.grade && it.grade !== 'right') ? 'close' : 'ok' });
   });
   return out.map((b) => ({ ar: b.n > 1 ? `${b.ar}<small class="bx">×${b.n}</small>` : b.ar, st: b.st }));
 }
@@ -3756,10 +3768,10 @@ function showResult({ stars, head, sub, tip, take, review, tune = null, count = 
   // "0/8" beside "No mistakes!"): the ring counts what the headline counts (count = { right, of, unit, warn }: notes or
   // picks right of those asked); "Clean take" only when nothing was missed, wrong or out of tune; the Spacing / Timing /
   // Phrase checks that passed share one line, the one to fix keeps its row; a tip about next time sits under "Next time".
-  const ringN = count || (review && review.ev.length ? { right: review.ok, of: review.ev.length, unit: 'notes' } : null);
+  const ringN = count === false ? null : count || (review && review.ev.length ? { right: review.ok, of: review.ev.length, unit: 'notes' } : null);
   const all = !!ringN && ringN.right >= ringN.of && !ringN.warn;
   const clean = stars === 3 && (!ringN || all);
-  if (!mood) mood = clean ? 'Clean take' : ringN && ringN.right >= ringN.of ? 'Almost there' : stars === 2 ? 'Almost there' : stars === 1 ? 'Good start' : review ? 'Keep going' : '';
+  if (!mood) mood = clean ? 'Clean take' : ringN && ringN.right >= ringN.of ? 'Almost there' : stars === 2 ? 'Almost there' : stars === 1 ? 'Good start' : review ? 'Not yet' : '';   // U8: not the name of Today's section
   const checks = review && review.ev.length ? threeChecks(review, tune) : [];
   const okChecks = checks.filter((c) => c.ok), fixChecks = checks.filter((c) => !c.ok);
   const fix = (sub ? `<div class="r-sub">${sub}</div>` : '') + (tip ? `<p class="r-tip">${arSpan(tip)}</p>` : '') +
@@ -3771,8 +3783,8 @@ function showResult({ stars, head, sub, tip, take, review, tune = null, count = 
   const ringLabel = ringN ? `${ringN.right} of ${ringN.of} ${ringN.unit || 'notes'} right` : '';
   box.innerHTML = (clean && !ringN ? '<div class="r-ring" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>' : '') +
     // RESULT_V2 (the owner's pick): a score ring of the notes right, the kind word, the result
-    `<div class="r-top">${ringN ? `<span class="ring r-ring2${all ? ' full' : ''}${ringN.warn ? ' warn' : ''}" role="img" aria-label="${ringLabel}">${ringSVG(ringN.right, ringN.of, 132, 8)}</span>` : `<div class="r-stars">${stars ? starStr(stars) : ''}</div>`}<div class="r-words">${mood ? `<div class="r-mood">${mood}</div>` : ''}<div class="r-head">${head}</div></div></div>` +
-    (beads && beads.length > 1 ? `<div class="r-beads" aria-hidden="true">${beads.map((b) => `<span class="${b.st}">${b.ar}</span>`).join('')}</div>` : '') +
+    `<div class="r-top">${count === false ? '' : ringN ? `<span class="ring r-ring2${all ? ' full' : ''}${ringN.warn ? ' warn' : ''}" role="img" aria-label="${ringLabel}">${ringSVG(ringN.right, ringN.of, 132, 8)}</span>` : `<div class="r-stars">${stars ? starStr(stars) : ''}</div>`}<div class="r-words">${mood ? `<div class="r-mood">${mood}</div>` : ''}<div class="r-head">${head}</div></div></div>` +
+    (beads && beads.length > 1 ? `<div class="r-beads" aria-hidden="true">${beads.map((b) => `<span class="${b.st}">${b.ar}${b.st === 'bad' ? '<i class="bx-x">✕</i>' : ''}</span>`).join('')}</div>` : '') +   // V3: ✕ on a wrong note
     (fix ? `<div class="r-fix">${fix}</div>` : '') +
     '<div class="r-acts"></div>' +
     '<details class="r-more"><summary>⋯ More</summary><div class="r-links">' + (review && review.ev.length ? '<button class="link r-replay" type="button">▶ Replay my take</button>' : '') + '</div></details>';
@@ -3787,7 +3799,7 @@ function showResult({ stars, head, sub, tip, take, review, tune = null, count = 
   }
   // RESULT_SAY: VoiceOver hears one line (the live region is outside the card, so the whole card is not read again)
   const sayBox = $('#resultSay'); if (sayBox) { sayBox.textContent = ''; const plain = (x) => String(x || '').replace(/<[^>]+>/g, '').trim();
-    setTimeout(() => { sayBox.textContent = [ringLabel, plain(mood), plain(head), plain(sub)].filter(Boolean).join('. '); }, 60); }
+    setTimeout(() => { sayBox.textContent = [ringLabel, plain(mood), plain(head), plain(sub)].map((x) => x.replace(/[.!\s]+$/, '')).filter(Boolean).join('. ') + '.'; }, 60); }   // A8: no doubled stop after an exclamation
   const rb = box.querySelector('.r-replay'); if (rb) rb.addEventListener('click', () => openReplay(review, take.audio));
   // "Practice these notes" (Rocksmith-style loop of the hard bit): the notes that were off or wrong, one each side
   const bad = review ? [...new Set(review.ev.filter((e) => e.status !== 'ok').map((e) => e.k))] : [];
