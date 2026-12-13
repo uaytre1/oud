@@ -1661,12 +1661,16 @@ function renderLesson() {
   // the hint shows on the first few visits of each step only
   const seen = store.get('hint.' + step, 0);
   const guided = currentGuideItem();
+  // GUIDED_HEAD (review 2026-12-13 U1: in Today's lesson the bar said "Line 1 · تمارين", a song title he could not map to
+  // Today's "Open strings", and the step and its reason vanished as the take started): the bar says the step as Today does,
+  // "Step 3 of 5 · Open strings" (the line under the bar that said it is not needed), and the reason stays while he plays
   const guideLabel = $('#lsGuided');
-  guideLabel.hidden = !guided;
+  guideLabel.hidden = true;
   if (guided) {
-    const session = guideSession();
-    guideLabel.textContent = `Today’s lesson · Step ${session.index + 1} of ${session.items.length}`;
+    const session = guideSession(), t = el('bdi', '', ''); t.textContent = guided.title;
+    $('#lsTitle').replaceChildren(`Step ${session.index + 1} of ${session.items.length} · `, t);
   }
+  $('#lesson').classList.toggle('guided', !!guided);
   // SING_NAMES (2026-12-11, Abu Rami's first lesson: he sings each name while he plucks, so the ear learns with the hand):
   // on warm-ups and scales, Slowly asks for it and the hint stays
   const sing = step === 'slow' && (song.id === 'warmups' || song.id === 'maqamat') && !earOn();

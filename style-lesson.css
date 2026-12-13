@@ -24,6 +24,7 @@
 #lesson #stage .step-hint { margin: 4px 0 4px; text-align: center; font-size: var(--t-sub); line-height: 1.35; color: var(--muted); }
 #lesson.practising #stage .step-hint, #lesson.practising #stage .guided-label { display: block; visibility: hidden; }
 #lesson.practising #stage .step-hint[hidden], #lesson.practising #stage .guided-label[hidden] { display: none; }
+#lesson.practising.guided #stage .step-hint { visibility: visible; }   /* GUIDED_HEAD (U1): Today's step keeps its reason while he plays */
 
 /* SONG_OPTIONS_ICON (2026-12-12, overall critique item 9: the gear meant app Settings on Today and Song options here): the
    lesson's button is a sliders icon, in the text colour (brass is the one action) */
@@ -102,9 +103,10 @@
 #lesson #stage .neck .fo { font-size: var(--t-row); }
 /* STAGE_FIT (js/app.js fitStage): a stage taller than the screen draws the neck as on short phones (280 px, no words: its
    numbers still 16 px), then the note one size smaller */
-#lesson.fit-a #stage .neck { max-width: 280px; }
+@media (min-height: 701px) { #lesson.fit-a #stage .neck { max-width: 280px; } }   /* short phones draw it smaller already */
 #lesson.fit-a #stage .neck .lbl { display: none; }
 #lesson.fit-b #stage .note-box { font-size: var(--t-d3); }
+@media (max-height: 700px) { #lesson.fit-b #stage .note-box { font-size: var(--t-d1); } }   /* short phones: 64 -> 44 (the note 55 px) */
 #lesson #stage .neck.pulse .dot, #lesson #stage .neck.pulse .ring { animation: none; }
 /* his finger, where the pitch heard sits: an amber ring with an arrow to the target (close), a red ring (wrong) */
 #lesson #stage .neck .you circle { fill: none; stroke-width: 3.5; }
@@ -318,6 +320,7 @@ body.in-lesson { padding-bottom: 0; }
 /* the smallest phones (568-600 px high, an iPhone SE): one line of words, a smaller neck, no first-visit hint */
 @media (max-height: 600px) {
   #lesson #stage .step-hint, #lesson.practising #stage .step-hint { display: none; }
+  #lesson.guided #stage .step-hint:not([hidden]) { display: block; }   /* U1: a guided step's reason stays, even here */
   #lesson #stage .msg { min-height: 1.25em; }
   #lesson.practising #stage .msg { height: 1.25em; white-space: nowrap; text-overflow: ellipsis; display: block; line-height: 1.25; }
   #lesson #stage #strip { margin-top: 4px; padding-top: 10px; }
