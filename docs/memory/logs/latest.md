@@ -7,6 +7,15 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-13 [claude] Build 2026-12-13.13: Download note sheet (owner request, relayed by Antigravity)
+- New js/note-sheet.js (lazy, offline): draws the chosen version on a 1200 px canvas at 2x with the app's tokens and name functions; one row
+  per line; pages only when taller than 2.6x the width (fewest equal pages, never cutting a line). Action: a row in Song options. Share sheet
+  on touch phones that can share files, else a download. Architecture note in docs/memory/core/architecture.md.
+- Tested (Chromium): note-sheet.cjs ALL PASS (7 built-in songs, a made song with ornaments, a 60-line made song), check_release, unit,
+  lint_css, check_docs, smoke, songs-page, home-flows; lead looked at the Hob Eih sheet. Not tested: iPhone share sheet (may fall back to a
+  download since drawing happens after the tap), Safari, a sheet with a played tremolo (×n رش).
+- Next: his iPhone check of the share; RC12-RC15; the Parked list in STATE.md.
+
 ## 2026-12-13 [antigravity] Build 2026-12-13.12: drum-backed (eqa3) upload HPF + recognizable Simplified Version upgrade
 - Added `highPass4` (4th-order 110 Hz Butterworth HPF) in `js/oud-gate.js` and gated `DRUM_DUM_HPF` in `js/upload-analyze.js` strictly on `scene.drums && dumRate >= 0.30` (zero change on clean solo oud): high-passes pitch-tracking copies (`pyin` with `fmin=100`, `templateScores`, `sieve`) so 70-90 Hz darbuka `dum` thumps no longer hijack tuning/pitch/LOW_ON, prunes drum-bleed `'g'` ghosts, and rejects percussion-grid fake tremolos (`scene.drums` requires rapid same-family main oud notes). On the owner's 44 s real oud + eqa3 video: 3-witness `agree` `0.24 -> 0.34`, `voiced` `0.50 -> 0.70`, fake tremolos `8 -> 0`, bogus `0 ms` twin notes `18 -> 0`, total notes `235 -> 212`.
 - Upgraded `simplified(fromVersion)` in `js/library.js` to estimate each song's natural pulse and thin oud-specific rapid same-note sustain re-picks, phrase-opening grace flicks (< 110 ms), and quick mordents (< 180 ms) while preserving exact timestamps, phrase pauses, melodic contour, iconic hooks, and valid non-`'r'` line starts (Motashabiha `90 -> 63`, Hob Eih `43 -> 28`, Hob Min Tihib `111 -> 62`, Ahib al-Lail `122 -> 90`). Rendered authentic `js/plucks.js` Original/Full/Simple MP3s for owner listening check.
