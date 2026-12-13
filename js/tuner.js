@@ -583,7 +583,12 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
     if (tr.locked && !tunedNow.has(tr.locked)) return null;   // tuning the string he chose: nothing else to do yet
     const N = suggest && !tunedNow.has(suggest) ? byN(suggest) : nextString();
     if (!N) return null;
-    return { label: `${tunedNow.size ? 'Next: string' : 'Start with string'} ${N.n} <bdi class="ar">${N.ar}</bdi>`, fn: () => { suggest = N.n; if (tr.locked) tr.lock(N.n); draw(true); }, n: N.n };
+    // RC9 (recheck 2026-12-13: "Pluck any open string" over a button "Start with string 6" said two things at once): before
+    // any string is in tune the button offers the guided way in plain words; once a string is suggested, the big line says
+    // "Pluck string N" and the button steps aside (one instruction)
+    if (suggest === N.n && !tr.locked) return null;
+    const first = !tunedNow.size && !suggest;
+    return { label: first ? 'Guide me string by string' : `Next: string ${N.n} <bdi class="ar">${N.ar}</bdi>`, fn: () => { suggest = N.n; if (tr.locked) tr.lock(N.n); draw(true); }, n: N.n };
   }
 
   function draw(force) {
