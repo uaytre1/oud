@@ -25,6 +25,9 @@
    height that is left above the tab bar. The markup uses tz-* classes, so the old tu-* rules in tuner.css no longer apply. */
 #tunerView:not([hidden]) { display: flex; flex-direction: column; height: 100vh; height: 100svh; }
 #tunerView > .bar { flex: none; }
+/* RC7: the screen is one 100svh column whose foot pad already holds the home indicator; the body's own inset pad made the page
+   scroll by the inset (878 of 844 at 390 x 844, 411 of 390 on its side) */
+body:has(#tunerView:not([hidden])) { padding-bottom: 0; }
 #tunerView .tz-wrap { flex: 1 1 auto; min-height: 0; width: 100%; display: flex; flex-direction: column; gap: 8px;
   padding-top: 12px; padding-bottom: calc(max(12px, env(safe-area-inset-bottom) - 8px) + 84px); }
 /* Today's lesson tune step: the tuner's own buttons ("Skip tuning ›", "Next step ›") stand in for its bar */
@@ -142,5 +145,21 @@
   #tunerView .tz-pegs .tz-peg .ar { font-size: var(--t-cap); }
   #tunerView .tz-links { gap: 0 6px; }
   #tunerView .tz-link { font-size: var(--t-cap); }
+}
+/* RC7 (recheck 2026-12-13: on a phone on its side the brass button was below the fold, 476 of 390): two columns, the pegs,
+   the level and the dial on the left; the big line, the cents, the hint, the links and the button on the right. The card's
+   pieces join the wrap's grid (display: contents); the words sit in .tz-say, a plain part of the card on other sizes. */
+#tunerView .tz-say { display: contents; }
+@media (orientation: landscape) and (max-height: 500px) {
+  #tunerView .tz-wrap { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 24px; row-gap: 6px;
+    grid-template-areas: "pegs say" "top say" "head say" "gauge say"; grid-template-rows: auto auto auto minmax(0, 1fr); padding-top: 8px;
+    padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
+  #tunerView .tz-pegs { grid-area: pegs; }
+  #tunerView .tz-card { display: contents; }
+  #tunerView .tz-top { grid-area: top; }
+  #tunerView .tz-head { grid-area: head; }
+  #tunerView .tz-gauge { grid-area: gauge; min-height: 0; margin: 0; }
+  #tunerView .tz-say { grid-area: say; display: flex; flex-direction: column; justify-content: center; gap: 4px; min-width: 0; text-align: center; }
+  #tunerView .tz-sheet { left: 0; right: 0; }
 }
 @media (prefers-reduced-motion: reduce) { #tunerView .tz-peg, #tunerView .tz-level i { transition: none; } }
