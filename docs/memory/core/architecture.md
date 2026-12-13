@@ -22,6 +22,7 @@ Static site, no build step, no server. Plain ES modules loaded by `index.html`. 
 | `js/library.js` | Song list, builds passes, Simple version, `groupsOf` (repeated picks ×n), main-notes filter |
 | `js/notes.js` | Note keys → Arabic name, string, finger, pitch; the 6 strings; quarter-tone names |
 | `js/songs/hob-eih.js` | One file per song: versions → passes → notes `[time, key, line, flag]` |
+| `js/note-sheet.js` | Download note sheet: a PNG of a song's notes (see "Note sheet" below) |
 | `js/takes.js` | Saved takes (IndexedDB) and Send to Claude (share sheet) |
 | `js/errlog.js` | The last 30 problems on this phone (message, file:line, route, build, time) in localStorage: uncaught errors after boot and `note(e, where)` in catches that would hide a loss; sent with takes, shown in Settings ("N problems today · Copy") |
 | `js/media.js` | Real recordings the owner loads on his phone (IndexedDB, never uploaded) |
@@ -68,6 +69,17 @@ matches notes live to the sliding chips and judges the take at the end with `ana
   flag `g` = extra/decoration, `r` = same note picked again. "Main notes only" drops both.
 - A version with real timing can have `media: { file, duration, starts: { passId: seconds } }` naming the
   recording the owner loads; files are matched by name, then by length (±0.6 s).
+
+## Note sheet (a picture of a song's notes)
+`js/note-sheet.js`, loaded on the first tap of "Download note sheet" in the song's ⋯ sheet (Song options; built-in songs,
+exercises and My songs alike). It draws the chosen version's pass (as practised: main notes, his removed notes gone) on a
+canvas at 2x, 1200 px wide: a header (title, who, maqam in English and Arabic, version, part, a recording's tuning, A when
+not 440, page n of m), one right-to-left row per line of the song (`linesOf` + `groupsOf`, the names from `NOTES`, signs
+drawn as `.nsign` does, ×n / ×n رش, قرار / جواب and a tremolo's touched notes under the name, an upload's ornament marks
+with a legend), a quiet footer; colours are the style.css tokens read at draw time, fonts the self-hosted ones. Lines are
+never cut; a song taller than 2.6 x the width becomes the fewest pages of about equal height. It saves through the share
+sheet on a touch phone that can share files (iPhone: Save Image), else as a download; files are `<song id>-<version>[-<pass>]-notes[-page-n].png`.
+`window.__noteSheet` lists every page's rows and texts for `tools/lab/ui-tests/note-sheet.cjs`.
 
 ## Takes (what the owner sends)
 Send to Claude shares two files named oud-take-DATE-TIME: a `.json` report and an `.m4a` recording (the

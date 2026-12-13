@@ -1495,6 +1495,18 @@ function renderSong() {
 $('#svMoreBtn').addEventListener('click', () => { $('#svMore').hidden = false; });
 $('#svVerRow').addEventListener('click', () => { $('#svMore').hidden = false; });
 $('#svRecRow').addEventListener('click', () => { $('#svMore').hidden = true; openSettings(); });
+// NOTE_SHEET (2026-12-13): "Download note sheet", a PNG of this version's lines (js/note-sheet.js, loaded on the first tap)
+$('#svSheet').addEventListener('click', async () => {
+  const row = $('#svSheet'), sub = $('#svSheetSub'), was = sub.textContent;
+  if (row.dataset.busy) return;
+  row.dataset.busy = '1'; sub.textContent = 'Making the picture…';
+  try {
+    const { saveNoteSheet } = await import('./note-sheet.js');
+    const r = await saveNoteSheet({ song, version, pass, refHz: refHz() });
+    if (r.how === 'download') toast(r.files.length > 1 ? `Note sheet saved: ${r.files.length} pages` : 'Note sheet saved');
+  } catch (e) { noteErr(e, 'note sheet'); toast('The note sheet could not be made'); }
+  finally { delete row.dataset.busy; sub.textContent = was; }
+});
 if ('IntersectionObserver' in window) new IntersectionObserver(([e]) => { $('#songView .sg-bar').classList.toggle('scrolled', !e.isIntersecting && !$('#songView').hidden); }, { rootMargin: '-56px 0px 0px 0px' }).observe($('#svHeroT'));
 const comparisonPanel = $('#comparePanel');
 const comparison = createComparison(comparisonPanel, () => {
