@@ -190,8 +190,9 @@ html #tunerView .tu-hear .ar { font-family: var(--ar); font-size: var(--t-card);
 #tunerView > .tune-guide { display: none; }
 
 /* the tuning pitch, top right; Settings changes it */
-#tunerView .tz-ref { min-width: 44px; min-height: 44px; padding: 5px 12px; border: 0; border-radius: var(--r-pill); background: var(--card2);
-  background-clip: content-box; color: var(--muted); font-size: var(--t-cap); font-weight: 650; font-variant-numeric: tabular-nums; cursor: pointer; }
+/* V13 (fix round): a visible pill with 10 px of fill round the text inside a 44 px touch box (the fill was clipped to the text) */
+#tunerView .tz-ref { min-width: 44px; min-height: 44px; padding: 0 10px; border: 6px solid transparent; border-radius: var(--r-pill); background: var(--card2);
+  background-clip: padding-box; color: var(--muted); font-size: var(--t-cap); font-weight: 650; font-variant-numeric: tabular-nums; cursor: pointer; }
 
 /* ---- six pegs, string 6 (low) on the left; one pip per string of the course ---- */
 #tunerView .tz-pegs { flex: none; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
