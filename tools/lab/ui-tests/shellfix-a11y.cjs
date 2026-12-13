@@ -69,8 +69,8 @@ const check = (ok, what, d) => { console.log((ok ? 'PASS ' : 'FAIL ') + what + (
   check(R.focusAfterPush.el.startsWith('H1'), 'A3 focus on the new screen\'s h1 after a push', R.focusAfterPush);
   // A4 the spoken form of a half-flat
   await p.goto(BASE + 'index.html#/settings'); await p.waitForTimeout(800);
-  R.spoken = await p.evaluate(async () => { const m = await import('./js/note-name.js'); const d = document.createElement('div'); d.innerHTML = m.noteName ? m.noteName('siQ') : ''; document.body.appendChild(d); const b = d.querySelector('bdi'); const o = b ? { html: d.innerHTML.slice(0, 200), label: b.getAttribute('aria-label'), lang: b.getAttribute('lang') } : { html: d.innerHTML.slice(0, 200) }; d.remove(); return o; }).catch((e) => ({ err: String(e) }));
-  console.log('info spoken half-flat', JSON.stringify(R.spoken));
+  R.spoken = await p.evaluate(async () => { const m = await import('./js/note-name.js'); const d = document.createElement('div'); d.innerHTML = m.noteHTML('مي½♭'); document.body.appendChild(d); const b = d.querySelector('bdi'); const o = b ? { html: d.innerHTML.slice(0, 200), label: b.getAttribute('aria-label'), lang: b.getAttribute('lang') } : { html: d.innerHTML.slice(0, 200) }; d.remove(); return o; }).catch((e) => ({ err: String(e) }));
+  check(!!R.spoken && R.spoken.lang === 'ar' && /aria-label="half-flat"/.test(R.spoken.html), 'A4 a half-flat has lang=ar and the spoken name "half-flat"', R.spoken);
   if (OUT) fs.writeFileSync(OUT, JSON.stringify(R, null, 1));
   console.log(fails ? `FAILS ${fails}` : 'ALL PASS');
   await b.close();
