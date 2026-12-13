@@ -2368,9 +2368,16 @@ const lane = {
       if (tight) {
         row = near(k - 1, k) ? 1 - row : 0;
         const same = Math.min(near(k - 2, k - 1) && near(k - 1, k) ? gapPx(k - 2, k) : 1e9, near(k, k + 1) && near(k + 1, k + 2) ? gapPx(k, k + 2) : 1e9);
-        const w = Math.max(30, Math.min(72, Math.round(same / 1.12 - 6)));
-        g.el.classList.add('tight', row ? 'row-b' : 'row-a'); if (w < 52) g.el.classList.add(w < 40 ? 'fit-s' : 'fit-m');
-        g.el.firstChild.style.width = `${w}px`;
+        const room = Math.max(30, Math.min(72, Math.round(same / 1.12 - 6)));
+        g.el.classList.add('tight', row ? 'row-b' : 'row-a');
+        // NAME_WHOLE (review 2026-12-13 R4: 330 of 1224 lane names were cut, "صول" in an 18 px box): the largest name size
+        // that fits the room (28, 24, 20, then 17 px), and the box never narrower than the name it carries
+        const ar = g.el.querySelector('.ar'); let fit = '', need = 0;
+        for (const f of ['', 'fit-m', 'fit-s', 'fit-xs']) {
+          if (fit) g.el.classList.remove(fit); if (f) g.el.classList.add(f); fit = f;
+          need = Math.ceil(ar.getBoundingClientRect().width) + 12; if (need <= room) break;   // 4 + 4 padding, 2 + 2 border
+        }
+        g.el.firstChild.style.width = `${Math.max(room, need)}px`;
       }
       g.hw = (g.el.offsetWidth || 72) / 2;   // LANE_FIT
     });

@@ -178,6 +178,7 @@
 .real-note .orn { align-self: center; }
 #lesson #stage .lchip.tight.fit-m .ar { font-size: var(--t-title); }
 #lesson #stage .lchip.tight.fit-s .ar { font-size: var(--t-card); }
+#lesson #stage .lchip.tight.fit-xs .ar { font-size: var(--t-row); }   /* NAME_WHOLE (R4): the last step before a wider box */
 /* the count-in: a small brass disc on top of the fret with three dots under it; never over a chip (motion.md fix 3) */
 #lesson #stage .lane .count-in { position: absolute; inset: auto; left: 74%; top: 10px; width: 44px; height: 44px; margin-left: -22px; z-index: 3;
   display: grid; place-items: center; border-radius: var(--r-round); background: var(--gold); color: var(--on-gold);
