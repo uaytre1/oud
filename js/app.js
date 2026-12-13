@@ -4079,6 +4079,20 @@ window.addEventListener('hashchange', (e) => {
   if (tunerImpl) tunerImpl.render();
 });
 const tunerBack = () => tunerReturn && { label: tunerReturn.label, n: tunerAutoLock, fn: () => { const h = tunerReturn && tunerReturn.hash; tunerReturn = null; if (history.length > 1) history.back(); else go(h); } };
+// U7 (fix round 2026-12-13): Tune as a tool, every string in tune: the brass button plays on, "Play line N ›" of his last song
+// (Slowly until that line has passed Slowly, then In time), like the tuners that hand back to what you were about to play
+let tunerAfterMemo = { at: -1e9, v: null };   // the tuner draws every frame: read the song once a second
+const tunerAfter = () => {
+  if (performance.now() - tunerAfterMemo.at < 1000) return tunerAfterMemo.v;
+  tunerAfterMemo = { at: performance.now(), v: tunerAfterNow() };
+  return tunerAfterMemo.v;
+};
+const tunerAfterNow = () => {
+  const s = SONGS.find((x) => x.id === store.get('homeSong') && !x.exercise) || SONGS.find((x) => x.id === store.get('lastSong') && !x.exercise) || (!song.exercise ? song : null);
+  if (!s) return null;
+  const { next, slow } = songLines(s); if (next === 'all') return null;
+  return { label: `Play line ${next} ›`, fn: () => { if (s !== song) setSong(s); go(`#/lesson/${next}/${slow(next) ? 'time' : 'slow'}`, true); } };
+};
 // Today's lesson tune step (TUNE_FIRST, DAILY PRACTICE section): the tuner's own buttons drive it (its bar is hidden in
 // style-tuner.css): "Skip tuning ›" = Continue lesson (helped), "Next step ›" after 6 of 6 = done
 const tunerGuide = { on: () => !!tuneGuideItem(), done: () => advanceTune(true), skip: () => advanceTune(false) };
@@ -4089,7 +4103,7 @@ import('./tuner.js').then(({ createTuner, setTunerRef }) => {
   // ANY_NOTE: the notes of the song he is on (main notes of the version, every pass), low to high
   const songNotes = () => { const keys = new Set(); for (const p of (version && version.passes) || []) for (const n of p.notes || []) if (n[3] !== 'g' && NOTES[n[1]]) keys.add(n[1]);
     return { label: (song && song.exercise && version && version.name) || (song && song.title) || 'the song', notes: [...keys].map((k) => NOTES[k]).sort((a, b) => a.midi - b.midi) }; };
-  tunerImpl = debug.tuner = createTuner({ audioCtx, strings: tunerStrings, toast, songNotes, guide: tunerGuide, back: tunerBack, playTone: (m, d) => { stopAll(); playNote(m, 0, d); }, refPitch: { get: refHz, set: setRef }, applyTuning: (t) => {
+  tunerImpl = debug.tuner = createTuner({ audioCtx, strings: tunerStrings, toast, songNotes, guide: tunerGuide, back: tunerBack, after: tunerAfter, playTone: (m, d) => { stopAll(); playNote(m, 0, d); }, refPitch: { get: refHz, set: setRef }, applyTuning: (t) => {
     store.set('s5', t.s5); store.set('s6', validS6Index(t.s5, t.s6));
     setOpenLow(); syncS6Select(); tuner.render(); renderOudLinks();
     toast(`Strings 5 and 6 set to ${t.ar}. Change it in Settings any time.`, 4000);

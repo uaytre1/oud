@@ -75,6 +75,19 @@ const run = (k) => !ONLY || ONLY.split(',').includes(k);
     check(!p.errs.length, 'U6 no page errors', p.errs);
     await p.context().close();
   }
+  if (run('u7') && process.env.SIX_WAV) {   // Tune as a tool: six strings in tune -> one tap to the next line (SIX_WAV: six open strings in tune, private test audio)
+    const b2 = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-audio-capture=${process.env.SIX_WAV}%noloop`, '--autoplay-policy=no-user-gesture-required'] });
+    const p = await page(b2, RET);
+    await p.goto(BASE + '#/tuner');
+    let lab = '', t0 = Date.now();
+    while (Date.now() - t0 < 70000) { lab = await p.evaluate(() => document.querySelector('#tuStart').textContent); if (/Play line|Check the octaves/.test(lab)) break; await p.waitForTimeout(500); }
+    await p.screenshot({ path: `${OUT}/u7-tuner-done.png` });
+    const oct = await p.evaluate(() => !document.querySelector('#tuOct').hidden);
+    check(/^Play line 1 ›$/.test(lab), 'U7 all strings in tune: the brass button plays on', { lab, octaveLinkShown: oct, s: Math.round((Date.now() - t0) / 1000) });
+    if (/Play line/.test(lab)) { await p.click('#tuStart'); await p.waitForTimeout(1500); const h = await p.evaluate(() => location.hash); check(h === '#/lesson/1/slow', 'U7 one tap -> the next line, Slowly', h); }
+    check(!p.errs.length, 'U7 no page errors', p.errs);
+    await b2.close();
+  }
   console.log(fails ? `FAILS ${fails}` : 'ALL PASS');
   await b.close();
 })();

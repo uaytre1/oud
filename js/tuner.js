@@ -417,7 +417,7 @@ const centsWords = (c) => { const r = Math.round(Math.abs(c)); return r === 0 ? 
  * Elements (index.html #tunerView): #tuStrings #tuCard #tuLevel #tuMode #tuString #tuLatin #tuGauge #tuNote #tuWord
  * #tuCents #tuHint #tuHear #tuOct #tuSeg #tuSkip #tuStart #tuRef #tuRefSheet #tuRefB #tuRefYes #tuRefNo.
  */
-export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning = null, refPitch = null, songNotes = null, playTone = null, guide = null, back = null }) {
+export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning = null, refPitch = null, songNotes = null, playTone = null, guide = null, back = null, after = null }) {
   const $ = (s) => document.querySelector(s);
   const ui = { card: $('#tuCard'), str: $('#tuString'), note: $('#tuNote'), latin: $('#tuLatin'), word: $('#tuWord'), cents: $('#tuCents'), hint: $('#tuHint'),
     mode: $('#tuMode'), lvl: $('#tuLevel'), list: $('#tuStrings'), btn: $('#tuStart'), hear: $('#tuHear'), oct: $('#tuOct'), seg: $('#tuSeg'), skip: $('#tuSkip'),
@@ -575,7 +575,9 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
     if (ret) return { label: ret.label, fn: ret.fn };
     if (fix) return { label: `Use <b dir="rtl">${fix.ar}</b> tuning`, fn: () => applyTuning(fix) };
     if (anyNote) return { label: 'Tune the open strings', fn: () => setAny(false), quiet: true };
-    if (allDone()) return guide && guide.on() ? { label: 'Next step ›', fn: () => guide.done() } : { label: 'Check the octaves', fn: startOct };
+    // U7 (fix round 2026-12-13): Tune as a tool hands back to what he was about to play: every string in tune -> "Play line N ›"
+    // (the octave check stays as the link beside it)
+    if (allDone()) return guide && guide.on() ? { label: 'Next step ›', fn: () => guide.done() } : (after && after()) || { label: 'Check the octaves', fn: startOct };
     if (['near', 'far', 'listen', 'check'].includes(state) && (v.mode === 'live' || v.mode === 'hold')) return null;
     if (state === 'ok' && v.string && !tunedNow.has(v.string.n)) return null;   // "Pluck it once more to confirm" first   // tuning a string: the instruction is the only thing
     if (tr.locked && !tunedNow.has(tr.locked)) return null;   // tuning the string he chose: nothing else to do yet
@@ -608,7 +610,7 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
     hearTarget = V.hear || null;
     const hk = hearTarget && playTone ? hearTarget.label : '';
     if (shown.hear !== hk) { shown.hear = hk; ui.hear.hidden = !hk; if (hk) ui.hear.innerHTML = `▶ ${hk}`; }
-    const ok = !anyNote && !oct && active && !allDone() ? 'Octave check' : '';   /* during the check, the brass row stops it */
+    const ok = !anyNote && !oct && active && (!allDone() || !!(after && after() && !(guide && guide.on()))) ? 'Octave check' : '';   /* during the check, the brass row stops it; U7: beside Play line N */
     if (shown.ok !== ok) { shown.ok = ok; ui.oct.hidden = !ok; }
     const sk = anyNote ? 'strings' : 'note';
     if (shown.seg !== sk) { shown.seg = sk; const b = ui.seg.querySelector('[data-tm]'); b.dataset.tm = sk; b.textContent = sk === 'note' ? 'Any note' : 'Open strings'; }
