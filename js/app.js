@@ -263,7 +263,10 @@ function goBack() {
 function flowStep() {
   const s = guideSession(), it = s && s.items[s.index];
   if (!it) return null;
-  const on = (curScreen === 'lesson' && currentGuideItem()) || (curScreen === 'tunerView' && it.mode === 'tune' && inTuneFlow()) || (curScreen === 'quizView' && it.mode === 'quiz' && quiz.guided);
+  // F2 (review 2026-12-13): the risha step too (the trainer opened by Today's lesson, with its "Continue lesson ›" bar), so its
+  // corner is ✕ and ends the lesson, as on every other step (‹ dropped him into a finished step outside the flow)
+  const on = (curScreen === 'lesson' && currentGuideItem()) || (curScreen === 'tunerView' && it.mode === 'tune' && inTuneFlow()) || (curScreen === 'quizView' && it.mode === 'quiz' && quiz.guided)
+    || (curScreen === 'paceView' && it.mode === 'pace');
   return on ? { n: s.index + 1, of: s.items.length, it } : null;
 }
 function inTuneFlow() { const n = navOf(); return !!(n && n.flow); }
