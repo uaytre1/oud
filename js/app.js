@@ -312,7 +312,7 @@ let guideTimer = 0, autoGuided = false, guideMiss = { i: -1, n: 0 };
 const GUIDE_EXIT = true;
 let tunerAutoLock = null;
 let curScreen = null; const AWAKE_SCREENS = ['lesson', 'tunerView', 'paceView', 'recordOudView', 'echoView', 'taqsimView', 'tremoloView', 'writeView', 'toneView'];   // screens that keep the screen on   // TUNE_FROM_LESSON: the string a lesson locked the tuner on; unlocked when he leaves the tuner
-function stopEverything() { if (typeof lessonListen !== 'undefined') clearInterval(lessonListen.hfTimer); clearInterval(tuneGuideTimer); if (tunerAutoLock && tunerImpl && location.hash !== '#/tuner') { tunerImpl.tracker.lock(null); tunerAutoLock = null; } clearTimeout(guideTimer); repeat.cancel(); player.stop(); real.stop(); practice.stop(true); tuner.stop(); if (typeof pace !== 'undefined') pace.stop(); if (typeof oudRec !== 'undefined') oudRec.stop(); if (typeof coach !== 'undefined') coach.stop(); try { byEar.stop(true); } catch (_) {} }   // BY_EAR (try: byEar is made later in the file)
+function stopEverything() { if (typeof lessonListen !== 'undefined') clearInterval(lessonListen.hfTimer); clearInterval(tuneGuideTimer); if (tunerAutoLock && tunerImpl && location.hash !== '#/tuner') { tunerImpl.tracker.lock(null); tunerAutoLock = null; } clearTimeout(guideTimer); repeat.cancel(); player.stop(); real.stop(); stopTakeAudio(); practice.stop(true); tuner.stop(); if (typeof pace !== 'undefined') pace.stop(); if (typeof oudRec !== 'undefined') oudRec.stop(); if (typeof coach !== 'undefined') coach.stop(); try { byEar.stop(true); } catch (_) {} }   // BY_EAR (try: byEar is made later in the file)
 function route() {
   const leftY = window.scrollY;   // MENUS_NAV: read before the screens change (a shorter page clamps it)
   stopEverything(); focus = null;
@@ -2754,7 +2754,7 @@ const practice = {
   async start(mode, { reconnecting = false, loopRestart = false } = {}) {
     if (this.active) { this.stop(false, true); return; }
     if (this.starting || this.finishing) return;
-    player.stop(); real.stop();
+    player.stop(); real.stop(); stopTakeAudio();   // TAKE_AUDIO: never his old take into the mic
     this.speechUntil = 0;
     const speakFirst = mode === 'wait' && sayOn() && !earOn();
     // Resume audio on the Start tap so the first spoken note can play on Safari.
@@ -3764,14 +3764,28 @@ function showResult({ stars, head, sub, tip, take, review, tune = null, count = 
   if (review && take && take.id) coach.hard.record(review);   // Your hard notes learns from every real take
   window.scrollTo(0, 0);
 }
+// TAKE_AUDIO (review 2026-12-13 F1: "Hear my take" played on after Back, after closing My takes, and into the mic during the
+// next take): one take plays at a time, from one place, and it stops on every screen change (stopEverything), when a take
+// starts (practice.start) and when the sheet it was played from closes. A function, so stopEverything can call it at any time.
+function stopTakeAudio() {
+  const t = stopTakeAudio.cur; stopTakeAudio.cur = null; if (!t) return;
+  try { t.au.pause(); } catch (_) {}
+  t.btn.textContent = '▶ Hear my take';
+}
+for (const id of ['takesSheet', 'replaySheet']) {
+  const sh = document.getElementById(id);
+  if (sh) new MutationObserver(() => { const t = stopTakeAudio.cur; if (sh.hidden && t && sh.contains(t.btn)) stopTakeAudio(); }).observe(sh, { attributes: true, attributeFilter: ['hidden'] });
+}
 function takeLinks(take, box) {
   if (take.audio) {
     const play = el('button', 'link', '▶ Hear my take'); play.type = 'button';
     let au = null;
     play.addEventListener('click', () => {
-      if (au && !au.paused) { au.pause(); play.textContent = '▶ Hear my take'; return; }
+      if (au && !au.paused) { stopTakeAudio(); return; }
+      stopTakeAudio();
       au = au || new Audio(URL.createObjectURL(take.audio));
-      au.onended = () => (play.textContent = '▶ Hear my take');
+      au.onended = () => { if (stopTakeAudio.cur && stopTakeAudio.cur.au === au) stopTakeAudio(); };
+      stopTakeAudio.cur = { au, btn: play };
       au.currentTime = 0; au.play(); play.textContent = '■ Stop';
     });
     box.append(play);
