@@ -4272,6 +4272,15 @@ function renderSettings() {
   $('#setEditNotes').checked = store.get('editNotes', true);   // ONE_SETTINGS: Advanced
   $('#setVersion').textContent = `Version ${BUILD}`;   // a newer one shows "Tap to update" at the top by itself
   { const e = errSummary(); $('#setErrs').hidden = !e; if (e) $('#setErrsText').textContent = e.text; }   // ERRLOG (review T3)
+  // T5 (fix round 2026-12-13): how much of the phone the app uses (songs, recordings, takes), so a full phone has a reason
+  // and a place to free room (My takes); nothing is shown where the browser cannot say
+  try {
+    navigator.storage.estimate().then(({ usage }) => {
+      if (!Number.isFinite(usage)) return;
+      const mb = usage / 1e6, t = mb < 1 ? 'under 1 MB' : mb < 10 ? `${mb.toFixed(1)} MB` : `${Math.round(mb)} MB`;
+      $('#setStorageText').textContent = `Oud Coach uses ${t} on this phone: songs, recordings and takes.`; $('#setStorage').hidden = false;
+    }).catch((e) => noteErr(e, 'storage estimate'));
+  } catch (_) { /* no StorageManager (old Safari): the line stays hidden */ }
 }
 $$('#setCourses button').forEach((b) => b.addEventListener('click', () => { store.set('courses', +b.dataset.c); setOpenLow(); tuner.render(); renderSettings(); toast(`Set for a ${b.dataset.c}-string oud.`); }));
 $('#setRepeat').addEventListener('change', (e) => { store.set('repeat', e.target.checked); if (!e.target.checked) repeat.cancel(); });
@@ -4292,6 +4301,7 @@ $('#setSendTakes').addEventListener('click', () => sendTakes(0));
 $('#setExportSongs').addEventListener('click', exportAllUploads);
 $('#setEditNotes').addEventListener('change', (e) => { store.set('editNotes', e.target.checked); const b = $('#editNotesBtn'); if (b) b.hidden = !e.target.checked; });
 // ERRLOG (review T3): "3 problems since Tue 9 Dec · Copy" puts the log on the clipboard, to paste to the team
+$('#setStorageTakes').addEventListener('click', () => openTakes());   // T5: where room is freed
 $('#setErrsCopy').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText(errText()); toast('Copied. Paste it in a message to the team.'); }
   catch (_) { toast('Could not copy here. Send a take instead: it carries the list.'); }
