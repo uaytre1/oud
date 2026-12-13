@@ -2625,6 +2625,9 @@ const upload = createUpload({ $, el, go, toast, awake: { on: () => awake.on(), o
   },
   onSaved: (s, open) => {
   addSong(s);
+  // F3 (fix round 2026-12-13): a reading that ends while he is on Songs or Today shows the song there at once (the toast said
+  // "ready in Songs" over a list without it)
+  if (!open) { if (curScreen === 'songsView') renderSongs(); else if (curScreen === 'home') renderHome(); }
   if (open) {
     setSong(s);
     realMode = useRealInListen = false;

@@ -88,6 +88,22 @@ const run = (k) => !ONLY || ONLY.split(',').includes(k);
     check(!p.errs.length, 'U7 no page errors', p.errs);
     await b2.close();
   }
+  if (run('f3') && process.env.UPFILE) {   // a reading that ends while he is on Songs shows the song there (UPFILE: a short private WAV)
+    const p = await page(b, RET);
+    await p.goto(BASE + '#/songs'); await p.waitForTimeout(1000);
+    await p.evaluate(() => { location.hash = '#/upload'; }); await p.waitForTimeout(1200);
+    await p.setInputFiles('#upFile', process.env.UPFILE); await p.waitForTimeout(2500);
+    await p.evaluate(() => [...document.querySelectorAll('[data-back]')].find((x) => x.offsetParent).click()); await p.waitForTimeout(800);
+    const at = await p.evaluate(() => location.hash);
+    let toast = '', t0 = Date.now();
+    while (Date.now() - t0 < 150000) { toast = await p.evaluate(() => { const e = document.querySelector('#toast'); return e && !e.hidden ? e.textContent : ''; }); if (/ready in Songs/.test(toast)) break; await p.waitForTimeout(500); }
+    await p.waitForTimeout(300);
+    const mine = await p.evaluate(() => [...document.querySelectorAll('#songsView .sl-mrow')].filter((x) => x.getClientRects().length).map((x) => x.textContent.replace(/\s+/g, ' ').trim().slice(0, 40)));
+    await p.screenshot({ path: `${OUT}/f3-songs-after-reading.png` });
+    check(at === '#/songs' && /ready in Songs/.test(toast) && mine.length >= 1, 'F3 the finished song is listed on Songs without leaving it', { at, toast, mine, s: Math.round((Date.now() - t0) / 1000) });
+    check(!p.errs.length, 'F3 no page errors', p.errs);
+    await p.context().close();
+  }
   console.log(fails ? `FAILS ${fails}` : 'ALL PASS');
   await b.close();
 })();
