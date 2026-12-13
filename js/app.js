@@ -3869,6 +3869,7 @@ function openReplay(review, blob) {
 // BEAD_COUNT (2026-12-12, overall critique item 3: "5 of 7 right" over 8 chips, 6 green): a chip is coloured only by the
 // picks the count counts; a group of repeat picks alone (no counted pick) joins the chip before it of the same note as ×n,
 // or else shows dim ('rep'), so the green chips are the notes right and green + amber + red is the count's "of"
+// RC12 (recheck 13-6): a dim 'rep' chip had no verdict and no reason ("5 of 7 right" over 8 chips): it is left out of the strip
 function beadsAlong(groups, counted, kOf) {
   const out = [];
   groups.forEach((g, k) => {
@@ -3877,7 +3878,7 @@ function beadsAlong(groups, counted, kOf) {
     // V3 (review 2026-12-13): a note the mic did not hear is not a wrong note: 'miss' (dashed, muted), never the red of 'bad'
     out.push({ key: g.key, ar: g.ar, n: its.length ? g.count || 1 : 0, st: !its.length ? 'rep' : its.some((it) => it.status === 'wrong') ? 'bad' : its.some((it) => it.status !== 'ok') ? 'miss' : its.some((it) => HONEST_CARD && it.grade && it.grade !== 'right') ? 'close' : 'ok' });
   });
-  return out.map((b) => ({ ar: b.n > 1 ? `${b.ar}<small class="bx">×${b.n}</small>` : b.ar, st: b.st }));
+  return out.filter((b) => b.st !== 'rep').map((b) => ({ ar: b.n > 1 ? `${b.ar}<small class="bx">×${b.n}</small>` : b.ar, st: b.st }));
 }
 // RESULT_SHEET (2026-12-12, lesson-design.md L4; lessonui): the result is a sheet over the dimmed lesson (nothing under it
 // moves): the ring and one sentence, the line as beads (wrong boxed red, close amber), the fix, the checks; "Replay my take"
