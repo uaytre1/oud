@@ -332,8 +332,11 @@ button { touch-action: manipulation; }
 .actions .btn.second { padding: 12px 12px; }
 .sub { line-height: 1.5; }
 
-/* Tablet and landscape lessons keep the current note and the actions in the same sightline. */
-@media (min-width: 760px), (min-width: 600px) and (max-height: 520px) {
+/* Tablet and landscape lessons keep the current note and the actions in the same sightline. R1 (review 2026-12-13, lesson
+   builder): no longer for a phone on its side (min-width 600 and max-height 520): the stage is flex now (style-lesson.css),
+   and these rules only left align-self: start, which shrank the foot to 285 px and covered the neck; a phone on its side is
+   844 px wide, so the tablet rule also needs the height */
+@media (min-width: 760px) and (min-height: 600px) {
   #lesson .lesson-wrap {
     max-width: 980px;
     display: grid;
@@ -1088,7 +1091,7 @@ body.has-tabs .screen:not([hidden]) .actions { bottom: calc(76px + env(safe-area
 .lesson-foot .lesson-panel { inset: auto 0 calc(100% + 10px) auto; width: min(330px, calc(100vw - 32px)); border-radius: var(--r-card); }
 .lesson-panel .lp-row { display: flex; flex-wrap: wrap; gap: 8px; }
 .lesson-panel .lp-row:has(button:not([hidden])) { margin-bottom: 10px; }
-@media (min-width: 760px), (min-width: 600px) and (max-height: 520px) {
+@media (min-width: 760px) and (min-height: 600px) {   /* R1: not for a phone on its side any more (see "Tablet and landscape lessons") */
   #lesson .lesson-foot { grid-column: 2; grid-row: 5; align-self: start; }
 }
 
@@ -1773,11 +1776,8 @@ body:has(#intro:not([hidden])) { overflow: hidden; }
 #lesson #strip .chip.tremchip { min-width: 64px; }
 /* LINE_SHEET on iPad: the line now sits under the note, so the lesson is one centred column like the phone (the old
    second column held the note row) */
-/* LINE_SHEET, phone on its side (short and wide): the note and the neck on the left, the line on the right */
-@media (min-width: 600px) and (max-height: 520px) {
-  #lesson .big { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 20px; align-items: start; }
-  #lesson .big > * { grid-column: 1; }
-}
+/* (R1, review 2026-12-13: the dead "phone on its side" .big grid was removed; the lesson's landscape layout is in
+   style-lesson.css) */
 
 /* THREE_CHECKS: Abu Rami's three checks after a take, one row each */
 #lesson .r3k .ar { display: block; font-size: var(--t-sub); font-weight: 600; }
