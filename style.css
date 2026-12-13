@@ -2310,15 +2310,19 @@ body:has(#lesson.practising) .toast, body:has(#lesson.practising) .toast[hidden]
       stays fully drawn underneath (no fade-out: the old cross-fade showed the dark page through both screens halfway); the
       new one comes over it from 10 px in its direction (right for a push, left for Back), its opacity rising over
       --m-screen on --e-out. The tab bar is its own layer: it holds still, or leaves / arrives with the new screen. -- */
-.tabbar { view-transition-name: tabbar; }
+/* RC5 (recheck 2026-12-13): the names sit on the capsule and the round tool, not on #tabbar. A view-transition name makes
+   its element a backdrop root, so on #tabbar the capsule's backdrop blur had nothing behind it to blur (the text under
+   the bar showed through sharp); on the blurred pieces themselves the blur reads the page again. */
+.tabbar .tab-places { view-transition-name: tabplaces; }
+.tabbar .tab-tool { view-transition-name: tabtool; }
 ::view-transition-group(*) { animation-duration: var(--m-screen); animation-timing-function: var(--e-out); }
 ::view-transition-old(root) { animation: none; mix-blend-mode: normal; }
 ::view-transition-new(root) { animation: var(--m-screen) var(--e-out) both vt-in; mix-blend-mode: normal; }
 html[data-nav="push"]::view-transition-new(root) { animation-name: vt-from-right; }
 html[data-nav="back"]::view-transition-new(root) { animation-name: vt-from-left; }
-::view-transition-old(tabbar), ::view-transition-new(tabbar) { animation: none; mix-blend-mode: normal; }
-::view-transition-old(tabbar):only-child { animation: var(--m-screen) var(--e-out) both vt-out; }
-::view-transition-new(tabbar):only-child { animation: var(--m-screen) var(--e-out) both vt-in; }
+::view-transition-old(tabplaces), ::view-transition-new(tabplaces), ::view-transition-old(tabtool), ::view-transition-new(tabtool) { animation: none; mix-blend-mode: normal; }
+::view-transition-old(tabplaces):only-child, ::view-transition-old(tabtool):only-child { animation: var(--m-screen) var(--e-out) both vt-out; }
+::view-transition-new(tabplaces):only-child, ::view-transition-new(tabtool):only-child { animation: var(--m-screen) var(--e-out) both vt-in; }
 /* the opacity is full at half the time (the old screen shows through for 2-3 frames only, not a long double image); the
    10 px settle takes the whole --m-screen; a tab bar that leaves or arrives keeps the same pace as the screen */
 @keyframes vt-out { 50%, 100% { opacity: 0; } }
