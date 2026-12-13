@@ -1136,8 +1136,8 @@ body.has-tabs .screen:not([hidden]) .actions { bottom: calc(76px + env(safe-area
 
 /* ---- SETTINGS_CLEAN (2026-12-06, the approved Settings proposal and cleaner): groups of rows with the value on the right,
    the tuning details folded under "Low strings", switches for on / off. Sentence-case group names; nothing under 14 px. ---- */
-.set-clean .sc-label { margin: 24px 0 2px; font-size: var(--t-sub); font-weight: 650; text-transform: none; letter-spacing: 0; }
-.set-clean .sc-label:first-child { margin-top: 6px; }
+.set-clean .sc-label { margin: 24px 0 10px; font-size: var(--t-sub); font-weight: 600; text-transform: none; letter-spacing: 0; }
+.set-clean .sc-label:first-child { margin-top: 8px; }
 .sc-rows { display: grid; }
 .srow { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 10px 2px; text-align: left; background: none;
   border: 0; border-bottom: 1px solid var(--line); color: var(--text); font: inherit; cursor: pointer; }
@@ -1248,7 +1248,7 @@ input.switch:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px
 #home .home-row { gap: 16px; min-height: 76px; padding: 14px 4px; }
 #home .home-label { margin-top: 34px; }
 #home .today-hero { margin-bottom: 4px; }
-.set-clean .sc-label { margin-top: 30px; }
+.set-clean .sc-label:not(:first-child) { margin-top: 24px; }
 .set-clean .srow { min-height: 66px; gap: 14px; }
 .tab-clean .pr-label { margin-top: 28px; }
 #songsView .song-card { padding: 18px 4px; }
@@ -1437,7 +1437,7 @@ input.switch:checked::after { background: var(--gold); }
 .set-prof > span:last-child { display: grid; } .set-prof b { font-size: var(--t-row); } .set-prof small { color: var(--muted); font-size: var(--t-sub); }
 .set-prof small:not(:empty) { unicode-bidi: plaintext; }
 .set-clean .sc-rows { background: var(--card); border-radius: var(--r-card); padding: 0 14px; }
-.set-clean .sc-label { margin-top: 24px; }
+.set-clean .sc-label:not(:first-child) { margin-top: 24px; }
 .sc-ic { width: 34px; height: 34px; border-radius: var(--r-tile); background: color-mix(in srgb, var(--text) 6%, transparent); color: var(--muted); }   /* V2: wells quiet, brass only on the action */
 .sc-ic .pt-ico { width: 19px; height: 19px; }
 .up-disc svg.dic { stroke: var(--muted); fill: none; }
@@ -2095,7 +2095,7 @@ input[type="range"]:focus-visible { outline: 2px solid var(--gold); outline-offs
       the tab bar), disabled (45%). Focus is a 2 px pearl ring outside the control (13:1 on ebony). */
 
 /* -- 1. labels and quiet chrome in spruce, not brass -- */
-html .label, html #home .home-label { font: 600 var(--t-cap)/1.3 var(--ui); color: var(--muted); }
+html .label, html #home .home-label { font: 600 var(--t-sub)/1.3 var(--ui); color: var(--muted); margin: 24px 0 10px; }   /* V9: the one section label */
 .icon-btn, .gear { color: var(--muted); stroke: currentColor; }
 :is(.home-when, #home .home-day, .path-card .pc-k, .mw-top, #lesson .guided-label, #history .take-day, .r-mem, .sv-maq, #songsView .sc-maq) { color: var(--muted); }
 :is(.count-in, .pace-count) { color: var(--text-hi); }

@@ -44,7 +44,7 @@
 .td-list small { color: var(--muted); font-size: var(--t-cap); }
 
 /* Keep going: one grouped container, rows with inset hairlines */
-.td-label { margin: 22px 0 8px; font-size: var(--t-sub); font-weight: 600; color: var(--muted); letter-spacing: 0; text-transform: none; }
+.td-label { margin: 24px 0 10px; font-size: var(--t-sub); font-weight: 600;   /* V9: one label rhythm, 15 / 600, 24 above, 10 below */ color: var(--muted); letter-spacing: 0; text-transform: none; }
 .td-keep { background: var(--card); border-radius: var(--r-card); overflow: hidden; }
 .td-row { position: relative; display: flex; align-items: center; width: 100%; min-height: 64px; }
 .td-keep > * + *::before { content: ''; position: absolute; top: 0; left: 58px; right: 0; height: 1px; background: var(--line); }
@@ -71,8 +71,8 @@
 
 /* ---- PRACTICE_ONE_SCREEN (critique-2 menus F7/F8, design D7): twelve tiles, three to a row, in three groups */
 #practiceView .px-wrap { padding-top: 0; }
-.px-groups .px-group:first-child .td-label { margin-top: 4px; }
-#practiceView .td-label { margin: 16px 0 8px; }
+.px-groups .px-group:first-child .td-label { margin-top: 8px; }
+#practiceView .td-label { margin: 24px 0 10px; }
 .px-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 /* IPAD_COLUMN (critique item 8): Practice keeps its 3 columns in the 680 px column (6 then 3 read as two layouts) */
 .px-tile { display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 10px; min-height: 84px; padding: 12px;

@@ -41,7 +41,7 @@ const routes = ['#/', '#/songs', '#/practice', '#/song', '#/lesson/1/listen', '#
         else if (BR.test(c.borderLeftColor) && parseFloat(c.borderLeftWidth) > 0 && c.borderLeftStyle !== 'none') brass.push('border:' + nm(e));
         else if (BR.test(c.boxShadow) && !e.matches('.btn.primary')) brass.push('shadow:' + nm(e));
       }
-      const labels = [...scr.querySelectorAll('.label, .home-label')].filter(vis).map((e) => { const c = getComputedStyle(e); return `${c.fontSize}/${c.marginTop}/${c.marginBottom}`; });
+      const labels = [...scr.querySelectorAll('.label, .home-label, .td-label, .sc-label')].filter(vis).map((e) => { const c = getComputedStyle(e); return `${c.fontSize}/${c.marginTop}/${c.marginBottom}`; });
       const title = scr.querySelector('.home-title');
       return { mains, brass: [...new Set(brass)], labels, titleX: title && vis(title) ? Math.round(title.getBoundingClientRect().left + parseFloat(getComputedStyle(title).paddingLeft)) : null };
     });
