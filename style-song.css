@@ -178,7 +178,8 @@
 #songsView .sl-t { display: block; font: 650 var(--t-title)/1.35 var(--ar); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; }
 #songsView .sl-t.latin, #songsView .sl-txt > b { font: 600 var(--t-row)/1.35 var(--ui); }
 #songsView .sl-txt > b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* MAKE_ONE_LINE: a row's title is one line, like .sl-t (every row 72 px) */
-#songsView .sl-sub { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; color: var(--muted); font-size: var(--t-cap); line-height: 1.4; overflow: hidden; }   /* A11: two lines, not cut at 320 */
+#songsView .sl-sub { display: block; color: var(--muted); font-size: var(--t-cap); line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 359px) { #songsView .sl-sub { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; } }   /* A11: two lines at 320 (cut to 164 of 376 px); one line on wider phones keeps the rows one height */
 #songsView .sl-side { flex: none; color: var(--sg-faint); font-size: var(--t-cap); font-variant-numeric: tabular-nums; }
 #songsView .sl-side.on { color: var(--text); font-weight: 600; font-size: var(--t-sub); }
 #songsView .sl-side:empty { display: none; }
