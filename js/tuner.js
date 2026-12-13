@@ -12,6 +12,7 @@
 
 import { nameOf, STRING6_OPTIONS, TUNING_PRESETS_6 } from './notes.js';
 import { micHelp } from './audio.js';   // MIC_WHY: one wording for every mic failure (review T4)
+import { note as noteErr } from './errlog.js';   // ERRLOG (review T3)
 
 export const A4 = 440;
 export const IN_TUNE = 10;                       // cents either side that count as in tune (record-oud; the tuner's amber zone)
@@ -753,7 +754,7 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
     let s;
     try {
       s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } });
-    } catch (e) { if (my === gen) { micErr = micHelp(e); draw(true); } return; }   /* MIC_WHY: blocked / busy / no mic / https, each in its own words */
+    } catch (e) { noteErr(e, 'tuner mic'); if (my === gen) { micErr = micHelp(e); draw(true); } return; }   /* MIC_WHY: blocked / busy / no mic / https, each in its own words */
     await Promise.race([resumed, new Promise((r) => setTimeout(r, 300))]);   /* opened without a tap, resume() waits for one: go on, the button asks */
     if (my !== gen) { s.getTracks().forEach((t) => t.stop()); return; }
     stream = s;

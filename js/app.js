@@ -23,6 +23,7 @@ import { planWithMode, maqamOf, maqamOfDay, dayNumber, MAQAM_ORDER, MAQAM_NAME, 
 import { weekStats, renderProgress } from './today-progress.js';
 import { createComparison } from './song-compare.js';
 import { keepData, saveTake } from './keep-data.js';
+import { note as noteErr, startErrlog, errSummary, errText } from './errlog.js';   // ERRLOG (review T3): the phone's last 30 problems
 import { createByEar } from './by-ear.js';   // BY_EAR: the lesson's fourth step, Today's review card, the maqam echo game   // KEEP_DATA: storage kept; saveTake says when a take could not be saved
 
 // Screens: home (songs) → song (its lines, a path) → lesson (one line: Listen → Slowly → In time).
@@ -37,7 +38,16 @@ const escH = (x) => String(x ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', 
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 const store = {
   get(k, d) { try { const v = localStorage.getItem('oudcoach.' + k); return v == null ? d : JSON.parse(v); } catch (_) { return d; } },
-  set(k, v) { try { localStorage.setItem('oudcoach.' + k, JSON.stringify(v)); } catch (_) {} },
+  // STORE_SAY (review T3): a full or private-mode localStorage used to drop his progress silently. Now the failure is
+  // noted (js/errlog.js), set() returns false, and the first one in a session says so once.
+  set(k, v) {
+    try { localStorage.setItem('oudcoach.' + k, JSON.stringify(v)); return true; }
+    catch (e) {
+      noteErr(e, 'store.set ' + k);
+      if (!store.warned) { store.warned = true; toast('This phone did not save your progress', 6000); }
+      return false;
+    }
+  },
 };
 const debug = (window.__coach = { notes: [], results: [] });
 tightSigns();   // SIGN_TIGHT: ♭ ♯ ♮ beside Arabic note names without the fallback font's wide gap
@@ -4049,6 +4059,7 @@ function renderSettings() {
   $('#setBeat').checked = store.get('beat', true); $('#setRepeat').checked = repeat.on(); $('#setMain').checked = mainOnly; $('#setClick').checked = store.get('pace.click', true);
   $('#setEditNotes').checked = store.get('editNotes', true);   // ONE_SETTINGS: Advanced
   $('#setVersion').textContent = `Version ${BUILD}`;   // a newer one shows "Tap to update" at the top by itself
+  { const e = errSummary(); $('#setErrs').hidden = !e; if (e) $('#setErrsText').textContent = e.text; }   // ERRLOG (review T3)
 }
 $$('#setCourses button').forEach((b) => b.addEventListener('click', () => { store.set('courses', +b.dataset.c); setOpenLow(); tuner.render(); renderSettings(); toast(`Set for a ${b.dataset.c}-string oud.`); }));
 $('#setRepeat').addEventListener('change', (e) => { store.set('repeat', e.target.checked); if (!e.target.checked) repeat.cancel(); });
@@ -4068,6 +4079,11 @@ $('#setRecordOud').addEventListener('click', () => go('#/record-oud'));
 $('#setSendTakes').addEventListener('click', () => sendTakes(0));
 $('#setExportSongs').addEventListener('click', exportAllUploads);
 $('#setEditNotes').addEventListener('change', (e) => { store.set('editNotes', e.target.checked); const b = $('#editNotesBtn'); if (b) b.hidden = !e.target.checked; });
+// ERRLOG (review T3): "3 problems since Tue 9 Dec · Copy" puts the log on the clipboard, to paste to the team
+$('#setErrsCopy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(errText()); toast('Copied. Paste it in a message to the team.'); }
+  catch (_) { toast('Could not copy here. Send a take instead: it carries the list.'); }
+});
 
 // ------------------------------------------------------------------ HOW-TO GUIDES
 // Short sourced guides (js/howto.js), opened from a path step, the risha trainer or Settings → Help.
@@ -4169,4 +4185,5 @@ const oudRec = createOudRecorder({
 });
 startIcons();   // one icon style for buttons (js/icons.js)
 route();
+startErrlog(BUILD);   // ERRLOG (review T3): from here on every uncaught error is kept (index.html's guard shows the ones before)
 debug.practice = practice; debug.pass = () => pass; debug.soundNotes = () => fullPassNotes(); debug.lane = lane; debug.awake = awake; debug.oudRec = oudRec;

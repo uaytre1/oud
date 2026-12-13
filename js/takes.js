@@ -1,5 +1,6 @@
 // Every practice take is kept on the device (IndexedDB): the report and the audio.
 // "Send to Claude" shares a take (report + recording) through the system share sheet.
+import { errors, errText } from './errlog.js';
 
 const DB = 'oudcoach', STORE = 'takes';
 function open() {
@@ -105,7 +106,8 @@ function rishaText(take, s) {
 }
 export async function shareTake(take) {
   const base = fileBase(take);
-  const json = new File([JSON.stringify({ ...take, audio: undefined }, null, 1)], `${base}.json`, { type: 'application/json' });
+  // ERRLOG (review T3): the phone's last problems ride along, so the team can see what went wrong around a take
+  const json = new File([JSON.stringify({ ...take, audio: undefined, problems: errors() }, null, 1)], `${base}.json`, { type: 'application/json' });
   const files = [json];
   if (take.audio) files.push(new File([take.audio], `${base}.${ext(take.audio.type)}`, { type: take.audio.type }));
   const text = reportText(take);
@@ -150,6 +152,7 @@ export function zipBlob(entries) {             // entries: [{ name, data: Uint8A
 export async function shareAllTakes(list) {      // list: newest first (as takes.list() gives)
   const enc = new TextEncoder(), entries = [], names = new Set(), oldestFirst = [...list].reverse();
   entries.push({ name: 'summary.txt', data: enc.encode(oldestFirst.map(reportText).join('\n\n———\n\n')) });
+  if (errors().length) entries.push({ name: 'problems.txt', data: enc.encode(errText() + '\n') });   // ERRLOG (review T3)
   for (const t of oldestFirst) {
     let base = fileBase(t); while (names.has(base)) base += 'b'; names.add(base);
     entries.push({ name: `${base}.json`, data: enc.encode(JSON.stringify({ ...t, audio: undefined }, null, 1)) });
