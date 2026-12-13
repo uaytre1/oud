@@ -1685,7 +1685,22 @@ function renderLesson() {
   if (step === 'slow') lessonSlow();
   if (step === 'time') lessonTime();
   if (step === 'ear') byEar.render(); else byEar.leave();   // BY_EAR (js/by-ear.js): its own panel, the lesson's foot
+  fitStage();
 }
+// STAGE_FIT (review 2026-12-13 R2: with the home indicator a line with two FAST rows and the first-visit hint ended 14 px
+// under the foot at 390 x 844): when the stage is taller than the screen, the least needed pieces give way, one at a time:
+// first the neck as on short phones (280 px, no "pegs / body"), then the note one size smaller. Measured at rest (the hint keeps its place while he
+// plays), so nothing moves at Start.
+function fitStage() {
+  const L = $('#lesson'); if (L.hidden || step === 'ear') { L.classList.remove('fit-a', 'fit-b'); return; }
+  L.classList.remove('fit-a', 'fit-b');
+  const over = () => document.scrollingElement.scrollHeight > innerHeight + 1;
+  if (!over()) return;
+  L.classList.add('fit-a'); if (!over()) return;
+  L.classList.add('fit-b');
+}
+{ let t = 0; const refit = () => { clearTimeout(t); t = setTimeout(() => { if (!$('#lesson').hidden && !$('#lesson').classList.contains('practising')) fitStage(); }, 120); };
+  addEventListener('resize', refit); if (document.fonts && document.fonts.ready) document.fonts.ready.then(refit); }
 
 // big note card + neck diagram. String 1 (thinnest) is drawn at the bottom and thinnest.
 // Design D (2026-11-27): the neck as wood, to scale. A note n half steps above its open string sits at

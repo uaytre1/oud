@@ -96,6 +96,11 @@
 #lesson #stage .neck .lbl { font-size: var(--t-row); }
 #lesson #stage .neck .fn { font-size: var(--t-card); }
 #lesson #stage .neck .fo { font-size: var(--t-row); }
+/* STAGE_FIT (js/app.js fitStage): a stage taller than the screen draws the neck as on short phones (280 px, no words: its
+   numbers still 16 px), then the note one size smaller */
+#lesson.fit-a #stage .neck { max-width: 280px; }
+#lesson.fit-a #stage .neck .lbl { display: none; }
+#lesson.fit-b #stage .note-box { font-size: var(--t-d3); }
 #lesson #stage .neck.pulse .dot, #lesson #stage .neck.pulse .ring { animation: none; }
 /* his finger, where the pitch heard sits: an amber ring with an arrow to the target (close), a red ring (wrong) */
 #lesson #stage .neck .you circle { fill: none; stroke-width: 3.5; }
@@ -190,7 +195,11 @@
 
 /* ---- the foot: one bar in every step, [main][▶][⋯], the same three places (critique L7) ---- */
 #lesson #stage .lesson-foot { position: sticky; bottom: 0; z-index: 6; display: flex; align-items: center; gap: 10px; margin: auto -16px 0;
-  padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: var(--bg); }
+  padding: 12px 16px max(12px, env(safe-area-inset-bottom)); background: var(--bg); }
+/* R2 (review 2026-12-13): with a home indicator (every Face-ID iPhone, the Home Screen app) the body's inset padding and the
+   foot's own both added it, so every lesson step scrolled 34-49 px and the neck slid under the foot. The foot alone keeps
+   the bar clear of the indicator, and its 12 px is already inside the inset (max, not a sum) */
+body.in-lesson { padding-bottom: 0; }
 #lesson #stage .lesson-foot .actions { position: static; display: flex; flex: 1 1 auto; flex-wrap: wrap; gap: 10px; min-width: 0; margin: 0; padding: 0; background: none; }
 /* BTN_ONE_LINE (2026-12-12, overall critique item 11: "Next: in time ›" and "Fix it: دو · صول / starts by itself" wrapped):
    one line each; a second button keeps its words whole, the main one takes the rest and ends in … if it must; a third
@@ -297,7 +306,7 @@
   #lesson[data-step=time] #stage .big { padding-top: 0; }
   #lesson[data-step=time] #stage .neck .sn { font-size: var(--t-title); }
   #lesson[data-step=time] #stage .neck .lbl { display: none; }
-  #lesson #stage .lesson-foot { padding-top: 8px; padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
+  #lesson #stage .lesson-foot { padding-top: 8px; padding-bottom: max(8px, env(safe-area-inset-bottom)); }
   #lesson #stage .result { padding: 16px 16px 10px; gap: 10px; }
   #lesson #stage .result .r-ring2 svg { width: 80px; height: 80px; }
 }
@@ -309,7 +318,7 @@
   #lesson #stage #strip { margin-top: 4px; padding-top: 10px; }
   #lesson #stage #strip .chip .ar { font-size: var(--t-card); }
   #lesson #stage .neck { max-width: 220px; margin-top: 4px; }
-  #lesson #stage .lesson-foot { padding-top: 4px; padding-bottom: calc(4px + env(safe-area-inset-bottom)); }
+  #lesson #stage .lesson-foot { padding-top: 4px; padding-bottom: max(4px, env(safe-area-inset-bottom)); }
   #lesson #stage .neck .sn, #lesson #stage .neck .fn { font-size: var(--t-title); }
   #lesson #stage .neck .lbl { display: none; }
   #lesson #stage .big-next { margin-top: 0; line-height: 1.2; }
