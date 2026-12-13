@@ -1,15 +1,16 @@
-// The motion system, measured frame by frame (motion builder, 2026-12-12; motion.md fixes 6-14). Run with Playwright's Node:
+// The motion system, measured frame by frame (motion builder, 2026-12-12; MOTION_2, motion builder 2, 2026-12-13: tabs instant,
+// push / Back over the old screen, presses a tint, sheets on a spring; style.css "MOTION_2"). Run with Playwright's Node:
 //   PWMOD=<.../pw/node_modules/playwright> BASE=http://127.0.0.1:8896/ node tools/lab/ui-tests/motion-system.cjs [out.json]
 // Samples the page on every animation frame (requestAnimationFrame), as motion.md's probes did, and reads
 // document.getAnimations() (CSS animations, transitions and the View Transition pseudo-elements) with their timing.
 // Parts: nav (tab switches, a push into a song and Back), sheet (open and close), toast (in and out), press (every kind of
-// tappable thing held 250 ms), reduce (the same under prefers-reduced-motion), play (a Slowly take with the virtual player:
+// tappable thing held 140 ms: its tint, scale and filter), reduce (the same under prefers-reduced-motion), play (a Slowly take with the virtual player:
 // no endless animation while practising, no View Transition on Back during a take, the result ring filling, the countdown
 // bar draining into In time).
 const fs = require('fs');
 const { launch, BASE } = require('./lesson-lib.cjs');
 const OUT = process.argv[2] || '';
-const only = (process.env.PARTS || 'nav,sheet,toast,press,reduce,play').split(',');
+const only = (process.env.PARTS || 'nav,sheet,toast,press,sweep,reduce,play').split(',');
 let fails = 0; const res = {};
 const check = (ok, what) => { if (!ok) fails++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${what}`); };
 
@@ -78,6 +79,8 @@ async function sheetPart(rm) {
   R.open = { firstVisibleMs: s.rows[i0] && s.rows[i0].t, firstOpacity: s.rows[i0] && s.rows[i0][sel].op, firstBoxY: s.rows[i0] && translateY(s.rows[i0][sel + ' .sheet-box'].tf),
     boxY: s.rows.slice(i0, i0 + 24).filter((_, k) => k % 3 === 0).map((r) => `${Math.round(r.t - s.rows[i0].t)}:${translateY(r[sel + ' .sheet-box'].tf)}`).join(' '),
     settledMs: (() => { const k = s.rows.findIndex((r, j) => j >= i0 && r[sel + ' .sheet-box'] && translateY(r[sel + ' .sheet-box'].tf) === 0 && r[sel].op === 1); return k >= 0 ? Math.round(s.rows[k].t - s.rows[i0].t) : null; })(),
+    minBoxY: Math.min(...s.rows.slice(i0).map((r) => translateY(r[sel + ' .sheet-box'] && r[sel + ' .sheet-box'].tf))),
+    boxH: await p.evaluate((x) => Math.round(document.querySelector(x + ' .sheet-box').getBoundingClientRect().height), sel),
     focusFrames: focusAt >= 0 ? focusAt - i0 : null, anims: s.anims.map((a) => `${a.name}${a.pseudo}@${a.on} ${a.dur}ms ${a.ease}`), slowFrames: slowFrames(s.rows) };
   await p.waitForTimeout(300);
   pr = p.evaluate((x) => window.__sample([x, x + ' .sheet-box'], 500), sel);
@@ -104,27 +107,66 @@ async function toastPart(rm, where = '#/') {
   await b.close(); return R;
 }
 
-const PRESS = [['#/', ['#home .btn.primary', '#home .td-main', '#home .td-pill', '#home .home-row', '#tabbar [data-tab=songs]', '#tabbar .tab-tool']],
-  ['#/songs', ['#songsView .song-card']], ['#/practice', ['#practiceView .ptile', '#practiceView .px-tile']],
-  ['#/song', ['#songView .sg-rib', '#songView .sg-play', '#songView .icon-btn', '#songView .btn.primary', '#songView .sg-row']],
-  ['#/lesson/1/slow', ['#lesson .steps button', '#mainBtn', '#lesson .icon-btn']], ['#/tuner', ['#tunerView .btn', '#tunerView .tstr', '#tunerView .icon-btn']], ['#/settings', ['#settingsView .srow', '#settingsView .seg button']]];
+// [screen, [selector, kind]]: kind tint = a background tint and no movement; card = tint (or a lighter filter) and scale .985;
+// brass = darker (filter) and scale .98
+const PRESS = [['#/', [['#home .btn.primary', 'brass'], ['#home .td-row .td-main', 'tint'], ['#home button.td-row', 'tint'], ['#home .td-pill', 'tint'], ['#home .icon-btn', 'tint'], ['#tabbar [data-tab=songs]', 'tint'], ['#tabbar .tab-tool', 'tint']]],
+  ['#/songs', [['#songsView .song-card', 'tint']]], ['#/practice', [['#practiceView .px-tile', 'card']]],
+  ['#/song', [['#songView .sg-rib:not(.sel)', 'tint'], ['#songView .sg-play', 'tint'], ['#songView .icon-btn', 'tint'], ['#songView .btn.primary', 'brass'], ['#songView .sg-row', 'tint'], ['#songView .sg-link', 'tint']]],
+  ['#/lesson/1/slow', [['#lesson .steps button:not(.on)', 'tint'], ['#mainBtn', 'brass'], ['#lesson .icon-btn', 'tint'], ['#lesson .loop-btn', 'tint'], ['#lesson .lesson-options summary', 'tint']]],
+  ['#/tuner', [['#tunerView .tstr', 'tint'], ['#tunerView .icon-btn', 'tint'], ['#tunerView .tz-ref', 'tint']]],
+  ['#/settings', [['#settingsView .srow', 'tint'], ['#settingsView .seg button:not(.on)', 'tint'], ['#settingsView .pchip', 'tint']]],
+  ['#/pace', [['#paceView .pace-pick', 'card']]], ['#/quiz', [['#quizView .qz-choice', 'tint'], ['#quizView .qz-play', 'brass']]], ['#/tremolo', [['#tremoloView .vchip', 'tint']]]];
+const scaleOf = (tf) => { if (!tf || tf === 'none') return 1; const m = /matrix\(([-\d.e]+)/.exec(tf); return m ? +(+m[1]).toFixed(3) : NaN; };
+// the press tint is the registered colour --tap (style.css MOTION_2), painted as a layer; read its alpha (any colour syntax)
+const tintOf = (v) => { v = (v || '').trim(); if (!v || v === 'transparent') return 0; let m = /\/\s*([\d.e-]+)\s*\)$/.exec(v); if (m) return +m[1];
+  m = /^rgba\(([^)]*)\)/.exec(v); if (m) return +m[1].split(',')[3]; return 1; };
 async function pressPart() {
   const { b, p } = await open(null); const R = {};
-  for (const [hash, sels] of PRESS) {
+  for (const [hash, items] of PRESS) {
     await p.goto(BASE + hash); await p.waitForTimeout(900);
-    for (const sel of sels) {
-      const e = await p.$(sel); if (!e || !(await e.isVisible().catch(() => false))) { R[sel] = 'absent'; continue; }
-      const bb = await e.boundingBox(); await p.mouse.move(bb.x + bb.width / 2, bb.y + Math.min(bb.height / 2, 20));
-      const before = await e.evaluate((x) => getComputedStyle(x).transform);
-      await p.mouse.down(); await p.waitForTimeout(90);
-      const at90 = await e.evaluate((x) => { const c = getComputedStyle(x); return { tf: c.transform, dur: c.transitionDuration.split(',')[0], bg: c.backgroundColor }; });
+    for (const [sel, kind] of items) {
+      const e = await p.$(sel + ' >> visible=true'); if (!e) { R[sel] = 'absent'; continue; }
+      await e.scrollIntoViewIfNeeded(); const bb = await e.boundingBox(); await p.mouse.move(bb.x + bb.width / 2, bb.y + Math.min(bb.height / 2, 20));
+      const read = () => e.evaluate((x) => { const c = getComputedStyle(x); return { tf: c.transform, tap: c.getPropertyValue('--tap'), f: c.filter, tp: c.transitionProperty }; });
+      const rest = await read();
+      await p.mouse.down(); await p.waitForTimeout(140);   // the 80 ms press-in, with room for a busy machine's late frames
+      const held = await read();
       await p.mouse.move(2, 2); await p.mouse.up();
-      R[sel] = { rest: before === 'none' ? '' : before, held: at90.tf === 'none' ? '' : at90.tf.replace(/matrix\(([\d.]+), 0, 0, ([\d.]+), [-\d.]+, [-\d.]+\)/, 'scale($1)'), dur: at90.dur };
-      await p.waitForTimeout(120);
+      await p.waitForTimeout(50); const mid = await read();   // on the way back: the tint fades, it does not snap
+      R[sel] = { kind, scale: scaleOf(held.tf), restScale: scaleOf(rest.tf), tint: +tintOf(held.tap).toFixed(3), tintRest: +tintOf(rest.tap).toFixed(3), tintBack80: +tintOf(mid.tap).toFixed(3), filter: held.f, fades: /--tap/.test(rest.tp) };
+      await p.waitForTimeout(200);
       if (!/^#\/$|songs|practice/.test(hash)) { await p.goto(BASE + hash); await p.waitForTimeout(700); }
     }
   }
   await b.close(); return R;
+}
+
+// every visible tappable thing on 12 screens, held with CDP's forced :active (no click, so nothing opens): what it does.
+// Pass: no tappable thing moves on a press except the cards (.985) and the brass buttons (.98); everything shows something.
+const SWEEP = ['#/', '#/songs', '#/practice', '#/song', '#/lesson/1/slow', '#/tuner', '#/settings', '#/path', '#/upload', '#/pace', '#/echo', '#/quiz', '#/tremolo'];
+const TAPPABLE = 'button, summary, a[href], [role=button], label.srow, .song-card, .ptile, .px-tile, .home-row, .srow, .sg-row, .path-row, .path-card, .mw-card, .tool, .lm-opt';
+async function sweepPart() {
+  const { b, ctx, p } = await open(null); const cdp = await ctx.newCDPSession(p); const out = {};
+  await cdp.send('DOM.enable'); await cdp.send('CSS.enable');
+  for (const h of SWEEP) {
+    await p.goto(BASE + h); await p.waitForTimeout(900);
+    const n = await p.evaluate((T) => { let k = 0; document.querySelectorAll('[data-swp]').forEach((e) => e.removeAttribute('data-swp')); for (const e of document.querySelectorAll(T)) { if (e.closest('[hidden]') || e.disabled) continue; const r = e.getBoundingClientRect(); if (!r.width || !r.height || r.bottom < 0 || r.top > innerHeight * 3) continue; e.dataset.swp = ++k; } return k; }, TAPPABLE);
+    const { root } = await cdp.send('DOM.getDocument', { depth: -1 });
+    for (let k = 1; k <= n; k++) {
+      const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector: `[data-swp="${k}"]` }); if (!nodeId) continue;
+      const read = () => p.evaluate((k) => { const e = document.querySelector(`[data-swp="${k}"]`), c = getComputedStyle(e);
+        return { sig: (e.closest('.screen, .sheet, #tabbar') || {}).id + ' ' + e.tagName.toLowerCase() + [...e.classList].map((x) => '.' + x).join(''), tf: c.transform, tap: c.getPropertyValue('--tap'), f: c.filter, bg: c.backgroundColor, col: c.color, sh: c.boxShadow }; }, k);
+      const rest = await read();
+      await cdp.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: ['active'] }); await p.waitForTimeout(120);
+      const held = await read();
+      await cdp.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: [] });
+      const sc = scaleOf(held.tf) / (scaleOf(rest.tf) || 1), what = [];
+      if (tintOf(held.tap) > 0.04) what.push('tint'); if (held.f !== rest.f) what.push('filter'); if (Math.abs(sc - 1) > 0.001) what.push('scale ' + +sc.toFixed(3));
+      if (held.tf !== rest.tf && Math.abs(sc - 1) <= 0.001) what.push('moves'); if (held.bg !== rest.bg || held.col !== rest.col || held.sh !== rest.sh) what.push('colour');
+      const key = h + ' ' + held.sig; if (!out[key]) out[key] = what.join(' + ') || 'NOTHING';
+    }
+  }
+  await b.close(); return out;
 }
 
 async function playPart() {
@@ -180,8 +222,13 @@ async function playPart() {
 
 (async () => {
   if (only.includes('nav')) { res.nav = await navPart(null); console.log('nav', JSON.stringify(res.nav, null, 1));
-    for (const k of ['tab-songs', 'tab-practice', 'tab-home', 'push', 'back']) {
-      const r = res.nav[k]; check(r.vt.length > 0, `nav ${k}: a View Transition runs (${r.vt.join('; ') || 'none'})`);
+    for (const k of ['tab-songs', 'tab-practice', 'tab-home']) {
+      const r = res.nav[k]; check(r.vt.length === 0, `nav ${k}: a tab changes at once, no View Transition (${r.vt.join('; ') || 'none'})`);
+      check(r.firstVisibleMs != null && r.firstVisibleMs <= 120, `nav ${k}: new screen painted within 120 ms of the tap (${r.firstVisibleMs} ms; longest frame ${r.longestFrame})`);
+    }
+    for (const k of ['push', 'back']) {
+      const r = res.nav[k], want = k === 'push' ? 'vt-from-right' : 'vt-from-left';
+      check(r.vt.some((v) => v.includes('::view-transition-new(root) ' + want + ' 180ms')) && !r.vt.some((v) => v.includes('::view-transition-old(root)')), `nav ${k}: the new screen comes over the old (${want} 180 ms), the old one does not fade (${r.vt.join('; ')})`);
       const lim = k === 'push' ? 400 : 120;   // push: the song page's own first paint takes 240-300 ms with or without motion (measured before)
       check(r.firstVisibleMs != null && r.firstVisibleMs <= lim, `nav ${k}: new screen painted within ${lim} ms of the tap (${r.firstVisibleMs} ms; longest frame ${r.longestFrame})`);
     }
@@ -189,17 +236,35 @@ async function playPart() {
   }
   if (only.includes('sheet')) { res.sheet = await sheetPart(null); console.log('sheet', JSON.stringify(res.sheet, null, 1));
     check(res.sheet.open.anims.length > 0 && res.sheet.open.firstBoxY > 50, `sheet opens with motion (first frame box y ${res.sheet.open.firstBoxY}, settled ${res.sheet.open.settledMs} ms)`);
-    check(res.sheet.open.settledMs != null && res.sheet.open.settledMs >= 250 && res.sheet.open.settledMs <= 400, `sheet settles in 250-400 ms (${res.sheet.open.settledMs})`);
+    check(res.sheet.open.settledMs != null && res.sheet.open.settledMs >= 200 && res.sheet.open.settledMs <= 330, `sheet settles in 200-330 ms (${res.sheet.open.settledMs}; the spring is 260 ms)`);
+    check(res.sheet.open.minBoxY != null && res.sheet.open.minBoxY >= -0.012 * res.sheet.open.boxH, `sheet: the spring overshoots under 1.2% of its height (lowest y ${res.sheet.open.minBoxY} of ${res.sheet.open.boxH} px)`);
+    check(res.sheet.open.firstOpacity === 1, `sheet: the sheet itself does not fade, only the backdrop (first opacity ${res.sheet.open.firstOpacity})`);
     check(res.sheet.open.focusFrames != null && res.sheet.open.focusFrames <= 2, `sheet: focus moves in within 2 frames (${res.sheet.open.focusFrames})`);
-    check(res.sheet.close.goneMs != null && res.sheet.close.goneMs >= 150 && res.sheet.close.goneMs <= 280, `sheet leaves in 150-280 ms (${res.sheet.close.goneMs})`);
+    check(res.sheet.close.goneMs != null && res.sheet.close.goneMs >= 140 && res.sheet.close.goneMs <= 240, `sheet leaves in 140-240 ms (${res.sheet.close.goneMs}; 180 ms)`);
   }
   if (only.includes('toast')) { res.toast = await toastPart(null); res.toastLesson = await toastPart(null, '#/lesson/1/slow'); console.log('toast', JSON.stringify([res.toast, res.toastLesson], null, 1));
-    check(res.toast.in.anims.length > 0 && res.toast.in.firstY > 5, `toast rises in (first y ${res.toast.in.firstY}, op ${res.toast.in.firstOpacity})`);
-    check(res.toastLesson.in.firstY < -5, `toast in a lesson drops in from the top (first y ${res.toastLesson.in.firstY})`);
+    check(res.toast.in.anims.length > 0 && res.toast.in.firstY > 2 && res.toast.in.firstY <= 6, `toast fades in with a drift of 6 px at most (first y ${res.toast.in.firstY}, op ${res.toast.in.firstOpacity})`);
+    check(res.toastLesson.in.firstY < -2 && res.toastLesson.in.firstY >= -6, `toast in a lesson drifts from the top, 6 px at most (first y ${res.toastLesson.in.firstY})`);
     check(res.toast.out.goneMs != null && res.toast.out.goneMs >= 100 && res.toast.out.goneMs <= 200, `toast leaves in 100-200 ms (${res.toast.out.goneMs})`);
   }
   if (only.includes('press')) { res.press = await pressPart(); console.log('press', JSON.stringify(res.press, null, 1));
-    for (const [k, v] of Object.entries(res.press)) if (v !== 'absent') check(v.dur !== '0s' && (/scale\(0\.9[4-8]/.test(v.held) || /matrix/.test(v.held)), `press ${k}: held ${v.held || 'nothing'} (${v.dur})`);
+    for (const [k, v] of Object.entries(res.press)) {
+      if (v === 'absent') { console.log(`      (press ${k}: not on the page)`); continue; }
+      const dark = /brightness\(0\.9/.test(v.filter), light = /brightness\(1\.0/.test(v.filter);
+      if (v.kind === 'tint') check(v.tint > 0.04 && v.scale === v.restScale && v.fades && v.tintBack80 < v.tint && v.tintBack80 > 0, `press ${k}: a tint (${v.tint}), no movement (scale ${v.scale}), fading back (${v.tintBack80} 50 ms after release)`);
+      if (v.kind === 'card') check((v.tint > 0.04 || light) && Math.abs(v.scale - 0.985) < 0.002, `press ${k}: a card tint (${v.tint || v.filter}) and scale ${v.scale} (want .985)`);
+      if (v.kind === 'brass') check(dark && Math.abs(v.scale - 0.98) < 0.002 && v.tint === 0, `press ${k}: darker (${v.filter}) and scale ${v.scale} (want .98), no tint layer`);
+    }
+  }
+  if (only.includes('sweep')) { res.sweep = await sweepPart(); const v = Object.entries(res.sweep);
+    const moving = v.filter(([k, w]) => /scale|moves/.test(w) && !/scale 0\.98(5)?$/.test(w.replace(/.*(scale [\d.]+).*/, '$1')) || /moves/.test(w));
+    // the lesson's note chips belong to the lesson builder (style-lesson.css): their press is a proposal in build-motion.md
+    const LESSON_OWNED = /lesson button\.chip/;
+    const none = v.filter(([k, w]) => w === 'NOTHING' && !LESSON_OWNED.test(k)), scaled = v.filter(([, w]) => /scale/.test(w));
+    console.log('sweep', JSON.stringify(res.sweep, null, 1));
+    check(moving.length === 0, `sweep: ${v.length} kinds of tappable things on ${SWEEP.length} screens; none moves on a press beyond .985 / .98 (${moving.map(([k, w]) => k + ': ' + w).join('; ') || 'none'})`);
+    check(none.length === 0, `sweep: every one shows a press (${none.map(([k]) => k).join('; ') || 'all do'}; the lesson's note chips are left to the lesson builder: ${v.filter(([k]) => LESSON_OWNED.test(k)).map(([, w]) => w).join(', ') || 'none seen'})`);
+    console.log(`      sweep: ${v.filter(([, w]) => /tint/.test(w)).length} tint, ${scaled.length} scale (${scaled.map(([k, w]) => k.split(' ').pop() + ' ' + w).join(', ')})`);
   }
   if (only.includes('reduce')) {
     const nav = await navPart('reduce'), sheet = await sheetPart('reduce'), toast = await toastPart('reduce');
@@ -211,7 +276,7 @@ async function playPart() {
   if (only.includes('play')) { res.play = await playPart(); console.log('play', JSON.stringify(res.play, null, 1));
     const P = res.play;
     check(P.practising && P.endless.length === 0, `play: no endless animation while practising (${P.endless.join(', ') || 'none'})`);
-    check(/x1|x2/.test(P.neckPulse), `play: the neck target pulses a set number of times (${P.neckPulse})`);
+    check(/x1$/.test(P.neckPulse), `play: the neck target pulses once at most (${P.neckPulse})`);
     if (P.ring) check(P.ring.fullAtMs >= 500 && P.ring.fullAtMs <= 700, `play: the result ring fills in 500-700 ms (full at ${P.ring.fullAtMs} ms; ${P.ring.at})`);
     if (P.ring) check(P.ring.stroke300 !== P.ring.stroke700, `play: a full ring turns green as it closes (300 ms ${P.ring.stroke300}, 700 ms ${P.ring.stroke700})`);
     if (P.countFill) check(P.countFill.rising && P.countFill.mid > 0.35 && P.countFill.mid < 0.65 && P.countFill.last > 0.9, `play: the countdown fill on the button grows linearly to full as In time starts (${P.countFill.at}; at 1 s ${P.countFill.mid}, last ${P.countFill.last} at ${P.countFill.lastMs} ms)`);
