@@ -10,7 +10,8 @@ Static site, no build step, no server. Plain ES modules loaded by `index.html`. 
 ## Files
 | File | Role |
 |---|---|
-| `index.html` | All screens as `<section class="screen">`: home, song, lesson, tuner; sheets for settings, takes, first-day card |
+| `index.html` | All screens as `<section class="screen">`: home, song, lesson, tuner; sheets for settings, takes, first-day card. A Content-Security-Policy meta (no inline script, review T10) |
+| `js/boot.js` | The start guard (classic script before the module): the error screen instead of a blank page, "Please update" on an old browser; `js/app.js` calls `__oudBooted()` at its end |
 | `style.css` | Theme tokens (dark default, light via prefers-color-scheme), layout, phone and iPad rules |
 | `style-tuner.css` | Tuner styles (tuner.css merged in, 2026-12-12); the other `style-*.css` files are one screen each |
 | `js/app.js` | Screens, routing, lesson steps, practice engine, settings, takes sheet. Sections marked `// ----` |
@@ -22,6 +23,7 @@ Static site, no build step, no server. Plain ES modules loaded by `index.html`. 
 | `js/notes.js` | Note keys → Arabic name, string, finger, pitch; the 6 strings; quarter-tone names |
 | `js/songs/hob-eih.js` | One file per song: versions → passes → notes `[time, key, line, flag]` |
 | `js/takes.js` | Saved takes (IndexedDB) and Send to Claude (share sheet) |
+| `js/errlog.js` | The last 30 problems on this phone (message, file:line, route, build, time) in localStorage: uncaught errors after boot and `note(e, where)` in catches that would hide a loss; sent with takes, shown in Settings ("N problems today · Copy") |
 | `js/media.js` | Real recordings the owner loads on his phone (IndexedDB, never uploaded) |
 | `js/my-songs.js` | My songs: upload a recording → song saved on the phone (IndexedDB), the `#/upload` screen |
 | `js/upload-analyze.js` | The analysis for My songs (picks, maqam, pitch, Three Witnesses); `docs/memory/songs-and-audio/upload-in-app.md` |
@@ -72,7 +74,8 @@ Send to Claude shares two files named oud-take-DATE-TIME: a `.json` report and a
 Claude app may zip them with a prompt.txt). JSON fields: song, version, passTitle, partLabel, mode
 (`wait` = Slowly, `along` = In time), speed, score {notes, tuning, timing, tempo, latency}, tips, items
 (each expected note: status ok/wrong/missed, cents, dt seconds, heard), heard (every detected note with
-time and pitch), waitMistakes (Slowly), device. Read the JSON, run the m4a through the detector if needed
+time and pitch), waitMistakes (Slowly), device, problems (the phone's error log, `js/errlog.js`; the all-takes zip
+has it as problems.txt). Read the JSON, run the m4a through the detector if needed
 (`docs/memory/teaching-and-ui/testing.md`, "Replaying a take"), and answer in plain words.
 
 My takes → "Send today's / all takes (one file)" shares one zip (`shareAllTakes` in `js/takes.js`, stored, no
