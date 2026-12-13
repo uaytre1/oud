@@ -8,6 +8,16 @@ Owner: "user uploads a file of oud playing, then it analyzes it and gets the plu
 computer generated out of the plucks library and it saves it in users songs"; "it should also detect what maqam it is";
 "doesn't matter if there is a loading screen or takes a couple of mins"; "it needs to be accurate though and consistent".
 
+## 2026-12-13 ornaments in lessons (phase 4, ornaments-ui builder; report: Support/State/review/2026-12-13-round/build-ornaments-ui.md)
+`js/library.js` buildPass carries the fifth field as `note.orn` (ORN_CARRY). Lessons show it (ORN_MARK, `js/app.js`): a
+sign in the chip's name line (grace = slashed note head, mordent = zigzag, trill = tr) and on the big card a pill with the
+other note's name; VoiceOver says "with a grace note سي". Listen plays it (ORN_PLAY, `js/plucks.js` ornamentNotes in
+playPlucks only; same-stroke notes use plan's soft entry at QUICK_GAIN: a true slur needs a new voice path, the owner's
+ear). Slowly takes the main note with or without its ornament (ORN_SLOWLY), In time judges main notes only (ORN_ALONG live,
+`js/analyze.js` ORN_JUDGE after the take). Test: `tools/lab/ui-tests/orn-lesson.cjs` and `tools/ci/unit/orn.test.mjs`.
+Not done: song-compare's renders and "Check my take" do not know ornaments; "all notes" practice drops the field of an
+unsure ('g') main note (`practisePass` keeps 3 fields).
+
 ## 2026-12-12 ornaments builder (phase 3 of the ornaments lab; per rule, kept or not, with numbers: Support/State/review/build-ornaments-2026-12-12.md)
 Owner: the upload "is mostly decorations, and it can be learned from what is decoration and what is not". Before, every
 doubtful note got 'g' (listen-only) and the researcher's made ornament exam showed 'g' almost never meant ornament.

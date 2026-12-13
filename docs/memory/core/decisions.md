@@ -11,6 +11,16 @@ One line each: what was decided or rejected, the date, why, and where the eviden
 - 2026-11-28: **Quieter-take listening choices.** Keep the first isolated open دو. Both isolated سي upstrokes sound the same to the owner. The owner leans toward B for حب إيه, and likes both حب من تحب excerpts. Natural ringing remains the approved direction. These are listening preferences for the clips, separate from release checks.
 Don't reopen a line without new evidence; if you do, add a new dated line below it instead of editing it.
 
+## 2026-12-13 Lessons: an ornament is shown, played and judged ON its main note (Claude, ornaments-ui builder)
+- Decided: a main note with an ornament (note.orn) shows a sign in its chip and a pill with the other note's name on the
+  big card; Listen plays the ornament's notes with it (js/plucks.js ornamentNotes, live playback only, same-stroke notes
+  through the existing soft entry); Slowly and In time judge the main note only (the ornament's pitches are no mistake and
+  never move on). Built-in songs have no ornament: analyzeTake old vs new on 1468 built-in takes byte for byte equal.
+- Rejected: writing the ornament's notes back as their own notes for practice (each would become a chip Slowly asks for and
+  a note In time scores: the teachers' "steals its time from the big note" is one note; and the reader's decision above
+  keeps them off the note list); a badge on the chip's top corner (measured: it covered the note's name on 52 px chips at
+  every size); adding ornaments to renderPlucks (The Ear would render them and the upload's accuracy would move).
+
 ## 2026-12-12 Upload: an ornament rides on its main note; 'g' means unsure only (Claude, ornaments builder)
 - Decided: the reading stores a grace / mordent / trill as the main note's fifth field {kind, midi, len, way} and writes
   none of its notes; 'g' stays "unsure". Evidence: the made ornament exam (Support/State/research/ornament-videos-2026-12-12)
