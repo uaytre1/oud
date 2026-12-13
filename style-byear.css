@@ -122,6 +122,27 @@
   #lesson #stage .be-chip { min-height: 60px; }
   #lesson #stage .be-neck { max-width: 460px; }
 }
+@media (min-width: 768px) and (orientation: landscape) and (max-height: 900px) {   /* an iPad on its side (1180 x 820 was 848 tall) */
+  #lesson #stage .be-neck { max-width: 380px; }
+}
+/* RC2 (recheck 2026-12-13): a phone on its side (844 x 390 was 758 tall, the neck under the foot). Two columns as the other
+   steps: the line's shape, its notes and the game link on the left; the verdict, the hint and the neck on the right. The
+   iPad sizes above (min-width 768) do not apply here. */
+@media (orientation: landscape) and (max-height: 500px) {
+  #lesson #stage .by-ear { display: grid; max-width: none; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 24px; row-gap: 4px;
+    grid-template-areas: "top say" "shape hint" "chips neck" "clock neck" "link neck" "card card"; grid-template-rows: auto auto auto auto 1fr auto;
+    align-content: center; padding: 0; }
+  #lesson #stage .be-top { grid-area: top; }
+  #lesson #stage .be-shape { grid-area: shape; height: 44px; }
+  #lesson #stage .be-chips { grid-area: chips; align-self: start; }
+  #lesson #stage .be-chip { min-height: 44px; }
+  #lesson #stage .be-clock { grid-area: clock; }
+  #lesson #stage .be-link { grid-area: link; align-self: start; margin: 0; }
+  #lesson #stage .be-say { grid-area: say; align-self: center; }
+  #lesson #stage .be-hint { grid-area: hint; }
+  #lesson #stage .be-neck { grid-area: neck; align-self: start; max-width: 200px; }
+  #lesson #stage .be-card { grid-area: card; margin: 0; }
+}
 @media (prefers-reduced-motion: reduce) {
   #lesson #stage .be-chip.nudge, #lesson #stage .be-mark { animation: none; }
 }
