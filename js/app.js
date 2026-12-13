@@ -109,7 +109,7 @@ function pickVersion(s) {
   const id = store.get('ver.' + s.id), choices = selectableVersions(s);
   return choices.find(v => v.id === id) || choices.find(v => v.id === BEST[s.id]) || choices[0];
 }
-function setSong(s) { song = s; store.set('song', s.id); version = pickVersion(s); setPass(); }
+function setSong(s) { song = s; store.set('song', s.id); if (!s.exercise) store.set('homeSong', s.id); version = pickVersion(s); setPass(); }   // U6: the last SONG opened (not an exercise), for Today's row
 function setVersion(v) { version = v; store.set('ver.' + song.id, v.id); setPass(); }
 // Uploaded songs (owner, 2026-12-02, F2: "you can't get to play the decoration ... not in play slowly or in the timed"):
 // in a song made from a recording, 'g' means only that the analyzer was not sure, not that the note is a decoration.
@@ -200,6 +200,15 @@ const starsFor = (speed) => (speed >= 1 ? 3 : speed >= 0.8 ? 2 : 1);
 const needPicks = (g) => (g.tremSpan && g.count > 1 ? Math.min(3, g.count) : 1 + (g.notes || []).slice(1).filter((x, i) => x.t - g.notes[i].t >= 0.15).length);
 const starStr = (k) => '★'.repeat(k) + '☆'.repeat(3 - k);
 function nextLine() { for (let k = 1; k <= lineCount(); k++) if (!prog.done(k)) return k; return 'all'; }
+// U6 (fix round 2026-12-13): a song's lines and its next line without making it the open song (Today's "Line N ›" row
+// stays on his song while he browses a scale or a drill)
+function songLines(s) {
+  if (s === song) { let d = 0; const n = lineCount(); for (let k = 1; k <= n; k++) if (prog.done(k)) d++; return { n, d, next: nextLine(), slow: (k) => !!prog.get(k).slow }; }
+  const v = pickVersion(s), id = store.get('pass.' + s.id), raw = v.passes.find((x) => x.id === id) || v.passes[0];
+  const p = dropRemoved(s.id, v.id, raw.id, practisePass(s, raw)), n = linesOf(p.notes).length;
+  let d = 0, next = 'all'; for (let k = n; k >= 1; k--) if (prog.done(k, s, p)) d++; else next = k;
+  return { n, d, next, slow: (k) => !!prog.get(k, s, p).slow };
+}
 function suggestStep(l) { const g = prog.get(l); return !g.heard ? 'listen' : !g.slow ? 'slow' : 'time'; }
 
 // ------------------------------------------------------------------ navigation (hash routes, so iOS swipe-back works)
@@ -689,20 +698,21 @@ function renderHome() {
     li.append(mark, t, m); list.append(li);
   });
   // Keep going 1: the song he is in the middle of (the one open last; an exercise does not count), with a pill into its next line
-  const mid = !song.exercise, s2 = mid ? song : target;
+  // U6 (fix round): the song is the last SONG he opened, even when a scale or a drill was opened after it
+  const hs = !song.exercise ? song : SONGS.find((x) => x.id === store.get('homeSong') && !x.exercise) || SONGS.find((x) => x.id === store.get('lastSong') && !x.exercise);
+  const mid = !!hs, s2 = hs || target;
   $('#homeSongName').textContent = s2.title;
   const go2 = $('#homeSongGo');
   if (mid) {
-    let d = 0; const n = lineCount(); for (let k = 1; k <= n; k++) if (prog.done(k)) d++;
-    const nxt = nextLine();
+    const { n, d, next: nxt, slow } = songLines(s2);
     $('#homeSongSub').textContent = nxt === 'all' ? `Every line learned · ${n} of ${n}` : d ? `${d} of ${n} lines learned` : `${n} lines`;   // DAY_ONE: no zeros
-    go2.hidden = nxt === 'all'; go2.textContent = `Line ${nxt} ›`; go2.setAttribute('aria-label', `Practise line ${nxt} of ${s2.title}`);
-    go2.onclick = () => go(`#/lesson/${nxt}/${prog.get(nxt).slow ? 'time' : 'slow'}`);
+    go2.hidden = nxt === 'all'; go2.textContent = `Line ${nxt} ›`; go2.setAttribute('aria-label', `Practice line ${nxt} of ${s2.title}`);
+    go2.onclick = () => { if (s2 !== song) setSong(s2); go(`#/lesson/${nxt}/${slow(nxt) ? 'time' : 'slow'}`); };
   } else {
     $('#homeSongSub').textContent = 'Open the song and its lines';
     go2.hidden = true;
   }
-  $('#homeSong').onclick = () => { if (!mid) setSong(s2); go('#/song'); };
+  $('#homeSong').onclick = () => { if (s2 !== song) setSong(s2); go('#/song'); };
   // Keep going 2: the maqams, named once: today's maqam
   const m = todayMaqam(), learnedN = MAQAM_ORDER.filter(maqamLearned).length;
   $('#homeMaqamT').innerHTML = `Maqams · <bdi class="ar">${MAQAM_AR[m]}</bdi> today`;
