@@ -128,6 +128,17 @@ const run = (k) => !ONLY || ONLY.split(',').includes(k);
     check(m.lines.length === 1 && /^#\/lesson\/1\/slow$/.test(h), 'V15 empty My takes: one line and "Practice a line ›" opens line 1 Slowly', { ...m, h });
     await p.context().close();
   }
+  if (run('a7') && process.env.UPFILE) {   // the reading is a progressbar + a status line; at the end focus goes to the result
+    const p = await page(b, RET);
+    await p.goto(BASE + '#/upload'); await p.waitForTimeout(1200);
+    await p.setInputFiles('#upFile', process.env.UPFILE); await p.waitForTimeout(2000);
+    const work = await p.evaluate(() => { const bar = document.querySelector('#upBody [role=progressbar]'), st = document.querySelector('#upBody [role=status]'); const c = [...document.querySelectorAll('#upBody button')].find((x) => /Cancel/.test(x.textContent)); if (c) c.focus(); return { bar: !!bar && bar.getAttribute('aria-valuetext'), status: st && st.textContent }; });
+    let t0 = Date.now(), done = false; while (Date.now() - t0 < 150000) { done = await p.evaluate(() => !!document.querySelector('#upBody .up-ready')); if (done) break; await p.waitForTimeout(500); }
+    await p.waitForTimeout(400);
+    const end = await p.evaluate(() => { const e = document.activeElement; return e === document.body ? 'BODY' : e.tagName + ':' + e.textContent.trim().slice(0, 30); });
+    check(!!work.bar && !!work.status && /Your song is ready/.test(end), 'A7 a progressbar and a status while reading; focus on the result at the end', { ...work, end });
+    await p.context().close();
+  }
   console.log(fails ? `FAILS ${fails}` : 'ALL PASS');
   await b.close();
 })();

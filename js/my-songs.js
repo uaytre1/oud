@@ -413,6 +413,7 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
   function render() {
     const box = $('#upBody'); if (!box) return;
     onPreview(null);
+    const lost = !document.activeElement || document.activeElement === document.body || box.contains(document.activeElement);   // A7
     box.innerHTML = '';
     box.classList.toggle('up-start', !job || job.state === 'error');   // UP_START_FILL: the start screen spreads over the phone
     if (!job || job.state === 'error') {
@@ -451,7 +452,11 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
       box.append(el('div', 'up-name', `<bdi>${esc(job.name)}</bdi>`));
       box.append(el('div', 'up-pct', `${Math.min(99, Math.round(job.f * 100))}%`));
       const bar = el('span', 'progress up-bar'); const i = el('i'); i.style.width = `${Math.round(job.f * 100)}%`; bar.append(i); box.append(bar);
-      box.append(el('p', 'up-step', esc(job.words)));
+      // A7 (fix round 2026-12-13, accessibility review: minutes of work and nothing said): the bar is a progressbar, and the
+      // step line is a status that speaks when the step changes (not every percent)
+      Object.entries({ role: 'progressbar', 'aria-label': 'Reading the notes', 'aria-valuemin': '0', 'aria-valuemax': '100' }).forEach(([k, v]) => bar.setAttribute(k, v));
+      setProgress(bar, job);
+      const st = el('p', 'up-step', esc(job.words)); st.setAttribute('role', 'status'); box.append(st);
       // UP_ETA (2026-12-11, a design review: only a percent and "keep this screen open"; a long file takes minutes): the
       // time left, from the time so far and the share done (shown once a tenth is done), and that he may switch screens
       box.append(el('p', 'muted small up-eta', etaText(job)));
@@ -470,7 +475,10 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
     // and typing starts from an empty box): a plain "ready" line, the name box (visible label, the suggestion as a readable
     // grey hint, 16 px so iPhone does not zoom, Done key), then the facts as three tiles
     job.suggest ??= s.title;
-    box.append(el('h1', 'up-ready up-done', '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M7.5 12.5l3 3 6-6.5"/></svg>Your song is ready'));
+    const ready = el('h1', 'up-ready up-done', '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M7.5 12.5l3 3 6-6.5"/></svg>Your song is ready');
+    box.append(ready);
+    // A7: when the reading ends here, focus goes to "Your song is ready" (Cancel, where it was, is gone) and it is said
+    if (lost && !view().hidden) { ready.tabIndex = -1; requestAnimationFrame(() => { if (document.body.contains(ready) && (!document.activeElement || document.activeElement === document.body)) ready.focus({ preventScroll: true }); }); }
     const field = el('label', 'up-field'), inp = el('input', 'up-name-in');
     Object.assign(inp, { type: 'text', placeholder: job.suggest, maxLength: 40, autocomplete: 'off', value: job.typed || '' });
     inp.setAttribute('enterkeyhint', 'done'); inp.setAttribute('autocapitalize', 'words'); inp.setAttribute('dir', 'auto'); inp.setAttribute('aria-describedby', 'upNameHelp');
@@ -603,8 +611,11 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
     if (view().hidden) return;
     const p = $('#upBody .up-pct'), b = $('#upBody .up-bar i'), w = $('#upBody .up-step'), e = $('#upBody .up-eta');
     if (!p) { render(); return; }
-    p.textContent = `${Math.round(j.f * 100)}%`; b.style.width = `${Math.round(j.f * 100)}%`; w.textContent = j.words; if (e) e.textContent = etaText(j);
+    p.textContent = `${Math.round(j.f * 100)}%`; b.style.width = `${Math.round(j.f * 100)}%`; if (w.textContent !== j.words) w.textContent = j.words; if (e) e.textContent = etaText(j);
+    setProgress(b.parentElement, j);
   };
+  // A7: the progressbar's value, with the step in words
+  function setProgress(bar, j) { const v = Math.min(99, Math.round(j.f * 100)); bar.setAttribute('aria-valuenow', String(v)); bar.setAttribute('aria-valuetext', `${j.words}, ${v}%`); }
   const goP = (j, k, f = 0) => { if (job !== j) return; startStep(j, k); j.stepF = Math.max(j.stepF || 0, Math.min(1, f || 0)); show(j); };
   // again: an upload already saved (READ_AGAIN, 2026-12-04, the lead: an old upload "gets the live fixes and a log"):
   // its saved recording is read by today's app; the song keeps its id, name and recording, its notes are replaced
