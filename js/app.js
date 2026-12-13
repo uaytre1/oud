@@ -4196,3 +4196,4 @@ setTimeout(() => {
   if (window.requestIdleCallback) requestIdleCallback(make, { timeout: 2000 }); else make();
 }, 1000);
 debug.practice = practice; debug.pass = () => pass; debug.soundNotes = () => fullPassNotes(); debug.lane = lane; debug.awake = awake; debug.oudRec = oudRec;
+window.__oudBooted?.();   // BOOT_ERROR (js/boot.js): the app has run to its end; the error screen stays away (was index.html's inline import, review T10)

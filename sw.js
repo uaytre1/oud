@@ -49,6 +49,7 @@ const ASSETS = [
   "js/by-ear-core.js",
   "js/ear-rate.js",
   "js/ear-worker.js",
+  "js/boot.js",
   "js/errlog.js",
   "js/path.js",
   "js/record-oud.js",
