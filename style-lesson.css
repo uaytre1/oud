@@ -152,7 +152,7 @@
    own chip. On a chip it is a sign raised in the name's line, on the side the line reads from (a grace is written small,
    before its note): grace = a slashed note head, mordent = its zigzag, trill = tr. On the big card it fills the empty column
    left of the note, with the other note's name. */
-.orn { display: inline-flex; align-items: center; gap: 3px; color: var(--gold); font: 600 var(--t-sub)/1 var(--ui); white-space: nowrap; pointer-events: none; }
+.orn { display: inline-flex; align-items: center; gap: 3px; color: var(--muted); font: 600 var(--t-sub)/1 var(--ui); white-space: nowrap; pointer-events: none; }
 .orn .orn-ar { font: 600 var(--t-sub)/1 var(--ar); unicode-bidi: isolate; }
 .orn .orn-ic { flex: none; width: 10px; height: 14px; }
 .orn .orn-ic.orn-wide { width: 22px; height: 13px; }
@@ -162,7 +162,7 @@
 #lesson #stage :is(.chip.ok, .chip.bad, .lchip.ok, .lchip.close, .lchip.bad) .ar .orn { color: inherit; }
 #lesson #stage .orn-big { grid-column: 1; grid-row: 1; justify-self: end; align-self: start; display: flex; margin-top: 6px; font-size: var(--t-row); line-height: 1; }
 #lesson #stage .orn-big[hidden] { display: none; }
-#lesson #stage .orn-big .orn { gap: 5px; min-height: 36px; padding: 4px 12px; border-radius: var(--r-pill); font-size: var(--t-row); box-shadow: inset 0 0 0 1.5px var(--gold); }
+#lesson #stage .orn-big .orn { gap: 5px; min-height: 36px; padding: 4px 12px; border-radius: var(--r-pill); font-size: var(--t-row); color: var(--text); box-shadow: inset 0 0 0 1.5px var(--frame); }   /* ORN_QUIET (lead, 2026-12-13, review V2): brass is only the action; an ornament is information */
 #lesson #stage .orn-big .orn .orn-ar { font-size: var(--t-title); }
 #lesson #stage .orn-big .orn .orn-ic { width: 13px; height: 18px; }
 #lesson #stage .orn-big .orn .orn-ic.orn-wide { width: 28px; height: 16px; }
