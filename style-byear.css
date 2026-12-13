@@ -66,7 +66,7 @@
 #lesson #stage .be-hint { min-height: 1.4em; margin: 0; font: 600 var(--t-row)/1.35 var(--ui); color: var(--muted); }
 #lesson #stage .be-hint .ar { font: 650 var(--t-title)/1.1 var(--ar); color: var(--text); }
 /* the neck's place is kept while hidden (aspect-ratio of neckSVG), so a hint or the reveal moves nothing */
-#lesson #stage .be-neck { width: 100%; max-width: 300px; margin: 0 auto; aspect-ratio: 340 / 170; }
+#lesson #stage .be-neck { width: 100%; max-width: var(--neck-w);   /* V6: the lesson's neck size */ margin: 0 auto; aspect-ratio: 340 / 170; }
 #lesson #stage .be-neck[hidden] { display: block; visibility: hidden; }
 #lesson.be-game #stage .be-neck, #lesson #stage .by-ear:has(.be-card:not([hidden])) .be-neck { display: none; }
 #lesson #stage .be-neck svg { display: block; width: 100%; height: auto; overflow: visible; }
@@ -104,7 +104,6 @@
 @media (max-height: 700px) {
   #lesson #stage .by-ear { gap: 6px; padding-top: 0; }
   #lesson #stage .be-shape { height: 44px; }
-  #lesson #stage .be-neck { max-width: 250px; }
 }
 /* the smallest phones (568-600 high, iPhone SE 1st gen at 320 x 568) */
 @media (max-height: 600px) {
@@ -114,7 +113,6 @@
   #lesson #stage .be-chip { min-height: 44px; }
   #lesson #stage .be-say { min-height: 1.3em; font-size: var(--t-card); }
   #lesson #stage .be-hint { font-size: var(--t-sub); }
-  #lesson #stage .be-neck { max-width: 200px; }
   #lesson #stage .be-card { padding: 12px; }
 }
 /* iPad: the same column, a little larger */

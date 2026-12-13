@@ -266,7 +266,7 @@ body.in-lesson { padding-bottom: 0; }
 #lesson #stage .result .r-top { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; justify-items: start; column-gap: 16px; margin: 0; text-align: start; }
 #lesson #stage .result .r-top > .r-stars { grid-column: 1 / -1; justify-self: center; font-size: var(--t-title); color: var(--gold); }
 #lesson #stage .result .r-words { display: grid; gap: 2px; }
-#lesson #stage .result .r-mood { margin: 0; font-size: var(--t-row); color: var(--gold); }
+#lesson #stage .result .r-mood { margin: 0; font-size: var(--t-row); color: var(--text); }   /* V2: brass only for the one action */
 #lesson #stage .result .r-head { margin: 0; font-size: var(--t-title-l); font-weight: 650; line-height: 1.15; }
 #lesson #stage .result .r-ring2 svg { width: 96px; height: 96px; }
 #lesson #stage .result .r-ring2 > b { font-size: var(--t-title-l); }

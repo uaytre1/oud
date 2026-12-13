@@ -7,6 +7,18 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-13 [claude] Build 2026-12-13.6: the deep review's lesson and app-wide fixes
+- Merged work9/lessonfix (lesson files: style-lesson.css, the lesson sections of js/app.js, lane) and work9/shellfix (shell: style.css,
+  style-tuner.css, style-byear.css sizes, js/my-songs.js, index.html, docs/memory/teaching-and-ui/quality.md design standard). Finding IDs and what
+  stays open: docs/memory/teaching-and-ui/review-2026-12-13.md "Done so far". Lead: By ear's neck uses --neck-w (V6); the result's mood word
+  is text colour, not brass (V2); design-system's press mark now follows the motion standard (tint, never below .98); design-measure lets a
+  320 px song row wrap its second line (A11).
+- Tested (Chromium, lead copy): check_release, unit 96/96, lint_css 0, check_docs, smoke; orn-lesson, motion-system, lesson-short,
+  lessonui-stage, design-measure, design-system, home-flows, menus-nav, songs-page, shellfix-flows/-responsive/-visual, lessonfix-u1/-v6,
+  tech-csp (an upload, 0 CSP violations) ALL PASS; byear-fixes-probe 320x568 no page scroll (its later steps inject a script the CSP
+  now blocks: test limit). lessonfix-r4: 0 cut names, 16 touching names left (was 20). Not tested: iPhone, Safari/WebKit, VoiceOver, iPad.
+- Next: a short focused re-review of the changed screens; R4's last 16; then the Parked list in STATE.md.
+
 ## 2026-12-13 [antigravity] Build 2026-12-13.5: upload extra-note cleanup & false-tremolo guards (Priority 1)
 - Edited only upload reading files (js/upload-analyze.js, js/ear.js, tools/ci/unit/my-songs.test.mjs) + release metadata on top of Claude's 2026-12-13.4.
 - Extra-note cleanup in lastPass (js/upload-analyze.js, all verified 0 true notes lost across all 72 dev clips before editing): (1) SUB_BASS_CLEAN drops <41 midi quiet/twin ghosts and lifts non-quiet octave-down misreads +12 st (fixes start-of-video string-6 artifacts and rescues 5 noisy octave drops); (2) START_QUIET_DROP trims leading quiet 'g' clicks within 0.35 s of the first real note and cleanly rebases r.start / notes / tremolo / suggestions / restrikeAfter / demoteAfter so absolute timestamps stay exact; (3) GHOST_PRUNE drops 4 proven 0-loss 'g' ghost classes (deep falling without witness, pre-touch within 72 ms / 10 dB or 58 ms without witness, and <=62 ms same-key split ghosts outside tremolos). In js/ear.js, bumped DOUBLE_MS 60 -> 62 to merge exact 60 ms split strokes outside tremolos.
