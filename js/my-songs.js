@@ -44,10 +44,16 @@ export async function shortNames(recs) {
   }
   return ok;
 }
+import { note as noteErr } from './errlog.js';   // ERRLOG (review T3; kept beside mySongs.all, its only user here)
 export const mySongs = {
   // never block the app on storage: give up after 2 s
+  // ERRLOG (review T3): a slow or failing read is noted, so "no songs" is not silently taken for "deleted"
   async all() {
-    try { return await Promise.race([run('readonly', (s) => s.getAll()), new Promise((r) => setTimeout(() => r([]), 2000))]) || []; } catch (_) { return []; }
+    let done = false;
+    try {
+      return await Promise.race([run('readonly', (s) => s.getAll()).then((v) => { done = true; return v; }),
+        new Promise((r) => setTimeout(() => { if (!done) noteErr('My songs: storage gave no answer in 2 s', 'mySongs.all'); r([]); }, 2000))]) || [];
+    } catch (e) { done = true; noteErr(e, 'mySongs.all'); return []; }
   },
   async save(rec) { await run('readwrite', (s) => s.put(rec)); },
   async remove(id) { try { await run('readwrite', (s) => s.delete(id)); } catch (_) {} },

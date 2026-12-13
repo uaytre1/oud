@@ -3,8 +3,8 @@
 // when one is stale); a new build fetches only media that is missing or whose rev changed, one file at a time with retry.
 const CACHE = 'oud-coach-2026-12-13.3';
 const MEDIA_CACHE = 'oud-media';
+// ONE_INDEX (review T1): the page is kept once, as index.html; the fetch handler answers the scope root ("./") with it
 const ASSETS = [
-  "./",
   "index.html",
   "style.css",
   "style-lesson.css",
@@ -49,6 +49,8 @@ const ASSETS = [
   "js/by-ear-core.js",
   "js/ear-rate.js",
   "js/ear-worker.js",
+  "js/boot.js",
+  "js/errlog.js",
   "js/path.js",
   "js/record-oud.js",
   "js/songs/ahib-al-lail.js",
@@ -96,7 +98,7 @@ const MEDIA = {
   "media/plucks/plucks-s3.m4a": "118ead50d9",
   "media/plucks/plucks-s4.m4a": "d5b5a03c83",
   "media/plucks/plucks.json": "3e3699ac37",
-  "media/say-notes.wav": "f9fdf969de"
+  "media/say-notes.m4a": "ccb8f0825a"
 };
 // MEDIA_REVS_END
 
@@ -178,7 +180,7 @@ self.addEventListener('fetch', event => {
   const asset = url.pathname.slice(new URL(scope).pathname.length);
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
-    const base = scope + (asset === '' ? './' : asset);
+    const base = scope + (asset === '' ? 'index.html' : asset);   // ONE_INDEX: "./" is index.html
     const inMedia = Object.prototype.hasOwnProperty.call(MEDIA, asset);
     if (asset === 'version.json') {
       try { return await fetch(request, { cache: 'no-store' }); }

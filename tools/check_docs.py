@@ -50,13 +50,17 @@ def main():
 
 def release_check():
     """RELEASE_GATE (2026-12-11): every JS module parses and every file the page loads is in sw.js (tools/ci/check_release.mjs).
-    Runs here too, so the pre-commit hook catches a module missing from the offline list; skipped when node is not on PATH
-    (CI always has it)."""
-    import shutil, subprocess
-    node = shutil.which('node')
+    Runs here too, so the pre-commit hook catches a module missing from the offline list.
+    NODE_LOUD (review T12, 2026-12-13): it used to be skipped quietly when node was not on PATH, so the hook passed
+    without the check. Now a missing node is a loud WARNING and a failure. Node is looked for in $OUD_NODE, on PATH,
+    then in the team folder next to the repo (../Support/Tools/pw/node/bin/node). CI always has it."""
+    import os, shutil, subprocess
+    team = ROOT.parent / 'Support' / 'Tools' / 'pw' / 'node' / 'bin' / 'node'
+    node = os.environ.get('OUD_NODE') or shutil.which('node') or (str(team) if team.exists() else None)
     if not node:
-        print('release check: skipped (node is not on PATH; CI runs it)')
-        return False
+        print('WARNING: RELEASE CHECK NOT RUN: NODE IS NOT ON PATH. Put node on PATH (or set OUD_NODE=<path to node>) '
+              'and run again; tools/ci/check_release.mjs must pass before a commit.')
+        return True
     return subprocess.run([node, str(ROOT / 'tools' / 'ci' / 'check_release.mjs')]).returncode != 0
 
 
@@ -73,7 +77,7 @@ def check_build_version():
 
 # Public repo: no recordings (third-party performances or the owner's playing) may be committed.
 MEDIA = ('.m4a', '.wav', '.mp3', '.aac', '.ogg', '.flac', '.mov', '.mp4', '.webm', '.zip')
-ALLOWED = {'awake.mp4', 'media/say-notes.wav',   # silent screen-awake clip and generated offline spoken note cues
+ALLOWED = {'awake.mp4', 'media/say-notes.m4a',   # silent screen-awake clip and generated offline spoken note cues (AAC since review T1)
            # The players' tuned recordings the notes were measured from (owner's decision 2026-11-28, see
            # docs/memory/core/decisions.md): allowed while the site is only for him; remove before it is shared.
            'media/hob-eih-player-4.m4a', 'media/ahib-al-lail-solo.m4a', 'media/hob-min-tihib-player-1.m4a', 'media/motashabiha.m4a',

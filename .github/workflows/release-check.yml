@@ -1,7 +1,8 @@
 # The release gate (2026-12-11, code review F3): runs on every push and pull request, and the deploy (pages.yml) calls it
 # and waits for it. Fails on: a unit test (tools/ci/unit/), a JS file that does not parse, a file the page loads that is missing from the offline list
 # (sw.js), a dead doc pointer or a stale media rev (tools/check_docs.py), or the smoke test (a page error, a console error,
-# a failed request, a blank screen, or the app not opening offline) run on the exact folder that will be published.
+# a failed request, a blank screen, or the app not opening offline) run on the exact folder that will be published, or
+# the offline update test (a new build must activate and keep a saved take and localStorage).
 name: Release check
 on:
   push:
@@ -31,5 +32,7 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Smoke test of the folder to publish
         run: node tools/ci/smoke.cjs _site
+      - name: An update keeps his takes and progress, offline (review T12; about 2 s; same Playwright as the smoke test)
+        run: node tools/lab/offline_update_test.cjs
       - name: The error screen shows instead of a blank page
         run: node tools/lab/ui-tests/code-boot-error.cjs _site

@@ -11,7 +11,7 @@
 // through js/plucks.js (its API only; the computer oud when his plucks are not loaded yet). Nothing here judges Slowly or In
 // time: the lesson's practice engine is not touched.
 import { loadPlucks, plucksReady, playPlucks, stopPlucks } from './plucks.js';
-import { audioCtx, playNote, stopAll } from './audio.js';
+import { audioCtx, playNote, stopAll, micWhy } from './audio.js';
 import { groupsOf, SONGS } from './library.js';
 import { notesForSection } from './lesson-plan.js';
 import { NOTES } from './notes.js';
@@ -183,10 +183,7 @@ export function createByEar({ $, el, store, listener, neckSVG, where, setActions
     const g = ++S.gen;
     try { if (!(await listener.start()) || g !== S.gen) return false; }
     catch (e) {
-      const why = !window.isSecureContext ? 'The microphone needs the https:// address.'
-        : e && (e.name === 'NotAllowedError' || e.name === 'SecurityError') ? 'The microphone is blocked. Allow it, then tap Start.'
-          : 'The microphone could not start. Tap Start again.';
-      say(why, 'bad'); return false;
+      say(micWhy(e), 'bad'); return false;   // MIC_WHY: the lesson's words (review T4)
     }
     listener.onFrame = meter;
     S.lastPickT = -9;

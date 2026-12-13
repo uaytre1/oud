@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- CSP (review T10, 2026-12-13): only this site's own scripts run (no inline script: the boot guard is js/boot.js); inline
+     style attributes stay allowed; audio and images may be blob: (takes, uploads); workers from this site or blob:. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="theme-color" content="#0f0c0a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Oud Coach">
@@ -509,6 +512,7 @@
     </div>
     <p class="hint muted sc-foot" id="offlineStatus" role="status"></p>
     <p class="hint muted sc-foot" id="setVersion"></p>
+    <p class="hint muted sc-foot" id="setErrs" hidden><span id="setErrsText"></span><button class="link" id="setErrsCopy" type="button" aria-label="Copy the list of problems" style="min-height:44px">Copy</button></p>
   </div>
 </section>
 
@@ -795,40 +799,7 @@
     <p id="bootErrorDetail" style="margin:20px 0 0;font-size:13px;color:#c9ae88;word-break:break-word"></p>
   </div>
 </div>
-<script>
-(function () {
-  var box = document.getElementById('bootError'), booted = false, tooOld = false;
-  var put = function (id, text) { if (text != null) document.getElementById(id).textContent = text; };
-  function show(title, text, detail) {
-    if (booted) return;
-    put('bootErrorTitle', title); put('bootErrorText', text); put('bootErrorDetail', detail);
-    box.hidden = false;
-  }
-  // js/app.js is loaded by the module below; when it has run to its end (every screen ready) the app has started
-  window.__oudBooted = function () { booted = window.__oudStarted = true; if (!tooOld) box.hidden = true; };
-  window.__oudFailed = function (e) { show(null, null, 'Details: ' + String(e && (e.message || e.name) || e).slice(0, 300)); };
-  // an error before the start finished: shown if the app has still not started 3 s later
-  function failed(detail) { setTimeout(function () { if (!booted) show(null, null, detail ? 'Details: ' + String(detail).slice(0, 300) : ''); }, 3000); }
-  window.addEventListener('error', function (e) {
-    var t = e.target;
-    if (t && t !== window && (t.src || t.href)) { if (/\.js(\?|$)/.test(t.src || '')) failed('could not load ' + t.src.split('/').pop()); }
-    else failed((e.message || 'error') + (e.filename ? ' (' + e.filename.split('/').pop() + ':' + e.lineno + ')' : ''));
-  }, true);
-  window.addEventListener('unhandledrejection', function (e) { var r = e.reason; failed(r && (r.message || r.name) || String(r)); });
-  document.getElementById('bootErrorReload').addEventListener('click', function () {
-    var go = function () { location.reload(); };
-    try { navigator.serviceWorker.getRegistration().then(function (r) { return r && r.update(); }).then(go, go); setTimeout(go, 3000); } catch (_) { go(); }
-  });
-  // what the app's code needs: ES modules, and Array.prototype.at (Safari 15.4, iOS 15.4); without them nothing would work
-  if (!('noModule' in HTMLScriptElement.prototype) || typeof [].at !== 'function' || !window.indexedDB || !window.Promise) {
-    tooOld = true;
-    show('Please update your iPhone', 'Oud Coach needs iOS 15.4 or later (or a current Chrome, Firefox or Safari). On iPhone: Settings › General › Software Update, then open Oud Coach again.', navigator.userAgent);
-    return;
-  }
-  // a start that never finishes (a file that never arrives): after 12 s; hidden again if the app starts later
-  setTimeout(function () { if (!booted && box.hidden) show(null, 'It is taking too long to start. Check the connection, then tap Reload.', ''); }, 12000);
-})();
-</script>
-<script type="module">import('./js/app.js').then(() => window.__oudBooted(), (e) => window.__oudFailed(e));</script>
+<script src="js/boot.js"></script>
+<script type="module" src="js/app.js"></script>
 </body>
 </html>

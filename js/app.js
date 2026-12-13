@@ -23,6 +23,7 @@ import { planWithMode, maqamOf, maqamOfDay, dayNumber, MAQAM_ORDER, MAQAM_NAME, 
 import { weekStats, renderProgress } from './today-progress.js';
 import { createComparison } from './song-compare.js';
 import { keepData, saveTake } from './keep-data.js';
+import { note as noteErr, startErrlog, errSummary, errText } from './errlog.js';   // ERRLOG (review T3): the phone's last 30 problems
 import { createByEar } from './by-ear.js';   // BY_EAR: the lesson's fourth step, Today's review card, the maqam echo game   // KEEP_DATA: storage kept; saveTake says when a take could not be saved
 
 // Screens: home (songs) → song (its lines, a path) → lesson (one line: Listen → Slowly → In time).
@@ -37,9 +38,21 @@ const escH = (x) => String(x ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', 
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 const store = {
   get(k, d) { try { const v = localStorage.getItem('oudcoach.' + k); return v == null ? d : JSON.parse(v); } catch (_) { return d; } },
-  set(k, v) { try { localStorage.setItem('oudcoach.' + k, JSON.stringify(v)); } catch (_) {} },
+  // STORE_SAY (review T3): a full or private-mode localStorage used to drop his progress silently. Now the failure is
+  // noted (js/errlog.js), set() returns false, and the first one in a session says so once.
+  set(k, v) {
+    try { localStorage.setItem('oudcoach.' + k, JSON.stringify(v)); return true; }
+    catch (e) {
+      noteErr(e, 'store.set ' + k);
+      if (!store.warned) { store.warned = true; toast('This phone did not save your progress', 6000); }
+      return false;
+    }
+  },
 };
-const debug = (window.__coach = { notes: [], results: [] });
+// DEBUG_CAP (review T13): the test hooks' lists keep the last 500 (250 dropped at a time), so an hour of practice does not
+// grow them without end; the lab tests read only recent entries
+class Last500 extends Array { push(...x) { super.push(...x); if (this.length > 500) this.splice(0, 250); return this.length; } }
+const debug = (window.__coach = { notes: new Last500(), results: new Last500() });
 tightSigns();   // SIGN_TIGHT: ♭ ♯ ♮ beside Arabic note names without the fallback font's wide gap
 setRefHz(store.get('refHz', 440));   // REF_PITCH (js/audio.js): his oud's A, before anything listens or plays
 let setTunerRefNow = () => {};
@@ -2576,6 +2589,7 @@ const upload = createUpload({ $, el, go, toast, awake: { on: () => awake.on(), o
     go('#/song');
   }
 } });
+// ---- Coaching tools: the Practice tab's buttons (echo, hard notes, taqsim, tremolo, write, tone) and the lesson's drone
 const songForEar = () => { if (song.exercise) setSong(SONGS.find((x) => x.id === store.get('lastSong')) || SONGS[0]); go('#/echo'); };
 $('#goEcho').addEventListener('click', songForEar);
 $('#svEcho').addEventListener('click', () => go('#/echo'));
@@ -2591,6 +2605,7 @@ function renderDroneBtn() {
   if (!b.hidden && sw.on()) coach.drone.start(coach.tonicPc(song, version)); else coach.drone.stop();
 }
 debug.listener = listener; debug.coach = coach;   // read by tools/lab/coach_test.cjs
+// ------------------------------------------------------------------ LESSON ENGINE: switches and helpers (mic carry, tuner hand-offs, live meter)
 const pitchOk = (midi, n) => !!pitchMatch(midi, n);
 const PRE_PICK_WAIT = true, BAD_WAIT = 0.3;
 const SHORT_FIX = true;
@@ -2733,6 +2748,7 @@ function songBeat(notes) {
   return Math.max(0.4, Math.min(0.9, g < 0.3 ? g * 2 : g));
 }
 
+// ---- LESSON ENGINE (practice): start, hear, judge and finish a take (Slowly and In time)
 const practice = {
   mode: null, active: false, starting: false, finishing: false, gen: 0,
   async start(mode, { reconnecting = false, loopRestart = false } = {}) {
@@ -4116,6 +4132,7 @@ function renderSettings() {
   $('#setBeat').checked = store.get('beat', true); $('#setRepeat').checked = repeat.on(); $('#setMain').checked = mainOnly; $('#setClick').checked = store.get('pace.click', true);
   $('#setEditNotes').checked = store.get('editNotes', true);   // ONE_SETTINGS: Advanced
   $('#setVersion').textContent = `Version ${BUILD}`;   // a newer one shows "Tap to update" at the top by itself
+  { const e = errSummary(); $('#setErrs').hidden = !e; if (e) $('#setErrsText').textContent = e.text; }   // ERRLOG (review T3)
 }
 $$('#setCourses button').forEach((b) => b.addEventListener('click', () => { store.set('courses', +b.dataset.c); setOpenLow(); tuner.render(); renderSettings(); toast(`Set for a ${b.dataset.c}-string oud.`); }));
 $('#setRepeat').addEventListener('change', (e) => { store.set('repeat', e.target.checked); if (!e.target.checked) repeat.cancel(); });
@@ -4135,6 +4152,11 @@ $('#setRecordOud').addEventListener('click', () => go('#/record-oud'));
 $('#setSendTakes').addEventListener('click', () => sendTakes(0));
 $('#setExportSongs').addEventListener('click', exportAllUploads);
 $('#setEditNotes').addEventListener('change', (e) => { store.set('editNotes', e.target.checked); const b = $('#editNotesBtn'); if (b) b.hidden = !e.target.checked; });
+// ERRLOG (review T3): "3 problems since Tue 9 Dec · Copy" puts the log on the clipboard, to paste to the team
+$('#setErrsCopy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(errText()); toast('Copied. Paste it in a message to the team.'); }
+  catch (_) { toast('Could not copy here. Send a take instead: it carries the list.'); }
+});
 
 // ------------------------------------------------------------------ HOW-TO GUIDES
 // Short sourced guides (js/howto.js), opened from a path step, the risha trainer or Settings → Help.
@@ -4173,7 +4195,6 @@ function openHowtoList() {
 }
 $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('pace.pat', 's1')] || ['strokes'], 'How to play this'));
 
-// ------------------------------------------------------------------ boot
 // ------------------------------------------------------------------ updates
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
@@ -4209,6 +4230,7 @@ checkUpdate();
 window.addEventListener('online', checkUpdate);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(); });
 
+// ------------------------------------------------------------------ boot (the screens' modules are made, the first route drawn)
 const pace = createPace({ $, el, listener, store, toast, saveTake: (t) => keepTake(t), takeLinks, oud: () => tunerStrings(), onDone: (r) => { if (r.score >= 60) markDay('right'); } });
 const path = createPath({ $, el, store, prog, pickVersion, go, toast, howto: (id) => HOWTO_FOR[id], openHowto,
   openPace: (o) => { pace.preset(o); go('#/pace'); },
@@ -4236,4 +4258,12 @@ const oudRec = createOudRecorder({
 });
 startIcons();   // one icon style for buttons (js/icons.js)
 route();
+startErrlog(BUILD);   // ERRLOG (review T3): from here on every uncaught error is kept (index.html's guard shows the ones before)
+// CTX_IDLE (review T7): the audio context is made 1 s after Today shows, when the phone is idle, so the first tuner or lesson
+// does not freeze for it (327 ms at 4x CPU); it stays suspended until a tap resumes it (js/audio.js audioCtx)
+setTimeout(() => {
+  const make = () => { try { audioCtx({ idle: true }); } catch (e) { noteErr(e, 'audioCtx at idle'); } };
+  if (window.requestIdleCallback) requestIdleCallback(make, { timeout: 2000 }); else make();
+}, 1000);
 debug.practice = practice; debug.pass = () => pass; debug.soundNotes = () => fullPassNotes(); debug.lane = lane; debug.awake = awake; debug.oudRec = oudRec;
+window.__oudBooted?.();   // BOOT_ERROR (js/boot.js): the app has run to its end; the error screen stays away (was index.html's inline import, review T10)

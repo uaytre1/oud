@@ -11,6 +11,8 @@
 // scores them against the strings the oud actually has, preferring the string already ringing.
 
 import { nameOf, STRING6_OPTIONS, TUNING_PRESETS_6 } from './notes.js';
+import { micHelp } from './audio.js';   // MIC_WHY: one wording for every mic failure (review T4)
+import { note as noteErr } from './errlog.js';   // ERRLOG (review T3)
 
 export const A4 = 440;
 export const IN_TUNE = 10;                       // cents either side that count as in tune (record-oud; the tuner's amber zone)
@@ -654,8 +656,8 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
     const L = tr.locked ? byN(tr.locked) : null, Sg = !L && suggest ? byN(suggest) : null;
     if (!active) {
       const T = L || Sg;
-      return { state: 'off', str: T ? `String ${T.n}` : '', note: T ? T.ar : '', latin: T ? latinName(T.midi) : '', word: micErr ? 'Microphone blocked' : 'Starting…',
-        cents: micErr ? 'Safari: aA › Website Settings › Microphone › Allow' : '', hint: micErr ? 'Home Screen app: iPhone Settings › Safari › Microphone' : '' };
+      return { state: 'off', str: T ? `String ${T.n}` : '', note: T ? T.ar : '', latin: T ? latinName(T.midi) : '', word: micErr ? micErr.title : 'Starting…',
+        cents: micErr ? micErr.fix : '', hint: micErr ? micErr.hint : '' };
     }
     if (audioCtx().state !== 'running' && performance.now() - startedAt > 1000) return { state: 'tap', str: '', note: '', latin: '', word: 'Tap to start listening', cents: 'The phone needs one tap for sound', hint: '' };
     if (oct) return { ...octView() };
@@ -705,7 +707,7 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
   // ---- any note of the song
   function viewNote() {
     const v = nt.view, n = v.note, live = v.mode === 'live' || v.mode === 'hold', label = songNotes ? songNotes().label : 'the song';
-    if (!active) return { state: 'off', str: '', note: '', word: micErr ? 'Microphone blocked' : 'Starting…', cents: '', hint: '' };
+    if (!active) return { state: 'off', str: '', note: '', word: micErr ? micErr.title : 'Starting…', cents: micErr ? micErr.fix : '', hint: micErr ? micErr.hint : '' };
     if (live && n) {
       const val = v.settled ?? v.cents, set_ = v.settled != null, open = !n.finger, r = Math.round(val);
       const state = !set_ ? 'listen' : v.inTune ? 'ok' : v.almost ? 'near' : 'far';
@@ -752,7 +754,7 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
     let s;
     try {
       s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } });
-    } catch (_) { if (my === gen) { micErr = 'blocked'; draw(true); } return; }
+    } catch (e) { noteErr(e, 'tuner mic'); if (my === gen) { micErr = micHelp(e); draw(true); } return; }   /* MIC_WHY: blocked / busy / no mic / https, each in its own words */
     await Promise.race([resumed, new Promise((r) => setTimeout(r, 300))]);   /* opened without a tap, resume() waits for one: go on, the button asks */
     if (my !== gen) { s.getTracks().forEach((t) => t.stop()); return; }
     stream = s;
