@@ -7,6 +7,12 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-13 [antigravity] Build 2026-12-13.10: start-of-file decoder click cleanup from real-video stress audit
+- Audited 5 real owner videos from Downloads/Oud videos/ on Build 2026-12-13.9: 0 sub-41 notes across all 5, 5/5 solo clips clean:true, non-solo clip refused cleanly by oudCheck, and caught a -12 dB start-of-file decoder click (start=0.035 s, 1.88 s before first real pluck) on v14044g50000d3egcinog6 that F1_ON promoted to main.
+- Extended START_QUIET_DROP in js/upload-analyze.js to drop a start-of-file floor click (i===0, start<=0.08 s, lv<=-11.5 dB, next note >=12 dB louder, witnesses disagree) and rebase cleanly to the first real pluck. Verified 0 true notes lost across all 72 dev clips (3,954 true notes).
+- Tested: 99/99 unit tests PASS (new case in tools/ci/unit/my-songs.test.mjs), check_release OK, lint_css 0, check_docs OK, smoke OK, offline_update_test PASS.
+- Next: ready for owner phone listening check on Builds 2026-12-13.5..10 and any follow-up priorities.
+
 ## 2026-12-13 [antigravity] Build 2026-12-13.9: 2-step fretted lead-in ornaments (ORN_LEADIN) + live-frame non-oud classifier
 - Added ORN_LEADIN in js/upload-analyze.js ornPass (Priority 3, REPORT-2.md v6/v7 teacher labels): detects one picked note followed by two unpicked fretted scale steps in the same direction (each 45-240 ms, hfRise < ORN_PICK_DB) landing on a held note (>=2x longer), writing one main landing note with a same-stroke grace ornament and explicit Ear-guard span. Verified on both real teacher clips (v6 2.95s, v7 9.34s) with 0 false fires across all 40 dev made clips (2,440 plain notes).
 - Added classifyLiveFrame(buf, sr, f0) to js/oud-gate.js (~0.15 ms per buffer) for live mic / playback knock (sub-95Hz) and flat-noise rejection without affecting clean oud plucks.

@@ -1785,14 +1785,19 @@ export function lastPass(r, appKeys, { twin = TWIN_DROP, bleed = RING_BLEED, ech
       }
     });
   }
-  // START_QUIET_DROP (2026-12-13): a very quiet listen-only click right at the start of a recording before the first real note.
+  // START_QUIET_DROP (2026-12-13): a very quiet listen-only click right at the start of a recording before the first real note,
+  // or a -11.5 dB floor start-of-file decoder click (start <= 80 ms, next note >= 12 dB louder, witnesses disagree).
   if (START_QUIET_DROP && N.length > 1) {
     out.startQuietDropped = [];
+    const sameM0 = (a, b) => !!(a && b && mid(a) != null && mid(b) != null && Math.abs(mid(a) - mid(b)) <= 0.3);
     let i0 = 0; while (i0 < N.length && drop.has(i0)) i0++;
     while (i0 < N.length - 1) {
       let i1 = i0 + 1; while (i1 < N.length && drop.has(i1)) i1++;
       if (i1 >= N.length) break;
-      if (isG(N[i0]) && (L[i0] ?? 0) <= -10 && N[i1][0] - N[i0][0] <= 0.35) {
+      const lv0 = L[i0] ?? 0, lv1 = L[i1] ?? 0, w0 = W[i0] || {};
+      const quietG = isG(N[i0]) && lv0 <= -10 && N[i1][0] - N[i0][0] <= 0.35;
+      const floorStart = i0 === 0 && (r.start || 0) <= 0.08 && lv0 <= -11.5 && lv1 - lv0 >= 12 && !sameM0(w0.sieve, w0.pyin);
+      if (quietG || floorStart) {
         drop.add(i0); out.startQuietDropped.push([N[i0][0], N[i0][1]]); i0 = i1;
       } else break;
     }

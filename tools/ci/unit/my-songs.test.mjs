@@ -126,6 +126,15 @@ test('lastPass cleans sub-41 artifacts, start quiet clicks, and extra ghosts whi
   assert.deepEqual(r.notes.map((n) => [n[0], n[1]]), [[0, 'doL'], [0.29, 'miB'], [1, 'fa']]);
   assert.equal(r.tremolo[0].t0, 0.8);
   assert.equal(r.suggestions[0].t, 0.6);
+
+  // Start-of-file -12 dB decoder click (even if promoted to main) is dropped and rebased
+  const r2 = {
+    start: 0.035, notes: [[0, 'solL', 1], [1.88, 'si', 1]], levels: [-12, 4.1],
+    witnesses: [{ sieve: 'solL', pyin: 'sol', rise: 34 }, { sieve: 'si', pyin: 'si', rise: 13 }], tremolo: [], end: 3,
+  };
+  lastPass(r2, NOTES, { dur: 5 });
+  assert.equal(r2.start, 1.915);
+  assert.deepEqual(r2.notes, [[0, 'si', 1]]);
 });
 
 test('mergeDoubles merges 60 ms same-key split doubles outside tremolos', () => {
