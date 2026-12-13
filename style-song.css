@@ -200,3 +200,9 @@
 #songsView .sl-now-t.latin { font: 650 var(--t-card)/1.3 var(--ui); }
 #songsView .sl-now .sl-ribs { max-width: none; height: 6px; gap: 3px; margin: 12px 0 14px; }
 #songsView .sl-now .sl-go { width: 100%; min-height: 54px; margin: 0; font-size: var(--t-row); color: var(--on-gold); }
+
+/* NOTE_SHEET preview (SHEET_SAVE, 2026-12-13): the pictures, then the one Save or share button under them */
+#nsPrev .ns-pics { max-height: 62vh; display: flex; flex-direction: column; gap: 12px; padding: 8px 0; }
+#nsPrev .ns-pic { display: block; width: 100%; height: auto; border-radius: var(--r-tile); }
+#nsPrev .ns-wait { margin: 0; padding: 32px 0; text-align: center; color: var(--muted); font-size: var(--t-sub); }
+#nsPrev .ns-save { margin-top: 12px; }

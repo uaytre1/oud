@@ -4,6 +4,8 @@
 // touchLabel) and colours (the style.css tokens, read at draw time). Right-to-left note rows, one per line of the song
 // (a line wider than the page wraps under itself); a song too tall to stay legible on one phone-shaped picture is split
 // into numbered pages, never inside a line. No network: fonts are the self-hosted ones in fonts/fonts.css.
+// SHEET_SAVE (2026-12-13, audit 15 items 1-6): built ahead (buildNoteSheet) for the preview sheet, saved by saveFiles inside
+// the Save tap; labels placed by measured ink, the line number on the right, the header fitted to the width.
 // window.__noteSheet (tests, tools/lab/ui-tests/note-sheet.cjs): every page's size, its rows and every text drawn.
 import { octaveOf, maqamLabel, arNotes } from './notes.js';
 import { linesOf, groupsOf, xLabel, touchLabel } from './library.js';
@@ -11,10 +13,11 @@ import { MAQAM_NAME, MAQAM_AR } from './learn-mode.js';
 
 const W = 600, S = 2;                 // logical width; drawn at 2x (1200 px wide)
 const MAX_H = Math.round(W * 2.6);    // the tallest page that still reads when a phone shows it whole
-const PAD = 40, NUM_W = 34;           // side margin; the line-number column (left)
+const PAD = 40, NUM_W = 34;           // side margin; the line-number column (RIGHT: the sheet reads right to left)
 const NOTE = 30, TAG = 16, SMALL = 13;   // logical type sizes; 13 x 2 = 26 px is the smallest text drawn
 export const MIN_TEXT_PX = SMALL * S;
-const ROW_H = 70, LINE_GAP = 14, GAP = 18;
+const ROW_TOP = 36, LINE_GAP = 14, GAP = 22;   // a row's baseline below its top; space between lines; between cells
+const UNDER_GAP = 6, TOUCH_SIZE = SMALL;   // the clear space under a name's descenders; the size of a tremolo's touches line
 // a sign as the app draws it (style.css .nsign): the UI font at .62 em, raised .38 em, .06 em from the letters
 const SIGN_EM = 0.62, SIGN_UP = 0.38, SIGN_GAP = 0.06;
 const splitSign = (name) => { const m = /(½?[♭♯♮])$/.exec(name); return m ? [name.slice(0, -m[1].length), m[1]] : [name, '']; };
@@ -36,19 +39,28 @@ function tokens() {
 }
 
 // "Bayati on Re" -> "بياتي على ري" (each word the app knows; an unknown word: no Arabic line)
-const TONIC = { Do: 'دو', Re: 'ري', Mi: 'مي½♭', Fa: 'فا', Sol: 'صول', La: 'لا', Si: 'سي♮' };
-export function maqamArabic(en) {
-  const byName = Object.fromEntries(Object.entries(MAQAM_NAME).map(([k, n]) => [n.toLowerCase(), MAQAM_AR[k]]));
+// Mi: the app's maqam data has one maqam whose home note is the half-flat مي½♭ (Sikah; js/upload-analyze.js USUAL_TONICS,
+// the maqamat exercise's Sikah scale). Every other maqam on Mi (Kurd, Nahawand, Hijaz on Mi) rests on the natural مي♮.
+const TONIC = { Do: 'دو', Re: 'ري', Mi: 'مي♮', Fa: 'فا', Sol: 'صول', La: 'لا', Si: 'سي♮' };
+const HALF_FLAT_HOME = new Set(['sikah']);
+// an upload's reading names the home note by its key (song.maqamRead.tonic): its own name, nothing to guess
+const KEY_AR = { do: 'دو', doS: 'دو♯', re: 'ري', miB: 'مي♭', mi: 'مي½♭', miN: 'مي♮', fa: 'فا', faS: 'فا♯', sol: 'صول', laB: 'لا♭', la: 'لا', si: 'سي♭', siN: 'سي♮' };
+export function maqamArabic(en, read = null) {
+  const byName = Object.fromEntries(Object.entries(MAQAM_NAME).map(([k, n]) => [n.toLowerCase(), k]));
   const words = String(en || '').trim().split(/\s+/), out = [];
+  const reads = read ? [read, read.or].filter(Boolean) : [];   // the reading's home notes, in the order the label names them
+  let fam = '', nth = 0;
   for (let i = 0; i < words.length; i++) {
     const w = words[i], lw = w.toLowerCase();
-    if (byName[lw]) out.push(byName[lw]);
+    if (byName[lw]) { fam = byName[lw]; out.push(MAQAM_AR[fam]); }
+    else if (lw === 'on' && reads[nth] && KEY_AR[reads[nth].tonic] && words[i + 1]) { out.push('على', KEY_AR[reads[nth].tonic]); nth++; i++; }
+    else if (/^mi[nN]$/.test(w)) out.push('مي♮');
     else if (lw === 'on') out.push('على');
     else if (lw === 'and') out.push('و');
     else if (lw === 'or') out.push('أو');
     else if (/^[؀-ۿ]/.test(w)) out.push(w);
     else { const t = /^(Do|Re|Mi|Fa|Sol|La|Si)([♭♯]?)$/i.exec(w); if (!t) return ''; const base = t[1][0].toUpperCase() + t[1].slice(1).toLowerCase();
-      out.push(t[2] ? clean(maqamLabel('x on ' + base + t[2]).slice(5)) : TONIC[base]); }
+      out.push(t[2] ? clean(maqamLabel('x on ' + base + t[2]).slice(5)) : base === 'Mi' && HALF_FLAT_HOME.has(fam) ? 'مي½♭' : TONIC[base]); nth++; }
   }
   return out.join(' ');
 }
@@ -61,24 +73,31 @@ export function fileBase(song, version, pass) {
 }
 
 // the cells of one line, in playing order: what is drawn for each group of notes
+// under the name, as one quiet line: how many picks (×4, ×6 رش), the octave (قرار / جواب); a tremolo's touches (+ فا لا)
+// go on a smaller second line of their own, so they never widen the cell past its name and count
+const isoCount = (s) => s.replace(/×\d+/, (m) => '⁦' + m + '⁩');   // only ×n is held left to right: "×6 رش" reads ×6 first
 function cellsOf(ctx, line, T) {   // a chip's mark alone, as the lesson's chips (no neighbour's name)
   return groupsOf(line.filter((x) => !x.grace)).map((g) => {
     const name = clean(g.ar), o = ornOf(g), kind = o && ORN[o.kind] ? o.kind : null;
-    // under the name, as one quiet line: how many picks (×4, ×6 رش), the octave (قرار / جواب), the notes a tremolo touches
-    const cnt = g.count > 1 ? xLabel(g) : '', under = [cnt ? '\u2066' + arNotes(cnt) + '\u2069' : '', octaveOf(g), arNotes(clean(touchLabel(g)))].filter(Boolean).join('  ');   // the count held left to right: ×4, never 4×
+    const cnt = g.count > 1 ? xLabel(g) : '', under = [cnt ? isoCount(arNotes(cnt)) : '', octaveOf(g)].filter(Boolean).join('  ');
+    const touch = arNotes(clean(touchLabel(g)));
     const [base, sign] = splitSign(name);
+    ctx.direction = 'rtl';
     ctx.font = `600 ${NOTE}px ${T.ar}`; const baseW = ctx.measureText(base).width;
     ctx.font = `600 ${NOTE * SIGN_EM}px ${T.ui}`; const signW = sign ? ctx.measureText(sign).width + NOTE * SIGN_GAP : 0;
     const nameW = baseW + signW;
     ctx.font = `600 ${TAG}px ${T.ui}, ${T.ar}`; const underW = under ? ctx.measureText(under).width : 0;
+    ctx.font = `500 ${TOUCH_SIZE}px ${T.ui}, ${T.ar}`; const touchW = touch ? ctx.measureText(touch).width : 0;
+    ctx.direction = 'ltr';
     const ornW = kind ? drawOrn(ctx, kind, 0, 0, ORN_SIZE, '', true) + 5 : 0;
-    return { g, name, base, sign, baseW, cnt, under, kind, nameW, ornW, underW, w: Math.max(nameW + ornW, underW) };
+    return { g, name, base, sign, baseW, cnt, under, touch, kind, nameW, ornW, underW, touchW, w: Math.max(nameW + ornW, underW, touchW) };
   });
 }
 
-// lay out one line into sub-rows (right to left, wrapping), returns rows of cells with x positions
+// lay out one line into sub-rows (right to left, wrapping), returns rows of cells with x positions; the line's number
+// sits in the right margin, beside its first note
 function wrapLine(cells) {
-  const right = W - PAD, left = PAD + NUM_W, rows = [];
+  const right = W - PAD - NUM_W, left = PAD, rows = [];
   let row = [], x = right;
   for (const c of cells) {
     if (row.length && x - c.w < left) { rows.push(row); row = []; x = right; }
@@ -88,33 +107,56 @@ function wrapLine(cells) {
   return rows;
 }
 
+// text that must fit a width: the size shrinks to `min`, then it breaks into lines at `sep` (words, or " · " parts)
+function fitText(ctx, text, font, size, min, maxW, sep = ' ') {
+  const w = (s, z) => { ctx.font = font(z); return ctx.measureText(s).width; };
+  let z = size; while (z > min && w(text, z) > maxW) z -= 1;
+  if (w(text, z) <= maxW) return { size: z, lines: [text] };
+  const parts = text.split(sep), lines = [];
+  let cur = '';
+  for (const p of parts) { const t = cur ? cur + sep + p : p; if (cur && w(t, z) > maxW) { lines.push(cur); cur = p; } else cur = t; }
+  if (cur) lines.push(cur);
+  return { size: z, lines };
+}
+const metric = (ctx, font, s) => { ctx.font = font; const m = ctx.measureText(s); return { a: m.actualBoundingBoxAscent, d: m.actualBoundingBoxDescent }; };
+
 function header(ctx, info, T, page, pages, draw) {
   const { song, version, pass, refHz } = info;
-  const latin = !/[؀-ۿ]/.test(song.title);
+  const latin = !/[؀-ۿ]/.test(song.title), maxW = W - 2 * PAD;
   let y = 40;
+  // a block of centred lines: each baseline below the last one's measured descent, `gap` clear between them
+  const block = (lines, size, weight, family, color, dir, gap, more = {}) => {
+    const f = `${weight} ${size}px ${family}`;
+    for (const s of lines) { const m = metric(ctx, f, clean(s)); y += m.a; draw(s, W / 2, y, { size, weight, family, color, align: 'center', dir, ...more }); y += m.d + gap; }
+  };
+  const tFam = latin ? T.ui : T.arBig, tW = latin ? 650 : 700, tDir = latin ? 'ltr' : 'rtl';
   if (page === 0) {
-    const big = latin ? 32 : 44;
-    y += big;
-    draw(song.title, W / 2, y, { size: big, weight: latin ? 650 : 700, family: latin ? T.ui : T.arBig, color: T.text, align: 'center', dir: latin ? 'ltr' : 'rtl' });
-    y += 30;
+    const t = fitText(ctx, clean(song.title), (z) => `${tW} ${z}px ${tFam}`, latin ? 32 : 44, latin ? 24 : 30, maxW);
+    y += 4; block(t.lines, t.size, tW, tFam, T.text, tDir, 12);
     const who = [song.titleEn && song.titleEn !== song.title && song.titleEn !== 'My song' ? song.titleEn : '', song.artist].filter(Boolean).join(' · ');
-    if (who) { draw(who, W / 2, y, { size: 16, weight: 500, family: T.ui, color: T.muted, align: 'center' }); y += 28; }
+    if (who) block(fitText(ctx, who, (z) => `500 ${z}px ${T.ui}`, 16, 15, maxW).lines, 16, 500, T.ui, T.muted, 'ltr', 12);
     const mq = song.id === 'maqamat' ? '' : song.maqam;   // a scale: its version is the maqam (named on the next line)
     if (mq && !/^\d/.test(mq)) {
-      const ar = maqamArabic(mq), en = clean(mq), dot = '   ·   ';
+      const ar0 = maqamArabic(mq, song.maqamRead), ar = ar0 ? arNotes('مقام ' + ar0) : '', en = clean(mq).replace(/\bmiN\b/g, 'Mi'), dot = '   ·   ';   // a tonic's sign stays beside its name (مي♮), as in the app
       const fEn = { size: 17, weight: 600, family: T.ui, color: T.text, align: 'left', dir: 'ltr' };
       const fAr = { size: 18, weight: 600, family: T.ar, color: T.text, align: 'left', dir: 'rtl' };
       ctx.font = `600 17px ${T.ui}`; const wEn = ctx.measureText(en).width, wDot = ar ? ctx.measureText(dot).width : 0;
-      ctx.font = `600 18px ${T.ar}`; const wAr = ar ? ctx.measureText('مقام ' + ar).width : 0;
-      let x = W / 2 - (wEn + wDot + wAr) / 2;
-      draw(en, x, y, fEn); x += wEn;
-      if (ar) { draw(dot, x, y, { ...fEn, color: T.muted }); x += wDot; draw('مقام ' + ar, x, y, fAr); }
-      y += 26;
+      ctx.direction = 'rtl'; ctx.font = `600 18px ${T.ar}`; const wAr = ar ? ctx.measureText(ar).width : 0; ctx.direction = 'ltr';
+      const mEn = metric(ctx, `600 17px ${T.ui}`, en), mAr = ar ? metric(ctx, `600 18px ${T.ar}`, ar) : { a: 0, d: 0 };
+      if (wEn + wDot + wAr <= maxW) {
+        y += Math.max(mEn.a, mAr.a);
+        let x = W / 2 - (wEn + wDot + wAr) / 2;
+        draw(en, x, y, fEn); x += wEn;
+        if (ar) { draw(dot, x, y, { ...fEn, color: T.muted }); x += wDot; draw(ar, x, y, { ...fAr, raw: true }); }
+        y += Math.max(mEn.d, mAr.d) + 12;
+      } else {   // too wide for one line: the English, then the Arabic under it
+        block(fitText(ctx, en, (z) => `600 ${z}px ${T.ui}`, 17, 15, maxW).lines, 17, 600, T.ui, T.text, 'ltr', 8);
+        if (ar) block([ar], 18, 600, T.ar, T.text, 'rtl', 12, { raw: true });
+      }
     }
   } else {
-    y += 28;
-    draw(song.title, W / 2, y, { size: 28, weight: latin ? 650 : 700, family: latin ? T.ui : T.arBig, color: T.text, align: 'center', dir: latin ? 'ltr' : 'rtl' });
-    y += 28;
+    const t = fitText(ctx, clean(song.title), (z) => `${tW} ${z}px ${tFam}`, 28, 22, maxW);
+    y += 4; block(t.lines, t.size, tW, tFam, T.text, tDir, 12);
   }
   const bits = [`${version.name}${version.passes.length > 1 ? ' · ' + pass.title : ''}`];
   if (song.part && !/^whole /i.test(song.part) && song.part !== 'Exercise') bits.push(song.part);
@@ -122,12 +164,12 @@ function header(ctx, info, T, page, pages, draw) {
   if (tu && Number.isFinite(tu.offset) && Math.abs(tu.offset) >= 0.1) bits.push(`recording ${Math.round(Math.abs(tu.offset) * 100)} cents ${tu.offset < 0 ? 'low' : 'high'}`);
   if (refHz && Math.round(refHz) !== 440) bits.push(`A = ${Math.round(refHz)} Hz`);
   if (pages > 1) bits.push(`Page ${page + 1} of ${pages}`);
-  draw(bits.join('  ·  '), W / 2, y, { size: 15, weight: 500, family: `${T.ui}, ${T.ar}`, color: T.muted, align: 'center', bidi: true });
-  y += 22;
+  const info2 = fitText(ctx, arNotes(bits.join('  ·  ')), (z) => `500 ${z}px ${T.ui}, ${T.ar}`, 15, 14, maxW, '  ·  ');
+  block(info2.lines, info2.size, 500, `${T.ui}, ${T.ar}`, T.muted, 'ltr', 4, { raw: true });
+  y += 10;
   ctx.fillStyle = T.gold; ctx.fillRect(W / 2 - 14, y, 28, 2);   // brass: one small accent, nothing else
   return y + 30;
 }
-
 const FOOT_H = 64;
 function footer(draw, h, T) {
   const y = h - 28;
@@ -163,12 +205,20 @@ export async function makeNoteSheet(info) {
     ].map((p) => p.catch(() => null)));
   }
   const probe = document.createElement('canvas').getContext('2d');
+  // a row's geometry from the fonts' own measured ink: the count line starts UNDER_GAP below the deepest descender of
+  // the names (ري مي سي), the touches line UNDER_GAP / 2 below the count line
+  const nm = metric(probe, `600 ${NOTE}px ${T.ar}`, 'ري مي سي جواب صول دو'), um = metric(probe, `600 ${TAG}px ${T.ui}, ${T.ar}`, '×12 جواب قرار رش');
+  const tm = metric(probe, `500 ${TOUCH_SIZE}px ${T.ui}, ${T.ar}`, '+ فا صول سي♭');
+  const UNDER_DY = Math.ceil(nm.d + UNDER_GAP + um.a), TOUCH_DY = Math.ceil(UNDER_DY + um.d + UNDER_GAP / 2 + tm.a);
+  const ROW_H = Math.ceil(ROW_TOP + UNDER_DY + um.d + 8), TOUCH_H = Math.ceil(TOUCH_DY - UNDER_DY - um.d + tm.d);
+  const rowH = (row) => ROW_H + (row.some((c) => c.touch) ? TOUCH_H : 0);
   const lines = linesOf(pass.notes).map((ln, k) => {
     const rows = wrapLine(cellsOf(probe, ln, T));
-    return { line: k + 1, rows, h: rows.length * ROW_H + LINE_GAP };
+    return { line: k + 1, rows, h: rows.reduce((t, r) => t + rowH(r), 0) + LINE_GAP };
   });
-  const hasOrn = lines.some((l) => l.rows.some((r) => r.some((c) => c.kind)));
-  const LEG_H = hasOrn ? 34 : 0;
+  // the ornament legend: only the marks used on that page
+  const kindsOf = (pl) => Object.keys(ORN).filter((k) => pl.some((l) => l.rows.some((r) => r.some((c) => c.kind === k))));
+  const legH = (pl) => (kindsOf(pl).length ? 34 : 0);
   // pages: the header's height is measured on a scratch canvas, then lines are packed whole
   const headH = (page, pages) => { const c = document.createElement('canvas').getContext('2d'); return header(c, info, T, page, pages, () => {}); };
   // the fewest pages that hold every line whole under MAX_H, the lines shared out so the pages are about equally tall
@@ -179,47 +229,55 @@ export async function makeNoteSheet(info) {
     for (const l of lines) { out[Math.min(k - 1, Math.floor((before + l.h / 2) / (total / k)))].push(l); before += l.h; }
     return out.filter((pl) => pl.length);
   };
-  const fits = (sp) => sp.every((pl, p) => headH(p, sp.length) + pl.reduce((t, l) => t + l.h, 0) + LEG_H + FOOT_H <= MAX_H || pl.length === 1);
+  const fits = (sp) => sp.every((pl, p) => headH(p, sp.length) + pl.reduce((t, l) => t + l.h, 0) + legH(pl) + FOOT_H <= MAX_H || pl.length === 1);
   let split = plan(1);
   for (let k = 2; !fits(split) && k <= lines.length; k++) split = plan(k);
   const debug = { title: song.title, lines: lines.length, minTextPx: MIN_TEXT_PX, pages: [] };
   const pages = split.map((pl, p) => {
-    const bodyH = pl.reduce((s, l) => s + l.h, 0), h = Math.ceil(headH(p, split.length) + bodyH + LEG_H + FOOT_H);
+    const bodyH = pl.reduce((s, l) => s + l.h, 0), h = Math.ceil(headH(p, split.length) + bodyH + legH(pl) + FOOT_H);
     const cv = document.createElement('canvas'); cv.width = W * S; cv.height = h * S;
     const ctx = cv.getContext('2d'); ctx.scale(S, S);
-    const dbg = { width: cv.width, height: cv.height, rows: [], texts: [] };
+    const dbg = { width: cv.width, height: cv.height, rows: [], texts: [], legend: kindsOf(pl) };
     const draw = (s, x, y, o) => {
       const txt = o.raw ? s : o.bidi ? arNotes(s) : clean(s);
       ctx.font = `${o.weight || 500} ${o.size}px ${o.family}`; ctx.fillStyle = o.color; ctx.textAlign = o.align || 'left';
       ctx.direction = o.dir || 'ltr'; ctx.fillText(txt, x, y);
       const m = ctx.measureText(txt);
       dbg.texts.push({ text: clean(s), size: o.size * S, x0: (x - m.actualBoundingBoxLeft) * S, x1: (x + m.actualBoundingBoxRight) * S,
-        y0: (y - m.actualBoundingBoxAscent) * S, y1: (y + m.actualBoundingBoxDescent) * S });
+        y0: (y - m.actualBoundingBoxAscent) * S, y1: (y + m.actualBoundingBoxDescent) * S, ...(o.role ? { role: o.role, cell: o.cell, line: o.line } : {}) });
     };
     ctx.fillStyle = T.bg; ctx.fillRect(0, 0, W, h);
     let y = header(ctx, info, T, p, split.length, draw);
     pl.forEach((l, li) => {
       if (li > 0) { ctx.fillStyle = T.line; ctx.fillRect(PAD, y - LINE_GAP / 2 - 0.5, W - 2 * PAD, 1); }
-      draw(String(l.line), PAD, y + 40, { size: 15, weight: 600, family: T.ui, color: T.faint, align: 'left' });
-      dbg.rows.push({ line: l.line, notes: l.rows.flat().map((c) => c.name + (c.cnt ? ' ' + clean(c.cnt) : '')), wraps: l.rows.length });
-      l.rows.forEach((row, ri) => {
-        const base = y + ri * ROW_H + 40;
+      draw(String(l.line), W - PAD, y + ROW_TOP, { size: 15, weight: 600, family: T.ui, color: T.faint, align: 'right', role: 'num', line: l.line });
+      dbg.rows.push({ line: l.line, notes: l.rows.flat().map((c) => c.name + (c.cnt ? ' ' + clean(c.cnt) : '')), wraps: l.rows.length,
+        cells: l.rows.flat().map((c) => ({ x0: c.x0 * S, x1: c.x1 * S, w: c.w * S, nameW: c.nameW * S, underW: c.underW * S, touchW: c.touchW * S, touch: clean(c.touch) })) });
+      let ry = y, ci = 0;
+      l.rows.forEach((row) => {
+        const base = ry + ROW_TOP;
         for (const c of row) {
-          // right to left inside the cell: [ornament][name][count] read from the right: the mark first, as a grace is written
-          let x = c.x1;
+          const id = `${l.line}.${ci++}`, tag = { line: l.line, cell: id };
+          // right to left inside the cell: [ornament][name] read from the right: the mark first, as a grace is written;
+          // the name, its count line and its touches line centred on one axis
+          const ax = Math.max(c.x0 + (c.nameW + c.ornW) / 2, Math.min(c.x1 - c.w / 2, c.x1 - (c.nameW + c.ornW) / 2));
+          let x = ax + (c.nameW + c.ornW) / 2;
           if (c.kind) { const my = base - NOTE * 0.9, mw = drawOrn(ctx, c.kind, x - c.ornW + 5, my, ORN_SIZE, T.muted); x -= c.ornW;
-            dbg.texts.push({ text: '(' + c.kind + ')', size: ORN_SIZE * S, x0: (c.x1 - c.ornW + 5) * S, x1: (c.x1 - c.ornW + 5 + mw) * S, y0: my * S, y1: (my + ORN_SIZE) * S }); }
-          const nx = x - c.nameW;
-          draw(c.base, nx, base, { size: NOTE, weight: 600, family: T.ar, color: T.text, align: 'left', dir: 'rtl' });
-          if (c.sign) draw(c.sign, nx + c.baseW + NOTE * SIGN_GAP, base - NOTE * SIGN_UP, { size: NOTE * SIGN_EM, weight: 600, family: T.ui, color: T.text, align: 'left', dir: 'ltr', sign: true });
-          if (c.under) draw(c.under, Math.max(c.x0 + c.underW / 2, Math.min(x - c.nameW / 2, c.x1 - c.underW / 2)), base + 24, { size: TAG, weight: 600, family: `${T.ui}, ${T.ar}`, color: T.muted, align: 'center', dir: 'rtl', raw: true });
+            dbg.texts.push({ text: '(' + c.kind + ')', size: ORN_SIZE * S, x0: (x + 5) * S, x1: (x + 5 + mw) * S, y0: my * S, y1: (my + ORN_SIZE) * S, role: 'orn', ...tag }); }
+          const nx = x - c.nameW, mid = nx + c.nameW / 2;
+          draw(c.base, nx, base, { size: NOTE, weight: 600, family: T.ar, color: T.text, align: 'left', dir: 'rtl', role: 'name', ...tag });
+          if (c.sign) draw(c.sign, nx + c.baseW + NOTE * SIGN_GAP, base - NOTE * SIGN_UP, { size: NOTE * SIGN_EM, weight: 600, family: T.ui, color: T.text, align: 'left', dir: 'ltr', sign: true, role: 'sign', ...tag });
+          const ux = (w) => Math.max(c.x0 + w / 2, Math.min(mid, c.x1 - w / 2));
+          if (c.under) draw(c.under, ux(c.underW), base + UNDER_DY, { size: TAG, weight: 600, family: `${T.ui}, ${T.ar}`, color: T.muted, align: 'center', dir: 'rtl', raw: true, role: 'under', ...tag });
+          if (c.touch) draw(c.touch, ux(c.touchW), base + TOUCH_DY, { size: TOUCH_SIZE, weight: 500, family: `${T.ui}, ${T.ar}`, color: T.faint, align: 'center', dir: 'rtl', raw: true, role: 'touch', ...tag });
         }
+        ry += rowH(row);
       });
       y += l.h;
     });
-    if (hasOrn) {
+    if (dbg.legend.length) {
       let x = PAD; const ly = h - FOOT_H - 8;
-      for (const k of Object.keys(ORN)) {
+      for (const k of dbg.legend) {
         const mw = drawOrn(ctx, k, x, ly - 13, 14, T.muted); x += mw + 6;
         draw(ORN[k].word, x, ly, { size: SMALL, weight: 500, family: T.ui, color: T.faint, align: 'left' });
         ctx.font = `500 ${SMALL}px ${T.ui}`; x += ctx.measureText(ORN[k].word).width + 22;
@@ -236,16 +294,27 @@ export async function makeNoteSheet(info) {
 
 const blobOf = (cv) => new Promise((res, rej) => cv.toBlob((b) => (b ? res(b) : rej(new Error('PNG not made'))), 'image/png'));
 
-/** make the sheet and save it: the share sheet on a phone that can share files (iPhone: Save Image), else a download */
-export async function saveNoteSheet(info) {
-  const { pages } = await makeNoteSheet(info);
+/** build the sheet's PNG files ahead of the tap that saves them: { files: [File], debug } */
+export async function buildNoteSheet(info) {
+  const { pages, debug } = await makeNoteSheet(info);
   const files = [];
   for (const p of pages) files.push(new File([await blobOf(p.canvas)], p.name, { type: 'image/png' }));
+  return { files, debug };
+}
+
+/** save ready files. Called INSIDE the tap, with nothing awaited before navigator.share (iPhone Safari refuses a share
+ *  that comes after an await: the tap's permission is gone). A phone that can share files gets the share sheet with all
+ *  the pages in one call (iPhone: Save Image); anything else downloads them through a link.
+ *  -> a Promise of { how: 'share' | 'cancel' | 'download', files } */
+export function saveFiles(files, title) {
   const touch = matchMedia('(pointer: coarse)').matches;
   if (touch && navigator.canShare && navigator.share && navigator.canShare({ files })) {
-    try { await navigator.share({ files, title: clean(info.song.title) }); return { how: 'share', files: files.map((f) => f.name) }; }
-    catch (e) { if (e && e.name === 'AbortError') return { how: 'cancel', files: [] }; }   // not allowed here (no tap left): download
+    return navigator.share({ files, title: clean(title) }).then(() => ({ how: 'share', files: files.map((f) => f.name) }),
+      (e) => (e && e.name === 'AbortError' ? { how: 'cancel', files: [] } : download(files)));   // refused: download
   }
+  return download(files);
+}
+async function download(files) {
   for (const f of files) {
     const url = URL.createObjectURL(f), a = document.createElement('a');
     a.href = url; a.download = f.name; a.rel = 'noopener'; document.body.append(a); a.click(); a.remove();
