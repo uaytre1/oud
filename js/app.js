@@ -2228,7 +2228,7 @@ async function lessonListen() {
 function lessonSlow() {
   const list = groupsOf(sectionNotes().filter((n) => !n.grace));
   renderStrip(list, { quiet: true });
-  showBig(list[0], list.slice(1, 4), TREM_RATE && isTremG(list[0]) ? ` · رش: ${tremNeed(list[0])} quick strokes` : needPicks(list[0]) > 1 ? ` · ${needPicks(list[0])} picks` : '');   // a tremolo asks for 3 picks, never its strokes (TREM_SHOW); TREM_RATE: its strokes; WHERE_ONE_LINE (2026-12-12, fit builder): "2 picks", not "pick it 2 times", which wrapped at 320 px and pushed Next under the bar
+  showBig(list[0], list.slice(1, 4), TREM_RATE && isTremG(list[0]) ? ` · ×${tremNeed(list[0])} رش` : needPicks(list[0]) > 1 ? ` · ${needPicks(list[0])} picks` : '');   // a tremolo asks for 3 picks, never its strokes (TREM_SHOW); TREM_RATE: its strokes; WHERE_ONE_LINE (2026-12-12, fit builder): "2 picks", not "pick it 2 times", which wrapped at 320 px and pushed Next under the bar; TREM_WHERE_SHORT (lead, 2026-12-13): "×4 رش" as the chip says, not "رش: 4 quick strokes" (411 px at 24 px, wrapped on every phone)
   if (PASS_HOLDS && !focus && !currentGuideItem()) say(PASS_TEXT.slowShort);   // PASS_HOLDS: the rule before he starts
   setActions([{ label: '🎤 Start', primary: true, fn: () => practice.start('wait'), id: 'mainBtn' },
     { label: '▶ Hear it', round: true, fn: () => playPhrase(sectionNotes(), 0.75) }]);
@@ -2884,7 +2884,7 @@ const practice = {
     this.list.forEach((m, k) => markStrip(m.i, k < this.wi ? (this.grades && this.grades.get(k) && this.grades.get(k) !== 'right' ? 'ok close' : 'ok') : k === this.wi ? 'now' : null));
     const c = markStrip(n.i, 'now'); if (c) centerChip(c);
     showBig(n, this.list.slice(this.wi + 1, this.wi + 4),
-      TREM_RATE && isTremG(n) ? ` · رش: ${tremNeed(n)} quick strokes` : needPicks(n) > 1 ? (this.left === needPicks(n) ? ` · ${needPicks(n)} picks` : ` · ${this.left} more`) : '');
+      TREM_RATE && isTremG(n) ? ` · ×${tremNeed(n)} رش` : needPicks(n) > 1 ? (this.left === needPicks(n) ? ` · ${needPicks(n)} picks` : ` · ${this.left} more`) : '');
     if (this.active && this.saidWi !== this.wi) { this.saidWi = this.wi; sayNote(n); }
   },
   advance() {
@@ -4103,7 +4103,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-12.105';
+const BUILD = '2026-12-13.1';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

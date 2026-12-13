@@ -4,7 +4,10 @@ One page to follow the team. Agents update it after every step, and remove what 
 **The owner's live board is https://uaytre1.github.io/oud/dash/** (he reads it on his phone). Update it with `python3 tools/dash_update.py` (see its header), push, and send an ntfy note with the button "Open the live board".
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
-## 2026-12-12 (Claude): live 2026-12-12.105
+## 2026-12-13 (Claude): live 2026-12-13.1
+- .1 (13 Dec): a tremolo note's line says "×4 رش" on one line (it wrapped on every phone); the upload page is called "Make a song", like the Songs row.
+
+## 2026-12-12 (Claude): live 2026-12-12.105 (earlier)
 - .105: uploads keep ornaments (grace notes, mordents, trills) on their main note instead of writing them as extra notes; nothing shows or plays them yet.
 - .104: on small phones the lesson fits above the bottom bar ("· 2 picks"); the Songs row says "Make a song"; the quarter-tone drill comes after Bayati.
 - .103: the tuner no longer jumps when opened directly; the UI tests are up to date with today's app.

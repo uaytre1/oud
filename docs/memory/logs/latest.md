@@ -7,6 +7,14 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-13 [claude] Build 2026-12-13.1: two small fixes from the hand-off list
+- TREM_WHERE_SHORT (js/app.js, LESSON showBig / stepWait, wording only): a tremolo note's where line says " · ×N رش" like
+  its chip, not " · رش: N quick strokes" (411 px at 24 px, two lines on every phone). ONE_NAME (js/my-songs.js): the
+  upload page's heading is "Make a song", the Songs row's words.
+- Tested: the where line at 320x568, 375x667, 390x844 with the widest text ("String 6 · finger 4 · ×12 رش"): 1 line each
+  (the old text: 2 lines each); release check, unit 77/77, lint_css 0, smoke OK, offline update. Not on his iPhone.
+- Owner, same day: weekly usage limit now 80%; tests short, medium (10 min max) only when needed, long only when asked.
+
 ## 2026-12-13 [claude] Lead: spoken ornament names checked; 8 technique videos read (lab only, no app change)
 - Item 1 of the hand-off (spoken note names of the 7 ornament videos), finished in the private lab folder
   (research/ornament-videos-2026-12-12/lab: REPORT-2.md, labels-v2.json, clean-transcripts.md, orn_spoken.py). One

@@ -412,7 +412,7 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
     if (!job || job.state === 'error') {
       // Keep the file picker and sample comparison within reach on the same screen.
       box.append(el('div', 'up-hero', '<span class="up-disc" aria-hidden="true"><svg class="dic up-ic" viewBox="0 0 32 32" aria-hidden="true"><path class="f" d="M8 3h11l6 6v17a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M8 3h11l6 6v17a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM19 3v6h6"/><path d="M10.5 18v3M13.5 15v9M16.5 17v5"/><circle class="g" cx="24" cy="24" r="6.5"/><path class="d" d="M24 27.2v-6.2M21.4 23.4 24 20.8l2.6 2.6"/></svg></span>'));
-      box.append(el('h1', 'up-title', 'Make a song from a recording'));
+      box.append(el('h1', 'up-title', 'Make a song'));   // ONE_NAME (lead, 2026-12-13): the same words as the Songs row; the lead line says from what
       box.append(el('p', 'up-lead', 'Choose an oud video or audio file. The app finds its notes on this phone; nothing is uploaded.'));
       if (job && job.state === 'error') box.append(el('p', 'up-error', job.error));
       const b = el('button', 'btn primary wide up-go', 'Choose a recording'); b.type = 'button';
