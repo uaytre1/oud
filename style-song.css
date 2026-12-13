@@ -72,8 +72,9 @@
 #songView .sg-rib.done { background: color-mix(in srgb, var(--ok) 22%, var(--card)); color: var(--text); }
 #songView .sg-rib.done.alt { background: color-mix(in srgb, var(--ok) 15%, var(--card)); }
 #songView .sg-rib i { position: absolute; top: 4px; right: 6px; font-style: normal; font-size: var(--t-cap); line-height: 1; color: var(--ok); }
-#songView .sg-rib.sel, #songView .sg-join.sel { background: var(--sg-pearl); color: var(--sg-on-pearl); box-shadow: 0 6px 18px -10px var(--text-hi); }
-#songView .sg-rib.sel i { color: var(--sg-on-pearl); }
+/* V1 (fix round): the chosen line = walnut-2 + spruce + the pearl ring (was a solid pearl block, the brightest thing on the page) */
+#songView .sg-rib.sel, #songView .sg-join.sel { background: var(--card2); color: var(--text); box-shadow: inset 0 0 0 1.5px var(--pearl-2), 0 0 12px -2px var(--pearl-glow); }
+#songView .sg-rib.sel.done { background: color-mix(in srgb, var(--ok) 22%, var(--card)); }
 #songView .sg-join { flex: 0 0 26px; height: 52px; margin: 0 -2px; padding: 0; border: 0; border-radius: var(--r-tile); background: none; cursor: pointer;
   color: var(--text); font: 600 var(--t-row)/1 var(--ui); box-shadow: inset 0 0 0 1px var(--line); }
 #songView .sg-join.done { color: var(--ok); box-shadow: none; }
@@ -134,8 +135,8 @@
 #songView .sg-verbox .vchips { padding-bottom: 10px; }
 #songView .vchip { border: 0; background: var(--card2); color: var(--text); }
 #songView #svExVer .vchip { background: var(--card); }
-#songView .vchip.on { background: var(--sg-pearl); color: var(--sg-on-pearl); }
-#songView .vchip.on i { color: var(--sg-on-pearl); }
+#songView .vchip.on { background: var(--card2); color: var(--text); box-shadow: inset 0 0 0 1.5px var(--pearl-2), 0 0 12px -2px var(--pearl-glow); }   /* V1 */
+#songView .vchip.on i { color: var(--pearl-2); }
 #songView .vchip i { color: var(--muted); }
 #songView .vchip.more { color: var(--muted); }
 #songView #svExVer:empty { display: none; }

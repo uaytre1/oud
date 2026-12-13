@@ -368,8 +368,7 @@ button { touch-action: manipulation; }
 .vchips::-webkit-scrollbar { display: none; }
 .vchip { flex: 0 0 auto; border: 1px solid var(--frame); background: var(--card); border-radius: var(--r-pill); padding: 9px 14px; font-size: var(--t-sub); cursor: pointer; white-space: nowrap; }
 .vchip i { font-style: normal; font-size: var(--t-cap); color: var(--muted); font-weight: 650; }
-.vchip.on { background: var(--pearl-2); border-color: var(--pearl-2); color: var(--on-gold); font-weight: 650; }
-.vchip.on i { color: var(--on-gold); }
+.vchip.on { font-weight: 650; }   /* V1: the look is in block 4 below (walnut-2 + pearl ring) */
 .vchip.more { color: var(--muted); border-style: dashed; }
 
 /* string and finger on every note chip (owner, 2026-11-23) */
@@ -2114,9 +2113,13 @@ html :is(button, summary, a, select, [role="button"], input):focus-visible { out
 html .btn.primary:focus-visible { outline: 2px solid var(--pearl-2); outline-offset: 3px; }
 
 /* -- 4. choices (segmented controls, chips, options): selected = raised walnut-2 + spruce + a pearl ring -- */
+/* V1 (fix round 2026-12-13): ONE selected look. A choice (segment, chip, version, line tile) = walnut-2 + spruce text + a
+   1.5 px pearl ring; a tab (the lesson's and the risha trainer's mode tabs) = a 2 px pearl underline; only the bottom tab
+   bar is brass. The segments were raised walnut with no ring, the line tiles and version chips a solid pearl block
+   brighter than the one brass button, the mode tabs a brass underline. */
 .seg { background: var(--card); padding: 3px; gap: 3px; }
 .seg button { border-radius: var(--r-tile); color: var(--muted); }
-.seg button.on, .seg button[aria-pressed="true"] { background: var(--card2); color: var(--text); font-weight: 650; box-shadow: var(--lift), 0 1px 3px color-mix(in srgb, var(--black) 45%, transparent); }
+.seg button.on, .seg button[aria-pressed="true"] { background: var(--card2); color: var(--text); font-weight: 650; box-shadow: inset 0 0 0 1.5px var(--pearl-2); }
 .vchip.on, .pchip.on, .compare-sources [aria-pressed="true"], .path-stage-choice[aria-pressed=true] { background: var(--card2); color: var(--text); border-color: transparent;
   box-shadow: inset 0 0 0 1.5px var(--pearl-2), 0 0 12px -2px var(--pearl-glow); }
 .vchip.on i { color: var(--pearl-2); }
@@ -2147,7 +2150,7 @@ html .btn.primary:focus-visible { outline: 2px solid var(--pearl-2); outline-off
 #lesson .big-note, .rp-note { color: var(--pearl-ink); text-shadow: 0 0 36px var(--pearl-glow); }
 #bigNext .nx1, #lesson .big-next .nx1 { background: none; border-color: transparent; box-shadow: none; }
 .steps button { border-color: transparent; background: none; }
-.steps button.on { border-color: transparent; background: none; color: var(--text); box-shadow: inset 0 -2px 0 var(--gold); border-radius: 0; }
+.steps button.on { border-color: transparent; background: none; color: var(--text); box-shadow: inset 0 -2px 0 var(--pearl-2); border-radius: 0; }   /* V1: a tab's pearl underline */
 .steps button.on:not(.ok) i { background: var(--card2); color: var(--text); }
 
 /* -- 6. the fingerboard is ebony with spruce strings; the lit string, the target and the finger dot in pearl.
@@ -2211,10 +2214,10 @@ body.has-tabs .screen:not([hidden]) .actions { bottom: calc(max(12px, env(safe-a
 /* -- 9. the frames that were a control's only shape get a walnut-2 fill (found by turning --frame on and listing the
       controls with no fill and no shadow: the song player's loop / speed pills, Hear it slower, the path's How pills) -- */
 .mc-link, .ps-how { background: var(--card2); color: var(--text); box-shadow: var(--lift); }
-/* the lesson: the step control is quiet text with a brass underline under the chosen step (a tab, so brass), the note
+/* the lesson: the step control is quiet text with a pearl underline under the chosen step (V1: brass is the tab bar's only), the note
    sheet sits on the page (no walnut box), fast notes are grouped by an amber dashed edge ("watch out", not a label) */
 #lesson .steps button { background: none; border-radius: 0; }
-#lesson .steps button.on { background: none; color: var(--text); box-shadow: inset 0 -2px 0 var(--gold); }
+#lesson .steps button.on { background: none; color: var(--text); box-shadow: inset 0 -2px 0 var(--pearl-2); }
 .lesson-foot .lesson-options summary { border-color: transparent; box-shadow: var(--lift); }
 /* Today's maqam chips: today = now (pearl ring), its caption spruce */
 .hm-maq.today { border-color: transparent; box-shadow: inset 0 0 0 1.5px var(--pearl-2); }
