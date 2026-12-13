@@ -1764,7 +1764,7 @@ function neckSVG(n, others = [], heard = null) {
     for (const o of others) s += `<circle class="omark" cx="${neckX(o.midi, n.string).toFixed(1)}" cy="${y}" r="3.6"/>`;
     if (n.finger) s += `<circle cx="${X.toFixed(1)}" cy="${y}" r="26" fill="url(#${gg})"/><circle class="target" cx="${X.toFixed(1)}" cy="${y}" r="17"/>` +
       `<circle class="dot" cx="${X.toFixed(1)}" cy="${y}" r="13"/><text class="fn" x="${X.toFixed(1)}" y="${y + 5}">${n.finger}</text>`;
-    else s += `<circle class="ring" cx="${nut + 16}" cy="${y}" r="11"/><text class="fo" x="${nut + 16}" y="${y + 4.5}">0</text>`;
+    else s += `<circle class="ring" cx="${nut + 24}" cy="${y}" r="11"/><text class="fo" x="${nut + 24}" y="${y + 4.5}">0</text>`;   // V16 (review 2026-12-13): 8 px clear of the nut, so the heard dot there no longer covers half the ring
     // Replay: where the finger really landed (the pitch heard), when it is near the target
     if (heard && Math.abs(heard.midi - n.midi) <= 1.5) {
       const hx = Math.max(nut + 6, Math.min(W - 8, neckX(heard.midi, n.string)));

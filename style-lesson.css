@@ -243,6 +243,9 @@ body.in-lesson { padding-bottom: 0; }
 #lesson #stage .lesson-options summary .lo-dots { display: block; }
 #lesson #stage #lessonOptionsLabel { display: none; }
 #lesson.practising #stage .lesson-toolbar { display: none; }
+/* V16 (review 2026-12-13: the Options panel left the neck's number column showing beside it): the panel spans the stage's
+   width above the foot (at most 640 px), anchored at the ⋯ button's right edge */
+#lesson #stage .lesson-foot .lesson-panel { width: min(640px, calc(100vw - var(--pl) - var(--pr))); }
 /* COUNT_IN_BUTTON (critique L4, motion.md fix 10): the countdown IS the main button; it fills over 2 s, then starts */
 #lesson #stage .actions .btn.counting { position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: center; gap: 2px; flex-grow: 2.2; padding-left: 8px; padding-right: 8px; }
 #lesson #stage .actions .btn.counting .cd-fill { position: absolute; inset: 0 auto 0 0; width: 0; background: color-mix(in srgb, var(--on-gold) 18%, transparent); pointer-events: none; }
