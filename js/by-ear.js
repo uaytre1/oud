@@ -83,7 +83,7 @@ export function createByEar({ $, el, store, listener, neckSVG, where, setActions
       <p class="be-hint" id="beHint"></p>
       <div class="neck be-neck" id="beNeck" hidden></div>
       <div class="be-card" id="beCard" hidden></div>
-      <button class="be-link" id="beGame" type="button">Maqam echo game ›</button>`;
+      <button class="be-link" id="beGame" type="button">Call and response: maqam ›</button>`;
     p.dataset.built = '1';
     $('#beGame').addEventListener('click', () => { if (S.view === 'game') { stop(true); S.view = 'line'; render(); } else openGame(); });
     return p;
@@ -135,7 +135,7 @@ export function createByEar({ $, el, store, listener, neckSVG, where, setActions
     if (S.active) return;
     const h = here(), st = lineState(h), rv = reviews()[h.key];
     S.phase = st.phase;
-    $('#beCard').hidden = true; $('#beGame').hidden = false; $('#beGame').textContent = 'Maqam echo game ›';
+    $('#beCard').hidden = true; $('#beGame').hidden = false; $('#beGame').textContent = 'Call and response: maqam ›';
     $('#beClock').hidden = true; neck(null);
     const list = st.phase === 'bridge' ? h.bridge : h.groups;
     const upTo = st.phase === 'find' ? Math.min(lineProg(h.key).foundUpTo || 0, list.length - 1) : 0;   // B8: Find goes on where it stopped
@@ -448,7 +448,7 @@ export function createByEar({ $, el, store, listener, neckSVG, where, setActions
     const G = S.game;
     $('#beCard').hidden = true; $('#beClock').hidden = true; neck(null);
     $('#beGame').hidden = false; $('#beGame').textContent = '‹ Back to the line';
-    stage(`Maqam echo · ${G.scale.name}`);   // B2: the tonic named (Nahawand on صول)
+    stage(`Call and response · ${G.scale.name}`);   // U2 (fix round): one name for the phrase games   // B2: the tonic named (Nahawand on صول)
     gameDraw();
     if (G.state === 'idle') {
       say(G.done ? `${G.done} ${G.done === 1 ? 'phrase' : 'phrases'} played back` : `It plays ${G.len} notes. Play them back.`);

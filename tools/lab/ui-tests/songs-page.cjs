@@ -48,7 +48,7 @@ let fails = 0; const ok = (n, c, i = '') => { if (!c) fails++; console.log(`${c 
     ok(`${w}: the Version row on the page opens the same sheet`, await p.evaluate(() => !document.querySelector('#svMore').hidden && /Main|Player/.test(document.querySelector('#svVerVal').textContent)));
     await p.keyboard.press('Escape'); await p.waitForTimeout(200);
     ok(`${w}: Escape closes it`, await p.evaluate(() => document.querySelector('#svMore').hidden));
-    ok(`${w}: Learn it by ear and the whole song yourself are on the page`, await sel('#svEcho') && await sel('#svWhole'));
+    ok(`${w}: Call and response and the whole song yourself are on the page`, await sel('#svEcho') && await sel('#svWhole'));
     await p.click('#svWhole'); await p.waitForTimeout(500);
     ok(`${w}: "Play the whole intro yourself" opens the whole part`, await p.evaluate(() => location.hash.startsWith('#/lesson/all')));
     // 4. joins: lines 1 and 2 learned -> a + between them, chosen first

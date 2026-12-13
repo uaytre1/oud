@@ -162,7 +162,7 @@ export function createCoach(d) {
       $('#ecSong').innerHTML = `<bdi class="ar">${song.title}</bdi>`;
       // NOTES_BY_EAR: the maqam is named and its home note sounds under it (the drone on by default here, as in Taqsim)
       const one = Boolean(song.singleNotes);
-      $('#echoView .bar-title').textContent = one ? 'Notes by ear' : 'Call and response';
+      $('#echoView .bar-title').textContent = 'Call and response';   // U2 (fix round): one name; the line under says single notes
       $('#echoView .ec-help').hidden = one;   // the line above says it for this practice
       this.sw = droneSwitch($('#ecDrone'), one ? 'drone.earnotes' : 'drone.echo', () => tonicPc(ctx().song, ctx().version), one);
       this.reset(); this.draw(one ? `From maqam ${maqamLabel(song.maqam)}. It plays one note over the home note; play it back. Then two, then three.` : 'Tap Start, listen, then play it back by ear.', '');

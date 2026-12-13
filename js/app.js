@@ -744,8 +744,8 @@ function maqamEarSong(m) {
   const pal = [...v.lines[0], ...v.lines[1]].filter((k, i, a) => a.indexOf(k) === i);
   const groups = [[0], [2], [1], [3], [4], [7], [5], [6], [0, 1], [0, 2], [2, 1], [0, 3], [3, 4], [4, 2], [0, 1, 2], [2, 1, 0], [2, 3, 4], [4, 3, 2], [0, 1, 2, 3], [3, 2, 1, 0], [4, 5, 6, 7]];
   const tonic = ((NOTES[pal[0]] || {}).name || 'Re').split(' ')[0];
-  return useSong({ id: 'ear-' + m, title: MAQAM_AR[m], titleEn: `${MAQAM_NAME[m]}: notes by ear`, artist: '', part: 'Notes by ear', maqam: `${MAQAM_NAME[m]} on ${tonic}`,
-    exercise: true, singleNotes: true, versions: [{ id: 'ear', name: 'Notes by ear', paced: true, lines: groups.map((g) => g.map((i) => pal[i]).filter(Boolean)) }] });
+  return useSong({ id: 'ear-' + m, title: MAQAM_AR[m], titleEn: `${MAQAM_NAME[m]}: single notes`, artist: '', part: 'Single notes', maqam: `${MAQAM_NAME[m]} on ${tonic}`,
+    exercise: true, singleNotes: true, versions: [{ id: 'ear', name: 'Single notes', paced: true, lines: groups.map((g) => g.map((i) => pal[i]).filter(Boolean)) }] });
 }
 function openPathPractice() {
   const m = todayMaqam();
