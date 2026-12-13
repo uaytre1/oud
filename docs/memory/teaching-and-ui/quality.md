@@ -22,25 +22,40 @@ He may share the app with friends who have never seen it. Assume no patience for
 5. **Logged** (`docs/memory/logs/latest.md`), with "Next:".
 If one of these cannot be met, say so and do not release.
 
-## The design standard (2026-12-06, build .156; the owner: "The design needs to have a standard", "like an iPhone app")
-One set of sizes on every screen, in style.css as the DESIGN_STANDARD block (the variables `--t-*`, `--r-*`, `--btn-h*`).
-A new screen uses these; a size not in this list needs a reason.
-| Thing | Size |
+## The design standard (look A "ebony, spruce, brass and pearl"; rewritten to the live tokens 2026-12-13, review V18; the owner 2026-12-06: "The design needs to have a standard", "like an iPhone app")
+Every size, colour, corner and duration is a token in style.css (`:root` and the DESIGN_STANDARD block); `tools/lint_css.py`
+fails on a raw one (sizes, corners, colours, weights, durations). A new screen uses these; a value not in this list needs a reason.
+| Thing | Token / value |
 |---|---|
-| Large title (the tab screens: Today, Songs, Practice) | 34 px, weight 800 |
-| Title in a top bar | 17 px, weight 700 (back left, settings right, nothing else) |
-| Card title | 20 px, weight 700 |
-| Row title | 17 px, weight 700 |
-| Body | 16 px |
-| Secondary line (under a title, a row's second line) | 15 px, muted |
-| Caption (minutes, small meta) | 13 px |
-| Section label ("Your practice", "Keep going", "Lines") | 15 px, weight 700, gold, sentence case, 24 px above, 10 px below |
-| Big Arabic note / title | as designed (Amiri), not part of the scale |
-| Card corners | 20 px; a tile or an inner box 16 px; chips and buttons fully round |
-| Main button (gold, or the dark second one) | 54 px high, fully round, one gold button per screen |
-| Small button / link button | 44 px high at least (the touch size) |
-| Side margin | 16 px; space between sections 24 px; inside a card 16-18 px |
-| Colours | --bg #120a05, --card #21150c, --card2 #2c1d11, --line #3b2a1c, --text #f8eacd, --gold #e9cf9c; main button swatch B #f3dcaa -> #e5c27f |
+| Large title (the tab screens: Today, Songs, Practice) | 34 px (`--t-large`), weight 650 |
+| Title in a top bar | 17 px (`--t-row`), 650; back left, one tool right, nothing else |
+| Card title / row title | 24 px (`--t-title`) / 20 px (`--t-card`) or 17 px, 650 |
+| Body / secondary line / caption | 16 px (`--t-body`) / 15 px (`--t-sub`), muted / 13 px (`--t-cap`); 11 px (`--t-mini`) only for the tab bar's labels |
+| Section label ("Up next", "Hands", "Your oud") | 15 px, 600, muted (spruce-2), sentence case, 24 px above (8 above the first), 10 below |
+| Display (big note, numbers) | 44 / 64 / 72 / 96 px; Arabic in Amiri (big) and Noto Naskh Arabic (small) |
+| Weights | 500 (text), 600 (labels), 650 (titles, buttons); nothing else |
+| Corners | card 20 px (`--r-card`); tile or inner box 12 px (`--r-tile`); chips and buttons fully round (`--r-pill`); dots `--r-round` |
+| Main button | 54 px high (`--btn-h`), 17 px / 650 label, fully round, brass; ONE per screen; on tool screens at the foot |
+| Small button / link / any target | 44 px at least (`--btn-h-sm`) |
+| Side margin / between sections / inside a card | 16 px / 24 px / 16-18 px |
+| Surfaces | ebony page `--bg` #0f0c0a; walnut group `--card` #1d1712; walnut-2 control `--card2` #2a2119; a hairline `--line` only between rows of one group, never a frame round a card |
+| Text | spruce `--text` #ede3d0 (15:1), spruce-2 `--muted` #a99c87 (7:1), spruce-3 `--faint` #988b77 (5.8:1); every text token >= 4.5:1 on every surface |
+| Brass | `--gold` #d9ae62, ink on it `--on-gold` #1a1208 (9:1) |
+| Pearl | `--pearl-2` #d6ebe4 (and its sheen / glow) |
+| Verdicts | right `--ok` #8fd3a3, almost `--warn` #f0a640, wrong `--bad` #e06b55 |
+
+### The three rules (review V1-V3, 2026-12-13: lint cannot see these, every value was a legal token used for the wrong job)
+1. **Selected** has one look: a choice (segment, chip, version card, line tile) is walnut-2 with spruce text and a 1.5 px
+   pearl ring (`inset 0 0 0 1.5px var(--pearl-2)`); a tab (the lesson's and the risha trainer's modes) is a 2 px pearl
+   underline. Only the bottom tab bar's selected tab is brass. Never a solid pearl or brass block for "selected". It also
+   says so: `aria-pressed` (kept in step with `.on` by app.js PRESSED) or `aria-current`.
+2. **Brass** means "act": only the one main button of the screen and the tab bar. Never an icon, a link, a chevron, a
+   label, a tag, a verdict or a ring. Icons and chevrons are muted; text links are spruce with a muted underline.
+   Pearl means "now" (the current note, the finger dot, the string to tune now, the current step).
+3. **Verdicts** are green / amber / red and always carry a mark (✓, ✕, or the word). A note that was not heard is not
+   wrong: it is dashed and muted, never red. A wrong mark must mean he really played a wrong note.
+Checks: `tools/lab/ui-tests/shellfix-visual.cjs` (V1 selected looks, V2 brass ink per screen, V4 one 54 px main button,
+V9 labels), `design-system.cjs` (contrast and the tab bar), `tools/lint_css.py` (tokens).
 
 ### Motion standard (2026-12-13, MOTION_2; the owner: "every button you press, there is a bad animation ... Animations need to be clean and professional. They should be subtle")
 Motion is for what carries meaning; ordinary menu work is calm. Every duration and curve is a token in style.css
