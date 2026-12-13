@@ -59,6 +59,13 @@ const check = (ok, what, d) => { console.log((ok ? 'PASS ' : 'FAIL ') + what + (
     check(m.noLang === 0, `A4 ${r}: Arabic without lang=ar`, m.noLang ? [m.noLang, m.arabic, m.noLangWhat] : 0);
     check(!m.sel.length && !m.badTabs.length, `A5 ${r}: selected without state`, m.sel.length || m.badTabs.length ? { sel: m.sel, badTabs: m.badTabs } : 0);
   }
+  // A5: the state follows a tap (the risha trainer's modes; Settings strings)
+  await p.goto(BASE + 'index.html#/pace'); await p.waitForTimeout(900);
+  await p.click('#paceModes button:nth-child(2)'); await p.waitForTimeout(300);
+  const pm = await p.evaluate(() => [...document.querySelectorAll('#paceModes button')].map((b) => b.getAttribute('aria-pressed')).join(','));
+  await p.goto(BASE + 'index.html#/settings'); await p.waitForTimeout(900);
+  const sc = await p.evaluate(() => [...document.querySelectorAll('#setCourses button')].map((b) => b.dataset.c + ':' + b.getAttribute('aria-pressed')).join(','));
+  check(pm === 'false,true,false' && /6:true,5:false|5:true,6:false/.test(sc), 'A5 aria-pressed follows the choice', { paceModes: pm, setCourses: sc });
   check(titles.size >= ROUTES.length - 3, 'A3 document.title differs per route', titles.size);
   check(Object.values(R.routes).every((x) => x.main), 'A3 a main landmark');
   // A3 focus after a push (Today's song row -> lesson / song) and after Songs -> a song

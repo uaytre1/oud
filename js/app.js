@@ -471,6 +471,26 @@ $$('[data-gear]').forEach((b) => b.addEventListener('click', openSettings));   /
 // SHEET_DIALOG (2026-12-11, ui F11: the lesson settings sheet kept focus on the gear behind it and Escape did nothing): every
 // sheet (but the welcome intro, which has its own) is a modal dialog: on open, focus moves to its first control; Escape
 // closes it; on close, focus goes back to the button that opened it.
+// PRESSED (fix round 2026-12-13, accessibility review A5: eight groups of segments and chips drew "selected" with .on only,
+// so a screen reader could not tell which speed, string count or mode was on): a button in a choice group (.seg, .vchips,
+// .preset-chips, the risha trainer's modes) says aria-pressed, kept in step with its .on class wherever the code sets it
+// (pace.js, coach.js, record-oud.js and the lesson's speed row set .on themselves). Buttons that open something
+// (data-more, a "More versions" chip) and groups that already speak (aria-pressed / aria-current set) are left alone.
+const PRESSED_GROUPS = '.seg, .vchips, .preset-chips, #paceModes';
+function syncPressed(b) {
+  if (!b || b.tagName !== 'BUTTON' || b.dataset.noPress !== undefined || b.classList.contains('more') || !b.parentElement || !b.parentElement.matches(PRESSED_GROUPS)) return;
+  const on = b.classList.contains('on') || b.classList.contains('sel');
+  if (on) b.dataset.ps = '1';
+  else if (!b.dataset.ps && b.hasAttribute('aria-pressed')) return;   // a group whose own code sets aria-pressed
+  if (b.getAttribute('aria-pressed') !== String(on)) b.setAttribute('aria-pressed', String(on));
+}
+new MutationObserver((ms) => {
+  for (const m of ms) {
+    if (m.type === 'attributes') syncPressed(m.target);
+    else for (const n of m.addedNodes) if (n.nodeType === 1) { syncPressed(n); if (n.matches(PRESSED_GROUPS)) [...n.children].forEach(syncPressed); else n.querySelectorAll && n.querySelectorAll(':is(' + PRESSED_GROUPS + ') > button').forEach(syncPressed); }
+  }
+}).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+document.querySelectorAll(':is(' + PRESSED_GROUPS + ') > button').forEach(syncPressed);
 // SHEET_INERT (below): the open sheets, the newest (on top) last
 const INERTED = new Set(), OPEN_SHEETS = [];   // open sheets, the newest (on top) last
 const topSheet = () => OPEN_SHEETS.filter((x) => !x.hidden).at(-1) || null;
