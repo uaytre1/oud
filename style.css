@@ -1499,6 +1499,8 @@ input.switch:checked::after { background: var(--gold); }
 .lm-opt small { color: var(--muted); font-size: var(--t-sub); line-height: 1.35; }
 .lm-both { color: var(--muted); font-size: var(--t-sub); margin: 4px 2px 0; }
 #setLearn button { padding: 8px 12px; }
+.sc-rows > * { min-width: 0; }   /* RC14: a row never widens its group past the card's padding (its hairline then ran to the card edge) */
+@media (max-width: 359px) { #setLearn button { padding: 8px 8px; } }   /* RC14: "By notes" keeps the 16 px inset at 320 */
 
 /* ---- EAR_HINT (TWO PATHS 2): the by-ear helper under the notes strip: the maqam's notes to try, slower, show this note ---- */
 .ear-hint { margin: 6px 0 10px; padding: 12px 14px; border-radius: var(--r-card); background: var(--card); border: 1px solid var(--frame); }

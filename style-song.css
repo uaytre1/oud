@@ -161,6 +161,7 @@
   #songView .sg-tool { min-width: 44px; padding: 0 6px; }   /* R10: 44 px at 320 too */
   #songView .sg-speed { min-width: 46px; }
 }
+@media (max-width: 359px) { #songView .sg-k { white-space: normal; line-height: 1.3; } #songView .sg-k b { white-space: nowrap; } }   /* RC13: "Line 1 · next to learn" wraps beside "Hear it slower" at 320, never cut */
 
 /* ---- the Songs list ---- */
 #songsView .sl-head { display: flex; justify-content: space-between; align-items: baseline; margin: 22px 4px 8px; color: var(--muted); font-size: var(--t-sub); font-weight: 600; }
