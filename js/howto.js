@@ -5,7 +5,7 @@
 
 export const HOWTO = {
   hold: {
-    t: 'Sitting and holding the oud', ar: 'جلسة العود ومسكته',
+    t: 'How to sit and hold', ar: 'جلسة العود ومسكته',
     steps: [
       'Sit upright on a chair. Put your right foot on a footstool (مسند القدم) or old books.',
       'Rest the bowl on your right thigh, centred on the leg.',

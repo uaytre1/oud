@@ -4186,32 +4186,39 @@ $('#setErrsCopy').addEventListener('click', async () => {
 
 // ------------------------------------------------------------------ HOW-TO GUIDES
 // Short sourced guides (js/howto.js), opened from a path step, the risha trainer or Settings → Help.
-function howtoCard(k) {
+function howtoCard(k, brief = false) {
   const c = HOWTO[k]; if (!c) return '';
   const li = (a) => a.map((x) => `<li>${arSpan(x)}</li>`).join('');
-  return `<section class="howto"><h3><span class="ht-t">${arSpan(c.t)}</span>${c.ar ? ` <bdi class="ar">${c.ar}</bdi>` : ''}</h3><ol>${li(c.steps)}</ol>` +
-    (c.check && c.check.length ? `<div class="ht-box"><b>Check yourself</b><ul>${li(c.check)}</ul></div>` : '') +
+  const more = (c.check && c.check.length ? `<div class="ht-box"><b>Check yourself</b><ul>${li(c.check)}</ul></div>` : '') +
     (c.mistakes && c.mistakes.length ? `<div class="ht-box bad"><b>Common mistakes</b><ul>${c.mistakes.map(([m, f]) => `<li>${arSpan(m)} → ${arSpan(f)}</li>`).join('')}</ul></div>` : '') +
-    (c.src && c.src.length ? `<p class="ht-src">Sources: ${c.src.map((u, i) => `<a href="${u}" target="_blank" rel="noopener">${i + 1}</a>`).join(' · ')}</p>` : '') + '</section>';
+    (c.src && c.src.length ? `<p class="ht-src">Sources: ${c.src.map((u, i) => `<a href="${u}" target="_blank" rel="noopener" aria-label="Source ${i + 1}">${i + 1}</a>`).join(' · ')}</p>` : '');
+  // SIT_BRIEF (fix round, review U3): from Today's lesson only the steps show; the checks and mistakes fold away
+  return `<section class="howto"><h3><span class="ht-t">${arSpan(c.t)}</span>${c.ar ? ` <bdi class="ar">${c.ar}</bdi>` : ''}</h3><ol>${li(c.steps)}</ol>` +
+    (brief && more ? `<details class="ht-more"><summary>Check yourself and common mistakes</summary>${more}</details>` : more) + '</section>';
 }
 let howtoNext = null;   // SIT_NEXT: set while Today's lesson opens a reading step (openGuideStep)
 function openHowto(keys, title) {
   const ks = (Array.isArray(keys) ? keys : [keys]).filter((k) => HOWTO[k]); if (!ks.length) return;
-  $('#howtoTitle').textContent = title || HOWTO[ks[0]].t;
-  $('#howtoBody').innerHTML = ks.map(howtoCard).join('');
-  $('#howtoBody').classList.toggle('single', ks.length === 1);           // one card: its title is already in the header
-  if (!title) { const t1 = $('#howtoBody .howto .ht-t'); if (t1) t1.hidden = true; }   // SIT_NEXT: the first card's title is the header (it said it twice)
   const nx = howtoNext; howtoNext = null;
-  if (nx) {   // SIT_NEXT: from Today's lesson, one main button to the next step at the end of the guide
+  $('#howtoTitle').textContent = title || HOWTO[ks[0]].t;
+  // SIT_BRIEF (fix round 2026-12-13, review U3: the first open ended in a 379-word sheet whose only forward button was
+  // 1980 px down): from Today's lesson the first guide shows its steps only, the other guides and the checks are folded
+  // under them, and the button to the next step stays in view at the foot of the sheet.
+  $('#howtoBody').innerHTML = nx ? howtoCard(ks[0], true) + (ks.length > 1 ? `<details class="ht-more"><summary>More: ${ks.slice(1).map((k) => arSpan(HOWTO[k].t.toLowerCase())).join(', ')}</summary>${ks.slice(1).map((k) => howtoCard(k)).join('')}</details>` : '') : ks.map((k) => howtoCard(k)).join('');
+  $('#howtoBody').classList.toggle('single', ks.length === 1 || !!nx);   // one card: its title is already in the header
+  if (!title) { const t1 = $('#howtoBody .howto .ht-t'); if (t1) t1.hidden = true; }   // SIT_NEXT: the first card's title is the header (it said it twice)
+  const foot = $('#howtoFoot'); foot.innerHTML = ''; foot.hidden = !nx;
+  if (nx) {   // SIT_NEXT: from Today's lesson, one main button to the next step
     const s = guideSession(), it = s?.items[s.index];
-    const b = el('button', 'btn primary huge ht-next', `${ks[0] === 'hold' ? 'I’m sitting right' : 'Got it'} · Next: ${it && it.mode === 'tune' ? 'tune' : 'next step'} ›`); b.type = 'button';
+    const b = el('button', 'btn primary ht-next', `${ks[0] === 'hold' ? 'I’m sitting right' : 'Got it'} · Next: ${it && it.mode === 'tune' ? 'tune' : 'next step'} ›`); b.type = 'button';
     b.addEventListener('click', () => { $('#howtoSheet').hidden = true; nx(); });
-    $('#howtoBody').append(b);
+    foot.append(b);
   }
   $('#howtoSheet').hidden = false; $('#howtoBody').scrollTop = 0;
 }
 function openHowtoList() {
   $('#howtoTitle').textContent = 'How-to guides';
+  $('#howtoFoot').hidden = true; $('#howtoFoot').innerHTML = '';
   const body = $('#howtoBody'); body.innerHTML = ''; body.classList.remove('single');
   Object.entries(HOWTO).forEach(([k, c]) => {
     const b = el('button', 'ht-row', `<b>${arSpan(c.t)}</b>${c.ar ? `<small><bdi class="ar">${c.ar}</bdi></small>` : ''}<i>›</i>`); b.type = 'button';

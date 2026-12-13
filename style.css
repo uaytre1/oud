@@ -535,7 +535,13 @@ button { touch-action: manipulation; }
 .single .howto h3 .ht-t { display: none; }
 .single .howto h3 { margin-top: 0; }
 .howto h3 .ht-t[hidden] + .ar { margin-inline-start: 0; }
-#howtoBody .ht-next { display: block; width: 100%; margin: 16px 0 8px; border-radius: var(--r-pill); font-size: var(--t-row); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* SIT_NEXT */
+#howtoFoot { padding-top: 12px; }   /* SIT_BRIEF (review U3): the next-step button stays in view under the steps */
+#howtoFoot .ht-next { display: block; width: 100%; height: var(--btn-h); border-radius: var(--r-pill); font-size: var(--t-row); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* SIT_NEXT */
+.ht-more { margin: 6px 0 4px; }
+.ht-more > summary { min-height: 44px; display: flex; align-items: center; color: var(--muted); font-size: var(--t-sub); font-weight: 600; cursor: pointer; list-style: none; }
+.ht-more > summary::-webkit-details-marker { display: none; }
+.ht-more > summary::after { content: '⌄'; margin-inline-start: 6px; }
+.ht-more[open] > summary::after { content: '⌃'; }
 .wide-tool { width: 100%; margin-top: 12px; display: grid; grid-template-columns: auto 1fr; column-gap: 12px; align-items: center; }
 .wide-tool span { grid-row: span 2; }
 

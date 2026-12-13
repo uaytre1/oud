@@ -1,0 +1,47 @@
+// Shell fix builder (2026-12-13 fix round; review-2026-12-13.md U3, U5, U6, U7, U11, F3): the flows the UX and
+// functionality critics walked, with their "Check" lines as PASS / FAIL. Chromium at 390x844 (touch), fake mic.
+// Based on the UX critic's walk.cjs (Support review folder, work-ux).
+// usage: PWMOD=<playwright> node tools/lab/ui-tests/shellfix-flows.cjs <base-url> <shots-dir> [only: u3,u5,...]
+const { chromium } = require(process.env.PWMOD || 'playwright');
+const fs = require('fs');
+const [BASE = 'http://127.0.0.1:8992/', OUT = 'shellfix-flows-out', ONLY = ''] = process.argv.slice(2);
+fs.mkdirSync(OUT, { recursive: true });
+let fails = 0;
+const check = (ok, what, d) => { console.log((ok ? 'PASS ' : 'FAIL ') + what + (d !== undefined ? '  ' + JSON.stringify(d) : '')); if (!ok) fails++; };
+const RET = { introSeen: true, seenIntro: true, modeAsked: true, learnMode: 'notes', lastSong: 'hob-eih', song: 'hob-eih' };
+async function page(b, st, w = 390, h = 844) {
+  const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, hasTouch: true, serviceWorkers: 'block' });
+  await ctx.grantPermissions(['microphone'], { origin: BASE.replace(/\/$/, '') });
+  await ctx.addInitScript((st) => { if (sessionStorage.getItem('s')) return; sessionStorage.setItem('s', 1); localStorage.clear(); if (st) for (const [k, v] of Object.entries(st)) localStorage.setItem('oudcoach.' + k, JSON.stringify(v)); }, st);
+  const p = await ctx.newPage(); p.errs = []; p.on('pageerror', (e) => p.errs.push(e.message));
+  return p;
+}
+const tapText = (p, t) => p.locator(':is(button,summary,a,[role=button]):visible', { hasText: t }).first().click({ timeout: 4000 });
+const run = (k) => !ONLY || ONLY.split(',').includes(k);
+(async () => {
+  const b = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required'] });
+  if (run('u3')) {   // first open: the sit-and-hold guide with its forward button in view
+    for (const [w, h] of [[390, 844], [320, 568]]) {
+      const p = await page(b, null, w, h);
+      await p.goto(BASE); await p.waitForTimeout(1500);
+      for (const t of ['Yes, I', '6 strings', 'just starting', 'By notes']) await tapText(p, t).catch(() => {});
+      await p.waitForTimeout(500);
+      await p.click('#welcomeNext').catch(() => {}); await p.waitForTimeout(2000);
+      const m = await p.evaluate(() => {
+        const sh = document.querySelector('#howtoSheet'); if (!sh || sh.hidden) return null;
+        const btn = [...sh.querySelectorAll('button')].filter((x) => /Next/.test(x.innerText)).pop(); const r = btn && btn.getBoundingClientRect();
+        const vis = (e) => { const q = e.getBoundingClientRect(); return q.bottom > 0 && q.top < innerHeight; };
+        const words = sh.querySelector('.sheet-box').innerText.split(/\s+/).filter(Boolean).length;
+        return { title: document.querySelector('#howtoTitle').textContent, btn: btn && btn.innerText, btnBottom: r && Math.round(r.bottom), inView: !!(r && r.bottom <= innerHeight && vis(btn)), words };
+      });
+      await p.screenshot({ path: `${OUT}/u3-guide-${w}.png` });
+      check(m && m.inView, `U3 ${w}x${h}: the next-step button in view without scrolling`, m);
+      check(m && m.words <= 140, `U3 ${w}x${h}: visible words <= 140`, m && m.words);
+      check(m && m.title === 'How to sit and hold', `U3 ${w}x${h}: one title, as Today calls it`, m && m.title);
+      if (w === 390) { await tapText(p, 'sitting right'); await p.waitForTimeout(1500); check(await p.evaluate(() => location.hash) === '#/tuner', 'U3 the button goes on to tune', await p.evaluate(() => location.hash)); }
+      await p.context().close();
+    }
+  }
+  console.log(fails ? `FAILS ${fails}` : 'ALL PASS');
+  await b.close();
+})();
