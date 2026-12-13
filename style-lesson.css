@@ -37,6 +37,9 @@
 #lesson #stage .mic.idle { visibility: hidden; opacity: 0; }
 #lesson #stage .mic-dot { animation: none; background: var(--pearl-2); }   /* motion.md fix 12 + Look A: live mic is pearl, brass is CTA only */
 #lesson #stage .note-box { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; column-gap: 12px; font-size: var(--t-d4); }
+/* A1 (review 2026-12-13): the note's tall line box reached up over the step tabs (32% of "In time" took a tap at 390); the
+   note, its badge and ornament pill have no tap of their own, so taps go through to what is under them */
+#lesson #stage .note-box { pointer-events: none; }
 #lesson #stage .big-note { grid-column: 2; font: 650 1.25em/1.04 var(--ar-big); min-height: 0; margin: -.22em 0 .32em;   /* Amiri's tails hang low: the line box sits a little higher; .32em below keeps the dots of يـ clear of the words under it (critique item 4) */ color: var(--pearl-ink);
   text-shadow: 0 0 36px var(--pearl-glow); transform-origin: 50% 60%; }
 /* by ear, and a note played from memory: the name stays hidden (a "?" from style.css) until he finds it */
