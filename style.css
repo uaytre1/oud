@@ -103,7 +103,7 @@ button { touch-action: manipulation; }
 .progress { display: block; height: 6px; background: var(--card2); border-radius: var(--r-pill); overflow: hidden; margin: 10px 0 4px; }
 .progress i { display: block; height: 100%; background: var(--gold); border-radius: var(--r-pill); }
 .sc-foot { display: flex; justify-content: space-between; font-size: var(--t-sub); color: var(--muted); }
-.sc-foot b { color: var(--gold); font-size: var(--t-body); }
+.sc-foot b { color: var(--text); font-size: var(--t-body); }
 .tools { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 6px; }
 .tool { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; cursor: pointer;
   background: var(--card); border: 1px solid var(--frame); border-radius: var(--r-card); padding: 14px; }
@@ -199,7 +199,7 @@ button { touch-action: manipulation; }
 .r-tip { margin: 10px 0 4px; font-size: var(--t-body); }
 .r-tip .ar { font-size: var(--t-card); }
 .r-links { display: flex; justify-content: center; gap: 18px; margin-top: 8px; }
-.link { border: 0; background: none; color: var(--gold); font-weight: 650; cursor: pointer; padding: 8px 4px; font-size: var(--t-sub); }
+.link { border: 0; background: none; color: var(--text); text-decoration: underline; text-decoration-color: var(--muted); text-underline-offset: 3px; font-weight: 650; cursor: pointer; padding: 8px 4px; font-size: var(--t-sub); }
 
 .actions { position: sticky; bottom: 0; z-index: 5; display: flex; gap: 10px; align-items: stretch;
   background: linear-gradient(transparent, var(--bg) 22%); padding: 18px 0 calc(12px + env(safe-area-inset-bottom)); margin-top: 6px; }
@@ -259,7 +259,7 @@ button { touch-action: manipulation; }
 .tag { font-size: var(--t-cap); font-weight: 650; border-radius: var(--r-pill); padding: 2px 8px; margin-left: 6px; vertical-align: 2px; }
 .tag.measured { background: var(--ok-soft); color: var(--ok); }
 .tag.notes { background: var(--info-soft); color: var(--info); }
-.tag.real, .tag.best { background: var(--gold-soft); color: var(--gold); }
+.tag.real, .tag.best { background: var(--card2); color: var(--muted); }
 .more-vers summary { cursor: pointer; color: var(--muted); padding: 8px 2px; }
 .weak { display: flex; flex-wrap: wrap; gap: 8px; }
 .weak-chip { background: var(--card2); border: 1px solid var(--frame); border-radius: var(--r-tile); padding: 6px 10px; display: flex; flex-direction: column; align-items: center; }
@@ -367,7 +367,7 @@ button { touch-action: manipulation; }
 .vchips { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 12px; scrollbar-width: none; }
 .vchips::-webkit-scrollbar { display: none; }
 .vchip { flex: 0 0 auto; border: 1px solid var(--frame); background: var(--card); border-radius: var(--r-pill); padding: 9px 14px; font-size: var(--t-sub); cursor: pointer; white-space: nowrap; }
-.vchip i { font-style: normal; font-size: var(--t-cap); color: var(--gold); font-weight: 650; }
+.vchip i { font-style: normal; font-size: var(--t-cap); color: var(--muted); font-weight: 650; }
 .vchip.on { background: var(--pearl-2); border-color: var(--pearl-2); color: var(--on-gold); font-weight: 650; }
 .vchip.on i { color: var(--on-gold); }
 .vchip.more { color: var(--muted); border-style: dashed; }
@@ -386,7 +386,7 @@ button { touch-action: manipulation; }
 .daily-card { width: 100%; text-align: left; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 10px;
   background: var(--gold-soft); border: 1px solid var(--gold); border-radius: var(--r-card); padding: 14px 16px; margin: 0 0 6px; }
 .daily-card b { font-size: var(--t-row); } .daily-card small { display: block; color: var(--muted); font-size: var(--t-sub); }
-.daily-card .go { color: var(--gold); font-weight: 650; white-space: nowrap; }
+.daily-card .go { color: var(--text); font-weight: 650; white-space: nowrap; }
 .day-row { display: grid; grid-template-columns: 40px 1fr auto; gap: 12px; align-items: center; width: 100%; text-align: left; cursor: pointer;
   background: var(--card); border: 1px solid var(--frame); border-radius: var(--r-card); padding: 12px 14px; margin: 0 0 10px; }
 .day-row .pr-num { width: 40px; height: 40px; }
@@ -455,7 +455,7 @@ button { touch-action: manipulation; }
 .path-card span:first-child { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .path-card b { font-size: var(--t-row); line-height: 1.25; }
 .path-card small { color: var(--muted); font-size: var(--t-cap); line-height: 1.35; }
-.path-card .go { color: var(--gold); font-size: var(--t-title); font-weight: 650; }
+.path-card .go { color: var(--muted); font-size: var(--t-title); font-weight: 650; }
 .path-recommendation {
   margin: 8px 0 16px;
   padding: clamp(18px, 4vw, 32px);
@@ -466,7 +466,7 @@ button { touch-action: manipulation; }
 .path-stage-label, .path-next-step small { color: var(--muted); font-size: var(--t-sub); }
 .path-recommendation h1 { margin: 4px 0 16px; font-size: var(--t-title); line-height: 1.2; } @media (min-width: 700px) { .path-recommendation h1 { font-size: var(--t-large); } }
 .path-recommendation p { margin: 4px 0 16px; color: var(--muted); }
-.path-next-step { display: grid; gap: 2px; margin: 0 0 18px; padding-left: 12px; border-left: 2px solid var(--gold); }
+.path-next-step { display: grid; gap: 2px; margin: 0 0 18px; padding-left: 12px; border-left: 2px solid var(--line); }
 .path-next-step strong { font-size: var(--t-row); }
 .path-next-step p { margin: 0; font-size: var(--t-sub); }
 .path-recommendation .btn { min-height: 50px; }
@@ -485,7 +485,7 @@ button { touch-action: manipulation; }
 .ps-main { flex: 1; position: relative; text-align: left; border: 1px solid var(--frame); background: var(--card); border-radius: var(--r-tile); padding: 10px 34px 10px 12px; cursor: pointer; color: var(--text); display: flex; flex-direction: column; gap: 2px; }
 .ps-main b { font-size: var(--t-body); line-height: 1.3; }
 .ps-main small { color: var(--muted); font-size: var(--t-cap); line-height: 1.35; }
-.ps-main .ps-go { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-style: normal; color: var(--gold); font-size: var(--t-title); font-weight: 650; }
+.ps-main .ps-go { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-style: normal; color: var(--muted); font-size: var(--t-title); font-weight: 650; }
 .ps-step.ok .ps-main b { color: var(--muted); }
 .ps-step.opt .ps-main { border-style: dashed; }
 .ps-optional { font-style: italic; }
@@ -512,11 +512,11 @@ button { touch-action: manipulation; }
 .pace-pick span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .pace-pick b { font-size: var(--t-row); }
 .pace-pick small { color: var(--muted); font-size: var(--t-cap); line-height: 1.35; }
-.pace-pick i { font-style: normal; color: var(--gold); font-weight: 650; white-space: nowrap; }
+.pace-pick i { font-style: normal; color: var(--muted); font-weight: 650; white-space: nowrap; }
 #pacePats { margin-bottom: 8px; }
 /* how-to guides */
-.ps-how { flex: 0 0 48px; border-radius: var(--r-tile); border: 1px solid var(--frame); background: var(--card2); color: var(--gold); font-weight: 650; font-size: var(--t-cap); cursor: pointer; }
-.howto-link { display: block; margin: -2px 0 8px auto; color: var(--gold); font-size: var(--t-sub); font-weight: 650; }
+.ps-how { flex: 0 0 48px; border-radius: var(--r-tile); border: 1px solid var(--frame); background: var(--card2); color: var(--text); font-weight: 650; font-size: var(--t-cap); cursor: pointer; }
+.howto-link { display: block; margin: -2px 0 8px auto; color: var(--text); font-size: var(--t-sub); font-weight: 650; }
 .howto { padding: 4px 0 14px; border-bottom: 1px solid var(--line); margin-bottom: 10px; }
 .howto:last-child { border-bottom: 0; }
 .howto h3 { margin: 6px 0 8px; font-size: var(--t-row); }
@@ -531,7 +531,7 @@ button { touch-action: manipulation; }
   border-radius: var(--r-tile); padding: 12px; margin: 0 0 8px; cursor: pointer; }
 .ht-row b { flex: 1; font-size: var(--t-body); }
 .ht-row small { color: var(--muted); }
-.ht-row i { font-style: normal; color: var(--gold); font-size: var(--t-card); font-weight: 650; }
+.ht-row i { font-style: normal; color: var(--muted); font-size: var(--t-card); font-weight: 650; }
 .single .howto h3 .ht-t { display: none; }
 .single .howto h3 { margin-top: 0; }
 .howto h3 .ht-t[hidden] + .ar { margin-inline-start: 0; }
@@ -556,12 +556,12 @@ button { touch-action: manipulation; }
 .sc-ar { font-size: var(--t-title); line-height: 1.3; }
 .sc-en { font-size: var(--t-cap); }
 .sc-side { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; white-space: nowrap; }
-.sc-side b { color: var(--gold); font-size: var(--t-sub); }
+.sc-side b { color: var(--text); font-size: var(--t-sub); }
 .sc-side small { color: var(--muted); font-size: var(--t-cap); }
 .song-card .progress { margin: 0; height: 4px; }
 .tools { gap: 10px; }
 .tool { padding: 12px; }
-.ico { width: 26px; height: 26px; color: var(--gold); fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; margin-bottom: 4px; flex: 0 0 auto; }
+.ico { width: 26px; height: 26px; color: var(--muted); fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; margin-bottom: 4px; flex: 0 0 auto; }
 .wide-tool { margin-top: 10px; }
 .wide-tool .ico { grid-row: span 2; margin: 0; }
 /* path: one card per step; the next step stands out */
@@ -676,13 +676,13 @@ button { touch-action: manipulation; }
 .ro-done { display: flex; flex-direction: column; gap: 6px; padding: 10px 4px; }
 .ro-done b { font-size: var(--t-card); }
 .ro-done small { color: var(--muted); font-size: var(--t-sub); line-height: 1.4; }
-.set-box .btn.ghost-b::after { content: '›'; float: right; color: var(--gold); font-weight: 650; }
+.set-box .btn.ghost-b::after { content: '›'; float: right; color: var(--muted); font-weight: 650; }
 .set-box .pill-row { border-radius: 0; }
 .next-lbl { margin-left: 6px; }
 /* 2026-11-25: welcome sheet, visible tick rules, bigger tap targets */
 .intro-lead { margin: 4px 2px 12px; line-height: 1.45; }
 .intro-oud { border: 1px solid var(--frame); border-radius: var(--r-tile); padding: 10px 12px; margin-bottom: 10px; background: var(--card); }
-.ps-rule { color: var(--gold) !important; font-size: var(--t-cap) !important; }
+.ps-rule { color: var(--muted) !important; font-size: var(--t-cap) !important; }
 .ps-how { min-height: 44px; padding: 0 14px; }
 .ps-mark { flex-basis: 44px; height: 44px; }
 .vchip { min-height: 44px; }
@@ -781,7 +781,7 @@ body.has-tabs .screen:not([hidden]) .actions { bottom: calc(76px + env(safe-area
 #lesson.practising .loop-btn { display: none; }
 .maqam-card { margin: 6px 0 14px; padding: 12px 12px 10px; border: 1px solid var(--frame); border-radius: var(--r-card); background: color-mix(in srgb, var(--text) 4%, transparent); }
 .mc-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 6px; }
-.mc-head b { font-size: var(--t-row); } .mc-head span { color: var(--muted); font-size: var(--t-sub); } .mc-head span .ar { color: var(--gold); font-size: var(--t-row); }
+.mc-head b { font-size: var(--t-row); } .mc-head span { color: var(--muted); font-size: var(--t-sub); } .mc-head span .ar { color: var(--text); font-size: var(--t-row); }
 .mc-neck { max-width: 360px; margin: 0 auto; }
 .neck .mnote { fill: var(--string); stroke: var(--wood-dark); stroke-width: 1.5; }
 .neck .mhome { fill: var(--gold); stroke: var(--on-gold); stroke-width: 1.5; }
@@ -809,7 +809,7 @@ body.has-tabs .screen:not([hidden]) .actions { bottom: calc(76px + env(safe-area
 #lesson.byear .chip:not(.ok)::before { content: '?'; position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font-weight: 650; font-size: var(--t-card); }
 .mc-links { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
 .mc-links span { color: var(--muted); font-size: var(--t-cap); width: 100%; }
-.mc-link { border: 1px solid var(--frame); background: transparent; color: var(--gold); border-radius: var(--r-card); padding: 8px 14px; min-height: 40px; font: 600 var(--t-sub) var(--ui); cursor: pointer; }
+.mc-link { border: 1px solid var(--frame); background: transparent; color: var(--text); border-radius: var(--r-card); padding: 8px 14px; min-height: 40px; font: 600 var(--t-sub) var(--ui); cursor: pointer; }
 .mc-link .ar { font-size: var(--t-row); }
 
 /* ---- coaching tools (2026-11-27, js/coach.js): Call and response, Taqsim playground, Tremolo meter ---- */
@@ -917,7 +917,7 @@ body.has-tabs .screen:not([hidden]) .actions { bottom: calc(76px + env(safe-area
 .today-hero h1 { margin-top: 0; font-size: var(--t-large); } @media (min-width: 700px) { .today-hero h1 { font-size: var(--t-d1); } }
 .today-hero p { font-size: var(--t-body); }
 .today-hero p .ar { color: var(--text); white-space: nowrap; }
-.home-next { display: grid; padding-left: 12px; margin: 22px 0 20px; border-left: 2px solid var(--gold); gap: 2px; }
+.home-next { display: grid; padding-left: 12px; margin: 22px 0 20px; border-left: 2px solid var(--line); gap: 2px; }
 .hero-progress { font-size: var(--t-cap); color: var(--muted); }
 .home-next strong { font-size: var(--t-row); }
 #home .home-go { margin: 0; min-height: 56px; height: auto; border-radius: var(--r-tile); }
@@ -1031,7 +1031,7 @@ body.has-tabs .screen:not([hidden]) .actions { bottom: calc(76px + env(safe-area
 .join-lines:not([open]) { gap: 0; }
 .join-lines summary { list-style: none; display: flex; align-items: center; justify-content: space-between; padding: 6px 2px; cursor: pointer; font-weight: 650; }
 .join-lines summary::-webkit-details-marker { display: none; }
-.join-lines summary::after { content: '›'; color: var(--gold); font-size: var(--t-title); line-height: 1; transition: transform var(--m-quick) var(--e-out); }
+.join-lines summary::after { content: '›'; color: var(--muted); font-size: var(--t-title); line-height: 1; transition: transform var(--m-quick) var(--e-out); }
 .join-lines[open] summary::after { transform: rotate(90deg); }
 
 /* ---- REAL_ROOM (2026-12-06, the owner: "Watch real player ... everything is too cramped"): a recording with no picture
@@ -1062,7 +1062,7 @@ body.has-tabs .screen:not([hidden]) .actions { bottom: calc(76px + env(safe-area
 .sv-ver summary::-webkit-details-marker { display: none; }
 .sv-ver summary #verLabel { flex: 0 0 auto; text-transform: none; letter-spacing: 0; font-size: var(--t-body); color: var(--text); }
 .sv-ver-val { flex: 1; text-align: right; color: var(--muted); font-weight: 500; }
-.sv-ver summary::after { content: '›'; color: var(--gold); font-size: var(--t-title); transition: transform var(--m-quick) var(--e-out); }
+.sv-ver summary::after { content: '›'; color: var(--muted); font-size: var(--t-title); transition: transform var(--m-quick) var(--e-out); }
 .sv-ver[open] summary::after { transform: rotate(90deg); }
 .sv-ver[open] { padding-bottom: 12px; }
 #songView .sv-lines-label { margin-top: 18px; text-transform: none; letter-spacing: 0; font-size: var(--t-sub); font-weight: 600; }
@@ -1109,7 +1109,7 @@ body.has-tabs .screen:not([hidden]) .actions { bottom: calc(76px + env(safe-area
 .home-sub .ar { color: var(--text); white-space: nowrap; }
 #home .today-hero { margin-top: 0; padding: 20px 20px 18px; border-radius: var(--r-card); background: var(--card); }
 #home .today-hero .home-next { border-left: 0; padding-left: 0; margin: 0 0 14px; gap: 4px; }
-#home .hero-progress { font-size: var(--t-sub); color: var(--gold); font-weight: 650; }
+#home .hero-progress { font-size: var(--t-sub); color: var(--muted); font-weight: 650; }
 #home .home-next strong { font-size: var(--t-title); line-height: 1.2; }
 .home-then { color: var(--muted); font-size: var(--t-sub); line-height: 1.35; }
 .home-dots { display: flex; gap: 6px; margin: 0 0 18px; }
@@ -1230,13 +1230,13 @@ input.switch:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px
 .ptile:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
 .ptile b { font-size: var(--t-body); line-height: 1.25; font-weight: 650; }
 .ptile small { display: none; }
-.pt-ic, .sc-ic, .hr-ico { display: grid; place-items: center; flex: 0 0 auto; color: var(--gold); }
+.pt-ic, .sc-ic, .hr-ico { display: grid; place-items: center; flex: 0 0 auto; color: var(--muted); }
 .pt-ico { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .ptile.wide { grid-column: 1 / -1; flex-direction: row; align-items: center; justify-content: flex-start; gap: 14px; min-height: 64px; padding: 14px 16px; }
 .ptile.wide .pt-txt { flex: 1; } .ptile.wide > i { font-style: normal; color: var(--muted); font-size: var(--t-title); }
 #practiceView .pt-daily { margin: 4px 0 14px; padding: 18px; border-radius: var(--r-card); border: 0; background: var(--card); }
 #practiceView .pt-daily b { font-size: var(--t-row); } #practiceView .pt-daily small { font-size: var(--t-sub); }
-#practiceView .pt-daily .go { color: var(--gold); font-weight: 650; }
+#practiceView .pt-daily .go { color: var(--text); font-weight: 650; }
 /* rows with a small icon (Today's Keep going, Settings) */
 .hr-ico .pt-ico, .sc-ic .pt-ico { width: 22px; height: 22px; }
 .sc-ic { color: var(--muted); width: 26px; }
@@ -1263,8 +1263,8 @@ input.switch:checked::after { background: var(--gold); }
 
 /* ---- REDESIGN_V2 base (2026-12-06, the owner's picks, lead/OWNER-REDESIGN-PICKS.md): the duotone icon set, "between the two":
    more drawn than thin line icons, no round discs; a soft brass fill under brass lines with a cream accent; about 30 px. ---- */
-.dic { width: 30px; height: 30px; fill: none; stroke: var(--gold); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; flex: 0 0 auto; }
-.dic .f { fill: color-mix(in srgb, var(--gold) 26%, transparent); stroke: none; }
+.dic { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; flex: 0 0 auto; }
+.dic .f { fill: color-mix(in srgb, currentColor 18%, transparent); stroke: none; }
 .dic .c { stroke: var(--text); }
 .dic circle.c { fill: var(--text); stroke: none; }
 .hr-ico .dic, .sv-tile .dic { width: 30px; height: 30px; }
@@ -1276,7 +1276,7 @@ input.switch:checked::after { background: var(--gold); }
    and Practice's "Today's lesson" card kept as he liked it in version 1 (wood, the rosette, the gold button). ---- */
 :root { --rosette: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20200%20200%22%20fill%3D%22none%22%20stroke%3D%22%23e9cf9c%22%20stroke-width%3D%221.2%22%3E%3Ccircle%20cx%3D%22100%22%20cy%3D%22100%22%20r%3D%2292%22/%3E%3Ccircle%20cx%3D%22100%22%20cy%3D%22100%22%20r%3D%2284%22/%3E%3Ccircle%20cx%3D%22142.0%22%20cy%3D%22100.0%22%20r%3D%2242%22/%3E%3Ccircle%20cx%3D%22136.4%22%20cy%3D%22121.0%22%20r%3D%2242%22/%3E%3Ccircle%20cx%3D%22121.0%22%20cy%3D%22136.4%22%20r%3D%2242%22/%3E%3Ccircle%20cx%3D%22100.0%22%20cy%3D%22142.0%22%20r%3D%2242%22/%3E%3Ccircle%20cx%3D%2279.0%22%20cy%3D%22136.4%22%20r%3D%2242%22/%3E%3Ccircle%20cx%3D%2263.6%22%20cy%3D%22121.0%22%20r%3D%2242%22/%3E%3Ccircle%20cx%3D%2258.0%22%20cy%3D%22100.0%22%20r%3D%2242%22/%3E%3Ccircle%20cx%3D%2263.6%22%20cy%3D%2279.0%22%20r%3D%2242%22/%3E%3Ccircle%20cx%3D%2279.0%22%20cy%3D%2263.6%22%20r%3D%2242%22/%3E%3Ccircle%20cx%3D%22100.0%22%20cy%3D%2258.0%22%20r%3D%2242%22/%3E%3Ccircle%20cx%3D%22121.0%22%20cy%3D%2263.6%22%20r%3D%2242%22/%3E%3Ccircle%20cx%3D%22136.4%22%20cy%3D%2279.0%22%20r%3D%2242%22/%3E%3Ccircle%20cx%3D%22100%22%20cy%3D%22100%22%20r%3D%2218%22/%3E%3C/svg%3E"); }
 .sr-only { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.home-when { color: var(--gold); font-weight: 650; font-size: var(--t-sub); padding-left: 6px; }
+.home-when { color: var(--muted); font-weight: 650; font-size: var(--t-sub); padding-left: 6px; }
 #home .v2-title { font: 650 var(--t-large)/1.08 var(--ui); letter-spacing: -.6px; margin: 2px 0 4px; }
 #home .home-sub { margin-bottom: 22px; }
 .home-path { list-style: none; margin: 0 0 6px; padding: 0; position: relative; }
@@ -1306,9 +1306,9 @@ input.switch:checked::after { background: var(--gold); }
 #songsView .up-entry b { font-size: var(--t-row); }
 #songsView .song-card { background: var(--card); border: 0; border-radius: var(--r-card); padding: 16px 18px; margin: 0 0 12px; }
 #songsView .sc-ar { font: 650 var(--t-title-l)/1.3 'Amiri', var(--ar); }
-#songsView .sc-maq { justify-self: start; display: inline-block; margin-top: 8px; font-size: var(--t-cap); font-weight: 650; color: var(--gold);
+#songsView .sc-maq { justify-self: start; display: inline-block; margin-top: 8px; font-size: var(--t-cap); font-weight: 650; color: var(--muted);
   border: 1px solid var(--frame); border-radius: var(--r-tile); padding: 1px 9px; width: fit-content; }
-#songsView .sc-side b { color: var(--gold); }
+#songsView .sc-side b { color: var(--text); }
 #songsView .song-card .progress { display: none; }
 /* Practice: today's lesson as he liked it (version 1) */
 #practiceView .pt-daily { position: relative; overflow: hidden; display: flex; align-items: center; gap: 12px; padding: 20px; border-radius: var(--r-card);
@@ -1351,7 +1351,7 @@ input.switch:checked::after { background: var(--gold); }
 #songView #svSub { display: none; }
 .sv-hero { text-align: center; margin: 2px 0 14px; display: grid; justify-items: center; gap: 6px; }
 .sv-hero-t { font: 650 var(--t-d1)/1.3 'Amiri', var(--ar); }
-.sv-maq { font-size: var(--t-cap); font-weight: 650; color: var(--gold); border: 1px solid var(--frame); border-radius: var(--r-tile); padding: 1px 10px; }
+.sv-maq { font-size: var(--t-cap); font-weight: 650; color: var(--muted); border: 1px solid var(--frame); border-radius: var(--r-tile); padding: 1px 10px; }
 .sv-map { display: flex; gap: 4px; margin: 0 0 16px; }
 .sv-map i { flex: 1; height: 8px; border-radius: var(--r-pill); background: var(--card2); }
 .sv-map i.d { background: var(--ok); } .sv-map i.n { background: transparent; box-shadow: inset 0 0 0 2px var(--gold); }
@@ -1428,15 +1428,15 @@ input.switch:checked::after { background: var(--gold); }
    the groups as inset lists, each row's icon in a small rounded square ---- */
 .set-prof { display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-radius: var(--r-card); margin: 6px 0 4px;
   background: linear-gradient(135deg, var(--card2), var(--card)); border: 1px solid var(--frame); }
-.set-prof-ic { width: 52px; height: 52px; border-radius: var(--r-tile); background: color-mix(in srgb, var(--gold) 14%, transparent); display: grid; place-items: center; }
+.set-prof-ic { width: 52px; height: 52px; border-radius: var(--r-tile); background: color-mix(in srgb, var(--text) 6%, transparent); display: grid; place-items: center; }
 .set-prof-ic .dic { width: 34px; height: 34px; }
 .set-prof > span:last-child { display: grid; } .set-prof b { font-size: var(--t-row); } .set-prof small { color: var(--muted); font-size: var(--t-sub); }
 .set-prof small:not(:empty) { unicode-bidi: plaintext; }
 .set-clean .sc-rows { background: var(--card); border-radius: var(--r-card); padding: 0 14px; }
 .set-clean .sc-label { margin-top: 24px; }
-.sc-ic { width: 34px; height: 34px; border-radius: var(--r-tile); background: color-mix(in srgb, var(--gold) 12%, transparent); color: var(--gold); }
+.sc-ic { width: 34px; height: 34px; border-radius: var(--r-tile); background: color-mix(in srgb, var(--text) 6%, transparent); color: var(--muted); }   /* V2: wells quiet, brass only on the action */
 .sc-ic .pt-ico { width: 19px; height: 19px; }
-.up-disc svg.dic { stroke: var(--gold); fill: none; }
+.up-disc svg.dic { stroke: var(--muted); fill: none; }
 .up-steps { background: linear-gradient(165deg, var(--card2) 0%, var(--card) 55%, var(--card) 100%) !important; }
 @media (max-height: 700px) { .up-hero { height: 120px; } .up-hero::before { width: 120px; height: 120px; margin-left: -60px; } }
 
@@ -1444,7 +1444,7 @@ input.switch:checked::after { background: var(--gold); }
    gold, not gold; titles in the app's normal font (Arabic keeps Amiri); smaller song cards; simpler upload steps; no circle
    around the next line's number or the finger on the neck; the switch as it was on .130 ---- */
 /* (the gold, gold-soft and on-gold values now live in the first :root; --warn is its own amber since DESIGN_9) */
-.dic .f { fill: color-mix(in srgb, var(--gold) 22%, transparent); }
+.dic .f { fill: color-mix(in srgb, currentColor 18%, transparent); }
 .rg-f { stroke: var(--gold); }
 .chip.now { background: var(--text); border-color: var(--text); color: var(--on-gold); }
 /* titles: the normal font first, Amiri only for the Arabic letters */
@@ -1477,7 +1477,7 @@ input.switch:checked::after { background: var(--gold); }
 .lm-choose h2 { font: 650 var(--t-title)/1.2 var(--ui); margin: 0 0 14px; }
 .lm-opt { display: grid; gap: 3px; width: 100%; text-align: left; padding: 16px; margin: 0 0 10px; border-radius: var(--r-card); cursor: pointer;
   background: var(--card2); border: 1px solid var(--frame); color: var(--text); font: inherit; }
-.lm-opt b { font-size: var(--t-row); } .lm-opt b .ar { color: var(--gold); margin-left: 6px; font-size: var(--t-card); }
+.lm-opt b { font-size: var(--t-row); } .lm-opt b .ar { color: var(--text); margin-left: 6px; font-size: var(--t-card); }
 .lm-opt small { color: var(--muted); font-size: var(--t-sub); line-height: 1.35; }
 .lm-both { color: var(--muted); font-size: var(--t-sub); margin: 4px 2px 0; }
 #setLearn button { padding: 8px 12px; }
@@ -1507,7 +1507,7 @@ input.switch:checked::after { background: var(--gold); }
 .hm-maq.today small::after { content: ' · today'; color: var(--pearl-2); }
 
 /* ---- .139 (the owner on .135): the new upload icon (an audio file with a wave and an up-arrow badge) ---- */
-.dic .g { fill: var(--gold); stroke: none; }
+.dic .g { fill: currentColor; stroke: none; }
 .dic .d { stroke: var(--on-gold); stroke-width: 1.9; }
 .up-disc .dic.up-ic { width: 72px; height: 72px; }
 .up-disc .dic.up-ic .f { fill: var(--card2); }
@@ -1557,7 +1557,7 @@ input.switch:checked::after { background: var(--gold); }
 /* ---- PATH_PRACTICE (the owner: the practice for his path "in the home ... or in the top of the practice") ---- */
 .path-card { display: grid; gap: 3px; width: 100%; text-align: left; padding: 18px 20px; margin: 4px 0 12px; border-radius: var(--r-card); cursor: pointer;
   background: linear-gradient(150deg, var(--card2), var(--card) 62%, var(--card)); border: 1px solid var(--frame); color: var(--text); font: inherit; }
-.path-card .pc-k { color: var(--gold); font-weight: 650; font-size: var(--t-sub); } .path-card b { font-size: var(--t-card); } .path-card small { color: var(--muted); font-size: var(--t-sub); }
+.path-card .pc-k { color: var(--muted); font-weight: 650; font-size: var(--t-sub); } .path-card b { font-size: var(--t-card); } .path-card small { color: var(--muted); font-size: var(--t-sub); }
 
 /* ---- .147 FOOT_TWO: words in the foot row never break inside (the owner's phone showed "Con / tinu / e"); each button is at
    least as wide as its longest word, the row wraps before a word does ---- */
@@ -1616,7 +1616,7 @@ html .btn.primary { background: linear-gradient(180deg, var(--gold-hi) 0%, var(-
 #home .home-prac .home-row { background: var(--card); border: 1px solid var(--frame); border-radius: var(--r-card); }
 
 /* ---- STEP_HINTS: one more hint after each miss, under the message ---- */
-.ec-hint { margin: 6px auto 0; max-width: 34ch; text-align: center; color: var(--gold); font-size: var(--t-body); font-weight: 600; line-height: 1.35; }
+.ec-hint { margin: 6px auto 0; max-width: 34ch; text-align: center; color: var(--text); font-size: var(--t-body); font-weight: 600; line-height: 1.35; }
 .ec-hint[hidden] { display: none; }
 
 /* ---- REMEMBER_IT (by notes: the line's notes fade as he learns it) ---- */
@@ -1631,7 +1631,7 @@ html .btn.primary { background: linear-gradient(180deg, var(--gold-hi) 0%, var(-
 .r-mem { margin: 10px 0 0; color: var(--gold); font-weight: 650; font-size: var(--t-sub); text-align: center; }
 
 /* ---- DAY_LINE: one line on what he did today, under Today's title ---- */
-#home .home-day { margin: -2px 0 14px; color: var(--gold); font-size: var(--t-sub); font-weight: 600; line-height: 1.4; }
+#home .home-day { margin: -2px 0 14px; color: var(--muted); font-size: var(--t-sub); font-weight: 600; line-height: 1.4; }
 #home .home-day[hidden] { display: none; }
 
 /* ---- DESIGN_STANDARD (.156; the table in docs/memory/teaching-and-ui/quality.md): one set of sizes for every screen ---- */
@@ -1666,11 +1666,11 @@ html #home .home-go { min-height: var(--btn-h); border-radius: var(--r-pill); }
 .mw-card { display: grid; gap: 6px; width: 100%; text-align: left; padding: 16px 18px; border-radius: var(--r-card); cursor: pointer; color: var(--text); font: inherit;
   background: linear-gradient(150deg, var(--card2), var(--card) 62%, var(--card)); border: 1px solid var(--frame); }
 .mw-card[hidden] { display: none; }
-.mw-top { display: flex; align-items: baseline; gap: 12px; } .mw-top b { font: 650 var(--t-title-l)/1.1 var(--ar-big, var(--ar)); } .mw-top span { color: var(--gold); font-weight: 650; font-size: var(--t-row); }
+.mw-top { display: flex; align-items: baseline; gap: 12px; } .mw-top b { font: 650 var(--t-title-l)/1.1 var(--ar-big, var(--ar)); } .mw-top span { color: var(--muted); font-weight: 650; font-size: var(--t-row); }
 .mw-feel { font-size: var(--t-body); } .mw-song { color: var(--muted); font-size: var(--t-sub); } .mw-song .ar { color: var(--text); font-size: var(--t-row); }
 .mw-neck { display: block; margin: 4px 0 0; } .mw-neck svg { width: 100%; height: auto; }
 .mw-neck .mhome { fill: var(--gold); } .mw-neck .mnote { fill: var(--text); }
-.mw-go { color: var(--gold); font-weight: 650; font-size: var(--t-sub); }
+.mw-go { color: var(--text); text-decoration: underline; text-decoration-color: var(--muted); text-underline-offset: 3px; font-weight: 650; font-size: var(--t-sub); }
 
 /* ---- AB_LOOP: Start / End / Loop off / speed under the song's player ---- */
 #songView .sv-player { flex-wrap: wrap; }
@@ -1734,7 +1734,7 @@ html #home .home-go { min-height: var(--btn-h); border-radius: var(--r-pill); }
 .compare-card { padding: 14px; margin-bottom: 8px; }
 .compare-card h2 { margin: 0 0 10px; font-size: var(--t-row); }
 .upload-demo { text-align: start; }
-.upload-demo summary { min-height: 44px; padding: 10px 4px; cursor: pointer; color: var(--gold); font-weight: 650; }
+.upload-demo summary { min-height: 44px; padding: 10px 4px; cursor: pointer; color: var(--text); text-decoration: underline; text-decoration-color: var(--muted); text-underline-offset: 3px; font-weight: 650; }
 .up-wrap .up-hero { height: 100px; }
 .up-wrap .up-hero::before { width: 100px; height: 100px; margin-left: -50px; }
 .up-wrap .up-hero .up-ic { width: 54px; height: 54px; }
@@ -1812,12 +1812,12 @@ body:has(#intro:not([hidden])) { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) { .lane .hit { transition: none; } .lane.beat .hit { transform: none; } }
 .lchip.close * { color: var(--on-gold); opacity: 1; }
 /* CONTINUE_PILL: under a song in progress, one tap back into its lesson */
-.sc-continue { display: block; width: 100%; min-height: 44px; margin: -4px 0 14px; font-size: var(--t-body); font-weight: 650; color: var(--gold); }
+.sc-continue { display: block; width: 100%; min-height: 44px; margin: -4px 0 14px; font-size: var(--t-body); font-weight: 650; color: var(--text); }
 /* PLAY_READABLE fix (review 2026-12-11): #lesson .msg is one line with an ellipsis; while practising it wraps into its
    two reserved lines and is never cut at both ends (safe centring) */
 /* LINE_HARD: the next line's notes he often misses, and the link that drills them first */
 .hardn { background: none; color: var(--warn); border-bottom: 2px solid var(--warn); padding: 0 1px; }
-.sv-hard { display: block; margin: 6px 0 0; min-height: 44px; color: var(--gold); font-weight: 650; font-size: var(--t-sub); text-align: start; }
+.sv-hard { display: block; margin: 6px 0 0; min-height: 44px; color: var(--text); text-decoration: underline; text-decoration-color: var(--muted); text-underline-offset: 3px; font-weight: 650; font-size: var(--t-sub); text-align: start; }
 .up-sure { margin: 6px 0 0; font-weight: 650; color: var(--text); }   /* UP_SURE */
 .up-rename { display: block; margin: 2px auto 0; font-size: var(--t-sub); }   /* UP_NAME */
 /* SPEED_TAP (2026-12-11, an accessibility scan: seven speed buttons in one row were 35 points wide, under 44): the label
@@ -1861,7 +1861,7 @@ body:has(#intro:not([hidden])) { overflow: hidden; }
 /* SONG_TIDY: the "For your song" card on Practice is a button but showed no sign of it (the cards round it have › or
    Open): a gold › like the other row cards; plain sub-lines wrap without a lone last word where the browser can */
 #practicePathCard { position: relative; padding-right: 46px; }
-#practicePathCard::after { content: '›'; position: absolute; right: 20px; top: 50%; transform: translateY(-50%); color: var(--gold); font-size: var(--t-title-l); font-weight: 650; line-height: 1; }
+#practicePathCard::after { content: '›'; position: absolute; right: 20px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: var(--t-title-l); font-weight: 650; line-height: 1; }
 .pr-notes.plain, .up-help, .path-card small { text-wrap: pretty; }
 /* SETTINGS_TIDY (2026-12-11, design review): Tuning pitch and Learn look like the other rows (icon, title, line); the
    pitch picker gets its own full line under the text (it was cut to "A = 440 Hz · stanc"), the Learn switch too */
@@ -1880,9 +1880,9 @@ body:has(#intro:not([hidden])) { overflow: hidden; }
 /* READ_AT_ARM (2026-12-11, TODO "small text while holding an oud"): the Next line under the big note was 13-14 px
    (a later rule won over #bigNext's 15); 15 px. The chips' S2·F1 and arrows are already 15 / 18 px while practising. */
 /* TAKES_DAYS: My takes by day, the best take marked */
-#history .take-day { list-style: none; margin: 14px 0 4px; font-weight: 650; font-size: var(--t-sub); color: var(--gold); }
+#history .take-day { list-style: none; margin: 14px 0 4px; font-weight: 650; font-size: var(--t-sub); color: var(--muted); }
 #history .take-day:first-child { margin-top: 0; }
-.take-best { display: inline-block; margin-left: 4px; padding: 1px 8px; border-radius: var(--r-tile); background: var(--gold-soft); color: var(--gold); font-size: var(--t-cap); font-weight: 650; white-space: nowrap; }
+.take-best { display: inline-block; margin-left: 4px; padding: 1px 8px; border-radius: var(--r-tile); background: var(--card2); color: var(--muted); font-size: var(--t-cap); font-weight: 650; white-space: nowrap; }
 /* MOTION_ALL (2026-12-11, overnight list item 10 + ui-ux-pro-max "respect reduced motion"): with Reduce Motion on, every
    animation and transition ends at once (its end state still shows); 5 rules above covered only some of the 16 */
 @media (prefers-reduced-motion: reduce) {
@@ -1988,7 +1988,7 @@ input[type="range"]:focus-visible { outline: 2px solid var(--gold); outline-offs
 #songsView .sc-chev { flex: none; width: 12px; font-style: normal; font-size: var(--t-card); line-height: 1; color: var(--muted); text-align: center; }
 #songsView .song-list .up-row, #songsView .song-list .up-export-row { gap: 12px; text-align: left; color: var(--text); background: none; border: 0; }
 #songsView .song-list .up-row .up-ic { width: 32px; height: 32px; flex: none; }
-#songsView .song-list .up-row b { color: var(--gold); }
+#songsView .song-list .up-row b { color: var(--text); }
 #songsView .song-list .up-row b, #songsView .song-list .up-export-row b { display: block; font-size: var(--t-row); font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #songsView .song-list .up-row small, #songsView .song-list .up-export-row small { display: block; color: var(--muted); font-size: var(--t-cap); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #songsView .song-list .up-export-row { border-bottom: 0; }
@@ -2092,7 +2092,7 @@ html .label, html #home .home-label { font: 600 var(--t-cap)/1.3 var(--ui); colo
 .icon-btn, .gear { color: var(--muted); stroke: currentColor; }
 :is(.home-when, #home .home-day, .path-card .pc-k, .mw-top, #lesson .guided-label, #history .take-day, .r-mem, .sv-maq, #songsView .sc-maq) { color: var(--muted); }
 :is(.count-in, .pace-count) { color: var(--text-hi); }
-.ico, .pt-ic, .sc-ic, .hr-ico { color: var(--gold); }   /* row and tile icons keep a quiet brass line: they lead to an action */
+.ico, .pt-ic, .sc-ic, .hr-ico { color: var(--muted); }   /* V2 (fix round 2026-12-13): row and tile icons are quiet; brass is only the one action and the tab bar */
 
 /* -- 2. surfaces: no frames, value steps instead -- */
 .card, .song-card, .tool, .path-row, .maqam-card, .pchip, .vchip, .seg, .tu-seg { border-color: transparent; }

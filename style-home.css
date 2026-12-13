@@ -51,7 +51,7 @@
 .td-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; min-height: 64px; padding: 10px 16px; background: none; border: 0;
   text-align: left; color: var(--text); cursor: pointer; }
 .td-main:focus-visible, .td-pill:focus-visible, .td-all:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
-.td-ic { flex: 0 0 28px; display: grid; place-items: center; color: var(--gold); }
+.td-ic { flex: 0 0 28px; display: grid; place-items: center; color: var(--muted); }   /* V2: brass only on the action */
 .td-ic .dic { width: 28px; height: 28px; }
 .td-b { flex: 1; min-width: 0; display: grid; gap: 1px; }
 .td-b b { font-size: var(--t-row); font-weight: 650; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -86,7 +86,7 @@
 .px-tile small { display: block; max-width: 100%; margin-top: -6px; font-size: var(--t-cap); line-height: 1.25; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .px-tile[aria-disabled="true"] { opacity: .5; }
 .px-tile[aria-disabled="true"] .px-ic { color: var(--muted); }
-.px-ic { display: grid; place-items: center; color: var(--gold); }
+.px-ic { display: grid; place-items: center; color: var(--muted); }   /* V2 */
 .px-ic .dic { width: 26px; height: 26px; }
 
 /* short phones (375 x 667, 320 x 568): a little less air so Today's card and Practice's groups stay on about one screen */
