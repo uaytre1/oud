@@ -959,7 +959,7 @@ function rsUpper(y, t, f) {   // upper.py count(y, t, f, k0=4, k1=16, rise=6, no
   }
   return c / Math.max(1, cnt);
 }
-function strokeAttacks(y) {
+function strokeAttacksInfo(y) {
   const f = (x) => sosfilt(FC3_SOS, x), yb = f(f(Float64Array.from(y).reverse()).reverse());
   const h = Math.floor(0.002 * SR), n = Math.floor(yb.length / h), e = new Float64Array(n);
   for (let i = 0; i < n; i++) { let s = 0; for (let j = i * h; j < (i + 1) * h; j++) s += yb[j] * yb[j]; e[i] = 10 * Math.log10(s / h + 1e-14); }
@@ -971,21 +971,23 @@ function strokeAttacks(y) {
   for (let i = 10; i < n - 3; i++) {
     let mx = -Infinity, mn = Infinity; for (let k = i - 3; k <= i + 3; k++) mx = Math.max(mx, e[k]); for (let k = i - 10; k < i; k++) mn = Math.min(mn, e[k]);
     const t = i * h / SR;
-    if (e[i] === mx && e[i] - mn >= 6 && e[i] >= topB[Math.floor(i / blk)] - 30 && (!out.length || t - out[out.length - 1] >= 0.03)) out.push(t);
+    if (e[i] === mx && e[i] - mn >= 6 && e[i] >= topB[Math.floor(i / blk)] - 30 && (!out.length || t - out[out.length - 1].t >= 0.03)) out.push({ t, db: e[i], rise: e[i] - mn });
   }
   // R3: where two found attacks are 80-180 ms apart, the highest frame within 20 in 100 of the gap around their midpoint
   // is an attack too, if it is a local peak and 3 dB or more over the lowest level since the first attack
   const add = [];
-  for (let k = 0; k + 1 < out.length; k++) {
-    const g = out[k + 1] - out[k]; if (g < 0.08 || g > 0.18) continue;
-    const ia = Math.round(out[k] * SR / h), ib = Math.round(out[k + 1] * SR / h), im = (ia + ib) / 2, w = 0.2 * (ib - ia);
+  if (R3_ON) for (let k = 0; k + 1 < out.length; k++) {
+    const g = out[k + 1].t - out[k].t; if (g < 0.08 || g > 0.18) continue;
+    const ia = Math.round(out[k].t * SR / h), ib = Math.round(out[k + 1].t * SR / h), im = (ia + ib) / 2, w = 0.2 * (ib - ia);
     let bi = -1; for (let i = Math.ceil(im - w); i <= Math.floor(im + w); i++) if (bi < 0 || e[i] > e[bi]) bi = i;
     if (bi < 1 || bi >= n - 1 || e[bi] < e[bi - 1] || e[bi] < e[bi + 1]) continue;
     let lo = Infinity; for (let i = ia; i <= bi; i++) lo = Math.min(lo, e[i]);
-    if (e[bi] - lo >= 3) add.push(bi * h / SR);
+    if (e[bi] - lo >= 3) add.push({ t: bi * h / SR, db: e[bi], rise: e[bi] - lo });
   }
-  return R3_ON ? [...out, ...add].sort((a, b) => a - b) : out;
+  const items = R3_ON ? [...out, ...add].sort((a, b) => a.t - b.t) : out;
+  return { items, t: items.map((x) => x.t), e, h };
 }
+function strokeAttacks(y) { return strokeAttacksInfo(y).t; }
 function trebleAttacks(y) {
   const f = (x) => sosfilt(FC3_SOS, x), yb = f(f(Float64Array.from(y).reverse()).reverse());
   const h = Math.floor(0.001 * SR), n = Math.floor(yb.length / h), e = new Float64Array(n);
@@ -1915,7 +1917,7 @@ export function ornPass(r, appKeys, y, { trill = ORN_TRILL, trillSound = ORN_TRI
     if (!free(i) || !free(i + 1) || !free(i + 2) || !near(M(i), M(i + 2)) || !step(M(i), M(i + 1))) continue;
     if (gap(i) < MO_FIRST || gap(i + 1) < MO_NB_LO || gap(i + 1) > MO_NB_HI || T(i + 2) - T(i) > MO_SPAN) continue;
     if (gap(i + 2) < MO_HOLD * Math.max(gap(i), gap(i + 1))) continue;
-    main.set(i, { key: N[i][1], flag: N[i][3], orn: { kind: 'mordent', midi: M(i + 1), len: r3(gap(i + 1)), way: picked(i + 1) ? 'own' : 'same' } });
+    main.set(i, { key: N[i][1], flag: N[i][3], orn: { kind: 'mordent', midi: M(i + 1), len: r3(gap(i + 1)), way: picked(i + 1) ? 'own' : 'same' }, span: [T(i), T(i + 2) + 0.03] });
     drop.add(i + 1); drop.add(i + 2); i += 2;
   }
   // GRACE: a note 30-130 ms long, 0.6-2.6 half steps from the next, the next held GR_HOLD times longer or more. With no pick
@@ -1926,8 +1928,8 @@ export function ornPass(r, appKeys, y, { trill = ORN_TRILL, trillSound = ORN_TRI
     if (N[i + 1][3] === 'g' && N[i][3] !== 'g') continue;
     if (i > 0 && T(i) - T(i - 1) < GR_BEFORE * gap(i)) continue;   // an ISOLATED short note: the note before it held GR_BEFORE times its length or more (Player 1's quick reH reH do, sol sol la are figures his chart writes as notes)   // an unsure note never displaces a sure one (two made mordents whose return was not written lost their main note)
     const orn = { kind: 'grace', midi: M(i), len: r3(gap(i)) };
-    if (picked(i + 1)) { main.set(i + 1, { key: N[i + 1][1], flag: N[i + 1][3], orn: { ...orn, way: 'own' } }); drop.add(i); }
-    else { main.set(i, { key: N[i + 1][1], flag: N[i + 1][3], orn: { ...orn, way: 'same' } }); drop.add(i + 1); }
+    if (picked(i + 1)) { main.set(i + 1, { key: N[i + 1][1], flag: N[i + 1][3], orn: { ...orn, way: 'own' }, span: [T(i) - 0.02, T(i + 1) - 0.005] }); drop.add(i); }
+    else { main.set(i, { key: N[i + 1][1], flag: N[i + 1][3], orn: { ...orn, way: 'same' }, span: [T(i), T(i + 1) + 0.03] }); drop.add(i + 1); }
     i++;
   }
   // SOUND: what the written notes cannot show, read inside each stroke (strokeRuns) between the note's own pitch and its
@@ -1967,11 +1969,11 @@ export function ornPass(r, appKeys, y, { trill = ORN_TRILL, trillSound = ORN_TRI
     const m = main.get(i); if (!m) return;
     const flag = m.flag === 'g' ? 'g' : '';   // 'r' (re-struck) belongs to the dropped stroke's reading
     N[i] = [n[0], m.key, n[2], flag, m.orn];
-    spans.push([n[0], n[0] + m.orn.len + 0.03]); out.ornAt.push([r3(st + n[0]), m.key, m.orn.kind, m.orn.way, m.orn.midi]);
+    spans.push(m.span || [n[0] + 0.005, n[0] + m.orn.len + 0.03]); out.ornAt.push([r3(st + n[0]), m.key, m.orn.kind, m.orn.way, m.orn.midi]);
   });
   r.notes = N.filter(keep); if (Array.isArray(L) && L.length === N.length) r.levels = L.filter(keep); if (Array.isArray(W) && W.length === N.length) r.witnesses = W.filter(keep);
   // The Ear Pass and the after-renames must not write an ornament's notes back as main notes
-  const inside = (t) => spans.some(([a, b]) => t > a + 0.005 && t <= b);
+  const inside = (t) => spans.some(([a, b]) => t >= a && t <= b);
   if (Array.isArray(r.suggestions)) r.suggestions = r.suggestions.filter((s) => !(s.kind === 'ADD' && inside(s.t)));
   if (Array.isArray(r.restrikeAfter)) r.restrikeAfter = r.restrikeAfter.filter((s) => !inside(s.t));
   return out;
@@ -2443,33 +2445,77 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
     }
   }
   if (TREM_ONE && TREM_SPAN && notes.length) {
-    const base = first + rebase, Atk = strokeAttacks(y);
-    // TREM_GRID (the second builder's grid train, replacing the chain of gaps: a chain cannot follow an uneven train with
-    // extra clicks): in 1.5 s windows (hop 0.375 s) holding 4+ attacks, the period P (1/24 to 1/5 s, 1 ms steps) and phase
-    // (2 ms steps) with the best SCORE = hit grid points - 0.5 x empty points between the window's first and last attack (a
-    // point is hit when an attack lies within 0.3 P); then the grid is walked out both ways from the best-aligned attack,
-    // re-anchoring on each hit, and stops where fewer than 2 of the last 3 points are hit. A train = its first hit point to
-    // its last, COUNT = round((last - first) / P) + 1 (missed points filled, extra attacks left out), RATE = 1 / P; kept with
-    // 4+ hits and not overlapping an earlier train by half its length.
-    const near = (t, tol) => { let lo = 0, hi = Atk.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (Atk[m] < t) lo = m + 1; else hi = m; } let b = null; for (const k of [lo - 1, lo]) if (k >= 0 && k < Atk.length && Math.abs(Atk[k] - t) <= tol && (b === null || Math.abs(Atk[k] - t) < Math.abs(b - t))) b = Atk[k]; return b; };
+    const base = first + rebase, atkInfo = strokeAttacksInfo(y), Atk = atkInfo.t, AtkI = atkInfo.items, atkE = atkInfo.e, atkH = atkInfo.h;
+    const TREM_OCT_F0 = true, TREM_HALF_GUARD = true, TREM_EDGE_TRIM = true, TREM_MID_HALF = true, TREM_FAST_TRAIN = true;
+    const nearIdx = (t, tol) => { let lo = 0, hi = Atk.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (Atk[m] < t) lo = m + 1; else hi = m; } let b = -1; for (const k of [lo - 1, lo]) if (k >= 0 && k < Atk.length && Math.abs(Atk[k] - t) <= tol && (b < 0 || Math.abs(Atk[k] - t) < Math.abs(Atk[b] - t))) b = k; return b; };
+    const near = (t, tol) => { const k = nearIdx(t, tol); return k >= 0 ? Atk[k] : null; };
+    const spanF0Db = (midi, a, b) => {
+      const f = m2hz(midi + off), i0 = Math.max(0, Math.round((a + 0.02) * SR)), i1 = Math.min(y.length, Math.round(Math.max(a + 0.12, b) * SR));
+      const win = Math.round(0.04 * SR), hop = Math.round(0.02 * SR); if (i1 - i0 < win) return -120;
+      const w = 2 * Math.PI * f / SR, c = 2 * Math.cos(w); let sum = 0, cnt = 0;
+      for (let s = i0; s + win <= i1; s += hop) {
+        let q1 = 0, q2 = 0;
+        for (let k = 0; k < win; k++) { const hw = 0.5 - 0.5 * Math.cos(2 * Math.PI * k / (win - 1)); const q0 = c * q1 - q2 + y[s + k] * hw; q2 = q1; q1 = q0; }
+        sum += (q1 * q1 + q2 * q2 - q1 * q2 * c) / (win * win); cnt++;
+      }
+      return cnt ? 10 * Math.log10(sum / cnt + 1e-18) : -120;
+    };
     const trains = [];
+    const checkMidHalf = (a0, b0, P0) => {
+      if (!TREM_MID_HALF || P0 < 0.092 || P0 > 0.165) return P0;
+      const sub = AtkI.filter((x) => x.t >= a0 - 0.03 && x.t <= b0 + 0.03);
+      if (sub.length < 4) return P0;
+      const topH = Math.max(...sub.map((x) => x.db));
+      let checked = 0, midHit = 0; const midDbs = [];
+      for (let i = 0; i + 1 < sub.length; i++) {
+        const g = sub[i + 1].t - sub[i].t; if (g < 0.8 * P0 || g > 1.25 * P0) continue;
+        checked++;
+        const ia = Math.round(sub[i].t * SR / atkH), ib = Math.round(sub[i + 1].t * SR / atkH), im = (ia + ib) / 2, hw = 0.22 * (ib - ia);
+        let bi = -1; for (let j = Math.max(1, Math.ceil(im - hw)); j <= Math.min(atkE.length - 2, Math.floor(im + hw)); j++) if (bi < 0 || atkE[j] > atkE[bi]) bi = j;
+        if (bi > 0 && atkE[bi] >= atkE[bi - 1] && atkE[bi] >= atkE[bi + 1]) {
+          let lo = Infinity; for (let j = ia; j <= bi; j++) lo = Math.min(lo, atkE[j]);
+          const nbMin = Math.min(sub[i].db, sub[i + 1].db);
+          if (atkE[bi] - lo >= 1.5 && atkE[bi] >= nbMin - 7) { midHit++; midDbs.push(atkE[bi]); }
+        }
+      }
+      return checked >= 3 && midHit >= 0.75 * checked && midDbs.length && median(midDbs) >= topH - 8 ? P0 / 2 : P0;
+    };
     if (TREM_GRID && Atk.length >= 4) for (let w0 = Atk[0]; w0 <= Atk[Atk.length - 1]; w0 += 0.375) {
-      const Wn = Atk.filter((t) => t >= w0 && t < w0 + 1.5); if (Wn.length < 4) continue;
-      const f0 = Wn[0], l0 = Wn[Wn.length - 1]; let best = null;
+      const WnI = AtkI.filter((x) => x.t >= w0 && x.t < w0 + 1.5); if (WnI.length < 4) continue;
+      const Wn = WnI.map((x) => x.t), f0 = Wn[0], l0 = Wn[Wn.length - 1];
+      const topW = Math.max(...WnI.map((x) => x.db));
+      let best = null;
       for (let Pm = 42; Pm <= 200; Pm++) {
         const P = Pm / 1000, tol = 0.3 * P;
         for (let ph = 0; ph < P; ph += 0.002) {
           let hit = 0, empty = 0, k = 0;
           for (let g = w0 + ph; g < w0 + 1.5; g += P) {
             while (k < Wn.length && Wn[k] < g - tol) k++;
-            if (k < Wn.length && Math.abs(Wn[k] - g) <= tol) hit++; else if (g > f0 && g < l0) empty++;
+            if (k < Wn.length && Math.abs(Wn[k] - g) <= tol) {
+              const x = WnI[k];
+              hit += TREM_HALF_GUARD ? (x.db < topW - 14 ? 0.1 : x.rise < 10 && x.db < topW - 8 ? 0.2 : 1) : 1;
+            } else if (g > f0 && g < l0) empty++;
           }
           const sc = hit - 0.5 * empty; if (!best || sc > best.sc) best = { sc, P, ph };
         }
       }
-      let P = best.P, tol = 0.3 * P;
+      let P = best.P, ph = best.ph;
+      // TREM_HALF_GUARD: reject 2x harmonic lock when one parity holds strong real picks and the other holds weak resonant ripples
+      if (TREM_HALF_GUARD && 2 * P <= 0.220) {
+        const tol = 0.3 * P, ev = [], od = []; let ne = 0, no = 0, si = 0;
+        for (let g = w0 + ph; g < w0 + 1.5; g += P, si++) {
+          if (g < f0 - tol || g > l0 + tol) continue;
+          const m = WnI.find((x) => Math.abs(x.t - g) <= tol);
+          if (si % 2 === 0) { ne++; if (m) ev.push(m); } else { no++; if (m) od.push(m); }
+        }
+        const stat = (arr, n) => ({ rate: n ? arr.length / n : 0, rise: arr.length ? median(arr.map((x) => x.rise)) : 0, db: arr.length ? median(arr.map((x) => x.db)) : -120 });
+        const se = stat(ev, ne), so = stat(od, no);
+        const [hi, lo, shift] = se.db >= so.db ? [se, so, 0] : [so, se, P];
+        if (hi.rate >= 0.85 && hi.rise >= 15 && (lo.db < hi.db - 14 || (lo.rate < 0.70 && lo.rise < 10 && lo.db < hi.db - 7))) { P *= 2; ph = (ph + shift) % P; }
+      }
+      let tol = 0.3 * P;
       let anchor = Wn[0], ad = Infinity;
-      for (const t of Wn) { const d = Math.abs(((t - w0 - best.ph) % P + P) % P); const dd = Math.min(d, P - d); if (dd < ad) { ad = dd; anchor = t; } }
+      for (const t of Wn) { const d = Math.abs(((t - w0 - ph) % P + P) % P); const dd = Math.min(d, P - d); if (dd < ad) { ad = dd; anchor = t; } }
       const walk = (dir) => { const hits = []; let g = anchor, last3 = [1, 1, 1];
         for (;;) { g += dir * P; const a = near(g, tol); last3 = [...last3.slice(1), a !== null ? 1 : 0]; if (a !== null) { hits.push(a); g = a; } if (last3.reduce((u, v) => u + v, 0) < 2 || g < 0 || g > Atk[Atk.length - 1] + P) break; }
         return hits; };
@@ -2480,18 +2526,30 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
         if (gs.length) { P = median(gs); tol = 0.3 * P; H = [...walk(-1).reverse(), anchor, ...walk(1)]; }
       }
       if (H.length < 4) continue;
+      if (TREM_HALF_GUARD && 2 * P <= 0.220) {
+        const hI = H.map((t) => { const k = nearIdx(t, 0.01); return k >= 0 ? AtkI[k] : { t, db: -60, rise: 6 }; });
+        const ev = [], od = [];
+        hI.forEach((x) => { const slot = Math.round((x.t - H[0]) / P); if (slot % 2 === 0) ev.push(x); else od.push(x); });
+        const nSlots = Math.round((H[H.length - 1] - H[0]) / P) + 1, ne = Math.ceil(nSlots / 2), no = Math.floor(nSlots / 2);
+        const stat = (arr, n) => ({ rate: n ? arr.length / n : 0, rise: arr.length ? median(arr.map((x) => x.rise)) : 0, db: arr.length ? median(arr.map((x) => x.db)) : -120 });
+        const se = stat(ev, ne), so = stat(od, no);
+        const [hi, lo] = se.db >= so.db ? [se, so] : [so, se];
+        if (hi.rate >= 0.85 && hi.rise >= 15 && (lo.db < hi.db - 14 || (lo.rate < 0.70 && lo.rise < 10 && lo.db < hi.db - 7))) {
+          const keep = se.db >= so.db ? ev : od;
+          if (keep.length >= 4) { P *= 2; H = keep.map((x) => x.t); }
+        }
+      }
       const a = H[0], b = H[H.length - 1], n = Math.round((b - a) / P) + 1;
-      // (B) of overlapping trains the one with MORE HITS is kept (a short dense piece no longer replaces a long train)
-      const tr = Array.from({ length: n }, (_, i) => a + i * (b - a) / Math.max(1, n - 1)); tr.hits = H.length;
+      // (B) of overlapping trains the one with MORE strong hits is kept (a noisy 2x harmonic never replaces a clean 1x train)
+      const tr = Array.from({ length: n }, (_, i) => a + i * (b - a) / Math.max(1, n - 1)); tr.hits = H.length; tr.P = P;
+      const topTr = Math.max(...H.map((t) => { const k = nearIdx(t, 0.01); return k >= 0 ? AtkI[k].db : -120; }));
+      tr.score = TREM_HALF_GUARD ? H.reduce((s, t) => { const k = nearIdx(t, 0.01); const x = k >= 0 ? AtkI[k] : { db: -120, rise: 0 }; return s + (x.db < topTr - 14 ? 0.1 : x.rise < 10 && x.db < topTr - 8 ? 0.2 : 1); }, 0) : H.length;
       const ov = trains.filter((T) => Math.min(b, T[T.length - 1]) - Math.max(a, T[0]) > 0);
       if (!ov.length) trains.push(tr);
-      else if (ov.every((T) => H.length > T.hits)) { for (const T of ov) trains.splice(trains.indexOf(T), 1); trains.push(tr); }
+      else if (ov.every((T) => tr.score > T.score)) { for (const T of ov) trains.splice(trains.indexOf(T), 1); trains.push(tr); }
     }
     trains.sort((u, v) => u[0] - v[0]);
     const fam = (m, k) => { const d = (((m - k) % 12) + 12) % 12; return d < 0.3 || d > 11.7 || (TREM_SPLIT ? Math.abs(m - k - 19) < 0.3 : m > k && Math.abs(d - 7) < 0.3); };   // FAM19: the twelfth is 19 above (a plain fifth made the Arabic video's re-la melody at 53.77 s a 're tremolo')
-    // the octave: a lower octave is taken when its fundamental is within 10 dB of the octave above it (a low la sounds at
-    // 110 Hz; a middle la has nothing there), and a name whose fundamental is 10 dB weaker than its octave is raised
-    const lv = (k, a, b) => A.level(appKeys[k].midi + off, a + 0.02, Math.max(a + 0.12, b));
     const inSpan = (a, b) => { const inn = []; at.forEach((q, k) => { if (q >= a - 0.03 && q <= b + 0.03) inn.push(k); }); return inn; };
     const nameOf = (a, b, inn) => {   // one name for the whole stretch, and the notes of its family inside it
       const cnt = new Map(); inn.forEach((k) => cnt.set(notes[k][1], (cnt.get(notes[k][1]) || 0) + 1));
@@ -2500,15 +2558,29 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
       const g = Math.min(2, Math.max(0.4, b - a)), w = witnesses(A, [{ t: a, g, key: top, midi: appKeys[top].midi, cand: [...cs].map(([key, midi]) => ({ key, midi })) }])[0];
       let name = (w && w.sieve) || top;
       {
-        const isMain = (k) => notes[k][3] !== 'g' && (at[k] < a - 0.03 || at[k] > b + 0.03);
-        let pre = -1, post = -1; at.forEach((q, k) => { if (isMain(k) && q < a && q >= a - 2) pre = k; if (post < 0 && isMain(k) && q > b && q <= b + 2) post = k; });
-        const opts = [-12, 0, 12].map((d) => keyOf(appKeys[name].midi + d)).filter(Boolean);
-        if (pre >= 0 && post >= 0) {
-          const cost = (k) => Math.abs(appKeys[k].midi - appKeys[notes[pre][1]].midi) + Math.abs(appKeys[k].midi - appKeys[notes[post][1]].midi);
-          name = opts.sort((u, v) => cost(u) - cost(v))[0];
-        } else {   // no melody on both sides: the octave most strokes were written in
-          const byOct = new Map(); inn.forEach((k) => { const q = opts.find((o) => Math.abs(appKeys[o].midi - appKeys[notes[k][1]].midi) < 0.3); if (q) byOct.set(q, (byOct.get(q) || 0) + 1); });
-          if (byOct.size) name = [...byOct].sort((u, v) => v[1] - u[1])[0][0];
+        const opts = [-24, -12, 0, 12, 24].map((d) => keyOf(appKeys[name].midi + d)).filter((k) => k && appKeys[k].midi >= 41).sort((u, v) => appKeys[u].midi - appKeys[v].midi);
+        let pickedOct = null;
+        if (TREM_OCT_F0 && opts.length > 1) {
+          // Acoustic fundamental check: a true low string has f0 within 14 dB of 2*f0; a mid/high string has <-15 dB at f0/2.
+          // On extreme bass-cut clips (bass <= -18), still allow dropping DOWN if f0 is real, but avoid lifting a written low note blindly.
+          const f0s = opts.map((k) => spanF0Db(appKeys[k].midi, a, b));
+          for (let q = 0; q < opts.length; q++) {
+            if (q + 1 >= opts.length || f0s[q] >= f0s[q + 1] - 14) { pickedOct = opts[q]; break; }
+          }
+          if (pickedOct && bass <= -18 && appKeys[top].midi < 50 && appKeys[pickedOct].midi > appKeys[top].midi) pickedOct = null;
+        }
+        if (pickedOct) {
+          name = pickedOct;
+        } else {
+          const isMain = (k) => notes[k][3] !== 'g' && (at[k] < a - 0.03 || at[k] > b + 0.03);
+          let pre = -1, post = -1; at.forEach((q, k) => { if (isMain(k) && q < a && q >= a - 2) pre = k; if (post < 0 && isMain(k) && q > b && q <= b + 2) post = k; });
+          if (pre >= 0 && post >= 0) {
+            const cost = (k) => Math.abs(appKeys[k].midi - appKeys[notes[pre][1]].midi) + Math.abs(appKeys[k].midi - appKeys[notes[post][1]].midi);
+            name = opts.sort((u, v) => cost(u) - cost(v))[0];
+          } else {   // no melody on both sides: the octave most strokes were written in
+            const byOct = new Map(); inn.forEach((k) => { const q = opts.find((o) => Math.abs(appKeys[o].midi - appKeys[notes[k][1]].midi) < 0.3); if (q) byOct.set(q, (byOct.get(q) || 0) + 1); });
+            if (byOct.size) name = [...byOct].sort((u, v) => v[1] - u[1])[0][0];
+          }
         }
       }
       const nm = appKeys[name].midi, mine = inn.filter((k) => fam(appKeys[notes[k][1]].midi, nm));
@@ -2522,29 +2594,60 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
       let a = T[0], b = T[T.length - 1]; const inn = inSpan(a, b);
       if (!inn.length) continue;
       if (TREM_SPLIT) {   // the second builder's SHORT REAL TREMOLOS (grid_port.py GRID_SPLIT FAM19R GRID_FAST)
-        const P = (b - a) / Math.max(1, T.length - 1), IN = inn.map((k) => ({ k, t: at[k], m: appKeys[notes[k][1]].midi })).sort((u, v) => u.t - v.t);
+        const P = T.P || (b - a) / Math.max(1, T.length - 1), IN = inn.map((k) => ({ k, t: at[k], m: appKeys[notes[k][1]].midi })).sort((u, v) => u.t - v.t);
         const wide = (x, m) => pcIs(x, m) || pcIs(x - 7, m), made0 = made.length;   // (a) the run is walked with the WIDE family (pitch class, or 7 mod 12)
         for (let i = 0; i < IN.length;) {
           let j = i; const infam = (k) => wide(IN[k].m, IN[i].m) || wide(IN[i].m, IN[k].m);
           for (;;) { if (j + 1 < IN.length && infam(j + 1)) j++; else if (j + 2 < IN.length && infam(j + 2)) j += 2; else break; }   // a run goes on through one stray note
           let nf = 0; for (let k = i; k <= j; k++) if (infam(k)) nf++;
-          let ok = true;
-          if (nf >= 5) {   // FAM19R: the family from the run's LOWEST note; a fifth joins only in a run 2x faster than its surroundings; FAST: 1.6x
-            const seg = IN.slice(i, j + 1), lo = Math.min(...seg.map((x) => x.m)), isFifth = (m) => pcIs(m - 7, lo);
+          let ok = true, Pseg = P, i0 = i, j0 = j;
+          if (nf >= 4) {   // FAM19R: the family from the run's LOWEST family note (never an arbitrary stray note stepped over by j+=2)
+            const seg = IN.slice(i, j + 1), famSeg = seg.filter((_, idx) => infam(i + idx));
+            const lo = Math.min(...(famSeg.length ? famSeg : seg).map((x) => x.m)), isFifth = (m) => pcIs(m - 7, lo);
             const core = seg.filter((x) => pcIs(x.m, lo) || Math.abs(x.m - lo - 19) < 0.3 || (isFifth(x.m) && x.m - lo >= 18.7)).length;
             const fifth = seg.filter((x) => isFifth(x.m) && x.m - lo < 18.7).length;
-            const t0r = seg[0].t, t1r = seg[seg.length - 1].t, rr = (seg.length - 1) / Math.max(1e-3, t1r - t0r), sr = surRate(t0r, t1r);
-            nf = core + (rr >= 7 ? fifth : 0); ok = rr >= 1.6 * sr;   // (b) a fifth joins only when the run itself is 7 a second or more; (c) FAST, speed only
+            if (TREM_EDGE_TRIM) {
+              while (j0 - i0 >= 4) { const nextA = Atk.find((t) => t > IN[i0].t + 0.04); if (nextA && nextA - IN[i0].t > Math.max(0.22, 2.1 * P)) i0++; else break; }
+              while (j0 - i0 >= 4) { let prevA = null; for (let q = Atk.length - 1; q >= 0; q--) if (Atk[q] < IN[j0].t - 0.04) { prevA = Atk[q]; break; } if (prevA && IN[j0].t - prevA > Math.max(0.22, 2.1 * P)) j0--; else break; }
+            }
+            const subA = Atk.filter((t) => t >= IN[i0].t - 0.03 && t <= IN[j0].t + 0.03);
+            if (subA.length >= 4 && (IN[i0].t - a > 0.8 || b - IN[j0].t > 0.8)) {
+              const gs = subA.slice(1).map((t, k) => t - subA[k]).filter((g) => g >= 0.04 && g <= 0.22);
+              if (gs.length >= 3 && Math.abs(median(gs) - P) / P > 0.15) Pseg = median(gs);
+            }
+            Pseg = checkMidHalf(IN[i0].t, IN[j0].t, Pseg);
+            const t0r = IN[i0].t, t1r = IN[j0].t, rr = (j0 - i0) / Math.max(1e-3, t1r - t0r), sr = surRate(t0r, t1r);
+            nf = core + (Math.max(rr, 1 / Pseg) >= 7 ? fifth : 0); ok = Math.max(rr, 1 / Pseg) >= 1.6 * sr;
           }
-          if (nf >= 5 && ok) {   // its span: first to last note +- 0.3 P (not beyond the train); count = length / P + 1; rate = 1 / P
-            const seg2 = IN.slice(i, j + 1), pcs = new Map(); seg2.forEach((x) => { const c = ((Math.round(x.m * 2) / 2) % 12 + 12) % 12; pcs.set(c, (pcs.get(c) || 0) + 1); });
+          if ((nf >= 5 || (TREM_FAST_TRAIN && nf === 4 && 1 / Pseg >= 13)) && ok) {   // its span: first to last note +- 0.3 P (not beyond the train); count = length / P + 1; rate = 1 / P
+            const seg2 = IN.slice(i0, j0 + 1), pcs = new Map(); seg2.forEach((x) => { const c = ((Math.round(x.m * 2) / 2) % 12 + 12) % 12; pcs.set(c, (pcs.get(c) || 0) + 1); });
             const topPc = [...pcs].sort((u, v) => v[1] - u[1])[0][0], topK = seg2.filter((x) => pcIs(x.m, topPc)).map((x) => x.k);   // named among the octaves of its most common written pitch class (the Arabic 21.8-25.1 s run, do 13 / si 6, was named si)
-            const a1 = Math.max(a, IN[i].t - 0.3 * P), b1 = Math.min(b, IN[j].t + 0.3 * P), n1 = Math.round((b1 - a1) / P) + 1, ks = topK.length ? topK : seg2.map((x) => x.k);
-            const { name, nm } = nameOf(a1, b1, ks), G = Array.from({ length: n1 }, (_, q) => a1 + q * P), L0 = bandLevel(y, a1);
-            made.push({ t0: Math.round((a1 - base) * 1000) / 1000, t1: Math.round((b1 - base) * 1000) / 1000, midi: nm, key: name, rate: Math.round(100 / P) / 100, count: n1,
+            let a1 = Math.max(a, IN[i0].t - 0.3 * Pseg), b1 = Math.min(b, IN[j0].t + 0.3 * Pseg);
+            if (TREM_EDGE_TRIM) {
+              const preA = Atk.find((t) => t >= a - 0.01 && t < IN[i0].t - 0.5 * Pseg && IN[i0].t - t <= 1.10 * Pseg && !at.some((q) => Math.abs(q - t) < 0.04));
+              if (preA != null) a1 = Math.min(a1, preA);
+              if (1 / Pseg >= 12) { let kPrev = IN[i0].k - 1; while (kPrev >= 0 && a1 - at[kPrev] <= 0.25 && pcIs(appKeys[notes[kPrev][1]].midi, topPc)) { a1 = at[kPrev]; kPrev--; } }
+            }
+            const n1 = Math.round((b1 - a1) / Pseg) + 1, ks = topK.length ? topK : seg2.map((x) => x.k);
+            const { name, nm } = nameOf(a1, b1, ks), G = Array.from({ length: n1 }, (_, q) => a1 + q * Pseg), L0 = bandLevel(y, a1);
+            made.push({ t0: Math.round((a1 - base) * 1000) / 1000, t1: Math.round((b1 - base) * 1000) / 1000, midi: nm, key: name, rate: Math.round(100 / Pseg) / 100, count: n1,
               start: Math.round((a1 - base) * 1000) / 1000, times: G.map((t) => Math.round((t - base) * 1000) / 1000), gains: G.map((t) => Math.round(Math.min(1.5, Math.max(0.3, 10 ** ((bandLevel(y, t) - L0) / 20))) * 1000) / 1000), from: 'train' });
           }
           i = j + 1;
+        }
+        // TREM_FAST_TRAIN: at >=13/s noteStarts cannot emit every stroke (<77 ms); accept a dense same-family attack train even with 2-4 written notes
+        if (TREM_FAST_TRAIN && made.length === made0 && 1 / P >= 13 && T.hits >= (1 / P >= 16 ? 4 : 5) && IN.length >= 2 && 1 / P >= 1.6 * surRate(a, b) && !made.some((x) => x.t0 + base < b && x.t1 + base > a)) {
+          const pcs = new Map(); IN.forEach((x) => { const c = ((Math.round(x.m * 2) / 2) % 12 + 12) % 12; pcs.set(c, (pcs.get(c) || 0) + 1); });
+          const [topPc, topN] = [...pcs].sort((u, v) => v[1] - u[1])[0];
+          if (topN >= 0.7 * IN.length) {
+            const topK = IN.filter((x) => pcIs(x.m, topPc)).map((x) => x.k);
+            let a1 = a, b1 = b;
+            if (!pcIs(IN[0].m, topPc) && topK.length) a1 = Math.max(a, at[topK[0]] - 0.3 * P);
+            if (!pcIs(IN[IN.length - 1].m, topPc) && topK.length) b1 = Math.min(b, IN[IN.length - 1].t - 0.05);
+            const { name, nm } = nameOf(a1, b1, topK), n1 = Math.round((b1 - a1) / P) + 1, G = Array.from({ length: n1 }, (_, q) => a1 + q * P), L0 = bandLevel(y, a1);
+            made.push({ t0: Math.round((a1 - base) * 1000) / 1000, t1: Math.round((b1 - base) * 1000) / 1000, midi: nm, key: name, rate: Math.round(100 / P) / 100, count: n1,
+              start: Math.round((a1 - base) * 1000) / 1000, times: G.map((t) => Math.round((t - base) * 1000) / 1000), gains: G.map((t) => Math.round(Math.min(1.5, Math.max(0.3, 10 ** ((bandLevel(y, t) - L0) / 20))) * 1000) / 1000), from: 'train' });
+          }
         }
         if (made.length === made0 && !made.some((x) => x.t0 + base < b && x.t1 + base > a)) {   // two notes taking turns over the whole train
           const cnt = new Map(); IN.forEach((x) => { const v = Math.round(x.m); cnt.set(v, (cnt.get(v) || 0) + 1); });
@@ -2552,9 +2655,10 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
           if (vals.length >= 2 && Math.abs(vals[0] - vals[1]) >= 3) {
             const top = IN.filter((x) => Math.round(x.m) === vals[0] || Math.round(x.m) === vals[1]), seq = top.map((x) => Math.round(x.m)), turns = seq.slice(1).filter((v, q) => v !== seq[q]).length;
             if (turns >= 0.6 * (seq.length - 1) && seq.length >= 5 && top.length >= 0.8 * IN.length) {
+              const P2 = checkMidHalf(a, b, P), n2 = Math.round((b - a) / P2) + 1, G2 = Array.from({ length: n2 }, (_, q) => a + q * P2);
               const A0 = notes[top[0].k][1], B0 = notes[top.find((x) => Math.round(x.m) !== Math.round(top[0].m)).k][1], L0 = bandLevel(y, a);
-              made.push({ t0: Math.round((a - base) * 1000) / 1000, t1: Math.round((b - base) * 1000) / 1000, midi: appKeys[A0].midi, key: A0, midi2: appKeys[B0].midi, key2: B0, rate: Math.round(100 / P) / 100, count: T.length,
-                start: Math.round((a - base) * 1000) / 1000, times: T.map((t) => Math.round((t - base) * 1000) / 1000), gains: T.map((t) => Math.round(Math.min(1.5, Math.max(0.3, 10 ** ((bandLevel(y, t) - L0) / 20))) * 1000) / 1000), from: 'train', two: true });
+              made.push({ t0: Math.round((a - base) * 1000) / 1000, t1: Math.round((b - base) * 1000) / 1000, midi: appKeys[A0].midi, key: A0, midi2: appKeys[B0].midi, key2: B0, rate: Math.round(100 / P2) / 100, count: n2,
+                start: Math.round((a - base) * 1000) / 1000, times: G2.map((t) => Math.round((t - base) * 1000) / 1000), gains: G2.map((t) => Math.round(Math.min(1.5, Math.max(0.3, 10 ** ((bandLevel(y, t) - L0) / 20))) * 1000) / 1000), from: 'train', two: true });
             }
           }
         }
@@ -2589,6 +2693,22 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
       for (let i = tremolo.length - 1; i >= 0; i--) if (made.some((m) => tremolo[i].t0 <= m.t1 && tremolo[i].t1 >= m.t0)) tremolo.splice(i, 1);
       tremolo.push(...made); tremolo.sort((u, v) => u.t0 - v.t0);
     }
+    // TREM_FAST_TRAIN (4-stroke fast written run): when a 4+ stroke >=11/s same-note written run missed the attack grid (e.g. 3/4 attacks found), keep it directly
+    if (TREM_FAST_TRAIN) for (let i = 0; i < notes.length;) {
+      let j = i; while (j + 1 < notes.length && notes[j + 1][1] === notes[i][1] && at[j + 1] - at[j] <= 0.12) j++;
+      if (j - i + 1 >= 4) {
+        const a0 = at[i], b0 = at[j], rr = (j - i) / Math.max(1e-3, b0 - a0);
+        if (rr >= 11 && rr >= 1.6 * surRate(a0, b0) && !tremolo.some((m) => (m.count || 0) >= 4 && a0 - base <= m.t1 && b0 - base >= m.t0)) {
+          for (let q = tremolo.length - 1; q >= 0; q--) if (a0 - base <= tremolo[q].t1 && b0 - base >= tremolo[q].t0) tremolo.splice(q, 1);
+          const ks = Array.from({ length: j - i + 1 }, (_, k) => i + k), { name, nm } = nameOf(a0, b0, ks), L0 = bandLevel(y, a0);
+          const G = ks.map((k) => at[k]);
+          tremolo.push({ t0: Math.round((a0 - base) * 1000) / 1000, t1: Math.round((b0 - base) * 1000) / 1000, midi: nm, key: name, rate: Math.round(rr * 100) / 100, count: ks.length,
+            start: Math.round((a0 - base) * 1000) / 1000, times: G.map((t) => Math.round((t - base) * 1000) / 1000), gains: G.map((t) => Math.round(Math.min(1.5, Math.max(0.3, 10 ** ((bandLevel(y, t) - L0) / 20))) * 1000) / 1000), from: 'run4' });
+        }
+      }
+      i = j + 1;
+    }
+    tremolo.sort((u, v) => u.t0 - v.t0);
     for (const sp of tremolo) {   // the older spans (the loudness beat's) are named once the same way
       if (sp.from === 'train' || sp.two) continue;
       const a = sp.t0 + base, b = sp.t1 + base, inn = inSpan(a, b); if (!inn.length) continue;
@@ -2637,7 +2757,7 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
       if (TREM_GRID) for (const sp of tremolo) if (sp.from === 'train' && !sp.two && sp.rate) sp.count = Math.round((sp.t1 - sp.t0) * sp.rate) + 1;   // GRID_COUNT after the join
     }
   }
-  if (TREM_MIN) for (let i = tremolo.length - 1; i >= 0; i--) { const sp = tremolo[i]; if (!((sp.count ?? 0) >= 4 && sp.t1 - sp.t0 >= 0.3)) tremolo.splice(i, 1); }
+  if (TREM_MIN) for (let i = tremolo.length - 1; i >= 0; i--) { const sp = tremolo[i]; if (!((sp.count ?? 0) >= 4 && sp.t1 - sp.t0 >= ((sp.rate || 0) >= 12 ? 0.16 : 0.3))) tremolo.splice(i, 1); }
   // TREM_TRIM (2026-12-06, the second builder; the owner on Player 1's 6.70-7.66 s: "the tremolo isn't that good"). That
   // stretch is si la la la si (the chart: 58 57 57 57 58), played as a la tremolo at 16.7 a second. A span's FAMILY: its key's
   // pitch class, its twelfth, the fifth above (the twelfth of the string an octave below: inside the exam's true laL tremolos

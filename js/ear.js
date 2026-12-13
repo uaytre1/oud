@@ -390,7 +390,7 @@ async function residualRestrikes(r, y, NOTES) {   // async only to pause for the
     .filter((k) => !keys.some((w) => base(NOTES[w].ar) === base(NOTES[k].ar))), keysR = [...keys, ...nb];
   if (RESIDUAL_RENAME) for (let i = 0; i < r.notes.length; i++) {
     const q = r.notes[i]; if (q[3] === 'g' || !NOTES[q[1]]) continue;
-    if ((r.tremolo || []).some((s) => q[0] >= s[0] - 0.05 && q[0] <= s[1] + 0.05)) continue;
+    if ((r.tremolo || []).some((s) => q[0] >= s.t0 - 0.05 && q[0] <= s.t1 + 0.05)) continue;
     { const p = earBreathe(); if (p) await p; }
     const a = residualShares(y, q[0] + st, keysR, NOTES, off), z = a && residualShares(y, q[0] + st, keysR, NOTES, off, 0.02, 0.055);
     if (!a || !z) continue;
@@ -528,7 +528,7 @@ export function mergeDoubles(r, NOTES = null) {
       if (isMain(x) || !NOTES[x[1]] || NOTES[x[1]].midi >= 50 || !w || w.sieve !== x[1] || w.pyin !== x[1] || lv(i) < -10) continue;
       const mains = r.notes.filter((q, k) => k !== i && isMain(q));
       if (mains.some((q) => Math.abs(q[0] - x[0]) < 0.05)) continue;
-      if (mains.some((q) => q[0] < x[0] && x[0] - q[0] <= 0.6) && mains.some((q) => q[0] > x[0] && q[0] - x[0] <= 0.6)) { r.notes[i] = x.slice(0, 3); n++; r.bassCutPromoted = (r.bassCutPromoted || 0) + 1; }
+      if (mains.some((q) => q[0] < x[0] && x[0] - q[0] <= 0.6) && mains.some((q) => q[0] > x[0] && q[0] - x[0] <= 0.6)) { r.notes[i] = x[4] ? [x[0], x[1], x[2], '', x[4]] : x.slice(0, 3); n++; r.bassCutPromoted = (r.bassCutPromoted || 0) + 1; }
     }
   }
   // EDGE_OVERTONE (same day): the first or last note has a neighbour on one side only, so the melody checks that need both
@@ -1143,7 +1143,7 @@ async function earRefine0(r, y, NOTES, render, made, onStep = () => {}) {
       if (v.rating > base.rating + REFINE_REMOVE_MARGIN && v.rating - base.rating > bestScore) { bestScore = v.rating - base.rating; bestKey = null; bestRating = v.rating; doRemove = true; }
     }
     if (doRemove && r.notes.length > 1) {
-      r.notes[i] = [n[0], n[1], n[2], 'g'];
+      r.notes[i] = n[4] ? [n[0], n[1], n[2], 'g', n[4]] : [n[0], n[1], n[2], 'g'];
       refRemoves++;
     } else if (bestKey) {
       const oldKey = n[1];

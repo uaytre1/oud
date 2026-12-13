@@ -49,6 +49,7 @@ test('moveSong: a song with high La moves up into the high keys (HIGH_F5)', () =
 
 // ORN: an upload's ornaments ride on their main notes (fifth field) into the saved song, and move with "Move the song"
 import { makeSong } from '../../../js/my-songs.js';
+import { ornPass } from '../../../js/upload-analyze.js';
 test('makeSong keeps a main note\'s ornament; moveSong moves its pitch with the note', () => {
   const r = { notes: [[0, 're', 1, '', { kind: 'trill', midi: 51, len: 0.6, way: 'pair' }], [0.8, 'sol', 1]], levels: [0, 0], tremolo: [], end: 2,
     maqamFamily: 'Bayati', tonic: 're', maqamOr: null, maqam: 'Bayati on re', offset: 0, shift: 0, start: 0.5 };
@@ -57,4 +58,19 @@ test('makeSong keeps a main note\'s ornament; moveSong moves its pitch with the 
   assert.equal(JSON.parse(JSON.stringify(song)).versions[0].passes[0].notes[0][4].kind, 'trill');   // survives storage
   const up = moveSong({ ...song, maqamRead: { family: 'Bayati', tonic: 're', or: null } }, 2, NOTES, PREF, SOLFA).versions[0].passes[0];
   assert.deepEqual(up.notes.map((n) => n[1]), ['miN', 'la']); assert.equal(up.notes[0][4].midi, 53); assert.equal(p.notes[0][4].midi, 51);
+});
+
+test('ornPass spans guard dropped mordent return and leading grace from Ear re-adds', () => {
+  // Mordent: re (1.00) -> miN (1.08) -> re (1.15) held to 1.60; Ear ADD at 1.08 and 1.15 must both be filtered
+  const rm = {
+    start: 0, notes: [[0.2, 'sol', 1], [1.0, 're', 1], [1.08, 'miN', 1], [1.15, 're', 1], [1.6, 'sol', 1]],
+    levels: [0, 0, -2, 0, 0], witnesses: [{}, {}, {}, {}, {}], tremolo: [],
+    suggestions: [{ kind: 'ADD', t: 1.08 }, { kind: 'ADD', t: 1.15 }, { kind: 'ADD', t: 1.45 }],
+    restrikeAfter: [{ t: 1.15 }, { t: 1.50 }],
+  };
+  ornPass(rm, NOTES, null, { trill: false, trillSound: false, mordent: true, grace: false, sound: false });
+  assert.equal(rm.notes.length, 3);
+  assert.equal(rm.notes[1][4].kind, 'mordent');
+  assert.deepEqual(rm.suggestions.map((s) => s.t), [1.45]);
+  assert.deepEqual(rm.restrikeAfter.map((s) => s.t), [1.50]);
 });

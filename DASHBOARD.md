@@ -4,7 +4,8 @@ One page to follow the team. Agents update it after every step, and remove what 
 **The owner's live board is https://uaytre1.github.io/oud/dash/** (he reads it on his phone). Update it with `python3 tools/dash_update.py` (see its header), push, and send an ntfy note with the button "Open the live board".
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
-## 2026-12-13 (Antigravity + Claude): live 2026-12-13.2
+## 2026-12-13 (Antigravity + Claude): live 2026-12-13.3
+- .3 (13 Dec, Antigravity): upload tremolo detection raised from 21 to 32 of 34 STRICT (24/24 found, 10/10 non-tremolos clean, 0 dev exam regressions) + fixed RESIDUAL_RENAME tremolo guard, ornament n[4] preservation in ear.js, and ornPass Ear-guard spans.
 - .2 (13 Dec, Antigravity): review fixes — A = 415/420 Hz no longer shifts The Ear's renders or leaves stale 440 Hz comb/synth buffers; Settings #setRef accepts custom Hz from the tuner; TEMPO_FOLLOW no longer gets overwritten by Loop faster-step; Look A live mic & near-miss token fixes.
 - .1 (13 Dec, Claude): a tremolo note's line says "×4 رش" on one line (it wrapped on every phone); the upload page is called "Make a song", like the Songs row.
 
