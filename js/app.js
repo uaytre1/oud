@@ -4186,4 +4186,10 @@ const oudRec = createOudRecorder({
 startIcons();   // one icon style for buttons (js/icons.js)
 route();
 startErrlog(BUILD);   // ERRLOG (review T3): from here on every uncaught error is kept (index.html's guard shows the ones before)
+// CTX_IDLE (review T7): the audio context is made 1 s after Today shows, when the phone is idle, so the first tuner or lesson
+// does not freeze for it (327 ms at 4x CPU); it stays suspended until a tap resumes it (js/audio.js audioCtx)
+setTimeout(() => {
+  const make = () => { try { audioCtx({ idle: true }); } catch (e) { noteErr(e, 'audioCtx at idle'); } };
+  if (window.requestIdleCallback) requestIdleCallback(make, { timeout: 2000 }); else make();
+}, 1000);
 debug.practice = practice; debug.pass = () => pass; debug.soundNotes = () => fullPassNotes(); debug.lane = lane; debug.awake = awake; debug.oudRec = oudRec;

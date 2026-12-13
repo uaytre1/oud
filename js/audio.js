@@ -12,8 +12,15 @@ const midiToHz = (m) => REF * Math.pow(2, (m - 69) / 12);
 export { hzToMidi, midiToHz };
 
 let ctx = null;
-export function audioCtx() {
-  if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
+// CTX_IDLE (review T7, 2026-12-13): making the context blocks the page (327 ms at 4x CPU in Chromium, most of it here), so
+// the boot (js/app.js) makes it at idle after Today shows, with audioCtx({ idle: true }): no gesture is needed to create
+// one, and one made that way is left suspended (no sound, no audio session) until a tap's resume() starts it, as every
+// start path already does.
+export function audioCtx(opt) {
+  if (!ctx) {
+    ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
+    if (opt && opt.idle && ctx.state === 'running') ctx.suspend().catch(() => {});
+  }
   return ctx;
 }
 
