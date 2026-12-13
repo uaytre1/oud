@@ -113,4 +113,25 @@ test('simplified preserves real rhythmic timing, collapses tremolos, and strips 
   ]);
   assert.equal(p.levels.length, p.notes.length);
   removeSong('my-simp');
+
+  // Same-note oud sustain chain (5 rapid picks on sol) thins to clean rhythmic beat pulses without line-start 'r'
+  const src2 = {
+    id: 'v1', name: 'Recorded',
+    passes: [{
+      id: 'p1', title: 'First time', end: 4.0,
+      notes: [
+        [0.0, 'la', 1], [0.04, 'si', 1],       // 40 ms phrase-opening grace flick -> stripped
+        [0.5, 'sol', 1], [0.7, 'sol', 1, 'r'], [0.9, 'sol', 1, 'r'], [1.1, 'sol', 1, 'r'], [1.3, 'sol', 1, 'r'],
+        [1.7, 'fa', 1], [2.2, 'mi', 2], [2.35, 'mi', 2, 'r'], [2.9, 're', 2],
+      ],
+    }],
+  };
+  const s2 = { id: 'my-simp2', title: 's2', versions: [src2] };
+  addSong(s2);
+  const p2 = s2.versions[1].passes[0];
+  assert.deepEqual(p2.notes.map((n) => [n[0], n[1]]), [
+    [0, 'si'], [0.46, 'sol'], [1.06, 'sol'], [1.66, 'fa'], [2.16, 'mi'], [2.86, 're'],
+  ]);
+  assert.ok(p2.notes.every((n, i) => i === 0 || n[2] === p2.notes[i - 1][2] || n[3] !== 'r'));
+  removeSong('my-simp2');
 });

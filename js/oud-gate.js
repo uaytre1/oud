@@ -4,7 +4,26 @@
 // all interference gates). Only when background noise, drums/knocks, or talking are detected does the
 // event gate prune non-oud hits (darbuka dum/tek, claps, knocks, spoken syllables) while keeping real oud plucks.
 
-const DEF_SR = 22050;
+export const DEF_SR = 22050;
+
+// 4th-order Butterworth high-pass filter (two cascaded biquads) used ONLY when heavy low-end
+// percussion (darbuka dum, 65-95 Hz) is detected (scene.drums && dumRate >= 0.30).
+// Strips sub-100 Hz drum thumps so pitch trackers (pyin, sieve, templates) lock onto the oud melody
+// instead of the drum beat. Never runs on clean solo oud recordings.
+export function highPass4(y, sr = DEF_SR, fc = 110) {
+  const bq = (x, q) => {
+    const w0 = 2 * Math.PI * fc / sr, c = Math.cos(w0), s = Math.sin(w0), a = s / (2 * q);
+    const b0 = (1 + c) / 2, b1 = -(1 + c), b2 = (1 + c) / 2, a0 = 1 + a, a1 = -2 * c, a2 = 1 - a;
+    const o = new Float32Array(x.length);
+    let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+    for (let i = 0; i < x.length; i++) {
+      const x0 = x[i], y0 = (b0 * x0 + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2) / a0;
+      o[i] = y0; x2 = x1; x1 = x0; y2 = y1; y1 = y0;
+    }
+    return o;
+  };
+  return bq(bq(y, 0.5412), 1.3066);
+}
 
 function makeFft(N) {
   const rev = new Uint32Array(N), bits = Math.log2(N);

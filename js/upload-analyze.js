@@ -16,7 +16,7 @@
 // missed notes"). This file is 29.8 again plus measured fixes: the octave rule (approved charts 85.1%), the
 // usual-key reading of the tuning below (2026-11-30, replaces the half-step rule), and the extra note keys of 30.1. docs/memory/songs-and-audio/upload-in-app.md.
 // Pure functions, no DOM: runs in a Worker (js/upload-worker.js) and in Node for tests (tools/lab/upload_compare.mjs).
-import { classifyScene, scoreOudEvent } from './oud-gate.js';
+import { classifyScene, scoreOudEvent, highPass4 } from './oud-gate.js';
 export { classifyScene, scoreOudEvent };
 
 // ------------------------------------------------------------------ FFT
@@ -1712,7 +1712,7 @@ export const OCT_CONTOUR = true, OC_GAP = 0.5, OC_LEAP = 6.5, OC_NEAR = 5;
 export const ECHO_DROP = false, ECHO_GAP = 0.13, ECHO_RISE = 2.5;
 export const LOOP_TAIL = true, LT_END = 0.35, LT_GAP = 0.55;
 export const SUB_BASS_CLEAN = true, START_QUIET_DROP = true, GHOST_PRUNE = true, ACOUSTIC_ECHO_PRUNE = true, OUD_EVENT_GATE = true;
-export function lastPass(r, appKeys, { twin = TWIN_DROP, bleed = RING_BLEED, echo = ECHO_DROP, dur = null, y = null } = {}) {
+export function lastPass(r, appKeys, { twin = TWIN_DROP, bleed = RING_BLEED, echo = ECHO_DROP, dur = null, y = null, scene: preScene = null } = {}) {
   const N = r.notes, W = r.witnesses || [], L = r.levels || [], mid = (k) => (k && appKeys[k] ? appKeys[k].midi : null);
   // SHORT_MELODY (2026-12-11, a review of the playback: motashabiha 6.03-6.54, a do -> reH -> do wave played as 7 strokes at
   // 11/s, "a buzz"): a SHORT tremolo span (TREM_SHORT) with a main note (not 'g') of another pitch class written inside
@@ -1857,14 +1857,15 @@ export function lastPass(r, appKeys, { twin = TWIN_DROP, bleed = RING_BLEED, ech
   }
   // OUD_EVENT_GATE (2026-12-13, Priority 2): classify scene (clean vs noisy/drums/speech) and prune non-oud hits:
   //   - drum dum/knocks (0/0/0/0 dev loss) and unvoiced no-witness speech/noise syllables when !scene.noisy (0/0/0/0 dev loss)
-  //   - percussive tek/clap snaps ONLY when scene.drums is true so clean solo oud recordings stay 100% untouched.
+  //   - percussive tek/clap snaps, drum-bleed 'g' ghosts, and percussion-triggered fake tremolos ONLY when scene.drums is true
+  //     so clean solo oud recordings stay 100% untouched.
   if (OUD_EVENT_GATE && y && N.length) {
-    const scene = classifyScene(y, SR);
+    const scene = preScene || classifyScene(y, SR);
     out.scene = scene;
     out.nonOudPruned = [];
     const st0 = r.start || 0, off0 = r.offset || 0;
     const sameM = (a, b) => !!(a && b && mid(a) != null && mid(b) != null && Math.abs(mid(a) - mid(b)) <= 0.3);
-    const inStrongTrem = (t) => (r.tremolo || []).some((sp) => (sp.from === 'train' || sp.from === 'run4' || sp.two) && t >= sp.t0 - 0.03 && t <= sp.t1 + 0.03);
+    const inStrongTrem = (t) => !scene.drums && (r.tremolo || []).some((sp) => (sp.from === 'train' || sp.from === 'run4' || sp.two) && t >= sp.t0 - 0.03 && t <= sp.t1 + 0.03);
     N.forEach((n, i) => {
       if (drop.has(i) || inStrongTrem(n[0])) return;
       const w = W[i] || {}, ag = (sameM(w.sieve, n[1]) ? 1 : 0) + (sameM(w.pyin, n[1]) ? 1 : 0);
@@ -1874,21 +1875,36 @@ export function lastPass(r, appKeys, { twin = TWIN_DROP, bleed = RING_BLEED, ech
       let why = null;
       if (ev.isDum) why = 'drumDum';
       else if (scene.drums && ev.isTek && (ag < 2 || n[3] === 'r')) why = 'drumTek';
+      else if (scene.drums && n[3] === 'g' && ag === 0 && (ev.isVoice || ev.oudScore <= 0.25)) why = 'drumGhost';
       else if (!scene.noisy && ag === 0 && ev.isVoice && (w.rise == null || w.rise <= 1.0)) why = 'nonOudVoice';
       if (why) { drop.add(i); out.nonOudPruned.push([n[0], n[1], why]); }
     });
   }
-  if (drop.size) {
+  if (drop.size || (OUD_EVENT_GATE && out.scene && out.scene.drums && Array.isArray(r.tremolo) && r.tremolo.length)) {
     const keep = (_, i) => !drop.has(i);
-    r.notes = N.filter(keep);
-    if (r.witnesses) r.witnesses = W.filter(keep);
-    if (r.levels && L.length === N.length) r.levels = L.filter(keep);
-    // If pruning dead echoes or non-oud hits hollowed out a legacy from=old tremolo span (<3 remaining main family notes), drop it
-    if (((out.acousticPruned && out.acousticPruned.length) || (out.nonOudPruned && out.nonOudPruned.length)) && Array.isArray(r.tremolo) && r.tremolo.length) {
+    if (drop.size) {
+      r.notes = N.filter(keep);
+      if (r.witnesses) r.witnesses = W.filter(keep);
+      if (r.levels && L.length === N.length) r.levels = L.filter(keep);
+    }
+    // 1. If pruning dead echoes or non-oud hits hollowed out a legacy from=old tremolo span (<3 remaining main family notes), drop it.
+    // 2. When scene.drums is true, percussion grids (riqq/darbuka at 7-15/s) can masquerade as 'train'/'flow' tremolos over normal
+    //    2-4/s oud melody: keep only spans backed by real rapid same-family MAIN oud notes (>=4 main same-family at >=4.8/s, or >=3 at >=8/s with >=75% pitch purity).
+    if (Array.isArray(r.tremolo) && r.tremolo.length) {
       const famPc = (a, b) => { const d = (((a - b) % 12) + 12) % 12; return d < 0.3 || d > 11.7; };
+      const prunedAny = (out.acousticPruned && out.acousticPruned.length) || (out.nonOudPruned && out.nonOudPruned.length);
+      const isDrums = !!(out.scene && out.scene.drums);
       r.tremolo = r.tremolo.filter((sp) => {
-        if (sp.from === 'train' || sp.from === 'run4' || sp.two) return true;
-        const keptMain = r.notes.filter((n) => n[3] !== 'g' && n[0] >= sp.t0 - 0.03 && n[0] <= sp.t1 + 0.03 && mid(n[1]) != null && famPc(mid(n[1]), sp.midi));
+        const allMain = r.notes.filter((n) => n[3] !== 'g' && n[0] >= sp.t0 - 0.03 && n[0] <= sp.t1 + 0.03 && mid(n[1]) != null);
+        const keptMain = allMain.filter((n) => famPc(mid(n[1]), sp.midi));
+        if (isDrums) {
+          if (keptMain.length < 3 || allMain.length === 0) return false;
+          const purity = keptMain.length / allMain.length;
+          const spanDur = Math.max(0.15, keptMain[keptMain.length - 1][0] - keptMain[0][0]);
+          const mainRate = (keptMain.length - 1) / spanDur;
+          return purity >= 0.75 && ((keptMain.length >= 4 && mainRate >= 4.8) || (keptMain.length >= 3 && mainRate >= 8.0));
+        }
+        if (!prunedAny || sp.from === 'train' || sp.from === 'run4' || sp.two) return true;
         return keptMain.length >= ((sp.rate || 0) >= 15 ? 2 : 3);
       });
     }
@@ -2146,15 +2162,23 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
   { const report = progress; let most = 0; progress = (f, w) => { most = Math.max(most, Math.min(1, f)); report(most, w); }; }
   let nameSpan = [0.17, 0.45];   // the share the naming loop below fills (the first naming, then the added picks')
   progress(0.01, 'Finding the picks');
+  // DRUM_DUM_HPF (2026-12-13, Priority 2): classify scene once upfront (~15 ms). ONLY when steady low-end percussion
+  // (darbuka dum, dumRate >= 0.30) is present, high-pass the pitch-tracking copies (pyin, templateScores, sieve) at 110 Hz
+  // so 70-90 Hz drum thumps never hijack pitch, tuning, or maqam. Clean solo oud (dumRate = 0.00) is 100% untouched.
+  const preScene = OUD_EVENT_GATE ? classifyScene(y, SR) : null;
+  const drumDumCut = !!(preScene && preScene.drums && preScene.metrics.dumRate >= 0.30);
+  const yPy = drumDumCut ? highPass4(y, SR, 110) : y;
+  const y32Py = drumDumCut ? highPass4(y32, 32000, 110) : y32;
+  const y44Py = drumDumCut ? highPass4(y44, 44100, 110) : y44;
   const { env, noise } = envelopes(y);
   let ts = noteStarts(env, 0, y.length / SR);
   const ts0 = ts.slice();   // today's picks, before any merge (V1R2 adds only away from them)
   if (!ts.length) throw new Error('No oud picks found in this recording.');
   progress(0.035, 'Listening to the pitch');
-  const py = pyin(y, { fmin: 60, fmax: 900, sr: SR, frame: 2048, hop: 256 });
+  const py = pyin(yPy, { fmin: drumDumCut ? 100 : 60, fmax: 900, sr: SR, frame: 2048, hop: 256 });
   const track = { t: Array.from(py.f0, (_, i) => i * 256 / SR), m: Array.from(py.f0, (f) => (f > 0 ? hz2m(f) : NaN)), c: py.vprob };
   progress(0.08, 'Finding the maqam');
-  const pm = pyin(y44, { fmin: 65, fmax: 900, sr: 44100, frame: 2048, hop: 256 });
+  const pm = pyin(y44Py, { fmin: drumDumCut ? 100 : 65, fmax: 900, sr: 44100, frame: 2048, hop: 256 });
   const T = readTuning(ts, track, pm, appKeys), { fits, wp } = T;
   let { win, keys, km, off } = T, shift = T.shift;
   // SOFT_GAP (2026-12-12, the owner's list item 1; form 2): a soft pick only ONE detector catches, inside a long gap
@@ -2177,9 +2201,9 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
     }
   }
   progress(0.17, 'Naming the notes');
-  let S = templateScores(y, ts, km, off);
+  let S = templateScores(yPy, ts, km, off);
   // third voter (the browser has no CREPE / PESTO): Three Witnesses' harmonic sieve on the new partials at the pick
-  let A = new WAudio(y32, off);
+  let A = new WAudio(y32Py, off);
   const nameAt = (tl, Sr, wpv, i) => {
     const t = tl[i], row = Sr[i], mu = row.reduce((a, b) => a + b, 0) / row.length, sd = Math.sqrt(row.reduce((a, b) => a + (b - mu) ** 2, 0) / row.length);
     const Z = row.map((v) => (v - mu) / (sd + 1e-9)), votes = new Array(km.length).fill(0), who = {};
@@ -2205,7 +2229,7 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
   if (T.alt) {
     const has = (m) => KEY_PREF.some((k) => appKeys[k] && Math.abs(appKeys[k].midi - m) <= 0.3), written = (nm) => nm.filter((n) => has(n.midi)).length;
     const before = { win, keys, km, off, shift, S, A, names };
-    ({ win, keys, km, off, shift } = T.alt); S = templateScores(y, ts, km, off); A = new WAudio(y32, off);
+    ({ win, keys, km, off, shift } = T.alt); S = templateScores(yPy, ts, km, off); A = new WAudio(y32Py, off);
     const n2 = ts.map((t, i) => nameAt(ts, S, wp, i));
     keyWritten = [written(names), written(n2)];
     if (keyWritten[1] - keyWritten[0] >= KEY_SHARE * ts.length) { names = n2; T.altName = null; }   // MAQAM_UNSURE was read for the other key
@@ -2403,7 +2427,7 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
     const base = first + rebase, last = at[at.length - 1];
     const ex = noteStarts(env, 0, y.length / SR, 2, 0.03, true).filter((e) => e >= base && e <= last + 1 && !ts0.some((q) => Math.abs(q - e) < 0.035));
     if (ex.length) {
-      const comb = [...ts0, ...ex].sort((u, v) => u - v), S2 = templateScores(y, comb, km, off), wp2 = windowPitch(track, comb);
+      const comb = [...ts0, ...ex].sort((u, v) => u - v), S2 = templateScores(yPy, comb, km, off), wp2 = windowPitch(track, comb);
       let cand = ex.map((e) => { const nm = nameAt(comb, S2, wp2, comb.indexOf(e)); return { t: e, key: keyOf(nm.midi) }; }).filter((c) => c.key);
       // a clash with a written note: the new pick goes (35 ms of any written note, or the same name within 50 ms)
       cand = cand.filter((c) => !at.some((q, j) => Math.abs(q - c.t) < 0.035 || (Math.abs(q - c.t) < 0.05 && notes[j][1] === c.key)));
@@ -2442,7 +2466,7 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
   }
   // LOW: the tune note above a low open string, added (see LOW_ON)
   let lowAdded = 0;
-  if (LOW_ON) {
+  if (LOW_ON && !drumDumCut) {
     const mid = (j) => appKeys[notes[j][1]].midi, side = (j, dir) => { for (let k = j + dir; k >= 0 && k < notes.length; k += dir) if (mid(k) >= 48 && !(LOW2_ON && notes[k][3] === 'g')) return k; return -1; };
     for (let j = 0; j < notes.length; j++) {
       const m = mid(j); if (m >= 48) continue;
@@ -2505,7 +2529,7 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
       const isS1 = (e) => s1set.includes(e);
       const keep = ex2.filter((e) => isS1(e) ? (clickDb(y, e) ?? -99) >= F1_CLICK : (FC3_ON || fc3set.includes(e) || fast(e)) && c3At(yb, e) >= FC3_BAR);
       if (keep.length) {
-        const comb = [...new Set([...ts0, ...at, ...keep])].sort((u, v) => u - v), S2 = templateScores(y, comb, km, off), wp2 = windowPitch(track, comb);
+        const comb = [...new Set([...ts0, ...at, ...keep])].sort((u, v) => u - v), S2 = templateScores(yPy, comb, km, off), wp2 = windowPitch(track, comb);
         let cand = keep.map((e) => { const nm = nameAt(comb, S2, wp2, comb.indexOf(e)); return { t: e, key: keyOf(nm.midi) }; }).filter((c) => c.key);
         cand = cand.filter((c) => !at.some((q, j) => Math.abs(q - c.t) < 0.035 || (Math.abs(q - c.t) < 0.05 && notes[j][1] === c.key)));
         cand = cand.filter((c, n) => !cand.some((o, m) => m < n && Math.abs(o.t - c.t) < 0.05 && o.key === c.key));
@@ -3275,7 +3299,7 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
     votes: names.map((n) => n.who), tremTrim: tremTrimmed, tremFlow, crepeFrames: ccache.size, picks: ts.length, merged, dropped: ts.length - D.length, droppedAt, noise, lifted, liftKept, octRunLow, miss2Echo, miss2Open, touches, lowAdded, added, addedFC3, earTrem: EAR_TREM, suggestions: [...earAdd.map((c) => ({ kind: 'ADD', ...c })), ...earRename.map((c) => ({ kind: 'RENAME', ...c })), ...(EAR_REMOVE ? notes.slice(1).filter((n) => n[3] === 'g').map((n) => ({ kind: 'REMOVE', t: n[0], key: n[1], source: 'LISTEN-ONLY' })) : [])].sort((a, b) => a.t - b.t), restruck, quiet, tremolo, byNeighbours, bassBalance: Math.round(bass * 10) / 10, confirmed, lowHeardOnly: low, witnesses: W, end: notes[notes.length - 1][0] + 1,
     seconds: (Date.now() - t0) / 1000,
   };
-  Object.assign(res, lastPass(res, appKeys, { dur: y.length / SR, y }));   // TWIN_DROP, RING_BLEED, EXTRA_NOTE_PRUNE
+  Object.assign(res, lastPass(res, appKeys, { dur: y.length / SR, y, scene: preScene }));   // TWIN_DROP, RING_BLEED, EXTRA_NOTE_PRUNE, OUD_EVENT_GATE
   Object.assign(res, ornPass(res, appKeys, y));   // ORN_*: ornaments onto their main notes
   res.oud = oudCheck(res);   // UP_NOT_OUD: read by the page before The Ear (js/my-songs.js notOud)
   return res;

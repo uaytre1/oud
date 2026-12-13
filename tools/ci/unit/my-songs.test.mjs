@@ -50,7 +50,7 @@ test('moveSong: a song with high La moves up into the high keys (HIGH_F5)', () =
 // ORN: an upload's ornaments ride on their main notes (fifth field) into the saved song, and move with "Move the song"
 import { makeSong } from '../../../js/my-songs.js';
 import { lastPass, ornPass } from '../../../js/upload-analyze.js';
-import { classifyScene, scoreOudEvent, classifyLiveFrame } from '../../../js/oud-gate.js';
+import { classifyScene, scoreOudEvent, classifyLiveFrame, highPass4 } from '../../../js/oud-gate.js';
 import { mergeDoubles } from '../../../js/ear.js';
 test('makeSong keeps a main note\'s ornament; moveSong moves its pitch with the note', () => {
   const r = { notes: [[0, 're', 1, '', { kind: 'trill', midi: 51, len: 0.6, way: 'pair' }], [0.8, 'sol', 1]], levels: [0, 0], tremolo: [], end: 2,
@@ -181,4 +181,13 @@ test('oud-gate classifies clean harmonic oud vs steady hiss and percussive drum 
   for (let j = 0; j < 2048; j++) liveKnock[j] = 0.9 * Math.sin(2 * Math.PI * 68 * j / SR);
   assert.equal(classifyLiveFrame(liveOud, SR, 220).isOud, true);
   assert.equal(classifyLiveFrame(liveKnock, SR, 293.66).isDum, true);
+
+  // highPass4 (110 Hz): attenuates 75 Hz darbuka dum by > 12 dB while passing 220 Hz oud melody cleanly
+  const dum75 = Float32Array.from({ length: SR }, (_, i) => Math.sin(2 * Math.PI * 75 * i / SR));
+  const oud220 = Float32Array.from({ length: SR }, (_, i) => Math.sin(2 * Math.PI * 220 * i / SR));
+  const rmsOf = (a) => Math.sqrt(a.slice(2000).reduce((s, v) => s + v * v, 0) / (a.length - 2000));
+  const dumAttDb = 20 * Math.log10(rmsOf(highPass4(dum75, SR, 110)) / rmsOf(dum75));
+  const oudAttDb = 20 * Math.log10(rmsOf(highPass4(oud220, SR, 110)) / rmsOf(oud220));
+  assert.ok(dumAttDb <= -12, `75 Hz attenuation ${dumAttDb.toFixed(1)} dB`);
+  assert.ok(oudAttDb >= -0.6, `220 Hz attenuation ${oudAttDb.toFixed(1)} dB`);
 });

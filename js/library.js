@@ -54,46 +54,85 @@ export function simplified(fromVersion) {
     }
   }
 
-  // 2. Strip rapid machine-gun re-picks (< 160 ms) and tiny decorative grace/mordent flicks (< 135 ms)
-  // while preserving phrase starts/ends, held beats (>= 220 ms), melodic peaks/valleys, and rhythmic repeats.
+  // 2. Estimate the song's natural pulse and strip oud-specific clutter while preserving the exact
+  //    recognizable melody contour, rhythmic timing, breathing pauses, and iconic hooks:
+  //    - rapid same-note oud sustain re-picks (players re-pick held notes because oud strings decay fast)
+  //    - phrase-opening & mid-phrase grace flicks (< 110-140 ms)
+  //    - quick neighbor mordents [X, Y, X] (< 180 ms)
+  const dts = [];
+  for (let i = 1; i < stage1.length; i++) {
+    const dt = stage1[i].t - stage1[i - 1].t;
+    if (dt >= 0.06 && dt <= 1.2) dts.push(dt);
+  }
+  dts.sort((a, b) => a - b);
+  const medDt = dts.length ? dts[dts.length >> 1] : 0.24;
+  const fastRepMax = Math.min(0.32, Math.max(0.22, medDt * 1.25));
+  const sustainBeat = Math.max(0.50, Math.min(0.68, medDt * 2.3));
+
   const mid = (k) => (NOTES[k] ? NOTES[k].midi : null);
   const kept = [];
+  let prevOrigSameT = -9;
   for (let i = 0; i < stage1.length; i++) {
     const cur = stage1[i], prev = kept.length ? kept[kept.length - 1] : null, next = i + 1 < stage1.length ? stage1[i + 1] : null;
     const dur = next ? next.t - cur.t : 0.6;
     const durNext = i + 2 < stage1.length ? stage1[i + 2].t - next.t : 0.6;
     const gapPrev = prev ? cur.t - prev.t : 9;
-    const isLineEdge = !prev || !next || prev.line !== cur.line || next.line !== cur.line;
-    const isPhraseEdge = gapPrev >= 0.45 || dur >= 0.45;
-    if (cur.fromTrem || isLineEdge || isPhraseEdge || dur >= 0.22) { kept.push(cur); continue; }
-
-    // Rapid same-key re-pick (< 160 ms): collapse so the first pluck rings cleanly
-    if (prev && cur.key === prev.key && gapPrev < 0.16) continue;
-
-    // Quick mordent return [x, y, x] where y is < 150 ms neighbor step and return x is held
     const mc = mid(cur.key), mp = prev ? mid(prev.key) : null, mn = next ? mid(next.key) : null;
-    if (prev && next && prev.key === next.key && cur.key !== prev.key && dur < 0.15 && mc != null && mp != null && Math.abs(mc - mp) <= 2.6 && durNext >= 1.6 * dur) {
-      i++; continue;   // skip neighbor y and return x; prev x rings through!
+
+    // (a) Phrase-opening / pre-landing grace flick (< 110 ms stepping straight into a held note)
+    if (!cur.fromTrem && next && next.key !== cur.key && dur < 0.11 && mc != null && mn != null && Math.abs(mc - mn) <= 2.6 && durNext >= 2.2 * dur) {
+      continue;
     }
 
-    // Quick passing/grace flick (< 130 ms) stepping into a longer landing note (>= 2x), not a melodic turning point
-    const isTurn = mp != null && mc != null && mn != null && ((mc > mp && mc > mn) || (mc < mp && mc < mn));
-    if (!isTurn && next && dur < 0.13 && mc != null && mn != null && Math.abs(mc - mn) <= 2.6 && durNext >= 2.0 * dur) continue;
+    // (b) Same-note oud sustain re-pick: collapse fast same-note strums so the first pluck rings cleanly,
+    //     keeping deliberate slow rhythmic repeats (>= fastRepMax apart) and long-hold beat pulses (>= sustainBeat).
+    if (!cur.fromTrem && prev && cur.key === prev.key) {
+      const sincePrevHit = cur.t - prevOrigSameT;
+      prevOrigSameT = cur.t;
+      if (sincePrevHit < 0.17) continue;   // rapid double-pick (< 170 ms) collapses even across line markers
+      if (cur.line === prev.line) {
+        const isFastChain = sincePrevHit <= fastRepMax;
+        const isShortTail = dur < 0.16 && next && next.key !== cur.key && gapPrev < sustainBeat;
+        if (isFastChain || isShortTail) {
+          if (gapPrev >= sustainBeat && dur >= 0.18) { kept.push(cur); continue; }
+          continue;
+        }
+      }
+      kept.push(cur); continue;
+    }
 
-    kept.push(cur);
+    const isLineEdge = !prev || !next || prev.line !== cur.line || next.line !== cur.line;
+    const isPhraseEdge = gapPrev >= 0.45 || dur >= 0.45;
+    if (cur.fromTrem || isLineEdge || isPhraseEdge || dur >= 0.22) {
+      kept.push(cur); prevOrigSameT = cur.t; continue;
+    }
+
+    // (c) Quick mordent return [X, Y, X] where neighbor Y is < 180 ms and return X continues the beat
+    if (prev && next && prev.key === next.key && cur.key !== prev.key && dur < 0.18 && gapPrev < 0.30 && mc != null && mp != null && Math.abs(mc - mp) <= 2.6 && durNext >= 1.2 * dur) {
+      prevOrigSameT = next.t;
+      i++; continue;   // skip neighbor Y and return X; prev X rings through cleanly!
+    }
+
+    // (d) Quick passing/grace flick (< 140 ms) stepping into a longer landing note (>= 1.8x), not a melodic turning point
+    const isTurn = mp != null && mc != null && mn != null && ((mc > mp && mc > mn) || (mc < mp && mc < mn));
+    if (!isTurn && next && dur < 0.14 && mc != null && mn != null && Math.abs(mc - mn) <= 2.6 && durNext >= 1.8 * dur) continue;
+
+    kept.push(cur); prevOrigSameT = cur.t;
   }
 
   // 3. Rebase to t = 0 and ensure contiguous line numbering (1..L)
   const baseT = kept.length ? kept[0].t : 0;
   const lineMap = new Map(); let nextLine = 1;
   const out = [], outLevels = [];
+  let prevLn = 0;
   kept.forEach((x, k) => {
     if (!lineMap.has(x.line)) lineMap.set(x.line, nextLine++);
     const ln = lineMap.get(x.line), prev = k > 0 ? kept[k - 1] : null;
-    const flag = prev && prev.key === x.key ? 'r' : '';
+    const flag = prev && prev.key === x.key && ln === prevLn ? 'r' : '';
     const tRel = +(Math.max(0, x.t - baseT)).toFixed(3);
     out.push(flag ? [tRel, x.key, ln, flag] : [tRel, x.key, ln]);
     outLevels.push(x.lv);
+    prevLn = ln;
   });
   const end = out.length ? +(Math.max(out[out.length - 1][0] + 0.8, (p.end || 0) - baseT)).toFixed(3) : 1;
   return {
