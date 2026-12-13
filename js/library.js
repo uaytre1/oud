@@ -10,6 +10,45 @@ import drills from './songs/drills.js';
 
 export const SONGS = [hobEih, ahibAlLail, hobMinTihib, motashabiha, maqamat, drills, warmups];   // أول الألحان removed (owner, 2026-12-11)   // exercises: maqamat on home (home: true), warm-ups via Daily
 
+// Detect the song's underlying rhythmic pulse period (seconds, ~0.32..0.68 s) from onset times using
+// circular beat-comb alignment (fundamental + half-beat subdivision, gently anchored near 2x median IOI).
+function detectBeat(notes, levels) {
+  if (notes.length < 4) return 0.45;
+  const lvMed = levels && levels.length === notes.length ? [...levels].sort((a, b) => a - b)[levels.length >> 1] : 0;
+  const iois = [];
+  for (let i = 1; i < notes.length; i++) {
+    const dt = notes[i][0] - notes[i - 1][0];
+    if (dt >= 0.08 && dt <= 1.2) iois.push(dt);
+  }
+  iois.sort((a, b) => a - b);
+  const medIoi = iois.length ? iois[iois.length >> 1] : 0.24;
+  const targetB = Math.max(0.36, Math.min(0.64, medIoi < 0.30 ? medIoi * 2 : medIoi));
+  const pts = notes.map((n, i) => {
+    const dur = i + 1 < notes.length ? notes[i + 1][0] - n[0] : 0.5;
+    let w = n[3] === 'g' ? 0.35 : 1.0;
+    if (i === 0 || notes[i - 1][1] !== n[1]) w *= 1.25;
+    if (dur >= 0.28) w *= 1.25;
+    if (levels && levels[i] != null && levels[i] >= lvMed) w *= 1.15;
+    return { t: n[0], w };
+  });
+  const totW = pts.reduce((s, p) => s + p.w, 0) || 1;
+  let bestB = targetB, bestScore = -1;
+  for (let P = 0.32; P <= 0.68; P += 0.005) {
+    let re = 0, im = 0, re2 = 0, im2 = 0;
+    const w2 = (2 * Math.PI) / P;
+    for (const p of pts) {
+      const a = w2 * p.t;
+      re += p.w * Math.cos(a); im += p.w * Math.sin(a);
+      re2 += p.w * Math.cos(2 * a); im2 += p.w * Math.sin(2 * a);
+    }
+    const R = Math.hypot(re, im) / totW, R2 = Math.hypot(re2, im2) / totW;
+    const prior = Math.exp(-0.5 * ((P - targetB) / (0.35 * targetB)) ** 2);
+    const sc = (0.72 * R + 0.28 * R2) * (0.7 + 0.3 * prior);
+    if (sc > bestScore) { bestScore = sc; bestB = P; }
+  }
+  return +bestB.toFixed(3);
+}
+
 // A simplified version for learning (2026-12-13, Priority 4): keeps the song's REAL rhythmic skeleton,
 // phrase pauses, melodic turning points, and natural levels while collapsing tremolos into single held
 // beats and stripping quick decorative flicks/ornaments so playback stays immediately recognizable as the song.
@@ -17,6 +56,7 @@ export function simplified(fromVersion) {
   const p = fromVersion.passes[0];
   const rawLevels = Array.isArray(p.levels) && p.levels.length === p.notes.length ? p.levels : null;
   const trems = Array.isArray(p.tremolo) ? p.tremolo : [];
+  const inTrem = (t) => trems.some((sp) => t >= sp.t0 - 0.03 && t <= sp.t1 + 0.03);
   const mainIdx = [];
   p.notes.forEach((n, i) => { if (n[3] !== 'g') mainIdx.push(i); });
   if (!mainIdx.length) return { id: 'simple', name: 'Simple', about: `${fromVersion.name}'s core melody.`, source: `Simplified from ${fromVersion.name}.`, passes: [{ id: 'p1', title: 'First time', end: 1, notes: [] }] };
@@ -37,6 +77,8 @@ export function simplified(fromVersion) {
       passes: [{ id: 'p1', title: 'First time', end: +t.toFixed(3), notes: out }],
     };
   }
+
+  const beat = detectBeat(p.notes, rawLevels);
 
   // 1. Collapse tremolos into one clean held beat at the span's start, keeping original timestamps & levels
   const usedTrem = new Set();
@@ -67,7 +109,7 @@ export function simplified(fromVersion) {
   dts.sort((a, b) => a - b);
   const medDt = dts.length ? dts[dts.length >> 1] : 0.24;
   const fastRepMax = Math.min(0.32, Math.max(0.22, medDt * 1.25));
-  const sustainBeat = Math.max(0.50, Math.min(0.68, medDt * 2.3));
+  const sustainBeat = Math.max(0.48, Math.min(0.66, beat * 1.18));
 
   const mid = (k) => (NOTES[k] ? NOTES[k].midi : null);
   const kept = [];
@@ -120,14 +162,66 @@ export function simplified(fromVersion) {
     kept.push(cur); prevOrigSameT = cur.t;
   }
 
+  // 2b. Rhythm-aware bridge rescue (2026-12-13, owner ear check on Hob Min Tihib sec 7 & 11):
+  //     Never leave an awkward silent hole where the player was actively playing a melodic bridge (including
+  //     multi-note 'g' transitions) or a long held sustain (>= 1.7x beat). Real phrase pauses (0-1 dropped
+  //     notes) and compact quick mordents (span < 0.25 s) stay cleanly untouched.
+  const step = Math.max(0.36, Math.min(0.52, beat));
+  const flowed = [];
+  for (let i = 0; i < kept.length; i++) {
+    flowed.push(kept[i]);
+    if (i + 1 >= kept.length) break;
+    const a = kept[i], b = kept[i + 1], gap = b.t - a.t;
+    if (gap < Math.max(0.50, 1.32 * step)) continue;
+    const cands = [];
+    for (let j = 0; j < p.notes.length; j++) {
+      const n = p.notes[j], t = n[0];
+      if (t <= a.t + 0.12 || t >= b.t - 0.12 || inTrem(t)) continue;
+      const lv = rawLevels ? rawLevels[j] : 0;
+      const nDur = j + 1 < p.notes.length ? p.notes[j + 1][0] - t : 0.4;
+      cands.push({ t, key: n[1], line: n[2], lv, isG: n[3] === 'g', dur: nDur });
+    }
+    if (cands.length < 2) continue;
+    const spanActive = cands[cands.length - 1].t - cands[0].t;
+    if (spanActive < 0.25) continue;   // compact quick mordent/flick cluster stays collapsed
+    const hasMelodyBridge = cands.some((c) => c.key !== a.key && c.key !== b.key && (!rawLevels || c.lv > -7.5));
+    if (!hasMelodyBridge && gap < Math.max(0.68, 1.70 * step)) continue;
+
+    const kSlots = hasMelodyBridge
+      ? Math.max(1, Math.min(3, Math.floor(gap / step)))
+      : Math.max(1, Math.min(2, Math.floor(gap / (step * 1.45))));
+    let lastKey = a.key, lastT = a.t;
+    for (let s = 1; s <= kSlots; s++) {
+      const targetT = a.t + (s * gap) / (kSlots + 1);
+      const win = Math.max(0.18, 0.48 * (gap / (kSlots + 1)));
+      const pool = cands.filter((c) => c.t > lastT + 0.14 && c.t < b.t - 0.12 && Math.abs(c.t - targetT) <= win && (!rawLevels || c.lv > -8.5));
+      if (!pool.length) continue;
+      pool.sort((u, v) => {
+        const sc = (x) => {
+          let v0 = -Math.abs(x.t - targetT) * 3.0;
+          if (hasMelodyBridge && x.key !== lastKey) v0 += 0.9;
+          if (hasMelodyBridge && x.key !== a.key && x.key !== b.key) v0 += 0.4;
+          if (!x.isG) v0 += 0.35;
+          v0 += Math.min(0.4, x.dur * 1.2);
+          if (rawLevels) v0 += Math.max(-0.5, Math.min(0.4, x.lv * 0.05));
+          return v0;
+        };
+        return sc(v) - sc(u);
+      });
+      const pick = pool[0];
+      flowed.push({ t: pick.t, key: pick.key, line: pick.line, lv: pick.lv });
+      lastKey = pick.key; lastT = pick.t;
+    }
+  }
+
   // 3. Rebase to t = 0 and ensure contiguous line numbering (1..L)
-  const baseT = kept.length ? kept[0].t : 0;
+  const baseT = flowed.length ? flowed[0].t : 0;
   const lineMap = new Map(); let nextLine = 1;
   const out = [], outLevels = [];
   let prevLn = 0;
-  kept.forEach((x, k) => {
+  flowed.forEach((x, k) => {
     if (!lineMap.has(x.line)) lineMap.set(x.line, nextLine++);
-    const ln = lineMap.get(x.line), prev = k > 0 ? kept[k - 1] : null;
+    const ln = lineMap.get(x.line), prev = k > 0 ? flowed[k - 1] : null;
     const flag = prev && prev.key === x.key && ln === prevLn ? 'r' : '';
     const tRel = +(Math.max(0, x.t - baseT)).toFixed(3);
     out.push(flag ? [tRel, x.key, ln, flag] : [tRel, x.key, ln]);

@@ -134,4 +134,25 @@ test('simplified preserves real rhythmic timing, collapses tremolos, and strips 
   ]);
   assert.ok(p2.notes.every((n, i) => i === 0 || n[2] === p2.notes[i - 1][2] || n[3] !== 'r'));
   removeSong('my-simp2');
+
+  // Rhythm-aware bridge rescue: multi-note melodic 'g' bridge across >1 s gap rescues beat anchors (no awkward silent hole)
+  // while leaving a real empty pause (0 dropped notes) completely untouched.
+  const src3 = {
+    id: 'v1', name: 'Recorded',
+    passes: [{
+      id: 'p1', title: 'First time', end: 4.5,
+      notes: [
+        [0.0, 'si', 1], [0.2, 'do', 1], [0.4, 'reH', 1], [0.6, 'si', 1],
+        [1.4, 'la', 1], // 0.8 s REAL pause (0 dropped notes) -> must stay empty!
+        [1.7, 'si', 1, 'g'], [1.95, 'do', 1, 'g'], [2.2, 'si', 1, 'g'], [2.45, 'reH', 2],
+        [2.85, 'do', 2], [3.25, 'si', 2],
+      ],
+    }],
+  };
+  const s3 = { id: 'my-simp3', title: 's3', versions: [src3] };
+  addSong(s3);
+  const p3 = s3.versions[1].passes[0];
+  assert.ok(!p3.notes.some((n) => n[0] > 0.65 && n[0] < 1.35), 'real pause stays empty');
+  assert.ok(p3.notes.some((n) => n[0] > 1.5 && n[0] < 2.4 && (n[1] === 'do' || n[1] === 'si')), 'active melodic bridge rescued on beat');
+  removeSong('my-simp3');
 });

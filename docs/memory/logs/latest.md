@@ -7,6 +7,12 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-13 [antigravity] Build 2026-12-13.14: rhythm-aware beat grid & bridge rescue for Simplified Version
+- Owner ear check on Build .12's rendered MP3s caught awkward pauses at sec 7 and sec 11 of Hob Min Tihib (where multi-note `'g'` transition phrases `si-do-si` and `la-si-la-si` had been dropped wholesale, ripping 0.90-1.25 s silent holes in the rhythm).
+- Added circular beat-comb pulse detector `detectBeat(notes, levels)` and Stage 2b rhythm-aware bridge rescue in `simplified(fromVersion)` (`js/library.js`): preserves real empty phrase pauses and compact quick mordents (`span < 0.25 s`), while rescuing beat-aligned melodic bridge anchors inside active gaps (`>= 1.32x` beat) so flow and rhythm never stall (Hob Min Tihib sec 7 `la -> si -> do -> si -> reH` and sec 11 `sol -> si -> la -> do`, `eqa3` 8 active `'g'` bridges restored).
+- Tested: 99/99 unit tests PASS (new bridge-rescue vs real-pause assertions in `tools/ci/unit/library.test.mjs`), `check_release` OK, `lint_css` 0, `check_docs` OK, `smoke` OK, `offline_update_test` PASS. Re-rendered `samples_simple/*.mp3` for owner ear check.
+- Next: owner ear check on updated `hob-min-tihib_simple.mp3` and `eqa3_new_1311_simple.mp3`.
+
 ## 2026-12-13 [claude] Build 2026-12-13.13: Download note sheet (owner request, relayed by Antigravity)
 - New js/note-sheet.js (lazy, offline): draws the chosen version on a 1200 px canvas at 2x with the app's tokens and name functions; one row
   per line; pages only when taller than 2.6x the width (fewest equal pages, never cutting a line). Action: a row in Song options. Share sheet
