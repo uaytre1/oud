@@ -73,7 +73,7 @@ def check_build_version():
 
 # Public repo: no recordings (third-party performances or the owner's playing) may be committed.
 MEDIA = ('.m4a', '.wav', '.mp3', '.aac', '.ogg', '.flac', '.mov', '.mp4', '.webm', '.zip')
-ALLOWED = {'awake.mp4', 'media/say-notes.wav',   # silent screen-awake clip and generated offline spoken note cues
+ALLOWED = {'awake.mp4', 'media/say-notes.m4a',   # silent screen-awake clip and generated offline spoken note cues (AAC since review T1)
            # The players' tuned recordings the notes were measured from (owner's decision 2026-11-28, see
            # docs/memory/core/decisions.md): allowed while the site is only for him; remove before it is shared.
            'media/hob-eih-player-4.m4a', 'media/ahib-al-lail-solo.m4a', 'media/hob-min-tihib-player-1.m4a', 'media/motashabiha.m4a',

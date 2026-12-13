@@ -31,7 +31,9 @@ export function loadNoteCues(context) {
   if (bank) return bank;
   const cancel = new AbortController();
   const timeout = setTimeout(() => cancel.abort(), 2000);
-  bank = fetch(new URL('../media/say-notes.wav', import.meta.url), { signal: cancel.signal })
+  // SAY_AAC (review T1, 2026-12-13): AAC m4a, 107 KB (was a 544 KB 16-bit WAV); the cue times above are unchanged (the
+  // decoder trims the AAC start, checked by tools/lab/ui-tests/tech-say-cues.cjs: lag 0 ms, every cue correlation >= 0.999)
+  bank = fetch(new URL('../media/say-notes.m4a', import.meta.url), { signal: cancel.signal })
     .then(response => {
       if (!response.ok) throw new Error('Cannot load spoken notes');
       return response.arrayBuffer();
