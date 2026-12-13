@@ -11,7 +11,7 @@
 - More videos (2026-12-13, lead): a named mordent (Oud Soloist part two), the reversed risha slowly with down / up said, slides and vibrato without talking, and 20 down + 20 up plucks on one note would let these be labelled (research/technique-videos-2026-12-13/TECHNIQUES.md section F).
 - By ear (critic, 2026-12-12): (1) your ±0.45 "right" window accepts Bayati's مي½♭ anywhere between مي♭ and مي; tighten to ±0.30 on quarter tones? (2) Fade the higher/lower help in Blind round 3 and in Review (research says less help sticks better)? (3) Fold the new echo game into the existing "Notes by ear" practice (with the drone) instead of a third by-ear game?
 
-## Build 2026-12-13.6 (Claude, live: the deep review's lesson + app-wide fixes, Chromium-tested only. Before it, .5 Antigravity: upload extra-note & false-tremolo cleanup — real 92.1->92.6%, n-real 82.9->83.0%, trem-exam 32/34 held, Motashabiha 97.8% & false tremolos 9->1, Antahil 0 sub-41 & 0 false tremolos. Earlier .4 Claude: ornaments in lessons, clean motion, tech fixes)
+## Build 2026-12-13.7 (Antigravity, live: upload extra-note precision pass + reusable Oud-vs-Non-Oud scene/event gate — Motashabiha 97.8% right, extra 16->3, false tremolos 9->0; drum/knock/voice pruning with 13/13 clean solo oud untouched & 0/0/0/0 dev loss. Before it, .6 Claude: deep review lesson + app-wide fixes)
 Nothing since 2026-11-22 has been tried on the owner's iPhone except his takes. Each build's details: the log.
 
 ## What is live, by area

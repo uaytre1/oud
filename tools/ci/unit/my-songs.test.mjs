@@ -50,6 +50,7 @@ test('moveSong: a song with high La moves up into the high keys (HIGH_F5)', () =
 // ORN: an upload's ornaments ride on their main notes (fifth field) into the saved song, and move with "Move the song"
 import { makeSong } from '../../../js/my-songs.js';
 import { lastPass, ornPass } from '../../../js/upload-analyze.js';
+import { classifyScene, scoreOudEvent } from '../../../js/oud-gate.js';
 import { mergeDoubles } from '../../../js/ear.js';
 test('makeSong keeps a main note\'s ornament; moveSong moves its pitch with the note', () => {
   const r = { notes: [[0, 're', 1, '', { kind: 'trill', midi: 51, len: 0.6, way: 'pair' }], [0.8, 'sol', 1]], levels: [0, 0], tremolo: [], end: 2,
@@ -113,4 +114,37 @@ test('mergeDoubles merges 60 ms same-key split doubles outside tremolos', () => 
   const r = { notes: [[1.0, 'sol', 1], [1.06, 'sol', 1, 'r'], [1.4, 'fa', 1]], levels: [0, -3, 0], witnesses: [{}, {}, {}], tremolo: [] };
   mergeDoubles(r, NOTES);
   assert.deepEqual(r.notes.map((n) => [n[0], n[1]]), [[1.0, 'sol'], [1.4, 'fa']]);
+});
+
+test('oud-gate classifies clean harmonic oud vs steady hiss and percussive drum hits', () => {
+  const SR = 22050, dur = 3.0, N = SR * dur;
+  // Synthetic clean harmonic oud plucks (every 0.5 s at 220 Hz + harmonics 2,3,4)
+  const yClean = new Float32Array(N);
+  for (let p = 0; p < 5; p++) {
+    const i0 = Math.round((0.2 + p * 0.5) * SR);
+    for (let j = 0; j < Math.round(0.35 * SR) && i0 + j < N; j++) {
+      const t = j / SR, env = Math.exp(-t / 0.09);
+      yClean[i0 + j] += env * (0.5 * Math.sin(2 * Math.PI * 220 * t) + 0.35 * Math.sin(2 * Math.PI * 440 * t) + 0.2 * Math.sin(2 * Math.PI * 660 * t) + 0.1 * Math.sin(2 * Math.PI * 880 * t));
+    }
+  }
+  const sClean = classifyScene(yClean, SR);
+  assert.equal(sClean.clean, true);
+  assert.equal(sClean.noisy, false);
+  assert.equal(sClean.drums, false);
+  const evPluck = scoreOudEvent(yClean, 0.2, 220, SR);
+  assert.equal(evPluck.isDrum, false);
+  assert.ok(evPluck.oudScore >= 0.65);
+
+  // Add darbuka dum (68 Hz) hits between plucks -> detected as drums, dum event flagged isDum
+  const yDrums = Float32Array.from(yClean);
+  for (let k = 0; k < 5; k++) {
+    const i0 = Math.round((0.56 + k * 0.5) * SR);
+    for (let j = 0; j < Math.round(0.14 * SR) && i0 + j < N; j++) {
+      const t = j / SR;
+      yDrums[i0 + j] += 0.9 * Math.exp(-t / 0.04) * Math.sin(2 * Math.PI * 68 * t);
+    }
+  }
+  const sDrums = classifyScene(yDrums, SR);
+  assert.equal(sDrums.drums, true);
+  assert.equal(scoreOudEvent(yDrums, 0.56, 293.66, SR).isDum, true);
 });

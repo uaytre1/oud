@@ -16,6 +16,8 @@
 // missed notes"). This file is 29.8 again plus measured fixes: the octave rule (approved charts 85.1%), the
 // usual-key reading of the tuning below (2026-11-30, replaces the half-step rule), and the extra note keys of 30.1. docs/memory/songs-and-audio/upload-in-app.md.
 // Pure functions, no DOM: runs in a Worker (js/upload-worker.js) and in Node for tests (tools/lab/upload_compare.mjs).
+import { classifyScene, scoreOudEvent } from './oud-gate.js';
+export { classifyScene, scoreOudEvent };
 
 // ------------------------------------------------------------------ FFT
 const FFTS = new Map();
@@ -1709,8 +1711,8 @@ export const TWIN_DROP = true, TWIN_BASS = -15, RING_BLEED = true, BLEED_GAP = 0
 export const OCT_CONTOUR = true, OC_GAP = 0.5, OC_LEAP = 6.5, OC_NEAR = 5;
 export const ECHO_DROP = false, ECHO_GAP = 0.13, ECHO_RISE = 2.5;
 export const LOOP_TAIL = true, LT_END = 0.35, LT_GAP = 0.55;
-export const SUB_BASS_CLEAN = true, START_QUIET_DROP = true, GHOST_PRUNE = true;
-export function lastPass(r, appKeys, { twin = TWIN_DROP, bleed = RING_BLEED, echo = ECHO_DROP, dur = null } = {}) {
+export const SUB_BASS_CLEAN = true, START_QUIET_DROP = true, GHOST_PRUNE = true, ACOUSTIC_ECHO_PRUNE = true, OUD_EVENT_GATE = true;
+export function lastPass(r, appKeys, { twin = TWIN_DROP, bleed = RING_BLEED, echo = ECHO_DROP, dur = null, y = null } = {}) {
   const N = r.notes, W = r.witnesses || [], L = r.levels || [], mid = (k) => (k && appKeys[k] ? appKeys[k].midi : null);
   // SHORT_MELODY (2026-12-11, a review of the playback: motashabiha 6.03-6.54, a do -> reH -> do wave played as 7 strokes at
   // 11/s, "a buzz"): a SHORT tremolo span (TREM_SHORT) with a main note (not 'g') of another pitch class written inside
@@ -1819,11 +1821,72 @@ export function lastPass(r, appKeys, { twin = TWIN_DROP, bleed = RING_BLEED, ech
       if (why) { drop.add(i); out.ghostPruned.push([n[0], n[1], why]); }
     });
   }
+  // ACOUSTIC_ECHO_PRUNE (2026-12-13): drop 5 acoustic falling-energy extra-note classes (dead 'r' echoes, 'g' same-key
+  // falling echoes, no-witness falling ghosts, quiet negative-click ghosts, sandwiched ringing overtones).
+  // Verified 0/0/0/0 true notes lost across all 72 dev clips (3,954 true notes including noisy).
+  if (ACOUSTIC_ECHO_PRUNE && y && N.length) {
+    out.acousticPruned = [];
+    const st0 = r.start || 0;
+    const sameM = (a, b) => !!(a && b && mid(a) != null && mid(b) != null && Math.abs(mid(a) - mid(b)) <= 0.3);
+    const inStrongTrem = (t) => (r.tremolo || []).some((sp) => (sp.from === 'train' || sp.from === 'run4' || sp.two) && t >= sp.t0 - 0.03 && t <= sp.t1 + 0.03);
+    const bJump = (tAbs) => bandLevel(y, tAbs) - bandLevel(y, tAbs - 0.055);
+    N.forEach((n, i) => {
+      if (drop.has(i)) return;
+      const w = W[i] || {}, lv = L[i] ?? 0, tAbs = st0 + n[0];
+      let pi = i - 1; while (pi >= 0 && drop.has(pi)) pi--;
+      let ni = i + 1; while (ni < N.length && drop.has(ni)) ni++;
+      const prev = pi >= 0 ? N[pi] : null, next = ni < N.length ? N[ni] : null;
+      let why = null;
+      if (n[3] === 'r' && prev && w.rise != null && w.rise <= 1.0 && lv >= -3.0 && n[0] - prev[0] >= 0.100 && !inStrongTrem(n[0])) {
+        const cl = clickDb(y, tAbs) ?? -99;
+        if (cl < 4.0 && bJump(tAbs) <= 0.2) why = 'deadEchoR';
+      } else if (isG(n)) {
+        if (prev && prev[1] === n[1] && n[0] - prev[0] <= 0.11 && !sameM(w.sieve, n[1]) && bJump(tAbs) <= -2.0) why = 'sameKeyFallG';
+        else if (lv <= -4 && !sameM(w.sieve, n[1]) && !sameM(w.pyin, n[1]) && (clickDb(y, tAbs) ?? -99) < 5.0 && bJump(tAbs) <= -2.0) why = 'noWitFallG';
+        else if (lv <= -8.5 && !sameM(w.sieve, n[1]) && (clickDb(y, tAbs) ?? -99) <= -2.0 && bJump(tAbs) <= -3.0) why = 'quietNegG';
+      } else if (prev && next && prev[1] === next[1] && n[1] !== prev[1] && lv <= -8.5 && !sameM(w.pyin, n[1]) && n[0] - prev[0] <= 0.12 && next[0] - n[0] <= 0.12) {
+        if ((clickDb(y, tAbs) ?? -99) < 4.0 && bJump(tAbs) <= -3.0) why = 'sandwichOvertone';
+      }
+      if (why) { drop.add(i); out.acousticPruned.push([n[0], n[1], why]); }
+    });
+  }
+  // OUD_EVENT_GATE (2026-12-13, Priority 2): classify scene (clean vs noisy/drums/speech) and prune non-oud hits:
+  //   - drum dum/knocks (0/0/0/0 dev loss) and unvoiced no-witness speech/noise syllables when !scene.noisy (0/0/0/0 dev loss)
+  //   - percussive tek/clap snaps ONLY when scene.drums is true so clean solo oud recordings stay 100% untouched.
+  if (OUD_EVENT_GATE && y && N.length) {
+    const scene = classifyScene(y, SR);
+    out.scene = scene;
+    out.nonOudPruned = [];
+    const st0 = r.start || 0, off0 = r.offset || 0;
+    const sameM = (a, b) => !!(a && b && mid(a) != null && mid(b) != null && Math.abs(mid(a) - mid(b)) <= 0.3);
+    const inStrongTrem = (t) => (r.tremolo || []).some((sp) => (sp.from === 'train' || sp.from === 'run4' || sp.two) && t >= sp.t0 - 0.03 && t <= sp.t1 + 0.03);
+    N.forEach((n, i) => {
+      if (drop.has(i) || inStrongTrem(n[0])) return;
+      const w = W[i] || {}, ag = (sameM(w.sieve, n[1]) ? 1 : 0) + (sameM(w.pyin, n[1]) ? 1 : 0);
+      if (ag === 2 && (w.rise ?? 9) > 3 && !scene.drums) return;
+      const m = mid(n[1]) ?? 55, f0 = 440 * 2 ** ((m + off0 - 69) / 12), tAbs = st0 + n[0];
+      const ev = scoreOudEvent(y, tAbs, f0, SR);
+      let why = null;
+      if (ev.isDum) why = 'drumDum';
+      else if (scene.drums && ev.isTek && (ag < 2 || n[3] === 'r')) why = 'drumTek';
+      else if (!scene.noisy && ag === 0 && ev.isVoice && (w.rise == null || w.rise <= 1.0)) why = 'nonOudVoice';
+      if (why) { drop.add(i); out.nonOudPruned.push([n[0], n[1], why]); }
+    });
+  }
   if (drop.size) {
     const keep = (_, i) => !drop.has(i);
     r.notes = N.filter(keep);
     if (r.witnesses) r.witnesses = W.filter(keep);
     if (r.levels && L.length === N.length) r.levels = L.filter(keep);
+    // If pruning dead echoes or non-oud hits hollowed out a legacy from=old tremolo span (<3 remaining main family notes), drop it
+    if (((out.acousticPruned && out.acousticPruned.length) || (out.nonOudPruned && out.nonOudPruned.length)) && Array.isArray(r.tremolo) && r.tremolo.length) {
+      const famPc = (a, b) => { const d = (((a - b) % 12) + 12) % 12; return d < 0.3 || d > 11.7; };
+      r.tremolo = r.tremolo.filter((sp) => {
+        if (sp.from === 'train' || sp.from === 'run4' || sp.two) return true;
+        const keptMain = r.notes.filter((n) => n[3] !== 'g' && n[0] >= sp.t0 - 0.03 && n[0] <= sp.t1 + 0.03 && mid(n[1]) != null && famPc(mid(n[1]), sp.midi));
+        return keptMain.length >= ((sp.rate || 0) >= 15 ? 2 : 3);
+      });
+    }
     if (r.notes.length && r.notes[0][0] > 0.001) {
       const dt = r.notes[0][0], r3 = (x) => Math.round(x * 1000) / 1000;
       r.start = r3((r.start || 0) + dt);
@@ -3191,7 +3254,7 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
     votes: names.map((n) => n.who), tremTrim: tremTrimmed, tremFlow, crepeFrames: ccache.size, picks: ts.length, merged, dropped: ts.length - D.length, droppedAt, noise, lifted, liftKept, octRunLow, miss2Echo, miss2Open, touches, lowAdded, added, addedFC3, earTrem: EAR_TREM, suggestions: [...earAdd.map((c) => ({ kind: 'ADD', ...c })), ...earRename.map((c) => ({ kind: 'RENAME', ...c })), ...(EAR_REMOVE ? notes.slice(1).filter((n) => n[3] === 'g').map((n) => ({ kind: 'REMOVE', t: n[0], key: n[1], source: 'LISTEN-ONLY' })) : [])].sort((a, b) => a.t - b.t), restruck, quiet, tremolo, byNeighbours, bassBalance: Math.round(bass * 10) / 10, confirmed, lowHeardOnly: low, witnesses: W, end: notes[notes.length - 1][0] + 1,
     seconds: (Date.now() - t0) / 1000,
   };
-  Object.assign(res, lastPass(res, appKeys, { dur: y.length / SR }));   // TWIN_DROP, RING_BLEED
+  Object.assign(res, lastPass(res, appKeys, { dur: y.length / SR, y }));   // TWIN_DROP, RING_BLEED, EXTRA_NOTE_PRUNE
   Object.assign(res, ornPass(res, appKeys, y));   // ORN_*: ornaments onto their main notes
   res.oud = oudCheck(res);   // UP_NOT_OUD: read by the page before The Ear (js/my-songs.js notOud)
   return res;

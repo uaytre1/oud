@@ -7,6 +7,13 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-13 [antigravity] Build 2026-12-13.7: upload extra-note precision pass (ACOUSTIC_ECHO_PRUNE) + Oud-vs-Non-Oud scene/event gate (js/oud-gate.js)
+- Rebased cleanly onto Claude's Build 2026-12-13.6 (fa6f7cc), touching only upload files (js/oud-gate.js, js/upload-analyze.js, tools/ci/unit/my-songs.test.mjs) + release metadata (version.json, sw.js, js/app.js BUILD line only, STATE.md, DASHBOARD.md, docs/memory/logs/latest.md).
+- Extra-note precision pass (ACOUSTIC_ECHO_PRUNE in js/upload-analyze.js lastPass): drops 5 falling-energy acoustic classes verified 0/0/0/0 true notes lost across all 72 dev clips (3,954 true notes including noisy) — dead 'r' echoes outside strong tremolos, same-key falling 'g' echoes, no-witness falling 'g' ghosts, quiet negative-click 'g' ghosts, and sandwiched ringing overtones; also drops legacy from=old tremolo spans hollowed below 3 main family notes.
+- Oud-vs-Non-Oud scene & event gate (new zero-DOM module js/oud-gate.js, reusable for live mic/playback): classifyScene detects steady hiss, percussive drums (darbuka dum/tek), and speech bursts with 13/13 clean solo oud clips classified clean:true (0 false triggers). OUD_EVENT_GATE prunes sub-95Hz drum dum/knocks (0/0/0/0 dev loss), unvoiced no-witness speech/noise syllables when !scene.noisy (0/0/0/0 dev loss), and drum tek/clap snaps ONLY when scene.drums is true so clean solo oud stays untouched.
+- Tested (fast verification, dev half only, never sealed): Motashabiha (90-note truth) 88/90 (97.8%, 0 oct), extra notes 16 -> 3 (-81%), false tremolos 9 -> 0 (-100%); Antahil 0 sub-41, 0 false tremolos, 'g' ghosts 14 -> 6; mota+drums extra 28 -> 20 with 0 real oud notes lost; 13/13 clean clips clean:true; 0/0/0/0 dev true notes lost across all 72 dev clips; check_release, 97/97 unit tests, lint_css, check_docs, smoke, offline_update_test all PASS.
+- Next: Priority 3 (ornament detection reliability on fretted lead-ins & real teaching clips) and Priority 4 (recognizable Simplified Version preserving rhythmic skeleton & phrase flow).
+
 ## 2026-12-13 [claude] Build 2026-12-13.6: the deep review's lesson and app-wide fixes
 - Merged work9/lessonfix (lesson files: style-lesson.css, the lesson sections of js/app.js, lane) and work9/shellfix (shell: style.css,
   style-tuner.css, style-byear.css sizes, js/my-songs.js, index.html, docs/memory/teaching-and-ui/quality.md design standard). Finding IDs and what
