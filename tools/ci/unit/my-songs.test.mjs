@@ -49,7 +49,8 @@ test('moveSong: a song with high La moves up into the high keys (HIGH_F5)', () =
 
 // ORN: an upload's ornaments ride on their main notes (fifth field) into the saved song, and move with "Move the song"
 import { makeSong } from '../../../js/my-songs.js';
-import { ornPass } from '../../../js/upload-analyze.js';
+import { lastPass, ornPass } from '../../../js/upload-analyze.js';
+import { mergeDoubles } from '../../../js/ear.js';
 test('makeSong keeps a main note\'s ornament; moveSong moves its pitch with the note', () => {
   const r = { notes: [[0, 're', 1, '', { kind: 'trill', midi: 51, len: 0.6, way: 'pair' }], [0.8, 'sol', 1]], levels: [0, 0], tremolo: [], end: 2,
     maqamFamily: 'Bayati', tonic: 're', maqamOr: null, maqam: 'Bayati on re', offset: 0, shift: 0, start: 0.5 };
@@ -73,4 +74,43 @@ test('ornPass spans guard dropped mordent return and leading grace from Ear re-a
   assert.equal(rm.notes[1][4].kind, 'mordent');
   assert.deepEqual(rm.suggestions.map((s) => s.t), [1.45]);
   assert.deepEqual(rm.restrikeAfter.map((s) => s.t), [1.50]);
+});
+
+test('lastPass cleans sub-41 artifacts, start quiet clicks, and extra ghosts while rebasing start', () => {
+  const r = {
+    start: 0.04,
+    notes: [
+      [0.0, 'doLL', 1, 'g'],       // sub-41 quiet start click -> dropped & start rebased by +0.20
+      [0.2, 'doLL', 1],            // sub-41 main -> lifted +12 st to doL
+      [0.45, 're', 1, 'g'],        // preTouch55 (40 ms before miB, no witness) -> dropped
+      [0.49, 'miB', 1],            // main note
+      [0.55, 'miB', 1, 'g'],       // split60 (60 ms after miB outside tremolo) -> dropped
+      [0.9, 'sol', 1, 'g'],        // deepFall (-7 dB rise, -5 dB level, no witness) -> dropped
+      [1.2, 'fa', 1],              // main note kept
+    ],
+    levels: [-12, -5, -8, 0, -4, -5, 0],
+    witnesses: [
+      { sieve: null, pyin: null, rise: -2 },
+      { sieve: 'doL', pyin: 'doLL', rise: 8 },
+      { sieve: 'sol', pyin: 'fa', rise: 1 },
+      { sieve: 'miB', pyin: 'miB', rise: 10 },
+      { sieve: 'miB', pyin: 'miB', rise: 0 },
+      { sieve: 'fa', pyin: 're', rise: -7 },
+      { sieve: 'fa', pyin: 'fa', rise: 9 },
+    ],
+    tremolo: [{ t0: 1.0, t1: 1.4, start: 1.0, times: [1.0, 1.2, 1.4], key: 'fa', midi: 53 }],
+    suggestions: [{ kind: 'ADD', t: 0.8 }],
+    end: 2.2,
+  };
+  lastPass(r, NOTES, { dur: 4.0 });
+  assert.equal(r.start, 0.24);
+  assert.deepEqual(r.notes.map((n) => [n[0], n[1]]), [[0, 'doL'], [0.29, 'miB'], [1, 'fa']]);
+  assert.equal(r.tremolo[0].t0, 0.8);
+  assert.equal(r.suggestions[0].t, 0.6);
+});
+
+test('mergeDoubles merges 60 ms same-key split doubles outside tremolos', () => {
+  const r = { notes: [[1.0, 'sol', 1], [1.06, 'sol', 1, 'r'], [1.4, 'fa', 1]], levels: [0, -3, 0], witnesses: [{}, {}, {}], tremolo: [] };
+  mergeDoubles(r, NOTES);
+  assert.deepEqual(r.notes.map((n) => [n[0], n[1]]), [[1.0, 'sol'], [1.4, 'fa']]);
 });

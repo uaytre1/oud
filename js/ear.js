@@ -431,7 +431,7 @@ async function residualRestrikes(r, y, NOTES) {   // async only to pause for the
 // note with the same key as the main note before it, under DOUBLE_MS after it and outside every tremolo span, is the same
 // stroke read twice (its attack split): dropped. No hand re-picks one string that fast outside a tremolo (16 a second);
 // measured: that video's doubles 52-58 ms apart, every real re-pick on the p1 / upload charts 69 ms or more.
-export const DOUBLE_MERGE = true, DOUBLE_MS = 60, PRE_TOUCH = true, SYMPATHY_GUARD = true, LOW_HUM = true, EDGE_OVERTONE = true, BASS_CUT_PROMOTE = true, SPIKE_FOLD = true;
+export const DOUBLE_MERGE = true, DOUBLE_MS = 62, PRE_TOUCH = true, SYMPATHY_GUARD = true, LOW_HUM = true, EDGE_OVERTONE = true, BASS_CUT_PROMOTE = true, SPIKE_FOLD = true;
 export function mergeDoubles(r, NOTES = null) {
   if (!DOUBLE_MERGE || !r || !Array.isArray(r.notes)) return 0;
   const spans = Array.isArray(r.tremolo) ? r.tremolo : [];

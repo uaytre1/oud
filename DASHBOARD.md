@@ -4,7 +4,8 @@ One page to follow the team. Agents update it after every step, and remove what 
 **The owner's live board is https://uaytre1.github.io/oud/dash/** (he reads it on his phone). Update it with `python3 tools/dash_update.py` (see its header), push, and send an ntfy note with the button "Open the live board".
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
-## 2026-12-13 (Antigravity + Claude): live 2026-12-13.4
+## 2026-12-13 (Antigravity + Claude): live 2026-12-13.5
+- .5 (13 Dec, Antigravity): upload extra-note & false-tremolo fixes — removes start-of-video clicks, sub-41 ("string 6") phantom notes (drops quiet/twin ghosts, lifts octave-down misreads +12 st), 4 classes of extra `'g'` ghosts, and 60 ms split doubles, while blocking false tremolos on fast repeated melody picks (Motashabiha 97.8% right & false tremolos 9->1; Antahil 0 sub-41, 0 false tremolos, `'g'` notes 14->6; dev exam real 92.1->92.6%, n-real 82.9->83.0%, trem-exam 32/34 held).
 - .4: an upload's ornaments (grace, mordent, trill) show as a small mark on their note, play in Listen, and Slowly / In time accept the note with or without them. Buttons and menus press with a quiet tint (no jumping), tabs switch at once, screens no longer dip dark. The tuner opens without a pause; mic errors say what is wrong; problems are logged (Settings shows them); Say notes 5x smaller.
 - .3 (13 Dec, Antigravity): upload tremolo detection raised from 21 to 32 of 34 STRICT (24/24 found, 10/10 non-tremolos clean, 0 dev exam regressions) + fixed RESIDUAL_RENAME tremolo guard, ornament n[4] preservation in ear.js, and ornPass Ear-guard spans.
 - .2 (13 Dec, Antigravity): review fixes — A = 415/420 Hz no longer shifts The Ear's renders or leaves stale 440 Hz comb/synth buffers; Settings #setRef accepts custom Hz from the tuner; TEMPO_FOLLOW no longer gets overwritten by Loop faster-step; Look A live mic & near-miss token fixes.

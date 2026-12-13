@@ -1709,6 +1709,7 @@ export const TWIN_DROP = true, TWIN_BASS = -15, RING_BLEED = true, BLEED_GAP = 0
 export const OCT_CONTOUR = true, OC_GAP = 0.5, OC_LEAP = 6.5, OC_NEAR = 5;
 export const ECHO_DROP = false, ECHO_GAP = 0.13, ECHO_RISE = 2.5;
 export const LOOP_TAIL = true, LT_END = 0.35, LT_GAP = 0.55;
+export const SUB_BASS_CLEAN = true, START_QUIET_DROP = true, GHOST_PRUNE = true;
 export function lastPass(r, appKeys, { twin = TWIN_DROP, bleed = RING_BLEED, echo = ECHO_DROP, dur = null } = {}) {
   const N = r.notes, W = r.witnesses || [], L = r.levels || [], mid = (k) => (k && appKeys[k] ? appKeys[k].midi : null);
   // SHORT_MELODY (2026-12-11, a review of the playback: motashabiha 6.03-6.54, a do -> reH -> do wave played as 7 strokes at
@@ -1765,7 +1766,79 @@ export function lastPass(r, appKeys, { twin = TWIN_DROP, bleed = RING_BLEED, ech
       drop.add(i); out.echoDropped.push([n[0], n[1]]);
     });
   }
-  if (drop.size) { const keep = (_, i) => !drop.has(i); r.notes = N.filter(keep); if (r.witnesses) r.witnesses = W.filter(keep); if (r.levels && L.length === N.length) r.levels = L.filter(keep); }
+  // SUB_BASS_CLEAN (2026-12-13): notes below low fa (midi < 41, string 6 artifacts) are either quiet/twin ghosts (dropped)
+  // or a low string misread an octave down (lifted +12 st). Measured 0 true notes lost across all 72 dev clips (+5 rescued).
+  if (SUB_BASS_CLEAN && N.length) {
+    out.subBassCleaned = [];
+    const upKeyOf = (m) => PREF.find((k) => appKeys[k] && Math.abs(appKeys[k].midi - (m + 12)) < 0.3) || null;
+    N.forEach((n, i) => {
+      if (drop.has(i)) return;
+      const m = mid(n[1]); if (m == null || m >= 41) return;
+      const lv = L[i] ?? 0;
+      const hasTwin = N.some((x, j) => j !== i && !drop.has(j) && Math.abs(x[0] - n[0]) < 0.005);
+      if (hasTwin || lv <= -9) { drop.add(i); out.subBassCleaned.push([n[0], n[1], 'drop']); }
+      else {
+        const uk = upKeyOf(m);
+        if (uk) { N[i] = [n[0], uk, ...n.slice(2)]; out.subBassCleaned.push([n[0], n[1], uk]); }
+      }
+    });
+  }
+  // START_QUIET_DROP (2026-12-13): a very quiet listen-only click right at the start of a recording before the first real note.
+  if (START_QUIET_DROP && N.length > 1) {
+    out.startQuietDropped = [];
+    let i0 = 0; while (i0 < N.length && drop.has(i0)) i0++;
+    while (i0 < N.length - 1) {
+      let i1 = i0 + 1; while (i1 < N.length && drop.has(i1)) i1++;
+      if (i1 >= N.length) break;
+      if (isG(N[i0]) && (L[i0] ?? 0) <= -10 && N[i1][0] - N[i0][0] <= 0.35) {
+        drop.add(i0); out.startQuietDropped.push([N[i0][0], N[i0][1]]); i0 = i1;
+      } else break;
+    }
+  }
+  // GHOST_PRUNE (2026-12-13): drop 4 proven 0-loss classes of extra 'g' ghosts (deep falling without witness, pre-touch
+  // right before a main note without witness, and <=62 ms same-key split-stroke ghosts outside tremolos).
+  if (GHOST_PRUNE && N.length) {
+    out.ghostPruned = [];
+    const sameM = (a, b) => !!(a && b && mid(a) != null && mid(b) != null && Math.abs(mid(a) - mid(b)) <= 0.3);
+    const inTrem = (t) => (r.tremolo || []).some((sp) => t >= sp.t0 - 0.03 && t <= sp.t1 + 0.03);
+    N.forEach((n, i) => {
+      if (drop.has(i) || !isG(n)) return;
+      const w = W[i] || {}, lv = L[i] ?? 0, ag = sameM(w.sieve, n[1]) || sameM(w.pyin, n[1]);
+      let why = null;
+      if (!ag && w.rise != null && w.rise <= -6 && lv <= -4) why = 'deepFall';
+      else if (!ag && i + 1 < N.length && !drop.has(i + 1) && !isG(N[i + 1])) {
+        const dt = N[i + 1][0] - n[0];
+        if (dt >= 0.005 && dt <= 0.072 && (L[i + 1] ?? 0) - lv >= 10) why = 'preTouch10';
+        else if (dt >= 0.005 && dt <= 0.058) why = 'preTouch55';
+      }
+      if (!why && !inTrem(n[0])) {
+        const prev = i > 0 && !drop.has(i - 1) ? N[i - 1] : null;
+        const next = i + 1 < N.length && !drop.has(i + 1) ? N[i + 1] : null;
+        if ((prev && prev[1] === n[1] && n[0] - prev[0] <= 0.062) || (next && next[1] === n[1] && next[0] - n[0] <= 0.062)) why = 'split60';
+      }
+      if (why) { drop.add(i); out.ghostPruned.push([n[0], n[1], why]); }
+    });
+  }
+  if (drop.size) {
+    const keep = (_, i) => !drop.has(i);
+    r.notes = N.filter(keep);
+    if (r.witnesses) r.witnesses = W.filter(keep);
+    if (r.levels && L.length === N.length) r.levels = L.filter(keep);
+    if (r.notes.length && r.notes[0][0] > 0.001) {
+      const dt = r.notes[0][0], r3 = (x) => Math.round(x * 1000) / 1000;
+      r.start = r3((r.start || 0) + dt);
+      r.notes = r.notes.map((n) => [r3(n[0] - dt), ...n.slice(1)]);
+      if (Array.isArray(r.tremolo)) r.tremolo.forEach((sp) => {
+        sp.t0 = r3(sp.t0 - dt); sp.t1 = r3(sp.t1 - dt);
+        if (sp.start != null) sp.start = r3(sp.start - dt);
+        if (Array.isArray(sp.times)) sp.times = sp.times.map((t) => r3(t - dt));
+      });
+      for (const arr of [r.suggestions, r.restrikeAfter, r.demoteAfter]) {
+        if (Array.isArray(arr)) arr.forEach((x) => { if (x && x.t != null) x.t = r3(x.t - dt); });
+      }
+      if (r.end != null) r.end = r3(r.notes[r.notes.length - 1][0] + 1);
+    }
+  }
   // OCT_CONTOUR (2026-12-12, the owner's list item 4): an isolated octave / fifth flip against the melodic contour. A note
   // that leaps OC_LEAP half steps or more from BOTH neighbours (each within OC_GAP s), whose neighbours lie within OC_NEAR of
   // each other, takes the octave / fifth / twelfth of itself that lies within OC_NEAR of both, when that key is already
@@ -2598,9 +2671,9 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
         const wide = (x, m) => pcIs(x, m) || pcIs(x - 7, m), made0 = made.length;   // (a) the run is walked with the WIDE family (pitch class, or 7 mod 12)
         for (let i = 0; i < IN.length;) {
           let j = i; const infam = (k) => wide(IN[k].m, IN[i].m) || wide(IN[i].m, IN[k].m);
-          for (;;) { if (j + 1 < IN.length && infam(j + 1)) j++; else if (j + 2 < IN.length && infam(j + 2)) j += 2; else break; }   // a run goes on through one stray note
+          for (;;) { if (j + 1 < IN.length && infam(j + 1)) j++; else if (j + 2 < IN.length && infam(j + 2) && (notes[IN[j + 1].k][3] === 'g' || (j + 3 < IN.length && infam(j + 3)))) j += 2; else break; }   // a run goes on through one stray 'g' note, or a main stray note only if 2+ family notes continue after it
           let nf = 0; for (let k = i; k <= j; k++) if (infam(k)) nf++;
-          let ok = true, Pseg = P, i0 = i, j0 = j;
+          let ok = true, Pseg = P, i0 = i, j0 = j, sr0 = 0;
           if (nf >= 4) {   // FAM19R: the family from the run's LOWEST family note (never an arbitrary stray note stepped over by j+=2)
             const seg = IN.slice(i, j + 1), famSeg = seg.filter((_, idx) => infam(i + idx));
             const lo = Math.min(...(famSeg.length ? famSeg : seg).map((x) => x.m)), isFifth = (m) => pcIs(m - 7, lo);
@@ -2616,10 +2689,13 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
               if (gs.length >= 3 && Math.abs(median(gs) - P) / P > 0.15) Pseg = median(gs);
             }
             Pseg = checkMidHalf(IN[i0].t, IN[j0].t, Pseg);
-            const t0r = IN[i0].t, t1r = IN[j0].t, rr = (j0 - i0) / Math.max(1e-3, t1r - t0r), sr = surRate(t0r, t1r);
-            nf = core + (Math.max(rr, 1 / Pseg) >= 7 ? fifth : 0); ok = Math.max(rr, 1 / Pseg) >= 1.6 * sr;
+            const t0r = IN[i0].t, t1r = IN[j0].t, rr = (j0 - i0) / Math.max(1e-3, t1r - t0r), sr = surRate(t0r, t1r), gr = 1 / Pseg;
+            sr0 = sr;
+            nf = core + (Math.max(rr, gr) >= 7 ? fifth : 0);
+            const fastMelOk = sr < 3.0 || (gr < 11 ? rr >= Math.max(0.62 * gr, 1.25 * sr) : rr >= 0.35 * gr);
+            ok = gr >= 4.85 && fastMelOk && (gr >= 1.8 * sr || (Math.max(rr, gr) >= 1.6 * sr && rr >= 1.35 * sr));
           }
-          if ((nf >= 5 || (TREM_FAST_TRAIN && nf === 4 && 1 / Pseg >= 13)) && ok) {   // its span: first to last note +- 0.3 P (not beyond the train); count = length / P + 1; rate = 1 / P
+          if ((nf >= 5 || (TREM_FAST_TRAIN && nf === 4 && 1 / Pseg >= 13 && (sr0 < 3.0 || (j0 - i0) / Math.max(1e-3, IN[j0].t - IN[i0].t) >= 11))) && ok) {   // its span: first to last note +- 0.3 P (not beyond the train); count = length / P + 1; rate = 1 / P
             const seg2 = IN.slice(i0, j0 + 1), pcs = new Map(); seg2.forEach((x) => { const c = ((Math.round(x.m * 2) / 2) % 12 + 12) % 12; pcs.set(c, (pcs.get(c) || 0) + 1); });
             const topPc = [...pcs].sort((u, v) => v[1] - u[1])[0][0], topK = seg2.filter((x) => pcIs(x.m, topPc)).map((x) => x.k);   // named among the octaves of its most common written pitch class (the Arabic 21.8-25.1 s run, do 13 / si 6, was named si)
             let a1 = Math.max(a, IN[i0].t - 0.3 * Pseg), b1 = Math.min(b, IN[j0].t + 0.3 * Pseg);
@@ -2755,9 +2831,21 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
         }
       }
       if (TREM_GRID) for (const sp of tremolo) if (sp.from === 'train' && !sp.two && sp.rate) sp.count = Math.round((sp.t1 - sp.t0) * sp.rate) + 1;   // GRID_COUNT after the join
+      // TREM_OLD_GUARD (2026-12-13): legacy loudness/run spans (not from grid train / run4 / two-string) must pass the same
+      // rate, tempo-contrast, written-count and family-purity gates so normal repeated melody notes never turn into tremolos.
+      for (let i = tremolo.length - 1; i >= 0; i--) {
+        const sp = tremolo[i];
+        if (sp.from === 'train' || sp.from === 'run4' || sp.two) continue;
+        const a = sp.t0 + base, b = sp.t1 + base, inn = inSpan(a, b), mainInn = inn.filter((k) => notes[k][3] !== 'g');
+        const mine = inn.filter((k) => fam(appKeys[notes[k][1]].midi, sp.midi)), mainMine = mainInn.filter((k) => fam(appKeys[notes[k][1]].midi, sp.midi));
+        const r0 = sp.rate || 0, sr = surRate(a, b), need = r0 >= 15 ? 2 : 4, needMain = r0 >= 15 ? 2 : 3;
+        const wRate = mainMine.length >= 2 ? (mainMine.length - 1) / Math.max(0.05, at[mainMine[mainMine.length - 1]] - at[mainMine[0]]) : 0;
+        const fastOk = sr < 3.0 || (r0 < 11 ? wRate >= Math.max(0.62 * r0, 1.25 * sr) : wRate >= 0.35 * r0);
+        if (r0 < 5.0 || r0 < 1.6 * sr || !fastOk || mine.length < need || mainMine.length < needMain || (mainInn.length > 0 && mainMine.length < 0.70 * mainInn.length)) tremolo.splice(i, 1);
+      }
     }
   }
-  if (TREM_MIN) for (let i = tremolo.length - 1; i >= 0; i--) { const sp = tremolo[i]; if (!((sp.count ?? 0) >= 4 && sp.t1 - sp.t0 >= ((sp.rate || 0) >= 12 ? 0.16 : 0.3))) tremolo.splice(i, 1); }
+  if (TREM_MIN) for (let i = tremolo.length - 1; i >= 0; i--) { const sp = tremolo[i]; if (!((sp.count ?? 0) >= 4 && (sp.rate || 0) >= 4.85 && sp.t1 - sp.t0 >= ((sp.rate || 0) >= 12 ? 0.16 : 0.3))) tremolo.splice(i, 1); }
   // TREM_TRIM (2026-12-06, the second builder; the owner on Player 1's 6.70-7.66 s: "the tremolo isn't that good"). That
   // stretch is si la la la si (the chart: 58 57 57 57 58), played as a la tremolo at 16.7 a second. A span's FAMILY: its key's
   // pitch class, its twelfth, the fifth above (the twelfth of the string an octave below: inside the exam's true laL tremolos
@@ -2801,8 +2889,8 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
           if (!F.length || n[0] - F[F.length - 1] >= 0.040) F.push(n[0]);
         }
         if (F.length >= 4 && F[F.length - 1] - F[0] >= 0.3) {
-          const L0 = bandLevel(y, F[0] + b0), md = median(F.slice(1).map((t, k) => t - F[k]));
-          pieces.push({ ...sp, t0: F[0], t1: F[F.length - 1], start: F[0], times: F, count: F.length, rate: Math.round(100 / md) / 100,
+          const L0 = bandLevel(y, F[0] + b0), md = median(F.slice(1).map((t, k) => t - F[k])), rPiece = Math.round(100 / md) / 100;
+          if (rPiece >= 4.85) pieces.push({ ...sp, t0: F[0], t1: F[F.length - 1], start: F[0], times: F, count: F.length, rate: rPiece,
             gains: F.map((t) => Math.round(Math.min(1.5, Math.max(0.3, 10 ** ((bandLevel(y, t + b0) - L0) / 20))) * 1000) / 1000), trimmed: true });
         }
       }
