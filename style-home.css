@@ -50,7 +50,6 @@
 .td-keep > * + *::before { content: ''; position: absolute; top: 0; left: 58px; right: 0; height: 1px; background: var(--line); }
 .td-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; min-height: 64px; padding: 10px 16px; background: none; border: 0;
   text-align: left; color: var(--text); cursor: pointer; }
-.td-main:active { background: var(--card2); }
 .td-main:focus-visible, .td-pill:focus-visible, .td-all:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
 .td-ic { flex: 0 0 28px; display: grid; place-items: center; color: var(--gold); }
 .td-ic .dic { width: 28px; height: 28px; }
@@ -62,7 +61,6 @@
 .td-main > i { font-style: normal; color: var(--muted); font-size: var(--t-card); }
 .td-pill { flex: 0 0 auto; margin-right: 14px; min-height: 44px; padding: 0 16px; border-radius: var(--r-pill); border: 1px solid var(--line);
   background: var(--card2); color: var(--text); font-size: var(--t-sub); font-weight: 650; white-space: nowrap; cursor: pointer; }
-.td-pill:active { background: var(--bg); }
 
 /* a step of Today's lesson that runs in the risha trainer: a bar under its top bar (renderPaceGuide) */
 .step-guide { display: flex; align-items: center; gap: 12px; max-width: 640px; margin: 4px auto 0; padding: 10px 12px 10px 16px;
@@ -79,8 +77,7 @@
 /* IPAD_COLUMN (critique item 8): Practice keeps its 3 columns in the 680 px column (6 then 3 read as two layouts) */
 .px-tile { display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 10px; min-height: 84px; padding: 12px;
   background: var(--card); border: 0; border-radius: var(--r-tile); color: var(--text); text-align: left; cursor: pointer;
-  transition: transform .12s ease, background-color .12s ease; }
-.px-tile:active { transform: scale(.97); background: var(--card2); }
+  }
 .px-tile:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .px-tile b { font-size: var(--t-sub); font-weight: 650; line-height: 1.2; }
 /* TILE_LINE (2026-12-12, overall critique item 13: the tiles' descriptions were hidden): one line each, 13 px, cut with …;
@@ -91,7 +88,6 @@
 .px-tile[aria-disabled="true"] .px-ic { color: var(--muted); }
 .px-ic { display: grid; place-items: center; color: var(--gold); }
 .px-ic .dic { width: 26px; height: 26px; }
-@media (prefers-reduced-motion: reduce) { .px-tile { transition: none; } .px-tile:active { transform: none; } }
 
 /* short phones (375 x 667, 320 x 568): a little less air so Today's card and Practice's groups stay on about one screen */
 @media (max-height: 700px) {

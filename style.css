@@ -26,14 +26,32 @@
   --string: #e6dccb; --text-hi: #f6f1e8; --placeholder: #8f826f; --black: #000; --white: #fff;
   --ok: #8fd3a3; --ok-soft: #8fd3a333; --on-ok: #10301c; --info-soft: #8fb8e033; --warn: #f0a640; --warn-soft: #f0a64033; --bad: #e06b55; --bad-soft: #e06b5533; --info: #8fb8e0;
   /* surfaces float by value, not by outlines: a faint top light on raised things and one soft shadow under floating ones */
-  /* motion (motion.md section 3): press in 80 ms, out 140 ms; quick 140, base 220, move 320, slow 600; arrive / leave curves */
-  --m-press: 80ms; --m-release: 140ms; --m-quick: 140ms; --m-base: 220ms; --m-move: 320ms; --m-slow: 600ms;
-  --e-out: cubic-bezier(.2, .8, .2, 1); --e-in: cubic-bezier(.4, 0, 1, 1);
-  /* MOTION_TOKENS (motion builder, 2026-12-12, motion.md fix 14): the only durations in the CSS (tools/lint_css.py rejects a raw
-     duration or cubic-bezier outside :root). pluck = a feedback hit (instant attack, gone in 160 ms); meter = a bar or needle
-     following a live value (linear); tick = a progress bar updated 4 times a second (linear, so it glides between updates);
-     count = repeat.start's 2 s countdown in js/app.js (linear); ambient = a slow turn nobody waits on; off = Reduce Motion */
+  /* MOTION_2 tokens (motion builder 2, 2026-12-13): the only durations and curves in the CSS; tools/lint_css.py FAILS on a raw
+     duration, cubic-bezier() or linear() in a transition or animation. The rules: docs/memory/teaching-and-ui/quality.md "Motion standard".
+     | token         | ms   | used for                                                                     |
+     | --m-press     | 80   | a card or the brass button going in (scale)                                  |
+     | --m-release   | 160  | a press tint or scale going back                                             |
+     | --m-quick     | 140  | small state changes (colour, a chevron turning), a toast or sheet leaving    |
+     | --m-screen    | 180  | push / Back (the new screen over the old), a toast arriving, a sheet closing |
+     | --m-base      | 200  | the tab pill sliding, fades of a panel                                       |
+     | --m-sheet     | 260  | a sheet rising (on --e-spring)                                               |
+     | --m-move      | 320  | a lesson hint fading                                                         |
+     | --m-slow      | 600  | the result ring filling (a reward, once)                                     |
+     | --m-pluck     | 160  | a feedback hit: instant attack, short decay                                  |
+     | --m-meter     | 80   | a bar or needle following a live value (linear)                              |
+     | --m-tick      | 250  | a progress bar updated 4 times a second (linear, glides between updates)     |
+     | --m-count     | 2000 | repeat.start's 2 s countdown in js/app.js (linear)                           |
+     | --m-ambient   | 24 s | a slow turn nobody waits on                                                  |
+     | --m-off       | .01  | Reduce Motion                                                                |
+     Curves: --e-out arrives (fast start, soft stop, no overshoot), --e-in leaves, --e-fade a press tint fading back (even, so it
+     lingers a moment instead of vanishing in the first frames), --e-spring a damped spring for sheets
+     (zeta .83, 0.9 % overshoot, settled at the end; the CSS linear() form, with a cubic-bezier fallback below :root). */
+  --m-press: 80ms; --m-release: 160ms; --m-quick: 140ms; --m-screen: 180ms; --m-base: 200ms; --m-sheet: 260ms; --m-move: 320ms; --m-slow: 600ms;
   --m-pluck: 160ms; --m-meter: 80ms; --m-tick: 250ms; --m-count: 2000ms; --m-ambient: 24s; --m-off: .01ms;
+  --e-out: cubic-bezier(.2, .8, .2, 1); --e-in: cubic-bezier(.4, 0, 1, 1); --e-fade: cubic-bezier(.3, 0, .3, 1);
+  --e-spring: linear(0, 0.047 4%, 0.156 8%, 0.292 12%, 0.43 16%, 0.558 20%, 0.694 25%, 0.801 30%, 0.878 35%, 0.932 40%, 0.973 46%, 0.995 52%, 1.005 58%, 1.009 65%, 1.009 72%, 1.006 80%, 1.003 90%, 1);
+  /* a press: the text colour at 8% over whatever the control is (js-free, one tint for clear, walnut and selected controls) */
+  --press-tint: color-mix(in srgb, var(--text) 8%, transparent);
   --lift: inset 0 1px 0 color-mix(in srgb, var(--white) 5%, transparent);
   --float: 0 10px 30px -8px color-mix(in srgb, var(--black) 70%, transparent), inset 0 1px 0 color-mix(in srgb, var(--white) 6%, transparent);
   /* DESIGN_9 corners (2026-12-11): four only, checked by tools/lint_css.py: a card 20, a tile or inner box 12, chips and
@@ -50,6 +68,7 @@
   --ar-big: 'Amiri', 'Noto Naskh Arabic', serif;
   color-scheme: dark;
 }
+@supports not (transition-timing-function: linear(0, 1)) { :root { --e-spring: cubic-bezier(.2, .9, .3, 1); } }   /* MOTION_2: older Safari (before 17.2) */
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; background: var(--bg); color: var(--text); font: 500 var(--t-row)/1.45 var(--ui); -webkit-font-smoothing: antialiased; }
 body { background: var(--bg); min-height: 100vh; }   /* look A: no brown glow at the top of every screen */
@@ -79,7 +98,6 @@ button { touch-action: manipulation; }
 /* ---- home ---- */
 .song-card { display: flex; flex-direction: column; gap: 4px; width: 100%; text-align: left; cursor: pointer;
   background: var(--card); border: 1px solid var(--frame); border-radius: var(--r-card); padding: 16px; margin: 0 0 12px; }
-.song-card:active { transform: scale(.99); }
 .sc-ar { font-family: var(--ar); font-size: var(--t-title-l); line-height: 1.25; font-weight: 650; }
 .sc-en { color: var(--muted); font-size: var(--t-sub); }
 .progress { display: block; height: 6px; background: var(--card2); border-radius: var(--r-pill); overflow: hidden; margin: 10px 0 4px; }
@@ -274,8 +292,8 @@ button { touch-action: manipulation; }
 .neck .fo { font-size: var(--t-sub); }
 .neck .ring { stroke-width: 3; }
 /* QUIET_PLAY: "here it is" pulses twice when the hint appears, then holds still (it pulsed at 60 a minute, whatever the song) */
-.neck.pulse .dot, .neck.pulse .ring { animation: npulse var(--m-slow) var(--e-out) 2; transform-box: fill-box; transform-origin: center; }
-@keyframes npulse { 50% { transform: scale(1.35); } }
+.neck.pulse .dot, .neck.pulse .ring { animation: npulse var(--m-slow) var(--e-out) 1; transform-box: fill-box; transform-origin: center; }
+@keyframes npulse { 50% { transform: scale(1.1); } }   /* MOTION_2: once, 10% (was 35%, twice) */
 
 .btn.stop { background: var(--card2); color: var(--text); border-color: var(--line); }
 .btn.stop .bi { color: var(--bad); stroke: var(--bad); }
@@ -289,8 +307,8 @@ button { touch-action: manipulation; }
 .lchip.ok { color: var(--on-ok); }
 .lane.hitgood .hit { animation: hitg var(--m-move) var(--e-out); }
 .lane.hitbad .hit { animation: hitb var(--m-move) var(--e-out); }
-@keyframes hitg { 0% { background: var(--ok); box-shadow: 0 0 24px 8px var(--ok); } }
-@keyframes hitb { 0% { background: var(--bad); box-shadow: 0 0 24px 8px var(--bad); } }
+@keyframes hitg { 0% { background: var(--ok); box-shadow: 0 0 12px 2px var(--ok); } }   /* MOTION_2: a smaller glow */
+@keyframes hitb { 0% { background: var(--bad); box-shadow: 0 0 12px 2px var(--bad); } }
 
 /* when a result shows it takes the card's place */
 #lesson.showing-result .big, #lesson.showing-result .lane, #lesson.showing-result .strip,
@@ -820,7 +838,7 @@ body.has-tabs .screen:not([hidden]) .actions { bottom: calc(76px + env(safe-area
 .tr-big span.idle { color: var(--faint); }
 .tr-pulse { width: 18px; height: 18px; border-radius: var(--r-round); background: var(--line); margin: 10px auto; }
 .tr-pulse.hit { animation: trHit var(--m-pluck) var(--e-out); }
-@keyframes trHit { 0% { background: var(--gold); transform: scale(1.6); } 100% { background: var(--line); transform: scale(1); } }
+@keyframes trHit { 0% { background: var(--gold); transform: scale(1.15); } 100% { background: var(--line); transform: scale(1); } }   /* MOTION_2: was 1.6 */
 .tr-even { height: 10px; border-radius: var(--r-pill); background: var(--card2); overflow: hidden; margin: 6px 20px 0; }
 .tr-even i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--gold), var(--ok)); transition: width var(--m-tick) linear; }
 .tr-even-txt { text-align: center; color: var(--muted); font-size: var(--t-sub); }
@@ -829,11 +847,11 @@ body.has-tabs .screen:not([hidden]) .actions { bottom: calc(76px + env(safe-area
 /* ---- calm feedback (2026-11-28, owner on his iPhone: red "spams", green overlay "not clean", "I hear" not smooth) ---- */
 .big.good { animation: ringOk var(--m-slow) var(--e-out); border-color: var(--ok); }
 .big.bad { animation: ringBad var(--m-slow) var(--e-out); border-color: var(--bad); }
-@keyframes ringOk { 0% { box-shadow: 0 0 0 0 var(--ok-soft); } 35% { box-shadow: 0 0 0 7px var(--ok-soft); } 100% { box-shadow: 0 0 0 12px transparent; } }
-@keyframes ringBad { 0% { box-shadow: 0 0 0 0 var(--bad-soft); } 35% { box-shadow: 0 0 0 6px var(--bad-soft); } 100% { box-shadow: 0 0 0 10px transparent; } }
+@keyframes ringOk { 0% { box-shadow: 0 0 0 0 var(--ok-soft); } 35% { box-shadow: 0 0 0 4px var(--ok-soft); } 100% { box-shadow: 0 0 0 7px transparent; } }   /* MOTION_2: a calmer ring */
+@keyframes ringBad { 0% { box-shadow: 0 0 0 0 var(--bad-soft); } 35% { box-shadow: 0 0 0 4px var(--bad-soft); } 100% { box-shadow: 0 0 0 6px transparent; } }
 .mark { font-size: var(--t-d1); top: 14px; right: 16px; }
 .mark.good, .mark.bad { animation: markSoft var(--m-slow) var(--e-out); }
-@keyframes markSoft { 0% { opacity: 0; transform: scale(.8); } 20% { opacity: .95; transform: scale(1); } 100% { opacity: 0; } }
+@keyframes markSoft { 0% { opacity: 0; transform: scale(.94); } 20% { opacity: .95; transform: scale(1); } 100% { opacity: 0; } }
 .hear b { transition: opacity var(--m-move) var(--e-out); opacity: .35; }
 .mic.hearing .hear b { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .big.good, .big.bad, .mark.good, .mark.bad { animation: none; } }
@@ -898,7 +916,6 @@ body.has-tabs .screen:not([hidden]) .actions { bottom: calc(76px + env(safe-area
 .home-next strong { font-size: var(--t-row); }
 #home .home-go { margin: 0; min-height: 56px; height: auto; border-radius: var(--r-tile); }
 #goCoursePath { margin-top: 12px; min-height: 44px; border-color: transparent; }
-#goPath:active, #dailyStart:active { transform: scale(.97); }   /* look A: the one press (motion.md F6) */
 
 #dailyView .lesson-goal, .join-lines { margin: 0 0 16px; }
 .lesson-goal select, .join-lines select { min-height: 44px; max-width: 65%; }
@@ -1106,7 +1123,6 @@ body.has-tabs .screen:not([hidden]) .actions { bottom: calc(76px + env(safe-area
 .home-row .hr-b > span:not(.sv-prog) { color: var(--muted); font-size: var(--t-sub); }
 .home-row .home-prog { margin: 6px 0 0; max-width: 220px; }
 .home-row > i { font-style: normal; color: var(--muted); font-size: var(--t-title); }
-.home-row:active { background: var(--card); }
 
 /* ---- SETTINGS_CLEAN (2026-12-06, the approved Settings proposal and cleaner): groups of rows with the value on the right,
    the tuning details folded under "Low strings", switches for on / off. Sentence-case group names; nothing under 14 px. ---- */
@@ -1122,7 +1138,6 @@ body.has-tabs .screen:not([hidden]) .actions { bottom: calc(76px + env(safe-area
 .srow .v { color: var(--muted); font-size: var(--t-body); white-space: nowrap; }
 .srow .v.ar { font: 600 var(--t-card)/1.3 var(--ar); color: var(--text); }
 .srow .chev { font-style: normal; color: var(--muted); font-size: var(--t-title); transition: transform var(--m-base) var(--e-out); }
-.srow:active { background: var(--card); }
 .srow .seg button { padding: 8px 18px; }
 .srow-more > summary { list-style: none; }
 .srow-more > summary::-webkit-details-marker { display: none; }
@@ -1206,7 +1221,6 @@ input.switch:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px
 .ptile { display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 22px; min-height: 112px;
   padding: 18px 16px 16px; text-align: left; color: var(--text); font: inherit; cursor: pointer; border-radius: var(--r-card);
   background: var(--card); border: 1px solid transparent; transition: transform var(--m-release) var(--e-out), background var(--m-quick) var(--e-out); -webkit-tap-highlight-color: transparent; }
-.ptile:active { transform: scale(.97); background: var(--card2); }
 .ptile:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
 .ptile b { font-size: var(--t-body); line-height: 1.25; font-weight: 650; }
 .ptile small { display: none; }
@@ -1233,7 +1247,6 @@ input.switch:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px
    cream, not golden"): a light cream with only a hint of gold, dark text */
 html .btn.primary { background: linear-gradient(180deg, var(--gold-hi) 0%, var(--gold-lo) 100%); color: var(--on-gold); border: 0; text-shadow: none;
   box-shadow: inset 0 1px 0 color-mix(in srgb, var(--white) 80%, transparent), inset 0 -2px 0 color-mix(in srgb, var(--wood-light) 18%, transparent), 0 10px 22px -14px color-mix(in srgb, var(--gold-hi) 55%, transparent); }
-html .btn.primary:active { background: linear-gradient(180deg, var(--gold-hi-press), var(--gold-lo-press)); transform: translateY(1px); }
 html .btn.primary:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
 html .btn.primary .ico, html .btn.primary svg { stroke: currentColor; }
 /* the gold kept for the one action: the next line is marked with a gold ring and a gold word, not two gold fills */
@@ -1286,7 +1299,6 @@ input.switch:checked::after { background: var(--gold); }
 #songsView .up-entry .dic { width: 34px; height: 34px; }
 #songsView .up-entry b { font-size: var(--t-row); }
 #songsView .song-card { background: var(--card); border: 0; border-radius: var(--r-card); padding: 16px 18px; margin: 0 0 12px; }
-#songsView .song-card:active { transform: scale(.98); }
 #songsView .sc-ar { font: 650 var(--t-title-l)/1.3 'Amiri', var(--ar); }
 #songsView .sc-maq { justify-self: start; display: inline-block; margin-top: 8px; font-size: var(--t-cap); font-weight: 650; color: var(--gold);
   border: 1px solid var(--frame); border-radius: var(--r-tile); padding: 1px 9px; width: fit-content; }
@@ -1308,8 +1320,8 @@ input.switch:checked::after { background: var(--gold); }
    empty box. From the top: a small star row and a kind word, the result; one quiet card with what to fix (the tricky notes,
    the hint in large Arabic, the counts as dots); Replay and Practise side by side; More. Calm, with room. ---- */
 #lesson .result { justify-content: flex-start; text-align: center; gap: 0; padding: 22px 6px 8px; margin-top: 14px;
-  background: none; border: 0; border-radius: 0; animation: r-in var(--m-move) var(--e-out) both; }
-@keyframes r-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  background: none; border: 0; border-radius: 0; animation: r-in var(--m-release) var(--e-out) both; }
+@keyframes r-in { from { opacity: 0; } }   /* MOTION_2: one 160 ms fade, no rise */
 @media (prefers-reduced-motion: reduce) { #lesson .result { animation: none; } }
 .r-top { display: grid; justify-items: center; gap: 2px; }
 #lesson .r-stars { font-size: var(--t-title); letter-spacing: 6px; line-height: 1; color: var(--gold); min-height: 0; }
@@ -1324,7 +1336,6 @@ input.switch:checked::after { background: var(--gold); }
 .r-acts:empty { display: none; }
 #lesson .r-acts .r-replay { margin: 0; min-height: 52px; border-radius: var(--r-tile); font-size: var(--t-sub); font-weight: 650; padding: 8px 12px;
   background: transparent; border: 1px solid var(--frame); color: var(--text); }
-#lesson .r-acts .r-replay:active { background: var(--card); }
 #lesson .result .again-in { margin: 14px auto 0; background: var(--card); color: var(--muted); border-radius: var(--r-tile); }
 #lesson .result .again-in b { color: var(--gold); }
 
@@ -1460,7 +1471,6 @@ input.switch:checked::after { background: var(--gold); }
 .lm-choose h2 { font: 650 var(--t-title)/1.2 var(--ui); margin: 0 0 14px; }
 .lm-opt { display: grid; gap: 3px; width: 100%; text-align: left; padding: 16px; margin: 0 0 10px; border-radius: var(--r-card); cursor: pointer;
   background: var(--card2); border: 1px solid var(--frame); color: var(--text); font: inherit; }
-.lm-opt:active { transform: scale(.98); border-color: var(--gold); }
 .lm-opt b { font-size: var(--t-row); } .lm-opt b .ar { color: var(--gold); margin-left: 6px; font-size: var(--t-card); }
 .lm-opt small { color: var(--muted); font-size: var(--t-sub); line-height: 1.35; }
 .lm-both { color: var(--muted); font-size: var(--t-sub); margin: 4px 2px 0; }
@@ -1471,7 +1481,6 @@ input.switch:checked::after { background: var(--gold); }
 .eh-k { margin: 0 0 8px; color: var(--muted); font-size: var(--t-sub); }
 .eh-notes { display: flex; flex-wrap: wrap; gap: 6px; direction: rtl; justify-content: flex-start; }
 .eh-note { min-width: 44px; min-height: 44px; padding: 0 10px; border-radius: var(--r-tile); border: 1px solid var(--frame); background: var(--card2); color: var(--text); font-size: var(--t-card); cursor: pointer; }
-.eh-note:active { background: var(--gold); color: var(--on-gold); }
 .eh-acts { display: flex; gap: 8px; margin-top: 10px; }
 .eh-btn { flex: 1; min-height: 44px; border-radius: var(--r-tile); border: 1px solid var(--frame); background: transparent; color: var(--text); font: 650 var(--t-sub) var(--ui); cursor: pointer; }
 /* by ear: nothing on the neck points at the answer (the glow too); a compact helper that fits above the buttons */
@@ -1514,7 +1523,7 @@ input.switch:checked::after { background: var(--gold); }
 .qz-q { font: 650 var(--t-title)/1.2 var(--ui); margin: 0 0 22px; }
 .qz-play { width: 120px; height: 120px; border-radius: var(--r-round); border: 0; display: grid; place-items: center; cursor: pointer;
   background: linear-gradient(180deg, var(--gold-hi) 0%, var(--gold-lo) 100%); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--white) 70%, transparent), 0 16px 34px -14px color-mix(in srgb, var(--gold-lo) 60%, transparent); }
-.qz-play svg { width: 46px; height: 46px; fill: var(--on-gold); margin-left: 6px; } .qz-play:active { transform: scale(.96); }
+.qz-play svg { width: 46px; height: 46px; fill: var(--on-gold); margin-left: 6px; }
 .qz-sub { color: var(--muted); font-size: var(--t-sub); margin: 12px 0 26px; }
 .qz-choices { display: grid; gap: 12px; width: 100%; max-width: 360px; }
 .qz-choice { display: flex; align-items: baseline; justify-content: center; gap: 12px; min-height: 64px; border-radius: var(--r-card); cursor: pointer;
@@ -1543,14 +1552,12 @@ input.switch:checked::after { background: var(--gold); }
 .path-card { display: grid; gap: 3px; width: 100%; text-align: left; padding: 18px 20px; margin: 4px 0 12px; border-radius: var(--r-card); cursor: pointer;
   background: linear-gradient(150deg, var(--card2), var(--card) 62%, var(--card)); border: 1px solid var(--frame); color: var(--text); font: inherit; }
 .path-card .pc-k { color: var(--gold); font-weight: 650; font-size: var(--t-sub); } .path-card b { font-size: var(--t-card); } .path-card small { color: var(--muted); font-size: var(--t-sub); }
-.path-card:active { transform: scale(.98); }
 
 /* ---- .147 FOOT_TWO: words in the foot row never break inside (the owner's phone showed "Con / tinu / e"); each button is at
    least as wide as its longest word, the row wraps before a word does ---- */
 #lesson .lesson-foot .actions .btn { overflow-wrap: normal; word-break: normal; hyphens: none; flex: 1 1 auto; min-width: min-content; }
 /* ---- .147 BUTTON_B (the owner: "change the button color to b instead of c"): cream with a lean to gold ---- */
 html .btn.primary { background: linear-gradient(180deg, var(--gold-hi) 0%, var(--gold-lo) 100%); color: var(--on-gold); }
-html .btn.primary:active { background: linear-gradient(180deg, var(--gold-hi-press), var(--gold-lo-press)); }
 #practiceView .pt-daily .go, .qz-play { background: linear-gradient(180deg, var(--gold-hi) 0%, var(--gold-lo) 100%); }
 .qz-play svg { fill: var(--on-gold); }
 
@@ -1562,7 +1569,6 @@ html .btn.primary:active { background: linear-gradient(180deg, var(--gold-hi-pre
 .svp-btn { flex: none; width: 56px; height: 56px; border-radius: var(--r-round); border: 0; display: grid; place-items: center; cursor: pointer;
   background: linear-gradient(180deg, var(--gold-hi) 0%, var(--gold-lo) 100%); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--white) 80%, transparent), 0 8px 18px -10px color-mix(in srgb, var(--gold-lo) 60%, transparent); }
 .svp-btn svg { width: 24px; height: 24px; fill: var(--on-gold); } .svp-btn .ps { display: none; } .playing .svp-btn .ps { display: inline; } .playing .svp-btn .pl { display: none; }
-.svp-btn:active { transform: scale(.95); }
 .svp-b { flex: 1; min-width: 0; display: grid; gap: 2px; } .svp-b b { font-size: var(--t-row); } .svp-b small { color: var(--muted); font-size: var(--t-sub); }
 .svp-bar { height: 4px; border-radius: var(--r-pill); background: var(--card2); margin-top: 8px; overflow: hidden; } .svp-bar i { display: block; height: 100%; width: 0; background: var(--gold); transition: width var(--m-tick) linear; }
 .svp-time { flex: none; color: var(--muted); font-size: var(--t-cap); font-variant-numeric: tabular-nums; align-self: flex-end; }
@@ -1659,7 +1665,6 @@ html #home .home-go { min-height: var(--btn-h); border-radius: var(--r-pill); }
 .mw-neck { display: block; margin: 4px 0 0; } .mw-neck svg { width: 100%; height: auto; }
 .mw-neck .mhome { fill: var(--gold); } .mw-neck .mnote { fill: var(--text); }
 .mw-go { color: var(--gold); font-weight: 650; font-size: var(--t-sub); }
-.mw-card:active { transform: scale(.99); }
 
 /* ---- AB_LOOP: Start / End / Loop off / speed under the song's player ---- */
 #songView .sv-player { flex-wrap: wrap; }
@@ -1895,7 +1900,6 @@ body:has(#intro:not([hidden])) { overflow: hidden; }
 #songsView .song-list { background: var(--card); border-radius: var(--r-card); overflow: hidden; margin: 0 0 16px; }
 #songsView .song-list .song-card { background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; margin: 0; padding: 12px 16px; min-height: 68px; }
 #songsView .song-list > :last-child, #songsView .song-list > :last-child .song-card { border-bottom: 0; }
-#songsView .song-list .song-card:active { transform: none; background: var(--card2); }
 #songsView .song-list .sc-txt { display: block; min-width: 0; }
 #songsView .song-list .sc-ar { display: block; font: 650 var(--t-title)/1.3 'Amiri', var(--ar); }
 #songsView .song-list .sc-en, #songsView .song-list .sc-maq { display: inline; font-size: var(--t-sub); }
@@ -2080,7 +2084,6 @@ input[type="range"]:focus-visible { outline: 2px solid var(--gold); outline-offs
 /* -- 1. labels and quiet chrome in spruce, not brass -- */
 html .label, html #home .home-label { font: 600 var(--t-cap)/1.3 var(--ui); color: var(--muted); }
 .icon-btn, .gear { color: var(--muted); stroke: currentColor; }
-.icon-btn:active { color: var(--text); }
 :is(.home-when, #home .home-day, .path-card .pc-k, .mw-top, #lesson .guided-label, #history .take-day, .r-mem, .sv-maq, #songsView .sc-maq) { color: var(--muted); }
 :is(.count-in, .pace-count) { color: var(--text-hi); }
 .ico, .pt-ic, .sc-ic, .hr-ico { color: var(--gold); }   /* row and tile icons keep a quiet brass line: they lead to an action */
@@ -2096,10 +2099,7 @@ html select { background-color: var(--card2); border-color: transparent; color: 
 /* -- 3. buttons: one brass action, the rest walnut-2; four states -- */
 .btn { border-color: transparent; background: var(--card2); color: var(--text); box-shadow: var(--lift); font-weight: 600;
   transition: transform var(--m-release) var(--e-out), background-color var(--m-quick) var(--e-out), box-shadow var(--m-quick) var(--e-out); }
-html .btn.primary:active:not(:disabled) { transform: scale(.97); transition-duration: var(--m-press); }
 html .btn.primary { font-weight: 650; box-shadow: inset 0 1px 0 color-mix(in srgb, var(--white) 35%, transparent), 0 8px 24px -12px color-mix(in srgb, var(--gold) 55%, transparent); }
-.btn:active:not(:disabled) { transform: scale(.97); transition-duration: var(--m-press); }
-.btn:not(.primary):active:not(:disabled) { background: var(--card); }
 .btn.ghost { background: transparent; box-shadow: none; color: var(--muted); }
 .btn.stop { background: var(--card2); border-color: transparent; }
 html .btn.rec { background: var(--bad); color: var(--white); }
@@ -2111,12 +2111,10 @@ html .btn.primary:focus-visible { outline: 2px solid var(--pearl-2); outline-off
 .seg { background: var(--card); padding: 3px; gap: 3px; }
 .seg button { border-radius: var(--r-tile); color: var(--muted); }
 .seg button.on, .seg button[aria-pressed="true"] { background: var(--card2); color: var(--text); font-weight: 650; box-shadow: var(--lift), 0 1px 3px color-mix(in srgb, var(--black) 45%, transparent); }
-.seg button:active:not(.on) { background: color-mix(in srgb, var(--text) 6%, transparent); }
 .vchip.on, .pchip.on, .compare-sources [aria-pressed="true"], .path-stage-choice[aria-pressed=true] { background: var(--card2); color: var(--text); border-color: transparent;
   box-shadow: inset 0 0 0 1.5px var(--pearl-2), 0 0 12px -2px var(--pearl-glow); }
 .vchip.on i { color: var(--pearl-2); }
 .vchip i { color: var(--muted); }
-.vchip:active, .pchip:active { transform: scale(.98); }
 .loop-btn { border-color: transparent; background: var(--card2); color: var(--muted); }
 .loop-btn.on { background: var(--card2); color: var(--text); border-color: transparent; box-shadow: inset 0 0 0 1.5px var(--pearl-2); }
 #settings .pill-row input[type="checkbox"], input.switch { border-color: transparent; background: var(--card2); }
@@ -2195,8 +2193,6 @@ html :is(.td-ic, .px-ic) .dic { width: 24px; height: 24px; }
   background: color-mix(in srgb, var(--card2) 84%, transparent); -webkit-backdrop-filter: blur(18px) saturate(1.3); backdrop-filter: blur(18px) saturate(1.3);
   box-shadow: var(--float); }
 .tabbar svg { width: 24px; height: 24px; stroke-width: 1.75; }
-.tabbar button:active { transform: scale(.97); transition-duration: var(--m-press); }
-.tab-places button:active:not(.on) { background: color-mix(in srgb, var(--text) 7%, transparent); }
 .tabbar button.on, .tabbar button[aria-current="page"] { color: var(--gold-hi); background: var(--gold-soft); }
 .tabbar .tab-tool.on, .tabbar .tab-tool[aria-current="page"] { background: color-mix(in srgb, var(--gold) 22%, var(--card2)); box-shadow: var(--float), inset 0 0 0 1.5px var(--gold); }
 #tabbar button[aria-current="page"]::before { content: none; }
@@ -2209,13 +2205,11 @@ body.has-tabs .screen:not([hidden]) .actions { bottom: calc(max(12px, env(safe-a
 /* -- 9. the frames that were a control's only shape get a walnut-2 fill (found by turning --frame on and listing the
       controls with no fill and no shadow: the song player's loop / speed pills, Hear it slower, the path's How pills) -- */
 .mc-link, .ps-how { background: var(--card2); color: var(--text); box-shadow: var(--lift); }
-.mc-link:active, .ps-how:active { background: var(--card); transform: scale(.98); }
 /* the lesson: the step control is quiet text with a brass underline under the chosen step (a tab, so brass), the note
    sheet sits on the page (no walnut box), fast notes are grouped by an amber dashed edge ("watch out", not a label) */
 #lesson .steps button { background: none; border-radius: 0; }
 #lesson .steps button.on { background: none; color: var(--text); box-shadow: inset 0 -2px 0 var(--gold); }
 .lesson-foot .lesson-options summary { border-color: transparent; box-shadow: var(--lift); }
-.lesson-foot .lesson-options summary:active { background: var(--card); }
 /* Today's maqam chips: today = now (pearl ring), its caption spruce */
 .hm-maq.today { border-color: transparent; box-shadow: inset 0 0 0 1.5px var(--pearl-2); }
 .hm-maq.today small::after { color: var(--muted); }
@@ -2225,7 +2219,6 @@ body.has-tabs .screen:not([hidden]) .actions { bottom: calc(max(12px, env(safe-a
   box-shadow: inset 0 0 0 1.5px var(--pearl-2), 0 0 14px -2px var(--pearl-glow); }
 #songView .svp-btn { background: var(--card2); box-shadow: var(--lift); }
 #songView .svp-btn svg { fill: var(--text); }
-#songView .svp-btn:active { background: var(--card); transform: scale(.97); }
 .sv-maq { border-color: transparent; padding: 0; font-size: var(--t-sub); font-weight: 600; }
 /* the note sheet never scrolls inside a box (design.md D5: 18 px of chips were cut off on an 8-note line) */
 /* -- 10. fewer text styles: three weights only (500 body, 600 rows and labels, 650 titles), the browser's bold (700) never
@@ -2234,69 +2227,87 @@ b, strong, h1, h2, h3, h4, th { font-weight: 650; }
 .ar, bdi.ar { font-weight: 600; }
 svg text { font-family: var(--ui); }
 
-/* -- 11. one press for everything tappable (motion.md F6 / fix 8): scale .97, in 80 ms, out 140 ms, on buttons, the tab
-      bar, rows, cards and chips (the song list's "transform: none" is lifted) -- */
-:is(.song-card, .tool, .path-row, .row-btn, .vchip, .pchip, .mc-link, .ps-how, .loop-btn, .rp-chip, .seg button, .tu-seg button, .tstr, .ptile, .home-row, .lm-opt) {
-  transition: transform var(--m-release) var(--e-out), background-color var(--m-quick) var(--e-out); }
-:is(.song-card, .tool, .path-row, .row-btn, .vchip, .pchip, .mc-link, .ps-how, .loop-btn, .rp-chip, .seg button, .tu-seg button, .tstr, .ptile, .home-row, .lm-opt):active:not(:disabled) {
-  transform: scale(.97); transition-duration: var(--m-press); }
-#songsView .song-list .song-card:active { transform: scale(.97); }
+/* ==== MOTION_2 (motion builder 2, 2026-12-13; measured by tools/lab/ui-tests/motion-system.cjs and motion-dip.cjs) ====
+   The owner (2026-12-13): "every button you press, there is a bad animation ... Animations need to be clean and professional.
+   They should be subtle". The rules (docs/memory/teaching-and-ui/quality.md "Motion standard"):
+   - a press is a tint, not a movement: rows, menus, tabs, chips, segmented controls and icon buttons light up at once and
+     fade back over --m-release; cards add at most scale(.985); the one brass button darkens a little and goes to .98;
+   - between tabs nothing moves but the tab pill; a push or Back lays the new screen over the old (no cross-fade, no dip);
+   - sheets rise on a soft spring and sink faster; toasts fade with a 6 px drift;
+   - what carries meaning (meters, the count-in, the result ring, the lane) keeps moving, calmly; nothing while he plays
+     slides over the notes; Reduce Motion ends every animation at once (the two blocks above). Every duration is a token. */
 
-/* ==== MOTION (motion builder, 2026-12-12; motion.md fixes 6-14, measured by tools/lab/ui-tests/motion-system.cjs) ====
-   Three rules: time-tied things move at constant speed (linear: the lane, the countdown, progress); feedback is a pluck
-   (instant attack, short decay); everything else (screens, sheets, toasts, rewards) is quick and directional, arrives on
-   --e-out, leaves faster on --e-in, and stops while he plays. Every duration is a token (:root). Reduce Motion: the two
-   blocks above end every animation at once; the countdown bar (information, like the lane) keeps its time. */
+/* -- presses: one tint layer for everything that is not a card or the brass button. --tap is a registered colour, so it fades
+      (Safari 16.4+, Chrome 85+; elsewhere it just switches). It is painted as a background image over the element's own
+      background, so one rule works on clear, walnut and selected controls alike; none of these has its own background
+      image (checked by the press probe). On iPhone :active needs a touch listener: js/app.js "navigation" adds one. -- */
+@property --tap { syntax: '<color>'; inherits: false; initial-value: transparent; }
+html :is(button, summary, [role="button"], label.srow, .srow, .home-row, .row-btn, .path-row, .song-card, .lm-opt, .tstr, .link):not(.primary, .qz-play, .rec, .path-card, .mw-card, .up-entry, .go, .chip, .lchip, :disabled) {
+  background-image: linear-gradient(var(--tap), var(--tap)) !important;
+  transition: --tap var(--m-release) var(--e-fade), background-color var(--m-quick) var(--e-out), color var(--m-quick) var(--e-out),
+    border-color var(--m-quick) var(--e-out), box-shadow var(--m-quick) var(--e-out), opacity var(--m-quick) var(--e-out), transform var(--m-release) var(--e-out); }
+html :is(button, summary, [role="button"], label.srow, .srow, .home-row, .row-btn, .path-row, .song-card, .lm-opt, .tstr, .link):not(.primary, .qz-play, .rec, .path-card, .mw-card, .up-entry, .go, .chip, .lchip, :disabled):active {
+  --tap: var(--press-tint); transition-duration: 0s, var(--m-quick), var(--m-quick), var(--m-quick), var(--m-quick), var(--m-quick), var(--m-press); }
+/* cards and tiles (a whole card is the target): the tint and a 1.5% give, in 80 ms, back in 160 ms */
+html :is(.ptile, .px-tile, .path-card, .mw-card, .tool, .up-entry, .maqam-card, #practiceView .pt-daily, .pace-pick):not(:disabled):active { transform: scale(.985); }
+html :is(.path-card, .mw-card, .up-entry, #practiceView .pt-daily) { transition: transform var(--m-release) var(--e-out), filter var(--m-release) var(--e-out); }
+html :is(.path-card, .mw-card, .up-entry, #practiceView .pt-daily):active { filter: brightness(1.08); transition-duration: var(--m-press); }
+/* the brass button (and the brass discs): a little darker and .98, no lift, no bounce */
+html :is(.btn.primary, .qz-play, #practiceView .pt-daily .go, .btn.rec) { transition: transform var(--m-release) var(--e-out), filter var(--m-release) var(--e-out), box-shadow var(--m-quick) var(--e-out); }
+html :is(.btn.primary, .qz-play, #practiceView .pt-daily .go):not(:disabled):active { transform: scale(.98); filter: brightness(.93); transition-duration: var(--m-press); }
+html .btn.rec:not(:disabled):active { filter: brightness(.9); transition-duration: var(--m-press); }
 
-/* -- sheets rise from the bottom and sink back (motion.md F5 / fix 6). Pure CSS on the hidden attribute, so every sheet
-      and every way of closing it (Done, Escape, the backdrop, a screen change) gets it. The closing sheet stays drawn for
-      --m-base (display transitions with allow-discrete; Safari 17.4+, Chrome 117+; elsewhere it closes at once as before)
-      and lets taps through while it goes. -- */
-.sheet { opacity: 1; transition: opacity var(--m-base) var(--e-out); }
-.sheet > .sheet-box { transform: none; transition: transform var(--m-move) var(--e-out); }
-.sheet[hidden] { opacity: 0; pointer-events: none; transition: opacity var(--m-base) var(--e-in), display var(--m-base) allow-discrete; }
-.sheet[hidden] > .sheet-box { transform: translateY(100%); transition: transform var(--m-base) var(--e-in); }
+/* -- sheets: the dark backdrop fades in while the sheet rises on a soft spring (--e-spring, under 1% overshoot; a strip of
+      the sheet's own colour under it covers that 1%), and it sinks back faster on --e-in. Pure CSS on the hidden attribute,
+      so every sheet and every way of closing it gets it; the closing sheet stays drawn for --m-screen (display transitions
+      with allow-discrete; Safari 17.4+, Chrome 117+; elsewhere it closes at once) and lets taps through while it goes. -- */
+.sheet { transition: background-color var(--m-base) var(--e-out); }
+.sheet > .sheet-box { transform: none; transition: transform var(--m-sheet) var(--e-spring); box-shadow: 0 40px 0 var(--card); }
+.sheet[hidden] { background-color: transparent; pointer-events: none; transition: background-color var(--m-screen) var(--e-in), display var(--m-screen) allow-discrete; }
+.sheet[hidden] > .sheet-box { transform: translateY(100%); transition: transform var(--m-screen) var(--e-in); }
 @media (prefers-reduced-motion: no-preference) {   /* with Reduce Motion the sheet is simply there in its first frame */
   @starting-style {
-    .sheet:not([hidden]) { opacity: 0; }
+    .sheet:not([hidden]) { background-color: transparent; }
     .sheet:not([hidden]) > .sheet-box { transform: translateY(100%); }
   }
 }
 
-/* -- toasts arrive from the edge they sit on (bottom: rise 12 px; in a lesson, top: drop 12 px) and leave faster. While he
-      plays a toast just appears: nothing slides over the notes. -- */
-.toast { opacity: 1; transform: none; transition: opacity var(--m-base) var(--e-out), transform var(--m-base) var(--e-out); }
-.toast[hidden] { opacity: 0; transform: translateY(12px); pointer-events: none;
+/* -- toasts fade in with a 6 px drift from the edge they sit on (bottom; in a lesson the top) and leave a little faster.
+      While he plays a toast just appears: nothing moves over the notes. -- */
+.toast { opacity: 1; transform: none; transition: opacity var(--m-screen) var(--e-out), transform var(--m-screen) var(--e-out); }
+.toast[hidden] { opacity: 0; transform: translateY(6px); pointer-events: none;
   transition: opacity var(--m-quick) var(--e-in), transform var(--m-quick) var(--e-in), display var(--m-quick) allow-discrete; }
-body.in-lesson .toast[hidden] { transform: translateY(-12px); }
+body.in-lesson .toast[hidden] { transform: translateY(-6px); }
 @media (prefers-reduced-motion: no-preference) {
   @starting-style {
-    .toast:not([hidden]) { opacity: 0; transform: translateY(12px); }
-    body.in-lesson .toast:not([hidden]) { opacity: 0; transform: translateY(-12px); }
+    .toast:not([hidden]) { opacity: 0; transform: translateY(6px); }
+    body.in-lesson .toast:not([hidden]) { opacity: 0; transform: translateY(-6px); }
   }
 }
 body:has(#lesson.practising) .toast, body:has(#lesson.practising) .toast[hidden] { transition: none; }
 
-/* -- screen changes (motion.md F5 / fix 7): js/app.js "navigation" (MOTION_VT) wraps route() in a View Transition only when
-      nothing plays or listens and Reduce Motion is off, and names the move on <html data-nav>: a push slides the new screen
-      in from 24 px right, Back from 24 px left, a tab cross-fades. The tab bar is its own layer and holds still. -- */
+/* -- screen changes: js/app.js "navigation" (MOTION_VT) runs a View Transition for a push or Back only (a tab, or a screen
+      replacing itself, changes at once), and only when nothing plays or listens and Reduce Motion is off. The old screen
+      stays fully drawn underneath (no fade-out: the old cross-fade showed the dark page through both screens halfway); the
+      new one comes over it from 10 px in its direction (right for a push, left for Back), its opacity rising over
+      --m-screen on --e-out. The tab bar is its own layer: it holds still, or leaves / arrives with the new screen. -- */
 .tabbar { view-transition-name: tabbar; }
-::view-transition-group(root) { animation-duration: var(--m-base); }
-::view-transition-old(root) { animation: var(--m-quick) var(--e-in) both vt-out; }
-::view-transition-new(root) { animation: var(--m-quick) var(--e-out) both vt-in; }
-html[data-nav="push"]::view-transition-new(root) { animation: var(--m-base) var(--e-out) both vt-from-right; }
-html[data-nav="back"]::view-transition-new(root) { animation: var(--m-base) var(--e-out) both vt-from-left; }
-::view-transition-group(tabbar) { animation-duration: var(--m-base); animation-timing-function: var(--e-out); }
-::view-transition-old(tabbar) { animation: none; opacity: 0; }
-::view-transition-new(tabbar) { animation: none; }
-::view-transition-old(tabbar):only-child { animation: var(--m-quick) var(--e-in) both vt-out; opacity: 1; }
-::view-transition-new(tabbar):only-child { animation: var(--m-base) var(--e-out) both vt-in; }
-@keyframes vt-out { to { opacity: 0; } }
-@keyframes vt-in { from { opacity: 0; } }
-@keyframes vt-from-right { from { opacity: 0; transform: translateX(24px); } }
-@keyframes vt-from-left { from { opacity: 0; transform: translateX(-24px); } }
+::view-transition-group(*) { animation-duration: var(--m-screen); animation-timing-function: var(--e-out); }
+::view-transition-old(root) { animation: none; mix-blend-mode: normal; }
+::view-transition-new(root) { animation: var(--m-screen) var(--e-out) both vt-in; mix-blend-mode: normal; }
+html[data-nav="push"]::view-transition-new(root) { animation-name: vt-from-right; }
+html[data-nav="back"]::view-transition-new(root) { animation-name: vt-from-left; }
+::view-transition-old(tabbar), ::view-transition-new(tabbar) { animation: none; mix-blend-mode: normal; }
+::view-transition-old(tabbar):only-child { animation: var(--m-screen) var(--e-out) both vt-out; }
+::view-transition-new(tabbar):only-child { animation: var(--m-screen) var(--e-out) both vt-in; }
+/* the opacity is full at half the time (the old screen shows through for 2-3 frames only, not a long double image); the
+   10 px settle takes the whole --m-screen; a tab bar that leaves or arrives keeps the same pace as the screen */
+@keyframes vt-out { 50%, 100% { opacity: 0; } }
+@keyframes vt-in { 0% { opacity: 0; } 50% { opacity: 1; } }
+@keyframes vt-from-right { 0% { opacity: 0; transform: translateX(10px); } 50% { opacity: 1; } }
+@keyframes vt-from-left { 0% { opacity: 0; transform: translateX(-10px); } 50% { opacity: 1; } }
 
-/* -- the selected tab's pill slides to the tab he chose (motion.md F11), instead of jumping -- */
+/* -- the selected tab's pill slides to the tab he chose (--m-base on --e-out, no overshoot), the only motion of a tab switch -- */
 @supports selector(:has(a)) {
   .tab-places { position: relative; }
   .tab-places > button { position: relative; }
@@ -2305,33 +2316,17 @@ html[data-nav="back"]::view-transition-new(root) { animation: var(--m-base) var(
   .tab-places:has(> button:is(.on, [aria-current="page"]))::before { opacity: 1; }
   .tab-places:has(> button:nth-child(2):is(.on, [aria-current="page"]))::before { transform: translateX(100%); }
   .tab-places:has(> button:nth-child(3):is(.on, [aria-current="page"]))::before { transform: translateX(200%); }
-  .tabbar .tab-places > button:is(.on, [aria-current="page"]) { background: transparent; }
+  .tabbar .tab-places > button:is(.on, [aria-current="page"]) { background-color: transparent; }
 }
 
-/* -- one press for everything tappable (motion.md F6 / fix 8), extending section 11 above to the controls it missed (found by
-      the press probe: Today's rows and its pill, the songs list card, the lesson's step tabs, every top-bar icon button,
-      Settings rows, the tuner's strings, the song page's rows and play disc, a take's delete) -- */
-html :is(.icon-btn, .steps button, .td-main, .td-pill, .srow, .sg-row, .sg-join, .sg-rib, .sg-play, .take-del, .home-btn, .lesson-options summary, .link, .tstr) {
-  transition: transform var(--m-release) var(--e-out), background-color var(--m-quick) var(--e-out), color var(--m-quick) var(--e-out); }
-html :is(.icon-btn, .steps button, .td-main, .td-pill, .srow, .take-del, .home-btn, .lesson-options summary, .tstr):active:not(:disabled) { transform: scale(.97); transition-duration: var(--m-press); }
-html #songsView .song-card:active:not(:disabled) { transform: scale(.97); transition-duration: var(--m-press); }
-html #songView :is(.sg-row, .sg-join, .sg-rib, .sg-play):active { transition-duration: var(--m-press); }
-html #songView .sg-row:active { transform: scale(.98); }   /* a full-width row: 2% is already 8 px at the edges */
-
-/* -- rewards (motion.md F7 / fix 9): the result ring fills from empty with the take (600 ms, arriving curve) and, when every
-      note was right, turns green as it closes; a clean take (the result box carries .clean, see build-motion.md "needs from
-      lessonui") gets one brass bloom of 8 dots after the ring closes. Once, never a loop, and only on the result card, so
-      never while he plays. -- */
+/* -- rewards: the result ring fills from empty with the take (600 ms, arriving curve) and, when every note was right, turns
+      green as it closes. Once, never a loop, only on the result card, so never while he plays. (MOTION_2: the 8-dot brass
+      bloom after a clean take was removed: decoration, not information; the ring turning green says it.) -- */
 #lesson .r-ring2 .rg-f { animation: ring-fill var(--m-slow) var(--e-out) both; }
 #lesson .r-ring2.full .rg-f { animation: ring-fill var(--m-slow) var(--e-out) both, ring-close var(--m-slow) linear both; }
 @keyframes ring-fill { from { stroke-dasharray: 0 999; } }
 @keyframes ring-close { 0%, 85% { stroke: var(--gold); } }
-#lesson .result.clean .r-ring2::after, #lesson .result .r-ring::after { content: ''; position: absolute; left: 50%; top: 50%; width: 6px; height: 6px;
-  margin: -3px 0 0 -3px; border-radius: var(--r-round); pointer-events: none; opacity: 0;
-  box-shadow: 0 -62px var(--gold), 44px -44px var(--gold), 62px 0 var(--gold), 44px 44px var(--gold), 0 62px var(--gold), -44px 44px var(--gold), -62px 0 var(--gold), -44px -44px var(--gold);
-  animation: bloom var(--m-slow) var(--e-out) var(--m-slow) both; }
 #lesson .result .r-ring { position: relative; }
-@keyframes bloom { 0% { opacity: 0; transform: scale(.7); } 15% { opacity: 1; } 100% { opacity: 0; transform: scale(1.3); } }
 
 /* -- a countdown you can see (motion.md F11 / fix 10): "Now in time in 2…" drains a thin brass line over repeat.start's 2 s,
       linear, so it empties as the next take starts. Information like the lane: it keeps its time under Reduce Motion. -- */

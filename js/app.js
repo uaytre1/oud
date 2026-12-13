@@ -353,12 +353,20 @@ function route() {
   }
   autoGuided = false;
 }
-// MOTION_VT (motion builder, 2026-12-12, motion.md F5 / fix 7: every screen change was a hard cut): a screen change moves
-// with its direction (a push slides in from the right, Back from the left, a tab cross-fades; style.css "MOTION") through
-// the View Transitions API (Safari 18+, Chrome 111+). Only when nothing plays or listens (a take, its count-in, Listen, the
-// mic carried between takes, the tuner, a song or recording playing, an upload reading), never for a guided step that
-// starts a take by itself, never with Reduce Motion; otherwise route() runs at once, exactly as before.
+// MOTION_VT (motion builder, 2026-12-12; MOTION_2, 2026-12-13): a push or Back lays the new screen over the old one, from
+// 10 px in its direction (style.css "MOTION_2"), through the View Transitions API (Safari 18+, Chrome 111+). A tab switch, or
+// a screen replacing itself, changes at once: the owner (2026-12-13) "every button you press, there is a bad animation"; the
+// old cross-fade on every tab showed the dark page through both screens halfway (tools/lab/ui-tests/motion-dip.cjs). Only when
+// nothing plays or listens (a take, its count-in, Listen, the mic carried between takes, the tuner, a song or recording
+// playing, an upload reading), never for a guided step that starts a take by itself, never with Reduce Motion.
 const MOTION_VT = true;
+// PRESS_TOUCH (MOTION_2): iPhone Safari shows :active (the press tint, style.css) only when a touch listener is on the page
+// (WebKit; web.dev "Add touch to your site"). One passive no-op listener, so it never delays a scroll.
+document.addEventListener('touchstart', () => {}, { passive: true });
+// SWIPE_BACK (MOTION_2): a Back with no tap just before it is the browser's own (the iPhone edge swipe, which already slides
+// the page): it changes at once, so the page does not move twice.
+let lastTapAt = -1e9;
+document.addEventListener('click', () => { lastTapAt = performance.now(); }, true);
 function soundBusy() {
   try {
     if (practice.active || practice.starting || practice.finishing || listener.running || player.playing) return true;
@@ -378,7 +386,8 @@ function navKind() {
 function onHashChange() {
   const calm = (() => { try { return !matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } })();
   const kind = MOTION_VT && typeof document.startViewTransition === 'function' && document.visibilityState === 'visible' && calm && !autoGuided && !soundBusy() ? navKind() : null;
-  if (!kind) { route(); return; }
+  if (kind !== 'push' && kind !== 'back') { route(); return; }   // MOTION_2: a tab (or a screen replacing itself) is instant
+  if (kind === 'back' && performance.now() - lastTapAt > 800) { route(); return; }   // SWIPE_BACK
   const root = document.documentElement, mine = (onHashChange.n = (onHashChange.n || 0) + 1);
   root.dataset.nav = kind;
   let vt;
