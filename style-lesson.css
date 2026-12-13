@@ -106,7 +106,10 @@
 @media (min-height: 701px) { #lesson.fit-a #stage .neck { max-width: 280px; } }   /* short phones draw it smaller already */
 #lesson.fit-a #stage .neck .lbl { display: none; }
 #lesson.fit-b #stage .note-box { font-size: var(--t-d3); }
-@media (max-height: 700px) { #lesson.fit-b #stage .note-box { font-size: var(--t-d1); } }   /* short phones: 64 -> 44 (the note 55 px) */
+@media (max-height: 700px) {
+  #lesson.fit-b #stage .note-box { font-size: var(--t-d1); }   /* short phones: 64 -> 44 (the note 55 px) */
+  #lesson.fit-a[data-step=time] #stage .lane { height: 190px; }   /* In time (no note card): the lane gives way first */
+}
 #lesson #stage .neck.pulse .dot, #lesson #stage .neck.pulse .ring { animation: none; }
 /* his finger, where the pitch heard sits: an amber ring with an arrow to the target (close), a red ring (wrong) */
 #lesson #stage .neck .you circle { fill: none; stroke-width: 3.5; }
@@ -356,6 +359,7 @@ body.in-lesson { padding-bottom: 0; }
 /* very narrow phones (320 px): the side room goes to the neck */
 @media (max-width: 359px) {
   #lesson #stage { --sx: 12px; }
+  #lesson #stage .lesson-foot .actions .btn.primary { min-width: 0; }   /* R5 / R6: [main][▶][⋯] stay one row down to 300 px (130% zoom) */
   #lesson #stage .neck .sn, #lesson #stage .neck .fn { font-size: var(--t-title); }
 }
 

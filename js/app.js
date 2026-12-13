@@ -1581,6 +1581,9 @@ async function renderWatchEntry() {
 // ------------------------------------------------------------------ LESSON
 // ONE_FOOT (2026-12-12, lesson-design.md L7; lessonui): one bar in every step, [main][▶][⋯]: "Hear it" is a round ▶ beside
 // the main button (round: true, its words kept as the label for VoiceOver), the speed is said in the main button's words
+// R5 (review 2026-12-13: at 320 px "Next: play it slowly ›" + "Again" wrapped to two rows and the foot covered the neck): below
+// 360 px the next step is named by its tab ("Slowly ›") and Listen's Again is the round ▶
+const narrowFoot = () => { try { return matchMedia('(max-width: 359px)').matches; } catch (_) { return false; } };
 function setActions(list) {
   const box = $('#actions'); box.innerHTML = '';
   list.forEach(({ label, fn, primary, id, cls, round }) => {
@@ -2270,7 +2273,7 @@ async function lessonListen() {
     setActions(part
       ? [{ label: '▶ Continue', primary: true, fn: listen, id: 'mainBtn' }, { label: '↺ From the start', fn: again }]
       : heard
-        ? [{ label: 'Next: play it slowly ›', primary: true, fn: () => setStep('slow'), id: 'mainBtn' }, { label: '▶ Again', fn: again }]
+        ? [{ label: narrowFoot() ? 'Slowly ›' : 'Next: play it slowly ›', primary: true, fn: () => setStep('slow'), id: 'mainBtn' }, { label: '▶ Again', fn: again, round: narrowFoot() }]
         : [{ label: `▶ Listen${listenSpeed < 1 ? ` · ${pct(listenSpeed)}` : ''}`, primary: true, fn: listen, id: 'mainBtn' }]);
   };
   const gen = lessonListen.gen = (lessonListen.gen || 0) + 1;
@@ -3283,7 +3286,7 @@ const practice = {
     // a clean run that has not passed yet asks for the second one; "Next" only when the line passed
     if (FIX_FIRST && !clean && fixKs.length) setActions([{ label: `Fix it: ${fixNames.join(' · ')} ›`, primary: true, fn: () => drillOn(fixKs), id: 'mainBtn' }, { label: '↻ Again', fn: againSlow }, ...fingerBtn]);
     else if (PASS_HOLDS && clean && !passed) setActions([{ label: `Once more · ${runs} of ${PASS.slowRuns} ›`, primary: true, fn: againSlow, id: 'mainBtn' }, { label: 'In time ›', fn: () => setStep('time') }, ...fingerBtn]);
-    else setActions([{ label: 'Next: play it in time ›', primary: true, fn: () => setStep('time'), id: 'mainBtn' }, { label: '↻ Again', fn: againSlow }, ...fingerBtn]);
+    else setActions([{ label: narrowFoot() ? 'In time ›' : 'Next: play it in time ›', primary: true, fn: () => setStep('time'), id: 'mainBtn' }, { label: '↻ Again', fn: againSlow }, ...fingerBtn]);
     // LOOP_GUIDE: a take with mistakes starts again at once; a good take moves on to In time by itself (2 s, Stop cancels).
     // PASS_HOLDS: "good" = the line's Slowly pass (two runs in a row with at most one mistake); one good run asks for one more
     const good = PASS_HOLDS ? passed : !skipped && errs <= Math.max(1, Math.floor(n * 0.15));
