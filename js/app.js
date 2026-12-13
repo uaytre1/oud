@@ -140,7 +140,7 @@ if (OLD_UPLOADS_GONE && !store.get('oldUploadsGone')) {
   store.set('oldUploadsGone', { n, at: Date.now() });
   if (n) setTimeout(() => toast(`${n} old song${n === 1 ? ' was' : 's were'} removed. Make ${n === 1 ? 'it' : 'them'} again from the recording.`, 6000), 1500);
 }
-for (const r of await shortNames(await mySongs.all())) { try { addSong(r.song); } catch (_) {} }
+for (const r of await shortNames(await mySongs.all())) { try { addSong(r.song); } catch (e) { noteErr(e, 'addSong upload ' + (r && r.id)); } }   // review T3: a saved upload that fails to load leaves a trace
 if (store.get('introSeen')) keepData();   // KEEP_DATA: a returning player's songs, takes and progress are kept (no prompt in Safari or Chrome)
 { const t = store.get('testSong'); if (t && t.versions) addSong(t); }   // tests only: tools/run_test.js MYSONG=<song.json>
 setSong(SONGS.find((s) => s.id === store.get('song')) || SONGS[0]);
