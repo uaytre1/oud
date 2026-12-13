@@ -121,7 +121,7 @@ function ringStage(ctx, dest) {
   // The Ear renders only offline: the live player's ring stage (built once per audio context) always gets C2, even when
   // it is first built while The Ear is rendering (.81; in .80 it then kept the old sound until a reload)
   const earOff = EAR_RENDER && typeof OfflineAudioContext !== 'undefined' && ctx instanceof OfflineAudioContext;
-  const c2 = SOUND_C2 && !earOff; WET = (c2 ? 2 * WET0 : WET0) * (SOUND_V3 && V3.ringOff ? 0 : SOUND_V3 && V3.ring ? 10 ** (-5 / 20) : 1);   // V3: the open-string ring 5 dB lower (-19 dB under dry)
+  const c2 = SOUND_C2 && !earOff; WET = (c2 ? 2 * WET0 : WET0) * (SOUND_V3 && V3.ringOff ? 0 : SOUND_V3 && V3.ring ? 10 ** (-5 / 20) : (OUD_NATURAL && !earOff ? 1.45 : 1));   // OUD_NATURAL: warmer sympathetic open-string bed
   const input = ctx.createGain(), out = ctx.createGain(), conv = ctx.createConvolver();
   const h = stringsIR(ctx.sampleRate, earOff), b = ctx.createBuffer(1, h.length, ctx.sampleRate); b.copyToChannel(h, 0);
   conv.normalize = false; conv.buffer = b;                         // normalize off before the buffer, or it rescales it
@@ -148,12 +148,13 @@ function v3Stage(ctx, dest) {
   return input;
 }
 function oudNaturalStage(ctx, dest) {
+  // Transparent cedar-wood body EQ: warm 115 Hz belly, light 680 Hz anti-boxiness, silky 3.2 kHz oud clarity
   const bands = [
-    ['highpass', 65, 0, 0.707],
-    ['peaking', 118, 2.6, 0.75],
-    ['peaking', 235, 1.2, 0.95],
-    ['peaking', 780, -3.4, 0.95],
-    ['peaking', 2850, 2.0, 0.95],
+    ['highpass', 62, 0, 0.707],
+    ['peaking', 115, 2.5, 0.75],
+    ['peaking', 260, 1.0, 1.0],
+    ['peaking', 680, -2.0, 0.95],
+    ['peaking', 3200, 1.8, 0.9],
   ];
   const input = ctx.createGain(); let node = input;
   for (const [type, f, gain, q] of bands) {
@@ -161,27 +162,25 @@ function oudNaturalStage(ctx, dest) {
     if (type === 'peaking') b.gain.value = gain;
     node.connect(b); node = b;
   }
-  // Gentle acoustic oud bus compression: tames isolated-pluck transient spikes and lifts woody body sustain
-  // so consecutive notes fuse smoothly (real oud decay-before-next ~1-3 dB vs raw isolated plucks ~5.5 dB).
-  if (ctx.createDynamicsCompressor) {
-    const comp = ctx.createDynamicsCompressor();
-    comp.threshold.value = -20; comp.knee.value = 12; comp.ratio.value = 3.0;
-    comp.attack.value = 0.008; comp.release.value = 0.16;
-    const mk = ctx.createGain(); mk.gain.value = 1.28;
-    node.connect(comp).connect(mk); node = mk;
-  }
-  // Intimate close-mic wooden bowl + double-course body shimmer (1.8ms/3.5ms micro-taps + 240ms wood room, 18% wet)
-  const sr = ctx.sampleRate, n = Math.round(0.26 * sr), ir = new Float32Array(n);
+  // Lush, silky acoustic wooden-room ambiance (0.72 s velvet tail + diffuse early reflections, band-passed 140-3800 Hz, 24% wet):
+  // fuses consecutive plucks into one continuous, breathing acoustic performance with zero compressor pumping or static hiss.
+  const sr = ctx.sampleRate, n = Math.round(0.74 * sr), ir = new Float32Array(n);
   let seed = 24681; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647 - 0.5) * 2;
-  [[0.0018, 0.24], [0.0035, 0.18], [0.008, 0.56], [0.013, 0.45], [0.019, 0.37], [0.026, 0.30], [0.034, 0.24], [0.043, 0.18], [0.055, 0.13]].forEach(([t, a]) => {
+  [[0.009, 0.42], [0.015, 0.36], [0.023, 0.31], [0.032, 0.27], [0.043, 0.22], [0.056, 0.18], [0.071, 0.14]].forEach(([t, a]) => {
     const idx = Math.round(t * sr); if (idx < n) ir[idx] += a;
   });
-  for (let i = Math.round(0.010 * sr); i < n; i++) ir[i] += 0.15 * rnd() * Math.exp(-(i / sr - 0.010) / 0.085);
+  let lp1 = 0;
+  for (let i = Math.round(0.014 * sr); i < n; i++) {
+    const dt = i / sr - 0.014;
+    const w = rnd() * (1 - Math.exp(-dt / 0.025)) * Math.exp(-dt / 0.23);
+    lp1 += 0.28 * (w - lp1);   // smooth velvety diffusion (no grainy static)
+    ir[i] += 0.26 * lp1;
+  }
   let e = 0; for (const v of ir) e += v * v; const k = 1 / Math.sqrt(e || 1); for (let i = 0; i < n; i++) ir[i] *= k;
   const conv = ctx.createConvolver(), buf = ctx.createBuffer(1, n, sr); buf.copyToChannel(ir, 0); conv.normalize = false; conv.buffer = buf;
   const hp = ctx.createBiquadFilter(), lp = ctx.createBiquadFilter(), wet = ctx.createGain(), dry = ctx.createGain();
-  hp.type = 'highpass'; hp.frequency.value = 120; lp.type = 'lowpass'; lp.frequency.value = 3200;
-  dry.gain.value = 0.88; wet.gain.value = 0.18;
+  hp.type = 'highpass'; hp.frequency.value = 140; lp.type = 'lowpass'; lp.frequency.value = 3800;
+  dry.gain.value = 0.88; wet.gain.value = 0.24;
   node.connect(dry).connect(dest);
   node.connect(conv).connect(hp).connect(lp).connect(wet).connect(dest);
   return input;
@@ -231,7 +230,7 @@ export function loadPlucks() {
       const medBody = bodyRmsList.length ? bodyRmsList[bodyRmsList.length >> 1] : 0.1;
       for (const x of S) {
         const g = x.bodyRms > 1e-4 ? medBody / x.bodyRms : 1;
-        x.bodyGain = Math.max(0.72, Math.min(1.42, g));
+        x.bodyGain = Math.max(0.82, Math.min(1.25, g));
       }
       // MADE_PLUCKS (2026-12-10): takes marked made (built from his real plucks for pitches he has not recorded: low فا, his
       // string 5) play in what he hears; The Ear renders with his real takes only (min, nearest), so no written note changes
@@ -557,18 +556,13 @@ function plan(notes, speed, base) {
       o.rate = 2 ** ((m + (EAR_RENDER ? 0 : refShift()) - o.s.pitch) / 12);
       if (VARY && !EAR_RENDER) { const u = (k) => { const x = Math.sin(t * 12.9898 + m * 78.233 + k * 37.719) * 43758.5453; return 2 * (x - Math.floor(x)) - 1; };
         o.rate *= 2 ** (VARY_CENTS * u(1) / 1200); o.vary = 10 ** (VARY_DB * u(2) / 20); }   // VARY: no two uses of a take alike
-      // OUD_NATURAL: fretless finger-land micro-glide on same-course fretted steps (1-3 semitones) + natural phrasing dynamics
-      if (nat && !n.trem) {
-        if (n.finger && lp && t - lp.t < 0.36 && Math.abs(lp.m - m) >= 0.4 && Math.abs(lp.m - m) <= 3.1) {
-          o.slideCents = m > lp.m ? -11 : 11;   // glides smoothly into exact 0c over 28 ms
-        }
-        if (!hasLevels) {
-          let phDb = 0;
-          if (gapPrev >= 0.40) phDb += 0.9;        // warm phrase opening
-          if (durNext >= 0.42) phDb += 0.8;        // expressive held beat
-          else if (durNext < 0.19 && gapPrev < 0.22) phDb -= 1.1;   // light passing note
-          o.phraseGain = 10 ** (Math.max(-1.5, Math.min(1.4, phDb)) / 20);
-        }
+      // OUD_NATURAL: gentle musical phrasing dynamics when a song has no measured levels (no artificial pitch-bend wobble)
+      if (nat && !n.trem && !hasLevels) {
+        let phDb = 0;
+        if (gapPrev >= 0.40) phDb += 0.8;        // warm phrase opening
+        if (durNext >= 0.42) phDb += 0.7;        // expressive held beat
+        else if (durNext < 0.19 && gapPrev < 0.22) phDb -= 0.9;   // light passing note
+        o.phraseGain = 10 ** (Math.max(-1.2, Math.min(1.2, phDb)) / 20);
       }
     }
     lastPick.set(c, { m, t, stroke, trem: !!n.trem }); lastAny = { t, stroke, c, m }; o.stroke = stroke;
@@ -576,9 +570,9 @@ function plan(notes, speed, base) {
     o.quick = false;   // the ring rule: every take keeps its own attack (F1)
     o.soft = (TREM_SOFT && n.trem && newest >= 0 && out[newest].n.trem && Math.abs(out[newest].n.midi - m) < 0.3 && t - out[newest].t < QUICK) || (ORN_PLAY && n.ornSoft === true);   // TREM_SOFT; ORN_PLAY: an ornament's note in the same stroke (only ornamentNotes sets ornSoft)
     o.rapid = gapPrev < 0.17;
-    if (nat && !n.trem) {   // OUD_NATURAL: gentle post-attack settling on other fingered courses (no -20 dB piano-damper chop!)
+    if (nat && !n.trem) {   // OUD_NATURAL: continuous real-oud ring (very gentle -2.5 dB settle on other fingered courses, never choppy!)
       for (const [c2, h2] of ring) if (c2 !== c) for (const i of h2) if (!out[i].settled && !out[i].n.trem && out[i].n.finger) {
-        out[i].stops.push([t + 0.018, 0.115, 10 ** (-5.5 / 20)]); out[i].settled = true;
+        out[i].stops.push([t + 0.045, 0.22, 10 ** (-2.5 / 20)]); out[i].settled = true;
       }
     } else if (SOUND_V3 && V3.overlap) {   // V3: other courses' fingered notes settle 2.75 dB over 150 ms from 22 ms AFTER this attack
       for (const [c2, h2] of ring) if (c2 !== c) for (const i of h2) if (!out[i].settled && !out[i].n.trem && out[i].n.finger) { out[i].stops.push([t + 0.022, 0.15, 10 ** (-2.75 / 20)]); out[i].settled = true; }
@@ -602,12 +596,12 @@ function plan(notes, speed, base) {
       const damp = TREM_DAMP && n.trem;   // TREM_DAMP: a tremolo stroke damps its course (both strokes tremolo strokes)
       held.forEach((i) => {
         const both = damp && out[i].n.trem;
-        if (out[i].stroke === stroke) out[i].stops.push((SOUND_V3 && V3.overlap || nat) && !n.trem ? [t + (o.rapid ? 0.010 : 0.004), 0.048] : [t - early, !both && TREM_SMOOTH && n.trem && out[i].n.trem && t - out[i].t < TREM_FAST ? CUT_TREM : CUT_T]);
+        if (out[i].stroke === stroke) out[i].stops.push(nat && !n.trem ? [t + 0.012, 0.075] : SOUND_V3 && V3.overlap && !n.trem ? [t + (o.rapid ? 0.012 : 0.005), 0.048] : [t - early, !both && TREM_SMOOTH && n.trem && out[i].n.trem && t - out[i].t < TREM_FAST ? CUT_TREM : CUT_T]);
         else { if (both) out[i].stops.push([t - DAMP_T, DAMP_T, 10 ** (-DAMP_DB / 20)]); keep.push(i); }
       });
       keep.push(out.length); ring.set(c, keep);
     }
-    else { held.forEach((i) => out[i].stops.push(nat ? [t + 0.008, 0.085] : SOUND_V3 && V3.overlap ? [t + (o.rapid ? 0.012 : 0.005), 0.068] : [t - early, MOVE_T])); ring.set(c, [out.length]); }
+    else { held.forEach((i) => out[i].stops.push(nat ? [t + 0.015, 0.15] : SOUND_V3 && V3.overlap ? [t + (o.rapid ? 0.012 : 0.005), 0.068] : [t - early, MOVE_T])); ring.set(c, [out.length]); }
     out.push(o); last.set(c + ':' + stroke, out.length - 1);
   }
   return out;
@@ -637,13 +631,10 @@ function voice(ctx, dest, o, when) {
   const bodyG = nat && o.s && o.s.bodyGain ? o.s.bodyGain : 1;
   const G = GAIN * (o.n.gain ?? 0.9) / 0.9 * (o.vary || 1) * (o.phraseGain || 1) * bodyG * (o.quick ? QUICK_GAIN : 1) * upGain;
   src.buffer = b; src.playbackRate.value = o.rate;
-  if (nat && !o.quick && !o.soft && src.detune) {
-    // Plucked-lute string physics: subtle tension pitch settle (+6c -> 0c in 40 ms) or fretless finger-land glide (±11c -> 0c in 28 ms)
-    const startC = o.slideCents != null ? o.slideCents : (o.n.trem ? 0 : 6);
-    if (startC !== 0) {
-      src.detune.setValueAtTime(startC, when);
-      src.detune.linearRampToValueAtTime(0, when + (o.slideCents != null ? 0.028 : 0.040));
-    }
+  if (nat && !o.quick && !o.soft && !o.n.trem && src.detune) {
+    // Subtle nylon-string pluck tension settle (+3.5c -> 0c in 22 ms: organic lute attack, zero pitch wobble)
+    src.detune.setValueAtTime(3.5, when);
+    src.detune.linearRampToValueAtTime(0, when + 0.022);
   }
   if (SOUND_V3 && !o.quick && !o.soft) {   // V3: shaping between the source and its gain
     const lift = ctx.createGain(), n = 400, L = new Float32Array(n);   // sustain lift over 2 s
@@ -663,11 +654,11 @@ function voice(ctx, dest, o, when) {
     }
   }
   let head = src.v3 || src;
-  if (nat && ctx.createBiquadFilter) {   // OUD_NATURAL: crisp risha transient -> warm woody tail (never muffled like V3's 1000 Hz!)
+  if (nat && ctx.createBiquadFilter) {   // OUD_NATURAL: silky airy natural oud brightness decay (keeps singing clarity!)
     const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 0.5;
-    const fStart = o.stroke === 'up' ? 6800 : 9500, fEnd = o.stroke === 'up' ? 2500 : 3100;
+    const fStart = o.stroke === 'up' ? 8500 : 12000, fEnd = o.stroke === 'up' ? 3800 : 4800;
     lp.frequency.setValueAtTime(fStart, when);
-    lp.frequency.exponentialRampToValueAtTime(fEnd, when + 0.32);
+    lp.frequency.exponentialRampToValueAtTime(fEnd, when + 0.65);
     head.connect(lp); head = lp;
   } else if (SOUND_V3 && V3.hf && ctx.createBiquadFilter) {   // HF_DECAY: the string's brightness falls after the pick (real: the sound before the
     const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 0.5;    // next note sits 5.2 dB under its pick in 2-7 kHz; the render 1.0 dB)
