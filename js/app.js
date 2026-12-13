@@ -1344,6 +1344,9 @@ function renderSong() {
   const choices = selectableVersions(song);
   const shown = choices.filter((v) => !v.more || v === version).sort((a, b) => rank(a) - rank(b));
   vc.classList.toggle('short-list', !song.exercise && shown.length <= 2);
+  vc.classList.toggle('vchips', !!song.exercise); vc.classList.toggle('sg-vchips', !!song.exercise); vc.classList.toggle('ver-list', !song.exercise);
+  if (!song.exercise) versionRows(vc, () => renderSong());   // U4 + V5: the same list as the lesson's sheet
+  else {
   const makeRealChip = () => {
     const rb = el('button', 'vchip real-ver' + (realChipActive ? ' on' : ''), 'Recording');
     rb.type = 'button'; rb.setAttribute('aria-pressed', String(realChipActive));
@@ -1374,6 +1377,7 @@ function renderSong() {
   if (mediaVer && !addedReal) vc.prepend(makeRealChip());
   const hidden = choices.filter((v) => v.more && v !== version).length;
   if (hidden) { const m = el('button', 'vchip more', `+${hidden} more`); m.type = 'button'; m.addEventListener('click', () => { $('#svMore').hidden = true; openSettings(); }); vc.append(m); }
+  }
   const seg = $('#passSeg'); seg.innerHTML = '';
   seg.hidden = version.passes.length < 2;
   version.passes.forEach((p) => {
@@ -3897,24 +3901,28 @@ function buildTake({ mode, speed, score, res, audio, extra = {} }) {
 // ------------------------------------------------------------------ settings sheet
 function tagOf(v) {
   if (v.id === BEST[song.id]) return '<span class="tag best">best</span>';
-  if (v.id === 'original') return '<span class="tag real">recording</span>';
+  if (v.id === 'original') return '<span class="tag real">real song</span>';
   return v.paced ? '<span class="tag notes">even pace</span>' : '<span class="tag measured">real timing</span>';
 }
 // ONE_SETTINGS (2026-12-12, menus critique F2; menus builder): this sheet is "Song options": only what belongs to the open
 // song (its version and its real recording). Main notes only, Repeat until right and How to read the notes live on the one
 // Settings page (they were here as well, with other words and other switches). The hidden #mainOnly stays only because the
 // lesson's "All notes" button still sets it.
-function openSettings() {
-  const list = $('#versionList'); list.innerHTML = '';
+// U4 + V5 (fix round 2026-12-13: two sheets were both "Song options", one with six version chips, the other with cards and
+// a fold): ONE version list, drawn here for both the song page's ⋯ sheet and the lesson's sheet: Main (its best), the real
+// Recording, Simple, then "More versions"; a card each, the chosen one with the pearl ring, the tags muted.
+function versionRows(list, after) {
+  list.innerHTML = '';
   const mediaVer = primaryMediaVer(song);
   const realRowActive = !!(mediaVer && realMode && version.media);
   const row = (v) => {
-    const b = el('button', 'ver-row' + (v === version && !realRowActive ? ' on' : ''), `<b>${v.name}</b>${tagOf(v)}<small>${v.about}</small>`);
-    b.type = 'button';
+    const on = v === version && !realRowActive;
+    const b = el('button', 'ver-row' + (on ? ' on' : ''), `<b>${escH(v.name)}</b>${tagOf(v)}<small>${v.about || ''}</small>`);
+    b.type = 'button'; b.setAttribute('aria-pressed', String(on));
     b.addEventListener('click', () => {
       realMode = false; useRealInListen = false;
       store.set('realMode', false); store.set('useReal', false);
-      setVersion(v); real.forget(); route(); toast(`Version: ${v.name}`);
+      setVersion(v); real.forget(); after(); toast(`Version: ${v.name}`);
     });
     return b;
   };
@@ -3927,13 +3935,13 @@ function openSettings() {
   choices.filter((v) => !isMore(v)).forEach((v) => {
     list.append(row(v));
     if (mediaVer && v.id === BEST[song.id]) {
-      const rb = el('button', 'ver-row' + (realRowActive ? ' on' : ''), '<b>Recording</b><span class="tag real">recording + notes</span><small>Play along with the recording; the notes and finger places show on top.</small>');
-      rb.type = 'button';
+      const rb = el('button', 'ver-row real-ver' + (realRowActive ? ' on' : ''), '<b>Recording</b><span class="tag real">real recording + notes</span><small>Play along with the real player; the notes and finger places show on top.</small>');
+      rb.type = 'button'; rb.setAttribute('aria-pressed', String(realRowActive));
       rb.addEventListener('click', async () => {
         if (!version.media) setVersion(mediaVer);
         realMode = true; useRealInListen = true;
         store.set('realMode', true); store.set('useReal', true);
-        real.forget(); route();
+        real.forget(); after();
         if (await hasSavedMedia(song, version)) toast('Version: Recording');
         else { pendingWatch = false; toast(`Pick ${version.media.file} from your files or photos.`, 4500); $('#realFile').click(); }
       });
@@ -3946,6 +3954,13 @@ function openSettings() {
     d.append(el('summary', '', `More versions (${more.length})`));
     more.forEach((v) => d.append(row(v))); list.append(d);
   }
+}
+function openSettings() {
+  versionRows($('#versionList'), () => route());
+  // U4: the lesson's sheet is "Version and recording" (an exercise has no recording: "Exercise options")
+  const t = song.exercise ? 'Exercise options' : 'Version and recording';
+  $('#settingsTitle').textContent = t; $('#settings .sheet-box').setAttribute('aria-label', t);
+  $('#settingsRecLabel').hidden = $('#recBox').hidden = !!song.exercise;
   renderRecBox();
   $('#settings').hidden = false;
 }

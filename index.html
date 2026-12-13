@@ -328,7 +328,7 @@
         </div>
         <div class="sg-group">
           <button class="sg-row" id="svWatch" type="button" hidden><span><b>Watch the whole song with its notes</b><small id="svWatchSub">Hear it played, with its notes</small></span><i aria-hidden="true">›</i></button>
-          <button class="sg-row" id="svRecRow" type="button"><span><b>Recording and lesson settings</b><small>The real recording, main notes only, repeat until right</small></span><i aria-hidden="true">›</i></button>
+          <button class="sg-row" id="svRecRow" type="button"><span><b>Recording file</b><small>Built in, or your own copy</small></span><i aria-hidden="true">›</i></button>
           <details class="sg-scale" id="svScale"><summary class="sg-row"><span><b>This song’s scale</b><small id="svScaleName"></small></span><i aria-hidden="true">›</i></summary><div class="maqam-card" id="maqamCard"></div></details>
           <button class="sg-row" id="svRename" type="button" hidden><span><b>Rename this song</b></span><i aria-hidden="true">›</i></button>
           <button class="sg-row" id="svAgain" type="button" hidden><span><b>Read again with the newest app</b><small>The notes are made again; the recording stays</small></span><i aria-hidden="true">›</i></button>
@@ -715,13 +715,13 @@
 <!-- SONG OPTIONS (ONE_SETTINGS, 2026-12-12, menus critique F2): only the open song's own things, its version and its real
      recording. Everything else is on the one Settings page. (id "settings" kept: the code and tests open it by that id.) -->
 <div id="settings" class="sheet" hidden>
-  <div class="sheet-box" role="dialog" aria-label="Song options">
-    <div class="sheet-head"><b>Song options</b><button class="btn ghost" data-close type="button">Done</button></div>
+  <div class="sheet-box" role="dialog" aria-label="Version and recording">
+    <div class="sheet-head"><b id="settingsTitle">Version and recording</b><button class="btn ghost" data-close type="button">Done</button></div>
     <div class="sheet-scroll">
       <input type="checkbox" id="mainOnly" hidden aria-hidden="true" tabindex="-1">
       <div class="label">Version</div>
       <div id="versionList"></div>
-      <div class="label">Recording</div>
+      <div class="label" id="settingsRecLabel">Recording</div>
       <div id="recBox"></div>
     </div>
   </div>

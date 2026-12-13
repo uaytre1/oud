@@ -104,6 +104,20 @@ const run = (k) => !ONLY || ONLY.split(',').includes(k);
     check(!p.errs.length, 'F3 no page errors', p.errs);
     await p.context().close();
   }
+  if (run('u4')) {   // one version list: the song's ⋯ sheet and the lesson's sheet list the same versions in the same order
+    const p = await page(b, RET);
+    await p.goto(BASE + '#/song'); await p.waitForTimeout(1200);
+    await p.click('#svMoreBtn'); await p.waitForTimeout(500);
+    const list = (sel) => p.evaluate((s) => [...document.querySelectorAll(s)].map((x) => x.querySelector('b').textContent.trim() + (x.classList.contains('on') ? '*' : '')).join(' | ') + ' / ' + (document.querySelector(s.split(' ')[0] + ' .more-vers summary') || { textContent: '' }).textContent, sel);
+    const a = await list('#svMore .ver-row');
+    const rows = await p.evaluate(() => [...document.querySelectorAll('#svMore .sg-row b')].map((x) => x.textContent).join(' | '));
+    await p.goto(BASE + '#/lesson/1/slow'); await p.waitForTimeout(1200);
+    await p.click('#lesson [data-gear]'); await p.waitForTimeout(500);
+    const c = await list('#settings .ver-row'), title = await p.evaluate(() => document.querySelector('#settingsTitle').textContent);
+    check(a === c && a.length > 10, 'U4 both sheets list the same versions in the same order', { song: a, lesson: c });
+    check(title === 'Version and recording' && !/main notes only|repeat until right/i.test(rows), 'U4 one name per sheet; no row names a switch the sheet lacks', { title, rows });
+    await p.context().close();
+  }
   console.log(fails ? `FAILS ${fails}` : 'ALL PASS');
   await b.close();
 })();

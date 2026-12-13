@@ -254,12 +254,12 @@ button { touch-action: manipulation; }
 .pill-row small { display: block; color: var(--muted); font-size: var(--t-sub); }
 .ver-row { display: block; width: 100%; text-align: left; background: var(--card2); border: 1px solid var(--frame); border-radius: var(--r-tile);
   padding: 10px 12px; margin: 0 0 8px; cursor: pointer; }
-.ver-row.on { border-color: var(--pearl-2); box-shadow: 0 0 0 1px var(--pearl-2); }
+.ver-row.on { border-color: transparent; box-shadow: inset 0 0 0 1.5px var(--pearl-2), 0 0 12px -2px var(--pearl-glow); }   /* V1: the one selected look */
 .ver-row small { display: block; color: var(--muted); margin-top: 3px; font-size: var(--t-sub); }
 .tag { font-size: var(--t-cap); font-weight: 650; border-radius: var(--r-pill); padding: 2px 8px; margin-left: 6px; vertical-align: 2px; }
-.tag.measured { background: var(--ok-soft); color: var(--ok); }
-.tag.notes { background: var(--info-soft); color: var(--info); }
-.tag.real, .tag.best { background: var(--card2); color: var(--muted); }
+/* V5 (fix round): a version's tag is a quiet fact (muted on walnut), never brass, green or blue */
+.tag.measured, .tag.notes, .tag.real, .tag.best { background: var(--card); color: var(--muted); }
+.ver-list { display: block; }
 .more-vers summary { cursor: pointer; color: var(--muted); padding: 8px 2px; }
 .weak { display: flex; flex-wrap: wrap; gap: 8px; }
 .weak-chip { background: var(--card2); border: 1px solid var(--frame); border-radius: var(--r-tile); padding: 6px 10px; display: flex; flex-direction: column; align-items: center; }
@@ -1958,7 +1958,7 @@ html .btn.primary:disabled { background: var(--card2); color: var(--text); }
 .path-disclosure > summary::-webkit-details-marker, .upload-demo > summary::-webkit-details-marker, .compare-review > summary::-webkit-details-marker,
 .more-vers > summary::-webkit-details-marker, .ro-howto > summary::-webkit-details-marker { display: none; }
 .path-disclosure > summary::after, .upload-demo > summary::after, .compare-review > summary::after, .more-vers > summary::after, .ro-howto > summary::after {
-  content: ''; flex: none; width: 8px; height: 8px; margin: 0 6px 4px 0; border: solid var(--gold); border-width: 0 2px 2px 0;
+  content: ''; flex: none; width: 8px; height: 8px; margin: 0 6px 4px 0; border: solid var(--muted); border-width: 0 2px 2px 0;
   transform: rotate(45deg); transition: transform var(--m-base) var(--e-out); }
 .path-disclosure[open] > summary::after, .upload-demo[open] > summary::after, .compare-review[open] > summary::after,
 .more-vers[open] > summary::after, .ro-howto[open] > summary::after { transform: rotate(225deg); margin-bottom: -4px; }
