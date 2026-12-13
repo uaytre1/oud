@@ -7,6 +7,11 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-13 [antigravity] Build 2026-12-13.2: cross-feature review fixes (REF_PITCH in Ear/cache, #setRef custom Hz, TEMPO_FOLLOW loop, Look A tokens)
+- Full audit of Claude's builds (.14-.105, 2026-12-13.1) + design/code/critique review sent to Claude via AoE and mailbox.
+- Fixed non-reading bugs directly: (1) js/plucks.js & js/audio.js: guarded refShift()/refHz()/synth pitch in EAR_RENDER so A=415/420 Hz no longer shifts Ear renders flat (p2 melody 0.0 -> 56.7), rebuilt liveIn when refHz() changes at runtime, and included REF in oudBuffer's cache key (bit-for-bit identical at 440 Hz); (2) js/app.js: added dynamic <option> for custom tuner refHz in #setRef and stopped finishAlong Loop from overwriting TEMPO_FOLLOW's message/step on a clean take; (3) style-lesson.css, style-byear.css, style-tuner.css: aligned live mic dots/meters (--pearl-2) and near-miss border (--warn) with Look A.
+- Tested: check_release OK, unit 77/77, lint_css 0 problems, check_docs OK, smoke 16 screens OK, offline_update_test OK. Reading/ornament fixes (js/ear.js, js/upload-analyze.js) + FAST_DAMP 0 ms bass-twin check handed to Claude for dev-exam validation.
+
 ## 2026-12-13 [claude] Build 2026-12-13.1: two small fixes from the hand-off list
 - TREM_WHERE_SHORT (js/app.js, LESSON showBig / stepWait, wording only): a tremolo note's where line says " · ×N رش" like
   its chip, not " · رش: N quick strokes" (411 px at 24 px, two lines on every phone). ONE_NAME (js/my-songs.js): the

@@ -43,7 +43,11 @@ const debug = (window.__coach = { notes: [], results: [] });
 tightSigns();   // SIGN_TIGHT: ♭ ♯ ♮ beside Arabic note names without the fallback font's wide gap
 setRefHz(store.get('refHz', 440));   // REF_PITCH (js/audio.js): his oud's A, before anything listens or plays
 let setTunerRefNow = () => {};
-function setRef(hz) { store.set('refHz', +hz); setRefHz(+hz); setTunerRefNow(refHz()); const r = document.querySelector('#setRef'); if (r) r.value = String(refHz()); }
+function setRef(hz) {
+  store.set('refHz', +hz); setRefHz(+hz); setTunerRefNow(refHz());
+  const r = document.querySelector('#setRef'), v = String(refHz());
+  if (r) { if (![...r.options].some((o) => o.value === v)) r.append(new Option(`A = ${v} Hz`, v)); r.value = v; }
+}
 function toast(msg, ms = 3500) {
   const t = $('#toast'); t.textContent = msg; t.hidden = false;
   clearTimeout(toast.h); toast.h = setTimeout(() => (t.hidden = true), ms);
@@ -3339,7 +3343,8 @@ const practice = {
     // at the step at or below his speed, and the next one starts there (never slowed under what he really plays)
     const hisStep = s.hisSpeed ? [...TIME_SPEEDS].reverse().find((x) => x <= s.hisSpeed + 1e-6) || TIME_SPEEDS[0] : null;
     const speed = hisStep ? Math.max(this.alongSpeed, hisStep) : this.alongSpeed;
-    if (hisStep && speed > this.alongSpeed) loopSay(`You played faster: now ${pct(speed)}`);
+    const followed = !!(hisStep && speed > this.alongSpeed);
+    if (followed) loopSay(`You played faster: now ${pct(speed)}`);
     const timing = s.timing == null ? 100 : s.timing;
     const clean = s.notes >= 80 && timing >= 70;
     if (!song.exercise && typeof lineNo === 'number') {
@@ -3440,6 +3445,7 @@ const practice = {
         repeat.start(() => { setStep('slow'); practice.start('wait'); }, 2, 'Back to Slowly', true);
       }
       else if (this.missRun >= 2 && speed > TIME_SPEEDS[0]) { this.missRun = 0; loopSay(`Slower: ${pct(slowerThan(speed))}${fixLine ? ' · ' + fixLine : ''}`); again(slowerThan(speed), true)(); }
+      else if (followed) { again(speed, true)(); }
       else { if (clean && speed < 1) loopSay(`Clean! Faster: ${pct(fasterThan(speed))}`); else if (fixLine) loopSay(fixLine); again(clean ? fasterThan(speed) : speed, true)(); }
     } else if (!clean && FIX_FIRST && s.notes < 80 && fixKsA.length) repeat.start(() => drillOn(fixKsA), 2, `Fix it: ${fixNamesA}`);   // L2: the countdown on Fix it
     else if (!clean) repeat.start(again(speed), 2);
@@ -4037,7 +4043,9 @@ function renderSettings() {
     document.querySelectorAll('#setLearn button').forEach((b) => { b.classList.toggle('on', b.dataset.m === lm); b.setAttribute('aria-pressed', String(b.dataset.m === lm)); }); }   // LEARN_MODE
   $('#s5Hint').textContent = is5 ? 'On a 5-string oud this is your lowest string: the قرار of the rhythms.' : 'The tuner and the exercises follow this.';
   $('#setLines').checked = store.get('neckLines', true);
-  $('#setRef').value = String(refHz());   // REF_PITCH
+  const refEl = $('#setRef'), rv = String(refHz());
+  if (![...refEl.options].some((o) => o.value === rv)) refEl.append(new Option(`A = ${rv} Hz`, rv));
+  refEl.value = rv;   // REF_PITCH
   $('#setBeat').checked = store.get('beat', true); $('#setRepeat').checked = repeat.on(); $('#setMain').checked = mainOnly; $('#setClick').checked = store.get('pace.click', true);
   $('#setEditNotes').checked = store.get('editNotes', true);   // ONE_SETTINGS: Advanced
   $('#setVersion').textContent = `Version ${BUILD}`;   // a newer one shows "Tap to update" at the top by itself
@@ -4049,7 +4057,7 @@ $('#setMain').addEventListener('change', (e) => { mainOnly = e.target.checked; s
 $('#setClick').addEventListener('change', (e) => pace.preset({ click: e.target.checked }));
 $('#setLines').addEventListener('change', (e) => store.set('neckLines', e.target.checked));   // MARKED_NECK
 [440, 435, 432, 430, 425, 420, 415, 410].forEach((hz) => $('#setRef').append(new Option(`A = ${hz} Hz${hz === 440 ? ' · standard' : ''}`, hz)));   // REF_PITCH
-$('#setRef').value = String(refHz());
+{ const refEl = $('#setRef'), rv = String(refHz()); if (![...refEl.options].some((o) => o.value === rv)) refEl.append(new Option(`A = ${rv} Hz`, rv)); refEl.value = rv; }
 $('#setRef').addEventListener('change', (e) => { setRef(+e.target.value); toast(`Tuning set to A = ${refHz()} Hz ✓`, 4000); });
 $('#setIntro').addEventListener('click', openIntro);
 $('#setHowto').addEventListener('click', () => openHowtoList());
@@ -4103,7 +4111,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-13.1';
+const BUILD = '2026-12-13.2';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

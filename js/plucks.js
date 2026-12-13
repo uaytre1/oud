@@ -47,7 +47,7 @@ const lowest = (n) => (MADE_PLUCKS && !EAR_RENDER && !(n && n.grace) ? bank.minA
 // the same as the input up to 0.7, then bending smoothly so nothing ever leaves above 0.98. The computer oud
 // low notes join it too (oudInto).
 const soft = (x) => Math.abs(x) <= 0.7 ? x : Math.sign(x) * (0.7 + 0.28 * Math.tanh((Math.abs(x) - 0.7) / 0.28));
-let liveOut = null, liveIn = null, liveOud = null;   // the live context's stage, the ring in front of it, the computer oud
+let liveOut = null, liveIn = null, liveOud = null, liveRef = 0;   // the live context's stage, the ring in front of it, the computer oud, and the refHz baked into liveIn
 function outStage(ctx) {
   const half = ctx.createGain(), shape = ctx.createWaveShaper(), n = 4097;
   half.gain.value = 0.5;
@@ -79,10 +79,10 @@ const SOUND_C2 = true;
 let EAR_RENDER = false; export const setEarRender = (v) => { EAR_RENDER = !!v; };
 const WET0 = 10 ** (-14 / 20) / 20.1, MAKEUP = 0.92;
 let WET = WET0;     // ring.py: measured on 46 note sets (site songs and made songs)
-function stringsIR(rate) {
-  const sr = RING_SR, N = Math.round(IR_SECS * sr), h = new Float64Array(N);
+function stringsIR(rate, earOff = false) {
+  const sr = RING_SR, N = Math.round(IR_SECS * sr), h = new Float64Array(N), a4 = earOff ? 440 : refHz();
   for (const m of OPEN) {
-    const D = Math.round(sr / (refHz() * 2 ** ((m - 69) / 12))), g = 10 ** (-3 * D / (sr * T60)), c0 = g * TAPS[0], c1 = g * TAPS[1];
+    const D = Math.round(sr / (a4 * 2 ** ((m - 69) / 12))), g = 10 ** (-3 * D / (sr * T60)), c0 = g * TAPS[0], c1 = g * TAPS[1];
     const y = new Float64Array(N); y[0] = 1;            // an impulse through y[n] = x[n] + c0 y[n-D] + c1 y[n-D-1]
     for (let n = D; n < N; n++) y[n] += c0 * y[n - D] + (n > D ? c1 * y[n - D - 1] : 0);
     for (let n = 1; n < N; n++) h[n] += y[n];           // only what the string adds (output minus input: y[0] is the input)
@@ -110,9 +110,10 @@ function stringsIR(rate) {
 function ringStage(ctx, dest) {
   // The Ear renders only offline: the live player's ring stage (built once per audio context) always gets C2, even when
   // it is first built while The Ear is rendering (.81; in .80 it then kept the old sound until a reload)
-  const c2 = SOUND_C2 && !(EAR_RENDER && typeof OfflineAudioContext !== 'undefined' && ctx instanceof OfflineAudioContext); WET = (c2 ? 2 * WET0 : WET0) * (SOUND_V3 && V3.ringOff ? 0 : SOUND_V3 && V3.ring ? 10 ** (-5 / 20) : 1);   // V3: the open-string ring 5 dB lower (-19 dB under dry)
+  const earOff = EAR_RENDER && typeof OfflineAudioContext !== 'undefined' && ctx instanceof OfflineAudioContext;
+  const c2 = SOUND_C2 && !earOff; WET = (c2 ? 2 * WET0 : WET0) * (SOUND_V3 && V3.ringOff ? 0 : SOUND_V3 && V3.ring ? 10 ** (-5 / 20) : 1);   // V3: the open-string ring 5 dB lower (-19 dB under dry)
   const input = ctx.createGain(), out = ctx.createGain(), conv = ctx.createConvolver();
-  const h = stringsIR(ctx.sampleRate, c2), b = ctx.createBuffer(1, h.length, ctx.sampleRate); b.copyToChannel(h, 0);
+  const h = stringsIR(ctx.sampleRate, earOff), b = ctx.createBuffer(1, h.length, ctx.sampleRate); b.copyToChannel(h, 0);
   conv.normalize = false; conv.buffer = b;                         // normalize off before the buffer, or it rescales it
   out.gain.value = c2 ? MAKEUP * 10 ** (-0.8 / 20) : MAKEUP;   // SOUND_C2: 0.8 dB less makeup, as loud as before (measured on Player 1's notes)
   input.connect(out); input.connect(conv).connect(out); out.connect(dest);
@@ -138,8 +139,9 @@ function v3Stage(ctx, dest) {
 }
 // the live context's output: the ring, then the soft limit; built once per audio context
 function live() {
-  const ac = audioCtx();
-  if (!liveOut || liveOut.context !== ac) { liveOut = outStage(ac); liveIn = ringStage(ac, SOUND_V3 ? v3Stage(ac, liveOut) : liveOut); liveOud = oudInto(ac, liveIn); }
+  const ac = audioCtx(), hz = refHz();
+  if (!liveOut || liveOut.context !== ac) { liveOut = outStage(ac); liveRef = 0; }
+  if (liveRef !== hz || !liveIn) { liveRef = hz; liveIn = ringStage(ac, SOUND_V3 ? v3Stage(ac, liveOut) : liveOut); liveOud = oudInto(ac, liveIn); }
   return ac;
 }
 const active = new Set();
@@ -419,7 +421,7 @@ function plan(notes, speed, base) {
       const use = sub.length ? sub : pool;
       const key = pool[0].pitch + ':' + pool[0].course + ':' + stroke;
       { const k = cnt.get(key) || 0; cnt.set(key, k + 1); o.s = use[k % use.length]; }   // the takes in turn (TAKE_BY_TIME, never on, removed)
-      o.rate = 2 ** ((m + refShift() - o.s.pitch) / 12);
+      o.rate = 2 ** ((m + (EAR_RENDER ? 0 : refShift()) - o.s.pitch) / 12);
       if (VARY && !EAR_RENDER) { const u = (k) => { const x = Math.sin(t * 12.9898 + m * 78.233 + k * 37.719) * 43758.5453; return 2 * (x - Math.floor(x)) - 1; };
         o.rate *= 2 ** (VARY_CENTS * u(1) / 1200); o.vary = 10 ** (VARY_DB * u(2) / 20); }   // VARY: no two uses of a take alike
     }
@@ -472,7 +474,7 @@ function planDry(notes, speed, base) {
     o.quick = lt != null && o.t - lt < QUICK; last.set(o.n.string, o.t);
     if (m < lowest(o.n) - 2) { o.synth = true; continue; }
     const pool = nearest(m, o.n.string), key = pool[0].pitch + ':' + pool[0].course, c = cnt.get(key) || 0;
-    cnt.set(key, c + 1); o.s = pool[c % pool.length]; o.rate = 2 ** ((m + refShift() - o.s.pitch) / 12);
+    cnt.set(key, c + 1); o.s = pool[c % pool.length]; o.rate = 2 ** ((m + (EAR_RENDER ? 0 : refShift()) - o.s.pitch) / 12);
   }
   return out;
 }
@@ -605,7 +607,7 @@ export async function renderPlucks(notes, speed = 1, { dry = false, limit = true
   const out0 = limit ? outStage(oc) : oc.destination, out = SOUND_V3 ? v3Stage(oc, out0) : out0, dest = dry ? out : ringStage(oc, out);
   const oud = oudInto(oc, dest, !(EAR_RENDER && EAR_OLD_JOINS));                                                  // low notes: the computer oud, same ring and stage
   for (const o of use) {
-    if (o.synth) oud(o.n.midi, 0.1 + o.t - at, LOW_RING, o.n.gain ?? 0.9);
+    if (o.synth) oud(o.n.midi - (EAR_RENDER ? refShift() : 0), 0.1 + o.t - at, LOW_RING, o.n.gain ?? 0.9);
     else voice(oc, dest, o, 0.1 + o.t - at);
   }
   return win ? oc.startRendering().then((b) => { b.clipShift = sh; return b; }) : oc.startRendering();

@@ -442,7 +442,7 @@ function renderString(sr, f, n, detuneCents, reg, pickPos) {
 
 export function oudBuffer(midi, dur = 2.4) {
   const ac = audioCtx(), sr = ac.sampleRate;
-  const key = `${midi}|${dur}`;
+  const key = `${midi}|${dur}|${REF}`;
   if (cache.has(key)) return cache.get(key);
   const f = midiToHz(midi), reg = f < 120 ? 0 : f < 200 ? 1 : 2;
   const n = Math.floor(sr * dur), lag = Math.round(SYNTH.lag * sr);

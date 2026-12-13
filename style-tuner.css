@@ -267,7 +267,7 @@ html #tunerView .tu-hear .ar { font-family: var(--ar); font-size: var(--t-card);
 #tuCard[data-state="far"] .g-tip { stroke: var(--bad); }
 #tuCard:is([data-state="off"], [data-state="wait"], [data-state="other"], [data-state="mic"]) .g-needle { opacity: .2; }
 #tuCard[data-held="true"] .g-needle { opacity: .5; }
-#tuCard:not([data-state="off"]):not([data-state="mic"]) .tz-level i { background: var(--gold); }
+#tuCard:not([data-state="off"]):not([data-state="mic"]) .tz-level i { background: var(--pearl-2); }   /* Look A: live mic level is pearl, brass is CTA only */
 
 /* ---- the A = 415 question: a sheet over the lower card, the brass answer keeps the oud as it is ---- */
 #tunerView .tz-sheet { position: absolute; left: -6px; right: -6px; bottom: 0; z-index: 2; padding: 18px 18px 8px; border-radius: var(--r-card);
