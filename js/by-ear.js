@@ -163,8 +163,10 @@ export function createByEar({ $, el, store, listener, neckSVG, where, setActions
       hintLine(rv && rv.done ? 'Reviewed for two weeks: yours for good.' : days != null ? `Review ${whenWords(days)}.` : '');
     }
     const startWords = { find: '🎤 Start by ear', blind: `🎤 Start blind · ${st.round} of ${BLIND_ROUNDS}`, bridge: '🎤 Start the bridge', review: '🎤 Start review', again: '🎤 Play it blind' }[st.phase];
+    // RC11 (recheck 2026-12-13: "▷ line" on two lines in a circle read unclear beside Start): at rest the ▶ is the only one,
+    // so it is the icon alone, named "Hear the line" for VoiceOver, as on Slowly; the captions stay while he plays (B12)
     acts([{ label: startWords, primary: true, fn: () => start(st), id: 'mainBtn' },
-      { label: '▶ Hear the line', round: true, fn: hearLine, cap: 'line' }]);
+      { label: '▶ Hear the line', round: true, fn: hearLine }]);
   }
   // B12: the foot's round ▶ says what it plays under it ("line" / "note"), so two ▶ never look alike
   function acts(list) {
