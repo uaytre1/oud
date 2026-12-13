@@ -7,6 +7,16 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-13 [antigravity] Build 2026-12-13.15: OUD_NATURAL acoustic oud playback realism (js/plucks.js)
+- Diagnosed why stitched plucks sounded piano-like against real oud recordings: `FAST_DAMP` was chopping cross-string notes by `-20 dB` in `100 ms` like piano dampers, `60-140 Hz` wooden-bowl warmth was `-18..-22 dB` thin, `550-1100 Hz` had `+8 dB` boxy midrange, and built-in songs played at flat `0.9` velocity with zero fretless string dynamics.
+- Added `OUD_NATURAL` in `js/plucks.js` (100% bypassed when `EAR_RENDER` is true so `The Ear` and saved-song exams stay bit-for-bit identical):
+  - `oudNaturalStage`: wooden-bowl EQ (`65 Hz` HPF, `118 Hz +3.2 dB` Helmholtz cavity, `240 Hz +1.4 dB` spruce top, `780 Hz -3.4 dB` de-piano scoop, `2.85 kHz +2.2 dB` risha presence) + intimate `240 ms` wood-room early reflections (`14%` wet, `135-3000 Hz`).
+  - Natural note joining: replaces `-20 dB` `FAST_DAMP` chop with gentle `-5.5 dB` post-attack settle on other fingered courses (`+18 ms`, `115 ms`), `85 ms` post-attack crossfade on same-string steps, down/up risha contrast on fast melodies, and gentle phrase-arch dynamics when a song has no measured `levels`.
+  - Per-voice lute physics: dynamic HF decay (`9500 -> 3100 Hz` down / `6800 -> 2500 Hz` up over `0.32 s`), `+6c` pluck-tension settle (`40 ms`), and subtle `±11c` fretless finger-land micro-glide (`28 ms`) on same-string fretted steps (always settling to exact `0.0c` for 440 Hz purity).
+- Measured 7-band spectral RMSE vs real recordings at 44.1 kHz: Hob Min Tihib `11.33 -> 10.60 dB`, Motashabiha `5.59 -> 5.19 dB`, Hob Eih `10.51 -> 9.80 dB`. Rendered 44.1 kHz OLD vs NEW MP3 pairs for owner ear check.
+- Tested: `check_release` OK, 99/99 unit tests PASS, `lint_css` 0, `check_docs` OK, `smoke` OK, `offline_update_test` PASS.
+- Next: owner ear check on 44.1 kHz OLD vs NEW MP3s; deliver comprehensive subagent UI/design/note-sheet audit brief to Claude Lead.
+
 ## 2026-12-13 [antigravity] Build 2026-12-13.14: rhythm-aware beat grid & bridge rescue for Simplified Version
 - Owner ear check on Build .12's rendered MP3s caught awkward pauses at sec 7 and sec 11 of Hob Min Tihib (where multi-note `'g'` transition phrases `si-do-si` and `la-si-la-si` had been dropped wholesale, ripping 0.90-1.25 s silent holes in the rhythm).
 - Added circular beat-comb pulse detector `detectBeat(notes, levels)` and Stage 2b rhythm-aware bridge rescue in `simplified(fromVersion)` (`js/library.js`): preserves real empty phrase pauses and compact quick mordents (`span < 0.25 s`), while rescuing beat-aligned melodic bridge anchors inside active gaps (`>= 1.32x` beat) so flow and rhythm never stall (Hob Min Tihib sec 7 `la -> si -> do -> si -> reH` and sec 11 `sol -> si -> la -> do`, `eqa3` 8 active `'g'` bridges restored).
