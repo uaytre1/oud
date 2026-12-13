@@ -10,6 +10,7 @@
 import { nameOf, NOTES, TUNING_PRESETS_6, STRING5_OPTIONS, STRING6_OPTIONS } from './notes.js';
 import { analyzeFrame, frameSize, hzToMidi, latinName, IN_TUNE, StringTracker } from './tuner.js';
 import { loadPlucks, playPlucks, plucksReady } from './plucks.js';
+import { micWhy } from './audio.js';   // MIC_WHY: one wording for every mic failure (review T4)
 
 const OUT_SR = 32000;          // 32 kHz mono 16-bit PCM WAV (clean, compact, matches oud-sound.md)
 const PREROLL_S = 0.12;        // keep 120 ms before onset so pick attack is never clipped
@@ -421,9 +422,7 @@ export function createOudRecorder({ $, el, audioCtx, playNote, strings, courses,
     } catch (e) {
       if (pendingMic !== request) return;
       stopMic();
-      const message = e.name === 'NotAllowedError'
-        ? 'The mic is off for this site. Tap aA → Website Settings → Microphone → Allow, then Start.'
-        : 'Could not open the microphone. Check your input, then try again.';
+      const message = micWhy(e, phase === 'tune' ? 'Check tuning' : 'Start listening');   // MIC_WHY: the lesson's words (review T4)
       if (phase === 'tune') $('#roTuneHint').textContent = message;
       else setStatus('warn', message);
       toast(message);

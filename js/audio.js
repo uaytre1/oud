@@ -86,6 +86,40 @@ function unsteady(t, frames) {
   return d0.length && d1.length && mean(d1) - mean(d0) < STEADY_FALL ? 'fall' : false;   // …a sound that dies at once is a knock
 }
 
+// MIC_WHY (bugs B10 2026-12-11, review T4 2026-12-13): why the microphone did not start, in the same words on every
+// screen (lesson, tuner, By ear, Record my oud). Before, the tuner said "blocked" for every failure, so during a phone
+// call (NotReadableError) or with no mic it sent him to settings that were already right.
+// micKind: https (page not secure) / blocked / busy (a call or another app) / none (no mic) / other.
+export function micKind(e) {
+  if (typeof window !== 'undefined' && window.isSecureContext === false) return 'https';
+  const n = e && e.name;
+  return n === 'NotAllowedError' || n === 'SecurityError' ? 'blocked'
+    : n === 'NotReadableError' || n === 'AbortError' ? 'busy'
+      : n === 'NotFoundError' || n === 'OverconstrainedError' ? 'none' : 'other';
+}
+// the whole sentence; btn = the button that tries again ("Start")
+export function micWhy(e, btn = 'Start') {
+  return {
+    https: 'The microphone needs the https:// address of this site.',
+    blocked: `The mic is off for this site. Tap aA → Website Settings → Microphone → Allow, then ${btn}.`,
+    busy: `The microphone is busy (a call or another app). Close it, then tap ${btn}.`,
+    none: `No microphone found. Connect one, then tap ${btn}.`,
+    other: `The microphone could not start${e && e.message ? ` (${String(e.message).slice(0, 80)})` : ''}. Tap ${btn} to try again.`,
+  }[micKind(e)];
+}
+// the same in three short lines for a screen with one-line rows (the tuner): a title, what to do, and a second hint
+export function micHelp(e) {
+  const kind = micKind(e);
+  const [title, fix, hint] = {
+    https: ['Needs the https site', 'Open the https:// address of this site', ''],
+    blocked: ['Microphone blocked', 'Safari: aA › Website Settings › Microphone › Allow', 'Home Screen app: iPhone Settings › Safari › Microphone'],
+    busy: ['Microphone busy', 'A call or another app is using it', 'Close it, then try again'],
+    none: ['No microphone found', 'Connect a microphone, then try again', ''],
+    other: ['Microphone did not start', e && e.message ? String(e.message).slice(0, 60) : 'Try again', ''],
+  }[kind];
+  return { kind, title, fix, hint, why: micWhy(e) };
+}
+
 export class Listener {
   constructor() {
     this.frames = [];            // recent pitch frames {t,f0,conf,db}
