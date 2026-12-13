@@ -156,7 +156,8 @@ const ratio = (a, b) => { const x = lum(a), y = lum(b); if (x == null || y == nu
   check(bars.every((t) => !t.house), 'no house icon on Today');
   check(bars.every((t) => t.strokes.length === 1), 'one stroke width in the bar', bars.map((t) => t.strokes));
   check(bars.every((t) => t.buttons.every((q) => q[3] >= 44)), 'every bar button >= 44 px tall');
-  check(all.press && Object.values(all.press).every((t) => /matrix\(0\.9/.test(t)), 'a press scales every tested control (.97)', all.press);
+  /* Motion standard (2026-12-13): a press is a tint; menus and rows do not scale, a card at most .985, the brass button .98. */
+  check(all.press && Object.values(all.press).every((t) => { const m = /matrix\(([\d.]+)/.exec(t); return t === 'none' || !m || +m[1] >= 0.98; }), 'a press never shrinks a control below .98 (tint, not scale)', all.press);
   const nar = all.tabbar['320x568-songs'], pad = all.tabbar['820x1180-songs'];
   check(nar && !nar.labelOverflow && !nar.overflowX, 'bar fits a 320 px phone', nar);
   check(pad && pad.width <= 520, 'bar stays a capsule on an iPad (not a full-width strip)', pad);

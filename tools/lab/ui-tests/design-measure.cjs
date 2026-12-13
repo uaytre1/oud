@@ -207,7 +207,9 @@ async function ctxFor(b, w, h, mic) {
   for (const [tag, R] of Object.entries(all)) {
     const phone = !tag.startsWith('820');
     check(R.overflow.length === 0, `${tag} no horizontal overflow`, R.overflow);
-    check(R.songs.hmin >= 64 && R.songs.hmax <= 72 && R.songs.hmax - R.songs.hmin <= 4, `${tag} song rows 64-72 within 4`, [R.songs.hmin, R.songs.hmax]);
+    /* A11 (2026-12-13): at 320 px a row's second line wraps rather than being cut, so rows may grow there. */
+    if (tag.startsWith('320')) check(R.songs.hmin >= 64 && R.songs.hmax <= 96, `${tag} song rows 64-96 (second line may wrap)`, [R.songs.hmin, R.songs.hmax]);
+    else check(R.songs.hmin >= 64 && R.songs.hmax <= 72 && R.songs.hmax - R.songs.hmin <= 4, `${tag} song rows 64-72 within 4`, [R.songs.hmin, R.songs.hmax]);
     check(R.songs.firstTop !== null && R.songs.firstTop <= 170, `${tag} first song row <= 170`, R.songs.firstTop);
     check(R.songs.chevrons === R.songs.n, `${tag} chevron on every song row`, [R.songs.chevrons, R.songs.n]);
     check(R.songs.minFont >= 11, `${tag} songs list text >= 11 px`, R.songs.small);
