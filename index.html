@@ -764,10 +764,13 @@
   <div class="sheet-box" role="dialog" aria-label="My takes">
     <div class="sheet-head"><b>My takes</b><button class="btn ghost" data-close type="button">Done</button></div>
     <div class="sheet-scroll">
-      <div class="label">Notes to work on</div>
+      <!-- V15 (fix round): nothing yet = one line and one way on -->
+      <div class="takes-empty" id="takesEmpty" hidden><p>No takes yet. Every line you play is kept here.</p>
+        <button class="btn second wide" id="takesStart" type="button">Practice a line ›</button></div>
+      <div class="label" id="weakLabel">Notes to work on</div>
       <div id="weak" class="weak"></div>
       <button class="btn primary wide" id="takesPractise" type="button" hidden>Practice these notes ›</button>
-      <div class="label">Takes on this phone</div>
+      <div class="label" id="historyLabel">Takes on this phone</div>
       <ul id="history" class="history"></ul>
       <div class="takes-undo" id="takesUndo" role="status" hidden><span>Take deleted</span><button class="btn second" id="takesUndoBtn" type="button">Undo</button></div>
       <!-- TAKES_FOR_CUSTOMER: sharing files (what the team uses) folded away; the ids and handlers are unchanged -->

@@ -262,6 +262,7 @@ button { touch-action: manipulation; }
 .ver-list { display: block; }
 .more-vers summary { cursor: pointer; color: var(--muted); padding: 8px 2px; }
 .weak { display: flex; flex-wrap: wrap; gap: 8px; }
+.takes-empty p { margin: 12px 0 14px; color: var(--muted); font-size: var(--t-sub); }
 .weak-chip { background: var(--card2); border: 1px solid var(--frame); border-radius: var(--r-tile); padding: 6px 10px; display: flex; flex-direction: column; align-items: center; }
 .weak-chip .ar { font-size: var(--t-title); }
 .weak-chip small { color: var(--muted); font-size: var(--t-cap); }

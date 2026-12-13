@@ -4050,7 +4050,17 @@ async function openTakes() {
   $('#sendAll').hidden = $('#sendEvery').hidden = !list.length;
   $('#takesTeam').hidden = !list.length && !SONGS.some((x) => x.mine);
   $('#clearHist').hidden = !list.length;
-  if (!list.length) ul.append(el('li', 'muted', 'No takes yet.'));
+  if (!list.length && top.length) ul.append(el('li', 'muted', 'No takes yet.'));
+  // V15 (fix round): nothing at all yet: one muted line and one way on (two loose lines in two sizes, no action, before)
+  const empty = !list.length && !top.length;
+  $('#takesEmpty').hidden = !empty;
+  for (const id of ['weakLabel', 'weak', 'historyLabel', 'history']) $('#' + id).hidden = empty;
+  $('#takesStart').onclick = () => {
+    $('#takesSheet').hidden = true;
+    const s = SONGS.find((x) => x.id === store.get('homeSong') && !x.exercise) || SONGS.find((x) => x.id === store.get('lastSong') && !x.exercise) || SONGS.find((x) => !x.exercise);
+    if (s !== song) setSong(s);
+    const n = songLines(s).next; go(`#/lesson/${n === 'all' ? 1 : n}/slow`);
+  };
   // TAKES_DAYS (2026-12-11, TODO "My takes is plain: no grouping by day, no best score"): a header per day (Today,
   // Yesterday, then the date) and "★ best" on the best take of each song part and way of playing (when it has 2+)
   const shown = list.slice(0, 30), modeOf = (t) => ({ wait: 'Slowly', along: 'In time', free: 'Free', step: 'Slowly', time: 'In time' }[t.mode] || t.mode);

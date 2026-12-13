@@ -118,6 +118,16 @@ const run = (k) => !ONLY || ONLY.split(',').includes(k);
     check(title === 'Version and recording' && !/main notes only|repeat until right/i.test(rows), 'U4 one name per sheet; no row names a switch the sheet lacks', { title, rows });
     await p.context().close();
   }
+  if (run('v15')) {   // My takes with nothing yet: one line, one way on
+    const p = await page(b, RET);
+    await p.goto(BASE + '#/practice'); await p.waitForTimeout(1000);
+    await p.click('#goTakes'); await p.waitForTimeout(600);
+    const m = await p.evaluate(() => ({ lines: [...document.querySelectorAll('#takesSheet .sheet-scroll > *')].filter((x) => x.getClientRects().length && !x.matches('button, details')).map((x) => x.innerText.trim()).filter(Boolean) }));
+    await p.click('#takesStart'); await p.waitForTimeout(1200);
+    const h = await p.evaluate(() => location.hash);
+    check(m.lines.length === 1 && /^#\/lesson\/1\/slow$/.test(h), 'V15 empty My takes: one line and "Practice a line ›" opens line 1 Slowly', { ...m, h });
+    await p.context().close();
+  }
   console.log(fails ? `FAILS ${fails}` : 'ALL PASS');
   await b.close();
 })();
