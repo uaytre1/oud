@@ -7,6 +7,13 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-14 [claude] Build 2026-12-13.21: note sheet preview + Save or share; cleaner sheet layout. Lead stops (weekly usage)
+- Merged work13/sheetfix (js/note-sheet.js, the song page action in js/app.js, architecture.md): items 1-6 of Antigravity's audit of .15.
+- Tested (Chromium): note-sheet.cjs ALL PASS (298 checks incl. a stubbed share called inside the click with N files, measured label gaps,
+  edges, line-number side, Mi naming), check_release, unit 99/99, lint_css 0, check_docs, smoke, home-flows, songs-page; lead looked at the
+  stress sheet. Not tested: real iPhone share, Safari.
+- Stopping: weekly usage 77% (owner limit 80%). Review round files are private in Support/State/review/2026-12-13-round/.
+- Next: his iPhone: try Download note sheet -> Save or share; then the audit's items 7-13, RC10, maqamLabel's Mi, the Parked list in STATE.md.
 ## 2026-12-13 [antigravity] Build 2026-12-13.20: Autonomous-recording start-thump & 2nd-harmonic octave-tie fixes (js/upload-analyze.js)
 - Owner ear check on his new 61.65 s solo oud video (`Bayati on re`) caught two general upload bugs: (1) an added leading room thump (`faL` `'g'` at `-12 dB`, `0.836 s` before the first real `re`) and (2) the re-struck `re` (`+0.336 s`) misread an octave up as `reH`.
 - Root causes & general fixes in `js/upload-analyze.js`: (1) extended `START_QUIET_DROP` so any leading floor-quiet `'g'` artifact (`lv0 <= -10`) where neither witness (`sieve` nor `pyin`) agrees is dropped regardless of gap (`> 0.35 s` before first real note), and included `r.melAfter` in start rebasing; (2) added `OCT_TIE_LOW` (`resolveOctaveTies`) so 2-vs-2 octave-up ties (`pyin === sieve === m >= 50` vs `template === crepe === m + 12`, previously always handed to `template` via `+0.01 * Z[j]`) resolve to `m` when the previous pick within `1 s` is `m` (re-strike) or the surrounding melody sits at least 4 semitones closer to `m`, and promoted full-level (`lv >= -1`) sieve-confirmed resolved re-strikes so `Simple` and the note sheet keep them.
