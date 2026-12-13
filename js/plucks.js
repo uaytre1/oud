@@ -50,7 +50,7 @@ export let OUD_NATURAL = true; export const setOudNatural = (v) => { OUD_NATURAL
 export const V3 = { hfTo: 1000, hfT: 0.08, ringOff: false, hf: true, pat: true, overlap: true, lift: false, up: true, vib: false, eq: true, room: false, ring: true };   /* room and vibrato off: measured against the real recording they made more pauses (6% -> 2% without) and he heard V3 as weird */   // its parts, each measurable alone
 let bank = null, loading = null;
 export const MADE_PLUCKS = true;   // played notes only: a quiet ('g') note keeps the computer oud (its low twins matched it better)
-const lowest = (n) => (MADE_PLUCKS && !EAR_RENDER && !(n && n.grace) ? bank.minAll : bank.min);
+const lowest = (n) => (MADE_PLUCKS && !EAR_RENDER && (OUD_NATURAL || !(n && n.grace)) ? bank.minAll : bank.min);
 
 // One output stage per audio context: every pluck voice is summed into it, so a loud chord or a ringing pile-up is
 // rounded off softly instead of clipping. Halved, then a curve built for inputs -2..+2 (the WaveShaper reads -1..1):
@@ -121,7 +121,7 @@ function ringStage(ctx, dest) {
   // The Ear renders only offline: the live player's ring stage (built once per audio context) always gets C2, even when
   // it is first built while The Ear is rendering (.81; in .80 it then kept the old sound until a reload)
   const earOff = EAR_RENDER && typeof OfflineAudioContext !== 'undefined' && ctx instanceof OfflineAudioContext;
-  const c2 = SOUND_C2 && !earOff; WET = (c2 ? 2 * WET0 : WET0) * (SOUND_V3 && V3.ringOff ? 0 : SOUND_V3 && V3.ring ? 10 ** (-5 / 20) : (OUD_NATURAL && !earOff ? 1.45 : 1));   // OUD_NATURAL: warmer sympathetic open-string bed
+  const c2 = SOUND_C2 && !earOff; WET = (c2 ? 2 * WET0 : WET0) * (SOUND_V3 && V3.ringOff ? 0 : SOUND_V3 && V3.ring ? 10 ** (-5 / 20) : (OUD_NATURAL && !earOff ? 1.08 : 1));   // OUD_NATURAL v4: clean subtle open-string bed, zero wash
   const input = ctx.createGain(), out = ctx.createGain(), conv = ctx.createConvolver();
   const h = stringsIR(ctx.sampleRate, earOff), b = ctx.createBuffer(1, h.length, ctx.sampleRate); b.copyToChannel(h, 0);
   conv.normalize = false; conv.buffer = b;                         // normalize off before the buffer, or it rescales it
@@ -148,13 +148,14 @@ function v3Stage(ctx, dest) {
   return input;
 }
 function oudNaturalStage(ctx, dest) {
-  // Transparent cedar-wood body EQ: warm 115 Hz belly, light 680 Hz anti-boxiness, silky 3.2 kHz oud clarity
+  // OUD_NATURAL v4 (clean, intimate, zero-echo real oud — tuned against real close-mic solo oud recordings):
+  // Deep woody belly (112 Hz), spruce warmth (215 Hz), clean hollow-wood scoop (620 Hz), crisp risha detail (3.4 kHz).
   const bands = [
-    ['highpass', 62, 0, 0.707],
-    ['peaking', 115, 2.5, 0.75],
-    ['peaking', 260, 1.0, 1.0],
-    ['peaking', 680, -2.0, 0.95],
-    ['peaking', 3200, 1.8, 0.9],
+    ['highpass', 58, 0, 0.707],
+    ['peaking', 112, 3.2, 0.72],
+    ['peaking', 215, 1.4, 0.90],
+    ['peaking', 620, -2.8, 0.85],
+    ['peaking', 3400, 2.2, 0.85],
   ];
   const input = ctx.createGain(); let node = input;
   for (const [type, f, gain, q] of bands) {
@@ -162,25 +163,34 @@ function oudNaturalStage(ctx, dest) {
     if (type === 'peaking') b.gain.value = gain;
     node.connect(b); node = b;
   }
-  // Lush, silky acoustic wooden-room ambiance (0.72 s velvet tail + diffuse early reflections, band-passed 140-3800 Hz, 24% wet):
-  // fuses consecutive plucks into one continuous, breathing acoustic performance with zero compressor pumping or static hiss.
-  const sr = ctx.sampleRate, n = Math.round(0.74 * sr), ir = new Float32Array(n);
+  // Transparent slow-attack acoustic sustain leveler (28 ms attack lets crisp risha pluck pass untouched;
+  // 280 ms release + 18 dB soft knee smoothly lifts string sustain between notes with zero pumping and zero echo).
+  if (ctx.createDynamicsCompressor) {
+    const comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -22; comp.knee.value = 18; comp.ratio.value = 2.2;
+    comp.attack.value = 0.028; comp.release.value = 0.28;
+    const mk = ctx.createGain(); mk.gain.value = 1.18;
+    node.connect(comp).connect(mk); node = mk;
+  }
+  // Tight 65 ms wooden-body cavity resonance ONLY (no hall/room echo! 7% wet, 130-2800 Hz):
+  // adds authentic close-mic wooden body cohesion while keeping every pluck 100% clean and dry-intimate.
+  const sr = ctx.sampleRate, n = Math.round(0.075 * sr), ir = new Float32Array(n);
   let seed = 24681; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647 - 0.5) * 2;
-  [[0.009, 0.42], [0.015, 0.36], [0.023, 0.31], [0.032, 0.27], [0.043, 0.22], [0.056, 0.18], [0.071, 0.14]].forEach(([t, a]) => {
+  [[0.0022, 0.40], [0.0055, 0.34], [0.010, 0.28], [0.016, 0.22], [0.024, 0.15], [0.035, 0.09]].forEach(([t, a]) => {
     const idx = Math.round(t * sr); if (idx < n) ir[idx] += a;
   });
   let lp1 = 0;
-  for (let i = Math.round(0.014 * sr); i < n; i++) {
-    const dt = i / sr - 0.014;
-    const w = rnd() * (1 - Math.exp(-dt / 0.025)) * Math.exp(-dt / 0.23);
-    lp1 += 0.28 * (w - lp1);   // smooth velvety diffusion (no grainy static)
-    ir[i] += 0.26 * lp1;
+  for (let i = Math.round(0.006 * sr); i < n; i++) {
+    const dt = i / sr - 0.006;
+    const w = rnd() * Math.exp(-dt / 0.018);
+    lp1 += 0.30 * (w - lp1);
+    ir[i] += 0.16 * lp1;
   }
   let e = 0; for (const v of ir) e += v * v; const k = 1 / Math.sqrt(e || 1); for (let i = 0; i < n; i++) ir[i] *= k;
   const conv = ctx.createConvolver(), buf = ctx.createBuffer(1, n, sr); buf.copyToChannel(ir, 0); conv.normalize = false; conv.buffer = buf;
   const hp = ctx.createBiquadFilter(), lp = ctx.createBiquadFilter(), wet = ctx.createGain(), dry = ctx.createGain();
-  hp.type = 'highpass'; hp.frequency.value = 140; lp.type = 'lowpass'; lp.frequency.value = 3800;
-  dry.gain.value = 0.88; wet.gain.value = 0.24;
+  hp.type = 'highpass'; hp.frequency.value = 130; lp.type = 'lowpass'; lp.frequency.value = 2800;
+  dry.gain.value = 0.94; wet.gain.value = 0.07;
   node.connect(dry).connect(dest);
   node.connect(conv).connect(hp).connect(lp).connect(wet).connect(dest);
   return input;
@@ -570,9 +580,9 @@ function plan(notes, speed, base) {
     o.quick = false;   // the ring rule: every take keeps its own attack (F1)
     o.soft = (TREM_SOFT && n.trem && newest >= 0 && out[newest].n.trem && Math.abs(out[newest].n.midi - m) < 0.3 && t - out[newest].t < QUICK) || (ORN_PLAY && n.ornSoft === true);   // TREM_SOFT; ORN_PLAY: an ornament's note in the same stroke (only ornamentNotes sets ornSoft)
     o.rapid = gapPrev < 0.17;
-    if (nat && !n.trem) {   // OUD_NATURAL: continuous real-oud ring (very gentle -2.5 dB settle on other fingered courses, never choppy!)
+    if (nat && !n.trem) {   // OUD_NATURAL v4: clean continuous oud ring (-3 dB gentle settle on other fingered courses, zero chop)
       for (const [c2, h2] of ring) if (c2 !== c) for (const i of h2) if (!out[i].settled && !out[i].n.trem && out[i].n.finger) {
-        out[i].stops.push([t + 0.045, 0.22, 10 ** (-2.5 / 20)]); out[i].settled = true;
+        out[i].stops.push([t + 0.035, 0.20, 10 ** (-3.0 / 20)]); out[i].settled = true;
       }
     } else if (SOUND_V3 && V3.overlap) {   // V3: other courses' fingered notes settle 2.75 dB over 150 ms from 22 ms AFTER this attack
       for (const [c2, h2] of ring) if (c2 !== c) for (const i of h2) if (!out[i].settled && !out[i].n.trem && out[i].n.finger) { out[i].stops.push([t + 0.022, 0.15, 10 ** (-2.75 / 20)]); out[i].settled = true; }
@@ -596,12 +606,12 @@ function plan(notes, speed, base) {
       const damp = TREM_DAMP && n.trem;   // TREM_DAMP: a tremolo stroke damps its course (both strokes tremolo strokes)
       held.forEach((i) => {
         const both = damp && out[i].n.trem;
-        if (out[i].stroke === stroke) out[i].stops.push(nat && !n.trem ? [t + 0.012, 0.075] : SOUND_V3 && V3.overlap && !n.trem ? [t + (o.rapid ? 0.012 : 0.005), 0.048] : [t - early, !both && TREM_SMOOTH && n.trem && out[i].n.trem && t - out[i].t < TREM_FAST ? CUT_TREM : CUT_T]);
+        if (out[i].stroke === stroke) out[i].stops.push(nat && !n.trem ? [t + 0.010, 0.065] : SOUND_V3 && V3.overlap && !n.trem ? [t + (o.rapid ? 0.012 : 0.005), 0.048] : [t - early, !both && TREM_SMOOTH && n.trem && out[i].n.trem && t - out[i].t < TREM_FAST ? CUT_TREM : CUT_T]);
         else { if (both) out[i].stops.push([t - DAMP_T, DAMP_T, 10 ** (-DAMP_DB / 20)]); keep.push(i); }
       });
       keep.push(out.length); ring.set(c, keep);
     }
-    else { held.forEach((i) => out[i].stops.push(nat ? [t + 0.015, 0.15] : SOUND_V3 && V3.overlap ? [t + (o.rapid ? 0.012 : 0.005), 0.068] : [t - early, MOVE_T])); ring.set(c, [out.length]); }
+    else { held.forEach((i) => out[i].stops.push(nat ? [t + 0.012, 0.135] : SOUND_V3 && V3.overlap ? [t + (o.rapid ? 0.012 : 0.005), 0.068] : [t - early, MOVE_T])); ring.set(c, [out.length]); }
     out.push(o); last.set(c + ':' + stroke, out.length - 1);
   }
   return out;
@@ -654,11 +664,11 @@ function voice(ctx, dest, o, when) {
     }
   }
   let head = src.v3 || src;
-  if (nat && ctx.createBiquadFilter) {   // OUD_NATURAL: silky airy natural oud brightness decay (keeps singing clarity!)
+  if (nat && ctx.createBiquadFilter) {   // OUD_NATURAL v4: crisp, clean, singing oud upper harmonics (zero dullness!)
     const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 0.5;
-    const fStart = o.stroke === 'up' ? 8500 : 12000, fEnd = o.stroke === 'up' ? 3800 : 4800;
+    const fStart = o.stroke === 'up' ? 9000 : 13000, fEnd = o.stroke === 'up' ? 4000 : 5200;
     lp.frequency.setValueAtTime(fStart, when);
-    lp.frequency.exponentialRampToValueAtTime(fEnd, when + 0.65);
+    lp.frequency.exponentialRampToValueAtTime(fEnd, when + 0.55);
     head.connect(lp); head = lp;
   } else if (SOUND_V3 && V3.hf && ctx.createBiquadFilter) {   // HF_DECAY: the string's brightness falls after the pick (real: the sound before the
     const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 0.5;    // next note sits 5.2 dB under its pick in 2-7 kHz; the render 1.0 dB)

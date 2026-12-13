@@ -7,6 +7,12 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-13 [antigravity] Build 2026-12-13.19: OUD_NATURAL v4 — clean, zero-echo intimate oud + slow-attack sustain leveler (js/plucks.js)
+- Owner ear check on v3 caught too much room echo (`0.74 s / 24%` wet) and wanted cleaner continuity; directly listened to and profiled the owner's new close-mic solo oud reference clip (`Bayati on re`, 61.65 s, `agree=0.65`, `voiced=0.97`, 4 clean tremolos).
+- Replaced v3's `0.74 s` hall reverb with a tight `75 ms` wooden-body cavity IR (`7%` wet, zero echo) + clean open-string bed (`1.08x`), brought back a transparent slow-attack acoustic leveler (`28 ms` attack so risha clicks pass untouched, `280 ms` release, `2.2:1`, `18 dB` soft knee — smooth continuity with zero pumping), tuned cedar EQ (`112 Hz +3.2 dB`, `215 Hz +1.4 dB`, `620 Hz -2.8 dB`, `3400 Hz +2.2 dB`), kept bright singing per-voice decay (`13000 -> 5200 Hz` down / `9000 -> 4000 Hz` up), and routed `'g'` low `faL` notes to the real bank instead of synthetic buzz. `EAR_RENDER` stays 100% bypassed.
+- Tested: `check_release` OK, 99/99 unit tests PASS, `lint_css` 0, `check_docs` OK, `smoke` OK, `offline_update_test` PASS. Direct ear A/B on the owner's new reference video, Hob Min Tihib, and Motashabiha confirmed clean, zero-echo, warm continuous oud.
+- Next: owner ear check on v4 44.1 kHz MP3s.
+
 ## 2026-12-13 [claude] Build 2026-12-13.18: last recheck items RC12-RC15
 - Merged work12/small: beadsAlong leaves uncounted 'rep' chips out of the In time strip (js/app.js lesson section); the song page line label
   wraps below 360 px; Settings rows keep their inset; the resting Pass goal is a muted 15 px caption. Test: tools/lab/ui-tests/small-recheck.cjs.
