@@ -2455,7 +2455,7 @@ function lessonSlow() {
   const list = groupsOf(sectionNotes().filter((n) => !n.grace));
   renderStrip(list, { quiet: true });
   showBig(list[0], list.slice(1, 4), TREM_RATE && isTremG(list[0]) ? ` · ×${tremNeed(list[0])} رش` : needPicks(list[0]) > 1 ? ` · ${needPicks(list[0])} plucks` : '');   // a tremolo asks for 3 picks, never its strokes (TREM_SHOW); TREM_RATE: its strokes; WHERE_ONE_LINE (2026-12-12, fit builder): "2 picks", not "pick it 2 times", which wrapped at 320 px and pushed Next under the bar; TREM_WHERE_SHORT (lead, 2026-12-13): "×4 رش" as the chip says, not "رش: 4 quick strokes" (411 px at 24 px, wrapped on every phone)
-  if (PASS_HOLDS && !focus && !currentGuideItem()) say(PASS_TEXT.slowShort);   // PASS_HOLDS: the rule before he starts
+  if (PASS_HOLDS && !focus && !currentGuideItem()) say(PASS_TEXT.slowShort, 'rule');   // PASS_HOLDS: the rule before he starts; RC15: a muted line under the instruction
   setActions([{ label: '🎤 Start', primary: true, fn: () => practice.start('wait'), id: 'mainBtn' },
     { label: '▶ Hear it', round: true, fn: () => playPhrase(sectionNotes(), 0.75) }]);
 }
@@ -2476,7 +2476,7 @@ function lessonTime() {
   $('#bigWhere').textContent = 'Get ready';
   $('#bigNext').innerHTML = first ? `<span class="nx1"><span class="next-lbl">First</span> <bdi class="ar">${first.ar}</bdi> <small>${where(first)}</small></span>` : '';
   $('#countIn').textContent = ''; $('#cinDots').classList.remove('on'); $('#lane').style.setProperty('--p', '0');
-  if (PASS_HOLDS && !currentGuideItem()) say(PASS_TEXT.timeShort);   // PASS_HOLDS: the rule before he starts
+  if (PASS_HOLDS && !currentGuideItem()) say(PASS_TEXT.timeShort, 'rule');   // PASS_HOLDS: the rule before he starts; RC15: a muted line
   setActions([{ label: `🎤 Start${timeSpeed < 1 ? ` · ${pct(timeSpeed)}` : ''}`, primary: true, fn: () => practice.start('along'), id: 'mainBtn' },
     { label: '▶ Hear it', round: true, fn: () => playPhrase(sectionNotes(), timeSpeed, null, soundNotes()) }]);
 }

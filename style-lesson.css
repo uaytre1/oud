@@ -508,4 +508,6 @@ body.in-lesson { padding-bottom: 0; }
 .takes-team[open] summary::after { transform: rotate(90deg); }
 .takes-team .btn { margin-top: 6px; }
 .takes-clear { color: var(--bad); }
-
+/* RC15 (recheck 13-6): the pass rule at rest is a quiet secondary line, not as loud as "String 2 · open". Only its words shrink:
+   the .msg slot keeps its size, so nothing moves when he taps Start */
+#lesson #stage .msg.rule > span { font-size: var(--t-sub); font-weight: 500; color: var(--muted); }
