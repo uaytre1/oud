@@ -21,6 +21,18 @@ Don't reopen a line without new evidence; if you do, add a new dated line below 
   keeps them off the note list); a badge on the chip's top corner (measured: it covered the note's name on 52 px chips at
   every size); adding ornaments to renderPlucks (The Ear would render them and the upload's accuracy would move).
 
+## 2026-12-13 Motion: a press is a tint, a tab is instant, a push comes over the old screen (Claude, motion builder 2)
+- Decided: the motion standard in `docs/memory/teaching-and-ui/quality.md` ("Motion standard"). The owner (2026-12-13): "every
+  button you press, there is a bad animation that isn't working ... They should be subtle". Evidence
+  (`tools/lab/ui-tests/motion-dip.cjs`, Chromium screencast, 390x844): every tab tap cross-faded the whole screen, 3-4
+  frames of double image (16-33 ms of strong ghosting) and up to 4.6% darker mid-way; push / Back 66-100 ms of double image.
+  After: tabs 0 frames of double image and 0% dip; push / Back 33-50 ms. iPhone never showed most press states (no touch
+  listener), so a tap gave only that screen flash.
+- Rejected: the full-screen cross-fade on every tab and push (both screens half see-through at once: ghost text over a
+  dark dip); scale on menus, rows, tabs and chips (scale .97 on a full-width row moves its edges 5 px: it reads as a
+  wobble, not a press); a translateY press on the brass button; the 8-dot bloom after a clean take and the 1.35x / 1.6x
+  pulses (decoration, not information); a full-width iOS slide for push (too much movement for "subtle").
+
 ## 2026-12-12 Upload: an ornament rides on its main note; 'g' means unsure only (Claude, ornaments builder)
 - Decided: the reading stores a grace / mordent / trill as the main note's fifth field {kind, midi, len, way} and writes
   none of its notes; 'g' stays "unsure". Evidence: the made ornament exam (Support/State/research/ornament-videos-2026-12-12)

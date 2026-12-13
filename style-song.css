@@ -12,9 +12,9 @@
 }
 
 /* ---- the song page: bar ---- */
-#songView .sg-bar { border-bottom-color: transparent; transition: border-color .2s; }
+#songView .sg-bar { border-bottom-color: transparent; transition: border-color var(--m-base); }
 #songView .sg-bar.scrolled { border-bottom-color: var(--line); }
-#songView .sg-bar .bar-title { opacity: 0; transition: opacity .2s; }
+#songView .sg-bar .bar-title { opacity: 0; transition: opacity var(--m-base); }
 #songView .sg-bar.scrolled .bar-title { opacity: 1; }
 #songView .sg-more-btn { color: var(--text); }
 #songView .sg-more-btn svg { width: 24px; height: 24px; fill: currentColor; }
@@ -37,7 +37,6 @@
 #songView .sg-play svg { width: 22px; height: 22px; fill: currentColor; }
 #songView .sg-play .ps, #songView .playing .sg-play .pl { display: none; }
 #songView .playing .sg-play .ps { display: inline; }
-#songView .sg-play:active { transform: scale(.94); }
 #songView .sg-pmid { flex: 1 1 auto; min-width: 0; display: grid; gap: 0; }
 #songView .sg-pcap { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: var(--t-cap); color: var(--muted); }
 #songView .sg-pcap b { font-weight: 600; color: var(--text); }
@@ -46,7 +45,7 @@
 #songView .sg-bar-hit { height: 22px; display: flex; align-items: center; cursor: pointer; touch-action: none; }
 #songView .sg-bar-hit:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; border-radius: var(--r-pill); }
 #songView .sg-pbar { position: relative; flex: 1; height: 4px; border-radius: var(--r-pill); background: var(--card2); }
-#songView .sg-pbar i { display: block; height: 100%; width: 0; border-radius: var(--r-pill); background: var(--text); transition: width .25s linear; }
+#songView .sg-pbar i { display: block; height: 100%; width: 0; border-radius: var(--r-pill); background: var(--text); transition: width var(--m-tick) linear; }
 #songView .sg-pbar u { position: absolute; top: -5px; width: 3px; height: 14px; margin-left: -1.5px; border-radius: var(--r-pill); background: var(--sg-pearl); text-decoration: none; }
 #songView .sg-time { flex: none; min-width: 30px; color: var(--muted); font-size: var(--t-cap); font-variant-numeric: tabular-nums; text-align: right; }
 #songView .sg-ptools { flex: none; display: flex; align-items: center; gap: 0; }
@@ -78,7 +77,6 @@
 #songView .sg-join { flex: 0 0 26px; height: 52px; margin: 0 -2px; padding: 0; border: 0; border-radius: var(--r-tile); background: none; cursor: pointer;
   color: var(--text); font: 600 var(--t-row)/1 var(--ui); box-shadow: inset 0 0 0 1px var(--line); }
 #songView .sg-join.done { color: var(--ok); box-shadow: none; }
-#songView .sg-rib:active, #songView .sg-join:active { transform: scale(.96); }
 #songView #path.sg-ribs.long { overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; margin-inline: -16px; padding-inline: 16px; scroll-padding-inline: 16px;
   -webkit-mask-image: linear-gradient(90deg, transparent 0, var(--black) 16px, var(--black) calc(100% - 28px), transparent 100%);
   mask-image: linear-gradient(90deg, transparent 0, var(--black) 16px, var(--black) calc(100% - 28px), transparent 100%); }
@@ -118,7 +116,7 @@
 #songView .sg-row small:empty { display: none; }
 #songView .sg-val { flex: none; color: var(--muted); font-size: var(--t-sub); max-width: 46%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #songView .sg-val:empty { display: none; }
-#songView .sg-row > i { flex: none; font-style: normal; font-size: var(--t-row); font-weight: 600; line-height: 1; color: var(--sg-faint); transition: transform .15s; }
+#songView .sg-row > i { flex: none; font-style: normal; font-size: var(--t-row); font-weight: 600; line-height: 1; color: var(--sg-faint); transition: transform var(--m-quick) var(--e-out); }
 #songView details[open] > .sg-row > i { transform: rotate(90deg); }
 #songView #svWatch:not([hidden]), #songView #svEcho.sg-row { display: flex; border: 0; background: none; min-height: 56px; padding: 8px 14px 8px 16px; flex-direction: row; }
 #songView .sg-check > summary { list-style: none; }
@@ -166,7 +164,6 @@
 #songsView .sl-list { background: var(--card); border-radius: var(--r-card); overflow: hidden; box-shadow: var(--sg-raise); }
 #songsView .sl-list .song-card { position: relative; display: flex; flex-direction: row; align-items: center; gap: 12px; width: 100%; min-height: 72px; margin: 0;
   padding: 10px 14px 10px 16px; border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--text); text-align: left; transform: none; }
-#songsView .sl-list .song-card:active { background: var(--card2); }
 #songsView .sl-list > * + *::before, #songsView .sl-list > .sl-mrow + .song-card::before { content: ''; position: absolute; top: 0; left: 16px; right: 0; height: 1px; background: var(--line); }
 #songsView .sl-list > .sl-mrow { position: relative; display: flex; align-items: stretch; margin: 0; gap: 0; }
 #songsView .sl-list > .sl-mrow .song-card::before { display: none; }

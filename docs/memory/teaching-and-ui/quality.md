@@ -42,6 +42,26 @@ A new screen uses these; a size not in this list needs a reason.
 | Side margin | 16 px; space between sections 24 px; inside a card 16-18 px |
 | Colours | --bg #120a05, --card #21150c, --card2 #2c1d11, --line #3b2a1c, --text #f8eacd, --gold #e9cf9c; main button swatch B #f3dcaa -> #e5c27f |
 
+### Motion standard (2026-12-13, MOTION_2; the owner: "every button you press, there is a bad animation ... Animations need to be clean and professional. They should be subtle")
+Motion is for what carries meaning; ordinary menu work is calm. Every duration and curve is a token in style.css
+(`--m-*`, `--e-*`, the table under `:root`); `tools/lint_css.py` fails on a raw one. Tests: `tools/lab/ui-tests/motion-system.cjs`
+(every rule below, measured), `motion-dip.cjs` (screen changes frame by frame), `motion-shots.cjs` (film strips).
+| Thing | Motion |
+|---|---|
+| Rows, list items, menus, tabs, segmented controls, chips, icon buttons, secondary buttons | a tint on press (the text colour at 8% over the control), at once; fades back in 160 ms. No scale, no movement |
+| Cards and tiles (a whole card is the target) | the same tint and at most scale(.985), in 80 ms, back in 160 ms |
+| The one brass button | a little darker (brightness .93) and scale(.98), in 80 ms, back in 160 ms. No lift, no bounce |
+| Between tabs | nothing moves but the tab pill (200 ms, ease-out, no overshoot) |
+| Push / Back | the new screen comes over the old one (the old stays drawn: no fade-out, no dark dip), from 10 px in its direction, opaque by 90 ms, settled at 180 ms |
+| Sheets | rise in 260 ms on a damped spring (under 1% overshoot); the backdrop fades; close in 180 ms, ease-in |
+| Toasts | fade with a 6 px drift, 180 ms in, 140 ms out; while he plays they just appear |
+| Feedback while playing (note right, lane hit, tremolo stroke) | one short pluck (160 ms), scale 1.15 at most, never a loop |
+| Meters, count-in, progress, the In time lane | linear, at the speed of the thing they show; these keep moving under Reduce Motion |
+| Rewards | the result ring fills once (600 ms); the result card fades in (160 ms). No confetti, no burst |
+Never: motion while sound plays or the mic listens (no screen transition, no toast slide), an endless animation on a
+screen he practises on, a bounce or overshoot on a press, anything with Reduce Motion on. iPhone shows :active only
+with a touch listener on the page (js/app.js "navigation", PRESS_TOUCH).
+
 ## How the app should feel (check each screen against these)
 - **One obvious next action.** Opening the app, a new user should know what to tap within 3 seconds.
 - **Sound within 30 seconds** of first opening: tune or the first Listen. No setup wall.
