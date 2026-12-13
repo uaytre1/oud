@@ -3,7 +3,7 @@ import { SONGS, WANTED, buildPass, linesOf, groupsOf, xLabel, touchLabel, clearB
 import { mySongs, createUpload, shortNames, exportUploads, renameMine, decideMoment } from './my-songs.js';
 import { loadPlucks, plucksReady, playPlucks, stopPlucks, ornamentNotes } from './plucks.js';
 const PLUCKS_ON = true;    // his plucks in Listen (owner, 2026-11-29: yes, put them live); docs/memory/songs-and-audio/upload-in-app.md
-import { Listener, audioCtx, playNote, stopAll, click, hzToMidi, refHz, setRefHz } from './audio.js';
+import { Listener, audioCtx, playNote, stopAll, click, hzToMidi, refHz, setRefHz, micWhy } from './audio.js';
 import { analyzeTake, setScale, nearestInScale, pitchMatch, isQuarter, gradeOf, topFault, ornPitch, ornWindow } from './analyze.js';
 import { takes, Recorder, shareTake, shareAllTakes, zipBlob } from './takes.js';
 import { mediaStore, durationOf, matchVersion } from './media.js';
@@ -2275,9 +2275,9 @@ async function lessonListen() {
     rb.classList.toggle('on', showReal && !song.mine);
     rb.textContent = !available ? 'Load the recording' : song.mine
       ? (showReal ? 'Hear the notes' : 'Hear the recording')
-      : (showReal ? 'Recording: on' : 'Recording: off');
+      : (showReal ? 'Real recording: on' : 'Real recording: off');   // U9: one name for the audio
     rb.onclick = () => {
-      if (!available) { pendingWatch = false; toast(`Pick ${version.media.file} from your files or photos.`, 4500); $('#realFile').click(); return; }
+      if (!available) { pendingWatch = false; toast(`Choose ${version.media.file} from your files or photos.`, 4500); $('#realFile').click(); return; }
       useRealInListen = !showReal; realMode = useRealInListen;
       store.set('useReal', useRealInListen); store.set('realMode', realMode);
       stopEverything(); renderLesson();
@@ -2339,7 +2339,7 @@ async function lessonListen() {
 function lessonSlow() {
   const list = groupsOf(sectionNotes().filter((n) => !n.grace));
   renderStrip(list, { quiet: true });
-  showBig(list[0], list.slice(1, 4), TREM_RATE && isTremG(list[0]) ? ` · ×${tremNeed(list[0])} رش` : needPicks(list[0]) > 1 ? ` · ${needPicks(list[0])} picks` : '');   // a tremolo asks for 3 picks, never its strokes (TREM_SHOW); TREM_RATE: its strokes; WHERE_ONE_LINE (2026-12-12, fit builder): "2 picks", not "pick it 2 times", which wrapped at 320 px and pushed Next under the bar; TREM_WHERE_SHORT (lead, 2026-12-13): "×4 رش" as the chip says, not "رش: 4 quick strokes" (411 px at 24 px, wrapped on every phone)
+  showBig(list[0], list.slice(1, 4), TREM_RATE && isTremG(list[0]) ? ` · ×${tremNeed(list[0])} رش` : needPicks(list[0]) > 1 ? ` · ${needPicks(list[0])} plucks` : '');   // a tremolo asks for 3 picks, never its strokes (TREM_SHOW); TREM_RATE: its strokes; WHERE_ONE_LINE (2026-12-12, fit builder): "2 picks", not "pick it 2 times", which wrapped at 320 px and pushed Next under the bar; TREM_WHERE_SHORT (lead, 2026-12-13): "×4 رش" as the chip says, not "رش: 4 quick strokes" (411 px at 24 px, wrapped on every phone)
   if (PASS_HOLDS && !focus && !currentGuideItem()) say(PASS_TEXT.slowShort);   // PASS_HOLDS: the rule before he starts
   setActions([{ label: '🎤 Start', primary: true, fn: () => practice.start('wait'), id: 'mainBtn' },
     { label: '▶ Hear it', round: true, fn: () => playPhrase(sectionNotes(), 0.75) }]);
@@ -2833,13 +2833,8 @@ const practice = {
     catch (e) {
       if (gen === this.gen) stopNoteSpeech();
       // MIC_WHY (bugs B10, 2026-12-11: every failure said "blocked"): blocked, busy (a call or another app), no mic, or the
-      // page not on https, each in its own words
-      const why = !window.isSecureContext ? 'The microphone needs the https:// address of this site.'
-        : e && (e.name === 'NotAllowedError' || e.name === 'SecurityError') ? 'The mic is off for this site. Tap aA → Website Settings → Microphone → Allow, then Start.'
-          : e && (e.name === 'NotReadableError' || e.name === 'AbortError') ? 'The microphone is busy (a call or another app). Close it, then tap Start.'
-            : e && (e.name === 'NotFoundError' || e.name === 'OverconstrainedError') ? 'No microphone found. Connect one, then tap Start.'
-              : `The microphone could not start${e && e.message ? ` (${String(e.message).slice(0, 80)})` : ''}. Tap Start to try again.`;
-      if (gen === this.gen) say(why, 'bad');
+      // page not on https, each in its own words: micWhy (js/audio.js), the same sentences as the tuner, By ear and Record my oud
+      if (gen === this.gen) say(micWhy(e, 'Start'), 'bad');
       return;
     } finally { if (gen === this.gen) this.starting = false; }
     this.active = true; this.played = []; this.heardAll = []; this.waitMistakes = []; this.ignoreUntil = 0;
@@ -3005,7 +3000,7 @@ const practice = {
     this.list.forEach((m, k) => markStrip(m.i, k < this.wi ? (this.grades && this.grades.get(k) && this.grades.get(k) !== 'right' ? 'ok close' : 'ok') : k === this.wi ? 'now' : null));
     const c = markStrip(n.i, 'now'); if (c) centerChip(c);
     showBig(n, this.list.slice(this.wi + 1, this.wi + 4),
-      TREM_RATE && isTremG(n) ? ` · ×${tremNeed(n)} رش` : needPicks(n) > 1 ? (this.left === needPicks(n) ? ` · ${needPicks(n)} picks` : ` · ${this.left} more`) : '');
+      TREM_RATE && isTremG(n) ? ` · ×${tremNeed(n)} رش` : needPicks(n) > 1 ? (this.left === needPicks(n) ? ` · ${needPicks(n)} plucks` : ` · ${this.left} more`) : '');
     if (this.active && this.saidWi !== this.wi) { this.saidWi = this.wi; sayNote(n); }
   },
   advance() {
@@ -3258,7 +3253,7 @@ const practice = {
     // ONE_STORY: the ring counts the notes (or picks, when a note is picked more than once) right of those asked; a note
     // with a miss or skipped is not right. Every note right but most of them out of tune (the whole oud 45 cents flat
     // ended "No mistakes!") says tune first. FIRST_DAYS: no rhythm score in Slowly; later it is a "Next time" line.
-    const unit = of === 1 ? (byPicks ? 'pick' : 'note') : byPicks ? 'picks' : 'notes';
+    const unit = of === 1 ? (byPicks ? 'pluck' : 'note') : byPicks ? 'plucks' : 'notes';   // U9 (review 2026-12-13): pluck for sound, pick means choose
     const offs = rv.ev.filter((e) => e.status === 'off' && e.cents != null), allOff = !badKs.size && !skipped && rv.ev.length >= 3 && offs.length * 2 >= rv.ev.length;
     const untuned = !badKs.size && !skipped && (tune || allOff), lowOud = (tune ? tune.cents : offs.reduce((a, e) => a + e.cents, 0)) < 0;
     const showRhythm = rh && !firstDays();
@@ -3719,7 +3714,7 @@ function threeChecks(review, tune = null) {
   const shown = (review.unheard || []).slice(0, 2), names = shown.length ? `<bdi dir="rtl" class="ar nw">${shown.join(' · ')}</bdi>` : '';
   const unheard = review.timed && sk ? (!names ? `${sk} not heard` : sk <= shown.length ? `${names} not heard` : `${sk} not heard (${names} …)`) : '';
   const ph = !wrong.length && !sk ? { ok: true, text: 'Every note, in order' }
-    : { ok: false, text: [wrong.length ? `${wrong.length} wrong` : '', unheard || (sk ? `${sk} skipped` : '')].filter(Boolean).join(', ') + (nearOnly && !sk ? `: a half step off, move finger ${wrong[0].n.finger} ${wrong[0].semis < 0 ? 'toward the body' : 'toward the pegs'}` : wrong.length || !review.timed ? ': hear it, sing it, then play it' : sk > 1 ? ': pick them clearly' : ': pick it clearly'),   // L5 (critique 2026-12-12)
+    : { ok: false, text: [wrong.length ? `${wrong.length} wrong` : '', unheard || (sk ? `${sk} skipped` : '')].filter(Boolean).join(', ') + (nearOnly && !sk ? `: a half step off, move finger ${wrong[0].n.finger} ${wrong[0].semis < 0 ? 'toward the body' : 'toward the pegs'}` : wrong.length || !review.timed ? ': hear it, sing it, then play it' : sk > 1 ? ': pluck them clearly' : ': pluck it clearly'),   // L5 (critique 2026-12-12)
       short: `Watch ${wrong.length ? wrong[0].n.ar : (review.unheard && review.unheard[0]) || 'every note'}` };
   return [{ k: 'Spacing', ar: 'المسافات', ...sp }, tm && { k: 'Timing', ar: 'الزمن', ...tm }, { k: 'Phrase', ar: 'الجملة', ...ph }].filter(Boolean);
 }
@@ -3809,7 +3804,7 @@ function showResult({ stars, head, sub, tip, take, review, tune = null, count = 
     (beads && beads.length > 1 ? `<div class="r-beads" aria-hidden="true">${beads.map((b) => `<span class="${b.st}">${b.ar}${b.st === 'bad' ? '<i class="bx-x">✕</i>' : ''}</span>`).join('')}</div>` : '') +   // V3: ✕ on a wrong note
     (fix ? `<div class="r-fix">${fix}</div>` : '') +
     '<div class="r-acts"></div>' +
-    '<details class="r-more"><summary>⋯ More</summary><div class="r-links">' + (review && review.ev.length ? '<button class="link r-replay" type="button">▶ Replay my take</button>' : '') + '</div></details>';
+    '<details class="r-more"><summary>⋯ More</summary><div class="r-links">' + (review && review.ev.length ? '<button class="link r-replay" type="button">See my take on the neck</button>' : '') + '</div></details>';
   // RING_COUNT (motion.md fix 9, with the motion builder's ring fill and one-time brass bloom on a clean take): the card says
   // "clean" so the bloom shows; the ring's number counts up with the fill (600 ms, eased); Reduce Motion: the number at once
   box.classList.toggle('clean', clean);
