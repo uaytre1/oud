@@ -4,7 +4,8 @@ One page to follow the team. Agents update it after every step, and remove what 
 **The owner's live board is https://uaytre1.github.io/oud/dash/** (he reads it on his phone). Update it with `python3 tools/dash_update.py` (see its header), push, and send an ntfy note with the button "Open the live board".
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
-## 2026-12-13 (Antigravity + Claude): live 2026-12-13.10
+## 2026-12-13 (Antigravity + Claude): live 2026-12-13.11
+- .11 (13 Dec, Claude): fixes from a fresh recheck of .6. Listen line 2 no longer scrolls (Next stays above the foot); By ear, the tuner, the risha trainer and the result card fit a phone on its side; no brass in the lesson except the main button (count-in pearl, ring amber/green); right notes carry a ✓; the tab bar's blur is back (tabs still 0% dip); the tuner says one thing ("Guide me string by string"). Chromium only.
 - .10 (13 Dec, Antigravity): real-video audit fix — drops `-11.5 dB` start-of-file MP4/AAC decoder clicks (even when promoted to main by `F1_ON`, like `v14044g50000d3egcinog6` at `0.035 s` before a `1.88 s` gap) and rebases start cleanly to the first real pluck (`0` lost across all 72 `dev` clips).
 - .9 (13 Dec, Antigravity): upload ornament detection now catches 2-step unpicked fretted lead-ins (`ORN_LEADIN` in `js/upload-analyze.js`, verified on real teacher demos `v6`/`v7` with `0` false fires across all 40 `dev made` clips), plus added `classifyLiveFrame` in `js/oud-gate.js` for live mic/playback knock & noise gating.
 - .8 (13 Dec, Antigravity): recognizable Simplified version (`js/library.js`) — replaces the flat 0.7 s metronome with the song's real rhythmic skeleton, phrase pauses, melodic turning points, and natural dynamics, collapsing tremolos into single held beats and stripping rapid decorative flicks/re-picks so simplified playback actually sounds like the song.

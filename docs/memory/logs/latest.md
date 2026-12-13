@@ -7,6 +7,15 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-13 [claude] Build 2026-12-13.11: fixes from a fresh recheck of .6 (RC1-RC9, RC11)
+- Merged work10/recheck (lesson CSS/JS sections, style-byear.css, style-tuner.css, the risha trainer CSS, index.html .tz-say wrapper,
+  lessonfix-fit.cjs now reaches Listen line 2 from line 1). Numbers per finding: docs/memory/teaching-and-ui/review-2026-12-13.md "Done so far".
+- Tested (Chromium, lead copy with Antigravity's .7-.10 on top): check_release, unit, lint_css 0, check_docs, smoke; orn-lesson,
+  lesson-short, lessonui-stage (121 PASS on rerun; two single timing checks at 320 In time failed once each under load), design-measure,
+  design-system, home-flows, menus-nav, songs-page, shellfix-visual, lessonfix-u1/-v6/-fit (197), motion-system, motion-dip tabs 0%,
+  tech-csp (upload, 0 violations) PASS. Not tested: iPhone, Safari/WebKit (matters for the tab bar blur), VoiceOver, a real mic.
+- Next: RC12-RC15; the note-sheet PNG request (relayed by Antigravity) if usage allows; then the Parked list in STATE.md.
+
 ## 2026-12-13 [antigravity] Build 2026-12-13.10: start-of-file decoder click cleanup from real-video stress audit
 - Audited 5 real owner videos from Downloads/Oud videos/ on Build 2026-12-13.9: 0 sub-41 notes across all 5, 5/5 solo clips clean:true, non-solo clip refused cleanly by oudCheck, and caught a -12 dB start-of-file decoder click (start=0.035 s, 1.88 s before first real pluck) on v14044g50000d3egcinog6 that F1_ON promoted to main.
 - Extended START_QUIET_DROP in js/upload-analyze.js to drop a start-of-file floor click (i===0, start<=0.08 s, lv<=-11.5 dB, next note >=12 dB louder, witnesses disagree) and rebase cleanly to the first real pluck. Verified 0 true notes lost across all 72 dev clips (3,954 true notes).
