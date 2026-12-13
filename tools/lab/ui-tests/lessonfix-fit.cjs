@@ -1,7 +1,8 @@
 // Lesson fix builder (review 2026-12-13 R1, R2, R3, R5, R7): does the lesson fit the screen, with the phone's safe areas
 // (lesson-lib.cjs sets them: 34 px home indicator on a Face-ID phone, 20 on an iPad, 47/47/21 on a phone on its side)?
 //   PWMOD=<.../pw/node_modules/playwright> BASE=http://127.0.0.1:8991/ node tools/lab/ui-tests/lessonfix-fit.cjs [sizes] [outdir]
-// Per size and state (Listen at rest and once a line was heard, Slowly and In time at rest and while playing, the Options panel):
+// Per size and state (Listen at rest and once a line was heard, Slowly and In time at rest and while playing, the Options panel,
+// Listen line 2 reached from line 1 and from In time, By ear at rest):
 //   scroll   the page does not scroll (scrollHeight <= innerHeight + 1)
 //   under    the note, where, the neck, Next and the lane end above the foot (the foot covers none of them)
 //   foot     the foot's buttons are one row (<= 66 px tall) and the foot is as wide as the stage
@@ -17,8 +18,8 @@ const check = (ok, msg) => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${msg}`); if 
 const MEASURE = (ins) => {
   const box = (s) => { const e = document.querySelector(s); if (!e || e.closest('[hidden]')) return null; const c = getComputedStyle(e); if (c.display === 'none' || c.visibility === 'hidden') return null; const r = e.getBoundingClientRect(); return r.height ? { x: Math.round(r.left), r: Math.round(r.right), y: Math.round(r.top), b: Math.round(r.bottom), w: Math.round(r.width), h: Math.round(r.height) } : null; };
   const lesson = document.querySelector('#lesson'), step = lesson.dataset.step;
-  const keys = step === 'time' ? ['lane', 'next', 'neck'] : step === 'ear' ? [] : ['note', 'where', 'neck', 'next'];
-  const sel = { note: '#bigNote', where: '#bigWhere', neck: '#neck', next: '#bigNext', lane: '#lane' };
+  const keys = step === 'time' ? ['lane', 'next', 'neck'] : step === 'ear' ? ['chips', 'beneck'] : ['note', 'where', 'neck', 'next'];
+  const sel = { note: '#bigNote', where: '#bigWhere', neck: '#neck', next: '#bigNext', lane: '#lane', chips: '#beChips', beneck: '#beNeck' };
   const m = { inner: innerHeight, width: innerWidth, scrollH: document.scrollingElement.scrollHeight, foot: box('.lesson-foot'), row: box('.lesson-foot .actions'), stage: box('#stage'), keys };
   for (const k of keys) m[k] = box(sel[k]);
   const panel = document.querySelector('.lesson-panel'); m.panel = panel && panel.offsetParent ? box('.lesson-panel') : null;
@@ -59,6 +60,17 @@ const MEASURE = (ins) => {
     await p.goto(BASE + '#/lesson/2/slow'); await p.waitForTimeout(900);
     await p.evaluate(() => { const d = document.querySelector('#stage .lesson-options'); if (d) d.open = true; }); await p.waitForTimeout(300);
     await judge('slow-options', { panel: true });
+    // RC1 (recheck 2026-12-13): Listen line 2 reached by moving between lines and steps, not only straight after the load
+    // (the strip and the note arrive after Listen's awaits; the fit ran before them)
+    await p.goto(BASE + '#/lesson/1/listen'); await p.waitForTimeout(900);
+    await p.goto(BASE + '#/lesson/2/listen'); await p.waitForTimeout(900);
+    await judge('listen-L2-after-L1');
+    await p.goto(BASE + '#/lesson/2/time'); await p.waitForTimeout(900);
+    await p.goto(BASE + '#/lesson/2/listen'); await p.waitForTimeout(900);
+    await judge('listen-L2-after-time');
+    // RC2: By ear at rest (a phone on its side was 758 of 390)
+    await p.goto(BASE + '#/lesson/2/ear'); await p.waitForTimeout(900);
+    await judge('ear-rest');
     if (log.length) console.log('LOG', log.slice(0, 5));
     await b.close();
   }

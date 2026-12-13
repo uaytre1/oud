@@ -1813,7 +1813,7 @@ function renderLesson() {
   if (step === 'slow') lessonSlow();
   if (step === 'time') lessonTime();
   if (step === 'ear') byEar.render(); else byEar.leave();   // BY_EAR (js/by-ear.js): its own panel, the lesson's foot
-  fitStage();
+  fitStage(); refitStage();   // RC1: once now, once more when any late content (fonts, a step's async render) has landed
 }
 // STAGE_FIT (review 2026-12-13 R2: with the home indicator a line with two FAST rows and the first-visit hint ended 14 px
 // under the foot at 390 x 844): when the stage is taller than the screen, the least needed pieces give way, one at a time:
@@ -1831,8 +1831,9 @@ function fitStage() {
   L.classList.add('fit-a'); fitLines.add(key); if (!over()) return;
   L.classList.add('fit-b');
 }
-{ let t = 0; const refit = () => { clearTimeout(t); t = setTimeout(() => { if (!$('#lesson').hidden && !$('#lesson').classList.contains('practising')) fitStage(); }, 120); };
-  addEventListener('resize', refit); if (document.fonts && document.fonts.ready) document.fonts.ready.then(refit); }
+let refitT = 0;
+function refitStage() { clearTimeout(refitT); refitT = setTimeout(() => { if (!$('#lesson').hidden && !$('#lesson').classList.contains('practising')) fitStage(); }, 120); }
+addEventListener('resize', refitStage); if (document.fonts && document.fonts.ready) document.fonts.ready.then(refitStage);
 
 // big note card + neck diagram. String 1 (thinnest) is drawn at the bottom and thinnest.
 // Design D (2026-11-27): the neck as wood, to scale. A note n half steps above its open string sits at
@@ -2427,6 +2428,7 @@ async function lessonListen() {
     playPhrase(sectionNotes(), listenSpeed, done, soundNotes());
   };
   idle();
+  fitStage();   // RC1 (recheck 2026-12-13): the strip and the note arrive after the awaits above, so fit again now
   const hfKey = `${song.id}|${version.id}|${pass.id}|${location.hash}`;
   if (lessonListen.handsFree && lessonListen.handsFree !== hfKey) lessonListen.handsFree = null;   // he went elsewhere
   if (HANDS_FREE && lessonListen.handsFree === hfKey && loopOn()) listen();   // HANDS_FREE: the next line plays by itself
