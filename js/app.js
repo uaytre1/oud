@@ -1605,6 +1605,7 @@ const repeat = {
   cancel() {
     clearInterval(this.timer); clearTimeout(this.timer); this.timer = 0; const b = $('#againIn'); if (b) b.remove();
     if (this.any) { document.removeEventListener('pointerdown', this.any, true); this.any = null; }
+    if (this.key) { document.removeEventListener('keydown', this.key, true); this.key = null; }   // A13
     const cb = this.btn; this.btn = null;
     if (cb) { cb.classList.remove('counting'); cb.innerHTML = this.html; cb.removeAttribute('aria-label'); }
   },
@@ -1628,6 +1629,14 @@ const repeat = {
         else { this.cancel(); releaseCarriedMic(); }
       };
       document.addEventListener('pointerdown', this.any, true);
+      // A13 (review 2026-12-13: the countdown stopped by touch only): Escape stays, Enter or Space on the button starts now
+      this.key = (e) => {
+        if (!this.btn) return;
+        if (e.key === 'Escape') { e.preventDefault(); this.cancel(); releaseCarriedMic(); }
+        else if ((e.key === 'Enter' || e.key === ' ') && document.activeElement === main) { e.preventDefault(); go(); }
+      };
+      document.addEventListener('keydown', this.key, true);
+      if (document.activeElement === document.body || !document.activeElement) main.focus({ preventScroll: true });
       this.timer = setTimeout(go, secs * 1000);
       return;
     }
@@ -1736,7 +1745,9 @@ function neckSVG(n, others = [], heard = null) {
   const { W, gap, top, nut } = NECK, H = top * 2 + gap * 5 + 18, bottom = top + gap * 5;
   const X = n ? neckX(n.midi, n.string) : nut;
   const gw = 'nkw' + (++neckSeq), gg = 'nkg' + neckSeq;   // NECK_WOOD: unique ids, so the wood paints on every neck
-  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${n ? where(n) : ''}">` +
+  // A9 (review 2026-12-13: its 9 <text> labels leaked into the accessibility tree as loose words): one image named by where
+  // to play; with no note it is hidden
+  let s = `<svg viewBox="0 0 ${W} ${H}" ${n ? `role="img" aria-label="Neck: ${where(n)}"` : 'aria-hidden="true"'}><g aria-hidden="true">` +
     `<defs><linearGradient id="${gw}" x1="0" x2="1"><stop offset="0" stop-color="#5a3519"/><stop offset=".78" stop-color="#6e4527"/><stop offset="1" stop-color="#b98a55"/></linearGradient>` +
     `<radialGradient id="${gg}"><stop offset="0" stop-color="#f2b24c" stop-opacity=".55"/><stop offset="1" stop-color="#f2b24c" stop-opacity="0"/></radialGradient></defs>` +
     `<rect class="pegbox" x="6" y="${top - 12}" width="${nut - 8}" height="${gap * 5 + 24}" rx="7"/>` +
@@ -1773,7 +1784,7 @@ function neckSVG(n, others = [], heard = null) {
     // the live coach dot (moved by the listener while playing Slowly), hidden until a pitch is heard
     s += `<g id="liveDot" class="live" style="display:none"><circle r="10"/></g>`;
   }
-  return s + '</svg>';
+  return s + '</g></svg>';
 }
 // the other notes of the current line that sit on this note's string (distinct pitches, fingered only)
 function othersOnString(n) {
@@ -1898,6 +1909,7 @@ function say(text, cls = '') {
 
 function renderStrip(groups, opts = {}) {
   const strip = $('#strip'); strip.innerHTML = '';
+  strip.setAttribute('role', 'group'); strip.setAttribute('aria-label', 'The line’s notes');   // A10
   let lastLine = null, prevT = -9, prevStroke = 'up', box = strip;
   // LINE_SHEET (2026-12-11, the owner: "faster notes really hard to spot and see the order"): notes under 0.25 s apart
   // sit together in one dashed FAST box
@@ -1934,6 +1946,8 @@ function renderStrip(groups, opts = {}) {
       `<i class="rs" aria-label="${rs === '↓' ? 'down stroke' : rs === '↑' ? 'up stroke' : 'down and up'}">${rs}</i>`);
     c.type = 'button'; c.dataset.i = g.i; c.dataset.last = g.notes[g.notes.length - 1].i;
     c.title = `${g.name}: ${where(g)}`;
+    // A10 (review 2026-12-13: chips were unlabelled buttons named "⁦سي♭⁩ ↓", with no place and no "now"): what VoiceOver says
+    c.setAttribute('aria-label', `Note ${k + 1} of ${groups.length}: ${g.name}, ${where(g)}, ${rs === '↓' ? 'down stroke' : rs === '↑' ? 'up stroke' : `${g.count > 1 ? `${g.count} times, ` : ''}down and up`}`);
     c.addEventListener('click', () => {
       if (practice.active) { toast(`${g.ar}: ${where(g)}`, 2500); return; }   // no sound while the mic listens
       audioCtx().resume(); playNote(g.midi, 0, 1.1); showBig(g);
@@ -1982,6 +1996,7 @@ function applyMemory() {
 function markStrip(i, cls) {
   const c = $$('#strip .chip').find((x) => i >= +x.dataset.i && i <= +x.dataset.last);
   if (c) { c.classList.remove('now', 'ok', 'bad', 'miss', 'close'); if (cls) c.classList.add(...cls.split(' ')); }
+  for (const x of $$('#strip .chip')) { if (x.classList.contains('now')) x.setAttribute('aria-current', 'step'); else x.removeAttribute('aria-current'); }   // A10
   return c;
 }
 function setRealHud(n, next) {
@@ -2018,7 +2033,7 @@ function centerChip(c) {
   centerChip.raf = requestAnimationFrame(step);
 }
 function showNow(n, notes) {
-  $$('#strip .chip.now').forEach((c) => c.classList.remove('now'));
+  $$('#strip .chip.now').forEach((c) => { c.classList.remove('now'); c.removeAttribute('aria-current'); });
   if (!n) return;
   const c = markStrip(n.i, 'now');
   if (c && c !== showNow.last) { centerChip(c); showNow.last = c; }
