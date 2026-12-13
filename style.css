@@ -617,6 +617,16 @@ button { touch-action: manipulation; }
 .oud-link { display: flex; width: fit-content; margin: 6px auto 2px; }
 #paceView .lesson-wrap, #tunerView .tu-wrap { padding-bottom: 96px; }
 #paceView .actions, #tunerView .actions { margin-top: 14px; }
+/* RC8 (recheck 2026-12-13: on a phone on its side the stroke boxes were only reached by scrolling, 888 of 390, and the sticky
+   "Show me" covered the hint): two columns, the exercise, its tabs and hint on the left; the boxes and the button on the right */
+@media (orientation: landscape) and (max-height: 500px) {
+  #paceView .lesson-wrap { max-width: none; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-auto-flow: dense; column-gap: 24px;
+    align-items: start; padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
+  #paceView .lesson-wrap > * { grid-column: 1; min-width: 0; }
+  #paceView .lesson-wrap > :is(.pace-big, #paceResult, #paceSpeedRow, .actions) { grid-column: 2; }
+  #paceView .lesson-wrap > .pace-big { grid-row: 1 / span 4; margin-top: 0; }
+  #paceView .lesson-wrap > .actions { margin-top: 0; }
+}
 .result { padding: 14px 14px 12px; justify-content: center; gap: 2px; }
 .r-stars { font-size: var(--t-large); line-height: 1.1; }
 .r-head { font-size: var(--t-title-l); margin-top: 2px; }
