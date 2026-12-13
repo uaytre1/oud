@@ -24,7 +24,7 @@ let fails = 0; const ok = (n, c, i = '') => { if (!c) fails++; console.log(`${c 
     // 1. the first screen
     const s1 = await p.evaluate(() => { const g = document.querySelector('#svContinue').getBoundingClientRect(); return { cap: document.querySelector('#svPlayT').textContent, ribs: document.querySelectorAll('#path .sg-rib').length,
       sel: document.querySelector('#path .sg-rib.sel')?.textContent, btn: document.querySelector('#svContinue').textContent, bottom: Math.round(g.bottom), meta: document.querySelector('#svHeroMaq').textContent }; });
-    ok(`${w}: hero, player, 5 ribs, line 1 chosen, "Practice line 1" above the fold`, s1.cap === 'The real recording' && s1.ribs === 5 && /^1/.test(s1.sel) && s1.btn === 'Practice line 1' && s1.bottom <= h && /Bayati/.test(s1.meta), JSON.stringify(s1));
+    ok(`${w}: hero, player, 5 ribs, line 1 chosen, "Practice line 1" above the fold`, s1.cap === 'Real recording' && s1.ribs === 5 && /^1/.test(s1.sel) && s1.btn === 'Practice line 1' && s1.bottom <= h && /Bayati/.test(s1.meta), JSON.stringify(s1));
     await shot('song');
     // 2. a rib shows its line in the card; the card's button opens it
     await p.click('#path .sg-rib:nth-child(3)'); await p.waitForTimeout(250);

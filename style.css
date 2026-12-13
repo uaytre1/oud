@@ -70,6 +70,7 @@
 }
 @supports not (transition-timing-function: linear(0, 1)) { :root { --e-spring: cubic-bezier(.2, .9, .3, 1); } }   /* MOTION_2: older Safari (before 17.2) */
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }   /* R12 (fix round): iOS never enlarges text when the phone turns */
 html, body { margin: 0; background: var(--bg); color: var(--text); font: 500 var(--t-row)/1.45 var(--ui); -webkit-font-smoothing: antialiased; }
 body { background: var(--bg); min-height: 100vh; }   /* look A: no brown glow at the top of every screen */
 body { padding-bottom: env(safe-area-inset-bottom); }
@@ -526,7 +527,7 @@ button { touch-action: manipulation; }
 .ht-box.bad { background: var(--bad-soft); }
 .ht-box ul { margin: 4px 0 0; padding-left: 18px; line-height: 1.45; }
 .ht-src { color: var(--muted); font-size: var(--t-cap); margin: 6px 0 0; }
-.ht-src a { color: var(--muted); }
+.ht-src a { color: var(--muted); display: inline-block; min-width: 24px; padding: 12px 8px; text-align: center; }   /* R10: tappable (were 7x14 px) */
 .ht-row { width: 100%; display: flex; align-items: center; gap: 8px; text-align: left; border: 1px solid var(--frame); background: var(--card); color: var(--text);
   border-radius: var(--r-tile); padding: 12px; margin: 0 0 8px; cursor: pointer; }
 .ht-row b { flex: 1; font-size: var(--t-body); }
@@ -1144,6 +1145,7 @@ body.has-tabs .screen:not([hidden]) .actions { bottom: calc(76px + env(safe-area
   border: 0; border-bottom: 1px solid var(--line); color: var(--text); font: inherit; cursor: pointer; }
 .sc-rows > :last-child, .sc-rows > :last-child > .srow { border-bottom: 0; }
 .srow .b { flex: 1; min-width: 0; display: grid; gap: 2px; }
+@media (max-width: 339px) { .srow { flex-wrap: wrap; } .srow .b { min-width: 150px; } .srow > .seg { margin-left: auto; } }   /* A11: the control wraps under its label instead of off the screen */
 .srow b { font-size: var(--t-row); font-weight: 650; }
 .srow small { color: var(--muted); font-size: var(--t-sub); line-height: 1.35; }
 .srow .v { color: var(--muted); font-size: var(--t-body); white-space: nowrap; }

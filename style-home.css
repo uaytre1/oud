@@ -85,6 +85,7 @@
    Hard notes with no notes yet is dim and says why (aria-disabled; a tap still explains) */
 .px-tile { min-width: 0; }
 .px-tile small { display: block; max-width: 100%; margin-top: -6px; font-size: var(--t-cap); line-height: 1.25; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 359px) { .px-tile small { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; } }   /* R8 / A11: two lines at 320, not "Risha str…" */
 .px-tile[aria-disabled="true"] { opacity: .5; }
 .px-tile[aria-disabled="true"] .px-ic { color: var(--muted); }
 .px-ic { display: grid; place-items: center; color: var(--muted); }   /* V2 */

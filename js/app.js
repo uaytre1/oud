@@ -1416,7 +1416,7 @@ function renderSong() {
   // U9 (fix round): an exercise page is titled as its Practice tile, its Arabic name under it; a maqam's home note in Arabic
   const heroT = (song.exercise && EX_TILE[song.id]) || song.title;
   $('#svHeroT').textContent = heroT; $('#svHeroT').classList.toggle('latin', !/[؀-ۿ]/.test(heroT));   // LATIN_TITLE (.164)
-  $('#svHeroT').classList.toggle('long', heroT.length > 14);
+  $('#svHeroT').classList.toggle('long', heroT.length > 14); $('#svHeroT').classList.toggle('xlong', heroT.length > 24);   // R9
   $('#svHeroMaq').textContent = song.exercise && EX_TILE[song.id] ? [song.title, song.id === 'maqamat' ? song.artist : ''].filter(Boolean).join(' · ')
     : [song.titleEn && song.titleEn !== song.title ? song.titleEn : '', song.artist, song.exercise ? '' : maqamLabel(song.maqam || '')].filter(Boolean).join(' · ');
   { const ln = sel === 'all' ? null : linesOf(pass.notes)[sel - 1];
@@ -1560,14 +1560,16 @@ async function renderSongPlayer() {
     t: src ? (song.mine ? 'Your recording' : 'Real recording') : 'Hear it played by the app', s: '' };
   let seg = whole;
   const seek = $('#svSeek');
-  const show = () => { $('#svPlayT').textContent = seg.t; $('#svPlayS').textContent = seg.s; $('#svPlayTime').textContent = src ? mmss(seg.len / seg.rate) : ''; $('#svPlayBar').style.width = '0%'; seek.setAttribute('aria-valuenow', '0'); };
+  // A12 (fix round 2026-12-13): the seek bar says where it is in time ("0:42 of 2:10"), not a bare 0-100
+  const seekText = (f) => seek.setAttribute('aria-valuetext', `${mmss((seg.loop ? whole.len : seg.len) * f / 100)} of ${mmss(seg.loop ? whole.len : seg.len)}`);
+  const show = () => { $('#svPlayT').textContent = seg.t; $('#svPlayS').textContent = seg.s; $('#svPlayTime').textContent = src ? mmss(seg.len / seg.rate) : ''; $('#svPlayBar').style.width = '0%'; seek.setAttribute('aria-valuenow', '0'); seekText(0); };
   show();
   let gapWait = false;   // LOOP_GAP: true during the 1 s wait (Pause then stops it, bug review B4)
   const stop = () => { svGap++; gapWait = false; au.pause(); box.classList.remove('playing'); $('#svPlay').setAttribute('aria-label', 'Play the song'); };
   const paint = () => { const t = au.currentTime - seg.from, w0 = au.currentTime - whole.from;
     // a loop shows where it is in the whole part (its marks sit there); a stretch shows its own progress and time left
     const f = Math.max(0, Math.min(100, (100 * (seg.loop ? w0 / whole.len : t / seg.len))));
-    $('#svPlayBar').style.width = `${f}%`; seek.setAttribute('aria-valuenow', String(Math.round(f)));
+    $('#svPlayBar').style.width = `${f}%`; seek.setAttribute('aria-valuenow', String(Math.round(f))); seekText(f);
     $('#svPlayTime').textContent = seg.loop ? mmss(Math.max(0, w0)) : mmss(Math.max(0, (seg.len - t) / seg.rate)); return t; };
   au.ontimeupdate = () => { const t = paint();
     if (t >= seg.len) { if (seg.loop) { if (LOOP_GAP) { if (!au.paused) { const s1 = seg, tok = ++svGap; gapWait = true; au.pause(); au.currentTime = seg.from; setTimeout(() => { if (tok === svGap && gapWait && seg === s1 && seg.loop && au.paused && !$('#songView').hidden) { gapWait = false; au.play().catch(() => {}); } }, LOOP_GAP_S * 1000); } } else au.currentTime = seg.from; } else { stop(); au.currentTime = seg.from; } } };   // LOOP_GAP   // AB_LOOP: a loop starts again
