@@ -131,7 +131,10 @@ export function simplified(fromVersion) {
     if (!cur.fromTrem && prev && cur.key === prev.key) {
       const sincePrevHit = cur.t - prevOrigSameT;
       prevOrigSameT = cur.t;
-      if (sincePrevHit < 0.17) continue;   // rapid double-pick (< 170 ms) collapses even across line markers
+      if (sincePrevHit < 0.17) {
+        if (rawLevels && cur.lv >= prev.lv + 5) prev.lv = cur.lv;
+        continue;   // rapid double-pick (< 170 ms) collapses even across line markers
+      }
       if (cur.line === prev.line) {
         const isFastChain = sincePrevHit <= fastRepMax;
         const isShortTail = dur < 0.16 && next && next.key !== cur.key && gapPrev < sustainBeat;
@@ -151,6 +154,7 @@ export function simplified(fromVersion) {
 
     // (c) Quick mordent return [X, Y, X] where neighbor Y is < 180 ms and return X continues the beat
     if (prev && next && prev.key === next.key && cur.key !== prev.key && dur < 0.18 && gapPrev < 0.30 && mc != null && mp != null && Math.abs(mc - mp) <= 2.6 && durNext >= 1.2 * dur) {
+      if (next.t - prev.t >= 0.25 && (!rawLevels || next.lv >= prev.lv - 1)) continue;   // held beat + accented return: skip passing neighbor Y, keep return X
       prevOrigSameT = next.t;
       i++; continue;   // skip neighbor Y and return X; prev X rings through cleanly!
     }

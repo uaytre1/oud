@@ -2087,7 +2087,7 @@ export function strokeRuns(y, t0, t1, mids, hop = 32) {
 }
 export const ORN_TRILL = true, TR_NOTE_LO = 0.03, TR_NOTE_HI = 0.15, TR_CHANGES = 4, TR_RATE_LO = 6, TR_RATE_HI = 16, TR_HELD = 1.5;
 export const ORN_TRILL_SOUND = true, TS_GAP = 0.2, TS_MIN = 0.25, TS_RUN_HI = 0.15, TS_HELD = 2;
-export const ORN_MORDENT = true, MO_FIRST = 0.04, MO_NB_LO = 0.025, MO_NB_HI = 0.13, MO_SPAN = 0.30, MO_HOLD = 1.5;
+export const ORN_MORDENT = true, MO_FIRST = 0.04, MO_FIRST_HI = 0.13, MO_NB_LO = 0.025, MO_NB_HI = 0.13, MO_SPAN = 0.30, MO_HOLD = 1.5;
 export const ORN_LEADIN = true, LI_LO = 0.045, LI_HI = 0.24, LI_HOLD = 2.0;
 export const ORN_GRACE = true, GR_LO = 0.045, GR_HI = 0.13, GR_HOLD = 2.5, GR_BEFORE = 3.5;
 export const ORN_SOUND = false,   /* off at merge (lead, 2026-12-12): the sealed ornament exam showed it putting ornaments on plain phone-like notes (plain v1 main 98.1 -> 97.2); judge on more phone-like truth first */ SO_START = 0.020, SO_MAX = 0.45, SO_LO = 0.025, SO_HI = 0.13;
@@ -2154,11 +2154,12 @@ export function ornPass(r, appKeys, y, { trill = ORN_TRILL, trillSound = ORN_TRI
       i = j;
     }
   }
-  // MORDENT (neighbour and back): x (40 ms or more), y (25-130 ms, 0.6-2.6 half steps away), x again, all within 300 ms,
+  // MORDENT (neighbour and back): x (40-130 ms), y (25-130 ms, 0.6-2.6 half steps away), x again, all within 300 ms,
   // the return held MO_HOLD times the longer of the two or more: x once, with the mordent.
+  // MO_FIRST_HI = 0.13 prevents swallowing a real held beat note (e.g. 180 ms) + passing neighbour + re-picked return.
   if (mordent) for (let i = 0; i + 2 < N.length; i++) {
     if (!free(i) || !free(i + 1) || !free(i + 2) || !near(M(i), M(i + 2)) || !step(M(i), M(i + 1))) continue;
-    if (gap(i) < MO_FIRST || gap(i + 1) < MO_NB_LO || gap(i + 1) > MO_NB_HI || T(i + 2) - T(i) > MO_SPAN) continue;
+    if (gap(i) < MO_FIRST || gap(i) > MO_FIRST_HI || gap(i + 1) < MO_NB_LO || gap(i + 1) > MO_NB_HI || T(i + 2) - T(i) > MO_SPAN) continue;
     if (gap(i + 2) < MO_HOLD * Math.max(gap(i), gap(i + 1))) continue;
     main.set(i, { key: N[i][1], flag: N[i][3], orn: { kind: 'mordent', midi: M(i + 1), len: r3(gap(i + 1)), way: picked(i + 1) ? 'own' : 'same' }, span: [T(i), T(i + 2) + 0.03] });
     drop.add(i + 1); drop.add(i + 2); i += 2;

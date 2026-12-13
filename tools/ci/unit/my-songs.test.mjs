@@ -277,3 +277,17 @@ test('resolveOctaveTies fixes 2-vs-2 2nd-harmonic octave-up re-strikes without h
   assert.equal(resolveOctaveTies([1.0, 1.2, 1.4], bass, keys, km), 0);
   assert.equal(bass[1].name, 'la');
 });
+
+test('ornPass mordent requires a short first note (<= 130 ms) so held beat phrases keep their return note', () => {
+  // Held la (180 ms) -> passing si (116 ms) -> re-picked la (276 ms): NOT a mordent — all 3 notes must stay
+  const phrase = {
+    start: 0,
+    notes: [[14.297, 'la', 5], [14.477, 'si', 5], [14.593, 'la', 5], [14.869, 'sol', 5]],
+    levels: [2.9, -2.0, 4.0, -2.0],
+    witnesses: [{}, {}, {}, {}],
+    tremolo: [],
+  };
+  ornPass(phrase, NOTES, null, { trill: false, trillSound: false, mordent: true, leadin: false, grace: false, sound: false });
+  assert.equal(phrase.notes.length, 4);
+  assert.equal(phrase.notes[0][4], undefined);
+});

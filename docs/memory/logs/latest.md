@@ -7,6 +7,12 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-14 [antigravity] Build 2026-12-13.22: Mordent first-note upper bound & Simple accented-return preservation (js/upload-analyze.js, js/library.js)
+- Owner ear check on `newref` caught an awkward 0.572 s pause at second 14 (`14.297 la -> 14.869 sol`): `ornPass`'s `ORN_MORDENT` rule had no upper bound on `gap(i)`, so a held 180 ms `la` (`14.297`) + passing `si` (`14.477`, 116 ms) + loud freshly-picked beat-landing `la` (`14.593`, `+14.9 dB` click, `+4.1 dB` level) was swallowed into a single ornament and `14.593` was erased.
+- Fixed in `js/upload-analyze.js` (`MO_FIRST_HI = 0.13`, matching `MO_NB_HI = 0.13` — keeps all 27/27 true mordents in the dev ornament exam where max `gap(i)` is `0.105 s`, while preserving real held beat phrases) and in `js/library.js` (`simplified()` keeps accented beat returns `>= 250 ms` after the first note and promotes the loudness of a `< 170 ms` double-pick when the second strike is at least 5 dB louder).
+- Tested: `check_docs` OK, `lint_css` 0, `check_release` OK, 102/102 unit tests PASS (+1 new test in `tools/ci/unit/my-songs.test.mjs`), `smoke` OK, `offline_update_test` PASS. Direct ear check on `newref` seconds 11-17 confirmed seamless Full and Simple flow with zero pause.
+- Next: owner ear check on updated `newref` Full & Simple MP3s and live website (`Build 2026-12-13.22`).
+
 ## 2026-12-14 [claude] Build 2026-12-13.21: note sheet preview + Save or share; cleaner sheet layout. Lead stops (weekly usage)
 - Merged work13/sheetfix (js/note-sheet.js, the song page action in js/app.js, architecture.md): items 1-6 of Antigravity's audit of .15.
 - Tested (Chromium): note-sheet.cjs ALL PASS (298 checks incl. a stubbed share called inside the click with N files, measured label gaps,
