@@ -7,6 +7,24 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-13 [claude] Build 2026-12-13.4: ornaments in lessons (phase 4), motion (owner: "every button ... a bad animation"), tech fixes from the deep review
+- Merged work8/orn-ui (ornaments-ui builder; js/library.js note.orn; marks in Listen / Slowly / In time and the big card;
+  Slowly and In time judge main notes only; Listen plays ornaments through playPlucks' soft branch; renderPlucks / The Ear
+  untouched); lead: the marks muted, not brass (ORN_QUIET, review V2). Built-in judging unchanged (1468 takes, 0 differ).
+- Merged work8/motion (motion builder 2): one passive touchstart listener (iOS :active); presses = 8% tint (rows, menus,
+  tabs, chips), cards .985, the brass button .98; tab switches instant (dip 4.6% -> 0%); push / back over the held old
+  screen (10 px, 180 ms); sheets on a linear() spring (< 1% overshoot); lint_css fails on raw durations; lead applied its
+  lesson items (result fade, hit glow, chip press tint, smaller scales in the LESSON section of js/app.js).
+- Merged work8/tech: T4 micWhy (3 tuner texts for 3 errors), T3 js/errlog.js (last 30 errors, in takes and Settings),
+  T7 AudioContext made at idle (tuner 217 ms long task -> none at 4x CPU), T13 debug arrays capped, T1 say-notes AAC
+  (544 -> 107 KB) and index.html cached once, T10 js/boot.js + CSP meta (0 violations on 17 screens and a full upload),
+  T12 offline_update_test in CI and check_docs fails without node, T8 app.js section headers.
+- Tested on the merged tree: check_release, unit 94/94, lint_css 0, smoke, orn-lesson ALL PASS (390, 320), motion-system
+  0 FAIL, motion-dip (tabs 0% dip), lessonui-stage ALL PASS, tech-csp / tech-errlog / tech-mic-why PASS, code-boot-error
+  6/6, offline update PASS. Not tested: his iPhone, Safari / WebKit (CSP, m4a decode, :active, linear()), a real upload's
+  ornaments (a made song only).
+- Next: the lesson and shell fix builders from docs/memory/teaching-and-ui/review-2026-12-13.md (one at a time per file).
+
 ## 2026-12-13 [antigravity] Build 2026-12-13.3: upload tremolo accuracy 21->32 of 34 STRICT + Ear/ornament span bug fixes
 - Upload ownership handed over by both Claude sessions (confirmed in Messages/For Antigravity). Edited only js/upload-analyze.js, js/ear.js, tools/ci/unit/my-songs.test.mjs, plus build metadata.
 - Confirmed bug fixes: (1) js/ear.js:393 fixed dead RESIDUAL_RENAME tremolo guard (s[0]/s[1] -> s.t0/s.t1); (2) js/ear.js:531,1146 preserved n[4] ornament field across BASS_CUT_PROMOTE and EAR_REFINE demotions; (3) js/upload-analyze.js ornPass stored explicit [lo, hi] Ear-guard spans so dropped mordent returns N[i+2] and leading grace notes (way:'own') cannot be re-added by suggestions/restrikeAfter (unit test added).

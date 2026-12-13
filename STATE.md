@@ -11,7 +11,7 @@
 - More videos (2026-12-13, lead): a named mordent (Oud Soloist part two), the reversed risha slowly with down / up said, slides and vibrato without talking, and 20 down + 20 up plucks on one note would let these be labelled (research/technique-videos-2026-12-13/TECHNIQUES.md section F).
 - By ear (critic, 2026-12-12): (1) your ±0.45 "right" window accepts Bayati's مي½♭ anywhere between مي♭ and مي; tighten to ±0.30 on quarter tones? (2) Fade the higher/lower help in Blind round 3 and in Review (research says less help sticks better)? (3) Fold the new echo game into the existing "Notes by ear" practice (with the drone) instead of a third by-ear game?
 
-## Build 2026-12-13.3 (Antigravity, live: upload tremolo accuracy 21->32/34 STRICT + Ear/ornament span fixes)
+## Build 2026-12-13.4 (Claude, live: ornaments shown/played/judged in lessons; motion: presses are a tint, tabs instant; tech fixes T1/T3/T4/T7/T8/T10/T12/T13. Earlier .3 Antigravity: upload tremolo 21->32/34)
 Nothing since 2026-11-22 has been tried on the owner's iPhone except his takes. Each build's details: the log.
 
 ## What is live, by area
