@@ -708,7 +708,7 @@ button { touch-action: manipulation; }
 .wd.y b { background: var(--ok); border-color: var(--ok); color: var(--on-ok); }
 .wd.t { color: var(--gold); }
 .wd.t b { border: 2px solid var(--gold); }
-.btn.huge.home-go { margin-top: auto; width: 100%; border-radius: var(--r-card); flex: 0 0 auto; height: 64px; }
+.btn.huge.home-go { margin-top: auto; width: 100%; border-radius: var(--r-card); flex: 0 0 auto; }
 .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 8; display: flex; justify-content: space-around;
   padding: 8px 0 calc(8px + env(safe-area-inset-bottom)); background: color-mix(in srgb, var(--bg) 94%, transparent); border-top: 1px solid var(--line);
   -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
@@ -813,6 +813,11 @@ body.has-tabs .screen:not([hidden]) .actions { bottom: calc(76px + env(safe-area
 
 /* ---- coaching tools (2026-11-27, js/coach.js): Call and response, Taqsim playground, Tremolo meter ---- */
 .ec-wrap { display: flex; flex-direction: column; gap: 10px; }
+/* V4 (fix round 2026-12-13): the tool screens (Call and response, Write, Tremolo, Taqsim, Clean tone) keep their brass
+   button in one place, at the foot of the screen (it sat mid-screen on Call and response and Write); a longer screen
+   (the neck shown while playing) just puts it after the content */
+.screen > .ec-wrap { min-height: calc(100dvh - 61px - env(safe-area-inset-top)); }
+.screen > .ec-wrap > .actions { margin-top: auto; }
 .ec-top { display: flex; justify-content: space-between; align-items: baseline; color: var(--muted); font-size: var(--t-sub); }
 .ec-top .ar { font-size: var(--t-card); color: var(--text); }
 .ec-state { text-align: center; font: 650 var(--t-title-l) var(--ui); min-height: 40px; margin-top: 10px; letter-spacing: -.3px; }
@@ -1053,7 +1058,7 @@ body.has-tabs .screen:not([hidden]) .actions { bottom: calc(76px + env(safe-area
 .sv-next .t { font-size: var(--t-title); font-weight: 650; margin: 2px 0 10px; }
 .sv-prog { height: 6px; border-radius: var(--r-pill); background: var(--card2); overflow: hidden; margin-bottom: 6px; }
 .sv-prog b { display: block; height: 100%; background: var(--gold); border-radius: var(--r-pill); min-width: 6px; }
-#songView .sv-next .song-continue { margin: 14px 0 0; min-height: 58px; border-radius: var(--r-card); font-size: var(--t-row); }
+#songView .sv-next .song-continue { margin: 14px 0 0; min-height: var(--btn-h); border-radius: var(--r-card); font-size: var(--t-row); }
 .sv-ways { margin-bottom: 14px; }
 .sv-ways .sv-tile { border: 0; background: var(--card); min-height: 116px; }
 .sv-ver { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin: 0 0 6px; }
@@ -1115,7 +1120,7 @@ body.has-tabs .screen:not([hidden]) .actions { bottom: calc(76px + env(safe-area
 .home-dots i { flex: 1; height: 5px; border-radius: var(--r-pill); background: var(--card2); }
 .home-dots i.on { background: var(--pearl-2); }
 .home-dots i.done { background: var(--ok); }
-#home .home-go { min-height: 58px; border-radius: var(--r-card); font-size: var(--t-row); }
+#home .home-go { min-height: var(--btn-h); border-radius: var(--r-card); font-size: var(--t-row); }
 #home .today-hero.finished .home-go { background: var(--card2); color: var(--text); box-shadow: none; }
 .home-label { margin: 26px 0 2px; font-size: var(--t-sub); font-weight: 650; text-transform: none; letter-spacing: 0; color: var(--muted); }
 .home-rows { display: grid; }
@@ -1212,7 +1217,7 @@ input.switch:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px
 #roTuneCard[data-state="idle"] .ro-tune-note { font-size: var(--t-title); margin: 0; }
 #roTuneCard[data-state="idle"] .ro-tune-cents:empty { display: none; }
 #roPhaseTune .ro-actions { flex-direction: row; }
-#roPhaseTune .ro-actions .btn.huge { min-height: 56px; font-size: var(--t-row); border-radius: var(--r-card); }
+#roPhaseTune .ro-actions .btn.huge { min-height: var(--btn-h); font-size: var(--t-row); border-radius: var(--r-card); }
 #roPhaseTune .ro-actions #roTuneStart { flex: 0 0 auto; width: auto; padding: 0 18px; }
 #roPhaseTune .ro-actions #roGoRecord { flex: 1; }
 #roPhaseTune .ro-actions .btn.huge { padding: 0 14px; white-space: nowrap; height: auto; }
@@ -1405,7 +1410,7 @@ input.switch:checked::after { background: var(--gold); }
   box-shadow: 0 0 0 2px var(--card), 0 0 0 3px color-mix(in srgb, var(--gold) 35%, transparent); }
 .up-steps b { font-size: var(--t-row); }
 .up-steps span { color: var(--muted); font-size: var(--t-sub); }
-.up-wrap .up-go { margin-top: 6px; min-height: 58px; border-radius: var(--r-card); box-shadow: 0 10px 22px -10px color-mix(in srgb, var(--gold) 60%, transparent); }
+.up-wrap .up-go { margin-top: 6px; min-height: var(--btn-h); border-radius: var(--r-card); box-shadow: 0 10px 22px -10px color-mix(in srgb, var(--gold) 60%, transparent); }
 .up-wrap .up-name { text-align: center; }
 .up-wrap .up-pct { text-align: center; margin-top: -116px; position: relative; font-size: var(--t-d1); text-shadow: 0 2px 12px color-mix(in srgb, var(--black) 80%, transparent); }
 .up-spin + .up-name { order: -1; }
@@ -1646,6 +1651,9 @@ html .card, html .sv-next, html .set-box, html .path-card, html .ptile,
 #tunerView .tu-strings button.tstr { border-radius: var(--r-tile); }
 /* buttons: one height, one shape */
 html .btn.primary, html .btn.second, #lesson .lesson-foot .actions .btn { min-height: var(--btn-h); border-radius: var(--r-pill); }
+/* V4 (fix round 2026-12-13): ONE main button: 54 px, a 17 px label, on every screen (it was 63 on the tool screens, 59 on
+   Today, 56 in Record my oud); the big second buttons beside it the same height */
+html .btn.huge { min-height: var(--btn-h); padding-block: 0; font-size: var(--t-row); }
 html .btn.primary.huge { min-height: var(--btn-h); }
 html .mc-link, html .loop-btn { min-height: var(--btn-h-sm); border-radius: var(--r-pill); }
 /* text: the card title, the row title, the secondary line */

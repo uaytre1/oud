@@ -30,7 +30,7 @@ const routes = ['#/', '#/songs', '#/practice', '#/song', '#/lesson/1/listen', '#
       const scr = [...document.querySelectorAll('.screen')].find((s) => !s.hidden && vis(s));
       const BR = /rgb\(217, 174, 98\)|rgb\(231, 194, 127\)/;
       const nm = (e) => ((e.id ? '#' + e.id + ' ' : '') + (e.innerText || e.getAttribute('aria-label') || (e.className && (e.className.baseVal ?? e.className)) || e.tagName) + '').replace(/\s+/g, ' ').trim().slice(0, 30);
-      const mains = [...scr.querySelectorAll('button, a, summary')].filter(vis).filter((e) => BR.test(getComputedStyle(e).backgroundImage + getComputedStyle(e).backgroundColor))
+      const mains = [...scr.querySelectorAll('button, a, summary')].filter(vis).filter((e) => e.id !== 'qzPlay')   /* the quiz's round play disc is not a main button */.filter((e) => BR.test(getComputedStyle(e).backgroundImage + getComputedStyle(e).backgroundColor))
         .map((e) => ({ n: nm(e), h: Math.round(e.getBoundingClientRect().height) }));
       const brass = [];
       for (const e of scr.querySelectorAll('*')) {
