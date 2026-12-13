@@ -209,15 +209,15 @@
 #lesson #stage .lchip.tight.fit-m .ar { font-size: var(--t-title); }
 #lesson #stage .lchip.tight.fit-s .ar { font-size: var(--t-card); }
 #lesson #stage .lchip.tight.fit-xs .ar { font-size: var(--t-row); }   /* NAME_WHOLE (R4): the last step before a wider box */
-/* the count-in: a small brass disc on top of the fret with three dots under it; never over a chip (motion.md fix 3) */
+/* the count-in: a small pearl disc (pearl = now; RC3: it was brass, which means "act") on top of the fret with three dots under it; never over a chip (motion.md fix 3) */
 #lesson #stage .lane .count-in { position: absolute; inset: auto; left: 74%; top: 10px; width: 44px; height: 44px; margin-left: -22px; z-index: 3;
-  display: grid; place-items: center; border-radius: var(--r-round); background: var(--gold); color: var(--on-gold);
+  display: grid; place-items: center; border-radius: var(--r-round); background: var(--pearl-2); color: var(--on-gold);
   font: 650 var(--t-title-l)/1 var(--ui); text-shadow: none; pointer-events: none; }
 #lesson #stage .lane .count-in:empty { display: none; }
 #lesson #stage .cin-dots { position: absolute; left: 74%; bottom: 10px; z-index: 3; display: flex; gap: 6px; transform: translateX(-50%); visibility: hidden; }
 #lesson #stage .cin-dots.on { visibility: visible; }
-#lesson #stage .cin-dots i { width: 14px; height: 14px; border-radius: var(--r-round); border: 2px solid var(--gold); }
-#lesson #stage .cin-dots i.on { background: var(--gold); }
+#lesson #stage .cin-dots i { width: 14px; height: 14px; border-radius: var(--r-round); border: 2px solid var(--pearl-2); }
+#lesson #stage .cin-dots i.on { background: var(--pearl-2); }
 /* under the lane: the loop message / pass rule, "Next" and the neck; no second note card (the chip at the fret is "now") */
 #lesson[data-step=time] #stage .big { flex: 1 1 auto; justify-content: flex-start; padding-top: 4px; }
 #lesson[data-step=time] #stage .note-box, #lesson[data-step=time] #stage .big-where { display: none; }
@@ -270,7 +270,7 @@ body.in-lesson { padding-bottom: 0; }
 #lesson #stage .result .r-head { margin: 0; font-size: var(--t-title-l); font-weight: 650; line-height: 1.15; }
 #lesson #stage .result .r-ring2 svg { width: 96px; height: 96px; }
 #lesson #stage .result .r-ring2 > b { font-size: var(--t-title-l); }
-#lesson #stage .result .r-ring2.warn .rg-f { stroke: var(--warn); }
+#lesson #stage .result .r-ring2.warn .rg-f, #lesson #stage .result .r-ring2:not(.full) .rg-f { stroke: var(--warn); }   /* RC3: short of full is amber, full is green (style.css), never brass */
 #lesson #stage .result .r-beads { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; direction: rtl; margin: 0; padding: 0; }
 #lesson #stage .result .r-beads > span { min-width: 40px; padding: 2px 8px; border-radius: var(--r-tile); text-align: center; font: 600 var(--t-card)/1.4 var(--ar);
   background: var(--ok-soft); color: var(--ok); border: 2px solid transparent; }
@@ -295,7 +295,7 @@ body.in-lesson { padding-bottom: 0; }
 #lesson #stage .result .r3v { font: 600 var(--t-sub)/1.35 var(--ui); }
 #lesson #stage .result .r3ok { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; font-weight: 600; font-size: var(--t-cap); line-height: 1.3; color: var(--ok); }
 #lesson #stage .result .r-later { margin: 0; font-weight: 600; font-size: var(--t-sub); line-height: 1.35; color: var(--text); }
-#lesson #stage .result .r-later b { display: block; color: var(--gold); font-size: var(--t-cap); }
+#lesson #stage .result .r-later b { display: block; color: var(--muted); font-size: var(--t-cap); }   /* RC3: a label, not brass */
 #lesson #stage .result .r-rule { margin: 0; font-weight: 600; font-size: var(--t-cap); line-height: 1.3; color: var(--muted); }
 #lesson #stage .result .r-mem { margin: 0; font-size: var(--t-sub); color: var(--muted); }
 #lesson #stage .result .r-acts { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
