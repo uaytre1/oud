@@ -7,6 +7,13 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-13 [claude] Build 2026-12-13.18: last recheck items RC12-RC15
+- Merged work12/small: beadsAlong leaves uncounted 'rep' chips out of the In time strip (js/app.js lesson section); the song page line label
+  wraps below 360 px; Settings rows keep their inset; the resting Pass goal is a muted 15 px caption. Test: tools/lab/ui-tests/small-recheck.cjs.
+- Tested (Chromium, on top of Antigravity's .15-.17): check_release, unit 99/99, lint_css 0, check_docs, smoke, lesson-short, orn-lesson,
+  small-recheck 12/0, home-flows, design-measure, songs-page PASS. Not tested: iPhone, Safari, VoiceOver.
+- Next: Antigravity's audit of .15 (note sheet iPhone share first), RC10, then the Parked list in STATE.md.
+
 ## 2026-12-13 [antigravity] Build 2026-12-13.17: OUD_NATURAL v3 — continuous silky acoustic oud ring & wood-room ambiance (js/plucks.js)
 - Direct ear-to-ear A/B listening of real oud (`hob-min-tihib-player-1.m4a`) vs Build .16 revealed why playback still felt slightly choppy/disconnected: the fast bus compressor (`8 ms` attack) was ducking note tails on every new attack, `±11c` slide detune added subtle pitch wobble on repeated figures, `3100 Hz` per-voice LPF dulled singing overtones, and the `240 ms` room died too quickly between phrases.
 - Upgraded `OUD_NATURAL` in `js/plucks.js` (still 100% bypassed during `EAR_RENDER`): removed pumping bus compressor and `±11c` pitch wobble (keeps organic `+3.5c / 22 ms` pluck-tension settle); widened cross-course ring (`-2.5 dB` over `220 ms` from `+45 ms`) and same-course crossfade (`150 ms` from `+15 ms`); restored singing upper clarity (`12000 -> 4800 Hz` down / `8500 -> 3800 Hz` up over `0.65 s` + transparent cedar EQ); upgraded open-string sympathetic bed (`1.45x`) and velvety `0.74 s` acoustic wooden-room IR (`24%` wet, `140-3800 Hz`, zero hiss) so consecutive notes fuse continuously like a real acoustic oud performance.
