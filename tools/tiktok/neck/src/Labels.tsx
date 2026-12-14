@@ -11,8 +11,9 @@ const ease = Easing.bezier(0.22, 1, 0.36, 1);
 const nameParts = (ar: string) => { const m = ar.match(/^(.*?)(½?[♭♯♮])$/); return m ? [m[1], m[2]] : [ar, '']; };
 // a note name with its sign (سي♭, مي½♭): the name alone decides the centre and the size (every note the same), the sign is
 // a small mark tucked at its top right corner, so it never pushes the name aside or runs out of a card
-const Name: React.FC<{ base: string; sign: string; k?: number; top?: string }> = ({ base, sign, k = 0.34, top = '0.08em' }) => (
-  <span style={{ position: 'relative', display: 'inline-block' }}>
+// lift: a name ending in ي (سي ري مي) hangs its tail low and looks dropped; it is raised a little so it sits like فا or صول
+const Name: React.FC<{ base: string; sign: string; k?: number; top?: string; lift?: number }> = ({ base, sign, k = 0.34, top = '0.08em', lift = 0.06 }) => (
+  <span style={{ position: 'relative', display: 'inline-block', translate: `0px ${/ي$/.test(base) ? -lift : 0}em` }}>
     {base}
     {sign && <span style={{ position: 'absolute', left: '96%', top, fontSize: `${k}em`, lineHeight: 1, whiteSpace: 'nowrap', letterSpacing: '-0.04em' }}>{sign}</span>}
   </span>
@@ -31,7 +32,7 @@ export const NoteName: React.FC<{ notes: Note[]; top?: number; size?: number }> 
     <div style={{ position: 'absolute', left: SAFE_L, width: SAFE_W, top, height: 360, direction: 'rtl', textAlign: 'center' }}>
       <div style={{ height: Math.round(size * 1.42), display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: 0.35 + 0.65 * k, translate: `0px ${(14 * (1 - k)).toFixed(2)}px` }}>
         <bdi dir="ltr" style={{ font: `700 ${size}px/1 Amiri`, color: PEARL, textShadow: `0 0 54px rgba(242,178,76,${(glow * 0.6).toFixed(3)}), 0 0 14px rgba(247,231,198,${(glow * 0.6).toFixed(3)})` }}>
-          <Name base={base} sign={sign} k={0.3} top="30%" />
+          <Name base={base} sign={sign} k={0.3} top="30%" lift={0.22} />
         </bdi>
         {n.octave && <span style={{ font: '700 50px "Noto Naskh Arabic"', color: GOLD, marginInlineStart: 22, alignSelf: 'flex-start', marginTop: 40 }}>{n.octave}</span>}
       </div>
