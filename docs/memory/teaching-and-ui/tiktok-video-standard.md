@@ -47,7 +47,7 @@ dated line in `docs/memory/core/decisions.md`. Everything below is what the code
 | Phrase map | every place the current line uses, as a hollow ring r 20, 2 px `rgba(243,210,139,.15)` with its finger number at `rgba(243,210,139,.22)` 24 px (open strings at the nut); a hint only |
 | Finger dot | r 21 `#F7E7C6` with a gold glow, finger number (Arabic-Indic) in `#150C06`; open string: a ring at the nut with «٠» |
 | Risha | a gold `#F2B24C` chevron ↓/↑ on a dark disc `rgba(21,12,6,.78)` r 24, at x 900, 40 px off the string, in the stroke's direction |
-| Cards | strip y 1130 (x 76-1004, faded at both ends, readable cards inside x 151-929), 4 cards 154 x 278, radius 30: the playing card in the gold slot (centre x 852): `#24160C`, 3 px `#F2B24C` border + glow; the next one «التالي» above it (`#F3D28B` 34 px), 2 px `rgba(243,210,139,.35)`; the rest `#1D1109`. Each card: the name (Noto Naskh 700 68 px), «وتر ٣» (36 px), the finger badge (52 px circle, cream with the number; open «٠» ring) and the risha arrow (Archivo 42 px). Gaps: 8-70 px by the time to the next note, +54 px and a thin gold line where a line of the song ends |
+| Cards | **still sets, a moving highlight** (owner, 2026-12-14: a strip that slides on every note is too fast): each line of the song is cut into even sets of up to 4 cards (v01: 4+4, 4, 3, 3+3, 3+2), centred in x 151-929 at y 1126, first card on the right; a repeated pick is ONE card whose arrows light one by one (↓↑↓↑). Cards 154 x 278, radius 30, 22 px apart: the playing one `#24160C` with a 3 px `#F2B24C` border and glow; the next «التالي» (`#F3D28B` 34 px) with 2 px `rgba(243,210,139,.35)`; played ones at 35 %; the rest `#1D1109`. Each card: the name (Noto Naskh 700 68 px), «وتر X» (36 px), the finger badge (52 px cream circle; open «٠» ring) and the arrows (Archivo 38 px, the current pick gold) |
 | Nothing else | no outer card, no legend, no buttons, no progress bar, no badge («مثال» only on example mockups) |
 
 ## 4. Colours (the only ones)
@@ -73,9 +73,10 @@ Archivo (arrows). Rendered in Chromium (Arabic shaped by the browser).
 - String: a two-mode standing wave from the finger (a node) to the bridge, 4 px at the neck's end, decay 0.45 s, slowed
   "visual" frequencies 5.2 and 9.1 Hz (smooth at 60 fps, never a jitter); faster damping when the hand moves on.
 - Big note: on a new name, opacity 0.35 -> 1 and 14 px rise in 0.16 s (ease-out); glow fades from strong to calm in 0.25 s.
-- Cards: each note's step is a soft 0-to-100 ease-in-out (sine) over 0.45 s, centred on its onset (from 0.225 s before
-  to 0.225 s after); the steps add up, so a fast run is one steady calm motion with the playing card in the gold slot and
-  a long note settles and rests. A played card dims to 35 % at once (owner, 2026-12-14: the one-step snap read too fast).
+- Cards: they stand still; only the gold highlight moves, card to card, on each onset. A set change is ONE soft
+  0-to-100 ease-in-out (sine) of 0.5 s that ends as the new set's first note sounds (or, when the notes are too quick,
+  starts 0.08 s after the old set's last card lit): the old set fades out over its first 45 % (moving 70 px right), the new
+  one fades in from 35 % (from 90 px left). About 6 changes in 12 s instead of 40 slides.
 - Phrase map: a new line's rings fade in over 0.3 s; the played place's ring steps aside and returns over 0.25 s.
 - Header: big for 0-1.2 s (ease-in 0-0.45 s), settles 1.2-1.75 s.
 - Tail: 1.1 s after the last note's end, then the file ends (the last 0.6 s of sound fades out).

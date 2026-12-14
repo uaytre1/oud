@@ -212,3 +212,89 @@ export const PhraseMap: React.FC<{ notes: Note[] }> = ({ notes }) => {
     </svg>
   );
 };
+
+// ---- the final template's note strip (owner, 2026-12-14: a strip that slides on every note "snaps" and is too fast to
+// read in this song's quick runs). The cards stand still in small sets (a line of the song, cut into sets of up to 4,
+// even sizes); a repeated pick is ONE card whose arrows light one by one; only the gold highlight moves, card to card.
+// When a set is done, the next set slides in once: a soft 0-to-100 ease-in-out of 0.5 s, finishing as its first note
+// sounds. About 6 slides in 12 s instead of 40. ----
+const PCARD_W = 154, PCARD_H = 278, PGAP = 22, P_Y = 1130, P_TURN = 0.5;
+type Group = { notes: Note[]; first: Note };
+const pagesOf = (notes: Note[]) => {
+  const lines = new Map<number, Group[]>();
+  for (const n of notes) {
+    const gs = lines.get(n.line) ?? []; lines.set(n.line, gs);
+    const last = gs[gs.length - 1];
+    if (last && last.first.group === n.group) last.notes.push(n);
+    else gs.push({ notes: [n], first: n });
+  }
+  const pages: Group[][] = [];
+  for (const gs of lines.values()) {
+    const k = Math.ceil(gs.length / 4), size = Math.ceil(gs.length / k);
+    for (let i = 0; i < gs.length; i += size) pages.push(gs.slice(i, i + size));
+  }
+  return pages;
+};
+export const PagedLane: React.FC<{ notes: Note[] }> = ({ notes }) => {
+  const { t, ci, frame, fps } = useNow(notes);
+  const before = frame < onsetFrame(notes[0], fps);
+  const pages = React.useMemo(() => pagesOf(notes), [notes]);
+  // one turn per page change, always a full soft P_TURN: it ends as the new page's first note sounds when there is time,
+  // else it starts just after the old page's last card lit and ends a little after (the new card lights while it settles)
+  const turns = React.useMemo(() => {
+    const out: number[] = []; let prevEnd = -Infinity;
+    for (let b = 0; b + 1 < pages.length; b++) {
+      const t0 = pages[b + 1][0].first.t_on, lastOn = pages[b][pages[b].length - 1].first.t_on;
+      const s0 = Math.max(lastOn + 0.08, t0 - P_TURN, prevEnd);
+      out.push(s0); prevEnd = s0 + P_TURN;
+    }
+    return out;
+  }, [pages]);
+  let pi = 0, turn = 0;
+  for (let b = 0; b < turns.length; b++) {
+    if (t >= turns[b] + P_TURN) pi = b + 1;
+    else if (t >= turns[b]) { pi = b; turn = Easing.inOut(Easing.sin)((t - turns[b]) / P_TURN); break; }
+    else break;
+  }
+  const cur = notes[ci];
+  const pageW = (p: Group[]) => p.length * PCARD_W + (p.length - 1) * PGAP;
+  const render = (p: Group[], dx: number, op: number, incoming: boolean) => {
+    const w = pageW(p), right = SAFE_L + SAFE_W / 2 + w / 2; // the set is centred; its first card on the right (RTL)
+    const cg = before ? -1 : p.findIndex((g) => g.notes.some((n) => n.i === cur.i));
+    const curBeforePage = !before && cur.t_on < p[0].first.t_on;
+    return p.map((g, j) => {
+      const x = right - (j + 1) * PCARD_W - j * PGAP + dx;
+      const playing = cg === j;
+      const played = cg >= 0 ? j < cg : !curBeforePage && !before && !incoming;
+      const isNext = cg >= 0 ? j === cg + 1 : (before || curBeforePage) && j === 0;
+      const n = g.first;
+      const pickNow = playing ? g.notes.findIndex((m) => m.i === cur.i) : -1;
+      return (
+        <div key={`${n.i}`} style={{ position: 'absolute', left: x, top: P_Y - 4, width: PCARD_W, opacity: op * (played ? 0.35 : 1) }}>
+          {isNext && <div style={{ position: 'absolute', top: -46, width: PCARD_W, textAlign: 'center', font: '700 34px/1 "Noto Naskh Arabic"', color: PEARL2 }}>التالي</div>}
+          <div style={{ height: PCARD_H, boxSizing: 'border-box', borderRadius: 30, display: 'flex', flexDirection: 'column', alignItems: 'center', paddingTop: 20, gap: 16, direction: 'rtl',
+            background: playing ? '#24160C' : '#1D1109',
+            boxShadow: playing ? `inset 0 0 0 3px ${BRASS_HI}, 0 0 24px -2px rgba(242,178,76,.45)` : isNext ? 'inset 0 0 0 2px rgba(243,210,139,.35)' : 'none' }}>
+            <div style={{ font: '700 68px/1.05 "Noto Naskh Arabic"', color: playing ? PEARL1 : CREAM, whiteSpace: 'nowrap' }}><Name ar={n.name_ar} k={0.32} /></div>
+            <span style={{ font: '700 36px/1 "Noto Naskh Arabic"', color: playing ? PEARL1 : CREAM }}>وتر {AD(n.string)}</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, direction: 'rtl' }}>
+              <span style={{ width: 52, height: 52, borderRadius: 26, display: 'grid', placeItems: 'center', font: '700 34px/1 "Noto Naskh Arabic"',
+                background: n.finger ? (playing ? PEARL1 : 'rgba(246,239,228,.82)') : 'transparent', color: n.finger ? '#150C06' : CREAM, boxShadow: n.finger ? 'none' : `inset 0 0 0 2px ${MUTED}` }}>{n.finger ? AD(n.finger) : '٠'}</span>
+              <span style={{ display: 'flex', direction: 'ltr', font: '700 38px/1 Archivo', letterSpacing: g.notes.length > 3 ? '-0.06em' : 0 }}>
+                {g.notes.slice(0, 6).map((m, q) => <span key={q} style={{ color: playing && q === pickNow ? BRASS_HI : playing && q < pickNow ? 'rgba(242,178,76,.55)' : MUTED }}>{m.risha === 'down' ? '↓' : '↑'}</span>)}
+              </span>
+            </div>
+            {n.octave && <span style={{ position: 'absolute', top: -14, right: 10, font: '700 22px/1 "Noto Naskh Arabic"', color: PEARL2 }}>{n.octave}</span>}
+          </div>
+        </div>
+      );
+    });
+  };
+  return (
+    <div style={{ position: 'absolute', inset: 0 }}>
+      {/* the old set leaves first (fades in the first 45 %), the new one arrives after (from 35 %): they barely overlap */}
+      {render(pages[pi], 70 * turn, 1 - Easing.inOut(Easing.sin)(Math.min(1, turn / 0.45)), false)}
+      {turn > 0.35 && pages[pi + 1] && render(pages[pi + 1], -90 * (1 - turn), Easing.inOut(Easing.sin)(Math.min(1, (turn - 0.35) / 0.65)), true)}
+    </div>
+  );
+};
