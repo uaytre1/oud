@@ -3,7 +3,7 @@
 // Six looks: A the app exactly (flat ebony, a hairline edge); B real ebony (fine grain, bone nut, binding, a soft key
 // light); C the app's neck on a card like an app screen; D a close-up of A; E lines only (no board); F walnut.
 import React from 'react';
-import { AD, BOARD, BOARD_EDGE, boardBottom, boardTop, CARD2, END_X, FAINT, NUT_X, pressMm, STRING, xOfMm, courseY } from './geometry';
+import { AD, BOARD, BOARD_EDGE, boardBottom, boardTop, CARD2, END_X, NUT_X, PEG_CX, PEG_X0, pressMm, STRING, xOfMm, courseY } from './geometry';
 
 export type Look = 'A' | 'B' | 'C' | 'D' | 'E' | 'F';
 const X1 = END_X + 40; // the board runs on past the safe edge; faded out by the mask
@@ -17,7 +17,7 @@ export const NeckArt: React.FC<{ look: Look }> = React.memo(({ look }) => {
     <svg width={1080} height={1920} viewBox="0 0 1080 1920" style={{ position: 'absolute', inset: 0 }}>
       <defs>
         <linearGradient id="fadeR" x1="0" x2="1">
-          <stop offset="0" stopColor="#fff" /><stop offset={(840 / 1080).toFixed(3)} stopColor="#fff" /><stop offset={(END_X / 1080).toFixed(3)} stopColor="#000" />
+          <stop offset="0" stopColor="#fff" /><stop offset={((END_X - 60) / 1080).toFixed(3)} stopColor="#fff" /><stop offset={(END_X / 1080).toFixed(3)} stopColor="#000" />
         </linearGradient>
         <mask id="fadeMask" maskUnits="userSpaceOnUse" x="0" y="0" width="1080" height="1920"><rect width="1080" height="1920" fill="url(#fadeR)" /></mask>
         <linearGradient id="ebony" x1="0" y1="0" x2="0" y2="1">
@@ -50,11 +50,11 @@ export const NeckArt: React.FC<{ look: Look }> = React.memo(({ look }) => {
         {look === 'E' && <path d={`M${NUT_X} ${t0} L${X1} ${boardTop(X1)} M${NUT_X} ${b0} L${X1} ${boardBottom(X1)}`} stroke="rgba(237,227,208,.14)" strokeWidth={2} />}
       </g>
       {look === 'E'
-        ? <rect x={70} y={t0 - 14} width={NUT_X - 78} height={b0 - t0 + 28} rx={14} fill="none" stroke="rgba(237,227,208,.16)" strokeWidth={2} />
-        : <rect x={66} y={t0 - 14} width={NUT_X - 72} height={b0 - t0 + 28} rx={14} fill={BOARD_EDGE} />}
+        ? <rect x={PEG_X0 + 4} y={t0 - 14} width={NUT_X - PEG_X0 - 12} height={b0 - t0 + 28} rx={14} fill="none" stroke="rgba(237,227,208,.16)" strokeWidth={2} />
+        : <rect x={PEG_X0} y={t0 - 14} width={NUT_X - PEG_X0 - 6} height={b0 - t0 + 28} rx={14} fill={BOARD_EDGE} />}
       <rect x={NUT_X - 5} y={t0 - 1} width={6} height={b0 - t0 + 2} rx={2} fill={real ? 'url(#nut)' : STRING} opacity={real ? 1 : 0.8} />
       {[1, 2, 3, 4, 5, 6].map((c) => (
-        <text key={c} x={(66 + NUT_X - 6) / 2} y={courseY(c, NUT_X) + 9} textAnchor="middle" fill={FAINT} style={{ font: '700 25px "Noto Naskh Arabic"' }}>{AD(c)}</text>
+        <text key={c} x={PEG_CX} y={courseY(c, NUT_X) + 10} textAnchor="middle" fill="#b9a98f" style={{ font: '700 29px "Noto Naskh Arabic"' }}>{AD(c)}</text>
       ))}
     </svg>
   );
