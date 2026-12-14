@@ -12,12 +12,15 @@ export const OPEN = [60, 55, 50, 45, 43, 41]; // js/notes.js STRINGS, courses 1-
 export const SAFE_L = 151;
 export const SAFE_R = 929;
 export const SAFE_W = SAFE_R - SAFE_L;
-export const PEG_X0 = SAFE_L + 4;
-export const NUT_X = SAFE_L + 86; // the nut's playing edge
+// the neck is above TikTok's button rail, so it spans 90 % of the width (owner, 2026-12-14)
+export const NECK_L = 54;
+export const NECK_R = 1026;
+export const PEG_X0 = NECK_L;
+export const NUT_X = NECK_L + 86; // the nut's playing edge
 export const PEG_CX = (PEG_X0 + NUT_X - 6) / 2;
-export const MM = 3.3; // px per mm along the strings
+export const MM = 3.9; // px per mm along the strings
 export const JOINT_MM = 200; // where the neck meets the body (an oud neck is about 19-21 cm)
-export const END_X = SAFE_R; // the right safe edge: the strings fade out before it
+export const END_X = NECK_R; // the neck's right end: the strings fade out before it
 export let CENTER_Y = 1005;
 export const setCenterY = (y: number) => { CENTER_Y = y; };
 export const SPACING_NUT = 31; // course to course at the nut, px (44 mm board x 1.2)
@@ -47,6 +50,8 @@ export const ACTIVE = '#F7E7C6';
 export const COURSE_COLOR: Record<number, string> = { 1: ACTIVE, 2: ACTIVE, 3: ACTIVE, 4: ACTIVE, 5: ACTIVE, 6: ACTIVE };
 export const COURSE_NAME: Record<number, string> = { 1: 'دو', 2: 'صول', 3: 'ري', 4: 'لا', 5: 'صول', 6: 'فا' };
 export const FINGER_NAME: Record<number, string> = { 1: 'السبابة', 2: 'الوسطى', 3: 'البنصر', 4: 'الخنصر' };
+// the finger pill, in everyday Saudi words (the owner's wording, 2026-12-14, verbatim)
+export const FINGER_LABEL: Record<number, string> = { 0: 'وتر مفتوح (٠)', 1: 'الإصبع ١ — الأول', 2: 'الإصبع ٢ — الوسط', 3: 'الإصبع ٣ — الثالث', 4: 'الإصبع ٤ — الصغير' };
 export const AD = (x: number | string) => String(x).replace(/\d/g, (c) => '٠١٢٣٤٥٦٧٨٩'[+c]);
 
 // the app's own tokens (style.css :root): pearl = ONLY "now" (the note, the finger dot, the lit string); brass is for buttons

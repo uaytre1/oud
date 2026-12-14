@@ -91,10 +91,9 @@ export const Strings: React.FC<{ notes: Note[] }> = ({ notes }) => {
   }
 
   // the risha's stroke: crosses the course on the onset, then its arrow rests and fades
-  const rx = 818, ry = courseY(cur.string, rx), dir = cur.risha === 'down' ? 1 : -1;
+  const rx = 900, ry = courseY(cur.string, rx), dir = cur.risha === 'down' ? 1 : -1;
   const sweep = interpolate(curAge, [0, 0.12], [-34, 22], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: ease });
   const rOp = before ? 0 : interpolate(curAge, [0, 0.05, 0.35, 0.7], [0.0, 1, 1, 0.35], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
-  const streak = interpolate(curAge, [0, 0.12, 0.3], [0, 1, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
   const openRing = !before && !cur.finger;
 
   return (
@@ -127,10 +126,19 @@ export const Strings: React.FC<{ notes: Note[] }> = ({ notes }) => {
           <text y={10} textAnchor="middle" fill={INK} style={{ font: '700 30px "Noto Naskh Arabic"' }}>{AD(marker.f)}</text>
         </g>
       )}
+      {/* on each onset a warm-gold ripple from the finger (or the open-string ring) and a brief gold lift on the string */}
+      {!before && curAge < 0.45 && (() => {
+        const p = curAge / 0.45, at = cur.finger ? { x: pressX(cur), y: courseY(cur.string, pressX(cur)) } : { x: NUT_X + 22, y: courseY(cur.string, NUT_X) };
+        return (
+          <g>
+            <circle cx={at.x} cy={at.y} r={22 + 46 * Easing.out(Easing.cubic)(p)} fill="none" stroke={BRASS_HI} strokeWidth={3 * (1 - p) + 0.5} opacity={0.6 * (1 - p)} />
+            <path d={`M${at.x.toFixed(1)} ${at.y.toFixed(1)} L${END_X - 70} ${courseY(cur.string, END_X - 70).toFixed(1)}`} stroke={BRASS_HI} strokeWidth={6} strokeOpacity={0.32 * (1 - p)} fill="none" style={{ filter: 'blur(4px)' }} />
+          </g>
+        );
+      })()}
       {rOp > 0.01 && (
         <g opacity={rOp}>
-          <rect x={rx - 5} y={ry + dir * sweep - (dir > 0 ? 70 : 0)} width={10} height={70} rx={5} fill="url(#streak)" opacity={streak} />
-          <g transform={`translate(${rx} ${(ry + dir * (sweep + 30)).toFixed(2)})`}>
+          <g transform={`translate(${rx} ${(ry + dir * (sweep + 40)).toFixed(2)})`}>
             <circle r={24} fill="rgba(21,12,6,.78)" />
             <path d={dir > 0 ? 'M-12 -6 L0 6 L12 -6' : 'M-12 6 L0 -6 L12 6'} fill="none" stroke={BRASS_HI} strokeWidth={5} strokeLinecap="round" strokeLinejoin="round" />
           </g>

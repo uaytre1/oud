@@ -23,24 +23,22 @@ const useFonts = () => {
 // each design's layout: where the name, the neck and the lane sit (all inside the safe area x 60-900, y 400-1560)
 // the song, quiet at the top; for the first 1.5 s a larger banner with the singer, which then settles into the header
 const ease = Easing.bezier(0.16, 1, 0.3, 1);
-const SongHeader: React.FC<{ title: string; singer: string; sub: string }> = ({ title, singer, sub }) => {
+const SongHeader: React.FC<{ title: string; sub: string }> = ({ title, sub }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const t = frame / fps;
-  const q = interpolate(t, [1.5, 2.1], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: ease });
+  const q = interpolate(t, [1.2, 1.75], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: ease });
   const enter = interpolate(t, [0, 0.45], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: ease });
   return (
-    <div style={{ position: 'absolute', left: SAFE_L, width: SAFE_W, top: 240, height: 110, direction: 'rtl', textAlign: 'center' }}>
-      <div style={{ font: `600 ${(84 - 38 * q).toFixed(1)}px/1.1 Amiri`, color: CREAM, opacity: 0.7 + 0.3 * enter, translate: `0px ${(8 * (1 - enter)).toFixed(2)}px` }}>
-        {title}<span style={{ opacity: 1 - q }}>{q < 0.99 ? ` — ${singer}` : ''}</span>
-      </div>
-      <div style={{ font: '600 28px/1.3 "Noto Naskh Arabic"', color: MUTED, marginTop: 8, opacity: q }}>{sub}</div>
+    <div style={{ position: 'absolute', left: SAFE_L, width: SAFE_W, top: 214, height: 110, direction: 'rtl', textAlign: 'center', opacity: 0.75 + 0.25 * enter, translate: `0px ${(10 * (1 - enter)).toFixed(2)}px` }}>
+      <div style={{ font: `700 ${(76 - 26 * q).toFixed(1)}px/1.1 Amiri`, color: CREAM }}>{title}</div>
+      <div style={{ font: `600 ${(38 - 9 * q).toFixed(1)}px/1.3 "Noto Naskh Arabic"`, color: q < 1 ? '#c9b48f' : MUTED, marginTop: 6 }}>{sub}</div>
     </div>
   );
 };
 
 const LAYOUT = {
-  A: { k: 1, neck: 950, name: 345, size: 172, lane: 1165 },
+  A: { k: 1.25, neck: 885, name: 318, size: 168, lane: 1130 },
   B: { k: 1.2, neck: 1150, name: 250, size: 200, lane: 640 },
   C: { k: 1, neck: 860, name: 330, size: 160, lane: 1080 },
   D: { k: 1.75, neck: 860, name: 240, size: 160, lane: 1130 },
@@ -48,7 +46,7 @@ const LAYOUT = {
   F: { k: 1.2, neck: 840, name: 260, size: 190, lane: 1070 },
 };
 
-export const NeckLesson: React.FC<NeckProps> = ({ notes, hook, example, transparent, look = 'A', title = 'حب إيه', singer = 'أم كلثوم', sub = 'مقام بياتي • ٦ أوتار' }) => {
+export const NeckLesson: React.FC<NeckProps> = ({ notes, hook, example, transparent, look = 'A', title = 'حب إيه', sub = 'مقام بياتي — ٦ أوتار' }) => {
   useFonts();
   const L = LAYOUT[look];
   setWidthK(L.k); setCenterY(L.neck);
@@ -56,7 +54,7 @@ export const NeckLesson: React.FC<NeckProps> = ({ notes, hook, example, transpar
   return (
     <AbsoluteFill style={{ background: transparent ? 'transparent' : BG }}>
       {look === 'A' && <div style={{ position: 'absolute', inset: 0, background: 'radial-gradient(ellipse 62% 26% at 50% 47%, rgba(36,20,10,.45), rgba(36,20,10,0) 75%), radial-gradient(ellipse 80% 40% at 50% 47%, #24140A73, transparent 70%)' }} />}
-      {look === 'A' && <SongHeader title={title} singer={singer} sub={sub} />}
+      {look === 'A' && <SongHeader title={title} sub={sub} />}
       {(look === 'B' || look === 'F') && <div style={{ position: 'absolute', inset: 0, background: `radial-gradient(ellipse 70% 30% at 45% ${look === 'B' ? 62 : 55}%, rgba(247,242,232,.07), rgba(247,242,232,0) 70%)` }} />}
       {look === 'C' && (
         <div style={{ position: 'absolute', left: 28, width: 872, top: 236, height: 1214, borderRadius: 40, background: CARD, boxShadow: '0 30px 60px rgba(0,0,0,.45)' }}>
@@ -77,7 +75,7 @@ export const NeckLesson: React.FC<NeckProps> = ({ notes, hook, example, transpar
       <NeckArt look={look} />
       <Strings notes={notes} />
       <NoteLane notes={notes} y={L.lane} />
-      <LaneKey y={look === 'B' ? L.lane + 262 : L.lane + 272} />
+      <LaneKey y={look === 'A' ? L.lane + 340 : look === 'B' ? L.lane + 262 : L.lane + 272} />
     </AbsoluteFill>
   );
 };
