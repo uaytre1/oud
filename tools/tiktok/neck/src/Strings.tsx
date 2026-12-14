@@ -42,7 +42,7 @@ export const Strings: React.FC<{ notes: Note[] }> = ({ notes }) => {
       age = r.age;
       amp = 4 * Math.exp(-age / 0.45) * (r.movedAge != null ? Math.exp(-r.movedAge / 0.12) : 1) * (r.note.risha === 'down' ? 1 : -1);
     }
-    const col = active ? '#F3D28B' : STRING; // the string being played: warm gold, clearly lit (owner, 2026-12-14)
+    const col = active ? '#F0DCB4' : STRING; // the string being played: warm gold, clearly lit (owner, 2026-12-14)
     return (
       <g key={c} opacity={active ? 1 : 0.55}>
         {stringsOf(c).map((dy, j) => {
@@ -62,8 +62,8 @@ export const Strings: React.FC<{ notes: Note[] }> = ({ notes }) => {
             <g key={j}>
               <path d={`${still} M${x0.toFixed(1)},${(base(x0) + 5).toFixed(2)} L${X_END},${(base(X_END) + 5).toFixed(2)}`} stroke="#000" strokeOpacity=".38" strokeWidth={w + 1.5} fill="none" style={{ filter: 'blur(2px)' }} />
               {Math.abs(amp) > 0.4 && <path d={`M${up.join(' L')} L${dn.join(' L')} Z`} fill={col} fillOpacity={active ? 0.1 : 0.05} style={{ filter: 'blur(1.5px)' }} />}
-              {active && <path d={`${still} ${moving}`} stroke="#F2B24C" strokeWidth={w + 10} strokeOpacity=".45" fill="none" style={{ filter: 'blur(7px)' }} />}
-              {active && <path d={`${still} ${moving}`} stroke="#F2B24C" strokeWidth={w + 3} strokeOpacity=".6" fill="none" style={{ filter: 'blur(2px)' }} />}
+              {active && <path d={`${still} ${moving}`} stroke="#EBCB92" strokeWidth={w + 10} strokeOpacity=".45" fill="none" style={{ filter: 'blur(7px)' }} />}
+              {active && <path d={`${still} ${moving}`} stroke="#EBCB92" strokeWidth={w + 3} strokeOpacity=".6" fill="none" style={{ filter: 'blur(2px)' }} />}
               <path d={`${still} ${moving}`} stroke={col} strokeWidth={w + (active ? 0.8 : 0)} fill="none" strokeLinecap="round" />
               {c >= 4 && <path d={`${still} ${moving}`} stroke="#1a0f08" strokeOpacity=".35" strokeWidth={w} strokeDasharray="1.1 1.7" fill="none" />}
               <path d={`${still} ${moving}`} stroke="#fff" strokeOpacity={active ? 0.6 : 0.35} strokeWidth={0.9} fill="none" transform="translate(0,-0.8)" />
@@ -117,14 +117,14 @@ export const Strings: React.FC<{ notes: Note[] }> = ({ notes }) => {
       {!before && <g><rect x={PEG_CX - 23} y={courseY(cur.string, NUT_X) - 21} width={46} height={42} rx={10} fill="#2a190c" /><text x={PEG_CX} y={courseY(cur.string, NUT_X) + 13} textAnchor="middle" fill={BRASS_HI} style={{ font: '800 40px "Noto Naskh Arabic"' }}>{AD(cur.string)}</text></g>}
       {openRing && (
         <g transform={`translate(${NUT_X + 22} ${courseY(cur.string, NUT_X)})`}>
-          <circle r={15} fill={BOARD} stroke={PEARL2} strokeWidth={3} style={{ filter: 'drop-shadow(0 0 6px rgba(242,178,76,.45))' }} />
+          <circle r={15} fill={BOARD} stroke={PEARL2} strokeWidth={3} style={{ filter: 'drop-shadow(0 0 6px rgba(235,203,146,.45))' }} />
           <text y={7} textAnchor="middle" fill={PEARL1} style={{ font: '700 20px "Noto Naskh Arabic"' }}>٠</text>
         </g>
       )}
       {marker && marker.op > 0.01 && (
         <g opacity={marker.op} transform={`translate(${marker.x.toFixed(2)} ${marker.y.toFixed(2)})`}>
           <circle r={46} fill="url(#glow)" />
-          <circle r={21} fill={BRASS_HI} style={{ filter: 'drop-shadow(0 0 9px rgba(242,178,76,.65))' }} />
+          <circle r={21} fill={BRASS_HI} style={{ filter: 'drop-shadow(0 0 9px rgba(235,203,146,.65))' }} />
           <text y={10} textAnchor="middle" fill={INK} style={{ font: '700 30px "Noto Naskh Arabic"' }}>{AD(marker.f)}</text>
         </g>
       )}

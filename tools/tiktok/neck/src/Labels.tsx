@@ -31,7 +31,7 @@ export const NoteName: React.FC<{ notes: Note[]; top?: number; size?: number; si
   return (
     <div style={{ position: 'absolute', left: SAFE_L, width: SAFE_W, top, height: 360, direction: 'rtl', textAlign: 'center' }}>
       <div style={{ height: Math.round(size * 1.42), display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: 0.55 + 0.45 * k, translate: `0px ${(6 * (1 - k)).toFixed(2)}px` }}>
-        <bdi dir="ltr" style={{ font: `700 ${size}px/1 Amiri`, color: PEARL, textShadow: `0 0 54px rgba(242,178,76,${(glow * 0.6).toFixed(3)}), 0 0 14px rgba(247,231,198,${(glow * 0.6).toFixed(3)})` }}>
+        <bdi dir="ltr" style={{ font: `700 ${size}px/1 Amiri`, color: PEARL, textShadow: `0 0 54px rgba(235,203,146,${(glow * 0.6).toFixed(3)}), 0 0 14px rgba(247,231,198,${(glow * 0.6).toFixed(3)})` }}>
           <Name base={base} sign={sign} k={0.3} top="30%" lift={0.22} />
         </bdi>
         {n.octave && <span style={{ font: '700 50px "Noto Naskh Arabic"', color: GOLD, marginInlineStart: 22, alignSelf: 'flex-start', marginTop: 40 }}>{n.octave}</span>}
@@ -39,14 +39,14 @@ export const NoteName: React.FC<{ notes: Note[]; top?: number; size?: number; si
       {single ? (
         // one calm pill: «وتر ٣ · إصبع ثاني», an open string «وتر ٣ فاضي»; the dot spaced and soft so it reads as a break, not ٠
         <div style={{ display: 'flex', justifyContent: 'center', marginTop: 22, opacity: 0.5 + 0.5 * k }}>
-          <span style={{ font: '700 48px/1 "Noto Naskh Arabic"', padding: '16px 40px 20px', borderRadius: 44, color: CREAM, background: '#26170D', boxShadow: 'inset 0 0 0 2px rgba(242,178,76,.22)', whiteSpace: 'nowrap' }}>
+          <span style={{ font: '700 48px/1 "Noto Naskh Arabic"', padding: '16px 40px 20px', borderRadius: 44, color: CREAM, background: '#221b15', boxShadow: 'inset 0 0 0 2px rgba(235,203,146,.22)', whiteSpace: 'nowrap' }}>
             <span style={{ color: PEARL2 }}>وتر {AD(n.string)}</span>
-            {n.finger ? <><span style={{ color: 'rgba(243,210,139,.55)', margin: '0 20px' }}>·</span>{FINGER_SHORT[n.finger]}</> : <span style={{ marginInlineStart: 14 }}>فاضي</span>}
+            {n.finger ? <><span style={{ color: 'rgba(240,220,180,.55)', margin: '0 20px' }}>·</span>{FINGER_SHORT[n.finger]}</> : <span style={{ marginInlineStart: 14 }}>فاضي</span>}
           </span>
         </div>
       ) : <div style={{ display: 'flex', gap: 18, justifyContent: 'center', marginTop: 22, opacity: 0.5 + 0.5 * k }}>
-        <span style={{ font: '700 44px/1 "Noto Naskh Arabic"', padding: '14px 30px 18px', borderRadius: 40, color: '#150C06', background: PEARL2 }}>الوتر {AD(n.string)}</span>
-        <span style={{ font: '700 44px/1 "Noto Naskh Arabic"', padding: '14px 28px 18px', borderRadius: 40, color: CREAM, background: '#26170D', boxShadow: 'inset 0 0 0 2px rgba(242,178,76,.18)' }}>
+        <span style={{ font: '700 44px/1 "Noto Naskh Arabic"', padding: '14px 30px 18px', borderRadius: 40, color: '#0f0c0a', background: PEARL2 }}>الوتر {AD(n.string)}</span>
+        <span style={{ font: '700 44px/1 "Noto Naskh Arabic"', padding: '14px 28px 18px', borderRadius: 40, color: CREAM, background: '#221b15', boxShadow: 'inset 0 0 0 2px rgba(235,203,146,.18)' }}>
           {FINGER_LABEL[n.finger] ?? ''}
         </span>
       </div>}
@@ -69,7 +69,7 @@ const StringIcon: React.FC<{ s: number; lit: boolean }> = ({ s, lit }) => (
   <svg width={70} height={54} viewBox="0 0 46 40">
     {[6, 5, 4, 3, 2, 1].map((c, j) => (
       <line key={c} x1={2} x2={44} y1={4 + j * 6.4} y2={4 + j * 6.4} stroke={c === s ? (lit ? PEARL1 : CREAM) : MUTED} strokeOpacity={c === s ? 1 : 0.35} strokeWidth={c === s ? 3.2 : 1.4} strokeLinecap="round"
-        style={c === s && lit ? { filter: 'drop-shadow(0 0 3px rgba(242,178,76,.8))' } : undefined} />
+        style={c === s && lit ? { filter: 'drop-shadow(0 0 3px rgba(235,203,146,.8))' } : undefined} />
     ))}
   </svg>
 );
@@ -112,11 +112,11 @@ export const NoteLane: React.FC<{ notes: Note[]; y?: number; stringText?: boolea
         const lineBreak = k > 0 && n.line !== notes[k - 1].line;
         return (
           <React.Fragment key={n.i}>
-            {lineBreak && <div style={{ position: 'absolute', left: cx + CHIP_W / 2 + gapFor(n.t_on - notes[k - 1].t_on) / 2 + LINE_GAP / 2 - 1.5, top: 80, width: 3, height: CHIP_H - 50, borderRadius: 2, background: 'rgba(242,178,76,.24)', opacity: 1 - gone }} />}
+            {lineBreak && <div style={{ position: 'absolute', left: cx + CHIP_W / 2 + gapFor(n.t_on - notes[k - 1].t_on) / 2 + LINE_GAP / 2 - 1.5, top: 80, width: 3, height: CHIP_H - 50, borderRadius: 2, background: 'rgba(235,203,146,.24)', opacity: 1 - gone }} />}
             {isNext && <div style={{ position: 'absolute', left: cx - CHIP_W / 2, width: CHIP_W, top: 2, textAlign: 'center', font: '700 34px/1 "Noto Naskh Arabic"', color: PEARL2 }}>التالي</div>}
             <div style={{ position: 'absolute', left: cx - CHIP_W / 2, top: 52, width: CHIP_W, height: CHIP_H, boxSizing: 'border-box', borderRadius: 30,
-              background: playing ? '#24160C' : '#1D1109',
-              boxShadow: playing ? `inset 0 0 0 3px ${BRASS_HI}, 0 0 ${(24 * p).toFixed(1)}px -2px rgba(242,178,76,.45)` : isNext ? 'inset 0 0 0 2px rgba(243,210,139,.35)' : 'none',
+              background: playing ? '#24160C' : '#1a1511',
+              boxShadow: playing ? `inset 0 0 0 3px ${BRASS_HI}, 0 0 ${(24 * p).toFixed(1)}px -2px rgba(235,203,146,.45)` : isNext ? 'inset 0 0 0 2px rgba(240,220,180,.35)' : 'none',
               display: 'flex', flexDirection: 'column', alignItems: 'center', paddingTop: 20, gap: 16, scale: `${(1 + 0.05 * p).toFixed(4)}`,
               opacity: (n.grace ? 0.75 : 1) * (1 - gone) * (k < ci ? 0.35 : 1) /* a played card dims at once */ }}>
               <bdi dir="ltr" style={{ font: '700 68px/1.05 "Noto Naskh Arabic"', color: playing ? PEARL1 : CREAM, whiteSpace: 'nowrap' }}><Name base={base} sign={sign} k={0.32} /></bdi>

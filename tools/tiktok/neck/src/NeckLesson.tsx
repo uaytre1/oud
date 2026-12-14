@@ -60,7 +60,7 @@ export const NeckLesson: React.FC<NeckProps> = ({ notes, hook, example, transpar
   if (!notes.length) return <AbsoluteFill style={{ background: BG }} />;
   return (
     <AbsoluteFill style={{ background: transparent ? 'transparent' : BG }}>
-      {(look === 'A' || look === 'A2' || look === 'A3' || look === 'A3W' || look === 'B2' || look === 'C2') && <div style={{ position: 'absolute', inset: 0, background: 'radial-gradient(ellipse 62% 26% at 50% 47%, rgba(36,20,10,.45), rgba(36,20,10,0) 75%), radial-gradient(ellipse 80% 40% at 50% 47%, #24140A73, transparent 70%)' }} />}
+      {(look === 'A' || look === 'A2' || look === 'A3' || look === 'A3W' || look === 'B2' || look === 'C2') && <div style={{ position: 'absolute', inset: 0, background: 'radial-gradient(ellipse 62% 26% at 50% 47%, rgba(30,24,18,.45), rgba(30,24,18,0) 75%), radial-gradient(ellipse 80% 40% at 50% 47%, #24140A73, transparent 70%)' }} />}
       {(look === 'A' || look === 'A2' || look === 'A3' || look === 'A3W' || look === 'B2') && <SongHeader title={title} sub={sub} />}
       {(look === 'B' || look === 'F') && <div style={{ position: 'absolute', inset: 0, background: `radial-gradient(ellipse 70% 30% at 45% ${look === 'B' ? 62 : 55}%, rgba(247,242,232,.07), rgba(247,242,232,0) 70%)` }} />}
       {look === 'C' && (
@@ -81,7 +81,7 @@ export const NeckLesson: React.FC<NeckProps> = ({ notes, hook, example, transpar
       {look === 'C2' ? (
         <>
           <div style={{ position: 'absolute', left: SAFE_L, width: SAFE_W, top: 222, direction: 'rtl', textAlign: 'center', font: '700 44px/1.2 Amiri', color: CREAM }}>
-            حب إيه <span style={{ display: 'inline-block', width: 2, height: '0.7em', background: 'rgba(243,210,139,.35)', margin: '0 16px', verticalAlign: '-0.05em' }} /><span style={{ color: '#c9b48f', font: '600 34px "Noto Naskh Arabic"' }}>مقام بياتي</span>
+            حب إيه <span style={{ display: 'inline-block', width: 2, height: '0.7em', background: 'rgba(240,220,180,.35)', margin: '0 16px', verticalAlign: '-0.05em' }} /><span style={{ color: '#c9b48f', font: '600 34px "Noto Naskh Arabic"' }}>مقام بياتي</span>
           </div>
           <NowLine notes={notes} top={L.name} />
           <Highway notes={notes} />

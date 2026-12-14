@@ -48,7 +48,7 @@ export const boardBottom = (x: number) => courseY(1, x) + spacingAt(x) * 0.8;
 
 // the app's colours (style.css): strings, the plucked string in pearl, brass for the finger and the risha
 export const STRING = '#e6dccb';
-export const ACTIVE = '#F7E7C6';
+export const ACTIVE = '#F7EDD9';
 export const COURSE_COLOR: Record<number, string> = { 1: ACTIVE, 2: ACTIVE, 3: ACTIVE, 4: ACTIVE, 5: ACTIVE, 6: ACTIVE };
 export const COURSE_NAME: Record<number, string> = { 1: 'دو', 2: 'صول', 3: 'ري', 4: 'لا', 5: 'صول', 6: 'فا' };
 export const FINGER_NAME: Record<number, string> = { 1: 'السبابة', 2: 'الوسطى', 3: 'البنصر', 4: 'الخنصر' };
@@ -61,7 +61,7 @@ export const FINGER_LABEL: Record<number, string> = { 0: 'وتر مفتوح (٠)
 export const AD = (x: number | string) => String(x).replace(/\d/g, (c) => '٠١٢٣٤٥٦٧٨٩'[+c]);
 
 // the app's own tokens (style.css :root): pearl = ONLY "now" (the note, the finger dot, the lit string); brass is for buttons
-export const BG = '#150C06'; // espresso (critique 2026-12-14: the near-black read cold)
+export const BG = '#0f0c0a'; // the website's ebony (owner 2026-12-15: premium; the espresso read as AI)
 export const CARD = '#1d1712';
 export const CARD2 = '#2a2119';
 export const TEXT = '#ede3d0';
@@ -69,10 +69,10 @@ export const MUTED = '#a99c87';
 export const FAINT = '#988b77';
 export const GOLD = '#d9ae62';
 export const INK = '#1a1208';
-export const PEARL1 = '#F7E7C6'; // warm pale-gold core for "now"
-export const PEARL2 = '#F3D28B'; // soft warm gold
-export const PEARL_GLOW = 'rgba(242,178,76,.35)';
-export const BRASS_HI = '#F2B24C';
+export const PEARL1 = '#F7EDD9'; // warm pale-gold core for "now"
+export const PEARL2 = '#F0DCB4'; // soft warm gold
+export const PEARL_GLOW = 'rgba(235,203,146,.35)';
+export const BRASS_HI = '#EBCB92';
 export const CREAM = '#F6EFE4';
 export const BOARD = '#0a0807';
 export const BOARD_EDGE = '#241c15';

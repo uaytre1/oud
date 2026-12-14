@@ -61,7 +61,7 @@ above the caption, the cards close to the buttons). Ad-template sources disagree
 | x 60-164 and x 916-1020, from y 960 down | nothing readable: the like / comment / share rail (measured in TikTok's upload preview, 2026-12-15): on the RIGHT in English and on the LEFT in Arabic, so BOTH sides stay clear |
 | all text | inside x 151-929 |
 | the neck | inside x 180-900 (clear of both rails); its strings fade out over the last 60 px |
-| background | `#150C06` everywhere, no black bars, plus a soft radial `#24140A` warmth behind the neck |
+| background | `#0f0c0a` everywhere, no black bars, plus a soft radial `rgba(30,24,18,.45)` warmth behind the neck |
 
 ## 3. Layout (look A3), top to bottom
 Measured spacing (owner, 2026-12-15: "measured and clean, not cramped; use the space down, not the top"), in video px
@@ -71,13 +71,13 @@ The maqam line sits 16 px under the title (`marginTop: 16`).
 | Part | Exact spec |
 |---|---|
 | Header | y 346, centred: title (Amiri 700, 76 px for the first 1.2 s, settles to 50 px by 1.75 s), subtitle under it (Noto Naskh 600, 38 -> 29 px), e.g. «حب إيه» / «مقام بياتي — ٦ أوتار» (a dash, never a dot beside a digit) |
-| Big note | top 507, Amiri 700 168 px, cream `#F6EFE4`, glow `#F2B24C` (0 0 54 px) + `#F7E7C6` (0 0 14 px); centred on the name alone; a sign (½♭ ♭) is a 0.3 em mark at the name's top right (30 % down); a name ending in ي is raised 0.22 em; octave tag («قرار») beside it in gold |
-| Pill | 22 px under the name: ONE pill, Noto Naskh 700 48 px, walnut `#26170D`, 2 px edge `rgba(242,178,76,.22)`; «وتر ٣» in `#F3D28B`, a spaced «·» in `rgba(243,210,139,.55)`, then «إصبع ثاني» in cream; open string «وتر ٣ فاضي» |
-| Neck | centre y 1085, pegbox from x 180, nut x 266, 3.0 px per mm along the strings (600 mm string, fretless: n half steps at 600 x (1 - 2^(-n/12)) mm), across 1.25 x of 1.2 x life (31 -> 39 px per course x 1.25); black ebony board `#0a0807`, 1.5 px hairline edge; pegbox `#241c15` with the string numbers «١-٦» (Noto Naskh 700 38 px, `#b9a98f`; the played one 40 px bold `#F2B24C` on `#2a190c`); cream strings `#e6dccb` at 55 %, the string being played warm gold `#F3D28B` with a `#F2B24C` glow (10 px at 45 % + 3 px at 60 %), courses 1-5 pairs, 6 single; widths 1.5 1.7 1.9 3.0 3.4 3.9 px (bass clearly thicker); position lines (one per half step) dashed at 16 % |
+| Big note | top 507, Amiri 700 168 px, cream `#F6EFE4`, glow `#EBCB92` (0 0 54 px) + `#F7EDD9` (0 0 14 px); centred on the name alone; a sign (½♭ ♭) is a 0.3 em mark at the name's top right (30 % down); a name ending in ي is raised 0.22 em; octave tag («قرار») beside it in gold |
+| Pill | 22 px under the name: ONE pill, Noto Naskh 700 48 px, walnut `#221b15`, 2 px edge `rgba(242,178,76,.22)`; «وتر ٣» in `#F0DCB4`, a spaced «·» in `rgba(243,210,139,.55)`, then «إصبع ثاني» in cream; open string «وتر ٣ فاضي» |
+| Neck | centre y 1085, pegbox from x 180, nut x 266, 3.0 px per mm along the strings (600 mm string, fretless: n half steps at 600 x (1 - 2^(-n/12)) mm), across 1.25 x of 1.2 x life (31 -> 39 px per course x 1.25); black ebony board `#0a0807`, 1.5 px hairline edge; pegbox `#241c15` with the string numbers «١-٦» (Noto Naskh 700 38 px, `#b9a98f`; the played one 40 px bold `#EBCB92` on `#2a190c`); cream strings `#e6dccb` at 55 %, the string being played warm gold `#F0DCB4` with a `#EBCB92` glow (10 px at 45 % + 3 px at 60 %), courses 1-5 pairs, 6 single; widths 1.5 1.7 1.9 3.0 3.4 3.9 px (bass clearly thicker); position lines (one per half step) dashed at 16 % |
 | Phrase map | every place the current line uses, as a hollow ring r 20, 2 px `rgba(243,210,139,.15)` with its finger number at `rgba(243,210,139,.22)` 24 px (open strings at the nut); a hint only |
-| Finger dot | r 21 solid `#F2B24C` with a gold glow, finger number (Arabic-Indic) in `#150C06`; open string: a ring at the nut with «٠» |
-| Risha | a gold `#F2B24C` chevron ↓/↑ on a dark disc `rgba(21,12,6,.78)` r 24, at x 872, 40 px off the string, in the stroke's direction |
-| Cards | **the stationary 4-card bar** (owner, 2026-12-14, "Video 3 style"): pages of exactly 4 cards; a note picked again and again is ONE card, cleanly (owner, 2026-12-14): one arrow that flips ↓/↑ with each pick and a row of 11 px dots, one per pick, lighting gold as each sounds, and a corner badge «×٤» (owner's pick, 2026-12-14): a solid espresso `#150C06` pill, 48 px high, at the card's top-left corner (−20, −16), with a 2.5 px gold `#F2B24C` edge and gold text on the playing and played cards (cream on the others), × in Archivo 24 px and the digit in Noto Naskh 32 px, so it reads on the gold frame and on the dark ground alike (never stacked arrows); read right to left, the row centred (x 235-845, clear of both rails), cards 142 x 270, radius 30, 14 px apart, y 1343-1613; the cards never move. Each card: the name (Noto Naskh 700 68 px), «وتر X» (36 px; gold `#F3D28B` on the playing card, like the pill), the finger badge (52 px: the playing card's in `#F2B24C`, others cream; open «٠» ring) and ONE risha arrow (Archivo 42 px, gold on the playing card), plus the pick dots on a repeated note. No «التالي» and no next-card edge (owner, 2026-12-14); played cards KEEP their gold (string line, badge, arrow, all dots; owner: "don't fade the notes already played"); on every pick of the playing card the finger badge pulses (scale 1.14 -> 1, a gold glow) and its dot swells, 0.22 s, with the frame glow. The gold frame (3 px `#F2B24C`, glow) is on the card of the note sounding now. No half-shown cards, no divider (owner, 2026-12-14). Everything inside x 112-968 |
+| Finger dot | r 21 solid `#EBCB92` with a gold glow, finger number (Arabic-Indic) in `#0f0c0a`; open string: a ring at the nut with «٠» |
+| Risha | a gold `#EBCB92` chevron ↓/↑ on a dark disc `rgba(21,12,6,.78)` r 24, at x 872, 40 px off the string, in the stroke's direction |
+| Cards | **the stationary 4-card bar** (owner, 2026-12-14, "Video 3 style"): pages of exactly 4 cards; a note picked again and again is ONE card, cleanly (owner, 2026-12-14): one arrow that flips ↓/↑ with each pick and a row of 11 px dots, one per pick, lighting gold as each sounds, and a corner badge «×٤» (owner's pick, 2026-12-14): a solid espresso `#0f0c0a` pill, 48 px high, at the card's top-left corner (−20, −16), with a 2.5 px gold `#EBCB92` edge and gold text on the playing and played cards (cream on the others), × in Archivo 24 px and the digit in Noto Naskh 32 px, so it reads on the gold frame and on the dark ground alike (never stacked arrows); read right to left, the row centred (x 235-845, clear of both rails), cards 142 x 270, radius 30, 14 px apart, y 1343-1613; the cards never move. Each card: the name (Noto Naskh 700 68 px), «وتر X» (36 px; gold `#F0DCB4` on the playing card, like the pill), the finger badge (52 px: the playing card's in `#EBCB92`, others cream; open «٠» ring) and ONE risha arrow (Archivo 42 px, gold on the playing card), plus the pick dots on a repeated note. No «التالي» and no next-card edge (owner, 2026-12-14); played cards KEEP their gold (string line, badge, arrow, all dots; owner: "don't fade the notes already played"); on every pick of the playing card the finger badge pulses (scale 1.14 -> 1, a gold glow) and its dot swells, 0.22 s, with the frame glow. The gold frame (3 px `#EBCB92`, glow) is on the card of the note sounding now. No half-shown cards, no divider (owner, 2026-12-14). Everything inside x 112-968 |
 | Nothing else | no outer card, no legend, no buttons, no progress bar, no «التالي», no «مثال» (only on example mockups) |
 
 **Two card modes, one per video, never mixed** (owner, 2026-12-14): the median time between cards decides
@@ -90,9 +90,13 @@ reading place (the centre, x 465-615) exactly on its first onset and keeps going
 card being played; cards fade in at x 180 and out before x 900.
 
 ## 4. Colours (the only ones)
-`#150C06` espresso background · `#24140A` warmth · `#0a0807` board · `#241c15` pegbox · `#e6dccb` strings ·
-`#F6EFE4` cream text · `#F7E7C6` pale gold "now" · `#F3D28B` soft gold · `#F2B24C` brass gold (borders, risha, glow) ·
-`#26170D` / `#24160C` / `#1D1109` walnut surfaces · `#a99c87` muted. No neon, no other hues.
+Changed 2026-12-15 (owner: the espresso + orange-gold "looks like AI"; the website's darker ebony with cream "looks
+premium", with "a very tiny amount of gold into that cream"; compared side by side in
+**Support/State/marketing/brand/look-compare-*.png**):
+`#0f0c0a` ebony background (the website's `--bg`) · `rgba(30,24,18,.45)` soft warmth behind the neck · `#0a0807` board ·
+`#241c15` pegbox · `#e6dccb` strings · `#F6EFE4` cream text · `#F7EDD9` pale cream "now" · `#F0DCB4` soft cream-gold ·
+`#EBCB92` cream-gold accent (the played string, the card frame, the finger badge, the risha, glows) · `#221b15` /
+`#1a1511` walnut surfaces · `#a99c87` muted. No orange gold, no neon, no other hues.
 
 ## 5. Words (verbatim; Arabic-Indic digits ٠١٢٣٤٥٦٧٨٩; natural light Saudi dialect)
 | Where | Text |
@@ -120,9 +124,9 @@ Archivo (arrows). Rendered in Chromium (Arabic shaped by the browser).
   "feels like a note playing"). The cut comes 0.25 s before that note (or 45 % of card 4's time when shorter) and never
   before card 4 has been lit for 0.08 s; the new page waits, its card 1 not yet lit (owner: "4 notes should be visible").
 - Scroll (slow songs): the constant-speed row of section 3.
-- Next place: the next note's place on the neck shows a gold ring `#F3D28B` with its finger number, rising to 50 %
+- Next place: the next note's place on the neck shows a gold ring `#F0DCB4` with its finger number, rising to 50 %
   within 0.25 s of the current note (80 % and a 3 px ring while on a page's card 4); the playing place is a solid
-  `#F2B24C` dot.
+  `#EBCB92` dot.
 - Speed: a song can also get a **slow lesson version at 75 %** (`make_video.sh ... 1.1 0.75`, video id `<id>-slow75`): the
   app's own slow playback (the same pitch, later onsets), every time / 0.75 (owner, 2026-12-14: "if they're going too
   fast it's hard" with the oud in his hands). v01: 13.0 s normal, 17.0 s slow.

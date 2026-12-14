@@ -24,7 +24,7 @@ const useNow = (notes: Note[]) => {
   return { frame, fps, t: frame / fps, ci, cur: notes[ci], age: Math.max(0, (frame - onsetFrame(notes[ci], fps)) / fps) };
 };
 // a hairline between two parts of a line (a dot beside an Arabic digit can read as ٠)
-const Bar = () => <span style={{ display: 'inline-block', width: 2, height: '0.8em', background: 'rgba(243,210,139,.35)', margin: '0 18px', verticalAlign: '-0.08em' }} />;
+const Bar = () => <span style={{ display: 'inline-block', width: 2, height: '0.8em', background: 'rgba(240,220,180,.35)', margin: '0 18px', verticalAlign: '-0.08em' }} />;
 
 // ---- B2: above the neck, one compact block: the big note, then its string and finger in one line ----
 export const CompactNow: React.FC<{ notes: Note[]; top: number; size: number }> = ({ notes, top, size }) => {
@@ -32,7 +32,7 @@ export const CompactNow: React.FC<{ notes: Note[]; top: number; size: number }> 
   const glow = 0.35 + 0.35 * Math.exp(-age / 0.25);
   return (
     <div style={{ position: 'absolute', left: SAFE_L, width: SAFE_W, top, direction: 'rtl', textAlign: 'center' }}>
-      <div style={{ font: `700 ${size}px/1.3 Amiri`, color: PEARL, textShadow: `0 0 54px rgba(242,178,76,${(glow * 0.6).toFixed(3)}), 0 0 14px rgba(247,231,198,${(glow * 0.6).toFixed(3)})` }}>
+      <div style={{ font: `700 ${size}px/1.3 Amiri`, color: PEARL, textShadow: `0 0 54px rgba(235,203,146,${(glow * 0.6).toFixed(3)}), 0 0 14px rgba(247,231,198,${(glow * 0.6).toFixed(3)})` }}>
         <Name ar={cur.name_ar} k={0.3} top="30%" lift={0.22} />
         {cur.octave && <span style={{ font: '700 40px "Noto Naskh Arabic"', color: PEARL2, marginInlineStart: 18, verticalAlign: '0.9em' }}>{cur.octave}</span>}
       </div>
@@ -87,7 +87,7 @@ export const MiniStrip: React.FC<{ notes: Note[]; y: number }> = ({ notes, y }) 
         const gone = Math.min(1, Math.max(0, (cx - (RIGHT - SAFE_L)) / 60));
         return (
           <div key={n.i} style={{ position: 'absolute', left: cx - 75, width: 150, top: 0, textAlign: 'center', direction: 'rtl', opacity: playing ? 1 : (1 - gone) * (k === ci + 1 ? 0.95 : 0.6) }}>
-            <div style={{ font: '700 54px/1.2 "Noto Naskh Arabic"', color: playing ? PEARL1 : CREAM, textShadow: playing ? '0 0 18px rgba(242,178,76,.55)' : 'none' }}><Name ar={n.name_ar} k={0.34} /></div>
+            <div style={{ font: '700 54px/1.2 "Noto Naskh Arabic"', color: playing ? PEARL1 : CREAM, textShadow: playing ? '0 0 18px rgba(235,203,146,.55)' : 'none' }}><Name ar={n.name_ar} k={0.34} /></div>
             <div style={{ font: '700 34px/1 Archivo', color: playing ? BRASS_HI : MUTED }}>{n.risha === 'down' ? '↓' : '↑'}</div>
             {playing && <div style={{ margin: '8px auto 0', width: 46, height: 4, borderRadius: 2, background: BRASS_HI }} />}
           </div>
@@ -121,13 +121,13 @@ export const Highway: React.FC<{ notes: Note[] }> = ({ notes }) => {
           return (
             <g key={s}>
               <line x1={HW_L + 70} x2={HW_R} y1={laneY(s)} y2={laneY(s)} stroke={on ? PEARL1 : '#e6dccb'} strokeOpacity={on ? 0.9 : 0.32} strokeWidth={W[s] + (on ? 0.8 : 0)} mask="url(#hwmask)"
-                style={on ? { filter: 'drop-shadow(0 0 5px rgba(242,178,76,.55))' } : undefined} />
+                style={on ? { filter: 'drop-shadow(0 0 5px rgba(235,203,146,.55))' } : undefined} />
               <text x={HW_L + 34} y={laneY(s) + 13} textAnchor="middle" fill={on ? BRASS_HI : '#b9a98f'} style={{ font: `${on ? 800 : 700} 38px "Noto Naskh Arabic"` }}>{AD(s)}</text>
             </g>
           );
         })}
         <line x1={HW_L + 62} x2={HW_L + 62} y1={laneY(6) - 34} y2={laneY(1) + 34} stroke="#e6dccb" strokeOpacity={0.55} strokeWidth={4} />
-        <line x1={LINE_X} x2={LINE_X} y1={laneY(6) - 40} y2={laneY(1) + 40} stroke={BRASS_HI} strokeWidth={4} style={{ filter: 'drop-shadow(0 0 10px rgba(242,178,76,.7))' }} />
+        <line x1={LINE_X} x2={LINE_X} y1={laneY(6) - 40} y2={laneY(1) + 40} stroke={BRASS_HI} strokeWidth={4} style={{ filter: 'drop-shadow(0 0 10px rgba(235,203,146,.7))' }} />
         {!before && <circle cx={LINE_X} cy={laneY(cur.string)} r={40 + 10 * (1 - hit)} fill="none" stroke={BRASS_HI} strokeWidth={2} opacity={0.35 * hit} />}
       </svg>
       <div style={{ position: 'absolute', left: HW_L + 70, width: HW_R - HW_L - 70, top: 0, height: 1920, overflow: 'hidden',
@@ -140,11 +140,11 @@ export const Highway: React.FC<{ notes: Note[] }> = ({ notes }) => {
           return (
             <div key={n.i} style={{ position: 'absolute', left: x - PILL_W / 2 - (HW_L + 70), top: laneY(n.string) - PILL_H / 2, width: PILL_W, height: PILL_H, borderRadius: PILL_H / 2,
               boxSizing: 'border-box', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, direction: 'rtl',
-              background: playing ? '#2a1a0c' : '#1d1109', boxShadow: playing ? `inset 0 0 0 3px ${BRASS_HI}, 0 0 22px -4px rgba(242,178,76,.6)` : 'inset 0 0 0 2px rgba(243,210,139,.28)',
+              background: playing ? '#2a1a0c' : '#1d1109', boxShadow: playing ? `inset 0 0 0 3px ${BRASS_HI}, 0 0 22px -4px rgba(235,203,146,.6)` : 'inset 0 0 0 2px rgba(240,220,180,.28)',
               opacity: passed ? 0.25 : n.grace ? 0.75 : 1 }}>
               <span style={{ font: '700 44px/1 "Noto Naskh Arabic"', color: playing ? PEARL1 : CREAM }}><Name ar={n.name_ar} k={0.36} lift={0.08} /></span>
               <span style={{ width: 38, height: 38, borderRadius: 19, display: 'grid', placeItems: 'center', font: '700 26px/1 "Noto Naskh Arabic"',
-                background: n.finger ? (playing ? PEARL1 : 'rgba(246,239,228,.82)') : 'transparent', color: n.finger ? '#150C06' : CREAM, boxShadow: n.finger ? 'none' : `inset 0 0 0 2px ${MUTED}` }}>{n.finger ? AD(n.finger) : '٠'}</span>
+                background: n.finger ? (playing ? PEARL1 : 'rgba(246,239,228,.82)') : 'transparent', color: n.finger ? '#0f0c0a' : CREAM, boxShadow: n.finger ? 'none' : `inset 0 0 0 2px ${MUTED}` }}>{n.finger ? AD(n.finger) : '٠'}</span>
               <span style={{ font: '700 28px/1 Archivo', color: playing ? BRASS_HI : MUTED }}>{n.risha === 'down' ? '↓' : '↑'}</span>
             </div>
           );
@@ -160,7 +160,7 @@ export const NowLine: React.FC<{ notes: Note[]; top: number }> = ({ notes, top }
   const glow = 0.35 + 0.35 * Math.exp(-age / 0.25);
   return (
     <div style={{ position: 'absolute', left: SAFE_L, width: SAFE_W, top, direction: 'rtl', textAlign: 'center' }}>
-      <div style={{ font: '700 150px/1.3 Amiri', color: PEARL, textShadow: `0 0 50px rgba(242,178,76,${(glow * 0.6).toFixed(3)})` }}><Name ar={cur.name_ar} k={0.3} top="30%" lift={0.22} /></div>
+      <div style={{ font: '700 150px/1.3 Amiri', color: PEARL, textShadow: `0 0 50px rgba(235,203,146,${(glow * 0.6).toFixed(3)})` }}><Name ar={cur.name_ar} k={0.3} top="30%" lift={0.22} /></div>
       <div style={{ font: '700 42px/1.2 "Noto Naskh Arabic"', color: CREAM }}>
         <span style={{ color: PEARL2 }}>الوتر {AD(cur.string)}</span><Bar />{FINGER_LABEL[cur.finger]}
       </div>
@@ -171,7 +171,7 @@ export const NowLine: React.FC<{ notes: Note[]; top: number }> = ({ notes, top }
 // ---- the final template: the phrase map. Every place the current line uses (string + finger, the open strings at the
 // nut) as a thin hollow warm-gold ring with its faint finger number, so the hand shape of the phrase is always in view.
 // The place being played is the lit dot (drawn by Strings, instantly); its ring steps aside and comes back as it ends. ----
-const MAP_RING = 'rgba(243, 210, 139, 0.15)'; // the owner: the rings distracted at 0.28; now a hint only
+const MAP_RING = 'rgba(240, 220, 180, 0.15)'; // the owner: the rings distracted at 0.28; now a hint only
 export const PhraseMap: React.FC<{ notes: Note[] }> = ({ notes }) => {
   const { t, ci, frame, fps } = useNow(notes);
   const before = frame < onsetFrame(notes[0], fps);
@@ -205,7 +205,7 @@ export const PhraseMap: React.FC<{ notes: Note[] }> = ({ notes }) => {
         return (
           <g key={`${j}:${key(n)}`} opacity={op} transform={`translate(${x.toFixed(1)} ${y.toFixed(1)})`}>
             <circle r={20} fill="none" stroke={MAP_RING} strokeWidth={2} />
-            <text y={9} textAnchor="middle" fill="rgba(243, 210, 139, 0.22)" style={{ font: '700 24px "Noto Naskh Arabic"' }}>{AD(n.finger)}</text>
+            <text y={9} textAnchor="middle" fill="rgba(240, 220, 180, 0.22)" style={{ font: '700 24px "Noto Naskh Arabic"' }}>{AD(n.finger)}</text>
           </g>
         );
       }))}
@@ -275,7 +275,7 @@ export const PagedLane: React.FC<{ notes: Note[] }> = ({ notes }) => {
         fx = cardX(pg) + (cardX(cg) - cardX(pg)) * Easing.inOut(Easing.sin)(Math.max(0, Math.min(1, a)));
       }
       frameEl = <div key="frame" style={{ position: 'absolute', left: fx - 4, top: P_Y - 8, width: PCARD_W + 8, height: PCARD_H + 8, borderRadius: 34, opacity: op,
-        background: 'rgba(242,178,76,.05)', boxShadow: `inset 0 0 0 3px ${BRASS_HI}, 0 0 26px -2px rgba(242,178,76,.45)`, pointerEvents: 'none' }} />;
+        background: 'rgba(235,203,146,.05)', boxShadow: `inset 0 0 0 3px ${BRASS_HI}, 0 0 26px -2px rgba(235,203,146,.45)`, pointerEvents: 'none' }} />;
     }
     return [...p.map((g, j) => {
       const x = cardX(j);
@@ -288,14 +288,14 @@ export const PagedLane: React.FC<{ notes: Note[] }> = ({ notes }) => {
         <div key={`${n.i}`} style={{ position: 'absolute', left: x, top: P_Y - 4, width: PCARD_W, opacity: op * (played ? 0.35 : 1) }}>
           {isNext && <div style={{ position: 'absolute', top: -46, width: PCARD_W, textAlign: 'center', font: '700 34px/1 "Noto Naskh Arabic"', color: PEARL2 }}>التالي</div>}
           <div style={{ height: PCARD_H, boxSizing: 'border-box', borderRadius: 30, display: 'flex', flexDirection: 'column', alignItems: 'center', paddingTop: 20, gap: 16, direction: 'rtl',
-            background: '#1D1109', boxShadow: isNext ? 'inset 0 0 0 2px rgba(243,210,139,.35)' : 'none' }}>
+            background: '#1a1511', boxShadow: isNext ? 'inset 0 0 0 2px rgba(240,220,180,.35)' : 'none' }}>
             <div style={{ font: '700 68px/1.05 "Noto Naskh Arabic"', color: playing ? PEARL1 : CREAM, whiteSpace: 'nowrap' }}><Name ar={n.name_ar} k={0.32} /></div>
             <span style={{ font: '700 36px/1 "Noto Naskh Arabic"', color: playing ? PEARL1 : CREAM }}>وتر {AD(n.string)}</span>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, direction: 'rtl' }}>
               <span style={{ width: 52, height: 52, borderRadius: 26, display: 'grid', placeItems: 'center', font: '700 34px/1 "Noto Naskh Arabic"',
-                background: n.finger ? (playing ? PEARL1 : 'rgba(246,239,228,.82)') : 'transparent', color: n.finger ? '#150C06' : CREAM, boxShadow: n.finger ? 'none' : `inset 0 0 0 2px ${MUTED}` }}>{n.finger ? AD(n.finger) : '٠'}</span>
+                background: n.finger ? (playing ? PEARL1 : 'rgba(246,239,228,.82)') : 'transparent', color: n.finger ? '#0f0c0a' : CREAM, boxShadow: n.finger ? 'none' : `inset 0 0 0 2px ${MUTED}` }}>{n.finger ? AD(n.finger) : '٠'}</span>
               <span style={{ display: 'flex', direction: 'ltr', font: '700 38px/1 Archivo', letterSpacing: g.notes.length > 3 ? '-0.06em' : 0 }}>
-                {g.notes.slice(0, 6).map((m, q) => <span key={q} style={{ color: playing && q === pickNow ? BRASS_HI : playing && q < pickNow ? 'rgba(242,178,76,.55)' : MUTED }}>{m.risha === 'down' ? '↓' : '↑'}</span>)}
+                {g.notes.slice(0, 6).map((m, q) => <span key={q} style={{ color: playing && q === pickNow ? BRASS_HI : playing && q < pickNow ? 'rgba(235,203,146,.55)' : MUTED }}>{m.risha === 'down' ? '↓' : '↑'}</span>)}
               </span>
             </div>
             {n.octave && <span style={{ position: 'absolute', top: -14, right: 10, font: '700 22px/1 "Noto Naskh Arabic"', color: PEARL2 }}>{n.octave}</span>}
@@ -321,14 +321,14 @@ export const PagedLane: React.FC<{ notes: Note[] }> = ({ notes }) => {
 // clear of the like / comment rail on the right
 const B_W = 142, B_H = 270, B_GAP = 14, B_Y = 1343, BAR_L = 180, BAR_R = 900, B_RIGHT = 540 + (4 * B_W + 3 * B_GAP) / 2; // the row centred
 // one card of the bar: the note, its string, its finger and arrow; a repeated note's pick dots and quiet count
-// the gold frame (3 px #F2B24C, glow). A switch is a ~0.1 s crossfade (owner, 2026-12-14: "instantaneous more but smooth"):
+// the gold frame (3 px #EBCB92, glow). A switch is a ~0.1 s crossfade (owner, 2026-12-14: "instantaneous more but smooth"):
 // the old frame fades out where it is while the new one fades in on the new card with a small settle (scale 1.04 -> 1);
 // nothing slides between the cards.
 const FRAME_X = 0.1;
 const goldFrame = (key: string, x: number, op: number, settle: number, pulse: number) => (
   <div key={key} style={{ position: 'absolute', left: x - 4, top: B_Y - 4, width: B_W + 8, height: B_H + 8, borderRadius: 34, opacity: op,
-    scale: `${(1 + 0.04 * (1 - settle)).toFixed(4)}`, background: 'rgba(242,178,76,.05)',
-    boxShadow: `inset 0 0 0 3px ${BRASS_HI}, 0 0 ${(24 + 18 * pulse).toFixed(1)}px -2px rgba(242,178,76,${(0.45 + 0.3 * pulse).toFixed(3)})` }} />
+    scale: `${(1 + 0.04 * (1 - settle)).toFixed(4)}`, background: 'rgba(235,203,146,.05)',
+    boxShadow: `inset 0 0 0 3px ${BRASS_HI}, 0 0 ${(24 + 18 * pulse).toFixed(1)}px -2px rgba(235,203,146,${(0.45 + 0.3 * pulse).toFixed(3)})` }} />
 );
 // state 'now': the card sounding; 'played': it KEEPS its gold (owner, 2026-12-14: don't fade the notes already played,
 // keep them as they are after they get played); 'later': cream. pulse (1 -> 0 over 0.22 s after each pick): a clean
@@ -344,7 +344,7 @@ const groupCard = (g: Note[], x: number, op: number, state: 'now' | 'played' | '
     return (
       <div key={key} style={{ position: 'absolute', left: x, top: B_Y, width: B_W, height: B_H, opacity: op }}>
         <div style={{ width: B_W, height: B_H, boxSizing: 'border-box', borderRadius: 30, display: 'flex', flexDirection: 'column', alignItems: 'center', paddingTop: g.length > 1 ? 16 : 22, gap: g.length > 1 ? 14 : 18, direction: 'rtl',
-          background: state === 'later' ? '#1D1109' : '#22140A' }}>
+          background: state === 'later' ? '#1a1511' : '#22140A' }}>
           <div style={{ font: '700 68px/1.05 "Noto Naskh Arabic"', color: state === 'now' ? PEARL1 : CREAM, whiteSpace: 'nowrap', position: 'relative' }}><Name ar={n.name_ar} k={0.32} />
             {g.length > 1 && COUNT_STYLE === 'big' && <bdi dir="ltr" style={{ position: 'absolute', left: '100%', top: '0.32em', marginLeft: 6, font: '700 34px/1 "Noto Naskh Arabic"', color: lit ? BRASS_HI : 'rgba(246,239,228,.7)' }}>×{AD(g.length)}</bdi>}
           </div>
@@ -352,31 +352,31 @@ const groupCard = (g: Note[], x: number, op: number, state: 'now' | 'played' | '
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, direction: 'rtl' }}>
             <span style={{ width: 52, height: 52, borderRadius: 26, display: 'grid', placeItems: 'center', font: '700 34px/1 "Noto Naskh Arabic"',
               scale: `${(1 + 0.14 * pulse).toFixed(4)}`,
-              background: n.finger ? (lit ? BRASS_HI : 'rgba(246,239,228,.82)') : 'transparent', color: n.finger ? '#150C06' : CREAM,
-              boxShadow: `${n.finger ? '' : `inset 0 0 0 2px ${lit ? BRASS_HI : MUTED}, `}0 0 ${(18 * pulse).toFixed(1)}px rgba(242,178,76,${(0.9 * pulse).toFixed(3)})` }}>{n.finger ? AD(n.finger) : '٠'}</span>
+              background: n.finger ? (lit ? BRASS_HI : 'rgba(246,239,228,.82)') : 'transparent', color: n.finger ? '#0f0c0a' : CREAM,
+              boxShadow: `${n.finger ? '' : `inset 0 0 0 2px ${lit ? BRASS_HI : MUTED}, `}0 0 ${(18 * pulse).toFixed(1)}px rgba(235,203,146,${(0.9 * pulse).toFixed(3)})` }}>{n.finger ? AD(n.finger) : '٠'}</span>
             <span style={{ font: '700 42px/1 Archivo', color: lit ? BRASS_HI : MUTED }}>{dir === 'down' ? '↓' : '↑'}</span>
           </div>
           {g.length > 1 && COUNT_STYLE === 'badge' && (
             // a solid espresso pill with a gold edge and gold «×٤» (owner, 2026-12-14: a gold badge on the gold frame did not
             // show): readable on the frame, on the card and on the background alike
             <div dir="ltr" style={{ position: 'absolute', top: -20, left: -16, height: 48, padding: '0 15px', borderRadius: 24, display: 'flex', alignItems: 'center', gap: 3,
-              background: '#150C06', boxShadow: `inset 0 0 0 2.5px ${lit ? BRASS_HI : 'rgba(230,220,203,.7)'}, 0 4px 12px rgba(0,0,0,.55)`, color: lit ? BRASS_HI : CREAM }}>
+              background: '#0f0c0a', boxShadow: `inset 0 0 0 2.5px ${lit ? BRASS_HI : 'rgba(230,220,203,.7)'}, 0 4px 12px rgba(0,0,0,.55)`, color: lit ? BRASS_HI : CREAM }}>
               <span style={{ font: '700 24px/1 Archivo' }}>×</span><span style={{ font: '700 32px/1.25 "Noto Naskh Arabic"', paddingTop: 2 }}>{AD(g.length)}</span>
             </div>
           )}
           {g.length > 1 && COUNT_STYLE === 'counter' && (
             <bdi dir="rtl" style={{ font: '700 30px/1 "Noto Naskh Arabic"', color: lit ? BRASS_HI : 'rgba(246,239,228,.6)', padding: '6px 14px 9px', borderRadius: 16,
-              background: lit ? 'rgba(242,178,76,.14)' : 'rgba(246,239,228,.07)' }}>{AD(state === 'now' ? q + 1 : state === 'played' ? g.length : 0)} من {AD(g.length)}</bdi>
+              background: lit ? 'rgba(235,203,146,.14)' : 'rgba(246,239,228,.07)' }}>{AD(state === 'now' ? q + 1 : state === 'played' ? g.length : 0)} من {AD(g.length)}</bdi>
           )}
           {g.length > 1 && COUNT_STYLE !== 'counter' && (
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, direction: 'rtl' }}>
               {/* how many times, said once and quietly: «×٤» beside the dots (owner, 2026-12-14) */}
-              {COUNT_STYLE === 'dots' && <bdi dir="ltr" style={{ font: '700 26px/1 "Noto Naskh Arabic"', color: lit ? 'rgba(243,210,139,.9)' : 'rgba(246,239,228,.45)', marginInlineEnd: 4 }}>×{AD(g.length)}</bdi>}
+              {COUNT_STYLE === 'dots' && <bdi dir="ltr" style={{ font: '700 26px/1 "Noto Naskh Arabic"', color: lit ? 'rgba(240,220,180,.9)' : 'rgba(246,239,228,.45)', marginInlineEnd: 4 }}>×{AD(g.length)}</bdi>}
               {g.map((m, r) => {
                 const on = state === 'played' || (state === 'now' && r <= q);
                 return <span key={r} style={{ width: 11, height: 11, borderRadius: 6, background: on ? BRASS_HI : 'rgba(246,239,228,.28)',
                   scale: state === 'now' && r === q ? `${(1 + 0.5 * pulse).toFixed(3)}` : '1',
-                  boxShadow: state === 'now' && r === q ? `0 0 ${(6 + 8 * pulse).toFixed(1)}px rgba(242,178,76,.8)` : 'none' }} />;
+                  boxShadow: state === 'now' && r === q ? `0 0 ${(6 + 8 * pulse).toFixed(1)}px rgba(235,203,146,.8)` : 'none' }} />;
               })}
             </div>
           )}
@@ -449,8 +449,8 @@ export const NextDot: React.FC<{ notes: Note[] }> = ({ notes }) => {
   return (
     <svg width={1080} height={1920} viewBox="0 0 1080 1920" style={{ position: 'absolute', inset: 0 }}>
       <g opacity={op} transform={`translate(${a.x.toFixed(1)} ${a.y.toFixed(1)})`}>
-        <circle r={22} fill="rgba(21,12,6,.55)" stroke="#F3D28B" strokeWidth={lastOfPage ? 3 : 2.5} />
-        <text y={9} textAnchor="middle" fill="#F3D28B" style={{ font: '700 26px "Noto Naskh Arabic"' }}>{AD(next.finger)}</text>
+        <circle r={22} fill="rgba(21,12,6,.55)" stroke="#F0DCB4" strokeWidth={lastOfPage ? 3 : 2.5} />
+        <text y={9} textAnchor="middle" fill="#F0DCB4" style={{ font: '700 26px "Noto Naskh Arabic"' }}>{AD(next.finger)}</text>
       </g>
     </svg>
   );
