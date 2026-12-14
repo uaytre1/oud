@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<!-- TikTok lesson layer: one 1080x1920 frame of the lesson animation, drawn from notes.json for a frame number.
+     Driven by tools/tiktok/render_layers.cjs (window.setup, then window.draw(frame, layer) for each frame).
+     The neck is the app's (js/app.js neckSVG, NECK, neckX/neckY; colours from style.css and the brief), redrawn here so
+     the app is never touched. Layers: full (neck, glowing note, running line, end note sheet), hook, end, guides. -->
+<html lang="ar"><head><meta charset="utf-8">
+<link rel="stylesheet" href="../../fonts/fonts.css">
+<style>
+  :root { --bg: #120a05; --brass: #f2b24c; --pearl: #f6e7cf; --string: #e6dccb; --muted: #a99c87; --ink: #1a1208;
+    --edge: #241c15; --chip: rgba(246, 231, 207, .07); --ar: 'Noto Naskh Arabic', serif; --ar-big: 'Amiri', 'Noto Naskh Arabic', serif;
+    --lat: 'Archivo', sans-serif; }
+  html, body { margin: 0; width: 1080px; height: 1920px; overflow: hidden; background: transparent; }
+  body.bg { background: var(--bg); }
+  .layer { position: absolute; inset: 0; display: none; }
+  body[data-show~=full] #full, body[data-show~=hook] #hook, body[data-show~=end] #end, body[data-show~=guides] #guides { display: block; }
+  #scene, #sheet { position: absolute; inset: 0; }
+  /* glowing note: centre of the safe width (x 60-900) */
+  #name { position: absolute; left: 60px; width: 840px; top: 430px; height: 260px; display: flex; align-items: center; justify-content: center;
+    direction: rtl; color: var(--pearl); font: 700 172px/1 var(--ar); }
+  #name bdi { display: inline-block; }
+  #name .oct { font: 600 46px/1 var(--ar); color: var(--brass); margin-inline-start: 22px; align-self: flex-start; margin-top: 40px; }
+  .sign { font-family: var(--ar); font-weight: 600; font-size: .38em; vertical-align: .5em; }
+  #where { position: absolute; left: 60px; width: 840px; top: 702px; text-align: center; direction: rtl; color: var(--pearl);
+    opacity: .82; font: 600 50px/1.2 var(--ar); }
+  #neck { position: absolute; left: 60px; top: 800px; width: 840px; height: 362px; overflow: visible; }
+  #neck .sn { font: 600 13px var(--lat); fill: #988b77; text-anchor: middle; }
+  #neck .sn.on { fill: var(--pearl); }
+  #neck .fn, #neck .fo { font: 700 15px var(--lat); text-anchor: middle; }
+  /* running line: the next notes as chips, right to left, the note now on the right */
+  #run { position: absolute; left: 60px; width: 840px; top: 1222px; height: 230px; overflow: hidden;
+    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 120px, #000 100%); }
+  #runRow { position: absolute; top: 24px; right: 0; width: 8000px; height: 190px; }
+  .chip { position: absolute; top: 0; height: 176px; box-sizing: border-box; padding: 24px 22px 0; border-radius: 26px; background: var(--chip);
+    display: flex; flex-direction: column; align-items: center; color: var(--pearl); direction: rtl; }
+  .chip .nm { font: 700 74px/1.05 var(--ar); white-space: nowrap; }
+  .chip .nm .sign { font-size: .46em; vertical-align: .62em; }
+  .chip .oct { position: absolute; top: -2px; right: 14px; font: 600 26px/1 var(--ar); color: var(--brass); }
+  .chip .x { position: absolute; top: 6px; left: 12px; font: 600 28px/1 var(--ar); color: var(--pearl); opacity: .85; }
+  .chip .rs { display: flex; gap: 4px; margin-top: 6px; direction: ltr; }
+  .chip .rs svg { width: 30px; height: 40px; }
+  .chip .rs path { stroke: var(--muted); }
+  .chip .rs .hit path { stroke: var(--brass); }
+  .chip.grace { opacity: .7; }
+  .chip.now { background: rgba(242, 178, 76, .12); box-shadow: inset 0 0 0 4px var(--brass), 0 0 34px -6px rgba(242, 178, 76, .65); }
+  .chip.done { opacity: .45; }
+  .chip .fastbr { position: absolute; left: 8px; right: 8px; top: -14px; height: 10px; border: 3px dashed var(--muted); border-bottom: 0; border-radius: 8px 8px 0 0; }
+  .lsep { position: absolute; top: 36px; width: 3px; height: 104px; border-radius: 2px; background: rgba(246, 231, 207, .18); }
+  /* the note sheet (end): the whole line as chips in rows, right to left; no footer, no link */
+  #sheet { display: none; }
+  #sheetGrid { position: absolute; left: 60px; width: 840px; top: 430px; display: flex; flex-wrap: wrap; direction: rtl; gap: 22px 14px;
+    justify-content: center; align-content: flex-start; }
+  #sheetGrid .chip { position: relative; height: 146px; padding: 20px 16px 0; border-radius: 22px; }
+  #sheetGrid .chip .nm { font-size: 58px; }
+  #sheetGrid .chip .rs svg { width: 24px; height: 32px; }
+  #sheetGrid .brk { flex-basis: 100%; height: 0; }
+  /* text layers: the hook band y 240-380, x 60-900 */
+  .band { position: absolute; left: 60px; width: 840px; top: 240px; height: 140px; display: flex; align-items: center; justify-content: center;
+    text-align: center; direction: rtl; color: var(--pearl); font: 700 58px/1.14 var(--ar-big);
+    text-shadow: 0 2px 18px rgba(18, 10, 5, .85), 0 0 2px rgba(18, 10, 5, .9); }
+  .band > span { display: block; max-width: 840px; }
+  .band > span > i { display: block; font-style: normal; white-space: nowrap; }
+  .emo { font-family: 'Apple Color Emoji'; font-size: .82em; }
+  .emo.inv { filter: invert(.93) sepia(.25); }   /* Apple's 🎶 is black: drawn pearl so it shows on espresso */
+  #guides div { position: absolute; box-sizing: border-box; }
+  .no { background: rgba(255, 40, 40, .32); border: 3px solid #ff3b3b; }
+  .zone { border: 3px dashed #49d17d; }
+  .zone b { position: absolute; left: 8px; top: 4px; font: 600 26px var(--lat); color: #49d17d; }
+</style></head>
+<body>
+<div id="full" class="layer"><div id="scene"><div id="name"></div><div id="where"></div><svg id="neck" viewBox="0 0 340 146"></svg>
+  <div id="run"><div id="runRow"></div></div></div><div id="sheet"><div id="sheetGrid"></div></div></div>
+<div id="hook" class="layer"><div class="band"><span id="hookText"></span></div></div>
+<div id="end" class="layer"><div class="band"><span id="endText"></span></div></div>
+<div id="guides" class="layer"></div>
+<script>
+// ---- time and data ----
+let D, N, G, T;   // notes.json, its notes, the chips (groups), the timeline (frames)
+const AD = (x) => String(x).replace(/\d/g, (c) => '٠١٢٣٤٥٦٧٨٩'[c]);   // Arabic-Indic digits for on-screen Arabic
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const easeOut = (x) => 1 - (1 - clamp(x)) ** 3;
+const easeIn = (x) => clamp(x) ** 2;
+// a name with a sign (مي½♭, سي♭): held left to right as the app does (js/note-name.js), the sign smaller and raised
+const nameHTML = (ar) => { const m = ar.match(/^(.*?)(½?[♭♯♮])$/); return `<bdi dir="ltr">${m ? `${m[1]}<span class="sign">${m[2]}</span>` : ar}</bdi>`; };
+const arrowSVG = (dir, cls = '') => `<svg viewBox="0 0 30 40" class="${cls}"><path d="${dir === 'down' ? 'M15 4V34M6 25L15 34L24 25' : 'M15 36V6M6 15L15 6L24 15'}" fill="none" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+
+// ---- the app's neck (js/app.js NECK, neckX, neckY; strings from js/notes.js STRINGS) ----
+const NECK = { W: 340, gap: 22, top: 18, nut: 50, L: 1100 };
+const OPEN = [60, 55, 50, 45, 43, 41];
+const neckX = (midi, s) => NECK.nut + NECK.L * (1 - 2 ** (-(midi - OPEN[s - 1]) / 12));
+const neckY = (s) => NECK.top + (6 - s) * NECK.gap;
+const markX = (n) => (n.finger ? neckX(n.midi, n.string) : NECK.nut + 24);
+
+window.setup = (data, opts) => {
+  D = data; N = data.notes; T = opts;
+  G = []; for (const n of N) { if (!G[n.group]) G[n.group] = { k: n.group, notes: [] }; G[n.group].notes.push(n); }
+  document.getElementById('hookText').innerHTML = opts.hook;
+  document.getElementById('endText').innerHTML = opts.endText;
+  document.body.dataset.show = 'full'; buildRun(); buildSheet(); buildGuides();   // measured while shown (a hidden chip is 0 wide)
+};
+
+function chipHTML(g, sheet) {
+  const n = g.notes[0], c = g.notes.length;
+  const rs = g.notes.slice(0, 6).map((m, j) => arrowSVG(m.risha, `a${j}`)).join('');
+  return `<div class="chip${n.grace ? ' grace' : ''}" data-k="${g.k}">${n.fast ? '<i class="fastbr"></i>' : ''}` +
+    `${n.octave ? `<span class="oct">${n.octave}</span>` : ''}${c > 1 ? `<span class="x">×${AD(c)}</span>` : ''}` +
+    `<span class="nm">${nameHTML(n.name_ar)}</span><span class="rs">${rs}</span></div>`;
+}
+let runX = [];   // each chip's right edge, measured from the row's right edge
+function buildRun() {
+  const row = document.getElementById('runRow'); row.innerHTML = G.map((g) => chipHTML(g)).join('');
+  let x = 0; runX = [];
+  [...row.children].forEach((el, k) => {
+    if (k > 0 && G[k].notes[0].line !== G[k - 1].notes[0].line) {   // a line ends: a thin divider, as the app's line break
+      const sep = document.createElement('div'); sep.className = 'lsep'; sep.style.right = (x + 13) + 'px'; row.append(sep); x += 30;
+    }
+    el.style.right = x + 'px'; runX.push(x); x += el.offsetWidth + 16;
+  });
+}
+function buildSheet() {
+  const grid = document.getElementById('sheetGrid'); let h = '';
+  G.forEach((g, k) => { if (k > 0 && g.notes[0].line !== G[k - 1].notes[0].line) h += '<i class="brk"></i>'; h += chipHTML(g, true); });
+  grid.innerHTML = h;
+}
+function buildGuides() {
+  const z = (cls, x, y, w, h, label = '') => `<div class="${cls}" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px">${label ? `<b>${label}</b>` : ''}</div>`;
+  document.getElementById('guides').innerHTML = z('no', 0, 0, 1080, 230) + z('no', 0, 1574, 1080, 346) + z('no', 929, 230, 151, 1344) +
+    z('zone', 60, 240, 840, 140, 'hook 240-380') + z('zone', 60, 400, 840, 1160, 'lesson 400-1560');
+}
+
+// ---- one frame ----
+const curAt = (k) => { let i = -1; for (const n of N) if (n.frame_on <= k) i = n.i; else break; return i; };
+const STRIKE = 5;   // frames a strike shows (string shake ~150 ms, arrow settle)
+const SLIDE = 4;    // frames the finger dot slides before its onset (~120 ms at 30 fps)
+
+function drawNeck(k, idx, age) {
+  const n = N[idx], { W, gap, top, nut } = NECK, bottom = top + gap * 5, y = neckY(n.string);
+  const sign = n.risha === 'down' ? 1 : -1;
+  let s = `<defs><linearGradient id="w" x1="0" x2="1"><stop offset="0" stop-color="#5a3519"/><stop offset=".78" stop-color="#6e4527"/><stop offset="1" stop-color="#b98a55"/></linearGradient>` +
+    `<radialGradient id="g"><stop offset="0" stop-color="#f2b24c" stop-opacity=".55"/><stop offset="1" stop-color="#f2b24c" stop-opacity="0"/></radialGradient></defs>` +
+    `<rect x="6" y="${top - 12}" width="${nut - 8}" height="${gap * 5 + 24}" rx="7" fill="#241c15"/>` +
+    `<rect x="${nut - 2}" y="${top - 9}" width="${W - nut}" height="${gap * 5 + 18}" rx="3" fill="url(#w)"/>` +
+    `<rect x="${nut - 2}" y="${top - 9}" width="3" height="${gap * 5 + 18}" fill="#e6dccb" opacity=".8"/>`;
+  // MARKED_NECK lines, one per half step; the one under the finger lit
+  const semi = n.finger ? n.midi - OPEN[n.string - 1] : null;
+  for (let j = 1; j <= 6; j++) {
+    const x = nut + NECK.L * (1 - 2 ** (-j / 12)); if (x > W - 4) break;
+    const on = semi != null && Math.abs(semi - j) < 0.26, near = semi != null && !on && Math.abs(semi - j) < 0.76;
+    s += `<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${top - 9}" y2="${bottom + 9}" stroke="${on ? '#f6e7cf' : '#e6dccb'}" stroke-width="${on ? 1.6 : 1.2}" opacity="${on ? 0.9 : near ? 0.4 : 0.16}"${on ? '' : ' stroke-dasharray="3 3"'}/>`;
+  }
+  // strings; the plucked one bends and shakes on its onset (2-3 px on the 1080 frame, gone in ~150 ms)
+  for (let j = 1; j <= 6; j++) {
+    const yy = neckY(j), on = n.string === j, w = on ? 3.2 : 1.1 + (j - 1) * 0.35;
+    let d = `M${nut} ${yy}H${W}`;
+    if (on && age >= 0 && age < STRIKE) {
+      const amp = 1.25 * sign * Math.cos(Math.PI * age) * Math.exp(-age / 1.5);   // 1.25 units = 3 px at 840/340
+      const px = (markX(n) + W) / 2;
+      d = `M${nut} ${yy}L${markX(n).toFixed(1)} ${yy}Q${px.toFixed(1)} ${(yy + 2 * amp).toFixed(2)} ${W} ${yy}`;
+    }
+    s += `<path d="${d}" fill="none" stroke="${on ? '#f6e7cf' : '#e6dccb'}" stroke-width="${w}" opacity="${on ? 1 : 0.5}"${on ? ' style="filter:drop-shadow(0 0 3px rgba(246,231,207,.55))"' : ''}/>` +
+      `<text class="sn${on ? ' on' : ''}" x="${(nut + 4) / 2}" y="${yy + 4.5}">${j}</text>`;
+  }
+  // the line's other notes on this string, dim, where they really are
+  const seen = new Set([n.midi]);
+  for (const o of N) if (o.line === n.line && o.string === n.string && o.finger && !seen.has(o.midi)) { seen.add(o.midi); s += `<circle cx="${neckX(o.midi, n.string).toFixed(1)}" cy="${y}" r="3.6" fill="#e6dccb" opacity=".5"/>`; }
+  // the finger dot: slides from the last fingered place and arrives ON the onset
+  const prevF = (() => { for (let j = idx - 1; j >= 0; j--) if (N[j].finger) return N[j]; return null; })();
+  const nextN = N[idx + 1];
+  let dot = null;
+  if (nextN && nextN.finger && k >= nextN.frame_on - Math.min(SLIDE, nextN.frame_on - n.frame_on) && age >= 0) {   // already sliding to the next note
+    const span = Math.min(SLIDE, nextN.frame_on - n.frame_on), p = easeOut((k - (nextN.frame_on - span)) / span);
+    const from = n.finger ? n : prevF || nextN, fx = markX(from), fy = neckY(from.string);
+    dot = { x: fx + (neckX(nextN.midi, nextN.string) - fx) * p, y: fy + (neckY(nextN.string) - fy) * p, op: n.finger ? 1 : 0.35 + 0.65 * p, f: nextN.finger, arriving: true };
+  }
+  if (n.finger) {
+    const X = neckX(n.midi, n.string);
+    s += `<circle cx="${X.toFixed(1)}" cy="${y}" r="26" fill="url(#g)"/><circle cx="${X.toFixed(1)}" cy="${y}" r="17" fill="none" stroke="#f2b24c" stroke-width="2" stroke-dasharray="4 3"/>`;
+    if (!dot) dot = { x: X, y, op: 1, f: n.finger };
+  } else {
+    s += `<circle cx="${nut + 24}" cy="${y}" r="11" fill="#241c15" stroke="#f2b24c" stroke-width="2.5"/><text class="fo" x="${nut + 24}" y="${y + 5}" fill="#f6e7cf">0</text>`;
+  }
+  if (dot && dot.op > 0.01) {
+    s += `<g opacity="${dot.op.toFixed(3)}"><circle cx="${dot.x.toFixed(1)}" cy="${dot.y.toFixed(1)}" r="13" fill="#f2b24c" style="filter:drop-shadow(0 0 6px rgba(242,178,76,.6))"/>` +
+      `<text class="fn" x="${dot.x.toFixed(1)}" y="${(dot.y + 5).toFixed(1)}" fill="#1a1208">${dot.f}</text></g>`;
+  }
+  // the risha arrow: strikes on the onset over the plucked string, at the body end of the neck, then settles and dims
+  if (age >= 0) {
+    const ay = y, ax = 312, p = easeOut(age / 3), op = age < 4 ? 1 : clamp(1 - (age - 4) / 8, 0.3, 1);
+    const shift = sign * (1 - p) * -8, sc = 1.18 - 0.18 * p;
+    const path = n.risha === 'down' ? 'M0 -17V15M-8 7L0 15L8 7' : 'M0 17V-15M-8 -7L0 -15L8 -7';
+    s += `<g transform="translate(${ax} ${(ay + shift).toFixed(2)}) scale(${sc.toFixed(3)})" opacity="${op.toFixed(3)}">` +
+      `<circle r="20" fill="rgba(18,10,5,.55)"/><path d="${path}" fill="none" stroke="#f2b24c" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+  }
+  document.getElementById('neck').innerHTML = s;
+}
+
+function drawScene(k, idx, age) {
+  const n = N[idx];
+  const nm = document.getElementById('name');
+  nm.innerHTML = `${nameHTML(n.name_ar)}${n.octave ? `<span class="oct">${n.octave}</span>` : ''}`;
+  const sc = age >= 0 && age < 5 ? 1 + 0.035 * (1 - easeOut(age / 5)) : 1;   // a small settle on the onset, no bounce
+  const glow = age >= 0 ? 0.42 + 0.3 * (1 - easeOut(age / 8)) : 0.42;
+  nm.style.transform = `scale(${sc.toFixed(4)})`;
+  nm.style.textShadow = `0 0 42px rgba(242,178,76,${glow.toFixed(3)}), 0 0 12px rgba(242,178,76,${(glow * 0.5).toFixed(3)})`;
+  document.getElementById('where').textContent = `الوتر ${AD(n.string)}، ${n.finger ? 'الإصبع ' + AD(n.finger) : 'مطلق'}`;
+  drawNeck(k, idx, age);
+  // running line: the chip now at the right edge; the row slides one chip as a new chip starts (ease-out, from its onset)
+  const g = n.group, g0 = N.find((m) => m.group === g), slideAge = k - g0.frame_on;
+  const prevX = g > 0 ? runX[g - 1] : runX[0], p = age < 0 ? 1 : easeOut(slideAge / 6);
+  const off = prevX + (runX[g] - prevX) * p;
+  document.getElementById('runRow').style.transform = `translateX(${off.toFixed(2)}px)`;
+  document.querySelectorAll('#runRow .chip').forEach((el, j) => {
+    el.classList.toggle('now', j === g); el.classList.toggle('done', j < g);
+    el.querySelectorAll('.rs svg').forEach((a, q) => a.classList.toggle('hit', j === g && q === n.repeat - 1));
+  });
+}
+
+window.draw = (k, layers) => {
+  document.body.dataset.show = layers;
+  const t = T, total = t.frames;
+  const endAt = t.endFrame, loopAt = total - t.loopFrames;
+  // full layer: the lesson, then the sheet, then the last frames come back to frame 1's picture for a clean loop
+  const scene = document.getElementById('scene'), sheet = document.getElementById('sheet');
+  let sceneOp = 1, sheetOp = 0, virt = k;
+  if (k >= endAt) { sceneOp = 1 - easeIn((k - endAt) / 6); sheetOp = 1; }
+  if (k >= loopAt) { virt = k - total; sheetOp = 1 - easeIn((k - loopAt) / 6); sceneOp = easeOut((k - loopAt - 3) / (t.loopFrames - 4)); }
+  const idx = virt < 0 ? 0 : Math.max(0, curAt(virt)), age = virt < 0 ? -1 : virt - N[idx].frame_on;
+  scene.style.opacity = sceneOp; scene.style.display = sceneOp > 0.001 ? '' : 'none';
+  if (sceneOp > 0.001) drawScene(virt, idx, (k >= endAt && k < loopAt) ? 99 : age);
+  sheet.style.display = sheetOp > 0.001 ? 'block' : 'none'; sheet.style.opacity = sheetOp;
+  if (sheetOp > 0.001) document.querySelectorAll('#sheetGrid .chip').forEach((el, j) => {   // staggered entrance, rise and fade
+    const a = (k - endAt - 4 - j * 0.75) / 7, p = easeOut(a);
+    el.style.opacity = p.toFixed(3); el.style.transform = `translateY(${(16 * (1 - p)).toFixed(2)}px)`;
+  });
+  // hook: on from frame 1 for 2.5 s (no fade-in), out by 2.5 s; back in over the loop frames so the last frame is frame 1
+  const hk = document.getElementById('hook').firstElementChild;
+  const hookEnd = Math.round(2.5 * t.fps);
+  let hOp = k < hookEnd - 6 ? 1 : k < hookEnd ? 1 - easeIn((k - (hookEnd - 6)) / 6) : 0;
+  if (k >= loopAt) hOp = easeOut((k - loopAt - 3) / (t.loopFrames - 4));
+  hk.style.opacity = hOp.toFixed(3);
+  // end text: with the sheet
+  const ek = document.getElementById('end').firstElementChild;
+  const eOp = k < endAt + 3 ? 0 : k < loopAt ? easeOut((k - endAt - 3) / 7) : 1 - easeIn((k - loopAt) / 6);
+  ek.style.opacity = eOp.toFixed(3); ek.style.transform = `translateY(${(10 * (1 - clamp(eOp))).toFixed(2)}px)`;
+  return { idx, virt };
+};
+</script></body></html>

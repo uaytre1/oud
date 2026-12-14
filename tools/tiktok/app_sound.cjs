@@ -1,0 +1,38 @@
+// TikTok lesson layer: app_sound.wav, the app's own oud sound of one pass (what Listen plays: his plucks, js/plucks.js
+// renderPlucks; SYNTH=on: the computer oud, js/audio.js renderOffline), 48 kHz 24-bit mono, the first note's attack at
+// exactly lead_in seconds, cut or padded to exactly <seconds> long. A fallback and a timing reference, never the sound of
+// another player.
+// usage: NODE_PATH=<playwright node_modules> node tools/tiktok/app_sound.cjs <song> <version> <pass> <out.wav> <seconds> [lead_in=0]
+// Both renderers place a note at 0.1 s + its time (js/plucks.js and js/audio.js), so 0.1 s is cut from the front.
+// check_sync.py measures the attacks afterwards.
+const { chromium } = require('playwright'); const fs = require('fs'); const path = require('path');
+const { spawn, execFileSync } = require('child_process');
+const [song, ver, pass, outWav, secs, leadArg] = process.argv.slice(2);
+const ROOT = path.resolve(__dirname, '../..'), PORT = 8771, SR = 48000, LEAD = +(leadArg || 0), LEN = +secs;
+const FFMPEG = fs.existsSync('/opt/homebrew/bin/ffmpeg') ? '/opt/homebrew/bin/ffmpeg' : 'ffmpeg';
+(async () => {
+  const srv = spawn('python3', ['-m', 'http.server', String(PORT), '--bind', '127.0.0.1'], { cwd: ROOT, stdio: 'ignore' });
+  await new Promise((r) => setTimeout(r, 1200));
+  const b = await chromium.launch();
+  try {
+    const p = await b.newPage(); await p.goto(`http://127.0.0.1:${PORT}/`);
+    const r = await p.evaluate(async ([sid, vid, pid, synth, sr]) => {
+      const L = await import('./js/library.js');
+      const ps = L.SONGS.find((s) => s.id === sid).versions.find((v) => v.id === vid).passes.find((x) => x.id === pid);
+      const notes = L.buildPass(ps).notes;
+      const buf = synth ? await (await import('./js/audio.js')).renderOffline(notes, 1) : await (await import('./js/plucks.js')).renderPlucks(notes, 1, { sr });
+      return { sr: buf.sampleRate, data: Array.from(buf.getChannelData(0)) };
+    }, [song, ver, pass, process.env.SYNTH === 'on', SR]);
+    const cut = Math.round(0.1 * r.sr), lead = Math.round(LEAD * r.sr), n = Math.round(LEN * r.sr);
+    let pk = 0; for (const x of r.data) pk = Math.max(pk, Math.abs(x));
+    const g = pk > 0.89 ? 0.89 / pk : 1;   // never clip the 24-bit file: a peak over -1 dBFS is scaled down (loudness is set later)
+    const f = new Float32Array(n);
+    for (let i = 0; i < n; i++) { const j = i - lead + cut; f[i] = j >= 0 && j < r.data.length ? g * r.data[j] : 0; }
+    const raw = outWav + '.f32'; fs.writeFileSync(raw, Buffer.from(f.buffer));
+    execFileSync(FFMPEG, ['-v', 'error', '-y', '-f', 'f32le', '-ar', String(r.sr), '-ac', '1', '-i', raw,
+      ...(r.sr !== SR ? ['-af', `aresample=${SR}:resampler=soxr`] : []), '-ar', String(SR), '-c:a', 'pcm_s24le', '-t', String(LEN), outWav]);
+    fs.unlinkSync(raw);
+    let peak = 0; for (const x of r.data) peak = Math.max(peak, Math.abs(x));
+    console.log(`${outWav}: rendered at ${r.sr} Hz, ${LEN} s, lead-in ${LEAD} s, peak ${peak.toFixed(3)}${process.env.SYNTH === 'on' ? ' (computer oud)' : ' (his plucks)'}`);
+  } finally { await b.close(); srv.kill(); }
+})();

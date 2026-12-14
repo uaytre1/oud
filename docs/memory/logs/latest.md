@@ -7,6 +7,17 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-14 [claude] TikTok video 1: the lesson layer tools (tools/tiktok/), a draft for حب إيه player-4
+- New files only, app untouched: notes_export.mjs (notes.json/csv from buildPass; risha and FAST from renderStrip, octave from octaveOf),
+  app_sound.cjs (his plucks as Listen plays them, 48 kHz 24-bit, first attack at 0), layer.html + render_layers.cjs (frames drawn in the
+  installed Playwright Chromium, ProRes 4444 alpha; no Remotion install), finish.py (H.264 previews, -14 LUFS), check_layers.py,
+  check_sync.py, contact_sheet.cjs. Media in Support/State/marketing/videos/v01-hob-eih-line1/, never in git.
+- Tested: 465 frames (15.5 s, 30 fps) in every layer; nothing in the safe zones (alpha 0, every frame); 40/40 onset frames show the right
+  dot and string (the check fails 23/40 when shifted 3 frames); sound attacks 39/40 within 9 ms (one not found by the detector).
+  Not checked: the Arabic wording and the sound (the owner), his iPhone.
+- The owner (14 Dec): he has not chosen the song yet and first wants design samples; one sample page sent.
+- Next: wait for his song pick and design notes; re-run notes_export -> app_sound -> render_layers -> finish -> checks for that song.
+
 ## 2026-12-14 [claude] Build 2026-12-13.27: solid Stop icon; pencil icon; iOS app synced
 - A review before his first TikTok recording saw boxes: Stop's icon was an outlined square (js/icons.js stop: now filled); '✎ Edit notes'
   now gets the pencil icon (js/icons.js MAP) and Settings' small line drops the ✎. Not reproduced: the whole-song Listen scrolling on
