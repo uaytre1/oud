@@ -317,9 +317,9 @@ export const PagedLane: React.FC<{ notes: Note[] }> = ({ notes }) => {
 // read right to left; the cards never move, only the gold frame steps 1 -> 2 -> 3 -> 4 (a short soft glide); after card 4
 // four whole cards are always on screen; just BEFORE note 5 the bar swaps to notes 5-8 in ONE frame (no fade: owner,
 // 2026-12-15, a transition "feels like a note playing"), so they can be read before they play. No half-shown cards (owner, 2026-12-14). Everything inside x 112-968 (the centre 80 %). ----
-// placement (owner, 2026-12-15, from TikTok's own upload preview): the row lower (y 1268-1538) and narrower (x 235-845),
+// placement (owner, 2026-12-15, from TikTok's own upload preview): the row lower (y 1343-1613: 72 px above a two-line caption, which starts at y ~1689) and narrower (x 235-845),
 // clear of the like / comment rail on the right
-const B_W = 142, B_H = 270, B_GAP = 14, B_Y = 1268, BAR_L = 180, BAR_R = 900, B_RIGHT = 540 + (4 * B_W + 3 * B_GAP) / 2; // the row centred
+const B_W = 142, B_H = 270, B_GAP = 14, B_Y = 1343, BAR_L = 180, BAR_R = 900, B_RIGHT = 540 + (4 * B_W + 3 * B_GAP) / 2; // the row centred
 // one card of the bar: the note, its string, its finger and arrow; a repeated note's pick dots and quiet count
 // the gold frame (3 px #F2B24C, glow). A switch is a ~0.1 s crossfade (owner, 2026-12-14: "instantaneous more but smooth"):
 // the old frame fades out where it is while the new one fades in on the new card with a small settle (scale 1.04 -> 1);

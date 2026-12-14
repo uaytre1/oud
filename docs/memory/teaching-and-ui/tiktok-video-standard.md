@@ -57,23 +57,27 @@ above the caption, the cards close to the buttons). Ad-template sources disagree
 | Band | Rule |
 |---|---|
 | y 0-240 (top 12.5 %) | empty: TikTok's top bar («Following | For You» ends about y 170 in TikTok's own upload preview, 2026-12-15; 240 = the ad-template top reserve) |
-| y 1560-1920 | empty: caption, username, music line (a two-line caption starts about y 1680; nothing readable below the cards' 1538) |
+| y 1640-1920 | empty: caption, username, music line (a two-line caption starts about y 1680; nothing readable below the cards' 1613) |
 | x 60-164 and x 916-1020, from y 960 down | nothing readable: the like / comment / share rail (measured in TikTok's upload preview, 2026-12-15): on the RIGHT in English and on the LEFT in Arabic, so BOTH sides stay clear |
 | all text | inside x 151-929 |
 | the neck | inside x 180-900 (clear of both rails); its strings fade out over the last 60 px |
 | background | `#150C06` everywhere, no black bars, plus a soft radial `#24140A` warmth behind the neck |
 
 ## 3. Layout (look A3), top to bottom
+Measured spacing (owner, 2026-12-15: "measured and clean, not cramped; use the space down, not the top"), in video px
+between what is visible: TikTok's tabs -> title ~150 · title -> maqam line 12 · maqam line -> big note ~88 · big note -> pill
+~67 · pill -> neck ~118 · neck -> cards ~111 · cards -> a two-line caption 72 (about 130 when the caption is one line).
+The maqam line sits 16 px under the title (`marginTop: 16`).
 | Part | Exact spec |
 |---|---|
-| Header | y 286, centred: title (Amiri 700, 76 px for the first 1.2 s, settles to 50 px by 1.75 s), subtitle under it (Noto Naskh 600, 38 -> 29 px), e.g. «حب إيه» / «مقام بياتي — ٦ أوتار» (a dash, never a dot beside a digit) |
-| Big note | top 396, Amiri 700 168 px, cream `#F6EFE4`, glow `#F2B24C` (0 0 54 px) + `#F7E7C6` (0 0 14 px); centred on the name alone; a sign (½♭ ♭) is a 0.3 em mark at the name's top right (30 % down); a name ending in ي is raised 0.22 em; octave tag («قرار») beside it in gold |
+| Header | y 346, centred: title (Amiri 700, 76 px for the first 1.2 s, settles to 50 px by 1.75 s), subtitle under it (Noto Naskh 600, 38 -> 29 px), e.g. «حب إيه» / «مقام بياتي — ٦ أوتار» (a dash, never a dot beside a digit) |
+| Big note | top 507, Amiri 700 168 px, cream `#F6EFE4`, glow `#F2B24C` (0 0 54 px) + `#F7E7C6` (0 0 14 px); centred on the name alone; a sign (½♭ ♭) is a 0.3 em mark at the name's top right (30 % down); a name ending in ي is raised 0.22 em; octave tag («قرار») beside it in gold |
 | Pill | 22 px under the name: ONE pill, Noto Naskh 700 48 px, walnut `#26170D`, 2 px edge `rgba(242,178,76,.22)`; «وتر ٣» in `#F3D28B`, a spaced «·» in `rgba(243,210,139,.55)`, then «إصبع ثاني» in cream; open string «وتر ٣ فاضي» |
-| Neck | centre y 985, pegbox from x 180, nut x 266, 3.0 px per mm along the strings (600 mm string, fretless: n half steps at 600 x (1 - 2^(-n/12)) mm), across 1.25 x of 1.2 x life (31 -> 39 px per course x 1.25); black ebony board `#0a0807`, 1.5 px hairline edge; pegbox `#241c15` with the string numbers «١-٦» (Noto Naskh 700 38 px, `#b9a98f`; the played one 40 px bold `#F2B24C` on `#2a190c`); cream strings `#e6dccb` at 55 %, the string being played warm gold `#F3D28B` with a `#F2B24C` glow (10 px at 45 % + 3 px at 60 %), courses 1-5 pairs, 6 single; widths 1.5 1.7 1.9 3.0 3.4 3.9 px (bass clearly thicker); position lines (one per half step) dashed at 16 % |
+| Neck | centre y 1085, pegbox from x 180, nut x 266, 3.0 px per mm along the strings (600 mm string, fretless: n half steps at 600 x (1 - 2^(-n/12)) mm), across 1.25 x of 1.2 x life (31 -> 39 px per course x 1.25); black ebony board `#0a0807`, 1.5 px hairline edge; pegbox `#241c15` with the string numbers «١-٦» (Noto Naskh 700 38 px, `#b9a98f`; the played one 40 px bold `#F2B24C` on `#2a190c`); cream strings `#e6dccb` at 55 %, the string being played warm gold `#F3D28B` with a `#F2B24C` glow (10 px at 45 % + 3 px at 60 %), courses 1-5 pairs, 6 single; widths 1.5 1.7 1.9 3.0 3.4 3.9 px (bass clearly thicker); position lines (one per half step) dashed at 16 % |
 | Phrase map | every place the current line uses, as a hollow ring r 20, 2 px `rgba(243,210,139,.15)` with its finger number at `rgba(243,210,139,.22)` 24 px (open strings at the nut); a hint only |
 | Finger dot | r 21 solid `#F2B24C` with a gold glow, finger number (Arabic-Indic) in `#150C06`; open string: a ring at the nut with «٠» |
 | Risha | a gold `#F2B24C` chevron ↓/↑ on a dark disc `rgba(21,12,6,.78)` r 24, at x 872, 40 px off the string, in the stroke's direction |
-| Cards | **the stationary 4-card bar** (owner, 2026-12-14, "Video 3 style"): pages of exactly 4 cards; a note picked again and again is ONE card, cleanly (owner, 2026-12-14): one arrow that flips ↓/↑ with each pick and a row of 11 px dots, one per pick, lighting gold as each sounds, and a corner badge «×٤» (owner's pick, 2026-12-14): a solid espresso `#150C06` pill, 48 px high, at the card's top-left corner (−20, −16), with a 2.5 px gold `#F2B24C` edge and gold text on the playing and played cards (cream on the others), × in Archivo 24 px and the digit in Noto Naskh 32 px, so it reads on the gold frame and on the dark ground alike (never stacked arrows); read right to left, the row centred (x 235-845, clear of both rails), cards 142 x 270, radius 30, 14 px apart, y 1268-1538; the cards never move. Each card: the name (Noto Naskh 700 68 px), «وتر X» (36 px; gold `#F3D28B` on the playing card, like the pill), the finger badge (52 px: the playing card's in `#F2B24C`, others cream; open «٠» ring) and ONE risha arrow (Archivo 42 px, gold on the playing card), plus the pick dots on a repeated note. No «التالي» and no next-card edge (owner, 2026-12-14); played cards KEEP their gold (string line, badge, arrow, all dots; owner: "don't fade the notes already played"); on every pick of the playing card the finger badge pulses (scale 1.14 -> 1, a gold glow) and its dot swells, 0.22 s, with the frame glow. The gold frame (3 px `#F2B24C`, glow) is on the card of the note sounding now. No half-shown cards, no divider (owner, 2026-12-14). Everything inside x 112-968 |
+| Cards | **the stationary 4-card bar** (owner, 2026-12-14, "Video 3 style"): pages of exactly 4 cards; a note picked again and again is ONE card, cleanly (owner, 2026-12-14): one arrow that flips ↓/↑ with each pick and a row of 11 px dots, one per pick, lighting gold as each sounds, and a corner badge «×٤» (owner's pick, 2026-12-14): a solid espresso `#150C06` pill, 48 px high, at the card's top-left corner (−20, −16), with a 2.5 px gold `#F2B24C` edge and gold text on the playing and played cards (cream on the others), × in Archivo 24 px and the digit in Noto Naskh 32 px, so it reads on the gold frame and on the dark ground alike (never stacked arrows); read right to left, the row centred (x 235-845, clear of both rails), cards 142 x 270, radius 30, 14 px apart, y 1343-1613; the cards never move. Each card: the name (Noto Naskh 700 68 px), «وتر X» (36 px; gold `#F3D28B` on the playing card, like the pill), the finger badge (52 px: the playing card's in `#F2B24C`, others cream; open «٠» ring) and ONE risha arrow (Archivo 42 px, gold on the playing card), plus the pick dots on a repeated note. No «التالي» and no next-card edge (owner, 2026-12-14); played cards KEEP their gold (string line, badge, arrow, all dots; owner: "don't fade the notes already played"); on every pick of the playing card the finger badge pulses (scale 1.14 -> 1, a gold glow) and its dot swells, 0.22 s, with the frame glow. The gold frame (3 px `#F2B24C`, glow) is on the card of the note sounding now. No half-shown cards, no divider (owner, 2026-12-14). Everything inside x 112-968 |
 | Nothing else | no outer card, no legend, no buttons, no progress bar, no «التالي», no «مثال» (only on example mockups) |
 
 **Two card modes, one per video, never mixed** (owner, 2026-12-14): the median time between cards decides
@@ -181,7 +185,63 @@ Put everything in **Support/State/marketing/songs-in/<song-id>/**:
 Never in that folder or in git: the source video or its sound. Then the video is one command:
 `MYSONG=<…/songs-in/<song-id>/song.json> tools/tiktok/make_video.sh <song-id> <version> <pass> <video-id> "<title>" "<maqam line>" 1.1 1 auto <max_s>`.
 
+## 12. Where the viewer looks, measured placement, and what it predicts (owner, 2026-12-15)
+Evidence labels as in `docs/memory/teaching-and-ui/tiktok-research.md`: [study] peer-reviewed or preprint, [blog] marketing
+guides (consensus, not TikTok's word), [measured] our own measurement. TikTok publishes no eye-tracking or ranking weights.
+
+**12.1 What TikTok covers (measured in TikTok's own upload preview, 2026-12-15, converted to video px).** The phone
+crops about 35 px off each side (a tall screen, the video fills its height). Tabs «Following | For You» end at y ~196.
+The button rail (avatar, like, comment, save, share, music disc) is x 916-1020 from y ~956 down on English phones and
+the mirror, x 60-164, on Arabic phones. The caption block (username, the caption, the sound line) starts at y ~1689 with a
+two-line caption and ~1745 with one line; TikTok folds a long caption to two lines plus «more».
+Ad-template numbers online disagree widely (top 108-270, bottom 320-672, right 120-195 px) and are for ads: we go by the
+preview and re-measure when the owner sends a new screenshot.
+
+**12.2 The measured layout (frame at 3.4 s; `tools/tiktok/measure_layout.py`, run by make_video.sh into checks.txt).**
+| Band (visible pixels) | y | Gap above |
+|---|---|---|
+| title «انتحل شخصيتك» | 345-404 | 149 under the tabs |
+| maqam line | 415-451 | 11 |
+| big note | 539-718 | 88 |
+| pill «وتر ٣ · إصبع ثاني» | 784-838 | 66 |
+| neck | 956-1228 | 118 |
+| cards | 1339-1617 | 111 |
+| caption (two lines / one line) | 1689 / 1745 | 72 / 128 |
+Pass marks: title at least 120 px under the tabs; maqam line -> big note at least 70; cards 50-110 px above a two-line
+caption. Everything readable sits in x 235-845 (cards) or x 151-929 (text), so nothing is under either rail.
+Rule for changes: use the space at the bottom before the top (owner): the block sits low, the top keeps its breathing room.
+
+**12.3 The eye path we design for.**
+- Centre first: people look at the centre of a screen first and most ("screen centre bias") [study]; short-video apps
+  put the content in the centre and the title / caption lower left [study]. Our teaching core, the lit string and the
+  finger dot, is at y ~1085, 56 % down the frame, inside that centre; the big note is just above it.
+- One column, short path: a centred subject gives a short, clustered scan path in 9:16 video [study, preprint]. Every
+  moving thing (big note, pill, lit string, gold frame on the card) sits in one column x 235-845, so the eye moves up
+  and down, never across the screen.
+- Image <-> text: viewers' gaze keeps switching between the picture and the text, with short first looks at the text
+  [study]. So the words are few and big: one note name, one pill, «وتر» and the finger on each card; no other text.
+- Two-line captions draw more reading than one-line ones in vertical video [study, Li 2026]: keep the caption to one
+  line plus hashtags when possible, so the eye goes back to the neck sooner.
+- Second 0-1.2: the song name big (people decide in the first seconds [blog]) and the sound starts at 0.0 s, so the
+  first frame is already the lesson.
+
+**12.4 What it predicts, honestly.** No one can predict views. TikTok's ranking is not public; guides agree the top
+signals are watch time and completion, then shares, saves and rewatches [blog]. What this design can move:
+- Completion: 15-19 s, ends on a phrase rest, loops cleanly -> high completion is likely for people who stop.
+- Rewatch and saves: a lesson you play along with invites replays and saves (our caption asks for the save).
+- Search: TikTok is used more and more as a search engine [blog]: the song and singer go in the first caption line
+  and are on screen at the start.
+- Risk: viewers who do not play the oud may swipe in the first second; the big song name + a famous song is the hook.
+Measure, don't guess: after 48 h read TikTok Studio for each video (average watch time, % watched in full, rewatch,
+saves, shares, where viewers left) and write the numbers in **post/results.txt** of that video's folder. Change the
+design only when two videos or more point the same way.
+
 ## Sources (read 2026-12-14)
+- Eye tracking, short video: Watching TikTok, an eye-tracking study (ResearchGate 404718176); Li 2026, one- vs two-line
+  subtitles in vertical video, Applied Cognitive Psychology (doi 10.1002/acp.70262); Dynamics of viewer's attention in a
+  vertical frame (ResearchGate 395974456); attentional bias in short-video use, Journal of Behavioral Addictions 2026;
+  screen centre bias (PMC4958001). Ranking: Buffer, Hootsuite, Sendible TikTok algorithm guides 2026 (blogs).
+  Safe zones: Brandeal, PixFit, Mark Studios, ClipSmart (ad-template based, read 2026-12-15).
 - TikTok newsroom, "How TikTok recommends videos #ForYou" (2020), via Hootsuite and Buffer summaries:
   https://blog.hootsuite.com/tiktok-algorithm/ · https://buffer.com/resources/tiktok-algorithm/
 - Upload specs (third-party; TikTok's API accepts 23-60 fps): https://www.heyorca.com/blog/tiktok-media-specs-best-practices-2026 ·
