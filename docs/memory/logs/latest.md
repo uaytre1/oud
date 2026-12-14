@@ -7,6 +7,12 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-14 [claude] Build 2026-12-13.27: solid Stop icon; pencil icon; iOS app synced
+- A review before his first TikTok recording saw boxes: Stop's icon was an outlined square (js/icons.js stop: now filled); '✎ Edit notes'
+  now gets the pencil icon (js/icons.js MAP) and Settings' small line drops the ✎. Not reproduced: the whole-song Listen scrolling on
+  start (scrollY 0 before and while playing in Chromium at 390x844 with insets); Arabic tonic boxes (Chromium falls back to a system font).
+- Tested (Chromium): check_release, unit, check_docs, smoke; Stop screenshot. iOS: iOS/sync.sh from this commit. Not tested on his iPhone.
+
 ## 2026-12-14 [claude] Build 2026-12-13.26: headers clear of the iPhone status bar; Move the song in Song options
 - Owner's iPhone screenshots: Today/Practice headers blurred under the clock. Cause: style.css `.home-bar { padding-top: 14px }` (HOME_CLEAN,
   5 Dec) replaced `.bar`'s `calc(8px + env(safe-area-inset-top))`. Now `calc(14px + env(safe-area-inset-top))`. Test: tools/lab/ui-tests/top-inset.cjs
