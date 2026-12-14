@@ -1614,7 +1614,7 @@ export function readTuning(ts, track, pm, appKeys = null) {
   // usual tonic that fits within K0_TOL of the best is taken; and a half step down needs K1_MIN picks (a 7-pick take was
   // read a half step low). Real tuned-down recordings (Player 1 / 2 -0.9, the half-steps drill -2.0, 16-pick scales
   // -0.9) keep their reading only if no in-tune usual reading fits nearly as well: checked on them before keeping.
-  if (!pick && IN_TUNE_FIRST) {
+  if (!pick && IN_TUNE_FIRST && (ts.length < 30 || C >= 0.08)) {
     pick = fits.filter((f) => f.cost <= C * (1 + K0_TOL) && usual(f.fam, f.tonic) && Math.abs(f.off) <= 0.5).sort((a, b) => a.cost - b.cost || byOpen(a, b)).map((f) => ({ ...f, shift: 0 }))[0] || null;
   }
   for (let k = 1; !pick && k <= 3; k++) {
@@ -1794,18 +1794,24 @@ export function lastPass(r, appKeys, { twin = TWIN_DROP, bleed = RING_BLEED, ech
       drop.add(i); out.echoDropped.push([n[0], n[1]]);
     });
   }
-  // SUB_BASS_CLEAN (2026-12-13): notes below low fa (midi < 41, string 6 artifacts) are either quiet/twin ghosts (dropped)
-  // or a low string misread an octave down (lifted +12 st). Measured 0 true notes lost across all 72 dev clips (+5 rescued).
+  // SUB_BASS_CLEAN (2026-12-13, updated 2026-12-14): notes below low fa (midi < 41) are dropped if quiet/twin, kept low
+  // as 'g' if BOTH witnesses (sieve & pyin) genuinely confirm the low bass fundamental (never smashing a real low bass
+  // pedal +12 st into the middle of the melody), and lifted +12 st only when it is a subharmonic misread.
   if (SUB_BASS_CLEAN && N.length) {
     out.subBassCleaned = [];
+    const sameSub = (a, b) => !!(a && b && mid(a) != null && mid(b) != null && Math.abs(mid(a) - mid(b)) <= 0.3);
     const upKeyOf = (m) => PREF.find((k) => appKeys[k] && Math.abs(appKeys[k].midi - (m + 12)) < 0.3) || null;
     N.forEach((n, i) => {
       if (drop.has(i)) return;
       const m = mid(n[1]); if (m == null || m >= 41) return;
-      const lv = L[i] ?? 0;
+      const lv = L[i] ?? 0, w = W[i] || {};
       const hasTwin = N.some((x, j) => j !== i && !drop.has(j) && Math.abs(x[0] - n[0]) < 0.005);
+      const trueSub = sameSub(w.sieve, n[1]) && sameSub(w.pyin, n[1]);
       if (hasTwin || lv <= -9) { drop.add(i); out.subBassCleaned.push([n[0], n[1], 'drop']); }
-      else {
+      else if (trueSub) {
+        if (!isG(n)) N[i] = [n[0], n[1], n[2], 'g', ...n.slice(4)];
+        out.subBassCleaned.push([n[0], n[1], 'keepLow']);
+      } else {
         const uk = upKeyOf(m);
         if (uk) { N[i] = [n[0], uk, ...n.slice(2)]; out.subBassCleaned.push([n[0], n[1], uk]); }
       }
@@ -1892,10 +1898,17 @@ export function lastPass(r, appKeys, { twin = TWIN_DROP, bleed = RING_BLEED, ech
       } else if (prev && prev[1] === n[1] && n[0] - prev[0] <= 0.10 && lv <= -2.5 && w.rise != null && w.rise <= -2.5 && !inStrongTrem(n[0])) {
         if (bJump(tAbs) <= -3.5) why = 'fastBounceDrop';
       } else if (isG(n)) {
-        if (prev && prev[1] === n[1] && n[0] - prev[0] <= 0.11 && !sameM(w.sieve, n[1]) && bJump(tAbs) <= -2.0) why = 'sameKeyFallG';
-        else if (lv <= -11 && !sameM(w.sieve, n[1]) && !sameM(w.pyin, n[1]) && w.rise != null && w.rise <= -2.0 && bJump(tAbs) <= -3.0) why = 'floorNoWitG';
-        else if (lv <= -4 && !sameM(w.sieve, n[1]) && !sameM(w.pyin, n[1]) && (clickDb(y, tAbs) ?? -99) < 5.0 && bJump(tAbs) <= -2.0) why = 'noWitFallG';
-        else if (lv <= -8.5 && !sameM(w.sieve, n[1]) && (clickDb(y, tAbs) ?? -99) <= -2.0 && bJump(tAbs) <= -3.0) why = 'quietNegG';
+        const agS = sameM(w.sieve, n[1]), agP = sameM(w.pyin, n[1]);
+        const cl = clickDb(y, tAbs) ?? -99, bj = bJump(tAbs);
+        if (prev && prev[1] === n[1] && n[0] - prev[0] <= 0.11 && !agS && bj <= -2.0) why = 'sameKeyFallG';
+        else if (lv <= -11 && !agS && !agP && w.rise != null && w.rise <= -2.0 && bj <= -3.0) why = 'floorNoWitG';
+        else if (lv <= -4 && !agS && !agP && cl < 5.0 && bj <= -2.0) why = 'noWitFallG';
+        else if (lv <= -8.5 && !agS && cl <= -2.0 && bj <= -3.0) why = 'quietNegG';
+        else if (!inStrongTrem(n[0]) && !(agS && agP) && lv <= -2.0 && bj <= -1.2 && w.rise != null && w.rise <= -0.5) why = 'reverbDecayG';
+        else if (!inStrongTrem(n[0]) && !agS && !agP && lv <= -10.5 && bj <= -0.5) why = 'floorGhostG';
+        else if (!inStrongTrem(n[0]) && prev && n[0] - prev[0] <= 0.055 && cl <= -2.0 && bj <= 0.5) why = 'fastNegClickG';
+        else if (!inStrongTrem(n[0]) && prev && prev[1] === n[1] && n[0] - prev[0] <= 0.135 && bj <= -0.8 && w.rise != null && w.rise <= 2.0) why = 'closeDecayEchoG';
+        else if (!inStrongTrem(n[0]) && w.rise != null && w.rise <= -1.5 && !(agS && agP) && cl < 4.0 && bj <= -0.3) why = 'decayTailG';
       } else if (prev && next && prev[1] === next[1] && n[1] !== prev[1] && lv <= -8.5 && !sameM(w.pyin, n[1]) && n[0] - prev[0] <= 0.12 && next[0] - n[0] <= 0.12) {
         if ((clickDb(y, tAbs) ?? -99) < 4.0 && bJump(tAbs) <= -3.0) why = 'sandwichOvertone';
       }
@@ -2010,6 +2023,14 @@ export function lastPass(r, appKeys, { twin = TWIN_DROP, bleed = RING_BLEED, ech
           const spanDur = Math.max(0.15, keptMain[keptMain.length - 1][0] - keptMain[0][0]);
           const mainRate = (keptMain.length - 1) / spanDur;
           return purity >= 0.75 && ((keptMain.length >= 4 && mainRate >= 4.8) || (keptMain.length >= 3 && mainRate >= 8.0));
+        }
+        if (!sp.two && allMain.length >= 4 && keptMain.length / allMain.length < 0.70) {
+          // Keep strict two-string alternating tremolos (e.g. re+sol fourth) that were not tagged sp.two
+          const oddM = allMain.filter((n) => !famPc(mid(n[1]), sp.midi));
+          const oddKs = new Set(oddM.map((n) => n[1]));
+          const turnsM = allMain.slice(1).filter((n, q) => famPc(mid(n[1]), sp.midi) !== famPc(mid(allMain[q][1]), sp.midi)).length;
+          const isTwoAlt = oddKs.size === 1 && oddM.length >= 3 && keptMain.length >= 3 && turnsM >= 0.75 * (allMain.length - 1);
+          if (!isTwoAlt) return false;
         }
         if (!prunedAny || sp.from === 'train' || sp.from === 'run4' || sp.from === 'burst' || sp.two) return true;
         return keptMain.length >= ((sp.rate || 0) >= 15 ? 2 : 3);
@@ -2960,8 +2981,11 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
             Pseg = checkMidHalf(IN[i0].t, IN[j0].t, Pseg);
             const t0r = IN[i0].t, t1r = IN[j0].t, rr = (j0 - i0) / Math.max(1e-3, t1r - t0r), sr = surRate(t0r, t1r), gr = 1 / Pseg;
             sr0 = sr;
-            nf = core + (Math.max(rr, gr) >= 7 ? fifth : 0);
-            const fastMelOk = sr < 3.0 || (gr < 11 ? rr >= Math.max(0.62 * gr, 1.25 * sr) : rr >= 0.35 * gr);
+            // Only count a low +7 st fifth as part of a monotone tremolo when it is a minor stray (<=25%), never an alternating melody (e.g. laL <-> miN)
+            const lowFifthOk = Math.max(rr, gr) >= 7 && fifth <= 0.25 * Math.max(1, core + fifth);
+            nf = core + (lowFifthOk ? fifth : 0);
+            const slowRealOk = gr < 11 ? rr >= 0.55 * gr : rr >= 0.22 * gr;
+            const fastMelOk = slowRealOk && (sr < 3.0 || (gr < 11 ? rr >= Math.max(0.62 * gr, 1.25 * sr) : rr >= 0.35 * gr));
             ok = gr >= 4.85 && fastMelOk && (gr >= 1.8 * sr || (Math.max(rr, gr) >= 1.6 * sr && rr >= 1.35 * sr));
           }
           if ((nf >= 5 || (TREM_FAST_TRAIN && nf === 4 && 1 / Pseg >= 13 && (sr0 < 3.0 || (j0 - i0) / Math.max(1e-3, IN[j0].t - IN[i0].t) >= 11))) && ok) {   // its span: first to last note +- 0.3 P (not beyond the train); count = length / P + 1; rate = 1 / P
@@ -2993,8 +3017,11 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
             if (!pcIs(IN[0].m, topPc) && topK.length) a1 = Math.max(a, at[topK[0]] - 0.3 * P);
             if (!pcIs(IN[IN.length - 1].m, topPc) && topK.length) b1 = Math.min(b, IN[IN.length - 1].t - 0.05);
             const { name, nm } = nameOf(a1, b1, topK), n1 = Math.round((b1 - a1) / P) + 1, G = Array.from({ length: n1 }, (_, q) => a1 + q * P), L0 = bandLevel(y, a1);
-            made.push({ t0: Math.round((a1 - base) * 1000) / 1000, t1: Math.round((b1 - base) * 1000) / 1000, midi: nm, key: name, rate: Math.round(100 / P) / 100, count: n1,
-              start: Math.round((a1 - base) * 1000) / 1000, times: G.map((t) => Math.round((t - base) * 1000) / 1000), gains: G.map((t) => Math.round(Math.min(1.5, Math.max(0.3, 10 ** ((bandLevel(y, t) - L0) / 20))) * 1000) / 1000), from: 'train' });
+            const trebFast = IN.length <= 3 ? trebleAttacks(y).filter((t) => t >= a1 - 0.02 && t <= b1 + 0.02).length : n1;
+            if (trebFast >= Math.max(3, Math.ceil(0.45 * n1))) {
+              made.push({ t0: Math.round((a1 - base) * 1000) / 1000, t1: Math.round((b1 - base) * 1000) / 1000, midi: nm, key: name, rate: Math.round(100 / P) / 100, count: n1,
+                start: Math.round((a1 - base) * 1000) / 1000, times: G.map((t) => Math.round((t - base) * 1000) / 1000), gains: G.map((t) => Math.round(Math.min(1.5, Math.max(0.3, 10 ** ((bandLevel(y, t) - L0) / 20))) * 1000) / 1000), from: 'train' });
+            }
           }
         }
         if (made.length === made0 && !made.some((x) => x.t0 + base < b && x.t1 + base > a)) {   // two notes taking turns over the whole train

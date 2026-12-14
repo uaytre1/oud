@@ -399,3 +399,46 @@ test('ACOUSTIC_ECHO_PRUNE drops fastBounceDrop, quietSameEcho, and floorNoWitG w
   assert.ok(out.acousticPruned.some((x) => x[2] === 'fastBounceDrop'));
   assert.ok(out.acousticPruned.some((x) => x[2] === 'floorNoWitG'));
 });
+
+test('SUB_BASS_CLEAN keeps true dual-witness sub-41 bass notes low instead of lifting +12 st into the melody', () => {
+  const r = {
+    start: 0,
+    notes: [
+      [0.20, 'miLL', 1],   // real low bass pedal (both sieve & pyin read miLL) -> keepLow as 'g'
+      [0.60, 're', 1],
+    ],
+    levels: [-2, 0],
+    witnesses: [
+      { sieve: 'miLL', pyin: 'miLL', rise: 9 },
+      { sieve: 're', pyin: 're', rise: 10 },
+    ],
+    tremolo: [],
+  };
+  const out = lastPass(r, NOTES);
+  assert.equal(r.notes[0][1], 'miLL');
+  assert.equal(r.notes[0][3], 'g');
+  assert.ok(out.subBassCleaned.some((x) => x[2] === 'keepLow'));
+});
+
+test('lastPass drops impure monotone train tremolos over melody while keeping strict two-string tremolos', () => {
+  const r = {
+    start: 0,
+    notes: [
+      // Impure melody span: 4 notes across 3 different pitch classes
+      [0.10, 'miN', 1], [0.25, 'faHS', 1], [0.40, 'sol', 1], [0.55, 'miN', 1],
+      // Strict alternating two-string tremolo (re <-> sol)
+      [1.00, 're', 1], [1.12, 'sol', 1], [1.24, 're', 1], [1.36, 'sol', 1], [1.48, 're', 1], [1.60, 'sol', 1],
+    ],
+    levels: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    witnesses: Array.from({ length: 10 }, () => ({ rise: 8 })),
+    tremolo: [
+      { t0: 0.10, t1: 0.55, midi: 53.5, key: 'faHS', rate: 7.8, count: 6, from: 'train' },
+      { t0: 1.00, t1: 1.60, midi: 50, key: 're', rate: 8.3, count: 6, from: 'train' },
+    ],
+  };
+  // Trigger lastPass tremolo filter by adding a dummy quiet ghost at t=2.0
+  r.notes.push([2.0, 'doLL', 1, 'g']); r.levels.push(-12); r.witnesses.push({ rise: -2 });
+  lastPass(r, NOTES);
+  assert.equal(r.tremolo.length, 1);
+  assert.equal(r.tremolo[0].key, 're');
+});
