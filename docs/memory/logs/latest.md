@@ -26,6 +26,9 @@ another agent's entry; add a correction line. Keep entries short; older entries 
   fast runs, rests on long notes); played cards dim to 35 %. Re-made v01: same checks pass.
   Then (owner: still fast and snapping): the cards stand still in sets of up to 4 per line, repeats as one card, only the
   highlight moves; one soft 0.5 s fade-and-slide per set (6 in v01). Re-made v01: same checks pass.
+  Then (owner: make the glide better, he must follow it holding the oud): a gliding gold frame between still cards, 0.7 s
+  set changes, and a 75 % slow version (speed option in notes_export / app_sound / make_video): v01-hob-eih-line1-slow75,
+  1018 frames, sync 40/40 within 9 ms, -13.9 LUFS.
   Open: make_video.sh takes built-in songs only; a made song (the other player's analyzed notes) needs notes_export.mjs and
   app_sound.cjs to accept a song file (L.addSong, as render_versions.js MYSONG does).
 

@@ -218,7 +218,7 @@ export const PhraseMap: React.FC<{ notes: Note[] }> = ({ notes }) => {
 // even sizes); a repeated pick is ONE card whose arrows light one by one; only the gold highlight moves, card to card.
 // When a set is done, the next set slides in once: a soft 0-to-100 ease-in-out of 0.5 s, finishing as its first note
 // sounds. About 6 slides in 12 s instead of 40. ----
-const PCARD_W = 154, PCARD_H = 278, PGAP = 22, P_Y = 1130, P_TURN = 0.5;
+const PCARD_W = 154, PCARD_H = 278, PGAP = 22, P_Y = 1130, P_TURN = 0.7;
 type Group = { notes: Note[]; first: Note };
 const pagesOf = (notes: Note[]) => {
   const lines = new Map<number, Group[]>();
@@ -262,8 +262,23 @@ export const PagedLane: React.FC<{ notes: Note[] }> = ({ notes }) => {
     const w = pageW(p), right = SAFE_L + SAFE_W / 2 + w / 2; // the set is centred; its first card on the right (RTL)
     const cg = before ? -1 : p.findIndex((g) => g.notes.some((n) => n.i === cur.i));
     const curBeforePage = !before && cur.t_on < p[0].first.t_on;
-    return p.map((g, j) => {
-      const x = right - (j + 1) * PCARD_W - j * PGAP + dx;
+    const cardX = (j: number) => right - (j + 1) * PCARD_W - j * PGAP + dx;
+    // the gold frame GLIDES from the card just played to the one now (a soft 0-to-100 sine, mostly there by the onset),
+    // so the eye is led from card to card instead of seeing it jump; on a new set it appears with the set
+    let frameEl: React.ReactNode = null;
+    if (cg >= 0) {
+      const ci0 = notes.findIndex((m) => m.i === cur.i), prev = notes[ci0 - 1];
+      const pg = prev ? p.findIndex((g) => g.notes.some((m) => m.i === prev.i)) : -1;
+      let fx = cardX(cg);
+      if (pg >= 0 && pg !== cg) {
+        const D = Math.min(0.32, 0.9 * (cur.t_on - prev.t_on)), a = (t - (cur.t_on - 0.12)) / D;
+        fx = cardX(pg) + (cardX(cg) - cardX(pg)) * Easing.inOut(Easing.sin)(Math.max(0, Math.min(1, a)));
+      }
+      frameEl = <div key="frame" style={{ position: 'absolute', left: fx - 4, top: P_Y - 8, width: PCARD_W + 8, height: PCARD_H + 8, borderRadius: 34, opacity: op,
+        background: 'rgba(242,178,76,.05)', boxShadow: `inset 0 0 0 3px ${BRASS_HI}, 0 0 26px -2px rgba(242,178,76,.45)`, pointerEvents: 'none' }} />;
+    }
+    return [...p.map((g, j) => {
+      const x = cardX(j);
       const playing = cg === j;
       const played = cg >= 0 ? j < cg : !curBeforePage && !before && !incoming;
       const isNext = cg >= 0 ? j === cg + 1 : (before || curBeforePage) && j === 0;
@@ -273,8 +288,7 @@ export const PagedLane: React.FC<{ notes: Note[] }> = ({ notes }) => {
         <div key={`${n.i}`} style={{ position: 'absolute', left: x, top: P_Y - 4, width: PCARD_W, opacity: op * (played ? 0.35 : 1) }}>
           {isNext && <div style={{ position: 'absolute', top: -46, width: PCARD_W, textAlign: 'center', font: '700 34px/1 "Noto Naskh Arabic"', color: PEARL2 }}>التالي</div>}
           <div style={{ height: PCARD_H, boxSizing: 'border-box', borderRadius: 30, display: 'flex', flexDirection: 'column', alignItems: 'center', paddingTop: 20, gap: 16, direction: 'rtl',
-            background: playing ? '#24160C' : '#1D1109',
-            boxShadow: playing ? `inset 0 0 0 3px ${BRASS_HI}, 0 0 24px -2px rgba(242,178,76,.45)` : isNext ? 'inset 0 0 0 2px rgba(243,210,139,.35)' : 'none' }}>
+            background: '#1D1109', boxShadow: isNext ? 'inset 0 0 0 2px rgba(243,210,139,.35)' : 'none' }}>
             <div style={{ font: '700 68px/1.05 "Noto Naskh Arabic"', color: playing ? PEARL1 : CREAM, whiteSpace: 'nowrap' }}><Name ar={n.name_ar} k={0.32} /></div>
             <span style={{ font: '700 36px/1 "Noto Naskh Arabic"', color: playing ? PEARL1 : CREAM }}>وتر {AD(n.string)}</span>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, direction: 'rtl' }}>
@@ -288,7 +302,7 @@ export const PagedLane: React.FC<{ notes: Note[] }> = ({ notes }) => {
           </div>
         </div>
       );
-    });
+    }), frameEl]; // the frame is drawn over the cards (it passes over them as it glides)
   };
   return (
     <div style={{ position: 'absolute', inset: 0 }}>

@@ -1,11 +1,13 @@
 // TikTok lesson layer: the notes of one pass, exactly as Listen plays them, with what the lesson screen shows for each.
-// usage: node tools/tiktok/notes_export.mjs <song-id> <version-id> <pass-id> <outdir> [fps=30]
+// usage: node tools/tiktok/notes_export.mjs <song-id> <version-id> <pass-id> <outdir> [fps=30] [speed=1]
+// speed < 1 is a slow lesson version: every time is divided by it (0.75 = 75 % speed), as Listen's speed control does
 // Writes notes.json, notes.csv and line.txt. Nothing is guessed: times, names, strings and fingers come from
 // js/library.js buildPass (the same data `node tools/plain/notes.mjs <song>` prints); the risha arrows and the FAST
 // brackets follow js/app.js renderStrip (copied rule for rule below, with its comments' names); the octave tag is
 // js/note-name.js octaveOf. The app is not changed.
 import fs from 'node:fs';
-const [song, ver, pass, out, fpsArg] = process.argv.slice(2);
+const [song, ver, pass, out, fpsArg, speedArg] = process.argv.slice(2);
+const SPEED = +(speedArg || 1);
 if (!out) { console.error('usage: notes_export.mjs <song> <version> <pass> <outdir> [fps]'); process.exit(1); }
 const FPS = +(fpsArg || 30), SCALE_MM = 600;   // an oud's string length nut to bridge, about 600 mm (580-620 on most ouds)
 const L = await import(new URL('../../js/library.js', import.meta.url));
@@ -34,7 +36,7 @@ groups.forEach((g, k) => {
   const stroke = g.t - prevT < 0.25 ? (prevStroke === 'down' ? 'up' : 'down') : 'down';
   g.notes.forEach((n, j) => {
     const semis = n.midi - STRINGS[n.string - 1].midi;
-    const ton = +(n.t - t0).toFixed(3), toff = +(n.t + n.dur - t0).toFixed(3);
+    const ton = +((n.t - t0) / SPEED).toFixed(3), toff = +((n.t + n.dur - t0) / SPEED).toFixed(3);
     rows.push({ i: n.i, t_on: ton, t_off: toff, frame_on: Math.round(ton * FPS), name_ar: clean(n.ar), name_latin: n.key,
       name_en: n.name, midi: n.midi, string: n.string, finger: n.finger,
       fret_mm: n.finger ? +(SCALE_MM * (1 - 2 ** (-semis / 12))).toFixed(1) : 0,
@@ -46,7 +48,7 @@ groups.forEach((g, k) => {
 
 const lineList = [...new Set(notes.map((n) => n.line))];
 const meta = { song: s.id, song_ar: s.ar || s.title || '', version: v.id, pass: p0.id, pass_title: p0.title, fps: FPS,
-  lead_in_s: 0, first_note_song_time_s: t0, end_s: +(built.end - t0).toFixed(3), lines_after_split: lineList,
+  lead_in_s: 0, first_note_song_time_s: t0, end_s: +((built.end - t0) / SPEED).toFixed(3), speed: SPEED, lines_after_split: lineList,
   scale_mm: SCALE_MM, source: 'js/library.js buildPass (as tools/plain/notes.mjs); risha + fast: js/app.js renderStrip; octave: js/note-name.js octaveOf',
   strings_default: STRINGS.map((x) => `${x.n}=${x.name}`).join(', ') };
 fs.mkdirSync(out, { recursive: true });

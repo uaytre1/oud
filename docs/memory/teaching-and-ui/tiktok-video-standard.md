@@ -73,10 +73,14 @@ Archivo (arrows). Rendered in Chromium (Arabic shaped by the browser).
 - String: a two-mode standing wave from the finger (a node) to the bridge, 4 px at the neck's end, decay 0.45 s, slowed
   "visual" frequencies 5.2 and 9.1 Hz (smooth at 60 fps, never a jitter); faster damping when the hand moves on.
 - Big note: on a new name, opacity 0.35 -> 1 and 14 px rise in 0.16 s (ease-out); glow fades from strong to calm in 0.25 s.
-- Cards: they stand still; only the gold highlight moves, card to card, on each onset. A set change is ONE soft
-  0-to-100 ease-in-out (sine) of 0.5 s that ends as the new set's first note sounds (or, when the notes are too quick,
-  starts 0.08 s after the old set's last card lit): the old set fades out over its first 45 % (moving 70 px right), the new
-  one fades in from 35 % (from 90 px left). About 6 changes in 12 s instead of 40 slides.
+- Cards: they stand still. The gold frame (3 px `#F2B24C`, glow, drawn over the cards) GLIDES from the card just played
+  to the next one: a soft 0-to-100 sine over min(0.32 s, 0.9 x the gap), starting 0.12 s before the onset, so it is
+  mostly there on the beat. A set change is ONE soft 0-to-100 sine of 0.7 s that ends as the new set's first note sounds
+  (or, when the notes are too quick, starts 0.08 s after the old set's last card lit): the old set fades out over its
+  first 45 % (70 px right), the new one fades in from 35 % (from 90 px left).
+- Speed: every song gets a **slow lesson version at 75 %** (`make_video.sh ... 1.1 0.75`, video id `<id>-slow75`): the
+  app's own slow playback (the same pitch, later onsets), every time / 0.75 (owner, 2026-12-14: "if they're going too
+  fast it's hard" with the oud in his hands). v01: 13.0 s normal, 17.0 s slow.
 - Phrase map: a new line's rings fade in over 0.3 s; the played place's ring steps aside and returns over 0.25 s.
 - Header: big for 0-1.2 s (ease-in 0-0.45 s), settles 1.2-1.75 s.
 - Tail: 1.1 s after the last note's end, then the file ends (the last 0.6 s of sound fades out).

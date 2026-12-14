@@ -2,12 +2,14 @@
 // renderPlucks; SYNTH=on: the computer oud, js/audio.js renderOffline), 48 kHz 24-bit mono, the first note's attack at
 // exactly lead_in seconds, cut or padded to exactly <seconds> long. A fallback and a timing reference, never the sound of
 // another player.
-// usage: NODE_PATH=<playwright node_modules> node tools/tiktok/app_sound.cjs <song> <version> <pass> <out.wav> <seconds> [lead_in=0]
+// usage: NODE_PATH=<playwright node_modules> node tools/tiktok/app_sound.cjs <song> <version> <pass> <out.wav> <seconds> [lead_in=0] [speed=1]
+// speed < 1: the app's own slow playback (renderPlucks(notes, speed): later onsets, the same pitch)
 // Both renderers place a note at 0.1 s + its time (js/plucks.js and js/audio.js), so 0.1 s is cut from the front.
 // check_sync.py measures the attacks afterwards.
 const { chromium } = require('playwright'); const fs = require('fs'); const path = require('path');
 const { spawn, execFileSync } = require('child_process');
-const [song, ver, pass, outWav, secs, leadArg] = process.argv.slice(2);
+const [song, ver, pass, outWav, secs, leadArg, speedArg] = process.argv.slice(2);
+const SPEED = +(speedArg || 1);
 const ROOT = path.resolve(__dirname, '../..'), PORT = 8771, SR = 48000, LEAD = +(leadArg || 0), LEN = +secs;
 const FFMPEG = fs.existsSync('/opt/homebrew/bin/ffmpeg') ? '/opt/homebrew/bin/ffmpeg' : 'ffmpeg';
 (async () => {
@@ -16,13 +18,13 @@ const FFMPEG = fs.existsSync('/opt/homebrew/bin/ffmpeg') ? '/opt/homebrew/bin/ff
   const b = await chromium.launch();
   try {
     const p = await b.newPage(); await p.goto(`http://127.0.0.1:${PORT}/`);
-    const r = await p.evaluate(async ([sid, vid, pid, synth, sr]) => {
+    const r = await p.evaluate(async ([sid, vid, pid, synth, sr, speed]) => {
       const L = await import('./js/library.js');
       const ps = L.SONGS.find((s) => s.id === sid).versions.find((v) => v.id === vid).passes.find((x) => x.id === pid);
       const notes = L.buildPass(ps).notes;
-      const buf = synth ? await (await import('./js/audio.js')).renderOffline(notes, 1) : await (await import('./js/plucks.js')).renderPlucks(notes, 1, { sr });
+      const buf = synth ? await (await import('./js/audio.js')).renderOffline(notes, speed) : await (await import('./js/plucks.js')).renderPlucks(notes, speed, { sr });
       return { sr: buf.sampleRate, data: Array.from(buf.getChannelData(0)) };
-    }, [song, ver, pass, process.env.SYNTH === 'on', SR]);
+    }, [song, ver, pass, process.env.SYNTH === 'on', SR, SPEED]);
     const cut = Math.round(0.1 * r.sr), lead = Math.round(LEAD * r.sr), n = Math.round(LEN * r.sr);
     let pk = 0; for (const x of r.data) pk = Math.max(pk, Math.abs(x));
     const g = pk > 0.89 ? 0.89 / pk : 1;   // never clip the 24-bit file: a peak over -1 dBFS is scaled down (loudness is set later)

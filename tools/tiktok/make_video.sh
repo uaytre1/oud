@@ -2,13 +2,14 @@
 # Oud Coach TikTok lesson video: ONE command from a song's data to the finished, checked MP4.
 # The standard it follows: docs/memory/teaching-and-ui/tiktok-video-standard.md (read it first).
 #
-# usage: tools/tiktok/make_video.sh <song-id> <version-id> <pass-id> <video-id> "<title ar>" "<subtitle ar>" [tail_s=1.1]
+# usage: tools/tiktok/make_video.sh <song-id> <version-id> <pass-id> <video-id> "<title ar>" "<subtitle ar>" [tail_s=1.1] [speed=1]
+# speed 0.75 = the slow lesson version (75 % speed, the same pitch): name it <video-id>-slow75
 # e.g.   tools/tiktok/make_video.sh hob-eih player-4 p1 v01-hob-eih-line1 "حب إيه" "مقام بياتي — ٦ أوتار"
 #
 # Writes into Support/State/marketing/videos/<video-id>/ (never into git): notes.json/.csv, line.txt, app_sound.wav,
 # props.json, final/<video-id>.mp4, final/check_tiktok_overlay.jpg, final/still_*.jpg, final/checks.txt.
 set -euo pipefail
-SONG=$1; VER=$2; PASS=$3; VID=$4; TITLE=$5; SUB=$6; TAIL=${7:-1.1}
+SONG=$1; VER=$2; PASS=$3; VID=$4; TITLE=$5; SUB=$6; TAIL=${7:-1.1}; SPEED=${8:-1}
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 # the team folder is the nearest folder above the repo that holds Support/Tools (works from a worktree too)
 TEAM="$REPO"; while [ "$TEAM" != "/" ] && [ ! -d "$TEAM/Support/Tools" ]; do TEAM="$(dirname "$TEAM")"; done
@@ -23,11 +24,11 @@ mkdir -p "$OUT/final"
 avail=$(df -g / | awk 'NR==2{print $4}'); [ "$avail" -ge 10 ] || { echo "less than 10 GB free: stop"; exit 1; }
 
 echo "1/6 notes from the app's own data (js/library.js buildPass)"
-node "$REPO/tools/tiktok/notes_export.mjs" "$SONG" "$VER" "$PASS" "$OUT" "$FPS"
+node "$REPO/tools/tiktok/notes_export.mjs" "$SONG" "$VER" "$PASS" "$OUT" "$FPS" "$SPEED"
 DUR=$(python3 -c "import json,math;d=json.load(open('$OUT/notes.json'));print(math.ceil(round((d['end_s']+$TAIL)*$FPS,6))/$FPS)")   # a whole number of frames
 
 echo "2/6 the app's oud sound (his plucks), first attack at 0.000 s, $DUR s"
-node "$REPO/tools/tiktok/app_sound.cjs" "$SONG" "$VER" "$PASS" "$OUT/app_sound.wav" "$DUR" 0
+node "$REPO/tools/tiktok/app_sound.cjs" "$SONG" "$VER" "$PASS" "$OUT/app_sound.wav" "$DUR" 0 "$SPEED"
 
 echo "3/6 props"
 python3 - "$OUT" "$DUR" "$TITLE" "$SUB" <<'EOF'
