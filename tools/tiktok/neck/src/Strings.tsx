@@ -7,7 +7,7 @@ import { currentIndex, Note, onsetFrame, ringing } from './timeline';
 
 const WIDTH: Record<number, number> = { 1: 1.6, 2: 1.8, 3: 2.1, 4: 2.5, 5: 2.8, 6: 3.3 };
 const X_END = END_X + 30; // the strings run on to the bridge, past the frame's safe edge (faded out by the mask)
-const SLIDE_S = 0.13; // the finger arrives ON the onset, after a ~130 ms slide
+const SLIDE_S = 0; // the finger is at its place ON the onset, at once (the owner, 2026-12-14: instant is clearer)
 const ease = Easing.bezier(0.22, 1, 0.36, 1);
 
 const pressX = (n: Note) => (n.finger ? xOfMm(pressMm(semisOf(n.midi, n.string))) : NUT_X);
@@ -39,7 +39,7 @@ export const Strings: React.FC<{ notes: Note[] }> = ({ notes }) => {
     let amp = 0, age = 0;
     if (r && !before) {
       age = r.age;
-      amp = 11 * Math.exp(-age / 0.9) * (r.movedAge != null ? Math.exp(-r.movedAge / 0.12) : 1) * (r.note.risha === 'down' ? 1 : -1);
+      amp = 4 * Math.exp(-age / 0.45) * (r.movedAge != null ? Math.exp(-r.movedAge / 0.12) : 1) * (r.note.risha === 'down' ? 1 : -1);
     }
     const col = active ? ACTIVE : STRING;
     return (
@@ -60,7 +60,7 @@ export const Strings: React.FC<{ notes: Note[] }> = ({ notes }) => {
           return (
             <g key={j}>
               <path d={`${still} M${x0.toFixed(1)},${(base(x0) + 5).toFixed(2)} L${X_END},${(base(X_END) + 5).toFixed(2)}`} stroke="#000" strokeOpacity=".38" strokeWidth={w + 1.5} fill="none" style={{ filter: 'blur(2px)' }} />
-              {Math.abs(amp) > 0.4 && <path d={`M${up.join(' L')} L${dn.join(' L')} Z`} fill={col} fillOpacity={active ? 0.22 : 0.12} style={{ filter: 'blur(1.5px)' }} />}
+              {Math.abs(amp) > 0.4 && <path d={`M${up.join(' L')} L${dn.join(' L')} Z`} fill={col} fillOpacity={active ? 0.1 : 0.05} style={{ filter: 'blur(1.5px)' }} />}
               {active && <path d={`${still} ${moving}`} stroke={PEARL2} strokeWidth={w + 6} strokeOpacity=".28" fill="none" style={{ filter: 'blur(5px)' }} />}
               <path d={`${still} ${moving}`} stroke={col} strokeWidth={w} fill="none" strokeLinecap="round" />
               {c >= 4 && <path d={`${still} ${moving}`} stroke="#1a0f08" strokeOpacity=".35" strokeWidth={w} strokeDasharray="1.1 1.7" fill="none" />}
@@ -87,7 +87,7 @@ export const Strings: React.FC<{ notes: Note[] }> = ({ notes }) => {
     const n = before ? notes[0] : cur;
     marker = { ...P(n), op: 1 };
   } else if (prevFingered && prevFingered !== cur) {
-    marker = { ...P(prevFingered), op: 1 - ease(Math.min(1, curAge / 0.1)) };
+    marker = { ...P(prevFingered), op: 0 };
   }
 
   // the risha's stroke: crosses the course on the onset, then its arrow rests and fades
@@ -127,12 +127,11 @@ export const Strings: React.FC<{ notes: Note[] }> = ({ notes }) => {
         </g>
       )}
       {/* on each onset a warm-gold ripple from the finger (or the open-string ring) and a brief gold lift on the string */}
-      {!before && curAge < 0.45 && (() => {
-        const p = curAge / 0.45, at = cur.finger ? { x: pressX(cur), y: courseY(cur.string, pressX(cur)) } : { x: NUT_X + 22, y: courseY(cur.string, NUT_X) };
+      {!before && curAge < 0.2 && (() => {
+        const p = curAge / 0.2, at = cur.finger ? { x: pressX(cur), y: courseY(cur.string, pressX(cur)) } : { x: NUT_X + 22, y: courseY(cur.string, NUT_X) };
         return (
           <g>
-            <circle cx={at.x} cy={at.y} r={22 + 46 * Easing.out(Easing.cubic)(p)} fill="none" stroke={BRASS_HI} strokeWidth={3 * (1 - p) + 0.5} opacity={0.6 * (1 - p)} />
-            <path d={`M${at.x.toFixed(1)} ${at.y.toFixed(1)} L${END_X - 70} ${courseY(cur.string, END_X - 70).toFixed(1)}`} stroke={BRASS_HI} strokeWidth={6} strokeOpacity={0.32 * (1 - p)} fill="none" style={{ filter: 'blur(4px)' }} />
+            <circle cx={at.x} cy={at.y} r={22 + 8 * Easing.out(Easing.cubic)(p)} fill="none" stroke={BRASS_HI} strokeWidth={2} opacity={0.3 * (1 - p)} />
           </g>
         );
       })()}
