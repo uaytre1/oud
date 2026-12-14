@@ -47,6 +47,11 @@ Static site, no build step, no server. Plain ES modules loaded by `index.html`. 
 - `#/lesson/<line|all>/<listen|slow|time|ear>`: one line, four steps (By ear: `js/by-ear.js`). One main button at the bottom.
   By ear is for a numbered line of a song: `all` and a join open line 1 / the join's first line, an exercise opens Slowly
   (no By ear tab there). Today's by-ear song steps open it too (`guideStepOf`); a maqam scale's by-ear step stays in Slowly.
+- Clean view for recording (CAPTURE, 2026-12-14, `js/app.js` capture, `style-lesson.css` "CAPTURE"): `?tiktok=1#/lesson/all/listen`
+  (or "Clean view for recording" in Listen's ⋯ menu) puts `html.capture` on the page: only the song title, the playing
+  note with its string and finger, the neck and the chips; TikTok's safe zones empty (12% top, 18% bottom, 14% right, never
+  less than the insets); the stage is laid out for 360 x 600 and zoomed (`--cap-zoom`) to fill the rest. `&play=1` plays at
+  once (automated capture); a tap starts the song, a tap while it plays shows Exit for 3 s. Test: `tools/lab/ui-tests/capture-mode.cjs`.
 - `#/tuner`.
 - `#/daily`: daily practice (tune, right hand, left hand, your song), a tick per item per day and a streak.
 - `#/pace`: right hand · risha trainer.

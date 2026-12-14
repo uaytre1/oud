@@ -397,6 +397,8 @@
     <!-- IN_TIME_STAGE: one row, made bigger (lead); beat lines ride with the notes; the hit line is a pearl fret; the count-in is
          a small disc on top of the fret and three dots under it, never over a chip -->
     <div class="lane" id="lane" hidden><div class="beats" id="laneBeats"></div><div class="hit"></div><div class="count-in" id="countIn"></div><div class="cin-dots" id="cinDots" aria-hidden="true"><i></i><i></i><i></i></div></div>
+    <!-- CAPTURE (2026-12-14, js/app.js CAPTURE): the clean 9:16 view for screen recording; the song's title, small, at the top -->
+    <p class="cap-title" id="capTitle" hidden></p>
     <div class="big" id="big">
       <div class="mic idle" id="mic">
         <span class="mic-dot"></span><div class="lvl"><i id="lvl"></i></div>
@@ -442,12 +444,14 @@
             <button class="loop-btn" id="earBtn" type="button" aria-pressed="false" hidden>By ear: off</button>
             <button class="loop-btn" id="sayBtn" type="button" aria-pressed="false" hidden>Say notes: off</button>
             <button class="loop-btn" id="droneBtn" type="button" aria-pressed="false" hidden>Drone: off</button>
+            <button class="loop-btn" id="captureBtn" type="button" hidden>Clean view for recording</button>
           </div>
         </div>
       </details>
     </div>
     </div>
   </div>
+  <button class="cap-exit" id="capExit" type="button" hidden>Exit</button>
 </section>
 
 <!-- TODAY_MERGED (2026-12-12): the lesson plan page (#/daily) is Today now; the route opens Today -->

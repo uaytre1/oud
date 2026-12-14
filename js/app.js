@@ -1860,7 +1860,7 @@ function renderLesson() {
   $('#mic').classList.add('idle'); $('#lane').hidden = step !== 'time'; $('#strip').hidden = step === 'time';
   $('#realStage').hidden = true; $('#big').hidden = false; $('#realBtn').hidden = true; $('#myOudBtn').hidden = true;
   showBig(null);
-  renderSpeeds(); renderLoop(); renderAllNotes(); renderEar(); renderSay(); renderDroneBtn();
+  renderSpeeds(); renderLoop(); renderAllNotes(); renderEar(); renderSay(); renderDroneBtn(); capture.render();
   if (step === 'listen') lessonListen();
   if (step === 'slow') lessonSlow();
   if (step === 'time') lessonTime();
@@ -1878,6 +1878,7 @@ function fitStage() {
   const key = `${song.id}|${pass.id}|${lineNo}|${innerWidth}x${innerHeight}`;
   L.classList.remove('fit-a', 'fit-b');
   { const st = $('#strip'); st.style.maxHeight = ''; st.classList.remove('fit-scroll'); }
+  if (capture.on) return;   // CAPTURE: its own fixed 9:16 layout, the sheet scrolls inside itself
   const over = () => document.scrollingElement.scrollHeight > innerHeight + 1;
   if (fitLines.has(key)) L.classList.add('fit-a');
   if (!over()) return;
@@ -2488,6 +2489,8 @@ async function lessonListen() {
     playPhrase(sectionNotes(), listenSpeed, done, soundNotes());
   };
   idle();
+  capture.play = again; capture.render();
+  if (capture.on && capture.autoplay) { capture.autoplay = false; listen(); }   // CAPTURE: &play=1 plays from the first frame
   fitStage();   // RC1 (recheck 2026-12-13): the strip and the note arrive after the awaits above, so fit again now
   const hfKey = `${song.id}|${version.id}|${pass.id}|${location.hash}`;
   if (lessonListen.handsFree && lessonListen.handsFree !== hfKey) lessonListen.handsFree = null;   // he went elsewhere
@@ -2756,6 +2759,57 @@ const musicMotion = {
     this.vib = this.line = this.fd = this.ghost = null;
   },
 };
+
+// CAPTURE (2026-12-14, the owner's TikTok notes): a clean 9:16 view of the whole song for screen recording. Opened by
+// ?tiktok=1 on #/lesson/all/listen (&play=1: it plays at once, for automated capture) or by "Clean view for recording" in
+// Listen's ⋯ menu. Only the song's title (small, top), the playing note with its string and finger, the neck and the
+// line's chips (risha arrows, ½♭, Fast boxes); no header, tab bar, buttons or hints. TikTok's safe zones are kept empty:
+// 12% at the top, 18% at the bottom, 14% on the right (style-lesson.css "CAPTURE"), and never less than the phone's
+// insets. A tap starts the song; while it plays a tap shows a small Exit for 3 s. The stage is laid out for a 360 x 600
+// phone and zoomed to the space left (--cap-zoom), so 1080 x 1920 looks as a phone does.
+const CAPTURE = true;
+const capture = {
+  on: false, autoplay: false, exitT: 0,
+  init() {
+    if (!CAPTURE) return;
+    const q = new URLSearchParams(location.search);
+    if (q.get('tiktok') === '1') { this.on = true; this.autoplay = q.get('play') === '1'; if (!/^#\/lesson\/all\/listen/.test(location.hash)) location.replace(location.pathname + location.search + '#/lesson/all/listen'); }
+    $('#captureBtn').addEventListener('click', () => { $('#lessonOptions').open = false; this.enter(); });
+    $('#capExit').addEventListener('click', (e) => { e.stopPropagation(); this.exit(); });
+    $('#lesson').addEventListener('click', (e) => {
+      if (!this.on || e.target.closest('#capExit')) return;
+      e.preventDefault(); e.stopPropagation();   // no chip, no button: a tap starts the song, or shows Exit while it plays
+      if (!(player.playing || real.playing) && this.play) this.play();   // Listen's own "from the start" (lessonListen)
+      this.showExit();
+    }, true);
+    addEventListener('resize', () => this.size());
+  },
+  enter() {
+    this.on = true; history.replaceState(history.state, '', location.pathname + '?tiktok=1#/lesson/all/listen');
+    if (location.hash === '#/lesson/all/listen' && !$('#lesson').hidden) { stopEverything(); renderLesson(); } else route();
+  },
+  exit() {
+    this.on = false; clearTimeout(this.exitT);
+    history.replaceState(history.state, '', location.pathname + location.hash);
+    this.render(); fitStage();
+  },
+  showExit() { const x = $('#capExit'); x.hidden = false; clearTimeout(this.exitT); this.exitT = setTimeout(() => { x.hidden = true; }, 3000); },
+  size() {
+    if (!this.on) return;
+    const k = Math.min((innerWidth * 0.8) / 360, (innerHeight * 0.7) / 600);
+    document.documentElement.style.setProperty('--cap-zoom', String(Math.max(0.75, Math.round(k * 100) / 100)));
+  },
+  render() {
+    const on = this.on && !$('#lesson').hidden && step === 'listen' && lineNo === 'all';
+    document.documentElement.classList.toggle('capture', on);
+    $('#captureBtn').hidden = step !== 'listen';
+    const t = $('#capTitle'); t.hidden = !on;
+    if (on) { t.textContent = song.title; t.classList.toggle('ar', /[؀-ۿ]/.test(song.title)); this.size(); }
+    else $('#capExit').hidden = true;
+  },
+};
+capture.init();
+addEventListener('hashchange', () => setTimeout(() => capture.render(), 0));   // leaving the whole song's Listen drops the clean view's look
 
 // ------------------------------------------------------------------ playback: the real recording, notes in sync
 // REAL_ROOM (2026-12-06, the owner: "Watch real player ... everything is too cramped"): a recording with no picture (the
@@ -4666,5 +4720,5 @@ setTimeout(() => {
   const make = () => { try { audioCtx({ idle: true }); } catch (e) { noteErr(e, 'audioCtx at idle'); } };
   if (window.requestIdleCallback) requestIdleCallback(make, { timeout: 2000 }); else make();
 }, 1000);
-debug.player = player; debug.musicMotion = musicMotion; debug.practice = practice; debug.pass = () => pass; debug.soundNotes = () => fullPassNotes(); debug.lane = lane; debug.awake = awake; debug.oudRec = oudRec;
+debug.capture = capture; debug.player = player; debug.musicMotion = musicMotion; debug.practice = practice; debug.pass = () => pass; debug.soundNotes = () => fullPassNotes(); debug.lane = lane; debug.awake = awake; debug.oudRec = oudRec;
 window.__oudBooted?.();   // BOOT_ERROR (js/boot.js): the app has run to its end; the error screen stays away (was index.html's inline import, review T10)
