@@ -1210,6 +1210,11 @@ async function earPass0(r, y, NOTES, render, onStep) {
     const at = (key) => r.notes.findIndex((n) => Math.abs(r.start + n[0] - T) < 0.002 && n[1] === key);
     let after = null, k = -1;
     if (EAR_DOUBLE && c.kind === 'ADD' && r.notes.some((n) => n[3] !== 'g' && n[1] === c.note[1] && Math.abs(n[0] - c.t) <= 0.07)) { c.judge = 'double'; continue; }   // a note already written there
+    if (c.kind === 'ADD' && y && y.length) {
+      const bjA = earBroadbandJump(y, T);
+      if (bjA <= -2.5) { c.judge = 'decayPlunge'; continue; }
+      if (c.source === 'S1' && bjA <= 0 && NOTES[c.note[1]] && r.notes.some((n) => n[3] !== 'g' && NOTES[n[1]] && Math.abs((NOTES[c.note[1]].midi - NOTES[n[1]].midi) - 12) <= 0.3 && Math.abs(n[0] - c.t) <= 0.07)) { c.judge = 'octEcho'; continue; }
+    }
     if (c.kind === 'ADD' && NOTES[c.note[1]]) after = [...rows, { t: T, key: c.note[1], lv: c.level ?? 0, grace: c.note[3] === 'g' }].sort((a, b) => a.t - b.t);
     else if (c.kind === 'RENAME' && NOTES[c.to] && (k = at(c.from)) >= 0) after = rows.map((q, n) => (n === k ? { ...q, key: c.to } : q));
     else if (c.kind === 'REMOVE' && (k = at(c.key)) >= 0) after = rows.filter((_, n) => n !== k);

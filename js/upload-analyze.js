@@ -1892,6 +1892,8 @@ export function lastPass(r, appKeys, { twin = TWIN_DROP, bleed = RING_BLEED, ech
       const cl = clickDb(y, tAbs) ?? -99, bj = bJump(tAbs);
       if (n[3] === 'r' && prev && w.rise != null && w.rise <= 1.0 && lv >= -3.0 && n[0] - prev[0] >= 0.100 && !inStrongTrem(n[0])) {
         if (cl < 4.0 && bj <= 0.2) why = 'deadEchoR';
+      } else if (n[3] === 'r' && !inAnyTrem(n[0]) && prev && prev[1] === n[1] && n[0] - prev[0] <= 0.14 && lv <= -7.0 && w.rise != null && w.rise <= -6.0) {
+        why = 'deepFallSameR';
       } else if (prev && prev[1] === n[1] && n[0] - prev[0] <= 0.14 && lv <= -5.0 && w.rise != null && w.rise <= -1.0 && !inStrongTrem(n[0])) {
         if (cl < 3.5 && bj <= -1.5) why = 'quietSameEcho';
       } else if (prev && prev[1] === n[1] && n[0] - prev[0] <= 0.10 && lv <= -2.5 && w.rise != null && w.rise <= -2.5 && !inStrongTrem(n[0])) {
@@ -1909,6 +1911,8 @@ export function lastPass(r, appKeys, { twin = TWIN_DROP, bleed = RING_BLEED, ech
         else if (!inStrongTrem(n[0]) && !agS && !agP && lv <= -10.5 && bj <= -0.5) why = 'floorGhostG';
         else if (!inStrongTrem(n[0]) && prev && n[0] - prev[0] <= 0.055 && cl <= -2.0 && bj <= 0.5) why = 'fastNegClickG';
         else if (!inStrongTrem(n[0]) && prev && prev[1] === n[1] && n[0] - prev[0] <= 0.135 && lv <= -2.0 && bj <= -0.8 && w.rise != null && w.rise <= 2.0) why = 'closeDecayEchoG';
+      } else if (!inAnyTrem(n[0]) && lv <= -10.0 && bj <= -3.0 && w.rise != null && w.rise <= -1.0) {
+        why = 'floorPlungeMain';
       } else if (!inAnyTrem(n[0]) && !agP && bj <= -3.5 && lv <= -3.0 && (w.rise == null || w.rise <= 8.0)) {
         why = 'deepDropMain';
       } else if (!inAnyTrem(n[0]) && !agS && !agP && lv <= -8.5 && bj <= -0.5) {
@@ -1940,11 +1944,14 @@ export function lastPass(r, appKeys, { twin = TWIN_DROP, bleed = RING_BLEED, ech
       const lv = L[i] ?? 0, lvN = L[ni] ?? 0, w = W[i] || {}, wN = W[ni] || {};
       const sameKey = n[1] === nx[1];
       const nxConf = sameM(wN.sieve, nx[1]) || sameM(wN.pyin, nx[1]);
+      const preSieveNext = !sameKey && y && dt <= 0.068 && lv <= -6.0 && lvN - lv >= 7.5 && nxConf && sameM(w.sieve, nx[1])
+        && (bandLevel(y, (r.start || 0) + n[0]) - bandLevel(y, (r.start || 0) + n[0] - 0.055)) <= 0.0;
       if ((sameKey && lv <= -4.0 && lvN - lv >= 6.0 && nxConf)
         || (sameKey && dt <= 0.065 && lv <= -8.0 && lvN - lv >= 9.0 && !isG(nx))
         || (sameKey && dt <= 0.060 && lv <= -3.5 && lvN - lv >= 4.5 && nxConf)
-        || (!sameKey && lv <= -7.5 && lvN - lv >= 7.5 && !sameM(w.pyin, n[1]) && nxConf)) {
-        drop.add(i); out.preAttackPruned.push([n[0], n[1], sameKey ? 'preSame' : 'preBrush']);
+        || (!sameKey && lv <= -7.5 && lvN - lv >= 7.5 && !sameM(w.pyin, n[1]) && nxConf)
+        || preSieveNext) {
+        drop.add(i); out.preAttackPruned.push([n[0], n[1], sameKey ? 'preSame' : preSieveNext ? 'preSieveNext' : 'preBrush']);
       }
     }
   }

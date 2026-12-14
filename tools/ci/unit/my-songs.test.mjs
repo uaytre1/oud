@@ -549,3 +549,42 @@ test('ACOUSTIC_ECHO_PRUNE drops quiet-room HF-click-immune reverb echoes (sameFa
   assert.ok(out.acousticPruned.some((x) => x[2] === 'deepDropMain'));
   assert.ok(out.acousticPruned.some((x) => x[2] === 'floorDecayG'));
 });
+
+test('ACOUSTIC_ECHO_PRUNE drops floorPlungeMain & deepFallSameR and PRE_ATTACK_DROP drops preSieveNext', () => {
+  const sr = 22050, y = new Float32Array(sr * 3);
+  const addPluck = (t0, f0, amp, tau) => {
+    const s0 = Math.round(t0 * sr), len = Math.round(0.9 * sr);
+    for (let i = 0; i < len && s0 + i < y.length; i++) {
+      const tt = i / sr, env = Math.exp(-tt / tau);
+      let s = 0; for (let h = 1; h <= 8; h++) s += (1 / h) * Math.sin(2 * Math.PI * h * f0 * tt);
+      y[s0 + i] += amp * env * s;
+    }
+  };
+  addPluck(0.20, 392.00, 0.50, 0.11); // fast-decaying sol (bj = -4.3 dB in tail)
+  addPluck(0.85, 293.66, 0.35, 0.18); // ringing re decaying into 1.142s pre-attack touch
+  addPluck(1.20, 261.63, 0.50, 0.25); // real doL at 1.20s
+  const r = {
+    start: 0,
+    notes: [
+      [0.20, 'sol', 1],            // real sol
+      [0.29, 'sol', 1, 'r'],       // deep-falling trailing repeat (lv=-8.5, rs=-10.4) -> deepFallSameR
+      [0.45, 'sol', 1],            // plunging -12 dB floor ghost (bj=-4.3, rs=-4.0) -> floorPlungeMain
+      [1.142, 're', 1],            // pre-attack touch 58 ms before loud doL, sieve already reads doL -> preSieveNext
+      [1.20, 'doL', 1],            // real loud doL
+    ],
+    levels: [2.0, -8.5, -12.0, -7.6, 1.6],
+    witnesses: [
+      { sieve: 'sol', pyin: 'sol', rise: 15 },
+      { sieve: 'sol', pyin: 'sol', rise: -10.4 },
+      { sieve: 'solL', pyin: 'sol', rise: -4.0 },
+      { sieve: 'doL', pyin: 're', rise: 1.7 },
+      { sieve: 'doL', pyin: 'doL', rise: 16 },
+    ],
+    tremolo: [],
+  };
+  const out = lastPass(r, NOTES, { y });
+  assert.deepEqual(r.notes.map((n) => n[1]), ['sol', 'doL']);
+  assert.ok(out.acousticPruned.some((x) => x[2] === 'deepFallSameR'));
+  assert.ok(out.acousticPruned.some((x) => x[2] === 'floorPlungeMain'));
+  assert.ok(out.preAttackPruned.some((x) => x[2] === 'preSieveNext'));
+});
