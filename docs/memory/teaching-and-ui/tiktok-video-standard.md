@@ -47,7 +47,7 @@ dated line in `docs/memory/core/decisions.md`. Everything below is what the code
 | Phrase map | every place the current line uses, as a hollow ring r 20, 2 px `rgba(243,210,139,.15)` with its finger number at `rgba(243,210,139,.22)` 24 px (open strings at the nut); a hint only |
 | Finger dot | r 21 solid `#F2B24C` with a gold glow, finger number (Arabic-Indic) in `#150C06`; open string: a ring at the nut with «٠» |
 | Risha | a gold `#F2B24C` chevron ↓/↑ on a dark disc `rgba(21,12,6,.78)` r 24, at x 872, 40 px off the string, in the stroke's direction |
-| Cards | **the stationary 4-card bar** (owner, 2026-12-14, "Video 3 style"): pages of exactly 4 cards, ONE card per pluck (never stacked arrows), read right to left, the row centred (x 216-864), cards 150 x 270, radius 30, 16 px apart, y 1136; the cards never move. Each card: the name (Noto Naskh 700 68 px), «وتر X» (36 px), the finger badge (52 px: the playing card's in `#F2B24C`, others cream; open «٠» ring) and ONE risha arrow (Archivo 42 px, gold on the playing card). No «التالي» and no next-card edge (owner, 2026-12-14); played cards 40 %. The gold frame (3 px `#F2B24C`, glow) is on the card of the note sounding now. No half-shown cards, no divider (owner, 2026-12-14). Everything inside x 112-968 |
+| Cards | **the stationary 4-card bar** (owner, 2026-12-14, "Video 3 style"): pages of exactly 4 cards; a note picked again and again is ONE card, cleanly (owner, 2026-12-14): one arrow that flips ↓/↑ with each pick and a row of 11 px dots, one per pick, lighting gold as each sounds (never stacked arrows); read right to left, the row centred (x 216-864), cards 150 x 270, radius 30, 16 px apart, y 1136; the cards never move. Each card: the name (Noto Naskh 700 68 px), «وتر X» (36 px), the finger badge (52 px: the playing card's in `#F2B24C`, others cream; open «٠» ring) and ONE risha arrow (Archivo 42 px, gold on the playing card), plus the pick dots on a repeated note. No «التالي» and no next-card edge (owner, 2026-12-14); played cards 40 %. The gold frame (3 px `#F2B24C`, glow) is on the card of the note sounding now. No half-shown cards, no divider (owner, 2026-12-14). Everything inside x 112-968 |
 | Nothing else | no outer card, no legend, no buttons, no progress bar, no badge («مثال» only on example mockups) |
 
 ## 4. Colours (the only ones)
@@ -73,7 +73,8 @@ Archivo (arrows). Rendered in Chromium (Arabic shaped by the browser).
 - String: a two-mode standing wave from the finger (a node) to the bridge, 4 px at the neck's end, decay 0.45 s, slowed
   "visual" frequencies 5.2 and 9.1 Hz (smooth at 60 fps, never a jitter); faster damping when the hand moves on.
 - Big note: on a new name, opacity 0.55 -> 1 and a 6 px rise in 0.12 s (ease-out; short and subtle, owner 2026-12-14); glow fades from strong to calm in 0.25 s.
-- Cards: the gold frame moves to the next card exactly on its note's onset frame, never ahead of the sound (owner,
+- Cards: the gold frame moves to the next card exactly on its first pick's onset frame (on a repeated note the arrow and
+  the dots change on each pick's onset frame), never ahead of the sound (owner,
   2026-12-14). After card 4: four whole cards are ALWAYS on screen (no slide, no
   half cards). Just before the next page's first note the bar swaps in place, near-instantly (0.08 s: the old four
   fade out in the first half, the next four in, in the second). The swap ends 0.25 s before that note (or 45 % of card

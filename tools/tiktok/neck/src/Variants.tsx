@@ -321,14 +321,20 @@ const B_W = 150, B_H = 270, B_GAP = 16, B_Y = 1136, B_FLIP = 0.08, B_RIGHT = 540
 export const FourCardBar: React.FC<{ notes: Note[] }> = ({ notes }) => {
   const { t, ci, frame, fps } = useNow(notes);
   const before = frame < onsetFrame(notes[0], fps);
-  const pages = React.useMemo(() => { const out: Note[][] = []; for (let i = 0; i < notes.length; i += 4) out.push(notes.slice(i, i + 4)); return out; }, [notes]);
+  // GROUPED, CLEANLY (owner, 2026-12-14): a note picked again and again is ONE card; its single arrow flips ↓/↑ with each
+  // pick and a row of dots counts the picks (each lights gold as it sounds). A page is 4 cards.
+  const groups = React.useMemo(() => {
+    const out: Note[][] = [];
+    for (const n of notes) { const last = out[out.length - 1]; if (last && last[0].group === n.group) last.push(n); else out.push([n]); }
+    return out;
+  }, [notes]);
+  const pages = React.useMemo(() => { const out: Note[][][] = []; for (let i = 0; i < groups.length; i += 4) out.push(groups.slice(i, i + 4)); return out; }, [groups]);
+  const gi = before ? -1 : groups.findIndex((g) => g.some((n) => n.i === notes[ci].i));
   const cardX = (j: number) => B_RIGHT - (j + 1) * B_W - j * B_GAP; // card 1 on the right
-  const pageAt = (k: number) => Math.floor(k / 4);
-  // EARLY TURN (owner, 2026-12-14: "fast so the user can comprehend the notes before they play"): the row turns quickly
-  // (B_FLIP, a soft 0-to-100) and is DONE before the next page's first note: it ends up to 0.35 s ahead of it (half the
-  // last card's time when that is short) and never starts before the page's last card has lit (0.05 s after its onset)
+  // the page swap: near instant (B_FLIP), done just before the next page's first note, never before the page's last
+  // card has been lit for 0.08 s (its first pick)
   const turnAt = (b: number) => {
-    const t4 = pages[b][pages[b].length - 1].t_on, t5 = pages[b + 1][0].t_on;
+    const last = pages[b][pages[b].length - 1], t4 = last[last.length - 1].t_on, t5 = pages[b + 1][0][0].t_on;
     const end = t5 - Math.min(0.25, 0.45 * (t5 - t4)), start = Math.max(t4 + 0.08, end - B_FLIP);
     return { start, end: Math.max(end, start + 0.05) };
   };
@@ -336,47 +342,56 @@ export const FourCardBar: React.FC<{ notes: Note[] }> = ({ notes }) => {
   for (let b = 0; b + 1 < pages.length; b++) {
     const { start, end } = turnAt(b);
     if (t >= end) pi = b + 1;
-    else { if (t >= start) { pi = b; flip = Easing.inOut(Easing.sin)((t - start) / (end - start)); } break; }
+    else { if (t >= start) { pi = b; flip = (t - start) / (end - start); } break; }
   }
-  const card = (n: Note, x: number, op: number, state: 'now' | 'next' | 'played' | 'later', key: string, w = B_W) => (
-    <div key={key} style={{ position: 'absolute', left: x, top: B_Y, width: w, height: B_H, opacity: op, overflow: 'hidden', borderRadius: 30 }}>
-      <div style={{ width: B_W, height: B_H, boxSizing: 'border-box', borderRadius: 30, display: 'flex', flexDirection: 'column', alignItems: 'center', paddingTop: 22, gap: 18, direction: 'rtl',
-        background: '#1D1109', opacity: state === 'played' ? 0.4 : 1 }}>
-        <div style={{ font: '700 68px/1.05 "Noto Naskh Arabic"', color: state === 'now' ? PEARL1 : CREAM, whiteSpace: 'nowrap' }}><Name ar={n.name_ar} k={0.32} /></div>
-        <span style={{ font: '700 36px/1 "Noto Naskh Arabic"', color: state === 'now' ? PEARL1 : CREAM }}>وتر {AD(n.string)}</span>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, direction: 'rtl' }}>
-          <span style={{ width: 52, height: 52, borderRadius: 26, display: 'grid', placeItems: 'center', font: '700 34px/1 "Noto Naskh Arabic"',
-            background: n.finger ? (state === 'now' ? BRASS_HI : 'rgba(246,239,228,.82)') : 'transparent', color: n.finger ? '#150C06' : CREAM, boxShadow: n.finger ? 'none' : `inset 0 0 0 2px ${state === 'now' ? BRASS_HI : MUTED}` }}>{n.finger ? AD(n.finger) : '٠'}</span>
-          <span style={{ font: '700 42px/1 Archivo', color: state === 'now' ? BRASS_HI : MUTED }}>{n.risha === 'down' ? '↓' : '↑'}</span>
+  const card = (g: Note[], x: number, op: number, state: 'now' | 'played' | 'later', key: string) => {
+    const n = g[0], q = state === 'now' ? g.findIndex((m) => m.i === notes[ci].i) : -1;
+    const dir = (q >= 0 ? g[q] : n).risha;
+    return (
+      <div key={key} style={{ position: 'absolute', left: x, top: B_Y, width: B_W, height: B_H, opacity: op }}>
+        <div style={{ width: B_W, height: B_H, boxSizing: 'border-box', borderRadius: 30, display: 'flex', flexDirection: 'column', alignItems: 'center', paddingTop: g.length > 1 ? 16 : 22, gap: g.length > 1 ? 14 : 18, direction: 'rtl',
+          background: '#1D1109', opacity: state === 'played' ? 0.4 : 1 }}>
+          <div style={{ font: '700 68px/1.05 "Noto Naskh Arabic"', color: state === 'now' ? PEARL1 : CREAM, whiteSpace: 'nowrap' }}><Name ar={n.name_ar} k={0.32} /></div>
+          <span style={{ font: '700 36px/1 "Noto Naskh Arabic"', color: state === 'now' ? PEARL1 : CREAM }}>وتر {AD(n.string)}</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, direction: 'rtl' }}>
+            <span style={{ width: 52, height: 52, borderRadius: 26, display: 'grid', placeItems: 'center', font: '700 34px/1 "Noto Naskh Arabic"',
+              background: n.finger ? (state === 'now' ? BRASS_HI : 'rgba(246,239,228,.82)') : 'transparent', color: n.finger ? '#150C06' : CREAM, boxShadow: n.finger ? 'none' : `inset 0 0 0 2px ${state === 'now' ? BRASS_HI : MUTED}` }}>{n.finger ? AD(n.finger) : '٠'}</span>
+            <span style={{ font: '700 42px/1 Archivo', color: state === 'now' ? BRASS_HI : MUTED }}>{dir === 'down' ? '↓' : '↑'}</span>
+          </div>
+          {g.length > 1 && (
+            <div style={{ display: 'flex', gap: 8, direction: 'rtl' }}>
+              {g.map((m, r) => (
+                <span key={r} style={{ width: 11, height: 11, borderRadius: 6, background: state === 'now' && r <= q ? BRASS_HI : 'rgba(246,239,228,.28)',
+                  boxShadow: state === 'now' && r === q ? '0 0 8px rgba(242,178,76,.8)' : 'none' }} />
+              ))}
+            </div>
+          )}
+          {n.octave && <span style={{ position: 'absolute', top: 6, right: 12, font: '700 22px/1 "Noto Naskh Arabic"', color: PEARL2 }}>{n.octave}</span>}
         </div>
-        {n.octave && <span style={{ position: 'absolute', top: 6, right: 12, font: '700 22px/1 "Noto Naskh Arabic"', color: PEARL2 }}>{n.octave}</span>}
       </div>
-    </div>
-  );
-  const renderPage = (p: number, op: number, dx: number, live: boolean) => {
+    );
+  };
+  const renderPage = (p: number, op: number) => {
     const pg = pages[p]; if (!pg) return null;
     const out: React.ReactNode[] = [];
-    pg.forEach((n, j) => {
+    pg.forEach((g, j) => {
       const k = p * 4 + j;
-      const state = !live || before ? (k === 0 && before ? 'next' : 'later') : k === ci ? 'now' : k === ci + 1 ? 'next' : k < ci ? 'played' : 'later';
-      out.push(card(n, cardX(j) + dx, op, state, `c${k}`));
+      const state = before || gi < 0 ? 'later' : k === gi ? 'now' : k < gi ? 'played' : 'later';
+      out.push(card(g, cardX(j), op, state, `c${k}`));
     });
-    // the gold frame: on the card of the note sounding now, moved exactly on its onset frame, never ahead of the sound
-    // (owner, 2026-12-14: the highlight moved before the sound)
-    if (live && !before && pageAt(ci) === p) {
-      const fx = cardX(ci - p * 4);
-      out.push(<div key={`fr${p}`} style={{ position: 'absolute', left: fx - 4 + dx, top: B_Y - 4, width: B_W + 8, height: B_H + 8, borderRadius: 34, opacity: op,
+    // the gold frame: on the card sounding now, moved exactly on its first pick's onset frame, never ahead of the sound
+    if (!before && gi >= 0 && Math.floor(gi / 4) === p) {
+      const fx = cardX(gi - p * 4);
+      out.push(<div key={`fr${p}`} style={{ position: 'absolute', left: fx - 4, top: B_Y - 4, width: B_W + 8, height: B_H + 8, borderRadius: 34, opacity: op,
         background: 'rgba(242,178,76,.05)', boxShadow: `inset 0 0 0 3px ${BRASS_HI}, 0 0 24px -2px rgba(242,178,76,.45)` }} />);
     }
     return out;
   };
   return (
     <div style={{ position: 'absolute', inset: 0 }}>
-      {/* always four whole cards; a page change is a near-instant swap in place (0.08 s: the old four fade out in the first
-          half, the next four in, in the second), done just before the next page's first note (owner, 2026-12-14) */}
-      <div style={{ position: 'absolute', inset: 0 }}>
-        {flip === 0 ? renderPage(pi, 1, 0, true) : flip < 0.5 ? renderPage(pi, 1 - flip * 2, 0, true) : renderPage(pi + 1, (flip - 0.5) * 2, 0, true)}
-      </div>
+      {/* always four whole cards; a page change is a near-instant swap in place (B_FLIP: out in the first half, in in the
+          second), done just before the next page's first note */}
+      {flip === 0 ? renderPage(pi, 1) : flip < 0.5 ? renderPage(pi, 1 - flip * 2) : renderPage(pi + 1, (flip - 0.5) * 2)}
     </div>
   );
 };
