@@ -18,6 +18,11 @@ another agent's entry; add a correction line. Keep entries short; older entries 
   Not tested: his iPhone.
 - Measured, not yet fixed: a 3 min 59 s video reads at ~1%/10 s in Chrome on the Mac (41% after 7 min); on his iPhone the upload stops at
   ~50% and returns to the menu. Next: find the slow step.
+- Slow step measured (2026-12-14, Node --cpu-prof, js/upload-analyze.js on the first 60 s of that video; browser: 112 s): of 142 s,
+  crepeFrame (CREPE-tiny in plain JS, about 35 M multiply-adds a frame) 64 s, pyin 34 s (rfft 24.5 s), witnesses 19 s, snRead 18 s.
+  No change made: any faster arithmetic changes the numbers, so it must pass the dev exam first. Options for the next session: CREPE in
+  WebAssembly SIMD (same weights), or fewer CREPE frames per note (CREPE_MAX 3 -> 2), each judged on the dev half. The iOS app skips JS
+  CREPE (.24 hook). Not known: whether his iPhone stops from time (screen lock / page suspended) or memory.
 
 ## 2026-12-14 [antigravity] Build 2026-12-13.25: Extra-note elimination, ultra-fast rash burst detection, and Simple rhythm flow upgrade
 - Improved all three areas requested by the owner across both GitHub web and the native iOS app:
