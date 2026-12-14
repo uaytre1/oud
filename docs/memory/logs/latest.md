@@ -42,6 +42,7 @@ another agent's entry; add a correction line. Keep entries short; older entries 
   the 4-card row centred again. Re-made v01.
   Then (owner: repeats grouped, cleanly): a repeated note is one card with one flipping arrow and a row of pick dots;
   pages of 4 cards (v01: 26 cards, 7 pages). Re-made v01.
+  Then (owner): a quiet «×N» count beside the pick dots. Re-made v01.
   Open: make_video.sh takes built-in songs only; a made song (the other player's analyzed notes) needs notes_export.mjs and
   app_sound.cjs to accept a song file (L.addSong, as render_versions.js MYSONG does).
 

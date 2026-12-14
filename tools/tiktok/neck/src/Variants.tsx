@@ -359,7 +359,9 @@ export const FourCardBar: React.FC<{ notes: Note[] }> = ({ notes }) => {
             <span style={{ font: '700 42px/1 Archivo', color: state === 'now' ? BRASS_HI : MUTED }}>{dir === 'down' ? '↓' : '↑'}</span>
           </div>
           {g.length > 1 && (
-            <div style={{ display: 'flex', gap: 8, direction: 'rtl' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, direction: 'rtl' }}>
+              {/* how many times, said once and quietly: «×٤» beside the dots (owner, 2026-12-14) */}
+              <bdi dir="ltr" style={{ font: '700 26px/1 "Noto Naskh Arabic"', color: state === 'now' ? 'rgba(243,210,139,.9)' : 'rgba(246,239,228,.45)', marginInlineEnd: 4 }}>×{AD(g.length)}</bdi>
               {g.map((m, r) => (
                 <span key={r} style={{ width: 11, height: 11, borderRadius: 6, background: state === 'now' && r <= q ? BRASS_HI : 'rgba(246,239,228,.28)',
                   boxShadow: state === 'now' && r === q ? '0 0 8px rgba(242,178,76,.8)' : 'none' }} />
