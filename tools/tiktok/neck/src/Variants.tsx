@@ -331,6 +331,10 @@ const goldFrame = (key: string, x: number, op: number, settle: number, pulse: nu
 // state 'now': the card sounding; 'played': it KEEPS its gold (owner, 2026-12-14: don't fade the notes already played,
 // keep them as they are after they get played); 'later': cream. pulse (1 -> 0 over 0.22 s after each pick): a clean
 // gold pulse of the finger badge on every press, so a repeated note shows each pick.
+// how a repeated note shows its count (owner, 2026-12-14: clearer): 'dots' (a quiet ×N beside the dots), 'badge' (a gold
+// corner badge ×N), 'big' (×N under the name), 'counter' (the pick now / all, e.g. ٢ / ٤)
+export let COUNT_STYLE: 'dots' | 'badge' | 'big' | 'counter' = 'dots';
+export const setCountStyle = (c: typeof COUNT_STYLE) => { COUNT_STYLE = c; };
 const groupCard = (g: Note[], x: number, op: number, state: 'now' | 'played' | 'later', key: string, curNote: Note, pulse = 0) => {
     const n = g[0], q = state === 'now' ? g.findIndex((m) => m.i === curNote.i) : -1;
     const lit = state !== 'later';
@@ -339,7 +343,9 @@ const groupCard = (g: Note[], x: number, op: number, state: 'now' | 'played' | '
       <div key={key} style={{ position: 'absolute', left: x, top: B_Y, width: B_W, height: B_H, opacity: op }}>
         <div style={{ width: B_W, height: B_H, boxSizing: 'border-box', borderRadius: 30, display: 'flex', flexDirection: 'column', alignItems: 'center', paddingTop: g.length > 1 ? 16 : 22, gap: g.length > 1 ? 14 : 18, direction: 'rtl',
           background: state === 'later' ? '#1D1109' : '#22140A' }}>
-          <div style={{ font: '700 68px/1.05 "Noto Naskh Arabic"', color: state === 'now' ? PEARL1 : CREAM, whiteSpace: 'nowrap' }}><Name ar={n.name_ar} k={0.32} /></div>
+          <div style={{ font: '700 68px/1.05 "Noto Naskh Arabic"', color: state === 'now' ? PEARL1 : CREAM, whiteSpace: 'nowrap', position: 'relative' }}><Name ar={n.name_ar} k={0.32} />
+            {g.length > 1 && COUNT_STYLE === 'big' && <bdi dir="ltr" style={{ position: 'absolute', left: '100%', top: '0.32em', marginLeft: 6, font: '700 34px/1 "Noto Naskh Arabic"', color: lit ? BRASS_HI : 'rgba(246,239,228,.7)' }}>×{AD(g.length)}</bdi>}
+          </div>
           <span style={{ font: '700 36px/1 "Noto Naskh Arabic"', color: lit ? PEARL2 : CREAM }}>وتر {AD(n.string)}</span>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, direction: 'rtl' }}>
             <span style={{ width: 52, height: 52, borderRadius: 26, display: 'grid', placeItems: 'center', font: '700 34px/1 "Noto Naskh Arabic"',
@@ -348,10 +354,20 @@ const groupCard = (g: Note[], x: number, op: number, state: 'now' | 'played' | '
               boxShadow: `${n.finger ? '' : `inset 0 0 0 2px ${lit ? BRASS_HI : MUTED}, `}0 0 ${(18 * pulse).toFixed(1)}px rgba(242,178,76,${(0.9 * pulse).toFixed(3)})` }}>{n.finger ? AD(n.finger) : '٠'}</span>
             <span style={{ font: '700 42px/1 Archivo', color: lit ? BRASS_HI : MUTED }}>{dir === 'down' ? '↓' : '↑'}</span>
           </div>
-          {g.length > 1 && (
+          {g.length > 1 && COUNT_STYLE === 'badge' && (
+            <div dir="ltr" style={{ position: 'absolute', top: -18, left: -14, height: 46, padding: '0 14px', borderRadius: 23, display: 'flex', alignItems: 'center', gap: 2,
+              color: '#150C06', background: lit ? BRASS_HI : '#e6dccb', boxShadow: '0 4px 10px rgba(0,0,0,.45)' }}>
+              <span style={{ font: '700 24px/1 Archivo' }}>×</span><span style={{ font: '700 30px/1.25 "Noto Naskh Arabic"', paddingTop: 2 }}>{AD(g.length)}</span>
+            </div>
+          )}
+          {g.length > 1 && COUNT_STYLE === 'counter' && (
+            <bdi dir="rtl" style={{ font: '700 30px/1 "Noto Naskh Arabic"', color: lit ? BRASS_HI : 'rgba(246,239,228,.6)', padding: '6px 14px 9px', borderRadius: 16,
+              background: lit ? 'rgba(242,178,76,.14)' : 'rgba(246,239,228,.07)' }}>{AD(state === 'now' ? q + 1 : state === 'played' ? g.length : 0)} من {AD(g.length)}</bdi>
+          )}
+          {g.length > 1 && COUNT_STYLE !== 'counter' && (
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, direction: 'rtl' }}>
               {/* how many times, said once and quietly: «×٤» beside the dots (owner, 2026-12-14) */}
-              <bdi dir="ltr" style={{ font: '700 26px/1 "Noto Naskh Arabic"', color: lit ? 'rgba(243,210,139,.9)' : 'rgba(246,239,228,.45)', marginInlineEnd: 4 }}>×{AD(g.length)}</bdi>
+              {COUNT_STYLE === 'dots' && <bdi dir="ltr" style={{ font: '700 26px/1 "Noto Naskh Arabic"', color: lit ? 'rgba(243,210,139,.9)' : 'rgba(246,239,228,.45)', marginInlineEnd: 4 }}>×{AD(g.length)}</bdi>}
               {g.map((m, r) => {
                 const on = state === 'played' || (state === 'now' && r <= q);
                 return <span key={r} style={{ width: 11, height: 11, borderRadius: 6, background: on ? BRASS_HI : 'rgba(246,239,228,.28)',
