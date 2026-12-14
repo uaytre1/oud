@@ -46,6 +46,8 @@ another agent's entry; add a correction line. Keep entries short; older entries 
   Then (owner: slow notes scroll gradually, fast songs use the 4-card pages, never mixed): ScrollBar + barModeOf (median
   card gap >= 0.5 s = scroll); make_video.sh cards/max_s options. Demo: demo-slow-tonos (tonos, first 11.6 s, scroll,
   sync 15/15); v01 re-made (pages).
+  Then (owner: where is the string highlight?): the slow scroll brought the next card in before its sound (3.4 s showed
+  وتر ٦ while ري on وتر ٣ sounded); it now starts on the onset; the playing card's «وتر X» is gold. Both videos re-made.
   Open: make_video.sh takes built-in songs only; a made song (the other player's analyzed notes) needs notes_export.mjs and
   app_sound.cjs to accept a song file (L.addSong, as render_versions.js MYSONG does).
 

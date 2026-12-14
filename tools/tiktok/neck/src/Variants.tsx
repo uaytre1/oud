@@ -327,7 +327,7 @@ const groupCard = (g: Note[], x: number, op: number, state: 'now' | 'played' | '
         <div style={{ width: B_W, height: B_H, boxSizing: 'border-box', borderRadius: 30, display: 'flex', flexDirection: 'column', alignItems: 'center', paddingTop: g.length > 1 ? 16 : 22, gap: g.length > 1 ? 14 : 18, direction: 'rtl',
           background: '#1D1109', opacity: state === 'played' ? 0.4 : 1 }}>
           <div style={{ font: '700 68px/1.05 "Noto Naskh Arabic"', color: state === 'now' ? PEARL1 : CREAM, whiteSpace: 'nowrap' }}><Name ar={n.name_ar} k={0.32} /></div>
-          <span style={{ font: '700 36px/1 "Noto Naskh Arabic"', color: state === 'now' ? PEARL1 : CREAM }}>وتر {AD(n.string)}</span>
+          <span style={{ font: '700 36px/1 "Noto Naskh Arabic"', color: state === 'now' ? PEARL2 : CREAM }}>وتر {AD(n.string)}</span>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, direction: 'rtl' }}>
             <span style={{ width: 52, height: 52, borderRadius: 26, display: 'grid', placeItems: 'center', font: '700 34px/1 "Noto Naskh Arabic"',
               background: n.finger ? (state === 'now' ? BRASS_HI : 'rgba(246,239,228,.82)') : 'transparent', color: n.finger ? '#150C06' : CREAM, boxShadow: n.finger ? 'none' : `inset 0 0 0 2px ${state === 'now' ? BRASS_HI : MUTED}` }}>{n.finger ? AD(n.finger) : '٠'}</span>
@@ -426,8 +426,8 @@ export const NextDot: React.FC<{ notes: Note[] }> = ({ notes }) => {
 
 // ---- the card bar for SLOW songs (owner, 2026-12-14: "with slow notes there should be gradual scrolling; for songs that
 // are fast the 4 notes; no mix between them"). The same cards, the gold frame fixed in the right-hand slot; the row
-// glides gradually, a soft 0-to-100 sine that ENDS on each card's first onset, so the card is in the gold slot exactly
-// as it sounds. Played cards slide out to the right and fade; three next cards wait on the left. ----
+// glides gradually, a soft 0-to-100 sine that STARTS on each card's first onset (never before its sound: the gold slot
+// always shows the string being played). Played cards slide out to the right and fade; three next cards wait on the left. ----
 export const ScrollBar: React.FC<{ notes: Note[] }> = ({ notes }) => {
   const { t, ci, frame, fps } = useNow(notes);
   const before = frame < onsetFrame(notes[0], fps);
@@ -440,7 +440,7 @@ export const ScrollBar: React.FC<{ notes: Note[] }> = ({ notes }) => {
   const STEP = B_W + B_GAP, SLOT = B_RIGHT - B_W; // the gold slot: the right-hand card of the centred row
   let pos = 0; // in cards: k while card k sits in the slot
   for (let k = 1; k < groups.length; k++) {
-    const tk = groups[k][0].t_on, D = Math.min(0.45, 0.8 * (tk - groups[k - 1][0].t_on)), a = (t - (tk - D)) / D;
+    const tk = groups[k][0].t_on, D = Math.min(0.45, 0.8 * (tk - groups[k - 1][0].t_on)), a = (t - tk) / D;
     if (a <= 0) break;
     pos = k - 1 + Easing.inOut(Easing.sin)(Math.min(1, a));
   }
