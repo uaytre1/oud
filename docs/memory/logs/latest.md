@@ -7,6 +7,18 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-14 [claude] Build 2026-12-13.26: headers clear of the iPhone status bar; Move the song in Song options
+- Owner's iPhone screenshots: Today/Practice headers blurred under the clock. Cause: style.css `.home-bar { padding-top: 14px }` (HOME_CLEAN,
+  5 Dec) replaced `.bar`'s `calc(8px + env(safe-area-inset-top))`. Now `calc(14px + env(safe-area-inset-top))`. Test: tools/lab/ui-tests/top-inset.cjs
+  (59 px inset emulated): Songs and Practice 14 -> 73 px; 11 screens ALL PASS.
+- Owner: Move the song could not be changed after saving. js/my-songs.js moveChoices/moveMine (always from the as-read song, kept as
+  rec.base; an older moved song is moved back once to find it) + a row in Song options (js/app.js renderMoveRow, index.html #svMove).
+  Test: tools/lab/ui-tests/song-move.cjs (real upload, +1, reload, back to As read = identical notes, maqam and tuning) ALL PASS.
+- Tested (Chromium): check_release, unit 105/105, lint_css 0, check_docs, smoke, design-measure, songs-page, home-flows, note-sheet.
+  Not tested: his iPhone.
+- Measured, not yet fixed: a 3 min 59 s video reads at ~1%/10 s in Chrome on the Mac (41% after 7 min); on his iPhone the upload stops at
+  ~50% and returns to the menu. Next: find the slow step.
+
 ## 2026-12-14 [antigravity] Build 2026-12-13.25: Extra-note elimination, ultra-fast rash burst detection, and Simple rhythm flow upgrade
 - Improved all three areas requested by the owner across both GitHub web and the native iOS app:
   1. Zero-loss extra-note elimination (`js/upload-analyze.js`): added three acoustic decaying-energy filters inside `ACOUSTIC_ECHO_PRUNE` (`fastBounceDrop`, `quietSameEcho`, `floorNoWitG`) verified at 0 true notes lost across all 72 dev clips (3,918 true notes) while cutting extra notes on `Motashabiha` (add 18 -> 14, main add down to 7), plus early-onset and click guards on `NATIVE_ML_RESCUE`.
