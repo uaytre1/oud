@@ -53,13 +53,13 @@ cd "$REPO/tools/tiktok/neck"
 [ -d node_modules ] || npm ci
 mkdir -p public/fonts && cp "$REPO"/fonts/*.woff2 "$REPO"/fonts/fonts.css public/fonts/
 npx remotion render src/index.ts NeckLesson "$OUT/final/.silent.mp4" --props="$DATA/props.json" --browser-executable="$BX" \
-  --codec=h264 --crf=16 --pixel-format=yuv420p --color-space=bt709 --concurrency=2 --log=error   # limited range, tagged BT.709
+  --codec=h264 --video-bitrate=16M --x264-preset=slow --pixel-format=yuv420p --color-space=bt709 --concurrency=2 --log=error   # the upload master (owner, 2026-12-15: higher quality): ~16 Mbps so TikTok re-encodes from a rich source; limited range, BT.709
 
 echo "5/6 sound to -14 LUFS (two-pass loudnorm, true peak -1 dBTP), a 0.6 s fade at the end, mux"
 $FF -v error -y -i "$DATA/app_sound.wav" -t "$DUR" -af "afade=t=out:st=$(python3 -c "print($DUR-0.6)"):d=0.6" -c:a pcm_s24le "$OUT/final/.raw.wav"
 LN=$($FF -hide_banner -i "$OUT/final/.raw.wav" -af loudnorm=I=-14:TP=-1:LRA=11:print_format=json -f null - 2>&1 | python3 -c "import sys,json;t=sys.stdin.read();d=json.loads(t[t.rindex('{'):t.rindex('}')+1]);print('measured_I=%s:measured_TP=%s:measured_LRA=%s:measured_thresh=%s:offset=%s'%(d['input_i'],d['input_tp'],d['input_lra'],d['input_thresh'],d['target_offset']))")
 $FF -v error -y -i "$OUT/final/.silent.mp4" -i "$OUT/final/.raw.wav" -map 0:v -map 1:a -c:v copy \
-  -af "loudnorm=I=-14:TP=-1:LRA=11:${LN}:linear=true,aresample=48000" -c:a aac -b:a 256k -ar 48000 -shortest -movflags +faststart \
+  -af "loudnorm=I=-14:TP=-1:LRA=11:${LN}:linear=true,aresample=48000" -c:a aac -b:a 320k -ac 2 -ar 48000 -shortest -movflags +faststart \
   -metadata title="$TITLE" "$OUT/final/$VID.mp4"
 rm -f "$OUT/final/.silent.mp4" "$OUT/final/.raw.wav"
 

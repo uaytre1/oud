@@ -126,7 +126,7 @@ Archivo (arrows). Rendered in Chromium (Arabic shaped by the browser).
 ## 7. Sound and export
 - Sound: 48 kHz, first attack at exactly 0.000 s, two-pass loudnorm to **-14 LUFS integrated, true peak -1 dBTP**,
   AAC 256 kb/s 48 kHz.
-- Video: H.264 (x264) CRF 16, yuv420p limited (tv) range, tagged BT.709 (`--color-space=bt709`: without it the file is full-range yuvj420p), 1080 x 1920, **60 fps**, MP4 with faststart. About 5-8 MB for 13 s.
+- Video: H.264 (x264) High profile, an upload master at a 16 Mbps target, preset slow (owner, 2026-12-15: higher quality; TikTok re-encodes every upload, so a rich source survives it better; on this mostly dark picture x264 lands at about 10 Mbps), yuv420p limited (tv) range, tagged BT.709 (`--color-space=bt709`: without it the file is full-range yuvj420p), 1080 x 1920, **60 fps**, MP4 with faststart. About 17 MB for 13 s, 23 MB for 18.5 s. Sound: AAC 320 kb/s, stereo, 48 kHz.
   TikTok accepts 23-60 fps and re-encodes every upload; 60 fps keeps the glides smooth (fallback if a phone shows
   judder: render at 30 fps, change `fps` in `tools/tiktok/neck/src/Root.tsx` and `FPS` in `tools/tiktok/make_video.sh` together).
 
