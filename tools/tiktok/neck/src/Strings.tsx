@@ -5,12 +5,13 @@ import { Easing, interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
 import { ACTIVE, STRING, END_X, PEARL1, PEARL2, BOARD, INK, PEG_CX, BRASS_HI, NUT_X, SCALE_MM, AD, courseY, mmOfX, pressMm, semisOf, stringsOf, xOfMm } from './geometry';
 import { currentIndex, Note, onsetFrame, ringing } from './timeline';
 
-const WIDTH: Record<number, number> = { 1: 1.6, 2: 1.8, 3: 2.1, 4: 2.5, 5: 2.8, 6: 3.3 };
+// the bass courses (4-6) clearly thicker than the trebles (1-3), as on a real oud
+const WIDTH: Record<number, number> = { 1: 1.5, 2: 1.7, 3: 1.9, 4: 3.0, 5: 3.4, 6: 3.9 };
 const X_END = END_X + 30; // the strings run on to the bridge, past the frame's safe edge (faded out by the mask)
 const SLIDE_S = 0; // the finger is at its place ON the onset, at once (the owner, 2026-12-14: instant is clearer)
 const ease = Easing.bezier(0.22, 1, 0.36, 1);
 
-const pressX = (n: Note) => (n.finger ? xOfMm(pressMm(semisOf(n.midi, n.string))) : NUT_X);
+export const pressX = (n: Note) => (n.finger ? xOfMm(pressMm(semisOf(n.midi, n.string))) : NUT_X);
 
 // A plucked string's motion: its first two modes between the finger (a node) and the bridge (a node), each decaying,
 // at a slowed "visual" frequency so 60 fps shows a smooth swing instead of a jittery blur. Only the part of the string
@@ -112,7 +113,7 @@ export const Strings: React.FC<{ notes: Note[] }> = ({ notes }) => {
         </linearGradient>
       </defs>
       <g mask="url(#smask)">{courses}</g>
-      {!before && <g><rect x={PEG_CX - 18} y={courseY(cur.string, NUT_X) - 17} width={36} height={34} rx={8} fill="#2a190c" /><text x={PEG_CX} y={courseY(cur.string, NUT_X) + 10} textAnchor="middle" fill={BRASS_HI} style={{ font: '800 31px "Noto Naskh Arabic"' }}>{AD(cur.string)}</text></g>}
+      {!before && <g><rect x={PEG_CX - 23} y={courseY(cur.string, NUT_X) - 21} width={46} height={42} rx={10} fill="#2a190c" /><text x={PEG_CX} y={courseY(cur.string, NUT_X) + 13} textAnchor="middle" fill={BRASS_HI} style={{ font: '800 40px "Noto Naskh Arabic"' }}>{AD(cur.string)}</text></g>}
       {openRing && (
         <g transform={`translate(${NUT_X + 22} ${courseY(cur.string, NUT_X)})`}>
           <circle r={15} fill={BOARD} stroke={PEARL2} strokeWidth={3} style={{ filter: 'drop-shadow(0 0 6px rgba(242,178,76,.45))' }} />

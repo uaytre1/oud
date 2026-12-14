@@ -5,6 +5,7 @@ import { BG, CARD, CREAM, MUTED, SAFE_L, SAFE_W, setCenterY, setWidthK, TEXT } f
 import { Look, NeckArt } from './NeckArt';
 import { Strings } from './Strings';
 import { LaneKey, NoteLane, NoteName } from './Labels';
+import { CompactNow, GhostDots, Highway, MiniStrip, NowLine } from './Variants';
 import { Note } from './timeline';
 
 export type NeckProps = { notes: Note[]; durationS: number; hook: string; example?: boolean; transparent?: boolean; look?: Look; title?: string; singer?: string; sub?: string };
@@ -39,6 +40,9 @@ const SongHeader: React.FC<{ title: string; sub: string }> = ({ title, sub }) =>
 
 const LAYOUT = {
   A: { k: 1.25, neck: 885, name: 318, size: 168, lane: 1130 },
+  A2: { k: 1.25, neck: 885, name: 318, size: 168, lane: 1130 },
+  B2: { k: 1.6, neck: 1010, name: 330, size: 150, lane: 1300 },
+  C2: { k: 1, neck: 0, name: 290, size: 150, lane: 0 },
   B: { k: 1.2, neck: 1150, name: 250, size: 200, lane: 640 },
   C: { k: 1, neck: 860, name: 330, size: 160, lane: 1080 },
   D: { k: 1.75, neck: 860, name: 240, size: 160, lane: 1130 },
@@ -53,8 +57,8 @@ export const NeckLesson: React.FC<NeckProps> = ({ notes, hook, example, transpar
   if (!notes.length) return <AbsoluteFill style={{ background: BG }} />;
   return (
     <AbsoluteFill style={{ background: transparent ? 'transparent' : BG }}>
-      {look === 'A' && <div style={{ position: 'absolute', inset: 0, background: 'radial-gradient(ellipse 62% 26% at 50% 47%, rgba(36,20,10,.45), rgba(36,20,10,0) 75%), radial-gradient(ellipse 80% 40% at 50% 47%, #24140A73, transparent 70%)' }} />}
-      {look === 'A' && <SongHeader title={title} sub={sub} />}
+      {(look === 'A' || look === 'A2' || look === 'B2' || look === 'C2') && <div style={{ position: 'absolute', inset: 0, background: 'radial-gradient(ellipse 62% 26% at 50% 47%, rgba(36,20,10,.45), rgba(36,20,10,0) 75%), radial-gradient(ellipse 80% 40% at 50% 47%, #24140A73, transparent 70%)' }} />}
+      {(look === 'A' || look === 'A2' || look === 'B2') && <SongHeader title={title} sub={sub} />}
       {(look === 'B' || look === 'F') && <div style={{ position: 'absolute', inset: 0, background: `radial-gradient(ellipse 70% 30% at 45% ${look === 'B' ? 62 : 55}%, rgba(247,242,232,.07), rgba(247,242,232,0) 70%)` }} />}
       {look === 'C' && (
         <div style={{ position: 'absolute', left: 28, width: 872, top: 236, height: 1214, borderRadius: 40, background: CARD, boxShadow: '0 30px 60px rgba(0,0,0,.45)' }}>
@@ -68,14 +72,34 @@ export const NeckLesson: React.FC<NeckProps> = ({ notes, hook, example, transpar
           direction: 'rtl', textAlign: 'center', color: TEXT, font: '700 58px/1.15 Amiri', textShadow: '0 2px 18px rgba(18,10,5,.85)' }}
           dangerouslySetInnerHTML={{ __html: hook }} />
       )}
-      {example && look !== 'C' && look !== 'A' && (
+      {example && ['B', 'D', 'E', 'F'].includes(look) && (
         <div style={{ position: 'absolute', left: 60, top: 248, direction: 'rtl', font: '700 28px/1 "Noto Naskh Arabic"', color: '#a99c87', padding: '8px 18px 12px', borderRadius: 18, boxShadow: 'inset 0 0 0 2px rgba(169,156,135,.5)' }}>مثال</div>
       )}
-      <NoteName notes={notes} top={L.name} size={L.size} />
-      <NeckArt look={look} />
-      <Strings notes={notes} />
-      <NoteLane notes={notes} y={L.lane} />
-      <LaneKey y={look === 'A' ? L.lane + 340 : look === 'B' ? L.lane + 262 : L.lane + 272} />
+      {look === 'C2' ? (
+        <>
+          <div style={{ position: 'absolute', left: SAFE_L, width: SAFE_W, top: 222, direction: 'rtl', textAlign: 'center', font: '700 44px/1.2 Amiri', color: CREAM }}>
+            حب إيه <span style={{ display: 'inline-block', width: 2, height: '0.7em', background: 'rgba(243,210,139,.35)', margin: '0 16px', verticalAlign: '-0.05em' }} /><span style={{ color: '#c9b48f', font: '600 34px "Noto Naskh Arabic"' }}>مقام بياتي</span>
+          </div>
+          <NowLine notes={notes} top={L.name} />
+          <Highway notes={notes} />
+        </>
+      ) : look === 'B2' ? (
+        <>
+          <CompactNow notes={notes} top={L.name} size={L.size} />
+          <NeckArt look="A" />
+          <Strings notes={notes} />
+          <GhostDots notes={notes} />
+          <MiniStrip notes={notes} y={L.lane} />
+        </>
+      ) : (
+        <>
+          <NoteName notes={notes} top={L.name} size={L.size} />
+          <NeckArt look={look === 'A2' ? 'A' : look} />
+          <Strings notes={notes} />
+          <NoteLane notes={notes} y={L.lane} stringText={look === 'A2'} />
+          {look !== 'A2' && <LaneKey y={look === 'A' ? L.lane + 340 : look === 'B' ? L.lane + 262 : L.lane + 272} />}
+        </>
+      )}
     </AbsoluteFill>
   );
 };

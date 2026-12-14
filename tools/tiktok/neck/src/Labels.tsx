@@ -73,7 +73,7 @@ export const LaneKey: React.FC<{ y: number }> = ({ y }) => (
     <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}><span style={{ font: '700 32px/1 Archivo' }}>↓↑</span>الريشة</span>
   </div>
 );
-export const NoteLane: React.FC<{ notes: Note[]; y?: number }> = ({ notes, y }) => {
+export const NoteLane: React.FC<{ notes: Note[]; y?: number; stringText?: boolean }> = ({ notes, y, stringText }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const t = frame / fps, LANE_Y = y ?? 1050;
@@ -110,8 +110,9 @@ export const NoteLane: React.FC<{ notes: Note[]; y?: number }> = ({ notes, y }) 
               opacity: (n.grace ? 0.75 : 1) * (1 - gone) }}>
               <bdi dir="ltr" style={{ font: '700 68px/1.05 "Noto Naskh Arabic"', color: playing ? PEARL1 : CREAM, whiteSpace: 'nowrap' }}><Name base={base} sign={sign} k={0.32} /></bdi>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, direction: 'rtl' }}>
+                {stringText ? <span style={{ font: '700 36px/1 "Noto Naskh Arabic"', color: playing ? PEARL1 : CREAM }}>وتر {AD(n.string)}</span> : <>
                 <span style={{ font: '700 38px/1 "Noto Naskh Arabic"', color: CREAM }}>{AD(n.string)}</span>
-                <StringIcon s={n.string} lit={playing} />
+                <StringIcon s={n.string} lit={playing} /></>}
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, direction: 'rtl' }}>
                 <span style={{ width: 52, height: 52, borderRadius: 26, display: 'grid', placeItems: 'center', font: '700 34px/1 "Noto Naskh Arabic"',

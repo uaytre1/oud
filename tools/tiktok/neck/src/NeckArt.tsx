@@ -5,7 +5,7 @@
 import React from 'react';
 import { AD, BOARD, BOARD_EDGE, boardBottom, boardTop, CARD2, END_X, NUT_X, PEG_CX, PEG_X0, pressMm, STRING, xOfMm, courseY } from './geometry';
 
-export type Look = 'A' | 'B' | 'C' | 'D' | 'E' | 'F';
+export type Look = 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'A2' | 'B2' | 'C2';
 const X1 = END_X + 40; // the board runs on past the safe edge; faded out by the mask
 
 export const NeckArt: React.FC<{ look: Look }> = React.memo(({ look }) => {
@@ -54,7 +54,7 @@ export const NeckArt: React.FC<{ look: Look }> = React.memo(({ look }) => {
         : <rect x={PEG_X0} y={t0 - 14} width={NUT_X - PEG_X0 - 6} height={b0 - t0 + 28} rx={14} fill={BOARD_EDGE} />}
       <rect x={NUT_X - 5} y={t0 - 1} width={6} height={b0 - t0 + 2} rx={2} fill={real ? 'url(#nut)' : STRING} opacity={real ? 1 : 0.8} />
       {[1, 2, 3, 4, 5, 6].map((c) => (
-        <text key={c} x={PEG_CX} y={courseY(c, NUT_X) + 10} textAnchor="middle" fill="#b9a98f" style={{ font: '700 29px "Noto Naskh Arabic"' }}>{AD(c)}</text>
+        <text key={c} x={PEG_CX} y={courseY(c, NUT_X) + 13} textAnchor="middle" fill="#b9a98f" style={{ font: '700 38px "Noto Naskh Arabic"' }}>{AD(c)}</text>
       ))}
     </svg>
   );
