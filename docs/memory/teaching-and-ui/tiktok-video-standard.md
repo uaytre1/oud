@@ -47,17 +47,17 @@ dated line in `docs/memory/core/decisions.md`. Everything below is what the code
 | Phrase map | every place the current line uses, as a hollow ring r 20, 2 px `rgba(243,210,139,.15)` with its finger number at `rgba(243,210,139,.22)` 24 px (open strings at the nut); a hint only |
 | Finger dot | r 21 solid `#F2B24C` with a gold glow, finger number (Arabic-Indic) in `#150C06`; open string: a ring at the nut with «٠» |
 | Risha | a gold `#F2B24C` chevron ↓/↑ on a dark disc `rgba(21,12,6,.78)` r 24, at x 872, 40 px off the string, in the stroke's direction |
-| Cards | **the stationary 4-card bar** (owner, 2026-12-14, "Video 3 style"): pages of exactly 4 cards; a note picked again and again is ONE card, cleanly (owner, 2026-12-14): one arrow that flips ↓/↑ with each pick and a row of 11 px dots, one per pick, lighting gold as each sounds, led by a quiet count «×٤» (Noto Naskh 26 px, `rgba(243,210,139,.9)` on the playing card, `rgba(246,239,228,.45)` otherwise) (never stacked arrows); read right to left, the row centred (x 216-864), cards 150 x 270, radius 30, 16 px apart, y 1136; the cards never move. Each card: the name (Noto Naskh 700 68 px), «وتر X» (36 px; gold `#F3D28B` on the playing card, like the pill), the finger badge (52 px: the playing card's in `#F2B24C`, others cream; open «٠» ring) and ONE risha arrow (Archivo 42 px, gold on the playing card), plus the pick dots on a repeated note. No «التالي» and no next-card edge (owner, 2026-12-14); played cards 40 %. The gold frame (3 px `#F2B24C`, glow) is on the card of the note sounding now. No half-shown cards, no divider (owner, 2026-12-14). Everything inside x 112-968 |
+| Cards | **the stationary 4-card bar** (owner, 2026-12-14, "Video 3 style"): pages of exactly 4 cards; a note picked again and again is ONE card, cleanly (owner, 2026-12-14): one arrow that flips ↓/↑ with each pick and a row of 11 px dots, one per pick, lighting gold as each sounds, led by a quiet count «×٤» (Noto Naskh 26 px, `rgba(243,210,139,.9)` on the playing card, `rgba(246,239,228,.45)` otherwise) (never stacked arrows); read right to left, the row centred (x 216-864), cards 150 x 270, radius 30, 16 px apart, y 1136; the cards never move. Each card: the name (Noto Naskh 700 68 px), «وتر X» (36 px; gold `#F3D28B` on the playing card, like the pill), the finger badge (52 px: the playing card's in `#F2B24C`, others cream; open «٠» ring) and ONE risha arrow (Archivo 42 px, gold on the playing card), plus the pick dots on a repeated note. No «التالي» and no next-card edge (owner, 2026-12-14); played cards KEEP their gold (string line, badge, arrow, all dots; owner: "don't fade the notes already played"); on every pick of the playing card the finger badge pulses (scale 1.14 -> 1, a gold glow) and its dot swells, 0.22 s, with the frame glow. The gold frame (3 px `#F2B24C`, glow) is on the card of the note sounding now. No half-shown cards, no divider (owner, 2026-12-14). Everything inside x 112-968 |
 | Nothing else | no outer card, no legend, no buttons, no progress bar, no badge («مثال» only on example mockups) |
 
 **Two card modes, one per video, never mixed** (owner, 2026-12-14): the median time between cards decides
 (`barModeOf`): **0.5 s or more = slow -> gradual scrolling**; under 0.5 s = fast -> the still 4-card pages above. The
 app's teaching versions (note-sheet, tonos, about 0.7 s) scroll; its real recordings (0.2-0.4 s) use pages.
-`make_video.sh ... <cards>` takes `auto` (default), `pages` or `scroll`. Scrolling: the same cards and the same centred
-row (x 216-864). The row NEVER stops (owner: "smooth gradual scroll"): one monotone smooth curve (Fritsch-Carlson) puts
-each card in the reading place (the right-hand card of the row) at the MIDDLE of its note, so it enters half a step
-before as it sounds and leaves half a step after; the gold frame rides ON the card being played; cards past the
-reading place fade out to the right; four cards in view, the next fading in on the left.
+`make_video.sh ... <cards>` takes `auto` (default), `pages` or `scroll`. Scrolling: CONSTANT speed for the whole video (owner:
+"constant, not stopping, keep going, not choppy"): cards are placed by time and the row moves at one speed V = the
+slowest that keeps the closest two cards apart (176 px / the smallest gap, held to 200-360 px/s); each card reaches the
+reading place (the centre, x 465-615) exactly on its first onset and keeps going right; the gold frame rides on the
+card being played; cards fade in over 90 px at x 112 and out before x 968.
 
 ## 4. Colours (the only ones)
 `#150C06` espresso background · `#24140A` warmth · `#0a0807` board · `#241c15` pegbox · `#e6dccb` strings ·

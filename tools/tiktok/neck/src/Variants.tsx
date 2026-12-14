@@ -319,28 +319,36 @@ export const PagedLane: React.FC<{ notes: Note[] }> = ({ notes }) => {
 // can be read before they play. No half-shown cards (owner, 2026-12-14). Everything inside x 112-968 (the centre 80 %). ----
 const B_W = 150, B_H = 270, B_GAP = 16, B_Y = 1136, B_FLIP = 0.08, B_RIGHT = 540 + (4 * B_W + 3 * B_GAP) / 2; // the row centred
 // one card of the bar: the note, its string, its finger and arrow; a repeated note's pick dots and quiet count
-const groupCard = (g: Note[], x: number, op: number, state: 'now' | 'played' | 'later', key: string, curNote: Note) => {
+// state 'now': the card sounding; 'played': it KEEPS its gold (owner, 2026-12-14: don't fade the notes already played,
+// keep them as they are after they get played); 'later': cream. pulse (1 -> 0 over 0.22 s after each pick): a clean
+// gold pulse of the finger badge on every press, so a repeated note shows each pick.
+const groupCard = (g: Note[], x: number, op: number, state: 'now' | 'played' | 'later', key: string, curNote: Note, pulse = 0) => {
     const n = g[0], q = state === 'now' ? g.findIndex((m) => m.i === curNote.i) : -1;
-    const dir = (q >= 0 ? g[q] : n).risha;
+    const lit = state !== 'later';
+    const dir = (q >= 0 ? g[q] : state === 'played' ? g[g.length - 1] : n).risha;
     return (
       <div key={key} style={{ position: 'absolute', left: x, top: B_Y, width: B_W, height: B_H, opacity: op }}>
         <div style={{ width: B_W, height: B_H, boxSizing: 'border-box', borderRadius: 30, display: 'flex', flexDirection: 'column', alignItems: 'center', paddingTop: g.length > 1 ? 16 : 22, gap: g.length > 1 ? 14 : 18, direction: 'rtl',
-          background: '#1D1109', opacity: state === 'played' ? 0.4 : 1 }}>
+          background: state === 'later' ? '#1D1109' : '#22140A' }}>
           <div style={{ font: '700 68px/1.05 "Noto Naskh Arabic"', color: state === 'now' ? PEARL1 : CREAM, whiteSpace: 'nowrap' }}><Name ar={n.name_ar} k={0.32} /></div>
-          <span style={{ font: '700 36px/1 "Noto Naskh Arabic"', color: state === 'now' ? PEARL2 : CREAM }}>وتر {AD(n.string)}</span>
+          <span style={{ font: '700 36px/1 "Noto Naskh Arabic"', color: lit ? PEARL2 : CREAM }}>وتر {AD(n.string)}</span>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, direction: 'rtl' }}>
             <span style={{ width: 52, height: 52, borderRadius: 26, display: 'grid', placeItems: 'center', font: '700 34px/1 "Noto Naskh Arabic"',
-              background: n.finger ? (state === 'now' ? BRASS_HI : 'rgba(246,239,228,.82)') : 'transparent', color: n.finger ? '#150C06' : CREAM, boxShadow: n.finger ? 'none' : `inset 0 0 0 2px ${state === 'now' ? BRASS_HI : MUTED}` }}>{n.finger ? AD(n.finger) : '٠'}</span>
-            <span style={{ font: '700 42px/1 Archivo', color: state === 'now' ? BRASS_HI : MUTED }}>{dir === 'down' ? '↓' : '↑'}</span>
+              scale: `${(1 + 0.14 * pulse).toFixed(4)}`,
+              background: n.finger ? (lit ? BRASS_HI : 'rgba(246,239,228,.82)') : 'transparent', color: n.finger ? '#150C06' : CREAM,
+              boxShadow: `${n.finger ? '' : `inset 0 0 0 2px ${lit ? BRASS_HI : MUTED}, `}0 0 ${(18 * pulse).toFixed(1)}px rgba(242,178,76,${(0.9 * pulse).toFixed(3)})` }}>{n.finger ? AD(n.finger) : '٠'}</span>
+            <span style={{ font: '700 42px/1 Archivo', color: lit ? BRASS_HI : MUTED }}>{dir === 'down' ? '↓' : '↑'}</span>
           </div>
           {g.length > 1 && (
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, direction: 'rtl' }}>
               {/* how many times, said once and quietly: «×٤» beside the dots (owner, 2026-12-14) */}
-              <bdi dir="ltr" style={{ font: '700 26px/1 "Noto Naskh Arabic"', color: state === 'now' ? 'rgba(243,210,139,.9)' : 'rgba(246,239,228,.45)', marginInlineEnd: 4 }}>×{AD(g.length)}</bdi>
-              {g.map((m, r) => (
-                <span key={r} style={{ width: 11, height: 11, borderRadius: 6, background: state === 'now' && r <= q ? BRASS_HI : 'rgba(246,239,228,.28)',
-                  boxShadow: state === 'now' && r === q ? '0 0 8px rgba(242,178,76,.8)' : 'none' }} />
-              ))}
+              <bdi dir="ltr" style={{ font: '700 26px/1 "Noto Naskh Arabic"', color: lit ? 'rgba(243,210,139,.9)' : 'rgba(246,239,228,.45)', marginInlineEnd: 4 }}>×{AD(g.length)}</bdi>
+              {g.map((m, r) => {
+                const on = state === 'played' || (state === 'now' && r <= q);
+                return <span key={r} style={{ width: 11, height: 11, borderRadius: 6, background: on ? BRASS_HI : 'rgba(246,239,228,.28)',
+                  scale: state === 'now' && r === q ? `${(1 + 0.5 * pulse).toFixed(3)}` : '1',
+                  boxShadow: state === 'now' && r === q ? `0 0 ${(6 + 8 * pulse).toFixed(1)}px rgba(242,178,76,.8)` : 'none' }} />;
+              })}
             </div>
           )}
           {n.octave && <span style={{ position: 'absolute', top: 6, right: 12, font: '700 22px/1 "Noto Naskh Arabic"', color: PEARL2 }}>{n.octave}</span>}
@@ -375,7 +383,8 @@ export const FourCardBar: React.FC<{ notes: Note[] }> = ({ notes }) => {
     if (t >= end) pi = b + 1;
     else { if (t >= start) { pi = b; flip = (t - start) / (end - start); } break; }
   }
-  const card = (g: Note[], x: number, op: number, state: 'now' | 'played' | 'later', key: string) => groupCard(g, x, op, state, key, notes[ci]);
+  const pulse = before ? 0 : Math.max(0, 1 - (t - notes[ci].t_on) / 0.22);
+  const card = (g: Note[], x: number, op: number, state: 'now' | 'played' | 'later', key: string) => groupCard(g, x, op, state, key, notes[ci], state === 'now' ? pulse : 0);
   const renderPage = (p: number, op: number) => {
     const pg = pages[p]; if (!pg) return null;
     const out: React.ReactNode[] = [];
@@ -391,7 +400,7 @@ export const FourCardBar: React.FC<{ notes: Note[] }> = ({ notes }) => {
       let fx = cardX(j);
       if (j > 0) fx = cardX(j - 1) + (cardX(j) - cardX(j - 1)) * Easing.inOut(Easing.sin)(Math.max(0, Math.min(1, (t - t0) / 0.14)));
       out.push(<div key={`fr${p}`} style={{ position: 'absolute', left: fx - 4, top: B_Y - 4, width: B_W + 8, height: B_H + 8, borderRadius: 34, opacity: op,
-        background: 'rgba(242,178,76,.05)', boxShadow: `inset 0 0 0 3px ${BRASS_HI}, 0 0 24px -2px rgba(242,178,76,.45)` }} />);
+        background: 'rgba(242,178,76,.05)', boxShadow: `inset 0 0 0 3px ${BRASS_HI}, 0 0 ${(24 + 18 * pulse).toFixed(1)}px -2px rgba(242,178,76,${(0.45 + 0.3 * pulse).toFixed(3)})` }} />);
     }
     return out;
   };
@@ -440,36 +449,27 @@ export const ScrollBar: React.FC<{ notes: Note[] }> = ({ notes }) => {
     return out;
   }, [notes]);
   const gi = before ? -1 : groups.findIndex((g) => g.some((n) => n.i === notes[ci].i));
-  // SMOOTH GRADUAL SCROLL (owner, 2026-12-14): the row never stops; one monotone smooth curve (Fritsch-Carlson) puts each
-  // card in the reading place (the right-hand card of the centred row) at the MIDDLE of its note, so it enters half a step
-  // before, as it sounds, and leaves half a step after. The gold frame rides ON the card being played.
-  const STEP = B_W + B_GAP, SLOT = B_RIGHT - B_W;
-  const kt: number[] = [], kx: number[] = [];
-  groups.forEach((g, k) => { const a = g[0].t_on, b = k + 1 < groups.length ? groups[k + 1][0].t_on : a + 0.7; kt.push((a + b) / 2); kx.push(k); });
-  const smooth = (x: number) => {
-    const n = kt.length; if (n < 2) return 0;
-    if (x <= kt[0]) return kx[0] - Math.min(0.5, (kt[0] - x) / (2 * (kt[1] - kt[0])));
-    if (x >= kt[n - 1]) return kx[n - 1];
-    const d = kt.slice(1).map((tt, k) => (kx[k + 1] - kx[k]) / (tt - kt[k]));
-    const m = kt.map((_, k) => (k === 0 ? d[0] : k === n - 1 ? d[n - 2] : d[k - 1] * d[k] <= 0 ? 0 : (2 * d[k - 1] * d[k]) / (d[k - 1] + d[k])));
-    let k = 0; while (x >= kt[k + 1]) k++;
-    const h = kt[k + 1] - kt[k], u = (x - kt[k]) / h, u2 = u * u, u3 = u2 * u;
-    return (2 * u3 - 3 * u2 + 1) * kx[k] + (u3 - 2 * u2 + u) * h * m[k] + (-2 * u3 + 3 * u2) * kx[k + 1] + (u3 - u2) * h * m[k + 1];
-  };
-  const pos = smooth(t);
+  // CONSTANT SCROLL (owner, 2026-12-14: "constant, not stopping, keep going, not choppy"): the row moves at ONE speed for
+  // the whole video. Cards are placed by time, so each reaches the reading place (the centre of the row) exactly as it
+  // sounds and keeps going right; the speed is the slowest that keeps the closest two cards apart (200-360 px/s).
+  const firsts = groups.map((g) => g[0].t_on);
+  const minGap = Math.max(0.1, Math.min(...firsts.slice(1).map((x, k) => x - firsts[k]), 9));
+  const V = Math.max(200, Math.min(360, (B_W + B_GAP + 10) / minGap));
+  const X0 = 540 - B_W / 2; // the reading place: a card is here on its onset
+  const pulse = before ? 0 : Math.max(0, 1 - (t - notes[ci].t_on) / 0.22);
   const out: React.ReactNode[] = [];
   let frameX: number | null = null;
   groups.forEach((g, k) => {
-    const x = SLOT - (k - pos) * STEP;
+    const x = X0 + (t - g[0].t_on) * V;
     if (x < 112 - B_W || x > 968) return;
-    // four cards in view: past the reading place they fade out to the right; the one coming in fades in on the left
-    const fade = Math.max(0, Math.min(1, (x - SLOT - STEP * 0.5) / (STEP * 0.5))), edge = Math.max(0, Math.min(1, (x - (SLOT - 3.5 * STEP)) / (STEP * 0.5)));
+    // soft edges: cards come in on the left and leave on the right inside the centre 80 %
+    const edge = Math.max(0, Math.min(1, (x - 112) / (B_W * 0.6))) * Math.max(0, Math.min(1, (968 - B_W - x) / (B_W * 0.6) + 1));
     const state = before || gi < 0 ? 'later' : k === gi ? 'now' : k < gi ? 'played' : 'later';
     if (state === 'now') frameX = x;
-    out.push(groupCard(g, x, (1 - fade) * edge, state, `s${k}`, notes[ci]));
+    out.push(groupCard(g, x, edge, state, `s${k}`, notes[ci], state === 'now' ? pulse : 0));
   });
   if (frameX != null) out.push(<div key="frame" style={{ position: 'absolute', left: frameX - 4, top: B_Y - 4, width: B_W + 8, height: B_H + 8, borderRadius: 34,
-    background: 'rgba(242,178,76,.05)', boxShadow: `inset 0 0 0 3px ${BRASS_HI}, 0 0 24px -2px rgba(242,178,76,.45)` }} />);
+    background: 'rgba(242,178,76,.05)', boxShadow: `inset 0 0 0 3px ${BRASS_HI}, 0 0 ${(24 + 18 * pulse).toFixed(1)}px -2px rgba(242,178,76,${(0.45 + 0.3 * pulse).toFixed(3)})` }} />);
   return <div style={{ position: 'absolute', inset: 0 }}>{out}</div>;
 };
 

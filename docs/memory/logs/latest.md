@@ -50,6 +50,8 @@ another agent's entry; add a correction line. Keep entries short; older entries 
   وتر ٦ while ري on وتر ٣ sounded); it now starts on the onset; the playing card's «وتر X» is gold. Both videos re-made.
   Then (owner): the played string glows gold on the neck; pages: the frame glides 0.14 s from the onset; scroll: one
   continuous monotone curve (each card centred in the reading place mid-note), the frame riding on the playing card.
+  Then (owner): played cards keep their gold; a clean 0.22 s pulse on each pick; slow songs scroll at ONE constant speed
+  (cards placed by time, each at the centre on its onset). Both videos re-made.
   Open: make_video.sh takes built-in songs only; a made song (the other player's analyzed notes) needs notes_export.mjs and
   app_sound.cjs to accept a song file (L.addSong, as render_versions.js MYSONG does).
 
