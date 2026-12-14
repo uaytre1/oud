@@ -7,6 +7,18 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-14 [claude] TikTok video 1 final: «حب إيه» opening phrase, design A3 + phrase map (tools/tiktok/neck, Remotion)
+- After many owner rounds (stills only, sent in chat; ntfy notes): final template = picture 4 (A3): song header with an
+  opening banner, big note, ONE pill in his Saudi wording (وتر ٣ · إصبع ثاني / وتر ٣ فاضي), a 90 % neck (to scale along
+  the strings, ebony, cream strings, thicker bass), an instant finger dot with a small ripple, a 4 px decaying string wave,
+  4 cards (name, وتر ٣, finger badge, risha) gliding one step per beat, and the phrase map (every place of the current line
+  as a faint hollow gold ring). Colours: espresso #150C06, pale gold #F3D28B / #F2B24C. Fingers in every label from notes.json.
+- Rendered: Support/State/marketing/videos/v01-hob-eih-line1/final/hob_eih_v01_final.mp4, 1080x1920, 60 fps, 780 frames
+  (13 s), -13.9 LUFS, 5.4 MB, sound = the app's plucks (app_sound.cjs). Tested: 39/40 attacks within 9 ms of their notes
+  (one not detected, present), TikTok overlay frame (top bar, caption, both button rails) clear. Not checked: his iPhone.
+- Next: when the owner sends the other player's video, analyze it in the app (upload analyzer), he checks the notes by ear,
+  then export notes.json from that made song and re-render with the same props (look A3).
+
 ## 2026-12-14 [claude] TikTok video 1: the lesson layer tools (tools/tiktok/), a draft for حب إيه player-4
 - New files only, app untouched: notes_export.mjs (notes.json/csv from buildPass; risha and FAST from renderStrip, octave from octaveOf),
   app_sound.cjs (his plucks as Listen plays them, 48 kHz 24-bit, first attack at 0), layer.html + render_layers.cjs (frames drawn in the

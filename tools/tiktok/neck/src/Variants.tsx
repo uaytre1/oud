@@ -167,3 +167,48 @@ export const NowLine: React.FC<{ notes: Note[]; top: number }> = ({ notes, top }
     </div>
   );
 };
+
+// ---- the final template: the phrase map. Every place the current line uses (string + finger, the open strings at the
+// nut) as a thin hollow warm-gold ring with its faint finger number, so the hand shape of the phrase is always in view.
+// The place being played is the lit dot (drawn by Strings, instantly); its ring steps aside and comes back as it ends. ----
+const MAP_RING = 'rgba(243, 210, 139, 0.28)';
+export const PhraseMap: React.FC<{ notes: Note[] }> = ({ notes }) => {
+  const { t, ci, frame, fps } = useNow(notes);
+  const before = frame < onsetFrame(notes[0], fps);
+  const cur = notes[ci];
+  const key = (n: Note) => `${n.string}:${n.finger ? pressX(n).toFixed(0) : 'open'}`;
+  const placesOf = (line: number) => {
+    const m = new Map<string, Note>();
+    for (const n of notes) if (n.line === line && !m.has(key(n))) m.set(key(n), n);
+    return [...m.values()];
+  };
+  // a new line: its rings fade in over 0.3 s while the old line's fade out
+  const lineStart = notes.find((n) => n.line === cur.line)!.t_on;
+  const sw = before ? 1 : Math.min(1, (t - lineStart) / 0.3);
+  const prevLine = notes.filter((n) => n.line < cur.line).pop()?.line;
+  const sets: { places: Note[]; op: number }[] = [{ places: placesOf(cur.line), op: sw }];
+  if (prevLine != null && sw < 1) sets.push({ places: placesOf(prevLine), op: 1 - sw });
+  // how long since a place stopped being the one played (its ring comes back over 0.25 s)
+  const back = (n: Note) => {
+    if (!before && key(n) === key(cur)) return 0;
+    let last = -1;
+    for (let k = 0; k <= ci; k++) if (key(notes[k]) === key(n)) last = k;
+    if (last < 0 || before) return 1;
+    const ended = notes[last + 1] ? notes[last + 1].t_on : notes[last].t_off;
+    return Math.min(1, Math.max(0, (t - ended) / 0.25));
+  };
+  return (
+    <svg width={1080} height={1920} viewBox="0 0 1080 1920" style={{ position: 'absolute', inset: 0 }}>
+      {sets.map((set, j) => set.places.map((n) => {
+        const x = n.finger ? pressX(n) : NUT_X + 22, y = courseY(n.string, x), op = set.op * back(n);
+        if (op < 0.01) return null;
+        return (
+          <g key={`${j}:${key(n)}`} opacity={op} transform={`translate(${x.toFixed(1)} ${y.toFixed(1)})`}>
+            <circle r={21} fill="none" stroke={MAP_RING} strokeWidth={2.5} />
+            <text y={9} textAnchor="middle" fill="rgba(243, 210, 139, 0.42)" style={{ font: '700 26px "Noto Naskh Arabic"' }}>{AD(n.finger)}</text>
+          </g>
+        );
+      }))}
+    </svg>
+  );
+};
