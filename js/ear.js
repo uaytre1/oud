@@ -839,7 +839,7 @@ function pruneAfterEar(r, y, NOTES, made) {
       for (let i = r.notes.length - 1; i >= 0; i--) {
         if (r.notes.length <= 1) break;
         const w = i < W.length && W[i] ? W[i] : {};
-        if (w.sieve == null && w.pyin == null && !w.earAdded && (r.levels[i] ?? 0) <= -10 && earBroadbandJump(y, st + r.notes[i][0]) <= 0) {
+        if (w.sieve == null && w.pyin == null && !w.earAdded && (r.levels[i] ?? 0) <= -8.0 && earBroadbandJump(y, st + r.notes[i][0]) <= 0.2) {
           r.notes.splice(i, 1); r.levels.splice(i, 1);
           if (Array.isArray(r.witnesses) && r.witnesses.length > i) r.witnesses.splice(i, 1);
           deadPruned++; pruned++;
@@ -1213,6 +1213,7 @@ async function earPass0(r, y, NOTES, render, onStep) {
     if (c.kind === 'ADD' && y && y.length) {
       const bjA = earBroadbandJump(y, T);
       if (bjA <= -2.5) { c.judge = 'decayPlunge'; continue; }
+      if (bjA <= -1.2 && r.notes.some((n) => n[3] !== 'g' && n[0] > c.t && n[0] - c.t <= 0.08)) { c.judge = 'preDecayAdd'; continue; }
       if (c.source === 'S1' && bjA <= 0 && NOTES[c.note[1]] && r.notes.some((n) => n[3] !== 'g' && NOTES[n[1]] && Math.abs((NOTES[c.note[1]].midi - NOTES[n[1]].midi) - 12) <= 0.3 && Math.abs(n[0] - c.t) <= 0.07)) { c.judge = 'octEcho'; continue; }
     }
     if (c.kind === 'ADD' && NOTES[c.note[1]]) after = [...rows, { t: T, key: c.note[1], lv: c.level ?? 0, grace: c.note[3] === 'g' }].sort((a, b) => a.t - b.t);

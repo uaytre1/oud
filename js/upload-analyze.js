@@ -1904,6 +1904,7 @@ export function lastPass(r, appKeys, { twin = TWIN_DROP, bleed = RING_BLEED, ech
         else if (lv <= -4 && !agS && !agP && cl < 5.0 && bj <= -2.0) why = 'noWitFallG';
         else if (lv <= -8.5 && !agS && cl <= -2.0 && bj <= -3.0) why = 'quietNegG';
         else if (!inAnyTrem(n[0]) && prev && prev[1] === n[1] && n[0] - prev[0] <= 0.55 && lv <= -2.5 && (L[pi] ?? 0) - lv >= 3.0 && cl < 1.5 && bj <= 0.0 && (w.rise == null || w.rise <= 0.5)) why = 'sameKeyRingG';
+        else if (!inAnyTrem(n[0]) && prev && prev[1] === n[1] && n[0] - prev[0] <= 0.20 && lv <= -2.0 && cl <= -3.0 && w.rise != null && w.rise <= 0.0) why = 'sameNegClickG';
         else if (!inStrongTrem(n[0]) && prev && prev[1] === n[1] && n[0] - prev[0] <= 0.14 && !agS && bj <= -1.0 && w.rise != null && w.rise <= -2.5) why = 'sameFallGNoCl';
         else if (!inStrongTrem(n[0]) && !agS && !agP && cl <= -4.0 && w.rise != null && w.rise <= -2.0) why = 'negClickDeadG';
         else if (!inStrongTrem(n[0]) && !agS && lv <= -10.0 && bj <= -1.5) why = 'floorDecayG';
