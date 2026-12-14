@@ -52,6 +52,8 @@ export const COURSE_NAME: Record<number, string> = { 1: 'دو', 2: 'صول', 3: 
 export const FINGER_NAME: Record<number, string> = { 1: 'السبابة', 2: 'الوسطى', 3: 'البنصر', 4: 'الخنصر' };
 // the finger pill, in everyday Saudi words (the owner's wording, 2026-12-14, verbatim)
 // one line for the string and the finger together (the owner's wording, 2026-12-14, verbatim)
+// the cards say it in words, counted (the owner, 2026-12-14: «وتر ٢ فاضي»، «وتر ٣ إصبع اثنين»)
+export const FINGER_WORD: Record<number, string> = { 0: 'فاضي', 1: 'إصبع واحد', 2: 'إصبع اثنين', 3: 'إصبع ثلاثة', 4: 'إصبع أربعة' };
 export const FINGER_SHORT: Record<number, string> = { 1: 'إصبع أول', 2: 'إصبع ثاني', 3: 'إصبع ثالث', 4: 'إصبع رابع' };
 export const FINGER_LABEL: Record<number, string> = { 0: 'وتر مفتوح (٠)', 1: 'الإصبع ١ — الأول', 2: 'الإصبع ٢ — الوسط', 3: 'الإصبع ٣ — الثالث', 4: 'الإصبع ٤ — الصغير' };
 export const AD = (x: number | string) => String(x).replace(/\d/g, (c) => '٠١٢٣٤٥٦٧٨٩'[+c]);

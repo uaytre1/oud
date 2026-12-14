@@ -3,7 +3,7 @@
 // the next notes wait on the left). The glide is continuous between onsets: no jumps, about ten notes in view.
 import React from 'react';
 import { Easing, interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
-import { AD, BRASS_HI, CREAM, FINGER_LABEL, FINGER_SHORT, GOLD, INK, MUTED, PEARL, PEARL1, PEARL2, SAFE_L, SAFE_R, SAFE_W } from './geometry';
+import { AD, BRASS_HI, CREAM, FINGER_LABEL, FINGER_SHORT, FINGER_WORD, GOLD, INK, MUTED, PEARL, PEARL1, PEARL2, SAFE_L, SAFE_R, SAFE_W } from './geometry';
 const SAFE_R_L = SAFE_R - 76; // the clear area's right edge in the strip's own coordinates
 import { currentIndex, Note, onsetFrame } from './timeline';
 
@@ -81,7 +81,7 @@ export const LaneKey: React.FC<{ y: number }> = ({ y }) => (
     <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}><span style={{ font: '700 32px/1 Archivo' }}>↓↑</span>الريشة</span>
   </div>
 );
-export const NoteLane: React.FC<{ notes: Note[]; y?: number; stringText?: boolean }> = ({ notes, y, stringText }) => {
+export const NoteLane: React.FC<{ notes: Note[]; y?: number; stringText?: boolean; words?: boolean }> = ({ notes, y, stringText, words }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const t = frame / fps, LANE_Y = y ?? 1050;
@@ -117,6 +117,14 @@ export const NoteLane: React.FC<{ notes: Note[]; y?: number; stringText?: boolea
               display: 'flex', flexDirection: 'column', alignItems: 'center', paddingTop: 20, gap: 16, scale: `${(1 + 0.05 * p).toFixed(4)}`,
               opacity: (n.grace ? 0.75 : 1) * (1 - gone) }}>
               <bdi dir="ltr" style={{ font: '700 68px/1.05 "Noto Naskh Arabic"', color: playing ? PEARL1 : CREAM, whiteSpace: 'nowrap' }}><Name base={base} sign={sign} k={0.32} /></bdi>
+              {words ? (
+                // in words, no icons: «وتر ٣» then «إصبع اثنين» (or «فاضي»), then the risha arrow
+                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, direction: 'rtl', marginTop: -2 }}>
+                  <span style={{ font: '700 34px/1.1 "Noto Naskh Arabic"', color: PEARL2 }}>وتر {AD(n.string)}</span>
+                  <span style={{ font: '700 29px/1.1 "Noto Naskh Arabic"', color: playing ? PEARL1 : CREAM, whiteSpace: 'nowrap' }}>{FINGER_WORD[n.finger]}</span>
+                  <span style={{ font: '700 36px/1 Archivo', color: playing ? BRASS_HI : MUTED, marginTop: 2 }}>{n.risha === 'down' ? '↓' : '↑'}</span>
+                </div>
+              ) : <>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, direction: 'rtl' }}>
                 {stringText ? <span style={{ font: '700 36px/1 "Noto Naskh Arabic"', color: playing ? PEARL1 : CREAM }}>وتر {AD(n.string)}</span> : <>
                 <span style={{ font: '700 38px/1 "Noto Naskh Arabic"', color: CREAM }}>{AD(n.string)}</span>
@@ -126,7 +134,7 @@ export const NoteLane: React.FC<{ notes: Note[]; y?: number; stringText?: boolea
                 <span style={{ width: 52, height: 52, borderRadius: 26, display: 'grid', placeItems: 'center', font: '700 34px/1 "Noto Naskh Arabic"',
                   background: n.finger ? (playing ? PEARL1 : 'rgba(246,239,228,.82)') : 'transparent', color: n.finger ? INK : CREAM, boxShadow: n.finger ? 'none' : `inset 0 0 0 2px ${MUTED}` }}>{n.finger ? AD(n.finger) : '٠'}</span>
                 <span style={{ font: '700 42px/1 Archivo', color: MUTED }}>{n.risha === 'down' ? '↓' : '↑'}</span>
-              </div>
+              </div></>}
               {n.octave && <span style={{ position: 'absolute', top: -16, right: 8, font: '700 22px/1 "Noto Naskh Arabic"', color: GOLD }}>{n.octave}</span>}
             </div>
           </React.Fragment>

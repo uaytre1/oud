@@ -97,7 +97,7 @@ export const NeckLesson: React.FC<NeckProps> = ({ notes, hook, example, transpar
           <NoteName notes={notes} top={L.name} size={L.size} single={look === 'A3'} />
           <NeckArt look={look === 'A2' || look === 'A3' ? 'A' : look} />
           <Strings notes={notes} />
-          <NoteLane notes={notes} y={L.lane} stringText={look === 'A2' || look === 'A3'} />
+          <NoteLane notes={notes} y={L.lane} stringText={look === 'A2' || look === 'A3'} words={look === 'A3'} />
           {look !== 'A2' && look !== 'A3' && <LaneKey y={look === 'A' ? L.lane + 340 : look === 'B' ? L.lane + 262 : L.lane + 272} />}
         </>
       )}
