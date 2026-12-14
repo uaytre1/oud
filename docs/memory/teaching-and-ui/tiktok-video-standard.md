@@ -74,10 +74,12 @@ Archivo (arrows). Rendered in Chromium (Arabic shaped by the browser).
   "visual" frequencies 5.2 and 9.1 Hz (smooth at 60 fps, never a jitter); faster damping when the hand moves on.
 - Big note: on a new name, opacity 0.55 -> 1 and a 6 px rise in 0.12 s (ease-out; short and subtle, owner 2026-12-14); glow fades from strong to calm in 0.25 s.
 - Cards: the gold frame glides card to card: a sine 0-to-100 over min(0.22 s, 0.9 x the gap), from 0.1 s before the
-  onset. After card 4: the page TURNS: the whole row slides
-  (a sine 0-to-100 of 0.45 s centred on the next page's first onset): the old four go out to the right while the next
-  four come in from the left, side by side, never on top of each other; the row is clipped to x 112-968 with 40 px soft
-  edges (owner, 2026-12-14: a fade out-and-in read as "no animation").
+  onset. After card 4: the page TURNS EARLY and quickly (owner,
+  2026-12-14: "fast so the user can comprehend the notes before they play"): the whole row slides (a sine 0-to-100 of
+  0.25 s; the old four out to the right, the next four in from the left, side by side, clipped to x 112-968 with 40 px
+  soft edges) and is DONE before the next page's first note: it ends 0.35 s ahead of it (or half of card 4's time when
+  that is shorter) and never starts before card 4 has lit (0.05 s after its onset). The new page waits with «التالي» on
+  card 1.
 - Next place: the next note's place on the neck shows a gold ring `#F3D28B` with its finger number, rising to 50 %
   within 0.25 s of the current note (80 % and a 3 px ring while on a page's card 4); the playing place is a solid
   `#F2B24C` dot.

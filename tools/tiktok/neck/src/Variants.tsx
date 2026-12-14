@@ -315,9 +315,9 @@ export const PagedLane: React.FC<{ notes: Note[] }> = ({ notes }) => {
 
 // ---- the final template's card bar (owner, 2026-12-14, "Video 3 style"): pages of exactly 4 cards, ONE card per pluck,
 // read right to left; the cards never move, only the gold frame steps 1 -> 2 -> 3 -> 4 (a short soft glide); after card 4
-// the whole row slides one page (0.45 s, a soft 0-to-100): the old four go out to the right as notes 5-8 come in from the
-// left. No half-shown cards (owner, 2026-12-14). Everything inside x 112-968 (the centre 80 %). ----
-const B_W = 150, B_H = 270, B_GAP = 16, B_Y = 1136, B_FLIP = 0.45, B_RIGHT = 968 - 6;
+// the whole row slides one page quickly (0.25 s, a soft 0-to-100) just BEFORE note 5, so notes 5-8 can be read before
+// they play: the old four go out to the right as the next four come in from the left. No half-shown cards (owner, 2026-12-14). Everything inside x 112-968 (the centre 80 %). ----
+const B_W = 150, B_H = 270, B_GAP = 16, B_Y = 1136, B_FLIP = 0.25, B_RIGHT = 968 - 6;
 const PAGE_STEP = 4 * B_W + 4 * B_GAP + 60; // one page width plus a gap: the next page waits just off the bar's left end
 export const FourCardBar: React.FC<{ notes: Note[] }> = ({ notes }) => {
   const { t, ci, frame, fps } = useNow(notes);
@@ -325,13 +325,20 @@ export const FourCardBar: React.FC<{ notes: Note[] }> = ({ notes }) => {
   const pages = React.useMemo(() => { const out: Note[][] = []; for (let i = 0; i < notes.length; i += 4) out.push(notes.slice(i, i + 4)); return out; }, [notes]);
   const cardX = (j: number) => B_RIGHT - (j + 1) * B_W - j * B_GAP; // card 1 on the right
   const pageAt = (k: number) => Math.floor(k / 4);
-  const curPage = before ? 0 : pageAt(ci);
-  // a flip is centred on the onset of a page's first note: [t5 - 0.15, t5 + 0.15]
-  let pi = curPage, flip = 0;
-  const nextFirst = pages[curPage + 1]?.[0];
-  if (nextFirst && t >= nextFirst.t_on - B_FLIP / 2) { pi = curPage; flip = Easing.inOut(Easing.sin)(Math.min(1, (t - (nextFirst.t_on - B_FLIP / 2)) / B_FLIP)); }
-  const thisFirst = pages[curPage][0];
-  if (curPage > 0 && t < thisFirst.t_on + B_FLIP / 2) { pi = curPage - 1; flip = Easing.inOut(Easing.sin)(Math.min(1, (t - (thisFirst.t_on - B_FLIP / 2)) / B_FLIP)); }
+  // EARLY TURN (owner, 2026-12-14: "fast so the user can comprehend the notes before they play"): the row turns quickly
+  // (B_FLIP, a soft 0-to-100) and is DONE before the next page's first note: it ends up to 0.35 s ahead of it (half the
+  // last card's time when that is short) and never starts before the page's last card has lit (0.05 s after its onset)
+  const turnAt = (b: number) => {
+    const t4 = pages[b][pages[b].length - 1].t_on, t5 = pages[b + 1][0].t_on;
+    const end = t5 - Math.min(0.35, 0.5 * (t5 - t4)), start = Math.max(t4 + 0.05, end - B_FLIP);
+    return { start, end: Math.max(end, start + 0.12) };
+  };
+  let pi = 0, flip = 0;
+  for (let b = 0; b + 1 < pages.length; b++) {
+    const { start, end } = turnAt(b);
+    if (t >= end) pi = b + 1;
+    else { if (t >= start) { pi = b; flip = Easing.inOut(Easing.sin)((t - start) / (end - start)); } break; }
+  }
   const card = (n: Note, x: number, op: number, state: 'now' | 'next' | 'played' | 'later', key: string, w = B_W) => (
     <div key={key} style={{ position: 'absolute', left: x, top: B_Y, width: w, height: B_H, opacity: op, overflow: 'hidden', borderRadius: 30 }}>
       <div style={{ width: B_W, height: B_H, boxSizing: 'border-box', borderRadius: 30, display: 'flex', flexDirection: 'column', alignItems: 'center', paddingTop: 22, gap: 18, direction: 'rtl',
