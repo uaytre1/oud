@@ -56,6 +56,8 @@ another agent's entry; add a correction line. Keep entries short; older entries 
   Then (owner): the repeat count is a corner badge, a solid espresso pill with a gold edge (a gold badge on the gold
   frame did not show); folders sorted (standard section 0): repo tools/tiktok (+ README, legacy/), team videos/<id>/
   final, data, post, review, _archive, and marketing/brand. make_video.sh writes final/ and data/.
+  The owner approved and asked to save the standard ("This is clean, save standard"): stale lines fixed, the approval
+  dated at its top and in decisions.md.
   Open: make_video.sh takes built-in songs only; a made song (the other player's analyzed notes) needs notes_export.mjs and
   app_sound.cjs to accept a song file (L.addSong, as render_versions.js MYSONG does).
 

@@ -11,6 +11,14 @@ One line each: what was decided or rejected, the date, why, and where the eviden
 - 2026-11-28: **Quieter-take listening choices.** Keep the first isolated open دو. Both isolated سي upstrokes sound the same to the owner. The owner leans toward B for حب إيه, and likes both حب من تحب excerpts. Natural ringing remains the approved direction. These are listening preferences for the clips, separate from release checks.
 Don't reopen a line without new evidence; if you do, add a new dated line below it instead of editing it.
 
+## 2026-12-14 TikTok video standard approved (owner: "This is clean, save standard")
+- Decided: `docs/memory/teaching-and-ui/tiktok-video-standard.md` is the approved standard for every TikTok lesson video:
+  the A3 template, still 4-card pages for fast songs and a constant scroll for slow ones (never mixed), repeats as one
+  card with a corner badge, a flipping arrow and pick dots, a 0.1 s frame switch on the sound, played cards keep their
+  gold, the played string gold on the neck, the folder map of section 0, and `tools/tiktok/make_video.sh` as the only way in.
+- Rejected on the way (his words in the log): a strip sliding on every note ("too fast", "snaps"), a slide or a fade as
+  the page turn ("no animation is not it"), a half-shown next card, «التالي», stacked arrows, a gold badge on the gold frame.
+
 ## 2026-12-14 TikTok lesson videos: one template, one command (Claude, owner's rounds in chat)
 - Decided: the owner's "picture 4" (look A3) plus a faint phrase map is the only template; every video is made by
   `tools/tiktok/make_video.sh` and follows `docs/memory/teaching-and-ui/tiktok-video-standard.md`; the sound is the app's own.

@@ -4,6 +4,9 @@ status: live
 ---
 # TikTok lesson video standard (Oud Coach, owner-approved 2026-12-14)
 
+**Status: approved and saved by the owner on 2026-12-14 ("This is clean, save standard").** The reference is the v01
+video made by commit d8c7cba and later. Change nothing below without his yes.
+
 Any agent making a TikTok lesson video follows this file exactly, so the output is the same whoever makes it. The
 reference video is final/v01-hob-eih-line1.mp4 in the team's v01-hob-eih-line1 video folder (section 0) (حب إيه, the
 owner's "picture 4" design + the phrase map). Code: `tools/tiktok/` (Remotion project `tools/tiktok/neck`, look `A3`).
@@ -66,7 +69,7 @@ The script makes **final/**, **data/**, **post/** and **review/**; it overwrites
 | Finger dot | r 21 solid `#F2B24C` with a gold glow, finger number (Arabic-Indic) in `#150C06`; open string: a ring at the nut with «٠» |
 | Risha | a gold `#F2B24C` chevron ↓/↑ on a dark disc `rgba(21,12,6,.78)` r 24, at x 872, 40 px off the string, in the stroke's direction |
 | Cards | **the stationary 4-card bar** (owner, 2026-12-14, "Video 3 style"): pages of exactly 4 cards; a note picked again and again is ONE card, cleanly (owner, 2026-12-14): one arrow that flips ↓/↑ with each pick and a row of 11 px dots, one per pick, lighting gold as each sounds, and a corner badge «×٤» (owner's pick, 2026-12-14): a solid espresso `#150C06` pill, 48 px high, at the card's top-left corner (−20, −16), with a 2.5 px gold `#F2B24C` edge and gold text on the playing and played cards (cream on the others), × in Archivo 24 px and the digit in Noto Naskh 32 px, so it reads on the gold frame and on the dark ground alike (never stacked arrows); read right to left, the row centred (x 216-864), cards 150 x 270, radius 30, 16 px apart, y 1136; the cards never move. Each card: the name (Noto Naskh 700 68 px), «وتر X» (36 px; gold `#F3D28B` on the playing card, like the pill), the finger badge (52 px: the playing card's in `#F2B24C`, others cream; open «٠» ring) and ONE risha arrow (Archivo 42 px, gold on the playing card), plus the pick dots on a repeated note. No «التالي» and no next-card edge (owner, 2026-12-14); played cards KEEP their gold (string line, badge, arrow, all dots; owner: "don't fade the notes already played"); on every pick of the playing card the finger badge pulses (scale 1.14 -> 1, a gold glow) and its dot swells, 0.22 s, with the frame glow. The gold frame (3 px `#F2B24C`, glow) is on the card of the note sounding now. No half-shown cards, no divider (owner, 2026-12-14). Everything inside x 112-968 |
-| Nothing else | no outer card, no legend, no buttons, no progress bar, no badge («مثال» only on example mockups) |
+| Nothing else | no outer card, no legend, no buttons, no progress bar, no «التالي», no «مثال» (only on example mockups) |
 
 **Two card modes, one per video, never mixed** (owner, 2026-12-14): the median time between cards decides
 (`barModeOf`): **0.5 s or more = slow -> gradual scrolling**; under 0.5 s = fast -> the still 4-card pages above. The
@@ -87,7 +90,6 @@ card being played; cards fade in over 90 px at x 112 and out before x 968.
 |---|---|
 | Pill | «وتر X فاضي» · «وتر X · إصبع أول» · «وتر X · إصبع ثاني» · «وتر X · إصبع ثالث» · «وتر X · إصبع رابع» |
 | Cards | the note name, «وتر X», the finger badge, the arrow |
-| Next | «التالي» |
 | Header | the song title, then «مقام <maqam> — ٦ أوتار» |
 | Never | Fusha finger names (السبابة، الوسطى…), a «·» or «•» beside a digit (it reads as ٠), English on screen |
 
@@ -100,18 +102,20 @@ Archivo (arrows). Rendered in Chromium (Arabic shaped by the browser).
 - String: a two-mode standing wave from the finger (a node) to the bridge, 4 px at the neck's end, decay 0.45 s, slowed
   "visual" frequencies 5.2 and 9.1 Hz (smooth at 60 fps, never a jitter); faster damping when the hand moves on.
 - Big note: on a new name, opacity 0.55 -> 1 and a 6 px rise in 0.12 s (ease-out; short and subtle, owner 2026-12-14); glow fades from strong to calm in 0.25 s.
-- Cards: the gold frame SWITCHES, never slides (owner, 2026-12-14: "instantaneous more but smooth"): from the next
-  card's first onset frame, the old frame fades out where it is while the new one fades in on the new card with a small
-  settle (scale 1.04 -> 1), ease-out over 0.1 s; the same in both modes (on a repeated note the arrow and
-  the dots change on each pick's onset frame), never ahead of the sound (owner,
-  2026-12-14). After card 4: four whole cards are ALWAYS on screen (no slide, no
-  half cards). Just before the next page's first note the bar swaps in place, near-instantly (0.08 s: the old four
-  fade out in the first half, the next four in, in the second). The swap ends 0.25 s before that note (or 45 % of card
-  4's time when shorter) and never starts before card 4 has been lit for 0.08 s; the new page waits, its card 1 not yet lit (owner, 2026-12-14: "4 notes should be visible, the transition near instant").
+- Gold frame: it SWITCHES, never slides (owner: "instantaneous more but smooth"). On the next card's first onset frame
+  (never before the sound) the old frame fades out where it is while the new one fades in on the new card with a small
+  settle (scale 1.04 -> 1), ease-out, 0.1 s. The same in both card modes. On a repeated note the arrow, the dots and the
+  pulse change on each pick's onset frame.
+- Pages (fast songs): four whole cards are ALWAYS on screen (no slide, no half cards). Just before the next page's first
+  note the bar swaps in place, near-instantly (0.08 s: the old four fade out in the first half, the next four in, in the
+  second). The swap ends 0.25 s before that note (or 45 % of card 4's time when shorter) and never starts before card 4
+  has been lit for 0.08 s; the new page waits, its card 1 not yet lit (owner: "4 notes should be visible, the
+  transition near instant").
+- Scroll (slow songs): the constant-speed row of section 3.
 - Next place: the next note's place on the neck shows a gold ring `#F3D28B` with its finger number, rising to 50 %
   within 0.25 s of the current note (80 % and a 3 px ring while on a page's card 4); the playing place is a solid
   `#F2B24C` dot.
-- Speed: every song gets a **slow lesson version at 75 %** (`make_video.sh ... 1.1 0.75`, video id `<id>-slow75`): the
+- Speed: a song can also get a **slow lesson version at 75 %** (`make_video.sh ... 1.1 0.75`, video id `<id>-slow75`): the
   app's own slow playback (the same pitch, later onsets), every time / 0.75 (owner, 2026-12-14: "if they're going too
   fast it's hard" with the oud in his hands). v01: 13.0 s normal, 17.0 s slow.
 - Phrase map: a new line's rings fade in over 0.3 s; the played place's ring steps aside and returns over 0.25 s.
