@@ -352,7 +352,8 @@ test('analyze accepts optional iOS CoreML neural track (crepe + bp) without brea
   const rWeb = analyze(y22, y32, y44, NOTES);
   assert.ok(rWeb.notes.length >= 3);
   assert.equal(rWeb.neuralRescued, undefined);
-  // With neural track (skipCrepe + bp + crepe), analyze completes cleanly and populates neuralRescued
+  assert.equal(rWeb.neuralVetoed, undefined);
+  // With neural track (skipCrepe + bp + crepe), analyze completes cleanly and populates neuralRescued & neuralVetoed
   const tGrid = Array.from({ length: 100 }, (_, i) => +(i * 0.02).toFixed(3));
   const mGrid = tGrid.map((t) => (t < 0.65 ? 50 : t < 1.15 ? 53 : t < 1.55 ? 55 : 53));
   const cGrid = tGrid.map(() => 0.9);
@@ -361,6 +362,7 @@ test('analyze accepts optional iOS CoreML neural track (crepe + bp) without brea
   const rNative = analyze(y22, y32, y44, NOTES, () => {}, { neural: { crepe: { t: tGrid, m: mGrid, c: cGrid }, bp: { t: bpT, o: bpO }, skipCrepe: true } });
   assert.ok(rNative.notes.length >= 3);
   assert.equal(typeof rNative.neuralRescued, 'number');
+  assert.equal(typeof rNative.neuralVetoed, 'number');
 });
 
 test('ACOUSTIC_ECHO_PRUNE drops fastBounceDrop, quietSameEcho, and floorNoWitG without touching real plucks', () => {
@@ -398,4 +400,191 @@ test('ACOUSTIC_ECHO_PRUNE drops fastBounceDrop, quietSameEcho, and floorNoWitG w
   assert.equal(r.notes[1][1], 're');
   assert.ok(out.acousticPruned.some((x) => x[2] === 'fastBounceDrop'));
   assert.ok(out.acousticPruned.some((x) => x[2] === 'floorNoWitG'));
+});
+
+test('SUB_BASS_CLEAN drops true dual-witness sub-41 bass notes instead of lifting +12 st or blasting synth', () => {
+  const r = {
+    start: 0,
+    notes: [
+      [0.20, 'miLL', 1],   // real low bass pedal (both sieve & pyin read miLL) -> dropSub
+      [0.60, 're', 1],
+    ],
+    levels: [-2, 0],
+    witnesses: [
+      { sieve: 'miLL', pyin: 'miLL', rise: 9 },
+      { sieve: 're', pyin: 're', rise: 10 },
+    ],
+    tremolo: [],
+  };
+  const out = lastPass(r, NOTES);
+  assert.equal(r.notes.length, 1);
+  assert.equal(r.notes[0][1], 're');
+  assert.ok(out.subBassCleaned.some((x) => x[2] === 'dropSub'));
+});
+
+test('lastPass drops impure monotone train tremolos over melody while keeping strict two-string tremolos', () => {
+  const r = {
+    start: 0,
+    notes: [
+      // Impure melody span: 4 notes across 3 different pitch classes
+      [0.10, 'miN', 1], [0.25, 'faHS', 1], [0.40, 'sol', 1], [0.55, 'miN', 1],
+      // Strict alternating two-string tremolo (re <-> sol)
+      [1.00, 're', 1], [1.12, 'sol', 1], [1.24, 're', 1], [1.36, 'sol', 1], [1.48, 're', 1], [1.60, 'sol', 1],
+    ],
+    levels: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    witnesses: Array.from({ length: 10 }, () => ({ rise: 8 })),
+    tremolo: [
+      { t0: 0.10, t1: 0.55, midi: 53.5, key: 'faHS', rate: 7.8, count: 6, from: 'train' },
+      { t0: 1.00, t1: 1.60, midi: 50, key: 're', rate: 8.3, count: 6, from: 'train' },
+    ],
+  };
+  // Trigger lastPass tremolo filter by adding a dummy quiet ghost at t=2.0
+  r.notes.push([2.0, 'doLL', 1, 'g']); r.levels.push(-12); r.witnesses.push({ rise: -2 });
+  lastPass(r, NOTES);
+  assert.equal(r.tremolo.length, 1);
+  assert.equal(r.tremolo[0].key, 're');
+});
+
+test('ACOUSTIC_ECHO_PRUNE drops sameKeyRingG and floorWrongMain, and PRE_ATTACK_DROP bridges dropped intermediate notes', () => {
+  const sr = 22050, y = new Float32Array(sr * 3);
+  const addPluck = (t0, f0, amp, tau) => {
+    const s0 = Math.round(t0 * sr), len = Math.round(1.0 * sr);
+    for (let i = 0; i < len && s0 + i < y.length; i++) {
+      const tt = i / sr, env = Math.exp(-tt / tau);
+      let s = 0; for (let h = 1; h <= 24; h++) s += (1 / h) * Math.sin(2 * Math.PI * h * f0 * tt);
+      y[s0 + i] += amp * env * s;
+    }
+  };
+  addPluck(0.20, 293.66, 0.45, 0.35);  // real re at 0.20s -> still decaying smoothly at 0.50s (sameKeyRingG)
+  addPluck(1.20, 392.00, 0.50, 0.20);  // real sol at 1.20s
+  const r = {
+    start: 0,
+    notes: [
+      [0.20, 're', 1],             // real main pluck
+      [0.50, 're', 1, 'g'],        // same-key reverb ring 300 ms later, both witnesses hear ringing re, no click/rise -> sameKeyRingG
+      [0.85, 'fa', 1],             // quiet floor wrong-pitch main note in decaying tail -> floorWrongMain
+      [1.145, 'sol', 1],           // quiet pre-attack touch 55 ms before loud sol
+      [1.170, 'mi', 1, 'g'],       // intermediate floor ghost dropped by ACOUSTIC_ECHO_PRUNE
+      [1.20, 'sol', 1],            // real loud sol
+    ],
+    levels: [2.0, -4.0, -10.0, -10.5, -11.5, 1.5],
+    witnesses: [
+      { sieve: 're', pyin: 're', rise: 14 },
+      { sieve: 're', pyin: 're', rise: -0.5 },
+      { sieve: 'fa', pyin: 're', rise: 0.5 },
+      { sieve: 'la', pyin: 'sol', rise: -4.0 },
+      { sieve: 'la', pyin: 'fa', rise: -2.0 },
+      { sieve: 'sol', pyin: 'sol', rise: 16 },
+    ],
+    tremolo: [],
+  };
+  const out = lastPass(r, NOTES, { y });
+  assert.deepEqual(r.notes.map((n) => n[1]), ['re', 'sol']);
+  assert.ok(out.acousticPruned.some((x) => x[2] === 'sameKeyRingG'));
+  assert.ok(out.acousticPruned.some((x) => x[2] === 'floorWrongMain'));
+  assert.ok(out.preAttackPruned.some((x) => x[2] === 'preSame'));
+});
+
+test('lastPass drops hollow slow reverb train spans while preserving quiet same-family tremolos', () => {
+  const r = {
+    start: 0,
+    notes: [
+      // Hollow slow reverb span: 8-stroke claim, only 2 written notes
+      [0.20, 'sol', 1], [0.90, 'sol', 1, 'g'],
+      // Genuine quiet (-8 dB) 6/s laL tremolo: 6 written 'g' strokes out of 6 claimed
+      [2.00, 'laL', 1, 'g'], [2.16, 'laL', 1, 'g'], [2.33, 'laL', 1, 'g'], [2.50, 'laL', 1, 'g'], [2.66, 'laL', 1, 'g'], [2.83, 'laL', 1, 'g'],
+      [3.50, 'doLL', 1, 'g'],
+    ],
+    levels: [0, -5, -8, -8, -8, -8, -8, -8, -12],
+    witnesses: Array.from({ length: 9 }, () => ({ rise: 3 })),
+    tremolo: [
+      { t0: 0.20, t1: 1.00, midi: 55, key: 'sol', rate: 8.5, count: 8, from: 'train' },
+      { t0: 2.00, t1: 2.83, midi: 45, key: 'laL', rate: 6.0, count: 6, from: 'train' },
+    ],
+  };
+  lastPass(r, NOTES);
+  assert.equal(r.tremolo.length, 1);
+  assert.equal(r.tremolo[0].key, 'laL');
+});
+
+test('ACOUSTIC_ECHO_PRUNE drops quiet-room HF-click-immune reverb echoes (sameFallGNoCl, floorDecayG, deepDropMain, noWitDeepMain)', () => {
+  const sr = 22050, y = new Float32Array(sr * 3);
+  const addPluck = (t0, f0, amp, tau) => {
+    const s0 = Math.round(t0 * sr), len = Math.round(1.0 * sr);
+    for (let i = 0; i < len && s0 + i < y.length; i++) {
+      const tt = i / sr, env = Math.exp(-tt / tau);
+      let s = 0; for (let h = 1; h <= 8; h++) s += (1 / h) * Math.sin(2 * Math.PI * h * f0 * tt);
+      y[s0 + i] += amp * env * s;
+    }
+  };
+  addPluck(0.20, 349.23, 0.50, 0.11); // fast-decaying fa at 0.20s (bj = -4.3 dB <= -3.5 at 0.30s..0.45s!)
+  addPluck(1.20, 440.00, 0.50, 0.25); // real la at 1.20s
+  // Inject a tiny high-frequency (4 kHz) click blip at 0.30s and 0.42s so clickDb is high even while oud body drops
+  for (const tb of [0.325, 0.42]) {
+    const s0 = Math.round(tb * sr);
+    for (let i = 0; i < 200; i++) y[s0 + i] += 0.015 * Math.sin(2 * Math.PI * 4500 * i / sr);
+  }
+  const r = {
+    start: 0,
+    notes: [
+      [0.20, 'fa', 1],             // real fa
+      [0.325, 'fa', 1, 'g'],       // same-key falling echo 125 ms later with HF click blip -> sameFallGNoCl
+      [0.42, 'sol', 1, 'r'],       // decaying wrong-pitch main note with HF click blip (bj <= -3.5, lv <= -3.0, !agP) -> deepDropMain
+      [0.58, 'fa', 1, 'g'],        // floor decaying ghost (!agS, lv=-11, bj<=-1.5) -> floorDecayG
+      [1.20, 'la', 1],             // real la
+    ],
+    levels: [3.0, 0.4, -3.5, -11.0, 2.0],
+    witnesses: [
+      { sieve: 'fa', pyin: 'fa', rise: 15 },
+      { sieve: 'doLL', pyin: 'fa', rise: -4.5 },
+      { sieve: 'sol', pyin: 'mi', rise: 2.0 },
+      { sieve: 'doLL', pyin: 'fa', rise: 3.0 },
+      { sieve: 'la', pyin: 'la', rise: 16 },
+    ],
+    tremolo: [],
+  };
+  const out = lastPass(r, NOTES, { y });
+  assert.deepEqual(r.notes.map((n) => n[1]), ['fa', 'la']);
+  assert.ok(out.acousticPruned.some((x) => x[2] === 'sameFallGNoCl'));
+  assert.ok(out.acousticPruned.some((x) => x[2] === 'deepDropMain'));
+  assert.ok(out.acousticPruned.some((x) => x[2] === 'floorDecayG'));
+});
+
+test('ACOUSTIC_ECHO_PRUNE drops floorPlungeMain & deepFallSameR and PRE_ATTACK_DROP drops preSieveNext', () => {
+  const sr = 22050, y = new Float32Array(sr * 3);
+  const addPluck = (t0, f0, amp, tau) => {
+    const s0 = Math.round(t0 * sr), len = Math.round(0.9 * sr);
+    for (let i = 0; i < len && s0 + i < y.length; i++) {
+      const tt = i / sr, env = Math.exp(-tt / tau);
+      let s = 0; for (let h = 1; h <= 8; h++) s += (1 / h) * Math.sin(2 * Math.PI * h * f0 * tt);
+      y[s0 + i] += amp * env * s;
+    }
+  };
+  addPluck(0.20, 392.00, 0.50, 0.11); // fast-decaying sol (bj = -4.3 dB in tail)
+  addPluck(0.85, 293.66, 0.35, 0.18); // ringing re decaying into 1.142s pre-attack touch
+  addPluck(1.20, 261.63, 0.50, 0.25); // real doL at 1.20s
+  const r = {
+    start: 0,
+    notes: [
+      [0.20, 'sol', 1],            // real sol
+      [0.29, 'sol', 1, 'r'],       // deep-falling trailing repeat (lv=-8.5, rs=-10.4) -> deepFallSameR
+      [0.45, 'sol', 1],            // plunging -12 dB floor ghost (bj=-4.3, rs=-4.0) -> floorPlungeMain
+      [1.142, 're', 1],            // pre-attack touch 58 ms before loud doL, sieve already reads doL -> preSieveNext
+      [1.20, 'doL', 1],            // real loud doL
+    ],
+    levels: [2.0, -8.5, -12.0, -7.6, 1.6],
+    witnesses: [
+      { sieve: 'sol', pyin: 'sol', rise: 15 },
+      { sieve: 'sol', pyin: 'sol', rise: -10.4 },
+      { sieve: 'solL', pyin: 'sol', rise: -4.0 },
+      { sieve: 'doL', pyin: 're', rise: 1.7 },
+      { sieve: 'doL', pyin: 'doL', rise: 16 },
+    ],
+    tremolo: [],
+  };
+  const out = lastPass(r, NOTES, { y });
+  assert.deepEqual(r.notes.map((n) => n[1]), ['sol', 'doL']);
+  assert.ok(out.acousticPruned.some((x) => x[2] === 'deepFallSameR'));
+  assert.ok(out.acousticPruned.some((x) => x[2] === 'floorPlungeMain'));
+  assert.ok(out.preAttackPruned.some((x) => x[2] === 'preSieveNext'));
 });

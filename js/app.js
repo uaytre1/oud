@@ -1860,7 +1860,7 @@ function renderLesson() {
   $('#mic').classList.add('idle'); $('#lane').hidden = step !== 'time'; $('#strip').hidden = step === 'time';
   $('#realStage').hidden = true; $('#big').hidden = false; $('#realBtn').hidden = true; $('#myOudBtn').hidden = true;
   showBig(null);
-  renderSpeeds(); renderLoop(); renderAllNotes(); renderEar(); renderSay(); renderDroneBtn();
+  renderSpeeds(); renderLoop(); renderAllNotes(); renderEar(); renderSay(); renderDroneBtn(); capture.render();
   if (step === 'listen') lessonListen();
   if (step === 'slow') lessonSlow();
   if (step === 'time') lessonTime();
@@ -1877,11 +1877,20 @@ function fitStage() {
   const L = $('#lesson'); if (L.hidden || step === 'ear') { L.classList.remove('fit-a', 'fit-b'); return; }
   const key = `${song.id}|${pass.id}|${lineNo}|${innerWidth}x${innerHeight}`;
   L.classList.remove('fit-a', 'fit-b');
+  { const st = $('#strip'); st.style.maxHeight = ''; st.classList.remove('fit-scroll'); }
+  if (capture.on) return;   // CAPTURE: its own fixed 9:16 layout, the sheet scrolls inside itself
   const over = () => document.scrollingElement.scrollHeight > innerHeight + 1;
   if (fitLines.has(key)) L.classList.add('fit-a');
   if (!over()) return;
   L.classList.add('fit-a'); fitLines.add(key); if (!over()) return;
   L.classList.add('fit-b');
+  // WHOLE_FIT (2026-12-14, pre-filming fix 1a: the whole song's line sheet wrapped to 623 px at 390 x 844, so the page was
+  // 1326 px tall and the neck sat at y 1154, under the screen; scrolled down to see it, the note name went under the header):
+  // a sheet still too tall becomes its own scroll box (at least two rows), so the note, the sheet and the neck fit the
+  // screen; centerChip keeps the playing row in view inside it
+  if (!over()) return;
+  const st = $('#strip'), h = st.getBoundingClientRect().height, extra = document.scrollingElement.scrollHeight - innerHeight;
+  if (!st.hidden && h > 0 && getComputedStyle(st).flexWrap === 'wrap') { st.style.maxHeight = `${Math.max(96, Math.floor(h - extra - 2))}px`; st.classList.add('fit-scroll'); }
 }
 let refitT = 0;
 function refitStage() { clearTimeout(refitT); refitT = setTimeout(() => { if (!$('#lesson').hidden && !$('#lesson').classList.contains('practising')) fitStage(); }, 120); }
@@ -1927,8 +1936,8 @@ function neckSVG(n, others = [], heard = null) {
     const y = neckY(n.string);
     // the line's other notes on this string, dim, where they really are (owner: "it needs to be accurate")
     for (const o of others) s += `<circle class="omark" cx="${neckX(o.midi, n.string).toFixed(1)}" cy="${y}" r="3.6"/>`;
-    if (n.finger) s += `<circle cx="${X.toFixed(1)}" cy="${y}" r="26" fill="url(#${gg})"/><circle class="target" cx="${X.toFixed(1)}" cy="${y}" r="17"/>` +
-      `<circle class="dot" cx="${X.toFixed(1)}" cy="${y}" r="13"/><text class="fn" x="${X.toFixed(1)}" y="${y + 5}">${n.finger}</text>`;
+    if (n.finger) s += `<g class="fdot"><circle cx="${X.toFixed(1)}" cy="${y}" r="26" fill="url(#${gg})"/><circle class="target" cx="${X.toFixed(1)}" cy="${y}" r="17"/>` +
+      `<circle class="dot" cx="${X.toFixed(1)}" cy="${y}" r="13"/><text class="fn" x="${X.toFixed(1)}" y="${y + 5}">${n.finger}</text></g>`;   // MUSIC_MOTION: one group, so the finger slides as one
     else s += `<circle class="ring" cx="${nut + 24}" cy="${y}" r="11"/><text class="fo" x="${nut + 24}" y="${y + 4.5}">0</text>`;   // V16 (review 2026-12-13): 8 px clear of the nut, so the heard dot there no longer covers half the ring
     // Replay: where the finger really landed (the pitch heard), when it is near the target
     if (heard && Math.abs(heard.midi - n.midi) <= 1.5) {
@@ -2480,6 +2489,8 @@ async function lessonListen() {
     playPhrase(sectionNotes(), listenSpeed, done, soundNotes());
   };
   idle();
+  capture.play = again; capture.render();
+  if (capture.on && capture.autoplay) { capture.autoplay = false; listen(); }   // CAPTURE: &play=1 plays from the first frame
   fitStage();   // RC1 (recheck 2026-12-13): the strip and the note arrive after the awaits above, so fit again now
   const hfKey = `${song.id}|${version.id}|${pass.id}|${location.hash}`;
   if (lessonListen.handsFree && lessonListen.handsFree !== hfKey) lessonListen.handsFree = null;   // he went elsewhere
@@ -2631,11 +2642,14 @@ const player = {
     if (PLUCKS_ON && plucksReady() && store.get('myOudPlayback', true)) playPlucks(sound, t0 + (sound[0].t - base) / speed, sound[0].t, speed, pass.tremolo);   // an upload's tremolo spans (TREM_PLAY)
     else { ornamentNotes(sound).forEach((n) => playNote(n.midi, t0 + (n.t - base) / speed, n.dur / speed)); if (PLUCKS_ON) loadPlucks(); }   // ORN_PLAY: an upload's ornaments with their main notes
     this.playing = true; showNow.big = null; this.endsAt = t0 + end + 0.3;
+    this.clock = { ac, t0, base, speed, notes };   // MUSIC_MOTION / tests: a note's sound starts at t0 + (n.t - base) / speed on ac's clock
     const tick = () => {
       if (!this.playing) return;
-      const now = (ac.currentTime - t0) * speed + base;
-      let cur = null; for (const n of notes) if (n.t <= now) cur = n;
-      if (cur && !practice.active) showNow(cur, notes);
+      // MUSIC_MOTION: the time HEARD (the audio clock less the output's delay), so what moves lands with the sound
+      // and one frame ahead (FRAME_LEAD): what this frame draws is on the glass about one frame later
+      const now = (ac.currentTime - heardLag(ac) + FRAME_LEAD - t0) * speed + base;
+      let cur = null, ci = -1; for (let k = 0; k < notes.length; k++) if (notes[k].t <= now) { cur = notes[k]; ci = k; }
+      if (cur && !practice.active) { showNow(cur, notes); musicMotion.frame(now, notes, ci, speed); }
       if (ac.currentTime - t0 > end + 0.2) { this.stop(); onEnd && onEnd(); return; }
       this.raf = requestAnimationFrame(tick);
     };
@@ -2643,9 +2657,161 @@ const player = {
   },
   stop() {
     if (!this.playing) return;
-    this.playing = false; cancelAnimationFrame(this.raf); stopAll(); stopPlucks(); if (!practice.active) showNow(null);
+    this.playing = false; cancelAnimationFrame(this.raf); stopAll(); stopPlucks(); musicMotion.reset(); if (!practice.active) showNow(null);
   },
 };
+// MUSIC_MOTION (2026-12-14, the owner: "alive where the music is, quiet everywhere else"; docs/memory/teaching-and-ui/quality.md,
+// Motion standard): while a phrase plays, (1) the note now playing glows: a pearl glow rises at its onset and settles; (2) the
+// plucked string shakes a few px, damped, from the finger to the body, dying away with the note; (3) the finger dot SLIDES
+// from the last place to the next with the neck's own fret maths, arriving at the next onset (never a jump, never a dot left
+// behind: the neck is redrawn at the onset with the dot where the slide ended); (4) the playing note's risha arrow strikes
+// once. Every phase is computed from the player's clock in frame(), never a timer of its own. Reduce Motion: no shake, no
+// slide, the glow is a plain colour (.lit). MUSIC_MOTION = false: none of it.
+const MUSIC_MOTION = true;
+const FRAME_LEAD = 1 / 60;
+const heardLag = (ac) => Math.min(0.1, Math.max(0, ac.outputLatency || 0));
+const musicMotion = {
+  last: -1, onT: 0, line: null, vib: null, fd: null, ghost: null,
+  css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); },
+  ms(name, d) { const v = parseFloat(this.css(name)); return Number.isFinite(v) ? v : d; },
+  pos(n) { return n && n.string ? (n.finger ? { x: neckX(n.midi, n.string), y: neckY(n.string) } : { x: NECK.nut + 24, y: neckY(n.string), open: true }) : null; },
+  // the frame of one tick: now = the song time heard; ci = the index of the note sounding in notes
+  frame(now, notes, ci, speed) {
+    if (!MUSIC_MOTION || ci < 0) return;
+    const n = notes[ci];
+    if (ci !== this.last) { this.last = ci; this.onT = n.t; this.onset(n, Math.max(0, (now - n.t) / speed)); }
+    if (reduceMotion) return;
+    this.shake(n, (now - this.onT) / speed);
+    this.slide(n, notes[ci + 1], now, speed);
+  },
+  onset(n, late) {
+    const note = $('#bigNote'); note.dataset.i = n.i;
+    if (reduceMotion || !note.animate) note.classList.add('lit');
+    else {
+      const g0 = this.css('--pearl-glow'), g1 = this.css('--pearl-2');
+      const a = note.animate([{ textShadow: `0 0 36px ${g0}` }, { textShadow: `0 0 18px ${g1}, 0 0 44px ${g0}`, offset: 0.1 }, { textShadow: `0 0 36px ${g0}` }],
+        { duration: this.ms('--m-slow', 600), easing: 'ease-out', id: 'mm-glow' });
+      a.currentTime = late * 1000;   // the first frame after the onset is already that far into the glow
+    }
+    // the plucked string: from the finger (or the nut) to the body, as a path that can bend
+    const svg = $('#neck svg'); this.line = this.vib = this.fd = null; this.ghost = null;
+    if (svg && n.string) {
+      this.fd = svg.querySelector('.fdot');
+      const line = svg.querySelector('line.str.on');
+      if (line && !reduceMotion) {
+        const p = this.pos(n), x1 = p.open ? NECK.nut : p.x;
+        const vib = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        vib.setAttribute('class', 'str on vib'); vib.setAttribute('style', line.getAttribute('style'));
+        vib.dataset.x1 = x1; vib.dataset.y = p.y;
+        line.setAttribute('x2', x1.toFixed(1)); line.after(vib);
+        this.line = line; this.vib = vib;
+      }
+    }
+    // the risha arrow of the stroke now playing strikes once (the k-th pick of a chip takes the k-th arrow's direction)
+    const c = $('#strip .chip.now'), rs = c && c.querySelector('.rs');
+    if (rs && !reduceMotion && rs.animate) {
+      const k = Math.max(0, n.i - +c.dataset.i), ch = (rs.textContent.replace('…', '')[k % Math.max(1, rs.textContent.replace('…', '').length)]) || '↓';
+      const dy = ch === '↑' ? -3 : 3, hi = this.css('--text-hi');
+      const a = rs.animate([{ transform: 'none' }, { transform: `translateY(${dy}px)`, color: hi, offset: 0.3 }, { transform: 'none' }],
+        { duration: this.ms('--m-pluck', 160), easing: 'ease-out', id: 'mm-strike' });
+      a.currentTime = Math.min(late * 1000, 40);
+    }
+  },
+  // a damped vibration: A px at the pluck, cos at 11 Hz, falling away in a time set by the note (0.12-0.45 s)
+  shake(n, el) {
+    const v = this.vib; if (!v || !v.isConnected) return;
+    const tau = Math.min(0.45, Math.max(0.12, (n.dur || 0.4) * 0.5)), env = Math.exp(-el / tau);
+    const amp = env < 0.03 ? 0 : 2.4 * env * Math.cos(2 * Math.PI * 11 * el);
+    const x1 = +v.dataset.x1, y = +v.dataset.y, x2 = NECK.W, xm = (x1 + x2) / 2;
+    v.setAttribute('d', `M${x1.toFixed(1)} ${y}Q${xm.toFixed(1)} ${(y + 2 * amp).toFixed(2)} ${x2} ${y}`); v.dataset.amp = amp.toFixed(2);
+  },
+  // the finger leaves for the next place in the last part of the gap (at most 0.2 s, at most 45% of the gap) and lands on
+  // the onset; to an open string it lifts (fades) on the way to the nut; from an open string a dot comes in from the nut
+  slide(n, nx, now, speed) {
+    const a = this.pos(n), b = this.pos(nx);
+    if (!a || !b || (a.open && b.open)) return;
+    const win = Math.min(0.45 * (nx.t - n.t), 0.2 * speed), from = nx.t - win;
+    const k = win > 0 ? Math.min(1, Math.max(0, (now - from) / win)) : 0;
+    const e = 0.5 * k + 0.5 * (k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2);   // half ease-in-out, half even: it sets off softly and lands as a finger does, still moving at the onset (an ease that stops early sat within 1 px 30 ms before the sound)
+    if (!a.open) {
+      if (!this.fd || !this.fd.isConnected) return;
+      if (k <= 0) { if (this.fd.hasAttribute('transform')) { this.fd.removeAttribute('transform'); this.fd.style.opacity = ''; } return; }   // still at rest
+      const dx = (b.x - a.x) * e, dy = (b.y - a.y) * e;
+      this.fd.setAttribute('transform', `translate(${dx.toFixed(2)} ${dy.toFixed(2)})`);
+      this.fd.style.opacity = b.open ? String(1 - e) : '';
+      return;
+    }
+    // from an open string: one ghost dot (never two), from the nut to the next place
+    if (k <= 0) return;
+    const svg = $('#neck svg'); if (!svg) return;
+    if (!this.ghost || !this.ghost.isConnected) {
+      this.ghost = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      this.ghost.setAttribute('class', 'dot mm-ghost'); this.ghost.setAttribute('r', '13'); svg.querySelector('g').append(this.ghost);
+    }
+    this.ghost.setAttribute('cx', (a.x + (b.x - a.x) * e).toFixed(2)); this.ghost.setAttribute('cy', (a.y + (b.y - a.y) * e).toFixed(2));
+    this.ghost.style.opacity = String(e);
+  },
+  reset() {
+    this.last = -1; const note = $('#bigNote'); if (note) { note.classList.remove('lit'); delete note.dataset.i; }
+    if (this.vib) this.vib.remove(); if (this.line && this.line.isConnected) this.line.setAttribute('x2', NECK.W);
+    if (this.fd) { this.fd.removeAttribute('transform'); this.fd.style.opacity = ''; }
+    if (this.ghost) this.ghost.remove();
+    this.vib = this.line = this.fd = this.ghost = null;
+  },
+};
+
+// CAPTURE (2026-12-14, the owner's TikTok notes): a clean 9:16 view of the whole song for screen recording. Opened by
+// ?tiktok=1 on #/lesson/all/listen (&play=1: it plays at once, for automated capture) or by "Clean view for recording" in
+// Listen's ⋯ menu. Only the song's title (small, top), the playing note with its string and finger, the neck and the
+// line's chips (risha arrows, ½♭, Fast boxes); no header, tab bar, buttons or hints. TikTok's safe zones are kept empty:
+// 12% at the top, 18% at the bottom, 14% on the right (style-lesson.css "CAPTURE"), and never less than the phone's
+// insets. A tap starts the song; while it plays a tap shows a small Exit for 3 s. The stage is laid out for a 360 x 600
+// phone and zoomed to the space left (--cap-zoom), so 1080 x 1920 looks as a phone does.
+const CAPTURE = true;
+const capture = {
+  on: false, autoplay: false, exitT: 0,
+  init() {
+    if (!CAPTURE) return;
+    /* CAPTURE_HASH (2026-12-14): the options may also come after the hash (#/lesson/all/listen?tiktok=1&play=1): moved before it */
+    if (location.hash.includes('?')) { const [h, qs] = location.hash.split('?'); const m = new URLSearchParams(location.search); new URLSearchParams(qs).forEach((v, k) => m.set(k, v)); history.replaceState(history.state, '', location.pathname + '?' + m + h); }
+    const q = new URLSearchParams(location.search);
+    if (q.get('tiktok') === '1') { this.on = true; this.autoplay = q.get('play') === '1'; if (!/^#\/lesson\/all\/listen/.test(location.hash)) location.replace(location.pathname + location.search + '#/lesson/all/listen'); }
+    $('#captureBtn').addEventListener('click', () => { $('#lessonOptions').open = false; this.enter(); });
+    $('#capExit').addEventListener('click', (e) => { e.stopPropagation(); this.exit(); });
+    $('#lesson').addEventListener('click', (e) => {
+      if (!this.on || e.target.closest('#capExit')) return;
+      e.preventDefault(); e.stopPropagation();   // no chip, no button: a tap starts the song, or shows Exit while it plays
+      if (!(player.playing || real.playing) && this.play) this.play();   // Listen's own "from the start" (lessonListen)
+      this.showExit();
+    }, true);
+    addEventListener('resize', () => this.size());
+  },
+  enter() {
+    this.on = true; history.replaceState(history.state, '', location.pathname + '?tiktok=1#/lesson/all/listen');
+    if (location.hash === '#/lesson/all/listen' && !$('#lesson').hidden) { stopEverything(); renderLesson(); } else route();
+  },
+  exit() {
+    this.on = false; clearTimeout(this.exitT);
+    history.replaceState(history.state, '', location.pathname + location.hash);
+    this.render(); fitStage();
+  },
+  showExit() { const x = $('#capExit'); x.hidden = false; clearTimeout(this.exitT); this.exitT = setTimeout(() => { x.hidden = true; }, 3000); },
+  size() {
+    if (!this.on) return;
+    const k = Math.min((innerWidth * 0.8) / 360, (innerHeight * 0.7) / 600);
+    document.documentElement.style.setProperty('--cap-zoom', String(Math.max(0.75, Math.round(k * 100) / 100)));
+  },
+  render() {
+    const on = this.on && !$('#lesson').hidden && step === 'listen' && lineNo === 'all';
+    document.documentElement.classList.toggle('capture', on);
+    $('#captureBtn').hidden = step !== 'listen';
+    const t = $('#capTitle'); t.hidden = !on;
+    if (on) { t.textContent = song.title; t.classList.toggle('ar', /[؀-ۿ]/.test(song.title)); this.size(); }
+    else $('#capExit').hidden = true;
+  },
+};
+capture.init();
+addEventListener('hashchange', () => setTimeout(() => capture.render(), 0));   // leaving the whole song's Listen drops the clean view's look
 
 // ------------------------------------------------------------------ playback: the real recording, notes in sync
 // REAL_ROOM (2026-12-06, the owner: "Watch real player ... everything is too cramped"): a recording with no picture (the
@@ -2707,12 +2873,12 @@ const real = {
       if (gen !== this.gen) return;
       if (v.paused) { done(); return; }
       const tt = v.currentTime - s0;
-      let cur = null;
-      for (const n of notes) {
-        if (n.t > tt) break;
-        cur = n;
+      let cur = null, ci = -1;
+      for (let k = 0; k < notes.length; k++) {
+        if (notes[k].t > tt) break;
+        cur = notes[k]; ci = k;
       }
-      if (cur) showNow(cur, notes);
+      if (cur) { showNow(cur, notes); musicMotion.frame(tt, notes, ci, v.playbackRate || 1); }   // MUSIC_MOTION on the video's clock
       if (v.currentTime >= b) { done(); return; }
       this.raf = requestAnimationFrame(tick);
     };
@@ -2721,7 +2887,7 @@ const real = {
   },
   stop() {
     if (this.playing && !this.el.paused) this.resume = { key: this.playing, t: this.el.currentTime };   // where it was stopped
-    this.playing = null; this.gen = (this.gen || 0) + 1; this.el.onended = null; this.el.pause(); cancelAnimationFrame(this.raf);
+    this.playing = null; this.gen = (this.gen || 0) + 1; this.el.onended = null; this.el.pause(); cancelAnimationFrame(this.raf); musicMotion.reset();
   },
 };
 
@@ -4490,7 +4656,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-13.27';
+const BUILD = '2026-12-14.4';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
@@ -4556,5 +4722,5 @@ setTimeout(() => {
   const make = () => { try { audioCtx({ idle: true }); } catch (e) { noteErr(e, 'audioCtx at idle'); } };
   if (window.requestIdleCallback) requestIdleCallback(make, { timeout: 2000 }); else make();
 }, 1000);
-debug.practice = practice; debug.pass = () => pass; debug.soundNotes = () => fullPassNotes(); debug.lane = lane; debug.awake = awake; debug.oudRec = oudRec;
+debug.capture = capture; debug.player = player; debug.musicMotion = musicMotion; debug.practice = practice; debug.pass = () => pass; debug.soundNotes = () => fullPassNotes(); debug.lane = lane; debug.awake = awake; debug.oudRec = oudRec;
 window.__oudBooted?.();   // BOOT_ERROR (js/boot.js): the app has run to its end; the error screen stays away (was index.html's inline import, review T10)

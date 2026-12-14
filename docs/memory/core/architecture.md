@@ -47,6 +47,11 @@ Static site, no build step, no server. Plain ES modules loaded by `index.html`. 
 - `#/lesson/<line|all>/<listen|slow|time|ear>`: one line, four steps (By ear: `js/by-ear.js`). One main button at the bottom.
   By ear is for a numbered line of a song: `all` and a join open line 1 / the join's first line, an exercise opens Slowly
   (no By ear tab there). Today's by-ear song steps open it too (`guideStepOf`); a maqam scale's by-ear step stays in Slowly.
+- Clean view for recording (CAPTURE, 2026-12-14, `js/app.js` capture, `style-lesson.css` "CAPTURE"): `?tiktok=1#/lesson/all/listen`
+  (or "Clean view for recording" in Listen's ⋯ menu) puts `html.capture` on the page: only the song title, the playing
+  note with its string and finger, the neck and the chips; TikTok's safe zones empty (12% top, 18% bottom, 14% right, never
+  less than the insets); the stage is laid out for 360 x 600 and zoomed (`--cap-zoom`) to fill the rest. `&play=1` plays at
+  once (automated capture); a tap starts the song, a tap while it plays shows Exit for 3 s. Test: `tools/lab/ui-tests/capture-mode.cjs`.
 - `#/tuner`.
 - `#/daily`: daily practice (tune, right hand, left hand, your song), a tick per item per day and a streak.
 - `#/pace`: right hand · risha trainer.
@@ -88,6 +93,18 @@ names it by its key. A quiet footer; colours are the style.css tokens read at dr
 Lines are never cut; a song taller than 2.6 x the width becomes the fewest pages of about equal height. Files are
 `<song id>-<version>[-<pass>]-notes[-page-n].png`.
 `window.__noteSheet` lists every page's rows and texts for `tools/lab/ui-tests/note-sheet.cjs`.
+
+## The upload's result (guided, 2026-12-14)
+When a reading ends, `js/my-songs.js` createUpload draws Screen A "Your song is ready" (`#upBody.up-a`): two big play
+buttons side by side ("Hear it on the oud" / "Hear your recording"), "Move the song" (`moveTo`, always from the song as
+read, saved in 'oudcoach-mysongs'), one brass "Practice line 1 ›" and a quiet "Something's off". The play buttons
+(`playPair`) drive the one comparison player (`#comparePanel`, js/song-compare.js) that app.js `onPreview` places in a
+hidden host beside them: a tap presses that player's source button (so one playing stops the other) and a
+MutationObserver on the host mirrors its state (playing = pearl ring, "Getting it ready…"). "Something's off" opens
+Screen B (`#upBody.up-b`, `job.step` 1..n): the maqam (and the second when unsure), the tuning and "Play the notes at"
+(only when the tuning was read away from standard), the counts, the name; Back / Next, the last step's main button
+"Practice line 1 ›" and "Make another". The name is kept in `job.typed` and saved by `job.applyName`. Screen A reveals
+once per song (tokens, none under Reduce Motion); a step comes in from 10 px. Test: `tools/lab/ui-tests/upload-guided.cjs`.
 
 ## Takes (what the owner sends)
 Send to Claude shares two files named oud-take-DATE-TIME: a `.json` report and an `.m4a` recording (the

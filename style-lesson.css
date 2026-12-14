@@ -108,6 +108,9 @@
 #lesson #stage #strip .chip.ok.close::after { content: "≈" / ""; background: var(--warn); color: var(--on-gold); }
 #lesson #stage #strip .chip.bad::after { content: "✕" / ""; background: var(--bad); color: var(--white); }
 #lesson #stage #strip .br { flex: 0 0 100%; height: 0; margin: 0; }
+/* WHOLE_FIT (2026-12-14): a whole song's sheet too tall for the screen scrolls inside itself (js/app.js fitStage) */
+#lesson #stage #strip.fit-scroll { overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+#lesson #stage #strip.fit-scroll::-webkit-scrollbar { display: none; }
 #lesson #stage #strip .grp { position: relative; display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 14px; padding: 2px;
   border: 1.5px dashed var(--warn); border-radius: var(--r-tile); }
 /* FAST_ONE (2026-12-12, overall critique item 14: the label was defined 4 times and hid under the ×3 chip): the one FAST
@@ -511,3 +514,37 @@ body.in-lesson { padding-bottom: 0; }
 /* RC15 (recheck 13-6): the pass rule at rest is a quiet secondary line, not as loud as "String 2 · open". Only its words shrink:
    the .msg slot keeps its size, so nothing moves when he taps Start */
 #lesson #stage .msg.rule > span { font-size: var(--t-sub); font-weight: 500; color: var(--muted); }
+
+/* MUSIC_MOTION (2026-12-14, js/app.js musicMotion): only the music moves. The plucked string's bending part is a path (no
+   fill); a dot coming in from an open string is the finger dot itself; under Reduce Motion the playing note is lit, not
+   animated */
+.neck .vib { fill: none; }
+.neck .mm-ghost { pointer-events: none; }
+#lesson #stage .big-note.lit { color: var(--pearl-2); text-shadow: 0 0 18px var(--pearl-glow); }
+
+/* CAPTURE (2026-12-14, js/app.js capture; the owner's TikTok safe zones): the clean 9:16 view of the whole song. Only the
+   title, the playing note with its string and finger, the neck and the chips; 12% empty at the top, 18% at the bottom,
+   14% on the right, never less than the phone's insets; the stage is zoomed (--cap-zoom) to fill what is left */
+html.capture .tabbar, html.capture .toast, html.capture .update-bar,
+html.capture #lesson .bar, html.capture #lesson #stage .steps, html.capture #lesson #stage .step-hint, html.capture #lesson #stage .guided-label,
+html.capture #lesson #stage .lesson-foot, html.capture #lesson #stage .msg, html.capture #lesson #stage .mic, html.capture #lesson #stage .big-next,
+html.capture #lesson #stage .mem-line, html.capture #lesson #stage .ear-listen, html.capture #lesson #stage .real-stage, html.capture #lesson #stage .result { display: none; }
+html.capture #lesson { position: fixed; inset: 0; z-index: 9; display: flex; flex-direction: column; overflow: hidden; background: var(--bg);
+  padding: max(12vh, calc(env(safe-area-inset-top) + 8px)) 14vw max(18vh, calc(env(safe-area-inset-bottom) + 8px)) 6vw; }
+html.capture #lesson #stage { zoom: var(--cap-zoom, 1); flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; width: auto; max-width: none; margin: 0; padding: 0; }
+html.capture #lesson #stage .cap-title:not([hidden]) { display: block; margin: 4px 0; font: 600 var(--t-sub)/1.3 var(--ui); color: var(--muted); text-align: center; }
+html.capture #lesson #stage .cap-title.ar { font-family: var(--ar); }
+html.capture #lesson #stage .big { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; justify-content: flex-start; padding: 0; }
+html.capture #lesson #stage .note-box { order: 1; margin-top: 48px; font-size: var(--t-d3); }   /* Amiri's tall line and the raised ♭ / ½♭ sit clear of the title */
+html.capture #lesson #stage .big-note { margin-bottom: 0; }
+html.capture #lesson #stage .neck .lbl { display: none; }
+html.capture #lesson #stage .big-where { order: 2; }
+html.capture #lesson #stage .neck { order: 3; max-width: none; margin: 12px auto 0; }
+html.capture #lesson #stage #strip { order: 4; flex: 1 1 auto; min-height: 0; flex-wrap: wrap; justify-content: center; overflow-x: hidden; overflow-y: auto; margin: 16px 0 0; padding: 10px 0 0; scrollbar-width: none;
+  mask-image: linear-gradient(to bottom, var(--black) 78%, transparent); -webkit-mask-image: linear-gradient(to bottom, var(--black) 78%, transparent); }   /* a row cut by the box fades out */
+html.capture #lesson #stage #strip::-webkit-scrollbar { display: none; }
+html.capture #lesson #stage #strip .br { display: block; }
+html.capture #lesson #stage #strip .grp { flex-wrap: wrap; }
+.cap-exit { position: fixed; top: calc(env(safe-area-inset-top) + 8px); left: 12px; z-index: 60; min-height: var(--btn-h-sm); padding: 0 18px; border: 0;
+  border-radius: var(--r-pill); background: var(--card2); color: var(--text); font: 650 var(--t-sub) var(--ui); }
+.cap-exit[hidden] { display: none; }

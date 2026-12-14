@@ -7,6 +7,7 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+<<<<<<< HEAD
 ## 2026-12-14 [claude] TikTok video 1 final: «حب إيه» opening phrase, design A3 + phrase map (tools/tiktok/neck, Remotion)
 - After many owner rounds (stills only, sent in chat; ntfy notes): final template = picture 4 (A3): song header with an
   opening banner, big note, ONE pill in his Saudi wording (وتر ٣ · إصبع ثاني / وتر ٣ فاضي), a 90 % neck (to scale along
@@ -79,6 +80,22 @@ another agent's entry; add a correction line. Keep entries short; older entries 
   neck to scale (600 mm, fretless), courses in colours, a decaying two-mode standing wave from the finger to the bridge (5.2 Hz visual,
   smooth at 60 fps), finger marker slide, risha stroke, note lane at constant speed. Mockup (3 stills + 5 s clip, notes marked «مثال»)
   sent; sound sync 13/14 within 9 ms. Not checked: his eye on it, his iPhone. Next: his yes or notes, then the analyzed notes.
+=======
+## 2026-12-14 [claude] Build 2026-12-13.28: guided Your song is ready; music motion; clean 9:16 capture view
+- Merged work14/guided (js/my-songs.js the done screen + .up-* styles; architecture.md) and work14/motion12 (js/app.js lesson / neck /
+  capture, style-lesson.css, style.css --ui Arabic fallback, js/howto.js chevrons drawn; quality.md Motion standard). Lead: the capture
+  options are also read after the hash (#/lesson/all/listen?tiktok=1&play=1), for the TikTok session's capture.
+- Owner's words (2026-12-14): hear it, raise or lower it on the same page, then practice; other settings guided after; animate the music
+  only (glow, slight string shake, accurate smooth finger slide, clean risha arrows), never menus.
+- Tested (Chromium, the merged copy): check_release, unit 105/105, lint_css 0, check_docs, smoke; lesson-short 65, orn-lesson 55,
+  lessonfix-fit 196, lessonui-stage 120, music-motion 22 (glow/shake worst 15 ms, finger arrival worst 21 ms at 1x), capture-mode 28
+  (safe zones 12/18/14 % at 1080x1920), design-measure 107, design-system 15, top-inset 11, songs-page 55, home-flows 25,
+  motion-system 59, upload-guided 45, song-move 9, tech-csp PASS; both capture address forms open and play. Not tested: his iPhone, Safari.
+- Seen, not fixed (motion builder): a tall note name overlaps the hint in Listen at 390x844 (older); the whole-song Listen at 375x667 is
+  47 px taller than the screen (older); coming off an open string the dot fades in on its way. Guided: Video's pitch is not on the song
+  page; old lab scripts upload_progress_test / upload_movie_test / tap_everything_test expect the old result screen.
+- Next: the TikTok session (tools/tiktok/, not ours) captures from ?tiktok=1&play=1; iOS synced with iOS/sync.sh.
+>>>>>>> origin/main
 
 ## 2026-12-14 [claude] Build 2026-12-13.27: solid Stop icon; pencil icon; iOS app synced
 - A review before his first TikTok recording saw boxes: Stop's icon was an outlined square (js/icons.js stop: now filled); '✎ Edit notes'

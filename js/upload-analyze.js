@@ -1614,7 +1614,7 @@ export function readTuning(ts, track, pm, appKeys = null) {
   // usual tonic that fits within K0_TOL of the best is taken; and a half step down needs K1_MIN picks (a 7-pick take was
   // read a half step low). Real tuned-down recordings (Player 1 / 2 -0.9, the half-steps drill -2.0, 16-pick scales
   // -0.9) keep their reading only if no in-tune usual reading fits nearly as well: checked on them before keeping.
-  if (!pick && IN_TUNE_FIRST) {
+  if (!pick && IN_TUNE_FIRST && (ts.length < 30 || C >= 0.08)) {
     pick = fits.filter((f) => f.cost <= C * (1 + K0_TOL) && usual(f.fam, f.tonic) && Math.abs(f.off) <= 0.5).sort((a, b) => a.cost - b.cost || byOpen(a, b)).map((f) => ({ ...f, shift: 0 }))[0] || null;
   }
   for (let k = 1; !pick && k <= 3; k++) {
@@ -1794,17 +1794,20 @@ export function lastPass(r, appKeys, { twin = TWIN_DROP, bleed = RING_BLEED, ech
       drop.add(i); out.echoDropped.push([n[0], n[1]]);
     });
   }
-  // SUB_BASS_CLEAN (2026-12-13): notes below low fa (midi < 41, string 6 artifacts) are either quiet/twin ghosts (dropped)
-  // or a low string misread an octave down (lifted +12 st). Measured 0 true notes lost across all 72 dev clips (+5 rescued).
+  // SUB_BASS_CLEAN (2026-12-13, updated 2026-12-14): notes below low fa (midi < 41) are dropped if quiet/twin or if
+  // BOTH witnesses confirm a real sub-41 bass string (below standard oud faL, no recorded pluck sample -> never smash
+  // +12 st into the melody or blast synth fallback), and lifted +12 st only when it is a subharmonic misread.
   if (SUB_BASS_CLEAN && N.length) {
     out.subBassCleaned = [];
+    const sameSub = (a, b) => !!(a && b && mid(a) != null && mid(b) != null && Math.abs(mid(a) - mid(b)) <= 0.3);
     const upKeyOf = (m) => PREF.find((k) => appKeys[k] && Math.abs(appKeys[k].midi - (m + 12)) < 0.3) || null;
     N.forEach((n, i) => {
       if (drop.has(i)) return;
       const m = mid(n[1]); if (m == null || m >= 41) return;
-      const lv = L[i] ?? 0;
+      const lv = L[i] ?? 0, w = W[i] || {};
       const hasTwin = N.some((x, j) => j !== i && !drop.has(j) && Math.abs(x[0] - n[0]) < 0.005);
-      if (hasTwin || lv <= -9) { drop.add(i); out.subBassCleaned.push([n[0], n[1], 'drop']); }
+      const trueSub = sameSub(w.sieve, n[1]) && sameSub(w.pyin, n[1]);
+      if (hasTwin || lv <= -9 || trueSub) { drop.add(i); out.subBassCleaned.push([n[0], n[1], trueSub ? 'dropSub' : 'drop']); }
       else {
         const uk = upKeyOf(m);
         if (uk) { N[i] = [n[0], uk, ...n.slice(2)]; out.subBassCleaned.push([n[0], n[1], uk]); }
@@ -1827,7 +1830,7 @@ export function lastPass(r, appKeys, { twin = TWIN_DROP, bleed = RING_BLEED, ech
         (lv0 <= -10 && (N[i1][0] - N[i0][0] <= 0.35 || noWit0))
         || (lv0 <= -7 && lv1 - lv0 >= 10 && noWit0)
       );
-      const floorStart = i0 === 0 && (r.start || 0) <= 0.08 && lv0 <= -11.5 && lv1 - lv0 >= 12 && !sameM0(w0.sieve, w0.pyin);
+      const floorStart = i0 === 0 && lv0 <= -10.5 && lv1 - lv0 >= 11 && !sameM0(w0.sieve, w0.pyin);
       if (quietG || floorStart) {
         drop.add(i0); out.startQuietDropped.push([N[i0][0], N[i0][1]]); i0 = i1;
       } else break;
@@ -1874,7 +1877,9 @@ export function lastPass(r, appKeys, { twin = TWIN_DROP, bleed = RING_BLEED, ech
     out.acousticPruned = [];
     const st0 = r.start || 0;
     const sameM = (a, b) => !!(a && b && mid(a) != null && mid(b) != null && Math.abs(mid(a) - mid(b)) <= 0.3);
+    const samePc = (a, b) => { if (!a || !b || mid(a) == null || mid(b) == null) return false; const d = (((mid(a) - mid(b)) % 12) + 12) % 12; return d < 0.3 || d > 11.7; };
     const inStrongTrem = (t) => (r.tremolo || []).some((sp) => (sp.from === 'train' || sp.from === 'run4' || sp.two) && t >= sp.t0 - 0.03 && t <= sp.t1 + 0.03);
+    const inAnyTrem = (t) => (r.tremolo || []).some((sp) => t >= sp.t0 - 0.03 && t <= sp.t1 + 0.03);
     const bJump = (tAbs) => bandLevel(y, tAbs) - bandLevel(y, tAbs - 0.055);
     N.forEach((n, i) => {
       if (drop.has(i)) return;
@@ -1883,21 +1888,44 @@ export function lastPass(r, appKeys, { twin = TWIN_DROP, bleed = RING_BLEED, ech
       let ni = i + 1; while (ni < N.length && drop.has(ni)) ni++;
       const prev = pi >= 0 ? N[pi] : null, next = ni < N.length ? N[ni] : null;
       let why = null;
+      const agS = sameM(w.sieve, n[1]), agP = sameM(w.pyin, n[1]);
+      const cl = clickDb(y, tAbs) ?? -99, bj = bJump(tAbs);
       if (n[3] === 'r' && prev && w.rise != null && w.rise <= 1.0 && lv >= -3.0 && n[0] - prev[0] >= 0.100 && !inStrongTrem(n[0])) {
-        const cl = clickDb(y, tAbs) ?? -99;
-        if (cl < 4.0 && bJump(tAbs) <= 0.2) why = 'deadEchoR';
+        if (cl < 4.0 && bj <= 0.2) why = 'deadEchoR';
+      } else if (n[3] === 'r' && !inAnyTrem(n[0]) && prev && prev[1] === n[1] && n[0] - prev[0] <= 0.14 && lv <= -7.0 && w.rise != null && w.rise <= -6.0) {
+        why = 'deepFallSameR';
       } else if (prev && prev[1] === n[1] && n[0] - prev[0] <= 0.14 && lv <= -5.0 && w.rise != null && w.rise <= -1.0 && !inStrongTrem(n[0])) {
-        const cl = clickDb(y, tAbs) ?? -99;
-        if (cl < 3.5 && bJump(tAbs) <= -1.5) why = 'quietSameEcho';
+        if (cl < 3.5 && bj <= -1.5) why = 'quietSameEcho';
       } else if (prev && prev[1] === n[1] && n[0] - prev[0] <= 0.10 && lv <= -2.5 && w.rise != null && w.rise <= -2.5 && !inStrongTrem(n[0])) {
-        if (bJump(tAbs) <= -3.5) why = 'fastBounceDrop';
+        if (bj <= -3.5) why = 'fastBounceDrop';
       } else if (isG(n)) {
-        if (prev && prev[1] === n[1] && n[0] - prev[0] <= 0.11 && !sameM(w.sieve, n[1]) && bJump(tAbs) <= -2.0) why = 'sameKeyFallG';
-        else if (lv <= -11 && !sameM(w.sieve, n[1]) && !sameM(w.pyin, n[1]) && w.rise != null && w.rise <= -2.0 && bJump(tAbs) <= -3.0) why = 'floorNoWitG';
-        else if (lv <= -4 && !sameM(w.sieve, n[1]) && !sameM(w.pyin, n[1]) && (clickDb(y, tAbs) ?? -99) < 5.0 && bJump(tAbs) <= -2.0) why = 'noWitFallG';
-        else if (lv <= -8.5 && !sameM(w.sieve, n[1]) && (clickDb(y, tAbs) ?? -99) <= -2.0 && bJump(tAbs) <= -3.0) why = 'quietNegG';
-      } else if (prev && next && prev[1] === next[1] && n[1] !== prev[1] && lv <= -8.5 && !sameM(w.pyin, n[1]) && n[0] - prev[0] <= 0.12 && next[0] - n[0] <= 0.12) {
-        if ((clickDb(y, tAbs) ?? -99) < 4.0 && bJump(tAbs) <= -3.0) why = 'sandwichOvertone';
+        if (prev && prev[1] === n[1] && n[0] - prev[0] <= 0.11 && !agS && bj <= -2.0) why = 'sameKeyFallG';
+        else if (lv <= -11 && !agS && !agP && w.rise != null && w.rise <= -2.0 && bj <= -3.0) why = 'floorNoWitG';
+        else if (lv <= -4 && !agS && !agP && cl < 5.0 && bj <= -2.0) why = 'noWitFallG';
+        else if (lv <= -8.5 && !agS && cl <= -2.0 && bj <= -3.0) why = 'quietNegG';
+        else if (!inAnyTrem(n[0]) && prev && prev[1] === n[1] && n[0] - prev[0] <= 0.55 && lv <= -2.5 && (L[pi] ?? 0) - lv >= 3.0 && cl < 1.5 && bj <= 0.0 && (w.rise == null || w.rise <= 0.5)) why = 'sameKeyRingG';
+        else if (!inAnyTrem(n[0]) && prev && prev[1] === n[1] && n[0] - prev[0] <= 0.20 && lv <= -2.0 && cl <= -3.0 && w.rise != null && w.rise <= 0.0) why = 'sameNegClickG';
+        else if (!inStrongTrem(n[0]) && prev && prev[1] === n[1] && n[0] - prev[0] <= 0.14 && !agS && bj <= -1.0 && w.rise != null && w.rise <= -2.5) why = 'sameFallGNoCl';
+        else if (!inStrongTrem(n[0]) && !agS && !agP && cl <= -4.0 && w.rise != null && w.rise <= -2.0) why = 'negClickDeadG';
+        else if (!inStrongTrem(n[0]) && !agS && lv <= -10.0 && bj <= -1.5) why = 'floorDecayG';
+        else if (!inStrongTrem(n[0]) && !agS && !agP && lv <= -3.5 && bj <= 0.0 && (w.rise == null || w.rise <= 1.0)) why = 'noWitDeadG';
+        else if (!inStrongTrem(n[0]) && !agS && !agP && lv <= -10.5 && bj <= -0.5) why = 'floorGhostG';
+        else if (!inStrongTrem(n[0]) && prev && n[0] - prev[0] <= 0.055 && cl <= -2.0 && bj <= 0.5) why = 'fastNegClickG';
+        else if (!inStrongTrem(n[0]) && prev && prev[1] === n[1] && n[0] - prev[0] <= 0.135 && lv <= -2.0 && bj <= -0.8 && w.rise != null && w.rise <= 2.0) why = 'closeDecayEchoG';
+      } else if (!inAnyTrem(n[0]) && lv <= -10.0 && bj <= -3.0 && w.rise != null && w.rise <= -1.0) {
+        why = 'floorPlungeMain';
+      } else if (!inAnyTrem(n[0]) && !agP && bj <= -3.5 && lv <= -3.0 && (w.rise == null || w.rise <= 8.0)) {
+        why = 'deepDropMain';
+      } else if (!inAnyTrem(n[0]) && !agS && !agP && lv <= -8.5 && bj <= -0.5) {
+        why = 'noWitDeepMain';
+      } else if (!inStrongTrem(n[0]) && lv <= -8.8 && !agP && bj <= 0.5 && (w.rise == null || w.rise <= 2.5)) {
+        why = 'floorWrongMain';
+      } else if (!inStrongTrem(n[0]) && w.pyin == null && bj <= -1.2 && lv <= -3.5 && (w.rise == null || w.rise <= 1.0)) {
+        why = 'unvoicedDecay';
+      } else if (!inStrongTrem(n[0]) && !samePc(w.pyin, n[1]) && cl < 8.0 && w.rise != null && w.rise <= -1.0 && bj <= -0.8 && lv <= -2.5) {
+        why = 'wrongDecayMain';
+      } else if (prev && next && prev[1] === next[1] && n[1] !== prev[1] && lv <= -8.5 && !agP && n[0] - prev[0] <= 0.12 && next[0] - n[0] <= 0.12) {
+        if (cl < 4.0 && bj <= -3.0) why = 'sandwichOvertone';
       }
       if (why) { drop.add(i); out.acousticPruned.push([n[0], n[1], why]); }
     });
@@ -1909,15 +1937,22 @@ export function lastPass(r, appKeys, { twin = TWIN_DROP, bleed = RING_BLEED, ech
     const sameM = (a, b) => !!(a && b && mid(a) != null && mid(b) != null && Math.abs(mid(a) - mid(b)) <= 0.3);
     const inAnyTrem = (t) => (r.tremolo || []).some((sp) => t >= sp.t0 - 0.04 && t <= sp.t1 + 0.04);
     for (let i = 0; i + 1 < N.length; i++) {
-      if (drop.has(i) || drop.has(i + 1) || inAnyTrem(N[i][0])) continue;
-      const n = N[i], nx = N[i + 1], dt = nx[0] - n[0];
+      if (drop.has(i) || inAnyTrem(N[i][0])) continue;
+      let ni = i + 1; while (ni < N.length && drop.has(ni)) ni++;
+      if (ni >= N.length) break;
+      const n = N[i], nx = N[ni], dt = nx[0] - n[0];
       if (dt > 0.078) continue;
-      const lv = L[i] ?? 0, lvN = L[i + 1] ?? 0, w = W[i] || {}, wN = W[i + 1] || {};
+      const lv = L[i] ?? 0, lvN = L[ni] ?? 0, w = W[i] || {}, wN = W[ni] || {};
       const sameKey = n[1] === nx[1];
       const nxConf = sameM(wN.sieve, nx[1]) || sameM(wN.pyin, nx[1]);
+      const preSieveNext = !sameKey && y && dt <= 0.068 && lv <= -6.0 && lvN - lv >= 7.5 && nxConf && sameM(w.sieve, nx[1])
+        && (bandLevel(y, (r.start || 0) + n[0]) - bandLevel(y, (r.start || 0) + n[0] - 0.055)) <= 0.0;
       if ((sameKey && lv <= -4.0 && lvN - lv >= 6.0 && nxConf)
-        || (!sameKey && lv <= -7.5 && lvN - lv >= 7.5 && !sameM(w.pyin, n[1]) && nxConf)) {
-        drop.add(i); out.preAttackPruned.push([n[0], n[1], sameKey ? 'preSame' : 'preBrush']);
+        || (sameKey && dt <= 0.065 && lv <= -8.0 && lvN - lv >= 9.0 && !isG(nx))
+        || (sameKey && dt <= 0.060 && lv <= -3.5 && lvN - lv >= 4.5 && nxConf)
+        || (!sameKey && lv <= -7.5 && lvN - lv >= 7.5 && !sameM(w.pyin, n[1]) && nxConf)
+        || preSieveNext) {
+        drop.add(i); out.preAttackPruned.push([n[0], n[1], sameKey ? 'preSame' : preSieveNext ? 'preSieveNext' : 'preBrush']);
       }
     }
   }
@@ -2010,6 +2045,22 @@ export function lastPass(r, appKeys, { twin = TWIN_DROP, bleed = RING_BLEED, ech
           const spanDur = Math.max(0.15, keptMain[keptMain.length - 1][0] - keptMain[0][0]);
           const mainRate = (keptMain.length - 1) / spanDur;
           return purity >= 0.75 && ((keptMain.length >= 4 && mainRate >= 4.8) || (keptMain.length >= 3 && mainRate >= 8.0));
+        }
+        if (!sp.two && sp.from === 'train') {
+          const keptAll = r.notes.filter((n) => n[0] >= sp.t0 - 0.03 && n[0] <= sp.t1 + 0.03 && mid(n[1]) != null && famPc(mid(n[1]), sp.midi));
+          if ((sp.rate || 0) < 12 && keptMain.length < 3 && keptAll.length < 0.50 * (sp.count || 0)) return false;
+          if ((sp.count || 0) <= 10 && keptMain.length <= 2 && keptAll.length < 0.60 * (sp.count || 0) && Array.isArray(sp.gains) && sp.gains.length >= 4) {
+            const innerMin = Math.min(...sp.gains.slice(1, -1));
+            if (innerMin < 0.40) return false;
+          }
+        }
+        if (!sp.two && allMain.length >= 4 && keptMain.length / allMain.length < 0.70) {
+          // Keep strict two-string alternating tremolos (e.g. re+sol fourth) that were not tagged sp.two
+          const oddM = allMain.filter((n) => !famPc(mid(n[1]), sp.midi));
+          const oddKs = new Set(oddM.map((n) => n[1]));
+          const turnsM = allMain.slice(1).filter((n, q) => famPc(mid(n[1]), sp.midi) !== famPc(mid(allMain[q][1]), sp.midi)).length;
+          const isTwoAlt = oddKs.size === 1 && oddM.length >= 3 && keptMain.length >= 3 && turnsM >= 0.75 * (allMain.length - 1);
+          if (!isTwoAlt) return false;
         }
         if (!prunedAny || sp.from === 'train' || sp.from === 'run4' || sp.from === 'burst' || sp.two) return true;
         return keptMain.length >= ((sp.rate || 0) >= 15 ? 2 : 3);
@@ -2960,8 +3011,11 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
             Pseg = checkMidHalf(IN[i0].t, IN[j0].t, Pseg);
             const t0r = IN[i0].t, t1r = IN[j0].t, rr = (j0 - i0) / Math.max(1e-3, t1r - t0r), sr = surRate(t0r, t1r), gr = 1 / Pseg;
             sr0 = sr;
-            nf = core + (Math.max(rr, gr) >= 7 ? fifth : 0);
-            const fastMelOk = sr < 3.0 || (gr < 11 ? rr >= Math.max(0.62 * gr, 1.25 * sr) : rr >= 0.35 * gr);
+            // Only count a low +7 st fifth as part of a monotone tremolo when it is a minor stray (<=25%), never an alternating melody (e.g. laL <-> miN)
+            const lowFifthOk = Math.max(rr, gr) >= 7 && fifth <= 0.25 * Math.max(1, core + fifth);
+            nf = core + (lowFifthOk ? fifth : 0);
+            const slowRealOk = gr < 11 ? rr >= 0.55 * gr : rr >= 0.22 * gr;
+            const fastMelOk = slowRealOk && (sr < 3.0 || (gr < 11 ? rr >= Math.max(0.62 * gr, 1.25 * sr) : rr >= 0.35 * gr));
             ok = gr >= 4.85 && fastMelOk && (gr >= 1.8 * sr || (Math.max(rr, gr) >= 1.6 * sr && rr >= 1.35 * sr));
           }
           if ((nf >= 5 || (TREM_FAST_TRAIN && nf === 4 && 1 / Pseg >= 13 && (sr0 < 3.0 || (j0 - i0) / Math.max(1e-3, IN[j0].t - IN[i0].t) >= 11))) && ok) {   // its span: first to last note +- 0.3 P (not beyond the train); count = length / P + 1; rate = 1 / P
@@ -2993,8 +3047,11 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
             if (!pcIs(IN[0].m, topPc) && topK.length) a1 = Math.max(a, at[topK[0]] - 0.3 * P);
             if (!pcIs(IN[IN.length - 1].m, topPc) && topK.length) b1 = Math.min(b, IN[IN.length - 1].t - 0.05);
             const { name, nm } = nameOf(a1, b1, topK), n1 = Math.round((b1 - a1) / P) + 1, G = Array.from({ length: n1 }, (_, q) => a1 + q * P), L0 = bandLevel(y, a1);
-            made.push({ t0: Math.round((a1 - base) * 1000) / 1000, t1: Math.round((b1 - base) * 1000) / 1000, midi: nm, key: name, rate: Math.round(100 / P) / 100, count: n1,
-              start: Math.round((a1 - base) * 1000) / 1000, times: G.map((t) => Math.round((t - base) * 1000) / 1000), gains: G.map((t) => Math.round(Math.min(1.5, Math.max(0.3, 10 ** ((bandLevel(y, t) - L0) / 20))) * 1000) / 1000), from: 'train' });
+            const trebFast = IN.length <= 3 ? trebleAttacks(y).filter((t) => t >= a1 - 0.02 && t <= b1 + 0.02).length : n1;
+            if (trebFast >= Math.max(3, Math.ceil(0.45 * n1))) {
+              made.push({ t0: Math.round((a1 - base) * 1000) / 1000, t1: Math.round((b1 - base) * 1000) / 1000, midi: nm, key: name, rate: Math.round(100 / P) / 100, count: n1,
+                start: Math.round((a1 - base) * 1000) / 1000, times: G.map((t) => Math.round((t - base) * 1000) / 1000), gains: G.map((t) => Math.round(Math.min(1.5, Math.max(0.3, 10 ** ((bandLevel(y, t) - L0) / 20))) * 1000) / 1000), from: 'train' });
+            }
           }
         }
         if (made.length === made0 && !made.some((x) => x.t0 + base < b && x.t1 + base > a)) {   // two notes taking turns over the whole train
@@ -3581,6 +3638,44 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
       neuralRescued++;
     }
     res.neuralRescued = neuralRescued;
+  }
+  // NATIVE_ML_VETO (iOS CoreML only, 100% inert on web when neural == null): use BasicPitch neural onset curve +
+  // CREPE-full pitch track to veto quiet/unconfirmed reverb-tail ghost notes where BasicPitch sees zero pluck (<0.05)
+  // and 80-4000 Hz broadband energy is not rising (bj <= 0.0). Never touches notes inside tremolos or dual-witness plucks.
+  let neuralVetoed = 0;
+  if (neural && neural.bp && neural.bp.o && neural.bp.o.length && res.notes.length >= 2) {
+    const bp = neural.bp, st = res.start || 0;
+    const midK = (k) => (k && appKeys[k] ? appKeys[k].midi : null);
+    const sameK = (a, b) => !!(a && b && midK(a) != null && midK(b) != null && Math.abs(midK(a) - midK(b)) <= 0.3);
+    const inAnyT = (t) => (res.tremolo || []).some((sp) => t >= sp.t0 - 0.03 && t <= sp.t1 + 0.03);
+    const bpPeak = (tAbs) => {
+      let lo = 0, hi = bp.t.length;
+      while (lo < hi) { const mid = (lo + hi) >> 1; if (bp.t[mid] < tAbs - 0.045) lo = mid + 1; else hi = mid; }
+      let mx = 0;
+      for (let k = lo; k < bp.t.length && bp.t[k] <= tAbs + 0.045; k++) if (bp.o[k] > mx) mx = bp.o[k];
+      return mx;
+    };
+    const keepN = res.notes.map((n, i) => {
+      if (inAnyT(n[0])) return true;
+      const tAbs = st + n[0], lv = res.levels ? (res.levels[i] ?? 0) : 0, w = res.witnesses ? (res.witnesses[i] || {}) : {};
+      const agS = sameK(w.sieve, n[1]), agP = sameK(w.pyin, n[1]);
+      if (agS && agP && n[3] !== 'g') return true;
+      const bj = bandLevel(y, tAbs) - bandLevel(y, tAbs - 0.055);
+      if (bj > 0.0) return true;
+      const pk = bpPeak(tAbs);
+      if (pk >= 0.05) return true;
+      if ((n[3] === 'g' && lv <= -2.0 && !(agS && agP)) || (n[3] !== 'g' && lv <= -3.5 && !agP)) {
+        neuralVetoed++;
+        return false;
+      }
+      return true;
+    });
+    if (neuralVetoed && keepN.some(Boolean)) {
+      res.notes = res.notes.filter((_, i) => keepN[i]);
+      if (res.levels && res.levels.length === keepN.length) res.levels = res.levels.filter((_, i) => keepN[i]);
+      if (res.witnesses && res.witnesses.length === keepN.length) res.witnesses = res.witnesses.filter((_, i) => keepN[i]);
+    }
+    res.neuralVetoed = neuralVetoed;
   }
   Object.assign(res, ornPass(res, appKeys, y));   // ORN_*: ornaments onto their main notes
   res.oud = oudCheck(res);   // UP_NOT_OUD: read by the page before The Ear (js/my-songs.js notOud)
