@@ -400,11 +400,11 @@ test('ACOUSTIC_ECHO_PRUNE drops fastBounceDrop, quietSameEcho, and floorNoWitG w
   assert.ok(out.acousticPruned.some((x) => x[2] === 'floorNoWitG'));
 });
 
-test('SUB_BASS_CLEAN keeps true dual-witness sub-41 bass notes low instead of lifting +12 st into the melody', () => {
+test('SUB_BASS_CLEAN drops true dual-witness sub-41 bass notes instead of lifting +12 st or blasting synth', () => {
   const r = {
     start: 0,
     notes: [
-      [0.20, 'miLL', 1],   // real low bass pedal (both sieve & pyin read miLL) -> keepLow as 'g'
+      [0.20, 'miLL', 1],   // real low bass pedal (both sieve & pyin read miLL) -> dropSub
       [0.60, 're', 1],
     ],
     levels: [-2, 0],
@@ -415,9 +415,9 @@ test('SUB_BASS_CLEAN keeps true dual-witness sub-41 bass notes low instead of li
     tremolo: [],
   };
   const out = lastPass(r, NOTES);
-  assert.equal(r.notes[0][1], 'miLL');
-  assert.equal(r.notes[0][3], 'g');
-  assert.ok(out.subBassCleaned.some((x) => x[2] === 'keepLow'));
+  assert.equal(r.notes.length, 1);
+  assert.equal(r.notes[0][1], 're');
+  assert.ok(out.subBassCleaned.some((x) => x[2] === 'dropSub'));
 });
 
 test('lastPass drops impure monotone train tremolos over melody while keeping strict two-string tremolos', () => {
@@ -441,4 +441,66 @@ test('lastPass drops impure monotone train tremolos over melody while keeping st
   lastPass(r, NOTES);
   assert.equal(r.tremolo.length, 1);
   assert.equal(r.tremolo[0].key, 're');
+});
+
+test('ACOUSTIC_ECHO_PRUNE drops sameKeyRingG and floorWrongMain, and PRE_ATTACK_DROP bridges dropped intermediate notes', () => {
+  const sr = 22050, y = new Float32Array(sr * 3);
+  const addPluck = (t0, f0, amp, tau) => {
+    const s0 = Math.round(t0 * sr), len = Math.round(1.0 * sr);
+    for (let i = 0; i < len && s0 + i < y.length; i++) {
+      const tt = i / sr, env = Math.exp(-tt / tau);
+      let s = 0; for (let h = 1; h <= 24; h++) s += (1 / h) * Math.sin(2 * Math.PI * h * f0 * tt);
+      y[s0 + i] += amp * env * s;
+    }
+  };
+  addPluck(0.20, 293.66, 0.45, 0.35);  // real re at 0.20s -> still decaying smoothly at 0.50s (sameKeyRingG)
+  addPluck(1.20, 392.00, 0.50, 0.20);  // real sol at 1.20s
+  const r = {
+    start: 0,
+    notes: [
+      [0.20, 're', 1],             // real main pluck
+      [0.50, 're', 1, 'g'],        // same-key reverb ring 300 ms later, both witnesses hear ringing re, no click/rise -> sameKeyRingG
+      [0.85, 'fa', 1],             // quiet floor wrong-pitch main note in decaying tail -> floorWrongMain
+      [1.145, 'sol', 1],           // quiet pre-attack touch 55 ms before loud sol
+      [1.170, 'mi', 1, 'g'],       // intermediate floor ghost dropped by ACOUSTIC_ECHO_PRUNE
+      [1.20, 'sol', 1],            // real loud sol
+    ],
+    levels: [2.0, -4.0, -10.0, -10.5, -11.5, 1.5],
+    witnesses: [
+      { sieve: 're', pyin: 're', rise: 14 },
+      { sieve: 're', pyin: 're', rise: -0.5 },
+      { sieve: 'fa', pyin: 're', rise: 0.5 },
+      { sieve: 'la', pyin: 'sol', rise: -4.0 },
+      { sieve: 'la', pyin: 'fa', rise: -2.0 },
+      { sieve: 'sol', pyin: 'sol', rise: 16 },
+    ],
+    tremolo: [],
+  };
+  const out = lastPass(r, NOTES, { y });
+  assert.deepEqual(r.notes.map((n) => n[1]), ['re', 'sol']);
+  assert.ok(out.acousticPruned.some((x) => x[2] === 'sameKeyRingG'));
+  assert.ok(out.acousticPruned.some((x) => x[2] === 'floorWrongMain'));
+  assert.ok(out.preAttackPruned.some((x) => x[2] === 'preSame'));
+});
+
+test('lastPass drops hollow slow reverb train spans while preserving quiet same-family tremolos', () => {
+  const r = {
+    start: 0,
+    notes: [
+      // Hollow slow reverb span: 8-stroke claim, only 2 written notes
+      [0.20, 'sol', 1], [0.90, 'sol', 1, 'g'],
+      // Genuine quiet (-8 dB) 6/s laL tremolo: 6 written 'g' strokes out of 6 claimed
+      [2.00, 'laL', 1, 'g'], [2.16, 'laL', 1, 'g'], [2.33, 'laL', 1, 'g'], [2.50, 'laL', 1, 'g'], [2.66, 'laL', 1, 'g'], [2.83, 'laL', 1, 'g'],
+      [3.50, 'doLL', 1, 'g'],
+    ],
+    levels: [0, -5, -8, -8, -8, -8, -8, -8, -12],
+    witnesses: Array.from({ length: 9 }, () => ({ rise: 3 })),
+    tremolo: [
+      { t0: 0.20, t1: 1.00, midi: 55, key: 'sol', rate: 8.5, count: 8, from: 'train' },
+      { t0: 2.00, t1: 2.83, midi: 45, key: 'laL', rate: 6.0, count: 6, from: 'train' },
+    ],
+  };
+  lastPass(r, NOTES);
+  assert.equal(r.tremolo.length, 1);
+  assert.equal(r.tremolo[0].key, 'laL');
 });
