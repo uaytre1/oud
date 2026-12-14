@@ -7,6 +7,14 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-14 [antigravity] Build 2026-12-13.24: Optional native iOS CoreML upload acceleration hook (HTDemucs + CREPE-full + BasicPitch)
+- Added an inert-on-web native CoreML hook (`js/my-songs.js`, `js/upload-worker.js`, `js/upload-analyze.js`) that activates ONLY inside the native iOS Capacitor app when `window.Capacitor?.Plugins?.OudNativeML` is bundled (GitHub web remains unchanged with zero regressions):
+  1. `js/my-songs.js`: streams decoded PCM in small Int16 chunks to `OudNativeML` (`HTDemucsOud_Q8` smart-gated background drum and voice isolation + `BasicPitch` neural onsets + `CREPEFull_Q8_B64` pitch), swaps in cleaned 44.1 kHz solo oud audio only when background drums or speech exceed clean-oud thresholds, and falls back seamlessly to offline JS on any error.
+  2. `js/upload-worker.js` & `js/upload-analyze.js`: accepts optional `{ neural }` (`crepe`, `bp`, `skipCrepe`), uses CoreML `CREPE-full` as the 4th pitch voter (skipping slow JS `crepe-tiny`), and rescues missed notes inside gaps of at least 0.30 s using `BasicPitch` onsets + `CREPE-full` pitch without adding false repeats or upper harmonics.
+- Verified end-to-end with shipping Swift CoreML `OudNativeMLEngine.swift` (exact vDSP STFT 136 dB SNR, HTDemucs Q8 22.4 dB SNR at 0.90 s per chunk): voice-over-oud rises from 50.0% to 77.8% main and 64.4% to 92.2% all; `eqa3` darbuka stripped cleanly (agree 0.34 -> 0.47, voiced 0.70 -> 0.83); clean solo oud skips separation cleanly.
+- Tested: `check_docs` OK, `lint_css` 0, `check_release` OK, 104 unit tests PASS (+1 new test in `tools/ci/unit/my-songs.test.mjs`), `smoke` OK, `offline_update_test` PASS, and full `xcodebuild` iOS build SUCCEEDED with compiled `.mlmodelc` models bundled.
+- Next: owner hits Play in Xcode on his iPhone to test native CoreML uploads live.
+
 ## 2026-12-14 [antigravity] Build 2026-12-13.23: General autonomous-recording hardening (END_QUIET_DROP, W2_OCTAVE, full-range OCT_TIE_LOW)
 - Audited all 72 dev exam clips (3,954 true notes) to generalize the three failure classes found on recent phone uploads so future user videos do not hit the same root causes:
   1. Start & end handling noise (`js/upload-analyze.js`): extended `START_QUIET_DROP` to catch `-7..-10 dB` unwitnessed pre-play bumps before a `>= 10 dB` louder real note and added symmetric `END_QUIET_DROP` to trim trailing `-10 dB` floor-quiet unwitnessed phone-stop clicks (removes 7 false starts + 7 false ends on autonomous iPhone takes with 0 true notes lost across all 72 dev clips).

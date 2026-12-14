@@ -331,3 +331,34 @@ test('ornPass mordent requires a short first note (<= 130 ms) so held beat phras
   assert.equal(phrase.notes.length, 4);
   assert.equal(phrase.notes[0][4], undefined);
 });
+
+test('analyze accepts optional iOS CoreML neural track (crepe + bp) without breaking web null path', async () => {
+  const { analyze } = await import('../../../js/upload-analyze.js');
+  // Synthesize a clean 3-note Bayati phrase (re -> fa -> sol, 0.5s apart) at 22050/32000/44100 Hz
+  const synth = (sr) => {
+    const out = new Float32Array(Math.round(sr * 2.2));
+    const notes = [[0.2, 50], [0.7, 53], [1.2, 55], [1.6, 53]];
+    for (const [t0, m] of notes) {
+      const f = 440 * 2 ** ((m - 69) / 12);
+      const i0 = Math.round(t0 * sr), len = Math.round(0.35 * sr);
+      for (let i = 0; i < len && i0 + i < out.length; i++) {
+        const tt = i / sr, env = Math.min(1, tt / 0.004) * Math.exp(-tt * 7);
+        out[i0 + i] += 0.25 * env * (Math.sin(2 * Math.PI * f * tt) + 0.5 * Math.sin(4 * Math.PI * f * tt) + 0.25 * Math.sin(6 * Math.PI * f * tt));
+      }
+    }
+    return out;
+  };
+  const y22 = synth(22050), y32 = synth(32000), y44 = synth(44100);
+  const rWeb = analyze(y22, y32, y44, NOTES);
+  assert.ok(rWeb.notes.length >= 3);
+  assert.equal(rWeb.neuralRescued, undefined);
+  // With neural track (skipCrepe + bp + crepe), analyze completes cleanly and populates neuralRescued
+  const tGrid = Array.from({ length: 100 }, (_, i) => +(i * 0.02).toFixed(3));
+  const mGrid = tGrid.map((t) => (t < 0.65 ? 50 : t < 1.15 ? 53 : t < 1.55 ? 55 : 53));
+  const cGrid = tGrid.map(() => 0.9);
+  const bpT = Array.from({ length: 160 }, (_, i) => +(i * 0.012).toFixed(3));
+  const bpO = bpT.map(() => 0.05);
+  const rNative = analyze(y22, y32, y44, NOTES, () => {}, { neural: { crepe: { t: tGrid, m: mGrid, c: cGrid }, bp: { t: bpT, o: bpO }, skipCrepe: true } });
+  assert.ok(rNative.notes.length >= 3);
+  assert.equal(typeof rNative.neuralRescued, 'number');
+});

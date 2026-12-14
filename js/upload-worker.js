@@ -12,14 +12,14 @@ async function loadPitchWeights(file) {
 }
 
 self.onmessage = async (e) => {
-  const { y22, y32, y44, y16 } = e.data;
+  const { y22, y32, y44, y16, neural = null } = e.data;
   let last = 0;
   try {
-    const crepe = await loadPitchWeights('crepe-tiny.bin');
+    const crepe = neural && neural.skipCrepe ? null : await loadPitchWeights('crepe-tiny.bin');
     const r = analyze(y22, y32, y44, NOTES, (f, words) => {
       const now = Date.now();
       if (now - last > 150 || f >= 1) { last = now; self.postMessage({ type: 'progress', f, words }); }
-    }, { y16, crepe });
+    }, { y16, crepe, neural });
     // the readers' votes and the witnesses go back too since build 2026-12-02.51: they are part of the upload's log
     self.postMessage({ type: 'done', result: r });
   } catch (err) {

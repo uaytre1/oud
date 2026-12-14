@@ -2268,8 +2268,33 @@ export function ornPass(r, appKeys, y, { trill = ORN_TRILL, trillSound = ORN_TRI
   return out;
 }
 
-export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null, crepe = null } = {}) {
+export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null, crepe = null, neural = null } = {}) {
   const CM = crepe && y16 ? crepeModel(crepe) : null, ccache = new Map();
+  const trackWin = (tr, o, nxt, a = 0.025, b = 0.15, minc = 0.25) => {
+    if (!tr || !tr.t || !tr.t.length) return NaN;
+    const hi = Math.max(o + a + 0.03, Math.min(nxt - 0.005, o + b));
+    const pairs = [];
+    let lo = 0, hiI = tr.t.length;
+    while (lo < hiI) { const mid = (lo + hiI) >> 1; if (tr.t[mid] < o + a) lo = mid + 1; else hiI = mid; }
+    for (let k = lo; k < tr.t.length && tr.t[k] <= hi; k++) {
+      const m = tr.m[k], c = tr.c[k] ?? 0;
+      if (m != null && !isNaN(m) && c >= minc) pairs.push([m, c + 1e-3]);
+    }
+    if (pairs.length < 2) {
+      let lo2 = 0, hi2 = tr.t.length;
+      while (lo2 < hi2) { const mid = (lo2 + hi2) >> 1; if (tr.t[mid] < o) lo2 = mid + 1; else hi2 = mid; }
+      for (let k = lo2; k < tr.t.length && tr.t[k] <= o + 0.08; k++) {
+        const m = tr.m[k], c = tr.c[k] ?? 0;
+        if (m != null && !isNaN(m)) pairs.push([m, c + 1e-3]);
+      }
+    }
+    if (!pairs.length) return NaN;
+    pairs.sort((x, y) => x[0] - y[0]);
+    const tot = pairs.reduce((z, p) => z + p[1], 0);
+    let cw = 0;
+    for (const p of pairs) { cw += p[1]; if (cw >= tot / 2) return p[0]; }
+    return pairs[pairs.length - 1][0];
+  };
   const t0 = Date.now();
   // UP_ETA2 (2026-12-11, the upload critic: the page's time left was wrong for minutes): the reading's progress is its
   // share of the TIME a reading takes, never back. The marks below are the mean shares of the reading's stages, timed on
@@ -2329,12 +2354,23 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
       const [f, w] = A.peaks(t, i + 1 < tl.length ? tl[i + 1] - t : 0.3);
       if (f.length >= 2) { let sj = 0, best = -Infinity; km.forEach((k, j) => { const v = sieve(f, w, m2hz(k + off)); if (v > best) { best = v; sj = j; } }); votes[sj]++; who.sieve = km[sj]; }
     }
-    // CREPE only where the three do not all agree (where they agree it cannot change the winner)
+    // CREPE / native CoreML neural pitch voters (CREPE-full, SwiftF0, PESTO) where the acoustic three do not all agree
     const nv = (VOTE_SIEVE ? 3 : 2);
-    if (CM && Math.max(...votes) < nv) {
+    const nxtT = i + 1 < tl.length ? tl[i + 1] : t + 1;
+    const voteMidi = (m, label, weight = 1) => {
+      if (isNaN(m)) return;
+      let j0 = 0; km.forEach((k, j) => { if (Math.abs(m - off - k) < Math.abs(m - off - km[j0])) j0 = j; });
+      votes[j0] += weight; who[label] = km[j0];
+    };
+    const needExtra = Math.max(...votes) < nv;
+    if (neural) {
+      if (neural.crepe && (neural.allFrames || needExtra)) voteMidi(trackWin(neural.crepe, t, nxtT), 'crepe', neural.crepeW ?? 1);
+      if (neural.swift && (neural.allFrames || needExtra)) voteMidi(trackWin(neural.swift, t, nxtT), 'swift', neural.swiftW ?? 1);
+      if (neural.pesto && (neural.allFrames || needExtra)) voteMidi(trackWin(neural.pesto, t, nxtT), 'pesto', neural.pestoW ?? 1);
+    }
+    if (CM && !(neural && neural.skipCrepe) && needExtra) {
       if (i % 4 === 0) progress(nameSpan[0] + (nameSpan[1] - nameSpan[0]) * i / tl.length, 'Naming the notes');
-      const cm = crepeWindow(CM, y16, ccache, t, i + 1 < tl.length ? tl[i + 1] : t + 1);
-      if (!isNaN(cm)) { let cj = 0; km.forEach((k, j) => { if (Math.abs(cm - off - k) < Math.abs(cm - off - km[cj])) cj = j; }); votes[cj]++; who.crepe = km[cj]; }
+      voteMidi(crepeWindow(CM, y16, ccache, t, nxtT), 'crepe', 1);
     }
     let b = 0; votes.forEach((v, j) => { if (v + 0.01 * Z[j] > votes[b] + 0.01 * Z[b]) b = j; });
     return { name: keys[b][0], midi: km[b], agree: votes[b] / nv, who };
@@ -3419,6 +3455,65 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
     seconds: (Date.now() - t0) / 1000,
   };
   Object.assign(res, lastPass(res, appKeys, { dur: y.length / SR, y, scene: preScene, track }));   // TWIN_DROP, RING_BLEED, EXTRA_NOTE_PRUNE, PRE_ATTACK_DROP, OUD_EVENT_GATE
+  // NATIVE_ML_RESCUE (iOS CoreML only, 100% inert on web when neural == null): rescue genuinely missed notes inside
+  // >= 0.30 s gaps using BasicPitch neural onsets + CREPE-full neural pitch, never repeating prev pitch or its +12 harmonic.
+  let neuralRescued = 0;
+  if (neural && neural.bp && neural.bp.o && neural.bp.o.length && neural.crepe && neural.crepe.t && res.notes.length >= 2) {
+    const bp = neural.bp, cf = neural.crepe, st = res.start || 0;
+    const scaleMidis = [...new Set(res.notes.map((n) => appKeys[n[1]]?.midi).filter((m) => m != null))];
+    const curAbs = res.notes.map((n) => ({ t: st + n[0], midi: appKeys[n[1]]?.midi }));
+    const tMin = curAbs[0].t, tMax = curAbs[curAbs.length - 1].t;
+    const peaks = [];
+    for (let i = 1; i + 1 < bp.o.length; i++) {
+      const v = bp.o[i];
+      if (v >= 0.40 && v >= bp.o[i - 1] && v >= bp.o[i + 1]) {
+        const t = bp.t[i];
+        if (t < tMin + 0.05 || t > tMax - 0.05) continue;
+        if (peaks.length && t - peaks[peaks.length - 1].t < 0.09) {
+          if (v > peaks[peaks.length - 1].v) peaks[peaks.length - 1] = { t, v };
+        } else peaks.push({ t, v });
+      }
+    }
+    const midL = median(res.notes.filter((n) => appKeys[n[1]]).map((n) => levelAfter(y, st + n[0], m2hz(appKeys[n[1]].midi + off))));
+    const inserted = [];
+    for (const pk of peaks) {
+      let prev = null, next = null;
+      for (const n of curAbs) { if (n.t <= pk.t) prev = n; else { next = n; break; } }
+      if (!prev || !next || next.t - prev.t < 0.30 || pk.t - prev.t < 0.12 || next.t - pk.t < 0.09) continue;
+      if (inserted.some((q) => Math.abs(q - pk.t) < 0.095)) continue;
+      const wEnd = Math.min(next.t - 0.015, pk.t + 0.14);
+      if (wEnd <= pk.t + 0.025) continue;
+      const ps = [];
+      for (let k = 0; k < cf.t.length; k++) {
+        if (cf.t[k] >= pk.t + 0.02 && cf.t[k] <= wEnd && cf.m[k] != null && cf.c[k] >= 0.35) ps.push([cf.m[k], cf.c[k]]);
+      }
+      if (!ps.length) continue;
+      ps.sort((a, b) => a[0] - b[0]);
+      const tot = ps.reduce((s, p) => s + p[1], 0);
+      if (tot / ps.length < 0.48) continue;
+      let cw = 0, med = ps[0][0];
+      for (const p of ps) { cw += p[1]; if (cw >= tot / 2) { med = p[0]; break; } }
+      const mAdj = med - off;
+      let bestM = null, bd = 1e9;
+      for (const sm of scaleMidis) { const d = Math.abs(sm - mAdj); if (d < bd) { bd = d; bestM = sm; } }
+      if (bestM == null || bd > 0.45) continue;
+      if (Math.abs(bestM - prev.midi) < 0.7 || Math.abs((bestM - prev.midi) - 12) < 0.7) continue;
+      const kName = keyOf(bestM);
+      if (!kName) continue;
+      const relT = Math.round((pk.t - st) * 1000) / 1000;
+      if (relT <= 0) continue;
+      let idx = res.notes.findIndex((n) => n[0] > relT);
+      if (idx < 0) idx = res.notes.length;
+      const ln = idx > 0 ? res.notes[idx - 1][2] : 1;
+      const lv = Math.round(10 * Math.max(-12, Math.min(8, levelAfter(y, pk.t, m2hz(bestM + off)) - midL))) / 10;
+      res.notes.splice(idx, 0, [relT, kName, ln]);
+      if (res.levels) res.levels.splice(idx, 0, lv);
+      if (res.witnesses) res.witnesses.splice(idx, 0, { sieve: kName, pyin: kName, rise: null });
+      inserted.push(pk.t);
+      neuralRescued++;
+    }
+    res.neuralRescued = neuralRescued;
+  }
   Object.assign(res, ornPass(res, appKeys, y));   // ORN_*: ornaments onto their main notes
   res.oud = oudCheck(res);   // UP_NOT_OUD: read by the page before The Ear (js/my-songs.js notOud)
   return res;

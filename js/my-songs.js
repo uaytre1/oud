@@ -643,14 +643,93 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
       try { ({ ab, full } = await decodeRecording(file)); } catch (e) { throw new Error(e && e.plain ? e.message : NOT_SOUND); }
       if (job !== me) return;
       const ch = ab.numberOfChannels, n = Math.min(ab.length, Math.round(MAX_SECONDS * ab.sampleRate));
-      let x = new Float32Array(n);
-      for (let c = 0; c < ch; c++) { const d = ab.getChannelData(c); for (let i = 0; i < n; i++) x[i] += d[i] / ch; }
       const duration = Math.max(full || 0, ab.length / ab.sampleRate);   // UP_CUT: the whole recording's length, though only its start was decoded
       me.seconds = Math.min(duration, MAX_SECONDS); me.cut = duration > MAX_SECONDS + 1; /* only the first MAX_SECONDS are read: said on the result */ log.file.seconds = +duration.toFixed(3); log.file.decoded = +(ab.length / ab.sampleRate).toFixed(3); log.file.rate = ab.sampleRate; log.file.channels = ch; step('decoded');
-      const rate = ab.sampleRate;
+      let rate = ab.sampleRate;
+      if (duration < 2) { ab = null; throw new Error('This recording is too short. Choose one of at least a few seconds.'); }
+      // Native iOS CoreML acceleration (Apple Neural Engine): HTDemucs stem separation + BasicPitch onsets + CREPE-full pitch.
+      // 100% inert on web/GitHub (window.Capacitor?.Plugins?.OudNativeML is undefined -> zero overhead, zero web regression).
+      let neural = null, nativeCleaned44 = null;
+      const nativeML = typeof window !== 'undefined' && window.Capacitor?.Plugins?.OudNativeML;
+      if (nativeML) {
+        let sid = null, listener = null;
+        try {
+          const avail = await nativeML.isAvailable();
+          if (avail && avail.available) {
+            const useCh = ch >= 2 ? 2 : 1;
+            const c0 = ab.getChannelData(0), c1 = useCh === 2 ? ab.getChannelData(1) : null;
+            const started = await nativeML.startSession({ sampleRate: Math.round(rate), channels: useCh, totalSamples: n });
+            sid = started && started.sessionId;
+            if (sid) {
+              const b64Of = (bytes) => {
+                let s = '';
+                for (let k = 0; k < bytes.length; k += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(k, k + 0x8000));
+                return btoa(s);
+              };
+              const chunkFrames = 65536;
+              for (let off = 0; off < n; off += chunkFrames) {
+                if (job !== me) break;
+                const cnt = Math.min(chunkFrames, n - off);
+                const pcm = new Int16Array(cnt * useCh);
+                if (useCh === 2) {
+                  for (let i = 0; i < cnt; i++) {
+                    pcm[i * 2] = Math.max(-32768, Math.min(32767, Math.round(c0[off + i] * 32767)));
+                    pcm[i * 2 + 1] = Math.max(-32768, Math.min(32767, Math.round(c1[off + i] * 32767)));
+                  }
+                } else {
+                  for (let i = 0; i < cnt; i++) pcm[i] = Math.max(-32768, Math.min(32767, Math.round(c0[off + i] * 32767)));
+                }
+                await nativeML.appendChunk({ sessionId: sid, data: b64Of(new Uint8Array(pcm.buffer)) });
+              }
+              if (job === me) {
+                if (typeof nativeML.addListener === 'function') {
+                  listener = await nativeML.addListener('progress', (ev) => {
+                    if (job === me && ev && ev.sessionId === sid) goP(me, 'open', 0.25 + 0.65 * (ev.fraction || 0));
+                  });
+                }
+                const out = await nativeML.processSession({ sessionId: sid });
+                if (job === me && out) {
+                  log.nativeML = { scene: out.scene || null, timingsMs: out.timingsMs || null };
+                  if (out.neural) neural = out.neural;
+                  if (out.scene && out.scene.separated && out.cleanedLength > 0) {
+                    const clean = new Float32Array(out.cleanedLength);
+                    let pos = 0;
+                    while (pos < out.cleanedLength && job === me) {
+                      const part = await nativeML.readCleanedChunk({ sessionId: sid, offset: pos, length: 131072 });
+                      if (!part || !part.count) break;
+                      const bin = atob(part.data);
+                      const bytes = new Uint8Array(bin.length);
+                      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+                      const i16 = new Int16Array(bytes.buffer);
+                      for (let i = 0; i < i16.length && pos + i < clean.length; i++) clean[pos + i] = i16[i] / 32768;
+                      pos += i16.length;
+                      if (part.done) break;
+                    }
+                    nativeCleaned44 = clean;
+                  }
+                  step('nativeML');
+                }
+              }
+            }
+          }
+        } catch (err) {
+          log.errors.push('nativeML: ' + (err && err.message || err));
+          neural = null; nativeCleaned44 = null;
+        } finally {
+          if (listener && typeof listener.remove === 'function') { try { await listener.remove(); } catch (_) {} }
+          if (sid) { try { await nativeML.endSession({ sessionId: sid }); } catch (_) {} }
+        }
+      }
+      if (job !== me) { ab = null; return; }
+      let x;
+      if (nativeCleaned44) {
+        x = nativeCleaned44; rate = 44100;
+      } else {
+        x = new Float32Array(n);
+        for (let c = 0; c < ch; c++) { const d = ab.getChannelData(c); for (let i = 0; i < n; i++) x[i] += d[i] / ch; }
+      }
       ab = null;
-      if (duration < 2) throw new Error('This recording is too short. Choose one of at least a few seconds.');
-      goP(me, 'open', 0.5);
+      goP(me, 'open', 0.9);
       const y44 = await resample(x, rate, 44100), y22 = await resample(x, rate, 22050), y32 = await resample(x, rate, 32000), y16 = await resample(x, rate, 16000);
       x = null;
       if (job !== me) return;
@@ -669,7 +748,7 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
           else rej(new Error(m.message));
         };
         w.onerror = (e) => { stop(); rej(new Error(e.message || 'The analysis stopped.')); };
-        w.postMessage({ y22, y32, y44, y16 }, [y22.buffer, y32.buffer, y44.buffer, y16.buffer]);
+        w.postMessage({ y22, y32, y44, y16, neural }, [y22.buffer, y32.buffer, y44.buffer, y16.buffer]);
       });
       if (job !== me) return;
       me.nSugg = (r.suggestions || []).length; me.nTrem = r.earTrem && r.tremolo ? r.tremolo.length : 0;
