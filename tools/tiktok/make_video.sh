@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+# Oud Coach TikTok lesson video: ONE command from a song's data to the finished, checked MP4.
+# The standard it follows: docs/memory/teaching-and-ui/tiktok-video-standard.md (read it first).
+#
+# usage: tools/tiktok/make_video.sh <song-id> <version-id> <pass-id> <video-id> "<title ar>" "<subtitle ar>" [tail_s=1.1]
+# e.g.   tools/tiktok/make_video.sh hob-eih player-4 p1 v01-hob-eih-line1 "حب إيه" "مقام بياتي — ٦ أوتار"
+#
+# Writes into Support/State/marketing/videos/<video-id>/ (never into git): notes.json/.csv, line.txt, app_sound.wav,
+# props.json, final/<video-id>.mp4, final/check_tiktok_overlay.jpg, final/still_*.jpg, final/checks.txt.
+set -euo pipefail
+SONG=$1; VER=$2; PASS=$3; VID=$4; TITLE=$5; SUB=$6; TAIL=${7:-1.1}
+REPO="$(cd "$(dirname "$0")/../.." && pwd)"
+# the team folder is the nearest folder above the repo that holds Support/Tools (works from a worktree too)
+TEAM="$REPO"; while [ "$TEAM" != "/" ] && [ ! -d "$TEAM/Support/Tools" ]; do TEAM="$(dirname "$TEAM")"; done
+[ -d "$TEAM/Support/Tools" ] || { echo "Support/Tools not found above $REPO"; exit 1; }
+TOOLS="$TEAM/Support/Tools"
+OUT="$TEAM/Support/State/marketing/videos/$VID"
+FF=/opt/homebrew/bin/ffmpeg; FP=/opt/homebrew/bin/ffprobe
+BX=$(ls -d "$HOME"/Library/Caches/ms-playwright/chromium_headless_shell-*/chrome-headless-shell-mac-arm64/chrome-headless-shell | tail -1)
+export PATH="$TOOLS/pw/node/bin:$PATH" NODE_PATH="$TOOLS/pw/node_modules"
+FPS=60
+mkdir -p "$OUT/final"
+avail=$(df -g / | awk 'NR==2{print $4}'); [ "$avail" -ge 10 ] || { echo "less than 10 GB free: stop"; exit 1; }
+
+echo "1/6 notes from the app's own data (js/library.js buildPass)"
+node "$REPO/tools/tiktok/notes_export.mjs" "$SONG" "$VER" "$PASS" "$OUT" "$FPS"
+DUR=$(python3 -c "import json,math;d=json.load(open('$OUT/notes.json'));print(math.ceil(round((d['end_s']+$TAIL)*$FPS,6))/$FPS)")   # a whole number of frames
+
+echo "2/6 the app's oud sound (his plucks), first attack at 0.000 s, $DUR s"
+node "$REPO/tools/tiktok/app_sound.cjs" "$SONG" "$VER" "$PASS" "$OUT/app_sound.wav" "$DUR" 0
+
+echo "3/6 props"
+python3 - "$OUT" "$DUR" "$TITLE" "$SUB" <<'EOF'
+import json, sys
+out, dur, title, sub = sys.argv[1], float(sys.argv[2]), sys.argv[3], sys.argv[4]
+d = json.load(open(out + '/notes.json'))
+json.dump({'notes': d['notes'], 'durationS': dur, 'hook': '', 'example': False, 'look': 'A3', 'title': title, 'sub': sub},
+          open(out + '/props.json', 'w'), ensure_ascii=False)
+EOF
+
+echo "4/6 render (Remotion, look A3, 1080x1920, $FPS fps)"
+cd "$REPO/tools/tiktok/neck"
+[ -d node_modules ] || npm ci
+mkdir -p public/fonts && cp "$REPO"/fonts/*.woff2 "$REPO"/fonts/fonts.css public/fonts/
+npx remotion render src/index.ts NeckLesson "$OUT/final/.silent.mp4" --props="$OUT/props.json" --browser-executable="$BX" \
+  --codec=h264 --crf=16 --pixel-format=yuv420p --color-space=bt709 --concurrency=2 --log=error   # limited range, tagged BT.709
+
+echo "5/6 sound to -14 LUFS (two-pass loudnorm, true peak -1 dBTP), a 0.6 s fade at the end, mux"
+$FF -v error -y -i "$OUT/app_sound.wav" -t "$DUR" -af "afade=t=out:st=$(python3 -c "print($DUR-0.6)"):d=0.6" -c:a pcm_s24le "$OUT/final/.raw.wav"
+LN=$($FF -hide_banner -i "$OUT/final/.raw.wav" -af loudnorm=I=-14:TP=-1:LRA=11:print_format=json -f null - 2>&1 | python3 -c "import sys,json;t=sys.stdin.read();d=json.loads(t[t.rindex('{'):t.rindex('}')+1]);print('measured_I=%s:measured_TP=%s:measured_LRA=%s:measured_thresh=%s:offset=%s'%(d['input_i'],d['input_tp'],d['input_lra'],d['input_thresh'],d['target_offset']))")
+$FF -v error -y -i "$OUT/final/.silent.mp4" -i "$OUT/final/.raw.wav" -map 0:v -map 1:a -c:v copy \
+  -af "loudnorm=I=-14:TP=-1:LRA=11:${LN}:linear=true,aresample=48000" -c:a aac -b:a 256k -ar 48000 -shortest -movflags +faststart \
+  -metadata title="$TITLE" "$OUT/final/$VID.mp4"
+rm -f "$OUT/final/.silent.mp4" "$OUT/final/.raw.wav"
+
+echo "6/6 checks"
+F="$OUT/final/$VID.mp4"
+{
+  echo "file: $F ($(du -h "$F" | cut -f1))"
+  echo "video: $($FP -v error -count_frames -select_streams v:0 -show_entries stream=codec_name,width,height,pix_fmt,color_range,color_space,r_frame_rate,nb_read_frames -of csv=p=0 "$F")  (expect h264,1080,1920,yuv420p,tv,bt709,60/1,$(python3 -c "print(round($DUR*$FPS))"))"
+  echo "loudness: $($FF -hide_banner -i "$F" -af ebur128=peak=true -f null - 2>&1 | grep -E '^\s+(I|Peak):' | tr -s ' ' | tr '\n' ' ')  (expect I -14 +-0.5 LUFS, peak <= -1)"
+  echo "sync:"; "$TOOLS/python-oud" "$REPO/tools/tiktok/check_sync.py" "$OUT/notes.json" "$F" --fps $FPS | tail -3
+} | tee "$OUT/final/checks.txt"
+R=""; for y in 1040 1200 1340 1470 1600; do R="$R,drawbox=x=968:y=$((y-42)):w=84:h=84:color=white@0.28:t=fill,drawbox=x=28:y=$((y-42)):w=84:h=84:color=white@0.28:t=fill"; done
+$FF -v error -y -ss 3.3 -i "$F" -frames:v 1 -vf "drawbox=x=0:y=0:w=1080:h=211:color=red@0.30:t=fill,drawbox=x=0:y=1536:w=1080:h=384:color=red@0.30:t=fill$R" -q:v 2 "$OUT/final/check_tiktok_overlay.jpg"
+for s in 0.6 3.4 $(python3 -c "print(round($DUR-1.0,2))"); do $FF -v error -y -ss "$s" -i "$F" -frames:v 1 -q:v 2 "$OUT/final/still_${s}s.jpg"; done
+echo "done: $F"

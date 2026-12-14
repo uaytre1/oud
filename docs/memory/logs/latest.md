@@ -18,6 +18,12 @@ another agent's entry; add a correction line. Keep entries short; older entries 
   (one not detected, present), TikTok overlay frame (top bar, caption, both button rails) clear. Not checked: his iPhone.
 - Next: when the owner sends the other player's video, analyze it in the app (upload analyzer), he checks the notes by ear,
   then export notes.json from that made song and re-render with the same props (look A3).
+- Later: phrase-map rings made subtler (0.15 / 0.22, owner: distracting); the standard written
+  (docs/memory/teaching-and-ui/tiktok-video-standard.md) and one command made (tools/tiktok/make_video.sh: notes, sound,
+  render with --color-space=bt709 so the file is limited-range BT.709, -14 LUFS, checks.txt, overlay frame, stills).
+  Re-made v01 with it: 780 frames, yuv420p tv bt709, -13.9 LUFS, sync 39/40 within 9 ms. Not checked: his iPhone.
+  Open: make_video.sh takes built-in songs only; a made song (the other player's analyzed notes) needs notes_export.mjs and
+  app_sound.cjs to accept a song file (L.addSong, as render_versions.js MYSONG does).
 
 ## 2026-12-14 [claude] TikTok video 1: the lesson layer tools (tools/tiktok/), a draft for حب إيه player-4
 - New files only, app untouched: notes_export.mjs (notes.json/csv from buildPass; risha and FAST from renderStrip, octave from octaveOf),

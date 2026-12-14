@@ -1,0 +1,128 @@
+---
+authority: standard
+status: live
+---
+# TikTok lesson video standard (Oud Coach, owner-approved 2026-12-14)
+
+Any agent making a TikTok lesson video follows this file exactly, so the output is the same whoever makes it. The
+reference video is v01-hob-eih-line1.mp4 in the team's Support/State/marketing/videos/v01-hob-eih-line1/final/ folder (حب إيه, the
+owner's "picture 4" design + the phrase map). Code: `tools/tiktok/` (Remotion project `tools/tiktok/neck`, look `A3`).
+
+**The rule:** make every video with ONE command, never by hand:
+
+    tools/tiktok/make_video.sh <song> <version> <pass> <video-id> "<title>" "<subtitle>"
+    e.g. tools/tiktok/make_video.sh hob-eih player-4 p1 v01-hob-eih-line1 "حب إيه" "مقام بياتي — ٦ أوتار"
+
+Do not change a colour, size, word or timing in the code without changing this file first, with the owner's yes, and a
+dated line in `docs/memory/core/decisions.md`. Everything below is what the code does today.
+
+## 1. What a video is
+- One phrase of one song, taught note by note: **12-20 s** (v01: 11.89 s of notes + 1.1 s tail = 13.0 s).
+- Videos 1-3 never show or name the app. No link anywhere on screen.
+- **Sound:** the app's own oud sound (his recorded plucks, `tools/tiktok/app_sound.cjs`), or later his own playing.
+  **Never** another player's recording and never the original song recording (TikTok mutes matched recordings; they
+  are not ours). A video of another player is used only to get notes (the app's upload analyzer), which the owner
+  checks by ear before any render.
+- **Notes are measured, never guessed:** from `js/library.js buildPass` for a built-in song (`notes_export.mjs`), or
+  from a made song the owner approved. The note, string, finger, risha direction and octave tag all come from the app's
+  own rules (renderStrip, octaveOf); nothing is typed by hand.
+
+## 2. The frame (1080 x 1920, 60 fps, full bleed)
+| Band | Rule |
+|---|---|
+| y 0-211 (top 11 %) | empty: TikTok's top bar |
+| y 1536-1920 (bottom 20 %) | empty: caption, username, music line |
+| x 28-112 and x 968-1052, y 998-1642 | nothing readable: the button rails (right in English, left in Arabic) |
+| all text | inside x 151-929 |
+| the neck | may span x 54-1026 (it sits above the rails); its strings fade out over the last 60 px |
+| background | `#150C06` everywhere, no black bars, plus a soft radial `#24140A` warmth behind the neck |
+
+## 3. Layout (look A3), top to bottom
+| Part | Exact spec |
+|---|---|
+| Header | y 214, centred: title (Amiri 700, 76 px for the first 1.2 s, settles to 50 px by 1.75 s), subtitle under it (Noto Naskh 600, 38 -> 29 px), e.g. «حب إيه» / «مقام بياتي — ٦ أوتار» (a dash, never a dot beside a digit) |
+| Big note | top 318, Amiri 700 168 px, cream `#F6EFE4`, glow `#F2B24C` (0 0 54 px) + `#F7E7C6` (0 0 14 px); centred on the name alone; a sign (½♭ ♭) is a 0.3 em mark at the name's top right (30 % down); a name ending in ي is raised 0.22 em; octave tag («قرار») beside it in gold |
+| Pill | 22 px under the name: ONE pill, Noto Naskh 700 48 px, walnut `#26170D`, 2 px edge `rgba(242,178,76,.22)`; «وتر ٣» in `#F3D28B`, a spaced «·» in `rgba(243,210,139,.55)`, then «إصبع ثاني» in cream; open string «وتر ٣ فاضي» |
+| Neck | centre y 885, nut x 140, 3.9 px per mm along the strings (600 mm string, fretless: n half steps at 600 x (1 - 2^(-n/12)) mm), across 1.25 x of 1.2 x life (31 -> 39 px per course x 1.25); black ebony board `#0a0807`, 1.5 px hairline edge; pegbox `#241c15` with the string numbers «١-٦» (Noto Naskh 700 38 px, `#b9a98f`; the played one 40 px bold `#F2B24C` on `#2a190c`); cream strings `#e6dccb` at 55 %, courses 1-5 pairs, 6 single; widths 1.5 1.7 1.9 3.0 3.4 3.9 px (bass clearly thicker); position lines (one per half step) dashed at 16 % |
+| Phrase map | every place the current line uses, as a hollow ring r 20, 2 px `rgba(243,210,139,.15)` with its finger number at `rgba(243,210,139,.22)` 24 px (open strings at the nut); a hint only |
+| Finger dot | r 21 `#F7E7C6` with a gold glow, finger number (Arabic-Indic) in `#150C06`; open string: a ring at the nut with «٠» |
+| Risha | a gold `#F2B24C` chevron ↓/↑ on a dark disc `rgba(21,12,6,.78)` r 24, at x 900, 40 px off the string, in the stroke's direction |
+| Cards | strip y 1130 (x 76-1004, faded at both ends, readable cards inside x 151-929), 4 cards 154 x 278, radius 30: the playing card in the gold slot (centre x 852): `#24160C`, 3 px `#F2B24C` border + glow; the next one «التالي» above it (`#F3D28B` 34 px), 2 px `rgba(243,210,139,.35)`; the rest `#1D1109`. Each card: the name (Noto Naskh 700 68 px), «وتر ٣» (36 px), the finger badge (52 px circle, cream with the number; open «٠» ring) and the risha arrow (Archivo 42 px). Gaps: 8-70 px by the time to the next note, +54 px and a thin gold line where a line of the song ends |
+| Nothing else | no outer card, no legend, no buttons, no progress bar, no badge («مثال» only on example mockups) |
+
+## 4. Colours (the only ones)
+`#150C06` espresso background · `#24140A` warmth · `#0a0807` board · `#241c15` pegbox · `#e6dccb` strings ·
+`#F6EFE4` cream text · `#F7E7C6` pale gold "now" · `#F3D28B` soft gold · `#F2B24C` brass gold (borders, risha, glow) ·
+`#26170D` / `#24160C` / `#1D1109` walnut surfaces · `#a99c87` muted. No neon, no other hues.
+
+## 5. Words (verbatim; Arabic-Indic digits ٠١٢٣٤٥٦٧٨٩; natural light Saudi dialect)
+| Where | Text |
+|---|---|
+| Pill | «وتر X فاضي» · «وتر X · إصبع أول» · «وتر X · إصبع ثاني» · «وتر X · إصبع ثالث» · «وتر X · إصبع رابع» |
+| Cards | the note name, «وتر X», the finger badge, the arrow |
+| Next | «التالي» |
+| Header | the song title, then «مقام <maqam> — ٦ أوتار» |
+| Never | Fusha finger names (السبابة، الوسطى…), a «·» or «•» beside a digit (it reads as ٠), English on screen |
+
+Fonts: the app's own files in `fonts/` (SIL OFL): Amiri (title, big note), Noto Naskh Arabic (everything Arabic),
+Archivo (arrows). Rendered in Chromium (Arabic shaped by the browser).
+
+## 6. Timing and motion (60 fps)
+- Every event lands on its note's **onset frame = round(t_on x 60)**. The first note sounds on frame 0 (no silence).
+- Finger dot: **instant** at its place on the onset (no slide); a ring r 22 -> 30, 2 px gold, opacity 0.3 -> 0 in 0.2 s.
+- String: a two-mode standing wave from the finger (a node) to the bridge, 4 px at the neck's end, decay 0.45 s, slowed
+  "visual" frequencies 5.2 and 9.1 Hz (smooth at 60 fps, never a jitter); faster damping when the hand moves on.
+- Big note: on a new name, opacity 0.35 -> 1 and 14 px rise in 0.16 s (ease-out); glow fades from strong to calm in 0.25 s.
+- Cards: on each onset the row glides one step, ease-out cubic, over min(0.28 s, 0.9 x the gap to the next note).
+- Phrase map: a new line's rings fade in over 0.3 s; the played place's ring steps aside and returns over 0.25 s.
+- Header: big for 0-1.2 s (ease-in 0-0.45 s), settles 1.2-1.75 s.
+- Tail: 1.1 s after the last note's end, then the file ends (the last 0.6 s of sound fades out).
+
+## 7. Sound and export
+- Sound: 48 kHz, first attack at exactly 0.000 s, two-pass loudnorm to **-14 LUFS integrated, true peak -1 dBTP**,
+  AAC 256 kb/s 48 kHz.
+- Video: H.264 (x264) CRF 16, yuv420p limited (tv) range, tagged BT.709 (`--color-space=bt709`: without it the file is full-range yuvj420p), 1080 x 1920, **60 fps**, MP4 with faststart. About 5-8 MB for 13 s.
+  TikTok accepts 23-60 fps and re-encodes every upload; 60 fps keeps the glides smooth (fallback if a phone shows
+  judder: render at 30 fps, change `fps` in `tools/tiktok/neck/src/Root.tsx` and `FPS` in `tools/tiktok/make_video.sh` together).
+
+## 8. Checks (the script writes final/checks.txt in the video's folder; all must pass before the owner sees it)
+| Check | Pass |
+|---|---|
+| Frames | = duration x 60 exactly, 1080 x 1920, yuv420p, tv range, bt709 |
+| Loudness | -14 +- 0.5 LUFS, peak <= -1 dBFS |
+| Sync | every detected attack within one frame (16.7 ms) of its note (`tools/tiktok/check_sync.py`; a soft note the detector misses is allowed if it is audible) |
+| TikTok overlay | look at final/check_tiktok_overlay.jpg: nothing readable under the bars or rails |
+| Stills | look at final/still_*.jpg (opening, a finger note, the end): no clipped Arabic, names centred |
+| Not by an AI | the Arabic wording and the sound: the owner approves by eye and ear |
+
+## 9. Uploading (the owner does this; agents prepare the file and the texts)
+- Move the file to the iPhone by **AirDrop or Files** (not WhatsApp or Telegram: they recompress).
+- In TikTok's settings, turn on the high-quality upload option and turn off Data Saver (the names change between app
+  versions: look under Settings, "Data Saver" / upload quality). Upload the file as it is: no TikTok filters, no extra
+  text on top (the design already holds it), no added music (the sound is ours).
+- Cover: the frame at about 3.4 s (the big note and the neck). Caption: one of `captions.txt` with 5-8 hashtags
+  (#عود #تعلم_العود #نوتات #oud #oudlesson + the song and the singer). Pin the comment in `pinned.txt`. Answer comments
+  in the first hour.
+- When: evenings **7-11 PM Riyadh time**, Thursday to Saturday are the most cited (the evidence for Saudi audiences is
+  thin); after two weeks, use the follower-activity hours in his own TikTok Studio instead.
+
+## 10. Does this kind of video work on TikTok? (what is known, and what is not)
+- TikTok's own description: the For You feed ranks by user interactions (likes, shares, comments, follows, videos
+  watched to the end), video information (captions, sounds, hashtags) and, less, device and account settings; a long
+  video watched to the end is a strong signal. Third-party guides agree that watch time, completion and rewatches lead,
+  with shares and saves next; exact weights are not published.
+- What this format does well: it is short (13 s, so it is often watched to the end and loops), it moves on frame 0, and
+  it is a "save to practise later" lesson (saves and shares). What may hold it back: no person or hands on screen
+  (less personal), and a viewer who does not play the oud may scroll on.
+- Not known and not checked: whether a famous composition (حب إيه, music by Baligh Hamdi) played with our own sound is
+  ever flagged; how Saudi viewers respond. **Measure, do not guess:** post videos 1-3, then compare in TikTok Studio
+  the average watch time, the share of viewers who watch to the end, rewatches, saves and shares. Change one thing at a
+  time (for example 13 s vs 18 s, or with his hands on top) and keep what the numbers show.
+
+## Sources (read 2026-12-14)
+- TikTok newsroom, "How TikTok recommends videos #ForYou" (2020), via Hootsuite and Buffer summaries:
+  https://blog.hootsuite.com/tiktok-algorithm/ · https://buffer.com/resources/tiktok-algorithm/
+- Upload specs (third-party; TikTok's API accepts 23-60 fps): https://www.heyorca.com/blog/tiktok-media-specs-best-practices-2026 ·
+  https://kapwing.com/resources/the-best-tiktok-video-size-guide-for-2022/
+- Posting times: https://www.tokportal.com/learn/best-time-to-post-on-tiktok/saudi-arabia (a vendor) ·
+  https://buffer.com/library/best-time-to-post-on-tiktok/ (global data)

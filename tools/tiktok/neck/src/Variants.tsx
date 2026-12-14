@@ -171,7 +171,7 @@ export const NowLine: React.FC<{ notes: Note[]; top: number }> = ({ notes, top }
 // ---- the final template: the phrase map. Every place the current line uses (string + finger, the open strings at the
 // nut) as a thin hollow warm-gold ring with its faint finger number, so the hand shape of the phrase is always in view.
 // The place being played is the lit dot (drawn by Strings, instantly); its ring steps aside and comes back as it ends. ----
-const MAP_RING = 'rgba(243, 210, 139, 0.28)';
+const MAP_RING = 'rgba(243, 210, 139, 0.15)'; // the owner: the rings distracted at 0.28; now a hint only
 export const PhraseMap: React.FC<{ notes: Note[] }> = ({ notes }) => {
   const { t, ci, frame, fps } = useNow(notes);
   const before = frame < onsetFrame(notes[0], fps);
@@ -204,8 +204,8 @@ export const PhraseMap: React.FC<{ notes: Note[] }> = ({ notes }) => {
         if (op < 0.01) return null;
         return (
           <g key={`${j}:${key(n)}`} opacity={op} transform={`translate(${x.toFixed(1)} ${y.toFixed(1)})`}>
-            <circle r={21} fill="none" stroke={MAP_RING} strokeWidth={2.5} />
-            <text y={9} textAnchor="middle" fill="rgba(243, 210, 139, 0.42)" style={{ font: '700 26px "Noto Naskh Arabic"' }}>{AD(n.finger)}</text>
+            <circle r={20} fill="none" stroke={MAP_RING} strokeWidth={2} />
+            <text y={9} textAnchor="middle" fill="rgba(243, 210, 139, 0.22)" style={{ font: '700 24px "Noto Naskh Arabic"' }}>{AD(n.finger)}</text>
           </g>
         );
       }))}

@@ -11,6 +11,13 @@ One line each: what was decided or rejected, the date, why, and where the eviden
 - 2026-11-28: **Quieter-take listening choices.** Keep the first isolated open دو. Both isolated سي upstrokes sound the same to the owner. The owner leans toward B for حب إيه, and likes both حب من تحب excerpts. Natural ringing remains the approved direction. These are listening preferences for the clips, separate from release checks.
 Don't reopen a line without new evidence; if you do, add a new dated line below it instead of editing it.
 
+## 2026-12-14 TikTok lesson videos: one template, one command (Claude, owner's rounds in chat)
+- Decided: the owner's "picture 4" (look A3) plus a faint phrase map is the only template; every video is made by
+  `tools/tiktok/make_video.sh` and follows `docs/memory/teaching-and-ui/tiktok-video-standard.md`; the sound is the app's own.
+- Rejected (owner, with his words): a colour per string ("weird"), a pegbox with beads and a body shape ("weird"), a slide
+  of the finger dot (instant "is more clearer"), a big string wiggle, a top caption, the cold white "pearl" (warm gold
+  instead), Fusha finger names, a «•» beside a digit, phrase-map rings at 28 % ("distracting"; now 15 %).
+
 ## 2026-12-13 Lessons: an ornament is shown, played and judged ON its main note (Claude, ornaments-ui builder)
 - Decided: a main note with an ornament (note.orn) shows a sign in its chip and a pill with the other note's name on the
   big card; Listen plays the ornament's notes with it (js/plucks.js ornamentNotes, live playback only, same-stroke notes
