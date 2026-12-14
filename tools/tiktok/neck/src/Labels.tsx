@@ -3,7 +3,7 @@
 // the next notes wait on the left). The glide is continuous between onsets: no jumps, about ten notes in view.
 import React from 'react';
 import { Easing, interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
-import { AD, CARD, CARD2, FINGER_NAME, GOLD, INK, MUTED, PEARL, PEARL1, PEARL2, TEXT, WIDTH_K } from './geometry';
+import { AD, CARD2, FINGER_NAME, GOLD, INK, MUTED, PEARL, PEARL1, PEARL2, TEXT } from './geometry';
 import { currentIndex, Note, onsetFrame } from './timeline';
 
 const ease = Easing.bezier(0.22, 1, 0.36, 1);
@@ -36,38 +36,86 @@ export const NoteName: React.FC<{ notes: Note[]; top?: number; size?: number }> 
   );
 };
 
-const PLAYHEAD = 790, STEP = 86, CHIP_W = 74, LANE_Y0 = 1220, CHIP_H = 132;
-// where the row stands at time t, in chips: k at note k's onset, gliding at an even pace to k + 1 at the next onset
-const rowAt = (notes: Note[], t: number) => {
-  if (t <= notes[0].t_on) return 0;
-  for (let k = 0; k < notes.length - 1; k++) if (t < notes[k + 1].t_on) return k + (t - notes[k].t_on) / (notes[k + 1].t_on - notes[k].t_on);
-  const last = notes.length - 1, end = notes[last].t_off;
-  return last + Math.min(1, (t - notes[last].t_on) / Math.max(0.2, end - notes[last].t_on));
+// The lane: one chip per note in playing order, laid out with real gaps: a wider gap where a line ends, and a gap that
+// grows with the time to the next note (fast notes sit close, a long note leaves room). The row glides left to right
+// along a smooth curve through each chip's onset (monotone cubic, so its speed never jumps), the playing chip at the
+// playhead on the right. Each chip says the note, its string (a small neck with that string lit) and its finger.
+const PLAYHEAD = 760, CHIP_W = 128, CHIP_H = 232, LINE_GAP = 54;
+const gapFor = (dt: number) => Math.max(8, Math.min(70, (dt - 0.14) * 90));
+const layout = (notes: Note[]) => {
+  const x = [0];
+  for (let k = 1; k < notes.length; k++) x.push(x[k - 1] + CHIP_W + gapFor(notes[k].t_on - notes[k - 1].t_on) + (notes[k].line !== notes[k - 1].line ? LINE_GAP : 0));
+  return x;
 };
+// Fritsch-Carlson monotone cubic through (t_on[k], x[k])
+const smoothAt = (ts: number[], xs: number[], t: number) => {
+  const n = ts.length;
+  if (t <= ts[0]) return xs[0];
+  if (t >= ts[n - 1]) return xs[n - 1];
+  const d = ts.slice(1).map((tt, k) => (xs[k + 1] - xs[k]) / (tt - ts[k]));
+  const m = ts.map((_, k) => (k === 0 ? d[0] : k === n - 1 ? d[n - 2] : d[k - 1] * d[k] <= 0 ? 0 : (2 * d[k - 1] * d[k]) / (d[k - 1] + d[k])));
+  let k = 0; while (t >= ts[k + 1]) k++;
+  const h = ts[k + 1] - ts[k], u = (t - ts[k]) / h, u2 = u * u, u3 = u2 * u;
+  return (2 * u3 - 3 * u2 + 1) * xs[k] + (u3 - 2 * u2 + u) * h * m[k] + (-2 * u3 + 3 * u2) * xs[k + 1] + (u3 - u2) * h * m[k + 1];
+};
+const StringIcon: React.FC<{ s: number; lit: boolean }> = ({ s, lit }) => (
+  <svg width={58} height={44} viewBox="0 0 46 40">
+    {[6, 5, 4, 3, 2, 1].map((c, j) => (
+      <line key={c} x1={2} x2={44} y1={4 + j * 6.4} y2={4 + j * 6.4} stroke={c === s ? PEARL1 : MUTED} strokeOpacity={c === s ? 1 : 0.35} strokeWidth={c === s ? 3.2 : 1.4} strokeLinecap="round"
+        style={c === s && lit ? { filter: 'drop-shadow(0 0 3px rgba(214,235,228,.8))' } : undefined} />
+    ))}
+  </svg>
+);
+// a one-line key under the lane, so the chips need no words: the string, the finger, the risha
+export const LaneKey: React.FC<{ y: number }> = ({ y }) => (
+  <div style={{ position: 'absolute', left: 60, width: 840, top: y, display: 'flex', justifyContent: 'center', gap: 44, direction: 'rtl', font: '700 30px/1 "Noto Naskh Arabic"', color: MUTED }}>
+    <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}><StringIcon s={3} lit={false} />الوتر</span>
+    <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}><span style={{ width: 34, height: 34, borderRadius: 17, display: 'grid', placeItems: 'center', background: 'rgba(237,227,208,.85)', color: INK, font: '700 22px/1 "Noto Naskh Arabic"' }}>٢</span>الإصبع</span>
+    <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}><span style={{ font: '700 32px/1 Archivo' }}>↓↑</span>الريشة</span>
+  </div>
+);
 export const NoteLane: React.FC<{ notes: Note[]; y?: number }> = ({ notes, y }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
-  const t = frame / fps, pos = rowAt(notes, t), LANE_Y = y ?? LANE_Y0 + (WIDTH_K - 1) * 150;
+  const t = frame / fps, LANE_Y = y ?? 1050;
+  const xs = layout(notes), ts = notes.map((n) => n.t_on);
+  const scroll = smoothAt(ts, xs, t);
+  const ci = Math.max(0, currentIndex(notes, frame, fps));
   return (
-    <div style={{ position: 'absolute', left: 60, width: 840, top: LANE_Y - 24, height: CHIP_H + 48, overflow: 'hidden',
-      WebkitMaskImage: 'linear-gradient(to right, transparent 0, #000 110px, #000 780px, transparent 840px)' }}>
-      <div style={{ position: 'absolute', left: PLAYHEAD - 60 - 1.5, top: 6, width: 3, height: CHIP_H + 36, borderRadius: 2, background: PEARL2, boxShadow: '0 0 14px rgba(214,235,228,.6)', opacity: 0.9 }} />
+    <div style={{ position: 'absolute', left: 60, width: 840, top: LANE_Y - 50, height: CHIP_H + 90, overflow: 'hidden',
+      WebkitMaskImage: 'linear-gradient(to right, transparent 0, #000 120px, #000 790px, transparent 840px)' }}>
+      <div style={{ position: 'absolute', left: PLAYHEAD - 60 - 1.5, top: 34, width: 3, height: CHIP_H + 32, borderRadius: 2, background: PEARL2, boxShadow: '0 0 14px rgba(214,235,228,.6)', opacity: 0.8 }} />
       {notes.map((n, k) => {
-        const cx = PLAYHEAD - 60 - (k - pos) * STEP; // chip centre: on the playhead at its onset
-        if (cx < -60 || cx > 900) return null;
-        const playing = t >= n.t_on && t < n.t_off;
+        const cx = PLAYHEAD - 60 - (xs[k] - scroll); // chip centre: on the playhead at its onset
+        if (cx < -CHIP_W || cx > 900) return null;
+        const playing = k === ci && t >= n.t_on;
+        const isNext = k === ci + 1 || (t < notes[0].t_on && k === 0);
         const p = playing ? interpolate(t - n.t_on, [0, 0.08], [0, 1], { extrapolateRight: 'clamp', easing: ease }) : 0;
+        const gone = playing ? 0 : Math.min(1, Math.max(0, (cx - (PLAYHEAD - 60)) / (CHIP_W * 0.7)));
         const [base, sign] = nameParts(n.name_ar);
-        const gone = Math.min(1, Math.max(0, (cx - (PLAYHEAD - 60)) / (STEP * 0.8))); // a played chip fades as it leaves the playhead
+        const lineBreak = k > 0 && n.line !== notes[k - 1].line;
         return (
-          <div key={n.i} style={{ position: 'absolute', left: cx - CHIP_W / 2, top: 24, width: CHIP_W, height: CHIP_H, boxSizing: 'border-box', borderRadius: 18,
-            background: playing ? CARD2 : CARD,
-            boxShadow: playing ? `inset 0 0 0 2px ${PEARL2}, 0 0 ${(14 * p).toFixed(1)}px -2px rgba(214,235,228,.45)` : 'none',
-            display: 'flex', flexDirection: 'column', alignItems: 'center', paddingTop: 14, scale: `${(1 + 0.06 * p).toFixed(4)}`, opacity: (n.grace ? 0.7 : 1) * (playing ? 1 : 1 - gone) }}>
-            <bdi dir="ltr" style={{ font: '700 40px/1.1 "Noto Naskh Arabic"', color: playing ? PEARL1 : TEXT, whiteSpace: 'nowrap' }}>{base}{sign && <span style={{ fontSize: '0.46em', verticalAlign: '0.6em' }}>{sign}</span>}</bdi>
-            <span style={{ font: '700 26px/1 "Noto Naskh Arabic"', color: MUTED, marginTop: 10, direction: 'rtl' }}>{n.finger ? AD(n.finger) : '٠'}<span style={{ color: MUTED, marginInlineStart: 6 }}>{n.risha === 'down' ? '↓' : '↑'}</span></span>
-            {n.octave && <span style={{ position: 'absolute', top: -14, font: '700 20px/1 "Noto Naskh Arabic"', color: GOLD }}>{n.octave}</span>}
-          </div>
+          <React.Fragment key={n.i}>
+            {lineBreak && <div style={{ position: 'absolute', left: cx + CHIP_W / 2 + gapFor(n.t_on - notes[k - 1].t_on) / 2 + LINE_GAP / 2 - 1.5, top: 70, width: 3, height: CHIP_H - 40, borderRadius: 2, background: 'rgba(237,227,208,.16)', opacity: 1 - gone }} />}
+            {isNext && <div style={{ position: 'absolute', left: cx - CHIP_W / 2, width: CHIP_W, top: 0, textAlign: 'center', font: '700 28px/1 "Noto Naskh Arabic"', color: PEARL2 }}>التالي</div>}
+            <div style={{ position: 'absolute', left: cx - CHIP_W / 2, top: 44, width: CHIP_W, height: CHIP_H, boxSizing: 'border-box', borderRadius: 26,
+              background: playing ? CARD2 : 'rgba(237,227,208,.055)', // shows on the page and on a card alike
+              boxShadow: playing ? `inset 0 0 0 3px ${PEARL2}, 0 0 ${(22 * p).toFixed(1)}px -2px rgba(214,235,228,.5)` : isNext ? 'inset 0 0 0 2px rgba(214,235,228,.35)' : 'none',
+              display: 'flex', flexDirection: 'column', alignItems: 'center', paddingTop: 16, gap: 12, scale: `${(1 + 0.05 * p).toFixed(4)}`,
+              opacity: (n.grace ? 0.75 : 1) * (1 - gone) }}>
+              <bdi dir="ltr" style={{ font: '700 56px/1.05 "Noto Naskh Arabic"', color: playing ? PEARL1 : TEXT, whiteSpace: 'nowrap' }}>{base}{sign && <span style={{ fontSize: '0.46em', verticalAlign: '0.62em' }}>{sign}</span>}</bdi>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, direction: 'rtl' }}>
+                <span style={{ font: '700 30px/1 "Noto Naskh Arabic"', color: TEXT }}>{AD(n.string)}</span>
+                <StringIcon s={n.string} lit={playing} />
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, direction: 'rtl' }}>
+                <span style={{ width: 42, height: 42, borderRadius: 21, display: 'grid', placeItems: 'center', font: '700 28px/1 "Noto Naskh Arabic"',
+                  background: n.finger ? (playing ? PEARL1 : 'rgba(237,227,208,.85)') : 'transparent', color: n.finger ? INK : TEXT, boxShadow: n.finger ? 'none' : `inset 0 0 0 2px ${MUTED}` }}>{n.finger ? AD(n.finger) : '٠'}</span>
+                <span style={{ font: '700 34px/1 Archivo', color: MUTED }}>{n.risha === 'down' ? '↓' : '↑'}</span>
+              </div>
+              {n.octave && <span style={{ position: 'absolute', top: -16, right: 8, font: '700 22px/1 "Noto Naskh Arabic"', color: GOLD }}>{n.octave}</span>}
+            </div>
+          </React.Fragment>
         );
       })}
     </div>

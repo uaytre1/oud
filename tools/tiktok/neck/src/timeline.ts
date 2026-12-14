@@ -2,7 +2,7 @@
 // frame: round(t_on x fps), the same rule as tools/tiktok/notes_export.mjs frame_on.
 export type Note = {
   i: number; t_on: number; t_off: number; name_ar: string; string: number; finger: number; midi: number;
-  risha: 'down' | 'up'; octave: string; repeat: number; group_count: number; grace?: boolean;
+  risha: 'down' | 'up'; octave: string; repeat: number; group_count: number; grace?: boolean; line: number;
 };
 
 export const onsetFrame = (n: Note, fps: number) => Math.round(n.t_on * fps);
