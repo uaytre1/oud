@@ -1877,11 +1877,19 @@ function fitStage() {
   const L = $('#lesson'); if (L.hidden || step === 'ear') { L.classList.remove('fit-a', 'fit-b'); return; }
   const key = `${song.id}|${pass.id}|${lineNo}|${innerWidth}x${innerHeight}`;
   L.classList.remove('fit-a', 'fit-b');
+  { const st = $('#strip'); st.style.maxHeight = ''; st.classList.remove('fit-scroll'); }
   const over = () => document.scrollingElement.scrollHeight > innerHeight + 1;
   if (fitLines.has(key)) L.classList.add('fit-a');
   if (!over()) return;
   L.classList.add('fit-a'); fitLines.add(key); if (!over()) return;
   L.classList.add('fit-b');
+  // WHOLE_FIT (2026-12-14, pre-filming fix 1a: the whole song's line sheet wrapped to 623 px at 390 x 844, so the page was
+  // 1326 px tall and the neck sat at y 1154, under the screen; scrolled down to see it, the note name went under the header):
+  // a sheet still too tall becomes its own scroll box (at least two rows), so the note, the sheet and the neck fit the
+  // screen; centerChip keeps the playing row in view inside it
+  if (!over()) return;
+  const st = $('#strip'), h = st.getBoundingClientRect().height, extra = document.scrollingElement.scrollHeight - innerHeight;
+  if (!st.hidden && h > 0 && getComputedStyle(st).flexWrap === 'wrap') { st.style.maxHeight = `${Math.max(96, Math.floor(h - extra - 2))}px`; st.classList.add('fit-scroll'); }
 }
 let refitT = 0;
 function refitStage() { clearTimeout(refitT); refitT = setTimeout(() => { if (!$('#lesson').hidden && !$('#lesson').classList.contains('practising')) fitStage(); }, 120); }
