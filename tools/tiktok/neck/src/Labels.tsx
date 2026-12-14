@@ -9,6 +9,14 @@ import { currentIndex, Note, onsetFrame } from './timeline';
 
 const ease = Easing.bezier(0.22, 1, 0.36, 1);
 const nameParts = (ar: string) => { const m = ar.match(/^(.*?)(½?[♭♯♮])$/); return m ? [m[1], m[2]] : [ar, '']; };
+// a note name with its sign (سي♭, مي½♭): the name alone decides the centre and the size (every note the same), the sign is
+// a small mark tucked at its top right corner, so it never pushes the name aside or runs out of a card
+const Name: React.FC<{ base: string; sign: string; k?: number; top?: string }> = ({ base, sign, k = 0.34, top = '0.08em' }) => (
+  <span style={{ position: 'relative', display: 'inline-block' }}>
+    {base}
+    {sign && <span style={{ position: 'absolute', left: '96%', top, fontSize: `${k}em`, lineHeight: 1, whiteSpace: 'nowrap', letterSpacing: '-0.04em' }}>{sign}</span>}
+  </span>
+);
 
 export const NoteName: React.FC<{ notes: Note[]; top?: number; size?: number }> = ({ notes, top = 420, size = 176 }) => {
   const frame = useCurrentFrame();
@@ -23,7 +31,7 @@ export const NoteName: React.FC<{ notes: Note[]; top?: number; size?: number }> 
     <div style={{ position: 'absolute', left: SAFE_L, width: SAFE_W, top, height: 360, direction: 'rtl', textAlign: 'center' }}>
       <div style={{ height: Math.round(size * 1.42), display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: 0.35 + 0.65 * k, translate: `0px ${(14 * (1 - k)).toFixed(2)}px` }}>
         <bdi dir="ltr" style={{ font: `700 ${size}px/1 Amiri`, color: PEARL, textShadow: `0 0 54px rgba(242,178,76,${(glow * 0.6).toFixed(3)}), 0 0 14px rgba(247,231,198,${(glow * 0.6).toFixed(3)})` }}>
-          {base}{sign && <span style={{ fontSize: '0.4em', verticalAlign: '0.62em' }}>{sign}</span>}
+          <Name base={base} sign={sign} k={0.3} top="30%" />
         </bdi>
         {n.octave && <span style={{ font: '700 50px "Noto Naskh Arabic"', color: GOLD, marginInlineStart: 22, alignSelf: 'flex-start', marginTop: 40 }}>{n.octave}</span>}
       </div>
@@ -99,7 +107,7 @@ export const NoteLane: React.FC<{ notes: Note[]; y?: number }> = ({ notes, y }) 
               boxShadow: playing ? `inset 0 0 0 3px ${BRASS_HI}, 0 0 ${(24 * p).toFixed(1)}px -2px rgba(242,178,76,.45)` : isNext ? 'inset 0 0 0 2px rgba(243,210,139,.35)' : 'none',
               display: 'flex', flexDirection: 'column', alignItems: 'center', paddingTop: 20, gap: 16, scale: `${(1 + 0.05 * p).toFixed(4)}`,
               opacity: (n.grace ? 0.75 : 1) * (1 - gone) }}>
-              <bdi dir="ltr" style={{ font: '700 68px/1.05 "Noto Naskh Arabic"', color: playing ? PEARL1 : CREAM, whiteSpace: 'nowrap' }}>{base}{sign && <span style={{ fontSize: '0.46em', verticalAlign: '0.62em' }}>{sign}</span>}</bdi>
+              <bdi dir="ltr" style={{ font: '700 68px/1.05 "Noto Naskh Arabic"', color: playing ? PEARL1 : CREAM, whiteSpace: 'nowrap' }}><Name base={base} sign={sign} k={0.32} /></bdi>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, direction: 'rtl' }}>
                 <span style={{ font: '700 38px/1 "Noto Naskh Arabic"', color: CREAM }}>{AD(n.string)}</span>
                 <StringIcon s={n.string} lit={playing} />
