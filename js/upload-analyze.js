@@ -1902,10 +1902,17 @@ export function lastPass(r, appKeys, { twin = TWIN_DROP, bleed = RING_BLEED, ech
         else if (lv <= -4 && !agS && !agP && cl < 5.0 && bj <= -2.0) why = 'noWitFallG';
         else if (lv <= -8.5 && !agS && cl <= -2.0 && bj <= -3.0) why = 'quietNegG';
         else if (!inAnyTrem(n[0]) && prev && prev[1] === n[1] && n[0] - prev[0] <= 0.55 && lv <= -2.5 && (L[pi] ?? 0) - lv >= 3.0 && cl < 1.5 && bj <= 0.0 && (w.rise == null || w.rise <= 0.5)) why = 'sameKeyRingG';
+        else if (!inStrongTrem(n[0]) && prev && prev[1] === n[1] && n[0] - prev[0] <= 0.14 && !agS && bj <= -1.0 && w.rise != null && w.rise <= -2.5) why = 'sameFallGNoCl';
+        else if (!inStrongTrem(n[0]) && !agS && !agP && cl <= -4.0 && w.rise != null && w.rise <= -2.0) why = 'negClickDeadG';
+        else if (!inStrongTrem(n[0]) && !agS && lv <= -10.0 && bj <= -1.5) why = 'floorDecayG';
         else if (!inStrongTrem(n[0]) && !agS && !agP && lv <= -3.5 && bj <= 0.0 && (w.rise == null || w.rise <= 1.0)) why = 'noWitDeadG';
         else if (!inStrongTrem(n[0]) && !agS && !agP && lv <= -10.5 && bj <= -0.5) why = 'floorGhostG';
         else if (!inStrongTrem(n[0]) && prev && n[0] - prev[0] <= 0.055 && cl <= -2.0 && bj <= 0.5) why = 'fastNegClickG';
         else if (!inStrongTrem(n[0]) && prev && prev[1] === n[1] && n[0] - prev[0] <= 0.135 && lv <= -2.0 && bj <= -0.8 && w.rise != null && w.rise <= 2.0) why = 'closeDecayEchoG';
+      } else if (!inAnyTrem(n[0]) && !agP && bj <= -3.5 && lv <= -3.0 && (w.rise == null || w.rise <= 8.0)) {
+        why = 'deepDropMain';
+      } else if (!inAnyTrem(n[0]) && !agS && !agP && lv <= -8.5 && bj <= -0.5) {
+        why = 'noWitDeepMain';
       } else if (!inStrongTrem(n[0]) && lv <= -8.8 && !agP && bj <= 0.5 && (w.rise == null || w.rise <= 2.5)) {
         why = 'floorWrongMain';
       } else if (!inStrongTrem(n[0]) && w.pyin == null && bj <= -1.2 && lv <= -3.5 && (w.rise == null || w.rise <= 1.0)) {
@@ -3623,6 +3630,44 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
       neuralRescued++;
     }
     res.neuralRescued = neuralRescued;
+  }
+  // NATIVE_ML_VETO (iOS CoreML only, 100% inert on web when neural == null): use BasicPitch neural onset curve +
+  // CREPE-full pitch track to veto quiet/unconfirmed reverb-tail ghost notes where BasicPitch sees zero pluck (<0.05)
+  // and 80-4000 Hz broadband energy is not rising (bj <= 0.0). Never touches notes inside tremolos or dual-witness plucks.
+  let neuralVetoed = 0;
+  if (neural && neural.bp && neural.bp.o && neural.bp.o.length && res.notes.length >= 2) {
+    const bp = neural.bp, st = res.start || 0;
+    const midK = (k) => (k && appKeys[k] ? appKeys[k].midi : null);
+    const sameK = (a, b) => !!(a && b && midK(a) != null && midK(b) != null && Math.abs(midK(a) - midK(b)) <= 0.3);
+    const inAnyT = (t) => (res.tremolo || []).some((sp) => t >= sp.t0 - 0.03 && t <= sp.t1 + 0.03);
+    const bpPeak = (tAbs) => {
+      let lo = 0, hi = bp.t.length;
+      while (lo < hi) { const mid = (lo + hi) >> 1; if (bp.t[mid] < tAbs - 0.045) lo = mid + 1; else hi = mid; }
+      let mx = 0;
+      for (let k = lo; k < bp.t.length && bp.t[k] <= tAbs + 0.045; k++) if (bp.o[k] > mx) mx = bp.o[k];
+      return mx;
+    };
+    const keepN = res.notes.map((n, i) => {
+      if (inAnyT(n[0])) return true;
+      const tAbs = st + n[0], lv = res.levels ? (res.levels[i] ?? 0) : 0, w = res.witnesses ? (res.witnesses[i] || {}) : {};
+      const agS = sameK(w.sieve, n[1]), agP = sameK(w.pyin, n[1]);
+      if (agS && agP && n[3] !== 'g') return true;
+      const bj = bandLevel(y, tAbs) - bandLevel(y, tAbs - 0.055);
+      if (bj > 0.0) return true;
+      const pk = bpPeak(tAbs);
+      if (pk >= 0.05) return true;
+      if ((n[3] === 'g' && lv <= -2.0 && !(agS && agP)) || (n[3] !== 'g' && lv <= -3.5 && !agP)) {
+        neuralVetoed++;
+        return false;
+      }
+      return true;
+    });
+    if (neuralVetoed && keepN.some(Boolean)) {
+      res.notes = res.notes.filter((_, i) => keepN[i]);
+      if (res.levels && res.levels.length === keepN.length) res.levels = res.levels.filter((_, i) => keepN[i]);
+      if (res.witnesses && res.witnesses.length === keepN.length) res.witnesses = res.witnesses.filter((_, i) => keepN[i]);
+    }
+    res.neuralVetoed = neuralVetoed;
   }
   Object.assign(res, ornPass(res, appKeys, y));   // ORN_*: ornaments onto their main notes
   res.oud = oudCheck(res);   // UP_NOT_OUD: read by the page before The Ear (js/my-songs.js notOud)

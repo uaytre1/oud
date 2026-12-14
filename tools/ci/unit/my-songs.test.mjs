@@ -352,7 +352,8 @@ test('analyze accepts optional iOS CoreML neural track (crepe + bp) without brea
   const rWeb = analyze(y22, y32, y44, NOTES);
   assert.ok(rWeb.notes.length >= 3);
   assert.equal(rWeb.neuralRescued, undefined);
-  // With neural track (skipCrepe + bp + crepe), analyze completes cleanly and populates neuralRescued
+  assert.equal(rWeb.neuralVetoed, undefined);
+  // With neural track (skipCrepe + bp + crepe), analyze completes cleanly and populates neuralRescued & neuralVetoed
   const tGrid = Array.from({ length: 100 }, (_, i) => +(i * 0.02).toFixed(3));
   const mGrid = tGrid.map((t) => (t < 0.65 ? 50 : t < 1.15 ? 53 : t < 1.55 ? 55 : 53));
   const cGrid = tGrid.map(() => 0.9);
@@ -361,6 +362,7 @@ test('analyze accepts optional iOS CoreML neural track (crepe + bp) without brea
   const rNative = analyze(y22, y32, y44, NOTES, () => {}, { neural: { crepe: { t: tGrid, m: mGrid, c: cGrid }, bp: { t: bpT, o: bpO }, skipCrepe: true } });
   assert.ok(rNative.notes.length >= 3);
   assert.equal(typeof rNative.neuralRescued, 'number');
+  assert.equal(typeof rNative.neuralVetoed, 'number');
 });
 
 test('ACOUSTIC_ECHO_PRUNE drops fastBounceDrop, quietSameEcho, and floorNoWitG without touching real plucks', () => {
@@ -503,4 +505,47 @@ test('lastPass drops hollow slow reverb train spans while preserving quiet same-
   lastPass(r, NOTES);
   assert.equal(r.tremolo.length, 1);
   assert.equal(r.tremolo[0].key, 'laL');
+});
+
+test('ACOUSTIC_ECHO_PRUNE drops quiet-room HF-click-immune reverb echoes (sameFallGNoCl, floorDecayG, deepDropMain, noWitDeepMain)', () => {
+  const sr = 22050, y = new Float32Array(sr * 3);
+  const addPluck = (t0, f0, amp, tau) => {
+    const s0 = Math.round(t0 * sr), len = Math.round(1.0 * sr);
+    for (let i = 0; i < len && s0 + i < y.length; i++) {
+      const tt = i / sr, env = Math.exp(-tt / tau);
+      let s = 0; for (let h = 1; h <= 8; h++) s += (1 / h) * Math.sin(2 * Math.PI * h * f0 * tt);
+      y[s0 + i] += amp * env * s;
+    }
+  };
+  addPluck(0.20, 349.23, 0.50, 0.11); // fast-decaying fa at 0.20s (bj = -4.3 dB <= -3.5 at 0.30s..0.45s!)
+  addPluck(1.20, 440.00, 0.50, 0.25); // real la at 1.20s
+  // Inject a tiny high-frequency (4 kHz) click blip at 0.30s and 0.42s so clickDb is high even while oud body drops
+  for (const tb of [0.325, 0.42]) {
+    const s0 = Math.round(tb * sr);
+    for (let i = 0; i < 200; i++) y[s0 + i] += 0.015 * Math.sin(2 * Math.PI * 4500 * i / sr);
+  }
+  const r = {
+    start: 0,
+    notes: [
+      [0.20, 'fa', 1],             // real fa
+      [0.325, 'fa', 1, 'g'],       // same-key falling echo 125 ms later with HF click blip -> sameFallGNoCl
+      [0.42, 'sol', 1, 'r'],       // decaying wrong-pitch main note with HF click blip (bj <= -3.5, lv <= -3.0, !agP) -> deepDropMain
+      [0.58, 'fa', 1, 'g'],        // floor decaying ghost (!agS, lv=-11, bj<=-1.5) -> floorDecayG
+      [1.20, 'la', 1],             // real la
+    ],
+    levels: [3.0, 0.4, -3.5, -11.0, 2.0],
+    witnesses: [
+      { sieve: 'fa', pyin: 'fa', rise: 15 },
+      { sieve: 'doLL', pyin: 'fa', rise: -4.5 },
+      { sieve: 'sol', pyin: 'mi', rise: 2.0 },
+      { sieve: 'doLL', pyin: 'fa', rise: 3.0 },
+      { sieve: 'la', pyin: 'la', rise: 16 },
+    ],
+    tremolo: [],
+  };
+  const out = lastPass(r, NOTES, { y });
+  assert.deepEqual(r.notes.map((n) => n[1]), ['fa', 'la']);
+  assert.ok(out.acousticPruned.some((x) => x[2] === 'sameFallGNoCl'));
+  assert.ok(out.acousticPruned.some((x) => x[2] === 'deepDropMain'));
+  assert.ok(out.acousticPruned.some((x) => x[2] === 'floorDecayG'));
 });
