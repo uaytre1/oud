@@ -41,6 +41,7 @@ const SongHeader: React.FC<{ title: string; sub: string }> = ({ title, sub }) =>
 const LAYOUT = {
   A: { k: 1.25, neck: 885, name: 318, size: 168, lane: 1130 },
   A2: { k: 1.25, neck: 885, name: 318, size: 168, lane: 1130 },
+  A3: { k: 1.25, neck: 885, name: 318, size: 168, lane: 1130 },
   B2: { k: 1.6, neck: 1010, name: 330, size: 150, lane: 1300 },
   C2: { k: 1, neck: 0, name: 290, size: 150, lane: 0 },
   B: { k: 1.2, neck: 1150, name: 250, size: 200, lane: 640 },
@@ -57,8 +58,8 @@ export const NeckLesson: React.FC<NeckProps> = ({ notes, hook, example, transpar
   if (!notes.length) return <AbsoluteFill style={{ background: BG }} />;
   return (
     <AbsoluteFill style={{ background: transparent ? 'transparent' : BG }}>
-      {(look === 'A' || look === 'A2' || look === 'B2' || look === 'C2') && <div style={{ position: 'absolute', inset: 0, background: 'radial-gradient(ellipse 62% 26% at 50% 47%, rgba(36,20,10,.45), rgba(36,20,10,0) 75%), radial-gradient(ellipse 80% 40% at 50% 47%, #24140A73, transparent 70%)' }} />}
-      {(look === 'A' || look === 'A2' || look === 'B2') && <SongHeader title={title} sub={sub} />}
+      {(look === 'A' || look === 'A2' || look === 'A3' || look === 'B2' || look === 'C2') && <div style={{ position: 'absolute', inset: 0, background: 'radial-gradient(ellipse 62% 26% at 50% 47%, rgba(36,20,10,.45), rgba(36,20,10,0) 75%), radial-gradient(ellipse 80% 40% at 50% 47%, #24140A73, transparent 70%)' }} />}
+      {(look === 'A' || look === 'A2' || look === 'A3' || look === 'B2') && <SongHeader title={title} sub={sub} />}
       {(look === 'B' || look === 'F') && <div style={{ position: 'absolute', inset: 0, background: `radial-gradient(ellipse 70% 30% at 45% ${look === 'B' ? 62 : 55}%, rgba(247,242,232,.07), rgba(247,242,232,0) 70%)` }} />}
       {look === 'C' && (
         <div style={{ position: 'absolute', left: 28, width: 872, top: 236, height: 1214, borderRadius: 40, background: CARD, boxShadow: '0 30px 60px rgba(0,0,0,.45)' }}>
@@ -93,11 +94,11 @@ export const NeckLesson: React.FC<NeckProps> = ({ notes, hook, example, transpar
         </>
       ) : (
         <>
-          <NoteName notes={notes} top={L.name} size={L.size} />
-          <NeckArt look={look === 'A2' ? 'A' : look} />
+          <NoteName notes={notes} top={L.name} size={L.size} single={look === 'A3'} />
+          <NeckArt look={look === 'A2' || look === 'A3' ? 'A' : look} />
           <Strings notes={notes} />
-          <NoteLane notes={notes} y={L.lane} stringText={look === 'A2'} />
-          {look !== 'A2' && <LaneKey y={look === 'A' ? L.lane + 340 : look === 'B' ? L.lane + 262 : L.lane + 272} />}
+          <NoteLane notes={notes} y={L.lane} stringText={look === 'A2' || look === 'A3'} />
+          {look !== 'A2' && look !== 'A3' && <LaneKey y={look === 'A' ? L.lane + 340 : look === 'B' ? L.lane + 262 : L.lane + 272} />}
         </>
       )}
     </AbsoluteFill>

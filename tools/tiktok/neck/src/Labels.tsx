@@ -3,7 +3,7 @@
 // the next notes wait on the left). The glide is continuous between onsets: no jumps, about ten notes in view.
 import React from 'react';
 import { Easing, interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
-import { AD, BRASS_HI, CREAM, FINGER_LABEL, GOLD, INK, MUTED, PEARL, PEARL1, PEARL2, SAFE_L, SAFE_R, SAFE_W } from './geometry';
+import { AD, BRASS_HI, CREAM, FINGER_LABEL, FINGER_SHORT, GOLD, INK, MUTED, PEARL, PEARL1, PEARL2, SAFE_L, SAFE_R, SAFE_W } from './geometry';
 const SAFE_R_L = SAFE_R - 76; // the clear area's right edge in the strip's own coordinates
 import { currentIndex, Note, onsetFrame } from './timeline';
 
@@ -19,7 +19,7 @@ const Name: React.FC<{ base: string; sign: string; k?: number; top?: string; lif
   </span>
 );
 
-export const NoteName: React.FC<{ notes: Note[]; top?: number; size?: number }> = ({ notes, top = 420, size = 176 }) => {
+export const NoteName: React.FC<{ notes: Note[]; top?: number; size?: number; single?: boolean }> = ({ notes, top = 420, size = 176, single }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const ci = Math.max(0, currentIndex(notes, frame, fps));
@@ -36,12 +36,20 @@ export const NoteName: React.FC<{ notes: Note[]; top?: number; size?: number }> 
         </bdi>
         {n.octave && <span style={{ font: '700 50px "Noto Naskh Arabic"', color: GOLD, marginInlineStart: 22, alignSelf: 'flex-start', marginTop: 40 }}>{n.octave}</span>}
       </div>
-      <div style={{ display: 'flex', gap: 18, justifyContent: 'center', marginTop: 22, opacity: 0.5 + 0.5 * k }}>
+      {single ? (
+        // one calm pill: «وتر ٣ · إصبع ثاني», an open string «وتر ٣ فاضي»; the dot spaced and soft so it reads as a break, not ٠
+        <div style={{ display: 'flex', justifyContent: 'center', marginTop: 22, opacity: 0.5 + 0.5 * k }}>
+          <span style={{ font: '700 48px/1 "Noto Naskh Arabic"', padding: '16px 40px 20px', borderRadius: 44, color: CREAM, background: '#26170D', boxShadow: 'inset 0 0 0 2px rgba(242,178,76,.22)', whiteSpace: 'nowrap' }}>
+            <span style={{ color: PEARL2 }}>وتر {AD(n.string)}</span>
+            {n.finger ? <><span style={{ color: 'rgba(243,210,139,.55)', margin: '0 20px' }}>·</span>{FINGER_SHORT[n.finger]}</> : <span style={{ marginInlineStart: 14 }}>فاضي</span>}
+          </span>
+        </div>
+      ) : <div style={{ display: 'flex', gap: 18, justifyContent: 'center', marginTop: 22, opacity: 0.5 + 0.5 * k }}>
         <span style={{ font: '700 44px/1 "Noto Naskh Arabic"', padding: '14px 30px 18px', borderRadius: 40, color: '#150C06', background: PEARL2 }}>الوتر {AD(n.string)}</span>
         <span style={{ font: '700 44px/1 "Noto Naskh Arabic"', padding: '14px 28px 18px', borderRadius: 40, color: CREAM, background: '#26170D', boxShadow: 'inset 0 0 0 2px rgba(242,178,76,.18)' }}>
           {FINGER_LABEL[n.finger] ?? ''}
         </span>
-      </div>
+      </div>}
     </div>
   );
 };

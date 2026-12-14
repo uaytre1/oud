@@ -5,7 +5,7 @@
 import React from 'react';
 import { AD, BOARD, BOARD_EDGE, boardBottom, boardTop, CARD2, END_X, NUT_X, PEG_CX, PEG_X0, pressMm, STRING, xOfMm, courseY } from './geometry';
 
-export type Look = 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'A2' | 'B2' | 'C2';
+export type Look = 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'A2' | 'B2' | 'C2' | 'A3';
 const X1 = END_X + 40; // the board runs on past the safe edge; faded out by the mask
 
 export const NeckArt: React.FC<{ look: Look }> = React.memo(({ look }) => {
