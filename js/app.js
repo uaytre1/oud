@@ -2772,6 +2772,8 @@ const capture = {
   on: false, autoplay: false, exitT: 0,
   init() {
     if (!CAPTURE) return;
+    /* CAPTURE_HASH (2026-12-14): the options may also come after the hash (#/lesson/all/listen?tiktok=1&play=1): moved before it */
+    if (location.hash.includes('?')) { const [h, qs] = location.hash.split('?'); const m = new URLSearchParams(location.search); new URLSearchParams(qs).forEach((v, k) => m.set(k, v)); history.replaceState(history.state, '', location.pathname + '?' + m + h); }
     const q = new URLSearchParams(location.search);
     if (q.get('tiktok') === '1') { this.on = true; this.autoplay = q.get('play') === '1'; if (!/^#\/lesson\/all\/listen/.test(location.hash)) location.replace(location.pathname + location.search + '#/lesson/all/listen'); }
     $('#captureBtn').addEventListener('click', () => { $('#lessonOptions').open = false; this.enter(); });
