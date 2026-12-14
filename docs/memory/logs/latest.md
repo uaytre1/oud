@@ -12,6 +12,8 @@ another agent's entry; add a correction line. Keep entries short; older entries 
 - Branch merged with origin/main (build 2026-12-14.4); the .4 bench re-read of 02 gives the same 43 notes in the cut as the after-fix reading.
 - The strict gate and pyin flagged 5 spots (14.22/15.99 s مي♭, 10.54 s صول, 14.44/16.26 s صول octave). The player's own note sheet (shown in the recording) agrees with the app on all 5; the flags were the checkers' errors (tuning-frame dependent). One 67 ms double pick (9.846 s) removed by the method's under-70 ms rule.
 - songs-in/intahal-shakhsiytak/ holds song.json, log.json (build .28 log; the bench writes none), info.txt, proof.txt. Render checks: 60 fps 1108 frames, -13.8 LUFS, peak -2.3 dBFS, sync 42/42 within 6.8 ms.
+- Then (owner): the 4-card page change felt like a note playing -> now an instant one-frame cut (Variants.tsx FourCardBar, B_FLIP removed; standard section 6 updated); v02 re-rendered, frames 58-60 checked (old page, old page, new page), sync 42/42.
+- Upload feedback for the builder and upload AIs now lives in the team folder Support/State/upload-feedback/ (open-issues.md, recordings/, builds/), pointed to from the AI manual and the upload guide. Xcode web copy checked: identical to origin/main 2352309 except the iOS CSP line.
 - Next: owner watches v02; singer/composer still unknown for info.txt and the caption.
 
 ## 2026-12-14 [claude] Build 2026-12-13.28: guided Your song is ready; music motion; clean 9:16 capture view

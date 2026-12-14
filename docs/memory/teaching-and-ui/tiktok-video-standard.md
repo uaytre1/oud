@@ -109,10 +109,9 @@ Archivo (arrows). Rendered in Chromium (Arabic shaped by the browser).
   settle (scale 1.04 -> 1), ease-out, 0.1 s. The same in both card modes. On a repeated note the arrow, the dots and the
   pulse change on each pick's onset frame.
 - Pages (fast songs): four whole cards are ALWAYS on screen (no slide, no half cards). Just before the next page's first
-  note the bar swaps in place, near-instantly (0.08 s: the old four fade out in the first half, the next four in, in the
-  second). The swap ends 0.25 s before that note (or 45 % of card 4's time when shorter) and never starts before card 4
-  has been lit for 0.08 s; the new page waits, its card 1 not yet lit (owner: "4 notes should be visible, the
-  transition near instant").
+  note the bar swaps in place INSTANTLY: a hard cut in one frame, no fade and no motion (owner, 2026-12-15: a transition
+  "feels like a note playing"). The cut comes 0.25 s before that note (or 45 % of card 4's time when shorter) and never
+  before card 4 has been lit for 0.08 s; the new page waits, its card 1 not yet lit (owner: "4 notes should be visible").
 - Scroll (slow songs): the constant-speed row of section 3.
 - Next place: the next note's place on the neck shows a gold ring `#F3D28B` with its finger number, rising to 50 %
   within 0.25 s of the current note (80 % and a 3 px ring while on a page's card 4); the playing place is a solid

@@ -315,9 +315,9 @@ export const PagedLane: React.FC<{ notes: Note[] }> = ({ notes }) => {
 
 // ---- the final template's card bar (owner, 2026-12-14, "Video 3 style"): pages of exactly 4 cards, ONE card per pluck,
 // read right to left; the cards never move, only the gold frame steps 1 -> 2 -> 3 -> 4 (a short soft glide); after card 4
-// four whole cards are always on screen; just BEFORE note 5 the bar swaps to notes 5-8 in a near-instant 0.08 s, so they
-// can be read before they play. No half-shown cards (owner, 2026-12-14). Everything inside x 112-968 (the centre 80 %). ----
-const B_W = 150, B_H = 270, B_GAP = 16, B_Y = 1136, B_FLIP = 0.08, B_RIGHT = 540 + (4 * B_W + 3 * B_GAP) / 2; // the row centred
+// four whole cards are always on screen; just BEFORE note 5 the bar swaps to notes 5-8 in ONE frame (no fade: owner,
+// 2026-12-15, a transition "feels like a note playing"), so they can be read before they play. No half-shown cards (owner, 2026-12-14). Everything inside x 112-968 (the centre 80 %). ----
+const B_W = 150, B_H = 270, B_GAP = 16, B_Y = 1136, B_RIGHT = 540 + (4 * B_W + 3 * B_GAP) / 2; // the row centred
 // one card of the bar: the note, its string, its finger and arrow; a repeated note's pick dots and quiet count
 // the gold frame (3 px #F2B24C, glow). A switch is a ~0.1 s crossfade (owner, 2026-12-14: "instantaneous more but smooth"):
 // the old frame fades out where it is while the new one fades in on the new card with a small settle (scale 1.04 -> 1);
@@ -397,19 +397,14 @@ export const FourCardBar: React.FC<{ notes: Note[] }> = ({ notes }) => {
   const pages = React.useMemo(() => { const out: Note[][][] = []; for (let i = 0; i < groups.length; i += 4) out.push(groups.slice(i, i + 4)); return out; }, [groups]);
   const gi = before ? -1 : groups.findIndex((g) => g.some((n) => n.i === notes[ci].i));
   const cardX = (j: number) => B_RIGHT - (j + 1) * B_W - j * B_GAP; // card 1 on the right
-  // the page swap: near instant (B_FLIP), done just before the next page's first note, never before the page's last
-  // card has been lit for 0.08 s (its first pick)
+  // the page swap: INSTANT, a hard cut in one frame (owner, 2026-12-15: no transition), just before the next page's
+  // first note, never before the page's last card has been lit for 0.08 s (its first pick)
   const turnAt = (b: number) => {
     const last = pages[b][pages[b].length - 1], t4 = last[last.length - 1].t_on, t5 = pages[b + 1][0][0].t_on;
-    const end = t5 - Math.min(0.25, 0.45 * (t5 - t4)), start = Math.max(t4 + 0.08, end - B_FLIP);
-    return { start, end: Math.max(end, start + 0.05) };
+    return Math.max(t4 + 0.08, t5 - Math.min(0.25, 0.45 * (t5 - t4)));
   };
-  let pi = 0, flip = 0;
-  for (let b = 0; b + 1 < pages.length; b++) {
-    const { start, end } = turnAt(b);
-    if (t >= end) pi = b + 1;
-    else { if (t >= start) { pi = b; flip = (t - start) / (end - start); } break; }
-  }
+  let pi = 0;
+  for (let b = 0; b + 1 < pages.length; b++) { if (t >= turnAt(b)) pi = b + 1; else break; }
   const pulse = before ? 0 : Math.max(0, 1 - (t - notes[ci].t_on) / 0.22);
   const card = (g: Note[], x: number, op: number, state: 'now' | 'played' | 'later', key: string) => groupCard(g, x, op, state, key, notes[ci], state === 'now' ? pulse : 0);
   const renderPage = (p: number, op: number) => {
@@ -430,9 +425,8 @@ export const FourCardBar: React.FC<{ notes: Note[] }> = ({ notes }) => {
   };
   return (
     <div style={{ position: 'absolute', inset: 0 }}>
-      {/* always four whole cards; a page change is a near-instant swap in place (B_FLIP: out in the first half, in in the
-          second), done just before the next page's first note */}
-      {flip === 0 ? renderPage(pi, 1) : flip < 0.5 ? renderPage(pi, 1 - flip * 2) : renderPage(pi + 1, (flip - 0.5) * 2)}
+      {/* always four whole cards; a page change is an instant cut, just before the next page's first note */}
+      {renderPage(pi, 1)}
     </div>
   );
 };
