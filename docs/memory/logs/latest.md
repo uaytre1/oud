@@ -29,6 +29,9 @@ another agent's entry; add a correction line. Keep entries short; older entries 
   Then (owner: make the glide better, he must follow it holding the oud): a gliding gold frame between still cards, 0.7 s
   set changes, and a 75 % slow version (speed option in notes_export / app_sound / make_video): v01-hob-eih-line1-slow75,
   1018 frames, sync 40/40 within 9 ms, -13.9 LUFS.
+  Then (owner's Video 3 rules): the stationary 4-card bar, one card per pluck, a gliding gold frame, a 0.3 s out-then-in
+  page flip, a peek of card 5 past a divider, a solid #F2B24C finger dot, the next place ringed ahead, neck and cards
+  inside the centre 80 %; the big note's change shorter (0.12 s, 6 px). Re-made v01.
   Open: make_video.sh takes built-in songs only; a made song (the other player's analyzed notes) needs notes_export.mjs and
   app_sound.cjs to accept a song file (L.addSong, as render_versions.js MYSONG does).
 

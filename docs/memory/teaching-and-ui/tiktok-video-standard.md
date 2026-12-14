@@ -34,7 +34,7 @@ dated line in `docs/memory/core/decisions.md`. Everything below is what the code
 | y 1536-1920 (bottom 20 %) | empty: caption, username, music line |
 | x 28-112 and x 968-1052, y 998-1642 | nothing readable: the button rails (right in English, left in Arabic) |
 | all text | inside x 151-929 |
-| the neck | may span x 54-1026 (it sits above the rails); its strings fade out over the last 60 px |
+| the neck | inside x 112-968 (the centre 80 %, clear of both rails); its strings fade out over the last 60 px |
 | background | `#150C06` everywhere, no black bars, plus a soft radial `#24140A` warmth behind the neck |
 
 ## 3. Layout (look A3), top to bottom
@@ -43,11 +43,11 @@ dated line in `docs/memory/core/decisions.md`. Everything below is what the code
 | Header | y 214, centred: title (Amiri 700, 76 px for the first 1.2 s, settles to 50 px by 1.75 s), subtitle under it (Noto Naskh 600, 38 -> 29 px), e.g. «حب إيه» / «مقام بياتي — ٦ أوتار» (a dash, never a dot beside a digit) |
 | Big note | top 318, Amiri 700 168 px, cream `#F6EFE4`, glow `#F2B24C` (0 0 54 px) + `#F7E7C6` (0 0 14 px); centred on the name alone; a sign (½♭ ♭) is a 0.3 em mark at the name's top right (30 % down); a name ending in ي is raised 0.22 em; octave tag («قرار») beside it in gold |
 | Pill | 22 px under the name: ONE pill, Noto Naskh 700 48 px, walnut `#26170D`, 2 px edge `rgba(242,178,76,.22)`; «وتر ٣» in `#F3D28B`, a spaced «·» in `rgba(243,210,139,.55)`, then «إصبع ثاني» in cream; open string «وتر ٣ فاضي» |
-| Neck | centre y 885, nut x 140, 3.9 px per mm along the strings (600 mm string, fretless: n half steps at 600 x (1 - 2^(-n/12)) mm), across 1.25 x of 1.2 x life (31 -> 39 px per course x 1.25); black ebony board `#0a0807`, 1.5 px hairline edge; pegbox `#241c15` with the string numbers «١-٦» (Noto Naskh 700 38 px, `#b9a98f`; the played one 40 px bold `#F2B24C` on `#2a190c`); cream strings `#e6dccb` at 55 %, courses 1-5 pairs, 6 single; widths 1.5 1.7 1.9 3.0 3.4 3.9 px (bass clearly thicker); position lines (one per half step) dashed at 16 % |
+| Neck | centre y 885, pegbox from x 112, nut x 198, 3.35 px per mm along the strings (600 mm string, fretless: n half steps at 600 x (1 - 2^(-n/12)) mm), across 1.25 x of 1.2 x life (31 -> 39 px per course x 1.25); black ebony board `#0a0807`, 1.5 px hairline edge; pegbox `#241c15` with the string numbers «١-٦» (Noto Naskh 700 38 px, `#b9a98f`; the played one 40 px bold `#F2B24C` on `#2a190c`); cream strings `#e6dccb` at 55 %, courses 1-5 pairs, 6 single; widths 1.5 1.7 1.9 3.0 3.4 3.9 px (bass clearly thicker); position lines (one per half step) dashed at 16 % |
 | Phrase map | every place the current line uses, as a hollow ring r 20, 2 px `rgba(243,210,139,.15)` with its finger number at `rgba(243,210,139,.22)` 24 px (open strings at the nut); a hint only |
-| Finger dot | r 21 `#F7E7C6` with a gold glow, finger number (Arabic-Indic) in `#150C06`; open string: a ring at the nut with «٠» |
-| Risha | a gold `#F2B24C` chevron ↓/↑ on a dark disc `rgba(21,12,6,.78)` r 24, at x 900, 40 px off the string, in the stroke's direction |
-| Cards | **still sets, a moving highlight** (owner, 2026-12-14: a strip that slides on every note is too fast): each line of the song is cut into even sets of up to 4 cards (v01: 4+4, 4, 3, 3+3, 3+2), centred in x 151-929 at y 1126, first card on the right; a repeated pick is ONE card whose arrows light one by one (↓↑↓↑). Cards 154 x 278, radius 30, 22 px apart: the playing one `#24160C` with a 3 px `#F2B24C` border and glow; the next «التالي» (`#F3D28B` 34 px) with 2 px `rgba(243,210,139,.35)`; played ones at 35 %; the rest `#1D1109`. Each card: the name (Noto Naskh 700 68 px), «وتر X» (36 px), the finger badge (52 px cream circle; open «٠» ring) and the arrows (Archivo 38 px, the current pick gold) |
+| Finger dot | r 21 solid `#F2B24C` with a gold glow, finger number (Arabic-Indic) in `#150C06`; open string: a ring at the nut with «٠» |
+| Risha | a gold `#F2B24C` chevron ↓/↑ on a dark disc `rgba(21,12,6,.78)` r 24, at x 872, 40 px off the string, in the stroke's direction |
+| Cards | **the stationary 4-card bar** (owner, 2026-12-14, "Video 3 style"): pages of exactly 4 cards, ONE card per pluck (never stacked arrows), read right to left (card 1 at the right edge x 962), cards 150 x 270, radius 30, 16 px apart, y 1136; the cards never move. Each card: the name (Noto Naskh 700 68 px), «وتر X» (36 px), the finger badge (52 px: the playing card's in `#F2B24C`, others cream; open «٠» ring) and ONE risha arrow (Archivo 42 px, gold on the playing card). The next card: «التالي» above it (`#F3D28B` 34 px) and a 2 px `rgba(243,210,139,.35)` edge; played cards 40 %. The gold frame (3 px `#F2B24C`, glow) steps card to card. Past a thin divider (2 px `rgba(243,210,139,.28)`) the next page's first card peeks on the far left, 104 px wide, faded (32 %, 60 % with «التالي» while on card 4). Everything inside x 112-968 |
 | Nothing else | no outer card, no legend, no buttons, no progress bar, no badge («مثال» only on example mockups) |
 
 ## 4. Colours (the only ones)
@@ -72,12 +72,13 @@ Archivo (arrows). Rendered in Chromium (Arabic shaped by the browser).
 - Finger dot: **instant** at its place on the onset (no slide); a ring r 22 -> 30, 2 px gold, opacity 0.3 -> 0 in 0.2 s.
 - String: a two-mode standing wave from the finger (a node) to the bridge, 4 px at the neck's end, decay 0.45 s, slowed
   "visual" frequencies 5.2 and 9.1 Hz (smooth at 60 fps, never a jitter); faster damping when the hand moves on.
-- Big note: on a new name, opacity 0.35 -> 1 and 14 px rise in 0.16 s (ease-out); glow fades from strong to calm in 0.25 s.
-- Cards: they stand still. The gold frame (3 px `#F2B24C`, glow, drawn over the cards) GLIDES from the card just played
-  to the next one: a soft 0-to-100 sine over min(0.32 s, 0.9 x the gap), starting 0.12 s before the onset, so it is
-  mostly there on the beat. A set change is ONE soft 0-to-100 sine of 0.7 s that ends as the new set's first note sounds
-  (or, when the notes are too quick, starts 0.08 s after the old set's last card lit): the old set fades out over its
-  first 45 % (70 px right), the new one fades in from 35 % (from 90 px left).
+- Big note: on a new name, opacity 0.55 -> 1 and a 6 px rise in 0.12 s (ease-out; short and subtle, owner 2026-12-14); glow fades from strong to calm in 0.25 s.
+- Cards: the gold frame glides card to card: a sine 0-to-100 over min(0.22 s, 0.9 x the gap), from 0.1 s before the
+  onset. After card 4: a page flip of 0.3 s centred on the next page's first onset: the old page fades out (10 px right)
+  in the first half, the new one fades in (from 10 px left) in the second; letters never overlap.
+- Next place: the next note's place on the neck shows a gold ring `#F3D28B` with its finger number, rising to 50 %
+  within 0.25 s of the current note (80 % and a 3 px ring while on a page's card 4); the playing place is a solid
+  `#F2B24C` dot.
 - Speed: every song gets a **slow lesson version at 75 %** (`make_video.sh ... 1.1 0.75`, video id `<id>-slow75`): the
   app's own slow playback (the same pitch, later onsets), every time / 0.75 (owner, 2026-12-14: "if they're going too
   fast it's hard" with the oud in his hands). v01: 13.0 s normal, 17.0 s slow.

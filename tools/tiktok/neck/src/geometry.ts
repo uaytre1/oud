@@ -12,13 +12,13 @@ export const OPEN = [60, 55, 50, 45, 43, 41]; // js/notes.js STRINGS, courses 1-
 export const SAFE_L = 151;
 export const SAFE_R = 929;
 export const SAFE_W = SAFE_R - SAFE_L;
-// the neck is above TikTok's button rail, so it spans 90 % of the width (owner, 2026-12-14)
-export const NECK_L = 54;
-export const NECK_R = 1026;
+// the neck and the cards stay inside the centre 80 % (owner, 2026-12-14: clear of both button rails, Arabic and English)
+export const NECK_L = 112;
+export const NECK_R = 968;
 export const PEG_X0 = NECK_L;
 export const NUT_X = NECK_L + 86; // the nut's playing edge
 export const PEG_CX = (PEG_X0 + NUT_X - 6) / 2;
-export const MM = 3.9; // px per mm along the strings
+export const MM = 3.35; // px per mm along the strings
 export const JOINT_MM = 200; // where the neck meets the body (an oud neck is about 19-21 cm)
 export const END_X = NECK_R; // the neck's right end: the strings fade out before it
 export let CENTER_Y = 1005;

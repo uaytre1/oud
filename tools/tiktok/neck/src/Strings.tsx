@@ -92,7 +92,7 @@ export const Strings: React.FC<{ notes: Note[] }> = ({ notes }) => {
   }
 
   // the risha's stroke: crosses the course on the onset, then its arrow rests and fades
-  const rx = 900, ry = courseY(cur.string, rx), dir = cur.risha === 'down' ? 1 : -1;
+  const rx = 872, ry = courseY(cur.string, rx), dir = cur.risha === 'down' ? 1 : -1;
   const sweep = interpolate(curAge, [0, 0.12], [-34, 22], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: ease });
   const rOp = before ? 0 : interpolate(curAge, [0, 0.05, 0.35, 0.7], [0.0, 1, 1, 0.35], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
   const openRing = !before && !cur.finger;
@@ -123,7 +123,7 @@ export const Strings: React.FC<{ notes: Note[] }> = ({ notes }) => {
       {marker && marker.op > 0.01 && (
         <g opacity={marker.op} transform={`translate(${marker.x.toFixed(2)} ${marker.y.toFixed(2)})`}>
           <circle r={46} fill="url(#glow)" />
-          <circle r={21} fill={PEARL1} style={{ filter: 'drop-shadow(0 0 8px rgba(242,178,76,.55))' }} />
+          <circle r={21} fill={BRASS_HI} style={{ filter: 'drop-shadow(0 0 9px rgba(242,178,76,.65))' }} />
           <text y={10} textAnchor="middle" fill={INK} style={{ font: '700 30px "Noto Naskh Arabic"' }}>{AD(marker.f)}</text>
         </g>
       )}

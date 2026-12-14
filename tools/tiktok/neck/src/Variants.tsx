@@ -312,3 +312,102 @@ export const PagedLane: React.FC<{ notes: Note[] }> = ({ notes }) => {
     </div>
   );
 };
+
+// ---- the final template's card bar (owner, 2026-12-14, "Video 3 style"): pages of exactly 4 cards, ONE card per pluck,
+// read right to left; the cards never move, only the gold frame steps 1 -> 2 -> 3 -> 4 (a short soft glide); after card 4
+// a short, subtle crossfade (0.3 s, 16 px) brings notes 5-8. A faint peek of the next page's first card waits on the far
+// left behind a thin divider, so a fast page turn never surprises. Everything inside x 112-968 (the centre 80 %). ----
+const B_W = 150, B_H = 270, B_GAP = 16, B_Y = 1136, B_FLIP = 0.3, B_RIGHT = 968 - 6, PEEK_W = 104;
+export const FourCardBar: React.FC<{ notes: Note[] }> = ({ notes }) => {
+  const { t, ci, frame, fps } = useNow(notes);
+  const before = frame < onsetFrame(notes[0], fps);
+  const pages = React.useMemo(() => { const out: Note[][] = []; for (let i = 0; i < notes.length; i += 4) out.push(notes.slice(i, i + 4)); return out; }, [notes]);
+  const cardX = (j: number) => B_RIGHT - (j + 1) * B_W - j * B_GAP; // card 1 on the right
+  const pageAt = (k: number) => Math.floor(k / 4);
+  const curPage = before ? 0 : pageAt(ci);
+  // a flip is centred on the onset of a page's first note: [t5 - 0.15, t5 + 0.15]
+  let pi = curPage, flip = 0;
+  const nextFirst = pages[curPage + 1]?.[0];
+  if (nextFirst && t >= nextFirst.t_on - B_FLIP / 2) { pi = curPage; flip = Easing.inOut(Easing.sin)(Math.min(1, (t - (nextFirst.t_on - B_FLIP / 2)) / B_FLIP)); }
+  const thisFirst = pages[curPage][0];
+  if (curPage > 0 && t < thisFirst.t_on + B_FLIP / 2) { pi = curPage - 1; flip = Easing.inOut(Easing.sin)(Math.min(1, (t - (thisFirst.t_on - B_FLIP / 2)) / B_FLIP)); }
+  const card = (n: Note, x: number, op: number, state: 'now' | 'next' | 'played' | 'later', key: string, w = B_W) => (
+    <div key={key} style={{ position: 'absolute', left: x, top: B_Y, width: w, height: B_H, opacity: op, overflow: 'hidden', borderRadius: 30 }}>
+      <div style={{ width: B_W, height: B_H, boxSizing: 'border-box', borderRadius: 30, display: 'flex', flexDirection: 'column', alignItems: 'center', paddingTop: 22, gap: 18, direction: 'rtl',
+        background: '#1D1109', boxShadow: state === 'next' ? 'inset 0 0 0 2px rgba(243,210,139,.35)' : 'none', opacity: state === 'played' ? 0.4 : 1 }}>
+        <div style={{ font: '700 68px/1.05 "Noto Naskh Arabic"', color: state === 'now' ? PEARL1 : CREAM, whiteSpace: 'nowrap' }}><Name ar={n.name_ar} k={0.32} /></div>
+        <span style={{ font: '700 36px/1 "Noto Naskh Arabic"', color: state === 'now' ? PEARL1 : CREAM }}>وتر {AD(n.string)}</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, direction: 'rtl' }}>
+          <span style={{ width: 52, height: 52, borderRadius: 26, display: 'grid', placeItems: 'center', font: '700 34px/1 "Noto Naskh Arabic"',
+            background: n.finger ? (state === 'now' ? BRASS_HI : 'rgba(246,239,228,.82)') : 'transparent', color: n.finger ? '#150C06' : CREAM, boxShadow: n.finger ? 'none' : `inset 0 0 0 2px ${state === 'now' ? BRASS_HI : MUTED}` }}>{n.finger ? AD(n.finger) : '٠'}</span>
+          <span style={{ font: '700 42px/1 Archivo', color: state === 'now' ? BRASS_HI : MUTED }}>{n.risha === 'down' ? '↓' : '↑'}</span>
+        </div>
+        {n.octave && <span style={{ position: 'absolute', top: 6, right: 12, font: '700 22px/1 "Noto Naskh Arabic"', color: PEARL2 }}>{n.octave}</span>}
+      </div>
+    </div>
+  );
+  const renderPage = (p: number, op: number, dx: number, live: boolean) => {
+    const pg = pages[p]; if (!pg) return null;
+    const out: React.ReactNode[] = [];
+    pg.forEach((n, j) => {
+      const k = p * 4 + j;
+      const state = !live || before ? (k === 0 && before ? 'next' : 'later') : k === ci ? 'now' : k === ci + 1 ? 'next' : k < ci ? 'played' : 'later';
+      if (state === 'next') out.push(<div key={`nx${k}`} style={{ position: 'absolute', left: cardX(j) + dx, top: B_Y - 46, width: B_W, textAlign: 'center', font: '700 34px/1 "Noto Naskh Arabic"', color: PEARL2, opacity: op }}>التالي</div>);
+      out.push(card(n, cardX(j) + dx, op, state, `c${k}`));
+    });
+    // the peek: the next page's first card, faint, past a thin divider on the far left
+    const peek = pages[p + 1]?.[0];
+    if (peek) {
+      const lastX = cardX(pg.length - 1) + dx, divX = lastX - 14, px = divX - 12 - PEEK_W;
+      const peekNext = live && !before && p * 4 + pg.length - 1 === ci;
+      out.push(<div key={`dv${p}`} style={{ position: 'absolute', left: divX, top: B_Y + 40, width: 2, height: B_H - 80, borderRadius: 1, background: 'rgba(243,210,139,.28)', opacity: op }} />);
+      if (peekNext) out.push(<div key={`pnx${p}`} style={{ position: 'absolute', left: px, top: B_Y - 46, width: PEEK_W, textAlign: 'center', font: '700 30px/1 "Noto Naskh Arabic"', color: PEARL2, opacity: op * 0.8 }}>التالي</div>);
+      out.push(<div key={`pk${p}`} style={{ position: 'absolute', left: px, top: 0, width: PEEK_W, height: 1920, overflow: 'hidden', opacity: op * (peekNext ? 0.6 : 0.32),
+        WebkitMaskImage: 'linear-gradient(to left, #000 40%, transparent 100%)' }}>{card(peek, -(B_W - PEEK_W), 1, peekNext ? 'next' : 'later', `pkc${p}`)}</div>);
+    }
+    // the gold frame: steps card to card with a short soft glide (sine, min(0.22 s, 0.9 x the gap), from 0.1 s before the onset)
+    if (live && !before && pageAt(ci) === p) {
+      const j = ci - p * 4, prev = notes[ci - 1];
+      let fx = cardX(j);
+      if (j > 0 && prev) {
+        const D = Math.min(0.22, 0.9 * (notes[ci].t_on - prev.t_on)), a = (t - (notes[ci].t_on - 0.1)) / D;
+        fx = cardX(j - 1) + (cardX(j) - cardX(j - 1)) * Easing.inOut(Easing.sin)(Math.max(0, Math.min(1, a)));
+      }
+      out.push(<div key={`fr${p}`} style={{ position: 'absolute', left: fx - 4 + dx, top: B_Y - 4, width: B_W + 8, height: B_H + 8, borderRadius: 34, opacity: op,
+        background: 'rgba(242,178,76,.05)', boxShadow: `inset 0 0 0 3px ${BRASS_HI}, 0 0 24px -2px rgba(242,178,76,.45)` }} />);
+    }
+    return out;
+  };
+  return (
+    <div style={{ position: 'absolute', inset: 0 }}>
+      {flip === 0 ? renderPage(pi, 1, 0, true) : <>
+        {/* out, then in: the old page fades in the first half, the new one in the second, so letters never double */}
+        {flip < 0.5 && renderPage(pi, 1 - Easing.inOut(Easing.sin)(flip * 2), 10 * flip, true)}
+        {flip >= 0.5 && renderPage(pi + 1, Easing.inOut(Easing.sin)((flip - 0.5) * 2), -10 * (1 - flip), true)}
+      </>}
+    </div>
+  );
+};
+
+// ---- the next note's place on the neck, lit a little ahead (the owner: so the finger knows where to land on a page flip):
+// a clear gold ring at the next place while the current note sounds; stronger while on a page's last card ----
+export const NextDot: React.FC<{ notes: Note[] }> = ({ notes }) => {
+  const { ci, frame, fps, t } = useNow(notes);
+  const before = frame < onsetFrame(notes[0], fps);
+  const cur = notes[ci], next = before ? notes[0] : notes[ci + 1];
+  if (!next) return null;
+  const at = (n: Note) => (n.finger ? { x: pressX(n), y: courseY(n.string, pressX(n)) } : { x: NUT_X + 22, y: courseY(n.string, NUT_X) });
+  const a = at(next), c = at(cur);
+  if (!before && Math.abs(a.x - c.x) < 1 && Math.abs(a.y - c.y) < 1) return null; // the same place: the lit dot shows it
+  const lastOfPage = !before && ci % 4 === 3;
+  const span = Math.max(0.05, next.t_on - cur.t_on), into = before ? 1 : Math.min(1, (t - cur.t_on) / Math.min(0.25, span));
+  const op = (lastOfPage ? 0.8 : 0.5) * into;
+  return (
+    <svg width={1080} height={1920} viewBox="0 0 1080 1920" style={{ position: 'absolute', inset: 0 }}>
+      <g opacity={op} transform={`translate(${a.x.toFixed(1)} ${a.y.toFixed(1)})`}>
+        <circle r={22} fill="rgba(21,12,6,.55)" stroke="#F3D28B" strokeWidth={lastOfPage ? 3 : 2.5} />
+        <text y={9} textAnchor="middle" fill="#F3D28B" style={{ font: '700 26px "Noto Naskh Arabic"' }}>{AD(next.finger)}</text>
+      </g>
+    </svg>
+  );
+};

@@ -25,12 +25,12 @@ export const NoteName: React.FC<{ notes: Note[]; top?: number; size?: number; si
   const ci = Math.max(0, currentIndex(notes, frame, fps));
   const n = notes[ci], age = Math.max(0, (frame - onsetFrame(n, fps)) / fps);
   const changed = ci === 0 || notes[ci - 1].name_ar !== n.name_ar || notes[ci - 1].string !== n.string;
-  const k = changed ? ease(Math.min(1, age / 0.16)) : 1;
+  const k = changed ? ease(Math.min(1, age / 0.12)) : 1; // a short, subtle change (owner, 2026-12-14)
   const [base, sign] = nameParts(n.name_ar);
   const glow = 0.35 + 0.35 * Math.exp(-age / 0.25);
   return (
     <div style={{ position: 'absolute', left: SAFE_L, width: SAFE_W, top, height: 360, direction: 'rtl', textAlign: 'center' }}>
-      <div style={{ height: Math.round(size * 1.42), display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: 0.35 + 0.65 * k, translate: `0px ${(14 * (1 - k)).toFixed(2)}px` }}>
+      <div style={{ height: Math.round(size * 1.42), display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: 0.55 + 0.45 * k, translate: `0px ${(6 * (1 - k)).toFixed(2)}px` }}>
         <bdi dir="ltr" style={{ font: `700 ${size}px/1 Amiri`, color: PEARL, textShadow: `0 0 54px rgba(242,178,76,${(glow * 0.6).toFixed(3)}), 0 0 14px rgba(247,231,198,${(glow * 0.6).toFixed(3)})` }}>
           <Name base={base} sign={sign} k={0.3} top="30%" lift={0.22} />
         </bdi>
