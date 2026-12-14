@@ -450,7 +450,7 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
     const box = $('#upBody'); if (!box) return;
     onPreview(null);
     const lost = !document.activeElement || document.activeElement === document.body || box.contains(document.activeElement);   // A7
-    box.innerHTML = '';
+    box.innerHTML = ''; pairObs?.disconnect(); box.classList.remove('up-a', 'up-b', 'up-reveal');
     box.classList.toggle('up-start', !job || job.state === 'error');   // UP_START_FILL: the start screen spreads over the phone
     if (!job || job.state === 'error') {
       // Keep the file picker and sample comparison within reach on the same screen.
@@ -484,6 +484,7 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
       return;
     }
     if (job.state === 'work') {
+      askKit(job);   // UP_MOVE: ready by the time the song is
       box.append(el('div', 'up-spin', '<span class="up-disc" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 18V5.5l10-2v12.5"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg></span>'));   // UPLOAD_LOOK: the rosette turns while it listens
       box.append(el('div', 'up-name', `<bdi>${esc(job.name)}</bdi>`));
       box.append(el('div', 'up-pct', `${Math.min(99, Math.round(job.f * 100))}%`));
@@ -502,83 +503,167 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
       }
       return;
     }
+    // GUIDED (2026-12-14, the owner: after an upload, not every setting at once). Screen A "Your song is ready": two big play
+    // buttons side by side (the app's oud / his own recording; one playing stops the other: they drive the one comparison
+    // player, js/song-compare.js, kept out of sight), "Move the song" under them so he hears, moves, hears again, then
+    // "Practice line 1 ›" and a quiet "Something's off". That opens Screen B: the other settings one step at a time
+    // (maqam, tuning and pitch, the counts, the name), Back / Next; its last step's main button is "Practice line 1 ›".
+    // Every setting stays on the song page later (⋯ Song options: Move the song, Rename; Compare the sound).
     const s = job.song, v = s.versions[0], main = v.passes[0].notes.filter((n) => n[3] !== 'g').length;
-    // UP_COUNTS (2026-12-11, the upload critic: "17 to practise + 35 unsure" beside "All 60 notes"): the two tiles add up to
-    // every written note, the number the lesson's "All N notes" button shows; picks with no pitch are said apart
+    // UP_COUNTS (2026-12-11): the sure and the unsure add up to every written note, the number the lesson's "All N notes"
+    // button shows; picks with no pitch are said apart
     const total = v.passes[0].notes.length, unsure = total - main;
     const unlabelled = v.passes[0].unlabelledPicks?.length || 0;
-    // UP_RESULT (2026-12-11, the owner: after reading it asks him to name it; the suggestion is kept when he types nothing,
-    // and typing starts from an empty box): a plain "ready" line, the name box (visible label, the suggestion as a readable
-    // grey hint, 16 px so iPhone does not zoom, Done key), then the facts as three tiles
     job.suggest ??= s.title;
-    const ready = el('h1', 'up-ready up-done', '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M7.5 12.5l3 3 6-6.5"/></svg>Your song is ready');
-    box.append(ready);
-    // A7: when the reading ends here, focus goes to "Your song is ready" (Cancel, where it was, is gone) and it is said
-    if (lost && !view().hidden) { ready.tabIndex = -1; requestAnimationFrame(() => { if (document.body.contains(ready) && (!document.activeElement || document.activeElement === document.body)) ready.focus({ preventScroll: true }); }); }
-    const field = el('label', 'up-field'), inp = el('input', 'up-name-in');
-    Object.assign(inp, { type: 'text', placeholder: job.suggest, maxLength: 40, autocomplete: 'off', value: job.typed || '' });
-    inp.setAttribute('enterkeyhint', 'done'); inp.setAttribute('autocapitalize', 'words'); inp.setAttribute('dir', 'auto'); inp.setAttribute('aria-describedby', 'upNameHelp');
-    const help = el('small', 'up-help', `Leave it empty to keep “<bdi>${esc(job.suggest)}</bdi>”.`); help.id = 'upNameHelp';
-    field.append(el('span', 'up-flabel', 'Name your song'), inp, help); box.append(field);
-    let nameTimer = 0;
-    const mine = job, suggest = job.suggest;   /* (review) a timer from an earlier render never touches a later job */
-    const applyName = async () => { clearTimeout(nameTimer); if (job !== mine) return; const typed = inp.value.trim().slice(0, 40), t = typed || suggest;
-      if (t === s.title && !!typed === !!s.named) return; await saveName(s, t, !!typed); onSaved(s, false); };
-    job.applyName = applyName;
-    inp.addEventListener('input', () => { if (job) job.typed = inp.value; clearTimeout(nameTimer); nameTimer = setTimeout(applyName, 600); });
-    inp.addEventListener('change', applyName);
-    inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); } });
-    if (job.cut) box.append(el('p', 'muted small', `Only the first ${MAX_SECONDS / 60} minutes of the recording were read.`));
-    /* UP_SURE (2026-12-11, a design review: how sure the app is, in one plain line): now the third tile */
-    { const all = total + unlabelled, share = all ? main / all : 1, word = share >= 0.85 ? 'Clear' : share >= 0.65 ? 'Mostly clear' : 'Hard to hear';
-      const facts = el('div', 'up-facts'), tile = (b, sm, cls = '') => facts.append(el('div', 'up-fact ' + cls, `<b>${b}</b><small>${sm}</small>`));
-      tile(esc(maqamLabel(s.maqam)), s.maqamSure === false ? 'maqam, not sure which' : 'likely maqam'); tile(main, 'notes to practice');
-      tile(word, unsure ? `${unsure} unsure left out` : 'every note sure', 'up-sure');
-      box.append(facts); }
-    // UP_PITCH (2026-12-12, the owner's list item 7): the app writes a recording in the usual key of its maqam; when the
-    // oud was tuned away from standard it says so, and the preview plays at standard pitch or at the video's own pitch
-    // UP_ASSUMED (2026-12-12, the owner's upload orders item 5): one plain line says what the app ASSUMED (the maqam and
-    // the tuning), and "Move the song" (3 half steps down to 3 up, UP_MOVE) changes that choice when it sounds wrong
+    const mine = job;
+    // UP_RESULT: the name he types is kept in job.typed and saved after a pause, on leaving the step, and before he opens it
+    job.applyName ??= async () => { clearTimeout(mine.nameTimer); const sg = mine.song, typed = String(mine.typed || '').trim().slice(0, 40), t = typed || mine.suggest;
+      if (t === sg.title && !!typed === !!sg.named) return; await saveName(sg, t, !!typed); if (job === mine) onSaved(sg, false); };
     const tun = v.tuning, off = tun && Number.isFinite(tun.offset) ? tun.offset : 0, moved = Math.abs(off) >= 0.15;
-    if (tun) {
-      const hs = (x) => { const a = Math.round(Math.abs(x) * 10) / 10; return `${a} half step${a === 1 ? '' : 's'}`; };
-      const tuneWords = !moved ? 'an oud in standard tuning'
-        : `an oud tuned ${hs(off)} ${off < 0 ? 'lower' : 'higher'} than standard, so the notes are written ${tun.shift ? `${hs(tun.shift)} ${tun.shift > 0 ? 'up' : 'down'}, ` : ''}in the usual key`;
-      box.append(el('p', 'muted small up-tuning up-assumed', `<b>Assumed:</b> <bdi>${esc(maqamLabel(s.maqam))}</bdi>${s.maqamSure === false ? ' (not sure which)' : ''}, on ${tuneWords}.`));
-      if (job.base) {   // UP_MOVE
-        // a step goes to the next move that every note can make (a quarter-tone maqam has no key one half step away, so
-        // its songs move by 2: a Bayati مي½♭ + 1 has no key)
-        const kit = job.moveKit, k = job.move || 0, ok = kit ? (job.moveOk ??= [-3, -2, -1, 1, 2, 3].filter((j) => !!moveSong(job.base, j, NOTES, kit.PREF, kit.SOLFA)).concat(0)) : [0];
-        const next = (d) => { for (let j = k + d; Math.abs(j) <= 3; j += d) if (ok.includes(j)) return j; return null; };
-        if (!kit && !job.kitAsked) { job.kitAsked = true; import('./upload-analyze.js').then(({ PREF, SOLFA, HIGH_F5_KEYS = [] }) => { job.moveKit = { PREF: [...PREF, ...HIGH_F5_KEYS], SOLFA }; if (job?.state === 'done' && !view().hidden) render(); }).catch(() => {}); }
-        const row = el('div', 'up-move'); row.setAttribute('role', 'group'); row.setAttribute('aria-label', 'Move the song');
-        const mv = (d, sign, words) => { const b = el('button', 'up-mv', sign), j = next(d); b.type = 'button'; b.setAttribute('aria-label', words); b.disabled = j == null; b.addEventListener('click', () => { if (j != null) moveTo(j); }); return b; };
-        const val = el('div', 'up-mv-val', `<b>Move the song</b><small>${k ? `${hs(k)} ${k > 0 ? 'up' : 'down'}` : 'As read'}</small>`); val.setAttribute('aria-live', 'polite');
-        row.append(mv(-1, '−', 'Move the song down'), val, mv(1, '+', 'Move the song up'));
-        box.append(row);
+    const hs = (x) => { const a = Math.round(Math.abs(x) * 10) / 10; return `${a} half step${a === 1 ? '' : 's'}`; };
+    const open = async (mode) => { const sg = job.song; await job.applyName?.(); job = null; onSaved(sg, mode); };
+    const practise = () => { const o = el('button', 'btn primary wide up-practise', 'Practice line 1 ›'); o.type = 'button';
+      o.addEventListener('click', () => open('line')); return o; };   // U12: straight to line 1, Slowly (one tap less)
+    const steps = ['maqam', ...(tun ? ['tuning'] : []), 'notes', 'name'];
+    job.step = Math.max(0, Math.min(steps.length, job.step || 0));
+    const way = job.way || ''; job.way = '';
+    const focusOn = (h) => { if (!way && !(lost && !view().hidden)) return; h.tabIndex = -1;
+      requestAnimationFrame(() => { if (document.body.contains(h) && (way || !document.activeElement || document.activeElement === document.body)) h.focus({ preventScroll: true }); }); };
+    const goStep = (i, dir) => { if (job !== mine) return; if (mine.step === steps.indexOf('name') + 1) mine.applyName(); mine.step = i; mine.way = dir; render(); window.scrollTo(0, 0); };
+    box.classList.add(job.step ? 'up-b' : 'up-a');
+
+    if (!job.step) {   // ---- Screen A
+      // a soft reveal, once per song (motion tokens; nothing under Reduce Motion): the tick draws, the blocks rise in turn
+      box.classList.toggle('up-reveal', !job.shown); job.shown = true;
+      const ready = el('h1', 'up-ready up-done', '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M7.5 12.5l3 3 6-6.5"/></svg>Your song is ready');
+      box.append(ready, el('p', 'up-a-name', `<bdi>${esc(s.title)}</bdi>`));
+      focusOn(ready);   // A7: focus goes to "Your song is ready" when the reading ends here (Cancel, where it was, is gone)
+      const host = el('div', 'upload-playback up-play-host');
+      box.append(playPair(host, ['oud', 'original']), host);
+      onPreview(host, s, { offset: moved && job.pitch === 'video' ? off : 0 });
+      if (job.base) { askKit(job); box.append(moveRow()); }   // UP_MOVE
+      const foot = el('div', 'up-foot'), off2 = el('button', 'link up-off', 'Something’s off'); off2.type = 'button';
+      off2.addEventListener('click', () => goStep(1, 'fwd'));
+      foot.append(practise(), off2); box.append(foot);
+      return;
+    }
+
+    // ---- Screen B: one setting per step
+    const id = steps[job.step - 1], n = steps.length;
+    const card = el('div', 'up-stepbox' + (way ? ' up-' + way : ''));
+    const dots = el('div', 'up-dots', steps.map((_, i) => `<i${i === job.step - 1 ? ' class="on"' : ''}></i>`).join('')); dots.setAttribute('aria-hidden', 'true');
+    const head = el('h1', 'up-step-h', { maqam: 'The maqam it heard', tuning: 'The tuning', notes: 'The notes it found', name: 'Name your song' }[id]);
+    card.append(el('p', 'up-step-of', `Step ${job.step} of ${n}`), dots, head);
+    if (id === 'maqam') {
+      const mr = s.maqamRead, one = (f, t) => esc(maqamLabel(maqamText(f, t)));
+      const tiles = el('div', 'up-facts up-maq');
+      if (mr && mr.or) {
+        tiles.append(el('div', 'up-fact', `<b>${one(mr.family, mr.tonic)}</b><small>first guess</small>`), el('div', 'up-fact', `<b>${one(mr.or.family, mr.or.tonic)}</b><small>or this one</small>`));
+        card.append(tiles, el('p', 'up-say', 'Not sure which: both fit these notes about as well.'));
+      } else {
+        tiles.append(el('div', 'up-fact', `<b>${esc(maqamLabel(s.maqam))}</b><small>likely maqam</small>`));
+        card.append(tiles, el('p', 'up-say', 'This maqam fits the notes best.'));
       }
+      if (job.move) card.append(el('p', 'up-say muted', `Moved ${hs(job.move)} ${job.move > 0 ? 'up' : 'down'} with the song.`));
+    } else if (id === 'tuning') {
+      // UP_PITCH + UP_ASSUMED (2026-12-12): what the app assumed about the tuning; the notes are written in the usual key of
+      // the maqam, and the oud can play them at standard pitch or at the video's own pitch
+      const tuneWords = !moved ? 'an oud in standard tuning.'
+        : `an oud tuned ${hs(off)} ${off < 0 ? 'lower' : 'higher'} than standard, so the notes are written ${tun.shift ? `${hs(tun.shift)} ${tun.shift > 0 ? 'up' : 'down'}, ` : ''}in the usual key.`;
+      card.append(el('p', 'up-say up-tuning up-assumed', `It assumed ${tuneWords}`));
       if (moved) {
         job.pitch ??= 'standard';
+        card.append(el('p', 'up-flabel', 'Play the notes at'));
         const seg = el('div', 'seg up-pitch'); seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'Play the notes at');
+        const host = el('div', 'upload-playback up-play-host');
         for (const [k, label] of [['standard', 'Standard pitch'], ['video', 'Video’s pitch']]) {
           const b = el('button', job.pitch === k ? 'on' : '', label); b.type = 'button'; b.dataset.pitch = k; b.setAttribute('aria-pressed', String(job.pitch === k));
-          b.addEventListener('click', () => { if (job.pitch === k) return; job.pitch = k; seg.querySelectorAll('button').forEach((x) => { const on = x.dataset.pitch === k; x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on)); }); onPreview(preview, s, { offset: k === 'video' ? off : 0 }); });
+          b.addEventListener('click', () => { if (job.pitch === k) return; job.pitch = k; seg.querySelectorAll('button').forEach((x) => { const on = x.dataset.pitch === k; x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on)); }); onPreview(host, job.song, { offset: k === 'video' ? off : 0 }); });
           seg.append(b);
         }
-        box.append(seg);
-      }
+        card.append(seg, playPair(host, ['oud']), host);
+        onPreview(host, s, { offset: job.pitch === 'video' ? off : 0 });
+      } else card.append(el('p', 'up-say muted', 'So the notes play at the recording’s own pitch.'));
+    } else if (id === 'notes') {
+      /* UP_SURE (2026-12-11): how sure the app is, in one plain word */
+      const all = total + unlabelled, share = all ? main / all : 1, word = share >= 0.85 ? 'Clear' : share >= 0.65 ? 'Mostly clear' : 'Hard to hear';
+      const facts = el('div', 'up-facts'), tile = (b, sm, cls = '') => facts.append(el('div', 'up-fact ' + cls, `<b>${b}</b><small>${sm}</small>`));
+      tile(main, 'sure notes'); tile(unsure, 'unsure, left out'); tile(unlabelled, 'too unclear to name');
+      card.append(facts, el('p', 'up-say up-sure', `The recording sounds: ${word}.`));
+      if (unsure) card.append(el('p', 'up-say muted', `Turn on “All ${total} notes” in the lesson to practice the ${unsure} unsure ones too.`));
+      if (job.cut) card.append(el('p', 'up-say muted', `Only the first ${MAX_SECONDS / 60} minutes of the recording were read.`));
+    } else {
+      // UP_RESULT (2026-12-11): visible label, the suggestion as a readable grey hint, 16 px so iPhone does not zoom, Done key
+      const field = el('label', 'up-field'), inp = el('input', 'up-name-in');
+      Object.assign(inp, { type: 'text', placeholder: job.suggest, maxLength: 40, autocomplete: 'off', value: job.typed || '' });
+      inp.setAttribute('enterkeyhint', 'done'); inp.setAttribute('autocapitalize', 'words'); inp.setAttribute('dir', 'auto'); inp.setAttribute('aria-describedby', 'upNameHelp');
+      inp.setAttribute('aria-label', 'Name your song');
+      const help = el('small', 'up-help', `Leave it empty to keep “<bdi>${esc(job.suggest)}</bdi>”.`); help.id = 'upNameHelp';
+      field.append(inp, help); card.append(field);
+      inp.addEventListener('input', () => { mine.typed = inp.value; clearTimeout(mine.nameTimer); mine.nameTimer = setTimeout(mine.applyName, 600); });
+      inp.addEventListener('change', mine.applyName);
+      inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); } });
+      card.append(el('p', 'up-say muted', v.media ? 'Saved in My songs with your recording. You can rename it there too.' : 'Saved in My songs.'));
     }
-    const preview = el('div', 'upload-playback'); box.append(preview);
-    onPreview(preview, s, { offset: moved && job.pitch === 'video' ? off : 0 });
-    box.append(el('p', 'muted small', v.media
-      ? `Saved in My songs.${unsure ? ` Turn on “All ${total} notes” in the lesson to practice the ${unsure} unsure ones too.` : ''}`
-      : 'Notes saved in My songs.'));
-    if (unlabelled) box.append(el('p', 'muted small', `${unlabelled} ${unlabelled === 1 ? 'note was' : 'notes were'} too unclear to name.`));
-    const open = async (mode) => { const sg = job.song; await job.applyName?.(); job = null; onSaved(sg, mode); };
-    const o = el('button', 'btn primary wide', 'Practice line 1 ›'); o.type = 'button';
-    o.addEventListener('click', () => open('line')); box.append(o);   // U12: straight to line 1, Slowly (one tap less)
-    const a = el('button', 'btn second wide', 'Make another'); a.type = 'button';
+    box.append(card);
+    focusOn(head);
+    const foot = el('div', 'up-foot up-nav'), back = el('button', 'btn second', '‹ Back'); back.type = 'button';
+    back.addEventListener('click', () => goStep(job.step - 1, 'back'));
+    if (job.step < n) { const nx = el('button', 'btn primary', 'Next ›'); nx.type = 'button'; nx.addEventListener('click', () => goStep(job.step + 1, 'fwd')); foot.append(back, nx); box.append(foot); return; }
+    foot.append(back, practise()); box.append(foot);
+    const a = el('button', 'link up-another', 'Make another'); a.type = 'button';
     a.addEventListener('click', async () => { await job.applyName?.(); job = null; render(); }); box.append(a);
+  }
+  // UP_MOVE: "Move the song", a stepper; a step goes to the next move that every note can make (a quarter-tone maqam has
+  // no key one half step away, so its songs move by 2: a Bayati مي½♭ + 1 has no key)
+  function moveRow() {
+    const kit = job.moveKit, k = job.move || 0, ok = kit ? (job.moveOk ??= [-3, -2, -1, 1, 2, 3].filter((j) => !!moveSong(job.base, j, NOTES, kit.PREF, kit.SOLFA)).concat(0)) : [0];
+    const next = (d) => { for (let j = k + d; Math.abs(j) <= 3; j += d) if (ok.includes(j)) return j; return null; };
+    const hs = (x) => `${Math.abs(x)} half step${Math.abs(x) === 1 ? '' : 's'}`;
+    const row = el('div', 'up-move'); row.setAttribute('role', 'group'); row.setAttribute('aria-label', 'Move the song');
+    const mv = (d, sign, words) => { const b = el('button', 'up-mv', sign), j = next(d); b.type = 'button'; b.setAttribute('aria-label', words); b.disabled = j == null || !!job.moving; b.addEventListener('click', () => { if (j != null) moveTo(j); }); return b; };
+    const val = el('div', 'up-mv-val', `<b>Move the song</b><small>${k ? `${hs(k)} ${k > 0 ? 'up' : 'down'}` : 'As read'}</small>`); val.setAttribute('aria-live', 'polite');
+    row.append(mv(-1, '−', 'Move the song down'), val, mv(1, '+', 'Move the song up'));
+    return row;
+  }
+  // UP_MOVE: the analyzer's keys, loaded once per job while it reads (so Move the song is ready with the result); if they
+  // arrive later, only the Move row is drawn again (the reveal is not played twice)
+  function askKit(me) {
+    if (!me || me.moveKit || me.kitAsked) return; me.kitAsked = true;
+    import('./upload-analyze.js').then(({ PREF, SOLFA, HIGH_F5_KEYS = [] }) => { me.moveKit = { PREF: [...PREF, ...HIGH_F5_KEYS], SOLFA };
+      if (job === me && me.state === 'done' && !me.step && !view().hidden) { const old = $('#upBody .up-move'); if (old) old.replaceWith(moveRow()); } }).catch(() => {});
+  }
+  // GUIDED: big play buttons that drive the comparison player (#comparePanel, js/song-compare.js) placed out of sight in
+  // host: a tap presses its source button (one source plays at a time, so one playing stops the other), and each button
+  // shows that source's state (playing, getting ready, not on this phone)
+  let pairObs = null;
+  const PLAY_IC = '<svg viewBox="0 0 24 24"><path class="f" d="M8 5.5v13l10.5-6.5z"/></svg>', PAUSE_IC = '<svg viewBox="0 0 24 24"><path class="f" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>';
+  function playPair(host, which) {
+    const pair = el('div', 'up-play' + (which.length === 1 ? ' one' : ''));
+    const WORDS = { oud: ['Hear it on the oud', 'The notes it found'], original: ['Hear your recording', 'Your own file'] };
+    const btns = which.map((src) => { const [t, sub] = WORDS[src], b = el('button', 'up-pb', `<span class="up-pb-ic" aria-hidden="true">${PLAY_IC}</span><b>${t}</b><small>${sub}</small>`);
+      b.type = 'button'; b.dataset.src = src; b.disabled = true; b.setAttribute('aria-pressed', 'false');
+      b.addEventListener('click', () => { const t = host.querySelector(`#comparePanel [data-source="${src}"]`); if (t && !t.disabled) t.click(); });
+      pair.append(b); return b; });
+    const sync = () => {
+      if (!pair.isConnected) { obs.disconnect(); return; }
+      const panel = host.querySelector('#comparePanel'), here = !!panel, status = here ? (panel.querySelector('#cmpStatus')?.textContent || '') : '';
+      for (const b of btns) {
+        const t = here && panel.querySelector(`[data-source="${b.dataset.src}"]`), playing = !!t && /^Pause/.test(t.getAttribute('aria-label') || '');
+        const dead = !t || t.disabled, oud = b.dataset.src === 'oud';
+        b.disabled = dead; b.classList.toggle('on', playing); b.setAttribute('aria-pressed', String(playing));
+        const ic = b.querySelector('.up-pb-ic'), want = playing ? PAUSE_IC : PLAY_IC; if (ic.innerHTML !== want) ic.innerHTML = want;
+        const sub = b.querySelector('small'), base = WORDS[b.dataset.src][1];
+        const say = playing ? 'Playing · tap to pause' : oud && /Preparing/.test(status) ? 'Getting it ready…' : oud && /couldn’t load/.test(status) ? 'Could not play. Tap again.'
+          : !oud && t && t.disabled && /isn’t saved/.test(status) ? 'Not on this phone' : base;
+        if (sub.textContent !== say) sub.textContent = say;
+      }
+    };
+    // the player is placed in host (js/app.js onPreview), so everything it changes happens inside host
+    const obs = new MutationObserver(sync); pairObs?.disconnect(); pairObs = obs;
+    obs.observe(host, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['aria-label', 'disabled', 'hidden'] });
+    requestAnimationFrame(sync);
+    return pair;
   }
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   // UP_MOVE: the song moved k half steps from the song as read, saved, and the screen drawn again (the name he typed kept)

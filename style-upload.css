@@ -16,3 +16,71 @@
   #upBody.up-start .up-hero::before { width: 150px; height: 150px; margin-left: -75px; }
   #upBody.up-start .up-title { font-size: var(--t-large); }
 }
+
+/* GUIDED (2026-12-14, the owner: after an upload, not every setting at once). Screen A (#upBody.up-a): "Your song is ready",
+   two big play buttons side by side, Move the song, then Practice line 1 and a quiet "Something's off" at the foot.
+   Screen B (#upBody.up-b): one setting per step with Back / Next. The play buttons drive the comparison player, which
+   stays out of sight here (.up-play-host). Pearl ring = the source playing now; brass only on the one main button. */
+#upBody.up-a, #upBody.up-b { min-height: calc(100dvh - 72px - env(safe-area-inset-top)); gap: 16px; padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
+#upBody.up-a .up-ready { margin: auto 0 0; }   /* the group sits in the middle, the main button at the foot */
+.up-a-name { margin: -8px 0 4px; text-align: center; color: var(--muted); font-size: var(--t-sub); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#upBody .up-play-host { display: contents; }   /* no gap of its own */
+#upBody .up-play-host > #comparePanel { display: none; }
+.up-play { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.up-play.one { grid-template-columns: 1fr; }
+.up-pb { display: grid; justify-items: center; align-content: start; gap: 6px; min-height: 152px; padding: 18px 10px 16px; border-radius: var(--r-card);
+  background: var(--card); border: 0; color: var(--text); font: inherit; text-align: center; cursor: pointer; }
+.up-pb-ic { display: grid; place-items: center; width: 56px; height: 56px; margin-bottom: 4px; border-radius: var(--r-round); background: var(--card2); }
+.up-pb-ic svg { width: 24px; height: 24px; fill: var(--text); }
+.up-pb b { font: 650 var(--t-row)/1.25 var(--ui); }
+.up-pb small { font-size: var(--t-cap); line-height: 1.3; color: var(--muted); }
+.up-pb.on { background: var(--card2); box-shadow: inset 0 0 0 1.5px var(--pearl-2); }
+.up-pb.on .up-pb-ic { background: var(--card); box-shadow: inset 0 0 0 1.5px var(--pearl-2); }
+.up-pb:disabled { opacity: .55; cursor: default; }
+.up-pb:focus-visible { outline: 2px solid var(--pearl-2); outline-offset: 2px; }
+.up-play.one .up-pb { grid-template-columns: auto 1fr; grid-template-rows: auto auto; justify-items: start; column-gap: 14px; row-gap: 2px; min-height: 76px; padding: 12px 16px; text-align: start; }
+.up-play.one .up-pb-ic { grid-row: 1 / 3; width: 48px; height: 48px; margin: 0; }
+#upBody.up-a .up-move { margin: 0; padding: 10px 12px; border-radius: var(--r-card); background: var(--card); }
+#upBody.up-a .up-mv { width: 48px; height: 48px; background: var(--card2); border-color: transparent; }
+.up-foot { margin-top: auto; display: flex; flex-direction: column; gap: 4px; }
+.up-foot .up-off, .up-another { align-self: center; min-height: var(--btn-h-sm); font-size: var(--t-body); }
+.up-another { display: block; margin: -8px auto 0; }
+#upBody .up-foot .btn { min-height: var(--btn-h); }
+.up-nav { flex-direction: row; gap: 12px; }
+.up-nav .btn.second { flex: 0 0 auto; padding-inline: 22px; }
+.up-nav .btn.primary { flex: 1; }
+.up-stepbox { display: flex; flex-direction: column; gap: 14px; }
+.up-step-of { margin: 4px 0 0; text-align: center; color: var(--muted); font-size: var(--t-cap); }
+.up-dots { display: flex; justify-content: center; gap: 8px; margin-top: -8px; }
+.up-dots i { width: 8px; height: 8px; border-radius: var(--r-round); background: var(--card2); }
+.up-dots i.on { background: var(--pearl-2); }
+.up-step-h { margin: 4px 0 6px; font: 650 var(--t-title)/1.25 var(--ui); text-align: center; }
+.up-step-h:focus { outline: none; }
+.up-say { margin: 0; text-align: center; font-size: var(--t-body); line-height: 1.45; color: var(--text); }
+.up-say.muted { color: var(--muted); }
+#upBody .up-stepbox .up-tuning { margin: 0; }
+.up-stepbox .up-flabel { margin: 8px 0 -6px; text-align: center; }
+.up-stepbox .up-pitch { margin: 0; }
+.up-facts.up-maq { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
+.up-facts.up-maq .up-fact b { font-size: var(--t-card); }
+.up-stepbox .up-fact { border: 0; justify-content: flex-start; }
+@media (max-height: 500px) {   /* a phone on its side: each play button is one row, the icon beside the words */
+  .up-pb { grid-template-columns: auto 1fr; justify-items: start; column-gap: 12px; row-gap: 2px; min-height: 72px; padding: 10px 14px; text-align: start; }
+  .up-pb-ic { grid-row: 1 / 3; width: 44px; height: 44px; margin: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* one soft reveal when the song is ready (once): the blocks rise 6 px in turn, the tick draws itself */
+  #upBody.up-reveal > * { animation: up-rise var(--m-sheet) var(--e-out) both; }
+  #upBody.up-reveal > :nth-child(2) { animation-delay: var(--m-press); }
+  #upBody.up-reveal > :nth-child(3) { animation-delay: calc(var(--m-press) * 2); }
+  #upBody.up-reveal > :nth-child(n+4) { animation-delay: calc(var(--m-press) * 3); }
+  #upBody.up-reveal .up-ready path { stroke-dasharray: 14; stroke-dashoffset: 14; animation: up-tick var(--m-slow) var(--e-out) var(--m-press) forwards; }
+  /* a step comes over from 10 px in its direction (the Push / Back rule) */
+  .up-stepbox.up-fwd { animation: up-step-f var(--m-screen) var(--e-out) both; }
+  .up-stepbox.up-back { animation: up-step-b var(--m-screen) var(--e-out) both; }
+}
+@keyframes up-rise { from { opacity: 0; transform: translateY(6px); } }
+@keyframes up-tick { to { stroke-dashoffset: 0; } }
+@keyframes up-step-f { from { opacity: 0; transform: translateX(10px); } 50% { opacity: 1; } }
+@keyframes up-step-b { from { opacity: 0; transform: translateX(-10px); } 50% { opacity: 1; } }
+.up-stepbox .up-help { text-align: center; }
