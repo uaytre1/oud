@@ -1,11 +1,11 @@
-// The moving parts of the neck: the six courses (each in its colour, the plucked one lit), the plucked course's
+// The moving parts of the neck: the six courses (the plucked one lit in pearl, as in the app), the plucked course's
 // standing wave from the finger to the bridge, the finger marker sliding to each place, and the risha's stroke.
 import React from 'react';
 import { Easing, interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
-import { BRASS, COURSE_COLOR, END_X, NUT_X, SCALE_MM, AD, courseY, mmOfX, pressMm, semisOf, stringsOf, xOfMm } from './geometry';
+import { ACTIVE, BRASS, STRING, END_X, NUT_X, SCALE_MM, AD, courseY, mmOfX, pressMm, semisOf, stringsOf, xOfMm } from './geometry';
 import { currentIndex, Note, onsetFrame, ringing } from './timeline';
 
-const WIDTH: Record<number, number> = { 1: 2.3, 2: 2.6, 3: 3.0, 4: 3.4, 5: 3.9, 6: 4.5 };
+const WIDTH: Record<number, number> = { 1: 1.6, 2: 1.8, 3: 2.1, 4: 2.5, 5: 2.8, 6: 3.3 };
 const X_END = END_X + 30; // the strings run on to the bridge, past the frame's safe edge (faded out by the mask)
 const SLIDE_S = 0.13; // the finger arrives ON the onset, after a ~130 ms slide
 const ease = Easing.bezier(0.22, 1, 0.36, 1);
@@ -39,11 +39,11 @@ export const Strings: React.FC<{ notes: Note[] }> = ({ notes }) => {
     let amp = 0, age = 0;
     if (r && !before) {
       age = r.age;
-      amp = 16 * Math.exp(-age / 0.9) * (r.movedAge != null ? Math.exp(-r.movedAge / 0.12) : 1) * (r.note.risha === 'down' ? 1 : -1);
+      amp = 11 * Math.exp(-age / 0.9) * (r.movedAge != null ? Math.exp(-r.movedAge / 0.12) : 1) * (r.note.risha === 'down' ? 1 : -1);
     }
-    const col = COURSE_COLOR[c];
+    const col = active ? ACTIVE : STRING;
     return (
-      <g key={c} opacity={active ? 1 : 0.62}>
+      <g key={c} opacity={active ? 1 : 0.55}>
         {stringsOf(c).map((dy, j) => {
           const base = (x: number) => courseY(c, x) + dy;
           const pts: string[] = [], up: string[] = [], dn: string[] = [];
@@ -61,7 +61,7 @@ export const Strings: React.FC<{ notes: Note[] }> = ({ notes }) => {
             <g key={j}>
               <path d={`${still} M${x0.toFixed(1)},${(base(x0) + 5).toFixed(2)} L${X_END},${(base(X_END) + 5).toFixed(2)}`} stroke="#000" strokeOpacity=".38" strokeWidth={w + 1.5} fill="none" style={{ filter: 'blur(2px)' }} />
               {Math.abs(amp) > 0.4 && <path d={`M${up.join(' L')} L${dn.join(' L')} Z`} fill={col} fillOpacity={active ? 0.22 : 0.12} style={{ filter: 'blur(1.5px)' }} />}
-              {active && <path d={`${still} ${moving}`} stroke={col} strokeWidth={w + 7} strokeOpacity=".35" fill="none" style={{ filter: 'blur(6px)' }} />}
+              {active && <path d={`${still} ${moving}`} stroke={col} strokeWidth={w + 6} strokeOpacity=".3" fill="none" style={{ filter: 'blur(5px)' }} />}
               <path d={`${still} ${moving}`} stroke={col} strokeWidth={w} fill="none" strokeLinecap="round" />
               {c >= 4 && <path d={`${still} ${moving}`} stroke="#1a0f08" strokeOpacity=".35" strokeWidth={w} strokeDasharray="1.1 1.7" fill="none" />}
               <path d={`${still} ${moving}`} stroke="#fff" strokeOpacity={active ? 0.6 : 0.35} strokeWidth={0.9} fill="none" transform="translate(0,-0.8)" />
@@ -91,8 +91,8 @@ export const Strings: React.FC<{ notes: Note[] }> = ({ notes }) => {
   }
 
   // the risha's stroke: crosses the course on the onset, then its arrow rests and fades
-  const rx = 786, ry = courseY(cur.string, rx), dir = cur.risha === 'down' ? 1 : -1;
-  const sweep = interpolate(curAge, [0, 0.12], [-46, 30], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: ease });
+  const rx = 800, ry = courseY(cur.string, rx), dir = cur.risha === 'down' ? 1 : -1;
+  const sweep = interpolate(curAge, [0, 0.12], [-34, 22], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: ease });
   const rOp = before ? 0 : interpolate(curAge, [0, 0.05, 0.35, 0.7], [0.0, 1, 1, 0.35], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
   const streak = interpolate(curAge, [0, 0.12, 0.3], [0, 1, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
   const openRing = !before && !cur.finger;
@@ -106,27 +106,26 @@ export const Strings: React.FC<{ notes: Note[] }> = ({ notes }) => {
           <stop offset={(END_X / 1080).toFixed(3)} stopColor="#000" />
         </linearGradient>
         <mask id="smask" maskUnits="userSpaceOnUse" x="0" y="0" width="1080" height="1920"><rect width="1080" height="1920" fill="url(#sfade)" /></mask>
-        <radialGradient id="pad" cx=".42" cy=".36" r=".7">
-          <stop offset="0" stopColor="#fffaf1" />
-          <stop offset=".6" stopColor="#f3e2c6" />
-          <stop offset="1" stopColor="#cdb28a" />
-        </radialGradient>
+        <radialGradient id="glow"><stop offset="0" stopColor={BRASS} stopOpacity=".55" /><stop offset="1" stopColor={BRASS} stopOpacity="0" /></radialGradient>
         <linearGradient id="streak" x1="0" y1={dir > 0 ? '0' : '1'} x2="0" y2={dir > 0 ? '1' : '0'}>
           <stop offset="0" stopColor={BRASS} stopOpacity="0" />
           <stop offset="1" stopColor={BRASS} stopOpacity=".85" />
         </linearGradient>
       </defs>
       <g mask="url(#smask)">{courses}</g>
+      {!before && <text x={(66 + NUT_X - 6) / 2} y={courseY(cur.string, NUT_X) + 9} textAnchor="middle" fill={ACTIVE} style={{ font: '700 27px "Noto Naskh Arabic"', filter: 'drop-shadow(0 0 6px rgba(246,231,207,.6))' }}>{AD(cur.string)}</text>}
       {openRing && (
-        <g>
-          <circle cx={NUT_X + 22} cy={courseY(cur.string, NUT_X)} r={20} fill="none" stroke={COURSE_COLOR[cur.string]} strokeWidth={4} style={{ filter: `drop-shadow(0 0 8px ${COURSE_COLOR[cur.string]})` }} />
+        <g transform={`translate(${NUT_X + 20} ${courseY(cur.string, NUT_X)})`}>
+          <circle r={14} fill="#241c15" stroke={BRASS} strokeWidth={3} style={{ filter: 'drop-shadow(0 0 6px rgba(242,178,76,.55))' }} />
+          <text y={7} textAnchor="middle" fill={ACTIVE} style={{ font: '700 20px "Noto Naskh Arabic"' }}>٠</text>
         </g>
       )}
       {marker && marker.op > 0.01 && (
         <g opacity={marker.op} transform={`translate(${marker.x.toFixed(2)} ${marker.y.toFixed(2)})`}>
-          <ellipse cx={0} cy={9} rx={31} ry={22} fill="#000" opacity=".45" style={{ filter: 'blur(6px)' }} />
-          <ellipse cx={0} cy={0} rx={30} ry={26} fill="url(#pad)" stroke={COURSE_COLOR[marker.c]} strokeWidth={4} />
-          <text x={0} y={13} textAnchor="middle" fill="#2a1708" style={{ font: '700 38px "Noto Naskh Arabic"' }}>{AD(marker.f)}</text>
+          <circle r={42} fill="url(#glow)" />
+          <circle r={26} fill="none" stroke={BRASS} strokeWidth={3} strokeDasharray="6 5" />
+          <circle r={20} fill={BRASS} style={{ filter: 'drop-shadow(0 2px 5px rgba(0,0,0,.5))' }} />
+          <text y={10} textAnchor="middle" fill="#1a1208" style={{ font: '700 30px "Noto Naskh Arabic"' }}>{AD(marker.f)}</text>
         </g>
       )}
       {rOp > 0.01 && (
