@@ -61,6 +61,7 @@ The December 7 guided setup and upload playback changes are in `docs/memory/teac
 | `docs/memory/teaching-and-ui/learning-apps.md` | What Duolingo, Melodics, Rocksmith, Fender Play, Simply Piano, Yousician do to teach and keep learners; what Oud Coach has and lacks | changing Today, the path or the practice loop |
 | `docs/memory/teaching-and-ui/path.md` | The learning path (8 stages): order, sources, choices | changing the path or adding stages |
 | `docs/memory/teaching-and-ui/tiktok-video-standard.md` | **The TikTok lesson video standard** (owner-approved 2026-12-14): one command, exact layout, colours, Saudi wording, timing, sound, export, checks, upload and what TikTok rewards | before making or changing any TikTok video |
+| `docs/memory/teaching-and-ui/tiktok-research.md` | What is known about TikTok for our videos (ranking, first seconds, length, lessons, Saudi audience, music rights, what to measure), each point marked by source strength | before changing the video standard or posting |
 | `docs/memory/teaching-and-ui/testing.md` | How to test, test audio locations, known regression results | before showing or shipping any change |
 | `docs/memory/teaching-and-ui/review-2026-12-13.md` | The deep review of build 2026-12-13.1 (six critics + Antigravity): ratings, every finding with its decision, what was fixed | before fixing UI, motion, a11y or layout |
 

@@ -58,6 +58,9 @@ another agent's entry; add a correction line. Keep entries short; older entries 
   final, data, post, review, _archive, and marketing/brand. make_video.sh writes final/ and data/.
   The owner approved and asked to save the standard ("This is clean, save standard"): stale lines fixed, the approval
   dated at its top and in decisions.md.
+  Research recorded (owner: "do research and record", no new video idea): docs/memory/teaching-and-ui/tiktok-research.md,
+  sources marked TikTok/study/blog; key finding: the composition of حب إيه is protected, so personal account, Sound
+  Copyright Check on, and no famous melody in the promotional reveal. Standard section 9-10 point to it.
   Open: make_video.sh takes built-in songs only; a made song (the other player's analyzed notes) needs notes_export.mjs and
   app_sound.cjs to accept a song file (L.addSong, as render_versions.js MYSONG does).
 

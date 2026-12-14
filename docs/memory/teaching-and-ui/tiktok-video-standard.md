@@ -140,6 +140,8 @@ Archivo (arrows). Rendered in Chromium (Arabic shaped by the browser).
 | Not by an AI | the Arabic wording and the sound: the owner approves by eye and ear |
 
 ## 9. Uploading (the owner does this; agents prepare the file and the texts)
+- Post from a **personal/creator account** (not a Business account) and turn on **Video Sound Copyright Check** in
+  Creator tools first (section 10).
 - Move the file to the iPhone by **AirDrop or Files** (not WhatsApp or Telegram: they recompress).
 - In TikTok's settings, turn on the high-quality upload option and turn off Data Saver (the names change between app
   versions: look under Settings, "Data Saver" / upload quality). Upload the file as it is: no TikTok filters, no extra
@@ -150,18 +152,17 @@ Archivo (arrows). Rendered in Chromium (Arabic shaped by the browser).
 - When: evenings **7-11 PM Riyadh time**, Thursday to Saturday are the most cited (the evidence for Saudi audiences is
   thin); after two weeks, use the follower-activity hours in his own TikTok Studio instead.
 
-## 10. Does this kind of video work on TikTok? (what is known, and what is not)
-- TikTok's own description: the For You feed ranks by user interactions (likes, shares, comments, follows, videos
-  watched to the end), video information (captions, sounds, hashtags) and, less, device and account settings; a long
-  video watched to the end is a strong signal. Third-party guides agree that watch time, completion and rewatches lead,
-  with shares and saves next; exact weights are not published.
-- What this format does well: it is short (13 s, so it is often watched to the end and loops), it moves on frame 0, and
-  it is a "save to practise later" lesson (saves and shares). What may hold it back: no person or hands on screen
-  (less personal), and a viewer who does not play the oud may scroll on.
-- Not known and not checked: whether a famous composition (حب إيه, music by Baligh Hamdi) played with our own sound is
-  ever flagged; how Saudi viewers respond. **Measure, do not guess:** post videos 1-3, then compare in TikTok Studio
-  the average watch time, the share of viewers who watch to the end, rewatches, saves and shares. Change one thing at a
-  time (for example 13 s vs 18 s, or with his hands on top) and keep what the numbers show.
+## 10. Does this kind of video work on TikTok?
+The full research, each point marked by how strong its source is, is in `docs/memory/teaching-and-ui/tiktok-research.md`
+(read 2026-12-14). In short:
+- TikTok ranks by interactions (finishing a video is a strong sign), captions/sounds/hashtags, and less by settings.
+  Our videos are short, loop, sound on frame 0 and carry the song in the caption: all in line with that.
+- A lesson invites saves and shares; the risk is viewers who do not play scrolling on. Nothing is promised: measure.
+- **Music rights:** our sound is our own, but the melody of حب إيه is a protected composition. Post the lesson videos from
+  a **personal/creator account, not a Business account**, turn on TikTok's Video Sound Copyright Check, and do not use a
+  famous melody in the promotional reveal (video 4) without clearing it.
+- After videos 1-3, write their TikTok Studio numbers (average watch time, watched full video, rewatches, saves,
+  shares) into the research file, then change one thing at a time.
 
 ## Sources (read 2026-12-14)
 - TikTok newsroom, "How TikTok recommends videos #ForYou" (2020), via Hootsuite and Buffer summaries:
