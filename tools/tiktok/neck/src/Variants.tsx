@@ -315,10 +315,9 @@ export const PagedLane: React.FC<{ notes: Note[] }> = ({ notes }) => {
 
 // ---- the final template's card bar (owner, 2026-12-14, "Video 3 style"): pages of exactly 4 cards, ONE card per pluck,
 // read right to left; the cards never move, only the gold frame steps 1 -> 2 -> 3 -> 4 (a short soft glide); after card 4
-// the whole row slides one page quickly (0.25 s, a soft 0-to-100) just BEFORE note 5, so notes 5-8 can be read before
-// they play: the old four go out to the right as the next four come in from the left. No half-shown cards (owner, 2026-12-14). Everything inside x 112-968 (the centre 80 %). ----
-const B_W = 150, B_H = 270, B_GAP = 16, B_Y = 1136, B_FLIP = 0.25, B_RIGHT = 968 - 6;
-const PAGE_STEP = 4 * B_W + 4 * B_GAP + 60; // one page width plus a gap: the next page waits just off the bar's left end
+// four whole cards are always on screen; just BEFORE note 5 the bar swaps to notes 5-8 in a near-instant 0.08 s, so they
+// can be read before they play. No half-shown cards (owner, 2026-12-14). Everything inside x 112-968 (the centre 80 %). ----
+const B_W = 150, B_H = 270, B_GAP = 16, B_Y = 1136, B_FLIP = 0.08, B_RIGHT = 968 - 6;
 export const FourCardBar: React.FC<{ notes: Note[] }> = ({ notes }) => {
   const { t, ci, frame, fps } = useNow(notes);
   const before = frame < onsetFrame(notes[0], fps);
@@ -330,8 +329,8 @@ export const FourCardBar: React.FC<{ notes: Note[] }> = ({ notes }) => {
   // last card's time when that is short) and never starts before the page's last card has lit (0.05 s after its onset)
   const turnAt = (b: number) => {
     const t4 = pages[b][pages[b].length - 1].t_on, t5 = pages[b + 1][0].t_on;
-    const end = t5 - Math.min(0.35, 0.5 * (t5 - t4)), start = Math.max(t4 + 0.05, end - B_FLIP);
-    return { start, end: Math.max(end, start + 0.12) };
+    const end = t5 - Math.min(0.25, 0.45 * (t5 - t4)), start = Math.max(t4 + 0.08, end - B_FLIP);
+    return { start, end: Math.max(end, start + 0.05) };
   };
   let pi = 0, flip = 0;
   for (let b = 0; b + 1 < pages.length; b++) {
@@ -378,17 +377,10 @@ export const FourCardBar: React.FC<{ notes: Note[] }> = ({ notes }) => {
   };
   return (
     <div style={{ position: 'absolute', inset: 0 }}>
-      {/* the bar shows one page; a page change slides the whole row like turning a page (sine 0-to-100, B_FLIP s):
-          the old cards move out to the right as the next four come in from the left, side by side, never on top of each
-          other; the row is clipped to the centre 80 % so nothing passes under TikTok's buttons */}
-      <div style={{ position: 'absolute', left: 112, top: 0, width: 856, height: 1920, overflow: 'hidden',
-        WebkitMaskImage: 'linear-gradient(to right, transparent 0, #000 40px, #000 816px, transparent 856px)' }}>
-        <div style={{ position: 'absolute', left: -112, top: 0, width: 1080, height: 1920 }}>
-          {flip === 0 ? renderPage(pi, 1, 0, true) : <>
-            {renderPage(pi, 1, PAGE_STEP * flip, true)}
-            {renderPage(pi + 1, 1, -PAGE_STEP * (1 - flip), true)}
-          </>}
-        </div>
+      {/* always four whole cards; a page change is a near-instant swap in place (0.08 s: the old four fade out in the first
+          half, the next four in, in the second), done just before the next page's first note (owner, 2026-12-14) */}
+      <div style={{ position: 'absolute', inset: 0 }}>
+        {flip === 0 ? renderPage(pi, 1, 0, true) : flip < 0.5 ? renderPage(pi, 1 - flip * 2, 0, true) : renderPage(pi + 1, (flip - 0.5) * 2, 0, true)}
       </div>
     </div>
   );

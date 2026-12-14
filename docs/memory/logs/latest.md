@@ -36,6 +36,8 @@ another agent's entry; add a correction line. Keep entries short; older entries 
   0.45 s sine slide of the whole row (old out right, new in from the left). Re-made v01.
   Then (owner: fast, so the notes can be read before they play): the page turn is 0.25 s and ends up to 0.35 s before
   the next page's first note. Re-made v01.
+  Then (owner: 4 notes always visible, the transition near instant): an in-place 0.08 s swap, 0.25 s before the next
+  page's first note. Re-made v01.
   Open: make_video.sh takes built-in songs only; a made song (the other player's analyzed notes) needs notes_export.mjs and
   app_sound.cjs to accept a song file (L.addSong, as render_versions.js MYSONG does).
 
