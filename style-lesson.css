@@ -514,3 +514,10 @@ body.in-lesson { padding-bottom: 0; }
 /* RC15 (recheck 13-6): the pass rule at rest is a quiet secondary line, not as loud as "String 2 · open". Only its words shrink:
    the .msg slot keeps its size, so nothing moves when he taps Start */
 #lesson #stage .msg.rule > span { font-size: var(--t-sub); font-weight: 500; color: var(--muted); }
+
+/* MUSIC_MOTION (2026-12-14, js/app.js musicMotion): only the music moves. The plucked string's bending part is a path (no
+   fill); a dot coming in from an open string is the finger dot itself; under Reduce Motion the playing note is lit, not
+   animated */
+.neck .vib { fill: none; }
+.neck .mm-ghost { pointer-events: none; }
+#lesson #stage .big-note.lit { color: var(--pearl-2); text-shadow: 0 0 18px var(--pearl-glow); }
