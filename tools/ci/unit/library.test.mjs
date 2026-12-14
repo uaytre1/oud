@@ -155,4 +155,31 @@ test('simplified preserves real rhythmic timing, collapses tremolos, and strips 
   assert.ok(!p3.notes.some((n) => n[0] > 0.65 && n[0] < 1.35), 'real pause stays empty');
   assert.ok(p3.notes.some((n) => n[0] > 1.5 && n[0] < 2.4 && (n[1] === 'do' || n[1] === 'si')), 'active melodic bridge rescued on beat');
   removeSong('my-simp3');
+
+  // Moving-melody 'flow' rash spans keep every distinct melodic pitch change (never collapsed into one note + silence),
+  // while long single-note tremolos (>= 1.05 s) emit gentle beat sustain pulses so the oud never dies into a silent hole.
+  const src4 = {
+    id: 'v1', name: 'Recorded',
+    passes: [{
+      id: 'p1', title: 'First time', end: 5.0,
+      tremolo: [
+        { t0: 0.0, t1: 2.0, key: 'sol', from: 'flow' },
+        { t0: 2.5, t1: 4.0, key: 're', from: 'train' },
+      ],
+      notes: [
+        [0.0, 'sol', 1], [0.1, 'sol', 1, 'r'], [0.5, 'fa', 1], [0.6, 'fa', 1, 'r'],
+        [1.0, 'mi', 1], [1.5, 're', 1],
+        [2.5, 're', 2], [2.6, 're', 2, 'r'], [2.7, 're', 2, 'r'], [3.9, 're', 2, 'r'],
+        [4.3, 'do', 2],
+      ],
+    }],
+  };
+  const s4 = { id: 'my-simp4', title: 's4', versions: [src4] };
+  addSong(s4);
+  const p4 = s4.versions[1].passes[0];
+  const flowKeys = p4.notes.filter((n) => n[0] <= 2.1).map((n) => n[1]);
+  assert.deepEqual(flowKeys, ['sol', 'fa', 'mi', 're'], 'moving-melody flow span keeps all 4 melodic steps');
+  const longTremHits = p4.notes.filter((n) => n[0] >= 2.45 && n[0] <= 4.05 && n[1] === 're');
+  assert.ok(longTremHits.length >= 2, `long 1.5 s single-note tremolo emits sustain beat pulse (got ${longTremHits.length})`);
+  removeSong('my-simp4');
 });

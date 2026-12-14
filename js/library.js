@@ -80,17 +80,37 @@ export function simplified(fromVersion) {
 
   const beat = detectBeat(p.notes, rawLevels);
 
-  // 1. Collapse tremolos into one clean held beat at the span's start, keeping original timestamps & levels
+  // 1. Collapse single-note tremolos into clean held beat pulses while PRESERVING moving-melody 'flow' rash passages
+  //    (2026-12-14: a 'flow' span moves across multiple melody notes, e.g. 4-5 s themes played with rash; collapsing the
+  //    whole span to one note silenced the melody. Long single-note tremolos >= 1.15 s get gentle beat sustain pulses so
+  //    the oud pluck never dies into an awkward silent hole.)
   const usedTrem = new Set();
   const stage1 = [];
+  const holdStep = Math.max(0.58, Math.min(0.75, beat * 1.4));
+  const isSingleTrem = (sp) => sp && sp.from !== 'flow';
+  const inSingleTrem = (t) => trems.some((sp) => isSingleTrem(sp) && t >= sp.t0 - 0.03 && t <= sp.t1 + 0.03);
   for (const idx of mainIdx) {
     const n = p.notes[idx], t = n[0], lv = rawLevels ? rawLevels[idx] : 0;
     const ti = trems.findIndex((sp) => t >= sp.t0 - 0.03 && t <= sp.t1 + 0.03);
     if (ti >= 0) {
+      const sp = trems[ti];
+      if (sp.from === 'flow') {
+        // Keep every melodic pitch change inside a moving-melody 'flow' span; same-note rash strokes collapse in step 2
+        stage1.push({ t, key: n[1], line: n[2], lv, fromTrem: false, inFlow: true });
+        continue;
+      }
       if (usedTrem.has(ti)) continue;
       usedTrem.add(ti);
-      const sp = trems[ti];
-      stage1.push({ t: Math.min(t, sp.t0), key: sp.key || n[1], line: n[2], lv, fromTrem: true });
+      const tStart = Math.min(t, sp.t0);
+      const key = sp.key || n[1];
+      stage1.push({ t: tStart, key, line: n[2], lv, fromTrem: true });
+      // Long sustained single-note tremolo (>= 1.05 s): add gentle beat-spaced sustain pulses while held
+      const spanDur = (sp.t1 || tStart) - tStart;
+      if (spanDur >= 1.05) {
+        for (let tp = tStart + holdStep; tp <= sp.t1 - 0.38; tp += holdStep) {
+          stage1.push({ t: +tp.toFixed(3), key, line: n[2], lv: Math.max(-12, lv - 2), fromTrem: true });
+        }
+      }
     } else {
       stage1.push({ t, key: n[1], line: n[2], lv, fromTrem: false });
     }
@@ -180,7 +200,7 @@ export function simplified(fromVersion) {
     const cands = [];
     for (let j = 0; j < p.notes.length; j++) {
       const n = p.notes[j], t = n[0];
-      if (t <= a.t + 0.12 || t >= b.t - 0.12 || inTrem(t)) continue;
+      if (t <= a.t + 0.12 || t >= b.t - 0.12 || inSingleTrem(t)) continue;
       const lv = rawLevels ? rawLevels[j] : 0;
       const nDur = j + 1 < p.notes.length ? p.notes[j + 1][0] - t : 0.4;
       cands.push({ t, key: n[1], line: n[2], lv, isG: n[3] === 'g', dur: nDur });

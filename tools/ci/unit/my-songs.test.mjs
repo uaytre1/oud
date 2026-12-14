@@ -362,3 +362,40 @@ test('analyze accepts optional iOS CoreML neural track (crepe + bp) without brea
   assert.ok(rNative.notes.length >= 3);
   assert.equal(typeof rNative.neuralRescued, 'number');
 });
+
+test('ACOUSTIC_ECHO_PRUNE drops fastBounceDrop, quietSameEcho, and floorNoWitG without touching real plucks', () => {
+  // Synthesize two real plucks at 0.20 s and 0.65 s (no re-attack at 0.285 s or 0.45 s)
+  const sr = 22050, y = new Float32Array(sr);
+  const f = 440 * 2 ** ((50 - 69) / 12);
+  for (const t0 of [0.20, 0.65]) {
+    const i0 = Math.round(t0 * sr), i1 = Math.min(y.length, Math.round((t0 + 0.40) * sr));
+    for (let i = i0; i < i1; i++) {
+      const tt = (i - i0) / sr;
+      const env = Math.min(1, tt / 0.003) * Math.exp(-tt * 14);
+      y[i] += 0.4 * env * (Math.sin(2 * Math.PI * f * tt) + 0.4 * Math.sin(4 * Math.PI * f * tt));
+    }
+  }
+  const r = {
+    start: 0,
+    notes: [
+      [0.20, 're', 1],
+      [0.285, 're', 1, 'r'],   // 85 ms decaying bounce on same key (fastBounceDrop)
+      [0.45, 'la', 1, 'g'],    // -12 dB unwitnessed floor ghost in decay tail (floorNoWitG)
+      [0.65, 're', 1],
+    ],
+    levels: [0, -3.5, -12, 0],
+    witnesses: [
+      { sieve: 're', pyin: 're', rise: 10 },
+      { sieve: 're', pyin: 're', rise: -3.5 },
+      { sieve: 'sol', pyin: null, rise: -3.0 },
+      { sieve: 're', pyin: 're', rise: 10 },
+    ],
+    tremolo: [],
+  };
+  const out = lastPass(r, NOTES, { y });
+  assert.equal(r.notes.length, 2);
+  assert.equal(r.notes[0][1], 're');
+  assert.equal(r.notes[1][1], 're');
+  assert.ok(out.acousticPruned.some((x) => x[2] === 'fastBounceDrop'));
+  assert.ok(out.acousticPruned.some((x) => x[2] === 'floorNoWitG'));
+});

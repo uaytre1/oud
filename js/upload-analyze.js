@@ -1886,8 +1886,14 @@ export function lastPass(r, appKeys, { twin = TWIN_DROP, bleed = RING_BLEED, ech
       if (n[3] === 'r' && prev && w.rise != null && w.rise <= 1.0 && lv >= -3.0 && n[0] - prev[0] >= 0.100 && !inStrongTrem(n[0])) {
         const cl = clickDb(y, tAbs) ?? -99;
         if (cl < 4.0 && bJump(tAbs) <= 0.2) why = 'deadEchoR';
+      } else if (prev && prev[1] === n[1] && n[0] - prev[0] <= 0.14 && lv <= -5.0 && w.rise != null && w.rise <= -1.0 && !inStrongTrem(n[0])) {
+        const cl = clickDb(y, tAbs) ?? -99;
+        if (cl < 3.5 && bJump(tAbs) <= -1.5) why = 'quietSameEcho';
+      } else if (prev && prev[1] === n[1] && n[0] - prev[0] <= 0.10 && lv <= -2.5 && w.rise != null && w.rise <= -2.5 && !inStrongTrem(n[0])) {
+        if (bJump(tAbs) <= -3.5) why = 'fastBounceDrop';
       } else if (isG(n)) {
         if (prev && prev[1] === n[1] && n[0] - prev[0] <= 0.11 && !sameM(w.sieve, n[1]) && bJump(tAbs) <= -2.0) why = 'sameKeyFallG';
+        else if (lv <= -11 && !sameM(w.sieve, n[1]) && !sameM(w.pyin, n[1]) && w.rise != null && w.rise <= -2.0 && bJump(tAbs) <= -3.0) why = 'floorNoWitG';
         else if (lv <= -4 && !sameM(w.sieve, n[1]) && !sameM(w.pyin, n[1]) && (clickDb(y, tAbs) ?? -99) < 5.0 && bJump(tAbs) <= -2.0) why = 'noWitFallG';
         else if (lv <= -8.5 && !sameM(w.sieve, n[1]) && (clickDb(y, tAbs) ?? -99) <= -2.0 && bJump(tAbs) <= -3.0) why = 'quietNegG';
       } else if (prev && next && prev[1] === next[1] && n[1] !== prev[1] && lv <= -8.5 && !sameM(w.pyin, n[1]) && n[0] - prev[0] <= 0.12 && next[0] - n[0] <= 0.12) {
@@ -2005,7 +2011,7 @@ export function lastPass(r, appKeys, { twin = TWIN_DROP, bleed = RING_BLEED, ech
           const mainRate = (keptMain.length - 1) / spanDur;
           return purity >= 0.75 && ((keptMain.length >= 4 && mainRate >= 4.8) || (keptMain.length >= 3 && mainRate >= 8.0));
         }
-        if (!prunedAny || sp.from === 'train' || sp.from === 'run4' || sp.two) return true;
+        if (!prunedAny || sp.from === 'train' || sp.from === 'run4' || sp.from === 'burst' || sp.two) return true;
         return keptMain.length >= ((sp.rate || 0) >= 15 ? 2 : 3);
       });
     }
@@ -2974,8 +2980,11 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
           }
           i = j + 1;
         }
-        // TREM_FAST_TRAIN: at >=13/s noteStarts cannot emit every stroke (<77 ms); accept a dense same-family attack train even with 2-4 written notes
-        if (TREM_FAST_TRAIN && made.length === made0 && 1 / P >= 13 && T.hits >= (1 / P >= 16 ? 4 : 5) && IN.length >= 2 && 1 / P >= 1.6 * surRate(a, b) && !made.some((x) => x.t0 + base < b && x.t1 + base > a)) {
+        // TREM_FAST_TRAIN: at >=13/s noteStarts cannot emit every stroke (<77 ms); accept a dense same-family attack train
+        // with 2-4 written notes, or at ultra-fast >=18/s (<=55.6 ms, where noteStarts' 50 ms merge collapses a short burst to 1)
+        // with 1 anchored written note and >=5 grid-locked attacks well above surrounding rate.
+        const ultraFastOne = 1 / P >= 18 && T.hits >= 5 && IN.length === 1 && IN[0].t <= a + 0.08 && 1 / P >= 2.5 * surRate(a, b);
+        if (TREM_FAST_TRAIN && made.length === made0 && 1 / P >= 13 && T.hits >= (1 / P >= 16 ? 4 : 5) && (IN.length >= 2 || ultraFastOne) && 1 / P >= 1.6 * surRate(a, b) && !made.some((x) => x.t0 + base < b && x.t1 + base > a)) {
           const pcs = new Map(); IN.forEach((x) => { const c = ((Math.round(x.m * 2) / 2) % 12 + 12) % 12; pcs.set(c, (pcs.get(c) || 0) + 1); });
           const [topPc, topN] = [...pcs].sort((u, v) => v[1] - u[1])[0];
           if (topN >= 0.7 * IN.length) {
@@ -3049,7 +3058,7 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
     }
     tremolo.sort((u, v) => u.t0 - v.t0);
     for (const sp of tremolo) {   // the older spans (the loudness beat's) are named once the same way
-      if (sp.from === 'train' || sp.two) continue;
+      if (sp.from === 'train' || sp.from === 'burst' || sp.two) continue;
       const a = sp.t0 + base, b = sp.t1 + base, inn = inSpan(a, b); if (!inn.length) continue;
       const { name, nm, mine } = nameOf(a, b, inn);
       if (mine.length < 0.6 * inn.length) continue;
@@ -3077,7 +3086,7 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
         return best;
       };
       if (TREM_RECOUNT) for (const sp of tremolo) {
-        if (sp.two || (TREM_GRID && sp.from === 'train') || inSpan(sp.t0 + base, sp.t1 + base).filter((k) => fam(appKeys[notes[k][1]].midi, sp.midi)).length < 4) continue;   // only a span with 4+ written notes of its family is recounted (short runs recounted to 4+ became false spans: hiss-white)   // it corrects a span's count, it never makes one (short runs recounted to 4+ became false spans: hiss-white)
+        if (sp.two || (TREM_GRID && (sp.from === 'train' || sp.from === 'burst')) || inSpan(sp.t0 + base, sp.t1 + base).filter((k) => fam(appKeys[notes[k][1]].midi, sp.midi)).length < 4) continue;   // only a span with 4+ written notes of its family is recounted (short runs recounted to 4+ became false spans: hiss-white)   // it corrects a span's count, it never makes one (short runs recounted to 4+ became false spans: hiss-white)
         const a = sp.t0 + base, b = sp.t1 + base, F = trainAround(a, b);
         if (!F || F.length <= (sp.count || 0)) continue;
         const L0 = bandLevel(y, F[0]), md = median(F.slice(1).map((t, k) => t - F[k]));
@@ -3098,7 +3107,7 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
       // rate, tempo-contrast, written-count and family-purity gates so normal repeated melody notes never turn into tremolos.
       for (let i = tremolo.length - 1; i >= 0; i--) {
         const sp = tremolo[i];
-        if (sp.from === 'train' || sp.from === 'run4' || sp.two) continue;
+        if (sp.from === 'train' || sp.from === 'run4' || sp.from === 'burst' || sp.two) continue;
         const a = sp.t0 + base, b = sp.t1 + base, inn = inSpan(a, b), mainInn = inn.filter((k) => notes[k][3] !== 'g');
         const mine = inn.filter((k) => fam(appKeys[notes[k][1]].midi, sp.midi)), mainMine = mainInn.filter((k) => fam(appKeys[notes[k][1]].midi, sp.midi));
         const r0 = sp.rate || 0, sr = surRate(a, b), need = r0 >= 15 ? 2 : 4, needMain = r0 >= 15 ? 2 : 3;
@@ -3160,6 +3169,63 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
       tremTrimmed.push({ t0: sp.t0, t1: sp.t1, key: sp.key, count: sp.count, rate: sp.rate, pieces: pieces.map((p) => [p.t0, p.t1, p.count]) });
       tremolo.splice(i, 1, ...pieces);
     }
+  }
+  // TREM_FAST_BURST (2026-12-14): short ultra-fast rash bursts (16-25/s, 0.16-0.65 s, 5+ strokes) inside a melody
+  // lose the 1.5 s grid search because surrounding silence penalizes empty 45 ms slots. Runs AFTER TREM_TRIM so
+  // trimmed/dropped legacy spans never shadow a true burst, gated strictly on real risha clicks (>=4 trebleAttacks,
+  // >=5 positive clickDb strokes, steady bandSpread <= 5 dB) so sustained ringing notes never false-trigger.
+  if (TREM_ONE && TREM_SPAN && notes.length) {
+    const baseB = first + rebase, AtkB = strokeAttacks(y), TrebB = trebleAttacks(y);
+    const mainsTB = []; at.forEach((q, k) => { if (notes[k][3] !== 'g') mainsTB.push(q); });
+    const surRateB = (t0r, t1r) => mainsTB.filter((t) => (t >= t0r - 1.5 && t < t0r - 0.03) || (t > t1r + 0.03 && t <= t1r + 1.5)).length / 3;
+    for (let i = 0; i < AtkB.length; ) {
+      let j = i;
+      while (j + 1 < AtkB.length && AtkB[j + 1] - AtkB[j] <= 0.095) j++;
+      const seg = AtkB.slice(i, j + 1);
+      if (seg.length >= 5) {
+        const a0 = seg[0], b0 = seg[seg.length - 1], dur = b0 - a0;
+        const ov = tremolo.some((sp) => sp.from && Math.min(b0, sp.t1 + baseB) - Math.max(a0, sp.t0 + baseB) > 0.05);
+        if (!ov && dur >= 0.16 && dur <= 0.65) {
+          const nTreb = TrebB.filter((t) => t >= a0 - 0.02 && t <= b0 + 0.02).length;
+          const posClicks = seg.filter((t) => (clickDb(y, t) ?? -99) >= 0).length;
+          const bLvs = seg.map((t) => bandLevel(y, t));
+          const spread = Math.max(...bLvs) - Math.min(...bLvs);
+          if (nTreb >= 4 && posClicks >= 5 && spread <= 5.0) {
+            let best = null;
+            for (let Pm = 40; Pm <= 60; Pm++) {
+              const P = Pm / 1000, tol = 0.22 * P;
+              for (let ph = -tol; ph <= tol; ph += 0.002) {
+                let hit = 0, empty = 0, errSum = 0, k = 0;
+                for (let g = a0 + ph; g <= b0 + tol; g += P) {
+                  while (k < seg.length && seg[k] < g - tol) k++;
+                  if (k < seg.length && Math.abs(seg[k] - g) <= tol) { hit++; errSum += Math.abs(seg[k] - g); }
+                  else empty++;
+                }
+                if (hit < 5 || empty > 1) continue;
+                const sc = hit - 0.5 * empty - 3 * (errSum / hit) / P;
+                if (!best || sc > best.sc) best = { sc, P, hit, empty, n: hit + empty };
+              }
+            }
+            const inn = [];
+            at.forEach((q, k) => { if (q >= a0 - 0.04 && q <= b0 + 0.03) inn.push(k); });
+            const mainInn = inn.filter((k) => notes[k][3] !== 'g');
+            const checkInn = mainInn.length ? mainInn : inn;
+            const pcs = new Set(checkInn.map((k) => Math.round((appKeys[notes[k][1]]?.midi ?? 0) * 2) % 24));
+            if (best && checkInn.length >= 1 && pcs.size <= 1 && 1 / best.P >= 2.0 * surRateB(a0, b0)) {
+              for (let q = tremolo.length - 1; q >= 0; q--) {
+                if (!tremolo[q].from && Math.min(b0, tremolo[q].t1 + baseB) - Math.max(a0, tremolo[q].t0 + baseB) > 0.05) tremolo.splice(q, 1);
+              }
+              const kName = notes[checkInn[0]][1], nm = appKeys[kName].midi;
+              const G = Array.from({ length: best.n }, (_, q) => a0 + q * best.P), L0 = bandLevel(y, a0);
+              tremolo.push({ t0: Math.round((a0 - baseB) * 1000) / 1000, t1: Math.round((b0 - baseB) * 1000) / 1000, midi: nm, key: kName, rate: Math.round(100 / best.P) / 100, count: best.n,
+                start: Math.round((a0 - baseB) * 1000) / 1000, times: G.map((t) => Math.round((t - baseB) * 1000) / 1000), gains: G.map((t) => Math.round(Math.min(1.5, Math.max(0.3, 10 ** ((bandLevel(y, t) - L0) / 20))) * 1000) / 1000), from: 'burst' });
+            }
+          }
+        }
+      }
+      i = j + 1;
+    }
+    tremolo.sort((u, v) => u.t0 - v.t0);
   }
   const tremFlow = [];   // what TREM_FLOW made (reported in the result as tremFlow)
   if (TREM_FLOW && notes.length) {
@@ -3498,6 +3564,8 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
       for (const sm of scaleMidis) { const d = Math.abs(sm - mAdj); if (d < bd) { bd = d; bestM = sm; } }
       if (bestM == null || bd > 0.45) continue;
       if (Math.abs(bestM - prev.midi) < 0.7 || Math.abs((bestM - prev.midi) - 12) < 0.7) continue;
+      if (Math.abs(bestM - next.midi) < 0.7 && next.t - pk.t < 0.16) continue;
+      if ((clickDb(y, pk.t) ?? -99) < -2.0) continue;
       const kName = keyOf(bestM);
       if (!kName) continue;
       const relT = Math.round((pk.t - st) * 1000) / 1000;
