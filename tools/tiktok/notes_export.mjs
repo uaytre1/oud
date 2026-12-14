@@ -6,15 +6,18 @@
 // brackets follow js/app.js renderStrip (copied rule for rule below, with its comments' names); the octave tag is
 // js/note-name.js octaveOf. The app is not changed.
 import fs from 'node:fs';
-const [song, ver, pass, out, fpsArg, speedArg] = process.argv.slice(2);
-const SPEED = +(speedArg || 1);
+const [song, ver, pass, out, fpsArg, speedArg, maxArg] = process.argv.slice(2);
+const SPEED = +(speedArg || 1), MAX_S = +(maxArg || 0); // MAX_S > 0: only the notes that start within MAX_S s (a long pass cut at a note)
 if (!out) { console.error('usage: notes_export.mjs <song> <version> <pass> <outdir> [fps]'); process.exit(1); }
 const FPS = +(fpsArg || 30), SCALE_MM = 600;   // an oud's string length nut to bridge, about 600 mm (580-620 on most ouds)
 const L = await import(new URL('../../js/library.js', import.meta.url));
 const { STRINGS } = await import(new URL('../../js/notes.js', import.meta.url));
 const { octaveOf } = await import(new URL('../../js/note-name.js', import.meta.url));
 const s = L.SONGS.find((x) => x.id === song), v = s.versions.find((x) => x.id === ver), p0 = v.passes.find((x) => x.id === pass);
-const built = L.buildPass(p0), notes = built.notes, groups = L.groupsOf(notes);
+const built0 = L.buildPass(p0), t00 = built0.notes[0].t;
+const keep = MAX_S > 0 ? built0.notes.filter((n) => (n.t - t00) / SPEED < MAX_S) : built0.notes;
+const built = keep === built0.notes ? built0 : { ...built0, notes: keep, end: keep[keep.length - 1].t + keep[keep.length - 1].dur };
+const notes = built.notes, groups = L.groupsOf(notes);
 const clean = (ar) => ar.replace(/[⁦-⁩]/g, '');
 
 // js/app.js renderStrip: FAST_RELATIVE and the risha rule (a note with time before it is ↓; a note under 0.25 s after the

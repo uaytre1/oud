@@ -5,10 +5,10 @@ import { BG, CARD, CREAM, MUTED, SAFE_L, SAFE_W, setCenterY, setWidthK, TEXT } f
 import { Look, NeckArt } from './NeckArt';
 import { Strings } from './Strings';
 import { LaneKey, NoteLane, NoteName } from './Labels';
-import { CompactNow, FourCardBar, GhostDots, Highway, MiniStrip, NextDot, NowLine, PhraseMap } from './Variants';
+import { barModeOf, CompactNow, FourCardBar, GhostDots, Highway, MiniStrip, NextDot, NowLine, PhraseMap, ScrollBar } from './Variants';
 import { Note } from './timeline';
 
-export type NeckProps = { notes: Note[]; durationS: number; hook: string; example?: boolean; transparent?: boolean; look?: Look; title?: string; singer?: string; sub?: string };
+export type NeckProps = { notes: Note[]; durationS: number; hook: string; example?: boolean; transparent?: boolean; look?: Look; title?: string; singer?: string; sub?: string; cards?: 'auto' | 'pages' | 'scroll' };
 
 const useFonts = () => {
   const [handle] = useState(() => delayRender('fonts'));
@@ -52,7 +52,7 @@ const LAYOUT = {
   F: { k: 1.2, neck: 840, name: 260, size: 190, lane: 1070 },
 };
 
-export const NeckLesson: React.FC<NeckProps> = ({ notes, hook, example, transparent, look = 'A', title = 'حب إيه', sub = 'مقام بياتي — ٦ أوتار' }) => {
+export const NeckLesson: React.FC<NeckProps> = ({ notes, hook, example, transparent, look = 'A', title = 'حب إيه', sub = 'مقام بياتي — ٦ أوتار', cards = 'auto' }) => {
   useFonts();
   const L = LAYOUT[look];
   setWidthK(L.k); setCenterY(L.neck);
@@ -100,7 +100,7 @@ export const NeckLesson: React.FC<NeckProps> = ({ notes, hook, example, transpar
           <Strings notes={notes} />
           {look === 'A3' && <PhraseMap notes={notes} />}
           {look === 'A3' && <NextDot notes={notes} />}
-          {look === 'A3' ? <FourCardBar notes={notes} /> : <NoteLane notes={notes} y={L.lane} stringText={look === 'A2' || look === 'A3W'} words={look === 'A3W'} />}
+          {look === 'A3' ? ((cards === 'auto' ? barModeOf(notes) : cards) === 'scroll' ? <ScrollBar notes={notes} /> : <FourCardBar notes={notes} />) : <NoteLane notes={notes} y={L.lane} stringText={look === 'A2' || look === 'A3W'} words={look === 'A3W'} />}
           {look !== 'A2' && look !== 'A3' && look !== 'A3W' && <LaneKey y={look === 'A' ? L.lane + 340 : look === 'B' ? L.lane + 262 : L.lane + 272} />}
         </>
       )}

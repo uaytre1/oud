@@ -318,34 +318,9 @@ export const PagedLane: React.FC<{ notes: Note[] }> = ({ notes }) => {
 // four whole cards are always on screen; just BEFORE note 5 the bar swaps to notes 5-8 in a near-instant 0.08 s, so they
 // can be read before they play. No half-shown cards (owner, 2026-12-14). Everything inside x 112-968 (the centre 80 %). ----
 const B_W = 150, B_H = 270, B_GAP = 16, B_Y = 1136, B_FLIP = 0.08, B_RIGHT = 540 + (4 * B_W + 3 * B_GAP) / 2; // the row centred
-export const FourCardBar: React.FC<{ notes: Note[] }> = ({ notes }) => {
-  const { t, ci, frame, fps } = useNow(notes);
-  const before = frame < onsetFrame(notes[0], fps);
-  // GROUPED, CLEANLY (owner, 2026-12-14): a note picked again and again is ONE card; its single arrow flips ↓/↑ with each
-  // pick and a row of dots counts the picks (each lights gold as it sounds). A page is 4 cards.
-  const groups = React.useMemo(() => {
-    const out: Note[][] = [];
-    for (const n of notes) { const last = out[out.length - 1]; if (last && last[0].group === n.group) last.push(n); else out.push([n]); }
-    return out;
-  }, [notes]);
-  const pages = React.useMemo(() => { const out: Note[][][] = []; for (let i = 0; i < groups.length; i += 4) out.push(groups.slice(i, i + 4)); return out; }, [groups]);
-  const gi = before ? -1 : groups.findIndex((g) => g.some((n) => n.i === notes[ci].i));
-  const cardX = (j: number) => B_RIGHT - (j + 1) * B_W - j * B_GAP; // card 1 on the right
-  // the page swap: near instant (B_FLIP), done just before the next page's first note, never before the page's last
-  // card has been lit for 0.08 s (its first pick)
-  const turnAt = (b: number) => {
-    const last = pages[b][pages[b].length - 1], t4 = last[last.length - 1].t_on, t5 = pages[b + 1][0][0].t_on;
-    const end = t5 - Math.min(0.25, 0.45 * (t5 - t4)), start = Math.max(t4 + 0.08, end - B_FLIP);
-    return { start, end: Math.max(end, start + 0.05) };
-  };
-  let pi = 0, flip = 0;
-  for (let b = 0; b + 1 < pages.length; b++) {
-    const { start, end } = turnAt(b);
-    if (t >= end) pi = b + 1;
-    else { if (t >= start) { pi = b; flip = (t - start) / (end - start); } break; }
-  }
-  const card = (g: Note[], x: number, op: number, state: 'now' | 'played' | 'later', key: string) => {
-    const n = g[0], q = state === 'now' ? g.findIndex((m) => m.i === notes[ci].i) : -1;
+// one card of the bar: the note, its string, its finger and arrow; a repeated note's pick dots and quiet count
+const groupCard = (g: Note[], x: number, op: number, state: 'now' | 'played' | 'later', key: string, curNote: Note) => {
+    const n = g[0], q = state === 'now' ? g.findIndex((m) => m.i === curNote.i) : -1;
     const dir = (q >= 0 ? g[q] : n).risha;
     return (
       <div key={key} style={{ position: 'absolute', left: x, top: B_Y, width: B_W, height: B_H, opacity: op }}>
@@ -373,6 +348,34 @@ export const FourCardBar: React.FC<{ notes: Note[] }> = ({ notes }) => {
       </div>
     );
   };
+
+export const FourCardBar: React.FC<{ notes: Note[] }> = ({ notes }) => {
+  const { t, ci, frame, fps } = useNow(notes);
+  const before = frame < onsetFrame(notes[0], fps);
+  // GROUPED, CLEANLY (owner, 2026-12-14): a note picked again and again is ONE card; its single arrow flips ↓/↑ with each
+  // pick and a row of dots counts the picks (each lights gold as it sounds). A page is 4 cards.
+  const groups = React.useMemo(() => {
+    const out: Note[][] = [];
+    for (const n of notes) { const last = out[out.length - 1]; if (last && last[0].group === n.group) last.push(n); else out.push([n]); }
+    return out;
+  }, [notes]);
+  const pages = React.useMemo(() => { const out: Note[][][] = []; for (let i = 0; i < groups.length; i += 4) out.push(groups.slice(i, i + 4)); return out; }, [groups]);
+  const gi = before ? -1 : groups.findIndex((g) => g.some((n) => n.i === notes[ci].i));
+  const cardX = (j: number) => B_RIGHT - (j + 1) * B_W - j * B_GAP; // card 1 on the right
+  // the page swap: near instant (B_FLIP), done just before the next page's first note, never before the page's last
+  // card has been lit for 0.08 s (its first pick)
+  const turnAt = (b: number) => {
+    const last = pages[b][pages[b].length - 1], t4 = last[last.length - 1].t_on, t5 = pages[b + 1][0][0].t_on;
+    const end = t5 - Math.min(0.25, 0.45 * (t5 - t4)), start = Math.max(t4 + 0.08, end - B_FLIP);
+    return { start, end: Math.max(end, start + 0.05) };
+  };
+  let pi = 0, flip = 0;
+  for (let b = 0; b + 1 < pages.length; b++) {
+    const { start, end } = turnAt(b);
+    if (t >= end) pi = b + 1;
+    else { if (t >= start) { pi = b; flip = (t - start) / (end - start); } break; }
+  }
+  const card = (g: Note[], x: number, op: number, state: 'now' | 'played' | 'later', key: string) => groupCard(g, x, op, state, key, notes[ci]);
   const renderPage = (p: number, op: number) => {
     const pg = pages[p]; if (!pg) return null;
     const out: React.ReactNode[] = [];
@@ -419,4 +422,47 @@ export const NextDot: React.FC<{ notes: Note[] }> = ({ notes }) => {
       </g>
     </svg>
   );
+};
+
+// ---- the card bar for SLOW songs (owner, 2026-12-14: "with slow notes there should be gradual scrolling; for songs that
+// are fast the 4 notes; no mix between them"). The same cards, the gold frame fixed in the right-hand slot; the row
+// glides gradually, a soft 0-to-100 sine that ENDS on each card's first onset, so the card is in the gold slot exactly
+// as it sounds. Played cards slide out to the right and fade; three next cards wait on the left. ----
+export const ScrollBar: React.FC<{ notes: Note[] }> = ({ notes }) => {
+  const { t, ci, frame, fps } = useNow(notes);
+  const before = frame < onsetFrame(notes[0], fps);
+  const groups = React.useMemo(() => {
+    const out: Note[][] = [];
+    for (const n of notes) { const last = out[out.length - 1]; if (last && last[0].group === n.group) last.push(n); else out.push([n]); }
+    return out;
+  }, [notes]);
+  const gi = before ? -1 : groups.findIndex((g) => g.some((n) => n.i === notes[ci].i));
+  const STEP = B_W + B_GAP, SLOT = B_RIGHT - B_W; // the gold slot: the right-hand card of the centred row
+  let pos = 0; // in cards: k while card k sits in the slot
+  for (let k = 1; k < groups.length; k++) {
+    const tk = groups[k][0].t_on, D = Math.min(0.45, 0.8 * (tk - groups[k - 1][0].t_on)), a = (t - (tk - D)) / D;
+    if (a <= 0) break;
+    pos = k - 1 + Easing.inOut(Easing.sin)(Math.min(1, a));
+  }
+  const out: React.ReactNode[] = [];
+  groups.forEach((g, k) => {
+    const x = SLOT - (k - pos) * STEP; // to the left: later cards; past the slot to the right: played ones
+    if (x < 112 - B_W || x > 968) return;
+    // four cards in view: a card further left than the fourth place fades in only as it moves into it (no half cards)
+    const fade = Math.max(0, Math.min(1, (x - SLOT) / (STEP * 0.6))), edge = Math.max(0, Math.min(1, (x - (SLOT - 3.5 * STEP)) / (STEP * 0.5)));
+    const state = before || gi < 0 ? 'later' : k === gi ? 'now' : k < gi ? 'played' : 'later';
+    out.push(groupCard(g, x, (1 - fade) * edge, state, `s${k}`, notes[ci]));
+  });
+  if (!before && gi >= 0) out.push(<div key="frame" style={{ position: 'absolute', left: SLOT - 4, top: B_Y - 4, width: B_W + 8, height: B_H + 8, borderRadius: 34,
+    background: 'rgba(242,178,76,.05)', boxShadow: `inset 0 0 0 3px ${BRASS_HI}, 0 0 24px -2px rgba(242,178,76,.45)` }} />);
+  return <div style={{ position: 'absolute', inset: 0 }}>{out}</div>;
+};
+
+// slow or fast: the median time between cards; 0.5 s or more is slow (the app's teaching versions are about 0.7 s, its
+// real recordings 0.2-0.4 s). One mode for the whole video.
+export const barModeOf = (notes: Note[]) => {
+  const firsts: number[] = [];
+  notes.forEach((n, k) => { if (k === 0 || notes[k - 1].group !== n.group) firsts.push(n.t_on); });
+  const gaps = firsts.slice(1).map((x, k) => x - firsts[k]).sort((a, b) => a - b);
+  return (gaps[gaps.length >> 1] ?? 1) >= 0.5 ? 'scroll' : 'pages';
 };

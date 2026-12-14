@@ -10,7 +10,7 @@ owner's "picture 4" design + the phrase map). Code: `tools/tiktok/` (Remotion pr
 
 **The rule:** make every video with ONE command, never by hand:
 
-    tools/tiktok/make_video.sh <song> <version> <pass> <video-id> "<title>" "<subtitle>"
+    tools/tiktok/make_video.sh <song> <version> <pass> <video-id> "<title>" "<subtitle>" [tail=1.1] [speed=1] [cards=auto] [max_s=0]
     e.g. tools/tiktok/make_video.sh hob-eih player-4 p1 v01-hob-eih-line1 "حب إيه" "مقام بياتي — ٦ أوتار"
 
 Do not change a colour, size, word or timing in the code without changing this file first, with the owner's yes, and a
@@ -49,6 +49,14 @@ dated line in `docs/memory/core/decisions.md`. Everything below is what the code
 | Risha | a gold `#F2B24C` chevron ↓/↑ on a dark disc `rgba(21,12,6,.78)` r 24, at x 872, 40 px off the string, in the stroke's direction |
 | Cards | **the stationary 4-card bar** (owner, 2026-12-14, "Video 3 style"): pages of exactly 4 cards; a note picked again and again is ONE card, cleanly (owner, 2026-12-14): one arrow that flips ↓/↑ with each pick and a row of 11 px dots, one per pick, lighting gold as each sounds, led by a quiet count «×٤» (Noto Naskh 26 px, `rgba(243,210,139,.9)` on the playing card, `rgba(246,239,228,.45)` otherwise) (never stacked arrows); read right to left, the row centred (x 216-864), cards 150 x 270, radius 30, 16 px apart, y 1136; the cards never move. Each card: the name (Noto Naskh 700 68 px), «وتر X» (36 px), the finger badge (52 px: the playing card's in `#F2B24C`, others cream; open «٠» ring) and ONE risha arrow (Archivo 42 px, gold on the playing card), plus the pick dots on a repeated note. No «التالي» and no next-card edge (owner, 2026-12-14); played cards 40 %. The gold frame (3 px `#F2B24C`, glow) is on the card of the note sounding now. No half-shown cards, no divider (owner, 2026-12-14). Everything inside x 112-968 |
 | Nothing else | no outer card, no legend, no buttons, no progress bar, no badge («مثال» only on example mockups) |
+
+**Two card modes, one per video, never mixed** (owner, 2026-12-14): the median time between cards decides
+(`barModeOf`): **0.5 s or more = slow -> gradual scrolling**; under 0.5 s = fast -> the still 4-card pages above. The
+app's teaching versions (note-sheet, tonos, about 0.7 s) scroll; its real recordings (0.2-0.4 s) use pages.
+`make_video.sh ... <cards>` takes `auto` (default), `pages` or `scroll`. Scrolling: the same cards and the same centred
+row (x 216-864); the gold frame stays in the right-hand slot; the row glides a soft 0-to-100 sine that ENDS on each
+card's first onset (over min(0.45 s, 0.8 x the gap)), so a card is in the gold slot exactly as it sounds; played cards
+slide out to the right and fade; four cards in view, the next one fading in as it moves into the fourth place.
 
 ## 4. Colours (the only ones)
 `#150C06` espresso background · `#24140A` warmth · `#0a0807` board · `#241c15` pegbox · `#e6dccb` strings ·

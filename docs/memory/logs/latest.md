@@ -43,6 +43,9 @@ another agent's entry; add a correction line. Keep entries short; older entries 
   Then (owner: repeats grouped, cleanly): a repeated note is one card with one flipping arrow and a row of pick dots;
   pages of 4 cards (v01: 26 cards, 7 pages). Re-made v01.
   Then (owner): a quiet «×N» count beside the pick dots. Re-made v01.
+  Then (owner: slow notes scroll gradually, fast songs use the 4-card pages, never mixed): ScrollBar + barModeOf (median
+  card gap >= 0.5 s = scroll); make_video.sh cards/max_s options. Demo: demo-slow-tonos (tonos, first 11.6 s, scroll,
+  sync 15/15); v01 re-made (pages).
   Open: make_video.sh takes built-in songs only; a made song (the other player's analyzed notes) needs notes_export.mjs and
   app_sound.cjs to accept a song file (L.addSong, as render_versions.js MYSONG does).
 
