@@ -17,6 +17,11 @@ another agent's entry; add a correction line. Keep entries short; older entries 
   Not checked: the Arabic wording and the sound (the owner), his iPhone.
 - The owner (14 Dec): he has not chosen the song yet and first wants design samples; one sample page sent.
 - Next: wait for his song pick and design notes; re-run notes_export -> app_sound -> render_layers -> finish -> checks for that song.
+- Later the same day (his new plan: another player's video -> analyzed notes -> his ear -> animation, the sound always ours): he said
+  install Remotion (licence checked: free for one person; the Claude plugin is skill text only, MIT). tools/tiktok/neck: a horizontal
+  neck to scale (600 mm, fretless), courses in colours, a decaying two-mode standing wave from the finger to the bridge (5.2 Hz visual,
+  smooth at 60 fps), finger marker slide, risha stroke, note lane at constant speed. Mockup (3 stills + 5 s clip, notes marked «مثال»)
+  sent; sound sync 13/14 within 9 ms. Not checked: his eye on it, his iPhone. Next: his yes or notes, then the analyzed notes.
 
 ## 2026-12-14 [claude] Build 2026-12-13.27: solid Stop icon; pencil icon; iOS app synced
 - A review before his first TikTok recording saw boxes: Stop's icon was an outlined square (js/icons.js stop: now filled); '✎ Edit notes'
