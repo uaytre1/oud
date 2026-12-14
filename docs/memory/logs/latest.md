@@ -38,6 +38,8 @@ another agent's entry; add a correction line. Keep entries short; older entries 
   the next page's first note. Re-made v01.
   Then (owner: 4 notes always visible, the transition near instant): an in-place 0.08 s swap, 0.25 s before the next
   page's first note. Re-made v01.
+  Then (owner): «التالي» and the next-card edge removed, the gold frame moves exactly on the onset (it led the sound),
+  the 4-card row centred again. Re-made v01.
   Open: make_video.sh takes built-in songs only; a made song (the other player's analyzed notes) needs notes_export.mjs and
   app_sound.cjs to accept a song file (L.addSong, as render_versions.js MYSONG does).
 

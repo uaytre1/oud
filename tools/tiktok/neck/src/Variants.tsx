@@ -317,7 +317,7 @@ export const PagedLane: React.FC<{ notes: Note[] }> = ({ notes }) => {
 // read right to left; the cards never move, only the gold frame steps 1 -> 2 -> 3 -> 4 (a short soft glide); after card 4
 // four whole cards are always on screen; just BEFORE note 5 the bar swaps to notes 5-8 in a near-instant 0.08 s, so they
 // can be read before they play. No half-shown cards (owner, 2026-12-14). Everything inside x 112-968 (the centre 80 %). ----
-const B_W = 150, B_H = 270, B_GAP = 16, B_Y = 1136, B_FLIP = 0.08, B_RIGHT = 968 - 6;
+const B_W = 150, B_H = 270, B_GAP = 16, B_Y = 1136, B_FLIP = 0.08, B_RIGHT = 540 + (4 * B_W + 3 * B_GAP) / 2; // the row centred
 export const FourCardBar: React.FC<{ notes: Note[] }> = ({ notes }) => {
   const { t, ci, frame, fps } = useNow(notes);
   const before = frame < onsetFrame(notes[0], fps);
@@ -341,7 +341,7 @@ export const FourCardBar: React.FC<{ notes: Note[] }> = ({ notes }) => {
   const card = (n: Note, x: number, op: number, state: 'now' | 'next' | 'played' | 'later', key: string, w = B_W) => (
     <div key={key} style={{ position: 'absolute', left: x, top: B_Y, width: w, height: B_H, opacity: op, overflow: 'hidden', borderRadius: 30 }}>
       <div style={{ width: B_W, height: B_H, boxSizing: 'border-box', borderRadius: 30, display: 'flex', flexDirection: 'column', alignItems: 'center', paddingTop: 22, gap: 18, direction: 'rtl',
-        background: '#1D1109', boxShadow: state === 'next' ? 'inset 0 0 0 2px rgba(243,210,139,.35)' : 'none', opacity: state === 'played' ? 0.4 : 1 }}>
+        background: '#1D1109', opacity: state === 'played' ? 0.4 : 1 }}>
         <div style={{ font: '700 68px/1.05 "Noto Naskh Arabic"', color: state === 'now' ? PEARL1 : CREAM, whiteSpace: 'nowrap' }}><Name ar={n.name_ar} k={0.32} /></div>
         <span style={{ font: '700 36px/1 "Noto Naskh Arabic"', color: state === 'now' ? PEARL1 : CREAM }}>وتر {AD(n.string)}</span>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, direction: 'rtl' }}>
@@ -359,17 +359,12 @@ export const FourCardBar: React.FC<{ notes: Note[] }> = ({ notes }) => {
     pg.forEach((n, j) => {
       const k = p * 4 + j;
       const state = !live || before ? (k === 0 && before ? 'next' : 'later') : k === ci ? 'now' : k === ci + 1 ? 'next' : k < ci ? 'played' : 'later';
-      if (state === 'next') out.push(<div key={`nx${k}`} style={{ position: 'absolute', left: cardX(j) + dx, top: B_Y - 46, width: B_W, textAlign: 'center', font: '700 34px/1 "Noto Naskh Arabic"', color: PEARL2, opacity: op }}>التالي</div>);
       out.push(card(n, cardX(j) + dx, op, state, `c${k}`));
     });
-    // the gold frame: steps card to card with a short soft glide (sine, min(0.22 s, 0.9 x the gap), from 0.1 s before the onset)
+    // the gold frame: on the card of the note sounding now, moved exactly on its onset frame, never ahead of the sound
+    // (owner, 2026-12-14: the highlight moved before the sound)
     if (live && !before && pageAt(ci) === p) {
-      const j = ci - p * 4, prev = notes[ci - 1];
-      let fx = cardX(j);
-      if (j > 0 && prev) {
-        const D = Math.min(0.22, 0.9 * (notes[ci].t_on - prev.t_on)), a = (t - (notes[ci].t_on - 0.1)) / D;
-        fx = cardX(j - 1) + (cardX(j) - cardX(j - 1)) * Easing.inOut(Easing.sin)(Math.max(0, Math.min(1, a)));
-      }
+      const fx = cardX(ci - p * 4);
       out.push(<div key={`fr${p}`} style={{ position: 'absolute', left: fx - 4 + dx, top: B_Y - 4, width: B_W + 8, height: B_H + 8, borderRadius: 34, opacity: op,
         background: 'rgba(242,178,76,.05)', boxShadow: `inset 0 0 0 3px ${BRASS_HI}, 0 0 24px -2px rgba(242,178,76,.45)` }} />);
     }
