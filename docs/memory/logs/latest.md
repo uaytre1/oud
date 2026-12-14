@@ -7,6 +7,21 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-14 [claude] Build 2026-12-13.28: guided Your song is ready; music motion; clean 9:16 capture view
+- Merged work14/guided (js/my-songs.js the done screen + .up-* styles; architecture.md) and work14/motion12 (js/app.js lesson / neck /
+  capture, style-lesson.css, style.css --ui Arabic fallback, js/howto.js chevrons drawn; quality.md Motion standard). Lead: the capture
+  options are also read after the hash (#/lesson/all/listen?tiktok=1&play=1), for the TikTok session's capture.
+- Owner's words (2026-12-14): hear it, raise or lower it on the same page, then practice; other settings guided after; animate the music
+  only (glow, slight string shake, accurate smooth finger slide, clean risha arrows), never menus.
+- Tested (Chromium, the merged copy): check_release, unit 105/105, lint_css 0, check_docs, smoke; lesson-short 65, orn-lesson 55,
+  lessonfix-fit 196, lessonui-stage 120, music-motion 22 (glow/shake worst 15 ms, finger arrival worst 21 ms at 1x), capture-mode 28
+  (safe zones 12/18/14 % at 1080x1920), design-measure 107, design-system 15, top-inset 11, songs-page 55, home-flows 25,
+  motion-system 59, upload-guided 45, song-move 9, tech-csp PASS; both capture address forms open and play. Not tested: his iPhone, Safari.
+- Seen, not fixed (motion builder): a tall note name overlaps the hint in Listen at 390x844 (older); the whole-song Listen at 375x667 is
+  47 px taller than the screen (older); coming off an open string the dot fades in on its way. Guided: Video's pitch is not on the song
+  page; old lab scripts upload_progress_test / upload_movie_test / tap_everything_test expect the old result screen.
+- Next: the TikTok session (tools/tiktok/, not ours) captures from ?tiktok=1&play=1; iOS synced with iOS/sync.sh.
+
 ## 2026-12-14 [claude] Build 2026-12-13.27: solid Stop icon; pencil icon; iOS app synced
 - A review before his first TikTok recording saw boxes: Stop's icon was an outlined square (js/icons.js stop: now filled); '✎ Edit notes'
   now gets the pencil icon (js/icons.js MAP) and Settings' small line drops the ✎. Not reproduced: the whole-song Listen scrolling on
