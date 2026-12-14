@@ -317,7 +317,9 @@ export const PagedLane: React.FC<{ notes: Note[] }> = ({ notes }) => {
 // read right to left; the cards never move, only the gold frame steps 1 -> 2 -> 3 -> 4 (a short soft glide); after card 4
 // four whole cards are always on screen; just BEFORE note 5 the bar swaps to notes 5-8 in ONE frame (no fade: owner,
 // 2026-12-15, a transition "feels like a note playing"), so they can be read before they play. No half-shown cards (owner, 2026-12-14). Everything inside x 112-968 (the centre 80 %). ----
-const B_W = 150, B_H = 270, B_GAP = 16, B_Y = 1136, B_RIGHT = 540 + (4 * B_W + 3 * B_GAP) / 2; // the row centred
+// placement (owner, 2026-12-15, from TikTok's own upload preview): the row lower (y 1268-1538) and narrower (x 235-845),
+// clear of the like / comment rail on the right
+const B_W = 142, B_H = 270, B_GAP = 14, B_Y = 1268, BAR_L = 180, BAR_R = 900, B_RIGHT = 540 + (4 * B_W + 3 * B_GAP) / 2; // the row centred
 // one card of the bar: the note, its string, its finger and arrow; a repeated note's pick dots and quiet count
 // the gold frame (3 px #F2B24C, glow). A switch is a ~0.1 s crossfade (owner, 2026-12-14: "instantaneous more but smooth"):
 // the old frame fades out where it is while the new one fades in on the new card with a small settle (scale 1.04 -> 1);
@@ -479,9 +481,9 @@ export const ScrollBar: React.FC<{ notes: Note[] }> = ({ notes }) => {
   let frameX: number | null = null;
   groups.forEach((g, k) => {
     const x = X0 + (t - g[0].t_on) * V;
-    if (x < 112 - B_W || x > 968) return;
+    if (x < BAR_L - B_W || x > BAR_R) return;
     // soft edges: cards come in on the left and leave on the right inside the centre 80 %
-    const edge = Math.max(0, Math.min(1, (x - 112) / (B_W * 0.6))) * Math.max(0, Math.min(1, (968 - B_W - x) / (B_W * 0.6) + 1));
+    const edge = Math.max(0, Math.min(1, (x - BAR_L) / (B_W * 0.6))) * Math.max(0, Math.min(1, (BAR_R - B_W - x) / (B_W * 0.6) + 1));
     const state = before || gi < 0 ? 'later' : k === gi ? 'now' : k < gi ? 'played' : 'later';
     if (state === 'now') frameX = x;
     out.push(groupCard(g, x, edge, state, `s${k}`, notes[ci], state === 'now' ? pulse : 0));

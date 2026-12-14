@@ -71,7 +71,7 @@ F="$OUT/final/$VID.mp4"
   echo "loudness: $($FF -hide_banner -i "$F" -af ebur128=peak=true -f null - 2>&1 | grep -E '^\s+(I|Peak):' | tr -s ' ' | tr '\n' ' ')  (expect I -14 +-0.5 LUFS, peak <= -1)"
   echo "sync:"; "$TOOLS/python-oud" "$REPO/tools/tiktok/check_sync.py" "$DATA/notes.json" "$F" --fps $FPS | tail -3
 } | tee "$OUT/final/checks.txt"
-R=""; for y in 1040 1200 1340 1470 1600; do R="$R,drawbox=x=968:y=$((y-42)):w=84:h=84:color=white@0.28:t=fill,drawbox=x=28:y=$((y-42)):w=84:h=84:color=white@0.28:t=fill"; done
-$FF -v error -y -ss 3.3 -i "$F" -frames:v 1 -vf "drawbox=x=0:y=0:w=1080:h=211:color=red@0.30:t=fill,drawbox=x=0:y=1536:w=1080:h=384:color=red@0.30:t=fill$R" -q:v 2 "$OUT/final/check_tiktok_overlay.jpg"
+R=""; for y in 1012 1180 1349 1508 1676 1862; do R="$R,drawbox=x=916:y=$((y-50)):w=104:h=100:color=white@0.28:t=fill,drawbox=x=60:y=$((y-50)):w=104:h=100:color=white@0.28:t=fill"; done   # the rail as measured in TikTok upload preview (2026-12-15), right (English) and left (Arabic)
+$FF -v error -y -ss 3.3 -i "$F" -frames:v 1 -vf "drawbox=x=0:y=0:w=1080:h=240:color=red@0.30:t=fill,drawbox=x=0:y=1680:w=1080:h=240:color=red@0.30:t=fill$R" -q:v 2 "$OUT/final/check_tiktok_overlay.jpg"
 for s in 0.6 3.4 $(python3 -c "print(round($DUR-1.0,2))"); do $FF -v error -y -ss "$s" -i "$F" -frames:v 1 -q:v 2 "$OUT/final/still_${s}s.jpg"; done
 echo "done: $F"

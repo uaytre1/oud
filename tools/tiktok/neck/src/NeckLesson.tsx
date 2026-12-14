@@ -31,7 +31,7 @@ const SongHeader: React.FC<{ title: string; sub: string }> = ({ title, sub }) =>
   const q = interpolate(t, [1.2, 1.75], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: ease });
   const enter = interpolate(t, [0, 0.45], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: ease });
   return (
-    <div style={{ position: 'absolute', left: SAFE_L, width: SAFE_W, top: 214, height: 110, direction: 'rtl', textAlign: 'center', opacity: 0.75 + 0.25 * enter, translate: `0px ${(10 * (1 - enter)).toFixed(2)}px` }}>
+    <div style={{ position: 'absolute', left: SAFE_L, width: SAFE_W, top: 286, height: 110, direction: 'rtl', textAlign: 'center', opacity: 0.75 + 0.25 * enter, translate: `0px ${(10 * (1 - enter)).toFixed(2)}px` }}>
       <div style={{ font: `700 ${(76 - 26 * q).toFixed(1)}px/1.1 Amiri`, color: CREAM }}>{title}</div>
       <div style={{ font: `600 ${(38 - 9 * q).toFixed(1)}px/1.3 "Noto Naskh Arabic"`, color: q < 1 ? '#c9b48f' : MUTED, marginTop: 6 }}>{sub}</div>
     </div>
@@ -41,7 +41,7 @@ const SongHeader: React.FC<{ title: string; sub: string }> = ({ title, sub }) =>
 const LAYOUT = {
   A: { k: 1.25, neck: 885, name: 318, size: 168, lane: 1130 },
   A2: { k: 1.25, neck: 885, name: 318, size: 168, lane: 1130 },
-  A3: { k: 1.25, neck: 885, name: 318, size: 168, lane: 1130 }, // the final template (owner, 2026-12-14: picture 4)
+  A3: { k: 1.25, neck: 985, name: 396, size: 168, lane: 1130 }, // the final template (owner, 2026-12-14: picture 4); moved down 2026-12-15 (owner: clear of TikTok's top tabs, no empty band above the caption)
   A3W: { k: 1.25, neck: 885, name: 318, size: 168, lane: 1130 },
   B2: { k: 1.6, neck: 1010, name: 330, size: 150, lane: 1300 },
   C2: { k: 1, neck: 0, name: 290, size: 150, lane: 0 },
