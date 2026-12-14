@@ -333,7 +333,7 @@ const goldFrame = (key: string, x: number, op: number, settle: number, pulse: nu
 // gold pulse of the finger badge on every press, so a repeated note shows each pick.
 // how a repeated note shows its count (owner, 2026-12-14: clearer): 'dots' (a quiet ×N beside the dots), 'badge' (a gold
 // corner badge ×N), 'big' (×N under the name), 'counter' (the pick now / all, e.g. ٢ / ٤)
-export let COUNT_STYLE: 'dots' | 'badge' | 'big' | 'counter' = 'dots';
+export let COUNT_STYLE: 'dots' | 'badge' | 'big' | 'counter' = 'badge'; // the owner's pick (2026-12-14): the corner badge
 export const setCountStyle = (c: typeof COUNT_STYLE) => { COUNT_STYLE = c; };
 const groupCard = (g: Note[], x: number, op: number, state: 'now' | 'played' | 'later', key: string, curNote: Note, pulse = 0) => {
     const n = g[0], q = state === 'now' ? g.findIndex((m) => m.i === curNote.i) : -1;
@@ -355,9 +355,11 @@ const groupCard = (g: Note[], x: number, op: number, state: 'now' | 'played' | '
             <span style={{ font: '700 42px/1 Archivo', color: lit ? BRASS_HI : MUTED }}>{dir === 'down' ? '↓' : '↑'}</span>
           </div>
           {g.length > 1 && COUNT_STYLE === 'badge' && (
-            <div dir="ltr" style={{ position: 'absolute', top: -18, left: -14, height: 46, padding: '0 14px', borderRadius: 23, display: 'flex', alignItems: 'center', gap: 2,
-              color: '#150C06', background: lit ? BRASS_HI : '#e6dccb', boxShadow: '0 4px 10px rgba(0,0,0,.45)' }}>
-              <span style={{ font: '700 24px/1 Archivo' }}>×</span><span style={{ font: '700 30px/1.25 "Noto Naskh Arabic"', paddingTop: 2 }}>{AD(g.length)}</span>
+            // a solid espresso pill with a gold edge and gold «×٤» (owner, 2026-12-14: a gold badge on the gold frame did not
+            // show): readable on the frame, on the card and on the background alike
+            <div dir="ltr" style={{ position: 'absolute', top: -20, left: -16, height: 48, padding: '0 15px', borderRadius: 24, display: 'flex', alignItems: 'center', gap: 3,
+              background: '#150C06', boxShadow: `inset 0 0 0 2.5px ${lit ? BRASS_HI : 'rgba(230,220,203,.7)'}, 0 4px 12px rgba(0,0,0,.55)`, color: lit ? BRASS_HI : CREAM }}>
+              <span style={{ font: '700 24px/1 Archivo' }}>×</span><span style={{ font: '700 32px/1.25 "Noto Naskh Arabic"', paddingTop: 2 }}>{AD(g.length)}</span>
             </div>
           )}
           {g.length > 1 && COUNT_STYLE === 'counter' && (

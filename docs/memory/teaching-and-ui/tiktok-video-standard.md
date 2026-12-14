@@ -5,7 +5,7 @@ status: live
 # TikTok lesson video standard (Oud Coach, owner-approved 2026-12-14)
 
 Any agent making a TikTok lesson video follows this file exactly, so the output is the same whoever makes it. The
-reference video is v01-hob-eih-line1.mp4 in the team's Support/State/marketing/videos/v01-hob-eih-line1/final/ folder (حب إيه, the
+reference video is final/v01-hob-eih-line1.mp4 in the team's v01-hob-eih-line1 video folder (section 0) (حب إيه, the
 owner's "picture 4" design + the phrase map). Code: `tools/tiktok/` (Remotion project `tools/tiktok/neck`, look `A3`).
 
 **The rule:** make every video with ONE command, never by hand:
@@ -15,6 +15,24 @@ owner's "picture 4" design + the phrase map). Code: `tools/tiktok/` (Remotion pr
 
 Do not change a colour, size, word or timing in the code without changing this file first, with the owner's yes, and a
 dated line in `docs/memory/core/decisions.md`. Everything below is what the code does today.
+
+## 0. Where everything is (never put a file anywhere else)
+**In the repo (code only, no media):** `tools/tiktok/make_video.sh` (the one command), `tools/tiktok/notes_export.mjs`,
+`tools/tiktok/app_sound.cjs`, `tools/tiktok/check_sync.py`, `tools/tiktok/neck/` (the Remotion project; look A3 is the
+template, its other looks are design history), `tools/tiktok/legacy/` (the first approach, not used). Its README says the same in a table.
+
+**In the team folder (media, never in git):** **Support/State/marketing/**
+| Folder | Holds |
+|---|---|
+| **brand/** | the profile pictures (pfp-a.png, pfp-b.png, a.svg, b.svg) |
+| **videos/<video-id>/final/** | `<video-id>.mp4` — **the file to upload** — and checks.txt, check_tiktok_overlay.jpg, still_*.jpg |
+| **videos/<video-id>/data/** | notes.json, notes.csv, line.txt, props.json, app_sound.wav: how the video was made |
+| **videos/<video-id>/post/** | captions.txt, hooks.txt, pinned.txt: the upload texts (written by hand; the script never touches them) |
+| **videos/<video-id>/review/** | pictures and clips sent to the owner while deciding |
+| **videos/<video-id>/_archive/** | anything superseded (never deleted) |
+
+Video ids: `vNN-<song>-<part>` (v01-hob-eih-line1), a slow lesson version `<id>-slow75`, a demo `demo-<what>`.
+The script makes **final/**, **data/**, **post/** and **review/**; it overwrites only **final/** and **data/**.
 
 ## 1. What a video is
 - One phrase of one song, taught note by note: **12-20 s** (v01: 11.89 s of notes + 1.1 s tail = 13.0 s).
@@ -47,7 +65,7 @@ dated line in `docs/memory/core/decisions.md`. Everything below is what the code
 | Phrase map | every place the current line uses, as a hollow ring r 20, 2 px `rgba(243,210,139,.15)` with its finger number at `rgba(243,210,139,.22)` 24 px (open strings at the nut); a hint only |
 | Finger dot | r 21 solid `#F2B24C` with a gold glow, finger number (Arabic-Indic) in `#150C06`; open string: a ring at the nut with «٠» |
 | Risha | a gold `#F2B24C` chevron ↓/↑ on a dark disc `rgba(21,12,6,.78)` r 24, at x 872, 40 px off the string, in the stroke's direction |
-| Cards | **the stationary 4-card bar** (owner, 2026-12-14, "Video 3 style"): pages of exactly 4 cards; a note picked again and again is ONE card, cleanly (owner, 2026-12-14): one arrow that flips ↓/↑ with each pick and a row of 11 px dots, one per pick, lighting gold as each sounds, led by a quiet count «×٤» (Noto Naskh 26 px, `rgba(243,210,139,.9)` on the playing card, `rgba(246,239,228,.45)` otherwise) (never stacked arrows); read right to left, the row centred (x 216-864), cards 150 x 270, radius 30, 16 px apart, y 1136; the cards never move. Each card: the name (Noto Naskh 700 68 px), «وتر X» (36 px; gold `#F3D28B` on the playing card, like the pill), the finger badge (52 px: the playing card's in `#F2B24C`, others cream; open «٠» ring) and ONE risha arrow (Archivo 42 px, gold on the playing card), plus the pick dots on a repeated note. No «التالي» and no next-card edge (owner, 2026-12-14); played cards KEEP their gold (string line, badge, arrow, all dots; owner: "don't fade the notes already played"); on every pick of the playing card the finger badge pulses (scale 1.14 -> 1, a gold glow) and its dot swells, 0.22 s, with the frame glow. The gold frame (3 px `#F2B24C`, glow) is on the card of the note sounding now. No half-shown cards, no divider (owner, 2026-12-14). Everything inside x 112-968 |
+| Cards | **the stationary 4-card bar** (owner, 2026-12-14, "Video 3 style"): pages of exactly 4 cards; a note picked again and again is ONE card, cleanly (owner, 2026-12-14): one arrow that flips ↓/↑ with each pick and a row of 11 px dots, one per pick, lighting gold as each sounds, and a corner badge «×٤» (owner's pick, 2026-12-14): a solid espresso `#150C06` pill, 48 px high, at the card's top-left corner (−20, −16), with a 2.5 px gold `#F2B24C` edge and gold text on the playing and played cards (cream on the others), × in Archivo 24 px and the digit in Noto Naskh 32 px, so it reads on the gold frame and on the dark ground alike (never stacked arrows); read right to left, the row centred (x 216-864), cards 150 x 270, radius 30, 16 px apart, y 1136; the cards never move. Each card: the name (Noto Naskh 700 68 px), «وتر X» (36 px; gold `#F3D28B` on the playing card, like the pill), the finger badge (52 px: the playing card's in `#F2B24C`, others cream; open «٠» ring) and ONE risha arrow (Archivo 42 px, gold on the playing card), plus the pick dots on a repeated note. No «التالي» and no next-card edge (owner, 2026-12-14); played cards KEEP their gold (string line, badge, arrow, all dots; owner: "don't fade the notes already played"); on every pick of the playing card the finger badge pulses (scale 1.14 -> 1, a gold glow) and its dot swells, 0.22 s, with the frame glow. The gold frame (3 px `#F2B24C`, glow) is on the card of the note sounding now. No half-shown cards, no divider (owner, 2026-12-14). Everything inside x 112-968 |
 | Nothing else | no outer card, no legend, no buttons, no progress bar, no badge («مثال» only on example mockups) |
 
 **Two card modes, one per video, never mixed** (owner, 2026-12-14): the median time between cards decides
@@ -107,7 +125,7 @@ Archivo (arrows). Rendered in Chromium (Arabic shaped by the browser).
   TikTok accepts 23-60 fps and re-encodes every upload; 60 fps keeps the glides smooth (fallback if a phone shows
   judder: render at 30 fps, change `fps` in `tools/tiktok/neck/src/Root.tsx` and `FPS` in `tools/tiktok/make_video.sh` together).
 
-## 8. Checks (the script writes final/checks.txt in the video's folder; all must pass before the owner sees it)
+## 8. Checks (the script writes final/checks.txt; all must pass before the owner sees it)
 | Check | Pass |
 |---|---|
 | Frames | = duration x 60 exactly, 1080 x 1920, yuv420p, tv range, bt709 |
@@ -122,8 +140,8 @@ Archivo (arrows). Rendered in Chromium (Arabic shaped by the browser).
 - In TikTok's settings, turn on the high-quality upload option and turn off Data Saver (the names change between app
   versions: look under Settings, "Data Saver" / upload quality). Upload the file as it is: no TikTok filters, no extra
   text on top (the design already holds it), no added music (the sound is ours).
-- Cover: the frame at about 3.4 s (the big note and the neck). Caption: one of `captions.txt` with 5-8 hashtags
-  (#عود #تعلم_العود #نوتات #oud #oudlesson + the song and the singer). Pin the comment in `pinned.txt`. Answer comments
+- Cover: the frame at about 3.4 s (the big note and the neck). Caption: one of post/captions.txt with 5-8 hashtags
+  (#عود #تعلم_العود #نوتات #oud #oudlesson + the song and the singer). Pin the comment in post/pinned.txt. Answer comments
   in the first hour.
 - When: evenings **7-11 PM Riyadh time**, Thursday to Saturday are the most cited (the evidence for Saudi audiences is
   thin); after two weeks, use the follower-activity hours in his own TikTok Studio instead.

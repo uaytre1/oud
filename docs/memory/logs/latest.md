@@ -53,6 +53,9 @@ another agent's entry; add a correction line. Keep entries short; older entries 
   Then (owner): played cards keep their gold; a clean 0.22 s pulse on each pick; slow songs scroll at ONE constant speed
   (cards placed by time, each at the centre on its onset). Both videos re-made.
   Then (owner: the highlight move not nice): the frame crossfades between cards in 0.1 s with a small settle, no slide.
+  Then (owner): the repeat count is a corner badge, a solid espresso pill with a gold edge (a gold badge on the gold
+  frame did not show); folders sorted (standard section 0): repo tools/tiktok (+ README, legacy/), team videos/<id>/
+  final, data, post, review, _archive, and marketing/brand. make_video.sh writes final/ and data/.
   Open: make_video.sh takes built-in songs only; a made song (the other player's analyzed notes) needs notes_export.mjs and
   app_sound.cjs to accept a song file (L.addSong, as render_versions.js MYSONG does).
 

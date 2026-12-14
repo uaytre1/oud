@@ -52,7 +52,7 @@ const LAYOUT = {
   F: { k: 1.2, neck: 840, name: 260, size: 190, lane: 1070 },
 };
 
-export const NeckLesson: React.FC<NeckProps> = ({ notes, hook, example, transparent, look = 'A', title = 'حب إيه', sub = 'مقام بياتي — ٦ أوتار', cards = 'auto', count = 'dots' }) => {
+export const NeckLesson: React.FC<NeckProps> = ({ notes, hook, example, transparent, look = 'A', title = 'حب إيه', sub = 'مقام بياتي — ٦ أوتار', cards = 'auto', count = 'badge' }) => {
   useFonts();
   setCountStyle(count);
   const L = LAYOUT[look];
