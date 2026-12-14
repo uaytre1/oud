@@ -52,6 +52,7 @@ another agent's entry; add a correction line. Keep entries short; older entries 
   continuous monotone curve (each card centred in the reading place mid-note), the frame riding on the playing card.
   Then (owner): played cards keep their gold; a clean 0.22 s pulse on each pick; slow songs scroll at ONE constant speed
   (cards placed by time, each at the centre on its onset). Both videos re-made.
+  Then (owner: the highlight move not nice): the frame crossfades between cards in 0.1 s with a small settle, no slide.
   Open: make_video.sh takes built-in songs only; a made song (the other player's analyzed notes) needs notes_export.mjs and
   app_sound.cjs to accept a song file (L.addSong, as render_versions.js MYSONG does).
 

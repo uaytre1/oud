@@ -319,6 +319,15 @@ export const PagedLane: React.FC<{ notes: Note[] }> = ({ notes }) => {
 // can be read before they play. No half-shown cards (owner, 2026-12-14). Everything inside x 112-968 (the centre 80 %). ----
 const B_W = 150, B_H = 270, B_GAP = 16, B_Y = 1136, B_FLIP = 0.08, B_RIGHT = 540 + (4 * B_W + 3 * B_GAP) / 2; // the row centred
 // one card of the bar: the note, its string, its finger and arrow; a repeated note's pick dots and quiet count
+// the gold frame (3 px #F2B24C, glow). A switch is a ~0.1 s crossfade (owner, 2026-12-14: "instantaneous more but smooth"):
+// the old frame fades out where it is while the new one fades in on the new card with a small settle (scale 1.04 -> 1);
+// nothing slides between the cards.
+const FRAME_X = 0.1;
+const goldFrame = (key: string, x: number, op: number, settle: number, pulse: number) => (
+  <div key={key} style={{ position: 'absolute', left: x - 4, top: B_Y - 4, width: B_W + 8, height: B_H + 8, borderRadius: 34, opacity: op,
+    scale: `${(1 + 0.04 * (1 - settle)).toFixed(4)}`, background: 'rgba(242,178,76,.05)',
+    boxShadow: `inset 0 0 0 3px ${BRASS_HI}, 0 0 ${(24 + 18 * pulse).toFixed(1)}px -2px rgba(242,178,76,${(0.45 + 0.3 * pulse).toFixed(3)})` }} />
+);
 // state 'now': the card sounding; 'played': it KEEPS its gold (owner, 2026-12-14: don't fade the notes already played,
 // keep them as they are after they get played); 'later': cream. pulse (1 -> 0 over 0.22 s after each pick): a clean
 // gold pulse of the finger badge on every press, so a repeated note shows each pick.
@@ -395,12 +404,9 @@ export const FourCardBar: React.FC<{ notes: Note[] }> = ({ notes }) => {
     });
     // the gold frame: on the card sounding now, moved exactly on its first pick's onset frame, never ahead of the sound
     if (!before && gi >= 0 && Math.floor(gi / 4) === p) {
-      // a quick clean glide from the card just played, starting ON the onset (never ahead of the sound): sine, 0.14 s
-      const j = gi - p * 4, t0 = groups[gi][0].t_on;
-      let fx = cardX(j);
-      if (j > 0) fx = cardX(j - 1) + (cardX(j) - cardX(j - 1)) * Easing.inOut(Easing.sin)(Math.max(0, Math.min(1, (t - t0) / 0.14)));
-      out.push(<div key={`fr${p}`} style={{ position: 'absolute', left: fx - 4, top: B_Y - 4, width: B_W + 8, height: B_H + 8, borderRadius: 34, opacity: op,
-        background: 'rgba(242,178,76,.05)', boxShadow: `inset 0 0 0 3px ${BRASS_HI}, 0 0 ${(24 + 18 * pulse).toFixed(1)}px -2px rgba(242,178,76,${(0.45 + 0.3 * pulse).toFixed(3)})` }} />);
+      const j = gi - p * 4, k = Easing.out(Easing.cubic)(Math.max(0, Math.min(1, (t - groups[gi][0].t_on) / FRAME_X)));
+      if (j > 0 && k < 1) out.push(goldFrame(`fo${p}`, cardX(j - 1), op * (1 - k), 1, 0));
+      out.push(goldFrame(`fr${p}`, cardX(j), op * k, k, pulse));
     }
     return out;
   };
@@ -468,8 +474,11 @@ export const ScrollBar: React.FC<{ notes: Note[] }> = ({ notes }) => {
     if (state === 'now') frameX = x;
     out.push(groupCard(g, x, edge, state, `s${k}`, notes[ci], state === 'now' ? pulse : 0));
   });
-  if (frameX != null) out.push(<div key="frame" style={{ position: 'absolute', left: frameX - 4, top: B_Y - 4, width: B_W + 8, height: B_H + 8, borderRadius: 34,
-    background: 'rgba(242,178,76,.05)', boxShadow: `inset 0 0 0 3px ${BRASS_HI}, 0 0 ${(24 + 18 * pulse).toFixed(1)}px -2px rgba(242,178,76,${(0.45 + 0.3 * pulse).toFixed(3)})` }} />);
+  if (frameX != null && gi >= 0) {
+    const k = Easing.out(Easing.cubic)(Math.max(0, Math.min(1, (t - groups[gi][0].t_on) / FRAME_X)));
+    if (gi > 0 && k < 1) out.push(goldFrame('fo', X0 + (t - groups[gi - 1][0].t_on) * V, 1 - k, 1, 0));
+    out.push(goldFrame('fr', frameX, k, k, pulse));
+  }
   return <div style={{ position: 'absolute', inset: 0 }}>{out}</div>;
 };
 

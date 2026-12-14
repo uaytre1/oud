@@ -82,7 +82,9 @@ Archivo (arrows). Rendered in Chromium (Arabic shaped by the browser).
 - String: a two-mode standing wave from the finger (a node) to the bridge, 4 px at the neck's end, decay 0.45 s, slowed
   "visual" frequencies 5.2 and 9.1 Hz (smooth at 60 fps, never a jitter); faster damping when the hand moves on.
 - Big note: on a new name, opacity 0.55 -> 1 and a 6 px rise in 0.12 s (ease-out; short and subtle, owner 2026-12-14); glow fades from strong to calm in 0.25 s.
-- Cards (pages): the gold frame glides to the next card in 0.14 s (sine), starting exactly on its first pick's onset frame (on a repeated note the arrow and
+- Cards: the gold frame SWITCHES, never slides (owner, 2026-12-14: "instantaneous more but smooth"): from the next
+  card's first onset frame, the old frame fades out where it is while the new one fades in on the new card with a small
+  settle (scale 1.04 -> 1), ease-out over 0.1 s; the same in both modes (on a repeated note the arrow and
   the dots change on each pick's onset frame), never ahead of the sound (owner,
   2026-12-14). After card 4: four whole cards are ALWAYS on screen (no slide, no
   half cards). Just before the next page's first note the bar swaps in place, near-instantly (0.08 s: the old four
