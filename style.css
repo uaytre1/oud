@@ -1119,7 +1119,7 @@ body.has-tabs .screen:not([hidden]) .actions { bottom: calc(76px + env(safe-area
 /* ---- HOME_CLEAN (2026-12-06, the approved Home proposal and cleaner): a plain "Today" title, one lesson card with its
    steps as dots and the gold button, then "Keep going" rows: the song in progress (line next, how many learned, a bar)
    and the learning path (the stage). No spaced capitals; nothing under 14 px. ---- */
-#home .home-bar, .home-bar { padding-top: 14px; max-width: 640px; margin: 0 auto; }
+#home .home-bar, .home-bar { padding-top: calc(14px + env(safe-area-inset-top)); max-width: 640px; margin: 0 auto; }   /* TOP_INSET (2026-12-14): clear of the iPhone status bar */
 @media (min-width: 700px) { #home .home-bar, .home-bar { max-width: 680px; } }   /* IPAD_COLUMN */
 #home .home-wrap { min-height: 0; }
 .home-title { font: 650 var(--t-d1)/1.05 var(--ui); letter-spacing: -.5px; margin: 0; padding-left: 6px; }

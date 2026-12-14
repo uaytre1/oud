@@ -86,6 +86,42 @@ export async function decideMoment(song, verId, passId, t, keep) {
   try { await mySongs.save(rec); } catch (_) { return false; }
   return true;
 }
+// SONG_MOVE (2026-12-14, the owner: "you can't change it after you put the song in the app ... people accidentally put it and
+// then they can revert it back in the settings of the song"): "Move the song" for a SAVED song, from its ⋯ Song options.
+// Every move is made from the song as read (rec.base, kept the first time), so moves never add up and 0 is the song as read.
+// A song moved on the upload screen before this existed has no base: it is moved back by its own moved count once.
+let moveKit = null;
+async function kitFor() {
+  if (!moveKit) { const { PREF, SOLFA, HIGH_F5_KEYS = [] } = await import('./upload-analyze.js'); moveKit = { PREF: [...PREF, ...HIGH_F5_KEYS], SOLFA }; }
+  return moveKit;
+}
+const firstVersion = (sg) => ({ ...sg, versions: sg.versions.slice(0, 1) });
+async function baseOf(rec, NOTES) {
+  if (rec.base) return rec.base;
+  const kit = await kitFor(), cur = firstVersion(rec.song), k = (cur.versions[0].tuning && cur.versions[0].tuning.moved) || 0;
+  if (!k) return cur;
+  const back = moveSong(cur, -k, NOTES, kit.PREF, kit.SOLFA); if (!back) return null;
+  const v = back.versions[0]; v.tuning = { offset: v.tuning.offset, shift: v.tuning.shift };   // as read: no "moved"
+  return back;
+}
+// the moves this song can make (-3..3; a quarter-tone maqam has no key one half step away) and where it is now
+export async function moveChoices(song, NOTES) {
+  const rec = (await mySongs.all()).find((r) => r && r.id === song.id); if (!rec) return null;
+  const kit = await kitFor(), base = await baseOf(rec, NOTES); if (!base) return null;
+  const ok = [-3, -2, -1, 1, 2, 3].filter((j) => !!moveSong(base, j, NOTES, kit.PREF, kit.SOLFA)).concat(0).sort((a, b) => a - b);
+  const now = (rec.song.versions[0].tuning && rec.song.versions[0].tuning.moved) || 0;
+  return { ok, now };
+}
+// move a saved song to k half steps from as read; returns the new song (saved), or null
+export async function moveMine(song, k, NOTES) {
+  const rec = (await mySongs.all()).find((r) => r && r.id === song.id); if (!rec) return null;
+  const kit = await kitFor(), base = await baseOf(rec, NOTES); if (!base) return null;
+  const out = moveSong(base, k, NOTES, kit.PREF, kit.SOLFA); if (!out) return null;
+  const moved = { ...out, title: rec.song.title, named: rec.song.named, ...(rec.song.decided ? { decided: rec.song.decided } : {}) };
+  rec.base = rec.base || base; rec.song = moved;
+  await mySongs.save(rec);
+  return moved;
+}
 export async function saveName(song, t, named) {
   t = String(t).replace(/[<>]/g, '').trim() || song.title;   // SAFE_NAMES: no markup in a name
   song.title = t; song.named = named;

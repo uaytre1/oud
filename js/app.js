@@ -1,6 +1,6 @@
 import { STRINGS, STRING5_OPTIONS, STRING6_OPTIONS, TUNING_PRESETS_6, validS6Index, nameOf, NOTES, placeLow, isoWord, maqamLabel } from './notes.js';
 import { SONGS, WANTED, buildPass, linesOf, groupsOf, xLabel, touchLabel, clearBuilt, useSong, addSong, removeSong, LINE_SPLIT } from './library.js';
-import { mySongs, createUpload, shortNames, exportUploads, renameMine, decideMoment } from './my-songs.js';
+import { mySongs, createUpload, shortNames, exportUploads, renameMine, decideMoment, moveChoices, moveMine } from './my-songs.js';
 import { loadPlucks, plucksReady, playPlucks, stopPlucks, ornamentNotes } from './plucks.js';
 const PLUCKS_ON = true;    // his plucks in Listen (owner, 2026-11-29: yes, put them live); docs/memory/songs-and-audio/upload-in-app.md
 import { Listener, audioCtx, playNote, stopAll, click, hzToMidi, refHz, setRefHz, micWhy } from './audio.js';
@@ -1477,6 +1477,7 @@ function renderSong() {
     if (upload.busy()) { toast('Another recording is being read. Try again when it is ready.', 4000); return; }
     if (await upload.readAgain(song.id)) go('#/upload'); else toast('The recording of this song is not on this phone.');
   };
+  renderMoveRow();   // SONG_MOVE
   const rn = $('#svRename'); rn.hidden = !song.mine;   // UP_NAME
   rn.onclick = async () => { if (await renameMine(song)) { addSong(song); renderSong(); } };
   const rm = $('#svRemove'); rm.hidden = !song.mine;
@@ -1490,6 +1491,25 @@ function renderSong() {
     const row = selectedLine.getBoundingClientRect(), strip = box.getBoundingClientRect();
     if (row.left < strip.left + 24 || row.right > strip.right - 24) box.scrollLeft += row.left - strip.left - (strip.width - row.width) / 2;
   }
+}
+// SONG_MOVE (2026-12-14, the owner): a song he made can be moved 3 half steps down to 3 up from its ⋯ Song options at any
+// time, and set back to "As read" (js/my-songs.js moveMine: always from the song as read, so moves never add up)
+async function renderMoveRow() {
+  const row = $('#svMove'), me = song;
+  if (!song.mine) { row.hidden = true; return; }
+  let ch = null; try { ch = await moveChoices(song, NOTES); } catch (_) {}
+  if (song !== me) return;
+  if (!ch || ch.ok.length < 2) { row.hidden = true; return; }
+  const k = ch.now, hs = (x) => `${Math.abs(x)} half step${Math.abs(x) === 1 ? '' : 's'}`;
+  const next = (d) => { for (let j = k + d; Math.abs(j) <= 3; j += d) if (ch.ok.includes(j)) return j; return null; };
+  const mv = (d, sign, words) => { const b = el('button', 'up-mv', sign), j = next(d); b.type = 'button'; b.setAttribute('aria-label', words); b.disabled = j == null;
+    b.addEventListener('click', async () => { if (j == null || row.dataset.busy) return; row.dataset.busy = '1';
+      try { const out = await moveMine(me, j, NOTES); if (!out) { toast('The song could not be moved. Try again.', 3500); return; }
+        addSong(out); if (song === me) { setSong(out); renderSong(); } } catch (_) { toast('The song could not be moved. Try again.', 3500); }
+      finally { delete row.dataset.busy; } }); return b; };
+  const val = el('div', 'up-mv-val', `<b>Move the song</b><small>${k ? `${hs(k)} ${k > 0 ? 'up' : 'down'}` : 'As read'}</small>`); val.setAttribute('aria-live', 'polite');
+  row.replaceChildren(mv(-1, '−', 'Move the song down'), val, mv(1, '+', 'Move the song up'));
+  row.hidden = false;
 }
 // SONG_R2: the ⋯ sheet, the Version row that opens it, and the bar title that appears once the big title scrolls away
 $('#svMoreBtn').addEventListener('click', () => { $('#svMore').hidden = false; });
