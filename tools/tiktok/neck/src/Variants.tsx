@@ -315,9 +315,10 @@ export const PagedLane: React.FC<{ notes: Note[] }> = ({ notes }) => {
 
 // ---- the final template's card bar (owner, 2026-12-14, "Video 3 style"): pages of exactly 4 cards, ONE card per pluck,
 // read right to left; the cards never move, only the gold frame steps 1 -> 2 -> 3 -> 4 (a short soft glide); after card 4
-// a short, subtle crossfade (0.3 s, 16 px) brings notes 5-8. A faint peek of the next page's first card waits on the far
-// left behind a thin divider, so a fast page turn never surprises. Everything inside x 112-968 (the centre 80 %). ----
-const B_W = 150, B_H = 270, B_GAP = 16, B_Y = 1136, B_FLIP = 0.3, B_RIGHT = 968 - 6, PEEK_W = 104;
+// the whole row slides one page (0.45 s, a soft 0-to-100): the old four go out to the right as notes 5-8 come in from the
+// left. No half-shown cards (owner, 2026-12-14). Everything inside x 112-968 (the centre 80 %). ----
+const B_W = 150, B_H = 270, B_GAP = 16, B_Y = 1136, B_FLIP = 0.45, B_RIGHT = 968 - 6;
+const PAGE_STEP = 4 * B_W + 4 * B_GAP + 60; // one page width plus a gap: the next page waits just off the bar's left end
 export const FourCardBar: React.FC<{ notes: Note[] }> = ({ notes }) => {
   const { t, ci, frame, fps } = useNow(notes);
   const before = frame < onsetFrame(notes[0], fps);
@@ -355,16 +356,6 @@ export const FourCardBar: React.FC<{ notes: Note[] }> = ({ notes }) => {
       if (state === 'next') out.push(<div key={`nx${k}`} style={{ position: 'absolute', left: cardX(j) + dx, top: B_Y - 46, width: B_W, textAlign: 'center', font: '700 34px/1 "Noto Naskh Arabic"', color: PEARL2, opacity: op }}>التالي</div>);
       out.push(card(n, cardX(j) + dx, op, state, `c${k}`));
     });
-    // the peek: the next page's first card, faint, past a thin divider on the far left
-    const peek = pages[p + 1]?.[0];
-    if (peek) {
-      const lastX = cardX(pg.length - 1) + dx, divX = lastX - 14, px = divX - 12 - PEEK_W;
-      const peekNext = live && !before && p * 4 + pg.length - 1 === ci;
-      out.push(<div key={`dv${p}`} style={{ position: 'absolute', left: divX, top: B_Y + 40, width: 2, height: B_H - 80, borderRadius: 1, background: 'rgba(243,210,139,.28)', opacity: op }} />);
-      if (peekNext) out.push(<div key={`pnx${p}`} style={{ position: 'absolute', left: px, top: B_Y - 46, width: PEEK_W, textAlign: 'center', font: '700 30px/1 "Noto Naskh Arabic"', color: PEARL2, opacity: op * 0.8 }}>التالي</div>);
-      out.push(<div key={`pk${p}`} style={{ position: 'absolute', left: px, top: 0, width: PEEK_W, height: 1920, overflow: 'hidden', opacity: op * (peekNext ? 0.6 : 0.32),
-        WebkitMaskImage: 'linear-gradient(to left, #000 40%, transparent 100%)' }}>{card(peek, -(B_W - PEEK_W), 1, peekNext ? 'next' : 'later', `pkc${p}`)}</div>);
-    }
     // the gold frame: steps card to card with a short soft glide (sine, min(0.22 s, 0.9 x the gap), from 0.1 s before the onset)
     if (live && !before && pageAt(ci) === p) {
       const j = ci - p * 4, prev = notes[ci - 1];
@@ -380,11 +371,18 @@ export const FourCardBar: React.FC<{ notes: Note[] }> = ({ notes }) => {
   };
   return (
     <div style={{ position: 'absolute', inset: 0 }}>
-      {flip === 0 ? renderPage(pi, 1, 0, true) : <>
-        {/* out, then in: the old page fades in the first half, the new one in the second, so letters never double */}
-        {flip < 0.5 && renderPage(pi, 1 - Easing.inOut(Easing.sin)(flip * 2), 10 * flip, true)}
-        {flip >= 0.5 && renderPage(pi + 1, Easing.inOut(Easing.sin)((flip - 0.5) * 2), -10 * (1 - flip), true)}
-      </>}
+      {/* the bar shows one page; a page change slides the whole row like turning a page (sine 0-to-100, B_FLIP s):
+          the old cards move out to the right as the next four come in from the left, side by side, never on top of each
+          other; the row is clipped to the centre 80 % so nothing passes under TikTok's buttons */}
+      <div style={{ position: 'absolute', left: 112, top: 0, width: 856, height: 1920, overflow: 'hidden',
+        WebkitMaskImage: 'linear-gradient(to right, transparent 0, #000 40px, #000 816px, transparent 856px)' }}>
+        <div style={{ position: 'absolute', left: -112, top: 0, width: 1080, height: 1920 }}>
+          {flip === 0 ? renderPage(pi, 1, 0, true) : <>
+            {renderPage(pi, 1, PAGE_STEP * flip, true)}
+            {renderPage(pi + 1, 1, -PAGE_STEP * (1 - flip), true)}
+          </>}
+        </div>
+      </div>
     </div>
   );
 };
