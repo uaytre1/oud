@@ -37,12 +37,25 @@ export const boardBottom = (x: number) => courseY(1, x) + spacingAt(x) * 0.8;
 
 // the app's colours (style.css): strings, the plucked string in pearl, brass for the finger and the risha
 export const STRING = '#e6dccb';
-export const ACTIVE = '#f6e7cf';
+export const ACTIVE = '#f7f2e8';
 export const COURSE_COLOR: Record<number, string> = { 1: ACTIVE, 2: ACTIVE, 3: ACTIVE, 4: ACTIVE, 5: ACTIVE, 6: ACTIVE };
 export const COURSE_NAME: Record<number, string> = { 1: 'دو', 2: 'صول', 3: 'ري', 4: 'لا', 5: 'صول', 6: 'فا' };
 export const FINGER_NAME: Record<number, string> = { 1: 'السبابة', 2: 'الوسطى', 3: 'البنصر', 4: 'الخنصر' };
 export const AD = (x: number | string) => String(x).replace(/\d/g, (c) => '٠١٢٣٤٥٦٧٨٩'[+c]);
 
-export const BRASS = '#f2b24c';
-export const PEARL = '#f6e7cf';
-export const BG = '#120a05';
+// the app's own tokens (style.css :root): pearl = ONLY "now" (the note, the finger dot, the lit string); brass is for buttons
+export const BG = '#0f0c0a';
+export const CARD = '#1d1712';
+export const CARD2 = '#2a2119';
+export const TEXT = '#ede3d0';
+export const MUTED = '#a99c87';
+export const FAINT = '#988b77';
+export const GOLD = '#d9ae62';
+export const INK = '#1a1208';
+export const PEARL1 = '#f7f2e8';
+export const PEARL2 = '#d6ebe4';
+export const PEARL_GLOW = 'rgba(214,235,228,.45)';
+export const BOARD = '#0a0807';
+export const BOARD_EDGE = '#241c15';
+export const PEARL = '#f6f1e8'; // --pearl-ink, the big note
+export const BRASS = PEARL1; // older name: the "now" colour
