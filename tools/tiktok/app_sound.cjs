@@ -18,13 +18,14 @@ const FFMPEG = fs.existsSync('/opt/homebrew/bin/ffmpeg') ? '/opt/homebrew/bin/ff
   const b = await chromium.launch();
   try {
     const p = await b.newPage(); await p.goto(`http://127.0.0.1:${PORT}/`);
-    const r = await p.evaluate(async ([sid, vid, pid, synth, sr, speed, maxS]) => {
-      const L = await import('./js/library.js');
+    const my = process.env.MYSONG ? JSON.parse(fs.readFileSync(process.env.MYSONG, 'utf8')) : null; // a song made from a video
+    const r = await p.evaluate(async ([sid, vid, pid, synth, sr, speed, maxS, my]) => {
+      const L = await import('./js/library.js'); if (my) L.addSong(my);
       const ps = L.SONGS.find((s) => s.id === sid).versions.find((v) => v.id === vid).passes.find((x) => x.id === pid);
       const all = L.buildPass(ps).notes, notes = maxS > 0 ? all.filter((n) => (n.t - all[0].t) / speed < maxS) : all;
       const buf = synth ? await (await import('./js/audio.js')).renderOffline(notes, speed) : await (await import('./js/plucks.js')).renderPlucks(notes, speed, { sr });
       return { sr: buf.sampleRate, data: Array.from(buf.getChannelData(0)) };
-    }, [song, ver, pass, process.env.SYNTH === 'on', SR, SPEED, MAX_S]);
+    }, [song, ver, pass, process.env.SYNTH === 'on', SR, SPEED, MAX_S, my]);
     const cut = Math.round(0.1 * r.sr), lead = Math.round(LEAD * r.sr), n = Math.round(LEN * r.sr);
     let pk = 0; for (const x of r.data) pk = Math.max(pk, Math.abs(x));
     const g = pk > 0.89 ? 0.89 / pk : 1;   // never clip the 24-bit file: a peak over -1 dBFS is scaled down (loudness is set later)

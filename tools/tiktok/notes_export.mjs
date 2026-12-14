@@ -11,6 +11,8 @@ const SPEED = +(speedArg || 1), MAX_S = +(maxArg || 0); // MAX_S > 0: only the n
 if (!out) { console.error('usage: notes_export.mjs <song> <version> <pass> <outdir> [fps]'); process.exit(1); }
 const FPS = +(fpsArg || 30), SCALE_MM = 600;   // an oud's string length nut to bridge, about 600 mm (580-620 on most ouds)
 const L = await import(new URL('../../js/library.js', import.meta.url));
+// MYSONG=<song.json>: a song made from a video (the app's own format, as js/my-songs.js saves it and "Export my songs" exports it)
+if (process.env.MYSONG) L.addSong(JSON.parse(fs.readFileSync(process.env.MYSONG, 'utf8')));
 const { STRINGS } = await import(new URL('../../js/notes.js', import.meta.url));
 const { octaveOf } = await import(new URL('../../js/note-name.js', import.meta.url));
 const s = L.SONGS.find((x) => x.id === song), v = s.versions.find((x) => x.id === ver), p0 = v.passes.find((x) => x.id === pass);

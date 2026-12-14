@@ -29,7 +29,8 @@ template, its other looks are design history), `tools/tiktok/legacy/` (the first
 |---|---|
 | **brand/** | the profile pictures (pfp-a.png, pfp-b.png, a.svg, b.svg) |
 | **videos/<video-id>/final/** | `<video-id>.mp4` — **the file to upload** — and checks.txt, check_tiktok_overlay.jpg, still_*.jpg |
-| **videos/<video-id>/data/** | notes.json, notes.csv, line.txt, props.json, app_sound.wav: how the video was made |
+| **videos/<video-id>/data/** | notes.json, notes.csv, line.txt, props.json, app_sound.wav (and song.json for a made song): how the video was made |
+| **songs-in/<song-id>/** | what another AI hands over for a new video: song.json, log.json, info.txt, proof.txt (the brief: section 11) |
 | **videos/<video-id>/post/** | captions.txt, hooks.txt, pinned.txt: the upload texts (written by hand; the script never touches them) |
 | **videos/<video-id>/review/** | pictures and clips sent to the owner while deciding |
 | **videos/<video-id>/_archive/** | anything superseded (never deleted) |
@@ -45,7 +46,8 @@ The script makes **final/**, **data/**, **post/** and **review/**; it overwrites
   are not ours). A video of another player is used only to get notes (the app's upload analyzer), which the owner
   checks by ear before any render.
 - **Notes are measured, never guessed:** from `js/library.js buildPass` for a built-in song (`notes_export.mjs`), or
-  from a made song the owner approved. The note, string, finger, risha direction and octave tag all come from the app's
+  from a made song the owner approved: its song.json (the app's own format, from "Export my songs"), given to the
+  command as `MYSONG=<song.json>`; the script keeps a copy in data/song.json. The note, string, finger, risha direction and octave tag all come from the app's
   own rules (renderStrip, octaveOf); nothing is typed by hand.
 
 ## 2. The frame (1080 x 1920, 60 fps, full bleed)
@@ -163,6 +165,19 @@ The full research, each point marked by how strong its source is, is in `docs/me
   famous melody in the promotional reveal (video 4) without clearing it.
 - After videos 1-3, write their TikTok Studio numbers (average watch time, watched full video, rewatches, saves,
   shares) into the research file, then change one thing at a time.
+
+## 11. A new song from another player's video (what the song-making AI hands over)
+Put everything in **Support/State/marketing/songs-in/<song-id>/**:
+1. **song.json**: the song in the app's own format, exactly as the app saves it (from "Export my songs"); the notes as
+   [time s, key, line, flag], keys only from `js/notes.js`, no hand edits (a correction is made in the app and logged).
+2. **log.json**: the app's reading log of that upload (it records the build that made it). Made with the **latest live
+   build**; say the build number.
+3. **info.txt**: the song's Arabic title, singer, composer, maqam in Arabic (for «مقام X — ٦ أوتار»), the version and
+   pass to use, the phrase's start and end time (10-20 s; or "the opening phrase"), and the source video's name.
+4. **proof.txt**: the checks it passed: the song standard's gate (`tools/verify_version.py --strict` PASS) or why it
+   could not run, and the owner's yes on a notes-alone sample in the app's oud sound (never the source recording).
+Never in that folder or in git: the source video or its sound. Then the video is one command:
+`MYSONG=<…/songs-in/<song-id>/song.json> tools/tiktok/make_video.sh <song-id> <version> <pass> <video-id> "<title>" "<maqam line>" 1.1 1 auto <max_s>`.
 
 ## Sources (read 2026-12-14)
 - TikTok newsroom, "How TikTok recommends videos #ForYou" (2020), via Hootsuite and Buffer summaries:

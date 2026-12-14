@@ -6,6 +6,8 @@
 # speed 0.75 = the slow lesson version (75 % speed, the same pitch): name it <video-id>-slow75
 # cards: auto (the song's own speed decides: slow = gradual scrolling, fast = still 4-card pages), pages or scroll
 # max_s > 0: only the notes that start within max_s seconds (a long pass cut at a note; videos are 12-20 s)
+# A song made from a video: MYSONG=<path to its song.json> tools/tiktok/make_video.sh <its id> <version> <pass> ... (the id,
+# version and pass inside that song.json; the file is copied into data/ so the video can always be made again)
 # e.g.   tools/tiktok/make_video.sh hob-eih player-4 p1 v01-hob-eih-line1 "حب إيه" "مقام بياتي — ٦ أوتار"
 #
 # Writes into Support/State/marketing/videos/<video-id>/ (never into git), the folder layout of the standard:
@@ -27,6 +29,7 @@ export PATH="$TOOLS/pw/node/bin:$PATH" NODE_PATH="$TOOLS/pw/node_modules"
 FPS=60
 DATA="$OUT/data"
 mkdir -p "$OUT/final" "$DATA" "$OUT/post" "$OUT/review"
+if [ -n "${MYSONG:-}" ]; then [ "$(cd "$(dirname "$MYSONG")" && pwd)/$(basename "$MYSONG")" = "$DATA/song.json" ] || cp "$MYSONG" "$DATA/song.json"; export MYSONG="$DATA/song.json"; fi
 avail=$(df -g / | awk 'NR==2{print $4}'); [ "$avail" -ge 10 ] || { echo "less than 10 GB free: stop"; exit 1; }
 
 echo "1/6 notes from the app's own data (js/library.js buildPass)"
