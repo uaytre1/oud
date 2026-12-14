@@ -73,7 +73,9 @@ Archivo (arrows). Rendered in Chromium (Arabic shaped by the browser).
 - String: a two-mode standing wave from the finger (a node) to the bridge, 4 px at the neck's end, decay 0.45 s, slowed
   "visual" frequencies 5.2 and 9.1 Hz (smooth at 60 fps, never a jitter); faster damping when the hand moves on.
 - Big note: on a new name, opacity 0.35 -> 1 and 14 px rise in 0.16 s (ease-out); glow fades from strong to calm in 0.25 s.
-- Cards: on each onset the row glides one step, ease-out cubic, over min(0.28 s, 0.9 x the gap to the next note).
+- Cards: each note's step is a soft 0-to-100 ease-in-out (sine) over 0.45 s, centred on its onset (from 0.225 s before
+  to 0.225 s after); the steps add up, so a fast run is one steady calm motion with the playing card in the gold slot and
+  a long note settles and rests. A played card dims to 35 % at once (owner, 2026-12-14: the one-step snap read too fast).
 - Phrase map: a new line's rings fade in over 0.3 s; the played place's ring steps aside and returns over 0.25 s.
 - Header: big for 0-1.2 s (ease-in 0-0.45 s), settles 1.2-1.75 s.
 - Tail: 1.1 s after the last note's end, then the file ends (the last 0.6 s of sound fades out).

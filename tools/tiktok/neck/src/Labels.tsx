@@ -86,13 +86,16 @@ export const NoteLane: React.FC<{ notes: Note[]; y?: number; stringText?: boolea
   const { fps } = useVideoConfig();
   const t = frame / fps, LANE_Y = y ?? 1050;
   const xs = layout(notes), ts = notes.map((n) => n.t_on);
-  // beat-synced: on each onset the row glides one step (ease-out cubic, ~0.28 s, shorter in fast runs), so the next card
-  // slides into the gold slot on the beat and rests there while the note sounds (the owner, 2026-12-14)
+  // GLIDE (the owner, 2026-12-14: the one-step snap read too fast): each note's step is a soft 0-to-100 ease-in-out (sine)
+  // over GLIDE_S, CENTRED on its onset (it starts GLIDE_S/2 before the note and ends GLIDE_S/2 after). The steps add up:
+  // in a fast run they blend into one steady motion with the playing card in the gold slot (no lag); on a long note the
+  // card settles and rests. The speed is zero at both ends of every step, so nothing ever snaps.
+  const GLIDE_S = 0.45;
   let scroll = xs[0];
   for (let k = 1; k < ts.length; k++) {
-    if (t < ts[k]) break;
-    const D = Math.min(0.28, 0.9 * ((k + 1 < ts.length ? ts[k + 1] : ts[k] + 1) - ts[k]));
-    scroll = xs[k - 1] + (xs[k] - xs[k - 1]) * Easing.out(Easing.cubic)(Math.min(1, (t - ts[k]) / D));
+    const a = (t - (ts[k] - GLIDE_S / 2)) / GLIDE_S;
+    if (a <= 0) break;
+    scroll += (xs[k] - xs[k - 1]) * Easing.inOut(Easing.sin)(Math.min(1, a));
   }
   const ci = Math.max(0, currentIndex(notes, frame, fps));
   return (
@@ -115,7 +118,7 @@ export const NoteLane: React.FC<{ notes: Note[]; y?: number; stringText?: boolea
               background: playing ? '#24160C' : '#1D1109',
               boxShadow: playing ? `inset 0 0 0 3px ${BRASS_HI}, 0 0 ${(24 * p).toFixed(1)}px -2px rgba(242,178,76,.45)` : isNext ? 'inset 0 0 0 2px rgba(243,210,139,.35)' : 'none',
               display: 'flex', flexDirection: 'column', alignItems: 'center', paddingTop: 20, gap: 16, scale: `${(1 + 0.05 * p).toFixed(4)}`,
-              opacity: (n.grace ? 0.75 : 1) * (1 - gone) }}>
+              opacity: (n.grace ? 0.75 : 1) * (1 - gone) * (k < ci ? 0.35 : 1) /* a played card dims at once */ }}>
               <bdi dir="ltr" style={{ font: '700 68px/1.05 "Noto Naskh Arabic"', color: playing ? PEARL1 : CREAM, whiteSpace: 'nowrap' }}><Name base={base} sign={sign} k={0.32} /></bdi>
               {words ? (
                 // in words, no icons: «وتر ٣» then «إصبع اثنين» (or «فاضي»), then the risha arrow

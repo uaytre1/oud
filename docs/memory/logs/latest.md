@@ -22,6 +22,8 @@ another agent's entry; add a correction line. Keep entries short; older entries 
   (docs/memory/teaching-and-ui/tiktok-video-standard.md) and one command made (tools/tiktok/make_video.sh: notes, sound,
   render with --color-space=bt709 so the file is limited-range BT.709, -14 LUFS, checks.txt, overlay frame, stills).
   Re-made v01 with it: 780 frames, yuv420p tv bt709, -13.9 LUFS, sync 39/40 within 9 ms. Not checked: his iPhone.
+  Card glide (owner: too fast to read): each step a 0.45 s sine ease-in-out centred on its onset, steps summed (no lag in
+  fast runs, rests on long notes); played cards dim to 35 %. Re-made v01: same checks pass.
   Open: make_video.sh takes built-in songs only; a made song (the other player's analyzed notes) needs notes_export.mjs and
   app_sound.cjs to accept a song file (L.addSong, as render_versions.js MYSONG does).
 
