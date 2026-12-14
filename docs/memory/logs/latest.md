@@ -7,6 +7,13 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+### 2026-12-15 [claude] TikTok video 2: انتحل شخصيتك (catalog 02), rendered from songs-in
+- Owner picked 02 and said yes by ear to the notes-alone opening; asked for a video just under 20 s. Cut: 0-16.3 s (ends on a 1.09 s rest), max_s 17.0, video 18.5 s.
+- Branch merged with origin/main (build 2026-12-14.4); the .4 bench re-read of 02 gives the same 43 notes in the cut as the after-fix reading.
+- The strict gate and pyin flagged 5 spots (14.22/15.99 s مي♭, 10.54 s صول, 14.44/16.26 s صول octave). The player's own note sheet (shown in the recording) agrees with the app on all 5; the flags were the checkers' errors (tuning-frame dependent). One 67 ms double pick (9.846 s) removed by the method's under-70 ms rule.
+- songs-in/intahal-shakhsiytak/ holds song.json, log.json (build .28 log; the bench writes none), info.txt, proof.txt. Render checks: 60 fps 1108 frames, -13.8 LUFS, peak -2.3 dBFS, sync 42/42 within 6.8 ms.
+- Next: owner watches v02; singer/composer still unknown for info.txt and the caption.
+
 ## 2026-12-14 [claude] Build 2026-12-13.28: guided Your song is ready; music motion; clean 9:16 capture view
 - Merged work14/guided (js/my-songs.js the done screen + .up-* styles; architecture.md) and work14/motion12 (js/app.js lesson / neck /
   capture, style-lesson.css, style.css --ui Arabic fallback, js/howto.js chevrons drawn; quality.md Motion standard). Lead: the capture
