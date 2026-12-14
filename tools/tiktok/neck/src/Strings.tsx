@@ -2,7 +2,7 @@
 // standing wave from the finger to the bridge, the finger marker sliding to each place, and the risha's stroke.
 import React from 'react';
 import { Easing, interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
-import { ACTIVE, STRING, END_X, PEARL1, PEARL2, BOARD, INK, PEG_CX, BRASS_HI, NUT_X, SCALE_MM, AD, courseY, mmOfX, pressMm, semisOf, stringsOf, xOfMm } from './geometry';
+import { STRING, END_X, PEARL1, PEARL2, BOARD, INK, PEG_CX, BRASS_HI, NUT_X, SCALE_MM, AD, courseY, mmOfX, pressMm, semisOf, stringsOf, xOfMm } from './geometry';
 import { currentIndex, Note, onsetFrame, ringing } from './timeline';
 
 // the bass courses (4-6) clearly thicker than the trebles (1-3), as on a real oud
@@ -42,7 +42,7 @@ export const Strings: React.FC<{ notes: Note[] }> = ({ notes }) => {
       age = r.age;
       amp = 4 * Math.exp(-age / 0.45) * (r.movedAge != null ? Math.exp(-r.movedAge / 0.12) : 1) * (r.note.risha === 'down' ? 1 : -1);
     }
-    const col = active ? ACTIVE : STRING;
+    const col = active ? '#F3D28B' : STRING; // the string being played: warm gold, clearly lit (owner, 2026-12-14)
     return (
       <g key={c} opacity={active ? 1 : 0.55}>
         {stringsOf(c).map((dy, j) => {
@@ -62,8 +62,9 @@ export const Strings: React.FC<{ notes: Note[] }> = ({ notes }) => {
             <g key={j}>
               <path d={`${still} M${x0.toFixed(1)},${(base(x0) + 5).toFixed(2)} L${X_END},${(base(X_END) + 5).toFixed(2)}`} stroke="#000" strokeOpacity=".38" strokeWidth={w + 1.5} fill="none" style={{ filter: 'blur(2px)' }} />
               {Math.abs(amp) > 0.4 && <path d={`M${up.join(' L')} L${dn.join(' L')} Z`} fill={col} fillOpacity={active ? 0.1 : 0.05} style={{ filter: 'blur(1.5px)' }} />}
-              {active && <path d={`${still} ${moving}`} stroke={PEARL2} strokeWidth={w + 6} strokeOpacity=".28" fill="none" style={{ filter: 'blur(5px)' }} />}
-              <path d={`${still} ${moving}`} stroke={col} strokeWidth={w} fill="none" strokeLinecap="round" />
+              {active && <path d={`${still} ${moving}`} stroke="#F2B24C" strokeWidth={w + 10} strokeOpacity=".45" fill="none" style={{ filter: 'blur(7px)' }} />}
+              {active && <path d={`${still} ${moving}`} stroke="#F2B24C" strokeWidth={w + 3} strokeOpacity=".6" fill="none" style={{ filter: 'blur(2px)' }} />}
+              <path d={`${still} ${moving}`} stroke={col} strokeWidth={w + (active ? 0.8 : 0)} fill="none" strokeLinecap="round" />
               {c >= 4 && <path d={`${still} ${moving}`} stroke="#1a0f08" strokeOpacity=".35" strokeWidth={w} strokeDasharray="1.1 1.7" fill="none" />}
               <path d={`${still} ${moving}`} stroke="#fff" strokeOpacity={active ? 0.6 : 0.35} strokeWidth={0.9} fill="none" transform="translate(0,-0.8)" />
             </g>

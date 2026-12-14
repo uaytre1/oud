@@ -43,7 +43,7 @@ dated line in `docs/memory/core/decisions.md`. Everything below is what the code
 | Header | y 214, centred: title (Amiri 700, 76 px for the first 1.2 s, settles to 50 px by 1.75 s), subtitle under it (Noto Naskh 600, 38 -> 29 px), e.g. «حب إيه» / «مقام بياتي — ٦ أوتار» (a dash, never a dot beside a digit) |
 | Big note | top 318, Amiri 700 168 px, cream `#F6EFE4`, glow `#F2B24C` (0 0 54 px) + `#F7E7C6` (0 0 14 px); centred on the name alone; a sign (½♭ ♭) is a 0.3 em mark at the name's top right (30 % down); a name ending in ي is raised 0.22 em; octave tag («قرار») beside it in gold |
 | Pill | 22 px under the name: ONE pill, Noto Naskh 700 48 px, walnut `#26170D`, 2 px edge `rgba(242,178,76,.22)`; «وتر ٣» in `#F3D28B`, a spaced «·» in `rgba(243,210,139,.55)`, then «إصبع ثاني» in cream; open string «وتر ٣ فاضي» |
-| Neck | centre y 885, pegbox from x 112, nut x 198, 3.35 px per mm along the strings (600 mm string, fretless: n half steps at 600 x (1 - 2^(-n/12)) mm), across 1.25 x of 1.2 x life (31 -> 39 px per course x 1.25); black ebony board `#0a0807`, 1.5 px hairline edge; pegbox `#241c15` with the string numbers «١-٦» (Noto Naskh 700 38 px, `#b9a98f`; the played one 40 px bold `#F2B24C` on `#2a190c`); cream strings `#e6dccb` at 55 %, courses 1-5 pairs, 6 single; widths 1.5 1.7 1.9 3.0 3.4 3.9 px (bass clearly thicker); position lines (one per half step) dashed at 16 % |
+| Neck | centre y 885, pegbox from x 112, nut x 198, 3.35 px per mm along the strings (600 mm string, fretless: n half steps at 600 x (1 - 2^(-n/12)) mm), across 1.25 x of 1.2 x life (31 -> 39 px per course x 1.25); black ebony board `#0a0807`, 1.5 px hairline edge; pegbox `#241c15` with the string numbers «١-٦» (Noto Naskh 700 38 px, `#b9a98f`; the played one 40 px bold `#F2B24C` on `#2a190c`); cream strings `#e6dccb` at 55 %, the string being played warm gold `#F3D28B` with a `#F2B24C` glow (10 px at 45 % + 3 px at 60 %), courses 1-5 pairs, 6 single; widths 1.5 1.7 1.9 3.0 3.4 3.9 px (bass clearly thicker); position lines (one per half step) dashed at 16 % |
 | Phrase map | every place the current line uses, as a hollow ring r 20, 2 px `rgba(243,210,139,.15)` with its finger number at `rgba(243,210,139,.22)` 24 px (open strings at the nut); a hint only |
 | Finger dot | r 21 solid `#F2B24C` with a gold glow, finger number (Arabic-Indic) in `#150C06`; open string: a ring at the nut with «٠» |
 | Risha | a gold `#F2B24C` chevron ↓/↑ on a dark disc `rgba(21,12,6,.78)` r 24, at x 872, 40 px off the string, in the stroke's direction |
@@ -54,9 +54,10 @@ dated line in `docs/memory/core/decisions.md`. Everything below is what the code
 (`barModeOf`): **0.5 s or more = slow -> gradual scrolling**; under 0.5 s = fast -> the still 4-card pages above. The
 app's teaching versions (note-sheet, tonos, about 0.7 s) scroll; its real recordings (0.2-0.4 s) use pages.
 `make_video.sh ... <cards>` takes `auto` (default), `pages` or `scroll`. Scrolling: the same cards and the same centred
-row (x 216-864); the gold frame stays in the right-hand slot; the row glides a soft 0-to-100 sine that STARTS on each
-card's first onset (over min(0.45 s, 0.8 x the gap)), never before its sound, so the gold slot always shows the string being played; played cards
-slide out to the right and fade; four cards in view, the next one fading in as it moves into the fourth place.
+row (x 216-864). The row NEVER stops (owner: "smooth gradual scroll"): one monotone smooth curve (Fritsch-Carlson) puts
+each card in the reading place (the right-hand card of the row) at the MIDDLE of its note, so it enters half a step
+before as it sounds and leaves half a step after; the gold frame rides ON the card being played; cards past the
+reading place fade out to the right; four cards in view, the next fading in on the left.
 
 ## 4. Colours (the only ones)
 `#150C06` espresso background · `#24140A` warmth · `#0a0807` board · `#241c15` pegbox · `#e6dccb` strings ·
@@ -81,7 +82,7 @@ Archivo (arrows). Rendered in Chromium (Arabic shaped by the browser).
 - String: a two-mode standing wave from the finger (a node) to the bridge, 4 px at the neck's end, decay 0.45 s, slowed
   "visual" frequencies 5.2 and 9.1 Hz (smooth at 60 fps, never a jitter); faster damping when the hand moves on.
 - Big note: on a new name, opacity 0.55 -> 1 and a 6 px rise in 0.12 s (ease-out; short and subtle, owner 2026-12-14); glow fades from strong to calm in 0.25 s.
-- Cards: the gold frame moves to the next card exactly on its first pick's onset frame (on a repeated note the arrow and
+- Cards (pages): the gold frame glides to the next card in 0.14 s (sine), starting exactly on its first pick's onset frame (on a repeated note the arrow and
   the dots change on each pick's onset frame), never ahead of the sound (owner,
   2026-12-14). After card 4: four whole cards are ALWAYS on screen (no slide, no
   half cards). Just before the next page's first note the bar swaps in place, near-instantly (0.08 s: the old four

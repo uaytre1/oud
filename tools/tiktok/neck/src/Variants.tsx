@@ -386,7 +386,10 @@ export const FourCardBar: React.FC<{ notes: Note[] }> = ({ notes }) => {
     });
     // the gold frame: on the card sounding now, moved exactly on its first pick's onset frame, never ahead of the sound
     if (!before && gi >= 0 && Math.floor(gi / 4) === p) {
-      const fx = cardX(gi - p * 4);
+      // a quick clean glide from the card just played, starting ON the onset (never ahead of the sound): sine, 0.14 s
+      const j = gi - p * 4, t0 = groups[gi][0].t_on;
+      let fx = cardX(j);
+      if (j > 0) fx = cardX(j - 1) + (cardX(j) - cardX(j - 1)) * Easing.inOut(Easing.sin)(Math.max(0, Math.min(1, (t - t0) / 0.14)));
       out.push(<div key={`fr${p}`} style={{ position: 'absolute', left: fx - 4, top: B_Y - 4, width: B_W + 8, height: B_H + 8, borderRadius: 34, opacity: op,
         background: 'rgba(242,178,76,.05)', boxShadow: `inset 0 0 0 3px ${BRASS_HI}, 0 0 24px -2px rgba(242,178,76,.45)` }} />);
     }
@@ -437,23 +440,35 @@ export const ScrollBar: React.FC<{ notes: Note[] }> = ({ notes }) => {
     return out;
   }, [notes]);
   const gi = before ? -1 : groups.findIndex((g) => g.some((n) => n.i === notes[ci].i));
-  const STEP = B_W + B_GAP, SLOT = B_RIGHT - B_W; // the gold slot: the right-hand card of the centred row
-  let pos = 0; // in cards: k while card k sits in the slot
-  for (let k = 1; k < groups.length; k++) {
-    const tk = groups[k][0].t_on, D = Math.min(0.45, 0.8 * (tk - groups[k - 1][0].t_on)), a = (t - tk) / D;
-    if (a <= 0) break;
-    pos = k - 1 + Easing.inOut(Easing.sin)(Math.min(1, a));
-  }
+  // SMOOTH GRADUAL SCROLL (owner, 2026-12-14): the row never stops; one monotone smooth curve (Fritsch-Carlson) puts each
+  // card in the reading place (the right-hand card of the centred row) at the MIDDLE of its note, so it enters half a step
+  // before, as it sounds, and leaves half a step after. The gold frame rides ON the card being played.
+  const STEP = B_W + B_GAP, SLOT = B_RIGHT - B_W;
+  const kt: number[] = [], kx: number[] = [];
+  groups.forEach((g, k) => { const a = g[0].t_on, b = k + 1 < groups.length ? groups[k + 1][0].t_on : a + 0.7; kt.push((a + b) / 2); kx.push(k); });
+  const smooth = (x: number) => {
+    const n = kt.length; if (n < 2) return 0;
+    if (x <= kt[0]) return kx[0] - Math.min(0.5, (kt[0] - x) / (2 * (kt[1] - kt[0])));
+    if (x >= kt[n - 1]) return kx[n - 1];
+    const d = kt.slice(1).map((tt, k) => (kx[k + 1] - kx[k]) / (tt - kt[k]));
+    const m = kt.map((_, k) => (k === 0 ? d[0] : k === n - 1 ? d[n - 2] : d[k - 1] * d[k] <= 0 ? 0 : (2 * d[k - 1] * d[k]) / (d[k - 1] + d[k])));
+    let k = 0; while (x >= kt[k + 1]) k++;
+    const h = kt[k + 1] - kt[k], u = (x - kt[k]) / h, u2 = u * u, u3 = u2 * u;
+    return (2 * u3 - 3 * u2 + 1) * kx[k] + (u3 - 2 * u2 + u) * h * m[k] + (-2 * u3 + 3 * u2) * kx[k + 1] + (u3 - u2) * h * m[k + 1];
+  };
+  const pos = smooth(t);
   const out: React.ReactNode[] = [];
+  let frameX: number | null = null;
   groups.forEach((g, k) => {
-    const x = SLOT - (k - pos) * STEP; // to the left: later cards; past the slot to the right: played ones
+    const x = SLOT - (k - pos) * STEP;
     if (x < 112 - B_W || x > 968) return;
-    // four cards in view: a card further left than the fourth place fades in only as it moves into it (no half cards)
-    const fade = Math.max(0, Math.min(1, (x - SLOT) / (STEP * 0.6))), edge = Math.max(0, Math.min(1, (x - (SLOT - 3.5 * STEP)) / (STEP * 0.5)));
+    // four cards in view: past the reading place they fade out to the right; the one coming in fades in on the left
+    const fade = Math.max(0, Math.min(1, (x - SLOT - STEP * 0.5) / (STEP * 0.5))), edge = Math.max(0, Math.min(1, (x - (SLOT - 3.5 * STEP)) / (STEP * 0.5)));
     const state = before || gi < 0 ? 'later' : k === gi ? 'now' : k < gi ? 'played' : 'later';
+    if (state === 'now') frameX = x;
     out.push(groupCard(g, x, (1 - fade) * edge, state, `s${k}`, notes[ci]));
   });
-  if (!before && gi >= 0) out.push(<div key="frame" style={{ position: 'absolute', left: SLOT - 4, top: B_Y - 4, width: B_W + 8, height: B_H + 8, borderRadius: 34,
+  if (frameX != null) out.push(<div key="frame" style={{ position: 'absolute', left: frameX - 4, top: B_Y - 4, width: B_W + 8, height: B_H + 8, borderRadius: 34,
     background: 'rgba(242,178,76,.05)', boxShadow: `inset 0 0 0 3px ${BRASS_HI}, 0 0 24px -2px rgba(242,178,76,.45)` }} />);
   return <div style={{ position: 'absolute', inset: 0 }}>{out}</div>;
 };
