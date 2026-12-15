@@ -14,8 +14,8 @@ export const onsetFrame = (n: Note, fps: number) => Math.round(n.t_on * fps);
 export const LOOP_S = 0.5;
 // options (critique round 3, 2026-12-15): set once per render from props.opts (NeckLesson). Owner's picks (2026-12-15):
 // firstLight, countIn, pillDot and the promise «اعزفها بيوم» ON; tight (the note moved down) and carry OFF.
-export type Opts = { firstLight: boolean; countIn: boolean; tight: boolean; pillDot: boolean; promise: string; carry: boolean; subAnim: 'fade' | 'roll' | 'words' };
-const DEFAULT_OPTS: Opts = { firstLight: true, countIn: true, tight: false, pillDot: true, promise: 'اعزفها بيوم', carry: false, subAnim: 'roll' };
+export type Opts = { firstLight: boolean; countIn: boolean; tight: boolean; pillDot: boolean; promise: string; carry: boolean; subAnim: 'fade' | 'roll' | 'words'; open: 'still' | 'title'; openSub: string; beat: number };
+const DEFAULT_OPTS: Opts = { firstLight: true, countIn: true, tight: false, pillDot: true, promise: 'اعزفها بيوم', carry: false, subAnim: 'roll', open: 'still', openSub: 'اعزفها بيوم', beat: 0.76 };
 export const OPTS: Opts = { ...DEFAULT_OPTS };
 export const setOpts = (o?: Partial<Opts>) => { Object.assign(OPTS, DEFAULT_OPTS, o || {}); };
 // countIn: the closing ticks, sound only (tools/tiktok/beat.py places them on the song's beat)
@@ -28,6 +28,23 @@ export const easeInOut = (x: number) => { const c = Math.max(0, Math.min(1, x));
 export const introOf = (t: number) => easeInOut((t - 0.9) / 0.65); // the header's move (NeckLesson SongHeader)
 export const settleOf = (t: number, durS: number) => Math.min(smooth((t - 1.2) / 0.55), smooth((durS - LOOP_S + 0.35 - t) / 0.35));
 export const inTail = (frame: number, fps: number, durationInFrames: number) => frame >= durationInFrames - Math.round(LOOP_S * fps);
+
+// the title hook (opts.open 'title'; owner, 2026-12-15: viewers look "above the middle by a little bit" first, so "the
+// animation of the title going and then coming back"). ONE thing moves at a time: the big song name holds in the middle,
+// its small line fades, the name travels up (a minimum-jerk curve: no sudden start or stop), then the note and the maqam
+// fade in. At the end the same backwards: the name is back on the third tick, so the last frame is frame 0.
+const ramp = (t: number, from: number, dur: number) => { const x = Math.max(0, Math.min(1, (t - from) / dur)); return x * x * x * (x * (6 * x - 15) + 10); };
+export const HOOK = { hold: 1.2, move: 0.7 };
+export function hookOf(t: number, durS: number) {
+  const { hold, move } = HOOK, home = durS - OPTS.beat, leave = home - move; // home: the third tick
+  return {
+    move: ramp(t, hold, move) - ramp(t, leave, move),                                   // 0 = in the middle, 1 = at the top
+    line: 1 - ramp(t, hold - 0.15, 0.25) + ramp(t, home - 0.05, 0.3),                   // the small line under the big name
+    note: ramp(t, hold + move - 0.25, 0.35) - ramp(t, leave - 0.2, 0.3),                // the big note and its pill
+    maqam: ramp(t, hold + move, 0.4) - ramp(t, leave - 0.2, 0.3),                       // the maqam under the small name
+    stage: 0.32 + 0.68 * (ramp(t, hold - 0.1, 0.6) - ramp(t, leave, 0.6)),              // the neck and the cards: dim, then lit
+  };
+}
 
 export function currentIndex(notes: Note[], frame: number, fps: number) {
   let i = -1;

@@ -43,12 +43,13 @@ echo "2/6 the app's oud sound (his plucks), first attack at 0.000 s, $DUR s"
 node "$REPO/tools/tiktok/app_sound.cjs" "$SONG" "$VER" "$PASS" "$DATA/app_sound.wav" "$DUR" 0 "$SPEED" "$MAXS"
 
 echo "3/6 props"
-python3 - "$DATA" "$DUR" "$TITLE" "$SUB" "$CARDS" <<'EOF'
+BEAT=$BEAT python3 - "$DATA" "$DUR" "$TITLE" "$SUB" "$CARDS" <<'EOF'
 import json, sys
 out, dur, title, sub, cards = sys.argv[1], float(sys.argv[2]), sys.argv[3], sys.argv[4], sys.argv[5]
 d = json.load(open(out + '/notes.json'))
 import os
 opts = json.loads(os.environ.get('OPTS', '{}'))  # OPTS='{"carry":true}' etc. (timeline.ts Opts); default: the standard
+if float(os.environ.get('BEAT') or 0): opts['beat'] = float(os.environ['BEAT'])  # the title hook comes home on the third tick
 json.dump({'notes': d['notes'], 'durationS': dur, 'hook': '', 'example': False, 'look': 'A3', 'title': title, 'sub': sub, 'cards': cards, 'opts': opts},
           open(out + '/props.json', 'w'), ensure_ascii=False)
 EOF

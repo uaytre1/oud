@@ -103,7 +103,7 @@ premium", with "a very tiny amount of gold into that cream"; compared side by si
 |---|---|
 | Pill | «وتر X فاضي» · «وتر X | إصبع أول» · «وتر X | إصبع ثاني» · «وتر X | إصبع ثالث» · «وتر X | إصبع رابع» (the bar is drawn, not typed) |
 | Cards | the note name, «وتر X», the finger badge (no arrow) |
-| Header | the song title; under it «اعزفها بيوم» for the opening, then «مقام <maqam>» (no «٦ أوتار»: owner, 2026-12-15) |
+| Header | the song title; under it «اعزفها بيوم» for the opening, then «مقام <maqam> <note it rests on>», e.g. «مقام بياتي ري» (owner, 2026-12-15; Arabic note sheets write it this way; take both from the song's data, `maqam: 'Bayati on Re'`, never guess the note; no «٦ أوتار») |
 | Never | Fusha finger names (السبابة، الوسطى…), a «·» or «•» beside a digit (it reads as ٠), English on screen |
 
 Fonts: the app's own files in `fonts/` (SIL OFL): Amiri (title, big note), Noto Naskh Arabic (everything Arabic),
@@ -136,7 +136,7 @@ Archivo (the × of the count badge). Rendered in Chromium (Arabic shaped by the 
 - Header: big for 0-1.2 s (ease-in 0-0.45 s), settles 1.2-1.75 s.
 - First note (critique round 3, owner yes): a soft cream light runs along the played string in its first 0.35 s, so the
   first frame already moves with the first sound.
-- Closing ticks (owner, 2026-12-15: only three, slower, "no countdown written"): after the phrase, three ticks **one beat of
+- Closing ticks (approved by the owner, 2026-12-15, "ok good, clean and add to standard": only three, slower, "no countdown written"): after the phrase, three ticks **one beat of
   the song apart**, sound only. `tools/tiktok/beat.py` measures the beat from the gaps between the notes (0.6-1.0 s; حب إيه
   0.76 s), puts the first tick one beat after the last card starts (never on top of the last note), and ends the video one
   beat after the third, so the replay's first note is the next beat. The tick is the app's own metronome click
@@ -146,6 +146,14 @@ Archivo (the × of the count badge). Rendered in Chromium (Arabic shaped by the 
   ticks. The loop (critique + owner 2026-12-15): in the last 0.5 s the neck, the rings and the card bar show frame 0
   exactly (Remotion `<Freeze frame={0}>`: note 1 lit on its string, page 1 with card 1 framed), the big note shows the
   first note and the line under the title returns, so the last frame looks like frame 0 and the restart does not jump.
+- **Title hook (sample, waiting for the owner's pick; `OPTS='{"open":"title","openSub":"..."}'`).** The owner, 2026-12-15:
+  "the first thing that the people will look at is ... above the middle by a little bit", so "the title going and then
+  coming back". The song name at 190 px, centred at about y 700, with one small line under it, holds for 1.2 s while the
+  neck and the cards are dimmed to 32 %; the name then travels to the header in 0.7 s (minimum-jerk), and only after that
+  the note, the pill and the maqam fade in. It comes back on the third closing tick, so the last frame is frame 0. One
+  thing moves at a time; the earlier glide (84 to 68 px with three changes at once) was rejected as not smooth. Smoothness
+  is measured: the name moves by parts of a pixel (0.09 px mean roughness; 0.63 before `willChange`). Until he picks, the
+  still header is the default.
 - Loop check: play the file twice in a row (the loop-twice preview in the video's review folder): the gaps tick-tick-tick-first note are equal.
 
 ## 7. Sound and export
