@@ -35,12 +35,14 @@ avail=$(df -g / | awk 'NR==2{print $4}'); [ "$avail" -ge 10 ] || { echo "less th
 echo "1/6 notes from the app's own data (js/library.js buildPass)"
 node "$REPO/tools/tiktok/notes_export.mjs" "$SONG" "$VER" "$PASS" "$DATA" "$FPS" "$SPEED" "$MAXS"
 COUNTIN=$(python3 -c "import json,os;print(int(json.loads(os.environ.get('OPTS','{}')).get('countIn',True)))")
-if [ "$COUNTIN" = 1 ]; then read -r BEAT DUR T1 T2 T3 <<< "$(python3 "$REPO/tools/tiktok/beat.py" "$DATA/notes.json" "$FPS" 3)"; echo "    beat $BEAT s; ticks at $T1 $T2 $T3; ends at $DUR (the replay's first note is the next beat)"
+LEAD=0   # COUNTFIRST=1 (a sample, 2026-12-15): three ticks, then the song; CLICKS=1: a soft tick under the song that follows the player
+if [ "${COUNTFIRST:-0}" = 1 ]; then read -r BEAT DUR LEAD <<< "$(python3 "$REPO/tools/tiktok/beat.py" "$DATA/notes.json" --count-first)"; T1=$DUR; echo "    the count first: the song starts at $LEAD s, ends at $DUR"
+elif [ "$COUNTIN" = 1 ]; then read -r BEAT DUR T1 T2 T3 <<< "$(python3 "$REPO/tools/tiktok/beat.py" "$DATA/notes.json" "$FPS" 3)"; echo "    beat $BEAT s; ticks at $T1 $T2 $T3; ends at $DUR (the replay's first note is the next beat)"
 else BEAT=0; DUR=$(python3 -c "import json,math;d=json.load(open('$DATA/notes.json'));e=min(d['end_s']+$TAIL,d['notes'][-1]['t_on']+1.6);print(math.ceil(round(e*$FPS,6))/$FPS)")   # a whole number of frames; at most 1.6 s after the last note STARTS (critique round 2: v02 had a 2.2 s ringing tail); only for a video without the ticks
 fi
 
 echo "2/6 the app's oud sound (his plucks), first attack at 0.000 s, $DUR s"
-node "$REPO/tools/tiktok/app_sound.cjs" "$SONG" "$VER" "$PASS" "$DATA/app_sound.wav" "$DUR" 0 "$SPEED" "$MAXS"
+node "$REPO/tools/tiktok/app_sound.cjs" "$SONG" "$VER" "$PASS" "$DATA/app_sound.wav" "$DUR" "$LEAD" "$SPEED" "$MAXS"
 
 echo "3/6 props"
 BEAT=$BEAT python3 - "$DATA" "$DUR" "$TITLE" "$SUB" "$CARDS" <<'EOF'
@@ -63,13 +65,17 @@ npx remotion render src/index.ts NeckLesson "$OUT/final/.silent.mp4" --props="$D
 
 echo "5/6 sound to -14 LUFS (two-pass loudnorm, true peak -1 dBTP), the last note rings out, mux"
 # with the ticks the last note rings out over two beats under them; without them a 0.6 s fade
-read -r FS FD <<< "$(python3 -c "print(*(($T1-$BEAT*0.25, 2*$BEAT) if $COUNTIN else ($DUR-0.6, 0.6)))")"
+read -r FS FD <<< "$(python3 -c "print(*(($T1-$BEAT*0.25, 2*$BEAT) if $COUNTIN and not ${COUNTFIRST:-0} else ($DUR-0.6, 0.6)))")"
 $FF -v error -y -i "$DATA/app_sound.wav" -t "$DUR" -af "afade=t=out:st=$FS:d=$FD" -c:a pcm_s24le "$OUT/final/.raw.wav"
 # the count-in's ticks (owner, 2026-12-15: "tick tick tick then starts", at the end so the replay starts on them): the app's
 # own metronome click (js/audio.js click: a 1200 Hz blip, 2 ms attack, gone in 50 ms), three, one beat of the song apart
 # (owner, 2026-12-15: slower, and no written countdown), added after the fade so they stay full; the replay's first note
 # is the next beat. Placed to the sample (S after the number), not to the millisecond.
-if [ "$COUNTIN" = 1 ]; then
+if [ "${COUNTFIRST:-0}" = 1 ] || [ "${CLICKS:-0}" = 1 ]; then
+  python3 "$REPO/tools/tiktok/beat.py" "$DATA/notes.json" --follow > "$DATA/beats.txt"
+  "$TOOLS/python-oud" "$REPO/tools/tiktok/add_clicks.py" "$OUT/final/.raw.wav" "$DATA/beats.txt" "$LEAD" "${CLICKS:-0}"
+fi
+if [ "$COUNTIN" = 1 ] && [ "${COUNTFIRST:-0}" != 1 ]; then
   S1=$(python3 -c "print(round($T1*48000))")S; S2=$(python3 -c "print(round($T2*48000))")S; S3=$(python3 -c "print(round($T3*48000))")S
   TICK="aevalsrc='0.45*sin(2*PI*1200*t)*exp(-t/0.012)':d=0.06:s=48000"
   $FF -v error -y -i "$OUT/final/.raw.wav" -f lavfi -i "$TICK" -f lavfi -i "$TICK" -f lavfi -i "$TICK" -filter_complex \

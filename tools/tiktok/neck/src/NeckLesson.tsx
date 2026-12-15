@@ -67,10 +67,10 @@ const SongHeader: React.FC<{ title: string; sub: string }> = ({ title, sub }) =>
 // the title hook (timeline.ts hookOf): the name at 190 px, centred at y 676, travels to the header's place (68 px, y 383).
 // The text is set once at the big size and only scaled and moved. willChange keeps it one picture, so it moves by parts
 // of a pixel: without it the letters snapped to whole pixels at the slow start and stop (measured). At rest it is drawn fresh, so the small name is sharp.
-const HookTitle: React.FC<{ title: string; sub: string }> = ({ title, sub }) => {
+const HookTitle: React.FC<{ title: string; sub: string; t0: number }> = ({ title, sub, t0 }) => {
   const frame = useCurrentFrame();
   const { fps, durationInFrames } = useVideoConfig();
-  const h = hookOf(frame / fps, durationInFrames / fps);
+  const h = hookOf(frame / fps, durationInFrames / fps, t0);
   const n = Math.max(4, [...title].length), small = Math.min(68, Math.floor(760 / (0.5 * n))), big = Math.min(190, Math.floor(760 / (0.46 * n)));
   const y = 676 + (383 - 676) * h.move, s = 1 + (small / big - 1) * h.move;
   return (
@@ -111,13 +111,13 @@ export const NeckLesson: React.FC<NeckProps> = ({ notes, hook, example, transpar
   // the tight layout (critique round 3 sample): the big note 140 px and its pill moved down next to the neck, the header 60 px lower
   const L = look === 'A3' && OPTS.tight ? { ...LAYOUT.A3, name: 611, size: 140 } : LAYOUT[look];
   setWidthK(L.k); setCenterY(L.neck);
-  const hooked = look === 'A3' && OPTS.open === 'title', hk = hookOf(frame / fps, durationInFrames / fps);
+  const hooked = look === 'A3' && OPTS.open === 'title', hk = hookOf(frame / fps, durationInFrames / fps, notes.length ? notes[0].t_on : 0);
   const show = (o: number): React.CSSProperties => ({ position: 'absolute', inset: 0, opacity: hooked ? o : 1 });
   if (!notes.length) return <AbsoluteFill style={{ background: BG }} />;
   return (
     <AbsoluteFill style={{ background: transparent ? 'transparent' : BG }}>
       {(look === 'A' || look === 'A2' || look === 'A3' || look === 'A3W' || look === 'B2' || look === 'C2') && <div style={{ position: 'absolute', inset: 0, background: 'radial-gradient(ellipse 62% 26% at 50% 47%, rgba(30,24,18,.45), rgba(30,24,18,0) 75%), radial-gradient(ellipse 80% 40% at 50% 47%, #24140A73, transparent 70%)' }} />}
-      {(look === 'A' || look === 'A2' || look === 'A3' || look === 'A3W' || look === 'B2') && (hooked ? <HookTitle title={title} sub={sub} /> : <SongHeader title={title} sub={sub} />)}
+      {(look === 'A' || look === 'A2' || look === 'A3' || look === 'A3W' || look === 'B2') && (hooked ? <HookTitle title={title} sub={sub} t0={notes[0].t_on} /> : <SongHeader title={title} sub={sub} />)}
       {(look === 'B' || look === 'F') && <div style={{ position: 'absolute', inset: 0, background: `radial-gradient(ellipse 70% 30% at 45% ${look === 'B' ? 62 : 55}%, rgba(247,242,232,.07), rgba(247,242,232,0) 70%)` }} />}
       {look === 'C' && (
         <div style={{ position: 'absolute', left: 28, width: 872, top: 236, height: 1214, borderRadius: 40, background: CARD, boxShadow: '0 30px 60px rgba(0,0,0,.45)' }}>

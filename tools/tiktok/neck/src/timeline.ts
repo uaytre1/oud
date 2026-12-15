@@ -35,12 +35,14 @@ export const inTail = (frame: number, fps: number, durationInFrames: number) => 
 // fade in. At the end the same backwards: the name is back on the third tick, so the last frame is frame 0.
 const ramp = (t: number, from: number, dur: number) => { const x = Math.max(0, Math.min(1, (t - from) / dur)); return x * x * x * (x * (6 * x - 15) + 10); };
 export const HOOK = { hold: 1.2, move: 0.7 };
-export function hookOf(t: number, durS: number) {
-  const { hold, move } = HOOK, home = durS - OPTS.beat, leave = home - move; // home: the third tick
+export function hookOf(t: number, durS: number, t0 = 0) {
+  // t0 > 0.5: the count comes first (the first note is at t0): the name is gone and the note is there BEFORE the music
+  const count = t0 > 0.5, move = HOOK.move, hold = count ? t0 - move - 0.15 : HOOK.hold;
+  const home = count ? durS - 0.1 : durS - OPTS.beat, leave = home - move; // home: the third closing tick
   return {
     move: ramp(t, hold, move) - ramp(t, leave, move),                                   // 0 = in the middle, 1 = at the top
-    line: 1 - ramp(t, hold - 0.15, 0.25) + ramp(t, home - 0.05, 0.3),                   // the small line under the big name
-    note: ramp(t, hold + move - 0.25, 0.35) - ramp(t, leave - 0.2, 0.3),                // the big note and its pill
+    line: 1 - ramp(t, hold - 0.15, 0.25) + ramp(t, count ? durS - 0.25 : home - 0.05, count ? 0.24 : 0.3), // the small line under the big name
+    note: ramp(t, hold + move - 0.25, count ? 0.3 : 0.35) - ramp(t, leave - 0.2, 0.3),                // the big note and its pill
     maqam: ramp(t, hold + move, 0.4) - ramp(t, leave - 0.2, 0.3),                       // the maqam under the small name
     stage: 0.32 + 0.68 * (ramp(t, hold - 0.1, 0.6) - ramp(t, leave, 0.6)),              // the neck and the cards: dim, then lit
   };
