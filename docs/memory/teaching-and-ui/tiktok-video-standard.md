@@ -152,7 +152,8 @@ Archivo (the × of the count badge). Rendered in Chromium (Arabic shaped by the 
   music starts, because the title hook without a count hid the first three notes ("it kind of covers the notes"). One tick
   a beat after the last note, as the name comes back: with the replay it is an even count of four. Rejected the same day: a
   soft tick under the whole song (`CLICKS=1`).
-- **Title hook (sample, waiting for the owner's pick; `OPTS='{"open":"title","openSub":"..."}'`).** The owner, 2026-12-15:
+- **Title hook: REJECTED by the owner, 2026-12-16** ("I don't like the animation of the big title and then it goes to the
+  starts"), after it was posted once. The song's name stays still. Kept below only as a record (it was sample; `OPTS='{"open":"title","openSub":"..."}'`).** The owner, 2026-12-15:
   "the first thing that the people will look at is ... above the middle by a little bit", so "the title going and then
   coming back". The song name at 190 px, centred at about y 700, with one small line under it, holds for 1.2 s while the
   neck and the cards are dimmed to 32 %; the name then travels to the header in 0.7 s (minimum-jerk), and only after that
