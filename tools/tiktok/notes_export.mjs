@@ -51,6 +51,75 @@ groups.forEach((g, k) => {
   prevStroke = g.count > 1 ? 'up' : stroke; prevT = tEnd(g);
 });
 
+// ---- cards and pages for the video's card bar (owner, 2026-12-15, after the critique) ----
+// CARDS: the app's groups, but two neighbouring groups of the same note (name, string, finger, octave) are ONE card with
+// ×N, unless a phrase rest and a line end lie between them. PAGES: the card bar shows one page at a time; a page is 3, 4 or 5 cards and
+// breaks where the music breaks: at a rest (a gap well above the usual gap), at the app's line ends, and so that a motif
+// that repeats shows as the same page again. A page stays on screen at least 1.2 s; the last page has at least 3 cards.
+// Chosen by dynamic programming over every split (the best total score), so the same song always gives the same pages.
+const byGroup = [];
+rows.forEach((r) => { (byGroup[r.group] ||= []).push(r); });
+const gFirst = (g) => g[0].t_on, gLast = (g) => g[g.length - 1].t_on;
+const gapsOn = byGroup.slice(1).map((g, k) => gFirst(g) - gLast(byGroup[k])).filter((x) => x > 0).sort((a, b) => a - b);
+const MED = gapsOn.length ? gapsOn[gapsOn.length >> 1] : 0.3;
+const REST = Math.max(0.45, 1.6 * MED); // a gap this long is a phrase rest
+const same = (a, b) => a[0].name_ar === b[0].name_ar && a[0].string === b[0].string && a[0].finger === b[0].finger && a[0].octave === b[0].octave;
+// a group of one note picked again is split where a phrase rest AND a line end lie inside it (the app may join the note that ends one
+// phrase with the same note starting the next: «... ري دو | دو ري مي♭ صول»)
+const split = [];
+for (const g of byGroup) {
+  let cur = [g[0]];
+  for (let q = 1; q < g.length; q++) { if (g[q].t_on - g[q - 1].t_on >= REST && g[q].line !== g[q - 1].line) { split.push(cur); cur = []; } cur.push(g[q]); }
+  split.push(cur);
+}
+const cards = [];
+for (const g of split) {
+  const last = cards[cards.length - 1];
+  if (last && same(last, g) && !(gFirst(g) - gLast(last) >= REST && g[0].line !== last[last.length - 1].line)) last.push(...g); else cards.push([...g]);
+}
+const N = cards.length, END = rows[rows.length - 1].t_off;
+const cFirst = (k) => cards[k][0].t_on, cLast = (k) => cards[k][cards[k].length - 1].t_on;
+// how strongly the music breaks after card k (0 = none): the rest's length against the usual gap, plus a line end
+const brk = (k) => {
+  if (k >= N - 1) return 1.5;
+  const g = (cFirst(k + 1) - cLast(k)) / MED;
+  return Math.min(2, Math.max(0, (g - 1) / 1.5)) + (cards[k + 1][0].line !== cards[k][0].line ? 0.35 : 0);
+};
+const SIZE = { 3: -0.2, 4: 0, 5: -0.1 };
+const names = (i, j) => cards.slice(i, j).map((c) => `${c[0].name_ar}/${c[0].string}`).join(' ');
+const pageScore = (i, j) => {
+  const s = j - i;
+  let v = (SIZE[s] ?? (N < 3 ? 0 : -99)) + brk(j - 1);
+  for (let k = i; k < j - 1; k++) v -= 0.8 * brk(k); // a rest inside a page splits a phrase across the swap
+  const dur = (j < N ? cFirst(j) : END) - (i === 0 ? 0 : cFirst(i));
+  if (dur < 1.2) v -= 3;
+  return v;
+};
+let pageStarts = [0];
+if (N > 5) {
+  const best = new Map(); // key `${j},${i}` -> { v, prev }: cards [0, j) split, the last page starting at i
+  for (let j = 3; j <= N; j++) for (let i = Math.max(0, j - 5); i <= j - 3; i++) {
+    const own = pageScore(i, j);
+    if (i === 0) { best.set(`${j},0`, { v: own, prev: -1 }); continue; }
+    let top = null;
+    for (let p = Math.max(0, i - 5); p <= i - 3; p++) {
+      const b = best.get(`${i},${p}`); if (!b) continue;
+      const v = b.v + own + (names(p, i) === names(i, j) ? 0.6 : 0); // the same motif again: the same page again
+      if (!top || v > top.v) top = { v, prev: p };
+    }
+    if (top) best.set(`${j},${i}`, top);
+  }
+  let end = N, start = null, top = -Infinity;
+  for (let i = N - 5; i <= N - 3; i++) { const b = best.get(`${N},${i}`); if (b && b.v > top) { top = b.v; start = i; } }
+  pageStarts = [];
+  while (start != null && start >= 0) { pageStarts.unshift(start); const b = best.get(`${end},${start}`); end = start; start = b.prev >= 0 ? b.prev : (start === 0 ? null : null); if (b.prev < 0) break; }
+  if (pageStarts[0] !== 0) pageStarts.unshift(0);
+}
+cards.forEach((c, k) => {
+  const page = pageStarts.filter((s) => s <= k).length - 1, pEnd = page + 1 < pageStarts.length ? pageStarts[page + 1] : N;
+  c.forEach((r, q) => Object.assign(r, { card: k, card_count: c.length, card_pick: q + 1, page, page_size: pEnd - pageStarts[page] }));
+});
+
 const lineList = [...new Set(notes.map((n) => n.line))];
 const meta = { song: s.id, song_ar: s.ar || s.title || '', version: v.id, pass: p0.id, pass_title: p0.title, fps: FPS,
   lead_in_s: 0, first_note_song_time_s: t0, end_s: +((built.end - t0) / SPEED).toFixed(3), speed: SPEED, lines_after_split: lineList,
@@ -58,11 +127,12 @@ const meta = { song: s.id, song_ar: s.ar || s.title || '', version: v.id, pass: 
   strings_default: STRINGS.map((x) => `${x.n}=${x.name}`).join(', ') };
 fs.mkdirSync(out, { recursive: true });
 fs.writeFileSync(`${out}/notes.json`, JSON.stringify({ ...meta, notes: rows }, null, 1));
-const cols = ['i', 't_on', 't_off', 'frame_on', 'name_ar', 'name_latin', 'string', 'finger', 'fret_mm', 'risha', 'octave', 'repeat', 'group', 'group_count', 'fast', 'grace', 'line', 'midi'];
+const cols = ['i', 't_on', 't_off', 'frame_on', 'name_ar', 'name_latin', 'string', 'finger', 'fret_mm', 'risha', 'octave', 'repeat', 'group', 'group_count', 'card', 'card_count', 'page', 'page_size', 'fast', 'grace', 'line', 'midi'];
 fs.writeFileSync(`${out}/notes.csv`, [cols.join(','), ...rows.map((r) => cols.map((c) => r[c]).join(','))].join('\n') + '\n');
 fs.writeFileSync(`${out}/line.txt`, [`song: ${s.id} (${meta.song_ar})`, `version: ${v.id} (${v.name})`,
   `pass: ${p0.id} "${p0.title}", the whole pass, song time ${t0}-${built.end} s (${(built.end - t0).toFixed(2)} s)`,
   `written lines in this pass: ${[...new Set(p0.notes.map((n) => n[2]))].join(', ')}; the app's lines after LINE_SPLIT: ${lineList.join(', ')}`,
-  `notes: ${rows.length} (${rows.filter((r) => r.grace).length} heard-only), groups (chips): ${groups.length}`,
+  `notes: ${rows.length} (${rows.filter((r) => r.grace).length} heard-only), groups (chips): ${groups.length}, cards: ${N}, pages: ${pageStarts.length}`,
+  `pages (card bar): ${pageStarts.map((s0, b) => '[' + cards.slice(s0, pageStarts[b + 1] ?? N).map((c) => c[0].name_ar + (c.length > 1 ? '×' + c.length : '')).join(' ') + ']').join(' ')}`,
   'bars: this version has no bar numbers in the app data; times are seconds from the first note.', ''].join('\n'));
 console.log(`${rows.length} notes, ${groups.length} chips, ${(built.end - t0).toFixed(2)} s, lines ${lineList.join(',')}`);

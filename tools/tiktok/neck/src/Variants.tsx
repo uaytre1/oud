@@ -4,7 +4,7 @@ import React from 'react';
 import { Easing, interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
 import { AD, BRASS_HI, courseY, CREAM, FINGER_LABEL, MUTED, NUT_X, PEARL, PEARL1, PEARL2, SAFE_L, SAFE_W } from './geometry';
 import { pressX } from './Strings';
-import { currentIndex, Note, onsetFrame } from './timeline';
+import { currentIndex, inTail, Note, onsetFrame } from './timeline';
 
 const ease = Easing.out(Easing.cubic);
 const nameParts = (ar: string) => { const m = ar.match(/^(.*?)(½?[♭♯♮])$/); return m ? [m[1], m[2]] : [ar, '']; };
@@ -313,55 +313,63 @@ export const PagedLane: React.FC<{ notes: Note[] }> = ({ notes }) => {
   );
 };
 
-// ---- the final template's card bar (owner, 2026-12-14, "Video 3 style"): pages of exactly 4 cards, ONE card per pluck,
-// read right to left; the cards never move, only the gold frame steps 1 -> 2 -> 3 -> 4 (a short soft glide); after card 4
-// four whole cards are always on screen; just BEFORE note 5 the bar swaps to notes 5-8 in ONE frame (no fade: owner,
-// 2026-12-15, a transition "feels like a note playing"), so they can be read before they play. No half-shown cards (owner, 2026-12-14). Everything inside x 112-968 (the centre 80 %). ----
-// placement (owner, 2026-12-15, from TikTok's own upload preview): the row lower (y 1343-1613: 72 px above a two-line caption, which starts at y ~1689) and narrower (x 235-845),
-// clear of the like / comment rail on the right
-const B_W = 142, B_H = 270, B_GAP = 14, B_Y = 1343, BAR_L = 180, BAR_R = 900, B_RIGHT = 540 + (4 * B_W + 3 * B_GAP) / 2; // the row centred
-// one card of the bar: the note, its string, its finger and arrow; a repeated note's pick dots and quiet count
-// the gold frame (3 px #EBCB92, glow). A switch is a ~0.1 s crossfade (owner, 2026-12-14: "instantaneous more but smooth"):
-// the old frame fades out where it is while the new one fades in on the new card with a small settle (scale 1.04 -> 1);
-// nothing slides between the cards.
+// ---- the final template's card bar: PHRASE PAGES (owner, 2026-12-15, after the critique: "detect the phrase, split them
+// into cleaner parts, 3-5 cards"). tools/tiktok/notes_export.mjs decides the cards (a note picked again is ONE card; two
+// identical neighbours join into one ×N card) and the pages (3, 4 or 5 cards, broken at the music's rests and line ends,
+// a repeated motif shown as the same page again, every page on screen at least 1.2 s, the last page 3 cards or more).
+// Read right to left; the cards never move, only the gold frame steps from card to card; just BEFORE a page's first note
+// the bar swaps to the next page in ONE frame (no fade: owner, 2026-12-15, a transition "feels like a note playing").
+// Every page is centred. No half-shown cards. Placement (owner, 2026-12-15, from TikTok's own upload preview): y 1343-1613
+// (72 px above a two-line caption, which starts at y ~1689), inside x 235-845, clear of the button rail on both sides. ----
+const B_H = 270, B_Y = 1343, BAR_L = 180, BAR_R = 900;
+// card width and gap by page size: 3-4 cards 142 px (14 apart), 5 cards 112 px (12 apart): the row always fits x 235-845
+const sizeOf = (count: number) => (count >= 5 ? { w: 112, gap: 12, name: 58 } : { w: 142, gap: 14, name: 68 });
+const B_W = 142, B_GAP = 14; // the scroll bar's card
+// the gold frame (3 px cream-gold, glow). A switch is a ~0.1 s crossfade (owner, 2026-12-14: "instantaneous more but
+// smooth"): the old frame fades out where it is while the new one fades in on the new card with a small settle (1.04 -> 1)
 const FRAME_X = 0.1;
-const goldFrame = (key: string, x: number, op: number, settle: number, pulse: number) => (
-  <div key={key} style={{ position: 'absolute', left: x - 4, top: B_Y - 4, width: B_W + 8, height: B_H + 8, borderRadius: 34, opacity: op,
+const goldFrame = (key: string, x: number, op: number, settle: number, pulse: number, w = B_W) => (
+  <div key={key} style={{ position: 'absolute', left: x - 4, top: B_Y - 4, width: w + 8, height: B_H + 8, borderRadius: 34, opacity: op,
     scale: `${(1 + 0.04 * (1 - settle)).toFixed(4)}`, background: 'rgba(235,203,146,.05)',
     boxShadow: `inset 0 0 0 3px ${BRASS_HI}, 0 0 ${(24 + 18 * pulse).toFixed(1)}px -2px rgba(235,203,146,${(0.45 + 0.3 * pulse).toFixed(3)})` }} />
 );
-// state 'now': the card sounding; 'played': it KEEPS its gold (owner, 2026-12-14: don't fade the notes already played,
-// keep them as they are after they get played); 'later': cream. pulse (1 -> 0 over 0.22 s after each pick): a clean
-// gold pulse of the finger badge on every press, so a repeated note shows each pick.
-// how a repeated note shows its count (owner, 2026-12-14: clearer): 'dots' (a quiet ×N beside the dots), 'badge' (a gold
-// corner badge ×N), 'big' (×N under the name), 'counter' (the pick now / all, e.g. ٢ / ٤)
+// the cards of a lesson: notes_export's `card` (older data: the app's `group`); the pages: its `page` (older data: 4 a page)
+export const cardsOf = (notes: Note[]) => {
+  const out: Note[][] = [];
+  for (const n of notes) { const last = out[out.length - 1]; const k = (m: Note) => m.card ?? m.group; if (last && k(last[0]) === k(n)) last.push(n); else out.push([n]); }
+  return out;
+};
+export const phrasePages = (cards: Note[][]) => {
+  const out: Note[][][] = [];
+  cards.forEach((c, k) => { const p = c[0].page ?? Math.floor(k / 4); (out[p] ||= []).push(c); });
+  return out.filter(Boolean);
+};
+// state 'now': the card sounding; 'played': it KEEPS its gold (owner, 2026-12-14: don't fade the notes already played);
+// 'later': cream. pulse (1 -> 0 over 0.22 s after each pick): the finger badge pulses on every press, so a repeated note
+// shows each pick. No risha arrow (owner, 2026-12-15: "remove the pluck arrows").
 export let COUNT_STYLE: 'dots' | 'badge' | 'big' | 'counter' = 'badge'; // the owner's pick (2026-12-14): the corner badge
 export const setCountStyle = (c: typeof COUNT_STYLE) => { COUNT_STYLE = c; };
-const groupCard = (g: Note[], x: number, op: number, state: 'now' | 'played' | 'later', key: string, curNote: Note, pulse = 0) => {
+const groupCard = (g: Note[], x: number, op: number, state: 'now' | 'played' | 'later', key: string, curNote: Note, pulse = 0, w = B_W, nameSize = 68) => {
     const n = g[0], q = state === 'now' ? g.findIndex((m) => m.i === curNote.i) : -1;
     const lit = state !== 'later';
-    const dir = (q >= 0 ? g[q] : state === 'played' ? g[g.length - 1] : n).risha;
     return (
-      <div key={key} style={{ position: 'absolute', left: x, top: B_Y, width: B_W, height: B_H, opacity: op }}>
-        <div style={{ width: B_W, height: B_H, boxSizing: 'border-box', borderRadius: 30, display: 'flex', flexDirection: 'column', alignItems: 'center', paddingTop: g.length > 1 ? 16 : 22, gap: g.length > 1 ? 14 : 18, direction: 'rtl',
-          background: state === 'later' ? '#1a1511' : '#22140A' }}>
-          <div style={{ font: '700 68px/1.05 "Noto Naskh Arabic"', color: state === 'now' ? PEARL1 : CREAM, whiteSpace: 'nowrap', position: 'relative' }}><Name ar={n.name_ar} k={0.32} />
+      <div key={key} style={{ position: 'absolute', left: x, top: B_Y, width: w, height: B_H, opacity: op }}>
+        <div style={{ width: w, height: B_H, boxSizing: 'border-box', borderRadius: 30, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: g.length > 1 ? 16 : 20, direction: 'rtl',
+          background: state === 'later' ? '#1a1511' : '#221b15' }}>
+          <div style={{ font: `700 ${nameSize}px/1.05 "Noto Naskh Arabic"`, color: state === 'now' ? PEARL1 : CREAM, whiteSpace: 'nowrap', position: 'relative' }}><Name ar={n.name_ar} k={0.32} />
             {g.length > 1 && COUNT_STYLE === 'big' && <bdi dir="ltr" style={{ position: 'absolute', left: '100%', top: '0.32em', marginLeft: 6, font: '700 34px/1 "Noto Naskh Arabic"', color: lit ? BRASS_HI : 'rgba(246,239,228,.7)' }}>×{AD(g.length)}</bdi>}
           </div>
-          <span style={{ font: '700 36px/1 "Noto Naskh Arabic"', color: lit ? PEARL2 : CREAM }}>وتر {AD(n.string)}</span>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12, direction: 'rtl' }}>
-            <span style={{ width: 52, height: 52, borderRadius: 26, display: 'grid', placeItems: 'center', font: '700 34px/1 "Noto Naskh Arabic"',
-              scale: `${(1 + 0.14 * pulse).toFixed(4)}`,
-              background: n.finger ? (lit ? BRASS_HI : 'rgba(246,239,228,.82)') : 'transparent', color: n.finger ? '#0f0c0a' : CREAM,
-              boxShadow: `${n.finger ? '' : `inset 0 0 0 2px ${lit ? BRASS_HI : MUTED}, `}0 0 ${(18 * pulse).toFixed(1)}px rgba(235,203,146,${(0.9 * pulse).toFixed(3)})` }}>{n.finger ? AD(n.finger) : '٠'}</span>
-            <span style={{ font: '700 42px/1 Archivo', color: lit ? BRASS_HI : MUTED }}>{dir === 'down' ? '↓' : '↑'}</span>
-          </div>
+          <span style={{ font: `700 ${w < 130 ? 32 : 36}px/1 "Noto Naskh Arabic"`, color: lit ? PEARL2 : CREAM }}>وتر {AD(n.string)}</span>
+          <span style={{ width: 56, height: 56, borderRadius: 28, display: 'grid', placeItems: 'center', font: '700 36px/1 "Noto Naskh Arabic"',
+            scale: `${(1 + 0.14 * pulse).toFixed(4)}`,
+            background: n.finger ? (lit ? BRASS_HI : 'rgba(246,239,228,.82)') : 'transparent', color: n.finger ? '#0f0c0a' : CREAM,
+            boxShadow: `${n.finger ? '' : `inset 0 0 0 2px ${lit ? BRASS_HI : MUTED}, `}0 0 ${(18 * pulse).toFixed(1)}px rgba(235,203,146,${(0.9 * pulse).toFixed(3)})` }}>{n.finger ? AD(n.finger) : '٠'}</span>
           {g.length > 1 && COUNT_STYLE === 'badge' && (
-            // a solid espresso pill with a gold edge and gold «×٤» (owner, 2026-12-14: a gold badge on the gold frame did not
-            // show): readable on the frame, on the card and on the background alike
-            <div dir="ltr" style={{ position: 'absolute', top: -20, left: -16, height: 48, padding: '0 15px', borderRadius: 24, display: 'flex', alignItems: 'center', gap: 3,
-              background: '#0f0c0a', boxShadow: `inset 0 0 0 2.5px ${lit ? BRASS_HI : 'rgba(230,220,203,.7)'}, 0 4px 12px rgba(0,0,0,.55)`, color: lit ? BRASS_HI : CREAM }}>
-              <span style={{ font: '700 24px/1 Archivo' }}>×</span><span style={{ font: '700 32px/1.25 "Noto Naskh Arabic"', paddingTop: 2 }}>{AD(g.length)}</span>
+            // a solid ebony pill with a cream-gold edge and «×٤», held off the card's frame by a ring of background
+            // (critique 2026-12-15: on the playing card it read gold on gold), so it reads on the frame, card and ground
+            <div dir="ltr" style={{ position: 'absolute', top: -24, left: w < 130 ? -8 : -20, height: 52, padding: '0 16px', borderRadius: 26, display: 'flex', alignItems: 'center', gap: 3,
+              background: '#0f0c0a', boxShadow: `0 0 0 5px #0f0c0a, inset 0 0 0 2.5px ${lit ? BRASS_HI : 'rgba(230,220,203,.7)'}, 0 4px 12px rgba(0,0,0,.55)`, color: lit ? PEARL1 : CREAM }}>
+              <span style={{ font: '700 26px/1 Archivo' }}>×</span><span style={{ font: '700 34px/1.25 "Noto Naskh Arabic"', paddingTop: 2 }}>{AD(g.length)}</span>
             </div>
           )}
           {g.length > 1 && COUNT_STYLE === 'counter' && (
@@ -369,68 +377,62 @@ const groupCard = (g: Note[], x: number, op: number, state: 'now' | 'played' | '
               background: lit ? 'rgba(235,203,146,.14)' : 'rgba(246,239,228,.07)' }}>{AD(state === 'now' ? q + 1 : state === 'played' ? g.length : 0)} من {AD(g.length)}</bdi>
           )}
           {g.length > 1 && COUNT_STYLE !== 'counter' && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, direction: 'rtl' }}>
-              {/* how many times, said once and quietly: «×٤» beside the dots (owner, 2026-12-14) */}
+            // one dot per pick, 14 px (critique 2026-12-15: 11 px was too small to count on a phone)
+            <div style={{ display: 'flex', alignItems: 'center', gap: 9, direction: 'rtl' }}>
               {COUNT_STYLE === 'dots' && <bdi dir="ltr" style={{ font: '700 26px/1 "Noto Naskh Arabic"', color: lit ? 'rgba(240,220,180,.9)' : 'rgba(246,239,228,.45)', marginInlineEnd: 4 }}>×{AD(g.length)}</bdi>}
               {g.map((m, r) => {
                 const on = state === 'played' || (state === 'now' && r <= q);
-                return <span key={r} style={{ width: 11, height: 11, borderRadius: 6, background: on ? BRASS_HI : 'rgba(246,239,228,.28)',
-                  scale: state === 'now' && r === q ? `${(1 + 0.5 * pulse).toFixed(3)}` : '1',
+                return <span key={r} style={{ width: 14, height: 14, borderRadius: 7, background: on ? BRASS_HI : 'rgba(246,239,228,.3)',
+                  scale: state === 'now' && r === q ? `${(1 + 0.45 * pulse).toFixed(3)}` : '1',
                   boxShadow: state === 'now' && r === q ? `0 0 ${(6 + 8 * pulse).toFixed(1)}px rgba(235,203,146,.8)` : 'none' }} />;
               })}
             </div>
           )}
-          {n.octave && <span style={{ position: 'absolute', top: 6, right: 12, font: '700 22px/1 "Noto Naskh Arabic"', color: PEARL2 }}>{n.octave}</span>}
+          {n.octave && <span style={{ position: 'absolute', top: 8, right: 12, font: '700 26px/1 "Noto Naskh Arabic"', color: PEARL2 }}>{n.octave}</span>}
         </div>
       </div>
     );
   };
 
+// the tail (owner, 2026-12-15: a clean loop): in the last LOOP_S of the video (timeline.ts) the bar shows page 1 again,
+// unlit, and the header grows back, so the last frame looks like frame 0 and the restart does not jump
 export const FourCardBar: React.FC<{ notes: Note[] }> = ({ notes }) => {
   const { t, ci, frame, fps } = useNow(notes);
+  const { durationInFrames } = useVideoConfig();
+  const tail = inTail(frame, fps, durationInFrames);
   const before = frame < onsetFrame(notes[0], fps);
-  // GROUPED, CLEANLY (owner, 2026-12-14): a note picked again and again is ONE card; its single arrow flips ↓/↑ with each
-  // pick and a row of dots counts the picks (each lights gold as it sounds). A page is 4 cards.
-  const groups = React.useMemo(() => {
-    const out: Note[][] = [];
-    for (const n of notes) { const last = out[out.length - 1]; if (last && last[0].group === n.group) last.push(n); else out.push([n]); }
-    return out;
-  }, [notes]);
-  const pages = React.useMemo(() => { const out: Note[][][] = []; for (let i = 0; i < groups.length; i += 4) out.push(groups.slice(i, i + 4)); return out; }, [groups]);
-  const gi = before ? -1 : groups.findIndex((g) => g.some((n) => n.i === notes[ci].i));
-  const cardX = (j: number) => B_RIGHT - (j + 1) * B_W - j * B_GAP; // card 1 on the right
-  // the page swap: INSTANT, a hard cut in one frame (owner, 2026-12-15: no transition), just before the next page's
-  // first note, never before the page's last card has been lit for 0.08 s (its first pick)
+  const cards = React.useMemo(() => cardsOf(notes), [notes]);
+  const pages = React.useMemo(() => phrasePages(cards), [cards]);
+  const gi = before || tail ? -1 : cards.findIndex((g) => g.some((n) => n.i === notes[ci].i));
+  // the page swap: INSTANT, a hard cut in one frame, just before the next page's first note, never before the page's last
+  // card has been lit for 0.08 s (its first pick)
   const turnAt = (b: number) => {
     const last = pages[b][pages[b].length - 1], t4 = last[last.length - 1].t_on, t5 = pages[b + 1][0][0].t_on;
     return Math.max(t4 + 0.08, t5 - Math.min(0.25, 0.45 * (t5 - t4)));
   };
   let pi = 0;
-  for (let b = 0; b + 1 < pages.length; b++) { if (t >= turnAt(b)) pi = b + 1; else break; }
-  const pulse = before ? 0 : Math.max(0, 1 - (t - notes[ci].t_on) / 0.22);
-  const card = (g: Note[], x: number, op: number, state: 'now' | 'played' | 'later', key: string) => groupCard(g, x, op, state, key, notes[ci], state === 'now' ? pulse : 0);
-  const renderPage = (p: number, op: number) => {
-    const pg = pages[p]; if (!pg) return null;
-    const out: React.ReactNode[] = [];
-    pg.forEach((g, j) => {
-      const k = p * 4 + j;
-      const state = before || gi < 0 ? 'later' : k === gi ? 'now' : k < gi ? 'played' : 'later';
-      out.push(card(g, cardX(j), op, state, `c${k}`));
-    });
-    // the gold frame: on the card sounding now, moved exactly on its first pick's onset frame, never ahead of the sound
-    if (!before && gi >= 0 && Math.floor(gi / 4) === p) {
-      const j = gi - p * 4, k = Easing.out(Easing.cubic)(Math.max(0, Math.min(1, (t - groups[gi][0].t_on) / FRAME_X)));
-      if (j > 0 && k < 1) out.push(goldFrame(`fo${p}`, cardX(j - 1), op * (1 - k), 1, 0));
-      out.push(goldFrame(`fr${p}`, cardX(j), op * k, k, pulse));
-    }
-    return out;
-  };
-  return (
-    <div style={{ position: 'absolute', inset: 0 }}>
-      {/* always four whole cards; a page change is an instant cut, just before the next page's first note */}
-      {renderPage(pi, 1)}
-    </div>
-  );
+  if (!tail) for (let b = 0; b + 1 < pages.length; b++) { if (t >= turnAt(b)) pi = b + 1; else break; }
+  const firstOf = (p: number) => pages.slice(0, p).reduce((a, pg) => a + pg.length, 0);
+  const pulse = before || tail ? 0 : Math.max(0, 1 - (t - notes[ci].t_on) / 0.22);
+  const pg = pages[pi];
+  const { w, gap, name } = sizeOf(pg.length);
+  const right = 540 + (pg.length * w + (pg.length - 1) * gap) / 2; // the row centred, whatever its size
+  const cardX = (j: number) => right - (j + 1) * w - j * gap; // card 1 on the right
+  const out: React.ReactNode[] = [];
+  pg.forEach((g, j) => {
+    const k = firstOf(pi) + j;
+    const state = gi < 0 ? 'later' : k === gi ? 'now' : k < gi ? 'played' : 'later';
+    out.push(groupCard(g, cardX(j), 1, state, `c${k}`, notes[ci], state === 'now' ? pulse : 0, w, name));
+  });
+  // the gold frame: on the card sounding now, moved exactly on its first pick's onset frame, never ahead of the sound
+  const j = gi - firstOf(pi);
+  if (gi >= 0 && j >= 0 && j < pg.length) {
+    // the very first card is framed from frame 0 (critique 2026-12-15: frame 0 fully lit); later cards crossfade 0.1 s
+    const k = gi === 0 ? 1 : Easing.out(Easing.cubic)(Math.max(0, Math.min(1, (t - cards[gi][0].t_on) / FRAME_X)));
+    if (j > 0 && k < 1) out.push(goldFrame(`fo${pi}`, cardX(j - 1), 1 - k, 1, 0, w));
+    out.push(goldFrame(`fr${pi}`, cardX(j), k, k, pulse, w));
+  }
+  return <div style={{ position: 'absolute', inset: 0 }}>{out}</div>;
 };
 
 // ---- the next note's place on the neck, lit a little ahead (the owner: so the finger knows where to land on a page flip):
@@ -443,7 +445,7 @@ export const NextDot: React.FC<{ notes: Note[] }> = ({ notes }) => {
   const at = (n: Note) => (n.finger ? { x: pressX(n), y: courseY(n.string, pressX(n)) } : { x: NUT_X + 22, y: courseY(n.string, NUT_X) });
   const a = at(next), c = at(cur);
   if (!before && Math.abs(a.x - c.x) < 1 && Math.abs(a.y - c.y) < 1) return null; // the same place: the lit dot shows it
-  const lastOfPage = !before && ci % 4 === 3;
+  const lastOfPage = !before && next.page != null && cur.page != null ? next.page !== cur.page : !before && ci % 4 === 3;
   const span = Math.max(0.05, next.t_on - cur.t_on), into = before ? 1 : Math.min(1, (t - cur.t_on) / Math.min(0.25, span));
   const op = (lastOfPage ? 0.8 : 0.5) * into;
   return (
@@ -463,11 +465,7 @@ export const NextDot: React.FC<{ notes: Note[] }> = ({ notes }) => {
 export const ScrollBar: React.FC<{ notes: Note[] }> = ({ notes }) => {
   const { t, ci, frame, fps } = useNow(notes);
   const before = frame < onsetFrame(notes[0], fps);
-  const groups = React.useMemo(() => {
-    const out: Note[][] = [];
-    for (const n of notes) { const last = out[out.length - 1]; if (last && last[0].group === n.group) last.push(n); else out.push([n]); }
-    return out;
-  }, [notes]);
+  const groups = React.useMemo(() => cardsOf(notes), [notes]);
   const gi = before ? -1 : groups.findIndex((g) => g.some((n) => n.i === notes[ci].i));
   // CONSTANT SCROLL (owner, 2026-12-14: "constant, not stopping, keep going, not choppy"): the row moves at ONE speed for
   // the whole video. Cards are placed by time, so each reaches the reading place (the centre of the row) exactly as it
@@ -500,7 +498,7 @@ export const ScrollBar: React.FC<{ notes: Note[] }> = ({ notes }) => {
 // real recordings 0.2-0.4 s). One mode for the whole video.
 export const barModeOf = (notes: Note[]) => {
   const firsts: number[] = [];
-  notes.forEach((n, k) => { if (k === 0 || notes[k - 1].group !== n.group) firsts.push(n.t_on); });
+  notes.forEach((n, k) => { if (k === 0 || (notes[k - 1].card ?? notes[k - 1].group) !== (n.card ?? n.group)) firsts.push(n.t_on); });
   const gaps = firsts.slice(1).map((x, k) => x - firsts[k]).sort((a, b) => a - b);
   return (gaps[gaps.length >> 1] ?? 1) >= 0.5 ? 'scroll' : 'pages';
 };

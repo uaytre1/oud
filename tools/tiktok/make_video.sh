@@ -70,6 +70,7 @@ F="$OUT/final/$VID.mp4"
   echo "video: $($FP -v error -count_frames -select_streams v:0 -show_entries stream=codec_name,width,height,pix_fmt,color_range,color_space,r_frame_rate,nb_read_frames -of csv=p=0 "$F")  (expect h264,1080,1920,yuv420p,tv,bt709,60/1,$(python3 -c "print(round($DUR*$FPS))"))"
   echo "loudness: $($FF -hide_banner -i "$F" -af ebur128=peak=true -f null - 2>&1 | grep -E '^\s+(I|Peak):' | tr -s ' ' | tr '\n' ' ')  (expect I -14 +-0.5 LUFS, peak <= -1)"
   echo "sync:"; "$TOOLS/python-oud" "$REPO/tools/tiktok/check_sync.py" "$DATA/notes.json" "$F" --fps $FPS | tail -3
+  echo "pages (standard section 3):"; python3 "$REPO/tools/tiktok/check_pages.py" "$DATA/notes.json" || echo "PAGE CHECK FAILED"
   echo "layout (standard section 12):"; PATH="$(dirname "$FF"):$PATH" "$TOOLS/python-oud" "$REPO/tools/tiktok/measure_layout.py" "$F" 3.4 || echo "LAYOUT CHECK FAILED"
 } | tee "$OUT/final/checks.txt"
 R=""; for y in 1012 1180 1349 1508 1676 1862; do R="$R,drawbox=x=916:y=$((y-50)):w=104:h=100:color=white@0.28:t=fill,drawbox=x=60:y=$((y-50)):w=104:h=100:color=white@0.28:t=fill"; done   # the rail as measured in TikTok upload preview (2026-12-15), right (English) and left (Arabic)

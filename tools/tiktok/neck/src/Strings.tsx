@@ -95,7 +95,8 @@ export const Strings: React.FC<{ notes: Note[] }> = ({ notes }) => {
   // the risha's stroke: crosses the course on the onset, then its arrow rests and fades
   const rx = 872, ry = courseY(cur.string, rx), dir = cur.risha === 'down' ? 1 : -1;
   const sweep = interpolate(curAge, [0, 0.12], [-34, 22], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: ease });
-  const rOp = before ? 0 : interpolate(curAge, [0, 0.05, 0.35, 0.7], [0.0, 1, 1, 0.35], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+  // no risha arrow on the neck (owner, 2026-12-15: "remove the pluck arrows"; the critique: almost invisible, a duplicate)
+  const rOp = 0 * (before ? 0 : interpolate(curAge, [0, 0.05, 0.35, 0.7], [0.0, 1, 1, 0.35], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }));
   const openRing = !before && !cur.finger;
 
   return (

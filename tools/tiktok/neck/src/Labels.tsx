@@ -5,7 +5,7 @@ import React from 'react';
 import { Easing, interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
 import { AD, BRASS_HI, CREAM, FINGER_LABEL, FINGER_SHORT, FINGER_WORD, GOLD, INK, MUTED, PEARL, PEARL1, PEARL2, SAFE_L, SAFE_R, SAFE_W } from './geometry';
 const SAFE_R_L = SAFE_R - 76; // the clear area's right edge in the strip's own coordinates
-import { currentIndex, Note, onsetFrame } from './timeline';
+import { currentIndex, inTail, Note, onsetFrame, settleOf } from './timeline';
 
 const ease = Easing.bezier(0.22, 1, 0.36, 1);
 const nameParts = (ar: string) => { const m = ar.match(/^(.*?)(½?[♭♯♮])$/); return m ? [m[1], m[2]] : [ar, '']; };
@@ -22,26 +22,33 @@ const Name: React.FC<{ base: string; sign: string; k?: number; top?: string; lif
 export const NoteName: React.FC<{ notes: Note[]; top?: number; size?: number; single?: boolean }> = ({ notes, top = 420, size = 176, single }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
-  const ci = Math.max(0, currentIndex(notes, frame, fps));
+  const { durationInFrames } = useVideoConfig();
+  const tail = inTail(frame, fps, durationInFrames); // the loop's tail shows the first note again, as frame 0 does
+  const ci = tail ? 0 : Math.max(0, currentIndex(notes, frame, fps));
   const n = notes[ci], age = Math.max(0, (frame - onsetFrame(n, fps)) / fps);
-  const changed = ci === 0 || notes[ci - 1].name_ar !== n.name_ar || notes[ci - 1].string !== n.string;
-  const k = changed ? ease(Math.min(1, age / 0.12)) : 1; // a short, subtle change (owner, 2026-12-14)
+  const changed = ci > 0 && (notes[ci - 1].name_ar !== n.name_ar || notes[ci - 1].string !== n.string);
+  // a short, subtle change (owner, 2026-12-14); frame 0 and the tail are fully lit (critique 2026-12-15: no fade-in)
+  const k = changed && !tail ? ease(Math.min(1, age / 0.12)) : 1;
+  // the opening (critique 2026-12-15): the song name is the biggest thing for 0-1.2 s, the big note 120 px, then it grows
+  // to its full size by 1.75 s; the box keeps its full height, so nothing below it moves
+  const fontPx = 120 + (size - 120) * settleOf(frame / fps, durationInFrames / fps);
   const [base, sign] = nameParts(n.name_ar);
   const glow = 0.35 + 0.35 * Math.exp(-age / 0.25);
   return (
     <div style={{ position: 'absolute', left: SAFE_L, width: SAFE_W, top, height: 360, direction: 'rtl', textAlign: 'center' }}>
       <div style={{ height: Math.round(size * 1.42), display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: 0.55 + 0.45 * k, translate: `0px ${(6 * (1 - k)).toFixed(2)}px` }}>
-        <bdi dir="ltr" style={{ font: `700 ${size}px/1 Amiri`, color: PEARL, textShadow: `0 0 54px rgba(235,203,146,${(glow * 0.6).toFixed(3)}), 0 0 14px rgba(247,231,198,${(glow * 0.6).toFixed(3)})` }}>
+        <bdi dir="ltr" style={{ font: `700 ${fontPx.toFixed(1)}px/1 Amiri`, color: PEARL, textShadow: `0 0 54px rgba(235,203,146,${(glow * 0.6).toFixed(3)}), 0 0 14px rgba(247,231,198,${(glow * 0.6).toFixed(3)})` }}>
           <Name base={base} sign={sign} k={0.3} top="30%" lift={0.22} />
         </bdi>
         {n.octave && <span style={{ font: '700 50px "Noto Naskh Arabic"', color: GOLD, marginInlineStart: 22, alignSelf: 'flex-start', marginTop: 40 }}>{n.octave}</span>}
       </div>
       {single ? (
-        // one calm pill: «وتر ٣ · إصبع ثاني», an open string «وتر ٣ فاضي»; the dot spaced and soft so it reads as a break, not ٠
+        // one calm pill: «وتر ٣ | إصبع ثاني», an open string «وتر ٣ فاضي»; a thin soft bar between (critique 2026-12-15: a dot next
+        // to a digit can read as ٠, which section 5 forbids)
         <div style={{ display: 'flex', justifyContent: 'center', marginTop: 22, opacity: 0.5 + 0.5 * k }}>
           <span style={{ font: '700 48px/1 "Noto Naskh Arabic"', padding: '16px 40px 20px', borderRadius: 44, color: CREAM, background: '#221b15', boxShadow: 'inset 0 0 0 2px rgba(235,203,146,.22)', whiteSpace: 'nowrap' }}>
             <span style={{ color: PEARL2 }}>وتر {AD(n.string)}</span>
-            {n.finger ? <><span style={{ color: 'rgba(240,220,180,.55)', margin: '0 20px' }}>·</span>{FINGER_SHORT[n.finger]}</> : <span style={{ marginInlineStart: 14 }}>فاضي</span>}
+            {n.finger ? <><span style={{ display: 'inline-block', width: 2.5, height: '0.72em', background: 'rgba(240,220,180,.45)', margin: '0 22px', verticalAlign: '-0.06em' }} />{FINGER_SHORT[n.finger]}</> : <span style={{ marginInlineStart: 14 }}>فاضي</span>}
           </span>
         </div>
       ) : <div style={{ display: 'flex', gap: 18, justifyContent: 'center', marginTop: 22, opacity: 0.5 + 0.5 * k }}>

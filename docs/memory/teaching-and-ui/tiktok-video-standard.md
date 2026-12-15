@@ -70,14 +70,14 @@ between what is visible: TikTok's tabs -> title ~150 · title -> maqam line 12 �
 The maqam line sits 16 px under the title (`marginTop: 16`).
 | Part | Exact spec |
 |---|---|
-| Header | y 346, centred: title (Amiri 700, 76 px for the first 1.2 s, settles to 50 px by 1.75 s), subtitle under it (Noto Naskh 600, 38 -> 29 px), e.g. «حب إيه» / «مقام بياتي — ٦ أوتار» (a dash, never a dot beside a digit) |
+| Header | y 346, centred: title (Amiri 700) the BIGGEST thing on screen for 0-1.2 s (112 px, smaller for a long title so it fits x 151-929; critique + owner 2026-12-15: "make the first second strong"), settling to 50 px by 1.75 s; subtitle 16 px under it (Noto Naskh 600, 38 -> 29 px), e.g. «حب إيه» / «مقام بياتي — ٦ أوتار» (a dash, never a dot beside a digit). Frame 0 is fully lit (no fade-in). It grows back to the opening look in the last 0.5 s (the loop, section 6) |
 | Big note | top 507, Amiri 700 168 px, cream `#F6EFE4`, glow `#EBCB92` (0 0 54 px) + `#F7EDD9` (0 0 14 px); centred on the name alone; a sign (½♭ ♭) is a 0.3 em mark at the name's top right (30 % down); a name ending in ي is raised 0.22 em; octave tag («قرار») beside it in gold |
-| Pill | 22 px under the name: ONE pill, Noto Naskh 700 48 px, walnut `#221b15`, 2 px edge `rgba(242,178,76,.22)`; «وتر ٣» in `#F0DCB4`, a spaced «·» in `rgba(243,210,139,.55)`, then «إصبع ثاني» in cream; open string «وتر ٣ فاضي» |
+| Pill | 22 px under the name: ONE pill, Noto Naskh 700 48 px, walnut `#221b15`, 2 px edge; «وتر ٣» in `#F0DCB4`, a thin soft bar (2.5 px x 0.72 em, cream-gold at 45 %, 22 px each side; critique 2026-12-15: a dot beside a digit can read as ٠), then «إصبع ثاني» in cream; open string «وتر ٣ فاضي» |
 | Neck | centre y 1085, pegbox from x 180, nut x 266, 3.0 px per mm along the strings (600 mm string, fretless: n half steps at 600 x (1 - 2^(-n/12)) mm), across 1.25 x of 1.2 x life (31 -> 39 px per course x 1.25); black ebony board `#0a0807`, 1.5 px hairline edge; pegbox `#241c15` with the string numbers «١-٦» (Noto Naskh 700 38 px, `#b9a98f`; the played one 40 px bold `#EBCB92` on `#2a190c`); cream strings `#e6dccb` at 55 %, the string being played warm gold `#F0DCB4` with a `#EBCB92` glow (10 px at 45 % + 3 px at 60 %), courses 1-5 pairs, 6 single; widths 1.5 1.7 1.9 3.0 3.4 3.9 px (bass clearly thicker); position lines (one per half step) dashed at 16 % |
 | Phrase map | every place the current line uses, as a hollow ring r 20, 2 px `rgba(243,210,139,.15)` with its finger number at `rgba(243,210,139,.22)` 24 px (open strings at the nut); a hint only |
 | Finger dot | r 21 solid `#EBCB92` with a gold glow, finger number (Arabic-Indic) in `#0f0c0a`; open string: a ring at the nut with «٠» |
-| Risha | a gold `#EBCB92` chevron ↓/↑ on a dark disc `rgba(21,12,6,.78)` r 24, at x 872, 40 px off the string, in the stroke's direction |
-| Cards | **the stationary 4-card bar** (owner, 2026-12-14, "Video 3 style"): pages of exactly 4 cards; a note picked again and again is ONE card, cleanly (owner, 2026-12-14): one arrow that flips ↓/↑ with each pick and a row of 11 px dots, one per pick, lighting gold as each sounds, and a corner badge «×٤» (owner's pick, 2026-12-14): a solid espresso `#0f0c0a` pill, 48 px high, at the card's top-left corner (−20, −16), with a 2.5 px gold `#EBCB92` edge and gold text on the playing and played cards (cream on the others), × in Archivo 24 px and the digit in Noto Naskh 32 px, so it reads on the gold frame and on the dark ground alike (never stacked arrows); read right to left, the row centred (x 235-845, clear of both rails), cards 142 x 270, radius 30, 14 px apart, y 1343-1613; the cards never move. Each card: the name (Noto Naskh 700 68 px), «وتر X» (36 px; gold `#F0DCB4` on the playing card, like the pill), the finger badge (52 px: the playing card's in `#EBCB92`, others cream; open «٠» ring) and ONE risha arrow (Archivo 42 px, gold on the playing card), plus the pick dots on a repeated note. No «التالي» and no next-card edge (owner, 2026-12-14); played cards KEEP their gold (string line, badge, arrow, all dots; owner: "don't fade the notes already played"); on every pick of the playing card the finger badge pulses (scale 1.14 -> 1, a gold glow) and its dot swells, 0.22 s, with the frame glow. The gold frame (3 px `#EBCB92`, glow) is on the card of the note sounding now. No half-shown cards, no divider (owner, 2026-12-14). Everything inside x 112-968 |
+| Risha | none: no pluck arrow on the neck or on the cards (owner, 2026-12-15: "remove the pluck arrows"; the critique found the neck chevron almost invisible). notes.json keeps the `risha` field |
+| Cards | **phrase pages** (owner, 2026-12-15, after the critique: "detect the phrase, split them into cleaner parts, 3-5 cards"): `tools/tiktok/notes_export.mjs` decides the cards and pages, so the video and the checks use the same ones. A CARD is a note picked once or again and again (the app's group); two neighbouring groups of the same note (name, string, finger, octave) are ONE card with ×N unless a rest AND a line end lie between them, and a group is split where a rest and a line end lie inside it. A PAGE is 3, 4 or 5 cards, chosen by dynamic programming over every split: it breaks where the music breaks (a gap of at least max(0.45 s, 1.6 x the median gap) is a rest; a line end counts too), a rest inside a page costs, a motif that repeats shows as the same page again, a page stays on screen at least 1.2 s, the last page has 3 cards or more. Every page is centred: 3-4 cards are 142 x 270, 14 px apart; 5 cards are 112 x 270, 12 px apart (name 58 px, «وتر X» 32 px); the row stays inside x 235-845, y 1343-1613; read right to left; the cards never move. Each card: the name (Noto Naskh 700 68 px), «وتر X» (36 px; `#F0DCB4` on lit cards), the finger badge (56 px: lit cards `#EBCB92`, others cream; open «٠» ring); a repeated note adds a row of 14 px pick dots, one per pick, lighting as each sounds, and a corner badge «×٤»: a solid ebony `#0f0c0a` pill, 52 px high, at (−24, −20) (−8 on a 5-card page, so it stays off the next card), held off the card's frame by a 5 px ring of background, 2.5 px cream-gold edge, pale cream text on lit cards (critique: it read gold on gold), × in Archivo 26 px, the digit in Noto Naskh 34 px. The octave tag «قرار» 26 px. No «التالي», no next-card edge, no half-shown cards, no divider. Played cards KEEP their gold; on every pick of the playing card the finger badge pulses (1.14 -> 1, glow) and its dot swells, 0.22 s. The gold frame (3 px `#EBCB92`, glow) is on the card sounding now |
 | Nothing else | no outer card, no legend, no buttons, no progress bar, no «التالي», no «مثال» (only on example mockups) |
 
 **Two card modes, one per video, never mixed** (owner, 2026-12-14): the median time between cards decides
@@ -101,13 +101,13 @@ premium", with "a very tiny amount of gold into that cream"; compared side by si
 ## 5. Words (verbatim; Arabic-Indic digits ٠١٢٣٤٥٦٧٨٩; natural light Saudi dialect)
 | Where | Text |
 |---|---|
-| Pill | «وتر X فاضي» · «وتر X · إصبع أول» · «وتر X · إصبع ثاني» · «وتر X · إصبع ثالث» · «وتر X · إصبع رابع» |
-| Cards | the note name, «وتر X», the finger badge, the arrow |
+| Pill | «وتر X فاضي» · «وتر X | إصبع أول» · «وتر X | إصبع ثاني» · «وتر X | إصبع ثالث» · «وتر X | إصبع رابع» (the bar is drawn, not typed) |
+| Cards | the note name, «وتر X», the finger badge (no arrow) |
 | Header | the song title, then «مقام <maqam> — ٦ أوتار» |
 | Never | Fusha finger names (السبابة، الوسطى…), a «·» or «•» beside a digit (it reads as ٠), English on screen |
 
 Fonts: the app's own files in `fonts/` (SIL OFL): Amiri (title, big note), Noto Naskh Arabic (everything Arabic),
-Archivo (arrows). Rendered in Chromium (Arabic shaped by the browser).
+Archivo (the × of the count badge). Rendered in Chromium (Arabic shaped by the browser).
 
 ## 6. Timing and motion (60 fps)
 - Every event lands on its note's **onset frame = round(t_on x 60)**. The first note sounds on frame 0 (no silence).
@@ -117,22 +117,25 @@ Archivo (arrows). Rendered in Chromium (Arabic shaped by the browser).
 - Big note: on a new name, opacity 0.55 -> 1 and a 6 px rise in 0.12 s (ease-out; short and subtle, owner 2026-12-14); glow fades from strong to calm in 0.25 s.
 - Gold frame: it SWITCHES, never slides (owner: "instantaneous more but smooth"). On the next card's first onset frame
   (never before the sound) the old frame fades out where it is while the new one fades in on the new card with a small
-  settle (scale 1.04 -> 1), ease-out, 0.1 s. The same in both card modes. On a repeated note the arrow, the dots and the
-  pulse change on each pick's onset frame.
-- Pages (fast songs): four whole cards are ALWAYS on screen (no slide, no half cards). Just before the next page's first
-  note the bar swaps in place INSTANTLY: a hard cut in one frame, no fade and no motion (owner, 2026-12-15: a transition
-  "feels like a note playing"). The cut comes 0.25 s before that note (or 45 % of card 4's time when shorter) and never
-  before card 4 has been lit for 0.08 s; the new page waits, its card 1 not yet lit (owner: "4 notes should be visible").
+  settle (scale 1.04 -> 1), ease-out, 0.1 s. The same in both card modes. On a repeated note the dots and the pulse change on
+  each pick's onset frame.
+- Pages (fast songs): a whole page (3-5 cards, section 3) is ALWAYS on screen (no slide, no half cards). Just before the
+  next page's first note the bar swaps in place INSTANTLY: a hard cut in one frame, no fade and no motion (owner,
+  2026-12-15: a transition "feels like a note playing"). The cut comes 0.25 s before that note (or 45 % of the last
+  card's time when shorter) and never before the last card has been lit for 0.08 s; the new page waits, its card 1 not
+  yet lit, so the learner reads the whole phrase before it plays.
 - Scroll (slow songs): the constant-speed row of section 3.
 - Next place: the next note's place on the neck shows a gold ring `#F0DCB4` with its finger number, rising to 50 %
-  within 0.25 s of the current note (80 % and a 3 px ring while on a page's card 4); the playing place is a solid
+  within 0.25 s of the current note (80 % and a 3 px ring while on a page's last card); the playing place is a solid
   `#EBCB92` dot.
 - Speed: a song can also get a **slow lesson version at 75 %** (`make_video.sh ... 1.1 0.75`, video id `<id>-slow75`): the
   app's own slow playback (the same pitch, later onsets), every time / 0.75 (owner, 2026-12-14: "if they're going too
   fast it's hard" with the oud in his hands). v01: 13.0 s normal, 17.0 s slow.
 - Phrase map: a new line's rings fade in over 0.3 s; the played place's ring steps aside and returns over 0.25 s.
 - Header: big for 0-1.2 s (ease-in 0-0.45 s), settles 1.2-1.75 s.
-- Tail: 1.1 s after the last note's end, then the file ends (the last 0.6 s of sound fades out).
+- Tail: 1.1 s after the last note's end, then the file ends (the last 0.6 s of sound fades out). The loop (critique +
+  owner 2026-12-15): in the last 0.5 s the bar shows page 1 again unlit, the big note shows the first note, and the title
+  grows back to its opening size, so the last frame looks like frame 0 and the restart does not jump.
 
 ## 7. Sound and export
 - Sound: 48 kHz, first attack at exactly 0.000 s, two-pass loudnorm to **-14 LUFS integrated, true peak -1 dBTP**,
@@ -148,6 +151,8 @@ Archivo (arrows). Rendered in Chromium (Arabic shaped by the browser).
 | Loudness | -14 +- 0.5 LUFS, peak <= -1 dBFS |
 | Sync | every detected attack within one frame (16.7 ms) of its note (`tools/tiktok/check_sync.py`; a soft note the detector misses is allowed if it is audible) |
 | TikTok overlay | look at final/check_tiktok_overlay.jpg: nothing readable under the bars or rails |
+| Pages | `tools/tiktok/check_pages.py` (in checks.txt): every page 3-5 cards, on screen at least 1.2 s, the last page 3 cards or more, no two identical neighbouring cards |
+| Layout | `tools/tiktok/measure_layout.py` (in checks.txt): the spacing of section 12 |
 | Stills | look at final/still_*.jpg (opening, a finger note, the end): no clipped Arabic, names centred |
 | Not by an AI | the Arabic wording and the sound: the owner approves by eye and ear |
 
@@ -228,6 +233,12 @@ Rule for changes: use the space at the bottom before the top (owner): the block 
   line plus hashtags when possible, so the eye goes back to the neck sooner.
 - Second 0-1.2: the song name big (people decide in the first seconds [blog]) and the sound starts at 0.0 s, so the
   first frame is already the lesson.
+
+**12.3b Target scores (owner, 2026-12-15).** An independent critic (a fresh agent with this standard, the research and the
+finished video, no earlier verdicts) scores each video; the targets are: eye path 9/10, hook 9/10, keep-up-ability
+8/10, algorithm fit 9/10. First critique (v01 / v02, 2026-12-15): eye path 7 / 7, hook 5 / 6, keep-up 4 / 5, fit 6 / 6,
+overall 6 / 6.5 (**Support/State/marketing/review/2026-12-15-critique-v01-v02.md**). A change that lowers a score is
+undone.
 
 **12.4 What it predicts, honestly.** No one can predict views. TikTok's ranking is not public; guides agree the top
 signals are watch time and completion, then shares, saves and rewatches [blog]. What this design can move:

@@ -1,12 +1,12 @@
 // One scene: the hook band, the note now, the neck, the note lane. Fonts are the app's own (fonts/, SIL OFL).
 import React, { useEffect, useState } from 'react';
-import { AbsoluteFill, continueRender, delayRender, Easing, interpolate, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
+import { AbsoluteFill, continueRender, delayRender, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
 import { BG, CARD, CREAM, MUTED, SAFE_L, SAFE_W, setCenterY, setWidthK, TEXT } from './geometry';
 import { Look, NeckArt } from './NeckArt';
 import { Strings } from './Strings';
 import { LaneKey, NoteLane, NoteName } from './Labels';
 import { barModeOf, setCountStyle, CompactNow, FourCardBar, GhostDots, Highway, MiniStrip, NextDot, NowLine, PhraseMap, ScrollBar } from './Variants';
-import { Note } from './timeline';
+import { Note, settleOf } from './timeline';
 
 export type NeckProps = { count?: 'dots' | 'badge' | 'big' | 'counter'; notes: Note[]; durationS: number; hook: string; example?: boolean; transparent?: boolean; look?: Look; title?: string; singer?: string; sub?: string; cards?: 'auto' | 'pages' | 'scroll' };
 
@@ -23,16 +23,17 @@ const useFonts = () => {
 
 // each design's layout: where the name, the neck and the lane sit (all inside the safe area x 60-900, y 400-1560)
 // the song, quiet at the top; for the first 1.5 s a larger banner with the singer, which then settles into the header
-const ease = Easing.bezier(0.16, 1, 0.3, 1);
 const SongHeader: React.FC<{ title: string; sub: string }> = ({ title, sub }) => {
   const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  const t = frame / fps;
-  const q = interpolate(t, [1.2, 1.75], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: ease });
-  const enter = interpolate(t, [0, 0.45], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: ease });
+  const { fps, durationInFrames } = useVideoConfig();
+  // the opening (critique 2026-12-15, owner: "make the first second strong"): frame 0 fully lit, the song name the
+  // biggest thing on screen (up to 112 px, smaller for a long name so it fits x 151-929), settling to 50 px by 1.75 s;
+  // it grows back in the loop's tail (timeline.ts settleOf)
+  const q = settleOf(frame / fps, durationInFrames / fps);
+  const big = Math.min(112, Math.floor(740 / (0.5 * Math.max(4, [...title].length))));
   return (
-    <div style={{ position: 'absolute', left: SAFE_L, width: SAFE_W, top: 346, height: 110, direction: 'rtl', textAlign: 'center', opacity: 0.75 + 0.25 * enter, translate: `0px ${(10 * (1 - enter)).toFixed(2)}px` }}>
-      <div style={{ font: `700 ${(76 - 26 * q).toFixed(1)}px/1.1 Amiri`, color: CREAM }}>{title}</div>
+    <div style={{ position: 'absolute', left: SAFE_L, width: SAFE_W, top: 346, direction: 'rtl', textAlign: 'center' }}>
+      <div style={{ font: `700 ${(big - (big - 50) * q).toFixed(1)}px/1.1 Amiri`, color: CREAM }}>{title}</div>
       <div style={{ font: `600 ${(38 - 9 * q).toFixed(1)}px/1.3 "Noto Naskh Arabic"`, color: q < 1 ? '#c9b48f' : MUTED, marginTop: 16 }}>{sub}</div>
     </div>
   );
