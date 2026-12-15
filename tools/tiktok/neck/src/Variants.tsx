@@ -510,5 +510,7 @@ export const barModeOf = (notes: Note[]) => {
   const firsts: number[] = [];
   notes.forEach((n, k) => { if (k === 0 || (notes[k - 1].card ?? notes[k - 1].group) !== (n.card ?? n.group)) firsts.push(n.t_on); });
   const gaps = firsts.slice(1).map((x, k) => x - firsts[k]).sort((a, b) => a - b);
-  return (gaps[gaps.length >> 1] ?? 1) >= 0.5 ? 'scroll' : 'pages';
+  // and EVERY gap must leave room for a whole card: the row moves at most 360 px/s, so two cards closer than
+  // (B_W + B_GAP + 10) / 360 = 0.46 s overlap (owner, 2026-12-15, draft 07: the median alone let 8 of 21 cards overlap)
+  return (gaps[gaps.length >> 1] ?? 1) >= 0.5 && (gaps[0] ?? 1) >= (B_W + B_GAP + 10) / 360 ? 'scroll' : 'pages';
 };

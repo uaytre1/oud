@@ -285,6 +285,12 @@ frame 0 fully lit, the light along the string), «اعزفها بيوم» then t
 arrows, the clean loop (frame 0 frozen in the tail) with the «٣ ٢ ١» count-in, the cover at 0.5 s, caption first lines.
 
 **Rules for every new video (owner and critique):**
+- Notes first (2026-12-15, after a bad overnight batch): read `docs/memory/songs-and-audio/song-standard.md` and section 4
+  of `docs/memory/songs-and-audio/fable-method.md` BEFORE touching notes. An off-time note is moved to the player's pick, never
+  deleted; a note the pitch check hears is never deleted on the gate alone; a gate PASS alone is not "ready". The owner hears
+  the real recording, then the app's version, and says yes before a video is called finished.
+- Scrolling needs EVERY card gap to be 0.46 s or more (as well as a median of 0.5 s), or the cards overlap.
+- A video whose checks.txt has a FAIL line is not sent as finished; say which line failed.
 - Speed: 100 %. 75 % only for really fast songs, and only when the owner asks (owner, 2026-12-15: 75 % "would sound off"
   and may bore; then for the overnight batch: "really fast songs you can do 75 percent"). Really fast = about 4 notes a
   second or more, or check_pages.py warns on most pages. Slow songs (median card gap 0.5 s or more) scroll smoothly
