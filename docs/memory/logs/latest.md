@@ -7,6 +7,14 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-15 [claude] Prompt standard: from the owner's words to a worker's brief
+- New: `docs/memory/core/prompt-standard.md` (steps, when to ask him, standing wishes, the brief, his words in professional
+  terms, misheard words, examples) and `docs/memory/core/prompt-research.md` (evidence, limits). Linked from `AGENTS.md`,
+  the memory index and `docs/memory/core/supervision.md`. No app code changed.
+- Tested: one trial by a fresh agent on four old messages, its complaints fixed; `tools/check_docs.py` OK. Not tested: Codex
+  and Antigravity using it. Reddit could not be read.
+- Next: each lead uses it on the next hand-over, and adds a row when the owner corrects a reading.
+
 ## 2026-12-14 [claude] Build 2026-12-13.28: guided Your song is ready; music motion; clean 9:16 capture view
 - Merged work14/guided (js/my-songs.js the done screen + .up-* styles; architecture.md) and work14/motion12 (js/app.js lesson / neck /
   capture, style-lesson.css, style.css --ui Arabic fallback, js/howto.js chevrons drawn; quality.md Motion standard). Lead: the capture

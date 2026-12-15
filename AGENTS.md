@@ -47,6 +47,9 @@ Use the shared tool routine in `docs/memory/core/tool-routine.md` at session sta
   - Write only clean dated `.md` notes (`YYYY-MM-DD-<from>-<topic>.md`) in the recipient's `Messages` folder — never invent ad-hoc scratch files (`ask.txt`, `reply.txt`, etc.) — and immediately wake the peer with `Open Oud Team.command` (`send "<Session Title>" "<one-line pointer to your note>"`).
 - **Division of strengths (no guessing):**
   - Non-hearing agents (Claude, Codex) follow `docs/memory/songs-and-audio/song-standard.md` (`--rise 5.0` normal bar; `--rise 3.5` allowed for real soft notes per step 5 so real soft notes are kept, never deleted) and must **never** guess pitches by hand. When a passage has slurs, vibrato, or unsure soft notes, send a 60%-slow A/B `.mp3` to `Messages` (`For Antigravity`) and wake `"Oud Antigravity"` via `Open Oud Team.command` for an ear + spectrum check before sending anything to the owner.
+- **Turn the owner's words into a proper brief.** Before handing work to another agent, or starting big or unclear work,
+  follow `docs/memory/core/prompt-standard.md`: split his message, look up what can be looked up, ask him at most 3 short
+  questions with a recommended answer (none when he is away), and quote his words in the brief. (intent, not enforced)
 - **Log every session** in `docs/memory/logs/latest.md`: newest first, one dated entry, tagged `[claude]`, `[codex]`, or `[antigravity]`,
   saying what changed, what was tested, and what is left. Never edit another agent's entries; add a
   correction line instead.
@@ -74,6 +77,7 @@ Use the shared tool routine in `docs/memory/core/tool-routine.md` at session sta
 | Real oud sound from the owner's own plucks (plan and pass marks) | `docs/memory/songs-and-audio/oud-sound.md` |
 | Measured facts about listening (picks, pitch, latency) | `docs/memory/songs-and-audio/detection.md` |
 | How the owner works and what he has said | `docs/memory/core/owner.md` |
+| Turning the owner's message into a brief for another agent | `docs/memory/core/prompt-standard.md` |
 | Settled questions and rejected options | `docs/memory/core/decisions.md` |
 | History, newest first | `docs/memory/logs/latest.md` |
 | Plan and idea backlog | `TODO.md` |

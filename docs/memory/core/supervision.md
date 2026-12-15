@@ -15,6 +15,7 @@ tasks that you think it can do just as good as you"; "record everything"; "don't
 | **Thinker** | a Fable session, high effort but told to spend little | reads the project and the private plans, proposes ideas and fixes, about every hour and a half when asked | edits code or docs in the repo, talks to the owner. Rules: `docs/memory/core/ideas-rules.md` |
 
 ## Rules for the gate
+Briefs are written as in `docs/memory/core/prompt-standard.md`.
 1. A change to the upload analyzer is kept only by the exam (`tools/lab/exam/README.md`): the working half must rise, no
    part may fall, added notes must not rise. The sealed half is run only to report.
 2. Clean recordings come first and are never made worse. Work on noisy uploads (singing, voices, drums) is a separate

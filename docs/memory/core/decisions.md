@@ -11,6 +11,12 @@ One line each: what was decided or rejected, the date, why, and where the eviden
 - 2026-11-28: **Quieter-take listening choices.** Keep the first isolated open دو. Both isolated سي upstrokes sound the same to the owner. The owner leans toward B for حب إيه, and likes both حب من تحب excerpts. Natural ringing remains the approved direction. These are listening preferences for the clips, separate from release checks.
 Don't reopen a line without new evidence; if you do, add a new dated line below it instead of editing it.
 
+## 2026-12-15 Every lead turns the owner's words into a proper brief (Claude)
+- Decided (owner: "every agent on top to work on translating my prompts"): `docs/memory/core/prompt-standard.md`. Evidence
+  in `docs/memory/core/prompt-research.md`.
+- Rejected: installing a prompt-rewriting plugin (adds steps and reading for him, and does not know his words); showing him
+  each rewritten prompt for approval; asking until nothing is unclear (measured: asking on clear tasks gains nothing).
+
 ## 2026-12-13 Lessons: an ornament is shown, played and judged ON its main note (Claude, ornaments-ui builder)
 - Decided: a main note with an ornament (note.orn) shows a sign in its chip and a pill with the other note's name on the
   big card; Listen plays the ornament's notes with it (js/plucks.js ornamentNotes, live playback only, same-stroke notes
