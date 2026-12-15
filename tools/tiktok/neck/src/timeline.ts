@@ -38,10 +38,10 @@ export const HOOK = { hold: 1.2, move: 0.7 };
 export function hookOf(t: number, durS: number, t0 = 0) {
   // t0 > 0.5: the count comes first (the first note is at t0): the name is gone and the note is there BEFORE the music
   const count = t0 > 0.5, move = HOOK.move, hold = count ? t0 - move - 0.15 : HOOK.hold;
-  const home = count ? durS - 0.1 : durS - OPTS.beat, leave = home - move; // home: the third closing tick
+  const home = count ? durS - OPTS.beat + move : durS - OPTS.beat, leave = home - move; // count: the name leaves on the closing tick
   return {
     move: ramp(t, hold, move) - ramp(t, leave, move),                                   // 0 = in the middle, 1 = at the top
-    line: 1 - ramp(t, hold - 0.15, 0.25) + ramp(t, count ? durS - 0.25 : home - 0.05, count ? 0.24 : 0.3), // the small line under the big name
+    line: 1 - ramp(t, hold - 0.15, 0.25) + ramp(t, count ? durS - 0.26 : home - 0.05, count ? 0.24 : 0.3), // the small line under the big name
     note: ramp(t, hold + move - 0.25, count ? 0.3 : 0.35) - ramp(t, leave - 0.2, 0.3),                // the big note and its pill
     maqam: ramp(t, hold + move, 0.4) - ramp(t, leave - 0.2, 0.3),                       // the maqam under the small name
     stage: 0.32 + 0.68 * (ramp(t, hold - 0.1, 0.6) - ramp(t, leave, 0.6)),              // the neck and the cards: dim, then lit

@@ -76,7 +76,7 @@ if __name__ == '__main__':
         sys.exit()
     if '--count-first' in sys.argv:
         d = json.load(open(sys.argv[1]))
-        beat, dur, _ = plan(d, 60, 0)       # the replay's first tick is the next beat after the last note
+        beat, dur, _ = plan(d, 60, 1)       # one closing tick; the replay's first tick is the beat after it: a count of four
         lead = round(3 * beat * 60) / 60
         for n in d['notes']:
             n['t_on'], n['t_off'] = round(n['t_on'] + lead, 4), round(n['t_off'] + lead, 4)

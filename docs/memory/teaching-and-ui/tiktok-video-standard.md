@@ -146,6 +146,12 @@ Archivo (the × of the count badge). Rendered in Chromium (Arabic shaped by the 
   ticks. The loop (critique + owner 2026-12-15): in the last 0.5 s the neck, the rings and the card bar show frame 0
   exactly (Remotion `<Freeze frame={0}>`: note 1 lit on its string, page 1 with card 1 framed), the big note shows the
   first note and the line under the title returns, so the last frame looks like frame 0 and the restart does not jump.
+- **The count first (owner, 2026-12-15, waiting for his OK on the result; `COUNTFIRST=1` with the title hook).** He said: "no
+  metronome steady, just at the start, and at the end ... 1 maybe, that it loops, so that they can be 3 to 4 ticks". Three
+  ticks one beat apart from frame 0 while the big name shows; the name is gone and the first note is on screen before the
+  music starts, because the title hook without a count hid the first three notes ("it kind of covers the notes"). One tick
+  a beat after the last note, as the name comes back: with the replay it is an even count of four. Rejected the same day: a
+  soft tick under the whole song (`CLICKS=1`).
 - **Title hook (sample, waiting for the owner's pick; `OPTS='{"open":"title","openSub":"..."}'`).** The owner, 2026-12-15:
   "the first thing that the people will look at is ... above the middle by a little bit", so "the title going and then
   coming back". The song name at 190 px, centred at about y 700, with one small line under it, holds for 1.2 s while the

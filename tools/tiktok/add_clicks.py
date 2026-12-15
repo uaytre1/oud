@@ -1,7 +1,7 @@
 """Adds the app's metronome click (js/audio.js click: 1200 Hz, gone in 50 ms) to a video's sound.
 
 usage: python-oud add_clicks.py <sound.wav> <beats.txt> <lead_s> <soft 0|1>
-lead_s > 0: three full ticks over the lead, before the song. soft 1: a quiet tick on every beat of beats.txt (beat.py --follow).
+lead_s > 0: three full ticks over the lead, before the song, and one a beat before the end: with the loop, a count of four. soft 1: a quiet tick on every beat of beats.txt (beat.py --follow).
 """
 import sys
 
@@ -24,6 +24,7 @@ def click(at, gain):
 if lead:
     for k in range(3):
         click(k * lead / 3, 0.45)
+    click(len(x) / sr - lead / 3, 0.45)
 if soft:
     for b in beats:
         click(b, 0.16)
