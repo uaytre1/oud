@@ -183,11 +183,13 @@ Archivo (the × of the count badge). Rendered in Chromium (Arabic shaped by the 
   versions: look under Settings, "Data Saver" / upload quality). Upload the file as it is: no TikTok filters, no extra
   text on top (the design already holds it), no added music (the sound is ours).
 - Cover: the frame at about 0.5 s (the song name big, the neck and page 1; critique round 2: at 3.4 s the cover showed
-  only a note, not the song). Caption: one of post/captions.txt: the FIRST line says «تعليم عزف «<song>» على العود –
-  <singer> | الجزء ١» (search reads the caption; «تعليم عود» as words, not only hashtags), then 5-8 hashtags
-  (#عود #تعلم_العود #نوتات #oud #oudlesson + the song and the singer). Rename the video's sound once in TikTok to
+  only a note, not the song). Caption (owner, 2026-12-15: "much smaller", the song's
+  name first): ONE short line, «<song> 🎶 احفظ المقطع عندك عشان تجرب», no singer, one emoji at most, one ask only (save it).
+  Then three lines with a single dot, so the hashtags sit below and are not seen first, then **at most 5 hashtags** (TikTok
+  shows "Maximum 5 hashtags" since August 2025, as several guides report; not in its own documents): the song, the singer,
+  #عود #تعلم_العود #oud. Rename the video's sound once in TikTok to
   «<song> – عود نوتة بنوتة». A song with more phrases is a series: «الجزء ٢», ... and a playlist per song. The pinned
-  comment explains only what the video shows (the finger number, ٠ = open string, ×N), never the removed arrows. Pin the comment in post/pinned.txt. Answer comments
+  comment asks for the next song («اقترحوا لي أغاني تبون أسوي لها مقطع زي كذا 👇», owner, 2026-12-15) or explains only what the video shows (the finger number, ٠ = open string, ×N), never the removed arrows. Pin the comment in post/pinned.txt. Answer comments
   in the first hour.
 - When: evenings, best **8-10 PM Riyadh time** (7-11 PM is the wider window; Thursday to Saturday are the most cited; the
   evidence for Saudi audiences is thin). Never at night or early morning: a new video first goes to a small test group,
