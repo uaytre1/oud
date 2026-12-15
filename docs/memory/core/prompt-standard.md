@@ -102,6 +102,9 @@ suggest"; tell it when not to start helpers of its own.
 
 ## His words, in professional terms
 
+The most common ones. Longer lists by field (motion, design, game feel, sound, film, coding, agents, prompting, learning)
+and six of his messages translated: `docs/memory/core/prompt-keywords.md`. Give each keyword a number.
+
 A starting guess, not a dictionary. Use the precise term in the brief, keep his word beside it, and if two readings lead
 to different work, check with a sample.
 

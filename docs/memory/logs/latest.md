@@ -7,6 +7,12 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-15 [claude] Prompt keywords: professional words by field, and his messages translated
+- New: `docs/memory/core/prompt-keywords.md`, nine fields and six translated messages, linked from the standard and the index.
+- Checked: the main glossaries, the technique survey and the vocabulary study were read directly; others only through
+  search, marked in its source list. `tools/check_docs.py` OK. Not tested: whether the keywords give better results here.
+- Next: a lead uses one section on a real brief and corrects any row the owner reads differently.
+
 ## 2026-12-15 [claude] Prompt standard: from the owner's words to a worker's brief
 - New: `docs/memory/core/prompt-standard.md` (steps, when to ask him, standing wishes, the brief, his words in professional
   terms, misheard words, examples) and `docs/memory/core/prompt-research.md` (evidence, limits). Linked from `AGENTS.md`,
