@@ -21,7 +21,11 @@ merged = []  # join bands split by a thin dark row (a letter's dots, the pill's 
 for b in bands:
     if merged and b[0] - merged[-1][1] <= 8: merged[-1][1] = b[1]
     else: merged.append(b)
+if len(merged) > 6: merged = merged[:5] + [[merged[5][0], merged[-1][1]]]  # the card row: its text lines are separate bands on the dark cards
 names = ['title', 'maqam line', 'big note', 'pill', 'neck', 'cards']
+if len(merged) == 6:  # the card row is the card boxes (dark walnut on ebony), not only their lit text
+    rows = [y for y in range(merged[4][1] + 20, 1900) if (a[y] > 17).sum() > 150]
+    if rows: merged[5] = [min(merged[5][0], rows[0]), max(merged[5][1], rows[-1] + 1)]
 if len(merged) != len(names):
     print(f'found {len(merged)} bands, expected {len(names)}: {merged}'); sys.exit(1)
 TABS, CAPTION2, CAPTION1 = 196, 1689, 1745  # TikTok's tab underline; a two-line / one-line caption's first line (preview, 2026-12-15)
