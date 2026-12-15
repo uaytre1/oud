@@ -3,7 +3,7 @@
 import React from 'react';
 import { Easing, interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
 import { STRING, END_X, PEARL1, PEARL2, BOARD, INK, PEG_CX, BRASS_HI, NUT_X, SCALE_MM, AD, courseY, mmOfX, pressMm, semisOf, stringsOf, xOfMm } from './geometry';
-import { currentIndex, Note, onsetFrame, ringing } from './timeline';
+import { currentIndex, Note, onsetFrame, OPTS, ringing } from './timeline';
 
 // the bass courses (4-6) clearly thicker than the trebles (1-3), as on a real oud
 const WIDTH: Record<number, number> = { 1: 1.5, 2: 1.7, 3: 1.9, 4: 3.0, 5: 3.4, 6: 3.9 };
@@ -27,7 +27,7 @@ function wave(x: number, x0: number, age: number, amp: number) {
 export const Strings: React.FC<{ notes: Note[] }> = ({ notes }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
-  const ci = Math.max(0, currentIndex(notes, frame, fps));
+  const ci = Math.max(0, currentIndex(notes, frame, fps)), ci0 = ci;
   const cur = notes[ci];
   const ring = ringing(notes, frame, fps);
   const curAge = (frame - onsetFrame(cur, fps)) / fps;
@@ -129,6 +129,13 @@ export const Strings: React.FC<{ notes: Note[] }> = ({ notes }) => {
           <text y={10} textAnchor="middle" fill={INK} style={{ font: '700 30px "Noto Naskh Arabic"' }}>{AD(marker.f)}</text>
         </g>
       )}
+      {/* the first note (critique round 3, owner yes): a soft light runs along the played string in its first 0.35 s, so
+          frame 0 already moves with the first sound */}
+      {OPTS.firstLight && ci0 === 0 && !before && curAge < 0.4 && (() => {
+        const x0 = cur.finger ? pressX(cur) : NUT_X, u = Math.min(1, curAge / 0.35), e = 1 - (1 - u) ** 3;
+        const x = x0 + (END_X - 60 - x0) * e, y = courseY(cur.string, x);
+        return <ellipse cx={x} cy={y} rx={70} ry={10} fill={PEARL1} opacity={(0.85 * (1 - u)).toFixed(3)} style={{ filter: 'blur(6px)' }} />;
+      })()}
       {/* on each onset a warm-gold ripple from the finger (or the open-string ring) and a brief gold lift on the string */}
       {!before && curAge < 0.2 && (() => {
         const p = curAge / 0.2, at = cur.finger ? { x: pressX(cur), y: courseY(cur.string, pressX(cur)) } : { x: NUT_X + 22, y: courseY(cur.string, NUT_X) };

@@ -4,7 +4,7 @@ import React from 'react';
 import { Easing, interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
 import { AD, BRASS_HI, courseY, CREAM, FINGER_LABEL, MUTED, NUT_X, PEARL, PEARL1, PEARL2, SAFE_L, SAFE_W } from './geometry';
 import { pressX } from './Strings';
-import { currentIndex, inTail, Note, onsetFrame } from './timeline';
+import { currentIndex, inTail, Note, onsetFrame, OPTS } from './timeline';
 
 const ease = Easing.out(Easing.cubic);
 const nameParts = (ar: string) => { const m = ar.match(/^(.*?)(½?[♭♯♮])$/); return m ? [m[1], m[2]] : [ar, '']; };
@@ -323,7 +323,7 @@ export const PagedLane: React.FC<{ notes: Note[] }> = ({ notes }) => {
 // (72 px above a two-line caption, which starts at y ~1689), inside x 235-845, clear of the button rail on both sides. ----
 const B_H = 270, B_Y = 1343, BAR_L = 180, BAR_R = 900;
 // card width and gap by page size: 3-4 cards 142 px (14 apart), 5 cards 112 px (12 apart): the row always fits x 235-845
-const sizeOf = (count: number) => (count >= 5 ? { w: 112, gap: 12, name: 58 } : { w: 142, gap: 14, name: 68 });
+const sizeOf = (count: number) => (count >= 6 ? { w: 96, gap: 8, name: 50 } : count >= 5 ? { w: 112, gap: 12, name: 58 } : { w: 142, gap: 14, name: 68 }); // 6: a carried page only
 const B_W = 142, B_GAP = 14; // the scroll bar's card
 // the gold frame (3 px cream-gold, glow). A switch is a ~0.1 s crossfade (owner, 2026-12-14: "instantaneous more but
 // smooth"): the old frame fades out where it is while the new one fades in on the new card with a small settle (1.04 -> 1)
@@ -406,27 +406,34 @@ export const FourCardBar: React.FC<{ notes: Note[] }> = ({ notes }) => {
   const gi = before || tail ? -1 : cards.findIndex((g) => g.some((n) => n.i === notes[ci].i));
   // the page swap: INSTANT, a hard cut in one frame, just before the next page's first note, never before the page's last
   // card has been lit for 0.08 s (its first pick)
+  // CARRY (critique round 3, a sample for the owner): where the music has no gap of 0.33 s before a page, the next page
+  // comes 0.25 s early anyway and keeps the card still sounding as its first card, so no card is off screen while it
+  // plays and the learner still reads the new phrase ahead
+  const tight = (b: number) => pages[b + 1][0][0].t_on - pages[b][pages[b].length - 1].slice(-1)[0].t_on < 0.33;
   const turnAt = (b: number) => {
     const last = pages[b][pages[b].length - 1], t4 = last[last.length - 1].t_on, t5 = pages[b + 1][0][0].t_on;
+    if (OPTS.carry && tight(b)) return Math.max(last[0].t_on + 0.04, t5 - 0.25);
     return Math.max(t4 + 0.08, t5 - 0.25); // 0.25 s ahead when the gap allows it (pages are chosen so it does)
   };
   let pi = 0;
   if (!tail) for (let b = 0; b + 1 < pages.length; b++) { if (t >= turnAt(b)) pi = b + 1; else break; }
+  const carried = OPTS.carry && pi > 0 && tight(pi - 1) ? pages[pi - 1][pages[pi - 1].length - 1] : null;
   const firstOf = (p: number) => pages.slice(0, p).reduce((a, pg) => a + pg.length, 0);
   const pulse = before || tail ? 0 : Math.max(0, 1 - (t - notes[ci].t_on) / 0.22);
-  const pg = pages[pi];
+  const pg = carried ? [carried, ...pages[pi]] : pages[pi];
+  const off = carried ? 1 : 0; // the carried card sits first (on the right)
   const { w, gap, name } = sizeOf(pg.length);
   const right = 540 + (pg.length * w + (pg.length - 1) * gap) / 2; // the row centred, whatever its size
   const cardX = (j: number) => right - (j + 1) * w - j * gap; // card 1 on the right
   const out: React.ReactNode[] = [];
   const frames: React.ReactNode[] = []; // drawn first, so a card's ×N badge sits on top of the frame (critique round 2)
   pg.forEach((g, j) => {
-    const k = firstOf(pi) + j;
+    const k = firstOf(pi) + j - off;
     const state = gi < 0 ? 'later' : k === gi ? 'now' : k < gi ? 'played' : 'later';
     out.push(groupCard(g, cardX(j), 1, state, `c${k}`, notes[ci], state === 'now' ? pulse : 0, w, name));
   });
   // the gold frame: on the card sounding now, moved exactly on its first pick's onset frame, never ahead of the sound
-  const j = gi - firstOf(pi);
+  const j = gi - firstOf(pi) + off;
   if (gi >= 0 && j >= 0 && j < pg.length) {
     // the very first card is framed from frame 0 (critique 2026-12-15: frame 0 fully lit); later cards crossfade 0.1 s
     const k = gi === 0 ? 1 : Easing.out(Easing.cubic)(Math.max(0, Math.min(1, (t - cards[gi][0].t_on) / FRAME_X)));

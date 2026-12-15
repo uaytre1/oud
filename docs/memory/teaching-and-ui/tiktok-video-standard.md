@@ -14,7 +14,7 @@ owner's "picture 4" design + the phrase map). Code: `tools/tiktok/` (Remotion pr
 **The rule:** make every video with ONE command, never by hand:
 
     tools/tiktok/make_video.sh <song> <version> <pass> <video-id> "<title>" "<subtitle>" [tail=1.1] [speed=1] [cards=auto] [max_s=0]
-    e.g. tools/tiktok/make_video.sh hob-eih player-4 p1 v01-hob-eih-line1 "حب إيه" "مقام بياتي — ٦ أوتار"
+    e.g. tools/tiktok/make_video.sh hob-eih player-4 p1 v01-hob-eih-line1 "حب إيه" "مقام بياتي"
 
 Do not change a colour, size, word or timing in the code without changing this file first, with the owner's yes, and a
 dated line in `docs/memory/core/decisions.md`. Everything below is what the code does today.
@@ -70,9 +70,9 @@ between what is visible: TikTok's tabs -> title ~150 · title -> maqam line 12 �
 The maqam line sits 16 px under the title (`marginTop: 16`).
 | Part | Exact spec |
 |---|---|
-| Header | y 346, centred: title (Amiri 700) the BIGGEST thing on screen for 0-1.2 s (112 px, smaller for a long title so it fits x 151-929; critique + owner 2026-12-15: "make the first second strong"), settling to 50 px by 1.75 s; subtitle 16 px under it (Noto Naskh 600, 38 -> 29 px), e.g. «حب إيه» / «مقام بياتي — ٦ أوتار» (a dash, never a dot beside a digit). Frame 0 is fully lit (no fade-in). It grows back to the opening look in the last 0.5 s (the loop, section 6) |
+| Header | y 346, centred: title (Amiri 700) the BIGGEST thing on screen for 0-1.2 s (112 px, smaller for a long title so it fits x 151-929; critique + owner 2026-12-15: "make the first second strong"), settling to 50 px by 1.75 s; under it, 16 px lower (Noto Naskh 600, 38 -> 29 px): the promise «اعزفها بيوم» (owner, 2026-12-15) for the opening, then a clean hand-over 1.1-1.6 s (the promise rises 8 px and fades out, then «مقام <maqam>» rises in from 8 px below; never both at once) to the maqam alone, e.g. «حب إيه» / «مقام بياتي» (no «٦ أوتار», owner 2026-12-15). In the loop's tail it returns to the promise. Frame 0 is fully lit (no fade-in). It grows back to the opening look in the last 0.5 s (the loop, section 6) |
 | Big note | top 507, Amiri 700 168 px (during the opening 104 px at 80 % light, so the song name is the one focal point; full by 1.75 s; critique round 2), cream `#F6EFE4`, glow `#EBCB92` (0 0 54 px) + `#F7EDD9` (0 0 14 px); centred on the name alone; a sign (½♭ ♭) is a 0.3 em mark at the name's top right (30 % down); a name ending in ي is raised 0.22 em; octave tag («قرار») beside it in gold |
-| Pill | 22 px under the name: ONE pill, Noto Naskh 700 48 px, walnut `#221b15`, 2 px edge; «وتر ٣» in `#F0DCB4`, a thin soft bar (2.5 px x 0.72 em, cream-gold at 45 %, 22 px each side; critique 2026-12-15: a dot beside a digit can read as ٠), then «إصبع ثاني» in cream; open string «وتر ٣ فاضي» |
+| Pill | 22 px under the name: ONE pill, Noto Naskh 700 48 px, walnut `#221b15`, 2 px edge; «وتر ٣» in `#F0DCB4`, a thin soft bar (2.5 px x 0.72 em, cream-gold at 45 %, 22 px each side; critique 2026-12-15: a dot beside a digit can read as ٠), then the finger as the same numbered dot as on the neck and the cards (46 px, `#EBCB92`, dark digit; owner's pick 2026-12-15) and «إصبع ثاني» in cream; an open string: «وتر ٣ | ⓪ فاضي» (a ring with ٠) |
 | Neck | centre y 1085, pegbox from x 180, nut x 266, 3.0 px per mm along the strings (600 mm string, fretless: n half steps at 600 x (1 - 2^(-n/12)) mm), across 1.25 x of 1.2 x life (31 -> 39 px per course x 1.25); black ebony board `#0a0807`, 1.5 px hairline edge; pegbox `#241c15` with the string numbers «١-٦» (Noto Naskh 700 38 px, `#b9a98f`; the played one 40 px bold `#EBCB92` on `#2a190c`); cream strings `#e6dccb` at 55 %, the string being played warm gold `#F0DCB4` with a `#EBCB92` glow (10 px at 45 % + 3 px at 60 %), courses 1-5 pairs, 6 single; widths 1.5 1.7 1.9 3.0 3.4 3.9 px (bass clearly thicker); position lines (one per half step) dashed at 16 % |
 | Phrase map | every place the current line uses, as a hollow ring r 20, 2 px `rgba(243,210,139,.15)` with its finger number at `rgba(243,210,139,.22)` 24 px (open strings at the nut); a hint only |
 | Finger dot | r 21 solid `#EBCB92` with a gold glow, finger number (Arabic-Indic) in `#0f0c0a`; open string: a ring at the nut with «٠» |
@@ -103,7 +103,7 @@ premium", with "a very tiny amount of gold into that cream"; compared side by si
 |---|---|
 | Pill | «وتر X فاضي» · «وتر X | إصبع أول» · «وتر X | إصبع ثاني» · «وتر X | إصبع ثالث» · «وتر X | إصبع رابع» (the bar is drawn, not typed) |
 | Cards | the note name, «وتر X», the finger badge (no arrow) |
-| Header | the song title, then «مقام <maqam> — ٦ أوتار» |
+| Header | the song title; under it «اعزفها بيوم» for the opening, then «مقام <maqam>» (no «٦ أوتار»: owner, 2026-12-15) |
 | Never | Fusha finger names (السبابة، الوسطى…), a «·» or «•» beside a digit (it reads as ٠), English on screen |
 
 Fonts: the app's own files in `fonts/` (SIL OFL): Amiri (title, big note), Noto Naskh Arabic (everything Arabic),
@@ -134,8 +134,15 @@ Archivo (the × of the count badge). Rendered in Chromium (Arabic shaped by the 
   fast it's hard" with the oud in his hands). v01: 13.0 s normal, 17.0 s slow.
 - Phrase map: a new line's rings fade in over 0.3 s; the played place's ring steps aside and returns over 0.25 s.
 - Header: big for 0-1.2 s (ease-in 0-0.45 s), settles 1.2-1.75 s.
-- Tail: 1.1 s after the last note's end but never more than 1.2 s after the last note STARTS (critique round 2: a long
-  ringing note left a 2.2 s dead end), then the file ends (the last 0.6 s of sound fades out). The loop (critique + owner
+- First note (critique round 3, owner yes): a soft cream light runs along the played string in its first 0.35 s, so the
+  first frame already moves with the first sound.
+- Count-in (owner: "a count is good"): the last 0.9 s shows «٣», «٢», «١» (0.3 s each) in the big-note slot, full size,
+  while the neck and the cards already show note 1 (the loop's freeze), so the replay becomes a play-along. Each digit
+  has a tick: the app's own metronome click (js/audio.js `click`, 1200 Hz, gone in 50 ms), added after the end fade so it
+  stays full (owner, 2026-12-15: "tick tick tick then starts"; at the end, not before the first note, so the first second
+  stays the song).
+- Tail: 1.1 s after the last note's end but never more than 1.6 s after the last note STARTS (0.9 s of it is the count-in) (critique round 2: a long
+  ringing note left a 2.2 s dead end; was 1.2 s before the count-in), then the file ends (the last 0.6 s of sound fades out). The loop (critique + owner
   2026-12-15): in the last 0.5 s the neck, the rings and the card bar show frame 0 exactly (Remotion `<Freeze frame={0}>`:
   note 1 lit on its string, page 1 with card 1 framed), the big note shows the first note and the title grows back to its
   opening size, so the last frame looks like frame 0 and the restart does not jump.
@@ -194,7 +201,7 @@ Put everything in **Support/State/marketing/songs-in/<song-id>/**:
    [time s, key, line, flag], keys only from `js/notes.js`, no hand edits (a correction is made in the app and logged).
 2. **log.json**: the app's reading log of that upload (it records the build that made it). Made with the **latest live
    build**; say the build number.
-3. **info.txt**: the song's Arabic title, singer, composer, maqam in Arabic (for «مقام X — ٦ أوتار»), the version and
+3. **info.txt**: the song's Arabic title, singer, composer, maqam in Arabic (for «مقام X»), the version and
    pass to use, the phrase's start and end time (10-20 s; or "the opening phrase"), and the source video's name.
 4. **proof.txt**: the checks it passed: the song standard's gate (`tools/verify_version.py --strict` PASS) or why it
    could not run, and the owner's yes on a notes-alone sample in the app's oud sound (never the source recording).
@@ -257,6 +264,36 @@ signals are watch time and completion, then shares, saves and rewatches [blog]. 
 Measure, don't guess: after 48 h read TikTok Studio for each video (average watch time, % watched in full, rewatch,
 saves, shares, where viewers left) and write the numbers in **post/results.txt** of that video's folder. Change the
 design only when two videos or more point the same way.
+
+## 13. Improving the videos: the critique rounds and what follows from them (2026-12-15)
+Reports: **Support/State/marketing/review/2026-12-15-critique-v01-v02.md**, **...-critique-round2.md**,
+**...-critique-round3.md**. Scores (v01 / v02), round 1 -> round 3: hook 5/6 -> 6.5/7, eye path 7/7 -> 7.5/8, keep-up
+4/5 -> 5/6.5, fit 6/6 -> 7/7, overall 6/6.5 -> 6.5/7 (targets in section 12.3b). The critic: eye path 9 and keep-up 8 are
+reachable by design; hook and fit reach about 8 by design and 9 only with TikTok Studio data over 3-5 posts.
+
+**Done and part of this standard:** phrase pages (3-5 cards), identical neighbours merged, the opening (song name biggest,
+frame 0 fully lit, the light along the string), «اعزفها بيوم» then the maqam alone, the finger dot in the pill, no pluck
+arrows, the clean loop (frame 0 frozen in the tail) with the «٣ ٢ ١» count-in, the cover at 0.5 s, caption first lines.
+
+**Rules for every new video (owner and critique):**
+- Speed: 100 %. A 75 % version only when the owner asks for it (owner, 2026-12-15: 75 % "would sound off" and may bore).
+- Choose the phrase by its first 1.5 s: at least 4 notes, and the part people know and sing along to. If the song's known
+  hook is not at its start, teach that phrase first and make the opening the next part (critique H1).
+- Song order: famous songs first (owner: "most appeal or hook is songs known"); Khaleeji songs Saudis know at once lead,
+  with the classics in between (H2).
+- Dense songs come in shorter parts, about 8-9 s of notes each, «الجزء ١ / ٢» (K4).
+- Posting habits (A1-A6): pick songs from TikTok's Creator Search Insights («عود», «تعليم عود», «نوتات» + song names, and
+  its content-gap topics); answer «وش الأغنية الجاية؟» comments with a video reply; one part every 1-2 days, evenings
+  8-10 PM Riyadh, one playlist per song; a searchable display name and bio («تعليم عود | نوتات أغاني»); 5-6 specific
+  hashtags (#تعليم_عود #عود #<song> #<singer> #نوتات #oud).
+
+**Decided against (owner, 2026-12-15):** moving the big note and pill down next to the neck (E1; the owner kept the
+measured spacing); 75 % as the main video.
+
+**Still open (ask the owner; build only on his yes):** carry the sounding card onto the next page in gapless runs (K2,
+sample `sample-v01-carry-countin`, cap 5 cards); calm the big note and pill on fast runs (E2: no rise or glow, 85 % light);
+the song name as cover text on the thumbnail only (A5); a cold open with the phrase's most famous 1.5 s before note 1
+(H5, an A/B test once three videos have 48 h data); a slow-then-real 30 s test video (K5, once, only if he asks).
 
 ## Sources (read 2026-12-14)
 - Eye tracking, short video: Watching TikTok, an eye-tracking study (ResearchGate 404718176); Li 2026, one- vs two-line

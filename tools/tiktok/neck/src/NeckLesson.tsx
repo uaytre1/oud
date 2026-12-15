@@ -6,9 +6,9 @@ import { Look, NeckArt } from './NeckArt';
 import { Strings } from './Strings';
 import { LaneKey, NoteLane, NoteName } from './Labels';
 import { barModeOf, setCountStyle, CompactNow, FourCardBar, GhostDots, Highway, MiniStrip, NextDot, NowLine, PhraseMap, ScrollBar } from './Variants';
-import { inTail, Note, settleOf } from './timeline';
+import { inTail, Note, Opts, OPTS, promiseOf, setOpts, settleOf } from './timeline';
 
-export type NeckProps = { count?: 'dots' | 'badge' | 'big' | 'counter'; notes: Note[]; durationS: number; hook: string; example?: boolean; transparent?: boolean; look?: Look; title?: string; singer?: string; sub?: string; cards?: 'auto' | 'pages' | 'scroll' };
+export type NeckProps = { count?: 'dots' | 'badge' | 'big' | 'counter'; notes: Note[]; durationS: number; hook: string; example?: boolean; transparent?: boolean; look?: Look; title?: string; singer?: string; sub?: string; cards?: 'auto' | 'pages' | 'scroll'; opts?: Partial<Opts> };
 
 const useFonts = () => {
   const [handle] = useState(() => delayRender('fonts'));
@@ -29,12 +29,19 @@ const SongHeader: React.FC<{ title: string; sub: string }> = ({ title, sub }) =>
   // the opening (critique 2026-12-15, owner: "make the first second strong"): frame 0 fully lit, the song name the
   // biggest thing on screen (up to 112 px, smaller for a long name so it fits x 151-929), settling to 50 px by 1.75 s;
   // it grows back in the loop's tail (timeline.ts settleOf)
-  const q = settleOf(frame / fps, durationInFrames / fps);
+  const q = settleOf(frame / fps, durationInFrames / fps), p = promiseOf(frame / fps, durationInFrames / fps);
   const big = Math.min(112, Math.floor(740 / (0.5 * Math.max(4, [...title].length))));
   return (
-    <div style={{ position: 'absolute', left: SAFE_L, width: SAFE_W, top: 346, direction: 'rtl', textAlign: 'center' }}>
+    <div style={{ position: 'absolute', left: SAFE_L, width: SAFE_W, top: OPTS.tight ? 406 : 346, direction: 'rtl', textAlign: 'center' }}>
       <div style={{ font: `700 ${(big - (big - 50) * q).toFixed(1)}px/1.1 Amiri`, color: CREAM }}>{title}</div>
-      <div style={{ font: `600 ${(38 - 9 * q).toFixed(1)}px/1.3 "Noto Naskh Arabic"`, color: q < 1 ? '#c9b48f' : MUTED, marginTop: 16 }}>{sub}</div>
+      {/* the line under the title (owner, 2026-12-15): «اعزفها بيوم» at the start, then a clean hand-over (0.5 s: the line rises
+          8 px and fades out, then the maqam rises in from 8 px below; never both at once) to the maqam alone, «مقام نهاوند» */}
+      <div style={{ position: 'relative', font: `600 ${(38 - 9 * q).toFixed(1)}px/1.3 "Noto Naskh Arabic"`, color: q < 1 ? '#c9b48f' : MUTED, marginTop: 16 }}>
+        {OPTS.promise ? <>
+          <div style={{ opacity: 1 - Math.min(1, 2 * p), translate: `0px ${(-8 * Math.min(1, 2 * p)).toFixed(2)}px`, color: '#d9c49c' }}>{OPTS.promise}</div>
+          <div style={{ position: 'absolute', inset: 0, opacity: Math.max(0, 2 * p - 1), translate: `0px ${(8 * (1 - Math.max(0, 2 * p - 1))).toFixed(2)}px` }}>{sub}</div>
+        </> : sub}
+      </div>
     </div>
   );
 };
@@ -53,8 +60,9 @@ const LAYOUT = {
   F: { k: 1.2, neck: 840, name: 260, size: 190, lane: 1070 },
 };
 
-export const NeckLesson: React.FC<NeckProps> = ({ notes, hook, example, transparent, look = 'A', title = 'حب إيه', sub = 'مقام بياتي — ٦ أوتار', cards = 'auto', count = 'badge' }) => {
+export const NeckLesson: React.FC<NeckProps> = ({ notes, hook, example, transparent, look = 'A', title = 'حب إيه', sub = 'مقام بياتي — ٦ أوتار', cards = 'auto', count = 'badge', opts }) => {
   useFonts();
+  setOpts(opts);
   const frame = useCurrentFrame();
   const { fps, durationInFrames } = useVideoConfig();
   // the loop (critique round 2, 2026-12-15): in the tail the neck, the rings and the card bar show frame 0 exactly (note 1
@@ -62,7 +70,8 @@ export const NeckLesson: React.FC<NeckProps> = ({ notes, hook, example, transpar
   const tail = inTail(frame, fps, durationInFrames);
   const F = ({ children }: { children: React.ReactNode }) => (tail ? <Freeze frame={0}>{children}</Freeze> : <>{children}</>);
   setCountStyle(count);
-  const L = LAYOUT[look];
+  // the tight layout (critique round 3 sample): the big note 140 px and its pill moved down next to the neck, the header 60 px lower
+  const L = look === 'A3' && OPTS.tight ? { ...LAYOUT.A3, name: 611, size: 140 } : LAYOUT[look];
   setWidthK(L.k); setCenterY(L.neck);
   if (!notes.length) return <AbsoluteFill style={{ background: BG }} />;
   return (

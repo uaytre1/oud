@@ -12,7 +12,17 @@ export const onsetFrame = (n: Note, fps: number) => Math.round(n.t_on * fps);
 // note smaller), 1 = settled. 0-1.2 s opening, settles by 1.75 s; in the last LOOP_S of the video it grows back to the
 // opening look, so the last frame looks like frame 0 and the loop does not jump.
 export const LOOP_S = 0.5;
+// options (critique round 3, 2026-12-15): set once per render from props.opts (NeckLesson). Owner's picks (2026-12-15):
+// firstLight, countIn, pillDot and the promise «اعزفها بيوم» ON; tight (the note moved down) and carry OFF.
+export type Opts = { firstLight: boolean; countIn: boolean; tight: boolean; pillDot: boolean; promise: string; carry: boolean };
+const DEFAULT_OPTS: Opts = { firstLight: true, countIn: true, tight: false, pillDot: true, promise: 'اعزفها بيوم', carry: false };
+export const OPTS: Opts = { ...DEFAULT_OPTS };
+export const setOpts = (o?: Partial<Opts>) => { Object.assign(OPTS, DEFAULT_OPTS, o || {}); };
+// the count-in: the last COUNT_S of the video shows «٣ ٢ ١» in the big-note slot, one per COUNT_S / 3
+export const COUNT_S = 0.9;
 const smooth = (x: number) => { const c = Math.max(0, Math.min(1, x)); return c * c * (3 - 2 * c); };
+// the promise line's fade into the maqam: 0 = «اعزفها بيوم», 1 = the maqam; back to the promise in the loop's tail
+export const promiseOf = (t: number, durS: number) => Math.min(smooth((t - 1.1) / 0.5), smooth((durS - LOOP_S + 0.35 - t) / 0.35));
 export const settleOf = (t: number, durS: number) => Math.min(smooth((t - 1.2) / 0.55), smooth((durS - LOOP_S + 0.35 - t) / 0.35));
 export const inTail = (frame: number, fps: number, durationInFrames: number) => frame >= durationInFrames - Math.round(LOOP_S * fps);
 

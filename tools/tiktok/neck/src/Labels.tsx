@@ -5,7 +5,7 @@ import React from 'react';
 import { Easing, interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
 import { AD, BRASS_HI, CREAM, FINGER_LABEL, FINGER_SHORT, FINGER_WORD, GOLD, INK, MUTED, PEARL, PEARL1, PEARL2, SAFE_L, SAFE_R, SAFE_W } from './geometry';
 const SAFE_R_L = SAFE_R - 76; // the clear area's right edge in the strip's own coordinates
-import { currentIndex, inTail, Note, onsetFrame, settleOf } from './timeline';
+import { COUNT_S, currentIndex, inTail, Note, onsetFrame, OPTS, settleOf } from './timeline';
 
 const ease = Easing.bezier(0.22, 1, 0.36, 1);
 const nameParts = (ar: string) => { const m = ar.match(/^(.*?)(½?[♭♯♮])$/); return m ? [m[1], m[2]] : [ar, '']; };
@@ -19,6 +19,13 @@ const Name: React.FC<{ base: string; sign: string; k?: number; top?: string; lif
   </span>
 );
 
+// the finger as the same numbered dot as on the neck and the cards (critique round 3, sample for the owner): a solid
+// cream-gold dot with the digit; an open string is a ring with ٠
+const FingerDot: React.FC<{ f: number }> = ({ f }) => (
+  <span style={{ display: 'inline-grid', placeItems: 'center', width: 46, height: 46, borderRadius: 23, marginInlineEnd: 14, verticalAlign: '-0.12em',
+    font: '700 30px/1 "Noto Naskh Arabic"', background: f ? BRASS_HI : 'transparent', color: f ? '#0f0c0a' : PEARL1,
+    boxShadow: f ? '0 0 10px rgba(235,203,146,.45)' : `inset 0 0 0 3px ${PEARL2}` }}>{AD(f)}</span>
+);
 export const NoteName: React.FC<{ notes: Note[]; top?: number; size?: number; single?: boolean }> = ({ notes, top = 420, size = 176, single }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -34,16 +41,21 @@ export const NoteName: React.FC<{ notes: Note[]; top?: number; size?: number; si
   const sq = settleOf(frame / fps, durationInFrames / fps);
   // critique round 2: during the opening the big note is smaller (104 px) and a little dim (80 %), so the song name is the
   // one focal point; it reaches full size and light by 1.75 s
-  const fontPx = 104 + (size - 104) * sq, introDim = 0.8 + 0.2 * sq;
-  const [base, sign] = nameParts(n.name_ar);
-  const glow = 0.35 + 0.35 * Math.exp(-age / 0.25);
+  const fontPx0 = 104 + (size - 104) * sq, introDim0 = 0.8 + 0.2 * sq;
+  // the count-in (critique round 3, owner: "a count is good"): the last COUNT_S shows «٣ ٢ ١» in the big-note slot, so
+  // the replay becomes a play-along; the pill already shows where to start (note 1) in the loop's tail
+  const left = durationInFrames / fps - frame / fps, counting = OPTS.countIn && left <= COUNT_S;
+  const countN = counting ? Math.min(3, Math.max(1, Math.ceil(left / (COUNT_S / 3)))) : 0;
+  const [base, sign] = counting ? [AD(countN), ''] : nameParts(n.name_ar);
+  const glow = counting ? 0.7 : 0.35 + 0.35 * Math.exp(-age / 0.25);
+  const fontPx = counting ? size : fontPx0, introDim = counting ? 1 : introDim0;
   return (
     <div style={{ position: 'absolute', left: SAFE_L, width: SAFE_W, top, height: 360, direction: 'rtl', textAlign: 'center' }}>
       <div style={{ height: Math.round(size * 1.42), display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: (0.55 + 0.45 * k) * introDim, translate: `0px ${(6 * (1 - k)).toFixed(2)}px` }}>
         <bdi dir="ltr" style={{ font: `700 ${fontPx.toFixed(1)}px/1 Amiri`, color: PEARL, textShadow: `0 0 54px rgba(235,203,146,${(glow * 0.6).toFixed(3)}), 0 0 14px rgba(247,231,198,${(glow * 0.6).toFixed(3)})` }}>
           <Name base={base} sign={sign} k={0.3} top="30%" lift={0.22} />
         </bdi>
-        {n.octave && <span style={{ font: '700 50px "Noto Naskh Arabic"', color: GOLD, marginInlineStart: 22, alignSelf: 'flex-start', marginTop: 40 }}>{n.octave}</span>}
+        {n.octave && !counting && <span style={{ font: '700 50px "Noto Naskh Arabic"', color: GOLD, marginInlineStart: 22, alignSelf: 'flex-start', marginTop: 40 }}>{n.octave}</span>}
       </div>
       {single ? (
         // one calm pill: «وتر ٣ | إصبع ثاني», an open string «وتر ٣ فاضي»; a thin soft bar between (critique 2026-12-15: a dot next
@@ -51,7 +63,7 @@ export const NoteName: React.FC<{ notes: Note[]; top?: number; size?: number; si
         <div style={{ display: 'flex', justifyContent: 'center', marginTop: 22, opacity: 0.5 + 0.5 * k }}>
           <span style={{ font: '700 48px/1 "Noto Naskh Arabic"', padding: '16px 40px 20px', borderRadius: 44, color: CREAM, background: '#221b15', boxShadow: 'inset 0 0 0 2px rgba(235,203,146,.22)', whiteSpace: 'nowrap' }}>
             <span style={{ color: PEARL2 }}>وتر {AD(n.string)}</span>
-            {n.finger ? <><span style={{ display: 'inline-block', width: 2.5, height: '0.72em', background: 'rgba(240,220,180,.45)', margin: '0 22px', verticalAlign: '-0.06em' }} />{FINGER_SHORT[n.finger]}</> : <span style={{ marginInlineStart: 14 }}>فاضي</span>}
+            {n.finger ? <><span style={{ display: 'inline-block', width: 2.5, height: '0.72em', background: 'rgba(240,220,180,.45)', margin: '0 22px', verticalAlign: '-0.06em' }} />{OPTS.pillDot && <FingerDot f={n.finger} />}{FINGER_SHORT[n.finger]}</> : <>{OPTS.pillDot && <><span style={{ display: 'inline-block', width: 2.5, height: '0.72em', background: 'rgba(240,220,180,.45)', margin: '0 22px', verticalAlign: '-0.06em' }} /><FingerDot f={0} /></>}<span style={{ marginInlineStart: 14 }}>فاضي</span></>}
           </span>
         </div>
       ) : <div style={{ display: 'flex', gap: 18, justifyContent: 'center', marginTop: 22, opacity: 0.5 + 0.5 * k }}>

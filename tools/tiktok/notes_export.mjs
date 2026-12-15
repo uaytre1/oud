@@ -96,6 +96,8 @@ const pageScore = (i, j) => {
   // the next page must be on screen 0.25 s before its first note, after this page's last card has sounded 0.08 s: a
   // break needs a gap of 0.33 s or more (critique round 2: two v01 cuts came only 0.1 s ahead)
   if (j < N && cFirst(j) - cLast(j - 1) < 0.33) v -= 1.2;
+  // after a break with no gap, the video may carry the sounding card onto this page (one more card): keep it to 4
+  if (i > 0 && cFirst(i) - cLast(i - 1) < 0.33 && s === 5) v -= 3;
   return v;
 };
 let pageStarts = [0];
