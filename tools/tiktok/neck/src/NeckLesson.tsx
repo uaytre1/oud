@@ -6,7 +6,7 @@ import { Look, NeckArt } from './NeckArt';
 import { Strings } from './Strings';
 import { LaneKey, NoteLane, NoteName } from './Labels';
 import { barModeOf, setCountStyle, CompactNow, FourCardBar, GhostDots, Highway, MiniStrip, NextDot, NowLine, PhraseMap, ScrollBar } from './Variants';
-import { easeInOut, inTail, introOf, Note, Opts, OPTS, setOpts } from './timeline';
+import { inTail, Note, Opts, OPTS, setOpts } from './timeline';
 
 export type NeckProps = { count?: 'dots' | 'badge' | 'big' | 'counter'; notes: Note[]; durationS: number; hook: string; example?: boolean; transparent?: boolean; look?: Look; title?: string; singer?: string; sub?: string; cards?: 'auto' | 'pages' | 'scroll'; opts?: Partial<Opts> };
 
@@ -26,27 +26,40 @@ const useFonts = () => {
 const SongHeader: React.FC<{ title: string; sub: string }> = ({ title, sub }) => {
   const frame = useCurrentFrame();
   const { fps, durationInFrames } = useVideoConfig();
-  const t = frame / fps, durS = durationInFrames / fps;
-  // the opening (owner, 2026-12-15: not big-then-small; "more in the middle and then it goes in its place ... really
-  // clean, professional"): the song name starts in the middle, in the big note's place, at 84 px, and moves up into its
-  // place at the top in one ease-in-out glide (0.9-1.7 s), easing to 68 px (larger than before). The line under it keeps
-  // ONE size (32 px) and rides with it; «اعزفها بيوم» blurs out softly, then «مقام <maqam>» blurs in (never both sharp).
-  // In the loop's last 0.45 s the header fades out, so the restart (the name back in the middle) is a clean change on the beat.
-  const m = introOf(t);
-  const cap = (px: number) => Math.min(px, Math.floor(760 / (0.5 * Math.max(4, [...title].length))));
-  const fs = cap(84) + (cap(68) - cap(84)) * m, drop = 230 * (1 - m);
-  const out = easeInOut((m - 0.12) / 0.4), inn = easeInOut((m - 0.45) / 0.45);
-  const fade = 1 - easeInOut((t - (durS - 0.45)) / 0.45);
+  const durS = durationInFrames / fps;
+  // the header (owner, 2026-12-15: viewers' eyes go to the neck first, "because it's playing"; the title move and the
+  // big-note fade were not smooth): the song name sits in its place from frame 0, 68 px, no move. The ONE animation is the
+  // line under it, «اعزفها بيوم» -> «مقام <maqam>», from 1.4 s, over 1.1 s on a slow even sine ease, in one of
+  // three styles (opts.subAnim): 'fade' (a soft cross-dissolve, the old line leads), 'roll' (a ticker roll under a soft
+  // edge mask), 'words' (word by word, right to left: each word fades out, then each new word fades up 6 px).
+  // In the loop's last 0.45 s the line returns to «اعزفها بيوم» (the reverse, quicker), so the restart matches frame 0.
+  const fs = Math.min(68, Math.floor(760 / (0.5 * Math.max(4, [...title].length))));
+  // a slow, even sine ease (a spring front-loads the change into its first 0.2 s, which reads as sudden)
+  const sine = (from: number, dur: number) => { const x = Math.max(0, Math.min(1, (frame / fps - from) / dur)); return 0.5 - 0.5 * Math.cos(Math.PI * x); };
+  const back = durS > 3 ? sine(durS - 0.6, 0.45) : 0;
+  const k = Math.max(0, sine(1.4, 1.1) - back); // 0 = the promise, 1 = the maqam
+  const LH = 42;
+  const line = (text: string, color: string, op: number, dy: number) => <div style={{ position: 'absolute', left: 0, right: 0, top: 0, color, opacity: op, transform: `translateY(${dy.toFixed(3)}px)` }}>{text}</div>;
+  const words = (text: string, color: string, show: (i: number, n: number) => number) => {
+    const ws = text.split(' ');
+    return <div style={{ position: 'absolute', left: 0, right: 0, top: 0, color, display: 'flex', justifyContent: 'center', gap: '0.28em', direction: 'rtl' }}>
+      {ws.map((w, i) => { const v = show(i, ws.length); return <span key={i} style={{ opacity: v, transform: `translateY(${(6 * (1 - v)).toFixed(3)}px)` }}>{w}</span>; })}
+    </div>;
+  };
+  const clamp = (x: number) => Math.max(0, Math.min(1, x));
+  let body: React.ReactNode = <div style={{ color: MUTED }}>{sub}</div>;
+  if (OPTS.promise) {
+    if (OPTS.subAnim === 'roll') body = <>{line(OPTS.promise, '#d9c49c', 1 - k, -LH * k)}{line(sub, MUTED, k, LH * (1 - k))}</>;
+    else if (OPTS.subAnim === 'words') body = <>
+      {words(OPTS.promise, '#d9c49c', (i, n) => 1 - clamp((k * 2 - (i / n) * 0.5) / 0.5))}
+      {words(sub, MUTED, (i, n) => clamp((k * 2 - 1 - (i / n) * 0.5) / 0.5))}</>;
+    else body = <>{line(OPTS.promise, '#d9c49c', 1 - clamp(k / 0.45), 0)}{line(sub, MUTED, clamp((k - 0.55) / 0.45), 0)}</>; // the old line is gone before the new one starts
+  }
   return (
-    <div style={{ position: 'absolute', left: SAFE_L, width: SAFE_W, top: OPTS.tight ? 406 : 346, direction: 'rtl', textAlign: 'center',
-      translate: `0px ${drop.toFixed(2)}px`, opacity: fade }}>
-      <div style={{ font: `700 ${fs.toFixed(2)}px/1.1 Amiri`, color: CREAM }}>{title}</div>
-      <div style={{ position: 'relative', font: '600 32px/1.3 "Noto Naskh Arabic"', marginTop: 16 }}>
-        {OPTS.promise ? <>
-          <div style={{ color: '#d9c49c', opacity: 1 - out, filter: `blur(${(6 * out).toFixed(2)}px)`, translate: `0px ${(-6 * out).toFixed(2)}px` }}>{OPTS.promise}</div>
-          <div style={{ position: 'absolute', inset: 0, color: MUTED, opacity: inn, filter: `blur(${(6 * (1 - inn)).toFixed(2)}px)`, translate: `0px ${(6 * (1 - inn)).toFixed(2)}px` }}>{sub}</div>
-        </> : <div style={{ color: MUTED }}>{sub}</div>}
-      </div>
+    <div style={{ position: 'absolute', left: SAFE_L, width: SAFE_W, top: OPTS.tight ? 406 : 346, direction: 'rtl', textAlign: 'center' }}>
+      <div style={{ font: `700 ${fs}px/1.1 Amiri`, color: CREAM }}>{title}</div>
+      <div style={{ position: 'relative', height: LH, overflow: 'hidden', font: '600 32px/1.3 "Noto Naskh Arabic"', marginTop: 16,
+        WebkitMaskImage: OPTS.subAnim === 'roll' ? 'linear-gradient(180deg, transparent 0, #000 22%, #000 78%, transparent 100%)' : undefined }}>{body}</div>
     </div>
   );
 };

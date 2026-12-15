@@ -5,7 +5,7 @@ import React from 'react';
 import { Easing, interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
 import { AD, BRASS_HI, CREAM, FINGER_LABEL, FINGER_SHORT, FINGER_WORD, GOLD, INK, MUTED, PEARL, PEARL1, PEARL2, SAFE_L, SAFE_R, SAFE_W } from './geometry';
 const SAFE_R_L = SAFE_R - 76; // the clear area's right edge in the strip's own coordinates
-import { COUNT_S, currentIndex, inTail, introOf, Note, onsetFrame, OPTS } from './timeline';
+import { COUNT_S, currentIndex, inTail, Note, onsetFrame, OPTS } from './timeline';
 
 const ease = Easing.bezier(0.22, 1, 0.36, 1);
 const nameParts = (ar: string) => { const m = ar.match(/^(.*?)(½?[♭♯♮])$/); return m ? [m[1], m[2]] : [ar, '']; };
@@ -40,8 +40,8 @@ export const NoteName: React.FC<{ notes: Note[]; top?: number; size?: number; si
   // to its full size by 1.75 s; the box keeps its full height, so nothing below it moves
   // the opening (owner, 2026-12-15): the song name sits in this place first; the big note fades in (and rises 10 px) as
   // the name glides up, from 1.2 s to 1.7 s; no change of size
-  const m = introOf(frame / fps), show = Math.max(0, Math.min(1, (m - 0.35) / 0.65));
-  const fontPx0 = size, introDim0 = show * show * (3 - 2 * show);
+  // the big note is there from frame 0, full size and light (owner, 2026-12-15: its fade-in was not smooth)
+  const fontPx0 = size, introDim0 = 1;
   // the count-in (critique round 3, owner: "a count is good"): the last COUNT_S shows «٣ ٢ ١» in the big-note slot, so
   // the replay becomes a play-along; the pill already shows where to start (note 1) in the loop's tail
   const left = durationInFrames / fps - frame / fps, counting = OPTS.countIn && left <= COUNT_S;

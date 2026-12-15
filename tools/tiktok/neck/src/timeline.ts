@@ -14,8 +14,8 @@ export const onsetFrame = (n: Note, fps: number) => Math.round(n.t_on * fps);
 export const LOOP_S = 0.5;
 // options (critique round 3, 2026-12-15): set once per render from props.opts (NeckLesson). Owner's picks (2026-12-15):
 // firstLight, countIn, pillDot and the promise «اعزفها بيوم» ON; tight (the note moved down) and carry OFF.
-export type Opts = { firstLight: boolean; countIn: boolean; tight: boolean; pillDot: boolean; promise: string; carry: boolean };
-const DEFAULT_OPTS: Opts = { firstLight: true, countIn: true, tight: false, pillDot: true, promise: 'اعزفها بيوم', carry: false };
+export type Opts = { firstLight: boolean; countIn: boolean; tight: boolean; pillDot: boolean; promise: string; carry: boolean; subAnim: 'fade' | 'roll' | 'words' };
+const DEFAULT_OPTS: Opts = { firstLight: true, countIn: true, tight: false, pillDot: true, promise: 'اعزفها بيوم', carry: false, subAnim: 'roll' };
 export const OPTS: Opts = { ...DEFAULT_OPTS };
 export const setOpts = (o?: Partial<Opts>) => { Object.assign(OPTS, DEFAULT_OPTS, o || {}); };
 // the count-in: the last COUNT_S of the video shows «٣ ٢ ١» in the big-note slot, one per COUNT_S / 3
@@ -26,7 +26,7 @@ export const promiseOf = (t: number, durS: number) => Math.min(smooth((t - 1.1) 
 // the opening (owner, 2026-12-15: "really clean, professional"): 0 = the song name in the middle (the big note's place),
 // 1 = in its place at the top; one ease-in-out move from 0.9 s to 1.7 s, used by the header and the big note alike
 export const easeInOut = (x: number) => { const c = Math.max(0, Math.min(1, x)); return c < 0.5 ? 4 * c * c * c : 1 - (-2 * c + 2) ** 3 / 2; };
-export const introOf = (t: number) => easeInOut((t - 0.9) / 0.8);
+export const introOf = (t: number) => easeInOut((t - 0.9) / 0.65); // the header's move (NeckLesson SongHeader)
 export const settleOf = (t: number, durS: number) => Math.min(smooth((t - 1.2) / 0.55), smooth((durS - LOOP_S + 0.35 - t) / 0.35));
 export const inTail = (frame: number, fps: number, durationInFrames: number) => frame >= durationInFrames - Math.round(LOOP_S * fps);
 

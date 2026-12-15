@@ -70,8 +70,8 @@ between what is visible: TikTok's tabs -> title ~150 · title -> maqam line 12 �
 The maqam line sits 16 px under the title (`marginTop: 16`).
 | Part | Exact spec |
 |---|---|
-| Header | final place y 346, centred. The opening (owner, 2026-12-15: not big-then-small; "more in the middle and then it goes in its place", "really clean, professional"): the song name starts in the middle, in the big note's place (230 px lower), at 84 px (Amiri 700; smaller for a long title so it fits x 151-929), and moves up into its place in ONE ease-in-out glide from 0.9 to 1.7 s, easing to 68 px. Under it, 16 px lower, ONE size (Noto Naskh 600 32 px) riding with it: «اعزفها بيوم» (`#d9c49c`) softly blurs out (6 px blur, 6 px up), then «مقام <maqam>» (muted) blurs in (never both sharp at once), e.g. «حب إيه» / «مقام بياتي» (no «٦ أوتار»). In the loop's last 0.45 s the header fades out, so the restart (the name back in the middle) is a clean change on the beat. Frame 0 is fully lit |
-| Big note | top 520, Amiri 700 168 px (hidden while the song name holds its place in the opening; it fades in and rises 10 px as the name glides up, 1.2-1.7 s; no size change), cream `#F6EFE4`, glow `#EBCB92` (0 0 54 px) + `#F7EDD9` (0 0 14 px); centred on the name alone; a sign (½♭ ♭) is a 0.3 em mark at the name's top right (30 % down); a name ending in ي is raised 0.22 em; octave tag («قرار») beside it in gold |
+| Header | y 346, centred, STILL from frame 0 (owner, 2026-12-15: viewers' eyes go to the neck first "because it's playing"; a title glide and a big-note fade-in were tried and were not smooth enough): the song name, Amiri 700 68 px (smaller for a long title so it fits x 151-929). Under it, 16 px lower, Noto Naskh 600 32 px: «اعزفها بيوم» (`#d9c49c`) first, then from 1.4 s over 1.1 s a ROLL to «مقام <maqam>» (muted; no «٦ أوتار»): the old line rolls up out of a 42 px line and the new one rolls up into it, under a soft top/bottom edge mask, on a slow even sine ease (owner's pick of three tries, fade / roll / word by word: "2 is cleanest"; a spring was rejected, it front-loads the change and reads as sudden). In the loop's last 0.6 s it rolls back to «اعزفها بيوم», so the restart matches frame 0 |
+| Big note | top 520, Amiri 700 168 px (there from frame 0, full size and light; no fade-in), cream `#F6EFE4`, glow `#EBCB92` (0 0 54 px) + `#F7EDD9` (0 0 14 px); centred on the name alone; a sign (½♭ ♭) is a 0.3 em mark at the name's top right (30 % down); a name ending in ي is raised 0.22 em; octave tag («قرار») beside it in gold |
 | Pill | 22 px under the name: ONE pill, Noto Naskh 700 48 px, walnut `#221b15`, 2 px edge; «وتر ٣» in `#F0DCB4`, a thin soft bar (2.5 px x 0.72 em, cream-gold at 45 %, 22 px each side; critique 2026-12-15: a dot beside a digit can read as ٠), then the finger as the same numbered dot as on the neck and the cards (46 px, `#EBCB92`, dark digit; owner's pick 2026-12-15) and «إصبع ثاني» in cream; an open string: «وتر ٣ | ⓪ فاضي» (a ring with ٠) |
 | Neck | centre y 1085, pegbox from x 180, nut x 266, 3.0 px per mm along the strings (600 mm string, fretless: n half steps at 600 x (1 - 2^(-n/12)) mm), across 1.25 x of 1.2 x life (31 -> 39 px per course x 1.25); black ebony board `#0a0807`, 1.5 px hairline edge; pegbox `#241c15` with the string numbers «١-٦» (Noto Naskh 700 38 px, `#b9a98f`; the played one 40 px bold `#EBCB92` on `#2a190c`); cream strings `#e6dccb` at 55 %, the string being played warm gold `#F0DCB4` with a `#EBCB92` glow (10 px at 45 % + 3 px at 60 %), courses 1-5 pairs, 6 single; widths 1.5 1.7 1.9 3.0 3.4 3.9 px (bass clearly thicker); position lines (one per half step) dashed at 16 % |
 | Phrase map | every place the current line uses, as a hollow ring r 20, 2 px `rgba(243,210,139,.15)` with its finger number at `rgba(243,210,139,.22)` 24 px (open strings at the nut); a hint only |
@@ -180,8 +180,17 @@ Archivo (the × of the count badge). Rendered in Chromium (Arabic shaped by the 
   «<song> – عود نوتة بنوتة». A song with more phrases is a series: «الجزء ٢», ... and a playlist per song. The pinned
   comment explains only what the video shows (the finger number, ٠ = open string, ×N), never the removed arrows. Pin the comment in post/pinned.txt. Answer comments
   in the first hour.
-- When: evenings **7-11 PM Riyadh time**, Thursday to Saturday are the most cited (the evidence for Saudi audiences is
-  thin); after two weeks, use the follower-activity hours in his own TikTok Studio instead.
+- When: evenings, best **8-10 PM Riyadh time** (7-11 PM is the wider window; Thursday to Saturday are the most cited; the
+  evidence for Saudi audiences is thin). Never at night or early morning: a new video first goes to a small test group,
+  and how they react in the first hour decides whether it spreads, so post when people are online. After two weeks, use
+  the follower-activity hours in his own TikTok Studio instead.
+- How often: one video a day at most, a new part every 1-2 days (section 13); never two on one day.
+- Which first: the song whose famous part starts at its first note (section 13: choose the phrase by its first 1.5 s).
+  A song whose known part comes after an intro waits until that part is cut out as its own video.
+- Replacing a posted video with a better version: delete (or set to "Only me") the old one, then post the new one on a
+  LATER evening, not the same day. At a few views a deletion costs nothing; TikTok judges each video on its own.
+- Keep a list: the owner's **Downloads/TikTok uploads** folder holds "Upload N - <song> - <singer>.mp4" and
+  "00 - Upload list.txt" (caption and pinned comment per video); a posted video moves into its Posted folder.
 
 ## 10. Does this kind of video work on TikTok?
 The full research, each point marked by how strong its source is, is in `docs/memory/teaching-and-ui/tiktok-research.md`
