@@ -354,7 +354,7 @@ const groupCard = (g: Note[], x: number, op: number, state: 'now' | 'played' | '
     const lit = state !== 'later';
     return (
       <div key={key} style={{ position: 'absolute', left: x, top: B_Y, width: w, height: B_H, opacity: op }}>
-        <div style={{ width: w, height: B_H, boxSizing: 'border-box', borderRadius: 30, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: g.length > 1 ? 16 : 20, direction: 'rtl',
+        <div style={{ width: w, height: B_H, boxSizing: 'border-box', borderRadius: 30, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-start', paddingTop: 30, gap: 16, direction: 'rtl',
           background: state === 'later' ? '#1a1511' : '#221b15' }}>
           <div style={{ font: `700 ${nameSize}px/1.05 "Noto Naskh Arabic"`, color: state === 'now' ? PEARL1 : CREAM, whiteSpace: 'nowrap', position: 'relative' }}><Name ar={n.name_ar} k={0.32} />
             {g.length > 1 && COUNT_STYLE === 'big' && <bdi dir="ltr" style={{ position: 'absolute', left: '100%', top: '0.32em', marginLeft: 6, font: '700 34px/1 "Noto Naskh Arabic"', color: lit ? BRASS_HI : 'rgba(246,239,228,.7)' }}>×{AD(g.length)}</bdi>}
@@ -408,7 +408,7 @@ export const FourCardBar: React.FC<{ notes: Note[] }> = ({ notes }) => {
   // card has been lit for 0.08 s (its first pick)
   const turnAt = (b: number) => {
     const last = pages[b][pages[b].length - 1], t4 = last[last.length - 1].t_on, t5 = pages[b + 1][0][0].t_on;
-    return Math.max(t4 + 0.08, t5 - Math.min(0.25, 0.45 * (t5 - t4)));
+    return Math.max(t4 + 0.08, t5 - 0.25); // 0.25 s ahead when the gap allows it (pages are chosen so it does)
   };
   let pi = 0;
   if (!tail) for (let b = 0; b + 1 < pages.length; b++) { if (t >= turnAt(b)) pi = b + 1; else break; }
@@ -419,6 +419,7 @@ export const FourCardBar: React.FC<{ notes: Note[] }> = ({ notes }) => {
   const right = 540 + (pg.length * w + (pg.length - 1) * gap) / 2; // the row centred, whatever its size
   const cardX = (j: number) => right - (j + 1) * w - j * gap; // card 1 on the right
   const out: React.ReactNode[] = [];
+  const frames: React.ReactNode[] = []; // drawn first, so a card's ×N badge sits on top of the frame (critique round 2)
   pg.forEach((g, j) => {
     const k = firstOf(pi) + j;
     const state = gi < 0 ? 'later' : k === gi ? 'now' : k < gi ? 'played' : 'later';
@@ -429,10 +430,10 @@ export const FourCardBar: React.FC<{ notes: Note[] }> = ({ notes }) => {
   if (gi >= 0 && j >= 0 && j < pg.length) {
     // the very first card is framed from frame 0 (critique 2026-12-15: frame 0 fully lit); later cards crossfade 0.1 s
     const k = gi === 0 ? 1 : Easing.out(Easing.cubic)(Math.max(0, Math.min(1, (t - cards[gi][0].t_on) / FRAME_X)));
-    if (j > 0 && k < 1) out.push(goldFrame(`fo${pi}`, cardX(j - 1), 1 - k, 1, 0, w));
-    out.push(goldFrame(`fr${pi}`, cardX(j), k, k, pulse, w));
+    if (j > 0 && k < 1) frames.push(goldFrame(`fo${pi}`, cardX(j - 1), 1 - k, 1, 0, w));
+    frames.push(goldFrame(`fr${pi}`, cardX(j), k, k, pulse, w));
   }
-  return <div style={{ position: 'absolute', inset: 0 }}>{out}</div>;
+  return <div style={{ position: 'absolute', inset: 0 }}>{frames}{out}</div>;
 };
 
 // ---- the next note's place on the neck, lit a little ahead (the owner: so the finger knows where to land on a page flip):

@@ -71,7 +71,7 @@ The maqam line sits 16 px under the title (`marginTop: 16`).
 | Part | Exact spec |
 |---|---|
 | Header | y 346, centred: title (Amiri 700) the BIGGEST thing on screen for 0-1.2 s (112 px, smaller for a long title so it fits x 151-929; critique + owner 2026-12-15: "make the first second strong"), settling to 50 px by 1.75 s; subtitle 16 px under it (Noto Naskh 600, 38 -> 29 px), e.g. «حب إيه» / «مقام بياتي — ٦ أوتار» (a dash, never a dot beside a digit). Frame 0 is fully lit (no fade-in). It grows back to the opening look in the last 0.5 s (the loop, section 6) |
-| Big note | top 507, Amiri 700 168 px, cream `#F6EFE4`, glow `#EBCB92` (0 0 54 px) + `#F7EDD9` (0 0 14 px); centred on the name alone; a sign (½♭ ♭) is a 0.3 em mark at the name's top right (30 % down); a name ending in ي is raised 0.22 em; octave tag («قرار») beside it in gold |
+| Big note | top 507, Amiri 700 168 px (during the opening 104 px at 80 % light, so the song name is the one focal point; full by 1.75 s; critique round 2), cream `#F6EFE4`, glow `#EBCB92` (0 0 54 px) + `#F7EDD9` (0 0 14 px); centred on the name alone; a sign (½♭ ♭) is a 0.3 em mark at the name's top right (30 % down); a name ending in ي is raised 0.22 em; octave tag («قرار») beside it in gold |
 | Pill | 22 px under the name: ONE pill, Noto Naskh 700 48 px, walnut `#221b15`, 2 px edge; «وتر ٣» in `#F0DCB4`, a thin soft bar (2.5 px x 0.72 em, cream-gold at 45 %, 22 px each side; critique 2026-12-15: a dot beside a digit can read as ٠), then «إصبع ثاني» in cream; open string «وتر ٣ فاضي» |
 | Neck | centre y 1085, pegbox from x 180, nut x 266, 3.0 px per mm along the strings (600 mm string, fretless: n half steps at 600 x (1 - 2^(-n/12)) mm), across 1.25 x of 1.2 x life (31 -> 39 px per course x 1.25); black ebony board `#0a0807`, 1.5 px hairline edge; pegbox `#241c15` with the string numbers «١-٦» (Noto Naskh 700 38 px, `#b9a98f`; the played one 40 px bold `#EBCB92` on `#2a190c`); cream strings `#e6dccb` at 55 %, the string being played warm gold `#F0DCB4` with a `#EBCB92` glow (10 px at 45 % + 3 px at 60 %), courses 1-5 pairs, 6 single; widths 1.5 1.7 1.9 3.0 3.4 3.9 px (bass clearly thicker); position lines (one per half step) dashed at 16 % |
 | Phrase map | every place the current line uses, as a hollow ring r 20, 2 px `rgba(243,210,139,.15)` with its finger number at `rgba(243,210,139,.22)` 24 px (open strings at the nut); a hint only |
@@ -121,9 +121,10 @@ Archivo (the × of the count badge). Rendered in Chromium (Arabic shaped by the 
   each pick's onset frame.
 - Pages (fast songs): a whole page (3-5 cards, section 3) is ALWAYS on screen (no slide, no half cards). Just before the
   next page's first note the bar swaps in place INSTANTLY: a hard cut in one frame, no fade and no motion (owner,
-  2026-12-15: a transition "feels like a note playing"). The cut comes 0.25 s before that note (or 45 % of the last
-  card's time when shorter) and never before the last card has been lit for 0.08 s; the new page waits, its card 1 not
-  yet lit, so the learner reads the whole phrase before it plays.
+  2026-12-15: a transition "feels like a note playing"). The cut comes 0.25 s before that note and never before the last card has
+  been lit for 0.08 s; pages are chosen so a break has a gap of 0.33 s or more (critique round 2), and where the music has
+  no such gap (a continuous fast run) check_pages.py warns: a slow version helps there. The new page waits, its card 1
+  not yet lit, so the learner reads the whole phrase before it plays.
 - Scroll (slow songs): the constant-speed row of section 3.
 - Next place: the next note's place on the neck shows a gold ring `#F0DCB4` with its finger number, rising to 50 %
   within 0.25 s of the current note (80 % and a 3 px ring while on a page's last card); the playing place is a solid
@@ -133,9 +134,11 @@ Archivo (the × of the count badge). Rendered in Chromium (Arabic shaped by the 
   fast it's hard" with the oud in his hands). v01: 13.0 s normal, 17.0 s slow.
 - Phrase map: a new line's rings fade in over 0.3 s; the played place's ring steps aside and returns over 0.25 s.
 - Header: big for 0-1.2 s (ease-in 0-0.45 s), settles 1.2-1.75 s.
-- Tail: 1.1 s after the last note's end, then the file ends (the last 0.6 s of sound fades out). The loop (critique +
-  owner 2026-12-15): in the last 0.5 s the bar shows page 1 again unlit, the big note shows the first note, and the title
-  grows back to its opening size, so the last frame looks like frame 0 and the restart does not jump.
+- Tail: 1.1 s after the last note's end but never more than 1.2 s after the last note STARTS (critique round 2: a long
+  ringing note left a 2.2 s dead end), then the file ends (the last 0.6 s of sound fades out). The loop (critique + owner
+  2026-12-15): in the last 0.5 s the neck, the rings and the card bar show frame 0 exactly (Remotion `<Freeze frame={0}>`:
+  note 1 lit on its string, page 1 with card 1 framed), the big note shows the first note and the title grows back to its
+  opening size, so the last frame looks like frame 0 and the restart does not jump.
 
 ## 7. Sound and export
 - Sound: 48 kHz, first attack at exactly 0.000 s, two-pass loudnorm to **-14 LUFS integrated, true peak -1 dBTP**,
@@ -163,8 +166,12 @@ Archivo (the × of the count badge). Rendered in Chromium (Arabic shaped by the 
 - In TikTok's settings, turn on the high-quality upload option and turn off Data Saver (the names change between app
   versions: look under Settings, "Data Saver" / upload quality). Upload the file as it is: no TikTok filters, no extra
   text on top (the design already holds it), no added music (the sound is ours).
-- Cover: the frame at about 3.4 s (the big note and the neck). Caption: one of post/captions.txt with 5-8 hashtags
-  (#عود #تعلم_العود #نوتات #oud #oudlesson + the song and the singer). Pin the comment in post/pinned.txt. Answer comments
+- Cover: the frame at about 0.5 s (the song name big, the neck and page 1; critique round 2: at 3.4 s the cover showed
+  only a note, not the song). Caption: one of post/captions.txt: the FIRST line says «تعليم عزف «<song>» على العود –
+  <singer> | الجزء ١» (search reads the caption; «تعليم عود» as words, not only hashtags), then 5-8 hashtags
+  (#عود #تعلم_العود #نوتات #oud #oudlesson + the song and the singer). Rename the video's sound once in TikTok to
+  «<song> – عود نوتة بنوتة». A song with more phrases is a series: «الجزء ٢», ... and a playlist per song. The pinned
+  comment explains only what the video shows (the finger number, ٠ = open string, ×N), never the removed arrows. Pin the comment in post/pinned.txt. Answer comments
   in the first hour.
 - When: evenings **7-11 PM Riyadh time**, Thursday to Saturday are the most cited (the evidence for Saudi audiences is
   thin); after two weeks, use the follower-activity hours in his own TikTok Studio instead.

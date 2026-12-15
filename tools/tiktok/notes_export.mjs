@@ -93,6 +93,9 @@ const pageScore = (i, j) => {
   for (let k = i; k < j - 1; k++) v -= 0.8 * brk(k); // a rest inside a page splits a phrase across the swap
   const dur = (j < N ? cFirst(j) : END) - (i === 0 ? 0 : cFirst(i));
   if (dur < 1.2) v -= 3;
+  // the next page must be on screen 0.25 s before its first note, after this page's last card has sounded 0.08 s: a
+  // break needs a gap of 0.33 s or more (critique round 2: two v01 cuts came only 0.1 s ahead)
+  if (j < N && cFirst(j) - cLast(j - 1) < 0.33) v -= 1.2;
   return v;
 };
 let pageStarts = [0];

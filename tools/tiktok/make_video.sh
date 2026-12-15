@@ -34,7 +34,7 @@ avail=$(df -g / | awk 'NR==2{print $4}'); [ "$avail" -ge 10 ] || { echo "less th
 
 echo "1/6 notes from the app's own data (js/library.js buildPass)"
 node "$REPO/tools/tiktok/notes_export.mjs" "$SONG" "$VER" "$PASS" "$DATA" "$FPS" "$SPEED" "$MAXS"
-DUR=$(python3 -c "import json,math;d=json.load(open('$DATA/notes.json'));print(math.ceil(round((d['end_s']+$TAIL)*$FPS,6))/$FPS)")   # a whole number of frames
+DUR=$(python3 -c "import json,math;d=json.load(open('$DATA/notes.json'));e=min(d['end_s']+$TAIL,d['notes'][-1]['t_on']+1.2);print(math.ceil(round(e*$FPS,6))/$FPS)")   # a whole number of frames; at most 1.2 s after the last note STARTS (critique round 2: v02 had a 2.2 s ringing tail)
 
 echo "2/6 the app's oud sound (his plucks), first attack at 0.000 s, $DUR s"
 node "$REPO/tools/tiktok/app_sound.cjs" "$SONG" "$VER" "$PASS" "$DATA/app_sound.wav" "$DUR" 0 "$SPEED" "$MAXS"

@@ -31,12 +31,15 @@ export const NoteName: React.FC<{ notes: Note[]; top?: number; size?: number; si
   const k = changed && !tail ? ease(Math.min(1, age / 0.12)) : 1;
   // the opening (critique 2026-12-15): the song name is the biggest thing for 0-1.2 s, the big note 120 px, then it grows
   // to its full size by 1.75 s; the box keeps its full height, so nothing below it moves
-  const fontPx = 120 + (size - 120) * settleOf(frame / fps, durationInFrames / fps);
+  const sq = settleOf(frame / fps, durationInFrames / fps);
+  // critique round 2: during the opening the big note is smaller (104 px) and a little dim (80 %), so the song name is the
+  // one focal point; it reaches full size and light by 1.75 s
+  const fontPx = 104 + (size - 104) * sq, introDim = 0.8 + 0.2 * sq;
   const [base, sign] = nameParts(n.name_ar);
   const glow = 0.35 + 0.35 * Math.exp(-age / 0.25);
   return (
     <div style={{ position: 'absolute', left: SAFE_L, width: SAFE_W, top, height: 360, direction: 'rtl', textAlign: 'center' }}>
-      <div style={{ height: Math.round(size * 1.42), display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: 0.55 + 0.45 * k, translate: `0px ${(6 * (1 - k)).toFixed(2)}px` }}>
+      <div style={{ height: Math.round(size * 1.42), display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: (0.55 + 0.45 * k) * introDim, translate: `0px ${(6 * (1 - k)).toFixed(2)}px` }}>
         <bdi dir="ltr" style={{ font: `700 ${fontPx.toFixed(1)}px/1 Amiri`, color: PEARL, textShadow: `0 0 54px rgba(235,203,146,${(glow * 0.6).toFixed(3)}), 0 0 14px rgba(247,231,198,${(glow * 0.6).toFixed(3)})` }}>
           <Name base={base} sign={sign} k={0.3} top="30%" lift={0.22} />
         </bdi>

@@ -1,12 +1,12 @@
 // One scene: the hook band, the note now, the neck, the note lane. Fonts are the app's own (fonts/, SIL OFL).
 import React, { useEffect, useState } from 'react';
-import { AbsoluteFill, continueRender, delayRender, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
+import { AbsoluteFill, continueRender, delayRender, Freeze, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
 import { BG, CARD, CREAM, MUTED, SAFE_L, SAFE_W, setCenterY, setWidthK, TEXT } from './geometry';
 import { Look, NeckArt } from './NeckArt';
 import { Strings } from './Strings';
 import { LaneKey, NoteLane, NoteName } from './Labels';
 import { barModeOf, setCountStyle, CompactNow, FourCardBar, GhostDots, Highway, MiniStrip, NextDot, NowLine, PhraseMap, ScrollBar } from './Variants';
-import { Note, settleOf } from './timeline';
+import { inTail, Note, settleOf } from './timeline';
 
 export type NeckProps = { count?: 'dots' | 'badge' | 'big' | 'counter'; notes: Note[]; durationS: number; hook: string; example?: boolean; transparent?: boolean; look?: Look; title?: string; singer?: string; sub?: string; cards?: 'auto' | 'pages' | 'scroll' };
 
@@ -55,6 +55,12 @@ const LAYOUT = {
 
 export const NeckLesson: React.FC<NeckProps> = ({ notes, hook, example, transparent, look = 'A', title = 'حب إيه', sub = 'مقام بياتي — ٦ أوتار', cards = 'auto', count = 'badge' }) => {
   useFonts();
+  const frame = useCurrentFrame();
+  const { fps, durationInFrames } = useVideoConfig();
+  // the loop (critique round 2, 2026-12-15): in the tail the neck, the rings and the card bar show frame 0 exactly (note 1
+  // lit on its string, page 1 with card 1 framed), so the restart does not jump; the header and big note grow back smoothly
+  const tail = inTail(frame, fps, durationInFrames);
+  const F = ({ children }: { children: React.ReactNode }) => (tail ? <Freeze frame={0}>{children}</Freeze> : <>{children}</>);
   setCountStyle(count);
   const L = LAYOUT[look];
   setWidthK(L.k); setCenterY(L.neck);
@@ -99,10 +105,10 @@ export const NeckLesson: React.FC<NeckProps> = ({ notes, hook, example, transpar
         <>
           <NoteName notes={notes} top={L.name} size={L.size} single={look === 'A3' || look === 'A3W'} />
           <NeckArt look={look === 'A2' || look === 'A3' || look === 'A3W' ? 'A' : look} />
-          <Strings notes={notes} />
-          {look === 'A3' && <PhraseMap notes={notes} />}
-          {look === 'A3' && <NextDot notes={notes} />}
-          {look === 'A3' ? ((cards === 'auto' ? barModeOf(notes) : cards) === 'scroll' ? <ScrollBar notes={notes} /> : <FourCardBar notes={notes} />) : <NoteLane notes={notes} y={L.lane} stringText={look === 'A2' || look === 'A3W'} words={look === 'A3W'} />}
+          <F><Strings notes={notes} /></F>
+          {look === 'A3' && <F><PhraseMap notes={notes} /></F>}
+          {look === 'A3' && <F><NextDot notes={notes} /></F>}
+          {look === 'A3' ? <F>{(cards === 'auto' ? barModeOf(notes) : cards) === 'scroll' ? <ScrollBar notes={notes} /> : <FourCardBar notes={notes} />}</F> : <NoteLane notes={notes} y={L.lane} stringText={look === 'A2' || look === 'A3W'} words={look === 'A3W'} />}
           {look !== 'A2' && look !== 'A3' && look !== 'A3W' && <LaneKey y={look === 'A' ? L.lane + 340 : look === 'B' ? L.lane + 262 : L.lane + 272} />}
         </>
       )}
