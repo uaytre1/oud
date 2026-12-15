@@ -23,6 +23,10 @@ export const COUNT_S = 0.9;
 const smooth = (x: number) => { const c = Math.max(0, Math.min(1, x)); return c * c * (3 - 2 * c); };
 // the promise line's fade into the maqam: 0 = «اعزفها بيوم», 1 = the maqam; back to the promise in the loop's tail
 export const promiseOf = (t: number, durS: number) => Math.min(smooth((t - 1.1) / 0.5), smooth((durS - LOOP_S + 0.35 - t) / 0.35));
+// the opening (owner, 2026-12-15: "really clean, professional"): 0 = the song name in the middle (the big note's place),
+// 1 = in its place at the top; one ease-in-out move from 0.9 s to 1.7 s, used by the header and the big note alike
+export const easeInOut = (x: number) => { const c = Math.max(0, Math.min(1, x)); return c < 0.5 ? 4 * c * c * c : 1 - (-2 * c + 2) ** 3 / 2; };
+export const introOf = (t: number) => easeInOut((t - 0.9) / 0.8);
 export const settleOf = (t: number, durS: number) => Math.min(smooth((t - 1.2) / 0.55), smooth((durS - LOOP_S + 0.35 - t) / 0.35));
 export const inTail = (frame: number, fps: number, durationInFrames: number) => frame >= durationInFrames - Math.round(LOOP_S * fps);
 

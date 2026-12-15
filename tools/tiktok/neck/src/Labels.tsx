@@ -5,7 +5,7 @@ import React from 'react';
 import { Easing, interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
 import { AD, BRASS_HI, CREAM, FINGER_LABEL, FINGER_SHORT, FINGER_WORD, GOLD, INK, MUTED, PEARL, PEARL1, PEARL2, SAFE_L, SAFE_R, SAFE_W } from './geometry';
 const SAFE_R_L = SAFE_R - 76; // the clear area's right edge in the strip's own coordinates
-import { COUNT_S, currentIndex, inTail, Note, onsetFrame, OPTS, settleOf } from './timeline';
+import { COUNT_S, currentIndex, inTail, introOf, Note, onsetFrame, OPTS } from './timeline';
 
 const ease = Easing.bezier(0.22, 1, 0.36, 1);
 const nameParts = (ar: string) => { const m = ar.match(/^(.*?)(½?[♭♯♮])$/); return m ? [m[1], m[2]] : [ar, '']; };
@@ -38,10 +38,10 @@ export const NoteName: React.FC<{ notes: Note[]; top?: number; size?: number; si
   const k = changed && !tail ? ease(Math.min(1, age / 0.12)) : 1;
   // the opening (critique 2026-12-15): the song name is the biggest thing for 0-1.2 s, the big note 120 px, then it grows
   // to its full size by 1.75 s; the box keeps its full height, so nothing below it moves
-  const sq = settleOf(frame / fps, durationInFrames / fps);
-  // critique round 2: during the opening the big note is smaller (104 px) and a little dim (80 %), so the song name is the
-  // one focal point; it reaches full size and light by 1.75 s
-  const fontPx0 = 104 + (size - 104) * sq, introDim0 = 0.8 + 0.2 * sq;
+  // the opening (owner, 2026-12-15): the song name sits in this place first; the big note fades in (and rises 10 px) as
+  // the name glides up, from 1.2 s to 1.7 s; no change of size
+  const m = introOf(frame / fps), show = Math.max(0, Math.min(1, (m - 0.35) / 0.65));
+  const fontPx0 = size, introDim0 = show * show * (3 - 2 * show);
   // the count-in (critique round 3, owner: "a count is good"): the last COUNT_S shows «٣ ٢ ١» in the big-note slot, so
   // the replay becomes a play-along; the pill already shows where to start (note 1) in the loop's tail
   const left = durationInFrames / fps - frame / fps, counting = OPTS.countIn && left <= COUNT_S;
@@ -51,7 +51,7 @@ export const NoteName: React.FC<{ notes: Note[]; top?: number; size?: number; si
   const fontPx = counting ? size : fontPx0, introDim = counting ? 1 : introDim0;
   return (
     <div style={{ position: 'absolute', left: SAFE_L, width: SAFE_W, top, height: 360, direction: 'rtl', textAlign: 'center' }}>
-      <div style={{ height: Math.round(size * 1.42), display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: (0.55 + 0.45 * k) * introDim, translate: `0px ${(6 * (1 - k)).toFixed(2)}px` }}>
+      <div style={{ height: Math.round(size * 1.42), display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: (0.55 + 0.45 * k) * introDim, translate: `0px ${(6 * (1 - k) + 10 * (1 - introDim)).toFixed(2)}px` }}>
         <bdi dir="ltr" style={{ font: `700 ${fontPx.toFixed(1)}px/1 Amiri`, color: PEARL, textShadow: `0 0 54px rgba(235,203,146,${(glow * 0.6).toFixed(3)}), 0 0 14px rgba(247,231,198,${(glow * 0.6).toFixed(3)})` }}>
           <Name base={base} sign={sign} k={0.3} top="30%" lift={0.22} />
         </bdi>

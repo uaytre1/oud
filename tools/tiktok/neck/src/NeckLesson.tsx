@@ -6,7 +6,7 @@ import { Look, NeckArt } from './NeckArt';
 import { Strings } from './Strings';
 import { LaneKey, NoteLane, NoteName } from './Labels';
 import { barModeOf, setCountStyle, CompactNow, FourCardBar, GhostDots, Highway, MiniStrip, NextDot, NowLine, PhraseMap, ScrollBar } from './Variants';
-import { inTail, Note, Opts, OPTS, promiseOf, setOpts, settleOf } from './timeline';
+import { easeInOut, inTail, introOf, Note, Opts, OPTS, setOpts } from './timeline';
 
 export type NeckProps = { count?: 'dots' | 'badge' | 'big' | 'counter'; notes: Note[]; durationS: number; hook: string; example?: boolean; transparent?: boolean; look?: Look; title?: string; singer?: string; sub?: string; cards?: 'auto' | 'pages' | 'scroll'; opts?: Partial<Opts> };
 
@@ -26,21 +26,26 @@ const useFonts = () => {
 const SongHeader: React.FC<{ title: string; sub: string }> = ({ title, sub }) => {
   const frame = useCurrentFrame();
   const { fps, durationInFrames } = useVideoConfig();
-  // the opening (critique 2026-12-15, owner: "make the first second strong"): frame 0 fully lit, the song name the
-  // biggest thing on screen (up to 112 px, smaller for a long name so it fits x 151-929), settling to 50 px by 1.75 s;
-  // it grows back in the loop's tail (timeline.ts settleOf)
-  const q = settleOf(frame / fps, durationInFrames / fps), p = promiseOf(frame / fps, durationInFrames / fps);
-  const big = Math.min(112, Math.floor(740 / (0.5 * Math.max(4, [...title].length))));
+  const t = frame / fps, durS = durationInFrames / fps;
+  // the opening (owner, 2026-12-15: not big-then-small; "more in the middle and then it goes in its place ... really
+  // clean, professional"): the song name starts in the middle, in the big note's place, at 84 px, and moves up into its
+  // place at the top in one ease-in-out glide (0.9-1.7 s), easing to 68 px (larger than before). The line under it keeps
+  // ONE size (32 px) and rides with it; «اعزفها بيوم» blurs out softly, then «مقام <maqam>» blurs in (never both sharp).
+  // In the loop's last 0.45 s the header fades out, so the restart (the name back in the middle) is a clean change on the beat.
+  const m = introOf(t);
+  const cap = (px: number) => Math.min(px, Math.floor(760 / (0.5 * Math.max(4, [...title].length))));
+  const fs = cap(84) + (cap(68) - cap(84)) * m, drop = 230 * (1 - m);
+  const out = easeInOut((m - 0.12) / 0.4), inn = easeInOut((m - 0.45) / 0.45);
+  const fade = 1 - easeInOut((t - (durS - 0.45)) / 0.45);
   return (
-    <div style={{ position: 'absolute', left: SAFE_L, width: SAFE_W, top: OPTS.tight ? 406 : 346, direction: 'rtl', textAlign: 'center' }}>
-      <div style={{ font: `700 ${(big - (big - 50) * q).toFixed(1)}px/1.1 Amiri`, color: CREAM }}>{title}</div>
-      {/* the line under the title (owner, 2026-12-15): «اعزفها بيوم» at the start, then a clean hand-over (0.5 s: the line rises
-          8 px and fades out, then the maqam rises in from 8 px below; never both at once) to the maqam alone, «مقام نهاوند» */}
-      <div style={{ position: 'relative', font: `600 ${(38 - 9 * q).toFixed(1)}px/1.3 "Noto Naskh Arabic"`, color: q < 1 ? '#c9b48f' : MUTED, marginTop: 16 }}>
+    <div style={{ position: 'absolute', left: SAFE_L, width: SAFE_W, top: OPTS.tight ? 406 : 346, direction: 'rtl', textAlign: 'center',
+      translate: `0px ${drop.toFixed(2)}px`, opacity: fade }}>
+      <div style={{ font: `700 ${fs.toFixed(2)}px/1.1 Amiri`, color: CREAM }}>{title}</div>
+      <div style={{ position: 'relative', font: '600 32px/1.3 "Noto Naskh Arabic"', marginTop: 16 }}>
         {OPTS.promise ? <>
-          <div style={{ opacity: 1 - Math.min(1, 2 * p), translate: `0px ${(-8 * Math.min(1, 2 * p)).toFixed(2)}px`, color: '#d9c49c' }}>{OPTS.promise}</div>
-          <div style={{ position: 'absolute', inset: 0, opacity: Math.max(0, 2 * p - 1), translate: `0px ${(8 * (1 - Math.max(0, 2 * p - 1))).toFixed(2)}px` }}>{sub}</div>
-        </> : sub}
+          <div style={{ color: '#d9c49c', opacity: 1 - out, filter: `blur(${(6 * out).toFixed(2)}px)`, translate: `0px ${(-6 * out).toFixed(2)}px` }}>{OPTS.promise}</div>
+          <div style={{ position: 'absolute', inset: 0, color: MUTED, opacity: inn, filter: `blur(${(6 * (1 - inn)).toFixed(2)}px)`, translate: `0px ${(6 * (1 - inn)).toFixed(2)}px` }}>{sub}</div>
+        </> : <div style={{ color: MUTED }}>{sub}</div>}
       </div>
     </div>
   );
@@ -49,7 +54,7 @@ const SongHeader: React.FC<{ title: string; sub: string }> = ({ title, sub }) =>
 const LAYOUT = {
   A: { k: 1.25, neck: 885, name: 318, size: 168, lane: 1130 },
   A2: { k: 1.25, neck: 885, name: 318, size: 168, lane: 1130 },
-  A3: { k: 1.25, neck: 1085, name: 507, size: 168, lane: 1130 }, // the final template (owner, 2026-12-14: picture 4); moved down 2026-12-15 (owner: clear of TikTok's top tabs, no empty band above the caption)
+  A3: { k: 1.25, neck: 1085, name: 520, size: 168, lane: 1130 }, // the final template (owner, 2026-12-14: picture 4); moved down 2026-12-15 (owner: clear of TikTok's top tabs, no empty band above the caption)
   A3W: { k: 1.25, neck: 885, name: 318, size: 168, lane: 1130 },
   B2: { k: 1.6, neck: 1010, name: 330, size: 150, lane: 1300 },
   C2: { k: 1, neck: 0, name: 290, size: 150, lane: 0 },

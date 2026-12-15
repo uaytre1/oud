@@ -351,6 +351,8 @@ export let COUNT_STYLE: 'dots' | 'badge' | 'big' | 'counter' = 'badge'; // the o
 export const setCountStyle = (c: typeof COUNT_STYLE) => { COUNT_STYLE = c; };
 const groupCard = (g: Note[], x: number, op: number, state: 'now' | 'played' | 'later', key: string, curNote: Note, pulse = 0, w = B_W, nameSize = 68) => {
     const n = g[0], q = state === 'now' ? g.findIndex((m) => m.i === curNote.i) : -1;
+    // cards still to come are plain cream; the playing and played cards are cream-gold (owner, 2026-12-15, after trying one
+    // tone for all: "I like the cards yet to come plain cream, it was clean")
     const lit = state !== 'later';
     return (
       <div key={key} style={{ position: 'absolute', left: x, top: B_Y, width: w, height: B_H, opacity: op }}>
