@@ -7,6 +7,14 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-15 [claude] Code words: one word orders a whole process
+- New: `docs/memory/core/code-words.md` (17 words, steps, proof lines), linked from `AGENTS.md`, the index and the prompt
+  standard. Changed: `tools/guard/agent_guard.py`, new `code_word_steps()`, used only for UserPromptSubmit in Claude sessions.
+- Tested: 13 prompts (ordinary "fat" and "dont stop work" ignored, pasted and agent text ignored), odd and empty input,
+  a missing file, the frozen-file block and the Antigravity format still work; about 30 ms. Seen working in a live session.
+  One practice job by a fresh agent. Not tested: Codex, Antigravity, a big job. Antigravity gets no automatic steps.
+- Next: use MOC and HOLD POINT on the next real change, and read the proof lines.
+
 ## 2026-12-15 [claude] Prompt keywords: professional words by field, and his messages translated
 - New: `docs/memory/core/prompt-keywords.md`, nine fields and six translated messages, linked from the standard and the index.
 - Checked: the main glossaries, the technique survey and the vocabulary study were read directly; others only through

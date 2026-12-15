@@ -50,6 +50,9 @@ Use the shared tool routine in `docs/memory/core/tool-routine.md` at session sta
 - **Turn the owner's words into a proper brief.** Before handing work to another agent, or starting big or unclear work,
   follow `docs/memory/core/prompt-standard.md`: split his message, look up what can be looked up, ask him at most 3 short
   questions with a recommended answer (none when he is away), and quote his words in the brief. (intent, not enforced)
+- **Code words are orders.** When the owner or a brief uses one (MOC, RCA, HOLD POINT, PUNCH LIST, HANDOVER ...), open
+  `docs/memory/core/code-words.md`, do every step under that word and give its proof line. (Claude sessions get the steps
+  automatically when the owner uses the word; otherwise intent, not enforced)
 - **Log every session** in `docs/memory/logs/latest.md`: newest first, one dated entry, tagged `[claude]`, `[codex]`, or `[antigravity]`,
   saying what changed, what was tested, and what is left. Never edit another agent's entries; add a
   correction line instead.
@@ -78,6 +81,7 @@ Use the shared tool routine in `docs/memory/core/tool-routine.md` at session sta
 | Measured facts about listening (picks, pitch, latency) | `docs/memory/songs-and-audio/detection.md` |
 | How the owner works and what he has said | `docs/memory/core/owner.md` |
 | Turning the owner's message into a brief for another agent | `docs/memory/core/prompt-standard.md` |
+| What a code word orders you to do, step by step | `docs/memory/core/code-words.md` |
 | Settled questions and rejected options | `docs/memory/core/decisions.md` |
 | History, newest first | `docs/memory/logs/latest.md` |
 | Plan and idea backlog | `TODO.md` |

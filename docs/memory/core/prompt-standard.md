@@ -84,6 +84,9 @@ REPORT       What to send back, how long, where files go. Include what was not t
 ```
 
 Rules for writing it:
+- **Use a code word where one fits** (`docs/memory/core/code-words.md`): it orders a whole process and asks for proof. Paste
+  its steps into a brief for an agent that cannot open the file. The owner does not have to use them: you add them.
+- **Write direct orders**, not "if you can" or "when possible". Rules worded with "if" are followed less.
 - **Goal and limits, not a script.** Give steps only when the order matters. The worker chooses the way.
 - **Give the reason with each rule.** "Short tests, because long ones block the Mac" also covers cases you did not list.
 - **Say what to do**, not only what to avoid. Add a "leave alone" list when something nearby is easy to break.

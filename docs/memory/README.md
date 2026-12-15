@@ -34,6 +34,7 @@ The December 7 guided setup and upload playback changes are in `docs/memory/teac
 | `docs/memory/core/architecture.md` | Code map, data flow, screens, take format | touching code |
 | `docs/memory/core/decisions.md` | Settled questions and rejected options, dated | before proposing or re-investigating |
 | `docs/memory/core/prompt-standard.md` | **From the owner's words to a worker's brief**: the steps, when to ask him, the brief, his words in professional terms | before handing work to another agent, or starting big or unclear work |
+| `docs/memory/core/code-words.md` | **Code words**: one word that orders a whole process (MOC, RCA, HOLD POINT ...), its steps and its proof line | the owner or a brief uses one; writing a brief |
 | `docs/memory/core/prompt-keywords.md` | Professional keywords by field for what the owner describes, and his messages translated | writing a brief; open only the section for the job |
 | `docs/memory/core/prompt-research.md` | The evidence and sources behind that standard | changing the standard |
 | `docs/memory/core/ideas-standard.md` | **Develop and join, do not ditch**: a failed line stops a build, not an idea; the ledger entry every fail gets | when a fix fails its line, before dropping any idea |

@@ -7,7 +7,8 @@ Works identically for BOTH:
 
 Enforces:
   1. SessionStart: auto-injects STATE.md, ready Beads tasks (`bd`), and unread peer Messages/.
-  2. PreInvocation / UserPromptSubmit: auto-injects newly arrived peer Messages/ immediately.
+  2. PreInvocation / UserPromptSubmit: auto-injects newly arrived peer Messages/ immediately. UserPromptSubmit also adds the
+     steps of any code word used in the prompt (docs/memory/core/code-words.md). It only adds text and never blocks.
   3. PostToolUse (Read / read_file / Bash / run_command): records which standard docs were read in this session.
   4. PreToolUse (Edit / Write / edit_file / write_file):
      - HARD BLOCKS edits to frozen `tools/fable/original/` and `js/detector-worklet.js`.
@@ -173,6 +174,36 @@ def check_new_messages(agy, skey):
     return ''
 
 
+def code_word_steps(prompt):
+    """The steps of each code word in the prompt (at most 4), or ''. Any error returns '': a prompt is never blocked here.
+
+    In code-words.md each '### WORD' section has a 'Say:' line of aliases. An alias in capitals (MOC, FAT) matches only in
+    capitals, because 'fat' or "don't stop work" are ordinary words; the others match in any case.
+    """
+    try:
+        text = re.sub(r'<(system-reminder|pasted_content|side-sessions-event|agent-message|cross-session-message|task-notification)\b.*?</\1[^>]*>', ' ', str(prompt or ''), flags=re.S)[:3000]
+        doc = (REPO / 'docs' / 'memory' / 'core' / 'code-words.md').read_text(encoding='utf-8')
+        hits = []
+        for sec in re.split(r'\n(?=##)', doc):
+            say = re.search(r'^Say: (.+)$', sec, re.M)
+            if not sec.startswith('### ') or not say:
+                continue
+            for alias in (a.strip() for a in say.group(1).split(',')):
+                flags = 0 if alias == alias.upper() else re.I
+                m = re.search(r'(?<![\w-])' + re.escape(alias) + r'(?![\w-])', text, flags)
+                if m:
+                    hits.append((m.start(), sec.strip()))
+                    break
+        if not hits:
+            return ''
+        hits.sort()
+        return ('=== CODE WORDS IN THIS MESSAGE (docs/memory/core/code-words.md) ===\n'
+                'The message uses the words below. Where it uses them as code words, do every step and give the proof line.\n\n'
+                + '\n\n'.join(s for _, s in hits[:4]))
+    except Exception:
+        return ''
+
+
 def record_reads_from_tool(p, agy, skey):
     tc = p.get('toolCall', {}) if agy else {'name': p.get('tool_name', ''), 'args': p.get('tool_input', {})}
     name = (tc.get('name') or '').lower()
@@ -286,6 +317,8 @@ def main():
 
     if ev in ('PreInvocation', 'UserPromptSubmit'):
         fresh = check_new_messages(agy, skey)
+        if not agy:
+            fresh = '\n\n'.join(x for x in (fresh, code_word_steps(p.get('prompt'))) if x)
         if agy:
             steps = [{'systemMessage': {'systemMessage': fresh}}] if fresh else []
             print(json.dumps({'injectSteps': steps}))

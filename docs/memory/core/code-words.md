@@ -1,0 +1,223 @@
+---
+authority: rule
+status: live
+---
+# Code words: one word, one whole process
+
+Borrowed from engineering and heavy industry, where one term means a fixed procedure that everybody knows. The owner, a
+brief or any agent can use them. **A code word is an order: do every step under it, then give its proof line.** The word
+without the proof line counts as not done. Combine them: "MOC the upload bar, HOLD POINT before release."
+
+How strict a line in a brief is (RFC 2119): **MUST** has no exceptions. **SHOULD** is done unless a stated reason is better.
+**MAY** is free choice. Use MUST for few things, only where breaking it does real harm.
+
+| The owner wants | Say |
+|---|---|
+| tell me what you understood first | TOOLBOX TALK |
+| know where we are before changing | BASELINE |
+| change something I already like, safely | MOC |
+| find the real reason | RCA |
+| this breaks our standard | NCR |
+| stop and wait for my yes | HOLD POINT |
+| show me, but carry on | WITNESS POINT |
+| it needs my permission | PERMIT |
+| test it here, then in real life | FAT, SAT |
+| everything still wrong, in one list | PUNCH LIST |
+| no new ideas, finish it | SCOPE FREEZE |
+| several agents at once, no clashes | SIMOPS |
+| ready to go live? | GO / NO-GO |
+| it is getting worse | STOP WORK |
+| a new chat takes over | HANDOVER |
+| make the papers match reality | AS-BUILT |
+| don't repeat mistakes | LESSONS LEARNED |
+
+## Before the work
+
+### TOOLBOX TALK
+Say: toolbox talk
+1. State the job in one sentence, in plain words.
+2. State the plan in at most 3 lines and the biggest risk in 1 line.
+3. Give the odds that it works, and why.
+4. Start. This is information, not a question.
+
+PROOF: `TOOLBOX TALK: job ..., risk ..., odds ...%`
+
+### BASELINE
+Say: baseline
+1. Measure the present state with a check that can be run again in the same way.
+2. Save the number, the version and the exact command or clip.
+3. Run the same check after the work, and report both numbers, also when the new one is worse.
+
+PROOF: `BASELINE: before ..., after ..., same check ..., version ...`
+
+### PERMIT
+Say: PERMIT, permit to work
+Needed for anything public, paid, permanent, or for a long test. Earlier permits do not carry over.
+1. State what will be done, to what, and for how long.
+2. State what could go wrong and how it is undone, or that it cannot be undone.
+3. Ask for a yes in its own line. Wait for it.
+4. Do only what the permit says. Report when it is finished and the permit is closed.
+
+PROOF: `PERMIT: yes given on (date) for ..., closed`
+
+## Changing and fixing
+
+### MOC
+Say: MOC, management of change
+For anything the owner approved or that already works.
+1. Write what it is now, what it becomes, and the reason.
+2. List what else it touches: files, songs, screens, standards, other agents' work.
+3. Keep the working version, and write the one step that brings it back. Keep it until the owner has accepted the new one.
+4. Change only that. Compare before and after with the same check or picture.
+5. Update the standard that describes it, and tell every agent whose work it touches.
+
+PROOF: `MOC: now ... -> new ..., touches ..., way back ..., standard updated ...`
+
+### RCA
+Say: RCA, root cause
+1. Reproduce the fault, and save the shortest case that shows it.
+2. Measure. List the possible causes and what each one would look like in the data.
+3. Ask "why" until the answer is something that can be changed.
+4. Prove it: remove the cause and the fault goes, put it back and the fault returns.
+5. Fix the cause, then check other songs, screens or clips for the same fault.
+6. Add a check that would have caught it.
+
+PROOF: `RCA: cause ..., proven by ..., fixed in ..., also checked ..., new check ...`
+
+### NCR
+Say: NCR, non-conformance
+Something does not meet a written standard.
+1. Name the standard and the line it breaks.
+2. Show the evidence: number, picture or time.
+3. Decide: correct it, redo it, or ask the owner to accept it as it is. Never hide it.
+4. Close it only after the same check passes.
+
+PROOF: `NCR: breaks (standard, line), evidence ..., decision ..., closed yes / no`
+
+### STOP WORK
+Say: STOP WORK
+Any agent may call it, with no permission: results get worse, two agents clash, or the work leaves its scope.
+1. Stop the work. Start nothing new.
+2. Leave everything in a safe state: the last good version live, nothing half saved.
+3. Report what happened, what is safe, and what is needed to start again.
+4. Start again only after the cause is dealt with.
+
+PROOF: `STOP WORK: reason ..., safe state ..., needed to restart ...`
+
+## Checking
+
+### HOLD POINT
+Say: hold point
+1. Finish the part before the hold point completely.
+2. Show the result: the sample, picture or number.
+3. Ask for the yes in one line, then stop this job and wait. Silence is not a yes. Other jobs go on.
+
+PROOF: `HOLD POINT: shown ..., released by owner on ...`
+
+### WITNESS POINT
+Say: witness point
+1. Show the result and say what comes next.
+2. Carry on without waiting. Keep the step easy to undo until he has seen it.
+
+PROOF: `WITNESS POINT: shown ..., continued with ...`
+
+### FAT
+Say: FAT, factory test
+The test on our own machine, before it reaches the real place.
+1. List the pass marks before testing.
+2. Test on this Mac: each mark gets pass or fail, with its number.
+3. Any fail goes on the PUNCH LIST.
+
+PROOF: `FAT: ... of ... passed, failed: ...`
+
+### SAT
+Say: SAT, site test
+The test in the real place: his phone, the live site, the real app.
+1. Test the live thing with the same pass marks as the FAT.
+2. Give the owner the one or two steps only he can do, in plain words.
+3. Report "not done" for every mark nobody has tested there. A browser on the Mac is not a SAT.
+
+PROOF: `SAT: on (device), ... of ... passed, not done: ...`
+
+### PUNCH LIST
+Say: punch list
+1. Go through the whole thing and list every open fault, with its place.
+2. Mark each A or B. A: must be fixed before release. B: can follow after.
+3. Give each one an owner and close them one by one, each with its check.
+4. No release with an open A.
+
+PROOF: `PUNCH LIST: A ... open, B ... open, closed today ...`
+
+### GO / NO-GO
+Say: go/no-go, go / no-go
+1. Check: FAT passed, no open A, way back ready, standard and log updated, `docs/memory/core/release.md` followed.
+2. Any "no" means NO-GO, with the reason.
+3. GO still needs a PERMIT when the owner has not already allowed this release.
+
+PROOF: `GO / NO-GO: GO or NO-GO, because ...`
+
+## Running the team
+
+### SCOPE FREEZE
+Say: scope freeze, freeze the scope
+1. List what is in the job. Nothing is added from now on.
+2. New ideas go to `TODO.md` with one line each.
+3. Finish, check and close what is in.
+
+PROOF: `SCOPE FREEZE: in ..., parked ..., finished ...`
+
+### SIMOPS
+Say: SIMOPS, simultaneous operations
+1. List every agent working now, its job and its files.
+2. Find overlaps. Two jobs on one file: one waits.
+3. Name who merges and in which order.
+4. Update the list when a job starts or ends.
+
+PROOF: `SIMOPS: ... agents, overlaps ..., merge order ...`
+
+### HANDOVER
+Say: handover, hand over, handoff, hand off
+Write for someone who knows nothing.
+1. State what is live, what is half done, what is broken, and what must not be touched.
+2. Give the owner's standing wishes, the next exact step, and the files to read in order.
+3. List what was tried and failed, with the reason.
+4. The receiver reads it and says back in 5 lines: state, next step, risks, rules, questions.
+5. The giver corrects the 5 lines. Only then is it handed over.
+
+PROOF: `HANDOVER: file ..., said back by ..., corrections ...`
+
+### AS-BUILT
+Say: as-built, as built
+1. Compare the documents with what really exists now.
+2. Correct the documents to match. Remove what is no longer true.
+3. Where reality is the wrong one, raise an NCR instead.
+
+PROOF: `AS-BUILT: checked ..., corrected ..., NCR raised ...`
+
+### LESSONS LEARNED
+Say: lessons learned
+1. Write what worked and what failed, each with its reason and number.
+2. Say what would make a failed idea worth trying again.
+3. Put each lesson in its one home: a standard, `docs/memory/core/decisions.md`, or a new check.
+
+PROOF: `LESSONS LEARNED: ... added to ...`
+
+## How far this can be trusted
+
+Agents do not follow a written file every time: in one study they missed logging instructions 67% of the time, and in
+another, rules worded as "if ..." were followed less than direct orders. So three layers are used: the steps are direct
+orders, the proof line shows a skipped step, and in Claude sessions `tools/guard/agent_guard.py` puts the steps in front of
+the agent when the owner uses the word. What can be checked by a program belongs in a check, not in a sentence.
+
+Tried once (2026-12-15): a fresh agent did a small practice job with six of the words. It did the steps, gave the proof
+lines, kept the old version and deleted nothing; its files were checked. Not tried yet: Codex, Antigravity, a big job.
+
+Adding a word: only for a process he has asked for at least three times. Keep it under 7 steps and end it with a proof line.
+
+Sources: RFC 2119 https://www.rfc-editor.org/rfc/rfc2119 ; management of change and pre-startup review, OSHA 1910.119
+https://www.law.cornell.edu/cfr/text/29/1910.119 ; permit to work, HSE
+https://www.hse.gov.uk/humanfactors/topics/ptw.htm ; hold and witness points
+https://help.aconex.com/implementation/hold-point--witness-point/ (through search) ; punch list
+https://en.wikipedia.org/wiki/Punch_list ; whether agents follow rules https://arxiv.org/abs/2604.09409 ,
+https://arxiv.org/abs/2611.04367 , https://arxiv.org/abs/2611.13709 . The other terms follow common industry use. All steps
+are adapted to software and music work; they are not safety procedures for a real site.
