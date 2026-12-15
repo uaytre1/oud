@@ -13,7 +13,7 @@ Don't reopen a line without new evidence; if you do, add a new dated line below 
 
 ## 2026-12-15 Code words: one word orders a whole process (Claude)
 - Decided (owner: engineering work has keywords "that everyone understands and can mean very complex stuff. Even a certain
-  process"): 17 words in `docs/memory/core/code-words.md`, each with steps and a proof line. The guard hook adds the steps
+  process"): 18 words in `docs/memory/core/code-words.md`, each with steps and a proof line. The guard hook adds the steps
   when the owner uses a word in a Claude session; it only adds text and never blocks.
 - Why proof lines and the hook: studies show that agents often skip rules that are only written in a file.
 - Rejected: a long list of industry terms (more rules, less followed); reacting to every lower-case "fat" or "stop work".
