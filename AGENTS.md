@@ -50,9 +50,10 @@ Use the shared tool routine in `docs/memory/core/tool-routine.md` at session sta
 - **Turn the owner's words into a proper brief.** Before handing work to another agent, or starting big or unclear work,
   follow `docs/memory/core/prompt-standard.md`: split his message, look up what can be looked up, ask him at most 3 short
   questions with a recommended answer (none when he is away), and quote his words in the brief. (intent, not enforced)
-- **Code words are orders.** When the owner or a brief uses one (MOC, RCA, HOLD POINT, PUNCH LIST, HANDOVER ...), open
-  `docs/memory/core/code-words.md`, do every step under that word and give its proof line. (Claude sessions get the steps
-  automatically when the owner uses the word; otherwise intent, not enforced)
+- **Code words are orders.** A code word (MOC, RCA, HOLD POINT, PUNCH LIST, HANDOVER ...) in a brief means: open
+  `docs/memory/core/code-words.md`, do every step under that word and give its proof line. The owner does not say them: he
+  talks normally, the lead picks the word and reports back in plain words. (Claude sessions get the steps or the likely word
+  automatically; otherwise intent, not enforced)
 - **Log every session** in `docs/memory/logs/latest.md`: newest first, one dated entry, tagged `[claude]`, `[codex]`, or `[antigravity]`,
   saying what changed, what was tested, and what is left. Never edit another agent's entries; add a
   correction line instead.

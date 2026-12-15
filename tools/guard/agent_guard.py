@@ -177,13 +177,17 @@ def check_new_messages(agy, skey):
 def code_word_steps(prompt):
     """The steps of each code word in the prompt (at most 4), or ''. Any error returns '': a prompt is never blocked here.
 
+    Plain phrases from a 'Hears:' line add only the name of the likely word, because the owner talks normally (2026-12-15:
+    "It's hard to remember these. But if I tell you, you should translate it").
+
     In code-words.md each '### WORD' section has a 'Say:' line of aliases. An alias in capitals (MOC, FAT) matches only in
     capitals, because 'fat' or "don't stop work" are ordinary words; the others match in any case.
     """
     try:
         text = re.sub(r'<(system-reminder|pasted_content|side-sessions-event|agent-message|cross-session-message|task-notification)\b.*?</\1[^>]*>', ' ', str(prompt or ''), flags=re.S)[:3000]
         doc = (REPO / 'docs' / 'memory' / 'core' / 'code-words.md').read_text(encoding='utf-8')
-        hits = []
+        plain = ' ' + re.sub(r'[^a-z0-9]+', ' ', re.sub(r"['\u2019]", '', text.lower())) + ' '
+        hits, likely = [], []
         for sec in re.split(r'\n(?=##)', doc):
             say = re.search(r'^Say: (.+)$', sec, re.M)
             if not sec.startswith('### ') or not say:
@@ -194,10 +198,20 @@ def code_word_steps(prompt):
                 if m:
                     hits.append((m.start(), sec.strip()))
                     break
+            else:
+                hears = re.search(r'^Hears: (.+)$', sec, re.M)
+                # "dont wait for my answer" is the opposite of "wait for my": a phrase right after a "no" word does not count
+                said = next((h.strip() for h in hears.group(1).split(',')
+                             if re.search(r'(?<! dont)(?<! not)(?<! no)(?<! never)(?<! without) ' + re.escape(h.strip()) + ' ', plain)), '') if hears else ''
+                if said:
+                    likely.append(f'- {sec[4:].splitlines()[0]} (he said "{said}")')
+        hint = ('=== HIS WORDS, TRANSLATED (docs/memory/core/code-words.md) ===\n'
+                'The owner talks normally. These processes probably fit; where one does, open the file, do its steps and tell him '
+                'the result in plain words. Do not ask him to use the code word.\n' + '\n'.join(likely[:4])) if likely else ''
         if not hits:
-            return ''
+            return hint
         hits.sort()
-        return ('=== CODE WORDS IN THIS MESSAGE (docs/memory/core/code-words.md) ===\n'
+        return (hint + '\n\n' if hint else '') + ('=== CODE WORDS IN THIS MESSAGE (docs/memory/core/code-words.md) ===\n'
                 'The message uses the words below. Where it uses them as code words, do every step and give the proof line.\n\n'
                 + '\n\n'.join(s for _, s in hits[:4]))
     except Exception:

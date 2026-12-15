@@ -7,6 +7,14 @@ status: live
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short; older entries live in `docs/memory/logs/archive/2026-11.md`.
 
+## 2026-12-15 [claude] He talks normally, the lead translates; more keywords
+- Changed: `docs/memory/core/code-words.md` ("Hears" lines), `tools/guard/agent_guard.py` (`code_word_steps()` also names the
+  likely code word for a plain phrase; text only, never blocks), `docs/memory/core/prompt-keywords.md` (six more fields, 12
+  short translations).
+- Tested: the hook's earlier tests; all 1,076 old messages, 90 got a hint and every one was read: a few are harmless
+  mismatches. Found and fixed: "dont wait for my answer" was read as a hold point. Not tested: Codex, Antigravity.
+- Next: when a hint is wrong, change the "Hears" line, and run the old messages again.
+
 ## 2026-12-15 [claude] Code words: one word orders a whole process
 - New: `docs/memory/core/code-words.md` (18 words, steps, proof lines), linked from `AGENTS.md`, the index and the prompt
   standard. Changed: `tools/guard/agent_guard.py`, new `code_word_steps()`, used only for UserPromptSubmit in Claude sessions.

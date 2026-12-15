@@ -8,6 +8,9 @@ Borrowed from engineering and heavy industry, where one term means a fixed proce
 brief or any agent can use them. **A code word is an order: do every step under it, then give its proof line.** The word
 without the proof line counts as not done. Combine them: "MOC the upload bar, HOLD POINT before release."
 
+**The owner does not say these words.** He talks normally and the lead translates: the "Hears" line under each word lists how
+he usually puts it. Never ask him to use a code word, and never make him read one without its plain meaning beside it.
+
 How strict a line in a brief is (RFC 2119): **MUST** has no exceptions. **SHOULD** is done unless a stated reason is better.
 **MAY** is free choice. Use MUST for few things, only where breaking it does real harm.
 
@@ -35,6 +38,7 @@ How strict a line in a brief is (RFC 2119): **MUST** has no exceptions. **SHOULD
 
 ### TOOLBOX TALK
 Say: toolbox talk
+Hears: did you get everything, what will happen, what will you do, tell me what you understood
 1. State the job in one sentence, in plain words.
 2. State the plan in at most 3 lines and the biggest risk in 1 line.
 3. Give the odds that it works, and why.
@@ -44,6 +48,7 @@ PROOF: `TOOLBOX TALK: job ..., risk ..., odds ...%`
 
 ### BASELINE
 Say: baseline
+Hears: how much out of, whats the score, what is the score, before and after, is it better now, how accurate
 1. Measure the present state with a check that can be run again in the same way.
 2. Save the number, the version and the exact command or clip.
 3. Run the same check after the work, and report both numbers, also when the new one is worse.
@@ -64,6 +69,7 @@ PROOF: `PERMIT: yes given on (date) for ..., closed`
 
 ### MOC
 Say: MOC, management of change
+Hears: dont ruin it, dont ruin anything, not ruin anything, without ruining, dont mess it, not mess it, not mess up, keep it like this, i like it but, make sure it doesnt break
 For anything the owner approved or that already works.
 1. Write what it is now, what it becomes, and the reason.
 2. List what else it touches: files, songs, screens, standards, other agents' work.
@@ -75,6 +81,7 @@ PROOF: `MOC: now ... -> new ..., touches ..., way back ..., standard updated ...
 
 ### RCA
 Say: RCA, root cause
+Hears: find the reason, find why, find out why, whats the cause, dont keep guessing, dont guess, no guessing, not by guessing, why is it happening, doesnt happen again
 1. Reproduce the fault, and save the shortest case that shows it.
 2. Measure. List the possible causes and what each one would look like in the data.
 3. Ask "why" until the answer is something that can be changed.
@@ -86,6 +93,7 @@ PROOF: `RCA: cause ..., proven by ..., fixed in ..., also checked ..., new check
 
 ### NCR
 Say: NCR, non-conformance
+Hears: not in standard, not as per standard, against the standard, not following the standard, not the standard
 Something does not meet a written standard.
 1. Name the standard and the line it breaks.
 2. Show the evidence: number, picture or time.
@@ -96,6 +104,7 @@ PROOF: `NCR: breaks (standard, line), evidence ..., decision ..., closed yes / n
 
 ### STOP WORK
 Say: STOP WORK
+Hears: stop all work, tell them to stop, tell him to stop, its getting worse
 Any agent may call it, with no permission: results get worse, two agents clash, or the work leaves its scope.
 1. Stop the work. Start nothing new.
 2. Leave everything in a safe state: the last good version live, nothing half saved.
@@ -108,6 +117,7 @@ PROOF: `STOP WORK: reason ..., safe state ..., needed to restart ...`
 
 ### HOLD POINT
 Say: hold point
+Hears: before committing, before comitting, show me before, show me first, let me see first, wait for my, until i approve, get my approval, dont push, not push
 1. Finish the part before the hold point completely.
 2. Show the result: the sample, picture or number.
 3. Ask for the yes in one line, then stop this job and wait. Silence is not a yes. Other jobs go on.
@@ -116,6 +126,7 @@ PROOF: `HOLD POINT: shown ..., released by owner on ...`
 
 ### WITNESS POINT
 Say: witness point
+Hears: send me samples, send me sample, send me a sample, send sample, show me samples
 1. Show the result and say what comes next.
 2. Carry on without waiting. Keep the step easy to undo until he has seen it.
 
@@ -123,6 +134,7 @@ PROOF: `WITNESS POINT: shown ..., continued with ...`
 
 ### FAT
 Say: FAT, factory test
+Hears: test it, run a test, short test, short tests
 The test on our own machine, before it reaches the real place.
 1. List the pass marks before testing.
 2. Test on this Mac: each mark gets pass or fail, with its number.
@@ -132,6 +144,7 @@ PROOF: `FAT: ... of ... passed, failed: ...`
 
 ### SAT
 Say: SAT, site test
+Hears: on my phone, on my iphone, on my ipad, on the ipad
 The test in the real place: his phone, the live site, the real app.
 1. Test the live thing with the same pass marks as the FAT.
 2. Give the owner the one or two steps only he can do, in plain words.
@@ -141,6 +154,7 @@ PROOF: `SAT: on (device), ... of ... passed, not done: ...`
 
 ### PUNCH LIST
 Say: punch list
+Hears: whats left, whats remaining, what is remaining, list the problems, still needs to be, whats on the list, whats still
 1. Go through the whole thing and list every open fault, with its place.
 2. Mark each A or B. A: must be fixed before release. B: can follow after.
 3. Give each one an owner and close them one by one, each with its check.
@@ -150,6 +164,7 @@ PROOF: `PUNCH LIST: A ... open, B ... open, closed today ...`
 
 ### GO / NO-GO
 Say: go/no-go, go / no-go
+Hears: should i post, is it ready, ready to post, ready to ship, can we publish, should we publish
 1. Check: FAT passed, no open A, way back ready, standard and log updated, `docs/memory/core/release.md` followed.
 2. Any "no" means NO-GO, with the reason.
 3. GO still needs a PERMIT when the owner has not already allowed this release.
@@ -160,6 +175,7 @@ PROOF: `GO / NO-GO: GO or NO-GO, because ...`
 
 ### SCOPE FREEZE
 Say: scope freeze, freeze the scope
+Hears: just finish, finish it, one by one, no new features, no new ideas
 1. List what is in the job. Nothing is added from now on.
 2. New ideas go to `TODO.md` with one line each.
 3. Finish, check and close what is in.
@@ -168,6 +184,7 @@ PROOF: `SCOPE FREEZE: in ..., parked ..., finished ...`
 
 ### SIMOPS
 Say: SIMOPS, simultaneous operations
+Hears: over each other, each others work, ruin each other, on the same stuff, overlapping
 1. List every agent working now, its job and its files.
 2. Find overlaps. Two jobs on one file: one waits.
 3. Name who merges and in which order.
@@ -177,6 +194,7 @@ PROOF: `SIMOPS: ... agents, overlaps ..., merge order ...`
 
 ### HANDOVER
 Say: handover, hand over, handoff, hand off
+Hears: fresh chat, new chat, fresh session, new session, imagine its you
 Write for someone who knows nothing.
 1. State what is live, what is half done, what is broken, and what must not be touched.
 2. Give the owner's standing wishes, the next exact step, and the files to read in order.
@@ -188,6 +206,7 @@ PROOF: `HANDOVER: file ..., said back by ..., corrections ...`
 
 ### AS-BUILT
 Say: as-built, as built
+Hears: update the files, update the docs, is this the latest version, are these the latest versions, is it up to date, is it updated
 1. Compare the documents with what really exists now.
 2. Correct the documents to match. Remove what is no longer true.
 3. Where reality is the wrong one, raise an NCR instead.
@@ -196,6 +215,7 @@ PROOF: `AS-BUILT: checked ..., corrected ..., NCR raised ...`
 
 ### LESSONS LEARNED
 Say: lessons learned
+Hears: failed attempts, failed ideas, dont try again, what failed, ideas dont get ditched, remember this
 1. Write what worked and what failed, each with its reason and number.
 2. Say what would make a failed idea worth trying again.
 3. Put each lesson in its one home: a standard, `docs/memory/core/decisions.md`, or a new check.

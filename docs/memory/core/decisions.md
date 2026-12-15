@@ -16,6 +16,8 @@ Don't reopen a line without new evidence; if you do, add a new dated line below 
   process"): 18 words in `docs/memory/core/code-words.md`, each with steps and a proof line. The guard hook adds the steps
   when the owner uses a word in a Claude session; it only adds text and never blocks.
 - Why proof lines and the hook: studies show that agents often skip rules that are only written in a file.
+- Later the same day (owner: "It's hard to remember these. But if I tell you, you should translate it"): he never has to say
+  a code word. Each word has a "Hears" line with his usual phrases, and the hook names the likely word to the agent.
 - Rejected: a long list of industry terms (more rules, less followed); reacting to every lower-case "fat" or "stop work".
 
 ## 2026-12-15 Every lead turns the owner's words into a proper brief (Claude)

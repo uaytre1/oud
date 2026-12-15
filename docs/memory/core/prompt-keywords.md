@@ -188,6 +188,114 @@ Leave out of a lesson: hit stop, screen shake and particles. They sell impact an
 | deliberate practice | one weak spot, immediate feedback, again |
 | play-along, call and response | play with it, or after it |
 
+## 10. Everyday talk: what he means when he talks to an agent
+
+| He says | Means | Do |
+|---|---|---|
+| idk, you choose | the choice is yours | decide, say what and why in one line, carry on |
+| idk (alone, after a question) | the question was too hard | show two samples, recommend one |
+| yes, ok, do that | yes to what was last proposed | do all of it; two open proposals: say which one you took |
+| 1, 2, 5 | the numbers in your last list | do those, leave the rest and say so |
+| so update? what happened? | status | done, doing now, next, blocked: one line each |
+| did you stop? are they working? | he saw silence | answer yes or no first, then why, then fix the silence |
+| is it good or not? | a verdict | "good" or "not yet" first, then one reason |
+| are you sure? | he doubts it | check again now, and show what you checked |
+| simply, make me understand | plain words | an everyday example, no jargon, not just shorter |
+| confirm | say back what you understood | short list of what will be done |
+| send it here | in this chat, playable | not a path, not a link to another app |
+| I think, maybe | an idea, open to discussion | say honestly whether it is good |
+| don't change it, but ... | keep the rest exactly | change only the part after "but" |
+| again, still | a repeat of an earlier fault | find why the last fix missed, before a new one |
+| never mind, doesn't matter | dropped | stop that part, do not bring it back |
+| be ambitious, be creative | wider options are welcome | 3 ideas, one of them bold, still inside the rules |
+| as if it's your project | ownership | look for problems he did not name, and report them |
+| tell him, tell them | a message to another agent | name the agent; translate, and keep his words inside |
+
+## 11. Product and business (common vocabulary, not checked against a source)
+
+| He says | Keyword | Meaning, and what to write |
+|---|---|---|
+| the smallest version people can use | MVP | the few features without which it is useless |
+| why would anyone use this | value proposition | one sentence: for whom, which problem, why better |
+| what is the main selling point | differentiator | what others do not have, with proof |
+| who is it for | target user, persona | one real kind of person, their level and goal |
+| what do they really want | job to be done | "when I ..., I want to ..., so I can ..." |
+| the first good moment | activation, "aha" moment | what must happen in the first session |
+| do they come back | retention | % back after 1, 7 and 30 days |
+| they leave | churn, drop-off point | the screen or step where they stop |
+| one number that matters | north star metric | one number tied to real use |
+| what first, what later | prioritisation: impact and effort | high impact and low effort first |
+| the plan | roadmap | now, next, later; no invented dates |
+| how do I earn from it | monetisation model | one-off, subscription, free with paid extras |
+| people try it first | beta test | how many people, which question it answers |
+| too many features | feature creep | what can be removed |
+| what do others do | competitor review | same task in 3 apps, what they do better |
+
+## 12. Posting and audience (K12)
+
+| He says | Keyword | Meaning, and what to write |
+|---|---|---|
+| do people stop scrolling | hook rate | % still watching after 3 s |
+| do they stay | retention, average watch time | % of the video watched; where it drops |
+| do they react | engagement rate | likes, comments, shares and saves per view |
+| tell them what to do | call to action | one action, at the end or in the caption |
+| who is it for | niche | one audience, one promise |
+| the kinds of videos I make | content pillars | 2 to 4 repeating types |
+| part 1, part 2 | series | same look, numbered, each stands alone |
+| which one works better | A/B test | change one thing only; enough views in both |
+| people find it by searching | search keywords | the words people type, in title and caption |
+| the account's look | brand kit | colours, font, picture, voice, in one file |
+| my own words, not salesy | tone of voice | three example sentences to copy |
+
+Numbers for a "good" hook rate differ a lot between sources. Compare with his own earlier videos.
+
+## 13. Project and team work (common vocabulary)
+
+| He says | Keyword | Meaning, and what to write |
+|---|---|---|
+| everything that is in the job | scope of work | in, out, and who does it |
+| what do I get at the end | deliverable | file, format, place |
+| when is it really done | acceptance criteria | a list that can pass or fail |
+| the big steps | milestone | a result that can be shown |
+| what is holding it up | blocker, dependency | what, who can free it |
+| the slow part | bottleneck, critical path | the one step that sets the finish time |
+| how long | estimate with a range | best, likely, worst, and what it depends on |
+| plan B | contingency | what happens if the first way fails |
+| what could go wrong | risk register | risk, chance, damage, what is done about it |
+| who decides | responsible, approver | one name each |
+| what we agreed | decision record | decision, reason, rejected option, date |
+| do it the same way every time | standard procedure, checklist | steps, check, owner |
+| keep it organised | single source of truth | one home for each fact, links elsewhere |
+| what did we learn | retrospective | keep, stop, try |
+| it grows while we work | scope creep | park the new wish, finish the old |
+
+## 14. Numbers and tests (common vocabulary)
+
+| He says | Keyword | Meaning, and what to write |
+|---|---|---|
+| is the number real | sample size | how many songs, notes or people are behind it |
+| it was luck | noise, confidence | repeat it; give the spread |
+| it got better here and worse there | trade-off, per-group result | show each group, not only the average |
+| the correct answer to compare with | ground truth | who made it and how it was checked |
+| it saw the answers before | data leakage, held-out set | keep a set nobody tunes on |
+| it only looks related | correlation, not cause | change one thing and measure |
+| better than what | control, baseline | the same test on the old version |
+| the worst ones | outliers, worst cases | list the 5 worst, with times |
+| half right | partial credit | define before the test |
+| how far off | error margin, tolerance | the number that still counts as right |
+
+## 15. Privacy, safety and rights (common vocabulary)
+
+| He says | Keyword | Meaning, and what to write |
+|---|---|---|
+| can they steal it, can they hack me | threat check | who could, how, what is done |
+| don't show my name or number | personal data | removed from files, pictures and video details |
+| only for me right now | access control | who can open it; a hidden link is not private |
+| am I allowed to use it | licence, copyright | whose it is, what it allows; a lawyer for money matters |
+| ask people first | consent | for what, how long, how to withdraw |
+| can we get it back | backup, restore test | where, how old, tried once |
+| is it safe to install | source check | maker, licence, last update, what it can reach |
+
 ## His messages, translated
 
 Each shows his words, the brief, and what would be asked. Values marked * are assumptions to confirm by sample.
@@ -230,6 +338,23 @@ stops, then thinks what's the next note and plays it."
 - Goal: a short list he can choose from, nothing built yet.
 - Report: 5 ideas, each with who it helps, one sentence of use, size (small, medium, large), and the risk. Recommend one.
 
+**Short ones**
+
+| His words | What the worker is told |
+|---|---|
+| "make it better" | Find the weakest part by measurement. Name it, fix only that, show before and after. |
+| "it sounds so bad" | Find where: list the 5 worst moments with times and the measured fault. No fix before the cause is shown. |
+| "don't stop, I'm going to sleep" | Work the queue alone. Park what needs a yes. Nothing public, paid or permanent. Morning report: done, failed, waiting. |
+| "show me different versions" | 3 options that really differ, same content, side by side, A B C, one recommended with a reason. |
+| "like before" | Restore that part from the last version he liked. Name the version. Keep the newer fixes. |
+| "it needs to be 95" | Target 95% on the held-out test, with the number of notes. Report the gap and what causes most of it. |
+| "check his work" | Independent review: run it yourself, compare with the request, list faults by importance. Do not fix yet. |
+| "apply it everywhere" | List every place it belongs, change each, check each, report any place left out. |
+| "clean and professional" | Follow the design standard: one focus, spacing scale, no overlap, quiet motion. Send a still at phone size. |
+| "search deep" | Several independent sources, read directly. Say what could not be read and what is only opinion. |
+| "update everything" | Compare files, standard, log and live version. List what was out of date and what was corrected. |
+| "is this perfect?" | Verdict first. Then open faults, what was not tested, and what would raise it most. |
+
 ## Sources
 
 - K1 prompt vocabulary study (a master's thesis) https://arxiv.org/abs/2505.17037
@@ -248,3 +373,6 @@ stops, then thinks what's the next note and plays it."
   https://www.aihero.dev/skills-to-tickets (both read through search only)
 - K10 The Prompt Report, a survey naming 58 text techniques https://arxiv.org/abs/2406.06608
 - K11 interleaved practice, clarinet study https://pmc.ncbi.nlm.nih.gov/articles/PMC4989027/ (read through search only)
+- K12 hook, retention and engagement terms, marketing glossaries read through search only, for example
+  https://thesocialcat.com/glossary/video-retention-rate ; sections 10, 11 and 13 to 15 are common professional
+  vocabulary and our reading of his messages, with no single source
