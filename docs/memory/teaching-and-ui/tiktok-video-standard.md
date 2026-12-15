@@ -136,16 +136,17 @@ Archivo (the × of the count badge). Rendered in Chromium (Arabic shaped by the 
 - Header: big for 0-1.2 s (ease-in 0-0.45 s), settles 1.2-1.75 s.
 - First note (critique round 3, owner yes): a soft cream light runs along the played string in its first 0.35 s, so the
   first frame already moves with the first sound.
-- Count-in (owner: "a count is good"): the last 0.9 s shows «٣», «٢», «١» (0.3 s each) in the big-note slot, full size,
-  while the neck and the cards already show note 1 (the loop's freeze), so the replay becomes a play-along. Each digit
-  has a tick: the app's own metronome click (js/audio.js `click`, 1200 Hz, gone in 50 ms), added after the end fade so it
-  stays full (owner, 2026-12-15: "tick tick tick then starts"; at the end, not before the first note, so the first second
-  stays the song).
-- Tail: 1.1 s after the last note's end but never more than 1.6 s after the last note STARTS (0.9 s of it is the count-in) (critique round 2: a long
-  ringing note left a 2.2 s dead end; was 1.2 s before the count-in), then the file ends (the last 0.6 s of sound fades out). The loop (critique + owner
-  2026-12-15): in the last 0.5 s the neck, the rings and the card bar show frame 0 exactly (Remotion `<Freeze frame={0}>`:
-  note 1 lit on its string, page 1 with card 1 framed), the big note shows the first note and the title grows back to its
-  opening size, so the last frame looks like frame 0 and the restart does not jump.
+- Closing ticks (owner, 2026-12-15: only three, slower, "no countdown written"): after the phrase, three ticks **one beat of
+  the song apart**, sound only. `tools/tiktok/beat.py` measures the beat from the gaps between the notes (0.6-1.0 s; حب إيه
+  0.76 s), puts the first tick one beat after the last card starts (never on top of the last note), and ends the video one
+  beat after the third, so the replay's first note is the next beat. The tick is the app's own metronome click
+  (js/audio.js `click`, 1200 Hz, gone in 50 ms). Nothing is written: the big note never shows a digit. Replaced: «٣ ٢ ١»
+  with ticks 0.3 s apart (too fast, not on the song's beat).
+- Tail: the last note stays on screen and rings out under the ticks (faded over two beats). The length follows from the
+  ticks. The loop (critique + owner 2026-12-15): in the last 0.5 s the neck, the rings and the card bar show frame 0
+  exactly (Remotion `<Freeze frame={0}>`: note 1 lit on its string, page 1 with card 1 framed), the big note shows the
+  first note and the line under the title returns, so the last frame looks like frame 0 and the restart does not jump.
+- Loop check: play the file twice in a row (the loop-twice preview in the video's review folder): the gaps tick-tick-tick-first note are equal.
 
 ## 7. Sound and export
 - Sound: 48 kHz, first attack at exactly 0.000 s, two-pass loudnorm to **-14 LUFS integrated, true peak -1 dBTP**,
@@ -282,7 +283,7 @@ reachable by design; hook and fit reach about 8 by design and 9 only with TikTok
 
 **Done and part of this standard:** phrase pages (3-5 cards), identical neighbours merged, the opening (song name biggest,
 frame 0 fully lit, the light along the string), «اعزفها بيوم» then the maqam alone, the finger dot in the pill, no pluck
-arrows, the clean loop (frame 0 frozen in the tail) with the «٣ ٢ ١» count-in, the cover at 0.5 s, caption first lines.
+arrows, the clean loop (frame 0 frozen in the tail) with three closing ticks on the song's beat and nothing written (section 6), the cover at 0.5 s, caption first lines.
 
 **Rules for every new video (owner and critique):**
 - Notes first (2026-12-15, after a bad overnight batch): read `docs/memory/songs-and-audio/song-standard.md` and section 4

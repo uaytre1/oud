@@ -5,7 +5,7 @@ import React from 'react';
 import { Easing, interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
 import { AD, BRASS_HI, CREAM, FINGER_LABEL, FINGER_SHORT, FINGER_WORD, GOLD, INK, MUTED, PEARL, PEARL1, PEARL2, SAFE_L, SAFE_R, SAFE_W } from './geometry';
 const SAFE_R_L = SAFE_R - 76; // the clear area's right edge in the strip's own coordinates
-import { COUNT_S, currentIndex, inTail, Note, onsetFrame, OPTS } from './timeline';
+import { currentIndex, inTail, Note, onsetFrame, OPTS } from './timeline';
 
 const ease = Easing.bezier(0.22, 1, 0.36, 1);
 const nameParts = (ar: string) => { const m = ar.match(/^(.*?)(½?[♭♯♮])$/); return m ? [m[1], m[2]] : [ar, '']; };
@@ -42,20 +42,17 @@ export const NoteName: React.FC<{ notes: Note[]; top?: number; size?: number; si
   // the name glides up, from 1.2 s to 1.7 s; no change of size
   // the big note is there from frame 0, full size and light (owner, 2026-12-15: its fade-in was not smooth)
   const fontPx0 = size, introDim0 = 1;
-  // the count-in (critique round 3, owner: "a count is good"): the last COUNT_S shows «٣ ٢ ١» in the big-note slot, so
-  // the replay becomes a play-along; the pill already shows where to start (note 1) in the loop's tail
-  const left = durationInFrames / fps - frame / fps, counting = OPTS.countIn && left <= COUNT_S;
-  const countN = counting ? Math.min(3, Math.max(1, Math.ceil(left / (COUNT_S / 3)))) : 0;
-  const [base, sign] = counting ? [AD(countN), ''] : nameParts(n.name_ar);
-  const glow = counting ? 0.7 : 0.35 + 0.35 * Math.exp(-age / 0.25);
-  const fontPx = counting ? size : fontPx0, introDim = counting ? 1 : introDim0;
+  // the count-in is heard, not written (owner, 2026-12-15: "no countdown written"): make_video.sh adds the ticks
+  const [base, sign] = nameParts(n.name_ar);
+  const glow = 0.35 + 0.35 * Math.exp(-age / 0.25);
+  const fontPx = fontPx0, introDim = introDim0;
   return (
     <div style={{ position: 'absolute', left: SAFE_L, width: SAFE_W, top, height: 360, direction: 'rtl', textAlign: 'center' }}>
       <div style={{ height: Math.round(size * 1.42), display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: (0.55 + 0.45 * k) * introDim, translate: `0px ${(6 * (1 - k) + 10 * (1 - introDim)).toFixed(2)}px` }}>
         <bdi dir="ltr" style={{ font: `700 ${fontPx.toFixed(1)}px/1 Amiri`, color: PEARL, textShadow: `0 0 54px rgba(235,203,146,${(glow * 0.6).toFixed(3)}), 0 0 14px rgba(247,231,198,${(glow * 0.6).toFixed(3)})` }}>
           <Name base={base} sign={sign} k={0.3} top="30%" lift={0.22} />
         </bdi>
-        {n.octave && !counting && <span style={{ font: '700 50px "Noto Naskh Arabic"', color: GOLD, marginInlineStart: 22, alignSelf: 'flex-start', marginTop: 40 }}>{n.octave}</span>}
+        {n.octave && <span style={{ font: '700 50px "Noto Naskh Arabic"', color: GOLD, marginInlineStart: 22, alignSelf: 'flex-start', marginTop: 40 }}>{n.octave}</span>}
       </div>
       {single ? (
         // one calm pill: «وتر ٣ | إصبع ثاني», an open string «وتر ٣ فاضي»; a thin soft bar between (critique 2026-12-15: a dot next

@@ -34,7 +34,10 @@ avail=$(df -g / | awk 'NR==2{print $4}'); [ "$avail" -ge 10 ] || { echo "less th
 
 echo "1/6 notes from the app's own data (js/library.js buildPass)"
 node "$REPO/tools/tiktok/notes_export.mjs" "$SONG" "$VER" "$PASS" "$DATA" "$FPS" "$SPEED" "$MAXS"
-DUR=$(python3 -c "import json,math;d=json.load(open('$DATA/notes.json'));e=min(d['end_s']+$TAIL,d['notes'][-1]['t_on']+1.6);print(math.ceil(round(e*$FPS,6))/$FPS)")   # a whole number of frames; at most 1.6 s after the last note STARTS (critique round 2: v02 had a 2.2 s ringing tail; 0.9 s of it is the «٣ ٢ ١» count-in)
+COUNTIN=$(python3 -c "import json,os;print(int(json.loads(os.environ.get('OPTS','{}')).get('countIn',True)))")
+if [ "$COUNTIN" = 1 ]; then read -r BEAT DUR T1 T2 T3 <<< "$(python3 "$REPO/tools/tiktok/beat.py" "$DATA/notes.json" "$FPS" 3)"; echo "    beat $BEAT s; ticks at $T1 $T2 $T3; ends at $DUR (the replay's first note is the next beat)"
+else BEAT=0; DUR=$(python3 -c "import json,math;d=json.load(open('$DATA/notes.json'));e=min(d['end_s']+$TAIL,d['notes'][-1]['t_on']+1.6);print(math.ceil(round(e*$FPS,6))/$FPS)")   # a whole number of frames; at most 1.6 s after the last note STARTS (critique round 2: v02 had a 2.2 s ringing tail); only for a video without the ticks
+fi
 
 echo "2/6 the app's oud sound (his plucks), first attack at 0.000 s, $DUR s"
 node "$REPO/tools/tiktok/app_sound.cjs" "$SONG" "$VER" "$PASS" "$DATA/app_sound.wav" "$DUR" 0 "$SPEED" "$MAXS"
@@ -57,16 +60,19 @@ mkdir -p public/fonts && cp "$REPO"/fonts/*.woff2 "$REPO"/fonts/fonts.css public
 npx remotion render src/index.ts NeckLesson "$OUT/final/.silent.mp4" --props="$DATA/props.json" --browser-executable="$BX" \
   --codec=h264 --video-bitrate=16M --x264-preset=slow --pixel-format=yuv420p --color-space=bt709 --concurrency=2 --log=error   # the upload master (owner, 2026-12-15: higher quality): ~16 Mbps so TikTok re-encodes from a rich source; limited range, BT.709
 
-echo "5/6 sound to -14 LUFS (two-pass loudnorm, true peak -1 dBTP), a 0.6 s fade at the end, mux"
-$FF -v error -y -i "$DATA/app_sound.wav" -t "$DUR" -af "afade=t=out:st=$(python3 -c "print($DUR-0.6)"):d=0.6" -c:a pcm_s24le "$OUT/final/.raw.wav"
+echo "5/6 sound to -14 LUFS (two-pass loudnorm, true peak -1 dBTP), the last note rings out, mux"
+# with the ticks the last note rings out over two beats under them; without them a 0.6 s fade
+read -r FS FD <<< "$(python3 -c "print(*(($T1-$BEAT*0.25, 2*$BEAT) if $COUNTIN else ($DUR-0.6, 0.6)))")"
+$FF -v error -y -i "$DATA/app_sound.wav" -t "$DUR" -af "afade=t=out:st=$FS:d=$FD" -c:a pcm_s24le "$OUT/final/.raw.wav"
 # the count-in's ticks (owner, 2026-12-15: "tick tick tick then starts", at the end so the replay starts on them): the app's
-# own metronome click (js/audio.js click: a 1200 Hz blip, 2 ms attack, gone in 50 ms) on «٣», «٢», «١» (the last 0.9 s,
-# 0.3 s apart), added after the fade so they stay full; the loop then lands on note 1 one beat later
-if python3 -c "import json,sys;sys.exit(0 if json.load(open('$DATA/props.json')).get('opts',{}).get('countIn',True) else 1)"; then
-  T1=$(python3 -c "print(int(round(($DUR-0.9)*1000)))"); T2=$(python3 -c "print(int(round(($DUR-0.6)*1000)))"); T3=$(python3 -c "print(int(round(($DUR-0.3)*1000)))")
+# own metronome click (js/audio.js click: a 1200 Hz blip, 2 ms attack, gone in 50 ms), three, one beat of the song apart
+# (owner, 2026-12-15: slower, and no written countdown), added after the fade so they stay full; the replay's first note
+# is the next beat. Placed to the sample (S after the number), not to the millisecond.
+if [ "$COUNTIN" = 1 ]; then
+  S1=$(python3 -c "print(round($T1*48000))")S; S2=$(python3 -c "print(round($T2*48000))")S; S3=$(python3 -c "print(round($T3*48000))")S
   TICK="aevalsrc='0.45*sin(2*PI*1200*t)*exp(-t/0.012)':d=0.06:s=48000"
   $FF -v error -y -i "$OUT/final/.raw.wav" -f lavfi -i "$TICK" -f lavfi -i "$TICK" -f lavfi -i "$TICK" -filter_complex \
-    "[1]adelay=$T1:all=1[a];[2]adelay=$T2:all=1[b];[3]adelay=$T3:all=1[c];[0][a][b][c]amix=inputs=4:duration=first:normalize=0" \
+    "[1]adelay=$S1:all=1[a];[2]adelay=$S2:all=1[b];[3]adelay=$S3:all=1[c];[0][a][b][c]amix=inputs=4:duration=first:normalize=0" \
     -c:a pcm_s24le "$OUT/final/.ticks.wav" && mv "$OUT/final/.ticks.wav" "$OUT/final/.raw.wav"
 fi
 LN=$($FF -hide_banner -i "$OUT/final/.raw.wav" -af loudnorm=I=-14:TP=-1:LRA=11:print_format=json -f null - 2>&1 | python3 -c "import sys,json;t=sys.stdin.read();d=json.loads(t[t.rindex('{'):t.rindex('}')+1]);print('measured_I=%s:measured_TP=%s:measured_LRA=%s:measured_thresh=%s:offset=%s'%(d['input_i'],d['input_tp'],d['input_lra'],d['input_thresh'],d['target_offset']))")

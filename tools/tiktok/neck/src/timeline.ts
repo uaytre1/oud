@@ -18,8 +18,7 @@ export type Opts = { firstLight: boolean; countIn: boolean; tight: boolean; pill
 const DEFAULT_OPTS: Opts = { firstLight: true, countIn: true, tight: false, pillDot: true, promise: 'اعزفها بيوم', carry: false, subAnim: 'roll' };
 export const OPTS: Opts = { ...DEFAULT_OPTS };
 export const setOpts = (o?: Partial<Opts>) => { Object.assign(OPTS, DEFAULT_OPTS, o || {}); };
-// the count-in: the last COUNT_S of the video shows «٣ ٢ ١» in the big-note slot, one per COUNT_S / 3
-export const COUNT_S = 0.9;
+// countIn: the closing ticks, sound only (tools/tiktok/beat.py places them on the song's beat)
 const smooth = (x: number) => { const c = Math.max(0, Math.min(1, x)); return c * c * (3 - 2 * c); };
 // the promise line's fade into the maqam: 0 = «اعزفها بيوم», 1 = the maqam; back to the promise in the loop's tail
 export const promiseOf = (t: number, durS: number) => Math.min(smooth((t - 1.1) / 0.5), smooth((durS - LOOP_S + 0.35 - t) / 0.35));
