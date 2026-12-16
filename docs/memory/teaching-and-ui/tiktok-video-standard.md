@@ -343,3 +343,5 @@ the song name as cover text on the thumbnail only (A5); a cold open with the phr
   https://kapwing.com/resources/the-best-tiktok-video-size-guide-for-2022/
 - Posting times: https://www.tokportal.com/learn/best-time-to-post-on-tiktok/saudi-arabia (a vendor) ·
   https://buffer.com/library/best-time-to-post-on-tiktok/ (global data)
+
+- **The line under the name (owner, 2026-12-16):** always the maqam with its note, quiet, from start to end (`OPTS` with `"promise":""`). No promise, no singer there: "it should have the maqam, its more imp".

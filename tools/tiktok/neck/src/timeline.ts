@@ -15,7 +15,7 @@ export const LOOP_S = 0.5;
 // options (critique round 3, 2026-12-15): set once per render from props.opts (NeckLesson). Owner's picks (2026-12-15):
 // firstLight, countIn, pillDot and the promise «اعزفها بيوم» ON; tight (the note moved down) and carry OFF.
 export type Opts = { firstLight: boolean; countIn: boolean; tight: boolean; pillDot: boolean; promise: string; carry: boolean; subAnim: 'fade' | 'roll' | 'words'; open: 'still' | 'title'; openSub: string; beat: number; titlePx: number; hit: boolean };
-const DEFAULT_OPTS: Opts = { firstLight: true, countIn: true, tight: false, pillDot: true, promise: 'اعزفها بيوم', carry: false, subAnim: 'roll', open: 'still', openSub: 'اعزفها بيوم', beat: 0.76, titlePx: 68, hit: true }; // hit (the switch: HIT=0 tools/tiktok/make_video.sh ... turns it off): every pluck is an event (the note pops, a warm flash, light along the string), strongest in the first 2.4 s; a sample, 2026-12-16
+const DEFAULT_OPTS: Opts = { firstLight: true, countIn: true, tight: false, pillDot: true, promise: '', carry: false, subAnim: 'roll', open: 'still', openSub: 'اعزفها بيوم', beat: 0.76, titlePx: 68, hit: true }; // hit (the switch: HIT=0 tools/tiktok/make_video.sh ... turns it off): every pluck is an event (the note pops, a warm flash, light along the string), strongest in the first 2.4 s; a sample, 2026-12-16
 export const OPTS: Opts = { ...DEFAULT_OPTS };
 export const setOpts = (o?: Partial<Opts>) => { Object.assign(OPTS, DEFAULT_OPTS, o || {}); };
 // countIn: the closing ticks, sound only (tools/tiktok/beat.py places them on the song's beat)
