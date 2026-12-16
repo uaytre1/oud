@@ -356,7 +356,7 @@ const groupCard = (g: Note[], x: number, op: number, state: 'now' | 'played' | '
     const lit = state !== 'later';
     return (
       <div key={key} style={{ position: 'absolute', left: x, top: B_Y, width: w, height: B_H, opacity: op }}>
-        <div style={{ width: w, height: B_H, boxSizing: 'border-box', borderRadius: 30, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-start', paddingTop: 30, gap: 16, direction: 'rtl',
+        <div style={{ width: w, height: B_H, boxSizing: 'border-box', borderRadius: 30, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-start', paddingTop: n.octave ? 40 : 30, gap: n.octave ? 12 : 16, direction: 'rtl', // a low note's name sits 10 px lower, clear of «قرار» (it ran into لا♭)
           background: state === 'later' ? '#1a1511' : '#221b15' }}>
           <div style={{ font: `700 ${nameSize}px/1.05 "Noto Naskh Arabic"`, color: state === 'now' ? PEARL1 : CREAM, whiteSpace: 'nowrap', position: 'relative' }}><Name ar={n.name_ar} k={0.32} />
             {g.length > 1 && COUNT_STYLE === 'big' && <bdi dir="ltr" style={{ position: 'absolute', left: '100%', top: '0.32em', marginLeft: 6, font: '700 34px/1 "Noto Naskh Arabic"', color: lit ? BRASS_HI : 'rgba(246,239,228,.7)' }}>×{AD(g.length)}</bdi>}
@@ -390,7 +390,7 @@ const groupCard = (g: Note[], x: number, op: number, state: 'now' | 'played' | '
               })}
             </div>
           )}
-          {n.octave && <span style={{ position: 'absolute', top: 8, right: 12, font: '700 26px/1 "Noto Naskh Arabic"', color: PEARL2 }}>{n.octave}</span>}
+          {n.octave && <span style={{ position: 'absolute', top: 3, right: 14, font: '700 25px/1 "Noto Naskh Arabic"', color: PEARL2 }}>{n.octave}</span>}
         </div>
       </div>
     );
