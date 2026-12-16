@@ -46,10 +46,12 @@ export const NoteName: React.FC<{ notes: Note[]; top?: number; size?: number; si
   const [base, sign] = nameParts(n.name_ar);
   const glow = 0.35 + 0.35 * Math.exp(-age / 0.25);
   const fontPx = fontPx0, introDim = introDim0;
+  const first = n.t_on < 2.4, hit = OPTS.hit && !tail && age >= 0 ? Math.exp(-age / 0.14) : 0, pop = 1 + (first ? 0.17 : 0.07) * hit;
   return (
     <div style={{ position: 'absolute', left: SAFE_L, width: SAFE_W, top, height: 360, direction: 'rtl', textAlign: 'center' }}>
+      {hit > 0.01 && <div style={{ position: 'absolute', left: '50%', top: size * 0.71 - 330, width: 1000, height: 660, marginLeft: -500, opacity: hit * (first ? 0.5 : 0.22), background: 'radial-gradient(closest-side, rgba(235,190,110,.75), rgba(200,140,60,.28) 45%, rgba(200,140,60,0))' }} />}
       <div style={{ height: Math.round(size * 1.42), display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: (0.55 + 0.45 * k) * introDim, translate: `0px ${(6 * (1 - k) + 10 * (1 - introDim)).toFixed(2)}px` }}>
-        <bdi dir="ltr" style={{ font: `700 ${fontPx.toFixed(1)}px/1 Amiri`, color: PEARL, textShadow: `0 0 54px rgba(235,203,146,${(glow * 0.6).toFixed(3)}), 0 0 14px rgba(247,231,198,${(glow * 0.6).toFixed(3)})` }}>
+        <bdi dir="ltr" style={{ display: 'inline-block', scale: pop.toFixed(4), font: `700 ${fontPx.toFixed(1)}px/1 Amiri`, color: PEARL, textShadow: `0 0 54px rgba(235,203,146,${(glow * 0.6).toFixed(3)}), 0 0 14px rgba(247,231,198,${(glow * 0.6).toFixed(3)})` }}>
           <Name base={base} sign={sign} k={0.3} top="30%" lift={0.22} />
         </bdi>
         {n.octave && <span style={{ font: '700 50px "Noto Naskh Arabic"', color: GOLD, marginInlineStart: 22, alignSelf: 'flex-start', marginTop: 40 }}>{n.octave}</span>}

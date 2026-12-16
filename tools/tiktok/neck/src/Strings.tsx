@@ -131,10 +131,10 @@ export const Strings: React.FC<{ notes: Note[] }> = ({ notes }) => {
       )}
       {/* the first note (critique round 3, owner yes): a soft light runs along the played string in its first 0.35 s, so
           frame 0 already moves with the first sound */}
-      {OPTS.firstLight && ci0 === 0 && !before && curAge < 0.4 && (() => {
+      {OPTS.firstLight && (ci0 === 0 || OPTS.hit) && !before && curAge < 0.4 && (() => {
         const x0 = cur.finger ? pressX(cur) : NUT_X, u = Math.min(1, curAge / 0.35), e = 1 - (1 - u) ** 3;
         const x = x0 + (END_X - 60 - x0) * e, y = courseY(cur.string, x);
-        return <ellipse cx={x} cy={y} rx={70} ry={10} fill={PEARL1} opacity={(0.85 * (1 - u)).toFixed(3)} style={{ filter: 'blur(6px)' }} />;
+        return <ellipse cx={x} cy={y} rx={70} ry={10} fill={PEARL1} opacity={((cur.t_on < 2.4 ? 0.85 : 0.5) * (1 - u)).toFixed(3)} style={{ filter: 'blur(6px)' }} />;
       })()}
       {/* on each onset a warm-gold ripple from the finger (or the open-string ring) and a brief gold lift on the string */}
       {!before && curAge < 0.2 && (() => {
