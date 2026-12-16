@@ -28,7 +28,7 @@ BX=$(ls -d "$HOME"/Library/Caches/ms-playwright/chromium_headless_shell-*/chrome
 export PATH="$TOOLS/pw/node/bin:$PATH" NODE_PATH="$TOOLS/pw/node_modules"
 FPS=60
 # HIT=0: the opening and pluck effects off (default on; the owner, 2026-12-16: "apply for now, with a switch off button")
-[ "${HIT:-1}" = 0 ] && export OPTS="$(python3 -c "import json,os;print(json.dumps({**json.loads(os.environ.get('OPTS') or '{}'),'hit':False},ensure_ascii=False))")"
+if [ "${HIT:-1}" = 0 ]; then OPTS=$(python3 -c "import json,os; print(json.dumps(dict(json.loads(os.environ.get('OPTS') or 'null') or [], hit=False)))"); export OPTS; fi
 DATA="$OUT/data"
 mkdir -p "$OUT/final" "$DATA" "$OUT/post" "$OUT/review"
 if [ -n "${MYSONG:-}" ]; then [ "$(cd "$(dirname "$MYSONG")" && pwd)/$(basename "$MYSONG")" = "$DATA/song.json" ] || cp "$MYSONG" "$DATA/song.json"; export MYSONG="$DATA/song.json"; fi
