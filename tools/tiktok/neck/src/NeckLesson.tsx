@@ -33,7 +33,7 @@ const SongHeader: React.FC<{ title: string; sub: string }> = ({ title, sub }) =>
   // three styles (opts.subAnim): 'fade' (a soft cross-dissolve, the old line leads), 'roll' (a ticker roll under a soft
   // edge mask), 'words' (word by word, right to left: each word fades out, then each new word fades up 6 px).
   // In the loop's last 0.45 s the line returns to «اعزفها بيوم» (the reverse, quicker), so the restart matches frame 0.
-  const fs = Math.min(68, Math.floor(760 / (0.5 * Math.max(4, [...title].length))));
+  const fs = Math.min(OPTS.titlePx, Math.floor(760 / (0.5 * Math.max(4, [...title].length)))); // titlePx 88: a sample, 2026-12-16 (the name seen first, still)
   // a slow, even sine ease (a spring front-loads the change into its first 0.2 s, which reads as sudden)
   const sine = (from: number, dur: number) => { const x = Math.max(0, Math.min(1, (frame / fps - from) / dur)); return 0.5 - 0.5 * Math.cos(Math.PI * x); };
   const back = durS > 3 ? sine(durS - 0.6, 0.45) : 0;
@@ -56,7 +56,7 @@ const SongHeader: React.FC<{ title: string; sub: string }> = ({ title, sub }) =>
     else body = <>{line(OPTS.promise, '#d9c49c', 1 - clamp(k / 0.45), 0)}{line(sub, MUTED, clamp((k - 0.55) / 0.45), 0)}</>; // the old line is gone before the new one starts
   }
   return (
-    <div style={{ position: 'absolute', left: SAFE_L, width: SAFE_W, top: OPTS.tight ? 406 : 346, direction: 'rtl', textAlign: 'center' }}>
+    <div style={{ position: 'absolute', left: SAFE_L, width: SAFE_W, top: OPTS.tight ? 406 : OPTS.titlePx > 68 ? 322 : 346, direction: 'rtl', textAlign: 'center' }}>
       <div style={{ font: `700 ${fs}px/1.1 Amiri`, color: CREAM }}>{title}</div>
       <div style={{ position: 'relative', height: LH, overflow: 'hidden', font: '600 32px/1.3 "Noto Naskh Arabic"', marginTop: 16,
         WebkitMaskImage: OPTS.subAnim === 'roll' ? 'linear-gradient(180deg, transparent 0, #000 22%, #000 78%, transparent 100%)' : undefined }}>{body}</div>

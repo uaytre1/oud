@@ -37,7 +37,7 @@ node "$REPO/tools/tiktok/notes_export.mjs" "$SONG" "$VER" "$PASS" "$DATA" "$FPS"
 COUNTIN=$(python3 -c "import json,os;print(int(json.loads(os.environ.get('OPTS','{}')).get('countIn',True)))")
 LEAD=0   # COUNTFIRST=1 (a sample, 2026-12-15): three ticks, then the song; CLICKS=1: a soft tick under the song that follows the player
 if [ "${COUNTFIRST:-0}" = 1 ]; then read -r BEAT DUR LEAD <<< "$(python3 "$REPO/tools/tiktok/beat.py" "$DATA/notes.json" --count-first)"; T1=$(python3 -c "print($DUR-$BEAT)"); echo "    the count first: the song starts at $LEAD s, ends at $DUR"
-elif [ "$COUNTIN" = 1 ]; then read -r BEAT DUR T1 T2 T3 <<< "$(python3 "$REPO/tools/tiktok/beat.py" "$DATA/notes.json" "$FPS" 3)"; echo "    beat $BEAT s; ticks at $T1 $T2 $T3; ends at $DUR (the replay's first note is the next beat)"
+elif [ "$COUNTIN" = 1 ]; then read -r BEAT DUR T1 T2 T3 <<< "$(python3 "$REPO/tools/tiktok/beat.py" "$DATA/notes.json" "$FPS" "${TICKS:-3}")"; echo "    beat $BEAT s; ticks at $T1 ${T2:-} ${T3:-}; ends at $DUR (the replay's first note is the next beat)"
 else BEAT=0; DUR=$(python3 -c "import json,math;d=json.load(open('$DATA/notes.json'));e=min(d['end_s']+$TAIL,d['notes'][-1]['t_on']+1.6);print(math.ceil(round(e*$FPS,6))/$FPS)")   # a whole number of frames; at most 1.6 s after the last note STARTS (critique round 2: v02 had a 2.2 s ringing tail); only for a video without the ticks
 fi
 
@@ -76,6 +76,7 @@ if [ "${COUNTFIRST:-0}" = 1 ] || [ "${CLICKS:-0}" = 1 ]; then
   "$TOOLS/python-oud" "$REPO/tools/tiktok/add_clicks.py" "$OUT/final/.raw.wav" "$DATA/beats.txt" "$LEAD" "${CLICKS:-0}"
 fi
 if [ "$COUNTIN" = 1 ] && [ "${COUNTFIRST:-0}" != 1 ]; then
+  T2=${T2:-99}; T3=${T3:-99}   # TICKS=1 or 2: the missing ticks fall after the end
   S1=$(python3 -c "print(round($T1*48000))")S; S2=$(python3 -c "print(round($T2*48000))")S; S3=$(python3 -c "print(round($T3*48000))")S
   TICK="aevalsrc='0.45*sin(2*PI*1200*t)*exp(-t/0.012)':d=0.06:s=48000"
   $FF -v error -y -i "$OUT/final/.raw.wav" -f lavfi -i "$TICK" -f lavfi -i "$TICK" -f lavfi -i "$TICK" -filter_complex \
