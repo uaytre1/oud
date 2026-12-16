@@ -15,7 +15,7 @@ Live operational state is in `STATE.md` (auto-injected at session start). Follow
 | `DASHBOARD.md` | the owner's page: what waits on him, what is next, what is done | after every step |
 | `docs/memory/core/tool-routine.md` | tool choices and when to use them | when a workflow changes |
 | Beads (`bd ready`) and `TODO.md` | tasks (Beads) and ideas (TODO.md) | when a task starts or ends |
-| `docs/memory/logs/latest.md` | history: what changed, what was tested, Next | once per step, newest first |
+| `docs/memory/logs/latest.md` | the project summary, and the last seven days: what changed, what was tested, Next | once per step, newest first |
 | Private launch notes (the team’s Support/State/planning folder) | marketing direction, audit backlog, tester access, pricing, and recording consent | public launch planning |
 | `docs/memory/core/decisions.md` | settled questions, with the rejected option | when the owner decides |
 
@@ -71,7 +71,8 @@ The December 7 guided setup and upload playback changes are in `docs/memory/teac
 | File | Holds | Open it when |
 |---|---|---|
 | `STATE.md` | Live operational state: a summary on top, earlier builds' state below in full; its top is auto-injected on session start | every session |
-| `docs/memory/logs/latest.md` | Newest session entries (< 10 KB), newest first | start and end of every session |
+| `docs/memory/logs/latest.md` | A summary of the whole project, then the last seven days of entries, newest first | start (summary first) and end of every session |
+| `docs/memory/logs/archive/full-log-to-2026-12-15.md` | The complete old log, unchanged: never delete or shorten it | deep reference: search by date or word |
 | `docs/memory/logs/archive/2026-11.md` | Archived older session log entries | looking up older history |
 | `TODO.md` | Longer-term plan and idea backlog (active task graph also tracked in Beads via `bd ready`) | choosing the next task |
 

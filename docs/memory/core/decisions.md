@@ -11,6 +11,12 @@ One line each: what was decided or rejected, the date, why, and where the eviden
 - 2026-11-28: **Quieter-take listening choices.** Keep the first isolated open دو. Both isolated سي upstrokes sound the same to the owner. The owner leans toward B for حب إيه, and likes both حب من تحب excerpts. Natural ringing remains the approved direction. These are listening preferences for the clips, separate from release checks.
 Don't reopen a line without new evidence; if you do, add a new dated line below it instead of editing it.
 
+## 2026-12-16 The log: a long summary on top, the last seven days below, the old log kept whole (Claude)
+- Decided (owner: "reading the last week of logs is better, and a summary on top ... a long summary"; "just dont delete the
+  old one, its needed for deep reference"): `docs/memory/logs/latest.md` starts with a summary that needs no explaining.
+  The complete old log stays unchanged in `docs/memory/logs/archive/full-log-to-2026-12-15.md`.
+- Rejected: shortening or deleting entries; a size limit of 10 KB, which nobody followed (the file had reached 523 KB).
+
 ## 2026-12-15 Code words: one word orders a whole process (Claude)
 - Decided (owner: engineering work has keywords "that everyone understands and can mean very complex stuff. Even a certain
   process"): 18 words in `docs/memory/core/code-words.md`, each with steps and a proof line. The guard hook adds the steps

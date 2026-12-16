@@ -12,7 +12,8 @@ and coaches him through songs, note by note. Live at https://uaytre1.github.io/o
 Use the shared tool routine in `docs/memory/core/tool-routine.md` at session start and task wrap-up.
 
 1. Read `STATE.md` (live state: a summary on top, then every build's earlier state; its top is auto-injected at session start by `tools/guard/agent_guard.py`), `docs/memory/README.md` (the index), and run `bd ready` (Beads task graph) + `TODO.md`.
-2. Read `docs/memory/logs/latest.md` to see what the last agent did and left unfinished (older history is in `docs/memory/logs/archive/2026-11.md`).
+2. Read the summary at the top of `docs/memory/logs/latest.md`, then the newest of its last seven days of entries, to see what the last agent did and left unfinished.
+   For deep reference, search (do not read whole) the complete old log, `docs/memory/logs/archive/full-log-to-2026-12-15.md`, and the older `docs/memory/logs/archive/2026-11.md`. Never delete or shorten them.
 3. Before investigating anything, check `docs/memory/core/decisions.md`: it lists questions already settled and
    options already tried and rejected. Don't reopen one without new evidence, and say what the evidence is.
 4. On the local team machine, run `git pull --rebase` in the `Repo` clone (never edit the older non-git `Project`
@@ -54,9 +55,10 @@ Use the shared tool routine in `docs/memory/core/tool-routine.md` at session sta
   `docs/memory/core/code-words.md`, do every step under that word and give its proof line. The owner does not say them: he
   talks normally, the lead picks the word and reports back in plain words. (Claude sessions get the steps or the likely word
   automatically; otherwise intent, not enforced)
-- **Log every session** in `docs/memory/logs/latest.md`: newest first, one dated entry, tagged `[claude]`, `[codex]`, or `[antigravity]`,
+- **Log every session** in `docs/memory/logs/latest.md`, under "The last seven days": newest first, one dated entry, tagged `[claude]`, `[codex]`, or `[antigravity]`,
   saying what changed, what was tested, and what is left. Never edit another agent's entries; add a
-  correction line instead.
+  correction line instead. If the step changes what is live, the accuracy or the open work, correct the summary's
+  sections 2, 4 and 7 in the same commit.
 - **Claim before big work.** Put `(claimed: codex 2026-11-22)` next to the item in `TODO.md` before starting,
   remove it when done. Don't start an item someone else has claimed in the last 2 days.
 - **Small commits on `main`**, docs updated in the same commit as the code they describe. Pull before you
@@ -84,7 +86,8 @@ Use the shared tool routine in `docs/memory/core/tool-routine.md` at session sta
 | Turning the owner's message into a brief for another agent | `docs/memory/core/prompt-standard.md` |
 | What a code word orders you to do, step by step | `docs/memory/core/code-words.md` |
 | Settled questions and rejected options | `docs/memory/core/decisions.md` |
-| History, newest first | `docs/memory/logs/latest.md` |
+| Summary of the whole project, then the last seven days | `docs/memory/logs/latest.md` |
+| The complete old log, for deep reference | `docs/memory/logs/archive/full-log-to-2026-12-15.md` |
 | Plan and idea backlog | `TODO.md` |
 | User-facing description | `README.md` |
 
