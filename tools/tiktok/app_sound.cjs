@@ -17,7 +17,10 @@ const FFMPEG = fs.existsSync('/opt/homebrew/bin/ffmpeg') ? '/opt/homebrew/bin/ff
   await new Promise((r) => setTimeout(r, 1200));
   const b = await chromium.launch();
   try {
-    const p = await b.newPage(); await p.goto(`http://127.0.0.1:${PORT}/`);
+    const p = await b.newPage({ serviceWorkers: 'block' });   // or the app's offline cache answers before PLUCKS_DIR
+    // PLUCKS_DIR: a folder with changed pluck files (the same names; a WAV inside is fine) used for this video only, never the app's
+    if (process.env.PLUCKS_DIR) await p.route('**/media/plucks/*', (route) => { const f = path.join(process.env.PLUCKS_DIR, path.basename(new URL(route.request().url()).pathname)); return fs.existsSync(f) ? route.fulfill({ status: 200, body: fs.readFileSync(f) }) : route.continue(); });
+    await p.goto(`http://127.0.0.1:${PORT}/`);
     const my = process.env.MYSONG ? JSON.parse(fs.readFileSync(process.env.MYSONG, 'utf8')) : null; // a song made from a video
     const r = await p.evaluate(async ([sid, vid, pid, synth, sr, speed, maxS, my]) => {
       const L = await import('./js/library.js'); if (my) L.addSong(my);
