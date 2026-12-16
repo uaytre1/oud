@@ -124,6 +124,14 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short.
 
+## 2026-12-16 [claude] Folders sorted; the engineering plan parked
+- New: "Where do I go?" at the top of the team manual, a map of the private Support State folder, an index of the plans. Old plans, a
+  finished handover and the November mail to Codex moved beside the current ones; two old start pages marked as old.
+- Parked, approved by the owner: the plan for clean code and architecture (`TODO.md`, Future).
+- Corrected: the dashboard's working copy had been archived by mistake earlier today and is back in its place.
+- Tested: `tools/check_docs.py`; scripts searched for archived places. Not tested: the dashboard script was not run, it publishes.
+- Next: nothing starts by itself. The owner says when.
+
 ## 2026-12-16 [claude] Old test data and old app copies archived; only oud work in this folder
 - Moved, not deleted (owner: "archive first"): 104 items, 16.4 GB, from the private Support State folder, the former archive folder
   and an untracked folder of another project. The archive is outside the team folder, with a list and an undo.
