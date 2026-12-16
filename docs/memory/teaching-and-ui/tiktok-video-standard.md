@@ -345,3 +345,9 @@ the song name as cover text on the thumbnail only (A5); a cold open with the phr
   https://buffer.com/library/best-time-to-post-on-tiktok/ (global data)
 
 - **The line under the name (owner, 2026-12-16):** always the maqam with its note, quiet, from start to end (`OPTS` with `"promise":""`). No promise, no singer there: "it should have the maqam, its more imp".
+- **The opening (owner, 2026-12-16, "apply for now, with a switch off button"):** music and the fully lit lesson from frame 0, the name still (`titlePx` 88), the pluck effects on: the note pops, a warm flash, light along the string,
+  strongest in the first 2.4 s. Off: `HIT=0 tools/tiktok/make_video.sh ...`. Not proven yet: compare the share still watching at 2 s with Upload 1 (about 54 %).
+- **The section is complete:** from the start of the verse to where it ends, never cut at a line he or a learner would miss. A لازمة that leads into the next part stays out. The owner decides where it ends.
+- **Two closing ticks** on the song's beat (`TICKS=2`), then the loop.
+- **The sound:** the cleaned plucks (`PLUCKS_DIR=<Support/State/marketing/pluck-fixes/2026-12-16-fa/mix>`): less hiss, the new فا. The strings ring as before: no muting. No narrow-band noise gates (they chirp).
+- **Where this section differs from an older line above, this section counts.**
