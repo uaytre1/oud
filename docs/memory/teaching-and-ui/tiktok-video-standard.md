@@ -103,7 +103,7 @@ premium", with "a very tiny amount of gold into that cream"; compared side by si
 |---|---|
 | Pill | «وتر X فاضي» · «وتر X | إصبع أول» · «وتر X | إصبع ثاني» · «وتر X | إصبع ثالث» · «وتر X | إصبع رابع» (the bar is drawn, not typed) |
 | Cards | the note name, «وتر X», the finger badge (no arrow) |
-| Header | the song title; under it «اعزفها بيوم» for the opening, then «مقام <maqam> <note it rests on>», e.g. «مقام بياتي ري» (owner, 2026-12-15; Arabic note sheets write it this way; take both from the song's data, `maqam: 'Bayati on Re'`, never guess the note; no «٦ أوتار») |
+| Header | the song title; under it, from start to end (owner, 2026-12-16; no «اعزفها بيوم» any more), «مقام <maqam> <note it rests on>», e.g. «مقام بياتي ري» (owner, 2026-12-15; Arabic note sheets write it this way; take both from the song's data, `maqam: 'Bayati on Re'`, never guess the note; no «٦ أوتار») |
 | Never | Fusha finger names (السبابة، الوسطى…), a «·» or «•» beside a digit (it reads as ٠), English on screen |
 
 Fonts: the app's own files in `fonts/` (SIL OFL): Amiri (title, big note), Noto Naskh Arabic (everything Arabic),
@@ -299,8 +299,8 @@ Reports: **Support/State/marketing/review/2026-12-15-critique-v01-v02.md**, **..
 reachable by design; hook and fit reach about 8 by design and 9 only with TikTok Studio data over 3-5 posts.
 
 **Done and part of this standard:** phrase pages (3-5 cards), identical neighbours merged, the opening (song name biggest,
-frame 0 fully lit, the light along the string), «اعزفها بيوم» then the maqam alone, the finger dot in the pill, no pluck
-arrows, the clean loop (frame 0 frozen in the tail) with three closing ticks on the song's beat and nothing written (section 6), the cover at 0.5 s, caption first lines.
+frame 0 fully lit, the light along the string), the maqam alone under the name, the finger dot in the pill, no pluck
+arrows, the clean loop (frame 0 frozen in the tail) with two closing ticks on the song's beat and nothing written (section 6), the cover at 0.5 s, caption first lines.
 
 **Rules for every new video (owner and critique):**
 - Notes first (2026-12-15, after a bad overnight batch): read `docs/memory/songs-and-audio/song-standard.md` and section 4
