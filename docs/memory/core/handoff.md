@@ -4,6 +4,8 @@ status: live
 ---
 # Handoff: start here in a fresh chat (rewritten 2026-11-29 by Claude Opus, covering the whole long session)
 
+> **Old (November). Do not start here.** Since 2026-12-16 a newcomer starts with the HANDOVER folder in the private team folder, beside this repository. This page stays for history and for the tool list in section 1.
+
 > **Newest (2026-12-12, build .102):** the full hand-off of the 2026-12-11/12 session (owner rules, release routine,
 > critics-and-builders method, mistakes, prompts, open items) is in the team's private notes (handoff/2026-12-12-fresh-chat.md
 > in the Support State folder), because it names private paths and research. Public summary: live .102; all builder branches
