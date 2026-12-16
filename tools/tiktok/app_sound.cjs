@@ -18,19 +18,8 @@ const FFMPEG = fs.existsSync('/opt/homebrew/bin/ffmpeg') ? '/opt/homebrew/bin/ff
   const b = await chromium.launch();
   try {
     const p = await b.newPage({ serviceWorkers: 'block' });   // or the app's offline cache answers before PLUCKS_DIR
-    // PLUCKS_DIR: a folder with changed pluck files (the same names; a WAV inside is fine) used for this video only, never the app's
-    if (process.env.PLUCKS_DIR) await p.route('**/media/plucks/*', (route) => { const f = path.join(process.env.PLUCKS_DIR, path.basename(new URL(route.request().url()).pathname)); return fs.existsSync(f) ? route.fulfill({ status: 200, body: fs.readFileSync(f) }) : route.continue(); });
-    // HAND_DAMP=clash | all: the string just played is muted when the next note comes on another string, as the player's hand does
-    // (measured on انتحل شخصيتك, 2026-12-16: the old صول is 17-27 dB under the new فا in the real playing, 4-7 dB in the app, whose
-    // open strings ring on). clash: only notes at most 2.5 half steps apart; all: every note. This video only, never the app's js/plucks.js.
-    if (process.env.HAND_DAMP) await p.route('**/js/plucks.js', (route) => {
-      const src = fs.readFileSync(path.join(ROOT, 'js/plucks.js'), 'utf8');
-      const old = 'if (!out[i].settled && !out[i].n.trem && out[i].n.finger) {\n        out[i].stops.push([t + 0.035, 0.20, 10 ** (-3.0 / 20)]); out[i].settled = true;';
-      if (src.split(old).length !== 2) throw new Error('HAND_DAMP: js/plucks.js changed, the line to replace is not there once');
-      const near = process.env.HAND_DAMP === 'all' ? 'true' : 'Math.abs(out[i].n.midi - m) <= 2.5';
-      route.fulfill({ status: 200, contentType: 'text/javascript', body: src.replace(old, `if (!out[i].settled && !out[i].n.trem && (out[i].n.finger || ${near})) {
-        out[i].stops.push(${near} ? [t + 0.012, 0.11, 10 ** (-26 / 20)] : [t + 0.035, 0.20, 10 ** (-3.0 / 20)]); out[i].settled = true;`) });
-    });
+    // PLUCKS_DIR: a folder with changed pluck files (the same names; a WAV inside is fine) or a changed plucks.js, used for this video only, never the app's
+    if (process.env.PLUCKS_DIR) await p.route(/\/(media\/plucks\/[^/]+|js\/plucks\.js)(\?.*)?$/, (route) => { const f = path.join(process.env.PLUCKS_DIR, path.basename(new URL(route.request().url()).pathname)); return fs.existsSync(f) ? route.fulfill({ status: 200, contentType: f.endsWith('.js') ? 'text/javascript' : undefined, body: fs.readFileSync(f) }) : route.continue(); });
     await p.goto(`http://127.0.0.1:${PORT}/`);
     const my = process.env.MYSONG ? JSON.parse(fs.readFileSync(process.env.MYSONG, 'utf8')) : null; // a song made from a video
     const r = await p.evaluate(async ([sid, vid, pid, synth, sr, speed, maxS, my]) => {
