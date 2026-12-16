@@ -124,6 +124,14 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short.
 
+## 2026-12-16 [claude] Old test data and old app copies archived; only oud work in this folder
+- Moved, not deleted (owner: "archive first"): 104 items, 16.4 GB, from the private Support State folder, the former archive folder
+  and an untracked folder of another project. The archive is outside the team folder, with a list and an undo.
+- Kept in place: the tremolo exam, every test folder a script names, the owner's own recordings, notes and results.
+- `AGENTS.md`: two new rules, only the newest files count, and one project per folder. The team manual is now one file.
+- Tested: sizes and file counts equal after each move; the undo in a dry run; `tools/check_docs.py`. Not tested: the exams were not run.
+- Next: another AI checks the archive list before the owner decides about deleting.
+
 ## 2026-12-16 [claude] The log: summary on top, last seven days below, old log kept whole
 - Changed: this file; the old one is unchanged in `docs/memory/logs/archive/full-log-to-2026-12-15.md` (394 entries, same checksum). Reading
   and logging rules in `AGENTS.md`, `docs/memory/README.md`, `docs/memory/core/tool-routine.md`; the decision is recorded.

@@ -21,6 +21,11 @@ Use the shared tool routine in `docs/memory/core/tool-routine.md` at session sta
    with `Open Oud Team.command` (`list`).
 
 ## Rules
+- **Only the newest files count.** The live rules, state and app are the ones on `main` in the team's Repo folder. Never take rules,
+  state or app code from an archive, a test or review folder, or another agent's worktree. If a document points to a test folder
+  that is gone, look in the LIST file of the team's archive (outside this project), and say so before using anything from it.
+  Make test copies outside Repo and remove them when the test is done. (owner, 2026-12-16; intent, not enforced)
+- **One project per folder.** Only oud work (the app, its songs, its videos) is done here. Other topics get their own folder and chat.
 - **Public repo.** No personal details about the owner (name, school, contacts), no keys or tokens, no
   recordings of the owner or of other players. Third-party audio/video never goes in git: Claude makes tuned
   copies and sends them to the owner in chat. Private notes about the owner live outside this repo.
