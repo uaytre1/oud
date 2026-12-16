@@ -124,6 +124,13 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short.
 
+## 2026-12-16 (evening) [claude] The owner moves to Codex: handover written
+- The owner switches from Claude to Codex. A HANDOVER folder (private, beside this repository) holds the start page, how he works, each job step by step, open work, what failed, and a map of every file. `docs/memory/core/handoff.md` is marked old.
+- TikTok (branch claude/tiktok-lesson-v01-5af0e1, not merged): Upload 3 posted about 16:14: a full verse, pluck effects on (`HIT=0` turns them off), only the maqam under the name, two ticks, cleaned plucks.
+- Measured for that video: every pluck carries steady recording hiss, and the two فا plucks (string 3, finger 2) shake and buzz. The live app plays the same plucks. Nothing in the app was changed; it waits for his yes.
+- Not pushed: `main` is ahead of GitHub, and the TikTok branch is only local. A bundle of all branches lies in the private folder.
+- Next: the numbers of Upload 3 on 17 December about 11:00, then the song a viewer asked for, when the owner has an oud recording.
+
 ## 2026-12-16 [claude] Folders sorted; the engineering plan parked
 - New: "Where do I go?" at the top of the team manual, a map of the private Support State folder, an index of the plans. Old plans, a
   finished handover and the November mail to Codex moved beside the current ones; two old start pages marked as old.
