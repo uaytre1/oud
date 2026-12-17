@@ -178,7 +178,9 @@ function choose(pool, o, last, usage, step) {
     near = Math.min(...pool.map((f) => Math.abs(f.s.pitch - m)));
   if (near > 2.001) return null;
   const covered = pool.some((f) => Math.abs(f.s.pitch - m) <= near + 0.05 && f.s.stroke === o.stroke);
-  const preferred = pool.filter((f) => Math.abs(f.s.pitch - m) <= near + 0.05 && f.s.stroke === o.stroke);
+  const preferred = pool.filter(
+    (f) => Math.abs(f.s.pitch - m) <= near + 0.05 && f.s.stroke === o.stroke,
+  );
   const sparse =
     preferred.length === 1 && pool.filter((f) => f.identity === preferred[0].identity).length === 1;
   const quiet = !!o.contact;
@@ -280,7 +282,11 @@ function overlap(o, prev, sr) {
     energy += b * b;
     cross += a * b;
   }
-  const correction = bound((amp(-bound(5 + dt * 15, 5, 8)) * cross) / Math.max(energy, 0.0001), -0.5, 0.5);
+  const correction = bound(
+    (amp(-bound(5 + dt * 15, 5, 8)) * cross) / Math.max(energy, 0.0001),
+    -0.5,
+    0.5,
+  );
   return bound(-4 * correction, -0.9, 0.9);
 }
 
@@ -322,7 +328,8 @@ function wristPlan(plan, bank, refSemitones = 0) {
       const weighted = bound(0.67 * (f.target - f.level) + 0.2 * (f.bodyTarget - f.body), -2.1, 2.1);
       // Audio-derived accents already contain the up/down difference. Do not
       // apply the player's default 0.85 multiplier to a measured accent too.
-      const delta = measured && !o.n.trem ? 0.2 * weighted - (o.stroke === 'up' ? db(0.85) : 0) : weighted;
+      const delta =
+        measured && !o.n.trem ? 0.2 * weighted - (o.stroke === 'up' ? db(0.85) : 0) : weighted;
       const light = o.stroke === 'up' && o.n.trem;
       const speed = o.n.trem && fast ? bound((0.17 - gap) / 0.1, 0, 1) : 0;
       const wrist = (light ? -0.65 : 0) + overlap(o, prev, bank.sr);
@@ -376,11 +383,48 @@ export function shapeAttack(ctx, head, o, when) {
   return head;
 }
 
+// Compare actual takes, including identical recordings stored under two
+// names. A neighboring course is never an acceptable substitute. Keep
+// every note's measured time, pitch, weight, and requested stroke.
+function freshAttack(pool, current, earlier, o, dt) {
+  if (!earlier || !current || earlier.identity !== current.identity || !(dt >= 0.075 && dt < 0.58))
+    return current;
+  let picked = current,
+    best = Infinity;
+  for (const f of pool || []) {
+    if (
+      f.identity === earlier.identity ||
+      Math.abs(f.s.pitch - current.s.pitch) > 0.01 ||
+      f.s.course !== o.n.string ||
+      f.s.course !== current.s.course ||
+      Math.abs(f.error) > 16 ||
+      Math.abs(f.body - current.body) > 4 ||
+      Math.abs(f.color - current.color) > 10 ||
+      Math.abs(f.level - current.level) > 5
+    )
+      continue;
+    const other = f.s.stroke !== o.stroke;
+    if ((o.n.stroke === 'down' || o.n.stroke === 'up') && f.s.stroke !== o.n.stroke) continue;
+    if (other && dt < 0.13 && current.s.stroke === o.stroke) continue;
+    const d =
+      (other ? 1.6 : 0) +
+      0.15 * Math.abs(f.color - current.color) +
+      0.23 * Math.abs(f.level - current.level) +
+      0.2 * Math.abs(f.body - current.body) +
+      0.07 * Math.abs(f.error);
+    if (d < best) {
+      best = d;
+      picked = f;
+    }
+  }
+  return picked;
+}
+
 // A single pluck and a continuous tremolo require different right-hand
-// motion. Preserve the selected sample and measured accent for ordinary
+// motion. Avoid a repeated recording while retaining the accent for ordinary
 // notes. In a roll use the dedicated alternating wrist plan above.
 export function refinePlucks(plan, bank, refSemitones = 0) {
-  const { takes } = analyseBank(bank);
+  const { takes, courses } = analyseBank(bank);
   const info = new Map(takes.map((f) => [f.s, f]));
   const prepared = plan.some((o) => o.n.trem)
     ? wristPlan(
@@ -401,12 +445,17 @@ export function refinePlucks(plan, bank, refSemitones = 0) {
       prior.delete(c);
       continue;
     }
-    const f = info.get(o.s);
+    let f = info.get(o.s);
     if (!f || o.synth || o.soft || o.s.made || q.ornSoft) continue;
     const prev = prior.get(c),
       dt = prev ? o.t - prev.t : Infinity;
 
     const sameNote = prev && same(prev, o);
+    const assigned = f;
+    if (sameNote && prev === plan[i - 1] && !q.grace && !o.quick && !prev.soft && !prev.synth) {
+      f = freshAttack(courses.get(c), f, info.get(prev.s), o, dt);
+      if (f !== assigned) o.s = f.s;
+    }
     const held = dt >= 0.065 && dt < 0.6;
     const difference = held ? db((prev.n.gain ?? 0.9) / (q.gain ?? 0.9)) : 0;
     // Risha contact on a pair of strings. Soften only the same course.
@@ -432,11 +481,16 @@ export function refinePlucks(plan, bank, refSemitones = 0) {
     // Accents encoded in the recording already include pick direction.
     const lift = o.stroke === 'up' && q.gain != null ? 0.68 : 0;
     const accent = bound(0.23 * difference, 0, 1.45);
-    o.vary = amp(delta + accent + lift);
+    const alternate = f !== assigned;
+    const match =
+      alternate && dt >= 0.17
+        ? bound(0.4 * (assigned.level - f.level) + 0.2 * (assigned.body - f.body), -1.25, 1.25)
+        : 0;
+    o.vary = amp(delta + accent + lift + match);
     const color = bound(0.3 * (f.center - f.color) + 0.16 * db(level), -2.6, 1.35);
     const soften = held && sameNote && dt < 0.14 ? 0.42 : 0;
     const contact = held ? bound(0.23 * difference, 0, 1.45) : 0;
-    o.risha = { color, soften, corrected, delta, wrist: lift, run: 0, contact };
+    o.risha = { color, soften, corrected, delta, wrist: lift, run: 0, contact, alternate };
     prior.set(c, o);
   }
   return plan;

@@ -121,6 +121,16 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 
 # The last seven days (newest first)
 
+### 2026-12-17 (late) [claude] Saved Codex's unfinished Studio 907 work as it was
+
+Codex stopped with 27 changed or new files uncommitted. Claude saved them unchanged, at the owner's request, so that nothing is lost. No code was edited. Contents by file: phrase endings and two resting notes (js/phrase-endings.js, js/region-player.js), optional extra picks and half-flat check (js/pick-review.js, js/intonation.js, js/quiet-repeats.js), room echoes (js/room-reflections.js), song search (js/song-search.js), speed buttons and menus (js/app.js, index.html, style-study.css), the new oud drawing (studio-oud.svg), Expressive repeats (js/risha.js), low-note labels (js/note-name.js, js/note-sheet.js, js/notes.js, js/path.js).
+
+Checked: 181 of 181 unit tests, release check, docs check, smoke test of 16 screens. Not clean: tools/lint_css.py lists 19 style problems. Not run: the exam, a real iPhone.
+
+Known faults, do not publish before they are fixed: on the راح الحبيب راح recording this version writes 8 long tremolos that are not there; notes under فا قرار are not read.
+
+Next: fix the false tremolos, then run the open exam against build 2026-12-14.4.
+
 ### 2026-12-17 [codex] Studio 906 and Recovery 903
 
 Fixed mounting of the tuning comparison on the upload review. Added guarded electronic ending recognition and a listening aid for a measured change of resting note. The js/app.js edits cover upload options, private settings and the build label. The source reader, original songs, microphone worklet and sample bank stayed unchanged. Kept the unmodified event list in the upload log. No public action.

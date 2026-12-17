@@ -413,6 +413,13 @@
       </span>
       <audio id="svAudio" preload="none"></audio>
     </div>
+    <div id="svTempo" class="sg-tempo" role="group" aria-label="Playback speed" hidden>
+      <span>Speed</span>
+      <button type="button" data-rate="0.5" aria-pressed="false">50%</button>
+      <button type="button" data-rate="0.6" aria-pressed="false">60%</button>
+      <button type="button" data-rate="0.75" aria-pressed="false">75%</button>
+      <button type="button" data-rate="1" aria-pressed="true">100%</button>
+    </div>
     <div class="sg-lines-head"><span class="sg-label" id="svLinesLabel">Lines</span><span class="sg-count" id="svProgTxt"></span></div>
     <div id="path" class="sg-ribs" role="list" aria-label="Lines: tap one to see it"></div>
     <div class="sg-card" id="svNext" hidden>
@@ -579,19 +586,19 @@
     <div class="bar-title">Settings</div><span class="icon-btn"></span></header>
   <div class="wrap set-clean">
     <section id="studyChoices" hidden>
-      <h2 class="label sc-label">Private design preview</h2>
-      <div class="seg" aria-label="Design" role="group">
-        <button type="button" value="original">Original</button>
-        <button type="button" value="inlay">Inlay</button>
-        <button type="button" value="folio">Songbook</button>
-        <button type="button" value="recital">Recital</button>
+      <h2 class="label sc-label">Appearance</h2>
+      <div class="studio-looks" aria-label="Appearance" role="group">
+        <button type="button" value="folio"><span aria-hidden="true"></span>Songbook<small>Light</small></button>
+        <button type="button" value="recital"><span aria-hidden="true"></span>Recital<small>Dark</small></button>
+        <button type="button" value="original"><span aria-hidden="true"></span>Classic<small>Original</small></button>
       </div>
     </section>
     <section id="psGuard" hidden>
       <h2 class="label sc-label">Listening trials</h2>
       <div class="sc-rows">
-        <label class="srow"><span><b>Expressive picks</b><small>Try the new oud sound, version C</small></span><input type="checkbox" id="psRisha"></label>
+        <label class="srow"><span><b>Expressive picks</b><small>Vary repeated strokes with real oud takes</small></span><input type="checkbox" id="psRisha"></label>
         <label class="srow"><span><b>Skip video endings</b><small>Leave a recognised end sound out of new lessons. Keep the recording.</small></span><input type="checkbox" id="psEndCue"></label>
+        <label class="srow"><span><b>Follow the phrase</b><small>Check repeated strokes and half-flats on new uploads. All notes keeps the full reading.</small></span><input type="checkbox" id="psPhraseReview"></label>
         <label class="srow"><span><b>Optional quiet repeats</b><small>On new uploads, keep doubtful repeats in All notes</small></span><input type="checkbox" id="psQuiet"></label>
         <label class="srow" id="octaveChoice" hidden><span><b>Check octave slips</b><small>Try the longer pitch reading on new uploads</small></span><input type="checkbox" id="psOctave"></label>
         <label class="srow" id="splitChoice" hidden><span><b>Keep solo oud unchanged</b><small>Use extra pitch models only after voice or drum removal</small></span><input type="checkbox" id="psSplit"></label>

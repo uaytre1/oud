@@ -104,7 +104,7 @@ export const isoName = (ar) => (/[♭♯½♮]/.test(ar) && !ar.startsWith('\u20
 export const isoWord = (ar) => '\u2066' + ar + '\u2069';
 for (const n of Object.values(NOTES)) n.ar = isoName(n.ar);
 // NOTE_NAME (2026-12-12): the one note-name component lives in js/note-name.js; code that builds markup draws a name with
-// noteHTML(NOTES.si) / a list with notesHTML([...]) (octave tag قرار / جواب with { oct: true }), plain text with arNotes().
+// noteHTML(NOTES.si) / a list with notesHTML([...]) (low register tag قرار with { oct: true }), plain text with arNotes().
 export { noteHTML, notesHTML, arNotes, octaveOf, isNoteName } from './note-name.js';
 // MAQAM_TONIC_AR (2026-12-12, words critique W5: "Bayati on Re" beside "On ري"): a maqam label as shown, its home note in
 // Arabic ("Bayati on Re" -> "Bayati on ري"). The data keeps the Latin name: app.js / coach.js read the tonic from it.

@@ -11,7 +11,7 @@ export function regionPlayer(tiles, samples, getRecording) {
   status.className = 'up-region-message';
   status.setAttribute('role', 'status');
   tiles.after(status);
-  const controls = samples.map(({ title, home, time, part }) => {
+  const controls = samples.map(({ title, home, time, part, lead, tail }) => {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'up-fact up-region';
@@ -29,7 +29,9 @@ export function regionPlayer(tiles, samples, getRecording) {
     play.textContent = time.toFixed(2) + ' s';
     b.append(where, name, tone, play);
     tiles.append(b);
-    return { b, play, time, title, part };
+    const before = Number.isFinite(lead) && lead >= 0.45 && lead <= 2.25 ? lead : 1.36;
+    const after = Number.isFinite(tail) && tail >= 0.17 && tail <= 0.48 ? tail : 0.48;
+    return { b, play, time, title, part, before, after };
   });
   function update() {
     for (const item of controls) {
@@ -90,7 +92,7 @@ export function regionPlayer(tiles, samples, getRecording) {
       close();
       return;
     }
-    if (!audio.seeking && audio.currentTime >= active.time + 0.48) stop();
+    if (!audio.seeking && audio.currentTime >= active.time + active.after) stop();
   }
   function tick() {
     checkPosition();
@@ -105,7 +107,7 @@ export function regionPlayer(tiles, samples, getRecording) {
     status.textContent = '';
     update();
     try {
-      audio.currentTime = Math.max(0, item.time - 1.36);
+      audio.currentTime = Math.max(0, item.time - item.before);
       await audio.play();
       if (token === generation && !closed) tick();
     } catch {

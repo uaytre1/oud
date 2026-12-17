@@ -3,6 +3,10 @@
 This is the plan for every agent (see `AGENTS.md`). The "Now" section is the one current direction.
 Claim an item with `(claimed: <agent> <date>)` before starting it; log the result in `docs/memory/logs/latest.md`.
 
+## Studio follow-up · 2026-12-17
+
+- Develop and compare phrase-aware practice, upload precision, repeated strokes, expressive playback, two user-selectable layouts, live listening and advanced practice in the private preview. Defer the physical phone trial. (claimed: codex 2026-12-17)
+
 ## Private review · 2026-12-17
 
 - Run the separate Recovery build on a physical phone before considering any web or native release. Record the step, memory peak, saved events, replay of the original and behavior on interruption.

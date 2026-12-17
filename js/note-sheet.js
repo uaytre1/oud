@@ -73,7 +73,7 @@ export function fileBase(song, version, pass) {
 }
 
 // the cells of one line, in playing order: what is drawn for each group of notes
-// under the name, as one quiet line: how many picks (×4, ×6 رش), the octave (قرار / جواب); a tremolo's touches (+ فا لا)
+// under the name, as one quiet line: how many picks (×4, ×6 رش), the low register (قرار); a tremolo's touches (+ فا لا)
 // go on a smaller second line of their own, so they never widen the cell past its name and count
 const isoCount = (s) => s.replace(/×\d+/, (m) => '⁦' + m + '⁩');   // only ×n is held left to right: "×6 رش" reads ×6 first
 function cellsOf(ctx, line, T) {   // a chip's mark alone, as the lesson's chips (no neighbour's name)
@@ -198,7 +198,7 @@ export async function makeNoteSheet(info) {
   if (document.fonts && document.fonts.load) {
     const fam = (f) => f.split(',')[0].trim();
     await Promise.all([
-      document.fonts.load(`600 ${NOTE}px ${fam(T.ar)}`, 'دو ري مي فا صول لا سي قرار جواب رش'),
+      document.fonts.load(`600 ${NOTE}px ${fam(T.ar)}`, 'دو ري مي فا صول لا سي قرار رش'),
       document.fonts.load(`700 44px ${fam(T.arBig)}`, clean(song.title) || 'عود'),
       document.fonts.load(`600 16px ${fam(T.ui)}`, 'Oud Coach ×0123456789'),
       document.fonts.load(`500 16px ${fam(T.ui)}`, 'Oud Coach'),
@@ -207,7 +207,7 @@ export async function makeNoteSheet(info) {
   const probe = document.createElement('canvas').getContext('2d');
   // a row's geometry from the fonts' own measured ink: the count line starts UNDER_GAP below the deepest descender of
   // the names (ري مي سي), the touches line UNDER_GAP / 2 below the count line
-  const nm = metric(probe, `600 ${NOTE}px ${T.ar}`, 'ري مي سي جواب صول دو'), um = metric(probe, `600 ${TAG}px ${T.ui}, ${T.ar}`, '×12 جواب قرار رش');
+  const nm = metric(probe, `600 ${NOTE}px ${T.ar}`, 'ري مي سي صول دو'), um = metric(probe, `600 ${TAG}px ${T.ui}, ${T.ar}`, '×12 قرار رش');
   const tm = metric(probe, `500 ${TOUCH_SIZE}px ${T.ui}, ${T.ar}`, '+ فا صول سي♭');
   const UNDER_DY = Math.ceil(nm.d + UNDER_GAP + um.a), TOUCH_DY = Math.ceil(UNDER_DY + um.d + UNDER_GAP / 2 + tm.a);
   const ROW_H = Math.ceil(ROW_TOP + UNDER_DY + um.d + 8), TOUCH_H = Math.ceil(TOUCH_DY - UNDER_DY - um.d + tm.d);

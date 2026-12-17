@@ -1,6 +1,7 @@
 // The song library. Add a song: put its file in js/songs/ and list it in SONGS.
 import { NOTES } from './notes.js';
 import { melodyRoles, supportsTremolo } from './melody.js';
+import { forPractice } from './quiet-repeats.js';
 import hobEih from './songs/hob-eih.js';
 import ahibAlLail from './songs/ahib-al-lail.js';
 import hobMinTihib from './songs/hob-min-tihib.js';
@@ -265,6 +266,57 @@ export function simplified(fromVersion, maqam = null) {
       const pick = pool[0];
       flowed.push({ t: pick.t, key: pick.key, line: pick.line, lv: pick.lv });
       lastKey = pick.key; lastT = pick.t;
+    }
+  }
+
+  // Private measured refinements only affect the derived exercise. Re-check
+  // all three source positions so an edit or transposition cannot attach a
+  // saved decision to a different note. No audio processing during playback.
+  if (uploaded && (p.phrasePicks?.length || p.practiceTuning?.length)) {
+    const practice = forPractice(p);
+    if (p.phrasePicks?.length && rawLevels) {
+      const gaps = new Map();
+      for (let i = 0; i + 1 < flowed.length; i++)
+        gaps.set(Math.round(flowed[i].t * 1000), i);
+      const picks = [];
+      for (const q of p.phrasePicks) {
+        const left = gaps.get(Math.round(q.left * 1000));
+        if (left == null) continue;
+        const a = flowed[left], b = flowed[left + 1], n = practice.notes[q.index];
+        if (!n || n[3] === 'g' || n[4] || n[0] !== q.t || n[1] !== q.key || n[1] !== a.key ||
+            Math.abs(a.t-q.left) > .0006 || Math.abs(b.t-q.right) > .0006 ||
+            !(q.t >= a.t+.139 && q.t <= b.t-.139) || inSingleTrem(q.t,q.key) ||
+            picks.some(x=>x.left === left)) continue;
+        picks.push({left, t:n[0], key:n[1], line:n[2], lv:rawLevels[q.index]});
+      }
+      if (picks.length) {
+        flowed.push(...picks);
+        flowed.sort((a,b)=>a.t-b.t);
+      }
+    }
+    for (const q of p.practiceTuning || []) {
+      const n = practice.notes[q.index];
+      if (!n || n[0] !== q.t || n[1] !== q.to || n[3] === 'g') continue;
+      const point = flowed.find(x=>x.t === q.t && x.key === q.key);
+      if (point) point.key = n[1];
+    }
+  }
+
+  // An echo should not reappear as a required rhythm in Simple. Keep
+  // the original anchor. Re-check its time, pitch and line after edits.
+  if (uploaded && p.optionalRepeats?.length) {
+    const echoes = new Map();
+    for (const event of p.optionalRepeats) {
+      if (event.reason !== 'reflection' || !(event.delay > 0)) continue;
+      const raw = p.notes[event.index];
+      if (raw && raw[0] === event.t && raw[1] === event.key && raw[3] === 'r' && !raw[4])
+        echoes.set(raw[0], event);
+    }
+    if (echoes.size) for (let i = flowed.length - 1; i > 0; --i) {
+      const a = flowed[i - 1], b = flowed[i], e = echoes.get(b.t);
+      if (!e || b.key !== e.key || b.key !== a.key || b.line !== a.line ||
+          Math.abs((b.t - a.t) * 1000 - e.delay) > 15 || inSingleTrem(b.t, b.key)) continue;
+      flowed.splice(i, 1);
     }
   }
 

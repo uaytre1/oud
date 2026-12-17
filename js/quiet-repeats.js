@@ -1,6 +1,7 @@
 // A repeated pitch can still be audible between two real attacks. Only
 // propose leaving a stroke out of required practice when both surrounding
 // attacks are much stronger. Original notes and playback remain untouched.
+import { NOTES } from './notes.js';
 const SR = 22050;
 const db = (x) => 10 * Math.log10(Math.max(1e-15, x));
 const median = (v) => v.slice().sort((a, b) => a - b)[v.length >> 1] ?? 0;
@@ -56,7 +57,8 @@ export function quietRepeats(r, y) {
     const c = measure(now),
       a = measure(prev),
       b = measure(next);
-    if (c.edge >= 4.5 || c.rise >= 4 || a.peak - c.peak < 9 || b.peak - c.peak < 9 || b.edge < 6) continue;
+    if (c.edge >= 4.5 || c.rise >= 4 || a.peak - c.peak < 9 || b.peak - c.peak < 9 || b.edge < 6)
+      continue;
     const local = played.slice(Math.max(0, i - 6), i + 7).map((x) => measure(x).peak);
     if (median(local) - c.peak < 7) continue;
     out.push({
@@ -74,15 +76,29 @@ export function quietRepeats(r, y) {
 // and never modify a chart in place. All notes remains available.
 const views = new WeakMap();
 export function forPractice(raw) {
-  if (!raw?.optionalRepeats?.length) return raw;
+  if (!raw?.optionalRepeats?.length && !raw?.practiceTuning?.length) return raw;
   if (views.has(raw)) return views.get(raw);
-  const optional = new Map(raw.optionalRepeats.map((x) => [x.index, x]));
+  const optional = new Map((raw.optionalRepeats || []).map((x) => [x.index, x]));
+  const choices = new Map((raw.practiceTuning || []).map((x) => [x.index, x]));
   const pass = {
     ...raw,
     notes: raw.notes.map((n, i) => {
       const entry = optional.get(i);
-      if (!entry || entry.key !== n[1] || entry.t !== n[0] || n[3] !== 'r') return n;
-      return [...n.slice(0, 3), 'g', ...n.slice(4)];
+      if (entry && entry.key === n[1] && entry.t === n[0] && n[3] === 'r' && !n[4])
+        return [...n.slice(0, 3), 'g', ...n.slice(4)];
+      const x = choices.get(i);
+      if (!x || x.key !== n[1] || x.t !== n[0] || n[3] === 'g' || n[4]) return n;
+      const a = NOTES[n[1]],
+        b = NOTES[x.to];
+      if (
+        !a ||
+        !b ||
+        !Number.isFinite(b.midi) ||
+        b.string !== a.string ||
+        !(b.midi > a.midi && b.midi - a.midi <= 0.51)
+      )
+        return n;
+      return [n[0], x.to, ...n.slice(2)];
     }),
   };
   views.set(raw, pass);

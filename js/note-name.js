@@ -84,13 +84,13 @@ const signHTML = (s) => esc(s).replace(/½?[♭♯♮]/g, (m) => `<span ${signAt
 /** the sign span's spoken name and language (note-signs.js draws signs too) */
 export function markSign(sp, m) { sp.setAttribute('role', 'img'); sp.setAttribute('aria-label', SIGN_WORDS[m] || m); sp.lang = 'en'; return sp; }
 
-/** قرار for a note of the low octave, جواب for the high one (the same notes the English names mark "(low)" / "(high)") */
+/** Label only the low register. The score retains its original pitch and octave. */
 export function octaveOf(note) {
   const en = (note && note.name) || '';
-  return /\((low|lowest)\b/i.test(en) || (note && note.low) ? 'قرار' : /\(high\b/i.test(en) || (note && note.high) ? 'جواب' : '';
+  return /\((low|lowest)\b/i.test(en) || (note && note.low) ? 'قرار' : '';
 }
 
-/** one note name as markup. note: a NOTES entry or an Arabic name. { oct: true } adds the small قرار / جواب tag */
+/** one note name as markup. note: a NOTES entry or an Arabic name. { oct: true } adds قرار for low notes */
 export function noteHTML(note, { oct = false, cls = '' } = {}) {
   const ar = clean(typeof note === 'string' ? note : (note && note.ar) || '');
   const n = `<bdi class="n${cls ? ' ' + cls : ''}" dir="ltr" lang="ar">${signHTML(ar)}</bdi>`;

@@ -81,7 +81,13 @@ export async function decideMoment(song, verId, passId, t, keep) {
     if (i < 0) return false;
     const notes = p.notes.slice(), levels = p.levels ? p.levels.slice() : p.levels;
     if (keep) notes[i] = notes[i].slice(0, 3); else { notes.splice(i, 1); if (levels) levels.splice(i, 1); }
-    v.passes[j] = { ...p, notes, levels }; return true; };
+    const next = { ...p, notes, levels };
+    if (!keep) {
+      for (const key of ['optionalRepeats','practiceTuning','phrasePicks']) if (p[key]) {
+        next[key] = p[key].filter(x=>x.index !== i).map(x=>x.index>i ? {...x,index:x.index-1} : x);
+      }
+    }
+    v.passes[j] = next; return true; };
   const rec = (await mySongs.all()).find((r) => r && r.id === song.id);
   if (!rec || !hit(rec.song)) return false;
   if (rec.song !== song) hit(song);
@@ -425,10 +431,21 @@ export function moveSong(base, k, NOTES, PREF, SOLFA) {
   }
   const up = (t) => { const i = SOLFA.indexOf(t); return i < 0 ? t : SOLFA[(((i + k) % 12) + 12) % 12]; }, mr = base.maqamRead;
   const tun = v.tuning || { offset: 0, shift: 0 };
+  const moveChecked = (changes, tuning=false) => changes.flatMap(c => {
+    const prior = p.notes[c.index], next = notes[c.index];
+    if (!prior || prior[1] !== c.key || prior[0] !== c.t || !next) return [];
+    if (!tuning) return [{ ...c, key:next[1] }];
+    const to = keyAt(NOTES[c.to]?.midi + k);
+    if (!to || NOTES[to].string !== NOTES[next[1]].string ||
+        Math.abs(NOTES[to].midi - NOTES[next[1]].midi - .3) > .21) return [];
+    return [{ ...c, key:next[1], to }];
+  });
   return { ...base, maqam: mr ? maqamText(mr.family, up(mr.tonic), mr.or && { family: mr.or.family, tonic: up(mr.or.tonic) }) : base.maqam,
     maqamRead: mr && { family: mr.family, tonic: up(mr.tonic), or: mr.or && { family: mr.or.family, tonic: up(mr.or.tonic) } },
     versions: [{ ...v, tuning: { offset: +(tun.offset - k).toFixed(3), shift: (tun.shift || 0) + k, moved: k }, passes: [{ ...p, notes,
-      ...(p.optionalRepeats?.length ? {optionalRepeats:p.optionalRepeats.map(c=>({...c,key:notes[c.index]?.[1]}))} : {}),
+      ...(p.optionalRepeats?.length ? {optionalRepeats:moveChecked(p.optionalRepeats)} : {}),
+      ...(p.phrasePicks?.length ? {phrasePicks:moveChecked(p.phrasePicks)} : {}),
+      ...(p.practiceTuning?.length ? {practiceTuning:moveChecked(p.practiceTuning,true)} : {}),
       tremolo: p.tremolo ? tremolo : p.tremolo }, ...v.passes.slice(1)] }] };
 }
 // ORN (2026-12-12, the ornaments builder, js/upload-analyze.js ornPass): a main note can carry its ornament as its fifth field,
@@ -456,7 +473,7 @@ export function makeSong(r, { id, name, duration }) {
 // ------------------------------------------------------------------ the screen (#/upload)
 // One job at a time; it keeps going if he leaves the screen, and says when the song is ready.
 export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTES,
-  build = () => '', privateTrial = () => false, keepSolo = () => false, optionalPicks = () => false, skipEnding = () => false, testOctaves = () => false }) {
+  build = () => '', privateTrial = () => false, keepSolo = () => false, optionalPicks = () => false, reviewPlaying = () => false, skipEnding = () => false, testOctaves = () => false }) {
   let job = null;          // { state: 'work' | 'done' | 'error', f, words, name, song, error, cancelWorker, saving }
   const view = () => $('#uploadView');
   let closeRegionPlayer = null;
@@ -632,12 +649,27 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
           time: Math.round((regions.start + t) * 1000) / 1000, part });
         head.textContent = 'Two resting notes';
         const canListen = v.media && !job.move;
-        const guide = canListen ? 'Play each phrase. Hear where it settles. The tune may change maqam here.'
-          : 'The tune may change maqam. Listen for two different resting notes at these points.';
+        const guide = canListen ? 'Hear the higher phrase, then the lower answer. A second resting note can belong to the same maqam.'
+          : 'Listen for the two resting notes at these points. One melody can use both.';
         card.append(tiles, el('p', 'up-say up-regions', guide));
         closeRegionPlayer = regionPlayer(tiles, [
           toCue(mr.or, regions.first, 'Earlier'), toCue(mr, regions.answer, 'Later')
         ], canListen ? () => mediaStore.get(s.id + ':' + v.id) : null);
+      } else if (!job.move && v.media && mr && s.earReview?.returns?.length === 2) {
+        const answer = s.earReview.reason === 'answer';
+        const samples = s.earReview.returns.map((x,i) => ({
+          title: x.kind === 'descent' ? 'Step down' : 'Turn back',
+          home: NOTES[x.key]?.ar || TONIC[mr.tonic] || mr.tonic,
+          time: Math.round(((v.media.starts?.p1 || 0) + x.t) * 1000) / 1000,
+          part: answer ? (i === 0 ? 'First' : 'Answer') : (i === 0 ? 'First return' : 'Later return'), lead:x.lead, tail:x.tail,
+        }));
+        head.textContent = answer ? 'Two resting notes' : 'Hear where it lands';
+        const name = el('p','up-say', (s.maqamSure ? 'Likely ' : 'Possible ') + one(mr.family,mr.tonic) +
+          (mr.or ? '. ' + one(mr.or.family,mr.or.tonic) + ' also fits.' : '.'));
+        const listen = answer ? 'Play the first phrase and its answer. Hear how the second phrase settles lower.'
+          : 'Play both endings. Listen for the note they come back to.';
+        card.append(name, tiles, el('p','up-say muted',listen));
+        closeRegionPlayer = regionPlayer(tiles, samples, () => mediaStore.get(s.id + ':' + v.id));
       } else if (mr && mr.or) {
         tiles.append(el('div', 'up-fact', `<b>${one(mr.family, mr.tonic)}</b><small>first guess</small>`), el('div', 'up-fact', `<b>${one(mr.or.family, mr.or.tonic)}</b><small>or this one</small>`));
         const message = s.earReview?.reason === 'relative'
@@ -650,6 +682,9 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
           short: 'The clip may end before the tune comes home. A longer phrase can change this guess.',
           few: 'There are too few clear notes to name the maqam with confidence.',
           open: 'The tune does not settle clearly here. Try a recording with the ending.',
+          answer: 'There are two different resting notes. A longer passage can clarify the maqam.',
+          fragment: 'Some notes that distinguish this maqam are missing. Try another phrase.',
+          fourth: 'Bayati and Saba can start alike. The fourth note is unclear here.',
           home: 'The melody returns to this resting note. Listen to how the phrase ends.',
         };
         const tag = s.maqamSure === false ? 'possible maqam' : 'likely maqam';
@@ -659,10 +694,19 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
       if (!job.move && s.earReview?.reviews?.length) {
         for (const h of s.earReview.reviews.slice(0,2)) {
           if(!NOTES[h.from] || !NOTES[h.to] || !h.observations?.length)continue;
+          if (v.passes[0].practiceTuning?.some(x=>x.key===h.from && x.to===h.to)) continue;
           const at = ((s.versions[0].media?.starts?.p1 || 0) + h.observations[0].t).toFixed(2);
           const note = el('p', 'up-say muted');
           note.textContent = 'At '+at+' s, compare '+NOTES[h.from].ar+' with '+NOTES[h.to].ar+'. The second pitch may fit. The notes are unchanged.';
           card.append(note);
+        }
+      }
+      if (!job.move && v.passes[0].practiceTuning?.length) {
+        const h = v.passes[0].practiceTuning[0], msg = el('p','up-say muted up-inflection');
+        if (NOTES[h.to] && NOTES[h.key]) {
+          msg.textContent = 'The recording leans toward '+NOTES[h.to].ar+' at '+
+            ((v.media?.starts?.p1||0)+h.t).toFixed(2)+' s. Practice uses that pitch. All notes keeps '+NOTES[h.key].ar+'.';
+          card.append(msg);
         }
       }
       if (job.move) card.append(el('p', 'up-say muted', `Moved ${hs(job.move)} ${job.move > 0 ? 'up' : 'down'} with the song.`));
@@ -689,7 +733,7 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
       /* UP_SURE (2026-12-11): how sure the app is, in one plain word */
       const all = total + unlabelled, share = all ? main / all : 1, word = share >= 0.85 ? 'Clear' : share >= 0.65 ? 'Mostly clear' : 'Hard to hear';
       const facts = el('div', 'up-facts'), tile = (b, sm, cls = '') => facts.append(el('div', 'up-fact ' + cls, `<b>${b}</b><small>${sm}</small>`));
-      tile(main, 'sure notes'); tile(unsure, 'unsure, left out'); tile(unlabelled, 'too unclear to name');
+      tile(main, s.earReview ? 'practice notes' : 'sure notes'); tile(unsure, 'unsure, left out'); tile(unlabelled, 'too unclear to name');
       card.append(facts, el('p', 'up-say up-sure', `The recording sounds: ${word}.`));
       if (unsure) card.append(el('p', 'up-say muted', `Turn on “All ${total} notes” in the lesson to practice the ${unsure} unsure ones too.`));
       if (v.passes[0].octaveReviews?.length) {
@@ -707,8 +751,14 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
       }
       if (v.passes[0].optionalRepeats?.length) {
         const q=v.passes[0].optionalRepeats;
-        const number=q.length===1?'One quiet repeat is':q.length+' quiet repeats are';
+        const echo = q.some(x=>x.reason==='reflection');
+        const number=echo ? (q.length===1?'One possible echo is':q.length+' repeats, including likely echoes, are')
+          : (q.length===1?'One quiet repeat is':q.length+' quiet repeats are');
         card.append(el('p','up-say muted',number+' optional. Listen to the full performance or choose All notes to play every pick.'));
+      }
+      if (v.passes[0].phrasePicks?.length) {
+        const n=v.passes[0].phrasePicks.length;
+        card.append(el('p','up-say muted up-pulse', 'Simple keeps '+(n===1?'one extra stroke':n+' extra strokes')+' from the recording so the rhythm carries through.'));
       }
       if (job.cut) card.append(el('p', 'up-say muted', `Only the first ${MAX_SECONDS / 60} minutes of the recording were read.`));
     } else {
@@ -971,9 +1021,17 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
         }
       }
       if (job !== me) { ab = null; return; }
-      let x;
+      let x, mix = null;
+      const refine = privateTrial() && reviewPlaying();
       if (nativeCleaned44) {
-        x = nativeCleaned44; rate = 44100;
+        if (refine) {
+          try {
+            const { mixLevels } = await import('./pick-review.js');
+            if (job !== me) return;
+            mix = mixLevels(ab.getChannelData(0), ch > 1 ? ab.getChannelData(1) : null, rate, n);
+          } catch (e) { log.errors.push('Mix levels unavailable: '+String(e)); }
+        }
+        x = nativeCleaned44; nativeCleaned44 = null; rate = 44100;
       } else {
         x = new Float32Array(n);
         for (let c = 0; c < ch; c++) { const d = ab.getChannelData(c); for (let i = 0; i < n; i++) x[i] += d[i] / ch; }
@@ -1028,11 +1086,11 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
       const id = again ? again.id : 'my-' + Date.now().toString(36), song = makeSong(chart, { id, name, duration });
       if (chart !== r) song.videoEnding = { time: cue.time, skipped: r.notes.length - chart.notes.length };
       if (privateTrial()) {
-        // These checks run after all musical events are final. A guess at the
-        // key must never move a finger, retune the performance or add a pick.
+        // Derive exercises only after the full reading is final. Evidence
+        // for changing a practice pitch must come from the recording.
         try {
-          const [{ restReading }, { pitchEvidence, regionEvidence }] = await Promise.all([
-            import('./rest-reading.js'), import('./intonation.js'),
+          const [{ restReading }, { pitchEvidence, regionEvidence }, { readEndings }] = await Promise.all([
+            import('./rest-reading.js'), import('./intonation.js'), import('./phrase-endings.js'),
           ]);
           if (job !== me) return;
           const firstPass = song.versions[0].passes[0];
@@ -1048,7 +1106,7 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
             }
             log.octaveReviews=corrections;
           }
-          const mr = restReading(reading, NOTES);
+          const { mode: mr, cues } = readEndings(reading, NOTES, restReading(reading, NOTES));
           const regions = regionEvidence(reading, yEar, NOTES);
           // A second interpretation is a listening cue. Never rewrite
           // pitches or replace the raw first choice on this evidence.
@@ -1059,20 +1117,33 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
             log.regionEvidence = regions;
           }
           const reviews = pitchEvidence(reading, yEar, NOTES);
-          if (optionalPicks()) {
-            const optional = quietRepeats(reading, yEar);
-            if (optional.length) {
-              const full=song.versions[0].passes[0];
-              full.optionalRepeats=optional;
-              const main=forPractice(full).notes.filter(n=>n[3]!=='g').length;
-              song.versions[0].about='Made from your recording. '+main+' notes for practice.';
-              log.optionalRepeats=optional;
-            }
+          const checkRepeats = optionalPicks();
+          const optional = checkRepeats ? quietRepeats(reading, yEar) : [];
+          // With a separated source, an unavailable mix comparison must
+          // not be mistaken for evidence of a clean solo performance.
+          if (refine && (!log.nativeML?.scene?.separated || mix)) {
+            const [{ reviewPicks }, { simplified }] = await Promise.all([
+              import('./pick-review.js'), import('./library.js'),
+            ]);
+            if (job !== me) return;
+            const reduced = simplified(song.versions[0], mr).passes[0];
+            const q = reviewPicks(reading, yEar, reduced, mix, optional, checkRepeats);
+            optional.push(...q.extra);
+            if (q.tuning.length) firstPass.practiceTuning=q.tuning;
+            if (q.pulses.length) firstPass.phrasePicks=q.pulses;
+            log.practiceReview = { tuning:q.tuning, pulses:q.pulses, mixed:!!mix, heldBack:q.heldBack };
+          }
+          mix = null;
+          if (optional.length) {
+            firstPass.optionalRepeats=optional;
+            const main=forPractice(firstPass).notes.filter(n=>n[3]!=='g').length;
+            song.versions[0].about='Made from your recording. '+main+' notes for practice.';
+            log.optionalRepeats=optional;
           }
           song.maqam = maqamText(mr.family, mr.tonic, mr.or);
           song.maqamSure = !mr.uncertain;
           song.maqamRead = { family:mr.family, tonic:mr.tonic, or:mr.or || null };
-          song.earReview = { reason:mr.reason, last:mr.last, rests:mr.rests, reviews, ...(regions ? { regions:{ first:regions.first, answer:regions.answer, start:reading.start } } : {}) };
+          song.earReview = { reason:mr.reason, last:mr.last, rests:mr.rests, reviews, ...(!regions && cues.length ? { returns:cues } : {}), ...(regions ? { regions:{ first:regions.first, answer:regions.answer, start:reading.start } } : {}) };
           log.modeReview = mr;
           log.pitchReview = reviews;
           step('music review');

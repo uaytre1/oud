@@ -12,7 +12,7 @@ const hz = (m) => 440 * 2 ** ((m - 69) / 12);
 const wrap = (m) => ((m % 12) + 12) % 12;
 const same = (a, b) => Math.abs(wrap(a - b + 6) - 6) < 0.06;
 
-function localPitch(y, t, dt, m, off, fft, delay) {
+export function localPitch(y, t, dt, m, off, fft, delay) {
   const left = Math.max(0, Math.round((t + 0.021 + delay) * SR));
   const right = Math.min(y.length, Math.round((t + Math.min(dt - 0.009, 0.168 + delay)) * SR));
   const len = right - left;
@@ -75,7 +75,7 @@ function localPitch(y, t, dt, m, off, fft, delay) {
   };
 }
 
-function spectrum() {
+export function spectrum() {
   let re, im;
   return (signal, len, start, span, window) => {
     if (!re || re.length !== len) {

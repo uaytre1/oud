@@ -1,45 +1,45 @@
-// The preview is local to this tab. The production design stays the default.
-const options = ['inlay', 'folio', 'recital'];
+// The two trial appearances share a private preference, scoped to Studio.
+// A normal app visit never opts into a preview just because of a saved theme.
+const options = ['folio', 'recital', 'original'];
 export function initStudy() {
   const q = new URLSearchParams(location.search);
-  const requested = q.get('studio');
-  let saved;
+  let previous, choice;
   try {
-    saved = sessionStorage.getItem('oud.study');
-  } catch {
-    /* optional */
-  }
-  const current = requested || saved;
-  if ((!options.includes(current) && current !== 'original') || q.has('tiktok')) return;
-  document.documentElement.dataset.preview = 'local';
-  if (current !== 'original') document.documentElement.dataset.study = current;
+    previous = sessionStorage.getItem('oud.study');
+  } catch { /* temporary tab */ }
+  const requested = q.get('studio') || previous;
+  if (q.has('tiktok') || !requested) return;
   try {
-    sessionStorage.setItem('oud.study', current);
-  } catch {
-    /* private tab */
-  }
+    choice = localStorage.getItem('oud.studio.appearance');
+  } catch { /* explicit URL still works */ }
+  const fallback = options.includes(choice) ? choice : 'recital';
+  const current = requested === 'preferred' || requested === 'inlay' ? fallback : requested;
+  if (!options.includes(current)) return;
+
+  const root = document.documentElement;
+  root.dataset.preview = 'local';
   const choices = document.querySelector('#studyChoices');
+  const buttons = Array.from(choices?.querySelectorAll('button') || []);
+  const apply = value => {
+    if (value === 'original') delete root.dataset.study;
+    else root.dataset.study = value;
+    for (const b of buttons) b.setAttribute('aria-pressed', String(b.value === value));
+    try { sessionStorage.setItem('oud.study', value); } catch { /* optional */ }
+  };
+  apply(current);
   if (!choices) return;
   choices.hidden = false;
-  for (const button of choices.querySelectorAll('button')) {
-    button.setAttribute('aria-pressed', button.value === current ? 'true' : 'false');
-    button.addEventListener('click', () => {
-      if (button.value === (document.documentElement.dataset.study || 'original')) return;
-      const value = options.includes(button.value) ? button.value : 'original';
+  for (const button of buttons) button.addEventListener('click', () => {
+    const value = button.value;
+    if (!options.includes(value)) return;
+    apply(value);
+    try { localStorage.setItem('oud.studio.appearance', value); } catch { /* tab preference only */ }
+    try {
       const url = new URL(location.href);
       url.searchParams.set('studio', value);
       history.replaceState(history.state, '', url);
-      try {
-        sessionStorage.setItem('oud.study', value);
-      } catch {
-        /* private tab */
-      }
-      if (value === 'original') delete document.documentElement.dataset.study;
-      else document.documentElement.dataset.study = value;
-      for (const b of choices.querySelectorAll('button'))
-        b.setAttribute('aria-pressed', String(b.value === value));
-    });
-  }
+    } catch { /* file and native WebViews can restrict history */ }
+  });
 }
 
 export function woodPlate({ W, nut, top, bottom }) {
