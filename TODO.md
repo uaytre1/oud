@@ -3,6 +3,10 @@
 This is the plan for every agent (see `AGENTS.md`). The "Now" section is the one current direction.
 Claim an item with `(claimed: <agent> <date>)` before starting it; log the result in `docs/memory/logs/latest.md`.
 
+## Local review (claimed: codex 2026-12-17)
+- Upload accuracy, tremolo and a faithful Simple part. Check open benchmarks and real clips before any release.
+- Private listening, performance and interface studies after the upload baseline.
+
 ## Abu Rami's method (owner, 2026-12-11: apply his research; research is private, outside the repo)
 - Done 2026-12-11: line sheet (B), three checks after a take, octave check in the tuner, marked neck, ثلاثية and قرار وجواب risha steps, the sing-the-names hint on warm-ups and scales.
 - His rhythm patterns 1 and 2 (تا تا تَرَ = ↓↓↓↑ and تَرَ تا تا = ↓↑↓↓): the exact timing must be heard from his rhythm

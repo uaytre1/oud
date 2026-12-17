@@ -4,6 +4,7 @@
 // (js/upload-worker.js -> js/upload-analyze.js), and saved on the device only (IndexedDB): the song in
 // 'oudcoach-mysongs', the recording in the media store (js/media.js), so Listen can play the original with the notes
 // on top. Nothing leaves the phone. Listen plays the notes with his own plucks (js/plucks.js; computer oud as fallback).
+import { uploadReceipt, interruptedMessage, readCleanedTrack } from './upload-recovery.js';
 import { mediaStore } from './media.js';
 import { movieAudio } from './upload-movie-audio.js';
 import { zipBlob, shareFile } from './takes.js';
@@ -357,14 +358,18 @@ export { resampleDirect };
 // judges what he gets. onStep(step, f): step 'ear' or 'trem'; mark(name): a step's end, for the log; errors: a list the
 // problems go to (The Ear never blocks a song: the notes then stay as written); alive(): false once he cancelled.
 export async function finishReading(r, y22, NOTES, { onStep = () => {}, mark = () => {}, errors = [], alive = () => true } = {}) {
+  // A cancelled read can otherwise start hundreds more offline renders
+  // while the player is already opening a second file.
+  const check = () => { if (!alive()) throw new Error('Import cancelled.'); };
+  if (!alive()) return false;
   if (r.suggestions && r.suggestions.length) {
     const t0 = Date.now();
     onStep('ear', 0);
     try {
       const [{ earPass }, { renderPlucks }] = await Promise.all([import('./ear.js'), import('./plucks.js')]);
-      const made = await earPass(r, y22, NOTES, (notes, opt) => renderPlucks(notes, 1, { sr: 22050, ...opt }), (f) => { if (alive()) onStep('ear', f); });   // opt: EAR_CLIP's part   // a cancelled reading never moves the new one's bar
+      const made = await earPass(r, y22, NOTES, (notes, opt) => { check(); return renderPlucks(notes, 1, { sr: 22050, ...opt }); }, (f) => { if (alive()) onStep('ear', f); });   // opt: EAR_CLIP's part   // a cancelled reading never moves the new one's bar
       r.earMade = made.length; r.earSeconds = (Date.now() - t0) / 1000;
-    } catch (e) { r.earMade = 0; errors.push('ear pass: ' + (e && e.message || e)); }
+    } catch (e) { if (!alive()) return false; r.earMade = 0; errors.push('ear pass: ' + (e && e.message || e)); }
     mark('ear pass');
     if (!alive()) return false;
   }
@@ -373,8 +378,8 @@ export async function finishReading(r, y22, NOTES, { onStep = () => {}, mark = (
     onStep('trem', 0);
     try {
       const [{ earTrem }, { renderPlucks }] = await Promise.all([import('./ear.js'), import('./plucks.js')]);
-      r.earTremChanged = await earTrem(r, y22, NOTES, (notes, spans, opt) => renderPlucks(notes, 1, { sr: 22050, spans, ...opt }), (f) => { if (alive()) onStep('trem', f); });
-    } catch (e) { r.tremolo.forEach((sp) => { delete sp.way; }); errors.push('ear tremolo: ' + (e && e.message || e)); }   // never block a song on the ear: as written
+      r.earTremChanged = await earTrem(r, y22, NOTES, (notes, spans, opt) => { check(); return renderPlucks(notes, 1, { sr: 22050, spans, ...opt }); }, (f) => { if (alive()) onStep('trem', f); });
+    } catch (e) { if (!alive()) return false; r.tremolo.forEach((sp) => { delete sp.way; }); errors.push('ear tremolo: ' + (e && e.message || e)); }   // never block a song on the ear: as written
     mark('ear tremolo');
     if (!alive()) return false;
   }
@@ -437,10 +442,31 @@ export function makeSong(r, { id, name, duration }) {
 export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTES, build = () => '' }) {
   let job = null;          // { state: 'work' | 'done' | 'error', f, words, name, song, error, cancelWorker, saving }
   const view = () => $('#uploadView');
+  const receipt = uploadReceipt(globalThis);
+  let request = 0;
+  function recover() {
+    const pending = receipt.take();
+    if (!pending || job) return false;
+    const stopped = job = { state: 'error', error: interruptedMessage(pending) };
+    // If the transaction committed just before the process died, restore
+    // that exact result. A re-read has the same song ID but a new log time.
+    if (pending.step === 'save') mySongs.all().then((records) => {
+      if (job !== stopped) return;
+      const saved = records.find((r) => r?.log?.made === pending.made && r.song?.versions?.[0]?.passes?.[0]);
+      if (!saved) return;
+      const song = saved.song;
+      job = { state: 'done', song, name: song.title, base: { ...song, versions: song.versions.slice(0, 1) }, move: 0 };
+      onSaved(song, false);
+      if (!view().hidden) render();
+    });
+    return true;
+  }
   function cancelImport() {
     if (job?.state !== 'work' || job.saving) return;
     const cancelled = job;
     job = null;
+    receipt.clear(cancelled.made);
+    clearInterval(cancelled.tick);
     cancelled.cancelWorker?.();
     awake.off();
     render();
@@ -457,7 +483,12 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
       box.append(el('div', 'up-hero', '<span class="up-disc" aria-hidden="true"><svg class="dic up-ic" viewBox="0 0 32 32" aria-hidden="true"><path class="f" d="M8 3h11l6 6v17a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M8 3h11l6 6v17a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM19 3v6h6"/><path d="M10.5 18v3M13.5 15v9M16.5 17v5"/><circle class="g" cx="24" cy="24" r="6.5"/><path class="d" d="M24 27.2v-6.2M21.4 23.4 24 20.8l2.6 2.6"/></svg></span>'));
       box.append(el('h1', 'up-title', 'Make a song'));   // ONE_NAME (lead, 2026-12-13): the same words as the Songs row; the lead line says from what
       box.append(el('p', 'up-lead', 'Choose an oud video or sound file. The app finds its notes on this phone; nothing leaves it.'));
-      if (job && job.state === 'error') box.append(el('p', 'up-error', job.error));
+      if (job && job.state === 'error') {
+        const alert = el('p', 'up-error');
+        alert.setAttribute('role', 'alert');
+        alert.textContent = job.error;
+        box.append(alert);
+      }
       const b = el('button', 'btn primary wide up-go', 'Choose a video or sound file'); b.type = 'button';
       b.addEventListener('click', () => $('#upFile').click()); box.append(b);
       // UP_START_FILL (2026-12-11, the design worker: 369 pt of empty screen under the button at 390x844, 760 on an iPad):
@@ -694,7 +725,13 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
   // a minute" only when every step left has measured itself. A clock only re-reads the estimate once a second.
   const READ_K = 1.4, POST_K = 1.6, EAR_K = [0.3, 0.65], TREM_K = 5;
   const STEP_WORDS = { open: 'Opening the recording', read: 'Listening to the notes', ear: 'Checking each note again', trem: 'Shaping the tremolos', save: 'Saving' };
-  const startStep = (j, k) => { if (j.cur === k) return; const now = Date.now(); if (j.cur) j.took[j.cur] = (now - j.stepAt) / 1000; j.cur = k; j.stepAt = now; j.stepF = 0; };
+  const startStep = (j, k) => {
+    if (j.cur === k) return;
+    receipt.mark(j.made, k, j.again);
+    const now = Date.now();
+    if (j.cur) j.took[j.cur] = (now - j.stepAt) / 1000;
+    j.cur = k; j.stepAt = now; j.stepF = 0;
+  };
   const stepEst = (j, k, el = 0, f = 0) => {   // seconds the step k takes in all (el, f: its time so far and share done)
     const sec = Math.max(4, j.seconds || 20);
     const prior = k === 'read' ? READ_K * sec : k === 'post' ? POST_K * (j.took.read || READ_K * sec) : k === 'ear' ? (j.took.read || READ_K * sec) * (EAR_K[0] + EAR_K[1] * (j.nSugg || 0) / sec)
@@ -743,15 +780,17 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
   async function start(file, again = null) {
     if (job?.saving) return;
     cancelImport();
+    const ticket = ++request;
     // UP_NAME_SPACES (2026-12-11, the upload critic: "Hob min tihib - player 1" became "Hob min tihib   player 1")
     const own = (file.name || '').replace(/[<>]/g, '').replace(/\.[a-z0-9]+$/i, '').replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
     let name = again ? again.song.title : own;
     if (!again && fileLike(own)) { const recs = await mySongs.all(); name = uploadName(Math.max(recs.length, ...recs.map((r) => uploadNo(r?.song?.title))) + 1, Date.now()); }
-    const me = job = { state: 'work', f: 0, words: STEP_WORDS.open, name, startAt: Date.now(), took: {}, trace: [] };
+    if (request !== ticket) return;
+    const me = job = { state: 'work', made: new Date().toISOString(), again: !!again, f: 0, words: STEP_WORDS.open, name, startAt: Date.now(), took: {}, trace: [] };
     startStep(me, 'open');
     // UPLOAD LOG (2026-12-03, the owner: "all upload logs can get saved and then an export all button with everything you
     // need to make this better"): saved with the song; leaves the phone only through Export all uploads (exportUploads)
-    const T0 = performance.now(), log = { build: build(), made: new Date().toISOString(), readAgain: again ? { from: (again.log && again.log.build) || 'before upload logs', first: again.at || null } : undefined, file: { name: file.name || '', type: file.type || '', size: file.size || 0 }, steps: {}, errors: [] };
+    const T0 = performance.now(), log = { build: build(), made: me.made, readAgain: again ? { from: (again.log && again.log.build) || 'before upload logs', first: again.at || null } : undefined, file: { name: file.name || '', type: file.type || '', size: file.size || 0 }, steps: {}, errors: [] };
     const step = (k) => { log.steps[k] = Math.round(performance.now() - T0) / 1000; };
     awake.on(); render();
     // UP_PRELOAD (2026-12-11, the code worker: a 1.3 s freeze just before The Ear, when the pluck bank and the first audio
@@ -776,6 +815,7 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
         let sid = null, listener = null;
         try {
           const avail = await nativeML.isAvailable();
+          if (job !== me) return;
           if (avail && avail.available) {
             const useCh = ch >= 2 ? 2 : 1;
             const c0 = ab.getChannelData(0), c1 = useCh === 2 ? ab.getChannelData(1) : null;
@@ -808,25 +848,14 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
                     if (job === me && ev && ev.sessionId === sid) goP(me, 'open', 0.25 + 0.65 * (ev.fraction || 0));
                   });
                 }
+                if (job !== me) return;
                 const out = await nativeML.processSession({ sessionId: sid });
                 if (job === me && out) {
                   log.nativeML = { scene: out.scene || null, timingsMs: out.timingsMs || null };
                   if (out.neural) neural = out.neural;
-                  if (out.scene && out.scene.separated && out.cleanedLength > 0) {
-                    const clean = new Float32Array(out.cleanedLength);
-                    let pos = 0;
-                    while (pos < out.cleanedLength && job === me) {
-                      const part = await nativeML.readCleanedChunk({ sessionId: sid, offset: pos, length: 131072 });
-                      if (!part || !part.count) break;
-                      const bin = atob(part.data);
-                      const bytes = new Uint8Array(bin.length);
-                      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-                      const i16 = new Int16Array(bytes.buffer);
-                      for (let i = 0; i < i16.length && pos + i < clean.length; i++) clean[pos + i] = i16[i] / 32768;
-                      pos += i16.length;
-                      if (part.done) break;
-                    }
-                    nativeCleaned44 = clean;
+                  if (out.scene?.separated) {
+                    const expected = Math.floor(n * 44100 / rate);
+                    nativeCleaned44 = await readCleanedTrack(nativeML, sid, out.cleanedLength, expected, () => job === me);
                   }
                   step('nativeML');
                 }
@@ -869,7 +898,9 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
           else rej(new Error(m.message));
         };
         w.onerror = (e) => { stop(); rej(new Error(e.message || 'The analysis stopped.')); };
-        w.postMessage({ y22, y32, y44, y16, neural }, [y22.buffer, y32.buffer, y44.buffer, y16.buffer]);
+        w.onmessageerror = () => { stop(); rej(new Error('The notes could not be read. Choose the file again.')); };
+        try { w.postMessage({ y22, y32, y44, y16, neural }, [y22.buffer, y32.buffer, y44.buffer, y16.buffer]); }
+        catch (err) { stop(); rej(err); }
       });
       if (job !== me) return;
       me.nSugg = (r.suggestions || []).length; me.nTrem = r.earTrem && r.tremolo ? r.tremolo.length : 0;
@@ -912,6 +943,9 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
       if (job !== me) return;
       me.saving = false;
       me.state = 'error'; me.error = e.message || String(e); awake.off(); if (!view().hidden) render(); else toast(me.error, 5000);
+    } finally {
+      clearInterval(me.tick);
+      if (job === me) receipt.clear(me.made);
     }
   }
   $('#upFile').addEventListener('change', (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) start(f); });
@@ -921,5 +955,5 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
     start(new File([media.blob], media.name || 'recording', { type: media.blob.type || '' }), rec);
     return true;
   }
-  return { render, start, readAgain, busy: () => !!job && job.state === 'work' };
+  return { render, start, readAgain, recover, busy: () => !!job && job.state === 'work' };
 }

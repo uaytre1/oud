@@ -121,6 +121,12 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 
 # The last seven days (newest first)
 
+### 2026-12-17 [codex] Interrupted upload candidate
+
+Private branch only. Changed the boot route in js/app.js and the upload lifecycle in js/my-songs.js. Added an anonymous, expiring stage marker, native chunk validation, cancellation guards, finite sample reuse and offline coverage. The default accuracy logic is unchanged at this checkpoint. The native shell itself is unchanged. Six new receipt and transfer tests passed, 117 total here. Eleven flow tests passed per desktop browser. The 61-second upload saved identically. A first comparison of 67 distinct open recordings differed in two flags on one case. Matched fresh runs of both builds agreed, including both flags. An older take still has a scheduling error. The real phone has not been tested.
+
+Next: isolate peak memory under repeated offline renders before evaluating musical changes.
+
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short.
 

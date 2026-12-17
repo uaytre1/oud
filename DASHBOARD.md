@@ -4,6 +4,10 @@ One page to follow the team. Agents update it after every step, and remove what 
 **The owner's live board is https://uaytre1.github.io/oud/dash/** (he reads it on his phone). Update it with `python3 tools/dash_update.py` (see its header), push, and send an ntfy note with the button "Open the live board".
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
+## 2026-12-17 · Local preview
+
+The restart candidate explains how to retry and restores a save if it finished just before a reload. Desktop browser tests passed. Phone memory and recovery still need a device check. No release.
+
 ## 2026-12-13/14 (Antigravity + Claude): live 2026-12-13.28
 - .28 (14 Dec, Claude): after an upload, "Your song is ready": Hear it on the oud / Hear your recording side by side, Move the song on the same screen, Practice line 1; "Something's off" walks the other settings one step at a time. Music motion: the playing note glows, its string shakes slightly, the finger dot slides, the risha arrow strikes (each within ~20 ms of the sound). Clean 9:16 view for recording (?tiktok=1&play=1 on the whole song's Listen, or ⋯ > Clean view for recording) with TikTok's safe zones. The whole-song Listen fits the screen; Arabic inside English text uses the Arabic font. Chromium only.
 - .27 (14 Dec, Claude): Stop shows a solid square (the outline read as a missing-letter box); the pencil before Edit notes is an icon. Synced into the iOS app (iOS/sync.sh).

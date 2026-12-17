@@ -117,13 +117,23 @@ function stringsIR(rate, earOff = false) {
   }
   return d;
 }
+// The comparison pass always uses 440 Hz. Its impulse response depends only
+// on rate and wet gain. Keep at most one such buffer, and never a live graph.
+let comparisonIR = null;
 function ringStage(ctx, dest) {
   // The Ear renders only offline: the live player's ring stage (built once per audio context) always gets C2, even when
   // it is first built while The Ear is rendering (.81; in .80 it then kept the old sound until a reload)
   const earOff = EAR_RENDER && typeof OfflineAudioContext !== 'undefined' && ctx instanceof OfflineAudioContext;
   const c2 = SOUND_C2 && !earOff; WET = (c2 ? 2 * WET0 : WET0) * (SOUND_V3 && V3.ringOff ? 0 : SOUND_V3 && V3.ring ? 10 ** (-5 / 20) : (OUD_NATURAL && !earOff ? 1.08 : 1));   // OUD_NATURAL v4: clean subtle open-string bed, zero wash
   const input = ctx.createGain(), out = ctx.createGain(), conv = ctx.createConvolver();
-  const h = stringsIR(ctx.sampleRate, earOff), b = ctx.createBuffer(1, h.length, ctx.sampleRate); b.copyToChannel(h, 0);
+  let b = earOff && comparisonIR?.sampleRate === ctx.sampleRate && comparisonIR.wet === WET
+    ? comparisonIR.buffer : null;
+  if (!b) {
+    const h = stringsIR(ctx.sampleRate, earOff);
+    b = ctx.createBuffer(1, h.length, ctx.sampleRate);
+    b.copyToChannel(h, 0);
+    if (earOff) comparisonIR = { sampleRate: ctx.sampleRate, wet: WET, buffer: b };
+  }
   conv.normalize = false; conv.buffer = b;                         // normalize off before the buffer, or it rescales it
   out.gain.value = c2 ? MAKEUP * 10 ** (-0.8 / 20) : MAKEUP;   // SOUND_C2: 0.8 dB less makeup, as loud as before (measured on Player 1's notes)
   input.connect(out); input.connect(conv).connect(out); out.connect(dest);
@@ -633,8 +643,15 @@ function planDry(notes, speed, base) {
   return out;
 }
 function voice(ctx, dest, o, when) {
-  let b = bank.bufs.get(o.s) && ctx === audioCtx() ? bank.bufs.get(o.s) : null;
-  if (!b) { b = ctx.createBuffer(1, o.s.data.length, bank.sr); b.copyToChannel(o.s.data, 0); if (ctx === audioCtx()) bank.bufs.set(o.s, b); }
+  // Each bank holds a bounded set of immutable takes. A Web Audio buffer can
+  // feed many one-shot sources, including those in different offline renders.
+  // Never cache a source, gain node or context. They belong to one render.
+  let b = bank.bufs.get(o.s);
+  if (!b) {
+    b = ctx.createBuffer(1, o.s.data.length, bank.sr);
+    b.copyToChannel(o.s.data, 0);
+    bank.bufs.set(o.s, b);
+  }
   const nat = OUD_NATURAL && !EAR_RENDER && !SOUND_V3;
   const src = ctx.createBufferSource(), g = ctx.createGain();
   const upGain = (SOUND_V3 && V3.up && o.stroke === 'up') ? 0.86 : (nat && o.stroke === 'up' && !o.n.trem) ? 0.85 : 1;

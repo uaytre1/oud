@@ -11,6 +11,14 @@ One line each: what was decided or rejected, the date, why, and where the eviden
 - 2026-11-28: **Quieter-take listening choices.** Keep the first isolated open دو. Both isolated سي upstrokes sound the same to the owner. The owner leans toward B for حب إيه, and likes both حب من تحب excerpts. Natural ringing remains the approved direction. These are listening preferences for the clips, separate from release checks.
 Don't reopen a line without new evidence; if you do, add a new dated line below it instead of editing it.
 
+## 2026-12-17 · Recover interrupted imports (private branch)
+
+Keep the restart change independent of new note recognition. On each stage write a small anonymous receipt tied to the upload log time. On a restart, return to Make a song with a retry instruction. If the exact save already committed, show the result. Cancel, normal error and success clear the receipt. Browser tabs use session storage. The single native view also uses local storage. The receipt expires after one day. Disabled storage does not block import.
+
+Do not stage a second full recording before analysis. A file picker cannot reopen a file without a user gesture. Incomplete native PCM must fall back to the original sound. A cancelled job must not launch another native operation or a new comparison render. Cache only recorded buffers in the finite sample bank and one comparison impulse response, never a graph.
+
+These are local candidates. Eleven flow tests passed in each of desktop WebKit and Chromium, with the iOS interface simulated. The three reference readings matched. One open chart differed from the previous cache in two practice flags. Running the unchanged source and candidate in fresh, matching conditions reproduced the same flags in both. Keep phone and full-memory acceptance open.
+
 ## 2026-12-16 The log: a long summary on top, the last seven days below, the old log kept whole (Claude)
 - Decided (owner: "reading the last week of logs is better, and a summary on top ... a long summary"; "just dont delete the
   old one, its needed for deep reference"): `docs/memory/logs/latest.md` starts with a summary that needs no explaining.

@@ -4714,7 +4714,8 @@ const oudRec = createOudRecorder({
   toast, zipBlob,
 });
 startIcons();   // one icon style for buttons (js/icons.js)
-route();
+if (upload.recover()) go('#/upload', true);
+else route();
 startErrlog(BUILD);   // ERRLOG (review T3): from here on every uncaught error is kept (index.html's guard shows the ones before)
 // CTX_IDLE (review T7): the audio context is made 1 s after Today shows, when the phone is idle, so the first tuner or lesson
 // does not freeze for it (327 ms at 4x CPU); it stays suspended until a tap resumes it (js/audio.js audioCtx)
