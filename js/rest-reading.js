@@ -76,7 +76,8 @@ export function restReading(r, keys) {
   const returns = groups.filter((n) => near(n.m, tonic));
   const established =
     returns.length >= 2 && (near(last.m, tonic) || ends.filter((g) => near(g.m, tonic)).length >= 2);
-  const reason = nested ? 'shared' : tooShort ? 'short' : !established ? 'open' : 'home';
+  // fewNotes (js/upload-analyze.js): five different notes or fewer fit several maqams
+  const reason = r.fewNotes ? 'few' : nested ? 'shared' : tooShort ? 'short' : !established ? 'open' : 'home';
   return { ...original, uncertain: reason !== 'home', reason, ...detail };
 }
 

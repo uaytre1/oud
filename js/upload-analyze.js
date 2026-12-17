@@ -1559,6 +1559,7 @@ function crepeWindow(M, y16, cache, o, nxt, a = 0.025, b = 0.15, minc = 0.3) {
 // progress(fraction, words). The maqam step reads pitch at 44.1 kHz with fmin 65, as import_pilot.py does on a phone
 // recording (measured 2026-11-29: at 22.05 kHz / fmin 60 one of the three test recordings tied with a quarter-tone
 // neighbour and lost).
+export const NEAR_KEY = true, NEAR_TOL = 0.05;   // a key that wins by a hair does not move the oud (readTuning)
 export const MAQAM_UNSURE = true, MAQAM_ALT_SHARE = 0.6;   // the label names a second maqam when not sure (readTuning)
 export const OPEN_TONIC = true, END_TONIC = true, IN_TUNE_FIRST = true, K0_TOL = 0.15, K1_MIN = 10;   // a tie of same-note maqams goes to the one the piece opens on (readTuning)
 let VOTE_SIEVE = true; export const setVoteSieve = (v) => { VOTE_SIEVE = v; };
@@ -1606,6 +1607,7 @@ export function readTuning(ts, track, pm, appKeys = null) {
   const ends = (f) => end1 != null && ((((Math.round(end1 - f.off) - f.tonic) % 12) + 12) % 12) === 0;
   const tieScore = (f) => (OPEN_TONIC && opens(f) ? 2 : 0) + (END_TONIC && ends(f) ? 1 : 0);
   const byOpen = (a, b) => tieScore(b) - tieScore(a) || byName(a, b);
+  let nearKey = false, few = false;
   let pick = ties.filter((f) => usual(f.fam, f.tonic)).sort(byOpen).map((f) => ({ ...f, shift: 0 }))[0] || null;
   // 4. else only readings that say "the oud is tuned DOWN": tonic T + k for k = 1, 2, 3 (offset d0 - k) inside
   // [-3.6, 0], the smallest k that lands on a usual tonic. k = 1 is the old half-step case and needs nothing more (a
@@ -1626,6 +1628,28 @@ export function readTuning(ts, track, pm, appKeys = null) {
       .map((f) => ({ fam: f.fam, tonic: (f.tonic + k) % 12, off: f.off - k, shift: k }))[0] || null;
   }
   if (!pick) pick = { ...fits[0], shift: 0 };
+  // NEAR_KEY (2026-12-17, three takes of one phrase by a learner were given three keys): the best fit can win by a hair
+  // (0.0456 against 0.0466), and the answer then moves every name. So a reading that puts the oud two half steps or more
+  // down is kept only if it is clearly better: when a reading on a usual tonic, within NEAR_TOL of the best cost, moves the
+  // oud less, that one is taken. Lab (88 open recordings): every NEAR_TOL from 0.02 to 0.08 gives the same result.
+  const nearby = (f) => { for (let k = 0; k <= 3; k++) if (usual(f.fam, f.tonic + k)) return { fam: f.fam, tonic: (f.tonic + k) % 12, off: f.off - k, shift: k, cost: f.cost }; return null; };
+  const close = NEAR_KEY ? fits.filter((f) => f.cost <= C * (1 + NEAR_TOL)).map(nearby).filter(Boolean) : [];
+  if (NEAR_KEY && pick.off <= -1.6) {
+    const w = close.slice().sort((a, b) => Math.abs(Math.round(a.off)) - Math.abs(Math.round(b.off)) || a.cost - b.cost)[0];
+    if (w && Math.abs(w.off) < Math.abs(pick.off) - 0.6) { pick = { fam: w.fam, tonic: w.tonic, off: w.off, shift: w.shift }; nearKey = true; }
+  }
+  // FEW_NOTES: five different notes or fewer do not tell one maqam from another. The note names stay as they are; only
+  // the maqam's name changes, to Bayati (the most played) when it fits these notes as well as the others, and it is unsure.
+  if (NEAR_KEY) {
+    const w0 = windowPitch(track, ts), n = new Map();
+    w0.m.forEach((m, i) => { if (isNaN(m) || w0.c[i] < 0.3) return; const c = ((Math.round(m - pick.off) % 12) + 12) % 12; n.set(c, (n.get(c) || 0) + 1); });
+    // a note heard once counts; when the key itself was a near tie, only notes with 5 picks in 100 do (stray readings)
+    few = [...n.values()].filter((v) => v >= (nearKey ? Math.max(2, 0.05 * ts.length) : 1)).length <= 5;
+    if (few && nearKey && pick.fam !== 'Bayati') {
+      const b = close.filter((f) => f.fam === 'Bayati' && Math.abs(f.off - pick.off) < 0.3)[0];
+      if (b) pick = { fam: b.fam, tonic: b.tonic, off: b.off, shift: b.shift };
+    }
+  }
   // MAQAM_UNSURE (2026-12-11, the upload critic F5: all 11 dev recordings of حب من تحب, "Nahawand on Sol", were labelled
   // "Ajam on Si♭"): the same notes can be named after several tonics, and the opening note picks one. Measured on the made
   // dev half: the line opens on سي♭ and سي♭ is also its most held note (a fifth of the time), so neither the opening, the
@@ -1674,7 +1698,7 @@ export function readTuning(ts, track, pm, appKeys = null) {
       if (best) alt = settle(best);
     }
   }
-  return { fits, ...settle(pick), wp, ties: ties.length, alt, quick, altName };
+  return { fits, ...settle(pick), wp, ties: ties.length, alt, quick, altName, nearKey, few };
 }
 // siQ (58.3) and miHQ (63.3) since 2026-11-30: before, every pick named سي half-flat or high مي half-flat had no key
 // and was dropped (39 picks on made dev, all on true notes). Order matters only for an exact tie in keyOf.
@@ -3566,6 +3590,7 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
   const res = { switches: SWITCHES, softGap, softGapAt, pyinOwn, pyinOwnAt, restrike3, restrike3At, restrike5At, restrike7At, miss2At, softNameAt, softDropped, restrikeAfter: [...[...restrike3At, ...restrike5At, ...restrike7At].map(([a, key]) => ({ t: Math.round((a - Math.round((first + rebase) * 1000) / 1000) * 1000) / 1000, key })), ...miss2At.map(([a, key, hg]) => ({ t: Math.round((a - Math.round((first + rebase) * 1000) / 1000) * 1000) / 1000, key, win: 0.045, ...(hg ? { heard: true } : {}) })), ...softNameAt.map(([a, key, hg]) => ({ t: Math.round((a - Math.round((first + rebase) * 1000) / 1000) * 1000) / 1000, key, win: 0.045, same: 0.12, ...(hg ? { heard: true } : {}) }))], keyGated: keyGatedN, demoteAfter, melRenamed, melAfter, attack2, w2Renamed,   // the analyzer's switches, for the upload's log
     notes, levels, start: Math.round((first + rebase) * 1000) / 1000, offset: off, maqam: `${FAM_LABEL(win.fam)} on ${SOLFA[win.tonic]}`, shift, keyQuick: T.quick, keyWritten,
     maqamFamily: FAM_LABEL(win.fam), tonic: SOLFA[win.tonic], maqamOr: T.altName ? { family: FAM_LABEL(T.altName.fam), tonic: SOLFA[T.altName.tonic] } : null, fits: fits.slice(0, 4).map((f) => [`${f.fam} on ${SOLFA[f.tonic]}`, +f.cost.toFixed(3)]),
+    nearKey: T.nearKey, fewNotes: T.few,
     votes: names.map((n) => n.who), tremTrim: tremTrimmed, tremFlow, crepeFrames: ccache.size, picks: ts.length, merged, dropped: ts.length - D.length, droppedAt, noise, lifted, liftKept, octRunLow, miss2Echo, miss2Open, touches, lowAdded, added, addedFC3, earTrem: EAR_TREM, suggestions: [...earAdd.map((c) => ({ kind: 'ADD', ...c })), ...earRename.map((c) => ({ kind: 'RENAME', ...c })), ...(EAR_REMOVE ? notes.slice(1).filter((n) => n[3] === 'g').map((n) => ({ kind: 'REMOVE', t: n[0], key: n[1], source: 'LISTEN-ONLY' })) : [])].sort((a, b) => a.t - b.t), restruck, quiet, tremolo, byNeighbours, bassBalance: Math.round(bass * 10) / 10, confirmed, lowHeardOnly: low, witnesses: W, end: notes[notes.length - 1][0] + 1,
     seconds: (Date.now() - t0) / 1000,
   };

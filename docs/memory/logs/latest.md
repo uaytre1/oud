@@ -121,6 +121,18 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 
 # The last seven days (newest first)
 
+### 2026-12-17 (night) [claude] A key that wins by a hair no longer moves the oud (private, Studio 907)
+
+A learner played the same phrase in three takes; the upload gave three maqams (Bayati on صول, Ajam on سي♭, Rast on دو) and in the third every name was two half steps off. Cause, measured in readTuning: the wrong key scored 0.0456 and the right one 0.0466, and the winner was taken as certain. Also, the phrase has only five different notes, which do not tell one maqam from another.
+
+Changed: js/upload-analyze.js readTuning (NEAR_KEY, NEAR_TOL 0.05: a reading that puts the oud two half steps or more down must be clearly better than one that moves it less; fewNotes: five different notes or fewer), js/rest-reading.js (fewNotes gives the existing "too few clear notes" text), tools/ci/unit/near-key.test.mjs.
+
+Tested: 92 open recordings, one reading changed, the wrong one. Every NEAR_TOL from 0.02 to 0.08 gives the same result. Open exam the same as before in every part (made 96.7, real 92.1, takes 78.2, noisy real 83.0, noisy made 95.5), tremolo exam 34 of 34, 183 unit tests. The sealed half was not opened. Not tested: a real iPhone.
+
+Limits: the rule rests on one real failure. When a learner's first finger is about 40 cents flat or more, the notes really are the intervals of Rast and the key is still wrong, but it is now marked unsure. Tried and not kept: reading the tuning from which notes sit on open strings (right on one of his three takes). The maqam name itself is still weak: 14 of 24 made, 0 of 2 real in the analyzer's own label.
+
+Next: compare a take with a song the player chooses, so that a known song needs no guess; then the false tremolos.
+
 ### 2026-12-17 (late) [claude] Saved Codex's unfinished Studio 907 work as it was
 
 Codex stopped with 27 changed or new files uncommitted. Claude saved them unchanged, at the owner's request, so that nothing is lost. No code was edited. Contents by file: phrase endings and two resting notes (js/phrase-endings.js, js/region-player.js), optional extra picks and half-flat check (js/pick-review.js, js/intonation.js, js/quiet-repeats.js), room echoes (js/room-reflections.js), song search (js/song-search.js), speed buttons and menus (js/app.js, index.html, style-study.css), the new oud drawing (studio-oud.svg), Expressive repeats (js/risha.js), low-note labels (js/note-name.js, js/note-sheet.js, js/notes.js, js/path.js).
