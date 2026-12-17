@@ -16,6 +16,8 @@
 // missed notes"). This file is 29.8 again plus measured fixes: the octave rule (approved charts 85.1%), the
 // usual-key reading of the tuning below (2026-11-30, replaces the half-step rule), and the extra note keys of 30.1. docs/memory/songs-and-audio/upload-in-app.md.
 // Pure functions, no DOM: runs in a Worker (js/upload-worker.js) and in Node for tests (tools/lab/upload_compare.mjs).
+import { alternatingRolls } from './alternating-rolls.js';
+import { alignReading, moveOrigin } from './align-reading.js';
 import { classifyScene, scoreOudEvent, highPass4 } from './oud-gate.js';
 export { classifyScene, scoreOudEvent };
 
@@ -2067,18 +2069,8 @@ export function lastPass(r, appKeys, { twin = TWIN_DROP, bleed = RING_BLEED, ech
       });
     }
     if (r.notes.length && r.notes[0][0] > 0.001) {
-      const dt = r.notes[0][0], r3 = (x) => Math.round(x * 1000) / 1000;
-      r.start = r3((r.start || 0) + dt);
-      r.notes = r.notes.map((n) => [r3(n[0] - dt), ...n.slice(1)]);
-      if (Array.isArray(r.tremolo)) r.tremolo.forEach((sp) => {
-        sp.t0 = r3(sp.t0 - dt); sp.t1 = r3(sp.t1 - dt);
-        if (sp.start != null) sp.start = r3(sp.start - dt);
-        if (Array.isArray(sp.times)) sp.times = sp.times.map((t) => r3(t - dt));
-      });
-      for (const arr of [r.suggestions, r.restrikeAfter, r.demoteAfter, r.melAfter]) {
-        if (Array.isArray(arr)) arr.forEach((x) => { if (x && x.t != null) x.t = r3(x.t - dt); });
-      }
-      if (r.end != null) r.end = r3(r.notes[r.notes.length - 1][0] + 1);
+      moveOrigin(r, r.notes[0][0]);
+      if (r.end != null) r.end = Math.round((r.notes[r.notes.length - 1][0] + 1) * 1000) / 1000;
     }
   }
   // OCT_CONTOUR (2026-12-12, the owner's list item 4): an isolated octave / fifth flip against the melodic contour. A note
@@ -3678,6 +3670,13 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
     res.neuralVetoed = neuralVetoed;
   }
   Object.assign(res, ornPass(res, appKeys, y));   // ORN_*: ornaments onto their main notes
+  return completeAnalysis(res, y, appKeys);
+}
+
+export function completeAnalysis(res, y, appKeys) {
+  alignReading(res);
+  const rolls = alternatingRolls(y, res, appKeys, rfft);
+  if (rolls.length) res.tremolo = [...(res.tremolo || []), ...rolls].sort((a, b) => a.t0 - b.t0);
   res.oud = oudCheck(res);   // UP_NOT_OUD: read by the page before The Ear (js/my-songs.js notOud)
   return res;
 }
@@ -3697,6 +3696,6 @@ export function oudCheck(r) {
   return { picks: n, agree: Math.round(all * 100) / 100, voiced: Math.round(voiced * 100) / 100, notOud };
 }
 // For the exam's prints only (tools/lab/exam/prints.mjs): the analyzer's own measures, unchanged, reachable from a tool.
-export const _debug = { WAudio, sieve, DETECTORS, FPS, SR, m2hz, clickDb, bassBalance, rise3, strokeAttacks, flowSpans, trebleAttacks, strokeKeys, bandLevel, shortSpans, strictStrokes };
+export const _debug = { rfft, WAudio, sieve, DETECTORS, FPS, SR, m2hz, clickDb, bassBalance, rise3, strokeAttacks, flowSpans, trebleAttacks, strokeKeys, bandLevel, shortSpans, strictStrokes };
 // every switch and knob above, for the upload's log (js/my-songs.js, the owner's "all upload logs")
 export const SWITCHES = { TWIN_DROP, RING_BLEED, ECHO_DROP, REACH_STOP, OCT_TIE_LOW, P2_ON, P2_GAP, P2_LOUDER, P2_CLICK, P2_QUIET, F1_ON, F1_CLICK, OCT3_LIFT, OCT3_NEIGHBOURS, BASS_CUT, OCT4_BAR, RESTRIKE_ON, RS_WINDOW, RS_RING, EAR_RENAME, READER_RENAME, WITNESS_RENAME, W2_RENAME, W2_GUARD, W2_CAND, KEY_ON, KEY_SHARE, LOW_ON, LOW2_ON, V1R2_ON, V1R3_CLICK, FC3_ON, FC3_NEAR, FC3_BAR, EAR_ADD, EAR_POOL, POOL_SIEVE, POOL_V1R2, EAR_S1, S1_NEAR, EAR_REMOVE, MISS_ON, MISS_NEAR, MISS_GAP_LO, MISS_GAP_HI, MISS_SPAN, MISS_CLEAR, QUIET_ON, QUIET_DB, TREM_SPAN, TREM_STRENGTH, TREM_WINDOWS, TREM_RUNS, TREM_RUN_GAP, TREM_RUN_STRENGTH, TREM_SOS, TREM_SG, TREM_COUNT, TREM_RUNS3, TREM_STROKES, TREM_BEATFILL, TREM_MIN, ATTACK2, EAR_TREM, LEVEL_SOS, TREM_ONE, TREM_RECOUNT, TREM_GRID, TREM_SPLIT, A2_LOUD, MEL_RENAME, MEL_AFTER, RESTRIKE3, RESTRIKE5, PYIN_OWN, MISS2, KEY_GATE, PICK_SHADOW2, TREM_TRIM, RESTRIKE7, SOFT_NAME, SOFT_FINDER, SF_LOUD, TREM_FLOW, FLOW_GAP, FLOW_MIN, FLOW_PURE, FLOW_LONG, FLOW_HALF, FLOW_LEN, FLOW_REACH, FLOW_SHARE, FLOW_FALL, FLOW_UPS, FLOW_CLEAR, TREM_TOUCH, TREM_SHORT, SHORT_GAP, SHORT_MIN, SHORT_PURE, SHORT_LEN, LIFT_KEEP, LIFT_KEEP_GAP, OCT_RUN_LOW, PYIN_OWN_AGREE, SUBHARM_GUARD, FLOW_STRICT, MISS2_ECHO, MISS2_OPEN, OPEN_MIDI, OPEN_RING, TREM_ONSET, ONSET_HOP, ONSET_BACK };

@@ -11,6 +11,14 @@ One line each: what was decided or rejected, the date, why, and where the eviden
 - 2026-11-28: **Quieter-take listening choices.** Keep the first isolated open دو. Both isolated سي upstrokes sound the same to the owner. The owner leans toward B for حب إيه, and likes both حب من تحب excerpts. Natural ringing remains the approved direction. These are listening preferences for the clips, separate from release checks.
 Don't reopen a line without new evidence; if you do, add a new dated line below it instead of editing it.
 
+## 2026-12-17 · Recording clock and alternating courses (private candidate)
+
+Treat absolute measured time as authoritative. A recording trim must move the displayed time and the embedded ADD payload together. Retain real early events, discard unverified lead-in proposals and never submit negative starts to the player. Correcting the clock can change saved events. Keep this independent of the restart-only candidate.
+
+Use positive spectral changes for dense two-course rolls only after the reader has established two candidate pitch classes. Require both courses to gain energy in their own partials on alternating strokes. Never generate missing beats. The playback comparison must approve a measured span before showing or playing it. Retain both pitches and all chosen times when moving the song.
+
+Keep the established exam score comparable, and report exact chart pitch separately. The usual 30 cent tolerance can conceal a half-flat error. Include the gate, score code, pitch weights and recorded banks in the relevant test cache keys so stale results cannot masquerade as fresh checks.
+
 ## 2026-12-17 · Release the offline comparison graph after each render
 
 The 61-second browser study found the high point in the note-checking stage. Keep the original bin order, pitch grid, timing and weights. Consume each spectrum immediately, traverse only the nonzero mel bins and build a bass chain only when a rendered note needs it. Release the convolver and source buffers after rendering. A version with only the faster score retained more browser memory. It is excluded. Never detach the live instrument.

@@ -18,12 +18,21 @@ import { execFileSync } from 'node:child_process'; import { fileURLToPath } from
 import { examItems, analyseAll, pairNotes, compare } from './score.mjs';
 import { tremCard } from './trem.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), REPO = path.join(HERE, '..', '..', '..');
-const FILES = ['js/upload-analyze.js', 'js/notes.js', 'js/my-songs.js', 'js/ear.js', 'js/plucks.js', 'js/audio.js'];
+import { readerFiles } from './dependencies.mjs';
+// A change to the actual rating, waveform or trained reader must miss the
+// saved cache even if the call site did not move.
+const banks = ['media/plucks', 'media/plucks/ear'].flatMap((dir) => {
+  const index = dir + '/plucks.json';
+  const meta = JSON.parse(fs.readFileSync(path.join(REPO, index), 'utf8'));
+  return [index, ...new Set(meta.samples.map(s => dir + '/' + s.file))];
+});
+const FILES = [...readerFiles, 'js/my-songs.js', 'js/ear.js', 'js/ear-rate.js',
+  'js/ear-worker.js', 'js/plucks.js', 'js/audio.js', ...banks];
 // of js/my-songs.js only its "after the reading" section counts (finishReading and what it calls): its screen text does not
 // change a saved note
 // (2026-12-12: the markers are found whatever their dash count; the first marker had two dashes fewer than the file's, so
 // the whole file was hashed and every screen change ran the as-saved card again)
-const part = (f) => { const t = fs.readFileSync(path.join(REPO, f), 'utf8'); if (f !== 'js/my-songs.js') return t; const a = t.search(/\/\/ -+ after the reading/), b = t.search(/\/\/ -+ the song\n/); return a >= 0 && b > a ? t.slice(a, b) : t; };
+const part = (f) => { if (f !== 'js/my-songs.js') return fs.readFileSync(path.join(REPO, f)); const t = fs.readFileSync(path.join(REPO, f), 'utf8'); const a = t.search(/\/\/ -+ after the reading/), b = t.search(/\/\/ -+ the song\n/); return a >= 0 && b > a ? t.slice(a, b) : t; };
 export const savedHash = () => { const h = crypto.createHash('sha1'); for (const f of FILES) h.update(part(f)); return 's' + h.digest('hex').slice(0, 10); };
 const TYPES = { '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.html': 'text/html', '.css': 'text/css', '.m4a': 'audio/mp4', '.wav': 'audio/wav', '.bin': 'application/octet-stream' };
 

@@ -407,7 +407,19 @@ export function moveSong(base, k, NOTES, PREF, SOLFA) {
   const notes = []; for (const n of p.notes) { if (!n[1]) { notes.push(n.slice()); continue; } const key = NOTES[n[1]] && keyAt(NOTES[n[1]].midi + k); if (!key) return null; const q = [n[0], key, ...n.slice(2)]; if (q[4] && q[4].midi != null) q[4] = { ...q[4], midi: q[4].midi + k }; notes.push(q); }   // ORN: a main note's ornament (its fifth field) moves with it
   const tremolo = []; for (const sp of p.tremolo || []) {
     const key = sp.key ? NOTES[sp.key] && keyAt(NOTES[sp.key].midi + k) : null; if (sp.key && !key) return null;
-    tremolo.push({ ...sp, ...(sp.key ? { key } : {}), ...(sp.midi != null ? { midi: sp.midi + k } : {}), ...(sp.midi2 != null ? { midi2: sp.midi2 + k } : {}), ...(Array.isArray(sp.midis) ? { midis: sp.midis.map((m) => m + k) } : {}) });
+    const key2 = sp.key2 ? NOTES[sp.key2] && keyAt(NOTES[sp.key2].midi + k) : null;
+    if (sp.key2 && !key2) return null;
+    // Keep the card and course of every stroke in the same key as the sound.
+    const midis = sp.midis?.map(m => m + k);
+    const keys = sp.keys?.map((x, i) => keyAt(midis?.[i] ?? NOTES[x]?.midi + k));
+    if (keys && keys.some(x => !x)) return null;
+    tremolo.push({
+      ...sp, ...(sp.key ? { key } : {}), ...(key2 ? { key2 } : {}),
+      ...(sp.midi != null ? { midi: sp.midi + k } : {}),
+      ...(sp.midi2 != null ? { midi2: sp.midi2 + k } : {}),
+      ...(midis ? { midis } : {}),
+      ...(keys ? { keys, strings: keys.map(x => NOTES[x].string) } : {}),
+    });
   }
   const up = (t) => { const i = SOLFA.indexOf(t); return i < 0 ? t : SOLFA[(((i + k) % 12) + 12) % 12]; }, mr = base.maqamRead;
   const tun = v.tuning || { offset: 0, shift: 0 };

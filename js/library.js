@@ -367,7 +367,12 @@ function strokeTimes(sp, mine) {   // the strokes js/plucks.js tremoloNotes play
 function showTremolo(sp, k, list) {
   const inWin = (n) => n.t >= sp.t0 - 0.03 && n.t <= sp.t1 + 0.03;
   let segs;
-  if (sp.from === 'flow' && sp.keys && sp.times && sp.keys.length === sp.times.length) {
+  if (sp.alternating && sp.way?.mode === 'flow' && sp.times?.length && NOTES[sp.key] && NOTES[sp.key2]) {
+    // One alternating gesture. The ordinary flow logic would fold every
+    // single stroke into a short touch and could lose the starting key.
+    const mine = list.filter(n => inWin(n) && (n.key === sp.key || n.key === sp.key2));
+    segs = [{ key: sp.key, times: sp.times.slice(), touches: new Set([sp.key2]), mine, alternating: true }];
+  } else if (sp.from === 'flow' && sp.keys && sp.times && sp.keys.length === sp.times.length) {
     const runs = [];   // runs of one key, then touches (TOUCH_MAX strokes or fewer) folded into the run before (or after, at the start)
     sp.keys.forEach((key, i) => { const r = runs[runs.length - 1]; if (r && r.key === key) r.times.push(sp.times[i]); else runs.push({ key, times: [sp.times[i]], touches: new Set() }); });
     segs = [];
@@ -388,6 +393,7 @@ function showTremolo(sp, k, list) {
     if (!g.mine.length || !NOTES[g.key]) return;
     const seg = { span: k + 1, id: `${k + 1}.${j}`, key: g.key, times: g.times.sort((a, b) => a - b), touches: [...g.touches].filter((x) => NOTES[x]), noteTimes: [] };
     const allGrace = g.mine.every((n) => n.grace);
+    if (g.alternating) seg.alternating = true;
     seg.allGrace = allGrace;
     seg.noteTimes = g.mine.filter((n) => allGrace || !n.grace).map((n) => n.t).sort((a, b) => a - b);   // its MAIN notes: every view shows them
     g.mine.forEach((n) => { n.tremSpan = k + 1; n.tremSeg = seg; if (allGrace) n.grace = false; });
@@ -490,7 +496,7 @@ export function linesOf(notes) {
 // (TREM_GROUP), shown as "×N رش" (xLabel; TREM_LABEL 2026-12-12, tremolo critic round 2: رش, the word the lessons and the
 // how-to use, not "tremolo"; the label sits inside the chip, style-tremolo.css).
 export const xLabel = (g) => `×${g.count}${g.tremSpan && g.count > 2 ? ' رش' : ''}`;   // two strokes are just "×2" (lead, 2026-12-03)
-export const touchLabel = (g) => (g.tremSeg && g.tremSeg.touches.length ? '+ ' + g.tremSeg.touches.map((x) => NOTES[x].ar).join(' ') : '');   // TREM_SHOW: the other notes a flow tremolo touches
+export const touchLabel = (g) => (g.tremSeg && g.tremSeg.touches.length ? (g.tremSeg.alternating ? '↔ ' : '+ ') + g.tremSeg.touches.map((x) => NOTES[x].ar).join(' ') : '');   // TREM_SHOW: the other notes a flow tremolo touches
 export function groupsOf(notes, { splitRepeats = false } = {}) {   // splitRepeats: In time (SPLIT_REPEATS), each repeated pick its own chip
   const g = [];
   for (const n of notes) {

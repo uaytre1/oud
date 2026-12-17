@@ -67,6 +67,8 @@ const ASSETS = [
   "js/takes.js",
   "js/tuner.js",
   "js/upload-analyze.js",
+  "js/align-reading.js",
+  "js/alternating-rolls.js",
   "js/upload-movie-audio.js",
   "js/upload-worker.js",
   "fonts/fonts.css"

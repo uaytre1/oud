@@ -121,6 +121,12 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 
 # The last seven days (newest first)
 
+### 2026-12-17 [codex] Corrected time origin and measured two-course rolls
+
+Private branch only. Updated analyzer, ear insertion, transposition, lesson chips and the test dependency keys. Added exact-pitch comparison and regression tests. Ran all 72 open chart entries, 67 distinct inputs and 3,954 chart events. Raw absolute note times and pitches matched on all inputs. Stale ADD payloads fell from 53 to zero. The browser replay had no scheduling errors, reversals or negative note times. Saved matches stayed at 96.9% made, 94.6% on two charted extracts, 72.7% on short takes, 84.1% on stressed real charts and 95.7% on stressed made charts. Required notes on the takes improved from 67.3 to 69.1%. The separate tremolo check went from 33 to 34 of 34 with no stray span. The corrected test build passed 134 unit tests. These are development results.
+
+Next: compare the proposed changes on the own-device recordings and independently measured clean and mixed passages.
+
 ### 2026-12-17 [codex] Bounded comparison memory
 
 Changed js/ear-rate.js and the offline rendering section of js/plucks.js. Fifty scoring comparisons matched exactly. Two additional unit tests cover the old numerical results and silent input. Complete save of a 61-second recording retained 393 renders and reduced sample-buffer constructions from 7,821 to 62. The original browser peak of 870 MiB fell to 369 in this pair. The isolated playback stage measured 284, 505 and 334 MiB in candidate, original, candidate order. All three longer reference charts retained their notes. On 67 distinct open files 66 matched the frozen cache. A paired fresh original and candidate agreed in both changed practice flags for the remaining limiter case. The existing timing error on one older take is unchanged at this checkpoint. Device testing remains open.
