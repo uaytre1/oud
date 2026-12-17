@@ -121,6 +121,13 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 
 # The last seven days (newest first)
 
+### 2026-12-18 (later) [claude] Maqam from the home note: a first try, off
+
+- Added js/maqam-home.js (MAQAM_HOME, OFF, not wired into the app): the home note from where phrases and the piece come to rest (weighted by how long held), the lower group from the measured steps above it, and "whole" only when the piece ends on the home note with two phrase ends there; otherwise "part: <group> on <note>", never a full name. Tools: tools/lab/exam/maqam_home.mjs (reads the exam's cached results, no analysis), tools/lab/maqam_songs.mjs (whole songs outside git). Unit test tools/ci/unit/maqam-home.test.mjs.
+- Tested: exam dev made, maqam right old 14 of 24, new 19 of 24 (16 named whole, 15 of them right). Real 0 of 2, n-real 0 of 8, n-made 0 of 4 both before and after: their truth says Nahawand on Sol, the new reading says Bayati on re or a part. Whole songs: right on شكواي and on the video notes of اعبر على جفوني and the Player 2 part of حب من تحب (as a part); wrong on the reader's own notes of محتار ادور انا, اعبر على جفوني, عيني يامطراي and on the posted notes of انتحل شخصيتك (a key already wrong). So it stays off.
+- Not done: the key from the open strings (pitch scatter) in the reader; published sources for the known maqams.
+- Next: the key from the open strings first; the home note only on notes in the right key.
+
 ### 2026-12-18 [claude] Release candidate 2026-12-18.908 (not live)
 
 - Changed: js/doubled-strokes.js, a check for false tremolos that count the strokes twice, is in but switched OFF (DOUBLED.ON = false): dev tremolo exam 34 of 34, but on the held-out sets sealed5-7 it dropped one span lying on a true tremolo (sealed5 and 6: nothing dropped). Not tuned on that. Unit test tools/ci/unit/doubled-strokes.test.mjs. Main merged in (AGPL licence, docs). Build 2026-12-18.908.
