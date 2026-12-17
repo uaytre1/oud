@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 export const readerFiles = [
   'js/upload-analyze.js', 'js/notes.js', 'js/oud-gate.js',
-  'js/align-reading.js', 'js/alternating-rolls.js',
+  'js/align-reading.js', 'js/alternating-rolls.js', 'js/doubled-strokes.js',
   'tools/lab/analyze_recording.mjs', 'media/crepe-tiny.bin',
 ];
 export function analyzerHash() {
