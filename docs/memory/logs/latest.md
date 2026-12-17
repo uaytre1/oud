@@ -121,6 +121,12 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 
 # The last seven days (newest first)
 
+### 2026-12-17 [codex] Bounded comparison memory
+
+Changed js/ear-rate.js and the offline rendering section of js/plucks.js. Fifty scoring comparisons matched exactly. Two additional unit tests cover the old numerical results and silent input. Complete save of a 61-second recording retained 393 renders and reduced sample-buffer constructions from 7,821 to 62. The original browser peak of 870 MiB fell to 369 in this pair. The isolated playback stage measured 284, 505 and 334 MiB in candidate, original, candidate order. All three longer reference charts retained their notes. On 67 distinct open files 66 matched the frozen cache. A paired fresh original and candidate agreed in both changed practice flags for the remaining limiter case. The existing timing error on one older take is unchanged at this checkpoint. Device testing remains open.
+
+Next: verify the native shell, then test the separate recording-clock correction for timestamp and note changes.
+
 ### 2026-12-17 [codex] Simple melody candidate
 
 Added js/melody.js, used by the uploaded version in js/library.js. The full pass is retained. Tested held notes, changes of direction, recurring figures, rhythm, ornaments, same-pitch tremolos and immutable inputs. On an existing 90-event full chart Simple covered 52 then 67 events. A separate 63-event Simple chart matched 52 then 62, with one then three extra events. Listen to the tradeoff at normal and practice speeds.

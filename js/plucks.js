@@ -137,6 +137,14 @@ function ringStage(ctx, dest) {
   conv.normalize = false; conv.buffer = b;                         // normalize off before the buffer, or it rescales it
   out.gain.value = c2 ? MAKEUP * 10 ** (-0.8 / 20) : MAKEUP;   // SOUND_C2: 0.8 dB less makeup, as loud as before (measured on Player 1's notes)
   input.connect(out); input.connect(conv).connect(out); out.connect(dest);
+  if (earOff) {
+    // A closed offline context can keep the convolver's native partitions
+    // alive until a later collection. Detach only after the render resolves.
+    input.releaseComparison = () => {
+      input.disconnect(); conv.disconnect(); out.disconnect();
+      try { conv.buffer = null; } catch { /* older WebKit */ }
+    };
+  }
   if (c2) { input.dry = out; input.ringIn = conv; input.disconnect(); input.connect(out); }   // SOUND_C2: voices feed the combs through their own stroke gate
   return input;
 }
@@ -793,12 +801,35 @@ export async function renderPlucks(notes, speed = 1, { dry = false, limit = true
   const out0 = limit ? outStage(oc) : oc.destination;
   const out = SOUND_V3 ? v3Stage(oc, out0) : (OUD_NATURAL && !EAR_RENDER) ? oudNaturalStage(oc, out0) : out0;
   const dest = dry ? out : ringStage(oc, out);
-  const oud = oudInto(oc, dest, !(EAR_RENDER && EAR_OLD_JOINS));                                                  // low notes: the computer oud, same ring and stage
-  for (const o of use) {
-    if (o.synth) oud(o.n.midi - (EAR_RENDER ? refShift() : 0), 0.1 + o.t - at, LOW_RING, o.n.gain ?? 0.9);
-    else voice(oc, dest, o, 0.1 + o.t - at);
+  // Most comparisons use recorded strings exclusively. The synthetic bass
+  // path has its own room, filters and compressor. Build it only if audible.
+  const oud = use.some(o => o.synth) ? oudInto(oc, dest, !(EAR_RENDER && EAR_OLD_JOINS)) : null;
+  const sources = [];
+  const release = () => {
+    if (!dest.releaseComparison) return;
+    dest.releaseComparison();
+    for (const src of sources) {
+      src.disconnect();
+      try { src.buffer = null; } catch { /* already detached */ }
+    }
+    sources.length = 0;
+  };
+  try {
+    for (const o of use) {
+      if (o.synth) oud(o.n.midi - (EAR_RENDER ? refShift() : 0), 0.1 + o.t - at, LOW_RING, o.n.gain ?? 0.9);
+      else {
+        const src = voice(oc, dest, o, 0.1 + o.t - at);
+        if (dest.releaseComparison) sources.push(src);
+      }
+    }
+    return oc.startRendering().then(b => {
+      if (win) b.clipShift = sh;
+      return b;
+    }).finally(release);
+  } catch (err) {
+    release();
+    throw err;
   }
-  return win ? oc.startRendering().then((b) => { b.clipShift = sh; return b; }) : oc.startRendering();
   } finally { bank = main; }   // every voice has copied its take by now (voice() is synchronous)
 }
 // the player's switches and knobs, for the upload's log (js/my-songs.js)
