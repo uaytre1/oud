@@ -121,6 +121,12 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 
 # The last seven days (newest first)
 
+### 2026-12-18 (night) [claude] حب من تحب is Bayati on Re: label and exam answer key corrected
+
+- js/songs/hob-min-tihib.js: maqam 'Bayati on Re' (was 'Nahawand on Sol', typed by hand 2026-11-21; the reader on the whole recording and the measured steps say Bayati on Re; Nahawand on Sol is its upper part). No note changed. The exam's answer key (Support/State/exam charts.json, made/made.json, noisy/noisy.json; the old files kept beside them as *.before-2026-12-18) says Bayati on Re too.
+- The maqam exam again (analyzer 908 = live .4, same cache): made 14 of 24, real 2 of 2 (was 0), n-real 8 of 8 (was 0), n-made 0 of 4. The reader was right on the real recordings all along. The made حب من تحب charts are parts and are read as Ajam on si: still wrong. js/maqam-home.js (off) falls to 13 of 24 made with the new key: it stays off.
+- Next: the key from the open strings.
+
 ### 2026-12-18 (later) [claude] Maqam from the home note: a first try, off
 
 - Added js/maqam-home.js (MAQAM_HOME, OFF, not wired into the app): the home note from where phrases and the piece come to rest (weighted by how long held), the lower group from the measured steps above it, and "whole" only when the piece ends on the home note with two phrase ends there; otherwise "part: <group> on <note>", never a full name. Tools: tools/lab/exam/maqam_home.mjs (reads the exam's cached results, no analysis), tools/lab/maqam_songs.mjs (whole songs outside git). Unit test tools/ci/unit/maqam-home.test.mjs.
