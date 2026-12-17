@@ -4,9 +4,9 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex (the top of this file). The summary comes first; every build's earlier state is kept below it. The full history is in `docs/memory/logs/latest.md`.
 
-## Private Studio 2026-12-17.905 · tested locally
+## Private Studio 2026-12-17.906 · tested locally
 
-The public release did not change. See [how to open the private previews](docs/memory/teaching-and-ui/studio-preview.md). The private build includes optional visual studies, Phrase loop, One note apart, Compare plucks, an opt-in live guard, upload review and sound C. Both Xcode copies are private, with independent identifiers and separate state. No test on a physical phone is claimed.
+The public release did not change. The private 906 trial includes reversible end-cue handling and a listening comparison for two possible resting notes. Its paired 903 recovery project keeps the original reader. See [how to open the private previews](docs/memory/teaching-and-ui/studio-preview.md). The private build includes optional visual studies, Phrase loop, One note apart, Compare plucks, an opt-in live guard, upload review and sound C. Both Xcode copies are private, with independent identifiers and separate state. No test on a physical phone is claimed.
 
 ## Local candidate · 2026-12-17
 

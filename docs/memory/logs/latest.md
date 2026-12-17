@@ -121,6 +121,14 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 
 # The last seven days (newest first)
 
+### 2026-12-17 [codex] Studio 906 and Recovery 903
+
+Fixed mounting of the tuning comparison on the upload review. Added guarded electronic ending recognition and a listening aid for a measured change of resting note. The js/app.js edits cover upload options, private settings and the build label. The source reader, original songs, microphone worklet and sample bank stayed unchanged. Kept the unmodified event list in the upload log. No public action.
+
+All 160 unit tests passed. Both browser engines passed synthetic review, switching pitch, missing audio and practice storage. Packaged screens passed. The short real-file test changed 51 detected events to 47 in the lesson, then reproduced all 51 through a second read and retained exact original bytes. The 61-second Studio trial kept all 222 raw events and omitted two at the end. On the open music example the lesson used 216 of 220 and played both earlier and later resting points. The packaged Recovery comparison with isolated contexts matched all 4,776 events, practice flags, levels and selected tremolo behavior. An earlier pair varied on one practice flag, traced to a run-to-run difference in the original. Two legacy timing errors in one take were preserved in Recovery and are absent from Studio. No phone installation.
+
+Next: try Recovery on a physical iPhone. Test recorded microphone behavior, more music near end cards, and an independent two-region performance before changing any release default.
+
 ### 2026-12-17 [codex] Private Studio 905 practice storage
 
 In a clean private WebKit session a test take failed to save. The request held the actual Blob error before the abort. Added an atomic binary fallback for bounded practice takes in js/takes.js, used report-only lists in js/keep-data.js and the phrase selector, and kept a second fit check before loading the audio. The upload reader, chart files and microphone code did not change. Recovery remains separate.

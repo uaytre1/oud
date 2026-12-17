@@ -11,6 +11,10 @@ One line each: what was decided or rejected, the date, why, and where the eviden
 - 2026-11-28: **Quieter-take listening choices.** Keep the first isolated open دو. Both isolated سي upstrokes sound the same to the owner. The owner leans toward B for حب إيه, and likes both حب من تحب excerpts. Natural ringing remains the approved direction. These are listening preferences for the clips, separate from release checks.
 Don't reopen a line without new evidence; if you do, add a new dated line below it instead of editing it.
 
+## 2026-12-17 · Keep end cues reversible and local maqam labels tentative
+
+Studio 906 can leave a complete, recognised video end sound out of a practice lesson while retaining the raw reader and recording. The setting and a second read allow a comparison. Do not remove notes by loudness alone or use a maqam guess to tune pitches. Offer the earlier region as a listening hypothesis only when the same recording supports distinct intervals and repeated returns. Use one fresh browser context per reference when testing saved notes and document any earlier disagreement. See the [private study](../teaching-and-ui/studio-preview.md).
+
 ## 2026-12-17 · Studio 904 is an opt-in comparison, not a release
 
 Keep the published appearance, ordinary microphone behavior and playback default. Compare the three local material studies on the same lesson. Put extra practice tools inside the existing navigation and leave visual selection to the owner. Keep detected timing, the practice subset and the note's musical role separately inspectable. Only measured candidates can change the pitches in an experimental arrangement. A voice-like input gets an explanation and a deliberate retry. Never infer price from a pluck.

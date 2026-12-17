@@ -1,3 +1,4 @@
+import { twoRegions } from './rest-reading.js';
 import { fft as transform } from './ear-rate.js';
 // A second, advisory reading for close flat / half-flat choices. It is
 // deliberately independent of the maqam label and never quantizes a string.
@@ -74,21 +75,63 @@ function localPitch(y, t, dt, m, off, fft, delay) {
   };
 }
 
+function spectrum() {
+  let re, im;
+  return (signal, len, start, span, window) => {
+    if (!re || re.length !== len) {
+      re = new Float64Array(len);
+      im = new Float64Array(len);
+    }
+    re.fill(0);
+    im.fill(0);
+    for (let k = 0; k < span; k++) re[k] = signal[start + k] * window[k];
+    transform(re, im);
+    return { re, im };
+  };
+}
+
+// Compare each second to a nearby root in the same register. The original
+// scale guess does not select the measured cents. Reject a short attack,
+// an accepted roll or inconsistent partials. Only consider a second reading
+// when the two pitch regions are both supported.
+export function regionEvidence(reading, y, keys) {
+  if (
+    reading?.maqamFamily !== 'Bayati' ||
+    !y ||
+    !Array.isArray(reading.notes) ||
+    !Number.isFinite(reading.start) ||
+    !Number.isFinite(reading.offset)
+  )
+    return null;
+  const rows = reading.notes
+    .map(([t, k, , flag]) => ({ t, m: keys[k]?.midi, flag }))
+    .filter((n) => n.flag !== 'g' && Number.isFinite(n.t) && n.t >= 0 && Number.isFinite(n.m))
+    .sort((a, b) => a.t - b.t);
+  const fft = spectrum();
+  return twoRegions(reading, rows, (i) => {
+    const a = rows[i],
+      dt = (rows[i + 1]?.t ?? reading.end) - a.t;
+    if (
+      !Number.isFinite(dt) ||
+      dt < 0.1 ||
+      reading.tremolo?.some((s) => a.t >= s.t0 - 0.02 && a.t < s.t1 + 0.02)
+    )
+      return null;
+    const m = Math.floor(a.m + 0.05);
+    const win = [0, 0.025].map((delay) =>
+      localPitch(y, reading.start + a.t, dt, m, reading.offset, fft, delay),
+    );
+    if (
+      win.some((w) => !w || w.harmonics < 4 || w.quality <= 0.65) ||
+      Math.abs(win[0].error - win[1].error) >= 17
+    )
+      return null;
+    return (win[0].error + win[1].error) / 2;
+  });
+}
+
 export function pitchEvidence(reading, y, keys, fft) {
-  if (!fft) {
-    let re, im;
-    fft = (signal, len, start, span, window) => {
-      if (!re || re.length !== len) {
-        re = new Float64Array(len);
-        im = new Float64Array(len);
-      }
-      re.fill(0);
-      im.fill(0);
-      for (let k = 0; k < span; k++) re[k] = signal[start + k] * window[k];
-      transform(re, im);
-      return { re, im };
-    };
-  }
+  if (!fft) fft = spectrum();
   if (!reading?.notes?.length || !y || y.length < 2 * SR || !Number.isFinite(reading.offset)) return [];
   const rows = reading.notes
     .map(([t, key, , flag], i) => ({ t, key, m: keys[key]?.midi, flag, i }))

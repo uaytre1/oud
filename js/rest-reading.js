@@ -62,12 +62,14 @@ export function restReading(r, keys) {
     // middle is weak evidence. Require the same destination at the end.
     const repeatedArrival = returnsByLeap.length > 1 && returnsByLeap.at(-1) === last;
     const ending =
-      onRoot(last) && (last.hits >= 2 || ends.filter(onRoot).length >= 2 || descending || repeatedArrival);
+      onRoot(last) &&
+      (last.hits >= 2 || ends.filter(onRoot).length >= 2 || descending || repeatedArrival);
     const alt = { family: 'Nahawand', tonic: tonicNames[root] };
     const compatible = !r.maqamOr || (r.maqamOr.family === alt.family && r.maqamOr.tonic === alt.tonic);
     if (compatible && cover && separate.length >= 2 && (descending || repeatedArrival)) {
       if (ending) return { ...alt, or: stated, uncertain: true, reason: 'relative', ...detail };
-      if (!near(last.m, tonic)) return { ...stated, or: alt, uncertain: true, reason: 'shared', ...detail };
+      if (!near(last.m, tonic))
+        return { ...stated, or: alt, uncertain: true, reason: 'shared', ...detail };
     }
   }
   const nested = !!r.maqamOr;
@@ -76,4 +78,114 @@ export function restReading(r, keys) {
     returns.length >= 2 && (near(last.m, tonic) || ends.filter((g) => near(g.m, tonic)).length >= 2);
   const reason = nested ? 'shared' : tooShort ? 'short' : !established ? 'open' : 'home';
   return { ...original, uncertain: reason !== 'home', reason, ...detail };
+}
+
+// A second local reading for a specific, ambiguous pair of ajnas. This
+// records two places worth hearing. It does not decide a regional tuning
+// standard, transpose a performance, or edit detected events.
+const rootOf = (x) => tonicNames.indexOf(x);
+export function twoRegions(reading, rows, measure) {
+  if (reading.maqamFamily !== 'Bayati' || !Array.isArray(reading.fits) || rows.length < 16) return null;
+  const home = rootOf(reading.tonic);
+  if (home < 0) return null;
+  const upper = chroma(home + 5);
+  if (
+    reading.maqamOr &&
+    (reading.maqamOr.family !== 'Nahawand' || reading.maqamOr.tonic !== tonicNames[upper])
+  )
+    return null;
+  const seed = reading.fits.find(([name]) => name.startsWith('Bayati on '));
+  if (!seed) return null;
+  const ref = rootOf(seed[0].slice('Bayati on '.length));
+  if (ref < 0) return null;
+  const alt = reading.fits.find(([name]) => name === 'NahawandNat on ' + tonicNames[chroma(ref + 5)]);
+  if (!alt || !(Number.isFinite(alt[1]) && Number.isFinite(seed[1]) && alt[1] <= seed[1] * 1.15))
+    return null;
+  const groups = [];
+  for (const [i, n] of rows.entries()) {
+    const m = Math.floor(n.m + 0.05),
+      g = groups.at(-1);
+    if (g && g.m === m && n.t - g.end < 0.39) {
+      g.end = n.t;
+      g.items.push(i);
+    } else groups.push({ m, t: n.t, end: n.t, items: [i] });
+  }
+  // Hear the higher fourth as an arrival, not just part of an ascending
+  // exercise. Require the five-note descent more than once.
+  const landings = [];
+  for (let i = 4; i < groups.length; i++) {
+    const run = groups.slice(i - 4, i + 1),
+      g = run[4];
+    if (chroma(g.m) !== upper || g.t - run[0].t > 3.6) continue;
+    if (!run.every((x, j) => x.m - g.m === [7, 5, 3, 2, 0][j])) continue;
+    if (g.items.length >= 2 || !groups[i + 1] || groups[i + 1].t - g.t >= 0.25) landings.push(g);
+  }
+  if (landings.length < 2) return null;
+  let budget = 72;
+  const cache = new Map();
+  const cents = (i) => {
+    if (!cache.has(i)) {
+      if (budget-- <= 0) return null;
+      cache.set(i, measure(i));
+    }
+    return cache.get(i);
+  };
+  const pairs = [];
+  for (let gi = 1; gi < groups.length - 1; gi++) {
+    const target = groups[gi],
+      root = target.m - 1;
+    if (chroma(root) !== home) continue;
+    const prev = groups[gi - 1],
+      next = groups[gi + 1];
+    if (next.m !== root || next.t - target.end > 0.7) continue;
+    const low = prev.m === root + 3 && target.t - prev.end < 0.75;
+    const highs = landings.filter((g) => g.m === root - 7 && target.t < g.t && g.t - target.end < 8);
+    if (!low && !highs.length) continue;
+    const neighbours = [];
+    for (let j = Math.max(0, gi - 5); j <= Math.min(groups.length - 1, gi + 4); j++) {
+      const g = groups[j];
+      if (g.m !== root || Math.min(Math.abs(g.t - target.t), Math.abs(g.end - target.end)) > 1.4)
+        continue;
+      for (const ix of g.items) {
+        if (Math.abs(rows[ix].t - target.t) > 1.4) continue;
+        const c = cents(ix);
+        if (Number.isFinite(c) && Math.abs(c) < 40) neighbours.push(c);
+      }
+    }
+    if (!neighbours.length) continue;
+    const pitches = target.items.map(cents).filter(Number.isFinite);
+    if (!pitches.length) continue;
+    const interval = Math.round(100 + median(pitches) - median(neighbours));
+    pairs.push({ root, t: target.t, at: next.t, interval, high: highs.length > 0, low });
+  }
+  for (const first of landings) {
+    const highRoot = first.m + 7;
+    const high = pairs.filter((g) => g.high && g.root === highRoot);
+    const low = pairs.filter((g) => g.low && g.root === highRoot - 12);
+    if (high.length < 2 || low.length < 2) continue;
+    const narrower = high.filter((g) => g.interval >= 70 && g.interval <= 114);
+    const wider = low.filter((g) => g.interval >= 121 && g.interval <= 165);
+    if (narrower.length < Math.max(2, 0.7 * high.length) || wider.length < Math.max(2, 0.7 * low.length))
+      continue;
+    if (median(wider.map((x) => x.interval)) - median(narrower.map((x) => x.interval)) < 24) continue;
+    if (!narrower.some((g) => g.t < first.t) || wider[0].at <= first.t + 0.5) continue;
+    const next = landings.find((g) => g.m === first.m && g.t > wider[0].at + 0.5);
+    if (
+      !next ||
+      !wider.some((g) => g.at > next.t + 0.5) ||
+      !narrower.some((g) => g.t > wider[0].at && g.t < next.t)
+    )
+      continue;
+    const small = (g) => ({ t: g.t, interval: g.interval });
+    return {
+      upper: { family: 'Nahawand', tonic: tonicNames[upper] },
+      lower: { family: 'Bayati', tonic: tonicNames[home] },
+      first: first.t,
+      answer: wider[0].at,
+      reprise: next.t,
+      high: narrower.map(small),
+      low: wider.map(small),
+    };
+  }
+  return null;
 }

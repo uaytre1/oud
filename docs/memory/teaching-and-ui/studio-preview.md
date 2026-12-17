@@ -1,4 +1,4 @@
-# Private Studio build 2026-12-17.905
+# Private Studio build 2026-12-17.906
 
 This is a local integration checkpoint. No production release or default design change has been approved. Use a local server for browser testing. The iOS previews have separate identifiers and do not replace the installed learning app. No private audio or model bundles are added to this repository.
 
@@ -27,6 +27,18 @@ An accepted alternating roll preserves both courses and measured attack times. S
 
 Label uncertainty explicitly when a short phrase or a shared pitch collection cannot establish the tonic. Keep half-flat evidence as a listening suggestion. Do not change pitch on the basis of a mode label. Always count exact chart pitch alongside the usual 30-cent tolerance. The two measurements can differ for the library’s microtonal pitches.
 
+## Video endings and local phrase review
+
+The tuning comparison must mount after the review step is in the document. Previously the standard pitch and video pitch controls were queried too early. Both private bundles now attach the step first.
+
+Studio can recognise two versions of an electronic video ending. Inspect only a fully decoded file, before source separation. Require the low sweep, the whole four-tone sequence and the quiet end. On a match, keep the source recording and the full original reader result in the upload record. Build a separate lesson from the earlier notes and levels. Avoid an ambiguous boundary or a roll that extends into it. To restore the old handling, turn off Skip video endings and use Song options → Read the notes again. If a recording was not saved, pick the original again.
+
+On the 61-second file this removed two optional detections without moving the 220 earlier notes. On the open performance it excluded four detections after the last marked attack. Echo and hiss can disguise the cue. This is a private trial. Do not apply it to the Recovery reader or retell these numbers as a benchmark of general denoising.
+
+The two-region cue is deliberately narrow. It requires a compatible pair of scale fits, repeated descents into the upper region and lower returns with measured interval evidence in both registers. Use the actual recording. Reject weak partial support and ambiguous takes. Show Earlier and Later for the two places to hear. These are possible readings. Leave the original first choice and all pitches intact. The two genuine open chart sections come from the same performance. The additional cue worked there and on two processed versions. This is development evidence, not independent validation on three players.
+
+The complete file-picker comparisons used Recovery 902. All three matched. Recovery 903 changes only the review page and keeps that processing path. The final Chromium comparison of the packaged web files matched all 4,776 events on 67 distinct open inputs, including flags, levels, Simple and selected tremolo behavior. Two numerical tremolo ratings varied. A prior pair had one practice flag discrepancy. The original reader itself varied on that flag when repeated. Two legacy scheduling exceptions remain on the same take in both memory-only variants. Studio fixes the clock separately.
+
 ## Verification
 
 Run the local commands from the repository root with the project runtimes. Desktop WebKit may use a separately installed Playwright browser. These are development checks. No release is implied.
@@ -42,6 +54,8 @@ node tools/lab/ui-tests/media-parts.cjs chromium
 node tools/lab/ui-tests/media-parts.cjs webkit
 node tools/lab/ui-tests/practice-storage.cjs chromium
 node tools/lab/ui-tests/practice-storage.cjs webkit
+node tools/lab/ui-tests/upload-review.cjs chromium
+node tools/lab/ui-tests/upload-review.cjs webkit
 ```
 
 Use only the open development charts while changing the reader. The separate private report stores the benchmark commands, manifests, hashes, example names, browser differences, synthetic sensor checks, remaining issues and listening files. Do not copy the input recordings, notification configuration or local device identifiers into a public checkout.

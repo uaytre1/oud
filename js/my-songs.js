@@ -1,3 +1,4 @@
+import { regionPlayer } from './region-player.js';
 import { quietRepeats, forPractice } from './quiet-repeats.js';
 // My songs: a song made on the phone from an uploaded recording (owner, 2026-11-29: "user uploads a file of oud
 // playing, then it analyzes it and gets the plucks exactly good timing, and creates a computer generated out of the
@@ -455,9 +456,10 @@ export function makeSong(r, { id, name, duration }) {
 // ------------------------------------------------------------------ the screen (#/upload)
 // One job at a time; it keeps going if he leaves the screen, and says when the song is ready.
 export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTES,
-  build = () => '', privateTrial = () => false, keepSolo = () => false, optionalPicks = () => false, testOctaves = () => false }) {
+  build = () => '', privateTrial = () => false, keepSolo = () => false, optionalPicks = () => false, skipEnding = () => false, testOctaves = () => false }) {
   let job = null;          // { state: 'work' | 'done' | 'error', f, words, name, song, error, cancelWorker, saving }
   const view = () => $('#uploadView');
+  let closeRegionPlayer = null;
   const receipt = uploadReceipt(globalThis);
   let request = 0;
   function recover() {
@@ -490,6 +492,7 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
 
   function render() {
     const box = $('#upBody'); if (!box) return;
+    closeRegionPlayer?.(); closeRegionPlayer = null;
     onPreview(null);
     const lost = !document.activeElement || document.activeElement === document.body || box.contains(document.activeElement);   // A7
     box.innerHTML = ''; pairObs?.disconnect(); box.classList.remove('up-a', 'up-b', 'up-reveal');
@@ -617,10 +620,25 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
     const dots = el('div', 'up-dots', steps.map((_, i) => `<i${i === job.step - 1 ? ' class="on"' : ''}></i>`).join('')); dots.setAttribute('aria-hidden', 'true');
     const head = el('h1', 'up-step-h', { maqam: 'The maqam it heard', tuning: 'The tuning', notes: 'The notes it found', name: 'Name your song' }[id]);
     card.append(el('p', 'up-step-of', `Step ${job.step} of ${n}`), dots, head);
+    // Attach the step before mounting its comparison player. Its controls
+    // are located in the document, including on repeat visits to Tuning.
+    box.append(card);
     if (id === 'maqam') {
       const mr = s.maqamRead, one = (f, t) => esc(maqamLabel(maqamText(f, t)));
       const tiles = el('div', 'up-facts up-maq');
-      if (mr && mr.or) {
+      const regions = s.earReview?.regions;
+      if (regions && mr && mr.or) {
+        const toCue = (m, t, part) => ({ title: m.family, home: NOTES[m.tonic]?.ar || TONIC[m.tonic] || m.tonic,
+          time: Math.round((regions.start + t) * 1000) / 1000, part });
+        head.textContent = 'Two resting notes';
+        const canListen = v.media && !job.move;
+        const guide = canListen ? 'Play each phrase. Hear where it settles. The tune may change maqam here.'
+          : 'The tune may change maqam. Listen for two different resting notes at these points.';
+        card.append(tiles, el('p', 'up-say up-regions', guide));
+        closeRegionPlayer = regionPlayer(tiles, [
+          toCue(mr.or, regions.first, 'Earlier'), toCue(mr, regions.answer, 'Later')
+        ], canListen ? () => mediaStore.get(s.id + ':' + v.id) : null);
+      } else if (mr && mr.or) {
         tiles.append(el('div', 'up-fact', `<b>${one(mr.family, mr.tonic)}</b><small>first guess</small>`), el('div', 'up-fact', `<b>${one(mr.or.family, mr.or.tonic)}</b><small>or this one</small>`));
         const message = s.earReview?.reason === 'relative'
           ? 'Both use similar notes. This phrase keeps coming back to the first choice’s home note.'
@@ -679,6 +697,14 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
         const at=((v.media?.starts?.p1 || 0)+q.t).toFixed(2);
         card.append(el('p','up-say muted','The octave trial moved a note up at '+at+' s. Compare it with the recording.'));
       }
+      if (s.videoEnding) {
+        const { time, skipped } = s.videoEnding;
+        const why = 'Skipped ' + skipped + (skipped === 1 ? ' note' : ' notes') +
+          ' from a video ending at ' + time.toFixed(2) + ' s.';
+        const undo = v.media ? ' To include it, turn off Skip video endings in Settings, then choose Read the notes again in Song options.' :
+          ' To include it, turn off Skip video endings and choose the original file again.';
+        card.append(el('p', 'up-say muted up-end-cue', why + undo));
+      }
       if (v.passes[0].optionalRepeats?.length) {
         const q=v.passes[0].optionalRepeats;
         const number=q.length===1?'One quiet repeat is':q.length+' quiet repeats are';
@@ -698,7 +724,6 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
       inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); } });
       card.append(el('p', 'up-say muted', v.media ? 'Saved in My songs with your recording. You can rename it there too.' : 'Saved in My songs.'));
     }
-    box.append(card);
     focusOn(head);
     const foot = el('div', 'up-foot up-nav'), back = el('button', 'btn second', '‹ Back'); back.type = 'button';
     back.addEventListener('click', () => goStep(job.step - 1, 'back'));
@@ -869,6 +894,16 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
       me.seconds = Math.min(duration, MAX_SECONDS); me.cut = duration > MAX_SECONDS + 1; /* only the first MAX_SECONDS are read: said on the result */ log.file.seconds = +duration.toFixed(3); log.file.decoded = +(ab.length / ab.sampleRate).toFixed(3); log.file.rate = ab.sampleRate; log.file.channels = ch; step('decoded');
       let rate = ab.sampleRate;
       if (duration < 2) { ab = null; throw new Error('This recording is too short. Choose one of at least a few seconds.'); }
+      // Inspect the unprocessed end only when the whole file is available.
+      // The native separator can remove the distinctive bass cue.
+      let cue = null, endReview = null;
+      if (privateTrial() && skipEnding() && !me.cut && n === ab.length && Math.abs(duration - n / rate) < 0.1) {
+        try {
+          endReview = await import('./video-ending.js');
+          if (job !== me) return;
+          cue = endReview.videoEnding(ab.getChannelData(0), rate);
+        } catch (error) { log.errors.push('End review unavailable: ' + String(error)); }
+      }
       // Native iOS CoreML acceleration (Apple Neural Engine): HTDemucs stem separation + BasicPitch onsets + CREPE-full pitch.
       // 100% inert on web/GitHub (window.Capacitor?.Plugins?.OudNativeML is undefined -> zero overhead, zero web regression).
       let neural = null, nativeCleaned44 = null;
@@ -984,29 +1019,45 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
       if (!r.notes.some(n => n[3] !== 'g')) {
         throw new Error('No clear notes could be confirmed for practice. Try a short passage with clearly picked oud notes.');
       }
-      const id = again ? again.id : 'my-' + Date.now().toString(36), song = makeSong(r, { id, name, duration });
+      let chart = r;
+      if (cue && endReview) {
+        try { chart = endReview.beforeVideoEnding(r, cue); }
+        catch (error) { log.errors.push('End review unavailable: ' + String(error)); }
+        log.videoEnding = { time: cue.time, skipped: r.notes.length - chart.notes.length, strength: cue.strength };
+      }
+      const id = again ? again.id : 'my-' + Date.now().toString(36), song = makeSong(chart, { id, name, duration });
+      if (chart !== r) song.videoEnding = { time: cue.time, skipped: r.notes.length - chart.notes.length };
       if (privateTrial()) {
         // These checks run after all musical events are final. A guess at the
         // key must never move a finger, retune the performance or add a pick.
         try {
-          const [{ restReading }, { pitchEvidence }] = await Promise.all([
+          const [{ restReading }, { pitchEvidence, regionEvidence }] = await Promise.all([
             import('./rest-reading.js'), import('./intonation.js'),
           ]);
           if (job !== me) return;
           const firstPass = song.versions[0].passes[0];
-          let reading=r;
+          let reading=chart;
           if (neural?.crepe && testOctaves()) {
             const { lateReview, applyReviewedOctaves } = await import('./late-pitch.js');
             if (job !== me) return;
-            const corrections=lateReview(yEar, r, NOTES, neural.crepe);
+            const corrections=lateReview(yEar, chart, NOTES, neural.crepe);
             if (corrections.length) {
-              firstPass.notes=applyReviewedOctaves(r.notes, corrections);
+              firstPass.notes=applyReviewedOctaves(chart.notes, corrections);
               firstPass.octaveReviews=corrections;
-              reading={...r,notes:firstPass.notes};
+              reading={...chart,notes:firstPass.notes};
             }
             log.octaveReviews=corrections;
           }
           const mr = restReading(reading, NOTES);
+          const regions = regionEvidence(reading, yEar, NOTES);
+          // A second interpretation is a listening cue. Never rewrite
+          // pitches or replace the raw first choice on this evidence.
+          if (regions) {
+            mr.or = regions.upper;
+            mr.uncertain = true;
+            mr.reason = 'regions';
+            log.regionEvidence = regions;
+          }
           const reviews = pitchEvidence(reading, yEar, NOTES);
           if (optionalPicks()) {
             const optional = quietRepeats(reading, yEar);
@@ -1021,7 +1072,7 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
           song.maqam = maqamText(mr.family, mr.tonic, mr.or);
           song.maqamSure = !mr.uncertain;
           song.maqamRead = { family:mr.family, tonic:mr.tonic, or:mr.or || null };
-          song.earReview = { reason:mr.reason, last:mr.last, rests:mr.rests, reviews };
+          song.earReview = { reason:mr.reason, last:mr.last, rests:mr.rests, reviews, ...(regions ? { regions:{ first:regions.first, answer:regions.answer, start:reading.start } } : {}) };
           log.modeReview = mr;
           log.pitchReview = reviews;
           step('music review');

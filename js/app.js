@@ -2956,6 +2956,7 @@ const READ_AGAIN = true;
 const upload = createUpload({ $, el, go, toast,
   privateTrial: () => !!document.documentElement.dataset.preview,
   testOctaves: () => !!document.documentElement.dataset.preview && !!store.get('trialOctave',false),
+  skipEnding: () => !!document.documentElement.dataset.preview && !!store.get('trialEndCue',true),
   optionalPicks: () => !!document.documentElement.dataset.preview && !!store.get('trialRepeats',true),
   keepSolo: () => !!document.documentElement.dataset.preview && !!store.get('trialSplit',false), awake: { on: () => awake.on(), off: () => { if (!AWAKE_SCREENS.includes(curScreen)) awake.off(); } }, /* a reading that ends never turns the screen off in a lesson or the tuner */ NOTES, build: () => BUILD,
   onPreview: (host, s, { offset = 0 } = {}) => {   // UP_PITCH: offset (half steps) plays the notes at the video's own pitch
@@ -4668,7 +4669,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-17.905';
+const BUILD = '2026-12-17.906';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
@@ -4754,6 +4755,9 @@ initStudy();
   $('#psGuard').hidden = !preview;
   const soundTrial = $('#psRisha');
   const splitTrial = $('#psSplit');
+  const endTrial = $('#psEndCue');
+  endTrial.checked = preview && store.get('trialEndCue',true);
+  endTrial.addEventListener('change', () => store.set('trialEndCue',endTrial.checked));
   const quietTrial = $('#psQuiet');
   quietTrial.checked = preview && store.get('trialRepeats',true);
   quietTrial.addEventListener('change', () => store.set('trialRepeats',quietTrial.checked));
