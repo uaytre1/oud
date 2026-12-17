@@ -11,6 +11,10 @@ One line each: what was decided or rejected, the date, why, and where the eviden
 - 2026-11-28: **Quieter-take listening choices.** Keep the first isolated open دو. Both isolated سي upstrokes sound the same to the owner. The owner leans toward B for حب إيه, and likes both حب من تحب excerpts. Natural ringing remains the approved direction. These are listening preferences for the clips, separate from release checks.
 Don't reopen a line without new evidence; if you do, add a new dated line below it instead of editing it.
 
+## 2026-12-17 · Upload melody roles (private branch)
+
+Keep the original saved performance as the source of truth. Build Simple from measured notes of this upload. Protect the opening, supported returns, audible pitch turns, accents, rests, steps near the home pitch, quarter tones and rhythmically useful re-picks. Do not fill a gap with an inferred note. A rejected tremolo or a roll on another pitch cannot consume the melody. Leave built-in arrangements unchanged. These are practice decisions, not a claim of human recognition. Compare with independent Simple references and the actual sound before considering a release.
+
 ## 2026-12-17 · Recover interrupted imports (private branch)
 
 Keep the restart change independent of new note recognition. On each stage write a small anonymous receipt tied to the upload log time. On a restart, return to Make a song with a retry instruction. If the exact save already committed, show the result. Cancel, normal error and success clear the receipt. Browser tabs use session storage. The single native view also uses local storage. The receipt expires after one day. Disabled storage does not block import.

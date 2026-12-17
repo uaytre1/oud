@@ -121,6 +121,12 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 
 # The last seven days (newest first)
 
+### 2026-12-17 [codex] Simple melody candidate
+
+Added js/melody.js, used by the uploaded version in js/library.js. The full pass is retained. Tested held notes, changes of direction, recurring figures, rhythm, ornaments, same-pitch tremolos and immutable inputs. On an existing 90-event full chart Simple covered 52 then 67 events. A separate 63-event Simple chart matched 52 then 62, with one then three extra events. Listen to the tradeoff at normal and practice speeds.
+
+Next: verify chart times after the separate clock correction and repeat the listening comparison.
+
 ### 2026-12-17 [codex] Interrupted upload candidate
 
 Private branch only. Changed the boot route in js/app.js and the upload lifecycle in js/my-songs.js. Added an anonymous, expiring stage marker, native chunk validation, cancellation guards, finite sample reuse and offline coverage. The default accuracy logic is unchanged at this checkpoint. The native shell itself is unchanged. Six new receipt and transfer tests passed, 117 total here. Eleven flow tests passed per desktop browser. The 61-second upload saved identically. A first comparison of 67 distinct open recordings differed in two flags on one case. Matched fresh runs of both builds agreed, including both flags. An older take still has a scheduling error. The real phone has not been tested.

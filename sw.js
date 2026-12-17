@@ -30,6 +30,7 @@ const ASSETS = [
   "js/icons.js",
   "js/lesson-plan.js",
   "js/library.js",
+  "js/melody.js",
   "js/media.js",
   "js/my-songs.js",
   "js/upload-recovery.js",
