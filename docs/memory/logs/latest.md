@@ -121,6 +121,12 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 
 # The last seven days (newest first)
 
+### 2026-12-18 [claude] Release candidate 2026-12-18.908 (not live)
+
+- Changed: js/doubled-strokes.js, a check for false tremolos that count the strokes twice, is in but switched OFF (DOUBLED.ON = false): dev tremolo exam 34 of 34, but on the held-out sets sealed5-7 it dropped one span lying on a true tremolo (sealed5 and 6: nothing dropped). Not tuned on that. Unit test tools/ci/unit/doubled-strokes.test.mjs. Main merged in (AGPL licence, docs). Build 2026-12-18.908.
+- Tested: open exam dev, analyzer only (score.mjs), 908 against live .4 on the same recordings: identical in every part (made 96.7, added 1; real 92.1; takes 78.2; n-real 83.0; n-made 95.5, added 0; maqam made 14/24, named 21/24). 187 unit tests, release check, docs check, diff check, smoke 16 screens, offline update, and an update from the real live .4 files to 908 ("Tap to update", the tap loads 908, a saved take and 9 saved settings survive, opens offline). Screens at 320, 390, 820 px: all fit, no page errors, no Studio or test words (the Studio extras show only with ?studio= in the address).
+- Not run yet: the "as saved" exam (saved.mjs) on 908, the Slowly regression, the Xcode build; nothing on a real iPhone. Next: those three, then the lead decides about going live.
+
 ### 2026-12-17 (night) [claude] A key that wins by a hair no longer moves the oud (private, Studio 907)
 
 A learner played the same phrase in three takes; the upload gave three maqams (Bayati on صول, Ajam on سي♭, Rast on دو) and in the third every name was two half steps off. Cause, measured in readTuning: the wrong key scored 0.0456 and the right one 0.0466, and the winner was taken as certain. Also, the phrase has only five different notes, which do not tell one maqam from another.
