@@ -3,9 +3,12 @@
 This is the plan for every agent (see `AGENTS.md`). The "Now" section is the one current direction.
 Claim an item with `(claimed: <agent> <date>)` before starting it; log the result in `docs/memory/logs/latest.md`.
 
-## Local review (claimed: codex 2026-12-17)
-- Upload accuracy, tremolo and a faithful Simple part. Check open benchmarks and real clips before any release.
-- Private listening, performance and interface studies after the upload baseline.
+## Private review · 2026-12-17
+
+- Run the separate Recovery build on a physical phone before considering any web or native release. Record the step, memory peak, saved events, replay of the original and behavior on interruption.
+- Compare Inlay, Songbook and Recital, and audition sound C. No final visual choice, publishing or change of the default sound is approved.
+- Keep testing added attacks, short recordings, confirmation of the home note, singing, harmonic interference and quiet repeats. Verify the optional listener against physical plucks. The sealed exam stays separate from development.
+- [Open the private Studio guide](docs/memory/teaching-and-ui/studio-preview.md).
 
 ## Abu Rami's method (owner, 2026-12-11: apply his research; research is private, outside the repo)
 - Done 2026-12-11: line sheet (B), three checks after a take, octave check in the tuner, marked neck, ثلاثية and قرار وجواب risha steps, the sing-the-names hint on warm-ups and scales.

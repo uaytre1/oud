@@ -1,7 +1,12 @@
+import { createContrast } from './two-notes.js';
+import { forPractice } from './quiet-repeats.js';
+import { createInstrumentStudy } from './instrument.js';
+import { createPhraseStudy } from './phrase-study.js';
+import { initStudy, woodPlate, doubleCourse } from './study.js';
 import { STRINGS, STRING5_OPTIONS, STRING6_OPTIONS, TUNING_PRESETS_6, validS6Index, nameOf, NOTES, placeLow, isoWord, maqamLabel } from './notes.js';
 import { SONGS, WANTED, buildPass, linesOf, groupsOf, xLabel, touchLabel, clearBuilt, useSong, addSong, removeSong, LINE_SPLIT } from './library.js';
 import { mySongs, createUpload, shortNames, exportUploads, renameMine, decideMoment, moveChoices, moveMine } from './my-songs.js';
-import { loadPlucks, plucksReady, playPlucks, stopPlucks, ornamentNotes } from './plucks.js';
+import { setRisha, loadPlucks, plucksReady, playPlucks, stopPlucks, ornamentNotes } from './plucks.js';
 const PLUCKS_ON = true;    // his plucks in Listen (owner, 2026-11-29: yes, put them live); docs/memory/songs-and-audio/upload-in-app.md
 import { Listener, audioCtx, playNote, stopAll, click, hzToMidi, refHz, setRefHz, micWhy } from './audio.js';
 import { analyzeTake, setScale, nearestInScale, pitchMatch, isQuarter, gradeOf, topFault, ornPitch, ornWindow } from './analyze.js';
@@ -117,9 +122,9 @@ function setVersion(v) { version = v; store.set('ver.' + song.id, v.id); setPass
 // فا قرار (midi 41), which the listener cannot hear. Built-in songs and the switch on are unchanged.
 const allNotes = new WeakMap();
 const practiseAll = (s) => Boolean(s && s.mine && !mainOnly);
-const leftOut = (raw) => raw.notes.filter((n) => n[3] === 'g' && NOTES[n[1]] && NOTES[n[1]].midi >= 41).length;
+const leftOut = (raw) => forPractice(raw).notes.filter((n) => n[3] === 'g' && NOTES[n[1]] && NOTES[n[1]].midi >= 41).length;
 function practisePass(s, raw) {
-  if (!practiseAll(s)) return buildPass(raw, mainOnly);
+  if (!practiseAll(s)) return buildPass(mainOnly && s.mine ? forPractice(raw) : raw, mainOnly);
   if (!allNotes.has(raw)) allNotes.set(raw, { ...raw, notes: raw.notes.map((n) => (n[3] === 'g' && NOTES[n[1]] && NOTES[n[1]].midi >= 41 ? n.slice(0, 3) : n)) });
   return buildPass(allNotes.get(raw), false);
 }
@@ -329,8 +334,9 @@ let guideTimer = 0, autoGuided = false, guideMiss = { i: -1, n: 0 };
 // the lesson to the next step by itself (the step is marked helped); a tap on either button still wins
 const GUIDE_EXIT = true;
 let tunerAutoLock = null;
-let curScreen = null; const AWAKE_SCREENS = ['lesson', 'tunerView', 'paceView', 'recordOudView', 'echoView', 'taqsimView', 'tremoloView', 'writeView', 'toneView'];   // screens that keep the screen on   // TUNE_FROM_LESSON: the string a lesson locked the tuner on; unlocked when he leaves the tuner
-function stopEverything() { if (typeof lessonListen !== 'undefined') clearInterval(lessonListen.hfTimer); clearInterval(tuneGuideTimer); if (tunerAutoLock && tunerImpl && location.hash !== '#/tuner') { tunerImpl.tracker.lock(null); tunerAutoLock = null; } clearTimeout(guideTimer); repeat.cancel(); player.stop(); real.stop(); stopTakeAudio(); practice.stop(true); tuner.stop(); if (typeof pace !== 'undefined') pace.stop(); if (typeof oudRec !== 'undefined') oudRec.stop(); if (typeof coach !== 'undefined') coach.stop(); try { byEar.stop(true); } catch (_) {} }   // BY_EAR (try: byEar is made later in the file)
+let curScreen = null; const AWAKE_SCREENS = ['phraseView', 'lesson', 'tunerView', 'paceView', 'recordOudView', 'echoView', 'taqsimView', 'tremoloView', 'writeView', 'toneView'];   // screens that keep the screen on   // TUNE_FROM_LESSON: the string a lesson locked the tuner on; unlocked when he leaves the tuner
+let phraseStudy = null, instrumentStudy = null, contrast = null;
+function stopEverything() { contrast?.close(); phraseStudy?.close(); instrumentStudy?.close(); if (typeof lessonListen !== 'undefined') clearInterval(lessonListen.hfTimer); clearInterval(tuneGuideTimer); if (tunerAutoLock && tunerImpl && location.hash !== '#/tuner') { tunerImpl.tracker.lock(null); tunerAutoLock = null; } clearTimeout(guideTimer); repeat.cancel(); player.stop(); real.stop(); stopTakeAudio(); practice.stop(true); tuner.stop(); if (typeof pace !== 'undefined') pace.stop(); if (typeof oudRec !== 'undefined') oudRec.stop(); if (typeof coach !== 'undefined') coach.stop(); try { byEar.stop(true); } catch (_) {} }   // BY_EAR (try: byEar is made later in the file)
 function route() {
   const leftY = window.scrollY;   // MENUS_NAV: read before the screens change (a shorter page clamps it)
   stopEverything(); focus = null;
@@ -339,7 +345,7 @@ function route() {
   closeIntro();
   $$('.sheet').forEach((s) => { s.hidden = true; });
   const h = location.hash.replace(/^#\/?/, '').split('/');
-  const name = { welcome: 'welcomeView', compare: 'songView', song: 'songView', songs: 'songsView', practice: 'practiceView', lesson: 'lesson', tuner: 'tunerView', daily: 'dailyView', pace: 'paceView', path: 'pathView', settings: 'settingsView', 'record-oud': 'recordOudView', echo: 'echoView', taqsim: 'taqsimView', tremolo: 'tremoloView', write: 'writeView', tone: 'toneView', upload: 'uploadView', quiz: 'quizView' }[h[0]] || 'home';
+  const name = { contrast: 'contrastView', instrument: 'instrumentView', phrase: 'phraseView', welcome: 'welcomeView', compare: 'songView', song: 'songView', songs: 'songsView', practice: 'practiceView', lesson: 'lesson', tuner: 'tunerView', daily: 'dailyView', pace: 'paceView', path: 'pathView', settings: 'settingsView', 'record-oud': 'recordOudView', echo: 'echoView', taqsim: 'taqsimView', tremolo: 'tremoloView', write: 'writeView', tone: 'toneView', upload: 'uploadView', quiz: 'quizView' }[h[0]] || 'home';
   if (name === 'home' && !store.get('introSeen')) { go('#/welcome', true); return; }
   if (h[0] === 'daily') { go('#/', true); return; }   // .81: #/daily is Today (an old link or a saved entry)
   if (name !== 'lesson') fromLearningPath = false;
@@ -370,7 +376,7 @@ function route() {
   if (PLUCKS_ON && (name === 'songView' || (name === 'lesson' && step === 'listen'))) loadPlucks();
   if (name === 'tunerView') markDay('tune');
   if (name !== 'songView') { svGap++; const au = $('#svAudio'); if (au && !au.paused) au.pause(); $('#svPlayer')?.classList.remove('playing'); }   // SONG_V3
-  ({ welcomeView: renderWelcome, home: renderHome, songsView: renderSongs, practiceView: renderPractice, echoView: () => coach.echo.render(), taqsimView: () => coach.taqsim.render(), tremoloView: () => coach.tremolo.render(), writeView: () => coach.write.render(), toneView: () => coach.tone.render(), uploadView: () => upload.render(), quizView: () => quiz.render(), songView: renderSong, lesson: renderLesson, tunerView: () => tuner.render(), dailyView: renderDaily, paceView: () => pace.render(), pathView: () => path.render(), settingsView: renderSettings, recordOudView: () => oudRec.render() })[name]();
+  ({ contrastView: () => contrast.render(), instrumentView: () => instrumentStudy.render(), phraseView: () => phraseStudy.render(), welcomeView: renderWelcome, home: renderHome, songsView: renderSongs, practiceView: renderPractice, echoView: () => coach.echo.render(), taqsimView: () => coach.taqsim.render(), tremoloView: () => coach.tremolo.render(), writeView: () => coach.write.render(), toneView: () => coach.tone.render(), uploadView: () => upload.render(), quizView: () => quiz.render(), songView: renderSong, lesson: renderLesson, tunerView: () => tuner.render(), dailyView: renderDaily, paceView: () => pace.render(), pathView: () => path.render(), settingsView: renderSettings, recordOudView: () => oudRec.render() })[name]();
   renderOudLinks();
   renderTuneGuide();
   renderFlowHead();   // MENUS_FLOW
@@ -1915,6 +1921,7 @@ function neckSVG(n, others = [], heard = null) {
     `<radialGradient id="${gg}"><stop offset="0" stop-color="#f2b24c" stop-opacity=".55"/><stop offset="1" stop-color="#f2b24c" stop-opacity="0"/></radialGradient></defs>` +
     `<rect class="pegbox" x="6" y="${top - 12}" width="${nut - 8}" height="${gap * 5 + 24}" rx="7"/>` +
     `<rect x="${nut - 2}" y="${top - 9}" width="${W - nut}" height="${gap * 5 + 18}" rx="3" fill="url(#${gw})"/>` +
+    woodPlate({ W, nut, top, bottom }) +
     `<rect class="nut" x="${nut - 2}" y="${top - 9}" width="3" height="${gap * 5 + 18}"/>` +
     `<text class="lbl" x="${nut + 16}" y="${H - 2}">pegs</text><text class="lbl" x="${W - 18}" y="${H - 2}">body</text>`;
   // MARKED_NECK (Abu Rami: a beginner marks the neck with lines; back half a line = half flat, a whole line = flat): one
@@ -1929,6 +1936,7 @@ function neckSVG(n, others = [], heard = null) {
   }
   for (let k = 1; k <= 6; k++) {
     const y = neckY(k), on = n && n.string === k;
+    s += doubleCourse(n, k, y, nut, W, courses());
     s += `<line class="${on ? 'str on' : 'str'}" style="stroke-width:${on ? 3.2 : 1.1 + (k - 1) * 0.35}" x1="${nut}" x2="${W}" y1="${y}" y2="${y}"/>` +
       `<text class="${on ? 'sn on' : 'sn'}" x="${(nut + 4) / 2}" y="${y + 4.5}">${k}</text>`;
   }
@@ -2945,7 +2953,11 @@ function renderRishaTile() {
 // ---- My songs: make a song from a recording (js/my-songs.js, 2026-11-29)
 // READ_AGAIN (2026-12-04): an upload's song screen offers "Read again with the newest app" (js/my-songs.js readAgain)
 const READ_AGAIN = true;
-const upload = createUpload({ $, el, go, toast, awake: { on: () => awake.on(), off: () => { if (!AWAKE_SCREENS.includes(curScreen)) awake.off(); } }, /* a reading that ends never turns the screen off in a lesson or the tuner */ NOTES, build: () => BUILD,
+const upload = createUpload({ $, el, go, toast,
+  privateTrial: () => !!document.documentElement.dataset.preview,
+  testOctaves: () => !!document.documentElement.dataset.preview && !!store.get('trialOctave',false),
+  optionalPicks: () => !!document.documentElement.dataset.preview && !!store.get('trialRepeats',true),
+  keepSolo: () => !!document.documentElement.dataset.preview && !!store.get('trialSplit',false), awake: { on: () => awake.on(), off: () => { if (!AWAKE_SCREENS.includes(curScreen)) awake.off(); } }, /* a reading that ends never turns the screen off in a lesson or the tuner */ NOTES, build: () => BUILD,
   onPreview: (host, s, { offset = 0 } = {}) => {   // UP_PITCH: offset (half steps) plays the notes at the video's own pitch
     if (!host) {
       if (comparisonContext?.host.closest('#uploadView')) clearComparison();
@@ -4656,7 +4668,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-14.4';
+const BUILD = '2026-12-17.904';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
@@ -4713,6 +4725,73 @@ const oudRec = createOudRecorder({
   setString6Midi: (m) => { const k = STRING6_OPTIONS.findIndex((o) => o.midi === m); if (k >= 0) { store.set('s6', validS6Index(store.get('s5', 0), k)); setOpenLow(); syncS6Select(); tuner.render(); renderOudLinks(); } },
   toast, zipBlob,
 });
+initStudy();
+// All controls in this study are private. Keep the live screen unchanged.
+{
+  const preview = !!document.documentElement.dataset.preview;
+  instrumentStudy = createInstrumentStudy({ $, toast });
+  contrast = createContrast({ $, scale:SONGS.find(x=>x.id==='maqamat'), where });
+  $('#psContrast').hidden = !preview;
+  $('#psContrast').addEventListener('click', () => go('#/contrast'));
+  $('#toCompare').hidden = !preview;
+  $('#toCompare').addEventListener('click', () => go('#/instrument'));
+  let allPhrases = false;
+  const openPhrase = (all) => {
+    allPhrases = all;
+    $('#lessonOptions').open = false;
+    go('#/phrase');
+  };
+  $('#psFromLesson').hidden = $('#psFromPractice').hidden = !preview;
+  $('#psFromLesson').addEventListener('click', () => openPhrase(false));
+  $('#psFromPractice').addEventListener('click', () => openPhrase(true));
+  phraseStudy = createPhraseStudy({
+    $, neckSVG, where, busy: () => upload.busy(),
+    selected: () => ({
+      title: song.title, songId: song.id, versionId: version.id, passId: pass.id,
+      line: allPhrases ? 'all' : lineNo, notes: allPhrases ? fullPassNotes() : soundNotes(), spans: pass.tremolo, maqam: song.maqamRead,
+    }),
+  });
+  $('#psGuard').hidden = !preview;
+  const soundTrial = $('#psRisha');
+  const splitTrial = $('#psSplit');
+  const quietTrial = $('#psQuiet');
+  quietTrial.checked = preview && store.get('trialRepeats',true);
+  quietTrial.addEventListener('change', () => store.set('trialRepeats',quietTrial.checked));
+  soundTrial.checked = preview && store.get('trialRisha',false);
+  setRisha(soundTrial.checked);
+  soundTrial.addEventListener('change', () => {
+    store.set('trialRisha',soundTrial.checked);
+    setRisha(soundTrial.checked);
+  });
+  splitTrial.checked = preview && store.get('trialSplit',false);
+  splitTrial.addEventListener('change', () => store.set('trialSplit',splitTrial.checked));
+  const octaves=$('#psOctave');
+  const availability = () => {
+    octaves.checked = preview && store.get('trialOctave',false);
+    $('#octaveChoice').hidden = $('#splitChoice').hidden = !window.Capacitor?.Plugins?.OudNativeML;
+  };
+  availability();
+  octaves.addEventListener('change', () => store.set('trialOctave',octaves.checked));
+  listener.guardEnabled = preview && !!store.get('trialImpact',false);
+  listener.guardSpeech = listener.guardEnabled && !!store.get('trialSpeech',false);
+  const impact = $('#psImpact'), speech = $('#psSpeech');
+  impact.checked = listener.guardEnabled;
+  speech.checked = listener.guardSpeech;
+  speech.disabled = !impact.checked;
+  impact.addEventListener('change', () => {
+    listener.guardEnabled = impact.checked;
+    store.set('trialImpact',impact.checked);
+    if (!impact.checked) {
+      speech.checked = listener.guardSpeech = false;
+      store.set('trialSpeech',false);
+    }
+    speech.disabled = !impact.checked;
+  });
+  speech.addEventListener('change', () => {
+    listener.guardSpeech = impact.checked && speech.checked;
+    store.set('trialSpeech',listener.guardSpeech);
+  });
+}
 startIcons();   // one icon style for buttons (js/icons.js)
 if (upload.recover()) go('#/upload', true);
 else route();

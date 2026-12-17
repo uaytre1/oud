@@ -1,3 +1,4 @@
+import { refinePlucks, shapeAttack } from './risha.js';
 // The owner's own oud plucks in the browser (owner, 2026-11-29: "my plucks the library that codex built is fine to upload
 // to the website live"). Bank: the strict bank of 2026-11-30 (owner on the A/B: "the stricter plucks sound better"):
 // 62 levelled plucks on strings 1-4 kept by tools/lab/oud/audit_plucks.py, one file per string (media/plucks/plucks-s1..s4.m4a since .61, AAC 96 kb/s
@@ -553,6 +554,10 @@ function nearest(m, course) {
   return bank.S.filter((s) => s.pitch === b.pitch && s.course === b.course && !!s.made === !!b.made && !(OUD_NATURAL && !EAR_RENDER && s.choked));
 }
 // pairs (render_import2.py): which pluck and stroke plays each note, and when each string's old sound stops ([from, fade])
+// A local listening choice only. The fixed comparison bank, dry export and
+// older video sound remain independent of this practice option.
+let rishaEnabled = false;
+export const setRisha = on => { rishaEnabled = !!on; };
 function plan(notes, speed, base) {
   const ej = EAR_RENDER && EAR_OLD_JOINS, early = ej ? 0.004 : EARLY, liftAt = ej ? -LIFT_T : LIFT_AT, liftDb = ej ? 12 : LIFT_DB;   // EAR_OLD_JOINS
   const nat = OUD_NATURAL && !EAR_RENDER && !SOUND_V3;
@@ -632,7 +637,7 @@ function plan(notes, speed, base) {
     else { held.forEach((i) => out[i].stops.push(nat ? [t + 0.012, 0.135] : SOUND_V3 && V3.overlap ? [t + (o.rapid ? 0.012 : 0.005), 0.068] : [t - early, MOVE_T])); ring.set(c, [out.length]); }
     out.push(o); last.set(c + ':' + stroke, out.length - 1);
   }
-  return out;
+  return nat && rishaEnabled ? refinePlucks(out,bank,refShift()) : out;
 }
 // dry, the joins before ring 2: when each note's string is plucked next and was plucked last
 function planDry(notes, speed, base) {
@@ -688,7 +693,7 @@ function voice(ctx, dest, o, when) {
       lfo.connect(dep).connect(src.detune); lfo.start(when); lfo.stop(when + Math.min(6, (o.n.dur || 1) + 1.5));
     }
   }
-  let head = src.v3 || src;
+  let head = o.risha ? shapeAttack(ctx, src, o, when) : src.v3 || src;
   if (nat && ctx.createBiquadFilter) {   // OUD_NATURAL v4: crisp, clean, singing oud upper harmonics (zero dullness!)
     const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 0.5;
     const fStart = o.stroke === 'up' ? 9000 : 13000, fEnd = o.stroke === 'up' ? 4000 : 5200;

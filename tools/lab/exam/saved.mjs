@@ -27,7 +27,7 @@ const banks = ['media/plucks', 'media/plucks/ear'].flatMap((dir) => {
   return [index, ...new Set(meta.samples.map(s => dir + '/' + s.file))];
 });
 const FILES = [...readerFiles, 'js/my-songs.js', 'js/ear.js', 'js/ear-rate.js',
-  'js/ear-worker.js', 'js/plucks.js', 'js/audio.js', ...banks];
+  'js/ear-worker.js', 'js/plucks.js', 'js/risha.js', 'js/audio.js', ...banks];
 // of js/my-songs.js only its "after the reading" section counts (finishReading and what it calls): its screen text does not
 // change a saved note
 // (2026-12-12: the markers are found whatever their dash count; the first marker had two dashes fewer than the file's, so

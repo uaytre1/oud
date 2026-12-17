@@ -11,6 +11,14 @@ One line each: what was decided or rejected, the date, why, and where the eviden
 - 2026-11-28: **Quieter-take listening choices.** Keep the first isolated open دو. Both isolated سي upstrokes sound the same to the owner. The owner leans toward B for حب إيه, and likes both حب من تحب excerpts. Natural ringing remains the approved direction. These are listening preferences for the clips, separate from release checks.
 Don't reopen a line without new evidence; if you do, add a new dated line below it instead of editing it.
 
+## 2026-12-17 · Studio 904 is an opt-in comparison, not a release
+
+Keep the published appearance, ordinary microphone behavior and playback default. Compare the three local material studies on the same lesson. Put extra practice tools inside the existing navigation and leave visual selection to the owner. Keep detected timing, the practice subset and the note's musical role separately inspectable. Only measured candidates can change the pitches in an experimental arrangement. A voice-like input gets an explanation and a deliberate retry. Never infer price from a pluck.
+
+The native plugin's normal payload disables the smaller web pitch model. Combining both is a separate experiment. The small reader alone sometimes wins on clean audio, but switching based only on whether separation ran cost one exact match and one extra on the second test melody. Leave the solo switch and the late octave check off. The optional octave check uses three or more later agreeing model frames, a step into the next note, a 5 dB measured upper attack, a weak lower fundamental and no competing protected low note or played roll. This is separate from the rejected global odd/even rule. Test the physical device before a default change.
+
+The later C playback comparison improved the aggregate onset checks on four independent passages, but one passage still failed in both versions. Keep it available for listening, never for deciding uploads. The impact guard protects common pluck types but misses weak repeats and singing. Keep it optional and test quiet notes separately. Details and test commands are in [the Studio guide](../teaching-and-ui/studio-preview.md).
+
 ## 2026-12-17 · Retain the original recording in WebKit (private)
 
 A temporary Mac WebKit session rejected a one-byte Blob in IndexedDB while it accepted ArrayBuffer data. The file picker path could save notes without audio. Still prefer a native Blob. On an explicit representation error, stage binary pieces of at most one MiB. Publish the new manifest transactionally. Keep the same representation when replacing a segmented recording because mixing a pending deletion with a rejected Blob stalled a WebKit transaction. Never retry a full-store error as a format error. Discard only temporary pieces and the old version after a successful replacement. If storage really fails, tell the player the notes were saved without the recording.

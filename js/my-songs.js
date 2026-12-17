@@ -1,3 +1,4 @@
+import { quietRepeats, forPractice } from './quiet-repeats.js';
 // My songs: a song made on the phone from an uploaded recording (owner, 2026-11-29: "user uploads a file of oud
 // playing, then it analyzes it and gets the plucks exactly good timing, and creates a computer generated out of the
 // plucks library and it saves it in users songs"). The file is decoded with Web Audio, analysed in a Worker
@@ -425,7 +426,9 @@ export function moveSong(base, k, NOTES, PREF, SOLFA) {
   const tun = v.tuning || { offset: 0, shift: 0 };
   return { ...base, maqam: mr ? maqamText(mr.family, up(mr.tonic), mr.or && { family: mr.or.family, tonic: up(mr.or.tonic) }) : base.maqam,
     maqamRead: mr && { family: mr.family, tonic: up(mr.tonic), or: mr.or && { family: mr.or.family, tonic: up(mr.or.tonic) } },
-    versions: [{ ...v, tuning: { offset: +(tun.offset - k).toFixed(3), shift: (tun.shift || 0) + k, moved: k }, passes: [{ ...p, notes, tremolo: p.tremolo ? tremolo : p.tremolo }, ...v.passes.slice(1)] }] };
+    versions: [{ ...v, tuning: { offset: +(tun.offset - k).toFixed(3), shift: (tun.shift || 0) + k, moved: k }, passes: [{ ...p, notes,
+      ...(p.optionalRepeats?.length ? {optionalRepeats:p.optionalRepeats.map(c=>({...c,key:notes[c.index]?.[1]}))} : {}),
+      tremolo: p.tremolo ? tremolo : p.tremolo }, ...v.passes.slice(1)] }] };
 }
 // ORN (2026-12-12, the ornaments builder, js/upload-analyze.js ornPass): a main note can carry its ornament as its fifth field,
 // [t, key, line, flag, { kind, midi, len, way }] (kind 'grace' | 'mordent' | 'trill'; midi: the ornament's other pitch in the
@@ -451,7 +454,8 @@ export function makeSong(r, { id, name, duration }) {
 
 // ------------------------------------------------------------------ the screen (#/upload)
 // One job at a time; it keeps going if he leaves the screen, and says when the song is ready.
-export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTES, build = () => '' }) {
+export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTES,
+  build = () => '', privateTrial = () => false, keepSolo = () => false, optionalPicks = () => false, testOctaves = () => false }) {
   let job = null;          // { state: 'work' | 'done' | 'error', f, words, name, song, error, cancelWorker, saving }
   const view = () => $('#uploadView');
   const receipt = uploadReceipt(globalThis);
@@ -503,6 +507,17 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
       }
       const b = el('button', 'btn primary wide up-go', 'Choose a video or sound file'); b.type = 'button';
       b.addEventListener('click', () => $('#upFile').click()); box.append(b);
+      if (job?.retry) {
+        const button = el('button','btn second wide','Try this file anyway');
+        button.type = 'button';
+        button.addEventListener('click', () => {
+          const retry = job?.retry;
+          if (!retry) return;
+          job.retry = null;
+          start(retry.file,retry.again,true);
+        });
+        box.append(button);
+      }
       // UP_START_FILL (2026-12-11, the design worker: 369 pt of empty screen under the button at 390x844, 760 on an iPad):
       // what works and what happens, in three short steps (the upload critic F1 / F7: say what works before he chooses),
       // and the last song he made, one tap away
@@ -552,7 +567,7 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
     // "Practice line 1 ›" and a quiet "Something's off". That opens Screen B: the other settings one step at a time
     // (maqam, tuning and pitch, the counts, the name), Back / Next; its last step's main button is "Practice line 1 ›".
     // Every setting stays on the song page later (⋯ Song options: Move the song, Rename; Compare the sound).
-    const s = job.song, v = s.versions[0], main = v.passes[0].notes.filter((n) => n[3] !== 'g').length;
+    const s = job.song, v = s.versions[0], main = forPractice(v.passes[0]).notes.filter((n) => n[3] !== 'g').length;
     // UP_COUNTS (2026-12-11): the sure and the unsure add up to every written note, the number the lesson's "All N notes"
     // button shows; picks with no pitch are said apart
     const total = v.passes[0].notes.length, unsure = total - main;
@@ -607,10 +622,30 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
       const tiles = el('div', 'up-facts up-maq');
       if (mr && mr.or) {
         tiles.append(el('div', 'up-fact', `<b>${one(mr.family, mr.tonic)}</b><small>first guess</small>`), el('div', 'up-fact', `<b>${one(mr.or.family, mr.or.tonic)}</b><small>or this one</small>`));
-        card.append(tiles, el('p', 'up-say', 'Not sure which: both fit these notes about as well.'));
+        const message = s.earReview?.reason === 'relative'
+          ? 'Both use similar notes. This phrase keeps coming back to the first choice’s home note.'
+          : 'Both fit these notes. Listen for the pitch the whole song settles on.';
+        card.append(tiles, el('p', 'up-say', message));
       } else {
-        tiles.append(el('div', 'up-fact', `<b>${esc(maqamLabel(s.maqam))}</b><small>likely maqam</small>`));
-        card.append(tiles, el('p', 'up-say', 'This maqam fits the notes best.'));
+        const why = s.earReview?.reason;
+        const explanation = {
+          short: 'The clip may end before the tune comes home. A longer phrase can change this guess.',
+          few: 'There are too few clear notes to name the maqam with confidence.',
+          open: 'The tune does not settle clearly here. Try a recording with the ending.',
+          home: 'The melody returns to this resting note. Listen to how the phrase ends.',
+        };
+        const tag = s.maqamSure === false ? 'possible maqam' : 'likely maqam';
+        tiles.append(el('div', 'up-fact', `<b>${esc(maqamLabel(s.maqam))}</b><small>${tag}</small>`));
+        card.append(tiles, el('p', 'up-say', explanation[why] || 'This maqam fits the notes best.'));
+      }
+      if (!job.move && s.earReview?.reviews?.length) {
+        for (const h of s.earReview.reviews.slice(0,2)) {
+          if(!NOTES[h.from] || !NOTES[h.to] || !h.observations?.length)continue;
+          const at = ((s.versions[0].media?.starts?.p1 || 0) + h.observations[0].t).toFixed(2);
+          const note = el('p', 'up-say muted');
+          note.textContent = 'At '+at+' s, compare '+NOTES[h.from].ar+' with '+NOTES[h.to].ar+'. The second pitch may fit. The notes are unchanged.';
+          card.append(note);
+        }
       }
       if (job.move) card.append(el('p', 'up-say muted', `Moved ${hs(job.move)} ${job.move > 0 ? 'up' : 'down'} with the song.`));
     } else if (id === 'tuning') {
@@ -639,6 +674,16 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
       tile(main, 'sure notes'); tile(unsure, 'unsure, left out'); tile(unlabelled, 'too unclear to name');
       card.append(facts, el('p', 'up-say up-sure', `The recording sounds: ${word}.`));
       if (unsure) card.append(el('p', 'up-say muted', `Turn on “All ${total} notes” in the lesson to practice the ${unsure} unsure ones too.`));
+      if (v.passes[0].octaveReviews?.length) {
+        const q=v.passes[0].octaveReviews[0];
+        const at=((v.media?.starts?.p1 || 0)+q.t).toFixed(2);
+        card.append(el('p','up-say muted','The octave trial moved a note up at '+at+' s. Compare it with the recording.'));
+      }
+      if (v.passes[0].optionalRepeats?.length) {
+        const q=v.passes[0].optionalRepeats;
+        const number=q.length===1?'One quiet repeat is':q.length+' quiet repeats are';
+        card.append(el('p','up-say muted',number+' optional. Listen to the full performance or choose All notes to play every pick.'));
+      }
       if (job.cut) card.append(el('p', 'up-say muted', `Only the first ${MAX_SECONDS / 60} minutes of the recording were read.`));
     } else {
       // UP_RESULT (2026-12-11): visible label, the suggestion as a readable grey hint, 16 px so iPhone does not zoom, Done key
@@ -794,7 +839,7 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
   const goP = (j, k, f = 0) => { if (job !== j) return; startStep(j, k); j.stepF = Math.max(j.stepF || 0, Math.min(1, f || 0)); show(j); };
   // again: an upload already saved (READ_AGAIN, 2026-12-04, the lead: an old upload "gets the live fixes and a log"):
   // its saved recording is read by today's app; the song keeps its id, name and recording, its notes are replaced
-  async function start(file, again = null) {
+  async function start(file, again = null, allowSpeech = false) {
     if (job?.saving) return;
     cancelImport();
     const ticket = ++request;
@@ -866,10 +911,13 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
                   });
                 }
                 if (job !== me) return;
-                const out = await nativeML.processSession({ sessionId: sid });
+                const keepOriginal = keepSolo();
+                const out = await nativeML.processSession({ sessionId: sid, keepSolo:keepOriginal });
                 if (job === me && out) {
                   log.nativeML = { scene: out.scene || null, timingsMs: out.timingsMs || null };
-                  if (out.neural) neural = out.neural;
+                  const solo = keepOriginal && out.scene?.separated === false;
+                  if (out.neural && !solo) neural = out.neural;
+                  if (solo) log.nativeML.keptOriginalReader = true;
                   if (out.scene?.separated) {
                     const expected = Math.floor(n * 44100 / rate);
                     nativeCleaned44 = await readCleanedTrack(nativeML, sid, out.cleanedLength, expected, () => job === me);
@@ -916,13 +964,19 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
         };
         w.onerror = (e) => { stop(); rej(new Error(e.message || 'The analysis stopped.')); };
         w.onmessageerror = () => { stop(); rej(new Error('The notes could not be read. Choose the file again.')); };
-        try { w.postMessage({ y22, y32, y44, y16, neural }, [y22.buffer, y32.buffer, y44.buffer, y16.buffer]); }
+        try { w.postMessage({ y22, y32, y44, y16, neural, checkSpeech: privateTrial() && !allowSpeech }, [y22.buffer, y32.buffer, y44.buffer, y16.buffer]); }
         catch (err) { stop(); rej(err); }
       });
       if (job !== me) return;
       me.nSugg = (r.suggestions || []).length; me.nTrem = r.earTrem && r.tremolo ? r.tremolo.length : 0;
       step('read'); log.notesRead = r.notes.map((n) => n.slice()); log.levelsRead = r.levels ? r.levels.slice() : null;
       // UP_NOT_OUD (see notOud): a recording that is not solo oud is refused before The Ear spends minutes on it
+      if (r.clarityCheck?.speech && !allowSpeech) {
+        // Keep only the chosen File for an explicit retry. Drop the sample
+        // arrays, skip the expensive playback pass and do not save bad notes.
+        me.retry = {file,again};
+        throw new Error('This sounds mostly like speech. Choose a part with clearer oud, or try this file anyway.');
+      }
       const odd = notOud(r, NOTES);
       if (odd) { log.notOud = odd; throw new Error(NOT_OUD); }
       await finishReading(r, yEar, NOTES, { onStep: (k, f) => goP(me, k, f), mark: step, errors: log.errors, alive: () => job === me });
@@ -931,6 +985,48 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
         throw new Error('No clear notes could be confirmed for practice. Try a short passage with clearly picked oud notes.');
       }
       const id = again ? again.id : 'my-' + Date.now().toString(36), song = makeSong(r, { id, name, duration });
+      if (privateTrial()) {
+        // These checks run after all musical events are final. A guess at the
+        // key must never move a finger, retune the performance or add a pick.
+        try {
+          const [{ restReading }, { pitchEvidence }] = await Promise.all([
+            import('./rest-reading.js'), import('./intonation.js'),
+          ]);
+          if (job !== me) return;
+          const firstPass = song.versions[0].passes[0];
+          let reading=r;
+          if (neural?.crepe && testOctaves()) {
+            const { lateReview, applyReviewedOctaves } = await import('./late-pitch.js');
+            if (job !== me) return;
+            const corrections=lateReview(yEar, r, NOTES, neural.crepe);
+            if (corrections.length) {
+              firstPass.notes=applyReviewedOctaves(r.notes, corrections);
+              firstPass.octaveReviews=corrections;
+              reading={...r,notes:firstPass.notes};
+            }
+            log.octaveReviews=corrections;
+          }
+          const mr = restReading(reading, NOTES);
+          const reviews = pitchEvidence(reading, yEar, NOTES);
+          if (optionalPicks()) {
+            const optional = quietRepeats(reading, yEar);
+            if (optional.length) {
+              const full=song.versions[0].passes[0];
+              full.optionalRepeats=optional;
+              const main=forPractice(full).notes.filter(n=>n[3]!=='g').length;
+              song.versions[0].about='Made from your recording. '+main+' notes for practice.';
+              log.optionalRepeats=optional;
+            }
+          }
+          song.maqam = maqamText(mr.family, mr.tonic, mr.or);
+          song.maqamSure = !mr.uncertain;
+          song.maqamRead = { family:mr.family, tonic:mr.tonic, or:mr.or || null };
+          song.earReview = { reason:mr.reason, last:mr.last, rests:mr.rests, reviews };
+          log.modeReview = mr;
+          log.pitchReview = reviews;
+          step('music review');
+        } catch (error) { log.errors.push('Review unavailable: '+String(error)); }
+      }
       if (again?.song?.named) song.named = true;   // (review) Read again keeps a name he chose
       me.saving = true;
       goP(me, 'save', 0);

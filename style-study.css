@@ -1,0 +1,311 @@
+/* Owner's private visual comparison. No rules are active on the normal app.
+   Both the instrument geometry and the mic feedback come from the lesson. */
+:root[data-study] {
+  --study-mark: #cfac76;
+  --study-pale: #f4e5cd;
+  --study-surface: #211a14;
+  --study-deep: #160f0b;
+  --study-shadow: #0e090477;
+  --study-fade: #ce9d571a;
+  --study-action: #dcb571;
+  --study-active: #3c2c1b;
+  --study-ink: #22180d;
+  --study-title: var(--ui);
+  --study-track: -.035em;
+  --study-heading: 1.02;
+  --study-ring: .19;
+  --study-wood: .90;
+  --pearl-glow: #f3e7cc2b;
+  --pearl-1: #fff6e9;
+  --pearl-2: #f6e5ca;
+  --pearl-3: #eecb98;
+  --pearl: #f6e5ca;
+  --gold: #e2b970;
+  --line: #45372a;
+  --bg: #110e0b;
+  --muted: #bcad9b;
+  --text: #f4e8d6;
+  --faint: #ac9a82;
+  --card: #201a15;
+  --card2: #2d241b;
+  --board: #20150f;
+  --wood-dark: #211710;
+}
+:root[data-study="recital"] {
+  --study-mark: #d2ae73;
+  --study-surface: #1d1916;
+  --study-active: #493822;
+  --bg: #0c0b0a;
+  --line: #37312c;
+  --card: #1b1917;
+  --card2: #29241f;
+  --gold: #e6c999;
+  --gold-hi: #f5e6c9;
+  --gold-lo: #ebd1a6;
+  --board: #120e0b;
+  --study-wood: .37;
+  --study-ring: .08;
+  --study-title: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+  --study-track: -.02em;
+}
+:root[data-study="folio"] {
+  color-scheme: light;
+  --study-title: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+  --study-track: -.024em;
+  --study-mark: #765334;
+  --study-surface: #e8dcc8;
+  --study-active: #edd8b3;
+  --study-pale: #fff0d4;
+  --study-deep: #21160f;
+  --study-shadow: #3822112b;
+  --study-fade: #8e562111;
+  --study-ink: #21170f;
+  --study-action: #4f3018;
+  --study-wood: 1;
+  --study-ring: .16;
+  --bg: #f5efdf;
+  --card: #efe6d4;
+  --card2: #eae0cd;
+  --line: #cfc2a9;
+  --edge: #84755e;
+  --text: #302014;
+  --text-hi: #24150b;
+  --muted: #6c5841;
+  --faint: #705c43;
+  --gold: #724720;
+  --on-gold: #fff6e1;
+  --gold-hi: #56341c;
+  --gold-lo: #432810;
+  --gold-hi-press: #6f4525;
+  --gold-lo-press: #4f2b10;
+  --gold-soft: #9d683722;
+  --pearl-ink: #372111;
+  --pearl-1: #4e3016;
+  --pearl-2: #442a16;
+  --pearl-3: #755332;
+  --pearl: #674720;
+  --pearl-glow: #bc8c4c23;
+  --study-strong: #9b5628;
+  --board: #2d2016;
+  --wood-dark: #372516;
+  --ok: #236545;
+  --warn: #8e500c;
+  --bad: #a63727;
+  --info: #275a84;
+  --black: #24170c;
+  --white: #fff8e9;
+  --shadow: none;
+}
+#studyChoices { margin: 0 0 24px; }
+#studyChoices .seg { display: flex; flex-wrap: wrap; }
+#studyChoices button { flex: 1; padding: 10px 12px; min-height: 44px; }
+#studyChoices [aria-pressed="true"] { color: var(--on-gold); background: var(--gold); }
+[data-study] :is(#home, #songsView, #practiceView, #tunerView, #uploadView, #songView) :is(.home-title,.up-title,.sv-title) {
+  font-family: var(--study-title); letter-spacing: var(--study-track);
+}
+[data-study] button.btn.primary, [data-study] #lesson button.btn.primary {
+  box-shadow: inset 0 1px 0 color-mix(in srgb,var(--white) 24%,transparent), 0 6px 14px var(--study-shadow);
+}
+[data-study] #homeLesson { position: relative; isolation: isolate; overflow: hidden; }
+[data-study] #homeLesson::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none; z-index: -1;
+  background: url("studio-rose.svg") no-repeat right -46px top -55px / 194px;
+  opacity: var(--study-ring);
+}
+[data-study] #homeLessonMeta { color: var(--muted); }
+[data-study] #homeLessonNext { max-width: 87%; letter-spacing: -.026em; font-family: var(--study-title); }
+[data-study] #homeLessonWhy { text-wrap: pretty; max-width: 90%; }
+[data-study] #homeLesson .td-ribs { height: 5px; }
+[data-study] #homeLesson .td-ribs li.now::before { box-shadow: none; }
+[data-study] #tabbar { filter: none; }
+[data-study] .td-row, [data-study] .sl-row, [data-study] .px-tile { transition: background var(--m-quick) var(--e-out); }
+[data-study] .px-tile .px-ic { color: var(--study-mark); opacity: 1; }
+[data-study] #homeSongs .sl-list:not(.sl-mine) { counter-reset: song; }
+[data-study] #homeSongs .sl-list:not(.sl-mine) .sl-row + .sl-row { border-block-start: 1px solid var(--line); }
+[data-study] #homeSongs .sl-list:not(.sl-mine) .sl-row { counter-increment: song; min-height: 84px; }
+[data-study] #homeSongs .sl-list:not(.sl-mine) .sl-row::before {
+  position: static; flex-shrink: 0; height: auto; width: auto; background: none; content: counter(song,decimal-leading-zero); font: 500 var(--t-sub)/1 var(--ui); font-variant-numeric: tabular-nums;
+  color: var(--study-mark); align-self: center; margin-inline-end: 3px;
+}
+[data-study] .sl-row .sl-t .nr { font-size: 1.06em; }
+[data-study] #homeSongs .sl-sub { line-height: 1.4; }
+[data-study] #lesson .bar { background: var(--bg); }
+[data-study] #lesson #stage .note-box { position: relative; isolation: isolate; }
+[data-study] #lesson #stage .big-note { text-shadow: none; }
+[data-study] #lesson:not(.byear) .note-box::before {
+  content: ""; width: min(43vw, 23dvh, 204px); aspect-ratio: 1; position: absolute; pointer-events: none;
+  left: 50%; top: 48%; transform: translate(-50%, -50%); z-index: -1;
+  background: url("studio-rose.svg") center/contain no-repeat; opacity: .10;
+}
+[data-study] #lesson[data-step="listen"] #msg:empty { min-height: 0; height: 0; padding: 0; margin: 0; }
+[data-study] #lesson #stage .big-where { font-size: var(--t-title); font-weight: 500; letter-spacing: -.015em; }
+[data-study] #lesson #stage #strip .chip { overflow: visible; background: var(--card); border-radius: var(--r-tile); }
+[data-study] #lesson:not(.byear) #stage #strip :is(.chip.now,.chip[aria-current="true"]),
+[data-study] #lesson[data-step="listen"]:not(.practising) #stage #strip:not(:has(.now)) > .chip:first-child {
+  color: var(--text); background: var(--study-active); box-shadow: inset 0 0 0 1.5px var(--study-mark);
+}
+[data-study] #lesson #stage #strip .chip .rs { color: var(--muted); }
+[data-study] #lesson:not(.byear) #stage #strip .chip.now .rs { color: var(--text); }
+[data-study] #lesson #stage .neck .sn { fill: var(--study-pale); opacity: .76; font-weight: 500; }
+[data-study] #lesson #stage .neck .sn.on { opacity: 1; font-weight: 650; }
+[data-study] .study-wood { opacity: var(--study-wood); pointer-events: none; }
+[data-study] .study-pair { stroke: var(--string); stroke-width: .78; opacity: .36; pointer-events: none; }
+[data-study] .study-pair.matched { stroke: var(--study-pale); opacity: .86; }
+[data-study] #lesson #stage .neck .str { stroke-width: 1.2px !important; opacity: .54; }
+[data-study] #lesson #stage .neck .str.on { stroke: var(--study-pale); stroke-width: 2.3px !important; opacity: 1; }
+[data-study] #lesson .neck .nline { stroke: var(--string); stroke-width: .9; opacity: .33; }
+[data-study] #lesson .neck .nline.on { stroke: var(--study-pale); stroke-width: 1.4; opacity: .9; }
+[data-study] #lesson .neck .dot, [data-study] #lesson .neck .ring { fill: var(--study-pale); stroke: var(--study-mark); stroke-width: 1.5; }
+[data-study] #lesson .neck .fn, [data-study] #lesson .neck .fo { fill: var(--study-ink); font-weight: 650; }
+[data-study] #lesson .neck .lbl { fill: var(--muted); }
+[data-study] #lesson .neck .target { stroke: var(--study-pale); stroke-width: 1; }
+[data-study] #lesson .neck .omark { fill: var(--study-pale); opacity: .64; }
+[data-study] #lesson .neck .nut { fill: var(--study-pale); }
+[data-study] #lesson #bigNext { color: var(--muted); }
+[data-study] #lesson .steps button[aria-pressed="true"] { color: var(--text-hi); }
+[data-study] #lesson.byear:not(.reveal) .neck .study-pair.matched { opacity: .36; }
+[data-study] #lesson.byear:not(.reveal) #stage .neck .str.on { opacity: .54; stroke: var(--string); }
+[data-study] #lesson.byear:not(.reveal) #stage .neck .sn.on { opacity: .76; font-weight: 500; }
+[data-study="inlay"] #homeLesson {
+  background: radial-gradient(ellipse at 87% 0%,var(--study-fade),transparent 68%),var(--card);
+  border: 1px solid var(--line); padding-block: 24px 14px;
+}
+[data-study="inlay"] #homeLessonNext { font-size: var(--t-title-l); }
+[data-study="inlay"] #home .td-label, [data-study="inlay"] #practiceTiles .td-label, [data-study="inlay"] .sl-head {
+  font-size: var(--t-sub); font-weight: 600; letter-spacing: .01em;
+}
+[data-study="inlay"] #homeSongs .sl-list:not(.sl-mine) .sl-row::before {
+  display: grid; place-content: center; min-width: 38px; aspect-ratio: 1;
+  border: 1px solid var(--line); border-radius: var(--r-round); background: radial-gradient(var(--card),var(--card2));
+}
+[data-study="inlay"] #lesson[data-step="listen"] #big { justify-content: space-evenly; }
+[data-study="inlay"] #lesson[data-step="listen"] #strip { order: 1; }
+[data-study="inlay"] #lesson[data-step="listen"] #bigNext { order: 2; }
+[data-study="inlay"] #lesson[data-step="listen"] #neck { margin: 3px auto; }
+[data-study="inlay"] #lesson #stage .neck { filter: drop-shadow(0 3px 4px var(--study-shadow)); }
+[data-study="inlay"] #lesson #stage .note-box::before { opacity: .12; }
+
+/* Songbook. A single cream ground with lines of type, chapter numbers and a dark neck. */
+[data-study="folio"] #homeLesson,
+[data-study="folio"] #home .td-pack,
+[data-study="folio"] #homeSongs .sl-list {
+  border-radius: 0; box-shadow: none; background: transparent; border-block: 1px solid var(--line);
+}
+[data-study="folio"] #homeLesson { padding: 24px 0 12px; }
+[data-study="folio"] #homeLesson::before {
+  background: url("studio-oud.svg") right 15px top -46px / auto 222px no-repeat;
+  opacity: .72; transform: rotate(16deg); transform-origin: 90% 25%; filter: brightness(.58);
+}
+[data-study="folio"] #homeLessonMeta { color: var(--study-mark); font-weight: 600; }
+[data-study="folio"] #homeLessonNext { font-size: var(--t-large); line-height: 1.03; text-wrap: balance; }
+[data-study="folio"] #homeLesson :is(.td-meta,.td-step,.td-why) { max-width: 70%; }
+[data-study="folio"] :is(#home, #practiceView, #songsView) .home-title {
+  font-weight: 500; letter-spacing: -.04em; font-size: var(--t-d1);
+}
+[data-study="folio"] .bar, [data-study="folio"] #tabbar > :is(.tab-places,.tab-tool) {
+  background-color: var(--bg); box-shadow: none;
+}
+[data-study="folio"] #tabbar > :is(.tab-tool,.tab-places) { border: 1px solid var(--line); }
+[data-study="folio"] #tabbar button { color: var(--muted); }
+[data-study="folio"] #tabbar button[aria-current] { background: var(--study-surface); color: var(--text); }
+[data-study="folio"] #home .td-row { background: transparent; }
+[data-study="folio"] #homeSongs .sl-list:not(.sl-mine) .sl-row { padding-inline-start: 4px; gap: 12px; }
+[data-study="folio"] #homeSongs .sl-list:not(.sl-mine) .sl-row::before {
+  font: italic 500 var(--t-card)/1 var(--study-title); color: var(--study-mark);
+}
+[data-study="folio"] .sl-row, [data-study="folio"] .px-tile { box-shadow: none; }
+[data-study="folio"] #practiceView .px-tile { background: transparent; border: 1px solid var(--line); border-radius: var(--r-tile); }
+[data-study="folio"] #lesson .note-box::before { display: none; }
+[data-study="folio"] #lesson #stage #strip .chip { border: 0; border-radius: 0; background: none; box-shadow: none; padding-inline: 4px; }
+[data-study="folio"] #lesson[data-step="listen"] #strip { border-block: 1px solid var(--line); padding-block: 5px; }
+[data-study="folio"] #lesson[data-step="listen"] #big { justify-content: space-evenly; }
+[data-study="folio"] #lesson #stage .big-where { font: 500 var(--t-title-l)/1.17 var(--study-title); }
+[data-study="folio"] #lesson #stage #strip .chip.now,
+[data-study="folio"] #lesson[data-step="listen"]:not(.practising) #stage #strip:not(:has(.now)) > .chip:first-child {
+  background: var(--study-active); color: var(--text); border-radius: var(--r-tile);
+  box-shadow: inset 0 -2px 0 var(--study-strong);
+}
+[data-study="folio"] #lesson #stage .neck .str.on { filter: none; }
+[data-study="folio"] .td-label, [data-study="folio"] .sl-head { font-weight: 600; }
+[data-study="folio"] .btn.primary, [data-study="folio"] #lesson .btn.primary {
+  border-radius: var(--r-tile); box-shadow: none;
+}
+[data-study="folio"] #lesson #stage .big-note { color: var(--text); }
+[data-study="folio"] #lesson #stage .big.good .big-note { color: var(--ok); }
+[data-study="folio"] #bigNext .nx1 { color: var(--muted); }
+[data-study="folio"] .up-disc { color: var(--text); background: var(--card); }
+[data-study="folio"] #lesson .lesson-foot { background: var(--bg); }
+
+/* Recital uses a high score and a direct path from the note to the neck. */
+[data-study="recital"] :is(#home, #practiceView, #songsView) .home-title {
+  font-weight: 500; font-size: var(--t-d1);
+}
+[data-study="recital"] #homeLesson { background: var(--bg); padding: 128px 0 4px; box-shadow: none; border-radius: 0; }
+[data-study="recital"] #homeLesson::before {
+  inset: 0; height: 116px; background: url("studio-oud.svg") center/auto 120px no-repeat;
+  transform: rotate(56deg); opacity: .94;
+}
+[data-study="recital"] #homeLesson::after {
+  content: ""; position: absolute; height: 1px; top: 113px; left: 0; right: 0;
+  background: linear-gradient(to right, transparent, var(--line), transparent);
+}
+[data-study="recital"] #homeLessonNext { font-weight: 500; font-size: var(--t-title-l); max-width: 100%; }
+[data-study="recital"] #homeLesson :is(.td-meta,.td-step,.td-why) { text-align: center; max-width: none; }
+[data-study="recital"] #lesson .note-box::before { display: none; }
+[data-study="recital"] #lesson[data-step="listen"] #stage .big-where { font-weight: 500; font-size: var(--t-title); }
+[data-study="recital"] #lesson[data-step="listen"] #big { justify-content: space-evenly; }
+[data-study="recital"] #lesson[data-step="listen"] #strip { order: -1; margin-top: 0; }
+[data-study="recital"] #lesson #stage #strip .chip { border-radius: var(--r-pill); background: transparent; }
+[data-study="recital"] #lesson #stage #strip .chip.now,
+[data-study="recital"] #lesson[data-step="listen"]:not(.practising) #stage #strip:not(:has(.now)) > .chip:first-child {
+  background: var(--pearl-1); color: var(--study-ink); box-shadow: none;
+}
+[data-study="recital"] #lesson #stage #strip .chip.now .rs,
+[data-study="recital"] #lesson[data-step="listen"]:not(.practising) #stage #strip:not(:has(.now)) > .chip:first-child .rs {
+  color: var(--study-ink); opacity: .78;
+}
+[data-study="recital"] #lesson .neck .nline:not(.on) { opacity: .17; }
+[data-study="recital"] #lesson #stage .neck { max-width: min(100%,390px); }
+[data-study="recital"] #lesson #stage #bigNext { font-size: var(--t-row); }
+[data-study="recital"] #homeSongs .sl-list:not(.sl-mine) .sl-row::before {
+  width: 40px; height: 44px; content: ""; opacity: .85;
+  background: url("studio-rose.svg") center/40px no-repeat;
+}
+[data-study="recital"] #homeSongs .sl-list:not(.sl-mine) .sl-row:nth-child(2n)::before { background-size: 36px; }
+[data-study="recital"] .px-tile .px-ic { color: var(--text-hi); }
+@media (max-width: 359px), (max-height: 700px) {
+  [data-study] #lesson #stage .big-where { font-size: var(--t-row); }
+  [data-study] #lesson .note-box::before { width: min(35vw,21dvh); }
+  [data-study] #homeSongs .sl-list:not(.sl-mine) .sl-row::before { display: none; }
+  [data-study="recital"] #homeLesson { padding-top: 0; }
+  [data-study="recital"] #homeLesson::before, [data-study="recital"] #homeLesson::after { display: none; }
+  [data-study="folio"] #lesson[data-step="listen"] #strip { padding-block: 0; border-block: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-study] .study-pair, [data-study] .study-wood, [data-study] #lesson .note-box::before { transition: none; animation: none; }
+}
+/* Keep the title in one line and let the artist/maqam use a second. */
+[data-study] #homeSongs .sl-list:not(.sl-mine) .sl-sub {
+  white-space: normal; text-wrap: pretty; display: -webkit-box;
+  -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+}
+[data-study] #homeSongs .sl-row .sl-t { line-height: 1.32; }
+[data-study] #lesson[data-step="listen"] #strip .chip:focus-visible {
+  outline-offset: 3px; outline: 2px solid var(--study-mark);
+}
+[data-study="folio"] #lesson #stage #strip .grp { border-color: var(--study-mark); }
+[data-study="folio"] #lesson #stage #strip .grp::before { background: var(--bg); color: var(--muted); }
+[data-study="folio"] #home #homeLesson::before {
+  inset: 0 0 auto auto; width: 28%; height: 156px;
+  background-position: right 8px center; background-size: auto 148px; transform-origin: center; transform: rotate(22deg);
+}
+[data-study="recital"] #homeLesson { padding-top: 108px; }
+[data-study="recital"] #homeLesson::before { top: -3px; height: 98px; }
+[data-study="recital"] #homeLesson::after { top: 101px; }
+[data-study="recital"] #homeLessonWhy { line-height: 1.3; }
+@media (max-height: 740px), (max-width: 359px) {
+  [data-study="recital"] #homeLesson { padding-top: 0; }
+  [data-study="recital"] #homeLesson::before, [data-study="recital"] #homeLesson::after { display: none; }
+  [data-study] #homeLessonNext { font-size: var(--t-title); }
+  [data-study="folio"] #home #homeLesson::before { height: 122px; background-size: auto 110px; }
+}

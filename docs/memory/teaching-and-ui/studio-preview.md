@@ -1,0 +1,43 @@
+# Private Studio build 2026-12-17.904
+
+This is a local integration checkpoint. No production release or default design change has been approved. Use a local server for browser testing. The iOS previews have separate identifiers and do not replace the installed learning app. No private audio or model bundles are added to this repository.
+
+## How to open the studies
+
+Append `?studio=inlay#/practice`, `?studio=folio#/practice` or `?studio=recital#/practice` to the local app root. Original restores the standard palette. Settings keeps the choice in this tab. The ordinary entry path keeps the existing appearance. The separate Studio iPhone wrapper starts with Inlay as the first example.
+
+- Phrase loop opens from Practice or the current lesson’s options. Full and Melody are derived from the same event times. Your turn repeats the guide with a gap for the answer on alternate rounds. It does not grade an unheard response. My take appears only for a matched In time take with the same song, version, pass, section and speed. Ambiguous matches remain hidden.
+- One note apart takes one four-note row from each of two existing scale exercises. Only a single pitch differs. Use the same recorded attack on each side of the comparison. Screen highlighting during blind practice must not give away the answer. These intervals represent the app’s tuning, not every regional practice.
+- Clean tone → Compare two plucks measures one isolated recording at a time. Keep string, pitch, mic placement, pick and room comparable. The measures describe the clip. They do not identify price, maker or instrument quality. Only the selected recording is held in memory, cleared on exit.
+- Expressive picks is optional and affects practice playback. Analysis keeps its fixed bank and sound. The impact and reflection guard and its separate speech option are off by default. They do not change the raw worklet or tuner. Check both false triggers and missed quiet touches.
+
+## Upload boundaries
+
+Use a separate restart-only build when comparing saved events. Do not mix recognition changes into that test. Compare actual file selection, raw reader and browser postprocessing independently. A fresh control is required when stored reference flags differ. Keep any discrepancy in the report.
+
+Studio checks the pitch evidence after the existing reader. Incomplete native audio is rejected by the transfer layer and the app falls back to the original track. The native payload normally sets `skipCrepe` to true and turns the smaller browser pitch model off. An experiment with both models is a separate condition. Never label its scores as normal native results. The optional clean-input bypass and octave check are off by default.
+
+An accepted alternating roll preserves both courses and measured attack times. Show a single gesture only after playback accepted it. Rejected candidates must not hide an unrelated melody tone. Quiet repeated picks become optional in required practice only if the adjacent attacks are both much clearer and no accepted roll or ornament covers the event. The source and the All notes view retain every stroke. Speech assessment warns before a likely false song and allows deliberate retry. Its advice must not silently delete musical material.
+
+Label uncertainty explicitly when a short phrase or a shared pitch collection cannot establish the tonic. Keep half-flat evidence as a listening suggestion. Do not change pitch on the basis of a mode label. Always count exact chart pitch alongside the usual 30-cent tolerance. The two measurements can differ for the library’s microtonal pitches.
+
+## Verification
+
+Run the local commands from the repository root with the project runtimes. Desktop WebKit may use a separately installed Playwright browser. These are development checks. No release is implied.
+
+```sh
+node tools/ci/check_release.mjs
+python3 tools/check_docs.py
+python3 tools/lint_css.py
+node --test --test-concurrency=1 tools/ci/unit/*.test.mjs
+node tools/ci/smoke.cjs
+node tools/lab/offline_update_test.cjs
+node tools/lab/ui-tests/media-parts.cjs chromium
+node tools/lab/ui-tests/media-parts.cjs webkit
+```
+
+Use only the open development charts while changing the reader. The separate private report stores the benchmark commands, manifests, hashes, example names, browser differences, synthetic sensor checks, remaining issues and listening files. Do not copy the input recordings, notification configuration or local device identifiers into a public checkout.
+
+## Before any release
+
+Obtain a physical device result for file selection, background return, media replay, storage failure and real microphone behavior. Verify a clean update from the actual published version. Check the latest team source and ownership before transferring any changes. Keep a release review separate from a design selection.

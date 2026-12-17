@@ -121,6 +121,14 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 
 # The last seven days (newest first)
 
+### 2026-12-17 [codex] Private Studio 904
+
+Added opt-in lesson design comparisons, Phrase loop, One note apart, Compare plucks, acoustic review, guarded practice repeats and separate playback and listener switches. js/app.js changes cover routing, lesson fingerboard, uploaded practice selection, recording review, preview settings and boot. js/audio.js changes are in the live listener. The worklet, catalog arrangements and original recorded bank are unchanged. See the Studio guide and private evidence reports. No push, signed build, installation on a physical phone or publication.
+
+Checks included 153 passing unit tests, 16 app screens online and four offline, a saved-take and progress-preserving update and browser worklet streams at 48 kHz using a virtual source. All 67 open audio inputs retained pitch and time versus the earlier clock candidate, no scheduling errors or reversed times. Two practice flags differed from the intermediate cache and matched the original values. All three reference inputs retained the exact saved notes, levels and tremolos in the separate Recovery test. Simulator and unsigned physical-target builds succeeded. The physical microphone and restart remain unverified.
+
+Next: open the separate Recovery project on a physical phone, replay an original after a fresh upload and inspect any interrupted step. Keep the Studio design and sound choices private until the owner chooses.
+
 ### 2026-12-17 [codex] Audio storage fallback
 
 Changed js/media.js and the completed upload and save sections in js/my-songs.js. Original media matched SHA-256 after reload on all three target recordings in WebKit and Chromium, including a 58 MB video. A deliberately interrupted second piece, a quota refusal, normal replacement and cleanup all passed. Two uploads in desktop WebKit replaying bridge results from separate real Swift runs retained their audio, passed a hash check, and played after reload. They previously wrote only the notes. No simulator or phone claim for this path.
