@@ -200,6 +200,12 @@ Next: isolate peak memory under repeated offline renders before evaluating music
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short.
 
+## 2026-12-17 [claude] Read Codex's work to take over; no app change
+- Codex stopped in the middle of a job. Claude read its private handover and notes and checked them against the files. No code, song or sound was changed, and nothing was pushed.
+- `STATE.md` and `DASHBOARD.md` now name the live build 2026-12-14.4; they still said 2026-12-13.28. The facts come from the summary above, not from new tests.
+- Codex's app work is on its own local branch named oud-upload-memory (label 2026-12-17.907), with uncommitted changes. Tested there: 181 of 181 unit tests pass. Not tested: the exam, the screens, a real iPhone.
+- Next: the owner says whether Claude finishes the private song lessons Codex left open. After that, review the plan with him and commit the 907 work on its own branch.
+
 ## 2026-12-16 (evening) [claude] The owner moves to Codex: handover written
 - The owner switches from Claude to Codex. A HANDOVER folder (private, beside this repository) holds the start page, how he works, each job step by step, open work, what failed, and a map of every file. `docs/memory/core/handoff.md` is marked old.
 - TikTok (branch claude/tiktok-lesson-v01-5af0e1, not merged): Upload 3 posted about 16:14: a full verse, pluck effects on (`HIT=0` turns them off), only the maqam under the name, two ticks, cleaned plucks.

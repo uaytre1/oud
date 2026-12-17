@@ -12,6 +12,10 @@ The restart-only build preserves the original reference notes. Studio 906 retain
 
 The restart candidate explains how to retry and restores a save if it finished just before a reload. Desktop browser tests passed. Phone memory and recovery still need a device check. No release.
 
+## 2026-12-17 (Claude): live 2026-12-14.4
+- .1 to .4 (15 Dec, Antigravity): uploads keep less echo and fewer extra notes. Known fault: متشابهة بالدور lost 2 right notes and 2 of 3 tremolos. The full exam has not been run on .4.
+- Codex's newer app work (17 Dec) is private on this Mac: not merged, not live.
+
 ## 2026-12-13/14 (Antigravity + Claude): live 2026-12-13.28
 - .28 (14 Dec, Claude): after an upload, "Your song is ready": Hear it on the oud / Hear your recording side by side, Move the song on the same screen, Practice line 1; "Something's off" walks the other settings one step at a time. Music motion: the playing note glows, its string shakes slightly, the finger dot slides, the risha arrow strikes (each within ~20 ms of the sound). Clean 9:16 view for recording (?tiktok=1&play=1 on the whole song's Listen, or ⋯ > Clean view for recording) with TikTok's safe zones. The whole-song Listen fits the screen; Arabic inside English text uses the Arabic font. Chromium only.
 - .27 (14 Dec, Claude): Stop shows a solid square (the outline read as a missing-letter box); the pencil before Edit notes is an icon. Synced into the iOS app (iOS/sync.sh).
