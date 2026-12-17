@@ -167,13 +167,17 @@ export function createPhraseStudy({ $, selected, neckSVG, where, busy }) {
   async function findTake(ticket) {
     const p = phrase(),
       { speed, choice } = state;
-    const matchable = await takes.list();
+    const matchable = await takes.list({ reportsOnly: true });
     if (!state || ticket !== turn) return;
     for (const t of matchable) {
-      if (!t.audio || t.audio.size > 12 * 1024 * 1024 || (t.durationSec || 0) > 90) continue;
-      const fit = matchTake(t, choice, p, speed);
+      if (!t.audioSize || t.audioSize > 12 * 1024 * 1024 || (t.durationSec || 0) > 90) continue;
+      if (!matchTake(t, choice, p, speed)) continue;
+      const saved = await takes.get(t.id);
+      if (!state || ticket !== turn) return;
+      if (!saved?.audio || saved.audio.size !== t.audioSize || (saved.durationSec || 0) > 90) continue;
+      const fit = matchTake(saved, choice, p, speed);
       if (!fit) continue;
-      state.take = { audio: t.audio, fit };
+      state.take = { audio: saved.audio, fit };
       if (!active && !preparing) {
         state.layers = null;
         $('#psTake').hidden = false;

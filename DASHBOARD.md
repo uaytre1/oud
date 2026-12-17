@@ -6,7 +6,7 @@ Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19*
 
 ## 2026-12-17 · Studio and Recovery
 
-The restart-only build preserves the original reference notes. The separate Studio build changes interpretation and offers three designs and three practice tools. Recovery and Studio compiled for simulator and physical-device targets without signing. The full open tremolo result is 34/34. Important remaining risks include extra notes, real-world sung material, maqam ambiguity, very fast playing and the unverified physical phone restart. [Guide](docs/memory/teaching-and-ui/studio-preview.md).
+The restart-only build preserves the original reference notes. Studio 905 adds a verified fallback for practice recordings in desktop WebKit. The separate Studio build changes interpretation and offers three designs and three practice tools. Recovery and Studio compiled for simulator and physical-device targets without signing. The full open tremolo result is 34/34. Important remaining risks include extra notes, real-world sung material, maqam ambiguity, very fast playing and the unverified physical phone restart. [Guide](docs/memory/teaching-and-ui/studio-preview.md).
 
 ## 2026-12-17 · Local preview
 

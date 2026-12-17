@@ -117,7 +117,7 @@ export function phrasePosition(phrase, elapsed, speed) {
 // one familiar note in a long take with repeated pitches.
 export function matchTake(take, selection, phrase, speed) {
   if (
-    !take?.audio ||
+    !(take?.audio || take?.audioSize > 0) ||
     take.mode !== 'along' ||
     !Array.isArray(take.heard) ||
     take.songId !== selection.songId ||

@@ -121,6 +121,14 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 
 # The last seven days (newest first)
 
+### 2026-12-17 [codex] Private Studio 905 practice storage
+
+In a clean private WebKit session a test take failed to save. The request held the actual Blob error before the abort. Added an atomic binary fallback for bounded practice takes in js/takes.js, used report-only lists in js/keep-data.js and the phrase selector, and kept a second fit check before loading the audio. The upload reader, chart files and microphone code did not change. Recovery remains separate.
+
+Both desktop tests passed a 660,686-byte reload, synchronized playback, wrong-speed and deletion checks. A failed replacement retained the original. Overflow and quota cases warned or failed safely. The full local unit, smoke, offline update, recovery, storage and practice checks passed. Simulator and unsigned physical-target builds passed. All 117 Studio and 97 Recovery packaged files matched each target. No device installation or public deployment.
+
+Next: compare a real saved In time take on a phone. Keep the other private preview choices open.
+
 ### 2026-12-17 [codex] Private Studio 904
 
 Added opt-in lesson design comparisons, Phrase loop, One note apart, Compare plucks, acoustic review, guarded practice repeats and separate playback and listener switches. js/app.js changes cover routing, lesson fingerboard, uploaded practice selection, recording review, preview settings and boot. js/audio.js changes are in the live listener. The worklet, catalog arrangements and original recorded bank are unchanged. See the Studio guide and private evidence reports. No push, signed build, installation on a physical phone or publication.

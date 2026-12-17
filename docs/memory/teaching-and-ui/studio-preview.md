@@ -1,4 +1,4 @@
-# Private Studio build 2026-12-17.904
+# Private Studio build 2026-12-17.905
 
 This is a local integration checkpoint. No production release or default design change has been approved. Use a local server for browser testing. The iOS previews have separate identifiers and do not replace the installed learning app. No private audio or model bundles are added to this repository.
 
@@ -10,6 +10,12 @@ Append `?studio=inlay#/practice`, `?studio=folio#/practice` or `?studio=recital#
 - One note apart takes one four-note row from each of two existing scale exercises. Only a single pitch differs. Use the same recorded attack on each side of the comparison. Screen highlighting during blind practice must not give away the answer. These intervals represent the app’s tuning, not every regional practice.
 - Clean tone → Compare two plucks measures one isolated recording at a time. Keep string, pitch, mic placement, pick and room comparable. The measures describe the clip. They do not identify price, maker or instrument quality. Only the selected recording is held in memory, cleared on exit.
 - Expressive picks is optional and affects practice playback. Analysis keeps its fixed bank and sound. The impact and reflection guard and its separate speech option are off by default. They do not change the raw worklet or tuner. Check both false triggers and missed quiet touches.
+
+## Practice take storage
+
+Desktop WebKit in a private test session rejected a recorded Blob while accepting an ArrayBuffer. For a confirmed representation error on a nonempty practice take up to 12 MiB, retry the same IndexedDB key and report with the bytes as one record. This limit applies only to the alternate representation. A quota failure still uses the normal warning and never removes the previous take. No schema change is needed. Read the records one at a time and discard the audio for retention and phrase selection. Re-read the selected take and confirm the fit before loading audio. Keep the original upload media path separate.
+
+The synthetic fixture saved 660,686 bytes. On both desktop browsers four layers started on one clock and the recorded layer disappeared on the wrong speed or after deletion. A simulated quota failure, failed replacement, size limit, chronological order, old silent take and deletion all passed. Actual iOS recording and user playing still need device checks.
 
 ## Upload boundaries
 
@@ -34,6 +40,8 @@ node tools/ci/smoke.cjs
 node tools/lab/offline_update_test.cjs
 node tools/lab/ui-tests/media-parts.cjs chromium
 node tools/lab/ui-tests/media-parts.cjs webkit
+node tools/lab/ui-tests/practice-storage.cjs chromium
+node tools/lab/ui-tests/practice-storage.cjs webkit
 ```
 
 Use only the open development charts while changing the reader. The separate private report stores the benchmark commands, manifests, hashes, example names, browser differences, synthetic sensor checks, remaining issues and listening files. Do not copy the input recordings, notification configuration or local device identifiers into a public checkout.
