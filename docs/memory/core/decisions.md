@@ -11,6 +11,12 @@ One line each: what was decided or rejected, the date, why, and where the eviden
 - 2026-11-28: **Quieter-take listening choices.** Keep the first isolated open دو. Both isolated سي upstrokes sound the same to the owner. The owner leans toward B for حب إيه, and likes both حب من تحب excerpts. Natural ringing remains the approved direction. These are listening preferences for the clips, separate from release checks.
 Don't reopen a line without new evidence; if you do, add a new dated line below it instead of editing it.
 
+## 2026-12-17 · Retain the original recording in WebKit (private)
+
+A temporary Mac WebKit session rejected a one-byte Blob in IndexedDB while it accepted ArrayBuffer data. The file picker path could save notes without audio. Still prefer a native Blob. On an explicit representation error, stage binary pieces of at most one MiB. Publish the new manifest transactionally. Keep the same representation when replacing a segmented recording because mixing a pending deletion with a rejected Blob stalled a WebKit transaction. Never retry a full-store error as a format error. Discard only temporary pieces and the old version after a successful replacement. If storage really fails, tell the player the notes were saved without the recording.
+
+This is a desktop WebKit finding, not a confirmed physical phone cause. Reproduce using tools/lab/ui-tests/media-parts.cjs with either chromium or webkit.
+
 ## 2026-12-17 · Recording clock and alternating courses (private candidate)
 
 Treat absolute measured time as authoritative. A recording trim must move the displayed time and the embedded ADD payload together. Retain real early events, discard unverified lead-in proposals and never submit negative starts to the player. Correcting the clock can change saved events. Keep this independent of the restart-only candidate.

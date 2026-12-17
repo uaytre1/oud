@@ -121,6 +121,12 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 
 # The last seven days (newest first)
 
+### 2026-12-17 [codex] Audio storage fallback
+
+Changed js/media.js and the completed upload and save sections in js/my-songs.js. Original media matched SHA-256 after reload on all three target recordings in WebKit and Chromium, including a 58 MB video. A deliberately interrupted second piece, a quota refusal, normal replacement and cleanup all passed. Two uploads in desktop WebKit replaying bridge results from separate real Swift runs retained their audio, passed a hash check, and played after reload. They previously wrote only the notes. No simulator or phone claim for this path.
+
+Next: run a private device save and a Read again on the same clip. Preserve the original if local storage cannot keep a recording.
+
 ### 2026-12-17 [codex] Corrected time origin and measured two-course rolls
 
 Private branch only. Updated analyzer, ear insertion, transposition, lesson chips and the test dependency keys. Added exact-pitch comparison and regression tests. Ran all 72 open chart entries, 67 distinct inputs and 3,954 chart events. Raw absolute note times and pitches matched on all inputs. Stale ADD payloads fell from 53 to zero. The browser replay had no scheduling errors, reversals or negative note times. Saved matches stayed at 96.9% made, 94.6% on two charted extracts, 72.7% on short takes, 84.1% on stressed real charts and 95.7% on stressed made charts. Required notes on the takes improved from 67.3 to 69.1%. The separate tremolo check went from 33 to 34 of 34 with no stray span. The corrected test build passed 134 unit tests. These are development results.

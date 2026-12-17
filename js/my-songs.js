@@ -582,7 +582,12 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
       box.append(ready, el('p', 'up-a-name', `<bdi>${esc(s.title)}</bdi>`));
       focusOn(ready);   // A7: focus goes to "Your song is ready" when the reading ends here (Cancel, where it was, is gone)
       const host = el('div', 'upload-playback up-play-host');
-      box.append(playPair(host, ['oud', 'original']), host);
+      if (!v.media) {
+        const note = el('p', 'up-say muted', 'Your notes are saved. This device could not keep the recording. Keep the original file.');
+        note.setAttribute('role','status');
+        box.append(note);
+      }
+      box.append(playPair(host, v.media ? ['oud', 'original'] : ['oud']), host);
       onPreview(host, s, { offset: moved && job.pitch === 'video' ? off : 0 });
       if (job.base) { askKit(job); box.append(moveRow()); }   // UP_MOVE
       const foot = el('div', 'up-foot'), off2 = el('button', 'link up-off', 'Something’s off'); off2.type = 'button';
@@ -950,7 +955,7 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
       me.saving = false;
       me.state = 'done'; me.song = song; me.base = { ...song, versions: song.versions.slice(0, 1) }; me.move = 0; awake.off();   // UP_MOVE: as read (addSong adds a version)
       onSaved(song, false);
-      if (view().hidden) toast(`Your song “${name}” is ready in Songs.`, 5000); else render();
+      if (view().hidden) toast(kept ? `Your song “${name}” is ready in Songs.` : 'Notes saved. This device could not keep the recording.', 5000); else render();
     } catch (e) {
       if (job !== me) return;
       me.saving = false;
