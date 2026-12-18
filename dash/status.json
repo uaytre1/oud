@@ -1,8 +1,8 @@
 {
- "updated": "2026-12-18T09:05:00+03:00",
+ "updated": "2026-12-18T10:10:00+03:00",
  "build": "2026-12-18.908",
- "headline": "Morning: your app has a new version, and five new songs are ready to post",
- "sub": "The new version is live; your phone shows Tap to update. Not yet tried on a real iPhone. Six more songs wait for your ear; each says why.",
+ "headline": "Your app has a new version, and six new songs are ready to post",
+ "sub": "The new version is live; your phone shows Tap to update. Not yet tried on a real iPhone. Five more songs wait for your ear; each says why.",
  "needs_you": [],
  "now": [
   {
@@ -22,6 +22,12 @@
   }
  ],
  "changed": [
+  {
+   "t": "09:55",
+   "at": "2026-12-18T09:55:00+03:00",
+   "title": "عيني يامطراي is ready (number 14)",
+   "note": "Its first part did not pass the note check, so the video maker looked for another part of the song that does. The two talking lessons now have playing-only versions for your ear."
+  },
   {
    "t": "08:32",
    "at": "2026-12-18T08:32:00+03:00",
@@ -196,28 +202,28 @@
   },
   {
    "title": "Listen: عيني يامطراي",
-   "state": "yours",
-   "note": "The short part failed the strict check: a note at 14 s and a missing one at 15 s."
+   "state": "done",
+   "note": "Solved: another part of the song passes every check. It is number 14, ready to post."
   },
   {
    "title": "Listen: من عذابي",
    "state": "yours",
-   "note": "The short part failed the strict check at 30, 35 and 36 s; the key may be two half steps off."
+   "note": "Fails the note check: quick ornaments around 32 to 37 s, one note at 35.8 s that is not found, and the key may be 2 half steps off. Its folder says the seconds."
   },
   {
    "title": "Listen: تقاسيم بيات",
    "state": "yours",
-   "note": "The name says بيات, the notes measure like عجم فا. Your ear decides which is right."
+   "note": "The name says بيات, but the step above ري measures a whole step in all 36 picks (بيات needs about one and a half). Your ear decides the name."
   },
   {
    "title": "Listen: خطر غصن القنا",
    "state": "yours",
-   "note": "A lesson with talking: silences of up to 4 s where the teacher speaks."
+   "note": "A lesson with talking. New: a copy with only the playing (69 s to 55 s), each cut where a phrase ends. Listen at the cuts."
   },
   {
    "title": "Listen: أحب الليل والسهره",
    "state": "yours",
-   "note": "Probably a lesson with talking: it starts with a 6 s silence."
+   "note": "A lesson with talking. New: a copy with only the playing (181 s to 147 s), each cut where a phrase ends. Listen at the cuts."
   },
   {
    "title": "Listen to the new whole version of the fast song",
@@ -327,8 +333,8 @@
  ],
  "ready": [
   {
-   "title": "Five new songs to post (9 to 13), dark and light, with captions",
-   "note": "اسمحيلي يالغرام · دمعة حزن · متشابهة بالدور · هزمتني · جادك الغيث"
+   "title": "Six new songs to post (9 to 14), dark and light, with captions",
+   "note": "اسمحيلي يالغرام · دمعة حزن · متشابهة بالدور · هزمتني · جادك الغيث · عيني يامطراي"
   },
   {
    "title": "Whole songs and note sheets for followers",
