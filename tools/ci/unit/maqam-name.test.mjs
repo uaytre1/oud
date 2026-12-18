@@ -115,3 +115,30 @@ test('MAQAM_UPPER: a clip resting on صول with nothing below it is not sure Na
   const below = [[55, 53, 51, 50, 51, 53, 55], ...upper];   // plays the 4th below its home: today's answer stays
   assert.equal(at({ u: true }, () => nameMaqam(tune(below))).or?.label === 'Bayati on re', false);
 });
+
+// Builder 8b: MAQAM_REST and MAQAM_DIR (both off in the app)
+import { MAQAM_REST, MAQAM_DIR } from '../../../js/maqam-name.js';
+const with8b = (on, f) => { const was = { r: MAQAM_REST.ON, d: MAQAM_DIR.ON }; MAQAM_REST.ON = on.r ?? was.r; MAQAM_DIR.ON = on.d ?? was.d; try { return f(); } finally { MAQAM_REST.ON = was.r; MAQAM_DIR.ON = was.d; } };
+// Rast on فا, the owner's video: rising with a half-flat مي (75.5), falling with a plain مي♭ (75)
+const rastFa = [[65, 67, 68.5, 70, 72, 74, 75.5, 77], [77, 75, 74, 72, 70, 68.5, 67, 65], [65, 67, 68.5, 70, 72, 70, 68.5, 67, 65], [72, 74, 75.5, 77, 75, 74, 72, 70, 68.5, 67, 65]];
+test('MAQAM_REST and MAQAM_DIR are off in the app', () => { assert.equal(MAQAM_REST.ON, false); assert.equal(MAQAM_DIR.ON, false); });
+test('MAQAM_DIR: a Rast tune that comes down through si flat fits Rast best (off: Bayati on its 2nd fits as well, only the home decides)', () => {
+  const N = tune(rastFa), cost = (m, l) => m.cands.find((c) => c[0] === l)[1];
+  const off = with8b({ d: false }, () => nameMaqam(N)), on = with8b({ d: true }, () => nameMaqam(N));
+  assert.equal(cost(off, 'Rast on fa'), cost(off, 'Bayati on sol'));
+  assert.equal(on.label, 'Rast on fa'); assert.ok(cost(on, 'Rast on fa') < cost(on, 'Bayati on sol'));
+});
+test('MAQAM_DIR: a Bayati tune that rises through its 6th (si flat) is still Bayati, not Rast', () => {
+  const N = tune(bayati);
+  assert.equal(with8b({ d: true }, () => nameMaqam(N)).label, 'Bayati on re');
+});
+test('MAQAM_DIR: Nahawand falling with si natural (the app exercise) keeps Nahawand', () => {
+  const nah = [[60, 62, 63, 65, 67, 68, 71, 72], [72, 71, 68, 67, 65, 63, 62, 60], [67, 65, 63, 62, 60], [62, 63, 62, 60]];
+  assert.equal(with8b({ d: true }, () => nameMaqam(tune(nah))).label, with8b({ d: false }, () => nameMaqam(tune(nah))).label);
+});
+test('MAQAM_REST: a tune that does not come to rest on its home is never sure, even with no second name', () => {
+  const part = tune([[60, 62, 63.5, 65, 67, 65, 63.5], [63.5, 65, 67, 69, 70.5, 72, 70.5, 69, 67, 65, 63.5], [65, 63.5, 62, 63.5], [67, 65, 63.5]]);
+  const off = with8b({ r: false }, () => nameMaqam(part)), on = with8b({ r: true }, () => nameMaqam(part));
+  assert.equal(on.sure, false); assert.equal(on.label, off.label);
+  assert.equal(with8b({ r: true }, () => nameMaqam(tune(bayati))).sure, true);   // a whole tune resting on its home stays sure
+});

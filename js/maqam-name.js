@@ -44,14 +44,25 @@ const near = (a, b) => { const d = Math.abs(pcf(a) - pcf(b)); return Math.min(d,
 
 function prep(notes) {
   const N = notes.filter((n) => !n.opt && Number.isFinite(n.midi)).sort((a, b) => a.t - b.t);
-  return N.map((n, i) => ({ ...n, dur: Math.min(i + 1 < N.length ? N[i + 1].t - n.t : 1, 2),
+  const M = N.map((n, i) => ({ ...n, dur: Math.min(i + 1 < N.length ? N[i + 1].t - n.t : 1, 2),
     p: Number.isFinite(n.fine) && Math.abs(n.fine - n.midi) < 0.8 ? n.fine : n.midi }));
+  M.forEach((n, i) => { n.dir = i ? Math.sign(Math.round(2 * (n.p - M[i - 1].p))) : 0; });   // -1 coming down, +1 going up
+  return M;
 }
+// MAQAM_DIR (2026-12-18, Builder 8b; the owner's video of the eight: Rast "في الهبوط سي بيمول", Nahawand rises with si
+// natural and falls with si flat): the 7th of these two families depends on the melody's DIRECTION. A note reached from
+// above is scored against the falling 7th, any other against the rising one: not a superset scale (a rising si flat still
+// costs), so it cannot always fit best (the reason both 7ths in one scale were rejected on 2026-12-18).
+export const MAQAM_DIR = { ON: false };
+// [rising 7ths, falling 7ths]: coming down either 7th is allowed (the falling si flat is usual, not required; the app's own
+// Nahawand exercise falls with si natural), going up only the rising one
+const DIR7 = { Rast: [[10.5], [10, 10.5]], Nahawand: [[11], [10, 11]] };
+const scaleFor = (fam, n) => (MAQAM_DIR.ON && DIR7[fam] ? [...FAMS[fam].slice(0, 6), ...DIR7[fam][n.dir < 0 ? 1 : 0]] : FAMS[fam]);
 export function fitAll(N) {
   const out = [], W = N.reduce((a, n) => a + Math.min(n.dur, 1.5), 0) || 1;
   for (const fam of Object.keys(FAMS)) for (let tonic = 0; tonic < 12; tonic++) {
     let s = 0;
-    for (const n of N) { const e = Math.min(...FAMS[fam].map((i) => near(n.p, tonic + i)), MAQAM_NAME.CAP); s += Math.min(n.dur, 1.5) * e * e; }
+    for (const n of N) { const e = Math.min(...scaleFor(fam, n).map((i) => near(n.p, tonic + i)), MAQAM_NAME.CAP); s += Math.min(n.dur, 1.5) * e * e; }
     out.push({ fam, tonic, cost: s / W });
   }
   return out.sort((a, b) => a.cost - b.cost);
@@ -127,6 +138,10 @@ export function lowerJins(N, tonic) {
 // clip plays (almost) nothing in the fourth BELOW its home, where Bayati's own lower jins would sit, is never sure: Bayati
 // on the 4th below is named beside it. A clip that does play below its home keeps today's answer.
 export const MAQAM_UPPER = { ON: false, LOW_MIN: 2 };
+// MAQAM_REST (2026-12-18, Builder 8b): found on made Sikah and Rast tunes: "a part, so not sure" was written in the reason
+// but the name was shown SURE when no other reading fitted nearly as well (no second name to show). With it on, a name
+// whose piece does not rest on it (last note there and two phrase ends there) is never sure; it has no "or" then.
+export const MAQAM_REST = { ON: false };
 export function upperOf(N, win) {
   if (FAM_LABEL(win.fam) !== 'Nahawand') return null;
   const oct = new Map();
@@ -168,13 +183,15 @@ export function nameMaqam(notes, reader = null) {   // reader: { fam, tonic (pit
   const rests = home.lastPc === win.tonic && home.endsOn[win.tonic] >= 2;
   let other = (kept && FAM_LABEL(kept.fam) + kept.tonic !== FAM_LABEL(win.fam) + win.tonic ? kept : null) || weak || (far && (win.home - far.home < MAQAM_NAME.CLOSE || !rests) ? far : null);
   const up = MAQAM_UPPER.ON && !(kept && other === kept) ? upperOf(N, win) : null; if (up) other = up;   // Bayati below is the more telling second name
-  const close = !!other;
+  // MAQAM_REST (off): a part that does not come to rest on its home is never sure, even with no second candidate (today
+  // the "not sure" words were written but the name was still shown sure when nothing else fitted)
+  const close = !!other || (MAQAM_REST.ON && !rests);
   const step = secondStep(N, win.tonic);
   const jwhy = jw ? `; lower jins at ${jw.H}: 2nd ${jw.step2} (${jw.n2}), 3rd ${jw.step3} (${jw.n3}) -> ${jw.fams ? jw.fams.join('/') + (jw.strong ? '' : ' (order only)') : 'silent'}` : '';
   const why = `rests on ${SOLFA[win.tonic]} (home ${win.home.toFixed(2)}${far ? `, next ${SOLFA[far.tonic]} ${far.home.toFixed(2)}` : ''}); `
     + `notes fit ${label(win)} (${win.cost.toFixed(3)}, best ${best.toFixed(3)})${step != null ? `; second step measured ${step} half steps` : ''}`;
   return {
-    fam: FAM_LABEL(win.fam), tonic: SOLFA[win.tonic], label: label(win), sure: !close, or: close ? { fam: FAM_LABEL(other.fam), tonic: SOLFA[other.tonic], label: label(other) } : null,
+    fam: FAM_LABEL(win.fam), tonic: SOLFA[win.tonic], label: label(win), sure: !close, or: other ? { fam: FAM_LABEL(other.fam), tonic: SOLFA[other.tonic], label: label(other) } : null,
     rests, readerFirst: !!kept, why: why + (kept ? `; the reader's ${label(win)} kept first: the measured evidence for ${label(kept)} is not clear enough` : '') + (rests ? '' : '; the piece does not end on it with two phrase ends there: a part, so not sure') + (weak ? `; ${weak.sides[0]} notes side with ${win.fam}, ${weak.sides[1]} with ${weak.fam}: too few to be sure` : '') + jwhy + (up ? `; plays ${up.below} notes below its home: maybe the upper part of ${label(up)}` : ''), jins: JINS[win.fam], step, jw, cands: cands.slice(0, 5).map((c) => [label(c), +c.cost.toFixed(4), +c.home.toFixed(2)]),
   };
 }
