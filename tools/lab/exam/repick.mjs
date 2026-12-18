@@ -11,13 +11,22 @@
 //   made recordings' readings; how many each rule finds again.
 import fs from 'node:fs'; import path from 'node:path'; import crypto from 'node:crypto'; import { execFileSync } from 'node:child_process';
 import { examItems, resultFile, compare, pairs } from './score.mjs';
-import { REPICK, repickCandidates, keepRepicks, addRepicks } from '../../../js/repick.js';
+import { REPICK, REPICK2, repickCandidates, keepRepicks, addRepicks, nameCandidates, judgeRepicks } from '../../../js/repick.js';
+import { _debug } from '../../../js/upload-analyze.js';
 import { NOTES } from '../../../js/notes.js';
 
 const args = process.argv.slice(2), flag = (n, d) => { const i = args.indexOf('--' + n); return i >= 0 ? args[i + 1] : d; };
 const dir = args[0], hash = flag('hash', 'b26e897118'), only = flag('only', ''), why = args.includes('--why');
 const K = { ...REPICK, ON: true, ...JSON.parse(flag('rule', '{}')) };
-const code = crypto.createHash('sha1').update(fs.readFileSync(new URL('../../../js/repick.js', import.meta.url))).digest('hex').slice(0, 8);
+// --v2: REPICK v2, the namer as a gate (K2 knobs by --rule2); --alt <repo>: where the exam's cached readings were made from
+// (the cache key holds the recording's path); --loose '{...}': the candidates named (a superset of every rule tried)
+const V2 = args.includes('--v2'), K2 = { ...REPICK2, ...JSON.parse(flag('rule2', '{}')) }, ALT = flag('alt', ''), REPO = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../../..');
+const LOOSE = { ...K, ...JSON.parse(flag('loose', '{"RISE":3,"MARGIN":3,"TREBLE":4,"FLOOR":12,"AFTER":0.05,"UP":1}')) };
+const rf2 = (d, a) => { const f = resultFile(d, a, hash); return fs.existsSync(f) || !ALT ? f : resultFile(d, a.replace(REPO, ALT), hash); };
+const SRC = fs.readFileSync(new URL('../../../js/repick.js', import.meta.url), 'utf8');
+// candidates are keyed by the measuring part of js/repick.js only (up to keepRepicks), the names by the namer's part
+const code = flag('code', crypto.createHash('sha1').update(SRC.slice(0, SRC.indexOf('export function keepRepicks'))).digest('hex').slice(0, 8));
+const ncode = crypto.createHash('sha1').update(SRC.slice(SRC.indexOf('// ---- REPICK v2'))).digest('hex').slice(0, 8);
 const cdir = path.join(flag('cands', path.join(dir, 'cache', 'repick')), code); fs.mkdirSync(cdir, { recursive: true });
 const decode = (f) => { const b = execFileSync('ffmpeg', ['-v', 'error', '-nostdin', '-i', f, '-vn', '-ac', '1', '-ar', '22050', '-f', 'f32le', '-'], { maxBuffer: 1 << 30 }); return new Float32Array(b.buffer, b.byteOffset, b.length / 4); };
 function cands(audio, r) {   // the measures of every candidate, cached per recording and per version of js/repick.js
@@ -25,9 +34,20 @@ function cands(audio, r) {   // the measures of every candidate, cached per reco
   if (fs.existsSync(f)) return JSON.parse(fs.readFileSync(f));
   const C = repickCandidates(decode(audio), r, NOTES); fs.writeFileSync(f, JSON.stringify(C)); return C;
 }
-const after = (r, C) => addRepicks({ ...r, notes: r.notes.map((n) => n.slice()), levels: r.levels && r.levels.slice(), witnesses: r.witnesses && r.witnesses.slice() }, keepRepicks(C, K));
+function named(audio, r, C) {   // v2: the namer's verdict on every candidate the LOOSE rule passes, cached per namer version
+  const nd = path.join(cdir, 'names-' + ncode); fs.mkdirSync(nd, { recursive: true });
+  const f = path.join(nd, path.basename(resultFile('', audio, hash)) + '-' + crypto.createHash('sha1').update(JSON.stringify(LOOSE)).digest('hex').slice(0, 6));
+  if (fs.existsSync(f)) return JSON.parse(fs.readFileSync(f));
+  const N = nameCandidates(decode(audio), r, keepRepicks(C, LOOSE).map((c) => ({ ...c })), NOTES, _debug.rfft); fs.writeFileSync(f, JSON.stringify(N)); return N;
+}
+const unnamedAt = {};
+function choose(audio, r, C, id) {   // the kept candidates under the rule (v1) or the rule + the namer (v2)
+  if (!V2) return keepRepicks(C, K);
+  const j = judgeRepicks(named(audio, r, C), K, K2, NOTES, r.offset || 0); unnamedAt[id] = j.unnamed.map((c) => c.t); return j.kept;
+}
+const after = (r, C, audio, id) => addRepicks({ ...r, notes: r.notes.map((n) => n.slice()), levels: r.levels && r.levels.slice(), witnesses: r.witnesses && r.witnesses.slice() }, choose(audio, r, C, id));
 const gotOf = (r) => r.notes.filter((n) => n[1]).map((n) => ({ t: r.start + n[0], midi: r.midi[n[1]] }));
-const out = [`REPICK lab  reader cache ${hash}  repick.js ${code}  rule ${JSON.stringify(K)}`];
+const out = [`REPICK lab  reader cache ${hash}  candidates ${code}  namer ${ncode}  rule ${JSON.stringify(K)}` + (V2 ? `  v2 ${JSON.stringify(K2)}` : '  (v1)')];
 // --why: where a written re-pick lands against the truth: the nearest true note (ms, same pitch or not) and whether the reading already has a note on it
 const near = (W, t, m, G) => { const w = W.reduce((b, u) => (Math.abs(u.t - t) < Math.abs(b.t - t) ? u : b), W[0]); const d = Math.round(1000 * (w.t - t));
   const taken = G.some((g) => Math.abs(g.t - w.t) <= 0.06 && Math.abs(g.midi - w.midi) <= 0.3);
@@ -48,8 +68,8 @@ const T = {}, add = (k, f, v) => { (T[k] ||= {})[f] = (T[k][f] || 0) + v; };
 
 if (!only || only === 'made' || only === 'real') {
   for (const x of examItems(dir, 'dev').filter((x) => (x.kind === 'made' || x.kind === 'real') && (!only || x.kind === only))) {
-    const rf = resultFile(dir, x.audio, hash); if (!fs.existsSync(rf)) { out.push(`no cached reading: ${x.id}`); continue; }
-    const r = JSON.parse(fs.readFileSync(rf)), C = cands(x.audio, r), r2 = after(r, C);
+    const rf = rf2(dir, x.audio); if (!fs.existsSync(rf)) { out.push(`no cached reading: ${x.id}`); continue; }
+    const r = JSON.parse(fs.readFileSync(rf)), C = cands(x.audio, r), r2 = after(r, C, x.audio, x.id);
     const want = x.notes.map((n) => ({ t: n.t, midi: n.midi ?? r.midi[n.key], open: !!n.open })), opt = { added: x.kind === 'made', bass: x.bass || [] };
     const a = compare(want, gotOf(r), opt), b = compare(want, gotOf({ ...r2, midi: r.midi }), opt);
     add(x.kind, 'recs', 1); add(x.kind, 'notes', a.notes); add(x.kind, 'r0', a.right); add(x.kind, 'r1', b.right); add(x.kind, 'a0', a.added); add(x.kind, 'a1', b.added); add(x.kind, 'w', r2.repickAt.length); add(x.kind, 'sec', want[want.length - 1].t - want[0].t);
@@ -63,7 +83,7 @@ if (!only || only === 'hard') {
   for (const x of JSON.parse(fs.readFileSync(path.join(H, 'hard.json')))) {
     if (!x.notes && !x.strokes) continue;
     const audio = path.join(H, 'audio', x.audio), rf = resultFile(H, audio, hash); if (!fs.existsSync(rf)) { out.push(`no cached reading: ${x.id}`); continue; }
-    const r = JSON.parse(fs.readFileSync(rf)), C = cands(audio, r), r2 = after(r, C), g0 = gotOf(r), g1 = gotOf({ ...r2, midi: r.midi });
+    const r = JSON.parse(fs.readFileSync(rf)), C = cands(audio, r), r2 = after(r, C, audio, x.id), g0 = gotOf(r), g1 = gotOf({ ...r2, midi: r.midi });
     if (dump) { const tr = x.notes ? x.notes.map((n) => ({ t: n.t, midi: n.midi })) : x.strokes.map((t) => ({ t, midi: null })); if (x.unsure) tr.drum = x.unsure; label(x.id, C, r, tr); }
     if (x.notes) {
       const want = x.notes.map((n) => ({ t: n.t, midi: n.midi, open: !!n.open })), a = compare(want, g0, { added: true }), b = compare(want, g1, { added: true });
@@ -76,6 +96,7 @@ if (!only || only === 'hard') {
         const onDrum = rest.filter((t) => x.unsure.some((u) => Math.abs(u - t) <= 0.05)).length; return { right: P.length, extra: rest.filter((t) => t >= lo && t <= hi).length - onDrum, onDrum }; };
       const a = sc(g0), b = sc(g1);
       out.push(`${x.id.padEnd(12)} strokes right ${a.right} -> ${b.right} of ${W.length} known | extra ${a.extra} -> ${b.extra} (the known strokes are a lower bound) | on a drum hit ${a.onDrum} -> ${b.onDrum} | re-picks written ${r2.repickAt.length}`);
+      if (V2) out.push(`${''.padEnd(12)} there but not nameable: ${(unnamedAt[x.id] || []).length} at ${(unnamedAt[x.id] || []).map((t) => t.toFixed(2)).join(' ')}`);
     }
   }
   if (T.hard) out.push(`hard notes right ${T.hard.r0} -> ${T.hard.r1} | extra ${T.hard.a0} -> ${T.hard.a1}`);

@@ -106,7 +106,96 @@ export function addRepicks(res, kept) {
   res.repickAt = at;
   return res;
 }
-export function repickPass(y, res, appKeys, K = REPICK) {
+// ---- REPICK v2 (2026-12-18, Builder 5): the stroke NAMED from its own sound, not from the note it sits in --------------
+// v1's false re-picks on real recordings were the same stroke seen twice, or another note struck that shares partials. The
+// video maker's fast-pick namer (Oud Video Maker tool/fast_picks.py verdict, 0 wrong names on 247 known fast picks at 12-17
+// a second, clean and with a hand drum) names a stroke by what it ADDS: the harmonic sum (partials 1-6, weight 1/sqrt k) of
+// the spectrum after the stroke minus the spectrum before it, on a 0.125 half-step grid; and pYIN on the same short window.
+// NAMED when the two agree within half a step (octave-free); written only when that name is the ringing note itself (within
+// half a step) AND the named pitch rises GAIN dB or more. Window: W = 46 ms from 8 ms after the stroke, cut 5 ms before the
+// next stroke, never under 30 ms; "before" is the W before 4 ms ahead of the stroke. Ported to the reader's 22050 Hz sound
+// in sounding pitch (the note's key + the reading's offset), so no tuned copy is needed. A stroke the namer cannot name
+// stays out of the notes and is listed in res.repickUnnamed (its second), never guessed.
+const NM = { LAG: 0.008, W0: 0.046, WMIN: 0.030, NFFT: 16384, G0: 40, G1: 88, GS: 0.125 };
+const NM_GRID = Float64Array.from({ length: Math.round((NM.G1 - NM.G0) / NM.GS) + 1 }, (_, i) => NM.G0 + NM.GS * i);
+const fold = (d) => ((d + 6) % 12 + 12) % 12 - 6;
+const hannSym = (n) => Float64Array.from({ length: n }, (_, k) => (n === 1 ? 1 : 0.5 - 0.5 * Math.cos(2 * Math.PI * k / (n - 1))));
+function nmSpec(y, a, b, rfft) {   // |rfft(window x Hann, 16384)| / len, as fast_picks._spec
+  const i0 = Math.max(0, Math.floor(a * SR)), i1 = Math.min(y.length, Math.floor(b * SR)), n = i1 - i0;
+  if (n < 64) return null;
+  const p = rfft(y, NM.NFFT, i0, n, hannSym(n)), out = new Float64Array(NM.NFFT / 2 + 1);
+  for (let k = 0; k <= NM.NFFT / 2; k++) out[k] = Math.hypot(p.re[k], p.im[k]) / n;
+  return out;
+}
+function nmHsum(S) {   // per grid pitch: sum over partials 1-6 of S at k f0 (linear interpolation) / sqrt(k)
+  const df = SR / NM.NFFT, sc = new Float64Array(NM_GRID.length);
+  NM_GRID.forEach((m, i) => {
+    const hz = 440 * 2 ** ((m - 69) / 12); let s = 0;
+    for (let k = 1; k <= 6; k++) { const x = hz * k / df, j = Math.floor(x); if (j + 1 >= S.length) break; s += (S[j] + (S[j + 1] - S[j]) * (x - j)) / Math.sqrt(k); }
+    sc[i] = s;
+  });
+  return sc;
+}
+const BETA = (() => { const cdf = (x) => 1 - (1 - x) ** 19 - 19 * x * (1 - x) ** 18, b = new Float64Array(100); for (let i = 0; i < 100; i++) b[i] = cdf((i + 1) / 100) - cdf(i / 100); return b; })();
+function nmPyin(y, a, len) {   // pYIN's best guess (voiced or not), frames of 1024 (512 when short), hop 64, no centring: the median, midi
+  const i0 = Math.max(0, Math.floor(a * SR)); let x = y.subarray(i0, Math.min(y.length, i0 + len));
+  const fl = x.length >= 1024 ? 1024 : 512; if (x.length < fl) { const z = new Float64Array(fl); z.set(x); x = z; }
+  const minP = Math.floor(SR / 1040), maxP = Math.min(Math.ceil(SR / 70), fl - 1), out = [];
+  for (let s = 0; s + fl <= x.length; s += 64) {
+    const d = new Float64Array(maxP + 2);
+    for (let k = 1; k <= maxP + 1; k++) { let v = 0; for (let j = s; j < s + fl - k; j++) { const q = x[j] - x[j + k]; v += q * q; } d[k] = v; }
+    const c = new Float64Array(maxP + 2); let run = 0;
+    for (let k = 1; k <= maxP + 1; k++) { run += d[k]; c[k] = d[k] * k / (run + 1e-30); }
+    const tr = []; for (let k = minP; k <= maxP; k++) if (c[k] < c[k - 1] && c[k] <= c[k + 1]) tr.push(k);
+    if (!tr.length) continue;
+    const pr = new Float64Array(tr.length);
+    for (let ti = 0; ti < 100; ti++) {
+      const th = (ti + 1) / 100, below = tr.filter((k) => c[k] < th).length; if (!below) continue;
+      const norm = (1 - Math.exp(-2)) / (1 - Math.exp(-2 * below)); let pos = 0;
+      tr.forEach((k, j) => { if (c[k] < th) { pr[j] += norm * Math.exp(-2 * pos) * BETA[ti]; pos++; } });
+    }
+    let best = 0; tr.forEach((k, j) => { if (pr[j] > pr[best] || (pr[best] === 0 && c[k] < c[tr[best]])) best = j; });
+    const k = tr[best], A = c[k + 1] + c[k - 1] - 2 * c[k], B = (c[k + 1] - c[k - 1]) / 2, sh = Math.abs(B) >= Math.abs(A) ? 0 : -B / A;
+    out.push(69 + 12 * Math.log2(SR / (k + sh) / 440));
+  }
+  if (!out.length) return NaN;
+  out.sort((p, q) => p - q); const h = out.length >> 1; return out.length % 2 ? out[h] : (out[h - 1] + out[h]) / 2;
+}
+// the namer at one stroke: m = the ringing note's SOUNDING midi, next = the next stroke's time (s, absolute)
+export function namePick(y, t, m, next, rfft) {
+  const W = Math.max(NM.WMIN, Math.min(NM.W0, (next != null ? next - t : 1) - NM.LAG - 0.005));
+  const A = nmSpec(y, t + NM.LAG, t + NM.LAG + W, rfft), B = nmSpec(y, t - 0.004 - W, t - 0.004, rfft);
+  if (!A || !B) return { W, rise: null, gain: null, pyin: null, named: null };
+  const D = A.map((v, k) => Math.max(v - B[k], 0)), hd = nmHsum(D), ha = nmHsum(A), hb = nmHsum(B);
+  let i = 0; for (let j = 1; j < hd.length; j++) if (hd[j] > hd[i]) i = j;
+  const rise = NM_GRID[i], gain = 20 * Math.log10((ha[i] + 1e-12) / (hb[i] + 1e-12)), p = nmPyin(y, t + NM.LAG, Math.floor((W + 0.001) * SR));
+  const named = Number.isFinite(p) && Math.abs(fold(rise - p)) <= 0.5 ? m + fold(rise - m) : null;
+  return { W: +W.toFixed(3), rise, gain: +gain.toFixed(1), pyin: Number.isFinite(p) ? +p.toFixed(2) : null, named: named == null ? null : +named.toFixed(2) };
+}
+// every candidate gets the namer's verdict (fields W, rise, gain, pyin, named); the next stroke = the next written note or candidate
+export function nameCandidates(y, res, C, appKeys, rfft) {
+  const st = res.start || 0, off = res.offset || 0;
+  const S = [...(res.notes || []).filter((n) => n[1]).map((n) => st + n[0]), ...C.map((c) => c.t)].sort((a, b) => a - b);
+  for (const c of C) {
+    const nx = S.find((u) => u > c.t + 0.02);
+    Object.assign(c, namePick(y, c.t, appKeys[c.key].midi + off, nx, rfft));
+  }
+  return C;
+}
+// v2's rule: the candidate passes the stroke witnesses (keepRepicks with K's knobs) AND the namer names the ringing note
+// itself with a rise of GAIN dB; with K.NAMER false it is v1. The passed but unnamed ones are returned apart.
+export const REPICK2 = { NAMER: true, GAIN: 5, SAME: 0.5 };
+export function judgeRepicks(C, K = REPICK, K2 = REPICK2, appKeys = null, off = 0) {
+  const base = keepRepicks(C, K);
+  if (!K2.NAMER) return { kept: base, unnamed: [] };
+  const own = (c) => c.named != null && c.gain != null && c.gain >= K2.GAIN && appKeys && Math.abs(c.named - (appKeys[c.key].midi + off)) <= K2.SAME;
+  return { kept: base.filter(own), unnamed: base.filter((c) => !own(c)) };
+}
+export function repickPass(y, res, appKeys, K = REPICK, rfft = null) {
   if (!K.ON || !res.notes || !res.notes.length) return res;
-  return addRepicks(res, keepRepicks(repickCandidates(y, res, appKeys), K));
+  let C = repickCandidates(y, res, appKeys);
+  if (REPICK2.NAMER && rfft) C = nameCandidates(y, res, keepRepicks(C, K), appKeys, rfft);
+  const { kept, unnamed } = REPICK2.NAMER && rfft ? judgeRepicks(C, K, REPICK2, appKeys, res.offset || 0) : { kept: keepRepicks(C, K), unnamed: [] };
+  res.repickUnnamed = unnamed.map((c) => Math.round(c.t * 1000) / 1000);
+  return addRepicks(res, kept);
 }
