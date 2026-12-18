@@ -167,7 +167,7 @@ export function nameMaqam(notes, reader = null) {   // reader: { fam, tonic (pit
   // does not (a middle part, a clip cut short) is never named alone: the next home is named beside it.
   const rests = home.lastPc === win.tonic && home.endsOn[win.tonic] >= 2;
   let other = (kept && FAM_LABEL(kept.fam) + kept.tonic !== FAM_LABEL(win.fam) + win.tonic ? kept : null) || weak || (far && (win.home - far.home < MAQAM_NAME.CLOSE || !rests) ? far : null);
-  const up = MAQAM_UPPER.ON && !other ? upperOf(N, win) : null; if (up) other = up;
+  const up = MAQAM_UPPER.ON && !(kept && other === kept) ? upperOf(N, win) : null; if (up) other = up;   // Bayati below is the more telling second name
   const close = !!other;
   const step = secondStep(N, win.tonic);
   const jwhy = jw ? `; lower jins at ${jw.H}: 2nd ${jw.step2} (${jw.n2}), 3rd ${jw.step3} (${jw.n3}) -> ${jw.fams ? jw.fams.join('/') + (jw.strong ? '' : ' (order only)') : 'silent'}` : '';

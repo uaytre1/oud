@@ -94,9 +94,16 @@ function kind(m, t) {
   if (nt === tt) return `right home, wrong family (${m.fam} for ${t.fam})`;
   const famsOf = (f) => (f === 'Nahawand' ? ['Nahawand', 'NahawandNat'] : [f]);
   const same = famsOf(m.fam).some((a) => famsOf(t.fam).some((b) => pcs(a, nt) === pcs(b, tt)));
-  return same ? 'same notes, wrong home' : 'other';
+  if (same) return 'same notes, wrong home';
+  // the same notes once the quarter tone is read as a plain note (a half-flat second written plain), another home
+  const plain = (fam, t, dir) => FAMS[fam].map((i) => (((Math.round(t + i + dir * 0.01 * (i % 1 ? 1 : 0)) % 12) + 12) % 12)).sort((a, b) => a - b).join(',');
+  const q = famsOf(m.fam).some((a) => famsOf(t.fam).some((b) => [-1, 1].some((d) => plain(a, nt, d) === plain(b, tt, d) || plain(a, nt, -d) === plain(b, tt, d))));
+  return q ? 'same notes but the quarter tone read plain, wrong home' : 'other';
 }
 
+if (args.includes('--dump')) {   // the items with their half, for tools/lab/exam/maqam_witness.mjs
+  fs.writeFileSync(args[args.indexOf('--dump') + 1], JSON.stringify(items.filter((x) => HALF[x.group]).map((x) => ({ ...x, half: HALF[x.group] }))));
+}
 const S = {}, K = {};
 for (const x of items) {
   const h = HALF[x.group]; if (!h) { console.log('NO HALF', x.id, x.group); continue; }
@@ -109,6 +116,7 @@ for (const x of items) {
   const s = (S[key] ||= { n: 0, reader: 0, right: 0, sureRight: 0, sureWrong: 0, orRight: 0, wrongOr: 0, silent: 0, lost: 0 });
   s.n++; s.reader += rRight; s.right += right; if (m && m.sure && right) s.sureRight++; if (m && m.sure && !right) s.sureWrong++;
   if (!right && among) s.orRight++; if (m && !among) s.wrongOr++; if (!m) s.silent++; if (rRight && !right) s.lost++;
+  if (rr && !rRight) { const k = 'reader: ' + kind({ fam: norm(rr.fam), tonic: SOLFA[rr.tonic] }, x.truth); (K[h] ||= {})[k] = ((K[h] || {})[k] || 0) + 1; }
   if (m && !right) { const k = kind(m, x.truth); (K[h] ||= {})[k] = ((K[h] || {})[k] || 0) + 1; x.kind = k; }
   if (args.includes('--list')) console.log(`${h.padEnd(4)} ${x.id.slice(0, 44).padEnd(44)} truth ${x.truth.fam} ${x.truth.home || '?'}${x.truth.doubt ? '(doubt)' : ''} | reader ${x.reader || '-'} | new ${m ? m.label + (m.or ? ' or ' + m.or.label : '') + (m.sure ? ' SURE' : '') : '-'} ${right ? (m.sure ? 'OK' : 'ok') : among ? 'or' : m && m.sure ? 'SURE-WRONG' : 'X'}${x.kind ? ' [' + x.kind + ']' : ''}`);
   if (args.includes('--why') && m) console.log(`      ${m.why} | ${JSON.stringify(m.cands)}`);
