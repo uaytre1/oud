@@ -9,6 +9,7 @@ and coaches him through songs, note by note. Live at https://uaytre1.github.io/o
 `CLAUDE.md` imports this file; Codex and Antigravity read it directly. Keep it short: rules and pointers only.
 
 ## Start here (every session)
+On the team's Mac, first open `START HERE - for every agent.md` in the private team folder that holds this repo: by job, it names the handoff, guide, standard and rules to read before working.
 Use the shared tool routine in `docs/memory/core/tool-routine.md` at session start and task wrap-up.
 
 1. Read `STATE.md` (live state: a summary on top, then every build's earlier state; its top is auto-injected at session start by `tools/guard/agent_guard.py`), `docs/memory/README.md` (the index), and run `bd ready` (Beads task graph) + `TODO.md`.

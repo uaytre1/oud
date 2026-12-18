@@ -28,7 +28,7 @@ The December 7 guided setup and upload playback changes are in `docs/memory/teac
 ## 1. Core (`docs/memory/core/`)
 | File | Holds | Open it when |
 |---|---|---|
-| `docs/memory/core/handoff.md` | **Start here in a fresh chat**: tools, team, what is live, open work | first, every new session |
+| `docs/memory/core/handoff.md` | Old (November): the tool list in its section 1, and history. A fresh chat now starts at the START HERE page of the private team folder (see `AGENTS.md`) | looking up the old tool list |
 | `docs/memory/core/project.md` | Purpose, who it serves, goals, current state | starting, or deciding what matters |
 | `docs/memory/core/owner.md` | How the owner works, what he asked for, his verdicts | writing UI text, choosing priorities |
 | `docs/memory/core/architecture.md` | Code map, data flow, screens, take format | touching code |
