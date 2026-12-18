@@ -21,6 +21,7 @@ import { DOUBLED, doubledStrokes } from './doubled-strokes.js';
 import { MAQAM_NAME, applyMaqamName } from './maqam-name.js';   // MAQAM_NAME hook (Builder 3)
 import { alignReading, moveOrigin } from './align-reading.js';
 import { classifyScene, scoreOudEvent, highPass4 } from './oud-gate.js';
+import { KEY_WITNESS, keyWitness, keyWitnessLast } from './key-witness.js';   // KEY_WITNESS hooks (Builder 4, 4b)
 export { classifyScene, scoreOudEvent };
 
 // ------------------------------------------------------------------ FFT
@@ -2529,6 +2530,9 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
     if (keyWritten[1] - keyWritten[0] >= KEY_SHARE * ts.length) { names = n2; T.altName = null; }   // MAQAM_UNSURE was read for the other key
     else ({ win, keys, km, off, shift, S, A, names } = before);
   }
+  // KEY_WITNESS hook (Builder 4): the key from the open strings and the neck, on the first names; a move names the notes again
+  if (KEY_WITNESS.ON && KEY_WITNESS.FIRST) { const kw = keyWitness(T, y, SR, ts, names.map((n) => n.midi), { win, keys, km, off, shift }, { scaleKeys, FAMILIES, USUAL_TONICS, FAM_LABEL });
+    if (kw) { ({ win, keys, km, off, shift } = kw); S = templateScores(yPy, ts, km, off); A = new WAudio(y32Py, off); names = ts.map((t, i) => nameAt(ts, S, wp, i)); if (OCT_TIE_LOW) resolveOctaveTies(ts, names, keys, km); T.altName = null; } }
   // HOME_SOUND: the maqam named after the home note heard in the sound, among the readings with exactly the same notes
   // (the same pitch classes, quarter tones included); the names of the notes, the keys and the tuning stay as they are
   let homeSound = null;
@@ -3675,6 +3679,7 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
     nearKey: T.nearKey, fewNotes: T.few, homeSound,
     votes: names.map((n) => n.who), tremTrim: tremTrimmed, tremFlow, crepeFrames: ccache.size, picks: ts.length, merged, dropped: ts.length - D.length, droppedAt, noise, lifted, liftKept, octRunLow, miss2Echo, miss2Open, touches, lowAdded, added, addedFC3, earTrem: EAR_TREM, suggestions: [...earAdd.map((c) => ({ kind: 'ADD', ...c })), ...earRename.map((c) => ({ kind: 'RENAME', ...c })), ...(EAR_REMOVE ? notes.slice(1).filter((n) => n[3] === 'g').map((n) => ({ kind: 'REMOVE', t: n[0], key: n[1], source: 'LISTEN-ONLY' })) : [])].sort((a, b) => a.t - b.t), restruck, quiet, tremolo, byNeighbours, bassBalance: Math.round(bass * 10) / 10, confirmed, lowHeardOnly: low, witnesses: W, end: notes[notes.length - 1][0] + 1,
     seconds: (Date.now() - t0) / 1000,
+    ...(T.keyWitness ? { keyWitness: T.keyWitness } : {}),   // KEY_WITNESS hook (Builder 4): the move, why, and the tuning in words (absent when off)
   };
   Object.assign(res, lastPass(res, appKeys, { dur: y.length / SR, y, scene: preScene, track }));   // TWIN_DROP, RING_BLEED, EXTRA_NOTE_PRUNE, PRE_ATTACK_DROP, OUD_EVENT_GATE
   // NATIVE_ML_RESCUE (iOS CoreML only, 100% inert on web when neural == null): rescue genuinely missed notes inside
@@ -3778,7 +3783,12 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
   }
   Object.assign(res, ornPass(res, appKeys, y));   // ORN_*: ornaments onto their main notes
   if (MAQAM_NAME.ON) applyMaqamName(res, track, appKeys);   // MAQAM_NAME (off): the maqam's name from measured pitch and where the tune rests; notes unchanged
-  return completeAnalysis(res, y, appKeys);
+  const done = completeAnalysis(res, y, appKeys);
+  // KEY_WITNESS on the final notes (4b). After a move, MAQAM_NAME names the MOVED notes again (the judge, 2026-12-18: the
+  // namer had spoken in the old key, so the page showed the witness's name with the namer's sureness, and the private trial
+  // the namer's unmoved name); the witness's name is the namer's prior, as the reader's is the first time
+  if (KEY_WITNESS.ON) { const kw = keyWitnessLast(done, y, SR, appKeys, { win, shift, PREF, FAMILIES, USUAL_TONICS, FAM_LABEL }); if (kw.move && MAQAM_NAME.ON) applyMaqamName(done, track, appKeys); }
+  return done;
 }
 
 export function completeAnalysis(res, y, appKeys) {
