@@ -93,6 +93,48 @@ function secondStep(N, tonic) {
   const xs = N.map((n) => pcf(n.p - tonic)).filter((d) => d > 0.6 && d < 2.4).sort((a, b) => a - b);
   return xs.length >= 3 ? +xs[xs.length >> 1].toFixed(2) : null;
 }
+// MAQAM_JINS (2026-12-18, Builder 8; the owner's sheet of the eight maqams: a maqam is told by its marked notes, then its
+// resting note): a family is named after its LOWER jins, the notes just above the home in the home's own octave (the
+// qarar). The fit above uses pitch classes, so an upper octave note joins the lower one: حب من تحب plays a half-flat مي
+// low (Bayati on ري) and a plain مي♭ an octave up (its upper Nahawand on صول), and the fit then likes Kurd on ري. Here
+// only notes from the lowest held home up to its 4th count: the measured 2nd step (median) says minor (Kurd, Hijaz),
+// neutral (Bayati, Saba) or whole (Nahawand, Ajam, Rast); the 3rd step splits Rast (3.5) and Ajam/Hijaz (4) from the rest.
+// Bands from measured real players: Kurd 0.89-1.0 (محتار), Bayati 1.33-1.51 (medians), so the edge is LOW 1.17; a whole
+// step is 2. Silent (no family set) with fewer than MIN notes on the step, or within GUARD of an edge.
+export const MAQAM_JINS = { ON: false, LOW: 1.17, HIGH: 1.75, MIN: 3, ORDER: 2, GUARD: 0.06, MIN3: 3 };   // ORDER: with this many
+// notes on the step (fewer than MIN) the jins may put a family FIRST but never makes the name sure (few but right)
+const med = (a) => { const s = a.slice().sort((x, y) => x - y); return s.length ? s[s.length >> 1] : null; };
+export function lowerJins(N, tonic) {
+  // the qarar: the lowest home (pitch within 0.35 of the home, an octave chosen) played at least twice
+  const oct = new Map();
+  for (const n of N) { const d = n.p - tonic, k = Math.round(d / 12); if (Math.abs(d - 12 * k) < 0.35) oct.set(k, (oct.get(k) || 0) + 1); }
+  const ks = [...oct].filter(([, c]) => c >= 2).map(([k]) => k).sort((a, b) => a - b); if (!ks.length) return { fams: null };
+  const H = tonic + 12 * ks[0], rel = N.map((n) => n.p - H);
+  const s2 = rel.filter((d) => d > 0.6 && d < 2.4), s3 = rel.filter((d) => d > 2.6 && d < 4.4);
+  const step2 = med(s2), step3 = s3.length >= MAQAM_JINS.MIN3 ? med(s3) : null, J = MAQAM_JINS;
+  const out = { H, step2: step2 && +step2.toFixed(2), n2: s2.length, step3: step3 && +step3.toFixed(2), n3: s3.length, fams: null };
+  if (s2.length < J.ORDER || Math.abs(step2 - J.LOW) < J.GUARD || Math.abs(step2 - J.HIGH) < J.GUARD) return out;
+  let fams = step2 < J.LOW ? ['Kurd', 'Hijaz'] : step2 < J.HIGH ? ['Bayati', 'Saba'] : ['Nahawand', 'Ajam', 'Rast'];
+  if (step3 != null) {
+    const by3 = step3 < 3.25 ? ['Kurd', 'Bayati', 'Saba', 'Nahawand'] : step3 < 3.75 ? ['Rast'] : ['Hijaz', 'Ajam'];
+    const both = fams.filter((f) => by3.includes(f)); if (both.length) fams = both;
+  }
+  out.fams = fams; out.strong = s2.length >= J.MIN; return out;
+}
+// MAQAM_UPPER (2026-12-18, Builder 8): Bayati's upper jins is Nahawand on its 4th (بياتي ري rises to نهاوند صول; the
+// reader's own regionEvidence knows the pair). A clip that stays in that upper region and rests on صول names Nahawand on
+// صول with every note right, while the song is Bayati on ري: nothing in such a clip can tell. So a Nahawand name whose
+// clip plays (almost) nothing in the fourth BELOW its home, where Bayati's own lower jins would sit, is never sure: Bayati
+// on the 4th below is named beside it. A clip that does play below its home keeps today's answer.
+export const MAQAM_UPPER = { ON: false, LOW_MIN: 2 };
+export function upperOf(N, win) {
+  if (FAM_LABEL(win.fam) !== 'Nahawand') return null;
+  const oct = new Map();
+  for (const n of N) { const d = n.p - win.tonic, k = Math.round(d / 12); if (Math.abs(d - 12 * k) < 0.35) oct.set(k, (oct.get(k) || 0) + 1); }
+  const ks = [...oct].filter(([, c]) => c >= 2).map(([k]) => k).sort((a, b) => a - b); if (!ks.length) return null;
+  const H = win.tonic + 12 * ks[0], below = N.filter((n) => !n.opt && n.p > H - 5.4 && n.p < H - 0.6).length;
+  return below < MAQAM_UPPER.LOW_MIN ? { fam: 'Bayati', tonic: pcf(win.tonic - 5), upper: true, below } : null;
+}
 // the reading: { fam, tonic, label, sure, or, why, cands } or null when there are too few notes to tell
 export function nameMaqam(notes, reader = null) {   // reader: { fam, tonic (pitch class) }, the reader's own name
   const N = prep(notes); if (N.length < 12) return null;
@@ -110,20 +152,30 @@ export function nameMaqam(notes, reader = null) {   // reader: { fam, tonic (pit
     const beats = sd ? sd[0] >= MAQAM_NAME.DECIDE && sd[0] > sd[1] : win.home - R.home >= MAQAM_NAME.MARGIN;
     if (!beats) { kept = win; win = R; }
   }
+  // MAQAM_JINS (off): the family from the lower jins measured in the home's own octave (see lowerJins)
+  const jw = MAQAM_JINS.ON ? lowerJins(N, win.tonic) : null, jok = (c) => !jw || !jw.fams || jw.fams.includes(FAM_LABEL(c.fam));
+  const jsure = (c) => !jw || !jw.strong || jok(c);   // only a strong jins drops a same-home second name
+  if (jw && jw.fams && !jok(win)) {
+    const alt = cands.filter((c) => c.tonic === win.tonic && jok(c)).sort((a, b) => a.cost - b.cost)[0];
+    if (alt) { if (kept && kept === alt) kept = null; win = alt; }
+  }
   // the same home, another family (بياتي or كرد on ري): the notes that tell them apart decide; too few, and both are named
-  const same = cands.filter((c) => c.tonic === win.tonic && c.fam !== win.fam).map((c) => ({ ...c, sides: sides(N, win, c) }));
+  const same = cands.filter((c) => c.tonic === win.tonic && FAM_LABEL(c.fam) !== FAM_LABEL(win.fam) && jsure(c)).map((c) => ({ ...c, sides: sides(N, win, c) }));
   const weak = same.filter((c) => c.sides[0] < MAQAM_NAME.DECIDE || c.sides[1] >= c.sides[0]).sort((a, b) => a.cost - b.cost)[0];
   const far = cands.find((c) => c.tonic !== win.tonic);
   // a WHOLE piece comes to rest on its home: the last note is the home and at least two phrases end there. A part that
   // does not (a middle part, a clip cut short) is never named alone: the next home is named beside it.
   const rests = home.lastPc === win.tonic && home.endsOn[win.tonic] >= 2;
-  const other = (kept && FAM_LABEL(kept.fam) + kept.tonic !== FAM_LABEL(win.fam) + win.tonic ? kept : null) || weak || (far && (win.home - far.home < MAQAM_NAME.CLOSE || !rests) ? far : null), close = !!other;
+  let other = (kept && FAM_LABEL(kept.fam) + kept.tonic !== FAM_LABEL(win.fam) + win.tonic ? kept : null) || weak || (far && (win.home - far.home < MAQAM_NAME.CLOSE || !rests) ? far : null);
+  const up = MAQAM_UPPER.ON && !other ? upperOf(N, win) : null; if (up) other = up;
+  const close = !!other;
   const step = secondStep(N, win.tonic);
+  const jwhy = jw ? `; lower jins at ${jw.H}: 2nd ${jw.step2} (${jw.n2}), 3rd ${jw.step3} (${jw.n3}) -> ${jw.fams ? jw.fams.join('/') + (jw.strong ? '' : ' (order only)') : 'silent'}` : '';
   const why = `rests on ${SOLFA[win.tonic]} (home ${win.home.toFixed(2)}${far ? `, next ${SOLFA[far.tonic]} ${far.home.toFixed(2)}` : ''}); `
     + `notes fit ${label(win)} (${win.cost.toFixed(3)}, best ${best.toFixed(3)})${step != null ? `; second step measured ${step} half steps` : ''}`;
   return {
     fam: FAM_LABEL(win.fam), tonic: SOLFA[win.tonic], label: label(win), sure: !close, or: close ? { fam: FAM_LABEL(other.fam), tonic: SOLFA[other.tonic], label: label(other) } : null,
-    rests, readerFirst: !!kept, why: why + (kept ? `; the reader's ${label(win)} kept first: the measured evidence for ${label(kept)} is not clear enough` : '') + (rests ? '' : '; the piece does not end on it with two phrase ends there: a part, so not sure') + (weak ? `; ${weak.sides[0]} notes side with ${win.fam}, ${weak.sides[1]} with ${weak.fam}: too few to be sure` : ''), jins: JINS[win.fam], step, cands: cands.slice(0, 5).map((c) => [label(c), +c.cost.toFixed(4), +c.home.toFixed(2)]),
+    rests, readerFirst: !!kept, why: why + (kept ? `; the reader's ${label(win)} kept first: the measured evidence for ${label(kept)} is not clear enough` : '') + (rests ? '' : '; the piece does not end on it with two phrase ends there: a part, so not sure') + (weak ? `; ${weak.sides[0]} notes side with ${win.fam}, ${weak.sides[1]} with ${weak.fam}: too few to be sure` : '') + jwhy + (up ? `; plays ${up.below} notes below its home: maybe the upper part of ${label(up)}` : ''), jins: JINS[win.fam], step, jw, cands: cands.slice(0, 5).map((c) => [label(c), +c.cost.toFixed(4), +c.home.toFixed(2)]),
   };
 }
 // The measured pitch of each written note, as the lab tool takes it from pYIN: the confidence-weighted median of the

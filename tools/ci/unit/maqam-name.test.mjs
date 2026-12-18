@@ -92,3 +92,26 @@ test('keepNamer: two regions are shown only when they are the namer\'s own pair'
   const sure = keepNamer({ fam: 'Bayati', tonic: 're', sure: true, or: null }, mr, [], regions);
   assert.equal(sure.regions, null); assert.equal(sure.mr.or, null); assert.equal(sure.mr.uncertain, false);
 });
+import { MAQAM_JINS, MAQAM_UPPER, lowerJins } from '../../../js/maqam-name.js';
+const at = (on, f) => { const was = { j: MAQAM_JINS.ON, u: MAQAM_UPPER.ON }; Object.assign(MAQAM_JINS, { ON: on.j ?? was.j }); Object.assign(MAQAM_UPPER, { ON: on.u ?? was.u }); try { return f(); } finally { MAQAM_JINS.ON = was.j; MAQAM_UPPER.ON = was.u; } };
+// Bayati on ري with a half-flat مي low (51.3, as the app writes it) and a plain مي♭ an octave up (its upper Nahawand)
+const shuri = [[50, 51.3, 53, 55, 53, 51.3, 50], [55, 57, 58, 60, 62, 63, 62, 60, 58, 57], [62, 63, 62, 60, 58, 57, 55], [58, 57, 55, 53, 51.3, 50], [55, 53, 51.3, 50]];
+test('MAQAM_JINS is off in the app', () => { assert.equal(MAQAM_JINS.ON, false); assert.equal(MAQAM_UPPER.ON, false); });
+test('MAQAM_JINS: a low half-flat مي and a high plain مي♭ is Bayati on ري, not Kurd (off: Kurd first, as today)', () => {
+  const N = tune(shuri);
+  assert.equal(at({ j: false }, () => nameMaqam(N)).fam, 'Kurd');
+  const m = at({ j: true }, () => nameMaqam(N)); assert.equal(m.label, 'Bayati on re');
+});
+test('MAQAM_JINS: a real Kurd second step (1.0) stays Kurd; the jins is measured in the home octave', () => {
+  const kurd = shuri.map((p) => p.map((x) => (x === 51.3 ? 51 : x)));
+  const m = at({ j: true }, () => nameMaqam(tune(kurd))); assert.equal(m.fam, 'Kurd'); assert.equal(m.tonic, 're');
+  const J = lowerJins(tune(kurd).map((n, i, a) => ({ ...n, p: n.fine })), 2); assert.equal(J.H, 50); assert.deepEqual(J.fams, ['Kurd']);
+});
+test('MAQAM_UPPER: a clip resting on صول with nothing below it is not sure Nahawand: Bayati on ري beside it', () => {
+  const upper = [[55, 57, 58, 60, 58, 57, 55], [58, 60, 62, 63, 62, 60, 58, 57], [62, 60, 58, 57, 55], [57, 58, 57, 55]];
+  assert.equal(at({ u: false }, () => nameMaqam(tune(upper))).sure, true);
+  const m = at({ u: true }, () => nameMaqam(tune(upper)));
+  assert.equal(m.label, 'Nahawand on sol'); assert.equal(m.sure, false); assert.equal(m.or.label, 'Bayati on re');
+  const below = [[55, 53, 51, 50, 51, 53, 55], ...upper];   // plays the 4th below its home: today's answer stays
+  assert.equal(at({ u: true }, () => nameMaqam(tune(below))).or?.label === 'Bayati on re', false);
+});
