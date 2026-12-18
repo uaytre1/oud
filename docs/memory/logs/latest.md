@@ -124,6 +124,24 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 
 # The last seven days (newest first)
 
+### 2026-12-18 (noon) [claude] Build 2026-12-18.909 prepared (not live): long uploads go on after a stop; memory checked
+- What 909 adds to 908: UPLOAD_RESUME (on), READ_MEMO (on), and the restart message for a second stop at the same point ("trim it to the part you want (1 or 2 minutes) and choose it again"; seen once in Chromium: stopped in The Ear, chosen again, stopped again in The Ear). BUILD, version.json and CACHE say 2026-12-18.909; js/upload-resume.js is in the worker's list.
+- Memory of the page process (Chromium, 3 min recording, the same notes and maqam as the reference in every run):
+
+  | Run | The Ear | Tremolos | Whole upload |
+  |---|---|---|---|
+  | resume off, twice | 486 / 476 MiB | 465 / 392 | 571 / 529 |
+  | resume on, twice (with the save after the reader) | 347 / 338 | 503 / 277 | 596 / 430 |
+  | resumed in a new browser process, twice | 477 / 442 | 475 / 519 | 514 / 531 (81 s and 90 s instead of about 260 s) |
+  | resumed after a reload in the same process | 590 | 473 | 670 |
+  | before both switches (b0f9fd8) | 482 | 567 | 606 |
+  | 5 min: before both switches / with both | 529 / 379 | 411 / 350 | 792 / 714 |
+
+- The lead's 841 MiB was the stopped page's memory still held by the same process after a reload: the page's own JS memory is 34-37 MiB in every run. A page the phone ends starts again in a new process (the "new browser process" rows).
+- Busy machine: the second "on" run, the 3 min "before" run and both 5 min runs ran while video jobs ran; their times are not measurements (their memory and notes are).
+- Tested: an install of 908 (the real 908 files) sees Tap to update, loads 909, keeps a saved take and a setting, and opens offline (a scratch copy of tools/lab/offline_update_test.cjs serving the old tree, then the new); the usual offline update test; unit tests; docs check.
+- Not tested: an iPhone, the Safari engine, a real stop by the phone.
+
 ### 2026-12-18 (morning, 11) [claude] The reader faster with not one number changed (READ_MEMO, ON)
 - js/upload-analyze.js (reader): READ_MEMO gives back a result already computed instead of computing it again: the pitch read of a note window (pyinF0: 1633 calls, 825 different, on 60 s), the partials of a note window (peaks), the window shapes (Hann, per length), and in witnesses the partial match of every other note, which was computed again for each note (time grew with the square of the notes).
 - Proof, `node tools/lab/exam/same_reading.mjs READ_MEMO <recordings>` (new: reads each recording with the switch off then on and compares the results field by field, only the run's own time and the switch list left out): 11 of 11 exactly the same (dev real: pilot-auto, Player 1 حب من تحب, owner-video1, pilot-song1; made: three حب من تحب dev copies; damaged: echo; hard: اعبر, شكواي with a hand drum; the 3 min recording). Since the results are identical, every exam card is unchanged; the cards were not re-run.
