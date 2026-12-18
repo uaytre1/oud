@@ -1,8 +1,8 @@
 {
- "updated": "2026-12-18T12:25:00+03:00",
+ "updated": "2026-12-18T12:45:00+03:00",
  "build": "2026-12-18.908",
- "headline": "Your ear found videos that passed every check and are still wrong",
- "sub": "You listened to 16. Five are right and stay ready to post. Five were pulled back. The cause is being measured; the upload is now the first priority.",
+ "headline": "The notes were right: the videos showed the wrong part of the song",
+ "sub": "With the real recording beside the video, your ear found no wrong notes. The video maker had picked a middle part; people know the start. The timing of the notes is also off on three songs. Both are being fixed.",
  "needs_you": [],
  "now": [
   {
@@ -22,6 +22,12 @@
   }
  ],
  "changed": [
+  {
+   "t": "12:45",
+   "at": "2026-12-18T12:45:00+03:00",
+   "title": "Your ear, with the recording beside the video",
+   "note": "متشابهة بالدور, هزمتني and اسمحيلي: right notes, wrong part of the song, and on two the rhythm is off. من عذابي also misses repeats. The videos will be made again from the start of each recording."
+  },
   {
    "t": "12:20",
    "at": "2026-12-18T12:20:00+03:00",
@@ -210,8 +216,8 @@
  "asks": [
   {
    "title": "Tell me what kind of wrong it is",
-   "state": "yours",
-   "note": "A short page on your Mac: Compare - what kind of wrong. For five songs, the real recording, then the video, then one tap."
+   "state": "done",
+   "note": "Answered: the part and the timing, not the notes."
   },
   {
    "title": "Try the new version on your iPhone",
@@ -407,7 +413,7 @@
  "failed": [
   {
    "title": "Checks that pass a video your ear calls all wrong",
-   "note": "The note check, the sound check and the wrong-key check all passed متشابهة بالدور and هزمتني. They prove picks and a constant key, not that the tune is right."
+   "note": "They passed the right notes, but nothing checked that the part is the one people know or that the rhythm feels right."
   },
   {
    "title": "اعبر whole song with the fast picks added (version 3)",
