@@ -128,3 +128,11 @@ ear", and so that "getting over the test won't work anymore". Before this, chang
    scatter; witness 2 is where on the neck the notes lie (the share inside first position, 41 + x .. 67 + x); a move is applied
    only when witness 1 names one and the neck does not speak against it. Prints per item the move, right or wrong against
    the established answers (TRUE_X in the file, with where each comes from), and the tuning in plain words.
+15. **The maqam's name from measured pitch and where the tune rests** (MAQAM_NAME, 2026-12-18, Builder 3; switch OFF):
+   `python tools/lab/exam/maqam_fine.py <list.json> <out dir>` writes, for readings that already exist (the video maker's
+   read.json beside its pYIN.npz), every note with its measured pitch minus the tuning offset; then `node
+   tools/lab/exam/maqam_name.mjs <out dir> [--set tune|look|none] [--why] [--names]` scores `js/maqam-name.js` in the
+   READER's own key (family + home as the reader names notes; a wrong key is KEY_WITNESS's, not counted here), and `node
+   tools/lab/exam/maqam_name.mjs --exam <exam dir> [--hash h] [--list]` scores it names-only on the open exam's dev half
+   (its cache carries no measured pitch). The list, the truth and the sets chosen before the first run are private
+   (Support/State/exam/maqam-name). Nothing is read again.
