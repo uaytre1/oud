@@ -1,8 +1,8 @@
 {
- "updated": "2026-12-18T03:28:46+03:00",
- "build": "2026-12-14.4",
- "headline": "Night work: fast notes, the drum, the maqam, your video maker",
- "sub": "The live app is unchanged. One big list is ready: 174 items.",
+ "updated": "2026-12-18T09:05:00+03:00",
+ "build": "2026-12-18.908",
+ "headline": "Morning: your app has a new version, and five new songs are ready to post",
+ "sub": "The new version is live; your phone shows Tap to update. Not yet tried on a real iPhone. Six more songs wait for your ear; each says why.",
  "needs_you": [],
  "now": [
   {
@@ -11,22 +11,41 @@
    "what": "Checks every result, pushes what passes, picks what can be picked without you."
   },
   {
-   "who": "Builder A (Opus)",
+   "who": "Builder 1 (app)",
    "state": "working",
-   "what": "Fast notes and tremolos, the hard-songs exam, then the key and the tuning."
+   "what": "Last checks for the newer app, then a second check of the key from the open strings."
   },
   {
-   "who": "Builder B (Opus)",
+   "who": "Builder 2 (videos)",
    "state": "working",
-   "what": "The video maker with a drop folder, then all named songs through it."
-  },
-  {
-   "who": "List maker (Opus)",
-   "state": "working",
-   "what": "One big to-do list from everything you said."
+   "what": "Every button of the video maker tested; now copies of the talking lessons with only the playing."
   }
  ],
  "changed": [
+  {
+   "t": "08:32",
+   "at": "2026-12-18T08:32:00+03:00",
+   "title": "The new app version is live",
+   "note": "Every exam is at least as high as before and one more tremolo is right (34 of 34). Your takes and settings stay. The old version is saved and can come back."
+  },
+  {
+   "t": "08:13",
+   "at": "2026-12-18T08:13:05+03:00",
+   "title": "Your video maker works from start to end",
+   "note": "Drop a video, name it, choose; it makes the video, the note sheet and the caption, and says Ready or Needs your ear."
+  },
+  {
+   "t": "07:40",
+   "at": "2026-12-18T07:40:00+03:00",
+   "title": "Five new songs ready to post",
+   "note": "Numbers 9 to 13, dark and light, each with a caption. Whole songs and note sheets for followers too."
+  },
+  {
+   "t": "06:40",
+   "at": "2026-12-18T06:40:00+03:00",
+   "title": "The home note of a maqam, from several recordings",
+   "note": "Four recordings of محتار ادور انا compared agree on كرد لا, which is right."
+  },
   {
    "t": "04:20",
    "at": "2026-12-18T04:20:00+03:00",
@@ -58,10 +77,6 @@
   {
    "title": "The drop folder",
    "note": "Video in, video out"
-  },
-  {
-   "title": "The newer app live",
-   "note": "After its last checks"
   }
  ],
  "numbers": [
@@ -170,6 +185,41 @@
  "page": 11,
  "asks": [
   {
+   "title": "Try the new version on your iPhone",
+   "state": "yours",
+   "note": "Open the app and tap Tap to update. Then one upload and one Slowly lesson. It was tested on the Mac only; tell me if anything is worse and the old version comes back."
+  },
+  {
+   "title": "Listen: انا الي عذبني حبيبي",
+   "state": "yours",
+   "note": "The player's oud probably has a فا string; the strings and fingers on the cards may be wrong for a normal oud. Listen at 40 and 60 s of the whole song."
+  },
+  {
+   "title": "Listen: عيني يامطراي",
+   "state": "yours",
+   "note": "The short part failed the strict check: a note at 14 s and a missing one at 15 s."
+  },
+  {
+   "title": "Listen: من عذابي",
+   "state": "yours",
+   "note": "The short part failed the strict check at 30, 35 and 36 s; the key may be two half steps off."
+  },
+  {
+   "title": "Listen: تقاسيم بيات",
+   "state": "yours",
+   "note": "The name says بيات, the notes measure like عجم فا. Your ear decides which is right."
+  },
+  {
+   "title": "Listen: خطر غصن القنا",
+   "state": "yours",
+   "note": "A lesson with talking: silences of up to 4 s where the teacher speaks."
+  },
+  {
+   "title": "Listen: أحب الليل والسهره",
+   "state": "yours",
+   "note": "Probably a lesson with talking: it starts with a 6 s silence."
+  },
+  {
    "title": "Listen to the new whole version of the fast song",
    "state": "yours",
    "note": "In Downloads, For followers. Tell me where picks are missing."
@@ -202,7 +252,7 @@
   {
    "title": "The right key for any tuning",
    "state": "building",
-   "note": "From the open strings, so a low-tuned oud no longer moves every note."
+   "note": "A key check from the open strings now shows a \"may be\" line on three songs; it moves no notes until your ear agrees."
   },
   {
    "title": "The maqam from the whole song",
@@ -210,19 +260,14 @@
    "note": "The app was right on real recordings; wrong names came from hand-typed labels. Short parts stay hard."
   },
   {
-   "title": "Your own video maker: drop a video, get the video",
-   "state": "building",
-   "note": "A drop folder in Downloads. Cleans the sound if needed, splits the cards, makes video and note sheet alone."
-  },
-  {
    "title": "A harder exam: drum, singing, fast playing",
    "state": "building",
    "note": "The old exam could not see this week's problems."
   },
   {
-   "title": "The newer app goes live",
-   "state": "building",
-   "note": "Same scores as the live one so far. Last checks tonight. The old version is saved."
+   "title": "The newer app is live",
+   "state": "done",
+   "note": "Live since the morning of 18 December. Same scores or higher on every exam. The old version is saved."
   },
   {
    "title": "One big list of everything you ever asked",
@@ -250,14 +295,19 @@
    "note": "Needs five minutes of your phone."
   },
   {
+   "title": "Your own video maker: drop a video, get the video",
+   "state": "done",
+   "note": "Every button was tested. It cleans the sound, splits the cards, makes the video and the note sheet, and asks you only the maqam."
+  },
+  {
    "title": "Whole songs and note sheets for followers",
    "state": "done",
-   "note": "Three songs so far, each with a phone-size copy."
+   "note": "Twelve songs, each with a phone-size copy."
   },
   {
    "title": "Short videos ready to post, dark and light",
    "state": "done",
-   "note": "Seven songs in Downloads, TikTok - Ready to post."
+   "note": "Thirteen songs so far (numbers 1 to 13), in Downloads, TikTok - Ready to post."
   },
   {
    "title": "The wrong maqam names found and corrected",
@@ -267,7 +317,7 @@
   {
    "title": "Everything saved on GitHub, with points to go back to",
    "state": "done",
-   "note": "The live app is unchanged."
+   "note": "With a restore point from before the new version."
   },
   {
    "title": "Downloads sorted, nothing deleted",
@@ -277,12 +327,16 @@
  ],
  "ready": [
   {
-   "title": "Whole songs for followers",
-   "note": "Three songs with note sheets, each with a phone-size copy. In Downloads, TikTok - Ready to post, For followers."
+   "title": "Five new songs to post (9 to 13), dark and light, with captions",
+   "note": "اسمحيلي يالغرام · دمعة حزن · متشابهة بالدور · هزمتني · جادك الغيث"
   },
   {
-   "title": "Short videos to post",
-   "note": "Seven songs, dark and light, with captions."
+   "title": "Whole songs and note sheets for followers",
+   "note": "Twelve songs, to send privately. In For followers."
+  },
+  {
+   "title": "Your video maker",
+   "note": "Double-click Oud Video Maker in the Oud Video Maker folder of your home folder. Drop a video, type the name, choose dark or light, video or note sheet, short or whole, and press Make it."
   },
   {
    "title": "The one big list",
@@ -312,8 +366,8 @@
   },
   {
    "what": "The newer app",
-   "pick": "Live when its tests pass",
-   "why": "The old one is saved as a restore point."
+   "pick": "Made live after its tests passed",
+   "why": "Nothing scored lower than the old one, which is saved as a restore point."
   },
   {
    "what": "A third AI on the upload",
@@ -322,6 +376,22 @@
   }
  ],
  "failed": [
+  {
+   "title": "The home note from how long notes last",
+   "note": "On whole songs with singing or a drum it lands on passing notes. Not used."
+  },
+  {
+   "title": "The home note from the silences",
+   "note": "Made the key worse (3 right of 11 became 2). Switched off."
+  },
+  {
+   "title": "The home note from the cleaned sound",
+   "note": "Right on 2 of 6, no better than before. Not used."
+  },
+  {
+   "title": "Extra drum cleaning",
+   "note": "Cleaner sound, but no better notes yet. Off."
+  },
   {
    "title": "A check for false tremolos",
    "note": "It removed one real tremolo on an unseen test. Switched off."
