@@ -124,6 +124,13 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 
 # The last seven days (newest first)
 
+### 2026-12-18 (night) [claude] Build 2026-12-18.911 prepared (not live): MAQAM_REST and MAQAM_UPPER on
+- release/911 = live 910 + fix/maqam (ee03491) merged, MAQAM_REST and MAQAM_UPPER switched on; JINS, DIR, SIKAH, SPELL off. Conflicts kept 910's sureness: main's showOr (no "X or X", still not sure) and main's same-home filter (`c.fam !== win.fam`; the branch's FAM_LABEL form made two made Nahawand items sure that 910 shows not sure); makeSong keeps the namer's own sureness; the branch's "Mi½♭" display kept (cannot show while MAQAM_SIKAH is off).
+- Maqam exam (cached notes), 910 -> 911: tune right 28 -> 28 of 39, sure and wrong 2 -> 2 (the teacher's انتحل copies); held-out 25 -> 25 of 36, sure and wrong 0 -> 0, truth in the "or" 1 -> 8; fresh sure and wrong 0 -> 0; made 54 sure and wrong 9 -> 0; real 16 and made 24 right unchanged, sure and wrong unchanged (1 / 0, 0). Item by item over 130 items: no first name changed, none made sure, none right before wrong now. Cost: sure and right falls (tune 10 -> 8, held 12 -> 8), Nahawand scale drills now say "or Bayati on sol".
+- Tested: release and docs checks, 227 of 227 unit tests, the offline update test, an update from the real 910 files (Tap to update, take and setting kept, opens offline as 911 with REST and UPPER on in the cached module), the upload review test, the smoke test (16 screens online, 4 offline), a walk at 390 px with no error; notes, levels and tuning identical with REST and UPPER off and on (one real, one made recording, fresh processes); a made upload through the page shows "Nahawand on صول / Bayati on ري", not sure, in normal mode and in the private trial.
+- Not tested: a real iPhone or iPad, the Safari engine (Chromium only).
+- Next: the lead reviews release/911, sets a restore point, merges and pushes, then checks the public site serves 911.
+
 ### 2026-12-18 (late night) [claude] Maqam: a fresh exam part, Sikah and Huzam, Rast's falling si flat, a part is never sure (Builder 8b, all OFF)
 - Plan (before coding): grow the exam with real recordings in the missing families (truth from two web sources or a
   player's on-screen title), judge what exists by family, then build the owner's video of the eight maqams: Sikah on mi
