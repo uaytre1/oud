@@ -17,6 +17,7 @@ const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
 const FLAGS = new Set(['--hash', '--probe-only', '--snapshot']);   // the options without a value
 const [rec, out] = args.filter((a, i) => !a.startsWith('--') && !(i > 0 && args[i - 1].startsWith('--') && !FLAGS.has(args[i - 1])));
+const PROBE_WORDS = opt('--probe-words', null) ? new RegExp(opt('--probe-words', null)) : null;   // --probe <s> counts from when the page says these words, not from the reader's start
 const PROBE = opt('--probe', null), PROBE_ONLY = args.includes('--probe-only'), SNAPSHOT = args.includes('--snapshot');
 const CPU = +opt('--cpu', 1), PORT = +opt('--port', 8794), LIMIT = +opt('--limit', 600) * 1000, HASH = args.includes('--hash');
 const SW = Object.fromEntries((opt('--query', '') || '').split('&').filter(Boolean).map((kv) => kv.split('=')));
@@ -133,7 +134,7 @@ const ROOT = path.resolve(__dirname, '../../..');
   while (Date.now() - t0 < LIMIT) {
     await page.waitForTimeout(2000);
     if (PROBE != null && !probed) {
-      if (!readerAt) { try { if (await page.evaluate(() => window.__wmsg.some((m) => m[1] === 'upload-worker.js' && m[2] === 'start'))) readerAt = Date.now(); } catch (_) {} }
+      if (!readerAt) { try { if (PROBE_WORDS ? PROBE_WORDS.test(await page.evaluate(() => document.body.innerText)) : await page.evaluate(() => window.__wmsg.some((m) => m[1] === 'upload-worker.js' && m[2] === 'start'))) readerAt = Date.now(); } catch (_) {} }
       if (readerAt && Date.now() - readerAt >= +PROBE * 1000) { paused = true; await new Promise((r) => setTimeout(r, 500)); probed = { atSec: +((Date.now() - t0) / 1000).toFixed(1), ...(await probe()) }; console.log('PROBE', JSON.stringify(probed)); if (PROBE_ONLY) { why = 'probe only'; break; } paused = false; }
     }
     let txt = '';
