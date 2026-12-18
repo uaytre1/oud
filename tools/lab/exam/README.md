@@ -103,3 +103,11 @@ ear", and so that "getting over the test won't work anymore". Before this, chang
    a same-pitch true neighbour under 150 ms) right for the analyzer and as saved, against all other notes. On .79 (analyzer
    5f616e5a82): tremolo exam dev 21 of 34 strict, 25 octave-free; Player 1 real tremolo-kind 36/43 -> 39/43 as saved, the
    made hard copy 10/14 -> 13/14 (the critic's numbers). `node tools/lab/exam/trem.mjs <trem-exam dir> dev --lines` alone.
+11. **The hard part** (2026-12-18, overnight queue A1): whole real recordings the parts above lack (a hand drum, singing,
+   very fast playing, ouds tuned far from normal), each with its known answer: `node tools/lab/exam/hard.mjs
+   ../Support/State/exam/hard [--only id,id]` (one at a time: about 10 minutes the first time, then cached per reader
+   version like score.mjs). The answers are `hard.json`, written by `make_truth.py` in that folder (private: other players'
+   recordings, outside git), each with a line saying where it comes from and how sure it is. Notes are scored by
+   `compare()` above (extra = written notes left over inside the truth's span); اعبر على جفوني has times only and its
+   known strokes are a lower bound (the owner hears faster picks), so only right and extra are scored there. Per
+   recording: the key (tonic) and the maqam family against the known answer. The card is saved in `cards/<reader>.txt`.

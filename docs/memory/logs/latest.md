@@ -121,6 +121,13 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 
 # The last seven days (newest first)
 
+### 2026-12-18 (night, 2) [claude] The hard-songs exam: a card for drum, singing, fast playing and odd tunings
+
+- Added tools/lab/exam/hard.mjs (exam README item 11): reads ten whole real recordings with the current reader (cached per reader version) and prints notes right / wrong name / missed / extra, the key (tonic) and the maqam family against known answers. Answers and recordings are private (Support/State/exam/hard: hard.json, make_truth.py, audio/). No app code changed, no switch.
+- Answers: حب من تحب whole (approved Player 1 chart, 203 notes; Bayati on Re); اعبر على جفوني (161 proven or likely strokes, times only, a LOWER BOUND: the owner hears faster picks and tremolos, so missed is not scored; Saba on La); محتار ادور انا recording 3 (182 sure notes of its sheet, 33 unsure count neither way; reader-made, a reference) and recordings 1, 2, 4 maqam only (Kurd on La); شكواي (276 notes of the checked video job; Bayati on Re); راح الحبيب راح (the 40 notes of the posted part; Bayati on Re, owner-confirmed); عيني يامطراي (maqam only, Bayati on Re, not confirmed); انتحل شخصيتك (maqam only, Bayati on La: his own sheet).
+- Baseline, reader b26e897118 (build 908): notes right 378 of 701 (53.9 %), wrong name 291, missed 32, extra 153; اعبر strokes right 140 of 161, extra 6, 47 on drum hits. Key right 1 of 10, maqam family right 4 of 10. Per song: حب من تحب 184/203, extra 16, Bayati on re (right); اعبر Saba on re (key wrong); محتار 157/182, extra 64, Ajam on fa in all four (same notes as Kurd on la: the home note is wrong); شكواي 1/276 because the whole song is read 5 half steps off (247 right after the shift; Bayati on sol); راح 36/40 but Ajam on si; عيني Bayati on la; انتحل Ajam on si.
+- Next: A10 (fast picks and tremolos in اعبر), then the key and the tuning from the open strings (A2 + A9), judged on this card.
+
 ### 2026-12-18 (night) [claude] حب من تحب is Bayati on Re: label and exam answer key corrected
 
 - js/songs/hob-min-tihib.js: maqam 'Bayati on Re' (was 'Nahawand on Sol', typed by hand 2026-11-21; the reader on the whole recording and the measured steps say Bayati on Re; Nahawand on Sol is its upper part). No note changed. The exam's answer key (Support/State/exam charts.json, made/made.json, noisy/noisy.json; the old files kept beside them as *.before-2026-12-18) says Bayati on Re too.
