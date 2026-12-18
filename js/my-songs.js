@@ -14,6 +14,9 @@ import { zipBlob, shareFile } from './takes.js';
 import { maqamLabel } from './notes.js';
 
 const DB = 'oudcoach-mysongs', STORE = 'songs', MAX_SECONDS = 300;
+// UP_MEMORY_PEAK (2026-12-18, Builder 9): a step mark for tools/lab/ui-tests/upload-memory-peak.cjs, which defines
+// window.__upMark; in the app nothing defines it, so this does nothing
+const memMark = (k) => { try { globalThis.__upMark?.(k); } catch (_) { /* a test hook only */ } };
 function open() {
   return new Promise((res, rej) => {
     const r = indexedDB.open(DB, 1);
@@ -955,6 +958,7 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
     try {
       let ab, full;
       try { ({ ab, full } = await decodeRecording(file)); } catch (e) { throw new Error(e && e.plain ? e.message : NOT_SOUND); }
+      memMark('decoded');
       if (job !== me) return;
       const ch = ab.numberOfChannels, n = Math.min(ab.length, Math.round(MAX_SECONDS * ab.sampleRate));
       const duration = Math.max(full || 0, ab.length / ab.sampleRate);   // UP_CUT: the whole recording's length, though only its start was decoded
@@ -1054,6 +1058,7 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
         for (let c = 0; c < ch; c++) { const d = ab.getChannelData(c); for (let i = 0; i < n; i++) x[i] += d[i] / ch; }
       }
       ab = null;
+      memMark('mixed to mono');
       goP(me, 'open', 0.9);
       // UPLOAD_RESUME (js/upload-resume.js): the same sound read before by this build, stopped after a finished step
       let fp = null, kept0 = null;
@@ -1061,14 +1066,16 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
         try { fp = await fingerprint(x, rate, [build(), MAX_SECONDS, !!allowSpeech, !!privateTrial()].join('|')); kept0 = await loadStep(fp); }
         catch (e) { log.errors.push('resume: ' + (e && e.message || e)); fp = null; kept0 = null; }
         if (job !== me) return;
+        memMark('fingerprint');
         if (kept0) { markResumed(fp).catch(() => {}); log.resumed = { step: kept0.step, at: new Date(kept0.at).toISOString(), tries: (kept0.resumes || 0) + 1 }; if (kept0.read?.sec > 0) me.tookBefore = { read: kept0.read.sec }; }
       }
       let y44 = null, y22, y32 = null, y16 = null;
       if (kept0) y22 = await resample(x, rate, 22050);   // only The Ear's copy: the reader's result is kept
-      else { y44 = await resample(x, rate, 44100); y22 = await resample(x, rate, 22050); y32 = await resample(x, rate, 32000); y16 = await resample(x, rate, 16000); }
+      else { y44 = await resample(x, rate, 44100); memMark('y44'); y22 = await resample(x, rate, 22050); memMark('y22'); y32 = await resample(x, rate, 32000); memMark('y32'); y16 = await resample(x, rate, 16000); memMark('y16'); }
       x = null;
       if (job !== me) return;
       const yEar = kept0 ? y22 : y22.slice();   // the recording for the page's ear (y22 goes to the worker)
+      memMark('yEar');
       step('resampled');
       goP(me, 'read', 0);
       const r = kept0 ? kept0.r : await new Promise((res, rej) => {
@@ -1087,6 +1094,7 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
         try { w.postMessage({ y22, y32, y44, y16, neural, checkSpeech: privateTrial() && !allowSpeech }, [y22.buffer, y32.buffer, y44.buffer, y16.buffer]); }
         catch (err) { stop(); rej(err); }
       });
+      memMark('reading received');
       if (job !== me) return;
       me.nSugg = (r.suggestions || []).length; me.nTrem = r.earTrem && r.tremolo ? r.tremolo.length : 0;
       step('read'); log.notesRead = kept0?.read ? kept0.read.notes : r.notes.map((n) => n.slice()); log.levelsRead = kept0?.read ? kept0.read.levels : r.levels ? r.levels.slice() : null;
@@ -1102,6 +1110,7 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
       const odd = notOud(r, NOTES);
       if (odd) { log.notOud = odd; throw new Error(NOT_OUD); }
       await finishReading(r, yEar, NOTES, { onStep: (k, f) => goP(me, k, f), mark: step, errors: log.errors, alive: () => job === me, from: kept0 ? kept0.step : null, save: fp ? (k) => saveStep(fp, k, r, readLog) : null });
+      memMark('ear done');
       if (job !== me) return;
       if (!r.notes.some(n => n[3] !== 'g')) {
         throw new Error('No clear notes could be confirmed for practice. Try a short passage with clearly picked oud notes.');
