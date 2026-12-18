@@ -107,3 +107,92 @@ test('bandLevel and rsAttacks: the same values; the caches go at release', () =>
   LONG_OPT.ON = true; try { const r1 = S.rsAttacks(y); R.releaseLongCaches(); const r2 = S.rsAttacks(y); same(r1, r2); assert.notEqual(r1, r2); R.releaseLongCaches(); } finally { LONG_OPT.ON = false; }
   assert.deepEqual(arr(y), y0);
 });
+
+// ---- pyin
+for (const [sr, fmin, frame, hop] of [[22050, 60, 2048, 256], [44100, 65, 2048, 256], [22050, 60, 1024, 128], [22050, 60, 2048, 2048]]) {
+  test(`pyin: the same f0, voiced and vprob (sr ${sr}, frame ${frame}, hop ${hop})`, () => {
+    const y = oud(sr === 44100 ? 1.5 : 2.5, sr), y0 = arr(y);
+    const [a, b] = both(() => pyin(y, { fmin, fmax: 900, sr, frame, hop }));
+    assert.deepEqual(Object.keys(b), Object.keys(a));
+    same(arr(a.f0), arr(b.f0)); same(arr(a.voiced), arr(b.voiced)); same(arr(a.vprob), arr(b.vprob));
+    if (hop <= 256) assert.ok(arr(a.voiced).some(Boolean) && !arr(a.voiced).every(Boolean));
+    assert.deepEqual(arr(y), y0);
+  });
+}
+test('pyin: empty and one-sample input', () => {
+  for (const y of [new Float32Array(0), new Float32Array([0.3])]) {
+    const [a, b] = both(() => pyin(y, { fmin: 60, fmax: 900, sr: 22050, frame: 2048, hop: 256 }));
+    same(arr(a.f0), arr(b.f0)); same(arr(a.voiced), arr(b.voiced)); same(arr(a.vprob), arr(b.vprob));
+  }
+});
+
+// the original Viterbi loop, word for word (js/upload-analyze.js pyin), as the reference
+function viterbiRef({ nf, nB, nS, hw, ltri, rowLog, lsw, logObs, fmin, bps, TINY }) {
+  let V = new Float64Array(nS), V2 = new Float64Array(nS); const ptr = new Uint16Array(nf * nS);
+  for (let s = 0; s < nS; s++) V[s] = logObs(0, s) + Math.log(1 / nS + TINY);
+  for (let t = 1; t < nf; t++) {
+    for (let j = 0; j < nS; j++) {
+      const vj = j >= nB ? 1 : 0, pj = j - vj * nB; let best = -Infinity, bk = 0;
+      for (let vi = 0; vi < 2; vi++) {
+        const sw = lsw[vi === vj ? 0 : 1];
+        for (let pi = Math.max(0, pj - hw); pi <= Math.min(nB - 1, pj + hw); pi++) {
+          const k = vi * nB + pi, v = V[k] + sw + ltri[Math.abs(pj - pi)] - rowLog[pi];
+          if (v > best) { best = v; bk = k; }
+        }
+      }
+      ptr[t * nS + j] = bk; V2[j] = logObs(t, j) + best;
+    }
+    [V, V2] = [V2, V];
+  }
+  let st = 0; for (let s = 1; s < nS; s++) if (V[s] > V[st]) st = s;
+  const f0 = new Float64Array(nf), voiced = new Uint8Array(nf);
+  for (let t = nf - 1; t >= 0; t--) { voiced[t] = st < nB ? 1 : 0; f0[t] = voiced[t] ? fmin * 2 ** ((st % nB) / (12 * bps)) : NaN; if (t) st = ptr[t * nS + st]; }
+  return { f0, voiced };
+}
+function problem(nB, hw, nf, obsOf) {   // a Viterbi problem in pyin's own form (Maps of bin -> probability per frame)
+  const TINY = 2.2250738585072014e-308, half = (2 * hw + 2) / 2, tri = Float64Array.from({ length: hw + 1 }, (_, k) => (half - k) / half);
+  const rowLog = new Float64Array(nB);
+  for (let i = 0; i < nB; i++) { let s = 0; for (let j = Math.max(0, i - hw); j <= Math.min(nB - 1, i + hw); j++) s += tri[Math.abs(j - i)]; rowLog[i] = Math.log(s); }
+  const obsList = Array.from({ length: nf }, (_, t) => obsOf(t)), vprob = Float64Array.from(obsList, (o) => Math.min(1, [...o].reduce((a, [b, v]) => a + (b < nB ? v : 0), 0)));
+  const logObs = (t, s) => { if (s >= nB) return Math.log((1 - vprob[t]) / nB + TINY); const v = obsList[t].get(s); return Math.log((v || 0) + TINY); };
+  return { nf, nB, nS: 2 * nB, hw, ltri: Float64Array.from(tri, Math.log), rowLog, lsw: [Math.log(0.99), Math.log(0.01)], logObs, fmin: 60, bps: 10, vprob, TINY, obsList };
+}
+const runLong = (P) => S.viterbiLong(P, { f0: null, voiced: null, vprob: P.vprob });
+test('Viterbi: random problems give the reference path, half-width 3, 25, 63 and 64 (two-byte fallback)', () => {
+  for (const [nB, hw] of [[40, 3], [120, 25], [200, 63], [300, 64]]) {
+    const P = problem(nB, hw, 60, () => { const m = new Map(); const k = Math.floor(rnd() * 4); for (let i = 0; i < k; i++) m.set(Math.floor(rnd() * (nB + 1)), rnd() * 0.3); return m; });
+    const a = viterbiRef(P), b = runLong(P);
+    same(arr(a.f0), arr(b.f0), `hw ${hw}`); same(arr(a.voiced), arr(b.voiced), `hw ${hw}`);
+  }
+});
+test('Viterbi: one byte holds every back-pointer up to half-width 63; 255 is state 0', () => {
+  for (const hw of [1, 15, 25, 63]) {
+    const nB = 200;
+    for (let pj = 0; pj < nB; pj += 7) for (let pi = Math.max(0, pj - hw); pi <= Math.min(nB - 1, pj + hw); pi++) for (const vi of [0, 1]) {
+      const k = vi * nB + pi, c = S.packPtr(k, pj, nB, hw);
+      assert.ok(c >= 0 && c <= 254); assert.equal(S.unpackPtr(c, pj, nB, hw), k);
+    }
+    assert.equal(S.unpackPtr(S.packPtr(0, nB - 1, nB, hw), nB - 1, nB, hw), 0);   // bk kept at 0 outside the window
+  }
+});
+test('Viterbi: a tie one rounding step wide goes the same way off and on (the review\'s first form flipped it)', () => {
+  // two predecessors of voiced bin 0, pi = 0 and pi = 1, whose sums differ by one rounding step, so that the order of the
+  // additions decides the winner: the new loop must pick what the old one picks
+  const nB = 3, hw = 1, P = problem(nB, hw, 2, (t) => (t === 0 ? new Map() : new Map([[0, 0.9]])));
+  P.rowLog = Float64Array.of(Math.log(1.5), Math.log(1.6), Math.log(1.5)); P.ltri = Float64Array.of(Math.log(1), Math.log(0.5));   // the review's numbers
+  const { ltri, rowLog, lsw, TINY } = P, c0 = Math.log(1 / (2 * nB) + TINY), base = P.logObs;
+  const orig = (v0, v1) => ((v1 + lsw[0]) + ltri[1]) - rowLog[1] > ((v0 + lsw[0]) + ltri[0]) - rowLog[0];
+  const flip = (v0, v1) => ((v1 - rowLog[1]) + ltri[1]) + lsw[0] > ((v0 - rowLog[0]) + ltri[0]) + lsw[0];   // the review's first form
+  // the start values V[s] = logObs(0, s) + c0 are set to the review's V0 = -63.7, V1 = -62.94231429830248 exactly
+  const F = new Float64Array(1), I = new BigInt64Array(F.buffer), ulp = (x, k) => { F[0] = x; I[0] += BigInt(k); return F[0]; };
+  const startOf = (V) => { for (let k = -8; k <= 8; k++) { const d = ulp(V - c0, k); if (d + c0 === V) return d; } return null; };
+  const V0 = -63.7, V1 = -62.94231429830248, d0 = startOf(V0), d1 = startOf(V1);
+  assert.ok(d0 != null && d1 != null);
+  assert.notEqual(orig(V0, V1), flip(V0, V1), 'the order of the additions decides this tie');
+  P.logObs = (t, s) => (t > 0 ? base(t, s) : s === 0 ? d0 : s === 1 ? d1 : -1e4);
+  const a = viterbiRef(P), b = runLong(P);
+  same(arr(a.f0), arr(b.f0)); same(arr(a.voiced), arr(b.voiced));
+  assert.equal(b.voiced[0], 1);
+  assert.equal(b.f0[0] > P.fmin ? 1 : 0, orig(V0, V1) ? 1 : 0);   // the old order's winner
+  assert.notEqual(b.f0[0] > P.fmin ? 1 : 0, flip(V0, V1) ? 1 : 0);   // and not the first form's
+});

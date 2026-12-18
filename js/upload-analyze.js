@@ -1238,14 +1238,18 @@ export function pyin(y, { fmin, fmax, sr, frame = 2048, hop = 512 }) {
   for (let i = 0; i < 100; i++) bp[i] = betaCdf(thr[i + 1]) - betaCdf(thr[i]);
   const lam = 2, fr = new Float64Array(frame), nfft = 1 << Math.ceil(Math.log2(2 * frame - 1));
   const obsList = new Array(nf), vprob = new Float64Array(nf), yin = new Float64Array(nT), sh = new Float64Array(nT);
-  const d = new Float64Array(maxP + 1), acf = new Float64Array(maxP + 1);
+  const d = new Float64Array(maxP + 1), acf = new Float64Array(maxP + 1), pwr = LONG_OPT.ON ? new Float64Array(nfft) : null;
   for (let t = 0; t < nf; t++) {
     const a = t * hop - h;
     for (let i = 0; i < frame; i++) { const j = a + i; fr[i] = j >= 0 && j < y.length ? y[j] : 0; }
     const p = rfft(fr, nfft); const { re, im } = p;
-    for (let k = 0; k < nfft; k++) { re[k] = re[k] * re[k] + im[k] * im[k]; im[k] = 0; }
-    // inverse FFT of the power spectrum (real and even): forward FFT of it, divided by n
-    const q = rfft(Float64Array.from(re), nfft);
+    let q;
+    if (pwr) { for (let k = 0; k < nfft; k++) pwr[k] = re[k] * re[k] + im[k] * im[k]; q = rfft(pwr, nfft); }   // LONG_OPT: one buffer for every frame
+    else {
+      for (let k = 0; k < nfft; k++) { re[k] = re[k] * re[k] + im[k] * im[k]; im[k] = 0; }
+      // inverse FFT of the power spectrum (real and even): forward FFT of it, divided by n
+      q = rfft(Float64Array.from(re), nfft);
+    }
     for (let k = 0; k <= maxP; k++) acf[k] = q.re[k] / nfft;
     let cs = 0;
     d[0] = 0;
@@ -1291,6 +1295,7 @@ export function pyin(y, { fmin, fmax, sr, frame = 2048, hop = 512 }) {
   const TINY = 2.2250738585072014e-308, lsw = [Math.log(0.99), Math.log(0.01)];
   const ltri = Float64Array.from(tri, (v) => Math.log(v));
   const logObs = (t, s) => { if (s >= nB) return Math.log((1 - vprob[t]) / nB + TINY); const v = obsList[t].get(s); return Math.log((v || 0) + TINY); };
+  if (LONG_OPT.ON) return viterbiLong({ nf, nB, nS, hw, ltri, rowLog, lsw, logObs, fmin, bps, vprob, TINY, obsList }, { f0: null, voiced: null, vprob });
   let V = new Float64Array(nS), V2 = new Float64Array(nS); const ptr = new Uint16Array(nf * nS);
   for (let s = 0; s < nS; s++) V[s] = logObs(0, s) + Math.log(1 / nS + TINY);
   for (let t = 1; t < nf; t++) {
@@ -1315,6 +1320,51 @@ export function pyin(y, { fmin, fmax, sr, frame = 2048, hop = 512 }) {
   }
   return { f0, voiced, vprob };
 }
+
+// LONG_OPT: pyin's Viterbi with the same numbers. (1) The back-pointers in ONE byte when the half-width allows it (hw <= 63):
+// bit 7 = voiced (0) or unvoiced (1) before, bits 0-6 = the bin moved + hw; 255 = state 0 (the start value of bk, kept when
+// no value beat -Infinity). Over 63 the plain two-byte table. (2) One pass over pi for both target states, each keeping
+// its own best: every sum is ((V[k] + sw) + ltri) - rowLog as before (V[k] + sw made once per frame, the same double),
+// and each target still sees vi = 0 before vi = 1 and pi upward, with the same strict '>' (so a tie goes the same way).
+function viterbiLong({ nf, nB, nS, hw, ltri, rowLog, lsw, logObs, fmin, bps, vprob, TINY, obsList }, out) {
+  const one = hw <= 63, ptr = one ? new Uint8Array(nf * nS) : new Uint16Array(nf * nS);
+  let V = new Float64Array(nS), V2 = new Float64Array(nS);
+  for (let s = 0; s < nS; s++) V[s] = logObs(0, s) + Math.log(1 / nS + TINY);
+  const A0 = new Float64Array(nB), A1 = new Float64Array(nB), B0 = new Float64Array(nB), B1 = new Float64Array(nB), ob = new Float64Array(nB), logT = Math.log(0 + TINY);
+  for (let t = 1; t < nf; t++) {
+    // A: from voiced bin pi, B: from unvoiced bin pi; 0: to a voiced state, 1: to an unvoiced one (sw = lsw[vi === vj ? 0 : 1])
+    for (let pi = 0; pi < nB; pi++) { A0[pi] = V[pi] + lsw[0]; A1[pi] = V[pi] + lsw[1]; B0[pi] = V[nB + pi] + lsw[1]; B1[pi] = V[nB + pi] + lsw[0]; }
+    ob.fill(logT); for (const [b, v] of obsList[t]) if (b < nB) ob[b] = Math.log((v || 0) + TINY);   // logObs(t, s) for s < nB
+    const unv = Math.log((1 - vprob[t]) / nB + TINY), row = t * nS;
+    for (let pj = 0; pj < nB; pj++) {
+      const lo = Math.max(0, pj - hw), hi = Math.min(nB - 1, pj + hw);
+      let b0 = -Infinity, k0 = 0, b1 = -Infinity, k1 = 0;
+      for (let pi = lo; pi <= hi; pi++) {
+        const lt = ltri[Math.abs(pj - pi)], rl = rowLog[pi];
+        const u = A0[pi] + lt - rl; if (u > b0) { b0 = u; k0 = pi; }
+        const w = A1[pi] + lt - rl; if (w > b1) { b1 = w; k1 = pi; }
+      }
+      for (let pi = lo; pi <= hi; pi++) {
+        const lt = ltri[Math.abs(pj - pi)], rl = rowLog[pi];
+        const u = B0[pi] + lt - rl; if (u > b0) { b0 = u; k0 = nB + pi; }
+        const w = B1[pi] + lt - rl; if (w > b1) { b1 = w; k1 = nB + pi; }
+      }
+      V2[pj] = ob[pj] + b0; V2[nB + pj] = unv + b1;
+      if (one) { ptr[row + pj] = packPtr(k0, pj, nB, hw); ptr[row + nB + pj] = packPtr(k1, pj, nB, hw); }
+      else { ptr[row + pj] = k0; ptr[row + nB + pj] = k1; }
+    }
+    [V, V2] = [V2, V];
+  }
+  let st = 0; for (let s = 1; s < nS; s++) if (V[s] > V[st]) st = s;
+  const f0 = new Float64Array(nf), voiced = new Uint8Array(nf);
+  for (let t = nf - 1; t >= 0; t--) {
+    voiced[t] = st < nB ? 1 : 0; f0[t] = voiced[t] ? fmin * 2 ** ((st % nB) / (12 * bps)) : NaN;
+    if (t) { const c = ptr[t * nS + st]; st = one ? unpackPtr(c, st < nB ? st : st - nB, nB, hw) : c; }
+  }
+  out.f0 = f0; out.voiced = voiced; return out;
+}
+function packPtr(k, pj, nB, hw) { const vi = k >= nB ? 1 : 0, dv = k - vi * nB - pj + hw; return dv >= 0 && dv <= 2 * hw ? (vi << 7) | dv : 255; }
+function unpackPtr(c, pj, nB, hw) { return c === 255 ? 0 : (c >> 7) * nB + pj + (c & 127) - hw; }
 
 // ------------------------------------------------------------------ 2-3. tuning, maqam, pitch vote
 const hz2m = (f) => 69 + 12 * Math.log2(f / 440), m2hz = (m) => 440 * 2 ** ((m - 69) / 12);
@@ -1345,7 +1395,7 @@ function windowPitch(tr, ts, a = 0.025, b = 0.15, minc = 0.3) {
   });
   return { m: out, c: conf };
 }
-export const _speed = { windowPitch, sortedTimes, lowerBound, stftEvery, stft, sosfilt, filtfiltOne, bandLevel, rsAttacks, LEVEL_SOS, FC3_SOS };   // LONG_OPT's parts, for tools/ci/unit/long-opt.test.mjs
+export const _speed = { windowPitch, sortedTimes, lowerBound, viterbiLong, packPtr, unpackPtr, stftEvery, stft, sosfilt, filtfiltOne, bandLevel, rsAttacks, LEVEL_SOS, FC3_SOS };   // LONG_OPT's parts, for tools/ci/unit/long-opt.test.mjs
 // tuning offset that puts the pitches closest to the keys (transcribe.fit_offset)
 export function fitOffset(m, w, km, lo = -3.5, hi = 3.5, prior = 0.02) {
   const P = [], W = []; m.forEach((x, i) => { if (!isNaN(x)) { P.push(x); W.push(w[i]); } });
