@@ -121,6 +121,28 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 
 # The last seven days (newest first)
 
+### 2026-12-18 (morning, 7) [claude] Release checks for 2026-12-18.908 (branch head 842e8c7) against live 2026-12-14.4
+
+All switches as they are (NEAR_KEY on; DOUBLED, MAQAM_HOME, HOME_SOUND, REPICK off; REPICK and MAQAM_HOME not called). Dev half only; the sealed half not run. Live = main's files (git archive), its cached readings (analyzer 2cb404e555) scored by today's scorer and answer key; head = analyzer 63635b7e3c, read fresh (14.5 min, 3 jobs).
+
+| Check | Live .4 | 908 head |
+|---|---|---|
+| made RIGHT / added / strict | 96.7 % / 1 / 96.6 % | 96.7 % / 1 / 96.6 % |
+| real / takes / n-real RIGHT | 92.1 / 78.2 / 83.0 % | 92.1 / 78.2 / 83.0 % |
+| n-made RIGHT / added | 95.5 % / 0 | 95.5 % / 0 |
+| maqam right (made, real, n-real, n-made) | 14/24, 2/2, 8/8, 0/4 | the same |
+| tremolo exam dev, strict | 33 of 34 | 34 of 34 |
+| as saved (saved.mjs): made, real, n-real, n-made | 96.9, 94.6, 84.1, 95.7 % | the same |
+| as saved, takes: sure notes right / wrong among sure | 67.3 % / 10 of 47 (Ear error on 1) | 69.1 % / 10 of 48 (no Ear error) |
+| حب إيه Player 4 recording as the mic, Slowly / In time (run_test.js) | 23/39, 10/25 | 23/39, 10/25, no page errors |
+| متشابهة بالدور, analyzer alone vs its 90-note chart | 86/90, extra 3, no tremolo span | 86/90, extra 3, no tremolo span |
+
+- The .4 audit's 87/90 and "1 of 3 tremolos" were not reproduced by this measure (analyzer alone: 86/90 and no span on both builds); its numbers were probably taken after The Ear on the page. Not measured as saved here.
+- Update from the real live files: an install of .4 shows "A new version of Oud Coach is ready · Tap to update", the tap loads 908, a saved take and a setting survive, it opens offline (a test copy of the update test serving main's files, then the branch's). tools/lab/offline_update_test.cjs PASS. Smoke 16 screens online, 4 offline, OK. 193 unit tests, release check OK. git diff --check main..HEAD: one blank line at the end of tools/ci/unit/pick-review.test.mjs (cosmetic).
+- Listening: js/audio.js differs from main only by an optional guard (guardEnabled false unless the Studio preview and a trial setting are on); the lessons above read the same on both builds.
+- Not tested: a real iPhone (mic, playback, home-screen install), the sealed half, the Xcode build.
+- Verdict for the lead: nothing lower than live; GO from these checks, with the iPhone check still open.
+
 ### 2026-12-18 (morning, 6) [claude] Key witness, three fixes and one held-out run: 2 false moves, stays in the lab
 
 - tools/lab/exam/key_witness.py, chosen on a tuning set (the 11 hard items + the two Player 1 parts that fooled it): witness 1's move must beat no move by 0.1 (MARGIN); the six-string chain must name the same move (FULL); no move that makes the oud sound 3 or more half steps HIGH, the فا reading excepted (HIGH); the low courses (fa, do 36) count as in reach when played as steady open strings. Tuning set: hard card 10 of 10 right (was 9; شكواي now moved), the two parts no move; margins 0.0 to 0.1 gave the same, 0.2 lost شكواي.
