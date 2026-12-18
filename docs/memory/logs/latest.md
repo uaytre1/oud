@@ -121,6 +121,14 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 
 # The last seven days (newest first)
 
+### 2026-12-18 (night, 3) [claude] The key from the open strings: measured, not yet good enough to switch on
+
+- Hard card: انتحل شخصيتك is now two items: the player whose video was posted (screen recording; Bayati on La, his sheet) and the teacher (the 44 s video; Bayati on Re, the teacher's sheet). The first card had the teacher's video under the player's answer. Baseline (908) now key right 1 of 11, family 4 of 11; notes unchanged.
+- Added tools/lab/exam/open_strings.py (lab only, no reader change, no switch): per note name, the scatter of its exact pitch; the names whose notes are steadiest are the open strings; the move x that puts them on do sol re (or the whole set do sol re la fa do) is the key correction.
+- Measured on the 11 hard items (x needed / x found, top3 and full sets): حب من تحب 0 / 0, 0 (by 0.02 and 0.13); اعبر 5 / 5, 5 (right); انتحل player 2 / 2, 2 (right); شكواي 5 / 5 (by 0.13), 5; محتار 3 and 4 0 / 0; محتار 1 and 2 (with singing) 0 / -5, -5 (wrong, by 0.25 to 0.53); راح 0 / 0, -4; teacher 0 / 0, 0; عيني (weak truth) -5 / -5, +4.
+- Why it is not switched on: the open strings are a chain of fourths, so "do sol re" and "fa do sol" (a moved hand, or a فا first string) score almost the same unless the low strings are played (شكواي wins by 0.13, حب من تحب by 0.02); singing spoils the pitches (محتار 1 and 2 move wrongly). And the move fixes only the names: 6 of the 11 already have the right notes and the wrong home or family (محتار x4 Ajam on fa = Kurd on la, راح Ajam on si, the teacher Ajam on si), which the home-note reading (js/maqam-home.js, off) also misses on the reader's notes. So key right would rise to at most 3 of 11.
+- Next: a second witness for the fourth (where on the neck: the range of the notes, the low strings) and the home note from phrase ends measured on the sound, then a switch.
+
 ### 2026-12-18 (night, 2) [claude] The hard-songs exam: a card for drum, singing, fast playing and odd tunings
 
 - Added tools/lab/exam/hard.mjs (exam README item 11): reads ten whole real recordings with the current reader (cached per reader version) and prints notes right / wrong name / missed / extra, the key (tonic) and the maqam family against known answers. Answers and recordings are private (Support/State/exam/hard: hard.json, make_truth.py, audio/). No app code changed, no switch.
