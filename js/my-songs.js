@@ -473,7 +473,7 @@ export function makeSong(r, { id, name, duration }) {
       id: 'upload', name: 'My oud notes',
       about: `Made from your recording. ${main} notes are sure.`,
       media: { file: id, duration: +duration.toFixed(3), starts: { p1: r.start } },
-      tuning: { offset: r.offset, shift: r.shift ?? 0 },   // UP_PITCH: the tuning the app read (half steps from standard; shift = the whole half steps moved to the usual key)
+      tuning: { offset: r.offset, shift: r.shift ?? 0, ...(r.keyWitness && r.keyWitness.move ? { keyWords: r.keyWitness.words } : {}) },   /* KEY_WITNESS (912): after a key move, the witness's own words about the oud */   // UP_PITCH: the tuning the app read (half steps from standard; shift = the whole half steps moved to the usual key)
       source: `js/upload-analyze.js on the phone; maqam ${r.maqam}, tuning ${r.offset >= 0 ? '+' : ''}${r.offset.toFixed(2)}; ${main} of ${r.notes.length} notes confirmed.`,
       passes: [{ id: 'p1', title: 'Whole recording', end: +r.end.toFixed(3), notes: r.notes, levels: r.levels, unlabelledPicks: r.unlabelledPicks, tremolo: r.tremolo, ...(r.notes.some((n) => n[4]) ? { ornaments: r.notes.filter((n) => n[4]).length } : {}) }],   // tremolo: spans for Listen (js/plucks.js TREM_PLAY); ornaments: how many main notes carry one (ORN)
     }],
@@ -730,7 +730,9 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
     } else if (id === 'tuning') {
       // UP_PITCH + UP_ASSUMED (2026-12-12): what the app assumed about the tuning; the notes are written in the usual key of
       // the maqam, and the oud can play them at standard pitch or at the video's own pitch
-      const tuneWords = !moved ? 'an oud in standard tuning.'
+      const tuneWords = tun && tun.keyWords && !tun.moved   /* KEY_WITNESS (912): the offset alone would say an impossible tuning (string 1 is فا) */
+        ? `that ${tun.keyWords}, so the notes are written ${tun.shift ? `${hs(tun.shift)} ${tun.shift > 0 ? 'up' : 'down'}, ` : ''}in the usual key.`
+        : !moved ? 'an oud in standard tuning.'
         : `an oud tuned ${hs(off)} ${off < 0 ? 'lower' : 'higher'} than standard, so the notes are written ${tun.shift ? `${hs(tun.shift)} ${tun.shift > 0 ? 'up' : 'down'}, ` : ''}in the usual key.`;
       card.append(el('p', 'up-say up-tuning up-assumed', `It assumed ${tuneWords}`));
       if (moved) {
