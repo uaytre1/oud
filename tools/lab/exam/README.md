@@ -136,7 +136,7 @@ ear", and so that "getting over the test won't work anymore". Before this, chang
    tools/lab/exam/maqam_name.mjs --exam <exam dir> [--hash h] [--list]` scores it names-only on the open exam's dev half
    (its cache carries no measured pitch). The list, the truth and the sets chosen before the first run are private
    (Support/State/exam/maqam-name). Nothing is read again.
-16. **The key witness in the app** (KEY_WITNESS, js/key-witness.js, OFF; 2026-12-18): the same two witnesses as item 14, run by
+16. **The key witness in the app** (KEY_WITNESS, js/key-witness.js, 2026-12-18; ON since build 912, the final-notes hook only): the same two witnesses as item 14, run by
    the reader on the FIRST names (after the KEY check, before anything else uses them); on a move the notes are named again
    in the moved reading. Guards (all must pass, else no move and the result says why): 7 different names or more, "no move"
    scorable, a lead of 0.1 over no move, 2 steady open-string notes, the six-string chain agrees, no oud 3+ half steps high

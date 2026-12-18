@@ -18,7 +18,7 @@ function play(off = 0) {
   return { y, notes: notes.map(([a, m]) => [a, m]) };
 }
 
-test('the switch is off', () => assert.equal(KEY_WITNESS.ON, false));
+test('on in the app (build 912), the first-names hook off', () => { assert.equal(KEY_WITNESS.ON, true); assert.equal(KEY_WITNESS.FIRST, false); });
 
 test('the exact pitch of a note is found within a few cents', () => {
   const { y } = play(0);

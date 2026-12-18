@@ -14,7 +14,12 @@
 //   MIN_NAMES different note names, MIN_OPEN steady candidates, "no move" must be scorable, the move must land on a
 //   usual home of the same notes.
 // ON false: analyze() does not call it, every reading is exactly as before.
-export const KEY_WITNESS = { ON: false, MARGIN: 0.1, FULL: true, HIGH: 3.0, LOW: -3.6, REG_MIN: 50, VETO: 0.02, MIN_NAMES: 7, MIN_OPEN: 2, MIN_GAP: 0.15, FAST: true, FIRST: false };   // FIRST: the old hook on the first names (Builder 4), kept for the lab; the app uses the final-notes hook   // FAST: the final-notes hook measures the scatter with f0Fast (same decisions on every set, 20x faster)
+// ON since 2026-12-18 (build 912; the owner: "we need to find a maqam fix high priority , no manual key"): the judge's run
+// (judge/key-on-910, each recording read in its own process, OFF against ON, beside the maqam namer): شكواي notes right
+// 1 -> 247 of 276 and "Bayati on sol" (sure, wrong key) -> "Bayati on re" (sure, right); اعبر "Saba on re" -> "Saba on la"
+// (right), strokes 140 of 161 both; حب من تحب, محتار 3 and 4 identical, no move; the open exam's dev half (72 readings)
+// identical in every field; tremolo exam 34 of 34 both; 0 false moves. Only the final-notes hook runs (FIRST stays false).
+export const KEY_WITNESS = { ON: true, MARGIN: 0.1, FULL: true, HIGH: 3.0, LOW: -3.6, REG_MIN: 50, VETO: 0.02, MIN_NAMES: 7, MIN_OPEN: 2, MIN_GAP: 0.15, FAST: true, FIRST: false };   // FIRST: the old hook on the first names (Builder 4), kept for the lab; the app uses the final-notes hook   // FAST: the final-notes hook measures the scatter with f0Fast (same decisions on every set, 20x faster)
 
 const TOP3 = [60, 55, 50], FULL6 = [60, 55, 50, 45, 41, 36];
 const hz = (m) => 440 * 2 ** ((m - 69) / 12);
