@@ -19,7 +19,15 @@ Private investigation only. No change to the published build. Upload interruptio
 - More videos (2026-12-13, lead): a named mordent (Oud Soloist part two), the reversed risha slowly with down / up said, slides and vibrato without talking, and 20 down + 20 up plucks on one note would let these be labelled (research/technique-videos-2026-12-13/TECHNIQUES.md section F).
 - By ear (critic, 2026-12-12): (1) your ±0.45 "right" window accepts Bayati's مي½♭ anywhere between مي♭ and مي; tighten to ±0.30 on quarter tones? (2) Fade the higher/lower help in Blind round 3 and in Review (research says less help sticks better)? (3) Fold the new echo game into the existing "Notes by ear" practice (with the drone) instead of a third by-ear game?
 
-## Live now: build 2026-12-18.908 (Claude, live since 18 December 2026)
+## Live now: build 2026-12-18.909 (Claude, live since 18 December 2026, 13:12)
+- 908 plus two switches, both on: UPLOAD_RESUME (each finished step of an upload is kept on the phone for the same sound, build and options; choosing the same recording again goes on from the last finished step; one recording, one day) and READ_MEMO (the reader 7 to 20 % faster; 11 of 11 readings exactly the same). Merged as 90a6a48.
+- Checked by the lead: an interrupted 3-minute upload gave the very same 888 notes in 78 s instead of 295 s; a resumed upload in a new browser process peaks at 514 / 531 MiB against 571 / 529 normal (the 841 MiB once seen was the stopped page still held after a reload in the same process); the update from 908 keeps a saved take and a setting and opens offline; 197 of 197 unit tests; five screens at phone size with no error; the public site serves 909.
+- Read by the old reader (2026-12-14.4) and by 908, the openings of three of the owner's recordings give exactly the same notes and maqam (168, 138 and 79 notes): between those builds the reading did not change on them.
+- NOT tested: a real iPhone or iPad (whether a long upload now finishes there), the Safari engine, a real stop by the phone.
+- To go back: restore/before-909 (a git tag; main at 5358b28, build 908), with a tested backup. Earlier: restore/before-908.
+- The iPhone app's Xcode project (kept outside this repo, with its own git since 18 December) was synced to 909 after the owner's yes.
+
+## Earlier: build 2026-12-18.908 (live from 08:32 to 13:12 on 18 December 2026)
 - The newer app from the upload-memory branch (Codex's upload-memory work and build 906/907, plus near-key reading) merged to main as ca12a39 and checked at the public site: `version.json`, `sw.js` and `js/app.js` all say 908; four screens opened at phone size with no page error.
 - Against live 2026-12-14.4 (dev half; table in the log entry "Release checks for 2026-12-18.908"): every open-exam card the same, tremolo exam 33 to 34 of 34, saved-songs exam the same or higher, Slowly and In time on حب إيه Player 4 the same. 193 of 193 unit tests. Update from the real .4 files: Tap to update shows, the tap loads 908, a saved take and a setting survive, it opens offline.
 - Switches: NEAR_KEY on. OFF (tried, not good enough, kept for later): DOUBLED, MAQAM_HOME, HOME_SOUND (and HOME_SOUND.QUIET), REPICK. The key witness is a lab tool only.

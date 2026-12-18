@@ -18,7 +18,7 @@ the same code exists and can use faster on-device models for uploads. One owner 
 iPad. It stays in personal development until he says otherwise.
 
 ### 2. Where it stands now
-- **Live build: 2026-12-18.908** (`version.json`), live since 18 December 2026: the upload-memory work and near-key reading. Before it: 2026-12-14.4 (restore tag restore/before-908 (a git tag)).
+- **Live build: 2026-12-18.909** (`version.json`), live since 18 December 2026: 908 (the upload-memory work and near-key reading) plus UPLOAD_RESUME and READ_MEMO. Before it: 908 (restore/before-909, a git tag), 2026-12-14.4 (restore/before-908, a git tag).
 - **Builds 2026-12-14.1 to .4 (Antigravity, 15 December) have no dated entry below, and `STATE.md` does not know them.** They
   remove more echo and extra notes from uploads, guard the maqam and tremolos, and add a check by the iOS model.
   Antigravity reports: 111 of 111 unit tests, tremolo exam 33 of 34, and no true note lost on the 72 dev clips.
@@ -123,6 +123,16 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 ---
 
 # The last seven days (newest first)
+
+### 2026-12-18 (afternoon) [claude] Build 2026-12-18.909 is LIVE: a stopped upload goes on where it stopped
+- Builder 1 prepared it on the upload branch (f3927c3) and reported GO; the lead checked a test merge outside Repo (90a6a48): release check, docs check, 197 of 197 unit tests, the offline update test PASS, the upload review test PASS, a walk through five screens at 390 px with no error, a scan for paths, keys and recordings: nothing.
+- Restore point first: restore/before-909 (a git tag) at 5358b28, and a backup of every branch restored once into an empty folder (it showed that tag and build 908).
+- Pushed to main at 13:12; the public site serves 909 (`version.json`, `sw.js`, `js/app.js`, `js/upload-resume.js`), four screens opened there with no error.
+- The owner asked whether the new build is better than the last: the openings (30 s) of three of his recordings read by the 2026-12-14.4 reader and by 908 give identical notes and maqam (168, 138, 79). So the reading itself is unchanged on them; what is new is the resume, the speed, and one tremolo on the exam.
+- The same day his ear became the tester: his findings, their causes and guards are kept by the lead outside this repo; three fix branches (fix/maqam, fix/key, fix/picks) are in work, each behind a switch that is off, none merged.
+- Not tested: a real iPhone or iPad, the Safari engine, a real stop by the phone.
+- Sections changed by this entry: summary 2; `STATE.md` "Live now".
+- Next: the owner tries a long upload on his iPhone; the judge's run of MAQAM_NAME, then the lead merges or sends it back.
 
 ### 2026-12-18 (noon) [claude] Build 2026-12-18.909 prepared (not live): long uploads go on after a stop; memory checked
 - What 909 adds to 908: UPLOAD_RESUME (on), READ_MEMO (on), and the restart message for a second stop at the same point ("trim it to the part you want (1 or 2 minutes) and choose it again"; seen once in Chromium: stopped in The Ear, chosen again, stopped again in The Ear). BUILD, version.json and CACHE say 2026-12-18.909; js/upload-resume.js is in the worker's list.
