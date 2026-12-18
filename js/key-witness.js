@@ -19,7 +19,17 @@
 // 1 -> 247 of 276 and "Bayati on sol" (sure, wrong key) -> "Bayati on re" (sure, right); اعبر "Saba on re" -> "Saba on la"
 // (right), strokes 140 of 161 both; حب من تحب, محتار 3 and 4 identical, no move; the open exam's dev half (72 readings)
 // identical in every field; tremolo exam 34 of 34 both; 0 false moves. Only the final-notes hook runs (FIRST stays false).
-export const KEY_WITNESS = { ON: true, MARGIN: 0.1, FULL: true, HIGH: 3.0, LOW: -3.6, REG_MIN: 50, VETO: 0.02, MIN_NAMES: 7, MIN_OPEN: 2, MIN_GAP: 0.15, FAST: true, FIRST: false };   // FIRST: the old hook on the first names (Builder 4), kept for the lab; the app uses the final-notes hook   // FAST: the final-notes hook measures the scatter with f0Fast (same decisions on every set, 20x faster)
+export const KEY_WITNESS = { ON: true, MARGIN: 0.1, FULL: true, HIGH: 3.0, LOW: -3.6, REG_MIN: 50, VETO: 0.02, MIN_NAMES: 7, MIN_OPEN: 2, MIN_GAP: 0.15, FAST: true, FIRST: false, UP_PROOF: false };   // FIRST: the old hook on the first names (Builder 4), kept for the lab; the app uses the final-notes hook   // FAST: the final-notes hook measures the scatter with f0Fast (same decisions on every set, 20x faster)
+// UP_PROOF (2026-12-19, Builder 11, OFF): the reader's KEY check (js/upload-analyze.js KEY_ON) may tune the oud UP (k < 0) on
+// one sign only: the app's key list has gaps (high sol, high la half-flat), so the usual reading "drops" picks. A melody on
+// strings 1-2 of an oud tuned DOWN 2.29 has the same gaps (its true high notes are those keys), so the KEY check moved every
+// such made piece up 3 or 1 half steps and wrote it 5 or 3 half steps off (fast benchmark, 3 of its 4 low pieces; readTuning
+// itself had them right). Measured on every cached reading of build 912: the real recordings it moved up (حب من تحب whole
+// +3, محتار +1) have their open strings exactly where the up reading puts them (witness 1 = 0); the made low pieces do not
+// (witness 1 = 2, 4, 2, 5, 7). So with UP_PROOF an up move of the KEY check stands unless witness 1 names another place for the
+// open strings (a number other than 0; when it can name nothing the move stands, as before); then it is undone: the reading
+// returns to readTuning's own, the oud tuned down, as the gate of 2026-11-30 asks. Needs the pick's shift before the KEY
+// check, which readTuning adds as keyQuick[2] when this switch is on. false = as before.
 
 const TOP3 = [60, 55, 50], FULL6 = [60, 55, 50, 45, 41, 36];
 const hz = (m) => 440 * 2 ** ((m - 69) / 12);
@@ -198,17 +208,30 @@ function renameDeep(v, map, seen) {
   if (v && typeof v === 'object') { if (seen.has(v)) return v; seen.add(v); for (const k of Object.keys(v)) { if (KEEP.has(k)) continue; const w = v[k]; v[k] = typeof w === 'string' && map.has(w) ? map.get(w) : renameDeep(w, map, seen); } return v; }
   return v;
 }
+// how many half steps the reader's KEY check tuned the oud UP (0 when it did not): keyQuick[2] is the shift readTuning chose
+// before the KEY check (written only with UP_PROOF on); res.shift is the shift the reading ended with
+export function upByKey(res) {
+  const q = res.keyQuick;
+  if (!Array.isArray(q) || q.length < 3 || q[2] == null || res.shift == null) return 0;
+  return Math.max(0, Math.round(q[2] - res.shift));
+}
 export function keyWitnessLast(res, y, sr, appKeys, H, { dry = false, c = null } = {}) {
   const { notes, midis } = lastEvidence(res, appKeys);
   const sc = c || (KEY_WITNESS.FAST ? scatterFast : scatterOf)(y, sr, notes, res.offset), d = decide(sc, midis, res.offset);
   const hist = new Map(); notes.forEach(([, m]) => hist.set(m, (hist.get(m) || 0) + 1));
   const kw = { form: 'last', move: 0, witness1: d.x1, why: d.why, words: words(res.offset, 0), from: null, off: res.offset, scatter: [...sc].map(([m, [n, s]]) => [m, n, Math.round(s * 10) / 10]), names: [...hist] };
-  if (d.move) {
-    const x = d.move, to = rehome(H.win, x, H), map = keyNameMap(appKeys, x, H.PREF);
+  let mv = d.move;
+  const u = upByKey(res);
+  if (KEY_WITNESS.UP_PROOF && u > 0 && !mv && d.x1 != null && d.x1 !== 0) {   // UP_PROOF: the KEY check's up move is not confirmed by the open strings
+    mv = -u; kw.why = `the key check tuned the oud up ${u} half step${u === 1 ? '' : 's'}; the open strings do not confirm it (they name ${d.x1 > 0 ? '+' : ''}${d.x1}), so it is undone`;
+  }
+  if (mv) {
+    const x = mv, to = rehome(H.win, x, H), map = keyNameMap(appKeys, x, H.PREF);
     const lost = (res.notes || []).filter((n) => n[3] !== 'g' && appKeys[n[1]] && !map.get(n[1])).length;
-    if (!to) kw.why = `the open strings name ${x > 0 ? '+' : ''}${x}, but no maqam of these notes has its usual home there`;
+    if (!to) kw.why = `${mv !== d.move ? 'undoing the key check: ' : ''}the open strings name ${x > 0 ? '+' : ''}${x}, but no maqam of these notes has its usual home there`;
     else if (lost) kw.why = `a move of ${x > 0 ? '+' : ''}${x} would leave ${lost} notes without a key on the neck`;
     else {
+      if (mv !== d.move) kw.upUndone = u;
       Object.assign(kw, { move: x, words: words(res.offset, x), from: `${H.FAM_LABEL(H.win.fam)} on ${SOLFA[H.win.tonic]}`, to: `${H.FAM_LABEL(to.fam)} on ${SOLFA[to.tonic]}` });
       if (!dry) {
         for (const [k, v] of map) if (!v) map.delete(k);   // a listen-only note with no key keeps its name (none was seen)
