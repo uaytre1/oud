@@ -1560,6 +1560,33 @@ function crepeWindow(M, y16, cache, o, nxt, a = 0.025, b = 0.15, minc = 0.3) {
 // progress(fraction, words). The maqam step reads pitch at 44.1 kHz with fmin 65, as import_pilot.py does on a phone
 // recording (measured 2026-11-29: at 22.05 kHz / fmin 60 one of the three test recordings tied with a quarter-tone
 // neighbour and lost).
+// HOME_SOUND (2026-12-18, overnight queue A2b; the hard-songs card: 6 of 11 whole songs had the right notes and the wrong
+// home, e.g. محتار ادور انا "Ajam on fa" for Kurd on la, the same notes): the home note heard in the SOUND, not taken from
+// the written names. Each stretch from one pick to the next is given the pitch class pyin hears at its start (mean pyin
+// confidence CONF or more, within 0.3 of a half step, after the tuning offset) and weighted by how long it lasts (at most 2 s). Votes: how long each pitch class is held in the whole piece
+// (share), the stretches followed by a real pause (END_GAP s or END_TIMES the usual gap; weighted by the pause, at most 2 s),
+// and the last stretch that still sounds (LAST). The home is the best total when it leads by MARGIN. Then, among the
+// readings with the same notes (the exact tie group), the one whose tonic is that home is named. Only the maqam's name
+// changes, never a note or the tuning. OFF until the hard card and the open exam's maqam part say better.
+export const HOME_SOUND = { ON: false, END_GAP: 0.45, END_TIMES: 2.2, LAST: 2, MARGIN: 0.15, CONF: 0 };   // CONF: windowPitch's mean pyin confidence is low on most real notes; 0.5 left only 6 of 97 (محتار 4)
+export function homeFromSound(tr, ts, off) {
+  if (!tr || !tr.t || ts.length < 8) return null;
+  // each stretch's pitch from the sound at its start (windowPitch: 25-150 ms after the pick, pyin); the tail of a long
+  // note is not used: pyin slips to a fifth or an octave below as a note dies away (measured on محتار: do read as fa)
+  const w = windowPitch(tr, ts), last = tr.t[tr.t.length - 1];
+  const pcOf = (m) => { if (isNaN(m)) return -1; const x = m - off, r = Math.round(x); return Math.abs(x - r) > 0.3 ? -1 : ((r % 12) + 12) % 12; };
+  const held = new Array(12).fill(0), ends = new Array(12).fill(0), seg = ts.map((t, k) => (w.c[k] >= HOME_SOUND.CONF ? pcOf(w.m[k]) : -1));
+  const gaps = ts.slice(1).map((t, k) => t - ts[k]), usualGap = [...gaps].sort((a, b) => a - b)[gaps.length >> 1] || 0.3;
+  ts.forEach((a, k) => {
+    if (seg[k] < 0) return; const g = k + 1 < ts.length ? ts[k + 1] - a : Math.min(2, last - a);
+    held[seg[k]] += Math.min(g, 2);
+    if (k + 1 < ts.length && (g >= HOME_SOUND.END_GAP || g >= HOME_SOUND.END_TIMES * usualGap)) ends[seg[k]] += Math.min(g, 2);
+  });
+  for (let k = ts.length - 1; k >= 0; k--) if (seg[k] >= 0) { ends[seg[k]] += HOME_SOUND.LAST; break; }
+  const sh = held.reduce((a, b) => a + b, 0) || 1, se = ends.reduce((a, b) => a + b, 0) || 1;
+  const score = held.map((v, p) => v / sh + ends[p] / se), order = score.map((v, p) => [v, p]).sort((a, b) => b[0] - a[0]);
+  return { home: order[0][1], margin: +(order[0][0] - order[1][0]).toFixed(3), score: score.map((v) => +v.toFixed(3)) };
+}
 export const NEAR_KEY = true, NEAR_TOL = 0.05;   // a key that wins by a hair does not move the oud (readTuning)
 export const MAQAM_UNSURE = true, MAQAM_ALT_SHARE = 0.6;   // the label names a second maqam when not sure (readTuning)
 export const OPEN_TONIC = true, END_TONIC = true, IN_TUNE_FIRST = true, K0_TOL = 0.15, K1_MIN = 10;   // a tie of same-note maqams goes to the one the piece opens on (readTuning)
@@ -2462,6 +2489,21 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
     keyWritten = [written(names), written(n2)];
     if (keyWritten[1] - keyWritten[0] >= KEY_SHARE * ts.length) { names = n2; T.altName = null; }   // MAQAM_UNSURE was read for the other key
     else ({ win, keys, km, off, shift, S, A, names } = before);
+  }
+  // HOME_SOUND: the maqam named after the home note heard in the sound, among the readings with exactly the same notes
+  // (the same pitch classes, quarter tones included); the names of the notes, the keys and the tuning stay as they are
+  let homeSound = null;
+  if (HOME_SOUND.ON) {
+    homeSound = homeFromSound(track, ts, off);
+    if (homeSound && homeSound.margin >= HOME_SOUND.MARGIN && win.tonic !== homeSound.home) {
+      const setOf = (fam, t) => FAMILIES[fam].map((i) => (((t + i) % 12) + 12) % 12).sort((a, b) => a - b).join(',');
+      const mine = setOf(win.fam, win.tonic), h = homeSound.home;
+      const c = Object.keys(FAMILIES).filter((f) => f !== 'Sikah' && USUAL_TONICS[f] && USUAL_TONICS[f].includes(h) && setOf(f, h) === mine).sort()[0];
+      if (c) {   // the old reading becomes the "or" name when the "or" name was the new one (nothing named is lost)
+        const was = { fam: win.fam, tonic: win.tonic }; homeSound.from = `${FAM_LABEL(win.fam)} on ${SOLFA[win.tonic]}`; win = { fam: c, tonic: h }; homeSound.moved = true;
+        if (!T.altName || (T.altName.tonic === h && FAM_LABEL(T.altName.fam) === FAM_LABEL(c))) T.altName = was;
+      }
+    }
   }
   // One stroke written twice (2026-11-30, the owner heard "two notes fast, the first is wrong"): two neighbouring picks
   // under 50 ms apart with the same name are one stroke (no player strikes one course that fast; real tremolo is 60 ms
@@ -3591,7 +3633,7 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
   const res = { switches: SWITCHES, softGap, softGapAt, pyinOwn, pyinOwnAt, restrike3, restrike3At, restrike5At, restrike7At, miss2At, softNameAt, softDropped, restrikeAfter: [...[...restrike3At, ...restrike5At, ...restrike7At].map(([a, key]) => ({ t: Math.round((a - Math.round((first + rebase) * 1000) / 1000) * 1000) / 1000, key })), ...miss2At.map(([a, key, hg]) => ({ t: Math.round((a - Math.round((first + rebase) * 1000) / 1000) * 1000) / 1000, key, win: 0.045, ...(hg ? { heard: true } : {}) })), ...softNameAt.map(([a, key, hg]) => ({ t: Math.round((a - Math.round((first + rebase) * 1000) / 1000) * 1000) / 1000, key, win: 0.045, same: 0.12, ...(hg ? { heard: true } : {}) }))], keyGated: keyGatedN, demoteAfter, melRenamed, melAfter, attack2, w2Renamed,   // the analyzer's switches, for the upload's log
     notes, levels, start: Math.round((first + rebase) * 1000) / 1000, offset: off, maqam: `${FAM_LABEL(win.fam)} on ${SOLFA[win.tonic]}`, shift, keyQuick: T.quick, keyWritten,
     maqamFamily: FAM_LABEL(win.fam), tonic: SOLFA[win.tonic], maqamOr: T.altName ? { family: FAM_LABEL(T.altName.fam), tonic: SOLFA[T.altName.tonic] } : null, fits: fits.slice(0, 4).map((f) => [`${f.fam} on ${SOLFA[f.tonic]}`, +f.cost.toFixed(3)]),
-    nearKey: T.nearKey, fewNotes: T.few,
+    nearKey: T.nearKey, fewNotes: T.few, homeSound,
     votes: names.map((n) => n.who), tremTrim: tremTrimmed, tremFlow, crepeFrames: ccache.size, picks: ts.length, merged, dropped: ts.length - D.length, droppedAt, noise, lifted, liftKept, octRunLow, miss2Echo, miss2Open, touches, lowAdded, added, addedFC3, earTrem: EAR_TREM, suggestions: [...earAdd.map((c) => ({ kind: 'ADD', ...c })), ...earRename.map((c) => ({ kind: 'RENAME', ...c })), ...(EAR_REMOVE ? notes.slice(1).filter((n) => n[3] === 'g').map((n) => ({ kind: 'REMOVE', t: n[0], key: n[1], source: 'LISTEN-ONLY' })) : [])].sort((a, b) => a.t - b.t), restruck, quiet, tremolo, byNeighbours, bassBalance: Math.round(bass * 10) / 10, confirmed, lowHeardOnly: low, witnesses: W, end: notes[notes.length - 1][0] + 1,
     seconds: (Date.now() - t0) / 1000,
   };

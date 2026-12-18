@@ -121,6 +121,14 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 
 # The last seven days (newest first)
 
+### 2026-12-18 (night, 4) [claude] The home note heard in the sound (HOME_SOUND, off)
+
+- js/upload-analyze.js (upload reader, after the KEY step): HOME_SOUND (OFF) and homeFromSound. Each stretch from one pick to the next gets the pitch class pyin hears at its start (after the tuning offset; the tail of a long note is not used: pyin slips a fifth down as a note dies away) and votes by how long it lasts, by the pause after it, and the last one twice. When the home leads by 0.15, the maqam is named after it among the readings with exactly the same notes; notes, keys and tuning never change; the old name stays as the "or" name. The result carries homeSound (home, margin, scores, moved, from). Unit test tools/ci/unit/home-sound.test.mjs.
+- Hard card, switch off -> on: key right 1 -> 3 of 11, maqam family 4 -> 5 of 11, notes unchanged (378/701). Moved: محتار 4 Ajam on fa -> Kurd on la (right), the teacher's انتحل Ajam on si -> Kurd on re (key right, Kurd for Bayati), the player's انتحل Nahawand on do -> Kurd on sol (still wrong: the names are a whole step low). No item got worse.
+- Open exam maqam part (dev, made 24 + real 2): right 14/24 and 2/2, named 14/24 and 2/2, the same with the switch on and off (made حب من تحب charts: Ajam on si becomes Kurd on re or Nahawand on sol, wrong either way).
+- Why only 3: محتار 1, 2, 3 hear the home as do, mi-flat, si (margins 0 to 0.38); راح and شكواي hear fa and do. The home vote on whole songs with singing and a drum is still weak. Not turned on: the owner's rule is on at least 8 of 10.
+- Next: home votes only at real silences measured on the sound level (not pick gaps), and the note sung or played last before the silence.
+
 ### 2026-12-18 (night, 3) [claude] The key from the open strings: measured, not yet good enough to switch on
 
 - Hard card: انتحل شخصيتك is now two items: the player whose video was posted (screen recording; Bayati on La, his sheet) and the teacher (the 44 s video; Bayati on Re, the teacher's sheet). The first card had the teacher's video under the player's answer. Baseline (908) now key right 1 of 11, family 4 of 11; notes unchanged.
