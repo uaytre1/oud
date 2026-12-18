@@ -1,130 +1,67 @@
 {
- "updated": "2026-12-11T14:47:37+03:00",
- "build": "2026-12-11.55",
- "headline": "Build .55 live: upload asks for a name, tuner plays its note, design tidied",
- "sub": "Nothing tried on his iPhone yet",
- "needs_you": [
-  {
-   "id": "listen2",
-   "what": "Just to listen: upload 4, today and with the fix in work",
-   "why": "No answer needed. First: upload 4 as the app writes it today (87 notes in 20 seconds). Second: the same with the change that keeps fast notes the app used to throw out (93 notes: 6 more). It is not live; it is in the full exam tonight. The original is in the Claude app chat (upload-4-original).",
-   "options": [
-    "Heard it"
-   ],
-   "sounds": [
-    {
-     "name": "samples/1.mp3",
-     "label": "First: today"
-    },
-    {
-     "name": "samples/2.mp3",
-     "label": "Second: with the fix in work"
-    }
-   ]
-  }
- ],
+ "updated": "2026-12-18T03:19:13+03:00",
+ "build": "2026-12-14.4",
+ "headline": "Night work: fast notes, the drum, the maqam, your video maker",
+ "sub": "The live app is unchanged. The newer one is in test.",
+ "needs_you": [],
  "now": [
   {
-   "who": "Me, the gate",
+   "who": "Fable, the lead",
    "state": "working",
-   "what": "Working through the night on live playing, songs, the tuner (short tests only)."
+   "what": "Checks every result, pushes what passes, picks what can be picked without you."
   },
   {
-   "who": "First builder",
-   "state": "idle",
-   "what": "Not running tonight."
-  },
-  {
-   "who": "Second builder",
-   "state": "idle",
-   "what": "Not running tonight."
-  },
-  {
-   "who": "The critic",
-   "state": "idle",
-   "what": "Critiqued the gate, hard and fair"
-  },
-  {
-   "who": "The lead thinker",
+   "who": "Builder A (Opus)",
    "state": "working",
-   "what": "In charge of all of it"
+   "what": "Fast notes and tremolos, the hard-songs exam, then the key and the tuning."
   },
   {
-   "who": "Claude",
+   "who": "Builder B (Opus)",
    "state": "working",
-   "what": "Bug review of .47-.55 running; then the next fix"
+   "what": "The video maker with a drop folder, then all named songs through it."
+  },
+  {
+   "who": "List maker (Opus)",
+   "state": "working",
+   "what": "One big to-do list from everything you said."
   }
  ],
  "changed": [
   {
-   "t": "05:38",
-   "at": "2026-12-11T05:38:42+03:00",
-   "title": "Right hand tile",
-   "note": "Shows your clean speed and the next step on the risha ladder."
+   "t": "04:20",
+   "at": "2026-12-18T04:20:00+03:00",
+   "title": "A song posted, three sent to followers",
+   "note": "One short video is up. Whole songs and note sheets made for followers."
   },
   {
-   "t": "05:38",
-   "at": "2026-12-11T05:38:42+03:00",
-   "title": "Exercise lines open",
-   "note": "Tapping a line in an exercise opens it (it only highlighted before)."
+   "t": "03:00",
+   "at": "2026-12-18T03:00:00+03:00",
+   "title": "Two wrong maqam names traced",
+   "note": "The app's listening was right; a hand-typed label was wrong. Corrected."
   },
   {
-   "t": "05:38",
-   "at": "2026-12-11T05:38:42+03:00",
-   "title": "Hard notes on the song page",
-   "note": "The notes you often miss in the next line are underlined, with 'Practice them first'."
-  },
-  {
-   "t": "05:38",
-   "at": "2026-12-11T05:38:42+03:00",
-   "title": "Practice → your song",
-   "note": "Finishing an exercise offers 'Now your song'; Practice opens with your song's maqam."
-  },
-  {
-   "t": "04:33",
-   "at": "2026-12-11T04:33:38+03:00",
-   "title": "Bayati on صول",
-   "note": "Abu Rami's Gulf Bayati scale, in Songs › maqamat and in your path."
-  },
-  {
-   "t": "04:33",
-   "at": "2026-12-11T04:33:38+03:00",
-   "title": "In time: no red for a stray sound",
-   "note": "A red mark waits 0.3 s and disappears if your right note comes."
-  },
-  {
-   "t": "04:33",
-   "at": "2026-12-11T04:33:38+03:00",
-   "title": "Slow count-in ticks between beats",
-   "note": "At 40% you hear a soft tick every second, so you know when to start."
-  },
-  {
-   "t": "04:33",
-   "at": "2026-12-11T04:33:38+03:00",
-   "title": "Hands-free with Loop",
-   "note": "After a line at full speed, the next line plays and Slowly starts by itself."
+   "t": "02:40",
+   "at": "2026-12-18T02:40:00+03:00",
+   "title": "Why the drum stayed in",
+   "note": "The model does not know hand drums. A second method removes most hits."
   }
  ],
  "next": [
   {
-   "title": "Take the ringing note out",
-   "note": "The app's main naming mistake on real sound is reading the note that is still ringing. Fix it at the source."
+   "title": "Fast notes and tremolos",
+   "note": "New evidence from the video picture"
   },
   {
-   "title": "Twins of real videos",
-   "note": "Each real video's notes re-played in your sound over its own noise: a real-sounding test with known answers."
+   "title": "The key from the open strings",
+   "note": "And the tuning said in plain words"
   },
   {
-   "title": "Fast strokes and tremolo",
-   "note": "About half are written today. The first idea failed its tests; two new ones are being argued out."
+   "title": "The drop folder",
+   "note": "Video in, video out"
   },
   {
-   "title": "Name that song",
-   "note": "Which of your recordings is which song. A known song gives us an answer sheet on a real recording."
-  },
-  {
-   "title": "Accents in the app",
-   "note": "Each note as loud as the player played it."
+   "title": "The newer app live",
+   "note": "After its last checks"
   }
  ],
  "numbers": [
@@ -228,181 +165,114 @@
    "note": "Names, proof that a note is real, flow of the song, the sound. Agreed by you, checked by all four."
   }
  ],
- "team": [
-  {
-   "who": "The critic",
-   "score": 5.0,
-   "why": "Read the fault from the code before the measurement, and predicted the failure of all three variants",
-   "role": "Fable, reads the code and attacks ideas"
-  },
-  {
-   "who": "First builder",
-   "score": 5.0,
-   "why": "Found exactly where the strokes are lost, wrote its variants before running them, and reported them straight",
-   "role": "Opus, builds the note reading"
-  },
-  {
-   "who": "The thinker",
-   "score": 3.0,
-   "why": "Lowest hit rate today: four of its designs failed their tests. Its best gift was test material (your pluck tails), and it now gives honest odds.",
-   "role": "Removed 22:30 (your decision)"
-  },
-  {
-   "who": "Second builder",
-   "score": 4.0,
-   "why": "Stopped its own job the moment its check failed, and proved where the exam's extra notes came from",
-   "role": "Opus, builds the tests on real recordings"
-  },
-  {
-   "who": "Me, the gate",
-   "score": 2.0,
-   "why": "Tested on sound that was too kind, used your ear as a measure, and three faults in my exam were found by others",
-   "role": "Fable, decides and checks"
-  },
-  {
-   "who": "The lead thinker",
-   "score": 4.0,
-   "why": "Withdrew its own idea on the numbers and came back with a naming change that beats ours on its prototype",
-   "role": "Fable: guides the builders by thinking and writing; runs no tests"
-  }
- ],
- "team_note": "Rated by the gate from what each one delivered today, not from mood. Tell me if you see it differently and I change it.",
+ "team": [],
+ "team_note": "",
  "page": 10,
  "asks": [
   {
-   "title": "Record my oud: Only what we need",
+   "title": "Listen to the new whole version of the fast song",
    "state": "yours",
-   "note": "About 8 minutes, when the room is quiet. It accepts your tuning."
+   "note": "In Downloads, For followers. Tell me where picks are missing."
   },
   {
-   "title": "Download the low صول pluck",
+   "title": "Name the 8 recordings in \"Name not known yet\"",
    "state": "yours",
-   "note": "Needs your Freesound sign-in in the browser pane"
+   "note": "A song gets its video once it has a name."
   },
   {
-   "title": "Notes right on real players, about 95 in 100",
+   "title": "Say yes to deleting about 9 GB of leftovers",
+   "state": "yours",
+   "note": "Installers, old update files, exact copies. No songs."
+  },
+  {
+   "title": "Send the watch graph of the posted video after a day",
+   "state": "yours",
+   "note": "It shows whether the new opening holds people."
+  },
+  {
+   "title": "Fast picks and tremolos read right",
    "state": "building",
-   "note": "The whole point. Three thinkers and two builders are on it."
+   "note": "Your ear says they are there; the reader writes one long note. Being studied with the video picture."
   },
   {
-   "title": "Fast strokes and tremolo written right",
+   "title": "Take out the drum and the singing without losing the oud",
    "state": "building",
-   "note": "About half are written today. A new idea is in its hard test."
+   "note": "The old model leaves hand drums in. A new way removes most hits; the notes do not gain yet."
   },
   {
-   "title": "Know which unsure notes are real, no guessing",
+   "title": "The right key for any tuning",
    "state": "building",
-   "note": "The proof system (Roll call). Sound only."
+   "note": "From the open strings, so a low-tuned oud no longer moves every note."
   },
   {
-   "title": "Every recording and take run as a test",
+   "title": "The maqam from the whole song",
    "state": "building",
-   "note": "Being read by today's build for the 'before' table."
+   "note": "The app was right on real recordings; wrong names came from hand-typed labels. Short parts stay hard."
   },
   {
-   "title": "Each note as loud as the player played it (accents)",
+   "title": "Your own video maker: drop a video, get the video",
    "state": "building",
-   "note": "You chose it by ear. Queued for the website."
+   "note": "A drop folder in Downloads. Cleans the sound if needed, splits the cards, makes video and note sheet alone."
   },
   {
-   "title": "A natural oud that sounds played",
+   "title": "A harder exam: drum, singing, fast playing",
    "state": "building",
-   "note": "Ring 2 and pairs are in. More after the notes are right."
+   "note": "The old exam could not see this week's problems."
   },
   {
-   "title": "Upload 1 hears a ringing string as a tremolo (false repeats)",
+   "title": "The newer app goes live",
    "state": "building",
-   "note": "Your ear, 18:12. 59 of its 110 notes repeat the note before; 50 of those are unsure. Upload 4 decent, upload 2 bad."
+   "note": "Same scores as the live one so far. Last checks tonight. The old version is saved."
   },
   {
-   "title": "Be sure before sending: prove on exact truth, then one really good sample",
+   "title": "One big list of everything you ever asked",
    "state": "building",
-   "note": "Your words, 18:36. Samples are for listening, not for deciding."
+   "note": "From all your messages to both AIs. Nothing dropped."
   },
   {
-   "title": "Marks decide, not my ear; samples only to listen",
-   "state": "building",
-   "note": "Your words tonight. The plan for automatic checks is written down."
-  },
-  {
-   "title": "No added small soft notes; no stroke written twice",
-   "state": "building",
-   "note": "Your ear on upload 4, 22:20. Now a pass mark of its own."
-  },
-  {
-   "title": "Soft plucks and notes that linger",
+   "title": "Simple mode: main notes, no awkward pauses",
    "state": "later",
-   "note": "New, 30 Nov: know when a player plays softly or lets a note ring long, and play it that way. Goes with accents."
+   "note": "After the flow of the song is understood by the reader."
   },
   {
-   "title": "Less piano-like colour",
+   "title": "Live listening ignores voices and knocks",
    "state": "later",
-   "note": "The new sound is about 2 dB darker than before. A brighter version with a before and after is coming."
+   "note": "Only a clean pick on a string should count."
   },
   {
-   "title": "Flow of the song: main notes, repeats, decorations",
+   "title": "The app in light and dark, menus tidied",
    "state": "later",
-   "note": "Designed, not built. After the names are right."
+   "note": "Your eye decides; ready to show after the release."
   },
   {
-   "title": "Name that song, and which recording is which",
+   "title": "Try it on your real iPhone",
    "state": "later",
-   "note": "After the real-sounding test exists."
+   "note": "Needs five minutes of your phone."
   },
   {
-   "title": "Low strings 5 and 6 kept apart by tuning",
-   "state": "later",
-   "note": "When your Record my oud session arrives."
-  },
-  {
-   "title": "Videos with singing or drums",
-   "state": "later",
-   "note": "As a test only. Clean recordings must not change."
-  },
-  {
-   "title": "The app tests itself on your iPhone",
-   "state": "later",
-   "note": "30 seconds, no playing needed."
-  },
-  {
-   "title": "The three old songs in the new sound",
-   "state": "later",
-   "note": "Their 'My oud' files were made the old way. I send a before and after and change nothing until you say yes."
-  },
-  {
-   "title": "Ring 2 on the website",
+   "title": "Whole songs and note sheets for followers",
    "state": "done",
-   "note": "Build .11."
+   "note": "Three songs so far, each with a phone-size copy."
   },
   {
-   "title": "Pairs: two strings per course",
+   "title": "Short videos ready to post, dark and light",
    "state": "done",
-   "note": "Build .12."
+   "note": "Seven songs in Downloads, TikTok - Ready to post."
   },
   {
-   "title": "A live board I can write to, with ratings",
+   "title": "The wrong maqam names found and corrected",
    "state": "done",
-   "note": "This page."
+   "note": "Two songs. The cause is written down for every AI."
   },
   {
-   "title": "The upload reads the key right",
+   "title": "Everything saved on GitHub, with points to go back to",
    "state": "done",
-   "note": "Builds .6 and .7."
+   "note": "The live app is unchanged."
   },
   {
-   "title": "A new temporary thinker when the fix takes long",
+   "title": "Downloads sorted, nothing deleted",
    "state": "done",
-   "note": "Your words, 18:58. Started 19:02."
-  },
-  {
-   "title": "Every agent gives its opinion and odds before a job",
-   "state": "done",
-   "note": "Your rule tonight. Written into the team's rules; asked of both builders and the thinker."
-  },
-  {
-   "title": "Fresh thinker leads the builders; remove the thinker",
-   "state": "done",
-   "note": "Your words, 22:30."
+   "note": "Songs in folders by name."
   }
  ]
 }
