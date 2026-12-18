@@ -6,11 +6,14 @@
 // Accuracy: nothing is computed differently. A step's result is the very object the next step gets; it is reused only
 // for the same sound (a fingerprint of the decoded samples, not the file's name or date), the same app build and the
 // same options. Only one recording is kept, for a day; a finished, cancelled or different upload replaces or clears it.
-// Off: the upload runs exactly as before. On for a test: localStorage 'oudcoach.uploadResume' = 'true'.
-export const UPLOAD_RESUME = false;
+// Off: the upload runs exactly as before. ON since 2026-12-18 (morning, 10): interrupted 60 s and 5 min uploads gave the very
+// notes and maqam of the uninterrupted ones. Off in one step: set this false; or, on one device, localStorage
+// 'oudcoach.uploadResume' = 'false' ('true' turns it on where the constant is false).
+export const UPLOAD_RESUME = true;
 export function resumeOn() {
-  if (UPLOAD_RESUME) return true;
-  try { return globalThis.localStorage?.getItem('oudcoach.uploadResume') === 'true'; } catch { return false; }
+  let v = null;
+  try { v = globalThis.localStorage?.getItem('oudcoach.uploadResume') ?? null; } catch { v = null; }
+  return v === 'true' ? true : v === 'false' ? false : UPLOAD_RESUME;
 }
 // the steps in order; a saved step means every step up to it is done
 export const RESUME_STEPS = ['read', 'ear', 'trem'];

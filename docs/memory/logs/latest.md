@@ -122,6 +122,22 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 
 # The last seven days (newest first)
 
+### 2026-12-18 (morning, 10) [claude] UPLOAD_RESUME switched ON: a stopped upload goes on from its last finished step
+- Before / after (Chromium on the Mac, `tools/lab/ui-tests/upload-phone-cost.cjs`; the page reloaded as when the phone ends it, then the same file chosen again):
+
+  | Recording | Stopped at | Second try, off (from the start) | Second try, on | Notes and maqam |
+  |---|---|---|---|---|
+  | 60 s | 5 s into The Ear | 99 s | 39 s | exactly the uninterrupted run's |
+  | 60 s | 25 s after the reader (tremolos) | 99 s | 30 s | the same |
+  | 5 min | 30 s into The Ear (451 s in) | about 493 s | 145 s | the same |
+
+- Cost when nothing stops (60 s, machine quiet: no render, ffmpeg or video pipeline running): off 99.2 s, on 99.3 s; the same notes. Peak memory of the page process 548 / 576 MiB (it varies by about 100 MiB between runs; the earlier 366 MiB run was taken with renders running).
+- Correction to the entry below: its timings (60 s, 3 min, 5 min) were taken while the video maker was rendering, so they are slower than a quiet Mac; the 60 s quiet run is 99 s (reader 61 s, The Ear 15 s, tremolos 21 s).
+- Also fixed: after a resume the bar sat at 99 % through the tremolos (the reader's time counted as 0 s); the first try's reader time is now kept with the step: 0 % at The Ear, 15 % at the tremolos.
+- Off in one step: `UPLOAD_RESUME = false` in js/upload-resume.js, or on one device localStorage `oudcoach.uploadResume` = `false`. js/my-songs.js (upload section): startStep keeps a kept step's time.
+- Tested: unit tests 196 of 196, release check, docs check. Not tested: an iPhone, the Safari engine, a real stop by the phone.
+- Next: the reader itself faster without changing a number (READ_MEMO, in test: 2 of 2 recordings exactly the same, 7 % less time).
+
 ### 2026-12-18 (morning, 9) [claude] Long uploads: where they stop, measured; a finished step is kept (UPLOAD_RESUME, off)
 - Measured with `tools/lab/ui-tests/upload-phone-cost.cjs` (new): the real file input in headless Chromium on the Mac, one recording cut to 60 s, 3 min and 5 min (private, not in git), every step's time, the page process's peak memory (it holds the page and its workers) and the page's long tasks. The Mac was shared with other work, so times vary by up to a third.
 

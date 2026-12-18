@@ -874,7 +874,7 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
     if (j.cur === k) return;
     receipt.mark(j.made, k, j.again);
     const now = Date.now();
-    if (j.cur) j.took[j.cur] = (now - j.stepAt) / 1000;
+    if (j.cur) j.took[j.cur] = j.tookBefore?.[j.cur] ?? (now - j.stepAt) / 1000;   // UPLOAD_RESUME: a kept step counts the time it took the first time
     j.cur = k; j.stepAt = now; j.stepF = 0;
   };
   const stepEst = (j, k, el = 0, f = 0) => {   // seconds the step k takes in all (el, f: its time so far and share done)
@@ -1052,7 +1052,7 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
         try { fp = await fingerprint(x, rate, [build(), MAX_SECONDS, !!allowSpeech, !!privateTrial()].join('|')); kept0 = await loadStep(fp); }
         catch (e) { log.errors.push('resume: ' + (e && e.message || e)); fp = null; kept0 = null; }
         if (job !== me) return;
-        if (kept0) log.resumed = { step: kept0.step, at: new Date(kept0.at).toISOString() };
+        if (kept0) { log.resumed = { step: kept0.step, at: new Date(kept0.at).toISOString() }; if (kept0.read?.sec > 0) me.tookBefore = { read: kept0.read.sec }; }
       }
       let y44 = null, y22, y32 = null, y16 = null;
       if (kept0) y22 = await resample(x, rate, 22050);   // only The Ear's copy: the reader's result is kept
@@ -1081,7 +1081,7 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
       if (job !== me) return;
       me.nSugg = (r.suggestions || []).length; me.nTrem = r.earTrem && r.tremolo ? r.tremolo.length : 0;
       step('read'); log.notesRead = kept0?.read ? kept0.read.notes : r.notes.map((n) => n.slice()); log.levelsRead = kept0?.read ? kept0.read.levels : r.levels ? r.levels.slice() : null;
-      const readLog = { notes: log.notesRead, levels: log.levelsRead };
+      const readLog = { notes: log.notesRead, levels: log.levelsRead, sec: kept0?.read ? kept0.read.sec : +(log.steps.read - (log.steps.resampled || 0)).toFixed(1) };
       if (fp && !kept0) { try { await saveStep(fp, 'read', r, readLog); } catch (e) { log.errors.push('resume: ' + (e && e.message || e)); } if (job !== me) return; }
       // UP_NOT_OUD (see notOud): a recording that is not solo oud is refused before The Ear spends minutes on it
       if (r.clarityCheck?.speech && !allowSpeech) {

@@ -3,9 +3,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { UPLOAD_RESUME, resumeOn, pastStep, fingerprint, RESUME_STEPS } from '../../../js/upload-resume.js';
 
-test('the switch is off by default', () => {
-  assert.equal(UPLOAD_RESUME, false);
-  assert.equal(resumeOn(), false);   // no localStorage in Node: off
+test('the switch is on, and a device can turn it off', () => {
+  assert.equal(UPLOAD_RESUME, true);
+  assert.equal(resumeOn(), true);   // no localStorage in Node: the constant
+  const ls = globalThis.localStorage, store = new Map();
+  globalThis.localStorage = { getItem: (k) => store.get(k) ?? null };
+  try {
+    store.set('oudcoach.uploadResume', 'false'); assert.equal(resumeOn(), false);
+    store.set('oudcoach.uploadResume', 'true'); assert.equal(resumeOn(), true);
+  } finally { if (ls === undefined) delete globalThis.localStorage; else globalThis.localStorage = ls; }
 });
 
 test('a saved step means every step up to it is done', () => {
