@@ -27,7 +27,10 @@ const HALF = {
   'mohtar-r2': 'held', 'mohtar-r4': 'held', 'intahal-player': 'held', shakwai: 'held', 'tihib-p1': 'held', mota: 'held',
   'ahib-solo': 'held', ayni: 'held', 'taqasim-bayat': 'held', nice: 'held', 'made-tihib-p2': 'held', 'made-tonos': 'held',
   'made-mq-nahawand': 'held', 'made-mq-saba': 'held', 'made-warm-bayati': 'held', 'made-doulab': 'held',
+  // Builder 8b's FRESH set (written before any namer ran on it: b8b/fresh-set-written-before-running.md)
+  'fresh-hijaz-teacher': 'fresh', 'fresh-kurd-teacher': 'fresh',
 };
+const FRESH = { 'fresh__hijaz-teacher': ['fresh-hijaz-teacher', T('Hijaz', null)], 'fresh__kurd-teacher': ['fresh-kurd-teacher', T('Kurd', null)] };
 const VM = {   // video maker readings: group, truth
   'mohtar-r1': ['mohtar-r1', T('Kurd', 'la')], 'mohtar-r2': ['mohtar-r2', T('Kurd', 'la')], 'mohtar-r3': ['mohtar-r3', T('Kurd', 'la')], 'mohtar-r4': ['mohtar-r4', T('Kurd', 'la')],
   rah: ['rah', T('Bayati', 're')], 'intahal-teacher': ['intahal-teacher', T('Bayati', 're', { doubt: true })], 'intahal-player': ['intahal-player', T('Bayati', 'sol')],
@@ -74,6 +77,14 @@ for (const d of [...load(path.join(D, 'spell')), ...load(path.join(D, 'b8', 'dev
   const m = MADE(d.id); if (!m) continue;
   items.push({ id: d.id, src: d.id.startsWith('noisy') ? 'noisy' : d.kind === 'real' ? 'real' : 'made', group: m[0], truth: m[1], notes: d.notes, reader: d.reader });
 }
+for (const d of load(path.join(D, 'b8b', 'fresh'))) {
+  if (!FRESH[d.id]) continue;
+  items.push({ id: d.id, src: 'real', group: FRESH[d.id][0], truth: FRESH[d.id][1], notes: d.notes, reader: d.reader });
+}
+if (args.includes('--made')) {   // Builder 8b's MADE melodies (maqam_made.mjs): scored as their own half 'fmade', never as real
+  const { madeItems } = await import('./maqam_made.mjs');
+  for (const x of madeItems()) { HALF[x.group] = 'fmade'; items.push(x); }
+}
 {
   const L = await import('../../../js/library.js');
   for (const [song, ver, g, t] of EXACT) {
@@ -90,6 +101,7 @@ function kind(m, t) {
   if (t.doubt) return 'truth doubtful';
   const tt = SOLFA.indexOf(t.home), nt = SOLFA.indexOf(m.tonic);
   if (!t.home) return 'family wrong (home unknown)';
+  if (!FAMS[t.fam] || tt < 0) return `the truth (${t.fam} on ${t.home}) is not in the namer's table`;
   if (m.fam === t.fam && nt !== tt) return 'same family, other home (key?)';
   if (nt === tt) return `right home, wrong family (${m.fam} for ${t.fam})`;
   const famsOf = (f) => (f === 'Nahawand' ? ['Nahawand', 'NahawandNat'] : [f]);
@@ -112,7 +124,7 @@ for (const x of items) {
   const ok = (f, t) => norm(f) === x.truth.fam && (!x.truth.home || t === x.truth.home);
   const right = !!(m && ok(m.fam, m.tonic)), among = right || !!(m && m.or && ok(m.or.fam, m.or.tonic));
   const rr = readerOf(x.reader), rRight = !!(rr && ok(rr.fam, SOLFA[rr.tonic]));
-  const key = `${h} ${x.src}`;
+  const key = args.includes('--fam') ? `${h} ${x.truth.fam}` : `${h} ${x.src}`;
   const s = (S[key] ||= { n: 0, reader: 0, right: 0, sureRight: 0, sureWrong: 0, orRight: 0, wrongOr: 0, silent: 0, lost: 0 });
   s.n++; s.reader += rRight; s.right += right; if (m && m.sure && right) s.sureRight++; if (m && m.sure && !right) s.sureWrong++;
   if (!right && among) s.orRight++; if (m && !among) s.wrongOr++; if (!m) s.silent++; if (rRight && !right) s.lost++;
