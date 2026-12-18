@@ -152,11 +152,17 @@ export function lowerJins(N, tonic) {
 // صول with every note right, while the song is Bayati on ري: nothing in such a clip can tell. So a Nahawand name whose
 // clip plays (almost) nothing in the fourth BELOW its home, where Bayati's own lower jins would sit, is never sure: Bayati
 // on the 4th below is named beside it. A clip that does play below its home keeps today's answer.
-export const MAQAM_UPPER = { ON: false, LOW_MIN: 2 };
+// ON since 2026-12-18 (build 911): the maqam exam (130 items, nothing read again), against build 910: no first name changed
+// on any item; it only adds "or Bayati" (9 items) or lowers sureness (1); the truth is now in the "or" on 8 held-out items
+// (was 1), right 28 of 39 (tune) and 25 of 36 (held-out) unchanged; sure and wrong held-out 0, tune 2 (both unchanged).
+export const MAQAM_UPPER = { ON: true, LOW_MIN: 2 };
 // MAQAM_REST (2026-12-18, Builder 8b): found on made Sikah and Rast tunes: "a part, so not sure" was written in the reason
 // but the name was shown SURE when no other reading fitted nearly as well (no second name to show). With it on, a name
 // whose piece does not rest on it (last note there and two phrase ends there) is never sure; it has no "or" then.
-export const MAQAM_REST = { ON: false };
+// ON since 2026-12-18 (build 911): the maqam exam against build 910: on 54 made melodies of all eight maqams plus Huzam,
+// sure and wrong 9 -> 0 (Sikah and Rast tunes shown as sure Rast or Bayati); real tune and held-out halves: right 28 and 25
+// unchanged, no first name changed on any of 130 items, it only makes 15 names not sure (none made sure).
+export const MAQAM_REST = { ON: true };
 export function upperOf(N, win) {
   if (FAM_LABEL(win.fam) !== 'Nahawand') return null;
   const oct = new Map();

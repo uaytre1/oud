@@ -111,7 +111,7 @@ import { MAQAM_JINS, MAQAM_UPPER, lowerJins } from '../../../js/maqam-name.js';
 const at = (on, f) => { const was = { j: MAQAM_JINS.ON, u: MAQAM_UPPER.ON }; Object.assign(MAQAM_JINS, { ON: on.j ?? was.j }); Object.assign(MAQAM_UPPER, { ON: on.u ?? was.u }); try { return f(); } finally { MAQAM_JINS.ON = was.j; MAQAM_UPPER.ON = was.u; } };
 // Bayati on ري with a half-flat مي low (51.3, as the app writes it) and a plain مي♭ an octave up (its upper Nahawand)
 const shuri = [[50, 51.3, 53, 55, 53, 51.3, 50], [55, 57, 58, 60, 62, 63, 62, 60, 58, 57], [62, 63, 62, 60, 58, 57, 55], [58, 57, 55, 53, 51.3, 50], [55, 53, 51.3, 50]];
-test('MAQAM_JINS is off in the app', () => { assert.equal(MAQAM_JINS.ON, false); assert.equal(MAQAM_UPPER.ON, false); });
+test('MAQAM_JINS is off in the app, MAQAM_UPPER on (build 911)', () => { assert.equal(MAQAM_JINS.ON, false); assert.equal(MAQAM_UPPER.ON, true); });
 test('MAQAM_JINS: a low half-flat مي and a high plain مي♭ is Bayati on ري, not Kurd (off: Kurd first, as today)', () => {
   const N = tune(shuri);
   assert.equal(at({ j: false }, () => nameMaqam(N)).fam, 'Kurd');
@@ -137,7 +137,7 @@ import { MAQAM_REST, MAQAM_DIR } from '../../../js/maqam-name.js';
 const with8b = (on, f) => { const was = { r: MAQAM_REST.ON, d: MAQAM_DIR.ON }; MAQAM_REST.ON = on.r ?? was.r; MAQAM_DIR.ON = on.d ?? was.d; try { return f(); } finally { MAQAM_REST.ON = was.r; MAQAM_DIR.ON = was.d; } };
 // Rast on فا, the owner's video: rising with a half-flat مي (75.5), falling with a plain مي♭ (75)
 const rastFa = [[65, 67, 68.5, 70, 72, 74, 75.5, 77], [77, 75, 74, 72, 70, 68.5, 67, 65], [65, 67, 68.5, 70, 72, 70, 68.5, 67, 65], [72, 74, 75.5, 77, 75, 74, 72, 70, 68.5, 67, 65]];
-test('MAQAM_REST and MAQAM_DIR are off in the app', () => { assert.equal(MAQAM_REST.ON, false); assert.equal(MAQAM_DIR.ON, false); });
+test('MAQAM_REST is on (build 911), MAQAM_DIR off in the app', () => { assert.equal(MAQAM_REST.ON, true); assert.equal(MAQAM_DIR.ON, false); });
 test('MAQAM_DIR: a Rast tune that comes down through si flat fits Rast best (off: Bayati on its 2nd fits as well, only the home decides)', () => {
   const N = tune(rastFa), cost = (m, l) => m.cands.find((c) => c[0] === l)[1];
   const off = with8b({ d: false }, () => nameMaqam(N)), on = with8b({ d: true }, () => nameMaqam(N));
