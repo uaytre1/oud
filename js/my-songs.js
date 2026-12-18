@@ -407,7 +407,9 @@ export function notOud(r) { return r && r.oud && r.oud.notOud ? r.oud : null; }
 
 // ------------------------------------------------------------------ the song
 const TONIC = { do: 'Do', doS: 'Do♯', re: 'Re', miB: 'Mi♭', mi: 'Mi', fa: 'Fa', faS: 'Fa♯', sol: 'Sol', laB: 'La♭', la: 'La', si: 'Si♭', siN: 'Si' };
-const maqamText = (family, tonic, or) => `${family} on ${TONIC[tonic] || tonic}` + (or ? ` or ${or.family} on ${TONIC[or.tonic] || or.tonic}` : '');
+// MAQAM_SIKAH (off): a half-flat home is named '<note>½b' (mi½b = مي half-flat, the Sikah note); shown as 'Mi½♭'
+const tonicText = (t) => TONIC[t] || (/^(\w+)½b$/.test(t || '') ? `${TONIC[t.slice(0, -2)] || t.slice(0, -2)}½♭` : t);
+const maqamText = (family, tonic, or) => `${family} on ${tonicText(tonic)}` + (or ? ` or ${or.family} on ${tonicText(or.tonic)}` : '');
 // UP_MOVE (2026-12-12, the owner's upload orders item 5: "Move the song", 3 half steps down to 3 up). The whole half steps
 // of a tuning cannot be heard (one maqam on T played on an oud tuned d is the same sound as on T-1 tuned d+1;
 // docs/memory/songs-and-audio/upload-in-app.md, fix 2), so the reading CHOSE where to write the notes; moving the song
@@ -436,7 +438,7 @@ export function moveSong(base, k, NOTES, PREF, SOLFA) {
       ...(keys ? { keys, strings: keys.map(x => NOTES[x].string) } : {}),
     });
   }
-  const up = (t) => { const i = SOLFA.indexOf(t); return i < 0 ? t : SOLFA[(((i + k) % 12) + 12) % 12]; }, mr = base.maqamRead;
+  const up = (t) => { const q = /½b$/.test(t || ''), i = SOLFA.indexOf(q ? t.slice(0, -2) : t); return i < 0 ? t : SOLFA[(((i + k) % 12) + 12) % 12] + (q ? '½b' : ''); }, mr = base.maqamRead;
   const tun = v.tuning || { offset: 0, shift: 0 };
   const moveChecked = (changes, tuning=false) => changes.flatMap(c => {
     const prior = p.notes[c.index], next = notes[c.index];

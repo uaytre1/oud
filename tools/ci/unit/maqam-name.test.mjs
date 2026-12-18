@@ -142,3 +142,24 @@ test('MAQAM_REST: a tune that does not come to rest on its home is never sure, e
   assert.equal(on.sure, false); assert.equal(on.label, off.label);
   assert.equal(with8b({ r: true }, () => nameMaqam(tune(bayati))).sure, true);   // a whole tune resting on its home stays sure
 });
+
+// Builder 8b: MAQAM_SIKAH (off in the app)
+import { MAQAM_SIKAH } from '../../../js/maqam-name.js';
+const sik = (on, f) => { const was = MAQAM_SIKAH.ON; MAQAM_SIKAH.ON = on; try { return f(); } finally { MAQAM_SIKAH.ON = was; } };
+// Sikah on مي half-flat (63.5): the notes of Rast on دو, the phrases close on مي half-flat
+const sikah = [[63.5, 65, 67, 65, 63.5], [63.5, 65, 67, 69, 70.5, 72, 70.5, 69, 67, 65, 63.5], [67, 65, 63.5, 62, 63.5], [65, 67, 65, 63.5, 62, 63.5]];
+const rastDo = [[60, 62, 63.5, 65, 67, 65, 63.5, 62, 60], [67, 69, 70.5, 72, 70.5, 69, 67, 65, 63.5, 62, 60], [62, 63.5, 65, 63.5, 62, 60], [63.5, 62, 60]];
+test('MAQAM_SIKAH is off in the app', () => assert.equal(MAQAM_SIKAH.ON, false));
+test('MAQAM_SIKAH: a tune resting on مي half-flat is Sikah, never sure, with Rast on دو beside it (off: Rast)', () => {
+  assert.equal(sik(false, () => nameMaqam(tune(sikah))).fam, 'Rast');
+  const m = sik(true, () => nameMaqam(tune(sikah)));
+  assert.equal(m.label, 'Sikah on mi½b'); assert.equal(m.sure, false); assert.equal(m.or.label, 'Rast on do');
+});
+test('MAQAM_SIKAH: a Rast tune resting on دو stays Rast on دو', () => {
+  const m = sik(true, () => nameMaqam(tune(rastDo)));
+  assert.equal(m.label, 'Rast on do');
+});
+test('MAQAM_SIKAH: a Bayati tune keeps its name and sureness', () => {
+  const off = sik(false, () => nameMaqam(tune(bayati))), on = sik(true, () => nameMaqam(tune(bayati)));
+  assert.equal(on.label, off.label); assert.equal(on.sure, off.sure);
+});

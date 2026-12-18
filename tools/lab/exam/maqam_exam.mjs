@@ -101,8 +101,10 @@ function kind(m, t) {
   if (t.doubt) return 'truth doubtful';
   const tt = SOLFA.indexOf(t.home), nt = SOLFA.indexOf(m.tonic);
   if (!t.home) return 'family wrong (home unknown)';
+  if (nt < 0) return `a half-flat home named (${m.fam} on ${m.tonic})`;
   if (!FAMS[t.fam] || tt < 0) return `the truth (${t.fam} on ${t.home}) is not in the namer's table`;
   if (m.fam === t.fam && nt !== tt) return 'same family, other home (key?)';
+  if (!FAMS[m.fam]) return 'other';
   if (nt === tt) return `right home, wrong family (${m.fam} for ${t.fam})`;
   const famsOf = (f) => (f === 'Nahawand' ? ['Nahawand', 'NahawandNat'] : [f]);
   const same = famsOf(m.fam).some((a) => famsOf(t.fam).some((b) => pcs(a, nt) === pcs(b, tt)));
