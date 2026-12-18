@@ -13,7 +13,8 @@ The tuning in plain words: the oud sounds (reader offset + x) half steps away fr
 tuned-down oud and a sped-up video sound the same). A move of 5 with the sound more than 1 half step HIGH is said as the open
 strings sitting one string over (string 1 may be فا) and the rest as offset + x - 5: the pitches of the open strings cannot
 tell "tuned up a fourth" from "one string over"; the words choose the one a hand can tune.
-usage: python key_witness.py <hard dir> <reader version> [id ...] [--sep <video maker jobs dir>]   (--sep: the voice-removed
+usage: python key_witness.py <hard dir> <reader version> [id ...] [--sep <video maker jobs dir>]
+       python key_witness.py --list <items.json> [id ...]   (held-out recordings: [{id, audio, reading, true_x or null}])   (--sep: the voice-removed
        sound where the video maker has one, jobs/<song>/<rec>/read/1/oud.wav)
 """
 import sys, os, json, hashlib, numpy as np
@@ -45,26 +46,36 @@ def decide(c, midis):
 
 def words(offset, x):
     t = offset + x; t = (t + 6) % 12 - 6; fa = False
-    if x % 12 == 5 and t > 1: t, fa = t - 5, True
+    if x % 12 == 5 and 1 < t < 3:   # both are possible: a whole oud tuned up 1-3 half steps, or string 1 is فا (2026-12-18, اعبر)
+        return f"either his oud sounds about {t:.0f} half steps high, or string 1 is فا and it sounds about {5 - t:.0f} half steps low (not told apart)"
+    if x % 12 == 5 and t >= 3: t, fa = t - 5, True   # an oud is not tuned up 3 or more half steps: string 1 is فا (شكواي)
     s = 'his oud sounds like a normal oud' if abs(t) < 0.5 else f"his oud sounds about {abs(t):.0f} half step{'s' if round(abs(t)) != 1 else ''} {'low' if t < 0 else 'high'}"
     return s + ('; his open strings sit one string over (string 1 may be فا)' if fa else '')
 
 if __name__ == '__main__':
     A = sys.argv[1:]; sep = A[A.index('--sep') + 1] if '--sep' in A else None
     if sep: i = A.index('--sep'); A = A[:i] + A[i + 2:]
-    H, ver, only = A[0], A[1], A[2:]
+    lst = A[A.index('--list') + 1] if '--list' in A else None
+    if lst: i = A.index('--list'); A = A[:i] + A[i + 2:]
+    H, ver, only = (A[0], A[1], A[2:]) if not lst else (None, None, A)
     right = wrong = moved_wrong = right1 = right0 = 0
-    for it in json.load(open(os.path.join(H, 'hard.json'))):
+    def items():   # the hard card, or --list <json>: [{id, audio, reading, true_x (null = unknown)}] for recordings it has not seen
+        if lst:
+            for it in json.load(open(lst)): yield it, it['audio'], json.load(open(it['reading']))
+            return
+        for it in json.load(open(os.path.join(H, 'hard.json'))):
+            a = os.path.join(H, 'audio', it['audio']); st = os.stat(a)
+            yield dict(it, true_x=TRUE_X.get(it['id'])), a, json.load(open(os.path.join(H, 'cache', ver, hashlib.sha1(f'{a}|{st.st_size}|{round(st.st_mtime * 1000)}'.encode()).hexdigest()[:12] + '.json')))
+    for it, a, r in items():
         if only and it['id'] not in only: continue
-        a = os.path.join(H, 'audio', it['audio']); st = os.stat(a)
-        r = json.load(open(os.path.join(H, 'cache', ver, hashlib.sha1(f'{a}|{st.st_size}|{round(st.st_mtime * 1000)}'.encode()).hexdigest()[:12] + '.json')))
+        if 'midi' not in r: r['midi'] = json.load(open(it['midi_map']))   # a reading made outside the exam: the app's key -> midi map
         src = os.path.join(sep, SEP[it['id']]) if sep and it['id'] in SEP and os.path.exists(os.path.join(sep, SEP[it['id']])) else a
         x, sr = load(src); N = [(r['start'] + n[0], r['midi'][n[1]]) for n in r['notes'] if n[1]]
         midis = [r['midi'][n[1]] for n in r['notes'] if n[1] and (len(n) < 4 or n[3] != 'g')]
         use, x1, why = decide(scatter(x, sr, N, r['offset']), midis)
-        tx = TRUE_X.get(it['id'])
+        tx = it.get('true_x')
         if tx is not None:
             right += use == tx; wrong += use != tx; moved_wrong += use != 0 and use != tx; right1 += x1 == tx; right0 += tx == 0
         ok = '?' if tx is None else ('RIGHT' if use == tx else 'WRONG')
-        print(f"{it['id']:11s} true {'?' if tx is None else f'{tx:+d}'} | witness 1 {x1:+d} | move {use:+d} {ok} ({why}) | {words(r['offset'], use)}" + (' [voice removed]' if src != a else ''))
+        print(f"{it['id'][:40]:11s} true {'?' if tx is None else f'{tx:+d}'} | witness 1 {x1:+d} | move {use:+d} {ok} ({why}) | {words(r['offset'], use)}" + (' [voice removed]' if src != a else ''))
     print(f'right {right} of {right + wrong} (wrong moves {moved_wrong}); witness 1 alone {right1}; no move at all {right0}')
