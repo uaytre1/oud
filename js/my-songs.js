@@ -7,6 +7,7 @@ import { quietRepeats, forPractice } from './quiet-repeats.js';
 // 'oudcoach-mysongs', the recording in the media store (js/media.js), so Listen can play the original with the notes
 // on top. Nothing leaves the phone. Listen plays the notes with his own plucks (js/plucks.js; computer oud as fallback).
 import { uploadReceipt, interruptedMessage, readCleanedTrack } from './upload-recovery.js';
+import { resumeOn, pastStep, fingerprint, loadStep, saveStep, clearSteps, peekStep, markResumed } from './upload-resume.js';
 import { mediaStore } from './media.js';
 import { movieAudio } from './upload-movie-audio.js';
 import { zipBlob, shareFile } from './takes.js';
@@ -365,12 +366,15 @@ export { resampleDirect };
 // place. The exam's "as saved" column runs this same function (tools/lab/exam/saved.mjs, UP_SAVED_EXAM), so the exam
 // judges what he gets. onStep(step, f): step 'ear' or 'trem'; mark(name): a step's end, for the log; errors: a list the
 // problems go to (The Ear never blocks a song: the notes then stay as written); alive(): false once he cancelled.
-export async function finishReading(r, y22, NOTES, { onStep = () => {}, mark = () => {}, errors = [], alive = () => true } = {}) {
+// UPLOAD_RESUME (js/upload-resume.js): from = the last step already done on this r ('ear' or 'trem'; those steps are
+// skipped, everything after them runs as always); save(step) keeps r after each step. Neither given: as before.
+export async function finishReading(r, y22, NOTES, { onStep = () => {}, mark = () => {}, errors = [], alive = () => true, from = null, save = null } = {}) {
   // A cancelled read can otherwise start hundreds more offline renders
   // while the player is already opening a second file.
   const check = () => { if (!alive()) throw new Error('Import cancelled.'); };
   if (!alive()) return false;
-  if (r.suggestions && r.suggestions.length) {
+  const keep = async (step) => { if (!save) return; try { await save(step); } catch (e) { errors.push('resume: ' + (e && e.message || e)); } };
+  if (r.suggestions && r.suggestions.length && !pastStep(from, 'ear')) {
     const t0 = Date.now();
     onStep('ear', 0);
     try {
@@ -381,6 +385,8 @@ export async function finishReading(r, y22, NOTES, { onStep = () => {}, mark = (
     mark('ear pass');
     if (!alive()) return false;
   }
+  if (pastStep(from, 'trem')) return true;
+  if (!pastStep(from, 'ear')) await keep('ear');
   if ((r.melAfter && r.melAfter.length) || (r.restrikeAfter && r.restrikeAfter.length)) { try { const { applyMelAfter, applyRestrikeAfter, mergeDoubles } = await import('./ear.js'); applyMelAfter(r, NOTES); applyRestrikeAfter(r, NOTES); mergeDoubles(r, NOTES); } catch (e) { errors.push('melody renames / re-strikes: ' + (e && e.message || e)); } }   // MEL_AFTER, when The Ear Pass did not make them
   if (r.earTrem && r.tremolo && r.tremolo.length) {
     onStep('trem', 0);
@@ -391,6 +397,7 @@ export async function finishReading(r, y22, NOTES, { onStep = () => {}, mark = (
     mark('ear tremolo');
     if (!alive()) return false;
   }
+  await keep('trem');
   return true;
 }
 // UP_NOT_OUD (2026-12-11, the upload critic: noise and pure tones became songs with practice notes): refused, plainly
@@ -482,9 +489,15 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
   function recover() {
     const pending = receipt.take();
     if (!pending || job) return false;
-    const stopped = job = { state: 'error', error: interruptedMessage(pending) };
+    const stopped = job = { state: 'error', error: interruptedMessage(pending) + (resumeOn() && (pending.step === 'ear' || pending.step === 'trem') ? ' The notes found so far were kept, so it goes on from there.' : '') };   // UPLOAD_RESUME
     // If the transaction committed just before the process died, restore
     // that exact result. A re-read has the same song ID but a new log time.
+    // UPLOAD_RESUME: it stopped again after going on from a kept step: the same advice a third time would not help
+    if (resumeOn() && (pending.step === 'ear' || pending.step === 'trem')) peekStep().then((k) => {
+      if (job !== stopped || !k || k.resumes < 1) return;
+      stopped.error = 'The app restarted again at the same point with this recording. A phone has trouble with long recordings: trim it to the part you want (1 or 2 minutes) and choose it again.';
+      if (!view().hidden) render();
+    }).catch(() => {});
     if (pending.step === 'save') mySongs.all().then((records) => {
       if (job !== stopped) return;
       const saved = records.find((r) => r?.log?.made === pending.made && r.song?.versions?.[0]?.passes?.[0]);
@@ -501,6 +514,7 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
     const cancelled = job;
     job = null;
     receipt.clear(cancelled.made);
+    if (resumeOn()) clearSteps().catch(() => {});   // UPLOAD_RESUME: he chose to stop
     clearInterval(cancelled.tick);
     cancelled.cancelWorker?.();
     awake.off();
@@ -866,7 +880,7 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
     if (j.cur === k) return;
     receipt.mark(j.made, k, j.again);
     const now = Date.now();
-    if (j.cur) j.took[j.cur] = (now - j.stepAt) / 1000;
+    if (j.cur) j.took[j.cur] = j.tookBefore?.[j.cur] ?? (now - j.stepAt) / 1000;   // UPLOAD_RESUME: a kept step counts the time it took the first time
     j.cur = k; j.stepAt = now; j.stepF = 0;
   };
   const stepEst = (j, k, el = 0, f = 0) => {   // seconds the step k takes in all (el, f: its time so far and share done)
@@ -1038,13 +1052,23 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
       }
       ab = null;
       goP(me, 'open', 0.9);
-      const y44 = await resample(x, rate, 44100), y22 = await resample(x, rate, 22050), y32 = await resample(x, rate, 32000), y16 = await resample(x, rate, 16000);
+      // UPLOAD_RESUME (js/upload-resume.js): the same sound read before by this build, stopped after a finished step
+      let fp = null, kept0 = null;
+      if (resumeOn() && !neural) {
+        try { fp = await fingerprint(x, rate, [build(), MAX_SECONDS, !!allowSpeech, !!privateTrial()].join('|')); kept0 = await loadStep(fp); }
+        catch (e) { log.errors.push('resume: ' + (e && e.message || e)); fp = null; kept0 = null; }
+        if (job !== me) return;
+        if (kept0) { markResumed(fp).catch(() => {}); log.resumed = { step: kept0.step, at: new Date(kept0.at).toISOString(), tries: (kept0.resumes || 0) + 1 }; if (kept0.read?.sec > 0) me.tookBefore = { read: kept0.read.sec }; }
+      }
+      let y44 = null, y22, y32 = null, y16 = null;
+      if (kept0) y22 = await resample(x, rate, 22050);   // only The Ear's copy: the reader's result is kept
+      else { y44 = await resample(x, rate, 44100); y22 = await resample(x, rate, 22050); y32 = await resample(x, rate, 32000); y16 = await resample(x, rate, 16000); }
       x = null;
       if (job !== me) return;
-      const yEar = y22.slice();   // the recording for the page's ear (y22 goes to the worker)
+      const yEar = kept0 ? y22 : y22.slice();   // the recording for the page's ear (y22 goes to the worker)
       step('resampled');
       goP(me, 'read', 0);
-      const r = await new Promise((res, rej) => {
+      const r = kept0 ? kept0.r : await new Promise((res, rej) => {
         const w = new Worker(new URL('./upload-worker.js', import.meta.url), { type: 'module' });
         const stop = () => { w.terminate(); me.cancelWorker = null; };
         me.cancelWorker = () => { stop(); rej(new Error('Import cancelled.')); };
@@ -1062,7 +1086,9 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
       });
       if (job !== me) return;
       me.nSugg = (r.suggestions || []).length; me.nTrem = r.earTrem && r.tremolo ? r.tremolo.length : 0;
-      step('read'); log.notesRead = r.notes.map((n) => n.slice()); log.levelsRead = r.levels ? r.levels.slice() : null;
+      step('read'); log.notesRead = kept0?.read ? kept0.read.notes : r.notes.map((n) => n.slice()); log.levelsRead = kept0?.read ? kept0.read.levels : r.levels ? r.levels.slice() : null;
+      const readLog = { notes: log.notesRead, levels: log.levelsRead, sec: kept0?.read ? kept0.read.sec : +(log.steps.read - (log.steps.resampled || 0)).toFixed(1) };
+      if (fp && !kept0) { try { await saveStep(fp, 'read', r, readLog); } catch (e) { log.errors.push('resume: ' + (e && e.message || e)); } if (job !== me) return; }
       // UP_NOT_OUD (see notOud): a recording that is not solo oud is refused before The Ear spends minutes on it
       if (r.clarityCheck?.speech && !allowSpeech) {
         // Keep only the chosen File for an explicit retry. Drop the sample
@@ -1072,7 +1098,7 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
       }
       const odd = notOud(r, NOTES);
       if (odd) { log.notOud = odd; throw new Error(NOT_OUD); }
-      await finishReading(r, yEar, NOTES, { onStep: (k, f) => goP(me, k, f), mark: step, errors: log.errors, alive: () => job === me });
+      await finishReading(r, yEar, NOTES, { onStep: (k, f) => goP(me, k, f), mark: step, errors: log.errors, alive: () => job === me, from: kept0 ? kept0.step : null, save: fp ? (k) => saveStep(fp, k, r, readLog) : null });
       if (job !== me) return;
       if (!r.notes.some(n => n[3] !== 'g')) {
         throw new Error('No clear notes could be confirmed for practice. Try a short passage with clearly picked oud notes.');
@@ -1172,6 +1198,7 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
       }
       me.saving = false;
       me.state = 'done'; me.song = song; me.base = { ...song, versions: song.versions.slice(0, 1) }; me.move = 0; awake.off();   // UP_MOVE: as read (addSong adds a version)
+      if (fp) clearSteps().catch(() => {});   // UPLOAD_RESUME: saved, nothing to go on from
       onSaved(song, false);
       if (view().hidden) toast(kept ? `Your song “${name}” is ready in Songs.` : 'Notes saved. This device could not keep the recording.', 5000); else render();
     } catch (e) {

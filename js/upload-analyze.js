@@ -48,8 +48,18 @@ function rfft(x, n, off = 0, len = x.length - off, win = null) {
   }
   return p;
 }
-const hannP = (n) => Float64Array.from({ length: n }, (_, k) => 0.5 - 0.5 * Math.cos(2 * Math.PI * k / n));
-const hannS = (n) => n === 1 ? Float64Array.of(1) : Float64Array.from({ length: n }, (_, k) => 0.5 - 0.5 * Math.cos(2 * Math.PI * k / (n - 1)));
+// READ_MEMO (2026-12-18, Builder 1; long uploads stop on the phone): the reader asks for the same pure result many times
+// (on a 60 s recording 1633 pitch reads of note windows, 825 of them different; in witnesses, the same partial match once
+// for every other note). With ON, a result already computed is given again instead of computed again: the same numbers,
+// so the same notes; only the time changes. Kept per reading (windows: per length, for the whole page). Off: as before.
+// ON since 2026-12-18 (morning, 11): tools/lab/exam/same_reading.mjs, 11 of 11 recordings (dev real, made, damaged,
+// hand drum, 3 min) give exactly the same result field by field; 7 to 20 % less time, more on longer recordings.
+export const READ_MEMO = { ON: true };
+const hannP0 = (n) => Float64Array.from({ length: n }, (_, k) => 0.5 - 0.5 * Math.cos(2 * Math.PI * k / n));
+const hannS0 = (n) => n === 1 ? Float64Array.of(1) : Float64Array.from({ length: n }, (_, k) => 0.5 - 0.5 * Math.cos(2 * Math.PI * k / (n - 1)));
+const HANN_P = new Map(), HANN_S = new Map();   // READ_MEMO: every caller only reads a window
+const hannP = (n) => { if (!READ_MEMO.ON) return hannP0(n); let w = HANN_P.get(n); if (!w) { w = hannP0(n); HANN_P.set(n, w); } return w; };
+const hannS = (n) => { if (!READ_MEMO.ON) return hannS0(n); let w = HANN_S.get(n); if (!w) { w = hannS0(n); HANN_S.set(n, w); } return w; };
 // librosa.stft(center=True, pad_mode='constant'): calls fn(frameIndex, re, im) for each frame
 function stft(y, nfft, hop, fn) {
   const nf = 1 + Math.floor(y.length / hop), w = hannP(nfft), buf = new Float64Array(nfft), h = nfft >> 1;
@@ -1383,7 +1393,7 @@ const cents = (a, b) => 1200 * Math.log2(a / b);
 const PAD = 0.5;
 class WAudio {
   // x: the recording at 32 kHz; like name_v8.py it is read with 0.5 s of silence before it (time t = sample (t + PAD) * SR)
-  constructor(x, off) { this.x = new Float32Array(x.length + PAD * WSR); this.x.set(x, PAD * WSR); this.off = off; this.F = new Map(); }
+  constructor(x, off) { this.x = new Float32Array(x.length + PAD * WSR); this.x.set(x, PAD * WSR); this.off = off; this.F = new Map(); this.memo = { py: new Map(), pk: new Map() }; }
   // CQT level (24 bins an octave from midi 36, filter_scale 0.5, as librosa.cqt in verify_version.py), computed
   // directly at the frames needed, on a grid moved by the player's tuning (the Mac measures a tuned copy)
   filt(b) {
@@ -1407,7 +1417,10 @@ class WAudio {
     return rows.length && n ? s / n : -120;
   }
   rise(F, t, g) { const m = hz2m(F); return this.level(m, t + 0.02, t + Math.max(0.03, Math.min(0.10, g))) - this.level(m, t - 0.08, t - 0.01); }
-  peaks(t, g) {
+  // READ_MEMO: the same (t, g) gives the same result (pure in this.x, t, g); callers only read it
+  peaks(t, g) { if (!READ_MEMO.ON) return this.peaks0(t, g); const k = t + ',' + g; let v = this.memo.pk.get(k); if (!v) { v = this.peaks0(t, g); this.memo.pk.set(k, v); } return v; }
+  pyinF0(t, g) { if (!READ_MEMO.ON) return this.pyinF00(t, g); const k = t + ',' + g; let v = this.memo.py.get(k); if (v === undefined) { v = this.pyinF00(t, g); this.memo.py.set(k, v); } return v; }
+  peaks0(t, g) {
     const x = this.x, L = Math.trunc(Math.min(Math.max(g - 0.025, 0.02), 0.08) * WSR), w = hannS(L);
     const a = Math.trunc((t + PAD + 0.015) * WSR), p = Math.trunc((t + PAD - 0.005) * WSR) - L;
     if (p < 0 || a + WD + L > x.length) return [[], []];
@@ -1425,7 +1438,7 @@ class WAudio {
     }
     return [fs, ws];
   }
-  pyinF0(t, g) {
+  pyinF00(t, g) {
     const a = Math.trunc((t + PAD + 0.03) * WSR), b = Math.trunc((t + PAD + Math.max(0.045, Math.min(g - 0.01, 0.12))) * WSR);
     const seg = this.x.subarray(Math.max(0, a - 1024), Math.max(0, b + 1024));
     if (seg.length < 2048) return NaN;
@@ -1461,11 +1474,16 @@ function witnesses(A, notes, onStep) {
     const off = keys.filter((k) => Number.isFinite(out[k])).map((k) => cents(out[k], hzK(midiOf[k]))), o = off.length ? median(off) : 0;
     const r = {}; for (const k of keys) r[k] = Number.isFinite(out[k]) ? out[k] : hzK(midiOf[k]) * 2 ** (o / 1200); return r;
   };
-  const allKeys = [...new Set(notes.map((n) => n.key))];
+  const allKeys = [...new Set(notes.map((n) => n.key))], F2M = READ_MEMO.ON ? notes.map(() => new Map()) : null;
   return notes.map((n, i) => {
     onStep && onStep(0.5 + i / notes.length / 2);
     const cand = n.cand.map((c) => c.key), allk = [...new Set([...allKeys, ...cand])].sort((a, b) => midiOf[a] - midiOf[b] || (a < b ? -1 : 1));
-    const T1 = tune(i, F1, allk), F2 = notes.map((m, j) => (j === i ? NaN : f0Near(PK[j], T1[m.key], 40)));
+    // READ_MEMO: f0Near is pure in (PK[j], F, 40), and T1[key] takes only a few values over all i: each is computed once
+    const T1 = tune(i, F1, allk), F2 = notes.map((m, j) => {
+      if (j === i) return NaN;
+      if (!F2M) return f0Near(PK[j], T1[m.key], 40);
+      const F = T1[m.key]; let v = F2M[j].get(F); if (v === undefined) { v = f0Near(PK[j], F, 40); F2M[j].set(F, v); } return v;
+    });
     const T = tune(i, F2, allk), [f, w] = PK[i];
     let sv = null, best = -Infinity;
     if (f.length >= 2) for (const k of cand) { const s = sieve(f, w, T[k]); if (s > best) { best = s; sv = k; } }

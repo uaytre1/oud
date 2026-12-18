@@ -91,9 +91,11 @@ Full list with reasons: `docs/memory/core/decisions.md`.
 0. **Build 2026-12-18.908 is live but has not been tried on the owner's iPhone** (mic, playback, home-screen install, a long upload). That check comes first.
 1. Bring back the 2 notes and 2 tremolos that .4 lost on متشابهة بالدور, keeping its cleaner extras. (18 December: the reader alone gives 86 of 90 and no tremolo span on both .4 and 908; the "87 and lost tremolos" count could not be reproduced and was probably taken after The Ear on the page.) Run and save the full
    exam cards for .4, and write its missing entry here and in `STATE.md`.
-2. **Long uploads stop at about 50 % on the owner's iPhone.** Measured on the Mac: of 142 s, one pitch model in plain
-   JavaScript takes 64 s and the second reader 34 s. Options: run that model in WebAssembly, or read fewer frames per
-   note. Either must pass the dev exam. Not known: whether the phone stops because of time or memory.
+2. **Long uploads stop at about 50 % on the owner's iPhone.** Measured 18 December (branch, not live): the bar passes 50 %
+   inside The Ear, after the reader has finished (5 min on the Mac: reader 355 s of 493 s; peak 554 MiB). Now on the branch:
+   UPLOAD_RESUME (a stopped upload goes on from its last finished step when he chooses the same file again; same notes) and
+   READ_MEMO (the reader 7 to 20 % faster, identical results). Still open: why the phone stops (time or memory; only his
+   iPhone can show it), and a faster CREPE / pyin, which would change numbers and needs the dev exam.
 3. The owner tries the app on his iPhone: uploads, note-sheet sharing, hands-free loop, tuner pairs, the iOS build.
 4. The audit's items 7 to 13, recheck item RC10, and one wrong label (a natural or flat Mi is always named half-flat).
 5. His wish list in `TODO.md`: tremolos, fast second strokes, live listening not fooled by voices and knocks, uploads with
@@ -121,6 +123,73 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 ---
 
 # The last seven days (newest first)
+
+### 2026-12-18 (noon) [claude] Build 2026-12-18.909 prepared (not live): long uploads go on after a stop; memory checked
+- What 909 adds to 908: UPLOAD_RESUME (on), READ_MEMO (on), and the restart message for a second stop at the same point ("trim it to the part you want (1 or 2 minutes) and choose it again"; seen once in Chromium: stopped in The Ear, chosen again, stopped again in The Ear). BUILD, version.json and CACHE say 2026-12-18.909; js/upload-resume.js is in the worker's list.
+- Memory of the page process (Chromium, 3 min recording, the same notes and maqam as the reference in every run):
+
+  | Run | The Ear | Tremolos | Whole upload |
+  |---|---|---|---|
+  | resume off, twice | 486 / 476 MiB | 465 / 392 | 571 / 529 |
+  | resume on, twice (with the save after the reader) | 347 / 338 | 503 / 277 | 596 / 430 |
+  | resumed in a new browser process, twice | 477 / 442 | 475 / 519 | 514 / 531 (81 s and 90 s instead of about 260 s) |
+  | resumed after a reload in the same process | 590 | 473 | 670 |
+  | before both switches (b0f9fd8) | 482 | 567 | 606 |
+  | 5 min: before both switches / with both | 529 / 379 | 411 / 350 | 792 / 714 |
+
+- The lead's 841 MiB was the stopped page's memory still held by the same process after a reload: the page's own JS memory is 34-37 MiB in every run. A page the phone ends starts again in a new process (the "new browser process" rows).
+- Busy machine: the second "on" run, the 3 min "before" run and both 5 min runs ran while video jobs ran; their times are not measurements (their memory and notes are).
+- Tested: an install of 908 (the real 908 files) sees Tap to update, loads 909, keeps a saved take and a setting, and opens offline (a scratch copy of tools/lab/offline_update_test.cjs serving the old tree, then the new); the usual offline update test; unit tests; docs check.
+- Not tested: an iPhone, the Safari engine, a real stop by the phone.
+
+### 2026-12-18 (morning, 11) [claude] The reader faster with not one number changed (READ_MEMO, ON)
+- js/upload-analyze.js (reader): READ_MEMO gives back a result already computed instead of computing it again: the pitch read of a note window (pyinF0: 1633 calls, 825 different, on 60 s), the partials of a note window (peaks), the window shapes (Hann, per length), and in witnesses the partial match of every other note, which was computed again for each note (time grew with the square of the notes).
+- Proof, `node tools/lab/exam/same_reading.mjs READ_MEMO <recordings>` (new: reads each recording with the switch off then on and compares the results field by field, only the run's own time and the switch list left out): 11 of 11 exactly the same (dev real: pilot-auto, Player 1 حب من تحب, owner-video1, pilot-song1; made: three حب من تحب dev copies; damaged: echo; hard: اعبر, شكواي with a hand drum; the 3 min recording). Since the results are identical, every exam card is unchanged; the cards were not re-run.
+
+  | Recording | Off | On | Less |
+  |---|---|---|---|
+  | 6 recordings of 11 to 79 s (Node) | 178 s | 153 s | 14 % |
+  | 3 dev real of 46 to 64 s (Node) | 180 s | 158 s | 12 % |
+  | 3 min (Node) | 254 s | 202 s | 20 % |
+  | 60 s upload in Chromium (reader step) | 60.6 s | 54.3 s | 10 %; saved notes and maqam the same |
+
+- The Node timings ran while one video job of the other builder was running (the same for off and on, which alternate per recording); the Chromium pair began with one job running and ended with none.
+- Off in one step: `READ_MEMO = { ON: false }`. Unit test tools/ci/unit/read-memo.test.mjs; 197 of 197.
+- Not tested: an iPhone, the Safari engine, 5 min with this switch.
+- Next: the reader's two big costs stay (CREPE about 26 %, pyin's FFTs about 35 % of its time): a WebAssembly CREPE or fewer frames would change numbers and needs the exam; the iPhone test of a long upload decides whether that is needed.
+
+### 2026-12-18 (morning, 10) [claude] UPLOAD_RESUME switched ON: a stopped upload goes on from its last finished step
+- Before / after (Chromium on the Mac, `tools/lab/ui-tests/upload-phone-cost.cjs`; the page reloaded as when the phone ends it, then the same file chosen again):
+
+  | Recording | Stopped at | Second try, off (from the start) | Second try, on | Notes and maqam |
+  |---|---|---|---|---|
+  | 60 s | 5 s into The Ear | 99 s | 39 s | exactly the uninterrupted run's |
+  | 60 s | 25 s after the reader (tremolos) | 99 s | 30 s | the same |
+  | 5 min | 30 s into The Ear (451 s in) | about 493 s | 145 s | the same |
+
+- Cost when nothing stops (60 s, machine quiet: no render, ffmpeg or video pipeline running): off 99.2 s, on 99.3 s; the same notes. Peak memory of the page process 548 / 576 MiB (it varies by about 100 MiB between runs; the earlier 366 MiB run was taken with renders running).
+- Correction to the entry below: its timings (60 s, 3 min, 5 min) were taken while the video maker was rendering, so they are slower than a quiet Mac; the 60 s quiet run is 99 s (reader 61 s, The Ear 15 s, tremolos 21 s).
+- Also fixed: after a resume the bar sat at 99 % through the tremolos (the reader's time counted as 0 s); the first try's reader time is now kept with the step: 0 % at The Ear, 15 % at the tremolos.
+- Off in one step: `UPLOAD_RESUME = false` in js/upload-resume.js, or on one device localStorage `oudcoach.uploadResume` = `false`. js/my-songs.js (upload section): startStep keeps a kept step's time.
+- Tested: unit tests 196 of 196, release check, docs check. Not tested: an iPhone, the Safari engine, a real stop by the phone.
+- Next: the reader itself faster without changing a number (READ_MEMO, in test: 2 of 2 recordings exactly the same, 7 % less time).
+
+### 2026-12-18 (morning, 9) [claude] Long uploads: where they stop, measured; a finished step is kept (UPLOAD_RESUME, off)
+- Measured with `tools/lab/ui-tests/upload-phone-cost.cjs` (new): the real file input in headless Chromium on the Mac, one recording cut to 60 s, 3 min and 5 min (private, not in git), every step's time, the page process's peak memory (it holds the page and its workers) and the page's long tasks. The Mac was shared with other work, so times vary by up to a third.
+
+  | Recording | Open + resample | Reader (worker) | The Ear | Ear tremolo | Total | Peak memory |
+  |---|---|---|---|---|---|---|
+  | 60 s | 1 s | 66-99 s | 17-19 s | 24-25 s | 108-145 s | 366 MiB |
+  | 3 min | 1 s | 206 s | 59 s | 28 s | 295 s | 484 MiB |
+  | 5 min | 2 s | 355 s | 105 s | 30 s | 493 s | 554 MiB |
+
+- CPU slowed 4 times: Chromium slows the page only ("Operation is only supported for pages, not workers"), so the reader cannot be slowed. Page only, 60 s: The Ear 17 -> 26 s, tremolos 24 -> 32 s, the longest page freeze 388 ms. A phone 4 times slower would need about 4 x 493 s = 33 min for 5 minutes (an estimate, not a measurement).
+- The bar stands at 41 % when The Ear starts and passes 50 % inside it (60 s: 50 % at 112 s of 145). So "stops at about 50 %" means the page died AFTER the reader had finished, with three quarters of the work done, and all of it was lost.
+- Why it dies is not proven. Not memory in Chromium (554 MiB at 5 min, about 40 MiB more a minute); not page freezes (510 ms worst). Most likely time: 8 min on the Mac becomes 15 to 30 min on a phone, and an iPhone suspends a page that leaves the screen and may end it. The Safari engine, which makes two offline audio renders for each note The Ear checks, can only be judged on his phone.
+- Fix, behind UPLOAD_RESUME (js/upload-resume.js, OFF): after the reader, The Ear and the tremolos, the result so far is kept on the phone (one recording, one day). Choosing the same recording again (the restart message says so) goes on from the last finished step. Kept only for the same sound (a fingerprint of the decoded samples), the same build and options; cleared when saved or cancelled. Nothing is computed differently. js/my-songs.js (upload section): finishReading's `from` / `save`, the start of the reading, the restart message. sw.js lists the new file.
+- Tested (switch on, 60 s): page reloaded 5 s after the reader (inside The Ear) and 25 s after it (inside the tremolos), the same file chosen again: the saved notes of every pass and the maqam are exactly the uninterrupted run's; the second try took 42 s and 30 s instead of 145 s. Unit tests 196 of 196 (3 new), release check OK.
+- Not tested: an iPhone, the Safari engine, a real stop of the page by the phone, the 3 and 5 min recordings with the switch on.
+- Next: switch it on after the 5 min interrupted test; then make the reader itself keep its work in pieces (half of its pyin calls are repeats: measured 1633 calls, 825 different, on the 60 s recording).
 
 ### 2026-12-18 (morning, 8) [claude] Build 2026-12-18.908 is LIVE
 - The lead checked the branch itself after Builder 1's GO: a test merge outside Repo (ca12a39): release check OK, docs check OK, 193 of 193 unit tests, the offline update test PASS, the upload review test PASS (Chromium), a walk through home, songs, upload, tuner and settings at 390 px with no page error and no missing file, and a scan of what the merge adds for paths, keys and recordings: nothing.
