@@ -18,7 +18,7 @@ the same code exists and can use faster on-device models for uploads. One owner 
 iPad. It stays in personal development until he says otherwise.
 
 ### 2. Where it stands now
-- **Live build: 2026-12-18.910** (`version.json`), live since 18 December 2026: 909 plus the maqam namer MAQAM_NAME switched on (real recordings named right 9 to 12 of 16; hard card family 4 to 9 of 11). Before it: 909 (restore/before-910, a git tag), 908 (restore/before-909), 2026-12-14.4 (restore/before-908).
+- **Live build: 2026-12-18.911** (`version.json`), live since 18 December 2026: 910 plus MAQAM_REST and MAQAM_UPPER (maqam sureness: made melodies of all eight maqams "sure and wrong" 9 to 0; no first name changed). Before it: 910 (restore/before-911, a git tag; the maqam namer on), 909 (restore/before-910), 908 (restore/before-909), 2026-12-14.4 (restore/before-908).
 - **Builds 2026-12-14.1 to .4 (Antigravity, 15 December) have no dated entry below, and `STATE.md` does not know them.** They
   remove more echo and extra notes from uploads, guard the maqam and tremolos, and add a check by the iOS model.
   Antigravity reports: 111 of 111 unit tests, tremolo exam 33 of 34, and no true note lost on the 72 dev clips.
@@ -123,6 +123,12 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 ---
 
 # The last seven days (newest first)
+
+### 2026-12-18 (evening) [claude] Build 2026-12-18.911 is LIVE: a maqam name is sure only where the tune rests
+- The lead measured live 910 with Builder 8's exam: clean on real recordings, but 9 "sure and wrong" names on 54 made melodies of all eight maqams. Builder 8b's MAQAM_REST and MAQAM_UPPER fix that without changing a first name; a release agent merged them (keeping 910's same-home filter and its "no X or X" form, so no name became sure) and ran every check; numbers in `STATE.md` "Live now".
+- Restore point first: restore/before-911 (a git tag) at 3ff9ba5, a backup of every branch restored once. The lead re-ran on main: 227 of 227 unit tests, docs check, release check; pushed at 19:44; the public site serves 911.
+- Known small cost (release agent): when a name's only close rival is its own twin scale, the next different name is not shown (Hijaz teacher clip: "Nahawand on mi-flat", not sure, where the truth was the next name). Possible later fix: keep the twin for sureness, show the next different name.
+- Not tested: a real iPhone or iPad, the Safari engine.
 
 ### 2026-12-18 (night) [claude] Build 2026-12-18.911 prepared (not live): MAQAM_REST and MAQAM_UPPER on
 - release/911 = live 910 + fix/maqam (ee03491) merged, MAQAM_REST and MAQAM_UPPER switched on; JINS, DIR, SIKAH, SPELL off. Conflicts kept 910's sureness: main's showOr (no "X or X", still not sure) and main's same-home filter (`c.fam !== win.fam`; the branch's FAM_LABEL form made two made Nahawand items sure that 910 shows not sure); makeSong keeps the namer's own sureness; the branch's "Mi½♭" display kept (cannot show while MAQAM_SIKAH is off).
