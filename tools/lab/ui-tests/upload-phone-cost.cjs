@@ -5,14 +5,14 @@
 // usage: PWMOD=<playwright> node tools/lab/ui-tests/upload-phone-cost.cjs <recording> <out.json> [--cpu 4] [--port 8793]
 //   [--query 'k=v&k=v'] (localStorage switches: oudcoach.<k> = <v>, set before the page loads)
 //   [--interrupt <s>] reload the page <s> seconds after the reader has finished (as when the phone kills the page), then
-//   choose the same file again; [--ref <earlier out.json>] says whether the saved notes are exactly the reference's
+//   choose the same file again (--fresh: close the browser and start a new one on the same profile instead of a reload); [--ref <earlier out.json>] says whether the saved notes are exactly the reference's
 // (the recording is private: never in git). Exit 1 when the upload does not finish.
 const { chromium } = require(process.env.PWMOD || 'playwright');
 const fs = require('fs'), path = require('path'), { spawn, execFileSync } = require('child_process');
 const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
 const [rec, out] = args.filter((a, i) => !a.startsWith('--') && !(i > 0 && args[i - 1].startsWith('--')));
-const INTERRUPT = opt('--interrupt', null), REF = opt('--ref', null);
+const INTERRUPT = opt('--interrupt', null), REF = opt('--ref', null), FRESH = args.includes('--fresh'), AGAIN = opt('--again', null);   // --again <s>: the second try is stopped too, <s> s after it began (reload); prints the message shown
 const CPU = +opt('--cpu', 4), PORT = +opt('--port', 8793), LIMIT = +opt('--limit', 3600) * 1000;
 const SW = Object.fromEntries((opt('--query', '') || '').split('&').filter(Boolean).map((kv) => kv.split('=')));
 const ROOT = path.resolve(__dirname, '../../..');
@@ -32,9 +32,12 @@ function tree(roots) {   // RSS (MiB) of the browser's process tree, the rendere
   await new Promise((r) => setTimeout(r, 800));
   // a profile folder of our own, so the browser's process (and so its renderers) can be found by its arguments
   const prof = fs.mkdtempSync(path.join(require('os').tmpdir(), 'up-cost-'));
-  const ctx = await chromium.launchPersistentContext(prof, { args: ['--autoplay-policy=no-user-gesture-required'], viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, serviceWorkers: 'block' });
+  let ctx, page, cdp, bpid;
+  const errs = [], wslow = []; let mid = 1000;
   const browser = { close: async () => { await ctx.close(); fs.rmSync(prof, { recursive: true, force: true }); } };
-  const bpid = (() => { try { return execFileSync('pgrep', ['-f', '--', '--user-data-dir=' + prof], { encoding: 'utf8' }).trim().split('\n').map(Number); } catch (_) { return null; } })();
+  async function openBrowser() {
+  ctx = await chromium.launchPersistentContext(prof, { args: ['--autoplay-policy=no-user-gesture-required'], viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, serviceWorkers: 'block' });
+  bpid = (() => { try { return execFileSync('pgrep', ['-f', '--', '--user-data-dir=' + prof], { encoding: 'utf8' }).trim().split('\n').map(Number); } catch (_) { return null; } })();
   await ctx.addInitScript((sw) => {
     for (const k of ['introSeen', 'seenIntro', 'modeAsked']) localStorage.setItem('oudcoach.' + k, 'true');
     localStorage.setItem('oudcoach.oldUploadsGone', JSON.stringify({ n: 0, at: 1 }));
@@ -50,16 +53,15 @@ function tree(roots) {   // RSS (MiB) of the browser's process tree, the rendere
       }
     };
   }, SW);
-  const page = ctx.pages()[0] || await ctx.newPage();
-  const errs = [];
+  page = ctx.pages()[0] || await ctx.newPage();
   page.on('pageerror', (e) => errs.push('pageerror: ' + e.message));
   page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text().slice(0, 300)); });
   page.on('crash', () => errs.push('PAGE CRASHED'));
   // CPU slowed CPU times, for the page and for every worker it starts (each worker is its own target)
-  const cdp = await ctx.newCDPSession(page);
+  cdp = await ctx.newCDPSession(page);
+  await cdp.send('Performance.enable');
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU });
   // workers: auto-attach on this session (not flattened), then the same order through Target.sendMessageToTarget
-  const wslow = []; let mid = 1000;
   cdp.on('Target.attachedToTarget', async (ev) => {
     const name = (ev.targetInfo.url || '').split('/').pop();
     try { await cdp.send('Target.sendMessageToTarget', { sessionId: ev.sessionId, message: JSON.stringify({ id: ++mid, method: 'Emulation.setCPUThrottlingRate', params: { rate: CPU } }) }); }
@@ -69,10 +71,15 @@ function tree(roots) {   // RSS (MiB) of the browser's process tree, the rendere
     try { const m = JSON.parse(ev.message); if (m.id > 1000) wslow.push([ev.targetId || ev.sessionId, m.error ? 'error: ' + JSON.stringify(m.error).slice(0, 120) : 'slowed']); } catch (_) {}
   });
   await cdp.send('Target.setAutoAttach', { autoAttach: true, waitForDebuggerOnStart: false, flatten: false });
-  await page.goto(`http://127.0.0.1:${PORT}/#/upload`, { waitUntil: 'load' });
+    await page.goto(`http://127.0.0.1:${PORT}/#/upload`, { waitUntil: 'load' });
+  }
+  await openBrowser();
+
   await page.waitForTimeout(2000);
   const mem = []; let stopMem = false;
-  (async () => { while (!stopMem) { if (bpid) { try { mem.push([Date.now(), tree(bpid)]); } catch (_) {} } await new Promise((r) => setTimeout(r, 500)); } })();
+  (async () => { while (!stopMem) {
+    if (bpid) { try { const v = tree(bpid); let heap = null; try { const m = await Promise.race([cdp.send('Performance.getMetrics'), new Promise((r) => setTimeout(() => r(null), 400))]); const h = m && m.metrics.find((x) => x.name === 'JSHeapUsedSize'); heap = h ? h.value / 1048576 : null; } catch (_) {} v.heap = heap; mem.push([Date.now(), v]); } catch (_) {} }
+    await new Promise((r) => setTimeout(r, 500)); } })();
   let t0 = Date.now();
   await page.setInputFiles('#upFile', rec);
   let done = false, why = '', readerDone = 0, cut = null;
@@ -82,13 +89,20 @@ function tree(roots) {   // RSS (MiB) of the browser's process tree, the rendere
       if (!readerDone) { try { if (await page.evaluate(() => window.__wmsg.some((m) => m[1] === 'upload-worker.js' && m[2] === 'done'))) readerDone = Date.now(); } catch (_) {} }
       if (readerDone && Date.now() - readerDone >= +INTERRUPT * 1000) {
         const firstSec = (Date.now() - t0) / 1000;
-        await page.reload({ waitUntil: 'load' }); await page.waitForTimeout(2500);
+        if (FRESH) { await ctx.close(); await new Promise((r) => setTimeout(r, 1500)); await openBrowser(); }   // a new browser process, as when the phone ends the page
+        else await page.reload({ waitUntil: 'load' });
+        await page.waitForTimeout(2500);
         const msg = await page.evaluate(() => document.body.innerText).catch(() => '');
         cut = { firstSec: +firstSec.toFixed(1), afterReader: +INTERRUPT, message: (msg.match(/The app restarted[^\n]*/) || [''])[0] };
         t0 = Date.now();
         await page.setInputFiles('#upFile', rec);
         continue;
       }
+    }
+    if (AGAIN != null && cut && !cut.again && Date.now() - t0 >= +AGAIN * 1000) {
+      await page.reload({ waitUntil: 'load' }); await page.waitForTimeout(3000);
+      const msg = await page.evaluate(() => document.body.innerText).catch(() => '');
+      cut.again = (msg.match(/The app restarted[^\n]*/) || ['(no message)'])[0]; why = 'stopped twice on purpose'; break;
     }
     let txt = '';
     try { txt = await page.evaluate(() => document.body.innerText); } catch (e) { why = 'page gone: ' + e.message.slice(0, 100); break; }
@@ -118,9 +132,9 @@ function tree(roots) {   // RSS (MiB) of the browser's process tree, the rendere
   }
   const wEnd = r.wmsg.find((m) => m[1] === 'upload-worker.js' && (m[2] === 'done' || m[2] === 'error'));
   if (cur && wEnd) cur.to = wEnd[0];
-  const peak = (a, b) => { let x = 0, y = 0; for (const [t, v] of mem) if (t >= a && t <= b) { x = Math.max(x, v.renderer); y = Math.max(y, v.all); } return [Math.round(x), Math.round(y)]; };
+  const peak = (a, b) => { let x = 0, y = 0, z = 0; for (const [t, v] of mem) if (t >= a && t <= b) { x = Math.max(x, v.renderer); y = Math.max(y, v.all); z = Math.max(z, v.heap || 0); } return [Math.round(x), Math.round(y), Math.round(z)]; };
   const longIn = (a, b) => { const L = r.long.filter(([s]) => s >= a && s < b).map((x) => x[1]); return [L.length, Math.round(Math.max(0, ...L))]; };
-  const row = (name, a, b) => { const [rp, ap] = peak(a, b); const [n, w] = longIn(a, b); return { stage: name, sec: +((b - a) / 1000).toFixed(1), peakRendererMiB: rp, peakAllMiB: ap, longTasks: n, worstLongMs: w }; };
+  const row = (name, a, b) => { const [rp, ap, hp] = peak(a, b); const [n, w] = longIn(a, b); return { stage: name, sec: +((b - a) / 1000).toFixed(1), peakRendererMiB: rp, peakAllMiB: ap, peakHeapMiB: hp, longTasks: n, worstLongMs: w }; };
   const table = stages.map((s) => row(s.stage, s.from, s.to));
   const readerTable = reader.map((s) => row('reader: ' + s.words, s.from, s.to));
   const res = { rec: path.basename(rec), cpu: CPU, done, why, totalSec: +total.toFixed(1), seconds: r.log && r.log.file && r.log.file.seconds,
@@ -132,6 +146,6 @@ function tree(roots) {   // RSS (MiB) of the browser's process tree, the rendere
     bar50: r.log && r.log.progress ? (() => { const p = r.log.progress.find((q) => q[1] >= 50); if (!p) return null; const st = stages.find((s) => (s.to - T0) / 1000 >= p[0]); return [p[0], st ? st.stage : '?']; })() : null,
     table, readerTable, notes: r.notes ? r.notes.map((p) => p.length) : null, errors: r.log && r.log.errors, errs };
   console.log(JSON.stringify(res, null, 1));
-  if (out) fs.writeFileSync(out, JSON.stringify({ ...res, mem: mem.map(([t, v]) => [t - t0, Math.round(v.renderer), Math.round(v.all)]), notesAll: r.notes, maqam: r.maqam }));
+  if (out) fs.writeFileSync(out, JSON.stringify({ ...res, mem: mem.map(([t, v]) => [t - t0, Math.round(v.renderer), Math.round(v.all), v.heap == null ? null : Math.round(v.heap)]), notesAll: r.notes, maqam: r.maqam }));
   process.exit(done ? 0 : 1);
 })().catch((e) => { console.error(e); process.exit(1); });

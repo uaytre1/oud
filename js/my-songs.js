@@ -7,7 +7,7 @@ import { quietRepeats, forPractice } from './quiet-repeats.js';
 // 'oudcoach-mysongs', the recording in the media store (js/media.js), so Listen can play the original with the notes
 // on top. Nothing leaves the phone. Listen plays the notes with his own plucks (js/plucks.js; computer oud as fallback).
 import { uploadReceipt, interruptedMessage, readCleanedTrack } from './upload-recovery.js';
-import { resumeOn, pastStep, fingerprint, loadStep, saveStep, clearSteps } from './upload-resume.js';
+import { resumeOn, pastStep, fingerprint, loadStep, saveStep, clearSteps, peekStep, markResumed } from './upload-resume.js';
 import { mediaStore } from './media.js';
 import { movieAudio } from './upload-movie-audio.js';
 import { zipBlob, shareFile } from './takes.js';
@@ -492,6 +492,12 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
     const stopped = job = { state: 'error', error: interruptedMessage(pending) + (resumeOn() && (pending.step === 'ear' || pending.step === 'trem') ? ' The notes found so far were kept, so it goes on from there.' : '') };   // UPLOAD_RESUME
     // If the transaction committed just before the process died, restore
     // that exact result. A re-read has the same song ID but a new log time.
+    // UPLOAD_RESUME: it stopped again after going on from a kept step: the same advice a third time would not help
+    if (resumeOn() && (pending.step === 'ear' || pending.step === 'trem')) peekStep().then((k) => {
+      if (job !== stopped || !k || k.resumes < 1) return;
+      stopped.error = 'The app restarted again at the same point with this recording. A phone has trouble with long recordings: trim it to the part you want (1 or 2 minutes) and choose it again.';
+      if (!view().hidden) render();
+    }).catch(() => {});
     if (pending.step === 'save') mySongs.all().then((records) => {
       if (job !== stopped) return;
       const saved = records.find((r) => r?.log?.made === pending.made && r.song?.versions?.[0]?.passes?.[0]);
@@ -1052,7 +1058,7 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
         try { fp = await fingerprint(x, rate, [build(), MAX_SECONDS, !!allowSpeech, !!privateTrial()].join('|')); kept0 = await loadStep(fp); }
         catch (e) { log.errors.push('resume: ' + (e && e.message || e)); fp = null; kept0 = null; }
         if (job !== me) return;
-        if (kept0) { log.resumed = { step: kept0.step, at: new Date(kept0.at).toISOString() }; if (kept0.read?.sec > 0) me.tookBefore = { read: kept0.read.sec }; }
+        if (kept0) { markResumed(fp).catch(() => {}); log.resumed = { step: kept0.step, at: new Date(kept0.at).toISOString(), tries: (kept0.resumes || 0) + 1 }; if (kept0.read?.sec > 0) me.tookBefore = { read: kept0.read.sec }; }
       }
       let y44 = null, y22, y32 = null, y16 = null;
       if (kept0) y22 = await resample(x, rate, 22050);   // only The Ear's copy: the reader's result is kept

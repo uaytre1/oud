@@ -53,7 +53,16 @@ export async function loadStep(fp, now = Date.now()) {
 // read: what the log keeps of the reader's own notes (The Ear changes r's notes after it)
 export async function saveStep(fp, step, r, read = null, now = Date.now()) {
   if (!fp || !RESUME_STEPS.includes(step)) return false;
-  await run('readwrite', (s) => s.put({ fp, step, r, read, at: now }, KEY));
+  await run('readwrite', (s) => s.put({ fp, step, r, read, at: now, resumes: 0 }, KEY));
   return true;
+}
+// the kept step whatever its sound (for the restart message), and a count of the tries that went on from it: a second
+// stop in the same place is then said plainly (a shorter recording is the way out, not the same advice again)
+export async function peekStep(now = Date.now()) {
+  const x = await run('readonly', (s) => s.get(KEY));
+  return x && now - x.at >= 0 && now - x.at < EXPIRES ? { step: x.step, resumes: x.resumes || 0 } : null;
+}
+export async function markResumed(fp) {
+  await run('readwrite', (s) => { const q = s.get(KEY); q.onsuccess = () => { const x = q.result; if (x && x.fp === fp) s.put({ ...x, resumes: (x.resumes || 0) + 1 }, KEY); }; return q; });
 }
 export async function clearSteps() { await run('readwrite', (s) => s.delete(KEY)); }
