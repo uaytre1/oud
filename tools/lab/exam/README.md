@@ -111,3 +111,9 @@ ear", and so that "getting over the test won't work anymore". Before this, chang
    `compare()` above (extra = written notes left over inside the truth's span); اعبر على جفوني has times only and its
    known strokes are a lower bound (the owner hears faster picks), so only right and extra are scored there. Per
    recording: the key (tonic) and the maqam family against the known answer. The card is saved in `cards/<reader>.txt`.
+12. **Several recordings of one song against each other** (2026-12-18): `node tools/lab/exam/agree.mjs <result.json> ...
+   [--song name] [--out song.json]` (reader results, cached or from the video maker). Notes count only when another
+   recording plays the same three notes around them; the home note is voted from how long notes last, the pauses after
+   them and each recording's last note; the maqam is named after it among the readings with the same notes (none when no
+   such reading rests there). Lab only. محتار ادور انا, four recordings: Kurd on la (margin 0.66; each alone gave Ajam on fa);
+   شكواي, two recordings: home si♭ in the reader's key, no reading rests there (not right: the truth is sol in that key).

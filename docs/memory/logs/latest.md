@@ -121,6 +121,12 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 
 # The last seven days (newest first)
 
+### 2026-12-18 (morning) [claude] Several recordings of one song agree on its home (lab)
+
+- tools/lab/exam/agree.mjs (README item 12): the recordings' notes that another recording also plays (same three notes around them) vote for the home note (how long, the pause after, the last note); the maqam is named after the home among the readings with the same notes. Lab only, no reader change, no switch. Writes a small JSON per song for the video maker (kept with the hard exam, outside git).
+- محتار ادور انا, the four recordings (all read Ajam on fa): home la, margin 0.66 -> Kurd on la (right; 95 % of the notes agreed, 15 only in one recording). Control, شكواي with its two recordings (read Bayati on sol): home si-flat, no reading with the same notes rests there, so no name (the truth in that key is sol: not right, but it says nothing rather than a wrong name).
+- Next: known songs table; REPICK behind a switch.
+
 ### 2026-12-18 (night, 5) [claude] Home votes at real quiets: tried, worse, off
 
 - js/upload-analyze.js: HOME_SOUND.QUIET (false) and quietStarts: phrase ends where the whole band's level falls 20 dB under the file's loud level for 0.25 s or more (used when a file has 2 or more), the stretch sounding when the quiet starts votes. No voice-removed sound exists in the reader's path, so the whole band is used; singing can fill a quiet.
