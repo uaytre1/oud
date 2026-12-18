@@ -12,12 +12,17 @@ const noise = { votes: votes([[7, { template: 60, sieve: 60 }], [93, { template:
 const tones = { votes: votes([[10, { template: 57, sieve: 57, pyin: 52 }], [90, { template: 57, sieve: 45, pyin: 45 }]]) };
 const drumStem = { votes: votes([[30, { template: 36, sieve: 36, pyin: 50 }], [70, { template: 40, sieve: 50, pyin: 46 }]]) };
 
+test('on in the app (build 913)', () => assert.equal(OUD_CHECK.TWO, true));
 test('off: as before', () => {
-  assert.equal(OUD_CHECK.TWO, false);
-  assert.equal(oudCheck(drumClip).notOud, true);
-  assert.equal('two' in oudCheck(drumClip), false);
+  const was = OUD_CHECK.TWO;
+  OUD_CHECK.TWO = false;
+  try {
+    assert.equal(oudCheck(drumClip).notOud, true);
+    assert.equal('two' in oudCheck(drumClip), false);
+  } finally { OUD_CHECK.TWO = was; }
 });
 test('on: the drum clip is oud, noise / tones / a drum alone are not', () => {
+  const was = OUD_CHECK.TWO;
   OUD_CHECK.TWO = true;
   try {
     assert.equal(oudCheck(drumClip).notOud, false);
@@ -25,5 +30,5 @@ test('on: the drum clip is oud, noise / tones / a drum alone are not', () => {
     assert.equal(oudCheck(noise).notOud, true);
     assert.equal(oudCheck(tones).notOud, true);
     assert.equal(oudCheck(drumStem).notOud, true);   // agreements under the low la are a dum, not oud
-  } finally { OUD_CHECK.TWO = false; }
+  } finally { OUD_CHECK.TWO = was; }
 });

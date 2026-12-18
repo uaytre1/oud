@@ -27,8 +27,9 @@ function upReading() {
 const H = { win: { fam: 'Bayati', tonic: 2 }, shift: -3, PREF, FAMILIES, USUAL_TONICS, FAM_LABEL };
 const flat = (res) => new Map([...new Set(res.notes.map((n) => NOTES[n[1]].midi))].map((m) => [m, [4, 2]]));   // every note equally steady (made audio)
 const withUp = (fn) => { const was = KEY_WITNESS.UP_PROOF; KEY_WITNESS.UP_PROOF = true; try { return fn(); } finally { KEY_WITNESS.UP_PROOF = was; } };
+const withOff = (fn) => { const was = KEY_WITNESS.UP_PROOF; KEY_WITNESS.UP_PROOF = false; try { return fn(); } finally { KEY_WITNESS.UP_PROOF = was; } };
 
-test('UP_PROOF is off in the app', () => { assert.equal(KEY_WITNESS.UP_PROOF, false); });
+test('UP_PROOF is on in the app (build 913)', () => { assert.equal(KEY_WITNESS.UP_PROOF, true); });
 
 test('upByKey: the half steps the KEY check tuned the oud up, 0 without the third keyQuick number', () => {
   assert.equal(upByKey({ shift: -3, keyQuick: [5, 0, 2] }), 5);
@@ -37,11 +38,11 @@ test('upByKey: the half steps the KEY check tuned the oud up, 0 without the thir
   assert.equal(upByKey({ shift: 0, keyQuick: null }), 0);
 });
 
-test('off: an unconfirmed up move stays as it is', () => {
+test('off: an unconfirmed up move stays as it is', () => withOff(() => {
   const { y, res } = upReading();
   assert.equal(keyWitnessLast(res, y, SR, NOTES, H, { c: flat(res) }).move, 0);
   assert.equal(res.offset, 2.74);
-});
+}));
 
 test('on: open strings that do not confirm the up move undo it (the oud read tuned down, names 5 up)', () => withUp(() => {
   const { y, res } = upReading(), before = res.notes.map((n) => NOTES[n[1]].midi);
