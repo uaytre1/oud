@@ -152,3 +152,16 @@ ear", and so that "getting over the test won't work anymore". Before this, chang
    cached readings and the decoded sound only: `node tools/lab/exam/key_lists.mjs hard|list|truth ...` builds the lists,
    `node tools/lab/exam/key_last.mjs <list.json> <scatter cache> [--pitch slow|fast] [--sound raw|hp] [--rule '{...}']`
    judges them. Lists, results and the ledger are private (Support/State/exam/key/).
+17. **The fast benchmark** (2026-12-19, Builder 10; the owner: "there needs to be a benchmark that you can measure on"):
+   `node tools/lab/exam/fastbench.mjs run <bench dir> <made-dev|made-held|real|trem> [--reader <repo copy>] [--sw module:PATH=value]`
+   (header of the file). Eight MADE pieces rendered with the live app's own pluck sound (js/plucks.js renderPlucks), every
+   stroke known: fast runs 8-20 a second, one- and two-string tremolos 10-20 a second, repeated picks, song-like pieces from the
+   app's melodies; a real darbuka, a real separated voice, made room noise, and the oud 2.29 half steps low; half 'dev', half
+   'held' (written before any fix). Per piece, kind and condition: right and SURE, right but HEARD-ONLY, missed, wrong (sure /
+   heard-only), extra, the key the piece was written in, tremolo spans found and strokes counted, refused as not oud, why each
+   heard-only note is heard-only, and a list of where it goes wrong. 'real': حب من تحب Player 1 (approved chart), the notes of
+   متشابهة بالدور an independent pyin witness confirms, اعبر's stroke times. Readings cached per reader AND switch set. Audio and
+   results private (Support/State/exam/clips/bench).
+   Finger wobble (2026-12-19, Builder 11): pressed notes sound at a random 12 cents (sd) off, the same for strokes that stay on
+   one finger; open strings exact (`--finger 0` = the old sound, where every note was as steady as an open string and no
+   open-string witness could work). Sets re-made with it: Support/State/exam/strokes/bench (same notes, same halves).
