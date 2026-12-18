@@ -464,7 +464,8 @@ export function makeSong(r, { id, name, duration }) {
   return {
     id, title: name, titleEn: 'My song', artist: '', part: 'Whole recording', mine: true,
     // MAQAM_UNSURE (js/upload-analyze.js): when the same notes fit two maqams about as well, both are named
-    maqam: maqamText(r.maqamFamily, r.tonic, r.maqamOr), maqamSure: !r.maqamOr, made: new Date().toISOString().slice(0, 10),
+    // MAQAM_NAME (build 910): the namer's own sureness when it ran (an unsure name can come without a second one)
+    maqam: maqamText(r.maqamFamily, r.tonic, r.maqamOr), maqamSure: r.maqamName ? !!r.maqamName.sure : !r.maqamOr, made: new Date().toISOString().slice(0, 10),
     maqamRead: { family: r.maqamFamily, tonic: r.tonic, or: r.maqamOr || null },   // UP_MOVE: the maqam's parts, so "Move the song" can move its home note
     versions: [{
       id: 'upload', name: 'My oud notes',

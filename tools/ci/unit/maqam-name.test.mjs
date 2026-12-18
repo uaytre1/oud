@@ -9,7 +9,13 @@ const tune = (phrases, written = (m) => m) => {
   return out;
 };
 const bayati = [[50, 51.5, 53, 55, 53, 51.5, 50], [55, 57, 58, 57, 55, 53, 51.5, 53], [53, 51.5, 50, 48, 50], [55, 53, 51.5, 50]];
-test('off in the app', () => assert.equal(MAQAM_NAME.ON, false));
+test('on in the app (build 910)', () => assert.equal(MAQAM_NAME.ON, true));
+test('two scales under one name give no "X or X": Nahawand on sol without its seventh stays unsure, with no repeated or', () => {
+  const nah = [[55, 57, 58, 60, 62, 60, 58, 57, 55], [58, 60, 62, 63, 62, 60, 58, 57], [62, 60, 58, 57, 55], [57, 58, 57, 55]];
+  const m = nameMaqam(tune(nah));
+  assert.equal(m.label, 'Nahawand on sol'); assert.equal(m.sure, false);
+  assert.ok(!m.or || m.or.label !== m.label);
+});
 test('a half-flat second step written as a plain one is still بياتي: the measured pitch decides', () => {
   const m = nameMaqam(tune(bayati, (x) => Math.floor(x)));   // the reader wrote مي♭ (51) for the played 51.5
   assert.equal(m.label, 'Bayati on re'); assert.equal(m.sure, true);
@@ -91,4 +97,13 @@ test('keepNamer: two regions are shown only when they are the namer\'s own pair'
   assert.equal(pair.regions, regions); assert.equal(pair.mr.reason, 'regions');
   const sure = keepNamer({ fam: 'Bayati', tonic: 're', sure: true, or: null }, mr, [], regions);
   assert.equal(sure.regions, null); assert.equal(sure.mr.or, null); assert.equal(sure.mr.uncertain, false);
+});
+import { makeSong } from '../../../js/my-songs.js';
+test('the saved song keeps the namer\'s "not sure" even with no second name; without the namer, as before', () => {
+  const r = { notes: [[0, 'sol', 1], [0.8, 'la', 1]], levels: [0, 0], tremolo: [], end: 2, maqamFamily: 'Nahawand', tonic: 'sol', maqamOr: null,
+    maqam: 'Nahawand on sol', offset: 0, shift: 0, start: 0.5, maqamName: { fam: 'Nahawand', tonic: 'sol', sure: false, or: null } };
+  const s = makeSong(r, { id: 'my-n', name: 'n', duration: 3 });
+  assert.ok(!/ or /.test(s.maqam)); assert.equal(s.maqamSure, false);
+  assert.equal(makeSong({ ...r, maqamName: undefined }, { id: 'my-n', name: 'n', duration: 3 }).maqamSure, true);
+  assert.equal(makeSong({ ...r, maqamName: { ...r.maqamName, sure: true } }, { id: 'my-n', name: 'n', duration: 3 }).maqamSure, true);
 });

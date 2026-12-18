@@ -13,8 +13,12 @@
 //    When another reading with a different name is close on both, it is named beside it ("or"), with the reason.
 // Only the maqam's NAME changes: never a note, a key or the tuning (the key is KEY_WITNESS's).
 // Pure, no DOM. notes: [{ t, midi, fine, opt }] in the reader's note frame (fine = measured pitch minus the tuning offset).
+// ON since 2026-12-18 (build 910): Builder 3's lab and the judge's run on the video maker's real readings with measured pitch
+// (fix/maqam 29942fc): real recordings named right 9 of 16 by the reader, 12 of 16 with the namer; maqam family on the hard
+// card 4 -> 9 of 11; sure and wrong 1 (a recording whose truth is doubtful); 24 made recordings of the open exam's dev half:
+// no right name lost. The notes are never changed: OFF against ON, every note, level and tuning value identical.
 export const MAQAM_NAME = {
-  ON: false,
+  ON: true,
   FIT_TOL: 0.012,     // a reading within this mean squared distance (half steps^2) of the best fit stays a candidate
   CAP: 0.6,           // a pitch further than this from every scale note counts as this far
   W_HELD: 1, W_END: 1, W_LAST: 1.2, W_LOW: 0.5,
@@ -118,11 +122,12 @@ export function nameMaqam(notes, reader = null) {   // reader: { fam, tonic (pit
   // does not (a middle part, a clip cut short) is never named alone: the next home is named beside it.
   const rests = home.lastPc === win.tonic && home.endsOn[win.tonic] >= 2;
   const other = (kept && FAM_LABEL(kept.fam) + kept.tonic !== FAM_LABEL(win.fam) + win.tonic ? kept : null) || weak || (far && (win.home - far.home < MAQAM_NAME.CLOSE || !rests) ? far : null), close = !!other;
+  const showOr = close && label(other) !== label(win);   // two scales under one name (Nahawand, NahawandNat): no "X or X"; still not sure
   const step = secondStep(N, win.tonic);
   const why = `rests on ${SOLFA[win.tonic]} (home ${win.home.toFixed(2)}${far ? `, next ${SOLFA[far.tonic]} ${far.home.toFixed(2)}` : ''}); `
     + `notes fit ${label(win)} (${win.cost.toFixed(3)}, best ${best.toFixed(3)})${step != null ? `; second step measured ${step} half steps` : ''}`;
   return {
-    fam: FAM_LABEL(win.fam), tonic: SOLFA[win.tonic], label: label(win), sure: !close, or: close ? { fam: FAM_LABEL(other.fam), tonic: SOLFA[other.tonic], label: label(other) } : null,
+    fam: FAM_LABEL(win.fam), tonic: SOLFA[win.tonic], label: label(win), sure: !close, or: showOr ? { fam: FAM_LABEL(other.fam), tonic: SOLFA[other.tonic], label: label(other) } : null,
     rests, readerFirst: !!kept, why: why + (kept ? `; the reader's ${label(win)} kept first: the measured evidence for ${label(kept)} is not clear enough` : '') + (rests ? '' : '; the piece does not end on it with two phrase ends there: a part, so not sure') + (weak ? `; ${weak.sides[0]} notes side with ${win.fam}, ${weak.sides[1]} with ${weak.fam}: too few to be sure` : ''), jins: JINS[win.fam], step, cands: cands.slice(0, 5).map((c) => [label(c), +c.cost.toFixed(4), +c.home.toFixed(2)]),
   };
 }
