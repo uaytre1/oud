@@ -155,7 +155,7 @@ export function nameMaqam(notes, reader = null) {   // reader: { fam, tonic (pit
   // MAQAM_JINS (off): the family from the lower jins measured in the home's own octave (see lowerJins)
   const jw = MAQAM_JINS.ON ? lowerJins(N, win.tonic) : null, jok = (c) => !jw || !jw.fams || jw.fams.includes(FAM_LABEL(c.fam));
   const jsure = (c) => !jw || !jw.strong || jok(c);   // only a strong jins drops a same-home second name
-  if (jw && jw.fams && !jok(win)) {
+  if (jw && jw.fams && !jok(win) && (jw.strong || !R || win !== R)) {   // a weak jins (2 notes) never overrules the reader's own name
     const alt = cands.filter((c) => c.tonic === win.tonic && jok(c)).sort((a, b) => a.cost - b.cost)[0];
     if (alt) { if (kept && kept === alt) kept = null; win = alt; }
   }
