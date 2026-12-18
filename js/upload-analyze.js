@@ -20,7 +20,7 @@ import { alternatingRolls } from './alternating-rolls.js';
 import { DOUBLED, doubledStrokes } from './doubled-strokes.js';
 import { alignReading, moveOrigin } from './align-reading.js';
 import { classifyScene, scoreOudEvent, highPass4 } from './oud-gate.js';
-import { KEY_WITNESS, keyWitness } from './key-witness.js';   // KEY_WITNESS hook (Builder 4)
+import { KEY_WITNESS, keyWitness, keyWitnessLast } from './key-witness.js';   // KEY_WITNESS hooks (Builder 4, 4b)
 export { classifyScene, scoreOudEvent };
 
 // ------------------------------------------------------------------ FFT
@@ -2530,7 +2530,7 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
     else ({ win, keys, km, off, shift, S, A, names } = before);
   }
   // KEY_WITNESS hook (Builder 4): the key from the open strings and the neck, on the first names; a move names the notes again
-  if (KEY_WITNESS.ON) { const kw = keyWitness(T, y, SR, ts, names.map((n) => n.midi), { win, keys, km, off, shift }, { scaleKeys, FAMILIES, USUAL_TONICS, FAM_LABEL });
+  if (KEY_WITNESS.ON && KEY_WITNESS.FIRST) { const kw = keyWitness(T, y, SR, ts, names.map((n) => n.midi), { win, keys, km, off, shift }, { scaleKeys, FAMILIES, USUAL_TONICS, FAM_LABEL });
     if (kw) { ({ win, keys, km, off, shift } = kw); S = templateScores(yPy, ts, km, off); A = new WAudio(y32Py, off); names = ts.map((t, i) => nameAt(ts, S, wp, i)); if (OCT_TIE_LOW) resolveOctaveTies(ts, names, keys, km); T.altName = null; } }
   // HOME_SOUND: the maqam named after the home note heard in the sound, among the readings with exactly the same notes
   // (the same pitch classes, quarter tones included); the names of the notes, the keys and the tuning stay as they are
@@ -3781,7 +3781,7 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
     res.neuralVetoed = neuralVetoed;
   }
   Object.assign(res, ornPass(res, appKeys, y));   // ORN_*: ornaments onto their main notes
-  return completeAnalysis(res, y, appKeys);
+  const done = completeAnalysis(res, y, appKeys); if (KEY_WITNESS.ON) keyWitnessLast(done, y, SR, appKeys, { win, shift, PREF, FAMILIES, USUAL_TONICS, FAM_LABEL }); return done;   // KEY_WITNESS on the final notes (4b)
 }
 
 export function completeAnalysis(res, y, appKeys) {

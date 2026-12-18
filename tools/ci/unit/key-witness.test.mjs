@@ -80,3 +80,54 @@ test('the hook moves the reading to a usual home of the same notes, from the fir
   assert.equal(keyWitness(T0, y, SR, notes.map((n) => n[0]), notes.map((n) => n[1]), { win: { fam: 'Bayati', tonic: 2 }, keys: keys0, km: keys0.map((k) => k[1]), off: 0, shift: 0 }, { scaleKeys, FAMILIES, USUAL_TONICS, FAM_LABEL: (f) => f }), null);
   assert.equal(T0.keyWitness.move, 0);
 });
+
+// KEY_LAST (Builder 4b): the witnesses on the reader's FINAL notes; a move renames the finished reading
+import { keyWitnessLast, keyNameMap, f0Fast, scatterFast } from '../../../js/key-witness.js';
+import { NOTES } from '../../../js/notes.js';
+import { PREF, FAMILIES as FAM, USUAL_TONICS as UT, FAM_LABEL as FL } from '../../../js/upload-analyze.js';
+const keyAt = (m) => PREF.find((k) => NOTES[k] && Math.abs(NOTES[k].midi - m) <= 0.21);
+function reading(up) {   // the made tune, written `up` half steps too high (offset -up), as a finished reading
+  const { y, notes } = play(0);
+  const res = { notes: notes.map(([t, m]) => [t, keyAt(m + up), 1]), start: 0, offset: -up, shift: 0, maqam: 'x', tremolo: [{ t0: 0, t1: 0.2, key: keyAt(55 + up) }], switches: { re: 're' } };
+  return { y, res };
+}
+const H = (fam, tonic) => ({ win: { fam, tonic }, shift: 0, PREF, FAMILIES: FAM, USUAL_TONICS: UT, FAM_LABEL: FL });
+
+test('KEY_LAST: a reading written a fourth too high is renamed in the fingered key, the sound unchanged', () => {
+  const { y, res } = reading(5);
+  assert.ok(res.notes.every((n) => n[1]), 'every made note has a key');
+  const kw = keyWitnessLast(res, y, SR, NOTES, H('Bayati', 7));
+  assert.equal(kw.move, 5, kw.why);
+  assert.equal(res.offset, 0);
+  assert.equal(res.maqam, 'Bayati on re');
+  assert.equal(res.tremolo[0].key, 'sol');
+  assert.equal(res.switches.re, 're', 'the switches are never renamed');
+  const back = play(0).notes;
+  res.notes.forEach((n, i) => assert.ok(Math.abs(NOTES[n[1]].midi - back[i][1]) <= 0.21, `${n[1]} for ${back[i][1]}`));
+});
+
+test('KEY_LAST: the same tune in the right key, and a dry run, change nothing', () => {
+  const { y, res } = reading(0), before = JSON.stringify(res.notes);
+  assert.equal(keyWitnessLast(res, y, SR, NOTES, H('Bayati', 2)).move, 0);
+  assert.equal(JSON.stringify(res.notes), before);
+  const r5 = reading(5), b5 = JSON.stringify(r5.res);
+  assert.equal(keyWitnessLast(r5.res, r5.y, SR, NOTES, H('Bayati', 7), { dry: true }).move, 5);
+  assert.equal(JSON.stringify(r5.res), b5);
+});
+
+test('KEY_LAST: the app quarter tones map to their key after a whole-step move (la half-flat 56.5 to mi half-flat 51.3)', () => {
+  assert.equal(keyNameMap(NOTES, 5, PREF).get('laHF'), 'mi');
+});
+
+test('guards: no move below the lowest tuning, none that puts the tune below the ري string', () => {
+  const c = new Map([[50, [6, 0]], [55, [5, 1.5]], [52, [6, 20]], [53, [7, 7]], [57, [7, 3]], [58, [3, 1.5]], [60, [3, 9]], [62, [5, 1.5]]]);
+  const ms = [50, 52, 53, 55, 57, 58, 60, 62, 50, 52, 53, 55];
+  assert.match(decide(c, ms, 0.08).why, /low/);   // -5 at offset 0.08: the oud would sound 4.9 low
+  assert.match(decide(c, ms, 0.08, { ...KEY_WITNESS, LOW: null }).why, /both witnesses/);
+});
+
+test('the fast pitch agrees with the exact one within 2 cents', () => {
+  const { y, notes } = play(0);
+  for (const [t, m] of notes.slice(0, 12)) { const a = f0At(y, SR, t + 0.04, m, 0.14), b = f0Fast(y, SR, t + 0.04, m, 0.14); assert.ok(Math.abs(a - b) <= 0.02, `${m}: ${a} ${b}`); }
+  assert.equal(scatterFast(y, SR, notes, 0).size, scatterOf(y, SR, notes, 0).size);
+});
