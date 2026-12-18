@@ -121,6 +121,16 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 
 # The last seven days (newest first)
 
+### 2026-12-18 (morning, 4) [claude] The key from two witnesses, and the tuning in words (lab, not in the reader)
+
+- Added tools/lab/exam/key_witness.py (exam README item 14). Witness 1: the open strings by pitch scatter (open_strings.py, unchanged). Witness 2: where on the neck the notes lie: for a move x, the share of the written notes inside first position (41 + x .. 67 + x in the reader's names). The move is applied only when witness 1 names it and beats no move, and the neck share at x is not under the share without a move by more than 0.02.
+- Hard card, build 908's cached readings, the move each reading needs (TRUE_X in the tool, with its source): no move at all 7 of 10 right; witness 1 alone 8 of 10 (2 WRONG moves: محتار 1 and 2, with singing, -5); both witnesses 9 of 10, no wrong move: اعبر +5 and انتحل (player) -2 moved, محتار 1 and 2 kept (the neck: 0.90 and 0.95 of the notes in reach at -5, 1.00 without). Still wrong: شكواي (its string 1 is فا; the neck vetoes the right +5, 0.95 against 1.00), as before. عيني (weak truth) no longer moved.
+- Honest limits: the veto threshold was chosen on these same 11 items (no held-out set); انتحل's answer (-2) comes from the oud measured 3.3 half steps low, which is not independent of witness 1. Voice-removed sound (--sep, the video maker's oud.wav for the four محتار) changes nothing: witness 1 still names -5 on recordings 1 and 2.
+- Tried and dropped: "open strings ring longer" (the decay of each note's partials) as witness 2: its best move changed with each window setting (0.2, 0.25, 0.3 s minimum: three different answers on most items). Noise here.
+- Tuning in words (printed per item, the cause is not claimed): "his oud sounds about 3 half steps low" (انتحل player, measured 3.3 before), اعبر "sounds about 3 half steps low; his open strings sit one string over (string 1 may be فا)". The words cannot tell "tuned up a fourth" from "one string over": they say the one a hand can tune. حب من تحب Player 1 reads "about 3 half steps high" (a tuned-up oud or a sped-up video: not measured which).
+- Not built into the reader (js/upload-analyze.js unchanged). Plan: in readTuning, among the readings with the same sounds (tonic T at offset d and T + k at d - k), take the one the two witnesses name instead of the usual tonic, behind KEY_WITNESS (off); the scatter needs one long FFT per note (about 2 to 5 s a song in JS); then put the sentence in the result (keyWords) for the upload screen. Judge: the hard card's key right (now 1 of 11 at 908) and the open exam's made and real parts unchanged.
+- The video maker's known-songs table: its heard_home field now says what it is (the home the reader NAMES, not the sounding pitch).
+
 ### 2026-12-18 (morning, 3) [claude] REPICK, the fast re-picks inside written notes: tried, not good enough, not wired in
 
 - Added js/repick.js (REPICK, ON false, NOT called by the reader, so every reading is unchanged and the exam's reader hash too) and tools/lab/exam/repick.mjs (exam README item 13): STUDY-2's three witnesses (the note's own partials jump, more than the bands between them, with a treble click) ported to the reader's 22050 Hz sound, applied to build 908's cached readings. Unit test not added (nothing in the app calls it).

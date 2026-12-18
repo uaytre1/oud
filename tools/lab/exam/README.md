@@ -123,3 +123,8 @@ ear", and so that "getting over the test won't work anymore". Before this, chang
    added before -> after; `--why` says for each written re-pick where the nearest true note is (same pitch or another, written
    or not); `--recall` takes written same-pitch repeats out of the made readings and counts how many a rule finds again.
    Candidates are cached per version of js/repick.js in `<exam dir>/cache/repick/`. Dev half only; the sealed half is never read.
+14. **The key from two witnesses, and the tuning in words** (2026-12-18; lab only): `python tools/lab/exam/key_witness.py
+   ../Support/State/exam/hard <reader version> [id ...] [--sep <video maker jobs dir>]`. Witness 1 is open_strings.py's pitch
+   scatter; witness 2 is where on the neck the notes lie (the share inside first position, 41 + x .. 67 + x); a move is applied
+   only when witness 1 names one and the neck does not speak against it. Prints per item the move, right or wrong against
+   the established answers (TRUE_X in the file, with where each comes from), and the tuning in plain words.
