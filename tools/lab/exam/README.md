@@ -117,3 +117,9 @@ ear", and so that "getting over the test won't work anymore". Before this, chang
    them and each recording's last note; the maqam is named after it among the readings with the same notes (none when no
    such reading rests there). Lab only. محتار ادور انا, four recordings: Kurd on la (margin 0.66; each alone gave Ajam on fa);
    شكواي, two recordings: home si♭ in the reader's key, no reading rests there (not right: the truth is sol in that key).
+13. **Re-picks of a ringing note, in the lab** (REPICK, 2026-12-18; not wired into the reader): `node tools/lab/exam/repick.mjs
+   ../Support/State/exam [--rule '{...}'] [--why] [--dump f.json] [--recall --rules '[...]']` applies `js/repick.js` to the
+   CACHED readings (default: build 908's) of the open exam's dev made and real parts and of the hard card, and prints right and
+   added before -> after; `--why` says for each written re-pick where the nearest true note is (same pitch or another, written
+   or not); `--recall` takes written same-pitch repeats out of the made readings and counts how many a rule finds again.
+   Candidates are cached per version of js/repick.js in `<exam dir>/cache/repick/`. Dev half only; the sealed half is never read.
