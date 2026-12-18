@@ -19,7 +19,7 @@
 // 1 -> 247 of 276 and "Bayati on sol" (sure, wrong key) -> "Bayati on re" (sure, right); اعبر "Saba on re" -> "Saba on la"
 // (right), strokes 140 of 161 both; حب من تحب, محتار 3 and 4 identical, no move; the open exam's dev half (72 readings)
 // identical in every field; tremolo exam 34 of 34 both; 0 false moves. Only the final-notes hook runs (FIRST stays false).
-export const KEY_WITNESS = { ON: true, MARGIN: 0.1, FULL: true, HIGH: 3.0, LOW: -3.6, REG_MIN: 50, VETO: 0.02, MIN_NAMES: 7, MIN_OPEN: 2, MIN_GAP: 0.15, FAST: true, FIRST: false, UP_PROOF: false };   // FIRST: the old hook on the first names (Builder 4), kept for the lab; the app uses the final-notes hook   // FAST: the final-notes hook measures the scatter with f0Fast (same decisions on every set, 20x faster)
+export const KEY_WITNESS = { ON: true, MARGIN: 0.1, FULL: true, HIGH: 3.0, LOW: -3.6, REG_MIN: 50, VETO: 0.02, MIN_NAMES: 7, MIN_OPEN: 2, MIN_GAP: 0.15, FAST: true, FIRST: false, UP_PROOF: true };   // FIRST: the old hook on the first names (Builder 4), kept for the lab; the app uses the final-notes hook   // FAST: the final-notes hook measures the scatter with f0Fast (same decisions on every set, 20x faster)
 // UP_PROOF (2026-12-19, Builder 11, OFF): the reader's KEY check (js/upload-analyze.js KEY_ON) may tune the oud UP (k < 0) on
 // one sign only: the app's key list has gaps (high sol, high la half-flat), so the usual reading "drops" picks. A melody on
 // strings 1-2 of an oud tuned DOWN 2.29 has the same gaps (its true high notes are those keys), so the KEY check moved every
@@ -30,6 +30,10 @@ export const KEY_WITNESS = { ON: true, MARGIN: 0.1, FULL: true, HIGH: 3.0, LOW: 
 // open strings (a number other than 0; when it can name nothing the move stands, as before); then it is undone: the reading
 // returns to readTuning's own, the oud tuned down, as the gate of 2026-11-30 asks. Needs the pick's shift before the KEY
 // check, which readTuning adds as keyQuick[2] when this switch is on. false = as before.
+// UP_PROOF ON since 2026-12-19 (build 913): Builder 11's run (fix/lowkey, OFF against ON on the cached 912 readings): fast
+// benchmark made-dev right and sure 215 -> 419, wrong sure 220 -> 16; made-held 106 -> 249, wrong sure 214 -> 71; missed and
+// extra unchanged; 0 false moves on real recordings (حب من تحب whole, شكواي, اعبر, محتار 3 and 4, the owner's clip 1 identical);
+// certain real songs 209 of 244 identical; tremolo exam 34 of 34.
 
 const TOP3 = [60, 55, 50], FULL6 = [60, 55, 50, 45, 41, 36];
 const hz = (m) => 440 * 2 ** ((m - 69) / 12);

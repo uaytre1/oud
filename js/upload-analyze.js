@@ -3815,7 +3815,10 @@ export function completeAnalysis(res, y, appKeys) {
 // Measured (Support/State/exam/clips/oudcheck-base.txt): noise 0.07, pure tones 0.10, a darbuka stem 0.06, a separated
 // percussion track 0.20, a separated voice 0.07 stay refused; the drum clip 0.36. It can only accept a recording that the
 // check refuses today (it acts only under ALL_MIN). false = as before.
-export const OUD_CHECK = { ALL_MIN: 0.07, VOICED_MIN: 0.4, PICKS_MIN: 5, TWO: false, TWO_MIN: 0.3, TWO_LOW: 45 };
+// TWO ON since 2026-12-19 (build 913): Builder 10's run (fix/clips, stored votes): the owner's drum clip refused -> kept
+// (0.36 against TWO_MIN 0.30); noise, pure tones, a darbuka stem, a separated voice and a percussion track still refused;
+// the open exam's dev half and the hard card unchanged (it acts only on recordings refused today).
+export const OUD_CHECK = { ALL_MIN: 0.07, VOICED_MIN: 0.4, PICKS_MIN: 5, TWO: true, TWO_MIN: 0.3, TWO_LOW: 45 };
 export function oudCheck(r) {
   const V = (r.votes || []).filter(Boolean), n = V.length;
   const all = V.filter((v) => v.template != null && v.template === v.pyin && v.pyin === v.sieve).length / Math.max(1, n);
