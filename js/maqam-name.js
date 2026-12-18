@@ -23,15 +23,21 @@ export const MAQAM_NAME = {
   CLOSE: 0.25,        // a second name with another home is shown when its home score is within this of the first
   DECIDE: 8,          // a second name on the SAME home is shown unless this many notes clearly side with the first
   SIDE: 0.2,          // a note sides with a scale when it is within this of its note and 0.3 or more from the other's
+  MARGIN: 0.5,        // the reader's own name stays first unless another home beats its home by this much (from the tune
+                      // set: the one needed move, محتار 3 عجم فا -> كرد لا, won by 0.73)
 };
-// [family, its notes above the tonic in half steps]; Sikah left out (its tonic is a quarter tone: not in the reader's names)
+// [family, its notes above the tonic in half steps]: exactly the reader's own scales (js/upload-analyze.js FAMILIES),
+// Sikah left out (its tonic is a quarter tone: not in the reader's names). Fixed 2026-12-18 after the judge's run: a Rast
+// with both sib and si½b, and a Nahawand with both 7ths, made Rast on do the same notes as Bayati on re and Nahawand a
+// superset that always fits best; the clean حب من تحب part was then named Rast on do. One scale per name, as the reader.
 export const FAMS = {
-  Bayati: [0, 1.5, 3, 5, 7, 8, 10], Kurd: [0, 1, 3, 5, 7, 8, 10], Nahawand: [0, 2, 3, 5, 7, 8, 10, 11],
-  Ajam: [0, 2, 4, 5, 7, 9, 11], Rast: [0, 2, 3.5, 5, 7, 9, 10, 10.5], Hijaz: [0, 1, 4, 5, 7, 8, 10],
+  Bayati: [0, 1.5, 3, 5, 7, 8, 10], Kurd: [0, 1, 3, 5, 7, 8, 10], Nahawand: [0, 2, 3, 5, 7, 8, 11], NahawandNat: [0, 2, 3, 5, 7, 8, 10],
+  Ajam: [0, 2, 4, 5, 7, 9, 11], Rast: [0, 2, 3.5, 5, 7, 9, 10.5], Hijaz: [0, 1, 4, 5, 7, 8, 10],
   Saba: [0, 1.5, 3, 4, 7, 8, 10],
 };
+export const FAM_LABEL = (f) => (f === 'NahawandNat' ? 'Nahawand' : f);
 // a jins of the lower part, for the reason given in words
-const JINS = { Bayati: 'بياتي', Kurd: 'كرد', Nahawand: 'نهاوند', Ajam: 'عجم', Rast: 'راست', Hijaz: 'حجاز', Saba: 'صبا' };
+const JINS = { Bayati: 'بياتي', Kurd: 'كرد', Nahawand: 'نهاوند', NahawandNat: 'نهاوند', Ajam: 'عجم', Rast: 'راست', Hijaz: 'حجاز', Saba: 'صبا' };
 export const SOLFA = ['do', 'doS', 're', 'miB', 'mi', 'fa', 'faS', 'sol', 'laB', 'la', 'si', 'siN'];
 const pcf = (x) => (((x % 12) + 12) % 12);
 const near = (a, b) => { const d = Math.abs(pcf(a) - pcf(b)); return Math.min(d, 12 - d); };
@@ -81,19 +87,29 @@ function sides(N, a, b) {
   for (const n of N) { const ea = da(n.p, a), eb = da(n.p, b); if (ea <= MAQAM_NAME.SIDE && eb >= 0.3) x++; else if (eb <= MAQAM_NAME.SIDE && ea >= 0.3) y++; }
   return [x, y];
 }
-const label = (c) => `${c.fam} on ${SOLFA[c.tonic]}`;
+const label = (c) => `${FAM_LABEL(c.fam)} on ${SOLFA[c.tonic]}`;
 // the measured second step above the tonic (median of the notes near it), for the reason in words
 function secondStep(N, tonic) {
   const xs = N.map((n) => pcf(n.p - tonic)).filter((d) => d > 0.6 && d < 2.4).sort((a, b) => a - b);
   return xs.length >= 3 ? +xs[xs.length >> 1].toFixed(2) : null;
 }
 // the reading: { fam, tonic, label, sure, or, why, cands } or null when there are too few notes to tell
-export function nameMaqam(notes) {
+export function nameMaqam(notes, reader = null) {   // reader: { fam, tonic (pitch class) }, the reader's own name
   const N = prep(notes); if (N.length < 12) return null;
   const fits = fitAll(N), best = fits[0].cost, home = homeScores(N);
   const cands = fits.filter((f) => f.cost <= best + MAQAM_NAME.FIT_TOL).map((f) => ({ ...f, home: home[f.tonic] }));
   cands.sort((a, b) => b.home - a.home || a.cost - b.cost);
-  const win = cands[0];
+  let win = cands[0], kept = null;
+  // THE READER FIRST (2026-12-18, the judge: the clean and echo حب من تحب lost Bayati on re): the reader's own name, when it
+  // fits as well, stays first unless the measured evidence beats it clearly: another home by MARGIN, or the same home with
+  // DECIDE notes that clearly side with another family (and more than side with the reader's). Otherwise the namer's
+  // reading is only the second name.
+  const R = reader && cands.find((c) => FAM_LABEL(c.fam) === FAM_LABEL(reader.fam) && c.tonic === reader.tonic);
+  if (R && R !== win) {
+    const sd = win.tonic === R.tonic ? sides(N, win, R) : null;
+    const beats = sd ? sd[0] >= MAQAM_NAME.DECIDE && sd[0] > sd[1] : win.home - R.home >= MAQAM_NAME.MARGIN;
+    if (!beats) { kept = win; win = R; }
+  }
   // the same home, another family (بياتي or كرد on ري): the notes that tell them apart decide; too few, and both are named
   const same = cands.filter((c) => c.tonic === win.tonic && c.fam !== win.fam).map((c) => ({ ...c, sides: sides(N, win, c) }));
   const weak = same.filter((c) => c.sides[0] < MAQAM_NAME.DECIDE || c.sides[1] >= c.sides[0]).sort((a, b) => a.cost - b.cost)[0];
@@ -101,13 +117,13 @@ export function nameMaqam(notes) {
   // a WHOLE piece comes to rest on its home: the last note is the home and at least two phrases end there. A part that
   // does not (a middle part, a clip cut short) is never named alone: the next home is named beside it.
   const rests = home.lastPc === win.tonic && home.endsOn[win.tonic] >= 2;
-  const other = weak || (far && (win.home - far.home < MAQAM_NAME.CLOSE || !rests) ? far : null), close = !!other;
+  const other = (kept && FAM_LABEL(kept.fam) + kept.tonic !== FAM_LABEL(win.fam) + win.tonic ? kept : null) || weak || (far && (win.home - far.home < MAQAM_NAME.CLOSE || !rests) ? far : null), close = !!other;
   const step = secondStep(N, win.tonic);
   const why = `rests on ${SOLFA[win.tonic]} (home ${win.home.toFixed(2)}${far ? `, next ${SOLFA[far.tonic]} ${far.home.toFixed(2)}` : ''}); `
     + `notes fit ${label(win)} (${win.cost.toFixed(3)}, best ${best.toFixed(3)})${step != null ? `; second step measured ${step} half steps` : ''}`;
   return {
-    fam: win.fam, tonic: SOLFA[win.tonic], label: label(win), sure: !close, or: close ? { fam: other.fam, tonic: SOLFA[other.tonic], label: label(other) } : null,
-    rests, why: why + (rests ? '' : '; the piece does not end on it with two phrase ends there: a part, so not sure') + (weak ? `; ${weak.sides[0]} notes side with ${win.fam}, ${weak.sides[1]} with ${weak.fam}: too few to be sure` : ''), jins: JINS[win.fam], step, cands: cands.slice(0, 5).map((c) => [label(c), +c.cost.toFixed(4), +c.home.toFixed(2)]),
+    fam: FAM_LABEL(win.fam), tonic: SOLFA[win.tonic], label: label(win), sure: !close, or: close ? { fam: FAM_LABEL(other.fam), tonic: SOLFA[other.tonic], label: label(other) } : null,
+    rests, readerFirst: !!kept, why: why + (kept ? `; the reader's ${label(win)} kept first: the measured evidence for ${label(kept)} is not clear enough` : '') + (rests ? '' : '; the piece does not end on it with two phrase ends there: a part, so not sure') + (weak ? `; ${weak.sides[0]} notes side with ${win.fam}, ${weak.sides[1]} with ${weak.fam}: too few to be sure` : ''), jins: JINS[win.fam], step, cands: cands.slice(0, 5).map((c) => [label(c), +c.cost.toFixed(4), +c.home.toFixed(2)]),
   };
 }
 // The measured pitch of each written note, as the lab tool takes it from pYIN: the confidence-weighted median of the
@@ -160,7 +176,8 @@ export function spellChanges(notes, name, keys) {
 // The reader's hook (js/upload-analyze.js, behind MAQAM_NAME.ON): names the maqam on the finished notes. The reader's own
 // name is kept in maqamName.reader; when the namer is sure its name is shown, else both are ("or").
 export function applyMaqamName(res, track, appKeys) {
-  const m = nameMaqam(fineFromTrack(res, track, appKeys)); res.maqamName = m && { ...m, reader: res.maqam };
+  const rd = /^(\w+) on (\w+)$/.exec(res.maqam || ''), reader = rd ? { fam: rd[1], tonic: SOLFA.indexOf(rd[2]) } : null;
+  const m = nameMaqam(fineFromTrack(res, track, appKeys), reader && reader.tonic >= 0 ? reader : null); res.maqamName = m && { ...m, reader: res.maqam };
   if (!m) return res;
   res.maqam = m.label; res.maqamFamily = m.fam; res.tonic = m.tonic;
   res.maqamOr = m.or ? { family: m.or.fam, tonic: m.or.tonic } : null;

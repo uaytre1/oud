@@ -10,7 +10,9 @@
 //        node tools/lab/exam/maqam_name.mjs --spell <dir>   MAQAM_SPELL scored: notes changed, right and wrong by the chart
 import fs from 'node:fs';
 import path from 'node:path';
-import { nameMaqam, spellChanges } from '../../../js/maqam-name.js';
+import { nameMaqam, spellChanges, SOLFA } from '../../../js/maqam-name.js';
+// the reader's own name as the namer takes it ({ fam, tonic pitch class }); --no-reader leaves it out
+const readerOf = (lab) => { const m = /^(\w+) on (\w+)$/.exec(lab || ''); const t = m ? SOLFA.indexOf(m[2]) : -1; return m && t >= 0 && !process.argv.includes('--no-reader') ? { fam: m[1], tonic: t } : null; };
 
 const args = process.argv.slice(2);
 if (args[0] === '--exam') { await exam(); process.exit(0); }
@@ -25,7 +27,7 @@ for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.json')).sort()) {
   const d = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
   if (oset && d.set !== oset) continue;
   const notes = d.notes.map((n) => ({ t: n.t, midi: n.midi, fine: namesOnly ? null : n.fine, opt: n.opt }));
-  const m = nameMaqam(notes), [rf, rt] = split(d.reader);
+  const m = nameMaqam(notes, readerOf(d.reader)), [rf, rt] = split(d.reader);
   const fam = norm(d.fam), home = norm(d.home);
   const judge = (f, t) => (fam ? `${f === fam ? 'F' : 'f'}${home ? (t === home ? 'H' : 'h') : '.'}` : '..');
   const nf = m ? norm(m.fam) : null, nt = m ? norm(m.tonic) : null;
@@ -54,13 +56,13 @@ async function exam() {
     const f = resultFile(edir, x.audio, hash); if (!fs.existsSync(f)) { console.log('no cached result:', x.id); continue; }
     const r = JSON.parse(fs.readFileSync(f, 'utf8')); if (r.error) continue;
     const notes = r.notes.filter((n) => n[1] && r.midi[n[1]] != null).map((n) => ({ t: n[0], midi: r.midi[n[1]], fine: null, opt: n[3] === 'g' }));
-    const m = nameMaqam(notes), t = (T[x.kind] ||= { n: 0, old: 0, oldNamed: 0, neu: 0, named: 0, sureWrong: 0, oldSureWrong: 0 });
+    const m = nameMaqam(notes, readerOf(r.maqam)), t = (T[x.kind] ||= { n: 0, old: 0, oldNamed: 0, neu: 0, named: 0, sureWrong: 0, oldSureWrong: 0, lost: 0 });
     const ok = (lab) => !!maqamRight(lab, x.maqam), a = !!(m && ok(m.label)), b = a || !!(m && m.or && ok(m.or.label));
     const o = ok(r.maqam), ob = o || !!(r.maqamOr && ok(`${r.maqamOr.family} on ${r.maqamOr.tonic}`));
-    t.n++; t.old += o; t.oldNamed += ob; t.neu += a; t.named += b; if (m && m.sure && !a) t.sureWrong++; if (!r.maqamOr && !o) t.oldSureWrong++;
+    t.n++; t.old += o; t.oldNamed += ob; t.neu += a; t.named += b; if (m && m.sure && !a) t.sureWrong++; if (!r.maqamOr && !o) t.oldSureWrong++; if (o && !a) t.lost++;
     if (args.includes('--list')) console.log(`${x.kind.padEnd(7)} ${x.id.slice(0, 46).padEnd(46)} truth ${x.maqam.padEnd(18)} old ${String(r.maqam).padEnd(16)}${r.maqamOr ? ' or ' + r.maqamOr.family + ' ' + r.maqamOr.tonic : ''} | new ${m ? m.label + (m.or ? ' or ' + m.or.label : '') : '-'}`);
   }
-  for (const [k, t] of Object.entries(T)) console.log(`${k.padEnd(7)} ${t.n} | reader: right ${t.old}, among its names ${t.oldNamed}, wrong with no second name ${t.oldSureWrong} | new: right ${t.neu}, among its names ${t.named}, WRONG AND SURE ${t.sureWrong}`);
+  for (const [k, t] of Object.entries(T)) console.log(`${k.padEnd(7)} ${t.n} | reader: right ${t.old}, among its names ${t.oldNamed}, wrong with no second name ${t.oldSureWrong} | new: right ${t.neu}, among its names ${t.named}, WRONG AND SURE ${t.sureWrong}, right before and not first now ${t.lost}`);
 }
 
 async function spellList() {
@@ -80,7 +82,7 @@ function spell() {
   for (const f of fs.readdirSync(d).filter((x) => x.endsWith('.json')).sort()) {
     const x = JSON.parse(fs.readFileSync(path.join(d, f), 'utf8')), r = JSON.parse(fs.readFileSync(x.result, 'utf8'));
     const keys = Object.fromEntries(Object.entries(r.midi).map(([k, m]) => [k, { midi: m }]));
-    const m = nameMaqam(x.notes); T.items++;
+    const m = nameMaqam(x.notes, readerOf(r.maqam)); T.items++;
     const ch = m && m.sure ? spellChanges(x.notes, m, keys) : [];
     let rt = 0, wr = 0, ne = 0;
     for (const c of ch) {
