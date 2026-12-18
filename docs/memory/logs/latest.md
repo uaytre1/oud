@@ -18,7 +18,7 @@ the same code exists and can use faster on-device models for uploads. One owner 
 iPad. It stays in personal development until he says otherwise.
 
 ### 2. Where it stands now
-- **Live build: 2026-12-18.911** (`version.json`), live since 18 December 2026: 910 plus MAQAM_REST and MAQAM_UPPER (maqam sureness: made melodies of all eight maqams "sure and wrong" 9 to 0; no first name changed). Before it: 910 (restore/before-911, a git tag; the maqam namer on), 909 (restore/before-910), 908 (restore/before-909), 2026-12-14.4 (restore/before-908).
+- **Live build: 2026-12-18.912** (`version.json`), live since 18 December 2026: 911 plus KEY_WITNESS (the app finds the key itself: شكواي 1 to 247 of 276 notes right, اعبر in the right key, no false move). Before it: 911 (restore/before-912, a git tag; maqam sureness), 910 (restore/before-911; the maqam namer), 909 (restore/before-910), 908 (restore/before-909), 2026-12-14.4 (restore/before-908).
 - **Builds 2026-12-14.1 to .4 (Antigravity, 15 December) have no dated entry below, and `STATE.md` does not know them.** They
   remove more echo and extra notes from uploads, guard the maqam and tremolos, and add a check by the iOS model.
   Antigravity reports: 111 of 111 unit tests, tremolo exam 33 of 34, and no true note lost on the 72 dev clips.
@@ -123,6 +123,11 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 ---
 
 # The last seven days (newest first)
+
+### 2026-12-18 (night) [claude] Build 2026-12-18.912 is LIVE: the app finds the key itself
+- Builder 4b moved the key witness to the reader's final notes (fix/key 93339aa); a judge merged it onto live 910, found and fixed the interplay with the maqam namer (8d3e447: after a move the namer names the moved notes again; before it, the page showed the witness's name with the namer's "sure"), and said TURN ON; a release agent merged that onto 911 on release/912 and ran every check; the lead added one fix (609e1cb): after a move the tuning step said "an oud tuned 3.8 half steps higher than standard" on شكواي, a tuning the witness rules out; it now shows the witness's own words (checked with a page upload of شكواي in Chromium).
+- Restore point first: restore/before-912 (a git tag) at 134f262, a backup of every branch restored once. The lead re-ran on main: 241 of 241 unit tests, release check; pushed at 23:17; the public site serves 912.
+- Numbers: in `STATE.md` "Live now". Not tested: a real iPhone or iPad, the Safari engine, the other six hard recordings end to end with it on.
 
 ### 2026-12-18 (night) [claude] The judge: KEY_WITNESS together with live 910's maqam namer (branch judge/key-on-910, switch OFF)
 - Merged fix/key (2350579) onto live 910 (3ff9ba5): both hooks and imports kept (MAQAM_NAME before completeAnalysis, KEY_WITNESS's final-notes hook after it, FIRST off), sw.js lists js/maqam-name.js and js/key-witness.js, the exam README's key item is now 16.
