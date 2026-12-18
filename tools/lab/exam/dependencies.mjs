@@ -5,6 +5,9 @@ import { createHash } from 'node:crypto';
 export const readerFiles = [
   'js/upload-analyze.js', 'js/notes.js', 'js/oud-gate.js',
   'js/align-reading.js', 'js/alternating-rolls.js', 'js/doubled-strokes.js',
+  // the maqam namer and the key witness are imported by the reader and change its result (2026-12-18, the judge: without
+  // them a switch flipped in either module silently reused the saved results of the reader before the flip)
+  'js/maqam-name.js', 'js/key-witness.js',
   'tools/lab/analyze_recording.mjs', 'media/crepe-tiny.bin',
 ];
 export function analyzerHash() {
