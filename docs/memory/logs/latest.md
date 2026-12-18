@@ -121,6 +121,11 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 
 # The last seven days (newest first)
 
+### 2026-12-18 (night, 5) [claude] Home votes at real quiets: tried, worse, off
+
+- js/upload-analyze.js: HOME_SOUND.QUIET (false) and quietStarts: phrase ends where the whole band's level falls 20 dB under the file's loud level for 0.25 s or more (used when a file has 2 or more), the stretch sounding when the quiet starts votes. No voice-removed sound exists in the reader's path, so the whole band is used; singing can fill a quiet.
+- Hard card with HOME_SOUND on: QUIET off key 3 of 11, family 5 of 11; QUIET on key 2 of 11, family 5 of 11 (the teacher's انتحل now hears its home on mi; محتار 1 si). Worse, so QUIET is false; with it false the reader is exactly as in the entry below. Open exam not run (nothing changes with the switches off).
+
 ### 2026-12-18 (night, 4) [claude] The home note heard in the sound (HOME_SOUND, off)
 
 - js/upload-analyze.js (upload reader, after the KEY step): HOME_SOUND (OFF) and homeFromSound. Each stretch from one pick to the next gets the pitch class pyin hears at its start (after the tuning offset; the tail of a long note is not used: pyin slips a fifth down as a note dies away) and votes by how long it lasts, by the pause after it, and the last one twice. When the home leads by 0.15, the maqam is named after it among the readings with exactly the same notes; notes, keys and tuning never change; the old name stays as the "or" name. The result carries homeSound (home, margin, scores, moved, from). Unit test tools/ci/unit/home-sound.test.mjs.

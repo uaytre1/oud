@@ -1568,8 +1568,22 @@ function crepeWindow(M, y16, cache, o, nxt, a = 0.025, b = 0.15, minc = 0.3) {
 // and the last stretch that still sounds (LAST). The home is the best total when it leads by MARGIN. Then, among the
 // readings with the same notes (the exact tie group), the one whose tonic is that home is named. Only the maqam's name
 // changes, never a note or the tuning. OFF until the hard card and the open exam's maqam part say better.
-export const HOME_SOUND = { ON: false, END_GAP: 0.45, END_TIMES: 2.2, LAST: 2, MARGIN: 0.15, CONF: 0 };   // CONF: windowPitch's mean pyin confidence is low on most real notes; 0.5 left only 6 of 97 (محتار 4)
-export function homeFromSound(tr, ts, off) {
+export const HOME_SOUND = { ON: false, END_GAP: 0.45, END_TIMES: 2.2, LAST: 2, MARGIN: 0.15, CONF: 0, QUIET: false, QUIET_DB: 20, QUIET_S: 0.25 };   // CONF: windowPitch's mean pyin confidence is low on most real notes; 0.5 left only 6 of 97 (محتار 4)
+// QUIET (2026-12-18): phrase ends are where the SOUND goes quiet (the whole band's level, 20 ms frames, QUIET_DB under the
+// file's loud level, 95th percentile, for QUIET_S s or more), not where the picks leave a gap; the stretch sounding when the
+// quiet starts votes by the quiet's length (at most 2 s). Used when the file has 2 quiets or more, else the pick gaps.
+// No voice-removed sound exists in this path: with singing, the voice can fill a quiet (said plainly, not solved).
+// Tried 2026-12-18 with HOME_SOUND on: hard card key 3 -> 2 of 11 (the teacher's انتحل heard home on mi), so QUIET is false.
+export function quietStarts(y, sr = SR) {
+  const h = Math.round(0.02 * sr), n = Math.floor(y.length / h), L = new Float64Array(n);
+  for (let i = 0; i < n; i++) { let e = 0; for (let j = i * h; j < (i + 1) * h; j++) e += y[j] * y[j]; L[i] = 10 * Math.log10(e / h + 1e-12); }
+  const loud = percentile(L, 95), out = [];
+  for (let i = 0; i < n;) {
+    if (L[i] < loud - HOME_SOUND.QUIET_DB) { let j = i; while (j < n && L[j] < loud - HOME_SOUND.QUIET_DB) j++; if ((j - i) * 0.02 >= HOME_SOUND.QUIET_S) out.push([i * 0.02, (j - i) * 0.02]); i = j; } else i++;
+  }
+  return out;
+}
+export function homeFromSound(tr, ts, off, quiets = null) {
   if (!tr || !tr.t || ts.length < 8) return null;
   // each stretch's pitch from the sound at its start (windowPitch: 25-150 ms after the pick, pyin); the tail of a long
   // note is not used: pyin slips to a fifth or an octave below as a note dies away (measured on محتار: do read as fa)
@@ -1577,15 +1591,21 @@ export function homeFromSound(tr, ts, off) {
   const pcOf = (m) => { if (isNaN(m)) return -1; const x = m - off, r = Math.round(x); return Math.abs(x - r) > 0.3 ? -1 : ((r % 12) + 12) % 12; };
   const held = new Array(12).fill(0), ends = new Array(12).fill(0), seg = ts.map((t, k) => (w.c[k] >= HOME_SOUND.CONF ? pcOf(w.m[k]) : -1));
   const gaps = ts.slice(1).map((t, k) => t - ts[k]), usualGap = [...gaps].sort((a, b) => a - b)[gaps.length >> 1] || 0.3;
+  const useQuiet = HOME_SOUND.QUIET && quiets && quiets.length >= 2;
   ts.forEach((a, k) => {
     if (seg[k] < 0) return; const g = k + 1 < ts.length ? ts[k + 1] - a : Math.min(2, last - a);
     held[seg[k]] += Math.min(g, 2);
-    if (k + 1 < ts.length && (g >= HOME_SOUND.END_GAP || g >= HOME_SOUND.END_TIMES * usualGap)) ends[seg[k]] += Math.min(g, 2);
+    if (!useQuiet && k + 1 < ts.length && (g >= HOME_SOUND.END_GAP || g >= HOME_SOUND.END_TIMES * usualGap)) ends[seg[k]] += Math.min(g, 2);
   });
+  if (useQuiet) for (const [q, d] of quiets) {   // the last pick before the quiet starts (within 3 s), with a pitch
+    let k = -1; for (let i = 0; i < ts.length && ts[i] < q; i++) k = i;
+    while (k >= 0 && seg[k] < 0) k--;
+    if (k >= 0 && q - ts[k] <= 3) ends[seg[k]] += Math.min(d, 2);
+  }
   for (let k = ts.length - 1; k >= 0; k--) if (seg[k] >= 0) { ends[seg[k]] += HOME_SOUND.LAST; break; }
   const sh = held.reduce((a, b) => a + b, 0) || 1, se = ends.reduce((a, b) => a + b, 0) || 1;
   const score = held.map((v, p) => v / sh + ends[p] / se), order = score.map((v, p) => [v, p]).sort((a, b) => b[0] - a[0]);
-  return { home: order[0][1], margin: +(order[0][0] - order[1][0]).toFixed(3), score: score.map((v) => +v.toFixed(3)) };
+  return { home: order[0][1], margin: +(order[0][0] - order[1][0]).toFixed(3), score: score.map((v) => +v.toFixed(3)), quiets: useQuiet ? quiets.length : 0 };
 }
 export const NEAR_KEY = true, NEAR_TOL = 0.05;   // a key that wins by a hair does not move the oud (readTuning)
 export const MAQAM_UNSURE = true, MAQAM_ALT_SHARE = 0.6;   // the label names a second maqam when not sure (readTuning)
@@ -2494,7 +2514,7 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
   // (the same pitch classes, quarter tones included); the names of the notes, the keys and the tuning stay as they are
   let homeSound = null;
   if (HOME_SOUND.ON) {
-    homeSound = homeFromSound(track, ts, off);
+    homeSound = homeFromSound(track, ts, off, HOME_SOUND.QUIET ? quietStarts(y) : null);
     if (homeSound && homeSound.margin >= HOME_SOUND.MARGIN && win.tonic !== homeSound.home) {
       const setOf = (fam, t) => FAMILIES[fam].map((i) => (((t + i) % 12) + 12) % 12).sort((a, b) => a - b).join(',');
       const mine = setOf(win.fam, win.tonic), h = homeSound.home;
