@@ -66,3 +66,24 @@ test('lowerBound: the first index not below x', () => {
   for (const [x, i] of [[-1, 0], [0, 0], [0.5, 1], [1, 1], [1.5, 4], [5, 5], [6, 6]]) assert.equal(S.lowerBound(t, x), i);
   assert.equal(S.lowerBound([], 3), 0);
 });
+
+// ---- the CD_FLOOR pass: only the kept frames
+test('stftEvery: the kept frames, and the same numbers, for lengths 0, 1, 1024, 5000', () => {
+  for (const len of [0, 1, 1024, 5000]) {
+    const y = Float32Array.from({ length: len }, () => rnd() - 0.5), nf = 1 + Math.floor(len / 256), stride = Math.max(4, Math.ceil(nf / 4000));
+    const a = [], b = [];
+    S.stft(y, 1024, 256, (t, re, im) => { if (t % stride === 0) a.push([t, arr(re.subarray(0, 513)), arr(im.subarray(0, 513))]); });
+    const nfB = S.stftEvery(y, 1024, 256, stride, (t, re, im) => b.push([t, arr(re.subarray(0, 513)), arr(im.subarray(0, 513))]));
+    assert.equal(nfB, nf);
+    assert.deepEqual(b.map((r) => r[0]), a.map((r) => r[0]), `frames at length ${len}`);
+    assert.deepEqual(b, a, `numbers at length ${len}`);
+  }
+});
+test('envelopes: the same on a short recording, noisy (floor on) and clean', () => {
+  const clean = oud(3, 22050), noisy = Float32Array.from(clean, (v) => v + 0.3 * (rnd() - 0.5));
+  for (const y of [clean, noisy, new Float32Array(0), new Float32Array(1)]) {
+    const y0 = arr(y), [a, b] = both(() => envelopes(y));
+    same({ c: arr(a.env.complex), f: arr(a.env.flux), h: arr(a.env.hf), s: arr(a.hfs), n: a.noise }, { c: arr(b.env.complex), f: arr(b.env.flux), h: arr(b.env.hf), s: arr(b.hfs), n: b.noise });
+    assert.deepEqual(arr(y), y0);
+  }
+});

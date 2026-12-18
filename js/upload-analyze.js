@@ -77,6 +77,16 @@ function stft(y, nfft, hop, fn) {
   }
   return nf;
 }
+// LONG_OPT: stft's frames 0, every, 2 every, ... only (the same frame, window and FFT as stft for each of them)
+function stftEvery(y, nfft, hop, every, fn) {
+  const nf = 1 + Math.floor(y.length / hop), w = hannP(nfft), buf = new Float64Array(nfft), h = nfft >> 1;
+  for (let t = 0; t < nf; t += every) {
+    const a = t * hop - h;
+    for (let i = 0; i < nfft; i++) { const j = a + i; buf[i] = j >= 0 && j < y.length ? y[j] : 0; }
+    const p = rfft(buf, nfft, 0, nfft, w); fn(t, p.re, p.im);
+  }
+  return nf;
+}
 // The treble click of a pick (rule P2, 2026-12-02): 4-10 kHz power 0-15 ms after the pick against 35-5 ms before, dB
 // (the second builder's measure, there by a 4th-order Butterworth band; here by the FFT of the two windows, Hann).
 function clickDb(y, t, sr = SR) {
@@ -1120,7 +1130,8 @@ export function envelopes(y) {
   // is never switched on (made, real and takes: 1-5 kHz at most -13.4 dB; where that is over -20, flatness at most 0.81),
   // so it reads as before; the hiss copies are (-11.6 / -12.1, flatness 1.00).
   const nf = 1 + Math.floor(y.length / HOP), stride = Math.max(4, Math.ceil(nf / CDF_COLS)), nc = Math.ceil(nf / stride), colM = new Float32Array(nb * nc);
-  { let c = 0; stft(y, 1024, HOP, (t, re, im) => { if (t % stride === 0 && c < nc) { for (let k = 0; k < nb; k++) colM[k * nc + c] = Math.hypot(re[k], im[k]); c++; } }); }
+  { let c = 0; const col = (t, re, im) => { if (t % stride === 0 && c < nc) { for (let k = 0; k < nb; k++) colM[k * nc + c] = Math.hypot(re[k], im[k]); c++; } };
+    if (LONG_OPT.ON) stftEvery(y, 1024, HOP, stride, col); else stft(y, 1024, HOP, col); }   // LONG_OPT: only the kept frames are computed
   const pct = (k, q) => percentile(colM.subarray(k * nc, (k + 1) * nc), q), p25 = Float64Array.from({ length: nb }, (_, k) => pct(k, 25));
   const r15 = [], fl = []; for (let k = 0; k < nb; k++) { const f = k * SR / 1024; if (f > 1000 && f < 5000) r15.push(20 * Math.log10((p25[k] + 1e-12) / (pct(k, 95) + 1e-12))); if (f > 2000 && f < 8000) fl.push(p25[k]); }
   const nm1 = median(r15), flat = Math.exp(fl.reduce((a, v) => a + Math.log(v + 1e-12), 0) / fl.length) / (fl.reduce((a, v) => a + v, 0) / fl.length + 1e-20);
@@ -1312,7 +1323,7 @@ function windowPitch(tr, ts, a = 0.025, b = 0.15, minc = 0.3) {
   });
   return { m: out, c: conf };
 }
-export const _speed = { windowPitch, sortedTimes, lowerBound };   // LONG_OPT's parts, for tools/ci/unit/long-opt.test.mjs
+export const _speed = { windowPitch, sortedTimes, lowerBound, stftEvery, stft };   // LONG_OPT's parts, for tools/ci/unit/long-opt.test.mjs
 // tuning offset that puts the pitches closest to the keys (transcribe.fit_offset)
 export function fitOffset(m, w, km, lo = -3.5, hi = 3.5, prior = 0.02) {
   const P = [], W = []; m.forEach((x, i) => { if (!isNaN(x)) { P.push(x); W.push(w[i]); } });
