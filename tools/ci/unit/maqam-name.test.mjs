@@ -44,3 +44,22 @@ test('the hook changes only the name, never a note', () => {
   assert.equal(JSON.stringify(res.notes), before);
   assert.equal(res.maqam, 'Bayati on re'); assert.equal(res.maqamName.reader, 'Ajam on si');
 });
+import { MAQAM_SPELL, spellChanges } from '../../../js/maqam-name.js';
+const K = { re: { midi: 50 }, miB: { midi: 51 }, mi: { midi: 51.3 }, fa: { midi: 53 }, sol: { midi: 55 }, la: { midi: 57 }, si: { midi: 58 } };
+test('MAQAM_SPELL is off in the app', () => assert.equal(MAQAM_SPELL.ON, false));
+test('a مي♭ played half-flat in بياتي is respelled; nothing else changes', () => {
+  const notes = [['re', 50], ['miB', 51.45], ['fa', 53], ['miB', 51.5], ['re', 50], ['sol', 55]].map(([key, fine]) => ({ key, fine }));
+  const ch = spellChanges(notes, { fam: 'Bayati', tonic: 're' }, K);
+  assert.deepEqual(ch.map((c) => [c.i, c.from, c.to]), [[1, 'miB', 'mi'], [3, 'miB', 'mi']]);
+});
+test('a مي♭ played plain in كرد, or measured between, is left alone', () => {
+  const plain = [['re', 50], ['miB', 51.02], ['miB', 50.97], ['fa', 53]].map(([key, fine]) => ({ key, fine }));
+  assert.equal(spellChanges(plain, { fam: 'Kurd', tonic: 're' }, K).length, 0);
+  assert.equal(spellChanges(plain, { fam: 'Bayati', tonic: 're' }, K).length, 0);
+  const between = [['miB', 51.22], ['miB', 51.25], ['re', 50]].map(([key, fine]) => ({ key, fine }));
+  assert.equal(spellChanges(between, { fam: 'Bayati', tonic: 're' }, K).length, 0);
+});
+test('a half-flat written for a plain مي♭ in كرد goes back to مي♭', () => {
+  const notes = [['mi', 51.0], ['mi', 50.95], ['re', 50]].map(([key, fine]) => ({ key, fine }));
+  assert.deepEqual(spellChanges(notes, { fam: 'Kurd', tonic: 're' }, K).map((c) => c.to), ['miB', 'miB']);
+});

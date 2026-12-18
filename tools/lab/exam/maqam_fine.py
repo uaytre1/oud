@@ -6,6 +6,7 @@ player actually played, in the reader's own key (written midi = sounding midi - 
 has at the hook as readTuning's window pitches. Output: one JSON per reading, the input js/maqam-name.js takes.
 
 usage: python tools/lab/exam/maqam_fine.py <list.json> <out dir>
+       python tools/lab/exam/maqam_fine.py --audio <spell list.json> <out dir>   (exam items: pYIN of the audio itself)
   list.json: [{"id": "...", "dir": "<folder with read.json and pYIN.npz>", ...any truth fields, copied through}]
 """
 import json
@@ -39,7 +40,30 @@ def fine_notes(d, z):
     return out
 
 
+def from_audio(items, out):
+    """--audio: exam items (maqam_name.mjs --spell-list) with no pYIN beside them: pYIN of the audio at 22050 Hz, hop 256,
+    as the app's reader track; the notes are the cached reader result's, with its start and offset."""
+    import librosa
+    os.makedirs(out, exist_ok=True)
+    for it in items:
+        dst = os.path.join(out, it['id'] + '.json')
+        if os.path.exists(dst):
+            continue
+        y, sr = librosa.load(it['audio'], sr=22050, mono=True)
+        f0, voiced, prob = librosa.pyin(y, fmin=65, fmax=1050, sr=sr, frame_length=2048, hop_length=256)
+        t = librosa.times_like(f0, sr=sr, hop_length=256)
+        m = np.where(f0 > 0, 69 + 12 * np.log2(np.where(f0 > 0, f0, 1) / 440), np.nan)
+        d = json.load(open(it['result']))
+        d['midi'] = d.get('midi') or {}
+        notes = fine_notes(d, {'t': t, 'm': m, 'p': np.nan_to_num(prob)})
+        rec = dict(it, notes=notes, reader=d.get('maqam'), offset=d.get('offset'))
+        json.dump(rec, open(dst, 'w'), ensure_ascii=False)
+        print(f"{it['id']}: {len(notes)} notes, reader {d.get('maqam')}", flush=True)
+
+
 def main():
+    if sys.argv[1] == '--audio':
+        return from_audio(json.load(open(sys.argv[2])), sys.argv[3])
     items, out = json.load(open(sys.argv[1])), sys.argv[2]
     os.makedirs(out, exist_ok=True)
     for it in items:

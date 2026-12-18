@@ -126,6 +126,37 @@ export function fineFromTrack(res, track, appKeys) {
   });
   return out;
 }
+// MAQAM_SPELL (2026-12-18, the lead: a maqam named بياتي while the notes still say a plain مي is still wrong to PLAY): the
+// reader writes every note in the scale it fitted, so when it fitted the wrong scale a half-flat note is written plain (or
+// the reverse). Where the namer is SURE and a written note name's measured pitches sit clearly on the named maqam's own
+// note a quarter tone away (at least MIN notes of that name, SHARE of them within SNAP of it and 0.1 nearer it than what is
+// written: the app's half-flat keys sit only 0.3 from the plain ones), every note of that name is respelled to the maqam's note in the same octave. Nothing else changes: no time,
+// no other name, no note added or removed. A recording with no quarter tones named a maqam without them changes nothing.
+export const MAQAM_SPELL = { ON: false, SNAP: 0.2, SHARE: 0.6, MIN: 2 };
+// notes: [{ key, midi, fine }], name: { fam, tonic } (tonic as a SOLFA name or a pitch class), keys: { key: { midi } }
+// -> [{ i, from, to }]
+export function spellChanges(notes, name, keys) {
+  if (!name || !FAMS[name.fam]) return [];
+  const tonic = typeof name.tonic === 'number' ? name.tonic : SOLFA.indexOf(name.tonic); if (tonic < 0) return [];
+  const deg = FAMS[name.fam].map((i) => tonic + i);
+  const byKey = new Map(); notes.forEach((n, i) => { if (n.key) (byKey.get(n.key) || byKey.set(n.key, []).get(n.key)).push(i); });
+  const out = [];
+  for (const [key, idx] of byKey) {
+    const w = keys[key]?.midi; if (!Number.isFinite(w)) continue;
+    // the maqam's note a quarter tone (0.3 to 0.7 half step) from what is written
+    const t = deg.find((d) => { const x = near(w, d); return x >= 0.25 && x <= 0.75; }); if (t == null) continue;
+    const target = w + ((((t - w) % 12) + 18) % 12 - 6); if (Math.abs(target - w) > 0.75) continue;
+    const meas = idx.map((i) => notes[i].fine).filter((f) => Number.isFinite(f) && Math.abs(f - w) < 1);
+    if (meas.length < MAQAM_SPELL.MIN) continue;
+    const onT = meas.filter((f) => Math.abs(f - target) <= MAQAM_SPELL.SNAP && Math.abs(f - target) + 0.1 <= Math.abs(f - w)).length;
+    if (onT < MAQAM_SPELL.SHARE * meas.length) continue;
+    // the app key for it: the nearest midi within 0.35 of the maqam's note
+    const to = Object.keys(keys).filter((k) => Math.abs(keys[k].midi - target) <= 0.35).sort((a, b) => Math.abs(keys[a].midi - target) - Math.abs(keys[b].midi - target))[0];
+    if (!to || to === key || Math.abs(keys[to].midi - w) < 0.2) continue;
+    for (const i of idx) out.push({ i, from: key, to });
+  }
+  return out.sort((a, b) => a.i - b.i);
+}
 // The reader's hook (js/upload-analyze.js, behind MAQAM_NAME.ON): names the maqam on the finished notes. The reader's own
 // name is kept in maqamName.reader; when the namer is sure its name is shown, else both are ("or").
 export function applyMaqamName(res, track, appKeys) {
@@ -133,5 +164,11 @@ export function applyMaqamName(res, track, appKeys) {
   if (!m) return res;
   res.maqam = m.label; res.maqamFamily = m.fam; res.tonic = m.tonic;
   res.maqamOr = m.or ? { family: m.or.fam, tonic: m.or.tonic } : null;
+  if (MAQAM_SPELL.ON && m.sure) {   // the notes' names on the named maqam's own quarter tones (see MAQAM_SPELL)
+    const f = fineFromTrack(res, track, appKeys), idx = res.notes.map((n, i) => (appKeys[n[1]] ? i : -1)).filter((i) => i >= 0);
+    const ch = spellChanges(idx.map((i, k) => ({ key: res.notes[i][1], fine: f[k].fine })), m, appKeys);
+    for (const c of ch) res.notes[idx[c.i]][1] = c.to;
+    res.maqamSpelled = ch.map((c) => ({ t: res.notes[idx[c.i]][0], from: c.from, to: c.to }));
+  }
   return res;
 }

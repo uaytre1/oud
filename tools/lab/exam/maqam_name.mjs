@@ -5,12 +5,17 @@
 // usage: node tools/lab/exam/maqam_name.mjs <notes dir> [--set tune|look|none] [--names] [--why]   (--names: no fine pitch)
 //        node tools/lab/exam/maqam_name.mjs --exam <exam dir> [--hash h] [--list]   the open exam's DEV half, cached
 //        results, names only (they carry no measured pitch): the home choice alone is tested there. Never the sealed half.
+//        node tools/lab/exam/maqam_name.mjs --spell-list <exam dir> <hash> <list.json>   the dev made + real items with a
+//        maqam, for maqam_fine.py --audio (their measured pitch), then
+//        node tools/lab/exam/maqam_name.mjs --spell <dir>   MAQAM_SPELL scored: notes changed, right and wrong by the chart
 import fs from 'node:fs';
 import path from 'node:path';
-import { nameMaqam } from '../../../js/maqam-name.js';
+import { nameMaqam, spellChanges } from '../../../js/maqam-name.js';
 
 const args = process.argv.slice(2);
 if (args[0] === '--exam') { await exam(); process.exit(0); }
+if (args[0] === '--spell-list') { await spellList(); process.exit(0); }
+if (args[0] === '--spell') { spell(); process.exit(0); }
 const dir = args[0], oset = args.includes('--set') ? args[args.indexOf('--set') + 1] : null;
 const namesOnly = args.includes('--names');
 const norm = (s) => (s || '').toLowerCase().replace('nahawandnat', 'nahawand');
@@ -56,4 +61,35 @@ async function exam() {
     if (args.includes('--list')) console.log(`${x.kind.padEnd(7)} ${x.id.slice(0, 46).padEnd(46)} truth ${x.maqam.padEnd(18)} old ${String(r.maqam).padEnd(16)}${r.maqamOr ? ' or ' + r.maqamOr.family + ' ' + r.maqamOr.tonic : ''} | new ${m ? m.label + (m.or ? ' or ' + m.or.label : '') : '-'}`);
   }
   for (const [k, t] of Object.entries(T)) console.log(`${k.padEnd(7)} ${t.n} | reader: right ${t.old}, among its names ${t.oldNamed}, wrong with no second name ${t.oldSureWrong} | new: right ${t.neu}, among its names ${t.named}, WRONG AND SURE ${t.sureWrong}`);
+}
+
+async function spellList() {
+  const { examItems, resultFile } = await import('./score.mjs');
+  const [edir, hash, out] = args.slice(1), L = [];
+  for (const x of examItems(edir, 'dev')) {
+    if (!['made', 'real'].includes(x.kind)) continue;
+    const f = resultFile(edir, x.audio, hash); if (!fs.existsSync(f)) continue;
+    L.push({ id: x.id, kind: x.kind, audio: x.audio, result: f, maqam: x.maqam || '', truth: x.notes.map((n) => ({ t: n.t, key: n.key, midi: n.midi })) });
+  }
+  fs.writeFileSync(out, JSON.stringify(L)); console.log(`${L.length} items`);
+}
+// MAQAM_SPELL scored per item: each changed note against the chart note paired with it (nearest within 60 ms): RIGHT when
+// the new name's pitch is the chart's (within 0.15) and the old one's was not; WRONG when the old one was and the new is not
+function spell() {
+  const d = args[1], T = { changed: 0, right: 0, wrong: 0, neither: 0, items: 0, touched: 0 };
+  for (const f of fs.readdirSync(d).filter((x) => x.endsWith('.json')).sort()) {
+    const x = JSON.parse(fs.readFileSync(path.join(d, f), 'utf8')), r = JSON.parse(fs.readFileSync(x.result, 'utf8'));
+    const keys = Object.fromEntries(Object.entries(r.midi).map(([k, m]) => [k, { midi: m }]));
+    const m = nameMaqam(x.notes); T.items++;
+    const ch = m && m.sure ? spellChanges(x.notes, m, keys) : [];
+    let rt = 0, wr = 0, ne = 0;
+    for (const c of ch) {
+      const n = x.notes[c.i], w = x.truth.filter((q) => Math.abs(q.t - n.t) <= 0.06).sort((a, b) => Math.abs(a.t - n.t) - Math.abs(b.t - n.t))[0];
+      const tm = w ? (w.midi ?? r.midi[w.key]) : null, was = tm != null && Math.abs(keys[c.from].midi - tm) <= 0.15, now = tm != null && Math.abs(keys[c.to].midi - tm) <= 0.15;
+      if (now && !was) rt++; else if (was && !now) wr++; else ne++;
+    }
+    T.changed += ch.length; T.right += rt; T.wrong += wr; T.neither += ne; if (ch.length) T.touched++;
+    console.log(`${x.id.slice(0, 46).padEnd(46)} truth ${(x.maqam || '-').padEnd(16)} name ${m ? m.label + (m.sure ? '' : ' (unsure)') : '-'} | changed ${ch.length} (right ${rt}, wrong ${wr}, neither ${ne})${ch.length ? ' ' + [...new Set(ch.map((c) => c.from + '>' + c.to))].join(' ') : ''}`);
+  }
+  console.log(`SPELL: ${T.items} recordings, ${T.touched} touched | notes changed ${T.changed}: right ${T.right}, WRONG ${T.wrong}, neither ${T.neither}`);
 }
