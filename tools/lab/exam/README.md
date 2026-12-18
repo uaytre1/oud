@@ -123,6 +123,10 @@ ear", and so that "getting over the test won't work anymore". Before this, chang
    added before -> after; `--why` says for each written re-pick where the nearest true note is (same pitch or another, written
    or not); `--recall` takes written same-pitch repeats out of the made readings and counts how many a rule finds again.
    Candidates are cached per version of js/repick.js in `<exam dir>/cache/repick/`. Dev half only; the sealed half is never read.
+   **v2** (2026-12-18, Builder 5): `--v2` gates the candidates with the namer (js/repick.js namePick: what the stroke adds and
+   pYIN agree on the ringing note, rising 5 dB); `--loose '{...}'` is the candidate set named (cached per namer version),
+   `--rule2` the namer's knobs, `--cands <own dir>` a cache of your own, `--code <hash>` a candidate cache to reuse, `--alt <repo>`
+   the checkout the exam's readings were cached from. Prints, for the hard strokes, the picks there but not nameable with their seconds.
 14. **The key from two witnesses, and the tuning in words** (2026-12-18; lab only): `python tools/lab/exam/key_witness.py
    ../Support/State/exam/hard <reader version> [id ...] [--sep <video maker jobs dir>]`. Witness 1 is open_strings.py's pitch
    scatter; witness 2 is where on the neck the notes lie (the share inside first position, 41 + x .. 67 + x); a move is applied
