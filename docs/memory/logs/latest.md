@@ -121,6 +121,12 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 
 # The last seven days (newest first)
 
+### 2026-12-18 (morning, 2) [claude] Known songs: confirmed maqams are used, not guessed (video maker); a plan for the app
+
+- The video maker's table of confirmed songs (its engine/known-songs.json; its page reads it, owned by Builder 2, who committed it with a pipeline step that applies the move) now holds what was confirmed tonight: حب من تحب Bayati on Re; محتار ادور انا Kurd on La; انتحل شخصيتك Bayati on La (the posted player; the teacher's version in Re under "versions"); شكواي للي يفتهم and شكواي Bayati on Re (string 1 tuned to fa, the recording read 5 half steps off); راح الحبيب راح Bayati on Re; اعبر على جفوني Saba on La (it SOUNDS on re: the oud is 5 half steps above the fingering). Each entry keeps maqam/key/date as the page reads them and adds family, home (as fingered on a standard oud), heard_home and shift (half steps to add to the reader's notes; the hard card's "best key shift" agrees: شكواي -5 makes 247 of 276 right).
+- No app code changed. Proposal for the app's "make a song / pick a song and play" (not built): a small js/known-songs.js with the same answers keyed by the title as song-search's words() normalizes it, behind KNOWN_SONGS (OFF). When the upload's name matches: (1) the maqam label comes from the table (maqamRead with from: 'confirmed', no "or" name); (2) the shift is offered through the existing key move (my-songs moveMine, always from the song as read) and applied only if the moved notes fit the confirmed maqam at least as well as the unmoved ones, never blind; (3) the screen says it in words ("confirmed: Saba on La; his oud sounds 5 half steps higher"). Judge: the hard card with names given (key right must rise on the six songs, notes right must not fall; شكواي should go from 1 to about 247), and the open exam unchanged (none of its songs is in the table). A song not in the table reads exactly as now.
+- Next: REPICK behind a switch.
+
 ### 2026-12-18 (morning) [claude] Several recordings of one song agree on its home (lab)
 
 - tools/lab/exam/agree.mjs (README item 12): the recordings' notes that another recording also plays (same three notes around them) vote for the home note (how long, the pause after, the last note); the maqam is named after the home among the readings with the same notes. Lab only, no reader change, no switch. Writes a small JSON per song for the video maker (kept with the hard exam, outside git).
