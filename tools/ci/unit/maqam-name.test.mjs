@@ -107,3 +107,75 @@ test('the saved song keeps the namer\'s "not sure" even with no second name; wit
   assert.equal(makeSong({ ...r, maqamName: undefined }, { id: 'my-n', name: 'n', duration: 3 }).maqamSure, true);
   assert.equal(makeSong({ ...r, maqamName: { ...r.maqamName, sure: true } }, { id: 'my-n', name: 'n', duration: 3 }).maqamSure, true);
 });
+import { MAQAM_JINS, MAQAM_UPPER, lowerJins } from '../../../js/maqam-name.js';
+const at = (on, f) => { const was = { j: MAQAM_JINS.ON, u: MAQAM_UPPER.ON }; Object.assign(MAQAM_JINS, { ON: on.j ?? was.j }); Object.assign(MAQAM_UPPER, { ON: on.u ?? was.u }); try { return f(); } finally { MAQAM_JINS.ON = was.j; MAQAM_UPPER.ON = was.u; } };
+// Bayati on ري with a half-flat مي low (51.3, as the app writes it) and a plain مي♭ an octave up (its upper Nahawand)
+const shuri = [[50, 51.3, 53, 55, 53, 51.3, 50], [55, 57, 58, 60, 62, 63, 62, 60, 58, 57], [62, 63, 62, 60, 58, 57, 55], [58, 57, 55, 53, 51.3, 50], [55, 53, 51.3, 50]];
+test('MAQAM_JINS is off in the app', () => { assert.equal(MAQAM_JINS.ON, false); assert.equal(MAQAM_UPPER.ON, false); });
+test('MAQAM_JINS: a low half-flat مي and a high plain مي♭ is Bayati on ري, not Kurd (off: Kurd first, as today)', () => {
+  const N = tune(shuri);
+  assert.equal(at({ j: false }, () => nameMaqam(N)).fam, 'Kurd');
+  const m = at({ j: true }, () => nameMaqam(N)); assert.equal(m.label, 'Bayati on re');
+});
+test('MAQAM_JINS: a real Kurd second step (1.0) stays Kurd; the jins is measured in the home octave', () => {
+  const kurd = shuri.map((p) => p.map((x) => (x === 51.3 ? 51 : x)));
+  const m = at({ j: true }, () => nameMaqam(tune(kurd))); assert.equal(m.fam, 'Kurd'); assert.equal(m.tonic, 're');
+  const J = lowerJins(tune(kurd).map((n, i, a) => ({ ...n, p: n.fine })), 2); assert.equal(J.H, 50); assert.deepEqual(J.fams, ['Kurd']);
+});
+test('MAQAM_UPPER: a clip resting on صول with nothing below it is not sure Nahawand: Bayati on ري beside it', () => {
+  const upper = [[55, 57, 58, 60, 58, 57, 55], [58, 60, 62, 63, 62, 60, 58, 57], [62, 60, 58, 57, 55], [57, 58, 57, 55]];
+  // off: not sure already since build 910 (Nahawand's two scales under one name count as a second reading; no "X or X")
+  const off = at({ u: false }, () => nameMaqam(tune(upper))); assert.equal(off.sure, false); assert.equal(off.or, null);
+  const m = at({ u: true }, () => nameMaqam(tune(upper)));
+  assert.equal(m.label, 'Nahawand on sol'); assert.equal(m.sure, false); assert.equal(m.or.label, 'Bayati on re');
+  const below = [[55, 53, 51, 50, 51, 53, 55], ...upper];   // plays the 4th below its home: today's answer stays
+  assert.equal(at({ u: true }, () => nameMaqam(tune(below))).or?.label === 'Bayati on re', false);
+});
+
+// Builder 8b: MAQAM_REST and MAQAM_DIR (both off in the app)
+import { MAQAM_REST, MAQAM_DIR } from '../../../js/maqam-name.js';
+const with8b = (on, f) => { const was = { r: MAQAM_REST.ON, d: MAQAM_DIR.ON }; MAQAM_REST.ON = on.r ?? was.r; MAQAM_DIR.ON = on.d ?? was.d; try { return f(); } finally { MAQAM_REST.ON = was.r; MAQAM_DIR.ON = was.d; } };
+// Rast on فا, the owner's video: rising with a half-flat مي (75.5), falling with a plain مي♭ (75)
+const rastFa = [[65, 67, 68.5, 70, 72, 74, 75.5, 77], [77, 75, 74, 72, 70, 68.5, 67, 65], [65, 67, 68.5, 70, 72, 70, 68.5, 67, 65], [72, 74, 75.5, 77, 75, 74, 72, 70, 68.5, 67, 65]];
+test('MAQAM_REST and MAQAM_DIR are off in the app', () => { assert.equal(MAQAM_REST.ON, false); assert.equal(MAQAM_DIR.ON, false); });
+test('MAQAM_DIR: a Rast tune that comes down through si flat fits Rast best (off: Bayati on its 2nd fits as well, only the home decides)', () => {
+  const N = tune(rastFa), cost = (m, l) => m.cands.find((c) => c[0] === l)[1];
+  const off = with8b({ d: false }, () => nameMaqam(N)), on = with8b({ d: true }, () => nameMaqam(N));
+  assert.equal(cost(off, 'Rast on fa'), cost(off, 'Bayati on sol'));
+  assert.equal(on.label, 'Rast on fa'); assert.ok(cost(on, 'Rast on fa') < cost(on, 'Bayati on sol'));
+});
+test('MAQAM_DIR: a Bayati tune that rises through its 6th (si flat) is still Bayati, not Rast', () => {
+  const N = tune(bayati);
+  assert.equal(with8b({ d: true }, () => nameMaqam(N)).label, 'Bayati on re');
+});
+test('MAQAM_DIR: Nahawand falling with si natural (the app exercise) keeps Nahawand', () => {
+  const nah = [[60, 62, 63, 65, 67, 68, 71, 72], [72, 71, 68, 67, 65, 63, 62, 60], [67, 65, 63, 62, 60], [62, 63, 62, 60]];
+  assert.equal(with8b({ d: true }, () => nameMaqam(tune(nah))).label, with8b({ d: false }, () => nameMaqam(tune(nah))).label);
+});
+test('MAQAM_REST: a tune that does not come to rest on its home is never sure, even with no second name', () => {
+  const part = tune([[60, 62, 63.5, 65, 67, 65, 63.5], [63.5, 65, 67, 69, 70.5, 72, 70.5, 69, 67, 65, 63.5], [65, 63.5, 62, 63.5], [67, 65, 63.5]]);
+  const off = with8b({ r: false }, () => nameMaqam(part)), on = with8b({ r: true }, () => nameMaqam(part));
+  assert.equal(on.sure, false); assert.equal(on.label, off.label);
+  assert.equal(with8b({ r: true }, () => nameMaqam(tune(bayati))).sure, true);   // a whole tune resting on its home stays sure
+});
+
+// Builder 8b: MAQAM_SIKAH (off in the app)
+import { MAQAM_SIKAH } from '../../../js/maqam-name.js';
+const sik = (on, f) => { const was = MAQAM_SIKAH.ON; MAQAM_SIKAH.ON = on; try { return f(); } finally { MAQAM_SIKAH.ON = was; } };
+// Sikah on مي half-flat (63.5): the notes of Rast on دو, the phrases close on مي half-flat
+const sikah = [[63.5, 65, 67, 65, 63.5], [63.5, 65, 67, 69, 70.5, 72, 70.5, 69, 67, 65, 63.5], [67, 65, 63.5, 62, 63.5], [65, 67, 65, 63.5, 62, 63.5]];
+const rastDo = [[60, 62, 63.5, 65, 67, 65, 63.5, 62, 60], [67, 69, 70.5, 72, 70.5, 69, 67, 65, 63.5, 62, 60], [62, 63.5, 65, 63.5, 62, 60], [63.5, 62, 60]];
+test('MAQAM_SIKAH is off in the app', () => assert.equal(MAQAM_SIKAH.ON, false));
+test('MAQAM_SIKAH: a tune resting on مي half-flat is Sikah, never sure, with Rast on دو beside it (off: Rast)', () => {
+  assert.equal(sik(false, () => nameMaqam(tune(sikah))).fam, 'Rast');
+  const m = sik(true, () => nameMaqam(tune(sikah)));
+  assert.equal(m.label, 'Sikah on mi½b'); assert.equal(m.sure, false); assert.equal(m.or.label, 'Rast on do');
+});
+test('MAQAM_SIKAH: a Rast tune resting on دو stays Rast on دو', () => {
+  const m = sik(true, () => nameMaqam(tune(rastDo)));
+  assert.equal(m.label, 'Rast on do');
+});
+test('MAQAM_SIKAH: a Bayati tune keeps its name and sureness', () => {
+  const off = sik(false, () => nameMaqam(tune(bayati))), on = sik(true, () => nameMaqam(tune(bayati)));
+  assert.equal(on.label, off.label); assert.equal(on.sure, off.sure);
+});

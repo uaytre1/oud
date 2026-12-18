@@ -124,6 +124,37 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 
 # The last seven days (newest first)
 
+### 2026-12-18 (late night) [claude] Maqam: a fresh exam part, Sikah and Huzam, Rast's falling si flat, a part is never sure (Builder 8b, all OFF)
+- Plan (before coding): grow the exam with real recordings in the missing families (truth from two web sources or a
+  player's on-screen title), judge what exists by family, then build the owner's video of the eight maqams: Sikah on mi
+  half-flat, Rast falling through si flat. Proof wrong if any real name changes for the worse or "sure and wrong" rises.
+- Fresh set (written before any namer ran): only 2 real items gained a truth (teacher TikToks titled Hijaz and Kurd,
+  family only); no two-source truth for any of the 7 cached songs. Made melodies in all eight maqams plus Huzam
+  (tools/lab/exam/maqam_made.mjs, 54 items, scored apart with --made; never claimed as real). Real Rast, Nahawand, Ajam,
+  Saba and Sikah recordings with a known maqam are still missing: the owner has to give them.
+- Found: the namer wrote "a part, so not sure" yet showed the name SURE when nothing else fitted (made: 9 sure and wrong).
+- MAQAM_REST (off): such a name is never sure. MAQAM_DIR (off): Rast/Nahawand 7th by melody direction (falling notes may
+  take si flat). MAQAM_SIKAH (off): Sikah and Huzam on half-flat homes, never sure; Rast not sure beside a strong half-flat
+  third; my-songs.js shows "Mi½♭" and Move the song moves it.
+- Numbers (right (sure) / SURE AND WRONG): MAQAM_NAME alone: tune 28 (10) / 2, held 25 (14) / 1 (tonos p1 "Nahawand on
+  sol"), fresh 1 + 1 in "or" / 0, made 37 (30) / 9. All five switches on (REST, DIR, SIKAH, UPPER, JINS): tune 32 (10) / 2
+  (both the doubtful teacher's انتحل), held 25 (9) / 0 with 8 more in the "or", fresh 1 + 1 / 0, made 53 of 54 / 0.
+  DIR and SIKAH change none of the 77 real names (diffed); REST only lowers "sure" (held 14 -> 11, tune 10 -> 8).
+- Measured alone and not built: phrase ends by falling step, first phrase against last (ledger).
+- Not tested: no browser, no iPhone; my-songs.js display change only read, not run in the page.
+- Next: get real recordings with a known maqam in Rast, Sikah, Nahawand, Ajam, Saba from the owner, add them to FRESH in
+  maqam_exam.mjs, and judge REST + DIR + SIKAH on them before any goes on.
+
+### 2026-12-18 (night) [claude] Maqam: MAQAM_NAME ready to switch on; a bigger exam; MAQAM_JINS and MAQAM_UPPER (Builder 8, all OFF)
+- Plan (before coding): the namer's result was thrown away in the private trial, so first make it survive; then an exam big enough to trust (every recording with a known maqam and a reading or exact notes, a tune half and a held-out half written down first, copies of one recording always in one half, no sealed song); then sort every wrong name by kind and fix the biggest kind with witnesses that must agree before "sure".
+- js/my-songs.js (private trial): when the worker returned res.maqamName (only when MAQAM_NAME is on), keepNamer (js/maqam-name.js) keeps its name and sureness; the review's listening cues stay only for the same home and family, its two regions only for the namer's own pair. Off: unchanged. Commit 29942fc.
+- The exam (tools/lab/exam/maqam_exam.mjs; each home witness alone in maqam_witness.mjs): 75 items, tune 39 / held-out 36 (video maker readings with pYIN, the hard card's app readings and the dev noisy copies with pYIN of their audio, open-exam dev made items, the app's own song data for dev songs). Reader alone: tune 19, held-out 16 right. MAQAM_NAME (29942fc): tune 28, held-out 25; sure and wrong: tune 2 (both copies of the teacher's انتحل, truth doubtful: its 2nd step measures 0.95), held-out 0. On the hard card's 11 app readings it names 9 right (all four محتار Kurd on la; reader 4).
+- The doubled "or" label ("Nahawand on sol or Nahawand on sol") repaired: alone it makes one held-out made part SURE AND WRONG. MAQAM_UPPER (off): a Nahawand clip that plays nothing in the 4th below its home is never sure and names Bayati a 4th below beside it (Bayati's upper jins). Held-out: sure and wrong 1 -> 0, truth in the "or" 1 -> 8, truth not named 10 -> 3; cost: Nahawand-on-do scale drills lose "sure" (still right).
+- MAQAM_JINS (off): the family from the lower jins measured in the home's own octave (the pitch-class fit joined a high plain مي♭ to the low half-flat مي and liked Kurd on ري). Tune right 28 -> 32, held-out 25 -> 25, sure and wrong unchanged, nothing right before lost (a 2-note jins never overrules the reader's own name: on the echo copies it read 2.02 and took Bayati away). Letting 2 notes make a name sure made a held-out sure and wrong: not done (ledger).
+- Wrong first names by kind (tune / held-out; reader -> 29942fc -> both switches on): same notes, wrong home 4/4 -> 1/0 -> 1/0; same notes once the quarter tone is read plain, wrong home 9/7 -> 3/8 -> 3/8 (made parts of حب من تحب resting on its upper صول: now "Nahawand on sol or Bayati on re"); right home, wrong family 0/0 -> 5/1 -> 1/1; family wrong, home unknown 0/2 -> 0/2 -> 0/2; truth doubtful 2/0 -> 2/0 -> 2/0. No wrong name here needs a key move.
+- Not tested: any iPhone or browser (keepNamer only by unit tests); the sealed half; a real Rast, Nahawand, Hijaz or Sikah recording (none with truth). Unit suite 216 of 216.
+- Next: the judge's run with MAQAM_NAME, MAQAM_UPPER and MAQAM_JINS on; settle the انتحل truth by ear; a real recording per family.
+
 ### 2026-12-18 (evening) [claude] MAQAM_NAME after the judge's run: the reader's own scales, and the reader's name first unless clearly beaten (Builder 3, OFF)
 - The judge's run (a6b8737): notes identical on and off; hard card family 4 -> 8 of 11; but the clean real حب من تحب part became "Rast on do (or Bayati on re)" and its echo copy "Nahawand on re (or Bayati on re)": first name right 5 -> 3 of 5.
 - Causes, from the judge's reasons: (1) the namer's own scale table had a Rast with both sib and si½b and a Nahawand with both sevenths, so Rast on do had exactly the notes of Bayati on re (then the home vote, دو 1.30 against ري 0.81 on that part, decided) and Nahawand was a superset that always fit best; (2) on the echo copy Nahawand and Bayati on ري were told apart by 1 note, so the first name was a coin toss.
