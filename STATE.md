@@ -4,6 +4,14 @@
 
 > Auto-injected at session start for Claude, Antigravity, and Codex (the top of this file). The summary comes first; every build's earlier state is kept below it. The full history is in `docs/memory/logs/latest.md`.
 
+## Private Studio 2026-12-17.906 · tested locally
+
+The public release did not change. The private 906 trial includes reversible end-cue handling and a listening comparison for two possible resting notes. Its paired 903 recovery project keeps the original reader. See [how to open the private previews](docs/memory/teaching-and-ui/studio-preview.md). The private build includes optional visual studies, Phrase loop, One note apart, Compare plucks, an opt-in live guard, upload review and sound C. Both Xcode copies are private, with independent identifiers and separate state. No test on a physical phone is claimed.
+
+## Local candidate · 2026-12-17
+
+Private investigation only. No change to the published build. Upload interruptions can return to the file picker or the matching committed result. Memory and recognition have separate comparisons. Check the private validation report before selecting a change for release.
+
 ## Owner questions parked (overnight 2026-12-12, Claude)
 - Usage rule (owner, 2026-12-13): work until the weekly usage reaches 80% (was 70%), then release only what passes, note the state here, and end. Tests: short; medium (10 min max) only when needed; long only when he asks.
 - SwiftF0 (ONNX, MIT) as a fourth pitch voter, lab only: needs a download from the internet. OK to download it?

@@ -1206,6 +1206,7 @@ async function earPass0(r, y, NOTES, render, onStep) {
   for (let i = 0; i < C.length; i++) {
     onStep(i / C.length);
     const c = C[i], T = r.start + c.t;
+    if (!Number.isFinite(T) || T < 0 || c.t < 0) { c.judge = 'before passage'; continue; }
     const rows = r.notes.map((n, idx) => ({ t: r.start + n[0], key: n[1], lv: r.levels && r.levels[idx] != null ? r.levels[idx] : 0, grace: n[3] === 'g' }));
     const at = (key) => r.notes.findIndex((n) => Math.abs(r.start + n[0] - T) < 0.002 && n[1] === key);
     let after = null, k = -1;
@@ -1233,7 +1234,13 @@ async function earPass0(r, y, NOTES, render, onStep) {
     const pa = rateAsync(o, await windowOf(rows, T), 1.0, rOff), cb = await windowOf(after, T), a = (await pa).rating, b = (await rateAsync(o, cb, 1.0, rOff)).rating;
     c.before = Math.round(a * 10) / 10; c.after = Math.round(b * 10) / 10;
     if (!(b > a + EAR_MARGIN)) continue;
-    if (c.kind === 'ADD') { let p = r.notes.findIndex((n) => n[0] > c.t); if (p < 0) p = r.notes.length; r.notes.splice(p, 0, c.note); if (r.levels) r.levels.splice(p, 0, c.level); if (EAR_WITNESS_SYNC && Array.isArray(r.witnesses)) r.witnesses.splice(Math.min(p, r.witnesses.length), 0, { sieve: null, pyin: null, rise: null, earAdded: true }); }
+    if (c.kind === 'ADD') {
+      let p = r.notes.findIndex((n) => n[0] > c.t);
+      if (p < 0) p = r.notes.length;
+      r.notes.splice(p, 0, [c.t, ...c.note.slice(1)]);
+      if (r.levels) r.levels.splice(p, 0, c.level);
+      if (EAR_WITNESS_SYNC && Array.isArray(r.witnesses)) r.witnesses.splice(Math.min(p, r.witnesses.length), 0, { sieve: null, pyin: null, rise: null, earAdded: true });
+    }
     else if (c.kind === 'RENAME') r.notes[k][1] = c.to;
     else { r.notes.splice(k, 1); if (r.levels) r.levels.splice(k, 1); if (EAR_WITNESS_SYNC && Array.isArray(r.witnesses) && r.witnesses.length > k) r.witnesses.splice(k, 1); }
     c.made = true; made.push(c);

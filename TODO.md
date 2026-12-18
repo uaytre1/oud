@@ -3,6 +3,18 @@
 This is the plan for every agent (see `AGENTS.md`). The "Now" section is the one current direction.
 Claim an item with `(claimed: <agent> <date>)` before starting it; log the result in `docs/memory/logs/latest.md`.
 
+## Studio follow-up · 2026-12-17
+
+- Develop and compare phrase-aware practice, upload precision, repeated strokes, expressive playback, two user-selectable layouts, live listening and advanced practice in the private preview. Defer the physical phone trial. (claimed: codex 2026-12-17)
+
+## Private review · 2026-12-17
+
+- Run the separate Recovery build on a physical phone before considering any web or native release. Record the step, memory peak, saved events, replay of the original and behavior on interruption.
+- Compare Inlay, Songbook and Recital, and audition sound C. No final visual choice, publishing or change of the default sound is approved.
+- Keep testing added attacks, short recordings, confirmation of the home note, singing, harmonic interference and quiet repeats. Verify the optional listener against physical plucks. The sealed exam stays separate from development.
+- Check the possible change of resting note on a genuinely different performance. Keep the end-cue setting private until a larger test includes genuine music near electronic end sounds. Record decisions on disputed extra notes separately.
+- [Open the private Studio guide](docs/memory/teaching-and-ui/studio-preview.md).
+
 ## Abu Rami's method (owner, 2026-12-11: apply his research; research is private, outside the repo)
 - Done 2026-12-11: line sheet (B), three checks after a take, octave check in the tuner, marked neck, ثلاثية and قرار وجواب risha steps, the sing-the-names hint on warm-ups and scales.
 - His rhythm patterns 1 and 2 (تا تا تَرَ = ↓↓↓↑ and تَرَ تا تا = ↓↑↓↓): the exact timing must be heard from his rhythm

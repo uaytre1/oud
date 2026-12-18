@@ -30,7 +30,7 @@ export function takesToDrop(list, keep = TAKES_KEEP) {
 }
 
 export async function capTakes(keep = TAKES_KEEP) {
-  const drop = takesToDrop(await takes.list(), keep);
+  const drop = takesToDrop(await takes.list({ reportsOnly: true }), keep);
   for (const id of drop) await takes.remove(id);
   return drop.length;
 }

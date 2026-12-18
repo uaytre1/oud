@@ -1,7 +1,13 @@
+import { createContrast } from './two-notes.js';
+import { forPractice } from './quiet-repeats.js';
+import { createInstrumentStudy } from './instrument.js';
+import { createPhraseStudy } from './phrase-study.js';
+import { initStudy, woodPlate, doubleCourse } from './study.js';
+import { songSearch, songTerms } from './song-search.js';
 import { STRINGS, STRING5_OPTIONS, STRING6_OPTIONS, TUNING_PRESETS_6, validS6Index, nameOf, NOTES, placeLow, isoWord, maqamLabel } from './notes.js';
 import { SONGS, WANTED, buildPass, linesOf, groupsOf, xLabel, touchLabel, clearBuilt, useSong, addSong, removeSong, LINE_SPLIT } from './library.js';
 import { mySongs, createUpload, shortNames, exportUploads, renameMine, decideMoment, moveChoices, moveMine } from './my-songs.js';
-import { loadPlucks, plucksReady, playPlucks, stopPlucks, ornamentNotes } from './plucks.js';
+import { setRisha, loadPlucks, plucksReady, playPlucks, stopPlucks, ornamentNotes } from './plucks.js';
 const PLUCKS_ON = true;    // his plucks in Listen (owner, 2026-11-29: yes, put them live); docs/memory/songs-and-audio/upload-in-app.md
 import { Listener, audioCtx, playNote, stopAll, click, hzToMidi, refHz, setRefHz, micWhy } from './audio.js';
 import { analyzeTake, setScale, nearestInScale, pitchMatch, isQuarter, gradeOf, topFault, ornPitch, ornWindow } from './analyze.js';
@@ -117,9 +123,9 @@ function setVersion(v) { version = v; store.set('ver.' + song.id, v.id); setPass
 // فا قرار (midi 41), which the listener cannot hear. Built-in songs and the switch on are unchanged.
 const allNotes = new WeakMap();
 const practiseAll = (s) => Boolean(s && s.mine && !mainOnly);
-const leftOut = (raw) => raw.notes.filter((n) => n[3] === 'g' && NOTES[n[1]] && NOTES[n[1]].midi >= 41).length;
+const leftOut = (raw) => forPractice(raw).notes.filter((n) => n[3] === 'g' && NOTES[n[1]] && NOTES[n[1]].midi >= 41).length;
 function practisePass(s, raw) {
-  if (!practiseAll(s)) return buildPass(raw, mainOnly);
+  if (!practiseAll(s)) return buildPass(mainOnly && s.mine ? forPractice(raw) : raw, mainOnly);
   if (!allNotes.has(raw)) allNotes.set(raw, { ...raw, notes: raw.notes.map((n) => (n[3] === 'g' && NOTES[n[1]] && NOTES[n[1]].midi >= 41 ? n.slice(0, 3) : n)) });
   return buildPass(allNotes.get(raw), false);
 }
@@ -329,8 +335,9 @@ let guideTimer = 0, autoGuided = false, guideMiss = { i: -1, n: 0 };
 // the lesson to the next step by itself (the step is marked helped); a tap on either button still wins
 const GUIDE_EXIT = true;
 let tunerAutoLock = null;
-let curScreen = null; const AWAKE_SCREENS = ['lesson', 'tunerView', 'paceView', 'recordOudView', 'echoView', 'taqsimView', 'tremoloView', 'writeView', 'toneView'];   // screens that keep the screen on   // TUNE_FROM_LESSON: the string a lesson locked the tuner on; unlocked when he leaves the tuner
-function stopEverything() { if (typeof lessonListen !== 'undefined') clearInterval(lessonListen.hfTimer); clearInterval(tuneGuideTimer); if (tunerAutoLock && tunerImpl && location.hash !== '#/tuner') { tunerImpl.tracker.lock(null); tunerAutoLock = null; } clearTimeout(guideTimer); repeat.cancel(); player.stop(); real.stop(); stopTakeAudio(); practice.stop(true); tuner.stop(); if (typeof pace !== 'undefined') pace.stop(); if (typeof oudRec !== 'undefined') oudRec.stop(); if (typeof coach !== 'undefined') coach.stop(); try { byEar.stop(true); } catch (_) {} }   // BY_EAR (try: byEar is made later in the file)
+let curScreen = null; const AWAKE_SCREENS = ['phraseView', 'lesson', 'tunerView', 'paceView', 'recordOudView', 'echoView', 'taqsimView', 'tremoloView', 'writeView', 'toneView'];   // screens that keep the screen on   // TUNE_FROM_LESSON: the string a lesson locked the tuner on; unlocked when he leaves the tuner
+let phraseStudy = null, instrumentStudy = null, contrast = null;
+function stopEverything() { contrast?.close(); phraseStudy?.close(); instrumentStudy?.close(); if (typeof lessonListen !== 'undefined') clearInterval(lessonListen.hfTimer); clearInterval(tuneGuideTimer); if (tunerAutoLock && tunerImpl && location.hash !== '#/tuner') { tunerImpl.tracker.lock(null); tunerAutoLock = null; } clearTimeout(guideTimer); repeat.cancel(); player.stop(); real.stop(); stopTakeAudio(); practice.stop(true); tuner.stop(); if (typeof pace !== 'undefined') pace.stop(); if (typeof oudRec !== 'undefined') oudRec.stop(); if (typeof coach !== 'undefined') coach.stop(); try { byEar.stop(true); } catch (_) {} }   // BY_EAR (try: byEar is made later in the file)
 function route() {
   const leftY = window.scrollY;   // MENUS_NAV: read before the screens change (a shorter page clamps it)
   stopEverything(); focus = null;
@@ -339,7 +346,7 @@ function route() {
   closeIntro();
   $$('.sheet').forEach((s) => { s.hidden = true; });
   const h = location.hash.replace(/^#\/?/, '').split('/');
-  const name = { welcome: 'welcomeView', compare: 'songView', song: 'songView', songs: 'songsView', practice: 'practiceView', lesson: 'lesson', tuner: 'tunerView', daily: 'dailyView', pace: 'paceView', path: 'pathView', settings: 'settingsView', 'record-oud': 'recordOudView', echo: 'echoView', taqsim: 'taqsimView', tremolo: 'tremoloView', write: 'writeView', tone: 'toneView', upload: 'uploadView', quiz: 'quizView' }[h[0]] || 'home';
+  const name = { contrast: 'contrastView', instrument: 'instrumentView', phrase: 'phraseView', welcome: 'welcomeView', compare: 'songView', song: 'songView', songs: 'songsView', practice: 'practiceView', lesson: 'lesson', tuner: 'tunerView', daily: 'dailyView', pace: 'paceView', path: 'pathView', settings: 'settingsView', 'record-oud': 'recordOudView', echo: 'echoView', taqsim: 'taqsimView', tremolo: 'tremoloView', write: 'writeView', tone: 'toneView', upload: 'uploadView', quiz: 'quizView' }[h[0]] || 'home';
   if (name === 'home' && !store.get('introSeen')) { go('#/welcome', true); return; }
   if (h[0] === 'daily') { go('#/', true); return; }   // .81: #/daily is Today (an old link or a saved entry)
   if (name !== 'lesson') fromLearningPath = false;
@@ -370,7 +377,7 @@ function route() {
   if (PLUCKS_ON && (name === 'songView' || (name === 'lesson' && step === 'listen'))) loadPlucks();
   if (name === 'tunerView') markDay('tune');
   if (name !== 'songView') { svGap++; const au = $('#svAudio'); if (au && !au.paused) au.pause(); $('#svPlayer')?.classList.remove('playing'); }   // SONG_V3
-  ({ welcomeView: renderWelcome, home: renderHome, songsView: renderSongs, practiceView: renderPractice, echoView: () => coach.echo.render(), taqsimView: () => coach.taqsim.render(), tremoloView: () => coach.tremolo.render(), writeView: () => coach.write.render(), toneView: () => coach.tone.render(), uploadView: () => upload.render(), quizView: () => quiz.render(), songView: renderSong, lesson: renderLesson, tunerView: () => tuner.render(), dailyView: renderDaily, paceView: () => pace.render(), pathView: () => path.render(), settingsView: renderSettings, recordOudView: () => oudRec.render() })[name]();
+  ({ contrastView: () => contrast.render(), instrumentView: () => instrumentStudy.render(), phraseView: () => phraseStudy.render(), welcomeView: renderWelcome, home: renderHome, songsView: renderSongs, practiceView: renderPractice, echoView: () => coach.echo.render(), taqsimView: () => coach.taqsim.render(), tremoloView: () => coach.tremolo.render(), writeView: () => coach.write.render(), toneView: () => coach.tone.render(), uploadView: () => upload.render(), quizView: () => quiz.render(), songView: renderSong, lesson: renderLesson, tunerView: () => tuner.render(), dailyView: renderDaily, paceView: () => pace.render(), pathView: () => path.render(), settingsView: renderSettings, recordOudView: () => oudRec.render() })[name]();
   renderOudLinks();
   renderTuneGuide();
   renderFlowHead();   // MENUS_FLOW
@@ -903,6 +910,7 @@ function renderSongs() {
   const last = store.get('lastSong', null), list = SONGS.filter((x) => !x.exercise || x.homeSong);
   if (CONTINUE_PILL && last) list.sort((a, b) => (b.id === last && !b.mine) - (a.id === last && !a.mine));
   const ribs = (done, n) => { const r = el('span', 'sl-ribs'); r.setAttribute('aria-hidden', 'true'); for (let k = 1; k <= n; k++) r.append(el('i', done(k) ? 'd' : '')); return r; };
+  const searchRows = document.documentElement.dataset.preview ? [] : null;
   const panel = el('div', 'sl-list'), minePanel = el('div', 'sl-list sl-mine');
   let hero = null;
   for (const s of list) {
@@ -927,6 +935,7 @@ function renderSongs() {
       del.addEventListener('click', async () => { if (await removeMine(s)) renderSongs(); });
       row.dataset.mine = '1'; row.append(card, del); minePanel.append(row);
     } else panel.append(card);
+    if (searchRows) searchRows.push({row:s.mine ? card.parentElement : card, key:songTerms(s), owned:!!s.mine});
   }
   if (hero) {
     const { s, n, done, nextL, isDone } = hero;
@@ -955,6 +964,7 @@ function renderSongs() {
     minePanel.append(ex);
   }
   box.append(el('div', 'sl-head', '<span>My songs</span>'), minePanel);
+  if (searchRows) songSearch(box, searchRows, panel, minePanel, mk);
   const wl = $('#wantedList'); wl.innerHTML = '';
   WANTED.forEach((w) => wl.append(el('div', 'wanted', `<bdi class="ar">${w.title}</bdi> <span class="muted">${w.artist || ''}</span>`)));
 }
@@ -1648,14 +1658,14 @@ async function renderSongPlayer() {
   $('#svPlay').onclick = async () => {
     if (!src) { realMode = false; useRealInListen = false; store.set('realMode', false); store.set('useReal', false); go('#/lesson/all/listen'); return; }
     if (!au.paused || gapWait) { stop(); return; }   // B4: Pause during the loop's wait stops it
-    if (seg !== whole && !seg.loop) { seg = whole; show(); await play(seg.from); return; }   // the play button is the whole part again (a loop keeps looping)
+    if (seg !== whole && !seg.loop) { seg = whole; show(); drawMarks(); await play(seg.from); return; }   // the play button is the whole part again (a loop keeps looping)
     await play();
   };
   // SONG_R2 scrub: tap or drag the bar to move in the part (arrow keys too); a loop keeps its marks
   seek.onpointerdown = async (e) => {
     if (!src) return; e.preventDefault();
     const r = seek.getBoundingClientRect(), at = (x) => whole.from + whole.len * Math.max(0, Math.min(1, (x - r.left) / r.width));
-    await load(); if (seg !== whole && !seg.loop) { seg = whole; show(); }
+    await load(); if (seg !== whole && !seg.loop) { seg = whole; show(); drawMarks(); au.playbackRate = whole.rate; }
     au.currentTime = at(e.clientX); paint();
     const move = (ev) => { au.currentTime = at(ev.clientX); paint(); };
     const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); };
@@ -1669,6 +1679,13 @@ async function renderSongPlayer() {
   // as one button: the first tap marks the start where it plays, the second the end (then that stretch loops), the
   // third ends the loop. The speed button: 100, 75, 60 % (pitch kept)
   let A = null, B = null, rate = 1;
+  const studio = document.documentElement.dataset.preview === 'local';
+  const tempo = $('#svTempo');
+  tempo.hidden = !studio;
+  const buttons = Array.from(tempo.querySelectorAll('button'));
+  const displayRate = () => {
+    for (const b of buttons) b.setAttribute('aria-pressed', String(Number(b.dataset.rate) === seg.rate));
+  };
   $('#svLoopRow').hidden = !src;
   const pos = (t) => `${Math.max(0, Math.min(100, (100 * (t - whole.from)) / whole.len))}%`;
   const loopBtn = $('#svLoop');
@@ -1680,6 +1697,7 @@ async function renderSongPlayer() {
     $('#svMarkAt').hidden = A == null; $('#svMarkBt').hidden = B == null; if (A != null) $('#svMarkAt').style.left = pos(A); if (B != null) $('#svMarkBt').style.left = pos(B);
     $('#svSpeed').textContent = `${Math.round(rate * 100)}%`; $('#svSpeed').setAttribute('aria-label', `Speed ${Math.round(rate * 100)}%`);
     $('#svSpeed').classList.toggle('on', rate !== 1);
+    displayRate();
   };
   const now = () => (au.currentTime >= whole.from && au.currentTime <= whole.from + whole.len ? au.currentTime : whole.from);
   const loopSeg = () => ({ from: A, len: B - A, rate, loop: true, t: 'Loop', s: `${mmss(A - whole.from)}–${mmss(B - whole.from)}` });
@@ -1690,23 +1708,40 @@ async function renderSongPlayer() {
     if (t <= A + 0.3) { toast('Play on a little, then tap at the end.'); return; }
     B = t; stop(); seg = loopSeg(); show(); drawMarks(); await play(A);
   };
-  $('#svSpeed').onclick = () => { rate = rate === 1 ? 0.75 : rate === 0.75 ? 0.6 : 1; if (seg.loop) { seg.rate = rate; seg.s = loopSeg().s; $('#svPlayS').textContent = seg.s; } else if (seg === whole) whole.rate = rate;
-    au.playbackRate = seg.rate; au.preservesPitch = true; au.webkitPreservesPitch = true; drawMarks(); };
+  const setRate = value => {
+    if (![0.5, 0.6, 0.75, 1].includes(value)) return;
+    rate = value;
+    whole.rate = rate;
+    seg.rate = rate;
+    if (!seg.loop && seg !== whole) {
+      seg.s = rate === 1 ? 'full speed' : 'slower, same pitch';
+      $('#svPlayS').textContent = seg.s;
+    }
+    if (studio) listenSpeed = value;
+    au.preservesPitch = true;
+    au.webkitPreservesPitch = true;
+    au.playbackRate = rate;
+    if (src) paint();
+    drawMarks();
+  };
+  for (const b of buttons) b.onclick = () => setRate(Number(b.dataset.rate));
+  $('#svSpeed').onclick = () => setRate(rate === 1 ? 0.75 : rate === 0.75 ? 0.6 : 1);
   drawMarks();
   // SLOW_LINE: the chosen line at 60% with its pitch kept: the recording's own stretch when this version has the recording
   // (the line's first note minus 0.3 s to the next line's first note, as the real player cuts it), else the app's oud
   const sl = $('#svHearSlow'); if (!sl) return;
   sl.onclick = async () => {
     comparison.pause();
+    const slower = studio ? (rate < 1 ? rate : 0.75) : 0.6;
     const L = svLine, line = typeof L === 'number' ? linesOf(pass.notes)[L - 1] : null; if (!line || !line.length) return;
     if (src && mv === version) {
       const last = line[line.length - 1], nxt = pass.notes[last.i + 1], a0 = s0 + line[0].t - 0.3, b0 = nxt ? s0 + nxt.t : s0 + pass.end + 0.1;
-      stop(); A = B = null; seg = { from: Math.max(0, a0), len: b0 - Math.max(0, a0), rate: 0.6, t: `Line ${L}`, s: 'slower, same pitch' }; show(); drawMarks();
+      stop(); A = B = null; seg = { from: Math.max(0, a0), len: b0 - Math.max(0, a0), rate: slower, t: `Line ${L}`, s: 'slower, same pitch' }; show(); drawMarks();
       await play(seg.from); return;
     }
     audioCtx().resume(); stopAll();
     const ac = audioCtx(), t0 = ac.currentTime + 0.1, base = line[0].t;
-    line.filter((x) => !x.grace).forEach((x) => playNote(x.midi, t0 + (x.t - base) / 0.6, Math.min(1.6, Math.max(0.35, (x.dur || 0.5) / 0.6))));
+    line.filter((x) => !x.grace).forEach((x) => playNote(x.midi, t0 + (x.t - base) / slower, Math.min(1.6, Math.max(0.35, (x.dur || 0.5) / slower))));
     toast(`Line ${L}, slower, played by the app.`, 2500);
   };
 }
@@ -1915,6 +1950,7 @@ function neckSVG(n, others = [], heard = null) {
     `<radialGradient id="${gg}"><stop offset="0" stop-color="#f2b24c" stop-opacity=".55"/><stop offset="1" stop-color="#f2b24c" stop-opacity="0"/></radialGradient></defs>` +
     `<rect class="pegbox" x="6" y="${top - 12}" width="${nut - 8}" height="${gap * 5 + 24}" rx="7"/>` +
     `<rect x="${nut - 2}" y="${top - 9}" width="${W - nut}" height="${gap * 5 + 18}" rx="3" fill="url(#${gw})"/>` +
+    woodPlate({ W, nut, top, bottom }) +
     `<rect class="nut" x="${nut - 2}" y="${top - 9}" width="3" height="${gap * 5 + 18}"/>` +
     `<text class="lbl" x="${nut + 16}" y="${H - 2}">pegs</text><text class="lbl" x="${W - 18}" y="${H - 2}">body</text>`;
   // MARKED_NECK (Abu Rami: a beginner marks the neck with lines; back half a line = half flat, a whole line = flat): one
@@ -1929,6 +1965,7 @@ function neckSVG(n, others = [], heard = null) {
   }
   for (let k = 1; k <= 6; k++) {
     const y = neckY(k), on = n && n.string === k;
+    s += doubleCourse(n, k, y, nut, W, courses());
     s += `<line class="${on ? 'str on' : 'str'}" style="stroke-width:${on ? 3.2 : 1.1 + (k - 1) * 0.35}" x1="${nut}" x2="${W}" y1="${y}" y2="${y}"/>` +
       `<text class="${on ? 'sn on' : 'sn'}" x="${(nut + 4) / 2}" y="${y + 4.5}">${k}</text>`;
   }
@@ -2376,7 +2413,7 @@ function waitGroups() {
 function renderSpeeds() {
   const seg = $('#speedSeg'); seg.innerHTML = '';
   seg.hidden = step === 'slow';
-  const opts = step === 'listen' ? [0.5, 0.75, 1] : TIME_SPEEDS;
+  const opts = step === 'listen' ? (document.documentElement.dataset.preview ? [0.5, 0.6, 0.75, 1] : [0.5, 0.75, 1]) : TIME_SPEEDS;
   const cur = step === 'listen' ? listenSpeed : timeSpeed;
   $('#lessonOptionsLabel').textContent = '';   // ONE_FOOT: the round button is always ⋯ More; the speed is in the main button's words
   seg.append(el('span', 'seg-label', 'Speed'));
@@ -2945,7 +2982,13 @@ function renderRishaTile() {
 // ---- My songs: make a song from a recording (js/my-songs.js, 2026-11-29)
 // READ_AGAIN (2026-12-04): an upload's song screen offers "Read again with the newest app" (js/my-songs.js readAgain)
 const READ_AGAIN = true;
-const upload = createUpload({ $, el, go, toast, awake: { on: () => awake.on(), off: () => { if (!AWAKE_SCREENS.includes(curScreen)) awake.off(); } }, /* a reading that ends never turns the screen off in a lesson or the tuner */ NOTES, build: () => BUILD,
+const upload = createUpload({ $, el, go, toast,
+  privateTrial: () => !!document.documentElement.dataset.preview,
+  testOctaves: () => !!document.documentElement.dataset.preview && !!store.get('trialOctave',false),
+  skipEnding: () => !!document.documentElement.dataset.preview && !!store.get('trialEndCue',true),
+  reviewPlaying: () => !!document.documentElement.dataset.preview && !!store.get('trialPhraseReview',true),
+  optionalPicks: () => !!document.documentElement.dataset.preview && !!store.get('trialRepeats',true),
+  keepSolo: () => !!document.documentElement.dataset.preview && !!store.get('trialSplit',false), awake: { on: () => awake.on(), off: () => { if (!AWAKE_SCREENS.includes(curScreen)) awake.off(); } }, /* a reading that ends never turns the screen off in a lesson or the tuner */ NOTES, build: () => BUILD,
   onPreview: (host, s, { offset = 0 } = {}) => {   // UP_PITCH: offset (half steps) plays the notes at the video's own pitch
     if (!host) {
       if (comparisonContext?.host.closest('#uploadView')) clearComparison();
@@ -4656,7 +4699,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-14.4';
+const BUILD = '2026-12-18.908';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
@@ -4713,8 +4756,82 @@ const oudRec = createOudRecorder({
   setString6Midi: (m) => { const k = STRING6_OPTIONS.findIndex((o) => o.midi === m); if (k >= 0) { store.set('s6', validS6Index(store.get('s5', 0), k)); setOpenLow(); syncS6Select(); tuner.render(); renderOudLinks(); } },
   toast, zipBlob,
 });
+initStudy();
+// All controls in this study are private. Keep the live screen unchanged.
+{
+  const preview = !!document.documentElement.dataset.preview;
+  instrumentStudy = createInstrumentStudy({ $, toast });
+  contrast = createContrast({ $, scale:SONGS.find(x=>x.id==='maqamat'), where });
+  $('#psContrast').hidden = !preview;
+  $('#psContrast').addEventListener('click', () => go('#/contrast'));
+  $('#toCompare').hidden = !preview;
+  $('#toCompare').addEventListener('click', () => go('#/instrument'));
+  let allPhrases = false;
+  const openPhrase = (all) => {
+    allPhrases = all;
+    $('#lessonOptions').open = false;
+    go('#/phrase');
+  };
+  $('#psFromLesson').hidden = $('#psFromPractice').hidden = !preview;
+  $('#psFromLesson').addEventListener('click', () => openPhrase(false));
+  $('#psFromPractice').addEventListener('click', () => openPhrase(true));
+  phraseStudy = createPhraseStudy({
+    $, neckSVG, where, busy: () => upload.busy(),
+    selected: () => ({
+      title: song.title, songId: song.id, versionId: version.id, passId: pass.id,
+      line: allPhrases ? 'all' : lineNo, notes: allPhrases ? fullPassNotes() : soundNotes(), spans: pass.tremolo, maqam: song.maqamRead,
+    }),
+  });
+  $('#psGuard').hidden = !preview;
+  const soundTrial = $('#psRisha');
+  const splitTrial = $('#psSplit');
+  const endTrial = $('#psEndCue');
+  endTrial.checked = preview && store.get('trialEndCue',true);
+  endTrial.addEventListener('change', () => store.set('trialEndCue',endTrial.checked));
+  const phraseTrial = $('#psPhraseReview');
+  phraseTrial.checked = preview && store.get('trialPhraseReview',true);
+  phraseTrial.addEventListener('change', () => store.set('trialPhraseReview',phraseTrial.checked));
+  const quietTrial = $('#psQuiet');
+  quietTrial.checked = preview && store.get('trialRepeats',true);
+  quietTrial.addEventListener('change', () => store.set('trialRepeats',quietTrial.checked));
+  soundTrial.checked = preview && store.get('trialRisha',false);
+  setRisha(soundTrial.checked);
+  soundTrial.addEventListener('change', () => {
+    store.set('trialRisha',soundTrial.checked);
+    setRisha(soundTrial.checked);
+  });
+  splitTrial.checked = preview && store.get('trialSplit',false);
+  splitTrial.addEventListener('change', () => store.set('trialSplit',splitTrial.checked));
+  const octaves=$('#psOctave');
+  const availability = () => {
+    octaves.checked = preview && store.get('trialOctave',false);
+    $('#octaveChoice').hidden = $('#splitChoice').hidden = !window.Capacitor?.Plugins?.OudNativeML;
+  };
+  availability();
+  octaves.addEventListener('change', () => store.set('trialOctave',octaves.checked));
+  listener.guardEnabled = preview && !!store.get('trialImpact',false);
+  listener.guardSpeech = listener.guardEnabled && !!store.get('trialSpeech',false);
+  const impact = $('#psImpact'), speech = $('#psSpeech');
+  impact.checked = listener.guardEnabled;
+  speech.checked = listener.guardSpeech;
+  speech.disabled = !impact.checked;
+  impact.addEventListener('change', () => {
+    listener.guardEnabled = impact.checked;
+    store.set('trialImpact',impact.checked);
+    if (!impact.checked) {
+      speech.checked = listener.guardSpeech = false;
+      store.set('trialSpeech',false);
+    }
+    speech.disabled = !impact.checked;
+  });
+  speech.addEventListener('change', () => {
+    listener.guardSpeech = impact.checked && speech.checked;
+    store.set('trialSpeech',listener.guardSpeech);
+  });
+}
 startIcons();   // one icon style for buttons (js/icons.js)
-route();
+if (upload.recover()) go('#/upload', true);
+else route();
 startErrlog(BUILD);   // ERRLOG (review T3): from here on every uncaught error is kept (index.html's guard shows the ones before)
 // CTX_IDLE (review T7): the audio context is made 1 s after Today shows, when the phone is idle, so the first tuner or lesson
 // does not freeze for it (327 ms at 4x CPU); it stays suspended until a tap resumes it (js/audio.js audioCtx)

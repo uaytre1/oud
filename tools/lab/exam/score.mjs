@@ -1,3 +1,4 @@
+import { analyzerHash } from './dependencies.mjs';
 // The exam's score card (tools/lab/exam/README.md). Runs the upload analyzer (js/upload-analyze.js, through
 // tools/lab/analyze_recording.mjs) on every exam recording and compares note by note with the known answers.
 // A note is RIGHT only with the exact name (same octave, within 0.3 half step) within 60 ms, notes paired one to one. Also counted: octave off,
@@ -83,7 +84,8 @@ export function card(kind, c) {
       : `\n${''.padEnd(6)} strict: not scored (the truth leaves notes out)`);
 }
 // the analyzer's version, and its results cached per version (also used by seven_tunings.mjs)
-export const analyzerHash = () => crypto.createHash('sha1').update(fs.readFileSync(path.join(REPO, 'js/upload-analyze.js'))).update(fs.readFileSync(path.join(REPO, 'js/notes.js'))).digest('hex').slice(0, 10);
+export { analyzerHash };
+
 // where a recording's result is cached: by analyzer version, file path, size and modified time, so a re-made recording
 // is never read from an old result (2026-11-30: the made part was re-made with trimmed plucks)
 export function resultFile(dir, a, hash = analyzerHash()) {

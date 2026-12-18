@@ -1,3 +1,4 @@
+import { refinePlucks, shapeAttack } from './risha.js';
 // The owner's own oud plucks in the browser (owner, 2026-11-29: "my plucks the library that codex built is fine to upload
 // to the website live"). Bank: the strict bank of 2026-11-30 (owner on the A/B: "the stricter plucks sound better"):
 // 62 levelled plucks on strings 1-4 kept by tools/lab/oud/audit_plucks.py, one file per string (media/plucks/plucks-s1..s4.m4a since .61, AAC 96 kb/s
@@ -117,16 +118,34 @@ function stringsIR(rate, earOff = false) {
   }
   return d;
 }
+// The comparison pass always uses 440 Hz. Its impulse response depends only
+// on rate and wet gain. Keep at most one such buffer, and never a live graph.
+let comparisonIR = null;
 function ringStage(ctx, dest) {
   // The Ear renders only offline: the live player's ring stage (built once per audio context) always gets C2, even when
   // it is first built while The Ear is rendering (.81; in .80 it then kept the old sound until a reload)
   const earOff = EAR_RENDER && typeof OfflineAudioContext !== 'undefined' && ctx instanceof OfflineAudioContext;
   const c2 = SOUND_C2 && !earOff; WET = (c2 ? 2 * WET0 : WET0) * (SOUND_V3 && V3.ringOff ? 0 : SOUND_V3 && V3.ring ? 10 ** (-5 / 20) : (OUD_NATURAL && !earOff ? 1.08 : 1));   // OUD_NATURAL v4: clean subtle open-string bed, zero wash
   const input = ctx.createGain(), out = ctx.createGain(), conv = ctx.createConvolver();
-  const h = stringsIR(ctx.sampleRate, earOff), b = ctx.createBuffer(1, h.length, ctx.sampleRate); b.copyToChannel(h, 0);
+  let b = earOff && comparisonIR?.sampleRate === ctx.sampleRate && comparisonIR.wet === WET
+    ? comparisonIR.buffer : null;
+  if (!b) {
+    const h = stringsIR(ctx.sampleRate, earOff);
+    b = ctx.createBuffer(1, h.length, ctx.sampleRate);
+    b.copyToChannel(h, 0);
+    if (earOff) comparisonIR = { sampleRate: ctx.sampleRate, wet: WET, buffer: b };
+  }
   conv.normalize = false; conv.buffer = b;                         // normalize off before the buffer, or it rescales it
   out.gain.value = c2 ? MAKEUP * 10 ** (-0.8 / 20) : MAKEUP;   // SOUND_C2: 0.8 dB less makeup, as loud as before (measured on Player 1's notes)
   input.connect(out); input.connect(conv).connect(out); out.connect(dest);
+  if (earOff) {
+    // A closed offline context can keep the convolver's native partitions
+    // alive until a later collection. Detach only after the render resolves.
+    input.releaseComparison = () => {
+      input.disconnect(); conv.disconnect(); out.disconnect();
+      try { conv.buffer = null; } catch { /* older WebKit */ }
+    };
+  }
   if (c2) { input.dry = out; input.ringIn = conv; input.disconnect(); input.connect(out); }   // SOUND_C2: voices feed the combs through their own stroke gate
   return input;
 }
@@ -535,6 +554,10 @@ function nearest(m, course) {
   return bank.S.filter((s) => s.pitch === b.pitch && s.course === b.course && !!s.made === !!b.made && !(OUD_NATURAL && !EAR_RENDER && s.choked));
 }
 // pairs (render_import2.py): which pluck and stroke plays each note, and when each string's old sound stops ([from, fade])
+// A local listening choice only. The fixed comparison bank, dry export and
+// older video sound remain independent of this practice option.
+let rishaEnabled = false;
+export const setRisha = on => { rishaEnabled = !!on; };
 function plan(notes, speed, base) {
   const ej = EAR_RENDER && EAR_OLD_JOINS, early = ej ? 0.004 : EARLY, liftAt = ej ? -LIFT_T : LIFT_AT, liftDb = ej ? 12 : LIFT_DB;   // EAR_OLD_JOINS
   const nat = OUD_NATURAL && !EAR_RENDER && !SOUND_V3;
@@ -614,7 +637,7 @@ function plan(notes, speed, base) {
     else { held.forEach((i) => out[i].stops.push(nat ? [t + 0.012, 0.135] : SOUND_V3 && V3.overlap ? [t + (o.rapid ? 0.012 : 0.005), 0.068] : [t - early, MOVE_T])); ring.set(c, [out.length]); }
     out.push(o); last.set(c + ':' + stroke, out.length - 1);
   }
-  return out;
+  return nat && rishaEnabled ? refinePlucks(out,bank,refShift()) : out;
 }
 // dry, the joins before ring 2: when each note's string is plucked next and was plucked last
 function planDry(notes, speed, base) {
@@ -633,8 +656,15 @@ function planDry(notes, speed, base) {
   return out;
 }
 function voice(ctx, dest, o, when) {
-  let b = bank.bufs.get(o.s) && ctx === audioCtx() ? bank.bufs.get(o.s) : null;
-  if (!b) { b = ctx.createBuffer(1, o.s.data.length, bank.sr); b.copyToChannel(o.s.data, 0); if (ctx === audioCtx()) bank.bufs.set(o.s, b); }
+  // Each bank holds a bounded set of immutable takes. A Web Audio buffer can
+  // feed many one-shot sources, including those in different offline renders.
+  // Never cache a source, gain node or context. They belong to one render.
+  let b = bank.bufs.get(o.s);
+  if (!b) {
+    b = ctx.createBuffer(1, o.s.data.length, bank.sr);
+    b.copyToChannel(o.s.data, 0);
+    bank.bufs.set(o.s, b);
+  }
   const nat = OUD_NATURAL && !EAR_RENDER && !SOUND_V3;
   const src = ctx.createBufferSource(), g = ctx.createGain();
   const upGain = (SOUND_V3 && V3.up && o.stroke === 'up') ? 0.86 : (nat && o.stroke === 'up' && !o.n.trem) ? 0.85 : 1;
@@ -663,7 +693,7 @@ function voice(ctx, dest, o, when) {
       lfo.connect(dep).connect(src.detune); lfo.start(when); lfo.stop(when + Math.min(6, (o.n.dur || 1) + 1.5));
     }
   }
-  let head = src.v3 || src;
+  let head = o.risha ? shapeAttack(ctx, src, o, when) : src.v3 || src;
   if (nat && ctx.createBiquadFilter) {   // OUD_NATURAL v4: crisp, clean, singing oud upper harmonics (zero dullness!)
     const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 0.5;
     const fStart = o.stroke === 'up' ? 9000 : 13000, fEnd = o.stroke === 'up' ? 4000 : 5200;
@@ -776,12 +806,35 @@ export async function renderPlucks(notes, speed = 1, { dry = false, limit = true
   const out0 = limit ? outStage(oc) : oc.destination;
   const out = SOUND_V3 ? v3Stage(oc, out0) : (OUD_NATURAL && !EAR_RENDER) ? oudNaturalStage(oc, out0) : out0;
   const dest = dry ? out : ringStage(oc, out);
-  const oud = oudInto(oc, dest, !(EAR_RENDER && EAR_OLD_JOINS));                                                  // low notes: the computer oud, same ring and stage
-  for (const o of use) {
-    if (o.synth) oud(o.n.midi - (EAR_RENDER ? refShift() : 0), 0.1 + o.t - at, LOW_RING, o.n.gain ?? 0.9);
-    else voice(oc, dest, o, 0.1 + o.t - at);
+  // Most comparisons use recorded strings exclusively. The synthetic bass
+  // path has its own room, filters and compressor. Build it only if audible.
+  const oud = use.some(o => o.synth) ? oudInto(oc, dest, !(EAR_RENDER && EAR_OLD_JOINS)) : null;
+  const sources = [];
+  const release = () => {
+    if (!dest.releaseComparison) return;
+    dest.releaseComparison();
+    for (const src of sources) {
+      src.disconnect();
+      try { src.buffer = null; } catch { /* already detached */ }
+    }
+    sources.length = 0;
+  };
+  try {
+    for (const o of use) {
+      if (o.synth) oud(o.n.midi - (EAR_RENDER ? refShift() : 0), 0.1 + o.t - at, LOW_RING, o.n.gain ?? 0.9);
+      else {
+        const src = voice(oc, dest, o, 0.1 + o.t - at);
+        if (dest.releaseComparison) sources.push(src);
+      }
+    }
+    return oc.startRendering().then(b => {
+      if (win) b.clipShift = sh;
+      return b;
+    }).finally(release);
+  } catch (err) {
+    release();
+    throw err;
   }
-  return win ? oc.startRendering().then((b) => { b.clipShift = sh; return b; }) : oc.startRendering();
   } finally { bank = main; }   // every voice has copied its take by now (voice() is synchronous)
 }
 // the player's switches and knobs, for the upload's log (js/my-songs.js)

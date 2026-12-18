@@ -20,6 +20,16 @@ self.onmessage = async (e) => {
       const now = Date.now();
       if (now - last > 150 || f >= 1) { last = now; self.postMessage({ type: 'progress', f, words }); }
     }, { y16, crepe, neural });
+    if (e.data.checkSpeech && !r.oud?.notOud) {
+      try {
+        const { speechOnly, speechEvidence } = await import('./speech-check.js');
+        const evidence = speechEvidence(y22);
+        r.clarityCheck = { speech: speechOnly(evidence), ...evidence };
+      } catch {
+        // A missing optional check must not lose an otherwise usable reading.
+        r.clarityCheck = { unavailable:true };
+      }
+    }
     // the readers' votes and the witnesses go back too since build 2026-12-02.51: they are part of the upload's log
     self.postMessage({ type: 'done', result: r });
   } catch (err) {

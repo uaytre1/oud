@@ -1,9 +1,12 @@
+import { regionPlayer } from './region-player.js';
+import { quietRepeats, forPractice } from './quiet-repeats.js';
 // My songs: a song made on the phone from an uploaded recording (owner, 2026-11-29: "user uploads a file of oud
 // playing, then it analyzes it and gets the plucks exactly good timing, and creates a computer generated out of the
 // plucks library and it saves it in users songs"). The file is decoded with Web Audio, analysed in a Worker
 // (js/upload-worker.js -> js/upload-analyze.js), and saved on the device only (IndexedDB): the song in
 // 'oudcoach-mysongs', the recording in the media store (js/media.js), so Listen can play the original with the notes
 // on top. Nothing leaves the phone. Listen plays the notes with his own plucks (js/plucks.js; computer oud as fallback).
+import { uploadReceipt, interruptedMessage, readCleanedTrack } from './upload-recovery.js';
 import { mediaStore } from './media.js';
 import { movieAudio } from './upload-movie-audio.js';
 import { zipBlob, shareFile } from './takes.js';
@@ -78,7 +81,13 @@ export async function decideMoment(song, verId, passId, t, keep) {
     if (i < 0) return false;
     const notes = p.notes.slice(), levels = p.levels ? p.levels.slice() : p.levels;
     if (keep) notes[i] = notes[i].slice(0, 3); else { notes.splice(i, 1); if (levels) levels.splice(i, 1); }
-    v.passes[j] = { ...p, notes, levels }; return true; };
+    const next = { ...p, notes, levels };
+    if (!keep) {
+      for (const key of ['optionalRepeats','practiceTuning','phrasePicks']) if (p[key]) {
+        next[key] = p[key].filter(x=>x.index !== i).map(x=>x.index>i ? {...x,index:x.index-1} : x);
+      }
+    }
+    v.passes[j] = next; return true; };
   const rec = (await mySongs.all()).find((r) => r && r.id === song.id);
   if (!rec || !hit(rec.song)) return false;
   if (rec.song !== song) hit(song);
@@ -357,14 +366,18 @@ export { resampleDirect };
 // judges what he gets. onStep(step, f): step 'ear' or 'trem'; mark(name): a step's end, for the log; errors: a list the
 // problems go to (The Ear never blocks a song: the notes then stay as written); alive(): false once he cancelled.
 export async function finishReading(r, y22, NOTES, { onStep = () => {}, mark = () => {}, errors = [], alive = () => true } = {}) {
+  // A cancelled read can otherwise start hundreds more offline renders
+  // while the player is already opening a second file.
+  const check = () => { if (!alive()) throw new Error('Import cancelled.'); };
+  if (!alive()) return false;
   if (r.suggestions && r.suggestions.length) {
     const t0 = Date.now();
     onStep('ear', 0);
     try {
       const [{ earPass }, { renderPlucks }] = await Promise.all([import('./ear.js'), import('./plucks.js')]);
-      const made = await earPass(r, y22, NOTES, (notes, opt) => renderPlucks(notes, 1, { sr: 22050, ...opt }), (f) => { if (alive()) onStep('ear', f); });   // opt: EAR_CLIP's part   // a cancelled reading never moves the new one's bar
+      const made = await earPass(r, y22, NOTES, (notes, opt) => { check(); return renderPlucks(notes, 1, { sr: 22050, ...opt }); }, (f) => { if (alive()) onStep('ear', f); });   // opt: EAR_CLIP's part   // a cancelled reading never moves the new one's bar
       r.earMade = made.length; r.earSeconds = (Date.now() - t0) / 1000;
-    } catch (e) { r.earMade = 0; errors.push('ear pass: ' + (e && e.message || e)); }
+    } catch (e) { if (!alive()) return false; r.earMade = 0; errors.push('ear pass: ' + (e && e.message || e)); }
     mark('ear pass');
     if (!alive()) return false;
   }
@@ -373,8 +386,8 @@ export async function finishReading(r, y22, NOTES, { onStep = () => {}, mark = (
     onStep('trem', 0);
     try {
       const [{ earTrem }, { renderPlucks }] = await Promise.all([import('./ear.js'), import('./plucks.js')]);
-      r.earTremChanged = await earTrem(r, y22, NOTES, (notes, spans, opt) => renderPlucks(notes, 1, { sr: 22050, spans, ...opt }), (f) => { if (alive()) onStep('trem', f); });
-    } catch (e) { r.tremolo.forEach((sp) => { delete sp.way; }); errors.push('ear tremolo: ' + (e && e.message || e)); }   // never block a song on the ear: as written
+      r.earTremChanged = await earTrem(r, y22, NOTES, (notes, spans, opt) => { check(); return renderPlucks(notes, 1, { sr: 22050, spans, ...opt }); }, (f) => { if (alive()) onStep('trem', f); });
+    } catch (e) { if (!alive()) return false; r.tremolo.forEach((sp) => { delete sp.way; }); errors.push('ear tremolo: ' + (e && e.message || e)); }   // never block a song on the ear: as written
     mark('ear tremolo');
     if (!alive()) return false;
   }
@@ -402,13 +415,38 @@ export function moveSong(base, k, NOTES, PREF, SOLFA) {
   const notes = []; for (const n of p.notes) { if (!n[1]) { notes.push(n.slice()); continue; } const key = NOTES[n[1]] && keyAt(NOTES[n[1]].midi + k); if (!key) return null; const q = [n[0], key, ...n.slice(2)]; if (q[4] && q[4].midi != null) q[4] = { ...q[4], midi: q[4].midi + k }; notes.push(q); }   // ORN: a main note's ornament (its fifth field) moves with it
   const tremolo = []; for (const sp of p.tremolo || []) {
     const key = sp.key ? NOTES[sp.key] && keyAt(NOTES[sp.key].midi + k) : null; if (sp.key && !key) return null;
-    tremolo.push({ ...sp, ...(sp.key ? { key } : {}), ...(sp.midi != null ? { midi: sp.midi + k } : {}), ...(sp.midi2 != null ? { midi2: sp.midi2 + k } : {}), ...(Array.isArray(sp.midis) ? { midis: sp.midis.map((m) => m + k) } : {}) });
+    const key2 = sp.key2 ? NOTES[sp.key2] && keyAt(NOTES[sp.key2].midi + k) : null;
+    if (sp.key2 && !key2) return null;
+    // Keep the card and course of every stroke in the same key as the sound.
+    const midis = sp.midis?.map(m => m + k);
+    const keys = sp.keys?.map((x, i) => keyAt(midis?.[i] ?? NOTES[x]?.midi + k));
+    if (keys && keys.some(x => !x)) return null;
+    tremolo.push({
+      ...sp, ...(sp.key ? { key } : {}), ...(key2 ? { key2 } : {}),
+      ...(sp.midi != null ? { midi: sp.midi + k } : {}),
+      ...(sp.midi2 != null ? { midi2: sp.midi2 + k } : {}),
+      ...(midis ? { midis } : {}),
+      ...(keys ? { keys, strings: keys.map(x => NOTES[x].string) } : {}),
+    });
   }
   const up = (t) => { const i = SOLFA.indexOf(t); return i < 0 ? t : SOLFA[(((i + k) % 12) + 12) % 12]; }, mr = base.maqamRead;
   const tun = v.tuning || { offset: 0, shift: 0 };
+  const moveChecked = (changes, tuning=false) => changes.flatMap(c => {
+    const prior = p.notes[c.index], next = notes[c.index];
+    if (!prior || prior[1] !== c.key || prior[0] !== c.t || !next) return [];
+    if (!tuning) return [{ ...c, key:next[1] }];
+    const to = keyAt(NOTES[c.to]?.midi + k);
+    if (!to || NOTES[to].string !== NOTES[next[1]].string ||
+        Math.abs(NOTES[to].midi - NOTES[next[1]].midi - .3) > .21) return [];
+    return [{ ...c, key:next[1], to }];
+  });
   return { ...base, maqam: mr ? maqamText(mr.family, up(mr.tonic), mr.or && { family: mr.or.family, tonic: up(mr.or.tonic) }) : base.maqam,
     maqamRead: mr && { family: mr.family, tonic: up(mr.tonic), or: mr.or && { family: mr.or.family, tonic: up(mr.or.tonic) } },
-    versions: [{ ...v, tuning: { offset: +(tun.offset - k).toFixed(3), shift: (tun.shift || 0) + k, moved: k }, passes: [{ ...p, notes, tremolo: p.tremolo ? tremolo : p.tremolo }, ...v.passes.slice(1)] }] };
+    versions: [{ ...v, tuning: { offset: +(tun.offset - k).toFixed(3), shift: (tun.shift || 0) + k, moved: k }, passes: [{ ...p, notes,
+      ...(p.optionalRepeats?.length ? {optionalRepeats:moveChecked(p.optionalRepeats)} : {}),
+      ...(p.phrasePicks?.length ? {phrasePicks:moveChecked(p.phrasePicks)} : {}),
+      ...(p.practiceTuning?.length ? {practiceTuning:moveChecked(p.practiceTuning,true)} : {}),
+      tremolo: p.tremolo ? tremolo : p.tremolo }, ...v.passes.slice(1)] }] };
 }
 // ORN (2026-12-12, the ornaments builder, js/upload-analyze.js ornPass): a main note can carry its ornament as its fifth field,
 // [t, key, line, flag, { kind, midi, len, way }] (kind 'grace' | 'mordent' | 'trill'; midi: the ornament's other pitch in the
@@ -434,13 +472,36 @@ export function makeSong(r, { id, name, duration }) {
 
 // ------------------------------------------------------------------ the screen (#/upload)
 // One job at a time; it keeps going if he leaves the screen, and says when the song is ready.
-export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTES, build = () => '' }) {
+export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTES,
+  build = () => '', privateTrial = () => false, keepSolo = () => false, optionalPicks = () => false, reviewPlaying = () => false, skipEnding = () => false, testOctaves = () => false }) {
   let job = null;          // { state: 'work' | 'done' | 'error', f, words, name, song, error, cancelWorker, saving }
   const view = () => $('#uploadView');
+  let closeRegionPlayer = null;
+  const receipt = uploadReceipt(globalThis);
+  let request = 0;
+  function recover() {
+    const pending = receipt.take();
+    if (!pending || job) return false;
+    const stopped = job = { state: 'error', error: interruptedMessage(pending) };
+    // If the transaction committed just before the process died, restore
+    // that exact result. A re-read has the same song ID but a new log time.
+    if (pending.step === 'save') mySongs.all().then((records) => {
+      if (job !== stopped) return;
+      const saved = records.find((r) => r?.log?.made === pending.made && r.song?.versions?.[0]?.passes?.[0]);
+      if (!saved) return;
+      const song = saved.song;
+      job = { state: 'done', song, name: song.title, base: { ...song, versions: song.versions.slice(0, 1) }, move: 0 };
+      onSaved(song, false);
+      if (!view().hidden) render();
+    });
+    return true;
+  }
   function cancelImport() {
     if (job?.state !== 'work' || job.saving) return;
     const cancelled = job;
     job = null;
+    receipt.clear(cancelled.made);
+    clearInterval(cancelled.tick);
     cancelled.cancelWorker?.();
     awake.off();
     render();
@@ -448,6 +509,7 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
 
   function render() {
     const box = $('#upBody'); if (!box) return;
+    closeRegionPlayer?.(); closeRegionPlayer = null;
     onPreview(null);
     const lost = !document.activeElement || document.activeElement === document.body || box.contains(document.activeElement);   // A7
     box.innerHTML = ''; pairObs?.disconnect(); box.classList.remove('up-a', 'up-b', 'up-reveal');
@@ -457,9 +519,25 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
       box.append(el('div', 'up-hero', '<span class="up-disc" aria-hidden="true"><svg class="dic up-ic" viewBox="0 0 32 32" aria-hidden="true"><path class="f" d="M8 3h11l6 6v17a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M8 3h11l6 6v17a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM19 3v6h6"/><path d="M10.5 18v3M13.5 15v9M16.5 17v5"/><circle class="g" cx="24" cy="24" r="6.5"/><path class="d" d="M24 27.2v-6.2M21.4 23.4 24 20.8l2.6 2.6"/></svg></span>'));
       box.append(el('h1', 'up-title', 'Make a song'));   // ONE_NAME (lead, 2026-12-13): the same words as the Songs row; the lead line says from what
       box.append(el('p', 'up-lead', 'Choose an oud video or sound file. The app finds its notes on this phone; nothing leaves it.'));
-      if (job && job.state === 'error') box.append(el('p', 'up-error', job.error));
+      if (job && job.state === 'error') {
+        const alert = el('p', 'up-error');
+        alert.setAttribute('role', 'alert');
+        alert.textContent = job.error;
+        box.append(alert);
+      }
       const b = el('button', 'btn primary wide up-go', 'Choose a video or sound file'); b.type = 'button';
       b.addEventListener('click', () => $('#upFile').click()); box.append(b);
+      if (job?.retry) {
+        const button = el('button','btn second wide','Try this file anyway');
+        button.type = 'button';
+        button.addEventListener('click', () => {
+          const retry = job?.retry;
+          if (!retry) return;
+          job.retry = null;
+          start(retry.file,retry.again,true);
+        });
+        box.append(button);
+      }
       // UP_START_FILL (2026-12-11, the design worker: 369 pt of empty screen under the button at 390x844, 760 on an iPad):
       // what works and what happens, in three short steps (the upload critic F1 / F7: say what works before he chooses),
       // and the last song he made, one tap away
@@ -509,7 +587,7 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
     // "Practice line 1 ›" and a quiet "Something's off". That opens Screen B: the other settings one step at a time
     // (maqam, tuning and pitch, the counts, the name), Back / Next; its last step's main button is "Practice line 1 ›".
     // Every setting stays on the song page later (⋯ Song options: Move the song, Rename; Compare the sound).
-    const s = job.song, v = s.versions[0], main = v.passes[0].notes.filter((n) => n[3] !== 'g').length;
+    const s = job.song, v = s.versions[0], main = forPractice(v.passes[0]).notes.filter((n) => n[3] !== 'g').length;
     // UP_COUNTS (2026-12-11): the sure and the unsure add up to every written note, the number the lesson's "All N notes"
     // button shows; picks with no pitch are said apart
     const total = v.passes[0].notes.length, unsure = total - main;
@@ -539,7 +617,12 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
       box.append(ready, el('p', 'up-a-name', `<bdi>${esc(s.title)}</bdi>`));
       focusOn(ready);   // A7: focus goes to "Your song is ready" when the reading ends here (Cancel, where it was, is gone)
       const host = el('div', 'upload-playback up-play-host');
-      box.append(playPair(host, ['oud', 'original']), host);
+      if (!v.media) {
+        const note = el('p', 'up-say muted', 'Your notes are saved. This device could not keep the recording. Keep the original file.');
+        note.setAttribute('role','status');
+        box.append(note);
+      }
+      box.append(playPair(host, v.media ? ['oud', 'original'] : ['oud']), host);
       onPreview(host, s, { offset: moved && job.pitch === 'video' ? off : 0 });
       if (job.base) { askKit(job); box.append(moveRow()); }   // UP_MOVE
       const foot = el('div', 'up-foot'), off2 = el('button', 'link up-off', 'Something’s off'); off2.type = 'button';
@@ -554,15 +637,77 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
     const dots = el('div', 'up-dots', steps.map((_, i) => `<i${i === job.step - 1 ? ' class="on"' : ''}></i>`).join('')); dots.setAttribute('aria-hidden', 'true');
     const head = el('h1', 'up-step-h', { maqam: 'The maqam it heard', tuning: 'The tuning', notes: 'The notes it found', name: 'Name your song' }[id]);
     card.append(el('p', 'up-step-of', `Step ${job.step} of ${n}`), dots, head);
+    // Attach the step before mounting its comparison player. Its controls
+    // are located in the document, including on repeat visits to Tuning.
+    box.append(card);
     if (id === 'maqam') {
       const mr = s.maqamRead, one = (f, t) => esc(maqamLabel(maqamText(f, t)));
       const tiles = el('div', 'up-facts up-maq');
-      if (mr && mr.or) {
+      const regions = s.earReview?.regions;
+      if (regions && mr && mr.or) {
+        const toCue = (m, t, part) => ({ title: m.family, home: NOTES[m.tonic]?.ar || TONIC[m.tonic] || m.tonic,
+          time: Math.round((regions.start + t) * 1000) / 1000, part });
+        head.textContent = 'Two resting notes';
+        const canListen = v.media && !job.move;
+        const guide = canListen ? 'Hear the higher phrase, then the lower answer. A second resting note can belong to the same maqam.'
+          : 'Listen for the two resting notes at these points. One melody can use both.';
+        card.append(tiles, el('p', 'up-say up-regions', guide));
+        closeRegionPlayer = regionPlayer(tiles, [
+          toCue(mr.or, regions.first, 'Earlier'), toCue(mr, regions.answer, 'Later')
+        ], canListen ? () => mediaStore.get(s.id + ':' + v.id) : null);
+      } else if (!job.move && v.media && mr && s.earReview?.returns?.length === 2) {
+        const answer = s.earReview.reason === 'answer';
+        const samples = s.earReview.returns.map((x,i) => ({
+          title: x.kind === 'descent' ? 'Step down' : 'Turn back',
+          home: NOTES[x.key]?.ar || TONIC[mr.tonic] || mr.tonic,
+          time: Math.round(((v.media.starts?.p1 || 0) + x.t) * 1000) / 1000,
+          part: answer ? (i === 0 ? 'First' : 'Answer') : (i === 0 ? 'First return' : 'Later return'), lead:x.lead, tail:x.tail,
+        }));
+        head.textContent = answer ? 'Two resting notes' : 'Hear where it lands';
+        const name = el('p','up-say', (s.maqamSure ? 'Likely ' : 'Possible ') + one(mr.family,mr.tonic) +
+          (mr.or ? '. ' + one(mr.or.family,mr.or.tonic) + ' also fits.' : '.'));
+        const listen = answer ? 'Play the first phrase and its answer. Hear how the second phrase settles lower.'
+          : 'Play both endings. Listen for the note they come back to.';
+        card.append(name, tiles, el('p','up-say muted',listen));
+        closeRegionPlayer = regionPlayer(tiles, samples, () => mediaStore.get(s.id + ':' + v.id));
+      } else if (mr && mr.or) {
         tiles.append(el('div', 'up-fact', `<b>${one(mr.family, mr.tonic)}</b><small>first guess</small>`), el('div', 'up-fact', `<b>${one(mr.or.family, mr.or.tonic)}</b><small>or this one</small>`));
-        card.append(tiles, el('p', 'up-say', 'Not sure which: both fit these notes about as well.'));
+        const message = s.earReview?.reason === 'relative'
+          ? 'Both use similar notes. This phrase keeps coming back to the first choice’s home note.'
+          : 'Both fit these notes. Listen for the pitch the whole song settles on.';
+        card.append(tiles, el('p', 'up-say', message));
       } else {
-        tiles.append(el('div', 'up-fact', `<b>${esc(maqamLabel(s.maqam))}</b><small>likely maqam</small>`));
-        card.append(tiles, el('p', 'up-say', 'This maqam fits the notes best.'));
+        const why = s.earReview?.reason;
+        const explanation = {
+          short: 'The clip may end before the tune comes home. A longer phrase can change this guess.',
+          few: 'There are too few clear notes to name the maqam with confidence.',
+          open: 'The tune does not settle clearly here. Try a recording with the ending.',
+          answer: 'There are two different resting notes. A longer passage can clarify the maqam.',
+          fragment: 'Some notes that distinguish this maqam are missing. Try another phrase.',
+          fourth: 'Bayati and Saba can start alike. The fourth note is unclear here.',
+          home: 'The melody returns to this resting note. Listen to how the phrase ends.',
+        };
+        const tag = s.maqamSure === false ? 'possible maqam' : 'likely maqam';
+        tiles.append(el('div', 'up-fact', `<b>${esc(maqamLabel(s.maqam))}</b><small>${tag}</small>`));
+        card.append(tiles, el('p', 'up-say', explanation[why] || 'This maqam fits the notes best.'));
+      }
+      if (!job.move && s.earReview?.reviews?.length) {
+        for (const h of s.earReview.reviews.slice(0,2)) {
+          if(!NOTES[h.from] || !NOTES[h.to] || !h.observations?.length)continue;
+          if (v.passes[0].practiceTuning?.some(x=>x.key===h.from && x.to===h.to)) continue;
+          const at = ((s.versions[0].media?.starts?.p1 || 0) + h.observations[0].t).toFixed(2);
+          const note = el('p', 'up-say muted');
+          note.textContent = 'At '+at+' s, compare '+NOTES[h.from].ar+' with '+NOTES[h.to].ar+'. The second pitch may fit. The notes are unchanged.';
+          card.append(note);
+        }
+      }
+      if (!job.move && v.passes[0].practiceTuning?.length) {
+        const h = v.passes[0].practiceTuning[0], msg = el('p','up-say muted up-inflection');
+        if (NOTES[h.to] && NOTES[h.key]) {
+          msg.textContent = 'The recording leans toward '+NOTES[h.to].ar+' at '+
+            ((v.media?.starts?.p1||0)+h.t).toFixed(2)+' s. Practice uses that pitch. All notes keeps '+NOTES[h.key].ar+'.';
+          card.append(msg);
+        }
       }
       if (job.move) card.append(el('p', 'up-say muted', `Moved ${hs(job.move)} ${job.move > 0 ? 'up' : 'down'} with the song.`));
     } else if (id === 'tuning') {
@@ -588,9 +733,33 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
       /* UP_SURE (2026-12-11): how sure the app is, in one plain word */
       const all = total + unlabelled, share = all ? main / all : 1, word = share >= 0.85 ? 'Clear' : share >= 0.65 ? 'Mostly clear' : 'Hard to hear';
       const facts = el('div', 'up-facts'), tile = (b, sm, cls = '') => facts.append(el('div', 'up-fact ' + cls, `<b>${b}</b><small>${sm}</small>`));
-      tile(main, 'sure notes'); tile(unsure, 'unsure, left out'); tile(unlabelled, 'too unclear to name');
+      tile(main, s.earReview ? 'practice notes' : 'sure notes'); tile(unsure, 'unsure, left out'); tile(unlabelled, 'too unclear to name');
       card.append(facts, el('p', 'up-say up-sure', `The recording sounds: ${word}.`));
       if (unsure) card.append(el('p', 'up-say muted', `Turn on “All ${total} notes” in the lesson to practice the ${unsure} unsure ones too.`));
+      if (v.passes[0].octaveReviews?.length) {
+        const q=v.passes[0].octaveReviews[0];
+        const at=((v.media?.starts?.p1 || 0)+q.t).toFixed(2);
+        card.append(el('p','up-say muted','The octave trial moved a note up at '+at+' s. Compare it with the recording.'));
+      }
+      if (s.videoEnding) {
+        const { time, skipped } = s.videoEnding;
+        const why = 'Skipped ' + skipped + (skipped === 1 ? ' note' : ' notes') +
+          ' from a video ending at ' + time.toFixed(2) + ' s.';
+        const undo = v.media ? ' To include it, turn off Skip video endings in Settings, then choose Read the notes again in Song options.' :
+          ' To include it, turn off Skip video endings and choose the original file again.';
+        card.append(el('p', 'up-say muted up-end-cue', why + undo));
+      }
+      if (v.passes[0].optionalRepeats?.length) {
+        const q=v.passes[0].optionalRepeats;
+        const echo = q.some(x=>x.reason==='reflection');
+        const number=echo ? (q.length===1?'One possible echo is':q.length+' repeats, including likely echoes, are')
+          : (q.length===1?'One quiet repeat is':q.length+' quiet repeats are');
+        card.append(el('p','up-say muted',number+' optional. Listen to the full performance or choose All notes to play every pick.'));
+      }
+      if (v.passes[0].phrasePicks?.length) {
+        const n=v.passes[0].phrasePicks.length;
+        card.append(el('p','up-say muted up-pulse', 'Simple keeps '+(n===1?'one extra stroke':n+' extra strokes')+' from the recording so the rhythm carries through.'));
+      }
       if (job.cut) card.append(el('p', 'up-say muted', `Only the first ${MAX_SECONDS / 60} minutes of the recording were read.`));
     } else {
       // UP_RESULT (2026-12-11): visible label, the suggestion as a readable grey hint, 16 px so iPhone does not zoom, Done key
@@ -605,7 +774,6 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
       inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); } });
       card.append(el('p', 'up-say muted', v.media ? 'Saved in My songs with your recording. You can rename it there too.' : 'Saved in My songs.'));
     }
-    box.append(card);
     focusOn(head);
     const foot = el('div', 'up-foot up-nav'), back = el('button', 'btn second', '‹ Back'); back.type = 'button';
     back.addEventListener('click', () => goStep(job.step - 1, 'back'));
@@ -694,7 +862,13 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
   // a minute" only when every step left has measured itself. A clock only re-reads the estimate once a second.
   const READ_K = 1.4, POST_K = 1.6, EAR_K = [0.3, 0.65], TREM_K = 5;
   const STEP_WORDS = { open: 'Opening the recording', read: 'Listening to the notes', ear: 'Checking each note again', trem: 'Shaping the tremolos', save: 'Saving' };
-  const startStep = (j, k) => { if (j.cur === k) return; const now = Date.now(); if (j.cur) j.took[j.cur] = (now - j.stepAt) / 1000; j.cur = k; j.stepAt = now; j.stepF = 0; };
+  const startStep = (j, k) => {
+    if (j.cur === k) return;
+    receipt.mark(j.made, k, j.again);
+    const now = Date.now();
+    if (j.cur) j.took[j.cur] = (now - j.stepAt) / 1000;
+    j.cur = k; j.stepAt = now; j.stepF = 0;
+  };
   const stepEst = (j, k, el = 0, f = 0) => {   // seconds the step k takes in all (el, f: its time so far and share done)
     const sec = Math.max(4, j.seconds || 20);
     const prior = k === 'read' ? READ_K * sec : k === 'post' ? POST_K * (j.took.read || READ_K * sec) : k === 'ear' ? (j.took.read || READ_K * sec) * (EAR_K[0] + EAR_K[1] * (j.nSugg || 0) / sec)
@@ -740,18 +914,20 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
   const goP = (j, k, f = 0) => { if (job !== j) return; startStep(j, k); j.stepF = Math.max(j.stepF || 0, Math.min(1, f || 0)); show(j); };
   // again: an upload already saved (READ_AGAIN, 2026-12-04, the lead: an old upload "gets the live fixes and a log"):
   // its saved recording is read by today's app; the song keeps its id, name and recording, its notes are replaced
-  async function start(file, again = null) {
+  async function start(file, again = null, allowSpeech = false) {
     if (job?.saving) return;
     cancelImport();
+    const ticket = ++request;
     // UP_NAME_SPACES (2026-12-11, the upload critic: "Hob min tihib - player 1" became "Hob min tihib   player 1")
     const own = (file.name || '').replace(/[<>]/g, '').replace(/\.[a-z0-9]+$/i, '').replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
     let name = again ? again.song.title : own;
     if (!again && fileLike(own)) { const recs = await mySongs.all(); name = uploadName(Math.max(recs.length, ...recs.map((r) => uploadNo(r?.song?.title))) + 1, Date.now()); }
-    const me = job = { state: 'work', f: 0, words: STEP_WORDS.open, name, startAt: Date.now(), took: {}, trace: [] };
+    if (request !== ticket) return;
+    const me = job = { state: 'work', made: new Date().toISOString(), again: !!again, f: 0, words: STEP_WORDS.open, name, startAt: Date.now(), took: {}, trace: [] };
     startStep(me, 'open');
     // UPLOAD LOG (2026-12-03, the owner: "all upload logs can get saved and then an export all button with everything you
     // need to make this better"): saved with the song; leaves the phone only through Export all uploads (exportUploads)
-    const T0 = performance.now(), log = { build: build(), made: new Date().toISOString(), readAgain: again ? { from: (again.log && again.log.build) || 'before upload logs', first: again.at || null } : undefined, file: { name: file.name || '', type: file.type || '', size: file.size || 0 }, steps: {}, errors: [] };
+    const T0 = performance.now(), log = { build: build(), made: me.made, readAgain: again ? { from: (again.log && again.log.build) || 'before upload logs', first: again.at || null } : undefined, file: { name: file.name || '', type: file.type || '', size: file.size || 0 }, steps: {}, errors: [] };
     const step = (k) => { log.steps[k] = Math.round(performance.now() - T0) / 1000; };
     awake.on(); render();
     // UP_PRELOAD (2026-12-11, the code worker: a 1.3 s freeze just before The Ear, when the pluck bank and the first audio
@@ -768,6 +944,16 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
       me.seconds = Math.min(duration, MAX_SECONDS); me.cut = duration > MAX_SECONDS + 1; /* only the first MAX_SECONDS are read: said on the result */ log.file.seconds = +duration.toFixed(3); log.file.decoded = +(ab.length / ab.sampleRate).toFixed(3); log.file.rate = ab.sampleRate; log.file.channels = ch; step('decoded');
       let rate = ab.sampleRate;
       if (duration < 2) { ab = null; throw new Error('This recording is too short. Choose one of at least a few seconds.'); }
+      // Inspect the unprocessed end only when the whole file is available.
+      // The native separator can remove the distinctive bass cue.
+      let cue = null, endReview = null;
+      if (privateTrial() && skipEnding() && !me.cut && n === ab.length && Math.abs(duration - n / rate) < 0.1) {
+        try {
+          endReview = await import('./video-ending.js');
+          if (job !== me) return;
+          cue = endReview.videoEnding(ab.getChannelData(0), rate);
+        } catch (error) { log.errors.push('End review unavailable: ' + String(error)); }
+      }
       // Native iOS CoreML acceleration (Apple Neural Engine): HTDemucs stem separation + BasicPitch onsets + CREPE-full pitch.
       // 100% inert on web/GitHub (window.Capacitor?.Plugins?.OudNativeML is undefined -> zero overhead, zero web regression).
       let neural = null, nativeCleaned44 = null;
@@ -776,6 +962,7 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
         let sid = null, listener = null;
         try {
           const avail = await nativeML.isAvailable();
+          if (job !== me) return;
           if (avail && avail.available) {
             const useCh = ch >= 2 ? 2 : 1;
             const c0 = ab.getChannelData(0), c1 = useCh === 2 ? ab.getChannelData(1) : null;
@@ -808,25 +995,17 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
                     if (job === me && ev && ev.sessionId === sid) goP(me, 'open', 0.25 + 0.65 * (ev.fraction || 0));
                   });
                 }
-                const out = await nativeML.processSession({ sessionId: sid });
+                if (job !== me) return;
+                const keepOriginal = keepSolo();
+                const out = await nativeML.processSession({ sessionId: sid, keepSolo:keepOriginal });
                 if (job === me && out) {
                   log.nativeML = { scene: out.scene || null, timingsMs: out.timingsMs || null };
-                  if (out.neural) neural = out.neural;
-                  if (out.scene && out.scene.separated && out.cleanedLength > 0) {
-                    const clean = new Float32Array(out.cleanedLength);
-                    let pos = 0;
-                    while (pos < out.cleanedLength && job === me) {
-                      const part = await nativeML.readCleanedChunk({ sessionId: sid, offset: pos, length: 131072 });
-                      if (!part || !part.count) break;
-                      const bin = atob(part.data);
-                      const bytes = new Uint8Array(bin.length);
-                      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-                      const i16 = new Int16Array(bytes.buffer);
-                      for (let i = 0; i < i16.length && pos + i < clean.length; i++) clean[pos + i] = i16[i] / 32768;
-                      pos += i16.length;
-                      if (part.done) break;
-                    }
-                    nativeCleaned44 = clean;
+                  const solo = keepOriginal && out.scene?.separated === false;
+                  if (out.neural && !solo) neural = out.neural;
+                  if (solo) log.nativeML.keptOriginalReader = true;
+                  if (out.scene?.separated) {
+                    const expected = Math.floor(n * 44100 / rate);
+                    nativeCleaned44 = await readCleanedTrack(nativeML, sid, out.cleanedLength, expected, () => job === me);
                   }
                   step('nativeML');
                 }
@@ -842,9 +1021,17 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
         }
       }
       if (job !== me) { ab = null; return; }
-      let x;
+      let x, mix = null;
+      const refine = privateTrial() && reviewPlaying();
       if (nativeCleaned44) {
-        x = nativeCleaned44; rate = 44100;
+        if (refine) {
+          try {
+            const { mixLevels } = await import('./pick-review.js');
+            if (job !== me) return;
+            mix = mixLevels(ab.getChannelData(0), ch > 1 ? ab.getChannelData(1) : null, rate, n);
+          } catch (e) { log.errors.push('Mix levels unavailable: '+String(e)); }
+        }
+        x = nativeCleaned44; nativeCleaned44 = null; rate = 44100;
       } else {
         x = new Float32Array(n);
         for (let c = 0; c < ch; c++) { const d = ab.getChannelData(c); for (let i = 0; i < n; i++) x[i] += d[i] / ch; }
@@ -869,12 +1056,20 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
           else rej(new Error(m.message));
         };
         w.onerror = (e) => { stop(); rej(new Error(e.message || 'The analysis stopped.')); };
-        w.postMessage({ y22, y32, y44, y16, neural }, [y22.buffer, y32.buffer, y44.buffer, y16.buffer]);
+        w.onmessageerror = () => { stop(); rej(new Error('The notes could not be read. Choose the file again.')); };
+        try { w.postMessage({ y22, y32, y44, y16, neural, checkSpeech: privateTrial() && !allowSpeech }, [y22.buffer, y32.buffer, y44.buffer, y16.buffer]); }
+        catch (err) { stop(); rej(err); }
       });
       if (job !== me) return;
       me.nSugg = (r.suggestions || []).length; me.nTrem = r.earTrem && r.tremolo ? r.tremolo.length : 0;
       step('read'); log.notesRead = r.notes.map((n) => n.slice()); log.levelsRead = r.levels ? r.levels.slice() : null;
       // UP_NOT_OUD (see notOud): a recording that is not solo oud is refused before The Ear spends minutes on it
+      if (r.clarityCheck?.speech && !allowSpeech) {
+        // Keep only the chosen File for an explicit retry. Drop the sample
+        // arrays, skip the expensive playback pass and do not save bad notes.
+        me.retry = {file,again};
+        throw new Error('This sounds mostly like speech. Choose a part with clearer oud, or try this file anyway.');
+      }
       const odd = notOud(r, NOTES);
       if (odd) { log.notOud = odd; throw new Error(NOT_OUD); }
       await finishReading(r, yEar, NOTES, { onStep: (k, f) => goP(me, k, f), mark: step, errors: log.errors, alive: () => job === me });
@@ -882,7 +1077,78 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
       if (!r.notes.some(n => n[3] !== 'g')) {
         throw new Error('No clear notes could be confirmed for practice. Try a short passage with clearly picked oud notes.');
       }
-      const id = again ? again.id : 'my-' + Date.now().toString(36), song = makeSong(r, { id, name, duration });
+      let chart = r;
+      if (cue && endReview) {
+        try { chart = endReview.beforeVideoEnding(r, cue); }
+        catch (error) { log.errors.push('End review unavailable: ' + String(error)); }
+        log.videoEnding = { time: cue.time, skipped: r.notes.length - chart.notes.length, strength: cue.strength };
+      }
+      const id = again ? again.id : 'my-' + Date.now().toString(36), song = makeSong(chart, { id, name, duration });
+      if (chart !== r) song.videoEnding = { time: cue.time, skipped: r.notes.length - chart.notes.length };
+      if (privateTrial()) {
+        // Derive exercises only after the full reading is final. Evidence
+        // for changing a practice pitch must come from the recording.
+        try {
+          const [{ restReading }, { pitchEvidence, regionEvidence }, { readEndings }] = await Promise.all([
+            import('./rest-reading.js'), import('./intonation.js'), import('./phrase-endings.js'),
+          ]);
+          if (job !== me) return;
+          const firstPass = song.versions[0].passes[0];
+          let reading=chart;
+          if (neural?.crepe && testOctaves()) {
+            const { lateReview, applyReviewedOctaves } = await import('./late-pitch.js');
+            if (job !== me) return;
+            const corrections=lateReview(yEar, chart, NOTES, neural.crepe);
+            if (corrections.length) {
+              firstPass.notes=applyReviewedOctaves(chart.notes, corrections);
+              firstPass.octaveReviews=corrections;
+              reading={...chart,notes:firstPass.notes};
+            }
+            log.octaveReviews=corrections;
+          }
+          const { mode: mr, cues } = readEndings(reading, NOTES, restReading(reading, NOTES));
+          const regions = regionEvidence(reading, yEar, NOTES);
+          // A second interpretation is a listening cue. Never rewrite
+          // pitches or replace the raw first choice on this evidence.
+          if (regions) {
+            mr.or = regions.upper;
+            mr.uncertain = true;
+            mr.reason = 'regions';
+            log.regionEvidence = regions;
+          }
+          const reviews = pitchEvidence(reading, yEar, NOTES);
+          const checkRepeats = optionalPicks();
+          const optional = checkRepeats ? quietRepeats(reading, yEar) : [];
+          // With a separated source, an unavailable mix comparison must
+          // not be mistaken for evidence of a clean solo performance.
+          if (refine && (!log.nativeML?.scene?.separated || mix)) {
+            const [{ reviewPicks }, { simplified }] = await Promise.all([
+              import('./pick-review.js'), import('./library.js'),
+            ]);
+            if (job !== me) return;
+            const reduced = simplified(song.versions[0], mr).passes[0];
+            const q = reviewPicks(reading, yEar, reduced, mix, optional, checkRepeats);
+            optional.push(...q.extra);
+            if (q.tuning.length) firstPass.practiceTuning=q.tuning;
+            if (q.pulses.length) firstPass.phrasePicks=q.pulses;
+            log.practiceReview = { tuning:q.tuning, pulses:q.pulses, mixed:!!mix, heldBack:q.heldBack };
+          }
+          mix = null;
+          if (optional.length) {
+            firstPass.optionalRepeats=optional;
+            const main=forPractice(firstPass).notes.filter(n=>n[3]!=='g').length;
+            song.versions[0].about='Made from your recording. '+main+' notes for practice.';
+            log.optionalRepeats=optional;
+          }
+          song.maqam = maqamText(mr.family, mr.tonic, mr.or);
+          song.maqamSure = !mr.uncertain;
+          song.maqamRead = { family:mr.family, tonic:mr.tonic, or:mr.or || null };
+          song.earReview = { reason:mr.reason, last:mr.last, rests:mr.rests, reviews, ...(!regions && cues.length ? { returns:cues } : {}), ...(regions ? { regions:{ first:regions.first, answer:regions.answer, start:reading.start } } : {}) };
+          log.modeReview = mr;
+          log.pitchReview = reviews;
+          step('music review');
+        } catch (error) { log.errors.push('Review unavailable: '+String(error)); }
+      }
       if (again?.song?.named) song.named = true;   // (review) Read again keeps a name he chose
       me.saving = true;
       goP(me, 'save', 0);
@@ -907,11 +1173,14 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
       me.saving = false;
       me.state = 'done'; me.song = song; me.base = { ...song, versions: song.versions.slice(0, 1) }; me.move = 0; awake.off();   // UP_MOVE: as read (addSong adds a version)
       onSaved(song, false);
-      if (view().hidden) toast(`Your song “${name}” is ready in Songs.`, 5000); else render();
+      if (view().hidden) toast(kept ? `Your song “${name}” is ready in Songs.` : 'Notes saved. This device could not keep the recording.', 5000); else render();
     } catch (e) {
       if (job !== me) return;
       me.saving = false;
       me.state = 'error'; me.error = e.message || String(e); awake.off(); if (!view().hidden) render(); else toast(me.error, 5000);
+    } finally {
+      clearInterval(me.tick);
+      if (job === me) receipt.clear(me.made);
     }
   }
   $('#upFile').addEventListener('change', (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) start(f); });
@@ -921,5 +1190,5 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
     start(new File([media.blob], media.name || 'recording', { type: media.blob.type || '' }), rec);
     return true;
   }
-  return { render, start, readAgain, busy: () => !!job && job.state === 'work' };
+  return { render, start, readAgain, recover, busy: () => !!job && job.state === 'work' };
 }

@@ -16,6 +16,9 @@
 // missed notes"). This file is 29.8 again plus measured fixes: the octave rule (approved charts 85.1%), the
 // usual-key reading of the tuning below (2026-11-30, replaces the half-step rule), and the extra note keys of 30.1. docs/memory/songs-and-audio/upload-in-app.md.
 // Pure functions, no DOM: runs in a Worker (js/upload-worker.js) and in Node for tests (tools/lab/upload_compare.mjs).
+import { alternatingRolls } from './alternating-rolls.js';
+import { DOUBLED, doubledStrokes } from './doubled-strokes.js';
+import { alignReading, moveOrigin } from './align-reading.js';
 import { classifyScene, scoreOudEvent, highPass4 } from './oud-gate.js';
 export { classifyScene, scoreOudEvent };
 
@@ -1557,6 +1560,54 @@ function crepeWindow(M, y16, cache, o, nxt, a = 0.025, b = 0.15, minc = 0.3) {
 // progress(fraction, words). The maqam step reads pitch at 44.1 kHz with fmin 65, as import_pilot.py does on a phone
 // recording (measured 2026-11-29: at 22.05 kHz / fmin 60 one of the three test recordings tied with a quarter-tone
 // neighbour and lost).
+// HOME_SOUND (2026-12-18, overnight queue A2b; the hard-songs card: 6 of 11 whole songs had the right notes and the wrong
+// home, e.g. محتار ادور انا "Ajam on fa" for Kurd on la, the same notes): the home note heard in the SOUND, not taken from
+// the written names. Each stretch from one pick to the next is given the pitch class pyin hears at its start (mean pyin
+// confidence CONF or more, within 0.3 of a half step, after the tuning offset) and weighted by how long it lasts (at most 2 s). Votes: how long each pitch class is held in the whole piece
+// (share), the stretches followed by a real pause (END_GAP s or END_TIMES the usual gap; weighted by the pause, at most 2 s),
+// and the last stretch that still sounds (LAST). The home is the best total when it leads by MARGIN. Then, among the
+// readings with the same notes (the exact tie group), the one whose tonic is that home is named. Only the maqam's name
+// changes, never a note or the tuning. OFF until the hard card and the open exam's maqam part say better.
+export const HOME_SOUND = { ON: false, END_GAP: 0.45, END_TIMES: 2.2, LAST: 2, MARGIN: 0.15, CONF: 0, QUIET: false, QUIET_DB: 20, QUIET_S: 0.25 };   // CONF: windowPitch's mean pyin confidence is low on most real notes; 0.5 left only 6 of 97 (محتار 4)
+// QUIET (2026-12-18): phrase ends are where the SOUND goes quiet (the whole band's level, 20 ms frames, QUIET_DB under the
+// file's loud level, 95th percentile, for QUIET_S s or more), not where the picks leave a gap; the stretch sounding when the
+// quiet starts votes by the quiet's length (at most 2 s). Used when the file has 2 quiets or more, else the pick gaps.
+// No voice-removed sound exists in this path: with singing, the voice can fill a quiet (said plainly, not solved).
+// Tried 2026-12-18 with HOME_SOUND on: hard card key 3 -> 2 of 11 (the teacher's انتحل heard home on mi), so QUIET is false.
+export function quietStarts(y, sr = SR) {
+  const h = Math.round(0.02 * sr), n = Math.floor(y.length / h), L = new Float64Array(n);
+  for (let i = 0; i < n; i++) { let e = 0; for (let j = i * h; j < (i + 1) * h; j++) e += y[j] * y[j]; L[i] = 10 * Math.log10(e / h + 1e-12); }
+  const loud = percentile(L, 95), out = [];
+  for (let i = 0; i < n;) {
+    if (L[i] < loud - HOME_SOUND.QUIET_DB) { let j = i; while (j < n && L[j] < loud - HOME_SOUND.QUIET_DB) j++; if ((j - i) * 0.02 >= HOME_SOUND.QUIET_S) out.push([i * 0.02, (j - i) * 0.02]); i = j; } else i++;
+  }
+  return out;
+}
+export function homeFromSound(tr, ts, off, quiets = null) {
+  if (!tr || !tr.t || ts.length < 8) return null;
+  // each stretch's pitch from the sound at its start (windowPitch: 25-150 ms after the pick, pyin); the tail of a long
+  // note is not used: pyin slips to a fifth or an octave below as a note dies away (measured on محتار: do read as fa)
+  const w = windowPitch(tr, ts), last = tr.t[tr.t.length - 1];
+  const pcOf = (m) => { if (isNaN(m)) return -1; const x = m - off, r = Math.round(x); return Math.abs(x - r) > 0.3 ? -1 : ((r % 12) + 12) % 12; };
+  const held = new Array(12).fill(0), ends = new Array(12).fill(0), seg = ts.map((t, k) => (w.c[k] >= HOME_SOUND.CONF ? pcOf(w.m[k]) : -1));
+  const gaps = ts.slice(1).map((t, k) => t - ts[k]), usualGap = [...gaps].sort((a, b) => a - b)[gaps.length >> 1] || 0.3;
+  const useQuiet = HOME_SOUND.QUIET && quiets && quiets.length >= 2;
+  ts.forEach((a, k) => {
+    if (seg[k] < 0) return; const g = k + 1 < ts.length ? ts[k + 1] - a : Math.min(2, last - a);
+    held[seg[k]] += Math.min(g, 2);
+    if (!useQuiet && k + 1 < ts.length && (g >= HOME_SOUND.END_GAP || g >= HOME_SOUND.END_TIMES * usualGap)) ends[seg[k]] += Math.min(g, 2);
+  });
+  if (useQuiet) for (const [q, d] of quiets) {   // the last pick before the quiet starts (within 3 s), with a pitch
+    let k = -1; for (let i = 0; i < ts.length && ts[i] < q; i++) k = i;
+    while (k >= 0 && seg[k] < 0) k--;
+    if (k >= 0 && q - ts[k] <= 3) ends[seg[k]] += Math.min(d, 2);
+  }
+  for (let k = ts.length - 1; k >= 0; k--) if (seg[k] >= 0) { ends[seg[k]] += HOME_SOUND.LAST; break; }
+  const sh = held.reduce((a, b) => a + b, 0) || 1, se = ends.reduce((a, b) => a + b, 0) || 1;
+  const score = held.map((v, p) => v / sh + ends[p] / se), order = score.map((v, p) => [v, p]).sort((a, b) => b[0] - a[0]);
+  return { home: order[0][1], margin: +(order[0][0] - order[1][0]).toFixed(3), score: score.map((v) => +v.toFixed(3)), quiets: useQuiet ? quiets.length : 0 };
+}
+export const NEAR_KEY = true, NEAR_TOL = 0.05;   // a key that wins by a hair does not move the oud (readTuning)
 export const MAQAM_UNSURE = true, MAQAM_ALT_SHARE = 0.6;   // the label names a second maqam when not sure (readTuning)
 export const OPEN_TONIC = true, END_TONIC = true, IN_TUNE_FIRST = true, K0_TOL = 0.15, K1_MIN = 10;   // a tie of same-note maqams goes to the one the piece opens on (readTuning)
 let VOTE_SIEVE = true; export const setVoteSieve = (v) => { VOTE_SIEVE = v; };
@@ -1604,6 +1655,7 @@ export function readTuning(ts, track, pm, appKeys = null) {
   const ends = (f) => end1 != null && ((((Math.round(end1 - f.off) - f.tonic) % 12) + 12) % 12) === 0;
   const tieScore = (f) => (OPEN_TONIC && opens(f) ? 2 : 0) + (END_TONIC && ends(f) ? 1 : 0);
   const byOpen = (a, b) => tieScore(b) - tieScore(a) || byName(a, b);
+  let nearKey = false, few = false;
   let pick = ties.filter((f) => usual(f.fam, f.tonic)).sort(byOpen).map((f) => ({ ...f, shift: 0 }))[0] || null;
   // 4. else only readings that say "the oud is tuned DOWN": tonic T + k for k = 1, 2, 3 (offset d0 - k) inside
   // [-3.6, 0], the smallest k that lands on a usual tonic. k = 1 is the old half-step case and needs nothing more (a
@@ -1624,6 +1676,28 @@ export function readTuning(ts, track, pm, appKeys = null) {
       .map((f) => ({ fam: f.fam, tonic: (f.tonic + k) % 12, off: f.off - k, shift: k }))[0] || null;
   }
   if (!pick) pick = { ...fits[0], shift: 0 };
+  // NEAR_KEY (2026-12-17, three takes of one phrase by a learner were given three keys): the best fit can win by a hair
+  // (0.0456 against 0.0466), and the answer then moves every name. So a reading that puts the oud two half steps or more
+  // down is kept only if it is clearly better: when a reading on a usual tonic, within NEAR_TOL of the best cost, moves the
+  // oud less, that one is taken. Lab (88 open recordings): every NEAR_TOL from 0.02 to 0.08 gives the same result.
+  const nearby = (f) => { for (let k = 0; k <= 3; k++) if (usual(f.fam, f.tonic + k)) return { fam: f.fam, tonic: (f.tonic + k) % 12, off: f.off - k, shift: k, cost: f.cost }; return null; };
+  const close = NEAR_KEY ? fits.filter((f) => f.cost <= C * (1 + NEAR_TOL)).map(nearby).filter(Boolean) : [];
+  if (NEAR_KEY && pick.off <= -1.6) {
+    const w = close.slice().sort((a, b) => Math.abs(Math.round(a.off)) - Math.abs(Math.round(b.off)) || a.cost - b.cost)[0];
+    if (w && Math.abs(w.off) < Math.abs(pick.off) - 0.6) { pick = { fam: w.fam, tonic: w.tonic, off: w.off, shift: w.shift }; nearKey = true; }
+  }
+  // FEW_NOTES: five different notes or fewer do not tell one maqam from another. The note names stay as they are; only
+  // the maqam's name changes, to Bayati (the most played) when it fits these notes as well as the others, and it is unsure.
+  if (NEAR_KEY) {
+    const w0 = windowPitch(track, ts), n = new Map();
+    w0.m.forEach((m, i) => { if (isNaN(m) || w0.c[i] < 0.3) return; const c = ((Math.round(m - pick.off) % 12) + 12) % 12; n.set(c, (n.get(c) || 0) + 1); });
+    // a note heard once counts; when the key itself was a near tie, only notes with 5 picks in 100 do (stray readings)
+    few = [...n.values()].filter((v) => v >= (nearKey ? Math.max(2, 0.05 * ts.length) : 1)).length <= 5;
+    if (few && nearKey && pick.fam !== 'Bayati') {
+      const b = close.filter((f) => f.fam === 'Bayati' && Math.abs(f.off - pick.off) < 0.3)[0];
+      if (b) pick = { fam: b.fam, tonic: b.tonic, off: b.off, shift: b.shift };
+    }
+  }
   // MAQAM_UNSURE (2026-12-11, the upload critic F5: all 11 dev recordings of حب من تحب, "Nahawand on Sol", were labelled
   // "Ajam on Si♭"): the same notes can be named after several tonics, and the opening note picks one. Measured on the made
   // dev half: the line opens on سي♭ and سي♭ is also its most held note (a fifth of the time), so neither the opening, the
@@ -1672,7 +1746,7 @@ export function readTuning(ts, track, pm, appKeys = null) {
       if (best) alt = settle(best);
     }
   }
-  return { fits, ...settle(pick), wp, ties: ties.length, alt, quick, altName };
+  return { fits, ...settle(pick), wp, ties: ties.length, alt, quick, altName, nearKey, few };
 }
 // siQ (58.3) and miHQ (63.3) since 2026-11-30: before, every pick named سي half-flat or high مي half-flat had no key
 // and was dropped (39 picks on made dev, all on true notes). Order matters only for an exact tie in keyOf.
@@ -2067,18 +2141,8 @@ export function lastPass(r, appKeys, { twin = TWIN_DROP, bleed = RING_BLEED, ech
       });
     }
     if (r.notes.length && r.notes[0][0] > 0.001) {
-      const dt = r.notes[0][0], r3 = (x) => Math.round(x * 1000) / 1000;
-      r.start = r3((r.start || 0) + dt);
-      r.notes = r.notes.map((n) => [r3(n[0] - dt), ...n.slice(1)]);
-      if (Array.isArray(r.tremolo)) r.tremolo.forEach((sp) => {
-        sp.t0 = r3(sp.t0 - dt); sp.t1 = r3(sp.t1 - dt);
-        if (sp.start != null) sp.start = r3(sp.start - dt);
-        if (Array.isArray(sp.times)) sp.times = sp.times.map((t) => r3(t - dt));
-      });
-      for (const arr of [r.suggestions, r.restrikeAfter, r.demoteAfter, r.melAfter]) {
-        if (Array.isArray(arr)) arr.forEach((x) => { if (x && x.t != null) x.t = r3(x.t - dt); });
-      }
-      if (r.end != null) r.end = r3(r.notes[r.notes.length - 1][0] + 1);
+      moveOrigin(r, r.notes[0][0]);
+      if (r.end != null) r.end = Math.round((r.notes[r.notes.length - 1][0] + 1) * 1000) / 1000;
     }
   }
   // OCT_CONTOUR (2026-12-12, the owner's list item 4): an isolated octave / fifth flip against the melodic contour. A note
@@ -2445,6 +2509,21 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
     keyWritten = [written(names), written(n2)];
     if (keyWritten[1] - keyWritten[0] >= KEY_SHARE * ts.length) { names = n2; T.altName = null; }   // MAQAM_UNSURE was read for the other key
     else ({ win, keys, km, off, shift, S, A, names } = before);
+  }
+  // HOME_SOUND: the maqam named after the home note heard in the sound, among the readings with exactly the same notes
+  // (the same pitch classes, quarter tones included); the names of the notes, the keys and the tuning stay as they are
+  let homeSound = null;
+  if (HOME_SOUND.ON) {
+    homeSound = homeFromSound(track, ts, off, HOME_SOUND.QUIET ? quietStarts(y) : null);
+    if (homeSound && homeSound.margin >= HOME_SOUND.MARGIN && win.tonic !== homeSound.home) {
+      const setOf = (fam, t) => FAMILIES[fam].map((i) => (((t + i) % 12) + 12) % 12).sort((a, b) => a - b).join(',');
+      const mine = setOf(win.fam, win.tonic), h = homeSound.home;
+      const c = Object.keys(FAMILIES).filter((f) => f !== 'Sikah' && USUAL_TONICS[f] && USUAL_TONICS[f].includes(h) && setOf(f, h) === mine).sort()[0];
+      if (c) {   // the old reading becomes the "or" name when the "or" name was the new one (nothing named is lost)
+        const was = { fam: win.fam, tonic: win.tonic }; homeSound.from = `${FAM_LABEL(win.fam)} on ${SOLFA[win.tonic]}`; win = { fam: c, tonic: h }; homeSound.moved = true;
+        if (!T.altName || (T.altName.tonic === h && FAM_LABEL(T.altName.fam) === FAM_LABEL(c))) T.altName = was;
+      }
+    }
   }
   // One stroke written twice (2026-11-30, the owner heard "two notes fast, the first is wrong"): two neighbouring picks
   // under 50 ms apart with the same name are one stroke (no player strikes one course that fast; real tremolo is 60 ms
@@ -3574,6 +3653,7 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
   const res = { switches: SWITCHES, softGap, softGapAt, pyinOwn, pyinOwnAt, restrike3, restrike3At, restrike5At, restrike7At, miss2At, softNameAt, softDropped, restrikeAfter: [...[...restrike3At, ...restrike5At, ...restrike7At].map(([a, key]) => ({ t: Math.round((a - Math.round((first + rebase) * 1000) / 1000) * 1000) / 1000, key })), ...miss2At.map(([a, key, hg]) => ({ t: Math.round((a - Math.round((first + rebase) * 1000) / 1000) * 1000) / 1000, key, win: 0.045, ...(hg ? { heard: true } : {}) })), ...softNameAt.map(([a, key, hg]) => ({ t: Math.round((a - Math.round((first + rebase) * 1000) / 1000) * 1000) / 1000, key, win: 0.045, same: 0.12, ...(hg ? { heard: true } : {}) }))], keyGated: keyGatedN, demoteAfter, melRenamed, melAfter, attack2, w2Renamed,   // the analyzer's switches, for the upload's log
     notes, levels, start: Math.round((first + rebase) * 1000) / 1000, offset: off, maqam: `${FAM_LABEL(win.fam)} on ${SOLFA[win.tonic]}`, shift, keyQuick: T.quick, keyWritten,
     maqamFamily: FAM_LABEL(win.fam), tonic: SOLFA[win.tonic], maqamOr: T.altName ? { family: FAM_LABEL(T.altName.fam), tonic: SOLFA[T.altName.tonic] } : null, fits: fits.slice(0, 4).map((f) => [`${f.fam} on ${SOLFA[f.tonic]}`, +f.cost.toFixed(3)]),
+    nearKey: T.nearKey, fewNotes: T.few, homeSound,
     votes: names.map((n) => n.who), tremTrim: tremTrimmed, tremFlow, crepeFrames: ccache.size, picks: ts.length, merged, dropped: ts.length - D.length, droppedAt, noise, lifted, liftKept, octRunLow, miss2Echo, miss2Open, touches, lowAdded, added, addedFC3, earTrem: EAR_TREM, suggestions: [...earAdd.map((c) => ({ kind: 'ADD', ...c })), ...earRename.map((c) => ({ kind: 'RENAME', ...c })), ...(EAR_REMOVE ? notes.slice(1).filter((n) => n[3] === 'g').map((n) => ({ kind: 'REMOVE', t: n[0], key: n[1], source: 'LISTEN-ONLY' })) : [])].sort((a, b) => a.t - b.t), restruck, quiet, tremolo, byNeighbours, bassBalance: Math.round(bass * 10) / 10, confirmed, lowHeardOnly: low, witnesses: W, end: notes[notes.length - 1][0] + 1,
     seconds: (Date.now() - t0) / 1000,
   };
@@ -3678,6 +3758,15 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
     res.neuralVetoed = neuralVetoed;
   }
   Object.assign(res, ornPass(res, appKeys, y));   // ORN_*: ornaments onto their main notes
+  return completeAnalysis(res, y, appKeys);
+}
+
+export function completeAnalysis(res, y, appKeys) {
+  alignReading(res);
+  const rolls = alternatingRolls(y, res, appKeys, rfft);
+  const doubled = doubledStrokes(y, res);   // after the rolls, so a dropped span opens nothing new; the notes stay as written
+  if (doubled.length) { const out = new Set(doubled.map((d) => d.span)); res.tremolo = res.tremolo.filter((sp) => !out.has(sp)); res.tremDoubled = doubled.map(({ span, e }) => ({ t0: span.t0, t1: span.t1, key: span.key, rate: span.rate, count: span.count, ...e })); }
+  if (rolls.length) res.tremolo = [...(res.tremolo || []), ...rolls].sort((a, b) => a.t0 - b.t0);
   res.oud = oudCheck(res);   // UP_NOT_OUD: read by the page before The Ear (js/my-songs.js notOud)
   return res;
 }
@@ -3697,6 +3786,6 @@ export function oudCheck(r) {
   return { picks: n, agree: Math.round(all * 100) / 100, voiced: Math.round(voiced * 100) / 100, notOud };
 }
 // For the exam's prints only (tools/lab/exam/prints.mjs): the analyzer's own measures, unchanged, reachable from a tool.
-export const _debug = { WAudio, sieve, DETECTORS, FPS, SR, m2hz, clickDb, bassBalance, rise3, strokeAttacks, flowSpans, trebleAttacks, strokeKeys, bandLevel, shortSpans, strictStrokes };
+export const _debug = { rfft, WAudio, sieve, DETECTORS, FPS, SR, m2hz, clickDb, bassBalance, rise3, strokeAttacks, flowSpans, trebleAttacks, strokeKeys, bandLevel, shortSpans, strictStrokes };
 // every switch and knob above, for the upload's log (js/my-songs.js, the owner's "all upload logs")
-export const SWITCHES = { TWIN_DROP, RING_BLEED, ECHO_DROP, REACH_STOP, OCT_TIE_LOW, P2_ON, P2_GAP, P2_LOUDER, P2_CLICK, P2_QUIET, F1_ON, F1_CLICK, OCT3_LIFT, OCT3_NEIGHBOURS, BASS_CUT, OCT4_BAR, RESTRIKE_ON, RS_WINDOW, RS_RING, EAR_RENAME, READER_RENAME, WITNESS_RENAME, W2_RENAME, W2_GUARD, W2_CAND, KEY_ON, KEY_SHARE, LOW_ON, LOW2_ON, V1R2_ON, V1R3_CLICK, FC3_ON, FC3_NEAR, FC3_BAR, EAR_ADD, EAR_POOL, POOL_SIEVE, POOL_V1R2, EAR_S1, S1_NEAR, EAR_REMOVE, MISS_ON, MISS_NEAR, MISS_GAP_LO, MISS_GAP_HI, MISS_SPAN, MISS_CLEAR, QUIET_ON, QUIET_DB, TREM_SPAN, TREM_STRENGTH, TREM_WINDOWS, TREM_RUNS, TREM_RUN_GAP, TREM_RUN_STRENGTH, TREM_SOS, TREM_SG, TREM_COUNT, TREM_RUNS3, TREM_STROKES, TREM_BEATFILL, TREM_MIN, ATTACK2, EAR_TREM, LEVEL_SOS, TREM_ONE, TREM_RECOUNT, TREM_GRID, TREM_SPLIT, A2_LOUD, MEL_RENAME, MEL_AFTER, RESTRIKE3, RESTRIKE5, PYIN_OWN, MISS2, KEY_GATE, PICK_SHADOW2, TREM_TRIM, RESTRIKE7, SOFT_NAME, SOFT_FINDER, SF_LOUD, TREM_FLOW, FLOW_GAP, FLOW_MIN, FLOW_PURE, FLOW_LONG, FLOW_HALF, FLOW_LEN, FLOW_REACH, FLOW_SHARE, FLOW_FALL, FLOW_UPS, FLOW_CLEAR, TREM_TOUCH, TREM_SHORT, SHORT_GAP, SHORT_MIN, SHORT_PURE, SHORT_LEN, LIFT_KEEP, LIFT_KEEP_GAP, OCT_RUN_LOW, PYIN_OWN_AGREE, SUBHARM_GUARD, FLOW_STRICT, MISS2_ECHO, MISS2_OPEN, OPEN_MIDI, OPEN_RING, TREM_ONSET, ONSET_HOP, ONSET_BACK };
+export const SWITCHES = { DOUBLED, TWIN_DROP, RING_BLEED, ECHO_DROP, REACH_STOP, OCT_TIE_LOW, P2_ON, P2_GAP, P2_LOUDER, P2_CLICK, P2_QUIET, F1_ON, F1_CLICK, OCT3_LIFT, OCT3_NEIGHBOURS, BASS_CUT, OCT4_BAR, RESTRIKE_ON, RS_WINDOW, RS_RING, EAR_RENAME, READER_RENAME, WITNESS_RENAME, W2_RENAME, W2_GUARD, W2_CAND, KEY_ON, KEY_SHARE, LOW_ON, LOW2_ON, V1R2_ON, V1R3_CLICK, FC3_ON, FC3_NEAR, FC3_BAR, EAR_ADD, EAR_POOL, POOL_SIEVE, POOL_V1R2, EAR_S1, S1_NEAR, EAR_REMOVE, MISS_ON, MISS_NEAR, MISS_GAP_LO, MISS_GAP_HI, MISS_SPAN, MISS_CLEAR, QUIET_ON, QUIET_DB, TREM_SPAN, TREM_STRENGTH, TREM_WINDOWS, TREM_RUNS, TREM_RUN_GAP, TREM_RUN_STRENGTH, TREM_SOS, TREM_SG, TREM_COUNT, TREM_RUNS3, TREM_STROKES, TREM_BEATFILL, TREM_MIN, ATTACK2, EAR_TREM, LEVEL_SOS, TREM_ONE, TREM_RECOUNT, TREM_GRID, TREM_SPLIT, A2_LOUD, MEL_RENAME, MEL_AFTER, RESTRIKE3, RESTRIKE5, PYIN_OWN, MISS2, KEY_GATE, PICK_SHADOW2, TREM_TRIM, RESTRIKE7, SOFT_NAME, SOFT_FINDER, SF_LOUD, TREM_FLOW, FLOW_GAP, FLOW_MIN, FLOW_PURE, FLOW_LONG, FLOW_HALF, FLOW_LEN, FLOW_REACH, FLOW_SHARE, FLOW_FALL, FLOW_UPS, FLOW_CLEAR, TREM_TOUCH, TREM_SHORT, SHORT_GAP, SHORT_MIN, SHORT_PURE, SHORT_LEN, LIFT_KEEP, LIFT_KEEP_GAP, OCT_RUN_LOW, PYIN_OWN_AGREE, SUBHARM_GUARD, FLOW_STRICT, MISS2_ECHO, MISS2_OPEN, OPEN_MIDI, OPEN_RING, TREM_ONSET, ONSET_HOP, ONSET_BACK };

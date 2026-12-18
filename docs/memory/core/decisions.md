@@ -11,6 +11,50 @@ One line each: what was decided or rejected, the date, why, and where the eviden
 - 2026-11-28: **Quieter-take listening choices.** Keep the first isolated open دو. Both isolated سي upstrokes sound the same to the owner. The owner leans toward B for حب إيه, and likes both حب من تحب excerpts. Natural ringing remains the approved direction. These are listening preferences for the clips, separate from release checks.
 Don't reopen a line without new evidence; if you do, add a new dated line below it instead of editing it.
 
+## 2026-12-17 · Keep end cues reversible and local maqam labels tentative
+
+Studio 906 can leave a complete, recognised video end sound out of a practice lesson while retaining the raw reader and recording. The setting and a second read allow a comparison. Do not remove notes by loudness alone or use a maqam guess to tune pitches. Offer the earlier region as a listening hypothesis only when the same recording supports distinct intervals and repeated returns. Use one fresh browser context per reference when testing saved notes and document any earlier disagreement. See the [private study](../teaching-and-ui/studio-preview.md).
+
+## 2026-12-17 · Studio 904 is an opt-in comparison, not a release
+
+Keep the published appearance, ordinary microphone behavior and playback default. Compare the three local material studies on the same lesson. Put extra practice tools inside the existing navigation and leave visual selection to the owner. Keep detected timing, the practice subset and the note's musical role separately inspectable. Only measured candidates can change the pitches in an experimental arrangement. A voice-like input gets an explanation and a deliberate retry. Never infer price from a pluck.
+
+The native plugin's normal payload disables the smaller web pitch model. Combining both is a separate experiment. The small reader alone sometimes wins on clean audio, but switching based only on whether separation ran cost one exact match and one extra on the second test melody. Leave the solo switch and the late octave check off. The optional octave check uses three or more later agreeing model frames, a step into the next note, a 5 dB measured upper attack, a weak lower fundamental and no competing protected low note or played roll. This is separate from the rejected global odd/even rule. Test the physical device before a default change.
+
+The later C playback comparison improved the aggregate onset checks on four independent passages, but one passage still failed in both versions. Keep it available for listening, never for deciding uploads. The impact guard protects common pluck types but misses weak repeats and singing. Keep it optional and test quiet notes separately. Details and test commands are in [the Studio guide](../teaching-and-ui/studio-preview.md).
+
+## 2026-12-17 · Retain the original recording in WebKit (private)
+
+A temporary Mac WebKit session rejected a one-byte Blob in IndexedDB while it accepted ArrayBuffer data. The file picker path could save notes without audio. Still prefer a native Blob. On an explicit representation error, stage binary pieces of at most one MiB. Publish the new manifest transactionally. Keep the same representation when replacing a segmented recording because mixing a pending deletion with a rejected Blob stalled a WebKit transaction. Never retry a full-store error as a format error. Discard only temporary pieces and the old version after a successful replacement. If storage really fails, tell the player the notes were saved without the recording.
+
+This is a desktop WebKit finding, not a confirmed physical phone cause. Reproduce using tools/lab/ui-tests/media-parts.cjs with either chromium or webkit.
+
+## 2026-12-17 · Recording clock and alternating courses (private candidate)
+
+Treat absolute measured time as authoritative. A recording trim must move the displayed time and the embedded ADD payload together. Retain real early events, discard unverified lead-in proposals and never submit negative starts to the player. Correcting the clock can change saved events. Keep this independent of the restart-only candidate.
+
+Use positive spectral changes for dense two-course rolls only after the reader has established two candidate pitch classes. Require both courses to gain energy in their own partials on alternating strokes. Never generate missing beats. The playback comparison must approve a measured span before showing or playing it. Retain both pitches and all chosen times when moving the song.
+
+Keep the established exam score comparable, and report exact chart pitch separately. The usual 30 cent tolerance can conceal a half-flat error. Include the gate, score code, pitch weights and recorded banks in the relevant test cache keys so stale results cannot masquerade as fresh checks.
+
+## 2026-12-17 · Release the offline comparison graph after each render
+
+The 61-second browser study found the high point in the note-checking stage. Keep the original bin order, pitch grid, timing and weights. Consume each spectrum immediately, traverse only the nonzero mel bins and build a bass chain only when a rendered note needs it. Release the convolver and source buffers after rendering. A version with only the faster score retained more browser memory. It is excluded. Never detach the live instrument.
+
+In one complete matched Mac Chromium pair the highest observed renderer RSS was 870 then 369 MiB. The saved notes, levels, start, tuning, maqam and tremolos matched. No claims for device speed or the cause of any past exit.
+
+## 2026-12-17 · Upload melody roles (private branch)
+
+Keep the original saved performance as the source of truth. Build Simple from measured notes of this upload. Protect the opening, supported returns, audible pitch turns, accents, rests, steps near the home pitch, quarter tones and rhythmically useful re-picks. Do not fill a gap with an inferred note. A rejected tremolo or a roll on another pitch cannot consume the melody. Leave built-in arrangements unchanged. These are practice decisions, not a claim of human recognition. Compare with independent Simple references and the actual sound before considering a release.
+
+## 2026-12-17 · Recover interrupted imports (private branch)
+
+Keep the restart change independent of new note recognition. On each stage write a small anonymous receipt tied to the upload log time. On a restart, return to Make a song with a retry instruction. If the exact save already committed, show the result. Cancel, normal error and success clear the receipt. Browser tabs use session storage. The single native view also uses local storage. The receipt expires after one day. Disabled storage does not block import.
+
+Do not stage a second full recording before analysis. A file picker cannot reopen a file without a user gesture. Incomplete native PCM must fall back to the original sound. A cancelled job must not launch another native operation or a new comparison render. Cache only recorded buffers in the finite sample bank and one comparison impulse response, never a graph.
+
+These are local candidates. Eleven flow tests passed in each of desktop WebKit and Chromium, with the iOS interface simulated. The three reference readings matched. One open chart differed from the previous cache in two practice flags. Running the unchanged source and candidate in fresh, matching conditions reproduced the same flags in both. Keep phone and full-memory acceptance open.
+
 ## 2026-12-16 The log: a long summary on top, the last seven days below, the old log kept whole (Claude)
 - Decided (owner: "reading the last week of logs is better, and a summary on top ... a long summary"; "just dont delete the
   old one, its needed for deep reference"): `docs/memory/logs/latest.md` starts with a summary that needs no explaining.

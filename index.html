@@ -29,6 +29,8 @@
 <link rel="stylesheet" href="style-song.css">
 <link rel="stylesheet" href="style-tremolo.css">
 <link rel="stylesheet" href="style-tuner.css">
+<link rel="stylesheet" href="style-study.css">
+<link rel="stylesheet" href="style-phrase.css">
 </head>
 <body>
 <div id="flash" class="flash" aria-hidden="true"></div>
@@ -139,7 +141,82 @@
         </div>
       </section>
     </div>
+    <div class="ps-tools">
+      <button id="psFromPractice" class="ps-open" type="button" hidden>
+        <span><b>Phrase loop</b><small>Play the ending</small></span><i aria-hidden="true">›</i>
+      </button>
+      <button id="psContrast" class="ps-open" type="button" hidden>
+        <span><b>One note apart</b><small>Compare maqamat</small></span><i aria-hidden="true">›</i>
+      </button>
+    </div>
     <button id="goTuner" type="button" hidden></button>
+  </div>
+</section>
+
+<section id="contrastView" class="screen" hidden>
+  <header class="bar"><button class="icon-btn" data-back type="button" aria-label="Back">‹</button>
+    <div class="bar-title">One note apart</div><span class="icon-btn"></span>
+  </header>
+  <div class="wrap" id="ctStage">
+    <div class="ct-top">
+      <select id="ctPair" aria-label="Maqam pair"></select>
+      <div class="ct-focus" role="group" aria-label="Notes to compare">
+        <button type="button" id="ctBoth" aria-pressed="true">Whole phrase</button>
+        <button type="button" id="ctOne" aria-pressed="false">Just the change</button>
+      </div>
+    </div>
+    <div id="ctCards"></div>
+    <div class="ct-explain">
+      <p id="ctCompare" role="status"></p>
+      <p id="ctHelp"></p>
+      <p id="ctResult" hidden></p>
+    </div>
+    <div class="ct-bottom">
+      <button class="btn primary wide" id="ctPlay" type="button">Listen to A and B</button>
+      <button class="btn ghost wide" id="ctQuiz" type="button">Try by ear</button>
+      <details class="ct-learn">
+        <summary>About the pitches</summary>
+        <p>These are the first four notes of a scale exercise or its return. A semitone is 100 cents. The two examples use the same recorded sound at different pitches, so you can focus on the interval.</p>
+        <p>The finger positions follow this app’s tuning. The exact sound of a half-flat can vary with the phrase and tradition. These examples train your ear for one difference. A complete maqam also depends on the path the tune takes.</p>
+      </details>
+    </div>
+  </div>
+</section>
+
+<section id="phraseView" class="screen" hidden>
+  <header class="bar"><button class="icon-btn" data-back type="button" aria-label="Back">‹</button>
+    <div class="bar-title">Phrase loop</div><span class="icon-btn"></span>
+  </header>
+  <div class="wrap" id="psEmpty" hidden>Select a line with notes and reopen Phrase loop.</div>
+  <div class="wrap" id="psStage">
+    <div class="ps-pager">
+      <button type="button" class="ps-edge" id="psBack" aria-label="Previous phrase">‹</button>
+      <div><bdi id="psTitle" lang="ar" dir="auto"></bdi><span id="psCount"></span></div>
+      <button type="button" class="ps-edge" id="psForward" aria-label="Next phrase">›</button>
+    </div>
+    <div id="psModes" role="group" aria-label="What to hear">
+      <button type="button" data-mode="full">Full</button>
+      <button type="button" data-mode="line">Melody</button>
+      <button type="button" data-mode="gap" id="psGap">Your turn</button>
+      <button type="button" data-mode="take" id="psTake" hidden>My take</button>
+    </div>
+    <p id="psStatus" role="status"></p>
+    <div id="psPlot">
+      <svg id="psFlow" role="img" viewBox="0 0 324 96" preserveAspectRatio="xMidYMid meet"></svg>
+      <div id="psPosition"></div>
+    </div>
+    <div class="ps-hand">
+      <bdi dir="rtl" id="psName" lang="ar"></bdi>
+      <span id="psWhere"></span>
+    </div>
+    <div id="psNeck" class="neck"></div>
+    <div id="psNext"></div>
+    <div class="ps-controls">
+      <label class="ps-speed"><select id="psSelect" aria-label="Loop speed">
+        <option value="0.5">50%</option><option value="0.6">60%</option><option value="0.75" selected>75%</option><option value="0.9">90%</option><option value="1">100%</option>
+      </select></label>
+      <button type="button" class="btn primary huge" id="psPlay">Play loop</button>
+    </div>
   </div>
 </section>
 
@@ -200,6 +277,41 @@
   </div>
 </section>
 
+<section id="instrumentView" class="screen" hidden>
+  <header class="bar"><button class="icon-btn" data-back type="button" aria-label="Back">‹</button>
+    <div class="bar-title">Compare plucks</div><span class="icon-btn"></span></header>
+  <div class="wrap" id="plucks">
+    <div id="soundPickers">
+      <div class="sound-pick" id="pluckA">
+        <button disabled type="button" aria-pressed="false" data-play="0" aria-label="Play A">A <i aria-hidden="true">▶</i></button>
+        <bdi data-label>Choose a clip</bdi>
+        <button type="button" class="sound-file" aria-label="Choose clip A">Choose</button>
+        <input type="file" accept="audio/*,.m4a,.wav,.mp3" aria-label="Audio A" hidden>
+      </div>
+      <div class="sound-pick" id="pluckB">
+        <button disabled type="button" aria-pressed="false" data-play="1" aria-label="Play B">B <i aria-hidden="true">▶</i></button>
+        <bdi data-label>Choose a clip</bdi>
+        <button type="button" class="sound-file" aria-label="Choose clip B">Choose</button>
+        <input type="file" accept="audio/*,.m4a,.wav,.mp3" aria-label="Audio B" hidden>
+      </div>
+    </div>
+    <div id="soundGraph" hidden>
+      <div class="pluck-caption"><span>Sound level</span><span>First 2.5 seconds</span></div>
+      <svg viewBox="0 0 326 116" id="pluckChart" role="img" aria-label="Relative level after each attack. Solid line A, dashed line B."></svg>
+      <table id="pluckTable"></table>
+    </div>
+    <p role="status" id="soundFinding"></p>
+    <p id="soundExample" hidden>The examples use the same oud and open صول string. Only the pick stroke and recording differ.</p>
+    <button type="button" class="btn primary wide" id="tryTwo">Hear two recorded picks</button>
+    <details class="sound-help">
+      <summary>How to compare fairly</summary>
+      <p>Use the same string, pick, room, distance and phone angle. Leave a little quiet before each pick and let it ring for two seconds. Choose a short audio file, up to 12 seconds.</p>
+      <p>Pitch movement is the typical distance in cents from the middle pitch. A semitone is 100 cents. The fade is the time to fall 20 dB below the strong part of the attack. A higher brightness number means more high frequencies early in the sound.</p>
+      <p>These figures describe the recordings. They cannot tell the instrument’s price. Your clips stay on this device and clear when you leave.</p>
+    </details>
+  </div>
+</section>
+
 <!-- CLEAN TONE CHECK (js/coach.js): pick one note, let it ring; clean, buzzing, muted or wobbly, with one tip -->
 <section id="toneView" class="screen" hidden>
   <header class="bar"><button class="icon-btn" data-back type="button" aria-label="Back">‹</button>
@@ -216,6 +328,7 @@
     <div class="ec-msg close" id="toTip" aria-live="polite"></div>
     <p class="ec-help" id="toMsg">Tap Start, pick one note and let it ring.</p>
     <div class="ec-beads" id="toHist"></div>
+    <button type="button" class="btn second" id="toCompare" hidden>Compare two plucks</button>
     <div class="actions"><button class="btn primary huge" id="toGo" type="button">Start</button></div>
   </div>
 </section>
@@ -299,6 +412,13 @@
         <button class="sg-tool sg-speed" id="svSpeed" type="button" aria-label="Speed 100%">1×</button>
       </span>
       <audio id="svAudio" preload="none"></audio>
+    </div>
+    <div id="svTempo" class="sg-tempo" role="group" aria-label="Playback speed" hidden>
+      <span>Speed</span>
+      <button type="button" data-rate="0.5" aria-pressed="false">50%</button>
+      <button type="button" data-rate="0.6" aria-pressed="false">60%</button>
+      <button type="button" data-rate="0.75" aria-pressed="false">75%</button>
+      <button type="button" data-rate="1" aria-pressed="true">100%</button>
     </div>
     <div class="sg-lines-head"><span class="sg-label" id="svLinesLabel">Lines</span><span class="sg-count" id="svProgTxt"></span></div>
     <div id="path" class="sg-ribs" role="list" aria-label="Lines: tap one to see it"></div>
@@ -444,6 +564,7 @@
             <button class="loop-btn" id="earBtn" type="button" aria-pressed="false" hidden>By ear: off</button>
             <button class="loop-btn" id="sayBtn" type="button" aria-pressed="false" hidden>Say notes: off</button>
             <button class="loop-btn" id="droneBtn" type="button" aria-pressed="false" hidden>Drone: off</button>
+            <button class="loop-btn" id="psFromLesson" type="button" hidden>Phrase loop</button>
             <button class="loop-btn" id="captureBtn" type="button" hidden>Clean view for recording</button>
           </div>
         </div>
@@ -464,6 +585,29 @@
   <header class="bar"><button class="icon-btn" data-back type="button" aria-label="Back">‹</button>
     <div class="bar-title">Settings</div><span class="icon-btn"></span></header>
   <div class="wrap set-clean">
+    <section id="studyChoices" hidden>
+      <h2 class="label sc-label">Appearance</h2>
+      <div class="studio-looks" aria-label="Appearance" role="group">
+        <button type="button" value="folio"><span aria-hidden="true"></span>Songbook<small>Light</small></button>
+        <button type="button" value="recital"><span aria-hidden="true"></span>Recital<small>Dark</small></button>
+        <button type="button" value="original"><span aria-hidden="true"></span>Classic<small>Original</small></button>
+      </div>
+    </section>
+    <section id="psGuard" hidden>
+      <h2 class="label sc-label">Listening trials</h2>
+      <div class="sc-rows">
+        <label class="srow"><span><b>Expressive picks</b><small>Vary repeated strokes with real oud takes</small></span><input type="checkbox" id="psRisha"></label>
+        <label class="srow"><span><b>Skip video endings</b><small>Leave a recognised end sound out of new lessons. Keep the recording.</small></span><input type="checkbox" id="psEndCue"></label>
+        <label class="srow"><span><b>Follow the phrase</b><small>Check repeated strokes and half-flats on new uploads. All notes keeps the full reading.</small></span><input type="checkbox" id="psPhraseReview"></label>
+        <label class="srow"><span><b>Optional quiet repeats</b><small>On new uploads, keep doubtful repeats in All notes</small></span><input type="checkbox" id="psQuiet"></label>
+        <label class="srow" id="octaveChoice" hidden><span><b>Check octave slips</b><small>Try the longer pitch reading on new uploads</small></span><input type="checkbox" id="psOctave"></label>
+        <label class="srow" id="splitChoice" hidden><span><b>Keep solo oud unchanged</b><small>Use extra pitch models only after voice or drum removal</small></span><input type="checkbox" id="psSplit"></label>
+      </div>
+      <div class="sc-rows">
+        <label class="srow"><span><b>Reduce knocks and echo</b><small>May skip some soft picks</small></span><input type="checkbox" id="psImpact"></label>
+        <label class="srow"><span><b>Reduce speech</b><small>Singing can still register</small></span><input type="checkbox" id="psSpeech"></label>
+      </div>
+    </section>
     <div class="label sc-label">Your oud</div>
     <div class="sc-rows">
       <div class="srow"><span class="sc-ic" aria-hidden="true"><svg class="pt-ico" viewBox="0 0 24 24"><ellipse cx="12" cy="15.5" rx="5.5" ry="5.8"/><path d="M12 9.7V2.5M10 3.5h4"/><circle cx="12" cy="15.5" r="1.6"/></svg></span><span class="b"><b>Strings</b></span>

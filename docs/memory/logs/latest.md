@@ -121,6 +121,198 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 
 # The last seven days (newest first)
 
+### 2026-12-18 (morning, 7) [claude] Release checks for 2026-12-18.908 (branch head 842e8c7) against live 2026-12-14.4
+
+All switches as they are (NEAR_KEY on; DOUBLED, MAQAM_HOME, HOME_SOUND, REPICK off; REPICK and MAQAM_HOME not called). Dev half only; the sealed half not run. Live = main's files (git archive), its cached readings (analyzer 2cb404e555) scored by today's scorer and answer key; head = analyzer 63635b7e3c, read fresh (14.5 min, 3 jobs).
+
+| Check | Live .4 | 908 head |
+|---|---|---|
+| made RIGHT / added / strict | 96.7 % / 1 / 96.6 % | 96.7 % / 1 / 96.6 % |
+| real / takes / n-real RIGHT | 92.1 / 78.2 / 83.0 % | 92.1 / 78.2 / 83.0 % |
+| n-made RIGHT / added | 95.5 % / 0 | 95.5 % / 0 |
+| maqam right (made, real, n-real, n-made) | 14/24, 2/2, 8/8, 0/4 | the same |
+| tremolo exam dev, strict | 33 of 34 | 34 of 34 |
+| as saved (saved.mjs): made, real, n-real, n-made | 96.9, 94.6, 84.1, 95.7 % | the same |
+| as saved, takes: sure notes right / wrong among sure | 67.3 % / 10 of 47 (Ear error on 1) | 69.1 % / 10 of 48 (no Ear error) |
+| حب إيه Player 4 recording as the mic, Slowly / In time (run_test.js) | 23/39, 10/25 | 23/39, 10/25, no page errors |
+| متشابهة بالدور, analyzer alone vs its 90-note chart | 86/90, extra 3, no tremolo span | 86/90, extra 3, no tremolo span |
+
+- The .4 audit's 87/90 and "1 of 3 tremolos" were not reproduced by this measure (analyzer alone: 86/90 and no span on both builds); its numbers were probably taken after The Ear on the page. Not measured as saved here.
+- Update from the real live files: an install of .4 shows "A new version of Oud Coach is ready · Tap to update", the tap loads 908, a saved take and a setting survive, it opens offline (a test copy of the update test serving main's files, then the branch's). tools/lab/offline_update_test.cjs PASS. Smoke 16 screens online, 4 offline, OK. 193 unit tests, release check OK. git diff --check main..HEAD: one blank line at the end of tools/ci/unit/pick-review.test.mjs (cosmetic).
+- Listening: js/audio.js differs from main only by an optional guard (guardEnabled false unless the Studio preview and a trial setting are on); the lessons above read the same on both builds.
+- Not tested: a real iPhone (mic, playback, home-screen install), the sealed half, the Xcode build.
+- Verdict for the lead: nothing lower than live; GO from these checks, with the iPhone check still open.
+
+### 2026-12-18 (morning, 6) [claude] Key witness, three fixes and one held-out run: 2 false moves, stays in the lab
+
+- tools/lab/exam/key_witness.py, chosen on a tuning set (the 11 hard items + the two Player 1 parts that fooled it): witness 1's move must beat no move by 0.1 (MARGIN); the six-string chain must name the same move (FULL); no move that makes the oud sound 3 or more half steps HIGH, the فا reading excepted (HIGH); the low courses (fa, do 36) count as in reach when played as steady open strings. Tuning set: hard card 10 of 10 right (was 9; شكواي now moved), the two parts no move; margins 0.0 to 0.1 gave the same, 0.2 lost شكواي.
+- Held-out set written BEFORE the run (private exam folder, keywitness/heldout-2.json, 2026-12-18 07:5x; the rule frozen in rule-frozen.txt): the open exam's dev made part (38 with a key, 2 chromatic drills not scored) and the owner's dev takes (18), all "no move". One run (a print crash after 11 items, a None format, fixed in the print only and the same run repeated): 54 of 56 right, 2 FALSE moves: a made recording (first-tunes, mahla-nourha, -2) and one of his takes (-3).
+- What fooled it: few different notes (6 names and 4 names), where two names that happen to be steady fit a moved chain; on the take the score at no move does not exist (fewer than two open names), so the margin was not applied. Also, made recordings reuse one pluck per note name, so pressed notes are as steady as open strings there: scatter has nothing to read on them (a weakness of that held-out part, said, not used to excuse the miss).
+- So KEY_WITNESS is NOT wired into the reader (lead's decision: it stays a hint in the video maker, never applied; the held-out sets are nearly used up and a rule fitted three times does not go into his app). Next idea, written down and NOT done: two guards, a minimum number of different note names (and of open-string candidates), and no move when the score at no move cannot be computed.
+- For the video maker (a hint, never applied): `key_witness.py --one <audio> <reader result.json> [name] --json <out.json>` writes [{id, move, witness1, why, applied: false, tuning, line}]; line is empty when no move is named. Tonight's jobs: lines for اعبر على جفوني (+5, "either about 2 half steps high, or string 1 is فا and about 3 low"), انا الي عذبني حبيبي (+5, string 1 may be فا), من عذابي (-2); the high-tuning check now stops the implausible -5 moves on تقاسيم بيات and جادك الغيث. tools/lab/exam/midi.json: the app's key -> midi map for readings made outside the exam.
+
+### 2026-12-18 (morning, 5) [claude] The key witness on recordings it had not seen: two false moves, NOT wired into the reader
+
+- tools/lab/exam/key_witness.py takes --list (held-out recordings with their own readings). Nothing in the reader changed.
+- (a) Normal ouds, the right answer "no move": the open exam's DEV real and n-real parts (10 readings of build 908; the sealed half not read): 2 FALSE moves of -5, on the clean Player 1 حب من تحب parts p1 and p2 (the 8 damaged copies: no move). What fooled it: witness 1 uses only strings 1-3; at -5 the steady la 45 (5 notes, 0 cents) and re 50 make "sol re la" beat "do sol re" by 0.02 (0.85 against 0.83), and the neck cannot object (every note is in reach either way). The same player's whole upload (hard card) gave no move. Candidate fixes, NOT tuned on this: a margin over no move, and agreement with the full chain (do sol re la fa do), which keeps 0 here. They need a new held-out set before any use.
+- (b) Tonight's video maker readings (the video maker's own reader copy, original sound, singing not removed): moves +5 اعبر على جفوني (right: Saba on La), +5 انا الي عذبني حبيبي, -2 من عذابي, -5 تقاسيم بيات, -5 جادك الغيث; no move on راح, حب من تحب, متشابهة بالدور, أحب الليل والسهره (right where checkable: known Bayati on re, and for the last two the app's chart labels, hand labels), and on اسمحيلي يالغرام, دمعة حزن, هزمتني, خطر غصن القنا (nobody can check). عيني يامطراي: +7 vetoed (weak truth). تقاسيم بيات and جادك الغيث would mean an oud 5-6 half steps HIGH: implausible, so likely false moves too.
+- (2) The فا-string case (شكواي): the veto came from its low strings. After the right +5 its steady open notes are fa 41 (3 notes, 0 cents), la 45, re 50, sol 55, do 60, and it plays down to do 36 and re 38: the neck's lower edge (41 + x) did not allow the low courses. Pitch classes cannot tell "string 1 is فا" from "the whole oud a fourth away"; only the sounding pitch can: شكواي would be an oud tuned UP 3.8 half steps (impossible), so فا tuned 1.2 low; اعبر would be up 2.2 or فا 2.8 low: not told apart. The tuning sentence now says so for 1 to 3 half steps high ("either ... or ...").
+- Decision (the lead's rule): a false move on held-out normal ouds, so KEY_WITNESS is NOT wired into readTuning. Next: full-chain agreement + a plausible-tuning check (no move that makes the oud sound 3 or more half steps high unless it is the فا case) + the low courses in the neck range, judged on a fresh held-out set (the owner's own takes; recordings not yet used).
+
+### 2026-12-18 (morning, 4) [claude] The key from two witnesses, and the tuning in words (lab, not in the reader)
+
+- Added tools/lab/exam/key_witness.py (exam README item 14). Witness 1: the open strings by pitch scatter (open_strings.py, unchanged). Witness 2: where on the neck the notes lie: for a move x, the share of the written notes inside first position (41 + x .. 67 + x in the reader's names). The move is applied only when witness 1 names it and beats no move, and the neck share at x is not under the share without a move by more than 0.02.
+- Hard card, build 908's cached readings, the move each reading needs (TRUE_X in the tool, with its source): no move at all 7 of 10 right; witness 1 alone 8 of 10 (2 WRONG moves: محتار 1 and 2, with singing, -5); both witnesses 9 of 10, no wrong move: اعبر +5 and انتحل (player) -2 moved, محتار 1 and 2 kept (the neck: 0.90 and 0.95 of the notes in reach at -5, 1.00 without). Still wrong: شكواي (its string 1 is فا; the neck vetoes the right +5, 0.95 against 1.00), as before. عيني (weak truth) no longer moved.
+- Honest limits: the veto threshold was chosen on these same 11 items (no held-out set); انتحل's answer (-2) comes from the oud measured 3.3 half steps low, which is not independent of witness 1. Voice-removed sound (--sep, the video maker's oud.wav for the four محتار) changes nothing: witness 1 still names -5 on recordings 1 and 2.
+- Tried and dropped: "open strings ring longer" (the decay of each note's partials) as witness 2: its best move changed with each window setting (0.2, 0.25, 0.3 s minimum: three different answers on most items). Noise here.
+- Tuning in words (printed per item, the cause is not claimed): "his oud sounds about 3 half steps low" (انتحل player, measured 3.3 before), اعبر "sounds about 3 half steps low; his open strings sit one string over (string 1 may be فا)". The words cannot tell "tuned up a fourth" from "one string over": they say the one a hand can tune. حب من تحب Player 1 reads "about 3 half steps high" (a tuned-up oud or a sped-up video: not measured which).
+- Not built into the reader (js/upload-analyze.js unchanged). Plan: in readTuning, among the readings with the same sounds (tonic T at offset d and T + k at d - k), take the one the two witnesses name instead of the usual tonic, behind KEY_WITNESS (off); the scatter needs one long FFT per note (about 2 to 5 s a song in JS); then put the sentence in the result (keyWords) for the upload screen. Judge: the hard card's key right (now 1 of 11 at 908) and the open exam's made and real parts unchanged.
+- The video maker's known-songs table: its heard_home field now says what it is (the home the reader NAMES, not the sounding pitch).
+
+### 2026-12-18 (morning, 3) [claude] REPICK, the fast re-picks inside written notes: tried, not good enough, not wired in
+
+- Added js/repick.js (REPICK, ON false, NOT called by the reader, so every reading is unchanged and the exam's reader hash too) and tools/lab/exam/repick.mjs (exam README item 13): STUDY-2's three witnesses (the note's own partials jump, more than the bands between them, with a treble click) ported to the reader's 22050 Hz sound, applied to build 908's cached readings. Unit test not added (nothing in the app calls it).
+- The study's rule (made dev, 40 recordings, 989 s): ADDED 1 -> 146 (0.15 false a second), recall of same-pitch repeats taken out of the reading 234/319 (73 %). On the hard card: notes right 378 -> 383, extra 147 -> 245; اعبر strokes right 140 -> 146 of 161, extra 6 -> 67.
+- What tells true from false, measured on labelled candidates: the false ones on made recordings sit low (median 8.6 dB under the note's first peak; true ones about 0 dB); on real recordings most false ones are the SAME stroke seen again 35-75 ms after the written note, or a DIFFERENT note struck that shares partials (wrong name). Not separating: a drum-thump band under 150 Hz, a "rival note" test (true re-picks have rivals rising too), the treble click alone.
+- Strictest rule kept as the knobs (the partials back to the first peak, 75 ms after the note's start, treble 7 dB): made ADDED 1 -> 1 (0 false in 989 s), recall 88/319 (28 %); real Player 1 RIGHT 187 -> 189; hard card notes right 378 -> 382, extra 147 -> 152; اعبر strokes right 140 -> 142, extra 6 -> 11 (lower-bound truth). Inside the checked spans of the real recordings: 5 true, 7 not (2 the same stroke again or another note's name on حب من تحب, 3 on محتار 3, 1 on راح). About half is wrong, so it fails "no extra notes, no wrong notes": not wired in, switch off.
+- Tremolo exam not run (nothing in the reader changed). Open exam not re-run (same reason).
+- Next idea (not done): name the stroke, not the host: at each candidate, read the pitch from the jump itself (the partials that rise, as strokeKeys does) and write it only when that pitch is the host's; and judge on a recording with every pick known AND a drum (a made recording with a drum loop under it).
+
+### 2026-12-18 (morning, 2) [claude] Known songs: confirmed maqams are used, not guessed (video maker); a plan for the app
+
+- The video maker's table of confirmed songs (its engine/known-songs.json; its page reads it, owned by Builder 2, who committed it with a pipeline step that applies the move) now holds what was confirmed tonight: حب من تحب Bayati on Re; محتار ادور انا Kurd on La; انتحل شخصيتك Bayati on La (the posted player; the teacher's version in Re under "versions"); شكواي للي يفتهم and شكواي Bayati on Re (string 1 tuned to fa, the recording read 5 half steps off); راح الحبيب راح Bayati on Re; اعبر على جفوني Saba on La (it SOUNDS on re: the oud is 5 half steps above the fingering). Each entry keeps maqam/key/date as the page reads them and adds family, home (as fingered on a standard oud), heard_home and shift (half steps to add to the reader's notes; the hard card's "best key shift" agrees: شكواي -5 makes 247 of 276 right).
+- No app code changed. Proposal for the app's "make a song / pick a song and play" (not built): a small js/known-songs.js with the same answers keyed by the title as song-search's words() normalizes it, behind KNOWN_SONGS (OFF). When the upload's name matches: (1) the maqam label comes from the table (maqamRead with from: 'confirmed', no "or" name); (2) the shift is offered through the existing key move (my-songs moveMine, always from the song as read) and applied only if the moved notes fit the confirmed maqam at least as well as the unmoved ones, never blind; (3) the screen says it in words ("confirmed: Saba on La; his oud sounds 5 half steps higher"). Judge: the hard card with names given (key right must rise on the six songs, notes right must not fall; شكواي should go from 1 to about 247), and the open exam unchanged (none of its songs is in the table). A song not in the table reads exactly as now.
+- Next: REPICK behind a switch.
+
+### 2026-12-18 (morning) [claude] Several recordings of one song agree on its home (lab)
+
+- tools/lab/exam/agree.mjs (README item 12): the recordings' notes that another recording also plays (same three notes around them) vote for the home note (how long, the pause after, the last note); the maqam is named after the home among the readings with the same notes. Lab only, no reader change, no switch. Writes a small JSON per song for the video maker (kept with the hard exam, outside git).
+- محتار ادور انا, the four recordings (all read Ajam on fa): home la, margin 0.66 -> Kurd on la (right; 95 % of the notes agreed, 15 only in one recording). Control, شكواي with its two recordings (read Bayati on sol): home si-flat, no reading with the same notes rests there, so no name (the truth in that key is sol: not right, but it says nothing rather than a wrong name).
+- Next: known songs table; REPICK behind a switch.
+
+### 2026-12-18 (night, 5) [claude] Home votes at real quiets: tried, worse, off
+
+- js/upload-analyze.js: HOME_SOUND.QUIET (false) and quietStarts: phrase ends where the whole band's level falls 20 dB under the file's loud level for 0.25 s or more (used when a file has 2 or more), the stretch sounding when the quiet starts votes. No voice-removed sound exists in the reader's path, so the whole band is used; singing can fill a quiet.
+- Hard card with HOME_SOUND on: QUIET off key 3 of 11, family 5 of 11; QUIET on key 2 of 11, family 5 of 11 (the teacher's انتحل now hears its home on mi; محتار 1 si). Worse, so QUIET is false; with it false the reader is exactly as in the entry below. Open exam not run (nothing changes with the switches off).
+
+### 2026-12-18 (night, 4) [claude] The home note heard in the sound (HOME_SOUND, off)
+
+- js/upload-analyze.js (upload reader, after the KEY step): HOME_SOUND (OFF) and homeFromSound. Each stretch from one pick to the next gets the pitch class pyin hears at its start (after the tuning offset; the tail of a long note is not used: pyin slips a fifth down as a note dies away) and votes by how long it lasts, by the pause after it, and the last one twice. When the home leads by 0.15, the maqam is named after it among the readings with exactly the same notes; notes, keys and tuning never change; the old name stays as the "or" name. The result carries homeSound (home, margin, scores, moved, from). Unit test tools/ci/unit/home-sound.test.mjs.
+- Hard card, switch off -> on: key right 1 -> 3 of 11, maqam family 4 -> 5 of 11, notes unchanged (378/701). Moved: محتار 4 Ajam on fa -> Kurd on la (right), the teacher's انتحل Ajam on si -> Kurd on re (key right, Kurd for Bayati), the player's انتحل Nahawand on do -> Kurd on sol (still wrong: the names are a whole step low). No item got worse.
+- Open exam maqam part (dev, made 24 + real 2): right 14/24 and 2/2, named 14/24 and 2/2, the same with the switch on and off (made حب من تحب charts: Ajam on si becomes Kurd on re or Nahawand on sol, wrong either way).
+- Why only 3: محتار 1, 2, 3 hear the home as do, mi-flat, si (margins 0 to 0.38); راح and شكواي hear fa and do. The home vote on whole songs with singing and a drum is still weak. Not turned on: the owner's rule is on at least 8 of 10.
+- Next: home votes only at real silences measured on the sound level (not pick gaps), and the note sung or played last before the silence.
+
+### 2026-12-18 (night, 3) [claude] The key from the open strings: measured, not yet good enough to switch on
+
+- Hard card: انتحل شخصيتك is now two items: the player whose video was posted (screen recording; Bayati on La, his sheet) and the teacher (the 44 s video; Bayati on Re, the teacher's sheet). The first card had the teacher's video under the player's answer. Baseline (908) now key right 1 of 11, family 4 of 11; notes unchanged.
+- Added tools/lab/exam/open_strings.py (lab only, no reader change, no switch): per note name, the scatter of its exact pitch; the names whose notes are steadiest are the open strings; the move x that puts them on do sol re (or the whole set do sol re la fa do) is the key correction.
+- Measured on the 11 hard items (x needed / x found, top3 and full sets): حب من تحب 0 / 0, 0 (by 0.02 and 0.13); اعبر 5 / 5, 5 (right); انتحل player 2 / 2, 2 (right); شكواي 5 / 5 (by 0.13), 5; محتار 3 and 4 0 / 0; محتار 1 and 2 (with singing) 0 / -5, -5 (wrong, by 0.25 to 0.53); راح 0 / 0, -4; teacher 0 / 0, 0; عيني (weak truth) -5 / -5, +4.
+- Why it is not switched on: the open strings are a chain of fourths, so "do sol re" and "fa do sol" (a moved hand, or a فا first string) score almost the same unless the low strings are played (شكواي wins by 0.13, حب من تحب by 0.02); singing spoils the pitches (محتار 1 and 2 move wrongly). And the move fixes only the names: 6 of the 11 already have the right notes and the wrong home or family (محتار x4 Ajam on fa = Kurd on la, راح Ajam on si, the teacher Ajam on si), which the home-note reading (js/maqam-home.js, off) also misses on the reader's notes. So key right would rise to at most 3 of 11.
+- Next: a second witness for the fourth (where on the neck: the range of the notes, the low strings) and the home note from phrase ends measured on the sound, then a switch.
+
+### 2026-12-18 (night, 2) [claude] The hard-songs exam: a card for drum, singing, fast playing and odd tunings
+
+- Added tools/lab/exam/hard.mjs (exam README item 11): reads ten whole real recordings with the current reader (cached per reader version) and prints notes right / wrong name / missed / extra, the key (tonic) and the maqam family against known answers. Answers and recordings are private (Support/State/exam/hard: hard.json, make_truth.py, audio/). No app code changed, no switch.
+- Answers: حب من تحب whole (approved Player 1 chart, 203 notes; Bayati on Re); اعبر على جفوني (161 proven or likely strokes, times only, a LOWER BOUND: the owner hears faster picks and tremolos, so missed is not scored; Saba on La); محتار ادور انا recording 3 (182 sure notes of its sheet, 33 unsure count neither way; reader-made, a reference) and recordings 1, 2, 4 maqam only (Kurd on La); شكواي (276 notes of the checked video job; Bayati on Re); راح الحبيب راح (the 40 notes of the posted part; Bayati on Re, owner-confirmed); عيني يامطراي (maqam only, Bayati on Re, not confirmed); انتحل شخصيتك (maqam only, Bayati on La: his own sheet).
+- Baseline, reader b26e897118 (build 908): notes right 378 of 701 (53.9 %), wrong name 291, missed 32, extra 153; اعبر strokes right 140 of 161, extra 6, 47 on drum hits. Key right 1 of 10, maqam family right 4 of 10. Per song: حب من تحب 184/203, extra 16, Bayati on re (right); اعبر Saba on re (key wrong); محتار 157/182, extra 64, Ajam on fa in all four (same notes as Kurd on la: the home note is wrong); شكواي 1/276 because the whole song is read 5 half steps off (247 right after the shift; Bayati on sol); راح 36/40 but Ajam on si; عيني Bayati on la; انتحل Ajam on si.
+- Next: A10 (fast picks and tremolos in اعبر), then the key and the tuning from the open strings (A2 + A9), judged on this card.
+
+### 2026-12-18 (night) [claude] حب من تحب is Bayati on Re: label and exam answer key corrected
+
+- js/songs/hob-min-tihib.js: maqam 'Bayati on Re' (was 'Nahawand on Sol', typed by hand 2026-11-21; the reader on the whole recording and the measured steps say Bayati on Re; Nahawand on Sol is its upper part). No note changed. The exam's answer key (Support/State/exam charts.json, made/made.json, noisy/noisy.json; the old files kept beside them as *.before-2026-12-18) says Bayati on Re too.
+- The maqam exam again (analyzer 908 = live .4, same cache): made 14 of 24, real 2 of 2 (was 0), n-real 8 of 8 (was 0), n-made 0 of 4. The reader was right on the real recordings all along. The made حب من تحب charts are parts and are read as Ajam on si: still wrong. js/maqam-home.js (off) falls to 13 of 24 made with the new key: it stays off.
+- Next: the key from the open strings.
+
+### 2026-12-18 (later) [claude] Maqam from the home note: a first try, off
+
+- Added js/maqam-home.js (MAQAM_HOME, OFF, not wired into the app): the home note from where phrases and the piece come to rest (weighted by how long held), the lower group from the measured steps above it, and "whole" only when the piece ends on the home note with two phrase ends there; otherwise "part: <group> on <note>", never a full name. Tools: tools/lab/exam/maqam_home.mjs (reads the exam's cached results, no analysis), tools/lab/maqam_songs.mjs (whole songs outside git). Unit test tools/ci/unit/maqam-home.test.mjs.
+- Tested: exam dev made, maqam right old 14 of 24, new 19 of 24 (16 named whole, 15 of them right). Real 0 of 2, n-real 0 of 8, n-made 0 of 4 both before and after: their truth says Nahawand on Sol, the new reading says Bayati on re or a part. Whole songs: right on شكواي and on the video notes of اعبر على جفوني and the Player 2 part of حب من تحب (as a part); wrong on the reader's own notes of محتار ادور انا, اعبر على جفوني, عيني يامطراي and on the posted notes of انتحل شخصيتك (a key already wrong). So it stays off.
+- Not done: the key from the open strings (pitch scatter) in the reader; published sources for the known maqams.
+- Next: the key from the open strings first; the home note only on notes in the right key.
+
+### 2026-12-18 [claude] Release candidate 2026-12-18.908 (not live)
+
+- Changed: js/doubled-strokes.js, a check for false tremolos that count the strokes twice, is in but switched OFF (DOUBLED.ON = false): dev tremolo exam 34 of 34, but on the held-out sets sealed5-7 it dropped one span lying on a true tremolo (sealed5 and 6: nothing dropped). Not tuned on that. Unit test tools/ci/unit/doubled-strokes.test.mjs. Main merged in (AGPL licence, docs). Build 2026-12-18.908.
+- Tested: open exam dev, analyzer only (score.mjs), 908 against live .4 on the same recordings: identical in every part (made 96.7, added 1; real 92.1; takes 78.2; n-real 83.0; n-made 95.5, added 0; maqam made 14/24, named 21/24). 187 unit tests, release check, docs check, diff check, smoke 16 screens, offline update, and an update from the real live .4 files to 908 ("Tap to update", the tap loads 908, a saved take and 9 saved settings survive, opens offline). Screens at 320, 390, 820 px: all fit, no page errors, no Studio or test words (the Studio extras show only with ?studio= in the address).
+- Not run yet: the "as saved" exam (saved.mjs) on 908, the Slowly regression, the Xcode build; nothing on a real iPhone. Next: those three, then the lead decides about going live.
+
+### 2026-12-17 (night) [claude] A key that wins by a hair no longer moves the oud (private, Studio 907)
+
+A learner played the same phrase in three takes; the upload gave three maqams (Bayati on صول, Ajam on سي♭, Rast on دو) and in the third every name was two half steps off. Cause, measured in readTuning: the wrong key scored 0.0456 and the right one 0.0466, and the winner was taken as certain. Also, the phrase has only five different notes, which do not tell one maqam from another.
+
+Changed: js/upload-analyze.js readTuning (NEAR_KEY, NEAR_TOL 0.05: a reading that puts the oud two half steps or more down must be clearly better than one that moves it less; fewNotes: five different notes or fewer), js/rest-reading.js (fewNotes gives the existing "too few clear notes" text), tools/ci/unit/near-key.test.mjs.
+
+Tested: 92 open recordings, one reading changed, the wrong one. Every NEAR_TOL from 0.02 to 0.08 gives the same result. Open exam the same as before in every part (made 96.7, real 92.1, takes 78.2, noisy real 83.0, noisy made 95.5), tremolo exam 34 of 34, 183 unit tests. The sealed half was not opened. Not tested: a real iPhone.
+
+Limits: the rule rests on one real failure. When a learner's first finger is about 40 cents flat or more, the notes really are the intervals of Rast and the key is still wrong, but it is now marked unsure. Tried and not kept: reading the tuning from which notes sit on open strings (right on one of his three takes). The maqam name itself is still weak: 14 of 24 made, 0 of 2 real in the analyzer's own label.
+
+Next: compare a take with a song the player chooses, so that a known song needs no guess; then the false tremolos.
+
+### 2026-12-17 (late) [claude] Saved Codex's unfinished Studio 907 work as it was
+
+Codex stopped with 27 changed or new files uncommitted. Claude saved them unchanged, at the owner's request, so that nothing is lost. No code was edited. Contents by file: phrase endings and two resting notes (js/phrase-endings.js, js/region-player.js), optional extra picks and half-flat check (js/pick-review.js, js/intonation.js, js/quiet-repeats.js), room echoes (js/room-reflections.js), song search (js/song-search.js), speed buttons and menus (js/app.js, index.html, style-study.css), the new oud drawing (studio-oud.svg), Expressive repeats (js/risha.js), low-note labels (js/note-name.js, js/note-sheet.js, js/notes.js, js/path.js).
+
+Checked: 181 of 181 unit tests, release check, docs check, smoke test of 16 screens. Not clean: tools/lint_css.py lists 19 style problems. Not run: the exam, a real iPhone.
+
+Known faults, do not publish before they are fixed: on the راح الحبيب راح recording this version writes 8 long tremolos that are not there; notes under فا قرار are not read.
+
+Next: fix the false tremolos, then run the open exam against build 2026-12-14.4.
+
+### 2026-12-17 [codex] Studio 906 and Recovery 903
+
+Fixed mounting of the tuning comparison on the upload review. Added guarded electronic ending recognition and a listening aid for a measured change of resting note. The js/app.js edits cover upload options, private settings and the build label. The source reader, original songs, microphone worklet and sample bank stayed unchanged. Kept the unmodified event list in the upload log. No public action.
+
+All 160 unit tests passed. Both browser engines passed synthetic review, switching pitch, missing audio and practice storage. Packaged screens passed. The short real-file test changed 51 detected events to 47 in the lesson, then reproduced all 51 through a second read and retained exact original bytes. The 61-second Studio trial kept all 222 raw events and omitted two at the end. On the open music example the lesson used 216 of 220 and played both earlier and later resting points. The packaged Recovery comparison with isolated contexts matched all 4,776 events, practice flags, levels and selected tremolo behavior. An earlier pair varied on one practice flag, traced to a run-to-run difference in the original. Two legacy timing errors in one take were preserved in Recovery and are absent from Studio. No phone installation.
+
+Next: try Recovery on a physical iPhone. Test recorded microphone behavior, more music near end cards, and an independent two-region performance before changing any release default.
+
+### 2026-12-17 [codex] Private Studio 905 practice storage
+
+In a clean private WebKit session a test take failed to save. The request held the actual Blob error before the abort. Added an atomic binary fallback for bounded practice takes in js/takes.js, used report-only lists in js/keep-data.js and the phrase selector, and kept a second fit check before loading the audio. The upload reader, chart files and microphone code did not change. Recovery remains separate.
+
+Both desktop tests passed a 660,686-byte reload, synchronized playback, wrong-speed and deletion checks. A failed replacement retained the original. Overflow and quota cases warned or failed safely. The full local unit, smoke, offline update, recovery, storage and practice checks passed. Simulator and unsigned physical-target builds passed. All 117 Studio and 97 Recovery packaged files matched each target. No device installation or public deployment.
+
+Next: compare a real saved In time take on a phone. Keep the other private preview choices open.
+
+### 2026-12-17 [codex] Private Studio 904
+
+Added opt-in lesson design comparisons, Phrase loop, One note apart, Compare plucks, acoustic review, guarded practice repeats and separate playback and listener switches. js/app.js changes cover routing, lesson fingerboard, uploaded practice selection, recording review, preview settings and boot. js/audio.js changes are in the live listener. The worklet, catalog arrangements and original recorded bank are unchanged. See the Studio guide and private evidence reports. No push, signed build, installation on a physical phone or publication.
+
+Checks included 153 passing unit tests, 16 app screens online and four offline, a saved-take and progress-preserving update and browser worklet streams at 48 kHz using a virtual source. All 67 open audio inputs retained pitch and time versus the earlier clock candidate, no scheduling errors or reversed times. Two practice flags differed from the intermediate cache and matched the original values. All three reference inputs retained the exact saved notes, levels and tremolos in the separate Recovery test. Simulator and unsigned physical-target builds succeeded. The physical microphone and restart remain unverified.
+
+Next: open the separate Recovery project on a physical phone, replay an original after a fresh upload and inspect any interrupted step. Keep the Studio design and sound choices private until the owner chooses.
+
+### 2026-12-17 [codex] Audio storage fallback
+
+Changed js/media.js and the completed upload and save sections in js/my-songs.js. Original media matched SHA-256 after reload on all three target recordings in WebKit and Chromium, including a 58 MB video. A deliberately interrupted second piece, a quota refusal, normal replacement and cleanup all passed. Two uploads in desktop WebKit replaying bridge results from separate real Swift runs retained their audio, passed a hash check, and played after reload. They previously wrote only the notes. No simulator or phone claim for this path.
+
+Next: run a private device save and a Read again on the same clip. Preserve the original if local storage cannot keep a recording.
+
+### 2026-12-17 [codex] Corrected time origin and measured two-course rolls
+
+Private branch only. Updated analyzer, ear insertion, transposition, lesson chips and the test dependency keys. Added exact-pitch comparison and regression tests. Ran all 72 open chart entries, 67 distinct inputs and 3,954 chart events. Raw absolute note times and pitches matched on all inputs. Stale ADD payloads fell from 53 to zero. The browser replay had no scheduling errors, reversals or negative note times. Saved matches stayed at 96.9% made, 94.6% on two charted extracts, 72.7% on short takes, 84.1% on stressed real charts and 95.7% on stressed made charts. Required notes on the takes improved from 67.3 to 69.1%. The separate tremolo check went from 33 to 34 of 34 with no stray span. The corrected test build passed 134 unit tests. These are development results.
+
+Next: compare the proposed changes on the own-device recordings and independently measured clean and mixed passages.
+
+### 2026-12-17 [codex] Bounded comparison memory
+
+Changed js/ear-rate.js and the offline rendering section of js/plucks.js. Fifty scoring comparisons matched exactly. Two additional unit tests cover the old numerical results and silent input. Complete save of a 61-second recording retained 393 renders and reduced sample-buffer constructions from 7,821 to 62. The original browser peak of 870 MiB fell to 369 in this pair. The isolated playback stage measured 284, 505 and 334 MiB in candidate, original, candidate order. All three longer reference charts retained their notes. On 67 distinct open files 66 matched the frozen cache. A paired fresh original and candidate agreed in both changed practice flags for the remaining limiter case. The existing timing error on one older take is unchanged at this checkpoint. Device testing remains open.
+
+Next: verify the native shell, then test the separate recording-clock correction for timestamp and note changes.
+
+### 2026-12-17 [codex] Simple melody candidate
+
+Added js/melody.js, used by the uploaded version in js/library.js. The full pass is retained. Tested held notes, changes of direction, recurring figures, rhythm, ornaments, same-pitch tremolos and immutable inputs. On an existing 90-event full chart Simple covered 52 then 67 events. A separate 63-event Simple chart matched 52 then 62, with one then three extra events. Listen to the tradeoff at normal and practice speeds.
+
+Next: verify chart times after the separate clock correction and repeat the listening comparison.
+
+### 2026-12-17 [codex] Interrupted upload candidate
+
+Private branch only. Changed the boot route in js/app.js and the upload lifecycle in js/my-songs.js. Added an anonymous, expiring stage marker, native chunk validation, cancellation guards, finite sample reuse and offline coverage. The default accuracy logic is unchanged at this checkpoint. The native shell itself is unchanged. Six new receipt and transfer tests passed, 117 total here. Eleven flow tests passed per desktop browser. The 61-second upload saved identically. A first comparison of 67 distinct open recordings differed in two flags on one case. Matched fresh runs of both builds agreed, including both flags. An older take still has a scheduling error. The real phone has not been tested.
+
+Next: isolate peak memory under repeated offline renders before evaluating musical changes.
+
 Format: `## YYYY-MM-DD [agent] short title`, then what changed, what was tested, and "Next:". Never edit
 another agent's entry; add a correction line. Keep entries short.
 

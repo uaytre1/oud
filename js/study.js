@@ -1,0 +1,76 @@
+// The two trial appearances share a private preference, scoped to Studio.
+// A normal app visit never opts into a preview just because of a saved theme.
+const options = ['folio', 'recital', 'original'];
+export function initStudy() {
+  const q = new URLSearchParams(location.search);
+  let previous, choice;
+  try {
+    previous = sessionStorage.getItem('oud.study');
+  } catch { /* temporary tab */ }
+  const requested = q.get('studio') || previous;
+  if (q.has('tiktok') || !requested) return;
+  try {
+    choice = localStorage.getItem('oud.studio.appearance');
+  } catch { /* explicit URL still works */ }
+  const fallback = options.includes(choice) ? choice : 'recital';
+  const current = requested === 'preferred' || requested === 'inlay' ? fallback : requested;
+  if (!options.includes(current)) return;
+
+  const root = document.documentElement;
+  root.dataset.preview = 'local';
+  const choices = document.querySelector('#studyChoices');
+  const buttons = Array.from(choices?.querySelectorAll('button') || []);
+  const apply = value => {
+    if (value === 'original') delete root.dataset.study;
+    else root.dataset.study = value;
+    for (const b of buttons) b.setAttribute('aria-pressed', String(b.value === value));
+    try { sessionStorage.setItem('oud.study', value); } catch { /* optional */ }
+  };
+  apply(current);
+  if (!choices) return;
+  choices.hidden = false;
+  for (const button of buttons) button.addEventListener('click', () => {
+    const value = button.value;
+    if (!options.includes(value)) return;
+    apply(value);
+    try { localStorage.setItem('oud.studio.appearance', value); } catch { /* tab preference only */ }
+    try {
+      const url = new URL(location.href);
+      url.searchParams.set('studio', value);
+      history.replaceState(history.state, '', url);
+    } catch { /* file and native WebViews can restrict history */ }
+  });
+}
+
+export function woodPlate({ W, nut, top, bottom }) {
+  if (!document.documentElement.dataset.study) return '';
+  // Stretch only the grain, leaving the teaching coordinates untouched.
+  return (
+    '<image class="study-wood" href="studio-neck.svg" x="' +
+    (nut + 1) +
+    '" y="' +
+    (top - 9) +
+    '" width="' +
+    (W - nut - 3) +
+    '" height="' +
+    (bottom - top + 18) +
+    '" preserveAspectRatio="none"/>'
+  );
+}
+export function doubleCourse(n, k, y, nut, W, courses) {
+  if (!document.documentElement.dataset.study || k === 6 || k > courses) return '';
+  const on = n && n.string === k;
+  return (
+    '<line class="study-pair' +
+    (on ? ' matched' : '') +
+    '" x1="' +
+    nut +
+    '" x2="' +
+    W +
+    '" y1="' +
+    (y - 2.65) +
+    '" y2="' +
+    (y - 2.65) +
+    '"/>'
+  );
+}

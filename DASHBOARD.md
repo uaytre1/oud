@@ -4,6 +4,14 @@ One page to follow the team. Agents update it after every step, and remove what 
 **The owner's live board is https://uaytre1.github.io/oud/dash/** (he reads it on his phone). Update it with `python3 tools/dash_update.py` (see its header), push, and send an ntfy note with the button "Open the live board".
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
+## 2026-12-17 · Studio and Recovery
+
+The restart-only build preserves the original reference notes. Studio 906 retains practice recordings after the observed desktop WebKit failure. It offers a reversible video-ending review and two local listening examples when supported. The fresh open comparison for Recovery matched 67 of 67 files on notes and flags. One earlier flag varied on the original rerun. The separate Studio build changes interpretation and offers three designs and three practice tools. Recovery and Studio compiled for simulator and physical-device targets without signing. The full open tremolo result is 34/34. Important remaining risks include extra notes, real-world sung material, maqam ambiguity, very fast playing and the unverified physical phone restart. [Guide](docs/memory/teaching-and-ui/studio-preview.md).
+
+## 2026-12-17 · Local preview
+
+The restart candidate explains how to retry and restores a save if it finished just before a reload. Desktop browser tests passed. Phone memory and recovery still need a device check. No release.
+
 ## 2026-12-17 (Claude): live 2026-12-14.4
 - .1 to .4 (15 Dec, Antigravity): uploads keep less echo and fewer extra notes. Known fault: متشابهة بالدور lost 2 right notes and 2 of 3 tremolos. The full exam has not been run on .4.
 - Codex's newer app work (17 Dec) is private on this Mac: not merged, not live.

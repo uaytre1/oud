@@ -1,3 +1,4 @@
+import { analyzerHash } from './dependencies.mjs';
 // THE TREMOLO EXAM in the standard exam print (TREM_EXAM_PRINT, tremolo builder 2026-12-12; tremolo critic round 2, fix 10: a
 // change to the reader showed its tremolo cost nowhere on the card). The 34 cases of the tremolo exam (Support/State/proof/
 // trem-exam/<half>: clip.wav, truth.json, made by tools/lab/proof/trem_exam_make.py and trem_exam_score.py wav) read by the
@@ -10,9 +11,7 @@
 // also: score.mjs and saved.mjs print it under the card with --trem <trem-exam dir>.
 import fs from 'node:fs'; import path from 'node:path'; import crypto from 'node:crypto'; import { spawnSync } from 'node:child_process'; import { fileURLToPath } from 'node:url';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), REPO = path.join(HERE, '..', '..', '..');
-// the analyzer's version, as score.mjs analyzerHash (not imported: score.mjs imports this file while it runs, and a cycle
-// through its top-level await would never settle)
-const analyzerHash = () => crypto.createHash('sha1').update(fs.readFileSync(path.join(REPO, 'js/upload-analyze.js'))).update(fs.readFileSync(path.join(REPO, 'js/notes.js'))).digest('hex').slice(0, 10);
+
 
 export function readTremHalf(dir, half = 'dev') {
   const h = path.join(dir, half), clip = path.join(h, 'clip.wav'), st = fs.statSync(clip);

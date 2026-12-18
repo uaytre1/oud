@@ -1,5 +1,7 @@
-// حب من تحب — the main melody, maqam Nahawand on Sol (سي flat, high مي flat). The part after "صول فا"
-// (فا فا صول لا …) moves to Bayati on Re: its low مي is half-flat (measured 51.3), so it uses the key 'mi'.
+// حب من تحب — the main melody, maqam Bayati on Re (corrected 2026-12-18: the reader on the whole recording, live and
+// 908, and the measured steps say Bayati on Re; "Nahawand on Sol" was typed by hand on 2026-11-21). Its first part
+// circles صول, سي flat, دو, ري (Nahawand on Sol, the upper part); the part after "صول فا" (فا فا صول لا …) comes down to
+// the home ري: its low مي is half-flat (measured 51.3), so it uses the key 'mi'.
 // Player versions are measured pick by pick from performance videos (Basic Pitch note starts, pyin and a
 // harmonic match for each pick's pitch, the player's tuning offset removed), and the melody notes are
 // matched to the Tónos note sheet: matched = main note, the same note again = 'r', anything else = 'g'.
@@ -12,7 +14,7 @@ export default {
   titleEn: 'Hob Min Tihib',
   artist: '',
   part: 'Main melody',
-  maqam: 'Nahawand on Sol',
+  maqam: 'Bayati on Re',
   hiddenVersions: ['simple', 'tonos'],
   versions: [
   {

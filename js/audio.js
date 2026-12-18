@@ -127,8 +127,155 @@ export function micHelp(e) {
   return { kind, title, fix, hint, why: micWhy(e) };
 }
 
+// Optional live practice guard. The analyser supplies only a short high-frequency
+// fingerprint. The listener keeps at most one in RAM and never logs raw samples.
+// All calls use the existing onset window. Late deliveries skip waveform checks.
+function liveAttack(x, sr, at) {
+  const N = Math.round(.070 * sr), j = at - Math.round(.018 * sr);
+  if (j < 3 || j + N > x.length) return null;
+  const wave = new Float32Array(N), L = Math.round(.013 * sr);
+  let energy = 0, high = 0, start = 0, past = 0;
+  for (let i = 0; i < N; i++) {
+    const k = j + i, v = x[k] - 2 * x[k - 1] + x[k - 2];
+    wave[i] = v;
+    energy += v * v;
+    if (i >= L) energy -= wave[i - L] ** 2;
+    if (i === L - 1) past = energy;
+    if (i >= L && energy > high) { high = energy; start = i - L + 1; }
+  }
+  // A real pick usually has an isolated treble edge and a prompt body.
+  // Protect that even when there is vibrato or a moving voice in the room.
+  let edge = 0, tail = 0, front = 0, body = 0;
+  const on = at - j;
+  for (let i = 0; i < Math.round(.020 * sr); i++) {
+    const a = on + i, b = a + Math.round(.031 * sr);
+    edge += wave[a] ** 2; tail += wave[b] ** 2;
+    front += x[j + a] ** 2; body += x[j + b] ** 2;
+  }
+  const picked = edge > 1.6 * tail && front > .25 * body;
+  return { wave, sr, high, past, start, L, picked, front, body };
+}
+
+// A repeated pitch alone is no evidence of a delayed copy. Match the previous
+// pick's sharpest 13 ms plus context to a much quieter copy, within ±18 ms of
+// the new onset. Search on a sparse grid, confirm with all samples.
+function liveEcho(a, b) {
+  if (a.sr > 48000 || a.sr !== b.sr || a.high < 1e-12 || a.high < 4 * a.past || b.high < 1e-12 || b.high > .40 * a.high) return false;
+  const L = a.L, d = Math.round(.018 * a.sr), x = a.wave, y = b.wave;
+  const pad = Math.round(.006 * a.sr);
+  const lo = Math.max(0, a.start - pad), hi = Math.min(x.length, a.start + L + pad);
+  // Compare against a mildly darkened template. If the unfiltered attack
+  // matches as well, the second sound may be a deliberate quiet replay.
+  const dark = new Float32Array(x.length);
+  const alpha = 1 - Math.exp(-2 * Math.PI * 5200 / a.sr);
+  for (let i = 1; i < dark.length; i++) dark[i] = dark[i - 1] + alpha * (x[i] - dark[i - 1]);
+  const correlation = (template, lag, hop, testLevel = false) => {
+    let sum = 0, r0 = 0, r1 = 0, original = 0;
+    const r = Math.max(lo, -lag), end = Math.min(hi, y.length - lag);
+    for (let i = r; i < end; i += hop) {
+      const v = template[i], w = y[i + lag]; sum += v * w; r0 += v * v; r1 += w * w;
+      if (testLevel) original += x[i] * x[i];
+    }
+    if (testLevel && (r1 > .25 * original || r1 < .001 * original)) return 0;
+    return sum / Math.sqrt(Math.max(1e-20, r0 * r1));
+  };
+  const first = Math.max(-d, -a.start), last = Math.min(d, y.length - a.start - L);
+  let best = 0, shift = 0;
+  for (let lag = first; lag <= last; lag++) {
+    const score = correlation(dark, lag, 4);
+    if (score > best) { best = score; shift = lag; }
+  }
+  if (best < .60) return false;
+  const filtered = correlation(dark, shift, 1, true);
+  if (filtered < .68) return false;
+  const plain = Math.max(...[-1, 0, 1].map(d => correlation(x, shift + d, 1)));
+  return filtered > plain + .012;
+}
+
+// A pluck can jump by a whole interval as another string rings. Distinguish
+// that from repeated, continuous small pitch changes in speech. A newly
+// stable pitch protects the player entering through an ongoing voice.
+function liveMovement(t, frames, attack) {
+  let low = Infinity, high = 0;
+  let previous = null, steps = 0, moving = 0, still = 0, recent = 0, settled = 0;
+  for (const f of frames) {
+    if (f.t < t - .65 || f.t > t + .17 || !(f.f0 > 0 && f.conf > .55)) continue;
+    if (previous && f.t - previous.t < .03) {
+      const d = Math.abs(1200 * Math.log2(f.f0 / previous.f0));
+      steps++;
+      if (d >= 8 && d <= 80) moving++;
+      if (d < 6) still++;
+      if (previous.t >= t + .02) {
+        recent++; if (d < 6) settled++;
+        low = Math.min(low, f.f0); high = Math.max(high, f.f0);
+      }
+    }
+    previous = f;
+  }
+  if (!attack || recent < 3 || settled >= .60 * recent) return false;
+  const continuous = recent >= 8 && high / low < 2 ** (1.5 / 12);
+  if (continuous && (attack.picked || attack.front > .5 * attack.body)) return false;
+  return steps >= 20 && moving >= .45 * steps && still <= .35 * steps;
+}
+
+// A hollow tap can excite a stable low resonance. Detect a front-loaded,
+// nearly monotone collapse over a full window, even if the late pitch holds.
+function liveImpact(t, frames) {
+  let peak = -Infinity, previous = null, rises = 0, endSum = 0, n = 0, last = -Infinity;
+  for (const f of frames) {
+    const age = f.t - t;
+    if (age < -.008 || age > .17) continue;
+    if (age <= .04) peak = Math.max(peak, f.db);
+    if (age >= .04 && previous != null && f.db > previous + .8) rises++;
+    previous = f.db;
+    if (age >= .115) { endSum += f.db; n++; last = age; }
+  }
+  return last >= .15 && n >= 3 && rises <= 1 && peak - endSum / n >= 15;
+}
+
+// A sustained tone whose confidence disintegrates without a fresh attack
+// can retrigger as a finger lifts. Never apply this to a fast repeat.
+function liveRelease(t, midi, frames) {
+  let before = 0, after = 0, fresh = 0;
+  for (const f of frames) {
+    const dt = f.t - t;
+    if (dt >= -.12 && dt < 0 && f.conf > .8 && f.f0 > 0 && Math.abs(hzToMidi(f.f0) - midi) < .4) before++;
+    if (dt >= .03 && dt <= .17) { after++; if (f.conf > .8 && f.f0 > 0) fresh++; }
+  }
+  return before >= 5 && after >= 5 && fresh === 0;
+}
+// For ongoing ringing, ask whether the same harmonic pattern continues
+// across the putative pick, with no fresh energy. Use only recent mic data.
+function liveContinuation(x, sr, at, hz) {
+  const N = Math.round(.046 * sr), offset = Math.round(.008 * sr);
+  if (at - N - offset < 0 || at + N + offset > x.length) return null;
+  let before = 0, after = 0, cross = 0, total = 0, tail = 0;
+  const w = 2 * Math.PI / N, ca = Math.cos(w), sa = Math.sin(w);
+  for (let h = 1; h <= 4; h++) {
+    const omega = h * 2 * Math.PI * hz / sr;
+    const c = Math.cos(omega), s = Math.sin(omega);
+    let a = 0, b = 0, p = 0, q = 0;
+    let u = 1, v = 0, z = 1, l = 0;
+    for (let j = 0; j < N; j++) {
+      const d = x[at - N - offset + j], e = x[at + offset + j], k = 1 - z;
+      a += d * k * u; b += d * k * v; p += e * k * u; q += e * k * v;
+      if (h === 1) { total += d * d * k; tail += e * e * k; }
+      const next = u * c - v * s; v = u * s + v * c; u = next;
+      const r = z * ca - l * sa; l = z * sa + l * ca; z = r;
+    }
+    const diff = omega * (N + offset * 2);
+    before += a * a + b * b; after += p * p + q * q;
+    cross += (a * p + b * q) * Math.cos(diff) + (b * p - a * q) * Math.sin(diff);
+  }
+  if (!(before > 0 && after > 0 && total > 0 && tail > 0)) return null;
+  return { similarity: cross / Math.sqrt(before * after), power: after / before,
+    focus: 2 * before / (N * total), focus2: 2 * after / (N * tail) };
+}
+
 export class Listener {
   constructor() {
+    this.guardEnabled = false;   // opt in before start(), independent of upload analysis
+    this.guardSpeech = false;    // experimental, requires guardEnabled
     this.frames = [];            // recent pitch frames {t,f0,conf,db}
     this.onFrame = null;         // (frame) => void
     this.onNote = null;          // (note) => void   note = {t, midi, conf, legato}
@@ -173,6 +320,19 @@ export class Listener {
           const an = this.lowNodes[3]; let size = 2048; while (size < frameSize(ac.sampleRate)) size *= 2;
           an.fftSize = Math.min(32768, size); an.smoothingTimeConstant = 0; this.lowBuf = new Float32Array(an.fftSize);
           this.src.connect(this.lowNodes[0]).connect(this.lowNodes[1]).connect(this.lowNodes[2]).connect(an).connect(this.sink);
+        }
+        this.lastAttack = null;
+        if (this.guardEnabled && ac.createAnalyser) {
+          try {
+            const tap = ac.createAnalyser();
+            tap.fftSize = Math.min(32768, 2 ** Math.ceil(Math.log2(ac.sampleRate * .30)));
+            this.attackBuf = new Float32Array(tap.fftSize);
+            this.attackNode = tap;
+            this.src.connect(tap).connect(this.sink);
+          } catch (_) {
+            // This optional analyser must not prevent normal mic use.
+            this.attackNode?.disconnect(); this.attackNode = null; this.attackBuf = null;
+          }
         }
         // every session starts clean: nothing "still ringing" from the last one
         this.frames = []; this.pending = null; this.lastNote = null; this.lastPickT = null; this.nonPick = []; this.holdWait = []; this.knockT = null;
@@ -224,7 +384,8 @@ export class Listener {
     this.starting = null; this.running = false;
     if (this.stream) this.stream.getTracks().forEach((t) => t.stop());
     if (this.node) { this.node.onprocessorerror = null; this.node.port.onmessage = null; this.node.port.close(); }
-    for (const node of [this.src, this.node, this.sink, ...(this.lowNodes || [])]) if (node) node.disconnect();
+    for (const node of [this.src, this.node, this.sink, this.attackNode, ...(this.lowNodes || [])]) if (node) node.disconnect();
+    this.attackBuf = null; this.attackNode = null; this.lastAttack = null;
     this.lowNodes = null; this.nonPick = []; this.holdWait = [];
     this.stream = null; this.node = null; this.src = null; this.sink = null;
     this.pending = null; this.lastNote = null; this.lastPickT = null; this.frames = [];
@@ -238,6 +399,7 @@ export class Listener {
   _msg(m) {
     if (!this.running) return;
     if (m.type === 'frame') {
+      if (this.lastAttack && m.t - this.lastAttack.t > .8) this.lastAttack = null;
       if (this.log.frames.length < 4000) this.log.frames.push([+m.t.toFixed(3), +m.f0.toFixed(1), +m.conf.toFixed(2), +m.db.toFixed(1)]);
       this.frames.push(m); if (this.frames.length > 400) this.frames.shift();
       this.onFrame && this.onFrame(m);
@@ -300,6 +462,45 @@ export class Listener {
     this.onWeak && this.onWeak(n);
   }
 
+  _guard(p, midi, lvl) {
+    let reason = null, attack = null, ongoing = null, speech = false;
+    const prev = this.lastAttack;
+    if (this.attackNode && this.attackBuf) {
+      const ac = audioCtx(), at = this.attackBuf.length - Math.round((ac.currentTime - p.t) * ac.sampleRate);
+      try { this.attackNode.getFloatTimeDomainData(this.attackBuf); }
+      catch (_) { this.attackBuf = null; this.lastAttack = null; this.log.guardUnavailable = true; return false; }
+      attack = liveAttack(this.attackBuf, ac.sampleRate, at);
+      speech = this.guardSpeech && liveMovement(p.t, this.frames, attack);
+      const weak = attack && !attack.picked && lvl != null && lvl <= 1 && p.rise != null && p.rise < CLICK_STRONG
+        && this.lastPickT != null && p.t - this.lastPickT > .18 && p.t - this.lastPickT < 1.5;
+      if (speech || weak) {
+        const tone = liveContinuation(this.attackBuf, ac.sampleRate, at, midiToHz(midi));
+        // Preserve a new harmonic attack (+6 dB) or an incomplete measurement.
+        if (!tone || tone.power >= 4) speech = false;
+        if (weak) ongoing = tone;
+      }
+      this.attackBuf.fill(0);
+    }
+    if (lvl >= 18 && p.rise >= 12 && liveImpact(p.t, this.frames)) reason = 'impact';
+    else if (speech) reason = 'speech-motion';
+    else if (prev && attack && p.t - prev.t >= .07 && p.t - prev.t <= .55) {
+      const distance = Math.abs(midi - prev.midi), gap = p.t - prev.t;
+      if ((distance < .6 || Math.abs(distance - 12) < .6) && liveEcho(prev.attack, attack)) reason = 'reflection';
+      else if (gap > .42 && distance < .4 && lvl != null && lvl < 1 && attack.high < .01 * prev.attack.high && liveRelease(p.t, midi, this.frames)) reason = 'release';
+    }
+    if (!reason && ongoing && ongoing.similarity > .90 && ongoing.power < 1 && ongoing.focus > .60 && ongoing.focus2 > .5) reason = 'sustain';
+    if (!reason) {
+      this.lastAttack = attack && { t: p.t, midi, attack };
+      return false;
+    }
+    const history = this.log.guarded ||= [];
+    if (history.length < 500) history.push([+p.t.toFixed(3), +midi.toFixed(2), reason]);
+    // Do not leave a tap free to start a legato event. Another picked note
+    // starts a new run normally. No change to the raw onsets or pitch meter.
+    this.legRun = 0; this.legSum = 0; this.lastPickT = null;
+    return true;
+  }
+
   _finishPending(windowEnd = false) {
     const p = this.pending; this.pending = null;
     if (!p) return;
@@ -323,6 +524,7 @@ export class Listener {
       if (f.t < p.t - 0.004) pre = Math.min(pre, f.db); else if (f.t < p.t + 0.06) post = Math.max(post, f.db);
     }
     const lvl = pre < Infinity && post > -Infinity ? post - pre : null;
+    if (this.guardEnabled && !p.low && this._guard(p, midi, lvl)) return;
     // fast repeats (tremolo) re-excite a string that is still loud, so their jump is smaller
     const gap = this.lastNote ? p.t - this.lastNote.t : 9;
     // …unless the pick click is strong: in a fast passage other strings still ring, so a real new note hardly

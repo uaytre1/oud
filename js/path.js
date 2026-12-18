@@ -87,7 +87,7 @@ export const STAGES = [
       { id: 'maqsum', t: 'مقسوم', d: 'For Egyptian songs.', kind: 'pace', pat: 'maqsum', bpm: 60 },
       { id: 'khaliji', t: 'خليجي', kind: 'pace', pat: 'khaliji', bpm: 60, optional: true },
     ],
-    watch: ['قرار strokes on the low فا (string 6), the others on string 3.', 'Count out loud.'],
+    watch: ['Play قرار on the bass course shown for your tuning. Play the other strokes on string 3.', 'Count out loud.'],
     next: 'عربي and رومبا In time at 60.' },
   { title: 'Saba and Sikah: all 8 maqamat', ar: 'الصبا والسيكاه', time: 'Months 5–6',
     why: 'صبا and سيكاه come last in every course.',

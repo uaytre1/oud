@@ -103,3 +103,28 @@ ear", and so that "getting over the test won't work anymore". Before this, chang
    a same-pitch true neighbour under 150 ms) right for the analyzer and as saved, against all other notes. On .79 (analyzer
    5f616e5a82): tremolo exam dev 21 of 34 strict, 25 octave-free; Player 1 real tremolo-kind 36/43 -> 39/43 as saved, the
    made hard copy 10/14 -> 13/14 (the critic's numbers). `node tools/lab/exam/trem.mjs <trem-exam dir> dev --lines` alone.
+11. **The hard part** (2026-12-18, overnight queue A1): whole real recordings the parts above lack (a hand drum, singing,
+   very fast playing, ouds tuned far from normal), each with its known answer: `node tools/lab/exam/hard.mjs
+   ../Support/State/exam/hard [--only id,id]` (one at a time: about 10 minutes the first time, then cached per reader
+   version like score.mjs). The answers are `hard.json`, written by `make_truth.py` in that folder (private: other players'
+   recordings, outside git), each with a line saying where it comes from and how sure it is. Notes are scored by
+   `compare()` above (extra = written notes left over inside the truth's span); اعبر على جفوني has times only and its
+   known strokes are a lower bound (the owner hears faster picks), so only right and extra are scored there. Per
+   recording: the key (tonic) and the maqam family against the known answer. The card is saved in `cards/<reader>.txt`.
+12. **Several recordings of one song against each other** (2026-12-18): `node tools/lab/exam/agree.mjs <result.json> ...
+   [--song name] [--out song.json]` (reader results, cached or from the video maker). Notes count only when another
+   recording plays the same three notes around them; the home note is voted from how long notes last, the pauses after
+   them and each recording's last note; the maqam is named after it among the readings with the same notes (none when no
+   such reading rests there). Lab only. محتار ادور انا, four recordings: Kurd on la (margin 0.66; each alone gave Ajam on fa);
+   شكواي, two recordings: home si♭ in the reader's key, no reading rests there (not right: the truth is sol in that key).
+13. **Re-picks of a ringing note, in the lab** (REPICK, 2026-12-18; not wired into the reader): `node tools/lab/exam/repick.mjs
+   ../Support/State/exam [--rule '{...}'] [--why] [--dump f.json] [--recall --rules '[...]']` applies `js/repick.js` to the
+   CACHED readings (default: build 908's) of the open exam's dev made and real parts and of the hard card, and prints right and
+   added before -> after; `--why` says for each written re-pick where the nearest true note is (same pitch or another, written
+   or not); `--recall` takes written same-pitch repeats out of the made readings and counts how many a rule finds again.
+   Candidates are cached per version of js/repick.js in `<exam dir>/cache/repick/`. Dev half only; the sealed half is never read.
+14. **The key from two witnesses, and the tuning in words** (2026-12-18; lab only): `python tools/lab/exam/key_witness.py
+   ../Support/State/exam/hard <reader version> [id ...] [--sep <video maker jobs dir>]`. Witness 1 is open_strings.py's pitch
+   scatter; witness 2 is where on the neck the notes lie (the share inside first position, 41 + x .. 67 + x); a move is applied
+   only when witness 1 names one and the neck does not speak against it. Prints per item the move, right or wrong against
+   the established answers (TRUE_X in the file, with where each comes from), and the tuning in plain words.

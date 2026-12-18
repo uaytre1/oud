@@ -1,5 +1,7 @@
 // The song library. Add a song: put its file in js/songs/ and list it in SONGS.
 import { NOTES } from './notes.js';
+import { melodyRoles, supportsTremolo } from './melody.js';
+import { forPractice } from './quiet-repeats.js';
 import hobEih from './songs/hob-eih.js';
 import ahibAlLail from './songs/ahib-al-lail.js';
 import hobMinTihib from './songs/hob-min-tihib.js';
@@ -52,11 +54,11 @@ function detectBeat(notes, levels) {
 // A simplified version for learning (2026-12-13, Priority 4): keeps the song's REAL rhythmic skeleton,
 // phrase pauses, melodic turning points, and natural levels while collapsing tremolos into single held
 // beats and stripping quick decorative flicks/ornaments so playback stays immediately recognizable as the song.
-export function simplified(fromVersion) {
+export function simplified(fromVersion, maqam = null) {
   const p = fromVersion.passes[0];
   const rawLevels = Array.isArray(p.levels) && p.levels.length === p.notes.length ? p.levels : null;
   const trems = Array.isArray(p.tremolo) ? p.tremolo : [];
-  const inTrem = (t) => trems.some((sp) => t >= sp.t0 - 0.03 && t <= sp.t1 + 0.03);
+  const uploaded = fromVersion.id === 'upload' && !fromVersion.paced;
   const mainIdx = [];
   p.notes.forEach((n, i) => { if (n[3] !== 'g') mainIdx.push(i); });
   if (!mainIdx.length) return { id: 'simple', name: 'Simple', about: `${fromVersion.name}'s core melody.`, source: `Simplified from ${fromVersion.name}.`, passes: [{ id: 'p1', title: 'First time', end: 1, notes: [] }] };
@@ -79,6 +81,11 @@ export function simplified(fromVersion) {
   }
 
   const beat = detectBeat(p.notes, rawLevels);
+  const melody = uploaded ? melodyRoles(p, maqam) : null;
+  if (uploaded) mainIdx.sort((a, b) => p.notes[a][0] - p.notes[b][0] || a - b);
+  // Keep only real onsets for uploaded songs, even through a long tremolo.
+  // Re-entering a pitch after a change of note starts a fresh run.
+  let lastSpan = -1;
 
   // 1. Collapse single-note tremolos into clean held beat pulses while PRESERVING moving-melody 'flow' rash passages
   //    (2026-12-14: a 'flow' span moves across multiple melody notes, e.g. 4-5 s themes played with rash; collapsing the
@@ -88,10 +95,21 @@ export function simplified(fromVersion) {
   const stage1 = [];
   const holdStep = Math.max(0.58, Math.min(0.75, beat * 1.4));
   const isSingleTrem = (sp) => sp && sp.from !== 'flow';
-  const inSingleTrem = (t) => trems.some((sp) => isSingleTrem(sp) && t >= sp.t0 - 0.03 && t <= sp.t1 + 0.03);
+  const inSingleTrem = (t, key) => trems.some((sp) =>
+    (uploaded ? supportsTremolo(sp, key) : isSingleTrem(sp)) && t >= sp.t0 - 0.03 && t <= sp.t1 + 0.03);
   for (const idx of mainIdx) {
     const n = p.notes[idx], t = n[0], lv = rawLevels ? rawLevels[idx] : 0;
     const ti = trems.findIndex((sp) => t >= sp.t0 - 0.03 && t <= sp.t1 + 0.03);
+    if (uploaded) {
+      const role = melody.roles[idx].role;
+      const held = ti >= 0 && supportsTremolo(trems[ti], n[1]);
+      const prev = stage1.at(-1);
+      if (held && lastSpan === ti && prev && t - prev.t < holdStep) continue;
+      lastSpan = held ? ti : -1;
+      stage1.push({ t, key: n[1], line: n[2], lv, fromTrem: held,
+        protected: role === 'anchor' || role === 'pulse' });
+      continue;
+    }
     if (ti >= 0) {
       const sp = trems[ti];
       if (sp.from === 'flow') {
@@ -141,6 +159,18 @@ export function simplified(fromVersion) {
     const gapPrev = prev ? cur.t - prev.t : 9;
     const mc = mid(cur.key), mp = prev ? mid(prev.key) : null, mn = next ? mid(next.key) : null;
 
+    if (cur.protected) {
+      kept.push(cur); prevOrigSameT = cur.t; continue;
+    }
+
+    // Resolve the complete short X–Y–X figure before dropping Y alone.
+    // Otherwise the landing protection also counts the return as a new pick.
+    if (uploaded && prev && next && prev.key === next.key && cur.key !== prev.key &&
+        next.t - prev.t < .25 && prev.line === next.line && Math.abs(mc - mp) <= 2.6 &&
+        dur < .11 && durNext >= 2.2 * dur && !cur.fromTrem) {
+      i++; continue;
+    }
+
     // (a) Phrase-opening / pre-landing grace flick (< 110 ms stepping straight into a held note)
     if (!cur.fromTrem && next && next.key !== cur.key && dur < 0.11 && mc != null && mn != null && Math.abs(mc - mn) <= 2.6 && durNext >= 2.2 * dur) {
       continue;
@@ -151,6 +181,7 @@ export function simplified(fromVersion) {
     if (!cur.fromTrem && prev && cur.key === prev.key) {
       const sincePrevHit = cur.t - prevOrigSameT;
       prevOrigSameT = cur.t;
+      if (uploaded) continue;   // selected repeat pulses were protected above
       if (sincePrevHit < 0.17) {
         if (rawLevels && cur.lv >= prev.lv + 5) prev.lv = cur.lv;
         continue;   // rapid double-pick (< 170 ms) collapses even across line markers
@@ -200,7 +231,7 @@ export function simplified(fromVersion) {
     const cands = [];
     for (let j = 0; j < p.notes.length; j++) {
       const n = p.notes[j], t = n[0];
-      if (t <= a.t + 0.12 || t >= b.t - 0.12 || inSingleTrem(t)) continue;
+      if (t <= a.t + 0.12 || t >= b.t - 0.12 || inSingleTrem(t, n[1])) continue;
       const lv = rawLevels ? rawLevels[j] : 0;
       const nDur = j + 1 < p.notes.length ? p.notes[j + 1][0] - t : 0.4;
       cands.push({ t, key: n[1], line: n[2], lv, isG: n[3] === 'g', dur: nDur });
@@ -235,6 +266,57 @@ export function simplified(fromVersion) {
       const pick = pool[0];
       flowed.push({ t: pick.t, key: pick.key, line: pick.line, lv: pick.lv });
       lastKey = pick.key; lastT = pick.t;
+    }
+  }
+
+  // Private measured refinements only affect the derived exercise. Re-check
+  // all three source positions so an edit or transposition cannot attach a
+  // saved decision to a different note. No audio processing during playback.
+  if (uploaded && (p.phrasePicks?.length || p.practiceTuning?.length)) {
+    const practice = forPractice(p);
+    if (p.phrasePicks?.length && rawLevels) {
+      const gaps = new Map();
+      for (let i = 0; i + 1 < flowed.length; i++)
+        gaps.set(Math.round(flowed[i].t * 1000), i);
+      const picks = [];
+      for (const q of p.phrasePicks) {
+        const left = gaps.get(Math.round(q.left * 1000));
+        if (left == null) continue;
+        const a = flowed[left], b = flowed[left + 1], n = practice.notes[q.index];
+        if (!n || n[3] === 'g' || n[4] || n[0] !== q.t || n[1] !== q.key || n[1] !== a.key ||
+            Math.abs(a.t-q.left) > .0006 || Math.abs(b.t-q.right) > .0006 ||
+            !(q.t >= a.t+.139 && q.t <= b.t-.139) || inSingleTrem(q.t,q.key) ||
+            picks.some(x=>x.left === left)) continue;
+        picks.push({left, t:n[0], key:n[1], line:n[2], lv:rawLevels[q.index]});
+      }
+      if (picks.length) {
+        flowed.push(...picks);
+        flowed.sort((a,b)=>a.t-b.t);
+      }
+    }
+    for (const q of p.practiceTuning || []) {
+      const n = practice.notes[q.index];
+      if (!n || n[0] !== q.t || n[1] !== q.to || n[3] === 'g') continue;
+      const point = flowed.find(x=>x.t === q.t && x.key === q.key);
+      if (point) point.key = n[1];
+    }
+  }
+
+  // An echo should not reappear as a required rhythm in Simple. Keep
+  // the original anchor. Re-check its time, pitch and line after edits.
+  if (uploaded && p.optionalRepeats?.length) {
+    const echoes = new Map();
+    for (const event of p.optionalRepeats) {
+      if (event.reason !== 'reflection' || !(event.delay > 0)) continue;
+      const raw = p.notes[event.index];
+      if (raw && raw[0] === event.t && raw[1] === event.key && raw[3] === 'r' && !raw[4])
+        echoes.set(raw[0], event);
+    }
+    if (echoes.size) for (let i = flowed.length - 1; i > 0; --i) {
+      const a = flowed[i - 1], b = flowed[i], e = echoes.get(b.t);
+      if (!e || b.key !== e.key || b.key !== a.key || b.line !== a.line ||
+          Math.abs((b.t - a.t) * 1000 - e.delay) > 15 || inSingleTrem(b.t, b.key)) continue;
+      flowed.splice(i, 1);
     }
   }
 
@@ -283,7 +365,7 @@ function prepare(s) {
   // exercises: each version is its own exercise, so its pass id is the version id (progress is kept per pass)
   for (const v of s.versions) if (v.lines && !v.passes) v.passes = [pacedPass(v, s.exercise ? v.id : 'p1')];
   if (!s.exercise && !s.versions.some((v) => v.id === 'simple')) {
-    const simple = simplified(s.versions[0]);
+    const simple = simplified(s.versions[0], s.maqamRead);
     s.versions.splice(1, 0, simple);
   }
   return s;
@@ -337,7 +419,12 @@ function strokeTimes(sp, mine) {   // the strokes js/plucks.js tremoloNotes play
 function showTremolo(sp, k, list) {
   const inWin = (n) => n.t >= sp.t0 - 0.03 && n.t <= sp.t1 + 0.03;
   let segs;
-  if (sp.from === 'flow' && sp.keys && sp.times && sp.keys.length === sp.times.length) {
+  if (sp.alternating && sp.way?.mode === 'flow' && sp.times?.length && NOTES[sp.key] && NOTES[sp.key2]) {
+    // One alternating gesture. The ordinary flow logic would fold every
+    // single stroke into a short touch and could lose the starting key.
+    const mine = list.filter(n => inWin(n) && (n.key === sp.key || n.key === sp.key2));
+    segs = [{ key: sp.key, times: sp.times.slice(), touches: new Set([sp.key2]), mine, alternating: true }];
+  } else if (sp.from === 'flow' && sp.keys && sp.times && sp.keys.length === sp.times.length) {
     const runs = [];   // runs of one key, then touches (TOUCH_MAX strokes or fewer) folded into the run before (or after, at the start)
     sp.keys.forEach((key, i) => { const r = runs[runs.length - 1]; if (r && r.key === key) r.times.push(sp.times[i]); else runs.push({ key, times: [sp.times[i]], touches: new Set() }); });
     segs = [];
@@ -358,6 +445,7 @@ function showTremolo(sp, k, list) {
     if (!g.mine.length || !NOTES[g.key]) return;
     const seg = { span: k + 1, id: `${k + 1}.${j}`, key: g.key, times: g.times.sort((a, b) => a - b), touches: [...g.touches].filter((x) => NOTES[x]), noteTimes: [] };
     const allGrace = g.mine.every((n) => n.grace);
+    if (g.alternating) seg.alternating = true;
     seg.allGrace = allGrace;
     seg.noteTimes = g.mine.filter((n) => allGrace || !n.grace).map((n) => n.t).sort((a, b) => a - b);   // its MAIN notes: every view shows them
     g.mine.forEach((n) => { n.tremSpan = k + 1; n.tremSeg = seg; if (allGrace) n.grace = false; });
@@ -460,7 +548,7 @@ export function linesOf(notes) {
 // (TREM_GROUP), shown as "×N رش" (xLabel; TREM_LABEL 2026-12-12, tremolo critic round 2: رش, the word the lessons and the
 // how-to use, not "tremolo"; the label sits inside the chip, style-tremolo.css).
 export const xLabel = (g) => `×${g.count}${g.tremSpan && g.count > 2 ? ' رش' : ''}`;   // two strokes are just "×2" (lead, 2026-12-03)
-export const touchLabel = (g) => (g.tremSeg && g.tremSeg.touches.length ? '+ ' + g.tremSeg.touches.map((x) => NOTES[x].ar).join(' ') : '');   // TREM_SHOW: the other notes a flow tremolo touches
+export const touchLabel = (g) => (g.tremSeg && g.tremSeg.touches.length ? (g.tremSeg.alternating ? '↔ ' : '+ ') + g.tremSeg.touches.map((x) => NOTES[x].ar).join(' ') : '');   // TREM_SHOW: the other notes a flow tremolo touches
 export function groupsOf(notes, { splitRepeats = false } = {}) {   // splitRepeats: In time (SPLIT_REPEATS), each repeated pick its own chip
   const g = [];
   for (const n of notes) {

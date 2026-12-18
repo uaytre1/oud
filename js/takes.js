@@ -16,21 +16,75 @@ async function tx(mode, fn) {
     return await new Promise((res, rej) => {
       const t = db.transaction(STORE, mode);
       const out = fn(t.objectStore(STORE));
-      t.oncomplete = () => res(out && out.result !== undefined ? out.result : out);
-      t.onerror = t.onabort = () => rej(t.error || new Error('Storage transaction interrupted'));
+      t.oncomplete = () => res(out ? out.result : undefined);
+      let cause;
+      // In WebKit the request contains the original error before the
+      // transaction aborts. Wait for rollback before attempting a retry.
+      t.onerror = (event) => { cause ??= event.target?.error; };
+      t.onabort = () => rej(cause || t.error || new Error('Storage transaction interrupted'));
     });
   } finally { db.close(); }
 }
 
+// Some WebKit stores accept the report and ArrayBuffers, but reject a Blob.
+// A practice take is small. Keep the alternate representation in the same
+// record, so replacement, undo, quota failure and deletion stay atomic. This
+// does not migrate any old take or change the database version.
+const MAX_PACKED_TAKE = 12 * 1024 * 1024;
+function unpackTake(row, reportsOnly = false) {
+  if (!row) return null;
+  const { audioPack, ...take } = row;
+  const valid = audioPack?.v === 1 && audioPack.data instanceof ArrayBuffer &&
+    audioPack.data.byteLength === audioPack.size && audioPack.size > 0 && audioPack.size <= MAX_PACKED_TAKE;
+  if (reportsOnly) {
+    take.audioSize = take.audio?.size || (valid ? audioPack.size : 0);
+    delete take.audio;
+  } else if (valid) {
+    take.audio = new Blob([audioPack.data], { type: audioPack.type });
+  }
+  return take;
+}
+
 export const takes = {
-  async save(take) { try { await tx('readwrite', (s) => s.put(take)); return true; } catch (_) { return false; } },
-  async list() {
+  async save(take) {
     try {
-      const all = await tx('readonly', (s) => s.getAll());
-      return (all || []).sort((a, b) => b.at - a.at);
-    } catch (_) { return []; }
+      await tx('readwrite', (s) => s.put(take));
+      return true;
+    } catch (e) {
+      const blobFailure = e?.name === 'DataCloneError' || e?.name === 'NotSupportedError' ||
+        (e?.name === 'UnknownError' && /blob|file data/i.test(e.message || ''));
+      const audio = take?.audio;
+      if (!blobFailure || !(audio instanceof Blob) || !audio.size || audio.size > MAX_PACKED_TAKE) return false;
+      try {
+        const data = await audio.arrayBuffer();
+        if (data.byteLength !== audio.size) return false;
+        const audioPack = { v: 1, type: audio.type, size: audio.size, data };
+        await tx('readwrite', (s) => s.put({ ...take, audio: null, audioPack }));
+        return true;
+      } catch { return false; }
+    }
   },
-  async get(id) { try { return await tx('readonly', (s) => s.get(id)); } catch (_) { return null; } },
+  async list({ reportsOnly = false } = {}) {
+    try {
+      // Read one row at a time. Retention and phrase matching never need a
+      // copy of every recording in memory.
+      const all = [];
+      await tx('readonly', (s) => {
+        const req = s.openCursor();
+        req.onsuccess = () => {
+          const cursor = req.result;
+          if (!cursor) return;
+          all.push(unpackTake(cursor.value, reportsOnly));
+          cursor.continue();
+        };
+      });
+      return all.sort((a, b) => b.at - a.at);
+    } catch { return []; }
+  },
+  async get(id) {
+    try { return unpackTake(await tx('readonly', (s) => s.get(id))); }
+    catch { return null; }
+  },
   async remove(id) { try { await tx('readwrite', (s) => s.delete(id)); } catch (_) {} },
   async clear() { try { await tx('readwrite', (s) => s.clear()); } catch (_) {} },
 };
