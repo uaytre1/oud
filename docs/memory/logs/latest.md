@@ -122,6 +122,23 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 
 # The last seven days (newest first)
 
+### 2026-12-18 (morning, 9) [claude] Long uploads: where they stop, measured; a finished step is kept (UPLOAD_RESUME, off)
+- Measured with `tools/lab/ui-tests/upload-phone-cost.cjs` (new): the real file input in headless Chromium on the Mac, one recording cut to 60 s, 3 min and 5 min (private, not in git), every step's time, the page process's peak memory (it holds the page and its workers) and the page's long tasks. The Mac was shared with other work, so times vary by up to a third.
+
+  | Recording | Open + resample | Reader (worker) | The Ear | Ear tremolo | Total | Peak memory |
+  |---|---|---|---|---|---|---|
+  | 60 s | 1 s | 66-99 s | 17-19 s | 24-25 s | 108-145 s | 366 MiB |
+  | 3 min | 1 s | 206 s | 59 s | 28 s | 295 s | 484 MiB |
+  | 5 min | 2 s | 355 s | 105 s | 30 s | 493 s | 554 MiB |
+
+- CPU slowed 4 times: Chromium slows the page only ("Operation is only supported for pages, not workers"), so the reader cannot be slowed. Page only, 60 s: The Ear 17 -> 26 s, tremolos 24 -> 32 s, the longest page freeze 388 ms. A phone 4 times slower would need about 4 x 493 s = 33 min for 5 minutes (an estimate, not a measurement).
+- The bar stands at 41 % when The Ear starts and passes 50 % inside it (60 s: 50 % at 112 s of 145). So "stops at about 50 %" means the page died AFTER the reader had finished, with three quarters of the work done, and all of it was lost.
+- Why it dies is not proven. Not memory in Chromium (554 MiB at 5 min, about 40 MiB more a minute); not page freezes (510 ms worst). Most likely time: 8 min on the Mac becomes 15 to 30 min on a phone, and an iPhone suspends a page that leaves the screen and may end it. The Safari engine, which makes two offline audio renders for each note The Ear checks, can only be judged on his phone.
+- Fix, behind UPLOAD_RESUME (js/upload-resume.js, OFF): after the reader, The Ear and the tremolos, the result so far is kept on the phone (one recording, one day). Choosing the same recording again (the restart message says so) goes on from the last finished step. Kept only for the same sound (a fingerprint of the decoded samples), the same build and options; cleared when saved or cancelled. Nothing is computed differently. js/my-songs.js (upload section): finishReading's `from` / `save`, the start of the reading, the restart message. sw.js lists the new file.
+- Tested (switch on, 60 s): page reloaded 5 s after the reader (inside The Ear) and 25 s after it (inside the tremolos), the same file chosen again: the saved notes of every pass and the maqam are exactly the uninterrupted run's; the second try took 42 s and 30 s instead of 145 s. Unit tests 196 of 196 (3 new), release check OK.
+- Not tested: an iPhone, the Safari engine, a real stop of the page by the phone, the 3 and 5 min recordings with the switch on.
+- Next: switch it on after the 5 min interrupted test; then make the reader itself keep its work in pieces (half of its pyin calls are repeats: measured 1633 calls, 825 different, on the 60 s recording).
+
 ### 2026-12-18 (morning, 8) [claude] Build 2026-12-18.908 is LIVE
 - The lead checked the branch itself after Builder 1's GO: a test merge outside Repo (ca12a39): release check OK, docs check OK, 193 of 193 unit tests, the offline update test PASS, the upload review test PASS (Chromium), a walk through home, songs, upload, tuner and settings at 390 px with no page error and no missing file, and a scan of what the merge adds for paths, keys and recordings: nothing.
 - Restore point first: tag restore/before-908 (a git tag) at fb67e57 (build 2026-12-14.4) pushed, and a backup of every branch that was restored into an empty folder and showed that tag and that build.
