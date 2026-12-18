@@ -63,3 +63,32 @@ test('a half-flat written for a plain مي♭ in كرد goes back to مي♭', (
   const notes = [['mi', 51.0], ['mi', 50.95], ['re', 50]].map(([key, fine]) => ({ key, fine }));
   assert.deepEqual(spellChanges(notes, { fam: 'Kurd', tonic: 're' }, K).map((c) => c.to), ['miB', 'miB']);
 });
+import { keepNamer } from '../../../js/maqam-name.js';
+test('keepNamer: switch off (no namer result) changes nothing', () => {
+  const mr = { family: 'Ajam', tonic: 'fa', or: null, uncertain: false, reason: 'home' }, cues = [{ t: 1 }], regions = { upper: 1 };
+  const o = keepNamer(undefined, mr, cues, regions);
+  assert.equal(o.mr, mr); assert.equal(o.cues, cues); assert.equal(o.regions, regions);
+});
+test('keepNamer: the review moved the name (relative Nahawand): the namer\'s sure name is kept, cues dropped', () => {
+  const nm = { fam: 'Kurd', tonic: 'la', sure: true, or: null };
+  const mr = { family: 'Nahawand', tonic: 're', or: { family: 'Ajam', tonic: 'fa' }, uncertain: true, reason: 'relative', rests: 4 };
+  const o = keepNamer(nm, mr, [{ t: 1 }, { t: 9 }], null);
+  assert.deepEqual([o.mr.family, o.mr.tonic, o.mr.or, o.mr.uncertain, o.mr.reason, o.mr.rests], ['Kurd', 'la', null, false, 'home', 4]);
+  assert.deepEqual(o.cues, []); assert.equal(o.regions, null);
+});
+test('keepNamer: same name as the review: its cues stay, the namer decides how sure', () => {
+  const nm = { fam: 'Bayati', tonic: 're', sure: true, or: null };
+  const mr = { family: 'Bayati', tonic: 're', or: null, uncertain: true, reason: 'short' }, cues = [{ t: 1 }, { t: 9 }];
+  const o = keepNamer(nm, mr, cues, null);
+  assert.equal(o.mr.uncertain, false); assert.equal(o.mr.reason, 'home'); assert.equal(o.cues, cues);
+  const a = keepNamer(nm, { ...mr, reason: 'answer', uncertain: true }, cues, null);
+  assert.equal(a.mr.reason, 'answer');
+});
+test('keepNamer: two regions are shown only when they are the namer\'s own pair', () => {
+  const regions = { upper: { family: 'Nahawand', tonic: 'sol' }, lower: { family: 'Bayati', tonic: 're' } };
+  const mr = { family: 'Bayati', tonic: 're', or: regions.upper, uncertain: true, reason: 'regions' };
+  const pair = keepNamer({ fam: 'Bayati', tonic: 're', sure: false, or: { fam: 'Nahawand', tonic: 'sol' } }, mr, [], regions);
+  assert.equal(pair.regions, regions); assert.equal(pair.mr.reason, 'regions');
+  const sure = keepNamer({ fam: 'Bayati', tonic: 're', sure: true, or: null }, mr, [], regions);
+  assert.equal(sure.regions, null); assert.equal(sure.mr.or, null); assert.equal(sure.mr.uncertain, false);
+});

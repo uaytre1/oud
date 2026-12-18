@@ -1109,8 +1109,8 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
         // Derive exercises only after the full reading is final. Evidence
         // for changing a practice pitch must come from the recording.
         try {
-          const [{ restReading }, { pitchEvidence, regionEvidence }, { readEndings }] = await Promise.all([
-            import('./rest-reading.js'), import('./intonation.js'), import('./phrase-endings.js'),
+          const [{ restReading }, { pitchEvidence, regionEvidence }, { readEndings }, { keepNamer }] = await Promise.all([
+            import('./rest-reading.js'), import('./intonation.js'), import('./phrase-endings.js'), import('./maqam-name.js'),
           ]);
           if (job !== me) return;
           const firstPass = song.versions[0].passes[0];
@@ -1126,8 +1126,8 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
             }
             log.octaveReviews=corrections;
           }
-          const { mode: mr, cues } = readEndings(reading, NOTES, restReading(reading, NOTES));
-          const regions = regionEvidence(reading, yEar, NOTES);
+          let { mode: mr, cues } = readEndings(reading, NOTES, restReading(reading, NOTES));
+          let regions = regionEvidence(reading, yEar, NOTES);
           // A second interpretation is a listening cue. Never rewrite
           // pitches or replace the raw first choice on this evidence.
           if (regions) {
@@ -1136,6 +1136,7 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
             mr.reason = 'regions';
             log.regionEvidence = regions;
           }
+          if (r.maqamName) ({ mr, cues, regions } = keepNamer(r.maqamName, mr, cues, regions));   // MAQAM_NAME (on only): its name is kept, the card does not contradict it
           const reviews = pitchEvidence(reading, yEar, NOTES);
           const checkRepeats = optionalPicks();
           const optional = checkRepeats ? quietRepeats(reading, yEar) : [];

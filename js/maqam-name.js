@@ -189,3 +189,20 @@ export function applyMaqamName(res, track, appKeys) {
   }
   return res;
 }
+// MAQAM_NAME in the page (js/my-songs.js, private trial): the review there (restReading, readEndings, regionEvidence)
+// starts from the reader's name and may move it (a relative Nahawand, a second region). When the namer ran (nm =
+// res.maqamName, set only when MAQAM_NAME is on), ITS name and sureness are kept, and what the card shows beside it must
+// not contradict it: the review's listening cues (returns) are kept only for the same home and family, its two regions
+// only when they are the same pair. nm absent: everything exactly as the review made it.
+export function keepNamer(nm, mr, cues, regions) {
+  if (!nm || !mr || !nm.fam || !nm.tonic) return { mr, cues, regions };
+  const or = nm.or ? { family: nm.or.fam, tonic: nm.or.tonic } : null;
+  const sameOr = (a, b) => (!a && !b) || !!(a && b && a.family === b.family && a.tonic === b.tonic);
+  const same = mr.family === nm.fam && mr.tonic === nm.tonic;
+  if (same && sameOr(mr.or || null, or)) {   // the review agrees: keep its words, the namer decides how sure
+    const reason = nm.sure && !['home', 'answer'].includes(mr.reason) ? 'home' : mr.reason;
+    return { mr: { ...mr, uncertain: !nm.sure, reason }, cues, regions };
+  }
+  return { mr: { ...mr, family: nm.fam, tonic: nm.tonic, or, uncertain: !nm.sure, reason: nm.sure ? 'home' : 'shared', namer: true },
+    cues: same ? cues : [], regions: null };
+}
