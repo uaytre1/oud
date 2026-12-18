@@ -2,12 +2,16 @@
 // Input: the JSON files written by maqam_fine.py (notes with their measured pitch, the reader's own name, and the truth
 // in the READER's frame: family + home as the reader names notes, so a wrong key, which is KEY_WITNESS's, is not counted
 // against the name). A confirmed table is a truth for scoring only, never an input to the namer.
-// usage: node tools/lab/exam/maqam_name.mjs <notes dir> [--set tune|look|none] [--names]   (--names: no fine pitch)
+// usage: node tools/lab/exam/maqam_name.mjs <notes dir> [--set tune|look|none] [--names] [--why]   (--names: no fine pitch)
+//        node tools/lab/exam/maqam_name.mjs --exam <exam dir> [--hash h] [--list]   the open exam's DEV half, cached
+//        results, names only (they carry no measured pitch): the home choice alone is tested there. Never the sealed half.
 import fs from 'node:fs';
 import path from 'node:path';
 import { nameMaqam } from '../../../js/maqam-name.js';
 
-const args = process.argv.slice(2), dir = args[0], oset = args.includes('--set') ? args[args.indexOf('--set') + 1] : null;
+const args = process.argv.slice(2);
+if (args[0] === '--exam') { await exam(); process.exit(0); }
+const dir = args[0], oset = args.includes('--set') ? args[args.indexOf('--set') + 1] : null;
 const namesOnly = args.includes('--names');
 const norm = (s) => (s || '').toLowerCase().replace('nahawandnat', 'nahawand');
 const split = (lab) => { const m = /^(\w+) on (\w+)$/i.exec(lab || ''); return m ? [norm(m[1]), norm(m[2])] : [null, null]; };
@@ -35,3 +39,21 @@ for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.json')).sort()) {
   if (args.includes('--why') && m) console.log(`    ${m.why} | ${JSON.stringify(m.cands)}`);
 }
 for (const [k, s] of Object.entries(tally)) if (s.n) console.log(`SET ${k}: ${s.n} with a family (${s.nH} with a home) | reader: family ${s.rF}, home ${s.rH}, both ${s.rB} | new: family ${s.F}, home ${s.H}, both ${s.B}, right among its one or two names ${s.named}, WRONG AND SURE ${s.wrongSure}`);
+
+async function exam() {
+  const { examItems, resultFile, maqamRight, maqamOf } = await import('./score.mjs');
+  const { analyzerHash } = await import('./dependencies.mjs');
+  const edir = args[1], hash = args.includes('--hash') ? args[args.indexOf('--hash') + 1] : analyzerHash(), T = {};
+  for (const x of examItems(edir, 'dev')) {
+    if (!maqamOf(x.maqam)) continue;
+    const f = resultFile(edir, x.audio, hash); if (!fs.existsSync(f)) { console.log('no cached result:', x.id); continue; }
+    const r = JSON.parse(fs.readFileSync(f, 'utf8')); if (r.error) continue;
+    const notes = r.notes.filter((n) => n[1] && r.midi[n[1]] != null).map((n) => ({ t: n[0], midi: r.midi[n[1]], fine: null, opt: n[3] === 'g' }));
+    const m = nameMaqam(notes), t = (T[x.kind] ||= { n: 0, old: 0, oldNamed: 0, neu: 0, named: 0, sureWrong: 0, oldSureWrong: 0 });
+    const ok = (lab) => !!maqamRight(lab, x.maqam), a = !!(m && ok(m.label)), b = a || !!(m && m.or && ok(m.or.label));
+    const o = ok(r.maqam), ob = o || !!(r.maqamOr && ok(`${r.maqamOr.family} on ${r.maqamOr.tonic}`));
+    t.n++; t.old += o; t.oldNamed += ob; t.neu += a; t.named += b; if (m && m.sure && !a) t.sureWrong++; if (!r.maqamOr && !o) t.oldSureWrong++;
+    if (args.includes('--list')) console.log(`${x.kind.padEnd(7)} ${x.id.slice(0, 46).padEnd(46)} truth ${x.maqam.padEnd(18)} old ${String(r.maqam).padEnd(16)}${r.maqamOr ? ' or ' + r.maqamOr.family + ' ' + r.maqamOr.tonic : ''} | new ${m ? m.label + (m.or ? ' or ' + m.or.label : '') : '-'}`);
+  }
+  for (const [k, t] of Object.entries(T)) console.log(`${k.padEnd(7)} ${t.n} | reader: right ${t.old}, among its names ${t.oldNamed}, wrong with no second name ${t.oldSureWrong} | new: right ${t.neu}, among its names ${t.named}, WRONG AND SURE ${t.sureWrong}`);
+}

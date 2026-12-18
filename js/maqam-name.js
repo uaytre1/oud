@@ -59,16 +59,20 @@ export function homeScores(N) {
     held[p] += Math.min(n.dur, 1.5);
     if (i + 1 < N.length && (n.dur >= MAQAM_NAME.PAUSE || n.dur >= MAQAM_NAME.HOLD * usual)) ends[p] += Math.min(n.dur, 2);
   });
-  const tail = N.slice(-MAQAM_NAME.LAST_N);
-  tail.forEach((n, k) => { const p = pc(n); if (p >= 0) last[p] += k + 1; });   // the very last note weighs most
+  // the last notes, the very last most; a quarter-tone note keeps its share (it is no home) so the others are not inflated
+  const tail = N.slice(-MAQAM_NAME.LAST_N); let lastW = 0;
+  tail.forEach((n, k) => { const p = pc(n); lastW += k + 1; if (p >= 0) last[p] += k + 1; });
   // the lowest note held at least 3 % of the time
   const by = new Map(); let T = 0;
   for (const n of N) { const m = Math.round(n.midi); by.set(m, (by.get(m) || 0) + Math.min(n.dur, 1.5)); T += Math.min(n.dur, 1.5); }
   const lowM = Math.min(...[...by].filter(([, v]) => v >= 0.03 * T).map(([m]) => m));
   if (Number.isFinite(lowM)) low[pcf(lowM)] = 1;
   const sh = (a) => { const s = a.reduce((x, y) => x + y, 0); return s ? a.map((v) => v / s) : a; };
-  const H = sh(held), E = sh(ends), L = sh(last);
-  return H.map((_, p) => MAQAM_NAME.W_HELD * H[p] + MAQAM_NAME.W_END * E[p] + MAQAM_NAME.W_LAST * L[p] + MAQAM_NAME.W_LOW * low[p]);
+  const H = sh(held), E = sh(ends), L = last.map((v) => (lastW ? v / lastW : 0));
+  const score = H.map((_, p) => MAQAM_NAME.W_HELD * H[p] + MAQAM_NAME.W_END * E[p] + MAQAM_NAME.W_LAST * L[p] + MAQAM_NAME.W_LOW * low[p]);
+  let lastPc = -1; for (let i = N.length - 1; i >= 0 && lastPc < 0; i--) lastPc = pc(N[i]);
+  score.lastPc = lastPc; score.endsOn = ends.map((_, p) => N.filter((n, i) => i + 1 < N.length && pc(n) === p && (n.dur >= MAQAM_NAME.PAUSE || n.dur >= MAQAM_NAME.HOLD * usual)).length);
+  return score;
 }
 // how many notes clearly side with scale a, and with scale b (same tonic): near a note of one, far from every note of the other
 function sides(N, a, b) {
@@ -94,13 +98,16 @@ export function nameMaqam(notes) {
   const same = cands.filter((c) => c.tonic === win.tonic && c.fam !== win.fam).map((c) => ({ ...c, sides: sides(N, win, c) }));
   const weak = same.filter((c) => c.sides[0] < MAQAM_NAME.DECIDE || c.sides[1] >= c.sides[0]).sort((a, b) => a.cost - b.cost)[0];
   const far = cands.find((c) => c.tonic !== win.tonic);
-  const other = weak || (far && win.home - far.home < MAQAM_NAME.CLOSE ? far : null), close = !!other;
+  // a WHOLE piece comes to rest on its home: the last note is the home and at least two phrases end there. A part that
+  // does not (a middle part, a clip cut short) is never named alone: the next home is named beside it.
+  const rests = home.lastPc === win.tonic && home.endsOn[win.tonic] >= 2;
+  const other = weak || (far && (win.home - far.home < MAQAM_NAME.CLOSE || !rests) ? far : null), close = !!other;
   const step = secondStep(N, win.tonic);
   const why = `rests on ${SOLFA[win.tonic]} (home ${win.home.toFixed(2)}${far ? `, next ${SOLFA[far.tonic]} ${far.home.toFixed(2)}` : ''}); `
     + `notes fit ${label(win)} (${win.cost.toFixed(3)}, best ${best.toFixed(3)})${step != null ? `; second step measured ${step} half steps` : ''}`;
   return {
     fam: win.fam, tonic: SOLFA[win.tonic], label: label(win), sure: !close, or: close ? { fam: other.fam, tonic: SOLFA[other.tonic], label: label(other) } : null,
-    why: why + (weak ? `; ${weak.sides[0]} notes side with ${win.fam}, ${weak.sides[1]} with ${weak.fam}: too few to be sure` : ''), jins: JINS[win.fam], step, cands: cands.slice(0, 5).map((c) => [label(c), +c.cost.toFixed(4), +c.home.toFixed(2)]),
+    rests, why: why + (rests ? '' : '; the piece does not end on it with two phrase ends there: a part, so not sure') + (weak ? `; ${weak.sides[0]} notes side with ${win.fam}, ${weak.sides[1]} with ${weak.fam}: too few to be sure` : ''), jins: JINS[win.fam], step, cands: cands.slice(0, 5).map((c) => [label(c), +c.cost.toFixed(4), +c.home.toFixed(2)]),
   };
 }
 // The measured pitch of each written note, as the lab tool takes it from pYIN: the confidence-weighted median of the

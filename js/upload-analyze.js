@@ -18,6 +18,7 @@
 // Pure functions, no DOM: runs in a Worker (js/upload-worker.js) and in Node for tests (tools/lab/upload_compare.mjs).
 import { alternatingRolls } from './alternating-rolls.js';
 import { DOUBLED, doubledStrokes } from './doubled-strokes.js';
+import { MAQAM_NAME, applyMaqamName } from './maqam-name.js';   // MAQAM_NAME hook (Builder 3)
 import { alignReading, moveOrigin } from './align-reading.js';
 import { classifyScene, scoreOudEvent, highPass4 } from './oud-gate.js';
 export { classifyScene, scoreOudEvent };
@@ -3776,6 +3777,7 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
     res.neuralVetoed = neuralVetoed;
   }
   Object.assign(res, ornPass(res, appKeys, y));   // ORN_*: ornaments onto their main notes
+  if (MAQAM_NAME.ON) applyMaqamName(res, track, appKeys);   // MAQAM_NAME (off): the maqam's name from measured pitch and where the tune rests; notes unchanged
   return completeAnalysis(res, y, appKeys);
 }
 
