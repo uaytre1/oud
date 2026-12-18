@@ -27,6 +27,11 @@ const memMark = (k) => { try { globalThis.__upMark?.(k); } catch (_) { /* a test
 // instead of the page keeping a copy of its own (y22.slice()) all through the reading. Safe only because the reader never
 // writes into it: the bytes that come back are checked equal to the ones sent (tools/ci/unit/upload-memory.test.mjs).
 export const UP_EAR_BACK = false;
+// UP_BANK_LATE: the pluck bank (the oud sound The Ear renders with: 32 MiB of samples) is loaded when the reader has
+// finished, not when the file is chosen (UP_PRELOAD), so it is not held through the reader's peak. When a song was
+// played earlier in the session the bank is already in memory and nothing changes. The Ear waits for the bank either way
+// (js/plucks.js renderPlucks), so its renders are the same.
+export const UP_BANK_LATE = false;
 export function memSwitch(name, on) {
   let v = null;
   try { v = globalThis.localStorage?.getItem('oudcoach.' + name) ?? null; } catch { v = null; }
@@ -968,7 +973,8 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
     // UP_PRELOAD (2026-12-11, the code worker: a 1.3 s freeze just before The Ear, when the pluck bank and the first audio
     // context are made, about 0.3 s for the context alone in Chromium): made now, while the recording is decoded and read
     // in the worker, so it never adds to The Ear's own work; also inside his tap, which iOS wants for audio
-    import('./plucks.js').then((P) => P.loadPlucks()).catch(() => {});
+    const bankLate = memSwitch('upBankLate', UP_BANK_LATE);   // UP_BANK_LATE: after the reader instead
+    if (!bankLate) import('./plucks.js').then((P) => P.loadPlucks()).catch(() => {});
     me.tick = setInterval(() => { if (job !== me || me.state !== 'work') { clearInterval(me.tick); return; } show(me); }, 1000);
     try {
       let ab, full;
@@ -1115,6 +1121,7 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
         catch (err) { stop(); rej(err); }
       });
       memMark('reading received');
+      if (bankLate) import('./plucks.js').then((P) => P.loadPlucks()).catch(() => {});   // UP_BANK_LATE
       if (job !== me) return;
       me.nSugg = (r.suggestions || []).length; me.nTrem = r.earTrem && r.tremolo ? r.tremolo.length : 0;
       step('read'); log.notesRead = kept0?.read ? kept0.read.notes : r.notes.map((n) => n.slice()); log.levelsRead = kept0?.read ? kept0.read.levels : r.levels ? r.levels.slice() : null;

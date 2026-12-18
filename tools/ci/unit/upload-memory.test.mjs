@@ -3,7 +3,7 @@
 // same result. The worker is run here in Node on a short made recording (a few plucked tones), as the page runs it.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { UP_EAR_BACK, memSwitch, resampleJS } from '../../../js/my-songs.js';
+import { UP_EAR_BACK, UP_BANK_LATE, memSwitch, resampleJS } from '../../../js/my-songs.js';
 
 // the worker's world: self.postMessage (the pitch model is skipped, as the native path does: the reading takes 2 s, not 8)
 const posted = [];
@@ -39,6 +39,7 @@ async function read(extra = {}) {
 
 test('the memory switches are off, and a device can turn one on', () => {
   assert.equal(UP_EAR_BACK, false);
+  assert.equal(UP_BANK_LATE, false);
   assert.equal(memSwitch('upEarBack', UP_EAR_BACK), false);   // no localStorage in Node: the constant
   const ls = globalThis.localStorage, store = new Map();
   globalThis.localStorage = { getItem: (k) => store.get(k) ?? null };
