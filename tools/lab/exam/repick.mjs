@@ -114,8 +114,9 @@ if (args.includes('--recall')) {   // the control: written same-pitch repeats ta
       drop.add(i); T2.push(t);
     });
     if (!T2.length) continue; gone += T2.length;
-    const r2 = { ...r, notes: r.notes.filter((_, i) => !drop.has(i)) }, C = repickCandidates(decode(x.audio), r2, NOTES);
-    rules.forEach((u, k) => { const kept = keepRepicks(C, { ...K, ...u }); R[k] += T2.filter((t) => kept.some((c) => Math.abs(c.t - t) <= 0.04)).length; });
+    const y = decode(x.audio), r2 = { ...r, notes: r.notes.filter((_, i) => !drop.has(i)) }, C0 = repickCandidates(y, r2, NOTES);
+    const C = V2 ? nameCandidates(y, r2, keepRepicks(C0, LOOSE).map((c) => ({ ...c })), NOTES, _debug.rfft) : C0;   // v2: the namer on the loose set
+    rules.forEach((u, k) => { const kept = V2 ? judgeRepicks(C, { ...K, ...u }, K2, NOTES, r.offset || 0).kept : keepRepicks(C, { ...K, ...u }); R[k] += T2.filter((t) => kept.some((c) => Math.abs(c.t - t) <= 0.04)).length; });
   }
   rules.forEach((u, k) => out.push(`recall ${JSON.stringify(u)}: ${R[k]} of ${gone} same-pitch repeats found again (${(100 * R[k] / Math.max(1, gone)).toFixed(0)} %)`));
 }

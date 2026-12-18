@@ -14,7 +14,7 @@
 // 40 recordings, 989 s), but on the checked real recordings about half of what it writes is not a same-note stroke (the same
 // stroke seen twice, or a different note whose partials it shares); numbers in the log. Lab: tools/lab/exam/repick.mjs.
 // To try it in the reader: call repickPass last (after completeAnalysis) with REPICK.ON = true.
-export const REPICK = { ON: false, RISE: 3, MARGIN: 3, TREBLE: 7, FLOOR: 0, AFTER: 0.075, UP: 1, SKIP: 0.035, MAX_LEN: 1.5 };
+export const REPICK = { ON: false, AFTER_EAR: true, RISE: 3, MARGIN: 3, TREBLE: 7, FLOOR: 0, AFTER: 0.075, UP: 1, SKIP: 0.035, MAX_LEN: 1.5 };
 const SR = 22050, MS = 22;   // 1 ms frames as the study (sr // 1000 samples)
 const TREBLE_SOS = [[0.12270262522778112, -0.24540525045556225, 0.12270262522778112, 1.0, -0.2854340502424792, 0.08224603131223177], [1.0, 2.0, 1.0, 1.0, 1.44810888916173, 0.5398127758707263], [1.0, -2.0, 1.0, 1.0, -0.6193060342249346, 0.5443657482643461], [1.0, 2.0, 1.0, 1.0, 1.7467579179530632, 0.8272552974804415]];   // scipy butter(4, [4000, 10000], 'bandpass', fs 22050, sos)
 
@@ -197,5 +197,11 @@ export function repickPass(y, res, appKeys, K = REPICK, rfft = null) {
   if (REPICK2.NAMER && rfft) C = nameCandidates(y, res, keepRepicks(C, K), appKeys, rfft);
   const { kept, unnamed } = REPICK2.NAMER && rfft ? judgeRepicks(C, K, REPICK2, appKeys, res.offset || 0) : { kept: keepRepicks(C, K), unnamed: [] };
   res.repickUnnamed = unnamed.map((c) => Math.round(c.t * 1000) / 1000);
-  return addRepicks(res, kept);
+  if (!K.AFTER_EAR) return addRepicks(res, kept);
+  // in the reader: written AFTER The Ear Pass with the other re-strike finders (r.restrikeAfter, written as 'r' unless a note
+  // lies within 60 ms), so The Ear judges the reading it judges today (upload-analyzer-map trap 1)
+  const st = res.start || 0; res.restrikeAfter = res.restrikeAfter || [];
+  for (const c of kept) res.restrikeAfter.push({ t: Math.round((c.t - st) * 1000) / 1000, key: c.key, repick: true });
+  res.repickAt = kept.map((c) => [Math.round((c.t - st) * 1000) / 1000, c.key]);
+  return res;
 }
