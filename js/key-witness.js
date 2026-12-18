@@ -69,7 +69,7 @@ export function chainScore(c, x, chain) {
 export function bestMove(c, chain) {
   const S = []; for (let k = -5; k <= 7; k++) { const s = chainScore(c, k, chain); if (s != null) S.push([k, s]); }
   if (!S.length) return { x: null, s: null, s0: null };
-  S.sort((a, b) => b[1] - a[1] || Math.abs(a[0]) - Math.abs(b[0]));
+  S.sort((a, b) => b[1] - a[1] || a[0] - b[0]);   // a tie goes to the lowest move, as open_strings.py's stable sort
   const z = S.find(([k]) => k === 0);
   return { x: S[0][0], s: S[0][1], s0: z ? z[1] : null };
 }

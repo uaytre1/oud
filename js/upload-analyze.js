@@ -20,6 +20,7 @@ import { alternatingRolls } from './alternating-rolls.js';
 import { DOUBLED, doubledStrokes } from './doubled-strokes.js';
 import { alignReading, moveOrigin } from './align-reading.js';
 import { classifyScene, scoreOudEvent, highPass4 } from './oud-gate.js';
+import { KEY_WITNESS, applyKeyWitness } from './key-witness.js';   // KEY_WITNESS hook (Builder 4)
 export { classifyScene, scoreOudEvent };
 
 // ------------------------------------------------------------------ FFT
@@ -2460,6 +2461,7 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
   progress(0.08, 'Finding the maqam');
   const pm = pyin(y44Py, { fmin: drumDumCut ? 100 : 65, fmax: 900, sr: 44100, frame: 2048, hop: 256 });
   const T = readTuning(ts, track, pm, appKeys), { fits, wp } = T;
+  if (KEY_WITNESS.ON) applyKeyWitness(T, y, SR, ts, { scaleKeys, FAMILIES, USUAL_TONICS, FAM_LABEL });   // KEY_WITNESS hook (Builder 4): the key from the open strings and the neck, before any note is named
   let { win, keys, km, off } = T, shift = T.shift;
   // SOFT_GAP (2026-12-12, the owner's list item 1; form 2): a soft pick only ONE detector catches, inside a long gap
   // between the 2-of-3 picks, is a pick when its treble click rises SG_HF dB (clickDb), pyin hears a pitch there with
@@ -3674,6 +3676,7 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
     nearKey: T.nearKey, fewNotes: T.few, homeSound,
     votes: names.map((n) => n.who), tremTrim: tremTrimmed, tremFlow, crepeFrames: ccache.size, picks: ts.length, merged, dropped: ts.length - D.length, droppedAt, noise, lifted, liftKept, octRunLow, miss2Echo, miss2Open, touches, lowAdded, added, addedFC3, earTrem: EAR_TREM, suggestions: [...earAdd.map((c) => ({ kind: 'ADD', ...c })), ...earRename.map((c) => ({ kind: 'RENAME', ...c })), ...(EAR_REMOVE ? notes.slice(1).filter((n) => n[3] === 'g').map((n) => ({ kind: 'REMOVE', t: n[0], key: n[1], source: 'LISTEN-ONLY' })) : [])].sort((a, b) => a.t - b.t), restruck, quiet, tremolo, byNeighbours, bassBalance: Math.round(bass * 10) / 10, confirmed, lowHeardOnly: low, witnesses: W, end: notes[notes.length - 1][0] + 1,
     seconds: (Date.now() - t0) / 1000,
+    ...(T.keyWitness ? { keyWitness: T.keyWitness } : {}),   // KEY_WITNESS hook (Builder 4): the move, why, and the tuning in words (absent when off)
   };
   Object.assign(res, lastPass(res, appKeys, { dur: y.length / SR, y, scene: preScene, track }));   // TWIN_DROP, RING_BLEED, EXTRA_NOTE_PRUNE, PRE_ATTACK_DROP, OUD_EVENT_GATE
   // NATIVE_ML_RESCUE (iOS CoreML only, 100% inert on web when neural == null): rescue genuinely missed notes inside
