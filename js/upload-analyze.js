@@ -3807,13 +3807,23 @@ export function completeAnalysis(res, y, appKeys) {
 // 0% agree. Refused when, over 5 picks or more, all three agree at under ALL_MIN of them or pyin hears a pitch at under
 // VOICED_MIN. Chosen on the dev half only, with room: its lowest are 13% and 61% (one of his phone takes). Not caught:
 // a voice (it has overtones too; singing reads like a played tune), so the start screen says what works.
-export const OUD_CHECK = { ALL_MIN: 0.07, VOICED_MIN: 0.4, PICKS_MIN: 5 };
+// OUD_CHECK.TWO (2026-12-18, Builder 10; OFF): a real oud under a hand drum and soft singing was refused (the owner's drum
+// clip: agree 0.02). Measured: pyin is ONE pitch tracker, and there it follows the voice / the drum (its names sit at 46-53,
+// at its 100 Hz floor and under every note the other two readers hear), while the harmonic template and the sieve name the
+// same oud-range note at 36% of the picks. So when all three agree too rarely, the recording is still oud when the TWO
+// harmonic readers agree on a note from the low la up (TWO_MIN of the picks; agreements under TWO_LOW are a drum's dum).
+// Measured (Support/State/exam/clips/oudcheck-base.txt): noise 0.07, pure tones 0.10, a darbuka stem 0.06, a separated
+// percussion track 0.20, a separated voice 0.07 stay refused; the drum clip 0.36. It can only accept a recording that the
+// check refuses today (it acts only under ALL_MIN). false = as before.
+export const OUD_CHECK = { ALL_MIN: 0.07, VOICED_MIN: 0.4, PICKS_MIN: 5, TWO: false, TWO_MIN: 0.3, TWO_LOW: 45 };
 export function oudCheck(r) {
   const V = (r.votes || []).filter(Boolean), n = V.length;
   const all = V.filter((v) => v.template != null && v.template === v.pyin && v.pyin === v.sieve).length / Math.max(1, n);
   const voiced = V.filter((v) => v.pyin != null).length / Math.max(1, n);
-  const notOud = n >= OUD_CHECK.PICKS_MIN && (all < OUD_CHECK.ALL_MIN || voiced < OUD_CHECK.VOICED_MIN);
-  return { picks: n, agree: Math.round(all * 100) / 100, voiced: Math.round(voiced * 100) / 100, notOud };
+  const two = V.filter((v) => v.template != null && v.template === v.sieve && v.template >= OUD_CHECK.TWO_LOW).length / Math.max(1, n);
+  const fewAgree = all < OUD_CHECK.ALL_MIN && !(OUD_CHECK.TWO && two >= OUD_CHECK.TWO_MIN);
+  const notOud = n >= OUD_CHECK.PICKS_MIN && (fewAgree || voiced < OUD_CHECK.VOICED_MIN);
+  return { picks: n, agree: Math.round(all * 100) / 100, voiced: Math.round(voiced * 100) / 100, ...(OUD_CHECK.TWO ? { two: Math.round(two * 100) / 100 } : {}), notOud };
 }
 // For the exam's prints only (tools/lab/exam/prints.mjs): the analyzer's own measures, unchanged, reachable from a tool.
 export const _debug = { rfft, WAudio, sieve, DETECTORS, FPS, SR, m2hz, clickDb, bassBalance, rise3, strokeAttacks, flowSpans, trebleAttacks, strokeKeys, bandLevel, shortSpans, strictStrokes };
