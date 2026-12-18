@@ -124,6 +124,27 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 
 # The last seven days (newest first)
 
+### 2026-12-18 (late night) [claude] Maqam: a fresh exam part, Sikah and Huzam, Rast's falling si flat, a part is never sure (Builder 8b, all OFF)
+- Plan (before coding): grow the exam with real recordings in the missing families (truth from two web sources or a
+  player's on-screen title), judge what exists by family, then build the owner's video of the eight maqams: Sikah on mi
+  half-flat, Rast falling through si flat. Proof wrong if any real name changes for the worse or "sure and wrong" rises.
+- Fresh set (written before any namer ran): only 2 real items gained a truth (teacher TikToks titled Hijaz and Kurd,
+  family only); no two-source truth for any of the 7 cached songs. Made melodies in all eight maqams plus Huzam
+  (tools/lab/exam/maqam_made.mjs, 54 items, scored apart with --made; never claimed as real). Real Rast, Nahawand, Ajam,
+  Saba and Sikah recordings with a known maqam are still missing: the owner has to give them.
+- Found: the namer wrote "a part, so not sure" yet showed the name SURE when nothing else fitted (made: 9 sure and wrong).
+- MAQAM_REST (off): such a name is never sure. MAQAM_DIR (off): Rast/Nahawand 7th by melody direction (falling notes may
+  take si flat). MAQAM_SIKAH (off): Sikah and Huzam on half-flat homes, never sure; Rast not sure beside a strong half-flat
+  third; my-songs.js shows "Mi½♭" and Move the song moves it.
+- Numbers (right (sure) / SURE AND WRONG): MAQAM_NAME alone: tune 28 (10) / 2, held 25 (14) / 1 (tonos p1 "Nahawand on
+  sol"), fresh 1 + 1 in "or" / 0, made 37 (30) / 9. All five switches on (REST, DIR, SIKAH, UPPER, JINS): tune 32 (10) / 2
+  (both the doubtful teacher's انتحل), held 25 (9) / 0 with 8 more in the "or", fresh 1 + 1 / 0, made 53 of 54 / 0.
+  DIR and SIKAH change none of the 77 real names (diffed); REST only lowers "sure" (held 14 -> 11, tune 10 -> 8).
+- Measured alone and not built: phrase ends by falling step, first phrase against last (ledger).
+- Not tested: no browser, no iPhone; my-songs.js display change only read, not run in the page.
+- Next: get real recordings with a known maqam in Rast, Sikah, Nahawand, Ajam, Saba from the owner, add them to FRESH in
+  maqam_exam.mjs, and judge REST + DIR + SIKAH on them before any goes on.
+
 ### 2026-12-18 (night) [claude] Maqam: MAQAM_NAME ready to switch on; a bigger exam; MAQAM_JINS and MAQAM_UPPER (Builder 8, all OFF)
 - Plan (before coding): the namer's result was thrown away in the private trial, so first make it survive; then an exam big enough to trust (every recording with a known maqam and a reading or exact notes, a tune half and a held-out half written down first, copies of one recording always in one half, no sealed song); then sort every wrong name by kind and fix the biggest kind with witnesses that must agree before "sure".
 - js/my-songs.js (private trial): when the worker returned res.maqamName (only when MAQAM_NAME is on), keepNamer (js/maqam-name.js) keeps its name and sureness; the review's listening cues stay only for the same home and family, its two regions only for the namer's own pair. Off: unchanged. Commit 29942fc.

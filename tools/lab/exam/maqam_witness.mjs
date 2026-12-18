@@ -9,7 +9,8 @@ import { fitAll, MAQAM_NAME, SOLFA } from '../../../js/maqam-name.js';
 const args = process.argv.slice(2), D = args[0], half = args.includes('--half') ? args[args.indexOf('--half') + 1] : 'tune';
 // the items, exactly as the exam builds them: reuse its loader by importing it with a list flag is not possible, so
 // the exam writes them: node maqam_exam.mjs <dir> --dump <file>
-const items = JSON.parse(fs.readFileSync(path.join(D, 'b8', 'items.json'), 'utf8')).filter((x) => half === 'all' || x.half === half);
+const src = args.includes('--items') ? args[args.indexOf('--items') + 1] : path.join(D, 'b8', 'items.json');   // Builder 8b: another dump (with --made)
+const items = JSON.parse(fs.readFileSync(src, 'utf8')).filter((x) => half === 'all' || x.half === half);
 const pcf = (x) => (((x % 12) + 12) % 12);
 const USUAL = { Bayati: [2, 7, 9], Rast: [0, 7, 5], Hijaz: [2, 7, 9, 0], Saba: [2, 7, 9], Nahawand: [0, 7, 2, 9], Kurd: [2, 7, 9], Ajam: [0, 5, 10, 7], NahawandNat: [0, 7, 2, 9] };
 function prep(notes) {
@@ -53,6 +54,20 @@ const W = {
     const s = {};
     N.forEach((n, i) => { if ((i + 1 === N.length || n.dur >= 0.45) && pcOf(n) >= 0) s[pcOf(n)] = (s[pcOf(n)] || 0) + 1; });
     return pick(s, open, 1.3);
+  },
+  // Builder 8b: phrase ends reached by a FALLING step (the note before is 0.5 to 2.5 half steps higher): a karar is
+  // usually approached from above
+  fallClose: (N, open) => {
+    const s = {};
+    N.forEach((n, i) => { if (i && (i + 1 === N.length || n.dur >= 0.45) && pcOf(n) >= 0) { const d = N[i - 1].p - n.p; if (d >= 0.5 && d <= 2.5) s[pcOf(n)] = (s[pcOf(n)] || 0) + 1; } });
+    return pick(s, open, 1.3);
+  },
+  // Builder 8b: the first phrase's lowest note and the piece's last note agree: a whole piece opens near and closes on its home
+  firstLast: (N, open) => {
+    let k = N.findIndex((n) => n.dur >= 0.45); if (k < 0) return null;
+    const lo = N.slice(0, k + 1).filter((n) => pcOf(n) >= 0).sort((a, b) => a.midi - b.midi)[0];
+    let lp = -1; for (let i = N.length - 1; i >= 0 && lp < 0; i--) lp = pcOf(N[i]);
+    return lo && pcOf(lo) === lp && open.includes(lp) ? lp : null;
   },
   // the usual home of the families that fit: speaks only when exactly one open home is usual for its own family
   usual: (N, open, cands) => { const u = [...new Set(cands.filter((c) => USUAL[c.fam]?.includes(c.tonic)).map((c) => c.tonic))]; return u.length === 1 ? u[0] : null; },
