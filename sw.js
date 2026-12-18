@@ -95,6 +95,7 @@ const ASSETS = [
   "js/alternating-rolls.js",
   "js/doubled-strokes.js",
   "js/maqam-name.js",
+  "js/key-witness.js",
   "js/upload-movie-audio.js",
   "js/upload-worker.js",
   "fonts/fonts.css"

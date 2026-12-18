@@ -136,3 +136,19 @@ ear", and so that "getting over the test won't work anymore". Before this, chang
    tools/lab/exam/maqam_name.mjs --exam <exam dir> [--hash h] [--list]` scores it names-only on the open exam's dev half
    (its cache carries no measured pitch). The list, the truth and the sets chosen before the first run are private
    (Support/State/exam/maqam-name). Nothing is read again.
+16. **The key witness in the app** (KEY_WITNESS, js/key-witness.js, OFF; 2026-12-18): the same two witnesses as item 14, run by
+   the reader on the FIRST names (after the KEY check, before anything else uses them); on a move the notes are named again
+   in the moved reading. Guards (all must pass, else no move and the result says why): 7 different names or more, "no move"
+   scorable, a lead of 0.1 over no move, 2 steady open-string notes, the six-string chain agrees, no oud 3+ half steps high
+   (the فا case excepted), the neck, and a usual home of the same notes. The result carries `keyWitness` {move, why, words,
+   from, the evidence}. Lab: `node tools/lab/exam/key_witness.mjs read <list.json> <cache dir> [from to]` (the whole reader
+   with the switch ON, heavy, under the lock) and `... score <list.json | hard dir> <cache dir> [--final <reader>] [--rule
+   '{...}']` (judges the rule on the kept evidence in a second). Lists, results and held-out set 3 are private (the hard
+   folder's keywitness/).
+   Since 2026-12-18 (Builder 4b) the app runs it on the FINAL notes instead (`keyWitnessLast`, after completeAnalysis; the
+   first-names hook stays behind `KEY_WITNESS.FIRST`, false): a move renames every key of the finished reading (nearest key
+   within 0.3), sets offset + x and the maqam on a usual home. Two guards more: no oud under -3.6 (LOW) and the tune's middle
+   note not below ري (REG_MIN 50). The scatter uses `f0Fast` (one FFT a note; same decisions, about 20x faster). Lab, from
+   cached readings and the decoded sound only: `node tools/lab/exam/key_lists.mjs hard|list|truth ...` builds the lists,
+   `node tools/lab/exam/key_last.mjs <list.json> <scatter cache> [--pitch slow|fast] [--sound raw|hp] [--rule '{...}']`
+   judges them. Lists, results and the ledger are private (Support/State/exam/key/).
