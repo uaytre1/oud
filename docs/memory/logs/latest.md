@@ -124,6 +124,13 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 
 # The last seven days (newest first)
 
+### 2026-12-19 (night) [claude] Docs: no "perfect" حب إيه; a front door for agents; the owner's rules gathered
+- AGENTS.md (80152b6, f9c651e): the حب إيه player-4 version is no longer "the version the owner calls perfect" (owner, 19 December: "It's not perfect ... حب A is not good"); it is the fable method's worked example and no truth for any test.
+- 1bc1cef (an organising agent): AGENTS.md "Start here" names the team folder's START HERE page; docs/memory/README.md no longer sends a fresh chat to the November handoff.
+- Outside the repo (private team folder): every agent's record of the owner's rules gathered and split into the rulebook (184 rules, 23 conflicts, his answers of 19 December written in); the START HERE front door; HANDOVER/19 points 42 to 49.
+- No app code changed; no build. Checked: check_docs on each commit.
+- Next: the fast benchmark to 90 %+ (Builder 10, fix/clips); build 913 with the memory switches (fix/memory), LONG_OPT (fix/speed) and the website patches.
+
 ### 2026-12-18 (night) [claude] Build 2026-12-18.912 is LIVE: the app finds the key itself
 - Builder 4b moved the key witness to the reader's final notes (fix/key 93339aa); a judge merged it onto live 910, found and fixed the interplay with the maqam namer (8d3e447: after a move the namer names the moved notes again; before it, the page showed the witness's name with the namer's "sure"), and said TURN ON; a release agent merged that onto 911 on release/912 and ran every check; the lead added one fix (609e1cb): after a move the tuning step said "an oud tuned 3.8 half steps higher than standard" on شكواي, a tuning the witness rules out; it now shows the witness's own words (checked with a page upload of شكواي in Chromium).
 - Restore point first: restore/before-912 (a git tag) at 134f262, a backup of every branch restored once. The lead re-ran on main: 241 of 241 unit tests, release check; pushed at 23:17; the public site serves 912.

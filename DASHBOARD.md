@@ -4,6 +4,13 @@ One page to follow the team. Agents update it after every step, and remove what 
 **The owner's live board is https://uaytre1.github.io/oud/dash/** (he reads it on his phone). Update it with `python3 tools/dash_update.py` (see its header), push, and send an ntfy note with the button "Open the live board".
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
+## 2026-12-19 (Claude): live 2026-12-18.912
+
+- Live: build 912 (911 plus the key witness: the app finds the key itself; شكواي 1 to 247 of 276 notes right). 910: the maqam namer; 911: a maqam name is sure only where the tune rests.
+- Working tonight (two builders): fast notes, tremolos and the key on low-tuned ouds, measured on a new fast benchmark with exact truth (baseline on 912: certain real songs 86 % right and sure; made fast pieces 10 to 21 %; goal 90 %+); long-upload memory (two changes ready, results identical, the page no longer freezes).
+- Records: every agent's record of the owner's rules gathered into the team folder's rulebook; one front door for agents (START HERE in the team folder); AGENTS.md no longer calls the حب إيه player-4 version perfect.
+- Not tested on a real iPhone.
+
 ## 2026-12-17 · Studio and Recovery
 
 The restart-only build preserves the original reference notes. Studio 906 retains practice recordings after the observed desktop WebKit failure. It offers a reversible video-ending review and two local listening examples when supported. The fresh open comparison for Recovery matched 67 of 67 files on notes and flags. One earlier flag varied on the original rerun. The separate Studio build changes interpretation and offers three designs and three practice tools. Recovery and Studio compiled for simulator and physical-device targets without signing. The full open tremolo result is 34/34. Important remaining risks include extra notes, real-world sung material, maqam ambiguity, very fast playing and the unverified physical phone restart. [Guide](docs/memory/teaching-and-ui/studio-preview.md).
