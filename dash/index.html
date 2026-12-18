@@ -4,95 +4,83 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#120a05">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#14100c" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f5ecd9" media="(prefers-color-scheme: light)">
 <title>Oud Coach · live</title>
 <link rel="icon" href="../icon.svg">
 <link rel="stylesheet" href="../fonts/fonts.css">
 <style>
-/* The team's live board for the owner, read on a phone. Same look as the app ("Stage": dark wood, brass, one font).
-   One column; the top says what is happening now; everything else is short lists. Data: status.json, re-read every 45 s. */
-:root { --bg: #120a05; --card: #21150c; --card2: #2c1d11; --line: #3b2a1c; --text: #f6e7cf; --muted: #c9ae88;
-  --gold: #f2b24c; --gold-soft: #f2b24c33; --on-gold: #1d1108; --ok: #8fd3a3; --ok-soft: #8fd3a333; --bad: #e06b55; --info: #8fb8e0;
-  --radius: 18px; --ui: 'Archivo', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; --ar: 'Noto Naskh Arabic', 'Geeza Pro', serif; color-scheme: dark; }
+/* The team's live board for the owner, read on a phone from an ntfy link. Page 11: calm, one column, one clear order.
+   Data: status.json, re-read every 45 s (fields: see tools/dash_update.py; optional: ready, chosen, failed). */
+:root { --bg: #f5ecd9; --card: #fffaf0; --card2: #f1e5cc; --line: #e2d2b2; --text: #2a1d12; --muted: #6f5a44;
+  --gold: #8a6a2f; --gold-soft: #d9b88240; --on-gold: #1d1108; --btn: #d9b882; --ok: #4f8a5b; --ok-soft: #4f8a5b26; --bad: #b5503c; --info: #3f6f9e;
+  --radius: 18px; --ui: 'Archivo', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; --ar: 'Noto Naskh Arabic', 'Geeza Pro', serif; color-scheme: light dark; }
+@media (prefers-color-scheme: dark) { :root { --bg: #14100c; --card: #1f1812; --card2: #2a2018; --line: #33281e; --text: #f5ecd9; --muted: #bba98e;
+  --gold: #d9b882; --gold-soft: #d9b88229; --btn: #d9b882; --ok: #8fcf9d; --ok-soft: #8fcf9d26; --bad: #e06b55; --info: #8fb8e0; } }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html, body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.45 var(--ui); }
-body { background: radial-gradient(130% 40% at 50% 0%, #4a2b14 0%, #241409 46%, var(--bg) 100%) no-repeat, var(--bg); min-height: 100vh; }
-.wrap { max-width: 720px; margin: 0 auto; padding: 0 max(16px, env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); display: grid; gap: 22px; }
-header.top { position: sticky; top: 0; z-index: 5; margin: 0 -16px; padding: calc(10px + env(safe-area-inset-top)) 16px 10px; display: flex; align-items: center; gap: 10px;
-  background: linear-gradient(#2a180b, #2a180bee); border-bottom: 1px solid var(--line); }
+html, body { margin: 0; background: var(--bg); color: var(--text); font: 18px/1.5 var(--ui); -webkit-text-size-adjust: 100%; }
+.wrap { max-width: 680px; margin: 0 auto; padding: 0 max(18px, env(safe-area-inset-right)) calc(48px + env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left)); display: grid; gap: 30px; }
+header.top { position: sticky; top: 0; z-index: 5; margin: 0 -18px; padding: calc(10px + env(safe-area-inset-top)) 18px 10px; display: flex; align-items: center; gap: 10px;
+  background: color-mix(in srgb, var(--bg) 92%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
 .brand { font-weight: 700; letter-spacing: .01em; }
 .live { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
-.dot { width: 9px; height: 9px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 0 var(--ok-soft); }
+.dot { width: 9px; height: 9px; border-radius: 50%; background: var(--ok); }
 .stale .dot { background: var(--gold); } .off .dot { background: var(--bad); }
-@media (prefers-reduced-motion: no-preference) { .dot { animation: pulse 2.4s ease-out infinite; } @keyframes pulse { 0% { box-shadow: 0 0 0 0 #8fd3a366; } 100% { box-shadow: 0 0 0 10px #8fd3a300; } } .stale .dot, .off .dot { animation: none; } }
-h1 { margin: 6px 0 0; font-size: clamp(24px, 6.4vw, 34px); line-height: 1.15; font-weight: 700; text-wrap: balance; }
-.sub { margin: 8px 0 0; color: var(--muted); }
-h2 { margin: 0 0 10px; font-size: 13px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: var(--gold); }
+h1 { margin: 10px 0 0; font-size: clamp(25px, 6.6vw, 34px); line-height: 1.2; font-weight: 700; text-wrap: balance; }
+.sub { margin: 10px 0 0; color: var(--muted); }
+h2 { margin: 0 0 12px; font-size: 13px; font-weight: 650; letter-spacing: .12em; text-transform: uppercase; color: var(--gold); }
 section { min-width: 0; }
-.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 4px 16px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 2px 18px; }
+.card + .card { margin-top: 12px; }
 ul { list-style: none; margin: 0; padding: 0; }
-li { padding: 13px 0; border-top: 1px solid var(--line); display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; align-items: start; }
+li { padding: 15px 0; border-top: 1px solid var(--line); display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; align-items: start; }
 li:first-child { border-top: 0; }
 li b { font-weight: 600; }
-li .d { grid-column: 2; color: var(--muted); font-size: 15px; }
-.mk { min-width: 26px; text-align: center; font-variant-numeric: tabular-nums; color: var(--muted); font-size: 14px; padding-top: 2px; }
-.tick { color: var(--ok); font-weight: 700; }
-.chip { display: inline-block; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; padding: 3px 9px; border-radius: 999px; margin-top: 2px; white-space: nowrap; }
-.working { background: var(--ok-soft); color: var(--ok); } .waiting { background: var(--gold-soft); color: var(--gold); } .thinking { background: #8fb8e033; color: var(--info); } .idle { background: #ffffff14; color: var(--muted); }
-.new { display: inline-block; margin-left: 8px; font-size: 11px; font-weight: 700; letter-spacing: .06em; padding: 1px 7px; border-radius: 999px; background: var(--gold); color: var(--on-gold); vertical-align: 2px; }
-.you { background: linear-gradient(#3a2410, #2c1d11); border-color: #6b4a22; }
-.you h2 { color: var(--text); }
-.nums { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.num { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; }
-.num .v { font-size: 34px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
-.num .v small { font-size: 15px; font-weight: 500; color: var(--muted); margin-left: 4px; }
-.num .l { margin-top: 6px; font-size: 15px; } .num .w { color: var(--muted); font-size: 13px; }
-.bar { margin-top: 10px; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; } .bar i { display: block; height: 100%; background: var(--gold); border-radius: 3px; }
-.rate { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; }
-.rate b { grid-column: 1; } .rate .score { grid-column: 2; grid-row: 1; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--gold); white-space: nowrap; }
-.rate .score small { color: var(--muted); font-weight: 500; }
-.rate .role { grid-column: 1 / -1; color: var(--muted); font-size: 13px; }
-.rate .meter { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; margin: 6px 0 4px; } .rate .meter i { display: block; height: 100%; background: var(--gold); border-radius: 3px; }
-.rate .d { grid-column: 1 / -1; }
-.ask { background: linear-gradient(#3a2410, #2c1d11); border: 1px solid #6b4a22; border-radius: var(--radius); padding: 16px; margin-bottom: 12px; }
-.ask b { display: block; font-size: 18px; } .ask p { margin: 6px 0 12px; color: var(--muted); font-size: 15px; }
+li .d { grid-column: 2; color: var(--muted); font-size: 16px; }
+ul.flat li { grid-template-columns: 1fr; } ul.flat li .d, ul.flat li .pk { grid-column: 1; }
+.pk { color: var(--gold); font-weight: 600; }
+.mk { min-width: 26px; text-align: center; font-variant-numeric: tabular-nums; color: var(--muted); font-size: 14px; padding-top: 3px; }
+.new { display: inline-block; margin-left: 8px; font-size: 11px; font-weight: 700; letter-spacing: .06em; padding: 1px 7px; border-radius: 999px; background: var(--btn); color: var(--on-gold); vertical-align: 2px; }
+.ask { background: var(--card); border: 1px solid var(--btn); border-radius: var(--radius); padding: 18px; margin-bottom: 12px; }
+.ask b { display: block; font-size: 19px; } .ask p { margin: 6px 0 14px; color: var(--muted); font-size: 16px; }
 .ask .opts { display: flex; flex-wrap: wrap; gap: 10px; }
 button { font: inherit; color: inherit; touch-action: manipulation; cursor: pointer; }
-.btn { border: 1px solid var(--line); background: var(--card2); border-radius: 14px; padding: 12px 16px; font-weight: 600; min-height: 46px; }
-.btn.go { background: var(--gold); color: var(--on-gold); border-color: var(--gold); }
+.btn { border: 1px solid var(--line); background: var(--card2); border-radius: 14px; padding: 12px 18px; font-weight: 600; min-height: 48px; }
+.btn.go { background: var(--btn); color: var(--on-gold); border-color: var(--btn); }
 .btn:disabled { opacity: .55; }
-.btn:focus-visible, textarea:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.btn:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .ask .snd { margin: 0 0 12px; } .ask .snd .fn { font-weight: 600; margin-bottom: 6px; } .ask audio { display: block; width: 100%; }
 .ask a.open { display: inline-block; margin-top: 6px; color: var(--gold); font-size: 14px; }
 .ask .sent { color: var(--ok); font-weight: 600; }
-.chat { padding: 14px 16px; }
-.thread { display: grid; gap: 8px; max-height: 52vh; overflow-y: auto; }
+.chat { padding: 16px 18px; }
+.thread { display: grid; gap: 8px; max-height: 50vh; overflow-y: auto; }
 .thread:empty::before { content: "No messages yet. Anything you write here reaches me on the Mac."; color: var(--muted); font-size: 15px; }
-.bub { max-width: 86%; padding: 9px 12px; border-radius: 14px; font-size: 16px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.bub { max-width: 86%; padding: 10px 13px; border-radius: 16px; font-size: 16px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .bub small { display: block; margin-top: 3px; font-size: 12px; color: var(--muted); }
 .bub audio { display: block; width: 100%; min-width: 230px; margin-top: 8px; } .bub .fn { margin-top: 6px; font-weight: 600; font-size: 15px; }
-.bub.me { justify-self: end; background: var(--gold-soft); border: 1px solid #6b4a22; }
+.bub.me { justify-self: end; background: var(--gold-soft); border: 1px solid var(--btn); }
 .bub.cl { justify-self: start; background: var(--card2); border: 1px solid var(--line); }
 #say { display: grid; grid-template-columns: 1fr auto; gap: 10px; margin-top: 12px; align-items: end; }
-textarea { font: inherit; color: var(--text); background: #1a100a; border: 1px solid var(--line); border-radius: 14px; padding: 11px 12px; resize: vertical; min-height: 46px; width: 100%; }
-#send { background: var(--gold); color: var(--on-gold); border: 0; border-radius: 14px; padding: 0 18px; font-weight: 700; min-height: 46px; }
+textarea { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 14px; padding: 11px 12px; resize: vertical; min-height: 48px; width: 100%; }
+#send { background: var(--btn); color: var(--on-gold); border: 0; border-radius: 14px; padding: 0 20px; font-weight: 700; min-height: 48px; }
 .chat .d { color: var(--muted); font-size: 14px; margin: 10px 0 0; }
-.small { font-size: 14px; margin-top: 8px; }
-ul.plain li { grid-template-columns: 18px 1fr; padding: 11px 0; }
-ul.plain li b { font-weight: 600; } ul.plain li .d { grid-column: 2; }
-.m { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-top: 7px; }
+.small { font-size: 14px; margin-top: 10px; }
+ul.plain li { grid-template-columns: 18px 1fr; }
+.m { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-top: 8px; }
 .m.in { background: var(--gold); } .m.la { border: 2px solid var(--muted); } .m.yo { background: var(--info); } .m.do { background: var(--ok); }
-.k { white-space: nowrap; margin-right: 10px; } .k .m { margin: 0 5px 0 0; vertical-align: -1px; }
+.k { white-space: nowrap; margin-right: 12px; } .k .m { margin: 0 5px 0 0; vertical-align: -1px; }
 li.isdone b { color: var(--muted); font-weight: 500; } li.isdone .d { display: none; }
-.chart { padding: 16px; display: grid; gap: 14px; }
+.chart { padding: 18px; display: grid; gap: 16px; }
 .row { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: baseline; }
-.row .lab { font-weight: 600; } .row .val { font-weight: 700; font-size: 22px; font-variant-numeric: tabular-nums; } .row .val small { font-size: 13px; font-weight: 500; color: var(--muted); margin-left: 6px; }
-.track { grid-column: 1 / -1; position: relative; height: 12px; border-radius: 6px; background: var(--line); }
-.track i { position: absolute; inset: 0 auto 0 0; border-radius: 6px; background: var(--gold); } .track i.ok { background: var(--ok); }
+.row .lab { font-weight: 600; } .row .val { font-weight: 700; font-size: 24px; font-variant-numeric: tabular-nums; } .row .val small { font-size: 13px; font-weight: 500; color: var(--muted); margin-left: 6px; }
+.track { grid-column: 1 / -1; position: relative; height: 8px; border-radius: 4px; background: var(--line); }
+.track i { position: absolute; inset: 0 auto 0 0; border-radius: 4px; background: var(--btn); } .track i.ok { background: var(--ok); }
 .track .goal { position: absolute; top: -4px; bottom: -4px; width: 2px; left: 95%; background: var(--text); }
-details.more { border-top: 1px solid var(--line); padding-top: 14px; } details.more summary { cursor: pointer; font-size: 13px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: var(--gold); margin-bottom: 10px; }
+details.more summary { cursor: pointer; font-size: 13px; font-weight: 650; letter-spacing: .12em; text-transform: uppercase; color: var(--gold); margin-bottom: 12px; list-style: none; }
+details.more summary::-webkit-details-marker { display: none; } details.more summary::after { content: " ›"; } details.more[open] summary::after { content: " ⌄"; }
 .foot { color: var(--muted); font-size: 14px; text-align: center; }
-.ar { font-family: var(--ar); }
+.ar, [lang=ar] { font-family: var(--ar); }
 [hidden] { display: none !important; }
 </style>
 </head>
@@ -100,6 +88,12 @@ details.more { border-top: 1px solid var(--line); padding-top: 14px; } details.m
 <div class="wrap">
   <header class="top" id="top"><span class="brand">Oud Coach</span><span class="live" id="live"><span class="dot"></span><span id="ago">loading</span></span></header>
   <div><h1 id="headline">Loading the latest…</h1><p class="sub" id="sub"></p></div>
+  <section id="readyBox" hidden><h2>Ready for you</h2><div class="card"><ul id="ready" class="flat"></ul></div><p class="sub small">On your Mac, in Downloads → TikTok - Ready to post. Posting and sending stay with you.</p></section>
+  <section id="chosenBox" hidden><h2>I chose this for you</h2><div class="card"><ul id="chosen" class="flat"></ul></div></section>
+  <section id="onlyYou"><h2>Only you can do</h2>
+    <div id="youBox" hidden><div id="you"></div></div>
+    <div class="card" id="yoursCard" hidden><ul id="yoursList" class="plain"></ul></div>
+  </section>
   <section id="talk"><h2>Talk to me</h2>
     <div class="card chat">
       <div id="thread" class="thread" aria-live="polite"></div>
@@ -108,11 +102,12 @@ details.more { border-top: 1px solid var(--line); padding-top: 14px; } details.m
       <p class="d" id="sayState" role="status"></p>
     </div>
   </section>
-  <section id="youBox" hidden><h2>Needs your answer</h2><div id="you"></div></section>
+  <section><h2>Working on now</h2><div class="card"><ul id="now" class="plain"></ul></div></section>
+  <section id="nextBox" hidden><h2>Next</h2><div class="card"><ul id="next" class="flat"></ul></div></section>
   <section><h2>Notes right, out of 100</h2><div class="card chart" id="nums"></div><p class="sub small" id="numNote">Measured on recordings the fixes never saw. The line is the goal: 95.</p></section>
-  <section><h2>Right now</h2><div class="card"><ul id="now" class="plain"></ul></div></section>
-  <section><h2>To do</h2><div class="card"><ul id="asks" class="plain"></ul></div><p class="sub small">Everything you ask goes on this list at once. <span class="k"><i class="m in"></i>in work</span> <span class="k"><i class="m la"></i>later</span> <span class="k"><i class="m yo"></i>yours</span> <span class="k"><i class="m do"></i>done</span></p></section>
-  <details class="more"><summary>What changed today</summary><div class="card"><ul id="changed"></ul></div></details>
+  <section><h2>Your to-do list</h2><p class="sub small" id="askCount" style="margin:-4px 0 12px"></p><div class="card"><ul id="asks" class="plain"></ul></div><p class="sub small">Everything you ask goes on this list at once. <span class="k"><i class="m in"></i>in work</span> <span class="k"><i class="m la"></i>later</span> <span class="k"><i class="m yo"></i>yours</span> <span class="k"><i class="m do"></i>done</span></p></section>
+  <details class="more" open><summary>What changed</summary><div class="card"><ul id="changed"></ul></div></details>
+  <section id="failedBox" hidden><h2>What failed, and why</h2><div class="card"><ul id="failed" class="flat"></ul></div></section>
   <details class="more"><summary>The team, rated</summary><div class="card"><ul id="team"></ul></div><p class="sub small" id="teamNote"></p></details>
   <p class="foot" id="foot"></p>
 </div>
@@ -127,7 +122,7 @@ let S = null, lastSeen = 0; try { lastSeen = +localStorage.getItem('oud.dash.see
 const read = (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } }, save = (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} };
 const hk = (location.hash.match(/[#&]t=([A-Za-z0-9_-]{8,64})/) || [])[1]; if (hk) { save('oud.dash.key', hk); history.replaceState(null, '', location.pathname); }
 const KEY = hk || read('oud.dash.key'); let answered = {}; try { answered = JSON.parse(read('oud.dash.answered') || '{}'); } catch (_) {}
-const CH = 'https://ntfy.sh/', ATT = {}, PAGE = 10;      // PAGE: when status.json asks for a newer page, this one reloads itself
+const CH = 'https://ntfy.sh/', ATT = {}, PAGE = 11;      // PAGE: when status.json asks for a newer page, this one reloads itself
 async function post(text) {
   $('sayState').textContent = 'Sending…';
   try { const r = await fetch(CH + KEY, { method: 'POST', body: text, headers: { Title: 'From the live board' } }); if (!r.ok) throw 0; $('sayState').textContent = 'Sent. I answer here and by ntfy.'; return true; }
@@ -172,6 +167,7 @@ function render() {
   $('teamNote').textContent = S.team_note || '';
   $('changed').replaceChildren(...S.changed.map((x) => item(x.t, '', x.title, x.note, Date.parse(x.at || 0) > lastSeen && lastSeen > 0)));
   $('foot').textContent = `Live build ${S.build}. This page refreshes by itself.`;
+  extras();
   ago();
   setTimeout(() => { try { localStorage.setItem('oud.dash.seen', String(Date.now())); } catch (_) {} }, 6000);
 }
@@ -180,6 +176,21 @@ async function load() {
   catch (_) { $('live').classList.add('off'); if (!S) $('headline').textContent = 'Cannot reach the page right now. It will try again.'; }
 }
 load(); setInterval(load, 45000); setInterval(ago, 20000); document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+
+// Optional fields (added with page 11). Each list is hidden when its field is absent or empty.
+function extras() {
+  const fill = (box, list, rows) => { $(box).hidden = !(rows && rows.length); $(list).replaceChildren(...(rows || []).map((x) => { const li = el('li'); const t = el('b', '', x.title || x.what || ''); t.dir = 'auto'; li.append(t, el('span', 'd', x.note || '')); if (x.pick) { const p = el('span', 'pk', x.pick); li.insertBefore(p, li.lastChild); li.lastChild.textContent = (x.why ? x.why + ' ' : '') + 'Tell me if you want the other one.'; } return li; })); };
+  fill('readyBox', 'ready', S.ready);
+  fill('chosenBox', 'chosen', S.chosen);
+  fill('failedBox', 'failed', S.failed);
+  fill('nextBox', 'next', S.next);
+  const yours = (S.asks || []).filter((x) => x.state === 'yours');
+  $('yoursList').replaceChildren(...yours.map((x) => { const li = el('li'); li.append(el('i', 'm yo'), el('b', '', x.title), el('span', 'd', x.note || '')); return li; }));
+  $('yoursCard').hidden = !yours.length;
+  $('onlyYou').hidden = !yours.length && !(S.needs_you && S.needs_you.length);
+  const counts = { done: 0, building: 0, later: 0, yours: 0 }; (S.asks || []).forEach((x) => { counts[x.state] = (counts[x.state] || 0) + 1; });
+  $('askCount').textContent = `${counts.done} done · ${counts.building} in work · ${counts.yours} yours · ${counts.later} later`;
+}
 </script>
 </body>
 </html>

@@ -1,8 +1,8 @@
 {
- "updated": "2026-12-18T03:19:13+03:00",
+ "updated": "2026-12-18T03:28:46+03:00",
  "build": "2026-12-14.4",
  "headline": "Night work: fast notes, the drum, the maqam, your video maker",
- "sub": "The live app is unchanged. The newer one is in test.",
+ "sub": "The live app is unchanged. One big list is ready: 174 items.",
  "needs_you": [],
  "now": [
   {
@@ -167,7 +167,7 @@
  ],
  "team": [],
  "team_note": "",
- "page": 10,
+ "page": 11,
  "asks": [
   {
    "title": "Listen to the new whole version of the fast song",
@@ -273,6 +273,66 @@
    "title": "Downloads sorted, nothing deleted",
    "state": "done",
    "note": "Songs in folders by name."
+  }
+ ],
+ "ready": [
+  {
+   "title": "Whole songs for followers",
+   "note": "Three songs with note sheets, each with a phone-size copy. In Downloads, TikTok - Ready to post, For followers."
+  },
+  {
+   "title": "Short videos to post",
+   "note": "Seven songs, dark and light, with captions."
+  },
+  {
+   "title": "The one big list",
+   "note": "174 things you asked for, in one list. 48 done, 53 being worked on."
+  }
+ ],
+ "chosen": [
+  {
+   "what": "Video look for the next post",
+   "pick": "Dark",
+   "why": "Both posts with real numbers were dark."
+  },
+  {
+   "what": "The old post with the wrong maqam",
+   "pick": "Leave it, post the corrected one, pin a comment",
+   "why": "It has views and saves, and the tune in it is right."
+  },
+  {
+   "what": "Which corrected version",
+   "pick": "The one in لا",
+   "why": "It follows the player and his own sheet."
+  },
+  {
+   "what": "Drum cleaning",
+   "pick": "Off for reading",
+   "why": "It sounds cleaner but writes more wrong notes for now."
+  },
+  {
+   "what": "The newer app",
+   "pick": "Live when its tests pass",
+   "why": "The old one is saved as a restore point."
+  },
+  {
+   "what": "A third AI on the upload",
+   "pick": "No",
+   "why": "Two builders with clear areas do not collide."
+  }
+ ],
+ "failed": [
+  {
+   "title": "A check for false tremolos",
+   "note": "It removed one real tremolo on an unseen test. Switched off."
+  },
+  {
+   "title": "The first whole video of the fast song",
+   "note": "A tremolo was drawn that was the drum. Marked old."
+  },
+  {
+   "title": "A new way to name the maqam",
+   "note": "Not better than the app's own. Switched off."
   }
  ]
 }
