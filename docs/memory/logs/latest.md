@@ -124,6 +124,14 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 
 # The last seven days (newest first)
 
+### 2026-12-19 (night) [claude] Builder 11: the key on a low-tuned oud (branch fix/lowkey, switch KEY_WITNESS.UP_PROOF, OFF)
+- Cause, measured on the cached 912 readings: on 3 of the fast benchmark's 4 low made pieces readTuning had the right key (the oud 2.29 low); the KEY check (KEY_ON) then tuned the oud UP 3 or 1 half steps, because the true high notes of a tune on strings 1-2 (high sol, high la half-flat) are the gaps of the app's key list. حب من تحب whole is read right by the same check (+3.05): the two are the same sounds; only the open strings tell them apart.
+- UP_PROOF (49fc076, js/key-witness.js + keyQuick[2] in readTuning, written only when on): a KEY-check up move is undone when witness 1 names another place for the open strings (a number, not 0); when it names nothing, the move stands.
+- Numbers with it on: fast benchmark made-dev right-and-sure 215 -> 419, wrong sure 220 -> 16; made-held 106 -> 249, wrong sure 214 -> 71; missed and extra unchanged; low pieces in the right key 0 -> 3 of 4. Real recordings read again (fresh process each): حب من تحب whole 207/207 notes identical (up 3 kept, witness 1 = 0), شكواي 337/337, اعبر 194/194, محتار 3 and 4 unchanged (4: up 1 kept), the owner's clip 1 still -2.29; certain real songs 209/244 and the tremolo part 34/34, identical to base912; the open exam's dev half has no KEY up move, so it cannot change. False moves 0.
+- Not solved on the made set: fast-mid-noise-low (Hijaz on la at -2.29 sounds as Hijaz on sol in tune). Made audio gives every note the same tiny pitch scatter (0.7-7 cents; real pressed notes 8-19), so the open-string witness is blind on ANY made piece. The same case on real audio (محتار 3 re-tuned 2.29 low by resampling) is already read right by the live witness: Kurd on sol -> -2 -> Kurd on la, 253 of 265 names as the original. Also re-tuned low: حب من تحب (198/205) and اعبر (Saba on la): right key.
+- Tested: node only (the reader in node, the whole unit suite, check_docs). Not tested: a browser, a real iPhone.
+- Next: the lead judges UP_PROOF and turns it on; the fast benchmark's made pieces need finger scatter on pressed notes (Builder 10's renderer) before any key witness can be judged on them. Notes: Support/State/exam/key/ledger.md (19 December).
+
 ### 2026-12-19 (night) [claude] Docs: no "perfect" حب إيه; a front door for agents; the owner's rules gathered
 - AGENTS.md (80152b6, f9c651e): the حب إيه player-4 version is no longer "the version the owner calls perfect" (owner, 19 December: "It's not perfect ... حب A is not good"); it is the fable method's worked example and no truth for any test.
 - 1bc1cef (an organising agent): AGENTS.md "Start here" names the team folder's START HERE page; docs/memory/README.md no longer sends a fresh chat to the November handoff.

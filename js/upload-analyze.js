@@ -1762,7 +1762,7 @@ export function readTuning(ts, track, pm, appKeys = null) {
           const d = drops(c); if (d < bd) { best = c; bd = d; }
         });
       }
-      quick = [today, bd];
+      quick = KEY_WITNESS.UP_PROOF ? [today, bd, pick.shift] : [today, bd];   // UP_PROOF (js/key-witness.js): the shift before this check
       if (best) alt = settle(best);
     }
   }
