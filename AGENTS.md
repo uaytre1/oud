@@ -36,7 +36,7 @@ Use the shared tool routine in `docs/memory/core/tool-routine.md` at session sta
 - **Test before showing.** Every change is tested (see `docs/memory/teaching-and-ui/testing.md`). Say plainly what was and
   wasn't tested. Nothing has been tested on the owner's real iPhone unless a log entry says so. (intent, not enforced)
 - **Song data is measured, never guessed, and follows `docs/memory/songs-and-audio/song-standard.md` step by step,
-  with notes measured as in `docs/memory/songs-and-audio/fable-method.md` section 4 (how the version the owner calls perfect was made; the
+  with notes measured as in `docs/memory/songs-and-audio/fable-method.md` section 4 (how the حب إيه player-4 version was made; the owner said on 2026-12-19 it is NOT perfect and is no truth for any test; the
   only reference version is `tools/candidates/hob-eih-player-4-mirror.json`; tools/mirror was removed 2026-11-27).** One recording per
   version, nothing added, no hand edits, and the gate (`tools/verify_version.py --strict`) must PASS before the owner
   hears it as finished. For حب إيه the owner wants the solo oud versions, not the orchestra. (intent, not enforced)
@@ -81,7 +81,7 @@ Use the shared tool routine in `docs/memory/core/tool-routine.md` at session sta
 | Code map, data flow, take format | `docs/memory/core/architecture.md` |
 | How to test, test inputs, known results | `docs/memory/teaching-and-ui/testing.md` |
 | Songs, versions, sources, transcription method and status | `docs/memory/songs-and-audio/songs.md` |
-| How the version the owner calls perfect was made, step by step (read before building a version) | `docs/memory/songs-and-audio/fable-method.md` |
+| How the حب إيه player-4 version was made, step by step (read before building a version; not a truth: owner, 2026-12-19) | `docs/memory/songs-and-audio/fable-method.md` |
 | Adding fast and soft notes automatically: **Three Witnesses** (few but right) | `docs/memory/songs-and-audio/witness-standard.md` |
 | Why song data goes wrong and the method to follow (read before editing a song) | `docs/memory/songs-and-audio/transcription.md` |
 | What "done" means, how the app should feel, how to review the design | `docs/memory/teaching-and-ui/quality.md` |
