@@ -4,7 +4,12 @@ One page to follow the team. Agents update it after every step, and remove what 
 **The owner's live board is https://uaytre1.github.io/oud/dash/** (he reads it on his phone). Update it with `python3 tools/dash_update.py` (see its header), push, and send an ntfy note with the button "Open the live board".
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
-## 2026-12-19 (Claude): live 2026-12-18.912
+## 2026-12-19 (Claude): live 2026-12-19.913
+
+- Live: build 913: low-tuned ouds read in the right key (made fast pieces right and sure 215 to 419 and 106 to 249; wrong but sure 220 to 16 and 214 to 71); a real oud with a drum and singing is no longer refused. 0 false moves on real recordings. Not tested on a real iPhone.
+- Next: missed fast-run and tremolo strokes.
+
+## Earlier (19 December, night): live 2026-12-18.912
 
 - Live: build 912 (911 plus the key witness: the app finds the key itself; شكواي 1 to 247 of 276 notes right). 910: the maqam namer; 911: a maqam name is sure only where the tune rests.
 - Working tonight (two builders): fast notes, tremolos and the key on low-tuned ouds, measured on a new fast benchmark with exact truth (baseline on 912: certain real songs 86 % right and sure; made fast pieces 10 to 21 %; goal 90 %+); long-upload memory (two changes ready, results identical, the page no longer freezes).

@@ -18,7 +18,7 @@ the same code exists and can use faster on-device models for uploads. One owner 
 iPad. It stays in personal development until he says otherwise.
 
 ### 2. Where it stands now
-- **Live build: 2026-12-18.912** (`version.json`), live since 18 December 2026: 911 plus KEY_WITNESS (the app finds the key itself: شكواي 1 to 247 of 276 notes right, اعبر in the right key, no false move). Before it: 911 (restore/before-912, a git tag; maqam sureness), 910 (restore/before-911; the maqam namer), 909 (restore/before-910), 908 (restore/before-909), 2026-12-14.4 (restore/before-908).
+- **Live build: 2026-12-19.913** (`version.json`), live since 19 December 2026: 912 plus KEY_WITNESS.UP_PROOF (low-tuned ouds read in the right key: made pieces right and sure 215 to 419) and OUD_CHECK.TWO (a real oud with a drum and singing is not refused). Before it: 912 (restore/before-913, a git tag; the key witness), 911 (restore/before-912), 910 (restore/before-911), 909 (restore/before-910), 908 (restore/before-909), 2026-12-14.4 (restore/before-908).
 - **Builds 2026-12-14.1 to .4 (Antigravity, 15 December) have no dated entry below, and `STATE.md` does not know them.** They
   remove more echo and extra notes from uploads, guard the maqam and tremolos, and add a check by the iOS model.
   Antigravity reports: 111 of 111 unit tests, tremolo exam 33 of 34, and no true note lost on the 72 dev clips.
@@ -123,6 +123,12 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 ---
 
 # The last seven days (newest first)
+
+### 2026-12-19 (night) [claude] Build 2026-12-19.913 is LIVE: low-tuned ouds in the right key; a drum clip is no longer refused
+- Builder 11 found the low-tuned key fault (the key check KEY_ON tuned the oud up) and built UP_PROOF (fix/lowkey 49fc076); Builder 10 built OUD_CHECK.TWO (fix/clips a3c472b) and the fast benchmark; a release agent merged both on release/913, switched them on, raised the build, and ran every check (it also updated three unit tests that only asserted the switches were off by default: 3286887).
+- Restore point first: restore/before-913 (a git tag) at e59e575, a backup of every branch restored once. The lead re-ran on main: 251 of 251 unit tests, release check; pushed at 02:46; the public site serves 913.
+- Numbers: in `STATE.md` "Live now". Not tested: a real iPhone or iPad, the Safari engine.
+- Next: the missed strokes of fast runs and tremolos on the fast benchmark (the span finders); give made pressed notes a real finger wobble so the benchmark's last low piece can be judged.
 
 ### 2026-12-19 (night) [claude] Builder 11: the key on a low-tuned oud (branch fix/lowkey, switch KEY_WITNESS.UP_PROOF, OFF)
 - Cause, measured on the cached 912 readings: on 3 of the fast benchmark's 4 low made pieces readTuning had the right key (the oud 2.29 low); the KEY check (KEY_ON) then tuned the oud UP 3 or 1 half steps, because the true high notes of a tune on strings 1-2 (high sol, high la half-flat) are the gaps of the app's key list. حب من تحب whole is read right by the same check (+3.05): the two are the same sounds; only the open strings tell them apart.
