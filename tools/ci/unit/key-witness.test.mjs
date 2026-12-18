@@ -1,7 +1,7 @@
 // KEY_WITNESS (js/key-witness.js): the open strings and the neck decide where the notes are written.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { KEY_WITNESS, f0At, scatterOf, decide, words, applyKeyWitness } from '../../../js/key-witness.js';
+import { KEY_WITNESS, f0At, scatterOf, decide, words, keyWitness } from '../../../js/key-witness.js';
 
 const SR = 22050;
 // a tune on a normal oud: open strings (re 50, sol 55, do 60, la 45) land on their pitch every time, pressed notes wander
@@ -62,21 +62,21 @@ test('the tuning in words', () => {
   assert.match(words(-2.8, 5), /^either his oud sounds about 2 half steps high, or string 1 is فا/);   // اعبر
 });
 
-test('the hook moves the reading before the notes are named, to a usual home of the same notes', () => {
+test('the hook moves the reading to a usual home of the same notes, from the first names', () => {
   const { y, notes } = play(0);
   // today's reading names everything 5 too high: Bayati on sol at offset -5 (the true one is Bayati on re at 0)
   const FAMILIES = { Bayati: [0, 1.5, 3, 5, 7, 8, 10] }, USUAL_TONICS = { Bayati: [2, 7, 9] };
   const scaleKeys = (pcs) => { const k = []; for (const pc of pcs) for (let o = 1; o <= 6; o++) { const m = 12 * (o + 1) + pc; if (m >= 36 && m <= 69) k.push([`p${pc}_${o}`, m]); } return k; };
-  // the window pitches of every pick: the sounding pitch
-  const wp = { m: notes.map(([, m]) => m + (OPEN.has(m) ? 0 : 0.1)), c: notes.map(() => 0.9) };
   const keys = scaleKeys(FAMILIES.Bayati.map((i) => (7 + i) % 12));
-  const T = { win: { fam: 'Bayati', tonic: 7 }, keys, km: keys.map((k) => k[1]), off: -5, shift: 0, wp, alt: { x: 1 }, altName: null };
-  applyKeyWitness(T, y, SR, notes.map((n) => n[0]), { scaleKeys, FAMILIES, USUAL_TONICS, FAM_LABEL: (f) => f });
+  const cur = { win: { fam: 'Bayati', tonic: 7 }, keys, km: keys.map((k) => k[1]), off: -5, shift: 0 }, T = {};
+  const r = keyWitness(T, y, SR, notes.map((n) => n[0]), notes.map((n) => n[1] + 5), cur, { scaleKeys, FAMILIES, USUAL_TONICS, FAM_LABEL: (f) => f });
   assert.equal(T.keyWitness.move, 5, T.keyWitness.why);
-  assert.deepEqual(T.win, { fam: 'Bayati', tonic: 2 });
-  assert.equal(T.off, 0);
-  assert.equal(T.shift, -5);
-  assert.equal(T.alt, null);
+  assert.deepEqual(r.win, { fam: 'Bayati', tonic: 2 });
+  assert.equal(r.off, 0);
+  assert.equal(r.shift, -5);
   assert.equal(T.keyWitness.from, 'Bayati on sol');
-  assert.equal(typeof T.keyWitness.words, 'string');
+  // the same notes read in the right key: no move, null, the reading stays
+  const keys0 = scaleKeys(FAMILIES.Bayati.map((i) => (2 + i) % 12)), T0 = {};
+  assert.equal(keyWitness(T0, y, SR, notes.map((n) => n[0]), notes.map((n) => n[1]), { win: { fam: 'Bayati', tonic: 2 }, keys: keys0, km: keys0.map((k) => k[1]), off: 0, shift: 0 }, { scaleKeys, FAMILIES, USUAL_TONICS, FAM_LABEL: (f) => f }), null);
+  assert.equal(T0.keyWitness.move, 0);
 });

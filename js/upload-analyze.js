@@ -20,7 +20,7 @@ import { alternatingRolls } from './alternating-rolls.js';
 import { DOUBLED, doubledStrokes } from './doubled-strokes.js';
 import { alignReading, moveOrigin } from './align-reading.js';
 import { classifyScene, scoreOudEvent, highPass4 } from './oud-gate.js';
-import { KEY_WITNESS, applyKeyWitness } from './key-witness.js';   // KEY_WITNESS hook (Builder 4)
+import { KEY_WITNESS, keyWitness } from './key-witness.js';   // KEY_WITNESS hook (Builder 4)
 export { classifyScene, scoreOudEvent };
 
 // ------------------------------------------------------------------ FFT
@@ -2461,7 +2461,6 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
   progress(0.08, 'Finding the maqam');
   const pm = pyin(y44Py, { fmin: drumDumCut ? 100 : 65, fmax: 900, sr: 44100, frame: 2048, hop: 256 });
   const T = readTuning(ts, track, pm, appKeys), { fits, wp } = T;
-  if (KEY_WITNESS.ON) applyKeyWitness(T, y, SR, ts, { scaleKeys, FAMILIES, USUAL_TONICS, FAM_LABEL });   // KEY_WITNESS hook (Builder 4): the key from the open strings and the neck, before any note is named
   let { win, keys, km, off } = T, shift = T.shift;
   // SOFT_GAP (2026-12-12, the owner's list item 1; form 2): a soft pick only ONE detector catches, inside a long gap
   // between the 2-of-3 picks, is a pick when its treble click rises SG_HF dB (clickDb), pyin hears a pitch there with
@@ -2530,6 +2529,9 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
     if (keyWritten[1] - keyWritten[0] >= KEY_SHARE * ts.length) { names = n2; T.altName = null; }   // MAQAM_UNSURE was read for the other key
     else ({ win, keys, km, off, shift, S, A, names } = before);
   }
+  // KEY_WITNESS hook (Builder 4): the key from the open strings and the neck, on the first names; a move names the notes again
+  if (KEY_WITNESS.ON) { const kw = keyWitness(T, y, SR, ts, names.map((n) => n.midi), { win, keys, km, off, shift }, { scaleKeys, FAMILIES, USUAL_TONICS, FAM_LABEL });
+    if (kw) { ({ win, keys, km, off, shift } = kw); S = templateScores(yPy, ts, km, off); A = new WAudio(y32Py, off); names = ts.map((t, i) => nameAt(ts, S, wp, i)); if (OCT_TIE_LOW) resolveOctaveTies(ts, names, keys, km); T.altName = null; } }
   // HOME_SOUND: the maqam named after the home note heard in the sound, among the readings with exactly the same notes
   // (the same pitch classes, quarter tones included); the names of the notes, the keys and the tuning stay as they are
   let homeSound = null;

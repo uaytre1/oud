@@ -112,32 +112,30 @@ export function words(off, x) {
   return s + (fa ? '; his open strings sit one string over (string 1 may be فا)' : '');
 }
 
-// The hook (js/upload-analyze.js, right after readTuning, before any note is named): reads the witnesses on the picks named
-// by their window pitch in today's scale, and when they agree, moves the reading T by x (tonic - x, offset + x) to a usual home
-// of the same notes. T gains keyWitness { move, witness1, why, words, from }. helpers: { scaleKeys, FAMILIES, USUAL_TONICS,
-// FAM_LABEL } from the reader (passed in so this module needs nothing else).
-export function applyKeyWitness(T, y, sr, ts, H) {
-  const { m: wm } = T.wp, notes = [];
-  ts.forEach((t, i) => {
-    const m = wm[i]; if (m == null || isNaN(m)) return;
-    let b = T.km[0]; for (const k of T.km) if (Math.abs(m - T.off - k) < Math.abs(m - T.off - b)) b = k;
-    if (Math.abs(m - T.off - b) <= 0.3) notes.push([t, b]);
-  });
-  const c = scatterOf(y, sr, notes, T.off), d = decide(c, notes.map((n) => n[1]), T.off);
-  const kw = { move: 0, witness1: d.x1, why: d.why, words: words(T.off, 0), from: null };
+// The hook (js/upload-analyze.js, after the first naming and the KEY check, before anything else uses the names). It reads the
+// witnesses on the picks with their FIRST names (measured 2026-12-18 on the hard card: with the reader's names the witness is
+// right on 9 of 10 with no false move; with names taken from the pyin window pitch at readTuning it found 7 of 10 and missed
+// شكواي and اعبر: those names are too rough for the scatter). When the witnesses agree it returns the moved reading
+// { win, keys, km, off, shift } (tonic - x, offset + x, at a usual home of the same notes), and the reader names the notes
+// again in it (and drops the 'or' maqam name, read for the other key, as the KEY check does); else null. Either way T.keyWitness = { move, witness1, why, words, from }.
+// cur: the reader's reading { win, keys, km, off, shift }; midis: the first name of each pick (midi), aligned with ts.
+// helpers H: { scaleKeys, FAMILIES, USUAL_TONICS, FAM_LABEL } from the reader (passed in so this module needs nothing else).
+export function keyWitness(T, y, sr, ts, midis, cur, H) {
+  const notes = []; ts.forEach((t, i) => { if (midis[i] != null && !isNaN(midis[i])) notes.push([t, midis[i]]); });
+  const c = scatterOf(y, sr, notes, cur.off), d = decide(c, notes.map((n) => n[1]), cur.off);
+  const hist = new Map(); notes.forEach(([, m]) => hist.set(m, (hist.get(m) || 0) + 1));
+  // scatter and names (per name: [count, cents] and [midi, count]) are kept so the rule can be judged again without reading
+  const kw = { move: 0, witness1: d.x1, why: d.why, words: words(cur.off, 0), from: null, off: cur.off, scatter: [...c].map(([m, [n, s]]) => [m, n, Math.round(s * 10) / 10]), names: [...hist] };
   T.keyWitness = kw;
-  if (!d.move) return T;
+  if (!d.move) return null;
   const x = d.move, pc = (v) => ((v % 12) + 12) % 12;
   const setOf = (fam, t) => H.FAMILIES[fam].map((i) => pc(t + i)).sort((a, b) => a - b).join(',');
-  const want = setOf(T.win.fam, T.win.tonic - x);
-  const fams = Object.keys(H.FAMILIES).filter((f) => f !== 'Sikah').sort((a, b) => (a === T.win.fam ? -1 : b === T.win.fam ? 1 : a < b ? -1 : 1));
+  const want = setOf(cur.win.fam, cur.win.tonic - x);
+  const fams = Object.keys(H.FAMILIES).filter((f) => f !== 'Sikah').sort((a, b) => (a === cur.win.fam ? -1 : b === cur.win.fam ? 1 : a < b ? -1 : 1));
   let to = null;
   for (const f of fams) { for (const t of H.USUAL_TONICS[f] || []) if (setOf(f, t) === want) { to = { fam: f, tonic: t }; break; } if (to) break; }
-  if (!to) { kw.why = `the open strings name ${x > 0 ? '+' : ''}${x}, but no maqam of these notes has its usual home there`; return T; }
+  if (!to) { kw.why = `the open strings name ${x > 0 ? '+' : ''}${x}, but no maqam of these notes has its usual home there`; return null; }
   const keys = H.scaleKeys(H.FAMILIES[to.fam].map((i) => (to.tonic + i) % 12));
-  kw.from = `${H.FAM_LABEL(T.win.fam)} on ${SOLFA[T.win.tonic]}`;
-  Object.assign(kw, { move: x, words: words(T.off, x) });
-  Object.assign(T, { win: to, keys, km: keys.map((k) => k[1]), off: Math.round((T.off + x) * 100) / 100, shift: (T.shift || 0) - x, alt: null });
-  if (T.altName) T.altName = { fam: T.altName.fam, tonic: pc(T.altName.tonic - x) };
-  return T;
+  Object.assign(kw, { move: x, words: words(cur.off, x), from: `${H.FAM_LABEL(cur.win.fam)} on ${SOLFA[cur.win.tonic]}` });
+  return { win: to, keys, km: keys.map((k) => k[1]), off: Math.round((cur.off + x) * 100) / 100, shift: (cur.shift || 0) - x };
 }
