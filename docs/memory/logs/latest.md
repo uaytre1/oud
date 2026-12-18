@@ -121,6 +121,14 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 
 # The last seven days (newest first)
 
+### 2026-12-18 (morning, 6) [claude] Key witness, three fixes and one held-out run: 2 false moves, stays in the lab
+
+- tools/lab/exam/key_witness.py, chosen on a tuning set (the 11 hard items + the two Player 1 parts that fooled it): witness 1's move must beat no move by 0.1 (MARGIN); the six-string chain must name the same move (FULL); no move that makes the oud sound 3 or more half steps HIGH, the فا reading excepted (HIGH); the low courses (fa, do 36) count as in reach when played as steady open strings. Tuning set: hard card 10 of 10 right (was 9; شكواي now moved), the two parts no move; margins 0.0 to 0.1 gave the same, 0.2 lost شكواي.
+- Held-out set written BEFORE the run (private exam folder, keywitness/heldout-2.json, 2026-12-18 07:5x; the rule frozen in rule-frozen.txt): the open exam's dev made part (38 with a key, 2 chromatic drills not scored) and the owner's dev takes (18), all "no move". One run (a print crash after 11 items, a None format, fixed in the print only and the same run repeated): 54 of 56 right, 2 FALSE moves: a made recording (first-tunes, mahla-nourha, -2) and one of his takes (-3).
+- What fooled it: few different notes (6 names and 4 names), where two names that happen to be steady fit a moved chain; on the take the score at no move does not exist (fewer than two open names), so the margin was not applied. Also, made recordings reuse one pluck per note name, so pressed notes are as steady as open strings there: scatter has nothing to read on them (a weakness of that held-out part, said, not used to excuse the miss).
+- So KEY_WITNESS is NOT wired into the reader. Next (needs a new held-out set): a minimum of distinct note names and open-string candidates, and no move when the score at no move is missing.
+- For the video maker (a hint, never applied): `key_witness.py --one <audio> <reader result.json> [name] --json <out.json>` writes [{id, move, witness1, why, applied: false, tuning, line}]; line is empty when no move is named. Tonight's jobs: lines for اعبر على جفوني (+5, "either about 2 half steps high, or string 1 is فا and about 3 low"), انا الي عذبني حبيبي (+5, string 1 may be فا), من عذابي (-2); the high-tuning check now stops the implausible -5 moves on تقاسيم بيات and جادك الغيث. tools/lab/exam/midi.json: the app's key -> midi map for readings made outside the exam.
+
 ### 2026-12-18 (morning, 5) [claude] The key witness on recordings it had not seen: two false moves, NOT wired into the reader
 
 - tools/lab/exam/key_witness.py takes --list (held-out recordings with their own readings). Nothing in the reader changed.
