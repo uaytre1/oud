@@ -11,7 +11,7 @@
 //   made recordings' readings; how many each rule finds again.
 import fs from 'node:fs'; import path from 'node:path'; import crypto from 'node:crypto'; import { execFileSync } from 'node:child_process';
 import { examItems, resultFile, compare, pairs } from './score.mjs';
-import { REPICK, REPICK2, repickCandidates, keepRepicks, addRepicks, nameCandidates, judgeRepicks } from '../../../js/repick.js';
+import { REPICK, REPICK2, BURSTS, fastBursts, repickCandidates, keepRepicks, addRepicks, nameCandidates, judgeRepicks } from '../../../js/repick.js';
 import { _debug } from '../../../js/upload-analyze.js';
 import { NOTES } from '../../../js/notes.js';
 
@@ -119,6 +119,41 @@ if (args.includes('--recall')) {   // the control: written same-pitch repeats ta
     rules.forEach((u, k) => { const kept = V2 ? judgeRepicks(C, { ...K, ...u }, K2, NOTES, r.offset || 0).kept : keepRepicks(C, { ...K, ...u }); R[k] += T2.filter((t) => kept.some((c) => Math.abs(c.t - t) <= 0.04)).length; });
   }
   rules.forEach((u, k) => out.push(`recall ${JSON.stringify(u)}: ${R[k]} of ${gone} same-pitch repeats found again (${(100 * R[k] / Math.max(1, gone)).toFixed(0)} %)`));
+}
+if (args.includes('--bursts')) {   // BURSTS: fast picking found by Astra's attack measure, each attack named or "there, not named"
+  const bcode = crypto.createHash('sha1').update(SRC.slice(SRC.indexOf('// ---- BURSTS'))).digest('hex').slice(0, 8), KB = { ...BURSTS, ...JSON.parse(flag('burst', '{}')) };
+  const bd = path.join(cdir, '..', 'bursts-' + bcode); fs.mkdirSync(bd, { recursive: true });
+  const bursts = (audio, r) => { const f = path.join(bd, path.basename(resultFile('', audio, hash)) + '-' + crypto.createHash('sha1').update(JSON.stringify(KB)).digest('hex').slice(0, 6));
+    if (fs.existsSync(f)) return JSON.parse(fs.readFileSync(f)); const B = fastBursts(decode(audio), r, NOTES, _debug.rfft, KB); fs.writeFileSync(f, JSON.stringify(B)); return B; };
+  const plus = (r, B) => { const G = gotOf(r); for (const b of B) for (const q of b.strokes) if (!q.written && q.key && !G.some((g) => Math.abs(g.t - (r.start + q.t)) <= 0.06)) G.push({ t: r.start + q.t, midi: r.midi[q.key] ?? NOTES[q.key].midi }); return G.sort((a, b) => a.t - b.t); };
+  const S = {}, sum = (k, f, v) => { (S[k] ||= {})[f] = (S[k][f] || 0) + v; };
+  out.push(`BURSTS ${bcode} ${JSON.stringify(KB)}`);
+  for (const x of examItems(dir, 'dev').filter((x) => (x.kind === 'made' || x.kind === 'real') && (!only || only === 'bursts' || x.kind === only))) {
+    const rf = rf2(dir, x.audio); if (!fs.existsSync(rf)) continue;
+    const r = JSON.parse(fs.readFileSync(rf)), B = bursts(x.audio, r), want = x.notes.map((n) => ({ t: n.t, midi: n.midi ?? r.midi[n.key], open: !!n.open })), opt = { added: x.kind === 'made', bass: x.bass || [] };
+    const a = compare(want, gotOf(r), opt), b = compare(want, plus(r, B), opt);
+    sum(x.kind, 'r0', a.right); sum(x.kind, 'r1', b.right); sum(x.kind, 'a0', a.added || 0); sum(x.kind, 'a1', b.added || 0); sum(x.kind, 'n', a.notes); sum(x.kind, 'bursts', B.length);
+    sum(x.kind, 'named', B.reduce((s, q) => s + q.strokes.filter((z) => !z.written && z.key).length, 0)); sum(x.kind, 'unnamed', B.reduce((s, q) => s + q.strokes.filter((z) => !z.written && !z.key).length, 0));
+  }
+  for (const [k, c] of Object.entries(S)) out.push(`${k.padEnd(5)} ${c.n} notes | RIGHT ${c.r0} -> ${c.r1}` + (k === 'made' ? ` | ADDED ${c.a0} -> ${c.a1}` : '') + ` | bursts ${c.bursts}, attacks named and new ${c.named}, there not named ${c.unnamed}`);
+  if (!only || only === 'hard' || only === 'bursts') {
+    const H = path.join(dir, 'hard');
+    for (const x of JSON.parse(fs.readFileSync(path.join(H, 'hard.json')))) {
+      if (!x.strokes && !x.notes) continue; if (flag('item', '') && !x.id.includes(flag('item', ''))) continue;
+      const audio = path.join(H, 'audio', x.audio), rf = resultFile(H, audio, hash); if (!fs.existsSync(rf)) continue;
+      const r = JSON.parse(fs.readFileSync(rf)), B = bursts(audio, r);
+      if (x.notes) { const want = x.notes.map((n) => ({ t: n.t, midi: n.midi })), a = compare(want, gotOf(r), { added: true }), b = compare(want, plus(r, B), { added: true });
+        out.push(`${x.id.padEnd(12)} right ${a.right} -> ${b.right} of ${a.notes} | extra ${a.added} -> ${b.added} | bursts ${B.length}`); continue; }
+      const W = [...x.strokes].sort((p, q) => p - q), lo = W[0] - 0.1, hi = W[W.length - 1] + 0.1;
+      const sc = (G) => { G = G.map((g) => g.t).sort((p, q) => p - q); const P = pairs(W, G, 0.05), used = new Set(P.map(([, j]) => j)), rest = G.filter((_, j) => !used.has(j));
+        const onDrum = rest.filter((t) => x.unsure.some((u) => Math.abs(u - t) <= 0.05)).length; return { right: P.length, extra: rest.filter((t) => t >= lo && t <= hi).length - onDrum, onDrum }; };
+      const a = sc(gotOf(r)), b = sc(plus(r, B)); let un = 0;
+      out.push(`${x.id.padEnd(12)} strokes right ${a.right} -> ${b.right} of ${W.length} known | extra ${a.extra} -> ${b.extra} | on a drum hit ${a.onDrum} -> ${b.onDrum} | bursts ${B.length}`);
+      for (const q of B) { const u = q.strokes.filter((z) => !z.written && !z.key); un += u.length;
+        out.push(`   ${(r.start + q.t0).toFixed(2)}-${(r.start + q.t1).toFixed(2)} s  ${q.count} attacks at ${q.rate}/s: ` + q.strokes.map((z) => z.written ? z.key : z.key ? '+' + z.key : '?').join(' ') + (u.length ? `  | not named at ${u.map((z) => (r.start + z.t).toFixed(2)).join(' ')}` : '')); }
+      out.push(`   there, not named: ${un} attacks`);
+    }
+  }
 }
 console.log(out.join('\n'));
 if (dump) fs.writeFileSync(dump, JSON.stringify(D));

@@ -197,11 +197,97 @@ export function repickPass(y, res, appKeys, K = REPICK, rfft = null) {
   if (REPICK2.NAMER && rfft) C = nameCandidates(y, res, keepRepicks(C, K), appKeys, rfft);
   const { kept, unnamed } = REPICK2.NAMER && rfft ? judgeRepicks(C, K, REPICK2, appKeys, res.offset || 0) : { kept: keepRepicks(C, K), unnamed: [] };
   res.repickUnnamed = unnamed.map((c) => Math.round(c.t * 1000) / 1000);
+  if (BURSTS.ON && rfft) burstPass(y, res, appKeys, rfft);   // BURSTS: fast picking on one note or changing notes
   if (!K.AFTER_EAR) return addRepicks(res, kept);
   // in the reader: written AFTER The Ear Pass with the other re-strike finders (r.restrikeAfter, written as 'r' unless a note
   // lies within 60 ms), so The Ear judges the reading it judges today (upload-analyzer-map trap 1)
   const st = res.start || 0; res.restrikeAfter = res.restrikeAfter || [];
   for (const c of kept) res.restrikeAfter.push({ t: Math.round((c.t - st) * 1000) / 1000, key: c.key, repick: true });
   res.repickAt = kept.map((c) => [Math.round((c.t - st) * 1000) / 1000, c.key]);
+  return res;
+}
+
+// ---- BURSTS (2026-12-18, Builder 5; the owner: "he applied tremelos really well, if it's across two strings use the same
+// thing he used for even one string tremelo"): Astra's attack measure (js/alternating-rolls.js attacks(), the SuperFlux
+// principle: positive log-magnitude change against the largest adjacent bin 12 ms before, 29 ms frames every 2 ms; a copy,
+// that file is not changed) on the passages of fast picking nobody claimed (no tremolo span), with one note OR changing notes.
+// Per burst: every attack with its time and the rate; each attack's note only where the namer names it (namePick, any key
+// the reading writes 3 times or more, within 0.4 half step), otherwise "there, not named" (key null). An attack within 30 ms
+// of a written note is that note. Nothing is filled by guessing; only named attacks can be written (BURSTS.WRITE).
+export const BURSTS = { ON: true, WRITE: true, GAP: 0.10, MIN: 5, LEN: 0.25, RATE: 8, NEAR: 0.03, RUN_GAP: 0.29, OWN: 3, TOL: 0.4, GAIN: 5 };
+function burstAttacks(y, left, right, fft) {   // alternating-rolls.js attacks(), line for line
+  const frame = 640, size = 2048, hop = 44, lag = 6, hi = 760;
+  const lo = Math.max(0, Math.round((left - 0.09) * SR)), stop = Math.min(y.length, Math.ceil((right + 0.1) * SR));
+  const w = Float64Array.from({ length: frame }, (_, k) => 0.5 - 0.5 * Math.cos((2 * Math.PI * k) / (frame - 1)));
+  const hist = Array.from({ length: lag }, () => new Float32Array(hi + 1));
+  let power = 0; for (let s = lo; s < stop; s++) power += y[s] * y[s];
+  const rms = Math.sqrt(power / Math.max(1, stop - lo)); if (!(rms > 1e-5)) return [];
+  const scale = 320 / (rms * Math.sqrt(frame * size)), values = [];
+  for (let i = 0, start = lo; start + frame <= stop; start += hop, i++) {
+    const { re, im } = fft(y, size, start, frame, w), past = hist[i % lag];
+    let sum = 0, prev = past[9];
+    for (let j = 9; j <= hi; j++) {
+      const now = Math.sqrt(re[j] * re[j] + im[j] * im[j]) * scale, old = past[j];
+      if (j > 9 && j < hi) { const top = Math.max(old, prev, past[j + 1]); if (now > top) sum += Math.log1p((now - top) / (1 + top)); }
+      past[j] = now; prev = old;
+    }
+    values.push(i >= lag ? sum : 0);
+  }
+  if (values.length < 3) return [];
+  const loud = values.slice().sort((a, b) => a - b)[Math.floor(0.95 * values.length)], peaks = [];
+  for (let i = 1; i + 1 < values.length; i++) {
+    const v = values[i];
+    if (v < 0.18 * loud || v < 1 || values[i - 1] >= v || values[i + 1] > v) continue;
+    const t = (lo + i * hop + frame / 2) / SR - 0.007;
+    if (t < left - 0.032 || t > right + 0.032) continue;
+    const low = Math.max(Math.min(...values.slice(Math.max(0, i - 12), i)), Math.min(...values.slice(i + 1, i + 13)));
+    if (v - low < 0.075 * loud) continue;
+    peaks.push({ t, v });
+  }
+  peaks.sort((a, b) => b.v - a.v);
+  const kept = []; for (const x of peaks) if (!kept.some((p) => Math.abs(p.t - x.t) < 0.033)) kept.push(x);
+  return kept.sort((a, b) => a.t - b.t);
+}
+export function fastBursts(y, res, appKeys, fft, K = BURSTS) {
+  const st = res.start || 0, off = res.offset || 0, spans = res.tremolo || [];
+  const rows = (res.notes || []).filter((n) => n[1] && appKeys[n[1]]).map((n) => ({ t: st + n[0], key: n[1], m: appKeys[n[1]].midi })).sort((a, b) => a.t - b.t);
+  const count = {}; for (const r of rows) count[r.key] = (count[r.key] || 0) + 1;
+  const own = Object.keys(count).filter((k) => count[k] >= K.OWN);
+  const claimed = (a, b) => spans.some((s) => s.t0 + st < b + 0.025 && s.t1 + st > a - 0.025);
+  const out = [];
+  for (let i = 0; i < rows.length;) {   // runs of written notes with no gap over RUN_GAP: where fast picking can hide
+    let j = i + 1; while (j < rows.length && rows[j].t - rows[j - 1].t <= K.RUN_GAP) j++;
+    const a = rows[i].t, b = rows[j - 1].t + K.RUN_GAP, n = j - i; i = j;
+    if (n < 2) continue;   // a lone note: no run to hide fast picks in
+    const A = burstAttacks(y, a, b, fft);
+    for (let p = 0; p < A.length;) {
+      let q = p + 1; while (q < A.length && A[q].t - A[q - 1].t < K.GAP) q++;
+      const T = A.slice(p, q); p = q;
+      const t0 = T[0].t, t1 = T[T.length - 1].t, rate = T.length > 1 ? (T.length - 1) / (t1 - t0) : 0;
+      if (T.length < K.MIN || t1 - t0 < K.LEN || rate < K.RATE || claimed(t0, t1)) continue;
+      const S = [...rows.map((r) => r.t), ...T.map((x) => x.t)].sort((u, v) => u - v);
+      const strokes = T.map((x) => {
+        const w = rows.find((r) => Math.abs(r.t - x.t) <= K.NEAR);
+        if (w) return { t: x.t, key: w.key, written: true };
+        const host = [...rows].reverse().find((r) => r.t < x.t) || rows[0];
+        const v = namePick(y, x.t, host.m + off, S.find((u) => u > x.t + 0.02), fft);
+        let key = null;
+        if (v.named != null && v.gain >= K.GAIN) {
+          const k = own.reduce((bk, k) => (Math.abs(appKeys[k].midi + off - v.named) < Math.abs(appKeys[bk].midi + off - v.named) ? k : bk), own[0] || host.key);
+          if (k && Math.abs(appKeys[k].midi + off - v.named) <= K.TOL) key = k;
+        }
+        return { t: x.t, key, written: false, gain: v.gain, named: v.named };
+      });
+      out.push({ t0: Math.round((t0 - st) * 1000) / 1000, t1: Math.round((t1 - st) * 1000) / 1000, rate: Math.round(rate * 10) / 10, count: T.length,
+        strokes: strokes.map((s) => ({ ...s, t: Math.round((s.t - st) * 1000) / 1000 })) });
+    }
+  }
+  return out;
+}
+// the bursts into the reading: res.bursts (for the screen and the video maker: rate, every attack, named or not) and, with
+// WRITE, the named attacks that are not written yet as re-strike adds (written after The Ear, as 'r')
+export function burstPass(y, res, appKeys, fft, K = BURSTS) {
+  const B = fastBursts(y, res, appKeys, fft, K); res.bursts = B;
+  if (K.WRITE) { res.restrikeAfter = res.restrikeAfter || []; for (const b of B) for (const s of b.strokes) if (!s.written && s.key) res.restrikeAfter.push({ t: s.t, key: s.key, burst: true }); }
   return res;
 }
