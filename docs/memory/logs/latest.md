@@ -122,6 +122,22 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 
 # The last seven days (newest first)
 
+### 2026-12-18 (morning, 11) [claude] The reader faster with not one number changed (READ_MEMO, ON)
+- js/upload-analyze.js (reader): READ_MEMO gives back a result already computed instead of computing it again: the pitch read of a note window (pyinF0: 1633 calls, 825 different, on 60 s), the partials of a note window (peaks), the window shapes (Hann, per length), and in witnesses the partial match of every other note, which was computed again for each note (time grew with the square of the notes).
+- Proof, `node tools/lab/exam/same_reading.mjs READ_MEMO <recordings>` (new: reads each recording with the switch off then on and compares the results field by field, only the run's own time and the switch list left out): 11 of 11 exactly the same (dev real: pilot-auto, Player 1 حب من تحب, owner-video1, pilot-song1; made: three حب من تحب dev copies; damaged: echo; hard: اعبر, شكواي with a hand drum; the 3 min recording). Since the results are identical, every exam card is unchanged; the cards were not re-run.
+
+  | Recording | Off | On | Less |
+  |---|---|---|---|
+  | 6 recordings of 11 to 79 s (Node) | 178 s | 153 s | 14 % |
+  | 3 dev real of 46 to 64 s (Node) | 180 s | 158 s | 12 % |
+  | 3 min (Node) | 254 s | 202 s | 20 % |
+  | 60 s upload in Chromium (reader step) | 60.6 s | 54.3 s | 10 %; saved notes and maqam the same |
+
+- The Node timings ran while one video job of the other builder was running (the same for off and on, which alternate per recording); the Chromium pair began with one job running and ended with none.
+- Off in one step: `READ_MEMO = { ON: false }`. Unit test tools/ci/unit/read-memo.test.mjs; 197 of 197.
+- Not tested: an iPhone, the Safari engine, 5 min with this switch.
+- Next: the reader's two big costs stay (CREPE about 26 %, pyin's FFTs about 35 % of its time): a WebAssembly CREPE or fewer frames would change numbers and needs the exam; the iPhone test of a long upload decides whether that is needed.
+
 ### 2026-12-18 (morning, 10) [claude] UPLOAD_RESUME switched ON: a stopped upload goes on from its last finished step
 - Before / after (Chromium on the Mac, `tools/lab/ui-tests/upload-phone-cost.cjs`; the page reloaded as when the phone ends it, then the same file chosen again):
 
