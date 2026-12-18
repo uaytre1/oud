@@ -55,6 +55,13 @@ function rfft(x, n, off = 0, len = x.length - off, win = null) {
 // ON since 2026-12-18 (morning, 11): tools/lab/exam/same_reading.mjs, 11 of 11 recordings (dev real, made, damaged,
 // hand drum, 3 min) give exactly the same result field by field; 7 to 20 % less time, more on longer recordings.
 export const READ_MEMO = { ON: true };
+// LONG_OPT (2026-12-18, Builder 7 "speed"; long uploads stop on the phone): the same numbers with less memory and time on
+// long recordings: windowPitch finds its frames by binary search (only on a time list that is sorted and has no NaN),
+// the CD_FLOOR pass computes only the frames it keeps, bandLevel / rsAttacks filter both ways in one copy and the level
+// band is let go when the reading ends, pyin reuses one power buffer and keeps its Viterbi back-pointers in one byte
+// (two when the half-width is over 63) with the additions in the very same order. Proof:
+// tools/lab/exam/same_reading.mjs LONG_OPT <recordings>, field by field. Off: every path exactly as before.
+export const LONG_OPT = { ON: false };
 const hannP0 = (n) => Float64Array.from({ length: n }, (_, k) => 0.5 - 0.5 * Math.cos(2 * Math.PI * k / n));
 const hannS0 = (n) => n === 1 ? Float64Array.of(1) : Float64Array.from({ length: n }, (_, k) => 0.5 - 0.5 * Math.cos(2 * Math.PI * k / (n - 1)));
 const HANN_P = new Map(), HANN_S = new Map();   // READ_MEMO: every caller only reads a window
@@ -1278,12 +1285,25 @@ export function pyin(y, { fmin, fmax, sr, frame = 2048, hop = 512 }) {
 
 // ------------------------------------------------------------------ 2-3. tuning, maqam, pitch vote
 const hz2m = (f) => 69 + 12 * Math.log2(f / 440), m2hz = (m) => 440 * 2 ** ((m - 69) / 12);
+// LONG_OPT: the first index whose time is not below x (t sorted, no NaN)
+function lowerBound(t, x) { let lo = 0, hi = t.length; while (lo < hi) { const mid = (lo + hi) >>> 1; if (t[mid] < x) lo = mid + 1; else hi = mid; } return lo; }
+function sortedTimes(t) {   // LONG_OPT: ascending with no NaN (!(a >= b) is true for a NaN), else the plain scan is kept
+  if (t.length && Number.isNaN(t[0])) return false;
+  for (let i = 1; i < t.length; i++) if (!(t[i] >= t[i - 1])) return false;
+  return true;
+}
 function windowPitch(tr, ts, a = 0.025, b = 0.15, minc = 0.3) {
-  const { t, m, c } = tr, out = [], conf = [];
+  const { t, m, c } = tr, out = [], conf = [], fast = LONG_OPT.ON && sortedTimes(t);
   ts.forEach((o, k) => {
     const nxt = k + 1 < ts.length ? ts[k + 1] : o + 1, hi = Math.max(o + a + 0.03, Math.min(nxt - 0.005, o + b));
-    let s = []; for (let i = 0; i < t.length; i++) if (t[i] >= o + a && t[i] <= hi && !isNaN(m[i]) && c[i] >= minc) s.push(i);
-    if (s.length < 2) { s = []; for (let i = 0; i < t.length; i++) if (t[i] >= o && t[i] <= o + 0.08 && !isNaN(m[i])) s.push(i); }
+    let s = [];
+    if (fast) {   // the same indices in the same order: t[i] >= lo is i >= lowerBound(lo); t[i] <= hi holds up to the first that fails
+      const lo1 = o + a; for (let i = lowerBound(t, lo1); i < t.length && t[i] <= hi; i++) if (!isNaN(m[i]) && c[i] >= minc) s.push(i);
+      if (s.length < 2) { s = []; const hi2 = o + 0.08; for (let i = lowerBound(t, o); i < t.length && t[i] <= hi2; i++) if (!isNaN(m[i])) s.push(i); }
+    } else {
+      for (let i = 0; i < t.length; i++) if (t[i] >= o + a && t[i] <= hi && !isNaN(m[i]) && c[i] >= minc) s.push(i);
+      if (s.length < 2) { s = []; for (let i = 0; i < t.length; i++) if (t[i] >= o && t[i] <= o + 0.08 && !isNaN(m[i])) s.push(i); }
+    }
     if (!s.length) { out.push(NaN); conf.push(0); return; }
     const pairs = s.map((i) => [m[i], c[i] + 1e-3]).sort((x, y) => x[0] - y[0]);
     const tot = pairs.reduce((z, p) => z + p[1], 0); let cw = 0, pick = pairs[pairs.length - 1][0];
@@ -1292,6 +1312,7 @@ function windowPitch(tr, ts, a = 0.025, b = 0.15, minc = 0.3) {
   });
   return { m: out, c: conf };
 }
+export const _speed = { windowPitch, sortedTimes, lowerBound };   // LONG_OPT's parts, for tools/ci/unit/long-opt.test.mjs
 // tuning offset that puts the pitches closest to the keys (transcribe.fit_offset)
 export function fitOffset(m, w, km, lo = -3.5, hi = 3.5, prior = 0.02) {
   const P = [], W = []; m.forEach((x, i) => { if (!isNaN(x)) { P.push(x); W.push(w[i]); } });
@@ -3806,4 +3827,4 @@ export function oudCheck(r) {
 // For the exam's prints only (tools/lab/exam/prints.mjs): the analyzer's own measures, unchanged, reachable from a tool.
 export const _debug = { rfft, WAudio, sieve, DETECTORS, FPS, SR, m2hz, clickDb, bassBalance, rise3, strokeAttacks, flowSpans, trebleAttacks, strokeKeys, bandLevel, shortSpans, strictStrokes };
 // every switch and knob above, for the upload's log (js/my-songs.js, the owner's "all upload logs")
-export const SWITCHES = { DOUBLED, TWIN_DROP, RING_BLEED, ECHO_DROP, REACH_STOP, OCT_TIE_LOW, P2_ON, P2_GAP, P2_LOUDER, P2_CLICK, P2_QUIET, F1_ON, F1_CLICK, OCT3_LIFT, OCT3_NEIGHBOURS, BASS_CUT, OCT4_BAR, RESTRIKE_ON, RS_WINDOW, RS_RING, EAR_RENAME, READER_RENAME, WITNESS_RENAME, W2_RENAME, W2_GUARD, W2_CAND, KEY_ON, KEY_SHARE, LOW_ON, LOW2_ON, V1R2_ON, V1R3_CLICK, FC3_ON, FC3_NEAR, FC3_BAR, EAR_ADD, EAR_POOL, POOL_SIEVE, POOL_V1R2, EAR_S1, S1_NEAR, EAR_REMOVE, MISS_ON, MISS_NEAR, MISS_GAP_LO, MISS_GAP_HI, MISS_SPAN, MISS_CLEAR, QUIET_ON, QUIET_DB, TREM_SPAN, TREM_STRENGTH, TREM_WINDOWS, TREM_RUNS, TREM_RUN_GAP, TREM_RUN_STRENGTH, TREM_SOS, TREM_SG, TREM_COUNT, TREM_RUNS3, TREM_STROKES, TREM_BEATFILL, TREM_MIN, ATTACK2, EAR_TREM, LEVEL_SOS, TREM_ONE, TREM_RECOUNT, TREM_GRID, TREM_SPLIT, A2_LOUD, MEL_RENAME, MEL_AFTER, RESTRIKE3, RESTRIKE5, PYIN_OWN, MISS2, KEY_GATE, PICK_SHADOW2, TREM_TRIM, RESTRIKE7, SOFT_NAME, SOFT_FINDER, SF_LOUD, TREM_FLOW, FLOW_GAP, FLOW_MIN, FLOW_PURE, FLOW_LONG, FLOW_HALF, FLOW_LEN, FLOW_REACH, FLOW_SHARE, FLOW_FALL, FLOW_UPS, FLOW_CLEAR, TREM_TOUCH, TREM_SHORT, SHORT_GAP, SHORT_MIN, SHORT_PURE, SHORT_LEN, LIFT_KEEP, LIFT_KEEP_GAP, OCT_RUN_LOW, PYIN_OWN_AGREE, SUBHARM_GUARD, FLOW_STRICT, MISS2_ECHO, MISS2_OPEN, OPEN_MIDI, OPEN_RING, TREM_ONSET, ONSET_HOP, ONSET_BACK };
+export const SWITCHES = { LONG_OPT, DOUBLED, TWIN_DROP, RING_BLEED, ECHO_DROP, REACH_STOP, OCT_TIE_LOW, P2_ON, P2_GAP, P2_LOUDER, P2_CLICK, P2_QUIET, F1_ON, F1_CLICK, OCT3_LIFT, OCT3_NEIGHBOURS, BASS_CUT, OCT4_BAR, RESTRIKE_ON, RS_WINDOW, RS_RING, EAR_RENAME, READER_RENAME, WITNESS_RENAME, W2_RENAME, W2_GUARD, W2_CAND, KEY_ON, KEY_SHARE, LOW_ON, LOW2_ON, V1R2_ON, V1R3_CLICK, FC3_ON, FC3_NEAR, FC3_BAR, EAR_ADD, EAR_POOL, POOL_SIEVE, POOL_V1R2, EAR_S1, S1_NEAR, EAR_REMOVE, MISS_ON, MISS_NEAR, MISS_GAP_LO, MISS_GAP_HI, MISS_SPAN, MISS_CLEAR, QUIET_ON, QUIET_DB, TREM_SPAN, TREM_STRENGTH, TREM_WINDOWS, TREM_RUNS, TREM_RUN_GAP, TREM_RUN_STRENGTH, TREM_SOS, TREM_SG, TREM_COUNT, TREM_RUNS3, TREM_STROKES, TREM_BEATFILL, TREM_MIN, ATTACK2, EAR_TREM, LEVEL_SOS, TREM_ONE, TREM_RECOUNT, TREM_GRID, TREM_SPLIT, A2_LOUD, MEL_RENAME, MEL_AFTER, RESTRIKE3, RESTRIKE5, PYIN_OWN, MISS2, KEY_GATE, PICK_SHADOW2, TREM_TRIM, RESTRIKE7, SOFT_NAME, SOFT_FINDER, SF_LOUD, TREM_FLOW, FLOW_GAP, FLOW_MIN, FLOW_PURE, FLOW_LONG, FLOW_HALF, FLOW_LEN, FLOW_REACH, FLOW_SHARE, FLOW_FALL, FLOW_UPS, FLOW_CLEAR, TREM_TOUCH, TREM_SHORT, SHORT_GAP, SHORT_MIN, SHORT_PURE, SHORT_LEN, LIFT_KEEP, LIFT_KEEP_GAP, OCT_RUN_LOW, PYIN_OWN_AGREE, SUBHARM_GUARD, FLOW_STRICT, MISS2_ECHO, MISS2_OPEN, OPEN_MIDI, OPEN_RING, TREM_ONSET, ONSET_HOP, ONSET_BACK };
