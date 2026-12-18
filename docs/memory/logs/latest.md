@@ -18,7 +18,7 @@ the same code exists and can use faster on-device models for uploads. One owner 
 iPad. It stays in personal development until he says otherwise.
 
 ### 2. Where it stands now
-- **Live build: 2026-12-14.4** (`version.json`).
+- **Live build: 2026-12-18.908** (`version.json`), live since 18 December 2026: the upload-memory work and near-key reading. Before it: 2026-12-14.4 (restore tag restore/before-908 (a git tag)).
 - **Builds 2026-12-14.1 to .4 (Antigravity, 15 December) have no dated entry below, and `STATE.md` does not know them.** They
   remove more echo and extra notes from uploads, guard the maqam and tremolos, and add a check by the iOS model.
   Antigravity reports: 111 of 111 unit tests, tremolo exam 33 of 34, and no true note lost on the 72 dev clips.
@@ -56,7 +56,7 @@ The first three rows are from before builds 2026-12-14.1 to .4; their full cards
 | Made recordings, right notes | 96.7 % | 2026-12-13.5 |
 | Real recordings, right notes | 92.6 % | 2026-12-13.5 |
 | The owner's own takes | 76.4 % | 2026-12-13.5 |
-| Tremolo exam, strict | 33 of 34 | 2026-12-14.4 |
+| Tremolo exam, strict | 34 of 34 | 2026-12-18.908 (33 of 34 on 2026-12-14.4) |
 
 His target: 95 to 96 right notes in 100, and at least 90 on any recording. Changes are judged by the exam
 (`tools/lab/exam/README.md`) and then by his ear on notes-alone samples.
@@ -88,7 +88,8 @@ Full list with reasons: `docs/memory/core/decisions.md`.
 - A soft beat under In time below 80 % speed is wanted; an earlier rejection of clicks was reversed on 12 December.
 
 ### 7. Open work, most important first
-1. Bring back the 2 notes and 2 tremolos that .4 lost on متشابهة بالدور, keeping its cleaner extras. Run and save the full
+0. **Build 2026-12-18.908 is live but has not been tried on the owner's iPhone** (mic, playback, home-screen install, a long upload). That check comes first.
+1. Bring back the 2 notes and 2 tremolos that .4 lost on متشابهة بالدور, keeping its cleaner extras. (18 December: the reader alone gives 86 of 90 and no tremolo span on both .4 and 908; the "87 and lost tremolos" count could not be reproduced and was probably taken after The Ear on the page.) Run and save the full
    exam cards for .4, and write its missing entry here and in `STATE.md`.
 2. **Long uploads stop at about 50 % on the owner's iPhone.** Measured on the Mac: of 142 s, one pitch model in plain
    JavaScript takes 64 s and the second reader 34 s. Options: run that model in WebAssembly, or read fewer frames per
@@ -120,6 +121,14 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 ---
 
 # The last seven days (newest first)
+
+### 2026-12-18 (morning, 8) [claude] Build 2026-12-18.908 is LIVE
+- The lead checked the branch itself after Builder 1's GO: a test merge outside Repo (ca12a39): release check OK, docs check OK, 193 of 193 unit tests, the offline update test PASS, the upload review test PASS (Chromium), a walk through home, songs, upload, tuner and settings at 390 px with no page error and no missing file, and a scan of what the merge adds for paths, keys and recordings: nothing.
+- Restore point first: tag restore/before-908 (a git tag) at fb67e57 (build 2026-12-14.4) pushed, and a backup of every branch that was restored into an empty folder and showed that tag and that build.
+- Pushed to main; the public site served 908 after about a minute (`version.json`, `sw.js`, `js/app.js`), four screens opened there with no error, cache `oud-coach-2026-12-18.908`.
+- Not tested: a real iPhone or iPad, the Safari engine (not installed here), the sealed half, the Xcode copy.
+- Sections changed by this entry: summary 2, 4 and 7; `STATE.md` "Live now".
+- Next: the owner tries one upload and one Slowly lesson on his iPhone; if anything is worse, main goes back to restore/before-908 (a git tag) with a new build number so installs update.
 
 ### 2026-12-18 (morning, 7) [claude] Release checks for 2026-12-18.908 (branch head 842e8c7) against live 2026-12-14.4
 
