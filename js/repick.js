@@ -215,6 +215,7 @@ export function repickPass(y, res, appKeys, K = REPICK, rfft = null) {
 // the reading writes 3 times or more, within 0.4 half step), otherwise "there, not named" (key null). An attack within 30 ms
 // of a written note is that note. Nothing is filled by guessing; only named attacks can be written (BURSTS.WRITE).
 export const BURSTS = { ON: true, WRITE: true, GAP: 0.10, MIN: 5, LEN: 0.25, RATE: 8, NEAR: 0.03, RUN_GAP: 0.29, OWN: 3, TOL: 0.4, GAIN: 5 };
+export function _burstAttacks(...a) { return burstAttacks(...a); }
 function burstAttacks(y, left, right, fft) {   // alternating-rolls.js attacks(), line for line
   const frame = 640, size = 2048, hop = 44, lag = 6, hi = 760;
   const lo = Math.max(0, Math.round((left - 0.09) * SR)), stop = Math.min(y.length, Math.ceil((right + 0.1) * SR));
@@ -248,6 +249,13 @@ function burstAttacks(y, left, right, fft) {   // alternating-rolls.js attacks()
   const kept = []; for (const x of peaks) if (!kept.some((p) => Math.abs(p.t - x.t) < 0.033)) kept.push(x);
   return kept.sort((a, b) => a.t - b.t);
 }
+// the attacks of the whole recording: Astra's measure in 3 s pieces (its bars are relative to the piece), each piece keeping
+// the attacks of its middle 2.5 s (the first and the last piece their edges too)
+export function attacksAll(y, fft, step = 2.5, pad = 0.25) {
+  const dur = y.length / SR, out = [];
+  for (let c = 0; c < dur; c += step) for (const q of burstAttacks(y, Math.max(0, c - pad), Math.min(dur, c + step + pad), fft)) if (q.t >= c && q.t < c + step) out.push(q);
+  return out.sort((a, b) => a.t - b.t);
+}
 export function fastBursts(y, res, appKeys, fft, K = BURSTS) {
   const st = res.start || 0, off = res.offset || 0, spans = res.tremolo || [];
   const rows = (res.notes || []).filter((n) => n[1] && appKeys[n[1]]).map((n) => ({ t: st + n[0], key: n[1], m: appKeys[n[1]].midi })).sort((a, b) => a.t - b.t);
@@ -255,11 +263,8 @@ export function fastBursts(y, res, appKeys, fft, K = BURSTS) {
   const own = Object.keys(count).filter((k) => count[k] >= K.OWN);
   const claimed = (a, b) => spans.some((s) => s.t0 + st < b + 0.025 && s.t1 + st > a - 0.025);
   const out = [];
-  for (let i = 0; i < rows.length;) {   // runs of written notes with no gap over RUN_GAP: where fast picking can hide
-    let j = i + 1; while (j < rows.length && rows[j].t - rows[j - 1].t <= K.RUN_GAP) j++;
-    const a = rows[i].t, b = rows[j - 1].t + K.RUN_GAP, n = j - i; i = j;
-    if (n < 2) continue;   // a lone note: no run to hide fast picks in
-    const A = burstAttacks(y, a, b, fft);
+  const A = attacksAll(y, fft);   // the whole recording, not only around written notes: in fast passages they are few
+  {
     for (let p = 0; p < A.length;) {
       let q = p + 1; while (q < A.length && A[q].t - A[q - 1].t < K.GAP) q++;
       const T = A.slice(p, q); p = q;
@@ -278,7 +283,7 @@ export function fastBursts(y, res, appKeys, fft, K = BURSTS) {
         }
         return { t: x.t, key, written: false, gain: v.gain, named: v.named };
       });
-      out.push({ t0: Math.round((t0 - st) * 1000) / 1000, t1: Math.round((t1 - st) * 1000) / 1000, rate: Math.round(rate * 10) / 10, count: T.length,
+      out.push({ t0: Math.round((t0 - st) * 1000) / 1000, t1: Math.round((t1 - st) * 1000) / 1000, rate: Math.round(rate * 10) / 10, count: T.length, gap: Math.round(1000 * Math.max(...T.slice(1).map((x, k) => x.t - T[k].t))) / 1000,
         strokes: strokes.map((s) => ({ ...s, t: Math.round((s.t - st) * 1000) / 1000 })) });
     }
   }
