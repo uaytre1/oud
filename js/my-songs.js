@@ -12,6 +12,7 @@ import { mediaStore } from './media.js';
 import { movieAudio } from './upload-movie-audio.js';
 import { zipBlob, shareFile } from './takes.js';
 import { maqamLabel } from './notes.js';
+import { resampleJS, resampleDirect } from './resample.js';
 
 const DB = 'oudcoach-mysongs', STORE = 'songs', MAX_SECONDS = 300;
 // UP_MEMORY_PEAK (2026-12-18, Builder 9): a step mark for tools/lab/ui-tests/upload-memory-peak.cjs, which defines
@@ -32,6 +33,12 @@ export const UP_EAR_BACK = false;
 // played earlier in the session the bank is already in memory and nothing changes. The Ear waits for the bank either way
 // (js/plucks.js renderPlucks), so its renders are the same.
 export const UP_BANK_LATE = false;
+// UP_RESAMPLE_WORKER: the reader's worker makes the four copies of the sound (44.1, 22.05, 32 and 16 kHz) itself, with
+// the same code (js/resample.js), from the one mono sound the page moves to it: the page no longer freezes while they
+// are made (3 min: 0.7 s, 5 min: 1.4 s on the Mac; an iPhone is slower). The page then has no copy of its own, so the
+// worker hands y22 back as with UP_EAR_BACK (this switch includes it). Only for a step down (the worker has no
+// OfflineAudioContext): a recording decoded under 44.1 kHz is resampled on the page as before.
+export const UP_RESAMPLE_WORKER = false;
 export function memSwitch(name, on) {
   let v = null;
   try { v = globalThis.localStorage?.getItem('oudcoach.' + name) ?? null; } catch { v = null; }
@@ -331,45 +338,7 @@ export async function decodeRecording(file, seconds = MAX_SECONDS + 2) {
     throw plainError(movie ? 'The sound in this video could not be read. Try saving the video again as MP4, or its sound as M4A.' : NOT_SOUND);
   }
 }
-// band-limited resampling (windowed sinc: a Hann-windowed sinc, 16 zero crossings, cut at the lower Nyquist)
-// UP_RESAMPLE (2026-12-12, the owner's upload orders item 1): EVERY step down uses this. Chromium's OfflineAudioContext
-// resamples a buffer by interpolation with no low-pass, so the highs above the new Nyquist fold down into the band the
-// analyzer reads (measured on hiss: see upload-in-app.md). The filter is the same as before; for rates with a small
-// ratio (44.1 kHz -> 22.05 / 32 / 16 kHz) its taps are computed once per phase (polyphase), so a 5-minute recording
-// takes seconds, not minutes; the output equals the direct form (resampleDirect) to float rounding.
-function resampleDirect(x, sIn, sOut) {
-  const r = sOut / sIn, n = Math.floor(x.length * r), out = new Float32Array(n), fc = Math.min(1, r), half = 16;
-  for (let i = 0; i < n; i++) {
-    const c = i / r, a = Math.ceil(c - half / fc), b = Math.floor(c + half / fc); let s = 0;
-    for (let j = Math.max(0, a); j <= Math.min(x.length - 1, b); j++) {
-      const d = (j - c) * fc, w = 0.5 + 0.5 * Math.cos(Math.PI * d / half), sinc = d === 0 ? 1 : Math.sin(Math.PI * d) / (Math.PI * d);
-      s += x[j] * fc * sinc * w;
-    }
-    out[i] = s;
-  }
-  return out;
-}
-const gcd = (a, b) => (b ? gcd(b, a % b) : a);
-export function resampleJS(x, sIn, sOut) {
-  if (!Number.isInteger(sIn) || !Number.isInteger(sOut)) return resampleDirect(x, sIn, sOut);
-  const g = gcd(sIn, sOut), p = sOut / g, q = sIn / g;
-  if (p > 4096) return resampleDirect(x, sIn, sOut);
-  const r = sOut / sIn, n = Math.floor(x.length * r), out = new Float32Array(n), fc = Math.min(1, r), half = 16, L = x.length;
-  const lo = new Int32Array(p), taps = [];
-  for (let ph = 0; ph < p; ph++) {   // output i = k * p + ph sits at input c = floor(i * q / p) + ph * q % p / p
-    const fr = (ph * q % p) / p, a = Math.ceil(fr - half / fc), b = Math.floor(fr + half / fc), w = new Float64Array(b - a + 1);
-    for (let m = a; m <= b; m++) { const d = (m - fr) * fc, win = 0.5 + 0.5 * Math.cos(Math.PI * d / half), sinc = d === 0 ? 1 : Math.sin(Math.PI * d) / (Math.PI * d); w[m - a] = fc * sinc * win; }
-    lo[ph] = a; taps.push(w);
-  }
-  for (let i = 0; i < n; i++) {
-    const ph = i % p, ci = Math.floor(i * q / p), w = taps[ph], j0 = ci + lo[ph];
-    let s = 0;
-    const m0 = Math.max(0, -j0), m1 = Math.min(w.length, L - j0);
-    for (let m = m0; m < m1; m++) s += x[j0 + m] * w[m];
-    out[i] = s;
-  }
-  return out;
-}
+// band-limited resampling: js/resample.js (moved there unchanged on 2026-12-18 so the reader's worker can use it too)
 async function resample(x, sIn, sOut) {
   if (sIn === sOut) return x;
   if (sOut < sIn) return resampleJS(x, sIn, sOut);   // UP_RESAMPLE: never the browser's for a step down
@@ -379,7 +348,7 @@ async function resample(x, sIn, sOut) {
     return (await c.startRendering()).getChannelData(0).slice();
   } catch (_) { return resampleJS(x, sIn, sOut); }
 }
-export { resampleDirect };
+export { resampleJS, resampleDirect };
 
 // ------------------------------------------------------------------ after the reading: The Ear (as the song is saved)
 // The steps after the reading, exactly as a song is saved: THE EAR PASS over THE SUGGESTER's list (js/upload-analyze.js
@@ -1091,11 +1060,15 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
         if (kept0) { markResumed(fp).catch(() => {}); log.resumed = { step: kept0.step, at: new Date(kept0.at).toISOString(), tries: (kept0.resumes || 0) + 1 }; if (kept0.read?.sec > 0) me.tookBefore = { read: kept0.read.sec }; }
       }
       let y44 = null, y22, y32 = null, y16 = null;
+      // UP_RESAMPLE_WORKER: x moves to the worker whole (its own buffer), the copies are made there
+      const inWorker = !kept0 && rate >= 44100 && x.byteOffset === 0 && x.byteLength === x.buffer.byteLength && memSwitch('upResampleWorker', UP_RESAMPLE_WORKER);
+      const xw = inWorker ? x : null;
       if (kept0) y22 = await resample(x, rate, 22050);   // only The Ear's copy: the reader's result is kept
+      else if (inWorker) memMark('x to the worker');
       else { y44 = await resample(x, rate, 44100); memMark('y44'); y22 = await resample(x, rate, 22050); memMark('y22'); y32 = await resample(x, rate, 32000); memMark('y32'); y16 = await resample(x, rate, 16000); memMark('y16'); }
       x = null;
       if (job !== me) return;
-      const earBack = !kept0 && memSwitch('upEarBack', UP_EAR_BACK);   // UP_EAR_BACK: the worker gives y22 back with its result
+      const earBack = !kept0 && (inWorker || memSwitch('upEarBack', UP_EAR_BACK));   // UP_EAR_BACK: the worker gives y22 back with its result
       let yEar = kept0 ? y22 : earBack ? null : y22.slice();   // the recording for the page's ear (y22 goes to the worker)
       memMark('yEar');
       step('resampled');
@@ -1116,8 +1089,11 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
         };
         w.onerror = (e) => { stop(); rej(new Error(e.message || 'The analysis stopped.')); };
         w.onmessageerror = () => { stop(); rej(new Error('The notes could not be read. Choose the file again.')); };
-        const n22 = y22.length;
-        try { w.postMessage({ y22, y32, y44, y16, neural, checkSpeech: privateTrial() && !allowSpeech, ...(earBack ? { earBack: true } : {}) }, [y22.buffer, y32.buffer, y44.buffer, y16.buffer]); }
+        const n22 = inWorker ? Math.floor(xw.length * (22050 / rate)) : y22.length;   // js/resample.js's length
+        try {
+          if (inWorker) w.postMessage({ x: xw, rate, neural, checkSpeech: privateTrial() && !allowSpeech, earBack: true }, [xw.buffer]);   // UP_RESAMPLE_WORKER
+          else w.postMessage({ y22, y32, y44, y16, neural, checkSpeech: privateTrial() && !allowSpeech, ...(earBack ? { earBack: true } : {}) }, [y22.buffer, y32.buffer, y44.buffer, y16.buffer]);
+        }
         catch (err) { stop(); rej(err); }
       });
       memMark('reading received');

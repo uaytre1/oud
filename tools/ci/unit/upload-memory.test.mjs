@@ -3,7 +3,7 @@
 // same result. The worker is run here in Node on a short made recording (a few plucked tones), as the page runs it.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { UP_EAR_BACK, UP_BANK_LATE, memSwitch, resampleJS } from '../../../js/my-songs.js';
+import { UP_EAR_BACK, UP_BANK_LATE, UP_RESAMPLE_WORKER, memSwitch, resampleJS } from '../../../js/my-songs.js';
 
 // the worker's world: self.postMessage (the pitch model is skipped, as the native path does: the reading takes 2 s, not 8)
 const posted = [];
@@ -40,6 +40,7 @@ async function read(extra = {}) {
 test('the memory switches are off, and a device can turn one on', () => {
   assert.equal(UP_EAR_BACK, false);
   assert.equal(UP_BANK_LATE, false);
+  assert.equal(UP_RESAMPLE_WORKER, false);
   assert.equal(memSwitch('upEarBack', UP_EAR_BACK), false);   // no localStorage in Node: the constant
   const ls = globalThis.localStorage, store = new Map();
   globalThis.localStorage = { getItem: (k) => store.get(k) ?? null };
@@ -64,5 +65,16 @@ test('UP_EAR_BACK on: y22 comes back moved and byte for byte as it was sent; the
   assert.equal(done.transfer.length, 1);
   assert.equal(done.transfer[0], done.m.y22.buffer);
   assert.ok(same(done.m.y22, sent), 'the reader wrote into y22');
+  assert.equal(strip(done.m.result), off);
+});
+
+test('UP_RESAMPLE_WORKER: the worker makes the copies from the one sound; the same samples and the same result', async () => {
+  posted.length = 0;
+  const x = X.slice();
+  await worker({ data: { x, rate: 44100, neural: { skipCrepe: true }, checkSpeech: false, earBack: true } });
+  const done = posted.find((p) => p.m.type === 'done');
+  assert.ok(done, JSON.stringify(posted.find((p) => p.m.type === 'error')?.m));
+  assert.ok(same(done.m.y22, resampleJS(X, 44100, 22050)), 'y22 made in the worker differs from the page\'s');
+  assert.equal(done.m.y22.length, Math.floor(X.length * (22050 / 44100)));   // the page's check of the length
   assert.equal(strip(done.m.result), off);
 });
