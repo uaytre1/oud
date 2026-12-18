@@ -732,7 +732,11 @@ const EAR_TREM = true;
 const LEVEL_SOS = [[0.03205633801267216, 0.06411267602534432, 0.03205633801267216, 1.0, -0.4858644781188199, 0.09676204679187622], [1.0, 2.0, 1.0, 1.0, -0.6312697002422648, 0.49651614841926145], [1.0, -2.0, 1.0, 1.0, -1.9571775305702839, 0.9577186825482692], [1.0, -2.0, 1.0, 1.0, -1.9826231416617166, 0.9831435020152851]];   // scipy butter(4, [80, 4000], 'bandpass', fs 22050, sos)
 let levelBand = null, levelOf = null;
 function bandLevel(y, t) {   // 80-4000 Hz (Butterworth, both ways) over the 40 ms after t, dB: the tremolo loop's own measure
-  if (levelOf !== y) { const f = (x) => sosfilt(LEVEL_SOS, x); levelBand = f(f(Float64Array.from(y).reverse()).reverse()); levelOf = y; }
+  if (levelOf !== y) {
+    if (LONG_OPT.ON) { levelBand = null; levelBand = filtfiltOne(LEVEL_SOS, y); }   // LONG_OPT: one copy, the old band let go first
+    else { const f = (x) => sosfilt(LEVEL_SOS, x); levelBand = f(f(Float64Array.from(y).reverse()).reverse()); }
+    levelOf = y;
+  }
   const i0 = Math.max(0, Math.floor(t * SR)), i1 = Math.min(levelBand.length, Math.floor((t + 0.04) * SR));
   if (i1 - i0 < 16) return -200;
   let e = 0; for (let i = i0; i < i1; i++) e += levelBand[i] * levelBand[i];
@@ -749,8 +753,15 @@ function bandRise(y, t, f) {
     const p = rfft(x, N, 0, L, hannS(L)); let s = 0; for (let k = k0; k <= k1; k++) s += p.re[k] * p.re[k] + p.im[k] * p.im[k]; return 10 * Math.log10(s + 1e-20); };
   return e(t + 0.01, t + 0.09) - e(t - 0.09, t - 0.01);
 }
+let rsOf = null, rsList = null;   // LONG_OPT: the last recording's rsAttacks (pure in y; its three callers only read it)
 function rsAttacks(y) {   // tools/lab/proof/train_fill.py attacks(), line for line (RESTRIKE3)
-  const f = (x) => sosfilt(FC3_SOS, x), yb = f(f(Float64Array.from(y).reverse()).reverse());
+  if (LONG_OPT.ON && rsOf === y) return rsList;
+  const A = rsAttacks0(y);
+  if (LONG_OPT.ON) { rsOf = y; rsList = A; }
+  return A;
+}
+function rsAttacks0(y) {
+  const f = (x) => sosfilt(FC3_SOS, x), yb = LONG_OPT.ON ? filtfiltOne(FC3_SOS, y) : f(f(Float64Array.from(y).reverse()).reverse());
   const h = 44, N = Math.floor(yb.length / h), e = new Float64Array(N);
   for (let i = 0; i < N; i++) { let s = 0; for (let j = i * h; j < (i + 1) * h; j++) s += yb[j] * yb[j]; e[i] = 10 * Math.log10(s / h + 1e-14); }
   const fs = h / SR, W = Math.floor(1 / fs), loc = new Float64Array(N);
@@ -1050,6 +1061,17 @@ function sosfilt(sos, x) {   // as scipy.signal.sosfilt (direct form II transpos
   }
   return y;
 }
+// LONG_OPT: sosfilt(sos, sosfilt(sos, copy of x reversed) reversed) in ONE copy, the same operations in the same order
+// (sosfilt copies its input, then filters the copy in place: here the copy is made once); x itself is never changed
+function sosfiltInPlace(sos, y) {
+  for (const [b0, b1, b2, , a1, a2] of sos) {
+    let z1 = 0, z2 = 0;
+    for (let i = 0; i < y.length; i++) { const v = y[i], o = b0 * v + z1; z1 = b1 * v - a1 * o + z2; z2 = b2 * v - a2 * o; y[i] = o; }
+  }
+  return y;
+}
+function filtfiltOne(sos, x) { const y = Float64Array.from(x).reverse(); sosfiltInPlace(sos, y); y.reverse(); return sosfiltInPlace(sos, y); }
+export function releaseLongCaches() { levelBand = null; levelOf = null; rsOf = null; rsList = null; }   // LONG_OPT: at the end of analyze()
 function c3At(yb, t, sr = SR) {   // C3, dB (proof/wrong-notes/c2/c3.py, ported as it is)
   const w6 = Math.floor(0.006 * sr), h = Math.floor(0.0015 * sr), back = Math.floor(0.04 * sr);
   const lv = (j) => { let s = 0; for (let i = j; i < j + w6; i++) s += (yb[i] || 0) ** 2; return 10 * Math.log10(s / w6 + 1e-20); };
@@ -1323,7 +1345,7 @@ function windowPitch(tr, ts, a = 0.025, b = 0.15, minc = 0.3) {
   });
   return { m: out, c: conf };
 }
-export const _speed = { windowPitch, sortedTimes, lowerBound, stftEvery, stft };   // LONG_OPT's parts, for tools/ci/unit/long-opt.test.mjs
+export const _speed = { windowPitch, sortedTimes, lowerBound, stftEvery, stft, sosfilt, filtfiltOne, bandLevel, rsAttacks, LEVEL_SOS, FC3_SOS };   // LONG_OPT's parts, for tools/ci/unit/long-opt.test.mjs
 // tuning offset that puts the pitches closest to the keys (transcribe.fit_offset)
 export function fitOffset(m, w, km, lo = -3.5, hi = 3.5, prior = 0.02) {
   const P = [], W = []; m.forEach((x, i) => { if (!isNaN(x)) { P.push(x); W.push(w[i]); } });
@@ -3808,7 +3830,7 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
     res.neuralVetoed = neuralVetoed;
   }
   Object.assign(res, ornPass(res, appKeys, y));   // ORN_*: ornaments onto their main notes
-  return completeAnalysis(res, y, appKeys);
+  try { return completeAnalysis(res, y, appKeys); } finally { if (LONG_OPT.ON) releaseLongCaches(); }   // LONG_OPT: the level band and rsAttacks' list go
 }
 
 export function completeAnalysis(res, y, appKeys) {

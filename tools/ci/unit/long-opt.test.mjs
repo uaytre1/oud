@@ -87,3 +87,23 @@ test('envelopes: the same on a short recording, noisy (floor on) and clean', () 
     assert.deepEqual(arr(y), y0);
   }
 });
+
+// ---- the both-ways filter in one copy, bandLevel, rsAttacks
+test('filtfiltOne: the same as the three-copy form, on 0, 1, 4 and 30000 samples; the input is not changed', () => {
+  for (const sos of [S.LEVEL_SOS, S.FC3_SOS]) {
+    for (const x of [new Float32Array(0), new Float32Array([0.5]), new Float32Array([0.1, -0.2, 0.3, -0.4]), Float32Array.from({ length: 30000 }, () => rnd() - 0.5)]) {
+      const x0 = arr(x), f = (v) => S.sosfilt(sos, v), ref = f(f(Float64Array.from(x).reverse()).reverse()), got = S.filtfiltOne(sos, x);
+      assert.ok(got instanceof Float64Array); assert.equal(got.length, ref.length);
+      assert.deepEqual(arr(got), arr(ref)); assert.deepEqual(arr(x), x0);
+    }
+  }
+});
+test('bandLevel and rsAttacks: the same values; the caches go at release', () => {
+  const y = oud(4, 22050), y0 = arr(y), ts = Array.from({ length: 60 }, (_, i) => i * 0.07 - 0.1);
+  const [a, b] = both(() => ts.map((t) => S.bandLevel(y, t)));
+  same(a, b);
+  const [p, q] = both(() => [S.rsAttacks(y), S.rsAttacks(y)]);   // the second call with ON gives the kept list
+  same(p, q); assert.ok(p[0].length > 3);
+  LONG_OPT.ON = true; try { const r1 = S.rsAttacks(y); R.releaseLongCaches(); const r2 = S.rsAttacks(y); same(r1, r2); assert.notEqual(r1, r2); R.releaseLongCaches(); } finally { LONG_OPT.ON = false; }
+  assert.deepEqual(arr(y), y0);
+});
