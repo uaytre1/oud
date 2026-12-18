@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-18T10:10:00+03:00",
+ "updated": "2026-12-18T11:55:00+03:00",
  "build": "2026-12-18.908",
  "headline": "Your app has a new version, and six new songs are ready to post",
  "sub": "The new version is live; your phone shows Tap to update. Not yet tried on a real iPhone. Five more songs wait for your ear; each says why.",
@@ -22,6 +22,12 @@
   }
  ],
  "changed": [
+  {
+   "t": "11:50",
+   "at": "2026-12-18T11:50:00+03:00",
+   "title": "Every delivered video was checked for the wrong key: all are right",
+   "note": "The old note check cannot tell one key from another, so each note's own pitch was measured two ways. One file is held back: the newest whole song of اعبر على جفوني, where most of the added fast picks have the wrong note. A proven version is being made."
+  },
   {
    "t": "09:55",
    "at": "2026-12-18T09:55:00+03:00",
@@ -382,6 +388,10 @@
   }
  ],
  "failed": [
+  {
+   "title": "اعبر whole song with the fast picks added (version 3)",
+   "note": "The added picks were named as repeats of the note before them. Measured by their own pitch, most are other notes. Not sent."
+  },
   {
    "title": "The home note from how long notes last",
    "note": "On whole songs with singing or a drum it lands on passing notes. Not used."
