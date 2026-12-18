@@ -40,7 +40,7 @@ const ROOT = path.resolve(__dirname, '../../..');
     try { new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__long.push([e.startTime + performance.timeOrigin, e.duration]); }).observe({ type: 'longtask', buffered: true }); } catch (_) {}
     // FNV-1a over the float bits: a checksum with no copy of the array (a copy would add to the memory measured)
     const sum = (a) => { const u = new Uint32Array(a.buffer, a.byteOffset, a.length); let h = 0x811c9dc5; for (let i = 0; i < u.length; i++) h = Math.imul(h ^ u[i], 16777619) >>> 0; return h.toString(16) + ':' + a.length; };
-    const sums = (d, dir) => { if (!hash || !d || typeof d !== 'object') return; for (const [k, v] of Object.entries(d)) if (v instanceof Float32Array) window.__sums.push([dir, k, sum(v)]); };
+    const sums = (d, dir) => { if (!hash || !d || typeof d !== 'object' || !/upload-worker/.test(dir)) return; for (const [k, v] of Object.entries(d)) if (v instanceof Float32Array) window.__sums.push([dir, k, sum(v)]); };
     const W = window.Worker;
     window.Worker = class extends W {
       constructor(u, o) {
@@ -158,7 +158,8 @@ const ROOT = path.resolve(__dirname, '../../..');
   // the result, its own timings left out (the reader's and The Ear's seconds; the song's id and date)
   const TIMES = new Set(['seconds', 'earSeconds']);
   const clean = (v) => JSON.parse(JSON.stringify(v, (k, x) => (TIMES.has(k) ? 0 : typeof x === 'number' && Number.isNaN(x) ? 'NaN' : x)));
-  const song = r.song ? { ...r.song, id: null } : null;
+  // the song's id (made from the upload's time) is in its id and its recording's name: left out
+  const song = r.song ? JSON.parse(JSON.stringify({ ...r.song, id: null }).split(JSON.stringify(r.song.id)).join('null')) : null;
   const result = { song: clean(song), notesRead: r.log && r.log.notesRead, levelsRead: r.log && r.log.levelsRead, reading: r.log ? clean(r.log.reading) : null };
   const body = JSON.stringify(result), sha = crypto.createHash('sha256').update(body).digest('hex');
   fs.writeFileSync(out + '.reading.json', body);

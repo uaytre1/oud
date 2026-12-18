@@ -17,6 +17,21 @@ const DB = 'oudcoach-mysongs', STORE = 'songs', MAX_SECONDS = 300;
 // UP_MEMORY_PEAK (2026-12-18, Builder 9): a step mark for tools/lab/ui-tests/upload-memory-peak.cjs, which defines
 // window.__upMark; in the app nothing defines it, so this does nothing
 const memMark = (k) => { try { globalThis.__upMark?.(k); } catch (_) { /* a test hook only */ } };
+// MEMORY OF LONG UPLOADS (2026-12-18, Builder 9; long uploads stop on the iPhone). Measured with upload-memory-peak.cjs
+// (Chromium, a new browser process per run): the page's process peaks INSIDE the reader (3 min: 591 MiB, 5 min: 836 MiB
+// physical footprint), while the page itself holds only The Ear's copy of the sound (yEar: 16 / 26 MiB) and the pluck bank
+// (32 MiB); the rest is the reader's worker. Each switch below is OFF (as before); on one device localStorage
+// 'oudcoach.<name>' = 'true' / 'false' overrides it. None changes a note, a level, the maqam, the key or the tuning: each
+// was compared byte for byte with the switch off (docs/memory/logs/latest.md, 2026-12-18 Builder 9).
+// UP_EAR_BACK: the reader's worker hands its 22.05 kHz copy back with its result (moved, not copied) and The Ear uses it,
+// instead of the page keeping a copy of its own (y22.slice()) all through the reading. Safe only because the reader never
+// writes into it: the bytes that come back are checked equal to the ones sent (tools/ci/unit/upload-memory.test.mjs).
+export const UP_EAR_BACK = false;
+export function memSwitch(name, on) {
+  let v = null;
+  try { v = globalThis.localStorage?.getItem('oudcoach.' + name) ?? null; } catch { v = null; }
+  return v === 'true' ? true : v === 'false' ? false : on;
+}
 function open() {
   return new Promise((res, rej) => {
     const r = indexedDB.open(DB, 1);
@@ -1074,7 +1089,8 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
       else { y44 = await resample(x, rate, 44100); memMark('y44'); y22 = await resample(x, rate, 22050); memMark('y22'); y32 = await resample(x, rate, 32000); memMark('y32'); y16 = await resample(x, rate, 16000); memMark('y16'); }
       x = null;
       if (job !== me) return;
-      const yEar = kept0 ? y22 : y22.slice();   // the recording for the page's ear (y22 goes to the worker)
+      const earBack = !kept0 && memSwitch('upEarBack', UP_EAR_BACK);   // UP_EAR_BACK: the worker gives y22 back with its result
+      let yEar = kept0 ? y22 : earBack ? null : y22.slice();   // the recording for the page's ear (y22 goes to the worker)
       memMark('yEar');
       step('resampled');
       goP(me, 'read', 0);
@@ -1086,12 +1102,16 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
           if (job !== me) return;
           if (m.type === 'progress') { goP(me, 'read', m.f); return; }
           stop();
-          if (m.type === 'done') res(m.result);
+          if (m.type === 'done' && earBack) {   // UP_EAR_BACK
+            if (m.y22 instanceof Float32Array && m.y22.length === n22) { yEar = m.y22; res(m.result); }
+            else rej(new Error('The notes could not be read. Choose the file again.'));
+          } else if (m.type === 'done') res(m.result);
           else rej(new Error(m.message));
         };
         w.onerror = (e) => { stop(); rej(new Error(e.message || 'The analysis stopped.')); };
         w.onmessageerror = () => { stop(); rej(new Error('The notes could not be read. Choose the file again.')); };
-        try { w.postMessage({ y22, y32, y44, y16, neural, checkSpeech: privateTrial() && !allowSpeech }, [y22.buffer, y32.buffer, y44.buffer, y16.buffer]); }
+        const n22 = y22.length;
+        try { w.postMessage({ y22, y32, y44, y16, neural, checkSpeech: privateTrial() && !allowSpeech, ...(earBack ? { earBack: true } : {}) }, [y22.buffer, y32.buffer, y44.buffer, y16.buffer]); }
         catch (err) { stop(); rej(err); }
       });
       memMark('reading received');

@@ -31,7 +31,9 @@ self.onmessage = async (e) => {
       }
     }
     // the readers' votes and the witnesses go back too since build 2026-12-02.51: they are part of the upload's log
-    self.postMessage({ type: 'done', result: r });
+    // UP_EAR_BACK (js/my-songs.js): the 22.05 kHz copy goes back with the result, moved, not copied, for The Ear
+    if (e.data.earBack === true) self.postMessage({ type: 'done', result: r, y22 }, [y22.buffer]);
+    else self.postMessage({ type: 'done', result: r });
   } catch (err) {
     self.postMessage({ type: 'error', message: err.message || String(err) });
   }
