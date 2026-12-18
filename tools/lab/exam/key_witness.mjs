@@ -7,6 +7,7 @@
 //                                             judges the rule on the evidence: from the ON readings of `read`, or with --final
 //                                             from the CACHED final readings of the hard card (its names after the whole reader,
 //                                             close to the first names the hook sees; the scatter is measured here, cached).
+//                                             A list item with `reading` (key_witness.py's --list form) uses that reading.
 //                                             A change of the rule's numbers (--rule) is judged in a second, nothing is read.
 // list.json: [{id, audio, true_x | true_rule: "standard"}]: true_x is the move the reader's names need (+5: written 5 half
 // steps too high); "standard": the oud plays at standard pitch, so the right move makes offset + x round to 0; null: unknown.
@@ -49,10 +50,11 @@ if (mode === 'read') {
 
 // the evidence: { off, win, notes (midis for the neck), c (scatter) }
 function evidence(it) {
-  if (flag('final')) {
+  if (flag('final') || it.reading) {   // a list item may name its own cached final reading (key_witness.py --list form)
     const audio = it.audio, hd = path.dirname(path.dirname(audio));
-    const r = JSON.parse(fs.readFileSync(path.join(hd, 'cache', flag('final'), sha(fileId(audio)) + '.json')));
-    const cf = path.join(cdir, 'final-' + sha(fileId(audio) + '|' + flag('final') + '|' + KEY_WITNESS.MIN_GAP) + '.json');
+    const r = JSON.parse(fs.readFileSync(it.reading || path.join(hd, 'cache', flag('final'), sha(fileId(audio)) + '.json')));
+    if (!r.midi) r.midi = JSON.parse(fs.readFileSync(it.midi_map));
+    const cf = path.join(cdir, 'final-' + sha(fileId(audio) + '|' + (it.reading || flag('final')) + '|' + KEY_WITNESS.MIN_GAP) + '.json');
     const named = r.notes.filter((n) => n[1] && r.midi[n[1]] != null), notes = named.map((n) => [r.start + n[0], r.midi[n[1]]]);
     let c; if (fs.existsSync(cf)) c = JSON.parse(fs.readFileSync(cf)); else { c = [...scatterOf(decode(audio, SR), SR, notes, r.offset)]; fs.writeFileSync(cf, JSON.stringify(c)); }
     return { off: r.offset, read: r.maqam, midis: named.filter((n) => n[3] !== 'g').map((n) => r.midi[n[1]]), c };
@@ -61,7 +63,7 @@ function evidence(it) {
   const r = JSON.parse(fs.readFileSync(path.join(cdir, analyzerHash() + '-kw-on', sha(fileId(it.audio)) + '.json'))), kw = r.keyWitness;
   return { off: kw.off, read: kw.from || r.maqam, midis: kw.names.flatMap(([m, n]) => Array(n).fill(m)), c: kw.scatter.map(([m, n, s]) => [m, [n, s]]), hook: kw };
 }
-if (!flag('final')) globalThis.__ah = await import('./score.mjs');
+if (!flag('final') && !items.some((it) => it.reading)) globalThis.__ah = await import('./score.mjs');
 if (flag('rule')) Object.assign(KEY_WITNESS, JSON.parse(flag('rule')));
 
 const out = []; let right = 0, falseMoves = 0, missed = 0, unknown = 0;

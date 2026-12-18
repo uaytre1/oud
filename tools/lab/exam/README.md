@@ -128,3 +128,12 @@ ear", and so that "getting over the test won't work anymore". Before this, chang
    scatter; witness 2 is where on the neck the notes lie (the share inside first position, 41 + x .. 67 + x); a move is applied
    only when witness 1 names one and the neck does not speak against it. Prints per item the move, right or wrong against
    the established answers (TRUE_X in the file, with where each comes from), and the tuning in plain words.
+15. **The key witness in the app** (KEY_WITNESS, js/key-witness.js, OFF; 2026-12-18): the same two witnesses as item 14, run by
+   the reader on the FIRST names (after the KEY check, before anything else uses them); on a move the notes are named again
+   in the moved reading. Guards (all must pass, else no move and the result says why): 7 different names or more, "no move"
+   scorable, a lead of 0.1 over no move, 2 steady open-string notes, the six-string chain agrees, no oud 3+ half steps high
+   (the فا case excepted), the neck, and a usual home of the same notes. The result carries `keyWitness` {move, why, words,
+   from, the evidence}. Lab: `node tools/lab/exam/key_witness.mjs read <list.json> <cache dir> [from to]` (the whole reader
+   with the switch ON, heavy, under the lock) and `... score <list.json | hard dir> <cache dir> [--final <reader>] [--rule
+   '{...}']` (judges the rule on the kept evidence in a second). Lists, results and held-out set 3 are private (the hard
+   folder's keywitness/).
