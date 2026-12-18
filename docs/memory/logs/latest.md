@@ -124,6 +124,16 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 
 # The last seven days (newest first)
 
+### 2026-12-18 (evening) [claude] KEY_WITNESS on the final notes: شكواي and اعبر written in the fingered key end to end (Builder 4b, branch fix/key, OFF)
+
+- Plan (before coding): the witness was proven on the reader's final names but the app ran it on the first names, where the neck guard blocked both +5 moves (analyst, swap test). So run the same witnesses on the FINAL notes and rename the finished reading (a move changes no sound: names - x, offset + x). Proven wrong by any false move on the sets below, or by a right reading that moves end to end.
+- js/key-witness.js: `keyWitnessLast` (renames every key in the result, nearest key within 0.3 so quarter tones such as la half-flat 56.5 land on mi half-flat 51.3; refuses a move that leaves a main note without a key), guards LOW (no oud under -3.6, readTuning's own bound) and REG_MIN (the tune's middle note not below ري), `f0Fast` (one FFT a note, no quality gate). js/upload-analyze.js: the import, the old hook gated by `KEY_WITNESS.FIRST` (false), the new hook on analyze's return line (3 lines). Lab: tools/lab/exam/key_last.mjs, key_lists.mjs; unit tests 13 of 13, suite 210 of 210.
+- From cached readings (no reading made): hard card 10 of 10 (readings 551562dc46), held-out 3 46 of 52, exam dev made+noisy 50 of 52 (truth measured from the made notes), video maker 14: 2 of 3 with truth; 0 false moves on every set. Misses are +1/+2 short takes and انتحل -2 (no open strings to read). Fast pitch: the same decisions on every item, 1.6 to 1.9 ms a note against 29 to 39 ms.
+- End to end (reader 2dbb5619c7 with KEY_WITNESS.ON, one recording per process, under the lock): شكواي right 1 -> 247 of 276, maqam Bayati on re (key right); اعبر Saba on la (key right; strokes 140 of 161 and extra 6 unchanged); حب من تحب (control) 184 of 203, unchanged, no move.
+- Failed (ledger in the private exam/key folder): the drum-filtered sound for the scatter (loses شكواي); register, fourths and lowest-note as movers on their own; the outside tuning bank as a third witness changes no result (its raw best agrees on شكواي, اعبر, من عذابي and vetoes the one register veto too), so it is not ported.
+- Not tested: the open exam and tremolo exam with the switch on, the sealed half, an iPhone. A move on من عذابي (-2, Hijaz on do -> Hijaz on re) is made by all three witnesses; its truth is not known. SOFT_GAP after a KEY_ON move: a one-line patch, not committed (0 of 78 readings exposed).
+- Next: the judge's full run with KEY_WITNESS.ON = true (FIRST stays false); then the screen line from keyWitness.words.
+
 ### 2026-12-18 (afternoon) [claude] KEY_WITNESS in the reader, OFF: the key from the open strings and the neck (Builder 4, branch fix/key)
 
 - Plan (before coding): the lab key witness (open strings by pitch scatter + where the notes lie on the neck) as an app module with the two guards written down after the second held-out run (7 different names or more; no move when "no move" cannot be scored) plus 2 steady open-string notes and "the move lands on a usual home of the same notes". General because it reads the player's own strings, not a song. Proven wrong by any false move on recordings it never saw.
