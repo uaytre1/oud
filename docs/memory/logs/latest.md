@@ -91,9 +91,11 @@ Full list with reasons: `docs/memory/core/decisions.md`.
 0. **Build 2026-12-18.908 is live but has not been tried on the owner's iPhone** (mic, playback, home-screen install, a long upload). That check comes first.
 1. Bring back the 2 notes and 2 tremolos that .4 lost on متشابهة بالدور, keeping its cleaner extras. (18 December: the reader alone gives 86 of 90 and no tremolo span on both .4 and 908; the "87 and lost tremolos" count could not be reproduced and was probably taken after The Ear on the page.) Run and save the full
    exam cards for .4, and write its missing entry here and in `STATE.md`.
-2. **Long uploads stop at about 50 % on the owner's iPhone.** Measured on the Mac: of 142 s, one pitch model in plain
-   JavaScript takes 64 s and the second reader 34 s. Options: run that model in WebAssembly, or read fewer frames per
-   note. Either must pass the dev exam. Not known: whether the phone stops because of time or memory.
+2. **Long uploads stop at about 50 % on the owner's iPhone.** Measured 18 December (branch, not live): the bar passes 50 %
+   inside The Ear, after the reader has finished (5 min on the Mac: reader 355 s of 493 s; peak 554 MiB). Now on the branch:
+   UPLOAD_RESUME (a stopped upload goes on from its last finished step when he chooses the same file again; same notes) and
+   READ_MEMO (the reader 7 to 20 % faster, identical results). Still open: why the phone stops (time or memory; only his
+   iPhone can show it), and a faster CREPE / pyin, which would change numbers and needs the dev exam.
 3. The owner tries the app on his iPhone: uploads, note-sheet sharing, hands-free loop, tuner pairs, the iOS build.
 4. The audit's items 7 to 13, recheck item RC10, and one wrong label (a natural or flat Mi is always named half-flat).
 5. His wish list in `TODO.md`: tremolos, fast second strokes, live listening not fooled by voices and knocks, uploads with
