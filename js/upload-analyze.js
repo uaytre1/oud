@@ -3783,7 +3783,12 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
   }
   Object.assign(res, ornPass(res, appKeys, y));   // ORN_*: ornaments onto their main notes
   if (MAQAM_NAME.ON) applyMaqamName(res, track, appKeys);   // MAQAM_NAME (off): the maqam's name from measured pitch and where the tune rests; notes unchanged
-  const done = completeAnalysis(res, y, appKeys); if (KEY_WITNESS.ON) keyWitnessLast(done, y, SR, appKeys, { win, shift, PREF, FAMILIES, USUAL_TONICS, FAM_LABEL }); return done;   // KEY_WITNESS on the final notes (4b)
+  const done = completeAnalysis(res, y, appKeys);
+  // KEY_WITNESS on the final notes (4b). After a move, MAQAM_NAME names the MOVED notes again (the judge, 2026-12-18: the
+  // namer had spoken in the old key, so the page showed the witness's name with the namer's sureness, and the private trial
+  // the namer's unmoved name); the witness's name is the namer's prior, as the reader's is the first time
+  if (KEY_WITNESS.ON) { const kw = keyWitnessLast(done, y, SR, appKeys, { win, shift, PREF, FAMILIES, USUAL_TONICS, FAM_LABEL }); if (kw.move && MAQAM_NAME.ON) applyMaqamName(done, track, appKeys); }
+  return done;
 }
 
 export function completeAnalysis(res, y, appKeys) {

@@ -131,3 +131,25 @@ test('the fast pitch agrees with the exact one within 2 cents', () => {
   for (const [t, m] of notes.slice(0, 12)) { const a = f0At(y, SR, t + 0.04, m, 0.14), b = f0Fast(y, SR, t + 0.04, m, 0.14); assert.ok(Math.abs(a - b) <= 0.02, `${m}: ${a} ${b}`); }
   assert.equal(scatterFast(y, SR, notes, 0).size, scatterOf(y, SR, notes, 0).size);
 });
+
+// KEY_NAMER (the judge, 2026-12-18, on live 910 with MAQAM_NAME on): the namer speaks before the witness, so after a move
+// it must name the MOVED notes again; else the page shows the witness's name with the namer's sureness and the private
+// trial the namer's unmoved name (res.maqam and res.maqamName disagree)
+import { applyMaqamName } from '../../../js/maqam-name.js';
+import { readFileSync } from 'node:fs';
+test('KEY_NAMER: after a move the maqam and the namer agree (the hook names the moved notes again)', () => {
+  const { y, res } = reading(5), { notes } = play(0);
+  const track = { t: [], m: [], c: [] }; notes.forEach(([t, m], i) => { const e = i + 1 < notes.length ? notes[i + 1][0] : t + 0.3; for (let q = t; q < e; q += 0.0116) { track.t.push(q); track.m.push(m); track.c.push(0.9); } });
+  res.maqam = 'Bayati on sol';
+  applyMaqamName(res, track, NOTES);
+  const kw = keyWitnessLast(res, y, SR, NOTES, H('Bayati', 7));
+  assert.equal(kw.move, 5, kw.why);
+  if (res.maqamName) assert.notEqual(res.maqamName.label, res.maqam, 'without the second naming they disagree (the fault)');
+  applyMaqamName(res, track, NOTES);   // what the hook does after a move
+  assert.ok(res.maqamName, 'named');
+  assert.equal(res.maqam, res.maqamName.label);
+  assert.equal(`${res.maqamFamily} on ${res.tonic}`, res.maqamName.label);
+  assert.equal(res.maqamName.reader, kw.to, "the witness's name is the namer's prior");
+  const src = readFileSync(new URL('../../../js/upload-analyze.js', import.meta.url), 'utf8');
+  assert.match(src, /keyWitnessLast\([^;]*\);\s*if \(kw\.move && MAQAM_NAME\.ON\) applyMaqamName\(done, track, appKeys\)/, 'the hook names the moved notes again');
+});
