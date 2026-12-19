@@ -124,6 +124,25 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 
 # The last seven days (newest first)
 
+### 2026-12-19 (afternoon, later) [claude] Builder 17 (fix/lowtune): MAQAM_STEP_SPELL, the teacher's main notes 56 -> 65 of 65 (OFF)
+- The owner: "We need to get the main notes and do a generalized fix ... at least 60 of his notes played."
+- Correction to my entry below: the teacher's main notes were 16 (main) and 56 (both switches on), not 14 and 54: my
+  scorer compared the truth's "فا (high)" with the app's "فا" as text. Scored again with the octave word removed.
+- The 9 main notes still wrong (measured, f0 of each note): all are his لا½♭ (string 2, finger 1) written لا♭. They sound
+  1.17 half steps above his home (median of 9; 1.14-1.35; home sol measured 54.95, la 56.12 in the written frame), so the
+  nearest key is لا♭ (0.12 away, لا½♭ 0.38) and the reader, which names a note by the nearest key of its fitted scale,
+  writes لا♭. Nothing else is wrong: no main note is missed or extra in 18.3-49.0 s.
+- MAQAM_STEP_SPELL (js/maqam-name.js, OFF): with a Bayati (or Saba) name, a written plain second whose notes measure 1.1 to
+  1.75 above the home's own measured pitch (median, 2 notes or more) is respelled to the half-flat key: notes and tremolo
+  spans. The same band as MAQAM_STEP, so the name and the notes agree; a true half step (under 1.1) keeps its name.
+- Numbers, the three switches on against TUNE_RANGE + MAQAM_STEP on (and main): teacher main notes 65 of 65 (56; main 16),
+  all on strings 1-2 (43 + 22); دمعة حزن job 153 of 155, notes identical to main; fast benchmark --after: made-dev, made-held,
+  real (213 of 244, اعبر 141 of 161) identical piece by piece to the two-switch run; tremolo exam 34 of 34. Maqam and key
+  exams: unchanged by construction (the switch changes neither the name nor the key; the namer's exam reads names only).
+- Not tested: a recording where Bayati's second is played as a true half step on purpose (it would keep لا♭: right); the
+  page with the switch on; a real iPhone.
+- Next: the judge's exam run on the branch with all three switches.
+
 ### 2026-12-19 (afternoon) [claude] Builder 17 (fix/lowtune): the key and the maqam on an oud tuned far down, two switches OFF
 - The owner (19 December): any tuning reference is normal, and "It should always find the maqam right". Measured on a
   teacher's دمعة حزن video (بياتي on صول, strings 1-2, his oud 3.17 half steps low), main read "Kurd on mi", SURE, "a normal
