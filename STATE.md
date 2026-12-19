@@ -19,7 +19,13 @@ Private investigation only. No change to the published build. Upload interruptio
 - More videos (2026-12-13, lead): a named mordent (Oud Soloist part two), the reversed risha slowly with down / up said, slides and vibrato without talking, and 20 down + 20 up plucks on one note would let these be labelled (research/technique-videos-2026-12-13/TECHNIQUES.md section F).
 - By ear (critic, 2026-12-12): (1) your ±0.45 "right" window accepts Bayati's مي½♭ anywhere between مي♭ and مي; tighten to ±0.30 on quarter tones? (2) Fade the higher/lower help in Blind round 3 and in Review (research says less help sticks better)? (3) Fold the new echo game into the existing "Notes by ear" practice (with the drone) instead of a third by-ear game?
 
-## Live now: build 2026-12-19.920 (Claude, live since 19 December 2026, 15:20)
+## Live now: build 2026-12-19.921 (Claude, live since 19 December 2026, 15:36)
+- 920 plus SIMPLE_XN (js/library.js): Simple mode keeps a playable run of the same note (strokes 0.12-0.5 s apart) so the lesson shows it as one chip ×N; on the teacher's دمعة حزن it keeps 147 of 161 main notes (125 before; 6 never played), adds none. And END_CUE (js/study.js ASTRA): the TikTok end sound of an upload is skipped for everyone (Astra's trial): through the real page the دمعة حزن upload loses 2 false notes after the song's end, no real note lost; حب من تحب Player 1 unchanged.
+- Checked: 299 of 299 unit tests, release check, docs check, the offline update test, an update from the real 920 files, the upload review, the smoke test, a walk at 390 px. The public site serves 920. Xcode copy synced and built.
+- NOT tested: a real iPhone or iPad, the Safari engine.
+- To go back: restore/before-921 (a git tag; build 920), with a backup of every branch; or a feature's ASTRA switch. Earlier: restore/before-920 to -908.
+
+## Earlier: build 2026-12-19.920 (live on 19 December until 15:36)
 - 919 plus ASTRA_FEATURES (js/study.js): four of Astra's Studio features for everyone, each its own switch: song search on Songs, speeds 50/60/75/100 on a song's real recording (0.6 also in lessons), Phrase loop (Practice and lessons), One note apart (Practice). Astra's other trials stay behind the preview link until measured (list: the team folder's HANDOVER/20).
 - Checked: 299 of 299 unit tests, release check, docs check, the offline update test, an update from the real 919 files, the upload review, the smoke test, a walk at 390 px; the four features open without the link at 390 x 844, no error. The public site serves 920. Xcode copy synced and built.
 - NOT tested: a real iPhone or iPad, the Safari engine.
