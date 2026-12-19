@@ -132,7 +132,8 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 - The tremolo exam's slowest true tremolo is 5 a second (16 strokes, even), so a rate floor cannot remove the clip's 11.2-16.5 s span without failing the exam; measured there: five-stroke groups (gaps 0.12-0.17 s) with 0.34-0.45 s rests on a 0.9 s cycle, all la.
 - Not tested: a real iPhone. Notes: Support/State/exam/trem/ledger.md.
 - Dev's tremolos with no span (measured): every finder counts strokes from the treble attack lists, which hold 0-2 of 7-15 strokes there (the click does not rise over the room noise in 4-10 kHz) while the notes are written; found spans have 8-14. Not built: a mid-band (80-1500 Hz) stroke counter for written runs. The repeats cut has no separating test on dev or the exam: needs an unseen set.
-- Next: that mid-band counter, judged on dev with repeats kept out; an unseen set with voice and drum repeats.
+- TREM_MID (off): that low-band (80-1500 Hz) counter, built and measured: dev found 19 -> 21 of 27 but false 7 -> 8 (two repeated-pick runs at 6-8/s counted at 14-17/s: the band's peaks are not strokes); notes identical. Failed on dev, held not run, stays off.
+- Next: a stroke counter from the note's own partials renewing at each pick; an unseen set with voice and drum repeats.
 
 ### 2026-12-19 (early morning) [claude] Build 2026-12-19.914 is LIVE: a tremolo bug fixed, missed strokes added, long uploads do not freeze
 - A release agent merged fix/strokes (Builders 11 and 12), fix/memory (Builder 9) and fix/speed (Builder 7) on release/914, switched SPAN_MIDI, LATE_STROKES, LONG_OPT, UP_RESAMPLE_WORKER and UP_BANK_LATE on, and ran every check; the fast benchmark OFF equals 913 to the note and ON equals Builder 12's table; the lead read the browser outputs (all exit 0; the 3-minute page upload SHA-256 equal OFF and ON).
