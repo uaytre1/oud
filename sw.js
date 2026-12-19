@@ -132,10 +132,10 @@ const MEDIA = {
   "media/plucks/ear/plucks-s3.m4a": "f761e2ed3f",
   "media/plucks/ear/plucks-s4.m4a": "51ed5e30a1",
   "media/plucks/ear/plucks.json": "716d4b7feb",
-  "media/plucks/plucks-s1.m4a": "85b8b6b7e1",
-  "media/plucks/plucks-s2.m4a": "b17f202fe5",
-  "media/plucks/plucks-s3.m4a": "118ead50d9",
-  "media/plucks/plucks-s4.m4a": "d5b5a03c83",
+  "media/plucks/plucks-s1.m4a": "a5f613c882",
+  "media/plucks/plucks-s2.m4a": "4b566437b8",
+  "media/plucks/plucks-s3.m4a": "e604310b74",
+  "media/plucks/plucks-s4.m4a": "a52b8aab91",
   "media/plucks/plucks.json": "3e3699ac37",
   "media/say-notes.m4a": "ccb8f0825a"
 };

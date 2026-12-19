@@ -166,6 +166,15 @@ function v3Stage(ctx, dest) {
   node.connect(dry).connect(dest); node.connect(conv).connect(hp).connect(lp).connect(wet).connect(dest);
   return input;
 }
+// MIX_TONE (2026-12-19, build 917; the owner: "I think Astra made a refined string 3 finger 2. Sound. Why aren't you using it?",
+// standing order 57): the tone of the refined bank, the 'mix' he chose on 2026-12-16 ("a mix between them": number 1 had
+// electric sounds, number 2 was too soft and dampened; Support/State/marketing/pluck-fixes/2026-12-16-fa/README.txt in the
+// team folder). Two changes in what he hears only: the sustain leveler at 1.5:1 instead of 2.2:1 (it lifted the hiss between
+// notes 2-4 dB), and the treble band 3.3 kHz -0.4 dB (Q 0.8) instead of 3.4 kHz +2.2 dB (Q 0.85). The bank itself
+// (media/plucks/plucks-s1..s4.m4a: every take's steady hiss removed in 7 wide layers, the فا of string 3 finger 2 from his
+// cleaner take, shaped) is replaced in place. The Ear never uses this stage (EAR_RENDER) nor this bank (media/plucks/ear/).
+// ON false: the 916 tone.
+export const MIX_TONE = { ON: true };
 function oudNaturalStage(ctx, dest) {
   // OUD_NATURAL v4 (clean, intimate, zero-echo real oud — tuned against real close-mic solo oud recordings):
   // Deep woody belly (112 Hz), spruce warmth (215 Hz), clean hollow-wood scoop (620 Hz), crisp risha detail (3.4 kHz).
@@ -174,7 +183,7 @@ function oudNaturalStage(ctx, dest) {
     ['peaking', 112, 3.2, 0.72],
     ['peaking', 215, 1.4, 0.90],
     ['peaking', 620, -2.8, 0.85],
-    ['peaking', 3400, 2.2, 0.85],
+    MIX_TONE.ON ? ['peaking', 3300, -0.4, 0.8] : ['peaking', 3400, 2.2, 0.85],   // MIX_TONE (917)
   ];
   const input = ctx.createGain(); let node = input;
   for (const [type, f, gain, q] of bands) {
@@ -186,7 +195,7 @@ function oudNaturalStage(ctx, dest) {
   // 280 ms release + 18 dB soft knee smoothly lifts string sustain between notes with zero pumping and zero echo).
   if (ctx.createDynamicsCompressor) {
     const comp = ctx.createDynamicsCompressor();
-    comp.threshold.value = -22; comp.knee.value = 18; comp.ratio.value = 2.2;
+    comp.threshold.value = -22; comp.knee.value = 18; comp.ratio.value = MIX_TONE.ON ? 1.5 : 2.2;   // MIX_TONE (917)
     comp.attack.value = 0.028; comp.release.value = 0.28;
     const mk = ctx.createGain(); mk.gain.value = 1.18;
     node.connect(comp).connect(mk); node = mk;
@@ -838,4 +847,4 @@ export async function renderPlucks(notes, speed = 1, { dry = false, limit = true
   } finally { bank = main; }   // every voice has copied its take by now (voice() is synchronous)
 }
 // the player's switches and knobs, for the upload's log (js/my-songs.js)
-export const SWITCHES = { QUICK, QUICK_GAIN, QUICK_SKIP, QUICK_IN, DIP, DIP_T, UNDER_T, MOVE_DRY, EARLY_DRY, PAIR_AGAIN, HIT_T, MOVE_T, EARLY, ALT_GAP, DIP_TO, DIP_IN, LOW_RING, CUT_T, TREM_PLAY, SOUND_C2, TREM_SMOOTH, TREM_DAMP, TREM_RING_SOFT, DAMP_DB, DAMP_T, FLOW_LEVEL, OCT_DOUBLE, BASS_TWIN_PLAY, FINGER_LIFT, LIFT_DB, LIFT_T, TREM_SOFT, SOFT_SKIP, TREM_WRIST, WRIST_SHIFT, WRIST_PASS, WRIST_IN, TREM_ONSET, TREM_JOIN, OUD_NATURAL };
+export const SWITCHES = { QUICK, QUICK_GAIN, QUICK_SKIP, QUICK_IN, DIP, DIP_T, UNDER_T, MOVE_DRY, EARLY_DRY, PAIR_AGAIN, HIT_T, MOVE_T, EARLY, ALT_GAP, DIP_TO, DIP_IN, LOW_RING, CUT_T, TREM_PLAY, SOUND_C2, TREM_SMOOTH, TREM_DAMP, TREM_RING_SOFT, DAMP_DB, DAMP_T, FLOW_LEVEL, OCT_DOUBLE, BASS_TWIN_PLAY, FINGER_LIFT, LIFT_DB, LIFT_T, TREM_SOFT, SOFT_SKIP, TREM_WRIST, WRIST_SHIFT, WRIST_PASS, WRIST_IN, TREM_ONSET, TREM_JOIN, OUD_NATURAL, MIX_TONE };

@@ -11,6 +11,18 @@ One line each: what was decided or rejected, the date, why, and where the eviden
 - 2026-11-28: **Quieter-take listening choices.** Keep the first isolated open دو. Both isolated سي upstrokes sound the same to the owner. The owner leans toward B for حب إيه, and likes both حب من تحب excerpts. Natural ringing remains the approved direction. These are listening preferences for the clips, separate from release checks.
 Don't reopen a line without new evidence; if you do, add a new dated line below it instead of editing it.
 
+## 2026-12-19 · The refined فا: one pluck bank, replaced in place (Claude, release 917)
+
+The owner's order (standing order 57): the refined sound of فا on string 3, finger 2 (the "mix" he chose on 2026-12-16) goes
+into the app. Chosen: `media/plucks/plucks-s1..s4.m4a` are replaced in place by the mix bank, encoded as the live bank is
+(16-bit, then AAC 96 kb/s, 24 kHz, the same ffmpeg; same lengths, lag 0); `media/plucks/plucks.json` is unchanged (the mix's
+json has the same 66 entries, offsets and frames, only spaced out); the tone changes sit behind `MIX_TONE` in `js/plucks.js`.
+**Rejected: a second bank folder** (a folder such as media/plucks/mix beside the old one): every install would download and cache the
+bank's size twice (about 1.6 MB more) for a sound nobody plays any more; going back is the restore tag. The Ear keeps its
+own bank (`media/plucks/ear/`, byte for byte) and never uses this tone stage, so uploads read the same. Measured: the فا's
+192 Hz tone 10-12 dB lower (its share of the sound), the فا 2 dB louder to the ear (A-weighted); every other note 0.5-1 dB
+quieter and 2-3 dB softer above 2 kHz; each take's hiss 15 dB lower.
+
 ## 2026-12-17 · Keep end cues reversible and local maqam labels tentative
 
 Studio 906 can leave a complete, recognised video end sound out of a practice lesson while retaining the raw reader and recording. The setting and a second read allow a comparison. Do not remove notes by loudness alone or use a maqam guess to tune pitches. Offer the earlier region as a listening hypothesis only when the same recording supports distinct intervals and repeated returns. Use one fresh browser context per reference when testing saved notes and document any earlier disagreement. See the [private study](../teaching-and-ui/studio-preview.md).
