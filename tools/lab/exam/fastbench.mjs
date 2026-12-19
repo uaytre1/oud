@@ -284,6 +284,28 @@ function readAll(dir, repo, hash, files, sw) {
   return { out, tag };
 }
 
+// ---- steps on the CACHED readings, in this process (2026-12-19, Builder 12): no new reading is made
+//   --late   js/late-strokes.js lateStrokes on each finished reading (what analyze() does last with LATE_STROKES.ON; its
+//            knobs with --lsw K=V), so a form can be judged on cached readings; the fresh reading with --sw gives the same
+//   --after  The Ear's after-list (js/ear.js applyRestrikeAfter: RESTRIKE3/5/7, MISS2, SOFT_NAME, LATE_STROKES ...): the
+//            notes the app writes after The Ear Pass. Without it the bench scores analyze()'s notes only, as before.
+async function post(out, repo) {
+  const late = args.includes('--late'), after = args.includes('--after');
+  if (!late && !after) return;
+  const { NOTES } = await import(pathToFileURL(path.join(repo, 'js/notes.js')).href);
+  const L = late ? await import(pathToFileURL(path.join(repo, 'js/late-strokes.js')).href) : null;
+  const U = late ? await import(pathToFileURL(path.join(repo, 'js/upload-analyze.js')).href) : null;
+  const E = after ? await import(pathToFileURL(path.join(repo, 'js/ear.js')).href) : null;
+  const K = late ? { ...L.LATE_STROKES } : null;
+  for (const s of flags('lsw')) { const [k, v] = s.split('='); if (!(k in K)) throw new Error('no knob ' + k); K[k] = JSON.parse(v); }
+  for (const [a, r] of out) {
+    if (r.error) continue;
+    if (late) { const y = decode(a, 22050), { env } = U.envelopes(y), D = U._debug; L.lateStrokes(y, r, NOTES, { env, peaks: U.peaks, DETECTORS: D.DETECTORS, FPS: D.FPS, rfft: D.rfft, strokeAttacks: D.strokeAttacks, scoreOudEvent: U.scoreOudEvent }, K); }
+    if (after) E.applyRestrikeAfter(r, NOTES);
+  }
+  console.log(`post steps: ${late ? 'late ' + JSON.stringify(K) + ' ' : ''}${after ? 'after-list' : ''}`);
+}
+
 // ---- scoring
 const KINDS = ['slow', 'run', 'trem1', 'trem2', 'rep'];
 const zero = () => ({ notes: 0, sure: 0, heard: 0, missed: 0, wrongSure: 0, wrongHeard: 0, extraSure: 0, extraHeard: 0, written: 0 });
@@ -369,6 +391,7 @@ async function run() {
   if (part === 'made-dev' || part === 'made-held') {
     const M = JSON.parse(fs.readFileSync(path.join(dir, 'made', 'made.json'))).filter((x) => x.half === part.slice(5));
     const { out } = readAll(dir, repo, hash, M.map((x) => path.join(dir, 'made', x.audio)), sw);
+    await post(out, repo);
     const T = zero(), byKind = {}, byCond = {}, WHY = {}, sp = { spans: 0, found: 0, missed: 0, countTrue: 0, countFound: 0, countErr: 0, falseSpans: 0 };
     let refused = 0;
     log('\nper piece (true notes | right and SURE | right but HEARD-ONLY | missed | wrong names | extra written notes)');
@@ -394,6 +417,7 @@ async function run() {
     const hard = JSON.parse(fs.readFileSync(path.join(exam, 'hard', 'hard.json'))).find((x) => x.id === 'abor');
     const aborFile = path.join(exam, 'hard', 'audio', hard.audio);
     const { out } = readAll(dir, repo, hash, [...new Set(items.map((x) => x.audio)), aborFile], sw);
+    await post(out, repo);
     log('\nCERTAIN REAL SONGS (sure.mjs items; extra counted only where the chart is complete)');
     const T = { certain: zero() };
     for (const x of items) {
@@ -409,7 +433,7 @@ async function run() {
   } else if (part === 'trem') {
     const td = flag('trem'), clip = path.join(td, 'dev', 'clip.wav');
     const { scoreTrem } = await import(pathToFileURL(path.join(HERE, 'trem.mjs')).href);
-    const { out } = readAll(dir, repo, hash, [clip], sw), r = out.get(clip), cases = JSON.parse(fs.readFileSync(path.join(td, 'dev', 'truth.json'))).cases;
+    const { out } = readAll(dir, repo, hash, [clip], sw); await post(out, repo); const r = out.get(clip), cases = JSON.parse(fs.readFileSync(path.join(td, 'dev', 'truth.json'))).cases;
     for (const [lab, of] of [['STRICT', false], ['OCTAVE-FREE', true]]) { const s = scoreTrem(cases, r, of); log(`trem ${lab.padEnd(11)} ONE NUMBER ${s.one} of ${s.cases} | tremolos found ${s.found}/${s.trems}, right ${s.right} (count ${s.countOk}) | not-tremolos clean ${s.cleanNot}/${s.nots} | stray spans ${s.stray}`); if (!of) where.push(...s.lines); }
   } else throw new Error('part: made-dev | made-held | real | trem');
   const od = path.join(dir, 'out'); fs.mkdirSync(od, { recursive: true });
