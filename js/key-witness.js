@@ -19,7 +19,7 @@
 // 1 -> 247 of 276 and "Bayati on sol" (sure, wrong key) -> "Bayati on re" (sure, right); اعبر "Saba on re" -> "Saba on la"
 // (right), strokes 140 of 161 both; حب من تحب, محتار 3 and 4 identical, no move; the open exam's dev half (72 readings)
 // identical in every field; tremolo exam 34 of 34 both; 0 false moves. Only the final-notes hook runs (FIRST stays false).
-export const KEY_WITNESS = { ON: true, MARGIN: 0.1, FULL: true, HIGH: 3.0, LOW: -3.6, REG_MIN: 50, VETO: 0.02, MIN_NAMES: 7, MIN_OPEN: 2, MIN_GAP: 0.15, FAST: true, FIRST: false, UP_PROOF: true };   // FIRST: the old hook on the first names (Builder 4), kept for the lab; the app uses the final-notes hook   // FAST: the final-notes hook measures the scatter with f0Fast (same decisions on every set, 20x faster)
+export const KEY_WITNESS = { ON: true, MARGIN: 0.1, FULL: true, HIGH: 3.0, LOW: -3.6, REG_MIN: 50, VETO: 0.02, MIN_NAMES: 7, MIN_OPEN: 2, MIN_GAP: 0.15, FAST: true, FIRST: false, UP_PROOF: true, SPAN_MIDI: false };   // FIRST: the old hook on the first names (Builder 4), kept for the lab; the app uses the final-notes hook   // FAST: the final-notes hook measures the scatter with f0Fast (same decisions on every set, 20x faster)
 // UP_PROOF (2026-12-19, Builder 11, OFF): the reader's KEY check (js/upload-analyze.js KEY_ON) may tune the oud UP (k < 0) on
 // one sign only: the app's key list has gaps (high sol, high la half-flat), so the usual reading "drops" picks. A melody on
 // strings 1-2 of an oud tuned DOWN 2.29 has the same gaps (its true high notes are those keys), so the KEY check moved every
@@ -207,6 +207,23 @@ export function rehome(win, x, H) {
   return null;
 }
 const KEEP = new Set(['switches', 'maqam', 'maqamFamily', 'tonic', 'maqamOr', 'fits', 'keyWitness', 'homeSound', 'oud']);
+// SPAN_MIDI (2026-12-19, Builder 12, OFF): the rename moves every key NAME but left the tremolo spans' numeric pitches (midi,
+// midi2, midis) where they were, so after a move of x the span named do still said 55 (sol): the app's span tests
+// (js/ear.js inTrem, js/library.js tremSpan, js/app.js playback) and the benchmark compare that number. Measured on the fast
+// benchmark (made-held, live 913): 10 of 38 true tremolo spans were found by the finders, named right, and lost only by this
+// (song-high-drum-low, moved -5). ON: the span pitches move with their names (each - x). OFF: as before.
+// JUDGED (fast benchmark, cached readings + this correction, the same as the switch; notes unchanged): made-dev spans found
+// 12 -> 18 of 27, false 13 -> 7; made-held 0 -> 2 of 38, false 7 -> 5; tremolo exam 34 of 34; the owner's tremolo clip
+// not moved by the witness (unchanged).
+export function moveSpanPitches(res, x) {
+  let n = 0;
+  for (const L of [res.tremolo, res.tremDoubled]) for (const sp of L || []) {
+    if (typeof sp.midi === 'number') { sp.midi = Math.round((sp.midi - x) * 100) / 100; n++; }
+    if (typeof sp.midi2 === 'number') sp.midi2 = Math.round((sp.midi2 - x) * 100) / 100;
+    if (Array.isArray(sp.midis)) sp.midis = sp.midis.map((m) => (typeof m === 'number' ? Math.round((m - x) * 100) / 100 : m));
+  }
+  return n;
+}
 function renameDeep(v, map, seen) {
   if (Array.isArray(v)) { if (seen.has(v)) return v; seen.add(v); for (let i = 0; i < v.length; i++) v[i] = typeof v[i] === 'string' && map.has(v[i]) ? map.get(v[i]) : renameDeep(v[i], map, seen); return v; }
   if (v && typeof v === 'object') { if (seen.has(v)) return v; seen.add(v); for (const k of Object.keys(v)) { if (KEEP.has(k)) continue; const w = v[k]; v[k] = typeof w === 'string' && map.has(w) ? map.get(w) : renameDeep(w, map, seen); } return v; }
@@ -240,6 +257,7 @@ export function keyWitnessLast(res, y, sr, appKeys, H, { dry = false, c = null }
       if (!dry) {
         for (const [k, v] of map) if (!v) map.delete(k);   // a listen-only note with no key keeps its name (none was seen)
         renameDeep(res, map, new Set());
+        if (KEY_WITNESS.SPAN_MIDI) moveSpanPitches(res, x);   // SPAN_MIDI (Builder 12, off)
         Object.assign(res, { offset: Math.round((res.offset + x) * 100) / 100, shift: (res.shift || 0) - x, maqam: kw.to, maqamFamily: H.FAM_LABEL(to.fam), tonic: SOLFA[to.tonic], maqamOr: null });
       }
     }

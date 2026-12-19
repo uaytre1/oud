@@ -22,6 +22,8 @@ import { MAQAM_NAME, applyMaqamName } from './maqam-name.js';   // MAQAM_NAME ho
 import { alignReading, moveOrigin } from './align-reading.js';
 import { classifyScene, scoreOudEvent, highPass4 } from './oud-gate.js';
 import { KEY_WITNESS, keyWitness, keyWitnessLast } from './key-witness.js';   // KEY_WITNESS hooks (Builder 4, 4b)
+import { FAST_PICKS, fastPicks, dropUnsureAdded } from './fast-picks.js';   // FAST_PICKS hook (Builder 11, off)
+import { LATE_STROKES, lateStrokes } from './late-strokes.js';   // LATE_STROKES hook (Builder 12, off)
 export { classifyScene, scoreOudEvent };
 
 // ------------------------------------------------------------------ FFT
@@ -2454,6 +2456,7 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
   const y44Py = drumDumCut ? highPass4(y44, 44100, 110) : y44;
   const { env, noise } = envelopes(y);
   let ts = noteStarts(env, 0, y.length / SR);
+  let fastAdded = []; if (FAST_PICKS.ON) { fastAdded = fastPicks(env, ts, peaks, DETECTORS, FPS, y.length / SR); ts = [...ts, ...fastAdded].sort((a, b) => a - b); }   // FAST_PICKS hook (Builder 11)
   const ts0 = ts.slice();   // today's picks, before any merge (V1R2 adds only away from them)
   if (!ts.length) throw new Error('No oud picks found in this recording.');
   progress(0.035, 'Listening to the pitch');
@@ -3680,8 +3683,11 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
     votes: names.map((n) => n.who), tremTrim: tremTrimmed, tremFlow, crepeFrames: ccache.size, picks: ts.length, merged, dropped: ts.length - D.length, droppedAt, noise, lifted, liftKept, octRunLow, miss2Echo, miss2Open, touches, lowAdded, added, addedFC3, earTrem: EAR_TREM, suggestions: [...earAdd.map((c) => ({ kind: 'ADD', ...c })), ...earRename.map((c) => ({ kind: 'RENAME', ...c })), ...(EAR_REMOVE ? notes.slice(1).filter((n) => n[3] === 'g').map((n) => ({ kind: 'REMOVE', t: n[0], key: n[1], source: 'LISTEN-ONLY' })) : [])].sort((a, b) => a.t - b.t), restruck, quiet, tremolo, byNeighbours, bassBalance: Math.round(bass * 10) / 10, confirmed, lowHeardOnly: low, witnesses: W, end: notes[notes.length - 1][0] + 1,
     seconds: (Date.now() - t0) / 1000,
     ...(T.keyWitness ? { keyWitness: T.keyWitness } : {}),   // KEY_WITNESS hook (Builder 4): the move, why, and the tuning in words (absent when off)
+    ...(FAST_PICKS.ON ? { fastPicks: fastAdded.map((t) => Math.round(t * 1000) / 1000) } : {}),   // FAST_PICKS hook (Builder 11): the picks it added (absent when off)
   };
-  Object.assign(res, lastPass(res, appKeys, { dur: y.length / SR, y, scene: preScene, track }));   // TWIN_DROP, RING_BLEED, EXTRA_NOTE_PRUNE, PRE_ATTACK_DROP, OUD_EVENT_GATE
+  const tremBefore = TREM_TRACE.ON ? (res.tremolo || []).map(slimSpan) : null;   // TREM_TRACE (Builder 12, off): the spans before lastPass
+  Object.assign(res, lastPass(res, appKeys, { dur: y.length / SR, y, scene: preScene, track }));
+  if (tremBefore) res.tremTrace = { finders: tremBefore, afterLast: (res.tremolo || []).map(slimSpan) };   // TREM_TRACE   // TWIN_DROP, RING_BLEED, EXTRA_NOTE_PRUNE, PRE_ATTACK_DROP, OUD_EVENT_GATE
   // NATIVE_ML_RESCUE (iOS CoreML only, 100% inert on web when neural == null): rescue genuinely missed notes inside
   // >= 0.30 s gaps using BasicPitch neural onsets + CREPE-full neural pitch, never repeating prev pitch or its +12 harmonic.
   let neuralRescued = 0;
@@ -3783,14 +3789,20 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
   }
   Object.assign(res, ornPass(res, appKeys, y));   // ORN_*: ornaments onto their main notes
   if (MAQAM_NAME.ON) applyMaqamName(res, track, appKeys);   // MAQAM_NAME (off): the maqam's name from measured pitch and where the tune rests; notes unchanged
+  if (FAST_PICKS.ON && FAST_PICKS.SURE) res.fastPicksDropped = dropUnsureAdded(res, fastAdded);   // FAST_PICKS hook (Builder 11): only sure notes from added picks
   const done = completeAnalysis(res, y, appKeys);
   // KEY_WITNESS on the final notes (4b). After a move, MAQAM_NAME names the MOVED notes again (the judge, 2026-12-18: the
   // namer had spoken in the old key, so the page showed the witness's name with the namer's sureness, and the private trial
   // the namer's unmoved name); the witness's name is the namer's prior, as the reader's is the first time
   if (KEY_WITNESS.ON) { const kw = keyWitnessLast(done, y, SR, appKeys, { win, shift, PREF, FAMILIES, USUAL_TONICS, FAM_LABEL }); if (kw.move && MAQAM_NAME.ON) applyMaqamName(done, track, appKeys); }
+  if (LATE_STROKES.ON) lateStrokes(y, done, appKeys, { env, peaks, DETECTORS, FPS, rfft, strokeAttacks, scoreOudEvent });   // LATE_STROKES hook (Builder 12): missed fast strokes, written after The Ear
   return done;
 }
 
+// TREM_TRACE (2026-12-19, Builder 12; diagnostics only, OFF): the tremolo spans the finders made before lastPass and those
+// left after it, in res.tremTrace, so a lab tool can tell where each true span is lost. ON false: no field, nothing changes.
+export const TREM_TRACE = { ON: false };
+const slimSpan = (s) => ({ t0: s.t0, t1: s.t1, midi: s.midi, key: s.key, count: s.count, rate: s.rate, from: s.from, two: !!s.two, short: !!s.short });
 export function completeAnalysis(res, y, appKeys) {
   alignReading(res);
   const rolls = alternatingRolls(y, res, appKeys, rfft);

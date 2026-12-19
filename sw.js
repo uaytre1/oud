@@ -96,6 +96,9 @@ const ASSETS = [
   "js/doubled-strokes.js",
   "js/maqam-name.js",
   "js/key-witness.js",
+  "js/fast-picks.js",
+  "js/late-strokes.js",
+  "js/repick.js",
   "js/upload-movie-audio.js",
   "js/upload-worker.js",
   "fonts/fonts.css"
