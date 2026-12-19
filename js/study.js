@@ -1,6 +1,11 @@
 // The two trial appearances share a private preference, scoped to Studio.
 // A normal app visit never opts into a preview just because of a saved theme.
 const options = ['folio', 'recital', 'original'];
+// LOOKS (build 919, the owner, 2026-12-19: "apply them , make it a choice the user chooses what he likes"): Recital (dark)
+// and Songbook (light) are a normal choice in Settings for everyone, saved on the device; Recital is the default (his
+// favourite). The private trials of Astra's Studio stay behind the preview link (?studio=...), which alone sets
+// data-preview. OFF: LOOKS.ON = false (the looks only through the preview link, as before).
+export const LOOKS = { ON: true, DEFAULT: 'recital' };
 export function initStudy() {
   const q = new URLSearchParams(location.search);
   let previous, choice;
@@ -8,23 +13,24 @@ export function initStudy() {
     previous = sessionStorage.getItem('oud.study');
   } catch { /* temporary tab */ }
   const requested = q.get('studio') || previous;
-  if (q.has('tiktok') || !requested) return;
+  if (q.has('tiktok')) return;
   try {
     choice = localStorage.getItem('oud.studio.appearance');
   } catch { /* explicit URL still works */ }
-  const fallback = options.includes(choice) ? choice : 'recital';
-  const current = requested === 'preferred' || requested === 'inlay' ? fallback : requested;
+  const fallback = options.includes(choice) ? choice : (LOOKS.ON ? LOOKS.DEFAULT : 'recital');
+  if (!requested && !LOOKS.ON) return;
+  const current = !requested || requested === 'preferred' || requested === 'inlay' ? fallback : requested;
   if (!options.includes(current)) return;
 
   const root = document.documentElement;
-  root.dataset.preview = 'local';
+  if (requested) root.dataset.preview = 'local';
   const choices = document.querySelector('#studyChoices');
   const buttons = Array.from(choices?.querySelectorAll('button') || []);
   const apply = value => {
     if (value === 'original') delete root.dataset.study;
     else root.dataset.study = value;
     for (const b of buttons) b.setAttribute('aria-pressed', String(b.value === value));
-    try { sessionStorage.setItem('oud.study', value); } catch { /* optional */ }
+    if (root.dataset.preview) { try { sessionStorage.setItem('oud.study', value); } catch { /* optional */ } }
   };
   apply(current);
   if (!choices) return;
@@ -34,7 +40,7 @@ export function initStudy() {
     if (!options.includes(value)) return;
     apply(value);
     try { localStorage.setItem('oud.studio.appearance', value); } catch { /* tab preference only */ }
-    try {
+    if (root.dataset.preview) try {
       const url = new URL(location.href);
       url.searchParams.set('studio', value);
       history.replaceState(history.state, '', url);
