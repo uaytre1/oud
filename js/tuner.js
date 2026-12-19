@@ -30,7 +30,11 @@ export const IN_TUNE = 10;                       // cents either side that count
 // first green pluck the hint says "Pluck it once more to confirm" (2026-12-12: it cannot tell the two strings of a course
 // apart, so it no longer asks for "the other string of the pair").
 export const TUNE_PAIRS = true, PAIR_GAP = 3;
-export const TUNE_SETTLED = true, IN_TUNE_FINE = 3, TICK_LOSE = 5, SETTLE_SKIP = 0.25, SETTLE_N = 12;
+// TUNE_QUICK (2026-12-19, the owner: "make it as quick as a tuning page"; measured: the needle already follows within
+// 0-100 ms, but the verdict waited about 0.4 s after every pluck): the settled reading starts 0.12 s after the pick and needs
+// 6 readings, so the verdict comes after about 0.2 s; the 3-cent green and the pair check are unchanged. OFF: false.
+export const TUNE_QUICK = true;
+export const TUNE_SETTLED = true, IN_TUNE_FINE = 3, TICK_LOSE = 5, SETTLE_SKIP = TUNE_QUICK ? 0.12 : 0.25, SETTLE_N = TUNE_QUICK ? 6 : 12;
 export const hzToMidi = (f) => 69 + 12 * Math.log2(f / A4);
 // REF_PITCH (js/audio.js): the tuner reads strings against the chosen reference (A = 440 by default; 415-432 offered
 // when all strings sit low together). hzToMidi above stays at 440 for the sample recorder.
