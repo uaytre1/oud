@@ -4,6 +4,7 @@
 // (improvise in a maqam, the neck shows what is inside it), Tremolo meter (picks per second and evenness).
 // The lesson's note judging is not touched: these screens read the same Listener.
 import { maqamLabel } from './notes.js';
+import { micWhy } from './audio.js';   // MIC_WHY (site review R1 F6)
 export function createCoach(d) {
   const { $, $$, el, store, listener, audioCtx, playNote, stopAll, nameOf, NOTES, SONGS, buildPass, useSong,
     neckSVG, neckX, neckY, NECK, go, toast, ctx, setSong } = d;
@@ -199,8 +200,9 @@ export function createCoach(d) {
       const g = ++this.gen;
       try { await ctx().real.load(); } catch (_) {}   // his own recording of this version, if he loaded one (else the app's oud)
       try { if (!(await listener.start()) || g !== this.gen) return; }
-      catch (_) { toast('The mic is off for this site. Tap aA → Website Settings → Microphone → Allow, then Start.', 4000); return; }
+      catch (e) { toast(micWhy(e, 'Start'), 4000); return; }
       listener.onFrame = null; listener.onWeak = null;
+      listener.onLost = () => { this.stop(true); toast('Microphone disconnected. Tap Start to reconnect.', 4000); };   // MIC_LOST_TOOLS (site review R1 F6)
       listener.onNote = (n) => this.heard(n);
       if (this.sw && this.sw.on()) drone.start(tonicPc(ctx().song, ctx().version));
       this.state = 'call'; this.controls(); this.call();
@@ -401,8 +403,9 @@ export function createCoach(d) {
     async start() {
       const g = ++this.gen;
       try { if (!(await listener.start()) || g !== this.gen) return; }
-      catch (_) { toast('The mic is off for this site. Tap aA → Website Settings → Microphone → Allow, then Start.', 4000); return; }
+      catch (e) { toast(micWhy(e, 'Start'), 4000); return; }
       listener.onFrame = null; listener.onWeak = null;
+      listener.onLost = () => { this.stop(true); toast('Microphone disconnected. Tap Start to reconnect.', 4000); };   // MIC_LOST_TOOLS (site review R1 F6)
       listener.onNote = (n) => this.heard(n);
       this.on = true; this.trail = []; this.rec = []; $('#tqReview').hidden = true; $('#tqGo').classList.replace('second', 'primary'); $('#taqsimView').classList.remove('reviewing');   // TAQSIM_REVIEW
       if (this.sw.on()) drone.start(this.tonic());
@@ -459,8 +462,9 @@ export function createCoach(d) {
     async start() {
       const g = ++this.gen;
       try { if (!(await listener.start()) || g !== this.gen) return; }
-      catch (_) { toast('The mic is off for this site. Tap aA → Website Settings → Microphone → Allow, then Start.', 4000); return; }
+      catch (e) { toast(micWhy(e, 'Start'), 4000); return; }
       listener.onNote = null; listener.onFrame = null; listener.onWeak = null;
+      listener.onLost = () => { this.stop(true); toast('Microphone disconnected. Tap Start to reconnect.', 4000); };   // MIC_LOST_TOOLS (site review R1 F6)
       listener.onOnset = (m) => { if (m.db > -62) { this.times.push(m.t); this.flash(); } };
       this.on = true; this.times = []; this.best = 0; this.heldFrom = null; this.held = 0;
       const loop = () => { if (!this.on) return; this.draw(); this.raf = requestAnimationFrame(loop); };
@@ -548,8 +552,9 @@ export function createCoach(d) {
     async start() {
       const g = ++this.gen;
       try { if (!(await listener.start()) || g !== this.gen) return; }
-      catch (_) { toast('The mic is off for this site. Tap aA → Website Settings → Microphone → Allow, then Start.', 4000); return; }
+      catch (e) { toast(micWhy(e, 'Start'), 4000); return; }
       listener.onFrame = null; listener.onWeak = null;
+      listener.onLost = () => { this.stop(true); toast('Microphone disconnected. Tap Start to reconnect.', 4000); };   // MIC_LOST_TOOLS (site review R1 F6)
       listener.onNote = (n) => this.heard(n);
       this.on = true; this.notes = []; this.render();
     },
@@ -629,9 +634,10 @@ export function createCoach(d) {
     async start() {
       const g = ++this.gen;
       try { if (!(await listener.start()) || g !== this.gen) return; }
-      catch (_) { toast('The mic is off for this site. Tap aA → Website Settings → Microphone → Allow, then Start.', 4000); return; }
+      catch (e) { toast(micWhy(e, 'Start'), 4000); return; }
       listener.onWeak = null;
       listener.onNote = (n) => { if (!n.legato && !drone.fake(n)) this.note(n); };
+      listener.onLost = () => { this.stop(true); toast('Microphone disconnected. Tap Start to reconnect.', 4000); };   // MIC_LOST_TOOLS (site review R1 F6)
       listener.onFrame = (f) => this.frame(f);
       this.on = true; this.cur = null; this.render();
       $('#toMsg').textContent = 'Pluck one note and let it ring.';

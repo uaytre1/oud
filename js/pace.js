@@ -11,7 +11,7 @@
 // Bayati scale" is on. Across the strings (owner, 2026-11-24): صد, then صد رد, on every open string from the
 // thickest to the thinnest and back, for a 5- or 6-string oud, each stroke checked for its string. With the click,
 // a good run starts the next one by itself 5 BPM faster (a weak one repeats or slows down): the speed ladder.
-import { audioCtx, click, stopAll, playNote } from './audio.js';
+import { audioCtx, click, stopAll, playNote, micWhy } from './audio.js';
 import { NOTES, nameOf, STRINGS } from './notes.js';
 import { Recorder } from './takes.js';
 
@@ -104,7 +104,7 @@ export function createPace({ $, el, listener, store, toast, onDone, saveTake, ta
   const walkOrder = () => { const n = strings().length, down = Array.from({ length: n }, (_, i) => n - i); return [...down, ...down.slice(1, -1).reverse()]; };
   const noteOf = (k, c = 0) => (P().walk ? openNote(walkOrder()[c % walkOrder().length]) : k.bass ? BASS() : st.scale ? NOTES[SCALE[c % SCALE.length]] : HIGH);
   const HINTS = () => ({
-    watch: `Watch and listen: the computer plays it slowly. The lit box = now.${P().walk ? '' : ` قرار = the low ${BASS().ar} string (${BASS().string}).`}`,
+    watch: `Watch and listen: the app plays it slowly. The lit box = now.${P().walk ? '' : ` قرار = the low ${BASS().ar} string (${BASS().string}).`}`,
     step: 'No click. Play the lit box; the coach checks the string and waits for you, then moves on.',
     time: 'After 4 clicks, play on the click. The coach judges every stroke; a good run starts the next one faster.',
   });
@@ -253,7 +253,8 @@ export function createPace({ $, el, listener, store, toast, onDone, saveTake, ta
     const gen = ++st.gen, p = P();
     ui.result.hidden = true; ui.msg.textContent = 'Opening the microphone…';
     try { if (!(await listener.start()) || gen !== st.gen) return; }
-    catch (e) { ui.msg.textContent = 'The mic is off for this site. Tap aA → Website Settings → Microphone → Allow, then Start.'; return; }
+    catch (e) { ui.msg.textContent = micWhy(e, 'Start'); return; }
+    listener.onLost = () => { stop(false); ui.msg.textContent = 'Microphone disconnected. Tap Start to reconnect.'; };   // MIC_LOST_TOOLS (site review R1 F6)
     startRec(); const t0 = listener.now ? listener.now() : 0, log = [];
     const seq = [], cycles = p.walk ? walkOrder().length
       : st.scale ? Math.min(SCALE.length, Math.max(4, Math.ceil(16 / p.strokes.length))) : Math.max(4, Math.ceil(8 / p.strokes.length));
@@ -315,7 +316,8 @@ export function createPace({ $, el, listener, store, toast, onDone, saveTake, ta
     ui.result.hidden = true; ui.lane.querySelectorAll('.pdot').forEach((d) => d.remove());
     ui.msg.textContent = 'Opening the microphone…';
     try { if (!(await listener.start()) || gen !== st.gen) return; }
-    catch (e) { ui.msg.textContent = 'The mic is off for this site. Tap aA → Website Settings → Microphone → Allow, then Start.'; return; }
+    catch (e) { ui.msg.textContent = micWhy(e, 'Start'); return; }
+    listener.onLost = () => { stop(false); ui.msg.textContent = 'Microphone disconnected. Tap Start to reconnect.'; };   // MIC_LOST_TOOLS (site review R1 F6)
     const ac = audioCtx(); ac.resume();
     const beat = 60 / st.bpm, step = beat / p.perBeat, cycle = p.slots * step;
     const passBeats = walkOrder().length * p.slots / p.perBeat;               // across the strings: whole passes
