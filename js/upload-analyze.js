@@ -59,6 +59,13 @@ function rfft(x, n, off = 0, len = x.length - off, win = null) {
 // ON since 2026-12-18 (morning, 11): tools/lab/exam/same_reading.mjs, 11 of 11 recordings (dev real, made, damaged,
 // hand drum, 3 min) give exactly the same result field by field; 7 to 20 % less time, more on longer recordings.
 export const READ_MEMO = { ON: true };
+// LONG_OPT (2026-12-18, Builder 7 "speed"; long uploads stop on the phone): the same numbers with less memory and time on
+// long recordings: windowPitch finds its frames by binary search (only on a time list that is sorted and has no NaN),
+// the CD_FLOOR pass computes only the frames it keeps, bandLevel / rsAttacks filter both ways in one copy and the level
+// band is let go when the reading ends, pyin reuses one power buffer and keeps its Viterbi back-pointers in one byte
+// (two when the half-width is over 63) with the additions in the very same order. Proof:
+// tools/lab/exam/same_reading.mjs LONG_OPT <recordings>, field by field. Off: every path exactly as before.
+export const LONG_OPT = { ON: false };
 const hannP0 = (n) => Float64Array.from({ length: n }, (_, k) => 0.5 - 0.5 * Math.cos(2 * Math.PI * k / n));
 const hannS0 = (n) => n === 1 ? Float64Array.of(1) : Float64Array.from({ length: n }, (_, k) => 0.5 - 0.5 * Math.cos(2 * Math.PI * k / (n - 1)));
 const HANN_P = new Map(), HANN_S = new Map();   // READ_MEMO: every caller only reads a window
@@ -68,6 +75,16 @@ const hannS = (n) => { if (!READ_MEMO.ON) return hannS0(n); let w = HANN_S.get(n
 function stft(y, nfft, hop, fn) {
   const nf = 1 + Math.floor(y.length / hop), w = hannP(nfft), buf = new Float64Array(nfft), h = nfft >> 1;
   for (let t = 0; t < nf; t++) {
+    const a = t * hop - h;
+    for (let i = 0; i < nfft; i++) { const j = a + i; buf[i] = j >= 0 && j < y.length ? y[j] : 0; }
+    const p = rfft(buf, nfft, 0, nfft, w); fn(t, p.re, p.im);
+  }
+  return nf;
+}
+// LONG_OPT: stft's frames 0, every, 2 every, ... only (the same frame, window and FFT as stft for each of them)
+function stftEvery(y, nfft, hop, every, fn) {
+  const nf = 1 + Math.floor(y.length / hop), w = hannP(nfft), buf = new Float64Array(nfft), h = nfft >> 1;
+  for (let t = 0; t < nf; t += every) {
     const a = t * hop - h;
     for (let i = 0; i < nfft; i++) { const j = a + i; buf[i] = j >= 0 && j < y.length ? y[j] : 0; }
     const p = rfft(buf, nfft, 0, nfft, w); fn(t, p.re, p.im);
@@ -719,7 +736,11 @@ const EAR_TREM = true;
 const LEVEL_SOS = [[0.03205633801267216, 0.06411267602534432, 0.03205633801267216, 1.0, -0.4858644781188199, 0.09676204679187622], [1.0, 2.0, 1.0, 1.0, -0.6312697002422648, 0.49651614841926145], [1.0, -2.0, 1.0, 1.0, -1.9571775305702839, 0.9577186825482692], [1.0, -2.0, 1.0, 1.0, -1.9826231416617166, 0.9831435020152851]];   // scipy butter(4, [80, 4000], 'bandpass', fs 22050, sos)
 let levelBand = null, levelOf = null;
 function bandLevel(y, t) {   // 80-4000 Hz (Butterworth, both ways) over the 40 ms after t, dB: the tremolo loop's own measure
-  if (levelOf !== y) { const f = (x) => sosfilt(LEVEL_SOS, x); levelBand = f(f(Float64Array.from(y).reverse()).reverse()); levelOf = y; }
+  if (levelOf !== y) {
+    if (LONG_OPT.ON) { levelBand = null; levelBand = filtfiltOne(LEVEL_SOS, y); }   // LONG_OPT: one copy, the old band let go first
+    else { const f = (x) => sosfilt(LEVEL_SOS, x); levelBand = f(f(Float64Array.from(y).reverse()).reverse()); }
+    levelOf = y;
+  }
   const i0 = Math.max(0, Math.floor(t * SR)), i1 = Math.min(levelBand.length, Math.floor((t + 0.04) * SR));
   if (i1 - i0 < 16) return -200;
   let e = 0; for (let i = i0; i < i1; i++) e += levelBand[i] * levelBand[i];
@@ -736,8 +757,15 @@ function bandRise(y, t, f) {
     const p = rfft(x, N, 0, L, hannS(L)); let s = 0; for (let k = k0; k <= k1; k++) s += p.re[k] * p.re[k] + p.im[k] * p.im[k]; return 10 * Math.log10(s + 1e-20); };
   return e(t + 0.01, t + 0.09) - e(t - 0.09, t - 0.01);
 }
+let rsOf = null, rsList = null;   // LONG_OPT: the last recording's rsAttacks (pure in y; its three callers only read it)
 function rsAttacks(y) {   // tools/lab/proof/train_fill.py attacks(), line for line (RESTRIKE3)
-  const f = (x) => sosfilt(FC3_SOS, x), yb = f(f(Float64Array.from(y).reverse()).reverse());
+  if (LONG_OPT.ON && rsOf === y) return rsList;
+  const A = rsAttacks0(y);
+  if (LONG_OPT.ON) { rsOf = y; rsList = A; }
+  return A;
+}
+function rsAttacks0(y) {
+  const f = (x) => sosfilt(FC3_SOS, x), yb = LONG_OPT.ON ? filtfiltOne(FC3_SOS, y) : f(f(Float64Array.from(y).reverse()).reverse());
   const h = 44, N = Math.floor(yb.length / h), e = new Float64Array(N);
   for (let i = 0; i < N; i++) { let s = 0; for (let j = i * h; j < (i + 1) * h; j++) s += yb[j] * yb[j]; e[i] = 10 * Math.log10(s / h + 1e-14); }
   const fs = h / SR, W = Math.floor(1 / fs), loc = new Float64Array(N);
@@ -1037,6 +1065,17 @@ function sosfilt(sos, x) {   // as scipy.signal.sosfilt (direct form II transpos
   }
   return y;
 }
+// LONG_OPT: sosfilt(sos, sosfilt(sos, copy of x reversed) reversed) in ONE copy, the same operations in the same order
+// (sosfilt copies its input, then filters the copy in place: here the copy is made once); x itself is never changed
+function sosfiltInPlace(sos, y) {
+  for (const [b0, b1, b2, , a1, a2] of sos) {
+    let z1 = 0, z2 = 0;
+    for (let i = 0; i < y.length; i++) { const v = y[i], o = b0 * v + z1; z1 = b1 * v - a1 * o + z2; z2 = b2 * v - a2 * o; y[i] = o; }
+  }
+  return y;
+}
+function filtfiltOne(sos, x) { const y = Float64Array.from(x).reverse(); sosfiltInPlace(sos, y); y.reverse(); return sosfiltInPlace(sos, y); }
+export function releaseLongCaches() { levelBand = null; levelOf = null; rsOf = null; rsList = null; }   // LONG_OPT: at the end of analyze()
 function c3At(yb, t, sr = SR) {   // C3, dB (proof/wrong-notes/c2/c3.py, ported as it is)
   const w6 = Math.floor(0.006 * sr), h = Math.floor(0.0015 * sr), back = Math.floor(0.04 * sr);
   const lv = (j) => { let s = 0; for (let i = j; i < j + w6; i++) s += (yb[i] || 0) ** 2; return 10 * Math.log10(s / w6 + 1e-20); };
@@ -1117,7 +1156,8 @@ export function envelopes(y) {
   // is never switched on (made, real and takes: 1-5 kHz at most -13.4 dB; where that is over -20, flatness at most 0.81),
   // so it reads as before; the hiss copies are (-11.6 / -12.1, flatness 1.00).
   const nf = 1 + Math.floor(y.length / HOP), stride = Math.max(4, Math.ceil(nf / CDF_COLS)), nc = Math.ceil(nf / stride), colM = new Float32Array(nb * nc);
-  { let c = 0; stft(y, 1024, HOP, (t, re, im) => { if (t % stride === 0 && c < nc) { for (let k = 0; k < nb; k++) colM[k * nc + c] = Math.hypot(re[k], im[k]); c++; } }); }
+  { let c = 0; const col = (t, re, im) => { if (t % stride === 0 && c < nc) { for (let k = 0; k < nb; k++) colM[k * nc + c] = Math.hypot(re[k], im[k]); c++; } };
+    if (LONG_OPT.ON) stftEvery(y, 1024, HOP, stride, col); else stft(y, 1024, HOP, col); }   // LONG_OPT: only the kept frames are computed
   const pct = (k, q) => percentile(colM.subarray(k * nc, (k + 1) * nc), q), p25 = Float64Array.from({ length: nb }, (_, k) => pct(k, 25));
   const r15 = [], fl = []; for (let k = 0; k < nb; k++) { const f = k * SR / 1024; if (f > 1000 && f < 5000) r15.push(20 * Math.log10((p25[k] + 1e-12) / (pct(k, 95) + 1e-12))); if (f > 2000 && f < 8000) fl.push(p25[k]); }
   const nm1 = median(r15), flat = Math.exp(fl.reduce((a, v) => a + Math.log(v + 1e-12), 0) / fl.length) / (fl.reduce((a, v) => a + v, 0) / fl.length + 1e-20);
@@ -1202,14 +1242,18 @@ export function pyin(y, { fmin, fmax, sr, frame = 2048, hop = 512 }) {
   for (let i = 0; i < 100; i++) bp[i] = betaCdf(thr[i + 1]) - betaCdf(thr[i]);
   const lam = 2, fr = new Float64Array(frame), nfft = 1 << Math.ceil(Math.log2(2 * frame - 1));
   const obsList = new Array(nf), vprob = new Float64Array(nf), yin = new Float64Array(nT), sh = new Float64Array(nT);
-  const d = new Float64Array(maxP + 1), acf = new Float64Array(maxP + 1);
+  const d = new Float64Array(maxP + 1), acf = new Float64Array(maxP + 1), pwr = LONG_OPT.ON ? new Float64Array(nfft) : null;
   for (let t = 0; t < nf; t++) {
     const a = t * hop - h;
     for (let i = 0; i < frame; i++) { const j = a + i; fr[i] = j >= 0 && j < y.length ? y[j] : 0; }
     const p = rfft(fr, nfft); const { re, im } = p;
-    for (let k = 0; k < nfft; k++) { re[k] = re[k] * re[k] + im[k] * im[k]; im[k] = 0; }
-    // inverse FFT of the power spectrum (real and even): forward FFT of it, divided by n
-    const q = rfft(Float64Array.from(re), nfft);
+    let q;
+    if (pwr) { for (let k = 0; k < nfft; k++) pwr[k] = re[k] * re[k] + im[k] * im[k]; q = rfft(pwr, nfft); }   // LONG_OPT: one buffer for every frame
+    else {
+      for (let k = 0; k < nfft; k++) { re[k] = re[k] * re[k] + im[k] * im[k]; im[k] = 0; }
+      // inverse FFT of the power spectrum (real and even): forward FFT of it, divided by n
+      q = rfft(Float64Array.from(re), nfft);
+    }
     for (let k = 0; k <= maxP; k++) acf[k] = q.re[k] / nfft;
     let cs = 0;
     d[0] = 0;
@@ -1255,6 +1299,7 @@ export function pyin(y, { fmin, fmax, sr, frame = 2048, hop = 512 }) {
   const TINY = 2.2250738585072014e-308, lsw = [Math.log(0.99), Math.log(0.01)];
   const ltri = Float64Array.from(tri, (v) => Math.log(v));
   const logObs = (t, s) => { if (s >= nB) return Math.log((1 - vprob[t]) / nB + TINY); const v = obsList[t].get(s); return Math.log((v || 0) + TINY); };
+  if (LONG_OPT.ON) return viterbiLong({ nf, nB, nS, hw, ltri, rowLog, lsw, logObs, fmin, bps, vprob, TINY, obsList }, { f0: null, voiced: null, vprob });
   let V = new Float64Array(nS), V2 = new Float64Array(nS); const ptr = new Uint16Array(nf * nS);
   for (let s = 0; s < nS; s++) V[s] = logObs(0, s) + Math.log(1 / nS + TINY);
   for (let t = 1; t < nf; t++) {
@@ -1280,14 +1325,72 @@ export function pyin(y, { fmin, fmax, sr, frame = 2048, hop = 512 }) {
   return { f0, voiced, vprob };
 }
 
+// LONG_OPT: pyin's Viterbi with the same numbers. (1) The back-pointers in ONE byte when the half-width allows it (hw <= 63):
+// bit 7 = voiced (0) or unvoiced (1) before, bits 0-6 = the bin moved + hw; 255 = state 0 (the start value of bk, kept when
+// no value beat -Infinity). Over 63 the plain two-byte table. (2) One pass over pi for both target states, each keeping
+// its own best: every sum is ((V[k] + sw) + ltri) - rowLog as before (V[k] + sw made once per frame, the same double),
+// and each target still sees vi = 0 before vi = 1 and pi upward, with the same strict '>' (so a tie goes the same way).
+function viterbiLong({ nf, nB, nS, hw, ltri, rowLog, lsw, logObs, fmin, bps, vprob, TINY, obsList }, out) {
+  const one = hw <= 63, ptr = one ? new Uint8Array(nf * nS) : new Uint16Array(nf * nS);
+  let V = new Float64Array(nS), V2 = new Float64Array(nS);
+  for (let s = 0; s < nS; s++) V[s] = logObs(0, s) + Math.log(1 / nS + TINY);
+  const A0 = new Float64Array(nB), A1 = new Float64Array(nB), B0 = new Float64Array(nB), B1 = new Float64Array(nB), ob = new Float64Array(nB), logT = Math.log(0 + TINY);
+  for (let t = 1; t < nf; t++) {
+    // A: from voiced bin pi, B: from unvoiced bin pi; 0: to a voiced state, 1: to an unvoiced one (sw = lsw[vi === vj ? 0 : 1])
+    for (let pi = 0; pi < nB; pi++) { A0[pi] = V[pi] + lsw[0]; A1[pi] = V[pi] + lsw[1]; B0[pi] = V[nB + pi] + lsw[1]; B1[pi] = V[nB + pi] + lsw[0]; }
+    ob.fill(logT); for (const [b, v] of obsList[t]) if (b < nB) ob[b] = Math.log((v || 0) + TINY);   // logObs(t, s) for s < nB
+    const unv = Math.log((1 - vprob[t]) / nB + TINY), row = t * nS;
+    for (let pj = 0; pj < nB; pj++) {
+      const lo = Math.max(0, pj - hw), hi = Math.min(nB - 1, pj + hw);
+      let b0 = -Infinity, k0 = 0, b1 = -Infinity, k1 = 0;
+      for (let pi = lo; pi <= hi; pi++) {
+        const lt = ltri[Math.abs(pj - pi)], rl = rowLog[pi];
+        const u = A0[pi] + lt - rl; if (u > b0) { b0 = u; k0 = pi; }
+        const w = A1[pi] + lt - rl; if (w > b1) { b1 = w; k1 = pi; }
+      }
+      for (let pi = lo; pi <= hi; pi++) {
+        const lt = ltri[Math.abs(pj - pi)], rl = rowLog[pi];
+        const u = B0[pi] + lt - rl; if (u > b0) { b0 = u; k0 = nB + pi; }
+        const w = B1[pi] + lt - rl; if (w > b1) { b1 = w; k1 = nB + pi; }
+      }
+      V2[pj] = ob[pj] + b0; V2[nB + pj] = unv + b1;
+      if (one) { ptr[row + pj] = packPtr(k0, pj, nB, hw); ptr[row + nB + pj] = packPtr(k1, pj, nB, hw); }
+      else { ptr[row + pj] = k0; ptr[row + nB + pj] = k1; }
+    }
+    [V, V2] = [V2, V];
+  }
+  let st = 0; for (let s = 1; s < nS; s++) if (V[s] > V[st]) st = s;
+  const f0 = new Float64Array(nf), voiced = new Uint8Array(nf);
+  for (let t = nf - 1; t >= 0; t--) {
+    voiced[t] = st < nB ? 1 : 0; f0[t] = voiced[t] ? fmin * 2 ** ((st % nB) / (12 * bps)) : NaN;
+    if (t) { const c = ptr[t * nS + st]; st = one ? unpackPtr(c, st < nB ? st : st - nB, nB, hw) : c; }
+  }
+  out.f0 = f0; out.voiced = voiced; return out;
+}
+function packPtr(k, pj, nB, hw) { const vi = k >= nB ? 1 : 0, dv = k - vi * nB - pj + hw; return dv >= 0 && dv <= 2 * hw ? (vi << 7) | dv : 255; }
+function unpackPtr(c, pj, nB, hw) { return c === 255 ? 0 : (c >> 7) * nB + pj + (c & 127) - hw; }
+
 // ------------------------------------------------------------------ 2-3. tuning, maqam, pitch vote
 const hz2m = (f) => 69 + 12 * Math.log2(f / 440), m2hz = (m) => 440 * 2 ** ((m - 69) / 12);
+// LONG_OPT: the first index whose time is not below x (t sorted, no NaN)
+function lowerBound(t, x) { let lo = 0, hi = t.length; while (lo < hi) { const mid = (lo + hi) >>> 1; if (t[mid] < x) lo = mid + 1; else hi = mid; } return lo; }
+function sortedTimes(t) {   // LONG_OPT: ascending with no NaN (!(a >= b) is true for a NaN), else the plain scan is kept
+  if (t.length && Number.isNaN(t[0])) return false;
+  for (let i = 1; i < t.length; i++) if (!(t[i] >= t[i - 1])) return false;
+  return true;
+}
 function windowPitch(tr, ts, a = 0.025, b = 0.15, minc = 0.3) {
-  const { t, m, c } = tr, out = [], conf = [];
+  const { t, m, c } = tr, out = [], conf = [], fast = LONG_OPT.ON && sortedTimes(t);
   ts.forEach((o, k) => {
     const nxt = k + 1 < ts.length ? ts[k + 1] : o + 1, hi = Math.max(o + a + 0.03, Math.min(nxt - 0.005, o + b));
-    let s = []; for (let i = 0; i < t.length; i++) if (t[i] >= o + a && t[i] <= hi && !isNaN(m[i]) && c[i] >= minc) s.push(i);
-    if (s.length < 2) { s = []; for (let i = 0; i < t.length; i++) if (t[i] >= o && t[i] <= o + 0.08 && !isNaN(m[i])) s.push(i); }
+    let s = [];
+    if (fast) {   // the same indices in the same order: t[i] >= lo is i >= lowerBound(lo); t[i] <= hi holds up to the first that fails
+      const lo1 = o + a; for (let i = lowerBound(t, lo1); i < t.length && t[i] <= hi; i++) if (!isNaN(m[i]) && c[i] >= minc) s.push(i);
+      if (s.length < 2) { s = []; const hi2 = o + 0.08; for (let i = lowerBound(t, o); i < t.length && t[i] <= hi2; i++) if (!isNaN(m[i])) s.push(i); }
+    } else {
+      for (let i = 0; i < t.length; i++) if (t[i] >= o + a && t[i] <= hi && !isNaN(m[i]) && c[i] >= minc) s.push(i);
+      if (s.length < 2) { s = []; for (let i = 0; i < t.length; i++) if (t[i] >= o && t[i] <= o + 0.08 && !isNaN(m[i])) s.push(i); }
+    }
     if (!s.length) { out.push(NaN); conf.push(0); return; }
     const pairs = s.map((i) => [m[i], c[i] + 1e-3]).sort((x, y) => x[0] - y[0]);
     const tot = pairs.reduce((z, p) => z + p[1], 0); let cw = 0, pick = pairs[pairs.length - 1][0];
@@ -1296,6 +1399,7 @@ function windowPitch(tr, ts, a = 0.025, b = 0.15, minc = 0.3) {
   });
   return { m: out, c: conf };
 }
+export const _speed = { windowPitch, sortedTimes, lowerBound, viterbiLong, packPtr, unpackPtr, stftEvery, stft, sosfilt, filtfiltOne, bandLevel, rsAttacks, LEVEL_SOS, FC3_SOS };   // LONG_OPT's parts, for tools/ci/unit/long-opt.test.mjs
 // tuning offset that puts the pitches closest to the keys (transcribe.fit_offset)
 export function fitOffset(m, w, km, lo = -3.5, hi = 3.5, prior = 0.02) {
   const P = [], W = []; m.forEach((x, i) => { if (!isNaN(x)) { P.push(x); W.push(w[i]); } });
@@ -3790,13 +3894,15 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
   Object.assign(res, ornPass(res, appKeys, y));   // ORN_*: ornaments onto their main notes
   if (MAQAM_NAME.ON) applyMaqamName(res, track, appKeys);   // MAQAM_NAME (off): the maqam's name from measured pitch and where the tune rests; notes unchanged
   if (FAST_PICKS.ON && FAST_PICKS.SURE) res.fastPicksDropped = dropUnsureAdded(res, fastAdded);   // FAST_PICKS hook (Builder 11): only sure notes from added picks
-  const done = completeAnalysis(res, y, appKeys);
-  // KEY_WITNESS on the final notes (4b). After a move, MAQAM_NAME names the MOVED notes again (the judge, 2026-12-18: the
-  // namer had spoken in the old key, so the page showed the witness's name with the namer's sureness, and the private trial
-  // the namer's unmoved name); the witness's name is the namer's prior, as the reader's is the first time
-  if (KEY_WITNESS.ON) { const kw = keyWitnessLast(done, y, SR, appKeys, { win, shift, PREF, FAMILIES, USUAL_TONICS, FAM_LABEL }); if (kw.move && MAQAM_NAME.ON) applyMaqamName(done, track, appKeys); }
-  if (LATE_STROKES.ON) lateStrokes(y, done, appKeys, { env, peaks, DETECTORS, FPS, rfft, strokeAttacks, scoreOudEvent });   // LATE_STROKES hook (Builder 12): missed fast strokes, written after The Ear
-  return done;
+  try {   // LONG_OPT (release 914): the caches are let go after EVERY step that may read them (the key witness and LATE_STROKES too); a later read rebuilds them
+    const done = completeAnalysis(res, y, appKeys);
+    // KEY_WITNESS on the final notes (4b). After a move, MAQAM_NAME names the MOVED notes again (the judge, 2026-12-18: the
+    // namer had spoken in the old key, so the page showed the witness's name with the namer's sureness, and the private trial
+    // the namer's unmoved name); the witness's name is the namer's prior, as the reader's is the first time
+    if (KEY_WITNESS.ON) { const kw = keyWitnessLast(done, y, SR, appKeys, { win, shift, PREF, FAMILIES, USUAL_TONICS, FAM_LABEL }); if (kw.move && MAQAM_NAME.ON) applyMaqamName(done, track, appKeys); }
+    if (LATE_STROKES.ON) lateStrokes(y, done, appKeys, { env, peaks, DETECTORS, FPS, rfft, strokeAttacks, scoreOudEvent });   // LATE_STROKES hook (Builder 12): missed fast strokes, written after The Ear
+    return done;
+  } finally { if (LONG_OPT.ON) releaseLongCaches(); }   // LONG_OPT: the level band and rsAttacks' list go
 }
 
 // TREM_TRACE (2026-12-19, Builder 12; diagnostics only, OFF): the tremolo spans the finders made before lastPass and those
@@ -3843,4 +3949,4 @@ export function oudCheck(r) {
 // For the exam's prints only (tools/lab/exam/prints.mjs): the analyzer's own measures, unchanged, reachable from a tool.
 export const _debug = { rfft, WAudio, sieve, DETECTORS, FPS, SR, m2hz, clickDb, bassBalance, rise3, strokeAttacks, flowSpans, trebleAttacks, strokeKeys, bandLevel, shortSpans, strictStrokes };
 // every switch and knob above, for the upload's log (js/my-songs.js, the owner's "all upload logs")
-export const SWITCHES = { DOUBLED, TWIN_DROP, RING_BLEED, ECHO_DROP, REACH_STOP, OCT_TIE_LOW, P2_ON, P2_GAP, P2_LOUDER, P2_CLICK, P2_QUIET, F1_ON, F1_CLICK, OCT3_LIFT, OCT3_NEIGHBOURS, BASS_CUT, OCT4_BAR, RESTRIKE_ON, RS_WINDOW, RS_RING, EAR_RENAME, READER_RENAME, WITNESS_RENAME, W2_RENAME, W2_GUARD, W2_CAND, KEY_ON, KEY_SHARE, LOW_ON, LOW2_ON, V1R2_ON, V1R3_CLICK, FC3_ON, FC3_NEAR, FC3_BAR, EAR_ADD, EAR_POOL, POOL_SIEVE, POOL_V1R2, EAR_S1, S1_NEAR, EAR_REMOVE, MISS_ON, MISS_NEAR, MISS_GAP_LO, MISS_GAP_HI, MISS_SPAN, MISS_CLEAR, QUIET_ON, QUIET_DB, TREM_SPAN, TREM_STRENGTH, TREM_WINDOWS, TREM_RUNS, TREM_RUN_GAP, TREM_RUN_STRENGTH, TREM_SOS, TREM_SG, TREM_COUNT, TREM_RUNS3, TREM_STROKES, TREM_BEATFILL, TREM_MIN, ATTACK2, EAR_TREM, LEVEL_SOS, TREM_ONE, TREM_RECOUNT, TREM_GRID, TREM_SPLIT, A2_LOUD, MEL_RENAME, MEL_AFTER, RESTRIKE3, RESTRIKE5, PYIN_OWN, MISS2, KEY_GATE, PICK_SHADOW2, TREM_TRIM, RESTRIKE7, SOFT_NAME, SOFT_FINDER, SF_LOUD, TREM_FLOW, FLOW_GAP, FLOW_MIN, FLOW_PURE, FLOW_LONG, FLOW_HALF, FLOW_LEN, FLOW_REACH, FLOW_SHARE, FLOW_FALL, FLOW_UPS, FLOW_CLEAR, TREM_TOUCH, TREM_SHORT, SHORT_GAP, SHORT_MIN, SHORT_PURE, SHORT_LEN, LIFT_KEEP, LIFT_KEEP_GAP, OCT_RUN_LOW, PYIN_OWN_AGREE, SUBHARM_GUARD, FLOW_STRICT, MISS2_ECHO, MISS2_OPEN, OPEN_MIDI, OPEN_RING, TREM_ONSET, ONSET_HOP, ONSET_BACK };
+export const SWITCHES = { LONG_OPT, DOUBLED, TWIN_DROP, RING_BLEED, ECHO_DROP, REACH_STOP, OCT_TIE_LOW, P2_ON, P2_GAP, P2_LOUDER, P2_CLICK, P2_QUIET, F1_ON, F1_CLICK, OCT3_LIFT, OCT3_NEIGHBOURS, BASS_CUT, OCT4_BAR, RESTRIKE_ON, RS_WINDOW, RS_RING, EAR_RENAME, READER_RENAME, WITNESS_RENAME, W2_RENAME, W2_GUARD, W2_CAND, KEY_ON, KEY_SHARE, LOW_ON, LOW2_ON, V1R2_ON, V1R3_CLICK, FC3_ON, FC3_NEAR, FC3_BAR, EAR_ADD, EAR_POOL, POOL_SIEVE, POOL_V1R2, EAR_S1, S1_NEAR, EAR_REMOVE, MISS_ON, MISS_NEAR, MISS_GAP_LO, MISS_GAP_HI, MISS_SPAN, MISS_CLEAR, QUIET_ON, QUIET_DB, TREM_SPAN, TREM_STRENGTH, TREM_WINDOWS, TREM_RUNS, TREM_RUN_GAP, TREM_RUN_STRENGTH, TREM_SOS, TREM_SG, TREM_COUNT, TREM_RUNS3, TREM_STROKES, TREM_BEATFILL, TREM_MIN, ATTACK2, EAR_TREM, LEVEL_SOS, TREM_ONE, TREM_RECOUNT, TREM_GRID, TREM_SPLIT, A2_LOUD, MEL_RENAME, MEL_AFTER, RESTRIKE3, RESTRIKE5, PYIN_OWN, MISS2, KEY_GATE, PICK_SHADOW2, TREM_TRIM, RESTRIKE7, SOFT_NAME, SOFT_FINDER, SF_LOUD, TREM_FLOW, FLOW_GAP, FLOW_MIN, FLOW_PURE, FLOW_LONG, FLOW_HALF, FLOW_LEN, FLOW_REACH, FLOW_SHARE, FLOW_FALL, FLOW_UPS, FLOW_CLEAR, TREM_TOUCH, TREM_SHORT, SHORT_GAP, SHORT_MIN, SHORT_PURE, SHORT_LEN, LIFT_KEEP, LIFT_KEEP_GAP, OCT_RUN_LOW, PYIN_OWN_AGREE, SUBHARM_GUARD, FLOW_STRICT, MISS2_ECHO, MISS2_OPEN, OPEN_MIDI, OPEN_RING, TREM_ONSET, ONSET_HOP, ONSET_BACK };
