@@ -37,10 +37,10 @@ async function read(extra = {}) {
   return { done, sent };
 }
 
-test('the memory switches are off, and a device can turn one on', () => {
+test('upBankLate and upResampleWorker are on in the app (build 914), upEarBack off on its own; a device can turn one on', () => {
   assert.equal(UP_EAR_BACK, false);
-  assert.equal(UP_BANK_LATE, false);
-  assert.equal(UP_RESAMPLE_WORKER, false);
+  assert.equal(UP_BANK_LATE, true);
+  assert.equal(UP_RESAMPLE_WORKER, true);
   assert.equal(memSwitch('upEarBack', UP_EAR_BACK), false);   // no localStorage in Node: the constant
   const ls = globalThis.localStorage, store = new Map();
   globalThis.localStorage = { getItem: (k) => store.get(k) ?? null };

@@ -6,7 +6,7 @@ import { LATE_STROKES, nameOf, lateStrokes } from '../../../js/late-strokes.js';
 import { envelopes, peaks, scoreOudEvent, _debug } from '../../../js/upload-analyze.js';
 import { NOTES } from '../../../js/notes.js';
 
-test('LATE_STROKES is off in the app', () => { assert.equal(LATE_STROKES.ON, false); });
+test('LATE_STROKES is on in the app (build 914), PREV2 off', () => { assert.equal(LATE_STROKES.ON, true); assert.equal(LATE_STROKES.PREV2, false); });
 
 test('a name only from agreeing witnesses, the octave only from the witnesses', () => {
   assert.equal(nameOf({ dacf: 57.1, praw: 57.0, rise: 57.1 }), 57.0, 'three agree');

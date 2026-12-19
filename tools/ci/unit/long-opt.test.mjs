@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import * as R from '../../../js/upload-analyze.js';
 
 const { LONG_OPT, pyin, envelopes, _speed: S } = R;
-const both = (fn) => { LONG_OPT.ON = false; const a = fn(); LONG_OPT.ON = true; let b; try { b = fn(); } finally { LONG_OPT.ON = false; } return [a, b]; };
+const both = (fn) => { const was = LONG_OPT.ON; LONG_OPT.ON = false; let a, b; try { a = fn(); LONG_OPT.ON = true; b = fn(); } finally { LONG_OPT.ON = was; } return [a, b]; };   // the app's own value comes back (on since build 914)
 const same = (a, b, msg) => assert.equal(JSON.stringify(b, (k, v) => (typeof v === 'number' && Number.isNaN(v) ? 'NaN' : v)),
   JSON.stringify(a, (k, v) => (typeof v === 'number' && Number.isNaN(v) ? 'NaN' : v)), msg);
 const arr = (x) => Array.from(x);
@@ -22,7 +22,7 @@ function oud(sec, sr) {   // plucked notes with two partials and a little noise,
   return y;
 }
 
-test('the switch is off', () => { assert.equal(LONG_OPT.ON, false); });
+test('the switch is on in the app (build 914)', () => { assert.equal(LONG_OPT.ON, true); });
 
 // ---- windowPitch
 test('windowPitch: the same pitches and confidences, sorted times', () => {
@@ -104,7 +104,7 @@ test('bandLevel and rsAttacks: the same values; the caches go at release', () =>
   same(a, b);
   const [p, q] = both(() => [S.rsAttacks(y), S.rsAttacks(y)]);   // the second call with ON gives the kept list
   same(p, q); assert.ok(p[0].length > 3);
-  LONG_OPT.ON = true; try { const r1 = S.rsAttacks(y); R.releaseLongCaches(); const r2 = S.rsAttacks(y); same(r1, r2); assert.notEqual(r1, r2); R.releaseLongCaches(); } finally { LONG_OPT.ON = false; }
+  const was = LONG_OPT.ON; LONG_OPT.ON = true; try { const r1 = S.rsAttacks(y); R.releaseLongCaches(); const r2 = S.rsAttacks(y); same(r1, r2); assert.notEqual(r1, r2); R.releaseLongCaches(); } finally { LONG_OPT.ON = was; }
   assert.deepEqual(arr(y), y0);
 });
 
