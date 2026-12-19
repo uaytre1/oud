@@ -1439,7 +1439,7 @@ function renderSong() {
   $('#svHeroT').textContent = heroT; $('#svHeroT').classList.toggle('latin', !/[؀-ۿ]/.test(heroT));   // LATIN_TITLE (.164)
   $('#svHeroT').classList.toggle('long', heroT.length > 14); $('#svHeroT').classList.toggle('xlong', heroT.length > 24);   // R9
   $('#svHeroMaq').textContent = song.exercise && EX_TILE[song.id] ? [song.title, song.id === 'maqamat' ? song.artist : ''].filter(Boolean).join(' · ')
-    : [song.titleEn && song.titleEn !== song.title ? song.titleEn : '', song.artist, song.exercise ? '' : maqamLabel(song.maqam || '')].filter(Boolean).join(' · ');
+    : [song.titleEn && song.titleEn !== song.title ? song.titleEn : '', song.artist, song.exercise ? '' : maqamLabel(song.maqam || ''), song.rhythm && song.rhythm.sure ? 'إيقاع ' + song.rhythm.words : ''].filter(Boolean).join(' · ');   // RHYTHM (step 3): an upload's rhythm when sure
   { const ln = sel === 'all' ? null : linesOf(pass.notes)[sel - 1];
     svLine = sel; { const sl = $('#svHearSlow'); sl.hidden = typeof sel !== 'number'; sl.setAttribute('aria-label', `Hear line ${sel} slower`); }   // SLOW_LINE
     const preview = $('#svNextNotes');

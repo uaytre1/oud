@@ -1,3 +1,4 @@
+import { RHYTHM, readRhythm } from './rhythm.js';
 import { regionPlayer } from './region-player.js';
 import { quietRepeats, forPractice } from './quiet-repeats.js';
 // My songs: a song made on the phone from an uploaded recording (owner, 2026-11-29: "user uploads a file of oud
@@ -466,6 +467,7 @@ export function makeSong(r, { id, name, duration }) {
     // MAQAM_NAME (build 910): the namer's own sureness when it ran (an unsure name can come without a second one)
     maqam: maqamText(r.maqamFamily, r.tonic, r.maqamOr), maqamSure: r.maqamName ? !!r.maqamName.sure : !r.maqamOr, made: new Date().toISOString().slice(0, 10),
     maqamRead: { family: r.maqamFamily, tonic: r.tonic, or: r.maqamOr || null },   // UP_MOVE: the maqam's parts, so "Move the song" can move its home note
+    ...(RHYTHM.ON && r.strokes ? { rhythm: readRhythm(r.strokes) } : {}),   // RHYTHM (step 3): the إيقاع from every stroke; null when too few
     versions: [{
       id: 'upload', name: 'My oud notes',
       about: `Made from your recording. ${main} notes are sure.`,
