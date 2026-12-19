@@ -965,7 +965,7 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
       // Inspect the unprocessed end only when the whole file is available.
       // The native separator can remove the distinctive bass cue.
       let cue = null, endReview = null;
-      if (privateTrial() && skipEnding() && !me.cut && n === ab.length && Math.abs(duration - n / rate) < 0.1) {
+      if (skipEnding() && !me.cut && n === ab.length && Math.abs(duration - n / rate) < 0.1) {   // END_CUE (build 921): skipEnding itself says when (for everyone, or the preview trial)
         try {
           endReview = await import('./video-ending.js');
           if (job !== me) return;

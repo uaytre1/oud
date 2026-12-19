@@ -10,7 +10,10 @@ export const LOOKS = { ON: true, DEFAULT: 'recital' };
 // four of Astra's Studio features for everyone, each its own switch; the rest of her trials stay behind the preview link
 // (list: the team folder's HANDOVER/20). SEARCH: song search on Songs; SPEEDS: 50/60/75/100 on a song's real recording
 // and 0.6 in lessons; PHRASE_LOOP: loop one phrase from a lesson or Practice; CONTRAST: "One note apart" ear training.
-export const ASTRA = { SEARCH: true, SPEEDS: true, PHRASE_LOOP: true, CONTRAST: true };
+// END_CUE (build 921): skip the TikTok end sound of an uploaded video (Astra's trial). Measured through the real page: on the
+// دمعة حزن TikTok recording it removes the 2 false notes the end sound wrote after the song's last note (low فا, high صول,
+// after the truth's last stroke at 45.99 s), no real note lost; on حب من تحب Player 1 nothing changes.
+export const ASTRA = { SEARCH: true, SPEEDS: true, PHRASE_LOOP: true, CONTRAST: true, END_CUE: true };
 export const astraOn = (k) => !!document.documentElement.dataset.preview || !!ASTRA[k];
 export function initStudy() {
   const q = new URLSearchParams(location.search);

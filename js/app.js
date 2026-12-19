@@ -2,7 +2,7 @@ import { createContrast } from './two-notes.js';
 import { forPractice } from './quiet-repeats.js';
 import { createInstrumentStudy } from './instrument.js';
 import { createPhraseStudy } from './phrase-study.js';
-import { initStudy, woodPlate, doubleCourse, astraOn } from './study.js';
+import { initStudy, woodPlate, doubleCourse, astraOn, ASTRA } from './study.js';
 import { songSearch, songTerms } from './song-search.js';
 import { STRINGS, STRING5_OPTIONS, STRING6_OPTIONS, TUNING_PRESETS_6, validS6Index, nameOf, NOTES, placeLow, isoWord, maqamLabel } from './notes.js';
 import { SONGS, WANTED, buildPass, linesOf, groupsOf, xLabel, touchLabel, clearBuilt, useSong, addSong, removeSong, LINE_SPLIT } from './library.js';
@@ -2985,7 +2985,7 @@ const READ_AGAIN = true;
 const upload = createUpload({ $, el, go, toast,
   privateTrial: () => !!document.documentElement.dataset.preview,
   testOctaves: () => !!document.documentElement.dataset.preview && !!store.get('trialOctave',false),
-  skipEnding: () => !!document.documentElement.dataset.preview && !!store.get('trialEndCue',true),
+  skipEnding: () => (ASTRA.END_CUE || !!document.documentElement.dataset.preview) && !!store.get('trialEndCue',true),   // END_CUE (build 921): for everyone
   reviewPlaying: () => !!document.documentElement.dataset.preview && !!store.get('trialPhraseReview',true),
   optionalPicks: () => !!document.documentElement.dataset.preview && !!store.get('trialRepeats',true),
   keepSolo: () => !!document.documentElement.dataset.preview && !!store.get('trialSplit',false), awake: { on: () => awake.on(), off: () => { if (!AWAKE_SCREENS.includes(curScreen)) awake.off(); } }, /* a reading that ends never turns the screen off in a lesson or the tuner */ NOTES, build: () => BUILD,
@@ -4699,7 +4699,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-19.920';
+const BUILD = '2026-12-19.921';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

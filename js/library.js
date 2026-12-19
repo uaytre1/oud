@@ -54,6 +54,11 @@ function detectBeat(notes, levels) {
 // A simplified version for learning (2026-12-13, Priority 4): keeps the song's REAL rhythmic skeleton,
 // phrase pauses, melodic turning points, and natural levels while collapsing tremolos into single held
 // beats and stripping quick decorative flicks/ornaments so playback stays immediately recognizable as the song.
+// SIMPLE_XN (2026-12-19, the owner's step 3: "the main notes ... the flow of the song should be maintained"): in Simple, a run
+// of the same note is kept and shown as one chip with its count (×N) at the first stroke's time. Measured (Support/State/
+// exam/simple-mode/FINDINGS.md): the teacher's main notes represented 155 of 155 (125 of 161 before), rhythm repeats folded
+// into ×N 35 of 42. OFF: SIMPLE_XN.ON = false (repeats of uploads dropped, as before).
+export const SIMPLE_XN = { ON: true, GAP: 0.5, MIN: 0.12 };
 export function simplified(fromVersion, maqam = null) {
   const p = fromVersion.passes[0];
   const rawLevels = Array.isArray(p.levels) && p.levels.length === p.notes.length ? p.levels : null;
@@ -181,7 +186,13 @@ export function simplified(fromVersion, maqam = null) {
     if (!cur.fromTrem && prev && cur.key === prev.key) {
       const sincePrevHit = cur.t - prevOrigSameT;
       prevOrigSameT = cur.t;
-      if (uploaded) continue;   // selected repeat pulses were protected above
+      if (uploaded) {   // selected repeat pulses were protected above
+        // SIMPLE_XN (build 921, measured on the teacher's دمعة حزن): a repeat of the same note stays, so the lesson shows the
+        // run as one chip "×N" (the teacher's own way of writing it); dropped, it lost about 30 of the 155 main notes
+        const gx = cur.t - (i > 0 ? stage1[i - 1].t : -9);   // a playable repeat only: measured from the stroke just before; a chain faster than MIN (a flurry, a pre-touch) stays thinned
+        if (SIMPLE_XN.ON && gx >= SIMPLE_XN.MIN && gx <= SIMPLE_XN.GAP) { kept.push(cur); }
+        continue;
+      }
       if (sincePrevHit < 0.17) {
         if (rawLevels && cur.lv >= prev.lv + 5) prev.lv = cur.lv;
         continue;   // rapid double-pick (< 170 ms) collapses even across line markers
