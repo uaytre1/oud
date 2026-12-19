@@ -2238,15 +2238,23 @@ export function lastPass(r, appKeys, { twin = TWIN_DROP, bleed = RING_BLEED, ech
       const famPc = (a, b) => { const d = (((a - b) % 12) + 12) % 12; return d < 0.3 || d > 11.7; };
       const prunedAny = (out.acousticPruned && out.acousticPruned.length) || (out.nonOudPruned && out.nonOudPruned.length);
       const strictTrem = !!(out.scene && (out.scene.drums || out.scene.speech));
+      let tsAtk = null; const atkOf = () => tsAtk || (tsAtk = strokeAttacks(y));   // TREM_EVIDENCE: taken once, only when needed
       r.tremolo = r.tremolo.filter((sp) => {
         const allMain = r.notes.filter((n) => n[3] !== 'g' && n[0] >= sp.t0 - 0.03 && n[0] <= sp.t1 + 0.03 && mid(n[1]) != null);
         const keptMain = allMain.filter((n) => famPc(mid(n[1]), sp.midi));
         if (strictTrem) {
-          if (keptMain.length < 3 || allMain.length === 0) return false;
-          const purity = keptMain.length / allMain.length;
-          const spanDur = Math.max(0.15, keptMain[keptMain.length - 1][0] - keptMain[0][0]);
-          const mainRate = (keptMain.length - 1) / spanDur;
-          return purity >= 0.75 && ((keptMain.length >= 4 && mainRate >= 4.8) || (keptMain.length >= 3 && mainRate >= 8.0));
+          if (!TREM_EVIDENCE.ON) {
+            if (keptMain.length < 3 || allMain.length === 0) return false;
+            const purity = keptMain.length / allMain.length;
+            const spanDur = Math.max(0.15, keptMain[keptMain.length - 1][0] - keptMain[0][0]);
+            const mainRate = (keptMain.length - 1) / spanDur;
+            return purity >= 0.75 && ((keptMain.length >= 4 && mainRate >= 4.8) || (keptMain.length >= 3 && mainRate >= 8.0));
+          }
+          if (keptMain.length >= 3 && allMain.length) {   // TREM_EVIDENCE: the sure-note rule first, unchanged
+            const spanDur = Math.max(0.15, keptMain[keptMain.length - 1][0] - keptMain[0][0]), mainRate = (keptMain.length - 1) / spanDur;
+            if (keptMain.length / allMain.length >= 0.75 && ((keptMain.length >= 4 && mainRate >= 4.8) || (keptMain.length >= 3 && mainRate >= 8.0))) return true;
+          }
+          return !!y && tremStrokesOk(sp, r, y, atkOf, mid, famPc);   // TREM_EVIDENCE: else the span's own strokes in the sound
         }
         if (!sp.two && sp.from === 'train') {
           const keptAll = r.notes.filter((n) => n[0] >= sp.t0 - 0.03 && n[0] <= sp.t1 + 0.03 && mid(n[1]) != null && famPc(mid(n[1]), sp.midi));
@@ -3911,6 +3919,28 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
 // left after it, in res.tremTrace, so a lab tool can tell where each true span is lost; startBefore = res.start before lastPass
 // (its moveOrigin may move it; the finders' times are in the old base). ON false: no field, nothing changes.
 export const TREM_TRACE = { ON: false };
+// TREM_EVIDENCE (2026-12-19, Builder 13; OFF): lastPass's strict tremolo rule (a drum or speech scene) wants 3-4 SURE notes of
+// the span's note, so a real tremolo whose strokes are written heard-only is dropped (17 of the fast benchmark's 38 held true
+// spans). With the switch on, a span the sure-note rule drops is kept when its own strokes are in the sound: OWN or more notes
+// of its note written (sure or heard-only), PURITY of the span's notes; AND a stroke train on its pitch: the densest WIN s of
+// the span holds MIN or more stroke attacks (strokeAttacks) whose harmonic comb at the span's pitch stands HSNR dB over its
+// floor (oud-gate harmonicSnr: plucks 20-35, drum hits and speech 4-16; its voice line is 14) and that are not a drum hit
+// (scoreOudEvent isDrum). MIN in WIN = 10 a second: the made set's tremolos are 10-20 a second, its repeated picks (not
+// tremolos) 6-8; a drum grid or a sung line has no such train on one pitch.
+// Measured (fast benchmark --after, ON vs 914): held spans found 2 -> 14 of 38, false 5 -> 9; dev 18 -> 19 of 27, false 7 -> 7;
+// notes unchanged on both halves; certain real songs 213 of 244 sure, wrong 3, unchanged; tremolo exam 34 of 34. The 4 new false
+// spans: 3 repeated picks at 8 a second under the voice (the attack list doubles them) and 1 real tremolo named a quarter tone
+// off (miN as mi). ON false: the old rule exactly.
+export const TREM_EVIDENCE = { ON: false, OWN: 4, PURITY: 0.75, WIN: 0.6, MIN: 6, HSNR: 14 };
+function tremStrokesOk(sp, r, y, atkOf, mid, famPc) {
+  const K = TREM_EVIDENCE, st = r.start || 0, off = r.offset || 0;
+  const all = r.notes.filter((n) => n[0] >= sp.t0 - 0.03 && n[0] <= sp.t1 + 0.03 && mid(n[1]) != null), own = all.filter((n) => famPc(mid(n[1]), sp.midi));
+  if (own.length < K.OWN || own.length < K.PURITY * all.length) return false;
+  const f0 = m2hz(sp.midi + off), T = atkOf().filter((t) => t >= st + sp.t0 - 0.03 && t <= st + sp.t1 + 0.03).filter((t) => {
+    const e = scoreOudEvent(y, t, f0, SR); return e.hsnr >= K.HSNR && !e.isDrum; });
+  for (let i = 0; i < T.length; i++) { let j = i; while (j + 1 < T.length && T[j + 1] < T[i] + K.WIN) j++; if (j - i + 1 >= K.MIN) return true; }
+  return false;
+}
 const slimSpan = (s) => ({ t0: s.t0, t1: s.t1, midi: s.midi, key: s.key, count: s.count, rate: s.rate, from: s.from, two: !!s.two, short: !!s.short });
 export function completeAnalysis(res, y, appKeys) {
   alignReading(res);
@@ -3952,4 +3982,4 @@ export function oudCheck(r) {
 // For the exam's prints only (tools/lab/exam/prints.mjs): the analyzer's own measures, unchanged, reachable from a tool.
 export const _debug = { rfft, WAudio, sieve, DETECTORS, FPS, SR, m2hz, clickDb, bassBalance, rise3, strokeAttacks, flowSpans, trebleAttacks, strokeKeys, bandLevel, shortSpans, strictStrokes };
 // every switch and knob above, for the upload's log (js/my-songs.js, the owner's "all upload logs")
-export const SWITCHES = { LONG_OPT, DOUBLED, TWIN_DROP, RING_BLEED, ECHO_DROP, REACH_STOP, OCT_TIE_LOW, P2_ON, P2_GAP, P2_LOUDER, P2_CLICK, P2_QUIET, F1_ON, F1_CLICK, OCT3_LIFT, OCT3_NEIGHBOURS, BASS_CUT, OCT4_BAR, RESTRIKE_ON, RS_WINDOW, RS_RING, EAR_RENAME, READER_RENAME, WITNESS_RENAME, W2_RENAME, W2_GUARD, W2_CAND, KEY_ON, KEY_SHARE, LOW_ON, LOW2_ON, V1R2_ON, V1R3_CLICK, FC3_ON, FC3_NEAR, FC3_BAR, EAR_ADD, EAR_POOL, POOL_SIEVE, POOL_V1R2, EAR_S1, S1_NEAR, EAR_REMOVE, MISS_ON, MISS_NEAR, MISS_GAP_LO, MISS_GAP_HI, MISS_SPAN, MISS_CLEAR, QUIET_ON, QUIET_DB, TREM_SPAN, TREM_STRENGTH, TREM_WINDOWS, TREM_RUNS, TREM_RUN_GAP, TREM_RUN_STRENGTH, TREM_SOS, TREM_SG, TREM_COUNT, TREM_RUNS3, TREM_STROKES, TREM_BEATFILL, TREM_MIN, ATTACK2, EAR_TREM, LEVEL_SOS, TREM_ONE, TREM_RECOUNT, TREM_GRID, TREM_SPLIT, A2_LOUD, MEL_RENAME, MEL_AFTER, RESTRIKE3, RESTRIKE5, PYIN_OWN, MISS2, KEY_GATE, PICK_SHADOW2, TREM_TRIM, RESTRIKE7, SOFT_NAME, SOFT_FINDER, SF_LOUD, TREM_FLOW, FLOW_GAP, FLOW_MIN, FLOW_PURE, FLOW_LONG, FLOW_HALF, FLOW_LEN, FLOW_REACH, FLOW_SHARE, FLOW_FALL, FLOW_UPS, FLOW_CLEAR, TREM_TOUCH, TREM_SHORT, SHORT_GAP, SHORT_MIN, SHORT_PURE, SHORT_LEN, LIFT_KEEP, LIFT_KEEP_GAP, OCT_RUN_LOW, PYIN_OWN_AGREE, SUBHARM_GUARD, FLOW_STRICT, MISS2_ECHO, MISS2_OPEN, OPEN_MIDI, OPEN_RING, TREM_ONSET, ONSET_HOP, ONSET_BACK };
+export const SWITCHES = { LONG_OPT, DOUBLED, TWIN_DROP, RING_BLEED, ECHO_DROP, REACH_STOP, OCT_TIE_LOW, P2_ON, P2_GAP, P2_LOUDER, P2_CLICK, P2_QUIET, F1_ON, F1_CLICK, OCT3_LIFT, OCT3_NEIGHBOURS, BASS_CUT, OCT4_BAR, RESTRIKE_ON, RS_WINDOW, RS_RING, EAR_RENAME, READER_RENAME, WITNESS_RENAME, W2_RENAME, W2_GUARD, W2_CAND, KEY_ON, KEY_SHARE, LOW_ON, LOW2_ON, V1R2_ON, V1R3_CLICK, FC3_ON, FC3_NEAR, FC3_BAR, EAR_ADD, EAR_POOL, POOL_SIEVE, POOL_V1R2, EAR_S1, S1_NEAR, EAR_REMOVE, MISS_ON, MISS_NEAR, MISS_GAP_LO, MISS_GAP_HI, MISS_SPAN, MISS_CLEAR, QUIET_ON, QUIET_DB, TREM_SPAN, TREM_STRENGTH, TREM_WINDOWS, TREM_RUNS, TREM_RUN_GAP, TREM_RUN_STRENGTH, TREM_SOS, TREM_SG, TREM_COUNT, TREM_RUNS3, TREM_STROKES, TREM_BEATFILL, TREM_MIN, ATTACK2, EAR_TREM, LEVEL_SOS, TREM_ONE, TREM_RECOUNT, TREM_GRID, TREM_SPLIT, A2_LOUD, MEL_RENAME, MEL_AFTER, RESTRIKE3, RESTRIKE5, PYIN_OWN, MISS2, KEY_GATE, PICK_SHADOW2, TREM_TRIM, RESTRIKE7, SOFT_NAME, SOFT_FINDER, SF_LOUD, TREM_FLOW, FLOW_GAP, FLOW_MIN, FLOW_PURE, FLOW_LONG, FLOW_HALF, FLOW_LEN, FLOW_REACH, FLOW_SHARE, FLOW_FALL, FLOW_UPS, FLOW_CLEAR, TREM_TOUCH, TREM_SHORT, SHORT_GAP, SHORT_MIN, SHORT_PURE, SHORT_LEN, LIFT_KEEP, LIFT_KEEP_GAP, OCT_RUN_LOW, PYIN_OWN_AGREE, SUBHARM_GUARD, FLOW_STRICT, MISS2_ECHO, MISS2_OPEN, OPEN_MIDI, OPEN_RING, TREM_ONSET, ONSET_HOP, ONSET_BACK, TREM_EVIDENCE };
