@@ -19,7 +19,7 @@
 // 1 -> 247 of 276 and "Bayati on sol" (sure, wrong key) -> "Bayati on re" (sure, right); اعبر "Saba on re" -> "Saba on la"
 // (right), strokes 140 of 161 both; حب من تحب, محتار 3 and 4 identical, no move; the open exam's dev half (72 readings)
 // identical in every field; tremolo exam 34 of 34 both; 0 false moves. Only the final-notes hook runs (FIRST stays false).
-export const KEY_WITNESS = { ON: true, MARGIN: 0.1, FULL: true, HIGH: 3.0, LOW: -3.6, REG_MIN: 50, VETO: 0.02, MIN_NAMES: 7, MIN_OPEN: 2, MIN_GAP: 0.15, FAST: true, FIRST: false, UP_PROOF: true, SPAN_MIDI: true };   // FIRST: the old hook on the first names (Builder 4), kept for the lab; the app uses the final-notes hook   // FAST: the final-notes hook measures the scatter with f0Fast (same decisions on every set, 20x faster)
+export const KEY_WITNESS = { ON: true, MARGIN: 0.1, FULL: true, HIGH: 3.0, LOW: -3.6, REG_MIN: 50, VETO: 0.02, MIN_NAMES: 7, MIN_OPEN: 2, MIN_GAP: 0.15, FAST: true, FIRST: false, UP_PROOF: true, SPAN_MIDI: true, TUNE_RANGE: false, UP_MAX: 1.0, STEADY_REL: 0.6, FLAT: 1.0, FLAT_N: 2 };   // FIRST: the old hook on the first names (Builder 4), kept for the lab; the app uses the final-notes hook   // FAST: the final-notes hook measures the scatter with f0Fast (same decisions on every set, 20x faster)
 // UP_PROOF (2026-12-19, Builder 11, OFF): the reader's KEY check (js/upload-analyze.js KEY_ON) may tune the oud UP (k < 0) on
 // one sign only: the app's key list has gaps (high sol, high la half-flat), so the usual reading "drops" picks. A melody on
 // strings 1-2 of an oud tuned DOWN 2.29 has the same gaps (its true high notes are those keys), so the KEY check moved every
@@ -34,6 +34,20 @@ export const KEY_WITNESS = { ON: true, MARGIN: 0.1, FULL: true, HIGH: 3.0, LOW: 
 // benchmark made-dev right and sure 215 -> 419, wrong sure 220 -> 16; made-held 106 -> 249, wrong sure 214 -> 71; missed and
 // extra unchanged; 0 false moves on real recordings (حب من تحب whole, شكواي, اعبر, محتار 3 and 4, the owner's clip 1 identical);
 // certain real songs 209 of 244 identical; tremolo exam 34 of 34.
+// TUNE_RANGE (2026-12-19, Builder 17, OFF; the owner: any tuning reference is normal, 390, 400 or 440 Hz, and "It should
+// always find the maqam right"): witness 1 looks for the open strings only where an oud can be tuned. The chain of
+// open strings is a chain of fourths, so a move x and x + 5 always share two of the three strings (strings 1-2 at x are
+// strings 2-3 at x + 5). Measured on a teacher's video (دمعة حزن, oud 3.17 half steps low, all on strings 1-2): his open
+// strings 1 and 2 are the two steadiest notes of the whole recording (2.2 and 5.2 cents, 132 and 92 notes) and sit at -3,
+// but witness 1 took +2 (oud 1.83 half steps HIGH, strings 2-3): at -3 the would-be open string 3 is the speech in his
+// spoken intro (10 notes, 46.6 cents), which pulled -3 down (score 0.59 against 1.21). Then "only 1 steady open-string note
+// at +2" refused every move, and the song was written in mi (Kurd on mi) instead of sol. No oud is tuned 2 half steps UP
+// (A = 494 Hz); people tune DOWN (390, 400, 415 Hz). ON: (1) the best move is taken only among tunings from LOW to UP_MAX
+// half steps (the فا-string reading of +5 kept as before; no move is always allowed); (2) a note counts as a steady open
+// string at STEADY_REL times the recording's own pressed-note scatter (median) when that is above 3 cents (an echoing
+// room or a course whose two strings beat makes every note less steady; the open strings stay the steadiest); (3) a steady
+// low note under the neck's reach is an open low course (strings 5 and 6 are tuned many ways) and is not counted out of reach;
+// (4) FLAT: 2 pressed names at 1 cent or less (a made, separated or pitch-corrected copy) refuse a move. OFF: as before.
 
 const TOP3 = [60, 55, 50], FULL6 = [60, 55, 50, 45, 41, 36];
 const hz = (m) => 440 * 2 ** ((m - 69) / 12);
@@ -121,8 +135,8 @@ export function chainScore(c, x, chain) {
   const avg = (z) => z.reduce((a, [u, w]) => a + u * w, 0) / z.reduce((a, [, w]) => a + w, 0);
   return avg(p) - avg(o);
 }
-export function bestMove(c, chain) {
-  const S = []; for (let k = -5; k <= 7; k++) { const s = chainScore(c, k, chain); if (s != null) S.push([k, s]); }
+export function bestMove(c, chain, ok = null) {   // ok (TUNE_RANGE): which moves may be named
+  const S = []; for (let k = -5; k <= 7; k++) { if (ok && k !== 0 && !ok(k)) continue; const s = chainScore(c, k, chain); if (s != null) S.push([k, s]); }
   if (!S.length) return { x: null, s: null, s0: null };
   S.sort((a, b) => b[1] - a[1] || a[0] - b[0]);   // a tie goes to the lowest move, as open_strings.py's stable sort
   const z = S.find(([k]) => k === 0);
@@ -137,18 +151,30 @@ export function neck(midis, x, low = false) {
 // how far the oud sounds from a normal one after a move x, and whether string 1 is read as فا
 export function soundsAt(off, x) { return ((((off + x + 6) % 12) + 12) % 12) - 6; }
 
+// TUNE_RANGE: the steady limit in cents: rel x the median scatter of the names that are not open strings at x (3 or more
+// notes each), never under 3 (the old fixed limit)
+export function steadyLimit(c, x, rel) {
+  const p = [...c].filter(([m, [n]]) => n >= 3 && !FULL6.some((q) => Math.abs(m - (q + x)) < 0.15)).map(([, [, s]]) => s).sort((a, b) => a - b);
+  return p.length ? Math.max(3, rel * p[p.length >> 1]) : 3;
+}
 // the decision: { move, x1 (witness 1's own best), why }
 export function decide(c, midis, off, opt = KEY_WITNESS) {
   const names = new Set(midis.map((m) => Math.round(m * 10) / 10)).size;
-  const w1 = bestMove(c, TOP3), x1 = w1.x;
+  const okX = opt.TUNE_RANGE ? (k) => { const t = soundsAt(off, k); return t >= (opt.LOW ?? -6) && (t <= opt.UP_MAX || ((k % 12) + 12) % 12 === 5); } : null;   // TUNE_RANGE
+  const w1 = bestMove(c, TOP3, okX), x1 = w1.x;
   const no = (why) => ({ move: 0, x1, why });
   if (x1 == null || x1 === 0) return no('the open strings are where a normal oud has them (no move)');
   if (names < opt.MIN_NAMES) return no(`only ${names} different notes: too few to tell the strings apart`);
   if (w1.s0 == null) return no('"no move" cannot be scored on these notes, so a move cannot be shown to be better');
   if (w1.s - w1.s0 < opt.MARGIN) return no(`the open strings name ${x1 > 0 ? '+' : ''}${x1} by only ${(w1.s - w1.s0).toFixed(2)} over no move`);
-  const steady = [...c].filter(([m, [n, s]]) => n >= 3 && s <= 3 && TOP3.some((q) => Math.abs(m - (q + x1)) < 0.15)).length;
+  const lim = opt.TUNE_RANGE ? steadyLimit(c, x1, opt.STEADY_REL) : 3;   // TUNE_RANGE: steady against the recording's own pressed notes
+  const steady = [...c].filter(([m, [n, s]]) => n >= 3 && s <= lim && TOP3.some((q) => Math.abs(m - (q + x1)) < 0.15)).length;
   if (steady < opt.MIN_OPEN) return no(`only ${steady} steady open-string notes at ${x1 > 0 ? '+' : ''}${x1}`);
-  if (opt.FULL) { const xf = bestMove(c, FULL6).x; if (xf !== x1) return no(`the six strings name ${xf == null ? 'nothing' : (xf > 0 ? '+' : '') + xf}, not ${x1 > 0 ? '+' : ''}${x1}`); }
+  // TUNE_RANGE: a sound whose PRESSED notes are as steady as open strings (FLAT_N names at FLAT cents or less: a made piece,
+  // a separated or pitch-corrected copy) cannot show where the open strings are
+  if (opt.TUNE_RANGE && opt.FLAT_N) { const fl = [...c].filter(([m, [n, s]]) => n >= 3 && s <= opt.FLAT && !FULL6.some((q) => Math.abs(m - (q + x1)) < 0.15)).length;
+    if (fl >= opt.FLAT_N) return no(`${fl} pressed notes are as steady as open strings: this sound cannot show where the open strings are`); }
+  if (opt.FULL) { const xf = bestMove(c, FULL6, okX).x; if (xf !== x1) return no(`the six strings name ${xf == null ? 'nothing' : (xf > 0 ? '+' : '') + xf}, not ${x1 > 0 ? '+' : ''}${x1}`); }
   const t = soundsAt(off, x1), fa = ((x1 % 12) + 12) % 12 === 5;
   // LOW (2026-12-18, Builder 4b): nor below the lowest tuning the reader itself allows (readTuning: an oud is read tuned down
   // by 3.6 half steps at most, gate 2026-11-30). Found by a false -5 on a short take of a normal oud (Builder 4b's first run)
@@ -160,7 +186,11 @@ export function decide(c, midis, off, opt = KEY_WITNESS) {
   // open strings alone moved +5 into Bayati on لا with the middle note on دو 48; its truth is not known).
   if (opt.REG_MIN != null && midis.length) { const s = [...midis].sort((p, q) => p - q), md = s[Math.floor(s.length / 2)] - x1;
     if (md < opt.REG_MIN) return no(`${x1 > 0 ? '+' : ''}${x1} would put the middle of the tune on ${md.toFixed(1)}, below the ري string`); }
-  const n1 = neck(midis, x1, lowOpen(c, x1)), n0 = neck(midis, 0, lowOpen(c, 0));
+  // TUNE_RANGE: a steady low note under the neck's reach is an open low course, whatever it is tuned to (strings 5 and 6
+  // are tuned to فا, صول, ري, دو ...): its notes count as in reach, for the move and for no move alike
+  const lowC = opt.TUNE_RANGE ? (x) => { const lo = (lowOpen(c, x) ? 36 : 41) + x - 0.3; return new Set([...c].filter(([m, [n, s]]) => m < lo && n >= 3 && s <= lim).map(([m]) => m)); } : null;
+  const nk = (x) => { const L = lowC && lowC(x); return neck(L && L.size ? midis.filter((m) => !L.has(Math.round(m * 10) / 10)) : midis, x, lowOpen(c, x)); };
+  const n1 = nk(x1), n0 = nk(0);
   if (n1 < n0 - opt.VETO) return no(`the neck speaks against ${x1 > 0 ? '+' : ''}${x1} (${n1.toFixed(2)} of the notes in reach, ${n0.toFixed(2)} without a move)`);
   return { move: x1, x1, why: 'both witnesses' };
 }

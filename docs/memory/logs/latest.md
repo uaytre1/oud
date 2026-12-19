@@ -129,6 +129,65 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 - Numbers and measurements: in `STATE.md` "Live now". Not tested: a real iPhone or iPad, the Safari engine.
 - Next: build 918 = fix/lowtune (KEY_WITNESS.TUNE_RANGE, MAQAM_STEP; a judge is running) + the cleaned pluck bank the owner approved (Support/State/marketing/pluck-fixes/2026-12-19-all).
 
+### 2026-12-19 (afternoon, later) [claude] Builder 17 (fix/lowtune): MAQAM_STEP_SPELL, the teacher's main notes 56 -> 65 of 65 (OFF)
+- The owner: "We need to get the main notes and do a generalized fix ... at least 60 of his notes played."
+- Correction to my entry below: the teacher's main notes were 16 (main) and 56 (both switches on), not 14 and 54: my
+  scorer compared the truth's "فا (high)" with the app's "فا" as text. Scored again with the octave word removed.
+- The 9 main notes still wrong (measured, f0 of each note): all are his لا½♭ (string 2, finger 1) written لا♭. They sound
+  1.17 half steps above his home (median of 9; 1.14-1.35; home sol measured 54.95, la 56.12 in the written frame), so the
+  nearest key is لا♭ (0.12 away, لا½♭ 0.38) and the reader, which names a note by the nearest key of its fitted scale,
+  writes لا♭. Nothing else is wrong: no main note is missed or extra in 18.3-49.0 s.
+- MAQAM_STEP_SPELL (js/maqam-name.js, OFF): with a Bayati (or Saba) name, a written plain second whose notes measure 1.1 to
+  1.75 above the home's own measured pitch (median, 2 notes or more) is respelled to the half-flat key: notes and tremolo
+  spans. The same band as MAQAM_STEP, so the name and the notes agree; a true half step (under 1.1) keeps its name.
+- Numbers, the three switches on against TUNE_RANGE + MAQAM_STEP on (and main): teacher main notes 65 of 65 (56; main 16),
+  all on strings 1-2 (43 + 22); دمعة حزن job 153 of 155, notes identical to main; fast benchmark --after: made-dev, made-held,
+  real (213 of 244, اعبر 141 of 161) identical piece by piece to the two-switch run; tremolo exam 34 of 34. Maqam and key
+  exams: unchanged by construction (the switch changes neither the name nor the key; the namer's exam reads names only).
+- Not tested: a recording where Bayati's second is played as a true half step on purpose (it would keep لا♭: right); the
+  page with the switch on; a real iPhone.
+- Next: the judge's exam run on the branch with all three switches.
+
+### 2026-12-19 (afternoon) [claude] Builder 17 (fix/lowtune): the key and the maqam on an oud tuned far down, two switches OFF
+- The owner (19 December): any tuning reference is normal, and "It should always find the maqam right". Measured on a
+  teacher's دمعة حزن video (بياتي on صول, strings 1-2, his oud 3.17 half steps low), main read "Kurd on mi", SURE, "a normal
+  oud": main notes 14 of 65 by name, 23 % of the main part on string 3.
+- CAUSE, measured (no guess): (1) readTuning kept the in-tune reading (Ajam on do / Kurd on mi tie, a usual tonic: the
+  2026-11-30 gate). (2) KEY_WITNESS had the right evidence: his open strings 1 and 2 are the two steadiest notes of the
+  recording (2.2 and 5.2 cents) at -3. But witness 1 scores three open strings, and at -3 the would-be string 3 is his
+  SPEAKING voice in the intro (10 notes, 46.6 cents): -3 scored 0.59, +2 (strings 2-3 of an oud 1.83 half steps HIGH)
+  1.21 and won; at +2 only one name is under 3 cents, so every move was refused. A move x and x + 5 always share two
+  strings (a chain of fourths). (3) The namer: second step 1.18; every note there lies within 0.2 of Kurd's 1.0, so all
+  "side" with Kurd and no second name was shown.
+- KEY_WITNESS.TUNE_RANGE (js/key-witness.js, OFF): witness 1's move only among tunings an oud has (-3.6 to +1 half step;
+  the فا reading of +5 kept); steady = 0.6 x the recording's own pressed-note scatter (never under 3 cents); a steady low
+  note under the neck's reach is an open low course (strings 5-6 are tuned many ways); FLAT: 2 pressed names at 1 cent or
+  less (made, separated, pitch-corrected copies) refuse a move.
+- MAQAM_STEP (js/maqam-name.js, OFF): a Kurd name whose measured second step is 1.1 or more becomes Bayati on the same
+  home with Kurd beside it, not sure under 1.4 (every known Kurd recording measures 0.89-1.03).
+- Teacher video, main -> both ON: Kurd on mi SURE -> Bayati on sol (or Kurd, not sure), oud "about 3 half steps low";
+  main notes 14 -> 54 of 65 (the 11 left: لا½♭ written لا♭); strings 1-2: main part 77 % -> 100 %, all notes 65 % -> 96 %.
+- Key lab (item 16, kept evidence, 190 readings): unchanged on every list except hard انتحل (-2 now found, 9 -> 10 of
+  10); 0 false moves. Maqam exam: tune 28 -> 31, held 25 = 25, fresh 1 = 1, made 37 = 37; sure-and-wrong unchanged.
+  The edge 1.1 was chosen after seeing the tune half; the held half has no item in that band.
+- Shifted test set (حب من تحب P1, دمعة حزن job, محتار 3, شكواي resampled -3/-2.5/-1.5/+1; README item 18): main right 11 of
+  16, ON 13 of 16 (محتار -3 Kurd on sol -> Kurd on la; شكواي -1.5 Bayati on sol -> on re). The 3 left are the same in
+  main and ON and lie beyond any oud: دمعة حزن -3 and -2.5 (oud 4.9 and 4.4 half steps low) and حب من تحب +1 (+4.1; that
+  recording is already +3.05): each is the same sound, open strings included, as a normal oud one string over. On the
+  other 13: main 11, ON 13. No new sure-and-wrong name (the 2 sure-and-wrong are the دمعة حزن -3 and -2.5, in both).
+- Fast benchmark --after, both ON against live 916 (the same as OFF): made-dev identical; made-held sure-right 265 -> 301,
+  wrong sure 78 -> 42, heard-only right 142 -> 182, missed 430 and extra unchanged, spans 19 -> 23 of 38, false 8 -> 4 (the
+  one change: fast-mid-noise-low, Builder 11's unsolved "case B", now in the right key); certain real songs 213 of 244
+  identical; اعبر 141 of 161 identical; tremolo exam 34 of 34.
+- PASS MARKS (set before building): teacher بياتي on صول, strings 1-2: PASS. Shifted set, right on every item: FAIL (13 of
+  16; the 3 are beyond any oud tuning and wrong in main too). Maqam and key exams no worse: PASS (both better). Fast
+  benchmark identical or better: PASS. No new sure-and-wrong: PASS. Both switches stay OFF (builder); the lead decides.
+- Not tested: the page (Chromium) with the switches on, a real iPhone; MAQAM_STEP's edge on a held-out Kurd/Bayati item
+  in the 1.1-1.4 band (none exists); TUNE_RANGE's UP_MAX (1.0 and 1.4 give the same lab result).
+- Next: the lead has the judge run the hard card and the open exam's dev half with
+  `--sw key-witness:KEY_WITNESS.TUNE_RANGE=true --sw maqam-name:MAQAM_STEP.ON=true`; then MAQAM_SPELL for a NOT-sure Bayati
+  (the teacher's 9 لا½♭ written لا♭), and a real held-out Kurd recording played with a wide half step to test the 1.1 edge.
+
 ### 2026-12-19 (day) [claude] Build 2026-12-19.916 is LIVE: tremolos found by their stroke rate
 - A release agent merged fix/trem2 (Builder 15), switched TREM_PERIOD and its NAME on (TWO off), ran every check; the benchmark ON equals Builder 15's table exactly. Restore point first: restore/before-916 at 107656e, a backup of every branch restored once. The lead re-ran on main: unit tests and the release check; pushed at 10:54; the public site serves 916.
 - Numbers: in `STATE.md` "Live now". Not tested: a real iPhone or iPad, the Safari engine.

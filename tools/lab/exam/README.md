@@ -165,3 +165,12 @@ ear", and so that "getting over the test won't work anymore". Before this, chang
    Finger wobble (2026-12-19, Builder 11): pressed notes sound at a random 12 cents (sd) off, the same for strokes that stay on
    one finger; open strings exact (`--finger 0` = the old sound, where every note was as steady as an open string and no
    open-string witness could work). Sets re-made with it: Support/State/exam/strokes/bench (same notes, same halves).
+18. **An oud tuned far from 440, and a low Bayati step** (2026-12-19, Builder 17, branch fix/lowtune; switches
+   `KEY_WITNESS.TUNE_RANGE` in js/key-witness.js and `MAQAM_STEP` in js/maqam-name.js, both OFF). The key part is judged
+   with item 16's lab (`key_last.mjs <list> <scatter cache> --pitch fast --rule '{"TUNE_RANGE":true}'`), the name part with
+   `maqam_exam.mjs <state dir> --set MAQAM_STEP.ON=true` (add `--made`). The shifted test set: recordings with a certain
+   key resampled by -3, -2.5, -1.5 and +1 half steps (the open strings move with the sound) and read with the switches
+   given (`fastbench.mjs read <repo> <wav> <out> key-witness:KEY_WITNESS.TUNE_RANGE=true maqam-name:MAQAM_STEP.ON=true`).
+   A shift that leaves the oud far beyond any tuning (4 half steps or more low or high) makes the same sound as a normal oud
+   one string over (open strings included): no witness can tell those, so they are scored apart. Scripts, readings and truths
+   are private (Support/State/exam/lowtune).
