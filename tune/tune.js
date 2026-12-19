@@ -11,8 +11,8 @@ const store = { get: (k, d) => { try { const v = localStorage.getItem('oudTune.'
   set: (k, v) => { try { localStorage.setItem('oudTune.' + k, JSON.stringify(v)); } catch (_) {} } };
 
 // ---- words
-let lang = new URLSearchParams(location.search).get('lang') || store.get('lang', navigator.language?.startsWith('ar') ? 'ar' : 'en');
-const HAS_AR = Object.keys(AR).length > 0;   // until Gemini's Arabic is in, English only (no English laid out right to left)
+let lang = new URLSearchParams(location.search).get('lang') || store.get('lang', 'ar');   // Arabic first: the page is for Saudi beginners
+const HAS_AR = Object.keys(AR).length > 0;
 if (!HAS_AR) lang = 'en';
 const tr = (k, vars = {}) => String((lang === 'ar' && AR[k]) || EN[k][0]).replace(/\{(\w+)\}/g, (_, v) => vars[v] ?? '');
 function applyLang() {
@@ -35,9 +35,9 @@ let preset = PRESETS.find((p) => p.id === store.get('preset', 'fa-do')) || PRESE
 let five = store.get('five', false);
 const strings = () => [...TOP, { n: 5, midi: preset.s5, en: LAT[preset.s5] }, ...(five ? [] : [{ n: 6, midi: preset.s6, en: LAT[preset.s6] }])];
 function renderPresets() {
-  const pair = (p) => `<bdi dir="ltr">5 = ${NOTE_AR[p.s5]}</bdi>${five ? '' : `   <bdi dir="ltr">6 = ${NOTE_AR[p.s6]}</bdi>`}`;
-  $('presets').innerHTML = PRESETS.map((p) => `<button class="preset${p === preset ? ' on' : ''}" data-p="${p.id}"><b>${pair(p)}</b><span>${p.en}</span></button>`).join('');
-  $('five').checked = five; $('lowNow').innerHTML = pair(preset);
+  const pair = (p) => `<span>${tr('stringN', { n: 5 })}: ${NOTE_AR[p.s5]}</span>${five ? '' : `<span>${tr('stringN', { n: 6 })}: ${NOTE_AR[p.s6]}</span>`}`;
+  $('presets').innerHTML = PRESETS.map((p) => `<button class="preset${p === preset ? ' on' : ''}" data-p="${p.id}"><b>${pair(p)}</b>${lang === 'ar' ? '' : `<span>${p.en}</span>`}</button>`).join('');
+  $('five').checked = five;
 }
 $('presets').onclick = (e) => { const b = e.target.closest('[data-p]'); if (!b) return; preset = PRESETS.find((p) => p.id === b.dataset.p); store.set('preset', preset.id); done.clear(); renderPresets(); renderStrings(); drawOud(); };
 $('five').onchange = () => { five = $('five').checked; store.set('five', five); done.clear(); renderPresets(); renderStrings(); drawOud(); };
@@ -45,7 +45,7 @@ $('five').onchange = () => { five = $('five').checked; store.set('five', five); 
 // ---- state
 const done = new Set();
 let locked = null, cur = null, ref = store.get('ref', 440);
-const st = { disp: null, target: null, lastVoiced: -9, onsetT: -9, pluck: [], lastPluck: {}, goodSince: null, dbs: [], floor: -70, heardOnce: false, sw: null };
+const st = { ring: [], slope: 0, moveShown: -9, disp: null, target: null, lastVoiced: -9, onsetT: -9, pluck: [], lastPluck: {}, goodSince: null, dbs: [], floor: -70, heardOnce: false, sw: null };
 window.tuneState = st;   // read by the tests
 
 function renderStrings() {
@@ -66,30 +66,38 @@ $('strings').onclick = (e) => {
 };
 $('auto').onclick = () => { locked = null; renderStrings(); drawOud(); };
 
-// ---- the oud picture: head up, strings 6 (left) to 1 (right) as a player sees it from the front; the lit course
+// ---- the oud picture: the neck as the player sees it looking down (as in the owner's videos): the head (pegbox) on the
+// left, string 1 (the thinnest) at the bottom, string 6 at the top; the string to tune lit, a dashed line to the pegbox
 function drawOud() {
-  const list = strings(), s = locked || cur, N = list.length, x0 = 74, x1 = 146;
-  const xs = (i) => x0 + ((N - 1 - i) * (x1 - x0)) / Math.max(1, N - 1);   // list[0] = string 1 on the right
-  let g = `<defs><linearGradient id="w" x1="0" x2="1"><stop offset="0" stop-color="#7a4a26"/><stop offset=".5" stop-color="#a06a3c"/><stop offset="1" stop-color="#7a4a26"/></linearGradient></defs>`;
-  g += `<path d="M78 8 L142 8 L150 74 L70 74 Z" fill="#5a3418"/>`;                                   // the pegbox (bent back)
-  for (let k = 0; k < 6; k++) { const y = 18 + k * 10; g += `<rect x="58" y="${y}" width="16" height="6" rx="3" fill="#3a2010"/><rect x="146" y="${y + 4}" width="16" height="6" rx="3" fill="#3a2010"/>`; }
-  g += `<rect x="66" y="74" width="88" height="7" rx="2" fill="#efe4cf"/>`;                          // the nut
-  g += `<path d="M66 81 L154 81 L170 210 L50 210 Z" fill="url(#w)"/>`;                                // the neck
-  g += `<ellipse cx="110" cy="262" rx="98" ry="58" fill="#a06a3c"/><circle cx="110" cy="250" r="16" fill="#5a3418"/>`;   // the body and rose
-  g += `<rect x="78" y="286" width="64" height="6" rx="3" fill="#3a2010"/>`;                            // the bridge
+  const list = strings(), s = locked || cur, N = list.length, y0 = 30, y1 = 122;
+  const ys = (i) => y1 - (i * (y1 - y0)) / Math.max(1, N - 1);   // list[0] = string 1 at the bottom
+  let g = `<defs><linearGradient id="w" y1="0" y2="1" x1="0" x2="0"><stop offset="0" stop-color="#5e3a1f"/><stop offset=".5" stop-color="#7a4a26"/><stop offset="1" stop-color="#5e3a1f"/></linearGradient></defs>`;
+  g += `<path d="M8 22 L74 16 L74 136 L8 130 Z" fill="#4a2a14"/>`;                                   // the pegbox
+  for (let k = 0; k < 6; k++) { const x = 16 + k * 10; g += `<rect x="${x}" y="4" width="6" height="16" rx="3" fill="#2e1a0c"/><rect x="${x + 3}" y="132" width="6" height="16" rx="3" fill="#2e1a0c"/>`; }
+  g += `<rect x="74" y="16" width="7" height="120" rx="2" fill="#efe4cf"/>`;                            // the nut
+  g += `<path d="M81 18 L352 12 L352 140 L81 134 Z" fill="url(#w)"/>`;                                // the neck
   list.forEach((q, i) => {
-    const x = xs(i), on = s && s.n === q.n, w = 0.8 + (q.midi < 46 ? 0.9 : q.midi < 52 ? 0.5 : 0.2);
-    const xb = 110 + (x - 110) * 0.95;
-    for (const dx of q.n === 6 ? [0] : [-1.6, 1.6]) g += `<line x1="${x + dx}" y1="78" x2="${xb + dx}" y2="289" stroke="${on ? '#ffd257' : '#e9dcc4'}" stroke-width="${on ? w + 1 : w}" ${on ? 'filter="drop-shadow(0 0 3px #ffb300)"' : ''}/>`;
-    if (on) g += `<path d="M${x} 74 L${x} 40" stroke="#ffd257" stroke-width="2.4" stroke-dasharray="4 4"><animate attributeName="stroke-dashoffset" from="16" to="0" dur=".8s" repeatCount="indefinite"/></path><circle cx="${x}" cy="34" r="6" fill="none" stroke="#ffd257" stroke-width="2.4"/>`;
-    g += `<text x="${x}" y="206" font-size="9" text-anchor="middle" fill="${on ? '#ffe9a6' : '#f3e7d2'}" font-family="sans-serif">${q.n}</text>`;
+    const y = ys(i), on = s && s.n === q.n, w = 0.9 + (q.midi < 46 ? 1.1 : q.midi < 52 ? 0.6 : 0.2);
+    for (const dy of q.n === 6 ? [0] : [-1.8, 1.8]) g += `<line x1="76" y1="${y + dy}" x2="352" y2="${y + dy}" stroke="${on ? '#ffd257' : '#e9dcc4'}" stroke-width="${on ? w + 1.2 : w}"${on ? ' filter="drop-shadow(0 0 3px #ffb300)"' : ''}/>`;
+    if (on) g += `<path d="M74 ${y} L40 ${y}" stroke="#ffd257" stroke-width="3" stroke-dasharray="5 4"><animate attributeName="stroke-dashoffset" from="18" to="0" dur=".8s" repeatCount="indefinite"/></path><circle cx="34" cy="${y}" r="7" fill="none" stroke="#ffd257" stroke-width="3"/>`;
+    g += `<circle cx="340" cy="${y}" r="9" fill="${on ? '#ffd257' : '#f3e7d2'}"/><text x="340" y="${y + 4.5}" font-size="13" font-weight="700" text-anchor="middle" fill="#2a1d12" font-family="sans-serif">${q.n}</text>`;
   });
   $('oud').innerHTML = g;
 }
 
-// ---- reference pitch (any reference is normal: 440, 432, 415 ...)
-function paintRef() { $('ref').textContent = tr('ref', { c: ref }); }
-$('refDown').onclick = () => { ref = Math.max(400, ref - 1); store.set('ref', ref); paintRef(); };
+// ---- settings sheet (the gear): strings 5-6, 5 strings only, the reference pitch; the main screen stays simple
+$('gear').onclick = () => { $('sheet').hidden = false; };
+$('closeSheet').onclick = () => { $('sheet').hidden = true; };
+$('sheet').onclick = (e) => { if (e.target === $('sheet')) $('sheet').hidden = true; };
+// ---- reference pitch (any reference is normal: 440, 432, 400, 390 ... the owner's standing order 59)
+const REFS = [440, 432, 400, 390];
+function paintRef() {
+  const hz = `<bdi dir="ltr">${ref} Hz</bdi>`;
+  $('refTitle').innerHTML = tr('ref', { c: '@@' }).replace(/@@\s*Hz/, hz); $('ref').innerHTML = hz;
+  $('refPresets').innerHTML = REFS.map((h) => `<button data-r="${h}" class="${h === ref ? 'on' : ''}">${h}</button>`).join('');
+}
+$('refPresets').onclick = (e) => { const b = e.target.closest('[data-r]'); if (!b) return; ref = +b.dataset.r; store.set('ref', ref); paintRef(); };
+$('refDown').onclick = () => { ref = Math.max(380, ref - 1); store.set('ref', ref); paintRef(); };
 $('refUp').onclick = () => { ref = Math.min(460, ref + 1); store.set('ref', ref); paintRef(); };
 
 // ---- hear the note: a plucked tone (a few harmonics, decaying), so the person can also tune by ear
@@ -118,7 +126,7 @@ $('start').onclick = async () => {
 };
 
 let snapPending = true;
-function snapNext() { snapPending = true; st.disp = null; st.pluck = []; st.pluckDone = false; }
+function snapNext() { snapPending = true; st.disp = null; st.pluck = []; st.pluckDone = false; st.ring = []; }
 const median = (a) => { const s = [...a].sort((x, y) => x - y); return s.length ? s[s.length >> 1] : 0; };
 
 let lastT = 0;
@@ -152,6 +160,15 @@ function loop() {
       if (snapPending || st.disp == null) { st.disp = hit.cents; snapPending = false; }
       else st.disp += (hit.cents - st.disp) * (1 - Math.exp(-dt / 0.05));
       if (t - st.onsetT > 0.1 && t - st.onsetT < 0.9) st.pluck.push(hit.cents);
+      // MOVING: while a string rings, a peg being turned moves its note: shown live (which peg, and which way tightens)
+      if (t - st.onsetT > 0.25) { st.ring.push([t, hit.cents]); while (st.ring.length && t - st.ring[0][0] > 0.4) st.ring.shift(); } else st.ring = [];
+      st.slope = 0;
+      if (st.ring.length >= 8 && st.ring.at(-1)[0] - st.ring[0][0] > 0.3) {
+        const n = st.ring.length, mt = st.ring.reduce((a, x) => a + x[0], 0) / n, mc = st.ring.reduce((a, x) => a + x[1], 0) / n;
+        let sxy = 0, sxx = 0; for (const [x, y] of st.ring) { sxy += (x - mt) * (y - mc); sxx += (x - mt) ** 2; }
+        st.slope = sxx ? sxy / sxx : 0;   // cents a second; a ringing string alone drifts a few at most
+      }
+      if (Math.abs(st.slope) > 12) { st.moveShown = t; const k = st.slope > 0 ? 'up' : 'down'; $('trend').textContent = tr(k === 'up' ? 'movingUp' : 'movingDown'); $('trend').className = 'trend ' + k; }
       // the verdict 0.6 s after the pluck (enough readings to judge; waiting for the string to die took 2 s)
       if (!st.pluckDone && t - st.onsetT >= 0.6 && st.pluck.length >= 4) { finishPluck(); st.pluckDone = true; }
     } else { st.far = true; st.lastVoiced = t; }
@@ -161,6 +178,7 @@ function loop() {
 function clearTrend() { $('trend').textContent = '\u00a0'; $('trend').className = 'trend'; }
 function finishPluck() {
   if (!cur || st.pluck.length < 4) return;
+  if (ctx && ctx.currentTime - st.moveShown < 1) { st.lastPluck[cur.n] = median(st.pluck); st.pluck = []; return; }
   const v = median(st.pluck), prev = st.lastPluck[cur.n];
   (st.trace ||= []).push([+ctx.currentTime.toFixed(2), cur.n, +v.toFixed(1), prev == null ? null : +prev.toFixed(1), st.pluck.length]);
   st.lastPluck[cur.n] = v; st.pluck = [];
@@ -179,7 +197,7 @@ function paint(t) {
   const a = Math.abs(c), cls = a <= 5 ? 'good' : a <= 15 ? 'near' : 'far';
   $('note').textContent = NOTE_AR[cur.midi];
   $('note').style.color = silent ? '' : `var(--${cls === 'good' ? 'green' : cls === 'near' ? 'amber' : 'ink'})`;
-  $('cents').textContent = tr('cents', { c: (c > 0 ? '+' : c < 0 ? '−' : '') + Math.round(a) });
+  $('cents').textContent = tr('cents', { c: '\u2066' + (c > 0 ? '+' : c < 0 ? '-' : '') + Math.round(a) + '\u2069' });   // isolated left-to-right: the sign stays before the number in Arabic
   dot.className = 'dot on ' + cls;
   dot.style.left = 50 + Math.max(-50, Math.min(50, c)) + '%';   // the bar spans ±50 cents
   if (silent) { say.textContent = tr('pluckAgain'); say.className = 'say'; st.goodSince = null; return; }

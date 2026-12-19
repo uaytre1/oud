@@ -140,7 +140,13 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
   without scrolling. NOT tested on a real phone.
 - Arabic: all words in tune/text.js with where they show; tune/TEXT-FOR-GEMINI.md (node tune/make-text-doc.mjs) for the owner
   to translate with Gemini (Saudi dialect); the language button stays hidden until the Arabic is in.
-- Next: put Gemini's Arabic into AR in tune/text.js; a real-phone check.
+- Later the same evening: Gemini's Arabic in (Arabic is the default; English button); settings behind a gear (strings 5-6, 5
+  strings only, reference 440/432/400/390 and -/+); the picture redrawn as the player sees the neck (head left, string 1 at
+  the bottom, big numbers, as in his videos); the owner: beginners do not know which peg is which or which way to turn: while
+  a string rings, turning a peg moves its note and the page says live "going up: this way tightens" / "going down: this
+  way loosens" (tested: a recording of pegs turned up 40 and down 30 cents while ringing, and one left still: right each
+  time). 5 new lines wait for Gemini (TEXT-FOR-GEMINI.md now lists only the words without Arabic).
+- Next: the 5 new lines' Arabic into AR; a real-phone check.
 
 ### 2026-12-19 (afternoon, later) [claude] Build 2026-12-19.923 is LIVE: the rhythm of an upload
 - Step 3 (his order 68): the rhythm from every stroke, measured on four recordings, a guard against sure-wrong names; Pushed at 17:25; Xcode synced.

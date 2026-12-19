@@ -1,8 +1,9 @@
 // Writes tune/TEXT-FOR-GEMINI.md from tune/text.js: every word of the tuning page with where it shows, and the prompt to
 // paste into Gemini. usage (in Repo): node tune/make-text-doc.mjs
 import fs from 'fs';
-const { EN } = await import(new URL('./text.js', import.meta.url));
-const rows = Object.entries(EN).map(([k, [en, ctx]]) => `### ${k}\n- English: ${en}\n- Where and what: ${ctx}\n- Arabic: `);
+const { EN, AR } = await import(new URL('./text.js', import.meta.url));
+// only the words that have no Arabic yet (all of them the first time)
+const rows = Object.entries(EN).filter(([k]) => !AR[k]).map(([k, [en, ctx]]) => `### ${k}\n- English: ${en}\n- Where and what: ${ctx}\n- Arabic: `);
 fs.writeFileSync(new URL('./TEXT-FOR-GEMINI.md', import.meta.url), `# The oud tuning page: every word, for translation
 
 Paste everything below the line into Gemini.
@@ -23,4 +24,4 @@ Saudi oud teacher would say it to a beginner. Rules:
 
 ${rows.join('\n\n')}
 `);
-console.log('written', Object.keys(EN).length, 'entries');
+console.log('written', rows.length, 'entries without Arabic');
