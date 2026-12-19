@@ -126,7 +126,7 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 
 ### 2026-12-19 (evening) [claude] A separate tuning page for beginners: /oud/tune/ (the app unchanged)
 - The owner: beginners ask him how to tune; a link instead of a video; more reactive than the app's tuner (it waits for a settled
-  median of 12 readings and freezes after a pause); a picture of the oud; better than Piano Tuner. New folder `tune/`
+  median of 12 readings and freezes after a pause); a picture of the oud; better than Piano Tuner. New folder tune/ (moved out of this repo later the same evening)
   (index.html, tune.js, pitch.js, text.js, tune.css): every animation frame read (YIN on a 12 kHz copy, refined at the full rate,
   about 1 ms a frame); the dot follows at once and snaps on each pluck; after a pause the next pluck shows at once; 0.6 s after
   each pluck "closer / further (turn the other way) / too far (turn back)"; tap a string to lock it; strings 5-6 chosen (four
@@ -146,7 +146,11 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
   a string rings, turning a peg moves its note and the page says live "going up: this way tightens" / "going down: this
   way loosens" (tested: a recording of pegs turned up 40 and down 30 cents while ringing, and one left still: right each
   time). 5 new lines wait for Gemini (TEXT-FOR-GEMINI.md now lists only the words without Arabic).
-- Next: the 5 new lines' Arabic into AR; a real-phone check.
+- Later still (the owner: "i want it seperate so they dont get access to my website , and maybe copy my code"; nobody knows
+  the app's address yet): tune/ REMOVED from this site and repo. The tuner's source now lives privately in the team folder
+  (the Tuner folder beside Repo, its own local git); its build.mjs makes one compressed page that is published on its own,
+  under a GitHub organization the owner makes (so the link shows nothing of this account). Earlier versions stay in this
+  repo's history.
 
 ### 2026-12-19 (afternoon, later) [claude] Build 2026-12-19.923 is LIVE: the rhythm of an upload
 - Step 3 (his order 68): the rhythm from every stroke, measured on four recordings, a guard against sure-wrong names; Pushed at 17:25; Xcode synced.
