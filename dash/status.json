@@ -1,27 +1,40 @@
 {
- "updated": "2026-12-18T12:45:00+03:00",
- "build": "2026-12-18.908",
- "headline": "The notes were right: the videos showed the wrong part of the song",
- "sub": "With the real recording beside the video, your ear found no wrong notes. The video maker had picked a middle part; people know the start. The timing of the notes is also off on three songs. Both are being fixed.",
+ "updated": "2026-12-19T07:37:42+03:00",
+ "build": "2026-12-19.915",
+ "headline": "Overnight: three builds live, measured on a new test with exact answers",
+ "sub": "Low-tuned ouds now read in the right key, a drum clip is no longer refused, a tremolo bug is fixed, tremolos under a drum or voice are kept, and Check tuning works. Fast notes and tremolos are still far from 90 %: that is the work now.",
  "needs_you": [],
  "now": [
   {
-   "who": "Fable, the lead",
+   "who": "Opus, the lead",
    "state": "working",
-   "what": "Checks every result, pushes what passes, picks what can be picked without you."
+   "what": "Checks every result against the benchmark, releases what passes, keeps usage inside the week."
   },
   {
-   "who": "Builder 1 (app)",
-   "state": "working",
-   "what": "Last checks for the newer app, then a second check of the key from the open strings."
-  },
-  {
-   "who": "Builder 2 (videos)",
-   "state": "working",
-   "what": "Every button of the video maker tested; now copies of the talking lessons with only the playing."
+   "who": "Builders",
+   "state": "waiting",
+   "what": "One builder at a time (the week is at 74 % of the 80 % stop). Next: fast-run strokes the app does not hear."
   }
  ],
  "changed": [
+  {
+   "t": "07:37",
+   "at": "2026-12-19T07:37:42+03:00",
+   "title": "Build 915 live",
+   "note": "Tremolos under a drum or voice kept (hidden test 2 to 14 of 38); Check tuning in Record my oud works; clearer mic messages; five small fixes."
+  },
+  {
+   "t": "07:37",
+   "at": "2026-12-19T07:37:42+03:00",
+   "title": "Build 914 live",
+   "note": "A tremolo pitch bug after key moves fixed; missed fast strokes added with no new wrong notes; 5 to 10 % faster; long uploads no longer freeze."
+  },
+  {
+   "t": "07:37",
+   "at": "2026-12-19T07:37:42+03:00",
+   "title": "Build 913 live",
+   "note": "Low-tuned ouds read in the right key (made test: right and sure 215 to 419); your drum clip makes a song instead of being refused."
+  },
   {
    "t": "12:45",
    "at": "2026-12-18T12:45:00+03:00",
@@ -51,85 +64,57 @@
    "at": "2026-12-18T09:55:00+03:00",
    "title": "عيني يامطراي is ready (number 14)",
    "note": "Its first part did not pass the note check, so the video maker looked for another part of the song that does. The two talking lessons now have playing-only versions for your ear."
-  },
-  {
-   "t": "08:32",
-   "at": "2026-12-18T08:32:00+03:00",
-   "title": "The new app version is live",
-   "note": "Every exam is at least as high as before and one more tremolo is right (34 of 34). Your takes and settings stay. The old version is saved and can come back."
-  },
-  {
-   "t": "08:13",
-   "at": "2026-12-18T08:13:05+03:00",
-   "title": "Your video maker works from start to end",
-   "note": "Drop a video, name it, choose; it makes the video, the note sheet and the caption, and says Ready or Needs your ear."
-  },
-  {
-   "t": "07:40",
-   "at": "2026-12-18T07:40:00+03:00",
-   "title": "Five new songs ready to post",
-   "note": "Numbers 9 to 13, dark and light, each with a caption. Whole songs and note sheets for followers too."
-  },
-  {
-   "t": "06:40",
-   "at": "2026-12-18T06:40:00+03:00",
-   "title": "The home note of a maqam, from several recordings",
-   "note": "Four recordings of محتار ادور انا compared agree on كرد لا, which is right."
-  },
-  {
-   "t": "04:20",
-   "at": "2026-12-18T04:20:00+03:00",
-   "title": "A song posted, three sent to followers",
-   "note": "One short video is up. Whole songs and note sheets made for followers."
-  },
-  {
-   "t": "03:00",
-   "at": "2026-12-18T03:00:00+03:00",
-   "title": "Two wrong maqam names traced",
-   "note": "The app's listening was right; a hand-typed label was wrong. Corrected."
-  },
-  {
-   "t": "02:40",
-   "at": "2026-12-18T02:40:00+03:00",
-   "title": "Why the drum stayed in",
-   "note": "The model does not know hand drums. A second method removes most hits."
   }
  ],
  "next": [
   {
-   "title": "Fast notes and tremolos",
-   "note": "New evidence from the video picture"
+   "title": "Fast-run strokes the app does not hear",
+   "note": "Most come under 90 ms after the stroke before: the last stroke raises the bar for the next."
   },
   {
-   "title": "The key from the open strings",
-   "note": "And the tuning said in plain words"
+   "title": "Tremolo strokes the treble click misses",
+   "note": "Two counters tried and stopped (they could not tell a tremolo from repeated picks); two more ideas written down."
   },
   {
-   "title": "The drop folder",
-   "note": "Video in, video out"
+   "title": "The rhythmic risha",
+   "note": "Your teacher video: maqsum is five down strokes; your clip 2 measured as five-stroke groups every 0.9 s."
   }
  ],
  "numbers": [
   {
-   "label": "Real players",
-   "now": "89",
+   "label": "Real songs with certain notes: right and sure",
+   "now": "87",
    "unit": "in 100",
-   "was": "not moved yet",
-   "pct": 89.1
+   "was": "was 86 on build 912",
+   "pct": 87
   },
   {
-   "label": "Your takes",
-   "now": "78",
+   "label": "Made fast pieces (your plucks): right and sure, first half",
+   "now": "44",
    "unit": "in 100",
-   "was": "was 56 yesterday",
-   "pct": 77.9
+   "was": "was 21 on build 912",
+   "pct": 44
   },
   {
-   "label": "Made songs",
-   "now": "96",
+   "label": "Made fast pieces: right and sure, hidden half",
+   "now": "24",
    "unit": "in 100",
-   "was": "was 82 yesterday",
-   "pct": 96.5
+   "was": "was 10 on build 912",
+   "pct": 24
+  },
+  {
+   "label": "Tremolos found, hidden half",
+   "now": "37",
+   "unit": "in 100",
+   "was": "was 0 (14 of 38)",
+   "pct": 37
+  },
+  {
+   "label": "Real tremolo test",
+   "now": "100",
+   "unit": "in 100",
+   "was": "unchanged (34 of 34)",
+   "pct": 100
   }
  ],
  "done": [
