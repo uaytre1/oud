@@ -19,7 +19,13 @@ Private investigation only. No change to the published build. Upload interruptio
 - More videos (2026-12-13, lead): a named mordent (Oud Soloist part two), the reversed risha slowly with down / up said, slides and vibrato without talking, and 20 down + 20 up plucks on one note would let these be labelled (research/technique-videos-2026-12-13/TECHNIQUES.md section F).
 - By ear (critic, 2026-12-12): (1) your ±0.45 "right" window accepts Bayati's مي½♭ anywhere between مي♭ and مي; tighten to ±0.30 on quarter tones? (2) Fade the higher/lower help in Blind round 3 and in Review (research says less help sticks better)? (3) Fold the new echo game into the existing "Notes by ear" practice (with the drone) instead of a third by-ear game?
 
-## Live now: build 2026-12-19.919 (Claude, live since 19 December 2026, 15:12)
+## Live now: build 2026-12-19.920 (Claude, live since 19 December 2026, 15:20)
+- 919 plus ASTRA_FEATURES (js/study.js): four of Astra's Studio features for everyone, each its own switch: song search on Songs, speeds 50/60/75/100 on a song's real recording (0.6 also in lessons), Phrase loop (Practice and lessons), One note apart (Practice). Astra's other trials stay behind the preview link until measured (list: the team folder's HANDOVER/20).
+- Checked: 299 of 299 unit tests, release check, docs check, the offline update test, an update from the real 919 files, the upload review, the smoke test, a walk at 390 px; the four features open without the link at 390 x 844, no error. The public site serves 920. Xcode copy synced and built.
+- NOT tested: a real iPhone or iPad, the Safari engine.
+- To go back: restore/before-920 (a git tag; build 919), with a backup of every branch; or a feature's ASTRA switch. Earlier: restore/before-919 to -908.
+
+## Earlier: build 2026-12-19.919 (live on 19 December until 15:20)
 - 918 plus LOOKS (js/study.js): Astra's two looks, Recital (dark, the default, his favourite) and Songbook (light), are a normal choice for everyone in Settings > Appearance (with Classic), saved on the device. They were in the app since build 908 but opened only by a preview link; that link alone still opens Astra's private trials (list: the team folder's HANDOVER/20).
 - Checked: 299 of 299 unit tests, release check, docs check, the offline update test, an update from the real 918 files (it comes up in Recital, offline too), the upload review, the smoke test, a walk at 390 px; 8 screens x 3 looks at 390 x 844: no error, nothing too wide; Settings and the pace screen scroll in all three looks, Classic included (not new). The public site serves 919.
 - NOT tested: a real iPhone or iPad, the Safari engine. Not finished (Astra's point 10): menus, Practice, Settings and the upload screen in the new looks, Astra's 19 style faults, the no-scroll rule on Settings and the pace screen.

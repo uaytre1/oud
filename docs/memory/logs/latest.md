@@ -18,7 +18,7 @@ the same code exists and can use faster on-device models for uploads. One owner 
 iPad. It stays in personal development until he says otherwise.
 
 ### 2. Where it stands now
-- **Live build: 2026-12-19.919** (`version.json`), live since 19 December 2026: 918 plus the two looks (Recital, Songbook) as a normal Settings choice. Before it: 918 (restore/before-919, a git tag), 917, 916, 915, 914, 913, 912, 911, 910, 909, 908, 2026-12-14.4.
+- **Live build: 2026-12-19.920** (`version.json`), live since 19 December 2026: 919 plus four of Astra's features for everyone (song search, more speeds, Phrase loop, One note apart). Before it: 919 (restore/before-920, a git tag), 918, 917, 916, 915, 914, 913, 912, 911, 910, 909, 908, 2026-12-14.4.
 - **Builds 2026-12-14.1 to .4 (Antigravity, 15 December) have no dated entry below, and `STATE.md` does not know them.** They
   remove more echo and extra notes from uploads, guard the maqam and tremolos, and add a check by the iOS model.
   Antigravity reports: 111 of 111 unit tests, tremolo exam 33 of 34, and no true note lost on the 72 dev clips.
@@ -123,6 +123,10 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 ---
 
 # The last seven days (newest first)
+
+### 2026-12-19 (afternoon, later) [claude] Build 2026-12-19.920 is LIVE: four of Astra's features for everyone
+- The owner: "see hidden files or stuff astra already worked on ... apply before step 3". Song search, more speeds, Phrase loop, One note apart, each behind its ASTRA switch; every release check passed. Pushed at 15:20; the site serves 920; the Xcode copy synced (his order: every push to Xcode too).
+- Next: Astra's trials that change notes (end sound, optional quiet repeats, octave check, keep solo) measured on the benchmark one by one; the expressive sound by his ear; then step 3.
 
 ### 2026-12-19 (afternoon, later) [claude] Build 2026-12-19.919 is LIVE: Recital and Songbook for everyone
 - The owner: "apply them , make it a choice the user chooses what he likes". js/study.js LOOKS: the looks without the preview link, Recital by default; data-preview (Astra's trials) only with the link. Every release check passed; screenshots of 8 screens in 3 looks at 390 px. Pushed at 15:12; the site serves 919.
