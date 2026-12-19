@@ -163,6 +163,16 @@ export const MAQAM_UPPER = { ON: true, LOW_MIN: 2 };
 // sure and wrong 9 -> 0 (Sikah and Rast tunes shown as sure Rast or Bayati); real tune and held-out halves: right 28 and 25
 // unchanged, no first name changed on any of 130 items, it only makes 15 names not sure (none made sure).
 export const MAQAM_REST = { ON: true };
+// MAQAM_STEP (2026-12-19, Builder 17, OFF; the owner: "It should always find the maqam right"): Kurd and Bayati on one
+// home differ ONLY in the second step (Kurd a half step, 1.0; Bayati a neutral step, 1.5 in theory). Players take Bayati's
+// step lower than 1.5, and the fit (squared distance to 1.0 or 1.5) then likes Kurd: a teacher's دمعة حزن (بياتي on sol,
+// the same song read بياتي by another player at 1.5) has its second step at 1.18 and was named "Kurd" SURE (the notes at
+// 1.18 lie within SIDE 0.2 of Kurd's 1.0, so they all "side" with Kurd). Measured on the maqam exam (the step in the
+// namer's own home): every Kurd recording with a known name sits at 0.89-1.03 (محتار 1-4, a Kurd teacher); every recording
+// with its step between 1.1 and 1.4 is Bayati (or Saba) by its truth (1.18 the teacher, 1.2 حب من تحب opus, 1.3 its exact
+// charts and متشابهة). ON: a Kurd name whose measured second step is LO or more (MIN notes on it) becomes Bayati on the same
+// home with Kurd beside it, never sure below SURE_AT. Only the name and its sureness: no note changes.
+export const MAQAM_STEP = { ON: false, LO: 1.1, SURE_AT: 1.4, MIN: 3 };
 export function upperOf(N, win) {
   if (FAM_LABEL(win.fam) !== 'Nahawand') return null;
   const oct = new Map();
@@ -216,7 +226,14 @@ export function nameMaqam(notes, reader = null) {   // reader: { fam, tonic (pit
   }
   // MAQAM_REST (off): a part that does not come to rest on its home is never sure, even with no second candidate (today
   // the "not sure" words were written but the name was still shown sure when nothing else fitted)
-  const close = !!other || (MAQAM_REST.ON && !rests) || !!sik;
+  // MAQAM_STEP (off): a Kurd whose measured second step is neutral is Bayati, with Kurd beside it
+  let stepSwap = null;
+  if (MAQAM_STEP.ON && FAM_LABEL(win.fam) === 'Kurd') {
+    const xs = N.map((n) => pcf(n.p - win.tonic)).filter((d) => d > 0.6 && d < 2.4).sort((a, b) => a - b), st = xs.length >= MAQAM_STEP.MIN ? xs[xs.length >> 1] : null;
+    const bay = st != null && st >= MAQAM_STEP.LO && fits.find((f) => f.fam === 'Bayati' && f.tonic === win.tonic);
+    if (bay) { stepSwap = { from: win, st }; other = win; win = { ...bay, home: win.home }; }
+  }
+  const close = !!other || (MAQAM_REST.ON && !rests) || !!sik || !!(stepSwap && stepSwap.st < MAQAM_STEP.SURE_AT);
   const showOr = !!other && label(other) !== label(win);   // two scales under one name (Nahawand, NahawandNat): no "X or X"; still not sure (build 910)
   const step = secondStep(N, win.tonic);
   const jwhy = jw ? `; lower jins at ${jw.H}: 2nd ${jw.step2} (${jw.n2}), 3rd ${jw.step3} (${jw.n3}) -> ${jw.fams ? jw.fams.join('/') + (jw.strong ? '' : ' (order only)') : 'silent'}` : '';
@@ -224,7 +241,7 @@ export function nameMaqam(notes, reader = null) {   // reader: { fam, tonic (pit
     + `notes fit ${label(win)} (${win.cost.toFixed(3)}, best ${best.toFixed(3)})${step != null ? `; second step measured ${step} half steps` : ''}`;
   return {
     fam: FAM_LABEL(win.fam), tonic: SOLFA_OF(win.tonic), label: label(win), sure: !close, or: showOr ? { fam: FAM_LABEL(other.fam), tonic: SOLFA_OF(other.tonic), label: label(other) } : null,
-    rests, readerFirst: !!kept, why: why + (kept ? `; the reader's ${label(win)} kept first: the measured evidence for ${label(kept)} is not clear enough` : '') + (rests ? '' : '; the piece does not end on it with two phrase ends there: a part, so not sure') + (weak ? `; ${weak.sides[0]} notes side with ${win.fam}, ${weak.sides[1]} with ${weak.fam}: too few to be sure` : '') + jwhy + (up ? `; plays ${up.below} notes below its home: maybe the upper part of ${label(up)}` : '') + (sik === 'q' ? '; a half-flat home: never sure until measured on real Sikah recordings' : sik === 'r' ? `; it also rests on the half-flat third (${label(other)}): Rast or Sikah` : ''), jins: JINS[win.fam], step, jw, cands: cands.slice(0, 5).map((c) => [label(c), +c.cost.toFixed(4), +c.home.toFixed(2)]),
+    rests, readerFirst: !!kept, why: why + (kept ? `; the reader's ${label(win)} kept first: the measured evidence for ${label(kept)} is not clear enough` : '') + (rests ? '' : '; the piece does not end on it with two phrase ends there: a part, so not sure') + (weak ? `; ${weak.sides[0]} notes side with ${win.fam}, ${weak.sides[1]} with ${weak.fam}: too few to be sure` : '') + jwhy + (up ? `; plays ${up.below} notes below its home: maybe the upper part of ${label(up)}` : '') + (sik === 'q' ? '; a half-flat home: never sure until measured on real Sikah recordings' : sik === 'r' ? `; it also rests on the half-flat third (${label(other)}): Rast or Sikah` : '') + (stepSwap ? `; the second step ${stepSwap.st.toFixed(2)} is above a half step (Kurd 0.89-1.03 on every known Kurd recording): Bayati, Kurd beside it` : ''), jins: JINS[win.fam], step, jw, cands: cands.slice(0, 5).map((c) => [label(c), +c.cost.toFixed(4), +c.home.toFixed(2)]),
   };
 }
 // The measured pitch of each written note, as the lab tool takes it from pYIN: the confidence-weighted median of the
