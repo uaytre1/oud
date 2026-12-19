@@ -18,7 +18,7 @@ the same code exists and can use faster on-device models for uploads. One owner 
 iPad. It stays in personal development until he says otherwise.
 
 ### 2. Where it stands now
-- **Live build: 2026-12-19.915** (`version.json`), live since 19 December 2026: 914 plus TREM_EVIDENCE (tremolos under a drum or voice: held-out spans 2 to 14 of 38), Record my oud's Check tuning working, mic error words, five small fixes, two identical speed switches. Before it: 914 (restore/before-915, a git tag), 913, 912, 911, 910, 909, 908, 2026-12-14.4.
+- **Live build: 2026-12-19.916** (`version.json`), live since 19 December 2026: 915 plus TREM_PERIOD with NAME (tremolos found by their stroke rate; held-out spans 14 to 19 of 38, wrong notes 251 to 232). Before it: 915 (restore/before-916, a git tag), 914, 913, 912, 911, 910, 909, 908, 2026-12-14.4.
 - **Builds 2026-12-14.1 to .4 (Antigravity, 15 December) have no dated entry below, and `STATE.md` does not know them.** They
   remove more echo and extra notes from uploads, guard the maqam and tremolos, and add a check by the iOS model.
   Antigravity reports: 111 of 111 unit tests, tremolo exam 33 of 34, and no true note lost on the 72 dev clips.
@@ -123,6 +123,11 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 ---
 
 # The last seven days (newest first)
+
+### 2026-12-19 (day) [claude] Build 2026-12-19.916 is LIVE: tremolos found by their stroke rate
+- A release agent merged fix/trem2 (Builder 15), switched TREM_PERIOD and its NAME on (TWO off), ran every check; the benchmark ON equals Builder 15's table exactly. Restore point first: restore/before-916 at 107656e, a backup of every branch restored once. The lead re-ran on main: unit tests and the release check; pushed at 10:54; the public site serves 916.
+- Numbers: in `STATE.md` "Live now". Not tested: a real iPhone or iPad, the Safari engine.
+- Next: build 917 = UNSURE_WITNESS (fix/unsure; a judge's benchmark run on the merged tree first) + the refined فا pluck sound (owner's order of 19 December).
 
 ### 2026-12-19 (midday) [claude] Builder 15 (fix/trem2): TREM_PERIOD.NAME and .TWO, both OFF
 - NAME: a tremolo is one note, so js/trem-period.js measures its pitch over the whole span (the harmonic comb of every app key
