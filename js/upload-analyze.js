@@ -65,7 +65,9 @@ export const READ_MEMO = { ON: true };
 // band is let go when the reading ends, pyin reuses one power buffer and keeps its Viterbi back-pointers in one byte
 // (two when the half-width is over 63) with the additions in the very same order. Proof:
 // tools/lab/exam/same_reading.mjs LONG_OPT <recordings>, field by field. Off: every path exactly as before.
-export const LONG_OPT = { ON: false };
+// ON since 2026-12-19 (build 914): Builder 7 (fix/speed 2aaf7f9) same_reading.mjs on 11 recordings, every field identical,
+// the reading about 8 % faster; the release check of 914 compared a real, a made and the 3-minute recording again OFF / ON.
+export const LONG_OPT = { ON: true };
 const hannP0 = (n) => Float64Array.from({ length: n }, (_, k) => 0.5 - 0.5 * Math.cos(2 * Math.PI * k / n));
 const hannS0 = (n) => n === 1 ? Float64Array.of(1) : Float64Array.from({ length: n }, (_, k) => 0.5 - 0.5 * Math.cos(2 * Math.PI * k / (n - 1)));
 const HANN_P = new Map(), HANN_S = new Map();   // READ_MEMO: every caller only reads a window

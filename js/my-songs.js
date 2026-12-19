@@ -32,13 +32,18 @@ export const UP_EAR_BACK = false;
 // finished, not when the file is chosen (UP_PRELOAD), so it is not held through the reader's peak. When a song was
 // played earlier in the session the bank is already in memory and nothing changes. The Ear waits for the bank either way
 // (js/plucks.js renderPlucks), so its renders are the same.
-export const UP_BANK_LATE = false;
+// ON since 2026-12-19 (build 914): Builder 9 (fix/memory 115b838), the same song and reading byte for byte on 3- and 5-minute
+// uploads; the page's arrays at the reader's peak 53 -> 20 MiB (3 min).
+export const UP_BANK_LATE = true;
 // UP_RESAMPLE_WORKER: the reader's worker makes the four copies of the sound (44.1, 22.05, 32 and 16 kHz) itself, with
 // the same code (js/resample.js), from the one mono sound the page moves to it: the page no longer freezes while they
 // are made (3 min: 0.7 s, 5 min: 1.4 s on the Mac; an iPhone is slower). The page then has no copy of its own, so the
 // worker hands y22 back as with UP_EAR_BACK (this switch includes it). Only for a step down (the worker has no
 // OfflineAudioContext): a recording decoded under 44.1 kHz is resampled on the page as before.
-export const UP_RESAMPLE_WORKER = false;
+// ON since 2026-12-19 (build 914): Builder 9 (fix/memory 115b838), the same song and reading byte for byte on 3- and 5-minute
+// uploads (sound sent = OFF's y44, y22 back = OFF's y22); the page no longer freezes while opening (3 min 681 -> 0 ms).
+// UP_EAR_BACK stays off on its own: this switch includes the hand-back.
+export const UP_RESAMPLE_WORKER = true;
 export function memSwitch(name, on) {
   let v = null;
   try { v = globalThis.localStorage?.getItem('oudcoach.' + name) ?? null; } catch { v = null; }

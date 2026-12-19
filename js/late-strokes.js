@@ -30,8 +30,11 @@
 //   FIRST FORM (any one detector or the three finders, no click, no THREE/PREV2): dev +57 but held wrong +10, extra +17
 //   (voice and drum onsets named by the voice's own pitch). Ledger: Support/State/exam/strokes/ledger.md.
 // ON false: analyze() does not call it; every reading is exactly as before.
+// ON since 2026-12-19 (build 914), with DRUM on and PREV2 off (the kept defaults judged above: made-dev sure 447 -> 458,
+// made-held 247 -> 256, wrong and extra unchanged on both halves, certain songs unchanged, tremolo exam 34 of 34; about 6 s
+// more on a 3-minute upload). Checked again by the 914 release on the fast benchmark with the merged reader.
 import { NAMER_DACF, namePick, attacksAll } from './repick.js';
-export const LATE_STROKES = { ON: false, K: 0.5, DET_TOL: 0.03, FIND_TOL: 0.02, CLEAR: 0.03, OWN: 2, KEY_TOL: 0.4, AGREE: 0.5, WIN: 0.03, FAST: 0, BOTH: true, THREE: true, CLICK: 1.5, PREV2: false, LEAD: 0.08, DRUM: true };
+export const LATE_STROKES = { ON: true, K: 0.5, DET_TOL: 0.03, FIND_TOL: 0.02, CLEAR: 0.03, OWN: 2, KEY_TOL: 0.4, AGREE: 0.5, WIN: 0.03, FAST: 0, BOTH: true, THREE: true, CLICK: 1.5, PREV2: false, LEAD: 0.08, DRUM: true };
 // FAST (s, 0 = off): only where the written notes around the candidate are this close (median of the local gaps), as the
 // lead's first idea ("only in the gaps a finished fast run or tremolo leaves"); measured on made-dev: it halves the strokes
 // found and removes no wrong name, so it is off.
