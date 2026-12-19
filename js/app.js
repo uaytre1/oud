@@ -4699,7 +4699,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-19.921';
+const BUILD = '2026-12-19.922';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
@@ -4795,10 +4795,10 @@ initStudy();
   quietTrial.checked = preview && store.get('trialRepeats',true);
   quietTrial.addEventListener('change', () => store.set('trialRepeats',quietTrial.checked));
   soundTrial.checked = preview && store.get('trialRisha',false);
-  setRisha(soundTrial.checked);
+  setRisha(ASTRA.EXPRESSIVE || soundTrial.checked);   // EXPRESSIVE (build 922): his pick, for everyone
   soundTrial.addEventListener('change', () => {
     store.set('trialRisha',soundTrial.checked);
-    setRisha(soundTrial.checked);
+    setRisha(ASTRA.EXPRESSIVE || soundTrial.checked);
   });
   splitTrial.checked = preview && store.get('trialSplit',false);
   splitTrial.addEventListener('change', () => store.set('trialSplit',splitTrial.checked));
