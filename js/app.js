@@ -2,7 +2,7 @@ import { createContrast } from './two-notes.js';
 import { forPractice } from './quiet-repeats.js';
 import { createInstrumentStudy } from './instrument.js';
 import { createPhraseStudy } from './phrase-study.js';
-import { initStudy, woodPlate, doubleCourse } from './study.js';
+import { initStudy, woodPlate, doubleCourse, astraOn } from './study.js';
 import { songSearch, songTerms } from './song-search.js';
 import { STRINGS, STRING5_OPTIONS, STRING6_OPTIONS, TUNING_PRESETS_6, validS6Index, nameOf, NOTES, placeLow, isoWord, maqamLabel } from './notes.js';
 import { SONGS, WANTED, buildPass, linesOf, groupsOf, xLabel, touchLabel, clearBuilt, useSong, addSong, removeSong, LINE_SPLIT } from './library.js';
@@ -910,7 +910,7 @@ function renderSongs() {
   const last = store.get('lastSong', null), list = SONGS.filter((x) => !x.exercise || x.homeSong);
   if (CONTINUE_PILL && last) list.sort((a, b) => (b.id === last && !b.mine) - (a.id === last && !a.mine));
   const ribs = (done, n) => { const r = el('span', 'sl-ribs'); r.setAttribute('aria-hidden', 'true'); for (let k = 1; k <= n; k++) r.append(el('i', done(k) ? 'd' : '')); return r; };
-  const searchRows = document.documentElement.dataset.preview ? [] : null;
+  const searchRows = astraOn('SEARCH') ? [] : null;   // ASTRA_FEATURES.SEARCH (build 920)
   const panel = el('div', 'sl-list'), minePanel = el('div', 'sl-list sl-mine');
   let hero = null;
   for (const s of list) {
@@ -1679,7 +1679,7 @@ async function renderSongPlayer() {
   // as one button: the first tap marks the start where it plays, the second the end (then that stretch loops), the
   // third ends the loop. The speed button: 100, 75, 60 % (pitch kept)
   let A = null, B = null, rate = 1;
-  const studio = document.documentElement.dataset.preview === 'local';
+  const studio = astraOn('SPEEDS');   // ASTRA_FEATURES.SPEEDS (build 920)
   const tempo = $('#svTempo');
   tempo.hidden = !studio;
   const buttons = Array.from(tempo.querySelectorAll('button'));
@@ -2413,7 +2413,7 @@ function waitGroups() {
 function renderSpeeds() {
   const seg = $('#speedSeg'); seg.innerHTML = '';
   seg.hidden = step === 'slow';
-  const opts = step === 'listen' ? (document.documentElement.dataset.preview ? [0.5, 0.6, 0.75, 1] : [0.5, 0.75, 1]) : TIME_SPEEDS;
+  const opts = step === 'listen' ? (astraOn('SPEEDS') ? [0.5, 0.6, 0.75, 1] : [0.5, 0.75, 1]) : TIME_SPEEDS;
   const cur = step === 'listen' ? listenSpeed : timeSpeed;
   $('#lessonOptionsLabel').textContent = '';   // ONE_FOOT: the round button is always ⋯ More; the speed is in the main button's words
   seg.append(el('span', 'seg-label', 'Speed'));
@@ -4699,7 +4699,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-19.919';
+const BUILD = '2026-12-19.920';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
@@ -4762,7 +4762,7 @@ initStudy();
   const preview = !!document.documentElement.dataset.preview;
   instrumentStudy = createInstrumentStudy({ $, toast });
   contrast = createContrast({ $, scale:SONGS.find(x=>x.id==='maqamat'), where });
-  $('#psContrast').hidden = !preview;
+  $('#psContrast').hidden = !astraOn('CONTRAST');   // ASTRA_FEATURES.CONTRAST (build 920)
   $('#psContrast').addEventListener('click', () => go('#/contrast'));
   $('#toCompare').hidden = !preview;
   $('#toCompare').addEventListener('click', () => go('#/instrument'));
@@ -4772,7 +4772,7 @@ initStudy();
     $('#lessonOptions').open = false;
     go('#/phrase');
   };
-  $('#psFromLesson').hidden = $('#psFromPractice').hidden = !preview;
+  $('#psFromLesson').hidden = $('#psFromPractice').hidden = !astraOn('PHRASE_LOOP');   // ASTRA_FEATURES.PHRASE_LOOP (build 920)
   $('#psFromLesson').addEventListener('click', () => openPhrase(false));
   $('#psFromPractice').addEventListener('click', () => openPhrase(true));
   phraseStudy = createPhraseStudy({

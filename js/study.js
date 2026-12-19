@@ -6,6 +6,12 @@ const options = ['folio', 'recital', 'original'];
 // favourite). The private trials of Astra's Studio stay behind the preview link (?studio=...), which alone sets
 // data-preview. OFF: LOOKS.ON = false (the looks only through the preview link, as before).
 export const LOOKS = { ON: true, DEFAULT: 'recital' };
+// ASTRA_FEATURES (build 920, the owner: "see hidden files or stuff astra already worked on ... see if u can apply before step 3"):
+// four of Astra's Studio features for everyone, each its own switch; the rest of her trials stay behind the preview link
+// (list: the team folder's HANDOVER/20). SEARCH: song search on Songs; SPEEDS: 50/60/75/100 on a song's real recording
+// and 0.6 in lessons; PHRASE_LOOP: loop one phrase from a lesson or Practice; CONTRAST: "One note apart" ear training.
+export const ASTRA = { SEARCH: true, SPEEDS: true, PHRASE_LOOP: true, CONTRAST: true };
+export const astraOn = (k) => !!document.documentElement.dataset.preview || !!ASTRA[k];
 export function initStudy() {
   const q = new URLSearchParams(location.search);
   let previous, choice;
@@ -14,6 +20,7 @@ export function initStudy() {
   } catch { /* temporary tab */ }
   const requested = q.get('studio') || previous;
   if (q.has('tiktok')) return;
+  if (Object.values(ASTRA).some(Boolean)) document.documentElement.dataset.astra = 'on';   // ASTRA_FEATURES: their styles
   try {
     choice = localStorage.getItem('oud.studio.appearance');
   } catch { /* explicit URL still works */ }
