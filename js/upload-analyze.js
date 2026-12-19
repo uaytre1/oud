@@ -24,7 +24,7 @@ import { classifyScene, scoreOudEvent, highPass4 } from './oud-gate.js';
 import { KEY_WITNESS, keyWitness, keyWitnessLast } from './key-witness.js';   // KEY_WITNESS hooks (Builder 4, 4b)
 import { FAST_PICKS, fastPicks, dropUnsureAdded } from './fast-picks.js';   // FAST_PICKS hook (Builder 11, off)
 import { LATE_STROKES, lateStrokes } from './late-strokes.js';   // LATE_STROKES hook (Builder 12, off)
-import { TREM_PERIOD, periodSpans, periodKeeps, periodSplit } from './trem-period.js';   // TREM_PERIOD hooks (Builder 15, off)
+import { TREM_PERIOD, periodSpans, periodKeeps, periodSplit, nameSpans } from './trem-period.js';   // TREM_PERIOD hooks (Builder 15, off)
 export { classifyScene, scoreOudEvent };
 
 // ------------------------------------------------------------------ FFT
@@ -4051,7 +4051,7 @@ export function completeAnalysis(res, y, appKeys) {
   const doubled = doubledStrokes(y, res);   // after the rolls, so a dropped span opens nothing new; the notes stay as written
   if (doubled.length) { const out = new Set(doubled.map((d) => d.span)); res.tremolo = res.tremolo.filter((sp) => !out.has(sp)); res.tremDoubled = doubled.map(({ span, e }) => ({ t0: span.t0, t1: span.t1, key: span.key, rate: span.rate, count: span.count, ...e })); }
   if (rolls.length) res.tremolo = [...(res.tremolo || []), ...rolls].sort((a, b) => a.t0 - b.t0);
-  if (TREM_PERIOD.ON) res.tremPeriod = { split: TREM_PERIOD.SPLIT ? periodSplit(res, appKeys) : 0, runs: TREM_PERIOD.RUNS ? periodSpans(res, y, appKeys).length : 0 };   // TREM_PERIOD hook (Builder 15, off): written runs whose stroke period reads fast
+  if (TREM_PERIOD.ON) res.tremPeriod = { split: TREM_PERIOD.SPLIT ? periodSplit(res, appKeys) : 0, runs: TREM_PERIOD.RUNS ? periodSpans(res, y, appKeys).length : 0, named: TREM_PERIOD.NAME ? nameSpans(res, y, appKeys) : [] };   // TREM_PERIOD hook (Builder 15, off): written runs whose stroke period reads fast
   res.oud = oudCheck(res);   // UP_NOT_OUD: read by the page before The Ear (js/my-songs.js notOud)
   return res;
 }

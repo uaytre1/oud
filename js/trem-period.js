@@ -14,7 +14,7 @@
 // twins and one stray between them allowed, under GAP s apart) with no span on it becomes a span ('period') when its
 // window reads fast; (2) STRICT: lastPass's strict scene rule (drums or speech) keeps a span it would drop when its own
 // window reads fast and OWN+ notes of its pitch class are written in it. ON false: nothing is read, nothing changes.
-export const TREM_PERIOD = { ON: false, RUNS: true, STRICT: true, SUB: 0.5, STR: 0.3, RATE: 9.5, RATE_MAX: 22, COHERE: 0.12, DUR: 0.3, RUN: 3, GAP: 0.25, OWN: 2, SURE: 1, MIN: 5, SPLIT: true, REST: 2.2, REST_MIN: 0.25, GROUPS: 3, G_LO: 3, G_HI: 8, G_SPREAD: 2, G_CV: 0.25, G_KEEP: 4, BANDS: [[4000, 10000], [1500, 4000]] };
+export const TREM_PERIOD = { ON: false, RUNS: true, STRICT: true, SUB: 0.5, STR: 0.3, RATE: 9.5, RATE_MAX: 22, COHERE: 0.12, DUR: 0.3, RUN: 3, GAP: 0.25, OWN: 2, SURE: 1, MIN: 5, SPLIT: true, TWO: false, TWO_TURNS: 2, NAME: false, NAME_RANGE: 3, NAME_GAIN: 3, REST: 2.2, REST_MIN: 0.25, GROUPS: 3, G_LO: 3, G_HI: 8, G_SPREAD: 2, G_CV: 0.25, G_KEEP: 4, BANDS: [[4000, 10000], [1500, 4000]] };
 const SR = 22050, HOP = 44, FR = HOP / SR;
 
 function biquad(x, type, fc) {   // RBJ 2nd-order Butterworth high or low pass
@@ -70,6 +70,20 @@ export function periodSpans(res, y, appKeys, K = TREM_PERIOD, envs = null) {
   const st = res.start || 0, mid = (k) => (k && appKeys[k] ? appKeys[k].midi : null);
   const N = res.notes.filter((n) => mid(n[1]) != null).map((n) => ({ t: st + n[0], m: mid(n[1]), k: n[1], g: n[3] === 'g' })).sort((u, v) => u.t - v.t);
   const spans = (res.tremolo || []).map((sp) => [st + sp.t0, st + sp.t1]), add = [];
+  const free = (a, b) => !spans.some(([u, v]) => Math.min(b, v) - Math.max(a, u) > 0.3 * Math.max(0.05, b - a));
+  const make = (own, two) => {   // a span on the written notes own (indices) when its window reads fast; null otherwise
+    const a = N[own[0]].t, b = N[own[own.length - 1]].t;
+    if (own.filter((q) => !N[q].g).length < K.SURE || !free(a, b)) return null;
+    envs = envs || periodEnvs(y, K);
+    const f = fastWindow(envs, a - 0.02, b + 0.1, K);
+    if (!f) return null;
+    const cnt = {}; for (const q of own) cnt[N[q].k] = (cnt[N[q].k] || 0) + 1;
+    const ks = Object.keys(cnt).sort((u, v) => cnt[v] - cnt[u]), key = ks[0], P = 1 / f.rate, n = Math.round((b - a) / P) + 1;
+    if (n < K.MIN || b - a < K.DUR) return null;
+    const sp = { t0: r3(a - st), t1: r3(b - st), midi: appKeys[key].midi, key, count: n, rate: Math.round(f.rate * 100) / 100, from: 'period', times: Array.from({ length: n }, (_, q) => r3(a + q * P - st)) };
+    if (two) { const other = ks.find((k) => !pcEq(appKeys[k].midi, sp.midi)); sp.two = true; sp.midis = [sp.midi, appKeys[other].midi]; }
+    return sp;
+  };
   for (let i = 0; i < N.length;) {
     let j = i; const own = [i];
     for (;;) {
@@ -77,17 +91,19 @@ export function periodSpans(res, y, appKeys, K = TREM_PERIOD, envs = null) {
       else if (j + 2 < N.length && pcEq(N[j + 2].m, N[i].m) && N[j + 2].t - N[j].t < K.GAP) { j += 2; own.push(j); }
       else break;
     }
-    const a = N[i].t, b = N[j].t;
-    if (own.length >= K.RUN && own.filter((q) => !N[q].g).length >= K.SURE && !spans.some(([u, v]) => Math.min(b, v) - Math.max(a, u) > 0.3 * Math.max(0.05, b - a))) {
-      envs = envs || periodEnvs(y, K);
-      const f = fastWindow(envs, a - 0.02, b + 0.1, K);
-      if (f) {
-        const cnt = {}; for (const q of own) cnt[N[q].k] = (cnt[N[q].k] || 0) + 1;
-        const key = Object.keys(cnt).sort((u, v) => cnt[v] - cnt[u])[0], P = 1 / f.rate, n = Math.round((b - a) / P) + 1;
-        if (n >= K.MIN && b - a >= K.DUR) add.push({ t0: r3(a - st), t1: r3(b - st), midi: appKeys[key].midi, key, count: n, rate: Math.round(f.rate * 100) / 100, from: 'period', times: Array.from({ length: n }, (_, q) => r3(a + q * P - st)) });
-      }
+    let sp = own.length >= K.RUN ? make(own, false) : null, next = j + 1;
+    if (!sp && K.TWO && i + 1 < N.length && !pcEq(N[i + 1].m, N[i].m) && N[i + 1].t - N[i].t < K.GAP) {
+      // TWO (off; measured on dev, offline: no span gained, false 7 -> 9: a melodic run trilling between two notes at 16/s
+      // reads as fast as a two-string tremolo; dev's missed two-string spans have too few or no sure notes written)
+      // a run that ALTERNATES two notes (a two-string tremolo, the strokes taking turns on two courses): every note one of
+      // the two pitch classes, gaps under GAP, TWO_TURNS changes or more, each note 2 times or more; the period is the witness
+      const A = N[i].m, B = N[i + 1].m, two = [i, i + 1]; let turns = 1;
+      for (let q = i + 2; q < N.length && (pcEq(N[q].m, A) || pcEq(N[q].m, B)) && N[q].t - N[q - 1].t < K.GAP; q++) { two.push(q); if (!pcEq(N[q].m, N[q - 1].m)) turns++; }
+      const nA = two.filter((q) => pcEq(N[q].m, A)).length;
+      if (two.length >= K.RUN + 1 && turns >= K.TWO_TURNS && nA >= 2 && two.length - nA >= 2) { sp = make(two, true); if (sp) next = two[two.length - 1] + 1; }
     }
-    i = j + 1;
+    if (sp) add.push(sp);
+    i = next;
   }
   if (add.length) res.tremolo = [...(res.tremolo || []), ...add].sort((u, v) => u.t0 - v.t0);
   return add;
@@ -132,4 +148,52 @@ export function periodSplit(res, appKeys, K = TREM_PERIOD) {
   }
   res.tremolo = out;
   return n;
+}
+// (4) NAME (off; Builder 15, idea d): a tremolo is ONE long note, so its pitch is best measured over its whole length. The
+// app keys within RANGE half steps of the span's written pitch are scored by their harmonic comb (harmonics 1-8 under 5 kHz,
+// each the loudest of 5 points within +-0.8 %, in dB, averaged over 186 ms frames every 46 ms); the best is returned when it
+// stands GAIN dB over the written key. off = the reading's tuning offset (half steps).
+export function spanPitch(y, a, b, midi, off, keys, { RANGE = 3, GAIN = 3 } = {}) {
+  const W = 4096, H = 1024, hz = (m) => 440 * 2 ** ((m + off - 69) / 12);
+  const cand = Object.entries(keys).filter(([, k]) => k && Math.abs(k.midi - midi) <= RANGE + 0.01);
+  const win = new Float64Array(W); for (let i = 0; i < W; i++) win[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / (W - 1));
+  const score = new Map(cand.map(([k]) => [k, 0])); let frames = 0;
+  for (let i0 = Math.max(0, Math.round(a * SR)); i0 + W <= Math.min(y.length, Math.round(b * SR) + W / 2); i0 += H) {
+    frames++;
+    for (const [k, n] of cand) {
+      let s = 0, c = 0;
+      for (let h = 1; h <= 8; h++) {
+        const f = h * hz(n.midi); if (f > 5000) break;
+        let best = 0;
+        for (const q of [-0.008, -0.004, 0, 0.004, 0.008]) {
+          const w = 2 * Math.PI * f * (1 + q) / SR, co = 2 * Math.cos(w); let s1 = 0, s2 = 0;
+          for (let i = 0; i < W; i++) { const v = y[i0 + i] * win[i] + co * s1 - s2; s2 = s1; s1 = v; }
+          best = Math.max(best, s1 * s1 + s2 * s2 - co * s1 * s2);
+        }
+        s += 10 * Math.log10(best + 1e-12); c++;
+      }
+      score.set(k, score.get(k) + (c ? s / c : -120));
+    }
+  }
+  if (!frames) return { key: null };
+  const cur = cand.filter(([, n]) => Math.abs(n.midi - midi) < 0.01).map(([k]) => score.get(k) / frames);
+  const [bk, bs] = [...score].sort((u, v) => v[1] - u[1])[0], g = bs / frames - (cur.length ? Math.max(...cur) : -Infinity);
+  return { key: g >= GAIN && !cand.some(([k, n]) => k === bk && Math.abs(n.midi - midi) < 0.01) ? bk : null, gain: g };
+}
+// NAME: every one-note span is measured (spanPitch, NAME_RANGE, NAME_GAIN); when another key wins, the span AND its notes of
+// the old key inside it take that key (a tremolo is one note: the written names follow the whole span's pitch). Returns the
+// renames [t0, old, new, gain]. Measured on the made set before building: dev 19 spans over true tremolos, none renamed even at
+// 0.5 dB (every written name is the comb's best there); held (opened before) 2 renamed mi -> miN at 5.8-6.5 dB, both right.
+export function nameSpans(res, y, appKeys, K = TREM_PERIOD) {
+  const st = res.start || 0, out = [];
+  for (const sp of res.tremolo || []) {
+    if (sp.two || !sp.key || !appKeys[sp.key]) continue;
+    const p = spanPitch(y, st + sp.t0, st + sp.t1, appKeys[sp.key].midi, res.offset || 0, appKeys, { RANGE: K.NAME_RANGE, GAIN: K.NAME_GAIN });
+    if (!p.key) continue;
+    const old = sp.key;
+    for (const n of res.notes) if (n[1] === old && n[0] >= sp.t0 - 0.03 && n[0] <= sp.t1 + 0.03) n[1] = p.key;
+    sp.key = p.key; sp.midi = appKeys[p.key].midi; sp.named = old;
+    out.push([sp.t0, old, p.key, Math.round(p.gain * 10) / 10]);
+  }
+  return out;
 }

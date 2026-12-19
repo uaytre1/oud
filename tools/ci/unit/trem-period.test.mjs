@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { TREM_PERIOD, bandEnv, periodOf, periodSpans, periodKeeps, periodSplit } from '../../../js/trem-period.js';
+import { TREM_PERIOD, bandEnv, periodOf, periodSpans, periodKeeps, periodSplit, nameSpans } from '../../../js/trem-period.js';
+import { NOTES } from '../../../js/notes.js';
 
 // A made recording at 22050 Hz: plucks of a 220 Hz tone with a short click (a burst of noise, as a pick) and each pluck's
 // COURSE PARTNER 50 ms later (the second string of the course, the same note, quieter), in a steady hiss.
@@ -60,4 +61,15 @@ test('a long span made of recurring five-stroke groups is cut into one span per 
   const even = { start: 0, notes: at(0.5, 6, 18).map((t) => [t, 'la', 0.1, '']), tremolo: [{ t0: 0.5, t1: 3.33, midi: 57, key: 'la', count: 18, rate: 6, from: 'train' }] };
   assert.equal(periodSplit(even, keys), 0);   // an even slow tremolo has no recurring rest: untouched
   assert.equal(even.tremolo.length, 1);
+});
+
+test('a span written a quarter tone off takes its measured note, and so do its notes of the old name', () => {
+  const f = 440 * 2 ** ((NOTES.miN.midi - 69) / 12), y = new Float32Array(Math.round(2 * SR));
+  for (let i = 0; i < y.length; i++) { const u = i / SR; for (let h = 1; h <= 5; h++) y[i] += 0.2 / h * Math.sin(2 * Math.PI * h * f * u); }
+  const r = { start: 0, offset: 0, notes: [[0.5, 'mi', 0.1, ''], [0.7, 'mi', 0.1, 'g'], [1.6, 'mi', 0.1, '']], tremolo: [{ t0: 0.5, t1: 1.3, midi: NOTES.mi.midi, key: 'mi', count: 10, rate: 12 }] };
+  const out = nameSpans(r, y, NOTES);
+  assert.equal(out.length, 1); assert.equal(r.tremolo[0].key, 'miN');
+  assert.deepEqual(r.notes.map((n) => n[1]), ['miN', 'miN', 'mi']);   // the note after the span keeps its name
+  const r2 = { start: 0, offset: 0, notes: [[0.5, 'miN', 0.1, '']], tremolo: [{ t0: 0.5, t1: 1.3, midi: NOTES.miN.midi, key: 'miN', count: 10, rate: 12 }] };
+  assert.equal(nameSpans(r2, y, NOTES).length, 0);   // written right: unchanged
 });
