@@ -3685,7 +3685,9 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
     ...(T.keyWitness ? { keyWitness: T.keyWitness } : {}),   // KEY_WITNESS hook (Builder 4): the move, why, and the tuning in words (absent when off)
     ...(FAST_PICKS.ON ? { fastPicks: fastAdded.map((t) => Math.round(t * 1000) / 1000) } : {}),   // FAST_PICKS hook (Builder 11): the picks it added (absent when off)
   };
-  Object.assign(res, lastPass(res, appKeys, { dur: y.length / SR, y, scene: preScene, track }));   // TWIN_DROP, RING_BLEED, EXTRA_NOTE_PRUNE, PRE_ATTACK_DROP, OUD_EVENT_GATE
+  const tremBefore = TREM_TRACE.ON ? (res.tremolo || []).map(slimSpan) : null;   // TREM_TRACE (Builder 12, off): the spans before lastPass
+  Object.assign(res, lastPass(res, appKeys, { dur: y.length / SR, y, scene: preScene, track }));
+  if (tremBefore) res.tremTrace = { finders: tremBefore, afterLast: (res.tremolo || []).map(slimSpan) };   // TREM_TRACE   // TWIN_DROP, RING_BLEED, EXTRA_NOTE_PRUNE, PRE_ATTACK_DROP, OUD_EVENT_GATE
   // NATIVE_ML_RESCUE (iOS CoreML only, 100% inert on web when neural == null): rescue genuinely missed notes inside
   // >= 0.30 s gaps using BasicPitch neural onsets + CREPE-full neural pitch, never repeating prev pitch or its +12 harmonic.
   let neuralRescued = 0;
@@ -3797,6 +3799,10 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
   return done;
 }
 
+// TREM_TRACE (2026-12-19, Builder 12; diagnostics only, OFF): the tremolo spans the finders made before lastPass and those
+// left after it, in res.tremTrace, so a lab tool can tell where each true span is lost. ON false: no field, nothing changes.
+export const TREM_TRACE = { ON: false };
+const slimSpan = (s) => ({ t0: s.t0, t1: s.t1, midi: s.midi, key: s.key, count: s.count, rate: s.rate, from: s.from, two: !!s.two, short: !!s.short });
 export function completeAnalysis(res, y, appKeys) {
   alignReading(res);
   const rolls = alternatingRolls(y, res, appKeys, rfft);

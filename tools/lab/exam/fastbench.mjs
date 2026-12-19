@@ -287,10 +287,16 @@ function readAll(dir, repo, hash, files, sw) {
 // ---- steps on the CACHED readings, in this process (2026-12-19, Builder 12): no new reading is made
 //   --late   js/late-strokes.js lateStrokes on each finished reading (what analyze() does last with LATE_STROKES.ON; its
 //            knobs with --lsw K=V), so a form can be judged on cached readings; the fresh reading with --sw gives the same
+//   --spanfix KEY_WITNESS.SPAN_MIDI's correction of the span pitches after a key move (cached readings made with it off)
 //   --after  The Ear's after-list (js/ear.js applyRestrikeAfter: RESTRIKE3/5/7, MISS2, SOFT_NAME, LATE_STROKES ...): the
 //            notes the app writes after The Ear Pass. Without it the bench scores analyze()'s notes only, as before.
 async function post(out, repo) {
-  const late = args.includes('--late'), after = args.includes('--after');
+  const late = args.includes('--late'), after = args.includes('--after'), spanfix = args.includes('--spanfix');
+  if (spanfix) {   // KEY_WITNESS.SPAN_MIDI on a cached reading made with it off: the span pitches follow a key witness move
+    const KW = await import(pathToFileURL(path.join(repo, 'js/key-witness.js')).href);
+    for (const [, r] of out) if (!r.error && r.keyWitness && r.keyWitness.move && !(r.switches && r.switches.SPAN_MIDI)) KW.moveSpanPitches(r, r.keyWitness.move);
+    console.log('post steps: spanfix');
+  }
   if (!late && !after) return;
   const { NOTES } = await import(pathToFileURL(path.join(repo, 'js/notes.js')).href);
   const L = late ? await import(pathToFileURL(path.join(repo, 'js/late-strokes.js')).href) : null;
