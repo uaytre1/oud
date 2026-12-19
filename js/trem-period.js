@@ -1,4 +1,4 @@
-// TREM_PERIOD (2026-12-19, Builder 15; OFF): a tremolo's STROKE PERIOD read from the whole window at once, for the
+// TREM_PERIOD (2026-12-19, Builder 15; ON since build 916, with NAME; TWO off): a tremolo's STROKE PERIOD read from the whole window at once, for the
 // tremolos whose single strokes are too weak to count. Every finder counts single attacks (strokeAttacks, trebleAttacks)
 // or the 80-1500 Hz beat; in noise a stroke's click rises only 2-5 dB over the room, and one bank pluck renews its partials
 // twice 40-60 ms apart (its course partner), so counted attacks are either missing or doubled. Here the onset strength
@@ -14,7 +14,10 @@
 // twins and one stray between them allowed, under GAP s apart) with no span on it becomes a span ('period') when its
 // window reads fast; (2) STRICT: lastPass's strict scene rule (drums or speech) keeps a span it would drop when its own
 // window reads fast and OWN+ notes of its pitch class are written in it. ON false: nothing is read, nothing changes.
-export const TREM_PERIOD = { ON: false, RUNS: true, STRICT: true, SUB: 0.5, STR: 0.3, RATE: 9.5, RATE_MAX: 22, COHERE: 0.12, DUR: 0.3, RUN: 3, GAP: 0.25, OWN: 2, SURE: 1, MIN: 5, SPLIT: true, TWO: false, TWO_TURNS: 2, NAME: false, NAME_RANGE: 3, NAME_GAIN: 3, REST: 2.2, REST_MIN: 0.25, GROUPS: 3, G_LO: 3, G_HI: 8, G_SPREAD: 2, G_CV: 0.25, G_KEEP: 4, BANDS: [[4000, 10000], [1500, 4000]] };
+// ON since 2026-12-19 (build 916), with NAME on (TWO stays off). Builder 15 measured (fast benchmark with the after-list,
+// live 915 against ON + NAME), checked again OFF against ON on the merged tree by the 916 release: dev spans 19 -> 21 of 27 (false 7 -> 8); held 14 -> 19 of 38 (false 9 -> 8); held sure-right 256 -> 265,
+// heard-only right 132 -> 142, wrong 251 -> 232; dev notes identical; certain real songs 213 of 244 unchanged; tremolo exam 34 of 34.
+export const TREM_PERIOD = { ON: true, RUNS: true, STRICT: true, SUB: 0.5, STR: 0.3, RATE: 9.5, RATE_MAX: 22, COHERE: 0.12, DUR: 0.3, RUN: 3, GAP: 0.25, OWN: 2, SURE: 1, MIN: 5, SPLIT: true, TWO: false, TWO_TURNS: 2, NAME: true, NAME_RANGE: 3, NAME_GAIN: 3, REST: 2.2, REST_MIN: 0.25, GROUPS: 3, G_LO: 3, G_HI: 8, G_SPREAD: 2, G_CV: 0.25, G_KEEP: 4, BANDS: [[4000, 10000], [1500, 4000]] };
 const SR = 22050, HOP = 44, FR = HOP / SR;
 
 function biquad(x, type, fc) {   // RBJ 2nd-order Butterworth high or low pass
