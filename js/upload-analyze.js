@@ -3799,6 +3799,7 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
     ...(T.keyWitness ? { keyWitness: T.keyWitness } : {}),   // KEY_WITNESS hook (Builder 4): the move, why, and the tuning in words (absent when off)
     ...(FAST_PICKS.ON ? { fastPicks: fastAdded.map((t) => Math.round(t * 1000) / 1000) } : {}),   // FAST_PICKS hook (Builder 11): the picks it added (absent when off)
   };
+  if (TREM_MID.ON) tremMid(res, y, appKeys);   // TREM_MID hook (Builder 13, off): spans counted in the low band where the treble lists are blind
   const tremBefore = TREM_TRACE.ON ? (res.tremolo || []).map(slimSpan) : null, startBefore = res.start;   // TREM_TRACE (Builder 12, off): the spans before lastPass
   Object.assign(res, lastPass(res, appKeys, { dur: y.length / SR, y, scene: preScene, track }));
   if (tremBefore) res.tremTrace = { finders: tremBefore, startBefore, afterLast: (res.tremolo || []).map(slimSpan) };   // TREM_TRACE   // TWIN_DROP, RING_BLEED, EXTRA_NOTE_PRUNE, PRE_ATTACK_DROP, OUD_EVENT_GATE
@@ -3931,6 +3932,60 @@ export const TREM_TRACE = { ON: false };
 // notes unchanged on both halves; certain real songs 213 of 244 sure, wrong 3, unchanged; tremolo exam 34 of 34. The 4 new false
 // spans: 3 repeated picks at 8 a second under the voice (the attack list doubles them) and 1 real tremolo named a quarter tone
 // off (miN as mi). ON false: the old rule exactly.
+// TREM_MID (2026-12-19, Builder 13; OFF): every tremolo finder counts strokes from the TREBLE attack lists (strokeAttacks
+// 4-10 kHz, trebleAttacks). Where a tremolo's pick clicks do not rise over the room noise there, the lists are blind (the
+// fast benchmark's dev: la 16.50 s 0 of 7 strokes, sol 3.11 s 1 of 15, laHF 12.80 s 1-2 of 9) while its notes are still
+// written, so no span is made. With the switch on, a run of RUN or more written notes of one pitch class (octave twins and
+// one stray between them allowed, under 0.25 s apart) with no span on it, where the treble lists hold under TREB of the
+// written count, has its strokes counted in the 80-1500 Hz band (TREM_SPAN's detrended loudness, 2 ms frames: a peak over
+// +-14 ms that stands RISE dB over the lowest of the 30 ms before, GAP s apart); it becomes a span ('mid') only with RUN or
+// more strokes at RATE or more a second (the made set's tremolos are 10-20 a second, its repeated picks 6-8).
+// MEASURED, NOT PROMISING IN THIS FORM (dev, cached readings): the band's peaks are not strokes. The 3 blind tremolos are found
+// (RISE 1.5-4.5) but so are 2 repeated-pick runs at 6-8 a second (sol 7.97 s, 17.83 s on song-bayati-re), counted at 14-17 a
+// second: a pluck and its course partner / beating give two or three peaks; the true la at 12/s reads 18/s. At RISE 6: 2 true,
+// 1 false. An autocorrelation rate of the same band reads the blind tremolos at 6-9 a second (every other stroke: weak up
+// strokes) and the repeats at 8-12. Kept OFF for whoever develops it (a stroke counter that holds on dev's repeats). ON false: none.
+export const TREM_MID = { ON: false, RUN: 5, TREB: 0.5, RISE: 1.5, GAP: 0.04, RATE: 10 };
+function midStrokes(e, a, b, K = TREM_MID) {   // stroke times (s) in the detrended 80-1500 Hz loudness between a and b
+  const out = [], i0 = Math.max(15, Math.floor(a / 0.002)), i1 = Math.min(e.length - 8, Math.ceil(b / 0.002));
+  for (let i = i0; i <= i1; i++) {
+    let mx = -Infinity; for (let k = i - 7; k <= i + 7; k++) mx = Math.max(mx, e[k]); if (e[i] !== mx) continue;
+    let mn = Infinity; for (let k = i - 15; k < i; k++) mn = Math.min(mn, e[k]);
+    if (e[i] - mn >= K.RISE && (!out.length || i * 0.002 - out[out.length - 1] >= K.GAP)) out.push(i * 0.002);
+  }
+  return out;
+}
+function tremMid(res, y, appKeys, K = TREM_MID) {
+  const st = res.start || 0, mid = (k) => (k && appKeys[k] ? appKeys[k].midi : null), pcEq = (u, v) => { const d = (((u - v) % 12) + 12) % 12; return d < 0.3 || d > 11.7; };
+  const N = res.notes.filter((n) => mid(n[1]) != null).map((n) => ({ t: st + n[0], m: mid(n[1]), k: n[1] })).sort((u, v) => u.t - v.t);
+  const spans = (res.tremolo || []).map((sp) => [st + sp.t0, st + sp.t1]);
+  let e = null, TA = null, SA = null; const add = [];
+  for (let i = 0; i < N.length;) {
+    let j = i; const own = [i];
+    for (;;) {
+      if (j + 1 < N.length && pcEq(N[j + 1].m, N[i].m) && N[j + 1].t - N[j].t < 0.25) { j++; own.push(j); }
+      else if (j + 2 < N.length && pcEq(N[j + 2].m, N[i].m) && N[j + 2].t - N[j].t < 0.25) { j += 2; own.push(j); }
+      else break;
+    }
+    const a = N[i].t, b = N[j].t;
+    if (own.length >= K.RUN && !spans.some(([u, v]) => Math.min(b, v) - Math.max(a, u) > 0.3 * Math.max(0.05, b - a))) {
+      if (!TA) { TA = trebleAttacks(y); SA = strokeAttacks(y); }
+      const inn = (L) => L.filter((t) => t >= a - 0.03 && t <= b + 0.03).length;
+      if (Math.max(inn(TA), inn(SA)) < K.TREB * own.length) {
+        if (!e) e = tremoloSpans(y).e;
+        const T = midStrokes(e, a - 0.03, b + 0.08, K), rate = T.length >= 2 ? (T.length - 1) / (T[T.length - 1] - T[0]) : 0;
+        if (T.length >= K.RUN && rate >= K.RATE) {
+          const cnt = {}; for (const q of own) cnt[N[q].k] = (cnt[N[q].k] || 0) + 1;
+          const key = Object.keys(cnt).sort((u, v) => cnt[v] - cnt[u])[0], r3 = (x) => Math.round(x * 1000) / 1000;
+          add.push({ t0: r3(T[0] - st), t1: r3(T[T.length - 1] + 1 / rate - st), midi: appKeys[key].midi, key, count: T.length, rate: Math.round(rate * 100) / 100, from: 'mid', times: T.map((t) => r3(t - st)) });
+        }
+      }
+    }
+    i = j + 1;
+  }
+  if (add.length) res.tremolo = [...(res.tremolo || []), ...add].sort((u, v) => u.t0 - v.t0);
+  res.tremMid = add.length;
+}
 export const TREM_EVIDENCE = { ON: false, OWN: 4, PURITY: 0.75, WIN: 0.6, MIN: 6, HSNR: 14 };
 function tremStrokesOk(sp, r, y, atkOf, mid, famPc) {
   const K = TREM_EVIDENCE, st = r.start || 0, off = r.offset || 0;
@@ -3980,6 +4035,6 @@ export function oudCheck(r) {
   return { picks: n, agree: Math.round(all * 100) / 100, voiced: Math.round(voiced * 100) / 100, ...(OUD_CHECK.TWO ? { two: Math.round(two * 100) / 100 } : {}), notOud };
 }
 // For the exam's prints only (tools/lab/exam/prints.mjs): the analyzer's own measures, unchanged, reachable from a tool.
-export const _debug = { rfft, WAudio, sieve, DETECTORS, FPS, SR, m2hz, clickDb, bassBalance, rise3, strokeAttacks, flowSpans, trebleAttacks, strokeKeys, bandLevel, shortSpans, strictStrokes };
+export const _debug = { midStrokes, tremoloSpans, rfft, WAudio, sieve, DETECTORS, FPS, SR, m2hz, clickDb, bassBalance, rise3, strokeAttacks, flowSpans, trebleAttacks, strokeKeys, bandLevel, shortSpans, strictStrokes };
 // every switch and knob above, for the upload's log (js/my-songs.js, the owner's "all upload logs")
-export const SWITCHES = { LONG_OPT, DOUBLED, TWIN_DROP, RING_BLEED, ECHO_DROP, REACH_STOP, OCT_TIE_LOW, P2_ON, P2_GAP, P2_LOUDER, P2_CLICK, P2_QUIET, F1_ON, F1_CLICK, OCT3_LIFT, OCT3_NEIGHBOURS, BASS_CUT, OCT4_BAR, RESTRIKE_ON, RS_WINDOW, RS_RING, EAR_RENAME, READER_RENAME, WITNESS_RENAME, W2_RENAME, W2_GUARD, W2_CAND, KEY_ON, KEY_SHARE, LOW_ON, LOW2_ON, V1R2_ON, V1R3_CLICK, FC3_ON, FC3_NEAR, FC3_BAR, EAR_ADD, EAR_POOL, POOL_SIEVE, POOL_V1R2, EAR_S1, S1_NEAR, EAR_REMOVE, MISS_ON, MISS_NEAR, MISS_GAP_LO, MISS_GAP_HI, MISS_SPAN, MISS_CLEAR, QUIET_ON, QUIET_DB, TREM_SPAN, TREM_STRENGTH, TREM_WINDOWS, TREM_RUNS, TREM_RUN_GAP, TREM_RUN_STRENGTH, TREM_SOS, TREM_SG, TREM_COUNT, TREM_RUNS3, TREM_STROKES, TREM_BEATFILL, TREM_MIN, ATTACK2, EAR_TREM, LEVEL_SOS, TREM_ONE, TREM_RECOUNT, TREM_GRID, TREM_SPLIT, A2_LOUD, MEL_RENAME, MEL_AFTER, RESTRIKE3, RESTRIKE5, PYIN_OWN, MISS2, KEY_GATE, PICK_SHADOW2, TREM_TRIM, RESTRIKE7, SOFT_NAME, SOFT_FINDER, SF_LOUD, TREM_FLOW, FLOW_GAP, FLOW_MIN, FLOW_PURE, FLOW_LONG, FLOW_HALF, FLOW_LEN, FLOW_REACH, FLOW_SHARE, FLOW_FALL, FLOW_UPS, FLOW_CLEAR, TREM_TOUCH, TREM_SHORT, SHORT_GAP, SHORT_MIN, SHORT_PURE, SHORT_LEN, LIFT_KEEP, LIFT_KEEP_GAP, OCT_RUN_LOW, PYIN_OWN_AGREE, SUBHARM_GUARD, FLOW_STRICT, MISS2_ECHO, MISS2_OPEN, OPEN_MIDI, OPEN_RING, TREM_ONSET, ONSET_HOP, ONSET_BACK, TREM_EVIDENCE };
+export const SWITCHES = { LONG_OPT, DOUBLED, TWIN_DROP, RING_BLEED, ECHO_DROP, REACH_STOP, OCT_TIE_LOW, P2_ON, P2_GAP, P2_LOUDER, P2_CLICK, P2_QUIET, F1_ON, F1_CLICK, OCT3_LIFT, OCT3_NEIGHBOURS, BASS_CUT, OCT4_BAR, RESTRIKE_ON, RS_WINDOW, RS_RING, EAR_RENAME, READER_RENAME, WITNESS_RENAME, W2_RENAME, W2_GUARD, W2_CAND, KEY_ON, KEY_SHARE, LOW_ON, LOW2_ON, V1R2_ON, V1R3_CLICK, FC3_ON, FC3_NEAR, FC3_BAR, EAR_ADD, EAR_POOL, POOL_SIEVE, POOL_V1R2, EAR_S1, S1_NEAR, EAR_REMOVE, MISS_ON, MISS_NEAR, MISS_GAP_LO, MISS_GAP_HI, MISS_SPAN, MISS_CLEAR, QUIET_ON, QUIET_DB, TREM_SPAN, TREM_STRENGTH, TREM_WINDOWS, TREM_RUNS, TREM_RUN_GAP, TREM_RUN_STRENGTH, TREM_SOS, TREM_SG, TREM_COUNT, TREM_RUNS3, TREM_STROKES, TREM_BEATFILL, TREM_MIN, ATTACK2, EAR_TREM, LEVEL_SOS, TREM_ONE, TREM_RECOUNT, TREM_GRID, TREM_SPLIT, A2_LOUD, MEL_RENAME, MEL_AFTER, RESTRIKE3, RESTRIKE5, PYIN_OWN, MISS2, KEY_GATE, PICK_SHADOW2, TREM_TRIM, RESTRIKE7, SOFT_NAME, SOFT_FINDER, SF_LOUD, TREM_FLOW, FLOW_GAP, FLOW_MIN, FLOW_PURE, FLOW_LONG, FLOW_HALF, FLOW_LEN, FLOW_REACH, FLOW_SHARE, FLOW_FALL, FLOW_UPS, FLOW_CLEAR, TREM_TOUCH, TREM_SHORT, SHORT_GAP, SHORT_MIN, SHORT_PURE, SHORT_LEN, LIFT_KEEP, LIFT_KEEP_GAP, OCT_RUN_LOW, PYIN_OWN_AGREE, SUBHARM_GUARD, FLOW_STRICT, MISS2_ECHO, MISS2_OPEN, OPEN_MIDI, OPEN_RING, TREM_ONSET, ONSET_HOP, ONSET_BACK, TREM_EVIDENCE, TREM_MID };
