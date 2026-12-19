@@ -124,6 +124,24 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 
 # The last seven days (newest first)
 
+### 2026-12-19 (evening) [claude] A separate tuning page for beginners: /oud/tune/ (the app unchanged)
+- The owner: beginners ask him how to tune; a link instead of a video; more reactive than the app's tuner (it waits for a settled
+  median of 12 readings and freezes after a pause); a picture of the oud; better than Piano Tuner. New folder `tune/`
+  (index.html, tune.js, pitch.js, text.js, tune.css): every animation frame read (YIN on a 12 kHz copy, refined at the full rate,
+  about 1 ms a frame); the dot follows at once and snaps on each pluck; after a pause the next pluck shows at once; 0.6 s after
+  each pluck "closer / further (turn the other way) / too far (turn back)"; tap a string to lock it; strings 5-6 chosen (four
+  tunings, a 5-string choice); any reference (A = 400-460). Pegs differ between ouds (web research: both sides of a curved
+  pegbox, makers string them in different orders), so the picture lights the string and says to follow it to its peg.
+- Tested (Chromium, a WAV as the microphone; Support/State/tune-page): 10 built plucks at known detunes with 1 s pauses: every
+  one right string and within 0.5 cent, shown within about 60 ms, no freeze after pauses; wrong-way / overshoot / closer
+  verdicts right; the open-string drill made from his own recorded plucks (fast, 0.35 s a stroke): right string 88 %
+  of frames, 86 % within 5 cents (the misses: a new string while the one before rings reads as a lower note for a moment; a
+  string-finder by loudness was tried and did worse, 46-84 %, so it was removed). Screens 375x667, 390x844, 1024x768 fit
+  without scrolling. NOT tested on a real phone.
+- Arabic: all words in tune/text.js with where they show; tune/TEXT-FOR-GEMINI.md (node tune/make-text-doc.mjs) for the owner
+  to translate with Gemini (Saudi dialect); the language button stays hidden until the Arabic is in.
+- Next: put Gemini's Arabic into AR in tune/text.js; a real-phone check.
+
 ### 2026-12-19 (afternoon, later) [claude] Build 2026-12-19.923 is LIVE: the rhythm of an upload
 - Step 3 (his order 68): the rhythm from every stroke, measured on four recordings, a guard against sure-wrong names; Pushed at 17:25; Xcode synced.
 - Next: Simple mode toward perfect (order 98): passing notes out by phrase recurrence, measured against the teacher.

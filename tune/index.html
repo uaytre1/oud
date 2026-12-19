@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6efe2">
+<title>Oud Tuner</title>
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="tune.css">
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1 data-t="title">Oud Tuner</h1>
+  </div>
+  <button id="lang" class="lang" data-t="lang">العربية</button>
+</header>
+
+<main>
+  <section id="startView" class="view">
+    <p class="sub" data-t="sub"></p>
+    <button id="start" class="start" data-t="start"></button>
+    <p class="small" data-t="allow"></p>
+    <p id="noMic" class="warn" hidden data-t="noMic"></p>
+    <div class="how">
+      <h2 data-t="howTitle"></h2>
+      <ol><li data-t="how1"></li><li data-t="how2"></li><li data-t="how3"></li><li data-t="how4"></li></ol>
+    </div>
+  </section>
+
+  <section id="tuneView" class="view" hidden>
+    <div id="strings" class="strings"></div>
+    <div class="readout">
+      <div id="note" class="note">–</div>
+      <div id="cents" class="cents">&nbsp;</div>
+    </div>
+    <div id="say" class="say" data-t="pluck"></div>
+    <div class="meter" aria-hidden="true">
+      <span class="end lo" data-t="tooLow"></span>
+      <div class="bar"><div class="zone"></div><div class="mid"></div><div id="dot" class="dot"></div></div>
+      <span class="end hi" data-t="tooHigh"></span>
+    </div>
+    <div id="trend" class="trend">&nbsp;</div>
+    <div class="row">
+      <button id="hear" class="ghost"></button>
+      <button id="auto" class="ghost on" data-t="auto"></button>
+    </div>
+    <figure class="oud">
+      <svg id="oud" viewBox="0 0 220 326" role="img"></svg>
+      <figcaption><span id="follow"></span><small data-t="pegTip"></small></figcaption>
+    </figure>
+    <p id="done" class="done" hidden data-t="allDone"></p>
+    <details class="low">
+      <summary><span data-t="lowTitle"></span> <b id="lowNow"></b></summary>
+      <p class="small" data-t="lowHelp"></p>
+      <div id="presets" class="presets"></div>
+      <label class="five"><input type="checkbox" id="five"> <span data-t="fiveOnly"></span></label>
+      <div class="refrow"><button id="refDown" class="tiny">−</button><span id="ref"></span><button id="refUp" class="tiny">+</button></div>
+    </details>
+  </section>
+</main>
+<script type="module" src="tune.js"></script>
+</body>
+</html>
