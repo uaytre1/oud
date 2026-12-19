@@ -1578,7 +1578,9 @@ function sieve(f, w, F) {
 // key as tune() does) instead of a full scan of every note per note: O(N^2 K) -> about O(N K + sum of key counts^2).
 // Lab: identical results (same_reading) on 3 real recordings; no measurable time gain at 37-68 s (the per-note spectra
 // and pYIN dominate); it only matters on long uploads (about 1500+ notes).
-export const WIT_LOO = { ON: false };
+// ON since 2026-12-19 (build 915): checked again by the 915 release with tools/lab/exam/same_reading.mjs (3 recordings, each
+// in its own process: the same reading).
+export const WIT_LOO = { ON: true };
 // the median of sorted s with one value equal to x left out (s holds x), exactly as median() of the remaining values
 function medianWithout(s, x) {
   let lo = 0, hi = s.length; while (lo < hi) { const m = (lo + hi) >> 1; if (s[m] < x) lo = m + 1; else hi = m; }
@@ -4028,7 +4030,10 @@ function tremMid(res, y, appKeys, K = TREM_MID) {
   if (add.length) res.tremolo = [...(res.tremolo || []), ...add].sort((u, v) => u.t0 - v.t0);
   res.tremMid = add.length;
 }
-export const TREM_EVIDENCE = { ON: false, OWN: 4, PURITY: 0.75, WIN: 0.6, MIN: 6, HSNR: 14 };
+// ON since 2026-12-19 (build 915): Builder 13 (fix/trem 41d12d8): made-held spans found 2 -> 14 of 38 (false 5 -> 9), made-dev
+// 18 -> 19 of 27 (false 7), notes identical on both halves, certain songs, اعبر and the tremolo exam unchanged; checked again
+// by the 915 release on the fast benchmark with the merged reader. TREM_MID and TREM_TRACE stay off.
+export const TREM_EVIDENCE = { ON: true, OWN: 4, PURITY: 0.75, WIN: 0.6, MIN: 6, HSNR: 14 };
 function tremStrokesOk(sp, r, y, atkOf, mid, famPc) {
   const K = TREM_EVIDENCE, st = r.start || 0, off = r.offset || 0;
   const all = r.notes.filter((n) => n[0] >= sp.t0 - 0.03 && n[0] <= sp.t1 + 0.03 && mid(n[1]) != null), own = all.filter((n) => famPc(mid(n[1]), sp.midi));

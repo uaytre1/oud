@@ -953,7 +953,9 @@ function pruneAfterEar(r, y, NOTES, made) {
 // and searched. Lab: the same set as isBassTwinIdx on 9 real readings and on 4x-long copies, before and after promotions
 // and demotions (35,000 checks, 0 different); 4.5-minute copy of ayni: 5.9 -> 0.4 ms a call. Computed once a call, so a
 // note earRefine0 promotes or demotes between calls is seen as before.
-export const EAR_ROWS_FAST = { ON: false };
+// ON since 2026-12-19 (build 915): checked again by the 915 release (the same twin set in 57,690 checks on 9 readings and
+// their 4x copies; one page upload with OFF and ON gives the same saved song and reading, SHA-256).
+export const EAR_ROWS_FAST = { ON: true };
 export function bassTwinSet(r, NOTES, isG) {
   const mains = [];
   r.notes.forEach((x, j) => { if (!isG(x) && NOTES[x[1]]) mains.push(j); });
