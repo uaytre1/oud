@@ -22,10 +22,15 @@ for (const P of made) {
   const r = JSON.parse(fs.readFileSync(rf, 'utf8')), st = r.start || 0, tr = r.tremTrace;
   if (!tr) { console.log(`${P.id}: no tremTrace (read with upload-analyze:TREM_TRACE.ON=true)`); continue; }
   const sc = r.scene || {}, strict = !!(sc.drums || sc.speech), scene = sc.drums ? 'drums' : sc.speech ? 'speech' : sc.noisy ? 'noisy' : 'clean';
-  // a key witness move renames the spans but (without KEY_WITNESS.SPAN_MIDI) not their pitch: compare in the moved names
-  const mv = r.keyWitness && r.keyWitness.move && !(r.switches && r.switches.SPAN_MIDI) ? r.keyWitness.move : 0;
-  const abs = (L) => (L || []).map((s) => ({ ...s, midi: s.midi - mv, midis: s.midis && s.midis.map((m) => m - mv), a: s.t0 + st, b: s.t1 + st }));
-  const FIN = abs(tr.finders), AL = abs(tr.afterLast), FL = abs(r.tremolo), used = new Set();
+  // a key witness move (after lastPass, on the final notes) renames the spans; the finders' spans and those left after lastPass
+  // (tremTrace) are from BEFORE it, so they always take the move; the final spans take it only when their pitch still disagrees
+  // with their moved name (KEY_WITNESS.SPAN_MIDI off; the switch is not in r.switches). Builder 13.
+  const move = (r.keyWitness && r.keyWitness.move) || 0;
+  const stale = (r.tremolo || []).some((s) => r.midi[s.key] != null && !pc(s.midi, r.midi[s.key]));
+  const abs = (L, mv, s0 = st) => (L || []).map((s) => ({ ...s, midi: s.midi - mv, midis: s.midis && s.midis.map((m) => m - mv), a: s.t0 + s0, b: s.t1 + s0 }));
+  // the finders' spans are in the time base BEFORE lastPass (its moveOrigin may move r.start): tremTrace.startBefore
+  const s0 = tr.startBefore != null ? tr.startBefore : st;
+  const FIN = abs(tr.finders, move, s0), AL = abs(tr.afterLast, move), FL = abs(r.tremolo, stale ? move : 0), used = new Set();
   const notes = r.notes.filter((n) => r.midi[n[1]] != null).map((n) => ({ t: st + n[0], m: r.midi[n[1]], g: n[3] === 'g' }));
   for (const c of P.trem) {
     const ms = c.midis || [c.midi], ov = (s) => Math.max(0, Math.min(c.t1, s.b) - Math.max(c.t0, s.a)), mine = (s) => ms.some((m) => pc(s.midi, m)) && ov(s) > 0;
