@@ -107,15 +107,17 @@ test('the saved song keeps the namer\'s "not sure" even with no second name; wit
   assert.equal(makeSong({ ...r, maqamName: undefined }, { id: 'my-n', name: 'n', duration: 3 }).maqamSure, true);
   assert.equal(makeSong({ ...r, maqamName: { ...r.maqamName, sure: true } }, { id: 'my-n', name: 'n', duration: 3 }).maqamSure, true);
 });
-import { MAQAM_JINS, MAQAM_UPPER, lowerJins } from '../../../js/maqam-name.js';
+import { MAQAM_JINS, MAQAM_UPPER, MAQAM_STEP, lowerJins } from '../../../js/maqam-name.js';
 const at = (on, f) => { const was = { j: MAQAM_JINS.ON, u: MAQAM_UPPER.ON }; Object.assign(MAQAM_JINS, { ON: on.j ?? was.j }); Object.assign(MAQAM_UPPER, { ON: on.u ?? was.u }); try { return f(); } finally { MAQAM_JINS.ON = was.j; MAQAM_UPPER.ON = was.u; } };
 // Bayati on ري with a half-flat مي low (51.3, as the app writes it) and a plain مي♭ an octave up (its upper Nahawand)
 const shuri = [[50, 51.3, 53, 55, 53, 51.3, 50], [55, 57, 58, 60, 62, 63, 62, 60, 58, 57], [62, 63, 62, 60, 58, 57, 55], [58, 57, 55, 53, 51.3, 50], [55, 53, 51.3, 50]];
 test('MAQAM_JINS is off in the app, MAQAM_UPPER on (build 911)', () => { assert.equal(MAQAM_JINS.ON, false); assert.equal(MAQAM_UPPER.ON, true); });
 test('MAQAM_JINS: a low half-flat مي and a high plain مي♭ is Bayati on ري, not Kurd (off: Kurd first, as today)', () => {
   const N = tune(shuri);
-  assert.equal(at({ j: false }, () => nameMaqam(N)).fam, 'Kurd');
+  const st = MAQAM_STEP.ON; MAQAM_STEP.ON = false;   // the JINS case alone, without build 918's MAQAM_STEP
+  try { assert.equal(at({ j: false }, () => nameMaqam(N)).fam, 'Kurd'); } finally { MAQAM_STEP.ON = st; }
   const m = at({ j: true }, () => nameMaqam(N)); assert.equal(m.label, 'Bayati on re');
+  assert.equal(at({ j: false }, () => nameMaqam(N)).fam, 'Bayati', 'MAQAM_STEP on (build 918): the 1.3 second step is Bayati with JINS off too');
 });
 test('MAQAM_JINS: a real Kurd second step (1.0) stays Kurd; the jins is measured in the home octave', () => {
   const kurd = shuri.map((p) => p.map((x) => (x === 51.3 ? 51 : x)));

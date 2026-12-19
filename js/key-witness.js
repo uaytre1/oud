@@ -19,7 +19,7 @@
 // 1 -> 247 of 276 and "Bayati on sol" (sure, wrong key) -> "Bayati on re" (sure, right); اعبر "Saba on re" -> "Saba on la"
 // (right), strokes 140 of 161 both; حب من تحب, محتار 3 and 4 identical, no move; the open exam's dev half (72 readings)
 // identical in every field; tremolo exam 34 of 34 both; 0 false moves. Only the final-notes hook runs (FIRST stays false).
-export const KEY_WITNESS = { ON: true, MARGIN: 0.1, FULL: true, HIGH: 3.0, LOW: -3.6, REG_MIN: 50, VETO: 0.02, MIN_NAMES: 7, MIN_OPEN: 2, MIN_GAP: 0.15, FAST: true, FIRST: false, UP_PROOF: true, SPAN_MIDI: true, TUNE_RANGE: false, UP_MAX: 1.0, STEADY_REL: 0.6, FLAT: 1.0, FLAT_N: 2 };   // FIRST: the old hook on the first names (Builder 4), kept for the lab; the app uses the final-notes hook   // FAST: the final-notes hook measures the scatter with f0Fast (same decisions on every set, 20x faster)
+export const KEY_WITNESS = { ON: true, MARGIN: 0.1, FULL: true, HIGH: 3.0, LOW: -3.6, REG_MIN: 50, VETO: 0.02, MIN_NAMES: 7, MIN_OPEN: 2, MIN_GAP: 0.15, FAST: true, FIRST: false, UP_PROOF: true, SPAN_MIDI: true, TUNE_RANGE: true, UP_MAX: 1.0, STEADY_REL: 0.6, FLAT: 1.0, FLAT_N: 2 };   // FIRST: the old hook on the first names (Builder 4), kept for the lab; the app uses the final-notes hook   // FAST: the final-notes hook measures the scatter with f0Fast (same decisions on every set, 20x faster)
 // UP_PROOF (2026-12-19, Builder 11, OFF): the reader's KEY check (js/upload-analyze.js KEY_ON) may tune the oud UP (k < 0) on
 // one sign only: the app's key list has gaps (high sol, high la half-flat), so the usual reading "drops" picks. A melody on
 // strings 1-2 of an oud tuned DOWN 2.29 has the same gaps (its true high notes are those keys), so the KEY check moved every

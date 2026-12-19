@@ -50,9 +50,10 @@ test('too few different notes: never a move', () => {
 test('a move that would make the oud sound 3 or more half steps high is refused (the فا case excepted)', () => {
   const { y, notes } = play(0);
   const up = notes.map(([t, m]) => [t, m + 2]);   // names 2 too high; with the offset read +1.5 the move would make the oud sound 3.5 high
-  const d = decide(scatterOf(y, SR, up, -2), up.map((n) => n[1]), 1.5);
+  const d = decide(scatterOf(y, SR, up, -2), up.map((n) => n[1]), 1.5, { ...KEY_WITNESS, TUNE_RANGE: false });   // the old guard's own words
   assert.equal(d.move, 0);
   assert.match(d.why, /high/);
+  assert.equal(decide(scatterOf(y, SR, up, -2), up.map((n) => n[1]), 1.5).move, 0, 'TUNE_RANGE on (build 918): refused too');
 });
 
 test('the tuning in words', () => {
@@ -122,7 +123,8 @@ test('KEY_LAST: the app quarter tones map to their key after a whole-step move (
 test('guards: no move below the lowest tuning, none that puts the tune below the ري string', () => {
   const c = new Map([[50, [6, 0]], [55, [5, 1.5]], [52, [6, 20]], [53, [7, 7]], [57, [7, 3]], [58, [3, 1.5]], [60, [3, 9]], [62, [5, 1.5]]]);
   const ms = [50, 52, 53, 55, 57, 58, 60, 62, 50, 52, 53, 55];
-  assert.match(decide(c, ms, 0.08).why, /low/);   // -5 at offset 0.08: the oud would sound 4.9 low
+  assert.match(decide(c, ms, 0.08, { ...KEY_WITNESS, TUNE_RANGE: false }).why, /low/);   // -5 at offset 0.08: the oud would sound 4.9 low (the old guard's words)
+  assert.equal(decide(c, ms, 0.08).move, 0, 'TUNE_RANGE on (build 918): no move either');
   assert.match(decide(c, ms, 0.08, { ...KEY_WITNESS, LOW: null }).why, /both witnesses/);
 });
 

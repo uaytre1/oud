@@ -172,7 +172,7 @@ export const MAQAM_REST = { ON: true };
 // with its step between 1.1 and 1.4 is Bayati (or Saba) by its truth (1.18 the teacher, 1.2 حب من تحب opus, 1.3 its exact
 // charts and متشابهة). ON: a Kurd name whose measured second step is LO or more (MIN notes on it) becomes Bayati on the same
 // home with Kurd beside it, never sure below SURE_AT. Only the name and its sureness: no note changes.
-export const MAQAM_STEP = { ON: false, LO: 1.1, SURE_AT: 1.4, MIN: 3 };
+export const MAQAM_STEP = { ON: true, LO: 1.1, SURE_AT: 1.4, MIN: 3 };
 export function upperOf(N, win) {
   if (FAM_LABEL(win.fam) !== 'Nahawand') return null;
   const oct = new Map();
@@ -277,7 +277,7 @@ export const MAQAM_SPELL = { ON: false, SNAP: 0.2, SHARE: 0.6, MIN: 2 };
 // MIN notes or more, against the home's own measured pitch) LO to HI above the home is respelled to the half-flat key
 // between: notes, tremolo spans and their pitch numbers. The same band as MAQAM_STEP, so the name and the notes agree. A
 // note played as a true half step (under LO) keeps its plain name. OFF: as before.
-export const MAQAM_STEP_SPELL = { ON: false, LO: 1.1, HI: 1.75, MIN: 2 };
+export const MAQAM_STEP_SPELL = { ON: true, LO: 1.1, HI: 1.75, MIN: 2 };
 export function stepSpellMap(notes, name, keys) {   // notes: [{ key, midi, fine }]; name: { fam, tonic (SOLFA name) } -> Map key -> key
   const out = new Map(), fam = FAMS[name.fam] ? name.fam : null, tonic = SOLFA.indexOf(name.tonic);
   if (!fam || FAMS[fam][1] !== 1.5 || tonic < 0) return out;
