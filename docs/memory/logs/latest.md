@@ -124,6 +124,15 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 
 # The last seven days (newest first)
 
+### 2026-12-19 (morning) [claude] Builder 13: TREM_EVIDENCE, tremolos kept in drum and voice scenes by their strokes in the sound (branch fix/trem, off)
+- js/upload-analyze.js lastPass, the strict tremolo rule (scene drums or speech; it wanted 3-4 SURE notes of the span's note): with TREM_EVIDENCE on, a span that rule drops is kept when 4+ notes of its note are written (heard-only counted, purity 0.75) AND the sound holds a stroke train on its pitch (6 attacks in 0.6 s, harmonic comb 14 dB over its floor at the span's pitch, no drum hit).
+- First, what the 9 would-be false spans of "count heard-only notes" were: 7 repeated picks at 6-8 a second (the bench's truth: not tremolos; strokeAttacks' mid-gap attack doubles them to look like 16/s) and 2 real tremolos named another note (miN as mi, la+fa as laQL).
+- Measured (fastbench --after, ON vs live 914): held spans found 2 -> 14 of 38, false 5 -> 9; dev 18 -> 19 of 27, false 7 -> 7; notes identical on both halves; certain real songs 213/244 sure, wrong 3; اعبر 141; tremolo exam 34/34. The owner's tremolo clip is a clean scene: unchanged, 43 spans.
+- tools/lab/exam/trem_lost.mjs fixed (finders compared 0.7 s late on dev; spans moved twice with SPAN_MIDI on); TREM_TRACE keeps startBefore.
+- The tremolo exam's slowest true tremolo is 5 a second (16 strokes, even), so a rate floor cannot remove the clip's 11.2-16.5 s span without failing the exam; measured there: five-stroke groups (gaps 0.12-0.17 s) with 0.34-0.45 s rests on a 0.9 s cycle, all la.
+- Not tested: a real iPhone. Notes: Support/State/exam/trem/ledger.md.
+- Next: the held +4 false spans (3 repeats under a voice, doubled by the mid-gap attacks): a test that a mid-gap attack is a real stroke; dev's 8 missed spans are all "no finder fired" with half or more of their strokes written.
+
 ### 2026-12-19 (early morning) [claude] Build 2026-12-19.914 is LIVE: a tremolo bug fixed, missed strokes added, long uploads do not freeze
 - A release agent merged fix/strokes (Builders 11 and 12), fix/memory (Builder 9) and fix/speed (Builder 7) on release/914, switched SPAN_MIDI, LATE_STROKES, LONG_OPT, UP_RESAMPLE_WORKER and UP_BANK_LATE on, and ran every check; the fast benchmark OFF equals 913 to the note and ON equals Builder 12's table; the lead read the browser outputs (all exit 0; the 3-minute page upload SHA-256 equal OFF and ON).
 - Restore point first: restore/before-914 (a git tag) at 2f69436, a backup of every branch restored once. The lead re-ran on main: 279 of 279 unit tests, release check; pushed at 05:39; the public site serves 914.
