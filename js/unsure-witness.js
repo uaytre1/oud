@@ -25,6 +25,14 @@
 // as KEY_GATE's demoteAfter: the bench (fastbench --after) applies the same list. ON false: analyze() does not call it.
 import { NAMER_DACF, namePick } from './repick.js';
 import { scoreOudEvent } from './oud-gate.js';
+// JUDGED for build 917 (2026-12-19, the release judge): stays OFF. The fast benchmark passes (a fresh reading of the merged 916
+// reader, --after, OFF against ON: made-dev sure-right 458 -> 559, made-held 265 -> 300, certain real songs 213 -> 217 of 244;
+// missed, wrong, extra and tremolo spans unchanged; tremolo exam 34 of 34), but the bench never runs The Ear Pass, and through
+// the REAL PAGE (Chromium, same file, deterministic on a second run) حب من تحب Player 1, a certain real song, gets one more
+// WRONG sure note: chart 11.45 s sol written solL (sure-right 184 -> 185, wrong sure 1 -> 2): after the promoted solL twin at
+// 11.09 s a later step renamed the sure sol before it an octave down. On the owner's clip 2: 17 promotions, 15 of them a low
+// la sounding with a sure la (octave twins made sure), and 2 notes added in tremolo spans (23.96 s miNH, 42.66 s siQ).
+// Next: the witness judged with The Ear Pass (a page or worker run in the bench), and octave twins of a sure note left unsure.
 export const UNSURE_WITNESS = { ON: false, AGREE: 0.5, MARGIN: true, OWN: 2, THREE: false, SCENE: true, OTHER: false, CLICK: 1.5 };
 // OTHER: also heard-only notes the sieve named OTHERWISE but the reader's own pYIN named as written (whyHeard 'sieve other'):
 // there the sieve is the dissent, so the note needs pYIN on its own sound (MARGIN), the Diff-ACF of the sound it ADDS naming
