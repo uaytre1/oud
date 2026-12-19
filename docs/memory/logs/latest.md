@@ -124,6 +124,22 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 
 # The last seven days (newest first)
 
+### 2026-12-19 (night) [claude] Video sound standard VS-1, version labels, محمد (the owner's upload); weekly usage at the 90 % line
+- Video maker (private, its own git): `engine/STANDARD - video sound.md` (VS-1): every video plays through the live app's own
+  player and expressive sound (Repo js/plucks.js + js/risha.js) with the approved bank-v2; the renderer refuses without the
+  version (VIDEO_STANDARD) or with another bank; phone uploads set it. Found: the maker's expressive code was the older 18 Dec
+  copy. Also: CODE_NAME (an upload without a song name no longer crashes the title), RING_ONLY (a note can sound but not be
+  drawn). Every delivered file is labeled song vN + date + app build + sound + bank + maker commit; old ones renamed OLD into an
+  OLD folder (standing orders 109, 111; rulebook 13).
+- محمد (his upload, Bayati re, a faint darbuka): 277 plucks heard, 224 written. 17 missed oud notes added (a pluck AND its own
+  pitch on a maqam note: measured). CURRENT = v3 (those 17, VS-1 sound). The low ري work (v2 string 6, v4 six strokes on string
+  5, v5 the low ري ring in the sound only) was MY INFERENCE, not proven: the owner said it was guessing ("his oud does not even
+  have six strings"); kept as OLD UNSURE. Lesson: a fixed low pitch in a drum scene can be a drum ringing the open strings;
+  click / harmonic tests did not settle it.
+- A general missed-note finder (Support/State/exam/missed/): first try FAILED on the made pieces (3 right, 12 wrong); not in
+  the app. Tested: the made pieces and renders above; nothing on a real phone.
+- Next: after the weekly reset, a missed-note test set like محمد (slow plucks, faint drum) with a known truth, then a finder.
+
 ### 2026-12-19 (evening) [claude] A separate tuning page for beginners: /oud/tune/ (the app unchanged)
 - The owner: beginners ask him how to tune; a link instead of a video; more reactive than the app's tuner (it waits for a settled
   median of 12 readings and freezes after a pause); a picture of the oud; better than Piano Tuner. New folder tune/ (moved out of this repo later the same evening)
