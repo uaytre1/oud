@@ -18,7 +18,7 @@ the same code exists and can use faster on-device models for uploads. One owner 
 iPad. It stays in personal development until he says otherwise.
 
 ### 2. Where it stands now
-- **Live build: 2026-12-19.913** (`version.json`), live since 19 December 2026: 912 plus KEY_WITNESS.UP_PROOF (low-tuned ouds read in the right key: made pieces right and sure 215 to 419) and OUD_CHECK.TWO (a real oud with a drum and singing is not refused). Before it: 912 (restore/before-913, a git tag; the key witness), 911 (restore/before-912), 910 (restore/before-911), 909 (restore/before-910), 908 (restore/before-909), 2026-12-14.4 (restore/before-908).
+- **Live build: 2026-12-19.914** (`version.json`), live since 19 December 2026: 913 plus SPAN_MIDI (a live tremolo-pitch bug after key moves fixed), LATE_STROKES (missed fast strokes added, no wrong or extra up), LONG_OPT (faster, identical) and the two long-upload memory switches (no page freeze, identical). Before it: 913 (restore/before-914, a git tag), 912 (restore/before-913), 911, 910, 909, 908, 2026-12-14.4.
 - **Builds 2026-12-14.1 to .4 (Antigravity, 15 December) have no dated entry below, and `STATE.md` does not know them.** They
   remove more echo and extra notes from uploads, guard the maqam and tremolos, and add a check by the iOS model.
   Antigravity reports: 111 of 111 unit tests, tremolo exam 33 of 34, and no true note lost on the 72 dev clips.
@@ -123,6 +123,12 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 ---
 
 # The last seven days (newest first)
+
+### 2026-12-19 (early morning) [claude] Build 2026-12-19.914 is LIVE: a tremolo bug fixed, missed strokes added, long uploads do not freeze
+- A release agent merged fix/strokes (Builders 11 and 12), fix/memory (Builder 9) and fix/speed (Builder 7) on release/914, switched SPAN_MIDI, LATE_STROKES, LONG_OPT, UP_RESAMPLE_WORKER and UP_BANK_LATE on, and ran every check; the fast benchmark OFF equals 913 to the note and ON equals Builder 12's table; the lead read the browser outputs (all exit 0; the 3-minute page upload SHA-256 equal OFF and ON).
+- Restore point first: restore/before-914 (a git tag) at 2f69436, a backup of every branch restored once. The lead re-ran on main: 279 of 279 unit tests, release check; pushed at 05:39; the public site serves 914.
+- Numbers: in `STATE.md` "Live now". Not tested: a real iPhone or iPad, the Safari engine.
+- Next: tremolo spans removed by lastPass's strict rule in drum and voice scenes (17 of the 38 held-out spans); fast-run strokes no detector sees (under 90 ms after the stroke before).
 
 ### 2026-12-19 (night) [claude] Builder 12: LATE_STROKES, missed fast strokes added last on the finished notes (branch fix/strokes, off)
 - js/late-strokes.js (one hook at the end of analyze; sw.js and the reader's hash list name it): finds strokes the reader passed over (the three onset detectors at half their bars AND three finders agree, plus a treble click), names each from its own new sound (Builder 5's namer, js/repick.js from fix/picks: Diff-ACF, pYIN and the summed rise agree, octave only from the witnesses; PREV2: two witnesses and the note before; LEAD: not the note before when another key follows within 80 ms), writes it to r.restrikeAfter with a 30 ms window, after The Ear. Nothing before it changes: picks, names, tremolo spans.

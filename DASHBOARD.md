@@ -4,7 +4,12 @@ One page to follow the team. Agents update it after every step, and remove what 
 **The owner's live board is https://uaytre1.github.io/oud/dash/** (he reads it on his phone). Update it with `python3 tools/dash_update.py` (see its header), push, and send an ntfy note with the button "Open the live board".
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
-## 2026-12-19 (Claude): live 2026-12-19.913
+## 2026-12-19 (Claude): live 2026-12-19.914
+
+- Live: build 914: a tremolo bug after key moves fixed (spans found 12 to 18, false 13 to 7); missed fast strokes added with no new wrong or extra notes; the reader 5 to 10 % faster; long uploads no longer freeze the page (identical results). Not tested on a real iPhone.
+- Next: tremolos under a drum or voice; fast strokes no detector sees.
+
+## Earlier (19 December): live 2026-12-19.913
 
 - Live: build 913: low-tuned ouds read in the right key (made fast pieces right and sure 215 to 419 and 106 to 249; wrong but sure 220 to 16 and 214 to 71); a real oud with a drum and singing is no longer refused. 0 false moves on real recordings. Not tested on a real iPhone.
 - Next: missed fast-run and tremolo strokes.
