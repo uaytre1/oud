@@ -124,6 +124,22 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 
 # The last seven days (newest first)
 
+### 2026-12-19 (late morning) [claude] Builder 15 (fix/trem2): TREM_PERIOD, OFF: a tremolo's stroke rate read from the whole passage
+- Why: every tremolo finder counts single attacks; in noise a pick's click hardly rises over the room and each pluck's course
+  partner renews the note 40-60 ms later, so counts are missing or doubled and true tremolos got no span. New module
+  `js/trem-period.js`: the onset strength of 4-10 kHz and 1.5-4 kHz autocorrelated over the window (strokes and partners line
+  up only at the true period). Alone, on the fast benchmark's truth: dev tremolos read fast 18 of 27, repeated picks 1 of 68.
+- Used three ways behind `TREM_PERIOD.ON` (off): written runs of one note that read fast become spans; lastPass's strict
+  scene rule keeps a span whose window reads fast; a span made of recurring short groups (the rhythmic risha) is cut per group.
+  Hooks: one import, lastPass's strict branch, completeAnalysis (js/upload-analyze.js, tremolo section); `sw.js` lists the module.
+- Numbers (fast benchmark --after, ON vs live 915): dev tremolo spans 19 -> 21 of 27, false 7 -> 8 (a 10/s repeat, the same
+  sound as a 10/s tremolo); held 14 -> 18 of 38, false 9 -> 9; notes identical on both halves; certain real songs 213 of
+  244 sure, unchanged; اعبر unchanged; tremolo exam 34 of 34. The owner's clip 2: its 5 s 'tremolo' cut into 6 groups of
+  4-6 strokes, 4 new 5-stroke spans, notes unchanged (no truth there).
+- Tested: node only (fastbench parts, unit suite 285 of 285 with tools/ci/unit/trem-period.test.mjs, check_docs). Not
+  tested: a browser, a real iPhone. Ideas measured and stopped: the team folder's trem ledger, sections 8-10.
+- Next: the lead judges TREM_PERIOD for ON; then two-string runs as one candidate, and span + notes named from the span's own pitch.
+
 ### 2026-12-19 (morning) [claude] Build 2026-12-19.915 is LIVE: tremolos under a drum or voice; Check tuning works
 - A release agent merged fix/trem (Builder 13) and applied five patches from the outside-review analysis (each applied cleanly), switched TREM_EVIDENCE, WIT_LOO and EAR_ROWS_FAST on, and ran every check; the benchmark ON equals Builder 13's numbers exactly.
 - Restore point first: restore/before-915 (a git tag) at 60189b3, a backup of every branch restored once. The lead re-ran on main: 279 of 279 unit tests, release check; pushed at 07:16; the public site serves 915.
