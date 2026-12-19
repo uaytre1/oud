@@ -124,6 +124,13 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 
 # The last seven days (newest first)
 
+### 2026-12-19 (night) [claude] Builder 12: LATE_STROKES, missed fast strokes added last on the finished notes (branch fix/strokes, off)
+- js/late-strokes.js (one hook at the end of analyze; sw.js and the reader's hash list name it): finds strokes the reader passed over (the three onset detectors at half their bars AND three finders agree, plus a treble click), names each from its own new sound (Builder 5's namer, js/repick.js from fix/picks: Diff-ACF, pYIN and the summed rise agree, octave only from the witnesses; PREV2: two witnesses and the note before; LEAD: not the note before when another key follows within 80 ms), writes it to r.restrikeAfter with a 30 ms window, after The Ear. Nothing before it changes: picks, names, tremolo spans.
+- fastbench.mjs: `--after` scores the notes the app writes after The Ear (applyRestrikeAfter; before, the bench scored analyze() alone, so MISS2 and the re-strike adds were never counted) and `--late` runs the step on cached readings (checked equal to a fresh reading with the switch on, made-dev).
+- Measured, both sides with the after-list: made-dev sure-right 447 -> 476, missed 326 -> 297, wrong (21 + 38) and extra (5 + 7) unchanged; made-held 247 -> 275, missed 439 -> 410, wrong sure 87 -> 88, extra sure 19 -> 20 (both at drum hits); certain real songs 213 sure, wrong 3, unchanged; اعبر 140 -> 141 strokes with a note; tremolo exam 34 of 34; tremolo spans unchanged. The first form (looser finders, no click) failed: held wrong +10, extra +17 (voice and drum onsets); the held half was then read for that cause, so it is no longer fully unseen.
+- Cost: about 33 ms per second of sound on the Mac (a 3-minute upload: about 6 s more). Not tested on an iPhone.
+- Next: the lead decides LATE_STROKES.ON (held: one more wrong and one more extra against 29 fewer missed). Then the not-oud gate on voice pieces (62 true strokes dropped on held, 1 on dev: needs a dev set with voices first). Ledger: Support/State/exam/strokes/ledger.md (private).
+
 ### 2026-12-19 (night) [claude] Builder 11: an honest made sound, the new baseline, where missed strokes are lost; FAST_PICKS failed (branch fix/strokes, off)
 - The fast benchmark (Builder 10's fastbench.mjs, now on fix/strokes 58bc6e6): pressed notes get a finger wobble (12 cents sd, kept on one finger), open strings stay exact; sets re-made, same notes and halves.
 - New baseline on live 913: made-dev right 634 (430 sure), missed 348, wrong 54, extra 9; made-held right 370 (239 sure), missed 462, wrong 237, extra 39; tremolo spans dev 12/27, held 0/38; certain real songs 209/244 sure; tremolo exam 34/34.
