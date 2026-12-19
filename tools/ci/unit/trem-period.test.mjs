@@ -22,9 +22,9 @@ function plucks(times, len, partner = 0.05) {
 }
 const at = (t0, rate, n) => Array.from({ length: n }, (_, i) => t0 + i / rate);
 const keys = { la: { midi: 57 }, sol: { midi: 55 } };
-const on = (f) => { TREM_PERIOD.ON = true; try { return f(); } finally { TREM_PERIOD.ON = false; } };
+const on = (f) => { const was = TREM_PERIOD.ON; TREM_PERIOD.ON = true; try { return f(); } finally { TREM_PERIOD.ON = was; } };
 
-test('the switch is off in the app', () => { assert.equal(TREM_PERIOD.ON, false); });
+test('the switch is on in the app since build 916, with NAME on and TWO off', () => { assert.equal(TREM_PERIOD.ON, true); assert.equal(TREM_PERIOD.NAME, true); assert.equal(TREM_PERIOD.TWO, false); });
 
 test('the period of a 14-a-second tremolo is read at 14, not at its course partners', () => {
   const y = plucks(at(0.5, 14, 14), 2), e = bandEnv(y, 4000, 10000), r = periodOf(e, 0.48, 1.5);
