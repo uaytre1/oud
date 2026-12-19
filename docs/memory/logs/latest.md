@@ -124,6 +124,19 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 
 # The last seven days (newest first)
 
+### 2026-12-19 (day) [claude] Builder 16, branch fix/unsure: UNSURE_WITNESS (OFF), right notes written unsure made sure
+- New `js/unsure-witness.js` (hook in `js/upload-analyze.js` after LATE_STROKES; `js/ear.js` applyRestrikeAfter makes
+  r.promoteAfter; `js/align-reading.js` and `js/my-songs.js` carry the new list; `sw.js` lists the module). A heard-only note
+  whose sieve named it becomes sure only when pYIN on its own sound names it in its octave, nearer it than any other note the
+  reading writes, and the scene is not voice or noisy. OTHER (off): also notes the sieve named otherwise, with Diff-ACF of the
+  new sound and the pick's click. Never adds, moves or renames a note.
+- Fast benchmark, live 915 readings + after-list (fastbench --unsure --after): made-dev sure-right 458 -> 559 (OTHER 583),
+  made-held 256 -> 291 (303), certain real songs 213 -> 217 (219) of 244; wrong, extra, missed and tremolo spans unchanged on
+  every part; tremolo exam 34 of 34; a fresh reading with the switch equals the post-step. Unit suite 283 of 283.
+- Not tested: a real iPhone, the Safari engine, The Ear's later steps (GHOST_PRUNE) with promoted notes, fresh made pieces.
+- Next: the lead judges UNSURE_WITNESS.ON (and OTHER) on the merged reader; then a one-stroke voice test so the voice
+  pieces can be confirmed too. Ledger: the team's exam/unsure/ledger.md.
+
 ### 2026-12-19 (morning) [claude] Build 2026-12-19.915 is LIVE: tremolos under a drum or voice; Check tuning works
 - A release agent merged fix/trem (Builder 13) and applied five patches from the outside-review analysis (each applied cleanly), switched TREM_EVIDENCE, WIT_LOO and EAR_ROWS_FAST on, and ran every check; the benchmark ON equals Builder 13's numbers exactly.
 - Restore point first: restore/before-915 (a git tag) at 60189b3, a backup of every branch restored once. The lead re-ran on main: 279 of 279 unit tests, release check; pushed at 07:16; the public site serves 915.
