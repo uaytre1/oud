@@ -1,6 +1,7 @@
 // Runs js/upload-analyze.js off the main thread (My songs, js/my-songs.js), posting progress.
 import { analyze, crepeWeights } from './upload-analyze.js';
 import { NOTES } from './notes.js';
+import { resampleDown } from './resample.js';
 
 // The service worker caches the same pitch model used online.
 async function loadPitchWeights(file) {
@@ -12,7 +13,10 @@ async function loadPitchWeights(file) {
 }
 
 self.onmessage = async (e) => {
-  const { y22, y32, y44, y16, neural = null } = e.data;
+  let { y22, y32, y44, y16 } = e.data;
+  const { neural = null } = e.data;
+  // UP_RESAMPLE_WORKER (js/my-songs.js): the page sent the one mono sound; the copies are made here, as the page made them
+  if (e.data.x) { const { x, rate } = e.data; y44 = resampleDown(x, rate, 44100); y22 = resampleDown(x, rate, 22050); y32 = resampleDown(x, rate, 32000); y16 = resampleDown(x, rate, 16000); }
   let last = 0;
   try {
     const crepe = neural && neural.skipCrepe ? null : await loadPitchWeights('crepe-tiny.bin');
@@ -31,7 +35,9 @@ self.onmessage = async (e) => {
       }
     }
     // the readers' votes and the witnesses go back too since build 2026-12-02.51: they are part of the upload's log
-    self.postMessage({ type: 'done', result: r });
+    // UP_EAR_BACK (js/my-songs.js): the 22.05 kHz copy goes back with the result, moved, not copied, for The Ear
+    if (e.data.earBack === true) self.postMessage({ type: 'done', result: r, y22 }, [y22.buffer]);
+    else self.postMessage({ type: 'done', result: r });
   } catch (err) {
     self.postMessage({ type: 'error', message: err.message || String(err) });
   }
