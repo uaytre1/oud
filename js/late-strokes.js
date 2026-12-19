@@ -23,11 +23,15 @@
 //   made-dev  sure-right 447 -> 476, missed 326 -> 297, wrong 21+38 and extra 5+7 unchanged; tremolo spans unchanged
 //   made-held sure-right 247 -> 275, missed 439 -> 410, wrong sure 87 -> 88, extra sure 19 -> 20 (both at drum hits)
 //   certain real songs 213 sure, wrong 3 (unchanged); اعبر strokes with a note 140 -> 141; tremolo exam 34 of 34
+//   DRUM (lead's order): with PREV2 the held half kept one more wrong and one more extra, both at drum hits. DRUM on and
+//   PREV2 off (the kept defaults): made-dev sure 447 -> 458, missed 326 -> 315; made-held 247 -> 256, missed 439 -> 430;
+//   wrong and extra equal to the baseline on both halves; certain songs 213 / wrong 3 unchanged; اعبر 140 -> 141.
+//   (DRUM with PREV2: dev 466, held 262 but held extra sure 19 -> 20.)
 //   FIRST FORM (any one detector or the three finders, no click, no THREE/PREV2): dev +57 but held wrong +10, extra +17
 //   (voice and drum onsets named by the voice's own pitch). Ledger: Support/State/exam/strokes/ledger.md.
 // ON false: analyze() does not call it; every reading is exactly as before.
 import { NAMER_DACF, namePick, attacksAll } from './repick.js';
-export const LATE_STROKES = { ON: false, K: 0.5, DET_TOL: 0.03, FIND_TOL: 0.02, CLEAR: 0.03, OWN: 2, KEY_TOL: 0.4, AGREE: 0.5, WIN: 0.03, FAST: 0, BOTH: true, THREE: true, CLICK: 1.5, PREV2: true, LEAD: 0.08 };
+export const LATE_STROKES = { ON: false, K: 0.5, DET_TOL: 0.03, FIND_TOL: 0.02, CLEAR: 0.03, OWN: 2, KEY_TOL: 0.4, AGREE: 0.5, WIN: 0.03, FAST: 0, BOTH: true, THREE: true, CLICK: 1.5, PREV2: false, LEAD: 0.08, DRUM: true };
 // FAST (s, 0 = off): only where the written notes around the candidate are this close (median of the local gaps), as the
 // lead's first idea ("only in the gaps a finished fast run or tremolo leaves"); measured on made-dev: it halves the strokes
 // found and removes no wrong name, so it is off.
@@ -82,7 +86,11 @@ export function lateStrokes(y, res, appKeys, A, K = LATE_STROKES) {
       if (m != null) { k = own.reduce((bk, q) => (Math.abs(appKeys[q].midi + off - m) < Math.abs(appKeys[bk].midi + off - m) ? q : bk), own[0]); if (Math.abs(appKeys[k].midi + off - m) > K.KEY_TOL) k = null; }
       // PREV2: no three-witness name, but TWO of the stroke's own witnesses name the pitch class of the note written just
       // before it (a re-strike of the ringing string, or the next stroke of a tremolo): that key (its octave from that note)
-      if (k == null && K.PREV2 && own.includes(host.key) && [v.dacf, v.praw, v.rise].filter((x) => x != null && Math.abs(fold(x - host.m)) <= K.AGREE).length >= 2) k = host.key;
+      // DRUM: at a drum hit (the reader's own event test: a tek snap or a dum thump at the stroke), only a name all three
+      // witnesses give in the SAME octave, never PREV2 (held: faH written as fa, and an extra si, both at drum hits)
+      const drum = K.DRUM && A.scoreOudEvent && (() => { const e = A.scoreOudEvent(y, t, 440 * 2 ** ((host.m - 69) / 12), 22050); return e.isTek || e.isDum; })();
+      if (drum && k != null && !(v.dacf != null && v.praw != null && v.rise != null && Math.abs(v.dacf - v.praw) <= K.AGREE && Math.abs(v.rise - v.praw) <= K.AGREE)) k = null;
+      if (k == null && !drum && K.PREV2 && own.includes(host.key) && [v.dacf, v.praw, v.rise].filter((x) => x != null && Math.abs(fold(x - host.m)) <= K.AGREE).length >= 2) k = host.key;
       if (k == null) continue;
       // LEAD: named as the note before it, and a note of ANOTHER key is written within LEAD s after it: the next note's own
       // attack, under the ringing string, with that note written late (حب من تحب 6.40 and 7.49 s: la named 70 ms before a si)
