@@ -18,7 +18,7 @@ the same code exists and can use faster on-device models for uploads. One owner 
 iPad. It stays in personal development until he says otherwise.
 
 ### 2. Where it stands now
-- **Live build: 2026-12-19.916** (`version.json`), live since 19 December 2026: 915 plus TREM_PERIOD with NAME (tremolos found by their stroke rate; held-out spans 14 to 19 of 38, wrong notes 251 to 232). Before it: 915 (restore/before-916, a git tag), 914, 913, 912, 911, 910, 909, 908, 2026-12-14.4.
+- **Live build: 2026-12-19.917** (`version.json`), live since 19 December 2026: 916 plus the refined فا pluck sound (Astra's mix bank, MIX_TONE); UNSURE_WITNESS merged but off. Before it: 916 (restore/before-917, a git tag), 915, 914, 913, 912, 911, 910, 909, 908, 2026-12-14.4.
 - **Builds 2026-12-14.1 to .4 (Antigravity, 15 December) have no dated entry below, and `STATE.md` does not know them.** They
   remove more echo and extra notes from uploads, guard the maqam and tremolos, and add a check by the iOS model.
   Antigravity reports: 111 of 111 unit tests, tremolo exam 33 of 34, and no true note lost on the 72 dev clips.
@@ -123,6 +123,11 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 ---
 
 # The last seven days (newest first)
+
+### 2026-12-19 (day) [claude] Build 2026-12-19.917 is LIVE: the refined فا pluck sound
+- A release agent merged fix/unsure (UNSURE_WITNESS, kept OFF: one more sure-wrong note on حب من تحب Player 1 through the real page) and put Astra's refined pluck bank in place with MIX_TONE ON; the benchmark is identical with and without the bank (The Ear keeps its own). Restore point first: restore/before-917 at 0bd0132, a backup of every branch restored once. The lead re-ran on main: unit tests and the release check; pushed at 13:34; the public site serves 917.
+- Numbers and measurements: in `STATE.md` "Live now". Not tested: a real iPhone or iPad, the Safari engine.
+- Next: build 918 = fix/lowtune (KEY_WITNESS.TUNE_RANGE, MAQAM_STEP; a judge is running) + the cleaned pluck bank the owner approved (Support/State/marketing/pluck-fixes/2026-12-19-all).
 
 ### 2026-12-19 (day) [claude] Build 2026-12-19.916 is LIVE: tremolos found by their stroke rate
 - A release agent merged fix/trem2 (Builder 15), switched TREM_PERIOD and its NAME on (TWO off), ran every check; the benchmark ON equals Builder 15's table exactly. Restore point first: restore/before-916 at 107656e, a backup of every branch restored once. The lead re-ran on main: unit tests and the release check; pushed at 10:54; the public site serves 916.
