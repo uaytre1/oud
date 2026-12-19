@@ -346,6 +346,17 @@ export function createOudRecorder({ $, el, audioCtx, playNote, strings, courses,
     cap = null;
     cooldownUntil = performance.now() / 1000 + 0.35;
   }
+  // RO_SELF_MUTE (outside review, site round 2 F2): the app's own sound (Hear, Play last, a string chip) is not taken as a
+  // pluck by the open mic: capture and tuning frames wait until it has finished
+  function muteFor(sec) {
+    cap = null;
+    const until = performance.now() / 1000 + sec;
+    if (until > cooldownUntil) cooldownUntil = until;
+  }
+  function stopPlayback() {
+    if (playAudioEl) { playAudioEl.pause(); playAudioEl = null; }
+    if (playAudioUrl) { URL.revokeObjectURL(playAudioUrl); playAudioUrl = null; }
+  }
 
   function stopMic() {
     pendingMic = null;
@@ -497,33 +508,38 @@ export function createOudRecorder({ $, el, audioCtx, playNote, strings, courses,
     }
   }
 
+  // RO_TUNE_VIEW (outside review, site round 3 HC4): StringTracker.push returns nothing; the reading is tracker.view after
+  // push + tick. Before, every frame of "Check tuning" threw a TypeError and the tuning card never moved.
   function handleTuneFrame(fr, t) {
-    const st = tracker.push(fr, t);
+    if (t < cooldownUntil) fr = { db: -120, clarity: 0, cands: [] };
+    tracker.push(fr, t);
+    tracker.tick(t);
+    const st = tracker.view;
     const outNote = $('#roTuneNote');
     const outCents = $('#roTuneCents');
     const outHint = $('#roTuneHint');
     const card = $('#roTuneCard');
-    if (!st.string || st.mode === 'wait') {
-      if (outHint) outHint.textContent = 'Play one open string at a time';
+    if (!st.string || st.mode === 'wait' || st.mode === 'far') {
+      if (outHint) outHint.textContent = st.mode === 'far' ? 'Not an open string — pluck one open string' : 'Play one open string at a time';
       if (card) card.dataset.state = 'listen';
-      tunedHold.n = null;
       return;
     }
-    const cents = Math.round(st.cents || 0);
-    const inTune = Math.abs(cents) <= IN_TUNE;
+    const val = st.settled ?? st.cents ?? 0;
+    const cents = Math.round(val);
+    const settledOk = st.mode === 'live' && st.settled != null && Math.abs(st.settled) <= IN_TUNE && fr.db > -65;
+    const inTune = st.settled != null ? Math.abs(st.settled) <= IN_TUNE : Math.abs(cents) <= IN_TUNE;
     if (outNote) outNote.innerHTML = `<bdi class="ar">${st.string.ar}</bdi> <small>S${st.string.n} · ${latinName(st.string.midi)}</small>`;
     if (outCents) outCents.textContent = `${cents > 0 ? '+' : ''}${cents}¢`;
-    if (card) card.dataset.state = inTune ? 'ok' : 'warn';
-    if (inTune) {
-      if (outHint) outHint.textContent = '✓ In tune — hold steady';
-      if (tunedHold.n !== st.string.n) { tunedHold = { n: st.string.n, since: t }; }
-      else if (t - tunedHold.since >= 0.35 && !tunedSet.has(st.string.n)) {
+    if (card) card.dataset.state = settledOk ? 'ok' : inTune ? 'listen' : 'warn';
+    if (settledOk) {
+      if (!tunedSet.has(st.string.n)) {
         tunedSet.add(st.string.n);
         renderTuneChips();
-        if (outHint) outHint.textContent = `✓ String ${st.string.n} in tune!`;
       }
+      if (outHint) outHint.textContent = `✓ String ${st.string.n} in tune!`;
+    } else if (inTune) {
+      if (outHint) outHint.textContent = 'Hold steady…';
     } else {
-      tunedHold.n = null;
       if (outHint) outHint.textContent = cents < 0 ? 'Too low — tighten peg' : 'Too high — loosen peg';
     }
   }
@@ -691,6 +707,7 @@ export function createOudRecorder({ $, el, audioCtx, playNote, strings, courses,
         `<small>${done ? '✓ In tune' : latinName(s.midi) + ' · tap to hear'}</small>`);
       b.type = 'button';
       b.addEventListener('click', () => {
+        muteFor(1.7);
         playNote(s.midi, 0, 1.4, 0.7);
         if (tracker) tracker.lock(s.n);
       });
@@ -862,6 +879,8 @@ export function createOudRecorder({ $, el, audioCtx, playNote, strings, courses,
     if (playAudioUrl) { URL.revokeObjectURL(playAudioUrl); playAudioUrl = null; }
     playAudioUrl = URL.createObjectURL(new Blob([last.wav], { type: 'audio/wav' }));
     playAudioEl = new Audio(playAudioUrl);
+    muteFor((last.meta && last.meta.durationS || 2.5) + 0.4);
+    playAudioEl.onended = () => { cooldownUntil = Math.min(cooldownUntil, performance.now() / 1000 + 0.35); };
     playAudioEl.play().catch(() => {});
   }
 
@@ -897,11 +916,13 @@ export function createOudRecorder({ $, el, audioCtx, playNote, strings, courses,
       if (!ex) return;
       const ac = audioCtx(); if (ac.state === 'suspended') await ac.resume();
       if (!plucksReady()) await loadPlucks();
+      const lastN = ex[ex.length - 1];
+      muteFor(lastN ? (lastN.t - ex[0].t) + (lastN.dur || 0.8) + 0.5 : 3.0);
       if (how && how.beats !== null) startGuide(how);   // the light starts with the sound
       if (plucksReady()) playPlucks(ex, ac.currentTime + 0.1, ex[0].t); else ex.forEach((n) => playNote(n.midi, n.t, n.dur, 0.7));
       return;
     }
-    if (step) playNote(step.midi, 0, 1.4, 0.7);
+    if (step) { muteFor(1.75); playNote(step.midi, 0, 1.4, 0.7); }
   });
   $('#roRedo').addEventListener('click', () => {
     if (idx > 0) idx--;
@@ -944,7 +965,7 @@ export function createOudRecorder({ $, el, audioCtx, playNote, strings, courses,
 
   return {
     render,
-    stop: stopMic,
+    stop: () => { stopMic(); stopGuide(); stopPlayback(); },   // RO_TEARDOWN (site round 2 F3): leaving the screen ends the guide and Play last
     start: startMic,
     exportZip,
     getState: () => ({ phase, mode, runNo, idx, total: plan.length, saved: takes.length, isString5Fa: isString5Fa(), strings: curStrings() }),
