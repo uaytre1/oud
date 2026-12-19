@@ -948,6 +948,26 @@ function pruneAfterEar(r, y, NOTES, made) {
   r.ghostPruned = pruned; r.valleyPruned = valleyPruned; r.earOctPromoted = promoted; r.gRenamed = gRenamed; r.restrikeOctFixed = restrikeOctFixed;
 }
 
+// EAR_ROWS_FAST (outside review, speed chat round 5; analyst lab 2026-12-18): buildPlayRows found each low listen-only
+// note's bass twin by scanning every note (O(N^2) a call, on the page). Here the main notes are sorted by time once a call
+// and searched. Lab: the same set as isBassTwinIdx on 9 real readings and on 4x-long copies, before and after promotions
+// and demotions (35,000 checks, 0 different); 4.5-minute copy of ayni: 5.9 -> 0.4 ms a call. Computed once a call, so a
+// note earRefine0 promotes or demotes between calls is seen as before.
+export const EAR_ROWS_FAST = { ON: false };
+export function bassTwinSet(r, NOTES, isG) {
+  const mains = [];
+  r.notes.forEach((x, j) => { if (!isG(x) && NOTES[x[1]]) mains.push(j); });
+  mains.sort((a, b) => r.notes[a][0] - r.notes[b][0] || a - b);
+  const out = new Set();
+  r.notes.forEach((n, idx) => {
+    if (!isG(n) || !NOTES[n[1]]) return;
+    const m = NOTES[n[1]].midi; if (!(m >= 41 && m < 50)) return;
+    const t = n[0]; let lo = 0, hi = mains.length;
+    while (lo < hi) { const q = (lo + hi) >> 1; if (r.notes[mains[q]][0] < t - 0.006) lo = q + 1; else hi = q; }
+    for (let q = lo; q < mains.length && r.notes[mains[q]][0] <= t + 0.006; q++) { const j = mains[q], x = r.notes[j]; if (j !== idx && Math.abs(x[0] - t) <= 0.005 && Math.abs(NOTES[x[1]].midi - m - 12) <= 0.3) { out.add(idx); break; } }
+  });
+  return out;
+}
 async function earRefine0(r, y, NOTES, render, made, onStep = () => {}) {
   if (!r.notes || !r.notes.length) return;
   const st = r.start || 0, off = r.offset || 0;
@@ -999,11 +1019,11 @@ async function earRefine0(r, y, NOTES, render, made, onStep = () => {}) {
   };
   // Build Compare playable rows (main notes + genuine 0 ms LOW_ON bass twins) with real measured gains
   const buildPlayRows = (overrides = {}) => {
-    const raw = [];
+    const raw = [], tw = EAR_ROWS_FAST.ON ? bassTwinSet(r, NOTES, isG) : null;
     for (let i = 0; i < r.notes.length; i++) {
       if (overrides.removeIdx === i) continue;
       const n = r.notes[i];
-      const include = !isG(n) || isBassTwinIdx(i) || overrides.promoteIdx === i;
+      const include = !isG(n) || (tw ? tw.has(i) : isBassTwinIdx(i)) || overrides.promoteIdx === i;
       if (!include) continue;
       const key = overrides.renameIdx === i ? overrides.renameKey : n[1];
       if (!NOTES[key]) continue;
