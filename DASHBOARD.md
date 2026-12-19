@@ -4,7 +4,11 @@ One page to follow the team. Agents update it after every step, and remove what 
 **The owner's live board is https://uaytre1.github.io/oud/dash/** (he reads it on his phone). Update it with `python3 tools/dash_update.py` (see its header), push, and send an ntfy note with the button "Open the live board".
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
-## 2026-12-19 (Claude): live 2026-12-19.914
+## 2026-12-19 (Claude): live 2026-12-19.915
+
+- Live: build 915: tremolos under a drum or voice kept (held-out spans 2 to 14 of 38); "Check tuning" in Record my oud works; clearer mic messages; five small fixes; two speed switches (identical). Not tested on a real iPhone.
+
+## Earlier (19 December): live 2026-12-19.914
 
 - Live: build 914: a tremolo bug after key moves fixed (spans found 12 to 18, false 13 to 7); missed fast strokes added with no new wrong or extra notes; the reader 5 to 10 % faster; long uploads no longer freeze the page (identical results). Not tested on a real iPhone.
 - Next: tremolos under a drum or voice; fast strokes no detector sees.

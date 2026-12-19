@@ -18,7 +18,7 @@ the same code exists and can use faster on-device models for uploads. One owner 
 iPad. It stays in personal development until he says otherwise.
 
 ### 2. Where it stands now
-- **Live build: 2026-12-19.914** (`version.json`), live since 19 December 2026: 913 plus SPAN_MIDI (a live tremolo-pitch bug after key moves fixed), LATE_STROKES (missed fast strokes added, no wrong or extra up), LONG_OPT (faster, identical) and the two long-upload memory switches (no page freeze, identical). Before it: 913 (restore/before-914, a git tag), 912 (restore/before-913), 911, 910, 909, 908, 2026-12-14.4.
+- **Live build: 2026-12-19.915** (`version.json`), live since 19 December 2026: 914 plus TREM_EVIDENCE (tremolos under a drum or voice: held-out spans 2 to 14 of 38), Record my oud's Check tuning working, mic error words, five small fixes, two identical speed switches. Before it: 914 (restore/before-915, a git tag), 913, 912, 911, 910, 909, 908, 2026-12-14.4.
 - **Builds 2026-12-14.1 to .4 (Antigravity, 15 December) have no dated entry below, and `STATE.md` does not know them.** They
   remove more echo and extra notes from uploads, guard the maqam and tremolos, and add a check by the iOS model.
   Antigravity reports: 111 of 111 unit tests, tremolo exam 33 of 34, and no true note lost on the 72 dev clips.
@@ -123,6 +123,12 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 ---
 
 # The last seven days (newest first)
+
+### 2026-12-19 (morning) [claude] Build 2026-12-19.915 is LIVE: tremolos under a drum or voice; Check tuning works
+- A release agent merged fix/trem (Builder 13) and applied five patches from the outside-review analysis (each applied cleanly), switched TREM_EVIDENCE, WIT_LOO and EAR_ROWS_FAST on, and ran every check; the benchmark ON equals Builder 13's numbers exactly.
+- Restore point first: restore/before-915 (a git tag) at 60189b3, a backup of every branch restored once. The lead re-ran on main: 279 of 279 unit tests, release check; pushed at 07:16; the public site serves 915.
+- Numbers: in `STATE.md` "Live now". Not tested: a real iPhone or iPad, the Safari engine.
+- Next: fast-run strokes no detector sees; tremolo strokes the treble click misses (two counters tried and stopped: the trem ledger sections 6 and 7, in the team folder).
 
 ### 2026-12-19 (morning) [claude] Builder 13: TREM_EVIDENCE, tremolos kept in drum and voice scenes by their strokes in the sound (branch fix/trem, off)
 - js/upload-analyze.js lastPass, the strict tremolo rule (scene drums or speech; it wanted 3-4 SURE notes of the span's note): with TREM_EVIDENCE on, a span that rule drops is kept when 4+ notes of its note are written (heard-only counted, purity 0.75) AND the sound holds a stroke train on its pitch (6 attacks in 0.6 s, harmonic comb 14 dB over its floor at the span's pitch, no drum hit).
