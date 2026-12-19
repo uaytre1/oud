@@ -1573,6 +1573,19 @@ function sieve(f, w, F) {
   return match(0) - match(0.5) - 0.05 * empty;
 }
 // notes: [{t, g, key, midi, cand: [{key, midi}]}] -> per note {sieve, pyin, rise}
+// WIT_LOO (outside review, speed chat round 3; analyst lab 2026-12-18): witnesses()' two leave-one-out tunings per note
+// computed from per-key sorted lists (only the note's own key changes when it is left out; o is recomputed over every
+// key as tune() does) instead of a full scan of every note per note: O(N^2 K) -> about O(N K + sum of key counts^2).
+// Lab: identical results (same_reading) on 3 real recordings; no measurable time gain at 37-68 s (the per-note spectra
+// and pYIN dominate); it only matters on long uploads (about 1500+ notes).
+export const WIT_LOO = { ON: false };
+// the median of sorted s with one value equal to x left out (s holds x), exactly as median() of the remaining values
+function medianWithout(s, x) {
+  let lo = 0, hi = s.length; while (lo < hi) { const m = (lo + hi) >> 1; if (s[m] < x) lo = m + 1; else hi = m; }
+  const n = s.length - 1; if (!n) return NaN;
+  const at = (q) => s[q < lo ? q : q + 1];
+  return n % 2 ? at(n >> 1) : (at(n / 2 - 1) + at(n / 2)) / 2;
+}
 function witnesses(A, notes, onStep) {
   const hzK = (m) => m2hz(m + A.off);
   const PK = notes.map((n) => A.peaks(n.t, n.g)), PY = notes.map((n, i) => { onStep && onStep(i / notes.length / 2); return A.pyinF0(n.t, n.g); });
@@ -1585,6 +1598,35 @@ function witnesses(A, notes, onStep) {
     const r = {}; for (const k of keys) r[k] = Number.isFinite(out[k]) ? out[k] : hzK(midiOf[k]) * 2 ** (o / 1200); return r;
   };
   const allKeys = [...new Set(notes.map((n) => n.key))], F2M = READ_MEMO.ON ? notes.map(() => new Map()) : null;
+  if (WIT_LOO.ON && F2M) {
+    const byKey = new Map(); notes.forEach((m, j) => { let a = byKey.get(m.key); if (!a) byKey.set(m.key, a = []); a.push(j); });
+    const S1 = new Map(), M1 = new Map();
+    for (const [k, js] of byKey) { const v = js.map((j) => F1[j]).filter(Number.isFinite); S1.set(k, Float64Array.from(v).sort()); M1.set(k, v.length ? median(v) : NaN); }
+    const finish = (out, keys) => {   // tune()'s last two lines
+      const off = keys.filter((k) => Number.isFinite(out[k])).map((k) => cents(out[k], hzK(midiOf[k]))), o = off.length ? median(off) : 0;
+      const r = {}; for (const k of keys) r[k] = Number.isFinite(out[k]) ? out[k] : hzK(midiOf[k]) * 2 ** (o / 1200); return r;
+    };
+    const f2 = (j, F) => { let v = F2M[j].get(F); if (v === undefined) { v = f0Near(PK[j], F, 40); F2M[j].set(F, v); } return v; };
+    const M2 = new Map();
+    const m2Of = (k, F, skip) => { const v = []; for (const j of byKey.get(k)) if (j !== skip) { const x = f2(j, F); if (Number.isFinite(x)) v.push(x); } return v.length ? median(v) : NaN; };
+    return notes.map((n, i) => {
+      onStep && onStep(0.5 + i / notes.length / 2);
+      const cand = n.cand.map((c) => c.key), allk = [...new Set([...allKeys, ...cand])].sort((a, b) => midiOf[a] - midiOf[b] || (a < b ? -1 : 1));
+      const out1 = {}; for (const k of allk) out1[k] = byKey.has(k) ? (k === n.key && Number.isFinite(F1[i]) ? medianWithout(S1.get(k), F1[i]) : M1.get(k)) : NaN;
+      const T1 = finish(out1, allk), out2 = {};
+      for (const k of allk) {
+        if (!byKey.has(k)) { out2[k] = NaN; continue; }
+        if (k === n.key) { out2[k] = m2Of(k, T1[k], i); continue; }
+        const ck = k + '|' + T1[k]; let v = M2.get(ck); if (v === undefined) { v = m2Of(k, T1[k], -1); M2.set(ck, v); } out2[k] = v;   // untouched by the skip
+      }
+      const T = finish(out2, allk), [f, w] = PK[i];
+      let sv = null, best = -Infinity;
+      if (f.length >= 2) for (const k of cand) { const s = sieve(f, w, T[k]); if (s > best) { best = s; sv = k; } }
+      let py = null;
+      if (Number.isFinite(PY[i])) { let bd = Infinity; for (const k of cand) { const d = Math.abs(cents(PY[i], T[k])); if (d < bd) { bd = d; py = k; } } }
+      return { sieve: sv, pyin: py, rise: sv ? A.rise(T[sv], n.t, n.g) : null };
+    });
+  }
   return notes.map((n, i) => {
     onStep && onStep(0.5 + i / notes.length / 2);
     const cand = n.cand.map((c) => c.key), allk = [...new Set([...allKeys, ...cand])].sort((a, b) => midiOf[a] - midiOf[b] || (a < b ? -1 : 1));
