@@ -54,3 +54,15 @@ test('MAQAM_STEP on: a second step of 1.18 is Bayati, Kurd beside it, not sure',
     assert.equal(nameMaqam(tune(1.0)).fam, 'Kurd', 'a true half step stays Kurd');
   } finally { MAQAM_STEP.ON = false; }
 });
+
+// MAQAM_STEP_SPELL: Bayati's second degree, played 1.17 above the home and written لا♭ (nearest key), is written لا½♭
+import { MAQAM_STEP_SPELL, stepSpellMap } from '../../../js/maqam-name.js';
+import { NOTES } from '../../../js/notes.js';
+test('MAQAM_STEP_SPELL is off by default', () => assert.equal(MAQAM_STEP_SPELL.ON, false));
+test('MAQAM_STEP_SPELL: a neutral step written plain is respelled in Bayati, a true half step is not', () => {
+  const ns = (laFine) => [...[1, 2, 3].map(() => ({ key: 'sol', midi: 55, fine: 54.95 })), ...[1, 2, 3].map(() => ({ key: 'laB', midi: 56, fine: laFine }))];
+  const half = Object.keys(NOTES).find((k) => Math.abs(NOTES[k].midi - 56.5) <= 0.3);
+  assert.equal(stepSpellMap(ns(56.12), { fam: 'Bayati', tonic: 'sol' }, NOTES).get('laB'), half);
+  assert.equal(stepSpellMap(ns(55.97), { fam: 'Bayati', tonic: 'sol' }, NOTES).size, 0, 'played as a half step: kept');
+  assert.equal(stepSpellMap(ns(56.12), { fam: 'Kurd', tonic: 'sol' }, NOTES).size, 0, 'a Kurd name: kept');
+});

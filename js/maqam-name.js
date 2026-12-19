@@ -267,6 +267,32 @@ export function fineFromTrack(res, track, appKeys) {
 // written: the app's half-flat keys sit only 0.3 from the plain ones), every note of that name is respelled to the maqam's note in the same octave. Nothing else changes: no time,
 // no other name, no note added or removed. A recording with no quarter tones named a maqam without them changes nothing.
 export const MAQAM_SPELL = { ON: false, SNAP: 0.2, SHARE: 0.6, MIN: 2 };
+// MAQAM_STEP_SPELL (2026-12-19, Builder 17, OFF; the owner: "get the main notes" right): a note is WRITTEN as a degree of
+// the maqam the namer names, however the player tunes it. Measured on a teacher's دمعة حزن (بياتي on صول, all 65 main notes
+// known): 9 of the 11 main notes still wrong were his لا½♭ written لا♭; their measured pitch is 1.17 half steps above his
+// home (median of 9, 1.14-1.35), so the nearest key is لا♭ (0.12 away) and the reader, which names each note by the nearest
+// key of its fitted scale, writes لا♭. Bayati's second degree is لا½♭ however low the player takes it, and the namer only
+// calls a tune Bayati when that step is neutral (MAQAM_STEP: 1.1 or more). ON: when the first name is a family whose second
+// step is 1.5 (Bayati, Saba), every written key one plain half step above the home (any octave) whose notes measure (median,
+// MIN notes or more, against the home's own measured pitch) LO to HI above the home is respelled to the half-flat key
+// between: notes, tremolo spans and their pitch numbers. The same band as MAQAM_STEP, so the name and the notes agree. A
+// note played as a true half step (under LO) keeps its plain name. OFF: as before.
+export const MAQAM_STEP_SPELL = { ON: false, LO: 1.1, HI: 1.75, MIN: 2 };
+export function stepSpellMap(notes, name, keys) {   // notes: [{ key, midi, fine }]; name: { fam, tonic (SOLFA name) } -> Map key -> key
+  const out = new Map(), fam = FAMS[name.fam] ? name.fam : null, tonic = SOLFA.indexOf(name.tonic);
+  if (!fam || FAMS[fam][1] !== 1.5 || tonic < 0) return out;
+  const dev = (n) => (Number.isFinite(n.fine) && Math.abs(n.fine - n.midi) < 0.8 ? n.fine - n.midi : null);
+  const hd = notes.filter((n) => pcf(n.midi) === tonic && Number.isInteger(n.midi)).map(dev).filter((v) => v != null), hRef = med(hd) ?? 0;
+  const by = new Map(); for (const n of notes) if (n.key && pcf(n.midi) === pcf(tonic + 1) && Number.isInteger(n.midi)) (by.get(n.key) || by.set(n.key, []).get(n.key)).push(n);
+  for (const [key, g] of by) {
+    const d = g.map(dev).filter((v) => v != null); if (d.length < MAQAM_STEP_SPELL.MIN) continue;
+    const step = 1 + med(d) - hRef; if (step < MAQAM_STEP_SPELL.LO || step > MAQAM_STEP_SPELL.HI) continue;
+    const w = keys[key]?.midi, target = w + 0.5;
+    const to = Object.keys(keys).filter((k) => Number.isFinite(keys[k]?.midi) && Math.abs(keys[k].midi - target) <= 0.3).sort((a, b) => Math.abs(keys[a].midi - target) - Math.abs(keys[b].midi - target))[0];
+    if (to && to !== key) out.set(key, to);
+  }
+  return out;
+}
 // notes: [{ key, midi, fine }], name: { fam, tonic } (tonic as a SOLFA name or a pitch class), keys: { key: { midi } }
 // -> [{ i, from, to }]
 export function spellChanges(notes, name, keys) {
@@ -304,6 +330,15 @@ export function applyMaqamName(res, track, appKeys) {
     const ch = spellChanges(idx.map((i, k) => ({ key: res.notes[i][1], fine: f[k].fine })), m, appKeys);
     for (const c of ch) res.notes[idx[c.i]][1] = c.to;
     res.maqamSpelled = ch.map((c) => ({ t: res.notes[idx[c.i]][0], from: c.from, to: c.to }));
+  }
+  if (MAQAM_STEP_SPELL.ON) {   // MAQAM_STEP_SPELL (off): Bayati's second degree written as Bayati's, from the measured step
+    const f = fineFromTrack(res, track, appKeys), idx = res.notes.map((n, i) => (appKeys[n[1]] ? i : -1)).filter((i) => i >= 0);
+    const map = stepSpellMap(idx.map((i, k) => ({ key: res.notes[i][1], midi: appKeys[res.notes[i][1]].midi, fine: f[k].fine })), m, appKeys);
+    if (map.size) {
+      let n = 0; for (const i of idx) if (map.has(res.notes[i][1])) { res.notes[i][1] = map.get(res.notes[i][1]); n++; }
+      for (const L of [res.tremolo, res.tremDoubled]) for (const sp of L || []) if (map.has(sp.key)) { sp.key = map.get(sp.key); if (typeof sp.midi === 'number') sp.midi = appKeys[sp.key].midi; }
+      res.maqamStepSpelled = { keys: [...map], notes: n };
+    }
   }
   return res;
 }
