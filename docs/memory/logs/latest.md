@@ -18,7 +18,7 @@ the same code exists and can use faster on-device models for uploads. One owner 
 iPad. It stays in personal development until he says otherwise.
 
 ### 2. Where it stands now
-- **Live build: 2026-12-19.918** (`version.json`), live since 19 December 2026: 917 plus the maqam right on an oud tuned far down (TUNE_RANGE, MAQAM_STEP, MAQAM_STEP_SPELL) and the cleaned pluck bank. Before it: 917 (restore/before-918, a git tag), 916, 915, 914, 913, 912, 911, 910, 909, 908, 2026-12-14.4.
+- **Live build: 2026-12-19.919** (`version.json`), live since 19 December 2026: 918 plus the two looks (Recital, Songbook) as a normal Settings choice. Before it: 918 (restore/before-919, a git tag), 917, 916, 915, 914, 913, 912, 911, 910, 909, 908, 2026-12-14.4.
 - **Builds 2026-12-14.1 to .4 (Antigravity, 15 December) have no dated entry below, and `STATE.md` does not know them.** They
   remove more echo and extra notes from uploads, guard the maqam and tremolos, and add a check by the iOS model.
   Antigravity reports: 111 of 111 unit tests, tremolo exam 33 of 34, and no true note lost on the 72 dev clips.
@@ -123,6 +123,10 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 ---
 
 # The last seven days (newest first)
+
+### 2026-12-19 (afternoon, later) [claude] Build 2026-12-19.919 is LIVE: Recital and Songbook for everyone
+- The owner: "apply them , make it a choice the user chooses what he likes". js/study.js LOOKS: the looks without the preview link, Recital by default; data-preview (Astra's trials) only with the link. Every release check passed; screenshots of 8 screens in 3 looks at 390 px. Pushed at 15:12; the site serves 919.
+- Not tested: a real iPhone, Safari. Next: finish Astra's point 10 (the remaining screens, 19 style faults, no scrolling) after step 3 (rhythm, Simple mode, decorations).
 
 ### 2026-12-19 (afternoon) [claude] Build 2026-12-19.918 is LIVE: the maqam on low-tuned ouds, every pluck clean
 - The lead (alone, the owner's order 66) merged fix/lowtune, switched TUNE_RANGE, MAQAM_STEP and MAQAM_STEP_SPELL on after the judge's run and its own run with all three, put the cleaned bank-v2 in media/plucks (encoded as the live bank, plucks.json unchanged, sw.js media revs updated), updated the unit tests that pinned the old defaults, ran every release check. Restore point first: restore/before-918 at a3e22d3, a backup of every branch. Pushed at 14:38; the public site serves 918.
