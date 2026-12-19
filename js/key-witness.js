@@ -45,7 +45,9 @@ export const KEY_WITNESS = { ON: true, MARGIN: 0.1, FULL: true, HIGH: 3.0, LOW: 
 // (A = 494 Hz); people tune DOWN (390, 400, 415 Hz). ON: (1) the best move is taken only among tunings from LOW to UP_MAX
 // half steps (the فا-string reading of +5 kept as before; no move is always allowed); (2) a note counts as a steady open
 // string at STEADY_REL times the recording's own pressed-note scatter (median) when that is above 3 cents (an echoing
-// room or a course whose two strings beat makes every note less steady; the open strings stay the steadiest). OFF: as before.
+// room or a course whose two strings beat makes every note less steady; the open strings stay the steadiest); (3) a steady
+// low note under the neck's reach is an open low course (strings 5 and 6 are tuned many ways) and is not counted out of reach;
+// (4) FLAT: 2 pressed names at 1 cent or less (a made, separated or pitch-corrected copy) refuse a move. OFF: as before.
 
 const TOP3 = [60, 55, 50], FULL6 = [60, 55, 50, 45, 41, 36];
 const hz = (m) => 440 * 2 ** ((m - 69) / 12);
@@ -184,7 +186,11 @@ export function decide(c, midis, off, opt = KEY_WITNESS) {
   // open strings alone moved +5 into Bayati on لا with the middle note on دو 48; its truth is not known).
   if (opt.REG_MIN != null && midis.length) { const s = [...midis].sort((p, q) => p - q), md = s[Math.floor(s.length / 2)] - x1;
     if (md < opt.REG_MIN) return no(`${x1 > 0 ? '+' : ''}${x1} would put the middle of the tune on ${md.toFixed(1)}, below the ري string`); }
-  const n1 = neck(midis, x1, lowOpen(c, x1)), n0 = neck(midis, 0, lowOpen(c, 0));
+  // TUNE_RANGE: a steady low note under the neck's reach is an open low course, whatever it is tuned to (strings 5 and 6
+  // are tuned to فا, صول, ري, دو ...): its notes count as in reach, for the move and for no move alike
+  const lowC = opt.TUNE_RANGE ? (x) => { const lo = (lowOpen(c, x) ? 36 : 41) + x - 0.3; return new Set([...c].filter(([m, [n, s]]) => m < lo && n >= 3 && s <= lim).map(([m]) => m)); } : null;
+  const nk = (x) => { const L = lowC && lowC(x); return neck(L && L.size ? midis.filter((m) => !L.has(Math.round(m * 10) / 10)) : midis, x, lowOpen(c, x)); };
+  const n1 = nk(x1), n0 = nk(0);
   if (n1 < n0 - opt.VETO) return no(`the neck speaks against ${x1 > 0 ? '+' : ''}${x1} (${n1.toFixed(2)} of the notes in reach, ${n0.toFixed(2)} without a move)`);
   return { move: x1, x1, why: 'both witnesses' };
 }

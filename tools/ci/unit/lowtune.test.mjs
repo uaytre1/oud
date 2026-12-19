@@ -27,6 +27,15 @@ test('TUNE_RANGE on: pressed notes as steady as open strings (a made or separate
   assert.equal(d.move, 0); assert.match(d.why, /as steady as open strings/);
 });
 
+// a فا-string oud 2.73 half steps low whose low course rings steady under the neck's reach (43 written, 10 notes, 5.2 cents)
+const F = new Map([[41, [4, 61.4]], [43, [10, 5.2]], [46, [5, 4.4]], [48, [8, 14.1]], [50, [5, 48.8]], [51, [3, 23.7]], [53, [31, 4.4]], [55, [45, 3]],
+  [56.5, [30, 4.4]], [58, [39, 11.8]], [60, [53, 1.5]], [62, [43, 10.4]], [63, [32, 9.6]], [65, [10, 0]], [67, [16, 8.1]]]);
+const fm = []; for (const [m, [n]] of F) for (let i = 0; i < n; i++) fm.push(m);
+test('TUNE_RANGE: a steady low course under the reach is an open string, not a note out of reach', () => {
+  assert.match(decide(F, fm, -2.73).why, /the neck speaks against \+5/);
+  assert.equal(decide(F, fm, -2.73, { ...KEY_WITNESS, TUNE_RANGE: true }).move, 5);
+});
+
 // a Bayati tune on sol whose second step is played at 1.18 half steps (low), with phrase ends on sol
 const tune = (step) => {
   const ph = [[55, 55 + step, 58, 60, 58, 55 + step, 55], [60, 62, 63, 62, 60, 58, 55 + step, 55], [63, 62, 60, 58, 55 + step, 55], [58, 60, 58, 55 + step, 55]];
