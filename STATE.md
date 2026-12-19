@@ -19,7 +19,13 @@ Private investigation only. No change to the published build. Upload interruptio
 - More videos (2026-12-13, lead): a named mordent (Oud Soloist part two), the reversed risha slowly with down / up said, slides and vibrato without talking, and 20 down + 20 up plucks on one note would let these be labelled (research/technique-videos-2026-12-13/TECHNIQUES.md section F).
 - By ear (critic, 2026-12-12): (1) your ±0.45 "right" window accepts Bayati's مي½♭ anywhere between مي♭ and مي; tighten to ±0.30 on quarter tones? (2) Fade the higher/lower help in Blind round 3 and in Review (research says less help sticks better)? (3) Fold the new echo game into the existing "Notes by ear" practice (with the drone) instead of a third by-ear game?
 
-## Live now: build 2026-12-19.922 (Claude, live since 19 December 2026, 15:49)
+## Live now: build 2026-12-19.923 (Claude, live since 19 December 2026, 17:25)
+- 922 plus RHYTHM (js/rhythm.js) and STROKES_OUT (the reading gives every stroke's time): an upload's إيقاع (عربي, مقسوم, نقازي, the five-stroke risha) read from the cycle of its strokes, saved with the song and shown on its page only when sure (the cycle must hold across the recording). Measured: دمعة حزن عربي, هبت رياح الصيف نقازي, the tremolo clip and a teacher's free playing not sure, a built near-even case not sure (never sure-and-wrong). The reading's notes are unchanged: the certain real songs 213 of 244, اعبر 141, identical.
+- Checked: 299 of 299 unit tests, release check, docs check, the offline update test, an update from the real 922 files, a real-page upload of دمعة حزن (saved: إيقاع عربي, sure), the upload review, the smoke test, a walk at 390 px. The public site serves 922.
+- NOT tested: a real iPhone or iPad (the native fixes, the octave check and keep solo need one), the Safari engine.
+- To go back: restore/before-923 (a git tag; build 922), with a backup of every branch; or RHYTHM.ON = false. Earlier: restore/before-922 to -908.
+
+## Earlier: build 2026-12-19.922 (live on 19 December until 17:25)
 - 921 plus EXPRESSIVE (js/study.js ASTRA): Astra's expressive pluck sound (sound C: each pluck's attack and level vary, so repeats do not sound alike) for everyone. He heard A (today) against B on دمعة حزن: "astra is better apply it". Only what is played changes; The Ear renders without it, so the reading is unchanged (the certain real songs read the same).
 - The iPhone project (Oud Team/iOS, private) also got Astra's native Swift fixes from its Studio 906 copies, never merged before: the Core ML models released between stages and on errors, a safer page-to-native bridge (format, 5-minute cap, chunk size, a stale session cleared after a reload), keepSolo (iOS commit 8433d5c); simulator build passed.
 - Checked: 299 of 299 unit tests, release check, docs check, the offline update test, an update from the real 921 files, the upload review, the smoke test, a walk at 390 px. The public site serves 922.
