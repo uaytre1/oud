@@ -18,7 +18,7 @@ the same code exists and can use faster on-device models for uploads. One owner 
 iPad. It stays in personal development until he says otherwise.
 
 ### 2. Where it stands now
-- **Live build: 2026-12-19.923** (`version.json`), live since 19 December 2026: 922 plus the rhythm of an upload (إيقاع عربي, نقازي ... when sure). Before it: 921 (restore/before-923, a git tag), 920, 919, 918, 917, 916, 915, 914, 913, 912, 911, 910, 909, 908, 2026-12-14.4.
+- **Live build: 2026-12-19.924** (`version.json`), live since 19 December 2026: 923 plus a quicker tuner verdict (about 0.2 s). Before it: 921 (restore/before-924, a git tag), 920, 919, 918, 917, 916, 915, 914, 913, 912, 911, 910, 909, 908, 2026-12-14.4.
 - **Builds 2026-12-14.1 to .4 (Antigravity, 15 December) have no dated entry below, and `STATE.md` does not know them.** They
   remove more echo and extra notes from uploads, guard the maqam and tremolos, and add a check by the iOS model.
   Antigravity reports: 111 of 111 unit tests, tremolo exam 33 of 34, and no true note lost on the 72 dev clips.
@@ -123,6 +123,10 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 ---
 
 # The last seven days (newest first)
+
+### 2026-12-19 (night) [claude] Build 2026-12-19.924 is LIVE: a quicker tuner
+- His order (19 Dec): make the app tuner as quick as the separate tuning page; Pushed at 20:53; Xcode synced.
+- Next: Simple mode toward perfect (order 98): passing notes out by phrase recurrence, measured against the teacher.
 
 ### 2026-12-19 (night) [claude] Video sound standard VS-1, version labels, محمد (the owner's upload); weekly usage at the 90 % line
 - Video maker (private, its own git): `engine/STANDARD - video sound.md` (VS-1): every video plays through the live app's own

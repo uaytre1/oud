@@ -19,7 +19,13 @@ Private investigation only. No change to the published build. Upload interruptio
 - More videos (2026-12-13, lead): a named mordent (Oud Soloist part two), the reversed risha slowly with down / up said, slides and vibrato without talking, and 20 down + 20 up plucks on one note would let these be labelled (research/technique-videos-2026-12-13/TECHNIQUES.md section F).
 - By ear (critic, 2026-12-12): (1) your ±0.45 "right" window accepts Bayati's مي½♭ anywhere between مي♭ and مي; tighten to ±0.30 on quarter tones? (2) Fade the higher/lower help in Blind round 3 and in Review (research says less help sticks better)? (3) Fold the new echo game into the existing "Notes by ear" practice (with the drone) instead of a third by-ear game?
 
-## Live now: build 2026-12-19.923 (Claude, live since 19 December 2026, 17:25)
+## Live now: build 2026-12-19.924 (Claude, live since 19 December 2026, 20:53)
+- 923 plus TUNE_QUICK (js/tuner.js): the tuner's verdict (in tune / tighten / loosen) comes after about 0.2 s instead of 0.4 s. Measured with a WAV as the mic: test plucks 0.39-0.41 -> 0.17-0.20 s; his own recorded plucks (an open-string drill): verdicts before the next pluck 15 -> 28 of 38, median error 4.1 -> 3.5 cents. The 3-cent green and the pair check are unchanged.
+- Checked: 299 of 299 unit tests, release check, docs check, the offline update test, an update from the real 923 files, the upload review, the smoke test, a walk at 390 px. The public site serves 922.
+- NOT tested: a real iPhone or iPad (the native fixes, the octave check and keep solo need one), the Safari engine.
+- To go back: restore/before-924 (a git tag; build 923), with a backup of every branch; or TUNE_QUICK = false. Earlier: restore/before-923 to -908.
+
+## Earlier: build 2026-12-19.923 (live on 19 December until 20:53)
 - 922 plus RHYTHM (js/rhythm.js) and STROKES_OUT (the reading gives every stroke's time): an upload's إيقاع (عربي, مقسوم, نقازي, the five-stroke risha) read from the cycle of its strokes, saved with the song and shown on its page only when sure (the cycle must hold across the recording). Measured: دمعة حزن عربي, هبت رياح الصيف نقازي, the tremolo clip and a teacher's free playing not sure, a built near-even case not sure (never sure-and-wrong). The reading's notes are unchanged: the certain real songs 213 of 244, اعبر 141, identical.
 - Checked: 299 of 299 unit tests, release check, docs check, the offline update test, an update from the real 922 files, a real-page upload of دمعة حزن (saved: إيقاع عربي, sure), the upload review, the smoke test, a walk at 390 px. The public site serves 922.
 - NOT tested: a real iPhone or iPad (the native fixes, the octave check and keep solo need one), the Safari engine.
