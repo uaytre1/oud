@@ -8,7 +8,7 @@ import { applyRestrikeAfter } from '../../../js/ear.js';
 import { _debug } from '../../../js/upload-analyze.js';
 import { NOTES } from '../../../js/notes.js';
 
-test('UNSURE_WITNESS is off', () => { assert.equal(UNSURE_WITNESS.ON, false); });
+test('UNSURE_WITNESS is off', () => { assert.equal(UNSURE_WITNESS.ON, false); assert.equal(UNSURE_WITNESS.OTHER, false); });
 
 test('the witness confirms only the written pitch, in its octave, nearer it than a neighbour', () => {
   const own = [51.3, 52, 53, 55];

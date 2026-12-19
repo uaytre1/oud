@@ -16,10 +16,20 @@
 //   made-dev  (204 right, 38 wrong, 7 extra heard-only): sieve alone 139/5/0; this witness (MARGIN, SCENE) 101/0/0; THREE 58/0/0
 //   made-held (132 right, 164 wrong, 27 extra): sieve alone 84/55/7; this 35/0/0; THREE 28/0/0 (without SCENE 54/33/1)
 //   certain real songs (17 right, 4 wrong heard-only): 4/0/0 both forms
+// JUDGED on the fast benchmark (live-915 readings + the after-list, fastbench --unsure --after; wrong, extra, missed and
+// tremolo spans unchanged in every row; tremolo exam 34 of 34; a fresh reading with the switch = the post-step):
+//   default (sieve ok):  made-dev sure-right 458 -> 559, made-held 256 -> 291, certain real songs 213 -> 217, abor sure 113 -> 117
+//   THREE:               made-dev 458 -> 516, made-held 256 -> 284, real 213 -> 217
+//   OTHER (+ default):   made-dev 458 -> 583, made-held 256 -> 303, real 213 -> 219 (chosen after the held rows were seen)
 // WRITE: into r.promoteAfter ([{t, key}], t relative to r.start), made after The Ear Pass by js/ear.js applyRestrikeAfter,
 // as KEY_GATE's demoteAfter: the bench (fastbench --after) applies the same list. ON false: analyze() does not call it.
 import { NAMER_DACF, namePick } from './repick.js';
-export const UNSURE_WITNESS = { ON: false, AGREE: 0.5, MARGIN: true, OWN: 2, THREE: false, SCENE: true };
+import { scoreOudEvent } from './oud-gate.js';
+export const UNSURE_WITNESS = { ON: false, AGREE: 0.5, MARGIN: true, OWN: 2, THREE: false, SCENE: true, OTHER: false, CLICK: 1.5 };
+// OTHER: also heard-only notes the sieve named OTHERWISE but the reader's own pYIN named as written (whyHeard 'sieve other'):
+// there the sieve is the dissent, so the note needs pYIN on its own sound (MARGIN), the Diff-ACF of the sound it ADDS naming
+// its class (two readers of the new sound, independent of the reader's pYIN window) AND the pick's treble click of CLICK dB
+// (js/oud-gate.js scoreOudEvent hiJump, LATE_STROKES's bar): a ringing note under a stroke has no click of its own.
 
 const fold = (d) => ((d + 6) % 12 + 12) % 12 - 6;
 // v: namePick's witnesses; m: the written sounding pitch; own: sounding pitches of the reading's own keys
@@ -48,11 +58,14 @@ export function unsureWitness(y, res, appKeys, A, K = UNSURE_WITNESS) {
     N.forEach((n, i) => {
       if (n[3] !== 'g' || mid(n[1]) == null) return;
       const w = W[i] || {};
-      if (!same(w.sieve, n[1])) return;                                        // the first witness: the reader's own sieve
-      if (same(w.pyin, n[1]) && w.rise != null && w.rise >= 5) return;          // demoted by a later rule: left as it is
+      const other = !same(w.sieve, n[1]);
+      if (other && !(K.OTHER && w.sieve != null && same(w.pyin, n[1]))) return;   // the first witness: the reader's own sieve (OTHER: its pYIN)
+      if (!other && same(w.pyin, n[1]) && w.rise != null && w.rise >= 5) return;  // demoted by a later rule: left as it is
       const m = mid(n[1]) + off, nx = next.find((u) => u > n[0] + 0.02);
       const v = namePick(y, st + n[0], m, nx == null ? null : st + nx, A.rfft);
-      if (confirms(v, m, own, K)) res.promoteAfter.push({ t: n[0], key: n[1] });
+      if (!confirms(v, m, own, other ? { ...K, THREE: true } : K)) return;
+      if (other && !(scoreOudEvent(y, st + n[0], 440 * 2 ** ((m - 69) / 12), 22050).hiJump >= K.CLICK)) return;
+      res.promoteAfter.push({ t: n[0], key: n[1] });
     });
   } finally { Object.assign(NAMER_DACF, saved); }
   return res.promoteAfter.length;
