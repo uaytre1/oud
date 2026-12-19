@@ -18,7 +18,7 @@ the same code exists and can use faster on-device models for uploads. One owner 
 iPad. It stays in personal development until he says otherwise.
 
 ### 2. Where it stands now
-- **Live build: 2026-12-19.917** (`version.json`), live since 19 December 2026: 916 plus the refined فا pluck sound (Astra's mix bank, MIX_TONE); UNSURE_WITNESS merged but off. Before it: 916 (restore/before-917, a git tag), 915, 914, 913, 912, 911, 910, 909, 908, 2026-12-14.4.
+- **Live build: 2026-12-19.918** (`version.json`), live since 19 December 2026: 917 plus the maqam right on an oud tuned far down (TUNE_RANGE, MAQAM_STEP, MAQAM_STEP_SPELL) and the cleaned pluck bank. Before it: 917 (restore/before-918, a git tag), 916, 915, 914, 913, 912, 911, 910, 909, 908, 2026-12-14.4.
 - **Builds 2026-12-14.1 to .4 (Antigravity, 15 December) have no dated entry below, and `STATE.md` does not know them.** They
   remove more echo and extra notes from uploads, guard the maqam and tremolos, and add a check by the iOS model.
   Antigravity reports: 111 of 111 unit tests, tremolo exam 33 of 34, and no true note lost on the 72 dev clips.
@@ -123,6 +123,11 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 ---
 
 # The last seven days (newest first)
+
+### 2026-12-19 (afternoon) [claude] Build 2026-12-19.918 is LIVE: the maqam on low-tuned ouds, every pluck clean
+- The lead (alone, the owner's order 66) merged fix/lowtune, switched TUNE_RANGE, MAQAM_STEP and MAQAM_STEP_SPELL on after the judge's run and its own run with all three, put the cleaned bank-v2 in media/plucks (encoded as the live bank, plucks.json unchanged, sw.js media revs updated), updated the unit tests that pinned the old defaults, ran every release check. Restore point first: restore/before-918 at a3e22d3, a backup of every branch. Pushed at 14:38; the public site serves 918.
+- Numbers: in `STATE.md` "Live now". Not tested: a real iPhone or iPad, the Safari engine.
+- Next: the video maker reads with the 918 reader (tested: 219 of 221 notes the same on دمعة حزن, same maqam); then step 3 (the owner's order 68): the rhythm, Simple mode by the teacher's truth (Support/State/exam/simple-mode/FINDINGS.md), the upload understanding the song.
 
 ### 2026-12-19 (day) [claude] Build 2026-12-19.917 is LIVE: the refined فا pluck sound
 - A release agent merged fix/unsure (UNSURE_WITNESS, kept OFF: one more sure-wrong note on حب من تحب Player 1 through the real page) and put Astra's refined pluck bank in place with MIX_TONE ON; the benchmark is identical with and without the bank (The Ear keeps its own). Restore point first: restore/before-917 at 0bd0132, a backup of every branch restored once. The lead re-ran on main: unit tests and the release check; pushed at 13:34; the public site serves 917.

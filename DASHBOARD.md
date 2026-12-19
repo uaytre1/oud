@@ -4,7 +4,11 @@ One page to follow the team. Agents update it after every step, and remove what 
 **The owner's live board is https://uaytre1.github.io/oud/dash/** (he reads it on his phone). Update it with `python3 tools/dash_update.py` (see its header), push, and send an ntfy note with the button "Open the live board".
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
-## 2026-12-19 (Claude): live 2026-12-19.917
+## 2026-12-19 (Claude): live 2026-12-19.918
+
+- Live: build 918: the maqam right on ouds tuned far down (the teacher's دمعة حزن: Bayati on sol, 65 of 65 main notes) and every pluck clean. Not tested on a real iPhone.
+
+## Earlier (19 December): live 2026-12-19.917
 
 - Live: build 917: the refined فا pluck sound (no clashing second tone, less hiss). The unsure-notes fix is in but off (one more wrong note through the real page). Not tested on a real iPhone.
 
