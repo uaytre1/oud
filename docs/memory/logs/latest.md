@@ -124,6 +124,14 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 
 # The last seven days (newest first)
 
+### 2026-12-19 (night) [claude] Builder 11: an honest made sound, the new baseline, where missed strokes are lost; FAST_PICKS failed (branch fix/strokes, off)
+- The fast benchmark (Builder 10's fastbench.mjs, now on fix/strokes 58bc6e6): pressed notes get a finger wobble (12 cents sd, kept on one finger), open strings stay exact; sets re-made, same notes and halves.
+- New baseline on live 913: made-dev right 634 (430 sure), missed 348, wrong 54, extra 9; made-held right 370 (239 sure), missed 462, wrong 237, extra 39; tremolo spans dev 12/27, held 0/38; certain real songs 209/244 sure; tremolo exam 34/34.
+- tools/lab/exam/lost.mjs (new): where each missed stroke is lost. made-dev 348: no onset detector 156, one detector only 130 (267 of these 286 under 90 ms after the stroke before), picked but silently unwritten 48. made-held 462: no detector 204, one detector 146, dropped as not oud 62 (voice pieces).
+- FAST_PICKS (js/fast-picks.js + one hook in analyze and one in the result, sw.js lists it; OFF): a second pick look at half the detector bars, only within 0.15 s after a pick; form 2 writes only sure notes from it. Dev: right 634 -> 648, missed 348 -> 340, nothing up. Held: right 370 -> 365, missed 462 -> 470, wrong and extra up; real wrong sure 3 -> 5; tremolo exam 34 -> 33. FAILED, stays off; the next form adds the strokes last, on the finished notes.
+- Tested: node only (fastbench parts, whole unit suite, check_docs). Not tested: a browser, a real iPhone. Notes: Support/State/exam/strokes/ledger.md.
+- Next: FAST_PICKS form 3 (late adds named from their own sound, fix/picks NAMER_DACF + PAIR); the non-oud gate on the voice pieces.
+
 ### 2026-12-19 (night) [claude] Builder 11: the key on a low-tuned oud (branch fix/lowkey, switch KEY_WITNESS.UP_PROOF, OFF)
 - Cause, measured on the cached 912 readings: on 3 of the fast benchmark's 4 low made pieces readTuning had the right key (the oud 2.29 low); the KEY check (KEY_ON) then tuned the oud UP 3 or 1 half steps, because the true high notes of a tune on strings 1-2 (high sol, high la half-flat) are the gaps of the app's key list. حب من تحب whole is read right by the same check (+3.05): the two are the same sounds; only the open strings tell them apart.
 - UP_PROOF (49fc076, js/key-witness.js + keyQuick[2] in readTuning, written only when on): a KEY-check up move is undone when witness 1 names another place for the open strings (a number, not 0); when it names nothing, the move stands.
