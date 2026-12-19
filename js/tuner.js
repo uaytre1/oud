@@ -417,7 +417,7 @@ const centsWords = (c) => { const r = Math.round(Math.abs(c)); return r === 0 ? 
  * Elements (index.html #tunerView): #tuStrings #tuCard #tuLevel #tuMode #tuString #tuLatin #tuGauge #tuNote #tuWord
  * #tuCents #tuHint #tuHear #tuOct #tuSeg #tuSkip #tuStart #tuRef #tuRefSheet #tuRefB #tuRefYes #tuRefNo.
  */
-export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning = null, refPitch = null, songNotes = null, playTone = null, guide = null, back = null, after = null }) {
+export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning = null, refPitch = null, songNotes = null, playTone = null, guide = null, back = null, after = null, onTuned = null }) {
   const $ = (s) => document.querySelector(s);
   const ui = { card: $('#tuCard'), str: $('#tuString'), note: $('#tuNote'), latin: $('#tuLatin'), word: $('#tuWord'), cents: $('#tuCents'), hint: $('#tuHint'),
     mode: $('#tuMode'), lvl: $('#tuLevel'), list: $('#tuStrings'), btn: $('#tuStart'), hear: $('#tuHear'), oct: $('#tuOct'), seg: $('#tuSeg'), skip: $('#tuSkip'),
@@ -656,7 +656,7 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
       settledBy.set(s.n, v.settled); courseOf(s).forEach((x) => settledBy.set(x.n, v.settled));
       refCheck();
       const pq = P.plucks, pairOk = !paired(s) || (pq.length === 2 && pq.every((q) => Math.abs(q.v) <= IN_TUNE_FINE + 1) && Math.abs(pq[0].v - pq[1].v) <= PAIR_GAP);
-      if (v.inTune && pairOk) { courseOf(s).forEach((x) => tunedNow.add(x.n)); tickAt = Date.now(); }
+      if (v.inTune && pairOk) { courseOf(s).forEach((x) => tunedNow.add(x.n)); tickAt = Date.now(); onTuned?.(s.n); }
       else if (Math.abs(v.settled) > TICK_LOSE) courseOf(s).forEach((x) => tunedNow.delete(x.n));
       if (suggest && tunedNow.has(suggest)) suggest = null;
     }

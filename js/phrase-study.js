@@ -212,7 +212,8 @@ export function createPhraseStudy({ $, selected, neckSVG, where, busy }) {
       }
     }
     const ramp = Math.min(end, Math.max(2, Math.round(fade * sr)));
-    for (let i = 1; i <= ramp; i++) y[end - i] *= (i - 1) / (ramp - 1);
+    if (ramp >= 2) for (let i = 1; i <= ramp; i++) y[end - i] *= (i - 1) / (ramp - 1);   // site review R4 F3: a 1-sample layer gave 0/0
+    else if (end === 1) y[0] = 0;
     return b;
   }
   function alternating(guide, leave) {

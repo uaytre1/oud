@@ -375,7 +375,7 @@ function route() {
   window.scrollTo(0, 0);
   // his plucks ready before the first Listen; never while Slowly / In time start (decoding them made Slowly miss notes)
   if (PLUCKS_ON && (name === 'songView' || (name === 'lesson' && step === 'listen'))) loadPlucks();
-  if (name === 'tunerView') markDay('tune');
+  // TUNE_TICK (site review R1 F8): opening the tuner no longer ticks "Tune your oud"; a string heard in tune does (onTuned)
   if (name !== 'songView') { svGap++; const au = $('#svAudio'); if (au && !au.paused) au.pause(); $('#svPlayer')?.classList.remove('playing'); }   // SONG_V3
   ({ contrastView: () => contrast.render(), instrumentView: () => instrumentStudy.render(), phraseView: () => phraseStudy.render(), welcomeView: renderWelcome, home: renderHome, songsView: renderSongs, practiceView: renderPractice, echoView: () => coach.echo.render(), taqsimView: () => coach.taqsim.render(), tremoloView: () => coach.tremolo.render(), writeView: () => coach.write.render(), toneView: () => coach.tone.render(), uploadView: () => upload.render(), quizView: () => quiz.render(), songView: renderSong, lesson: renderLesson, tunerView: () => tuner.render(), dailyView: renderDaily, paceView: () => pace.render(), pathView: () => path.render(), settingsView: renderSettings, recordOudView: () => oudRec.render() })[name]();
   renderOudLinks();
@@ -4320,7 +4320,7 @@ function openSettings() {
 }
 async function renderRecBox() {
   const box = $('#recBox'); box.innerHTML = '';
-  if (!version.media) { box.append(el('p', 'muted small', `${version.name} has no recording. Choose a version marked “real timing”.`)); return; }
+  if (!version.media) { box.append(el('p', 'muted small', `${version.name} ${version.paced ? 'has no recording. Choose a version marked “real timing”.' : 'keeps the real rhythm but has no recording of its own. Choose the version it was made from to hear the player.'}`)); return; }
   const rec = (await mediaStore.get(`${song.id}:${version.id}`)) || (await mediaStore.get(`file:${version.media.file}`));
   if (rec && rec.blob) {
     box.append(el('p', 'small', `✓ Loaded on this phone. Listen shows the real player with live notes for ${version.name}.`));
@@ -4530,7 +4530,7 @@ import('./tuner.js').then(({ createTuner, setTunerRef }) => {
   // ANY_NOTE: the notes of the song he is on (main notes of the version, every pass), low to high
   const songNotes = () => { const keys = new Set(); for (const p of (version && version.passes) || []) for (const n of p.notes || []) if (n[3] !== 'g' && NOTES[n[1]]) keys.add(n[1]);
     return { label: (song && song.exercise && version && version.name) || (song && song.title) || 'the song', notes: [...keys].map((k) => NOTES[k]).sort((a, b) => a.midi - b.midi) }; };
-  tunerImpl = debug.tuner = createTuner({ audioCtx, strings: tunerStrings, toast, songNotes, guide: tunerGuide, back: tunerBack, after: tunerAfter, playTone: (m, d) => { stopAll(); playNote(m, 0, d); }, refPitch: { get: refHz, set: setRef }, applyTuning: (t) => {
+  tunerImpl = debug.tuner = createTuner({ audioCtx, strings: tunerStrings, onTuned: () => markDay('tune'), toast, songNotes, guide: tunerGuide, back: tunerBack, after: tunerAfter, playTone: (m, d) => { stopAll(); playNote(m, 0, d); }, refPitch: { get: refHz, set: setRef }, applyTuning: (t) => {
     store.set('s5', t.s5); store.set('s6', validS6Index(t.s5, t.s6));
     setOpenLow(); syncS6Select(); tuner.render(); renderOudLinks();
     toast(`Strings 5 and 6 set to ${t.ar}. Change it in Settings any time.`, 4000);

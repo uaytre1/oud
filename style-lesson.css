@@ -413,6 +413,7 @@ body.in-lesson { padding-bottom: 0; }
   #lesson #stage .mark { width: 72px; height: 72px; font-size: var(--t-d1); }
   #lesson #stage .msg { grid-area: msg; font-size: var(--t-title-l); }
   #lesson:not(.practising):not([data-step=time]) #stage .msg { white-space: nowrap; font-size: var(--t-title); min-height: calc(2.4 * var(--t-title-l)); }   /* the pass rule at rest: one line, the slot as tall as while playing (critique item 4) */
+  #lesson:not(.practising):not([data-step=time]) #stage .msg.bad, #lesson:not(.practising):not([data-step=time]) #stage .msg.warn { white-space: normal; text-wrap: balance; overflow: visible; }   /* MSG_WRAP (site review R1 F7): a mic error is read whole, not cut at both ends */
   #lesson #stage .big-where { grid-area: where; font-size: var(--t-large); }
   #lesson #stage #strip { grid-area: strip; margin-top: 56px; gap: 10px; }
   #lesson #stage #strip .chip .ar { font-size: var(--t-large); }

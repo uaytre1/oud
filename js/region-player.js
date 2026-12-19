@@ -125,7 +125,8 @@ export function regionPlayer(tiles, samples, getRecording) {
     Promise.resolve()
       .then(getRecording)
       .then((record) => {
-        if (closed || !tiles.isConnected) return;
+        if (closed) return;
+        if (!tiles.isConnected) { close(); return; }   // site review R2 F4: a list redrawn before the recording came drops its listeners
         if (!record?.blob?.size) {
           unavailable('The original recording is not saved here.');
           return;
