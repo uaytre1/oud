@@ -171,6 +171,6 @@ ear", and so that "getting over the test won't work anymore". Before this, chang
    `maqam_exam.mjs <state dir> --set MAQAM_STEP.ON=true` (add `--made`). The shifted test set: recordings with a certain
    key resampled by -3, -2.5, -1.5 and +1 half steps (the open strings move with the sound) and read with the switches
    given (`fastbench.mjs read <repo> <wav> <out> key-witness:KEY_WITNESS.TUNE_RANGE=true maqam-name:MAQAM_STEP.ON=true`).
-   A shift that leaves the oud more than 3.6 half steps low or more than 1.4 high makes the same sound as a normal oud one
-   string over (open strings included): no witness can tell those, so they are scored apart. Scripts, readings and truths
+   A shift that leaves the oud far beyond any tuning (4 half steps or more low or high) makes the same sound as a normal oud
+   one string over (open strings included): no witness can tell those, so they are scored apart. Scripts, readings and truths
    are private (Support/State/exam/lowtune).
