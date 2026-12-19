@@ -18,7 +18,7 @@ the same code exists and can use faster on-device models for uploads. One owner 
 iPad. It stays in personal development until he says otherwise.
 
 ### 2. Where it stands now
-- **Live build: 2026-12-19.921** (`version.json`), live since 19 December 2026: 920 plus Simple mode with ×N repeats (the song's main notes kept) and the TikTok end sound skipped. Before it: 919 (restore/before-921, a git tag), 918, 917, 916, 915, 914, 913, 912, 911, 910, 909, 908, 2026-12-14.4.
+- **Live build: 2026-12-19.922** (`version.json`), live since 19 December 2026: 921 plus Astra's expressive pluck sound for everyone, and Astra's native iPhone fixes in the Xcode project. Before it: 921 (restore/before-922, a git tag), 920, 919, 918, 917, 916, 915, 914, 913, 912, 911, 910, 909, 908, 2026-12-14.4.
 - **Builds 2026-12-14.1 to .4 (Antigravity, 15 December) have no dated entry below, and `STATE.md` does not know them.** They
   remove more echo and extra notes from uploads, guard the maqam and tremolos, and add a check by the iOS model.
   Antigravity reports: 111 of 111 unit tests, tremolo exam 33 of 34, and no true note lost on the 72 dev clips.
@@ -123,6 +123,10 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 ---
 
 # The last seven days (newest first)
+
+### 2026-12-19 (afternoon, later) [claude] Build 2026-12-19.922 is LIVE: Astra's expressive sound; Astra's native fixes in Xcode
+- His pick after an A/B (B, Astra's expressive sound). Astra's private iPhone copies had native Swift fixes never merged: ported to Oud Team/iOS, simulator build passed, not on a real iPhone. The octave check and keep solo need the iPhone's native models: to test on a real iPhone. Pushed at 15:49; Xcode synced.
+- Next: step 3, rhythm detection for the upload.
 
 ### 2026-12-19 (afternoon, later) [claude] Build 2026-12-19.921 is LIVE: Simple mode ×N, the TikTok end sound skipped
 - Step 3 begun (the owner: main notes, the song's flow kept): measured first (cycle place and phrase recurrence do not separate a main repeat from a rhythm repeat; FINDINGS.md), so repeats are shown ×N as the teacher writes them. Astra's trials measured through the real page: END_CUE on; phrase review and quiet repeats changed nothing on two songs, left as trials. Pushed at 15:36; the site serves 920; the Xcode copy synced (his order: every push to Xcode too).

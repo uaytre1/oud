@@ -19,7 +19,14 @@ Private investigation only. No change to the published build. Upload interruptio
 - More videos (2026-12-13, lead): a named mordent (Oud Soloist part two), the reversed risha slowly with down / up said, slides and vibrato without talking, and 20 down + 20 up plucks on one note would let these be labelled (research/technique-videos-2026-12-13/TECHNIQUES.md section F).
 - By ear (critic, 2026-12-12): (1) your ±0.45 "right" window accepts Bayati's مي½♭ anywhere between مي♭ and مي; tighten to ±0.30 on quarter tones? (2) Fade the higher/lower help in Blind round 3 and in Review (research says less help sticks better)? (3) Fold the new echo game into the existing "Notes by ear" practice (with the drone) instead of a third by-ear game?
 
-## Live now: build 2026-12-19.921 (Claude, live since 19 December 2026, 15:36)
+## Live now: build 2026-12-19.922 (Claude, live since 19 December 2026, 15:49)
+- 921 plus EXPRESSIVE (js/study.js ASTRA): Astra's expressive pluck sound (sound C: each pluck's attack and level vary, so repeats do not sound alike) for everyone. He heard A (today) against B on دمعة حزن: "astra is better apply it". Only what is played changes; The Ear renders without it, so the reading is unchanged (the certain real songs read the same).
+- The iPhone project (Oud Team/iOS, private) also got Astra's native Swift fixes from its Studio 906 copies, never merged before: the Core ML models released between stages and on errors, a safer page-to-native bridge (format, 5-minute cap, chunk size, a stale session cleared after a reload), keepSolo (iOS commit 8433d5c); simulator build passed.
+- Checked: 299 of 299 unit tests, release check, docs check, the offline update test, an update from the real 921 files, the upload review, the smoke test, a walk at 390 px. The public site serves 922.
+- NOT tested: a real iPhone or iPad (the native fixes, the octave check and keep solo need one), the Safari engine.
+- To go back: restore/before-922 (a git tag; build 921), with a backup of every branch; or ASTRA.EXPRESSIVE = false. Earlier: restore/before-921 to -908.
+
+## Earlier: build 2026-12-19.921 (live on 19 December until 15:49)
 - 920 plus SIMPLE_XN (js/library.js): Simple mode keeps a playable run of the same note (strokes 0.12-0.5 s apart) so the lesson shows it as one chip ×N; on the teacher's دمعة حزن it keeps 147 of 161 main notes (125 before; 6 never played), adds none. And END_CUE (js/study.js ASTRA): the TikTok end sound of an upload is skipped for everyone (Astra's trial): through the real page the دمعة حزن upload loses 2 false notes after the song's end, no real note lost; حب من تحب Player 1 unchanged.
 - Checked: 299 of 299 unit tests, release check, docs check, the offline update test, an update from the real 920 files, the upload review, the smoke test, a walk at 390 px. The public site serves 920. Xcode copy synced and built.
 - NOT tested: a real iPhone or iPad, the Safari engine.

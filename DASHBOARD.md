@@ -4,7 +4,11 @@ One page to follow the team. Agents update it after every step, and remove what 
 **The owner's live board is https://uaytre1.github.io/oud/dash/** (he reads it on his phone). Update it with `python3 tools/dash_update.py` (see its header), push, and send an ntfy note with the button "Open the live board".
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
-## 2026-12-19 (Claude): live 2026-12-19.921
+## 2026-12-19 (Claude): live 2026-12-19.922
+
+- Live: build 922: Astra's expressive pluck sound for everyone; Astra's native iPhone fixes in Xcode. Not tested on a real iPhone.
+
+## Earlier (19 December): live 2026-12-19.921
 
 - Live: build 921: Simple mode shows repeats as ×N and keeps the song's main notes; the TikTok end sound of an upload is skipped. Not tested on a real iPhone.
 
