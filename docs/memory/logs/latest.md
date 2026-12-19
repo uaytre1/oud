@@ -124,6 +124,17 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 
 # The last seven days (newest first)
 
+### 2026-12-19 (midday) [claude] Builder 15 (fix/trem2): TREM_PERIOD.NAME and .TWO, both OFF
+- NAME: a tremolo is one note, so js/trem-period.js measures its pitch over the whole span (the harmonic comb of every app key
+  within 3 half steps); when another key stands 3 dB over the written one, the span and its notes of the old key take it.
+  Numbers (fast benchmark --after, TREM_PERIOD ON with NAME against ON alone): dev identical (nothing renamed); held (opened
+  before, confirm only) spans 18 -> 19 of 38, false 9 -> 8, notes sure-right 256 -> 265, heard-only right 132 -> 142, wrong
+  251 -> 232, extra and missed unchanged; certain real songs 213 of 244 unchanged, no rename on any real reading; tremolo exam
+  34 of 34.
+- TWO: a run alternating two notes as one candidate, the period as witness: dev no gain, one more false (a trill-like run). Off.
+- Tested: node only (fastbench parts, unit suite 286 of 286, check_docs). Not tested: a browser, a real iPhone.
+- Next: the lead judges NAME for ON; the voice-pulled names of song-ajam-voice need a run finder that does not need one name.
+
 ### 2026-12-19 (late morning) [claude] Builder 15 (fix/trem2): TREM_PERIOD, OFF: a tremolo's stroke rate read from the whole passage
 - Why: every tremolo finder counts single attacks; in noise a pick's click hardly rises over the room and each pluck's course
   partner renews the note 40-60 ms later, so counts are missing or doubled and true tremolos got no span. New module
