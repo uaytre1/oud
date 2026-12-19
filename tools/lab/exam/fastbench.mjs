@@ -288,28 +288,33 @@ function readAll(dir, repo, hash, files, sw) {
 //   --late   js/late-strokes.js lateStrokes on each finished reading (what analyze() does last with LATE_STROKES.ON; its
 //            knobs with --lsw K=V), so a form can be judged on cached readings; the fresh reading with --sw gives the same
 //   --spanfix KEY_WITNESS.SPAN_MIDI's correction of the span pitches after a key move (cached readings made with it off)
+//   --unsure js/unsure-witness.js unsureWitness on each finished reading (what analyze() does last with UNSURE_WITNESS.ON; its
+//            knobs with --usw K=V), then --after makes its promotions (Builder 16)
 //   --after  The Ear's after-list (js/ear.js applyRestrikeAfter: RESTRIKE3/5/7, MISS2, SOFT_NAME, LATE_STROKES ...): the
 //            notes the app writes after The Ear Pass. Without it the bench scores analyze()'s notes only, as before.
 async function post(out, repo) {
-  const late = args.includes('--late'), after = args.includes('--after'), spanfix = args.includes('--spanfix');
+  const late = args.includes('--late'), after = args.includes('--after'), spanfix = args.includes('--spanfix'), unsure = args.includes('--unsure');
   if (spanfix) {   // KEY_WITNESS.SPAN_MIDI on a cached reading made with it off: the span pitches follow a key witness move
     const KW = await import(pathToFileURL(path.join(repo, 'js/key-witness.js')).href);
     for (const [, r] of out) if (!r.error && r.keyWitness && r.keyWitness.move && !(r.switches && r.switches.SPAN_MIDI)) KW.moveSpanPitches(r, r.keyWitness.move);
     console.log('post steps: spanfix');
   }
-  if (!late && !after) return;
+  if (!late && !after && !unsure) return;
   const { NOTES } = await import(pathToFileURL(path.join(repo, 'js/notes.js')).href);
   const L = late ? await import(pathToFileURL(path.join(repo, 'js/late-strokes.js')).href) : null;
-  const U = late ? await import(pathToFileURL(path.join(repo, 'js/upload-analyze.js')).href) : null;
+  const U = late || unsure ? await import(pathToFileURL(path.join(repo, 'js/upload-analyze.js')).href) : null;
+  const UW = unsure ? await import(pathToFileURL(path.join(repo, 'js/unsure-witness.js')).href) : null, UK = unsure ? { ...UW.UNSURE_WITNESS } : null;
+  for (const s of flags('usw')) { const [k, v] = s.split('='); if (!(k in UK)) throw new Error('no knob ' + k); UK[k] = JSON.parse(v); }
   const E = after ? await import(pathToFileURL(path.join(repo, 'js/ear.js')).href) : null;
   const K = late ? { ...L.LATE_STROKES } : null;
   for (const s of flags('lsw')) { const [k, v] = s.split('='); if (!(k in K)) throw new Error('no knob ' + k); K[k] = JSON.parse(v); }
   for (const [a, r] of out) {
     if (r.error) continue;
     if (late) { const y = decode(a, 22050), { env } = U.envelopes(y), D = U._debug; L.lateStrokes(y, r, NOTES, { env, peaks: U.peaks, DETECTORS: D.DETECTORS, FPS: D.FPS, rfft: D.rfft, strokeAttacks: D.strokeAttacks, scoreOudEvent: U.scoreOudEvent }, K); }
+    if (unsure) { const y = decode(a, 22050); UW.unsureWitness(y, r, NOTES, { rfft: U._debug.rfft }, UK); }
     if (after) E.applyRestrikeAfter(r, NOTES);
   }
-  console.log(`post steps: ${late ? 'late ' + JSON.stringify(K) + ' ' : ''}${after ? 'after-list' : ''}`);
+  console.log(`post steps: ${late ? 'late ' + JSON.stringify(K) + ' ' : ''}${unsure ? 'unsure ' + JSON.stringify(UK) + ' ' : ''}${after ? 'after-list' : ''}`);
 }
 
 // ---- scoring

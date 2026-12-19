@@ -1194,6 +1194,11 @@ export function applyRestrikeAfter(r, NOTES) {
     if (d.made) continue; const n = r.notes.find((q) => Math.abs(q[0] - d.t) < 0.002 && q[1] === d.key && !(q.length > 3 && q[3] === 'g'));
     if (n) { n[3] = 'g'; d.made = true; }
   }
+  for (const p of r.promoteAfter || []) {   // UNSURE_WITNESS (js/unsure-witness.js, off): a heard-only note its second witness confirms is made sure ('r' after a sure note of its key)
+    if (p.made) continue; const k = r.notes.findIndex((q) => Math.abs(q[0] - p.t) < 0.002 && q[1] === p.key && q.length > 3 && q[3] === 'g');
+    if (k < 0) continue; let j = k - 1; while (j >= 0 && r.notes[j].length > 3 && r.notes[j][3] === 'g') j--;
+    if (j >= 0 && r.notes[j][1] === p.key) r.notes[k][3] = 'r'; else r.notes[k].length = 3; p.made = true;
+  }
   for (const m of r.restrikeAfter || []) {
     if (m.made || !NOTES[m.key] || r.notes.some((q) => Math.abs(q[0] - m.t) <= (m.win ?? 0.060))) continue;   // MISS2's adds carry win 0.045
     if (m.same && r.notes.some((q) => q[1] === m.key && Math.abs(q[0] - m.t) <= m.same)) continue;   // SOFT_NAME: not where The Ear put the same key within 0.12 s

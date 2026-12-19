@@ -129,6 +129,19 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 - Numbers: in `STATE.md` "Live now". Not tested: a real iPhone or iPad, the Safari engine.
 - Next: build 917 = UNSURE_WITNESS (fix/unsure; a judge's benchmark run on the merged tree first) + the refined فا pluck sound (owner's order of 19 December).
 
+### 2026-12-19 (day) [claude] Builder 16, branch fix/unsure: UNSURE_WITNESS (OFF), right notes written unsure made sure
+- New `js/unsure-witness.js` (hook in `js/upload-analyze.js` after LATE_STROKES; `js/ear.js` applyRestrikeAfter makes
+  r.promoteAfter; `js/align-reading.js` and `js/my-songs.js` carry the new list; `sw.js` lists the module). A heard-only note
+  whose sieve named it becomes sure only when pYIN on its own sound names it in its octave, nearer it than any other note the
+  reading writes, and the scene is not voice or noisy. OTHER (off): also notes the sieve named otherwise, with Diff-ACF of the
+  new sound and the pick's click. Never adds, moves or renames a note.
+- Fast benchmark, live 915 readings + after-list (fastbench --unsure --after): made-dev sure-right 458 -> 559 (OTHER 583),
+  made-held 256 -> 291 (303), certain real songs 213 -> 217 (219) of 244; wrong, extra, missed and tremolo spans unchanged on
+  every part; tremolo exam 34 of 34; a fresh reading with the switch equals the post-step. Unit suite 283 of 283.
+- Not tested: a real iPhone, the Safari engine, The Ear's later steps (GHOST_PRUNE) with promoted notes, fresh made pieces.
+- Next: the lead judges UNSURE_WITNESS.ON (and OTHER) on the merged reader; then a one-stroke voice test so the voice
+  pieces can be confirmed too. Ledger: the team's exam/unsure/ledger.md.
+
 ### 2026-12-19 (midday) [claude] Builder 15 (fix/trem2): TREM_PERIOD.NAME and .TWO, both OFF
 - NAME: a tremolo is one note, so js/trem-period.js measures its pitch over the whole span (the harmonic comb of every app key
   within 3 half steps); when another key stands 3 dB over the written one, the span and its notes of the old key take it.

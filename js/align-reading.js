@@ -16,7 +16,7 @@ export function moveOrigin(r, delta) {
     }
     if (r.end != null) r.end = seconds(r.end - delta);
   }
-  for (const list of [r.suggestions, r.restrikeAfter, r.demoteAfter, r.melAfter]) {
+  for (const list of [r.suggestions, r.restrikeAfter, r.demoteAfter, r.melAfter, r.promoteAfter]) {
     for (const proposal of list || []) {
       if (proposal?.t == null) continue;
       if (delta) proposal.t = seconds(proposal.t - delta);
@@ -44,7 +44,7 @@ export function alignReading(r) {
     for (const t of [sp.t0, sp.start, sp.times?.[0]]) if (Number.isFinite(t)) first = Math.min(first, t);
   }
   moveOrigin(r, Math.max(-(r.start || 0), first));
-  for (const key of ['suggestions', 'restrikeAfter', 'demoteAfter', 'melAfter']) {
+  for (const key of ['suggestions', 'restrikeAfter', 'demoteAfter', 'melAfter', 'promoteAfter']) {
     if (Array.isArray(r[key])) r[key] = r[key].filter(x => Number.isFinite(x?.t) && x.t >= 0);
   }
   return r;

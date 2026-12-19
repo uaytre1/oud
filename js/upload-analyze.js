@@ -25,6 +25,7 @@ import { KEY_WITNESS, keyWitness, keyWitnessLast } from './key-witness.js';   //
 import { FAST_PICKS, fastPicks, dropUnsureAdded } from './fast-picks.js';   // FAST_PICKS hook (Builder 11, off)
 import { LATE_STROKES, lateStrokes } from './late-strokes.js';   // LATE_STROKES hook (Builder 12, off)
 import { TREM_PERIOD, periodSpans, periodKeeps, periodSplit, nameSpans } from './trem-period.js';   // TREM_PERIOD hooks (Builder 15; ON since build 916, 2026-12-19)
+import { UNSURE_WITNESS, unsureWitness } from './unsure-witness.js';   // UNSURE_WITNESS hook (Builder 16, off)
 export { classifyScene, scoreOudEvent };
 
 // ------------------------------------------------------------------ FFT
@@ -3957,6 +3958,7 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
     // the namer's unmoved name); the witness's name is the namer's prior, as the reader's is the first time
     if (KEY_WITNESS.ON) { const kw = keyWitnessLast(done, y, SR, appKeys, { win, shift, PREF, FAMILIES, USUAL_TONICS, FAM_LABEL }); if (kw.move && MAQAM_NAME.ON) applyMaqamName(done, track, appKeys); }
     if (LATE_STROKES.ON) lateStrokes(y, done, appKeys, { env, peaks, DETECTORS, FPS, rfft, strokeAttacks, scoreOudEvent });   // LATE_STROKES hook (Builder 12): missed fast strokes, written after The Ear
+    if (UNSURE_WITNESS.ON) unsureWitness(y, done, appKeys, { rfft });   // UNSURE_WITNESS hook (Builder 16): heard-only notes a second witness confirms, made sure after The Ear
     return done;
   } finally { if (LONG_OPT.ON) releaseLongCaches(); }   // LONG_OPT: the level band and rsAttacks' list go
 }
