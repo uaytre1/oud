@@ -62,6 +62,7 @@ Done or dropped by his word: the upload bar ("It's fine. It's good now."); the k
 recording (skipped by him).
 
 ## Future (owner, 2026-11-28: "not now, make it for future")
+- Song cards: the string number and the finger number are hard to tell apart (owner, 2026-12-19: "kind of hard to distinguish between the [string] number and the finger ... that's an Astra job and it's for very much later"). Design work, later.
 - **Clean code and architecture** (owner, 2026-12-16: approved, parked): split the largest files, remove finished switches, one clear
   workspace. The plan is in the team's private planning folder, under engineering. Start only when he says so.
 - **Public launch** is parked. The team's private planning folder holds marketing direction, tester access, the audit
