@@ -10,7 +10,7 @@ and coaches him through songs, note by note. Live at https://uaytre1.github.io/o
 
 ## Start here (every session)
 On the team's Mac, first open `START HERE - for every agent.md` in the private team folder that holds this repo: by job, it names the handoff, guide, standard and rules to read before working.
-There is a private project index (that page names it): search it first for your job's handover and standard (a search command, a few lines back; never read whole logs or the big guide page), follow the standard, and write your handover when done. (owner, 2026-12-19; intent, not enforced)
+There is a private project index (that page names it): search it first for your job's handover and standard (a search command, a few lines back; read whole logs or the big guide page only when the job needs them), follow the standard, and write your handover when done. (owner, 2026-12-19; intent, not enforced)
 Use the shared tool routine in `docs/memory/core/tool-routine.md` at session start and task wrap-up.
 
 1. Read `STATE.md` (live state: a summary on top, then every build's earlier state; its top is auto-injected at session start by `tools/guard/agent_guard.py`), `docs/memory/README.md` (the index), and run `bd ready` (Beads task graph) + `TODO.md`.
