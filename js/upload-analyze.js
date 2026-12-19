@@ -24,6 +24,7 @@ import { classifyScene, scoreOudEvent, highPass4 } from './oud-gate.js';
 import { KEY_WITNESS, keyWitness, keyWitnessLast } from './key-witness.js';   // KEY_WITNESS hooks (Builder 4, 4b)
 import { FAST_PICKS, fastPicks, dropUnsureAdded } from './fast-picks.js';   // FAST_PICKS hook (Builder 11, off)
 import { LATE_STROKES, lateStrokes } from './late-strokes.js';   // LATE_STROKES hook (Builder 12, off)
+import { TREM_PERIOD, periodSpans, periodKeeps, periodSplit } from './trem-period.js';   // TREM_PERIOD hooks (Builder 15, off)
 export { classifyScene, scoreOudEvent };
 
 // ------------------------------------------------------------------ FFT
@@ -2282,7 +2283,7 @@ export function lastPass(r, appKeys, { twin = TWIN_DROP, bleed = RING_BLEED, ech
       const famPc = (a, b) => { const d = (((a - b) % 12) + 12) % 12; return d < 0.3 || d > 11.7; };
       const prunedAny = (out.acousticPruned && out.acousticPruned.length) || (out.nonOudPruned && out.nonOudPruned.length);
       const strictTrem = !!(out.scene && (out.scene.drums || out.scene.speech));
-      let tsAtk = null; const atkOf = () => tsAtk || (tsAtk = strokeAttacks(y));   // TREM_EVIDENCE: taken once, only when needed
+      let tsAtk = null; const atkOf = () => tsAtk || (tsAtk = strokeAttacks(y)), tpCache = {};   // TREM_EVIDENCE: taken once, only when needed; TREM_PERIOD's band levels likewise
       r.tremolo = r.tremolo.filter((sp) => {
         const allMain = r.notes.filter((n) => n[3] !== 'g' && n[0] >= sp.t0 - 0.03 && n[0] <= sp.t1 + 0.03 && mid(n[1]) != null);
         const keptMain = allMain.filter((n) => famPc(mid(n[1]), sp.midi));
@@ -2298,7 +2299,7 @@ export function lastPass(r, appKeys, { twin = TWIN_DROP, bleed = RING_BLEED, ech
             const spanDur = Math.max(0.15, keptMain[keptMain.length - 1][0] - keptMain[0][0]), mainRate = (keptMain.length - 1) / spanDur;
             if (keptMain.length / allMain.length >= 0.75 && ((keptMain.length >= 4 && mainRate >= 4.8) || (keptMain.length >= 3 && mainRate >= 8.0))) return true;
           }
-          return !!y && tremStrokesOk(sp, r, y, atkOf, mid, famPc);   // TREM_EVIDENCE: else the span's own strokes in the sound
+          return !!y && (tremStrokesOk(sp, r, y, atkOf, mid, famPc) || (TREM_PERIOD.ON && TREM_PERIOD.STRICT && periodKeeps(sp, r.notes, r.start || 0, y, appKeys, TREM_PERIOD, tpCache)));   // TREM_EVIDENCE: else the span's own strokes in the sound; TREM_PERIOD (Builder 15, off): or its window's stroke period
         }
         if (!sp.two && sp.from === 'train') {
           const keptAll = r.notes.filter((n) => n[0] >= sp.t0 - 0.03 && n[0] <= sp.t1 + 0.03 && mid(n[1]) != null && famPc(mid(n[1]), sp.midi));
@@ -4050,6 +4051,7 @@ export function completeAnalysis(res, y, appKeys) {
   const doubled = doubledStrokes(y, res);   // after the rolls, so a dropped span opens nothing new; the notes stay as written
   if (doubled.length) { const out = new Set(doubled.map((d) => d.span)); res.tremolo = res.tremolo.filter((sp) => !out.has(sp)); res.tremDoubled = doubled.map(({ span, e }) => ({ t0: span.t0, t1: span.t1, key: span.key, rate: span.rate, count: span.count, ...e })); }
   if (rolls.length) res.tremolo = [...(res.tremolo || []), ...rolls].sort((a, b) => a.t0 - b.t0);
+  if (TREM_PERIOD.ON) res.tremPeriod = { split: TREM_PERIOD.SPLIT ? periodSplit(res, appKeys) : 0, runs: TREM_PERIOD.RUNS ? periodSpans(res, y, appKeys).length : 0 };   // TREM_PERIOD hook (Builder 15, off): written runs whose stroke period reads fast
   res.oud = oudCheck(res);   // UP_NOT_OUD: read by the page before The Ear (js/my-songs.js notOud)
   return res;
 }
