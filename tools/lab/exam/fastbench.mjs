@@ -299,6 +299,28 @@ async function post(out, repo) {
     for (const [, r] of out) if (!r.error && r.keyWitness && r.keyWitness.move && !(r.switches && r.switches.SPAN_MIDI)) KW.moveSpanPitches(r, r.keyWitness.move);
     console.log('post steps: spanfix');
   }
+  // --nowit (2026-12-20, Claude; the owner on وحشتيني: "at the end it gets messy and wrong"): a HEARD-ONLY note that neither
+  //   witness names (the sieve's key and pyin's key are both another pitch) is left out, as the app would show it unsure (؟)
+  if (args.includes('--nowit')) {
+    let cut = 0;
+    for (const [, r] of out) {
+      if (r.error || !r.witnesses) continue;
+      const same = (k, key) => k && r.midi[k] != null && Math.abs(r.midi[k] - r.midi[key]) <= 0.3;
+      const keep = r.notes.map((n, i) => !(n[3] === 'g' && !same((r.witnesses[i] || {}).sieve, n[1]) && !same((r.witnesses[i] || {}).pyin, n[1])));
+      cut += keep.filter((k) => !k).length;
+      r.notes = r.notes.filter((_, i) => keep[i]); r.witnesses = r.witnesses.filter((_, i) => keep[i]);
+    }
+    console.log(`post steps: nowit (${cut} heard-only notes no witness names left out)`);
+  }
+  // --agree (2026-12-20, Claude): a HEARD-ONLY note whose two witnesses (sieve and pyin) name the SAME other key is renamed to it
+  if (args.includes('--agree')) {
+    let ren = 0;
+    for (const [, r] of out) {
+      if (r.error || !r.witnesses) continue;
+      r.notes.forEach((n, i) => { const w = r.witnesses[i] || {}; if (n[3] === 'g' && w.sieve && w.sieve === w.pyin && r.midi[w.sieve] != null && Math.abs(r.midi[w.sieve] - r.midi[n[1]]) > 0.3) { n[1] = w.sieve; ren++; } });
+    }
+    console.log(`post steps: agree (${ren} heard-only notes renamed to the key both witnesses name)`);
+  }
   if (!late && !after && !unsure) return;
   const { NOTES } = await import(pathToFileURL(path.join(repo, 'js/notes.js')).href);
   const L = late ? await import(pathToFileURL(path.join(repo, 'js/late-strokes.js')).href) : null;
