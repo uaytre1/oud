@@ -903,6 +903,9 @@ $('#exploreListen').onclick = () => {
   exploreSampleTimer = setTimeout(stopExploreSample, (notes.at(-1).t - base + 2) * 1000);
 };
 const CONTINUE_PILL = true;   // CONTINUE_PILL: see below
+// DESIGN_1222 (2026-12-22, order 161; guided by ChatGPT, built by Claude; OFF). START: before any line is learned, Songs shows one
+// song on top, "Start here", with the screen's one gold button. The song: the first of the library with the fewest lines.
+const DESIGN_1222 = { START: false };
 function renderSongs() {
   $('#exploreCard').hidden = !store.get('exploring', false);
   if (!$('#exploreCard').hidden) loadPlucks();
@@ -941,13 +944,17 @@ function renderSongs() {
     } else panel.append(card);
     if (searchRows) searchRows.push({row:s.mine ? card.parentElement : card, key:songTerms(s), owned:!!s.mine});
   }
+  if (DESIGN_1222.START && !hero) {
+    const fresh = list.filter((s) => !s.mine && !s.homeSong).map((s) => { const v = pickVersion(s), p = practisePass(s, v.passes.find((x) => x.id === store.get('pass.' + s.id)) || v.passes[0]), n = linesOf(p.notes).length, isDone = (k) => prog.done(k, s, p); let done = 0; for (let k = 1; k <= n; k++) if (isDone(k)) done++; return { s, n, done, nextL: 1, isDone }; });
+    if (fresh.length && fresh.every((x) => !x.done)) hero = fresh.reduce((a, b) => (b.n < a.n ? b : a));
+  }
   if (hero) {
     const { s, n, done, nextL, isDone } = hero;
     const h = el('div', 'sl-now'); h.id = 'songsNow';
-    h.innerHTML = `<span class="sl-label">Learning now · ${done} of ${n} lines learned</span><b class="sl-now-t"></b>`;
+    h.innerHTML = `<span class="sl-label">${done ? `Learning now · ${done} of ${n} lines learned` : `Start here · ${n} short lines`}</span><b class="sl-now-t"></b>`;
     const ht = h.querySelector('.sl-now-t'); ht.textContent = s.title; ht.classList.toggle('latin', !/[؀-ۿ]/.test(s.title));
     h.append(ribs(isDone, n));
-    const go2 = el('button', 'btn primary wide sc-continue sl-go', `Continue line ${nextL}`); go2.type = 'button';
+    const go2 = el('button', 'btn primary wide sc-continue sl-go', done ? `Continue line ${nextL}` : 'Practice line 1'); go2.type = 'button';
     if (s.mine) go2.dataset.mine = '1';
     go2.addEventListener('click', () => {
       setSong(s);
