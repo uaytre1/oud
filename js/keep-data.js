@@ -9,6 +9,32 @@ import { takes } from './takes.js';
 
 export const TAKES_KEEP = 200;
 
+// OLD_UPLOADS_SAFE (2026-12-22, off): the one-time "old uploads gone" step (js/app.js, OLD_UPLOADS_GONE) deleted every
+// upload whenever its flag was missing, also when the flag could not be saved (a full phone, blocked storage), so new
+// songs went too, on every start. ON: the flag is saved first and nothing is deleted when that fails; and only a song
+// that is surely older than CUT (build 2026-12-11.70, the first with the step) is removed. A song with no date is kept.
+export const OLD_UPLOADS_SAFE = { ON: false, CUT: Date.parse('2026-12-11T17:56:00Z') };
+export function madeBeforeCut(r, cut = OLD_UPLOADS_SAFE.CUT) {
+  const at = typeof r?.at === 'number' && r.at > 0 ? r.at : null, made = typeof r?.song?.made === 'string' ? r.song.made : '';
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(made) ? made : null, cutDay = new Date(cut).toISOString().slice(0, 10);
+  // song.made (a day) is renewed by Read again while `at` keeps the first save: both must be old. A day alone says
+  // "old" only before the cut's own day.
+  if (at != null) return at < cut && (day == null || day <= cutDay);
+  return day != null && day < cutDay;
+}
+export async function removeOldUploads(store, songs, media) {
+  if (store.get('oldUploadsGone') || !store.set('oldUploadsGone', { n: 0, at: Date.now() })) return 0;
+  let n = 0;
+  for (const r of await songs.all()) {
+    if (!r || !r.id || !madeBeforeCut(r)) continue;
+    await songs.remove(r.id);
+    try { await media.remove(`${r.id}:upload`); } catch (_) {}
+    n++;
+  }
+  store.set('oldUploadsGone', { n, at: Date.now() });
+  return n;
+}
+
 export async function keepData() {
   const s = typeof navigator !== 'undefined' && navigator.storage;
   if (!s || typeof s.persist !== 'function') return false;

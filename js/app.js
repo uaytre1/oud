@@ -28,7 +28,7 @@ import { dropRemoved, openEditor } from './note-edit.js';
 import { planWithMode, maqamOf, maqamOfDay, dayNumber, MAQAM_ORDER, MAQAM_NAME, MAQAM_AR } from './learn-mode.js';
 import { weekStats, renderProgress } from './today-progress.js';
 import { createComparison } from './song-compare.js';
-import { keepData, saveTake } from './keep-data.js';
+import { keepData, saveTake, OLD_UPLOADS_SAFE, removeOldUploads } from './keep-data.js';
 import { note as noteErr, startErrlog, errSummary, errText } from './errlog.js';   // ERRLOG (review T3): the phone's last 30 problems
 import { createByEar } from './by-ear.js';   // BY_EAR: the lesson's fourth step, Today's review card, the maqam echo game   // KEEP_DATA: storage kept; saveTake says when a take could not be saved
 
@@ -141,9 +141,13 @@ if (!store.get('mig.main')) { if (store.get('ver.hob-eih') === 'player-4') { try
 // OLD_UPLOADS_GONE (2026-12-11, the owner: "remove the old songs, they were created with the old app and they're not good
 // anymore ... right now"): once, every upload made before this build goes, with its recording
 if (OLD_UPLOADS_GONE && !store.get('oldUploadsGone')) {
-  const recs = await mySongs.all(); let n = 0;
-  for (const r of recs) { if (!r || !r.id) continue; await mySongs.remove(r.id); try { await mediaStore.remove(`${r.id}:upload`); } catch (_) {} n++; }
-  store.set('oldUploadsGone', { n, at: Date.now() });
+  let n = 0;
+  if (OLD_UPLOADS_SAFE.ON) n = await removeOldUploads(store, mySongs, mediaStore);   // OLD_UPLOADS_SAFE (off): js/keep-data.js
+  else {
+    const recs = await mySongs.all();
+    for (const r of recs) { if (!r || !r.id) continue; await mySongs.remove(r.id); try { await mediaStore.remove(`${r.id}:upload`); } catch (_) {} n++; }
+    store.set('oldUploadsGone', { n, at: Date.now() });
+  }
   if (n) setTimeout(() => toast(`${n} old song${n === 1 ? ' was' : 's were'} removed. Make ${n === 1 ? 'it' : 'them'} again from the recording.`, 6000), 1500);
 }
 for (const r of await shortNames(await mySongs.all())) { try { addSong(r.song); } catch (e) { noteErr(e, 'addSong upload ' + (r && r.id)); } }   // review T3: a saved upload that fails to load leaves a trace
