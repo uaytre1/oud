@@ -173,6 +173,14 @@ export const MAQAM_REST = { ON: true };
 // charts and متشابهة). ON: a Kurd name whose measured second step is LO or more (MIN notes on it) becomes Bayati on the same
 // home with Kurd beside it, never sure below SURE_AT. Only the name and its sureness: no note changes.
 export const MAQAM_STEP = { ON: true, LO: 1.1, SURE_AT: 1.4, MIN: 3 };
+// MAQAM_NEUTRAL (2026-12-22, Claude, OFF; the owner's order 170: "more sure rather than be hesitant"): 21 of the 23 right but
+// unsure names of the exam's tune half are unsure only because the clip does not come to rest on its home. A second step
+// measured NEUTRAL above the named home (median LO to HI, MIN notes) is a note that Kurd and Nahawand do not have, so a Bayati
+// or Saba name with it may be sure in a clip that ends elsewhere. Not when the measured evidence asks for another name (kept),
+// and not beside Rast or the other one of the two (they share the neutral note). Only the sureness changes: no name, no note.
+// Rast a whole step below has exactly Bayati's notes (Rast on do, Bayati on re): only the home tells them apart. So the Rast
+// home must be weak: under RAST of the named home's own score (2 made Rast tunes were sure Bayati without this).
+export const MAQAM_NEUTRAL = { ON: false, LO: 1.2, HI: 1.75, MIN: 3, RAST: 0.5 };
 export function upperOf(N, win) {
   if (FAM_LABEL(win.fam) !== 'Nahawand') return null;
   const oct = new Map();
@@ -233,7 +241,11 @@ export function nameMaqam(notes, reader = null) {   // reader: { fam, tonic (pit
     const bay = st != null && st >= MAQAM_STEP.LO && fits.find((f) => f.fam === 'Bayati' && f.tonic === win.tonic);
     if (bay) { stepSwap = { from: win, st }; other = win; win = { ...bay, home: win.home }; }
   }
-  const close = !!other || (MAQAM_REST.ON && !rests) || !!sik || !!(stepSwap && stepSwap.st < MAQAM_STEP.SURE_AT);
+  let close = !!other || (MAQAM_REST.ON && !rests) || !!sik || !!(stepSwap && stepSwap.st < MAQAM_STEP.SURE_AT);
+  if (MAQAM_NEUTRAL.ON && close && !sik && !stepSwap && !(kept && other === kept) && ['Bayati', 'Saba'].includes(FAM_LABEL(win.fam)) && !(other && ['Rast', 'Bayati', 'Saba', 'Sikah'].includes(FAM_LABEL(other.fam)))) {
+    const xs = N.map((n) => pcf(n.p - win.tonic)).filter((d) => d > 0.6 && d < 2.4).sort((a, b) => a - b), st = xs.length >= MAQAM_NEUTRAL.MIN ? xs[xs.length >> 1] : null;
+    if (st != null && st >= MAQAM_NEUTRAL.LO && st <= MAQAM_NEUTRAL.HI && home[bin(pcf(win.tonic - 2))] < MAQAM_NEUTRAL.RAST * win.home) { close = false; other = null; }
+  }
   const showOr = !!other && label(other) !== label(win);   // two scales under one name (Nahawand, NahawandNat): no "X or X"; still not sure (build 910)
   const step = secondStep(N, win.tonic);
   const jwhy = jw ? `; lower jins at ${jw.H}: 2nd ${jw.step2} (${jw.n2}), 3rd ${jw.step3} (${jw.n3}) -> ${jw.fams ? jw.fams.join('/') + (jw.strong ? '' : ' (order only)') : 'silent'}` : '';
