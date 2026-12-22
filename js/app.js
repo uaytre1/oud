@@ -5,7 +5,7 @@ import { createPhraseStudy } from './phrase-study.js';
 import { initStudy, woodPlate, doubleCourse, astraOn, ASTRA } from './study.js';
 import { songSearch, songTerms } from './song-search.js';
 import { STRINGS, STRING5_OPTIONS, STRING6_OPTIONS, TUNING_PRESETS_6, validS6Index, nameOf, NOTES, placeLow, isoWord, maqamLabel } from './notes.js';
-import { SONGS, WANTED, buildPass, linesOf, groupsOf, xLabel, touchLabel, clearBuilt, useSong, addSong, removeSong, LINE_SPLIT } from './library.js';
+import { SONGS, WANTED, buildPass, linesOf, groupsOf, xLabel, touchLabel, clearBuilt, useSong, addSong, removeSong, LINE_SPLIT, linesLike } from './library.js';
 import { mySongs, createUpload, shortNames, exportUploads, renameMine, decideMoment, moveChoices, moveMine } from './my-songs.js';
 import { setRisha, loadPlucks, plucksReady, playPlucks, stopPlucks, ornamentNotes } from './plucks.js';
 const PLUCKS_ON = true;    // his plucks in Listen (owner, 2026-11-29: yes, put them live); docs/memory/songs-and-audio/upload-in-app.md
@@ -159,7 +159,8 @@ const sectionNotes = () => notesForSection(pass.notes, lineNo);
 // every pick of the version (extras and repeats too), for playback that sounds like the real player
 function fullPassNotes() {
   const raw = version.passes.find(p => p.id === pass.id);
-  return dropRemoved(song.id, version.id, raw.id, buildPass(raw)).notes;   // NOTE_FIX: a removed note is not played either
+  const shown = practisePass(song, raw);   // SAME_LINES, LAST_NOTE: Listen plays the lines the lesson shows, and keeps the same note of an emptied one
+  return dropRemoved(song.id, version.id, raw.id, linesLike(buildPass(raw), shown, raw), shown).notes;   // NOTE_FIX: a removed note is not played either
 }
 const soundNotes = () => notesForSection(fullPassNotes(), lineNo);
 const lineLabel = (l = lineNo) => (joinedAfter(l) ? 'Join lines ' + joinedAfter(l) + '–' + (joinedAfter(l) + 1) : l === 'all' ? (/^whole /i.test(song.part) ? song.part : `Whole ${song.part.toLowerCase()}`) : `Line ${l}`);   // an upload's part is "Whole recording" already (.147)
@@ -572,7 +573,7 @@ function openNoteEdit() {
   const L = linesOf(practisePass(song, raw).notes), cur = typeof lineNo === 'number' ? L[lineNo - 1] : null, nx = typeof lineNo === 'number' ? L[lineNo] : null;
   const from = cur ? cur[0].t : -Infinity, to = nx ? nx[0].t : Infinity;
   openEditor({ songId: song.id, verId: version.id, raw, line: typeof lineNo === 'number' ? lineNo : null, inLine: (n) => n[0] >= from - 1e-6 && n[0] < to - 1e-6,
-    title: typeof lineNo === 'number' ? `Line ${lineNo}` : 'All lines', onDone: () => { setPass(pass.id); route(); } });
+    shown: practisePass(song, raw), title: typeof lineNo === 'number' ? `Line ${lineNo}` : 'All lines', onDone: () => { setPass(pass.id); route(); } });
 }
 // TWO_BUTTONS: the ✎ moves from the lesson bar into the ⋯ menu (same id, same openNoteEdit)
 { const row = $('#lessonOptions .lp-row');
@@ -4863,7 +4864,7 @@ initStudy();
 }
 startIcons();   // one icon style for buttons (js/icons.js)
 if (upload.recover()) go('#/upload', true);
-else route();
+else { try { route(); } catch (e) { noteErr(e, 'first screen ' + location.hash); go('#/', true); } }   // SAFE_START (2026-12-22): a lesson that cannot be drawn never keeps the app from starting: Today opens instead
 startErrlog(BUILD);   // ERRLOG (review T3): from here on every uncaught error is kept (index.html's guard shows the ones before)
 // CTX_IDLE (review T7): the audio context is made 1 s after Today shows, when the phone is idle, so the first tuner or lesson
 // does not freeze for it (327 ms at 4x CPU); it stays suspended until a tap resumes it (js/audio.js audioCtx)

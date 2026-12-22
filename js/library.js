@@ -549,6 +549,25 @@ function splitLines(list) {
   }
   return map;
 }
+// SAME_LINES (2026-12-22): Listen plays every written note (full), the lesson shows the pass he practises (shown), and each
+// counted its own lines. A line of unsure notes only has no line in the lesson, so from there on Listen played another line
+// than the one on the screen. Here each played note takes the line it has in the lesson; a note the lesson does not show
+// goes with the next shown note of its own written line, else with the shown note before it. Same lines already: unchanged.
+const likeOf = new WeakMap();
+export function linesLike(full, shown, raw) {
+  const was = likeOf.get(shown); if (was && was.full === full) return was.out;
+  const ms = (n) => Math.round(n.t * 1000), at = new Map(shown.notes.map((n) => [ms(n), n.line]));
+  let out = full;
+  if (full.notes.some((n) => at.has(ms(n)) && at.get(ms(n)) !== n.line)) {
+    const N = full.notes, line = N.map((n) => at.get(ms(n)) ?? 0), own = (i) => raw.notes[i][2];
+    for (let i = N.length - 2; i >= 0; i--) if (!line[i] && line[i + 1] && own(i) === own(i + 1)) line[i] = line[i + 1];
+    for (let i = 1; i < N.length; i++) if (!line[i]) line[i] = line[i - 1];
+    for (let i = N.length - 2; i >= 0; i--) if (!line[i]) line[i] = line[i + 1];
+    out = { ...full, notes: N.map((n, i) => ({ ...n, line: line[i] })) };
+  }
+  likeOf.set(shown, { full, out });
+  return out;
+}
 export function linesOf(notes) {
   const out = [];
   for (const n of notes) (out[n.line - 1] ||= []).push(n);
