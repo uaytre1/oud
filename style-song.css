@@ -210,7 +210,7 @@
 /* DESIGN_1222.SONG (2026-12-22, js/app.js, off): the chosen line is the hero of the page */
 #songView.s1222 .sg-title { font-size: var(--t-title-l); line-height: 1.3; }
 #songView.s1222 .sg-hero { margin-bottom: 12px; }
-#songView.s1222 .sg-notes:not(.join-help):not([dir="ltr"]) { font-size: 28px; line-height: 1.6; margin: 4px 0 16px; text-wrap: balance; }
-#songView.s1222 .ng { padding: 0 .08em; border-radius: 8px; transition: color 80ms linear, background-color 80ms linear; }
+#songView.s1222 .sg-notes:not(.join-help):not([dir="ltr"]) { font-size: var(--t-title-l); line-height: 1.6; margin: 4px 0 16px; text-wrap: balance; }
+#songView.s1222 .ng { padding: 0 .08em; border-radius: var(--r-tile); transition: color var(--m-press) linear, background-color var(--m-press) linear; }
 #songView.s1222 .ng.now { color: var(--gold); background: color-mix(in srgb, var(--gold) 18%, transparent); }
 @media (prefers-reduced-motion: reduce) { #songView.s1222 .ng { transition: none; } }
