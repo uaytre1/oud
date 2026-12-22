@@ -619,11 +619,11 @@ $('#intro').addEventListener('keydown', e => {
 });
 
 // ------------------------------------------------------------------ HOME
-// DESIGN_1222 (2026-12-22, order 161; guided by ChatGPT, built by Claude; OFF). START: before any line is learned, Songs shows one
+// DESIGN_1222 (2026-12-22, order 161; guided by ChatGPT, built by Claude; on since build 926: the owner chose the new look, order 171). START: before any line is learned, Songs shows one
 // song on top, "Start here", with the screen's one gold button. The song: the first of the library with the fewest lines.
 // WELCOME: the first questions with the answers in thumb reach, and Continue only where a tap does not move on by itself (the last one).
 // SONG: on a song's page the chosen line is the hero: a smaller title, its notes large, and the note that sounds in gold.
-const DESIGN_1222 = { START: false, WELCOME: false, SONG: false };
+const DESIGN_1222 = { START: true, WELCOME: true, SONG: true };
 // SONG: lights the line's notes by the song's own time; at() gives it in seconds, null = over
 let glowRun = 0;
 function glowNotes(at) {
@@ -4731,7 +4731,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-22.925';
+const BUILD = '2026-12-22.926';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
