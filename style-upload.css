@@ -84,3 +84,55 @@
 @keyframes up-step-f { from { opacity: 0; transform: translateX(10px); } 50% { opacity: 1; } }
 @keyframes up-step-b { from { opacity: 0; transform: translateX(-10px); } 50% { opacity: 1; } }
 .up-stepbox .up-help { text-align: center; }
+
+/* NOTE_CHANGE (2026-12-22, js/note-edit.js openNoteChange): the editor of one line. From the top: the line, its notes (right to
+   left, as the lesson shows them), one sentence, then either the two ways to hear the whole line or, for a tapped note, the two
+   sounds of that note and a ladder of names (higher above, lower below, the octave always at the end). Both halves share one
+   place, so nothing jumps when a note is tapped. Pearl ring = chosen or sounding; dashed = the app is unsure; brass = Done. */
+.ne2-box { display: flex; flex-direction: column; gap: 10px; max-height: calc(100dvh - 8px); overflow-y: auto; overscroll-behavior: contain; padding-top: 6px; }
+.ne2-head { display: grid; grid-template-columns: 48px 1fr 48px; align-items: center; text-align: center; font-size: var(--t-row); }
+.ne2-head b { font-weight: 650; }
+.ne2-go { width: 48px; height: 44px; border: 0; background: none; color: var(--text); font-size: var(--t-title-l); line-height: 1; cursor: pointer; }
+.ne2-go:disabled { color: var(--muted); opacity: .4; cursor: default; }
+.ne2-line { display: grid; grid-template-columns: repeat(auto-fill, minmax(60px, 1fr)); gap: 8px; direction: rtl; min-height: 58px; max-height: 190px; overflow-y: auto; overscroll-behavior: contain; }
+.ne2-chip, .ne2-name { display: grid; place-content: center; justify-items: center; gap: 1px; min-width: 0; min-height: 56px; padding: 4px 2px; border: 1.5px solid transparent;
+  border-radius: var(--r-tile); background: var(--card2); color: var(--text); font: inherit; cursor: pointer; direction: ltr; }
+.ne2-chip b, .ne2-name b { font: 600 var(--t-card)/1.25 var(--ar); }
+.ne2-chip small, .ne2-name small { font-size: var(--t-cap); line-height: 1.2; color: var(--muted); white-space: nowrap; }
+.ne2-chip.unsure { background: transparent; border: 1.5px dashed var(--edge); }
+.ne2-chip.off b { text-decoration: line-through; text-decoration-thickness: 1.5px; color: var(--muted); }
+.ne2-chip.off { background: transparent; }
+.ne2-chip[aria-pressed="true"], .ne2-chip.now, .ne2-name[aria-pressed="true"] { border: 1.5px solid var(--pearl-2); }
+.ne2-chip:focus-visible, .ne2-name:focus-visible, .ne2-go:focus-visible, .ne2 .up-pb:focus-visible { outline: 2px solid var(--pearl-2); outline-offset: 1px; }
+.ne2-say { margin: 0; min-height: 1.45em; text-align: center; font-size: var(--t-body); line-height: 1.45; color: var(--text); }
+.ne2-say.bad { color: var(--warn); }
+.ne2-stage { display: grid; }
+.ne2-stage > * { grid-area: 1 / 1; min-width: 0; }
+.ne2-whole { display: grid; align-content: center; }
+.ne2-one { display: grid; gap: 10px; visibility: hidden; }
+.ne2-stage.one > .ne2-whole { visibility: hidden; }
+.ne2-stage.one > .ne2-one { visibility: visible; }
+.ne2-whole .up-pb { background: var(--card2); min-height: 172px; align-content: center; }
+.ne2-whole .up-pb-ic { background: var(--card); }
+.ne2-whole .up-pb.on .up-pb-ic { background: var(--card2); }
+.ne2-plays { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+html .ne2 .ne2-play { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 12px; font-size: var(--t-body); white-space: nowrap; }
+.ne2-play svg { width: 18px; height: 18px; fill: currentColor; }
+.ne2-play.on { box-shadow: inset 0 0 0 1.5px var(--pearl-2); }
+.ne2-ladder { display: grid; gap: 8px; }
+.ne2-rung { display: grid; grid-template-columns: 46px 1fr auto; gap: 8px; align-items: center; }
+.ne2-way { font-size: var(--t-cap); color: var(--muted); }
+.ne2-side { display: grid; grid-auto-flow: column; grid-auto-columns: 58px; gap: 6px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; scroll-snap-type: x proximity; border-radius: var(--r-tile); }
+.ne2-side::-webkit-scrollbar { display: none; }
+.ne2-side > * { scroll-snap-align: start; }
+.ne2-name.oct { width: 68px; }
+.ne2-rung.mid { grid-template-columns: 46px 1fr 1fr; }
+.ne2-name.gone b { font: 600 var(--t-body)/1.25 var(--ui); }
+.ne2-foot { display: grid; grid-template-columns: auto auto 1fr; gap: 6px; align-items: center; margin-top: 2px; }
+.ne2-foot .btn.ghost { min-height: var(--btn-h-sm); padding: 0 12px; white-space: nowrap; }
+.ne2-foot .btn.ghost.sure { color: var(--warn); }
+.ne2-foot .btn:disabled { opacity: .45; cursor: default; }
+@media (min-width: 390px) { .ne2-side { grid-auto-columns: 62px; } }
+@media (max-height: 600px) { .ne2-line { max-height: 124px; } .ne2-whole .up-pb { min-height: 120px; } }
+@media (orientation: landscape) and (max-height: 500px) { .ne2-whole .up-pb { min-height: 72px; } .ne2-line { max-height: 60px; } }
+
