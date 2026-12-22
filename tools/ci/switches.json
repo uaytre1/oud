@@ -65,6 +65,7 @@
  "audio.js WEAK_PLUCKED": true,
  "audio.js LOW_READ": true,
  "audio.js SYNTH_SEED": true,
+ "boot.js RELOAD_NEW": false,
  "coach.js WRITE_ONLY_OUD": true,
  "doubled-strokes.js DOUBLED.ON": false,
  "ear.js EAR_ROWS_FAST.ON": true,

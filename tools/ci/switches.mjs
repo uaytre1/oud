@@ -24,7 +24,7 @@ function block(text, at) {
 }
 export function readSwitches(text) {
   const found = {};
-  for (const m of text.matchAll(/^\s*(?:export )?(?:const|let) ([A-Z][A-Z0-9_]{2,}) = \{/gm)) {
+  for (const m of text.matchAll(/^\s*(?:export )?(?:const|let|var) ([A-Z][A-Z0-9_]{2,}) = \{/gm)) {
     const names = []; let key = null;   // the object's own brace gives its name
     for (const t of block(text, m.index + m[0].length - 1).matchAll(/([A-Za-z_$][\w$]*)\s*:|\b(true|false)\b|([{}])|,/g)) {
       if (t[1]) key = t[1];
@@ -32,7 +32,7 @@ export function readSwitches(text) {
       else if (t[3] === '{') names.push(names.length ? key || '' : m[1]); else if (t[3] === '}') names.pop(); else key = null;
     }
   }
-  for (const m of text.matchAll(/^\s*(?:export )?(?:const|let) (?!.*= \{).*$/gm)) for (const n of m[0].replace(/\/\/.*$/, '').matchAll(/\b([A-Z][A-Z0-9_]{2,}) = (true|false)\b/g)) found[n[1]] = n[2] === 'true';
+  for (const m of text.matchAll(/^\s*(?:export )?(?:const|let|var) (?!.*= \{).*$/gm)) for (const n of m[0].replace(/\/\/.*$/, '').matchAll(/\b([A-Z][A-Z0-9_]{2,}) = (true|false)\b/g)) found[n[1]] = n[2] === 'true';
   return found;
 }
 export function allSwitches(root = ROOT) {
