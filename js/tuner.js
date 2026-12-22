@@ -35,6 +35,20 @@ export const TUNE_PAIRS = true, PAIR_GAP = 3;
 // 6 readings, so the verdict comes after about 0.2 s; the 3-cent green and the pair check are unchanged. OFF: false.
 export const TUNE_QUICK = true;
 export const TUNE_SETTLED = true, IN_TUNE_FINE = 3, TICK_LOSE = 5, SETTLE_SKIP = TUNE_QUICK ? 0.12 : 0.25, SETTLE_N = TUNE_QUICK ? 6 : 12;
+// TUNE_HALF_CHECK (2026-12-20, real user video at A = 392 Hz): YIN's k=2 (half-frequency) rescue helps a phone mic hear
+// low strings (F2 87 Hz, G2 98 Hz), but without an odd-harmonic check it mistook a 200-cent-flat String 2 (F3 174.5 Hz)
+// for an in-tune String 6 (F2 87.3 Hz, green!). A real low string keeps odd multiples (1f, 3f, 5f) even when bass-cut
+// (-3..-11 dB vs even 2f, 4f); a fake half-frequency has none (-23..-46 dB). Reject k=2 below HALF_ODD_DB.
+export const TUNE_HALF_CHECK = true, HALF_ODD_DB = -18;
+// TUNE_PAIR_BEAT (2026-12-20, real user video): strumming both strings of a paired course (1-5) together when they are
+// 15-30 cents apart averages onto the middle and shows green on a normal tuner while clashing audibly. Track narrowband
+// levels at f and 2f during a pluck; repeated deep dips (BEAT_PROM dB) or one deep cancellation cycle (BEAT_DEEP dB)
+// at a beat rate matching 10-55 cents marks the pair as clashing so it never ticks green and asks to tune one string at a time.
+// Checked on 162 real plucks (22 Dec): one dip pair alone also came from bass-cut sound (12 of 66), and readings of 40 cents and more were
+// false. So the cap is 35 cents and the same gap must come twice in a row (BEAT_REPEAT: within a quarter of an octave of each other).
+// BEAT_HOLD: a wobbling pair swells again and looks like a new pluck; the warning stays 1.5 s, and after such a swell or a new
+// pluck until the string has rung BEAT_CLEAR s without a wobble (it flashed and went back to "in tune" before).
+export const TUNE_PAIR_BEAT = true, BEAT_PROM = 8.5, BEAT_MIN_C = 13, BEAT_MAX_C = 35, BEAT_REPEAT = 0.25, BEAT_HOLD = 1.5, BEAT_CLEAR = 1;
 export const hzToMidi = (f) => 69 + 12 * Math.log2(f / A4);
 // REF_PITCH (js/audio.js): the tuner reads strings against the chosen reference (A = 440 by default; 415-432 offered
 // when all strings sit low together). hzToMidi above stays at 440 for the sample recorder.
@@ -57,19 +71,70 @@ const geo = (sr) => {
 /** Samples analyzeFrame needs (use an AnalyserNode with at least this fftSize). */
 export function frameSize(sr) { const g = geo(sr); return Math.max(g.n * g.D, g.W * g.D + (g.tMax + 2) * g.D + 4); }
 
-let scratch = { y: null, d: null };
+let scratch = { y: null, d: null, h: null };
+function toneMag(y, fs, f) {
+  const n = y.length;
+  if (!n || f <= 0 || f >= fs * 0.49) return 0;
+  if (!scratch.h || scratch.h.length !== n) scratch.h = Float64Array.from({ length: n }, (_, i) => 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (n - 1)));
+  const h = scratch.h, w = (2 * Math.PI * f) / fs, coeff = 2 * Math.cos(w);
+  let s1 = 0, s2 = 0;
+  for (let i = 0; i < n; i++) { const s0 = y[i] * h[i] + coeff * s1 - s2; s2 = s1; s1 = s0; }
+  return Math.sqrt(Math.max(0, s1 * s1 + s2 * s2 - coeff * s1 * s2)) / (n * 0.5);
+}
+function halfOddDb(y, fs, fLow) {
+  const odd = Math.max(toneMag(y, fs, fLow), toneMag(y, fs, 3 * fLow), toneMag(y, fs, 5 * fLow));
+  const even = Math.max(toneMag(y, fs, 2 * fLow), toneMag(y, fs, 4 * fLow));
+  return 20 * Math.log10((odd + 1e-12) / (even + 1e-12));
+}
+export function beatClash(b1, b2, f0) {
+  if (!f0 || f0 < 50) return null;
+  const span = (pts) => { if (!pts || pts.length < 10) return 0; let lo = Infinity, hi = -Infinity; for (const [, v] of pts) { if (v < lo) lo = v; if (v > hi) hi = v; } return hi - lo; };
+  // A real detuned pair beats at 2*f0 twice as fast as at f0; a noisy/weak fundamental with a flat 2nd harmonic is never a pair clash
+  if (span(b2) < 4.5) return null;
+  const check = (pts, h) => {
+    if (!pts || pts.length < 14) return null;
+    const troughs = [];
+    for (let i = 2; i < pts.length - 2; i++) {
+      const v = pts[i][1], ti = pts[i][0];
+      if (v <= pts[i - 1][1] && v < pts[i + 1][1] && v <= pts[i - 2][1] && v <= pts[i + 2][1]) {
+        let li = i - 1; while (li > 0 && ti - pts[li][0] < 0.65) li--;
+        let ri = i + 1; while (ri < pts.length - 1 && pts[ri][0] - ti < 0.65) ri++;
+        let lp = li; for (let j = li + 1; j < i; j++) if (pts[j][1] > pts[lp][1]) lp = j;
+        let rp = i + 1; for (let j = i + 2; j <= ri; j++) if (pts[j][1] > pts[rp][1]) rp = j;
+        if (pts[lp][1] < -12 || pts[rp][1] < -12) continue;   // buried partial, not the dominant harmonic
+        const prom = Math.min(pts[lp][1] - v, pts[rp][1] - v);
+        if (prom >= BEAT_PROM) {
+          if (troughs.length && ti - troughs[troughs.length - 1].t < 0.08) {
+            if (v < troughs[troughs.length - 1].v) troughs[troughs.length - 1] = { t: ti, v, prom };
+          } else troughs.push({ t: ti, v, prom });
+        }
+      }
+    }
+    const gaps = [];
+    for (let k = 0; k + 1 < troughs.length; k++) {
+      const g = troughs[k + 1].t - troughs[k].t, c = g >= 0.09 ? 1731.2 / (h * f0 * g) : 0;
+      if (c >= BEAT_MIN_C && c <= BEAT_MAX_C) gaps.push({ c, prom: Math.min(troughs[k].prom, troughs[k + 1].prom) });
+    }
+    for (let k = 0; k + 1 < gaps.length; k++) {
+      const a = gaps[k], b = gaps[k + 1];
+      if (Math.abs(Math.log2(a.c / b.c)) < BEAT_REPEAT) return { cents: Math.round((a.c + b.c) / 2), depth: Math.round(Math.min(a.prom, b.prom) * 10) / 10 };
+    }
+    return null;
+  };
+  return check(b1, 1) || check(b2, 2);
+}
 /**
  * Pitch of the newest samples. x: Float32Array, already low-passed below ~2 kHz. sr: sample rate.
  * Returns { db, clarity, cands: [{ f, d, k }] }: d is YIN's dip (0 = perfectly periodic) and
  * k says which multiple of YIN's own pick the candidate is.
  */
 export function analyzeFrame(x, sr) {
-  const { D, tMax, tMin, W, n } = geo(sr), N = x.length;
+  const { D, fs, tMax, tMin, W, n } = geo(sr), N = x.length;
   let ss = 0;
   for (let i = N - W * D; i < N; i++) ss += x[i] * x[i];
   const db = 10 * Math.log10(ss / (W * D) + 1e-20);
   if (db < -110) return { db, clarity: 0, cands: [] };
-  if (!scratch.y || scratch.y.length !== n) scratch = { y: new Float32Array(n), d: new Float32Array(tMax + 2) };
+  if (!scratch.y || scratch.y.length !== n) scratch = { y: new Float32Array(n), d: new Float32Array(tMax + 2), h: null };
   const y = scratch.y, d = scratch.d, start = N - n * D;
   let mean = 0;
   for (let j = 0; j < n; j++) { y[j] = x[start + j * D]; mean += y[j]; }
@@ -102,8 +167,12 @@ export function analyzeFrame(x, sr) {
     let frac = b;
     const a = d[b - 1], c = d[b], e = d[b + 1], den = a - 2 * c + e;
     if (den > 0) frac = b + Math.max(-0.5, Math.min(0.5, (0.5 * (a - e)) / den));
-    const lag = refine(x, frac * D, D, W * D);
-    cands.push({ f: sr / lag, d: d[b], k });
+    const lag = refine(x, frac * D, D, W * D), f = sr / lag;
+    const cand = { f, d: d[b], k };
+    if (k === 2) cand.oddDb = halfOddDb(y, fs, f);
+    cand.l1 = 20 * Math.log10(toneMag(y, fs, f) + 1e-12);
+    cand.l2 = 20 * Math.log10(toneMag(y, fs, 2 * f) + 1e-12);
+    cands.push(cand);
   }
   return { db, clarity: 1 - g, cands };
 }
@@ -150,7 +219,7 @@ export class StringTracker {
   constructor(strings = []) { this.strings = strings; this.locked = null; this.reset(); }
   reset() {
     Object.assign(this, { cur: null, buf: [], sbuf: [], target: null, disp: null, lastGood: -1e9, mode: 'wait', heard: null,
-      floor: null, lv: [], onsetT: -1e9, pend: null, pendN: 0, farSince: null, glitch: 0, snap: true, tickT: null, db: -120, lastT: null, bestD: 1, nbuf: [], lowRun: [], lowHeard: null, gl: [], other: null, lastSet: null });
+      floor: null, lv: [], onsetT: -1e9, peakDb: -120, pend: null, pendN: 0, farSince: null, glitch: 0, snap: true, tickT: null, db: -120, lastT: null, bestD: 1, nbuf: [], lowRun: [], lowHeard: null, gl: [], other: null, lastSet: null, b1: [], b2: [], beatF: [], clash: null, clashHold: null });
   }
   setStrings(s) {
     const same = s.length === this.strings.length && s.every((x, i) => x.midi === this.strings[i].midi);
@@ -158,10 +227,11 @@ export class StringTracker {
     if (!same) this.clear();
   }
   lock(n) { this.locked = n || null; this.clear(); }
-  clear() { Object.assign(this, { cur: null, buf: [], sbuf: [], target: null, disp: null, mode: 'wait', pend: null, pendN: 0, snap: true, bestD: 1, nbuf: [], lowRun: [], lowHeard: null, other: null }); }
+  clear() { Object.assign(this, { cur: null, buf: [], sbuf: [], target: null, disp: null, mode: 'wait', peakDb: -120, pend: null, pendN: 0, snap: true, bestD: 1, nbuf: [], lowRun: [], lowHeard: null, other: null, b1: [], b2: [], beatF: [], clash: null, clashHold: null }); }
 
   push(fr, t) {
     const dt = this.lastT == null ? 0 : Math.min(0.2, t - this.lastT); this.lastT = t;
+    if (this.clashHold && this.mode === 'hold' && t < this.clashHold.until) this.clashHold.until = Math.max(this.clashHold.until, t + 0.3);   // the last reading keeps its warning
     this.db = fr.db;
     // noise floor: drops at once, creeps up 1 dB/s
     this.floor = this.floor == null || fr.db < this.floor ? Math.max(-100, fr.db) : this.floor + dt;
@@ -169,7 +239,13 @@ export class StringTracker {
     // hum or buzz in the room never shows as a string.
     this.lv.push([t, fr.db]); while (this.lv.length && this.lv[0][0] < t - 0.12) this.lv.shift();
     const lo = Math.min(...this.lv.map((v) => v[1]));
-    if (fr.db - lo > 6 && t - this.onsetT > 0.15) { this.onsetT = t; this.buf = []; this.sbuf = []; this.glitch = 0; this.bestD = 1; this.nbuf = []; }
+    const beatRebound = TUNE_PAIR_BEAT && this.clash && this.cur && t - this.onsetT < 2.2 && fr.db < this.peakDb - 2;
+    if (fr.db - lo > 6 && t - this.onsetT > 0.15 && !beatRebound) { this.onsetT = t; this.peakDb = fr.db; this.buf = []; this.sbuf = []; this.glitch = 0; this.bestD = 1; this.nbuf = []; this.b1 = []; this.b2 = []; this.beatF = []; this.clash = null; if (this.clashHold && t < this.clashHold.until) this.clashHold.until = Math.max(this.clashHold.until, t + BEAT_CLEAR); }
+    else {
+      // A softer re-pluck of the same ringing string (+3.5 dB jump near peakDb) starts a fresh beat buffer so repeated plucks never mimic a beat cycle
+      if (TUNE_PAIR_BEAT && t - this.onsetT > 0.18 && fr.db - lo > 3.5 && fr.db >= this.peakDb - 3 && !beatRebound) { this.b1 = []; this.b2 = []; this.beatF = []; }
+      if (fr.db > this.peakDb) this.peakDb = fr.db;
+    }
     const fresh = t - this.onsetT < 0.3, recent = t - this.onsetT < 1.5;
     const lowSet = this.strings.some((s) => s.midi < LOW_MIDI);
     const loud = fr.db > this.floor + (lowSet ? 4 : 5) && fr.db > -95;
@@ -208,6 +284,7 @@ export class StringTracker {
       const pool = this.locked ? this.strings.filter((s) => s.n === this.locked) : this.strings;
       for (const c of fr.cands) {
         if (c.k === 3 && !this.locked) continue;   // in Auto a 12th above a string would pass for that string
+        if (TUNE_HALF_CHECK && c.k === 2 && c.oddDb != null && c.oddDb < HALF_ODD_DB) continue;   // no odd partials: fake half-frequency of a mid string
         const m = midiRef(c.f);
         for (const s of pool) {
           const dev = (m - s.midi) * 100;
@@ -245,9 +322,20 @@ export class StringTracker {
     if (!this.cur || best.s.n !== this.cur.n) {
       if (this.pend === best.s.n) this.pendN++; else { this.pend = best.s.n; this.pendN = 1; }
       if (this.pendN < (!this.cur || this.mode !== 'live' ? 2 : fresh ? 2 : 6)) return;
-      this.cur = best.s; this.curAt = this.onsetT; this.buf = []; this.sbuf = []; this.snap = true; this.glitch = 0; this.bestD = 1; this.nbuf = [];
+      this.cur = best.s; this.curAt = this.onsetT; this.peakDb = fr.db; this.buf = []; this.sbuf = []; this.snap = true; this.glitch = 0; this.bestD = 1; this.nbuf = []; this.b1 = []; this.b2 = []; this.beatF = []; this.clash = null;
     }
     this.pend = null; this.pendN = 0;
+    if (TUNE_PAIR_BEAT && best.c.l1 != null && t - this.onsetT >= 0.08 && t - this.onsetT <= 2) {
+      const dtb = t - this.onsetT;
+      if (!this.b1.length || dtb - this.b1[this.b1.length - 1][0] >= 0.015) {
+        // Track harmonic levels RELATIVE to broadband fr.db: immune to decay and repeated plucks (where f, 2f and fr.db move together),
+        // while true pair beating plunges f0 when 2f0 peaks (cos(2θ)=+1 at cos(θ)=-1) and plunges 2f0 while f0 stays up!
+        this.b1.push([dtb, best.c.l1 - fr.db]); this.b2.push([dtb, best.c.l2 - fr.db]);
+        if (this.b1.length > 120) { this.b1.shift(); this.b2.shift(); }
+        if (this.beatF.length < 25) this.beatF.push(best.c.f);
+        if (!this.clash && this.b1.length >= 14 && (this.clash = beatClash(this.b1, this.b2, median(this.beatF)))) this.clashHold = { n: this.cur.n, clash: this.clash, until: t + BEAT_HOLD };
+      }
+    }
     let v = best.dev;
     // As the string fades the frames get noisy. A noisy frame keeps the reading alive but does not move
     // it, unless several noisy frames in a row agree (the peg is being turned while the string rings).
@@ -296,7 +384,8 @@ export class StringTracker {
     const inTune = TUNE_SETTLED ? this.fineIn : c != null && Math.abs(Math.round(c)) <= IN_TUNE;
     const prev = settled == null && this.cur && this.lastSet && this.lastSet.n === this.cur.n ? this.lastSet.v : null;
     return { mode: this.mode, string: this.cur, cents: c, inTune, settled, prev, almost: c != null && Math.abs(settled ?? c) <= IN_TUNE,
-      heard: this.heard, locked: this.locked, db: this.db, other: this.mode === 'far' ? this.other : null };
+      heard: this.heard, locked: this.locked, db: this.db, other: this.mode === 'far' ? this.other : null,
+      clash: TUNE_PAIR_BEAT && this.cur && this.cur.n <= 5 ? this.clash || (this.clashHold && this.clashHold.n === this.cur.n && this.lastT < this.clashHold.until ? this.clashHold.clash : null) : null };
   }
 }
 
@@ -557,8 +646,10 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
     if (far.length >= 2) { const c = far.map(([, x]) => x); if (Math.max(...c) - Math.min(...c) <= REF_ASK_SPREAD) pick = far; }
     if (!pick && vals.length >= 3) { const c = vals.map(([, x]) => x), m = c.reduce((a, b) => a + b, 0) / c.length; if (Math.abs(m) >= 15 && Math.max(...c) - Math.min(...c) <= REF_ASK_SPREAD) pick = vals; }
     if (!pick) return;
-    const mean = pick.reduce((a, [, c]) => a + c, 0) / pick.length, hz = Math.round(refPitch.get() * 2 ** (mean / 1200));
-    if (hz < 400 || hz > 452 || hz === refPitch.get()) return;
+    const mean = pick.reduce((a, [, c]) => a + c, 0) / pick.length;
+    let hz = Math.round(refPitch.get() * 2 ** (mean / 1200));
+    for (const std of [392, 415, 420, 432]) if (Math.abs(hz - std) <= 2) { hz = std; break; }
+    if (hz < 385 || hz > 452 || hz === refPitch.get()) return;
     refAsk = { hz, cents: Math.round(mean), ns: pick.map(([n]) => n).sort((a, b) => a - b) };
   }
   ui.yes.addEventListener('click', () => {
@@ -653,15 +744,20 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
     const v = tr.view, s = v.string, live = v.mode === 'live' || v.mode === 'hold';
     if (active && !oct && s && v.mode === 'live' && v.settled != null) {
       // PAIRS_SESSION: every settled pluck of a course, kept for the session; a re-pick inside PAIR_MERGE s is the same pluck
+      const clash = !!(TUNE_PAIR_BEAT && v.clash && paired(s));
       const P = pairs.get(s.midi) || { plucks: [] }; pairs.set(s.midi, P);
-      const last = P.plucks[P.plucks.length - 1];
-      if (!last || (last.onset !== tr.onsetT && tr.onsetT - last.onset >= PAIR_MERGE)) { P.plucks.push({ onset: tr.onsetT, v: v.settled }); if (P.plucks.length > 2) P.plucks.shift(); }
-      else { last.onset = tr.onsetT; last.v = v.settled; }
+      if (clash) {
+        if (P.plucks.length && P.plucks[P.plucks.length - 1].onset === tr.onsetT) P.plucks.pop();
+      } else {
+        const last = P.plucks[P.plucks.length - 1];
+        if (!last || (last.onset !== tr.onsetT && tr.onsetT - last.onset >= PAIR_MERGE)) { P.plucks.push({ onset: tr.onsetT, v: v.settled }); if (P.plucks.length > 2) P.plucks.shift(); }
+        else { last.onset = tr.onsetT; last.v = v.settled; }
+      }
       settledBy.set(s.n, v.settled); courseOf(s).forEach((x) => settledBy.set(x.n, v.settled));
       refCheck();
       const pq = P.plucks, pairOk = !paired(s) || (pq.length === 2 && pq.every((q) => Math.abs(q.v) <= IN_TUNE_FINE + 1) && Math.abs(pq[0].v - pq[1].v) <= PAIR_GAP);
-      if (v.inTune && pairOk) { courseOf(s).forEach((x) => tunedNow.add(x.n)); tickAt = Date.now(); onTuned?.(s.n); }
-      else if (Math.abs(v.settled) > TICK_LOSE) courseOf(s).forEach((x) => tunedNow.delete(x.n));
+      if (v.inTune && pairOk && !clash) { courseOf(s).forEach((x) => tunedNow.add(x.n)); tickAt = Date.now(); onTuned?.(s.n); }
+      else if (clash || Math.abs(v.settled) > TICK_LOSE) courseOf(s).forEach((x) => tunedNow.delete(x.n));
       if (suggest && tunedNow.has(suggest)) suggest = null;
     }
     const L = tr.locked ? byN(tr.locked) : null, Sg = !L && suggest ? byN(suggest) : null;
@@ -687,8 +783,15 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
         const P = (pairs.get(s.midi) || { plucks: [] }).plucks, gap = P.length === 2 ? Math.round(Math.abs(P[0].v - P[1].v)) : null;
         hint = tunedNow.has(s.n) ? 'Both plucks in tune' : P.length < 2 || Math.abs(P[0].v) > IN_TUNE_FINE + 1 ? 'Pluck it once more to confirm' : gap > PAIR_GAP ? `The two plucks are ${gap} cents apart · pluck again` : 'Pluck it once more to confirm';
       }
+      if (TUNE_PAIR_BEAT && v.clash && paired(s) && phase !== 'listen') {
+        if (state === 'ok' || state === 'near') {
+          state = 'near'; word = 'Strings don\'t match'; cents = `Pair about ${v.clash.cents} cents apart`; hint = 'Mute one string · tune one at a time';
+        } else {
+          hint = `The pair also clashes (~${v.clash.cents}¢ apart) · tune one string at a time`;
+        }
+      }
       // REF_ASK: far off, nothing in tune yet, no answer yet: no verdict until a second string says if the whole oud sits there
-      if (refPitch && !refDeclined && tunedNow.size === 0 && phase !== 'listen' && Math.abs(val) >= REF_ASK_OFF && Math.abs(val) <= 160 && [...settledBy.keys()].filter((n) => !courseOf(s).some((x) => x.n === n)).length === 0) {
+      if (refPitch && !refDeclined && tunedNow.size === 0 && phase !== 'listen' && Math.abs(val) >= REF_ASK_OFF && Math.abs(val) <= 230 && [...settledBy.keys()].filter((n) => !courseOf(s).some((x) => x.n === n)).length === 0) {
         state = 'check'; word = 'Pluck another string'; cents = `String ${names} is ${centsWords(val)}`; hint = 'Is the whole oud tuned lower?';
       }
       if (refAsk) { state = 'check'; word = 'Keep it there?'; cents = `String ${names} is ${centsWords(val)}`; hint = ''; }

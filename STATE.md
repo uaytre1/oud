@@ -19,7 +19,14 @@ Private investigation only. No change to the published build. Upload interruptio
 - More videos (2026-12-13, lead): a named mordent (Oud Soloist part two), the reversed risha slowly with down / up said, slides and vibrato without talking, and 20 down + 20 up plucks on one note would let these be labelled (research/technique-videos-2026-12-13/TECHNIQUES.md section F).
 - By ear (critic, 2026-12-12): (1) your ±0.45 "right" window accepts Bayati's مي½♭ anywhere between مي♭ and مي; tighten to ±0.30 on quarter tones? (2) Fade the higher/lower help in Blind round 3 and in Review (research says less help sticks better)? (3) Fold the new echo game into the existing "Notes by ear" practice (with the drone) instead of a third by-ear game?
 
-## Live now: build 2026-12-22.926 (Claude, live since 22 December 2026, about 07:45)
+## Live now: build 2026-12-22.927 (Claude, live since 22 December 2026, about 19:23)
+- 926 plus Antigravity's tuner fix, made safer: an oud tuned a whole step low is offered as it is (A = 392 or 400 Hz, also in Settings) instead of a wrong string shown as right; two strings of a pair 13 to 35 cents apart get "Strings don't match", which stays until the pair rings clean for a second.
+- Checked on 162 real plucks: no false warning on an untouched pluck; whole step low, wrong string shown green 17 -> 10 of 84; of pairs 20 to 25 cents apart about one in three is caught per pluck (a miss is what 926 did). Both switches (TUNE_HALF_CHECK, TUNE_PAIR_BEAT in js/tuner.js) off = 926 in every frame.
+- 314 of 314 unit tests, docs, release and offline update checks, Chromium at three sizes with real plucks as the microphone, the public site opened.
+- NOT tested: a real iPhone or iPad, the Safari engine. Known and older than this build: after a pluck of the high صول the tuner can jump to string 5 and tick it. Xcode NOT synced (on hold).
+- To go back: restore/before-927 (a git tag; build 926), with a tested backup.
+
+## Earlier: build 2026-12-22.926 (live on 22 December from about 07:45)
 - 925 plus the new look the owner chose (DESIGN_1222 in js/app.js: WELCOME, START, SONG): the first screen with the answers low and no grey button, a Start here card on Songs until a line is learned, larger notes on a song page and the note that sounds turns gold.
 - Checked: 307 of 307 unit tests, release check, docs check, the offline update test, the smoke test, the first questions tapped through to Today beside build 925 (the same steps), phone and iPad sizes, the public site opened on a phone size.
 - NOT tested: a real iPhone or iPad, the Safari engine. Xcode NOT synced (on hold).

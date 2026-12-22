@@ -1,0 +1,134 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { analyzeFrame, frameSize, StringTracker, setTunerRef, beatClash, TUNE_HALF_CHECK, TUNE_PAIR_BEAT } from '../../../js/tuner.js';
+import { STRINGS } from '../../../js/notes.js';
+
+const SR = 44100;
+const ARABIC6 = STRINGS.slice(0, 6);
+
+function synthPluck({ f1, f2 = null, dur = 1.2, amps = [1, 0.7, 0.45, 0.3, 0.2], sr = SR, phi = 0.8, amp2 = 0.85 }) {
+  const lead = Math.round(0.25 * sr), n = lead + Math.round(dur * sr), x = new Float32Array(n);
+  for (let i = lead; i < n; i++) {
+    const t = (i - lead) / sr, env = Math.min(1, t / 0.008) * Math.exp(-t / 0.85);
+    let v = 0;
+    for (let h = 0; h < amps.length; h++) {
+      v += amps[h] * Math.sin(2 * Math.PI * (h + 1) * f1 * t);
+      if (f2) v += amp2 * amps[h] * Math.sin(2 * Math.PI * (h + 1) * f2 * t + (h + 1) * phi);
+    }
+    x[i] = 0.25 * env * v;
+  }
+  return x;
+}
+
+function runTracker(x, { strings = ARABIC6, ref = 440, lock = null } = {}) {
+  setTunerRef(ref);
+  const tr = new StringTracker(strings), fsz = frameSize(SR), hop = Math.round(SR * 0.02);
+  if (lock) tr.lock(lock);
+  const views = [];
+  for (let i = fsz; i <= x.length; i += hop) {
+    const t = i / SR;
+    const fr = analyzeFrame(x.subarray(i - fsz, i), SR);
+    tr.push(fr, t);
+    tr.tick(t);
+    views.push({ t, ...tr.view });
+  }
+  setTunerRef(440);
+  return views;
+}
+
+test('TUNE_HALF_CHECK: rejects fake half-frequency F2 on a flat String 2 (F3 174.6 Hz)', () => {
+  assert.equal(TUNE_HALF_CHECK, true);
+  // Real F3 = 174.61 Hz (String 2 G3 tuned 200 cents low, as on A=392 Hz ouds)
+  const x = synthPluck({ f1: 174.61, amps: [1.0, 0.8, 0.4, 0.2] });
+  const views = runTracker(x, { ref: 440 });
+  const settled = views.filter((v) => v.string && v.settled != null);
+  assert.ok(settled.length > 0, 'should settle on a string');
+  const last = settled[settled.length - 1];
+  assert.equal(last.string.n, 2, `expected String 2 (sol, -200c), got String ${last.string.n} (${last.settled}c)`);
+  assert.ok(Math.abs(last.settled + 200) < 8, `expected ~-200c, got ${last.settled}`);
+  assert.equal(last.inTune, false);
+});
+
+test('TUNE_HALF_CHECK: keeps real bass-cut low String 6 (F2 87.31 Hz) via 3rd & 5th odd partials', () => {
+  // Phone mic cuts fundamental 1f by -24 dB, leaving strong 2f, 3f, 4f, 5f so YIN locks onto 2f = 174.6 Hz
+  const x = synthPluck({ f1: 87.31, amps: [0.06, 1.0, 0.55, 0.45, 0.35] });
+  const views = runTracker(x, { ref: 440 });
+  const settled = views.filter((v) => v.string && v.settled != null);
+  assert.ok(settled.length > 0, 'should settle on bass-cut low F2');
+  const last = settled[settled.length - 1];
+  assert.equal(last.string.n, 6, `expected String 6 (fa F2), got String ${last.string.n}`);
+  assert.ok(Math.abs(last.settled) < 4, `expected near 0c, got ${last.settled}`);
+  assert.equal(last.inTune, true);
+});
+
+test('TUNE_PAIR_BEAT: catches 15-28c clashing double courses even when average pitch is 0c', () => {
+  assert.equal(TUNE_PAIR_BEAT, true);
+  for (const [n, f0, dc, dur] of [[1, 261.63, 24, 1.15], [2, 196.0, 20, 1.15], [3, 146.83, 18, 2.1]]) {
+    const f1 = f0 * 2 ** (-dc / 2400), f2 = f0 * 2 ** (dc / 2400);
+    const x = synthPluck({ f1, f2, dur });   // BEAT_REPEAT: the same gap twice, so a slow beat needs a longer ring
+    const views = runTracker(x, { ref: 440 });
+    const end = views[views.length - 1];
+    assert.equal(end.string?.n, n, `expected string ${n}`);
+    assert.ok(end.clash, `expected pair clash detected on string ${n} (${dc}c apart)`);
+    assert.ok(Math.abs(end.clash.cents - dc) <= 8, `expected ~${dc}c clash, got ${end.clash.cents}c`);
+  }
+});
+
+test('TUNE_PAIR_BEAT: zero false clash on clean single strings and in-tune pairs (0-4c), and never on String 6', () => {
+  for (const [n, f0] of [[1, 261.63], [2, 196.0], [3, 146.83], [4, 110.0], [5, 98.0]]) {
+    for (const dc of [0, 3]) {
+      const f1 = f0 * 2 ** (-dc / 2400), f2 = dc ? f0 * 2 ** (dc / 2400) : null;
+      const x = synthPluck({ f1, f2, dur: 1.1 });
+      const views = runTracker(x, { ref: 440 });
+      const anyClash = views.some((v) => v.clash);
+      assert.equal(anyClash, false, `false clash on string ${n} at ${dc}c`);
+      const last = views.filter((v) => v.settled != null).pop();
+      assert.equal(last?.inTune, true, `expected string ${n} at ${dc}c to be inTune`);
+    }
+  }
+  // Single String 6 never flags pair clash even if beating artificially
+  const x6 = synthPluck({ f1: 87.31 * 2 ** (-10 / 1200), f2: 87.31 * 2 ** (10 / 1200), dur: 1.2 });
+  const v6 = runTracker(x6, { ref: 440, lock: 6 });
+  assert.equal(v6.some((v) => v.clash), false, 'String 6 is single and must never report pair clash');
+  assert.equal(beatClash([], [], 0), null);
+});
+
+test('TUNE_PAIR_BEAT: rapid repeated plucks of a tuned string (0.35 s apart) never mimic a pair clash', () => {
+  const sr = SR, total = Math.round(2.4 * sr), x = new Float32Array(total);
+  for (const t0 of [0.3, 0.65, 1.0, 1.35, 1.7]) {
+    const i0 = Math.round(t0 * sr), len = Math.round(0.6 * sr);
+    for (let k = 0; k < len && i0 + k < total; k++) {
+      const t = k / sr, env = Math.min(1, t / 0.008) * Math.exp(-t / 0.45);
+      x[i0 + k] += 0.2 * env * (Math.sin(2 * Math.PI * 146.83 * t) + 0.7 * Math.sin(2 * Math.PI * 293.66 * t) + 0.4 * Math.sin(2 * Math.PI * 440.49 * t));
+    }
+  }
+  const views = runTracker(x, { ref: 440 });
+  assert.equal(views.some((v) => v.clash), false, 'repeated tuned plucks must never trigger pair clash');
+  assert.ok(views.some((v) => v.string?.n === 3 && v.inTune), 'repeated tuned D3 plucks should settle in tune');
+});
+
+test('A = 392 Hz reference pitch tracks whole-tone-low Arabic tuning (Bb3-F3-C3-G2) as Strings 1-4 in tune', () => {
+  for (const [n, f] of [[1, 233.08], [2, 174.61], [3, 130.81], [4, 98.0]]) {
+    const x = synthPluck({ f1: f, dur: 0.9 });
+    const views = runTracker(x, { ref: 392 });
+    const last = views.filter((v) => v.string && v.settled != null).pop();
+    assert.equal(last?.string.n, n, `at A=392, ${f} Hz should track String ${n}, got ${last?.string.n}`);
+    assert.ok(Math.abs(last.settled) <= 3, `expected <=3c at A=392, got ${last.settled}`);
+    assert.equal(last.inTune, true);
+  }
+});
+
+test('TUNE_PAIR_BEAT: plucking the mismatched pair again does not show "in tune" between the two warnings', () => {
+  let seen = 0;
+  for (const [n, f0] of [[1, 261.63], [2, 196.0]]) {
+    const one = synthPluck({ f1: f0 * 2 ** (-12 / 1200), f2: f0 * 2 ** (13 / 1200), dur: 2.4 });
+    const first = runTracker(one).find((v) => v.clash);
+    assert.ok(first, `string ${n}: warned`);
+    const again = Math.round((first.t + 0.15) * SR), x = new Float32Array(again + one.length), lead = Math.round(0.25 * SR);
+    x.set(one.subarray(0, again)); for (let i = lead; i < one.length; i++) x[again + i - lead] += one[i];
+    const between = runTracker(x).filter((v) => v.t > first.t && v.t < first.t + 1.1 && v.string?.n === n);
+    seen += between.length;
+    assert.ok(between.every((v) => v.clash), `string ${n}: the warning went away ${(between.find((v) => !v.clash)?.t - first.t).toFixed(2)} s after it came`);
+  }
+  assert.ok(seen > 60);
+});
