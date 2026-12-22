@@ -4,7 +4,7 @@
 // never changed. A removed note is left out of the pass the app builds (js/app.js setPass), so Listen does not play it,
 // Slowly and In time do not ask for it, and the song's lines do not show it. The sheet below draws itself, so the design
 // can move its entry button anywhere: call openNoteEdit() (js/app.js section "removed notes").
-import { NOTES, STRINGS, noteHTML } from './notes.js';
+import { NOTES, STRINGS, noteHTML, arNotes } from './notes.js';
 import { SONGS, buildPass, simplified, groupsOf, xLabel, linesLike } from './library.js';
 import { forPractice } from './quiet-repeats.js';
 import { joinedAfter } from './lesson-plan.js';
@@ -459,7 +459,7 @@ export function shapePath(shape, w, h, a, z, top = 1, step = 3.5) {
   for (let j = 0; j < n; j++) {
     const p = Math.max(0, Math.floor((a + ((z - a) * j) / n) / hop)), q = Math.max(p + 1, Math.ceil((a + ((z - a) * (j + 1)) / n) / hop)); let m = 0;
     for (let i = p; i < q; i++) if (peak[i] > m) m = peak[i];
-    const y = Math.max(0.75, (mid - 1) * Math.min(1, m / top) ** 0.7), x = (w - 1 - (j + 0.5) * step).toFixed(1);
+    const y = Math.max(0.75, (mid - 1) * Math.min(1, m / top)), x = (w - 1 - (j + 0.5) * step).toFixed(1);
     d += `M${x} ${(mid - y).toFixed(1)}V${(mid + y).toFixed(1)}`;
   }
   return d;
@@ -518,18 +518,18 @@ function makeEar(onSound) {
 
 // ------------------------------------------------------------------ NOTE_CHANGE: the neck he answers on
 // The lesson's neck (js/app.js neckSVG, NECK), larger and to the same scale: a note n half steps above its open string sits at
-// L(1 - 2^(-n/12)) from the nut, string 1 at the bottom, the open strings at the head. A name stands at its real place; two names
-// closer than a finger are moved apart as little as needed. A tap anywhere else takes the nearest note there is on that string,
-// so every note can be reached; it slides on to the high notes.
+// L(1 - 2^(-n/12)) from the nut, string 1 at the bottom. The strings' names stay at the left edge while the neck slides on to
+// the high notes; an open string is played there. A name stands at its real place; two names closer than a finger are moved
+// apart as little as needed. A tap anywhere else takes the nearest note there is on that string, so every note can be reached.
 const el = (tag, cls = '', html = '') => { const e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; if (tag === 'button') e.type = 'button'; return e; };
 const arOf = (k) => noteHTML(NOTES[k]);
 const placeOf = (k) => { const n = NOTES[k]; return !n.string ? '' : n.finger ? `S${n.string}·F${n.finger}` : `S${n.string}·0`; };
 const placeSaid = (k) => { const n = NOTES[k]; return !n.string ? '' : `string ${n.string}, ${n.finger ? 'finger ' + n.finger : 'open'}`; };
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches, clamp01 = (x) => Math.max(0, Math.min(1, x));
-const HEAD = 62, OPEN = 38, COURSES = 6, FAR = 17, PAD = 5, APART = 46, along = (half) => 1 - 2 ** (-half / 12);
-const halfOf = (k) => NOTES[k].midi - STRINGS[NOTES[k].string - 1].midi;
+const HEAD = 64, OPEN = 41, COURSES = 6, FAR = 17, PAD = 5, APART = 46, along = (half) => 1 - 2 ** (-half / 12);
+const halfOf = (k) => NOTES[k].midi - STRINGS[NOTES[k].string - 1].midi, isOpen = (k) => halfOf(k) < 0.1;
 const onNeck = (k) => { const n = NOTES[k]; return !!n && n.string >= 1 && n.string <= COURSES && halfOf(k) > -0.1; };
-// each place moved as little as possible so that neighbours stand APART px or more from each other
+// each place moved as little as possible so that neighbours stand `apart` px or more from each other
 export function spread(P, apart = APART) {
   const G = [];
   P.forEach((p, i) => { let g = { sum: p.x - i * apart, n: 1 }; while (G.length && G.at(-1).sum / G.at(-1).n > g.sum / g.n) { const q = G.pop(); g = { sum: g.sum + q.sum, n: g.n + q.n }; } G.push(g); });
@@ -537,55 +537,69 @@ export function spread(P, apart = APART) {
   return P;
 }
 function makeNeck(onPlace) {
-  const root = el('div', 'nk'), scroll = el('div', 'nk-scroll'), board = el('div', 'nk-board'), art = el('div', 'nk-art'), head = el('div', 'nk-head'), spots = el('div', 'nk-spots'), finger = el('span', 'nk-finger');
-  root.setAttribute('role', 'group'); root.setAttribute('aria-label', 'The neck of the oud'); art.setAttribute('aria-hidden', 'true'); head.setAttribute('aria-hidden', 'true'); finger.setAttribute('aria-hidden', 'true'); finger.hidden = true;
-  board.append(head, art, spots, finger); scroll.append(board); root.append(scroll);
-  let L = 1100, row = 34, list = [], named = false, cur = null, drawn = [], spell = (k) => k;
-  const X = (k) => { const h = halfOf(k); return h < 0.1 ? OPEN : HEAD + L * along(h); }, Y = (k) => PAD + (COURSES - NOTES[k].string + 0.5) * row;
+  const root = el('div', 'nk'), scroll = el('div', 'nk-scroll'), board = el('div', 'nk-board'), art = el('div', 'nk-art'), head = el('div', 'nk-head'), names = el('div', 'nk-names'), opens = el('div'), spots = el('div'), finger = el('span', 'nk-finger');
+  root.setAttribute('role', 'group'); root.setAttribute('aria-label', 'The neck of the oud'); for (const x of [art, names, finger]) x.setAttribute('aria-hidden', 'true'); finger.hidden = true;
+  head.append(names, opens); board.append(head, art, spots, finger); scroll.append(board); root.append(scroll);
+  let L = 1100, row = 34, list = [], named = false, was = null, cur = null, drawn = [], spot = null, spell = (k) => k;
+  const X = (k) => (isOpen(k) ? OPEN : HEAD + L * along(halfOf(k))), Y = (k) => PAD + (COURSES - NOTES[k].string + 0.5) * row;
+  const put = (e, x, y) => { e.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`; };
   function size() {
-    const W = Math.min(root.clientWidth || 343, 480), H = root.clientHeight || 214; row = (H - 2 * PAD) / COURSES; L = (W - HEAD - 8) / along(5); const wide = Math.ceil(HEAD + L * along(FAR) + 30);   // the first five half steps fill the picture
-    const line = (cls, x1, x2, y1, y2, w = '') => `<line class="${cls}"${w ? ` style="stroke-width:${w}"` : ''} x1="${x1.toFixed(1)}" x2="${x2.toFixed(1)}" y1="${y1.toFixed(1)}" y2="${y2.toFixed(1)}"/>`;
+    const W = root.clientWidth || 343, H = root.clientHeight || 214; row = (H - 2 * PAD) / COURSES; L = (W - HEAD - 8) / along(W < 500 ? 5 : 7);   // five half steps fill a phone's width, seven a tablet's
+    const wide = Math.ceil(HEAD + L * along(FAR) + 30), line = (cls, x1, x2, y1, y2, w = '') => `<line class="${cls}"${w ? ` style="stroke-width:${w}"` : ''} x1="${x1.toFixed(1)}" x2="${x2.toFixed(1)}" y1="${y1.toFixed(1)}" y2="${y2.toFixed(1)}"/>`;
     let s = ''; if (flag('neckLines', true)) for (let k = 1; k <= FAR; k++) { const x = HEAD + L * along(k); s += line('nk-half', x, x, 0, H); }
     for (let c = 1; c <= COURSES; c++) { const y = PAD + (COURSES - c + 0.5) * row; if (c < 6) s += line('nk-pair', HEAD, wide, y - 3, y - 3); s += line('nk-str', HEAD, wide, y, y, (1.1 + (c - 1) * 0.3).toFixed(1)); }
-    board.style.width = wide + 'px';
-    art.innerHTML = `<span class="nk-wood"></span><svg width="${wide}" height="${H}">${s}${line('nk-nut', HEAD, HEAD, 0, H)}</svg>`; head.innerHTML = STRINGS.slice(0, COURSES).map((S, j) => `<span class="nk-open" style="top:${(PAD + (COURSES - j - 1) * row).toFixed(1)}px;height:${row.toFixed(1)}px"><i>${S.n}</i>${noteHTML(S.ar)}</span>`).join('');
-    lay();
+    board.style.width = wide + 'px'; art.innerHTML = `<span class="nk-wood"></span><svg width="${wide}" height="${H}">${s}${line('nk-nut', HEAD, HEAD, 0, H)}</svg>`;
+    names.innerHTML = STRINGS.slice(0, COURSES).map((S, j) => `<span class="nk-open" style="top:${(PAD + (COURSES - j - 1) * row).toFixed(1)}px;height:${row.toFixed(1)}px"><i>${S.n}</i>${noteHTML(S.ar)}</span>`).join('');
+    spot = null; lay();
   }
   function lay() {
-    drawn = [];
-    for (let c = 1; c <= COURSES; c++) drawn.push(...spread(list.filter((k) => NOTES[k].string === c && (named || halfOf(k) >= 0.1)).map((k) => ({ key: k, x: X(k), y: Y(k) })).sort((a, b) => a.x - b.x), named ? APART : 0));
-    spots.replaceChildren(...drawn.map((p) => {
-      const b = named ? el('button', 'nk-pill', `<span>${arOf(p.key)}</span>`) : el('i', 'nk-dot'); b.style.transform = `translate(${p.at.toFixed(1)}px, ${p.y.toFixed(1)}px)`;
-      if (named) { b.dataset.key = p.key; b.setAttribute('aria-label', `${NOTES[p.key].ar}, ${placeSaid(p.key)}`); } return b;
-    }));
-    [...head.children].forEach((b, j) => b.classList.toggle('on', !named && list.some((k) => NOTES[k].string === j + 1 && halfOf(k) < 0.1)));
+    drawn = list.filter(isOpen).map((k) => ({ key: k, at: OPEN, y: Y(k), open: true })); const far = [];
+    for (let c = 1; c <= COURSES; c++) far.push(...spread(list.filter((k) => NOTES[k].string === c && !isOpen(k)).map((k) => ({ key: k, x: X(k), y: Y(k) })).sort((a, b) => a.x - b.x), named ? APART : 0));
+    const make = (p) => {
+      const b = named ? el('button', 'nk-pill' + (p.key === was ? ' was' : ''), `<span>${arOf(p.key)}</span>`) : el('i', p.open ? 'nk-ring' : 'nk-dot'); put(b, p.at, p.y);
+      if (named) { b.dataset.key = p.key; b.setAttribute('aria-label', `${NOTES[p.key].ar}, ${placeSaid(p.key)}${p.key === was ? ', as the app read it' : ''}`); } return b;
+    };
+    opens.replaceChildren(...drawn.map(make)); spots.replaceChildren(...far.map(make)); drawn.push(...far);
     point(cur);
   }
-  // slid up the neck: nothing stands on the strings' names
-  function clear() { const left = scroll.scrollLeft, cut = (e, at) => { e.style.visibility = left > 6 && at - left < HEAD + 12 ? 'hidden' : ''; }; drawn.forEach((p, i) => cut(spots.children[i], p.at)); if (cur) cut(finger, (drawn.find((d) => d.key === cur) || { at: X(cur) }).at); root.classList.toggle('up', left > 6); }
-  scroll.addEventListener('scroll', clear, { passive: true });
-  function point(k) {
-    cur = k && onNeck(k) ? k : null; if (named) [...spots.children].forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.key === cur)));
-    if (!cur) { finger.hidden = true; return; }
-    const p = drawn.find((d) => d.key === cur) || { at: X(cur), y: Y(cur) }, fresh = finger.hidden; if (fresh) finger.style.transition = 'none';
-    finger.innerHTML = arOf(cur); finger.style.transform = `translate(${p.at.toFixed(1)}px, ${p.y.toFixed(1)}px)`; finger.hidden = false;
-    if (fresh) { void finger.offsetWidth; finger.style.transition = ''; }
-    const w = scroll.clientWidth, was = scroll.scrollLeft, left = p.at < w - 34 ? 0 : p.at > was + w - 34 || p.at < was + HEAD + 26 ? p.at - w * 0.6 : was;
-    if (Math.abs(left - was) > 1) scroll.scrollTo({ left, behavior: calm() ? 'auto' : 'smooth' }); clear();
+  // where the neck has to lie: this note in sight, no other place cut by an edge, moved as little as possible
+  function seek(p) {
+    const w = scroll.clientWidth, max = scroll.scrollWidth - w, now = scroll.scrollLeft, all = drawn.filter((d) => !d.open).map((d) => d.at); let best = now, low = Infinity; if (max < 2) return 0;
+    for (let left = 0; left <= max; left += 4) {
+      const miss = (x) => { const a = x - left; return a >= HEAD + 24 && a <= w - 25 ? 0 : a <= HEAD - 24 || a >= w + 24 ? 3 : 4; };   // in sight 0, out of sight 3, cut 4
+      const cost = (p && !p.open && miss(p.at) ? 1e4 : 0) + all.reduce((s, x) => s + 10 * miss(x), 0) + Math.abs(left - now) / 50; if (cost < low) { low = cost; best = left; }
+    }
+    return best;
   }
+  function point(k) {
+    cur = k && onNeck(k) ? k : null; if (named) for (const b of root.querySelectorAll('.nk-pill')) b.setAttribute('aria-pressed', String(b.dataset.key === cur));
+    const p = cur && (drawn.find((d) => d.key === cur) || { at: X(cur), y: Y(cur), open: isOpen(cur) }), left = seek(p), from = scroll.scrollLeft;
+    if (!p) { finger.hidden = true; spot = null; } else {
+      const into = p.open ? head : board;   // on an open string the finger stays at the strings' names, wherever the neck lies
+      if (!spot || finger.parentNode !== into) {
+        finger.style.transition = 'none'; put(finger, spot ? spot.x + (into === head ? -from : from) : p.at, spot ? spot.y : p.y); into.append(finger); finger.hidden = false; void finger.offsetWidth; finger.style.transition = '';
+      }
+      finger.innerHTML = arOf(cur); put(finger, p.at, p.y); spot = { x: p.at, y: p.y };
+    }
+    if (Math.abs(left - from) > 1) scroll.scrollTo({ left, behavior: calm() ? 'auto' : 'smooth' }); root.classList.toggle('up', left > 6);
+  }
+  scroll.addEventListener('scroll', () => root.classList.toggle('up', scroll.scrollLeft > 6), { passive: true });
   board.onclick = (e) => {
     const hit = e.target.closest('.nk-pill'); if (hit && e.detail === 0) { onPlace(hit.dataset.key); return; }   // a key or a screen reader
     if (!named) { onPlace(null); return; }
-    const r = board.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; let best = null, d = Infinity;
-    for (const p of drawn) { const dx = Math.abs(p.at - x), dy = Math.abs(p.y - y), q = Math.hypot(dx, dy); if (dx <= 27 && dy <= 23 && q < d) { d = q; best = p.key; } }
-    if (!best) { const c = COURSES - Math.max(0, Math.min(COURSES - 1, Math.floor((y - PAD) / row))); for (const k of Object.keys(NOTES)) if (NOTES[k].string === c && onNeck(k) && Math.abs(X(k) - x) < d) { d = Math.abs(X(k) - x); best = k; } if (best) best = spell(best); }
-    if (best) onPlace(best);
+    const r = scroll.getBoundingClientRect(), vx = e.clientX - r.left, x = vx + scroll.scrollLeft, y = e.clientY - r.top, c = COURSES - Math.max(0, Math.min(COURSES - 1, Math.floor((y - PAD) / row))), on = Object.keys(NOTES).filter((k) => NOTES[k].string === c && onNeck(k)); let best = null, d = Infinity;
+    if (vx < HEAD - 2) best = on.find(isOpen);
+    else {
+      for (const p of drawn) { const dx = Math.abs(p.at - x), dy = Math.abs(p.y - y), q = Math.hypot(dx, dy); if (!p.open && dx <= 27 && dy <= 23 && q < d) { d = q; best = p.key; } }
+      if (!best) for (const k of on) if (!isOpen(k) && Math.abs(X(k) - x) < d) { d = Math.abs(X(k) - x); best = k; }
+    }
+    if (best) onPlace(spell(best));
   };
   return {
-    root, size,
-    // keys: the places shown; names: as buttons to answer with, else as quiet dots; now: where the finger is
-    show(keys, names, now, how = null) { const K = keys.filter(onNeck); if (how) spell = how; if (names !== named || K.join() !== list.join()) { list = K; named = names; cur = now; root.classList.toggle('named', named); lay(); } else point(now); },
-    point,
+    root, size, point,
+    // keys: the places shown; names: as buttons to answer with, else as quiet dots; now: where the finger is; read: the place
+    // the app had read
+    show(keys, names, now, read = null, how = null) { const K = keys.filter(onNeck); if (how) spell = how; if (names === named && read === was && K.join() === list.join()) { point(now); return; } list = K; named = names; was = read; cur = now; root.classList.toggle('named', named); lay(); },
   };
 }
 
@@ -600,14 +614,15 @@ if (typeof document !== 'undefined' && document.body && noteChangeOn()) {
   document.body.append(box);
   new MutationObserver(() => { if (box.hidden && close) close(); }).observe(box, { attributes: true, attributeFilter: ['hidden'] });
 }
+const FULL = 'This phone has no room left. Nothing was changed', LAST = 'A line keeps at least one note';
 /* The notes of a line stand on the recording's own shape. He taps the note that sounds wrong and hears it: the recording, then
    the app's note. He taps its right place on the neck (or an octave, two notes, not a note), and hears the line again with the
    change. Undo is always there, the song as read stays kept.
    song, version: the open ones · raw: the pass as saved · built: the pass the lesson practises, before his edits · line: the
-   lesson's line (a number, 'join-3' or 'all') · builtIn(version): the path of a recording that comes with the app, or null ·
-   heard(): Promise of (t, key) => the names the reader's listeners gave · review: go from one unsure note to the next ·
-   onDone(changed, left) */
-export function openNoteChange({ song, version, raw, built, pass = null, line = 1, builtIn = () => null, heard = null, review = false, onDone = null }) {
+   lesson's line (a number, 'join-3' or 'all') · note: the time of a note of `raw` to begin with · builtIn(version): the path of
+   a recording that comes with the app, or null · heard(): Promise of (t, key) => the names the reader's listeners gave ·
+   review: go from one unsure note to the next · onDone(changed, left) */
+export function openNoteChange({ song, version, raw, built, pass = null, line = 1, note = null, builtIn = () => null, heard = null, review = false, onDone = null }) {
   if (!box) return false;
   if (close) close();
   const home = homeOf(song, version, raw), from = home ? home.version : version, first = home ? home.raw : raw, media = from.media, base = home ? home.base : 0;
@@ -624,9 +639,9 @@ export function openNoteChange({ song, version, raw, built, pass = null, line = 
   });
   for (const L of cells) for (const c of L) if (c.seg) { const g = groupsOf(c.notes)[0]; c.label = g.count > 1 ? xLabel(g) : ''; c.unsure = c.notes.every((n) => asked[n.i][3] === 'g'); }
   const wanted = typeof line === 'number' ? line : joinedAfter(line) || 1, seen = pass && pass.notes.find((n) => n.line === wanted);
-  let at = Math.min(starts.length - 1, seen ? lineAt(seen.t) : Math.max(0, wanted - 1)), pick = null, E = null, changed = false, checking = false;
-  let sound = null, names = null, ready = null, shape = null, armed = 0, said = '';
-  const undo = [], hashAt = location.hash; let over = false;
+  let at = Math.min(starts.length - 1, note != null ? lineAt(note) : seen ? lineAt(seen.t) : Math.max(0, wanted - 1)), pick = null, E = null, changed = false, checking = false;
+  let sound = null, names = null, ready = null, shape = null, armed = 0, said = null, over = false;
+  const undo = [], hashAt = location.hash;
 
   // ---- what is kept
   const stores = [{ ver: version.id, raw }, ...(home ? [{ ver: home.version.id, raw: home.raw }] : [])], snap = () => stores.map((s) => listsOf(song.id, s.ver, s.raw));
@@ -647,8 +662,8 @@ export function openNoteChange({ song, version, raw, built, pass = null, line = 
   }
   function write(c, e) {   // '' when it is kept, else why not
     const before = snap(), next = lists(c, e);
-    if (e && e.off && keptBack(editsWith(song, raw, home, next[0], next[1]), raw, built).some((i) => c.idx.includes(i))) return 'last';
-    if (!put(next)) return 'full';
+    if (e && e.off && keptBack(editsWith(song, raw, home, next[0], next[1]), raw, built).some((i) => c.idx.includes(i))) return LAST;
+    if (!put(next)) return FULL;
     undo.push({ before, at, pick }); changed = true; read(); return '';
   }
   read();
@@ -665,16 +680,17 @@ export function openNoteChange({ song, version, raw, built, pass = null, line = 
   const card = box.querySelector('.nf-box'); card.replaceChildren();
   const bar = el('div', 'nf-bar'), back = el('button', 'nf-side', 'Undo'), prev = el('button', 'nf-go', '‹'), title = el('b', 'nf-title'), next = el('button', 'nf-go', '›'), done = el('button', 'nf-side', 'Done');
   title.id = 'nfT'; back.id = 'neUndo'; done.id = 'neDone'; done.dataset.close = ''; prev.setAttribute('aria-label', 'The line before'); next.setAttribute('aria-label', 'The next line'); bar.append(back, prev, title, next, done);
-  const tl = el('div', 'nf-line'); tl.setAttribute('role', 'group');
-  const q = el('div', 'nf-q'), asRead = el('button', 'btn second nf-ans', 'Put back'), big = el('div', 'nf-big'), name = el('b', 'nf-name'), where = el('small', 'nf-where'), ans = el('button', 'btn primary nf-ans'), say = el('p', 'nf-say');
-  say.setAttribute('role', 'status'); asRead.id = 'nfBack'; ans.id = 'nfAns'; big.append(name, where); q.append(asRead, big, ans, say);
+  const tl = el('div', 'nf-line'); tl.setAttribute('role', 'group'); tl.classList.toggle('waved', !!(media || builtIn(from)));   // its height is kept free while the recording is opened
+  const act = (id, html, fn) => { const b = el('button', 'nf-act', html); b.id = id; b.onclick = fn; return b; };
+  const q = el('div', 'nf-q'), asRead = act('nfBack', '', () => { const v = now(); if (v && commit(v.c, null)) playLine('oud', nowAt()); }), name = el('b', 'nf-name'), where = el('small', 'nf-where'), ans = el('button', 'btn primary nf-ans'), say = el('p', 'nf-say');
+  say.setAttribute('role', 'status'); ans.id = 'nfAns'; q.append(asRead, name, ans, where, say);
   const plays = el('div', 'nf-plays'), playBtn = (src, words) => { const b = el('button', 'btn second nf-play', `${PLAY}<span>${words}</span>`); b.dataset.src = src; b.onclick = () => playLine(src); return b; };
-  const recBtn = playBtn('recording', song.mine ? 'Your recording' : 'The recording'), oudBtn = playBtn('oud', 'The app’s notes'); plays.append(recBtn, oudBtn);
-  const neck = makeNeck((k) => place(k));
-  const acts = el('div', 'nf-acts'), act = (id, html, fn) => { const b = el('button', 'nf-act', html); b.id = id; b.onclick = fn; return b; };
-  const low = act('nfLow', '', () => octave(-1)), high = act('nfHigh', '', () => octave(1)), two = act('nfTwo', '<b class="nf-two"><i></i><i></i></b><small>Two notes</small>', () => split()), none = act('nfNone', '<b>✕</b><small>Not a note</small>', () => set({ off: true }));
-  const reset = el('button', 'btn ghost nf-reset'); reset.id = 'neAll'; const base4 = el('div', 'nf-base'); acts.append(low, high, two, none); base4.append(acts, reset);
-  card.append(bar, tl, q, plays, neck.root, base4);
+  const recBtn = playBtn('recording', 'Recording'), oudBtn = playBtn('oud', 'App’s notes'); plays.append(recBtn, oudBtn);
+  const neck = makeNeck((k) => place(k)), any = el('select', 'nf-any'); any.setAttribute('aria-label', 'Another note');
+  const acts = el('div', 'nf-acts'), low = act('nfLow', '', () => octave(-1)), high = act('nfHigh', '', () => octave(1)), two = act('nfTwo', '<b class="nf-two"><i></i><i></i></b><small>Two notes</small>', () => split()), none = act('nfNone', '<b>✕</b><small>Not a note</small>', () => set({ off: true }));
+  const reset = el('button', 'btn ghost nf-reset'), safe = el('p', 'nf-safe', 'Undo any time. The song as read is kept.'), foot = el('div', 'nf-foot'); reset.id = 'neAll'; acts.append(low, high, two, none, any); foot.append(acts, reset, safe);
+  any.append(el('option', '', 'Another note'), ...[...namesByPitch(first)].sort((a, b) => a[0] - b[0]).map(([, k]) => { const o = el('option'); o.value = k; o.textContent = arNotes(`${NOTES[k].ar}, ${placeSaid(k)}`); return o; })); any.onchange = () => { const k = any.value; any.selectedIndex = 0; if (NOTES[k]) place(k); };
+  card.append(bar, tl, q, plays, neck.root, foot);
 
   // ---- drawing
   function layLine() {
@@ -682,59 +698,60 @@ export function openNoteChange({ song, version, raw, built, pass = null, line = 
     spans = V.map((v, j) => ({ a: v.t, z: V[j + 1] ? Math.max(V[j + 1].t, v.t + 0.01) : Math.min(nextT, v.t + 1.6) }));
     const sig = at + '|' + V.map((v) => v.c.idx[0] + '.' + v.part + '@' + v.t).join();
     if (sig !== lineSig) {
-      lineSig = sig; litAt = -1; const per = Math.max(1, Math.floor((tl.clientWidth + 3) / 55)), rows = Math.max(1, Math.ceil(V.length / per)), size = V.length / rows; tl.dataset.rows = Math.min(3, rows);
+      // up to six notes stand in one row with their places; more go in two rows with their names only
+      const W = tl.clientWidth, one = V.length <= Math.floor((W + 3) / 55), rows = one ? 1 : Math.ceil(V.length / Math.max(1, Math.floor((W + 3) / 47))), size = V.length / rows; lineSig = sig; litAt = -1; tl.dataset.rows = one ? 1 : Math.max(2, Math.min(3, rows));
       chips = V.map((v, j) => { const b = el('button', 'nf-chip', '<b></b><small></small><span class="nf-w"></span><span class="nf-w on"></span>'); b.onclick = () => tap(j); b.style.flexGrow = Math.max(1, Math.min(14, 10 * (spans[j].z - spans[j].a))).toFixed(1); return b; });
       tl.replaceChildren(...Array.from({ length: rows }, (_, r) => { const d = el('div', 'nf-row'); d.append(...chips.slice(Math.round(r * size), Math.round((r + 1) * size))); return d; })); waves();
     }
     tl.setAttribute('aria-label', `The notes of line ${at + 1}, right to left`);
-    const on = nowAt(); chips.forEach((b, j) => {
+    const on = nowAt(), single = tl.dataset.rows === '1'; chips.forEach((b, j) => {
       const v = V[j], c = v.c, e = E.get(c.idx[0]), was = !v.part && !v.off && e && e.key && e.key !== c.read, doubt = c.unsure && !e;
       b.className = 'nf-chip' + (v.off ? ' off' : '') + (doubt ? ' unsure' : '') + (was || v.part ? ' set' : '') + (j === litAt ? ' now' : '');
-      b.children[0].innerHTML = arOf(v.key); b.children[1].textContent = v.off ? 'left out' : doubt ? 'unsure' : c.label && !v.part ? c.label : placeOf(v.key); b.setAttribute('aria-pressed', String(j === on));
+      b.children[0].innerHTML = arOf(v.key); b.children[1].textContent = single && v.off ? 'left out' : single && doubt ? 'unsure' : c.label && !v.part ? c.label : placeOf(v.key); b.setAttribute('aria-pressed', String(j === on));
       b.setAttribute('aria-label', `Note ${j + 1} of ${V.length}: ${NOTES[v.key].ar}, ${placeSaid(v.key)}${v.off ? ', left out' : v.part ? ', added' : was ? `, read as ${NOTES[c.read].ar}` : doubt ? ', unsure' : ''}`);
     });
   }
   function waves() {
     if (!shape || !V.length) return; const a0 = Math.max(0, Math.floor((spans[0].a + lag) / shape.hop)), z0 = Math.ceil((spans.at(-1).z + lag) / shape.hop); let top = 0.02;
     for (let i = a0; i < z0; i++) if (shape.peak[i] > top) top = shape.peak[i];
-    tl.classList.add('waved'); const size = chips.map((b) => [b.children[2].clientWidth, b.children[2].clientHeight]);
+    const size = chips.map((b) => [b.children[2].clientWidth, b.children[2].clientHeight]);
     chips.forEach((b, j) => { const [w, h] = size[j]; if (!w || !h) return; const svg = `<svg width="${w}" height="${h}" aria-hidden="true"><path d="${shapePath(shape, w, h, spans[j].a + lag, spans[j].z + lag, top)}"/></svg>`; b.children[2].innerHTML = svg; b.children[3].innerHTML = svg; });
   }
   const doubted = (v) => !!v && !v.part && v.c.unsure && !E.has(v.c.idx[0]);
   function question() {
-    const v = now(), D = doubts().length; let k = null, text = '', a = '';
+    const v = now(), D = doubts().length, e = v && E.get(v.c.idx[0]); let k = null, text = '', a = '';
     if (!v && litAt >= 0) { k = V[litAt].off ? null : V[litAt].key; text = sound === 'recording' ? 'The recording, a little slower' : 'The app’s notes, a little slower'; }
     else if (!v) { text = V.length ? 'Tap the note that sounds wrong' : 'No notes in this line'; a = D ? 'check' : ''; }
     else {
-      const e = E.get(v.c.idx[0]); k = v.key; a = checking && !doubted(v) && D ? 'next' : '';
+      k = v.key; a = checking && !doubted(v) && D ? 'next' : '';
       if (doubted(v)) { text = 'The app is not sure. Is it this note?'; a = 'yes'; }
       else if (v.off) text = 'Left out of the song';
       else if (v.part) text = 'The second note. Where is it on the neck?';
-      else if (e && e.and) text = `Two notes now`;
       else if (e && e.key !== v.c.read) { const d = NOTES[e.key].midi - NOTES[v.c.read].midi; text = Math.abs(Math.abs(d) - 12) < 0.1 ? `An octave ${d > 0 ? 'higher' : 'lower'} than the app read` : `The app read ${arOf(v.c.read)}`; }
-      else if (e) text = 'Right. Kept in the song'; else text = 'Not right? Tap its place on the neck';
+      else if (e && e.and) text = 'Two notes now';
+      else if (e) text = 'Right. It stays in the song'; else text = 'Wrong? Tap its place on the neck';
     }
     q.dataset.state = v ? 'pick' : k ? 'play' : 'idle'; name.innerHTML = k ? noteHTML(NOTES[k], { oct: true }) : ''; name.classList.toggle('off', !!(v && v.off)); where.textContent = k ? placeSaid(k).replace(', ', ' · ') : '';
-    say.innerHTML = said || text; say.classList.toggle('bad', !!said); asRead.hidden = !(v && E.has(v.c.idx[0]));
+    say.innerHTML = said ? said.text : text; say.classList.toggle('bad', !!(said && said.bad)); asRead.hidden = !e; if (e) { asRead.innerHTML = `<b>${arOf(v.c.read)}</b><small>Put back</small>`; asRead.setAttribute('aria-label', `Put back ${NOTES[v.c.read].ar}, as the app read it`); }
     ans.hidden = !a; ans.dataset.do = a; ans.textContent = a === 'yes' ? 'Yes' : a === 'next' ? 'Next' : D === 1 ? 'Check 1 unsure note' : `Check ${D} unsure notes`;
   }
   const uniq = (L) => [...new Set(L.filter(Boolean))];
-  function names4(c) { const i = c.idx[0], j = home ? home.of[i] : i, W = home && j >= 0 ? home.raw : raw, w = home && j >= 0 ? j : i, C = choicesFor(W, w, names ? names(W.notes[w][0], W.notes[w][1]) : []); return uniq([c.read, ...C.up.slice(0, LIKELY), ...C.down.slice(0, LIKELY)]); }
+  function likely(c) { const i = c.idx[0], j = home ? home.of[i] : i, W = home && j >= 0 ? home.raw : raw, w = home && j >= 0 ? j : i, C = choicesFor(W, w, names ? names(W.notes[w][0], W.notes[w][1]) : []); return uniq([c.read, ...C.up.slice(0, LIKELY), ...C.down.slice(0, LIKELY)]); }
   const spelling = (k) => { const b = namesByPitch(first).get(NOTES[k].midi); return b && NOTES[b].string === NOTES[k].string ? b : k; };
   const count = () => new Set(snap().flatMap((L) => [...L[0], ...L[1]].map((a) => a[0] + a[1]))).size;
   function below() {
-    const v = now(), n = count(); acts.classList.toggle('on', !!v); acts.inert = !v; reset.hidden = !!v || !n; if (!armed) reset.textContent = n === 1 ? 'Put 1 changed note back' : `Put ${n} changed notes back`;
-    if (v) neck.show(uniq([...names4(v.c), v.key]), true, v.off ? null : v.key, spelling); else neck.show(uniq(V.filter((x) => !x.off).map((x) => x.key)), false, null);
+    const v = now(), n = count(); acts.classList.toggle('on', !!v); acts.inert = !v; reset.hidden = !!v || !n; safe.hidden = !!v || !!n; if (!armed) reset.textContent = n === 1 ? 'Put 1 changed note back' : `Put ${n} changed notes back`;
+    if (v) neck.show(uniq([...likely(v.c), v.key]), true, v.off ? null : v.key, !v.part && (v.off || v.key !== v.c.read) ? v.c.read : null, spelling); else neck.show(uniq(V.filter((x) => !x.off).map((x) => x.key)), false, null);
     if (!v) return;
     for (const [b, way] of [[low, -1], [high, 1]]) { const k = octaveFrom(first, v.key, way); b.disabled = !k || v.off; b.innerHTML = `<b>${arOf(v.key)}<i>${way > 0 ? '↑' : '↓'}</i></b><small>Octave</small>`; b.setAttribute('aria-label', `The same note an octave ${way > 0 ? 'higher' : 'lower'}`); }
     const j = nowAt(); two.disabled = v.off || !!v.c.seg || spans[j].z - spans[j].a < 0.12; none.disabled = v.off;
   }
   function sounds() {
     for (const b of [recBtn, oudBtn]) { const on = sound === b.dataset.src; if (on !== (b.dataset.on === '1')) { b.querySelector('svg').outerHTML = on ? STOP : PLAY; b.dataset.on = on ? '1' : ''; } b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }
-    recBtn.disabled = ready !== true; recBtn.querySelector('span').textContent = ready === false ? 'No recording here' : song.mine ? 'Your recording' : 'The recording'; oudBtn.disabled = !V.length;
+    recBtn.disabled = ready !== true; recBtn.querySelector('span').textContent = ready === false ? 'No recording' : 'Recording'; oudBtn.disabled = !V.length;
   }
   function render() {
-    title.innerHTML = `Line ${at + 1}<small>of ${starts.length}</small>`; prev.disabled = at === 0; next.disabled = at === starts.length - 1; back.disabled = !undo.length;
+    title.innerHTML = checking ? `${doubts().length} to check<small>line ${at + 1} of ${starts.length}</small>` : `Line ${at + 1}<small>of ${starts.length}</small>`; prev.disabled = at === 0; next.disabled = at === starts.length - 1; back.disabled = !undo.length;
     layLine(); question(); below(); sounds();
   }
   // the note that sounds: its cell lit, the shape filled up to it; with nothing tapped the neck and the big name follow
@@ -762,10 +779,10 @@ export function openNoteChange({ song, version, raw, built, pass = null, line = 
   }
 
   // ---- answering
-  const free = () => { clearTimeout(armed); armed = 0; said = ''; };
+  const free = () => { clearTimeout(armed); armed = 0; said = null; }, refuse = (text) => { ear.stop(); said = { text, bad: true }; question(); return false; };
   function commit(c, e, part = 0) {
     free(); const plain = e && !e.off && e.key === c.read && !(e.and && e.and.length) && !c.unsure, bad = write(c, plain ? null : e);
-    if (bad) { ear.stop(); said = bad === 'last' ? 'A line keeps at least one note' : 'This phone has no room left. Nothing was changed'; question(); return false; }
+    if (bad) return refuse(bad);
     pick = { c, part }; render(); return true;
   }
   function set(op) {   // op: { key } or { off } for the note he tapped
@@ -773,7 +790,7 @@ export function openNoteChange({ song, version, raw, built, pass = null, line = 
     if (v.part) { if (op.off) { and.splice(v.part - 1, 1); part = 0; } else and[v.part - 1] = [and[v.part - 1][0], op.key]; to = e.off ? { off: true } : { key: e.key || c.read }; }
     if (commit(c, { ...to, and }, part)) playLine('oud', nowAt());
   }
-  function place(k) { const v = now(); if (!v) { free(); said = 'First tap the note that sounds wrong'; question(); return; } if (k === v.key && !v.off) { if (doubted(v)) yes(); else hear(nowAt()); return; } set({ key: k }); }
+  function place(k) { const v = now(); if (!v) { refuse('First tap the note that sounds wrong'); return; } if (k === v.key && !v.off) { if (doubted(v)) yes(); else hear(nowAt()); return; } set({ key: k }); }
   function octave(way) { const v = now(), k = v && octaveFrom(first, v.key, way); if (k) set({ key: k }); }
   function split() {   // one written note that was two: the second stands at the clearest attack the recording has there
     const v = now(); if (!v) return; const c = v.c, e = E.get(c.idx[0]), s = spans[nowAt()], end = Math.min(s.z, s.a + 1.6), f = shape && secondPick(shape, s.a + lag, end + lag), t = +(f ? f.t - lag : (s.a + end) / 2).toFixed(3);
@@ -782,33 +799,33 @@ export function openNoteChange({ song, version, raw, built, pass = null, line = 
   }
   const yes = () => { const v = now(); if (!commit(v.c, { key: v.c.read })) return; if (checking) toDoubt(); else ear.stop(); };
   function toDoubt() {   // the next unsure note of the song, after the last one back to the line
-    const D = doubts(), t = pick ? pick.c.t : cells[at][0] ? cells[at][0].t - 1 : -1; free(); if (!D.length) { checking = false; pick = null; ear.stop(); render(); return; }
+    const D = doubts(), t = pick ? pick.c.t : cells[at][0] ? cells[at][0].t - 1 : -1; free(); if (!D.length) { checking = false; pick = null; ear.stop(); said = { text: 'No unsure notes left' }; render(); return; }
     const d = D.find((x) => x.c.t > t) || D[0]; checking = true; at = d.k; pick = { c: d.c, part: 0 }; render(); hear(nowAt());
   }
   function tap(j) { free(); pick = { c: V[j].c, part: V[j].part }; render(); hear(j); }
   const go = (d) => { ear.stop(); free(); at = Math.max(0, Math.min(starts.length - 1, at + d)); pick = null; checking = false; render(); };
-  prev.onclick = () => go(-1); next.onclick = () => go(1);
-  ans.onclick = () => (ans.dataset.do === 'yes' ? yes() : toDoubt());
-  asRead.onclick = () => { const v = now(); if (v && commit(v.c, null)) playLine('oud', nowAt()); };
+  prev.onclick = () => go(-1); next.onclick = () => go(1); ans.onclick = () => (ans.dataset.do === 'yes' ? yes() : toDoubt());
   back.onclick = () => {
-    const u = undo.pop(); if (!u) return; free(); ear.stop();
-    if (!put(u.before)) { undo.push(u); said = 'This phone has no room left. Nothing was changed'; question(); return; }
+    const u = undo.pop(); if (!u) return; free(); ear.stop(); if (!put(u.before)) { undo.push(u); refuse(FULL); return; }
     changed = true; read(); at = u.at; pick = u.pick; render();
   };
   // every note back as the app read it: asked twice, since it reaches the whole song (Undo brings the changes back)
   reset.onclick = () => {
     if (!armed) { armed = setTimeout(() => { armed = 0; below(); }, 4000); reset.textContent = 'Really put them back?'; return; }
-    free(); ear.stop(); const S = snap(); if (!put(stores.map(() => [[], []]))) { said = 'This phone has no room left. Nothing was changed'; question(); return; }
+    free(); ear.stop(); const S = snap(); if (!put(stores.map(() => [[], []]))) { refuse(FULL); return; }
     undo.push({ before: S, at, pick: null }); changed = true; read(); render();
   };
   const turned = () => { lineSig = ''; neck.size(); render(); }; addEventListener('resize', turned);
   close = () => { close = null; over = true; clearTimeout(armed); removeEventListener('resize', turned); ear.close(); if (!box.hidden) box.hidden = true; onDone?.(changed, location.hash !== hashAt); };
 
-  box.hidden = false; neck.size(); render(); loadPlucks();
+  box.hidden = false; neck.size();
+  if (note != null) { const c = cells[at].find((x) => x.notes.some((n) => Math.abs(n.t - note) < NEAR)); if (c) pick = { c, part: 0 }; }
+  render(); loadPlucks();
   const store = `${song.id}:${from.id}`;
   (async () => { const p = builtIn(from); if (p) return p; if (!media) return null; const r = (await mediaStore.get(store)) || (await mediaStore.get(`file:${media.file}`)); return r && r.blob; })().catch(() => null).then(async (got) => {
     const ok = await ear.open(got).catch(() => false); if (over) return; ready = !!ok; sounds(); if (review) { review = false; toDoubt(); }
-    if (got) try { shape = await shapeFrom(got); if (!over) waves(); } catch (_) { /* no picture of the sound: the names stand alone */ }
+    if (got) try { shape = await shapeFrom(got); } catch (_) { /* no picture of the sound: the names stand alone */ }
+    if (!over) { if (!shape) tl.classList.remove('waved'); waves(); }
   });
   if (heard) heard().then((f) => { names = f; if (pick && !over) below(); }).catch(() => {});
   return true;

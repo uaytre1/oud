@@ -84,4 +84,4 @@ const layout = (p, root) => p.evaluate((root) => {
 let fails = 0;
 const check = (ok, name, info) => { if (!ok) fails++; console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${info !== undefined ? ' · ' + JSON.stringify(info) : ''}`); return ok; };
 const finish = () => { console.log(fails ? `${fails} FAIL` : 'ALL PASS'); process.exitCode = fails ? 1 : 0; };
-module.exports = { serve, launch, started, seedSong, record, layout, check, finish, PLANT, ROOT };
+module.exports = { insets, serve, launch, started, seedSong, record, layout, check, finish, PLANT, ROOT };
