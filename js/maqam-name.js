@@ -180,7 +180,9 @@ export const MAQAM_STEP = { ON: true, LO: 1.1, SURE_AT: 1.4, MIN: 3 };
 // and not beside Rast or the other one of the two (they share the neutral note). Only the sureness changes: no name, no note.
 // Rast a whole step below has exactly Bayati's notes (Rast on do, Bayati on re): only the home tells them apart. So the Rast
 // home must be weak: under RAST of the named home's own score (2 made Rast tunes were sure Bayati without this).
-export const MAQAM_NEUTRAL = { ON: false, LO: 1.2, HI: 1.75, MIN: 3, RAST: 0.5 };
+// LO and HI: what real Bayati and Saba recordings measured (1.3 to 1.54), a little wider. With 1.2 to 1.75 a Nahawand or Hijaz
+// played 0.3 off became a sure Bayati or Saba (Antigravity's critique; 17 of 720 bent made clips).
+export const MAQAM_NEUTRAL = { ON: false, LO: 1.28, HI: 1.6, MIN: 3, RAST: 0.5 };
 export function upperOf(N, win) {
   if (FAM_LABEL(win.fam) !== 'Nahawand') return null;
   const oct = new Map();
