@@ -568,3 +568,9 @@ Also: the same note an octave off counts as right (the phone mic folds octaves; 
 is never a slip; the note just found picked again is not a slip. Rejected: keeping By ear as the Slowly switch (it
 played the line first and named a note after 3 misses; no blind rounds, no review). That switch is now shown only to a
 player who has it on, so he can switch it off; guided "Find line N by ear" steps still use it (learn-mode.js).
+
+## 2026-12-23: strings 1 to 5 keep their numbers on every oud; the high فا is الشرارة, number 0
+The owner's document on the دو دو and فا فا sets, checked (`docs/memory/songs-and-audio/strings.md`). On a فا فا oud the thinnest string is فا, but
+دو stays string 1. Rejected: counting the high فا as string 1, because every lesson, sheet and video would then need two numberings, and 98 % of the
+notes of 33 songs sit on the same string on every set. Also decided: the first choice for string 5 is فا, as in the string makers' sets and in the
+videos, not صول as in builds up to 928. Not built yet.
