@@ -257,6 +257,8 @@
  "tuner.js TUNE_PAIRS": true,
  "tuner.js TUNE_QUICK": true,
  "tuner.js TUNE_SETTLED": true,
+ "tuner.js TUNE_HALF_CHECK": true,
+ "tuner.js TUNE_PAIR_BEAT": true,
  "tuner.js TUNER_GLIDE": true,
  "tuner.js WRONG_STRING": true,
  "tuner.js ANY_NOTE": true,
