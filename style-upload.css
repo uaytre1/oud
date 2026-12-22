@@ -85,54 +85,107 @@
 @keyframes up-step-b { from { opacity: 0; transform: translateX(-10px); } 50% { opacity: 1; } }
 .up-stepbox .up-help { text-align: center; }
 
-/* NOTE_CHANGE (2026-12-22, js/note-edit.js openNoteChange): the editor of one line. From the top: the line, its notes (right to
-   left, as the lesson shows them), one sentence, then either the two ways to hear the whole line or, for a tapped note, the two
-   sounds of that note and a ladder of names (higher above, lower below, the octave always at the end). Both halves share one
-   place, so nothing jumps when a note is tapped. Pearl ring = chosen or sounding; dashed = the app is unsure; brass = Done. */
-.ne2-box { display: flex; flex-direction: column; gap: 10px; max-height: calc(100dvh - 8px); overflow-y: auto; overscroll-behavior: contain; padding-top: 6px; }
-.ne2-head { display: grid; grid-template-columns: 48px 1fr 48px; align-items: center; text-align: center; font-size: var(--t-row); }
-.ne2-head b { font-weight: 650; }
-.ne2-go { width: 48px; height: 44px; border: 0; background: none; color: var(--text); font-size: var(--t-title-l); line-height: 1; cursor: pointer; }
-.ne2-go:disabled { color: var(--muted); opacity: .4; cursor: default; }
-.ne2-line { display: grid; grid-template-columns: repeat(auto-fill, minmax(60px, 1fr)); gap: 8px; direction: rtl; min-height: 58px; max-height: 190px; overflow-y: auto; overscroll-behavior: contain; }
-.ne2-chip, .ne2-name { display: grid; place-content: center; justify-items: center; gap: 1px; min-width: 0; min-height: 56px; padding: 4px 2px; border: 1.5px solid transparent;
-  border-radius: var(--r-tile); background: var(--card2); color: var(--text); font: inherit; cursor: pointer; direction: ltr; }
-.ne2-chip b, .ne2-name b { font: 600 var(--t-card)/1.25 var(--ar); }
-.ne2-chip small, .ne2-name small { font-size: var(--t-cap); line-height: 1.2; color: var(--muted); white-space: nowrap; }
-.ne2-chip.unsure { background: transparent; border: 1.5px dashed var(--edge); }
-.ne2-chip.off b { text-decoration: line-through; text-decoration-thickness: 1.5px; color: var(--muted); }
-.ne2-chip.off { background: transparent; }
-.ne2-chip[aria-pressed="true"], .ne2-chip.now, .ne2-name[aria-pressed="true"] { border: 1.5px solid var(--pearl-2); }
-.ne2-chip:focus-visible, .ne2-name:focus-visible, .ne2-go:focus-visible, .ne2 .up-pb:focus-visible { outline: 2px solid var(--pearl-2); outline-offset: 1px; }
-.ne2-say { margin: 0; min-height: 1.45em; text-align: center; font-size: var(--t-body); line-height: 1.45; color: var(--text); }
-.ne2-say.bad { color: var(--warn); }
-.ne2-stage { display: grid; }
-.ne2-stage > * { grid-area: 1 / 1; min-width: 0; }
-.ne2-whole { display: grid; align-content: center; }
-.ne2-one { display: grid; gap: 10px; visibility: hidden; }
-.ne2-stage.one > .ne2-whole { visibility: hidden; }
-.ne2-stage.one > .ne2-one { visibility: visible; }
-.ne2-whole .up-pb { background: var(--card2); min-height: 172px; align-content: center; }
-.ne2-whole .up-pb-ic { background: var(--card); }
-.ne2-whole .up-pb.on .up-pb-ic { background: var(--card2); }
-.ne2-plays { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-html .ne2 .ne2-play { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 12px; font-size: var(--t-body); white-space: nowrap; }
-.ne2-play svg { width: 18px; height: 18px; fill: currentColor; }
-.ne2-play.on { box-shadow: inset 0 0 0 1.5px var(--pearl-2); }
-.ne2-ladder { display: grid; gap: 8px; }
-.ne2-rung { display: grid; grid-template-columns: 46px 1fr auto; gap: 8px; align-items: center; }
-.ne2-way { font-size: var(--t-cap); color: var(--muted); }
-.ne2-side { display: grid; grid-auto-flow: column; grid-auto-columns: 58px; gap: 6px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; scroll-snap-type: x proximity; border-radius: var(--r-tile); }
-.ne2-side::-webkit-scrollbar { display: none; }
-.ne2-side > * { scroll-snap-align: start; }
-.ne2-name.oct { width: 68px; }
-.ne2-rung.mid { grid-template-columns: 46px 1fr 1fr; }
-.ne2-name.gone b { font: 600 var(--t-body)/1.25 var(--ui); }
-.ne2-foot { display: grid; grid-template-columns: auto auto 1fr; gap: 6px; align-items: center; margin-top: 2px; }
-.ne2-foot .btn.ghost { min-height: var(--btn-h-sm); padding: 0 12px; white-space: nowrap; }
-.ne2-foot .btn.ghost.sure { color: var(--warn); }
-.ne2-foot .btn:disabled { opacity: .45; cursor: default; }
-@media (min-width: 390px) { .ne2-side { grid-auto-columns: 62px; } }
-@media (max-height: 600px) { .ne2-line { max-height: 124px; } .ne2-whole .up-pb { min-height: 120px; } }
-@media (orientation: landscape) and (max-height: 500px) { .ne2-whole .up-pb { min-height: 72px; } .ne2-line { max-height: 60px; } }
+/* NOTE_CHANGE (2026-12-22, js/note-edit.js openNoteChange): one screen to put a wrong note right. From the top: the line on the
+   recording's own shape, the note he tapped (large), the two sounds, the neck he answers on, four other answers. It is made for
+   one look from an oud's distance and for one thumb: nothing scrolls down, every target is 44 px, the neck is the lesson's. */
+.sheet.nf { background: var(--bg); }
+.nf-box { --nk-row: clamp(31px, 5.2dvh, 40px); display: grid; grid-template-rows: auto auto minmax(max-content, 1fr) auto auto auto; gap: 10px; height: 100vh; height: 100dvh; max-width: none; border-radius: 0; background: var(--bg); box-shadow: none;
+  padding: calc(4px + env(safe-area-inset-top)) max(16px, calc((100% - 600px) / 2)) calc(10px + env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; }
+.nf-box > * { min-width: 0; }
+.nf-box [hidden] { display: none; }
+.nf-bar { display: grid; grid-template-columns: 64px 44px 1fr 44px 64px; align-items: center; min-height: 46px; margin-inline: -10px; }
+.nf-side, .nf-go { min-height: 44px; border: 0; background: none; color: var(--text); font: 600 var(--t-body)/1 var(--ui); cursor: pointer; border-radius: var(--r-pill); }
+.nf-go { font-size: var(--t-title-l); font-weight: 500; }
+.nf-side:disabled, .nf-go:disabled { opacity: .35; cursor: default; }
+.nf-title { display: grid; text-align: center; font: 650 var(--t-row)/1.25 var(--ui); }
+.nf-title small { font: 500 var(--t-cap)/1.2 var(--ui); color: var(--muted); }
 
+/* the line: each note stands where it was played on the recording's shape, right to left; its cell runs to the next note */
+.nf-line { --w: 40px; display: grid; gap: 6px; direction: rtl; }
+.nf-line[data-rows="2"] { --w: 28px; }
+.nf-line[data-rows="3"] { --w: 16px; }
+.nf-line:not(.waved) { --w: 6px; }
+.nf-row { display: flex; gap: 3px; }
+.nf-chip { position: relative; flex: 1 1 52px; min-width: 52px; display: grid; align-content: start; justify-items: start; padding: 5px 9px calc(var(--w) + 8px); border: 0; border-radius: var(--r-tile); background: var(--card); color: var(--text); cursor: pointer;
+  transition: background-color var(--m-quick) var(--e-out), box-shadow var(--m-quick) var(--e-out); }
+.nf-chip b { font: 600 var(--t-card)/1.35 var(--ar); }
+.nf-chip small { font: 500 var(--t-cap)/1.2 var(--ui); color: var(--muted); direction: ltr; white-space: nowrap; }
+.nf-w { position: absolute; inset: auto 5px 5px; height: var(--w); overflow: hidden; pointer-events: none; }
+.nf-w svg { display: block; }
+.nf-w path { fill: none; stroke: var(--faint); stroke-width: 2; stroke-linecap: round; opacity: .75; }
+.nf-w.on { clip-path: inset(0 0 0 calc(100% - var(--p, 0) * 100%)); }
+.nf-w.on path { stroke: var(--gold); opacity: 1; }
+.nf-chip[aria-pressed="true"] { background: var(--card2); box-shadow: inset 0 0 0 1.5px var(--study-mark, var(--pearl-2)); }
+.nf-chip.now { background: var(--study-active, var(--card2)); }
+.nf-chip.off b { text-decoration: line-through; text-decoration-thickness: 1.5px; color: var(--muted); }
+.nf-chip.unsure::before { content: ''; position: absolute; inset: 0; border: 1.5px dashed var(--edge); border-radius: var(--r-tile); pointer-events: none; }
+.nf-chip.set small { color: var(--text); }
+.nf-chip:focus-visible, .nf-side:focus-visible, .nf-go:focus-visible, .nf-act:focus-visible, .nk-pill:focus-visible { outline: 2px solid var(--pearl-2); outline-offset: 1px; }
+
+/* the question: the note he tapped, large, with the answer beside it */
+.nf-q { display: grid; grid-template-columns: 92px 1fr 92px; align-content: center; align-items: center; justify-items: center; gap: 2px 6px; }
+.nf-big { grid-column: 2; grid-row: 1; display: grid; justify-items: center; }
+.nf-name { font: 600 var(--t-d2)/1.5 var(--ar-big); margin: -.14em 0 -.06em; color: var(--text-hi); white-space: nowrap; }   /* Amiri's tails hang low: room under them, the box pulled up */
+.nf-name .nsign { font-size: var(--t-title); }
+.nf-name.off { text-decoration: line-through; text-decoration-thickness: 2px; color: var(--muted); }
+.nf-where { font: 500 var(--t-sub)/1.3 var(--ui); color: var(--muted); }
+.nf-where:first-letter { text-transform: uppercase; }
+.nf-say { grid-column: 1 / -1; grid-row: 2; margin: 0; min-height: 1.4em; text-align: center; font-size: var(--t-body); line-height: 1.4; text-wrap: balance; }
+.nf-say.bad { color: var(--warn); }
+html .nf .nf-ans { grid-row: 1; min-height: 44px; width: 100%; padding: 0 8px; font-size: var(--t-body); white-space: nowrap; }
+#nfBack { grid-column: 1; }
+#nfAns { grid-column: 3; }
+.nf-q[data-state="idle"] .nf-big { display: none; }
+.nf-q[data-state="idle"] .nf-say { grid-row: 1; font-size: var(--t-title); font-weight: 600; line-height: 1.25; }
+html .nf .nf-q[data-state="idle"] #nfAns { grid-column: 1 / -1; grid-row: 2; width: auto; padding: 0 22px; margin-top: 12px; }
+
+.nf-plays { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+html .nf .nf-play { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 10px; font-size: var(--t-sub); white-space: nowrap; }
+.nf-play svg { width: 18px; height: 18px; flex: none; fill: currentColor; }
+.nf-play.on { box-shadow: inset 0 0 0 1.5px var(--study-mark, var(--pearl-2)); }
+
+/* the neck: the lesson's wood, strings and half-step lines, to the same scale */
+.nk { position: relative; height: calc(var(--nk-row) * 6 + 10px); border-radius: var(--r-tile); overflow: hidden; }
+.nk-scroll { height: 100%; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none; }
+.nk-scroll::-webkit-scrollbar { display: none; }
+.nk-board { position: relative; height: 100%; background: var(--wood-dark); cursor: pointer; }
+.nk-wood { position: absolute; inset: 0 0 0 62px; background: var(--board) url("studio-neck.svg") 0 0 / 100% 100% no-repeat; }
+.nk-art svg { position: absolute; inset: 0; pointer-events: none; }
+.nk-str { stroke: var(--string); opacity: .62; }
+.nk-pair { stroke: var(--string); stroke-width: .8; opacity: .4; }
+.nk-half { stroke: var(--string); stroke-width: 1; opacity: .16; }
+.nk-nut { stroke: var(--string); stroke-width: 3; }
+.nk-head { position: sticky; left: 0; z-index: 1; width: 61px; height: 100%; background: var(--wood-dark); color: var(--string); }
+.nk.up .nk-head { box-shadow: 6px 0 12px -4px var(--black); }
+.nk-open { position: absolute; inset-inline: 0; display: grid; grid-template-columns: 16px 1fr; align-items: center; justify-items: center; padding-inline: 4px 2px; font: 600 var(--t-body)/1 var(--ar); }
+.nk-open i { font: 500 var(--t-cap)/1 var(--ui); opacity: .75; }
+.nk-open.on .n { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
+.nk-pill, .nk-finger, .nk-dot { position: absolute; left: 0; top: 0; z-index: 2; }
+.nk-pill { width: 46px; height: 44px; margin: -22px 0 0 -23px; padding: 0; border: 0; background: none; cursor: pointer; display: grid; place-items: center; }
+.nk-pill > span, .nk-finger { display: grid; place-items: center; min-width: 42px; height: 30px; padding: 0 5px; border-radius: var(--r-pill); font: 600 var(--t-row)/1 var(--ar); white-space: nowrap; }
+.nk-pill > span { background: color-mix(in srgb, var(--black) 72%, transparent); color: var(--study-pale, var(--string)); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--string) 55%, transparent); animation: nk-in var(--m-base) var(--e-out) both; }
+.nk-finger { height: 34px; min-width: 46px; margin: -17px 0 0 -23px; background: var(--study-pale, var(--string)); color: var(--study-ink, var(--on-gold)); box-shadow: 0 2px 10px var(--study-shadow, var(--black)); pointer-events: none; transition: transform var(--m-base) var(--e-out); }
+.nk-dot { width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: var(--r-round); background: var(--study-pale, var(--string)); opacity: .8; }
+@keyframes nk-in { from { opacity: 0; } }
+
+/* the other answers */
+.nf-base { display: grid; }
+.nf-base > * { grid-area: 1 / 1; }
+.nf-acts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; visibility: hidden; }
+.nf-acts.on { visibility: visible; }
+.nf-act { display: grid; place-content: center; justify-items: center; gap: 2px; min-width: 0; min-height: 54px; padding: 4px 2px; border: 0; border-radius: var(--r-tile); background: var(--card); color: var(--text); cursor: pointer; }
+.nf-act b { display: flex; align-items: center; gap: 4px; height: 26px; font: 600 var(--t-row)/1.4 var(--ar); }
+.nf-act i { font: 500 var(--t-row)/1 var(--ui); }
+.nf-act small { font: 500 var(--t-cap)/1.2 var(--ui); color: var(--muted); white-space: nowrap; }
+.nf-act:disabled { opacity: .4; cursor: default; }
+.nf-two i { width: 9px; height: 9px; border-radius: var(--r-round); background: currentColor; }
+.nf-reset { align-self: center; justify-self: center; min-height: 44px; }
+@media (max-height: 760px) { .nf-name { font-size: var(--t-d1); } .nf-name .nsign { font-size: var(--t-card); } }
+@media (max-height: 600px) { .nf-box { gap: 7px; } .nf-line { --w: 24px; } .nf-line[data-rows="2"] { --w: 12px; } .nf-act { min-height: 48px; } }
+@media (min-width: 700px) { .nk { max-width: 480px; width: 100%; justify-self: center; } }
+@media (orientation: landscape) and (max-height: 500px) {
+  .nf-box { grid-template-columns: 1fr 1fr; grid-template-rows: auto auto minmax(0, 1fr) auto; column-gap: 18px; --nk-row: clamp(24px, 8dvh, 34px); padding-inline: calc(12px + env(safe-area-inset-left)) calc(12px + env(safe-area-inset-right)); }
+  .nf-bar { grid-column: 1 / -1; margin-inline: 0; }
+  .nk { grid-column: 2; grid-row: 2 / 4; } .nf-base { grid-column: 2; grid-row: 4; }
+}
+@media (prefers-reduced-motion: reduce) { .nf-chip, .nk-finger { transition: none; } .nk-pill > span { animation: none; } }

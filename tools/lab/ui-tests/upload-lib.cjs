@@ -72,7 +72,7 @@ const record = (p, id = 'my-test') => p.evaluate((id) => new Promise((res) => { 
 const layout = (p, root) => p.evaluate((root) => {
   const W = innerWidth, H = innerHeight, bad = [], small = [], box = document.querySelector(root); if (!box) return { missing: root };
   for (const e of box.querySelectorAll('*')) {
-    const r = e.getBoundingClientRect(); if (!r.width || !r.height || getComputedStyle(e).visibility === 'hidden' || e.closest('[hidden]') || e.closest('.vh')) continue;
+    const r = e.getBoundingClientRect(); if (!r.width || !r.height || getComputedStyle(e).visibility === 'hidden' || e.closest('[hidden]') || e.closest('.vh') || e.closest('.nk-board')) continue;   /* the neck slides sideways on purpose */
     if (r.left < -0.5 || r.right > W + 0.5) bad.push(`out ${e.className || e.tagName} ${Math.round(r.left)}-${Math.round(r.right)}`);
     if (/^(BUTTON|B|SMALL|H1|H2|H3|P|SPAN|BDI)$/.test(e.tagName) && e.scrollWidth > e.clientWidth + 1 && e.clientWidth && getComputedStyle(e).overflow !== 'visible') bad.push(`cut ${e.className || e.tagName} "${e.textContent.trim().slice(0, 24)}"`);
     if (/^(BUTTON|A|SUMMARY)$/.test(e.tagName) && (r.height < 43.5 || r.width < 43.5)) small.push(`${(e.textContent.trim() || e.getAttribute('aria-label') || '').slice(0, 24)} ${Math.round(r.width)}x${Math.round(r.height)}`);
