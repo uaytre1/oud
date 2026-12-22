@@ -44,7 +44,9 @@ export const TUNE_HALF_CHECK = true, HALF_ODD_DB = -18;
 // 15-30 cents apart averages onto the middle and shows green on a normal tuner while clashing audibly. Track narrowband
 // levels at f and 2f during a pluck; repeated deep dips (BEAT_PROM dB) or one deep cancellation cycle (BEAT_DEEP dB)
 // at a beat rate matching 10-55 cents marks the pair as clashing so it never ticks green and asks to tune one string at a time.
-export const TUNE_PAIR_BEAT = true, BEAT_PROM = 8.5, BEAT_MIN_C = 13, BEAT_MAX_C = 55;
+// Checked on 162 real plucks (22 Dec): one dip pair alone also came from bass-cut sound (12 of 66), and readings of 40 cents and more were
+// false. So the cap is 35 cents and the same gap must come twice in a row (BEAT_REPEAT: within a quarter of an octave of each other).
+export const TUNE_PAIR_BEAT = true, BEAT_PROM = 8.5, BEAT_MIN_C = 13, BEAT_MAX_C = 35, BEAT_REPEAT = 0.25;
 export const hzToMidi = (f) => 69 + 12 * Math.log2(f / A4);
 // REF_PITCH (js/audio.js): the tuner reads strings against the chosen reference (A = 440 by default; 415-432 offered
 // when all strings sit low together). hzToMidi above stays at 440 for the sample recorder.
@@ -106,14 +108,14 @@ export function beatClash(b1, b2, f0) {
         }
       }
     }
-    if (troughs.length >= 2) {
-      for (let k = 0; k + 1 < troughs.length; k++) {
-        const g = troughs[k + 1].t - troughs[k].t;
-        if (g >= 0.09) {
-          const c = 1731.2 / (h * f0 * g);
-          if (c >= BEAT_MIN_C && c <= BEAT_MAX_C) return { cents: Math.round(c), depth: Math.round(Math.min(troughs[k].prom, troughs[k + 1].prom) * 10) / 10 };
-        }
-      }
+    const gaps = [];
+    for (let k = 0; k + 1 < troughs.length; k++) {
+      const g = troughs[k + 1].t - troughs[k].t, c = g >= 0.09 ? 1731.2 / (h * f0 * g) : 0;
+      if (c >= BEAT_MIN_C && c <= BEAT_MAX_C) gaps.push({ c, prom: Math.min(troughs[k].prom, troughs[k + 1].prom) });
+    }
+    for (let k = 0; k + 1 < gaps.length; k++) {
+      const a = gaps[k], b = gaps[k + 1];
+      if (Math.abs(Math.log2(a.c / b.c)) < BEAT_REPEAT) return { cents: Math.round((a.c + b.c) / 2), depth: Math.round(Math.min(a.prom, b.prom) * 10) / 10 };
     }
     return null;
   };
@@ -234,7 +236,7 @@ export class StringTracker {
     // hum or buzz in the room never shows as a string.
     this.lv.push([t, fr.db]); while (this.lv.length && this.lv[0][0] < t - 0.12) this.lv.shift();
     const lo = Math.min(...this.lv.map((v) => v[1]));
-    const beatRebound = TUNE_PAIR_BEAT && this.clash && this.cur && t - this.onsetT < 1.5 && fr.db < this.peakDb - 2;
+    const beatRebound = TUNE_PAIR_BEAT && this.clash && this.cur && t - this.onsetT < 2.2 && fr.db < this.peakDb - 2;
     if (fr.db - lo > 6 && t - this.onsetT > 0.15 && !beatRebound) { this.onsetT = t; this.peakDb = fr.db; this.buf = []; this.sbuf = []; this.glitch = 0; this.bestD = 1; this.nbuf = []; this.b1 = []; this.b2 = []; this.beatF = []; this.clash = null; }
     else {
       // A softer re-pluck of the same ringing string (+3.5 dB jump near peakDb) starts a fresh beat buffer so repeated plucks never mimic a beat cycle
@@ -320,13 +322,13 @@ export class StringTracker {
       this.cur = best.s; this.curAt = this.onsetT; this.peakDb = fr.db; this.buf = []; this.sbuf = []; this.snap = true; this.glitch = 0; this.bestD = 1; this.nbuf = []; this.b1 = []; this.b2 = []; this.beatF = []; this.clash = null;
     }
     this.pend = null; this.pendN = 0;
-    if (TUNE_PAIR_BEAT && best.c.l1 != null && t - this.onsetT >= 0.08 && t - this.onsetT <= 1.25) {
+    if (TUNE_PAIR_BEAT && best.c.l1 != null && t - this.onsetT >= 0.08 && t - this.onsetT <= 2) {
       const dtb = t - this.onsetT;
       if (!this.b1.length || dtb - this.b1[this.b1.length - 1][0] >= 0.015) {
         // Track harmonic levels RELATIVE to broadband fr.db: immune to decay and repeated plucks (where f, 2f and fr.db move together),
         // while true pair beating plunges f0 when 2f0 peaks (cos(2θ)=+1 at cos(θ)=-1) and plunges 2f0 while f0 stays up!
         this.b1.push([dtb, best.c.l1 - fr.db]); this.b2.push([dtb, best.c.l2 - fr.db]);
-        if (this.b1.length > 75) { this.b1.shift(); this.b2.shift(); }
+        if (this.b1.length > 120) { this.b1.shift(); this.b2.shift(); }
         if (this.beatF.length < 25) this.beatF.push(best.c.f);
         if (!this.clash && this.b1.length >= 14) this.clash = beatClash(this.b1, this.b2, median(this.beatF));
       }

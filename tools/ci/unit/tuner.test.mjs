@@ -63,9 +63,9 @@ test('TUNE_HALF_CHECK: keeps real bass-cut low String 6 (F2 87.31 Hz) via 3rd & 
 
 test('TUNE_PAIR_BEAT: catches 15-28c clashing double courses even when average pitch is 0c', () => {
   assert.equal(TUNE_PAIR_BEAT, true);
-  for (const [n, f0, dc] of [[1, 261.63, 24], [2, 196.0, 20], [3, 146.83, 18]]) {
+  for (const [n, f0, dc, dur] of [[1, 261.63, 24, 1.15], [2, 196.0, 20, 1.15], [3, 146.83, 18, 2.1]]) {
     const f1 = f0 * 2 ** (-dc / 2400), f2 = f0 * 2 ** (dc / 2400);
-    const x = synthPluck({ f1, f2, dur: 1.15 });
+    const x = synthPluck({ f1, f2, dur });   // BEAT_REPEAT: the same gap twice, so a slow beat needs a longer ring
     const views = runTracker(x, { ref: 440 });
     const end = views[views.length - 1];
     assert.equal(end.string?.n, n, `expected string ${n}`);
