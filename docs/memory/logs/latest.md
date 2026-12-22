@@ -18,7 +18,7 @@ the same code exists and can use faster on-device models for uploads. One owner 
 iPad. It stays in personal development until he says otherwise.
 
 ### 2. Where it stands now
-- **Live build: 2026-12-22.925** (`version.json`), live since 22 December 2026: 924 plus the repair that keeps saved uploads on a full phone. Before it: 924 (restore/before-925, a git tag), 923, 922, 921, 920, 919, 918, 917, 916, 915, 914, 913, 912, 911, 910, 909, 908, 2026-12-14.4.
+- **Live build: 2026-12-22.926** (`version.json`), live since 22 December 2026: 925 plus the new look the owner chose. Before it: 925 (restore/before-926, a git tag; keeps saved uploads on a full phone), 924, 923, 922, 921, 920, 919, 918, 917, 916, 915, 914, 913, 912, 911, 910, 909, 908, 2026-12-14.4.
 - **Builds 2026-12-14.1 to .4 (Antigravity, 15 December) have no dated entry below, and `STATE.md` does not know them.** They
   remove more echo and extra notes from uploads, guard the maqam and tremolos, and add a check by the iOS model.
   Antigravity reports: 111 of 111 unit tests, tremolo exam 33 of 34, and no true note lost on the 72 dev clips.
@@ -123,6 +123,10 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 ---
 
 # The last seven days (newest first)
+
+### 2026-12-22 (morning) [claude] Build 2026-12-22.926 is LIVE: the new look
+- What, checks and the way back: `STATE.md` "Live now". The owner chose it from pictures.
+- Next: R02, fast strokes: the stage failure table first.
 
 ### 2026-12-22 (morning) [claude] Build 2026-12-22.925 is LIVE: a full phone no longer loses saved uploads
 - What, checks and the way back: `STATE.md` "Live now". Only this repair; the night's other branches stay private and off.

@@ -19,7 +19,13 @@ Private investigation only. No change to the published build. Upload interruptio
 - More videos (2026-12-13, lead): a named mordent (Oud Soloist part two), the reversed risha slowly with down / up said, slides and vibrato without talking, and 20 down + 20 up plucks on one note would let these be labelled (research/technique-videos-2026-12-13/TECHNIQUES.md section F).
 - By ear (critic, 2026-12-12): (1) your ±0.45 "right" window accepts Bayati's مي½♭ anywhere between مي♭ and مي; tighten to ±0.30 on quarter tones? (2) Fade the higher/lower help in Blind round 3 and in Review (research says less help sticks better)? (3) Fold the new echo game into the existing "Notes by ear" practice (with the drone) instead of a third by-ear game?
 
-## Live now: build 2026-12-22.925 (Claude, live since 22 December 2026, about 07:35)
+## Live now: build 2026-12-22.926 (Claude, live since 22 December 2026, about 07:45)
+- 925 plus the new look the owner chose (DESIGN_1222 in js/app.js: WELCOME, START, SONG): the first screen with the answers low and no grey button, a Start here card on Songs until a line is learned, larger notes on a song page and the note that sounds turns gold.
+- Checked: 307 of 307 unit tests, release check, docs check, the offline update test, the smoke test, the first questions tapped through to Today beside build 925 (the same steps), phone and iPad sizes, the public site opened on a phone size.
+- NOT tested: a real iPhone or iPad, the Safari engine. Xcode NOT synced (on hold).
+- To go back: restore/before-926 (a git tag; build 925), with a backup of every branch; or DESIGN_1222 all false.
+
+## Earlier: build 2026-12-22.925 (live on 22 December from about 07:35)
 - 924 plus OLD_UPLOADS_SAFE (js/keep-data.js), the owner's yes: the one-time cleanup of old uploads (build 2026-12-11.70) ran again on every start when its flag could not be saved (a full phone) and deleted new songs with their recordings. Now the flag is saved first, nothing is removed when that fails, and only songs surely older than that build go.
 - Checked in a browser with a saved song, two starts each: full phone, new song: 924 GONE, 925 still there; an old song on a normal phone is still cleaned up. 307 of 307 unit tests, release check, docs check, the offline update test, the smoke test. The public site serves 925.
 - For a few minutes before it, main held the same code with the switch off under the number 924 (a push that should have waited for a refused commit). No effect on phones.
