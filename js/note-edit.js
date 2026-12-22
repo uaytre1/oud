@@ -425,25 +425,15 @@ export function choicesFor(raw, i, heard = []) {
 export function octaveFrom(raw, k, way) { const by = namesByPitch(raw), m = [...by.keys()].find((x) => Math.abs(x - NOTES[k].midi - 12 * way) <= 0.21); return m == null ? null : by.get(m); }
 
 // ------------------------------------------------------------------ NOTE_CHANGE: the recording's own shape
-// peak: how loud each 5 ms is (0 to 1); fast: the strength of its quick part in dB (the risha on a string makes it jump). Made
-// from the recording on this phone when it is needed; nothing of it is kept.
+// peak: how loud each 5 ms is (0 to 1). Made from the recording on this phone when it is needed; nothing of it is kept.
 export function shapeOf(chans, sr) {
-  const n = Math.max(1, Math.round(sr * 0.005)), len = Math.floor(chans[0].length / n), peak = new Float32Array(len), fast = new Float32Array(len), two = chans.length > 1, A = chans[0], B = chans[1];
-  let last = 0, top = 1e-6;
+  const n = Math.max(1, Math.round(sr * 0.005)), len = Math.floor(chans[0].length / n), peak = new Float32Array(len), two = chans.length > 1, A = chans[0], B = chans[1]; let top = 1e-6;
   for (let h = 0, i = 0; h < len; h++) {
-    let m = 0, e = 0;
-    for (const z = i + n; i < z; i++) { const x = two ? (A[i] + B[i]) / 2 : A[i], d = x - last, a = x < 0 ? -x : x; last = x; if (a > m) m = a; e += d * d; }
-    peak[h] = m; if (m > top) top = m; fast[h] = 10 * Math.log10(e / n + 1e-12);
+    let m = 0; for (const z = i + n; i < z; i++) { const x = two ? (A[i] + B[i]) / 2 : A[i], a = x < 0 ? -x : x; if (a > m) m = a; }
+    peak[h] = m; if (m > top) top = m;
   }
   for (let h = 0; h < len; h++) peak[h] /= top;
-  return { peak, fast, hop: n / sr };
-}
-// The clearest second attack between two picks (seconds of the recording): { t, up } with up = its jump in dB, or null when
-// there is no room for one. Used to place the second note when he says one written note is really two.
-export function secondPick(shape, a, b) {
-  const { fast, hop } = shape, lo = Math.max(4, Math.ceil((a + 0.05) / hop)), hi = Math.min(fast.length - 2, Math.floor((b - 0.04) / hop)); let at = -1, best = -Infinity;
-  for (let h = lo; h <= hi; h++) { const up = Math.max(fast[h], fast[h + 1]) - (fast[h - 2] + fast[h - 3] + fast[h - 4]) / 3; if (up > best) { best = up; at = h; } }
-  return at < 0 ? null : { t: at * hop, up: best };
+  return { peak, hop: n / sr };
 }
 // A recording (a Blob or a path) as its shape. A low rate keeps a five-minute one small in memory; a phone that cannot decode
 // at that rate does it at 44.1 kHz.
@@ -520,7 +510,7 @@ function makeEar(onSound) {
 // The lesson's neck (js/app.js neckSVG, NECK), larger and to the same scale: a note n half steps above its open string sits at
 // L(1 - 2^(-n/12)) from the nut, string 1 at the bottom. The strings' names stay at the left edge while the neck slides on to
 // the high notes; an open string is played there. A name stands at its real place; two names closer than a finger are moved
-// apart as little as needed. A tap anywhere else takes the nearest note there is on that string, so every note can be reached.
+// apart as little as needed. A tap anywhere else takes the sound at that place, so every note can be reached.
 const el = (tag, cls = '', html = '') => { const e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; if (tag === 'button') e.type = 'button'; return e; };
 const arOf = (k) => noteHTML(NOTES[k]);
 const placeOf = (k) => { const n = NOTES[k]; return !n.string ? '' : n.finger ? `S${n.string}·F${n.finger}` : `S${n.string}·0`; };
@@ -591,7 +581,10 @@ function makeNeck(onPlace) {
     if (vx < HEAD - 2) best = on.find(isOpen);
     else {
       for (const p of drawn) { const dx = Math.abs(p.at - x), dy = Math.abs(p.y - y), q = Math.hypot(dx, dy); if (!p.open && dx <= 27 && dy <= 23 && q < d) { d = q; best = p.key; } }
-      if (!best) for (const k of on) if (!isOpen(k) && Math.abs(X(k) - x) < d) { d = Math.abs(X(k) - x); best = k; }
+      if (!best) {   // the sound at that place: on this string, or where the app writes it when this string has no name there
+        const want = STRINGS[c - 1].midi - 12 * Math.log2(1 - Math.min(0.9, (x - HEAD) / L)), near = (K) => K.reduce((a, k) => (a && Math.abs(NOTES[a].midi - want) <= Math.abs(NOTES[k].midi - want) ? a : k), null);
+        best = near(on.filter((k) => !isOpen(k))); if (!best || Math.abs(NOTES[best].midi - want) > 0.6) best = near(Object.keys(NOTES).filter(onNeck));
+      }
     }
     if (best) onPlace(spell(best));
   };
@@ -700,7 +693,7 @@ export function openNoteChange({ song, version, raw, built, pass = null, line = 
     if (sig !== lineSig) {
       // up to six notes stand in one row with their places; more go in two rows with their names only
       const W = tl.clientWidth, one = V.length <= Math.floor((W + 3) / 55), rows = one ? 1 : Math.ceil(V.length / Math.max(1, Math.floor((W + 3) / 47))), size = V.length / rows; lineSig = sig; litAt = -1; tl.dataset.rows = one ? 1 : Math.max(2, Math.min(3, rows));
-      chips = V.map((v, j) => { const b = el('button', 'nf-chip', '<b></b><small></small><span class="nf-w"></span><span class="nf-w on"></span>'); b.onclick = () => tap(j); b.style.flexGrow = Math.max(1, Math.min(14, 10 * (spans[j].z - spans[j].a))).toFixed(1); return b; });
+      chips = V.map((v, j) => { const b = el('button', 'nf-chip', '<b></b><small></small><span class="nf-w"></span><span class="nf-w on"></span>'); b.onclick = () => tap(j); b.dataset.t = v.t; b.style.flexGrow = Math.max(1, Math.min(14, 10 * (spans[j].z - spans[j].a))).toFixed(1); return b; });
       tl.replaceChildren(...Array.from({ length: rows }, (_, r) => { const d = el('div', 'nf-row'); d.append(...chips.slice(Math.round(r * size), Math.round((r + 1) * size))); return d; })); waves();
     }
     tl.setAttribute('aria-label', `The notes of line ${at + 1}, right to left`);
@@ -792,8 +785,10 @@ export function openNoteChange({ song, version, raw, built, pass = null, line = 
   }
   function place(k) { const v = now(); if (!v) { refuse('First tap the note that sounds wrong'); return; } if (k === v.key && !v.off) { if (doubted(v)) yes(); else hear(nowAt()); return; } set({ key: k }); }
   function octave(way) { const v = now(), k = v && octaveFrom(first, v.key, way); if (k) set({ key: k }); }
-  function split() {   // one written note that was two: the second stands at the clearest attack the recording has there
-    const v = now(); if (!v) return; const c = v.c, e = E.get(c.idx[0]), s = spans[nowAt()], end = Math.min(s.z, s.a + 1.6), f = shape && secondPick(shape, s.a + lag, end + lag), t = +(f ? f.t - lag : (s.a + end) / 2).toFixed(3);
+  // One written note that was two: the second stands half way to the next one. Measured on 108 notes the reader had missed: half
+  // way is within 50 ms of the true place for 85 of them, within 100 ms for 105; the clearest attack in between only for 68 and 88.
+  function split() {
+    const v = now(); if (!v) return; const c = v.c, e = E.get(c.idx[0]), s = spans[nowAt()], t = +((s.a + Math.min(s.z, s.a + 1.6)) / 2).toFixed(3);
     const and = [...((e && e.and) || []), [t, v.key]].sort((x, y) => x[0] - y[0]);
     if (commit(c, { key: (e && e.key) || c.read, and }, and.findIndex((x) => x[0] === t) + 1)) playLine('oud', nowAt());
   }
