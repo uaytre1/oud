@@ -26,10 +26,26 @@ export function withoutRemoved(songId, verId, raw) {
 // gets short, one gets long"): the pass is built and its lines cut (LINE_SPLIT) from the ORIGINAL notes, then the removed
 // notes are dropped here inside their lines: every line keeps its boundaries and its saved progress. The note before a
 // removed one rings on to the next kept note; indexes are renumbered (the players look up chart[i + 1]).
-export function dropRemoved(songId, verId, passId, built) {
+// LAST_NOTE (2026-12-22): a line keeps at least one note. With all of them out the lesson had nothing to ask for and broke,
+// and the app did not start again while that line was open. shown = the pass the lesson practises, before his edits: Listen
+// plays the full pass, and both must keep the same note. The note he took out last stays.
+const taken = (a, n) => Math.abs(a[0] - n.t) < 0.002 && a[1] === n.key;
+export function keepLast(R, shown) {
+  if (!R.length || !shown) return R;
+  const lines = new Map(); for (const n of shown.notes) { if (!lines.has(n.line)) lines.set(n.line, []); lines.get(n.line).push(n); }
+  let out = R;
+  for (const all of lines.values()) {
+    const main = all.filter((n) => !n.grace), L = main.length ? main : all;
+    if (!L.every((n) => out.some((a) => taken(a, n)))) continue;
+    let last = -1; out.forEach((a, i) => { if (L.some((n) => taken(a, n))) last = i; });
+    out = out.filter((_, i) => i !== last);
+  }
+  return out;
+}
+export function dropRemoved(songId, verId, passId, built, shown = built) {
   if (!NOTE_EDIT || !built) return built;
-  const R = removedOf(songId, verId, passId); if (!R.length) return built;
-  const keep = built.notes.filter((n) => !R.some((a) => Math.abs(a[0] - n.t) < 0.002 && a[1] === n.key));
+  const R = keepLast(removedOf(songId, verId, passId), shown); if (!R.length) return built;
+  const keep = built.notes.filter((n) => !R.some((a) => taken(a, n)));
   if (keep.length === built.notes.length) return built;
   const notes = keep.map((n, i) => {
     const dur = +((i + 1 < keep.length ? keep[i + 1].t : built.end) - n.t).toFixed(3);
@@ -50,7 +66,7 @@ export function restoreAll(songId, verId, passId) { save(songId, verId, passId, 
 // out) or brings it back; "Undo" takes back the last tap; "Bring all back" clears this pass's edits. onDone() is called
 // when the sheet closes and something changed.
 let sheet = null;
-export function openEditor({ songId, verId, raw, line, inLine, title, onDone }) {
+export function openEditor({ songId, verId, raw, line, inLine, title, onDone, shown = null }) {
   if (!sheet) {
     sheet = document.createElement('section');
     sheet.id = 'noteEditSheet'; sheet.className = 'sheet'; sheet.hidden = true;
@@ -60,6 +76,7 @@ export function openEditor({ songId, verId, raw, line, inLine, title, onDone }) 
   // inLine (NOTE_FIX): the line the lesson shows (LINE_SPLIT cut it); else the song's own line number
   const notes = raw.notes.filter((n) => n[1] && NOTES[n[1]] && (typeof line !== 'number' || (inLine ? inLine(n) : n[2] === line)));
   const undo = []; let changed = false;
+  { const all = removedOf(songId, verId, raw.id), R = keepLast(all, shown); if (R.length !== all.length) save(songId, verId, raw.id, R); }   // LAST_NOTE: a line emptied before this build
   const card = document.createElement('div'); card.className = 'sheet-box';
   card.innerHTML = `<div class="sheet-head"><b>Edit notes</b></div><p class="muted">${title ? title + ' · ' : ''}Tap a note you think is wrong to take it out. Tap it again to bring it back. Only on this phone.</p>`;
   const grid = document.createElement('div'); grid.className = 'ne-grid sheet-scroll';
@@ -78,9 +95,13 @@ export function openEditor({ songId, verId, raw, line, inLine, title, onDone }) 
     b.dataset.where = `${nt.string ? (nt.finger ? 'S' + nt.string + '·F' + nt.finger : 'S' + nt.string + ' open') : ''}${n[3] === 'g' ? ' · quiet' : ''}`;
     b.innerHTML = `<bdi class="ar" style="font-size:1.25em">${nt.ar}</bdi><small></small>`;
     paint(b, isOff(n));
-    b.addEventListener('click', () => { const off = toggleRemoved(songId, verId, raw.id, n); undo.push(n); changed = true; paint(b, off); undoBtn.disabled = false; });
+    b.addEventListener('click', () => {
+      const off = toggleRemoved(songId, verId, raw.id, n), R = off ? removedOf(songId, verId, raw.id) : [];
+      if (off && keepLast(R, shown).length !== R.length) { toggleRemoved(songId, verId, raw.id, n); why.textContent = 'A line keeps at least one note. Bring another one back first.'; return; }
+      why.textContent = ''; undo.push(n); changed = true; paint(b, off); undoBtn.disabled = false; });
     grid.append(b);
   });
+  const why = document.createElement('p'); why.className = 'muted'; why.setAttribute('role', 'status'); why.style.minHeight = '1.3em';
   const row = document.createElement('div'); row.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap';
   const undoBtn = document.createElement('button'); undoBtn.type = 'button'; undoBtn.className = 'btn ghost'; undoBtn.textContent = 'Undo'; undoBtn.disabled = true; undoBtn.id = 'neUndo';
   undoBtn.addEventListener('click', () => {
@@ -96,7 +117,7 @@ export function openEditor({ songId, verId, raw, line, inLine, title, onDone }) 
   done.addEventListener('click', close);
   sheet.onclick = (e) => { if (e.target === sheet) close(); };
   row.append(undoBtn, allBtn, done);
-  card.append(grid, row);
+  card.append(grid, why, row);
   if (!notes.length) grid.append(Object.assign(document.createElement('p'), { textContent: 'No notes in this line.' }));
   sheet.replaceChildren(card); sheet.hidden = false;
 }
