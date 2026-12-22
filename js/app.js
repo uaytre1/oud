@@ -969,7 +969,7 @@ function renderSongs() {
   if (hero) {
     const { s, n, done, nextL, isDone } = hero;
     const h = el('div', 'sl-now'); h.id = 'songsNow';
-    h.innerHTML = `<span class="sl-label">${done ? `Learning now · ${done} of ${n} lines learned` : `Start here · ${n} short lines`}</span><b class="sl-now-t"></b>`;
+    h.innerHTML = `<span class="sl-label">${done ? `Learning now · ${done} of ${n} lines learned` : `Start here · ${n} short line${n === 1 ? '' : 's'}`}</span><b class="sl-now-t"></b>`;
     const ht = h.querySelector('.sl-now-t'); ht.textContent = s.title; ht.classList.toggle('latin', !/[؀-ۿ]/.test(s.title));
     h.append(ribs(isDone, n));
     const go2 = el('button', 'btn primary wide sc-continue sl-go', done ? `Continue line ${nextL}` : 'Practice line 1'); go2.type = 'button';
