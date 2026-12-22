@@ -2373,3 +2373,14 @@ html[data-nav="back"]::view-transition-new(root) { animation-name: vt-from-left;
   animation: drain var(--m-count) linear both; pointer-events: none; }
 @keyframes drain { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 @media (prefers-reduced-motion: reduce) { .again-in::after { animation-duration: var(--m-count) !important; } }
+
+/* DESIGN_1222.WELCOME (2026-12-22, js/app.js, off): the question in the middle of the free space, the answers at the thumb */
+#welcomeView.w1222 .welcome-wrap { display: flex; flex-direction: column; min-height: calc(100dvh - 64px - env(safe-area-inset-top)); box-sizing: border-box; }
+#welcomeView.w1222 .welcome-question { margin: auto 0; padding-block: 12px 28px; text-align: center; }
+#welcomeView.w1222.w-first .welcome-question::before { content: ''; display: block; width: 84px; height: 84px; margin: 0 auto 24px; background: var(--rosette) center / contain no-repeat; opacity: .7; }
+#welcomeView.w1222.w-first .lm-opt { min-height: 58px; padding-inline: 16px; text-align: center; border-radius: var(--r-pill); }
+#welcomeView.w1222.w-first .lm-opt::before { content: none; }
+#welcomeView.w1222.w-first .lm-opt:first-child { background: var(--gold); color: var(--on-gold); border-color: var(--gold); }
+#welcomeView.w1222.w-first .lm-opt:first-child b { color: inherit; }
+@media (min-width: 700px) and (min-height: 501px) { #welcomeView.w1222 .welcome-question { margin-bottom: 0; } #welcomeView.w1222 .welcome-wrap::after { content: ''; margin-bottom: auto; } }
+@media (max-height: 500px) { #welcomeView.w1222 .welcome-wrap { min-height: 0; } #welcomeView.w1222 .welcome-question { margin: 0; padding-block: 0 14px; } #welcomeView.w1222.w-first .welcome-question::before { content: none; } }

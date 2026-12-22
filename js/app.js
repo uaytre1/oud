@@ -619,6 +619,23 @@ $('#intro').addEventListener('keydown', e => {
 });
 
 // ------------------------------------------------------------------ HOME
+// DESIGN_1222 (2026-12-22, order 161; guided by ChatGPT, built by Claude; OFF). START: before any line is learned, Songs shows one
+// song on top, "Start here", with the screen's one gold button. The song: the first of the library with the fewest lines.
+// WELCOME: the first questions with the answers in thumb reach, and Continue only where a tap does not move on by itself (the last one).
+// SONG: on a song's page the chosen line is the hero: a smaller title, its notes large, and the note that sounds in gold.
+const DESIGN_1222 = { START: false, WELCOME: false, SONG: false };
+// SONG: lights the line's notes by the song's own time; at() gives it in seconds, null = over
+let glowRun = 0;
+function glowNotes(at) {
+  const run = ++glowRun, all = [...document.querySelectorAll('#svNextNotes .ng')];
+  const step = () => {
+    const t = run === glowRun && !$('#songView').hidden ? at() : null; let now = null;
+    if (t != null) for (const e of all) if (+e.dataset.t <= t) now = e;
+    if (run === glowRun || t != null) for (const e of all) e.classList.toggle('now', e === now && t < +e.dataset.e);
+    if (t != null) requestAnimationFrame(step);
+  };
+  step();
+}
 const welcomeQuestions = [
   { title: 'Do you have an oud with you?', hint: 'You can hear a lesson even if you don’t have one nearby.',
     choices: [['yes', 'Yes, I’m ready to play'], ['no', 'No, I’m just exploring']] },
@@ -643,6 +660,10 @@ function renderWelcome() {
   $('#welcomeNext').disabled = !welcomeAnswers[welcomeStep];
   $('#welcomeNext').textContent = welcomeStep < asked[asked.length - 1] ? 'Continue'
     : welcomeAnswers[0] === 'no' ? 'Explore Oud Coach' : 'Start my lesson';
+  if (DESIGN_1222.WELCOME) {
+    const view = $('#welcomeView'), last = welcomeStep >= asked[asked.length - 1];
+    view.classList.add('w1222'); view.classList.toggle('w-first', welcomeStep === 0); $('#welcomeNext').hidden = !last;
+  }
   choices.replaceChildren();
   for (const [value, label, description] of question.choices) {
     const button = el('button', 'lm-opt');
@@ -903,9 +924,6 @@ $('#exploreListen').onclick = () => {
   exploreSampleTimer = setTimeout(stopExploreSample, (notes.at(-1).t - base + 2) * 1000);
 };
 const CONTINUE_PILL = true;   // CONTINUE_PILL: see below
-// DESIGN_1222 (2026-12-22, order 161; guided by ChatGPT, built by Claude; OFF). START: before any line is learned, Songs shows one
-// song on top, "Start here", with the screen's one gold button. The song: the first of the library with the fewest lines.
-const DESIGN_1222 = { START: false };
 function renderSongs() {
   $('#exploreCard').hidden = !store.get('exploring', false);
   if (!$('#exploreCard').hidden) loadPlucks();
@@ -1461,11 +1479,13 @@ function renderSong() {
     // link drills just them before the line
     let hl = $('#svHardLink'); if (!hl) { hl = el('button', 'sg-link sg-hard'); hl.id = 'svHardLink'; hl.type = 'button'; preview.after(hl); }
     const hard = LINE_HARD && !joining && ln && !song.exercise ? [...new Set(ln.filter((x) => !x.grace).map((x) => x.key))].filter((k) => coach.hard.score(k) >= 1) : [];
+    $('#songView').classList.toggle('s1222', DESIGN_1222.SONG);
     if (hard.length) {
       preview.innerHTML = groupsOf(ln.filter((x) => !x.grace)).map((g) => (hard.includes(g.key) ? `<mark class="hardn">${g.ar}</mark>` : g.ar)).join(' ');
       hl.textContent = `Practice ${hard.map((k) => NOTES[k].ar).join(' ')} first ›`; hl.hidden = false;
       hl.onclick = () => { drillReturn = { song, version, pass: pass.id, line: sel }; coach.hard.open(hard); };
-    } else hl.hidden = true; }
+    } else hl.hidden = true;
+    if (DESIGN_1222.SONG && ln) preview.innerHTML = groupsOf(ln.filter((x) => !x.grace)).map((g) => { const z = g.notes[g.notes.length - 1]; return `<span class="ng${hard.includes(g.key) ? ' hardn' : ''}" data-t="${g.notes[0].t}" data-e="${z.t + Math.max(0.12, z.dur || 0.3)}">${g.ar}</span>`; }).join(' '); }
   $('#svScale').hidden = $('#maqamCard').hidden; $('#svScaleName').textContent = song.id === 'maqamat' ? version.name : maqamLabel(song.maqam);
   // SONG_R2 ribs: one slim segment per line, like the ribs of the oud's bowl. Pearl = the line shown in the card, green =
   // learned (two tones, as a bowl's ribs alternate), a + between two learned lines = their join (JOIN_CHIPS)
@@ -1664,7 +1684,7 @@ async function renderSongPlayer() {
     await load();
     au.playbackRate = seg.rate; au.preservesPitch = true; au.webkitPreservesPitch = true;
     au.currentTime = from0 ?? (au.currentTime < seg.from || au.currentTime >= seg.from + seg.len ? seg.from : au.currentTime);
-    try { await au.play(); box.classList.add('playing'); $('#svPlay').setAttribute('aria-label', 'Pause'); } catch (_) { toast('Tap again to play.'); }
+    try { await au.play(); box.classList.add('playing'); if (DESIGN_1222.SONG) glowNotes(() => (au.paused ? null : au.currentTime - s0)); $('#svPlay').setAttribute('aria-label', 'Pause'); } catch (_) { toast('Tap again to play.'); }
   };
   $('#svPlay').onclick = async () => {
     if (!src) { realMode = false; useRealInListen = false; store.set('realMode', false); store.set('useReal', false); go('#/lesson/all/listen'); return; }
@@ -1753,6 +1773,7 @@ async function renderSongPlayer() {
     audioCtx().resume(); stopAll();
     const ac = audioCtx(), t0 = ac.currentTime + 0.1, base = line[0].t;
     line.filter((x) => !x.grace).forEach((x) => playNote(x.midi, t0 + (x.t - base) / slower, Math.min(1.6, Math.max(0.35, (x.dur || 0.5) / slower))));
+    if (DESIGN_1222.SONG) { const end = line[line.length - 1].t + 1; glowNotes(() => { const t = base + (ac.currentTime - t0) * slower; return t > end ? null : t; }); }
     toast(`Line ${L}, slower, played by the app.`, 2500);
   };
 }
