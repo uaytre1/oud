@@ -142,7 +142,7 @@ if (!store.get('mig.main')) { if (store.get('ver.hob-eih') === 'player-4') { try
 // anymore ... right now"): once, every upload made before this build goes, with its recording
 if (OLD_UPLOADS_GONE && !store.get('oldUploadsGone')) {
   let n = 0;
-  if (OLD_UPLOADS_SAFE.ON) n = await removeOldUploads(store, mySongs, mediaStore);   // OLD_UPLOADS_SAFE (off): js/keep-data.js
+  if (OLD_UPLOADS_SAFE.ON) n = await removeOldUploads(store, mySongs, mediaStore);   // OLD_UPLOADS_SAFE: js/keep-data.js
   else {
     const recs = await mySongs.all();
     for (const r of recs) { if (!r || !r.id) continue; await mySongs.remove(r.id); try { await mediaStore.remove(`${r.id}:upload`); } catch (_) {} n++; }
@@ -4703,7 +4703,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-19.924';
+const BUILD = '2026-12-22.925';
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

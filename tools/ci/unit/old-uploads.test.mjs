@@ -26,7 +26,7 @@ function world({ full = false, flag } = {}) {
   };
 }
 
-test('the switch ships off', () => assert.equal(OLD_UPLOADS_SAFE.ON, false));
+test('the switch is on (build 925, the owner said yes)', () => assert.equal(OLD_UPLOADS_SAFE.ON, true));
 test('only a song surely older than the build that added the step is old', () => {
   assert.deepEqual(mine().filter((r) => madeBeforeCut(r)).map((r) => r.id), ['old', 'same-day-before', 'day-only-old']);
   assert.equal(madeBeforeCut(null), false);

@@ -9,11 +9,11 @@ import { takes } from './takes.js';
 
 export const TAKES_KEEP = 200;
 
-// OLD_UPLOADS_SAFE (2026-12-22, off): the one-time "old uploads gone" step (js/app.js, OLD_UPLOADS_GONE) deleted every
+// OLD_UPLOADS_SAFE (2026-12-22; on since build 925, the owner's yes): the one-time "old uploads gone" step (js/app.js, OLD_UPLOADS_GONE) deleted every
 // upload whenever its flag was missing, also when the flag could not be saved (a full phone, blocked storage), so new
 // songs went too, on every start. ON: the flag is saved first and nothing is deleted when that fails; and only a song
 // that is surely older than CUT (build 2026-12-11.70, the first with the step) is removed. A song with no date is kept.
-export const OLD_UPLOADS_SAFE = { ON: false, CUT: Date.parse('2026-12-11T17:56:00Z') };
+export const OLD_UPLOADS_SAFE = { ON: true, CUT: Date.parse('2026-12-11T17:56:00Z') };
 export function madeBeforeCut(r, cut = OLD_UPLOADS_SAFE.CUT) {
   const at = typeof r?.at === 'number' && r.at > 0 ? r.at : null, made = typeof r?.song?.made === 'string' ? r.song.made : '';
   const day = /^\d{4}-\d{2}-\d{2}$/.test(made) ? made : null, cutDay = new Date(cut).toISOString().slice(0, 10);
