@@ -12,7 +12,8 @@ import { resumeOn, pastStep, fingerprint, loadStep, saveStep, clearSteps, peekSt
 import { mediaStore } from './media.js';
 import { movieAudio } from './upload-movie-audio.js';
 import { zipBlob, shareFile } from './takes.js';
-import { maqamLabel } from './notes.js';
+import { maqamLabel, NOTES as NAMES } from './notes.js';
+import { noteChangeOn, decideNote, moveEdits, forgetEdits, editsKept } from './note-edit.js';
 import { resampleJS, resampleDirect } from './resample.js';
 
 const DB = 'oudcoach-mysongs', STORE = 'songs', MAX_SECONDS = 300;
@@ -96,8 +97,21 @@ export const mySongs = {
     } catch (e) { done = true; noteErr(e, 'mySongs.all'); return []; }
   },
   async save(rec) { await run('readwrite', (s) => s.put(rec)); },
-  async remove(id) { try { await run('readwrite', (s) => s.delete(id)); } catch (_) {} },
+  async remove(id) { try { await run('readwrite', (s) => s.delete(id)); if (noteChangeOn()) forgetEdits(id); } catch (_) {} },
+  async one(id) { try { return (await run('readonly', (s) => s.get(id))) || null; } catch (_) { return null; } },
 };
+// NOTE_CHANGE (js/note-edit.js): the names the reader's two listeners gave each note, kept in the reading log, offered first
+// when he looks for the right name. Returns (t, key) => [names]; a song moved since is read in its moved key.
+export async function heardNames(songId) {
+  const rec = await mySongs.one(songId), r = rec?.log?.reading; if (!r?.witnesses?.length || !r.notes) return () => [];
+  const k = rec.song.versions[0].tuning?.moved || 0, kit = k ? await kitFor() : null;
+  const at = new Map(r.notes.map((n, i) => [Math.round(n[0] * 1000) + '|' + n[1], i]));
+  const move = (key, d) => (!d ? key : NAMES[key] ? kit.PREF.find((x) => NAMES[x] && Math.abs(NAMES[x].midi - NAMES[key].midi - d) <= 0.21) || null : null);
+  return (t, key) => {
+    const w = r.witnesses[at.get(Math.round(t * 1000) + '|' + move(key, -k))]; if (!w) return [];
+    return [...new Set([w.pyin, w.sieve])].filter((x) => x && NAMES[x]).map((x) => move(x, k)).filter((x) => x && x !== key);
+  };
+}
 // UP_NAME (2026-12-11, a design review: an upload gets "Upload 3 · 11 Dec" and could not be named): he names it himself.
 // Asks with the phone's own box; an empty answer or Cancel keeps the name. True when the name changed.
 // UP_NAME_FRESH (owner 2026-12-11: "if he pressed the text he doesn't need to delete the generated name ... he types a
@@ -112,6 +126,7 @@ export async function renameMine(song) {
 // upload is made a real note (Keep: the flag goes) or taken out (Remove), in the song now shown and in the saved record.
 // True when something changed.
 export async function decideMoment(song, verId, passId, t, keep) {
+  if (noteChangeOn()) return decideNote(song, verId, passId, t, keep);   // NOTE_CHANGE: kept beside the reading, never in it, so "As read" and Move the song still have it
   // a NEW pass object (js/library.js caches each built pass by its object) whose levels stay one per note
   const hit = (s) => { const v = s.versions.find((x) => x.id === verId), j = v ? v.passes.findIndex((q) => q.id === passId) : -1;
     const p = j >= 0 ? v.passes[j] : null, i = p ? p.notes.findIndex((n) => n[3] === 'g' && Math.abs(n[0] - t) < 0.0005) : -1;
@@ -164,6 +179,7 @@ export async function moveMine(song, k, NOTES) {
   const kit = await kitFor(), base = await baseOf(rec, NOTES); if (!base) return null;
   const out = moveSong(base, k, NOTES, kit.PREF, kit.SOLFA); if (!out) return null;
   const moved = { ...out, title: rec.song.title, named: rec.song.named, ...(rec.song.decided ? { decided: rec.song.decided } : {}) };
+  if (noteChangeOn()) moveEdits(song.id, rec.song.versions[0], moved.versions[0]);   // NOTE_CHANGE: his edits move with the notes
   rec.base = rec.base || base; rec.song = moved;
   await mySongs.save(rec);
   return moved;
@@ -202,6 +218,8 @@ export async function exportUploads(getRecording, onStep = () => {}) {
     let dir = `${String(k + 1).padStart(2, '0')} ${safe(r.song.title)}`; while (used.has(dir)) dir += 'b'; used.add(dir);
     entries.push({ name: `${dir}/log.json`, data: enc.encode(JSON.stringify(r.log || { note: 'made before the app kept a reading log' }, null, 1)) });
     entries.push({ name: `${dir}/song.json`, data: enc.encode(JSON.stringify(r.song, null, 1)) });
+    const own = noteChangeOn() ? editsKept(r.id) : null;   // NOTE_CHANGE: song.json stays as read
+    if (own) entries.push({ name: `${dir}/his-edits.json`, data: enc.encode(JSON.stringify(own, null, 1)) });
     const media = r.song.versions[0].media ? await getRecording(`${r.id}:upload`) : null;
     if (media && media.blob) entries.push({ name: `${dir}/recording.${extOf(media)}`, data: new Uint8Array(await media.blob.arrayBuffer()) });
     lines.push(summaryLine(r, k + 1));

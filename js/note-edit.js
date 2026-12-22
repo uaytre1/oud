@@ -358,6 +358,27 @@ export function editedRaw(song, version, raw) {
   if (!noteChangeOn() || !raw || slip(song.id, song, version, raw) === '|||') return raw;
   return editRaw(raw, editsHere(song, version, raw));
 }
+// Keep / Remove of an unsure note in the comparison (js/my-songs.js decideMoment): Keep = the name is right, Remove = not played
+export function decideNote(song, verId, passId, t, keep) {
+  const raw = song.versions.find((v) => v.id === verId)?.passes.find((p) => p.id === passId), n = raw && raw.notes.find((x) => x[3] === 'g' && Math.abs(x[0] - t) < 0.0005); if (!n) return false;
+  const R = removedOf(song.id, verId, passId).filter((a) => !same(a, n)), C = changedOf(song.id, verId, passId).filter((a) => !same(a, n));
+  if (keep) C.push([n[0], n[1], n[1]]); else R.push([n[0], n[1]]);
+  return keepEdits(song.id, verId, passId, R, C);
+}
+// "Move the song" writes every note under another name: his edits go with their notes (was, now: the first version before and
+// after). An edit whose note or new name does not exist there is dropped.
+export function moveEdits(songId, was, now) {
+  const p = was.passes[0], q = now.passes[0], d = (now.tuning?.moved || 0) - (was.tuning?.moved || 0); if (!d) return true;
+  const by = namesByPitch(q), name = (k) => { const m = NOTES[k] && [...by.keys()].find((x) => Math.abs(x - NOTES[k].midi - d) <= 0.21); return m == null ? null : by.get(m); };
+  const note = ([t, k]) => q.notes.find((n) => Math.abs(n[0] - t) < NEAR && NOTES[n[1]] && NOTES[k] && Math.abs(NOTES[n[1]].midi - NOTES[k].midi - d) <= 0.21);
+  const R = removedOf(songId, was.id, p.id).map(note).filter(Boolean).map((n) => [n[0], n[1]]);
+  const C = changedOf(songId, was.id, p.id).map((c) => [note(c), name(c[2])]).filter(([n, k]) => n && k).map(([n, k]) => [n[0], n[1], k]);
+  const S = removedOf(songId, 'simple', 'p1').map(([t, k]) => [t, name(k)]).filter((a) => a[1]);   // what 927 kept for Simple itself
+  return keepEdits(songId, now.id, q.id, R, C) && keepEdits(songId, 'simple', 'p1', S, []);
+}
+const ofSong = (songId) => { const out = []; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith(`oudcoach.removed.${songId}.`) || k.startsWith(`oudcoach.changed.${songId}.`)) out.push(k); } } catch (_) { /* no storage */ } return out; };
+export function forgetEdits(songId) { for (const k of ofSong(songId)) try { localStorage.removeItem(k); } catch (_) { /* nothing to free */ } }
+export function editsKept(songId) { const L = ofSong(songId); if (!L.length) return null; const o = {}; for (const k of L) try { o[k.replace('oudcoach.', '')] = JSON.parse(localStorage.getItem(k)); } catch (_) { /* unreadable: left out */ } return o; }
 export const editCount = (song, version, raw) => (noteChangeOn() && raw ? editsHere(song, version, raw).size : 0);
 // LISTEN_LINES: the lines of the notes Listen plays are the lines he sees (pass: the lesson's)
 export function sameLines(notes, pass) {
