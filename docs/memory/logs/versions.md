@@ -1,0 +1,24 @@
+---
+authority: reference
+status: live
+---
+# Every published version, and the way back
+
+One line per version, newest first, added in the same step as the release (owner, 2026-12-23: one thing per version, so nothing is
+forgotten and each can be taken back alone). Older ones: `STATE.md`. All switches and what they are set to: `tools/ci/switches.json`.
+
+| Version | Date | What changed | Switches | Tag of the version before it |
+|---|---|---|---|---|
+| 928 | 2026-12-23 | an emptied line no longer breaks the app; Listen plays the line on the screen; safe start | LAST_NOTE, SAME_LINES, SAFE_START | restore/before-928 |
+| 927 | 2026-12-22 | the tuner hears an oud tuned low, and pairs that do not match | TUNE_HALF_CHECK, TUNE_PAIR_BEAT | restore/before-927 |
+| 926 | 2026-12-22 | the new look: first screen, Songs, song page | DESIGN_1222 | restore/before-926 |
+| 925 | 2026-12-22 | a full phone no longer loses saved uploads | OLD_UPLOADS_SAFE | restore/before-925 |
+| 924 | 2026-12-19 | a quicker tuner answer | TUNE_QUICK | restore/before-924 |
+| 923 | 2026-12-19 | the rhythm of an upload | RHYTHM | restore/before-923 |
+| 922 | 2026-12-19 | the expressive pluck sound | ASTRA.EXPRESSIVE | restore/before-922 |
+| 921 | 2026-12-19 | Simple mode keeps playable repeats as xN; the TikTok end sound is skipped | SIMPLE_XN, END_CUE | restore/before-921 |
+| 920 | 2026-12-19 | four Studio features | ASTRA (SEARCH, SPEEDS, CONTRAST, PHRASE_LOOP) | restore/before-920 |
+| 919 | 2026-12-19 | two looks in Settings: Recital and Songbook | LOOKS | restore/before-919 |
+
+**Take one thing back:** set its switch to false, give it a new build number, run `node tools/ci/fit.mjs`, publish.
+**Take a whole version back:** `git revert` its commits (never rewrite `main`), a new build number, the same checks. Phones only move forward to a new number.

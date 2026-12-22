@@ -18,7 +18,7 @@ the same code exists and can use faster on-device models for uploads. One owner 
 iPad. It stays in personal development until he says otherwise.
 
 ### 2. Where it stands now
-- **Live build: 2026-12-22.927** (`version.json`), live since 22 December 2026: 926 plus the tuner fix. Before it: 926 (restore/before-927, a git tag; the new look), 925 (restore/before-926, a git tag; keeps saved uploads on a full phone), 924, 923, 922, 921, 920, 919, 918, 917, 916, 915, 914, 913, 912, 911, 910, 909, 908, 2026-12-14.4.
+- **Live build: 2026-12-23.928** (`version.json`), live since 23 December 2026: 927 plus three repairs (emptied line, Listen's line, safe start). Every version and its way back: `docs/memory/logs/versions.md`. Before it: 927 (restore/before-928, a git tag; the tuner fix), 926 (restore/before-927, a git tag; the new look), 925 (restore/before-926, a git tag; keeps saved uploads on a full phone), 924, 923, 922, 921, 920, 919, 918, 917, 916, 915, 914, 913, 912, 911, 910, 909, 908, 2026-12-14.4.
 - **Builds 2026-12-14.1 to .4 (Antigravity, 15 December) have no dated entry below, and `STATE.md` does not know them.** They
   remove more echo and extra notes from uploads, guard the maqam and tremolos, and add a check by the iOS model.
   Antigravity reports: 111 of 111 unit tests, tremolo exam 33 of 34, and no true note lost on the 72 dev clips.
@@ -123,6 +123,11 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 ---
 
 # The last seven days (newest first)
+
+### 2026-12-23 (night) [claude] Build 2026-12-23.928 is LIVE: an emptied line no longer breaks the app; Listen plays the line on the screen
+- What, checks and the way back: `STATE.md` "Live now". The owner gave a standing yes in the chat: proven versions go live one by one, never collected, each with a way back and switches. New page: `docs/memory/logs/versions.md`.
+- Lesson: only recording the sound showed that Listen played another line; every test of the numbers had passed.
+- Next: one version each for what passes next: practice "Your turn", the note editor, live listening in noise, the tuner.
 
 ### 2026-12-22 (evening) [claude] Build 2026-12-22.927 is LIVE: the tuner hears an oud tuned low, and pairs that do not match
 - What, checks and the way back: `STATE.md` "Live now". Fix by Antigravity (8aed9bd), checked and made safer by Claude; the owner said yes in the chat.

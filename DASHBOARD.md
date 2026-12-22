@@ -4,6 +4,10 @@ One page to follow the team. Agents update it after every step, and remove what 
 **The owner's live board is https://uaytre1.github.io/oud/dash/** (he reads it on his phone). Update it with `python3 tools/dash_update.py` (see its header), push, and send an ntfy note with the button "Open the live board".
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
+## 2026-12-23 (Claude): live 2026-12-23.928
+
+- Live: build 928: emptying a line in Edit notes no longer breaks the app, and Listen plays the line you see. Not tested on a real iPhone.
+
 ## 2026-12-22 (Claude): live 2026-12-22.927
 
 - Live: build 927: the tuner keeps an oud tuned low as it is, and warns when the two strings of a pair do not match. Not tested on a real iPhone.

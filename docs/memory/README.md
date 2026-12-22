@@ -16,6 +16,7 @@ Live operational state is in `STATE.md` (auto-injected at session start). Follow
 | `docs/memory/core/tool-routine.md` | tool choices and when to use them | when a workflow changes |
 | Beads (`bd ready`) and `TODO.md` | tasks (Beads) and ideas (TODO.md) | when a task starts or ends |
 | `docs/memory/logs/latest.md` | the project summary, and the last seven days: what changed, what was tested, Next | once per step, newest first |
+| `docs/memory/logs/versions.md` | every published version: what changed, its switches, its way back | one line per release, in the same step |
 | Private launch notes (the team’s Support/State/planning folder) | marketing direction, audit backlog, tester access, pricing, and recording consent | public launch planning |
 | `docs/memory/core/decisions.md` | settled questions, with the rejected option | when the owner decides |
 

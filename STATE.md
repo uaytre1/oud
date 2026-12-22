@@ -19,7 +19,14 @@ Private investigation only. No change to the published build. Upload interruptio
 - More videos (2026-12-13, lead): a named mordent (Oud Soloist part two), the reversed risha slowly with down / up said, slides and vibrato without talking, and 20 down + 20 up plucks on one note would let these be labelled (research/technique-videos-2026-12-13/TECHNIQUES.md section F).
 - By ear (critic, 2026-12-12): (1) your ±0.45 "right" window accepts Bayati's مي½♭ anywhere between مي♭ and مي; tighten to ±0.30 on quarter tones? (2) Fade the higher/lower help in Blind round 3 and in Review (research says less help sticks better)? (3) Fold the new echo game into the existing "Notes by ear" practice (with the drone) instead of a third by-ear game?
 
-## Live now: build 2026-12-22.927 (Claude, live since 22 December 2026, about 19:23)
+## Live now: build 2026-12-23.928 (Claude, live since 23 December 2026, 00:50)
+- 927 plus three repairs, each with its own switch: a line of a song keeps at least one note (LAST_NOTE in js/note-edit.js), Listen plays the line that is on the screen (SAME_LINES in js/library.js), and a first screen that breaks no longer keeps the app from starting (SAFE_START in js/app.js).
+- What was wrong in 927: taking every note out of a line in Edit notes stopped the app from starting again; in a song with a line of unsure notes only, Listen played another line from there on.
+- Checked: 13 of 13 release checks (`node tools/ci/fit.mjs`), 321 of 321 unit tests, the update from 927 with a saved song; the sound itself recorded, 927 wrong on lines 2 to 4, 928 right; the crash repeated in this Mac's own Safari engine and on the public site: 927 does not start, 928 does.
+- NOT tested: a real iPhone or iPad, Listen's sound in Safari. Known: the notes of a wholly unsure line are now heard at the end of the line before it. Xcode NOT synced (on hold).
+- To go back: restore/before-928 (a git tag; build 927), with a tested backup; or the three switches false. Every version and its way back: `docs/memory/logs/versions.md`.
+
+## Earlier: build 2026-12-22.927 (live on 22 December from about 19:23)
 - 926 plus Antigravity's tuner fix, made safer: an oud tuned a whole step low is offered as it is (A = 392 or 400 Hz, also in Settings) instead of a wrong string shown as right; two strings of a pair 13 to 35 cents apart get "Strings don't match", which stays until the pair rings clean for a second.
 - Checked on 162 real plucks: no false warning on an untouched pluck; whole step low, wrong string shown green 17 -> 10 of 84; of pairs 20 to 25 cents apart about one in three is caught per pluck (a miss is what 926 did). Both switches (TUNE_HALF_CHECK, TUNE_PAIR_BEAT in js/tuner.js) off = 926 in every frame.
 - 314 of 314 unit tests, docs, release and offline update checks, Chromium at three sizes with real plucks as the microphone, the public site opened.
