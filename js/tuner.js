@@ -46,7 +46,9 @@ export const TUNE_HALF_CHECK = true, HALF_ODD_DB = -18;
 // at a beat rate matching 10-55 cents marks the pair as clashing so it never ticks green and asks to tune one string at a time.
 // Checked on 162 real plucks (22 Dec): one dip pair alone also came from bass-cut sound (12 of 66), and readings of 40 cents and more were
 // false. So the cap is 35 cents and the same gap must come twice in a row (BEAT_REPEAT: within a quarter of an octave of each other).
-export const TUNE_PAIR_BEAT = true, BEAT_PROM = 8.5, BEAT_MIN_C = 13, BEAT_MAX_C = 35, BEAT_REPEAT = 0.25;
+// BEAT_HOLD: a wobbling pair swells again and looks like a new pluck; the warning stays 1.5 s, and after such a swell or a new
+// pluck until the string has rung BEAT_CLEAR s without a wobble (it flashed and went back to "in tune" before).
+export const TUNE_PAIR_BEAT = true, BEAT_PROM = 8.5, BEAT_MIN_C = 13, BEAT_MAX_C = 35, BEAT_REPEAT = 0.25, BEAT_HOLD = 1.5, BEAT_CLEAR = 1;
 export const hzToMidi = (f) => 69 + 12 * Math.log2(f / A4);
 // REF_PITCH (js/audio.js): the tuner reads strings against the chosen reference (A = 440 by default; 415-432 offered
 // when all strings sit low together). hzToMidi above stays at 440 for the sample recorder.
@@ -217,7 +219,7 @@ export class StringTracker {
   constructor(strings = []) { this.strings = strings; this.locked = null; this.reset(); }
   reset() {
     Object.assign(this, { cur: null, buf: [], sbuf: [], target: null, disp: null, lastGood: -1e9, mode: 'wait', heard: null,
-      floor: null, lv: [], onsetT: -1e9, peakDb: -120, pend: null, pendN: 0, farSince: null, glitch: 0, snap: true, tickT: null, db: -120, lastT: null, bestD: 1, nbuf: [], lowRun: [], lowHeard: null, gl: [], other: null, lastSet: null, b1: [], b2: [], beatF: [], clash: null });
+      floor: null, lv: [], onsetT: -1e9, peakDb: -120, pend: null, pendN: 0, farSince: null, glitch: 0, snap: true, tickT: null, db: -120, lastT: null, bestD: 1, nbuf: [], lowRun: [], lowHeard: null, gl: [], other: null, lastSet: null, b1: [], b2: [], beatF: [], clash: null, clashHold: null });
   }
   setStrings(s) {
     const same = s.length === this.strings.length && s.every((x, i) => x.midi === this.strings[i].midi);
@@ -225,10 +227,11 @@ export class StringTracker {
     if (!same) this.clear();
   }
   lock(n) { this.locked = n || null; this.clear(); }
-  clear() { Object.assign(this, { cur: null, buf: [], sbuf: [], target: null, disp: null, mode: 'wait', peakDb: -120, pend: null, pendN: 0, snap: true, bestD: 1, nbuf: [], lowRun: [], lowHeard: null, other: null, b1: [], b2: [], beatF: [], clash: null }); }
+  clear() { Object.assign(this, { cur: null, buf: [], sbuf: [], target: null, disp: null, mode: 'wait', peakDb: -120, pend: null, pendN: 0, snap: true, bestD: 1, nbuf: [], lowRun: [], lowHeard: null, other: null, b1: [], b2: [], beatF: [], clash: null, clashHold: null }); }
 
   push(fr, t) {
     const dt = this.lastT == null ? 0 : Math.min(0.2, t - this.lastT); this.lastT = t;
+    if (this.clashHold && this.mode === 'hold' && t < this.clashHold.until) this.clashHold.until = Math.max(this.clashHold.until, t + 0.3);   // the last reading keeps its warning
     this.db = fr.db;
     // noise floor: drops at once, creeps up 1 dB/s
     this.floor = this.floor == null || fr.db < this.floor ? Math.max(-100, fr.db) : this.floor + dt;
@@ -237,7 +240,7 @@ export class StringTracker {
     this.lv.push([t, fr.db]); while (this.lv.length && this.lv[0][0] < t - 0.12) this.lv.shift();
     const lo = Math.min(...this.lv.map((v) => v[1]));
     const beatRebound = TUNE_PAIR_BEAT && this.clash && this.cur && t - this.onsetT < 2.2 && fr.db < this.peakDb - 2;
-    if (fr.db - lo > 6 && t - this.onsetT > 0.15 && !beatRebound) { this.onsetT = t; this.peakDb = fr.db; this.buf = []; this.sbuf = []; this.glitch = 0; this.bestD = 1; this.nbuf = []; this.b1 = []; this.b2 = []; this.beatF = []; this.clash = null; }
+    if (fr.db - lo > 6 && t - this.onsetT > 0.15 && !beatRebound) { this.onsetT = t; this.peakDb = fr.db; this.buf = []; this.sbuf = []; this.glitch = 0; this.bestD = 1; this.nbuf = []; this.b1 = []; this.b2 = []; this.beatF = []; this.clash = null; if (this.clashHold && t < this.clashHold.until) this.clashHold.until = Math.max(this.clashHold.until, t + BEAT_CLEAR); }
     else {
       // A softer re-pluck of the same ringing string (+3.5 dB jump near peakDb) starts a fresh beat buffer so repeated plucks never mimic a beat cycle
       if (TUNE_PAIR_BEAT && t - this.onsetT > 0.18 && fr.db - lo > 3.5 && fr.db >= this.peakDb - 3 && !beatRebound) { this.b1 = []; this.b2 = []; this.beatF = []; }
@@ -330,7 +333,7 @@ export class StringTracker {
         this.b1.push([dtb, best.c.l1 - fr.db]); this.b2.push([dtb, best.c.l2 - fr.db]);
         if (this.b1.length > 120) { this.b1.shift(); this.b2.shift(); }
         if (this.beatF.length < 25) this.beatF.push(best.c.f);
-        if (!this.clash && this.b1.length >= 14) this.clash = beatClash(this.b1, this.b2, median(this.beatF));
+        if (!this.clash && this.b1.length >= 14 && (this.clash = beatClash(this.b1, this.b2, median(this.beatF)))) this.clashHold = { n: this.cur.n, clash: this.clash, until: t + BEAT_HOLD };
       }
     }
     let v = best.dev;
@@ -382,7 +385,7 @@ export class StringTracker {
     const prev = settled == null && this.cur && this.lastSet && this.lastSet.n === this.cur.n ? this.lastSet.v : null;
     return { mode: this.mode, string: this.cur, cents: c, inTune, settled, prev, almost: c != null && Math.abs(settled ?? c) <= IN_TUNE,
       heard: this.heard, locked: this.locked, db: this.db, other: this.mode === 'far' ? this.other : null,
-      clash: TUNE_PAIR_BEAT && this.cur && this.cur.n <= 5 ? this.clash : null };
+      clash: TUNE_PAIR_BEAT && this.cur && this.cur.n <= 5 ? this.clash || (this.clashHold && this.clashHold.n === this.cur.n && this.lastT < this.clashHold.until ? this.clashHold.clash : null) : null };
   }
 }
 

@@ -117,3 +117,18 @@ test('A = 392 Hz reference pitch tracks whole-tone-low Arabic tuning (Bb3-F3-C3-
     assert.equal(last.inTune, true);
   }
 });
+
+test('TUNE_PAIR_BEAT: plucking the mismatched pair again does not show "in tune" between the two warnings', () => {
+  let seen = 0;
+  for (const [n, f0] of [[1, 261.63], [2, 196.0]]) {
+    const one = synthPluck({ f1: f0 * 2 ** (-12 / 1200), f2: f0 * 2 ** (13 / 1200), dur: 2.4 });
+    const first = runTracker(one).find((v) => v.clash);
+    assert.ok(first, `string ${n}: warned`);
+    const again = Math.round((first.t + 0.15) * SR), x = new Float32Array(again + one.length), lead = Math.round(0.25 * SR);
+    x.set(one.subarray(0, again)); for (let i = lead; i < one.length; i++) x[again + i - lead] += one[i];
+    const between = runTracker(x).filter((v) => v.t > first.t && v.t < first.t + 1.1 && v.string?.n === n);
+    seen += between.length;
+    assert.ok(between.every((v) => v.clash), `string ${n}: the warning went away ${(between.find((v) => !v.clash)?.t - first.t).toFixed(2)} s after it came`);
+  }
+  assert.ok(seen > 60);
+});
