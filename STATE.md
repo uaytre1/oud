@@ -19,7 +19,14 @@ Private investigation only. No change to the published build. Upload interruptio
 - More videos (2026-12-13, lead): a named mordent (Oud Soloist part two), the reversed risha slowly with down / up said, slides and vibrato without talking, and 20 down + 20 up plucks on one note would let these be labelled (research/technique-videos-2026-12-13/TECHNIQUES.md section F).
 - By ear (critic, 2026-12-12): (1) your ±0.45 "right" window accepts Bayati's مي½♭ anywhere between مي♭ and مي; tighten to ±0.30 on quarter tones? (2) Fade the higher/lower help in Blind round 3 and in Review (research says less help sticks better)? (3) Fold the new echo game into the existing "Notes by ear" practice (with the drone) instead of a third by-ear game?
 
-## Live now: build 2026-12-19.924 (Claude, live since 19 December 2026, 20:53)
+## Live now: build 2026-12-22.925 (Claude, live since 22 December 2026, about 07:35)
+- 924 plus OLD_UPLOADS_SAFE (js/keep-data.js), the owner's yes: the one-time cleanup of old uploads (build 2026-12-11.70) ran again on every start when its flag could not be saved (a full phone) and deleted new songs with their recordings. Now the flag is saved first, nothing is removed when that fails, and only songs surely older than that build go.
+- Checked in a browser with a saved song, two starts each: full phone, new song: 924 GONE, 925 still there; an old song on a normal phone is still cleaned up. 307 of 307 unit tests, release check, docs check, the offline update test, the smoke test. The public site serves 925.
+- For a few minutes before it, main held the same code with the switch off under the number 924 (a push that should have waited for a refused commit). No effect on phones.
+- NOT tested: a real iPhone or iPad, the Safari engine. Xcode NOT synced (on hold).
+- To go back: restore/before-925 (a git tag; build 924), with a backup of every branch; or OLD_UPLOADS_SAFE.ON = false.
+
+## Earlier: build 2026-12-19.924 (live from 19 December, 20:53, to 22 December)
 - 923 plus TUNE_QUICK (js/tuner.js): the tuner's verdict (in tune / tighten / loosen) comes after about 0.2 s instead of 0.4 s. Measured with a WAV as the mic: test plucks 0.39-0.41 -> 0.17-0.20 s; his own recorded plucks (an open-string drill): verdicts before the next pluck 15 -> 28 of 38, median error 4.1 -> 3.5 cents. The 3-cent green and the pair check are unchanged.
 - Checked: 299 of 299 unit tests, release check, docs check, the offline update test, an update from the real 923 files, the upload review, the smoke test, a walk at 390 px. The public site serves 924.
 - NOT tested: a real iPhone or iPad (the native fixes, the octave check and keep solo need one), the Safari engine.
