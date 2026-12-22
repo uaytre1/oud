@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const OUT = path.resolve(ROOT, process.argv[2] || '_site');
-const FILES = ['index.html', 'manifest.webmanifest', 'sw.js', 'version.json', 'icon.svg', 'icon-180.png', 'icon-512.png',
+const FILES = ['index.html', 'manifest.webmanifest', 'sw.js', 'version.json', 'icon.svg', 'studio-oud.svg', 'studio-rose.svg', 'studio-neck.svg', 'icon-180.png', 'icon-512.png',
   'awake.mp4', 'LICENSE', '.nojekyll'];
 // dash/: the live board the owner opens on the site (dash/index.html with its listening samples) stays published
 const DIRS = { js: /\.js$/, fonts: /\.(css|woff2)$/, media: /./, dash: /./ };
