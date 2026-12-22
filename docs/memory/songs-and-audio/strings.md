@@ -69,15 +69,22 @@ the teacher's video says the same. Claimed only: "warmer" and "sharper" sound, I
   الشرارة فا 294. Worked out again: midi 60, 55, 53, 48, 46, 65. String 3 is then الشرارة an octave lower and string 4 is string 1 an octave lower.
 - Whole ouds are tuned low: he names 440, 420, 400 and 370 (three half steps under standard).
 
-## What this does to an upload (read in the code of build 928, not yet tested with sound)
+## What this does to an upload (build 928)
+**Tested with sound, 23 December, four real recordings (701 checked notes):** telling the reader about الشرارة changed nothing; opening both limits repaired 0 notes
+and lost 7. So the string set is **not** why notes are missed in these songs, and the limits stay. No checked note was as high as الشرارة or under low فا, so songs
+that go there are still untested.
+**The reader already hears a فا فا oud:** `js/key-witness.js`, on شكواي, found the open فا, then moved the whole song five half steps down so that it fits a normal oud
+("his open strings sit one string over"). The finger shape stays and every string is one over. The app says it
+only in a sentence of the uploaded song's tuning note (`js/my-songs.js`), as "string 1 may be فا": no name for the set, no choice.
+What the code takes for granted:
 1. **The reader takes every oud for a دو دو oud in the usual tuning.** Its list of open strings (`OPEN_MIDI` in `js/upload-analyze.js`, against notes that only ring
-   along) is 36 41 45 50 55 60. الشرارة (65) and the special strings (46, 48, 53) are missing, so there a string ringing along can be written as a played note.
+   along) is 36 41 45 50 55 60. الشرارة (65) and the special strings (46, 48, 53) are missing, so there a string ringing along could be written as a played note (not seen in the test).
 2. **Its names stop at high لا (69), `HI`.** A فا فا player reaches higher with ease. Raising the limit for everyone was tried and made it worse, so: only
    when the recording itself shows الشرارة.
 3. **Notes under low فا are taken out or moved up** (`SUB_BASS_CLEAN`, and "under فا" refusals). Right against false notes, wrong for a real low دو on a دو دو oud.
 4. Low tuning: the key search goes down to 3.6 half steps, so 370 is inside. In a special tuning its open-string clue can mislead it. Not measured.
 
-**The idea to build: hear the oud first, then the song.** Before naming notes, find the open strings of THIS recording (long ring, steady pitch, back again and
+**The idea to build: hear the oud first, then the song.** Start from what `js/key-witness.js` already finds: keep it and show it. Before naming notes, find the open strings of THIS recording (long ring, steady pitch, back again and
 again) and choose: usual, دو دو, فا فا or special. Then set the open list and both limits from it. If unsure: exactly as today. First test, cheap: on our real recordings
 with known strings, how often is the set right, and never wrong when it says it is sure. شكواي is a known فا فا case.
 
