@@ -6,7 +6,7 @@ import { initStudy, woodPlate, doubleCourse, astraOn, ASTRA } from './study.js';
 import { songSearch, songTerms } from './song-search.js';
 import { STRINGS, STRING5_OPTIONS, STRING6_OPTIONS, TUNING_PRESETS_6, validS6Index, nameOf, NOTES, placeLow, isoWord, maqamLabel } from './notes.js';
 import { SONGS, WANTED, buildPass, linesOf, groupsOf, xLabel, touchLabel, clearBuilt, useSong, addSong, removeSong, LINE_SPLIT } from './library.js';
-import { mySongs, createUpload, shortNames, exportUploads, renameMine, decideMoment, moveChoices, moveMine } from './my-songs.js';
+import { mySongs, createUpload, shortNames, exportUploads, renameMine, decideMoment, moveChoices, moveMine, heardNames } from './my-songs.js';
 import { setRisha, loadPlucks, plucksReady, playPlucks, stopPlucks, ornamentNotes } from './plucks.js';
 const PLUCKS_ON = true;    // his plucks in Listen (owner, 2026-11-29: yes, put them live); docs/memory/songs-and-audio/upload-in-app.md
 import { Listener, audioCtx, playNote, stopAll, click, hzToMidi, refHz, setRefHz, micWhy } from './audio.js';
@@ -24,7 +24,7 @@ import { createCoach } from './coach.js';
 import { joinedAfter, notesForSection, planLesson, practiceSpeeds, slowRunOk, nextSlowRun, slowPassed, timeClean, timePassed, timeStars, PASS, PASS_TEXT, SAME_FAULT_N, faultRun } from './lesson-plan.js';
 import { registerOffline, activateUpdate } from './offline.js';
 import { loadNoteCues, noteCue } from './note-cues.js';
-import { dropRemoved, openEditor } from './note-edit.js';
+import { dropRemoved, openEditor, openNoteChange, noteChangeOn, editedRaw, editedPass, sameLines } from './note-edit.js';
 import { planWithMode, maqamOf, maqamOfDay, dayNumber, MAQAM_ORDER, MAQAM_NAME, MAQAM_AR } from './learn-mode.js';
 import { weekStats, renderProgress } from './today-progress.js';
 import { createComparison } from './song-compare.js';
@@ -159,7 +159,7 @@ const sectionNotes = () => notesForSection(pass.notes, lineNo);
 // every pick of the version (extras and repeats too), for playback that sounds like the real player
 function fullPassNotes() {
   const raw = version.passes.find(p => p.id === pass.id);
-  return dropRemoved(song.id, version.id, raw.id, buildPass(raw)).notes;   // NOTE_FIX: a removed note is not played either
+  return sameLines(dropRemoved(song.id, version.id, raw.id, buildPass(raw)).notes, pass);   // NOTE_FIX: a removed note is not played either; LISTEN_LINES: the lines he sees
 }
 const soundNotes = () => notesForSection(fullPassNotes(), lineNo);
 const lineLabel = (l = lineNo) => (joinedAfter(l) ? 'Join lines ' + joinedAfter(l) + '–' + (joinedAfter(l) + 1) : l === 'all' ? (/^whole /i.test(song.part) ? song.part : `Whole ${song.part.toLowerCase()}`) : `Line ${l}`);   // an upload's part is "Whole recording" already (.147)
@@ -568,6 +568,12 @@ $$('.sheet').forEach((s) => s.addEventListener('click', (e) => { if (e.target ==
 // The design may move the button anywhere: openNoteEdit() is the whole entry.
 function openNoteEdit() {
   const raw = version.passes.find((p) => p.id === pass.id) || version.passes[0];
+  if (noteChangeOn()) {   // NOTE_CHANGE: change a wrong note, not only take it out
+    stopEverything();   // the mic must not hear the recording he compares with
+    openNoteChange({ song, version, raw, built: practisePass(song, raw), pass, line: lineNo, builtIn: builtInMedia, heard: song.mine ? () => heardNames(song.id) : null,
+      onDone: (changed, left) => { if (changed) setPass(pass.id); if (changed || !left) route(); } });
+    return;
+  }
   // NOTE_FIX: the notes of the line the lesson shows: its time span in the unedited pass (LINE_SPLIT may have cut it)
   const L = linesOf(practisePass(song, raw).notes), cur = typeof lineNo === 'number' ? L[lineNo - 1] : null, nx = typeof lineNo === 'number' ? L[lineNo] : null;
   const from = cur ? cur[0].t : -Infinity, to = nx ? nx[0].t : Infinity;
@@ -1610,7 +1616,7 @@ async function placeComparison(host, selected, ver, part, chart, excerpt = null)
   clearComparison();
   if (!chart.length) return;
   const request = comparisonContext = { host, part };
-  const raw = ver.passes.find(p => p.id === part.id);
+  const raw = editedRaw(selected, ver, ver.passes.find(p => p.id === part.id));   // NOTE_CHANGE: with his edits
   host.append(comparisonPanel);
   comparisonPanel.hidden = false;
   $('#cmpStatus').textContent = 'Opening your recording…';
@@ -1637,7 +1643,7 @@ async function placeComparison(host, selected, ver, part, chart, excerpt = null)
       if (!(await decideMoment(selected, ver.id, raw.id, t, keep))) { toast('That note could not be changed.', 3000); return false; }
       toast(keep ? 'Kept as a note.' : 'Removed.', 2000); const h = comparisonContext?.host; clearComparison(); addSong(selected); if (selected === song) setPass(raw.id);
       // B2 (bug review): on the upload's result the panel is drawn again there, from the saved song; on the song page renderSong does it
-      if (h && h.isConnected && h.closest('#uploadView')) { const np = buildPass(ver.passes.find((q) => q.id === raw.id)); placeComparison(h, selected, ver, np, np.notes, excerpt); } else renderSong(); return true;
+      if (h && h.isConnected && h.closest('#uploadView')) { const r0 = ver.passes.find((q) => q.id === raw.id), np = editedPass(selected, ver, r0, buildPass(r0)); placeComparison(h, selected, ver, np, np.notes, excerpt); } else renderSong(); return true;
     } : null });
 }
 // SONG_V3: the song's own player: the real recording of the part (built in, or the one he loaded), else Listen with the app's oud
@@ -3029,11 +3035,11 @@ const upload = createUpload({ $, el, go, toast,
     const example = !s;
     const target = s || SONGS.find(x => x.id === 'hob-eih');
     const v = example ? target.versions.find(x => x.id === 'player-4') : target.versions[0];
-    const part = buildPass(v.passes[0]);
-    let notes = example ? part.notes.filter(n => n.t < 8) : part.notes, ver = v;
+    const r0 = example ? v.passes[0] : editedRaw(target, v, v.passes[0]), part = example ? buildPass(r0) : editedPass(target, v, v.passes[0], buildPass(v.passes[0]));   // NOTE_CHANGE: with his edits
+    let notes = example ? part.notes.filter(n => n.t < 8) : part.notes, ver = r0 === v.passes[0] ? v : { ...v, passes: v.passes.map((q, k) => (k ? q : r0)) };
     if (offset) {   // notes and tremolo spans alike (plucks.js matches a span's strokes to its notes by pitch)
       notes = notes.map(n => ({ ...n, midi: n.midi + offset }));
-      ver = { ...v, passes: v.passes.map(q => ({ ...q, tremolo: (q.tremolo || []).map(sp => ({ ...sp, ...(sp.midi != null ? { midi: sp.midi + offset } : {}), ...(sp.midi2 != null ? { midi2: sp.midi2 + offset } : {}), ...(Array.isArray(sp.midis) ? { midis: sp.midis.map(m => m + offset) } : {}) })) })) };
+      ver = { ...ver, passes: ver.passes.map(q => ({ ...q, tremolo: (q.tremolo || []).map(sp => ({ ...sp, ...(sp.midi != null ? { midi: sp.midi + offset } : {}), ...(sp.midi2 != null ? { midi2: sp.midi2 + offset } : {}), ...(Array.isArray(sp.midis) ? { midis: sp.midis.map(m => m + offset) } : {}) })) })) };
     }
     // buildPass keeps one part per pass, so placeComparison would keep the panel as it is: a new pitch places it again
     if (comparisonContext?.host === host && comparisonContext.offset !== offset) clearComparison();
