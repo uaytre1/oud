@@ -85,7 +85,7 @@ await line('nothing private', async () => {
 const slow = [line('docs, media revs, recordings', async () => tool('python3', ['tools/check_docs.py']).then((r) => last(r, /^checked \d+ docs/))),
   line('every module parses, offline list whole', async () => tool(process.execPath, ['tools/ci/check_release.mjs']).then((r) => last(r, /^offline list/)))];
 await Promise.all(slow);
-await line('unit tests', async () => { const r = await tool(process.execPath, ['--test', 'tools/ci/unit/'], {}); return { ...r, note: r.lines.filter((l) => /^# (pass|fail) /.test(l)).map((l) => l.slice(2)).join(', ') }; });
+await line('unit tests', async () => { const r = await tool(process.execPath, ['--test', 'tools/ci/unit/'], {}, /^\s*not ok/); return { ...r, note: r.lines.filter((l) => /^# (pass|fail) /.test(l)).map((l) => l.slice(2)).join(', ') }; });
 
 let packed = false;
 await line('the folder to publish', async () => {

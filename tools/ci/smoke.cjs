@@ -69,7 +69,8 @@ function serve(root) {
     await page.waitForTimeout(500);
     await ctx.setOffline(true);
     where = 'offline reload';
-    await page.goto(base + '#/', { waitUntil: 'load' }).catch((e) => fails.push('offline reload failed: ' + e.message));
+    // a real reload: until 22 December 2026 this was goto(base + '#/'), the address already open, which loads nothing
+    await page.reload({ waitUntil: 'load' }).catch((e) => fails.push('offline reload failed: ' + e.message));
     if (!(await page.waitForFunction(() => window.__oudStarted === true, null, { timeout: 15000 }).then(() => true, () => false))) fails.push('offline: the app did not start');
     for (const h of ['#/songs', '#/song', '#/tuner', '#/']) {
       await page.evaluate((x) => { location.hash = x; }, h); await page.waitForTimeout(350);
