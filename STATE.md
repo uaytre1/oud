@@ -19,7 +19,15 @@ Private investigation only. No change to the published build. Upload interruptio
 - More videos (2026-12-13, lead): a named mordent (Oud Soloist part two), the reversed risha slowly with down / up said, slides and vibrato without talking, and 20 down + 20 up plucks on one note would let these be labelled (research/technique-videos-2026-12-13/TECHNIQUES.md section F).
 - By ear (critic, 2026-12-12): (1) your ±0.45 "right" window accepts Bayati's مي½♭ anywhere between مي♭ and مي; tighten to ±0.30 on quarter tones? (2) Fade the higher/lower help in Blind round 3 and in Review (research says less help sticks better)? (3) Fold the new echo game into the existing "Notes by ear" practice (with the drone) instead of a third by-ear game?
 
-## Live now: build 2026-12-23.931 (Claude, live since 23 December 2026, 08:34)
+## Live now: build 2026-12-23.932 (Claude, live since 23 December 2026, 14:54)
+- New: **a si or mi that changes its shade inside a song** (js/shade-run.js, SHADE_RUN, on). Before, an upload got one shade of si for the whole song. Now a run of two or more that all sound the other shade is written so there. Names only: no note moves, comes or goes.
+- Tested: the app's own page, off against on: one real song 9 notes changed, 9 of 9 agree with a pitch reader the rule does not use; three other songs equal note for note; nothing changed on the saved readings of 29 more recordings. 13 release checks, 359 unit tests, the public files compared, the song uploaded again on the public page: equal to the tested result.
+- NOT tested: a real iPhone, Safari, a second song that needs it. It lifts one kind of mistake in few songs, not the accuracy in general.
+- Off in the same build: UNSURE_KEEP (js/unsure-keep.js), 3 of 4 checkable notes right, not enough proof.
+- Accuracy on the real page, two well-worn songs: 262 of 293 known notes right (never written 13, wrong name 9, unsure 9), 12 extra.
+- To go back: SHADE_RUN false, or restore/before-932 (build 931), with a tested backup. Songs already uploaded keep their old notes; upload again for the new ones.
+
+## Before that: build 2026-12-23.931 (live 08:34 to 14:54)
 - New: **the note editor for uploads** (js/note-edit.js, NOTE_CHANGE, on). A wrong note can get its right name or another octave, be split in two, be called right, or be taken out, with the recording beside the app's notes. The reading is never changed: the edits lie beside it, so "As read" and "Move the song" still have it.
 - Tested: 346 unit tests, 35 screens at 4 sizes, 30 data checks between the live build and this one (edit, reload in the middle, move to another key and back, open with the old build again), update 930 to 931, the public site played after publishing. Five planted faults: 5 put right (930: 2).
 - NOT tested: a real iPhone, Safari, an upload of a real person edited by a person. In the Xcode copy too (tag ios/web-2026-12-23.931), not on a phone.

@@ -124,6 +124,14 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 
 # The last seven days (newest first)
 
+### 2026-12-23 (14:54) [claude] Build 2026-12-23.932 is LIVE: a si or mi that changes its shade inside a song
+- Cause: the reader gives each degree one shade for the whole song. In one real song the player turns the si half flat for four seconds; all of them were written flat.
+- js/shade-run.js (SHADE_RUN, on), written at the very end of a reading: inside The Ear Pass such changes alter what it decides about the neighbours (found with UNSURE_KEEP: 5 sure notes became unsure).
+- Correction of a number given earlier today: mistakes were first counted with the lab reader, which leaves out The Ear Pass (233 of 293 right). The real page has 262 of 293. Count mistakes on a real page upload only.
+- UNSURE_KEEP (js/unsure-keep.js) stays off: +3 right and +1 extra of 293, too few checkable notes.
+- Checks: 13 of 13 release checks, 359 unit tests, public files the same as ours, the song uploaded on the public page. Not tested: a real iPhone, Safari. Xcode copy: tag ios/web-2026-12-23.932. Way back: restore/before-932.
+- Next: the notes the app never writes (13 of the 31 missed), on the real page.
+
 ### 2026-12-23 (08:34) [claude] Build 2026-12-23.931 is LIVE: the note editor for uploads
 - Built by worker F2, reviewed, switched on and released by the lead (345d83b0). The review found one weak place: with the editor on, notes taken out came back when the reading was not at hand; repaired. Six tests had assumed the switch off and set it themselves now.
 - "Listen to a sample" and the maqam card follow the edits too.
