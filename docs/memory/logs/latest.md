@@ -124,6 +124,14 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 
 # The last seven days (newest first)
 
+## 2026-12-23 [claude] A bigger, more honest test for uploads (no app code changed)
+- 50 recordings (45 minutes) can now be read by one command through the real upload page: printed sheets, picks read by hand, the app's own songs, made clips, and recordings without a sheet, never mixed into one number. Private, not in git.
+- Measured on 5 recordings, 25 uploads: the sound copied untouched out of a video gives exactly the same notes as the video at a tenth of the size. MP3 192 changes 1 to 15 % of the notes, MP3 mono 64 moved one whole song by 3 half steps, and neither is read faster. No MP3.
+- Two unfair counts in my own scorer corrected: one song's sheet appears only after 5.83 s, so the opening played before it was counted as 14 invented notes; and more strokes inside a tremolo sign are not extra notes. Read from the videos' own sound, build 937: slow song 81 of 83 right, 2 invented; fast song 113 of 138 right, 3 with another name, 22 missed, 13 not on the page (6 of them clearly played).
+- Tried and dropped: "a new name whose own tone does not get louder is invented" (3 mistakes caught, 13 right notes lost).
+- Not tested: any new app code (there is none), a real phone.
+- Next: baseline of 937 on all 50, then a second encoding of the same recordings for a repeatability number.
+
 ### 2026-12-23 (22:19) [claude] Build 2026-12-23.937 is LIVE: a tremolo in an upload is one unbroken run
 - TREM_TRIM (on). Three single notes and a hole of half a second had been glued to the front of a tremolo the printed sheet starts at 30.14 s. Cut at holes and at other sure notes.
 - Caught before release: the first form made a NEW false ×8 over a quarter second of silence in one of eleven songs. So a cut tremolo must also have no hole in the sound.
