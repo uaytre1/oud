@@ -124,6 +124,13 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 
 # The last seven days (newest first)
 
+### 2026-12-23 (08:34) [claude] Build 2026-12-23.931 is LIVE: the note editor for uploads
+- Built by worker F2, reviewed, switched on and released by the lead (345d83b0). The review found one weak place: with the editor on, notes taken out came back when the reading was not at hand; repaired. Six tests had assumed the switch off and set it themselves now.
+- "Listen to a sample" and the maqam card follow the edits too.
+- Checks: 13 of 13 release checks, 346 unit tests, 35 screens, 30 data checks; public files the same as ours; the public site played through without an error.
+- Not tested: a real iPhone, Safari. Xcode copy: tag ios/web-2026-12-23.931. Way back: restore/before-931.
+- Next: the playable first song (branch claude/first-lesson-1223), the "Noisy room" button.
+
 ### 2026-12-23 (08:18) [claude] Build 2026-12-23.930 is LIVE: three cut or covered places
 - Two critics used 929 as beginners. Repaired from their lists, style only (CLIP_1223 in style-song.css, style-lesson.css, style-tuner.css): the hamza over a song title, the big note name inside the row above it in Listen, "Skip tuning" cut once a string is heard.
 - Tested: live beside new at five phone sizes and one tablet size; the first form pushed the board 9 px behind the button at 375 x 553 and was changed before the release; 13 of 13 release checks, 326 unit tests. Not tested: a real iPhone, Safari.

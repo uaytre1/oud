@@ -19,7 +19,13 @@ Private investigation only. No change to the published build. Upload interruptio
 - More videos (2026-12-13, lead): a named mordent (Oud Soloist part two), the reversed risha slowly with down / up said, slides and vibrato without talking, and 20 down + 20 up plucks on one note would let these be labelled (research/technique-videos-2026-12-13/TECHNIQUES.md section F).
 - By ear (critic, 2026-12-12): (1) your ±0.45 "right" window accepts Bayati's مي½♭ anywhere between مي♭ and مي; tighten to ±0.30 on quarter tones? (2) Fade the higher/lower help in Blind round 3 and in Review (research says less help sticks better)? (3) Fold the new echo game into the existing "Notes by ear" practice (with the drone) instead of a third by-ear game?
 
-## Live now: build 2026-12-23.930 (Claude, live since 23 December 2026, 08:18)
+## Live now: build 2026-12-23.931 (Claude, live since 23 December 2026, 08:34)
+- New: **the note editor for uploads** (js/note-edit.js, NOTE_CHANGE, on). A wrong note can get its right name or another octave, be split in two, be called right, or be taken out, with the recording beside the app's notes. The reading is never changed: the edits lie beside it, so "As read" and "Move the song" still have it.
+- Tested: 346 unit tests, 35 screens at 4 sizes, 30 data checks between the live build and this one (edit, reload in the middle, move to another key and back, open with the old build again), update 930 to 931, the public site played after publishing. Five planted faults: 5 put right (930: 2).
+- NOT tested: a real iPhone, Safari, an upload of a real person edited by a person. In the Xcode copy too (tag ios/web-2026-12-23.931), not on a phone.
+- To go back: on one phone localStorage 'oudcoach.noteChange' = 'false'; for all, NOTE_CHANGE false; or restore/before-931 (a git tag; build 930), with a tested backup.
+
+## Before that: build 2026-12-23.930 (live 08:18 to 08:34)
 - 929 plus three repairs of cut or covered places, style only (CLIP_1223): the hamza over a song title (4.5 px were cut), the big note name in Listen that stood up to 16 px inside the row above it and hid the count of plucks, and "Skip tuning", cut once a string is heard.
 - On phones only; tablets, a phone lying down and videos are as before. On screens of 600 px height or less only the note moves (14 px), nothing under it.
 - Checked: room over the note at 375x553, 320x568, 390x664, 390x844 and 430x932, live beside new: 0 lines overlap, nothing slides behind the button that did not before; 13 of 13 release checks, 326 unit tests, the update from 929; the public files are the same as ours.
