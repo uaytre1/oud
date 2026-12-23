@@ -124,6 +124,12 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 
 # The last seven days (newest first)
 
+## 2026-12-23 [claude] Build 937 measured on 50 recordings; listening three times failed (no app code changed)
+- Baseline: printed sheets of three recordings 242 of 286 right (85 %), 10 other names, 34 missed, 26 not on the page. Fast strokes read by hand in five recordings: 69 of 103. Made clips 362 of 366 (without a five-note drill that lands on the wrong pitch as a whole, a known limit).
+- Steadiness: the same sound moved by 7 or 13 ms gives 95 to 97 % the same notes on four songs, 93 % and 80 % on two harder ones, 100 % on made clips. One or two notes of difference on a song are noise.
+- Tried: joining three such readings. 11 more right notes, 10 more extra ones: failed by the marks written before, nothing built. A note marked unsure that both other readings call sure is right 6 of 9; kept as one witness for later.
+- Next: more outside note sheets, then a rule for unsure notes with several witnesses.
+
 ## 2026-12-23 [claude] A bigger, more honest test for uploads (no app code changed)
 - 50 recordings (45 minutes) can now be read by one command through the real upload page: printed sheets, picks read by hand, the app's own songs, made clips, and recordings without a sheet, never mixed into one number. Private, not in git.
 - Measured on 5 recordings, 25 uploads: the sound copied untouched out of a video gives exactly the same notes as the video at a tenth of the size. MP3 192 changes 1 to 15 % of the notes, MP3 mono 64 moved one whole song by 3 half steps, and neither is read faster. No MP3.
