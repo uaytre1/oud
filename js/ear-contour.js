@@ -1,3 +1,4 @@
+import { installEarExercises } from './ear-exercises.js';
 // Private practice aid. Pitch height, distance in the scale, and a live intonation verdict
 // are three separate concepts. This helper never grades a microphone response.
 import { contourSVG, scaleSteps } from './by-ear-core.js';
@@ -146,6 +147,12 @@ export function makeContour({ root, store, audioCtx, playNote, stopAll }) {
     line.classList.toggle('with-distance',level===2);
     paint();
   }
+  const activities=installEarExercises({ root,store,audioCtx,playNote,stopAll,
+    refresh(graph) {
+      ++generation;current=-1;
+      level=graph?1:0;draw();
+    }
+  });
   let pair = 1;
   test.onclick = () => {
     if (!idle || phrase.length < 2) return;
@@ -174,17 +181,19 @@ export function makeContour({ root, store, audioCtx, playNote, stopAll }) {
     sample(pair-1,pair+1);
   };
   hear.onclick=()=>sample(0,phrase.length);
-  shape.onclick=()=>{if(!level){level=1;store.set(graphKey,true);draw();}else if(selected!=null)sample(selected-1,selected+1);};
+  shape.onclick=()=>{if(!level){level=1;store.set(graphKey,true);activities.setGraph(true);draw();}else if(selected!=null)sample(selected-1,selected+1);};
   far.onclick=()=>{level=level===2?1:2;draw();};
-  hide.onclick=()=>{level=0;store.set(graphKey,false);draw();};
+  hide.onclick=()=>{level=0;store.set(graphKey,false);activities.setGraph(false);draw();};
   return {
+    first:()=>activities.first(),
     update(P,context,k,state) {
       const nextId=[context.song.id,context.version?.id,context.pass?.id,k,P.map(n=>n.midi).join('_')].join('.');
       const canPlay=state==='idle';
+      activities.update(P,context,nextId,canPlay);
       if (nextId===id && canPlay===idle && !box.hidden) return;
       ++generation;current=-1;
       if (nextId!==id) {
-        level=store.get(graphKey,true)?1:0;
+        level=activities.graph()?1:0;
         const saved=store.get('earTrial.pair.'+nextId,null);
         selected=Number.isInteger(saved)&&saved>0&&saved<P.length?saved:null;
       }
@@ -192,6 +201,6 @@ export function makeContour({ root, store, audioCtx, playNote, stopAll }) {
       setListenOnly(!box.hidden);
       draw();
     },
-    stop(){++generation;highlight(-1);choices.hidden=true;id=null;}
+    stop(){activities.stop();++generation;highlight(-1);choices.hidden=true;id=null;}
   };
 }

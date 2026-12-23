@@ -124,6 +124,10 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 
 # The last seven days (newest first)
 
+### 2026-12-23 [codex] T81 v3 · first note, maqam and three practice choices
+“the first note should be given” and “there should be settings of what the person wants.” Private earLab=1 only. In Call and response the first note, maqam when supported, and melody shape have separate preferences per exercise. Learn a phrase uses the existing connected dots. Find the قفلة has two study endings, one to the tonic. Spot the difference changes one noninitial pitch. Complete the melody supports one or two missing notes with self-comparison. No microphone scoring of these three, no credit for unheard playing. Six unit tests and two browser engines on simulated phones. No release, real-player validation, microphone test or native sync. Next verify 24-hour transfer, compare other maqams and have an oud teacher review cadence choices.
+
+
 ### 2026-12-23 [codex] T81 v2 • owner correction on phrase hints
 Use the existing By ear melody contour in Call and response. Supersedes the arrow experiment. One horizontal baseline, no vertical axis, one connected point per target, high pitches higher, equal pitches level. First point on the right. Reuse contourSVG from js/by-ear-core.js and the original .be-contour visual rules in style-byear.css. The player can hide it, and the quiz hides it before the answer. Keep interval text optional. Verified the private earLab switch in Chromium and WebKit at 320, 375 and 430 widths. No public or native release.
 

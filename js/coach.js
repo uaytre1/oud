@@ -180,7 +180,7 @@ export function createCoach(d) {
       const box = $('#ecBeads'); box.innerHTML = '';
       P.forEach((n, i) => {
         const m = this.marks[i] || '';
-        const show = m === 'ok' || this.reveal;
+        const show = m === 'ok' || this.reveal || (i === 0 && P.length > 1 && contour?.first());
         box.append(el('span', `ec-bead ${m}${i === this.j && this.state === 'respond' ? ' now' : ''}`, show ? `<bdi class="ar">${n.ar}</bdi>` : '?'));
       });
       contour?.update(P, ctx(), this.k, this.state);
