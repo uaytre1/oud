@@ -390,6 +390,7 @@ export class StringTracker {
     this.target = median(this.buf);
     if (t - this.onsetT >= SETTLE_SKIP) { this.sbuf.push(v); if (this.sbuf.length > 60) this.sbuf.shift(); }   // TUNE_SETTLED
     if (this.sbuf.length >= SETTLE_N) this.lastSet = { n: this.cur.n, midi: this.cur.midi, v: median(this.sbuf), t };   // ONE_TRUTH: shown until the next pluck settles
+    if (this.sbuf.length >= SETTLE_N && (!this.first || this.first.at !== this.onsetT)) this.first = { at: this.onsetT, n: this.cur.n };   // SURE_STRING: who this pluck was
     if (this.snap || this.disp == null || this.mode !== 'live' && t - this.lastGood > 1) { this.disp = this.target; this.snap = false; }
     this.lastGood = t; this.mode = 'live'; this.heard = best.m;
   }
@@ -414,7 +415,7 @@ export class StringTracker {
     this.fineIn = settled != null && Math.abs(settled) <= IN_TUNE_FINE + (this.fineIn ? 1 : 0);
     const inTune = TUNE_SETTLED ? this.fineIn : c != null && Math.abs(Math.round(c)) <= IN_TUNE;
     const prev = settled == null && this.cur && this.lastSet && this.lastSet.n === this.cur.n ? this.lastSet.v : null;
-    return { mode: this.mode, string: this.cur, oct: this.oct, cents: c, inTune, settled, prev, almost: c != null && Math.abs(settled ?? c) <= IN_TUNE,
+    return { mode: this.mode, string: this.cur, oct: this.oct, late: !!this.cur && !(this.first && this.first.at === this.onsetT && this.first.n === this.cur.n), cents: c, inTune, settled, prev, almost: c != null && Math.abs(settled ?? c) <= IN_TUNE,
       heard: this.heard, locked: this.locked, db: this.db, other: this.mode === 'far' ? this.other : null,
       clash: TUNE_PAIR_BEAT && this.cur && this.cur.n <= 5 ? this.clash || (this.clashHold && this.clashHold.n === this.cur.n && this.lastT < this.clashHold.until ? this.clashHold.clash : null) : null };
   }
@@ -831,6 +832,7 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
       if (refAsk) { state = 'check'; word = 'Keep it there?'; cents = `String ${names} is ${centsWords(val)}`; hint = ''; }
       // SURE_STRING: "Tighten" only to a string that is surely this one
       const R = SURE_STRING && !tr.locked && suggest !== s.n && word === '↑ Tighten' ? lookAlikes(tr.strings, s, val, (n) => tunedNow.has(n), v.oct) : [], heardAs = (n) => (v.oct != null && tr.strings.some((x) => x.n === n && Math.abs(v.oct - x.midi) <= SHARP_MAX / 100) ? v.oct : s.midi + val / 100);
+      if (R.length && v.late) { ask = null; return { state: 'listen', held: v.mode === 'hold', val: null, str: `String ${names}`, note: s.ar, latin: latinName(s.midi), word: 'Listening…', cents: '', hint: '', hear: hearOf(L || s) }; }   // not settled in this pluck yet, or the same pluck fading under a new name: no command and no question
       if (R.length && R.some((x) => x.n === suggest)) { ask = null; settledBy.delete(s.n); tr.believe(suggest, heardAs(suggest)); return viewStrings(); }   // the guide asked for that one
       if (R.length) { ask = { guess: s.n, m: heardAs, ns: [...R, s].map((x) => x.n).sort((a, b) => a - b) }; return askView(); }
       ask = null;

@@ -153,6 +153,12 @@ test('SURE_STRING: which strings below would sound the same by being too high', 
   assert.deepEqual(ns(ARABIC6, 6, -90), [], 'nothing lies below the lowest string');
 });
 
+test('SURE_STRING: it asks only about a string that settled in this very pluck, not about a fading sound under a new name', () => {
+  const tr = new StringTracker(ARABIC6), by = (n) => ARABIC6.find((s) => s.n === n); tr.onsetT = 5;
+  tr.cur = by(5); tr.first = null; assert.equal(tr.view.late, true, 'nothing settled yet');
+  tr.first = { at: 5, n: 2 }; assert.equal(tr.view.late, true, 'the pluck was string 2'); tr.first = { at: 5, n: 5 }; assert.equal(tr.view.late, false);
+});
+
 test('SURE_STRING: a tapped string a whole step too high: told once it may be string 4, believed at the second pluck', () => {
   const one = synthPluck({ f1: hzOf(45), dur: 1.4 }), views = runTracker(joined(one, one), { lock: 5 }), cut = one.length / SR;
   const first = views.filter((v) => v.t < cut - 0.05), second = views.filter((v) => v.t > cut + 0.7);
