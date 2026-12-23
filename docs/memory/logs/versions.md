@@ -9,6 +9,7 @@ forgotten and each can be taken back alone). Older ones: `STATE.md`. All switche
 
 | Version | Date | What changed | Switches | Tag of the version before it |
 |---|---|---|---|---|
+| 929 | 2026-12-23 | the tuner never tells a string that is too high to tighten; when two strings fit the sound it asks which one | SURE_STRING, TUNE_THIRD_CHECK | restore/before-929 |
 | 928 | 2026-12-23 | an emptied line no longer breaks the app; Listen plays the line on the screen; safe start | LAST_NOTE, SAME_LINES, SAFE_START | restore/before-928 |
 | 927 | 2026-12-22 | the tuner hears an oud tuned low, and pairs that do not match | TUNE_HALF_CHECK, TUNE_PAIR_BEAT | restore/before-927 |
 | 926 | 2026-12-22 | the new look: first screen, Songs, song page | DESIGN_1222 | restore/before-926 |
