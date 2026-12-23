@@ -6,7 +6,7 @@ import { initStudy, woodPlate, doubleCourse, astraOn, ASTRA } from './study.js';
 import { songSearch, songTerms } from './song-search.js';
 import { STRINGS, STRING5_OPTIONS, STRING6_OPTIONS, TUNING_PRESETS_6, validS6Index, nameOf, NOTES, placeLow, isoWord, maqamLabel } from './notes.js';
 import { SONGS, WANTED, buildPass, linesOf, groupsOf, xLabel, touchLabel, clearBuilt, useSong, addSong, removeSong, LINE_SPLIT, linesLike } from './library.js';
-import { mySongs, createUpload, shortNames, exportUploads, renameMine, decideMoment, moveChoices, moveMine } from './my-songs.js';
+import { mySongs, createUpload, shortNames, exportUploads, renameMine, decideMoment, moveChoices, moveMine, heardNames } from './my-songs.js';
 import { setRisha, loadPlucks, plucksReady, playPlucks, stopPlucks, ornamentNotes } from './plucks.js';
 const PLUCKS_ON = true;    // his plucks in Listen (owner, 2026-11-29: yes, put them live); docs/memory/songs-and-audio/upload-in-app.md
 import { Listener, audioCtx, playNote, stopAll, click, hzToMidi, refHz, setRefHz, micWhy } from './audio.js';
@@ -24,7 +24,7 @@ import { createCoach } from './coach.js';
 import { joinedAfter, notesForSection, planLesson, practiceSpeeds, slowRunOk, nextSlowRun, slowPassed, timeClean, timePassed, timeStars, PASS, PASS_TEXT, SAME_FAULT_N, faultRun } from './lesson-plan.js';
 import { registerOffline, activateUpdate } from './offline.js';
 import { loadNoteCues, noteCue } from './note-cues.js';
-import { dropRemoved, openEditor } from './note-edit.js';
+import { dropRemoved, openEditor, openNoteChange, noteChangeOn, editedRaw, editedPass } from './note-edit.js';
 import { planWithMode, maqamOf, maqamOfDay, dayNumber, MAQAM_ORDER, MAQAM_NAME, MAQAM_AR } from './learn-mode.js';
 import { weekStats, renderProgress } from './today-progress.js';
 import { createComparison } from './song-compare.js';
@@ -569,6 +569,12 @@ $$('.sheet').forEach((s) => s.addEventListener('click', (e) => { if (e.target ==
 // The design may move the button anywhere: openNoteEdit() is the whole entry.
 function openNoteEdit() {
   const raw = version.passes.find((p) => p.id === pass.id) || version.passes[0];
+  if (noteChangeOn()) {   // NOTE_CHANGE: change a wrong note, not only take it out
+    stopEverything();   // the mic must not hear the recording he compares with
+    openNoteChange({ song, version, raw, built: practisePass(song, raw), pass, line: lineNo, builtIn: builtInMedia, heard: song.mine ? () => heardNames(song.id) : null,
+      onDone: (changed, left) => { if (changed) setPass(pass.id); if (changed || !left) route(); } });
+    return;
+  }
   // NOTE_FIX: the notes of the line the lesson shows: its time span in the unedited pass (LINE_SPLIT may have cut it)
   const L = linesOf(practisePass(song, raw).notes), cur = typeof lineNo === 'number' ? L[lineNo - 1] : null, nx = typeof lineNo === 'number' ? L[lineNo] : null;
   const from = cur ? cur[0].t : -Infinity, to = nx ? nx[0].t : Infinity;
@@ -913,7 +919,7 @@ function stopExploreSample() {
 $('#exploreListen').onclick = () => {
   if (exploreSampleTimer) { stopExploreSample(); return; }
   const target = goalSong(), ver = pickVersion(target);
-  const line = linesOf(buildPass(ver.passes[0]).notes)[0]?.filter(n => !n.grace);
+  const line = linesOf(editedPass(target, ver, ver.passes[0], buildPass(ver.passes[0])).notes)[0]?.filter(n => !n.grace);
   if (!line?.length) return;
   const notes = line.filter(n => n.t - line[0].t < 6);
   const ac = audioCtx();
@@ -1313,7 +1319,7 @@ const EX_TILE = { warmups: 'Left hand', drills: 'Drills', maqamat: 'The 8 maqama
 // note of this version on the neck at its real place, the home notes in brass. Teachers teach a maqam, then songs in it.
 const SOLFA = { do: 0, re: 2, mi: 4, fa: 5, sol: 7, la: 9, si: 11 };
 function renderMaqamCard() {
-  const box = $('#maqamCard'), notes = practisePass(song, version.passes[0]).notes;
+  const box = $('#maqamCard'), notes = editedPass(song, version, version.passes[0], practisePass(song, version.passes[0])).notes;
   const m = /\bon (Do|Re|Mi|Fa|Sol|La|Si)([♭♯#]?)(?![A-Za-z])/i.exec(song.exercise ? '' : song.maqam || '');
   const tonicPc = m ? (SOLFA[m[1].toLowerCase()] + (m[2] === '♭' ? 11 : m[2] ? 1 : 0)) % 12 : notes.length ? Math.round(notes[0].midi) % 12 : null;
   const name = song.id === 'maqamat' ? version.name : maqamLabel(song.maqam);
@@ -1611,7 +1617,7 @@ async function placeComparison(host, selected, ver, part, chart, excerpt = null)
   clearComparison();
   if (!chart.length) return;
   const request = comparisonContext = { host, part };
-  const raw = ver.passes.find(p => p.id === part.id);
+  const raw = editedRaw(selected, ver, ver.passes.find(p => p.id === part.id));   // NOTE_CHANGE: with his edits
   host.append(comparisonPanel);
   comparisonPanel.hidden = false;
   $('#cmpStatus').textContent = 'Opening your recording…';
@@ -1638,7 +1644,7 @@ async function placeComparison(host, selected, ver, part, chart, excerpt = null)
       if (!(await decideMoment(selected, ver.id, raw.id, t, keep))) { toast('That note could not be changed.', 3000); return false; }
       toast(keep ? 'Kept as a note.' : 'Removed.', 2000); const h = comparisonContext?.host; clearComparison(); addSong(selected); if (selected === song) setPass(raw.id);
       // B2 (bug review): on the upload's result the panel is drawn again there, from the saved song; on the song page renderSong does it
-      if (h && h.isConnected && h.closest('#uploadView')) { const np = buildPass(ver.passes.find((q) => q.id === raw.id)); placeComparison(h, selected, ver, np, np.notes, excerpt); } else renderSong(); return true;
+      if (h && h.isConnected && h.closest('#uploadView')) { const r0 = ver.passes.find((q) => q.id === raw.id), np = editedPass(selected, ver, r0, buildPass(r0), practisePass(selected, r0)); placeComparison(h, selected, ver, np, np.notes, excerpt); } else renderSong(); return true;
     } : null });
 }
 // SONG_V3: the song's own player: the real recording of the part (built in, or the one he loaded), else Listen with the app's oud
@@ -3030,11 +3036,11 @@ const upload = createUpload({ $, el, go, toast,
     const example = !s;
     const target = s || SONGS.find(x => x.id === 'hob-eih');
     const v = example ? target.versions.find(x => x.id === 'player-4') : target.versions[0];
-    const part = buildPass(v.passes[0]);
-    let notes = example ? part.notes.filter(n => n.t < 8) : part.notes, ver = v;
+    const r0 = example ? v.passes[0] : editedRaw(target, v, v.passes[0]), part = example ? buildPass(r0) : editedPass(target, v, v.passes[0], buildPass(v.passes[0]), practisePass(target, v.passes[0]));   // NOTE_CHANGE: with his edits, and the same last note of an emptied line as the lesson
+    let notes = example ? part.notes.filter(n => n.t < 8) : part.notes, ver = r0 === v.passes[0] ? v : { ...v, passes: v.passes.map((q, k) => (k ? q : r0)) };
     if (offset) {   // notes and tremolo spans alike (plucks.js matches a span's strokes to its notes by pitch)
       notes = notes.map(n => ({ ...n, midi: n.midi + offset }));
-      ver = { ...v, passes: v.passes.map(q => ({ ...q, tremolo: (q.tremolo || []).map(sp => ({ ...sp, ...(sp.midi != null ? { midi: sp.midi + offset } : {}), ...(sp.midi2 != null ? { midi2: sp.midi2 + offset } : {}), ...(Array.isArray(sp.midis) ? { midis: sp.midis.map(m => m + offset) } : {}) })) })) };
+      ver = { ...ver, passes: ver.passes.map(q => ({ ...q, tremolo: (q.tremolo || []).map(sp => ({ ...sp, ...(sp.midi != null ? { midi: sp.midi + offset } : {}), ...(sp.midi2 != null ? { midi2: sp.midi2 + offset } : {}), ...(Array.isArray(sp.midis) ? { midis: sp.midis.map(m => m + offset) } : {}) })) })) };
     }
     // buildPass keeps one part per pass, so placeComparison would keep the panel as it is: a new pitch places it again
     if (comparisonContext?.host === host && comparisonContext.offset !== offset) clearComparison();
@@ -4732,7 +4738,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-23.930';
+const BUILD = '2026-12-23.931';
 const SAFE_START = true;   // off: a first screen that throws stops the start again (build 927)
 async function checkUpdate() {
   try {
