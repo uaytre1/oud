@@ -18,7 +18,7 @@ the same code exists and can use faster on-device models for uploads. One owner 
 iPad. It stays in personal development until he says otherwise.
 
 ### 2. Where it stands now
-- **Live build: 2026-12-23.929** (`version.json`), live since 23 December 2026: 928 plus the tuner's safety repair (a string that is too high is never told to tighten). Every version and its way back: `docs/memory/logs/versions.md`. Before it: 928 (restore/before-929, a git tag; emptied line, Listen's line, safe start), 927 (restore/before-928, a git tag; the tuner fix), 926 (restore/before-927, a git tag; the new look), 925 (restore/before-926, a git tag; keeps saved uploads on a full phone), 924, 923, 922, 921, 920, 919, 918, 917, 916, 915, 914, 913, 912, 911, 910, 909, 908, 2026-12-14.4.
+- **Live build: 2026-12-23.934** (`version.json`), live since 23 December 2026: 933 plus a tuner that listens again when you come back to the app. Every version and its way back: `docs/memory/logs/versions.md`. Before it: 928 (restore/before-929, a git tag; emptied line, Listen's line, safe start), 927 (restore/before-928, a git tag; the tuner fix), 926 (restore/before-927, a git tag; the new look), 925 (restore/before-926, a git tag; keeps saved uploads on a full phone), 924, 923, 922, 921, 920, 919, 918, 917, 916, 915, 914, 913, 912, 911, 910, 909, 908, 2026-12-14.4.
 - **Builds 2026-12-14.1 to .4 (Antigravity, 15 December) have no dated entry below, and `STATE.md` does not know them.** They
   remove more echo and extra notes from uploads, guard the maqam and tremolos, and add a check by the iOS model.
   Antigravity reports: 111 of 111 unit tests, tremolo exam 33 of 34, and no true note lost on the 72 dev clips.
@@ -127,6 +127,18 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 ### 2026-12-23 [codex] Private lesson lab · T79 · Order 222
 “Right now include a switch for two designs I can use in the app.” Added private query opt-in lessonLab=1 on a Listen route. Moves and Focus share the lesson audio player. js/lesson-lab.js, js/lab-neck.js and style-lesson-lab.css. Screen changes stay local. Clean pause, selection repeat, speed and saved appearance. Pick arrows are suggestions. No scoring or new tuning assumptions. Compare with the stock page by removing the query. No rollout. Chromium and WebKit tested at five viewport sizes including switching, pause, replay, light and dark. One long frame in settled WebKit. Run tools/lab/ui-tests/lesson-lab-v5.cjs from a private results directory. No hardware, broad audio regression, or native claim. Next review the two views with the owner, then test on iPhone before any integration.
 
+### 2026-12-23 (21:26) [claude] Build 2026-12-23.934 is LIVE: the tuner listens again when you come back to the app
+- Cause: on hiding, js/app.js stopEverything() ran before the tuner's own handler and cleared what it would have remembered, so nothing was opened on return. Found by a helper's 33 microphone cases, checked in the code by the lead.
+- TUNER_RETURN (on) remembers at the moment of stopping. With it: one opening at a time, a microphone that arrives paused is watched too, events of an older microphone are ignored, a failed start releases its microphone.
+- Checks: 27 of 33 cases before, 33 of 33 after, Chromium and WebKit; switch off = the old fault; 12 of 12 release checks, 359 unit tests, public files the same as ours. Not tested: a real iPhone or iPad. Xcode copy: tag ios/web-2026-12-23.934. Way back: restore/before-934.
+- Uploads, nothing live: the rule for notes heard but marked unsure stays off. The blind picture judge named 9 of 14 certain strokes (12 were needed), so its answers do not count as proof.
+- Next: a real phone's word on the tuner; the slur study; a better judge for the unsure notes.
+
+### 2026-12-23 (21:02) [claude] Build 2026-12-23.933 is LIVE: the tuner opens a lost microphone again by itself
+- Cause: js/tuner.js had no answer to a microphone that was paused, ended or fell silent after it had been heard: the needle stood still for good, without a word. The lesson's listener (js/audio.js) already watches for that.
+- MIC_BACK (on): paused for more than 2.5 s, ended, or 5 s of nothing at all: closed and opened again, once in 4 s at most; refused: the known words and button.
+- Checks: stand-in microphone off / on in Chromium and WebKit; 12 of 12 release checks, 359 unit tests, public files the same as ours, the public site visited. Not tested: a real iPhone or iPad. Xcode copy: tag ios/web-2026-12-23.933. Way back: restore/before-933.
+- Next: a real phone's word on it; then the notes an upload hears but marks unsure.
 
 ### 2026-12-23 (14:54) [claude] Build 2026-12-23.932 is LIVE: a si or mi that changes its shade inside a song
 - Cause: the reader gives each degree one shade for the whole song. In one real song the player turns the si half flat for four seconds; all of them were written flat.

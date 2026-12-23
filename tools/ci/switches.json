@@ -270,6 +270,8 @@
  "tuner.js WRONG_STRING": true,
  "tuner.js SURE_STRING": true,
  "tuner.js ANY_NOTE": true,
+ "tuner.js MIC_BACK": true,
+ "tuner.js TUNER_RETURN": true,
  "tuner.js TUNER_CALM": true,
  "unsure-keep.js UNSURE_KEEP.ON": false,
  "unsure-witness.js UNSURE_WITNESS.ON": false,
