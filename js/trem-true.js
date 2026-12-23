@@ -58,3 +58,34 @@ export function tremTrue(r, y, K = TREM_TRUE) {
   }
   return back;
 }
+
+// TREM_TRIM (2026-12-23, the printed sheet of a real recording: the player's tremolo began at 30.14 s, the app's at 29.38 s, three
+// single notes and a hole of half a second glued to its front; in another song a tremolo of one note ran under three sure notes of
+// another pitch): before The Ear judges it, a tremolo of ONE note is cut where its strokes stop (a gap over HOLE strokes and SHORT s)
+// and where the player surely picks another note; the longest piece stays, from its first written note on. A piece under LEAST
+// strokes is no tremolo: it gets no way, its notes are shown as written. Flow tremolos (a key per stroke) are left alone.
+// No note is added, moved, renamed or removed. ON false: the whole span, as before.
+export const TREM_TRIM = { ON: true, HOLE: 2.5, SHORT: 0.15, NEAR: 0.03, LEAST: 4 };
+export function tremTrim(r, pitch, K = TREM_TRIM) {   // pitch: a note's key to its pitch class
+  const cut = [];
+  for (const sp of r.tremolo || []) {
+    delete sp.cut; if (sp.from === 'flow' || sp.midis || sp.key2 || !(sp.rate > 0)) continue;
+    const own = pitch(sp.key), counted = !!(sp.times && sp.times.length), k = sp.count || Math.floor((sp.t1 - sp.t0) * sp.rate + 0.5) + 1, T = counted ? sp.times : Array.from({ length: k }, (_, i) => (sp.start ?? sp.t0) + i / sp.rate);
+    const inside = r.notes.filter((n) => n[0] >= sp.t0 - K.NEAR && n[0] <= sp.t1 + K.NEAR), others = inside.filter((n) => n[3] !== 'g' && pitch(n[1]) !== own).map((n) => n[0]), mine = inside.filter((n) => pitch(n[1]) === own).map((n) => n[0]);
+    const pieces = [[]];
+    T.forEach((t, i) => {
+      if (others.some((o) => Math.abs(o - t) <= K.NEAR)) { pieces.push([]); return; }   // that pick is the other note's
+      const last = pieces[pieces.length - 1], b = last.length ? T[last[last.length - 1]] : null;
+      if (b != null && (t - b > Math.max(K.SHORT, K.HOLE / sp.rate) || others.some((o) => o > b && o < t))) pieces.push([i]); else last.push(i);
+    });
+    if (pieces.length === 1) continue;
+    const live = pieces.map((q) => { const at = q.length ? mine.find((m) => m >= T[q[0]] - K.NEAR && m <= T[q[q.length - 1]] + K.NEAR) : null, prev = q.length ? Math.max(-1, ...others.filter((o) => o < T[q[0]])) : -1; return at == null ? [] : prev >= 0 ? q.filter((i) => T[i] >= at - K.NEAR) : q; });
+    const best = live.reduce((a, q) => (q.length > a.length ? q : a), []);
+    if (best.length === T.length) continue;
+    cut.push({ t0: sp.t0, key: sp.key, strokes: T.length, left: best.length });
+    if (best.length < K.LEAST) { sp.cut = true; continue; }
+    const a = T[best[0]], b = T[best[best.length - 1]], G = sp.gains && sp.gains.length === T.length ? best.map((i) => sp.gains[i]) : null;
+    sp.t0 = Math.max(sp.t0, a - 0.005); sp.t1 = Math.min(sp.t1, b + 0.02); sp.start = a; sp.count = best.length; if (counted) sp.times = best.map((i) => T[i]); if (G) sp.gains = G; else delete sp.gains;
+  }
+  return cut;
+}

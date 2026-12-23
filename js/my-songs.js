@@ -407,6 +407,7 @@ export async function finishReading(r, y22, NOTES, { onStep = () => {}, mark = (
   if (pastStep(from, 'trem')) return true;
   if (!pastStep(from, 'ear')) await keep('ear');
   if ((r.melAfter && r.melAfter.length) || (r.restrikeAfter && r.restrikeAfter.length) || (r.promoteAfter && r.promoteAfter.length)) { try { const { applyMelAfter, applyRestrikeAfter, mergeDoubles } = await import('./ear.js'); applyRestrikeAfter(r, NOTES, true); applyMelAfter(r, NOTES, true); mergeDoubles(r, NOTES); } catch (e) { errors.push('melody renames / re-strikes: ' + (e && e.message || e)); } }   // MEL_AFTER, when The Ear Pass did not make them
+  if (r.tremolo && r.tremolo.length) { try { const { TREM_TRIM, tremTrim } = await import('./trem-true.js'); if (TREM_TRIM.ON) r.tremCut = tremTrim(r, (k) => (((NOTES[k].midi % 12) + 12) % 12)); } catch (e) { errors.push('tremolo trim: ' + (e && e.message || e)); } }   // TREM_TRIM: a tremolo is one unbroken run
   if (r.earTrem && r.tremolo && r.tremolo.length) {
     onStep('trem', 0);
     try {
@@ -416,6 +417,7 @@ export async function finishReading(r, y22, NOTES, { onStep = () => {}, mark = (
     mark('ear tremolo');
     if (!alive()) return false;
   }
+  if (r.tremCut) r.tremolo.forEach((sp) => { if (sp.cut) { delete sp.way; delete sp.wayRating; } });
   if (r.tremolo && r.tremolo.some((sp) => sp.way)) { try { const { TREM_TRUE, tremTrue } = await import('./trem-true.js'); if (TREM_TRUE.ON) r.tremFalse = tremTrue(r, y22); } catch (e) { errors.push('tremolo check: ' + (e && e.message || e)); } }   // TREM_TRUE: a tremolo needs its picks
   await keep('trem');
   return true;

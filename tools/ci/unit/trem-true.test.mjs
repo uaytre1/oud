@@ -1,7 +1,7 @@
 // js/trem-true.js TREM_TRUE: a tremolo chip needs its picks in the sound. The sound here is made: plucks (a burst, then a dying tone).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { picksHeard, tremTrue } from '../../../js/trem-true.js';
+import { picksHeard, tremTrue, tremTrim } from '../../../js/trem-true.js';
 
 const SR = 22050;
 let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647 - 0.5;
@@ -31,3 +31,19 @@ test('where the ordinary notes are not heard either, nothing is taken back', () 
   assert.equal(d[0].out, false); assert.ok(r.tremolo[0].way);
 });
 test('a span without a way is left alone', () => { const r = song(17); delete r.tremolo[0].way; assert.deepEqual(tremTrue(r, sound(7.5, [])), []); });
+
+// TREM_TRIM: a tremolo of one note is one unbroken run
+const pc = (k) => ({ la: 9, si: 10, sol: 7, reH: 2 })[k], run = (from, n, step = 0.07) => Array.from({ length: n }, (_, i) => +(from + i * step).toFixed(3));
+const span = (times, key = 'la') => ({ t0: times[0], t1: times.at(-1) + 0.02, key, rate: 14, count: times.length, start: times[0], times, gains: times.map((_, i) => 1 + i / 100) });
+test('single notes and a hole in front of a tremolo are cut off, the run stays', () => {
+  const r = { notes: [[1, 'la'], [1.23, 'la'], [1.8, 'la']], tremolo: [span([1, 1.23, 1.32, ...run(1.8, 6)])] }, before = JSON.stringify(r.notes), c = tremTrim(r, pc), sp = r.tremolo[0];
+  assert.deepEqual([c[0].strokes, c[0].left, sp.count, sp.times[0], sp.gains.length], [9, 6, 6, 1.8, 6]); assert.equal(JSON.stringify(r.notes), before);
+});
+test('a tremolo does not run under other sure notes; an unsure one does not cut it', () => {
+  const r = { notes: [[1, 'reH'], [1.15, 'reH'], [1.4, 'la'], [1.6, 'sol', 1, 'g'], [1.8, 'la']], tremolo: [span(run(0.98, 14))] }; tremTrim(r, pc);
+  assert.ok(Math.abs(r.tremolo[0].times[0] - 1.4) < 0.04); assert.equal(r.tremolo[0].times.at(-1), run(0.98, 14).at(-1));
+});
+test('pieces under four strokes are no tremolo; an even run and a flow span stay as they are', () => {
+  const a = { notes: [[1, 'la'], [1.5, 'la']], tremolo: [span([1, 1.07, 1.5, 1.57])] }; tremTrim(a, pc); assert.equal(a.tremolo[0].cut, true);
+  const T = [span(run(1, 12)), { ...span([1, 1.9, 2.8]), from: 'flow' }], b = { notes: [[1, 'la'], [1.4, 'la']], tremolo: T }, was = JSON.stringify(T); assert.deepEqual(tremTrim(b, pc), []); assert.equal(JSON.stringify(T), was);
+});
