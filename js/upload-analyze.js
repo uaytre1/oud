@@ -27,6 +27,7 @@ import { LATE_STROKES, lateStrokes } from './late-strokes.js';   // LATE_STROKES
 import { TREM_PERIOD, periodSpans, periodKeeps, periodSplit, nameSpans } from './trem-period.js';   // TREM_PERIOD hooks (Builder 15; ON since build 916, 2026-12-19)
 import { UNSURE_WITNESS, unsureWitness } from './unsure-witness.js';   // UNSURE_WITNESS hook (Builder 16, off)
 import { UNSURE_KEEP, unsureKeep } from './unsure-keep.js';   // UNSURE_KEEP hook: heard right, written unsure
+import { SHADE_RUN, shadeRun } from './shade-run.js';   // SHADE_RUN hook: a si or mi that changes its shade for a phrase
 export { classifyScene, scoreOudEvent };
 
 // ------------------------------------------------------------------ FFT
@@ -3962,6 +3963,7 @@ export function analyze(y, y32, y44, appKeys, progress = () => {}, { y16 = null,
     if (LATE_STROKES.ON) lateStrokes(y, done, appKeys, { env, peaks, DETECTORS, FPS, rfft, strokeAttacks, scoreOudEvent });   // LATE_STROKES hook (Builder 12): missed fast strokes, written after The Ear
     if (UNSURE_WITNESS.ON) unsureWitness(y, done, appKeys, { rfft });   // UNSURE_WITNESS hook (Builder 16): heard-only notes a second witness confirms, made sure after The Ear
     if (UNSURE_KEEP.ON) unsureKeep(y, done, appKeys, { hfRise });   // UNSURE_KEEP hook: heard-only notes with a pick, pYIN's name and their own pitch, made sure after The Ear
+    if (SHADE_RUN.ON) shadeRun(y, track, done, appKeys);   // SHADE_RUN hook: after UNSURE_KEEP, whose notes follow the shade
     return done;
   } finally { if (LONG_OPT.ON) releaseLongCaches(); }   // LONG_OPT: the level band and rsAttacks' list go
 }

@@ -245,6 +245,7 @@
  "repick.js BURSTS.ON": true,
  "repick.js BURSTS.WRITE": true,
  "rhythm.js RHYTHM.ON": true,
+ "shade-run.js SHADE_RUN.ON": false,
  "study.js LOOKS.ON": true,
  "study.js ASTRA.SEARCH": true,
  "study.js ASTRA.SPEEDS": true,
