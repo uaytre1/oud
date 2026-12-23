@@ -83,6 +83,7 @@ Use the shared tool routine in `docs/memory/core/tool-routine.md` at session sta
 | Code map, data flow, take format | `docs/memory/core/architecture.md` |
 | How to test, test inputs, known results | `docs/memory/teaching-and-ui/testing.md` |
 | Songs, versions, sources, transcription method and status | `docs/memory/songs-and-audio/songs.md` |
+| **Strings: names, numbers 1 to 6, دو دو and فا فا sets, الشرارة** (read before anything that shows a string or finger) | `docs/memory/songs-and-audio/strings.md` |
 | How the حب إيه player-4 version was made, step by step (read before building a version; not a truth: owner, 2026-12-19) | `docs/memory/songs-and-audio/fable-method.md` |
 | Adding fast and soft notes automatically: **Three Witnesses** (few but right) | `docs/memory/songs-and-audio/witness-standard.md` |
 | Why song data goes wrong and the method to follow (read before editing a song) | `docs/memory/songs-and-audio/transcription.md` |

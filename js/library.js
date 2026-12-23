@@ -553,8 +553,10 @@ function splitLines(list) {
 // counted its own lines. A line of unsure notes only has no line in the lesson, so from there on Listen played another line
 // than the one on the screen. Here each played note takes the line it has in the lesson; a note the lesson does not show
 // goes with the next shown note of its own written line, else with the shown note before it. Same lines already: unchanged.
+const SAME_LINES = true;   // off: Listen counts its own lines again (build 927)
 const likeOf = new WeakMap();
 export function linesLike(full, shown, raw) {
+  if (!SAME_LINES) return full;
   const was = likeOf.get(shown); if (was && was.full === full) return was.out;
   const ms = (n) => Math.round(n.t * 1000), at = new Map(shown.notes.map((n) => [ms(n), n.line]));
   let out = full;

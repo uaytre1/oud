@@ -4738,7 +4738,8 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-22.927';
+const BUILD = '2026-12-23.929';
+const SAFE_START = true;   // off: a first screen that throws stops the start again (build 927)
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
@@ -4870,6 +4871,7 @@ initStudy();
 }
 startIcons();   // one icon style for buttons (js/icons.js)
 if (upload.recover()) go('#/upload', true);
+else if (!SAFE_START) route();
 else { try { route(); } catch (e) { noteErr(e, 'first screen ' + location.hash); go('#/', true); } }   // SAFE_START (2026-12-22): a lesson that cannot be drawn never keeps the app from starting: Today opens instead
 startErrlog(BUILD);   // ERRLOG (review T3): from here on every uncaught error is kept (index.html's guard shows the ones before)
 // CTX_IDLE (review T7): the audio context is made 1 s after Today shows, when the phone is idle, so the first tuner or lesson

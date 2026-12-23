@@ -16,6 +16,7 @@ Live operational state is in `STATE.md` (auto-injected at session start). Follow
 | `docs/memory/core/tool-routine.md` | tool choices and when to use them | when a workflow changes |
 | Beads (`bd ready`) and `TODO.md` | tasks (Beads) and ideas (TODO.md) | when a task starts or ends |
 | `docs/memory/logs/latest.md` | the project summary, and the last seven days: what changed, what was tested, Next | once per step, newest first |
+| `docs/memory/logs/versions.md` | every published version: what changed, its switches, its way back | one line per release, in the same step |
 | Private launch notes (the team’s Support/State/planning folder) | marketing direction, audit backlog, tester access, pricing, and recording consent | public launch planning |
 | `docs/memory/core/decisions.md` | settled questions, with the rejected option | when the owner decides |
 
@@ -50,6 +51,7 @@ The December 7 guided setup and upload playback changes are in `docs/memory/teac
 - `docs/memory/songs-and-audio/upload-in-app.md`: make a song from a recording in the app (My songs): how it works, measured numbers, open items.
 | `docs/memory/songs-and-audio/song-standard.md` | **The steps every song version must follow** (what to do, never-do list, the gate's bar) | **required before editing `js/songs/*.js`** |
 | `docs/memory/songs-and-audio/witness-standard.md` | **Three Witnesses**: the automatic way to add extra fast and soft notes (three measurements must agree; few but right) | read before adding notes to a version |
+| `docs/memory/songs-and-audio/strings.md` | **Strings**: names, numbers, the دو دو and فا فا sets, الشرارة, what each changes in tuner, lessons, sheet and video | **required before anything that shows a string or a finger** |
 | `docs/memory/songs-and-audio/songs.md` | Songs, versions, sources, media files, transcription method, open issues | adding or fixing a song |
 | `docs/memory/songs-and-audio/transcription.md` | How a recording becomes a lesson, playback, why listening can vary | touching song tools or transcription |
 | `docs/memory/songs-and-audio/detection.md` | Measured facts about picks, pitch, quarter tones, mic delay | **required before touching `js/audio.js` or `js/analyze.js`** |

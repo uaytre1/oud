@@ -51,8 +51,9 @@ export function withoutRemoved(songId, verId, raw) {
 // and the app did not start again while that line was open. shown = the pass the lesson practises, before his edits: Listen
 // plays the full pass, and both must keep the same note. The note he took out last stays.
 const taken = (a, n) => Math.abs(a[0] - n.t) < 0.002 && a[1] === n.key;
+const LAST_NOTE = true;   // off: every note of a line can be taken out again (build 927: the lesson breaks)
 export function keepLast(R, shown) {
-  if (!R.length || !shown) return R;
+  if (!LAST_NOTE || !R.length || !shown) return R;
   const lines = new Map(); for (const n of shown.notes) { if (!lines.has(n.line)) lines.set(n.line, []); lines.get(n.line).push(n); }
   let out = R;
   for (const all of lines.values()) {

@@ -1,12 +1,14 @@
 // Release gate, part 3: a 30-60 s smoke test in a phone-size Chromium of the folder that will be published.
 // Loads the app, opens every main screen (each must show text, no page error, no console error, no failed request),
 // waits for the offline worker, then reloads with the network off and checks the app still opens.
-// usage: PWMOD=<playwright> node tools/ci/smoke.cjs [site dir, default: the repo]   (exit 1 on any failure)
+// Every file the page asked for must be in the worker's offline list (names built at run time too).
+// usage: PWMOD=<playwright> [SIZE=820x1180] node tools/ci/smoke.cjs [site dir, default: the repo]   (exit 1 on any failure)
 const http = require('node:http'), fs = require('node:fs'), path = require('node:path');
 const pw = require(process.env.PWMOD || 'playwright');
 const ROOT = path.resolve(process.argv[2] || path.join(__dirname, '../..'));
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.m4a': 'audio/mp4', '.wav': 'audio/wav',
   '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.bin': 'application/octet-stream', '.woff2': 'font/woff2', '.mp4': 'video/mp4' };
+const [W, H] = (process.env.SIZE || '390x844').split('x').map(Number);
 const SCREENS = ['#/', '#/songs', '#/song', '#/lesson/1/listen', '#/lesson/1/slow', '#/practice', '#/tuner', '#/path', '#/daily',
   '#/settings', '#/upload', '#/pace', '#/record-oud', '#/echo', '#/quiz', '#/'];
 
@@ -31,14 +33,17 @@ function serve(root) {
 (async () => {
   const t0 = Date.now(), server = await serve(ROOT), base = `http://127.0.0.1:${server.address().port}/`;
   const browser = await pw.chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required'] });
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, permissions: ['microphone'] });
+  const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 2, permissions: ['microphone'] });
   await ctx.addInitScript(() => { for (const k of ['introSeen', 'seenIntro', 'modeAsked']) localStorage.setItem('oudcoach.' + k, 'true'); });
   const page = await ctx.newPage(), fails = [];
+  const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8'), asked = new Set();
+  const listed = new Set([...JSON.parse(/const ASSETS = (\[[\s\S]*?\]);/.exec(sw)[1]), ...Object.keys(JSON.parse(/const MEDIA = (\{[\s\S]*?\});/.exec(sw)[1])), '', 'sw.js']);
   let where = 'load';
   page.on('pageerror', (e) => fails.push(`${where}: page error: ${e.message}`));
   page.on('console', (m) => { if (m.type() === 'error') fails.push(`${where}: console error: ${m.text()}`); });
   page.on('response', (r) => { if (r.status() >= 400 && r.url().startsWith(base)) fails.push(`${where}: ${r.status()} ${r.url().slice(base.length)}`); });
   page.on('requestfailed', (r) => { if (r.url().startsWith(base) && !/ERR_ABORTED/.test(r.failure()?.errorText || '')) fails.push(`${where}: request failed ${r.url().slice(base.length)} ${r.failure()?.errorText}`); });
+  page.on('request', (r) => { if (r.url().startsWith(base)) asked.add(decodeURIComponent(r.url().slice(base.length).split(/[?#]/)[0])); });
   const visible = () => page.evaluate(() => {
     const s = [...document.querySelectorAll('section.screen')].find((x) => !x.hidden);
     const err = document.getElementById('bootError');
@@ -64,7 +69,8 @@ function serve(root) {
     await page.waitForTimeout(500);
     await ctx.setOffline(true);
     where = 'offline reload';
-    await page.goto(base + '#/', { waitUntil: 'load' }).catch((e) => fails.push('offline reload failed: ' + e.message));
+    // a real reload: until 22 December 2026 this was goto(base + '#/'), the address already open, which loads nothing
+    await page.reload({ waitUntil: 'load' }).catch((e) => fails.push('offline reload failed: ' + e.message));
     if (!(await page.waitForFunction(() => window.__oudStarted === true, null, { timeout: 15000 }).then(() => true, () => false))) fails.push('offline: the app did not start');
     for (const h of ['#/songs', '#/song', '#/tuner', '#/']) {
       await page.evaluate((x) => { location.hash = x; }, h); await page.waitForTimeout(350);
@@ -73,8 +79,9 @@ function serve(root) {
     }
     await ctx.setOffline(false);
   }
+  for (const f of asked) if (!listed.has(f)) fails.push(`${f} is loaded by the page and is not in the offline list (sw.js)`);
   await browser.close(); server.close();
   for (const f of fails) console.error('FAIL ' + f);
-  console.log(`smoke: ${SCREENS.length} screens online, 4 offline, ${((Date.now() - t0) / 1000).toFixed(1)} s: ${fails.length ? fails.length + ' problem(s)' : 'OK'}`);
+  console.log(`smoke ${W}x${H}: ${asked.size} files asked for, ${SCREENS.length} screens online, 4 offline, ${((Date.now() - t0) / 1000).toFixed(1)} s: ${fails.length ? fails.length + ' problem(s)' : 'OK'}`);
   process.exit(fails.length ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });
