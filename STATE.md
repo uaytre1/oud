@@ -19,7 +19,15 @@ Private investigation only. No change to the published build. Upload interruptio
 - More videos (2026-12-13, lead): a named mordent (Oud Soloist part two), the reversed risha slowly with down / up said, slides and vibrato without talking, and 20 down + 20 up plucks on one note would let these be labelled (research/technique-videos-2026-12-13/TECHNIQUES.md section F).
 - By ear (critic, 2026-12-12): (1) your ±0.45 "right" window accepts Bayati's مي½♭ anywhere between مي♭ and مي; tighten to ±0.30 on quarter tones? (2) Fade the higher/lower help in Blind round 3 and in Review (research says less help sticks better)? (3) Fold the new echo game into the existing "Notes by ear" practice (with the drone) instead of a third by-ear game?
 
-## Live now: build 2026-12-23.928 (Claude, live since 23 December 2026, 00:50)
+## Live now: build 2026-12-23.929 (Claude, live since 23 December 2026, 04:46)
+- 928 plus one safety repair of the tuner (SURE_STRING and TUNE_THIRD_CHECK in js/tuner.js): a string that is too HIGH is never told to tighten. When two strings fit the sound, the tuner asks "Which string is it?" and a tap on the peg answers.
+- What was wrong, in 928 and before: a string more than about a half step too high was taken for its neighbour and heard "Tighten": 97 of 1,120 test plucks. Tapped by hand: never.
+- Checked: 0 of 1,120 now (480 of them counted again on the release code); the right string on seven test sounds exactly as before; 13 of 13 release checks, 326 of 326 unit tests, the update from 928; the public files are the same as ours and the public site opens.
+- What it costs: a question on 17 of 432 normal plucks (4 %), all on an oud with صول فا as strings 5 and 6.
+- NOT tested: a real iPhone, a real microphone. In the Xcode copy too (tag ios/web-2026-12-23.929), not on a phone.
+- To go back: restore/before-929 (a git tag; build 928), with a tested backup; or the two switches false.
+
+## Earlier: build 2026-12-23.928 (live on 23 December from 00:50)
 - 927 plus three repairs, each with its own switch: a line of a song keeps at least one note (LAST_NOTE in js/note-edit.js), Listen plays the line that is on the screen (SAME_LINES in js/library.js), and a first screen that breaks no longer keeps the app from starting (SAFE_START in js/app.js).
 - What was wrong in 927: taking every note out of a line in Edit notes stopped the app from starting again; in a song with a line of unsure notes only, Listen played another line from there on.
 - Checked: 13 of 13 release checks (`node tools/ci/fit.mjs`), 321 of 321 unit tests, the update from 927 with a saved song; the sound itself recorded, 927 wrong on lines 2 to 4, 928 right; the crash repeated in this Mac's own Safari engine and on the public site: 927 does not start, 928 does.
