@@ -13,7 +13,7 @@ import { mediaStore } from './media.js';
 import { movieAudio } from './upload-movie-audio.js';
 import { zipBlob, shareFile } from './takes.js';
 import { maqamLabel, NOTES as NAMES } from './notes.js';
-import { noteChangeOn, decideNote, moveEdits, forgetEdits, editsKept } from './note-edit.js';
+import { noteChangeOn, decideNote, moveEdits, answersIn, forgetEdits, editsKept } from './note-edit.js';
 import { resampleJS, resampleDirect } from './resample.js';
 
 const DB = 'oudcoach-mysongs', STORE = 'songs', MAX_SECONDS = 300;
@@ -174,14 +174,17 @@ export async function moveChoices(song, NOTES) {
   return { ok, now };
 }
 // move a saved song to k half steps from as read; returns the new song (saved), or null
+const movedOf = (sg) => (sg.versions[0].tuning && sg.versions[0].tuning.moved) || 0;
 export async function moveMine(song, k, NOTES) {
   const rec = (await mySongs.all()).find((r) => r && r.id === song.id); if (!rec) return null;
   const kit = await kitFor(), base = await baseOf(rec, NOTES); if (!base) return null;
   const out = moveSong(base, k, NOTES, kit.PREF, kit.SOLFA); if (!out) return null;
   const moved = { ...out, title: rec.song.title, named: rec.song.named, ...(rec.song.decided ? { decided: rec.song.decided } : {}) };
-  if (noteChangeOn()) moveEdits(song.id, rec.song.versions[0], moved.versions[0]);   // NOTE_CHANGE: his edits move with the notes
+  // NOTE_CHANGE: his edits move with the notes, and so do the Keep / Remove answers an earlier build wrote into the song (a move
+  // starts from the song as read, which does not have them). No room for them, or for the song: nothing is moved.
+  let back = null; if (noteChangeOn()) { const was = rec.base ? moveSong(base, movedOf(rec.song), NOTES, kit.PREF, kit.SOLFA) || rec.song : rec.song; back = moveEdits(song.id, was, moved, rec.song.decided && rec.base ? answersIn(was, rec.song) : null); if (!back) return null; }
   rec.base = rec.base || base; rec.song = moved;
-  await mySongs.save(rec);
+  try { await mySongs.save(rec); } catch (e) { back?.(); throw e; }
   return moved;
 }
 export async function saveName(song, t, named) {
@@ -879,7 +882,7 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
       await me.applyName?.();   // his name first, so a late name save never puts the unmoved song back
       const cur = me.song, song = { ...out, title: cur.title, named: cur.named };
       const rec = (await mySongs.all()).find((x) => x && x.id === song.id);
-      if (rec) { rec.song = song; await mySongs.save(rec); }
+      if (rec) { const back = noteChangeOn() ? moveEdits(song.id, cur, song) : () => {}; if (!back) throw new Error('no room'); rec.song = song; try { await mySongs.save(rec); } catch (e) { back(); throw e; } }   // NOTE_CHANGE: his edits move with the notes
       if (job !== me) return;
       me.song = song; me.move = k; onSaved(song, false);
     } catch (_) { toast('The song could not be moved. Try again.', 3500); } finally { me.moving = false; }
@@ -1233,7 +1236,8 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
       log.progress = me.trace;   // UP_ETA2: [seconds, bar %, seconds left said] every 2 s, to check the time left on his phone
       log.reading = r;   // everything the analyzer read and decided: notes, levels, votes, witnesses, tremolo spans and ways, suggestions with The Ear's scores
       try {
-        await mySongs.save({ id, song, at: again ? again.at || Date.now() : Date.now(), log });
+        const old = again && noteChangeOn() ? await mySongs.one(id) : null, back = old ? moveEdits(id, old.song, song) : null;   // NOTE_CHANGE: read again = as read: the edits of a moved song come back to that key (no room: they stay as they are)
+        try { await mySongs.save({ id, song, at: again ? again.at || Date.now() : Date.now(), log }); } catch (error) { back?.(); throw error; }
         import('./keep-data.js').then((m) => m.keepData()).catch(() => {});   // KEEP_DATA (code worker): ask the browser to keep his songs
       } catch (error) {
         if (kept && !again) await mediaStore.remove(recording);

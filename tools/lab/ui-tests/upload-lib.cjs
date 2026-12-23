@@ -2,14 +2,15 @@
 // a recording by ranges; python's http.server has none), a phone-size browser, and a saved upload made from what is in this
 // repo: the approved notes and the player's recording of حب من تحب (Player 1), with known faults planted in it.
 //   PWMOD=<.../pw/node_modules/playwright> node tools/lab/ui-tests/note-change.cjs [shots dir]
-// SITE=<folder> serves another copy of the app (for "before" pictures).
+// SITE=<folder> serves another copy of the app (for "before" pictures). serve().use(folder) changes the copy while it runs: the
+// same address, so the phone's data stays (an update, or the way back). edit(path, text) may change a served text (a test's own tap).
 const http = require('node:http'), fs = require('node:fs'), path = require('node:path');
 const { chromium } = require(process.env.PWMOD || 'playwright');
 const ROOT = path.resolve(process.env.SITE || path.join(__dirname, '..', '..', '..'));
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png',
   '.woff2': 'font/woff2', '.m4a': 'audio/mp4', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.mp4': 'video/mp4', '.bin': 'application/octet-stream', '.webmanifest': 'application/manifest+json' };
 
-function serve(root = ROOT) {
+function serve(root = ROOT, edit = null) {
   const s = http.createServer((q, w) => {
     const f = path.join(root, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html'));
     if (!f.startsWith(root + path.sep) || !fs.existsSync(f) || !fs.statSync(f).isFile()) { w.writeHead(404); return w.end(); }
@@ -19,9 +20,10 @@ function serve(root = ROOT) {
       w.writeHead(206, { 'Content-Type': type, 'Content-Range': `bytes ${from}-${to}/${size}`, 'Accept-Ranges': 'bytes', 'Content-Length': to - from + 1 });
       return fs.createReadStream(f, { start: from, end: to }).pipe(w);
     }
-    w.writeHead(200, { 'Content-Type': type, 'Accept-Ranges': 'bytes', 'Content-Length': size }); fs.createReadStream(f).pipe(w);
+    if (edit && /\.js$/.test(f)) { const x = Buffer.from(edit(path.relative(root, f), fs.readFileSync(f, 'utf8'))); w.writeHead(200, { 'Content-Type': type, 'Content-Length': x.length, 'Cache-Control': 'no-store' }); return w.end(x); }
+    w.writeHead(200, { 'Content-Type': type, 'Accept-Ranges': 'bytes', 'Content-Length': size, 'Cache-Control': 'no-store' }); fs.createReadStream(f).pipe(w);
   });
-  return new Promise((res) => s.listen(0, '127.0.0.1', () => res({ base: `http://127.0.0.1:${s.address().port}/`, close: () => s.close() })));
+  return new Promise((res) => s.listen(0, '127.0.0.1', () => res({ base: `http://127.0.0.1:${s.address().port}/`, use: (r) => { root = path.resolve(r); }, close: () => s.close() })));
 }
 
 // the safe areas of a Face-ID phone (390 x 844) and of an SE (375 x 667: none)
@@ -44,16 +46,18 @@ const started = (p) => p.waitForFunction(() => window.__oudStarted === true || !
 // A saved upload with planted faults. The notes of Player 1's first time through (approved chart) stand for "what was
 // played"; the reading differs from them at the places in PLANT. Its recording sounds 3 half steps lower than the notes.
 //   octave: a note an octave too high, near: a neighbour's name, extra: a note nobody played, unsure: 'g' notes
+// only: the faults to plant (default all five)
 const PLANT = { octave: 9.248, near: 8.348, extra: 9.55, unsureRight: 10.182, unsureWrong: 8.133 };
-async function seedSong(p, { id = 'my-test', title = 'Song 1 · 22 Dec', recording = true, witnesses = true, extraFields = {} } = {}) {
-  return p.evaluate(async ({ id, title, recording, witnesses, PLANT, extraFields }) => {
+async function seedSong(p, { id = 'my-test', title = 'Song 1 · 22 Dec', recording = true, witnesses = true, extraFields = {}, only = Object.keys(PLANT) } = {}) {
+  return p.evaluate(async ({ id, title, recording, witnesses, PLANT, extraFields, only }) => {
     const { mySongs, makeSong } = await import('/js/my-songs.js'), { mediaStore } = await import('/js/media.js');
     const src = (await import('/js/songs/hob-min-tihib.js')).default.versions[0], p1 = src.passes[0];
     const notes = p1.notes.filter((n) => n[3] !== 'g').map((n) => n.slice()), at = (t) => notes.findIndex((n) => Math.abs(n[0] - t) < 0.002);
     const W = notes.map((n) => ({ sieve: n[1], pyin: n[1], rise: 9 }));
     const set = (t, key, flag) => { const i = at(t); if (i < 0) throw new Error('no note at ' + t); notes[i] = flag ? [notes[i][0], key, notes[i][2], flag] : [notes[i][0], key, notes[i][2]]; return i; };
-    set(PLANT.octave, 'siBH'); set(PLANT.near, 'sol'); set(PLANT.unsureRight, 'la', 'g'); set(PLANT.unsureWrong, 'do', 'g');
-    const j = notes.findIndex((n) => n[0] > PLANT.extra); notes.splice(j, 0, [PLANT.extra, 'fa', notes[j][2]]); W.splice(j, 0, { sieve: null, pyin: null, rise: null });
+    const has = (k) => only.includes(k), truth = notes.map((n) => n.slice(0, 2));
+    if (has('octave')) set(PLANT.octave, 'siBH'); if (has('near')) set(PLANT.near, 'sol'); if (has('unsureRight')) set(PLANT.unsureRight, 'la', 'g'); if (has('unsureWrong')) set(PLANT.unsureWrong, 'do', 'g');
+    if (has('extra')) { const j = notes.findIndex((n) => n[0] > PLANT.extra); notes.splice(j, 0, [PLANT.extra, 'fa', notes[j][2]]); W.splice(j, 0, { sieve: null, pyin: null, rise: null }); }
     const levels = notes.map((n, i) => +(((i * 7) % 5) - 2).toFixed(1));
     const tremolo = [{ t0: 7.599, t1: 7.9, key: 'reH', midi: 62, rate: 12, count: 5, way: { mode: 'rate' } }];
     const r = { notes, levels, tremolo, unlabelledPicks: [], start: src.media.starts.p1, end: p1.end, offset: -3, shift: 0, maqamFamily: 'Bayati', tonic: 're', maqamOr: null, maqam: 'Bayati on re', witnesses: witnesses ? W : undefined };
@@ -63,8 +67,8 @@ async function seedSong(p, { id = 'my-test', title = 'Song 1 · 22 Dec', recordi
     if (!kept) song.versions[0].media = null;
     await mySongs.save({ id, song, at: Date.now(), log: { made: new Date().toISOString(), build: 'test', errors: [], steps: {}, file: { seconds: src.media.duration }, reading: r } });
     localStorage.setItem('oudcoach.song', JSON.stringify(id)); localStorage.setItem('oudcoach.homeSong', JSON.stringify(id));
-    return { id, notes, kept };
-  }, { id, title, recording, witnesses, PLANT, extraFields });
+    return { id, notes, kept, truth };
+  }, { id, title, recording, witnesses, PLANT, extraFields, only });
 }
 const record = (p, id = 'my-test') => p.evaluate((id) => new Promise((res) => { const q = indexedDB.open('oudcoach-mysongs', 1); q.onsuccess = () => { const g = q.result.transaction('songs').objectStore('songs').get(id); g.onsuccess = () => res(g.result); }; q.onerror = () => res(null); }), id);
 

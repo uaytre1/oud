@@ -378,16 +378,51 @@ export function decideNote(song, verId, passId, t, keep) {
   if (keep) C.push([n[0], n[1], n[1]]); else R.push([n[0], n[1]]);
   return keepEdits(song.id, verId, passId, R, C);
 }
-// "Move the song" writes every note under another name: his edits go with their notes (was, now: the first version before and
-// after). An edit whose note or new name does not exist there is dropped.
-export function moveEdits(songId, was, now) {
-  const p = was.passes[0], q = now.passes[0], d = (now.tuning?.moved || 0) - (was.tuning?.moved || 0); if (!d) return true;
-  const by = namesByPitch(q), name = (k) => { const m = NOTES[k] && [...by.keys()].find((x) => Math.abs(x - NOTES[k].midi - d) <= 0.21); return m == null ? null : by.get(m); };
-  const note = ([t, k]) => q.notes.find((n) => Math.abs(n[0] - t) < NEAR && NOTES[n[1]] && NOTES[k] && Math.abs(NOTES[n[1]].midi - NOTES[k].midi - d) <= 0.21);
-  const R = removedOf(songId, was.id, p.id).map(note).filter(Boolean).map((n) => [n[0], n[1]]);
-  const C = changedOf(songId, was.id, p.id).map((c) => [note(c), name(c[2]), (c[3] || []).map(([t, k]) => [t, name(k)]).filter((x) => x[1])]).filter(([n, k]) => n && k).map(([n, k, and]) => (and.length ? [n[0], n[1], k, and] : [n[0], n[1], k]));
-  const S = removedOf(songId, 'simple', 'p1').map(([t, k]) => [t, name(k)]).filter((a) => a[1]);   // what 927 kept for Simple itself
-  return keepEdits(songId, now.id, q.id, R, C) && keepEdits(songId, 'simple', 'p1', S, []);
+// "Move the song" writes every note under another name, and reading a song again puts it back as read: his edits go with their
+// notes (was, now: the song before and after, `was` as read in its key). Nothing he did is lost on the way. `<list>.from` keeps
+// each moved edit as he made it, [{ kind, k: the key he made it in, as, now: what stands in the list }], so every move is made
+// from there (names of quarter tones do not come back exactly from a second move), and an edit whose note or name does not exist
+// in the new key waits there (now: null) until the song is in a key that has it. An edit that belongs to no note of `was` stays in
+// its list as it is. asked: Keep / Remove answers build 927 to 929 wrote into the song itself (answersIn), in the key of `was`.
+// Returns a function that puts everything back, or null when this phone has no room (then nothing is changed).
+const movedBy = (song) => song.versions[0].tuning?.moved || 0, fromKey = (s, v, p) => changedKey(s, v, p) + '.from';
+const simpleOf = (song) => { const v = song.versions.find((x) => x.id === 'simple'); if (v) return v; try { return simplified(song.versions[0], song.maqamRead); } catch (_) { return null; } };
+export function moveEdits(songId, was, now, asked = null) {
+  const kWas = movedBy(was), kNow = movedBy(now); if (kWas === kNow && !asked) return () => {};
+  const by = namesByPitch(now.versions[0].passes[0]), W = new Map(), at = (n) => Math.round(n[0] * 1000);
+  const name = (k, d) => { const m = NOTES[k] && [...by.keys()].reduce((a, x) => (Math.abs(x - NOTES[k].midi - d) <= 0.21 && (a == null || Math.abs(x - NOTES[k].midi - d) < Math.abs(a - NOTES[k].midi - d)) ? x : a), null); return m == null ? null : by.get(m); };
+  for (const [v, w] of [[was.versions[0], now.versions[0]], [simpleOf(was), simpleOf(now)]]) {
+    if (!v || !w) continue; const p = v.passes[0], q = w.passes[0], K = [key(songId, v.id, p.id), changedKey(songId, v.id, p.id), fromKey(songId, v.id, p.id)];
+    let from = []; try { from = JSON.parse(localStorage.getItem(K[2]) || '[]'); if (!Array.isArray(from)) from = []; } catch (_) { from = []; }
+    const mine = [removedOf(songId, v.id, p.id), changedOf(songId, v.id, p.id)], next = [[], []], keep = [], done = new Set();
+    if (asked && v === was.versions[0]) for (const kind of [0, 1]) for (const a of asked[kind]) if (!mine.some((L) => L.some((x) => same(x, a)))) mine[kind].push(a);
+    const moved = (kind, [t, k, to, and], d) => {   // this edit d half steps on, or null
+      const n = q.notes.find((x) => Math.abs(x[0] - t) < NEAR && NOTES[x[1]] && NOTES[k] && Math.abs(NOTES[x[1]].midi - NOTES[k].midi - d) <= 0.21); if (!n) return null;
+      if (!kind) return [n[0], n[1]]; const N = name(to, d), A = (and || []).map(([x, y]) => [x, name(y, d)]); return N && A.every((x) => x[1]) ? [n[0], n[1], N, ...(A.length ? [A] : [])] : null;
+    };
+    const carry = (kind, k, as) => { const e = k === kNow ? (indexAt(q, as[0], as[1]) >= 0 ? as : null) : moved(kind, as, kNow - k); if (e) { next[kind].push(e); done.add(at(e)); } if (!e || k !== kNow) keep.push({ kind, k, as, now: e && JSON.stringify(e) }); };
+    for (const kind of [0, 1]) for (const e of mine[kind]) {
+      const o = from.find((x) => x.kind === kind && x.now && x.now === JSON.stringify(e)); if (o) { carry(kind, o.k, o.as); continue; }
+      if (indexAt(p, e[0], e[1]) < 0) { next[kind].push(e); continue; } carry(kind, kWas, e);
+    }
+    for (const o of from) if (!o.now && Array.isArray(o.as) && !done.has(at(o.as))) carry(o.kind ? 1 : 0, o.k, o.as);   // those that waited, unless he changed that note again
+    [...next, keep].forEach((L, i) => W.set(K[i], L));
+  }
+  return keepLists(W);
+}
+// Several lists (or stored texts, null = none) together or not at all: a function that puts the old ones back, or null when this
+// phone has no room. What is written comes first and what goes last: a write that fails has changed nothing of its own list.
+function keepLists(W) {
+  const old = new Map(), none = (v) => v == null || (Array.isArray(v) && !v.length), put = (M) => { const L = [...M]; for (const [k, v] of L) if (!none(v)) { if (!old.has(k)) old.set(k, localStorage.getItem(k)); localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)); } for (const [k, v] of L) if (none(v)) { if (!old.has(k)) old.set(k, localStorage.getItem(k)); localStorage.removeItem(k); } };
+  const back = () => { for (const [k, v] of old) try { if (v == null) localStorage.removeItem(k); else if (localStorage.getItem(k) !== v) localStorage.setItem(k, v); } catch (_) { /* it was there before, so it fits */ } };
+  try { put(W); return back; } catch (_) { back(); return null; }
+}
+// the Keep / Remove answers that are in the song itself (js/my-songs.js decideMoment without this switch): read = the song as read
+// in the same key. [removed, changed], written as this editor writes them
+export function answersIn(read, song) {
+  const p = read.versions[0].passes[0], q = song.versions[0].passes[0], R = [], C = [];
+  for (const n of p.notes) if (n[3] === 'g') { const m = q.notes.find((x) => Math.abs(x[0] - n[0]) < 0.0005 && x[1] === n[1]); if (!m) R.push([n[0], n[1]]); else if (m[3] !== 'g') C.push([n[0], n[1], n[1]]); }
+  return [R, C];
 }
 const ofSong = (songId) => { const out = []; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith(`oudcoach.removed.${songId}.`) || k.startsWith(`oudcoach.changed.${songId}.`)) out.push(k); } } catch (_) { /* no storage */ } return out; };
 export function forgetEdits(songId) { for (const k of ofSong(songId)) try { localStorage.removeItem(k); } catch (_) { /* nothing to free */ } }
@@ -635,7 +670,7 @@ export function openNoteChange({ song, version, raw, built, pass = null, line = 
   const wanted = typeof line === 'number' ? line : joinedAfter(line) || 1, seen = pass && pass.notes.find((n) => n.line === wanted);
   let at = Math.min(starts.length - 1, note != null ? lineAt(note) : seen ? lineAt(seen.t) : Math.max(0, wanted - 1)), pick = null, E = null, changed = false, checking = false;
   let sound = null, names = null, ready = null, shape = null, armed = 0, said = null, over = false;
-  const undo = [], hashAt = location.hash;
+  const undo = [], hashAt = location.hash, waiting = () => new Map(stores.map((s) => { const k = fromKey(song.id, s.ver, s.raw.id); return [k, localStorage.getItem(k)]; }));
 
   // ---- what is kept
   const stores = [{ ver: version.id, raw }, ...(home ? [{ ver: home.version.id, raw: home.raw }] : [])], snap = () => stores.map((s) => listsOf(song.id, s.ver, s.raw));
@@ -732,7 +767,7 @@ export function openNoteChange({ song, version, raw, built, pass = null, line = 
   const uniq = (L) => [...new Set(L.filter(Boolean))];
   function likely(c) { const i = c.idx[0], j = home ? home.of[i] : i, W = home && j >= 0 ? home.raw : raw, w = home && j >= 0 ? j : i, C = choicesFor(W, w, names ? names(W.notes[w][0], W.notes[w][1]) : []); return uniq([c.read, ...C.up.slice(0, LIKELY), ...C.down.slice(0, LIKELY)]); }
   const spelling = (k) => { const b = namesByPitch(first).get(NOTES[k].midi); return b && NOTES[b].string === NOTES[k].string ? b : k; };
-  const count = () => new Set(snap().flatMap((L) => [...L[0], ...L[1]].map((a) => a[0] + a[1]))).size;
+  const count = () => new Set(snap().flatMap((L, s) => [...L[0], ...L[1]].filter((a) => indexAt(stores[s].raw, a[0], a[1]) >= 0).map((a) => a[0] + a[1]))).size;   // an edit made in another key is not one of these
   function below() {
     const v = now(), n = count(); acts.classList.toggle('on', !!v); acts.inert = !v; reset.hidden = !!v || !n; safe.hidden = !!v || !!n; if (!armed) reset.textContent = n === 1 ? 'Put 1 changed note back' : `Put ${n} changed notes back`;
     if (v) neck.show(uniq([...likely(v.c), v.key]), true, v.off ? null : v.key, !v.part && (v.off || v.key !== v.c.read) ? v.c.read : null, spelling); else neck.show(uniq(V.filter((x) => !x.off).map((x) => x.key)), false, null);
@@ -802,24 +837,24 @@ export function openNoteChange({ song, version, raw, built, pass = null, line = 
   const go = (d) => { ear.stop(); free(); at = Math.max(0, Math.min(starts.length - 1, at + d)); pick = null; checking = false; render(); };
   prev.onclick = () => go(-1); next.onclick = () => go(1); ans.onclick = () => (ans.dataset.do === 'yes' ? yes() : toDoubt());
   back.onclick = () => {
-    const u = undo.pop(); if (!u) return; free(); ear.stop(); if (!put(u.before)) { undo.push(u); refuse(FULL); return; }
+    const u = undo.pop(); if (!u) return; free(); ear.stop(); if (!put(u.before) || (u.wait && !keepLists(u.wait))) { undo.push(u); refuse(FULL); return; }
     changed = true; read(); at = u.at; pick = u.pick; render();
   };
   // every note back as the app read it: asked twice, since it reaches the whole song (Undo brings the changes back)
   reset.onclick = () => {
     if (!armed) { armed = setTimeout(() => { armed = 0; below(); }, 4000); reset.textContent = 'Really put them back?'; return; }
-    free(); ear.stop(); const S = snap(); if (!put(stores.map(() => [[], []]))) { refuse(FULL); return; }
-    undo.push({ before: S, at, pick: null }); changed = true; read(); render();
+    free(); ear.stop(); const S = snap(), wait = waiting(); if (!put(stores.map(() => [[], []]))) { refuse(FULL); return; }
+    keepLists(new Map([...wait.keys()].map((k) => [k, null]))); undo.push({ before: S, at, pick: null, wait }); changed = true; read(); render();
   };
   const turned = () => { lineSig = ''; neck.size(); render(); }; addEventListener('resize', turned);
   close = () => { close = null; over = true; clearTimeout(armed); removeEventListener('resize', turned); ear.close(); if (!box.hidden) box.hidden = true; onDone?.(changed, location.hash !== hashAt); };
 
   box.hidden = false; neck.size();
   if (note != null) { const c = cells[at].find((x) => x.notes.some((n) => Math.abs(n.t - note) < NEAR)); if (c) pick = { c, part: 0 }; }
-  render(); loadPlucks();
+  const first0 = pick; render(); loadPlucks();
   const store = `${song.id}:${from.id}`;
   (async () => { const p = builtIn(from); if (p) return p; if (!media) return null; const r = (await mediaStore.get(store)) || (await mediaStore.get(`file:${media.file}`)); return r && r.blob; })().catch(() => null).then(async (got) => {
-    const ok = await ear.open(got).catch(() => false); if (over) return; ready = !!ok; sounds(); if (review) { review = false; toDoubt(); }
+    const ok = await ear.open(got).catch(() => false); if (over) return; ready = !!ok; sounds(); if (review) { review = false; toDoubt(); } else if (first0 && pick === first0 && !sound) hear(nowAt());   // opened at a note: heard at once, as after a tap
     if (got) try { shape = await shapeFrom(got); } catch (_) { /* no picture of the sound: the names stand alone */ }
     if (!over) { if (!shape) tl.classList.remove('waved'); waves(); }
   });

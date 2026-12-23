@@ -114,10 +114,41 @@ test('moving the song takes the changes along', async () => {
   const s = made(), { PREF, SOLFA, HIGH_F5_KEYS = [] } = await import('../../../js/upload-analyze.js'); on();
   change(s, [[AT.octave, 'siBH', 'si', [[9.3, 'la']]]]); remove(s, [[AT.near, 'sol']]);
   const one = { ...s, versions: s.versions.slice(0, 1) }, up = [2, -2, 1, -1, 3, -3].map((k) => [k, moveSong(one, k, NOTES, [...PREF, ...HIGH_F5_KEYS], SOLFA)]).find((x) => x[1]); assert.ok(up, 'the song can move');
-  assert.equal(E.moveEdits(s.id, one.versions[0], up[1].versions[0]), true);
+  const asWas = [...box], back = E.moveEdits(s.id, one, up[1]); assert.ok(back);
   const [[t, was, now, and]] = E.changedOf(s.id, 'upload', 'p1'), [[r0, rk]] = E.removedOf(s.id, 'upload', 'p1');
   assert.deepEqual([t, NOTES[was].midi, r0, NOTES[rk].midi], [AT.octave, NOTES.siBH.midi + up[0], AT.near, NOTES.sol.midi + up[0]]);
   assert.ok(Math.abs(NOTES[now].midi - NOTES.si.midi - up[0]) <= 0.21); assert.ok(Math.abs(NOTES[and[0][1]].midi - NOTES.la.midi - up[0]) <= 0.21);
+  const there = new Map(box); back(); assert.deepEqual([...box].sort(), asWas.sort(), 'a song that could not be saved: everything back'); box.clear(); for (const [k, v] of there) box.set(k, v);
+  assert.ok(E.moveEdits(s.id, up[1], one)); assert.deepEqual([...box].sort(), asWas.sort(), 'moved back: the lists are what they were, nothing beside them');
+});
+test('no edit is lost by a move, whatever the name: there and back, and by way of a third key', async () => {
+  const s = made(), { PREF, SOLFA, HIGH_F5_KEYS = [] } = await import('../../../js/upload-analyze.js'), one = { ...s, versions: s.versions.slice(0, 1) }; on(); let waited = 0;
+  const keys = [-3, -2, -1, 1, 2, 3].map((k) => moveSong(one, k, NOTES, [...PREF, ...HIGH_F5_KEYS], SOLFA)).filter(Boolean); assert.ok(keys.length >= 2);
+  const lists = () => JSON.stringify([E.removedOf(s.id, 'upload', 'p1'), E.changedOf(s.id, 'upload', 'p1')]);
+  for (const to of Object.keys(NOTES)) {
+    change(s, [[AT.octave, 'siBH', to]]); remove(s, [[AT.near, 'sol']]); const was = lists();
+    for (const m of keys) { E.moveEdits(s.id, one, m); if (!E.changedOf(s.id, 'upload', 'p1').length) waited++; assert.equal(E.removedOf(s.id, 'upload', 'p1').length, 1); E.moveEdits(s.id, m, one); assert.equal(lists(), was, to); }
+    E.moveEdits(s.id, one, keys[0]); E.moveEdits(s.id, keys[0], keys[1]); E.moveEdits(s.id, keys[1], one); assert.equal(lists(), was, to + ' by a third key');
+  }
+  assert.ok(waited > 0, 'some names do not exist in another key: those are the ones that must wait');
+  // while it waits he names that note himself: his newer word counts, the waiting one is dropped
+  const none = Object.keys(NOTES).find((to) => { box.clear(); on(); change(s, [[AT.octave, 'siBH', to]]); E.moveEdits(s.id, one, keys[0]); return !E.changedOf(s.id, 'upload', 'p1').length; }), n = keys[0].versions[0].passes[0].notes.find((x) => x[0] === AT.octave);
+  assert.ok(none); change(s, [[n[0], n[1], keys[0].versions[0].passes[0].notes[0][1]]]); E.moveEdits(s.id, keys[0], one); const C = E.changedOf(s.id, 'upload', 'p1'); assert.equal(C.length, 1); assert.notEqual(C[0][2], none);
+});
+test('an edit made in another key by an older build stays in its list, and counts again there', async () => {
+  const s = made(), { PREF, SOLFA, HIGH_F5_KEYS = [] } = await import('../../../js/upload-analyze.js'), one = { ...s, versions: s.versions.slice(0, 1) }; on();
+  const m = [2, -2, 1, -1].map((k) => moveSong(one, k, NOTES, [...PREF, ...HIGH_F5_KEYS], SOLFA)).find(Boolean); remove(s, [[AT.near, 'sol']]);   // build 929 moved the song and left the list as it was
+  E.moveEdits(s.id, m, one); assert.deepEqual(E.removedOf(s.id, 'upload', 'p1'), [[AT.near, 'sol']]); assert.equal(at(shownNow(s), AT.near), undefined);
+});
+test('Keep and Remove answers an older build wrote into the song go with it when it moves', async () => {
+  const s = made(), { PREF, SOLFA, HIGH_F5_KEYS = [] } = await import('../../../js/upload-analyze.js'), kit = [NOTES, [...PREF, ...HIGH_F5_KEYS], SOLFA], one = { ...s, versions: s.versions.slice(0, 1) }; on();
+  const k = [2, -2, 1, -1].find((x) => moveSong(one, x, ...kit)), m = moveSong(one, k, ...kit), said = JSON.parse(JSON.stringify(m)), p = said.versions[0].passes[0];
+  p.notes = p.notes.filter((n) => n[0] !== AT.wrong).map((n) => (n[0] === AT.right ? n.slice(0, 3) : n));   // as decideMoment does
+  assert.ok(E.moveEdits(s.id, m, one, E.answersIn(m, said))); assert.equal(at(shownNow(s), AT.right).key, 'la'); assert.equal(at(heardNow(s), AT.wrong), undefined);
+});
+test('a full phone: a song that cannot take its edits along is not moved, and nothing is changed', async () => {
+  const s = made(), { PREF, SOLFA, HIGH_F5_KEYS = [] } = await import('../../../js/upload-analyze.js'), one = { ...s, versions: s.versions.slice(0, 1) }, m = [2, -2, 1, -1].map((k) => moveSong(one, k, NOTES, [...PREF, ...HIGH_F5_KEYS], SOLFA)).find(Boolean);
+  on(); change(s, [[AT.octave, 'siBH', 'si']]); const was = [...box]; full = true; assert.equal(E.moveEdits(s.id, one, m), null); full = false; assert.deepEqual([...box].sort(), was.sort());
 });
 test('a full phone: nothing is half kept', () => {
   const s = made(); on(); remove(s, [[AT.near, 'sol']]); change(s, [[AT.octave, 'siBH', 'si']]); const was = [...box];
