@@ -4,9 +4,11 @@ One page to follow the team. Agents update it after every step, and remove what 
 **The owner's live board is https://uaytre1.github.io/oud/dash/** (he reads it on his phone). Update it with `python3 tools/dash_update.py` (see its header), push, and send an ntfy note with the button "Open the live board".
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
-## 2026-12-23 (Claude): live 2026-12-23.934
+## 2026-12-23 (Claude): live 2026-12-23.936
 
-- Live: build 934: the app's tuner listens again when you come back to the app. Not tested on a real iPhone.
+- Live: build 936: the tuner keeps a fading string's name (string 2 was called string 5). Not tested on a real iPhone.
+- Before it, build 935: uploads show a tremolo only when it was really played. Not tested on a real iPhone.
+- Before it, build 934: the app's tuner listens again when you come back to the app. Not tested on a real iPhone.
 - Before it, build 933: the app's tuner opens the microphone again by itself when the phone took it away. Not tested on a real iPhone.
 - Before it, build 932: uploads write a si or mi that turns half flat for a phrase as it sounds. Seen in one song so far. Not tested on a real iPhone.
 - Before it, build 931: the note editor for uploads (change, split, keep or take out a wrong note, with the recording beside it). Not tested on a real iPhone.

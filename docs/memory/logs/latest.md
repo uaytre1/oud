@@ -18,7 +18,7 @@ the same code exists and can use faster on-device models for uploads. One owner 
 iPad. It stays in personal development until he says otherwise.
 
 ### 2. Where it stands now
-- **Live build: 2026-12-23.934** (`version.json`), live since 23 December 2026: 933 plus a tuner that listens again when you come back to the app. Every version and its way back: `docs/memory/logs/versions.md`. Before it: 928 (restore/before-929, a git tag; emptied line, Listen's line, safe start), 927 (restore/before-928, a git tag; the tuner fix), 926 (restore/before-927, a git tag; the new look), 925 (restore/before-926, a git tag; keeps saved uploads on a full phone), 924, 923, 922, 921, 920, 919, 918, 917, 916, 915, 914, 913, 912, 911, 910, 909, 908, 2026-12-14.4.
+- **Live build: 2026-12-23.936** (`version.json`), live since 23 December 2026: 934 plus uploads that show a tremolo only when it was played (935) and a tuner that keeps a fading string's name (936). Every version and its way back: `docs/memory/logs/versions.md`. Before it: 928 (restore/before-929, a git tag; emptied line, Listen's line, safe start), 927 (restore/before-928, a git tag; the tuner fix), 926 (restore/before-927, a git tag; the new look), 925 (restore/before-926, a git tag; keeps saved uploads on a full phone), 924, 923, 922, 921, 920, 919, 918, 917, 916, 915, 914, 913, 912, 911, 910, 909, 908, 2026-12-14.4.
 - **Builds 2026-12-14.1 to .4 (Antigravity, 15 December) have no dated entry below, and `STATE.md` does not know them.** They
   remove more echo and extra notes from uploads, guard the maqam and tremolos, and add a check by the iOS model.
   Antigravity reports: 111 of 111 unit tests, tremolo exam 33 of 34, and no true note lost on the 72 dev clips.
@@ -123,6 +123,13 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 ---
 
 # The last seven days (newest first)
+
+### 2026-12-23 (21:58) [claude] Builds 2026-12-23.935 and .936 are LIVE: true tremolos in uploads, and a tuner that keeps a fading string's name
+- 935, TREM_TRUE (on). Found while checking whether Listen plays what the page shows: the page asked 44 tremolo strokes, Listen played 10. The sound decided it: three of the four chips were false (×9, ×10, ×17 with 3, 3 and 5 picks). So the finder was repaired, not Listen. In noise the first form would have lost 6 of 29 true ones; now the counter first checks itself on the ordinary notes around.
+- 936, RING_UNDER (on). The owner's oud through the app's tuner: string 2 was called string 5 in 37 to 49 % of its ringing, the hum of the lower string. Now 0 to 5 % of the time without its name.
+- Checks and numbers: `STATE.md`. Xcode copy: tags ios/web-2026-12-23.935 and .936. Not tested: a real iPhone or iPad; 935's final form on an unseen set.
+- Not live: Listen still plays a true tremolo as its written notes (passing the strokes through crashes Listen where a tremolo begins before the line; the repair is known). It needs an ear.
+- Next: that repair behind a switch, two sound samples for the owner; one note in 885 is picked twice by the next note's grace.
 
 ### 2026-12-23 (21:26) [claude] Build 2026-12-23.934 is LIVE: the tuner listens again when you come back to the app
 - Cause: on hiding, js/app.js stopEverything() ran before the tuner's own handler and cleared what it would have remembered, so nothing was opened on return. Found by a helper's 33 microphone cases, checked in the code by the lead.

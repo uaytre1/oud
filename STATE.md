@@ -19,7 +19,15 @@ Private investigation only. No change to the published build. Upload interruptio
 - More videos (2026-12-13, lead): a named mordent (Oud Soloist part two), the reversed risha slowly with down / up said, slides and vibrato without talking, and 20 down + 20 up plucks on one note would let these be labelled (research/technique-videos-2026-12-13/TECHNIQUES.md section F).
 - By ear (critic, 2026-12-12): (1) your ±0.45 "right" window accepts Bayati's مي½♭ anywhere between مي♭ and مي; tighten to ±0.30 on quarter tones? (2) Fade the higher/lower help in Blind round 3 and in Review (research says less help sticks better)? (3) Fold the new echo game into the existing "Notes by ear" practice (with the drone) instead of a third by-ear game?
 
-## Live now: build 2026-12-23.934 (Claude, live since 23 December 2026, 21:26)
+## Live now: build 2026-12-23.936 (Claude, live since 23 December 2026, 21:58)
+- New in 936: **the tuner keeps a fading string's name** (js/tuner.js, RING_UNDER, on). As an upper string fades, the lower ones hum an octave under it, and the tuner took that hum for a new string. A pluck clearly read as the upper note stays that note until the next pick, or a rise of 3 dB.
+- New in 935 (21:52): **a tremolo on an uploaded song needs its picks in the sound** (js/trem-true.js, TREM_TRUE, on). A chip could say ×17 where five were played. The picks are counted; under 45 % the notes are shown as written, but only where the counter also hears the ordinary notes around. No note changes.
+- Tested 936: a real recording of 8 plucks, string 2 named right 51 -> 100 % and 58 -> 95 % of its ringing; the bench of 1512 plucked pairs: right string 1399 -> 1404, another name shown for over .3 s 309 -> 272, no line worse; 144 quick plucks 96 = 96. Tested 935: 87 tremolos and quick runs with known strokes or by known players, none of the true ones lost; five whole uploads through the page, every note identical, three false tremolos gone. The final form of 935 has not met an unseen set.
+- Both: 12 release checks, 364 and 365 unit tests, the update from the version before, public files compared.
+- NOT tested: a real iPhone or iPad.
+- To go back: RING_UNDER false or restore/before-936 (build 935); TREM_TRUE.ON false or restore/before-935 (build 934), each with a tested backup.
+
+## Before that: build 2026-12-23.934 (live 21:26 to 21:52)
 - New: **the tuner listens again when you come back to the app** (js/tuner.js, TUNER_RETURN, on). Leaving the app stops everything first, so the tuner forgot that it was listening: on return it stayed on "Starting…" with no microphone and no button. Also: two starts at once open one microphone, one that arrives paused is asked for again, events of an older one mean nothing.
 - Tested with a stand-in microphone in Chromium and WebKit, 33 cases over tuner, lesson, countdown, By ear, tone tool and record-my-oud: 27 pass on 933, 33 on 934; the switch off brings the old fault back. The lost-microphone cases of 933 still pass. 12 release checks, 359 unit tests, the update from 933, public files compared.
 - NOT tested: a real iPhone or iPad. What a phone itself does to a microphone in the background cannot be shown with a stand-in.
