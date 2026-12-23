@@ -9,6 +9,7 @@ forgotten and each can be taken back alone). Older ones: `STATE.md`. All switche
 
 | Version | Date | What changed | Switches | Tag of the version before it |
 |---|---|---|---|---|
+| 933 | 2026-12-23 | the tuner: a microphone the phone took away (a call, another app, a new audio route) is opened again by itself; before, the tuner stayed deaf and said nothing | MIC_BACK | restore/before-933 |
 | 932 | 2026-12-23 | uploads: a si or mi that the player turns half flat (or back) for a phrase gets that shade there; before, one shade was written for the whole song | SHADE_RUN (UNSURE_KEEP comes along switched off) | restore/before-932 |
 | 931 | 2026-12-23 | note editor for uploads: a wrong note can get its right name, another octave, be split in two or taken out, with the recording beside the app's notes | NOTE_CHANGE | restore/before-931 |
 | 930 | 2026-12-23 | three cut or covered places: the hamza over a song title, the big note name under the row in Listen, "Skip tuning" once a string is heard | none, style only (CLIP_1223 marks the lines); way back = the tag | restore/before-930 |

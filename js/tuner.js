@@ -532,6 +532,8 @@ function buildGauge(svg, zone = null) {   /* zone: ANY_NOTE's green half-width i
 //   4 of 6 on a tuned oud); a new pick within PAIR_MERGE s of the last one on the same course is the same pluck.
 // - REF_ASK: two strings that sit REF_ASK_OFF+ cents off together (within REF_ASK_SPREAD of each other) ask once, before
 //   any red, "Keep my oud at A = 415?" (T4); until a second string is heard, a string that far off shows no verdict.
+// MIC_BACK (23 December): a microphone the phone took away while tuning is opened again by itself (see keepMic). Off = as before: the tuner stays deaf.
+export const MIC_BACK = true;
 export const TUNER_CALM = true, PAIR_MERGE = 0.6, REF_ASK_OFF = 40, REF_ASK_SPREAD = 20, OCT_OPEN = 4, OCT_FRETTED = 12, TICK_KEEP_MIN = 10;
 const centsWords = (c) => { const r = Math.round(Math.abs(c)); return r === 0 ? 'Right on the note' : `${r} cent${r === 1 ? '' : 's'} ${c < 0 ? 'low' : 'high'}`; };
 
@@ -550,7 +552,7 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
   let needle = buildGauge($('#tuGauge'));
   const reduce = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const tr = new StringTracker(strings()), nt = new NoteTracker();
-  let active = false, want = false, gen = 0, stream = null, nodes = [], an = null, buf = null, raf = 0, lastA = 0, silentSince = null, heardAny = false, micErr = null;
+  let active = false, want = false, gen = 0, stream = null, nodes = [], an = null, buf = null, raf = 0, lastA = 0, silentSince = null, heardAny = false, micErr = null, backAt = -9e9, backTimer = 0;
   let anyNote = false, ask = null, oct = null, shown = {}, act = null, suggest = null, nextN = null, needleDeg = 0, needleT = null, retTimer = 0, resumeOnShow = false;
   const tunedNow = new Set(), pairs = new Map(), settledBy = new Map();   // course midi -> { plucks: [{ onset, v }] }; string n -> last settled cents
   let tickAt = 0, refAsk = null, refDeclined = false, startedAt = 0;
@@ -888,7 +890,7 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
       const fr = analyzeFrame(buf, ac.sampleRate);
       if (t < muteUntil) { fr.cands = []; fr.db = -120; }
       if (anyNote) { nt.push(fr, t); nt.tick(t); tr.lastT = t; } else tr.push(fr, t);
-      if (t >= muteUntil) { if (fr.db < -110) silentSince ??= t; else { silentSince = null; heardAny = true; } }
+      if (t >= muteUntil) { if (fr.db < -110) { silentSince ??= t; if (MIC_BACK && heardAny && t - silentSince > 5 && now - backAt > 4000) { backAt = now; reopenMic(); return; } } else { silentSince = null; heardAny = true; } }
       if (!anyNote) { tr.tick(t); octStep(t, fr); }
       to = draw();
       const v = tr.view;
@@ -914,7 +916,7 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
     } catch (e) { noteErr(e, 'tuner mic'); if (my === gen) { micErr = micHelp(e); draw(true); } return; }   /* MIC_WHY: blocked / busy / no mic / https, each in its own words */
     await Promise.race([resumed, new Promise((r) => setTimeout(r, 300))]);   /* opened without a tap, resume() waits for one: go on, the button asks */
     if (my !== gen) { s.getTracks().forEach((t) => t.stop()); return; }
-    stream = s;
+    stream = s; if (MIC_BACK) keepMic(s);
     const src = ac.createMediaStreamSource(stream);
     const mk = (type, f) => { const b = ac.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = 0; return b; };
     const hp = mk('highpass', 45), lp1 = mk('lowpass', 1000), lp2 = mk('lowpass', 1000);
@@ -931,7 +933,19 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
     raf = requestAnimationFrame(loop);
   }
 
+  /* MIC_BACK: the phone took the microphone away (a call, another app, a new audio route). A pause is waited for (2.5 s, as the lesson's
+     listener does); an ended microphone, or one that sends nothing at all for 5 s after it was heard, is opened again, once in 4 s at most.
+     When that is refused the page says so with its button, as at the start. */
+  function keepMic(s) {
+    const k = s.getAudioTracks()[0]; if (!k) return;
+    const again = () => { if (stream !== s || !active || document.hidden) return; const n = performance.now(), left = 4000 - (n - backAt); if (left > 0) { clearTimeout(backTimer); backTimer = setTimeout(again, left); return; } backAt = n; reopenMic(); };
+    k.addEventListener('ended', again);
+    k.addEventListener('mute', () => { clearTimeout(backTimer); backTimer = setTimeout(() => { if (k.muted) again(); }, 2500); });
+  }
+  function reopenMic() { const w = want; stop(); want = w; start(); }
+
   function stop() {
+    clearTimeout(backTimer);
     gen++; want = false; clearTimeout(retTimer); retTimer = 0;
     if (!active) { draw(true); return; }
     active = false; cancelAnimationFrame(raf);
