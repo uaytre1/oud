@@ -30,11 +30,11 @@ function pitchOf(x, sr) {
   const kept = () => p.evaluate(() => Object.fromEntries(Object.keys(localStorage).filter((k) => /^oudcoach\.(removed|changed)\./.test(k)).map((k) => [k.replace('oudcoach.', ''), JSON.parse(localStorage.getItem(k))])));
   const noteAt = (t) => p.evaluate((t) => { const at = (L) => { const n = L.find((x) => Math.abs(x.t - t) < 0.002); return n ? n.key : null; }; return { lesson: at(window.__coach.pass().notes), listen: at(window.__coach.soundNotes()) }; }, t);
 
-  // ---- off
-  await p.reload(); await started(p); await open();
+  // ---- off (the way back on one phone; on for everyone since build 931)
+  await p.evaluate(() => localStorage.setItem('oudcoach.noteChange', 'false')); await p.reload(); await started(p); await open();
   check(await p.evaluate(() => !document.querySelector('.nf-box') && !document.querySelector('#noteEditSheet').hidden), 'off: the sheet of build 927 opens');
-  // ---- on
-  await p.evaluate(() => localStorage.setItem('oudcoach.noteChange', 'true')); await p.reload(); await started(p);
+  // ---- on, as every phone has it: nothing stored
+  await p.evaluate(() => localStorage.removeItem('oudcoach.noteChange')); await p.reload(); await started(p);
   const before = JSON.stringify((await record(p)).song);
   await open(); await p.waitForFunction(() => document.querySelector('.nf-w svg'), null, { timeout: 8000 });
   const goTo = async (t) => {   // to the line that holds the note at t, by the editor's own arrows; returns its cell
