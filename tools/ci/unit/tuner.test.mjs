@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { analyzeFrame, frameSize, StringTracker, setTunerRef, beatClash, TUNE_HALF_CHECK, TUNE_PAIR_BEAT, SURE_STRING, lookAlikes } from '../../../js/tuner.js';
+import { analyzeFrame, frameSize, StringTracker, setTunerRef, beatClash, TUNE_HALF_CHECK, TUNE_PAIR_BEAT, SURE_STRING, lookAlikes, TUNE_THIRD_CHECK } from '../../../js/tuner.js';
 import { STRINGS } from '../../../js/notes.js';
 
 const SR = 44100;
@@ -172,4 +172,16 @@ test('SURE_STRING: his answer holds near the pitch he answered about, and ends w
   }
   assert.equal(mid.n, 5); assert.ok(Math.abs(mid.c - 130) < 6, `130 too high, got ${mid.c}`);
   assert.equal(end.string && end.string.n, 3); assert.equal(end.locked, null, 'Auto again');
+});
+
+test('TUNE_THIRD_CHECK: string 6 tapped, string 1 or 2 plucked (19 half steps higher): never string 6, never in tune', () => {
+  assert.equal(TUNE_THIRD_CHECK, true);
+  for (const [strings, m, n] of [[ARABIC6, 60, 1], [DODO, 55, 2]]) {
+    const views = runTracker(synthPluck({ f1: hzOf(m) }), { strings, lock: 6 });
+    assert.equal(views.filter((v) => v.inTune).length, 0);
+    assert.ok(views.some((v) => v.mode === 'far' && v.other && v.other.n === n), `That was string ${n}`);
+  }
+  // the real string 6 with its third partial the loudest is still string 6
+  const real = runTracker(synthPluck({ f1: hzOf(41), amps: [0.1, 0.5, 1, 0.45, 0.2] }), { lock: 6 }).filter((v) => v.settled != null);
+  assert.ok(real.length > 10 && Math.abs(real[real.length - 1].settled) < 4);
 });

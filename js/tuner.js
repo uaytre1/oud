@@ -40,6 +40,12 @@ export const TUNE_SETTLED = true, IN_TUNE_FINE = 3, TICK_LOSE = 5, SETTLE_SKIP =
 // for an in-tune String 6 (F2 87.3 Hz, green!). A real low string keeps odd multiples (1f, 3f, 5f) even when bass-cut
 // (-3..-11 dB vs even 2f, 4f); a fake half-frequency has none (-23..-46 dB). Reject k=2 below HALF_ODD_DB.
 export const TUNE_HALF_CHECK = true, HALF_ODD_DB = -18;
+// TUNE_THIRD_CHECK (23 December 2026): the same for k=3 on a tapped string. String 6 فا is 19 half steps under string 1 دو, so three periods of دو
+// look like فا: tap string 6, pluck string 1, and string 6 got its tick (10 of 180 pairs of tapped and plucked string, made tones and real plucks).
+// A real low string has partials that are no multiple of 3 (60 readings of real low plucks: 2 % under -8 dB, also with the bass cut or in noise;
+// false ones: half under -15 to -27). "That was string 1" now sees through both false low readings. OFF (false) = before.
+export const TUNE_THIRD_CHECK = true, THIRD_OWN_DB = -9;
+const falseLow = (c) => c.oddDb != null && (c.k === 2 ? TUNE_HALF_CHECK && c.oddDb < HALF_ODD_DB : TUNE_THIRD_CHECK && c.oddDb < THIRD_OWN_DB);
 // TUNE_PAIR_BEAT (2026-12-20, real user video): strumming both strings of a paired course (1-5) together when they are
 // 15-30 cents apart averages onto the middle and shows green on a normal tuner while clashing audibly. Track narrowband
 // levels at f and 2f during a pluck; repeated deep dips (BEAT_PROM dB) or one deep cancellation cycle (BEAT_DEEP dB)
@@ -85,6 +91,10 @@ function halfOddDb(y, fs, fLow) {
   const odd = Math.max(toneMag(y, fs, fLow), toneMag(y, fs, 3 * fLow), toneMag(y, fs, 5 * fLow));
   const even = Math.max(toneMag(y, fs, 2 * fLow), toneMag(y, fs, 4 * fLow));
   return 20 * Math.log10((odd + 1e-12) / (even + 1e-12));
+}
+function thirdOddDb(y, fs, fLow) {
+  const own = Math.max(...[1, 2, 4, 5].map((h) => toneMag(y, fs, h * fLow))), of3 = Math.max(toneMag(y, fs, 3 * fLow), toneMag(y, fs, 6 * fLow));
+  return 20 * Math.log10((own + 1e-12) / (of3 + 1e-12));
 }
 export function beatClash(b1, b2, f0) {
   if (!f0 || f0 < 50) return null;
@@ -169,7 +179,7 @@ export function analyzeFrame(x, sr) {
     if (den > 0) frac = b + Math.max(-0.5, Math.min(0.5, (0.5 * (a - e)) / den));
     const lag = refine(x, frac * D, D, W * D), f = sr / lag;
     const cand = { f, d: d[b], k };
-    if (k === 2) cand.oddDb = halfOddDb(y, fs, f);
+    if (k === 2) cand.oddDb = halfOddDb(y, fs, f); else if (k === 3 && TUNE_THIRD_CHECK) cand.oddDb = thirdOddDb(y, fs, f);
     cand.l1 = 20 * Math.log10(toneMag(y, fs, f) + 1e-12);
     cand.l2 = 20 * Math.log10(toneMag(y, fs, 2 * f) + 1e-12);
     cands.push(cand);
@@ -281,7 +291,7 @@ export class StringTracker {
     // WRONG_STRING: locked, and the YIN pick is another open string while no reading fits the locked one
     if (WRONG_STRING && this.locked && loud && recent && c0) {
       const L = this.strings.find((s) => s.n === this.locked), m0 = midiRef(c0.f);
-      const fitsLocked = L && fr.cands.some((c) => c.d < 0.3 && Math.abs(midiRef(c.f) - L.midi) * 100 <= OTHER_FAR);
+      const fitsLocked = L && fr.cands.some((c) => c.d < 0.3 && !(TUNE_THIRD_CHECK && falseLow(c)) && Math.abs(midiRef(c.f) - L.midi) * 100 <= OTHER_FAR);
       const O = !fitsLocked && L && this.strings.filter((s) => s.n !== L.n && Math.abs(m0 - s.midi) * 100 <= OTHER_NEAR && Math.abs(s.midi - L.midi) * 100 > OTHER_FAR)
         .sort((x, y) => Math.abs(m0 - x.midi) - Math.abs(m0 - y.midi))[0];
       const high = SURE_STRING && O && m0 > L.midi && (m0 - L.midi) * 100 <= SHARP_MAX;   // it may as well be the tapped string, too high
@@ -300,7 +310,7 @@ export class StringTracker {
       const pool = this.locked ? this.strings.filter((s) => s.n === this.locked) : this.strings;
       for (const c of fr.cands) {
         if (c.k === 3 && !this.locked) continue;   // in Auto a 12th above a string would pass for that string
-        if (TUNE_HALF_CHECK && c.k === 2 && c.oddDb != null && c.oddDb < HALF_ODD_DB) continue;   // no odd partials: fake half-frequency of a mid string
+        if (falseLow(c)) continue;   // no partials of its own: fake half-frequency of a mid string
         const m = midiRef(c.f);
         for (const s of pool) {
           const dev = (m - s.midi) * 100;
