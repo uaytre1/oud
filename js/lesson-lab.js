@@ -14,7 +14,7 @@ const icons = {
 const icon = id => '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+icons[id]+'"/></svg>';
 const btn = (id,label,d=id) => '<button id="'+id+'" aria-label="'+label+'" title="'+label+'">'+icon(d)+'</button>';
 const pref = 'oudcoach.lesson-study.v5';
-const defaults = {layout:'moves', speed:.6, theme:'paper', type:'engraved', grouping:'group', neck:'show', size:'normal', pick:'suggest', motion:'auto'};
+const defaults = {layout:'moves', cues:'short', speed:.6, theme:'paper', type:'engraved', grouping:'group', neck:'show', size:'normal', pick:'suggest', motion:'auto'};
 export function createLessonLab(api) {
   let p = {...defaults};
   try { Object.assign(p, JSON.parse(localStorage.getItem(pref)||'{}')); } catch {}
@@ -40,7 +40,12 @@ export function createLessonLab(api) {
       <nav aria-label="Lesson design"><button id="moves">Moves</button><button id="focus">Focus</button></nav>
       <div id="line">${btn('before','Previous line','left')}<button id="choose"></button>${btn('after','Next line','right')}</div>
       <div id="score" aria-label="Phrase"></div>
-      <section id="target"><div><span>String</span><strong id="course"></strong></div><div id="name"></div><div><span>Finger</span><strong id="finger"></strong></div></section>
+      <section id="target">
+        <div id="name"></div>
+        <div class="cue course-cue" dir="ltr" role="group"><span>String</span><strong id="course"></strong></div>
+        <span class="cue-divider" aria-hidden="true">·</span>
+        <div class="cue finger-cue" dir="ltr" role="group"><span>Finger</span><strong id="finger"></strong></div>
+      </section>
       <div id="pick"></div>
       <div id="wood">${neck(0)}</div>
       <div id="count"><span id="at"></span><span id="hint"></span></div>
@@ -63,6 +68,7 @@ export function createLessonLab(api) {
     </dialog>`;
   const box=$('#trial'), settings=$('#settings'), score=$('#score');
   const options = [
+    ['cues','Focus labels',['short','S · F'],['full','String · Finger']],
     ['theme','Appearance',['paper','Paper'],['ebony','Ebony']],
     ['type','Numerals',['engraved','Serif'],['plain','Plain']],
     ['size','Text',['normal','Regular'],['large','Larger']],
@@ -131,6 +137,9 @@ export function createLessonLab(api) {
     $('#course').textContent=n.string??'–';
     $('#finger').textContent=finger(n);
     $('#finger').className=n.finger?'':'open';
+    $('.course-cue').setAttribute('aria-label','String '+(n.string??'unknown'));
+    $('.finger-cue').setAttribute('aria-label',n.finger?'Finger '+n.finger:'Open string');
+    $('.finger-cue span').textContent=p.cues==='short'?(n.finger?'F':''):'Finger';
     $('#pick').innerHTML=p.pick==='suggest'?icon(i%2?'up':'down')+(i%2?'Upstroke':'Downstroke'):'';
     $('#at').textContent='Note '+(i+1)+' of '+notes.length+(g.len>1?'  ·  '+(sub+1)+'/'+g.len:'');
     $('#hint').textContent=range?'Loop '+(range[0]+1)+'–'+(range[1]+1):loop?'Repeating line':running?'Playing':held?'Paused':'Tap a note to start there';
@@ -150,7 +159,8 @@ export function createLessonLab(api) {
     $('#prev').disabled=i===0;$('#next').disabled=i===notes.length-1;
   }
   function layout(){
-    for(const key of ['layout','theme','type','size','neck','pick','motion']) box.dataset[key]=p[key];
+    for(const key of ['layout','cues','theme','type','size','neck','pick','motion']) box.dataset[key]=p[key];
+    $('.course-cue span').textContent=p.cues==='short'?'S':'String';
     for(const [key] of options) $('#pref-'+key).value=p[key];
     for(const mode of ['focus','moves'])setPressed($('#'+mode),mode===p.layout);
     $('#speed').textContent=Math.round(p.speed*100)+'%';

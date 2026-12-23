@@ -124,6 +124,10 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 
 # The last seven days (newest first)
 
+### 2026-12-23 [codex] Focus cues · lesson lab only
+“String one, finger three, string two, finger one.” Show the note above the centered S1 · F3 pair. An open string reads S1 · Open. The full version remains under Test → Focus labels. Only the lessonLab URL enables either. Full-speed playback of حب إيه checked in Chromium and WebKit. Numeric cue alignment and hand correctness with a real player need user testing. No change to Moves or the reader.
+
+
 ### 2026-12-23 [codex] Private lesson lab · T79 · Order 222
 “Right now include a switch for two designs I can use in the app.” Added private query opt-in lessonLab=1 on a Listen route. Moves and Focus share the lesson audio player. js/lesson-lab.js, js/lab-neck.js and style-lesson-lab.css. Screen changes stay local. Clean pause, selection repeat, speed and saved appearance. Pick arrows are suggestions. No scoring or new tuning assumptions. Compare with the stock page by removing the query. No rollout. Chromium and WebKit tested at five viewport sizes including switching, pause, replay, light and dark. One long frame in settled WebKit. Run tools/lab/ui-tests/lesson-lab-v5.cjs from a private results directory. No hardware, broad audio regression, or native claim. Next review the two views with the owner, then test on iPhone before any integration.
 
