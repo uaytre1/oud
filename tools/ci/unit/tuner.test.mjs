@@ -144,6 +144,7 @@ test('SURE_STRING: which strings below would sound the same by being too high', 
   assert.deepEqual(ns(ARABIC6, 4, -70), [5], 'لا 70 low is صول 130 high');
   assert.deepEqual(ns(ARABIC6, 5, -40), [6], 'صول 40 low is فا 160 high');
   assert.deepEqual(ns(ARABIC6, 4, -70, (n) => n === 5), [], 'string 5 has its tick: no question');
+  assert.deepEqual(lookAlikes(ARABIC6, ARABIC6.find((s) => s.n === 3), -40, undefined, 61.6).map((s) => s.n), [1], 'heard at 61.6, named string 3 by the octave below: it may be string 1, 160 high');
   assert.deepEqual(ns(ARABIC6, 2, -250), [3]);
   assert.deepEqual(ns(ARABIC6, 2, -100), [], 'string 3 would be 400 too high: no question');
   assert.deepEqual(ns(DODO, 4, -150), [5]);

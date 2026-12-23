@@ -229,7 +229,9 @@ export const WRONG_STRING = true, OTHER_NEAR = 40, OTHER_FAR = 150;
 // peg answers. The string the guide asked for needs no question. A tapped string plucked again after "That was string 4" is believed: string 5
 // a whole step too high heard that for ever. OFF (false) = build 928.
 export const SURE_STRING = true, SHARP_MAX = 300;
-export const lookAlikes = (strings, s, cents, ticked = () => false) => (cents < 0 ? strings.filter((x) => x.midi < s.midi && (s.midi - x.midi) * 100 + cents <= SHARP_MAX && !ticked(x.n)) : []);
+// oct: the pitch heard, when string s was only found an octave below it: then the strings just under oct fit as well.
+export const lookAlikes = (strings, s, cents, ticked = () => false, oct = null) => (cents < 0 ? strings.filter((x) => x.n !== s.n && !ticked(x.n) &&
+  ((x.midi < s.midi && (s.midi - x.midi) * 100 + cents <= SHARP_MAX) || (oct != null && (oct - x.midi) * 100 >= -45 && (oct - x.midi) * 100 <= SHARP_MAX))) : []);
 
 /** Turns frames into a steady reading: which string, how many cents, live / held / waiting. */
 export class StringTracker {
@@ -362,6 +364,9 @@ export class StringTracker {
         if (!this.clash && this.b1.length >= 14 && (this.clash = beatClash(this.b1, this.b2, median(this.beatF)))) this.clashHold = { n: this.cur.n, clash: this.clash, until: t + BEAT_HOLD };
       }
     }
+    if (SURE_STRING) {   /* named by the octave below the pitch heard: remembered for this pluck, "Tighten" must fit both */
+      const c1_ = best.c.k === 2 ? fr.cands.find((c) => c.k === 1 && c.d < 0.3) : null; if (c1_) { this.oct = midiRef(c1_.f); this.octAt = this.onsetT; } else if (best.c.k !== 2 || this.octAt !== this.onsetT) this.oct = null;
+    }
     let v = best.dev;
     // As the string fades the frames get noisy. A noisy frame keeps the reading alive but does not move
     // it, unless several noisy frames in a row agree (the peg is being turned while the string rings).
@@ -409,7 +414,7 @@ export class StringTracker {
     this.fineIn = settled != null && Math.abs(settled) <= IN_TUNE_FINE + (this.fineIn ? 1 : 0);
     const inTune = TUNE_SETTLED ? this.fineIn : c != null && Math.abs(Math.round(c)) <= IN_TUNE;
     const prev = settled == null && this.cur && this.lastSet && this.lastSet.n === this.cur.n ? this.lastSet.v : null;
-    return { mode: this.mode, string: this.cur, cents: c, inTune, settled, prev, almost: c != null && Math.abs(settled ?? c) <= IN_TUNE,
+    return { mode: this.mode, string: this.cur, oct: this.oct, cents: c, inTune, settled, prev, almost: c != null && Math.abs(settled ?? c) <= IN_TUNE,
       heard: this.heard, locked: this.locked, db: this.db, other: this.mode === 'far' ? this.other : null,
       clash: TUNE_PAIR_BEAT && this.cur && this.cur.n <= 5 ? this.clash || (this.clashHold && this.clashHold.n === this.cur.n && this.lastT < this.clashHold.until ? this.clashHold.clash : null) : null };
   }
@@ -575,7 +580,7 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
     const b = e.target.closest('button[data-n]'); if (!b) return;
     if (anyNote) setAny(false);
     const n = +b.dataset.n, told = !!ask && ask.ns.includes(n); if (told && n !== ask.guess) settledBy.delete(ask.guess);
-    if (told) tr.believe(n, ask.m); else tr.lock(tr.locked === n ? null : n); ask = null; suggest = null; clearTimeout(retTimer); retTimer = 0;
+    if (told) tr.believe(n, ask.m(n)); else tr.lock(tr.locked === n ? null : n); ask = null; suggest = null; clearTimeout(retTimer); retTimer = 0;
     draw(true);
   });
 
@@ -825,9 +830,9 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
       }
       if (refAsk) { state = 'check'; word = 'Keep it there?'; cents = `String ${names} is ${centsWords(val)}`; hint = ''; }
       // SURE_STRING: "Tighten" only to a string that is surely this one
-      const R = SURE_STRING && !tr.locked && suggest !== s.n && word === '↑ Tighten' ? lookAlikes(tr.strings, s, val, (n) => tunedNow.has(n)) : [];
-      if (R.length && R.some((x) => x.n === suggest)) { ask = null; settledBy.delete(s.n); tr.believe(suggest, s.midi + val / 100); return viewStrings(); }   // the guide asked for that one
-      if (R.length) { ask = { guess: s.n, m: s.midi + val / 100, ns: [...R, s].map((x) => x.n).sort((a, b) => a - b) }; return askView(); }
+      const R = SURE_STRING && !tr.locked && suggest !== s.n && word === '↑ Tighten' ? lookAlikes(tr.strings, s, val, (n) => tunedNow.has(n), v.oct) : [], heardAs = (n) => (v.oct != null && tr.strings.some((x) => x.n === n && Math.abs(v.oct - x.midi) <= SHARP_MAX / 100) ? v.oct : s.midi + val / 100);
+      if (R.length && R.some((x) => x.n === suggest)) { ask = null; settledBy.delete(s.n); tr.believe(suggest, heardAs(suggest)); return viewStrings(); }   // the guide asked for that one
+      if (R.length) { ask = { guess: s.n, m: heardAs, ns: [...R, s].map((x) => x.n).sort((a, b) => a - b) }; return askView(); }
       ask = null;
       const ret = back && back(), rn = ret && (ret.n || tr.locked);   // from a lesson: the string it asked for (or the one locked)
       if (rn && tunedNow.has(rn) && courseOf(s).some((x) => x.n === rn)) {
@@ -861,7 +866,7 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
     if (live && n) {
       const val = v.settled ?? v.cents, set_ = v.settled != null, open = !n.finger, r = Math.round(val);
       const state = !set_ ? 'listen' : v.inTune ? 'ok' : v.almost ? 'near' : 'far';
-      const word = !set_ ? 'Listening…' : v.inTune ? '✓ In tune' : r < 0 ? (open ? (SURE_STRING && lookAlikes(tr.strings, n, val, (k) => tunedNow.has(k)).length ? 'Too low' : '↑ Tighten') : '↑ Slide toward the body') : (open ? '↓ Loosen' : '↓ Slide toward the pegs');
+      const word = !set_ ? 'Listening…' : v.inTune ? '✓ In tune' : r < 0 ? (open ? (SURE_STRING && lookAlikes(tr.strings, n, val, (k) => tunedNow.has(k), v.oct).length ? 'Too low' : '↑ Tighten') : '↑ Slide toward the body') : (open ? '↓ Loosen' : '↓ Slide toward the pegs');
       return { state, held: v.mode === 'hold', val, str: n.name.replace(/ \((high|low)\)$/, ''), note: n.ar, latin: n.string ? (open ? `open string ${n.string}` : `string ${n.string} · finger ${n.finger}`) : '',
         word, cents: centsWords(val), hint: v.mode === 'hold' ? 'Last reading' : '', hear: { midi: n.midi, label: `Hear <bdi class="ar">${n.ar}</bdi>` } };
     }
