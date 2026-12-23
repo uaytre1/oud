@@ -124,6 +124,10 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 
 # The last seven days (newest first)
 
+### 2026-12-23 [codex] T81 · hearing the changes in a phrase, private only
+Two URL flags off by default. refStep=1 adds whole-Hz tuning steps inside the supported 380–460 range. earLab=1 adds optional shape, distance, replay and a personalized two-note question to Call and response. js/ear-contour.js. Keeps the existing phrase grouping, which omits ornament and repeat flags. Heard examples are synthesized slowly. Start from the existing song, then work without the note names. No physical-device, microphone or learning claim. Chromium and WebKit simulated phones checked with reload at 390 Hz. node --test tools/lab/ear-contour.test.mjs covers directions, repeats, fractional pitch and A reference round trips. Next check live mic gating and remembered changes with actual players. Keep analyzer and stored source time independent.
+
+
 ### 2026-12-23 (21:02) [claude] Build 2026-12-23.933 is LIVE: the tuner opens a lost microphone again by itself
 - Cause: js/tuner.js had no answer to a microphone that was paused, ended or fell silent after it had been heard: the needle stood still for good, without a word. The lesson's listener (js/audio.js) already watches for that.
 - MIC_BACK (on): paused for more than 2.5 s, ended, or 5 s of nothing at all: closed and opened again, once in 4 s at most; refused: the known words and button.

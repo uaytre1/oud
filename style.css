@@ -2391,3 +2391,20 @@ html[data-nav="back"]::view-transition-new(root) { animation-name: vt-from-left;
 .ref-controls select { min-width:0; width:100%; margin:0; text-align:center; font-variant-numeric:tabular-nums; }
 .ref-controls button { min-height:44px; color:var(--text); background:var(--card2); border:1px solid var(--frame); border-radius:var(--r-tile); font-size:var(--t-title); }
 .ref-controls button:disabled { opacity:.4; }
+/* EAR_CONTOUR. Isolated help for the existing Call and response screen. */
+.hear-steps { display:grid;gap:8px; }
+.hear-steps [hidden],.hear-steps[hidden] {display:none}
+.hs-controls,.hs-extra,.hs-line {display:flex;gap:6px;justify-content:center}
+.hear-steps button{flex:1;min-width:0;min-height:44px;border:1px solid var(--frame);border-radius:var(--r-tile);color:var(--text);background:var(--card2);font:600 var(--t-sub) var(--ui);padding:4px}
+.hear-steps .hs-line button{display:grid;place-items:center;gap:2px;min-height:70px;padding:3px 0;font-size:var(--t-cap)}
+.hs-line b{font-size:var(--t-card)}
+.hs-line button[aria-pressed=true]{border-color:var(--gold)}
+.hs-line button.sounding{background:var(--gold);color:var(--on-gold,#211805)}
+.hs-line button:disabled{opacity:1}
+.hs-help{font-size:var(--t-sub);color:var(--muted);text-align:center;margin:0}
+
+.hs-choices{display:flex;gap:6px;margin-top:8px}
+.hs-test{width:100%}
+.ear-listen-only :is(#ecGo,#ecAgain,#ecMsg,.ec-help,#ecDrone){display:none}
+.ear-listen-only #ecSkip{flex:1}
+.ear-listen-only #ecBeads{margin-bottom:0}

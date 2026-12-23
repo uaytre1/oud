@@ -3,6 +3,7 @@
 // feedback), Drone (a soft home note), Your hard notes (a drill from the notes he misses), Taqsim playground
 // (improvise in a maqam, the neck shows what is inside it), Tremolo meter (picks per second and evenness).
 // The lesson's note judging is not touched: these screens read the same Listener.
+import { makeContour } from './ear-contour.js';
 import { maqamLabel } from './notes.js';
 import { micWhy } from './audio.js';   // MIC_WHY (site review R1 F6)
 export function createCoach(d) {
@@ -138,6 +139,8 @@ export function createCoach(d) {
   // (within 1.6 half steps: he can correct it), "right note, other octave", or "higher ↑ / lower ↓" when far. At the
   // end: "You got it", "So close", "You've got the shape" (the ups and downs match), or "Listen again". After 3 tries the
   // notes are shown as a hint. Notes heard while the phrase plays (the phone's own speaker) are ignored.
+  const contour = new URLSearchParams(location.search).get('earLab') === '1'
+    ? makeContour({ root: $('#ecBeads'), store, audioCtx, playNote, stopAll }) : null;
   const echo = {
     state: 'idle', k: 0, j: 0, tries: 0, reveal: false, marks: [], played: [], phrases: [], quietUntil: 0, timers: [], gen: 0,
     buildPhrases() {
@@ -173,6 +176,7 @@ export function createCoach(d) {
     P() { return this.phrases[this.k] || []; },
     draw(msg, cls) {
       const P = this.P();
+      contour?.update(P, ctx(), this.k, this.state);
       $('#ecCount').textContent = this.phrases.length ? `Phrase ${this.k + 1} of ${this.phrases.length}` : 'No phrases';
       const box = $('#ecBeads'); box.innerHTML = '';
       P.forEach((n, i) => {
@@ -193,10 +197,11 @@ export function createCoach(d) {
       go1.onclick = () => (this.state === 'idle' ? this.start() : this.stop(true));
       $('#ecAgain').onclick = () => { if (this.state !== 'idle') this.call(); };
       $('#ecAgain').disabled = this.state === 'idle';   // nothing to hear again before Start (it did nothing: the tap test, 2026-12-02)
-      $('#ecSkip').onclick = () => { if (this.state !== 'idle') this.next(); else { this.k = (this.k + 1) % Math.max(1, this.phrases.length); this.reset(); this.draw('', ''); } };
+      $('#ecSkip').onclick = () => { if (this.state !== 'idle') this.next(); else { if (contour) stopAll(); this.k = (this.k + 1) % Math.max(1, this.phrases.length); this.reset(); this.draw('', ''); } };
     },
     async start() {
       if (!this.phrases.length) return;
+      if (contour) { contour.stop(); stopAll(); }
       const g = ++this.gen;
       try { await ctx().real.load(); } catch (_) {}   // his own recording of this version, if he loaded one (else the app's oud)
       try { if (!(await listener.start()) || g !== this.gen) return; }
@@ -208,6 +213,7 @@ export function createCoach(d) {
       this.state = 'call'; this.controls(); this.call();
     },
     stop(byUser) {
+      contour?.stop();
       this.gen++; this.clear();
       if (this.state !== 'idle') { listener.onNote = null; listener.stop(); }
       this.state = 'idle'; stopAll(); try { ctx().real.stop(); } catch (_) {}
@@ -304,7 +310,7 @@ export function createCoach(d) {
       const parts = [];
       if (ref) {
         const d = want.midi - ref.midi, a = Math.abs(d), from = i > 0 ? 'the note before it' : 'the home note';
-        const far = a <= 0.6 ? null : a <= 1.6 ? 'a small step' : a <= 2.6 ? 'one step' : a <= 4.6 ? 'two steps' : 'a big jump';
+        const far = a <= (contour ? 0.05 : 0.6) ? null : a <= 1.6 ? 'a small step' : a <= 2.6 ? 'one step' : a <= 4.6 ? 'two steps' : 'a big jump';
         if (!far) parts.push(`the same as ${from}`);
         else parts.push(this.tries >= 2 ? `${far} ${d > 0 ? 'above' : 'below'} ${from}` : `${d > 0 ? 'higher' : 'lower'} than ${from}`);
       } else {
