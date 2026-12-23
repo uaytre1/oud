@@ -19,7 +19,7 @@ test('UNSURE_KEEP is one of the app\'s switches', () => { assert.equal(typeof K.
 test('pitchOff reads how far the sound sits from a pitch', () => { const s = plucks([[.2, 57.5]]); assert.ok(Math.abs(pitchOff(s, .25, .45, 57.5)) <= .1); assert.ok(Math.abs(pitchOff(s, .25, .45, 57) - .5) <= .1); });
 test('a real quick note written unsure is kept, struck again after its own note', () => {
   const r = read(); assert.deepEqual(run(r), [{ t: .6, key: 'fa', gap: K.AFTER }]); assert.equal(r.notes[2][3], 'g', 'the reading itself waits for The Ear');
-  applyRestrikeAfter(r, NOTES); assert.deepEqual(r.notes.map((n) => [n[0], n[1], n[3]]), [[0, 're', undefined], [.3, 'fa', undefined], [.6, 'fa', 'r'], [.9, 'sol', undefined]]);
+  applyRestrikeAfter(r, NOTES, true); assert.deepEqual(r.notes.map((n) => [n[0], n[1], n[3]]), [[0, 're', undefined], [.3, 'fa', undefined], [.6, 'fa', 'r'], [.9, 'sol', undefined]]);
 });
 test('left unsure: pYIN says another note, no pick, no room, a tremolo, a low string, an ornament', () => {
   assert.deepEqual(run(read({ witnesses: [{}, {}, { pyin: 'la', sieve: 'fa' }, {}] })), [], 'the sieve alone is no reason');
@@ -31,7 +31,13 @@ test('left unsure: pYIN says another note, no pick, no room, a tremolo, a low st
 });
 test('a wrong name is not kept: the sound sits elsewhere', () => { const r = read(); r.notes[2][1] = 'sol'; r.witnesses[2] = { pyin: 'sol' }; assert.deepEqual(run(r), []); });
 test('after The Ear: a sure note already there wins, and the next note loses or gains its struck-again mark', () => {
-  const a = read(); run(a); a.notes.splice(3, 0, [.64, 'la', 1]); applyRestrikeAfter(a, NOTES); assert.equal(a.notes[2][3], 'g');
-  const b = read(); b.notes[1] = [.3, 'sol', 1]; b.notes[3] = [.9, 'sol', 1, 'r']; run(b); applyRestrikeAfter(b, NOTES); assert.deepEqual(b.notes.map((n) => n[3]), [undefined, undefined, undefined, undefined], 'fa between two sol: the second sol is no longer struck again');
-  const c = read(); c.notes[3] = [.9, 'fa', 1]; run(c); applyRestrikeAfter(c, NOTES); assert.equal(c.notes[3][3], 'r');
+  const a = read(); run(a); a.notes.splice(3, 0, [.64, 'la', 1]); applyRestrikeAfter(a, NOTES, true); assert.equal(a.notes[2][3], 'g');
+  const b = read(); b.notes[1] = [.3, 'sol', 1]; b.notes[3] = [.9, 'sol', 1, 'r']; run(b); applyRestrikeAfter(b, NOTES, true); assert.deepEqual(b.notes.map((n) => n[3]), [undefined, undefined, undefined, undefined], 'fa between two sol: the second sol is no longer struck again');
+  const c = read(); c.notes[3] = [.9, 'fa', 1]; run(c); applyRestrikeAfter(c, NOTES, true); assert.equal(c.notes[3][3], 'r');
+});
+
+test('a kept note is made sure only at the very end, not inside The Ear Pass', () => {
+  const r = { notes: [[0, 're', 1], [0.3, 'fa', 1, 'g'], [0.6, 'sol', 1]], promoteAfter: [{ t: 0.3, key: 'fa', gap: 0.07 }] };
+  applyRestrikeAfter(r, NOTES); assert.equal(r.notes[1][3], 'g'); assert.ok(!r.promoteAfter[0].made);
+  applyRestrikeAfter(r, NOTES, true); assert.equal(r.notes[1].length, 3); assert.ok(r.promoteAfter[0].made);
 });

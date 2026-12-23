@@ -1189,13 +1189,15 @@ async function earRefine0(r, y, NOTES, render, made, onStep = () => {}) {
 // (also called by js/my-songs.js when The Ear Pass does not run or fails; a rename is made once)
 // RESTRIKE3 (js/upload-analyze.js): its re-strikes, found on the analyzer's own notes, written after The Ear Pass; skipped
 // where a note now lies within 60 ms (The Ear may have added the same stroke); also called by js/my-songs.js
-export function applyRestrikeAfter(r, NOTES) {
+// last: the call at the very end of a reading (js/my-songs.js finishReading). Only that one makes UNSURE_KEEP's notes sure (p.gap):
+// made inside earPass they changed what GHOST_PRUNE and EAR_REFINE decided about their neighbours (5 sure notes of two songs became unsure)
+export function applyRestrikeAfter(r, NOTES, last = false) {
   for (const d of r.demoteAfter || []) {   // KEY_GATE form 3: a promoted note left heard-only, after The Ear (if still main and the same key)
     if (d.made) continue; const n = r.notes.find((q) => Math.abs(q[0] - d.t) < 0.002 && q[1] === d.key && !(q.length > 3 && q[3] === 'g'));
     if (n) { n[3] = 'g'; d.made = true; }
   }
   for (const p of r.promoteAfter || []) {   // UNSURE_WITNESS (js/unsure-witness.js, off): a heard-only note its second witness confirms is made sure ('r' after a sure note of its key)
-    if (p.made) continue; const k = r.notes.findIndex((q) => Math.abs(q[0] - p.t) < 0.002 && q[1] === p.key && q.length > 3 && q[3] === 'g');
+    if (p.made || (p.gap && !last)) continue; const k = r.notes.findIndex((q) => Math.abs(q[0] - p.t) < 0.002 && q[1] === p.key && q.length > 3 && q[3] === 'g');
     if (k < 0) continue; const sure = (q) => !(q.length > 3 && q[3] === 'g'); let j = k - 1; while (j >= 0 && !sure(r.notes[j])) j--;
     if (p.gap && r.notes.some((q) => sure(q) && Math.abs(q[0] - p.t) < p.gap)) continue;   // UNSURE_KEEP (js/unsure-keep.js): The Ear has put a sure note there
     if (j >= 0 && r.notes[j][1] === p.key) r.notes[k][3] = 'r'; else r.notes[k].length = 3; p.made = true;
