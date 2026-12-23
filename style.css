@@ -2384,3 +2384,10 @@ html[data-nav="back"]::view-transition-new(root) { animation-name: vt-from-left;
 #welcomeView.w1222.w-first .lm-opt:first-child b { color: inherit; }
 @media (min-width: 700px) and (min-height: 501px) { #welcomeView.w1222 .welcome-question { margin-bottom: 0; } #welcomeView.w1222 .welcome-wrap::after { content: ''; margin-bottom: auto; } }
 @media (max-height: 500px) { #welcomeView.w1222 .welcome-wrap { min-height: 0; } #welcomeView.w1222 .welcome-question { margin: 0; padding-block: 0 14px; } #welcomeView.w1222.w-first .welcome-question::before { content: none; } }
+
+/* REF_STEP: same reference for lessons, tuner and live transcription. */
+.ref-adjust .ref-caption { display:flex; gap:12px; align-items:center; width:100%; }
+.ref-controls { display:grid; grid-template-columns:44px minmax(0,1fr) 44px; gap:8px; width:100%; }
+.ref-controls select { min-width:0; width:100%; margin:0; text-align:center; font-variant-numeric:tabular-nums; }
+.ref-controls button { min-height:44px; color:var(--text); background:var(--card2); border:1px solid var(--frame); border-radius:var(--r-tile); font-size:var(--t-title); }
+.ref-controls button:disabled { opacity:.4; }

@@ -64,6 +64,7 @@ setRefHz(store.get('refHz', 440));   // REF_PITCH (js/audio.js): his oud's A, be
 let setTunerRefNow = () => {};
 function setRef(hz) {
   store.set('refHz', +hz); setRefHz(+hz); setTunerRefNow(refHz());
+  syncReferenceStep();
   const r = document.querySelector('#setRef'), v = String(refHz());
   if (r) { if (![...r.options].some((o) => o.value === v)) r.append(new Option(`A = ${v} Hz`, v)); r.value = v; }
 }
@@ -4671,9 +4672,43 @@ $('#setBeat').addEventListener('change', (e) => store.set('beat', e.target.check
 $('#setMain').addEventListener('change', (e) => { mainOnly = e.target.checked; store.set('mainOnly2', mainOnly); $('#mainOnly').checked = mainOnly; if (song && pass) setPass(pass.id); });
 $('#setClick').addEventListener('change', (e) => pace.preset({ click: e.target.checked }));
 $('#setLines').addEventListener('change', (e) => store.set('neckLines', e.target.checked));   // MARKED_NECK
-[440, 435, 432, 430, 425, 420, 415, 410, 400, 392].forEach((hz) => $('#setRef').append(new Option(`A = ${hz} Hz${hz === 440 ? ' · standard' : hz === 392 ? ' · 1 tone low' : ''}`, hz)));   // REF_PITCH
+// REF_STEP is a private trial. Keep the existing reference until the player changes it.
+const REF_STEP = new URLSearchParams(location.search).get('refStep') === '1';
+if (REF_STEP) {
+  const select = $('#setRef');
+  const label = select.closest('label');
+  const group = document.createElement('div');
+  group.className = 'srow ref-row ref-adjust';
+  label.replaceWith(group);
+  label.className = 'ref-caption';
+  label.htmlFor = 'setRef';
+  label.querySelector('small').textContent = 'Match your oud. Tap − or + for 1 Hz.';
+  const bar = document.createElement('div');
+  bar.className = 'ref-controls';
+  group.append(label, bar);
+  for (let hz = 460; hz >= 380; --hz) select.add(new Option('A = ' + hz + ' Hz', hz));
+  const adjust = (amount, symbol, title) => {
+    const b = el('button', '', symbol);
+    b.type = 'button';
+    b.setAttribute('aria-label', title);
+    b.dataset.refStep = String(amount);
+    b.onclick = () => setRef(Math.max(380, Math.min(460, refHz() + amount)));
+    return b;
+  };
+  bar.append(adjust(-1, '−', 'Lower tuning by 1 Hz'), select, adjust(1, '+', 'Raise tuning by 1 Hz'));
+  select.setAttribute('aria-label', 'Tuning pitch in hertz');
+  select.addEventListener('change', () => setRef(+select.value));
+  syncReferenceStep();
+} else {
+  [440, 435, 432, 430, 425, 420, 415, 410, 400, 392].forEach((hz) => $('#setRef').append(new Option(`A = ${hz} Hz${hz === 440 ? ' · standard' : hz === 392 ? ' · 1 tone low' : ''}`, hz)));   // REF_PITCH
+  $('#setRef').addEventListener('change', (e) => { setRef(+e.target.value); toast(`Tuning set to A = ${refHz()} Hz ✓`, 4000); });
+}
 { const refEl = $('#setRef'), rv = String(refHz()); if (![...refEl.options].some((o) => o.value === rv)) refEl.append(new Option(`A = ${rv} Hz`, rv)); refEl.value = rv; }
-$('#setRef').addEventListener('change', (e) => { setRef(+e.target.value); toast(`Tuning set to A = ${refHz()} Hz ✓`, 4000); });
+function syncReferenceStep() {
+  for (const b of document.querySelectorAll('button[data-ref-step]')) {
+    b.disabled = +b.dataset.refStep < 0 ? refHz() <= 380 : refHz() >= 460;
+  }
+}
 $('#setIntro').addEventListener('click', openIntro);
 $('#setHowto').addEventListener('click', () => openHowtoList());
 // ONE_SETTINGS (menus critique F11): the team's tools in one folded "Advanced" group. "Your learning path" left Help: the
