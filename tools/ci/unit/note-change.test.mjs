@@ -1,4 +1,4 @@
-// NOTE_CHANGE (js/note-edit.js, off): a wrong note of an uploaded song gets its right name, not only goes. The song here is a
+// NOTE_CHANGE (js/note-edit.js, on since build 931): a wrong note of an uploaded song gets its right name, not only goes. The song here is a
 // made-up upload: approved notes of this repo with a few faults put in. Off, every pass is what it was without the switch.
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
@@ -20,6 +20,7 @@ function made(id = 'made-up') {
   return addSong(makeSong(r, { id, name: 'Song 1', duration: 60 }));
 }
 const on = () => box.set('oudcoach.noteChange', 'true');
+const off = () => box.set('oudcoach.noteChange', 'false');   // the way back on one phone; the editor is on for everyone since build 931
 const raw0 = (s) => s.versions[0].passes[0], lesson = (s) => buildPass(forPractice(raw0(s)), true);
 const shownNow = (s) => E.dropRemoved(s.id, 'upload', 'p1', lesson(s));
 const heardNow = (s) => { const r = raw0(s), shown = lesson(s); return E.dropRemoved(s.id, 'upload', 'p1', linesLike(buildPass(r), shown, r), shown); };
@@ -30,7 +31,7 @@ const plain = (p) => JSON.parse(JSON.stringify(p));
 beforeEach(() => { box.clear(); full = false; });
 
 test('off: a stored new name is not looked at, a removed note counts as in build 927', () => {
-  const s = made(), shown = lesson(s); remove(s, [[9.55, 'none'], [AT.near, 'sol']]);
+  off(); const s = made(), shown = lesson(s); remove(s, [[9.55, 'none'], [AT.near, 'sol']]);
   const was = plain(shownNow(s)); change(s, [[AT.octave, 'siBH', 'si']]);
   assert.equal(E.noteChangeOn(), false);
   assert.deepEqual(plain(shownNow(s)), was);
@@ -85,7 +86,7 @@ test('an unsure note he calls right joins the lesson, in the line Listen plays i
   assert.equal(E.decideNote(s, 'upload', 'p1', AT.right, true), true); assert.equal(at(shownNow(s), AT.right).key, 'la');
 });
 test('two notes: the second stands after the first in the same line; without the switch the entry is harmless', () => {
-  const s = made(), before = lesson(s), o = at(before, AT.near), t2 = +(o.t + o.dur / 2).toFixed(3), i = before.notes.indexOf(o);
+  off(); const s = made(), before = lesson(s), o = at(before, AT.near), t2 = +(o.t + o.dur / 2).toFixed(3), i = before.notes.indexOf(o);
   change(s, [[AT.near, 'sol', 'la', [[t2, 'si']]]]); assert.equal(at(shownNow(s), AT.near).key, 'sol');
   on(); const a = shownNow(s), x = a.notes[i], y = a.notes[i + 1];
   assert.deepEqual([x.key, x.t, y.key, y.t, y.line], ['la', AT.near, 'si', t2, o.line]);

@@ -66,7 +66,7 @@ export function keepLast(R, shown) {
 }
 export function dropRemoved(songId, verId, passId, built, shown = built) {
   if (!NOTE_EDIT || !built) return built;
-  if (noteChangeOn()) return editedBuilt(songId, verId, passId, built, shown);
+  if (noteChangeOn()) { const raw = rawOf(songId, verId, passId); if (raw) return editedPass(...raw, built, shown); }   // no such reading at hand: the notes taken out stay out, as below
   const R = keepLast(removedOf(songId, verId, passId), shown); if (!R.length) return built;
   const keep = built.notes.filter((n) => !R.some((a) => taken(a, n)));
   if (keep.length === built.notes.length) return built;
@@ -363,9 +363,9 @@ export function editedPass(song, version, raw, built, shown = built) {
   const had = laid.get(built); if (had && had.sig === sig && had.shown === shown) return had.out;
   const out = layEdits(built, raw, editsHere(song, version, raw), shown); laid.set(built, { sig, shown, out }); return out;
 }
-function editedBuilt(songId, verId, passId, built, shown) {
+function rawOf(songId, verId, passId) {
   const song = songOf(songId), version = song && song.versions.find((v) => v.id === verId), raw = version && version.passes.find((p) => p.id === passId);
-  return raw ? editedPass(song, version, raw, built, shown) : built;
+  return raw ? [song, version, raw] : null;
 }
 export function editedRaw(song, version, raw) {
   if (!noteChangeOn() || !raw || slip(song.id, song, version, raw) === '|||') return raw;
