@@ -99,6 +99,17 @@ test('a line keeps its last note, the same one in the lesson and in Listen', () 
   const left = (p) => p.notes.filter((n) => n.line === L[0].line && !n.grace).map((n) => n.t);
   assert.deepEqual(left(shownNow(s)), [L.at(-1).t]); assert.ok(left(heardNow(s)).includes(L.at(-1).t)); assert.equal(linesOf(shownNow(s).notes).length, linesOf(lesson(s).notes).length);
 });
+test('the comparison and the upload\'s result keep that same note: the lesson\'s pass is given to editedPass', () => {
+  // "Main notes only" off: an unsure note is asked in the lesson too (js/app.js practisePass), so a line that still has one is not empty
+  const s = made(), v = s.versions[0], r = raw0(s), shown = buildPass({ ...r, notes: r.notes.map((n) => (n[3] === 'g' ? n.slice(0, 3) : n)) }, false), full = buildPass(r); on(); let other = 0;
+  for (const L of linesOf(shown.notes)) {
+    const sure = L.filter((n) => r.notes.find((x) => x[0] === n.t)[3] !== 'g'); remove(s, sure.map((n) => [n.t, n.key]));
+    const line = new Set(L.map((n) => n.t)), left = (p) => p.notes.filter((n) => line.has(n.t)).map((n) => n.t), now = left(E.dropRemoved(s.id, 'upload', 'p1', shown));
+    assert.ok(now.length >= 1); assert.deepEqual(left(E.editedPass(s, v, r, full, shown)), now);
+    if (left(E.editedPass(s, v, r, full)).join() !== now.join()) other++;
+  }
+  assert.ok(other > 0, 'without it another note is left');
+});
 test('moving the song takes the changes along', async () => {
   const s = made(), { PREF, SOLFA, HIGH_F5_KEYS = [] } = await import('../../../js/upload-analyze.js'); on();
   change(s, [[AT.octave, 'siBH', 'si', [[9.3, 'la']]]]); remove(s, [[AT.near, 'sol']]);
