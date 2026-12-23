@@ -1,15 +1,16 @@
-// SHADE_RUN (2026-12-23, Claude): a si or mi whose shade changes inside a song. The reader gives each degree one shade for the
+// SHADE_RUN (2026-12-23, Claude; on since build 932): a si or mi whose shade changes inside a song. The reader gives each degree one shade for the
 // whole song (si flat OR si half flat). Players change it for a phrase: in one real song 5 of 5 si in seconds 16 to 20 sound
 // half flat (58.4 to 58.7) while the si before and after are flat, and all were written flat: that passage sounded wrong.
 // A run of two or more notes of the degree (at most GAP s apart) that ALL sound toward the other shade gets that shade, only
 // while the other degrees around it are in tune (else the tuning drifts and nobody changed a shade). A note's pitch counts
 // only when two measures agree: the reader's pYIN track and the comb of the sound (js/unsure-keep.js pitchOff). One note alone
 // never changes. Notes are only renamed, to the sister shade, never moved, added or dropped.
-// Measured (team folder, exam/shade-run-2026-12-23), judged by CREPE, which the rule never uses: that song 5 changed, 5 of 5
-// right; 29 other recordings (6,535 sure notes): nothing changed, so a song that keeps its shades is left as it was.
+// Measured (team folder, exam/shade-run-2026-12-23) on the app's real page, judged by CREPE, which the rule never uses: that song
+// 9 si changed (7 sure, 2 unsure), all 9 sound 58.40 to 58.61; three other songs equal note for note. On the saved readings of
+// 29 other recordings (6,535 sure notes) nothing changed. So: rare, and seen to act in ONE song so far.
 // WRITE: r.melAfter ({t, from, to, last}), made at the very end of a reading (js/my-songs.js finishReading) by js/ear.js applyMelAfter. ON false: analyze() does not call it.
 import { pitchOff } from './unsure-keep.js';
-export const SHADE_RUN = { ON: false, OFF: 0.3, NEARER: 0.15, AGREE: 0.35, GAP: 4, AROUND: 2, MIN: 3, TUNE: 0.2, CONF: 0.3 };
+export const SHADE_RUN = { ON: true, OFF: 0.3, NEARER: 0.15, AGREE: 0.35, GAP: 4, AROUND: 2, MIN: 3, TUNE: 0.2, CONF: 0.3 };
 export const SISTER = { si: 'siQ', siQ: 'si', siL: 'siLQ', siLQ: 'siL', mi: 'miN', miN: 'mi', miH: 'miHQ', miHQ: 'miH' };
 
 const median = (a) => { const b = [...a].sort((p, q) => p - q), h = b.length >> 1; return b.length % 2 ? b[h] : (b[h - 1] + b[h]) / 2; };
