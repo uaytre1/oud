@@ -19,7 +19,13 @@ Private investigation only. No change to the published build. Upload interruptio
 - More videos (2026-12-13, lead): a named mordent (Oud Soloist part two), the reversed risha slowly with down / up said, slides and vibrato without talking, and 20 down + 20 up plucks on one note would let these be labelled (research/technique-videos-2026-12-13/TECHNIQUES.md section F).
 - By ear (critic, 2026-12-12): (1) your ±0.45 "right" window accepts Bayati's مي½♭ anywhere between مي♭ and مي; tighten to ±0.30 on quarter tones? (2) Fade the higher/lower help in Blind round 3 and in Review (research says less help sticks better)? (3) Fold the new echo game into the existing "Notes by ear" practice (with the drone) instead of a third by-ear game?
 
-## Live now: build 2026-12-23.933 (Claude, live since 23 December 2026, 21:02)
+## Live now: build 2026-12-23.934 (Claude, live since 23 December 2026, 21:26)
+- New: **the tuner listens again when you come back to the app** (js/tuner.js, TUNER_RETURN, on). Leaving the app stops everything first, so the tuner forgot that it was listening: on return it stayed on "Starting…" with no microphone and no button. Also: two starts at once open one microphone, one that arrives paused is asked for again, events of an older one mean nothing.
+- Tested with a stand-in microphone in Chromium and WebKit, 33 cases over tuner, lesson, countdown, By ear, tone tool and record-my-oud: 27 pass on 933, 33 on 934; the switch off brings the old fault back. The lost-microphone cases of 933 still pass. 12 release checks, 359 unit tests, the update from 933, public files compared.
+- NOT tested: a real iPhone or iPad. What a phone itself does to a microphone in the background cannot be shown with a stand-in.
+- To go back: TUNER_RETURN false, or restore/before-934 (build 933), with a tested backup.
+
+## Before that: build 2026-12-23.933 (live 21:02 to 21:26)
 - New: **the tuner opens a lost microphone again by itself** (js/tuner.js, MIC_BACK, on). A microphone paused for more than 2.5 s, ended, or silent (nothing at all) for 5 s after it was heard left the tuner deaf without a word. A short pause is waited for. A string chosen by its peg stays chosen.
 - Tested with a stand-in microphone, switch off against on, Chromium and WebKit: off, deaf for good in all three; on, back after at most 3.2 / 0.8 / 5.8 s with one microphone open. 12 release checks, 359 unit tests, the update from 932, public files compared.
 - NOT tested: a real iPhone or iPad. The lesson's own listener was read, not changed: it opens one microphone, closes it, and waits 2.5 s.
