@@ -416,6 +416,7 @@ export async function finishReading(r, y22, NOTES, { onStep = () => {}, mark = (
     mark('ear tremolo');
     if (!alive()) return false;
   }
+  if (r.tremolo && r.tremolo.some((sp) => sp.way)) { try { const { TREM_TRUE, tremTrue } = await import('./trem-true.js'); if (TREM_TRUE.ON) r.tremFalse = tremTrue(r, y22); } catch (e) { errors.push('tremolo check: ' + (e && e.message || e)); } }   // TREM_TRUE: a tremolo needs its picks
   await keep('trem');
   return true;
 }

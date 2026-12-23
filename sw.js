@@ -102,6 +102,7 @@ const ASSETS = [
   "js/fast-picks.js",
   "js/late-strokes.js",
   "js/shade-run.js",
+  "js/trem-true.js",
   "js/unsure-keep.js",
   "js/unsure-witness.js",
   "js/repick.js",
