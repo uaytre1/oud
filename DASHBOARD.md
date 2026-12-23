@@ -4,6 +4,10 @@ One page to follow the team. Agents update it after every step, and remove what 
 **The owner's live board is https://uaytre1.github.io/oud/dash/** (he reads it on his phone). Update it with `python3 tools/dash_update.py` (see its header), push, and send an ntfy note with the button "Open the live board".
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
+## 2026-12-23 (Claude): live 2026-12-23.930
+
+- Live: build 930: three places where text was cut or covered (song title, the big note in Listen, "Skip tuning"). Not tested on a real iPhone.
+
 ## 2026-12-23 (Claude): live 2026-12-23.929
 
 - Live: build 929: the tuner never tells a string that is too high to tighten; when two strings fit the sound it asks which one. Not tested on a real iPhone.

@@ -124,6 +124,13 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 
 # The last seven days (newest first)
 
+### 2026-12-23 (08:18) [claude] Build 2026-12-23.930 is LIVE: three cut or covered places
+- Two critics used 929 as beginners. Repaired from their lists, style only (CLIP_1223 in style-song.css, style-lesson.css, style-tuner.css): the hamza over a song title, the big note name inside the row above it in Listen, "Skip tuning" cut once a string is heard.
+- Tested: live beside new at five phone sizes and one tablet size; the first form pushed the board 9 px behind the button at 375 x 553 and was changed before the release; 13 of 13 release checks, 326 unit tests. Not tested: a real iPhone, Safari.
+- Xcode copy: tag ios/web-2026-12-23.930. Way back: restore/before-930.
+- The owner was disappointed by the night: too many private experiments, too little he can feel. From now on: one accuracy gain, one playable experience, one release at a time.
+- Next: the lesson repairs a note that stays wrong (branch claude/lesson-repair-1223), then the note editor (branch claude/build-upload-1222), each as its own version.
+
 ### 2026-12-23 (04:46) [claude] Build 2026-12-23.929 is LIVE: the tuner never tells a string that is too high to tighten
 - What, checks and the way back: `STATE.md` "Live now". Found while the team tested the tuner with strings that are too high, which no test had done before.
 - Lesson: every tuner test so far used strings close to their note. A test must also hold the dangerous mistakes a beginner makes.
