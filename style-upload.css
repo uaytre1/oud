@@ -126,7 +126,7 @@
 
 /* the question: the note he tapped, as large as the room allows, what it was at the left, the answer at the right */
 .nf-q { container: nfq / size; display: grid; grid-template-columns: 76px 1fr 76px; align-content: center; align-items: center; justify-items: center; column-gap: 6px; }
-.nf-name { grid-area: 1 / 2; font: 600 var(--t-d1)/1.5 var(--ar-big); margin-top: -.2em; color: var(--text-hi); white-space: nowrap; }   /* Amiri's tails hang low: room under them, the box pulled up */
+.nf-name { grid-area: 1 / 2; font: 600 var(--t-d1)/1.5 var(--ar-big); margin: -.2em 0 .13em; color: var(--text-hi); white-space: nowrap; }   /* Amiri's tails hang low: room under them, the box pulled up */
 .nf-name .nsign { font-size: .4em; }
 .nf-name.off { text-decoration: line-through; text-decoration-thickness: 2px; color: var(--muted); }
 .nf-where { grid-area: 2 / 1 / 2 / -1; font: 500 var(--t-sub)/1.3 var(--ui); color: var(--muted); }
