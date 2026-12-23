@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { analyzeFrame, frameSize, StringTracker, setTunerRef, beatClash, TUNE_HALF_CHECK, TUNE_PAIR_BEAT } from '../../../js/tuner.js';
+import { analyzeFrame, frameSize, StringTracker, setTunerRef, beatClash, TUNE_HALF_CHECK, TUNE_PAIR_BEAT, SURE_STRING, lookAlikes } from '../../../js/tuner.js';
 import { STRINGS } from '../../../js/notes.js';
 
 const SR = 44100;
@@ -131,4 +131,45 @@ test('TUNE_PAIR_BEAT: plucking the mismatched pair again does not show "in tune"
     assert.ok(between.every((v) => v.clash), `string ${n}: the warning went away ${(between.find((v) => !v.clash)?.t - first.t).toFixed(2)} s after it came`);
   }
   assert.ok(seen > 60);
+});
+
+// SURE_STRING (23 December 2026): a string too high must never be told "Tighten"
+const DODO = [60, 55, 50, 45, 41, 36].map((midi, k) => ({ n: k + 1, midi }));
+const joined = (...xs) => { const z = new Float32Array(xs.reduce((a, x) => a + x.length, 0)); let o = 0; for (const x of xs) { z.set(x, o); o += x.length; } return z; };
+const hzOf = (m) => 440 * 2 ** ((m - 69) / 12);
+
+test('SURE_STRING: which strings below would sound the same by being too high', () => {
+  assert.equal(SURE_STRING, true);
+  const ns = (S, n, c, ticked) => lookAlikes(S, S.find((s) => s.n === n), c, ticked).map((s) => s.n);
+  assert.deepEqual(ns(ARABIC6, 4, -70), [5], 'لا 70 low is صول 130 high');
+  assert.deepEqual(ns(ARABIC6, 5, -40), [6], 'صول 40 low is فا 160 high');
+  assert.deepEqual(ns(ARABIC6, 4, -70, (n) => n === 5), [], 'string 5 has its tick: no question');
+  assert.deepEqual(ns(ARABIC6, 2, -250), [3]);
+  assert.deepEqual(ns(ARABIC6, 2, -100), [], 'string 3 would be 400 too high: no question');
+  assert.deepEqual(ns(DODO, 4, -150), [5]);
+  assert.deepEqual(ns(DODO, 4, -40), []);
+  assert.deepEqual(ns(ARABIC6, 4, 30), [], '"Loosen" needs no question');
+  assert.deepEqual(ns(ARABIC6, 6, -90), [], 'nothing lies below the lowest string');
+});
+
+test('SURE_STRING: a tapped string a whole step too high: told once it may be string 4, believed at the second pluck', () => {
+  const one = synthPluck({ f1: hzOf(45), dur: 1.4 }), views = runTracker(joined(one, one), { lock: 5 }), cut = one.length / SR;
+  const first = views.filter((v) => v.t < cut - 0.05), second = views.filter((v) => v.t > cut + 0.7);
+  assert.ok(first.some((v) => v.mode === 'far' && v.other && v.other.n === 4), 'the first pluck: That was string 4');
+  const last = second[second.length - 1];
+  assert.equal(last.string && last.string.n, 5);
+  assert.ok(Math.abs(last.settled - 200) < 6, `200 cents too high, got ${last.settled}`);
+});
+
+test('SURE_STRING: his answer holds near the pitch he answered about, and ends when he goes on to another string', () => {
+  setTunerRef(440);
+  const x = joined(synthPluck({ f1: hzOf(44.3), dur: 1.2 }), synthPluck({ f1: hzOf(50), dur: 1.2 })), tr = new StringTracker(ARABIC6), fsz = frameSize(SR), cut = 1.45;
+  let told = false, mid = null, end = null;
+  for (let i = fsz; i <= x.length; i += Math.round(SR * 0.02)) {
+    const t = i / SR; tr.push(analyzeFrame(x.subarray(i - fsz, i), SR), t); tr.tick(t);
+    if (!told && t > 0.6) { assert.equal(tr.view.string.n, 4, 'Auto takes it for string 4'); tr.believe(5, 44.3); told = true; }
+    if (t < cut) mid = { n: tr.view.string && tr.view.string.n, c: tr.view.settled }; end = tr.view;
+  }
+  assert.equal(mid.n, 5); assert.ok(Math.abs(mid.c - 130) < 6, `130 too high, got ${mid.c}`);
+  assert.equal(end.string && end.string.n, 3); assert.equal(end.locked, null, 'Auto again');
 });
