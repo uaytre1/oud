@@ -47,3 +47,8 @@ test('pieces under four strokes are no tremolo; an even run and a flow span stay
   const a = { notes: [[1, 'la'], [1.5, 'la']], tremolo: [span([1, 1.07, 1.5, 1.57])] }; tremTrim(a, pc); assert.equal(a.tremolo[0].cut, true);
   const T = [span(run(1, 12)), { ...span([1, 1.9, 2.8]), from: 'flow' }], b = { notes: [[1, 'la'], [1.4, 'la']], tremolo: T }, was = JSON.stringify(T); assert.deepEqual(tremTrim(b, pc), []); assert.equal(JSON.stringify(T), was);
 });
+test('a trimmed tremolo with a hole in the sound loses its way; one played through keeps it', () => {
+  const claim = () => ({ start: 0, notes, tremolo: [{ ...span(run(3, 12, 0.1)), rate: 10, way: { mode: 'times' }, trimmed: true }] }), around = AROUND.map((t) => [t, 0.5]);
+  const a = claim(), d = tremTrue(a, sound(7.5, [...around, ...run(3, 12, 0.1).filter((t) => t < 3.35 || t > 3.75).map((t) => [t, 0.3])])); assert.equal(a.tremolo[0].way, undefined); assert.ok(d[0].hole > 2.5);
+  const b = claim(); assert.deepEqual(tremTrue(b, sound(7.5, [...around, ...run(3, 12, 0.1).map((t) => [t, 0.3])])), []); assert.ok(b.tremolo[0].way);
+});

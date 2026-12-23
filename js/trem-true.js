@@ -50,7 +50,11 @@ export function tremTrue(r, y, K = TREM_TRUE) {
   const back = [];
   for (const sp of r.tremolo || []) {
     if (!sp.way) continue;
-    const claims = sp.way.mode !== 'grid' && sp.times && sp.times.length ? sp.times.length : sp.count || Math.floor((sp.t1 - sp.t0) * sp.rate + 0.5) + 1, st = r.start || 0, heard = picksHeard(y, st + sp.t0, st + sp.t1).length;
+    const claims = sp.way.mode !== 'grid' && sp.times && sp.times.length ? sp.times.length : sp.count || Math.floor((sp.t1 - sp.t0) * sp.rate + 0.5) + 1, st = r.start || 0, P = picksHeard(y, st + sp.t0, st + sp.t1), heard = P.length;
+    if (sp.trimmed) {   // TREM_TRIM: what was cut out of a longer claim must stand in the sound without a hole of its own
+      const edge = [st + sp.t0, ...P, st + sp.t1], hole = Math.max(...edge.slice(1).map((t, i) => t - edge[i])) * sp.rate;
+      if (hole > TREM_TRIM.HOLE) { back.push({ t0: sp.t0, key: sp.key, claims, heard, hole: Math.round(hole * 10) / 10, out: true }); delete sp.way; delete sp.wayRating; continue; }
+    }
     if (heard >= K.SHARE * claims) continue;
     const c = hearsAround(r, y, sp, K), clear = c.notes >= K.NOTES && c.share >= K.CLEAR;
     back.push({ t0: sp.t0, key: sp.key, claims, heard, notes: c.notes, share: Math.round(c.share * 100) / 100, out: clear });
@@ -63,13 +67,14 @@ export function tremTrue(r, y, K = TREM_TRUE) {
 // single notes and a hole of half a second glued to its front; in another song a tremolo of one note ran under three sure notes of
 // another pitch): before The Ear judges it, a tremolo of ONE note is cut where its strokes stop (a gap over HOLE strokes and SHORT s)
 // and where the player surely picks another note; the longest piece stays, from its first written note on. A piece under LEAST
-// strokes is no tremolo: it gets no way, its notes are shown as written. Flow tremolos (a key per stroke) are left alone.
+// strokes is no tremolo: it gets no way, its notes are shown as written. A piece that stays must have its picks in the sound with no
+// hole over HOLE strokes (tremTrue; without it a new x8 appeared over a quarter second of silence in one of eleven recordings). Flow tremolos (a key per stroke) are left alone.
 // No note is added, moved, renamed or removed. ON false: the whole span, as before.
 export const TREM_TRIM = { ON: true, HOLE: 2.5, SHORT: 0.15, NEAR: 0.03, LEAST: 4 };
 export function tremTrim(r, pitch, K = TREM_TRIM) {   // pitch: a note's key to its pitch class
   const cut = [];
   for (const sp of r.tremolo || []) {
-    delete sp.cut; if (sp.from === 'flow' || sp.midis || sp.key2 || !(sp.rate > 0)) continue;
+    delete sp.cut; delete sp.trimmed; if (sp.from === 'flow' || sp.midis || sp.key2 || !(sp.rate > 0)) continue;
     const own = pitch(sp.key), counted = !!(sp.times && sp.times.length), k = sp.count || Math.floor((sp.t1 - sp.t0) * sp.rate + 0.5) + 1, T = counted ? sp.times : Array.from({ length: k }, (_, i) => (sp.start ?? sp.t0) + i / sp.rate);
     const inside = r.notes.filter((n) => n[0] >= sp.t0 - K.NEAR && n[0] <= sp.t1 + K.NEAR), others = inside.filter((n) => n[3] !== 'g' && pitch(n[1]) !== own).map((n) => n[0]), mine = inside.filter((n) => pitch(n[1]) === own).map((n) => n[0]);
     const pieces = [[]];
@@ -84,6 +89,7 @@ export function tremTrim(r, pitch, K = TREM_TRIM) {   // pitch: a note's key to 
     if (best.length === T.length) continue;
     cut.push({ t0: sp.t0, key: sp.key, strokes: T.length, left: best.length });
     if (best.length < K.LEAST) { sp.cut = true; continue; }
+    sp.trimmed = true;
     const a = T[best[0]], b = T[best[best.length - 1]], G = sp.gains && sp.gains.length === T.length ? best.map((i) => sp.gains[i]) : null;
     sp.t0 = Math.max(sp.t0, a - 0.005); sp.t1 = Math.min(sp.t1, b + 0.02); sp.start = a; sp.count = best.length; if (counted) sp.times = best.map((i) => T[i]); if (G) sp.gains = G; else delete sp.gains;
   }
