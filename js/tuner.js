@@ -232,9 +232,9 @@ export const SURE_STRING = true, SHARP_MAX = 300;
 // RING_UNDER (23 December 2026, the owner's own oud: string 2 was called string 5 in 37 to 49 % of its ringing): as an upper string fades,
 // the lower ones hum along with it an octave below, and for 1.5 s after a pick another string may be taken up. A pluck that was
 // clearly the upper note (RUNG frames in which its half was tested and has no partials of its own) stays that note until the next
-// pick: a pitch 12, 19 or 24 half steps under it is that hum and is not read. The tapped string itself is never kept out.
+// pick (or a rise of RUNG_UP dB, a soft one): a pitch 12, 19 or 24 half steps under it is that hum and is not read. The tapped string itself is never kept out.
 // OFF (false) = build 934.
-export const RING_UNDER = true, RUNG = 6;
+export const RING_UNDER = true, RUNG = 6, RUNG_UP = 3;
 // oct: the pitch heard, when string s was only found an octave below it: then the strings just under oct fit as well.
 export const lookAlikes = (strings, s, cents, ticked = () => false, oct = null) => (cents < 0 ? strings.filter((x) => x.n !== s.n && !ticked(x.n) &&
   ((x.midi < s.midi && (s.midi - x.midi) * 100 + cents <= SHARP_MAX) || (oct != null && (oct - x.midi) * 100 >= -45 && (oct - x.midi) * 100 <= SHARP_MAX))) : []);
@@ -298,7 +298,7 @@ export class StringTracker {
     }
     if (RING_UNDER && loud) {
       const half = fr.cands.find((c) => c.k === 2), m0 = c0 && midiRef(c0.f);
-      if (this.rung && this.rung.at !== this.onsetT) this.rung = null;
+      if (this.rung && (this.rung.at !== this.onsetT || fr.db - lo > RUNG_UP)) this.rung = null;
       if (c0 && c0.d < 0.15 && half && falseLow(half) && t - this.onsetT > 0.05) { if (!this.rung || Math.abs(this.rung.m - m0) > 1) this.rung = { at: this.onsetT, m: m0, n: 1 }; else { this.rung.n++; this.rung.m = m0; } }
       if (this.rung && this.rung.n >= RUNG) {
         const L = this.locked && this.strings.find((s) => s.n === this.locked), hum = (c) => { const m = midiRef(c.f), d = this.rung.m - m; return (Math.abs(d - 12) < 0.6 || Math.abs(d - 19) < 0.6 || Math.abs(d - 24) < 0.6) && !(L && Math.abs(m - L.midi) < 2.5); };
