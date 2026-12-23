@@ -1,4 +1,5 @@
-// js/trem-true.js TREM_TRUE: a tremolo chip needs its picks in the sound. The sound here is made: plucks (a burst, then a dying tone).
+// js/trem-true.js TREM_TRUE: a tremolo chip needs its picks in the sound. The sound here is made: plucks (a burst, then a tone
+// that dies out by itself: one cut off while it still sounds clicks there, and the counter rightly hears a pick).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { picksHeard, tremTrue, tremTrim } from '../../../js/trem-true.js';
@@ -7,7 +8,7 @@ const SR = 22050;
 let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647 - 0.5;
 function sound(len, picks, noise = 0.0002) {
   const y = new Float32Array(Math.round(len * SR)); for (let i = 0; i < y.length; i++) y[i] = noise * rnd();
-  for (const [t, a] of picks) { const s = Math.round(t * SR); for (let i = 0; i < 0.5 * SR && s + i < y.length; i++) { const x = i / SR; y[s + i] += a * (Math.exp(-x / 0.006) * rnd() + 0.5 * Math.exp(-x / 0.25) * Math.sin(2 * Math.PI * 220 * x)); } }
+  for (const [t, a] of picks) { const s = Math.round(t * SR); for (let i = 0; i < 2.5 * SR && s + i < y.length; i++) { const x = i / SR; y[s + i] += a * (Math.exp(-x / 0.006) * rnd() + 0.5 * Math.exp(-x / 0.25) * Math.sin(2 * Math.PI * 220 * x)); } }
   return y;
 }
 const AROUND = [0.7, 1.2, 1.7, 2.2, 4.8, 5.3, 5.8, 6.3], notes = [...AROUND, 3, 3.4].map((t) => [t, 'la', 1]);
