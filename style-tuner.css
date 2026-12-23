@@ -90,6 +90,9 @@ body:has(#tunerView:not([hidden])) { padding-bottom: 0; }
   white-space: nowrap; cursor: pointer; text-decoration: underline; text-decoration-color: var(--muted); text-underline-offset: 3px; }   /* RC9: a text link is spruce, underlined (quality.md rule 2) */
 #tunerView .tz-link .ar { font-size: var(--t-row); }
 #tunerView .tz-link[hidden], #tunerView #tuSeg[hidden] { display: none; }
+/* CLIP_1223: in Today's lesson, once a string is heard, four links did not fit and the way on ("Skip tuning ›") was cut. "Any note" steps
+   aside there; it stays before the first pluck, and always in the Tuner tab. "Open strings" (the way back out of Any note) is never hidden */
+#tunerView .tz-links:has(#tuHear:not([hidden])):has(#tuSkip:not([hidden])) #tuSeg:has([data-tm="note"]) { display: none; }
 #tunerView #tuSeg { display: contents; }
 #tunerView .tz-act { flex: none; height: 54px; margin-top: 4px; }
 #tunerView .tz-act .btn { width: 100%; height: 54px; min-height: 54px; padding: 0 16px; border-radius: var(--r-pill); font-size: var(--t-row);

@@ -52,6 +52,17 @@
 /* A1 (review 2026-12-13): the note's tall line box reached up over the step tabs (32% of "In time" took a tap at 390); the
    note, its badge and ornament pill have no tap of their own, so taps go through to what is under them */
 #lesson #stage .note-box { pointer-events: none; }
+/* CLIP_1223: in Listen the names with a tall letter (لا, فا, صول) stood 11 to 13 px inside the row above, and the "Fast" tag lay on them.
+   Phones only (on a tablet and on a phone lying down the row is not above the note), and not in a video. The row gives the room; where the
+   page is full, STAGE_FIT draws the neck smaller, as it already does for long lines */
+@media (max-width: 767px) and (min-height: 601px) {
+  html:not(.capture) #lesson[data-step=listen] #stage .note-box { margin-top: 24px; }
+  html:not(.capture) #lesson[data-step=listen] #stage:has(#strip .grp) .note-box { margin-top: 34px; }
+}
+/* a short phone has no room to give: only the note steps down into the free space over its words, nothing under it moves */
+@media (max-width: 767px) and (max-height: 600px) and (orientation: portrait) {
+  html:not(.capture) #lesson[data-step=listen] #stage .note-box { position: relative; top: 14px; }
+}
 #lesson #stage .big-note { grid-column: 2; font: 650 1.25em/1.04 var(--ar-big); min-height: 0; margin: -.22em 0 .32em;   /* Amiri's tails hang low: the line box sits a little higher; .32em below keeps the dots of يـ clear of the words under it (critique item 4) */ color: var(--pearl-ink);
   text-shadow: 0 0 36px var(--pearl-glow); transform-origin: 50% 60%; }
 /* by ear, and a note played from memory: the name stays hidden (a "?" from style.css) until he finds it */

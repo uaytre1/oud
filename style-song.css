@@ -29,6 +29,9 @@
 /* R9 (fix round): a long title takes two lines at most and a size less, so Practice line 1 stays above the fold */
 #songView .sg-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 #songView .sg-title.xlong { font-size: var(--t-title-l); line-height: 1.35; }
+/* CLIP_1223: the clamp above hides what stands over the first line, and the hamza of أ stood 4.5 px over it. The bar lies right above, so
+   the room is real: the page under the title starts 6 to 7 px lower */
+#songView .sg-title:not(.latin) { padding-top: .24em; }
 #songView .sg-meta:empty { display: none; }
 
 /* ---- the real recording: one calm row (play, scrub, time, loop, speed) ---- */
