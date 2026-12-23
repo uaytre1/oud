@@ -229,6 +229,12 @@ export const WRONG_STRING = true, OTHER_NEAR = 40, OTHER_FAR = 150;
 // peg answers. The string the guide asked for needs no question. A tapped string plucked again after "That was string 4" is believed: string 5
 // a whole step too high heard that for ever. OFF (false) = build 928.
 export const SURE_STRING = true, SHARP_MAX = 300;
+// RING_UNDER (23 December 2026, the owner's own oud: string 2 was called string 5 in 37 to 49 % of its ringing): as an upper string fades,
+// the lower ones hum along with it an octave below, and for 1.5 s after a pick another string may be taken up. A pluck that was
+// clearly the upper note (RUNG frames in which its half was tested and has no partials of its own) stays that note until the next
+// pick: a pitch 12, 19 or 24 half steps under it is that hum and is not read. The tapped string itself is never kept out.
+// OFF (false) = build 934.
+export const RING_UNDER = true, RUNG = 6;
 // oct: the pitch heard, when string s was only found an octave below it: then the strings just under oct fit as well.
 export const lookAlikes = (strings, s, cents, ticked = () => false, oct = null) => (cents < 0 ? strings.filter((x) => x.n !== s.n && !ticked(x.n) &&
   ((x.midi < s.midi && (s.midi - x.midi) * 100 + cents <= SHARP_MAX) || (oct != null && (oct - x.midi) * 100 >= -45 && (oct - x.midi) * 100 <= SHARP_MAX))) : []);
@@ -273,7 +279,7 @@ export class StringTracker {
     const lowSet = this.strings.some((s) => s.midi < LOW_MIDI);
     const loud = fr.db > this.floor + (lowSet ? 4 : 5) && fr.db > -95;
     // TUNER_GLIDE: the share of gliding steps over the last GLIDE_WIN s of confident readings
-    const c0 = fr.cands.find((c) => c.k === 1 && c.d < 0.3);
+    let c0 = fr.cands.find((c) => c.k === 1 && c.d < 0.3);
     if (c0 && loud && t - this.onsetT >= GLIDE_SKIP) this.gl.push([t, midiRef(c0.f)]);   /* the attack's first frames settle by 10 cents: not a glide */
     while (this.gl.length && this.gl[0][0] < Math.max(t - GLIDE_WIN, this.onsetT - 0.02)) this.gl.shift();
     if (TUNER_GLIDE && this.voiceAt === this.onsetT) { this.farSince = null; this.pend = null; this.pendN = 0; return; }   // this sound is a voice until the next pick
@@ -288,6 +294,15 @@ export class StringTracker {
         this.voiceAt = this.onsetT; this.farSince = null; this.pend = null; this.pendN = 0;
         if (this.cur && this.curAt === this.onsetT) { this.cur = null; this.target = null; this.disp = null; this.mode = 'wait'; this.snap = true; }   // a voice taken for a string a moment ago
         return;
+      }
+    }
+    if (RING_UNDER && loud) {
+      const half = fr.cands.find((c) => c.k === 2), m0 = c0 && midiRef(c0.f);
+      if (this.rung && this.rung.at !== this.onsetT) this.rung = null;
+      if (c0 && c0.d < 0.15 && half && falseLow(half) && t - this.onsetT > 0.05) { if (!this.rung || Math.abs(this.rung.m - m0) > 1) this.rung = { at: this.onsetT, m: m0, n: 1 }; else { this.rung.n++; this.rung.m = m0; } }
+      if (this.rung && this.rung.n >= RUNG) {
+        const L = this.locked && this.strings.find((s) => s.n === this.locked), hum = (c) => { const m = midiRef(c.f), d = this.rung.m - m; return (Math.abs(d - 12) < 0.6 || Math.abs(d - 19) < 0.6 || Math.abs(d - 24) < 0.6) && !(L && Math.abs(m - L.midi) < 2.5); };
+        if (c0 && hum(c0)) { fr = { ...fr, cands: fr.cands.filter((c) => c.k === 0.5) }; c0 = null; }
       }
     }
     // WRONG_STRING: locked, and the YIN pick is another open string while no reading fits the locked one

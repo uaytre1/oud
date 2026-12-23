@@ -192,3 +192,13 @@ test('TUNE_THIRD_CHECK: string 6 tapped, string 1 or 2 plucked (19 half steps hi
   const real = runTracker(synthPluck({ f1: hzOf(41), amps: [0.1, 0.5, 1, 0.45, 0.2] }), { lock: 6 }).filter((v) => v.settled != null);
   assert.ok(real.length > 10 && Math.abs(real[real.length - 1].settled) < 4);
 });
+
+// RING_UNDER (23 December 2026): while string 2 fades, string 5 hums an octave below it. The hum is no new string; a new pick is.
+test('a fading string stays that string: the hum an octave below is not a new one, a new pick is', () => {
+  const t = new StringTracker([{ n: 2, midi: 55 }, { n: 5, midi: 43 }]), hz = 440 * 2 ** ((55 - 69) / 12); let at = 0;
+  const go = (frames, db0, cands) => { for (let i = 0; i < frames; i++) { t.push({ db: db0 - i * 0.05, clarity: 0.95, cands }, at); t.tick(at); at += 1 / 60; } };
+  const up = [{ f: hz, d: 0.03, k: 1, l1: -40, l2: -45 }, { f: hz / 2, d: 0.03, k: 2, oddDb: -25, l1: -65, l2: -40 }], low = [{ f: hz / 2, d: 0.12, k: 1, l1: -45, l2: -40 }];
+  go(30, -80, []); go(30, -35, up); assert.equal(t.view.string.n, 2);
+  go(40, -44, low); assert.equal(t.cur.n, 2);
+  go(20, -70, []); go(20, -30, low); assert.equal(t.view.string.n, 5);
+});
