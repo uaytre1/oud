@@ -124,14 +124,15 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 
 # The last seven days (newest first)
 
-### 2026-12-23 (22:25) [claude] Build 2026-12-23.937 is LIVE: a tremolo in an upload is one unbroken run
+### 2026-12-23 (22:19) [claude] Build 2026-12-23.937 is LIVE: a tremolo in an upload is one unbroken run
 - TREM_TRIM (on). Three single notes and a hole of half a second had been glued to the front of a tremolo the printed sheet starts at 30.14 s. Cut at holes and at other sure notes.
 - Caught before release: the first form made a NEW false ×8 over a quarter second of silence in one of eleven songs. So a cut tremolo must also have no hole in the sound.
 - The unit test for it failed first through its own sound: made plucks cut off after half a second click, and the counter rightly hears a pick. They now die out; with the rule off that test fails, as it should.
 - Checks, numbers and limits: `STATE.md`. Xcode copy: tag ios/web-2026-12-23.937. Not tested: a real iPhone or iPad; an unseen set.
 - Correction to the entry below: Listen stroke by stroke (TREM_LISTEN, own branch) stays OFF. The owner turned that sound down on 28 November; it is no repair to release.
 - Line ends in Listen measured: the last note fades evenly, no click. Nothing to repair.
-- Next: Write what I play writes the ringing of other strings as notes (reproduced on a real recording).
+- Write what I play writes ringing as notes: reproduced on one real recording (all 18 picks written, plus 1 to 3 notes that were only ringing and 3 to 4 that were touches or a voice). Two signs tried (small level jump; the note's own tone not rising), together too: every form would also drop really played notes of quick songs. Nothing changed in the app.
+- Next: that needs recordings made for it (one pluck left to ring, two soft plucks of one note, a string touched). Uploads: outside note sheets are what is missing.
 
 ### 2026-12-23 (21:58) [claude] Builds 2026-12-23.935 and .936 are LIVE: true tremolos in uploads, and a tuner that keeps a fading string's name
 - 935, TREM_TRUE (on). Found while checking whether Listen plays what the page shows: the page asked 44 tremolo strokes, Listen played 10. The sound decided it: three of the four chips were false (×9, ×10, ×17 with 3, 3 and 5 picks). So the finder was repaired, not Listen. In noise the first form would have lost 6 of 29 true ones; now the counter first checks itself on the ordinary notes around.
