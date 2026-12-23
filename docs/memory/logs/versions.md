@@ -9,6 +9,7 @@ forgotten and each can be taken back alone). Older ones: `STATE.md`. All switche
 
 | Version | Date | What changed | Switches | Tag of the version before it |
 |---|---|---|---|---|
+| 935 | 2026-12-23 | uploads: a tremolo (×N رش) is shown only when its picks are really in the sound; before, a chip could say ×17 where five were played. No note changes | TREM_TRUE | restore/before-935 |
 | 934 | 2026-12-23 | the tuner: leaving the app and coming back listens again; before, it stayed on "Starting…" with no microphone and no button. Also: a microphone that arrives paused is asked for again, two starts at once open only one | TUNER_RETURN | restore/before-934 |
 | 933 | 2026-12-23 | the tuner: a microphone the phone took away (a call, another app, a new audio route) is opened again by itself; before, the tuner stayed deaf and said nothing | MIC_BACK | restore/before-933 |
 | 932 | 2026-12-23 | uploads: a si or mi that the player turns half flat (or back) for a phrase gets that shade there; before, one shade was written for the whole song | SHADE_RUN (UNSURE_KEEP comes along switched off) | restore/before-932 |
