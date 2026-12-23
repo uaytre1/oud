@@ -270,6 +270,7 @@
  "tuner.js TUNER_GLIDE": true,
  "tuner.js WRONG_STRING": true,
  "tuner.js SURE_STRING": true,
+ "tuner.js RING_UNDER": true,
  "tuner.js ANY_NOTE": true,
  "tuner.js MIC_BACK": true,
  "tuner.js TUNER_RETURN": true,
