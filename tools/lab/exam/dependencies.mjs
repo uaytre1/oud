@@ -9,7 +9,7 @@ export const readerFiles = [
   // them a switch flipped in either module silently reused the saved results of the reader before the flip)
   'js/maqam-name.js', 'js/key-witness.js',
   // LATE_STROKES (2026-12-19, Builder 12): imported by the reader with Builder 5's namer
-  'js/late-strokes.js', 'js/repick.js', 'js/unsure-witness.js',
+  'js/late-strokes.js', 'js/repick.js', 'js/unsure-witness.js', 'js/unsure-keep.js',
   'tools/lab/analyze_recording.mjs', 'media/crepe-tiny.bin',
 ];
 export function analyzerHash() {

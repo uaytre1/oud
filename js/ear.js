@@ -1196,8 +1196,10 @@ export function applyRestrikeAfter(r, NOTES) {
   }
   for (const p of r.promoteAfter || []) {   // UNSURE_WITNESS (js/unsure-witness.js, off): a heard-only note its second witness confirms is made sure ('r' after a sure note of its key)
     if (p.made) continue; const k = r.notes.findIndex((q) => Math.abs(q[0] - p.t) < 0.002 && q[1] === p.key && q.length > 3 && q[3] === 'g');
-    if (k < 0) continue; let j = k - 1; while (j >= 0 && r.notes[j].length > 3 && r.notes[j][3] === 'g') j--;
+    if (k < 0) continue; const sure = (q) => !(q.length > 3 && q[3] === 'g'); let j = k - 1; while (j >= 0 && !sure(r.notes[j])) j--;
+    if (p.gap && r.notes.some((q) => sure(q) && Math.abs(q[0] - p.t) < p.gap)) continue;   // UNSURE_KEEP (js/unsure-keep.js): The Ear has put a sure note there
     if (j >= 0 && r.notes[j][1] === p.key) r.notes[k][3] = 'r'; else r.notes[k].length = 3; p.made = true;
+    if (p.gap) { let z = k + 1; while (z < r.notes.length && !sure(r.notes[z])) z++; const n = r.notes[z]; if (n && !n[4]) { if (n[1] === p.key) n[3] = 'r'; else if (n[3] === 'r') n.length = 3; } }   // and the sure note after it: struck again, or no longer
   }
   for (const m of r.restrikeAfter || []) {
     if (m.made || !NOTES[m.key] || r.notes.some((q) => Math.abs(q[0] - m.t) <= (m.win ?? 0.060))) continue;   // MISS2's adds carry win 0.045

@@ -270,6 +270,7 @@
  "tuner.js SURE_STRING": true,
  "tuner.js ANY_NOTE": true,
  "tuner.js TUNER_CALM": true,
+ "unsure-keep.js UNSURE_KEEP.ON": false,
  "unsure-witness.js UNSURE_WITNESS.ON": false,
  "unsure-witness.js UNSURE_WITNESS.MARGIN": true,
  "unsure-witness.js UNSURE_WITNESS.THREE": false,

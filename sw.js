@@ -101,6 +101,7 @@ const ASSETS = [
   "js/key-witness.js",
   "js/fast-picks.js",
   "js/late-strokes.js",
+  "js/unsure-keep.js",
   "js/unsure-witness.js",
   "js/repick.js",
   "js/upload-movie-audio.js",
