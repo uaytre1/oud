@@ -261,6 +261,7 @@
  "trem-period.js TREM_PERIOD.TWO": false,
  "trem-period.js TREM_PERIOD.NAME": true,
  "trem-true.js TREM_TRUE.ON": true,
+ "trem-true.js TREM_TRIM.ON": true,
  "tuner.js TUNE_PAIRS": true,
  "tuner.js TUNE_QUICK": true,
  "tuner.js TUNE_SETTLED": true,
