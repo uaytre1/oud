@@ -7,7 +7,7 @@
 // never changes. Notes are only renamed, to the sister shade, never moved, added or dropped.
 // Measured (team folder, exam/shade-run-2026-12-23), judged by CREPE, which the rule never uses: that song 5 changed, 5 of 5
 // right; 29 other recordings (6,535 sure notes): nothing changed, so a song that keeps its shades is left as it was.
-// WRITE: r.melAfter ({t, from, to}), made after The Ear Pass by js/ear.js applyMelAfter. ON false: analyze() does not call it.
+// WRITE: r.melAfter ({t, from, to, last}), made at the very end of a reading (js/my-songs.js finishReading) by js/ear.js applyMelAfter. ON false: analyze() does not call it.
 import { pitchOff } from './unsure-keep.js';
 export const SHADE_RUN = { ON: false, OFF: 0.3, NEARER: 0.15, AGREE: 0.35, GAP: 4, AROUND: 2, MIN: 3, TUNE: 0.2, CONF: 0.3 };
 export const SISTER = { si: 'siQ', siQ: 'si', siL: 'siLQ', siLQ: 'siL', mi: 'miN', miN: 'mi', miH: 'miHQ', miHQ: 'miH' };
@@ -30,8 +30,7 @@ export function shadeRun(y, track, res, appKeys, K = SHADE_RUN) {
       if (run.length < 2) return; const a = run[0][0], b = run.at(-1)[0], near = sure.filter((n) => !SISTER[n[1]] && val.get(n) != null && n[0] >= a - K.AROUND && n[0] <= b + K.AROUND).map((n) => val.get(n));
       if (near.length < K.MIN || Math.abs(median(near)) >= K.TUNE) return;
       const inside = (t) => t >= a - 0.01 && t <= b + 0.01;
-      for (const n of all) if (n[1] === k && inside(n[0]) && (!val.has(n) || val.get(n) == null || away(n)) && !list.some((m) => m.t === n[0])) { list.push({ t: n[0], from: k, to: SISTER[k] }); if (val.has(n)) made++; }
-      for (const later of [res.promoteAfter, res.restrikeAfter]) for (const p of later || []) if (p.key === k && inside(p.t)) p.key = SISTER[k];   // notes made sure or added after The Ear follow
+      for (const n of all) if (n[1] === k && inside(n[0]) && (!val.has(n) || val.get(n) == null || away(n)) && !list.some((m) => m.t === n[0])) { list.push({ t: n[0], from: k, to: SISTER[k], last: true }); if (val.has(n)) made++; }
     };
     for (const n of sure.filter((q) => q[1] === k && val.get(q) != null)) { if (away(n) && (!run.length || n[0] - run.at(-1)[0] < K.GAP)) { run.push(n); continue; } close(); run = away(n) ? [n] : []; }
     close();

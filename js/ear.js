@@ -1213,9 +1213,10 @@ export function applyRestrikeAfter(r, NOTES, last = false) {
     if (Array.isArray(r.witnesses) && r.witnesses.length >= k) r.witnesses.splice(k, 0, { sieve: null, pyin: null, rise: null }); m.made = true;
   }
 }
-export function applyMelAfter(r, NOTES) {
+// last: the call at the very end of a reading; only that one makes SHADE_RUN's renames (m.last), so The Ear Pass judges the notes as before
+export function applyMelAfter(r, NOTES, last = false) {
   for (const m of r.melAfter || []) {
-    if (m.made) continue;
+    if (m.made || (m.last && !last)) continue;
     const n = r.notes.find((q) => Math.abs(q[0] - m.t) < 0.002 && q[1] === m.from);
     if (n && NOTES[m.to]) { n[1] = m.to; m.made = true; }
   }
