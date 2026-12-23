@@ -534,6 +534,9 @@ function buildGauge(svg, zone = null) {   /* zone: ANY_NOTE's green half-width i
 //   any red, "Keep my oud at A = 415?" (T4); until a second string is heard, a string that far off shows no verdict.
 // MIC_BACK (23 December): a microphone the phone took away while tuning is opened again by itself (see keepMic). Off = as before: the tuner stays deaf.
 export const MIC_BACK = true;
+// TUNER_RETURN (23 December): the app was left with the tuner open and is shown again: the tuner listens again. The app's own handler stops
+// everything first, so the tuner's handler found nothing to go back to: "Starting…" for good, no microphone and no button. Off = as before.
+export const TUNER_RETURN = true;
 export const TUNER_CALM = true, PAIR_MERGE = 0.6, REF_ASK_OFF = 40, REF_ASK_SPREAD = 20, OCT_OPEN = 4, OCT_FRETTED = 12, TICK_KEEP_MIN = 10;
 const centsWords = (c) => { const r = Math.round(Math.abs(c)); return r === 0 ? 'Right on the note' : `${r} cent${r === 1 ? '' : 's'} ${c < 0 ? 'low' : 'high'}`; };
 
@@ -552,7 +555,7 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
   let needle = buildGauge($('#tuGauge'));
   const reduce = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const tr = new StringTracker(strings()), nt = new NoteTracker();
-  let active = false, want = false, gen = 0, stream = null, nodes = [], an = null, buf = null, raf = 0, lastA = 0, silentSince = null, heardAny = false, micErr = null, backAt = -9e9, backTimer = 0;
+  let active = false, want = false, gen = 0, stream = null, nodes = [], an = null, buf = null, raf = 0, lastA = 0, silentSince = null, heardAny = false, micErr = null, backAt = -9e9, backTimer = 0, pend = 0;
   let anyNote = false, ask = null, oct = null, shown = {}, act = null, suggest = null, nextN = null, needleDeg = 0, needleT = null, retTimer = 0, resumeOnShow = false;
   const tunedNow = new Set(), pairs = new Map(), settledBy = new Map();   // course midi -> { plucks: [{ onset, v }] }; string n -> last settled cents
   let tickAt = 0, refAsk = null, refDeclined = false, startedAt = 0;
@@ -906,17 +909,17 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
   }
 
   async function start() {
-    if (active) return;
-    const my = ++gen, ac = audioCtx();
+    if (active || (MIC_BACK && pend && pend === gen)) return;   /* one opening at a time */
+    const my = pend = ++gen, ac = audioCtx();
     const resumed = ac.resume().catch(() => {});  // in the tap itself when there is one: iOS only starts audio from a gesture
     micErr = null; draw(true);
     let s;
     try {
       s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } });
-    } catch (e) { noteErr(e, 'tuner mic'); if (my === gen) { micErr = micHelp(e); draw(true); } return; }   /* MIC_WHY: blocked / busy / no mic / https, each in its own words */
+    } catch (e) { if (pend === my) pend = 0; noteErr(e, 'tuner mic'); if (my === gen) { micErr = micHelp(e); draw(true); } return; }   /* MIC_WHY: blocked / busy / no mic / https, each in its own words */
     await Promise.race([resumed, new Promise((r) => setTimeout(r, 300))]);   /* opened without a tap, resume() waits for one: go on, the button asks */
     if (my !== gen) { s.getTracks().forEach((t) => t.stop()); return; }
-    stream = s; if (MIC_BACK) keepMic(s);
+    pend = 0; stream = s; if (MIC_BACK) keepMic(s);
     const src = ac.createMediaStreamSource(stream);
     const mk = (type, f) => { const b = ac.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = 0; return b; };
     const hp = mk('highpass', 45), lp1 = mk('lowpass', 1000), lp2 = mk('lowpass', 1000);
@@ -940,14 +943,16 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
     const k = s.getAudioTracks()[0]; if (!k) return;
     const again = () => { if (stream !== s || !active || document.hidden) return; const n = performance.now(), left = 4000 - (n - backAt); if (left > 0) { clearTimeout(backTimer); backTimer = setTimeout(again, left); return; } backAt = n; reopenMic(); };
     k.addEventListener('ended', again);
-    k.addEventListener('mute', () => { clearTimeout(backTimer); backTimer = setTimeout(() => { if (k.muted) again(); }, 2500); });
+    const paused = () => { if (stream !== s) return; clearTimeout(backTimer); backTimer = setTimeout(() => { if (k.muted) again(); }, 2500); };   /* (an older microphone's events mean nothing) */
+    k.addEventListener('mute', paused); if (k.muted) setTimeout(paused, 0);   /* it may arrive paused */
   }
   function reopenMic() { const w = want; stop(); want = w; start(); }
 
   function stop() {
     clearTimeout(backTimer);
+    if (TUNER_RETURN && document.hidden && (active || want)) resumeOnShow = true;
     gen++; want = false; clearTimeout(retTimer); retTimer = 0;
-    if (!active) { draw(true); return; }
+    if (!active) { if (stream) stream.getTracks().forEach((t) => t.stop()); stream = null; draw(true); return; }   /* also when start() failed after the microphone was given */
     active = false; cancelAnimationFrame(raf);
     nodes.forEach((n) => { try { n.disconnect(); } catch (_) {} }); nodes = [];
     if (stream) stream.getTracks().forEach((t) => t.stop());
@@ -964,7 +969,7 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
   function render() { tr.setStrings(strings()); if (anyNote && songNotes) nt.setNotes(songNotes().notes); draw(true); }
 
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') { resumeOnShow = active || want; if (active) { const w = resumeOnShow; stop(); resumeOnShow = w; } }
+    if (document.visibilityState === 'hidden') { resumeOnShow = active || want || (TUNER_RETURN && resumeOnShow); if (active) { const w = resumeOnShow; stop(); resumeOnShow = w; } }
     else if (resumeOnShow) { resumeOnShow = false; const v = $('#tunerView'); if (v && !v.hidden) { want = true; start(); } }
   });
   render();
