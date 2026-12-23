@@ -108,6 +108,9 @@ const fasterThan = (s) => TIME_SPEEDS.find((x) => x > s + 1e-6) || 1;
 const slowerThan = (s) => [...TIME_SPEEDS].reverse().find((x) => x < s - 1e-6) || TIME_SPEEDS[0];
 
 // ------------------------------------------------------------------ selection
+// Private lesson study. No module, preference or screen changes without the explicit link.
+const lessonTrial = new URLSearchParams(location.search).get('lessonLab') === '1';
+let lab;
 let song, version, pass, lineNo = 1, step = 'listen';
 let mainOnly = store.get('mainOnly2', true);
 const selectableVersions = s => s.versions.filter(v => !s.hiddenVersions?.includes(v.id));
@@ -342,7 +345,7 @@ const GUIDE_EXIT = true;
 let tunerAutoLock = null;
 let curScreen = null; const AWAKE_SCREENS = ['phraseView', 'lesson', 'tunerView', 'paceView', 'recordOudView', 'echoView', 'taqsimView', 'tremoloView', 'writeView', 'toneView'];   // screens that keep the screen on   // TUNE_FROM_LESSON: the string a lesson locked the tuner on; unlocked when he leaves the tuner
 let phraseStudy = null, instrumentStudy = null, contrast = null;
-function stopEverything() { contrast?.close(); phraseStudy?.close(); instrumentStudy?.close(); if (typeof lessonListen !== 'undefined') clearInterval(lessonListen.hfTimer); clearInterval(tuneGuideTimer); if (tunerAutoLock && tunerImpl && location.hash !== '#/tuner') { tunerImpl.tracker.lock(null); tunerAutoLock = null; } clearTimeout(guideTimer); repeat.cancel(); player.stop(); real.stop(); stopTakeAudio(); practice.stop(true); tuner.stop(); if (typeof pace !== 'undefined') pace.stop(); if (typeof oudRec !== 'undefined') oudRec.stop(); if (typeof coach !== 'undefined') coach.stop(); try { byEar.stop(true); } catch (_) {} }   // BY_EAR (try: byEar is made later in the file)
+function stopEverything() { lab?.leave(); contrast?.close(); phraseStudy?.close(); instrumentStudy?.close(); if (typeof lessonListen !== 'undefined') clearInterval(lessonListen.hfTimer); clearInterval(tuneGuideTimer); if (tunerAutoLock && tunerImpl && location.hash !== '#/tuner') { tunerImpl.tracker.lock(null); tunerAutoLock = null; } clearTimeout(guideTimer); repeat.cancel(); player.stop(); real.stop(); stopTakeAudio(); practice.stop(true); tuner.stop(); if (typeof pace !== 'undefined') pace.stop(); if (typeof oudRec !== 'undefined') oudRec.stop(); if (typeof coach !== 'undefined') coach.stop(); try { byEar.stop(true); } catch (_) {} }   // BY_EAR (try: byEar is made later in the file)
 function route() {
   const leftY = window.scrollY;   // MENUS_NAV: read before the screens change (a shorter page clamps it)
   stopEverything(); focus = null;
@@ -1936,6 +1939,7 @@ function renderLesson() {
   showBig(null);
   renderSpeeds(); renderLoop(); renderAllNotes(); renderEar(); renderSay(); renderDroneBtn(); capture.render();
   if (step === 'listen') lessonListen();
+  lab?.lesson(step === 'listen' && !earOn() && !guided && !capture.on);
   if (step === 'slow') lessonSlow();
   if (step === 'time') lessonTime();
   if (step === 'ear') byEar.render(); else byEar.leave();   // BY_EAR (js/by-ear.js): its own panel, the lesson's foot
@@ -2725,7 +2729,10 @@ const player = {
       // and one frame ahead (FRAME_LEAD): what this frame draws is on the glass about one frame later
       const now = (ac.currentTime - heardLag(ac) + FRAME_LEAD - t0) * speed + base;
       let cur = null, ci = -1; for (let k = 0; k < notes.length; k++) if (notes[k].t <= now) { cur = notes[k]; ci = k; }
-      if (cur && !practice.active) { showNow(cur, notes); musicMotion.frame(now, notes, ci, speed); }
+      if (cur && !practice.active) {
+        if (this.studyFrame) this.studyFrame(ci);
+        else { showNow(cur, notes); musicMotion.frame(now, notes, ci, speed); }
+      }
       if (ac.currentTime - t0 > end + 0.2) { this.stop(); onEnd && onEnd(); return; }
       this.raf = requestAnimationFrame(tick);
     };
@@ -4765,7 +4772,7 @@ async function checkUpdate() {
     }
   } catch (_) {}
 }
-registerOffline(message => { $('#offlineStatus').textContent = message; });
+if (!lessonTrial) registerOffline(message => { $('#offlineStatus').textContent = message; });
 checkUpdate();
 window.addEventListener('online', checkUpdate);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(); });
@@ -4868,6 +4875,18 @@ initStudy();
     listener.guardSpeech = impact.checked && speech.checked;
     store.set('trialSpeech',listener.guardSpeech);
   });
+}
+if (lessonTrial) {
+  try {
+    const { createLessonLab } = await import('./lesson-lab.js');
+    lab = createLessonLab({
+      get: () => ({ song, version, lineNo, count: lineCount(), notes: sectionNotes(), sound: soundNotes(), strings: STRINGS, courses: courses() }),
+      choices: () => SONGS.filter(s => !s.exercise && !s.hidden),
+      open(s, line) { if (s !== song) setSong(s); go('#/lesson/' + line + '/listen'); },
+      player, stopEverything, audioCtx,
+      closeLine: () => go('#/song')
+    });
+  } catch (err) { noteErr(err, 'lesson lab'); toast('Study unavailable. Standard lesson is ready.'); }
 }
 startIcons();   // one icon style for buttons (js/icons.js)
 if (upload.recover()) go('#/upload', true);

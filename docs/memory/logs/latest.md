@@ -124,6 +124,10 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 
 # The last seven days (newest first)
 
+### 2026-12-23 [codex] Private lesson lab · T79 · Order 222
+“Right now include a switch for two designs I can use in the app.” Added private query opt-in lessonLab=1 on a Listen route. Moves and Focus share the lesson audio player. js/lesson-lab.js, js/lab-neck.js and style-lesson-lab.css. Screen changes stay local. Clean pause, selection repeat, speed and saved appearance. Pick arrows are suggestions. No scoring or new tuning assumptions. Compare with the stock page by removing the query. No rollout. Chromium and WebKit tested at five viewport sizes including switching, pause, replay, light and dark. One long frame in settled WebKit. Run tools/lab/ui-tests/lesson-lab-v5.cjs from a private results directory. No hardware, broad audio regression, or native claim. Next review the two views with the owner, then test on iPhone before any integration.
+
+
 ### 2026-12-23 (14:54) [claude] Build 2026-12-23.932 is LIVE: a si or mi that changes its shade inside a song
 - Cause: the reader gives each degree one shade for the whole song. In one real song the player turns the si half flat for four seconds; all of them were written flat.
 - js/shade-run.js (SHADE_RUN, on), written at the very end of a reading: inside The Ear Pass such changes alter what it decides about the neighbours (found with UNSURE_KEEP: 5 sure notes became unsure).
