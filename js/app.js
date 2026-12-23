@@ -1644,7 +1644,7 @@ async function placeComparison(host, selected, ver, part, chart, excerpt = null)
       if (!(await decideMoment(selected, ver.id, raw.id, t, keep))) { toast('That note could not be changed.', 3000); return false; }
       toast(keep ? 'Kept as a note.' : 'Removed.', 2000); const h = comparisonContext?.host; clearComparison(); addSong(selected); if (selected === song) setPass(raw.id);
       // B2 (bug review): on the upload's result the panel is drawn again there, from the saved song; on the song page renderSong does it
-      if (h && h.isConnected && h.closest('#uploadView')) { const r0 = ver.passes.find((q) => q.id === raw.id), np = editedPass(selected, ver, r0, buildPass(r0)); placeComparison(h, selected, ver, np, np.notes, excerpt); } else renderSong(); return true;
+      if (h && h.isConnected && h.closest('#uploadView')) { const r0 = ver.passes.find((q) => q.id === raw.id), np = editedPass(selected, ver, r0, buildPass(r0), practisePass(selected, r0)); placeComparison(h, selected, ver, np, np.notes, excerpt); } else renderSong(); return true;
     } : null });
 }
 // SONG_V3: the song's own player: the real recording of the part (built in, or the one he loaded), else Listen with the app's oud
@@ -3036,7 +3036,7 @@ const upload = createUpload({ $, el, go, toast,
     const example = !s;
     const target = s || SONGS.find(x => x.id === 'hob-eih');
     const v = example ? target.versions.find(x => x.id === 'player-4') : target.versions[0];
-    const r0 = example ? v.passes[0] : editedRaw(target, v, v.passes[0]), part = example ? buildPass(r0) : editedPass(target, v, v.passes[0], buildPass(v.passes[0]));   // NOTE_CHANGE: with his edits
+    const r0 = example ? v.passes[0] : editedRaw(target, v, v.passes[0]), part = example ? buildPass(r0) : editedPass(target, v, v.passes[0], buildPass(v.passes[0]), practisePass(target, v.passes[0]));   // NOTE_CHANGE: with his edits, and the same last note of an emptied line as the lesson
     let notes = example ? part.notes.filter(n => n.t < 8) : part.notes, ver = r0 === v.passes[0] ? v : { ...v, passes: v.passes.map((q, k) => (k ? q : r0)) };
     if (offset) {   // notes and tremolo spans alike (plucks.js matches a span's strokes to its notes by pitch)
       notes = notes.map(n => ({ ...n, midi: n.midi + offset }));
