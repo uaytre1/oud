@@ -1,14 +1,14 @@
 // Private practice aid. Pitch height, distance in the scale, and a live intonation verdict
 // are three separate concepts. This helper never grades a microphone response.
-import { scaleSteps } from './by-ear-core.js';
+import { contourSVG, scaleSteps } from './by-ear-core.js';
 import { maqamOf } from './learn-mode.js';
 import scales from './songs/maqamat.js';
 import { NOTES } from './notes.js';
 
 export function movement(from, to, song) {
   const delta = to - from, amount = Math.abs(delta);
-  if (amount < .05) return { arrow: '→', name: 'Same', distance: 'Repeat' };
-  const arrow = delta > 0 ? '↑' : '↓', name = delta > 0 ? 'Up' : 'Down';
+  if (amount < .05) return { name: 'Same', distance: 'Repeat' };
+  const name = delta > 0 ? 'Up' : 'Down';
   const family = maqamOf(song);
   const tonic = /\bon (Do|Re|Mi|Fa|Sol|La|Si)(?![a-zA-Z♭♯#])/.exec(song?.maqam || '')?.[1];
   const v = family && tonic && song.maqamSure !== false && scales.versions.find(s =>
@@ -16,13 +16,13 @@ export function movement(from, to, song) {
   if (v) {
     const path = (delta > 0 ? v.lines.slice(0, 2) : v.lines.slice(2)).flat().map(k => NOTES[k].midi);
     const steps = Math.abs(scaleSteps(path, from, to, .08) ?? 0);
-    if (steps) return { arrow, name, distance: steps + (steps === 1 ? ' step' : ' steps') };
+    if (steps) return { name, distance: steps + (steps === 1 ? ' step' : ' steps') };
   }
   // Preserve quarter tones when no reliable scale path can be established.
   const tones = Math.round(amount * 2) / 4;
   const distance = tones === .25 ? '¼ tone' : tones === .5 ? '½ tone' : tones === .75 ? '¾ tone'
     : tones === 1 ? '1 tone' : tones > 0 ? tones + ' tones' : 'Slightly';
-  return { arrow, name, distance: Math.abs(2 * tones - amount) > .04 ? '≈ ' + distance : distance };
+  return { name, distance: Math.abs(2 * tones - amount) > .04 ? '≈ ' + distance : distance };
 }
 
 export function makeContour({ root, store, audioCtx, playNote, stopAll }) {
@@ -44,9 +44,41 @@ export function makeContour({ root, store, audioCtx, playNote, stopAll }) {
   };
   const [hear, shape, far, hide] = box.querySelectorAll('button');
   const line = box.querySelector('.hs-line'), help = box.querySelector('.hs-help');
-  let phrase = [], song, id, level = 0, idle = true, selected = null, generation = 0;
+  // T81. The By ear graph belongs directly above the same note centres.
+  // One horizontal baseline. No vertical scale or direction cards.
+  root.before(line);
+  const graphKey = 'earTrial.contour.v2';
+  let phrase = [], song, id, level = 1, idle = true, selected = null, generation = 0;
+  let current = -1, dots = [], targets = [];
+  const paint = () => {
+    if (line.hidden || !line.clientWidth || phrase.length < 2) return;
+    const w = line.clientWidth, h = line.clientHeight;
+    const bounds = line.getBoundingClientRect();
+    const xs = Array.from(root.children, item => {
+      const r = item.getBoundingClientRect();
+      return r.left + r.width / 2 - bounds.left;
+    });
+    if (xs.length !== phrase.length) return;
+    const states = phrase.map((_,i) => i === current ? 'now' : i === selected ? 'shown' : '');
+    const drawing = document.createElement('div');
+    drawing.innerHTML = contourSVG(phrase.map(n => n.midi), states, { w, h, rtl:true, xs });
+    const svg = drawing.firstElementChild;
+    dots = [...svg.querySelectorAll('.bc-dot')];
+    line.querySelector('svg')?.remove();
+    line.prepend(svg);
+    targets.forEach((b,i) => { b.style.left = xs[i]+'px'; b.style.width = (w/phrase.length)+'px'; });
+  };
+  const resize = new ResizeObserver(paint);
+  resize.observe(line);
+  resize.observe(root);
+
   const highlight = (i) => {
-    for (const [j, el] of [...line.children].entries()) el.classList.toggle('sounding', i === j);
+    if (current === i) return;
+    current = i;
+    dots.forEach((dot, j) => {
+      dot.classList.toggle('now', j===i);
+      dot.setAttribute('r', j===i ? 7 : 5);
+    });
   };
   function sample(start, end) {
     if (!idle || !phrase.length) return;
@@ -76,30 +108,43 @@ export function makeContour({ root, store, audioCtx, playNote, stopAll }) {
     choices.hidden = true;
     test.textContent = selected == null ? 'Test my ear' : 'Test this change';
     line.replaceChildren();
-    line.hidden = !level;
+    dots=[];targets=[];
+    line.hidden = !level || box.hidden;
+    root.classList.toggle('hs-linked', !line.hidden);
+    if (!box.hidden) line.style.setProperty('--count',phrase.length);
     shape.setAttribute('aria-expanded',String(!!level));
     shape.textContent = level ? 'Replay change' : 'Show shape';
-    shape.disabled = !!level && (!idle || selected == null);
-    far.hidden = level !== 1;
+    shape.hidden = !!level && (!idle || selected == null);
+    far.hidden = !level;
+    far.textContent = level === 2 ? 'Hide distances' : 'How far?';
     hide.hidden = !level;
     hear.disabled = !idle;
     help.textContent = !level ? 'Listen, then hum it before looking.' : idle
-      ? selected == null ? 'Tap an arrow to hear just that change.' : 'Replay notes '+selected+' and '+(selected+1)+' or try another arrow.'
+      ? selected == null ? 'Start on the right. Tap a dot to hear the change.' :
+        'Notes '+selected+' and '+(selected+1)+' · '+movement(phrase[selected-1].midi,phrase[selected].midi,song).distance
       : 'Follow the pitch. Up means higher in sound.';
-    if(!level) return;
+    if(line.hidden) return;
     for (let i = 0; i < phrase.length; i++) {
       const m = i ? movement(phrase[i-1].midi,phrase[i].midi,song) : null;
       const b = document.createElement('button'); b.type='button'; b.disabled=!idle;
-      const desc = !i ? 'Start' : level===2 ? m.distance : m.name;
-      b.innerHTML='<b aria-hidden="true">'+(i ? m.arrow : '·')+'</b><span>'+desc+'</span>';
+      b.className='hs-point';
+      if(i && level===2){
+        const gap=document.createElement('span');
+        gap.className='hs-gap';
+        gap.textContent=m.distance;
+        b.append(gap);
+      }
       b.setAttribute('aria-label',i ? 'Notes '+i+' and '+(i+1)+', '+m.name+(level===2?', '+m.distance:'') : 'First note');
       b.setAttribute('aria-pressed',String(i===selected));
       b.onclick=()=>{
-        if(i){selected=i;store.set('earTrial.pair.'+id,i);draw();line.children[i].focus({preventScroll:true});}
+        if(i){selected=i;store.set('earTrial.pair.'+id,i);draw();targets[i].focus({preventScroll:true});}
         sample(Math.max(0,i-1),i+1);
       };
+      targets.push(b);
       line.append(b);
     }
+    line.classList.toggle('with-distance',level===2);
+    paint();
   }
   let pair = 1;
   test.onclick = () => {
@@ -129,24 +174,24 @@ export function makeContour({ root, store, audioCtx, playNote, stopAll }) {
     sample(pair-1,pair+1);
   };
   hear.onclick=()=>sample(0,phrase.length);
-  shape.onclick=()=>{if(!level){level=1;draw();}else if(selected!=null)sample(selected-1,selected+1);};
-  far.onclick=()=>{level=2;draw();};
-  hide.onclick=()=>{level=0;draw();};
+  shape.onclick=()=>{if(!level){level=1;store.set(graphKey,true);draw();}else if(selected!=null)sample(selected-1,selected+1);};
+  far.onclick=()=>{level=level===2?1:2;draw();};
+  hide.onclick=()=>{level=0;store.set(graphKey,false);draw();};
   return {
     update(P,context,k,state) {
       const nextId=[context.song.id,context.version?.id,context.pass?.id,k,P.map(n=>n.midi).join('_')].join('.');
       const canPlay=state==='idle';
       if (nextId===id && canPlay===idle && !box.hidden) return;
-      ++generation;
+      ++generation;current=-1;
       if (nextId!==id) {
-        level=0;
+        level=store.get(graphKey,true)?1:0;
         const saved=store.get('earTrial.pair.'+nextId,null);
         selected=Number.isInteger(saved)&&saved>0&&saved<P.length?saved:null;
       }
       id=nextId;phrase=P;song=context.song;idle=canPlay;box.hidden=P.length<2;
       setListenOnly(!box.hidden);
-      if(!box.hidden) draw();
+      draw();
     },
-    stop(){++generation;highlight(-1);choices.hidden=true;}
+    stop(){++generation;highlight(-1);choices.hidden=true;id=null;}
   };
 }

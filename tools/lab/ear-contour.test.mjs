@@ -24,3 +24,16 @@ test('Show direction and scale distance separately', () => {
   assert.equal(movement(60,57,s).distance,'2 steps');
   assert.equal(movement(60,57,{ ...s, maqamSure:false }).distance,'1.5 tones');
 });
+
+test('Graph follows the lesson right to left and preserves pitch intervals', async () => {
+  const { contourPoints, contourSVG } = await import('../../js/by-ear-core.js');
+  const m = [50, 51.5, 51.5, 50.5, 53];
+  const p = contourPoints(m, 300, 56, 8, true);
+  assert.ok(p.slice(1).every((pt, i) => pt.x < p[i].x));
+  assert.equal(p[1].y, p[2].y);
+  assert.equal(p[0].y - p[1].y, 15);
+  assert.equal(p[3].y - p[2].y, 10);
+  const svg = contourSVG(m);
+  assert.equal(svg.match(/<circle/g).length, m.length);
+  assert.equal(svg.match(/<path/g).length, 1);
+});

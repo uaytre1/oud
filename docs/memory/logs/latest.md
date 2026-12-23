@@ -124,6 +124,10 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 
 # The last seven days (newest first)
 
+### 2026-12-23 [codex] T81 v2 • owner correction on phrase hints
+Use the existing By ear melody contour in Call and response. Supersedes the arrow experiment. One horizontal baseline, no vertical axis, one connected point per target, high pitches higher, equal pitches level. First point on the right. Reuse contourSVG from js/by-ear-core.js and the original .be-contour visual rules in style-byear.css. The player can hide it, and the quiz hides it before the answer. Keep interval text optional. Verified the private earLab switch in Chromium and WebKit at 320, 375 and 430 widths. No public or native release.
+
+
 ### 2026-12-23 [codex] T81 · hearing the changes in a phrase, private only
 Two URL flags off by default. refStep=1 adds whole-Hz tuning steps inside the supported 380–460 range. earLab=1 adds optional shape, distance, replay and a personalized two-note question to Call and response. js/ear-contour.js. Keeps the existing phrase grouping, which omits ornament and repeat flags. Heard examples are synthesized slowly. Start from the existing song, then work without the note names. No physical-device, microphone or learning claim. Chromium and WebKit simulated phones checked with reload at 390 Hz. node --test tools/lab/ear-contour.test.mjs covers directions, repeats, fractional pitch and A reference round trips. Next check live mic gating and remembered changes with actual players. Keep analyzer and stored source time independent.
 

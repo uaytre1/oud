@@ -27,12 +27,12 @@
 
 /* the contour: the line's up / down shape, no names (first note on the right, as the line reads) */
 #lesson #stage .be-shape { display: flex; justify-content: center; height: 56px; width: min(100%, calc(var(--n, 6) * 64px)); margin: 0 auto; }
-#lesson #stage .be-contour { width: 100%; height: 100%; overflow: visible; }
-#lesson #stage .be-contour .bc-line { fill: none; stroke: var(--edge); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-#lesson #stage .be-contour .bc-dot { fill: var(--card2); stroke: var(--edge); stroke-width: 2; transition: fill var(--m-quick), stroke var(--m-quick); }
-#lesson #stage .be-contour .bc-dot.shown { fill: var(--text); stroke: var(--text); }
-#lesson #stage .be-contour .bc-dot.ok { fill: var(--ok); stroke: var(--ok); }
-#lesson #stage .be-contour .bc-dot.now { fill: var(--pearl); stroke: var(--pearl-1); stroke-width: 3; }
+:is(#lesson #stage, #echoView .hs-line) .be-contour { width: 100%; height: 100%; overflow: visible; }
+:is(#lesson #stage, #echoView .hs-line) .be-contour .bc-line { fill: none; stroke: var(--edge); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+:is(#lesson #stage, #echoView .hs-line) .be-contour .bc-dot { fill: var(--card2); stroke: var(--edge); stroke-width: 2; transition: fill var(--m-quick), stroke var(--m-quick); }
+:is(#lesson #stage, #echoView .hs-line) .be-contour .bc-dot.shown { fill: var(--text); stroke: var(--text); }
+:is(#lesson #stage, #echoView .hs-line) .be-contour .bc-dot.ok { fill: var(--ok); stroke: var(--ok); }
+:is(#lesson #stage, #echoView .hs-line) .be-contour .bc-dot.now { fill: var(--pearl); stroke: var(--pearl-1); stroke-width: 3; }
 
 /* the notes: "?" until found; the name once found (green), given (plain) or peeked; "now" in pearl */
 /* B6: one row of equal cells, as wide as the contour above it (its dots are drawn at the cells' centres); never two rows */

@@ -176,7 +176,6 @@ export function createCoach(d) {
     P() { return this.phrases[this.k] || []; },
     draw(msg, cls) {
       const P = this.P();
-      contour?.update(P, ctx(), this.k, this.state);
       $('#ecCount').textContent = this.phrases.length ? `Phrase ${this.k + 1} of ${this.phrases.length}` : 'No phrases';
       const box = $('#ecBeads'); box.innerHTML = '';
       P.forEach((n, i) => {
@@ -184,6 +183,7 @@ export function createCoach(d) {
         const show = m === 'ok' || this.reveal;
         box.append(el('span', `ec-bead ${m}${i === this.j && this.state === 'respond' ? ' now' : ''}`, show ? `<bdi class="ar">${n.ar}</bdi>` : '?'));
       });
+      contour?.update(P, ctx(), this.k, this.state);
       if (msg != null) { const f = $('#ecMsg'); f.textContent = msg; f.className = 'ec-msg ' + (cls || ''); }
       $('#ecState').textContent = this.state === 'call' ? 'Listen…' : this.state === 'respond' ? 'Your turn' : '';
       $('#ecState').className = 'ec-state ' + this.state;

@@ -2394,13 +2394,21 @@ html[data-nav="back"]::view-transition-new(root) { animation-name: vt-from-left;
 /* EAR_CONTOUR. Isolated help for the existing Call and response screen. */
 .hear-steps { display:grid;gap:8px; }
 .hear-steps [hidden],.hear-steps[hidden] {display:none}
-.hs-controls,.hs-extra,.hs-line {display:flex;gap:6px;justify-content:center}
+.hs-controls,.hs-extra {display:flex;gap:6px;justify-content:center}
 .hear-steps button{flex:1;min-width:0;min-height:44px;border:1px solid var(--frame);border-radius:var(--r-tile);color:var(--text);background:var(--card2);font:600 var(--t-sub) var(--ui);padding:4px}
-.hear-steps .hs-line button{display:grid;place-items:center;gap:2px;min-height:70px;padding:3px 0;font-size:var(--t-cap)}
-.hs-line b{font-size:var(--t-card)}
-.hs-line button[aria-pressed=true]{border-color:var(--gold)}
-.hs-line button.sounding{background:var(--gold);color:var(--on-gold,#211805)}
-.hs-line button:disabled{opacity:1}
+/* The original By ear plot from style-byear.css. Note one sits on the right. */
+#echoView .hs-line[hidden]{display:none}
+#echoView .hs-line,#echoView .ec-beads.hs-linked{width:min(100%,320px);align-self:center}
+#echoView .ec-beads.hs-linked{flex-flow:row-reverse nowrap;gap:0;margin:0;min-height:46px}
+#echoView .ec-beads.hs-linked .ec-bead{display:flex;align-items:center;justify-content:center;min-width:0;flex:1;height:46px;border:0;padding:0;background:none}
+.hs-line{position:relative;height:74px;margin-top:4px;flex:none;border-bottom:1px solid var(--edge)}
+.hs-line .be-contour{display:block;pointer-events:none}
+.hs-line .hs-point{position:absolute;top:0;bottom:0;transform:translateX(-50%);border:0;background:transparent;box-shadow:none;padding:0;min-width:0;cursor:pointer;min-height:44px;opacity:1;touch-action:manipulation}
+.hs-line .hs-point:focus-visible{outline:2px solid var(--pearl);outline-offset:-2px}
+.hs-line .hs-point:disabled{cursor:default}
+.hs-line.with-distance{margin-bottom:22px}
+.hs-line .hs-gap{position:absolute;left:100%;top:calc(100% + 5px);width:max-content;transform:translateX(-50%);font:500 var(--t-cap) var(--ui);color:var(--muted);pointer-events:none}
+#echoView:has(.ec-beads.hs-linked) #ecState:empty{min-height:0;margin:0}
 .hs-help{font-size:var(--t-sub);color:var(--muted);text-align:center;margin:0}
 
 .hs-choices{display:flex;gap:6px;margin-top:8px}
