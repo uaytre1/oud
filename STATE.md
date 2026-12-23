@@ -24,7 +24,7 @@ Private investigation only. No change to the published build. Upload interruptio
 - Tested: the app's own page, off against on: one real song 9 notes changed, 9 of 9 agree with a pitch reader the rule does not use; three other songs equal note for note; nothing changed on the saved readings of 29 more recordings. 13 release checks, 359 unit tests, the public files compared, the song uploaded again on the public page: equal to the tested result.
 - NOT tested: a real iPhone, Safari, a second song that needs it. It lifts one kind of mistake in few songs, not the accuracy in general.
 - Off in the same build: UNSURE_KEEP (js/unsure-keep.js), 3 of 4 checkable notes right, not enough proof.
-- Accuracy on the real page, two well-worn songs: 262 of 293 known notes right (never written 13, wrong name 9, unsure 9), 12 extra.
+- On the real page, two well-worn songs: 262 of 293 notes agree with our own library versions (never written 13, wrong name 9, unsure 9), 12 extra. That compares builds; it is NOT the accuracy: the library was made by us from the same recordings, and some "extra" notes look like real strokes it lacks.
 - To go back: SHADE_RUN false, or restore/before-932 (build 931), with a tested backup. Songs already uploaded keep their old notes; upload again for the new ones.
 
 ## Before that: build 2026-12-23.931 (live 08:34 to 14:54)
