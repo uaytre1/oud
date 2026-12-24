@@ -124,6 +124,18 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 
 # The last seven days (newest first)
 
+### 2026-12-25 (fifth) [claude] The words are in layers: 39 doors, 93 inside them, 15 for when the agent is stuck (no app change, build 948)
+- Why: the owner wants it to choose smartly, run several words at once, and stay good when words are added. Two other-AI reviews were checked first; what held was used.
+- New: `docs/memory/core/word-map.md` (one home per word, "Use when", "Not when", night or not, how to choose, how to add one). `docs/memory/core/code-words.md`: MIC CHECK,
+  SONG CHECK, ANSWER CHECK, ROLLBACK, PUBLISH, SYNC IPHONE; CHECK FIRST and PARK IT start by themselves. `tools/guard/word_guess.py show "<WORD>"` gives steps and ways inside.
+- Mended in `tools/guard/agent_guard.py`: a phrase that ends in `*` never matched ("codex said ..."); the start text was over the app's limit, so new chats saw only its first 2,000 characters;
+  clashing phrases ("did you stop", "send it", "one by one"); an "ok" or "thanks" gets no list. Up to 3 words instead of 2.
+- `docs/memory/core/standing-rules.md`: rule 1 names the week's 90 % as the only stop; rule 13: what is noticed during a job goes on the list.
+- Measured: see "How far this can be trusted" in `docs/memory/core/code-words.md`. Blind on 70 real messages: 52 right before, 64 now, none wrong.
+- Tests: both changed test files kept in `tools/old-tests/` (new output text, new layers); seven new ones, a word without a home fails.
+- Not tested: a real new chat in the app, a real night, Codex. Way back: tag `before-layers-1225` (local), commit b175dbeb.
+- Next: the owner's use. A wrong word: `python3 tools/guard/word_guess.py add "<message>" "<WORD>"`.
+
 ### 2026-12-25 (fourth) [claude] A new feature starts with questions in detail; three more words; his message is split first (no app change, build 948)
 - Changed: `docs/memory/core/code-words.md` (new: NEW FEATURE with the detailed questions, EAR REPORT, PULSE CHECK, CHECK THE CLAIMS), `tools/guard/agent_guard.py`
   (split his message into its wishes and questions first; from his Pro Prompting project), `docs/memory/core/standing-rules.md` (a new feature may take more than 3 questions).

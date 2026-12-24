@@ -5,7 +5,7 @@ One page to follow the team. Agents update it after every step, and remove what 
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
 ## 2026-12-25 (Claude): how the agents work, the app is still 948
-- Each reply says what runs. The night's goals are kept on a page outside the chat. What the owner repeats is now a rule, with a usage plan and the oud wishes. A new feature starts with questions.
+- Each reply says what runs. The night's goals are kept on a page outside the chat. What the owner repeats is now a rule, with a usage plan and the oud wishes. A new feature starts with questions. The words are sorted in layers and several can run at once.
 - Found, not fixed yet: the tuner says "Tighten" on a right low فا with 5 strings; "Clean!" after a wrong note; a computer voice became a song; Update the notes can lose corrections.
 - Not tested: a real night, Codex, a real iPhone.
 - Next: the night run, build 949 first.

@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { readFileSync } from 'node:fs';
 
 const guard = fileURLToPath(new URL('../../guard/', import.meta.url));
 const say = (prompt, file = 'codex_words.py') => {
@@ -48,4 +49,53 @@ test('"new feature" brings the steps: look if it exists, then ask in detail', ()
 });
 test('Claude gets the same words as Codex', () => {
   assert.match(say('error analysis', 'agent_guard.py'), /Group the causes and count them/);
+});
+
+// ---- The layers (docs/memory/core/word-map.md). New words will be added: these tests say when one is lost, doubled or without a "Not when".
+const read = f => readFileSync(new URL('../../../' + f, import.meta.url), 'utf8');
+const key = x => ` ${x.toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim()} `;
+const map = read('docs/memory/core/word-map.md');
+const rows = (head, n) => map.split(head)[1].split('\n## ')[0].split('\n').filter(l => l.startsWith('| ')).map(l => l.slice(1, -1).split('|').map(c => c.trim())).filter(r => r.length === n).slice(1);
+const doors = rows('## 1. The front door', 4), inside = rows('## 2. Inside a door', 3), stuck = rows('## 3. When stuck', 2);
+const heads = ['docs/memory/core/code-words.md', 'tools/guard/agent-protocols.md'].flatMap(f => read(f).split(/\n(?=##)/).filter(b => b.startsWith('### ') && /^Say: /m.test(b)).map(b => b.split('\n')[0].slice(4)));
+
+test('every word has exactly one home, and every home has its steps', () => {
+  const homes = [...doors.map(r => r[0]), ...inside.map(r => r[1]), ...stuck.map(r => r[0])];
+  assert.equal(new Set(homes).size, homes.length, 'a word has two homes');
+  for (const h of heads) assert.ok(homes.some(w => key(h).includes(key(w))), `no home in word-map.md: ${h}`);
+  for (const w of homes) assert.ok(w === 'HARNESS' || heads.some(h => key(h).includes(key(w))), `no steps for ${w}`);
+  for (const r of inside) assert.ok(doors.some(d => d[0] === r[0]), `${r[1]} is inside a door that does not exist: ${r[0]}`);
+});
+test('every door says when, when not, and what happens at night; the list stays short enough to choose from', () => {
+  for (const [w, use, not, night] of doors) assert.ok(use.length > 8 && not.length > 8 && /^(yes|park)$/.test(night), w);
+  assert.ok(doors.length <= 42, `${doors.length} doors: put a new word inside a door instead`);
+  for (const file of ['agent_guard.py', 'codex_words.py']) assert.ok(say('please fix the thing and tell me '.repeat(60), file).length <= 9500);
+});
+test('only an ok or thanks: no list, and what runs goes on', () => {
+  for (const m of ['ok thanks', 'yes', 'haha nice', 'perfect thank you so much']) assert.doesNotMatch(say(m), /RCA = |Likely/, m);
+  assert.match(say('yes and push it'), /RCA = /);
+});
+test('several wishes give several words, in the order they were said', () => {
+  const t = say('codex said the tuner is slow. put it back how it was, and when its fine push it to main, im going to sleep').split('HIS WORDS, TRANSLATED')[1];
+  const at = ['CHECK THE CLAIMS', 'ROLLBACK', 'PUBLISH', 'NIGHT SHIFT'].map(w => t.indexOf('- ' + w));
+  assert.ok(at.every((x, i) => x > 0 && (!i || x > at[i - 1])), t);
+});
+test('a word inside a door leads to the door; a "when stuck" word is never heard in normal talk', () => {
+  assert.match(say('it used to work'), /- RCA, with BISECT/);
+  assert.match(say('should i start a new chat'), /- HANDOVER, with FRESH CHAT CHECK/);
+  for (const m of ['he gave me a warning about it', 'he should react to it', 'it says error', 'it found 3', 'he said ok']) assert.doesNotMatch(say(m), /HIS WORDS, TRANSLATED|CODE WORDS/, m);
+  assert.match(say('use tree of thoughts'), /3 distinct candidate/);
+});
+test('the steps of a word come with one command, with when, when not and the ways inside', () => {
+  const show = w => spawnSync('python3', ['-B', guard + 'word_guess.py', 'show', w], { encoding: 'utf8' }).stdout;
+  assert.match(show('mic check'), /Not when an uploaded recording[^]*PROOF: `MIC CHECK/);
+  assert.match(show('GAUNTLET LOOP'), /RATCHET: a number judges it/);
+  assert.match(show('NEW FEATURE'), /At night: park it/);
+  for (const [w] of doors) assert.ok(show(w).length > 300, w);
+});
+test('the start text fits: over about 10,000 characters the app shows a chat only the first 2,000', () => {
+  const r = spawnSync('python3', ['-B', guard + 'agent_guard.py'], { input: JSON.stringify({ hook_event_name: 'SessionStart', session_id: 'unit-test-size' }), encoding: 'utf8' });
+  const t = JSON.parse(r.stdout).hookSpecificOutput.additionalContext;
+  assert.ok(t.length <= 9500, String(t.length));
+  assert.match(t, /HE SHOULD NEVER HAVE TO REPEAT THESE[^]*37\. [^]*START THESE YOURSELF[^]*DOOM LOOP/);
 });

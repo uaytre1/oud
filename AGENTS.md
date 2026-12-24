@@ -95,6 +95,7 @@ Use the shared tool routine in `docs/memory/core/tool-routine.md` at session sta
 | How the owner works and what he has said | `docs/memory/core/owner.md` |
 | **What he should never have to repeat** (Codex and Antigravity: read it at every start) | `docs/memory/core/standing-rules.md` |
 | Turning the owner's message into a brief for another agent | `docs/memory/core/prompt-standard.md` |
+| Which word fits what the owner says, when not, and where a new word goes | `docs/memory/core/word-map.md` |
 | What a code word orders you to do, step by step | `docs/memory/core/code-words.md` |
 | Settled questions and rejected options | `docs/memory/core/decisions.md` |
 | Summary of the whole project, then the last seven days | `docs/memory/logs/latest.md` |

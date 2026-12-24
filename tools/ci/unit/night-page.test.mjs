@@ -76,9 +76,9 @@ test('the learned guesses: built from judged messages, taught a new one, silent 
     assert.doesNotMatch(ask('the pegs are loose'), /Likely, from how he spoke/);
     writeFileSync(join(dir, 'judged.json'), JSON.stringify({ words: { RCA: 'something is broken', 'NIGHT SHIFT': 'they go to sleep' }, messages: [{ text: 'the pegs are loose again', words: { RCA: 'pegs are loose' } }, { text: 'off to dreamland', words: { 'NIGHT SHIFT': 'off to dreamland' } }] }));
     assert.equal(run(tool, ['build']).status, 0);
-    assert.match(ask('the pegs are loose'), /one of them is right[^:]*: RCA, NIGHT SHIFT/);
+    assert.match(ask('the pegs are loose'), /can be wrong\): RCA, /);
     assert.match(run(tool, ['add', 'counting sheep now', 'NIGHT SHIFT']).stdout, /from 3 messages/);
-    assert.match(ask('counting sheep'), /: NIGHT SHIFT, RCA/);
+    assert.match(ask('counting sheep'), /can be wrong\): NIGHT SHIFT, /);
     assert.notEqual(run(tool, ['add', 'x', 'NO SUCH WORD']).status, 0);
   } finally { rmSync(dir, { recursive: true, force: true }); rmSync(`/tmp/oud-agent-guard/${A}.json`, { force: true }); }
 });

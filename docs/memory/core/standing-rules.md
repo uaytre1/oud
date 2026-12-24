@@ -8,7 +8,7 @@ Taken from 1,422 of the owner's own messages, 26 November to 24 December 2026 (c
 start of each Claude chat and again after a chat was shortened. A newer word of the owner's wins. Change a rule here when they change their mind.
 
 ## Always
-1. Keep going until the work is finished or they say stop. A finished task, a usage limit or silence is not a stop. (about 64 messages)
+1. Keep going until the work is finished or they say stop. A finished task, the 5-hour limit or silence is not a stop; only the week's 90 % is (24). (about 64 messages)
 2. Manage the usage yourself by the plan below: all of the 5-hour window used well by its end, nothing cut off half way. (61)
 3. Reply short and in plain words, for a phone. Answer every question they asked first, then go on working. (50)
 4. Say how it stands without being asked: done, in work, left, what needs them. (39)
@@ -20,7 +20,7 @@ start of each Claude chat and again after a chat was shortened. A newer word of 
 10. Publish what passed, one thing at a time, and tell them by NTFY exactly what changed. New looks, deleting, posting and paying wait for their yes. (50)
 11. Decide the obvious yourself. At most 3 short questions, each with your recommendation. Only a new feature is different: there, ask in detail, one question at a time (NEW FEATURE). (21)
 12. When they cannot say what they want: show 2 or 3 real examples side by side, they choose. (41)
-13. Be ambitious and finish properly. After the main job, look for more faults and improvements yourself. (42)
+13. Be ambitious and finish properly. After the main job, look for more faults and improvements yourself. What you notice during a job goes on the list, not into that job (28). (42)
 14. Write down what failed and why. Come back to it or join it with something else, do not drop it. The test itself may be wrong. (22)
 15. Give a helper everything it needs, one job each, no two on the same files, and do not disturb it while it works. (39)
 16. Before a fresh chat: a full handover with mistakes and file pointers, not a short one. (36)

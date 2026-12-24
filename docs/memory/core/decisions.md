@@ -94,6 +94,8 @@ These are local candidates. Eleven flow tests passed in each of desktop WebKit a
 - Rejected: shortening or deleting entries; a size limit of 10 KB, which nobody followed (the file had reached 523 KB).
 
 ## 2026-12-15 Code words: one word orders a whole process (Claude)
+- **2026-12-25, the words are in layers** (`docs/memory/core/word-map.md`). Rejected: one flat list (the choice gets worse with each word), locking the thinking tricks behind their name (the owner never says
+  names; the agent takes them when stuck), hiding "Running: nothing special", switching HOLD POINT off at night, more doors than about 40.
 - Decided (owner: engineering work has keywords "that everyone understands and can mean very complex stuff. Even a certain
   process"): 18 words in `docs/memory/core/code-words.md`, each with steps and a proof line. The guard hook adds the steps
   when the owner uses a word in a Claude session; it only adds text and never blocks.
