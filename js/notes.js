@@ -136,7 +136,8 @@ export { noteHTML, notesHTML, arNotes, octaveOf, isNoteName } from './note-name.
 // SF_ALL (24 December, the owner: "it should say string 1, finger 1 ... really simply. S1, F1. Many people don't know the note names"):
 //   S2·F1 under every note, on every screen where a note is heard, played or taught, in one form (sfHTML below; its looks: style-sf.css).
 //   On for everybody; Settings turns it off (store 'sfAll'), and then every screen is as before. false: no label and no row in Settings.
-export const SHOW = { HOME_MI: true, EDIT_CLEAN: true, OWN_NECK: true, PLACE_TRUE: true, MAYBE: true, HOME_SCALE: true, UNSURE_SEEN: true, UNSURE_STROKE: true, MAYBE_GAME: true, LOW_SAID: true, SF_ALL: true };
+// HINT_ROOM (24 December): in Slowly a tall note name no longer covers the line above it (style-sf.css). false: as before.
+export const SHOW = { HOME_MI: true, EDIT_CLEAN: true, OWN_NECK: true, PLACE_TRUE: true, MAYBE: true, HOME_SCALE: true, UNSURE_SEEN: true, UNSURE_STROKE: true, MAYBE_GAME: true, LOW_SAID: true, SF_ALL: true, HINT_ROOM: true };
 const TONIC_AR = { 'Do♯': 'دو♯', Do: 'دو', Re: 'ري', 'Mi♭': 'مي♭', Mi: 'مي½♭', 'Fa♯': 'فا♯', Fa: 'فا', Sol: 'صول', 'La♭': 'لا♭', La: 'لا', 'Si♭': 'سي♭', Si: 'سي♮' };
 const TONIC_PC = { Do: 0, Re: 2, Mi: 4, Fa: 5, Sol: 7, La: 9, Si: 11 };
 const homeAr = (fam, n, half) => (half ? TONIC_AR[n].replace(/[♭♯♮]|½♭/g, '') + '½♭' : n === 'Mi' && !/^sikah$/i.test(fam) ? 'مي♮' : TONIC_AR[n]);

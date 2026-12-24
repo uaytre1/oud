@@ -2,7 +2,7 @@
    and finger under each note"), so with it off each screen is exactly as before. Shared tokens only (tools/lint_css.py).
    Sizes, read from a phone on a stand: a note in a row 17 px (15 px where the row is full), the note in play 34 px. */
 html.sf-on .sf { display: block; direction: ltr; unicode-bidi: isolate; font: 650 var(--t-row)/1.15 var(--ui); letter-spacing: 0; color: inherit; white-space: nowrap; font-variant-numeric: tabular-nums; }
-html.sf-on .sf b { font-weight: inherit; }
+html.sf-on .sf b { display: inline; font: inherit; color: inherit; }
 html.sf-on .sf i { font-style: normal; font-weight: inherit; }
 /* no room beside each other: the string over the finger */
 html.sf-on .sf.stack { font-size: var(--t-sub); line-height: 1.1; text-align: center; }
@@ -17,22 +17,44 @@ html.sf-on .sf-in { display: inline-block; font-size: var(--t-sub); margin-inlin
 #lesson.showing-result #stage .sf-key, #lesson.practising #stage .sf-key:not([hidden]) { visibility: hidden; }
 
 /* ---- the lesson: the line's chips (Listen, Slowly, the whole song, warm-ups, scales, drills, Today's lesson) ---- */
-html.sf-on #lesson #stage #strip { gap: 6px; }
-html.sf-on #lesson #stage #strip .chip { padding-inline: 6px; }
-html.sf-on #lesson #stage #strip .chip .sf { display: block; margin: 1px 0 0; font-size: var(--t-row); line-height: 1.15; color: inherit; }
-html.sf-on #lesson #stage #strip .chip .rs, html.sf-on #lesson #stage #strip .chip .x { margin-top: 1px; }
-html.sf-on #lesson #stage .big-where { min-height: 39px; margin-top: 0; }
+/* the label costs a row 10 px, not 20 (13 with the air under ي): the name, the label and the strokes stand closer, so the note and the neck keep their size */
+html.sf-on #lesson #stage #strip { gap: 5px 6px; padding-top: 8px; }
+@media (max-width: 767px) { html.sf-on #lesson:not([data-step=listen]) #stage #strip { margin-top: 4px; } }
+@media (min-width: 768px) and (min-height: 600px) { #lesson #stage .big > .sf-key { grid-area: where; margin-top: 46px; } }   /* a tablet's grid: right under the label it explains */
+html.sf-on #lesson #stage #strip .chip { padding: 1px 6px; }
+html.sf-on #lesson #stage #strip .chip .ar { line-height: 1.08; }
+html.sf-on #lesson #stage #strip .chip .sf { display: block; margin: 3px 0 0; font-size: var(--t-row); line-height: 18px; color: inherit; }
+html.sf-on #lesson #stage #strip .chip .rs, html.sf-on #lesson #stage #strip .chip .x { height: 14px; line-height: 14px; margin-top: 0; }
+/* the longest lines, where the app already draws the note and the neck smaller: the label one size down, so no line scrolls that did not before */
+html.sf-on #lesson.fit-b #stage #strip { gap: 3px 4px; margin-top: 6px; }
+html.sf-on #lesson.fit-b #stage #strip .chip { padding-inline: 4px; min-width: 48px; }
+html.sf-on #lesson.fit-b #stage #strip .chip .sf { margin-top: 2px; font-size: var(--t-sub); line-height: 16px; }
+html.sf-on #lesson #stage .big-where { min-height: 34px; margin-top: 0; }
+html.sf-on #lesson #stage .big-where .sf-big { line-height: 34px; }
 html.sf-on #lesson.byear:not(.reveal) #stage .sf-key, html.capture .sf-key { display: none; }
 
 /* ---- In time: the moving chips ---- */
 html.sf-on #lesson #stage .lchip .sf { display: block; margin: 1px 0 0; font-size: var(--t-card); line-height: 1.1; color: inherit; }
 html.sf-on #lesson #stage .lchip.tight .sf { font-size: var(--t-row); }
-html.sf-on #lesson #stage .lchip :is(.sf.stack), html.sf-on #lesson #stage .lchip.grace .sf { font-size: var(--t-sub); line-height: 1; }
+html.sf-on #lesson #stage .lchip :is(.sf.stack), html.sf-on #lesson #stage .lchip.grace .sf { margin-top: 3px; font-size: var(--t-sub); line-height: 1; }
 html.sf-on #lesson #stage .lchip.grace .lc { padding: 0 4px; }
 @media (min-height: 701px) {   /* a full-height lane has the room for a taller chip in each of its two rows */
   html.sf-on #lesson #stage .lchip.tight.row-a { top: calc(50% - 42px - 48px); }
   html.sf-on #lesson #stage .lchip.tight.row-b { top: calc(50% - 42px + 48px); }
   html.sf-on #lesson #stage .lchip.tight.row-a .lc, html.sf-on #lesson #stage .lchip.tight.row-b .lc { height: 84px; }
+}
+@media (max-height: 700px) {   /* short phones: a lower lane, so a little less for the name's air */
+  html.sf-on #lesson #stage .lchip.tight .ar { line-height: 1; }
+  html.sf-on #lesson #stage .lchip.tight .sf { margin-top: 1px; }
+  html.sf-on #lesson #stage .lchip.tight.row-a { top: calc(50% - 34px - 36px); }
+  html.sf-on #lesson #stage .lchip.tight.row-b { top: calc(50% - 34px + 36px); }
+  html.sf-on #lesson #stage .lchip.tight.row-a .lc, html.sf-on #lesson #stage .lchip.tight.row-b .lc { height: 68px; }
+}
+@media (max-height: 600px) {
+  html.sf-on #lesson #stage .lchip.tight:not(.fit-s, .fit-xs) .ar { font-size: var(--t-title); }
+  html.sf-on #lesson #stage .lchip.tight.row-a { top: calc(50% - 30px - 32px); }
+  html.sf-on #lesson #stage .lchip.tight.row-b { top: calc(50% - 30px + 32px); }
+  html.sf-on #lesson #stage .lchip.tight.row-a .lc, html.sf-on #lesson #stage .lchip.tight.row-b .lc { height: 60px; }
 }
 
 /* ---- By ear, after a name is known ---- */
@@ -42,7 +64,7 @@ html.sf-on #lesson #stage .be-hint { min-height: 39px; }
 html.sf-on #lesson #stage .be-hint .sf-big { vertical-align: middle; }
 
 /* ---- the song's page ---- */
-html.sf-on #songView .sg-notes:not(.join-help):not([dir="ltr"]) { display: flex; flex-wrap: wrap; gap: 4px 14px; line-height: 1.25; }
+html.sf-on #songView .sg-notes:not(.join-help):not([dir="ltr"]) { display: flex; flex-wrap: wrap; gap: 4px 8px; line-height: 1.25; }
 html.sf-on #songView .sg-notes .ng { display: inline-flex; flex-direction: column; align-items: center; }
 
 /* ---- results, my take, the real recording ---- */
@@ -62,7 +84,28 @@ html.sf-on .eh-note { min-height: 52px; }
 html.sf-on .eh-note .sf { font-size: var(--t-sub); }
 html.sf-on .pbox .sf { font-size: var(--t-row); margin-top: 3px; }
 html.sf-on .pbox .sf.stack { font-size: var(--t-sub); }
-html.sf-on .pbox:has(.sf.stack) { height: 80px; }
+html.sf-on .pbox:has(.sf.stack) { width: 39px; height: 80px; border-width: 1px; }
+html.sf-on .pbox:has(small):has(.sf.stack) { height: 88px; }
+html.sf-on .pace-note .sf-big { display: block; }
 html.sf-on #toNote .sf-big { margin-inline-start: 12px; vertical-align: middle; }
 html.sf-on #pacePattern[data-n="3"] .pbox .sf, html.sf-on #pacePattern[data-n="4"] .pbox .sf { font-size: var(--t-sub); }
 html.sf-on .ct-row-notes bdi { flex-direction: column; min-height: 78px; }
+html.sf-on .ct-row-notes bdi > span:first-child { white-space: nowrap; }
+html.sf-on .ec-beads { gap: 6px; }
+html.sf-on .ec-bead { min-width: 48px; padding: 0 5px; }
+html.sf-on #lesson #stage .result .r-beads > span { padding-inline: 5px; }
+html.sf-on #lesson #stage .be-hint .sf-big { color: var(--text); }
+
+/* HINT_ROOM (js/notes.js, on or off by itself): in Slowly a tall name (لا, فا, صول) covered "Play the highlighted note when ready.". The free space is
+   under the note, over its words, so only the note steps down and nothing else moves */
+@media (max-width: 767px) and (min-height: 601px) {
+  html.hint-room:not(.capture) #lesson[data-step=slow] #stage .note-box.tall { position: relative; top: 25px; }
+}
+@media (min-width: 768px) and (min-height: 600px) {   /* a tablet: in Listen too, the line stands above the note there */
+  html.hint-room:not(.capture) #lesson:is([data-step=slow], [data-step=listen]) #stage .note-box.tall { position: relative; top: 28px; }
+}
+
+/* Taqsim: five notes stay in one row */
+html.sf-on .tq-line .wr-chip { padding-inline: 5px; }
+html.sf-on .tq-line .wr-chip .sf { font-size: var(--t-sub); }
+html.sf-on .tq-line { gap: 4px; }

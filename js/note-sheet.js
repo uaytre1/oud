@@ -7,7 +7,7 @@
 // SHEET_SAVE (2026-12-13, audit 15 items 1-6): built ahead (buildNoteSheet) for the preview sheet, saved by saveFiles inside
 // the Save tap; labels placed by measured ink, the line number on the right, the header fitted to the width.
 // window.__noteSheet (tests, tools/lab/ui-tests/note-sheet.cjs): every page's size, its rows and every text drawn.
-import { octaveOf, maqamLabel, arNotes, SHOW, maybeMaqam } from './notes.js';
+import { octaveOf, maqamLabel, arNotes, SHOW, maybeMaqam, sfOn, sfText } from './notes.js';
 import { linesOf, groupsOf, xLabel, touchLabel } from './library.js';
 import { MAQAM_NAME, MAQAM_AR } from './learn-mode.js';
 
@@ -17,6 +17,7 @@ const PAD = 40, NUM_W = 34;           // side margin; the line-number column (RI
 const NOTE = 30, TAG = 16, SMALL = 13;   // logical type sizes; 13 x 2 = 26 px is the smallest text drawn
 export const MIN_TEXT_PX = SMALL * S;
 const ROW_TOP = 36, LINE_GAP = 14, GAP = 22;   // a row's baseline below its top; space between lines; between cells
+const SF = 18;   // SF_ALL (js/notes.js): the string and finger under each name
 const UNDER_GAP = 6, TOUCH_SIZE = SMALL;   // the clear space under a name's descenders; the size of a tremolo's touches line
 // a sign as the app draws it (style.css .nsign): the UI font at .62 em, raised .38 em, .06 em from the letters
 const SIGN_EM = 0.62, SIGN_UP = 0.38, SIGN_GAP = 0.06;
@@ -81,7 +82,7 @@ function cellsOf(ctx, line, T) {   // a chip's mark alone, as the lesson's chips
   return groupsOf(line.filter((x) => !x.grace)).map((g) => {
     const name = clean(g.ar), o = ornOf(g), kind = o && ORN[o.kind] ? o.kind : null;
     const cnt = g.count > 1 ? xLabel(g) : '', under = [cnt ? isoCount(arNotes(cnt)) : '', octaveOf(g), g.unsure ? '؟' : ''].filter(Boolean).join('  ');   // UNSURE_SEEN (js/notes.js): ؟ under a note the reading was not sure of
-    const touch = arNotes(clean(touchLabel(g)));
+    const touch = arNotes(clean(touchLabel(g))), sf = sfOn() ? sfText(g, '·') : '';
     const [base, sign] = splitSign(name);
     ctx.direction = 'rtl';
     ctx.font = `600 ${NOTE}px ${T.ar}`; const baseW = ctx.measureText(base).width;
@@ -90,8 +91,9 @@ function cellsOf(ctx, line, T) {   // a chip's mark alone, as the lesson's chips
     ctx.font = `600 ${TAG}px ${T.ui}, ${T.ar}`; const underW = under ? ctx.measureText(under).width : 0;
     ctx.font = `500 ${TOUCH_SIZE}px ${T.ui}, ${T.ar}`; const touchW = touch ? ctx.measureText(touch).width : 0;
     ctx.direction = 'ltr';
+    ctx.font = `650 ${SF}px ${T.ui}`; const sfW = sf ? ctx.measureText(sf).width : 0;
     const ornW = kind ? drawOrn(ctx, kind, 0, 0, ORN_SIZE, '', true) + 5 : 0;
-    return { g, name, base, sign, baseW, cnt, under, touch, kind, nameW, ornW, underW, touchW, w: Math.max(nameW + ornW, underW, touchW) };
+    return { g, name, base, sign, baseW, cnt, under, touch, sf, sfW, kind, nameW, ornW, underW, touchW, w: Math.max(nameW + ornW, underW, touchW, sfW) };
   });
 }
 
@@ -166,6 +168,7 @@ function header(ctx, info, T, page, pages, draw) {
   if (tu && Number.isFinite(tu.offset) && Math.abs(tu.offset) >= 0.1) bits.push(`recording ${Math.round(Math.abs(tu.offset) * 100)} cents ${tu.offset < 0 ? 'low' : 'high'}`);
   if (refHz && Math.round(refHz) !== 440) bits.push(`A = ${Math.round(refHz)} Hz`);
   if (pass.notes.some((n) => n.unsure)) bits.push('؟ = unsure');
+  if (sfOn()) bits.push('S = string (S1 is the thinnest), F = finger');
   if (pages > 1) bits.push(`Page ${page + 1} of ${pages}`);
   const info2 = fitText(ctx, arNotes(bits.join('  ·  ')), (z) => `500 ${z}px ${T.ui}, ${T.ar}`, 15, 14, maxW, '  ·  ');
   block(info2.lines, info2.size, 500, `${T.ui}, ${T.ar}`, T.muted, 'ltr', 4, { raw: true });
@@ -212,7 +215,8 @@ export async function makeNoteSheet(info) {
   // the names (ري مي سي), the touches line UNDER_GAP / 2 below the count line
   const nm = metric(probe, `600 ${NOTE}px ${T.ar}`, 'ري مي سي صول دو'), um = metric(probe, `600 ${TAG}px ${T.ui}, ${T.ar}`, '×12 قرار رش');
   const tm = metric(probe, `500 ${TOUCH_SIZE}px ${T.ui}, ${T.ar}`, '+ فا صول سي♭');
-  const UNDER_DY = Math.ceil(nm.d + UNDER_GAP + um.a), TOUCH_DY = Math.ceil(UNDER_DY + um.d + UNDER_GAP / 2 + tm.a);
+  const sm = metric(probe, `650 ${SF}px ${T.ui}`, 'S2·F1'), SF_DY = Math.ceil(nm.d + UNDER_GAP + sm.a), SF_H = sfOn() ? Math.ceil(sm.a + sm.d + UNDER_GAP) : 0;
+  const UNDER_DY = Math.ceil(nm.d + UNDER_GAP + um.a) + SF_H, TOUCH_DY = Math.ceil(UNDER_DY + um.d + UNDER_GAP / 2 + tm.a);
   const ROW_H = Math.ceil(ROW_TOP + UNDER_DY + um.d + 8), TOUCH_H = Math.ceil(TOUCH_DY - UNDER_DY - um.d + tm.d);
   const rowH = (row) => ROW_H + (row.some((c) => c.touch) ? TOUCH_H : 0);
   const lines = linesOf(pass.notes).map((ln, k) => {
@@ -271,6 +275,7 @@ export async function makeNoteSheet(info) {
           draw(c.base, nx, base, { size: NOTE, weight: 600, family: T.ar, color: T.text, align: 'left', dir: 'rtl', role: 'name', ...tag });
           if (c.sign) draw(c.sign, nx + c.baseW + NOTE * SIGN_GAP, base - NOTE * SIGN_UP, { size: NOTE * SIGN_EM, weight: 600, family: T.ui, color: T.text, align: 'left', dir: 'ltr', sign: true, role: 'sign', ...tag });
           const ux = (w) => Math.max(c.x0 + w / 2, Math.min(mid, c.x1 - w / 2));
+          if (c.sf) draw(c.sf, ux(c.sfW), base + SF_DY, { size: SF, weight: 650, family: T.ui, color: T.text, align: 'center', dir: 'ltr', raw: true, role: 'sf', ...tag });
           if (c.under) draw(c.under, ux(c.underW), base + UNDER_DY, { size: TAG, weight: 600, family: `${T.ui}, ${T.ar}`, color: T.muted, align: 'center', dir: 'rtl', raw: true, role: 'under', ...tag });
           if (c.touch) draw(c.touch, ux(c.touchW), base + TOUCH_DY, { size: TOUCH_SIZE, weight: 500, family: `${T.ui}, ${T.ar}`, color: T.faint, align: 'center', dir: 'rtl', raw: true, role: 'touch', ...tag });
         }

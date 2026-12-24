@@ -78,7 +78,7 @@ const sf = (n) => `S${n.string}·${n.under ? 'low' : n.high ? 'high' : n.finger 
 const unsureSay = (n) => (n.unsureOf ? `${n.unsureOf} unsure · ` : n.unsure ? 'Unsure · ' : '');
 const whereSay = (n) => (sfOn() ? unsureSay(n) + sfText(n) : where(n));
 const whereHTML = (n, extra = '') => (sfOn() ? `${unsureSay(n) ? `<span class="sf-more">${unsureSay(n)}</span>` : ''}${sfHTML(n, 'sf-big')}${extra ? `<span class="sf-more">${extra}</span>` : ''}` : where(n) + extra);
-setSf(store.get('sfAll', true));
+setSf(store.get('sfAll', true)); document.documentElement.classList.toggle('hint-room', SHOW.HINT_ROOM);
 const arSpan = (s) => s.replace(/([؀-ۿ]+)/g, '<bdi class="ar">$1</bdi>');
 const pct = (v) => `${Math.round(v * 100)}%`;
 
@@ -2068,8 +2068,9 @@ function flushBig() {
 function drawBig(n, next, extra) {
   { const L = $('#lesson'), c = n && n.i != null && L.classList.contains('memory') ? $$('#strip .chip').find((x) => n.i >= +x.dataset.i && n.i <= +x.dataset.last) : null;
     L.classList.toggle('memnow', !!(c && c.classList.contains('mem') && !c.classList.contains('ok'))); }   // REMEMBER_IT
-  $('#bigNote').textContent = n ? n.ar : '—';
-  $('#bigWhere').innerHTML = n ? whereHTML(n, extra || '') : ''; if (n && sfOn()) $('#bigWhere').setAttribute('aria-label', where(n) + (extra || '')); else $('#bigWhere').removeAttribute('aria-label');
+  $('#bigNote').textContent = n ? n.ar : '—'; $('#bigNote').parentElement.classList.toggle('tall', !!n && /[اأآل]/.test(n.ar));   // HINT_ROOM
+  { const w = $('#bigWhere'); w.innerHTML = n ? whereHTML(n, extra || '') : '';   // SF_ALL: a screen reader still hears the words
+    if (n && sfOn()) { w.setAttribute('role', 'img'); w.setAttribute('aria-label', where(n) + (extra || '')); } else { w.removeAttribute('role'); w.removeAttribute('aria-label'); } }
   $('#neck').innerHTML = neckSVG(n, othersOnString(n));
   // NEXT_CLEAR (the owner: "He should know where to play"): the next note with its string and finger, then the ones after it
   $('#bigNext').innerHTML = next?.length ? `<span class="nx1"><span class="next-lbl">Next</span> <bdi class="ar">${next[0].ar}</bdi> <small>${whereSay(next[0])}</small></span>` : '';
@@ -2677,7 +2678,7 @@ const lane = {
           if (fit) g.el.classList.remove(fit); if (f) g.el.classList.add(f); fit = f;
           need = Math.ceil(ar.getBoundingClientRect().width) + 12; if (need <= room) break;   // 4 + 4 padding, 2 + 2 border
         }
-        g.el.firstChild.style.width = `${Math.max(room, need, lab ? Math.ceil(labW) + 8 : 0)}px`;
+        g.el.firstChild.style.width = `${Math.max(room, need, lab ? Math.ceil(labW) + 6 : 0)}px`;
       }
       g.hw = (g.el.offsetWidth || 72) / 2;   // LANE_FIT
     });

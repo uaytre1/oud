@@ -169,9 +169,10 @@ export function createContrast({ $, scale, where }) {
         b.lang = 'ar';
         b.dir = 'ltr';
         if (j === current.pivot) b.className = 'ct-pivot';
-        b.textContent = challenged !== null && j === current.pivot ? '?' : n.ar;
+        const said = challenged !== null && j === current.pivot ? '?' : n.ar, place = said === '?' ? '' : sfHTML(n);   // SF_ALL (js/notes.js): never beside the question
+        if (place) b.innerHTML = '<span>' + said + '</span>' + place;
+        else b.textContent = said;
         b.dataset.index = String(j);
-        if (b.textContent !== '?') b.insertAdjacentHTML('beforeend', sfHTML(n));   // SF_ALL: never beside the question
         line.append(b);
       });
       card.append(line);
