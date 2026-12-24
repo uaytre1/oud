@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const guard = fileURLToPath(new URL('../../guard/agent_guard.py', import.meta.url));
-const A = 'unit-night-a', B = 'unit-night-b';
+const A = `unit-night-a-${process.pid}`, B = `unit-night-b-${process.pid}`;   // two runs at once never share a state file
 
 test('the night page', () => {
   const dir = mkdtempSync(join(tmpdir(), 'night-')), page = join(dir, 'TONIGHT.md'), owner = join(dir, 'night-owner');
@@ -31,6 +31,12 @@ test('the night page', () => {
     // another chat never takes a running night by a shell command
     hook(A, 'PostToolUse', { tool_name: 'Bash', tool_input: { command: "sed -i '' 's/a/b/' TONIGHT.md" } }); assert.equal(held(A), false); assert.equal(held(B), true);
     assert.match(hook(B, 'UserPromptSubmit', { prompt: 'Night check' }), /choose its method yourself[^]*CHECK FIRST, BASELINE, its method, LOOP[^]*PARK IT/);
+    // a long page: what is done goes, the newest line of "Where I am" stays; a finished list is not a stop
+    hook(B, 'PreToolUse', { tool_name: 'Write', tool_input: { file_path: page } });
+    write('ON', '- [x] old job ' + 'x'.repeat(3000) + '\n- [ ] next job\n\n## Where I am\n' + '- step\n'.repeat(400) + '- newest step');
+    assert.match(hook(B, 'SessionStart', { source: 'compact' }), /next job[^]*newest step/);
+    write('ON', '- [x] only job');
+    assert.match(hook(B, 'UserPromptSubmit', { prompt: 'Night check' }), /not a stop[^]*REFINE ROUNDS/);
     write('ON', '- [x] first job\n- [ ] second job');
     hook(A, 'PreToolUse', { tool_name: 'Write', tool_input: { file_path: page } });
     // after the chat was shortened the whole page is back; another chat only hears that a night is on

@@ -409,7 +409,9 @@ His going to sleep is the whole order: set all of this up without asking. It als
    (b) The Mac kept awake, and one line to him if it is not on the charger. (c) Two wake-ups an hour that say "Night check: read
    HANDOVER/TONIGHT.md and go on" (they also bring the work back after a usage limit).
 1. After every step, update the page: done, half done (branch, commit), next exact step. The guard shows it again after the chat was
-   shortened, and does not let that chat stop while goals are open. Set `Status: OFF` when the goals are closed or he says stop.
+   shortened, and does not let that chat stop while goals are open. A finished list is not a stop (order 273): the last goal is always
+   REFINE ROUNDS (a fresh critic, the worst fault, mend, compare, keep only what is better, next), never ticked. `Status: OFF` only when he says stop.
+   Every change: its own build, restore tag and on/off switch. A really new look: built with its switch off, pictures for the morning.
    Every job, from the first to the last, goes: CHECK FIRST, BASELINE, its own method, LOOP (one change, test, keep only what is better, until its stop
    rule), FAT, PROOF OF WORK, PUBLISH or ROLLBACK, then update the page and read it again. Copy this line onto a new night page.
 2. Spend the first two hours on what is nearly ready. Then at most two new ideas, chosen by ERROR ANALYSIS.

@@ -9,7 +9,7 @@ import { join } from 'node:path';
 
 const guard = fileURLToPath(new URL('../../guard/', import.meta.url));
 const say = (prompt, file = 'codex_words.py') => {
-  const r = spawnSync('python3', ['-B', guard + file], { input: JSON.stringify({ hook_event_name: 'UserPromptSubmit', session_id: 'unit-test-words', prompt }), encoding: 'utf8' });
+  const r = spawnSync('python3', ['-B', guard + file], { input: JSON.stringify({ hook_event_name: 'UserPromptSubmit', session_id: `unit-test-words-${process.pid}`, prompt }), encoding: 'utf8' });
   assert.equal(r.status, 0, r.stderr);
   return JSON.parse(r.stdout).hookSpecificOutput?.additionalContext || '';
 };
@@ -123,7 +123,7 @@ test('a full mailbox never pushes the words out of the first message', () => {
   } finally { rmSync(box, { recursive: true, force: true }); }
 });
 test('the start text fits: over about 10,000 characters the app shows a chat only the first 2,000', () => {
-  const r = spawnSync('python3', ['-B', guard + 'agent_guard.py'], { input: JSON.stringify({ hook_event_name: 'SessionStart', session_id: 'unit-test-size' }), encoding: 'utf8' });
+  const r = spawnSync('python3', ['-B', guard + 'agent_guard.py'], { input: JSON.stringify({ hook_event_name: 'SessionStart', session_id: `unit-test-size-${process.pid}` }), encoding: 'utf8' });
   const t = JSON.parse(r.stdout).hookSpecificOutput.additionalContext;
   assert.ok(t.length <= 9500, String(t.length));
   assert.match(t, /HE SHOULD NEVER HAVE TO REPEAT THESE[^]*37\. [^]*START THESE YOURSELF[^]*DOOM LOOP/);
