@@ -6,7 +6,7 @@ import { createPhraseStudy } from './phrase-study.js';
 import { initStudy, woodPlate, doubleCourse, astraOn, ASTRA } from './study.js';
 import { songSearch, songTerms } from './song-search.js';
 import { STRINGS, STRING5_OPTIONS, STRING6_OPTIONS, TUNING_PRESETS_6, validS6Index, nameOf, NOTES, placeLow, isoWord, maqamLabel, SHOW, homePcOf, isHomePc, openMidi, maqamSaid, familySaid, maybeMaqam, sfOn, setSf, sfHTML, sfText } from './notes.js';
-import { SONGS, EXAMPLE_SONG, WANTED, buildPass, linesOf, groupsOf, xLabel, touchLabel, clearBuilt, useSong, addSong, removeSong, LINE_SPLIT, linesLike, PHRASE_LINES, phraseMove, carryTicks, carryEar } from './library.js';
+import { SONGS, EXAMPLE_SONG, WANTED, buildPass, linesOf, groupsOf, xLabel, touchLabel, clearBuilt, useSong, addSong, removeSong, LINE_SPLIT, linesLike, PHRASE_LINES, phraseMove, readMove, TICKS_FOLLOW, carryTicks, carryEar } from './library.js';
 import { mySongs, createUpload, shortNames, exportUploads, renameMine, decideMoment, moveChoices, moveMine, heardNames } from './my-songs.js';
 import { setRisha, loadPlucks, plucksReady, playPlucks, stopPlucks, ornamentNotes } from './plucks.js';
 const PLUCKS_ON = true;    // his plucks in Listen (owner, 2026-11-29: yes, put them live); docs/memory/songs-and-audio/upload-in-app.md
@@ -235,18 +235,18 @@ if (LINE_SPLIT && !store.get('mig.lineSplit')) {
 // when the switch is turned off. A new line stays finished only when every note of it stood in a finished line; a line practised in part is
 // begun. Everything kept by line number moves: the ticks, By ear and its reviews, the last In time takes, From memory. "lines.kept" is the
 // copy from before the move, for the way back.
-if (store.get('lines.phrase', false) !== PHRASE_LINES.ON) {
-  const moves = []; for (const s of SONGS) for (const v of s.versions || []) try { const m = phraseMove(s, v.id); if (m) moves.push([s, v.id, m]); } catch (e) { noteErr(e, 'lines.phrase ' + s.id); }
+// moves: [[song, version id, what phraseMove or readMove says]]; copy: keep and use the copy for the way back
+function moveByLine(moves, copy = false) {
   const ids = new Set(moves.map(([s]) => s.id)), ours = (o) => Object.fromEntries(Object.entries(o).filter(([k]) => ids.has(k.split('/')[0])));
   const mems = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith('oudcoach.mem.') && ids.has(k.slice(13).split('|')[0])) mems[k.slice(13).split('|').join('/')] = store.get(k.slice(9), 0); } } catch (_) {}
   const now = { prog: prog.all, 'byear.lines': store.get('byear.lines', {}), 'byear.review': store.get('byear.review', {}), lessonEvidence: store.get('lessonEvidence', {}), mem: mems };
-  const last = store.get('lines.kept', null), next = {}, kept = {};
+  const last = copy ? store.get('lines.kept', null) : null, next = {}, kept = {};
   for (const [name, all] of Object.entries(now)) {
     let out = all; const k = last && last[name];
     for (const [s, vid, m] of moves) try { if (name !== 'prog') out = carryEar(out, s, vid, m, k); else if (vid === pickVersion(s).id) out = carryTicks(out, s, m, k); } catch (e) { noteErr(e, 'lines.phrase ' + name + ' ' + s.id); }
     next[name] = out; kept[name] = { was: ours(all), gave: ours(out) };
   }
-  if (!store.set('lines.kept', kept)) try { localStorage.removeItem('oudcoach.lines.kept'); } catch (_) {}   // a full phone: the move matters more than the copy, and an older copy would be wrong
+  if (copy && !store.set('lines.kept', kept)) try { localStorage.removeItem('oudcoach.lines.kept'); } catch (_) {}   // a full phone: the move matters more than the copy, and an older copy would be wrong
   {
     prog.all = next.prog;
     for (const name of Object.keys(now)) if (name !== 'mem') { if (name === 'prog' || Object.keys(now[name]).length || Object.keys(next[name]).length) store.set(name, next[name]); }
@@ -258,8 +258,11 @@ if (store.get('lines.phrase', false) !== PHRASE_LINES.ON) {
       if (l && l !== a.line) store.set(k, { ...a, line: l });
     }
     const g = store.get('guidedLesson'); if (g && (g.items || []).some((it) => ids.has(it.song) && it.section && it.section !== 'all')) store.set('guidedLesson', null);   // today's plan is made again with the new lines
-    store.set('lines.phrase', PHRASE_LINES.ON);
   }
+}
+if (store.get('lines.phrase', false) !== PHRASE_LINES.ON) {
+  const moves = []; for (const s of SONGS) for (const v of s.versions || []) try { const m = phraseMove(s, v.id); if (m) moves.push([s, v.id, m]); } catch (e) { noteErr(e, 'lines.phrase ' + s.id); }
+  moveByLine(moves, true); store.set('lines.phrase', PHRASE_LINES.ON);
 }
 const starsFor = (speed) => (speed >= 1 ? 3 : speed >= 0.8 ? 2 : 1);
 // How many picks Slowly asks for in a group of repeated notes (فا ×4). A repeat that comes less than 0.15 s after the
@@ -3217,7 +3220,10 @@ const upload = createUpload({ $, el, go, toast,
     if (comparisonContext?.host === host) comparisonContext.offset = offset;
   },
   onSaved: (s, open) => {
+  const was = SONGS.find((x) => x.id === s.id);
   addSong(s);
+  if (was && was !== s) { const moves = []; for (const v of s.versions) try { const m = readMove(was, s, v.id, practisePass); if (m) moves.push([s, v.id, m]); } catch (e) { noteErr(e, 'lines.read ' + s.id); } if (moves.length) moveByLine(moves); }   // TICKS_FOLLOW
+  if (TICKS_FOLLOW.ON && was && was !== s && song === was && curScreen !== 'lesson' && !open) setSong(s);   // the song that was open: its page shows the new notes, not the old copy
   // F3 (fix round 2026-12-13): a reading that ends while he is on Songs or Today shows the song there at once (the toast said
   // "ready in Songs" over a list without it)
   if (!open) { if (curScreen === 'songsView') renderSongs(); else if (curScreen === 'home') renderHome(); }
