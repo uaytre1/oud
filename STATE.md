@@ -29,7 +29,13 @@ Private investigation only. No change to the published build. Upload interruptio
 - Build 949 (six songs in shorter lines) is not ready: moving saved progress to the new lines keeps only 182 of 335 lines practised alone, finished ones too; `lessonEvidence` is not moved at all. Everything is paused until the owner says go on; a full handoff for the next chat is written (private team folder).
 - Way back: tag before-words-1225.
 
-## Live now: build 2026-12-23.950 (Claude, live since 25 December 2026, 01:50)
+## Live now: build 2026-12-23.951 (Claude, live since 25 December 2026, 01:54)
+- Cause, measured: until a new pluck has settled, the screen kept the verdict of the pluck before; on a pluck that never settled it stayed up to 2.8 s. "Tighten" on a string that is already too high can snap it.
+- `OLD_WORD` (js/tuner.js), on 840 real plucks moved to pitch: "Tighten" to a string that is too high 27, now 0. Names, questions and ticks the same; commands against the need 47, now 20; 216 normal plucks the same (10 asked, 0 wrong). Switched off: 20,913 looks identical to 950.
+- Not tested on a real phone or a real oud tonight.
+- Way back: the restore tag before-951, or its switch off.
+
+## Before that: build 2026-12-23.950 (Claude, live since 25 December 2026, 01:50)
 - The owner, order 260: "the moving dot isn't smooth ... when it loops again, it just goes too fast into the melody". Cause, measured: in Slowly and In time the neck was redrawn with the dot already at its new place (jumps up to 153 px in one frame); the run-up of a new round was a fixed second.
 - `DOT_GLIDE` (js/glide.js): jumps in two rounds of In time 11, now 0; never no dot, never two dots (Listen showed two in 18 frames). `RUN_UP`: last note over to first note 1.8 s, now 3.6 to 4.2 s, in whole beats.
 - The mark "no step over 12 px" is missed for quick notes on strings far apart (up to 36 px in a frame on the eased path). When a line starts again in Listen on very quick notes, the dot can be 4 to 6 px from its place at the first sound.
