@@ -54,7 +54,10 @@ export function maqamArabic(en, read = null) {
   let fam = '', nth = 0;
   for (let i = 0; i < words.length; i++) {
     const w = words[i], lw = w.toLowerCase();
-    if (byName[lw]) { fam = byName[lw]; out.push(MAQAM_AR[fam]); }
+    const half = lw === 'on' && /^(Do|Re|Mi|Fa|Sol|La|Si)½[♭♯]$/.test(words[i + 1] || '');   // a quarter-tone home: its name as the app shows it
+    if (half) { out.push('على', maqamLabel('on ' + words[i + 1]).slice(3)); nth++; i++; }
+    else if (lw === 'huzam') { fam = 'huzam'; out.push('هزام'); }
+    else if (byName[lw]) { fam = byName[lw]; out.push(MAQAM_AR[fam]); }
     else if (lw === 'on' && reads[nth] && keyAr(reads[nth].tonic, fam) && words[i + 1]) { out.push('على', keyAr(reads[nth].tonic, fam)); nth++; i++; }
     else if (/^mi[nN]$/.test(w)) out.push('مي♮');
     else if (lw === 'on') out.push('على');

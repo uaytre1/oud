@@ -142,9 +142,10 @@ export { noteHTML, notesHTML, arNotes, octaveOf, isNoteName } from './note-name.
 export const SHOW = { HOME_MI: true, EDIT_CLEAN: true, OWN_NECK: true, PLACE_TRUE: true, MAYBE: true, HOME_SCALE: true, UNSURE_SEEN: true, UNSURE_STROKE: true, MAYBE_GAME: true, LOW_SAID: true, SF_ALL: true, HINT_ROOM: true, SF_CLEAN: true };
 const TONIC_AR = { 'Do♯': 'دو♯', Do: 'دو', Re: 'ري', 'Mi♭': 'مي♭', Mi: 'مي½♭', 'Fa♯': 'فا♯', Fa: 'فا', Sol: 'صول', 'La♭': 'لا♭', La: 'لا', 'Si♭': 'سي♭', Si: 'سي♮' };
 const TONIC_PC = { Do: 0, Re: 2, Mi: 4, Fa: 5, Sol: 7, La: 9, Si: 11 };
-const homeAr = (fam, n, half) => (half ? TONIC_AR[n].replace(/[♭♯♮]|½♭/g, '') + '½♭' : n === 'Mi' && !/^sikah$/i.test(fam) ? 'مي♮' : TONIC_AR[n]);
+const homeAr = (fam, n, half) => (half ? TONIC_AR[n].replace(/[♭♯♮]|½♭/g, '') + half :   // a quarter-tone home (Sikah, Huzam): 'Mi½♭' -> 'مي½♭'
+  n === 'Mi' && !/^sikah$/i.test(fam) ? 'مي♮' : TONIC_AR[n]);
 export const maqamLabel = (s) => SHOW.HOME_MI
-  ? String(s || '').replace(/(^|\S+ )(on )(Do♯|Do|Re|Mi♭|Mi|Fa♯|Fa|Sol|La♭|La|Si♭|Si)(½♭)?(?![A-Za-z])/g, (m, fam, on, n, half) => fam + on + homeAr(fam.trim(), n, half))
+  ? String(s || '').replace(/(^|\S+ )(on )(Do♯|Do|Re|Mi♭|Mi|Fa♯|Fa|Sol|La♭|La|Si♭|Si)(½[♭♯])?(?![A-Za-z])/g, (m, fam, on, n, half) => fam + on + homeAr(fam.trim(), n, half))
   : maqamLabelWas(s);
 /** true for an upload whose maqam the reading was not sure of */
 export const maybeMaqam = (song) => SHOW.MAYBE && !!song && song.maqamSure === false && !!song.maqam;
@@ -157,9 +158,9 @@ export function familySaid(song) {
 }
 /** the home note of "Bayati on Re" as a pitch class in quarter tones (مي½♭ of Sikah: 3.5), or null */
 export function homePcOf(s) {
-  const m = /(?:^|(\S+) )on (Do|Re|Mi|Fa|Sol|La|Si)(½♭|[♭♯#])?(?![A-Za-z])/i.exec(s || ''); if (!m) return null;
+  const m = /(?:^|(\S+) )on (Do|Re|Mi|Fa|Sol|La|Si)(½[♭♯]|[♭♯#])?(?![A-Za-z])/i.exec(s || ''); if (!m) return null;
   const k = m[2][0].toUpperCase() + m[2].slice(1).toLowerCase(), half = m[3] === '½♭' || (k === 'Mi' && !m[3] && /^sikah$/i.test(m[1] || ''));
-  return (TONIC_PC[k] + (half ? -0.5 : m[3] === '♭' ? -1 : m[3] ? 1 : 0) + 12) % 12;
+  return (TONIC_PC[k] + (half ? -0.5 : m[3] === '½♯' ? 0.5 : m[3] === '♭' ? -1 : m[3] ? 1 : 0) + 12) % 12;
 }
 /** is this pitch the home note (any octave)? to the quarter tone: ري½♭ is not ري */
 export const isHomePc = (midi, pc) => pc != null && ((((Math.round(midi * 2) / 2 - pc) % 12) + 12) % 12) === 0;

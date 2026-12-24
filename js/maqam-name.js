@@ -17,6 +17,7 @@
 // (fix/maqam 29942fc): real recordings named right 9 of 16 by the reader, 12 of 16 with the namer; maqam family on the hard
 // card 4 -> 9 of 11; sure and wrong 1 (a recording whose truth is doubtful); 24 made recordings of the open exam's dev half:
 // no right name lost. The notes are never changed: OFF against ON, every note, level and tuning value identical.
+import { judgeMaqam } from './maqam-judge.js';   /* MAQAM_SURE, MAQAM_FIRST (off): the second decider (SURE on since 948) */
 export const MAQAM_NAME = {
   ON: true,
   FIT_TOL: 0.012,     // a reading within this mean squared distance (half steps^2) of the best fit stays a candidate
@@ -321,10 +322,12 @@ export function spellChanges(notes, name, keys) {
 // name is kept in maqamName.reader; when the namer is sure its name is shown, else both are ("or").
 export function applyMaqamName(res, track, appKeys) {
   const rd = /^(\w+) on (\w+)$/.exec(res.maqam || ''), reader = rd ? { fam: rd[1], tonic: SOLFA.indexOf(rd[2]) } : null;
-  const m = nameMaqam(fineFromTrack(res, track, appKeys), reader && reader.tonic >= 0 ? reader : null); res.maqamName = m && { ...m, reader: res.maqam };
-  if (!m) return res;
-  res.maqam = m.label; res.maqamFamily = m.fam; res.tonic = m.tonic;
-  res.maqamOr = m.or ? { family: m.or.fam, tonic: m.or.tonic } : null;
+  const fine0 = fineFromTrack(res, track, appKeys), m = nameMaqam(fine0, reader && reader.tonic >= 0 ? reader : null);
+  if (!m) { res.maqamName = null; return res; }
+  const s = judgeMaqam(m, fine0, SOLFA_OF);   // MAQAM_SURE, MAQAM_FIRST (off: s is m). Only what is SHOWN; the spelling steps below go on with m, so no note changes
+  res.maqamName = { ...s, reader: res.maqam };
+  res.maqam = s.label; res.maqamFamily = s.fam; res.tonic = s.tonic;
+  res.maqamOr = s.or ? { family: s.or.fam, tonic: s.or.tonic } : null;
   if (MAQAM_SPELL.ON && m.sure) {   // the notes' names on the named maqam's own quarter tones (see MAQAM_SPELL)
     const f = fineFromTrack(res, track, appKeys), idx = res.notes.map((n, i) => (appKeys[n[1]] ? i : -1)).filter((i) => i >= 0);
     const ch = spellChanges(idx.map((i, k) => ({ key: res.notes[i][1], fine: f[k].fine })), m, appKeys);
