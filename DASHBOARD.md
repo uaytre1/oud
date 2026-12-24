@@ -12,7 +12,9 @@ Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19*
 - The AI now has a design guide made from good apps, the owner's videos and professional rules, and a way to give each part of the app an honest score. The screens are at about 6.5 of 10.
 - For the owner to choose: a new Practice page and a new Tuner page (pictures only, nothing changed in the app).
 
-## 2026-12-25 (Claude): live 2026-12-23.955
+## 2026-12-25 (Claude): live 2026-12-23.957
+- 957: In a newly read or updated upload, the same note played again is one card with ×2, ×3 ..., and a note after another note never carries that mark.
+- 956: When an upload's notes are updated and its lines are cut in other places, the ticks go with the notes. A new line shows learned only when all of it was learned; a line learned in part shows as begun.
 - 955: A note you removed, kept or renamed in an upload stays that way when you update its notes, and when you move the song on the upload screen.
 - 954: Uploads with fewer than 12 sure notes: "Possible Bayati" instead of "Bayati", in the list, on the song page, on the note sheet and in the ear exercises. Songs already saved too.
 - 953: In time with Loop on: a round with a wrong note no longer says "Clean! Faster: 70%". It says "Watch ري · Faster: 70%", "لا not heard" or "دو a little low".
