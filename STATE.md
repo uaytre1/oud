@@ -19,7 +19,15 @@ Private investigation only. No change to the published build. Upload interruptio
 - More videos (2026-12-13, lead): a named mordent (Oud Soloist part two), the reversed risha slowly with down / up said, slides and vibrato without talking, and 20 down + 20 up plucks on one note would let these be labelled (research/technique-videos-2026-12-13/TECHNIQUES.md section F).
 - By ear (critic, 2026-12-12): (1) your ±0.45 "right" window accepts Bayati's مي½♭ anywhere between مي♭ and مي; tighten to ±0.30 on quarter tones? (2) Fade the higher/lower help in Blind round 3 and in Review (research says less help sticks better)? (3) Fold the new echo game into the existing "Notes by ear" practice (with the drone) instead of a third by-ear game?
 
-## Live now: build 2026-12-23.937 (Claude, live since 23 December 2026, 22:19)
+## Live now: build 2026-12-23.939 (Claude, live since 24 December 2026, 15:55)
+- New in 939: **six songs the owner picked take the place of the four older ones** (`SONG_SET.NEW`, js/library.js): شكواي للي يفتهم, أحبك ليه أنا مدري, دمعة حزن, وحشتيني, حب من تحب, يا أهل العشق الحقيقي. Notes only, no recordings. Table and what was left out: `docs/memory/songs-and-audio/songs.md`.
+- New in 938 (15:44): **names, strings and finger places agree on every screen; an unsure note shows "?", an unsure maqam says "Possible"** (`SHOW`, js/notes.js).
+- Tested 939: every song opened in Listen, Slowly, In time and By ear at phone size, no page errors; a phone that remembered an old song; the release checks, 381 unit tests, the update from 938, public files compared.
+- Known limits of 939: the six songs have not been through `tools/verify_version.py`. شكواي is written on ري here, on لا in its video. No real iPhone or iPad, no Safari.
+- To go back: SONG_SET.NEW false or restore/before-939 (build 938); SHOW off or restore/before-938 (build 937). Both with tested backups.
+- Next: the count-to-eight training (claude/training-1224) as 940.
+
+## Before it: build 2026-12-23.937 (Claude, live 23 December 2026, 22:19)
 - New in 937: **a tremolo on an uploaded song is one unbroken run** (js/trem-true.js, TREM_TRIM, on). The finder could glue the single notes before a tremolo, or a neighbour of another pitch, to its front. It is now cut at a hole (over 2.5 strokes) and where another sure note is picked; the longest piece stays, and only if its picks stand in the sound without such a hole. No note changes.
 - Tested 937: eleven whole uploads through the page, 1,957 notes identical, three tremolos changed: one now starts where the printed sheet has it (30.18 s, sheet 30.14; before 29.38), two gone, their strokes were written neighbours. 63 tremolos with known strokes: none cut. 12 release checks, 369 unit tests, the update from 936, public files compared.
 - Known limit of 937: the hole check would lose 6 of 29 really played tremolos under noise or drums (0 of 34 clean). It only looks at tremolos that were cut; those then show as written notes. The eleven songs were also used to build it, so it has not met an unseen set.

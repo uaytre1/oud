@@ -18,7 +18,7 @@ the same code exists and can use faster on-device models for uploads. One owner 
 iPad. It stays in personal development until he says otherwise.
 
 ### 2. Where it stands now
-- **Live build: 2026-12-23.937** (`version.json`), live since 23 December 2026: 934 plus uploads that show a tremolo only when it was played (935), a tuner that keeps a fading string's name (936) and tremolos that no longer swallow the notes before them (937). Every version and its way back: `docs/memory/logs/versions.md`. Before it: 928 (restore/before-929, a git tag; emptied line, Listen's line, safe start), 927 (restore/before-928, a git tag; the tuner fix), 926 (restore/before-927, a git tag; the new look), 925 (restore/before-926, a git tag; keeps saved uploads on a full phone), 924, 923, 922, 921, 920, 919, 918, 917, 916, 915, 914, 913, 912, 911, 910, 909, 908, 2026-12-14.4.
+- **Live build: 2026-12-23.939** (`version.json`), live since 24 December 2026: 937 plus names, strings and finger places that agree on every screen (938) and six new songs in place of the four older ones (939). 937, live since 23 December 2026: 934 plus uploads that show a tremolo only when it was played (935), a tuner that keeps a fading string's name (936) and tremolos that no longer swallow the notes before them (937). Every version and its way back: `docs/memory/logs/versions.md`. Before it: 928 (restore/before-929, a git tag; emptied line, Listen's line, safe start), 927 (restore/before-928, a git tag; the tuner fix), 926 (restore/before-927, a git tag; the new look), 925 (restore/before-926, a git tag; keeps saved uploads on a full phone), 924, 923, 922, 921, 920, 919, 918, 917, 916, 915, 914, 913, 912, 911, 910, 909, 908, 2026-12-14.4.
 - **Builds 2026-12-14.1 to .4 (Antigravity, 15 December) have no dated entry below, and `STATE.md` does not know them.** They
   remove more echo and extra notes from uploads, guard the maqam and tremolos, and add a check by the iOS model.
   Antigravity reports: 111 of 111 unit tests, tremolo exam 33 of 34, and no true note lost on the 72 dev clips.
@@ -123,6 +123,13 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 ---
 
 # The last seven days (newest first)
+
+### 2026-12-24 (15:55) [claude] Builds 938 and 939 are LIVE: names and strings agree; six new songs, the older four out
+- 938 (`SHOW`): one name, string and finger place per note on every screen; "?" on an unsure note, "Possible" on an unsure maqam; no string shown for a note below the oud.
+- 939 (`SONG_SET.NEW`): the owner chose six songs by ear and asked for the older four to go. A remembered old song stays remembered, so the way back is clean; the path's steps point to the new songs; the cut dots under the song name in the top card are whole.
+- Found on the way: the release check "update from the live build" failed first, because the start overwrote the remembered song; mended, then it passed.
+- Checks and limits: `STATE.md`. Xcode copy synced to 939. Not tested: a real iPhone or iPad, Safari; `tools/verify_version.py` was not run on the six songs.
+- Next: rebase claude/training-1224 (count to eight) on main and release it as 940.
 
 ## 2026-12-23 [claude] Build 937 measured on 50 recordings; listening three times failed (no app code changed)
 - Baseline: printed sheets of three recordings 242 of 286 right (85 %), 10 other names, 34 missed, 26 not on the page. Fast strokes read by hand in five recordings: 69 of 103. Made clips 362 of 366 (without a five-note drill that lands on the wrong pitch as a whole, a known limit).

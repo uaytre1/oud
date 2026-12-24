@@ -4,7 +4,12 @@ One page to follow the team. Agents update it after every step, and remove what 
 **The owner's live board is https://uaytre1.github.io/oud/dash/** (he reads it on his phone). Update it with `python3 tools/dash_update.py` (see its header), push, and send an ntfy note with the button "Open the live board".
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
-## 2026-12-23 (Claude): live 2026-12-23.937
+## 2026-12-24 (Claude): live 2026-12-23.939
+
+- Live: build 939: six new songs in, the four older ones out. Build 938: names, strings and finger places agree on every screen. Not tested on a real iPhone.
+- Next: the count-to-eight training, then the free tuner's fixes.
+
+## 2026-12-23 (Claude): build 2026-12-23.937
 
 - Live: build 937: a tremolo on an uploaded song no longer swallows the notes before it. Not tested on a real iPhone.
 - Before it, build 936: the tuner keeps a fading string's name (string 2 was called string 5). Not tested on a real iPhone.
