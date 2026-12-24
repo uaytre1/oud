@@ -1,7 +1,7 @@
 // PHRASE_LINES (js/library.js): the lines of the six songs end where the music does.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { phraseLines, PHRASE_LINES, SONGS, buildPass, linesOf, groupsOf } from '../../../js/library.js';
+import { mendPass, SONG_MEND, phraseLines, PHRASE_LINES, SONGS, buildPass, linesOf, groupsOf } from '../../../js/library.js';
 
 const six = ['shakwai', 'ahibbak-madri', 'damat-huzn', 'wahashtini', 'hob-min-tihib-2', 'ya-ahl-al-ishq'];
 const run = (keys, t0, step = 0.2) => keys.map((k, i) => [+(t0 + i * step).toFixed(3), k, 1]);
@@ -31,4 +31,14 @@ test('the six songs: 3 to 12 notes a line, Main and Simple, no line cut again by
       assert.equal(L.length, N.at(-1), `${id} ${v.id}: lines as written`);
     }
   }
+});
+
+test('SONG_MEND: a name changed, a note left out, a note put in; strengths stay with their notes, repeat marks follow', () => {
+  assert.equal(SONG_MEND.ON, true);
+  const p = { id: 'p1', end: 3, notes: [[0, 're', 1], [0.3, 'mi', 1], [0.6, 'fa', 1], [0.9, 'fa', 1, 'r'], [1.2, 'sol', 1]], levels: [1, 2, 3, 4, 5],
+    mends: [[0.3, 'mi', 're'], [0.6, 'fa', null], [1, null, 'la'], [1.2, 'do', 're']] };
+  const out = mendPass(p);
+  assert.deepEqual(out.notes, [[0, 're', 1], [0.3, 're', 1, 'r'], [0.9, 'fa', 1], [1, 'la', 1], [1.2, 'sol', 1]]);
+  assert.deepEqual(out.levels, [1, 2, 4, 3, 5]);
+  assert.equal(p.notes[1][1], 'mi'); assert.equal(mendPass(out), out);
 });

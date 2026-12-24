@@ -383,6 +383,27 @@ function pacedPass(v, id = 'p1') {
 }
 // حب إيه "Main" is now its own version in js/songs/hob-eih.js (one recording, Mirror standard, 2026-11-26).
 // The old hand-edited Main (Player 4 with the hole closed) failed the gate and was removed.
+// SONG_MEND (2026-12-24, order 255: "so that they are perfect"): a song file may carry `mends`, the notes its own recording contradicts, each
+// found by two measurements that do not use the app's reading (pitch in time and in overtones). [time, was, now]: another name;
+// [time, was, null]: not played, left out; [time, null, now]: played but not written, put in. The notes above stay as they were read.
+// A mend whose note is not there any more does nothing. OFF: SONG_MEND.ON = false (the reading as it was, build 939).
+export const SONG_MEND = { ON: true };
+export function mendPass(p) {
+  if (!Array.isArray(p.mends) || !p.mends.length) return p;
+  const lv = Array.isArray(p.levels) && p.levels.length === p.notes.length ? p.levels : null, mid = lv ? [...lv].sort((a, b) => a - b)[lv.length >> 1] : 0;
+  let rows = p.notes.map((n, i) => ({ n: [...n], v: lv && lv[i] }));
+  for (const [t, was, now] of p.mends) {
+    if (now && !NOTES[now]) continue;
+    const k = was ? rows.findIndex((r) => Math.abs(r.n[0] - t) < 0.002 && r.n[1] === was) : -1;
+    if (was && k < 0) continue;
+    if (!was) { const j = rows.findIndex((r) => r.n[0] > t), at = j < 0 ? rows.length : j; rows.splice(at, 0, { n: [t, now, (rows[at - 1] || rows[at]).n[2]], v: mid }); }
+    else if (now) rows[k].n[1] = now;
+    else rows.splice(k, 1);
+  }
+  let prev = null;   // the repeat mark again, from the names as they are now
+  for (const { n } of rows) { const g = n[3] === 'g', same = prev && prev[1] === n[1] && prev[2] === n[2]; if (!g) { if (same) n[3] = 'r'; else if (n[3] === 'r') { if (n.length > 4) n[3] = ''; else n.length = 3; } } prev = n; }
+  return { ...p, mends: undefined, notes: rows.map((r) => r.n), ...(lv ? { levels: rows.map((r) => r.v) } : {}) };
+}
 // PHRASE_LINES (2026-12-24, the owner: "so that they are perfect, so that anyone can ... go one by one"): the six songs of SONG_SET came
 // with the reader's page breaks as lines, one every 3 seconds or so: 60 of 117 cuts fell in the middle of a run and most rests lay inside
 // a line. Here a line ends where the music does. For every place between two groups of notes a value: the pause after the group (against
@@ -430,6 +451,7 @@ export function phraseLines(notes, home = null) {
   });
 }
 function prepare(s) {
+  if (SONG_MEND.ON) for (const v of s.versions) if (v.passes && v.passes.some((p) => p.mends)) v.passes = v.passes.map(mendPass);
   if (PHRASE_LINES.ON) for (const v of s.versions) if (v.phrases) for (const p of v.passes) p.notes = phraseLines(p.notes, s.maqamRead && s.maqamRead.tonic);
   // exercises: each version is its own exercise, so its pass id is the version id (progress is kept per pass)
   for (const v of s.versions) if (v.lines && !v.passes) v.passes = [pacedPass(v, s.exercise ? v.id : 'p1')];
