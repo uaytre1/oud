@@ -264,6 +264,10 @@
 [data-study="recital"] #lesson[data-step="listen"]:not(.practising) #stage #strip:not(:has(.now)) > .chip:first-child .rs {
   color: var(--study-ink); opacity: .78;
 }
+/* before Listen is pressed the first note is lit cream: its ×N mark is dark like the note itself (it stayed cream on cream). SHOW.MARK_DARK (js/notes.js) */
+.mark-dark[data-study="recital"] #lesson[data-step="listen"]:not(.practising) #stage #strip:not(:has(.now)) > .chip:first-child .x {
+  color: var(--study-ink); border-color: currentColor; background: transparent;
+}
 [data-study="recital"] #lesson .neck .nline:not(.on) { opacity: .17; }
 [data-study="recital"] #lesson #stage .neck { max-width: min(100%,390px); }
 [data-study="recital"] #lesson #stage #bigNext { font-size: var(--t-row); }
