@@ -61,7 +61,7 @@ export function readRhythm(strokes, opt = RHYTHM) {
    NOT NAMED ON PURPOSE, only described: three strokes a beat (شعبي and نقازي are both played so, at the same speed), four quick strokes and two slow ones (عربي with
    a tremolo in it, or the five-stroke risha), even strokes (EVEN_SAY: رومبا, an exercise, or عربي played evenly). */
 export const RHYTHM_2 = {
-  ON: false,
+  ON: true,
   WIN: 8, HOP: 4, MIN_N: 14, SIG: 0.018, EPS: 0.15, CUT: 0.0075, STEP: 0.005,
   FIT: 0.3, SAME: 0.1, LEAD: 6, FILL: 0.5, NEAR: 0.045, WINDOWS: 3, COVER: 0.34, SHARE: 0.6,
   BEND: 0.12, STIFF: 60, REACH: 0.09,   /* the chain of rounds: how far one round may leave the speed of its moment, what that costs, how near a stroke must be to its place */
@@ -326,6 +326,7 @@ export function rhythmSaid(song) {
   if (!RHYTHM_2.ON) return song.rhythm && song.rhythm.sure ? 'إيقاع ' + song.rhythm.words : '';
   const r = song.rhythm2;
   if (!r || !r.sure) return '';
-  if (r.name) return 'إيقاع ' + r.words + (r.name === 'arabi' ? ' (usually down, down, down, up)' : '');
+  if (r.name) return '\u200Eإيقاع ' + r.words +   /* the unseen left-to-right mark: without it the Arabic note before the dot and these words swap places on the line */
+    (r.name === 'arabi' ? ' (usually down, down, down, up)' : '');
   return r.risha === 'even' ? `Even strokes, about ${Math.max(1, Math.round(1 / r.cycle))} a second` : SAYS[r.risha] || '';
 }
