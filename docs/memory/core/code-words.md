@@ -120,7 +120,8 @@ PROOF: `REFERENCE HUNT: screen ..., shown ..., he chose ..., changed ...`
 Say: gauntlet loop, gauntlet
 Hears: until its perfect, until it is perfect, until it gets it perfect, until its really good, keep looping, do these loops, beat a real app, as good as a real app
 Our version of the one in `tools/guard/agent-protocols.md`: it does not wait for him between rounds, and it always ends.
-1. Name what it is measured against: a screen against one real app, the notes against the exam. He may choose; if he is away, pick one and say why.
+1. Name what it is measured against, and take the BASELINE (number or picture) before the first change: a screen against one real app and `docs/memory/teaching-and-ui/quality.md`,
+   the notes against the exam, tuner and listening by right strings and seconds to answer, the sound against a real oud. He may choose; if he is away, pick one and say why.
 2. Build one round. Run the tests.
 3. A fresh agent that did not build it compares the two without knowing which is ours, and names the one biggest gap. For notes the exam is the judge.
 4. Fix only that gap and go round again. Keep a round only if it is better and nothing else got worse.

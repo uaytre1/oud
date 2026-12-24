@@ -124,6 +124,9 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 
 # The last seven days (newest first)
 
+### 2026-12-25 (thirteenth) [claude] A gauntlet loop starts with its measure and a baseline (no app change, build 948)
+- Why: the owner wants every round judged by a reference or a measurement that fits the job, so that a change is a real gain and ruins nothing. `docs/memory/core/code-words.md`, GAUNTLET LOOP step 1. Not tested in a real night.
+
 ### 2026-12-25 (twelfth) [claude] A finished list does not end the night; the newest line of a long night page always comes back (no app change, build 948)
 - Why: the owner wants it to go on finding faults and refining until they say stop, each change with its own version, way back and on/off switch.
 - `docs/memory/core/code-words.md` (NIGHT SHIFT, step 1), `tools/guard/agent_guard.py` (`short_page`: a page over 5,000 characters lost its end, "Where I am"). Test extended, older file kept in
