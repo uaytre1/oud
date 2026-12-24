@@ -137,7 +137,7 @@ export function installEarStudy({ $, store, listener, audioCtx, playNote, stopAl
     if (!R || !R.asking || n.legato || n.t < quiet) return;
     const a = R.track.ask(n.midi, weak);
     if (a.verdict === 'right') {
-      R.misses = 0; R.known.add(a.at); quiet = n.t + 0.12;
+      R.misses = 0; R.known.add(a.at); quiet = n.t + 0.12; lastPick = n.t;
       if (R.track.done) { played(); return; }
       draw(); say(a.octave ? 'Right note, other octave' : '✓ Right. Go on.', 'ok');
     } else if (a.verdict === 'known') say('That is how it starts. Now the end.', '');
