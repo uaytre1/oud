@@ -128,6 +128,7 @@
  "late-strokes.js LATE_STROKES.THREE": true,
  "late-strokes.js LATE_STROKES.PREV2": false,
  "late-strokes.js LATE_STROKES.DRUM": true,
+ "lesson-view.js LESSON_VIEW": true,
  "library.js SONG_SET.NEW": true,
  "library.js SIMPLE_XN.ON": true,
  "library.js TREM_GROUP": true,

@@ -23,6 +23,7 @@ import { startIcons } from './icons.js';
 import { tightSigns } from './note-signs.js';
 import { createCoach } from './coach.js';
 import { EAR_STUDY } from './ear-exercises.js';
+import { LESSON_VIEW, createLessonView } from './lesson-view.js';
 import { joinedAfter, notesForSection, planLesson, practiceSpeeds, slowRunOk, nextSlowRun, slowPassed, timeClean, timePassed, timeStars, PASS, PASS_TEXT, SAME_FAULT_N, faultRun } from './lesson-plan.js';
 import { registerOffline, activateUpdate } from './offline.js';
 import { loadNoteCues, noteCue } from './note-cues.js';
@@ -891,6 +892,8 @@ function setLearnMode(m) {
   if (!$('#settingsView').hidden) renderSettings();
 }
 $$('#setLearn button').forEach(b => b.addEventListener('click', () => setLearnMode(b.dataset.m)));
+const lessonView = LESSON_VIEW ? createLessonView({ $, store }) : null;
+if (lessonView) lessonView.settings($('#setViewRow'), () => { if (!$('#lesson').hidden && step !== 'ear') { stopEverything(); renderLesson(); } });
 // ---- bottom bar (design D, 2026-11-27): Today · Songs · Practice · Tune, icon and label, on the four main screens
 const TAB_OF = { home: 'home', songsView: 'songs', practiceView: 'practice', tunerView: 'tuner' };
 function showTabs(name) {
@@ -1943,6 +1946,7 @@ function renderLesson() {
   $('#realStage').hidden = true; $('#big').hidden = false; $('#realBtn').hidden = true; $('#myOudBtn').hidden = true;
   showBig(null);
   renderSpeeds(); renderLoop(); renderAllNotes(); renderEar(); renderSay(); renderDroneBtn(); capture.render();
+  lessonView?.apply((step === 'listen' || step === 'slow') && !earOn() && !capture.on);   // LESSON_VIEW: Focus or Moves, his choice in Settings
   if (step === 'listen') lessonListen();
   if (step === 'slow') lessonSlow();
   if (step === 'time') lessonTime();
@@ -2061,6 +2065,7 @@ function flushBig() {
   if (!reduceMotion && note.animate) note.animate([{ transform: 'translateX(-8px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 180, easing: 'cubic-bezier(.2,.8,.2,1)' });
 }
 function drawBig(n, next, extra) {
+  lessonView?.now(n, extra || '');
   { const L = $('#lesson'), c = n && n.i != null && L.classList.contains('memory') ? $$('#strip .chip').find((x) => n.i >= +x.dataset.i && n.i <= +x.dataset.last) : null;
     L.classList.toggle('memnow', !!(c && c.classList.contains('mem') && !c.classList.contains('ok'))); }   // REMEMBER_IT
   $('#bigNote').textContent = n ? n.ar : '—';
