@@ -1,5 +1,19 @@
 # To do
 
+## The owner's list of 24 December (order 257: "a to-do list that you won't forget, in detail")
+An item is ticked only when it is live and checked. Newest state in brackets.
+1. [ ] **S1 · F1 on every listening and playing screen**, simple and easy to see with the oud in the hands; on by default, off in Settings. Many players do not know the note names. (claimed: claude 2026-12-24)
+2. [ ] **The app listens in the tuning that is set** (A in single Hz, the string set): lessons, By ear, call and response, the coach, playback. (claimed: claude 2026-12-24)
+3. [ ] **The free tuner never ignores a real string**, reads without lag, and never goes deaf; the noise filter only light. (claimed: claude 2026-12-24)
+4. [ ] **Uploads right**: no wrong names, no wrong maqam, no invented notes; then tremolos and fast strokes. First case: four clips of one song came out in four maqams. (claimed: claude 2026-12-24)
+5. [ ] **The count to eight** in Practice (claude/training-1224, built, waits for release). (claimed: claude 2026-12-24)
+6. [ ] **ChatGPT's work into the app**: By ear exercises (starting note, cadence, comparison, melody by heart), tuning by 1 Hz (origin/astra/reference-step); Moves and Focus views (origin/astra/lesson-lab-v5) as a choice. (claimed: claude 2026-12-24)
+7. [ ] The rest of what ChatGPT asked for: a table of done / not done, then one by one.
+8. [ ] The picking training built from the lessons: open strings, one string, two strings, joined, then a maqam and a song.
+9. [ ] Check every note of the six new songs again against their recordings; more songs after that.
+10. [ ] Slowly screen: the big note must not cover the line above it.
+11. [x] Six new songs in, the four older ones out (build 939). Names, strings and finger places agree on every screen (build 938).
+
 This is the plan for every agent (see `AGENTS.md`). The "Now" section is the one current direction.
 Claim an item with `(claimed: <agent> <date>)` before starting it; log the result in `docs/memory/logs/latest.md`.
 
