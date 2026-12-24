@@ -6,7 +6,7 @@ import { createPhraseStudy } from './phrase-study.js';
 import { initStudy, woodPlate, doubleCourse, astraOn, ASTRA } from './study.js';
 import { songSearch, songTerms } from './song-search.js';
 import { STRINGS, STRING5_OPTIONS, STRING6_OPTIONS, TUNING_PRESETS_6, validS6Index, nameOf, NOTES, placeLow, isoWord, maqamLabel, SHOW, homePcOf, isHomePc, openMidi, maqamSaid, familySaid, maybeMaqam } from './notes.js';
-import { SONGS, WANTED, buildPass, linesOf, groupsOf, xLabel, touchLabel, clearBuilt, useSong, addSong, removeSong, LINE_SPLIT, linesLike } from './library.js';
+import { SONGS, EXAMPLE_SONG, WANTED, buildPass, linesOf, groupsOf, xLabel, touchLabel, clearBuilt, useSong, addSong, removeSong, LINE_SPLIT, linesLike } from './library.js';
 import { mySongs, createUpload, shortNames, exportUploads, renameMine, decideMoment, moveChoices, moveMine, heardNames } from './my-songs.js';
 import { setRisha, loadPlucks, plucksReady, playPlucks, stopPlucks, ornamentNotes } from './plucks.js';
 const PLUCKS_ON = true;    // his plucks in Listen (owner, 2026-11-29: yes, put them live); docs/memory/songs-and-audio/upload-in-app.md
@@ -3038,7 +3038,7 @@ const upload = createUpload({ $, el, go, toast,
       return;
     }
     const example = !s;
-    const target = s || SONGS.find(x => x.id === 'hob-eih');
+    const target = s || EXAMPLE_SONG;
     const v = example ? target.versions.find(x => x.id === 'player-4') : target.versions[0];
     const r0 = example ? v.passes[0] : editedRaw(target, v, v.passes[0]), part = example ? buildPass(r0) : editedPass(target, v, v.passes[0], buildPass(v.passes[0]), practisePass(target, v.passes[0]));   // NOTE_CHANGE: with his edits, and the same last note of an emptied line as the lesson
     let notes = example ? part.notes.filter(n => n.t < 8) : part.notes, ver = r0 === v.passes[0] ? v : { ...v, passes: v.passes.map((q, k) => (k ? q : r0)) };

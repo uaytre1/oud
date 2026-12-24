@@ -5,11 +5,12 @@
 // with a song; tremolo after the first scale; rhythms through the risha; taqsim last. Changed for this learner:
 // بياتي comes second because his songs are بياتي (one course does the same with حب إيه). Every speed, score and
 // time below is our own choice, not a teacher's. Research summary: docs/memory/teaching-and-ui/path.md.
-import { SONGS, buildPass, linesOf } from './library.js';
+import { SONGS, buildPass, linesOf, SONG_SET } from './library.js';
 
 
 // kind: read (tips), tune, pace (risha trainer: pattern, bpm, 85% on time), lesson (song + version, slow|time),
 // manual (he ticks it). optional steps don't hold the stage back.
+const N = SONG_SET.NEW;
 export const STAGES = [
   { title: 'Get ready to play', ar: 'المسك والدوزان والريشة', time: 'Week 1',
     why: 'Every course starts here: how to hold the oud and the risha, tune, then strike the open strings.',
@@ -36,16 +37,18 @@ export const STAGES = [
     ],
     watch: ['Keep fingers close to the strings; don’t lift them high.', 'Press just enough for a clear note.'],
     next: 'عجم In time with no mistakes.' },
-  { title: 'بياتي with حب إيه, first tremolo', ar: 'البياتي وحب إيه · الريشة المتصلة', time: 'Weeks 3–7',
-    why: 'Your songs are بياتي, so it comes second (one Arabic course does this with حب إيه). Tremolo comes after the first scale in every course.',
+  { title: `بياتي with ${N ? 'دمعة حزن' : 'حب إيه'}, first tremolo`, ar: `البياتي و${N ? 'دمعة حزن' : 'حب إيه'} · الريشة المتصلة`, time: 'Weeks 3–7',
+    why: 'Most of your songs are بياتي, so it comes second. Tremolo comes after the first scale in every course.',
     steps: [
       { id: 'bay-s', t: 'بياتي scale, Slowly', d: 'مي is half-flat: between مي♭ and مي. Listen first.', kind: 'lesson', song: 'maqamat', ver: 'bayati', need: 'slow' },
       // KEEP_AFTER_BAYATI (2026-12-12, fit builder; teaching builder's ask, teaching-quarter.mjs): this drill is راست on دو, with
       // half-flat مي and سي, so it comes after the first half-flat note (bay-s), not in stage 2 (no quarter tones there)
       { id: 'd-keep', t: 'Drill: keep the finger down', d: 'Obeidat 2015, ex. 5. Slowly. مي and سي are half-flat here.', kind: 'lesson', song: 'drills', ver: 'keep-finger', need: 'slow', optional: true },
       { id: 'bay-t', t: 'بياتي scale, In time', kind: 'lesson', song: 'maqamat', ver: 'bayati', need: 'time' },
-      { id: 'hob-s', t: 'حب إيه, every line Slowly', kind: 'lesson', song: 'hob-eih', need: 'slow' },
-      { id: 'hob-t', t: 'حب إيه, In time', d: 'Line by line, then the whole intro.', kind: 'lesson', song: 'hob-eih', need: 'time' },
+      ...(N ? [{ id: 'dam-s', t: 'دمعة حزن, every line Slowly', d: 'بياتي on صول, mostly on strings 1 and 2.', kind: 'lesson', song: 'damat-huzn', need: 'slow' },
+        { id: 'dam-t', t: 'دمعة حزن, In time', d: 'Line by line, then the whole song.', kind: 'lesson', song: 'damat-huzn', need: 'time' }]
+        : [{ id: 'hob-s', t: 'حب إيه, every line Slowly', kind: 'lesson', song: 'hob-eih', need: 'slow' },
+          { id: 'hob-t', t: 'حب إيه, In time', d: 'Line by line, then the whole intro.', kind: 'lesson', song: 'hob-eih', need: 'time' }]),
       { id: 'r3', t: 'Risha: ثلاثية, 3 per beat', d: '↓↑↓ in each beat, In time at 60 BPM. Abu Rami\'s step before tremolo.', kind: 'pace', pat: 's3', bpm: 60 },
       { id: 'trem', t: 'Tremolo start: 4 per beat', d: '↓↑↓↑ on one string, In time at 60 BPM.', kind: 'pace', pat: 's4', bpm: 60 },
       { id: 'd-trem', t: 'Drill: tremolo preparation', d: 'Obeidat 2015, ex. 3: alternate picking that builds to tremolo.', kind: 'lesson', song: 'drills', ver: 'tremolo-prep', need: 'slow' },
@@ -54,14 +57,15 @@ export const STAGES = [
       { id: 'bay-sol', t: 'بياتي on صول, Slowly', d: 'The Bayati of Gulf songs (Abu Rami). لا is half-flat; the top two notes go up string 1.', kind: 'lesson', song: 'maqamat', ver: 'bayati-sol', need: 'slow', optional: true },
     ],
     watch: ['Tremolo comes from a loose wrist, not a stiff arm.', 'If it gets messy, slow down.'],
-    next: 'حب إيه In time, and 4 per beat even at 60.' },
-  { title: 'نهاوند and your other two songs', ar: 'النهاوند · حب من تحب · أحب الليل', time: 'Weeks 6–10',
-    why: 'نهاوند is the second or third maqam in the courses, and حب من تحب starts in it.',
+    next: `${N ? 'دمعة حزن' : 'حب إيه'} In time, and 4 per beat even at 60.` },
+  { title: `نهاوند and ${N ? 'two more songs' : 'your other two songs'}`, ar: `النهاوند · حب من تحب · ${N ? 'وحشتيني' : 'أحب الليل'}`, time: 'Weeks 6–10',
+    why: N ? 'نهاوند is the second or third maqam in the courses. حب من تحب is بياتي, وحشتيني is كرد.' : 'نهاوند is the second or third maqam in the courses, and حب من تحب starts in it.',
     steps: [
       { id: 'nah-s', t: 'نهاوند scale, Slowly', kind: 'lesson', song: 'maqamat', ver: 'nahawand', need: 'slow' },
       { id: 'nah-t', t: 'نهاوند scale, In time', kind: 'lesson', song: 'maqamat', ver: 'nahawand', need: 'time' },
-      { id: 'hmt', t: 'حب من تحب, In time', kind: 'lesson', song: 'hob-min-tihib', need: 'time' },
-      { id: 'ahib', t: 'أحب الليل والسهرة, In time', d: 'Long notes: hold them with tremolo.', kind: 'lesson', song: 'ahib-al-lail', need: 'time' },
+      ...(N ? [{ id: 'hmt-2', t: 'حب من تحب, In time', kind: 'lesson', song: 'hob-min-tihib-2', need: 'time' },
+        { id: 'wahash', t: 'وحشتيني, In time', kind: 'lesson', song: 'wahashtini', need: 'time' }] : [{ id: 'hmt', t: 'حب من تحب, In time', kind: 'lesson', song: 'hob-min-tihib', need: 'time' },
+      { id: 'ahib', t: 'أحب الليل والسهرة, In time', d: 'Long notes: hold them with tremolo.', kind: 'lesson', song: 'ahib-al-lail', need: 'time' }]),
       { id: 'trem80', t: 'Tremolo: 4 per beat at 80 BPM', kind: 'pace', pat: 's4', bpm: 80 },
     ],
     watch: ['Keep the tremolo going through long notes without tensing the arm (check in a mirror).'],
@@ -101,7 +105,7 @@ export const STAGES = [
   { title: 'First taqsim phrases', ar: 'أول جمل التقاسيم', time: 'From month 6',
     why: 'Taqsim is not in beginner courses; teachers start by copying short phrases in a maqam you know.',
     steps: [
-      { id: 'phr1', t: 'Copy one short بياتي phrase', d: 'From حب إيه or a recording: sing it, then play it.', kind: 'manual' },
+      { id: 'phr1', t: 'Copy one short بياتي phrase', d: 'From a بياتي song you know or a recording: sing it, then play it.', kind: 'manual' },
       { id: 'phr2', t: 'Copy three phrases and join two', kind: 'manual' },
       { id: 'free', t: 'Play your copied phrases as a warm-up', d: 'In order, slowly. Free improvising comes later.', kind: 'manual' },
     ],

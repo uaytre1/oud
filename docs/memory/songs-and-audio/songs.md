@@ -21,6 +21,21 @@ From 2026-11-23 steps 2–4 are done by `tools/transcribe/transcribe.py` (see it
    chroma against shifted controls), and play the tuned recording into the coach (`docs/memory/teaching-and-ui/testing.md`).
 7. Make the media file: standard pitch with ffmpeg asetrate+atempo, length unchanged, named as `media.file`.
 
+## The song list since build 939 (owner, 2026-12-24): six songs from finished lesson videos
+The owner picked them by ear from the videos and asked for the four older songs to go ("they are not good or correct"). Switch
+`SONG_SET.NEW` in `js/library.js`; off = the four older songs again (their files stay). One recording each, read by the app;
+the video tool checked each note's own pitch. They have NOT been through `tools/verify_version.py`. The app plays them with its own
+sound; no player's recording is in the app.
+| Song | File | Maqam | Notes | Left out by the owner |
+|---|---|---|---|---|
+| شكواي للي يفتهم | shakwai.js | Bayati on Re | 285 | the five opening ري on string 3 |
+| أحبك ليه أنا مدري | ahibbak-madri.js | Kurd on Re | 366 | |
+| دمعة حزن | damat-huzn.js | Bayati on Sol | 166 | the first two صول on string 5 |
+| وحشتيني | wahashtini.js | Kurd on La | 172 | |
+| حب من تحب | hob-min-tihib-2.js | Bayati on Re | 181 | |
+| يا أهل العشق الحقيقي (its working name was محمد) | ya-ahl-al-ishq.js | Bayati on Re | 241 | |
+شكواي: the video shows it 5 half steps lower (Bayati on La by its notes); the app has the reading's own key, Bayati on Re.
+
 ## حب إيه (Hob Eih), Umm Kulthum, intro, Bayati on Re (file `js/songs/hob-eih.js`)
 | Version | Source | Media file / starts (s) | Notes |
 |---|---|---|---|

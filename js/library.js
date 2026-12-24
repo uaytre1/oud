@@ -6,11 +6,22 @@ import hobEih from './songs/hob-eih.js';
 import ahibAlLail from './songs/ahib-al-lail.js';
 import hobMinTihib from './songs/hob-min-tihib.js';
 import motashabiha from './songs/motashabiha.js';
+import shakwai from './songs/shakwai.js';
+import ahibbakMadri from './songs/ahibbak-madri.js';
+import damatHuzn from './songs/damat-huzn.js';
+import wahashtini from './songs/wahashtini.js';
+import hobMinTihib2 from './songs/hob-min-tihib-2.js';
+import yaAhl from './songs/ya-ahl-al-ishq.js';
 import warmups from './songs/warmups.js';
 import maqamat from './songs/maqamat.js';
 import drills from './songs/drills.js';
 
-export const SONGS = [hobEih, ahibAlLail, hobMinTihib, motashabiha, maqamat, drills, warmups];   // أول الألحان removed (owner, 2026-12-11)   // exercises: maqamat on home (home: true), warm-ups via Daily
+// SONG_SET (owner, 2026-12-24, order 255: "remove the older songs. They are not good or correct"): the six songs from the finished
+// lesson videos take the place of the four older ones. OFF: SONG_SET.NEW = false (the four older songs again, as in build 938).
+export const SONG_SET = { NEW: true };
+const oldSongs = [hobEih, ahibAlLail, hobMinTihib, motashabiha];
+export const EXAMPLE_SONG = hobEih;   // the short listening example on the upload screen; not in the song list
+export const SONGS = [...(SONG_SET.NEW ? [shakwai, ahibbakMadri, damatHuzn, wahashtini, hobMinTihib2, yaAhl] : oldSongs), maqamat, drills, warmups];   // أول الألحان removed (owner, 2026-12-11); exercises: maqamat on home (home: true), warm-ups via Daily
 
 // Detect the song's underlying rhythmic pulse period (seconds, ~0.32..0.68 s) from onset times using
 // circular beat-comb alignment (fundamental + half-beat subdivision, gently anchored near 2x median IOI).
@@ -63,7 +74,7 @@ export function simplified(fromVersion, maqam = null) {
   const p = fromVersion.passes[0];
   const rawLevels = Array.isArray(p.levels) && p.levels.length === p.notes.length ? p.levels : null;
   const trems = Array.isArray(p.tremolo) ? p.tremolo : [];
-  const uploaded = fromVersion.id === 'upload' && !fromVersion.paced;
+  const uploaded = (fromVersion.id === 'upload' || fromVersion.measured) && !fromVersion.paced;
   const mainIdx = [];
   p.notes.forEach((n, i) => { if (n[3] !== 'g') mainIdx.push(i); });
   if (!mainIdx.length) return { id: 'simple', name: 'Simple', about: `${fromVersion.name}'s core melody.`, source: `Simplified from ${fromVersion.name}.`, passes: [{ id: 'p1', title: 'First time', end: 1, notes: [] }] };
