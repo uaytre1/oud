@@ -125,7 +125,9 @@ export { noteHTML, notesHTML, arNotes, octaveOf, isNoteName } from './note-name.
 //   its scale card, the list, the lesson, the note sheet and the export then named it plainly.
 // HOME_SCALE: the maqam's notes offered in the by-ear lesson stand on the song's own home note (Bayati on صول showed the notes of
 //   Bayati on ري), and a scale moved to another home never loses a quarter tone (no key there: no scale, the song's own notes).
-export const SHOW = { HOME_MI: true, EDIT_CLEAN: true, OWN_NECK: true, PLACE_TRUE: true, MAYBE: true, HOME_SCALE: true };
+// UNSURE_SEEN: with "All notes" on, an upload's unsure notes are practised like the others but keep a "?" beside their place, on the
+//   lesson's chips and card and on the note sheet. Before, they stood there exactly as sure ones, on the printed sheet too.
+export const SHOW = { HOME_MI: true, EDIT_CLEAN: true, OWN_NECK: true, PLACE_TRUE: true, MAYBE: true, HOME_SCALE: true, UNSURE_SEEN: true };
 const TONIC_AR = { 'Do♯': 'دو♯', Do: 'دو', Re: 'ري', 'Mi♭': 'مي♭', Mi: 'مي½♭', 'Fa♯': 'فا♯', Fa: 'فا', Sol: 'صول', 'La♭': 'لا♭', La: 'لا', 'Si♭': 'سي♭', Si: 'سي♮' };
 const TONIC_PC = { Do: 0, Re: 2, Mi: 4, Fa: 5, Sol: 7, La: 9, Si: 11 };
 const homeAr = (fam, n, half) => (half ? TONIC_AR[n].replace(/[♭♯♮]|½♭/g, '') + '½♭' : n === 'Mi' && !/^sikah$/i.test(fam) ? 'مي♮' : TONIC_AR[n]);

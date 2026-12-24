@@ -80,7 +80,7 @@ const isoCount = (s) => s.replace(/×\d+/, (m) => '⁦' + m + '⁩');   // only 
 function cellsOf(ctx, line, T) {   // a chip's mark alone, as the lesson's chips (no neighbour's name)
   return groupsOf(line.filter((x) => !x.grace)).map((g) => {
     const name = clean(g.ar), o = ornOf(g), kind = o && ORN[o.kind] ? o.kind : null;
-    const cnt = g.count > 1 ? xLabel(g) : '', under = [cnt ? isoCount(arNotes(cnt)) : '', octaveOf(g)].filter(Boolean).join('  ');
+    const cnt = g.count > 1 ? xLabel(g) : '', under = [cnt ? isoCount(arNotes(cnt)) : '', octaveOf(g), g.unsure ? '؟' : ''].filter(Boolean).join('  ');   // UNSURE_SEEN (js/notes.js): ؟ under a note the reading was not sure of
     const touch = arNotes(clean(touchLabel(g)));
     const [base, sign] = splitSign(name);
     ctx.direction = 'rtl';
@@ -165,6 +165,7 @@ function header(ctx, info, T, page, pages, draw) {
   const tu = version.tuning;
   if (tu && Number.isFinite(tu.offset) && Math.abs(tu.offset) >= 0.1) bits.push(`recording ${Math.round(Math.abs(tu.offset) * 100)} cents ${tu.offset < 0 ? 'low' : 'high'}`);
   if (refHz && Math.round(refHz) !== 440) bits.push(`A = ${Math.round(refHz)} Hz`);
+  if (pass.notes.some((n) => n.unsure)) bits.push('؟ = unsure');
   if (pages > 1) bits.push(`Page ${page + 1} of ${pages}`);
   const info2 = fitText(ctx, arNotes(bits.join('  ·  ')), (z) => `500 ${z}px ${T.ui}, ${T.ar}`, 15, 14, maxW, '  ·  ');
   block(info2.lines, info2.size, 500, `${T.ui}, ${T.ar}`, T.muted, 'ltr', 4, { raw: true });

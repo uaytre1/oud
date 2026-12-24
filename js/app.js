@@ -72,8 +72,8 @@ function toast(msg, ms = 3500) {
   const t = $('#toast'); t.textContent = msg; t.hidden = false;
   clearTimeout(toast.h); toast.h = setTimeout(() => (t.hidden = true), ms);
 }
-const where = (n) => (n.under ? `Lower than string ${n.string}` : n.high ? `String ${n.string} · high up the neck` : n.finger ? `String ${n.string} · finger ${n.finger}` : `String ${n.string} · open`);   // high: past finger 4 (2026-12-10)
-const sf = (n) => `S${n.string}·${n.under ? 'low' : n.high ? 'high' : n.finger ? 'F' + n.finger : 'open'}`;   // short string/finger label on a chip
+const where = (n) => (n.unsure ? 'Unsure · ' : '') + (n.under ? `Lower than string ${n.string}` : n.high ? `String ${n.string} · high up the neck` : n.finger ? `String ${n.string} · finger ${n.finger}` : `String ${n.string} · open`);   // high: past finger 4 (2026-12-10)
+const sf = (n) => `S${n.string}·${n.under ? 'low' : n.high ? 'high' : n.finger ? 'F' + n.finger : 'open'}${n.unsure ? ' ?' : ''}`;   // short string/finger label on a chip
 const arSpan = (s) => s.replace(/([؀-ۿ]+)/g, '<bdi class="ar">$1</bdi>');
 const pct = (v) => `${Math.round(v * 100)}%`;
 
@@ -127,7 +127,7 @@ const practiseAll = (s) => Boolean(s && s.mine && !mainOnly);
 const leftOut = (raw) => forPractice(raw).notes.filter((n) => n[3] === 'g' && NOTES[n[1]] && NOTES[n[1]].midi >= 41).length;
 function practisePass(s, raw) {
   if (!practiseAll(s)) return buildPass(mainOnly && s.mine ? forPractice(raw) : raw, mainOnly);
-  if (!allNotes.has(raw)) allNotes.set(raw, { ...raw, notes: raw.notes.map((n) => (n[3] === 'g' && NOTES[n[1]] && NOTES[n[1]].midi >= 41 ? n.slice(0, 3) : n)) });
+  if (!allNotes.has(raw)) allNotes.set(raw, { ...raw, notes: raw.notes.map((n) => (n[3] === 'g' && NOTES[n[1]] && NOTES[n[1]].midi >= 41 ? (SHOW.UNSURE_SEEN ? [n[0], n[1], n[2], 'u'] : n.slice(0, 3)) : n)) });
   return buildPass(allNotes.get(raw), false);
 }
 function setPass(id = store.get('pass.' + song.id)) {
@@ -2185,7 +2185,7 @@ function renderStrip(groups, opts = {}) {
     // every note shows its string and finger; tap it to see where it is (and hear it when not practicing)
     const c = el('button', 'chip' + (g.grace ? ' grace' : '') + (g.count > 1 ? ' multi' : '') + (g.tremSeg && g.count > 2 ? ' tremchip' : ''),
       `<span class="ar">${g.ar}${ornMark(g)}</span><span class="sf">${sf(g)}</span>${touchLabel(g) ? `<span class="tw">${touchLabel(g)}</span>` : ''}${g.count > 1 ? `<span class="x${g.tremSpan ? ' trem' : ''}">${xLabel(g)}</span>` : ''}` +
-      `<i class="rs" aria-label="${rs === '↓' ? 'down stroke' : rs === '↑' ? 'up stroke' : 'down and up'}">${rs}</i>`);
+      `<i class="rs" aria-label="${rs === '↓' ? 'down stroke' : rs === '↑' ? 'up stroke' : 'down and up'}">${rs}${g.unsure ? ' ?' : ''}</i>`);
     c.type = 'button'; c.dataset.i = g.i; c.dataset.last = g.notes[g.notes.length - 1].i;
     c.title = `${g.name}: ${where(g)}`;
     // A10 (review 2026-12-13: chips were unlabelled buttons named "⁦سي♭⁩ ↓", with no place and no "now"): what VoiceOver says
@@ -2790,7 +2790,7 @@ const musicMotion = {
     // the risha arrow of the stroke now playing strikes once (the k-th pick of a chip takes the k-th arrow's direction)
     const c = $('#strip .chip.now'), rs = c && c.querySelector('.rs');
     if (rs && !reduceMotion && rs.animate) {
-      const k = Math.max(0, n.i - +c.dataset.i), ch = (rs.textContent.replace('…', '')[k % Math.max(1, rs.textContent.replace('…', '').length)]) || '↓';
+      const k = Math.max(0, n.i - +c.dataset.i), ch = (rs.textContent.replace(/…| \?/g, '')[k % Math.max(1, rs.textContent.replace(/…| \?/g, '').length)]) || '↓';
       const dy = ch === '↑' ? -3 : 3, hi = this.css('--text-hi');
       const a = rs.animate([{ transform: 'none' }, { transform: `translateY(${dy}px)`, color: hi, offset: 0.3 }, { transform: 'none' }],
         { duration: this.ms('--m-pluck', 160), easing: 'ease-out', id: 'mm-strike' });

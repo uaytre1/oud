@@ -491,6 +491,7 @@ export function buildPass(p0, mainOnly = false) {
     const dur = +(next - t).toFixed(3);
     // quick: a real note, but so short that a phone mic may not catch it cleanly
     return { i, t, dur, key, line, grace: flag === 'g', rep: flag === 'r', quick: flag !== 'g' && dur < 0.16, ...NOTES[key],
+      ...(flag === 'u' ? { unsure: true } : {}),   // UNSURE_SEEN (js/notes.js): an unsure note practised with "All notes" on (js/app.js practisePass)
       ...(orn && typeof orn === 'object' && ORN_KINDS.includes(orn.kind) && Number.isFinite(orn.midi) ? { orn } : {}),
       // held within -12..+8 dB here too (as js/upload-analyze.js writes them since .15): a song saved while .14 was live
       // can hold unbounded levels, and the player must stay safe whatever a saved song holds
@@ -590,6 +591,7 @@ export function groupsOf(notes, { splitRepeats = false } = {}) {   // splitRepea
     else if (n.tremSeg) { const N = NOTES[n.tremSeg.key]; g.push({ ...n, ...N, key: n.tremSeg.key, notes: [n], count: 1 }); }
     else g.push({ ...n, notes: [n], count: 1 });
   }
+  for (const x of g) if (x.count > 1) { if (x.notes.every((n) => n.unsure)) x.unsure = true; else delete x.unsure; }   // UNSURE_SEEN: one sure note makes the group sure
   // TREM_SHOW: a tremolo chip counts the strokes the app plays from its first note to the next piece of the same run (a run
   // cut by a line or another note is shown in pieces, the strokes shared out by time, never counted twice)
   for (const x of g) {

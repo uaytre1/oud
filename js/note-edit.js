@@ -261,7 +261,7 @@ function movedOrn(orn, from, to) {
 }
 function renamed(n, k) {
   const { low, orn, tremSeg, tremSpan, ...rest } = n, N = NOTES[k];   // low: belongs to the old note's string
-  if (SHOW.EDIT_CLEAN) { delete rest.high; delete rest.under; }   // high too: it is said by the new note itself (N)
+  if (SHOW.EDIT_CLEAN) { delete rest.high; delete rest.under; delete rest.unsure; }   // high too: it is said by the new note itself (N)
   const o = k === n.key ? orn : movedOrn(orn, n.midi, N.midi);
   return { ...rest, ...N, key: k, grace: false, ...(o ? { orn: o } : {}) };
 }
