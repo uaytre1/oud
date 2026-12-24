@@ -5,14 +5,14 @@
 import { contourSVG, scaleSteps, hintNotes } from './by-ear-core.js';
 import { maqamOf } from './learn-mode.js';
 import scales from './songs/maqamat.js';
-import { NOTES } from './notes.js';
+import { NOTES, maybeMaqam } from './notes.js';
 
 const TONIC = /\bon (Do|Re|Mi|Fa|Sol|La|Si)(?![a-zA-Z♭♯#])/;
 /** the step from one pitch to the next: { name: 'Up' | 'Down' | 'Same', distance: '1 step' | '½ tone' ... } */
 export function movement(from, to, song) {
   const delta = to - from, amount = Math.abs(delta);
   if (amount < 0.05) return { name: 'Same', distance: 'Repeat' };
-  const name = delta > 0 ? 'Up' : 'Down', family = maqamOf(song), sure = family && song.maqamSure !== false;
+  const name = delta > 0 ? 'Up' : 'Down', family = maqamOf(song), sure = family && song.maqamSure !== false && !maybeMaqam(song);
   const tonic = TONIC.exec(song?.maqam || '')?.[1];
   const v = sure && tonic && scales.versions.find((s) => s.id.split('-')[0] === family && NOTES[s.lines[0][0]]?.name.split(' ')[0] === tonic);
   // the maqam's own way up or down; on a home note no scale is written for (Kurd on لا), its scale moved there

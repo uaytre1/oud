@@ -8,7 +8,7 @@
 // The answer always shows the note's name with its string and finger, and he can play it for the app afterwards. The hints
 // (first note, maqam, pitch line, how far) are kept per exercise on this phone. The two endings are study phrases in the
 // song's maqam, not the song's own ending. EAR_STUDY = false: the screen of build 939, no tiles, no links.
-import { noteHTML, NOTES, maqamSaid } from './notes.js';
+import { noteHTML, NOTES, maqamSaid, maybeMaqam } from './notes.js';
 import { contourSVG, judgePitch, verdictWords, hintNotes } from './by-ear-core.js';
 import { maqamOf } from './learn-mode.js';
 import { loadPlucks, plucksReady, playPlucks, stopPlucks } from './plucks.js';
@@ -24,14 +24,14 @@ const asScale = (v) => v.notes || v.lines.slice(0, 2).flat().map((k) => NOTES[k]
 
 // ---- the pure parts (tools/ci/unit/ear-exercises.test.mjs)
 export function studyScale(song) {
-  if (!song?.maqam || song.maqamSure === false) return null;
+  if (!song?.maqam || song.maqamSure === false || maybeMaqam(song)) return null;
   const family = maqamOf(song), tonic = /\bon (Do|Re|Mi|Fa|Sol|La|Si)(?![a-zA-Z♭♯#])/.exec(song.maqam)?.[1];
   return scales.versions.find((v) => v.id.split('-')[0] === family && asScale(v)[0].name.split(' ')[0] === tonic) || null;
 }
 /** the scale to practise in, on the song's own home note also where no exercise is written for it (Kurd on لا); null when unsure */
 export function studyNotes(song) {
   const v = studyScale(song); if (v) return v;
-  if (!song?.maqam || song.maqamSure === false || !maqamOf(song)) return null;
+  if (!song?.maqam || song.maqamSure === false || maybeMaqam(song) || !maqamOf(song)) return null;
   const notes = hintNotes(song, scales, maqamOf(song), NOTES).filter((n) => !n.tooLow);
   return notes.length >= 5 ? { id: 'moved', notes } : null;
 }

@@ -139,7 +139,8 @@ export { noteHTML, notesHTML, arNotes, octaveOf, isNoteName } from './note-name.
 // SF_CLEAN (24 December, the owner saw 942 on the phone: "too crowded ... implement it very cleanly"): in the lesson the string and finger stand
 // ONCE, in the one quiet line under the note, as in ChatGPT's Focus view; the row of notes is names only again. false: as in 942.
 // HINT_ROOM (24 December): in Slowly a tall note name no longer covers the line above it (style-sf.css). false: as before.
-export const SHOW = { HOME_MI: true, EDIT_CLEAN: true, OWN_NECK: true, PLACE_TRUE: true, MAYBE: true, HOME_SCALE: true, UNSURE_SEEN: true, UNSURE_STROKE: true, MAYBE_GAME: true, LOW_SAID: true, SF_ALL: true, HINT_ROOM: true, SF_CLEAN: true };
+// MAQAM_FEW (25 December): an upload of fewer than 12 sure notes never says "likely" beside its maqam; also songs already saved. false: as in 953.
+export const SHOW = { HOME_MI: true, EDIT_CLEAN: true, OWN_NECK: true, PLACE_TRUE: true, MAYBE: true, HOME_SCALE: true, UNSURE_SEEN: true, UNSURE_STROKE: true, MAYBE_GAME: true, LOW_SAID: true, SF_ALL: true, HINT_ROOM: true, SF_CLEAN: true, MAQAM_FEW: true };
 const TONIC_AR = { 'Do♯': 'دو♯', Do: 'دو', Re: 'ري', 'Mi♭': 'مي♭', Mi: 'مي½♭', 'Fa♯': 'فا♯', Fa: 'فا', Sol: 'صول', 'La♭': 'لا♭', La: 'لا', 'Si♭': 'سي♭', Si: 'سي♮' };
 const TONIC_PC = { Do: 0, Re: 2, Mi: 4, Fa: 5, Sol: 7, La: 9, Si: 11 };
 const homeAr = (fam, n, half) => (half ? TONIC_AR[n].replace(/[♭♯♮]|½♭/g, '') + half :   // a quarter-tone home (Sikah, Huzam): 'Mi½♭' -> 'مي½♭'
@@ -148,7 +149,9 @@ export const maqamLabel = (s) => SHOW.HOME_MI
   ? String(s || '').replace(/(^|\S+ )(on )(Do♯|Do|Re|Mi♭|Mi|Fa♯|Fa|Sol|La♭|La|Si♭|Si)(½[♭♯])?(?![A-Za-z])/g, (m, fam, on, n, half) => fam + on + homeAr(fam.trim(), n, half))
   : maqamLabelWas(s);
 /** true for an upload whose maqam the reading was not sure of */
-export const maybeMaqam = (song) => SHOW.MAYBE && !!song && song.maqamSure === false && !!song.maqam;
+export const maybeMaqam = (song) => SHOW.MAYBE && !!song && !!song.maqam && (song.maqamSure === false || fewForMaqam(song));
+/** an upload with too few sure notes to name a maqam (MAQAM_FEW): the namer (js/maqam-name.js) says nothing under 12, so nobody checked the name */
+export const fewForMaqam = (song) => SHOW.MAQAM_FEW && !!song && !!song.mine && (song.versions?.[0]?.passes?.[0]?.notes || []).filter((n) => n[3] !== 'g').length < 12;
 /** a song's maqam as it is said: "Possible Bayati on ري" when unsure ("Bayati on ري or Kurd on ري" says so itself) */
 export const maqamSaid = (song) => { const s = maqamLabel(song && song.maqam); return maybeMaqam(song) && !/ or /.test(s) ? 'Possible ' + s : s; };
 /** only its family, for a list: "Bayati", "Possible Bayati", "Bayati or Kurd" */

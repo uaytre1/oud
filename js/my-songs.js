@@ -13,7 +13,7 @@ import { safeOn, hold, ended, whenGone, SAVE_REFUSED, STOPPED, NOT_LOADED, NO_ST
 import { mediaStore } from './media.js';
 import { movieAudio } from './upload-movie-audio.js';
 import { zipBlob, shareFile } from './takes.js';
-import { maqamLabel, NOTES as NAMES, SHOW, maybeMaqam } from './notes.js';
+import { maqamLabel, NOTES as NAMES, SHOW, maybeMaqam, fewForMaqam } from './notes.js';
 import { noteChangeOn, decideNote, moveEdits, answersIn, forgetEdits, editsKept } from './note-edit.js';
 import { resampleJS, resampleDirect } from './resample.js';
 
@@ -726,7 +726,7 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
           part: answer ? (i === 0 ? 'First' : 'Answer') : (i === 0 ? 'First return' : 'Later return'), lead:x.lead, tail:x.tail,
         }));
         head.textContent = answer ? 'Two resting notes' : 'Hear where it lands';
-        const name = el('p','up-say', (s.maqamSure ? 'Likely ' : 'Possible ') + one(mr.family,mr.tonic) +
+        const name = el('p','up-say', (s.maqamSure && !fewForMaqam(s) ? 'Likely ' : 'Possible ') + one(mr.family,mr.tonic) +
           (mr.or ? '. ' + one(mr.or.family,mr.or.tonic) + ' also fits.' : '.'));
         const listen = answer ? 'Play the first phrase and its answer. Hear how the second phrase settles lower.'
           : 'Play both endings. Listen for the note they come back to.';
@@ -739,7 +739,7 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
           : 'Both fit these notes. Listen for the pitch the whole song settles on.';
         card.append(tiles, el('p', 'up-say', message));
       } else {
-        const why = s.earReview?.reason;
+        const why = fewForMaqam(s) ? 'few' : s.earReview?.reason;
         const explanation = {
           short: 'The clip may end before the tune comes home. A longer phrase can change this guess.',
           few: 'There are too few clear notes to name the maqam with confidence.',
@@ -749,7 +749,7 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
           fourth: 'Bayati and Saba can start alike. The fourth note is unclear here.',
           home: 'The melody returns to this resting note. Listen to how the phrase ends.',
         };
-        const tag = s.maqamSure === false ? 'possible maqam' : 'likely maqam';
+        const tag = s.maqamSure === false || fewForMaqam(s) ? 'possible maqam' : 'likely maqam';
         tiles.append(el('div', 'up-fact', `<b>${esc(maqamLabel(s.maqam))}</b><small>${tag}</small>`));
         card.append(tiles, el('p', 'up-say', explanation[why] || 'This maqam fits the notes best.'));
       }
