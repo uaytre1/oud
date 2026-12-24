@@ -22,54 +22,59 @@ What the agent starts by itself (nobody says it) is the table "Words nobody says
 5. Two doors fit one part: take the narrower one (a place in the sound beats "something is broken"; the tuner beats "notes are wrong").
 6. A real request that fits no door: do it, and say "nothing special". Do not bend a word to fit.
 
+## Telling the owner (2026-12-25: "so that I can actually know these words")
+First line of the reply: `Running: Rollback + RCA`. Under it one short line for every word really used, also the ways inside: `- **Rollback**: what it does, for this job`.
+Everyday words, under 20 each. The explanation stands in the last column, a word inside a door has it in its own table; fit it to the job. A way inside that is
+chosen later joins the list in the next reply. Same words as in the reply before: only the first line, `Running: still Rollback + RCA`. Nothing runs: only `Running: nothing special`.
+
 ## Adding a word later
-Write its section with a `Say:` line in `docs/memory/core/code-words.md`, then one line here. New words go inside a door. A new door only when the owner
+Write its section with a `Say:` line in `docs/memory/core/code-words.md`, then one line here, with a plain explanation. New words go inside a door. A new door only when the owner
 keeps asking for something no door covers; give it a "Not when" and add it to the "Not when" of its neighbours. The unit test fails when a word
 has no home, two homes, or a door has no "Not when".
 
 ## 1. The front door
 
-| Word | Use when | Not when | At night |
-|---|---|---|---|
-| TOOLBOX TALK | explain it simply, what is your plan, what do you think, did you understand me | they ask if it runs (PULSE CHECK) or what is left (PUNCH LIST) | yes |
-| INTERVIEW FIRST | ask me questions in detail until it is clear what I want | a new thing for the app: NEW FEATURE asks too | park |
-| NEW FEATURE | something new in the app, or an idea for it | it exists and is broken (RCA) or ugly (REFERENCE HUNT) | park |
-| REFERENCE HUNT | I don't like how it looks, or make it look better, and cannot say how | they name the one thing (DIRECTIONAL VERBS) or want choices now (SHOTGUN UI) | yes |
-| SHOTGUN UI | show me 2 or 3 different designs so I can choose | samples of a sound (WITNESS POINT) | park |
-| DIRECTIONAL VERBS | keep the look, move one thing: too crowded, small, loud, fast, plain | the whole look is wrong (REFERENCE HUNT) | yes |
-| REFINE vs REDESIGN | throw this look away, start the design new | they like the look (DIRECTIONAL VERBS) | park |
-| UI AUDIT | go through the screens and list what is wrong with the design | they already named the fault | yes |
-| GAUNTLET LOOP | keep going round after round until it is really good, or reaches a number | one fix; or only "keep working while I sleep" (NIGHT SHIFT) | yes |
-| ERROR ANALYSIS | the upload writes wrong, missed or extra notes; the accuracy must go up or is stuck | one spot they heard (EAR REPORT); the tuner or live listening (MIC CHECK) | yes |
-| EAR REPORT | I hear something wrong at this spot, or the played sound is odd: buzz, ringing, pause, rushing | the notes in general (ERROR ANALYSIS); something you see on a screen (RCA) | yes |
-| MIC CHECK | the tuner or live listening: slow, deaf, misses a string, wrong tuning | an uploaded recording (ERROR ANALYSIS) | yes |
-| SONG CHECK | add a song or a simple version, or is this song written right | the reader in general (ERROR ANALYSIS) | yes |
-| ANSWER CHECK | maybe the answer sheet, the marks or the test itself is wrong | the app's result is wrong (ERROR ANALYSIS) | yes |
-| RCA | something is broken, stuck or keeps coming back, or worked before: find the real reason | sound or notes (EAR REPORT, ERROR ANALYSIS, MIC CHECK) | yes |
-| MOC | change something, but do not ruin what I like | nothing they like is at risk | yes |
-| ROLLBACK | put it back how it was, the old one was better | they only ask to keep a copy (MOC) | yes |
-| BASELINE | what is the score, is it better than before | is it finished (PROOF OF WORK) | yes |
-| FAT | test it here, try hard cases, try to break it | on the real phone (SAT) | yes |
-| SAT | test it on the real phone or the live site | here on the Mac (FAT) | park |
-| PROOF OF WORK | are you sure, did you really do it, is it done | is it still running (PULSE CHECK) | yes |
-| FRESH-EYES REVIEW | let someone else, or a critic, look over our work | they paste what another AI said (CHECK THE CLAIMS) | yes |
-| CHECK THE CLAIMS | here is what another AI said or found, is it right | they want a review made (FRESH-EYES REVIEW) | yes |
-| NCR | this is not how our standard says it, follow the standard | they want a rule written (LESSONS LEARNED) | yes |
-| WITNESS POINT | send or show me a sample, video, picture or file, and carry on | wait for my yes (HOLD POINT) | yes |
-| HOLD POINT | show me first, I decide, do nothing before my yes | they said go on (WITNESS POINT) | park |
-| GO / NO-GO | is it ready, should I post or publish it | they said publish it (PUBLISH) | yes |
-| PUBLISH | push it, put it live, release it | they ask if it is ready (GO / NO-GO); a video or a message to people: only with their yes for that one | yes |
-| SYNC IPHONE | bring it to the iPhone app, to Xcode | the web app on the phone (PUBLISH, SAT) | yes |
-| PULSE CHECK | is it running, did it stop, are they working, how far is it | what is left to do (PUNCH LIST) | yes |
-| PUNCH LIST | what is left, list everything open or wrong | only is it running (PULSE CHECK) | yes |
-| SCOPE FREEZE | no new ideas, finish what is open | stop altogether (STOP WORK) | yes |
-| STOP WORK | stop, pause, it is getting worse | one part waits, the rest goes on (HOLD POINT) | yes |
-| SIMOPS | several agents or helpers at once, who does what, no clashes | one new chat takes over (HANDOVER) | yes |
-| HANDOVER | a new chat or another AI takes over, write it the prompt, should I switch chat | several work at the same time (SIMOPS) | yes |
-| NIGHT SHIFT | I am going to sleep or away, keep working alone | they are here and want it better (GAUNTLET LOOP) | yes |
-| MORNING REPORT | I am back, what happened while I slept or was away | during the day (PULSE CHECK, PUNCH LIST) | park |
-| AS-BUILT | clean up and update the files, folders, index and logs | write down a new rule or a failure (LESSONS LEARNED) | yes |
-| LESSONS LEARNED | remember this, make it a rule, write down what failed | the files are out of date (AS-BUILT) | yes |
+| Word | Use when | Not when | At night | What it does, as you tell the owner |
+|---|---|---|---|---|
+| TOOLBOX TALK | explain it simply, what is your plan, what do you think, did you understand me | they ask if it runs (PULSE CHECK) or what is left (PUNCH LIST) | yes | I tell you in simple words what I understood, my plan and the risk |
+| INTERVIEW FIRST | ask me questions in detail until it is clear what I want | a new thing for the app: NEW FEATURE asks too | park | I ask you questions, one at a time, until it is clear what you want |
+| NEW FEATURE | something new in the app, or an idea for it | it exists and is broken (RCA) or ugly (REFERENCE HUNT) | park | I check if we have it already, ask you about it, then build a small first version |
+| REFERENCE HUNT | I don't like how it looks, or make it look better, and cannot say how | they name the one thing (DIRECTIONAL VERBS) or want choices now (SHOTGUN UI) | yes | I find good real apps and show you what we could borrow from them |
+| SHOTGUN UI | show me 2 or 3 different designs so I can choose | samples of a sound (WITNESS POINT) | park | I make 2 or 3 really different designs and you pick |
+| DIRECTIONAL VERBS | keep the look, move one thing: too crowded, small, loud, fast, plain | the whole look is wrong (REFERENCE HUNT) | yes | I keep the look and change only the one thing that bothers you |
+| REFINE vs REDESIGN | throw this look away, start the design new | they like the look (DIRECTIONAL VERBS) | park | I check if the look needs a clean-up or a fresh start, and then do that one |
+| UI AUDIT | go through the screens and list what is wrong with the design | they already named the fault | yes | I go through the screens and list every design fault, the worst first |
+| GAUNTLET LOOP | keep going round after round until it is really good, or reaches a number | one fix; or only "keep working while I sleep" (NIGHT SHIFT) | yes | I improve it round after round against something really good, until it matches or stops getting better |
+| ERROR ANALYSIS | the upload writes wrong, missed or extra notes; the accuracy must go up or is stuck | one spot they heard (EAR REPORT); the tuner or live listening (MIC CHECK) | yes | I sort the wrong notes by their reason and fix the biggest reason first |
+| EAR REPORT | I hear something wrong at this spot, or the played sound is odd: buzz, ringing, pause, rushing | the notes in general (ERROR ANALYSIS); something you see on a screen (RCA) | yes | I go to the spot you heard, measure it and fix the reason everywhere |
+| MIC CHECK | the tuner or live listening: slow, deaf, misses a string, wrong tuning | an uploaded recording (ERROR ANALYSIS) | yes | I test the tuner or live listening on every string and time how fast it answers |
+| SONG CHECK | add a song or a simple version, or is this song written right | the reader in general (ERROR ANALYSIS) | yes | I compare the song with a second source before I call it right |
+| ANSWER CHECK | maybe the answer sheet, the marks or the test itself is wrong | the app's result is wrong (ERROR ANALYSIS) | yes | I check if the answer sheet is wrong before I blame the app |
+| RCA | something is broken, stuck or keeps coming back, or worked before: find the real reason | sound or notes (EAR REPORT, ERROR ANALYSIS, MIC CHECK) | yes | root cause analysis: I find the real reason, so it does not come back |
+| MOC | change something, but do not ruin what I like | nothing they like is at risk | yes | management of change: I save a way back and test, so nothing you like breaks |
+| ROLLBACK | put it back how it was, the old one was better | they only ask to keep a copy (MOC) | yes | I put the last good version back and keep the other one saved |
+| BASELINE | what is the score, is it better than before | is it finished (PROOF OF WORK) | yes | I measure how good it is now, so we can see if it really gets better |
+| FAT | test it here, try hard cases, try to break it | on the real phone (SAT) | yes | factory test: I test it here on the Mac before you get it |
+| SAT | test it on the real phone or the live site | here on the Mac (FAT) | park | site test: it gets tested where you use it, on the real phone or the live page |
+| PROOF OF WORK | are you sure, did you really do it, is it done | is it still running (PULSE CHECK) | yes | I show you the real result, so "done" is not only my word |
+| FRESH-EYES REVIEW | let someone else, or a critic, look over our work | they paste what another AI said (CHECK THE CLAIMS) | yes | someone who did not build it looks for mistakes |
+| CHECK THE CLAIMS | here is what another AI said or found, is it right | they want a review made (FRESH-EYES REVIEW) | yes | I test what the other AI said before anyone believes it |
+| NCR | this is not how our standard says it, follow the standard | they want a rule written (LESSONS LEARNED) | yes | non-conformance: I compare it with our written standard and fix what does not follow it |
+| WITNESS POINT | send or show me a sample, video, picture or file, and carry on | wait for my yes (HOLD POINT) | yes | I show you a sample and keep working |
+| HOLD POINT | show me first, I decide, do nothing before my yes | they said go on (WITNESS POINT) | park | I show you first and wait for your yes |
+| GO / NO-GO | is it ready, should I post or publish it | they said publish it (PUBLISH) | yes | I check a short list and tell you honestly if it is ready |
+| PUBLISH | push it, put it live, release it | they ask if it is ready (GO / NO-GO); a video or a message to people: only with their yes for that one | yes | I put the tested version live, check it there and tell you what changed |
+| SYNC IPHONE | bring it to the iPhone app, to Xcode | the web app on the phone (PUBLISH, SAT) | yes | I copy the finished web version into the iPhone app |
+| PULSE CHECK | is it running, did it stop, are they working, how far is it | what is left to do (PUNCH LIST) | yes | I look at what is really running and tell you |
+| PUNCH LIST | what is left, list everything open or wrong | only is it running (PULSE CHECK) | yes | I put everything that is still open or wrong in one list |
+| SCOPE FREEZE | no new ideas, finish what is open | stop altogether (STOP WORK) | yes | I add nothing new and finish what is open |
+| STOP WORK | stop, pause, it is getting worse | one part waits, the rest goes on (HOLD POINT) | yes | I stop, save everything and tell you where it stands |
+| SIMOPS | several agents or helpers at once, who does what, no clashes | one new chat takes over (HANDOVER) | yes | simultaneous operations: I split the work so helpers do not ruin each other's files |
+| HANDOVER | a new chat or another AI takes over, write it the prompt, should I switch chat | several work at the same time (SIMOPS) | yes | I write down everything the next chat or AI needs to go on |
+| NIGHT SHIFT | I am going to sleep or away, keep working alone | they are here and want it better (GAUNTLET LOOP) | yes | I work alone through the night by a written list and skip what needs your yes |
+| MORNING REPORT | I am back, what happened while I slept or was away | during the day (PULSE CHECK, PUNCH LIST) | park | I tell you what is live, what failed and what needs you |
+| AS-BUILT | clean up and update the files, folders, index and logs | write down a new rule or a failure (LESSONS LEARNED) | yes | I make the files and notes match what is really there |
+| LESSONS LEARNED | remember this, make it a rule, write down what failed | the files are out of date (AS-BUILT) | yes | I write it down as a rule, so you do not have to say it again |
 
 ## 2. Inside a door
 

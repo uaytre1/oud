@@ -206,11 +206,11 @@ def key(name):
 
 
 def layers():
-    """The word map (docs/memory/core/word-map.md): (doors {WORD: (use when, not when, at night)}, inside {WORD: (door, when)}, stuck {WORD: when})."""
+    """The word map (docs/memory/core/word-map.md): (doors {WORD: (use when, not when, at night, what it does)}, inside {WORD: (door, when)}, stuck {WORD: when})."""
     m = (REPO / 'docs' / 'memory' / 'core' / 'word-map.md').read_text(encoding='utf-8')
     part = lambda h: m.split(h, 1)[1].split('\n## ', 1)[0]
     rows = lambda h, n: [[c.strip() for c in l.strip('|').split('|')] for l in part(h).split('\n') if l.startswith('| ') and l.count('|') == n + 1][1:]
-    return ({r[0]: tuple(r[1:]) for r in rows('## 1. The front door', 4)}, {r[1]: (r[0], r[2]) for r in rows('## 2. Inside a door', 3)},
+    return ({r[0]: tuple(r[1:]) for r in rows('## 1. The front door', 5)}, {r[1]: (r[0], r[2]) for r in rows('## 2. Inside a door', 3)},
             {r[0]: r[1] for r in rows('## 3. When stuck', 2)})
 
 
@@ -344,12 +344,14 @@ def words_note(prompt):
         his = re.sub(TOLD, ' ', str(prompt or ''), flags=re.S)
         if not his.strip():
             return ''
-        first = ('=== WHAT RUNS (owner, 2026-12-25) ===\nStart your reply to him with one line: "Running: <word> (<what that means, in plain words>)", or "Running: nothing special". ')
+        first = ('=== WHAT RUNS (owner, 2026-12-25) ===\nStart your reply to him with "Running: <word>" or "Running: <word> + <word>", or "Running: nothing special". ')
+        tell = ('Under that line list EVERY word you really use, also the ways inside, one short line each, so he learns them: "- **<word>**: <what it does, for this job, in everyday words>". '
+                'Spell out short names once (RCA: root cause analysis). The same words as in your last reply: only "Running: still <word>". Finished: "Running: <word> (done)".\n')
         if set(spoken(his).split()) <= OK_ONLY:
             return first + ('This message is only an ok or thanks: "Running: nothing special", or, if it says yes to something you proposed or that still runs, go on with that: '
                             '"Running: still <word>".')
         doors, inside, _ = layers()
-        note = (first + 'He never picks a method, you do, by what he means and not by his exact words.\n'
+        note = (first + tell + 'He never picks a method, you do, by what he means and not by his exact words.\n'
                 '1. Split his message into its separate wishes and questions. Each one gets done or answered, also the small one in passing. A later word replaces an earlier one, '
                 '"maybe" is an idea and not an order, a word that makes no sense is misheard (say it aloud).\n'
                 '2. Is there work in it? Thanks, a feeling, small talk or a question you can simply answer: "nothing special". Any real request: name the word, rather a wrong guess than a missed one.\n'

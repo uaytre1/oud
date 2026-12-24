@@ -73,11 +73,11 @@ def show(word):
     door, inside = at
     if not door:
         return f'{inside} (when stuck: {maps[2][inside]})\n\n' + section(inside)
-    use, no, night = maps[0][door]
+    use, no, night, does = maps[0][door]
     ways = [f'- {w}: {when}' for w, (d, when) in maps[1].items() if d == door]
-    return (f'{door}: use when {use}. Not when {no}.' + (' At night: park it on the night page with your recommendation, go on elsewhere.' if night == 'park' else '')
+    return (f'{door}: use when {use}. Not when {no}.\nTell him: "{does}"' + (' At night: park it on the night page with your recommendation, go on elsewhere.' if night == 'park' else '')
             + '\n\n' + section(door) + ('\n\n' + section(inside) if inside else '')
-            + ('\n\nWays inside, take one when it fits (show it by its name):\n' + '\n'.join(ways) if ways else ''))
+            + ('\n\nWays inside, take one when it fits (show it by its name) and add it to the list he sees:\n' + '\n'.join(ways) if ways else ''))
 
 
 if __name__ == '__main__':

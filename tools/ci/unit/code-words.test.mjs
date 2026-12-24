@@ -58,7 +58,7 @@ const read = f => readFileSync(new URL('../../../' + f, import.meta.url), 'utf8'
 const key = x => ` ${x.toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim()} `;
 const map = read('docs/memory/core/word-map.md');
 const rows = (head, n) => map.split(head)[1].split('\n## ')[0].split('\n').filter(l => l.startsWith('| ')).map(l => l.slice(1, -1).split('|').map(c => c.trim())).filter(r => r.length === n).slice(1);
-const doors = rows('## 1. The front door', 4), inside = rows('## 2. Inside a door', 3), stuck = rows('## 3. When stuck', 2);
+const doors = rows('## 1. The front door', 5), inside = rows('## 2. Inside a door', 3), stuck = rows('## 3. When stuck', 2);
 const heads = ['docs/memory/core/code-words.md', 'tools/guard/agent-protocols.md'].flatMap(f => read(f).split(/\n(?=##)/).filter(b => b.startsWith('### ') && /^Say: /m.test(b)).map(b => b.split('\n')[0].slice(4)));
 
 test('every word has exactly one home, and every home has its steps', () => {
@@ -69,9 +69,14 @@ test('every word has exactly one home, and every home has its steps', () => {
   for (const r of inside) assert.ok(doors.some(d => d[0] === r[0]), `${r[1]} is inside a door that does not exist: ${r[0]}`);
 });
 test('every door says when, when not, and what happens at night; the list stays short enough to choose from', () => {
-  for (const [w, use, not, night] of doors) assert.ok(use.length > 8 && not.length > 8 && /^(yes|park)$/.test(night), w);
+  for (const [w, use, not, night, does] of doors) assert.ok(use.length > 8 && not.length > 8 && /^(yes|park)$/.test(night) && does.split(' ').length <= 22 && does.length > 20, w);
   assert.ok(doors.length <= 42, `${doors.length} doors: put a new word inside a door instead`);
   for (const file of ['agent_guard.py', 'codex_words.py']) assert.ok(say('please fix the thing and tell me '.repeat(60), file).length <= 9500);
+});
+test('he is told every word that runs, each with a plain explanation', () => {
+  assert.match(say('the tuner is broken again'), /list EVERY word you really use, also the ways inside/);
+  const show = spawnSync('python3', ['-B', guard + 'word_guess.py', 'show', 'RCA'], { encoding: 'utf8' }).stdout;
+  assert.match(show, /Tell him: "root cause analysis: I find the real reason/);
 });
 test('only an ok or thanks: no list, and what runs goes on', () => {
   for (const m of ['ok thanks', 'yes', 'haha nice', 'perfect thank you so much']) assert.doesNotMatch(say(m), /RCA = |Likely/, m);

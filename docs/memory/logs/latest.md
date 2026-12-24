@@ -124,6 +124,12 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 
 # The last seven days (newest first)
 
+### 2026-12-25 (sixth) [claude] The owner sees every word that runs, each with a small explanation (no app change, build 948)
+- Why: "list them, so even a small explanation what this does, so that I can actually know these words".
+- `docs/memory/core/word-map.md`: a new column, what each main word does in everyday words, and how to tell the owner. `tools/guard/agent_guard.py` asks for the list under the "Running:" line,
+  also the ways inside; the same words as before are not explained again. `tools/guard/word_guess.py show` gives the sentence.
+- Tested: all unit tests (the older test file is kept in `tools/old-tests/`), one practice job by a fresh helper. Not tested: a real new chat, Codex.
+
 ### 2026-12-25 (fifth) [claude] The words are in layers: 39 doors, 93 inside them, 15 for when the agent is stuck (no app change, build 948)
 - Why: the owner wants it to choose smartly, run several words at once, and stay good when words are added. Two other-AI reviews were checked first; what held was used.
 - New: `docs/memory/core/word-map.md` (one home per word, "Use when", "Not when", night or not, how to choose, how to add one). `docs/memory/core/code-words.md`: MIC CHECK,
