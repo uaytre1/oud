@@ -9,6 +9,7 @@ forgotten and each can be taken back alone). Older ones: `STATE.md`. All switche
 
 | Version | Date | What changed | Switches | Tag of the version before it |
 |---|---|---|---|---|
+| 952 | 2026-12-23 | The tuner asks which note string 5 is before any command | LOW5_ASK | restore/before-952 |
 | 951 | 2026-12-23 | The tuner drops an old Tighten as soon as a new pluck lies elsewhere | OLD_WORD | restore/before-951 |
 | 950 | 2026-12-23 | The finger dot glides, and In time gives a calm run-up before every new round | MOTION.DOT_GLIDE, MOTION.RUN_UP | restore/before-950 |
 | 949 | 2026-12-23 | The six songs: shorter lines that end at rests, 14 corrected notes | PHRASE_LINES.ON, SONG_MEND.ON | restore/before-949 |
