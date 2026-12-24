@@ -12,18 +12,18 @@ export const MOTION = { DOT_GLIDE: true, RUN_UP: true };
 export const LAND = 0.03;
 /** seconds for a calm glide over `dist` (units of the drawn neck, 340 wide): 0.2 for a neighbour, never over 0.42 */
 export const glideTime = (dist) => Math.min(0.42, 0.18 + dist / 600);
-/** when the dot leaves and how long it travels, in real seconds after the note before: it rests on that note first (at least a third of the
- *  gap, so fast notes stay readable) and lands LAND before the next one. Under 0.05 s of travel it is simply there. */
+/** when the dot leaves and how long it travels, in real seconds after the note before: it rests on that note first (so fast notes stay
+ *  readable) and lands LAND before the next one. Under 0.05 s of travel it is simply there. */
 export function glidePlan(gap, dist) {
-  const land = Math.min(LAND, gap * 0.2), dur = Math.min(glideTime(dist), 0.62 * gap);
+  const land = Math.min(LAND, gap * 0.2), dur = Math.min(glideTime(dist), 0.66 * gap);
   return dur < 0.05 ? { leave: gap - land, dur: 0 } : { leave: gap - land - dur, dur };
 }
 /** In time shows the next place soon after a note: 0.12 s of the song, sooner between quick notes so that the dot can still travel */
-export const nextAfter = (gap) => Math.min(0.12, 0.3 * Math.max(0, gap));
+export const nextAfter = (gap) => Math.min(0.12, 0.2 * Math.max(0, gap));
 
-// The run-up, in seconds. A beginner needs a breath, a look at the first place and a beat to join: 3 to 4 s from the end of the last note.
+// The run-up, in seconds. A beginner needs a breath, a look at the first place and a beat to join: 3.5 to 4.2 s from the end of the last note.
 // The end of a round takes 0.8 s of that already. Always whole beats, so the beat lines pass the line in time and lead into the first note.
-export const RUN_MIN = 2.6, RUN_WORD = 3, RUN_MAX = 4.2;
+export const RUN_MIN = 2.9, RUN_WORD = 3, RUN_MAX = 4.2;
 /** beat = seconds of one beat at this speed; word = a line such as "Slower: 50%" is on the stage and is read first */
 export function runUp(beat, word = false) {
   const want = word ? RUN_WORD : RUN_MIN; let n = Math.max(1, Math.ceil(want / beat - 0.25));
@@ -45,9 +45,9 @@ export function evenClock() {
 
 const EASE = 'cubic-bezier(.37, 0, .63, 1)';   // a sine: it sets off and lands softly, its middle is the calmest an eased path can be
 const DISC = 60;   // the layer's box in units of the drawn neck
-/** The dot. host = the .neck element; place(n) = { x, y, open } on a neck W wide, or null; still = Reduce Motion. */
-export function createDot({ host, W, place, still }) {
-  let el = null, live = null, at = null, to = null, from = null, run = null, faces = [], liveT = 0, seen = null;
+/** The dot. host = the .neck element; place(n) = { x, y, open } on a neck W x H, or null; still = Reduce Motion. */
+export function createDot({ host, W, H, place, still }) {
+  let el = null, over = null, live = null, at = null, to = null, from = null, run = null, faces = [], liveT = 0, seen = null, blank = false;
   const css = (p) => `translate(${((p.x - DISC / 2) / DISC * 100).toFixed(3)}%, ${((p.y - DISC / 2) / DISC * 100).toFixed(3)}%)`;
   const box = (cls, inner) => { const d = document.createElement('div'); d.className = cls; d.style.width = `${DISC / W * 100}%`; d.setAttribute('aria-hidden', 'true');
     d.innerHTML = `<svg viewBox="${-DISC / 2} ${-DISC / 2} ${DISC} ${DISC}">${inner}</svg>`; return d; };
@@ -64,15 +64,21 @@ export function createDot({ host, W, place, still }) {
         host.replaceChildren(el, live); to = at = null; el.style.visibility = 'hidden';
       }
       const old = host.querySelector(':scope > svg'); if (old) old.remove();
+      if (over) over.innerHTML = '';
       host.insertAdjacentHTML('afterbegin', svg); api.hideLive();
+    },
+    /** the sheet above the dot, for the ring that shows where his finger was after a miss; empty again at the next note */
+    over() {
+      if (!over || over.parentNode !== host) { host.insertAdjacentHTML('beforeend', `<svg class="over" viewBox="0 0 ${W} ${H}" aria-hidden="true"></svg>`); over = host.lastElementChild; }
+      return over;
     },
     /** to a note's place: glides by the distance, in at most `sec` seconds; 0 = it is there at once */
     go(n, sec = Infinity) {
       const p = place(n); if (!el) return;
-      if (!p) { if (run) run.cancel(); run = null; stopFaces(); to = null; el.style.visibility = 'hidden'; return; }
+      if (!p) { blank = true; el.style.visibility = 'hidden'; return; }   // hidden, its place kept: the loop draws an empty card and the first note in one go
       const f = p.open ? 0 : n.finger;
-      if (to && Math.abs(to.x - p.x) < 0.05 && to.y === p.y && to.f === f) return;   // the same place: it stays still
-      const a = to && now(), was = to && to.f, dist = a ? Math.hypot(p.x - a.x, p.y - a.y) : 0;
+      if (to && !blank && Math.abs(to.x - p.x) < 0.05 && to.y === p.y && to.f === f) return;   // the same place: it stays still
+      blank = false; const a = to && now(), was = to && to.f, dist = a ? Math.hypot(p.x - a.x, p.y - a.y) : 0;
       sec = Math.min(sec, glideTime(dist));
       if (run) run.cancel(); run = null; stopFaces();
       from = a; to = { x: p.x, y: p.y, f };

@@ -534,7 +534,8 @@ body.in-lesson { padding-bottom: 0; }
 .neck .mm-ghost { pointer-events: none; }
 /* DOT_GLIDE (js/glide.js): the one finger dot in a small layer of its own over the drawn neck, moved by transform only; .nl = the pitch heard */
 #neck { position: relative; }
-#neck > .nd { position: absolute; left: 0; top: 0; pointer-events: none; will-change: transform; }
+#neck > .nd { position: absolute; left: 0; top: 0; pointer-events: none; will-change: transform; transition: none; }
+#neck > .over { position: absolute; left: 0; top: 0; pointer-events: none; }
 #neck > .nl.follow { transition: transform var(--m-press) linear; }
 #lesson #stage .big-note.lit { color: var(--pearl-2); text-shadow: 0 0 18px var(--pearl-glow); }
 

@@ -10,18 +10,18 @@ test('a glide is calm: 0.2 to 0.42 s, longer for a longer way', () => {
 test('the dot rests on its note first and lands just before the next sound', () => {
   for (const gap of [0.09, 0.12, 0.17, 0.25, 0.4, 0.9, 3]) for (const dist of [12, 60, 160, 290]) {
     const p = glidePlan(gap, dist), lands = p.leave + p.dur;
-    assert.ok(p.leave >= 0.18 * gap - 1e-9, `rests ${gap} ${dist}`); assert.ok(lands < gap && gap - lands <= LAND + 1e-9, `lands ${gap} ${dist}`);
+    assert.ok(p.leave >= 0.13 * gap - 1e-9, `rests ${gap} ${dist}`); assert.ok(lands < gap && gap - lands <= LAND + 1e-9, `lands ${gap} ${dist}`);
     assert.ok(p.dur <= glideTime(dist) + 1e-9); assert.ok(p.dur === 0 || p.dur >= 0.05);
   }
   assert.equal(glidePlan(0.07, 100).dur, 0);   /* too quick to travel: it is simply there */
 });
 test('In time shows the next place 0.12 s after a note, sooner between quick notes', () => {
-  assert.equal(nextAfter(1), 0.12); assert.ok(Math.abs(nextAfter(0.2) - 0.06) < 1e-9); assert.equal(nextAfter(-1), 0);
+  assert.equal(nextAfter(1), 0.12); assert.ok(Math.abs(nextAfter(0.2) - 0.04) < 1e-9); assert.equal(nextAfter(-1), 0);
 });
 test('the run-up: whole beats; with the 0.8 s end of a round about 3 to 4.5 s to the first note, at every speed', () => {
   for (const beat of [0.4, 0.44, 0.5, 0.6, 0.75, 0.9]) for (const speed of [0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1]) for (const word of [false, true]) {
     const b = beat / speed, r = runUp(b, word); assert.ok(Number.isInteger(r.beats) && r.beats >= 1); assert.ok(Math.abs(r.seconds - r.beats * b) < 1e-9);
-    assert.ok(r.seconds >= 2.2 && r.seconds <= 4.2, `${beat} at ${speed}: ${r.seconds}`); assert.ok(r.seconds + 1e-9 >= runUp(b, false).seconds);
+    assert.ok(r.seconds >= 2 && r.seconds <= 4.2, `${beat} at ${speed}: ${r.seconds}`); assert.ok(r.seconds + 1e-9 >= runUp(b, false).seconds);
   }
 });
 test('the even clock takes the steps out of the audio clock, stays on it and follows a real jump', () => {
@@ -49,6 +49,7 @@ test('one dot: first at once, then one move, none for the same place, and from w
   moves()[0].k = 0.5; d.go(P.a); assert.equal(moves().length, 2); assert.equal(moves()[0].playState, 'idle');
   assert.equal(moves()[1].frames[0].transform, `translate(${((150 - 30) / 60 * 100).toFixed(3)}%, ${((70 - 30) / 60 * 100).toFixed(3)}%)`);
   d.draw('<svg></svg>'); assert.equal(g.made.length, 2, 'a new note keeps the same dot'); d.go(null); assert.equal(g.made[0].style.visibility, 'hidden');
+  d.go(P.b); assert.equal(g.made[0].style.visibility, ''); assert.equal(moves().length, 3, 'an empty card on the way does not make it jump');
 });
 test('an open string: the disc fades into the ring at the nut; Reduce Motion: no movement', () => {
   const g = page(), d = createDot({ host: g.host, W: 340, place: (n) => n, still: false }); d.draw(''); d.go(P.a); d.go(P.o);

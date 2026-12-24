@@ -2075,7 +2075,7 @@ function flushBig() {
   const note = $('#bigNote');
   if (!reduceMotion && note.animate) note.animate([{ transform: 'translateX(-8px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 180, easing: 'cubic-bezier(.2,.8,.2,1)' });
 }
-const lessonDot = () => lessonDot.it ||= createDot({ host: $('#neck'), W: NECK.W, place: (n) => musicMotion.pos(n), still: reduceMotion });   // DOT_GLIDE (js/glide.js)
+const lessonDot = () => lessonDot.it ||= createDot({ host: $('#neck'), W: NECK.W, H: NECK.top * 2 + NECK.gap * 5 + 18, place: (n) => musicMotion.pos(n), still: reduceMotion });   // DOT_GLIDE (js/glide.js)
 function drawBig(n, next, extra) {
   { const L = $('#lesson'), c = n && n.i != null && L.classList.contains('memory') ? $$('#strip .chip').find((x) => n.i >= +x.dataset.i && n.i <= +x.dataset.last) : null;
     L.classList.toggle('memnow', !!(c && c.classList.contains('mem') && !c.classList.contains('ok'))); }   // REMEMBER_IT
@@ -2083,7 +2083,7 @@ function drawBig(n, next, extra) {
   { const w = $('#bigWhere'); w.innerHTML = n ? whereHTML(n, extra || '') : '';   // SF_ALL: a screen reader still hears the words
     if (n && sfOn()) { w.setAttribute('role', 'img'); w.setAttribute('aria-label', where(n) + (extra || '')); } else { w.removeAttribute('role'); w.removeAttribute('aria-label'); } }
   if (MOTION.DOT_GLIDE) {
-    const dot = lessonDot(), key = `${song.id}|${pass.id}|${lineNo}|${step}`, same = lessonDot.key === key; lessonDot.key = key; lessonDot.n = n;
+    const dot = lessonDot(), key = `${song.id}|${pass.id}|${lineNo}|${step}`, same = lessonDot.key === key; if (n) { lessonDot.key = key; lessonDot.n = n; }
     dot.draw(neckSVG(n, othersOnString(n), null, true)); dot.go(n, same && drawBig.sec != null ? drawBig.sec : (same ? Infinity : 0));   /* another line or tab: at once */
   } else $('#neck').innerHTML = neckSVG(n, othersOnString(n));
   // NEXT_CLEAR (the owner: "He should know where to play"): the next note with its string and finger, then the ones after it
@@ -2148,7 +2148,7 @@ function pop(cls, mode = 'full', info = null) {
 // his finger on the neck: where the pitch heard sits (on the target's string when it can be played there, else the nearest
 // string that can), as a ring; a close note gets an arrow to the target (lesson-design.md L2, rule 3)
 function neckYou(midi, n, kind) {
-  const svg = $('#neck svg'); if (!svg || !n || !n.string) return;
+  const svg = MOTION.DOT_GLIDE ? lessonDot().over() : $('#neck svg'); if (!svg || !n || !n.string) return;
   for (const old of svg.querySelectorAll('.you')) old.parentNode.removeChild(old);
   const fits = (k) => STRINGS[k - 1] && midi >= openMidi(k) - 0.5 && neckX(midi, k) <= NECK.W - 6;
   let s = n.string;
@@ -2719,11 +2719,12 @@ const lane = {
     const W = $('#lane').clientWidth || 340, left = W * HIT_AT - (g.L - this.offset(nowRef)) - (g.hw || 36);
     this.shift = Math.max(0, 12 - left); this.shiftFrom = nowRef;
   },
-  // RUN_UP: the first note starts beyond the left edge; what the way at the song's speed lacks for that eases out in the first half of the run-up
+  // RUN_UP: the first note starts beyond the left edge; what the way at the song's speed lacks for that eases out over most of the run-up
   fitRun(nowRef) {
     this.shift = 0; const g = this.groups[0]; if (!g) return;
     const right = ($('#lane').clientWidth || 340) * HIT_AT - (g.L - this.offset(nowRef)) + (g.hw || 36);
-    this.shift = -Math.max(0, right + 30); this.shiftFrom = nowRef; this.shiftFor = (g.t - nowRef) / 2;
+    const way = this.pps * (g.t - nowRef);   /* on a wide screen it may start inside the lane rather than rush in: a third more than its way at most */
+    this.shift = -Math.min(way * 0.35, Math.max(0, right + 30)); this.shiftFrom = nowRef; this.shiftFor = (g.t - nowRef) * 0.75;
   },
   update(nowRef) {
     const W = $('#lane').clientWidth || 340, off = this.offset(nowRef);
