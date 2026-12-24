@@ -246,6 +246,7 @@
  "repick.js BURSTS.WRITE": true,
  "rhythm.js RHYTHM.ON": true,
  "safe.js SAFE.SAVE_AGAIN": true,
+ "safe.js SAFE.UNSAVED_KEPT": true,
  "safe.js SAFE.ONE_READING": true,
  "safe.js SAFE.UPDATE_WAITS": true,
  "safe.js SAFE.KEPT_TRUE": true,

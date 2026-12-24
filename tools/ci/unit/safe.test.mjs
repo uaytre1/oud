@@ -97,6 +97,21 @@ test('off: the browser\'s own words, and no way to save', off('SAVE_AGAIN', asyn
   assert.match(text(), /backing store/); assert.ok(!button(/Save again/));
 }));
 
+// ---- UNSAVED_KEPT: a finished song the phone refused, and then another file is chosen
+const unsavedThen = async (full, yes) => { const asked = []; put('confirm', (m) => { asked.push(m); return yes; }); const up = screen(); up.start(clip(1000, 'first one.m4a')); await until(() => world.workers.length); db.refuse = 'songs'; await ended();
+  if (!full) db.refuse = null; world.said = []; world.worker = 'done'; const p = up.start(clip(2000, 'second one.m4a')); await p; await ended(); await wait(20); const t = text(); db.refuse = null; return { asked, t, up, songs: async () => (await mySongs.all()).map((r) => r.song.title).sort() }; };
+test('an unsaved finished song is saved before another file is read, and he is told', async () => {
+  const r = await unsavedThen(false, false); assert.deepEqual(await r.songs(), ['first one', 'second one']); assert.equal(r.asked.length, 0); assert.match(world.said.join(), /“first one” is ready in Songs/); assert.match(r.t, /Your song is ready second one/);
+});
+test('still no room: he is asked, and No keeps the finished song', async () => {
+  const r = await unsavedThen(true, false); assert.equal(r.asked.length, 1); assert.match(r.asked[0], /“first one” is not saved/); assert.equal(world.workers.length, 1, 'the other file is not read'); assert.match(r.t, /did not save it/);
+  await button(/Save again/).click(); assert.deepEqual(await r.songs(), ['first one']);
+});
+test('still no room: Yes gives it up and reads the other file', async () => {
+  const r = await unsavedThen(true, true); assert.equal(r.asked.length, 1); assert.equal(world.workers.length, 2); assert.match(r.t, /did not save it/); await button(/Save again/).click(); assert.deepEqual(await r.songs(), ['second one']);
+});
+test('off: the finished song is replaced without a word', off('UNSAVED_KEPT', async () => { const r = await unsavedThen(false, false); assert.deepEqual(await r.songs(), ['second one']); assert.equal(r.asked.length + world.said.length, 0); }));
+
 // ---- ONE_READING
 const second = async (n) => { world.worker = 'hold'; const up = screen(); up.start(clip(1000, 'first one.m4a')); await until(() => world.workers[0]?.finish);
   up.start(clip(2000, 'second one.m4a')); await wait(60); await until(() => world.workers[n - 1]?.finish); world.workers.forEach((w) => w.finish()); await until(async () => (await mySongs.all()).length); await ended(); return (await mySongs.all()).map((r) => r.song.title); };

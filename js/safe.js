@@ -3,6 +3,7 @@
 // reading: no note, level, maqam or tuning changes. Each fault was made to happen on purpose in the real page first.
 export const SAFE = {
   SAVE_AGAIN: true,     // the last step (saving) was refused, as on a full phone: the finished song is kept in memory, said plainly, and saved by a tap; before: the browser's own words, and minutes of reading gone
+  UNSAVED_KEPT: true,   // another file chosen while a finished song still waits for Save again: that song is saved first; when the phone refuses it again he is asked before it is given up; before: replaced without a word
   ONE_READING: true,    // a second recording chosen while one is read (a song page's "Load the recording"): refused in words, the first goes on; before: the first was dropped, or during the save the second, without a word
   UPDATE_WAITS: true,   // "Tap to update" while a recording is read: said, and the update waits; before: the page was loaded again and the reading was gone (its kept steps belong to the old build)
   KEPT_TRUE: true,      // after a stop: "the notes found so far were kept" only when they are, and of this build; before: always said
@@ -55,3 +56,4 @@ export function ended(name, ms = 1500, locks = globalThis.navigator?.locks) {
 export const NO_STORAGE = 'This browser does not let the app keep songs, so none was made. Leave private browsing, or allow website data for this page, then choose the file again.';
 export const UNHEARD = 'Some notes could not be checked a second time, because a part of the app did not load. When you are online, choose Read the notes again in Song options.';
 export const SAVE_REFUSED = 'Your song is finished but this phone did not save it. It may be out of space. Free some space without closing the app, then tap Save again.';
+export const leaveUnsaved = (title) => `Your finished song “${title}” is not saved. This phone refused it again. Give it up and read the other recording?`;

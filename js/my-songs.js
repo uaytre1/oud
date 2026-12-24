@@ -9,7 +9,7 @@ import { quietRepeats, forPractice } from './quiet-repeats.js';
 // on top. Nothing leaves the phone. Listen plays the notes with his own plucks (js/plucks.js; computer oud as fallback).
 import { uploadReceipt, interruptedMessage, readCleanedTrack } from './upload-recovery.js';
 import { resumeOn, pastStep, fingerprint, loadStep, saveStep, clearSteps, peekStep, markResumed } from './upload-resume.js';
-import { safeOn, hold, ended, whenGone, SAVE_REFUSED, STOPPED, NOT_LOADED, NO_STORAGE, UNHEARD } from './safe.js';
+import { safeOn, hold, ended, whenGone, SAVE_REFUSED, STOPPED, NOT_LOADED, NO_STORAGE, UNHEARD, leaveUnsaved } from './safe.js';
 import { mediaStore } from './media.js';
 import { movieAudio } from './upload-movie-audio.js';
 import { zipBlob, shareFile } from './takes.js';
@@ -978,6 +978,10 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
   async function start(file, again = null, allowSpeech = false) {
     if (job?.state === 'work' && safeOn('ONE_READING')) { toast('Another recording is being read. Try again when it is ready.', 4000); return; }   // the words of Read again
     if (job?.saving) return;
+    if (job?.unsaved && safeOn('UNSAVED_KEPT')) {   /* there may be room by now; if not, only he gives it up */
+      const kept = job; kept.moveOn = true; await saveAgain(); kept.moveOn = false;
+      if (job !== kept || (kept.unsaved && !globalThis.confirm?.(leaveUnsaved(kept.name)))) return;
+    }
     cancelImport();
     const ticket = ++request;
     // UP_NAME_SPACES (2026-12-11, the upload critic: "Hob min tihib - player 1" became "Hob min tihib   player 1")
@@ -1301,7 +1305,7 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
       me.state = 'done'; me.song = song; me.base = { ...song, versions: song.versions.slice(0, 1) }; me.move = 0; awake.off();   // UP_MOVE: as read (addSong adds a version)
       if (fp) clearSteps().catch(() => {});   // UPLOAD_RESUME: saved, nothing to go on from
       onSaved(song, false);
-      if (view().hidden) toast(me.unheard ? `Your song “${name}” is ready in Songs. ${UNHEARD}` : kept ? `Your song “${name}” is ready in Songs.` : 'Notes saved. This device could not keep the recording.', me.unheard ? 9000 : 5000); else render();
+      if (view().hidden || me.moveOn) toast(me.unheard ? `Your song “${name}” is ready in Songs. ${UNHEARD}` : kept ? `Your song “${name}” is ready in Songs.` : 'Notes saved. This device could not keep the recording.', me.unheard ? 9000 : 5000); else render();
       };
       me.keepSong = keepSong;
       await keepSong();

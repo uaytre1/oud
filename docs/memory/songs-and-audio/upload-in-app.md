@@ -48,6 +48,7 @@ Mac, no real iPhone). Each fault found has one switch in `SAFE`; off = as before
 | Switch | Before | Now |
 |---|---|---|
 | SAVE_AGAIN | storage refused the finished song: the browser's words, all gone (or 99 % for ever) | said, kept in memory, **Save again** |
+| UNSAVED_KEPT | a finished song still waiting for **Save again** was replaced without a word when another file was chosen | saved first when there is room; still refused: he is asked, and Cancel keeps it |
 | ONE_READING | a second file from a song page dropped the running reading, or was dropped itself, unsaid | refused in words, the first goes on |
 | UPDATE_WAITS | "Tap to update" ended the reading | said, waits |
 | WORKER_LIFE, EAR_LIFE | a worker that ended left the bar standing for ever | a Web Lock it holds tells the page; reader: said, **Try again**; second listening: goes on on the page, same notes |
