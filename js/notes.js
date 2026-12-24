@@ -114,7 +114,9 @@ export { noteHTML, notesHTML, arNotes, octaveOf, isNoteName } from './note-name.
 //   notes are written مي♮ too), only Sikah rests on the half-flat مي½♭. Before, "Kurd on Mi" was shown as "on مي½♭", a note
 //   the song does not have. A half-flat home is written "Mi½♭", and the home note is compared to the quarter tone, so a
 //   ري½♭ is no longer drawn as the home note of a song on ري.
-export const SHOW = { HOME_MI: true };
+// EDIT_CLEAN: a note that got its right name in the editor keeps nothing of the wrong one's place. Before, a high note corrected an
+//   octave down still said "high up the neck" on the new note's string.
+export const SHOW = { HOME_MI: true, EDIT_CLEAN: true };
 const TONIC_AR = { 'Do♯': 'دو♯', Do: 'دو', Re: 'ري', 'Mi♭': 'مي♭', Mi: 'مي½♭', 'Fa♯': 'فا♯', Fa: 'فا', Sol: 'صول', 'La♭': 'لا♭', La: 'لا', 'Si♭': 'سي♭', Si: 'سي♮' };
 const TONIC_PC = { Do: 0, Re: 2, Mi: 4, Fa: 5, Sol: 7, La: 9, Si: 11 };
 const homeAr = (fam, n, half) => (half ? TONIC_AR[n].replace(/[♭♯♮]|½♭/g, '') + '½♭' : n === 'Mi' && !/^sikah$/i.test(fam) ? 'مي♮' : TONIC_AR[n]);

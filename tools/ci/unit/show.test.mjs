@@ -28,3 +28,12 @@ test('HOME_MI off: the names of build 937', () => off('HOME_MI', () => {
   assert.equal(plain(maqamLabel('Kurd on Mi')), 'Kurd on مي½♭'); assert.equal(plain(homeName('Kurd', 'mi', NOTES)), 'مي½♭');
   assert.equal(maqamArabic('Kurd on Mi', { family: 'Kurd', tonic: 'mi', or: null }), 'كرد على مي½♭');
 }));
+
+import { layEdits } from '../../../js/note-edit.js';
+import { buildPass } from '../../../js/library.js';
+test('EDIT_CLEAN: a high note corrected an octave down is the lower note in every way', () => {
+  const raw = { id: 'p1', title: 'x', end: 2, notes: [[0, 'laH', 1], [1, 're', 1]] }, fix = () => layEdits(buildPass(raw), raw, new Map([[0, { key: 'la' }]])).notes[0];
+  const n = fix(); assert.equal(n.midi, 57); assert.equal(n.string, 2); assert.equal(n.high, undefined);
+  assert.equal(layEdits(buildPass(raw), raw, new Map([[0, { key: 'solH' }]])).notes[0].high, true);
+  assert.equal(off('EDIT_CLEAN', fix).high, true);
+});

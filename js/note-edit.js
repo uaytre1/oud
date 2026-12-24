@@ -4,7 +4,7 @@
 // never changed. A removed note is left out of the pass the app builds (js/app.js setPass), so Listen does not play it,
 // Slowly and In time do not ask for it, and the song's lines do not show it. The sheet below draws itself, so the design
 // can move its entry button anywhere: call openNoteEdit() (js/app.js section "removed notes").
-import { NOTES, STRINGS, noteHTML, arNotes } from './notes.js';
+import { NOTES, STRINGS, noteHTML, arNotes, SHOW } from './notes.js';
 import { SONGS, buildPass, simplified, groupsOf, xLabel, linesLike } from './library.js';
 import { forPractice } from './quiet-repeats.js';
 import { joinedAfter } from './lesson-plan.js';
@@ -261,6 +261,7 @@ function movedOrn(orn, from, to) {
 }
 function renamed(n, k) {
   const { low, orn, tremSeg, tremSpan, ...rest } = n, N = NOTES[k];   // low: belongs to the old note's string
+  if (SHOW.EDIT_CLEAN) delete rest.high;   // high too: it is said by the new note itself (N)
   const o = k === n.key ? orn : movedOrn(orn, n.midi, N.midi);
   return { ...rest, ...N, key: k, grace: false, ...(o ? { orn: o } : {}) };
 }
