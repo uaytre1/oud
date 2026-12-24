@@ -124,17 +124,15 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 
 # The last seven days (newest first)
 
-<<<<<<< HEAD
+### 2026-12-25 (tenth) [claude] Handoff for a new chat; build 949's fault is bigger than the release check showed (no app change, build 948)
+- Build 949 (six songs in shorter lines) is not ready: moving saved progress to the new lines keeps only 182 of 335 lines practised alone, finished ones too; `lessonEvidence` is not moved at all. Measured by moving each old line's progress alone with `phraseMove` and `moveTicks` of branch claude/release-949.
+- A fresh reader checked the handoff and found mistakes in it; they are corrected. Not tested: the proposed mend. No app file was changed.
+- Next: when the owner says go, mend 949 as the handoff's section 5 says, run the release checks, publish.
+
 ### 2026-12-25 (ninth) [claude] The night locks in however the page is switched on, and each job gets its method without the owner (no app change, build 948)
 - Why: "will they fire automatically when I'm not there". A dry run showed that a chat which edits HANDOVER/TONIGHT.md with a shell command was not held as the night's chat: it could have stopped early.
 - `tools/guard/agent_guard.py`: a shell edit counts too; when the page is READY and the owner says it, the chat is told to switch it on; at each wake-up it must choose a method for the next goal and write it on the page.
 - Tested: unit tests (older file kept in `tools/old-tests/`) and a dry run of a night. Not tested: a whole real night, the wake-ups after a usage limit.
-=======
-### 2026-12-25 (ninth) [claude] Handoff for a new chat; build 949's fault is bigger than the release check showed (no app change, build 948)
-- Build 949 (six songs in shorter lines) is not ready: moving saved progress to the new lines keeps only 182 of 335 lines practised alone, finished ones too; `lessonEvidence` is not moved at all. Measured by moving each old line's progress alone with `phraseMove` and `moveTicks` of branch claude/release-949.
-- A fresh reader checked the handoff and found mistakes in it; they are corrected. Not tested: the proposed mend. No app file was changed.
-- Next: when the owner says go, mend 949 as the handoff's section 5 says, run the release checks, publish.
->>>>>>> 2ff16656 (Records: a handoff for a new chat; build 949 would lose saved progress on 153 of 335 lines, so it is held [claude])
 
 ### 2026-12-25 (eighth) [claude] A question about a job gets an answer and does not start the job (no app change, build 948)
 - Why: the owner asked "should I ask for a handoff or no?" and the whole job started. Cause: naming a word sent all its steps with "do every step", and "should I switch chat" stood in the
