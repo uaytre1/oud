@@ -25,6 +25,8 @@ import { HOWTO, HOWTO_FOR } from './howto.js';
 import { startIcons } from './icons.js';
 import { tightSigns } from './note-signs.js';
 import { createCoach } from './coach.js';
+import { EAR_STUDY } from './ear-exercises.js';
+import { LESSON_VIEW, createLessonView } from './lesson-view.js';
 import { joinedAfter, notesForSection, planLesson, practiceSpeeds, slowRunOk, nextSlowRun, slowPassed, timeClean, timePassed, timeStars, PASS, PASS_TEXT, SAME_FAULT_N, faultRun } from './lesson-plan.js';
 import { registerOffline, activateUpdate } from './offline.js';
 import { loadNoteCues, noteCue } from './note-cues.js';
@@ -911,6 +913,8 @@ function setLearnMode(m) {
   if (!$('#settingsView').hidden) renderSettings();
 }
 $$('#setLearn button').forEach(b => b.addEventListener('click', () => setLearnMode(b.dataset.m)));
+const lessonView = LESSON_VIEW ? createLessonView({ $, store }) : null;
+if (lessonView) lessonView.settings($('#setViewRow'), () => { if (!$('#lesson').hidden && step !== 'ear') { stopEverything(); renderLesson(); } });
 // ---- bottom bar (design D, 2026-11-27): Today · Songs · Practice · Tune, icon and label, on the four main screens
 const TAB_OF = { home: 'home', songsView: 'songs', practiceView: 'practice', tunerView: 'tuner' };
 function showTabs(name) {
@@ -1967,6 +1971,7 @@ function renderLesson() {
   $('#realStage').hidden = true; $('#big').hidden = false; $('#realBtn').hidden = true; $('#myOudBtn').hidden = true;
   showBig(null);
   renderSpeeds(); renderLoop(); renderAllNotes(); renderEar(); renderSay(); renderDroneBtn(); capture.render();
+  lessonView?.apply((step === 'listen' || step === 'slow') && !earOn() && !capture.on);   // LESSON_VIEW: Focus or Moves, his choice in Settings
   if (step === 'listen') lessonListen();
   if (step === 'slow') lessonSlow();
   if (step === 'time') lessonTime();
@@ -2085,6 +2090,7 @@ function flushBig() {
   if (!reduceMotion && note.animate) note.animate([{ transform: 'translateX(-8px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 180, easing: 'cubic-bezier(.2,.8,.2,1)' });
 }
 function drawBig(n, next, extra) {
+  lessonView?.now(n, extra || '');
   { const L = $('#lesson'), c = n && n.i != null && L.classList.contains('memory') ? $$('#strip .chip').find((x) => n.i >= +x.dataset.i && n.i <= +x.dataset.last) : null;
     L.classList.toggle('memnow', !!(c && c.classList.contains('mem') && !c.classList.contains('ok'))); }   // REMEMBER_IT
   $('#bigNote').textContent = n ? n.ar : '—'; $('#bigNote').parentElement.classList.toggle('tall', !!n && /[اأآل]/.test(n.ar));   // HINT_ROOM
@@ -3152,8 +3158,9 @@ const upload = createUpload({ $, el, go, toast,
   }
 } });
 // ---- Coaching tools: the Practice tab's buttons (echo, hard notes, taqsim, tremolo, write, tone) and the lesson's drone
-const songForEar = () => { if (song.exercise) setSong(SONGS.find((x) => x.id === store.get('lastSong')) || SONGS[0]); go('#/echo'); };
+const songForEar = (ex) => { if (song.exercise) setSong(SONGS.find((x) => x.id === store.get('lastSong')) || SONGS[0]); go('#/echo' + (typeof ex === 'string' ? '/' + ex : '')); };
 $('#goEcho').addEventListener('click', songForEar);
+if (EAR_STUDY) $$('.px-tile[data-ex]').forEach((b) => { b.hidden = false; b.addEventListener('click', () => songForEar(b.dataset.ex)); });
 $('#svEcho').addEventListener('click', () => go('#/echo'));
 $('#goHard').addEventListener('click', () => { drillReturn = null; coach.hard.open(); });   // LINE_HARD: from Practice there is no line to return to
 $('#goTaqsim').addEventListener('click', () => go('#/taqsim'));
