@@ -455,13 +455,25 @@ def night_by_shell(p, skey):
         pass
 
 
+def short_page(text, room=5000):
+    """The night page in the room there is: closed goals go first, then the middle; "Where I am" (its newest lines) always stays."""
+    if len(text) > room:
+        text = re.sub(r'^- \[x\] .*\n(?:   .*\n)*', '', text, flags=re.M)
+    where = text.find('## Where I am')
+    if len(text) > room and where > 0:
+        head, tail = text[:where], text[where:]
+        tail = tail if len(tail) <= 1500 else '## Where I am (the newest lines)\n' + tail[-1450:]
+        text = head[:room - len(tail) - 60] + '\n... cut: read the page itself.\n' + tail if len(head) + len(tail) > room else head + tail
+    return text[:room + 50]
+
+
 def night_start(skey):
     text, goals = night()
     if not text:
         return ''
     if is_night_chat(skey):
         return ('=== YOU ARE RUNNING THE NIGHT (HANDOVER/TONIGHT.md, the whole page) ===\n'
-                'The chat may have been shortened: trust this page over your memory. Check that the wake-ups still exist (CronList). Go on with the first open goal.\n\n' + text[:5000])
+                'The chat may have been shortened: trust this page over your memory. Check that the wake-ups still exist (CronList). Go on with the first open goal.\n\n' + short_page(text))
     return ('=== A NIGHT RUN IS ON IN ANOTHER CHAT ===\nPage: HANDOVER/TONIGHT.md. Do not edit it or touch its goals. '
             'Only if the owner asks you to take the night over: write your start time in it, then it is yours.')
 
@@ -477,7 +489,7 @@ def night_line(skey, prompt=''):
     if not text or not is_night_chat(skey):
         return ''
     loop = re.search(r'^Loop: (.+)$', text, re.M)
-    return (f'=== THE NIGHT IS ON (HANDOVER/TONIGHT.md, {len(goals)} open) ===\n' + (f'Loop now: {loop.group(1)[:300]}. Follow it strictly.\n' if loop else '') + (f'Next: {goals[0][:200]}\n' if goals else 'All goals are closed: write the morning report, set "Status: OFF".\n')
+    return (f'=== THE NIGHT IS ON (HANDOVER/TONIGHT.md, {len(goals)} open) ===\n' + (f'Loop now: {loop.group(1)[:300]}. Follow it strictly.\n' if loop else '') + (f'Next: {goals[0][:200]}\n' if goals else 'All goals are closed, that is not a stop: write the morning report, then add the goal REFINE ROUNDS (steps of NIGHT SHIFT) and go on until he says stop.\n')
             + 'Nobody is there to pick a word: before each goal choose its method yourself (docs/memory/core/word-map.md), write "Method: <word>" behind the goal, get its steps, follow them to the end. '
             'Every job: CHECK FIRST, BASELINE, its method, LOOP until its stop rule, FAT, PROOF OF WORK, PUBLISH or ROLLBACK, page updated and read again. 3 fails: DOOM LOOP, next job. Needs him: PARK IT. '
             'After every step update the page: what is done, what is half done (branch, commit), the next exact step. If a "Waiting:" line is over, delete it.')

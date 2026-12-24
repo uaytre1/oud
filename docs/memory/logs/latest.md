@@ -124,6 +124,12 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 
 # The last seven days (newest first)
 
+### 2026-12-25 (twelfth) [claude] A finished list does not end the night; the newest line of a long night page always comes back (no app change, build 948)
+- Why: the owner wants it to go on finding faults and refining until they say stop, each change with its own version, way back and on/off switch.
+- `docs/memory/core/code-words.md` (NIGHT SHIFT, step 1), `tools/guard/agent_guard.py` (`short_page`: a page over 5,000 characters lost its end, "Where I am"). Test extended, older file kept in
+  `tools/old-tests/`. Not tested: a whole real night.
+- The night page and word tests failed when two chats ran them at the same moment (shared state file, repeated 4 of 6): each run has its own file now.
+
 ### 2026-12-25 (eleventh) [claude] Looking at the night page no longer takes the night from the chat that runs it (no app change, build 948)
 - My own fault from the ninth entry: a status check with `2>/dev/null` counted as writing the page, so the inspection chat became the night's chat at 01:35 for a few minutes and the real one
   lost its hold. Given back by hand; `night_by_shell` in `tools/guard/agent_guard.py` now ignores such commands and never takes a night claimed in the last 14 hours. Test extended, older file kept.
