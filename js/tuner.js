@@ -236,6 +236,13 @@ export const SURE_STRING = true, SHARP_MAX = 300;
 // pick (or a rise of RUNG_UP dB, a soft one): a pitch 12, 19 or 24 half steps under it is that hum and is not read. The tapped string itself is never kept out.
 // OFF (false) = build 934.
 export const RING_UNDER = true, RUNG = 6, RUNG_UP = 3;
+// OLD_WORD (24 December 2026): until a new pluck has settled, the screen shows the verdict of the pluck before. A pluck that is never read
+// (its attack slides and is taken for a voice, TUNER_GLIDE) left that verdict standing for up to 4 s: string 3 at 60 cents low, then turned 150
+// too high, still said "Tighten" for 2.8 s, and that can snap it. Now the old verdict goes ("Listening…") as soon as the new sound itself, once
+// its attack is over, lies on the other side of the goal or in another zone: OLD_WORD_N readings, more than TICK_LOSE from the old one.
+// A knock or a sound without a pitch near the string takes nothing away. OFF (false) = build 945.
+export const OLD_WORD = true, OLD_WORD_N = 3;
+const zone = (c) => (Math.abs(c) <= IN_TUNE_FINE ? 0 : Math.sign(c));   /* the word it gives: in tune, tighten, loosen */
 // oct: the pitch heard, when string s was only found an octave below it: then the strings just under oct fit as well.
 export const lookAlikes = (strings, s, cents, ticked = () => false, oct = null) => (cents < 0 ? strings.filter((x) => x.n !== s.n && !ticked(x.n) &&
   ((x.midi < s.midi && (s.midi - x.midi) * 100 + cents <= SHARP_MAX) || (oct != null && (oct - x.midi) * 100 >= -45 && (oct - x.midi) * 100 <= SHARP_MAX))) : []);
@@ -245,7 +252,7 @@ export class StringTracker {
   constructor(strings = []) { this.strings = strings; this.locked = null; this.reset(); }
   reset() {
     Object.assign(this, { cur: null, buf: [], sbuf: [], target: null, disp: null, lastGood: -1e9, mode: 'wait', heard: null,
-      floor: null, lv: [], onsetT: -1e9, peakDb: -120, pend: null, pendN: 0, farSince: null, glitch: 0, snap: true, tickT: null, db: -120, lastT: null, bestD: 1, nbuf: [], lowRun: [], lowHeard: null, gl: [], other: null, lastSet: null, b1: [], b2: [], beatF: [], clash: null, clashHold: null, trust: false, told: false, said: null });
+      floor: null, lv: [], onsetT: -1e9, peakDb: -120, pend: null, pendN: 0, farSince: null, glitch: 0, snap: true, tickT: null, db: -120, lastT: null, bestD: 1, nbuf: [], lowRun: [], lowHeard: null, gl: [], other: null, lastSet: null, b1: [], b2: [], beatF: [], clash: null, clashHold: null, trust: false, told: false, said: null, now: [] });
   }
   setStrings(s) {
     const same = s.length === this.strings.length && s.every((x, i) => x.midi === this.strings[i].midi);
@@ -270,7 +277,7 @@ export class StringTracker {
     this.lv.push([t, fr.db]); while (this.lv.length && this.lv[0][0] < t - 0.12) this.lv.shift();
     const lo = Math.min(...this.lv.map((v) => v[1]));
     const beatRebound = TUNE_PAIR_BEAT && this.clash && this.cur && t - this.onsetT < 2.2 && fr.db < this.peakDb - 2;
-    if (fr.db - lo > 6 && t - this.onsetT > 0.15 && !beatRebound) { this.onsetT = t; this.peakDb = fr.db; this.buf = []; this.sbuf = []; this.glitch = 0; this.bestD = 1; this.nbuf = []; this.b1 = []; this.b2 = []; this.beatF = []; this.clash = null; if (this.clashHold && t < this.clashHold.until) this.clashHold.until = Math.max(this.clashHold.until, t + BEAT_CLEAR); }
+    if (fr.db - lo > 6 && t - this.onsetT > 0.15 && !beatRebound) { this.onsetT = t; this.peakDb = fr.db; this.buf = []; this.sbuf = []; this.now = []; this.glitch = 0; this.bestD = 1; this.nbuf = []; this.b1 = []; this.b2 = []; this.beatF = []; this.clash = null; if (this.clashHold && t < this.clashHold.until) this.clashHold.until = Math.max(this.clashHold.until, t + BEAT_CLEAR); }
     else {
       // A softer re-pluck of the same ringing string (+3.5 dB jump near peakDb) starts a fresh beat buffer so repeated plucks never mimic a beat cycle
       if (TUNE_PAIR_BEAT && t - this.onsetT > 0.18 && fr.db - lo > 3.5 && fr.db >= this.peakDb - 3 && !beatRebound) { this.b1 = []; this.b2 = []; this.beatF = []; }
@@ -279,6 +286,10 @@ export class StringTracker {
     const fresh = t - this.onsetT < 0.3, recent = t - this.onsetT < 1.5;
     const lowSet = this.strings.some((s) => s.midi < LOW_MIDI);
     const loud = fr.db > this.floor + (lowSet ? 4 : 5) && fr.db > -95;
+    if (OLD_WORD && loud && this.cur && t - this.onsetT >= SETTLE_SKIP) {   /* where this very sound lies, read or not */
+      let d = null; for (const c of fr.cands) { const v = (midiRef(c.f) - this.cur.midi) * 100; if (c.d < 0.3 && !falseLow(c) && Math.abs(v) <= SHARP_MAX && (d == null || Math.abs(v) < Math.abs(d))) d = v; }
+      if (d != null) { this.now.push(d); if (this.now.length > 5) this.now.shift(); }
+    }
     // TUNER_GLIDE: the share of gliding steps over the last GLIDE_WIN s of confident readings
     let c0 = fr.cands.find((c) => c.k === 1 && c.d < 0.3);
     if (c0 && loud && t - this.onsetT >= GLIDE_SKIP) this.gl.push([t, midiRef(c0.f)]);   /* the attack's first frames settle by 10 cents: not a glide */
@@ -366,7 +377,7 @@ export class StringTracker {
     if (!this.cur || best.s.n !== this.cur.n) {
       if (this.pend === best.s.n) this.pendN++; else { this.pend = best.s.n; this.pendN = 1; }
       if (this.pendN < (!this.cur || this.mode !== 'live' ? 2 : fresh ? 2 : 6)) return;
-      this.cur = best.s; this.curAt = this.onsetT; this.peakDb = fr.db; this.buf = []; this.sbuf = []; this.snap = true; this.glitch = 0; this.bestD = 1; this.nbuf = []; this.b1 = []; this.b2 = []; this.beatF = []; this.clash = null;
+      this.cur = best.s; this.now = []; this.curAt = this.onsetT; this.peakDb = fr.db; this.buf = []; this.sbuf = []; this.snap = true; this.glitch = 0; this.bestD = 1; this.nbuf = []; this.b1 = []; this.b2 = []; this.beatF = []; this.clash = null;
     }
     this.pend = null; this.pendN = 0;
     if (TUNE_PAIR_BEAT && best.c.l1 != null && t - this.onsetT >= 0.08 && t - this.onsetT <= 2) {
@@ -431,7 +442,8 @@ export class StringTracker {
     this.fineIn = settled != null && Math.abs(settled) <= IN_TUNE_FINE + (this.fineIn ? 1 : 0);
     const inTune = TUNE_SETTLED ? this.fineIn : c != null && Math.abs(Math.round(c)) <= IN_TUNE;
     const prev = settled == null && this.cur && this.lastSet && this.lastSet.n === this.cur.n ? this.lastSet.v : null;
-    return { mode: this.mode, string: this.cur, oct: this.oct, late: !!this.cur && !(this.first && this.first.at === this.onsetT && this.first.n === this.cur.n), cents: c, inTune, settled, prev, almost: c != null && Math.abs(settled ?? c) <= IN_TUNE,
+    const m = OLD_WORD && prev != null && this.now.length >= OLD_WORD_N ? median(this.now) : null, stale = m != null && zone(m) !== zone(prev) && Math.abs(m - prev) > TICK_LOSE;
+    return { mode: this.mode, string: this.cur, oct: this.oct, late: !!this.cur && !(this.first && this.first.at === this.onsetT && this.first.n === this.cur.n), cents: c, inTune, settled, prev, stale, almost: c != null && Math.abs(settled ?? c) <= IN_TUNE,
       heard: this.heard, locked: this.locked, db: this.db, other: this.mode === 'far' ? this.other : null,
       clash: TUNE_PAIR_BEAT && this.cur && this.cur.n <= 5 ? this.clash || (this.clashHold && this.clashHold.n === this.cur.n && this.lastT < this.clashHold.until ? this.clashHold.clash : null) : null };
   }
@@ -826,6 +838,7 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
     if (oct) return { ...octView() };
     const hearOf = (x) => x ? { midi: x.midi, label: `Hear <bdi class="ar">${x.ar}</bdi>` } : null;
     if (live && s) {
+      if (v.stale) { ask = null; return { state: 'listen', held: v.mode === 'hold', val: null, str: `String ${courseOf(s).map((x) => x.n).join(' or ')}`, note: s.ar, latin: latinName(s.midi), word: 'Listening…', cents: '', hint: v.mode === 'hold' ? 'Pluck it once more' : '', hear: hearOf(L || s) }; }   // OLD_WORD
       const set_ = v.settled != null, val = set_ ? v.settled : v.prev != null ? v.prev : tr.target;
       const phase = set_ ? 'set' : v.prev != null ? 'prev' : 'listen';
       const inT = phase === 'set' ? v.inTune : phase === 'prev' ? Math.abs(val) <= IN_TUNE_FINE : false;
