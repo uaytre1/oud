@@ -48,4 +48,3 @@
 }
 @media (orientation: landscape) and (max-height: 500px) { .ei-wrap .neck { max-width: 300px; } }
 @media (max-width: 359px) { .ei-row .chip .ar { font-size: var(--t-cap); } .ei-now { gap: 12px; } .ei-wrap .actions { gap: 6px; } .ei-wrap .actions .second { min-width: 46px; } }
-@media (max-height: 700px) { .ei-tile { min-height: 52px; } }
