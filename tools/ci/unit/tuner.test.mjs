@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { analyzeFrame, frameSize, StringTracker, setTunerRef, beatClash, TUNE_HALF_CHECK, TUNE_PAIR_BEAT, SURE_STRING, lookAlikes, TUNE_THIRD_CHECK } from '../../../js/tuner.js';
+import { analyzeFrame, frameSize, StringTracker, setTunerRef, beatClash, TUNE_HALF_CHECK, TUNE_PAIR_BEAT, SURE_STRING, lookAlikes, TUNE_THIRD_CHECK, OLD_WORD } from '../../../js/tuner.js';
 import { STRINGS } from '../../../js/notes.js';
 
 const SR = 44100;
@@ -201,4 +201,31 @@ test('a fading string stays that string: the hum an octave below is not a new on
   go(30, -80, []); go(30, -35, up); assert.equal(t.view.string.n, 2);
   go(40, -44, low); assert.equal(t.cur.n, 2);
   go(20, -70, []); go(20, -30, low); assert.equal(t.view.string.n, 5);
+});
+
+// OLD_WORD (24 December 2026): string 3 was 60 cents low, then it is turned 150 too high; the attack of that pluck slides and is taken for a voice
+const slidePluck = (m, fall, dur = 1.6) => {
+  const lead = Math.round(0.25 * SR), x = new Float32Array(lead + Math.round(dur * SR)); let ph = 0;
+  for (let i = lead; i < x.length; i++) {
+    const t = (i - lead) / SR; ph += 2 * Math.PI * hzOf(m + fall / 100 * Math.exp(-t / 0.03)) / SR;
+    const env = Math.min(1, t / 0.008) * Math.exp(-t / 0.85); for (const [h, a] of [[1, 1], [2, 0.7], [3, 0.45], [4, 0.3]]) x[i] += 0.25 * env * a * Math.sin(h * ph);
+  }
+  return x;
+};
+test('OLD_WORD: a string turned from too low to too high does not keep the verdict of the pluck before', () => {
+  assert.equal(OLD_WORD, true);
+  const low = synthPluck({ f1: hzOf(49.4), dur: 1.6 }), cut = low.length / SR + 0.25;
+  const views = runTracker(joined(low, slidePluck(51.5, 90))), before = views.filter((v) => v.t < cut - 0.1).pop();
+  assert.ok(Math.abs(before.settled + 60) < 4 && !before.stale, 'first 60 low, and that stands while it rings');
+  const after = views.filter((v) => v.t > cut + 0.25);
+  assert.ok(after.every((v) => v.settled == null), 'the test sound is one the tracker does not read (else it proves nothing)');
+  assert.ok(after.some((v) => v.prev != null && v.prev < -50), 'the old reading is still there');
+  assert.ok(after.every((v) => v.prev == null || v.stale), 'but it is marked as old, so the screen gives no command from it');
+});
+test('OLD_WORD: the same string plucked again at the same pitch, or only a knock, takes nothing away', () => {
+  const one = synthPluck({ f1: hzOf(49.4), dur: 1.4 }), knock = new Float32Array(Math.round(0.8 * SR)); let r = 7;
+  for (let i = Math.round(0.2 * SR); i < knock.length; i++) { r = (r * 16807) % 2147483647; knock[i] = 0.3 * Math.exp(-(i / SR - 0.2) / 0.03) * (r / 1073741823.5 - 1); }
+  const views = runTracker(joined(one, one, knock));
+  assert.equal(views.filter((v) => v.stale).length, 0);
+  assert.ok(views[views.length - 1].prev < -50 || views[views.length - 1].settled < -50, 'the last reading stands');
 });
