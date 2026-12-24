@@ -1188,8 +1188,8 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
       memMark('ear done');
       if (job !== me) return;
       if (safeOn('UNHEARD_SAID') && (me.nSugg || me.nTrem)) {
-        const { earSoundReady } = await import('./plucks.js');
-        me.unheard = log.errors.some((x) => /^ear (pass|tremolo):/.test(x)) || (!kept0 || kept0.step === 'read') && !earSoundReady();
+        const { earSoundLost } = await import('./plucks.js');
+        me.unheard = log.errors.some((x) => /^ear (pass|tremolo):/.test(x)) || earSoundLost();
         if (me.unheard) log.unheard = true;
         if (job !== me) return;
       }

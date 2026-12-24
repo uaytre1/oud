@@ -273,14 +273,15 @@ export function loadPlucks() {
       // MADE_PLUCKS (2026-12-10): takes marked made (built from his real plucks for pitches he has not recorded: low فا, his
       // string 5) play in what he hears; The Ear renders with his real takes only (min, nearest), so no written note changes
       bank = { S, sr: buf.sampleRate, min: Math.min(...S.filter((s) => !s.made).map((s) => s.pitch)), minAll: Math.min(...S.map((s) => s.pitch)), bufs: new Map() };
-      live();                             // the ring's impulse response is computed now, not when Listen is pressed
-    } catch (_) { bank = null; }
+      lost.delete('bank'); live();        // the ring's impulse response is computed now, not when Listen is pressed
+    } catch (_) { bank = null; lost.add('bank'); }
     loading = null; return bank;
   })();
   return loading;
 }
 export const plucksReady = () => !!bank;
-export const earSoundReady = () => !!bank && (!EAR_RENDER || !EAR_BANK || !!earBank);   // UNHEARD_SAID (js/safe.js): The Ear rated with the sound it was measured on
+const lost = new Set();   // UNHEARD_SAID (js/safe.js): a sound The Ear rates with was asked for and did not load
+export const earSoundLost = () => lost.size > 0;
 // EAR_BANK (2026-12-12): The Ear judges an upload by rendering its notes and comparing them with the recording; its numbers
 // were measured on the bank before REVOICE, and the re-voiced bank moved 2 of Player 1's 203 saved notes (the saved-song
 // exam, build-sound.md). So The Ear renders with that earlier bank, media/plucks/ear/ (the .79 files, unchanged), loaded only
@@ -297,8 +298,8 @@ function loadEarBank() {
       }
       const r = Object.values(bufs)[0].sampleRate / meta.rate;
       const S = meta.samples.map((s) => ({ ...s, data: bufs[s.file].getChannelData(0).subarray(Math.round(s.offset * r), Math.round((s.offset + s.frames) * r)) }));
-      earBank = { S, sr: Object.values(bufs)[0].sampleRate, min: Math.min(...S.filter((s) => !s.made).map((s) => s.pitch)), minAll: Math.min(...S.map((s) => s.pitch)), bufs: new Map() };
-    } catch (_) { earBank = null; }
+      earBank = { S, sr: Object.values(bufs)[0].sampleRate, min: Math.min(...S.filter((s) => !s.made).map((s) => s.pitch)), minAll: Math.min(...S.map((s) => s.pitch)), bufs: new Map() }; lost.delete('ear');
+    } catch (_) { earBank = null; lost.add('ear'); }
     earLoading = null; return earBank;
   })();
   return earLoading;

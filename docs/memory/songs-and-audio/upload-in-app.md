@@ -41,6 +41,27 @@ doubtful note got 'g' (listen-only) and the researcher's made ornament exam show
   grace_same and the mordent returns written as main under 10% (20 / 28-32%), trill_pair main-again (14%), video 5's
   trills (17 > 4: its passage do is read as fa / doS, a naming error before any ornament rule), its G3 main (same error).
 
+## 2026-12-24 An upload is never lost, never doubled, never silent (`js/safe.js`, order 245)
+Every way of breaking an upload was tried in the real page (`tools/lab/ui-tests/upload-safe.cjs`; Chromium and WebKit on a
+Mac, no real iPhone). Each fault found has one switch in `SAFE`; off = as before; on one device
+`oudcoach.safe.<NAME>` = `false`. The reading itself is untouched.
+| Switch | Before | Now |
+|---|---|---|
+| SAVE_AGAIN | storage refused the finished song: the browser's words, all gone (or 99 % for ever) | said, kept in memory, **Save again** |
+| ONE_READING | a second file from a song page dropped the running reading, or was dropped itself, unsaid | refused in words, the first goes on |
+| UPDATE_WAITS | "Tap to update" ended the reading | said, waits |
+| WORKER_LIFE, EAR_LIFE | a worker that ended left the bar standing for ever | a Web Lock it holds tells the page; reader: said, **Try again**; second listening: goes on on the page, same notes |
+| PLAIN_WORDS | "Uncaught RangeError ...", "The analysis stopped." | plain words, **Try again** |
+| RESTART_SAID | app closed and opened again: nothing said (session storage is empty then) | said once; another tab that still reads is left alone (lock) |
+| KEPT_TRUE | "notes were kept" always | only when they are, and of this build |
+| NO_ORPHAN | stopped between recording and song: the recording filled the phone, unseen | that one recording is taken away |
+| SAME_FILE | same sound twice: read again, two equal songs | the song it made is shown (sound, build and options equal) |
+| STORAGE_FIRST | no storage at all was found out after the reading | before it |
+| UNHEARD_SAID | second listening not loaded (offline on a first visit): other notes, unsaid | saved and said |
+| LATE_SONGS | storage slower than 2 s at the start: his songs missing till the next start | they come when it answers |
+| TAKES_UNREAD | My takes unreadable: "No takes yet" | said |
+| WRITE_ONCE, WRITE_TRUE, WRITE_DRAFT | Write what I play: Save twice = two; "Saved" though refused; a reload lost unsaved notes | one; the truth; notes are there again |
+
 ## 2026-12-12 second upload builder (the owner's upload orders, items 1-6; per item, kept or not, with numbers: Support/State/review/upload-orders-build-2026-12-12.md)
 - **Keys up to the high فا (HIGH_F5, item 6, PARTLY: `js/notes.js`, `HIGH_F5_KEYS` in js/upload-analyze.js)**: one key for
   every quarter tone from لا½♯ (69.5) to فا (77), string 1 finger 4, named as nameOf names the pitch (unit test). Write what
