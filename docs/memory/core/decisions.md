@@ -11,6 +11,15 @@ One line each: what was decided or rejected, the date, why, and where the eviden
 - 2026-11-28: **Quieter-take listening choices.** Keep the first isolated open دو. Both isolated سي upstrokes sound the same to the owner. The owner leans toward B for حب إيه, and likes both حب من تحب excerpts. Natural ringing remains the approved direction. These are listening preferences for the clips, separate from release checks.
 Don't reopen a line without new evidence; if you do, add a new dated line below it instead of editing it.
 
+## 2026-12-24 · The app listens in the tuning that is set (DOZAN, `js/ref-tuning.js`)
+
+The owner: "whatever tuning you set it to, the app listens to that tuning." Measured with made plucks through the real page
+(`tools/lab/ui-tests/dozan-places.cjs`, `dozan-ask.cjs`): the lessons and trainers already followed; Record my oud, the low strings
+of Slowly's tuning check, the oud beside a recording, and a second open window did not. Settings now has every hertz from 380 to 460.
+A lesson shows "A = 390" under its title and asks "Your oud sounds at A = 391. Listen in this tuning?" only when several open strings
+agree within 20 cents. **Rejected: changing the tuning by itself, letting fingered notes or a single string name a tuning (no frets,
+and one string is only out of tune), and a wider judging bar.** Below the set tuning one open string heard low twice offers the tuner.
+
 ## 2026-12-19 · The refined فا: one pluck bank, replaced in place (Claude, release 917)
 
 The owner's order (standing order 57): the refined sound of فا on string 3, finger 2 (the "mix" he chose on 2026-12-16) goes

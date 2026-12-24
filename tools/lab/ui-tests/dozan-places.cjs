@@ -56,7 +56,7 @@ const PLACES = {
   ear: async (p) => p.evaluate(async () => {
     const T = window.__t, c = window.__coach, o = { right: 0, rightOf: 0, wrong: 0, wrongOf: 0, lost: [] }; await T.ready(); const S = c.byEar.state;
     document.querySelector('#mainBtn').click(); if (!await T.until(() => S.active && S.targets.length)) return { ...o, bad: 'not started' };
-    for (let k = 0; k < 6 && S.active && S.phase === 'find'; k++) { await T.until(() => T.ac.currentTime > S.quietUntil + 0.1, 30000); const wi = S.wi, n = S.targets[wi], w = k % 2 ? -1 : 1;
+    for (let k = 0; k < 6 && S.active && S.phase === 'find'; k++) { await T.until(() => T.ac.currentTime > S.quietUntil + 0.1, 30000); const wi = S.wi, n = S.targets[wi], w = k % 2 ? -1 : 1; if (!n) break;
       o.wrongOf++; T.off(n.midi, w); await T.wait(850); if (S.wi !== wi) { o.wrong++; continue; }
       o.rightOf++; T.pluck(n.midi); await T.until(() => S.wi !== wi, 1200); if (S.wi !== wi) o.right++; else { o.lost.push(`lost ${n.key}`); break; } await T.wait(350); }
     c.byEar.stop(); return o;
@@ -121,7 +121,8 @@ const AT = { slow: ['shakwai', '#/lesson/1/slow'], time: ['shakwai', '#/lesson/1
   echo: ['shakwai', '#/echo'], write: ['shakwai', '#/write'], taqsim: ['shakwai', '#/taqsim'], tone: ['shakwai', '#/tone'], trainer: ['shakwai', '#/pace'], tuner: ['shakwai', '#/tuner'], plays: ['shakwai', '#/'],
   warmup: ['warmups', '#/lesson/1/slow'], maqam: ['maqamat', '#/lesson/1/slow'] };
 
-(async () => {
+module.exports = { inPage, serve };
+if (require.main === module) (async () => {
   const srv = await serve(), base = `http://127.0.0.1:${srv.address().port}/`, b = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows'] });
   const table = {}, errs = [];
   const run = async (hz) => {

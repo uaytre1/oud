@@ -37,7 +37,7 @@ export function tuningHeard(picks, strings, hz) {
     if (open && Math.abs(p.midi - w.midi) <= ASK.REACH) {
       // a refused pick can be another note: it speaks only when the same pitch was heard twice for this string
       if (p.took || P.some((q, j) => j !== i && q.want && q.want.string === w.string && !q.want.finger && Math.abs(q.midi - p.midi) <= 0.12)) { const a = asked.get(w.string) || []; a.push(p.midi - w.midi); asked.set(w.string, a); }
-    } else if (!p.took) free.push(p);
+    } else if (!p.took || (w && Math.abs(p.midi - w.midi) > ASK.REACH)) free.push(p);   // an octave of the asked note is taken as it; its pitch can still be another open string
   });
   const votes = [...asked].map(([n, a]) => ({ n, d: mid(a), asked: true }));
   if (!votes.length) return null;   // picks nobody asked for never start the question: a tune in another key looks the same

@@ -36,6 +36,11 @@ test('fingered notes and picks nobody asked for never start the question', () =>
   const want = { midi: 58, string: 2, finger: 2 };
   assert.equal(tuningHeard([1, 2, 3].flatMap((n) => [0, 1].map(() => ({ midi: open(n).midi - 2, want, took: false }))), S, 440), null);
 });
+test('one asked string and two others plucked beside it name it; one other does not', () => {
+  const want = open(1), free = (n, took = false) => ({ midi: open(n).midi - 2.09, want, took });
+  assert.equal(tuningHeard([at(1, -209), at(1, -209), free(3, true), free(4)], S, 440).hz, 390);   /* string 3 was taken as the asked note's octave */
+  assert.equal(tuningHeard([at(1, -209), at(1, -209), free(3, true)], S, 440), null);
+});
 test('nothing outside the settings', () => assert.equal(tuningHeard([at(2, -239), at(2, -239), at(3, -239), at(3, -239)], S, 400), null));
 test('stringLow: the same low pitch twice for one open string, never for a finger, a high reading or a single pick', () => {
   assert.equal(stringLow([at(3, -120), at(3, -119)], S).n, 3);
