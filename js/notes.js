@@ -130,7 +130,10 @@ export { noteHTML, notesHTML, arNotes, octaveOf, isNoteName } from './note-name.
 // UNSURE_STROKE: a repeated note shown as one chip (×3) is marked when any of its strokes is unsure ("1 unsure · String 3 · open").
 //   Before, one sure stroke took the mark off the whole chip, on the note sheet too.
 // MAYBE_GAME: MAYBE in the call-and-response game too: "Possible Bayati on لا"; its hint counts notes "in the scale", not "in Bayati".
-export const SHOW = { HOME_MI: true, EDIT_CLEAN: true, OWN_NECK: true, PLACE_TRUE: true, MAYBE: true, HOME_SCALE: true, UNSURE_SEEN: true, UNSURE_STROKE: true, MAYBE_GAME: true };
+// LOW_SAID: a note lower than this oud's lowest string (PLACE_TRUE) carries `tooLow`, and no place in the app calls it an open string or
+//   asks to tune one for it: In-time tips, wait mode, the take review, the tuner's "Any note", hints and small labels. Before, a low فا
+//   on a five-string oud with string 5 = صول brought "String 5 is low: tune it", which would pull a right string out of tune.
+export const SHOW = { HOME_MI: true, EDIT_CLEAN: true, OWN_NECK: true, PLACE_TRUE: true, MAYBE: true, HOME_SCALE: true, UNSURE_SEEN: true, UNSURE_STROKE: true, MAYBE_GAME: true, LOW_SAID: true };
 const TONIC_AR = { 'Do♯': 'دو♯', Do: 'دو', Re: 'ري', 'Mi♭': 'مي♭', Mi: 'مي½♭', 'Fa♯': 'فا♯', Fa: 'فا', Sol: 'صول', 'La♭': 'لا♭', La: 'لا', 'Si♭': 'سي♭', Si: 'سي♮' };
 const TONIC_PC = { Do: 0, Re: 2, Mi: 4, Fa: 5, Sol: 7, La: 9, Si: 11 };
 const homeAr = (fam, n, half) => (half ? TONIC_AR[n].replace(/[♭♯♮]|½♭/g, '') + '½♭' : n === 'Mi' && !/^sikah$/i.test(fam) ? 'مي♮' : TONIC_AR[n]);
@@ -189,12 +192,12 @@ export function placeLow(strings) {
     const m = NOTES[k].midi; if (m >= 45 && k !== 'faL' && k !== 'solL') continue;
     const opts = strings.filter((s) => s.n >= 4 && m - s.midi > -0.3 && m - s.midi < 5.3)
       .map((s) => ({ s, d: m - s.midi })).sort((a, b) => a.d - b.d || b.s.n - a.s.n);
-    delete NOTES[k].under; if (m < 45) delete NOTES[k].high;
+    delete NOTES[k].under; delete NOTES[k].tooLow; if (m < 45) delete NOTES[k].high;
     if (opts.length) { NOTES[k].string = opts[0].s.n; NOTES[k].finger = fingerOf(opts[0].d); }
     else if (SHOW.PLACE_TRUE && m > low.midi) {   // between two strings that lie far apart: past the fourth finger of the lower one
       const s = strings.filter((x) => x.midi < m).reduce((a, b) => (b.midi > a.midi ? b : a)); NOTES[k].string = s.n; NOTES[k].finger = 4; NOTES[k].high = true;
     }
-    else if (SHOW.PLACE_TRUE && m < low.midi) { NOTES[k].string = low.n; NOTES[k].finger = 0; NOTES[k].under = true; }
+    else if (SHOW.PLACE_TRUE && m < low.midi) { NOTES[k].string = low.n; NOTES[k].finger = 0; NOTES[k].under = true; if (SHOW.LOW_SAID) NOTES[k].tooLow = true; }
   }
 }
 /** the strings the neck is drawn with: this oud's own (OWN_NECK), a string it does not have as in STRINGS */

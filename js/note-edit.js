@@ -116,7 +116,7 @@ export function openEditor({ songId, verId, raw, line, inLine, title, onDone, sh
     b.type = 'button'; b.className = 'btn second ne-note';
     b.style.cssText = 'min-width:64px;min-height:56px;display:flex;flex-direction:column;align-items:center;padding:6px 10px';
     b.dataset.t = n[0]; b.dataset.key = n[1];
-    b.dataset.where = `${nt.string ? (nt.finger ? 'S' + nt.string + '·F' + nt.finger : 'S' + nt.string + ' open') : ''}${n[3] === 'g' ? ' · quiet' : ''}`;
+    b.dataset.where = `${nt.string ? (nt.tooLow ? 'S' + nt.string + '·low' : nt.finger ? 'S' + nt.string + '·F' + nt.finger : 'S' + nt.string + ' open') : ''}${n[3] === 'g' ? ' · quiet' : ''}`;
     b.innerHTML = `<bdi class="ar" style="font-size:1.25em">${nt.ar}</bdi><small></small>`;
     paint(b, isOff(n));
     b.addEventListener('click', () => {
@@ -261,7 +261,7 @@ function movedOrn(orn, from, to) {
 }
 function renamed(n, k) {
   const { low, orn, tremSeg, tremSpan, ...rest } = n, N = NOTES[k];   // low: belongs to the old note's string
-  if (SHOW.EDIT_CLEAN) { delete rest.high; delete rest.under; delete rest.unsure; }   // high too: it is said by the new note itself (N)
+  if (SHOW.EDIT_CLEAN) { delete rest.high; delete rest.under; delete rest.tooLow; delete rest.unsure; }   // high too: it is said by the new note itself (N)
   const o = k === n.key ? orn : movedOrn(orn, n.midi, N.midi);
   return { ...rest, ...N, key: k, grace: false, ...(o ? { orn: o } : {}) };
 }

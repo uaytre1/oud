@@ -312,7 +312,7 @@ export function createCoach(d) {
         const q = this.played[i] ?? this.played[this.played.length - 1];
         if (q != null) parts.push(`${want.midi > q ? 'higher' : 'lower'} than what you played`);
       }
-      if (this.tries >= 3 && want.string) parts.push(`on string ${want.string}${want.finger === 0 ? ', open' : ''}`);
+      if (this.tries >= 3 && want.string) parts.push(want.tooLow ? `lower than string ${want.string}` : `on string ${want.string}${want.finger === 0 ? ', open' : ''}`);
       if (!parts.length) return;
       box.textContent = `Hint: ${which.toLowerCase()} is ${parts.join(', ')}.`;
       dayNote('hint');   // DAY_LINE
@@ -373,7 +373,7 @@ export function createCoach(d) {
       for (const [, k, l, ins] of P) {
         if (l !== cur) { cur = l; lineEl = el('div', 'tq-line'); wrap.append(lineEl); }
         const nn = NOTES[k];
-        lineEl.append(el('span', 'wr-chip ' + (ins ? 'tq-in' : 'tq-outn'), `<bdi class="ar">${nn.ar}</bdi><small>${nn.string ? `S${nn.string}·${nn.finger ? 'F' + nn.finger : 'open'}` : ''}</small>`));
+        lineEl.append(el('span', 'wr-chip ' + (ins ? 'tq-in' : 'tq-outn'), `<bdi class="ar">${nn.ar}</bdi><small>${nn.string ? `S${nn.string}·${nn.tooLow ? 'low' : nn.finger ? 'F' + nn.finger : 'open'}` : ''}</small>`));
       }
       $('#tqRevPlay').onclick = () => {
         const ac = audioCtx(); ac.resume(); stopAll(); const t0 = ac.currentTime + 0.1;
@@ -387,7 +387,7 @@ export function createCoach(d) {
       const sc = this.scale(), tp = this.tonic(), seen = new Set();
       let dots = '';
       for (const n of sc) {
-        const key = n.string + ':' + n.midi; if (seen.has(key)) continue; seen.add(key);
+        const key = n.string + ':' + n.midi; if (n.tooLow || seen.has(key)) continue; seen.add(key);   // LOW_SAID: not drawn on a string
         const x = n.finger ? neckX(n.midi, n.string) : NECK.nut + 16, y = neckY(n.string), home = tp != null && pcDist(n.midi, tp) < 0.3;
         const lit = hit && hit.key === key;
         dots += `<circle class="${lit ? (hit.in ? 'tq-hit' : 'tq-out') : home ? 'mhome' : 'mnote'}" cx="${x.toFixed(1)}" cy="${y}" r="${lit ? 11 : home ? 8 : 6}"/>`;
@@ -540,7 +540,7 @@ export function createCoach(d) {
       const row = $('#wrRow'); row.innerHTML = '';
       this.notes.forEach((n) => {
         const nm = n.key ? NOTES[n.key] : nameOf(n.midi), c = n.key ? Math.round((n.midi - NOTES[n.key].midi) * 100) : null;
-        const where = n.key && NOTES[n.key].string ? `S${NOTES[n.key].string}·${NOTES[n.key].finger ? 'F' + NOTES[n.key].finger : 'open'}` : '';
+        const where = n.key && NOTES[n.key].string ? `S${NOTES[n.key].string}·${NOTES[n.key].tooLow ? 'low' : NOTES[n.key].finger ? 'F' + NOTES[n.key].finger : 'open'}` : '';
         row.append(el('span', 'wr-chip' + (n.key ? '' : ' wr-odd'), `<bdi class="ar">${nm.ar}</bdi><small>${where}${c != null && Math.abs(c) >= 15 ? ` · ${c > 0 ? '+' : ''}${c}¢` : ''}</small>`));
       });
       row.scrollLeft = row.scrollWidth;
@@ -682,7 +682,7 @@ export function createCoach(d) {
       if (!r) { v.textContent = '—'; v.className = 'to-verdict'; tip.textContent = ''; ['#toClear', '#toSteady', '#toRing'].forEach((s) => { $(s).style.width = '0%'; }); $('#toNote').textContent = ''; $('#toNeck').innerHTML = neckSVG(null); return; }
       const word = { clean: 'Clean ✓', buzzing: 'Buzzing', muted: 'Muted', wobbly: 'Wobbly' }[r.verdict];
       v.textContent = word; v.className = 'to-verdict ' + r.verdict;
-      $('#toNote').innerHTML = `<bdi class="ar">${r.ar}</bdi>${r.N && r.N.string ? ` · S${r.N.string}·${r.N.finger ? 'F' + r.N.finger : 'open'}` : ''}`;
+      $('#toNote').innerHTML = `<bdi class="ar">${r.ar}</bdi>${r.N && r.N.string ? ` · S${r.N.string}·${r.N.tooLow ? 'low' : r.N.finger ? 'F' + r.N.finger : 'open'}` : ''}`;
       $('#toClear').style.width = `${Math.round(Math.min(1, r.clear / 0.9) * 100)}%`;
       $('#toSteady').style.width = `${Math.round(Math.max(0, 1 - Math.min(r.wobble, 40) / 40) * 100)}%`;
       $('#toRing').style.width = `${Math.round(Math.min(1, r.rings / 1.2) * 100)}%`;

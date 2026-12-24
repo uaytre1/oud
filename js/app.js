@@ -96,7 +96,7 @@ const ONE_WRONG = true;     // Slowly: one red ✗ per note, then calm hints; a 
 const ACCIDENTAL = true;   // Slowly: the neighbouring plain note played for a half-flat one is named (see waitBad)
 const CLOSE_GENTLE = true;   // Slowly: a near miss is an amber 'a little higher / lower' with an arrow (see waitNote)
 function wrongString(midi, n) {
-  if (!WRONG_STRING || !OPEN_STRING[n.string]) return 0;
+  if (!WRONG_STRING || n.tooLow || !OPEN_STRING[n.string]) return 0;
   const place = n.midi - OPEN_STRING[n.string];
   for (const s of [n.string - 1, n.string + 1]) if (OPEN_STRING[s] && Math.abs(midi - OPEN_STRING[s] - place) < 0.8) return s;
   // WRONG_STRING_LOW (same day): a pitch more than half a step under the asked string's open note cannot be played on
@@ -3480,7 +3480,7 @@ const practice = {
     // is never a mistake: a calm "again · now X" instead (twice per note; a third time counts, he may be stuck on it).
     if (!how && prev && !this.lastBad && p.t - prev.t < 8 && pitchMatch(p.midi, prev.n) && (this.againHere || 0) < 2) {
       this.againHere = (this.againHere || 0) + 1;
-      say(`${prev.n.ar} again · now ${n.ar}${n.string ? ` (string ${n.string}${n.finger ? `, finger ${n.finger}` : ', open'})` : ''}`, 'warn');
+      say(`${prev.n.ar} again · now ${n.ar}${n.string ? ` (${n.tooLow ? 'lower than ' : ''}string ${n.string}${n.tooLow ? '' : n.finger ? `, finger ${n.finger}` : ', open'})` : ''}`, 'warn');
       return;
     }
     // Safety net: a FAST note (it comes less than 0.2 s after the pick before it in the song) that was not heard must
@@ -3516,7 +3516,7 @@ const practice = {
       else {
         pop('close', 'full', { midi: p.midi, n, accepted: true });
         const way = cents > 0 ? 'high' : 'low', how2 = grade === 'far' ? 'Too' : 'A little';
-        say(n.finger ? `${how2} ${way} · finger to ${cents > 0 ? 'pegs' : 'body'}` : `${how2} ${way} · check tuning`, 'warn');
+        say(n.finger ? `${how2} ${way} · finger to ${cents > 0 ? 'pegs' : 'body'}` : `${how2} ${way}${n.tooLow ? '' : ' · check tuning'}`, 'warn');
       }
       this.advance();
     } else if (!PRE_PICK_WAIT) this.waitBad(p, n, d);   // a weak wrong note (WEAK_WRONG) waits like a strong one
@@ -3588,7 +3588,7 @@ const practice = {
         // ACCIDENTAL (2026-12-11, Abu Rami's first check, the spacing: Mi♭ or natural Mi where the maqam wants half-flat
         // Mi is the other maqam's note, not a finger a little off): it names the note he played and the half step's half
         fix = `${nameOf(Math.round(p.midi)).ar} · half-flat: ${store.get('neckLines', true) ? '½ line' : 'a bit'} to ${d < 0 ? 'body' : 'pegs'}`;
-      } else if (close) fix = `A little ${way} · ${n.finger ? `finger to ${d < 0 ? 'body' : 'pegs'}` : `open string ${n.string}`}`;
+      } else if (close) fix = `A little ${way}${n.tooLow ? '' : ` · ${n.finger ? `finger to ${d < 0 ? 'body' : 'pegs'}` : `open string ${n.string}`}`}`;
       else if (isQuarter(n) && Math.abs(d) < 1) fix = `✗ Half-flat · finger to ${d > 0 ? 'pegs' : 'body'}`;
       else if (Math.abs(d) < 1.6 && n.finger) fix = `✗ Too ${d < 0 ? 'low' : 'high'} · finger to ${d < 0 ? 'body' : 'pegs'}`;
       else if (wrongString(p.midi, n)) fix = `✗ ${n.ar} is on string ${n.string}`;
@@ -3937,7 +3937,7 @@ const practice = {
     if (clean && !allOk && /^Clean/.test(head)) head = head.replace(/^Clean/, 'Good');
     if (clean && allOk) head = head.replace(/^Clean at/, 'At').replace(/!$/, '');   // ONE_LINE_CARD (U8): "Clean take" says clean once
     // U8: the analysis says "Missed دو (string 1 open)." where the card says "not heard" and "String 1 · open": one way
-    tip = String(tip || '').replace(/^Missed (.+?) \(string (\d)(?: open|, finger (\d))\)\.$/, (x, nm, st, f) => `${nm} not heard · String ${st} · ${f ? `finger ${f}` : 'open'}`);
+    tip = String(tip || '').replace(/^Missed (.+?) \(string (\d)(?: open|, finger (\d))\)\.$/, (x, nm, st, f) => `${nm} not heard · String ${st} · ${f ? `finger ${f}` : 'open'}`).replace(/^Missed (.+?) \(lower than string (\d)\)\.$/, '$1 not heard · Lower than string $2');
     showResult({ stars, head, sub: HONEST_CARD && !allOk ? `${countsA} · on time ${s.timing == null ? '—' : s.timing + '%'}` : `${okN} of ${counted.length} note${counted.length === 1 ? '' : 's'} right · on time ${s.timing == null ? '—' : s.timing + '%'}`, tip, take, review: reviewA, tune: tuneA,
       count: { right: okN, of: counted.length, unit: counted.length === 1 ? 'note' : 'notes', warn: !!tuneA && okN >= counted.length }, mood: clean ? (allOk ? 'Clean take' : 'Good take') : null,
       drill: !FIX_FIRST, rule: PASS_HOLDS && !currentGuideItem() && clean ? `${PASS_TEXT.time}${passNow ? ' ✓' : ` · <span class="nw">clean at ${pct(speed)}</span>`}` : '',
@@ -4041,6 +4041,7 @@ function rhythmAtOwnSpeed(okTimes) {
 // slide, or wrong. The Mirror idea (each note of the take against the version), on the app's own measurements.
 function centsOff(midi, n, octave) { let d = midi - n.midi; if (octave) d -= 12 * Math.round(d / 12); return Math.round(d * 100); }
 function slideTip(n, c) {
+  if (n.tooLow) return c < 0 ? `A little low (${c} cents)` : `A little high (+${c} cents)`;   // LOW_SAID (js/notes.js): no string to tune for it
   if (!n.finger) return `String ${n.string} is ${c < 0 ? 'low' : 'high'}: tune it`;
   return c < 0 ? `A little low (${c} cents): slide toward the body` : `A little high (+${c} cents): slide toward the pegs`;
 }
@@ -4094,7 +4095,7 @@ function buildReviewAlong(res, pr) {
 function threeChecks(review, tune = null) {
   // ONE_STORY: a note already counted wrong (Phrase) is not counted again here when its later pick was found off
   const wrongKs = HONEST_CARD ? new Set(review.ev.filter((e) => e.status === 'wrong').map((e) => e.k)) : new Set();
-  const off = review.ev.filter((e) => e.status === 'off' && e.cents != null && !wrongKs.has(e.k)), fing = off.filter((e) => e.n.finger), open = off.filter((e) => !e.n.finger);
+  const off = review.ev.filter((e) => e.status === 'off' && e.cents != null && !wrongKs.has(e.k)), fing = off.filter((e) => e.n.finger), open = off.filter((e) => !e.n.finger && !e.n.tooLow);
   const low = fing.filter((e) => e.cents < 0), high = fing.filter((e) => e.cents > 0);
   const worst = (a) => a.slice().sort((x, y) => Math.abs(y.cents) - Math.abs(x.cents))[0];
   let sp;

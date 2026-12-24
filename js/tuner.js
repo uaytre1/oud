@@ -886,10 +886,10 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
     const v = nt.view, n = v.note, live = v.mode === 'live' || v.mode === 'hold', label = songNotes ? songNotes().label : 'the song';
     if (!active) return { state: 'off', str: '', note: '', word: micErr ? micErr.title : 'Starting…', cents: micErr ? micErr.fix : '', hint: micErr ? micErr.hint : '' };
     if (live && n) {
-      const val = v.settled ?? v.cents, set_ = v.settled != null, open = !n.finger, r = Math.round(val);
+      const val = v.settled ?? v.cents, set_ = v.settled != null, open = !n.finger, r = Math.round(val), low = !!n.tooLow;   // low: LOW_SAID (js/notes.js), no string is tuned to it
       const state = !set_ ? 'listen' : v.inTune ? 'ok' : v.almost ? 'near' : 'far';
-      const word = !set_ ? 'Listening…' : v.inTune ? '✓ In tune' : r < 0 ? (open ? (SURE_STRING && lookAlikes(tr.strings, n, val, (k) => tunedNow.has(k), v.oct).length ? 'Too low' : '↑ Tighten') : '↑ Slide toward the body') : (open ? '↓ Loosen' : '↓ Slide toward the pegs');
-      return { state, held: v.mode === 'hold', val, str: n.name.replace(/ \((high|low)\)$/, ''), note: n.ar, latin: n.string ? (open ? `open string ${n.string}` : `string ${n.string} · finger ${n.finger}`) : '',
+      const word = !set_ ? 'Listening…' : v.inTune ? '✓ In tune' : low ? (r < 0 ? 'Too low' : 'Too high') : r < 0 ? (open ? (SURE_STRING && lookAlikes(tr.strings, n, val, (k) => tunedNow.has(k), v.oct).length ? 'Too low' : '↑ Tighten') : '↑ Slide toward the body') : (open ? '↓ Loosen' : '↓ Slide toward the pegs');
+      return { state, held: v.mode === 'hold', val, str: n.name.replace(/ \((high|low)\)$/, ''), note: n.ar, latin: n.string ? (low ? `lower than string ${n.string}` : open ? `open string ${n.string}` : `string ${n.string} · finger ${n.finger}`) : '',
         word, cents: centsWords(val), hint: v.mode === 'hold' ? 'Last reading' : '', hear: { midi: n.midi, label: `Hear <bdi class="ar">${n.ar}</bdi>` } };
     }
     if (v.mode === 'far') return { state: 'other', str: 'Not a note of this song', note: v.heard != null ? nameOf(v.heard).ar : '', latin: v.heard != null ? latinName(v.heard) : '', word: `Play a note of ${label}`, cents: '', hint: '' };

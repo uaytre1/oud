@@ -302,7 +302,7 @@ export function createByEar({ $, el, store, listener, neckSVG, where, setActions
     const st = hintSteps(), k = st[S.hint];
     if (!k || k === 'sound') hearStep();
     if (k === 'scale') hintLine(esc(stepHint() || ''));
-    if (k === 'string') hintLine(`String ${n.string}`);
+    if (k === 'string') hintLine(`${n.tooLow ? 'Lower than string' : 'String'} ${n.string}`);
     if (k === 'finger') { hintLine(esc(where(n))); neck(n); }
     if (k) { S.hint++; S.hints++; }
     buttons();

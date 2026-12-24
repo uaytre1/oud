@@ -123,3 +123,22 @@ test('MAYBE_GAME: the call-and-response game never names an unsure maqam as sure
   const src = fs.readFileSync(new URL('../../../js/by-ear.js', import.meta.url), 'utf8');
   assert.match(src, /\.\.\.gameNames\(song, /);   // the game takes its names from here
 });
+
+import { analyzeTake } from '../../../js/analyze.js';
+test('LOW_SAID: a note lower than the lowest string is never an open string to tune', () => {
+  const app = fs.readFileSync(new URL('../../../js/app.js', import.meta.url), 'utf8'), body = (name) => new RegExp(`function ${name}\\([^)]*\\) \\{([\\s\\S]*?)\\n\\}`).exec(app)[1];
+  const slide = new Function('n', 'c', body('slideTip')), checks = new Function('review', 'tune', 'HONEST_CARD', body('threeChecks'));
+  const raw = () => ({ id: 'p1', title: 'x', end: 4, notes: [[0, 're', 1], [1, 'faL', 1], [2, 'fa', 1], [3, 'sol', 1]] });   // new each time: a built pass is kept
+  const tips = (d) => { const ref = buildPass(raw()).notes; return analyzeTake(ref.filter((n) => d != null || n.key !== 'faL').map((n) => ({ t: n.t, midi: n.midi + (n.key === 'faL' ? d : 0) })), ref).tips; };
+  const said = (d) => tips(d).map((t) => plain(t.text)).join(' | '), rev = () => { const n = buildPass(raw()).notes[1]; return checks({ ev: [{ status: 'off', cents: -40, k: 1, n }], skipped: 0 }, null, true); };
+  try {
+    placeLow(oud(0, 0, true));   // five strings, string 5 = صول
+    assert.equal(said(null), 'Missed فا (lower than string 5).');
+    for (const d of [-0.4, 0.4, -1, 1, -3]) { assert.ok(said(d).includes('lower than string 5'), said(d)); assert.ok(!/open|tuner|Tune it/.test(said(d)), said(d)); assert.ok(tips(d).every((t) => t.tuneString == null)); }
+    assert.equal(slide(NOTES.faL, -40), 'A little low (-40 cents)'); assert.ok(!/string/i.test(JSON.stringify(rev())));
+    assert.equal(NOTES.solL.tooLow, undefined);
+    placeLow(oud(0, 0));   // six strings, string 6 = فا: it is an open string, and is tuned
+    assert.equal(said(null), 'Missed فا (string 6 open).'); assert.match(said(-0.4), /String 6 .* Tune it/); assert.match(slide(NOTES.faL, -40), /^String 6 is low: tune it/); assert.match(JSON.stringify(rev()), /Open string 6 sounds low/);
+    off('LOW_SAID', () => { placeLow(oud(0, 0, true)); assert.equal(said(null), 'Missed فا (string 5 open).'); assert.match(slide(NOTES.faL, -40), /^String 5 is low: tune it/); });
+  } finally { placeLow(STRINGS); }
+});

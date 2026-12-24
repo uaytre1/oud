@@ -56,7 +56,7 @@ the teacher's video says the same. Claimed only: "warmer" and "sharper" sound, I
 
 Corrected on 24 December 2026, each with a switch in `SHOW` (`js/notes.js`), tests in `tools/ci/unit/show.test.mjs`:
 the neck is drawn with the strings chosen in Settings (it always took 5 = صول, 6 = فا); a note under the lowest string says "Lower than string 6"
-instead of another oud's place; the editor and the lesson say the same place. **Finger of a quarter tone:** no rule is written. The app says finger 2
+instead of another oud's place; no tip, take review or tuner line calls it an open string or asks to tune one for it (`LOW_SAID`); the editor and the lesson say the same place. **Finger of a quarter tone:** no rule is written. The app says finger 2
 for سي½♭, مي½♭ and فا½♯ on strings 2, 3 and 3 (3.3 to 3.5 half steps), and finger 3 for the same distance on strings 5 and 6. A teacher's question, not changed.
 
 ## What to build, each a version of its own, with a switch

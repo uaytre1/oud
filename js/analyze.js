@@ -283,6 +283,7 @@ export function analyzeTake(played, ref, opts = {}) {
 }
 
 function where(n) {
+  if (n.tooLow) return `lower than string ${n.string}`;   // LOW_SAID (js/notes.js)
   return n.finger ? `string ${n.string}, finger ${n.finger}` : `string ${n.string} open`;
 }
 
@@ -314,18 +315,19 @@ function makeTips(items, extras, opts) {
     else if (it.status === 'wrong') {
       const got = nameOf(it.played.midi);
       const s = it.semis;
-      if (isQuarter(r) && Math.abs(s) < 1) {
+      if (isQuarter(r) && Math.abs(s) < 1 && !r.tooLow) {
         add(3.3, `${r.ar} too ${s > 0 ? 'high' : 'low'} · finger ${r.finger} toward the ${s > 0 ? 'pegs' : 'body'}`, r.i, r.string, 'spacing', `pitch:${r.key}:${s > 0 ? 'high' : 'low'}`);
       } else if (Math.abs(s) < 1.6 && r.finger) {
         add(3.2, `${r.ar} came out as ${got.ar}: ${s < 0 ? 'too low' : 'too high'} by about a half step. ` +
           `Move finger ${r.finger} ${s < 0 ? 'toward the body (away from the pegs)' : 'toward the pegs'}.`, r.i, null, 'spacing', `pitch:${r.key}:${s < 0 ? 'low' : 'high'}`);
-      } else if (Math.abs(s) < 1.6) {
+      } else if (Math.abs(s) < 1.6 && !r.tooLow) {
         add(3, `${r.ar} sounded like ${got.ar}. String ${r.string} may be out of tune: check it in the tuner.`, r.i, r.string, 'spacing', `tune:${r.string}`);
       } else add(3.4, `Expected ${r.ar} (${where(r)}), heard ${got.ar}.`, r.i, null, 'phrase', `wrong:${r.key}`);
     } else if (it.status === 'ok' && it.cents != null && Math.abs(it.cents) > (HONEST_GRADE ? GRADE.right : 35)) {
       const amount = Math.abs(it.cents) >= 70 ? `${it.cents > 0 ? 'too high' : 'too low'}: almost a half step` : `a little ${it.cents > 0 ? 'high' : 'low'}`;
       if (r.finger) add(1.6 + Math.abs(it.cents) / 100, `${r.ar} is ${amount} (${it.cents > 0 ? '+' : ''}${it.cents} cents). ` +
         `Move finger ${r.finger} slightly ${it.cents > 0 ? 'toward the pegs' : 'toward the body'}.`, r.i, null, 'spacing', `pitch:${r.key}:${it.cents > 0 ? 'high' : 'low'}`);
+      else if (r.tooLow) add(1.5 + Math.abs(it.cents) / 100, `${r.ar} is ${amount} (${it.cents > 0 ? '+' : ''}${it.cents} cents). It is lower than string ${r.string}: no string to tune.`, r.i, null, 'spacing', `pitch:${r.key}:${it.cents > 0 ? 'high' : 'low'}`);
       else add(1.5 + Math.abs(it.cents) / 100, `String ${r.string} (${r.ar}) is ${it.cents > 0 ? 'sharp' : 'flat'} by ${Math.abs(it.cents)} cents. Tune it.`, r.i, r.string, 'spacing', `tune:${r.string}`);
     }
     if (opts.judgeTiming !== false && it.lengthRatio != null && it.status === 'ok' && Math.abs(it.lengthDiff) > 0.2) {
