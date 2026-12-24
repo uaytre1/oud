@@ -305,8 +305,19 @@ def code_word_steps(prompt):
 LOOPS = ('GAUNTLET LOOP', 'RATCHET', 'RALPH LOOP', 'EVALUATOR-OPTIMIZER')
 
 
+# He says "simple" or "professional"; what that is in sizes and gaps stands in one page, for Claude and Codex alike (owner, 2026-12-25).
+DESIGN_WORDS = ('REFERENCE HUNT', 'SHOTGUN UI', 'DIRECTIONAL VERBS', 'REFINE VS REDESIGN', 'UI AUDIT')
+DESIGN_TALK = re.compile(r'\b(designs?|designing|ui|minimal\w*|ugly|slop|crowded|layout|animations?|motions?|professional|looks? (more|better|nice\w*|bad|weird|off|plain|boring|simple|like an? \w+ app))\b', re.I)
+DESIGN_NOTE = ('DESIGN: before anything else read docs/memory/teaching-and-ui/design-words.md in full. Turn his word (simple, professional, plain, crowded, weird ...) into the exact changes of its part 1 '
+               'yourself, never ask what he means by it; build by its part 5; look at your own picture and mend the exact faults, at least 2 rounds, before you show it.')
+
+
 def section(word):
     """The steps of one word, our own version first, or ''."""
+    return _section(word) + ('\n\n' + DESIGN_NOTE if word.upper() in DESIGN_WORDS else '')
+
+
+def _section(word):
     for f in ('docs/memory/core/code-words.md', 'tools/guard/agent-protocols.md'):
         for sec in re.split(r'\n(?=##)', (REPO / f).read_text(encoding='utf-8')):
             if sec.startswith('### ') and re.search(r'^Say: ', sec, re.M) and word.upper() in sec.split('\n', 1)[0].upper():
@@ -391,6 +402,8 @@ def words_note(prompt):
             note += '\nLikely, from how he spoke before (best first, can be wrong): ' + ', '.join(likely)
         if near:
             note += '\nCheck before you take one:\n' + '\n'.join(f'- {w}: not when {doors[w][1]}' for w in dict.fromkeys(near))
+        if any(w.upper() in DESIGN_WORDS for w in near) or DESIGN_TALK.search(his):
+            note += '\nIs this about how something looks or moves? ' + DESIGN_NOTE
     except Exception:
         note, steps = '', code_word_steps(prompt)
     return '\n\n'.join(x for x in (note, steps) if x)[:9500]
@@ -529,6 +542,7 @@ def record_reads_from_tool(p, agy, skey):
             'docs/memory/songs-and-audio/fable-method.md',
             'docs/memory/songs-and-audio/song-standard.md',
             'docs/memory/teaching-and-ui/quality.md',
+            'docs/memory/teaching-and-ui/design-words.md',
             'docs/memory/songs-and-audio/detection.md',
             'docs/memory/songs-and-audio/oud-sound.md',
         ):
@@ -555,6 +569,11 @@ REQUIRED_STANDARDS = [
         lambda rp: rp in ('index.html', 'style.css', 'tuner.css', 'js/app.js', 'js/coach.js', 'js/record-oud.js'),
         ['STATE.md', 'docs/memory/teaching-and-ui/quality.md'],
         'Before editing UI/app files, you MUST read `STATE.md` and `docs/memory/teaching-and-ui/quality.md` in this session so Design D ("Stage") rules, non-merging 6-string rules, and current peer work are respected.'
+    ),
+    (
+        lambda rp: rp in ('index.html', 'style.css', 'tuner.css'),   # the look itself; a mend in js/app.js does not need it
+        ['docs/memory/teaching-and-ui/design-words.md'],
+        'Before changing how a screen looks, you MUST read `docs/memory/teaching-and-ui/design-words.md` in this session: what the owner means by simple, professional, plain or crowded, in exact changes, and how to build and check it.'
     ),
     (
         lambda rp: rp == 'js/plucks.js' or rp.startswith('tools/lab/oud/') or rp.startswith('tools/lab/proof/samples') or rp == 'tools/render_versions.js',
