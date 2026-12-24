@@ -9,7 +9,7 @@ import { quietRepeats, forPractice } from './quiet-repeats.js';
 // on top. Nothing leaves the phone. Listen plays the notes with his own plucks (js/plucks.js; computer oud as fallback).
 import { uploadReceipt, interruptedMessage, readCleanedTrack } from './upload-recovery.js';
 import { resumeOn, pastStep, fingerprint, loadStep, saveStep, clearSteps, peekStep, markResumed } from './upload-resume.js';
-import { safeOn, hold, ended, whenGone, SAVE_REFUSED, STOPPED, NOT_LOADED, NO_STORAGE, UNHEARD } from './safe.js';
+import { safeOn, hold, ended, whenGone, SAVE_REFUSED, STOPPED, NOT_LOADED, NO_STORAGE, UNHEARD, leaveUnsaved } from './safe.js';
 import { mediaStore } from './media.js';
 import { movieAudio } from './upload-movie-audio.js';
 import { zipBlob, shareFile } from './takes.js';
@@ -980,6 +980,11 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
   async function start(file, again = null, allowSpeech = false) {
     if (job?.state === 'work' && safeOn('ONE_READING')) { toast('Another recording is being read. Try again when it is ready.', 4000); return; }   // the words of Read again
     if (job?.saving) return;
+    if (job?.unsaved && safeOn('UNSAVED_KEPT')) {   /* there may be room by now; if not, only he gives it up */
+      const kept = job; kept.moveOn = true; await saveAgain(); kept.moveOn = false;
+      if (job !== kept || (kept.unsaved && !globalThis.confirm?.(leaveUnsaved(kept.name)))) return;
+    }
+    if (job?.unsaved) { const left = job; left.unsaved = false; settle(left); }   // UNSAVED_SAID: given up, so nothing is left to say
     cancelImport();
     const ticket = ++request;
     // UP_NAME_SPACES (2026-12-11, the upload critic: "Hob min tihib - player 1" became "Hob min tihib   player 1")
@@ -989,7 +994,7 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
     if (request !== ticket) return;
     const me = job = { state: 'work', made: new Date().toISOString(), again: !!again, f: 0, words: STEP_WORDS.open, name, startAt: Date.now(), took: {}, trace: [] };
     startStep(me, 'open');
-    const alive = safeOn('RESTART_SAID') ? hold('oud.upload.' + me.made) : null;   // RESTART_SAID: while it is held this reading lives, whatever another tab finds in storage
+    me.alive = safeOn('RESTART_SAID') ? hold('oud.upload.' + me.made) : null;   // RESTART_SAID: while it is held this reading lives, whatever another tab finds in storage
     // UPLOAD LOG (2026-12-03, the owner: "all upload logs can get saved and then an export all button with everything you
     // need to make this better"): saved with the song; leaves the phone only through Export all uploads (exportUploads)
     const T0 = performance.now(), log = { build: build(), made: me.made, readAgain: again ? { from: (again.log && again.log.build) || 'before upload logs', first: again.at || null } : undefined, file: { name: file.name || '', type: file.type || '', size: file.size || 0 }, steps: {}, errors: [] };
@@ -1303,7 +1308,7 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
       me.state = 'done'; me.song = song; me.base = { ...song, versions: song.versions.slice(0, 1) }; me.move = 0; awake.off();   // UP_MOVE: as read (addSong adds a version)
       if (fp) clearSteps().catch(() => {});   // UPLOAD_RESUME: saved, nothing to go on from
       onSaved(song, false);
-      if (view().hidden) toast(me.unheard ? `Your song “${name}” is ready in Songs. ${UNHEARD}` : kept ? `Your song “${name}” is ready in Songs.` : 'Notes saved. This device could not keep the recording.', me.unheard ? 9000 : 5000); else render();
+      if (view().hidden || me.moveOn) toast(me.unheard ? `Your song “${name}” is ready in Songs. ${UNHEARD}` : kept ? `Your song “${name}” is ready in Songs.` : 'Notes saved. This device could not keep the recording.', me.unheard ? 9000 : 5000); else render();
       };
       me.keepSong = keepSong;
       await keepSong();
@@ -1312,9 +1317,14 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
       failed(me, e);
     } finally {
       clearInterval(me.tick);
-      alive?.then((free) => free && free());
-      if (job === me) receipt.clear(me.made);
+      settle(me);
     }
+  }
+  // the reading has ended: its receipt goes. UNSAVED_SAID: not while its finished song lives only in this page
+  function settle(me) {
+    if (job === me && me.unsaved && safeOn('UNSAVED_SAID')) return;
+    me.alive?.then((free) => free && free());
+    if (job === me) receipt.clear(me.made);
   }
   function failed(me, e) {
     me.saving = false;
@@ -1326,7 +1336,7 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
   async function saveAgain() {   // SAVE_AGAIN
     const me = job; if (!me?.unsaved || me.saving) return;
     me.state = 'work'; me.error = ''; receipt.mark(me.made, 'save', me.again);
-    try { await me.keepSong(); } catch (e) { if (job === me) failed(me, e); } finally { if (job === me) receipt.clear(me.made); }
+    try { await me.keepSong(); } catch (e) { if (job === me) failed(me, e); } finally { settle(me); }
   }
   $('#upFile').addEventListener('change', (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) start(f); });
   async function readAgain(id) {   // false when the phone has no recording for it
@@ -1335,5 +1345,5 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
     start(new File([media.blob], media.name || 'recording', { type: media.blob.type || '' }), rec);
     return true;
   }
-  return { render, start, readAgain, recover, recoverClosed, busy: () => !!job && job.state === 'work' };
+  return { render, start, readAgain, recover, recoverClosed, busy: () => !!job && job.state === 'work', unsaved: () => !!job?.unsaved };
 }

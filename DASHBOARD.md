@@ -4,7 +4,10 @@ One page to follow the team. Agents update it after every step, and remove what 
 **The owner's live board is https://uaytre1.github.io/oud/dash/** (he reads it on his phone). Update it with `python3 tools/dash_update.py` (see its header), push, and send an ntfy note with the button "Open the live board".
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
-## 2026-12-24 (Claude): live 2026-12-23.942
+## 2026-12-24 (Claude): live 2026-12-23.945
+- 945: Set any tuning from 380 to 460 Hz with − and + in Settings; lessons, tools, tuner and Record my oud all follow it.
+- 944: A finished song the phone refused to save is kept: another file, an update or a restart no longer drops it without a word.
+- 943: a calmer lesson, string and finger once under the note.
 - 942: string and finger (S1 · F1) under every note, switch in Settings.
 
 - Live: build 941: uploads never lost, doubled or silent; reading about twice as fast with the same notes. Before it:
