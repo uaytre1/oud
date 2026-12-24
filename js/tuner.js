@@ -11,6 +11,7 @@
 // scores them against the strings the oud actually has, preferring the string already ringing.
 
 import { nameOf, STRING6_OPTIONS, TUNING_PRESETS_6 } from './notes.js';
+import { DOZAN, REF_MIN, REF_MAX } from './ref-tuning.js';
 import { micHelp } from './audio.js';   // MIC_WHY: one wording for every mic failure (review T4)
 import { note as noteErr } from './errlog.js';   // ERRLOG (review T3)
 
@@ -701,8 +702,8 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
     if (!pick) return;
     const mean = pick.reduce((a, [, c]) => a + c, 0) / pick.length;
     let hz = Math.round(refPitch.get() * 2 ** (mean / 1200));
-    for (const std of [392, 415, 420, 432]) if (Math.abs(hz - std) <= 2) { hz = std; break; }
-    if (hz < 385 || hz > 452 || hz === refPitch.get()) return;
+    if (!DOZAN.STEP) for (const std of [392, 415, 420, 432]) if (Math.abs(hz - std) <= 2) { hz = std; break; }
+    if (hz < (DOZAN.STEP ? REF_MIN : 385) || hz > (DOZAN.STEP ? REF_MAX : 452) || hz === refPitch.get()) return;
     refAsk = { hz, cents: Math.round(mean), ns: pick.map(([n]) => n).sort((a, b) => a - b) };
   }
   ui.yes.addEventListener('click', () => {

@@ -89,6 +89,7 @@ const ASSETS = [
   "js/errlog.js",
   "js/path.js",
   "js/record-oud.js",
+  "js/ref-tuning.js",
   "js/songs/ahib-al-lail.js",
   "js/songs/drills.js",
   "js/songs/hob-eih.js",

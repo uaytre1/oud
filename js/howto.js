@@ -297,7 +297,7 @@ export const HOWTO = {
   tuning: {
     t: 'Tuning the oud', ar: 'دوزان العود',
     steps: [
-      'Tune before every practice with a tuner set to 440 Hz, like the app’s Tuner.',
+      'Tune before every practice with the app’s Tuner. It and the lessons follow the tuning pitch in Settings (440 Hz is standard).',
       'Start with string 1, high دو, then string 2 صول, 3 ري, 4 لا.',
       'Low strings vary: in Settings choose 5 or 6 strings and string 5 (صول or فا); 6 is فا.',
       'Turn the peg while pushing it in: tighter = higher, looser = lower.',
