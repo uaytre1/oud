@@ -19,7 +19,7 @@
 // 1 -> 247 of 276 and "Bayati on sol" (sure, wrong key) -> "Bayati on re" (sure, right); اعبر "Saba on re" -> "Saba on la"
 // (right), strokes 140 of 161 both; حب من تحب, محتار 3 and 4 identical, no move; the open exam's dev half (72 readings)
 // identical in every field; tremolo exam 34 of 34 both; 0 false moves. Only the final-notes hook runs (FIRST stays false).
-export const KEY_WITNESS = { ON: true, MARGIN: 0.1, FULL: true, HIGH: 3.0, LOW: -3.6, REG_MIN: 50, VETO: 0.02, MIN_NAMES: 7, MIN_OPEN: 2, MIN_GAP: 0.15, FAST: true, FIRST: false, UP_PROOF: true, SPAN_MIDI: true, TUNE_RANGE: true, UP_MAX: 1.0, STEADY_REL: 0.6, FLAT: 1.0, FLAT_N: 2 };   // FIRST: the old hook on the first names (Builder 4), kept for the lab; the app uses the final-notes hook   // FAST: the final-notes hook measures the scatter with f0Fast (same decisions on every set, 20x faster)
+export const KEY_WITNESS = { ON: true, MARGIN: 0.1, FULL: true, HIGH: 3.0, LOW: -3.6, REG_MIN: 50, VETO: 0.02, MIN_NAMES: 7, MIN_OPEN: 2, MIN_GAP: 0.15, FAST: true, FIRST: false, UP_PROOF: true, SPAN_MIDI: true, ORN_MIDI: false, TUNE_RANGE: true, UP_MAX: 1.0, STEADY_REL: 0.6, FLAT: 1.0, FLAT_N: 2 };   // FIRST: the old hook on the first names (Builder 4), kept for the lab; the app uses the final-notes hook   // FAST: the final-notes hook measures the scatter with f0Fast (same decisions on every set, 20x faster)
 // UP_PROOF (2026-12-19, Builder 11, OFF): the reader's KEY check (js/upload-analyze.js KEY_ON) may tune the oud UP (k < 0) on
 // one sign only: the app's key list has gaps (high sol, high la half-flat), so the usual reading "drops" picks. A melody on
 // strings 1-2 of an oud tuned DOWN 2.29 has the same gaps (its true high notes are those keys), so the KEY check moved every
@@ -256,6 +256,16 @@ export function moveSpanPitches(res, x) {
   }
   return n;
 }
+// ORN_MIDI (2026-12-24, Claude, reading the code; OFF): the same fault for ornaments. A note's ornament holds its neighbour note as
+// a number (note[4].midi, on the written keys' scale, js/upload-analyze.js ornPass), which stayed in the old key: after a move of
+// -2 a grace one half step under its note stood three under it. js/plucks.js plays that number. Saved readings of build 937: 2 of 50
+// recordings moved, 3 ornaments in them, all 3 wrong by the 2 half steps. ON: it moves with the names.
+export function moveOrnPitches(res, x) {
+  const by = (m) => Math.round((m - x) * 100) / 100; let n = 0;
+  for (const q of res.notes || []) if (q[4] && typeof q[4].midi === 'number') { q[4].midi = by(q[4].midi); n++; }
+  for (const o of res.ornAt || []) if (typeof o[4] === 'number') o[4] = by(o[4]);
+  return n;
+}
 function renameDeep(v, map, seen) {
   if (Array.isArray(v)) { if (seen.has(v)) return v; seen.add(v); for (let i = 0; i < v.length; i++) v[i] = typeof v[i] === 'string' && map.has(v[i]) ? map.get(v[i]) : renameDeep(v[i], map, seen); return v; }
   if (v && typeof v === 'object') { if (seen.has(v)) return v; seen.add(v); for (const k of Object.keys(v)) { if (KEEP.has(k)) continue; const w = v[k]; v[k] = typeof w === 'string' && map.has(w) ? map.get(w) : renameDeep(w, map, seen); } return v; }
@@ -290,6 +300,7 @@ export function keyWitnessLast(res, y, sr, appKeys, H, { dry = false, c = null }
         for (const [k, v] of map) if (!v) map.delete(k);   // a listen-only note with no key keeps its name (none was seen)
         renameDeep(res, map, new Set());
         if (KEY_WITNESS.SPAN_MIDI) moveSpanPitches(res, x);   // SPAN_MIDI (Builder 12, off)
+        if (KEY_WITNESS.ORN_MIDI) moveOrnPitches(res, x);
         Object.assign(res, { offset: Math.round((res.offset + x) * 100) / 100, shift: (res.shift || 0) - x, maqam: kw.to, maqamFamily: H.FAM_LABEL(to.fam), tonic: SOLFA[to.tonic], maqamOr: null });
       }
     }

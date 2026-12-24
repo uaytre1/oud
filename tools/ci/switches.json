@@ -124,6 +124,7 @@
  "key-witness.js KEY_WITNESS.FIRST": false,
  "key-witness.js KEY_WITNESS.UP_PROOF": true,
  "key-witness.js KEY_WITNESS.SPAN_MIDI": true,
+ "key-witness.js KEY_WITNESS.ORN_MIDI": false,
  "key-witness.js KEY_WITNESS.TUNE_RANGE": true,
  "late-strokes.js LATE_STROKES.ON": true,
  "late-strokes.js LATE_STROKES.BOTH": true,
