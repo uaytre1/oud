@@ -11,6 +11,9 @@ export const SAFE = {
   EAR_LIFE: true,       // the same for the second listening's process: what it still owed is rated on the page, by the same code; before: the bar stood for ever
   RESTART_SAID: true,   // the app was closed (not only loaded again) while a recording was read: said at the next start, once, and never while another tab still reads it; before: nothing was said, also from a home-screen icon
   NO_ORPHAN: true,      // stopped between saving the recording and saving its song: that one recording is taken away at the next start, when the store surely has no such song; before: it filled the phone for ever, unseen
+  SAME_FILE: true,      // the very same sound chosen again (same build, same options): the song it already made is shown and said; before: minutes of reading and a second, equal song
+  STORAGE_FIRST: true,  // storage that cannot be opened at all (switched off, or private browsing) is said before the reading; before: after it, in the browser's words
+  UNHEARD_SAID: true,   // the second listening, or its oud sound, could not be loaded: the song is saved as before and says so; before: other notes than an unbroken upload's, without a word
 };
 export function safeOn(key) {
   let v = null;
@@ -44,4 +47,6 @@ export function ended(name, ms = 1500, locks = globalThis.navigator?.locks) {
     try { locks.request(name, { signal: c.signal }, () => { clearTimeout(t); res(true); }).catch(() => { clearTimeout(t); res(false); }); } catch (_) { clearTimeout(t); res(false); }
   });
 }
+export const NO_STORAGE = 'This browser does not let the app keep songs, so none was made. Leave private browsing, or allow website data for this page, then choose the file again.';
+export const UNHEARD = 'Some notes could not be checked a second time, because a part of the app did not load. When you are online, choose Read the notes again in Song options.';
 export const SAVE_REFUSED = 'Your song is finished but this phone did not save it. It may be out of space. Free some space without closing the app, then tap Save again.';

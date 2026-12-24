@@ -42,7 +42,7 @@ const locks = { request(name, opt, fn) { if (typeof opt === 'function') { fn = o
     if (!held.has(name)) return later(go); const q = queue.get(name) || queue.set(name, []).get(name); q.push(go);
     opt.signal?.addEventListener('abort', () => { const i = q.indexOf(go); if (i >= 0) { q.splice(i, 1); rej(new DOMException('Aborted', 'AbortError')); } }); }); } };
 export const letLockGo = (name) => { const g = [...held.keys()].filter((k) => k.startsWith(name)); g.forEach((k) => { held.delete(k); const n = queue.get(k)?.shift(); if (n) n(); }); return g.length; };
-const reading = () => ({ notes: [[0, 're', 1], [0.5, 'mi', 1], [1, 'fa', 1], [1.5, 'sol', 1]], levels: [1, 1, 1, 1], start: 0.2, end: 2.5, offset: 0, shift: 0, maqam: 'Bayati on Re', maqamFamily: 'Bayati', tonic: 're', tremolo: [], suggestions: [] });
+const reading = () => ({ notes: [[0, 're', 1], [0.5, 'mi', 1], [1, 'fa', 1], [1.5, 'sol', 1]], levels: [1, 1, 1, 1], start: 0.2, end: 2.5, offset: 0, shift: 0, maqam: 'Bayati on Re', maqamFamily: 'Bayati', tonic: 're', tremolo: [], suggestions: world.suggest ? [{ kind: 'ADD', t: 0.8, key: 'fa' }] : [] });
 export const world = { worker: 'done', said: [], saved: [], workers: [] };
 class FakeWorker { constructor(u) { this.u = String(u); world.workers.push(this); } terminate() { this.ended = true; }
   postMessage(m) { const w = world.worker; if (/ear-worker/.test(this.u)) { if (m.life) hold(m.life).then(() => this.onmessage?.({ data: { alive: true } })); return; } if (m.x) world.sent = m; setTimeout(async () => { if (this.ended) return;
@@ -164,3 +164,16 @@ test('a recording is never taken away when its song is there, or when the store 
 });
 test('an upload that is stopped while saving names its recording in the receipt', async () => { const up = screen(); let seen = null; const real = sessionStorage.setItem; sessionStorage.setItem = (k, v) => { if (/"save"/.test(v)) seen = JSON.parse(v); real(k, v); }; up.start(clip()); await ended(); assert.match(seen.id, /^my-[a-z0-9]+$/); });
 test('off: it stays', off('NO_ORPHAN', async () => { assert.deepEqual(await orphan('my-abc'), [true, true]); }));
+
+// ---- SAME_FILE
+const twice = async () => { for (let i = 0; i < 2; i++) { const up = screen(); up.start(clip()); await ended(); } return (await mySongs.all()).length; };
+test('the same recording twice is one song, and he is told', async () => { assert.equal(await twice(), 1); assert.match(world.said.join(), /You already made this song: “my taqsim”/); assert.equal(world.workers.length, 1, 'it is not read again'); });
+test('another recording, or another build, is read', async () => { screen().start(clip(1000)); await ended(); screen().start(clip(1001)); await ended(); screen({ build: 'b2' }).start(clip(1000)); await ended(); assert.equal((await mySongs.all()).length, 3); });
+test('off: two equal songs', off('SAME_FILE', async () => assert.equal(await twice(), 2)));
+// ---- STORAGE_FIRST
+test('no storage at all is said before the reading', async () => { db.refuse = 'open'; screen().start(clip()); await ended(); assert.match(text(), /does not let the app keep songs/); assert.equal(world.workers.length, 0); });
+test('off: it is read first and then lost', off('STORAGE_FIRST', async () => { db.refuse = 'open'; screen().start(clip()); await ended(); assert.ok(world.workers.length > 0); }));
+// ---- UNHEARD_SAID: here the oud sound cannot be loaded, as offline
+const deaf = async () => { world.suggest = true; try { screen().start(clip()); await ended(); } finally { world.suggest = false; } return text(); };
+test('a song whose second listening did not run says so', async () => { assert.match(await deaf(), /could not be checked a second time/); assert.equal((await mySongs.all())[0].log.unheard, true); });
+test('off: nothing is said', off('UNHEARD_SAID', async () => assert.doesNotMatch(await deaf(), /could not be checked/)));

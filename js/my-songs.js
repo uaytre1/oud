@@ -9,7 +9,7 @@ import { quietRepeats, forPractice } from './quiet-repeats.js';
 // on top. Nothing leaves the phone. Listen plays the notes with his own plucks (js/plucks.js; computer oud as fallback).
 import { uploadReceipt, interruptedMessage, readCleanedTrack } from './upload-recovery.js';
 import { resumeOn, pastStep, fingerprint, loadStep, saveStep, clearSteps, peekStep, markResumed } from './upload-resume.js';
-import { safeOn, hold, ended, whenGone, SAVE_REFUSED, STOPPED, NOT_LOADED } from './safe.js';
+import { safeOn, hold, ended, whenGone, SAVE_REFUSED, STOPPED, NOT_LOADED, NO_STORAGE, UNHEARD } from './safe.js';
 import { mediaStore } from './media.js';
 import { movieAudio } from './upload-movie-audio.js';
 import { zipBlob, shareFile } from './takes.js';
@@ -99,6 +99,7 @@ export const mySongs = {
   },
   async save(rec) { await run('readwrite', (s) => s.put(rec)); },
   async remove(id) { try { await run('readwrite', (s) => s.delete(id)); if (noteChangeOn()) forgetEdits(id); } catch (_) {} },
+  async usable() { await run('readonly', (s) => s.count()); },   // throws when nothing can be kept (STORAGE_FIRST)
   async has(id) { return (await run('readonly', (s) => s.getKey(id))) !== undefined; },   // throws when the store cannot be read: never taken for "no"
   async one(id) { try { return (await run('readonly', (s) => s.get(id))) || null; } catch (_) { return null; } },
 };
@@ -678,6 +679,7 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
         note.setAttribute('role','status');
         box.append(note);
       }
+      if (job.unheard) { const note = el('p', 'up-say muted', UNHEARD); note.setAttribute('role', 'status'); box.append(note); }   // UNHEARD_SAID
       box.append(playPair(host, v.media ? ['oud', 'original'] : ['oud']), host);
       onPreview(host, s, { offset: moved && job.pitch === 'video' ? off : 0 });
       if (job.base) { askKit(job); box.append(moveRow()); }   // UP_MOVE
@@ -997,6 +999,10 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
     if (!bankLate) import('./plucks.js').then((P) => P.loadPlucks()).catch(() => {});
     me.tick = setInterval(() => { if (job !== me || me.state !== 'work') { clearInterval(me.tick); return; } show(me); }, 1000);
     try {
+      if (safeOn('STORAGE_FIRST')) {   /* no answer in 2 s is not a no */
+        try { await Promise.race([mySongs.usable(), new Promise((r) => setTimeout(r, 2000))]); } catch (e) { noteErr(e, 'upload storage'); throw new Error(NO_STORAGE); }
+        if (job !== me) return;
+      }
       let ab, full;
       try { ({ ab, full } = await decodeRecording(file)); } catch (e) { throw new Error(e && e.plain ? e.message : NOT_SOUND); }
       memMark('decoded');
@@ -1110,6 +1116,16 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
         memMark('fingerprint');
         if (kept0) { markResumed(fp).catch(() => {}); log.resumed = { step: kept0.step, at: new Date(kept0.at).toISOString(), tries: (kept0.resumes || 0) + 1 }; if (kept0.read?.sec > 0) me.tookBefore = { read: kept0.read.sec }; }
       }
+      if (fp && !again && safeOn('SAME_FILE')) {   /* fp says: the same sound, build and options, so the same notes */
+        const twin = (await mySongs.all()).find((r) => r?.log?.fp === fp && !r.log.unheard && r.song?.versions?.[0]?.passes?.[0]);
+        if (job !== me) return;
+        if (twin) {
+          me.state = 'done'; me.song = twin.song; me.name = twin.song.title; me.base = null; awake.off();   // no Move row here: he may have moved it since (Song options has it)
+          onSaved(twin.song, false); toast(`You already made this song: “${twin.song.title}”.`, 5000);
+          if (!view().hidden) render();
+          return;
+        }
+      }
       let y44 = null, y22, y32 = null, y16 = null;
       // UP_RESAMPLE_WORKER: x moves to the worker whole (its own buffer), the copies are made there
       const inWorker = !kept0 && rate >= 44100 && x.byteOffset === 0 && x.byteLength === x.buffer.byteLength && memSwitch('upResampleWorker', UP_RESAMPLE_WORKER);
@@ -1170,6 +1186,12 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
       await finishReading(r, yEar, NOTES, { onStep: (k, f) => goP(me, k, f), mark: step, errors: log.errors, alive: () => job === me, from: kept0 ? kept0.step : null, save: fp ? (k) => saveStep(fp, k, r, readLog) : null });
       memMark('ear done');
       if (job !== me) return;
+      if (safeOn('UNHEARD_SAID') && (me.nSugg || me.nTrem)) {
+        const { earSoundReady } = await import('./plucks.js');
+        me.unheard = log.errors.some((x) => /^ear (pass|tremolo):/.test(x)) || (!kept0 || kept0.step === 'read') && !earSoundReady();
+        if (me.unheard) log.unheard = true;
+        if (job !== me) return;
+      }
       if (!r.notes.some(n => n[3] !== 'g')) {
         throw new Error('No clear notes could be confirmed for practice. Try a short passage with clearly picked oud notes.');
       }
@@ -1264,6 +1286,7 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
         log.switches = { analyzer: r.switches || null, ear: E.SWITCHES || null, player: P.SWITCHES || null };
       } catch (e) { log.errors.push('switches: ' + (e && e.message || e)); }
       log.progress = me.trace;   // UP_ETA2: [seconds, bar %, seconds left said] every 2 s, to check the time left on his phone
+      if (fp) log.fp = fp;   // SAME_FILE
       log.reading = r;   // everything the analyzer read and decided: notes, levels, votes, witnesses, tremolo spans and ways, suggestions with The Ear's scores
       try {
         const old = again && noteChangeOn() ? await mySongs.one(id) : null, back = old ? moveEdits(id, old.song, song) : null;   // NOTE_CHANGE: read again = as read: the edits of a moved song come back to that key (no room: they stay as they are)
@@ -1277,7 +1300,7 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
       me.state = 'done'; me.song = song; me.base = { ...song, versions: song.versions.slice(0, 1) }; me.move = 0; awake.off();   // UP_MOVE: as read (addSong adds a version)
       if (fp) clearSteps().catch(() => {});   // UPLOAD_RESUME: saved, nothing to go on from
       onSaved(song, false);
-      if (view().hidden) toast(kept ? `Your song “${name}” is ready in Songs.` : 'Notes saved. This device could not keep the recording.', 5000); else render();
+      if (view().hidden) toast(me.unheard ? `Your song “${name}” is ready in Songs. ${UNHEARD}` : kept ? `Your song “${name}” is ready in Songs.` : 'Notes saved. This device could not keep the recording.', me.unheard ? 9000 : 5000); else render();
       };
       me.keepSong = keepSong;
       await keepSong();

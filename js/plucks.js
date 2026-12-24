@@ -280,6 +280,7 @@ export function loadPlucks() {
   return loading;
 }
 export const plucksReady = () => !!bank;
+export const earSoundReady = () => !!bank && (!EAR_RENDER || !EAR_BANK || !!earBank);   // UNHEARD_SAID (js/safe.js): The Ear rated with the sound it was measured on
 // EAR_BANK (2026-12-12): The Ear judges an upload by rendering its notes and comparing them with the recording; its numbers
 // were measured on the bank before REVOICE, and the re-voiced bank moved 2 of Player 1's 203 saved notes (the saved-song
 // exam, build-sound.md). So The Ear renders with that earlier bank, media/plucks/ear/ (the .79 files, unchanged), loaded only
