@@ -17,6 +17,7 @@ export { SR };
 // holds all notes from the song's start to 1.2 s after the change, so each note gets the same take and ring as in the
 // whole song (the 6 s window before it gave some notes other takes than the Mac's whole-song render).
 const WHOLE_AFTER = 1.2;
+import { safeOn, whenGone } from './safe.js';
 import { setEarRender } from './plucks.js';   // SOUND_C2: The Ear's renders keep the sound it was measured on
 // THE MAC'S EAR (was EAR_MAC, on since 2026-12-03, switch removed 2026-12-11; second builder's "THE EAR ON THE MAC,
 // EXACTLY"): (1) E3 by rolling the
@@ -46,17 +47,20 @@ function earWorker() {
   if (earW) return earW;
   try {
     earW = new Worker(new URL('./ear-worker.js', import.meta.url), { type: 'module' });
+    const mine = earW, life = safeOn('EAR_LIFE') ? 'oud.ear.' + Date.now() + '.' + Math.random() : null; let unwatch = null;
     earW.onmessage = ({ data: m }) => {
+      if (m.alive) { if (earW === mine) unwatch = whenGone(life, () => { if (earW === mine) mine.onerror(); }); return; }   // EAR_LIFE: it ended without a word: as when it breaks
       const q = earWait.get(m.id); if (!q) return;
       earWait.delete(m.id); if (m.error != null) q.here(); else q.res(m.r);
       clearTimeout(earIdle);
-      if (!earWait.size) earIdle = setTimeout(() => { if (!earWait.size && earW) { earW.terminate(); earW = null; } }, 20000);
+      if (!earWait.size) earIdle = setTimeout(() => { if (!earWait.size && earW) { unwatch?.(); earW.terminate(); earW = null; } }, 20000);
     };
     earW.onerror = (e) => {   // it could not start (or broke): the waiting ratings are made on the page
       if (e && e.preventDefault) e.preventDefault();
-      const w = earW; earW = false; try { w.terminate(); } catch (_) {}
+      unwatch?.(); const w = earW; earW = false; try { w.terminate(); } catch (_) {}
       const q = [...earWait.values()]; earWait.clear(); q.forEach((x) => x.here());
     };
+    if (life) earW.postMessage({ life });
   } catch (_) { earW = false; }
   return earW || null;
 }

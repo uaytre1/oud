@@ -5,6 +5,7 @@
 // The lesson's note judging is not touched: these screens read the same Listener.
 import { maqamLabel, SHOW, homePcOf } from './notes.js';
 import { micWhy } from './audio.js';   // MIC_WHY (site review R1 F6)
+import { safeOn } from './safe.js';
 export function createCoach(d) {
   const { $, $$, el, store, listener, audioCtx, playNote, stopAll, nameOf, NOTES, SONGS, buildPass, useSong,
     neckSVG, neckX, neckY, NECK, go, toast, ctx, setSong } = d;
@@ -511,6 +512,12 @@ export function createCoach(d) {
   // heard is written as a chip (Arabic name, string·finger, and how many cents off), the neck shows the last one. He can
   // play it back with its own rhythm, copy it as text (to share or keep a transcription), or save it as his own
   // exercise ("My phrases", practiced like any song: Slowly, In time, By ear). Notes are read by the same Listener.
+  // WRITE_DRAFT (js/safe.js): the notes on the screen, kept until they are saved or a new start; the last 400
+  const draft = {
+    keep(notes) { if (!safeOn('WRITE_DRAFT')) return; try { localStorage.setItem('oudcoach.writeDraft', JSON.stringify(notes.slice(-400).map((n) => [+n.t.toFixed(3), +n.midi.toFixed(3), n.key]))); } catch (_) { /* no room: as before */ } },
+    drop() { try { localStorage.removeItem('oudcoach.writeDraft'); } catch (_) { /* nothing kept */ } },
+    back() { if (!safeOn('WRITE_DRAFT')) return []; try { return JSON.parse(localStorage.getItem('oudcoach.writeDraft') || '[]').filter((x) => Number.isFinite(x[0]) && Number.isFinite(x[1]) && (x[2] == null || NOTES[x[2]])).map(([t, midi, key]) => ({ t, midi, key })); } catch (_) { return []; } },
+  };
   const WRITE_ONLY_OUD = true;   // Write what I play writes plucked strings only (see heard)
   const KEYS = Object.keys(NOTES);
   const keyFor = (midi) => { let best = null, bd = 9; for (const k of KEYS) { const dd = Math.abs(NOTES[k].midi - midi); if (dd < bd) { bd = dd; best = k; } } return bd <= 0.6 ? best : null; };
@@ -529,6 +536,7 @@ export function createCoach(d) {
       return out;
     },
     render() {
+      if (!this.on && !this.notes.length && !this.asked) { this.asked = true; this.notes = draft.back(); }   // WRITE_DRAFT
       $('#wrGo').textContent = this.on ? 'Stop' : this.notes.length ? 'Start again' : 'Start';
       $('#wrGo').onclick = () => (this.on ? this.stop(true) : this.start());
       $('#wrPlay').onclick = () => this.play();
@@ -557,7 +565,7 @@ export function createCoach(d) {
       listener.onFrame = null; listener.onWeak = null;
       listener.onLost = () => { this.stop(true); toast('Microphone disconnected. Tap Start to reconnect.', 4000); };   // MIC_LOST_TOOLS (site review R1 F6)
       listener.onNote = (n) => this.heard(n);
-      this.on = true; this.notes = []; this.render();
+      this.on = true; this.notes = []; this.savedAs = null; draft.drop(); this.render();
     },
     stop(byUser) {
       this.gen++;
@@ -574,7 +582,7 @@ export function createCoach(d) {
       // consonant can click and hold a pitch like a string.
       const key = keyFor(n.midi);
       if (WRITE_ONLY_OUD && (!key || (n.spread >= 0.3 && n.spread < 5))) return;
-      this.notes.push({ t: n.t, midi: n.midi, key });
+      this.notes.push({ t: n.t, midi: n.midi, key }); draft.keep(this.notes);
       this.draw();
     },
     play() {
@@ -590,9 +598,13 @@ export function createCoach(d) {
     },
     save() {
       const notes = this.phrase(); if (!notes.length) return;
+      if (this.savedAs && safeOn('WRITE_ONCE') && store.get('myPhrases', []).some((p) => p.id === this.savedAs.id)) { toast(`Already saved as ${this.savedAs.title.toLowerCase()} ✓`, 4000); return; }
       const P = store.get('myPhrases', []), id = 'p' + Date.now().toString(36);
       P.push({ id, title: `Phrase ${P.length + 1}`, at: Date.now(), notes, end: +(notes[notes.length - 1][0] + 1.4).toFixed(3) });
-      store.set('myPhrases', P); this.register();
+      const kept = store.set('myPhrases', P);
+      if (kept === false && safeOn('WRITE_TRUE')) { toast('This phone did not save the phrase. It may be out of space. The notes stay here: free some space, then tap Save again.', 7000); return; }
+      this.savedAs = P[P.length - 1]; if (kept !== false) draft.drop();
+      this.register();
       toast(`Saved as phrase ${P.length} ✓`, 4000);
       this.drawSaved();
     },

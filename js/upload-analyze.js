@@ -28,6 +28,8 @@ import { TREM_PERIOD, periodSpans, periodKeeps, periodSplit, nameSpans } from '.
 import { UNSURE_WITNESS, unsureWitness } from './unsure-witness.js';   // UNSURE_WITNESS hook (Builder 16, off)
 import { UNSURE_KEEP, unsureKeep } from './unsure-keep.js';   // UNSURE_KEEP hook: heard right, written unsure
 import { SHADE_RUN, shadeRun } from './shade-run.js';   // SHADE_RUN hook: a si or mi that changes its shade for a phrase
+import { SAME_FAST, fftRoom, convRoom, gram } from './same-fast.js';   // SAME_FAST: the same numbers, sooner
+export { SAME_FAST };   // for tools/lab/exam/same_reading.mjs
 export { classifyScene, scoreOudEvent };
 
 // ------------------------------------------------------------------ FFT
@@ -42,10 +44,15 @@ function plan(n) {
 }
 // FFT of a real signal x (zero padded to n, a power of two). Returns the plan's re/im arrays (reused: copy if kept).
 function rfft(x, n, off = 0, len = x.length - off, win = null) {
-  const p = plan(n), { rev, cos, sin, re, im } = p;
+  const p = plan(n);
+  if (SAME_FAST.ON && !p.run) {
+    const { cos, sin } = p; Object.assign(p, fftRoom(n, (h, C, S) => { const step = n / (2 * h); for (let k = 0; k < h; k++) { C[h + k] = cos[k * step]; S[h + k] = sin[k * step]; } }));
+  }
+  const { rev, cos, sin, re, im } = p;
   re.fill(0); im.fill(0);
   const L = Math.min(len, n);
   for (let i = 0; i < L; i++) { const v = x[off + i]; re[rev[i]] = win ? v * win[i] : v; }
+  if (SAME_FAST.ON) { p.run(); return p; }
   for (let size = 2; size <= n; size <<= 1) {
     const half = size >> 1, step = n / size;
     for (let s = 0; s < n; s += size) for (let j = 0; j < half; j++) {
@@ -844,11 +851,13 @@ function snBasis(F, n) {   // columns cos w, sin w, 30 t cos w, 30 t sin w per f
 }
 function snLsq(cols, b) {   // least squares (normal equations, Cholesky, a ridge in place of numpy's rcond 1e-6) -> [coefficients, fit]
   const k = cols.length, n = b.length, G = new Float64Array(k * k), r = new Float64Array(k);
+  if (SAME_FAST.ON) gram(cols, b, G, r); else {
   const row = new Float64Array(k);   // XtX built sample by sample (one row of X at a time: contiguous, the same sums)
   for (let q = 0; q < n; q++) {
     for (let i = 0; i < k; i++) row[i] = cols[i][q];
     const bq = b[q];
     for (let i = 0; i < k; i++) { const ri = row[i]; if (ri === 0) continue; r[i] += ri * bq; const o = i * k; for (let j = 0; j <= i; j++) G[o + j] += ri * row[j]; }
+  }
   }
   for (let i = 0; i < k; i++) for (let j = 0; j < i; j++) G[j * k + i] = G[i * k + j];
   let tr = 0; for (let i = 0; i < k; i++) tr += G[i * k + i];
@@ -1681,10 +1690,12 @@ function crepeFrame(M, fr) {
   let x = [fr], len = 1024;
   M.L.forEach((l, li) => {
     const pl = li ? 31 : 254, pr = li ? 32 : 254, st = li ? 1 : 4, P = len + pl + pr, out = Math.floor((P - l.k) / st) + 1;
-    const xp = x.map((c) => { const a = new Float32Array(P); a.set(c, pl); return a; }), y = [];
+    const room = SAME_FAST.ON ? M.room || (M.room = convRoom(M.L)) : null; if (room) room.load(x, P, pl);
+    const xp = room ? null : x.map((c) => { const a = new Float32Array(P); a.set(c, pl); return a; }), y = [];
     for (let co = 0; co < l.co; co++) {
-      const r = new Float32Array(out); r.fill(l.b[co]);
-      for (let ci = 0; ci < l.ci; ci++) {
+      const r = room ? room.r : new Float32Array(out); r.fill(l.b[co]);
+      if (room) for (let ci = 0; ci < l.ci; ci++) room.add(li, (co * l.ci + ci) * l.k, l.k & ~3, ci, P, st, out);
+      else for (let ci = 0; ci < l.ci; ci++) {
         const wo = (co * l.ci + ci) * l.k, W = l.W, a = xp[ci];
         const k4 = l.k & ~3;
         for (let t = 0; t < out; t++) {

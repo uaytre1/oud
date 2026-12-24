@@ -31,6 +31,7 @@ import { dropRemoved, openEditor, openNoteChange, noteChangeOn, editedRaw, edite
 import { planWithMode, maqamOf, maqamOfDay, dayNumber, MAQAM_ORDER, MAQAM_NAME, MAQAM_AR } from './learn-mode.js';
 import { weekStats, renderProgress } from './today-progress.js';
 import { createComparison } from './song-compare.js';
+import { updateWaits, safeOn } from './safe.js';
 import { keepData, saveTake, OLD_UPLOADS_SAFE, removeOldUploads } from './keep-data.js';
 import { note as noteErr, startErrlog, errSummary, errText } from './errlog.js';   // ERRLOG (review T3): the phone's last 30 problems
 import { createByEar } from './by-ear.js';   // BY_EAR: the lesson's fourth step, Today's review card, the maqam echo game   // KEEP_DATA: storage kept; saveTake says when a take could not be saved
@@ -153,7 +154,8 @@ if (OLD_UPLOADS_GONE && !store.get('oldUploadsGone')) {
   }
   if (n) setTimeout(() => toast(`${n} old song${n === 1 ? ' was' : 's were'} removed. Make ${n === 1 ? 'it' : 'them'} again from the recording.`, 6000), 1500);
 }
-for (const r of await shortNames(await mySongs.all())) { try { addSong(r.song); } catch (e) { noteErr(e, 'addSong upload ' + (r && r.id)); } }   // review T3: a saved upload that fails to load leaves a trace
+const lateSongs = async (recs) => { for (const r of await shortNames(recs)) { try { addSong(r.song); } catch (e) { noteErr(e, 'addSong upload ' + (r && r.id)); } } if (curScreen === 'songsView') renderSongs(); else if (curScreen === 'home') renderHome(); };   // LATE_SONGS (js/safe.js)
+for (const r of await shortNames(await mySongs.all((recs) => setTimeout(() => lateSongs(recs).catch((e) => noteErr(e, 'late songs')), 0)))) { try { addSong(r.song); } catch (e) { noteErr(e, 'addSong upload ' + (r && r.id)); } }   // review T3: a saved upload that fails to load leaves a trace
 if (store.get('introSeen')) keepData();   // KEEP_DATA: a returning player's songs, takes and progress are kept (no prompt in Safari or Chrome)
 { const t = store.get('testSong'); if (t && t.versions) addSong(t); }   // tests only: tools/run_test.js MYSONG=<song.json>
 { // SONG_SET: a remembered song that is no longer in the list stays remembered (the way back finds it) until another song is opened
@@ -4447,9 +4449,11 @@ async function openTakes() {
   $('#sendAll').hidden = $('#sendEvery').hidden = !list.length;
   $('#takesTeam').hidden = !list.length && !SONGS.some((x) => x.mine);
   $('#clearHist').hidden = !list.length;
-  if (!list.length && top.length) ul.append(el('li', 'muted', 'No takes yet.'));
+  const unread = takes.unread && safeOn('TAKES_UNREAD');
+  if (unread) ul.append(el('li', 'muted', 'Your takes could not be read just now. Close the app, open it again, and look here once more.'));
+  else if (!list.length && top.length) ul.append(el('li', 'muted', 'No takes yet.'));
   // V15 (fix round): nothing at all yet: one muted line and one way on (two loose lines in two sizes, no action, before)
-  const empty = !list.length && !top.length;
+  const empty = !list.length && !top.length && !unread;
   $('#takesEmpty').hidden = !empty;
   for (const id of ['weakLabel', 'weak', 'historyLabel', 'history']) $('#' + id).hidden = empty;
   $('#takesStart').onclick = () => {
@@ -4493,7 +4497,7 @@ async function openTakes() {
 // all takes (today's, or every one on the phone) in one zip file
 async function sendTakes(days) {
   const all = await takes.list(), list = days ? all.filter((t) => Date.now() - t.at < days * 24 * 3600e3) : all;
-  if (!list.length) { toast(days ? 'No takes today yet.' : 'No takes yet.'); return; }
+  if (!list.length) { toast(takes.unread && safeOn('TAKES_UNREAD') ? 'Your takes could not be read just now. Close the app and open it again.' : days ? 'No takes today yet.' : 'No takes yet.'); return; }
   toast(`Packing ${list.length} take${list.length > 1 ? 's' : ''}…`, 2000);
   const r = await shareAllTakes(list);
   if (r === 'shared') toast('Sent ✓');
@@ -4762,6 +4766,7 @@ async function checkUpdate() {
       // phone's cache (GitHub Pages lets it keep them 10 minutes), so the banner came back. Now every file this page
       // loaded (and the page itself) is fetched again with cache: 'reload', which replaces the cached copy, then reload.
       b.addEventListener('click', async () => {
+        const wait = updateWaits(upload.busy()); if (wait) { toast(wait, 5000); return; }   // UPDATE_WAITS
         b.innerHTML = 'Updating…'; b.disabled = true;
         if (await activateUpdate()) { location.reload(); return; }
         if (navigator.serviceWorker?.controller) {
@@ -4892,7 +4897,9 @@ initStudy();
   });
 }
 startIcons();   // one icon style for buttons (js/icons.js)
-if (upload.recover()) go('#/upload', true);
+const restarted = upload.recover();
+if (!restarted) upload.recoverClosed().then((yes) => { if (yes) { if (curScreen === 'uploadView') upload.render(); else go('#/upload', true); } }).catch((e) => noteErr(e, 'upload recovery'));   // RESTART_SAID (js/safe.js)
+if (restarted) go('#/upload', true);
 else if (!SAFE_START) route();
 else { try { route(); } catch (e) { noteErr(e, 'first screen ' + location.hash); go('#/', true); } }   // SAFE_START (2026-12-22): a lesson that cannot be drawn never keeps the app from starting: Today opens instead
 startErrlog(BUILD);   // ERRLOG (review T3): from here on every uncaught error is kept (index.html's guard shows the ones before)
