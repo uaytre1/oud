@@ -96,7 +96,15 @@ import { groupsOf } from '../../../js/library.js';
 test('UNSURE_SEEN: an unsure note practised with "All notes" stays marked; naming it makes it sure', () => {
   const raw = { id: 'p1', title: 'x', end: 3, notes: [[0, 're', 1, 'u'], [1, 'fa', 1], [1.3, 'fa', 1, 'r'], [2, 'sol', 1, 'u'], [2.4, 'sol', 1, 'r']] }, n = buildPass(raw).notes;
   assert.deepEqual(n.map((x) => !!x.unsure), [true, false, false, true, false]); assert.ok(n.every((x) => !x.grace));
-  assert.deepEqual(groupsOf(n).map((g) => [g.key, g.count, !!g.unsure]), [['re', 1, true], ['fa', 2, false], ['sol', 2, false]]);
+  assert.deepEqual(groupsOf(n).map((g) => [g.key, g.count, !!g.unsure]), [['re', 1, true], ['fa', 2, false], ['sol', 2, true]]);   // UNSURE_STROKE: one unsure stroke of two marks the chip
   assert.equal(layEdits(buildPass(raw), { ...raw, notes: raw.notes.map((x) => (x[3] === 'u' ? [...x.slice(0, 3), 'g'] : x)) }, new Map([[0, { key: 're' }]])).notes[0].unsure, undefined);
   assert.ok(!('unsure' in buildPass({ ...raw, notes: raw.notes.map((x) => (x[3] === 'u' ? x.slice(0, 3) : x)) }).notes[0]));
+});
+test('UNSURE_STROKE: one unsure stroke in a repeated note marks the whole chip and says how many', () => {
+  const g = (flags) => groupsOf(buildPass({ id: 'p1', title: 'x', end: 3, notes: flags.map((f, i) => [i * 0.3, 're', 1, ...(f ? [f] : [])]) }).notes)
+    .map((x) => [x.count, !!x.unsure, x.unsureOf]);
+  assert.deepEqual(g(['u', 'r', 'r']), [[3, true, 1]]);   // the first stroke unsure: before, "String 3, open" as if sure
+  assert.deepEqual(g(['', 'r', 'r']), [[3, false, undefined]]);
+  assert.deepEqual(g(['u']), [[1, true, undefined]]);
+  assert.deepEqual(off('UNSURE_STROKE', () => g(['u', 'r', 'r'])), [[3, false, undefined]]);
 });

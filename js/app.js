@@ -72,7 +72,7 @@ function toast(msg, ms = 3500) {
   const t = $('#toast'); t.textContent = msg; t.hidden = false;
   clearTimeout(toast.h); toast.h = setTimeout(() => (t.hidden = true), ms);
 }
-const where = (n) => (n.unsure ? 'Unsure · ' : '') + (n.under ? `Lower than string ${n.string}` : n.high ? `String ${n.string} · high up the neck` : n.finger ? `String ${n.string} · finger ${n.finger}` : `String ${n.string} · open`);   // high: past finger 4 (2026-12-10)
+const where = (n) => (n.unsureOf ? `${n.unsureOf} unsure · ` : n.unsure ? 'Unsure · ' : '') + (n.under ? `Lower than string ${n.string}` : n.high ? `String ${n.string} · high up the neck` : n.finger ? `String ${n.string} · finger ${n.finger}` : `String ${n.string} · open`);   // high: past finger 4 (2026-12-10)
 const sf = (n) => `S${n.string}·${n.under ? 'low' : n.high ? 'high' : n.finger ? 'F' + n.finger : 'open'}${n.unsure ? ' ?' : ''}`;   // short string/finger label on a chip
 const arSpan = (s) => s.replace(/([؀-ۿ]+)/g, '<bdi class="ar">$1</bdi>');
 const pct = (v) => `${Math.round(v * 100)}%`;

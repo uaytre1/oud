@@ -1,5 +1,5 @@
 // The song library. Add a song: put its file in js/songs/ and list it in SONGS.
-import { NOTES } from './notes.js';
+import { NOTES, SHOW } from './notes.js';
 import { melodyRoles, supportsTremolo } from './melody.js';
 import { forPractice } from './quiet-repeats.js';
 import hobEih from './songs/hob-eih.js';
@@ -591,7 +591,11 @@ export function groupsOf(notes, { splitRepeats = false } = {}) {   // splitRepea
     else if (n.tremSeg) { const N = NOTES[n.tremSeg.key]; g.push({ ...n, ...N, key: n.tremSeg.key, notes: [n], count: 1 }); }
     else g.push({ ...n, notes: [n], count: 1 });
   }
-  for (const x of g) if (x.count > 1) { if (x.notes.every((n) => n.unsure)) x.unsure = true; else delete x.unsure; }   // UNSURE_SEEN: one sure note makes the group sure
+  for (const x of g) if (x.count > 1) {   // UNSURE_STROKE (js/notes.js): one unsure stroke marks the group; unsureOf says how many when not all
+    const u = x.notes.filter((n) => n.unsure).length;
+    if (u === x.count || (u && SHOW.UNSURE_STROKE)) x.unsure = true; else delete x.unsure;
+    if (x.unsure && u < x.count) x.unsureOf = u;
+  }
   // TREM_SHOW: a tremolo chip counts the strokes the app plays from its first note to the next piece of the same run (a run
   // cut by a line or another note is shown in pieces, the strokes shared out by time, never counted twice)
   for (const x of g) {
