@@ -29,7 +29,15 @@ Private investigation only. No change to the published build. Upload interruptio
 - Build 949 (six songs in shorter lines) is not ready: moving saved progress to the new lines keeps only 182 of 335 lines practised alone, finished ones too; `lessonEvidence` is not moved at all. Everything is paused until the owner says go on; a full handoff for the next chat is written (private team folder).
 - Way back: tag before-words-1225.
 
-## Live now: build 2026-12-23.948 (Claude, live since 24 December 2026, 23:14)
+## Live now: build 2026-12-23.949 (Claude, live since 25 December 2026, 01:44)
+- `PHRASE_LINES`: lines end where the music rests or a turn comes back. Practice moves with the notes: a new line stays finished only when every note of it stood in a finished line; a line practised in part is shown as begun. Counted on each of the 335 old lines practised alone: all 335 keep something (before the mend 182); a line finished alone becomes "begun" on 153 of them, because its new line has notes that were never learned. All lines finished stays all lines finished.
+- The way back: `lines.kept` holds a copy from before the move; with the switch off everything untouched is exactly as before, and newer practice goes on top. By ear, the last In time takes, From memory and today's plan move too; there only a line that is the same line keeps its place.
+- `SONG_MEND`: دمعة حزن nine صول on the low open string; شكواي one name; أحبك ليه أنا مدري four strokes put in. The reading itself stays in the file, the mends stand beside it.
+- The words "every note checked against its sound" are gone from the songs: they were not true.
+- Checks: count, random there-and-back test, the real app opened with a 948 phone's progress, phone-size pictures, all release checks. Nobody has listened to the 14 corrections; not tested on a real phone.
+- Way back: the restore tag before-949, or its switch off.
+
+## Before that: build 2026-12-23.948 (Claude, live since 24 December 2026, 23:14)
 - `MAQAM_SURE` on (js/maqam-judge.js, third form). Whole written songs with mistakes, 162: sure and wrong 9, now 2; sure and right 62, now 46. Short cuts, 2,190: sure and wrong 159, now 20; sure and right 162, now 106.
 - The written stop line "sure and right not fewer than live" is NOT met. The lead's decision: the owner puts "no wrong maqam" first. The first name shown never changes, and no note changes (14 of 14 uploads in the real page, build 937).
 - Rast, Sikah and Huzam are never called sure: they share their notes. A clip that stays on another home for its whole length can still be named wrong.
