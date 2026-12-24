@@ -120,3 +120,17 @@ test('a stop says the notes were kept only when this build kept them', async () 
   assert.doesNotMatch(await stopped(null), /were kept/); assert.doesNotMatch(await stopped('b0'), /were kept/);
 });
 test('off: it is said although nothing was kept', off('KEPT_TRUE', async () => assert.match(await stopped(null), /were kept/)));
+
+// ---- WORKER_LIFE and PLAIN_WORDS
+const reads = async (w) => { world.worker = w; const up = screen(); up.start(clip()); await until(() => world.workers.length); await wait(80); return up; };
+const tryAgain = async () => { world.worker = 'done'; await button(/Try again/).click(); await until(() => /Your song is ready/.test(text())); assert.equal((await mySongs.all()).length, 1); };
+test('a reader that ends without a word is noticed, said, and the same file is tried again', async () => {
+  const up = await reads('silent'); assert.equal(up.busy(), true); assert.equal(letLockGo('oud.reader.'), 1); await ended();
+  assert.match(text(), /The reading stopped before it was finished/); await tryAgain();
+});
+test('a reader that finishes is never called dead', async () => { const up = screen(); up.start(clip()); await ended(); letLockGo('oud.reader.'); await wait(40); assert.match(text(), /Your song is ready/); });
+test('off: it waits for ever', off('WORKER_LIFE', async () => { const up = await reads('silent'); assert.equal(letLockGo('oud.reader.'), 0); await wait(60); assert.equal(up.busy(), true); }));
+for (const [w, re, was] of [['throw', /The reading stopped/, /RangeError/], ['raw', /The reading stopped/, /Cannot read properties/], ['load', /could not load/, /The analysis stopped\./]]) {
+  test(`a reader that breaks (${w}) says it in plain words and can be tried again`, async () => { await reads(w); await ended(); assert.match(text(), re); assert.doesNotMatch(text(), was); await tryAgain(); });
+  test(`off (${w}): the browser's words, no way on`, off('PLAIN_WORDS', async () => { await reads(w); await ended(); assert.match(text(), was); assert.ok(!button(/Try again/)); }));
+}

@@ -6,6 +6,8 @@ export const SAFE = {
   ONE_READING: true,    // a second recording chosen while one is read (a song page's "Load the recording"): refused in words, the first goes on; before: the first was dropped, or during the save the second, without a word
   UPDATE_WAITS: true,   // "Tap to update" while a recording is read: said, and the update waits; before: the page was loaded again and the reading was gone (its kept steps belong to the old build)
   KEPT_TRUE: true,      // after a stop: "the notes found so far were kept" only when they are, and of this build; before: always said
+  WORKER_LIFE: true,    // the reader's own process ends without a word (the phone took its memory): noticed at once through a Web Lock it holds, said, and Try again offered; before: the bar stood for ever
+  PLAIN_WORDS: true,    // the reader broke or could not be loaded: said in plain words with Try again; before: "Uncaught RangeError ..." or "The analysis stopped."
 };
 export function safeOn(key) {
   let v = null;
@@ -14,4 +16,21 @@ export function safeOn(key) {
 }
 // what to say instead of updating now ('' = update)
 export const updateWaits = (reading) => (reading && safeOn('UPDATE_WAITS') ? 'Your recording is still being read. Tap to update when it is ready.' : '');
+export const STOPPED = 'The reading stopped before it was finished. Close other apps and tap Try again. If it stops again, choose a shorter part of the recording.';
+export const NOT_LOADED = 'A part of the app could not load, so the recording was not read. Check the connection, then tap Try again.';
+// Life by a lock: who holds it lives; it is given back by the browser when its page or worker ends, whatever ended it.
+// hold: resolves when the lock is held (false when the browser has no locks); let go by calling the answer.
+export function hold(name, locks = globalThis.navigator?.locks) {
+  return new Promise((res) => {
+    if (!locks) { res(false); return; }
+    try { locks.request(name, () => new Promise((free) => { res(free); })).catch(() => res(false)); } catch (_) { res(false); }
+  });
+}
+// whenGone: fn runs when the holder has ended; returns a function that stops watching
+export function whenGone(name, fn, locks = globalThis.navigator?.locks) {
+  if (!locks || typeof AbortController === 'undefined') return () => {};
+  const c = new AbortController();
+  try { locks.request(name, { signal: c.signal }, () => { if (!c.signal.aborted) fn(); }).catch(() => {}); } catch (_) { /* never noticed, as before */ }
+  return () => c.abort();
+}
 export const SAVE_REFUSED = 'Your song is finished but this phone did not save it. It may be out of space. Free some space without closing the app, then tap Save again.';

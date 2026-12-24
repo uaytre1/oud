@@ -9,7 +9,7 @@ import { quietRepeats, forPractice } from './quiet-repeats.js';
 // on top. Nothing leaves the phone. Listen plays the notes with his own plucks (js/plucks.js; computer oud as fallback).
 import { uploadReceipt, interruptedMessage, readCleanedTrack } from './upload-recovery.js';
 import { resumeOn, pastStep, fingerprint, loadStep, saveStep, clearSteps, peekStep, markResumed } from './upload-resume.js';
-import { safeOn, SAVE_REFUSED } from './safe.js';
+import { safeOn, whenGone, SAVE_REFUSED, STOPPED, NOT_LOADED } from './safe.js';
 import { mediaStore } from './media.js';
 import { movieAudio } from './upload-movie-audio.js';
 import { zipBlob, shareFile } from './takes.js';
@@ -578,13 +578,13 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
       const b = el('button', 'btn primary wide up-go', 'Choose a video or sound file'); b.type = 'button';
       b.addEventListener('click', () => $('#upFile').click()); box.append(b);
       if (job?.retry) {
-        const button = el('button','btn second wide','Try this file anyway');
+        const button = el('button','btn second wide',job.retry.label || 'Try this file anyway');
         button.type = 'button';
         button.addEventListener('click', () => {
           const retry = job?.retry;
           if (!retry) return;
           job.retry = null;
-          start(retry.file,retry.again,true);
+          start(retry.file,retry.again,retry.label ? retry.speech : true);
         });
         box.append(button);
       }
@@ -1119,24 +1119,28 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
       goP(me, 'read', 0);
       const r = kept0 ? kept0.r : await new Promise((res, rej) => {
         const w = new Worker(new URL('./upload-worker.js', import.meta.url), { type: 'module' });
-        const stop = () => { w.terminate(); me.cancelWorker = null; };
+        let unwatch = null; const life = safeOn('WORKER_LIFE') ? 'oud.reader.' + me.made : null;
+        const stop = () => { unwatch?.(); w.terminate(); me.cancelWorker = null; };
+        const broke = (words, why) => { if (job === me) { noteErr(why, 'upload reader'); me.retry = { file, again, label: 'Try again', speech: allowSpeech }; } rej(new Error(words)); };
         me.cancelWorker = () => { stop(); rej(new Error('Import cancelled.')); };
         w.onmessage = ({ data: m }) => {
           if (job !== me) return;
           if (m.type === 'progress') { goP(me, 'read', m.f); return; }
+          if (m.type === 'alive') { unwatch = whenGone(life, () => { stop(); broke(STOPPED, 'the reader ended without a word'); }); return; }   // WORKER_LIFE
           stop();
           if (m.type === 'done' && earBack) {   // UP_EAR_BACK
             if (m.y22 instanceof Float32Array && m.y22.length === n22) { yEar = m.y22; res(m.result); }
             else rej(new Error('The notes could not be read. Choose the file again.'));
           } else if (m.type === 'done') res(m.result);
+          else if (m.raw && safeOn('PLAIN_WORDS')) broke(STOPPED, m.message);
           else rej(new Error(m.message));
         };
-        w.onerror = (e) => { stop(); rej(new Error(e.message || 'The analysis stopped.')); };
+        w.onerror = (e) => { stop(); if (safeOn('PLAIN_WORDS')) broke(e.message ? STOPPED : NOT_LOADED, e.message || 'the reader could not be loaded'); else rej(new Error(e.message || 'The analysis stopped.')); };
         w.onmessageerror = () => { stop(); rej(new Error('The notes could not be read. Choose the file again.')); };
         const n22 = inWorker ? Math.floor(xw.length * (22050 / rate)) : y22.length;   // js/resample.js's length
         try {
-          if (inWorker) w.postMessage({ x: xw, rate, neural, checkSpeech: privateTrial() && !allowSpeech, earBack: true }, [xw.buffer]);   // UP_RESAMPLE_WORKER
-          else w.postMessage({ y22, y32, y44, y16, neural, checkSpeech: privateTrial() && !allowSpeech, ...(earBack ? { earBack: true } : {}) }, [y22.buffer, y32.buffer, y44.buffer, y16.buffer]);
+          if (inWorker) w.postMessage({ x: xw, rate, neural, checkSpeech: privateTrial() && !allowSpeech, earBack: true, ...(life ? { life } : {}) }, [xw.buffer]);   // UP_RESAMPLE_WORKER
+          else w.postMessage({ y22, y32, y44, y16, neural, checkSpeech: privateTrial() && !allowSpeech, ...(earBack ? { earBack: true } : {}), ...(life ? { life } : {}) }, [y22.buffer, y32.buffer, y44.buffer, y16.buffer]);
         }
         catch (err) { stop(); rej(err); }
       });
