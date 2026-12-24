@@ -4,7 +4,7 @@
 // never changed. A removed note is left out of the pass the app builds (js/app.js setPass), so Listen does not play it,
 // Slowly and In time do not ask for it, and the song's lines do not show it. The sheet below draws itself, so the design
 // can move its entry button anywhere: call openNoteEdit() (js/app.js section "removed notes").
-import { NOTES, STRINGS, noteHTML, arNotes, SHOW } from './notes.js';
+import { NOTES, neckStrings, openMidi, noteHTML, arNotes, SHOW } from './notes.js';
 import { SONGS, buildPass, simplified, groupsOf, xLabel, linesLike } from './library.js';
 import { forPractice } from './quiet-repeats.js';
 import { joinedAfter } from './lesson-plan.js';
@@ -554,7 +554,7 @@ const placeOf = (k) => { const n = NOTES[k]; return !n.string ? '' : n.finger ? 
 const placeSaid = (k) => { const n = NOTES[k]; return !n.string ? '' : `string ${n.string}, ${n.finger ? 'finger ' + n.finger : 'open'}`; };
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches, clamp01 = (x) => Math.max(0, Math.min(1, x));
 const HEAD = 64, OPEN = 41, COURSES = 6, FAR = 17, PAD = 5, APART = 46, along = (half) => 1 - 2 ** (-half / 12);
-const halfOf = (k) => NOTES[k].midi - STRINGS[NOTES[k].string - 1].midi, isOpen = (k) => halfOf(k) < 0.1;
+const halfOf = (k) => NOTES[k].midi - openMidi(NOTES[k].string), isOpen = (k) => halfOf(k) < 0.1;
 const onNeck = (k) => { const n = NOTES[k]; return !!n && n.string >= 1 && n.string <= COURSES && halfOf(k) > -0.1; };
 // each place moved as little as possible so that neighbours stand `apart` px or more from each other
 export function spread(P, apart = APART) {
@@ -576,7 +576,7 @@ function makeNeck(onPlace) {
     let s = ''; if (flag('neckLines', true)) for (let k = 1; k <= FAR; k++) { const x = HEAD + L * along(k); s += line('nk-half', x, x, 0, H); }
     for (let c = 1; c <= COURSES; c++) { const y = PAD + (COURSES - c + 0.5) * row; if (c < 6) s += line('nk-pair', HEAD, wide, y - 3, y - 3); s += line('nk-str', HEAD, wide, y, y, (1.1 + (c - 1) * 0.3).toFixed(1)); }
     board.style.width = wide + 'px'; art.innerHTML = `<span class="nk-wood"></span><svg width="${wide}" height="${H}">${s}${line('nk-nut', HEAD, HEAD, 0, H)}</svg>`;
-    names.innerHTML = STRINGS.slice(0, COURSES).map((S, j) => `<span class="nk-open" style="top:${(PAD + (COURSES - j - 1) * row).toFixed(1)}px;height:${row.toFixed(1)}px"><i>${S.n}</i>${noteHTML(S.ar)}</span>`).join('');
+    names.innerHTML = neckStrings().slice(0, COURSES).map((S, j) => `<span class="nk-open" style="top:${(PAD + (COURSES - j - 1) * row).toFixed(1)}px;height:${row.toFixed(1)}px"><i>${S.n}</i>${noteHTML(S.ar)}</span>`).join('');
     spot = null; lay();
   }
   function lay() {
@@ -619,7 +619,7 @@ function makeNeck(onPlace) {
     else {
       for (const p of drawn) { const dx = Math.abs(p.at - x), dy = Math.abs(p.y - y), q = Math.hypot(dx, dy); if (!p.open && dx <= 27 && dy <= 23 && q < d) { d = q; best = p.key; } }
       if (!best) {   // the sound at that place: on this string, or where the app writes it when this string has no name there
-        const want = STRINGS[c - 1].midi - 12 * Math.log2(1 - Math.min(0.9, (x - HEAD) / L)), near = (K) => K.reduce((a, k) => (a && Math.abs(NOTES[a].midi - want) <= Math.abs(NOTES[k].midi - want) ? a : k), null);
+        const want = openMidi(c) - 12 * Math.log2(1 - Math.min(0.9, (x - HEAD) / L)), near = (K) => K.reduce((a, k) => (a && Math.abs(NOTES[a].midi - want) <= Math.abs(NOTES[k].midi - want) ? a : k), null);
         best = near(on.filter((k) => !isOpen(k))); if (!best || Math.abs(NOTES[best].midi - want) > 0.6) best = near(Object.keys(NOTES).filter(onNeck));
       }
     }

@@ -116,7 +116,9 @@ export { noteHTML, notesHTML, arNotes, octaveOf, isNoteName } from './note-name.
 //   ري½♭ is no longer drawn as the home note of a song on ري.
 // EDIT_CLEAN: a note that got its right name in the editor keeps nothing of the wrong one's place. Before, a high note corrected an
 //   octave down still said "high up the neck" on the new note's string.
-export const SHOW = { HOME_MI: true, EDIT_CLEAN: true };
+// OWN_NECK: the neck is drawn with this oud's own strings 5 and 6 (Settings), as the words beside it. Before it always took
+//   صول and فا: on an oud with string 5 = فا, "صول, finger 1" was drawn on the nut.
+export const SHOW = { HOME_MI: true, EDIT_CLEAN: true, OWN_NECK: true };
 const TONIC_AR = { 'Do♯': 'دو♯', Do: 'دو', Re: 'ري', 'Mi♭': 'مي♭', Mi: 'مي½♭', 'Fa♯': 'فا♯', Fa: 'فا', Sol: 'صول', 'La♭': 'لا♭', La: 'لا', 'Si♭': 'سي♭', Si: 'سي♮' };
 const TONIC_PC = { Do: 0, Re: 2, Mi: 4, Fa: 5, Sol: 7, La: 9, Si: 11 };
 const homeAr = (fam, n, half) => (half ? TONIC_AR[n].replace(/[♭♯♮]|½♭/g, '') + '½♭' : n === 'Mi' && !/^sikah$/i.test(fam) ? 'مي♮' : TONIC_AR[n]);
@@ -157,7 +159,9 @@ export const STRING6_OPTIONS = [
 // LOW_PLACE (2026-12-10, the owner's audit: four different low notes all said "string 6 open"): EVERY note under string 4's
 // open لا is placed on this oud's own strings 4-6, on the string whose open note lies closest under it (within five half
 // steps), the finger by the rule above (a quarter tone takes the finger of the half step above it).
+let ownStrings = null;
 export function placeLow(strings) {
+  ownStrings = strings.map((s) => ({ ...s }));   // OWN_NECK
   const fingerOf = (d) => (d < 0.25 ? 0 : d <= 2.2 ? 1 : d <= 3.2 ? 2 : d <= 4.2 ? 3 : 4);   // half steps above the open string
   for (const k of Object.keys(NOTES)) {
     const m = NOTES[k].midi; if (m >= 45 && k !== 'faL' && k !== 'solL') continue;
@@ -166,6 +170,10 @@ export function placeLow(strings) {
     if (opts.length) { NOTES[k].string = opts[0].s.n; NOTES[k].finger = fingerOf(opts[0].d); }
   }
 }
+/** the strings the neck is drawn with: this oud's own (OWN_NECK), a string it does not have as in STRINGS */
+export const neckStrings = () => (SHOW.OWN_NECK && ownStrings ? STRINGS.map((s) => ownStrings.find((o) => o.n === s.n) || s) : STRINGS);
+/** the pitch of an open string on that neck */
+export const openMidi = (n) => neckStrings()[n - 1].midi;
 export const STRING5_OPTIONS = [
   { ar: 'صول', name: 'Sol (low)', midi: 43 },
   { ar: 'فا', name: 'Fa', midi: 41 },

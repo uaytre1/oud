@@ -37,3 +37,16 @@ test('EDIT_CLEAN: a high note corrected an octave down is the lower note in ever
   assert.equal(layEdits(buildPass(raw), raw, new Map([[0, { key: 'solH' }]])).notes[0].high, true);
   assert.equal(off('EDIT_CLEAN', fix).high, true);
 });
+
+import { STRINGS, STRING5_OPTIONS, STRING6_OPTIONS, placeLow, openMidi, neckStrings } from '../../../js/notes.js';
+const oud = (a, b, five) => { const s = STRINGS.map((x) => ({ ...x })); Object.assign(s[4], STRING5_OPTIONS[a]); Object.assign(s[5], STRING6_OPTIONS[b]); return s.slice(0, five ? 5 : 6); };
+test('OWN_NECK: the neck measures from this oud\'s own open strings', () => {
+  try {
+    placeLow(oud(1, 3));   // string 5 = فا, string 6 = دو (the دو دو set)
+    assert.equal(openMidi(5), 41); assert.equal(openMidi(6), 36); assert.equal(plain(neckStrings()[5].ar), 'دو');
+    assert.equal(NOTES.solL.string, 5); assert.equal(NOTES.solL.midi - openMidi(5), 2);   // finger 1, two half steps up: not on the nut
+    for (const n of Object.values(NOTES)) assert.ok(n.midi - openMidi(n.string) > -0.3, `${n.name} under its string`);
+    off('OWN_NECK', () => { assert.equal(openMidi(5), 43); assert.equal(openMidi(6), 41); });
+    placeLow(oud(1, 0, true)); assert.equal(openMidi(5), 41);
+  } finally { placeLow(STRINGS); }
+});

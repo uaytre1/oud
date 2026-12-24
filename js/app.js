@@ -4,7 +4,7 @@ import { createInstrumentStudy } from './instrument.js';
 import { createPhraseStudy } from './phrase-study.js';
 import { initStudy, woodPlate, doubleCourse, astraOn, ASTRA } from './study.js';
 import { songSearch, songTerms } from './song-search.js';
-import { STRINGS, STRING5_OPTIONS, STRING6_OPTIONS, TUNING_PRESETS_6, validS6Index, nameOf, NOTES, placeLow, isoWord, maqamLabel, SHOW, homePcOf, isHomePc } from './notes.js';
+import { STRINGS, STRING5_OPTIONS, STRING6_OPTIONS, TUNING_PRESETS_6, validS6Index, nameOf, NOTES, placeLow, isoWord, maqamLabel, SHOW, homePcOf, isHomePc, openMidi } from './notes.js';
 import { SONGS, WANTED, buildPass, linesOf, groupsOf, xLabel, touchLabel, clearBuilt, useSong, addSong, removeSong, LINE_SPLIT, linesLike } from './library.js';
 import { mySongs, createUpload, shortNames, exportUploads, renameMine, decideMoment, moveChoices, moveMine, heardNames } from './my-songs.js';
 import { setRisha, loadPlucks, plucksReady, playPlucks, stopPlucks, ornamentNotes } from './plucks.js';
@@ -1977,7 +1977,7 @@ addEventListener('resize', refitStage); if (document.fonts && document.fonts.rea
 // L·(1 − 2^(−n/12)) from the nut (L = 1100 px here, so finger 1 ≈ 120-170 px, finger 2 ≈ 225, finger 4 ≈ 326):
 // the real proportions of an oud, checked against every note in notes.js (docs/memory/teaching-and-ui/quality.md).
 const NECK = { W: 340, gap: 22, top: 18, nut: 50, L: 1100 };
-const neckX = (midi, string) => NECK.nut + NECK.L * (1 - 2 ** (-(midi - STRINGS[string - 1].midi) / 12));
+const neckX = (midi, string) => NECK.nut + NECK.L * (1 - 2 ** (-(midi - openMidi(string)) / 12));
 const neckY = (string) => NECK.top + (6 - string) * NECK.gap;
 let neckSeq = 0;
 function neckSVG(n, others = [], heard = null) {
@@ -1997,7 +1997,7 @@ function neckSVG(n, others = [], heard = null) {
   // MARKED_NECK (Abu Rami: a beginner marks the neck with lines; back half a line = half flat, a whole line = flat): one
   // line per half step above the open string; the line under the finger is lit, a half-flat lights the two it sits between
   if (store.get('neckLines', true)) {
-    const semi = n && n.finger ? n.midi - STRINGS[n.string - 1].midi : null;
+    const semi = n && n.finger ? n.midi - openMidi(n.string) : null;
     for (let k = 1; k <= 6; k++) {
       const x = NECK.nut + NECK.L * (1 - 2 ** (-k / 12)); if (x > W - 4) break;
       const on = semi != null && Math.abs(semi - k) < 0.26, near = semi != null && !on && Math.abs(semi - k) < 0.76;
@@ -2124,7 +2124,7 @@ function pop(cls, mode = 'full', info = null) {
 function neckYou(midi, n, kind) {
   const svg = $('#neck svg'); if (!svg || !n || !n.string) return;
   for (const old of svg.querySelectorAll('.you')) old.parentNode.removeChild(old);
-  const fits = (k) => STRINGS[k - 1] && midi >= STRINGS[k - 1].midi - 0.5 && neckX(midi, k) <= NECK.W - 6;
+  const fits = (k) => STRINGS[k - 1] && midi >= openMidi(k) - 0.5 && neckX(midi, k) <= NECK.W - 6;
   let s = n.string;
   if (!fits(s)) { s = STRINGS.map((_, k) => k + 1).filter(fits).sort((a, b) => Math.abs(a - n.string) - Math.abs(b - n.string))[0]; if (!s) return; }
   const x = Math.max(NECK.nut + 10, neckX(midi, s)), y = neckY(s);
