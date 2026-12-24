@@ -31,7 +31,13 @@ Private investigation only. No change to the published build. Upload interruptio
 - Design guide for every agent, `docs/memory/teaching-and-ui/design-words.md`: the owner's words (simple, professional, not flat ...) as exact changes, a tool screen apart from a show page, signs of AI, movement. Scores out of 10: `docs/memory/teaching-and-ui/critic-standard.md` (SCREENS 6.4 and 6.6; seven areas untried). Keyword detection unchanged on 136 test messages.
 - Two new looks wait for the owner's choice, nothing built: Practice and Tuner (private pictures in the team folder).
 
-## Live now: build 2026-12-23.957 (Claude, live since 25 December 2026, 02:31)
+## Live now: build 2026-12-23.958 (Claude, live since 25 December 2026, 02:36)
+- Cause: the key step renamed the notes and the tremolos, but not an ornament's neighbour, which is kept as a number and played by Listen.
+- `KEY_WITNESS.ORN_MIDI` (js/key-witness.js `moveOrnPitches`). 2 of 50 saved recordings are moved, 3 ornaments in them: all 3 were 2 half steps off, now 0.
+- Two unit tests from 24 December. Rare; not tested on a real phone.
+- Way back: the restore tag before-958, or its switch off.
+
+## Before that: build 2026-12-23.957 (Claude, live since 25 December 2026, 02:31)
 - Cause: the mark was set early in the reading; later steps rename, add and drop notes and left it as it was.
 - `REPEAT_FLAG` (js/repeat-flag.js): set again at the very end from the finished notes; the first note of a line never carries it, as in the built-in songs. On 50 saved readings: marks on a wrong note 555 -> 0, on the first note of a line 165 -> 0, the same note shown as two cards in a row 560 -> 21, lines 1417 -> 1311, no line over 8 cards.
 - Why it matters: practice by ear and the count of a take leave a marked note out, so 555 real notes were not asked.
