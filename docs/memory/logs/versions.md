@@ -9,6 +9,7 @@ forgotten and each can be taken back alone). Older ones: `STATE.md`. All switche
 
 | Version | Date | What changed | Switches | Tag of the version before it |
 |---|---|---|---|---|
+| 947 | 2026-12-23 | Three new ear exercises: Find the قفلة, Spot the change, Finish the melody | EAR_STUDY | restore/before-947 |
 | 946 | 2026-12-23 | Count to eight ticks three times before each new round | RISHA_LADDER.REST | restore/before-946 |
 | 945 | 2026-12-23 | The app listens in the tuning you set, in steps of 1 Hz | DOZAN | restore/before-945 |
 | 944 | 2026-12-23 | A finished song that could not be saved is not lost any more | SAFE.UNSAVED_KEPT | restore/before-944 |
