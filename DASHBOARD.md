@@ -8,7 +8,8 @@ Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19*
 - Each reply says what runs. The night's goals are kept on a page outside the chat. What the owner repeats is now a rule, with a usage plan and the oud wishes. A new feature starts with questions. The words are sorted in layers and several can run at once.
 - Found, not fixed yet: the tuner says "Tighten" on a right low فا with 5 strings; "Clean!" after a wrong note; a computer voice became a song; Update the notes can lose corrections.
 - Not tested: a real night, Codex, a real iPhone.
-- Next: the night run, build 949 first.
+- Build 949 is held: 153 of 335 practised song lines would lose their progress. It is mended first.
+- Next: a new chat takes over with a full handoff; build 949 first, when the owner says go.
 
 ## 2026-12-24 (Claude): live 2026-12-23.948
 - 948: Upload: far fewer maqam names are called sure and are wrong; more songs say "possible" with a second name.
