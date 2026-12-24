@@ -256,6 +256,7 @@
  "repick.js BURSTS.ON": true,
  "repick.js BURSTS.WRITE": true,
  "rhythm.js RHYTHM.ON": true,
+ "risha-ladder.js RISHA_LADDER.ON": true,
  "shade-run.js SHADE_RUN.ON": true,
  "study.js LOOKS.ON": true,
  "study.js ASTRA.SEARCH": true,

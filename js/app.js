@@ -16,6 +16,8 @@ import { takes, Recorder, shareTake, shareAllTakes, zipBlob } from './takes.js';
 import { mediaStore, durationOf, matchVersion } from './media.js';
 import { awake } from './awake.js';
 import { createPace, PATTERNS as PACE_PATTERNS } from './pace.js';
+import { RISHA_LADDER } from './risha-ladder.js';   // COUNT TO EIGHT (#/eight)
+import { mountRishaLadder } from './risha-ladder-view.js';
 import { createPath, STAGES } from './path.js';
 import { createOudRecorder } from './record-oud.js';
 import { HOWTO, HOWTO_FOR } from './howto.js';
@@ -271,7 +273,7 @@ function parentOf(name) {
   if (name === 'songView') return song && song.exercise && !song.homeSong ? '#/practice' : '#/songs';
   if (name === 'lesson') return '#/song';
   if (name === 'uploadView') return '#/songs';
-  if (['echoView', 'taqsimView', 'tremoloView', 'writeView', 'toneView', 'paceView', 'quizView'].includes(name)) return '#/practice';
+  if (['echoView', 'taqsimView', 'tremoloView', 'writeView', 'toneView', 'paceView', 'quizView', 'eightView'].includes(name)) return '#/practice';
   if (name === 'recordOudView') return '#/settings';
   return name === 'pathView' || name === 'dailyView' ? '#/' : tabHash();   // settings, tuner: the tab he was on
 }
@@ -345,9 +347,9 @@ let guideTimer = 0, autoGuided = false, guideMiss = { i: -1, n: 0 };
 // the lesson to the next step by itself (the step is marked helped); a tap on either button still wins
 const GUIDE_EXIT = true;
 let tunerAutoLock = null;
-let curScreen = null; const AWAKE_SCREENS = ['phraseView', 'lesson', 'tunerView', 'paceView', 'recordOudView', 'echoView', 'taqsimView', 'tremoloView', 'writeView', 'toneView'];   // screens that keep the screen on   // TUNE_FROM_LESSON: the string a lesson locked the tuner on; unlocked when he leaves the tuner
+let curScreen = null; const AWAKE_SCREENS = ['phraseView', 'lesson', 'tunerView', 'paceView', 'recordOudView', 'echoView', 'taqsimView', 'tremoloView', 'writeView', 'toneView', 'eightView'];   // screens that keep the screen on   // TUNE_FROM_LESSON: the string a lesson locked the tuner on; unlocked when he leaves the tuner
 let phraseStudy = null, instrumentStudy = null, contrast = null;
-function stopEverything() { contrast?.close(); phraseStudy?.close(); instrumentStudy?.close(); if (typeof lessonListen !== 'undefined') clearInterval(lessonListen.hfTimer); clearInterval(tuneGuideTimer); if (tunerAutoLock && tunerImpl && location.hash !== '#/tuner') { tunerImpl.tracker.lock(null); tunerAutoLock = null; } clearTimeout(guideTimer); repeat.cancel(); player.stop(); real.stop(); stopTakeAudio(); practice.stop(true); tuner.stop(); if (typeof pace !== 'undefined') pace.stop(); if (typeof oudRec !== 'undefined') oudRec.stop(); if (typeof coach !== 'undefined') coach.stop(); try { byEar.stop(true); } catch (_) {} }   // BY_EAR (try: byEar is made later in the file)
+function stopEverything() { contrast?.close(); phraseStudy?.close(); instrumentStudy?.close(); if (typeof lessonListen !== 'undefined') clearInterval(lessonListen.hfTimer); clearInterval(tuneGuideTimer); if (tunerAutoLock && tunerImpl && location.hash !== '#/tuner') { tunerImpl.tracker.lock(null); tunerAutoLock = null; } clearTimeout(guideTimer); repeat.cancel(); player.stop(); real.stop(); stopTakeAudio(); practice.stop(true); tuner.stop(); if (typeof pace !== 'undefined') pace.stop(); if (typeof ladder !== 'undefined') ladder?.stop(); if (typeof oudRec !== 'undefined') oudRec.stop(); if (typeof coach !== 'undefined') coach.stop(); try { byEar.stop(true); } catch (_) {} }   // BY_EAR (try: byEar is made later in the file)
 function route() {
   const leftY = window.scrollY;   // MENUS_NAV: read before the screens change (a shorter page clamps it)
   stopEverything(); focus = null;
@@ -356,7 +358,7 @@ function route() {
   closeIntro();
   $$('.sheet').forEach((s) => { s.hidden = true; });
   const h = location.hash.replace(/^#\/?/, '').split('/');
-  const name = { contrast: 'contrastView', instrument: 'instrumentView', phrase: 'phraseView', welcome: 'welcomeView', compare: 'songView', song: 'songView', songs: 'songsView', practice: 'practiceView', lesson: 'lesson', tuner: 'tunerView', daily: 'dailyView', pace: 'paceView', path: 'pathView', settings: 'settingsView', 'record-oud': 'recordOudView', echo: 'echoView', taqsim: 'taqsimView', tremolo: 'tremoloView', write: 'writeView', tone: 'toneView', upload: 'uploadView', quiz: 'quizView' }[h[0]] || 'home';
+  const name = { contrast: 'contrastView', instrument: 'instrumentView', phrase: 'phraseView', welcome: 'welcomeView', compare: 'songView', song: 'songView', songs: 'songsView', practice: 'practiceView', lesson: 'lesson', tuner: 'tunerView', daily: 'dailyView', pace: 'paceView', path: 'pathView', settings: 'settingsView', 'record-oud': 'recordOudView', echo: 'echoView', taqsim: 'taqsimView', tremolo: 'tremoloView', write: 'writeView', tone: 'toneView', upload: 'uploadView', quiz: 'quizView', eight: RISHA_LADDER.ON && 'eightView' }[h[0]] || 'home';
   if (name === 'home' && !store.get('introSeen')) { go('#/welcome', true); return; }
   if (h[0] === 'daily') { go('#/', true); return; }   // .81: #/daily is Today (an old link or a saved entry)
   if (name !== 'lesson') fromLearningPath = false;
@@ -387,7 +389,7 @@ function route() {
   if (PLUCKS_ON && (name === 'songView' || (name === 'lesson' && step === 'listen'))) loadPlucks();
   // TUNE_TICK (site review R1 F8): opening the tuner no longer ticks "Tune your oud"; a string heard in tune does (onTuned)
   if (name !== 'songView') { svGap++; const au = $('#svAudio'); if (au && !au.paused) au.pause(); $('#svPlayer')?.classList.remove('playing'); }   // SONG_V3
-  ({ contrastView: () => contrast.render(), instrumentView: () => instrumentStudy.render(), phraseView: () => phraseStudy.render(), welcomeView: renderWelcome, home: renderHome, songsView: renderSongs, practiceView: renderPractice, echoView: () => coach.echo.render(), taqsimView: () => coach.taqsim.render(), tremoloView: () => coach.tremolo.render(), writeView: () => coach.write.render(), toneView: () => coach.tone.render(), uploadView: () => upload.render(), quizView: () => quiz.render(), songView: renderSong, lesson: renderLesson, tunerView: () => tuner.render(), dailyView: renderDaily, paceView: () => pace.render(), pathView: () => path.render(), settingsView: renderSettings, recordOudView: () => oudRec.render() })[name]();
+  ({ contrastView: () => contrast.render(), instrumentView: () => instrumentStudy.render(), phraseView: () => phraseStudy.render(), welcomeView: renderWelcome, home: renderHome, songsView: renderSongs, practiceView: renderPractice, echoView: () => coach.echo.render(), taqsimView: () => coach.taqsim.render(), tremoloView: () => coach.tremolo.render(), writeView: () => coach.write.render(), toneView: () => coach.tone.render(), uploadView: () => upload.render(), quizView: () => quiz.render(), eightView: () => ladder.render(), songView: renderSong, lesson: renderLesson, tunerView: () => tuner.render(), dailyView: renderDaily, paceView: () => pace.render(), pathView: () => path.render(), settingsView: renderSettings, recordOudView: () => oudRec.render() })[name]();
   renderOudLinks();
   renderTuneGuide();
   renderFlowHead();   // MENUS_FLOW
@@ -445,6 +447,7 @@ function soundBusy() {
     if (practice.active || practice.starting || practice.finishing || listener.running || player.playing) return true;
     if (real.el && !real.el.paused) return true;
     if (tunerImpl && tunerImpl.active) return true;
+    if (ladder?.playing) return true;
     const sv = $('#svAudio'); if (sv && !sv.paused) return true;
     return !!upload.busy();
   } catch (_) { return true; }
@@ -4781,6 +4784,16 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 
 // ------------------------------------------------------------------ boot (the screens' modules are made, the first route drawn)
 const pace = createPace({ $, el, listener, store, toast, saveTake: (t) => keepTake(t), takeLinks, oud: () => tunerStrings(), onDone: (r) => { if (r.score >= 60) markDay('right'); } });
+// COUNT TO EIGHT (js/risha-ladder.js): his plucks, or the computer oud when they cannot be loaded, fed a few seconds ahead
+let ladderFeed = 0;
+const ladder = RISHA_LADDER.ON ? mountRishaLadder({ el, store, strings: () => tunerStrings(), notes: NOTES, maqamat: SONGS.find((x) => x.id === 'maqamat'), where, sf, neckSVG: (n) => neckSVG(n), click,
+  now: () => audioCtx().currentTime, lag: () => heardLag(audioCtx()), open: () => go('#/eight'), back: goBack,
+  ready: async () => { stopAll(); await audioCtx().resume(); await loadPlucks(); },
+  play: (list, t0) => {
+    if (plucksReady()) { playPlucks(list, t0, 0); return; }
+    let k = 0; const feed = () => { while (k < list.length && t0 + list[k].t < audioCtx().currentTime + 3) { const n = list[k++]; playNote(n.midi, t0 + n.t, n.dur * 1.6); } if (k < list.length) ladderFeed = setTimeout(feed, 500); }; feed();
+  },
+  stop: () => { clearTimeout(ladderFeed); stopPlucks(); stopAll(); } }) : null;
 const path = createPath({ $, el, store, prog, pickVersion, go, toast, howto: (id) => HOWTO_FOR[id], openHowto,
   openPace: (o) => { pace.preset(o); go('#/pace'); },
   openLesson: (sid, vid, need) => {
@@ -4889,5 +4902,5 @@ setTimeout(() => {
   const make = () => { try { audioCtx({ idle: true }); } catch (e) { noteErr(e, 'audioCtx at idle'); } };
   if (window.requestIdleCallback) requestIdleCallback(make, { timeout: 2000 }); else make();
 }, 1000);
-debug.capture = capture; debug.player = player; debug.musicMotion = musicMotion; debug.practice = practice; debug.pass = () => pass; debug.soundNotes = () => fullPassNotes(); debug.lane = lane; debug.awake = awake; debug.oudRec = oudRec;
+debug.capture = capture; debug.ladder = ladder; debug.player = player; debug.musicMotion = musicMotion; debug.practice = practice; debug.pass = () => pass; debug.soundNotes = () => fullPassNotes(); debug.lane = lane; debug.awake = awake; debug.oudRec = oudRec;
 window.__oudBooted?.();   // BOOT_ERROR (js/boot.js): the app has run to its end; the error screen stays away (was index.html's inline import, review T10)
