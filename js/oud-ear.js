@@ -71,10 +71,10 @@ export class Looks {
     }
   }
   // The floor of the room, learned line by line over the last 4 s: the middle of what each bin held (a fan stands still, a ringing string
-  // does not stay), then the middle of the bins around it (a string is thin and does not lift its neighbours' middle, so the oud is not
+  // does not stay; while the ear is closed it is worked out four times less often, `lazy`), then the middle of the bins around it (a string is thin and does not lift its neighbours' middle, so the oud is not
   // learned as noise). n = bin by bin, m = smoothed, wob = how much the noise moves (dB; 0 = perfectly steady)
   _learn(i) {
-    const o = this.get(i), { past, bins } = this; if (!o) return; const cp = past.length >= SECONDS ? past.shift() : new Float32Array(bins); cp.set(o.P); past.push(cp); const c = past.length; if (c < 6) return;
+    const o = this.get(i), { past, bins } = this; if (!o) return; const cp = past.length >= SECONDS ? past.shift() : new Float32Array(bins); cp.set(o.P); past.push(cp); const c = past.length; if (c < 6 || (this.lazy && this.floor && (i + 3) % (4 * EVERY))) return;
     const n = new Float32Array(bins), m = new Float32Array(bins), h = new Float32Array(c), z = new Float32Array(2 * NEAR + 1), hi = Math.floor(.9 * (c - 1)); let w = 0;
     for (let b = 0; b < bins; b++) { for (let j = 0; j < c; j++) h[j] = past[j][b]; h.sort(); n[b] = h[(c - 1) >> 1] / .693; if (b >= 12 && b < 260) w += 10 * Math.log10((h[hi] / 2.3 + 1e-12) / (n[b] + 1e-12)); }
     for (let b = 0; b < bins; b++) { const a = Math.max(0, b - NEAR), e = Math.min(bins, b + NEAR + 1), q = z.subarray(0, e - a); q.set(n.subarray(a, e)); q.sort(); m[b] = q[q.length >> 1]; }
@@ -248,7 +248,7 @@ export class OudEar {
   // buf = the newest sound (an analyser's time buffer), end = the audio clock at its end. Returns the asked plucks found in it:
   // { t, midi (what was played, in the asked note's neighbourhood), p (log odds), want, stage }
   hear(buf, end) {
-    const { E } = this, out = []; this.now = end; if (!E.feed(buf, end) || !E.v.length) return out; const newest = E.v[E.v.length - 1].i, bar = this.bar(); this._gate(); if (!this.open) { this.last = newest; this._study(newest); return out; } if (this.judge.finds === false) { this.last = newest; return out; }
+    const { E } = this, out = []; this.now = end; if (!E.feed(buf, end) || !E.v.length) return out; const newest = E.v[E.v.length - 1].i, bar = this.bar(); this._gate(); E.lazy = !this.open; if (!this.open) { this.last = newest; this._study(newest); return out; } if (this.judge.finds === false) { this.last = newest; return out; }
     for (let i = Math.max(this.last + 1, E.v[0].i); i <= newest; i++) if (i % 2 === 0) { for (const T of this.noise) T.next(i); STAGES.forEach((s, n) => { let e = -9; for (const T of this.noise) e = Math.max(e, T.P[n][T.P[n].length - 1].e); const D = this.D[n]; D.push([i - s, e]); if (D.length > LATELY / 2 + 8) D.shift(); }); }
     const from = this.last < 0 ? newest - 14 : this.last + 1; this.last = newest; this._study(newest);
     for (const m of this.want) {
