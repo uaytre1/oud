@@ -252,8 +252,10 @@ if (store.get('lines.phrase', false) !== PHRASE_LINES.ON) {
     const memKeyOf = (k) => 'mem.' + k.split('/').join('|');
     for (const k of Object.keys(mems)) if (!(k in next.mem)) try { localStorage.removeItem('oudcoach.' + memKeyOf(k)); } catch (_) {}
     for (const [k, v] of Object.entries(next.mem)) store.set(memKeyOf(k), v);
-    const newLine = (id, vid, l) => { const m = moves.find(([s, v]) => s.id === id && v === vid); return !m || !/^\d+$/.test(String(l)) ? l : (m[2].same.find(([, o]) => o === +l) || [])[0]; };
-    for (const k of ['memLine', 'memPrev']) { const a = store.get(k, null); if (a && ids.has(a.song)) { const l = newLine(a.song, a.version, a.line); store.set(k, l == null ? null : { ...a, line: l }); } }
+    for (const k of ['memLine', 'memPrev']) {   // the line for tomorrow's "from memory": the new line with most of its notes
+      const a = store.get(k, null), m = a && moves.find(([s, v]) => s.id === a.song && v === a.version), l = m && m[2].into[a.line];
+      if (l && l !== a.line) store.set(k, { ...a, line: l });
+    }
     const g = store.get('guidedLesson'); if (g && (g.items || []).some((it) => ids.has(it.song) && it.section && it.section !== 'all')) store.set('guidedLesson', null);   // today's plan is made again with the new lines
     store.set('lines.phrase', PHRASE_LINES.ON);
   }
