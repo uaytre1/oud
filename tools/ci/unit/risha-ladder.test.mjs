@@ -152,6 +152,15 @@ test('staying on one round: it starts again without a gap', () => {
   b.go(0.12 + 18 + 0.1); const l = b.p.look(); assert.equal(l.pass, 1); assert.ok(l.event.first); assert.equal(l.playing, true);
 });
 
+test('the round ends: three ticks at the same pace, then the first note again; Stop and a new pace keep the order (order 261)', () => {
+  assert.equal(L.RISHA_LADDER.REST, 3);
+  const one = L.withRest(L.round(L.openRoute(STRINGS), 2)), n = one.length - 3, b = bench(one, { loop: true });
+  assert.deepEqual(one.slice(n).map((e) => e.rest), [1, 2, 3]); assert.ok(one[n - 1].last); assert.equal(L.withRest(one.slice(0, n), 0).length, n);
+  b.p.setPace(60); b.p.play(); b.go(0.12 + n - 0.5); assert.ok(b.p.look().event.last);
+  for (const k of [1, 2, 3]) { b.go(1); assert.equal(b.p.look().event.rest, k); assert.equal(b.p.look().pass, 0); }
+  b.p.setPace(120); b.go(0.6); assert.ok(b.p.look().event.first, 'the first stroke comes one beat after the third tick'); assert.equal(b.p.look().pass, 1);
+});
+
 test('the app\'s own exercises are as they were', () => {
   assert.deepEqual(warmups.versions.find((v) => v.id === 'open-strings').lines, [['do', 'do', 'sol', 'sol'], ['re', 're', 'laL', 'laL'], ['laL', 're', 'sol', 'do']]);
   assert.deepEqual(maqamat.versions.map((v) => v.lines.flat().length), Array(9).fill(16));

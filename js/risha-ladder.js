@@ -9,6 +9,7 @@ export const RISHA_LADDER = {
   PACE: 80, PACE_MIN: 30, PACE_MAX: 160,   // strokes a minute; the same in every round (more strokes = a longer round, never a faster one)
                       // 160: measured 23 December on every route: up to here no stroke is lost or more than 4 dB quieter than its note usually is; at 180 and up the ring covers some picks
   EIGHT: 8,
+  REST: 3,            // ticks between the end of the way home and the next round, at the same pace (the owner, 24 December: "it should tick 3 times rather than start automatically"); 0 = straight on, as in build 945
   STEP: { 0: 0, 1: 2, 2: 3, 3: 3, 4: 5 },  // half steps over the open string in the free route, by the app's finger rule (js/notes.js): three half steps = finger 2. The shop teacher takes finger 3 or 2 for the SAME note, so both are 3
 };
 export const ROUNDS = [1, 2, 3, 4];
@@ -94,6 +95,8 @@ export function round(route, k) {
   if (o.length) { o[0].first = true; o[o.length - 1].last = true; }
   return o;
 }
+// One round, then its ticks: { rest: 1, 2, 3 } take a stroke's time each and are clicked, not plucked
+export const withRest = (events, ticks = RISHA_LADDER.REST) => (events.length ? [...events, ...Array.from({ length: ticks }, (_, i) => ({ rest: i + 1, rests: ticks }))] : events);
 export const rounds = (route, list = ROUNDS) => list.flatMap((k) => round(route, k)).map((e, i) => ({ ...e, i }));
 export const pulse = (pace) => 60 / Math.max(RISHA_LADDER.PACE_MIN, Math.min(RISHA_LADDER.PACE_MAX, pace));
 export const timed = (events, pace) => events.map((e, i) => ({ ...e, t: i * pulse(pace), dur: pulse(pace) }));

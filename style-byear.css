@@ -152,3 +152,109 @@
 .be-due .be-count { flex: 0 0 auto; min-width: 28px; height: 28px; padding: 0 8px; display: grid; place-items: center; border-radius: var(--r-pill);
   background: var(--pearl); color: var(--on-gold); font: 650 var(--t-cap)/1 var(--ui); }
 #lesson:not([data-step=ear]) #stage .by-ear { display: none; }
+
+/* EAR_STUDY (js/ear-exercises.js, js/ear-contour.js, 2026-12-24): four ear exercises on the Call and response screen. */
+.px-tile[hidden] { display: none; }
+.px-tile b .ar { font: 650 1.1em/1 var(--ar); }
+#lesson #stage .be-link.be-more { margin-top: 0; }
+#lesson.be-game #stage .be-more, #lesson.be-on #stage .be-more { display: none; }
+@media (max-height: 700px) { #lesson #stage .be-link.be-more { display: none; } }   /* short phones: Practice has them */
+/* the tabs: a pearl underline, as the lesson's steps */
+.ex-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-bottom: 1px solid var(--line); }
+.ex-tabs[hidden], .ex-hints[hidden], .ex-given[hidden], .ex-panel[hidden] { display: none; }
+.ex-tabs button { min-height: var(--btn-h-sm); padding: 0 2px; background: none; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; color: var(--muted); font: 600 var(--t-sub)/1.2 var(--ui); white-space: nowrap; cursor: pointer; }
+.ex-tabs button.on { color: var(--text); font-weight: 650; border-bottom-color: var(--pearl-2); }
+.ex-hints { min-width: 60px; min-height: var(--btn-h-sm); padding: 0 6px; background: none; border: 0; color: var(--text); font: 600 var(--t-sub)/1 var(--ui); cursor: pointer; }
+:is(.ex-tabs button, .ex-hints, .ex-first, .ex-link, .ex-note, .ex-ab button, .hs-line button):focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: var(--r-tile); }
+#echoView.ex-on .bar-title { padding-left: 12px; }
+#echoView.ex-on .bar-title .ar { font-family: var(--ar); }
+/* what is given: the first note with its place (a tap plays it) and the maqam */
+.ex-given { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: var(--btn-h-sm); color: var(--muted); font: 500 var(--t-sub)/1.2 var(--ui); }
+.ex-first { display: flex; align-items: center; gap: 8px; min-height: var(--btn-h-sm); padding: 0 14px; background: var(--card); border: 0; border-radius: var(--r-pill); color: var(--muted); font: 500 var(--t-sub)/1.2 var(--ui); cursor: pointer; }
+.ex-first b { color: var(--text); font: 650 var(--t-card)/1.2 var(--ar); }
+.ex-first small { color: var(--text); font: 600 var(--t-sub)/1 var(--ui); }
+.ex-first:disabled { cursor: default; }
+.ex-first { flex: none; white-space: nowrap; }
+.ex-maqam { margin-left: auto; padding-right: 4px; text-align: right; text-wrap: balance; }
+#echoView.ex-on .ec-bead:has(small):not(.ok, .miss, .close, .oct) { color: var(--text); }
+/* names with their place, right to left as every line of notes */
+#echoView.ex-on .ec-beads { flex-flow: row-reverse nowrap; gap: 6px; margin: 0; }
+#echoView.ex-on .ec-bead { flex: 1 1 0; min-width: 0; max-width: 78px; height: 62px; padding: 0 2px; border: 0; background: var(--card); align-content: center; justify-items: center; gap: 1px; }
+#echoView.ex-on .ec-bead.now { transform: none; box-shadow: inset 0 0 0 2px var(--pearl-2); }
+#echoView.ex-on .ec-bead.ok { background: var(--ok-soft); }
+#echoView.ex-on .ec-bead.playing { box-shadow: inset 0 0 0 2px var(--pearl-2); }
+#echoView.ex-on .ec-bead:is(.close, .oct) { background: var(--warn-soft); color: var(--warn); }
+#echoView.ex-on .ec-bead.miss { background: var(--bad-soft); }
+:is(#echoView.ex-on .ec-bead, .ex-note) small { font: 600 var(--t-cap)/1.1 var(--ui); color: inherit; white-space: nowrap; letter-spacing: -.02em; }
+#echoView.ex-on .ec-wrap { gap: 8px; }
+#echoView.ex-on .ec-top { min-height: 32px; }
+#echoView.ex-on #ecState:empty { min-height: 0; margin: 0; }
+#echoView.ex-on:not(.ex-panelled) .ec-help { display: none; }
+/* the pitch line */
+.hs-line { position: relative; flex: 0 0 auto; height: 60px; }
+.hs-line[hidden], .hs-box[hidden], .hs-pick[hidden] { display: none; }
+.hs-line button { position: absolute; top: 0; bottom: 0; width: 46px; transform: translateX(-50%); background: none; border: 0; padding: 0; cursor: pointer; }
+.hs-line button:disabled { cursor: default; }
+.hs-box { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.hs-help { min-height: 1.4em; margin: 0; color: var(--text); font: 600 var(--t-body)/1.4 var(--ui); text-align: center; }
+.hs-pick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; }
+.ex-link { min-height: var(--btn-h-sm); padding: 0 12px; background: none; border: 0; color: var(--text); font: 600 var(--t-sub)/1.2 var(--ui); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 4px; cursor: pointer; }
+#echoView .be-contour { display: block; width: 100%; height: 100%; overflow: visible; }
+#echoView .be-contour .bc-line { fill: none; stroke: var(--edge); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#echoView .be-contour .bc-dot { fill: var(--card2); stroke: var(--edge); stroke-width: 2; }
+#echoView .be-contour .bc-dot.shown { fill: var(--text); stroke: var(--text); }
+#echoView .be-contour .bc-dot.ok { fill: var(--ok); stroke: var(--ok); }
+#echoView .be-contour .bc-dot.now { fill: var(--pearl); stroke: var(--pearl-1); stroke-width: 3; }
+/* Ending, Change, Finish: one panel in place of the call and response */
+#echoView.ex-panelled .ec-wrap > :not(.ex-tabs, .ex-panel) { display: none; }
+.ex-panel { flex: 1; display: flex; flex-direction: column; gap: 10px; }
+.ex-panel h2 { margin: 6px 0 0; font: 650 var(--t-title)/1.2 var(--ui); text-align: center; text-wrap: balance; }
+.ex-score { width: min(100%, calc(var(--n, 5) * 72px)); margin: 6px auto 0; }
+.ex-line { height: 56px; margin-bottom: 6px; }
+.ex-notes { display: flex; flex-direction: row-reverse; gap: 6px; }
+.ex-note { flex: 1 1 0; min-width: 0; height: 66px; display: grid; align-content: center; justify-items: center; gap: 1px; padding: 0 2px; border: 0; border-radius: var(--r-tile); background: var(--card); color: var(--muted); font: 650 var(--t-title)/1.2 var(--ar); }
+button.ex-note { cursor: pointer; color: var(--text); }
+.ex-note:has(small) { color: var(--text); }
+.ex-notes:has(> :nth-child(6)) { gap: 4px; }   /* six notes on a phone: S2 · open stays inside its tile */
+.ex-notes:has(> :nth-child(6)) .ex-note { padding: 0; }
+.ex-notes:has(> :nth-child(6)) small { word-spacing: -.2em; }
+.ex-note.can { background: var(--card2); }
+.ex-note.gap { background: none; box-shadow: inset 0 0 0 1.5px var(--edge); }
+.ex-note:is(.now, .playing) { background: var(--card2); box-shadow: inset 0 0 0 2px var(--pearl-2); }
+.ex-note.answer { box-shadow: inset 0 0 0 2px var(--pearl-2); }
+.ex-note.ok { background: var(--ok-soft); color: var(--ok); }
+.ex-say { min-height: 2.7em; margin: 4px auto 0; max-width: 32ch; display: grid; align-content: center; text-align: center; text-wrap: balance; color: var(--text); font: 600 var(--t-row)/1.35 var(--ui); }
+.ex-say.ok { color: var(--ok); } .ex-say.warn { color: var(--warn); } .ex-say.bad { color: var(--bad); }
+.ex-tip { margin: 0; min-height: 1.35em; text-align: center; color: var(--muted); font: 600 var(--t-sub)/1.35 var(--ui); }
+.ex-tip:empty { display: none; }
+.ex-ab { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ex-side { display: grid; gap: 8px; }
+.ex-side > button:first-child { display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 84px; border: 0; border-radius: var(--r-card); background: var(--card); color: var(--text); cursor: pointer; }
+.ex-side b { font: 650 var(--t-title-l)/1.1 var(--ui); }
+.ex-side small { color: var(--muted); font: 500 var(--t-sub)/1.2 var(--ui); }
+.ex-side > button.heard small::after { content: ' ✓'; }
+.ex-side > button.playing { background: var(--card2); box-shadow: inset 0 0 0 2px var(--pearl-2); }
+.ex-side > button.right { background: var(--ok-soft); }
+.ex-side .ex-this { min-height: var(--btn-h); margin: 0; }
+.ex-side .ex-this:disabled { visibility: hidden; }
+.ex-panel .ex-neck { width: 100%; max-width: 320px; }
+.ex-panel .ex-neck.blank { visibility: hidden; }
+.ex-panel .ex-neck .lbl { display: none; }
+.ex-panel > .actions { margin-top: auto; }
+#exSheet .srow .seg button { min-width: 56px; }
+@media (max-height: 700px) {
+  .ex-panel { gap: 6px; }
+  .ex-panel h2 { margin: 0; font-size: var(--t-card); }
+  .ex-panel .ex-neck { max-width: 210px; }
+  .ex-panel .ex-neck.blank, .ex-panel:has(.ex-this) .ex-neck { display: none; }
+  .ex-line { height: 40px; }
+  .ex-panel > .ec-top ~ .ex-given:has(~ .ex-score .answer) { display: none; }   /* Spot the change, answered: the pitch line takes the place of the first note's row, so the notes stay where they were */
+  .ex-note { height: 56px; }
+  .ex-side > button:first-child { min-height: 64px; }
+  .ex-side .ex-this { min-height: var(--btn-h-sm); }
+  #echoView.ex-on .ec-state { font-size: var(--t-title); min-height: 30px; margin-top: 0; }
+}
+@media (min-width: 768px) {
+  .ex-panel, #echoView.ex-on .hs-box { max-width: 640px; width: 100%; margin: 0 auto; }
+  .ex-note { height: 78px; }
+}

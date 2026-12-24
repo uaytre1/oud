@@ -4,7 +4,10 @@ One page to follow the team. Agents update it after every step, and remove what 
 **The owner's live board is https://uaytre1.github.io/oud/dash/** (he reads it on his phone). Update it with `python3 tools/dash_update.py` (see its header), push, and send an ntfy note with the button "Open the live board".
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
-## 2026-12-24 (Claude): live 2026-12-23.945
+## 2026-12-24 (Claude): live 2026-12-23.948
+- 948: Upload: far fewer maqam names are called sure and are wrong; more songs say "possible" with a second name.
+- 947: Practice, Ear and maqam: Find the قفلة, Spot the change, Finish the melody. Call and response gives the first note and a line of the tune's shape.
+- 946: Count to eight: after the way back, three ticks at the same pace, then the next round.
 - 945: Set any tuning from 380 to 460 Hz with − and + in Settings; lessons, tools, tuner and Record my oud all follow it.
 - 944: A finished song the phone refused to save is kept: another file, an update or a restart no longer drops it without a word.
 - 943: a calmer lesson, string and finger once under the note.
