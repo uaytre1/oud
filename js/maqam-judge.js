@@ -7,14 +7,17 @@
 // The second decider is a PROFILE: how often each degree of a maqam is played, ends a phrase and ends the piece (learned on
 // those songs), how common the maqam and its home are there, and how well the pitches fit after the recording's own small
 // tuning error (on home, 4th and 5th) is taken out. It gives every name a chance.
-// MAQAM_SURE: "sure" only when both deciders give the same name, the family's own steps are measured, and either the tune
-//   rests on its home or the chance is high (see isSure). Nahawand, Rast, Sikah and Huzam are never sure: each has a twin
-//   with the same notes that these songs could not tell apart. Not sure: a second name is always given.
+// MAQAM_SURE: "sure" only when both deciders give the same name and the family's own steps are measured (isSure). Where the
+//   namer is sure, the second decider confirms it (KEEP). Where the namer is not sure, much more is asked (GAIN), and a
+//   Bayati must come to rest on its home: a part of a Rast that rests on its second note reads as a Bayati with a high
+//   chance. Rast, Sikah and Huzam are never sure: they share their notes. Not sure: a second name is always given.
 // MAQAM_FIRST: a clip that does not rest on the namer's home and has SHORT notes or more takes the profile's name first.
-// Known limits: a clip that stays on another maqam or home for its whole length is still named wrong; a plain second step
-// played a quarter of a half step sharp is on the border of Bayati (STEP). The thresholds were chosen on the songs they were read on;
-// the profile was always learned without the song it judged.
-export const MAQAM_SURE = { ON: false, P_REST: 0.4, P: 0.85, P0: 0.7, EH: 0.15, SHORT: 40, DEL: 0.3, STEP: 1.28 };
+// Known limits: a clip that stays on another maqam or home for its whole length is still named wrong; a Bayati whose second
+// step is played a quarter of a half step low is a Kurd by its notes. The profile was always learned without the song it
+// judged; the limits were chosen on these songs (left-out songs still gave a few new wrong names, most from one Rast song).
+export const MAQAM_SURE = { ON: false, DEL: 0.3,
+  KEEP: { Bayati: 0.85, Kurd: 0.7, Hijaz: 0.5, Ajam: 0.4, Saba: 0.5, Nahawand: 0.85 },   // the chance that keeps the namer's "sure"
+  GAIN: { P: 0.85, P0: 0.7, NOTES: 60, ENDS: 4, HOME: 0.2 } };   // P0: the chance without how common; HOME: share of phrase ends on the home
 export const MAQAM_FIRST = { ON: false, SHORT: 40 };
 const SCALE = { Bayati: [0, 1.5, 3, 5, 7, 8, 10], Kurd: [0, 1, 3, 5, 7, 8, 10], Nahawand: [0, 2, 3, 5, 7, 8, 11], NahawandNat: [0, 2, 3, 5, 7, 8, 10], Ajam: [0, 2, 4, 5, 7, 9, 11],
   Rast: [0, 2, 3.5, 5, 7, 9, 10.5], Hijaz: [0, 1, 4, 5, 7, 8, 10], Saba: [0, 1.5, 3, 4, 7, 8, 10], Sikah: [0, 1.5, 3.5, 5.5, 7, 8.5, 10.5], Huzam: [0, 1.5, 3.5, 4.5, 7.5, 8.5, 10.5] };
@@ -74,21 +77,24 @@ function signs(N, z) {
   const x = N.map((n) => pc(n.p - z.del - z.h)), off = mid(x.map((v) => (v > 6 ? v - 12 : v)).filter((v) => Math.abs(v) < 0.4)) || 0;
   const step = (a, b) => { const v = x.filter((d) => d > a && d < b); return [v.length, v.length ? mid(v) - off : null]; }, home = (v) => v < 0.45 || v > 11.55;
   const E = x.filter((_, i) => N[i].end), share = (g) => E.filter(g).length / E.length;
-  return { s2: step(0.6, 2.4), s3: step(2.6, 4.4), eH: share(home), eD: share((v) => Math.abs(v - 10) < 0.45), opens: home(x[0]) };
+  return { s2: step(0.6, 2.4), s3: step(2.6, 4.4), eH: share(home), eD: share((v) => Math.abs(v - 10) < 0.45), nE: E.length };
 }
-function stepsAre(f, g) {   // the family's own steps, measured (half steps above the home)
+// the family's own steps, measured (half steps above the home). gain: stricter, a step bent by a quarter of a half step
+// (Kurd 1.25, Bayati 1.25) must not pass where the namer itself was not sure
+function stepsAre(f, g, gain) {
   const [n2, s2] = g.s2, [n3, s3] = g.s3;
-  if (f === 'Kurd') return n2 >= 3 && s2 <= 1.08;
-  if (f === 'Bayati') return n2 >= 3 && s2 >= MAQAM_SURE.STEP && s2 <= 1.7 && g.eD <= g.eH / 2;   // Rast a whole step below has Bayati's notes: its home must not end phrases too; a Kurd bent by 25 cents has a second step of 1.25, so STEP is above that
+  if (f === 'Kurd') return n2 >= 3 && s2 <= (gain ? 1 : 1.08);
+  if (f === 'Bayati') return n2 >= 3 && (gain ? s2 >= 1.36 && s2 <= 1.6 && g.eD <= g.eH / 2 : s2 >= 1.22 && s2 <= 1.7 && g.eD <= g.eH);   // eD: Rast's home, a whole step below, has the same notes and must not end phrases more
   if (f === 'Saba') return n2 >= 3 && s2 >= 1.15 && s2 <= 1.7;
   if (f === 'Hijaz') return n3 >= 2 && s3 >= 3.7;
   if (f === 'Ajam') return n3 >= 2 && s3 >= 3.75;
+  if (f === 'Nahawand') return !gain && n3 >= 2 && s3 <= 3.25;
   return false;
 }
-function isSure(N, z, p0, g, rests) {
-  const S = MAQAM_SURE; if (Math.abs(z.del) > S.DEL || !stepsAre(z.f, g)) return false;
-  if (rests && z.p >= S.P_REST && (N.length >= S.SHORT || g.opens)) return true;
-  return N.length >= S.SHORT && z.p >= S.P && p0 >= S.P0 && g.eH >= S.EH;
+function isSure(N, z, p0, g, live, rests) {
+  const S = MAQAM_SURE, G = S.GAIN; if (Math.abs(z.del) > S.DEL || !(z.f in S.KEEP) || !stepsAre(z.f, g, !live)) return false;
+  if (live) return z.p >= S.KEEP[z.f];
+  return N.length >= G.NOTES && g.nE >= G.ENDS && z.p >= G.P && p0 >= G.P0 && g.eH >= G.HOME && (rests || z.f !== 'Bayati');
 }
 // m: the namer's answer { fam, tonic, or, sure, rests, why ... }; notes as it got them; nameOf(home) -> the tonic's name.
 // Returns m itself when both switches are off or the clip is too short, else a copy with fam, tonic, label, sure, or, why.
@@ -100,7 +106,7 @@ export function judgeMaqam(m, notes, nameOf) {
   const move = MAQAM_FIRST.ON && !agree && !m.rests && N.length >= MAQAM_FIRST.SHORT;
   const first = move ? mk(best) : { fam: m.fam, tonic: m.tonic, label: m.label };
   let sure = move ? false : m.sure;
-  if (MAQAM_SURE.ON) { const p0 = chances(N, R, false).find((z) => z.f === best.f && z.h === best.h).p; sure = agree && Q[0] === best && isSure(N, best, p0, signs(N, best), m.rests); }
+  if (MAQAM_SURE.ON) { const p0 = chances(N, R, false).find((z) => z.f === best.f && z.h === best.h).p; sure = agree && Q[0] === best && isSure(N, best, p0, signs(N, best), m.sure, m.rests); }
   let or = null;
   if (!sure) or = move ? { fam: m.fam, tonic: m.tonic, label: m.label } : !agree ? mk(best) : mk(Q.find((z) => z !== best));
   if (!sure && !MAQAM_SURE.ON && !move) or = m.or;   // MAQAM_FIRST alone leaves every other answer as it was

@@ -25,6 +25,20 @@ test('Rast is never said as sure: Sikah and Bayati have the same notes', () => {
   assert.equal(nameMaqam(tune(rast)).sure, true);   // the namer alone is sure
   const r = on(true, false, () => ask(tune(rast))); assert.equal(r.label, 'Rast on do'); assert.equal(r.sure, false); assert.ok(r.or);
 });
+// the three ways the first form of MAQAM_SURE said a wrong name as sure where the namer was not sure (found by the check of 24 December)
+test('a Kurd whose second step is a quarter of a half step high or more is never a sure Bayati', () => {
+  for (const s2 of [51.25, 51.28, 51.3]) {
+    const N = tune([...bayati, ...bayati]).map((n) => (n.midi === 51.5 ? { ...n, midi: 51, fine: s2 } : n)), m = nameMaqam(N), r = on(true, false, () => ask(N));
+    assert.equal(m.sure, false, `the namer is not sure at ${s2}`); assert.equal(r.sure, false, `${r.label} at ${s2}`); assert.ok(r.or);
+  }
+});
+test('a part of a Rast that rests on its second note but does not come home there is never a sure Bayati', () => {
+  const part = [[50, 51.5, 53, 51.5, 50], [55, 53, 51.5, 53, 51.5, 50], [50, 51.5, 53, 55, 53, 51.5, 50], [53, 55, 57, 58, 57, 55, 53], [51.5, 53, 51.5, 50, 48, 50], [55, 57, 55, 53, 51.5, 50], [53, 51.5, 50, 51.5, 53], [57, 55, 53, 51.5, 53, 55], [55, 53, 51.5, 50, 51.5, 53, 55]];
+  const N = tune(part), r = on(true, false, () => ask(N)); assert.equal(nameMaqam(N).sure, false); assert.equal(r.sure, false, r.label);
+});
+test('notes without a single pause: no phrase end is heard, so never sure where the namer is not', () => {
+  const N = tune([...bayati, ...bayati]).map((n, i) => ({ ...n, t: i * 0.09 })), r = on(true, false, () => ask(N)); assert.equal(nameMaqam(N).sure, false); assert.equal(r.sure, false, r.label);
+});
 test('half a half step off the keys: never sure', () => {
   for (const d of [0.5, -0.5]) { const r = on(true, true, () => ask(tune(bayati, d))); assert.equal(r.sure, false); }
 });
