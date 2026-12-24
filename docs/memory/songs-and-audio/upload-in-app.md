@@ -62,6 +62,14 @@ Mac, no real iPhone). Each fault found has one switch in `SAFE`; off = as before
 | TAKES_UNREAD | My takes unreadable: "No takes yet" | said |
 | WRITE_ONCE, WRITE_TRUE, WRITE_DRAFT | Write what I play: Save twice = two; "Saved" though refused; a reload lost unsaved notes | one; the truth; notes are there again |
 
+**Where the minutes go, and SAME_FAST (`js/same-fast.js`, `js/same-wasm.js`).** Over 50 uploads of build 937 (four at a time on a
+Mac): the reader 70 %, the second listening 20 %, its tremolos 10 %, opening, resampling and saving together 0.2 %. Inside the reader
+the CREPE voter, the FFT and the least squares were two thirds, in the second listening the FFT half. SAME_FAST does the same
+operations in the same order, so every bit of every result is the same (`tools/ci/unit/same-fast.test.mjs`, and
+`tools/lab/exam/same_reading.mjs SAME_FAST <recordings>` for whole readings), about 45 % less processor time for the reader on a 9 s
+clip. The WebAssembly part runs only in the workers (the page's security rule allows none on the page, and stays as it is); without it
+(iOS before 16.4, Lockdown Mode) the JavaScript part gives the same bits, less quickly. No iPhone was measured.
+
 ## 2026-12-12 second upload builder (the owner's upload orders, items 1-6; per item, kept or not, with numbers: Support/State/review/upload-orders-build-2026-12-12.md)
 - **Keys up to the high فا (HIGH_F5, item 6, PARTLY: `js/notes.js`, `HIGH_F5_KEYS` in js/upload-analyze.js)**: one key for
   every quarter tone from لا½♯ (69.5) to فا (77), string 1 finger 4, named as nameOf names the pitch (unit test). Write what
