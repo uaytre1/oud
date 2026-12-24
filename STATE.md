@@ -28,6 +28,8 @@ Private investigation only. No change to the published build. Upload interruptio
 - A question about a job gets an answer and does not start the job (01:22).
 - Build 949 (six songs in shorter lines) is not ready: moving saved progress to the new lines keeps only 182 of 335 lines practised alone, finished ones too; `lessonEvidence` is not moved at all. Everything is paused until the owner says go on; a full handoff for the next chat is written (private team folder).
 - Way back: tag before-words-1225.
+- Design guide for every agent, `docs/memory/teaching-and-ui/design-words.md`: the owner's words (simple, professional, not flat ...) as exact changes, a tool screen apart from a show page, signs of AI, movement. Scores out of 10: `docs/memory/teaching-and-ui/critic-standard.md` (SCREENS 6.4 and 6.6; seven areas untried). Keyword detection unchanged on 136 test messages.
+- Two new looks wait for the owner's choice, nothing built: Practice and Tuner (private pictures in the team folder).
 
 ## Live now: build 2026-12-23.954 (Claude, live since 25 December 2026, 02:15)
 - Cause: under 12 sure notes the namer (js/maqam-name.js) gives no name; the song then kept the reader's first name, and "the namer said nothing" was stored as "sure".

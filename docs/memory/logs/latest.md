@@ -127,6 +127,12 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 ### 2026-12-25 (02:15) [claude] Build 2026-12-23.954 is LIVE: a short upload says "Possible" beside its maqam
 - Uploads with fewer than 12 sure notes: "Possible Bayati" instead of "Bayati", in the list, on the song page, on the note sheet and in the ear exercises. Songs already saved too. Checks and limits: `STATE.md`. Xcode copy synced.
 
+### 2026-12-25 (02:35) [claude] Design guide, second version, from the owner's nine videos (no app file changed)
+- `docs/memory/teaching-and-ui/design-words.md`: a tool screen is judged apart from a show page; one signature move (the string, proposed); 20 signs of AI; which small movements fit where; backgrounds only from the oud; all states are drawn.
+- `tools/guard/agent_guard.py`: one design line goes with every message as a question, so the agent decides by meaning. A list of phrases missed 7 of 24. The words an agent sees for 136 test messages are the same as before.
+- Tried on the Tuner, "really good design, minimal, not flat", second version against the first: both blind judges took the second (65 %, 62 %). Small trials, stills only; the owner has not judged yet.
+- Next: the owner chooses a Practice and a Tuner look; only then build, behind a switch.
+
 ### 2026-12-25 (02:20) [claude] Design words and critic scores: "simple" and "professional" become exact changes (no app file changed)
 - `docs/memory/teaching-and-ui/design-words.md`: the owner's words as exact work, good against bad, movement, how to build. Comes by itself with every message about design (Claude and Codex) and must be read before style.css, tuner.css or index.html is edited.
 - `docs/memory/teaching-and-ui/critic-standard.md` + `tools/guard/critic.py`: eight areas, ten measures each; the critic only measures, the tool counts and refuses hints. First form (1, half, 0) failed: real 0.6, spoiled 0.0. Now: real screens 6.4 and 6.6, spoiled copy 3.3.

@@ -9,7 +9,8 @@ Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19*
 - Found, not fixed yet: the tuner says "Tighten" on a right low فا with 5 strings; "Clean!" after a wrong note; a computer voice became a song; Update the notes can lose corrections.
 - Not tested: a real night, Codex, a real iPhone.
 - Build 949 is held: 153 of 335 practised song lines would lose their progress. It is mended first.
-- Next: a new chat takes over with a full handoff; build 949 first, when the owner says go.
+- The AI now has a design guide made from good apps, the owner's videos and professional rules, and a way to give each part of the app an honest score. The screens are at about 6.5 of 10.
+- For the owner to choose: a new Practice page and a new Tuner page (pictures only, nothing changed in the app).
 
 ## 2026-12-25 (Claude): live 2026-12-23.954
 - 954: Uploads with fewer than 12 sure notes: "Possible Bayati" instead of "Bayati", in the list, on the song page, on the note sheet and in the ear exercises. Songs already saved too.
