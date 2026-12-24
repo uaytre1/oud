@@ -441,6 +441,16 @@ def is_night_chat(skey):
         return False
 
 
+def night_by_shell(p, skey):
+    """A chat that switches the night on with a shell command (sed, python) runs it too, not only one that used the Edit tool."""
+    try:
+        cmd = str((p.get('tool_input') or {}).get('command') or '')
+        if 'TONIGHT.md' in cmd and re.search(r'>|\bsed\b.*-i|write|tee|perl|\b(cp|mv)\b', cmd) and night()[0] and time.time() - night_page().stat().st_mtime < 60:
+            NIGHT_OWNER.write_text(skey, encoding='utf-8')
+    except Exception:
+        pass
+
+
 def night_start(skey):
     text, goals = night()
     if not text:
@@ -452,13 +462,20 @@ def night_start(skey):
             'Only if the owner asks you to take the night over: write your start time in it, then it is yours.')
 
 
-def night_line(skey):
+def night_line(skey, prompt=''):
     text, goals = night()
+    try:
+        if not text and re.search(r'^Status: READY\b', night_page().read_text(encoding='utf-8'), re.M) and '- NIGHT SHIFT (he said' in code_word_steps(prompt):
+            return ('=== THE NIGHT PAGE IS READY (HANDOVER/TONIGHT.md) ===\nIf he is going to sleep or tells you to work overnight: get the steps with word_guess.py show "NIGHT SHIFT", add open jobs from a handoff he pasted '
+                    '(no doubles), set "Status: ON" on the page, set the wake-ups, name the first job to him, and begin. The night is not on before the page says ON. If he only asks about it, just answer.')
+    except Exception:
+        pass
     if not text or not is_night_chat(skey):
         return ''
     loop = re.search(r'^Loop: (.+)$', text, re.M)
     return (f'=== THE NIGHT IS ON (HANDOVER/TONIGHT.md, {len(goals)} open) ===\n' + (f'Loop now: {loop.group(1)[:300]}. Follow it strictly.\n' if loop else '') + (f'Next: {goals[0][:200]}\n' if goals else 'All goals are closed: write the morning report, set "Status: OFF".\n')
-            + 'After every step update the page: what is done, what is half done (branch, commit), the next exact step. If a "Waiting:" line is over, delete it.')
+            + 'Nobody is there to pick a word: before each goal choose its method yourself (docs/memory/core/word-map.md), write "Method: <word>" behind the goal, get its steps, follow them to the end. '
+            'After every step update the page: what is done, what is half done (branch, commit), the next exact step. If a "Waiting:" line is over, delete it.')
 
 
 def night_stop(skey):
@@ -473,7 +490,7 @@ def night_stop(skey):
     write_state(skey, st)
     if tries > 3:
         return ''
-    return (f'The night is not finished: {len(goals)} open. Next: {goals[0][:200]}\nGo on with it and keep HANDOVER/TONIGHT.md true. '
+    return (f'The night is not finished: {len(goals)} open. Next: {goals[0][:200]}\nGo on with it by its method (none written: choose one from docs/memory/core/word-map.md) and keep HANDOVER/TONIGHT.md true. '
             'Tick what is done [x], mark what needs him [!] with your recommendation. If only a helper, a long run or the usage limit holds you up, write '
             '"Waiting: <what>, wake-up at <time>" on the page (and make sure that wake-up exists), then stop. If he said stop, set "Status: OFF".')
 
@@ -601,7 +618,7 @@ def main():
             st = read_state(skey)
             if st.pop('loop_asked', None):
                 write_state(skey, st)
-            fresh = '\n\n'.join(x for x in (night_line(skey), running_line(p), words_note(p.get('prompt')), fresh) if x)[:9700]   # over about 10,000 the app cuts it
+            fresh = '\n\n'.join(x for x in (night_line(skey, p.get('prompt')), running_line(p), words_note(p.get('prompt')), fresh) if x)[:9700]   # over about 10,000 the app cuts it
         if agy:
             steps = [{'systemMessage': {'systemMessage': fresh}}] if fresh else []
             print(json.dumps({'injectSteps': steps}))
@@ -614,6 +631,8 @@ def main():
 
     if ev == 'PostToolUse':
         record_reads_from_tool(p, agy, skey)
+        if not agy:
+            night_by_shell(p, skey)
         print('{}')
         return 0
 

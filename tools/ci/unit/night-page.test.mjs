@@ -21,6 +21,14 @@ test('the night page', () => {
   const write = (status, goals, extra = '', t = 1) => { writeFileSync(page, `Status: ${status}\n${extra}\n${goals}\n`); utimesSync(page, 1000 + t, 1000 + t); };
   const held = id => /The night is not finished/.test(hook(id, 'Stop'));
   try {
+    // ready: the owner's sentence starts it, a question about it does not; a shell command that switches it on counts too, reading does not
+    write('READY', '- [ ] first job');
+    assert.match(hook(A, 'UserPromptSubmit', { prompt: 'keep doing the overnight thing' }), /THE NIGHT PAGE IS READY/);
+    assert.doesNotMatch(hook(A, 'UserPromptSubmit', { prompt: 'fix the play button' }), /THE NIGHT PAGE IS READY/);
+    writeFileSync(page, 'Status: ON\n- [ ] first job\n');
+    hook(B, 'PostToolUse', { tool_name: 'Bash', tool_input: { command: 'cat TONIGHT.md' } }); assert.equal(held(B), false);
+    hook(B, 'PostToolUse', { tool_name: 'Bash', tool_input: { command: "sed -i '' 's/READY/ON/' TONIGHT.md" } }); assert.equal(held(B), true);
+    assert.match(hook(B, 'UserPromptSubmit', { prompt: 'Night check' }), /choose its method yourself/);
     write('ON', '- [x] first job\n- [ ] second job');
     hook(A, 'PreToolUse', { tool_name: 'Write', tool_input: { file_path: page } });
     // after the chat was shortened the whole page is back; another chat only hears that a night is on

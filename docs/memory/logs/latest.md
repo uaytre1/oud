@@ -124,6 +124,11 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 
 # The last seven days (newest first)
 
+### 2026-12-25 (ninth) [claude] The night locks in however the page is switched on, and each job gets its method without the owner (no app change, build 948)
+- Why: "will they fire automatically when I'm not there". A dry run showed that a chat which edits HANDOVER/TONIGHT.md with a shell command was not held as the night's chat: it could have stopped early.
+- `tools/guard/agent_guard.py`: a shell edit counts too; when the page is READY and the owner says it, the chat is told to switch it on; at each wake-up it must choose a method for the next goal and write it on the page.
+- Tested: unit tests (older file kept in `tools/old-tests/`) and a dry run of a night. Not tested: a whole real night, the wake-ups after a usage limit.
+
 ### 2026-12-25 (eighth) [claude] A question about a job gets an answer and does not start the job (no app change, build 948)
 - Why: the owner asked "should I ask for a handoff or no?" and the whole job started. Cause: naming a word sent all its steps with "do every step", and "should I switch chat" stood in the
   map as a reason to start HANDOVER.
