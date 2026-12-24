@@ -152,7 +152,7 @@ def build_startup_brief(agy, skey, p=None):
         if len(msgs) > 3:
             msg_lines.insert(0, f"({len(msgs)} unread notes in mailbox; showing newest 3 — move handled notes to Handled/)")
         parts.append('=== PEER MAILBOX ===\n' + '\n\n'.join(msg_lines))
-        st['seen_msgs'] = sorted(seen)[-40:]
+        st['seen_msgs'] = sorted(seen | {f"{m.name}:{int(m.stat().st_mtime)}" for m in msgs})   # all are announced here, so the first message does not bring them again
     write_state(skey, st)
     if not agy:
         # over about 10,000 characters the app shows the chat only the first 2,000 (seen 2026-12-25): what matters most comes first, the rest is cut
@@ -175,9 +175,10 @@ def check_new_messages(agy, skey):
             snippet = m.read_text(encoding='utf-8', errors='replace').strip()[:900]
             fresh.append(f"--- New peer note arrived: {m.name} ---\n{snippet}")
     if fresh:
-        st['seen_msgs'] = sorted(seen)[-40:]
+        st['seen_msgs'] = sorted(seen)
         write_state(skey, st)
-        return '=== NEW PEER MESSAGE RECEIVED ===\n' + '\n\n'.join(fresh)
+        more = f'({len(fresh)} new notes in the mailbox, the newest 3 here)\n' if len(fresh) > 3 else ''
+        return '=== NEW PEER MESSAGE RECEIVED ===\n' + more + '\n\n'.join(fresh[-3:])
     return ''
 
 
@@ -575,7 +576,7 @@ def main():
             st = read_state(skey)
             if st.pop('loop_asked', None):
                 write_state(skey, st)
-            fresh = '\n\n'.join(x for x in (fresh, night_line(skey), running_line(p), words_note(p.get('prompt'))) if x)
+            fresh = '\n\n'.join(x for x in (night_line(skey), running_line(p), words_note(p.get('prompt')), fresh) if x)[:9700]   # over about 10,000 the app cuts it
         if agy:
             steps = [{'systemMessage': {'systemMessage': fresh}}] if fresh else []
             print(json.dumps({'injectSteps': steps}))

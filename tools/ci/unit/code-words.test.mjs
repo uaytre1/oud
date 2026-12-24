@@ -3,7 +3,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { readFileSync } from 'node:fs';
+import { readFileSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 const guard = fileURLToPath(new URL('../../guard/', import.meta.url));
 const say = (prompt, file = 'codex_words.py') => {
@@ -92,6 +94,15 @@ test('the steps of a word come with one command, with when, when not and the way
   assert.match(show('GAUNTLET LOOP'), /RATCHET: a number judges it/);
   assert.match(show('NEW FEATURE'), /At night: park it/);
   for (const [w] of doors) assert.ok(show(w).length > 300, w);
+});
+test('a full mailbox never pushes the words out of the first message', () => {
+  const box = mkdtempSync(join(tmpdir(), 'mail-'));
+  try {
+    const code = `import sys, json, pathlib, io; sys.path.insert(0, ${JSON.stringify(guard)}); import agent_guard as g\nbox = pathlib.Path(${JSON.stringify(box)})\nfor i in range(40): (box / f'n{i:02}.md').write_text('note ' * 400)\ng.unread_messages = lambda agy: sorted(box.glob('*.md'))\ng.load_payload = lambda: {'hook_event_name': 'UserPromptSubmit', 'session_id': 'unit-mail', 'prompt': 'it still sounds wrong'}\ng.write_state = lambda *a: None\ng.read_state = lambda k: {'reads': []}\ng.main()`;
+    const t = JSON.parse(spawnSync('python3', ['-B', '-c', code], { encoding: 'utf8' }).stdout).hookSpecificOutput.additionalContext;
+    assert.ok(t.length <= 9800, String(t.length));
+    assert.match(t, /RCA = [^]*40 new notes in the mailbox/);
+  } finally { rmSync(box, { recursive: true, force: true }); }
 });
 test('the start text fits: over about 10,000 characters the app shows a chat only the first 2,000', () => {
   const r = spawnSync('python3', ['-B', guard + 'agent_guard.py'], { input: JSON.stringify({ hook_event_name: 'SessionStart', session_id: 'unit-test-size' }), encoding: 'utf8' });

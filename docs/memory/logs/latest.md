@@ -129,10 +129,11 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 - New: `docs/memory/core/word-map.md` (one home per word, "Use when", "Not when", night or not, how to choose, how to add one). `docs/memory/core/code-words.md`: MIC CHECK,
   SONG CHECK, ANSWER CHECK, ROLLBACK, PUBLISH, SYNC IPHONE; CHECK FIRST and PARK IT start by themselves. `tools/guard/word_guess.py show "<WORD>"` gives steps and ways inside.
 - Mended in `tools/guard/agent_guard.py`: a phrase that ends in `*` never matched ("codex said ..."); the start text was over the app's limit, so new chats saw only its first 2,000 characters;
+  the first message of a chat brought every unread note (31,000 characters) and pushed the words out: now the words come first and only the 3 newest notes;
   clashing phrases ("did you stop", "send it", "one by one"); an "ok" or "thanks" gets no list. Up to 3 words instead of 2.
 - `docs/memory/core/standing-rules.md`: rule 1 names the week's 90 % as the only stop; rule 13: what is noticed during a job goes on the list.
 - Measured: see "How far this can be trusted" in `docs/memory/core/code-words.md`. Blind on 70 real messages: 52 right before, 64 now, none wrong.
-- Tests: both changed test files kept in `tools/old-tests/` (new output text, new layers); seven new ones, a word without a home fails.
+- Tests: both changed test files kept in `tools/old-tests/` (new output text, new layers); eight new ones, a word without a home fails.
 - Not tested: a real new chat in the app, a real night, Codex. Way back: tag `before-layers-1225` (local), commit b175dbeb.
 - Next: the owner's use. A wrong word: `python3 tools/guard/word_guess.py add "<message>" "<WORD>"`.
 
