@@ -2308,10 +2308,11 @@ function showNow(n, notes) {
   const c = markStrip(n.i, 'now');
   if (c && c !== showNow.last) { centerChip(c); showNow.last = c; }
   if (showNow.big !== n.i) {
+    if (MOTION.DOT_GLIDE && showNow.big == null) drawBig.sec = 0;   /* the first note of a playing: the dot is on it already (musicMotion.lead), or is put there at once */
     showNow.big = n.i;
     const k = notes ? notes.indexOf(n) : -1;
     const nxt = k >= 0 ? groupsOf(notes.slice(k + 1).filter((m) => !m.grace)).slice(0, 3) : null;
-    showBig(n, nxt);
+    showBig(n, nxt); drawBig.sec = undefined;
     setRealHud(n, nxt);
   }
 }
@@ -2764,6 +2765,7 @@ const player = {
     else { ornamentNotes(sound).forEach((n) => playNote(n.midi, t0 + (n.t - base) / speed, n.dur / speed)); if (PLUCKS_ON) loadPlucks(); }   // ORN_PLAY: an upload's ornaments with their main notes
     this.playing = true; showNow.big = null; this.endsAt = t0 + end + 0.3;
     this.clock = { ac, t0, base, speed, notes };   // MUSIC_MOTION / tests: a note's sound starts at t0 + (n.t - base) / speed on ac's clock
+    if (!practice.active) musicMotion.lead(notes[0], 0.15 + (notes[0].t - base) / speed + heardLag(ac) - FRAME_LEAD);
     const tick = () => {
       if (!this.playing) return;
       // MUSIC_MOTION: the time HEARD (the audio clock less the output's delay), so what moves lands with the sound
@@ -2792,7 +2794,7 @@ const MUSIC_MOTION = true;
 const FRAME_LEAD = 1 / 60;
 const heardLag = (ac) => Math.min(0.1, Math.max(0, ac.outputLatency || 0));
 const musicMotion = {
-  last: -1, gone: -1, onT: 0, line: null, vib: null, fd: null, ghost: null,
+  last: -1, gone: -1, led: false, onT: 0, line: null, vib: null, fd: null, ghost: null,
   css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); },
   ms(name, d) { const v = parseFloat(this.css(name)); return Number.isFinite(v) ? v : d; },
   pos(n) { return n && n.string && !n.under ? (n.finger ? { x: neckX(n.midi, n.string), y: neckY(n.string) } : { x: NECK.nut + 24, y: neckY(n.string), open: true }) : null; },
@@ -2800,7 +2802,7 @@ const musicMotion = {
   frame(now, notes, ci, speed) {
     if (!MUSIC_MOTION || ci < 0) return;
     const n = notes[ci];
-    if (ci !== this.last) { this.last = ci; this.onT = n.t; this.onset(n, Math.max(0, (now - n.t) / speed)); }
+    if (ci !== this.last) { this.last = ci; this.led = false; this.onT = n.t; this.onset(n, Math.max(0, (now - n.t) / speed)); }
     if (reduceMotion) return;
     this.shake(n, (now - this.onT) / speed);
     if (MOTION.DOT_GLIDE) { this.glide(n, notes[ci + 1], ci, now, speed); return; }
@@ -2880,9 +2882,15 @@ const musicMotion = {
     if (t < plan.leave) return;
     this.gone = ci; lessonDot().go(nx, plan.dur ? Math.min(plan.dur, Math.max(0, plan.leave + plan.dur - t)) : 0);
   },
+  // DOT_GLIDE: a new playing (Start again, Listen's Loop) may begin far from where the last one ended: in the `sec` seconds before its first
+  // sound the dot goes to the first place, so that the first note is never shown somewhere else
+  lead(n, sec) {
+    if (!MUSIC_MOTION || !MOTION.DOT_GLIDE || reduceMotion || !lessonDot.n) return;
+    this.led = true; lessonDot().go(n, Math.max(0, sec));
+  },
   reset() {
-    if (MOTION.DOT_GLIDE && this.gone >= 0 && this.last === this.gone) lessonDot().go(lessonDot.n);   /* stopped on the way: back to the note on the card */
-    this.gone = -1;
+    if (MOTION.DOT_GLIDE && (this.led || (this.gone >= 0 && this.last === this.gone))) lessonDot().go(lessonDot.n);   /* stopped on the way: back to the note on the card */
+    this.gone = -1; this.led = false;
     this.last = -1; const note = $('#bigNote'); if (note) { note.classList.remove('lit'); delete note.dataset.i; }
     if (this.vib) this.vib.remove(); if (this.line && this.line.isConnected) this.line.setAttribute('x2', NECK.W);
     if (this.fd) { this.fd.removeAttribute('transform'); this.fd.style.opacity = ''; }
@@ -3010,6 +3018,7 @@ const real = {
         cur = notes[k]; ci = k;
       }
       if (cur) { showNow(cur, notes); musicMotion.frame(tt, notes, ci, v.playbackRate || 1); }   // MUSIC_MOTION on the video's clock
+      else if (!musicMotion.led) musicMotion.lead(notes[0], (notes[0].t - tt) / (v.playbackRate || 1) - LAND);
       if (v.currentTime >= b) { done(); return; }
       this.raf = requestAnimationFrame(tick);
     };

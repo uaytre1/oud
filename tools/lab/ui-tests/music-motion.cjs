@@ -117,6 +117,19 @@ function analyse(r, label) {
     check(lit > 0 && litOn === lit, `reduce: the playing note is lit as a plain colour (${litOn}/${lit} frames)`);
     check(!r.log.length, `reduce: no page errors${r.log.length ? ' ' + r.log.join(' | ') : ''}`);
   }
+  {   // heard a second time (Listen's Loop): the dot is on the first place when the first note sounds, and does not turn round (24 December)
+    const { b, p, log } = await launch({ vp: false, seed: { song: SONG, listenSpeed: 0.75, loopListen: true, myOudPlayback: false } });
+    await p.goto(BASE + `#/lesson/${LINE === 'all' ? 1 : LINE}/listen`); await p.waitForTimeout(1500);
+    await p.evaluate(() => { const A = window.__ag = { home: null, far: 0, n: 0, away: 0 }; let t0 = 0, rounds = 0;
+      const at = () => { const s = document.querySelector('#neck svg').getBoundingClientRect(), k = 340 / s.width, e = [...document.querySelectorAll('#neck .nd .dot, #neck .nd .ring')].find((x) => +getComputedStyle(x.closest('.fdot') || x).opacity > 0.5), q = e.getBoundingClientRect(); return [(q.left + q.width / 2 - s.left) * k, (q.top + q.height / 2 - s.top) * k]; };
+      const f = () => { const pl = window.__coach.player, c = pl.clock; if (!A.home) A.home = at(); if (c && c.t0 !== t0) { t0 = c.t0; rounds++; if (rounds === 2) { const x = at(); A.away = Math.hypot(x[0] - A.home[0], x[1] - A.home[1]); } }
+        if (rounds === 2) { const el = c.ac.currentTime - (c.ac.outputLatency || 0) - t0; if (el >= 0 && el < 0.03) { const x = at(); A.n++; A.far = Math.max(A.far, Math.hypot(x[0] - A.home[0], x[1] - A.home[1])); } A.done = el > 0.1; }
+        requestAnimationFrame(() => setTimeout(f, 0)); }; f(); });
+    await p.click('#mainBtn'); await p.waitForFunction(() => window.__ag.done, null, { timeout: 40000, polling: 100 });
+    const g = report.again = await p.evaluate(() => window.__ag); await b.close();
+    check(g.n > 0 && g.far < 2, `second hearing: the dot is on the first note's place as it sounds (${g.far.toFixed(1)} px off in ${g.n} frames; it came from ${Math.round(g.away)} px away)`);
+    check(!log.length, `second hearing: no page errors${log.length ? ' ' + log.join(' | ') : ''}`);
+  }
   if (OUT) fs.writeFileSync(OUT, JSON.stringify(report, null, 1));
   console.log(fails ? `${fails} FAIL` : 'ALL PASS');
   process.exit(fails ? 1 : 0);
