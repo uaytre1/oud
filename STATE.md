@@ -31,7 +31,15 @@ Private investigation only. No change to the published build. Upload interruptio
 - Design guide for every agent, `docs/memory/teaching-and-ui/design-words.md`: the owner's words (simple, professional, not flat ...) as exact changes, a tool screen apart from a show page, signs of AI, movement. Scores out of 10: `docs/memory/teaching-and-ui/critic-standard.md` (SCREENS 6.4 and 6.6; seven areas untried). Keyword detection unchanged on 136 test messages.
 - Two new looks wait for the owner's choice, nothing built: Practice and Tuner (private pictures in the team folder).
 
-## Live now: build 2026-12-23.955 (Claude, live since 25 December 2026, 02:18)
+## Live now: build 2026-12-23.956 (Claude, live since 25 December 2026, 02:26)
+- Cause: ticks are saved by line number, and only the built-in songs' own change of lines moved them.
+- `TICKS_FOLLOW` (js/library.js `readMove`, js/app.js `moveByLine`, the mover of the built-in songs, now shared): old lines are found by the time in the recording. By ear, its reviews, the last In time takes and From memory go along.
+- On 36 pairs of real readings with every second line learned: ticks on lines not wholly learned 205 of 431 -> 0 (all notes shown: 243 of 470 -> 0).
+- The song page that was open now shows the new lines at once (before: the old ones until the song was opened again).
+- Five new unit tests. In the real app: two lines learned, notes updated, looked at. Not tested on a real phone.
+- Way back: the restore tag before-956, or its switch off.
+
+## Before that: build 2026-12-23.955 (Claude, live since 25 December 2026, 02:18)
 - Cause: each correction was looked up by the old note's exact time and name; a new reading writes both slightly differently, so the correction was still on the phone but no longer counted.
 - `READ_KEEPS` and `MOVE_KEEPS` (js/note-edit.js `carryRead`, js/my-songs.js `saveMoved`): a correction goes to the same stroke, by its time in the recording and the pitch heard. On 100 pairs of real readings: lost 698 -> 3 of 1,971; on moves 97 -> 0 of 990; none went to another note.
 - 64 of the 1,971 belong to a stroke the new reading does not have: they wait and count again if a later reading has it.
