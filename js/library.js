@@ -383,7 +383,54 @@ function pacedPass(v, id = 'p1') {
 }
 // حب إيه "Main" is now its own version in js/songs/hob-eih.js (one recording, Mirror standard, 2026-11-26).
 // The old hand-edited Main (Player 4 with the hole closed) failed the gate and was removed.
+// PHRASE_LINES (2026-12-24, the owner: "so that they are perfect, so that anyone can ... go one by one"): the six songs of SONG_SET came
+// with the reader's page breaks as lines, one every 3 seconds or so: 60 of 117 cuts fell in the middle of a run and most rests lay inside
+// a line. Here a line ends where the music does. For every place between two groups of notes a value: the pause after the group (against
+// the song's usual step), a held or repeated home note, and the start of a turn of notes that comes back in the song (so the same tune
+// gives the same line each time). The best set of cuts wins; a line holds 3 to 12 notes and at most MAX groups (LINE_MAX, below), and a cut in a run
+// that goes straight on costs most. Notes, names and times never change. Only for a version that asks for it (phrases: true).
+// OFF: PHRASE_LINES.ON = false (the lines as written in the file, build 939).
+export const PHRASE_LINES = { ON: true, MAX: 8 };
+export function phraseLines(notes, home = null) {
+  const main = notes.filter((n) => n[3] !== 'g' && NOTES[n[1]]); if (main.length < 6) return notes;
+  const gaps = main.slice(1).map((n, i) => n[0] - main[i][0]).sort((a, b) => a - b), step = gaps[gaps.length >> 1];
+  const G = [];   // groups: the same note again within two steps
+  for (const n of main) { const g = G[G.length - 1]; if (g && g.key === n[1] && n[0] - g.last < 2 * step && g.n < 12) { g.last = n[0]; g.n++; } else G.push({ key: n[1], t: n[0], last: n[0], n: 1 }); }
+  const N = G.length, tone = NOTES[home] ? NOTES[home].midi : null, atHome = (g) => tone != null && Math.abs((((NOTES[g.key].midi - tone) % 12) + 18) % 12 - 6) < 0.3;
+  const four = new Map(), turn = (i) => (i >= 0 && i + 4 <= N ? G.slice(i, i + 4).map((g) => g.key).join(' ') : '');
+  for (let i = 0; i + 4 <= N; i++) four.set(turn(i), (four.get(turn(i)) || 0) + 1);
+  const times = (i) => four.get(turn(i)) || 0;
+  const worth = G.map((g, i) => {   // of a cut BEFORE group i
+    if (!i) return 0;
+    const a = G[i - 1], pause = (g.t - a.last) / step;
+    let v = pause < 1.25 ? -1.2 : Math.min(2.4, 1.6 * (pause - 1.25));
+    if (a.key === g.key && pause < 2) v -= 1.2;
+    if (atHome(a) && (a.n > 1 || pause >= 1.4)) v += 0.8;
+    if (times(i) > 1 && times(i) > times(i - 1)) v += 1;
+    return v;
+  });
+  const best = Array(N + 1).fill(-Infinity), from = Array(N + 1).fill(0); best[0] = 0;
+  for (let b = 1; b <= N; b++) {
+    let n = 0, inside = 0;
+    for (let a = b - 1; a >= 0 && b - a <= PHRASE_LINES.MAX; a--) {
+      n += G[a].n; if (a < b - 1) inside += Math.max(0, worth[a + 1] - 0.8);
+      if (n > 12 && b - a > 1) break;
+      const small = n < 3 ? 6 : n < 5 ? 0.7 : 0, v = best[a] + (a ? worth[a] : 0) - small - 0.6 * inside - 0.5;
+      if (v > best[b]) { best[b] = v; from[b] = a; }
+    }
+  }
+  const starts = []; for (let b = N; b > 0; b = from[b]) starts.unshift(G[from[b]].t);
+  let prev = null, k = 0;
+  return notes.map((n) => {
+    while (k < starts.length && n[0] >= starts[k] - 1e-6) k++;
+    const line = Math.max(1, k), out = [n[0], n[1], line, ...n.slice(3)];
+    if (n[3] === 'r' && prev && prev[2] !== line) out.splice(3, 1, ...(n.length > 4 ? [''] : []));
+    else if (!n[3] && prev && prev[1] === n[1] && prev[2] === line && prev[3] !== 'g') out[3] = 'r';
+    prev = out; return out;
+  });
+}
 function prepare(s) {
+  if (PHRASE_LINES.ON) for (const v of s.versions) if (v.phrases) for (const p of v.passes) p.notes = phraseLines(p.notes, s.maqamRead && s.maqamRead.tonic);
   // exercises: each version is its own exercise, so its pass id is the version id (progress is kept per pass)
   for (const v of s.versions) if (v.lines && !v.passes) v.passes = [pacedPass(v, s.exercise ? v.id : 'p1')];
   if (!s.exercise && !s.versions.some((v) => v.id === 'simple')) {

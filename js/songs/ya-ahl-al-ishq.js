@@ -10,7 +10,7 @@ export default {
   maqam: 'Bayati on Re',
   maqamRead: { family: 'Bayati', tonic: 're', or: null },
   versions: [{
-    id: 'main', name: 'Main', measured: true,
+    id: 'main', name: 'Main', measured: true, phrases: true,
     about: 'The whole song as the player plays it.',
     source: 'Read from one recording; every note checked against its sound. 241 notes.',
     passes: [{ id: 'p1', title: 'Whole song', end: 55.471,

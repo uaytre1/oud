@@ -10,7 +10,7 @@ export default {
   maqam: 'Kurd on Re',
   maqamRead: { family: 'Kurd', tonic: 're', or: null },
   versions: [{
-    id: 'main', name: 'Main', measured: true,
+    id: 'main', name: 'Main', measured: true, phrases: true,
     about: 'The whole song as the player plays it.',
     source: 'Read from one recording; every note checked against its sound. 366 notes.',
     passes: [{ id: 'p1', title: 'Whole song', end: 92.504,
