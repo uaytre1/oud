@@ -9,6 +9,7 @@ forgotten and each can be taken back alone). Older ones: `STATE.md`. All switche
 
 | Version | Date | What changed | Switches | Tag of the version before it |
 |---|---|---|---|---|
+| 945 | 2026-12-23 | The app listens in the tuning you set, in steps of 1 Hz | DOZAN | restore/before-945 |
 | 944 | 2026-12-23 | A finished song that could not be saved is not lost any more | SAFE.UNSAVED_KEPT | restore/before-944 |
 | 943 | 2026-12-23 | A calmer lesson: string and finger once, under the note | SF_CLEAN | restore/before-943 |
 | 942 | 2026-12-23 | String and finger (S1 F1) under every note on every screen, with a switch in Settings | SF_ALL | restore/before-942 |
