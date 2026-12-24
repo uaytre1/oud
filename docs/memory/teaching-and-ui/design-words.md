@@ -5,6 +5,9 @@ For every agent (Claude, Codex, Antigravity), before any design work. The owner 
 Never ask "what do you mean by professional?". Exact sizes and colours of our app: `docs/memory/teaching-and-ui/quality.md`. Scoring: `docs/memory/teaching-and-ui/critic-standard.md`.
 
 ## 0. First: what is this screen for?
+
+Not a screen but a logo, a brand, a post, a poster or a cover? Go to `docs/memory/teaching-and-ui/brand-and-posts.md`.
+The private references are sorted the same way (`app-screens`, `show-pages`, `motion`, `posts-and-graphics`, `branding`): open only the folder of the job.
 | | TOOL: one comes to do something | SHOW: one comes to feel or decide something |
 |---|---|---|
 | Ours | Lesson, Tuner, Practice, Songs, Upload, Settings | Welcome, first success, song finished, a web page about the app, videos |
@@ -19,7 +22,7 @@ Never ask "what do you mean by professional?". Exact sizes and colours of our ap
 | They say | It means here | Do this | Check |
 |---|---|---|---|
 | simple, minimal, clean | fewer things to look at, not smaller or paler things | name the ONE thing the screen is for; remove, join or move behind "More" whatever does not serve it; then use the free room to make that one thing bigger | things to tap 9 or fewer (a set of equal things, like the six strings or the tab bar, counts as one); at most 4 choices where one must decide; one main thing; nothing they use got lost |
-| professional | nothing looks accidental | one left edge; gaps only 4, 8, 12, 16, 24, 32, 48 (a drawing such as strings or a scale has its own measure); at most 5 text sizes; the same thing looks the same everywhere; optical centring of icons | lay a grid over the picture: 0 breaks |
+| professional | nothing looks accidental | at most 3 invisible lines that things stand on (draw every left and right edge and count; put icons on one, words on the next); gaps only 4, 8, 12, 16, 24, 32, 48 (a drawing such as strings or a scale has its own measure); at most 5 text sizes; the same thing looks the same everywhere; optical centring of icons | lay a grid over the picture: 0 breaks |
 | nice, beautiful, premium | one thing is special, the rest is quiet | one picture, big word or movement carries the screen; real material (wood, string, Arabic letters), not effects | cover it with a hand: does the screen still look like any app? Then it is missing |
 | plain, boring, empty | no focal point, or small things lost in room | make the main thing 1.5 to 2 times bigger, move related things together; do NOT add decoration | the main thing fills at least a third of the free height (on every screen read from a metre away, not only on a dull one) |
 | flat, too plain, needs depth | everything lies on one level, nothing is made of anything | TOOL: two levels of ground, light from one side, a real photo or drawing where the subject is; no texture under notes or text. SHOW: one background from the subject (part 3b) | text on it still 4.5:1, measured at its brightest spot |
