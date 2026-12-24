@@ -54,6 +54,11 @@ the teacher's video says the same. Claimed only: "warmer" and "sharper" sound, I
 4. The tuner compares in octaves. Two strings with the same name (صول 2 and 5; دو 1 and 6; فا 0 and 5) can be mixed up: known for صول. On a
    فا فا oud this will happen for فا unless the octave is used. (Expected, not yet measured.)
 
+Corrected on 24 December 2026, each with a switch in `SHOW` (`js/notes.js`), tests in `tools/ci/unit/show.test.mjs`:
+the neck is drawn with the strings chosen in Settings (it always took 5 = صول, 6 = فا); a note under the lowest string says "Lower than string 6"
+instead of another oud's place; the editor and the lesson say the same place. **Finger of a quarter tone:** no rule is written. The app says finger 2
+for سي½♭, مي½♭ and فا½♯ on strings 2, 3 and 3 (3.3 to 3.5 half steps), and finger 3 for the same distance on strings 5 and 6. A teacher's question, not changed.
+
 ## What to build, each a version of its own, with a switch
 1. **"Your oud" question, with a picture:** five strings, دو دو or فا فا; then string 5: فا, صول or مي (heard by the tuner, not assumed). The tuner, lessons and sheet follow it.
    Someone who already chose their strings keeps them. Nobody's saved choice is changed.
