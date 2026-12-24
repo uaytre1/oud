@@ -19,7 +19,13 @@ Private investigation only. No change to the published build. Upload interruptio
 - More videos (2026-12-13, lead): a named mordent (Oud Soloist part two), the reversed risha slowly with down / up said, slides and vibrato without talking, and 20 down + 20 up plucks on one note would let these be labelled (research/technique-videos-2026-12-13/TECHNIQUES.md section F).
 - By ear (critic, 2026-12-12): (1) your ±0.45 "right" window accepts Bayati's مي½♭ anywhere between مي♭ and مي; tighten to ±0.30 on quarter tones? (2) Fade the higher/lower help in Blind round 3 and in Review (research says less help sticks better)? (3) Fold the new echo game into the existing "Notes by ear" practice (with the drone) instead of a third by-ear game?
 
-## Live now: build 2026-12-23.941 (Claude, live since 24 December 2026, 18:19)
+## Live now: build 2026-12-23.942 (Claude, live since 24 December 2026, 18:57)
+- `SF_ALL` (`js/notes.js`, `style-sf.css`): string and finger (S1·F1, S1·open) under every note on the listening and playing screens; on by default, one switch in Settings. By ear and Call and response show it only together with the name.
+- Checks: all release checks pass, 466 unit tests, update 941 to 942, public files the same. Builder: 699 moving chips and 120 song lines at phone size without overflow; the big note no longer covers the hint line. An independent check was still running at the release. Not tested on a real phone.
+- Way back: the restore tag before-942, or `SF_ALL` off.
+- Known in 941 (independent check, being mended): a finished song the phone refused to save is lost when another file is chosen, or when the update bar is tapped.
+
+## Before that: build 2026-12-23.941 (Claude, live since 24 December 2026, 18:19)
 - New in 941: **uploads are never lost, doubled or silent** (`SAFE`, 17 switches, js/safe.js) and **read faster with the same notes** (`SAME_FAST`). Measured by its builder on the Mac: a 115 s recording 186 s before, 98 s after; 18 of 18 recordings with known notes give the same bytes. Release checks and 460 unit tests pass, the update from 940 too. Not tested: a real phone; the independent check of this lane was still running at release.
 - To go back: the SAFE switches one by one, SAME_FAST.ON false, or restore/before-941 (build 940).
 - Next: lanes dozan, sf, sixsongs, byear, then the lesson repairs; the free tuner.
