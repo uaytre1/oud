@@ -308,7 +308,8 @@ LOOPS = ('GAUNTLET LOOP', 'RATCHET', 'RALPH LOOP', 'EVALUATOR-OPTIMIZER')
 # He says "simple" or "professional"; what that is in sizes and gaps stands in one page, for Claude and Codex alike (owner, 2026-12-25).
 DESIGN_WORDS = ('REFERENCE HUNT', 'SHOTGUN UI', 'DIRECTIONAL VERBS', 'REFINE VS REDESIGN', 'UI AUDIT')
 DESIGN_NOTE = ('DESIGN: before anything else read docs/memory/teaching-and-ui/design-words.md in full. Turn his word (simple, professional, plain, crowded, weird, cheap, nicer ...) into the exact changes '
-               'yourself, never ask what he means by it; build by its part 5; look at your own picture and mend the exact faults, at least 2 rounds, before you show it.')
+               'yourself, never ask what he means by it; build by its part 5; look at your own picture and mend the exact faults, at least 2 rounds, before you show it. '
+               'A logo, brand, post or poster: docs/memory/teaching-and-ui/brand-and-posts.md too.')
 # Comes with every message as a question, so the agent decides by meaning; lists of phrases missed 7 of 24 ("make it prettier") (owner: "I want the detection to be smart").
 DESIGN_ASK = 'Is any part of it about how something looks, feels to use or moves, in whatever words? Then that part is design. '
 
