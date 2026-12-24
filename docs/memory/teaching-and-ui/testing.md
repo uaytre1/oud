@@ -145,3 +145,10 @@ Not tested by an agent: the owner's real iPhone mic in his room (he tests and se
 - Loop is stored per song (`oudcoach.loop.<song id>`, on by default), not `oudcoach.loop`.
 - Page tests that drive the judge directly (`practice.waitNote`, `practice.alongNote`, `practice.played` + `stop()`) are
   exact and fast; examples in the session tests of builds 2026-12-11.21-.35 (logs/latest.md).
+
+## Listen on one line of a recording (LINE_EDGE, on since build 959)
+- The app's own `real.playNotes` on a made clock, 60 and 30 frames a second, 4 speeds, every line and pair of lines of 50 real uploads and of
+  the four older songs with a recording: the next line's first note began in 21,504 of 21,504 and 1,768 of 1,768 line ends, with LINE_EDGE in 0.
+  The line keeps its last note at least 0.12 s, or, when the next line comes sooner than 0.15 s after it, all its time but the last 30 ms.
+- Today's six songs play in the app's own sound: 331 lines, 0 with a foreign note, before and after. Unit test: `tools/ci/unit/line-edge.test.mjs`.
+- On an iPhone a page cannot set the volume of a recording: it ends there without the fade. Not tried on one.

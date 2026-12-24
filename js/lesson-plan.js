@@ -95,3 +95,18 @@ export function noteToWatch(items, extras = []) {
   const told = bad.filter((it) => !it.ref.rep), missed = told.find((it) => it.status === 'missed'); if (missed) return `${missed.ref.ar} not heard`;
   return told.length ? `${told[0].ref.ar} a little ${told[0].cents < 0 ? 'low' : 'high'}` : null;
 }
+// LINE_EDGE (2026-12-24, critic K3): Listen on a line of a recording (his uploads) always played the start of the NEXT line's first note
+// (the end was that note itself, seen once a frame) and, on most lines, the last note of the line before. ON: the line fades out before
+// the next note is struck and begins after the note before; a last note that is followed at once keeps all its time but the last 30 ms.
+// On one phone: localStorage 'oudcoach.lineEdge' = 'true' / 'false'. Off: as it was.
+export const LINE_EDGE = true;
+export const lineEdgeOn = () => { let v = null; try { v = globalThis.localStorage?.getItem('oudcoach.lineEdge') ?? null; } catch (_) { v = null; } return v === null ? LINE_EDGE : v === 'true'; };
+const EDGE = { LEAD: 0.2, FADE: 0.06, KEEP: 0.12, SAFE: 0.03 };   // s: end this long before the next note, fade, always keep this much of the last note (as heard); SAFE: never nearer to a foreign note (in the recording)
+// where the sound of these notes begins (a) and ends (b, null = nothing follows) in the song's time; down: the length of the fade there.
+// before, next: the notes on either side of them, or null
+export function lineEdge(notes, before, next, speed) {
+  const t = notes[0].t, last = notes[notes.length - 1].t;
+  const a = before ? Math.max(t - 0.3, Math.min(t - EDGE.SAFE, Math.max(before.t + EDGE.SAFE, Math.min(t - 0.05, before.t + 0.12)))) : t - 0.3;
+  const b = next ? Math.min(next.t - EDGE.SAFE, Math.max(last + EDGE.KEEP * speed, next.t - EDGE.LEAD * speed)) : null;
+  return { a, b, down: next ? Math.max(0.001, Math.min(EDGE.FADE * speed, (b - last) / 3)) : 0 };
+}

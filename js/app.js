@@ -27,7 +27,7 @@ import { tightSigns } from './note-signs.js';
 import { createCoach } from './coach.js';
 import { EAR_STUDY } from './ear-exercises.js';
 import { LESSON_VIEW, createLessonView } from './lesson-view.js';
-import { joinedAfter, notesForSection, planLesson, practiceSpeeds, slowRunOk, nextSlowRun, slowPassed, timeClean, timePassed, timeStars, PASS, PASS_TEXT, SAME_FAULT_N, faultRun, CLEAN_TRUE, noteToWatch } from './lesson-plan.js';
+import { joinedAfter, notesForSection, planLesson, practiceSpeeds, slowRunOk, nextSlowRun, slowPassed, timeClean, timePassed, timeStars, PASS, PASS_TEXT, SAME_FAULT_N, faultRun, CLEAN_TRUE, noteToWatch, lineEdgeOn, lineEdge } from './lesson-plan.js';
 import { registerOffline, activateUpdate } from './offline.js';
 import { loadNoteCues, noteCue } from './note-cues.js';
 import { dropRemoved, openEditor, openNoteChange, noteChangeOn, editedRaw, editedPass, readKeepsOn } from './note-edit.js';
@@ -3056,9 +3056,11 @@ const real = {
     player.stop(); this.stop();
     const s0 = this.start(), last = notes[notes.length - 1];
     const nxt = chart[last.i + 1];
-    const a = s0 + notes[0].t - 0.3;
-    const b = nxt ? s0 + nxt.t : this.mode === 'oud' ? Infinity : s0 + pass.end + 0.1;
+    const edge = lineEdgeOn() ? lineEdge(notes, chart[notes[0].i - 1] || null, nxt || null, speed) : null;   // LINE_EDGE (js/lesson-plan.js)
+    const a = s0 + (edge ? edge.a : notes[0].t - 0.3);
+    const b = nxt ? s0 + (edge ? edge.b : nxt.t) : this.mode === 'oud' ? Infinity : s0 + pass.end + 0.1;
     const v = this.el;
+    v.volume = 1;   // LINE_EDGE fades the end (a phone that does not let a page set the volume simply stops early)
     v.playbackRate = speed; v.preservesPitch = true; v.webkitPreservesPitch = true;
     // Stop then Play continues where it stopped (owner, 2026-12-03: "if you stop it and play again, it goes back at the
     // start. I want to be able to continue from wherever the user wants"): the same stretch resumes from the point it
@@ -3083,6 +3085,11 @@ const real = {
       }
       if (cur) { showNow(cur, notes); musicMotion.frame(tt, notes, ci, v.playbackRate || 1); }   // MUSIC_MOTION on the video's clock
       else if (!musicMotion.led) musicMotion.lead(notes[0], (notes[0].t - tt) / (v.playbackRate || 1) - LAND);
+      if (edge && nxt) {
+        v.volume = Math.max(0, Math.min(1, (b - v.currentTime) / edge.down));
+        const left = (b - v.currentTime) / speed;   // a frame can come 33 ms late: the last stretch goes by a timer
+        if (left < 0.07 && !this.cutT) this.cutT = setTimeout(() => { this.cutT = 0; if (gen === this.gen) done(); }, Math.max(0, left * 1000));
+      }
       if (v.currentTime >= b) { done(); return; }
       this.raf = requestAnimationFrame(tick);
     };
@@ -3091,6 +3098,7 @@ const real = {
   },
   stop() {
     if (this.playing && !this.el.paused) this.resume = { key: this.playing, t: this.el.currentTime };   // where it was stopped
+    clearTimeout(this.cutT); this.cutT = 0;   // LINE_EDGE
     this.playing = null; this.gen = (this.gen || 0) + 1; this.el.onended = null; this.el.pause(); cancelAnimationFrame(this.raf); musicMotion.reset();
   },
 };

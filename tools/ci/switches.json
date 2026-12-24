@@ -132,6 +132,7 @@
  "late-strokes.js LATE_STROKES.PREV2": false,
  "late-strokes.js LATE_STROKES.DRUM": true,
  "lesson-plan.js CLEAN_TRUE": true,
+ "lesson-plan.js LINE_EDGE": true,
  "lesson-view.js LESSON_VIEW": false,
  "library.js SONG_SET.NEW": true,
  "library.js SIMPLE_XN.ON": true,
