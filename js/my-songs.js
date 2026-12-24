@@ -962,6 +962,7 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
   // again: an upload already saved (READ_AGAIN, 2026-12-04, the lead: an old upload "gets the live fixes and a log"):
   // its saved recording is read by today's app; the song keeps its id, name and recording, its notes are replaced
   async function start(file, again = null, allowSpeech = false) {
+    if (job?.state === 'work' && safeOn('ONE_READING')) { toast('Another recording is being read. Try again when it is ready.', 4000); return; }   // the words of Read again
     if (job?.saving) return;
     cancelImport();
     const ticket = ++request;

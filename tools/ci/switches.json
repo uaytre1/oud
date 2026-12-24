@@ -246,6 +246,7 @@
  "repick.js BURSTS.WRITE": true,
  "rhythm.js RHYTHM.ON": true,
  "safe.js SAFE.SAVE_AGAIN": true,
+ "safe.js SAFE.ONE_READING": true,
  "shade-run.js SHADE_RUN.ON": true,
  "study.js LOOKS.ON": true,
  "study.js ASTRA.SEARCH": true,

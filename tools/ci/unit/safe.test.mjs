@@ -95,3 +95,9 @@ test('off: the browser\'s own words, and no way to save', off('SAVE_AGAIN', asyn
   const up = screen(); up.start(clip()); await until(() => world.workers.length); db.refuse = 'songs'; await ended();
   assert.match(text(), /backing store/); assert.ok(!button(/Save again/));
 }));
+
+// ---- ONE_READING
+const second = async () => { world.worker = 'hold'; const up = screen(); up.start(clip(1000, 'first one.m4a')); await until(() => world.workers.length); await wait(20);
+  up.start(clip(2000, 'second one.m4a')); await wait(60); world.workers[0].finish(); await wait(60); if (world.workers[1]) { world.workers[1].finish(); await wait(60); } return (await mySongs.all()).map((r) => r.song.title); };
+test('a second recording never drops the one being read, and says so', async () => { assert.deepEqual(await second(), ['first one']); assert.match(world.said.join(), /Another recording is being read/); });
+test('off: the first is dropped without a word', off('ONE_READING', async () => { assert.deepEqual(await second(), ['second one']); assert.equal(world.said.length, 0); }));

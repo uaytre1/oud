@@ -3,6 +3,7 @@
 // reading: no note, level, maqam or tuning changes. Each fault was made to happen on purpose in the real page first.
 export const SAFE = {
   SAVE_AGAIN: true,     // the last step (saving) was refused, as on a full phone: the finished song is kept in memory, said plainly, and saved by a tap; before: the browser's own words, and minutes of reading gone
+  ONE_READING: true,    // a second recording chosen while one is read (a song page's "Load the recording"): refused in words, the first goes on; before: the first was dropped, or during the save the second, without a word
 };
 export function safeOn(key) {
   let v = null;
