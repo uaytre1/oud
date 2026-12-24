@@ -154,7 +154,11 @@ if (OLD_UPLOADS_GONE && !store.get('oldUploadsGone')) {
 for (const r of await shortNames(await mySongs.all())) { try { addSong(r.song); } catch (e) { noteErr(e, 'addSong upload ' + (r && r.id)); } }   // review T3: a saved upload that fails to load leaves a trace
 if (store.get('introSeen')) keepData();   // KEEP_DATA: a returning player's songs, takes and progress are kept (no prompt in Safari or Chrome)
 { const t = store.get('testSong'); if (t && t.versions) addSong(t); }   // tests only: tools/run_test.js MYSONG=<song.json>
-setSong(SONGS.find((s) => s.id === store.get('song')) || SONGS[0]);
+{ // SONG_SET: a remembered song that is no longer in the list stays remembered (the way back finds it) until another song is opened
+  const was = store.get('song'), home = store.get('homeSong'), s = SONGS.find((x) => x.id === was);
+  setSong(s || SONGS[0]);
+  if (was && !s) { store.set('song', was); if (home) store.set('homeSong', home); }
+}
 const lineCount = () => linesOf(pass.notes).length;
 const sectionNotes = () => notesForSection(pass.notes, lineNo);
 // every pick of the version (extras and repeats too), for playback that sounds like the real player
