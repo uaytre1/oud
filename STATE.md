@@ -29,7 +29,14 @@ Private investigation only. No change to the published build. Upload interruptio
 - Build 949 (six songs in shorter lines) is not ready: moving saved progress to the new lines keeps only 182 of 335 lines practised alone, finished ones too; `lessonEvidence` is not moved at all. Everything is paused until the owner says go on; a full handoff for the next chat is written (private team folder).
 - Way back: tag before-words-1225.
 
-## Live now: build 2026-12-23.953 (Claude, live since 25 December 2026, 02:06)
+## Live now: build 2026-12-23.954 (Claude, live since 25 December 2026, 02:15)
+- Cause: under 12 sure notes the namer (js/maqam-name.js) gives no name; the song then kept the reader's first name, and "the namer said nothing" was stored as "sure".
+- `SHOW.MAQAM_FEW` (js/notes.js `fewForMaqam`). Real app, four clips made of real plucks: 8 notes "Bayati" -> "Possible Bayati"; 9 notes "Kurd" -> "Possible Kurd"; 10 notes "Hijaz or Nahawand" the same; 24 notes "Bayati" the same.
+- No note changes. The ear exercises no longer build a scale on such a guess.
+- Four new unit tests. Not tested on a real phone.
+- Way back: the restore tag before-954, or its switch off.
+
+## Before that: build 2026-12-23.953 (Claude, live since 25 December 2026, 02:06)
 - Cause: the loop used one mark for two things. 80 % of the notes is the mark to go on (settled, unchanged); the word "Clean!" was tied to the same mark, so the note was never named.
 - `CLEAN_TRUE` (js/lesson-plan.js `noteToWatch`). A made player with one wrong note on a seven-note line: before "Clean! Faster: 70%", "Clean! Faster: 80%"; now "Watch ري" both times. All right: still "Clean!". Speeds, ticks and stars as before.
 - A quick repeat the microphone may have missed is not named ("Good!"), unless another note sounded in its place.
