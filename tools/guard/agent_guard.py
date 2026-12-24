@@ -312,6 +312,8 @@ def words_note(prompt):
                 'Lean towards naming one: he would rather see a wrong guess than a missed one (a guess alone never publishes, deletes or redesigns). '
                 'He never picks a loop or a method, you do. Name only what you really do now; if it goes on from before, say "Running: still <word>". '
                 'Choose by what he means, not by his exact words: any phrase match added under this list can be wrong. '
+                'Before you choose, split his message into its separate wishes and questions: each one gets done or answered, also the small one in passing. A later word replaces an '
+                'earlier one, "maybe" is an idea and not an order, a word that makes no sense is misheard (say it aloud). At the end say what was not done. '
                 'Name at most two processes. The line comes first, before you open any file; then read the steps in docs/memory/core/code-words.md, or, '
                 'if the word is not there, in tools/guard/agent-protocols.md (our own version wins). Tell him the result in plain words, no jargon.\n'
                 + '; '.join(f'{w} = {want}' for want, w in rows))

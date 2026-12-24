@@ -21,6 +21,7 @@ Private investigation only. No change to the published build. Upload interruptio
 
 ## 25 December 2026 (Claude): how the agents work, no app change
 - On main, app still build 948: each reply starts with what runs; the night page is shown again after a chat was shortened and holds the night's chat while goals are open; the owner's repeated wishes load at every Claude start (`docs/memory/core/standing-rules.md`).
+- A new feature starts with a look if it exists and questions in detail (NEW FEATURE); an agent picks the right word about 8 in 10 times on unseen messages.
 - The words are learned from their judged messages; a loop, its steps and the usage plan come back after a chat was shortened.
 - Tested with unit tests and made-up nights. Not tested: a real night, Codex (it needs the owner's `/hooks` yes once).
 - Found by a fresh review, not fixed: "Tighten" on a right low فا with 5 strings; "Clean!" after a wrong note; a computer voice read as a song; Update the notes can lose corrections; under 12 confident notes 948's maqam check does not run, so a wrong "sure" is still possible there.

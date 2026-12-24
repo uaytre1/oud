@@ -124,6 +124,14 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 
 # The last seven days (newest first)
 
+### 2026-12-25 (fourth) [claude] A new feature starts with questions in detail; three more words; his message is split first (no app change, build 948)
+- Changed: `docs/memory/core/code-words.md` (new: NEW FEATURE with the detailed questions, EAR REPORT, PULSE CHECK, CHECK THE CLAIMS), `tools/guard/agent_guard.py`
+  (split his message into its wishes and questions first; from his Pro Prompting project), `docs/memory/core/standing-rules.md` (a new feature may take more than 3 questions).
+- Measured on unseen messages: feature requests among the 4 guesses 59 of 77. A fresh agent choosing by meaning, third sample: 31 of 40 (feature requests 9 of 10);
+  the second sample's 35 of 40 was on the lucky side, so about 8 in 10. It still names something on 14 of 20 messages that need nothing.
+- Tried, not kept: splitting the message inside the detector gave only 0 to 2 points.
+- Tested: all unit tests. Not tested: a real feature talk, Codex.
+
 ### 2026-12-25 (third) [claude] The words are learned from the owner's messages; a loop is not dropped; usage plan and oud wishes are rules (no app change, build 948)
 - Changed: `tools/guard/word_guess.py` (new: learns from judged messages; those and the model stay in the private team folder), `tools/guard/agent_guard.py`
   (the "Running:" word is read back from the chat itself, its steps return after a chat was shortened, a loop is asked about once after each message),

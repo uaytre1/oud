@@ -40,8 +40,11 @@ test('"until it is perfect" runs the loop that always ends', () => {
 });
 test('everyday words are heard, also for the words of agent-protocols.md', () => {
   for (const [said, word] of [['im gonna go to sleep now', /NIGHT SHIFT/], ['im scared it will forget', /FRESH CHAT CHECK/], ['it is still not fixed', /DOOM LOOP/],
-    ['make the page look nicer', /REFERENCE HUNT/], ['imma sleep now', /NIGHT SHIFT/], ['why isnt it moving', /RCA/], ['too much stuff on the page', /DIRECTIONAL VERBS/], ['are you sure', /PROOF OF WORK/]])
+    ['make the page look nicer', /REFERENCE HUNT/], ['imma sleep now', /NIGHT SHIFT/], ['i have an idea for the app', /NEW FEATURE/], ['did it stop', /PULSE CHECK/], ['ask me in detail', /INTERVIEW FIRST/], ['why isnt it moving', /RCA/], ['too much stuff on the page', /DIRECTIONAL VERBS/], ['are you sure', /PROOF OF WORK/]])
     assert.match(say(said).split('HIS WORDS, TRANSLATED')[1] || '', word, said);
+});
+test('"new feature" brings the steps: look if it exists, then ask in detail', () => {
+  assert.match(say('I want to implement a new feature where I can play'), /does the app have it already[^]*one question at a time/);
 });
 test('Claude gets the same words as Codex', () => {
   assert.match(say('error analysis', 'agent_guard.py'), /Group the causes and count them/);

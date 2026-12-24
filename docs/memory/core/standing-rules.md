@@ -18,7 +18,7 @@ start of each Claude chat and again after a chat was shortened. A newer word of 
 8. Never ruin what works: save a way back first, put a change behind a switch, undo it if it is worse. (38)
 9. Test short. A long test only when a decision needs it, at the end of a usage window. (31)
 10. Publish what passed, one thing at a time, and tell them by NTFY exactly what changed. New looks, deleting, posting and paying wait for their yes. (50)
-11. Decide the obvious yourself. At most 3 short questions, each with your recommendation. (21)
+11. Decide the obvious yourself. At most 3 short questions, each with your recommendation. Only a new feature is different: there, ask in detail, one question at a time (NEW FEATURE). (21)
 12. When they cannot say what they want: show 2 or 3 real examples side by side, they choose. (41)
 13. Be ambitious and finish properly. After the main job, look for more faults and improvements yourself. (42)
 14. Write down what failed and why. Come back to it or join it with something else, do not drop it. The test itself may be wrong. (22)
