@@ -29,7 +29,15 @@ Private investigation only. No change to the published build. Upload interruptio
 - Build 949 (six songs in shorter lines) is not ready: moving saved progress to the new lines keeps only 182 of 335 lines practised alone, finished ones too; `lessonEvidence` is not moved at all. Everything is paused until the owner says go on; a full handoff for the next chat is written (private team folder).
 - Way back: tag before-words-1225.
 
-## Live now: build 2026-12-23.951 (Claude, live since 25 December 2026, 01:54)
+## Live now: build 2026-12-23.952 (Claude, live since 25 December 2026, 01:58)
+- Cause: the app takes صول for string 5 until somebody says otherwise (js/notes.js STRING5_OPTIONS); a right low فا was therefore "far too low".
+- `LOW5_ASK` (js/tuner.js), real plucks moved to pitch, 160 sessions (صول فا مي ري on string 5, right or off, two pitches of A, four orders of plucking): "Tighten" to a string that is not too low 40, now 0; asked without need 0; wrong word after the answer 0. Six strings: 20,913 looks identical to 951; switched off: identical.
+- Also mended: after a tuning is changed, the old reading against the old goal is not shown any more.
+- The question uses the sheet the tuner already had, at 390 and 320 px without scrolling. Left as it is: on a 6-string oud a string 5 tuned to مي is read as string 6 فا, a half step low.
+- Test changed: tuner.test.mjs has two new tests, the old file is in tools/old-tests. Not tested on a real phone or a real 5-string oud.
+- Way back: the restore tag before-952, or its switch off.
+
+## Before that: build 2026-12-23.951 (Claude, live since 25 December 2026, 01:54)
 - Cause, measured: until a new pluck has settled, the screen kept the verdict of the pluck before; on a pluck that never settled it stayed up to 2.8 s. "Tighten" on a string that is already too high can snap it.
 - `OLD_WORD` (js/tuner.js), on 840 real plucks moved to pitch: "Tighten" to a string that is too high 27, now 0. Names, questions and ticks the same; commands against the need 47, now 20; 216 normal plucks the same (10 asked, 0 wrong). Switched off: 20,913 looks identical to 950.
 - Not tested on a real phone or a real oud tonight.
