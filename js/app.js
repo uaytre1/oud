@@ -6,7 +6,7 @@ import { createPhraseStudy } from './phrase-study.js';
 import { initStudy, woodPlate, doubleCourse, astraOn, ASTRA } from './study.js';
 import { songSearch, songTerms } from './song-search.js';
 import { STRINGS, STRING5_OPTIONS, STRING6_OPTIONS, TUNING_PRESETS_6, validS6Index, nameOf, NOTES, placeLow, isoWord, maqamLabel, SHOW, homePcOf, isHomePc, openMidi, maqamSaid, familySaid, maybeMaqam, sfOn, setSf, sfHTML, sfText } from './notes.js';
-import { SONGS, EXAMPLE_SONG, WANTED, buildPass, linesOf, groupsOf, xLabel, touchLabel, clearBuilt, useSong, addSong, removeSong, LINE_SPLIT, linesLike, PHRASE_LINES, phraseMove, moveTicks, moveEar } from './library.js';
+import { SONGS, EXAMPLE_SONG, WANTED, buildPass, linesOf, groupsOf, xLabel, touchLabel, clearBuilt, useSong, addSong, removeSong, LINE_SPLIT, linesLike, PHRASE_LINES, phraseMove, carryTicks, carryEar } from './library.js';
 import { mySongs, createUpload, shortNames, exportUploads, renameMine, decideMoment, moveChoices, moveMine, heardNames } from './my-songs.js';
 import { setRisha, loadPlucks, plucksReady, playPlucks, stopPlucks, ornamentNotes } from './plucks.js';
 const PLUCKS_ON = true;    // his plucks in Listen (owner, 2026-11-29: yes, put them live); docs/memory/songs-and-audio/upload-in-app.md
@@ -230,15 +230,33 @@ if (LINE_SPLIT && !store.get('mig.lineSplit')) {
   }
   prog.all = out; store.set('prog', out); store.set('mig.lineSplit', 1);
 }
-// PHRASE_LINES (js/library.js): the six songs of 24 December got other lines, so their ticks move with the notes, once, and back when
-// the switch is turned off. A new line stays ticked only when every note of it stood in a ticked line.
+// PHRASE_LINES (js/library.js): the six songs of 24 December got other lines, so what was practised moves with the notes, once, and back
+// when the switch is turned off. A new line stays finished only when every note of it stood in a finished line; a line practised in part is
+// begun. Everything kept by line number moves: the ticks, By ear and its reviews, the last In time takes, From memory. "lines.kept" is the
+// copy from before the move, for the way back.
 if (store.get('lines.phrase', false) !== PHRASE_LINES.ON) {
-  let all = prog.all, ear = store.get('byear.lines', {}), due = store.get('byear.review', {});
-  for (const s of SONGS) try {
-    const vid = pickVersion(s).id, move = phraseMove(s, vid); if (move) all = moveTicks(all, s, move);
-    for (const v of s.versions) { const m = phraseMove(s, v.id); if (m) { ear = moveEar(ear, s, v.id, m); due = moveEar(due, s, v.id, m); } }
-  } catch (e) { noteErr(e, 'lines.phrase ' + s.id); }
-  prog.all = all; store.set('prog', all); store.set('byear.lines', ear); store.set('byear.review', due); store.set('lines.phrase', PHRASE_LINES.ON);
+  const moves = []; for (const s of SONGS) for (const v of s.versions || []) try { const m = phraseMove(s, v.id); if (m) moves.push([s, v.id, m]); } catch (e) { noteErr(e, 'lines.phrase ' + s.id); }
+  const ids = new Set(moves.map(([s]) => s.id)), ours = (o) => Object.fromEntries(Object.entries(o).filter(([k]) => ids.has(k.split('/')[0])));
+  const mems = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith('oudcoach.mem.') && ids.has(k.slice(13).split('|')[0])) mems[k.slice(13).split('|').join('/')] = store.get(k.slice(9), 0); } } catch (_) {}
+  const now = { prog: prog.all, 'byear.lines': store.get('byear.lines', {}), 'byear.review': store.get('byear.review', {}), lessonEvidence: store.get('lessonEvidence', {}), mem: mems };
+  const last = store.get('lines.kept', null), next = {}, kept = {};
+  for (const [name, all] of Object.entries(now)) {
+    let out = all; const k = last && last[name];
+    for (const [s, vid, m] of moves) try { if (name !== 'prog') out = carryEar(out, s, vid, m, k); else if (vid === pickVersion(s).id) out = carryTicks(out, s, m, k); } catch (e) { noteErr(e, 'lines.phrase ' + name + ' ' + s.id); }
+    next[name] = out; kept[name] = { was: ours(all), gave: ours(out) };
+  }
+  if (!store.set('lines.kept', kept)) try { localStorage.removeItem('oudcoach.lines.kept'); } catch (_) {}   // a full phone: the move matters more than the copy, and an older copy would be wrong
+  {
+    prog.all = next.prog;
+    for (const name of Object.keys(now)) if (name !== 'mem') { if (name === 'prog' || Object.keys(now[name]).length || Object.keys(next[name]).length) store.set(name, next[name]); }
+    const memKeyOf = (k) => 'mem.' + k.split('/').join('|');
+    for (const k of Object.keys(mems)) if (!(k in next.mem)) try { localStorage.removeItem('oudcoach.' + memKeyOf(k)); } catch (_) {}
+    for (const [k, v] of Object.entries(next.mem)) store.set(memKeyOf(k), v);
+    const newLine = (id, vid, l) => { const m = moves.find(([s, v]) => s.id === id && v === vid); return !m || !/^\d+$/.test(String(l)) ? l : (m[2].same.find(([, o]) => o === +l) || [])[0]; };
+    for (const k of ['memLine', 'memPrev']) { const a = store.get(k, null); if (a && ids.has(a.song)) { const l = newLine(a.song, a.version, a.line); store.set(k, l == null ? null : { ...a, line: l }); } }
+    const g = store.get('guidedLesson'); if (g && (g.items || []).some((it) => ids.has(it.song) && it.section && it.section !== 'all')) store.set('guidedLesson', null);   // today's plan is made again with the new lines
+    store.set('lines.phrase', PHRASE_LINES.ON);
+  }
 }
 const starsFor = (speed) => (speed >= 1 ? 3 : speed >= 0.8 ? 2 : 1);
 // How many picks Slowly asks for in a group of repeated notes (فا ×4). A repeat that comes less than 0.15 s after the

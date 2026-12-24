@@ -468,18 +468,53 @@ export function phraseMove(s, vid, on = PHRASE_LINES.ON) {
   const ms = (n) => Math.round(n.t * 1000), was = built(on ? rows.file : rows.cut), now = built(on ? rows.cut : rows.file), old = new Map(was.map((n) => [ms(n), n.line])), lines = {}, size = {}, count = {};
   for (const n of was) size[n.line] = (size[n.line] || 0) + 1;
   for (const n of now) { const o = old.get(ms(n)) ?? ((was.filter((x) => x.t <= n.t).pop() || was[0]).line), l = (lines[n.line] ||= []); if (!l.includes(o)) l.push(o); count[n.line] = (count[n.line] || 0) + 1; }
-  return { pass: p.id, lines, same: Object.keys(lines).filter((n) => lines[n].length === 1 && size[lines[n][0]] === count[n]).map((n) => [+n, lines[n][0]]) };
+  // into: each old line -> the new line where most of its notes stand now (a tie: the earlier one)
+  const at = new Map(now.map((n) => [ms(n), n.line])), share = {}, into = {};
+  for (const n of was) { const l = at.get(ms(n)) ?? ((now.filter((x) => x.t <= n.t).pop() || now[0]).line), c = (share[n.line] ||= {}); c[l] = (c[l] || 0) + 1; }
+  for (const [o, c] of Object.entries(share)) into[o] = +Object.keys(c).sort((x, y) => c[y] - c[x] || x - y)[0];
+  return { pass: p.id, into, lines, same: Object.keys(lines).filter((n) => lines[n].length === 1 && size[lines[n][0]] === count[n]).map((n) => [+n, lines[n][0]]) };
 }
 // The saved ticks (key -> record) under their new line numbers. A new line keeps a tick only when EVERY old line it takes notes from
 // had it, and then the weakest of them; joins of two lines go (they were other joins). Keys of other songs stay as they are.
+// Nothing he practised disappears (2026-12-25: 153 of 335 lines practised alone lost everything): the new line that holds most of an old
+// line's notes is at least BEGUN (heard, or one clean run where the old line had one or more). Never finished: that is earned on all its notes.
+const lineRight = (t) => (t.pass ?? t.score >= 70 ? 1e6 : 0) + (t.speed || 0) * 1e3 + (t.score || 0);
 export function moveTicks(all, s, move) {
   const pre = `${s.id}/${move.pass}/`, out = {};
   for (const [k, r] of Object.entries(all)) if (!(k.startsWith(pre) && /^\d+$/.test(k.slice(pre.length))) && !(k.startsWith(s.id + '/') && /\/join-\d+$/.test(k))) out[k] = r;
-  const right = (t) => (t.pass ?? t.score >= 70 ? 1e6 : 0) + (t.speed || 0) * 1e3 + (t.score || 0);
   for (const [n, olds] of Object.entries(move.lines)) {
     const R = olds.map((o) => all[pre + o]); if (!R.every(Boolean)) continue;
-    const rec = {}; for (const f of Object.keys(R[0])) if (R.every((r) => r[f] != null)) rec[f] = f === 'time' ? R.map((r) => r.time).sort((a, b) => right(a) - right(b))[0] : R.map((r) => r[f]).sort((a, b) => a - b)[0];
+    const rec = {}; for (const f of Object.keys(R[0])) if (R.every((r) => r[f] != null)) rec[f] = f === 'time' ? R.map((r) => r.time).sort((a, b) => lineRight(a) - lineRight(b))[0] : R.map((r) => r[f]).sort((a, b) => a - b)[0];
     if (Object.keys(rec).length) out[pre + n] = rec;
+  }
+  for (const [o, n] of Object.entries(move.into || {})) {
+    const r = all[pre + o]; if (!r || !Object.keys(r).length) continue;
+    const rec = { ...(out[pre + n] || {}) };
+    if (r.heard && !rec.heard) rec.heard = r.heard;
+    if (!rec.slow && !rec.time && !rec.slowRun) { if (r.slowRun || r.slow || r.time) rec.slowRun = 1; else if (r.slowRun != null) rec.slowRun ??= 0; }
+    if (Object.keys(rec).length) out[pre + n] = rec;
+  }
+  return out;
+}
+// The way back. kept: { was, gave } of the move before this one: the records as they were under the numbers that come back now, and what
+// that move made of them. A line nobody touched since is exactly as it was; practice done in between goes on top where it is better.
+const sameRec = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const isLine = (pre, k) => k.startsWith(pre) && /^\d+$/.test(k.slice(pre.length));
+function betterOf(a, b) {
+  if (!a || !b) return a || b;
+  const r = { ...a };
+  for (const [f, x] of Object.entries(b)) r[f] = r[f] == null ? x : f === 'time' ? (lineRight(x) > lineRight(r.time) ? x : r.time) : typeof x === 'number' && typeof r[f] === 'number' ? Math.max(x, r[f]) : r[f];
+  return r;
+}
+export function carryTicks(all, s, move, kept) {
+  const out = moveTicks(all, s, move); if (!kept || !kept.was || !kept.gave) return out;
+  const { was, gave } = kept, pre = `${s.id}/${move.pass}/`, from = {};
+  for (const [n, olds] of Object.entries(move.lines)) from[n] = new Set(olds.map(String));
+  for (const [o, n] of Object.entries(move.into || {})) (from[n] ||= new Set()).add(o);
+  for (const k of Object.keys(was)) if (k.startsWith(s.id + '/') && (/\/join-\d+$/.test(k) || (isLine(pre, k) && !from[k.slice(pre.length)]))) out[k] = was[k];
+  for (const [n, olds] of Object.entries(from)) {
+    const k = pre + n, r = [...olds].some((o) => !sameRec(all[pre + o], gave[pre + o])) ? betterOf(was[k], out[k]) : was[k];
+    if (r) out[k] = r; else delete out[k];
   }
   return out;
 }
@@ -489,6 +524,16 @@ export function moveEar(all, s, vid, move) {
   for (const [k, r] of Object.entries(all)) {
     const m = k.startsWith(pre) && /^(\d+|join-\d+)(\/every)?$/.exec(k.slice(pre.length));
     if (!m) out[k] = r; else if (to.has(m[1])) out[pre + to.get(m[1]) + (m[2] || '')] = r;
+  }
+  return out;
+}
+export function carryEar(all, s, vid, move, kept) {
+  const out = moveEar(all, s, vid, move); if (!kept || !kept.was || !kept.gave) return out;
+  const pre = `${s.id}/${vid}/${move.pass}/`, from = new Map(move.same.map(([n, o]) => [String(n), o]));
+  for (const [k, r] of Object.entries(kept.was)) {
+    const m = k.startsWith(pre) && /^(\d+|join-\d+)(\/every)?$/.exec(k.slice(pre.length)); if (!m) continue;
+    const src = from.has(m[1]) ? pre + from.get(m[1]) + (m[2] || '') : null;
+    if (!src || sameRec(all[src], kept.gave[src])) out[k] = r;
   }
   return out;
 }

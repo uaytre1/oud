@@ -1,7 +1,7 @@
 // PHRASE_LINES (js/library.js): the lines of the six songs end where the music does.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mendPass, SONG_MEND, phraseLines, PHRASE_LINES, SONGS, buildPass, linesOf, groupsOf, phraseMove, moveTicks, moveEar } from '../../../js/library.js';
+import { mendPass, SONG_MEND, phraseLines, PHRASE_LINES, SONGS, buildPass, linesOf, groupsOf, phraseMove, moveTicks, moveEar, carryTicks, carryEar } from '../../../js/library.js';
 
 const six = ['shakwai', 'ahibbak-madri', 'damat-huzn', 'wahashtini', 'hob-min-tihib-2', 'ya-ahl-al-ishq'];
 const run = (keys, t0, step = 0.2) => keys.map((k, i) => [+(t0 + i * step).toFixed(3), k, 1]);
@@ -65,14 +65,54 @@ test('saved ticks follow the notes: a new line is ticked only when every old lin
     { 'x/main/p1/5': { found: true }, 'x/main/p1/5/every': { blind: 1 }, 'x/simple/p1/3': { found: true } });
 });
 
-test('the six songs: every line ticked stays every line ticked, there and back; one line ticked never ticks a line with other notes', () => {
+test('the six songs: every line ticked stays every line ticked, there and back; one line ticked never finishes a line with other notes', () => {
   for (const id of six) for (const vid of ['main', 'simple']) {
     const s = SONGS.find((x) => x.id === id), to = phraseMove(s, vid, true), back = phraseMove(s, vid, false), pre = id + '/p1/';
     const n = linesOf(buildPass(s.versions.find((v) => v.id === vid).passes[0], true).notes).length, was = Object.keys(back.lines).length;
     assert.equal(Object.keys(to.lines).length, n);
     const full = Object.fromEntries(Array.from({ length: was }, (_, i) => [pre + (i + 1), { heard: 1, slow: 2 }]));
     const now = moveTicks(full, s, to); assert.equal(Object.keys(now).length, n, `${id} ${vid}`); assert.deepEqual(moveTicks(now, s, back), full);
-    for (let l = 1; l <= was; l++) for (const k of Object.keys(moveTicks({ [pre + l]: { heard: 1 } }, s, to))) assert.deepEqual(to.lines[k.slice(pre.length)], [l]);
+    for (let l = 1; l <= was; l++) for (const [k, r] of Object.entries(moveTicks({ [pre + l]: { heard: 1, slow: 2, time: { score: 90, speed: 1, pass: true } } }, s, to))) if (r.slow || r.time) assert.deepEqual(to.lines[k.slice(pre.length)], [l]);
   }
   assert.equal(phraseMove(SONGS.find((x) => !x.versions.some((v) => v.phrases)), 'main'), null);
+});
+
+// 2026-12-25: 153 of these 335 lines, practised alone, lost everything; the ones that lived did not come back the same either.
+const each = (f) => { for (const id of six) for (const vid of ['main', 'simple']) { const s = SONGS.find((x) => x.id === id), to = phraseMove(s, vid, true), back = phraseMove(s, vid, false); f(s, to, back, id + '/p1/', Object.keys(back.lines).map(Number), vid); } };
+const finished = (r) => !!(r && (r.slow || r.time));
+const copy = (o) => JSON.parse(JSON.stringify(o));
+const KINDS = [{ heard: 1 }, { slowRun: 1 }, { heard: 1, slowRun: 2, slow: 2, time: { score: 90, notes: 95, timing: 85, speed: 1, pass: true } }];
+
+test('a line practised alone never disappears: begun stays begun, finished is at least begun, nothing is finished unearned', () => {
+  let n = 0;
+  each((s, to, back, pre, olds) => { for (const rec of KINDS) for (const o of olds) {
+    n++; const now = moveTicks({ [pre + o]: rec }, s, to), got = Object.entries(now);
+    assert.ok(got.length > 0, pre + o + ' lost'); assert.ok(now[pre + to.into[o]], pre + o + ' not where its notes are');
+    for (const [k, r] of got) if (finished(r)) { assert.ok(finished(rec)); assert.deepEqual(to.lines[k.slice(pre.length)], [o], k + ' finished without all its notes'); }
+  } });
+  assert.equal(n, 335 * 3);
+});
+
+test('switched off again: exactly as before; with practice in between, nothing old is lost and the new is on top', () => {
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  each((s, to, back, pre, olds, vid) => {
+    const news = Object.keys(to.lines).map(Number), join = `${s.id}/${vid}/p1/join-1`;
+    for (let round = 0; round < 40; round++) {
+      const was = { [join]: { slow: 2 }, 'other/p1/1': { heard: 1 } }; for (const o of olds) if (rnd() < 0.5) was[pre + o] = copy(KINDS[Math.floor(rnd() * 3)]);
+      const gave = carryTicks(was, s, to, null), kept = { was, gave };
+      assert.deepEqual(carryTicks(copy(gave), s, back, kept), was);
+      const n = news[Math.floor(rnd() * news.length)], later = { ...copy(gave), [pre + n]: { ...gave[pre + n], heard: 1, slowRun: 2, slow: 2, time: { score: 99, speed: 1, pass: true } } }, end = carryTicks(later, s, back, kept);
+      for (const [k, r] of Object.entries(was)) { assert.ok(end[k], k); for (const f of Object.keys(r)) if (f !== 'time') assert.ok(end[k][f] >= r[f], k + ' ' + f); if (r.time) assert.ok(end[k].time.pass); }
+      assert.ok(end[pre + back.into[n]], 'the new practice is there too');
+      for (const [k, r] of Object.entries(end)) if (finished(r) && !finished(was[k])) assert.ok(back.lines[k.slice(pre.length)].every((x) => finished(later[pre + x])), k + ' finished unearned');
+    }
+  });
+});
+
+test('By ear, the last takes and From memory: only the same line keeps them, and they come back', () => {
+  each((s, to, back, pre, olds, vid) => {
+    const p = `${s.id}/${vid}/p1/`, was = Object.fromEntries(olds.map((o) => [p + o, { found: true, o }])), gave = carryEar(was, s, vid, to, null);
+    for (const [k, r] of Object.entries(gave)) assert.deepEqual(to.lines[k.slice(p.length)], [r.o]);
+    assert.deepEqual(carryEar(copy(gave), s, vid, back, { was, gave }), was);
+  });
 });
