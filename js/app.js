@@ -2993,7 +2993,7 @@ const real = {
 const listener = new Listener();
 // ------------------------------------------------------------------ DOZAN.ASK (js/ref-tuning.js tuningHeard, stringLow)
 // Slowly names the string of every note, so an open string it asked for tells how his oud is tuned. When several agree on
-// another tuning, one line asks; Yes sets it and starts the line again in it. "Not now" is kept until the tuning is changed or
+// another tuning, one line asks; Yes sets it and starts the line again in it. "No" is kept until the tuning is changed or
 // the app is opened again. It never changes the tuning by itself and never touches a verdict.
 const tuneWatch = {
   picks: [], no: null, card: null, at: null,
@@ -3009,7 +3009,7 @@ const tuneWatch = {
   show(what) {
     this.now = what;
     if (!this.card) {
-      this.card = el('div', 'tune-ask', '<p></p><div class="ta-acts"><button type="button" class="ta-yes"></button><button type="button" class="ta-no">Not now</button></div>');
+      this.card = el('div', 'tune-ask', '<p></p><div class="ta-acts"><button type="button" class="ta-yes"></button><button type="button" class="ta-no">No</button></div>');
       this.card.id = 'tuneAsk'; this.card.setAttribute('role', 'group'); this.card.hidden = true;
       this.card.querySelector('p').setAttribute('role', 'status');
       $('#lesson > .bar').after(this.card);

@@ -1904,6 +1904,7 @@ body:has(#intro:not([hidden])) { overflow: hidden; }
 .tune-ask .ta-acts { display: flex; gap: 8px; }
 .tune-ask button { min-width: 44px; min-height: 44px; padding: 0 12px; border: 1px solid var(--frame); border-radius: var(--r-tile); background: none; color: var(--text); font-size: var(--t-sub); font-weight: 600; cursor: pointer; }
 .tune-ask .ta-yes { border-color: var(--gold); color: var(--gold); }
+@media (max-width: 360px) { .tune-ask { gap: 8px; padding: 8px 10px; } .tune-ask p { font-size: var(--t-cap); } .tune-ask .ta-acts { gap: 4px; } }
 #lesson.practising .tune-ask { position: absolute; left: 0; right: 0; top: calc(60px + env(safe-area-inset-top)); z-index: 5; max-width: none; }
 .ref-row select { flex: 1 1 100%; margin-left: 56px; min-height: 44px; font-size: var(--t-body); padding: 8px 12px; border-radius: var(--r-tile); border: 1px solid var(--frame); background: var(--card2); color: var(--text); }
 .learn-row .seg { flex: 1 1 100%; margin-left: 56px; }
