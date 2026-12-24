@@ -19,7 +19,13 @@ Private investigation only. No change to the published build. Upload interruptio
 - More videos (2026-12-13, lead): a named mordent (Oud Soloist part two), the reversed risha slowly with down / up said, slides and vibrato without talking, and 20 down + 20 up plucks on one note would let these be labelled (research/technique-videos-2026-12-13/TECHNIQUES.md section F).
 - By ear (critic, 2026-12-12): (1) your ±0.45 "right" window accepts Bayati's مي½♭ anywhere between مي♭ and مي; tighten to ±0.30 on quarter tones? (2) Fade the higher/lower help in Blind round 3 and in Review (research says less help sticks better)? (3) Fold the new echo game into the existing "Notes by ear" practice (with the drone) instead of a third by-ear game?
 
-## Live now: build 2026-12-23.946 (Claude, live since 24 December 2026, 22:58)
+## Live now: build 2026-12-23.947 (Claude, live since 24 December 2026, 23:09)
+- `EAR_STUDY` (js/ear-exercises.js, js/ear-contour.js; ChatGPT's study of 23 December, built in by Claude): three exercises made from the songs in the app; the first note is given; hints can be turned off per exercise.
+- `LESSON_VIEW` (Focus and Moves, a choice in Settings) is in the code and OFF: the owner has not seen it. Its own build later.
+- Checks: independent check, all seven repeatable faults mended; joined app looked at on a 390 px screen; all release checks. Not tested on a real phone or with a real oud.
+- Way back: the restore tag before-947, or its switch off.
+
+## Before that: build 2026-12-23.946 (Claude, live since 24 December 2026, 22:58)
 - The owner, order 261: "after the phrase ends, it should tick 3 times rather than start automatically". `RISHA_LADDER.REST` = 3 (0 = straight on, as in 945). The first note is shown during the ticks ("Ready 1, 2, 3").
 - Checks: in the real page at 160 BPM the ticks and the next first stroke came one beat apart, three rounds; unit tests; all release checks. Not tested on a real phone.
 - Way back: the restore tag before-946, or its switch off.
