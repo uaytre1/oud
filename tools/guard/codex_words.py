@@ -3,8 +3,8 @@
 import json, pathlib, sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 try:
-    from agent_guard import code_word_steps
-    steps = code_word_steps(json.load(sys.stdin).get('prompt'))
+    from agent_guard import words_note
+    steps = words_note(json.load(sys.stdin).get('prompt'))
 except Exception:
     steps = ''
 print(json.dumps({'hookSpecificOutput': {'hookEventName': 'UserPromptSubmit', 'additionalContext': steps}}) if steps else '{}')

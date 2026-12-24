@@ -224,6 +224,29 @@ def code_word_steps(prompt):
         return ''
 
 
+def words_note(prompt):
+    """What goes with each message of his: how to show which word runs, the list to choose from by meaning, and the steps found.
+
+    Phrases alone miss much of what he says ("keep looping until it gets it perfect" found nothing), and he wants to see what
+    was picked up (owner, 2026-12-25). The list is the table in code-words.md, so there is one place to change it.
+    """
+    try:
+        if not re.sub(r'<(system-reminder|pasted_content|side-sessions-event|agent-message|cross-session-message|task-notification)\b.*?</\1[^>]*>', ' ', str(prompt or ''), flags=re.S).strip():
+            return ''
+        doc = (REPO / 'docs' / 'memory' / 'core' / 'code-words.md').read_text(encoding='utf-8')
+        table = doc.split('| The owner wants | Say |', 1)[1].split('\n\n', 1)[0]
+        rows = [r for r in re.findall(r'^\| (.+?) \| (.+?) \|$', table, re.M)]
+        note = ('=== WHAT RUNS (owner, 2026-12-25) ===\n'
+                'Start your reply to him with one line: "Running: <word> (<what that means, in plain words>)", or "Running: nothing special". '
+                'Name only what you really do now; if it goes on from before, say "Running: still <word>". '
+                'Choose by what he means, not by his exact words: the phrases found below can be wrong or missing. '
+                'At most 2 words. Our own words (code-words.md) come before those of agent-protocols.md. Read the steps of the word you choose before you start.\n'
+                + '; '.join(f'{w} = {want}' for want, w in rows))
+    except Exception:
+        note = ''
+    return '\n\n'.join(x for x in (note, code_word_steps(prompt)) if x)
+
+
 def record_reads_from_tool(p, agy, skey):
     tc = p.get('toolCall', {}) if agy else {'name': p.get('tool_name', ''), 'args': p.get('tool_input', {})}
     name = (tc.get('name') or '').lower()
@@ -338,7 +361,7 @@ def main():
     if ev in ('PreInvocation', 'UserPromptSubmit'):
         fresh = check_new_messages(agy, skey)
         if not agy:
-            fresh = '\n\n'.join(x for x in (fresh, code_word_steps(p.get('prompt'))) if x)
+            fresh = '\n\n'.join(x for x in (fresh, words_note(p.get('prompt'))) if x)
         if agy:
             steps = [{'systemMessage': {'systemMessage': fresh}}] if fresh else []
             print(json.dumps({'injectSteps': steps}))

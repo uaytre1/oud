@@ -11,10 +11,10 @@ const say = (prompt, file = 'codex_words.py') => {
   return JSON.parse(r.stdout).hookSpecificOutput?.additionalContext || '';
 };
 
-test('a new word loads its steps, a plain phrase names the likely word, an ordinary sentence loads nothing', () => {
+test('a new word loads its steps, a plain phrase names the likely word, an ordinary sentence loads no steps', () => {
   assert.match(say('ralph loop'), /One Atomic Task Per Pass/);
   assert.match(say('should i start a new chat'), /FRESH CHAT CHECK/);
-  assert.equal(say('the song sounds good today, thank you'), '');
+  assert.doesNotMatch(say('the song sounds good today, thank you'), /HIS WORDS, TRANSLATED|CODE WORDS IN THIS MESSAGE/);
 });
 test('a word that both files have is loaded once, in our own version', () => {
   const t = say('hold point');
@@ -24,6 +24,19 @@ test('the night word is ours: it parks what waits for the owner and adds no new 
   const t = say('night shift');
   assert.match(t, /The `\/overnight` routine/);
   assert.doesNotMatch(t, /BLOCKED\.md/);
+});
+test('every message of his asks for the line that shows what runs, with the list to choose from', () => {
+  for (const file of ['codex_words.py', 'agent_guard.py']) {
+    const t = say('it still sounds wrong', file);
+    assert.match(t, /Running: nothing special/);
+    assert.match(t, /RCA = find the real reason/);
+    assert.match(t, /NIGHT SHIFT = /);
+  }
+  assert.equal(say('<task-notification>done</task-notification>'), '');
+});
+test('"until it is perfect" runs the loop that always ends', () => {
+  assert.match(say('keep looping until it gets it perfect'), /- GAUNTLET LOOP/);
+  assert.match(say('gauntlet loop'), /after 3 rounds in a row without a gain/);
 });
 test('Claude gets the same words as Codex', () => {
   assert.match(say('error analysis', 'agent_guard.py'), /Group the causes and count them/);

@@ -18,6 +18,10 @@ How strict a line in a brief is (RFC 2119): **MUST** has no exceptions. **SHOULD
 |---|---|
 | tell me what you understood first | TOOLBOX TALK |
 | make it better, I can't say how | REFERENCE HUNT |
+| keep going round until it is really good | GAUNTLET LOOP |
+| too crowded, too plain, too loud: move it one way | DIRECTIONAL VERBS |
+| are you sure it is done | PROOF OF WORK |
+| it used to work | BISECT |
 | know where we are before changing | BASELINE |
 | change something I already like, safely | MOC |
 | find the real reason | RCA |
@@ -60,6 +64,19 @@ For a screen he wants better when he cannot say how. The agent finds the example
 5. After his choice: change that one screen, keep what he already likes, show before and after at phone size.
 
 PROOF: `REFERENCE HUNT: screen ..., shown ..., he chose ..., changed ...`
+
+### GAUNTLET LOOP
+Say: gauntlet loop, gauntlet
+Hears: until its perfect, until it is perfect, until it gets it perfect, until its really good, keep looping, do these loops, beat a real app, as good as a real app
+Our version of the one in `tools/guard/agent-protocols.md`: it does not wait for him between rounds, and it always ends.
+1. Name what it is measured against: a screen against one real app, the notes against the exam. He may choose; if he is away, pick one and say why.
+2. Build one round. Run the tests.
+3. A fresh agent that did not build it compares the two without knowing which is ours, and names the one biggest gap. For notes the exam is the judge.
+4. Fix only that gap and go round again. Keep a round only if it is better and nothing else got worse.
+5. Stop when ours wins, or after 3 rounds in a row without a gain. "Perfect" is never claimed: say how far it got and what is left.
+A new look of a screen still waits for his yes before it goes live.
+
+PROOF: `GAUNTLET LOOP: against ..., rounds ..., first ..., last ..., gap left ...`
 
 ### BASELINE
 Say: baseline
