@@ -1171,10 +1171,11 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
       if (refAsk) { state = 'check'; word = 'Keep it there?'; cents = `String ${names} is ${centsWords(val)}`; hint = ''; }
       // SURE_STRING: "Tighten" only to a string that is surely this one
       const R = SURE_STRING && !tr.locked && suggest !== s.n && word === '↑ Tighten' ? lookAlikes(tr.strings, s, val, (n) => (TUNE_NEW.WHOLE && tr.mem.now ? tr.mem.notThis(n) : tunedNow.has(n)), v.oct) : [], heardAs = (n) => (v.oct != null && tr.strings.some((x) => x.n === n && Math.abs(v.oct - x.midi) <= SHARP_MAX / 100) ? v.oct : s.midi + val / 100);
-      if (TUNE_NEW.WHOLE && !tr.locked && v.credit && !refAsk && state !== 'check' && phase === 'set') for (const x of tr.mem.against(s.n, val)) if (!R.includes(x)) R.push(byN(x.n) || x);
+      if (TUNE_NEW.WHOLE && !tr.locked && v.credit && !refAsk && state !== 'check' && phase === 'set') for (const x of tr.mem.against(s.n, val)) if (!R.some((r) => r.n === x.n)) R.push(byN(x.n) || x);
       if (R.length && v.late) { ask = null; return { state: 'listen', held: v.mode === 'hold', val: null, str: `String ${names}`, note: s.ar, latin: latinName(s.midi), word: 'Listening…', cents: '', hint: '', hear: hearOf(L || s) }; }   // not settled in this pluck yet, or the same pluck fading under a new name: no command and no question
-      if (R.length && R.some((x) => x.n === suggest)) { ask = null; settledBy.delete(s.n); tr.believe(suggest, heardAs(suggest)); return viewStrings(); }   // the guide asked for that one
-      if (R.length) { ask = { guess: s.n, m: heardAs, ns: [...R, s].map((x) => x.n).sort((a, b) => a - b) }; return askView(); }
+      if (R.length && R.some((x) => x.n === suggest) && (!TUNE_NEW.WHOLE || !tr.mem.now || (tr.mem.p[suggest] || 0) > WHOLE_OTHER)) { ask = null; settledBy.delete(s.n); tr.believe(suggest, heardAs(suggest)); return viewStrings(); }   // the guide asked for that one
+      if (R.length) { ask = { guess: s.n, m: heardAs, ns: [...R, s].map((x) => x.n).sort((a, b) => a - b), at: tr.onsetT }; return askView(); }
+      if (TUNE_NEW.WHOLE && ask && ask.at === tr.onsetT && ask.guess === s.n && !tr.locked && !refAsk && word === '↑ Tighten') return askView();   /* asked once in this pluck: the question stays, also when the pitch trembles round a limit */
       ask = null;
       const ret = back && back(), rn = ret && (ret.n || tr.locked);   // from a lesson: the string it asked for (or the one locked)
       if (rn && tunedNow.has(rn) && courseOf(s).some((x) => x.n === rn)) {
