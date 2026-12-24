@@ -1,7 +1,7 @@
 // js/lesson-plan.js: lines, joined lines and today's lesson plan.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { joinedAfter, notesForSection, planLesson, practiceSpeeds } from '../../../js/lesson-plan.js';
+import { joinedAfter, notesForSection, planLesson, practiceSpeeds, CLEAN_TRUE, noteToWatch } from '../../../js/lesson-plan.js';
 
 test('joinedAfter reads "join-N"', () => {
   assert.equal(joinedAfter('join-3'), 3);
@@ -48,4 +48,25 @@ test('all lines learned: the weakest line comes back', () => {
 test('a hard-notes drill is added when there is one', () => {
   const items = plan([{}], { hard: { song: 'hard', version: 'v' } });
   assert.ok(items.some((x) => x.title === 'Your hard notes'));
+});
+
+// CLEAN_TRUE: a round over 80 % is not "Clean!" while a note in it was wrong; the word names that note
+const it_ = (ar, midi, t, o = {}) => ({ ref: { ar, midi, rep: !!o.rep, grace: !!o.grace }, status: o.status || 'ok', grade: o.status ? undefined : o.grade || 'right', cents: o.cents ?? 0, played: o.status === 'missed' ? null : { t, midi } });
+test('noteToWatch: nothing to say when every note was right', () => {
+  assert.equal(CLEAN_TRUE, true);
+  assert.equal(noteToWatch([it_('ري', 50, 1), it_('مي', 52, 2)]), null);
+});
+test('noteToWatch: wrong before not heard before off its place', () => {
+  const low = it_('دو', 60, 1, { grade: 'close', cents: -40 }), miss = it_('لا', 57, 2, { status: 'missed' }), wrong = it_('فا', 53, 3, { status: 'wrong' });
+  assert.equal(noteToWatch([low, miss, wrong]), 'Watch فا');
+  assert.equal(noteToWatch([low, miss]), 'لا not heard');
+  assert.equal(noteToWatch([low]), 'دو a little low');
+  assert.equal(noteToWatch([{ ...low, cents: 40 }]), 'دو a little high');
+});
+test('noteToWatch: a missed quick repeat is not named, unless another note sounded in its place', () => {
+  const line = [it_('ري', 50, 1), it_('ري', 50, 1.5, { rep: true, status: 'missed' }), it_('مي', 52, 2)];
+  assert.equal(noteToWatch(line, []), null);
+  assert.equal(noteToWatch(line, [{ t: 1.5, midi: 52.1 }]), 'Watch ري');
+  assert.equal(noteToWatch(line, [{ t: 1.5, midi: 50.2 }]), null);   // the note itself, ringing
+  assert.equal(noteToWatch(line, [{ t: 2.5, midi: 57 }]), null);     // a sound somewhere else
 });

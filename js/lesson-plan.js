@@ -76,3 +76,22 @@ export function faultRun(history, key) {
   let k = 0; for (let i = history.length - 1; i >= 0 && history[i] === key; i--) k++;
   return k;
 }
+// CLEAN_TRUE (25 December 2026): In time a round counts from 80 % of the notes (PASS, settled), but the loop then also said "Clean! Faster: 60%"
+// with a wrong note in it, so the player never heard which one. "Clean" is now said only when every note was right; else the word names the
+// note first, and the round still goes on as before. OFF (false) = build 952.
+export const CLEAN_TRUE = true;
+/** the note to name after a round: items and extras (sounds that fit no note) as analyzeTake gives them. A wrong one before one not heard,
+    before one off its place; null = every counted note right. A quick repeat the microphone may have missed is not counted and not named (the
+    word is then "Good!"), unless another note sounded in its place */
+export function noteToWatch(items, extras = []) {
+  const main = items.filter((it) => !it.ref.grace), t = (it) => (it && it.played ? it.played.t : null);
+  const other = (it) => {
+    if (it.status !== 'missed') return false;
+    const k = main.indexOf(it), from = t(main.slice(0, k).findLast(t)), to = t(main.slice(k + 1).find(t));
+    return extras.some((x) => (from == null || x.t > from) && (to == null || x.t < to) && Math.abs(x.midi - it.ref.midi) > 0.75);
+  };
+  const bad = main.filter((it) => !(it.status === 'ok' && (it.grade == null || it.grade === 'right')));
+  const wrong = bad.find((it) => it.status === 'wrong' || other(it)); if (wrong) return `Watch ${wrong.ref.ar}`;
+  const told = bad.filter((it) => !it.ref.rep), missed = told.find((it) => it.status === 'missed'); if (missed) return `${missed.ref.ar} not heard`;
+  return told.length ? `${told[0].ref.ar} a little ${told[0].cents < 0 ? 'low' : 'high'}` : null;
+}

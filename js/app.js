@@ -27,7 +27,7 @@ import { tightSigns } from './note-signs.js';
 import { createCoach } from './coach.js';
 import { EAR_STUDY } from './ear-exercises.js';
 import { LESSON_VIEW, createLessonView } from './lesson-view.js';
-import { joinedAfter, notesForSection, planLesson, practiceSpeeds, slowRunOk, nextSlowRun, slowPassed, timeClean, timePassed, timeStars, PASS, PASS_TEXT, SAME_FAULT_N, faultRun } from './lesson-plan.js';
+import { joinedAfter, notesForSection, planLesson, practiceSpeeds, slowRunOk, nextSlowRun, slowPassed, timeClean, timePassed, timeStars, PASS, PASS_TEXT, SAME_FAULT_N, faultRun, CLEAN_TRUE, noteToWatch } from './lesson-plan.js';
 import { registerOffline, activateUpdate } from './offline.js';
 import { loadNoteCues, noteCue } from './note-cues.js';
 import { dropRemoved, openEditor, openNoteChange, noteChangeOn, editedRaw, editedPass } from './note-edit.js';
@@ -4112,11 +4112,12 @@ const practice = {
     tip = String(tip || '').replace(/^Missed (.+?) \(string (\d)(?: open|, finger (\d))\)\.$/, (x, nm, st, f) => `${nm} not heard · String ${st} · ${f ? `finger ${f}` : 'open'}`).replace(/^Missed (.+?) \(lower than string (\d)\)\.$/, '$1 not heard · Lower than string $2');
     showResult({ stars, head, sub: HONEST_CARD && !allOk ? `${countsA} · on time ${s.timing == null ? '—' : s.timing + '%'}` : `${okN} of ${counted.length} note${counted.length === 1 ? '' : 's'} right · on time ${s.timing == null ? '—' : s.timing + '%'}`, tip, take, review: reviewA, tune: tuneA,
       count: { right: okN, of: counted.length, unit: counted.length === 1 ? 'note' : 'notes', warn: !!tuneA && okN >= counted.length }, mood: clean ? (allOk ? 'Clean take' : 'Good take') : null,
-      drill: !FIX_FIRST, rule: PASS_HOLDS && !currentGuideItem() && clean ? `${PASS_TEXT.time}${passNow ? ' ✓' : ` · <span class="nw">clean at ${pct(speed)}</span>`}` : '',
+      drill: !FIX_FIRST, rule: PASS_HOLDS && !currentGuideItem() && clean ? `${PASS_TEXT.time}${passNow ? ' ✓' : ` · <span class="nw">${CLEAN_TRUE && !allOk ? 'good' : 'clean'} at ${pct(speed)}</span>`}` : '',
       beads: beadsAlong(groupsA, counted, kOfA) });
     // THREE_CHECKS in the loop: the result card goes by at once, so the first check to fix rides along as a short line
     const fix3 = reviewA.ev.length ? threeChecks(reviewA, tuneA).find((c) => !c.ok) : null;
     const fixLine = fix3 ? fix3.short || fix3.k : '';   // SHORT_LOOP: 6 words at most
+    const watch = CLEAN_TRUE && clean && !allOk ? noteToWatch(res.items, res.extras) : null;   // CLEAN_TRUE (js/lesson-plan.js)
     const acts = [];
     const joined = joinedAfter(lineNo);
     const nextJoin = typeof lineNo === 'number' && lineNo > 1 && prog.done(lineNo - 1) && !prog.done('join-' + (lineNo - 1))
@@ -4160,7 +4161,7 @@ const practice = {
     } else if (clean) this.faults = [];
     if (loopOn()) {
       this.missRun = clean ? 0 : (this.missRun || 0) + 1;
-      if (clean && speed >= 1 && nl) { this.missRun = 0; repeat.start(() => { if (HANDS_FREE) lessonListen.handsFree = `${song.id}|${version.id}|${pass.id}|#/lesson/${nl}/listen`; toNext(); }, 2, `Full speed ✓ · ${lineLabel(nl)}`, true); }
+      if (clean && speed >= 1 && nl) { this.missRun = 0; repeat.start(() => { if (HANDS_FREE) lessonListen.handsFree = `${song.id}|${version.id}|${pass.id}|#/lesson/${nl}/listen`; toNext(); }, 2, watch ? `${watch} · ${lineLabel(nl)}` : `Full speed ✓ · ${lineLabel(nl)}`, true); }
       else if (BACK_TO_SONG && clean && speed >= 1 && !nl) { this.missRun = 0; }   // done: the last line clean at full speed ends the loop (Done / Now your song)
       // TIME_EXIT (2026-12-11, the usability review: a note the mic never hears kept hands-free In time looping at the slowest
       // speed for 20+ takes): three missed runs in a row at the slowest speed go back to Slowly by themselves (it waits for
@@ -4176,7 +4177,7 @@ const practice = {
       }
       else if (this.missRun >= 2 && speed > TIME_SPEEDS[0]) { this.missRun = 0; loopSay(`Slower: ${pct(slowerThan(speed))}${fixLine ? ' · ' + fixLine : ''}`); again(slowerThan(speed), true)(); }
       else if (followed) { again(speed, true)(); }
-      else { if (clean && speed < 1) loopSay(`Clean! Faster: ${pct(fasterThan(speed))}`); else if (fixLine) loopSay(fixLine); again(clean ? fasterThan(speed) : speed, true)(); }
+      else { if (clean && speed < 1) loopSay(`${watch ? `${watch} ·` : CLEAN_TRUE && !allOk ? 'Good!' : 'Clean!'} Faster: ${pct(fasterThan(speed))}`); else if (fixLine) loopSay(fixLine); again(clean ? fasterThan(speed) : speed, true)(); }
     } else if (!clean && FIX_FIRST && s.notes < 80 && fixKsA.length) repeat.start(() => drillOn(fixKsA), 2, `Fix it: ${fixNamesA}`);   // L2: the countdown on Fix it
     else if (!clean) repeat.start(again(speed), 2);
   },
