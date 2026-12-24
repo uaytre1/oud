@@ -261,7 +261,7 @@ function movedOrn(orn, from, to) {
 }
 function renamed(n, k) {
   const { low, orn, tremSeg, tremSpan, ...rest } = n, N = NOTES[k];   // low: belongs to the old note's string
-  if (SHOW.EDIT_CLEAN) delete rest.high;   // high too: it is said by the new note itself (N)
+  if (SHOW.EDIT_CLEAN) { delete rest.high; delete rest.under; }   // high too: it is said by the new note itself (N)
   const o = k === n.key ? orn : movedOrn(orn, n.midi, N.midi);
   return { ...rest, ...N, key: k, grace: false, ...(o ? { orn: o } : {}) };
 }
@@ -550,8 +550,8 @@ function makeEar(onSound) {
 // apart as little as needed. A tap anywhere else takes the sound at that place, so every note can be reached.
 const el = (tag, cls = '', html = '') => { const e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; if (tag === 'button') e.type = 'button'; return e; };
 const arOf = (k) => noteHTML(NOTES[k]);
-const placeOf = (k) => { const n = NOTES[k]; return !n.string ? '' : n.finger ? `S${n.string}·F${n.finger}` : `S${n.string}·0`; };
-const placeSaid = (k) => { const n = NOTES[k]; return !n.string ? '' : `string ${n.string}, ${n.finger ? 'finger ' + n.finger : 'open'}`; };
+const placeOf = (k) => { const n = NOTES[k]; return !n.string ? '' : n.under ? `S${n.string}·low` : n.high && SHOW.PLACE_TRUE ? `S${n.string}·high` : n.finger ? `S${n.string}·F${n.finger}` : `S${n.string}·0`; };
+const placeSaid = (k) => { const n = NOTES[k]; return !n.string ? '' : n.under ? `lower than string ${n.string}` : `string ${n.string}, ${n.high && SHOW.PLACE_TRUE ? 'high up the neck' : n.finger ? 'finger ' + n.finger : 'open'}`; };
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches, clamp01 = (x) => Math.max(0, Math.min(1, x));
 const HEAD = 64, OPEN = 41, COURSES = 6, FAR = 17, PAD = 5, APART = 46, along = (half) => 1 - 2 ** (-half / 12);
 const halfOf = (k) => NOTES[k].midi - openMidi(NOTES[k].string), isOpen = (k) => halfOf(k) < 0.1;

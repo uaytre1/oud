@@ -118,7 +118,10 @@ export { noteHTML, notesHTML, arNotes, octaveOf, isNoteName } from './note-name.
 //   octave down still said "high up the neck" on the new note's string.
 // OWN_NECK: the neck is drawn with this oud's own strings 5 and 6 (Settings), as the words beside it. Before it always took
 //   صول and فا: on an oud with string 5 = فا, "صول, finger 1" was drawn on the nut.
-export const SHOW = { HOME_MI: true, EDIT_CLEAN: true, OWN_NECK: true };
+// PLACE_TRUE: a note lower than this oud's lowest string has no place on it, and says so ("Lower than string 6"). Before it kept
+//   the place of another oud: "String 6 · open" for a دو when that string is فا, also on a five-string oud. The editor says
+//   "high up the neck" for a note past the fourth finger, as the lesson does (it said "finger 4").
+export const SHOW = { HOME_MI: true, EDIT_CLEAN: true, OWN_NECK: true, PLACE_TRUE: true };
 const TONIC_AR = { 'Do♯': 'دو♯', Do: 'دو', Re: 'ري', 'Mi♭': 'مي♭', Mi: 'مي½♭', 'Fa♯': 'فا♯', Fa: 'فا', Sol: 'صول', 'La♭': 'لا♭', La: 'لا', 'Si♭': 'سي♭', Si: 'سي♮' };
 const TONIC_PC = { Do: 0, Re: 2, Mi: 4, Fa: 5, Sol: 7, La: 9, Si: 11 };
 const homeAr = (fam, n, half) => (half ? TONIC_AR[n].replace(/[♭♯♮]|½♭/g, '') + '½♭' : n === 'Mi' && !/^sikah$/i.test(fam) ? 'مي♮' : TONIC_AR[n]);
@@ -163,11 +166,17 @@ let ownStrings = null;
 export function placeLow(strings) {
   ownStrings = strings.map((s) => ({ ...s }));   // OWN_NECK
   const fingerOf = (d) => (d < 0.25 ? 0 : d <= 2.2 ? 1 : d <= 3.2 ? 2 : d <= 4.2 ? 3 : 4);   // half steps above the open string
+  const low = strings.reduce((a, b) => (b.midi < a.midi ? b : a));
   for (const k of Object.keys(NOTES)) {
     const m = NOTES[k].midi; if (m >= 45 && k !== 'faL' && k !== 'solL') continue;
     const opts = strings.filter((s) => s.n >= 4 && m - s.midi > -0.3 && m - s.midi < 5.3)
       .map((s) => ({ s, d: m - s.midi })).sort((a, b) => a.d - b.d || b.s.n - a.s.n);
+    delete NOTES[k].under; if (m < 45) delete NOTES[k].high;
     if (opts.length) { NOTES[k].string = opts[0].s.n; NOTES[k].finger = fingerOf(opts[0].d); }
+    else if (SHOW.PLACE_TRUE && m > low.midi) {   // between two strings that lie far apart: past the fourth finger of the lower one
+      const s = strings.filter((x) => x.midi < m).reduce((a, b) => (b.midi > a.midi ? b : a)); NOTES[k].string = s.n; NOTES[k].finger = 4; NOTES[k].high = true;
+    }
+    else if (SHOW.PLACE_TRUE && m < low.midi) { NOTES[k].string = low.n; NOTES[k].finger = 0; NOTES[k].under = true; }
   }
 }
 /** the strings the neck is drawn with: this oud's own (OWN_NECK), a string it does not have as in STRINGS */

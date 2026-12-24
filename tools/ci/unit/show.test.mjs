@@ -50,3 +50,14 @@ test('OWN_NECK: the neck measures from this oud\'s own open strings', () => {
     placeLow(oud(1, 0, true)); assert.equal(openMidi(5), 41);
   } finally { placeLow(STRINGS); }
 });
+test('PLACE_TRUE: a note this oud cannot play says so; between far strings it is up the lower one', () => {
+  try {
+    placeLow(oud(0, 0));   // string 5 = صول 43, string 6 = فا 41
+    assert.ok(NOTES.doLL.under && NOTES.doLL.string === 6); assert.equal(NOTES.faL.under, undefined);
+    placeLow(oud(1, 3)); assert.equal(NOTES.doLL.under, undefined); assert.equal(NOTES.doLL.finger, 0);   // the دو دو set has it
+    placeLow(oud(0, 3)); assert.equal(NOTES.faSL.string, 6); assert.equal(NOTES.faSL.high, true);   // فا♯, six half steps over the low دو
+    placeLow(oud(0, 0, true)); assert.ok(NOTES.faL.under && NOTES.faL.string === 5); assert.equal(NOTES.faSL.high, undefined);   // five strings: no string 6 is named
+    for (const n of Object.values(NOTES)) assert.ok(n.string <= 5);
+    off('PLACE_TRUE', () => { placeLow(oud(0, 0)); assert.equal(NOTES.doLL.under, undefined); });
+  } finally { placeLow(STRINGS); }
+});

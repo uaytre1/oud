@@ -71,8 +71,8 @@ function toast(msg, ms = 3500) {
   const t = $('#toast'); t.textContent = msg; t.hidden = false;
   clearTimeout(toast.h); toast.h = setTimeout(() => (t.hidden = true), ms);
 }
-const where = (n) => (n.high ? `String ${n.string} · high up the neck` : n.finger ? `String ${n.string} · finger ${n.finger}` : `String ${n.string} · open`);   // high: past finger 4 (2026-12-10)
-const sf = (n) => `S${n.string}·${n.high ? 'high' : n.finger ? 'F' + n.finger : 'open'}`;   // short string/finger label on a chip
+const where = (n) => (n.under ? `Lower than string ${n.string}` : n.high ? `String ${n.string} · high up the neck` : n.finger ? `String ${n.string} · finger ${n.finger}` : `String ${n.string} · open`);   // high: past finger 4 (2026-12-10)
+const sf = (n) => `S${n.string}·${n.under ? 'low' : n.high ? 'high' : n.finger ? 'F' + n.finger : 'open'}`;   // short string/finger label on a chip
 const arSpan = (s) => s.replace(/([؀-ۿ]+)/g, '<bdi class="ar">$1</bdi>');
 const pct = (v) => `${Math.round(v * 100)}%`;
 
@@ -1327,7 +1327,7 @@ function renderMaqamCard() {
   const name = song.id === 'maqamat' ? version.name : maqamLabel(song.maqam);
   if (!notes.length || tonicPc == null || !name || /^\d|,/.test(name)) { box.hidden = true; return; }
   const seen = new Map();
-  for (const n of notes) if (n.string && !seen.has(n.string + ':' + n.midi)) seen.set(n.string + ':' + n.midi, n);
+  for (const n of notes) if (n.string && !n.under && !seen.has(n.string + ':' + n.midi)) seen.set(n.string + ':' + n.midi, n);
   let dots = '';
   for (const n of seen.values()) {
     const x = n.finger ? neckX(n.midi, n.string) : NECK.nut + 16, y = neckY(n.string), home = atHome(n);
@@ -2005,12 +2005,12 @@ function neckSVG(n, others = [], heard = null) {
     }
   }
   for (let k = 1; k <= 6; k++) {
-    const y = neckY(k), on = n && n.string === k;
+    const y = neckY(k), on = n && !n.under && n.string === k;
     s += doubleCourse(n, k, y, nut, W, courses());
     s += `<line class="${on ? 'str on' : 'str'}" style="stroke-width:${on ? 3.2 : 1.1 + (k - 1) * 0.35}" x1="${nut}" x2="${W}" y1="${y}" y2="${y}"/>` +
       `<text class="${on ? 'sn on' : 'sn'}" x="${(nut + 4) / 2}" y="${y + 4.5}">${k}</text>`;
   }
-  if (n) {
+  if (n && !n.under) {   // PLACE_TRUE: a note this oud does not have is not drawn on a string
     const y = neckY(n.string);
     // the line's other notes on this string, dim, where they really are (owner: "it needs to be accurate")
     for (const o of others) s += `<circle class="omark" cx="${neckX(o.midi, n.string).toFixed(1)}" cy="${y}" r="3.6"/>`;
@@ -2752,7 +2752,7 @@ const musicMotion = {
   last: -1, onT: 0, line: null, vib: null, fd: null, ghost: null,
   css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); },
   ms(name, d) { const v = parseFloat(this.css(name)); return Number.isFinite(v) ? v : d; },
-  pos(n) { return n && n.string ? (n.finger ? { x: neckX(n.midi, n.string), y: neckY(n.string) } : { x: NECK.nut + 24, y: neckY(n.string), open: true }) : null; },
+  pos(n) { return n && n.string && !n.under ? (n.finger ? { x: neckX(n.midi, n.string), y: neckY(n.string) } : { x: NECK.nut + 24, y: neckY(n.string), open: true }) : null; },
   // the frame of one tick: now = the song time heard; ci = the index of the note sounding in notes
   frame(now, notes, ci, speed) {
     if (!MUSIC_MOTION || ci < 0) return;
@@ -3122,7 +3122,7 @@ function openTunerOn(n) {
 }
 function openStringDrift(okTimes) {
   const by = new Map();
-  for (const o of okTimes || []) { if (!o.n || o.n.finger || o.octave || o.wobbly || o.midi == null) continue; const a = by.get(o.n.string) || []; a.push(100 * (o.midi - o.n.midi)); by.set(o.n.string, a); }
+  for (const o of okTimes || []) { if (!o.n || o.n.finger || o.n.under || o.octave || o.wobbly || o.midi == null) continue; const a = by.get(o.n.string) || []; a.push(100 * (o.midi - o.n.midi)); by.set(o.n.string, a); }
   let worst = null;
   for (const [string, a] of by) { if (a.length < 2) continue; const s = [...a].sort((x, y) => x - y), k = s.length >> 1, m = s.length % 2 ? s[k] : (s[k - 1] + s[k]) / 2; if (Math.abs(m) >= TUNE_OFF && (!worst || Math.abs(m) > Math.abs(worst.cents))) worst = { string, cents: Math.round(m) }; }
   return worst;
