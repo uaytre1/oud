@@ -331,9 +331,10 @@ function ownParts(map, m, R, shift = 0) {
 // On an oud that lies low one pitch fits two strings: string 3 at 2.8 half steps under its note is 2.2 over string 4. So the tuner keeps a few likely
 // stories of what it heard (which string stands where) and weighs every pluck in each of them. A string not heard yet is most likely near its note, or off
 // by as much as the others, sooner low than high (new strings sink). A string heard before is where it was, or on the way to its note; hardly ever away from it (a peg slips down; the wrong peg turned is one that was in tune).
-// Strings keep their order. All pitches here are half steps at A = 440, so a change of A loses nothing. The numbers were set by thinking, not by a fit.
+// Strings keep their order. All pitches here are half steps at A = 440, so a change of A loses nothing. The shares were set by thinking; only
+// WHOLE_OTHER was picked from four values on made sessions (0.3 told one wrong direction in 336 plucks, 0.05 asked too often).
 const lap = (x, b) => Math.exp(-Math.abs(x) / b) / (2 * b);
-export const WHOLE_LOW = 450, WHOLE_HIGH = 300, WHOLE_OTHER = 0.3, WHOLE_CLEAR = 0.02;
+export const WHOLE_LOW = 450, WHOLE_HIGH = 300, WHOLE_OTHER = 0.1, WHOLE_CLEAR = 0.02;
 export class OudMemory {
   constructor(strings = []) { this.S = [...strings].sort((a, b) => a.midi - b.midi || a.n - b.n).filter((s, i, a) => !i || s.midi !== a[i - 1].midi); this.forget(); }
   forget() { this.H = [{ w: 1, at: {}, was: {}, g: [], last: 0 }]; this.now = null; }
