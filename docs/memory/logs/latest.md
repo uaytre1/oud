@@ -124,6 +124,12 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 
 # The last seven days (newest first)
 
+### 2026-12-25 (02:20) [claude] Design words and critic scores: "simple" and "professional" become exact changes (no app file changed)
+- `docs/memory/teaching-and-ui/design-words.md`: the owner's words as exact work, good against bad, movement, how to build. Comes by itself with every message about design (Claude and Codex) and must be read before style.css, tuner.css or index.html is edited.
+- `docs/memory/teaching-and-ui/critic-standard.md` + `tools/guard/critic.py`: eight areas, ten measures each; the critic only measures, the tool counts and refuses hints. First form (1, half, 0) failed: real 0.6, spoiled 0.0. Now: real screens 6.4 and 6.6, spoiled copy 3.3.
+- Tried: one blind pair for the design page (both judges chose the one made with it). Unit tests pass. Not tried: the other seven areas, Codex itself, the owner's taste.
+- Next: the owner chooses between the two Practice designs or neither; the first critic round of each other area is also a trial of its measures.
+
 ### 2026-12-25 (01:58) [claude] Build 2026-12-23.952 is LIVE: the tuner asks which note string 5 is before it gives a command
 - Tuner, 5-string oud: when nobody has said how string 5 is tuned and it sounds low, a short question comes instead of "Tighten". The answer is kept. Checks and limits: `STATE.md`. Xcode copy synced.
 
