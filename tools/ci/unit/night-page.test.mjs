@@ -3,16 +3,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { mkdtempSync, writeFileSync, rmSync, readFileSync, existsSync, utimesSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, rmSync, readFileSync, utimesSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const guard = fileURLToPath(new URL('../../guard/agent_guard.py', import.meta.url));
-const owner = '/tmp/oud-agent-guard/night-owner';
 const A = 'unit-night-a', B = 'unit-night-b';
 
 test('the night page', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'night-')), page = join(dir, 'TONIGHT.md'), before = existsSync(owner) ? readFileSync(owner) : null;
+  const dir = mkdtempSync(join(tmpdir(), 'night-')), page = join(dir, 'TONIGHT.md'), owner = join(dir, 'night-owner');
   const hook = (id, ev, more = {}) => {
     const r = spawnSync('python3', ['-B', guard], { input: JSON.stringify({ hook_event_name: ev, session_id: id, ...more }), encoding: 'utf8', env: { ...process.env, OUD_TONIGHT: page } });
     assert.equal(r.status, 0, r.stderr);
@@ -25,9 +24,12 @@ test('the night page', () => {
     write('READY', '- [ ] first job');
     assert.match(hook(A, 'UserPromptSubmit', { prompt: 'keep doing the overnight thing' }), /THE NIGHT PAGE IS READY/);
     assert.doesNotMatch(hook(A, 'UserPromptSubmit', { prompt: 'fix the play button' }), /THE NIGHT PAGE IS READY/);
+    rmSync(owner, { force: true });
     writeFileSync(page, 'Status: ON\n- [ ] first job\n');
-    hook(B, 'PostToolUse', { tool_name: 'Bash', tool_input: { command: 'cat TONIGHT.md' } }); assert.equal(held(B), false);
+    hook(B, 'PostToolUse', { tool_name: 'Bash', tool_input: { command: 'cat TONIGHT.md 2>/dev/null; ls x 2>&1' } }); assert.equal(held(B), false);
     hook(B, 'PostToolUse', { tool_name: 'Bash', tool_input: { command: "sed -i '' 's/READY/ON/' TONIGHT.md" } }); assert.equal(held(B), true);
+    // another chat never takes a running night by a shell command
+    hook(A, 'PostToolUse', { tool_name: 'Bash', tool_input: { command: "sed -i '' 's/a/b/' TONIGHT.md" } }); assert.equal(held(A), false); assert.equal(held(B), true);
     assert.match(hook(B, 'UserPromptSubmit', { prompt: 'Night check' }), /choose its method yourself[^]*CHECK FIRST, BASELINE, its method, LOOP[^]*PARK IT/);
     write('ON', '- [x] first job\n- [ ] second job');
     hook(A, 'PreToolUse', { tool_name: 'Write', tool_input: { file_path: page } });
@@ -49,7 +51,6 @@ test('the night page', () => {
     rmSync(page); assert.equal(held(A), false);
   } finally {
     rmSync(dir, { recursive: true, force: true });
-    before === null ? rmSync(owner, { force: true }) : writeFileSync(owner, before);
     for (const id of [A, B]) rmSync(`/tmp/oud-agent-guard/${id}.json`, { force: true });
   }
 });

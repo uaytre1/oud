@@ -124,6 +124,10 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 
 # The last seven days (newest first)
 
+### 2026-12-25 (eleventh) [claude] Looking at the night page no longer takes the night from the chat that runs it (no app change, build 948)
+- My own fault from the ninth entry: a status check with `2>/dev/null` counted as writing the page, so the inspection chat became the night's chat at 01:35 for a few minutes and the real one
+  lost its hold. Given back by hand; `night_by_shell` in `tools/guard/agent_guard.py` now ignores such commands and never takes a night claimed in the last 14 hours. Test extended, older file kept.
+
 ### 2026-12-25 (tenth) [claude] The way every night job goes is permanent and comes back at every wake-up (no app change, build 948)
 - Why: the owner feared the keywords given at the start of the night are forgotten by morning, and asked to have them in the project files. They stood only on one night's page.
 - `docs/memory/core/code-words.md` (NIGHT SHIFT) and `tools/guard/agent_guard.py` (each wake-up). Older test file kept in `tools/old-tests/`. Not tested: a whole real night.
