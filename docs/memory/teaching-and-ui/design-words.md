@@ -6,7 +6,7 @@ Never ask "what do you mean by professional?". Exact sizes and colours of our ap
 
 ## 0. First: what is this screen for?
 
-Not a screen but a logo, a brand, a post, a poster or a cover? Go to `docs/memory/teaching-and-ui/brand-and-posts.md`.
+Not a screen but a logo, a brand, a post, a poster or a cover? Use the skill `design-kit`, or without it `docs/memory/teaching-and-ui/brand-and-posts.md`. For our own screens this page comes first; the skill's measuring tool helps here too.
 The private references are sorted the same way (`app-screens`, `show-pages`, `motion`, `posts-and-graphics`, `branding`): open only the folder of the job.
 | | TOOL: one comes to do something | SHOW: one comes to feel or decide something |
 |---|---|---|

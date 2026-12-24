@@ -309,7 +309,7 @@ LOOPS = ('GAUNTLET LOOP', 'RATCHET', 'RALPH LOOP', 'EVALUATOR-OPTIMIZER')
 DESIGN_WORDS = ('REFERENCE HUNT', 'SHOTGUN UI', 'DIRECTIONAL VERBS', 'REFINE VS REDESIGN', 'UI AUDIT')
 DESIGN_NOTE = ('DESIGN: before anything else read docs/memory/teaching-and-ui/design-words.md in full. Turn his word (simple, professional, plain, crowded, weird, cheap, nicer ...) into the exact changes '
                'yourself, never ask what he means by it; build by its part 5; look at your own picture and mend the exact faults, at least 2 rounds, before you show it. '
-               'A logo, brand, post or poster: docs/memory/teaching-and-ui/brand-and-posts.md too.')
+               'Not a screen of the app (logo, brand, website, post, poster, video): the skill design-kit; without it docs/memory/teaching-and-ui/brand-and-posts.md.')
 # Comes with every message as a question, so the agent decides by meaning; lists of phrases missed 7 of 24 ("make it prettier") (owner: "I want the detection to be smart").
 DESIGN_ASK = 'Is any part of it about how something looks, feels to use or moves, in whatever words? Then that part is design. '
 
