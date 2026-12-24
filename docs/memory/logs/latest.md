@@ -124,6 +124,17 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 
 # The last seven days (newest first)
 
+### 2026-12-25 (later) [claude] The night does not forget; what he repeats is a rule; the words are heard better (no app change, still build 948)
+- Changed: `tools/guard/agent_guard.py`: the night page (HANDOVER/TONIGHT.md in the team folder) is shown again after a chat was shortened, and the
+  night's chat is not let go while goals are open (at most 3 times without a change, or when it writes what it waits for). At each start:
+  `docs/memory/core/standing-rules.md` (new) and the list of words the agent starts itself, loops included. Looser phrases in `docs/memory/core/code-words.md`.
+- Measured on 1,422 of his messages, judged by a reader who did not see the detector. On the half it had not learned from, phrases alone found a
+  right word in 39 % of the messages that need one (11 % before). Then the second half was added too, so there is no unseen score for the final list.
+  An agent choosing by meaning, 40 unseen messages: something useful named in 37, the judge's own word in 23; on 20 that need nothing it named something in 11.
+- Tested: all unit tests, the night page with made-up nights. Not tested: a real night, and Codex (needs his `/hooks` yes once).
+- Also: the fresh review of the app is done, nothing fixed; the list is in the team's handover of 25 December.
+- Next: start the night from HANDOVER/TONIGHT.md, goal 1.
+
 ### 2026-12-25 [claude] He talks normally; each reply says what runs (no app change, still build 948)
 - Changed: `tools/guard/agent-protocols.md` (his file of working methods, every word kept; our own words win), `tools/guard/agent_guard.py`
   (`words_note()`: a "Running: ..." line and a list to choose from by meaning, with every message of his), `tools/guard/codex_words.py` and

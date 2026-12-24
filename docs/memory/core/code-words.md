@@ -24,8 +24,8 @@ How strict a line in a brief is (RFC 2119): **MUST** has no exceptions. **SHOULD
 | it used to work | BISECT |
 | know where we are before changing | BASELINE |
 | change something I already like, safely | MOC |
-| find the real reason | RCA |
-| why is the number stuck | ERROR ANALYSIS |
+| something is broken or keeps happening: find the real reason | RCA |
+| notes are wrong or missed, the accuracy must go up, the number is stuck | ERROR ANALYSIS |
 | this breaks our standard | NCR |
 | stop and wait for my yes | HOLD POINT |
 | show me, but carry on | WITNESS POINT |
@@ -39,7 +39,7 @@ How strict a line in a brief is (RFC 2119): **MUST** has no exceptions. **SHOULD
 | a new chat takes over | HANDOVER |
 | I'm going to sleep, keep working | NIGHT SHIFT |
 | make the papers match reality | AS-BUILT |
-| don't repeat mistakes | LESSONS LEARNED |
+| remember this, write it down, don't repeat mistakes | LESSONS LEARNED |
 
 ## Words nobody says: the agent starts them itself
 
@@ -63,23 +63,36 @@ The owner never asks for these. When the situation is there, do them and name th
 
 ## More ways he says it
 
-Extra phrases for any word, also those of `tools/guard/agent-protocols.md` (that file stays as he gave it). On the sensitive side on purpose
-(owner, 2026-12-25: "sensitive, even if it gets me wrong"). When a guess was wrong, change it here.
+Extra phrases for any word, also those of `tools/guard/agent-protocols.md` (that file stays as he gave it). `*` is up to 3 words, `(a|b)` a choice.
+On the sensitive side on purpose (owner, 2026-12-25). Learned from his 1,422 past messages. Scored before the second half was added:
+on messages it had not learned from, a right word in 39 % of those that need one (11 % before), so the agent's own reading of what he means
+comes first. When a guess was wrong, change it here.
 
-Also gauntlet loop: keep going until, keep improving, really really good, make it really good, make it amazing, make it perfect, get it perfect, as good as it can, looping
-Also reference hunt: make it better, make it nicer, look nicer, look better, looks ugly, looks boring, look professional, more professional, no idea what i want, dont know what i want, dont know how it should look
-Also rca: still wrong, sounds wrong, wrong again, why does it keep, why does this keep, why is it doing, why is this, whats the problem, keeps happening, keep happening, fix that, didnt work, doesnt work, not working
-Also error analysis: more accurate, the accuracy, the numbers, the percentage, number up, score up, wrong notes, missed notes, missing notes, extra notes
-Also night shift: go to sleep, going to sleep, gonna sleep, gonna go to sleep, off to bed, go to bed, good night, goodnight, all night, for the night, night run, when i sleep, while im asleep, until i wake up, before i wake up
-Also fresh chat check: start a fresh chat, start a new chat, another chat, chat is full, you forgot, you keep forgetting, it will forget, forget the stuff, doesnt forget, dont forget, lose the context, run out of context, the context
-Also doom loop: again and again, over and over, still not fixed, how many times, same mistake, same problem
-Also proof of work: is it done, is it finished, did you test, did you finish, does it work, make sure it works, make it work, are you sure
-Also fresh eyes: check everything, check the whole app, check the app, review the app, review everything, anything wrong with
-Also bisect: worked yesterday, it was working, stopped working, was fine before, broke
-Also distill: too much stuff, too much on, too busy, messy, cluttered, too many
-Also moc: be careful with, dont change the, keep the rest, without changing
-Also baseline: is it better, did it improve, how good is it, compare it
-Also stop work: stop everything, stop the work
+Also gauntlet loop: keep going until, keep (doing|working|fixing) * until, really really good, make (it|them|this) * (perfect|amazing), (should|to) be perfect, get it perfect, (9|10|9 10) at least, reach at least, as good as it can, looping, loop it, work harder, much better, really (good|polished) and, a target of, to 95
+Also reference hunt: (make|making) (it|this|the app|the page|the design|the ui) * (nicer|cleaner|prettier|beautiful|professional|high end), look (nicer|better|professional|more professional), looks (ugly|boring|cheap|basic), better (design|designs), design * better, (successful|other|professional|famous) (apps|companies), research * (apps|companies|design), no idea what i want, dont know what i want, dont know how it should look, go wow, (suggest|show) me (stuff|a better|ideas), (search|look at|find) * (design|popular|apps|videos|examples|tools), more impressive, a better (dashboard|page|look)
+Also rca: still wrong, wrong again, why does (it|this) keep, why is (it|this|there|the|still), why (do|does|did|are|is) (they|it|the|you), whats the (problem|issue|cause), (find|find out) * (cause|reason|problem|why), (keeps|keep) happening, (didnt|doesnt|does not|dont|isnt|not|arent) (work|working|really working|move|moving|show|showing|sound|listen|load|loading|open|opening|going), isnt * (working|moving|showing|going), (gets|got|its) stuck, messed up, laggy, glitchy, misfire, idk why, can you see why, wrong with, did you stop, why did you, why didnt you, the general cause, weird (pause|pauses), causing, i want this fixed, stops (hearing|listening|working), (wasnt|isnt) (picking|really|there), there is a pause, didnt receive, fixes for the problems, studying the cause
+Also error analysis: more accurate, (be|is|are) accurate, the accuracy, the percentage, (raise|increase|improve) * (number|score|percent|accuracy|notes|results|upload), (number|score) up, to (80|85|90|95|96) (percent|correct), wrong notes, notes * wrong, (missed|missing|misses|extra|added|unsure) * (note|notes|stroke|strokes|pluck|plucks), notes it misses, (fast|soft|quick|faster|softer) (notes|plucks|picks|piece), tremolo * (wrong|bad|better|good|missing|missed), (fix|detect|find) * tremolo, sounds (wrong|weird|off), sounding (wrong|weird|off), sound (right|wrong|weird), notes (right|correct|are correct), (better|improve) * (detection|results|upload|names), (results|detection|names) better, right maqam, maqam (fix|wrong), match the notes, keep improving, at least * (percent|85|90|95), (fix|the) uploads, all wrong, everything right, real or fake, numbers going up, breakthroughs, octave, (fast|faster) (parts|strokes), out of the maqam, sound accurate
+Also night shift: ill * sleep, ill sleep, go sleep, go to sleep, (going to|gonna|gonna go) sleep, im asleep, keep sleeping, off to bed, go to bed, good night, goodnight, all night, for the night, night run, when i sleep, while im asleep, until i wake up, before i wake up, by morning, ill go, (dont|not) wait for (me|my), keep working, dont stop, when * usage * (reset|resets|comes), after it (resets|reset), usage finishes, ready for the morning, when i wake up, ill be out, im out
+Also fresh chat check: (start|open|make|do) * (fresh|new) * chat, fresh * chat, another chat, chat is (full|long), did you forget, you (forgot|keep forgetting), will forget, forget the stuff, doesnt forget, lose * (context|memory), run out of context, losing memory, start a fresh
+Also handover: (new|another|other) (ai|agent) * (understand|knows|know|take over), (give|send|write|make) * prompt, full prompt, everything (he|it|they|you) needs, (tell|give) the lead, switching all, the log of all, send * to (opus|codex|chatgpt|fable|claude), every detail, one prompt for, dont lose progress, update codex, tell it what
+Also doom loop: again and again, over and over, still not fixed, (its|is) still (there|here|missing|happening), you didnt fix, i already told you, same (mistake|problem|issue|bug), keep (doing|making) the same, its wrong i told you
+Also proof of work: is it (done|finished|fixed), did you (test|finish|fix|do|make sure|actually), does it work, make sure it works, are you (sure|doing that), you sure, not sure if you, (not seeing|dont see) any, used the latest, passed your, did you (check|answer|fix), check if (its|it is|im), can you make sure, make sure and check, you assumed, find if you missed
+Also fresh eyes: check (everything|what it did|the whole app|the app|its work|their work|his work), review (the app|everything|its work|the work|it all), critique, critiques, anything wrong with, (another|other) ai, (tell|let) * (another|other) (ai|agent) * (check|review), please review, start the review, look through its work, ask (a|the|another) critic
+Also bisect: worked (yesterday|before|fine), it was working, stopped working, (was|used to be) (fine|good|better), before * it worked, (made|got) * worse, original * better, is (ruined|worse) now, (sounds|its|it is) * (worse|much worse), its not better
+Also distill: too much (stuff|on|lines|text|scrolling|going on), so much (stuff|text|scrolling), too (busy|cramped|crowded|messy|small|big|many), (so|looks|look|is) (cramped|crowded|messy|cluttered|boring), cluttered, more space, room to breathe, (smaller|bigger) (letters|text|buttons|icons), (should|to) be simpler, cramped, too (fast|zoomed), (want|much|make it) cleaner, more subtle, smoother, unused space
+Also moc: be careful with, dont (change|touch) the, keep the rest, without (changing|ruining|breaking), (doesnt|not|wont|dont|didnt) (ruin|ruins|break|mess), keep a copy, current one is * best, shouldnt change, (able to|can) (revert|go back|come back), copies of the older, never ruin, untouched, i like * now, i approved
+Also baseline: is it (better|perfect|good), did it (improve|get better), do you think its, how good is it, (how much|whats) * (score|scoring|percent), (tell|give) * score, if anything improved, (is|are) there numbers, benchmark, (need|needs|want) * (measurement|reliable test), way to measure, compare it
+Also punch list: (to do|todo) list, list me, list (all|them|the|these) * (problems|bugs|issues|stuff|things|fixes), (what|whats|things|songs|stuff) * (left|remaining|remains), what else to fix, what are the problems, being worked, list stuff, a couple of flaws, done from my list
+Also witness point: (send|show) (me|them) * (sample|samples|video|videos|screenshot|picture|pictures|song|songs|sheet|audio|link|chat|website|notes), send it, send me here, (let me|want to|i need to|me to) (hear|listen), (need|want|hear|new) * samples, show me (how|the|a|an), send me an example, make a sample, send (the|them) * (here|versions)
+Also hold point: ask me first, let me (choose|pick|judge|decide|check), so i can (judge|choose|pick|decide), ill (choose|pick|tell you which), (propose|suggest) * ideas, i need to check, before you (push|publish|post), until i say, answer my questions first, before doing anything, before you (change|do|start), (give|show) me the * options, tell it not to, any confirmation
+Also lessons learned: (failed|fail) * (written|recorded|idea|ideas|record), as failed, (ideas|them|they) * ditched, ditch them, from now on, i keep telling you, told you not, dont (assume|guess), (add|write) * (rule|rules), always remember, fixed this before, should be written, should be recorded, (record|save|write) (this|these|their|all) * (file|files|standard|notes|too), add it to the (wish|list), a standard for, you dont forget them, develop (them|ideas)
+Also as built: (update|clean|organize|organizing|sort) * (index|indexing|folder|folders|files|log|logs), index * clean, name the old, remove the ones, the old ones, should be labeled, arent misleading, record all of
+Also toolbox talk: (tell|explain|make) * (understand|whats happening|happening), whats (happening|your plan|the plan|going on), what is happening, what are you (doing|fixing|working on), just explain, explain (simply|it|this|to me), give me an update, any updates, please explain, reply * simply, what will you work on, so what (got|did), what changed
+Also morning report: im back, what did you do, whats done, in the morning, what happened overnight, i woke up, when i wake up tomorrow
+Also ncr: (follow|follows|following|read|reading|using|as per|per) * (standard|standards), make sure (all|that all) the (agents|workers|helpers)
+Also stop work: stop (everything|the work|working|now|them|him), pause (them|it|everything|the), directly stop
+Also scope freeze: wrap (up|it up), less and less, finish (them|everything|these) * first, one at a time, work on one thing, finish what, list finished
+Also simops: (mess|messes) * each other, same files, (dont|not) overlap, ruin * each other, coordinate with
 
 ## Before the work
 
@@ -218,7 +231,7 @@ PROOF: `WITNESS POINT: shown ..., continued with ...`
 
 ### FAT
 Say: FAT, factory test
-Hears: test it, run a test, short test, short tests
+Hears: run a test, test it (here|yourself|first)
 The test on our own machine, before it reaches the real place.
 1. List the pass marks before testing.
 2. Test on this Mac: each mark gets pass or fail, with its number.

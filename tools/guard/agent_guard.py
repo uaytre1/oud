@@ -155,7 +155,7 @@ def build_startup_brief(agy, skey):
         st['seen_msgs'] = sorted(seen)[-40:]
     write_state(skey, st)
     if not agy:
-        parts = [x for x in (night_start(skey), situations()) if x] + parts
+        parts = [x for x in (night_start(skey), standing_rules(), situations()) if x] + parts
     return '\n\n'.join(parts)
 
 
@@ -176,6 +176,22 @@ def check_new_messages(agy, skey):
     return ''
 
 
+def spoken(text):
+    """His dictation in one spelling, so one phrase fits many: "imma", "im gonna", "i will" are all "ill"; "u" is "you"."""
+    t = ' ' + re.sub(r'[^a-z0-9]+', ' ', re.sub(r"['\u2019]", '', text.lower())) + ' '
+    for a, b in (('imma|ima|im gonna|im gunna|i will|i am going to|im going to|i am gonna', 'ill'), ('u', 'you'), ('ur|youre', 'your'), 
+                 ('ovenight|over night', 'overnight'), ('tremelo|tremelos|tremolos', 'tremolo'), ('caht', 'chat'), ('wahts', 'whats')):
+        t = re.sub(rf'(?<= )(?:{a})(?= )', b, t)
+    return t
+
+
+def heard(phrase, plain):
+    """What he said that fits the phrase, or ''. In a phrase * is up to 3 words and (a|b) is a choice. A phrase right after a "no" word does not count."""
+    p = re.escape(spoken(phrase).strip()) if not re.search(r'[(|*]', phrase) else re.sub(r' ?\* ?', r'(?: [a-z0-9]+){0,3} ', phrase.strip())
+    m = re.search(r'(?<! dont)(?<! not)(?<! no)(?<! never)(?<! without) (' + p + ') ', plain)
+    return m.group(1).strip() if m else ''
+
+
 def code_word_steps(prompt):
     """The steps of each code word in the prompt (at most 4), or ''. Any error returns '': a prompt is never blocked here.
 
@@ -190,7 +206,7 @@ def code_word_steps(prompt):
         core = REPO / 'docs' / 'memory' / 'core' / 'code-words.md'
         more = REPO / 'tools' / 'guard' / 'agent-protocols.md'   # the project's own words come first, so they win
         doc = '\n'.join(f.read_text(encoding='utf-8') for f in (core, more) if f.exists())
-        plain = ' ' + re.sub(r'[^a-z0-9]+', ' ', re.sub(r"['\u2019]", '', text.lower())) + ' '
+        plain = spoken(text)
         hits, likely, seen = [], [], set()
         also = {k.strip().lower(): v for k, v in re.findall(r'^Also (.+?): (.+)$', doc, re.M)}   # more ways he says it, for any word
         for sec in re.split(r'\n(?=##)', doc):
@@ -210,9 +226,8 @@ def code_word_steps(prompt):
             else:
                 hears = re.search(r'^Hears: (.+)$', sec, re.M)
                 ways = ','.join(([hears.group(1)] if hears else []) + [also[n] for n in sorted(names) if n in also])
-                # "dont wait for my answer" is the opposite of "wait for my": a phrase right after a "no" word does not count
-                said = next((h.strip() for h in ways.split(',')
-                             if re.search(r'(?<! dont)(?<! not)(?<! no)(?<! never)(?<! without) ' + re.escape(h.strip()) + ' ', plain)), '') if ways else ''
+                # "dont wait for my answer" is the opposite of "wait for my"
+                said = next((x for x in (heard(h, plain) for h in ways.split(',') if h.strip()) if x), '')
                 if said:
                     likely.append(f'- {sec[4:].splitlines()[0]} (he said "{said}")')
         hint = ('=== HIS WORDS, TRANSLATED (docs/memory/core/code-words.md, tools/guard/agent-protocols.md) ===\n'
@@ -258,6 +273,15 @@ def situations():
     try:
         doc = (REPO / 'docs' / 'memory' / 'core' / 'code-words.md').read_text(encoding='utf-8')
         return '=== START THESE YOURSELF (he never asks for them) ===\n' + doc.split('| When this happens | Do |', 1)[1].split('\n\n', 1)[0].split('\n', 2)[2]
+    except Exception:
+        return ''
+
+
+def standing_rules():
+    """What the owner should never have to repeat (docs/memory/core/standing-rules.md), at each start and after the chat was shortened."""
+    try:
+        text = (REPO / 'docs' / 'memory' / 'core' / 'standing-rules.md').read_text(encoding='utf-8')
+        return '=== HE SHOULD NEVER HAVE TO REPEAT THESE ===\n' + re.sub(r' \((?:about )?(?:\d+|part of \d+)(?: messages)?\)$', '', text.split('## Always\n', 1)[1], flags=re.M).strip()
     except Exception:
         return ''
 

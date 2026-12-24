@@ -93,6 +93,7 @@ Use the shared tool routine in `docs/memory/core/tool-routine.md` at session sta
 | Real oud sound from the owner's own plucks (plan and pass marks) | `docs/memory/songs-and-audio/oud-sound.md` |
 | Measured facts about listening (picks, pitch, latency) | `docs/memory/songs-and-audio/detection.md` |
 | How the owner works and what he has said | `docs/memory/core/owner.md` |
+| **What he should never have to repeat** (Codex and Antigravity: read it at every start) | `docs/memory/core/standing-rules.md` |
 | Turning the owner's message into a brief for another agent | `docs/memory/core/prompt-standard.md` |
 | What a code word orders you to do, step by step | `docs/memory/core/code-words.md` |
 | Settled questions and rejected options | `docs/memory/core/decisions.md` |

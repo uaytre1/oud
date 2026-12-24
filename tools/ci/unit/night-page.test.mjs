@@ -45,3 +45,12 @@ test('the night page', () => {
     for (const id of [A, B]) rmSync(`/tmp/oud-agent-guard/${id}.json`, { force: true });
   }
 });
+
+test('each start brings the rules he should never have to repeat, without the counts', () => {
+  const r = spawnSync('python3', ['-B', guard], { input: JSON.stringify({ hook_event_name: 'SessionStart', session_id: B, source: 'compact' }), encoding: 'utf8', env: { ...process.env, OUD_TONIGHT: '/nowhere' } });
+  rmSync(`/tmp/oud-agent-guard/${B}.json`, { force: true });
+  const t = JSON.parse(r.stdout).hookSpecificOutput.additionalContext;
+  assert.match(t, /1\. Keep going until the work is finished or they say stop\./);
+  assert.match(t, /START THESE YOURSELF/);
+  assert.doesNotMatch(t, /\(61\)|part of 1/);
+});

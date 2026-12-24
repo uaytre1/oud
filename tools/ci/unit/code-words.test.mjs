@@ -29,7 +29,7 @@ test('every message of his asks for the line that shows what runs, with the list
   for (const file of ['codex_words.py', 'agent_guard.py']) {
     const t = say('it still sounds wrong', file);
     assert.match(t, /Running: nothing special/);
-    assert.match(t, /RCA = find the real reason/);
+    assert.match(t, /RCA = something is broken/);
     assert.match(t, /NIGHT SHIFT = /);
   }
   assert.equal(say('<task-notification>done</task-notification>'), '');
@@ -40,7 +40,7 @@ test('"until it is perfect" runs the loop that always ends', () => {
 });
 test('everyday words are heard, also for the words of agent-protocols.md', () => {
   for (const [said, word] of [['im gonna go to sleep now', /NIGHT SHIFT/], ['im scared it will forget', /FRESH CHAT CHECK/], ['it is still not fixed', /DOOM LOOP/],
-    ['make it better', /REFERENCE HUNT/], ['too much stuff on the page', /DIRECTIONAL VERBS/], ['are you sure', /PROOF OF WORK/]])
+    ['make the page look nicer', /REFERENCE HUNT/], ['imma sleep now', /NIGHT SHIFT/], ['why isnt it moving', /RCA/], ['too much stuff on the page', /DIRECTIONAL VERBS/], ['are you sure', /PROOF OF WORK/]])
     assert.match(say(said).split('HIS WORDS, TRANSLATED')[1] || '', word, said);
 });
 test('Claude gets the same words as Codex', () => {
