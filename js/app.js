@@ -28,6 +28,7 @@ import { dropRemoved, openEditor, openNoteChange, noteChangeOn, editedRaw, edite
 import { planWithMode, maqamOf, maqamOfDay, dayNumber, MAQAM_ORDER, MAQAM_NAME, MAQAM_AR } from './learn-mode.js';
 import { weekStats, renderProgress } from './today-progress.js';
 import { createComparison } from './song-compare.js';
+import { updateWaits } from './safe.js';
 import { keepData, saveTake, OLD_UPLOADS_SAFE, removeOldUploads } from './keep-data.js';
 import { note as noteErr, startErrlog, errSummary, errText } from './errlog.js';   // ERRLOG (review T3): the phone's last 30 problems
 import { createByEar } from './by-ear.js';   // BY_EAR: the lesson's fourth step, Today's review card, the maqam echo game   // KEEP_DATA: storage kept; saveTake says when a take could not be saved
@@ -4750,6 +4751,7 @@ async function checkUpdate() {
       // phone's cache (GitHub Pages lets it keep them 10 minutes), so the banner came back. Now every file this page
       // loaded (and the page itself) is fetched again with cache: 'reload', which replaces the cached copy, then reload.
       b.addEventListener('click', async () => {
+        const wait = updateWaits(upload.busy()); if (wait) { toast(wait, 5000); return; }   // UPDATE_WAITS
         b.innerHTML = 'Updating…'; b.disabled = true;
         if (await activateUpdate()) { location.reload(); return; }
         if (navigator.serviceWorker?.controller) {

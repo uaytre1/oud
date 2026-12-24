@@ -57,11 +57,12 @@ put('indexedDB', idb); put('Worker', FakeWorker); put('window', globalThis); glo
 put('document', { activeElement: null, body: new El(), createElement: (t) => new El(t), querySelector: () => null, addEventListener() {} });
 put('requestAnimationFrame', () => 0); put('MutationObserver', class { observe() {} disconnect() {} });
 globalThis.scrollTo ??= () => {};
+{ const real = setInterval; put('setInterval', (...a) => { const t = real(...a); t.unref?.(); return t; }); }   // a failed test never keeps the run open
 
 const { createUpload, mySongs } = await import('../../../js/my-songs.js');
 const { mediaStore } = await import('../../../js/media.js');
 const { NOTES } = await import('../../../js/notes.js');
-const { SAFE } = await import('../../../js/safe.js');
+const { SAFE, updateWaits } = await import('../../../js/safe.js');
 
 let box, view;
 const wait = (ms = 5) => new Promise((r) => setTimeout(r, ms));
@@ -97,7 +98,14 @@ test('off: the browser\'s own words, and no way to save', off('SAVE_AGAIN', asyn
 }));
 
 // ---- ONE_READING
-const second = async () => { world.worker = 'hold'; const up = screen(); up.start(clip(1000, 'first one.m4a')); await until(() => world.workers.length); await wait(20);
+const second = async () => { world.worker = 'hold'; const up = screen(); up.start(clip(1000, 'first one.m4a')); await until(() => world.workers[0]?.finish);
   up.start(clip(2000, 'second one.m4a')); await wait(60); world.workers[0].finish(); await wait(60); if (world.workers[1]) { world.workers[1].finish(); await wait(60); } return (await mySongs.all()).map((r) => r.song.title); };
 test('a second recording never drops the one being read, and says so', async () => { assert.deepEqual(await second(), ['first one']); assert.match(world.said.join(), /Another recording is being read/); });
 test('off: the first is dropped without a word', off('ONE_READING', async () => { assert.deepEqual(await second(), ['second one']); assert.equal(world.said.length, 0); }));
+
+// ---- UPDATE_WAITS (the bar itself is in js/app.js; the page test is tools/lab/ui-tests/upload-safe.cjs)
+test('an update waits for a running reading, and only for that', async () => {
+  world.worker = 'hold'; const up = screen(); up.start(clip()); await until(() => world.workers[0]?.finish);
+  assert.match(updateWaits(up.busy()), /still being read/); world.workers[0].finish(); await ended(); assert.equal(updateWaits(up.busy()), '');
+});
+test('off: the update goes at once', off('UPDATE_WAITS', () => assert.equal(updateWaits(true), '')));
