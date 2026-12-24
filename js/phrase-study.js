@@ -2,6 +2,7 @@ import { studyPhrases, phrasePosition, lineSpans, matchTake } from './phrase-mod
 import { renderPlucks, ornamentNotes, tremoloNotes, loadPlucks, plucksReady } from './plucks.js';
 import { audioCtx } from './audio.js';
 import { takes } from './takes.js';
+import { sfOn, sfHTML, sfText } from './notes.js';
 
 const two = (n) => String(n).padStart(2, '0');
 const svgNS = 'http://www.w3.org/2000/svg';
@@ -121,11 +122,11 @@ export function createPhraseStudy({ $, selected, neckSVG, where, busy }) {
     here.setAttribute('cx', pt.getAttribute('cx'));
     here.setAttribute('cy', pt.getAttribute('cy'));
     $('#psName').textContent = n.ar;
-    $('#psWhere').textContent = where(n);
+    if (sfOn()) $('#psWhere').innerHTML = sfHTML(n, 'sf-big'); else $('#psWhere').textContent = where(n);   // SF_ALL
     $('#psNeck').innerHTML = neckSVG(n);
     $('#psStage').classList.toggle('answering', answer);
     const next = phrase().visible[i + 1];
-    $('#psNext').textContent = next ? 'Next  ' + next.ar + '  ·  ' + where(next) : 'End of the phrase';
+    $('#psNext').textContent = next ? 'Next  ' + next.ar + '  ·  ' + (sfOn() ? sfText(next) : where(next)) : 'End of the phrase';
   }
   function volume(mode, at) {
     for (const [key, channel] of Object.entries(channels)) {

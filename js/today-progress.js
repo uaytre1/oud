@@ -2,7 +2,7 @@
 // everything and making him actually improve"): the Today screen shows his own week from his saved takes (how many,
 // notes right, on time, against the week before), one bar per day, and the notes he misses most. It reads only what is
 // already on the phone (js/takes.js and the 'weak' counts js/app.js keeps); nothing is sent anywhere.
-import { NOTES } from './notes.js';
+import { NOTES, sfHTML } from './notes.js';
 
 export const TODAY_PROGRESS = true;
 const DAY = 86400000;
@@ -64,6 +64,6 @@ export function renderProgress(box, stats, weak = {}) {
       <div class="tp-num"><b>${week.timing == null ? '—' : week.timing + '%'}${trend(week.timing, last.timing)}</b><small>on time</small></div>
     </div>
     <div class="tp-days">${bars}</div>
-    ${top.length ? `<div class="tp-weak">Notes to work on: ${top.map(([k]) => `<bdi class="ar">${NOTES[k].ar}</bdi>`).join(' · ')}</div>` : ''}
+    ${top.length ? `<div class="tp-weak">Notes to work on: ${top.map(([k]) => `<bdi class="ar">${NOTES[k].ar}</bdi>${sfHTML(NOTES[k], 'sf-in')}`).join(' · ')}</div>` : ''}
   </div>`;
 }

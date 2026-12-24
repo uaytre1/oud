@@ -1,7 +1,7 @@
 // Listening examples taken from the built-in first-position exercises.
 // Use one recorded attack for both versions of the changing note so that
 // the sample choice cannot reveal the answer. Nothing is sent off-device.
-import { NOTES } from './notes.js';
+import { NOTES, sfHTML } from './notes.js';
 import { audioCtx, refShift } from './audio.js';
 
 export const comparisons = [
@@ -171,6 +171,7 @@ export function createContrast({ $, scale, where }) {
         if (j === current.pivot) b.className = 'ct-pivot';
         b.textContent = challenged !== null && j === current.pivot ? '?' : n.ar;
         b.dataset.index = String(j);
+        if (b.textContent !== '?') b.insertAdjacentHTML('beforeend', sfHTML(n));   // SF_ALL: never beside the question
         line.append(b);
       });
       card.append(line);

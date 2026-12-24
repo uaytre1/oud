@@ -133,7 +133,10 @@ export { noteHTML, notesHTML, arNotes, octaveOf, isNoteName } from './note-name.
 // LOW_SAID: a note lower than this oud's lowest string (PLACE_TRUE) carries `tooLow`, and no place in the app calls it an open string or
 //   asks to tune one for it: In-time tips, wait mode, the take review, the tuner's "Any note", hints and small labels. Before, a low فا
 //   on a five-string oud with string 5 = صول brought "String 5 is low: tune it", which would pull a right string out of tune.
-export const SHOW = { HOME_MI: true, EDIT_CLEAN: true, OWN_NECK: true, PLACE_TRUE: true, MAYBE: true, HOME_SCALE: true, UNSURE_SEEN: true, UNSURE_STROKE: true, MAYBE_GAME: true, LOW_SAID: true };
+// SF_ALL (24 December, the owner: "it should say string 1, finger 1 ... really simply. S1, F1. Many people don't know the note names"):
+//   S2·F1 under every note, on every screen where a note is heard, played or taught, in one form (sfHTML below; its looks: style-sf.css).
+//   On for everybody; Settings turns it off (store 'sfAll'), and then every screen is as before. false: no label and no row in Settings.
+export const SHOW = { HOME_MI: true, EDIT_CLEAN: true, OWN_NECK: true, PLACE_TRUE: true, MAYBE: true, HOME_SCALE: true, UNSURE_SEEN: true, UNSURE_STROKE: true, MAYBE_GAME: true, LOW_SAID: true, SF_ALL: true };
 const TONIC_AR = { 'Do♯': 'دو♯', Do: 'دو', Re: 'ري', 'Mi♭': 'مي♭', Mi: 'مي½♭', 'Fa♯': 'فا♯', Fa: 'فا', Sol: 'صول', 'La♭': 'لا♭', La: 'لا', 'Si♭': 'سي♭', Si: 'سي♮' };
 const TONIC_PC = { Do: 0, Re: 2, Mi: 4, Fa: 5, Sol: 7, La: 9, Si: 11 };
 const homeAr = (fam, n, half) => (half ? TONIC_AR[n].replace(/[♭♯♮]|½♭/g, '') + '½♭' : n === 'Mi' && !/^sikah$/i.test(fam) ? 'مي♮' : TONIC_AR[n]);
@@ -230,6 +233,18 @@ export function validS6Index(s5Idx, s6Idx) {
   if (s6 && s6.midi < s5.midi) return s6Idx;
   return DEFAULT_S6_FOR_S5[s5Idx] ?? 3;
 }
+
+// SF_ALL: the short place of a note. S = string (1 = the thinnest), F = finger. An open string is said in a word ("S2·open"): F0 would ask
+// for a finger that does not exist, and S2 alone looks like a label with its end missing. Past the fourth finger: "high"; a note lower than
+// this oud: "low" (as the lesson's chips always said).
+let sfWanted = false;   // app.js asks the setting at the start; a test or a worker has no labels
+export const sfOn = () => SHOW.SF_ALL && sfWanted;
+export function setSf(on) { sfWanted = !!on; if (typeof document !== 'undefined') document.documentElement.classList.toggle('sf-on', sfOn()); }
+export const sfParts = (n) => (!n || n.string == null ? null : [`S${n.string}`, n.under || n.tooLow ? 'low' : n.high ? 'high' : n.finger ? 'F' + n.finger : 'open']);
+/** plain text: "S2·F1" on a chip, "S2 · F1" in a sentence */
+export const sfText = (n, dot = ' · ') => { const p = sfParts(n); return p ? p.join(dot) : ''; };
+/** the label under a note, '' when it is off. Always left to right, whatever is around it */
+export const sfHTML = (n, cls = '', more = '') => { const p = sfOn() && sfParts(n); return p ? `<span class="sf${cls ? ' ' + cls : ''}" dir="ltr"><b>${p[0]}</b><i>·</i><b>${p[1]}</b>${more}</span>` : ''; };
 
 // Name any pitch in quarter tones, Arabic solfège.
 // ONE_SIGN_SET (2026-12-12, words critique W3): the signs are ♭ ♯ ♮ ½♭ ½♯ as everywhere else in the app. Before, a pitch
