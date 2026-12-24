@@ -223,7 +223,7 @@ function refine(x, guess, D, Wf) {
 // named early when both agree, or when the period is very clear for 5 frames and the map said the same twice (alone it can sit an octave too high); a period that stays on the last string's pitch through a
 // new pick is that string again. When the vote is empty at LOOSE_AT the period reader names it, without credit for a tick.
 const VOTE_FROM = 0.03, ALONE = 15, OWN_EARLY = 0.06, LOOSE_AT = 0.16, CLOSE = 1.2, CLEAR = 0.15, SOLID = 0.08;
-const LOW_TILL = 0.5, LOW_LOOKS = 5;
+const LOW_TILL = 0.3, LOW_LOOKS = 5;
 const NEW_SURE = 0.7, NEW_LOUD = -2, OWN_PARTS = -10;   // PICK_AHEAD, a pick without a jump in loudness: how well the rest fits a string, how loud it is on that string's partials against what was carried on (dB)
 const OWN_AT = 0.16, OWN_LAST = 0.5, OWN_NEAR = 1, SOFT_NEAR = 1.2, CLICK_MIN = 9, CLICK_SURE = 16, JUMP_SURE = 14;   // s after the pick; semitones round the plucked pitch; dB above 2 kHz (twice); dB without a click
 const MAP_N = 1024, MAP_TOP = 1100, PICK_LO = 33, PICK_LOW = 31.5, PICK_HI = 66.5, NEW_OVER = 3;
