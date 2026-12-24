@@ -32,7 +32,12 @@ Private investigation only. No change to the published build. Upload interruptio
 - Everything that is not an app screen (logo, brand, website, post, video) goes to the general skill `design-kit` on the team's Mac, for Claude and Codex; the owner wants it for all projects. It is still being tried.
 - Two new looks wait for the owner's choice, nothing built: Practice and Tuner (private pictures in the team folder).
 
-## Live now: build 2026-12-23.959 (Claude, live since 25 December 2026, 02:38)
+## Live now: build 2026-12-23.960 (Claude, live since 25 December 2026, 02:47)
+- Contrast of the mark against its ground 1.1 -> 16.3. In the song tried (45 lines) 17 lines begin with such a note. Nothing else on the screen changes.
+- `SHOW.MARK_DARK` (js/notes.js; class `mark-dark` set in js/app.js; rule in style-study.css). Off = as before, tried both ways at 390 px in a browser. Not on a real phone.
+- Way back: the restore tag before-960, or its switch off.
+
+## Before that: build 2026-12-23.959 (Claude, live since 25 December 2026, 02:38)
 - Cause: the end of the line was the next note itself, looked at once a frame, so its start was always heard; the beginning was fixed at 0.3 s before the first note.
 - `LINE_EDGE` (js/lesson-plan.js `lineEdge`, js/app.js `real.playNotes`), built on 24 December and measured again on this build with the app's own player on a made clock, 50 uploads at four speeds: next line's note heard at 21,504 of 21,504 line ends -> 0; the note before heard at 15,280 of 21,472 beginnings -> 160.
 - Price: the last note of a line rings about 0.2 s shorter (middle 0.37 -> 0.17 s), with a short fade. An iPhone page cannot fade a recording, it stops there. Not tried on a real phone.

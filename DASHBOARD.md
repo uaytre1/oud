@@ -13,7 +13,8 @@ Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19*
 - New for all your projects, not only the oud: a design skill for brands, websites, posters and videos. It starts by itself when you ask for something like that. Still being tested.
 - For the owner to choose: a new Practice page and a new Tuner page (pictures only, nothing changed in the app).
 
-## 2026-12-25 (Claude): live 2026-12-23.959
+## 2026-12-25 (Claude): live 2026-12-23.960
+- 960: In Listen, before you press Play, the first note is lit cream; its small ×2 mark was cream too and could not be seen. Now it is dark.
 - 959: In an upload, Listen on one line with the real recording stops before the next line's first note and starts after the note before it.
 - 958: When the app moves a whole upload to the right key, the small ornament notes move with it.
 - 957: In a newly read or updated upload, the same note played again is one card with ×2, ×3 ..., and a note after another note never carries that mark.
