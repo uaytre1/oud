@@ -134,6 +134,8 @@
  "library.js LINE_SPLIT": true,
  "library.js SAME_LINES": true,
  "maqam-home.js MAQAM_HOME.ON": false,
+ "maqam-judge.js MAQAM_SURE.ON": false,
+ "maqam-judge.js MAQAM_FIRST.ON": false,
  "maqam-name.js MAQAM_NAME.ON": true,
  "maqam-name.js MAQAM_DIR.ON": false,
  "maqam-name.js MAQAM_SIKAH.ON": false,

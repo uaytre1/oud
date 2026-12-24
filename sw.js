@@ -97,6 +97,7 @@ const ASSETS = [
   "js/trem-period.js",
   "js/doubled-strokes.js",
   "js/maqam-name.js",
+  "js/maqam-judge.js",
   "js/rhythm.js",
   "js/key-witness.js",
   "js/fast-picks.js",

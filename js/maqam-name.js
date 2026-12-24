@@ -17,6 +17,7 @@
 // (fix/maqam 29942fc): real recordings named right 9 of 16 by the reader, 12 of 16 with the namer; maqam family on the hard
 // card 4 -> 9 of 11; sure and wrong 1 (a recording whose truth is doubtful); 24 made recordings of the open exam's dev half:
 // no right name lost. The notes are never changed: OFF against ON, every note, level and tuning value identical.
+import { judgeMaqam } from './maqam-judge.js';   /* MAQAM_SURE, MAQAM_FIRST (off): the second decider */
 export const MAQAM_NAME = {
   ON: true,
   FIT_TOL: 0.012,     // a reading within this mean squared distance (half steps^2) of the best fit stays a candidate
@@ -173,16 +174,6 @@ export const MAQAM_REST = { ON: true };
 // charts and متشابهة). ON: a Kurd name whose measured second step is LO or more (MIN notes on it) becomes Bayati on the same
 // home with Kurd beside it, never sure below SURE_AT. Only the name and its sureness: no note changes.
 export const MAQAM_STEP = { ON: true, LO: 1.1, SURE_AT: 1.4, MIN: 3 };
-// MAQAM_NEUTRAL (2026-12-22, Claude, OFF; the owner's order 170: "more sure rather than be hesitant"): 21 of the 23 right but
-// unsure names of the exam's tune half are unsure only because the clip does not come to rest on its home. A second step
-// measured NEUTRAL above the named home (median LO to HI, MIN notes) is a note that Kurd and Nahawand do not have, so a Bayati
-// or Saba name with it may be sure in a clip that ends elsewhere. Not when the measured evidence asks for another name (kept),
-// and not beside Rast or the other one of the two (they share the neutral note). Only the sureness changes: no name, no note.
-// Rast a whole step below has exactly Bayati's notes (Rast on do, Bayati on re): only the home tells them apart. So the Rast
-// home must be weak: under RAST of the named home's own score (2 made Rast tunes were sure Bayati without this).
-// LO and HI: what real Bayati and Saba recordings measured (1.3 to 1.54), a little wider. With 1.2 to 1.75 a Nahawand or Hijaz
-// played 0.3 off became a sure Bayati or Saba (Antigravity's critique; 17 of 720 bent made clips).
-export const MAQAM_NEUTRAL = { ON: false, LO: 1.28, HI: 1.6, MIN: 3, RAST: 0.5 };
 export function upperOf(N, win) {
   if (FAM_LABEL(win.fam) !== 'Nahawand') return null;
   const oct = new Map();
@@ -243,11 +234,7 @@ export function nameMaqam(notes, reader = null) {   // reader: { fam, tonic (pit
     const bay = st != null && st >= MAQAM_STEP.LO && fits.find((f) => f.fam === 'Bayati' && f.tonic === win.tonic);
     if (bay) { stepSwap = { from: win, st }; other = win; win = { ...bay, home: win.home }; }
   }
-  let close = !!other || (MAQAM_REST.ON && !rests) || !!sik || !!(stepSwap && stepSwap.st < MAQAM_STEP.SURE_AT);
-  if (MAQAM_NEUTRAL.ON && close && !sik && !stepSwap && !(kept && other === kept) && ['Bayati', 'Saba'].includes(FAM_LABEL(win.fam)) && !(other && ['Rast', 'Bayati', 'Saba', 'Sikah'].includes(FAM_LABEL(other.fam)))) {
-    const xs = N.map((n) => pcf(n.p - win.tonic)).filter((d) => d > 0.6 && d < 2.4).sort((a, b) => a - b), st = xs.length >= MAQAM_NEUTRAL.MIN ? xs[xs.length >> 1] : null;
-    if (st != null && st >= MAQAM_NEUTRAL.LO && st <= MAQAM_NEUTRAL.HI && home[bin(pcf(win.tonic - 2))] < MAQAM_NEUTRAL.RAST * win.home) { close = false; other = null; }
-  }
+  const close = !!other || (MAQAM_REST.ON && !rests) || !!sik || !!(stepSwap && stepSwap.st < MAQAM_STEP.SURE_AT);
   const showOr = !!other && label(other) !== label(win);   // two scales under one name (Nahawand, NahawandNat): no "X or X"; still not sure (build 910)
   const step = secondStep(N, win.tonic);
   const jwhy = jw ? `; lower jins at ${jw.H}: 2nd ${jw.step2} (${jw.n2}), 3rd ${jw.step3} (${jw.n3}) -> ${jw.fams ? jw.fams.join('/') + (jw.strong ? '' : ' (order only)') : 'silent'}` : '';
@@ -335,10 +322,12 @@ export function spellChanges(notes, name, keys) {
 // name is kept in maqamName.reader; when the namer is sure its name is shown, else both are ("or").
 export function applyMaqamName(res, track, appKeys) {
   const rd = /^(\w+) on (\w+)$/.exec(res.maqam || ''), reader = rd ? { fam: rd[1], tonic: SOLFA.indexOf(rd[2]) } : null;
-  const m = nameMaqam(fineFromTrack(res, track, appKeys), reader && reader.tonic >= 0 ? reader : null); res.maqamName = m && { ...m, reader: res.maqam };
-  if (!m) return res;
-  res.maqam = m.label; res.maqamFamily = m.fam; res.tonic = m.tonic;
-  res.maqamOr = m.or ? { family: m.or.fam, tonic: m.or.tonic } : null;
+  const fine0 = fineFromTrack(res, track, appKeys), m = nameMaqam(fine0, reader && reader.tonic >= 0 ? reader : null);
+  if (!m) { res.maqamName = null; return res; }
+  const s = judgeMaqam(m, fine0, SOLFA_OF);   // MAQAM_SURE, MAQAM_FIRST (off: s is m). Only what is SHOWN; the spelling steps below go on with m, so no note changes
+  res.maqamName = { ...s, reader: res.maqam };
+  res.maqam = s.label; res.maqamFamily = s.fam; res.tonic = s.tonic;
+  res.maqamOr = s.or ? { family: s.or.fam, tonic: s.or.tonic } : null;
   if (MAQAM_SPELL.ON && m.sure) {   // the notes' names on the named maqam's own quarter tones (see MAQAM_SPELL)
     const f = fineFromTrack(res, track, appKeys), idx = res.notes.map((n, i) => (appKeys[n[1]] ? i : -1)).filter((i) => i >= 0);
     const ch = spellChanges(idx.map((i, k) => ({ key: res.notes[i][1], fine: f[k].fine })), m, appKeys);
