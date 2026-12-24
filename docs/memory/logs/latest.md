@@ -147,6 +147,7 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 - `tools/guard/agent_guard.py`: one design line goes with every message as a question, so the agent decides by meaning. A list of phrases missed 7 of 24. The words an agent sees for 136 test messages are the same as before.
 - Tried on the Tuner, "really good design, minimal, not flat", second version against the first: both blind judges took the second (65 %, 62 %). Small trials, stills only; the owner has not judged yet.
 - New: `docs/memory/teaching-and-ui/brand-and-posts.md` for logos, brands, posts and posters, from the owner's second lot of references; the private references are sorted by job. Not tried on a real job.
+- The deep, general version is the skill `design-kit` (outside this repo); `docs/memory/teaching-and-ui/design-words.md` and the design line of `tools/guard/agent_guard.py` point to it. 604 unit tests pass, 136 keyword messages unchanged.
 - Next: the owner chooses a Practice and a Tuner look; only then build, behind a switch.
 
 ### 2026-12-25 (02:20) [claude] Design words and critic scores: "simple" and "professional" become exact changes (no app file changed)

@@ -10,6 +10,7 @@ Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19*
 - Not tested: a real night, Codex, a real iPhone.
 - Build 949 is held: 153 of 335 practised song lines would lose their progress. It is mended first.
 - The AI now has a design guide made from good apps, the owner's videos and professional rules, and a way to give each part of the app an honest score. The screens are at about 6.5 of 10.
+- New for all your projects, not only the oud: a design skill for brands, websites, posters and videos. It starts by itself when you ask for something like that. Still being tested.
 - For the owner to choose: a new Practice page and a new Tuner page (pictures only, nothing changed in the app).
 
 ## 2026-12-25 (Claude): live 2026-12-23.959
