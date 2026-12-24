@@ -412,11 +412,12 @@ export function mendPass(p) {
 // that goes straight on costs most. Notes, names and times never change. Only for a version that asks for it (phrases: true).
 // OFF: PHRASE_LINES.ON = false (the lines as written in the file, build 939).
 export const PHRASE_LINES = { ON: true, MAX: 8 };
-export function phraseLines(notes, home = null) {
+// kept: the times (ms) of the notes Simple keeps; a line then holds 3 notes or more in Simple too, so both versions share their line numbers.
+export function phraseLines(notes, home = null, kept = null) {
   const main = notes.filter((n) => n[3] !== 'g' && NOTES[n[1]]); if (main.length < 6) return notes;
   const gaps = main.slice(1).map((n, i) => n[0] - main[i][0]).sort((a, b) => a - b), step = gaps[gaps.length >> 1];
   const G = [];   // groups: the same note again within two steps
-  for (const n of main) { const g = G[G.length - 1]; if (g && g.key === n[1] && n[0] - g.last < 2 * step && g.n < 12) { g.last = n[0]; g.n++; } else G.push({ key: n[1], t: n[0], last: n[0], n: 1 }); }
+  for (const n of main) { const g = G[G.length - 1]; const k = !kept || kept.has(Math.round(n[0] * 1000)) ? 1 : 0; if (g && g.key === n[1] && n[0] - g.last < 2 * step && g.n < 12) { g.last = n[0]; g.n++; g.k += k; } else G.push({ key: n[1], t: n[0], last: n[0], n: 1, k }); }
   const N = G.length, tone = NOTES[home] ? NOTES[home].midi : null, atHome = (g) => tone != null && Math.abs((((NOTES[g.key].midi - tone) % 12) + 18) % 12 - 6) < 0.3;
   const four = new Map(), turn = (i) => (i >= 0 && i + 4 <= N ? G.slice(i, i + 4).map((g) => g.key).join(' ') : '');
   for (let i = 0; i + 4 <= N; i++) four.set(turn(i), (four.get(turn(i)) || 0) + 1);
@@ -432,11 +433,11 @@ export function phraseLines(notes, home = null) {
   });
   const best = Array(N + 1).fill(-Infinity), from = Array(N + 1).fill(0); best[0] = 0;
   for (let b = 1; b <= N; b++) {
-    let n = 0, inside = 0;
+    let n = 0, k = 0, inside = 0;
     for (let a = b - 1; a >= 0 && b - a <= PHRASE_LINES.MAX; a--) {
-      n += G[a].n; if (a < b - 1) inside += Math.max(0, worth[a + 1] - 0.8);
+      n += G[a].n; k += G[a].k; if (a < b - 1) inside += Math.max(0, worth[a + 1] - 0.8);
       if (n > 12 && b - a > 1) break;
-      const small = n < 3 ? 6 : n < 5 ? 0.7 : 0, v = best[a] + (a ? worth[a] : 0) - small - 0.6 * inside - 0.5;
+      const small = n < 3 || k < 3 ? 6 : n < 5 ? 0.7 : 0, v = best[a] + (a ? worth[a] : 0) - small - 0.6 * inside - 0.5;
       if (v > best[b]) { best[b] = v; from[b] = a; }
     }
   }
@@ -450,9 +451,50 @@ export function phraseLines(notes, home = null) {
     prev = out; return out;
   });
 }
+// The lines of a version that asks for them: cut on Main, and once more when Simple is left with a line of one or two notes.
+const linedAs = new WeakMap();   // pass -> { file, cut }: its notes with both line numberings, for the saved ticks (phraseMove)
+function phraseCut(p, s, v) {
+  const maqam = s.maqamRead, home = maqam && maqam.tonic, cut = phraseLines(p.notes, home);
+  const simple = simplified({ ...v, passes: [{ ...p, notes: cut }] }, maqam).passes[0].notes, size = new Map();
+  for (const n of cut) size.set(n[2], 0); for (const n of simple) size.set(n[2], size.get(n[2]) + 1);
+  return [...size.values()].every((k) => k >= 3) ? cut : phraseLines(p.notes, home, new Set(simple.map((n) => Math.round(n[0] * 1000))));
+}
+// Ticks are saved by line number, so other lines would show ticks nobody earned (js/app.js moves them once, and back when the
+// switch is turned off). For one version of a song: { pass, lines: { new line: [the old lines its notes stood in] }, same: [new lines that are
+// exactly an old line, as [new, old]] }, or null for a song without phrase lines. A note only one of the two shows counts to the old line it falls in.
+export function phraseMove(s, vid, on = PHRASE_LINES.ON) {
+  const v = (s.versions || []).find((x) => x.phrases), p = v && v.passes[0], rows = p && linedAs.get(p); if (!rows || (vid !== v.id && vid !== 'simple')) return null;
+  const built = (notes) => { const m = { ...v, passes: [{ ...p, notes }] }; return buildPass((vid === v.id ? m : simplified(m, s.maqamRead)).passes[0], true).notes; };
+  const ms = (n) => Math.round(n.t * 1000), was = built(on ? rows.file : rows.cut), now = built(on ? rows.cut : rows.file), old = new Map(was.map((n) => [ms(n), n.line])), lines = {}, size = {}, count = {};
+  for (const n of was) size[n.line] = (size[n.line] || 0) + 1;
+  for (const n of now) { const o = old.get(ms(n)) ?? ((was.filter((x) => x.t <= n.t).pop() || was[0]).line), l = (lines[n.line] ||= []); if (!l.includes(o)) l.push(o); count[n.line] = (count[n.line] || 0) + 1; }
+  return { pass: p.id, lines, same: Object.keys(lines).filter((n) => lines[n].length === 1 && size[lines[n][0]] === count[n]).map((n) => [+n, lines[n][0]]) };
+}
+// The saved ticks (key -> record) under their new line numbers. A new line keeps a tick only when EVERY old line it takes notes from
+// had it, and then the weakest of them; joins of two lines go (they were other joins). Keys of other songs stay as they are.
+export function moveTicks(all, s, move) {
+  const pre = `${s.id}/${move.pass}/`, out = {};
+  for (const [k, r] of Object.entries(all)) if (!(k.startsWith(pre) && /^\d+$/.test(k.slice(pre.length))) && !(k.startsWith(s.id + '/') && /\/join-\d+$/.test(k))) out[k] = r;
+  const right = (t) => (t.pass ?? t.score >= 70 ? 1e6 : 0) + (t.speed || 0) * 1e3 + (t.score || 0);
+  for (const [n, olds] of Object.entries(move.lines)) {
+    const R = olds.map((o) => all[pre + o]); if (!R.every(Boolean)) continue;
+    const rec = {}; for (const f of Object.keys(R[0])) if (R.every((r) => r[f] != null)) rec[f] = f === 'time' ? R.map((r) => r.time).sort((a, b) => right(a) - right(b))[0] : R.map((r) => r[f]).sort((a, b) => a - b)[0];
+    if (Object.keys(rec).length) out[pre + n] = rec;
+  }
+  return out;
+}
+// By ear keeps its lines per version ("song/version/pass/line", "/every" for all notes): only a line that is still the same line keeps its place.
+export function moveEar(all, s, vid, move) {
+  const pre = `${s.id}/${vid}/${move.pass}/`, to = new Map(move.same.map(([n, o]) => [String(o), n])), out = {};
+  for (const [k, r] of Object.entries(all)) {
+    const m = k.startsWith(pre) && /^(\d+|join-\d+)(\/every)?$/.exec(k.slice(pre.length));
+    if (!m) out[k] = r; else if (to.has(m[1])) out[pre + to.get(m[1]) + (m[2] || '')] = r;
+  }
+  return out;
+}
 function prepare(s) {
   if (SONG_MEND.ON) for (const v of s.versions) if (v.passes && v.passes.some((p) => p.mends)) v.passes = v.passes.map(mendPass);
-  if (PHRASE_LINES.ON) for (const v of s.versions) if (v.phrases) for (const p of v.passes) p.notes = phraseLines(p.notes, s.maqamRead && s.maqamRead.tonic);
+  for (const v of s.versions) if (v.phrases) for (const p of v.passes) { const file = p.notes, cut = phraseCut(p, s, v); linedAs.set(p, { file, cut }); if (PHRASE_LINES.ON) p.notes = cut; }
   // exercises: each version is its own exercise, so its pass id is the version id (progress is kept per pass)
   for (const v of s.versions) if (v.lines && !v.passes) v.passes = [pacedPass(v, s.exercise ? v.id : 'p1')];
   if (!s.exercise && !s.versions.some((v) => v.id === 'simple')) {

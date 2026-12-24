@@ -6,7 +6,7 @@ import { createPhraseStudy } from './phrase-study.js';
 import { initStudy, woodPlate, doubleCourse, astraOn, ASTRA } from './study.js';
 import { songSearch, songTerms } from './song-search.js';
 import { STRINGS, STRING5_OPTIONS, STRING6_OPTIONS, TUNING_PRESETS_6, validS6Index, nameOf, NOTES, placeLow, isoWord, maqamLabel, SHOW, homePcOf, isHomePc, openMidi, maqamSaid, familySaid, maybeMaqam } from './notes.js';
-import { SONGS, EXAMPLE_SONG, WANTED, buildPass, linesOf, groupsOf, xLabel, touchLabel, clearBuilt, useSong, addSong, removeSong, LINE_SPLIT, linesLike } from './library.js';
+import { SONGS, EXAMPLE_SONG, WANTED, buildPass, linesOf, groupsOf, xLabel, touchLabel, clearBuilt, useSong, addSong, removeSong, LINE_SPLIT, linesLike, PHRASE_LINES, phraseMove, moveTicks, moveEar } from './library.js';
 import { mySongs, createUpload, shortNames, exportUploads, renameMine, decideMoment, moveChoices, moveMine, heardNames } from './my-songs.js';
 import { setRisha, loadPlucks, plucksReady, playPlucks, stopPlucks, ornamentNotes } from './plucks.js';
 const PLUCKS_ON = true;    // his plucks in Listen (owner, 2026-11-29: yes, put them live); docs/memory/songs-and-audio/upload-in-app.md
@@ -207,6 +207,16 @@ if (LINE_SPLIT && !store.get('mig.lineSplit')) {
     }
   }
   prog.all = out; store.set('prog', out); store.set('mig.lineSplit', 1);
+}
+// PHRASE_LINES (js/library.js): the six songs of 24 December got other lines, so their ticks move with the notes, once, and back when
+// the switch is turned off. A new line stays ticked only when every note of it stood in a ticked line.
+if (store.get('lines.phrase', false) !== PHRASE_LINES.ON) {
+  let all = prog.all, ear = store.get('byear.lines', {}), due = store.get('byear.review', {});
+  for (const s of SONGS) try {
+    const vid = pickVersion(s).id, move = phraseMove(s, vid); if (move) all = moveTicks(all, s, move);
+    for (const v of s.versions) { const m = phraseMove(s, v.id); if (m) { ear = moveEar(ear, s, v.id, m); due = moveEar(due, s, v.id, m); } }
+  } catch (e) { noteErr(e, 'lines.phrase ' + s.id); }
+  prog.all = all; store.set('prog', all); store.set('byear.lines', ear); store.set('byear.review', due); store.set('lines.phrase', PHRASE_LINES.ON);
 }
 const starsFor = (speed) => (speed >= 1 ? 3 : speed >= 0.8 ? 2 : 1);
 // How many picks Slowly asks for in a group of repeated notes (فا ×4). A repeat that comes less than 0.15 s after the
