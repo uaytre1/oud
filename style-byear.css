@@ -174,7 +174,8 @@
 .ex-first b { color: var(--text); font: 650 var(--t-card)/1.2 var(--ar); }
 .ex-first small { color: var(--text); font: 600 var(--t-sub)/1 var(--ui); }
 .ex-first:disabled { cursor: default; }
-.ex-maqam { margin-left: auto; padding-right: 4px; text-align: right; }
+.ex-first { flex: none; white-space: nowrap; }
+.ex-maqam { margin-left: auto; padding-right: 4px; text-align: right; text-wrap: balance; }
 #echoView.ex-on .ec-bead:has(small):not(.ok, .miss, .close, .oct) { color: var(--text); }
 /* names with their place, right to left as every line of notes */
 #echoView.ex-on .ec-beads { flex-flow: row-reverse nowrap; gap: 6px; margin: 0; }
@@ -214,6 +215,9 @@
 .ex-note { flex: 1 1 0; min-width: 0; height: 66px; display: grid; align-content: center; justify-items: center; gap: 1px; padding: 0 2px; border: 0; border-radius: var(--r-tile); background: var(--card); color: var(--muted); font: 650 var(--t-title)/1.2 var(--ar); }
 button.ex-note { cursor: pointer; color: var(--text); }
 .ex-note:has(small) { color: var(--text); }
+.ex-notes:has(> :nth-child(6)) { gap: 4px; }   /* six notes on a phone: S2 · open stays inside its tile */
+.ex-notes:has(> :nth-child(6)) .ex-note { padding: 0; }
+.ex-notes:has(> :nth-child(6)) small { word-spacing: -.2em; }
 .ex-note.can { background: var(--card2); }
 .ex-note.gap { background: none; box-shadow: inset 0 0 0 1.5px var(--edge); }
 .ex-note:is(.now, .playing) { background: var(--card2); box-shadow: inset 0 0 0 2px var(--pearl-2); }
@@ -244,6 +248,7 @@ button.ex-note { cursor: pointer; color: var(--text); }
   .ex-panel .ex-neck { max-width: 210px; }
   .ex-panel .ex-neck.blank, .ex-panel:has(.ex-this) .ex-neck { display: none; }
   .ex-line { height: 40px; }
+  .ex-panel > .ec-top ~ .ex-given:has(~ .ex-score .answer) { display: none; }   /* Spot the change, answered: the pitch line takes the place of the first note's row, so the notes stay where they were */
   .ex-note { height: 56px; }
   .ex-side > button:first-child { min-height: 64px; }
   .ex-side .ex-this { min-height: var(--btn-h-sm); }

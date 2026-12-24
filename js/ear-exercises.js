@@ -78,6 +78,18 @@ export function follow(seq, from = 0) {
   };
 }
 
+/** which sounds count while he plays. The listener calls a sharp pick close after another one a knock (js/audio.js). As in the By
+ *  ear step such a pick counts while he is playing, and here it also keeps him playing: he tries again and again, and with a
+ *  second and a half between tries every pick after the first came as a knock, so the right note was never taken. Knocks
+ *  with no real pick before them never count; the caller takes a weak sound only as the note asked, never as a slip. */
+export function playingGate(gap = 3) {
+  let last = -Infinity;
+  return {
+    pick(t) { last = t; },
+    weak(n) { if (n.plucked !== false) return true; if (n.why !== 'knock' || n.t - last >= gap) return false; last = n.t; return true; },
+  };
+}
+
 // ---- the screen
 export function installEarStudy({ $, store, listener, audioCtx, playNote, stopAll, go, neckSVG }) {
   const view = $('#echoView'), wrap = view.querySelector('.ec-wrap'), top = view.querySelector('.ec-top'), sheet = $('#exSheet');
@@ -90,7 +102,7 @@ export function installEarStudy({ $, store, listener, audioCtx, playNote, stopAl
   const hintsBtn = make('button', 'ex-hints', 'Hints'); hintsBtn.setAttribute('aria-haspopup', 'dialog'); view.querySelector('.bar > :last-child').replaceWith(hintsBtn);
   const again = $('#ecAgain'), againWas = again.innerHTML;
 
-  let mode = 'phrase', on = false, song = null, list = [], R = null, gen = 0, micGen = 0, mic = false, quiet = 0, lastWrong = 0, lastPick = -9, timers = [];
+  let mode = 'phrase', on = false, song = null, list = [], R = null, gen = 0, micGen = 0, mic = false, quiet = 0, lastWrong = 0, gate = playingGate(), tapped = -1e4, timers = [];
   const prefs = () => ({ first: true, maqam: true, graph: true, far: true, missing: 1, ...store.get(KEY + mode, {}) });
 
   // ---- sound: the app's oud (real plucks when they are loaded). onNote(i) as each note sounds, -1 at the end
@@ -127,8 +139,8 @@ export function installEarStudy({ $, store, listener, audioCtx, playNote, stopAl
     try { const open = await listener.start(); if (m !== micGen) return false; if (!open) { mic = false; return false; } }
     catch (e) { if (m === micGen) { mic = false; say(micWhy(e, 'Start'), 'warn'); } return false; }
     mic = true; listener.onFrame = null;
-    lastPick = -9; listener.onNote = (n) => { lastPick = n.t; heard(n, false); };
-    listener.onWeak = (n) => { if (n.plucked !== false || (n.why === 'knock' && n.t - lastPick < 3)) heard(n, true); };   // the By ear step's rule: a sharp pick that tripped the knock gate counts while he is playing
+    gate = playingGate(); listener.onNote = (n) => { gate.pick(n.t); heard(n, false); };
+    listener.onWeak = (n) => { if (gate.weak(n)) heard(n, true); };
     listener.onLost = () => { closeMic(); draw(); say('Microphone disconnected. Tap Start again.', 'warn'); };
     return true;
   }
@@ -137,7 +149,7 @@ export function installEarStudy({ $, store, listener, audioCtx, playNote, stopAl
     if (!R || !R.asking || n.legato || n.t < quiet) return;
     const a = R.track.ask(n.midi, weak);
     if (a.verdict === 'right') {
-      R.misses = 0; R.known.add(a.at); quiet = n.t + 0.12; lastPick = n.t;
+      R.misses = 0; R.known.add(a.at); quiet = n.t + 0.12;
       if (R.track.done) { played(); return; }
       draw(); say(a.octave ? 'Right note, other octave' : '✓ Right. Go on.', 'ok');
     } else if (a.verdict === 'known') say('That is how it starts. Now the end.', '');
@@ -205,7 +217,8 @@ export function installEarStudy({ $, store, listener, audioCtx, playNote, stopAl
     sound(R.seq.slice(from), light('end'), () => { if (R.self) { say('Compare it with what you played.', ''); return; } ask(from); say('Now you play it.', ''); });
   }
   async function playIt() { hush(); const r = R, g = gen; say('One moment…', ''); if (!(await openMic()) || g !== gen || r !== R || !on) return; quiet = audioCtx().currentTime + 0.4; ask(0); say('Play it, note by note.', ''); }
-  function stopHere() { hush(); closeMic(); R.busy = false; if (!R.done) { for (const k of [...R.known]) if (k >= R.seq.length - R.cut) R.known.delete(k); } R.track = null; R.self = false; draw(); if (!R.done) say('Stopped. Tap Start to go on.', ''); }
+  const startTap = () => { tapped = performance.now(); start(); };   // Stop comes up under the same finger: the second tap of a double tap is not a Stop
+  function stopHere() { if (performance.now() - tapped < 500) return; hush(); closeMic(); R.busy = false; if (!R.done) { for (const k of [...R.known]) if (k >= R.seq.length - R.cut) R.known.delete(k); } R.track = null; R.self = false; draw(); if (!R.done) say('Stopped. Tap Start to go on.', ''); }
 
   // ---- drawing
   function say(text, cls = '') { const s = panel.querySelector('.ex-say'); if (!s || panel.hidden) return; s.className = 'ex-say ' + cls; const t = make('span'); t.textContent = text; s.replaceChildren(t); if (cls !== 'bad' && cls !== 'warn') tip(''); }
@@ -224,7 +237,9 @@ export function installEarStudy({ $, store, listener, audioCtx, playNote, stopAl
     if (!on || mode === 'phrase') return;
     panel.replaceChildren();
     if (!R) { panel.append(make('p', 'ex-say', 'This song has no phrase long enough for this. Pick another song.'), actions([['Songs ›', () => go('#/songs'), true]])); return; }
-    const live = mic === true || R.busy, head = make('div', 'ex-given'); giveRow(head, R.seq[0], R.label); panel.append(head);
+    const live = mic === true || R.busy, head = make('div', 'ex-given');
+    if (mode !== 'ending') panel.append(make('div', 'ec-top', `<bdi class="ar">${song.title}</bdi><span>Phrase ${place() + 1} of ${deck().length}</span>`));   // the endings are made up, not the song's
+    giveRow(head, R.seq[0], R.label); panel.append(head);
     panel.append(make('h2', '', TITLE[mode]));
     const score = make('div', 'ex-score'); score.style.setProperty('--n', String(R.seq.length));
     const row = make('div', 'ex-notes'), ready = mode === 'change' && R.heard.size === 2 && !R.done;
@@ -257,9 +272,9 @@ export function installEarStudy({ $, store, listener, audioCtx, playNote, stopAl
     panel.append(make('div', 'neck ex-neck' + (seen ? '' : ' blank'), neckSVG(seen || R.seq[0])));
     const H = '▶ Hear A, then B', all = R.heard.size === 2;
     if (mode === 'finish') {
-      if (R.done) panel.append(live ? actions([['■ Stop', stopHere, true]]) : actions([['Next ›', () => { next(); start(); }, true], ['↻ Again', () => { R.done = false; R.known = new Set(prefs().first ? [0] : []); R.track = null; start(); }]]));
+      if (R.done) panel.append(live ? actions([['■ Stop', stopHere, true]]) : actions([['Next ›', () => { next(); startTap(); }, true], ['↻ Again', () => { R.done = false; R.known = new Set(prefs().first ? [0] : []); R.track = null; start(); }]]));
       else if (live || R.self) panel.append(actions([['■ Stop', stopHere, true], ...(R.asking || (R.self && !R.busy) ? [['Show me', show], ['↻ Again', gapThenAsk]] : [])]));
-      else panel.append(actions([['▶ Start', start, true], ['Skip ›', next]]));
+      else panel.append(actions([['▶ Start', startTap, true], ['Skip ›', next]]));
     } else if (R.asking) panel.append(actions([['■ Stop', stopHere, true]]));
     else if (R.done) panel.append(actions([['Next ›', next, true], ['🎤 Play it', playIt]]));
     else panel.append(actions(all ? [['↻ Hear both again', () => hearAB(true, 0)], ['Skip ›', next]] : [[H, () => hearAB(true, 0), true], ['Skip ›', next]]));
@@ -306,7 +321,7 @@ export function installEarStudy({ $, store, listener, audioCtx, playNote, stopAl
       tabs.hidden = hintsBtn.hidden = !on; panel.hidden = !on || mode === 'phrase'; given.hidden = true;
       tabs.querySelectorAll('button').forEach((b) => { const me = b.dataset.ex === mode; b.classList.toggle('on', me); b.setAttribute('aria-pressed', String(me)); });
       if (on) view.querySelector('.bar-title').innerHTML = EXERCISES[mode][1].replace('قفلة', '<bdi class="ar">قفلة</bdi>');
-      if (!on) contour.close();
+      if (!on) { contour.close(); again.innerHTML = againWas; }
       if (on && mode !== 'phrase') { contour.close(); round(); draw(); }
     },
     /** the phrase tab: called by Call and response each time it draws */
@@ -319,7 +334,6 @@ export function installEarStudy({ $, store, listener, audioCtx, playNote, stopAl
     },
     hear() { contour.hear(); },
     hush,
-    plain() { again.innerHTML = againWas; },
     stop() { hush(); closeMic(); if (R) R.busy = false; if (sheet) sheet.hidden = true; },
     leave() { on = false; R = null; },
     get state() { return { mode, on, R, mic }; },   // read by the page tests

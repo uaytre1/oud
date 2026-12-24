@@ -1,7 +1,7 @@
 // EAR_STUDY (js/ear-exercises.js, js/ear-contour.js): what the four ear exercises ask, and how what he plays is judged.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { studyScale, studyNotes, cadence, changedNote, placeShort, studyPhrases, follow } from '../../../js/ear-exercises.js';
+import { studyScale, studyNotes, cadence, changedNote, placeShort, studyPhrases, follow, playingGate } from '../../../js/ear-exercises.js';
 import { movement } from '../../../js/ear-contour.js';
 import { NOTES } from '../../../js/notes.js';
 
@@ -60,4 +60,14 @@ test('steps are counted in the maqam also on a moved home note', () => {
   assert.deepEqual(movement(c, a, KURD_LA), { name: 'Down', distance: '2 steps' });
   assert.deepEqual(movement(a, a, KURD_LA), { name: 'Same', distance: 'Repeat' });
   assert.ok(Object.values(NOTES).length > 10);
+});
+
+test('try after try at a second and a half: the picks the listener calls knocks still count, so the right note is taken', () => {
+  const g = playingGate(), f = follow(seqOf(50, 52), 1), knock = (t) => ({ t, why: 'knock', plucked: false });
+  assert.equal(g.weak(knock(1)), false);   // a knock with no pick before it is nothing
+  g.pick(10); assert.equal(f.ask(54).verdict, 'wrong');
+  for (const t of [11.5, 13, 14.5, 16]) assert.equal(g.weak(knock(t)), true, String(t));
+  assert.equal(f.ask(53, true).verdict, 'none'); assert.equal(f.ask(52, true).verdict, 'right');
+  assert.equal(g.weak(knock(19.5)), false);   // he stopped: later knocks are nothing again
+  assert.equal(g.weak({ t: 30, why: 'voice', plucked: false }), false); assert.equal(g.weak({ t: 31, why: 'soft', plucked: true }), true);
 });
