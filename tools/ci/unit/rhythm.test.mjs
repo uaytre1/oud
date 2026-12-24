@@ -44,7 +44,7 @@ test('rhythmSaid: a name only when sure; with the switch off, the words of befor
     RHYTHM_2.ON = true;
     assert.equal(rhythmSaid({ rhythm: old }), '');
     assert.equal(rhythmSaid({ rhythm: old, rhythm2: { v: 2, sure: true, name: null, risha: 'three' } }), '3 strokes a beat');
-    assert.match(rhythmSaid({ rhythm2: { v: 2, sure: true, name: 'arabi', words: 'عربي' } }), /^\u200Eإيقاع عربي \(/);   /* the unseen mark keeps it after the maqam's Arabic note */
+    assert.match(rhythmSaid({ rhythm2: { v: 2, sure: true, name: 'arabi', words: 'عربي' } }), /^Rhythm: عربي \(/);   /* an English word first keeps it after the maqam's Arabic note */
     assert.equal(rhythmSaid({ rhythm2: { v: 2, sure: true, name: null, risha: 'even', cycle: 0.194 } }), 'Even strokes, about 5 a second');
     assert.equal(rhythmSaid({ rhythm2: { v: 2, sure: false, name: null } }), '');
   } finally { RHYTHM_2.ON = was; }

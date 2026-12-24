@@ -20,6 +20,9 @@ of the others and as soft as the third; else plain words: 3 strokes a beat, 4 st
 **Rejected:** a name for three strokes a beat (شعبي and نقازي are played with the same strokes at the same speed: 6 recordings); "the five-stroke risha" as a
 name (عربي with a tremolo in it has the same six strokes); عربي in four even strokes (nothing in the gaps tells it from رومبا); مقسوم until two more real
 recordings of it exist that a person has named (`MAQSUM2`, off). Songs saved before it say no rhythm any more, because their name came from the count.
+The words are "Rhythm: عربي", not "إيقاع عربي": after "Bayati on ري · " two Arabic pieces are drawn as one right-to-left run and swap places (an unseen
+left-to-right mark did not help, measured in the browser).
+
 ## 2026-12-24 · String and finger under every note (Claude, switch SF_ALL)
 
 The owner: "it should say string 1, finger 1 ... really simply. S1, F1 ... make it as an option that's there, but if people want to remove it,

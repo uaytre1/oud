@@ -326,7 +326,7 @@ export function rhythmSaid(song) {
   if (!RHYTHM_2.ON) return song.rhythm && song.rhythm.sure ? 'إيقاع ' + song.rhythm.words : '';
   const r = song.rhythm2;
   if (!r || !r.sure) return '';
-  if (r.name) return '\u200Eإيقاع ' + r.words +   /* the unseen left-to-right mark: without it the Arabic note before the dot and these words swap places on the line */
+  if (r.name) return 'Rhythm: ' + r.words +   /* an English word first: js/note-name.js draws Arabic words with only a dot between them as one right-to-left run, so "on ري · إيقاع عربي" came out swapped */
     (r.name === 'arabi' ? ' (usually down, down, down, up)' : '');
   return r.risha === 'even' ? `Even strokes, about ${Math.max(1, Math.round(1 / r.cycle))} a second` : SAYS[r.risha] || '';
 }
