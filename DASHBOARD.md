@@ -4,6 +4,13 @@ One page to follow the team. Agents update it after every step, and remove what 
 **The owner's live board is https://uaytre1.github.io/oud/dash/** (he reads it on his phone). Update it with `python3 tools/dash_update.py` (see its header), push, and send an ntfy note with the button "Open the live board".
 Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19** live; **.20** ready, not pushed.
 
+## 2026-12-25 (Claude): how the agents work, the app is still 948
+- Each reply says what runs. The night's goals are kept on a page outside the chat. What the owner repeats is now a rule, with a usage plan and the oud wishes. A new feature starts with questions. The words are sorted in layers and several can run at once.
+- Found, not fixed yet: the tuner says "Tighten" on a right low فا with 5 strings; "Clean!" after a wrong note; a computer voice became a song; Update the notes can lose corrections.
+- Not tested: a real night, Codex, a real iPhone.
+- Build 949 is held: 153 of 335 practised song lines would lose their progress. It is mended first.
+- Next: a new chat takes over with a full handoff; build 949 first, when the owner says go.
+
 ## 2026-12-24 (Claude): live 2026-12-23.948
 - 948: Upload: far fewer maqam names are called sure and are wrong; more songs say "possible" with a second name.
 - 947: Practice, Ear and maqam: Find the قفلة, Spot the change, Finish the melody. Call and response gives the first note and a line of the tune's shape.

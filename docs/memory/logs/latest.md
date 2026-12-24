@@ -124,6 +124,88 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 
 # The last seven days (newest first)
 
+### 2026-12-25 (tenth) [claude] The way every night job goes is permanent and comes back at every wake-up (no app change, build 948)
+- Why: the owner feared the keywords given at the start of the night are forgotten by morning, and asked to have them in the project files. They stood only on one night's page.
+- `docs/memory/core/code-words.md` (NIGHT SHIFT) and `tools/guard/agent_guard.py` (each wake-up). Older test file kept in `tools/old-tests/`. Not tested: a whole real night.
+
+### 2026-12-25 (tenth) [claude] Handoff for a new chat; build 949's fault is bigger than the release check showed (no app change, build 948)
+- Build 949 (six songs in shorter lines) is not ready: moving saved progress to the new lines keeps only 182 of 335 lines practised alone, finished ones too; `lessonEvidence` is not moved at all. Measured by moving each old line's progress alone with `phraseMove` and `moveTicks` of branch claude/release-949.
+- A fresh reader checked the handoff and found mistakes in it; they are corrected. Not tested: the proposed mend. No app file was changed.
+- Next: when the owner says go, mend 949 as the handoff's section 5 says, run the release checks, publish.
+
+### 2026-12-25 (ninth) [claude] The night locks in however the page is switched on, and each job gets its method without the owner (no app change, build 948)
+- Why: "will they fire automatically when I'm not there". A dry run showed that a chat which edits HANDOVER/TONIGHT.md with a shell command was not held as the night's chat: it could have stopped early.
+- `tools/guard/agent_guard.py`: a shell edit counts too; when the page is READY and the owner says it, the chat is told to switch it on; at each wake-up it must choose a method for the next goal and write it on the page.
+- Tested: unit tests (older file kept in `tools/old-tests/`) and a dry run of a night. Not tested: a whole real night, the wake-ups after a usage limit.
+
+### 2026-12-25 (eighth) [claude] A question about a job gets an answer and does not start the job (no app change, build 948)
+- Why: the owner asked "should I ask for a handoff or no?" and the whole job started. Cause: naming a word sent all its steps with "do every step", and "should I switch chat" stood in the
+  map as a reason to start HANDOVER.
+- Now `tools/guard/agent_guard.py` (`only_asked`) sees "should I ...", "do I need to ...", "what is <word>" and says: answer, start nothing, offer it. Words whose work is the answer (GO / NO-GO,
+  PULSE CHECK, PUNCH LIST ...) still run. Rule and reason: `docs/memory/core/word-map.md`.
+- Tested: new unit test, the 136 invented messages and the owner's 31 past "should I" sentences; the first form was too wide and was narrowed. Two old test lines expected the old way (old file kept in
+  `tools/old-tests/`). Not tested: a real new chat, Codex.
+
+### 2026-12-25 (seventh) [claude] The explanations under "Running:" are at most 10 everyday words (no app change, build 948)
+- Why: "it shouldn't get too long ... very basic and simple, telling me what does it do". All 39 sentences in `docs/memory/core/word-map.md` shortened; `tools/guard/agent_guard.py` asks for no more; a test counts the words.
+- The older test file is kept in `tools/old-tests/`. Not tested: a real new chat, Codex.
+
+### 2026-12-25 (sixth) [claude] The owner sees every word that runs, each with a small explanation (no app change, build 948)
+- Why: "list them, so even a small explanation what this does, so that I can actually know these words".
+- `docs/memory/core/word-map.md`: a new column, what each main word does in everyday words, and how to tell the owner. `tools/guard/agent_guard.py` asks for the list under the "Running:" line,
+  also the ways inside; the same words as before are not explained again. `tools/guard/word_guess.py show` gives the sentence.
+- Tested: all unit tests (the older test file is kept in `tools/old-tests/`), one practice job by a fresh helper. Not tested: a real new chat, Codex.
+
+### 2026-12-25 (fifth) [claude] The words are in layers: 39 doors, 93 inside them, 15 for when the agent is stuck (no app change, build 948)
+- Why: the owner wants it to choose smartly, run several words at once, and stay good when words are added. Two other-AI reviews were checked first; what held was used.
+- New: `docs/memory/core/word-map.md` (one home per word, "Use when", "Not when", night or not, how to choose, how to add one). `docs/memory/core/code-words.md`: MIC CHECK,
+  SONG CHECK, ANSWER CHECK, ROLLBACK, PUBLISH, SYNC IPHONE; CHECK FIRST and PARK IT start by themselves. `tools/guard/word_guess.py show "<WORD>"` gives steps and ways inside.
+- Mended in `tools/guard/agent_guard.py`: a phrase that ends in `*` never matched ("codex said ..."); the start text was over the app's limit, so new chats saw only its first 2,000 characters;
+  the first message of a chat brought every unread note (31,000 characters) and pushed the words out: now the words come first and only the 3 newest notes;
+  clashing phrases ("did you stop", "send it", "one by one"); an "ok" or "thanks" gets no list. Up to 3 words instead of 2.
+- `docs/memory/core/standing-rules.md`: rule 1 names the week's 90 % as the only stop; rule 13: what is noticed during a job goes on the list.
+- Measured: see "How far this can be trusted" in `docs/memory/core/code-words.md`. Blind on 70 real messages: 52 right before, 64 now, none wrong.
+- Tests: both changed test files kept in `tools/old-tests/` (new output text, new layers); eight new ones, a word without a home fails.
+- Not tested: a real new chat in the app, a real night, Codex. Way back: tag `before-layers-1225` (local), commit b175dbeb.
+- Next: the owner's use. A wrong word: `python3 tools/guard/word_guess.py add "<message>" "<WORD>"`.
+
+### 2026-12-25 (fourth) [claude] A new feature starts with questions in detail; three more words; his message is split first (no app change, build 948)
+- Changed: `docs/memory/core/code-words.md` (new: NEW FEATURE with the detailed questions, EAR REPORT, PULSE CHECK, CHECK THE CLAIMS), `tools/guard/agent_guard.py`
+  (split his message into its wishes and questions first; from his Pro Prompting project), `docs/memory/core/standing-rules.md` (a new feature may take more than 3 questions).
+- Measured on unseen messages: feature requests among the 4 guesses 59 of 77. A fresh agent choosing by meaning, third sample: 31 of 40 (feature requests 9 of 10);
+  the second sample's 35 of 40 was on the lucky side, so about 8 in 10. It still names something on 14 of 20 messages that need nothing.
+- Tried, not kept: splitting the message inside the detector gave only 0 to 2 points.
+- Tested: all unit tests. Not tested: a real feature talk, Codex.
+
+### 2026-12-25 (third) [claude] The words are learned from the owner's messages; a loop is not dropped; usage plan and oud wishes are rules (no app change, build 948)
+- Changed: `tools/guard/word_guess.py` (new: learns from judged messages; those and the model stay in the private team folder), `tools/guard/agent_guard.py`
+  (the "Running:" word is read back from the chat itself, its steps return after a chat was shortened, a loop is asked about once after each message),
+  `docs/memory/core/standing-rules.md` (points 20 to 37: usage plan, oud wishes), `docs/memory/core/code-words.md` (disliking a design starts REFERENCE HUNT).
+- Measured on messages not learned from: phrases alone 40 %, phrases plus up to 4 guesses 70 % had a right word among them. A fresh agent choosing from
+  them had the judge's word in 35 of 40 (23 of 40 before, other messages) and named something on 13 of 20 that need nothing. The shipped version learned from all 1,422.
+- Teach it when a guess was wrong: `python3 tools/guard/word_guess.py add "<message>" "WORD"`.
+- Tested: all unit tests; each message costs about 0.2 s. Not tested: a real night, Codex.
+
+### 2026-12-25 (later) [claude] The night does not forget; what he repeats is a rule; the words are heard better (no app change, still build 948)
+- Changed: `tools/guard/agent_guard.py`: the night page (HANDOVER/TONIGHT.md in the team folder) is shown again after a chat was shortened, and the
+  night's chat is not let go while goals are open (at most 3 times without a change, or when it writes what it waits for). At each start:
+  `docs/memory/core/standing-rules.md` (new) and the list of words the agent starts itself, loops included. Looser phrases in `docs/memory/core/code-words.md`.
+- Measured on 1,422 of his messages, judged by a reader who did not see the detector. On the half it had not learned from, phrases alone found a
+  right word in 39 % of the messages that need one (11 % before). Then the second half was added too, so there is no unseen score for the final list.
+  An agent choosing by meaning, 40 unseen messages: something useful named in 37, the judge's own word in 23; on 20 that need nothing it named something in 11.
+- Tested: all unit tests, the night page with made-up nights. Not tested: a real night, and Codex (needs his `/hooks` yes once).
+- Also: the fresh review of the app is done, nothing fixed; the list is in the team's handover of 25 December.
+- Next: start the night from HANDOVER/TONIGHT.md, goal 1.
+
+### 2026-12-25 [claude] He talks normally; each reply says what runs (no app change, still build 948)
+- Changed: `tools/guard/agent-protocols.md` (his file of working methods, every word kept; our own words win), `tools/guard/agent_guard.py`
+  (`words_note()`: a "Running: ..." line and a list to choose from by meaning, with every message of his), `tools/guard/codex_words.py` and
+  `.codex/hooks.json` (the same for Codex), `docs/memory/core/code-words.md` (new or our own version: NIGHT SHIFT, ERROR ANALYSIS, REFERENCE HUNT,
+  GAUNTLET LOOP), `AGENTS.md` and `tools/old-tests/` (an old test is kept before it is changed; no lock, his choice).
+- Tested: unit tests; a fresh helper chose rightly on 8 of 8 made-up messages. Not tested: a new Claude chat started from `main`, and Codex,
+  which skips the hook until he allows it once with `/hooks`.
+- Next: in the first new chat, check that the reply starts with "Running:".
+
 ### 2026-12-24 (23:14) [claude] Build 2026-12-23.948 is LIVE: an uploaded song's maqam is called sure only when two separate checks agree
 - Upload: far fewer maqam names are called sure and are wrong; more songs say "possible" with a second name. Checks and limits: `STATE.md`. Xcode copy synced.
 

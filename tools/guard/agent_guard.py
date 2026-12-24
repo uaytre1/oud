@@ -125,7 +125,7 @@ def beads_summary():
         return ''
 
 
-def build_startup_brief(agy, skey):
+def build_startup_brief(agy, skey, p=None):
     st = read_state(skey)
     parts = [
         '=== SHARED MEMORY ===\n'
@@ -152,8 +152,15 @@ def build_startup_brief(agy, skey):
         if len(msgs) > 3:
             msg_lines.insert(0, f"({len(msgs)} unread notes in mailbox; showing newest 3 — move handled notes to Handled/)")
         parts.append('=== PEER MAILBOX ===\n' + '\n\n'.join(msg_lines))
-        st['seen_msgs'] = sorted(seen)[-40:]
+        st['seen_msgs'] = sorted(seen | {f"{m.name}:{int(m.stat().st_mtime)}" for m in msgs})   # all are announced here, so the first message does not bring them again
     write_state(skey, st)
+    if not agy:
+        # over about 10,000 characters the app shows the chat only the first 2,000 (seen 2026-12-25): what matters most comes first, the rest is cut
+        parts, room = [night_start(skey), running_steps(p or {}), standing_rules(), situations(), *parts[::-1]], 9300
+        for i, x in enumerate(parts):
+            parts[i] = x if len(x) <= room else x[:room - 90] + '\n... cut: read the rest in the file (STATE.md, HANDOVER/TONIGHT.md, docs/memory/core/).' if room > 400 else ''
+            room -= len(parts[i]) + 2
+        parts = [x for x in parts if x]
     return '\n\n'.join(parts)
 
 
@@ -168,54 +175,325 @@ def check_new_messages(agy, skey):
             snippet = m.read_text(encoding='utf-8', errors='replace').strip()[:900]
             fresh.append(f"--- New peer note arrived: {m.name} ---\n{snippet}")
     if fresh:
-        st['seen_msgs'] = sorted(seen)[-40:]
+        st['seen_msgs'] = sorted(seen)
         write_state(skey, st)
-        return '=== NEW PEER MESSAGE RECEIVED ===\n' + '\n\n'.join(fresh)
+        more = f'({len(fresh)} new notes in the mailbox, the newest 3 here)\n' if len(fresh) > 3 else ''
+        return '=== NEW PEER MESSAGE RECEIVED ===\n' + more + '\n\n'.join(fresh[-3:])
     return ''
 
 
+def spoken(text):
+    """His dictation in one spelling, so one phrase fits many: "imma", "im gonna", "i will" are all "ill"; "u" is "you"."""
+    t = ' ' + re.sub(r'[^a-z0-9]+', ' ', re.sub(r"['\u2019]", '', text.lower())) + ' '
+    for a, b in (('imma|ima|im gonna|im gunna|i will|i am going to|im going to|i am gonna', 'ill'), ('u', 'you'), ('ur|youre', 'your'), 
+                 ('ovenight|over night', 'overnight'), ('tremelo|tremelos|tremolos', 'tremolo'), ('caht', 'chat'), ('wahts', 'whats')):
+        t = re.sub(rf'(?<= )(?:{a})(?= )', b, t)
+    return t
+
+
+def heard(phrase, plain):
+    """What he said that fits the phrase, or ''. In a phrase * is up to 3 words and (a|b) is a choice. A phrase right after a "no" word does not count."""
+    p = re.escape(spoken(phrase).strip()) if not re.search(r'[(|*]', phrase) else re.sub(r' ?\* ?', r'(?: [a-z0-9]+){0,3} ', phrase.strip()).strip()
+    m = re.search(r'(?<! dont)(?<! not)(?<! no)(?<! never)(?<! without) (' + p + ') ', plain)
+    return m.group(1).strip() if m else ''
+
+
+TOLD = r'<(system-reminder|pasted_content|side-sessions-event|agent-message|cross-session-message|task-notification)\b.*?</\1[^>]*>'   # not his words
+
+
+def key(name):
+    return re.sub(r'[^A-Z0-9]+', ' ', str(name).upper()).strip()
+
+
+def layers():
+    """The word map (docs/memory/core/word-map.md): (doors {WORD: (use when, not when, at night, what it does)}, inside {WORD: (door, when)}, stuck {WORD: when})."""
+    m = (REPO / 'docs' / 'memory' / 'core' / 'word-map.md').read_text(encoding='utf-8')
+    part = lambda h: m.split(h, 1)[1].split('\n## ', 1)[0]
+    rows = lambda h, n: [[c.strip() for c in l.strip('|').split('|')] for l in part(h).split('\n') if l.startswith('| ') and l.count('|') == n + 1][1:]
+    return ({r[0]: tuple(r[1:]) for r in rows('## 1. The front door', 5)}, {r[1]: (r[0], r[2]) for r in rows('## 2. Inside a door', 3)},
+            {r[0]: r[1] for r in rows('## 3. When stuck', 2)})
+
+
+def home(name, maps):
+    """(door, inside or '') of a word or a section heading; ('', word) for a "when stuck" word; None when it has no home."""
+    n = f' {key(name)} '
+    fits = [(len(key(w)), i, w) for i, m in enumerate(maps) for w in m if f' {key(w)} ' in n]
+    if not fits:
+        return None
+    _, i, w = max(fits)
+    return (w, '') if i == 0 else (maps[1][w][0], w) if i == 1 else ('', w)
+
+
+ASKS = r'\b(should (i|we)|do (i|we) (need|have) to|is it (better|worth)|would it be better|(when|why) (do|should|would) (i|we|you) use|(what|whats|how) (is|are|does|do)?( an?| the| you| we)?(?= %s))\b'
+CHECKS = {'BASELINE', 'PROOF OF WORK', 'PULSE CHECK', 'GO / NO-GO', 'PUNCH LIST', 'CHECK THE CLAIMS', 'SONG CHECK', 'ANSWER CHECK', 'MORNING REPORT', 'TOOLBOX TALK', 'RCA', 'ERROR ANALYSIS', 'MIC CHECK'}   # here the work IS the answer
+
+
+def only_asked(text, said):
+    """True when every sentence with these words is a question about it ("should I ...?", "what is ...?"): he wants an answer, not the job."""
+    said, found = spoken(said).strip(), []
+    for one in (spoken(s) for s in re.split(r'[.?!\n]+', text)):
+        if said in one:
+            m = re.search(ASKS % re.escape(said), one)
+            found.append(bool(m) and m.start() < one.find(said) + len(said))   # the question comes before the thing it is about
+    return bool(found) and all(found)
+
+
 def code_word_steps(prompt):
-    """The steps of each code word in the prompt (at most 4), or ''. Any error returns '': a prompt is never blocked here.
+    """What his words point to, or ''. Any error returns '': a prompt is never blocked here.
 
-    Plain phrases from a 'Hears:' line add only the name of the likely word, because the owner talks normally (2026-12-15:
-    "It's hard to remember these. But if I tell you, you should translate it").
-
-    In code-words.md each '### WORD' section has a 'Say:' line of aliases. An alias in capitals (MOC, FAT) matches only in
-    capitals, because 'fat' or "don't stop work" are ordinary words; the others match in any case.
+    He talks normally (2026-12-15: "It's hard to remember these. But if I tell you, you should translate it"), so an everyday phrase (a 'Hears:'
+    or 'Also' line) names only the likely door word, in the order he said it; a word inside a door leads to its door. A word called by its own
+    name (its 'Say:' line) brings its steps. An alias in capitals (MOC, FAT) counts only in capitals: 'fat' or "don't stop work" are ordinary words.
     """
     try:
-        text = re.sub(r'<(system-reminder|pasted_content|side-sessions-event|agent-message|cross-session-message|task-notification)\b.*?</\1[^>]*>', ' ', str(prompt or ''), flags=re.S)[:3000]
-        doc = (REPO / 'docs' / 'memory' / 'core' / 'code-words.md').read_text(encoding='utf-8')
-        plain = ' ' + re.sub(r'[^a-z0-9]+', ' ', re.sub(r"['\u2019]", '', text.lower())) + ' '
-        hits, likely = [], []
+        text = re.sub(TOLD, ' ', str(prompt or ''), flags=re.S)[:3000]
+        core = REPO / 'docs' / 'memory' / 'core' / 'code-words.md'
+        more = REPO / 'tools' / 'guard' / 'agent-protocols.md'   # the project's own words come first, so they win
+        doc = '\n'.join(f.read_text(encoding='utf-8') for f in (core, more) if f.exists())
+        plain, maps = spoken(text), layers()
+        hits, likely, seen, asked = [], {}, set(), []
+        also = {k.strip().lower(): v for k, v in re.findall(r'^Also (.+?): (.+)$', doc, re.M)}   # more ways he says it, for any word
         for sec in re.split(r'\n(?=##)', doc):
             say = re.search(r'^Say: (.+)$', sec, re.M)
             if not sec.startswith('### ') or not say:
                 continue
+            names = {a.strip().lower() for a in say.group(1).split(',')}
+            if names & seen:
+                continue
+            seen |= names
             for alias in (a.strip() for a in say.group(1).split(',')):
                 flags = 0 if alias == alias.upper() else re.I
                 m = re.search(r'(?<![\w-])' + re.escape(alias) + r'(?![\w-])', text, flags)
                 if m:
-                    hits.append((m.start(), sec.strip()))
+                    door = (home(sec[4:].splitlines()[0], maps) or ('', ''))[0]
+                    if door not in CHECKS and only_asked(text, alias):
+                        asked.append(alias)
+                    else:
+                        hits.append((m.start(), sec.strip()))
                     break
             else:
+                door, inside = home(sec[4:].splitlines()[0], maps) or ('', '')
+                if not door:
+                    continue   # "when stuck" words are never matched against normal talk
                 hears = re.search(r'^Hears: (.+)$', sec, re.M)
-                # "dont wait for my answer" is the opposite of "wait for my": a phrase right after a "no" word does not count
-                said = next((h.strip() for h in hears.group(1).split(',')
-                             if re.search(r'(?<! dont)(?<! not)(?<! no)(?<! never)(?<! without) ' + re.escape(h.strip()) + ' ', plain)), '') if hears else ''
-                if said:
-                    likely.append(f'- {sec[4:].splitlines()[0]} (he said "{said}")')
-        hint = ('=== HIS WORDS, TRANSLATED (docs/memory/core/code-words.md) ===\n'
-                'The owner talks normally. These processes probably fit; where one does, open the file, do its steps and tell him '
-                'the result in plain words. Do not ask him to use the code word.\n' + '\n'.join(likely[:4])) if likely else ''
+                ways = ','.join(([hears.group(1)] if hears else []) + [also[n] for n in sorted(names) if n in also])
+                # "dont wait for my answer" is the opposite of "wait for my"
+                said = next((x for x in (heard(h, plain) for h in ways.split(',') if h.strip()) if x), '')
+                if said and door not in CHECKS and only_asked(text, said):
+                    asked.append(said)
+                elif said:
+                    likely.setdefault(door, []).append((plain.find(said), said, inside))
+        lines = [f'- {door}' + (f', with {w}' if (w := next((i for _, _, i in v if i), '')) else '') + f' (he said "{min(v)[1]}")'
+                 for door, v in sorted(likely.items(), key=lambda x: min(x[1]))]
+        hint = ('=== HIS WORDS, TRANSLATED ===\nPhrases that often mean these, in the order he said them. A phrase can be wrong: check the "Use when" and the "not".\n'
+                + '\n'.join(lines[:6])) if lines else ''
+        if asked:
+            hint = ('=== HE ONLY ASKS ===\nAbout: ' + ', '.join(dict.fromkeys(asked)) + '. It is a question: answer it first, yes or no and why, in one or two lines (a quick look first if the answer needs one). Do NOT start that job and write nothing for it, '
+                    'unless he also tells you to do it. Offer it in one line. For this part: "nothing special".' + ('\n\n' + hint if hint else ''))
         if not hits:
             return hint
         hits.sort()
-        return (hint + '\n\n' if hint else '') + ('=== CODE WORDS IN THIS MESSAGE (docs/memory/core/code-words.md) ===\n'
-                'The message uses the words below. Where it uses them as code words, do every step and give the proof line.\n\n'
-                + '\n\n'.join(s for _, s in hits[:4]))
+        names = [h.splitlines()[0][4:].replace('`', '') for _, h in hits]
+        if len(hits) > 3:   # so many names at once: he talks about the words, or pasted a list
+            return (hint + '\n\n' if hint else '') + '=== CODE WORDS NAMED IN THIS MESSAGE ===\n' + ', '.join(names) + '\nSo many at once is usually talk about the words. Load the steps only of those he wants done.'
+        return (hint + '\n\n' if hint else '') + ('=== CODE WORDS IN THIS MESSAGE (docs/memory/core/code-words.md, tools/guard/agent-protocols.md) ===\n'
+                'Where he uses them as code words, do every step and give the proof line.\n\n' + '\n\n'.join(s[:2600] for _, s in hits))
     except Exception:
         return ''
+
+
+LOOPS = ('GAUNTLET LOOP', 'RATCHET', 'RALPH LOOP', 'EVALUATOR-OPTIMIZER')
+
+
+def section(word):
+    """The steps of one word, our own version first, or ''."""
+    for f in ('docs/memory/core/code-words.md', 'tools/guard/agent-protocols.md'):
+        for sec in re.split(r'\n(?=##)', (REPO / f).read_text(encoding='utf-8')):
+            if sec.startswith('### ') and re.search(r'^Say: ', sec, re.M) and word.upper() in sec.split('\n', 1)[0].upper():
+                return sec.strip()
+    return ''
+
+
+def running_now(p):
+    """The words in the newest "Running:" line this chat wrote, [] when it said they are done. Read from the chat's own file, so it does not
+    depend on the agent remembering (owner, 2026-12-25: "it shouldn't forget that's following it")."""
+    try:
+        with open(p.get('transcript_path'), 'rb') as f:
+            f.seek(0, 2); f.seek(max(0, f.tell() - 3_000_000))
+            lines = f.read().decode('utf-8', 'replace').split('\n')
+        for l in reversed(lines):
+            if '"assistant"' not in l or 'Running:' not in l:
+                continue
+            j = json.loads(l)
+            if j.get('type') != 'assistant' or j.get('isSidechain'):
+                continue
+            for c in j['message']['content']:
+                m = re.match(r'\W*Running: (.+)', c.get('text', '')) if c.get('type') == 'text' else None
+                if m:
+                    said = m.group(1)
+                    if re.search(r'nothing special|\((all )?done\b|\bfinished\b', said, re.I):
+                        return []
+                    doc = ''.join((REPO / f).read_text(encoding='utf-8') for f in ('docs/memory/core/code-words.md', 'tools/guard/agent-protocols.md'))
+                    names = {n.strip(' `') for h in re.findall(r'^### (.+)$', doc, re.M) for n in re.sub(r'\(.*?\)', '', h).split(' / ')}
+                    return [n for n in sorted(names, key=len, reverse=True) if len(n) > 2 and re.search(r'\b' + re.escape(n) + r'\b', re.sub(r'\([^)]*\)', '', said), re.I)][:3]
+    except Exception:
+        pass
+    return []
+
+
+def running_line(p):
+    words = running_now(p)
+    return (f'=== STILL RUNNING FROM BEFORE: {", ".join(words)} ===\nUnless he now asks for something else, go on with its next step, strictly in order, and leave no step out. '
+            'When it is finished give its proof in plain words and write "Running: <word> (done)".') if words else ''
+
+
+def running_steps(p):
+    words = running_now(p)
+    return ('=== THIS CHAT WAS RUNNING: ' + ', '.join(words) + ' ===\nThe chat may have been shortened. Go on where it stood and follow every step:\n\n'
+            + '\n\n'.join(section(w)[:1500] for w in words)) if words else ''
+
+
+OK_ONLY = set('ok okay okey k thanks thank you thx ty yes yeah yep yup no nah cool nice good great perfect awesome amazing wow haha hahaha lol love it i like sure alright fine '
+              'very so much bro man claude oh ah hmm this that is well done job'.split())
+
+
+def words_note(prompt):
+    """What goes with each message of his: how to show what runs, the front door words to choose from by meaning, and what his phrases point to.
+
+    Layers (owner, 2026-12-25: "it should be very smart ... I may add even more keywords"): only the doors of docs/memory/core/word-map.md are
+    listed; the "not" is added for the likely ones. The ways inside a door come with its steps (word_guess.py show).
+    """
+    try:
+        his = re.sub(TOLD, ' ', str(prompt or ''), flags=re.S)
+        if not his.strip():
+            return ''
+        first = ('=== WHAT RUNS (owner, 2026-12-25) ===\nStart your reply to him with "Running: <word>" or "Running: <word> + <word>", or "Running: nothing special". ')
+        tell = ('Under that line list EVERY word you really use, also the ways inside, one line each: "- **<word>**: <what it does, at most 10 everyday words>". Very basic: no reasons, no details, those come after. '
+                'The same words as in your last reply: only "Running: still <word>". Finished: "Running: <word> (done)".\n')
+        if set(spoken(his).split()) <= OK_ONLY:
+            return first + ('This message is only an ok or thanks: "Running: nothing special", or, if it says yes to something you proposed or that still runs, go on with that: '
+                            '"Running: still <word>".')
+        doors, inside, _ = layers()
+        note = (first + tell + 'He never picks a method, you do, by what he means and not by his exact words.\n'
+                '1. Split his message into its separate wishes and questions. Each one gets done or answered, also the small one in passing. A later word replaces an earlier one, '
+                '"maybe" is an idea and not an order, a word that makes no sense is misheard (say it aloud).\n'
+                '2. Is there work in it? Thanks, a feeling, small talk or a question you can simply answer: "nothing special". "Should I ..., or no?" and "what is ...?" want an answer, not the job; naming a word is not an order either. Any real request: name the word, rather a wrong guess than a missed one.\n'
+                '3. For each part with work ask what he would be happy with at the end, and take the word that says that. Two fit: the narrower one. None fits: do it, "nothing special".\n'
+                '4. Several parts, several words: up to 3, joined with +, in the order you do them: stop or hold first, then what is broken, what is new, checking, publishing, the night or a handover last.\n'
+                'Name only what you really do now. The line comes first; then get the steps, and the ways inside to choose from: python3 tools/guard/word_guess.py show "<WORD>". '
+                'Do not ask him to use a word. Tell him the result in plain words, and at the end what was not done.\n'
+                + '\n'.join(f'{w} = {d[0]}' for w, d in doors.items()))
+        steps = code_word_steps(prompt)
+        from word_guess import guess
+        likely = guess(his)
+        near = [w for w in likely + re.findall(r'^- ([^,(]+?)(?:, with| \()', steps, re.M) if w in doors]
+        if likely:
+            note += '\nLikely, from how he spoke before (best first, can be wrong): ' + ', '.join(likely)
+        if near:
+            note += '\nCheck before you take one:\n' + '\n'.join(f'- {w}: not when {doors[w][1]}' for w in dict.fromkeys(near))
+    except Exception:
+        note, steps = '', code_word_steps(prompt)
+    return '\n\n'.join(x for x in (note, steps) if x)[:9500]
+
+
+def situations():
+    """The words nobody says: the agent starts them itself (the second table in code-words.md). Shown at each start and after the chat was shortened."""
+    try:
+        doc = (REPO / 'docs' / 'memory' / 'core' / 'code-words.md').read_text(encoding='utf-8')
+        return '=== START THESE YOURSELF (he never asks for them) ===\n' + doc.split('| When this happens | Do |', 1)[1].split('\n\n', 1)[0].split('\n', 2)[2]
+    except Exception:
+        return ''
+
+
+def standing_rules():
+    """What the owner should never have to repeat (docs/memory/core/standing-rules.md), at each start and after the chat was shortened."""
+    try:
+        text = (REPO / 'docs' / 'memory' / 'core' / 'standing-rules.md').read_text(encoding='utf-8')
+        return '=== HE SHOULD NEVER HAVE TO REPEAT THESE ===\n' + re.sub(r' \((?:about )?(?:\d+|part of \d+)(?: messages)?\)$', '', text.split('## Always\n', 1)[1], flags=re.M).strip()
+    except Exception:
+        return ''
+
+
+# ---- The night page (owner, 2026-12-25: "I'm scared it will ... forget the stuff"). One page on disk holds the night; the chat that
+# writes it runs it. It comes back after the chat was shortened, and that chat is not let go while goals are open. Other chats are left alone.
+NIGHT_OWNER = STATE_DIR / 'night-owner'
+
+
+def night_page():
+    return pathlib.Path(os.environ.get('OUD_TONIGHT') or REPO.parent / 'HANDOVER' / 'TONIGHT.md')
+
+
+def night():
+    """(text, open goals) while a night is on, else ('', [])."""
+    try:
+        text = night_page().read_text(encoding='utf-8')
+        if not re.search(r'^Status: ON\b', text, re.M):
+            return '', []
+        return text, re.findall(r'^- \[ \] (.+)$', text, re.M)
+    except Exception:
+        return '', []
+
+
+def is_night_chat(skey):
+    try:
+        return NIGHT_OWNER.read_text(encoding='utf-8') == skey
+    except Exception:
+        return False
+
+
+def night_by_shell(p, skey):
+    """A chat that switches the night on with a shell command (sed, python) runs it too, not only one that used the Edit tool."""
+    try:
+        cmd = str((p.get('tool_input') or {}).get('command') or '')
+        if 'TONIGHT.md' in cmd and re.search(r'>|\bsed\b.*-i|write|tee|perl|\b(cp|mv)\b', cmd) and night()[0] and time.time() - night_page().stat().st_mtime < 60:
+            NIGHT_OWNER.write_text(skey, encoding='utf-8')
+    except Exception:
+        pass
+
+
+def night_start(skey):
+    text, goals = night()
+    if not text:
+        return ''
+    if is_night_chat(skey):
+        return ('=== YOU ARE RUNNING THE NIGHT (HANDOVER/TONIGHT.md, the whole page) ===\n'
+                'The chat may have been shortened: trust this page over your memory. Check that the wake-ups still exist (CronList). Go on with the first open goal.\n\n' + text[:5000])
+    return ('=== A NIGHT RUN IS ON IN ANOTHER CHAT ===\nPage: HANDOVER/TONIGHT.md. Do not edit it or touch its goals. '
+            'Only if the owner asks you to take the night over: write your start time in it, then it is yours.')
+
+
+def night_line(skey, prompt=''):
+    text, goals = night()
+    try:
+        if not text and re.search(r'^Status: READY\b', night_page().read_text(encoding='utf-8'), re.M) and '- NIGHT SHIFT (he said' in code_word_steps(prompt):
+            return ('=== THE NIGHT PAGE IS READY (HANDOVER/TONIGHT.md) ===\nIf he is going to sleep or tells you to work overnight: get the steps with word_guess.py show "NIGHT SHIFT", add open jobs from a handoff he pasted '
+                    '(no doubles), set "Status: ON" on the page, set the wake-ups, name the first job to him, and begin. The night is not on before the page says ON. If he only asks about it, just answer.')
+    except Exception:
+        pass
+    if not text or not is_night_chat(skey):
+        return ''
+    loop = re.search(r'^Loop: (.+)$', text, re.M)
+    return (f'=== THE NIGHT IS ON (HANDOVER/TONIGHT.md, {len(goals)} open) ===\n' + (f'Loop now: {loop.group(1)[:300]}. Follow it strictly.\n' if loop else '') + (f'Next: {goals[0][:200]}\n' if goals else 'All goals are closed: write the morning report, set "Status: OFF".\n')
+            + 'Nobody is there to pick a word: before each goal choose its method yourself (docs/memory/core/word-map.md), write "Method: <word>" behind the goal, get its steps, follow them to the end. '
+            'Every job: CHECK FIRST, BASELINE, its method, LOOP until its stop rule, FAT, PROOF OF WORK, PUBLISH or ROLLBACK, page updated and read again. 3 fails: DOOM LOOP, next job. Needs him: PARK IT. '
+            'After every step update the page: what is done, what is half done (branch, commit), the next exact step. If a "Waiting:" line is over, delete it.')
+
+
+def night_stop(skey):
+    """Why the night's chat may not stop yet, or ''. Lets go after 3 tries with no change to the page, so it can never circle for ever."""
+    text, goals = night()
+    if not goals or not is_night_chat(skey) or re.search(r'^Waiting: \S', text, re.M):
+        return ''
+    st = read_state(skey)
+    stamp = night_page().stat().st_mtime
+    tries = st.get('night_tries', 0) + 1 if st.get('night_stamp') == stamp else 1
+    st['night_stamp'], st['night_tries'] = stamp, tries
+    write_state(skey, st)
+    if tries > 3:
+        return ''
+    return (f'The night is not finished: {len(goals)} open. Next: {goals[0][:200]}\nGo on with it by its method (none written: choose one from docs/memory/core/word-map.md) and keep HANDOVER/TONIGHT.md true. '
+            'Tick what is done [x], mark what needs him [!] with your recommendation. If only a helper, a long run or the usage limit holds you up, write '
+            '"Waiting: <what>, wake-up at <time>" on the page (and make sure that wake-up exists), then stop. If he said stop, set "Status: OFF".')
 
 
 def record_reads_from_tool(p, agy, skey):
@@ -293,6 +571,12 @@ def check_pre_tool(p, agy, skey):
     rp = rel_path(raw)
     if not rp:
         return None
+    if not agy and pathlib.Path(raw).expanduser().resolve() == night_page().resolve():   # the chat that writes the night page runs the night
+        try:
+            NIGHT_OWNER.write_text(skey, encoding='utf-8')
+        except Exception:
+            pass
+        return None
 
     # 1. Hard-protected frozen baselines
     if rp.startswith('tools/fable/original/'):
@@ -318,7 +602,7 @@ def main():
     skey = session_key(p, agy)
 
     if ev == 'SessionStart':
-        brief = build_startup_brief(agy, skey)
+        brief = build_startup_brief(agy, skey, p)
         if agy:
             steps = [{'systemMessage': {'systemMessage': brief}}] if brief else []
             print(json.dumps({'injectSteps': steps}))
@@ -332,7 +616,10 @@ def main():
     if ev in ('PreInvocation', 'UserPromptSubmit'):
         fresh = check_new_messages(agy, skey)
         if not agy:
-            fresh = '\n\n'.join(x for x in (fresh, code_word_steps(p.get('prompt'))) if x)
+            st = read_state(skey)
+            if st.pop('loop_asked', None):
+                write_state(skey, st)
+            fresh = '\n\n'.join(x for x in (night_line(skey, p.get('prompt')), running_line(p), words_note(p.get('prompt')), fresh) if x)[:9700]   # over about 10,000 the app cuts it
         if agy:
             steps = [{'systemMessage': {'systemMessage': fresh}}] if fresh else []
             print(json.dumps({'injectSteps': steps}))
@@ -345,6 +632,8 @@ def main():
 
     if ev == 'PostToolUse':
         record_reads_from_tool(p, agy, skey)
+        if not agy:
+            night_by_shell(p, skey)
         print('{}')
         return 0
 
@@ -365,6 +654,17 @@ def main():
     if ev == 'Stop':
         if agy:
             print(json.dumps({'decision': 'allow'}))
+            return 0
+        more = night_stop(skey)
+        if more:
+            print(json.dumps({'decision': 'block', 'reason': more}))
+            return 0
+        st = read_state(skey)   # a loop is followed strictly: asked about once after each message of his
+        loop = [w for w in running_now(p) if w in LOOPS]
+        if loop and not st.get('loop_asked'):
+            st['loop_asked'] = True; write_state(skey, st)
+            print(json.dumps({'decision': 'block', 'reason': f'{loop[0]} is still running. Go on with its next step, in order. If its own stop rule is met, give the proof in '
+                              f'plain words and write "Running: {loop[0]} (done)". If you wait for him or a helper, say for what and stop.'}))
             return 0
         # Reminder, once per session (owner, 2026-11-28: agents lose track; Fable's tidy-up step c): when code was
         # committed or changed after the last update of STATE.md / DASHBOARD.md / the log, say so before stopping.

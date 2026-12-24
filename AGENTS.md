@@ -37,6 +37,8 @@ Use the shared tool routine in `docs/memory/core/tool-routine.md` at session sta
   listening renders are also allow-listed. Raw takes, the sample bank and new recordings stay private.
 - **Test before showing.** Every change is tested (see `docs/memory/teaching-and-ui/testing.md`). Say plainly what was and
   wasn't tested. Nothing has been tested on the owner's real iPhone unless a log entry says so. (intent, not enforced)
+- **Changing a test: keep the old one.** Before you change, rename or remove an existing test, copy the old version to
+  `tools/old-tests/` and say in the log which test and why. (owner, 2026-12-24; intent, not enforced)
 - **Song data is measured, never guessed, and follows `docs/memory/songs-and-audio/song-standard.md` step by step,
   with notes measured as in `docs/memory/songs-and-audio/fable-method.md` section 4 (how the حب إيه player-4 version was made; the owner said on 2026-12-19 it is NOT perfect and is no truth for any test; the
   method's worked example is `tools/candidates/hob-eih-player-4-mirror.json`; tools/mirror was removed 2026-11-27).** One recording per
@@ -91,7 +93,9 @@ Use the shared tool routine in `docs/memory/core/tool-routine.md` at session sta
 | Real oud sound from the owner's own plucks (plan and pass marks) | `docs/memory/songs-and-audio/oud-sound.md` |
 | Measured facts about listening (picks, pitch, latency) | `docs/memory/songs-and-audio/detection.md` |
 | How the owner works and what he has said | `docs/memory/core/owner.md` |
+| **What he should never have to repeat** (Codex and Antigravity: read it at every start) | `docs/memory/core/standing-rules.md` |
 | Turning the owner's message into a brief for another agent | `docs/memory/core/prompt-standard.md` |
+| Which word fits what the owner says, when not, and where a new word goes | `docs/memory/core/word-map.md` |
 | What a code word orders you to do, step by step | `docs/memory/core/code-words.md` |
 | Settled questions and rejected options | `docs/memory/core/decisions.md` |
 | Summary of the whole project, then the last seven days | `docs/memory/logs/latest.md` |
