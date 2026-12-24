@@ -95,3 +95,7 @@ test('KNOCK_GONE: a click with nothing left after it is a knock, a string and a 
   assert.deepEqual(got[1.5], [false, false]); assert.deepEqual(got[2.5], [true, false], 'without a click it is the end of a string');
   const { L, ear, got: g } = await listener(); ear.open = false; ear.knock = true; L.ask([50]); L._out({ t: 1, midi: 50, rise: 30 }); L._outWeak({ t: 2, midi: 50, rise: 30, plucked: true }); L._outWeak({ t: 3, midi: 50, rise: 55, plucked: false, why: 'knock' }); assert.deepEqual(g, [1, 2, 3].map(() => ['weak', 50, false, 'gone']));
 });
+test('the tap comes and goes with the ear while the microphone runs on, and the switch opens and shuts it', async () => {
+  const { L } = await listener(); let off = 0; Object.assign(L, { earTap: { disconnect() { off++; }, getFloatTimeDomainData() {} }, ear: null }); L._wear(); assert.equal(off, 1); assert.equal(L.earTap, null); L.onNote = null; L._out({ t: 1, midi: 50 }); L.ask([50]);
+  const E = new OudEar(SR, { auto: true }); assert.equal(E.open, false); assert.equal(E.button(true).open, true); E.reset(SR); assert.equal(E.open, true); assert.equal(E.button(false).open, false); E.reset(SR); assert.equal(E.open, false);
+});

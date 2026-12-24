@@ -1,4 +1,5 @@
 import { createContrast } from './two-notes.js';
+import { OUD_EAR, OudEar } from './oud-ear.js';
 import { forPractice } from './quiet-repeats.js';
 import { createInstrumentStudy } from './instrument.js';
 import { hintNotes } from './by-ear-core.js';
@@ -3246,6 +3247,7 @@ const practice = {
     // gen guards against leaving the screen while the permission prompt is open (from Codex's review)
     const gen = ++this.gen; this.starting = true;
     const previousStream = listener.stream;
+    listener.ear = OUD_EAR && mode === 'wait' ? (this.ear ||= new OudEar()).button(store.get('noisyRoom', false)) : null;   // OUD_EAR: only Slowly waits for a note
     try { if (!(await listener.start()) || gen !== this.gen) return; }
     catch (e) {
       if (gen === this.gen) stopNoteSpeech();
@@ -3328,7 +3330,7 @@ const practice = {
     cancelAnimationFrame(this.raf); stopAll();
     if (this.pulseOn) { this.pulseOn = false; $('#lane').classList.remove('beat'); }   // BEAT_PULSE: never left wide after Stop
     $('#lane').style.setProperty('--p', '0'); $('#countIn').textContent = ''; $('#cinDots').classList.remove('on');
-    listener.onNote = null; listener.onFrame = null; listener.onWeak = null; listener.onLost = null;
+    listener.onNote = null; listener.onFrame = null; listener.onWeak = null; listener.onLost = null; listener.ask([]);
     const rec = this.recorder; this.recorder = null;
     const audioPromise = rec?.stop();
     const keepMic = this.finishing && (loopOn() || !!focus);
@@ -3387,6 +3389,7 @@ const practice = {
   },
   stepWait() {
     const n = this.list[this.wi];
+    listener.ask(n ? [n.midi] : [], (m) => pitchMatch(m, n));   // OUD_EAR
     // NEVER_STUCK (2026-12-06, the owner: "it forces user to do it all right when live notes arent perfect, and he cant go
     // to next step"): when nothing right is heard for STUCK_S seconds on one note, he can say he played it (it counts as
     // played, kept in the take as 'trusted') or hear it; the 3-wrong-notes Skip stays as it was.
@@ -4663,6 +4666,7 @@ function renderSettings() {
   const refEl = $('#setRef'), rv = String(refHz());
   if (![...refEl.options].some((o) => o.value === rv)) refEl.append(new Option(`A = ${rv} Hz`, rv));
   refEl.value = rv;   // REF_PITCH
+  $('#setNoisyRow').hidden = !OUD_EAR; $('#setNoisy').checked = store.get('noisyRoom', false);   // OUD_EAR
   $('#setBeat').checked = store.get('beat', true); $('#setRepeat').checked = repeat.on(); $('#setMain').checked = mainOnly; $('#setClick').checked = store.get('pace.click', true);
   $('#setEditNotes').checked = store.get('editNotes', true);   // ONE_SETTINGS: Advanced
   $('#setVersion').textContent = `Version ${BUILD}`;   // a newer one shows "Tap to update" at the top by itself
@@ -4680,6 +4684,7 @@ function renderSettings() {
 $$('#setCourses button').forEach((b) => b.addEventListener('click', () => { store.set('courses', +b.dataset.c); setOpenLow(); tuner.render(); renderSettings(); toast(`Set for a ${b.dataset.c}-string oud.`); }));
 $('#setRepeat').addEventListener('change', (e) => { store.set('repeat', e.target.checked); if (!e.target.checked) repeat.cancel(); });
 $('#setBeat').addEventListener('change', (e) => store.set('beat', e.target.checked));   // BEAT_SWITCH
+$('#setNoisy').addEventListener('change', (e) => store.set('noisyRoom', e.target.checked));   // OUD_EAR: heard at the next Start
 $('#setMain').addEventListener('change', (e) => { mainOnly = e.target.checked; store.set('mainOnly2', mainOnly); $('#mainOnly').checked = mainOnly; if (song && pass) setPass(pass.id); });
 $('#setClick').addEventListener('change', (e) => pace.preset({ click: e.target.checked }));
 $('#setLines').addEventListener('change', (e) => store.set('neckLines', e.target.checked));   // MARKED_NECK

@@ -292,6 +292,7 @@ export class Listener {
     if (this.running && this.stream?.getAudioTracks().some(track => track.readyState === 'live')) {
       const ac = audioCtx();
       if (ac.state !== 'running' && !document.hidden) ac.resume().catch(() => {});
+      this._wear();
       return true;
     }
     if (this.running) this.stop();
@@ -334,12 +335,7 @@ export class Listener {
             this.attackNode?.disconnect(); this.attackNode = null; this.attackBuf = null;
           }
         }
-        if (this.ear) {   // OUD_EAR (js/oud-ear.js, off): the raw sound for the second ear; without it the microphone works as before
-          try {
-            const tap = ac.createAnalyser(); tap.fftSize = 32768; tap.smoothingTimeConstant = 0; this.src.connect(tap).connect(this.sink);
-            this.earTap = tap; this.earBuf = new Float32Array(tap.fftSize); this.earAt = 0; this.earHold = []; this.earSaid = []; this.ear.reset(ac.sampleRate);
-          } catch (_) { this.earTap?.disconnect(); this.earTap = null; }
-        }
+        this._wear();
         // every session starts clean: nothing "still ringing" from the last one
         this.frames = []; this.pending = null; this.lastNote = null; this.lastPickT = null; this.nonPick = []; this.holdWait = []; this.knockT = null;
         this.legRun = 0; this.legSum = 0; this.log = { onsets: [], frames: [] };
@@ -602,7 +598,17 @@ export class Listener {
     this._out(n);
   }
 
-  // OUD_EAR (js/oud-ear.js, off; without `ear` a note goes straight out): the pitches the lesson waits for now
+  // OUD_EAR (js/oud-ear.js): a second tap on the raw sound for the ear in `this.ear`; taken off again when there is none, also while the
+  // microphone runs on from one take to the next. Without an ear the microphone works as before
+  _wear() {
+    if (!this.ear) { if (this.earTap) { this.earTap.disconnect(); this.earTap = null; this.earBuf = this.earHold = this.earSaid = null; } return; }
+    if (this.earTap || !this.src) return;
+    try {
+      const ac = audioCtx(), tap = ac.createAnalyser(); tap.fftSize = 32768; tap.smoothingTimeConstant = 0; this.src.connect(tap).connect(this.sink);
+      this.earTap = tap; this.earBuf = new Float32Array(tap.fftSize); this.earAt = 0; this.earHold = []; this.earSaid = []; this.ear.reset(ac.sampleRate);
+    } catch (_) { this.earTap?.disconnect(); this.earTap = null; }
+  }
+  // OUD_EAR (without `ear` a note goes straight out): the pitches the lesson waits for now
   // (what was told before a new question has answered the old one: the same pluck never answers twice)
   // match = the lesson's own test (is this pitch the asked note?), so that the ear never doubts what the lesson would tick for another reason
   ask(midis, match = null) { if (this.ear) { this.ear.ask(midis); this.earMatch = match; for (const q of this.earSaid || []) q.old = true; } }
@@ -616,7 +622,7 @@ export class Listener {
     }
     this.onNote && this.onNote(n);
   }
-  _gone(n) { if (!(n.rise >= 20)) return false; this.earTap.getFloatTimeDomainData(this.earBuf); return this.ear.gone(n, this.earBuf, audioCtx().currentTime); }   // a knock on the wood
+  _gone(n) { if (!this.ear.want.length || !(n.rise >= 20)) return false; this.earTap.getFloatTimeDomainData(this.earBuf); return this.ear.gone(n, this.earBuf, audioCtx().currentTime); }   // a knock on the wood
   _hold(n, weak = false) { this.earHold.push(weak ? { ...n, held: 'weak' } : n); this.earAt = -1; this._second(); }
   // A weak note may answer too (it counts when it was plucked), so the asked one gets the same second opinion; in a loud room any other is noise
   _outWeak(n) {
