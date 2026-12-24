@@ -1,0 +1,30 @@
+// SHOW (js/notes.js): the note that was heard is the note he sees and prints: the home note's name, the neck, the marks beside a note.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { NOTES, SHOW, maqamLabel, homePcOf, isHomePc } from '../../../js/notes.js';
+import { homeName, moveSong } from '../../../js/my-songs.js';
+import { maqamArabic } from '../../../js/note-sheet.js';
+import { PREF, SOLFA } from '../../../js/upload-analyze.js';
+const plain = (s) => s.replace(/[\u2066-\u2069]/g, '');
+const off = (k, f) => { const was = SHOW[k]; SHOW[k] = false; try { return f(); } finally { SHOW[k] = was; } };
+
+test('HOME_MI: a home note Mi is مي♮, as the notes are written; only Sikah rests on مي½♭', () => {
+  assert.equal(plain(maqamLabel('Kurd on Mi')), 'Kurd on مي♮');
+  assert.equal(plain(maqamLabel('Sikah on Mi')), 'Sikah on مي½♭'); assert.equal(plain(maqamLabel('Sikah on Mi½♭')), 'Sikah on مي½♭');
+  assert.equal(plain(maqamLabel('Bayati on Re or Kurd on Mi')), 'Bayati on ري or Kurd on مي♮'); assert.equal(plain(maqamLabel('Ajam on Si♭')), 'Ajam on سي♭');
+  assert.equal(plain(homeName('Kurd', 'mi', NOTES)), 'مي♮'); assert.equal(plain(homeName('Sikah', 'mi½b', NOTES)), 'مي½♭'); assert.equal(plain(homeName('Bayati', 're', NOTES)), 'ري');
+  assert.equal(maqamArabic('Kurd on Mi', { family: 'Kurd', tonic: 'mi', or: null }), 'كرد على مي♮');
+  assert.equal(maqamArabic('Kurd on Mi', null), 'كرد على مي♮');
+  const base = { maqam: 'Bayati on Re', maqamRead: { family: 'Bayati', tonic: 're', or: null }, versions: [{ id: 'upload', tuning: { offset: 0, shift: 0 }, passes: [{ id: 'p1', notes: [[0, 're', 1]] }] }] };
+  const up = moveSong(base, 2, NOTES, PREF, SOLFA);
+  assert.equal(plain(maqamLabel(up.maqam)).split(' on ')[1], plain(NOTES[up.versions[0].passes[0].notes[0][1]].ar));   // the home note as its own notes are written
+});
+test('HOME_MI: the drone and the big dot take the home note to the quarter tone', () => {
+  assert.equal(homePcOf('Kurd on Mi'), 4); assert.equal(homePcOf('Sikah on Mi½♭'), 3.5); assert.equal(homePcOf('Ajam on Si♭'), 10); assert.equal(homePcOf('8 maqamat'), null);
+  assert.ok(isHomePc(NOTES.re.midi, 2) && isHomePc(NOTES.reH.midi, 2)); assert.ok(!isHomePc(NOTES.reHF.midi, 2) && !isHomePc(NOTES.reHFL.midi, 2));
+  assert.ok(isHomePc(NOTES.mi.midi, 3.5) && !isHomePc(NOTES.miB.midi, 3.5));
+});
+test('HOME_MI off: the names of build 937', () => off('HOME_MI', () => {
+  assert.equal(plain(maqamLabel('Kurd on Mi')), 'Kurd on مي½♭'); assert.equal(plain(homeName('Kurd', 'mi', NOTES)), 'مي½♭');
+  assert.equal(maqamArabic('Kurd on Mi', { family: 'Kurd', tonic: 'mi', or: null }), 'كرد على مي½♭');
+}));

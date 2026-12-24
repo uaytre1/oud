@@ -3,7 +3,7 @@
 // feedback), Drone (a soft home note), Your hard notes (a drill from the notes he misses), Taqsim playground
 // (improvise in a maqam, the neck shows what is inside it), Tremolo meter (picks per second and evenness).
 // The lesson's note judging is not touched: these screens read the same Listener.
-import { maqamLabel } from './notes.js';
+import { maqamLabel, SHOW, homePcOf } from './notes.js';
 import { micWhy } from './audio.js';   // MIC_WHY (site review R1 F6)
 export function createCoach(d) {
   const { $, $$, el, store, listener, audioCtx, playNote, stopAll, nameOf, NOTES, SONGS, buildPass, useSong,
@@ -16,6 +16,7 @@ export function createCoach(d) {
   const arName = (m) => nameOf(m).ar;
   // the home note (tonic) of a song or scale: "… on Sol" in its maqam, or the first note of a scale
   function tonicPc(song, version) {
+    if (SHOW.HOME_MI && song && !song.exercise) { const pc = homePcOf(song.maqam); if (pc != null) return pc; }
     const m = /\bon (Do|Re|Mi|Fa|Sol|La|Si)([♭♯#]?)(?![A-Za-z])/i.exec(song && !song.exercise ? song.maqam || '' : '');
     if (m) return (SOLFA[m[1].toLowerCase()] + (m[2] === '♭' ? 11 : m[2] ? 1 : 0)) % 12;   /* TONIC_SIGN: on Si♭ is Si♭ */
     const ns = version && version.passes ? buildPass(version.passes[0], true).notes : [];

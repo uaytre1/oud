@@ -4,7 +4,7 @@ import { createInstrumentStudy } from './instrument.js';
 import { createPhraseStudy } from './phrase-study.js';
 import { initStudy, woodPlate, doubleCourse, astraOn, ASTRA } from './study.js';
 import { songSearch, songTerms } from './song-search.js';
-import { STRINGS, STRING5_OPTIONS, STRING6_OPTIONS, TUNING_PRESETS_6, validS6Index, nameOf, NOTES, placeLow, isoWord, maqamLabel } from './notes.js';
+import { STRINGS, STRING5_OPTIONS, STRING6_OPTIONS, TUNING_PRESETS_6, validS6Index, nameOf, NOTES, placeLow, isoWord, maqamLabel, SHOW, homePcOf, isHomePc } from './notes.js';
 import { SONGS, WANTED, buildPass, linesOf, groupsOf, xLabel, touchLabel, clearBuilt, useSong, addSong, removeSong, LINE_SPLIT, linesLike } from './library.js';
 import { mySongs, createUpload, shortNames, exportUploads, renameMine, decideMoment, moveChoices, moveMine, heardNames } from './my-songs.js';
 import { setRisha, loadPlucks, plucksReady, playPlucks, stopPlucks, ornamentNotes } from './plucks.js';
@@ -1321,17 +1321,19 @@ const SOLFA = { do: 0, re: 2, mi: 4, fa: 5, sol: 7, la: 9, si: 11 };
 function renderMaqamCard() {
   const box = $('#maqamCard'), notes = editedPass(song, version, version.passes[0], practisePass(song, version.passes[0])).notes;
   const m = /\bon (Do|Re|Mi|Fa|Sol|La|Si)([♭♯#]?)(?![A-Za-z])/i.exec(song.exercise ? '' : song.maqam || '');
-  const tonicPc = m ? (SOLFA[m[1].toLowerCase()] + (m[2] === '♭' ? 11 : m[2] ? 1 : 0)) % 12 : notes.length ? Math.round(notes[0].midi) % 12 : null;
+  const tonicPc = SHOW.HOME_MI ? (m ? homePcOf(song.maqam) : notes.length ? (Math.round(notes[0].midi * 2) / 2) % 12 : null)
+    : m ? (SOLFA[m[1].toLowerCase()] + (m[2] === '♭' ? 11 : m[2] ? 1 : 0)) % 12 : notes.length ? Math.round(notes[0].midi) % 12 : null;
+  const atHome = (n) => (SHOW.HOME_MI ? isHomePc(n.midi, tonicPc) : Math.round(n.midi) % 12 === tonicPc);
   const name = song.id === 'maqamat' ? version.name : maqamLabel(song.maqam);
   if (!notes.length || tonicPc == null || !name || /^\d|,/.test(name)) { box.hidden = true; return; }
   const seen = new Map();
   for (const n of notes) if (n.string && !seen.has(n.string + ':' + n.midi)) seen.set(n.string + ':' + n.midi, n);
   let dots = '';
   for (const n of seen.values()) {
-    const x = n.finger ? neckX(n.midi, n.string) : NECK.nut + 16, y = neckY(n.string), home = Math.round(n.midi) % 12 === tonicPc;
+    const x = n.finger ? neckX(n.midi, n.string) : NECK.nut + 16, y = neckY(n.string), home = atHome(n);
     dots += `<circle class="${home ? 'mhome' : 'mnote'}" cx="${x.toFixed(1)}" cy="${y}" r="${home ? 8 : 6}"/>`;
   }
-  const tonic = [...seen.values()].find((n) => Math.round(n.midi) % 12 === tonicPc);
+  const tonic = [...seen.values()].find(atHome);
   box.hidden = false;
   box.innerHTML = `<div class="mc-head"><b>${arSpan(name)}</b>${tonic ? `<span>home note <bdi class="ar">${tonic.ar}</bdi></span>` : ''}</div>` +
     `<div class="neck mc-neck">${neckSVG(null).replace('</svg>', dots + '</svg>')}</div>` +

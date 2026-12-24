@@ -12,7 +12,7 @@ import { resumeOn, pastStep, fingerprint, loadStep, saveStep, clearSteps, peekSt
 import { mediaStore } from './media.js';
 import { movieAudio } from './upload-movie-audio.js';
 import { zipBlob, shareFile } from './takes.js';
-import { maqamLabel, NOTES as NAMES } from './notes.js';
+import { maqamLabel, NOTES as NAMES, SHOW } from './notes.js';
 import { noteChangeOn, decideNote, moveEdits, answersIn, forgetEdits, editsKept } from './note-edit.js';
 import { resampleJS, resampleDirect } from './resample.js';
 
@@ -430,7 +430,8 @@ export function notOud(r) { return r && r.oud && r.oud.notOud ? r.oud : null; }
 // ------------------------------------------------------------------ the song
 const TONIC = { do: 'Do', doS: 'Do♯', re: 'Re', miB: 'Mi♭', mi: 'Mi', fa: 'Fa', faS: 'Fa♯', sol: 'Sol', laB: 'La♭', la: 'La', si: 'Si♭', siN: 'Si' };
 // MAQAM_SIKAH (off): a half-flat home is named '<note>½b' (mi½b = مي half-flat, the Sikah note); shown as 'Mi½♭'
-const tonicText = (t) => TONIC[t] || (/^(\w+)½b$/.test(t || '') ? `${TONIC[t.slice(0, -2)] || t.slice(0, -2)}½♭` : t);
+const tonicText = (t) => TONIC[t] || (/^(\w+)½b$/.test(t || '') ? `${(SHOW.HOME_MI ? String(TONIC[t.slice(0, -2)] || '').replace(/[♭♯]/g, '') : TONIC[t.slice(0, -2)]) || t.slice(0, -2)}½♭` : t);
+export const homeName = (family, t, NOTES) => (SHOW.HOME_MI ? maqamLabel(`${family} on ${tonicText(t)}`).split(' on ')[1] : NOTES[t]?.ar || TONIC[t] || t);   // the home note alone, as the maqam's label writes it
 const maqamText = (family, tonic, or) => `${family} on ${tonicText(tonic)}` + (or ? ` or ${or.family} on ${tonicText(or.tonic)}` : '');
 // UP_MOVE (2026-12-12, the owner's upload orders item 5: "Move the song", 3 half steps down to 3 up). The whole half steps
 // of a tuning cannot be heard (one maqam on T played on an oud tuned d is the same sound as on T-1 tuned d+1;
@@ -685,7 +686,7 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
       const tiles = el('div', 'up-facts up-maq');
       const regions = s.earReview?.regions;
       if (regions && mr && mr.or) {
-        const toCue = (m, t, part) => ({ title: m.family, home: NOTES[m.tonic]?.ar || TONIC[m.tonic] || m.tonic,
+        const toCue = (m, t, part) => ({ title: m.family, home: homeName(m.family, m.tonic, NOTES),
           time: Math.round((regions.start + t) * 1000) / 1000, part });
         head.textContent = 'Two resting notes';
         const canListen = v.media && !job.move;
@@ -699,7 +700,7 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
         const answer = s.earReview.reason === 'answer';
         const samples = s.earReview.returns.map((x,i) => ({
           title: x.kind === 'descent' ? 'Step down' : 'Turn back',
-          home: NOTES[x.key]?.ar || TONIC[mr.tonic] || mr.tonic,
+          home: NOTES[x.key]?.ar || homeName(mr.family, mr.tonic, NOTES),
           time: Math.round(((v.media.starts?.p1 || 0) + x.t) * 1000) / 1000,
           part: answer ? (i === 0 ? 'First' : 'Answer') : (i === 0 ? 'First return' : 'Later return'), lead:x.lead, tail:x.tail,
         }));

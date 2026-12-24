@@ -7,7 +7,7 @@
 // SHEET_SAVE (2026-12-13, audit 15 items 1-6): built ahead (buildNoteSheet) for the preview sheet, saved by saveFiles inside
 // the Save tap; labels placed by measured ink, the line number on the right, the header fitted to the width.
 // window.__noteSheet (tests, tools/lab/ui-tests/note-sheet.cjs): every page's size, its rows and every text drawn.
-import { octaveOf, maqamLabel, arNotes } from './notes.js';
+import { octaveOf, maqamLabel, arNotes, SHOW } from './notes.js';
 import { linesOf, groupsOf, xLabel, touchLabel } from './library.js';
 import { MAQAM_NAME, MAQAM_AR } from './learn-mode.js';
 
@@ -45,6 +45,7 @@ const TONIC = { Do: 'دو', Re: 'ري', Mi: 'مي♮', Fa: 'فا', Sol: 'صول'
 const HALF_FLAT_HOME = new Set(['sikah']);
 // an upload's reading names the home note by its key (song.maqamRead.tonic): its own name, nothing to guess
 const KEY_AR = { do: 'دو', doS: 'دو♯', re: 'ري', miB: 'مي♭', mi: 'مي½♭', miN: 'مي♮', fa: 'فا', faS: 'فا♯', sol: 'صول', laB: 'لا♭', la: 'لا', si: 'سي♭', siN: 'سي♮' };
+const keyAr = (t, fam) => (!SHOW.HOME_MI ? KEY_AR[t] : t === 'mi' && !HALF_FLAT_HOME.has(fam) ? 'مي♮' : KEY_AR[t] || (/½b$/.test(t || '') && KEY_AR[t.slice(0, -2)] ? KEY_AR[t.slice(0, -2)].replace(/[♭♯♮]|½♭/g, '') + '½♭' : undefined));   // HOME_MI (js/notes.js)
 export function maqamArabic(en, read = null) {
   const byName = Object.fromEntries(Object.entries(MAQAM_NAME).map(([k, n]) => [n.toLowerCase(), k]));
   const words = String(en || '').trim().split(/\s+/), out = [];
@@ -53,7 +54,7 @@ export function maqamArabic(en, read = null) {
   for (let i = 0; i < words.length; i++) {
     const w = words[i], lw = w.toLowerCase();
     if (byName[lw]) { fam = byName[lw]; out.push(MAQAM_AR[fam]); }
-    else if (lw === 'on' && reads[nth] && KEY_AR[reads[nth].tonic] && words[i + 1]) { out.push('على', KEY_AR[reads[nth].tonic]); nth++; i++; }
+    else if (lw === 'on' && reads[nth] && keyAr(reads[nth].tonic, fam) && words[i + 1]) { out.push('على', keyAr(reads[nth].tonic, fam)); nth++; i++; }
     else if (/^mi[nN]$/.test(w)) out.push('مي♮');
     else if (lw === 'on') out.push('على');
     else if (lw === 'and') out.push('و');

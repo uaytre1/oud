@@ -109,8 +109,27 @@ export { noteHTML, notesHTML, arNotes, octaveOf, isNoteName } from './note-name.
 // MAQAM_TONIC_AR (2026-12-12, words critique W5: "Bayati on Re" beside "On ري"): a maqam label as shown, its home note in
 // Arabic ("Bayati on Re" -> "Bayati on ري"). The data keeps the Latin name: app.js / coach.js read the tonic from it.
 // Uploads (js/my-songs.js TONIC) write "Mi" for the key mi, which is the half-flat مي½♭, and "Si" for siN, the natural.
+// SHOW (2026-12-24): what a note or a maqam is called on its way to the eye, each mend with its own switch (false: as build 937).
+// HOME_MI: "Mi" as a home note is the plain مي♮ (an upload names it by its pitch class, 4; moved from ري up a whole step the
+//   notes are written مي♮ too), only Sikah rests on the half-flat مي½♭. Before, "Kurd on Mi" was shown as "on مي½♭", a note
+//   the song does not have. A half-flat home is written "Mi½♭", and the home note is compared to the quarter tone, so a
+//   ري½♭ is no longer drawn as the home note of a song on ري.
+export const SHOW = { HOME_MI: true };
 const TONIC_AR = { 'Do♯': 'دو♯', Do: 'دو', Re: 'ري', 'Mi♭': 'مي♭', Mi: 'مي½♭', 'Fa♯': 'فا♯', Fa: 'فا', Sol: 'صول', 'La♭': 'لا♭', La: 'لا', 'Si♭': 'سي♭', Si: 'سي♮' };
-export const maqamLabel = (s) => String(s || '').replace(/\bon (Do♯|Do|Re|Mi♭|Mi|Fa♯|Fa|Sol|La♭|La|Si♭|Si)(?![A-Za-z])/g, (m, n) => 'on ' + TONIC_AR[n]);
+const TONIC_PC = { Do: 0, Re: 2, Mi: 4, Fa: 5, Sol: 7, La: 9, Si: 11 };
+const homeAr = (fam, n, half) => (half ? TONIC_AR[n].replace(/[♭♯♮]|½♭/g, '') + '½♭' : n === 'Mi' && !/^sikah$/i.test(fam) ? 'مي♮' : TONIC_AR[n]);
+export const maqamLabel = (s) => SHOW.HOME_MI
+  ? String(s || '').replace(/(^|\S+ )(on )(Do♯|Do|Re|Mi♭|Mi|Fa♯|Fa|Sol|La♭|La|Si♭|Si)(½♭)?(?![A-Za-z])/g, (m, fam, on, n, half) => fam + on + homeAr(fam.trim(), n, half))
+  : maqamLabelWas(s);
+/** the home note of "Bayati on Re" as a pitch class in quarter tones (مي½♭ of Sikah: 3.5), or null */
+export function homePcOf(s) {
+  const m = /(?:^|(\S+) )on (Do|Re|Mi|Fa|Sol|La|Si)(½♭|[♭♯#])?(?![A-Za-z])/i.exec(s || ''); if (!m) return null;
+  const k = m[2][0].toUpperCase() + m[2].slice(1).toLowerCase(), half = m[3] === '½♭' || (k === 'Mi' && !m[3] && /^sikah$/i.test(m[1] || ''));
+  return (TONIC_PC[k] + (half ? -0.5 : m[3] === '♭' ? -1 : m[3] ? 1 : 0) + 12) % 12;
+}
+/** is this pitch the home note (any octave)? to the quarter tone: ري½♭ is not ري */
+export const isHomePc = (midi, pc) => pc != null && ((((Math.round(midi * 2) / 2 - pc) % 12) + 12) % 12) === 0;
+const maqamLabelWas = (s) => String(s || '').replace(/\bon (Do♯|Do|Re|Mi♭|Mi|Fa♯|Fa|Sol|La♭|La|Si♭|Si)(?![A-Za-z])/g, (m, n) => 'on ' + TONIC_AR[n]);
 
 
 // Six strings, numbered from the thinnest (string 1, nearest the floor).
