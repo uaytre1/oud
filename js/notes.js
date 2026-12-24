@@ -110,7 +110,8 @@ export { noteHTML, notesHTML, arNotes, octaveOf, isNoteName } from './note-name.
 // Arabic ("Bayati on Re" -> "Bayati on ري"). The data keeps the Latin name: app.js / coach.js read the tonic from it.
 // Uploads (js/my-songs.js TONIC) write "Mi" for the key mi, which is the half-flat مي½♭, and "Si" for siN, the natural.
 const TONIC_AR = { 'Do♯': 'دو♯', Do: 'دو', Re: 'ري', 'Mi♭': 'مي♭', Mi: 'مي½♭', 'Fa♯': 'فا♯', Fa: 'فا', Sol: 'صول', 'La♭': 'لا♭', La: 'لا', 'Si♭': 'سي♭', Si: 'سي♮' };
-export const maqamLabel = (s) => String(s || '').replace(/\bon (Do♯|Do|Re|Mi♭|Mi|Fa♯|Fa|Sol|La♭|La|Si♭|Si)(?![A-Za-z])/g, (m, n) => 'on ' + TONIC_AR[n]);
+const HALF_AR = { Do: 'دو', Re: 'ري', Mi: 'مي', Fa: 'فا', Sol: 'صول', La: 'لا', Si: 'سي' };   // a quarter-tone home (Sikah, Huzam): 'Mi½♭' -> 'مي½♭'
+export const maqamLabel = (s) => String(s || '').replace(/\bon (Do|Re|Mi|Fa|Sol|La|Si)(½[♭♯])/g, (m, n, q) => 'on ' + HALF_AR[n] + q).replace(/\bon (Do♯|Do|Re|Mi♭|Mi|Fa♯|Fa|Sol|La♭|La|Si♭|Si)(?![A-Za-z])/g, (m, n) => 'on ' + TONIC_AR[n]);
 
 
 // Six strings, numbered from the thinnest (string 1, nearest the floor).
