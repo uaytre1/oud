@@ -37,7 +37,7 @@ export function uploadReceipt(host, now = Date.now, closed = false) {
         if (!Number.isSafeInteger(x.at) || age < 0 || age > EXPIRES ||
             typeof x.step !== 'string' || !Object.hasOwn(steps, x.step) ||
             typeof x.made !== 'string' || !Number.isFinite(Date.parse(x.made))) continue;
-        if (!latest || latest.at < x.at) latest = { at: x.at, step: x.step, made: x.made, again: x.again === true };
+        if (!latest || latest.at < x.at) latest = { at: x.at, step: x.step, made: x.made, again: x.again === true, ...(typeof x.id === 'string' && /^my-[a-z0-9]{1,20}$/.test(x.id) ? { id: x.id } : {}) };   // id: only from NO_ORPHAN (js/safe.js)
       } catch { /* ignore unavailable or malformed storage */ }
     }
     if (latest && from === stores) forget(latest.made);
@@ -51,9 +51,9 @@ export function uploadReceipt(host, now = Date.now, closed = false) {
     const x = take([lasting], UPLOAD_CLOSED);
     return x && x.made === made ? x : null;
   }
-  function mark(made, step, again = false) {
+  function mark(made, step, again = false, id = null) {
     if (!Object.hasOwn(steps, step)) return;
-    const data = JSON.stringify({ made, at: now(), step, again });
+    const data = JSON.stringify({ made, at: now(), step, again, ...(id ? { id } : {}) });
     for (const store of stores) {
       try { store.setItem(UPLOAD_RECEIPT, data); } catch { /* the upload must still work */ }
     }

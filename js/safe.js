@@ -10,6 +10,7 @@ export const SAFE = {
   PLAIN_WORDS: true,    // the reader broke or could not be loaded: said in plain words with Try again; before: "Uncaught RangeError ..." or "The analysis stopped."
   EAR_LIFE: true,       // the same for the second listening's process: what it still owed is rated on the page, by the same code; before: the bar stood for ever
   RESTART_SAID: true,   // the app was closed (not only loaded again) while a recording was read: said at the next start, once, and never while another tab still reads it; before: nothing was said, also from a home-screen icon
+  NO_ORPHAN: true,      // stopped between saving the recording and saving its song: that one recording is taken away at the next start, when the store surely has no such song; before: it filled the phone for ever, unseen
 };
 export function safeOn(key) {
   let v = null;

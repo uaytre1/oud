@@ -99,6 +99,7 @@ export const mySongs = {
   },
   async save(rec) { await run('readwrite', (s) => s.put(rec)); },
   async remove(id) { try { await run('readwrite', (s) => s.delete(id)); if (noteChangeOn()) forgetEdits(id); } catch (_) {} },
+  async has(id) { return (await run('readonly', (s) => s.getKey(id))) !== undefined; },   // throws when the store cannot be read: never taken for "no"
   async one(id) { try { return (await run('readonly', (s) => s.get(id))) || null; } catch (_) { return null; } },
 };
 // NOTE_CHANGE (js/note-edit.js): the names the reader's two listeners gave each note, kept in the reading log, offered first
@@ -535,7 +536,10 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
     if (pending.step === 'save') mySongs.all().then((records) => {
       if (job !== stopped) return;
       const saved = records.find((r) => r?.log?.made === pending.made && r.song?.versions?.[0]?.passes?.[0]);
-      if (!saved) return;
+      if (!saved) {
+        if (pending.id && !pending.again && safeOn('NO_ORPHAN')) mySongs.has(pending.id).then((yes) => { if (!yes) return mediaStore.remove(`${pending.id}:upload`); }).catch((e) => noteErr(e, 'upload recovery'));   // NO_ORPHAN
+        return;
+      }
       const song = saved.song;
       job = { state: 'done', song, name: song.title, base: { ...song, versions: song.versions.slice(0, 1) }, move: 0 };
       onSaved(song, false);
@@ -1249,6 +1253,7 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
       me.unsaved = true;
       me.saving = true;
       goP(me, 'save', 0);
+      if (safeOn('NO_ORPHAN')) receipt.mark(me.made, 'save', me.again, again ? null : id);
       if (!view().hidden) render();
       const recording = `${id}:upload`;
       const kept = again ? !!(await mediaStore.get(recording)) : await mediaStore.put(recording, file, file.name || name);   // read again: the saved recording stays as it is

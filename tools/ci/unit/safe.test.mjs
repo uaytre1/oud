@@ -98,10 +98,10 @@ test('off: the browser\'s own words, and no way to save', off('SAVE_AGAIN', asyn
 }));
 
 // ---- ONE_READING
-const second = async () => { world.worker = 'hold'; const up = screen(); up.start(clip(1000, 'first one.m4a')); await until(() => world.workers[0]?.finish);
-  up.start(clip(2000, 'second one.m4a')); await wait(60); if (world.workers[1]) await until(() => world.workers[1].finish); world.workers.forEach((w) => w.finish()); await until(async () => (await mySongs.all()).length); await ended(); return (await mySongs.all()).map((r) => r.song.title); };
-test('a second recording never drops the one being read, and says so', async () => { assert.deepEqual(await second(), ['first one']); assert.match(world.said.join(), /Another recording is being read/); });
-test('off: the first is dropped without a word', off('ONE_READING', async () => { assert.deepEqual(await second(), ['second one']); assert.equal(world.said.length, 0); }));
+const second = async (n) => { world.worker = 'hold'; const up = screen(); up.start(clip(1000, 'first one.m4a')); await until(() => world.workers[0]?.finish);
+  up.start(clip(2000, 'second one.m4a')); await wait(60); await until(() => world.workers[n - 1]?.finish); world.workers.forEach((w) => w.finish()); await until(async () => (await mySongs.all()).length); await ended(); return (await mySongs.all()).map((r) => r.song.title); };
+test('a second recording never drops the one being read, and says so', async () => { assert.deepEqual(await second(1), ['first one']); assert.match(world.said.join(), /Another recording is being read/); });
+test('off: the first is dropped without a word', off('ONE_READING', async () => { assert.deepEqual(await second(2), ['second one']); assert.equal(world.said.length, 0); }));
 
 // ---- UPDATE_WAITS (the bar itself is in js/app.js; the page test is tools/lab/ui-tests/upload-safe.cjs)
 test('an update waits for a running reading, and only for that', async () => {
@@ -153,3 +153,14 @@ test('closed while reading: the next start says so, once', async () => {
 test('another tab that still reads is left alone', async () => { const r = await closeWhile(false); assert.equal(r.later, false); assert.ok(localStorage.getItem('oud.upload.closed.v1')); });
 test('a finished upload leaves nothing behind', async () => { const up = screen(); up.start(clip()); await ended(); await wait(20); assert.equal(localStorage.getItem('oud.upload.closed.v1'), null); assert.equal(held.has('oud.upload.'), false); });
 test('off: nothing is said', off('RESTART_SAID', async () => { const r = await closeWhile(); assert.equal(r.later, false); assert.doesNotMatch(text(), /closed/); }));
+
+// ---- NO_ORPHAN
+const orphan = async (id, refuse = null) => { await mediaStore.put('my-abc:upload', new Blob([new Uint8Array(50)]), 'x'); await mediaStore.put('my-other:upload', new Blob([new Uint8Array(50)]), 'y');
+  sessionStorage.setItem(UPLOAD_RECEIPT, JSON.stringify({ made: new Date().toISOString(), at: Date.now(), step: 'save', again: false, id })); db.refuse = refuse; const up = screen(); up.recover(); up.render(); await wait(120); db.refuse = null; return [!!await mediaStore.get('my-abc:upload'), !!await mediaStore.get('my-other:upload')]; };
+test('a recording whose song was never saved is taken away, and only that one', async () => { assert.deepEqual(await orphan('my-abc'), [false, true]); });
+test('a recording is never taken away when its song is there, or when the store cannot be read', async () => {
+  await mySongs.save({ id: 'my-abc', at: 1, song: { title: 'x', versions: [{ passes: [{ notes: [] }] }] } }); assert.deepEqual(await orphan('my-abc'), [true, true]);
+  db.stores.clear(); assert.deepEqual(await orphan('my-abc', 'open'), [true, true]);
+});
+test('an upload that is stopped while saving names its recording in the receipt', async () => { const up = screen(); let seen = null; const real = sessionStorage.setItem; sessionStorage.setItem = (k, v) => { if (/"save"/.test(v)) seen = JSON.parse(v); real(k, v); }; up.start(clip()); await ended(); assert.match(seen.id, /^my-[a-z0-9]+$/); });
+test('off: it stays', off('NO_ORPHAN', async () => { assert.deepEqual(await orphan('my-abc'), [true, true]); }));
