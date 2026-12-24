@@ -93,7 +93,10 @@ with a touch listener on the page (js/app.js "navigation", PRESS_TOUCH).
   nothing that needs a tap to continue unless he stopped.
 - **Never stuck, never punished for the mic.** If the app is unsure, it waits or moves on; it does not say "wrong".
   A wrong mark must mean he really played a wrong note.
-- **Same words everywhere**: Listen / Watch → Slowly → In time. Strings and fingers always "S3·F2" style.
+- **Same words everywhere**: Listen / Watch → Slowly → In time. Strings and fingers always "S3·F2" style
+  ("S3·open" for an open string), under every note on every screen (owner, 2026-12-24: "S1, F1 ... many people don't know the note names").
+  A new screen that draws a note uses `sfHTML(note)` from `js/notes.js`; looks in `style-sf.css`; never before the answer in an ear exercise. On by
+  default, off in Settings. Do not hide it in a chip again: that happened on 2026-12-12 and was undone on 2026-12-24.
 - **Every screen has a way back and a way forward.** No dead ends, no "coming soon".
 - **It says why.** A tick, a star, a "try again": the rule is visible ("85% on time at 60 BPM").
 - **Fast.** No screen takes more than 1 s to appear on his iPhone; no layout jumps while playing.

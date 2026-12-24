@@ -1,6 +1,6 @@
 // Compare a take with the reference: align notes, fit tempo, judge pitch and rhythm,
 // and turn it into a few plain tips.
-import { nameOf } from './notes.js';
+import { nameOf, sfOn, sfText } from './notes.js';
 
 // When strings ring together, pitch detection can land an octave (or an octave and a fifth)
 // away from the real note. Those readings count as the right note, with tuning unknown.
@@ -283,6 +283,7 @@ export function analyzeTake(played, ref, opts = {}) {
 }
 
 function where(n) {
+  if (sfOn()) return sfText(n);   // SF_ALL (js/notes.js)
   if (n.tooLow) return `lower than string ${n.string}`;   // LOW_SAID (js/notes.js)
   return n.finger ? `string ${n.string}, finger ${n.finger}` : `string ${n.string} open`;
 }
@@ -305,7 +306,7 @@ function makeTips(items, extras, opts) {
     let j = k + 1; while (j < items.length && items[j].ref.rep && items[j].ref.key === r.key) j++;
     const count = j - k; if (count < 2) continue;
     const got = items.slice(k, j).filter((it) => it.status !== 'missed').length;
-    if (got < count) add(2.6, `Pick ${r.ar} ${count} times here (${where(r).toLowerCase()}). You played it ${got} time${got === 1 ? '' : 's'}.`, r.i, null, 'phrase', `rep:${r.key}`);
+    if (got < count) add(2.6, `Pick ${r.ar} ${count} times here (${sfOn() ? where(r) : where(r).toLowerCase()}). You played it ${got} time${got === 1 ? '' : 's'}.`, r.i, null, 'phrase', `rep:${r.key}`);
   }
   for (const it of items) {
     const r = it.ref;

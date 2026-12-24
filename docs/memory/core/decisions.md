@@ -15,10 +15,18 @@ Don't reopen a line without new evidence; if you do, add a new dated line below 
 
 A count of strokes a round (`readRhythm`, live since 923) was sure and wrong on 2 of the 7 recordings whose rhythm a person has named, right on 2, and it
 named a finger exercise. Chosen: `readRhythm2` in `js/rhythm.js`. عربي only when the round is long, long, short, short (measured 29, 29, 21, 21 % in a
-teacher's lessons) AND the stroke between the two short gaps is the softest; else plain words: 3 strokes a beat, 4 strokes a round, even strokes.
+teacher's lessons) AND the stroke between the two short gaps is surely softer than two
+of the others and as soft as the third; else plain words: 3 strokes a beat, 4 strokes a round, even strokes.
 **Rejected:** a name for three strokes a beat (شعبي and نقازي are played with the same strokes at the same speed: 6 recordings); "the five-stroke risha" as a
 name (عربي with a tremolo in it has the same six strokes); عربي in four even strokes (nothing in the gaps tells it from رومبا); مقسوم until two more real
 recordings of it exist that a person has named (`MAQSUM2`, off). Songs saved before it say no rhythm any more, because their name came from the count.
+## 2026-12-24 · String and finger under every note (Claude, switch SF_ALL)
+
+The owner: "it should say string 1, finger 1 ... really simply. S1, F1 ... make it as an option that's there, but if people want to remove it,
+they can from the settings." It had been under every chip since 2026-11-23; the lesson look of 2026-12-12 hid it ("names only"), which was a
+builder's choice, not his. Now S2·F1 stands under every note on every screen, 17 px in a row (15 where the row is full), 34 px for the note in
+play. An open string reads "S2·open". Rejected: "S2·F0" (asks for a finger that does not exist) and "S2" alone (looks cut off).
+In the moving lane a narrow chip puts S over F. Off in Settings = the screens of build 939.
 
 ## 2026-12-19 · The refined فا: one pluck bank, replaced in place (Claude, release 917)
 

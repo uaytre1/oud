@@ -9,6 +9,8 @@ forgotten and each can be taken back alone). Older ones: `STATE.md`. All switche
 
 | Version | Date | What changed | Switches | Tag of the version before it |
 |---|---|---|---|---|
+| 942 | 2026-12-23 | String and finger (S1 F1) under every note on every screen, with a switch in Settings | SF_ALL | restore/before-942 |
+| 941 | 2026-12-23 | Uploads are never lost, doubled or silent, and are read faster with the same notes | SAFE and SAME_FAST | restore/before-941 |
 | 940 | 2026-12-23 | Count to eight in Practice: several strokes on every count out, one on every count back | RISHA_LADDER | restore/before-940 |
 | 939 | 2026-12-23 | Six songs from the finished lesson videos in the list; the four older songs out | SONG_SET.NEW | restore/before-939 |
 | 938 | 2026-12-23 | Right names, strings and finger places on every screen; an unsure note or maqam is never shown as sure | SHOW | restore/before-938 |

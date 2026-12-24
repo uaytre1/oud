@@ -14,7 +14,7 @@ import { loadPlucks, plucksReady, playPlucks, stopPlucks } from './plucks.js';
 import { audioCtx, playNote, stopAll, micWhy } from './audio.js';
 import { groupsOf, SONGS } from './library.js';
 import { notesForSection } from './lesson-plan.js';
-import { NOTES } from './notes.js';
+import { NOTES, sfOn, sfHTML } from './notes.js';
 import { maqamOf, MAQAM_NAME, MAQAM_AR } from './learn-mode.js';
 import {
   judgePitch, verdictWords, REVEAL_S, PEEK_MS, BLIND_ROUNDS, HINTS, REVIEW_DAYS, contourSVG, bridgeOf, nextPhase,
@@ -22,11 +22,13 @@ import {
   plural, partAt, tonicOf, transposeScale, scaleSteps, stepWords, gameNames,
 } from './by-ear-core.js';
 
-export function createByEar({ $, el, store, listener, neckSVG, where, setActions, go, toast, ctx, lineLabel, onLearned = () => {}, onFinish = () => false, onTab = () => {} }) {
+export function createByEar({ $, el, store, listener, neckSVG, where, whereHTML = where, setActions, go, toast, ctx, lineLabel, onLearned = () => {}, onFinish = () => false, onTab = () => {} }) {
   const today = () => dayKeyOf(new Date());
   const lesson = () => $('#lesson');
   const panel = () => $('#byEar');
   const esc = (x) => String(x ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+  const place = (n) => (sfOn() ? whereHTML(n) : esc(where(n)));   // SF_ALL (js/notes.js)
 
   // ---- stores
   const lines = () => store.get('byear.lines', {});
@@ -101,8 +103,8 @@ export function createByEar({ $, el, store, listener, neckSVG, where, setActions
     box.dataset.fit = cell >= 52 ? '' : cell >= 42 ? 'm' : cell >= 34 ? 's' : 'xs';
     list.forEach((g, i) => {
       const s = state(i), c = el('span', 'be-chip ' + (s.cls || ''));
-      c.innerHTML = s.name ? `<bdi class="ar">${esc(g.ar)}</bdi>` : '<span class="q" aria-hidden="true">?</span>';
-      c.setAttribute('aria-label', s.name ? g.ar : 'hidden note');
+      c.innerHTML = s.name ? `<bdi class="ar">${esc(g.ar)}</bdi>${sfHTML(g, cell < 50 ? 'stack' : '')}` : '<span class="q" aria-hidden="true">?</span>';   /* SF_ALL: only with the name, never before the answer */
+      c.setAttribute('aria-label', s.name ? g.ar + (sfOn() ? ', ' + where(g) : '') : 'hidden note');
       box.append(c);
     });
   }
@@ -145,7 +147,7 @@ export function createByEar({ $, el, store, listener, neckSVG, where, setActions
     if (st.phase === 'find') {
       stage(upTo ? `Find the notes · ${upTo} of ${h.groups.length} found` : `Find the notes · ${plural(h.groups.length, 'note')}`);
       say(upTo ? 'Go on from where you stopped.' : 'Hear it, hum it, then find it.');   // B4 (d): the voice first
-      hintLine(n0 ? `First: <bdi class="ar">${esc(n0.ar)}</bdi> · ${esc(where(n0))}` : '');
+      hintLine(n0 ? `First: <bdi class="ar">${esc(n0.ar)}</bdi> ${sfOn() ? "" : "· "}${place(n0)}` : '');
       neck(n0);
     } else if (st.phase === 'blind') {
       stage(`Blind · ${st.round} of ${BLIND_ROUNDS}`);
@@ -266,7 +268,7 @@ export function createByEar({ $, el, store, listener, neckSVG, where, setActions
     const n = S.targets[S.wi];
     if (S.phase === 'find') {
       $('#beClock').hidden = S.wi === 0;
-      if (S.wi === 0 && n) { hintLine(`<bdi class="ar">${esc(n.ar)}</bdi> · ${esc(where(n))}`); neck(n); }
+      if (S.wi === 0 && n) { hintLine(`<bdi class="ar">${esc(n.ar)}</bdi> ${sfOn() ? "" : "· "}${place(n)}`); neck(n); }
       else if (S.wi <= 2 && !S.revealed) hintLine('When the bar is full, the note shows');   // B12: the bar, said for the first two
     } else $('#beClock').hidden = true;
     draw(); buttons();
@@ -303,7 +305,7 @@ export function createByEar({ $, el, store, listener, neckSVG, where, setActions
     if (!k || k === 'sound') hearStep();
     if (k === 'scale') hintLine(esc(stepHint() || ''));
     if (k === 'string') hintLine(`${n.tooLow ? 'Lower than string' : 'String'} ${n.string}`);
-    if (k === 'finger') { hintLine(esc(where(n))); neck(n); }
+    if (k === 'finger') { hintLine(place(n)); neck(n); }
     if (k) { S.hint++; S.hints++; }
     buttons();
   }
@@ -316,7 +318,7 @@ export function createByEar({ $, el, store, listener, neckSVG, where, setActions
   function reveal() {
     const n = S.targets[S.wi]; if (!n) return;
     S.revealed = true; S.shown.add(S.wi); $('#beClock').hidden = true; S.reveals++;   // B15: counted, like a peek
-    hintLine(`<bdi class="ar">${esc(n.ar)}</bdi> · ${esc(where(n))}`); neck(n);
+    hintLine(`<bdi class="ar">${esc(n.ar)}</bdi> ${sfOn() ? "" : "· "}${place(n)}`); neck(n);
     say('Here it is. Now play it.', 'warn'); draw(); buttons();
   }
   function peek() {

@@ -2,7 +2,7 @@
 
 ## The owner's list of 24 December (order 257: "a to-do list that you won't forget, in detail")
 An item is ticked only when it is live and checked. Newest state in brackets.
-1. [ ] **S1 · F1 on every listening and playing screen**, simple and easy to see with the oud in the hands; on by default, off in Settings. Many players do not know the note names. (claimed: claude 2026-12-24)
+1. [x] (build 942) **S1 · F1 on every listening and playing screen**, simple and easy to see with the oud in the hands; on by default, off in Settings. Many players do not know the note names.
 2. [ ] **The app listens in the tuning that is set** (A in single Hz, the string set): lessons, By ear, call and response, the coach, playback. (claimed: claude 2026-12-24)
 3. [ ] **The free tuner never ignores a real string**, reads without lag, and never goes deaf; the noise filter only light. (claimed: claude 2026-12-24)
 4. [ ] **Uploads right**: no wrong names, no wrong maqam, no invented notes; then tremolos and fast strokes. First case: four clips of one song came out in four maqams. (claimed: claude 2026-12-24)

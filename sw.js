@@ -1,7 +1,7 @@
 // SW_SPLIT (2026-12-11, a review: every build re-downloaded ~15 MB): code in a cache per build, media and fonts in ONE
 // stable cache. Each media file carries a content rev (tools/sw_media_revs.py writes them; tools/check_docs.py fails
 // when one is stale); a new build fetches only media that is missing or whose rev changed, one file at a time with retry.
-const CACHE = 'oud-coach-2026-12-23.940';
+const CACHE = 'oud-coach-2026-12-23.942';
 const MEDIA_CACHE = 'oud-media';
 // ONE_INDEX (review T1): the page is kept once, as index.html; the fetch handler answers the scope root ("./") with it
 const ASSETS = [
@@ -16,6 +16,7 @@ const ASSETS = [
   "style-study.css",
   "style-phrase.css",
   "style-ladder.css",
+  "style-sf.css",
   "js/phrase-model.js",
   "js/phrase-study.js",
   "js/region-player.js",
@@ -61,6 +62,7 @@ const ASSETS = [
   "js/my-songs.js",
   "js/upload-recovery.js",
   "js/upload-resume.js",
+  "js/safe.js",
   "js/resample.js",
   "js/notes.js",
   "js/note-cues.js",
@@ -79,6 +81,8 @@ const ASSETS = [
   "js/by-ear.js",
   "js/by-ear-core.js",
   "js/ear-rate.js",
+  "js/same-fast.js",
+  "js/same-wasm.js",
   "js/ear-worker.js",
   "js/oud-gate.js",
   "js/boot.js",

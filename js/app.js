@@ -5,7 +5,7 @@ import { hintNotes } from './by-ear-core.js';
 import { createPhraseStudy } from './phrase-study.js';
 import { initStudy, woodPlate, doubleCourse, astraOn, ASTRA } from './study.js';
 import { songSearch, songTerms } from './song-search.js';
-import { STRINGS, STRING5_OPTIONS, STRING6_OPTIONS, TUNING_PRESETS_6, validS6Index, nameOf, NOTES, placeLow, isoWord, maqamLabel, SHOW, homePcOf, isHomePc, openMidi, maqamSaid, familySaid, maybeMaqam } from './notes.js';
+import { STRINGS, STRING5_OPTIONS, STRING6_OPTIONS, TUNING_PRESETS_6, validS6Index, nameOf, NOTES, placeLow, isoWord, maqamLabel, SHOW, homePcOf, isHomePc, openMidi, maqamSaid, familySaid, maybeMaqam, sfOn, setSf, sfHTML, sfText } from './notes.js';
 import { SONGS, EXAMPLE_SONG, WANTED, buildPass, linesOf, groupsOf, xLabel, touchLabel, clearBuilt, useSong, addSong, removeSong, LINE_SPLIT, linesLike } from './library.js';
 import { mySongs, createUpload, shortNames, exportUploads, renameMine, decideMoment, moveChoices, moveMine, heardNames } from './my-songs.js';
 import { setRisha, loadPlucks, plucksReady, playPlucks, stopPlucks, ornamentNotes } from './plucks.js';
@@ -32,6 +32,7 @@ import { dropRemoved, openEditor, openNoteChange, noteChangeOn, editedRaw, edite
 import { planWithMode, maqamOf, maqamOfDay, dayNumber, MAQAM_ORDER, MAQAM_NAME, MAQAM_AR } from './learn-mode.js';
 import { weekStats, renderProgress } from './today-progress.js';
 import { createComparison } from './song-compare.js';
+import { updateWaits, safeOn } from './safe.js';
 import { keepData, saveTake, OLD_UPLOADS_SAFE, removeOldUploads } from './keep-data.js';
 import { note as noteErr, startErrlog, errSummary, errText } from './errlog.js';   // ERRLOG (review T3): the phone's last 30 problems
 import { createByEar } from './by-ear.js';   // BY_EAR: the lesson's fourth step, Today's review card, the maqam echo game   // KEEP_DATA: storage kept; saveTake says when a take could not be saved
@@ -77,6 +78,11 @@ function toast(msg, ms = 3500) {
 }
 const where = (n) => (n.unsureOf ? `${n.unsureOf} unsure · ` : n.unsure ? 'Unsure · ' : '') + (n.under ? `Lower than string ${n.string}` : n.high ? `String ${n.string} · high up the neck` : n.finger ? `String ${n.string} · finger ${n.finger}` : `String ${n.string} · open`);   // high: past finger 4 (2026-12-10)
 const sf = (n) => `S${n.string}·${n.under ? 'low' : n.high ? 'high' : n.finger ? 'F' + n.finger : 'open'}${n.unsure ? ' ?' : ''}`;   // short string/finger label on a chip
+// SF_ALL (js/notes.js): the place of the note in play, big: "S2 · F1" (the words when it is off). whereSay: the same inside a sentence
+const unsureSay = (n) => (n.unsureOf ? `${n.unsureOf} unsure · ` : n.unsure ? 'Unsure · ' : '');
+const whereSay = (n) => (sfOn() ? unsureSay(n) + sfText(n) : where(n));
+const whereHTML = (n, extra = '') => (sfOn() ? `${unsureSay(n) ? `<span class="sf-more">${unsureSay(n)}</span>` : ''}${sfHTML(n, 'sf-big')}${extra ? `<span class="sf-more">${extra}</span>` : ''}` : where(n) + extra);
+setSf(store.get('sfAll', true)); document.documentElement.classList.toggle('hint-room', SHOW.HINT_ROOM);
 const arSpan = (s) => s.replace(/([؀-ۿ]+)/g, '<bdi class="ar">$1</bdi>');
 const pct = (v) => `${Math.round(v * 100)}%`;
 
@@ -154,7 +160,8 @@ if (OLD_UPLOADS_GONE && !store.get('oldUploadsGone')) {
   }
   if (n) setTimeout(() => toast(`${n} old song${n === 1 ? ' was' : 's were'} removed. Make ${n === 1 ? 'it' : 'them'} again from the recording.`, 6000), 1500);
 }
-for (const r of await shortNames(await mySongs.all())) { try { addSong(r.song); } catch (e) { noteErr(e, 'addSong upload ' + (r && r.id)); } }   // review T3: a saved upload that fails to load leaves a trace
+const lateSongs = async (recs) => { for (const r of await shortNames(recs)) { try { addSong(r.song); } catch (e) { noteErr(e, 'addSong upload ' + (r && r.id)); } } if (curScreen === 'songsView') renderSongs(); else if (curScreen === 'home') renderHome(); };   // LATE_SONGS (js/safe.js)
+for (const r of await shortNames(await mySongs.all((recs) => setTimeout(() => lateSongs(recs).catch((e) => noteErr(e, 'late songs')), 0)))) { try { addSong(r.song); } catch (e) { noteErr(e, 'addSong upload ' + (r && r.id)); } }   // review T3: a saved upload that fails to load leaves a trace
 if (store.get('introSeen')) keepData();   // KEEP_DATA: a returning player's songs, takes and progress are kept (no prompt in Safari or Chrome)
 { const t = store.get('testSong'); if (t && t.versions) addSong(t); }   // tests only: tools/run_test.js MYSONG=<song.json>
 { // SONG_SET: a remembered song that is no longer in the list stays remembered (the way back finds it) until another song is opened
@@ -1503,7 +1510,7 @@ function renderSong() {
       hl.textContent = `Practice ${hard.map((k) => NOTES[k].ar).join(' ')} first ›`; hl.hidden = false;
       hl.onclick = () => { drillReturn = { song, version, pass: pass.id, line: sel }; coach.hard.open(hard); };
     } else hl.hidden = true;
-    if (DESIGN_1222.SONG && ln) preview.innerHTML = groupsOf(ln.filter((x) => !x.grace)).map((g) => { const z = g.notes[g.notes.length - 1]; return `<span class="ng${hard.includes(g.key) ? ' hardn' : ''}" data-t="${g.notes[0].t}" data-e="${z.t + Math.max(0.12, z.dur || 0.3)}">${g.ar}</span>`; }).join(' '); }
+    if (DESIGN_1222.SONG && ln) preview.innerHTML = groupsOf(ln.filter((x) => !x.grace)).map((g) => { const z = g.notes[g.notes.length - 1]; return `<span class="ng${hard.includes(g.key) ? ' hardn' : ''}" data-t="${g.notes[0].t}" data-e="${z.t + Math.max(0.12, z.dur || 0.3)}">${g.ar}${sfHTML(g)}</span>`; }).join(' '); }
   $('#svScale').hidden = $('#maqamCard').hidden; $('#svScaleName').textContent = song.id === 'maqamat' ? version.name : maqamSaid(song);
   // SONG_R2 ribs: one slim segment per line, like the ribs of the oud's bowl. Pearl = the line shown in the card, green =
   // learned (two tones, as a bowl's ribs alternate), a + between two learned lines = their join (JOIN_CHIPS)
@@ -1938,6 +1945,7 @@ function renderLesson() {
   $('#stepHint').textContent = guided?.reason || (joinedAfter(lineNo) ? 'Keep playing through the line change.' : sing ? 'Sing each note name out loud as you pluck it.' : STEP_HINT[step]);
   $('#stepHint').hidden = !guided && !joinedAfter(lineNo) && !sing && seen >= 3;
   store.set('hint.' + step, seen + 1);
+  { const kn = store.get('sfKey', 0), on = sfOn() && (step === 'listen' || step === 'slow') && !earOn() && kn < 3; $('#sfKey').hidden = !on; if (on) store.set('sfKey', kn + 1); }   // SF_ALL: what S and F mean, the first three times
   $('#lesson').dataset.step = step;
   $('#lessonOptions').open = false;
   $('#lesson').classList.remove('showing-result', 'has-real');
@@ -2066,11 +2074,12 @@ function flushBig() {
 function drawBig(n, next, extra) {
   { const L = $('#lesson'), c = n && n.i != null && L.classList.contains('memory') ? $$('#strip .chip').find((x) => n.i >= +x.dataset.i && n.i <= +x.dataset.last) : null;
     L.classList.toggle('memnow', !!(c && c.classList.contains('mem') && !c.classList.contains('ok'))); }   // REMEMBER_IT
-  $('#bigNote').textContent = n ? n.ar : '—';
-  $('#bigWhere').textContent = n ? where(n) + (extra || '') : '';
+  $('#bigNote').textContent = n ? n.ar : '—'; $('#bigNote').parentElement.classList.toggle('tall', !!n && /[اأآل]/.test(n.ar));   // HINT_ROOM
+  { const w = $('#bigWhere'); w.innerHTML = n ? whereHTML(n, extra || '') : '';   // SF_ALL: a screen reader still hears the words
+    if (n && sfOn()) { w.setAttribute('role', 'img'); w.setAttribute('aria-label', where(n) + (extra || '')); } else { w.removeAttribute('role'); w.removeAttribute('aria-label'); } }
   $('#neck').innerHTML = neckSVG(n, othersOnString(n));
   // NEXT_CLEAR (the owner: "He should know where to play"): the next note with its string and finger, then the ones after it
-  $('#bigNext').innerHTML = next?.length ? `<span class="nx1"><span class="next-lbl">Next</span> <bdi class="ar">${next[0].ar}</bdi> <small>${where(next[0])}</small></span>` : '';
+  $('#bigNext').innerHTML = next?.length ? `<span class="nx1"><span class="next-lbl">Next</span> <bdi class="ar">${next[0].ar}</bdi> <small>${whereSay(next[0])}</small></span>` : '';
   { const bo = $('#bigOrn'); if (bo) { const m = ornMark(n, true); bo.innerHTML = m; bo.hidden = !m; } }   // ORN_MARK: the note's ornament beside it
 }
 // ORN_MARK (2026-12-13, ornaments phase 4): an upload's main note may carry its ornament (note.orn, js/library.js). Wherever
@@ -2192,14 +2201,14 @@ function renderStrip(groups, opts = {}) {
     prevStroke = g.count > 1 ? 'up' : stroke; prevT = g.notes[g.notes.length - 1].t;
     // every note shows its string and finger; tap it to see where it is (and hear it when not practicing)
     const c = el('button', 'chip' + (g.grace ? ' grace' : '') + (g.count > 1 ? ' multi' : '') + (g.tremSeg && g.count > 2 ? ' tremchip' : ''),
-      `<span class="ar">${g.ar}${ornMark(g)}</span><span class="sf">${sf(g)}</span>${touchLabel(g) ? `<span class="tw">${touchLabel(g)}</span>` : ''}${g.count > 1 ? `<span class="x${g.tremSpan ? ' trem' : ''}">${xLabel(g)}</span>` : ''}` +
+      `<span class="ar">${g.ar}${ornMark(g)}</span>${sfHTML(g) || `<span class="sf">${sf(g)}</span>`}${touchLabel(g) ? `<span class="tw">${touchLabel(g)}</span>` : ''}${g.count > 1 ? `<span class="x${g.tremSpan ? ' trem' : ''}">${xLabel(g)}</span>` : ''}` +
       `<i class="rs" aria-label="${rs === '↓' ? 'down stroke' : rs === '↑' ? 'up stroke' : 'down and up'}">${rs}${g.unsure ? ' ?' : ''}</i>`);
     c.type = 'button'; c.dataset.i = g.i; c.dataset.last = g.notes[g.notes.length - 1].i;
     c.title = `${g.name}: ${where(g)}`;
     // A10 (review 2026-12-13: chips were unlabelled buttons named "⁦سي♭⁩ ↓", with no place and no "now"): what VoiceOver says
     c.setAttribute('aria-label', `Note ${k + 1} of ${groups.length}: ${g.name}, ${where(g)}, ${rs === '↓' ? 'down stroke' : rs === '↑' ? 'up stroke' : `${g.count > 1 ? `${g.count} times, ` : ''}down and up`}`);
     c.addEventListener('click', () => {
-      if (practice.active) { toast(`${g.ar}: ${where(g)}`, 2500); return; }   // no sound while the mic listens
+      if (practice.active) { toast(`${g.ar}: ${whereSay(g)}`, 2500); return; }   // no sound while the mic listens
       audioCtx().resume(); playNote(g.midi, 0, 1.1); showBig(g);
     });
     box.append(c);
@@ -2250,8 +2259,8 @@ function markStrip(i, cls) {
   return c;
 }
 function setRealHud(n, next) {
-  $('#realNote').innerHTML = n ? `<span class="rn-ar ar">${n.ar}</span>${ornMark(n)}<span class="rn-where">${where(n)}</span>` : '';   // ORN_MARK
-  $('#realNext').innerHTML = next && next.length ? `<span dir="rtl"><bdi class="next-lbl">Next ←</bdi> <span class="ar">${next.map((m) => m.ar).join(' · ')}</span></span>` : '';
+  $('#realNote').innerHTML = n ? `<span class="rn-ar ar">${n.ar}</span>${ornMark(n)}<span class="rn-where">${whereSay(n)}</span>` : '';   // ORN_MARK
+  $('#realNext').innerHTML = next && next.length ? `<span dir="rtl"><bdi class="next-lbl">Next ←</bdi> <span class="ar">${next.map((m) => m.ar + sfHTML(m)).join(' · ')}</span></span>` : '';
 }
 // Keep the current note just right of the middle of the note row, sliding smoothly (owner, 2026-11-28: "the notes need
 // to go to the full left of the page for it to move ... move smoothly where the note playing is in the middle or a little
@@ -2373,7 +2382,7 @@ function renderEarHint() {
   $('#earHintK').textContent = mq ? `${maybeMaqam(song) ? 'Possible' : 'From'} maqam ${MAQAM_NAME[mq]} ${MAQAM_AR[mq]}. Tap a note to hear it:` : 'Tap a note to hear it:';
   const row = $('#earHintNotes'); row.replaceChildren();
   for (const n of notes) {
-    const b = el('button', 'eh-note', `<bdi class="ar">${n.ar}</bdi>`); b.type = 'button';
+    const b = el('button', 'eh-note', `<bdi class="ar">${n.ar}</bdi>${sfHTML(n)}`); b.type = 'button';
     b.addEventListener('click', () => { playNote(n.midi, 0, 1.2); practice.ignoreUntil = listener.now() + 1.6; });
     row.append(b);
   }
@@ -2613,7 +2622,7 @@ function lessonTime() {
   const first = groups.find((g) => !g.grace);
   showBig(first, null);
   $('#bigWhere').textContent = 'Get ready';
-  $('#bigNext').innerHTML = first ? `<span class="nx1"><span class="next-lbl">First</span> <bdi class="ar">${first.ar}</bdi> <small>${where(first)}</small></span>` : '';
+  $('#bigNext').innerHTML = first ? `<span class="nx1"><span class="next-lbl">First</span> <bdi class="ar">${first.ar}</bdi> <small>${whereSay(first)}</small></span>` : '';
   $('#countIn').textContent = ''; $('#cinDots').classList.remove('on'); $('#lane').style.setProperty('--p', '0');
   if (PASS_HOLDS && !currentGuideItem()) say(PASS_TEXT.timeShort, 'rule');   // PASS_HOLDS: the rule before he starts; RC15: a muted line
   setActions([{ label: `🎤 Start${timeSpeed < 1 ? ` · ${pct(timeSpeed)}` : ''}`, primary: true, fn: () => practice.start('along'), id: 'mainBtn' },
@@ -2651,7 +2660,7 @@ const lane = {
     groups.forEach((g) => {
       g.state = null; g.cls = ''; g.L = (g.t - t0) * pps;
       g.el = el('div', 'lchip' + (g.grace ? ' grace' : '') + (g.tremSeg && g.count > 2 ? ' tremchip' : ''),
-        `<div class="lc"><span class="ar">${g.ar}${ornMark(g)}</span><span class="sf">${sf(g)}</span></div>${g.count > 1 ? `<span class="x${g.tremSpan ? ' trem' : ''}">${xLabel(g)}</span>` : ''}`);   // ORN_MARK: in the name's line
+        `<div class="lc"><span class="ar">${g.ar}${ornMark(g)}</span>${sfHTML(g, '', g.unsure ? '<i>?</i>' : '') || `<span class="sf">${sf(g)}</span>`}</div>${g.count > 1 ? `<span class="x${g.tremSpan ? ' trem' : ''}">${xLabel(g)}</span>` : ''}`);   // ORN_MARK: in the name's line
       g.el.style.visibility = 'hidden';   // until update() places it (else, for a frame, every chip sat at the lane's left edge)
       box.append(g.el); g.nw = g.el.firstChild.offsetWidth || 72;
     });
@@ -2668,11 +2677,14 @@ const lane = {
         // NAME_WHOLE (review 2026-12-13 R4: 330 of 1224 lane names were cut, "صول" in an 18 px box): the largest name size
         // that fits the room (28, 24, 20, then 17 px), and the box never narrower than the name it carries
         const ar = g.el.querySelector('.ar'); let fit = '', need = 0;
+        // SF_ALL: the string and finger stand in one line where the chip has the room, else one above the other ("S2" over "F1")
+        const lab = sfOn() ? g.el.querySelector('.sf') : null; let labW = lab ? lab.getBoundingClientRect().width : 0;
+        if (lab && Math.ceil(labW) + 10 > room) { lab.classList.add('stack'); labW = lab.getBoundingClientRect().width; }
         for (const f of ['', 'fit-m', 'fit-s', 'fit-xs']) {
           if (fit) g.el.classList.remove(fit); if (f) g.el.classList.add(f); fit = f;
           need = Math.ceil(ar.getBoundingClientRect().width) + 12; if (need <= room) break;   // 4 + 4 padding, 2 + 2 border
         }
-        g.el.firstChild.style.width = `${Math.max(room, need)}px`;
+        g.el.firstChild.style.width = `${Math.max(room, need, lab ? Math.ceil(labW) + 6 : 0)}px`;
       }
       g.hw = (g.el.offsetWidth || 72) / 2;   // LANE_FIT
     });
@@ -3002,7 +3014,7 @@ const coach = createCoach({ saveTaqsim, refHz, dayNote: (k, m) => dayLog((d) => 
   neckSVG, neckX, neckY, NECK, go, toast, setSong, ctx: () => ({ song, version, pass, real, player }) });
 // BY_EAR (js/by-ear.js, the By ear builder, 2026-12-12): the By ear step (find, blind x3, bridge), its spaced review and the
 // maqam echo game. It reads the lesson's own Listener and draws in #byEar; app.js only hands it the lesson's parts.
-const byEar = createByEar({ $, el, store, listener, neckSVG, where, setActions, go, toast, lineLabel,
+const byEar = createByEar({ $, el, store, listener, neckSVG, where, whereHTML: (n) => whereHTML(n), setActions, go, toast, lineLabel,
   ctx: () => ({ song, version, pass, lineNo, lineCount: lineCount(), mainOnly }),
   onLearned: (l) => { if (/^\d+$/.test(String(l))) dayLog((d) => { d.lines[`${song.id}#${l}`] = 'ear'; }); },   // DAY_LINE: "found line 2 by ear"
   onFinish: () => guideResult(true, () => {}),
@@ -3695,7 +3707,7 @@ const practice = {
       tip: skipped ? 'Play this line slowly again without skipping.' : untuned ? '' : errs ? first.fix.replace(/^✗ /, '')
         : fixN && worstOff ? worstOff.tip : currentGuideItem() ? '' : passed ? 'Now try it in time.' : PASS_HOLDS && (runOk || passed) ? '' : 'Once more to pass.', take, review: { ...rv, skipped },
       tune, count: untuned ? false : { right, of, unit, warn: false }, mood: untuned ? 'Out of tune' : null, drill: !FIX_FIRST,
-      beads: this.list.map((g, k) => ({ ar: g.ar, st: badKs.has(k) ? 'bad' : farKs.has(k) || closeKs.has(k) ? 'close' : 'ok' })),
+      beads: this.list.map((g, k) => ({ ar: g.ar + sfHTML(g), st: badKs.has(k) ? 'bad' : farKs.has(k) || closeKs.has(k) ? 'close' : 'ok' })),
       rule: PASS_HOLDS && !currentGuideItem() && !untuned && (runOk || passed) ? `${PASS_TEXT.slow}${passed ? ' ✓' : ` · <span class="nw">${runs} of ${PASS.slowRuns}</span>`}` : '',
       next: showRhythm && rh.score < 80 && !skipped && !errs ? `${rh.tip} (rhythm ${rh.score}%)` : '',
     });
@@ -3764,7 +3776,7 @@ const practice = {
     // hear دو here"; lessonui): its own calm screen, no ring, no score: the note, why, and the neck at that note
     const g = k >= 0 ? groups[k] : null, box = $('#result');
     box.className = 'result rescue'; box.hidden = false; $('#lesson').classList.add('showing-result');
-    box.innerHTML = (g ? `<div class="rs-note" aria-hidden="true">${g.ar}</div>` : '') +
+    box.innerHTML = (g ? `<div class="rs-note" aria-hidden="true">${g.ar}</div>${sfHTML(g, 'sf-big')}` : '') +
       `<div class="r-head">${miss ? `I can't hear <bdi class="ar">${miss}</bdi> yet` : 'Let’s take a break here'}</div>` +
       `<p class="r-tip">${miss ? 'Three tries at the slowest speed. Play it alone first, or move on.' : 'Move on, or try it slowly again.'}</p>` +
       (g ? `<div class="neck">${neckSVG(g, [])}</div>` : '');
@@ -4142,10 +4154,10 @@ function openReplay(review, blob) {
   const sheet = $('#replaySheet'), ev = review.ev; if (!ev.length) return;
   let i = 0, au = null;
   const row = $('#rpRow'); row.innerHTML = '';
-  ev.forEach((e, k) => { const c = el('button', 'rp-chip ' + e.status, `<span class="ar">${e.n.ar}</span>`); c.type = 'button'; c.addEventListener('click', () => { pause(); show(k); }); row.append(c); });
+  ev.forEach((e, k) => { const c = el('button', 'rp-chip ' + e.status, `<span class="ar">${e.n.ar}</span>${sfHTML(e.n)}`); c.type = 'button'; c.addEventListener('click', () => { pause(); show(k); }); row.append(c); });
   function show(k) {
     i = k; const e = ev[k];
-    $('#rpNote').textContent = e.n.ar; $('#rpWhere').textContent = where(e.n);
+    $('#rpNote').textContent = e.n.ar; $('#rpWhere').innerHTML = whereHTML(e.n);
     $('#rpNeck').innerHTML = neckSVG(e.n, othersOnString(e.n), e.status === 'wrong' ? null : { midi: e.n.midi + (e.cents || 0) / 100, status: e.status });
     const tip = $('#rpTip'); tip.textContent = e.tip; tip.className = 'rp-tip ' + e.status;
     $$('#rpRow .rp-chip').forEach((c, j) => c.classList.toggle('now', j === k));
@@ -4177,9 +4189,9 @@ function beadsAlong(groups, counted, kOf) {
     const its = counted.filter((it) => kOf(it.ref) === k), prev = out[out.length - 1];
     if (!its.length && prev && prev.key === g.key && prev.st !== 'rep') { prev.n = (prev.n || 1) + (g.count || 1); return; }
     // V3 (review 2026-12-13): a note the mic did not hear is not a wrong note: 'miss' (dashed, muted), never the red of 'bad'
-    out.push({ key: g.key, ar: g.ar, n: its.length ? g.count || 1 : 0, st: !its.length ? 'rep' : its.some((it) => it.status === 'wrong') ? 'bad' : its.some((it) => it.status !== 'ok') ? 'miss' : its.some((it) => HONEST_CARD && it.grade && it.grade !== 'right') ? 'close' : 'ok' });
+    out.push({ key: g.key, ar: g.ar, sf: sfHTML(g), n: its.length ? g.count || 1 : 0, st: !its.length ? 'rep' : its.some((it) => it.status === 'wrong') ? 'bad' : its.some((it) => it.status !== 'ok') ? 'miss' : its.some((it) => HONEST_CARD && it.grade && it.grade !== 'right') ? 'close' : 'ok' });
   });
-  return out.filter((b) => b.st !== 'rep').map((b) => ({ ar: b.n > 1 ? `${b.ar}<small class="bx">×${b.n}</small>` : b.ar, st: b.st }));
+  return out.filter((b) => b.st !== 'rep').map((b) => ({ ar: (b.n > 1 ? `${b.ar}<small class="bx">×${b.n}</small>` : b.ar) + b.sf, st: b.st }));
 }
 // RESULT_SHEET (2026-12-12, lesson-design.md L4; lessonui): the result is a sheet over the dimmed lesson (nothing under it
 // moves): the ring and one sentence, the line as beads (wrong boxed red, close amber), the fix, the checks; "Replay my take"
@@ -4440,7 +4452,7 @@ async function openTakes() {
   const box = $('#weak'); box.innerHTML = '';
   const top = Object.entries(w).filter(([k]) => NOTES[k]).sort((a, b) => b[1] - a[1]).slice(0, 5);
   if (!top.length) box.append(el('span', 'muted', 'Nothing yet. Practice a line and this fills in.'));
-  top.forEach(([k, n]) => box.append(el('span', 'weak-chip', `<span class="ar">${NOTES[k].ar}</span><small>${where(NOTES[k])} · ${n}× not right</small>`)));
+  top.forEach(([k, n]) => box.append(el('span', 'weak-chip', `<span class="ar">${NOTES[k].ar}</span>${sfHTML(NOTES[k])}<small>${sfOn() ? '' : where(NOTES[k]) + ' · '}${n}× not right</small>`)));
   const pr = $('#takesPractise'); pr.hidden = !top.length || !coach.hard.build();
   pr.onclick = () => { $('#takesSheet').hidden = true; drillReturn = null; coach.hard.open(); };
   const ul = $('#history'); ul.innerHTML = '';
@@ -4448,9 +4460,11 @@ async function openTakes() {
   $('#sendAll').hidden = $('#sendEvery').hidden = !list.length;
   $('#takesTeam').hidden = !list.length && !SONGS.some((x) => x.mine);
   $('#clearHist').hidden = !list.length;
-  if (!list.length && top.length) ul.append(el('li', 'muted', 'No takes yet.'));
+  const unread = takes.unread && safeOn('TAKES_UNREAD');
+  if (unread) ul.append(el('li', 'muted', 'Your takes could not be read just now. Close the app, open it again, and look here once more.'));
+  else if (!list.length && top.length) ul.append(el('li', 'muted', 'No takes yet.'));
   // V15 (fix round): nothing at all yet: one muted line and one way on (two loose lines in two sizes, no action, before)
-  const empty = !list.length && !top.length;
+  const empty = !list.length && !top.length && !unread;
   $('#takesEmpty').hidden = !empty;
   for (const id of ['weakLabel', 'weak', 'historyLabel', 'history']) $('#' + id).hidden = empty;
   $('#takesStart').onclick = () => {
@@ -4494,7 +4508,7 @@ async function openTakes() {
 // all takes (today's, or every one on the phone) in one zip file
 async function sendTakes(days) {
   const all = await takes.list(), list = days ? all.filter((t) => Date.now() - t.at < days * 24 * 3600e3) : all;
-  if (!list.length) { toast(days ? 'No takes today yet.' : 'No takes yet.'); return; }
+  if (!list.length) { toast(takes.unread && safeOn('TAKES_UNREAD') ? 'Your takes could not be read just now. Close the app and open it again.' : days ? 'No takes today yet.' : 'No takes yet.'); return; }
   toast(`Packing ${list.length} take${list.length > 1 ? 's' : ''}…`, 2000);
   const r = await shareAllTakes(list);
   if (r === 'shared') toast('Sent ✓');
@@ -4660,7 +4674,7 @@ function renderSettings() {
   { const lm = store.get('learnMode', null) || 'notes';   /* (review 2026-12-11) none chosen yet = the app shows notes: shown as By notes */
     document.querySelectorAll('#setLearn button').forEach((b) => { b.classList.toggle('on', b.dataset.m === lm); b.setAttribute('aria-pressed', String(b.dataset.m === lm)); }); }   // LEARN_MODE
   $('#s5Hint').textContent = is5 ? 'On a 5-string oud this is your lowest string: the قرار of the rhythms.' : 'The tuner and the exercises follow this.';
-  $('#setLines').checked = store.get('neckLines', true);
+  $('#setLines').checked = store.get('neckLines', true); $('#setSf').checked = store.get('sfAll', true); $('#setSfRow').hidden = !SHOW.SF_ALL;
   const refEl = $('#setRef'), rv = String(refHz());
   if (![...refEl.options].some((o) => o.value === rv)) refEl.append(new Option(`A = ${rv} Hz`, rv));
   refEl.value = rv;   // REF_PITCH
@@ -4684,6 +4698,7 @@ $('#setBeat').addEventListener('change', (e) => store.set('beat', e.target.check
 $('#setMain').addEventListener('change', (e) => { mainOnly = e.target.checked; store.set('mainOnly2', mainOnly); $('#mainOnly').checked = mainOnly; if (song && pass) setPass(pass.id); });
 $('#setClick').addEventListener('change', (e) => pace.preset({ click: e.target.checked }));
 $('#setLines').addEventListener('change', (e) => store.set('neckLines', e.target.checked));   // MARKED_NECK
+$('#setSf').addEventListener('change', (e) => { store.set('sfAll', e.target.checked); setSf(e.target.checked); });   // SF_ALL: every screen draws its notes when it opens, so it shows at once
 [440, 435, 432, 430, 425, 420, 415, 410, 400, 392].forEach((hz) => $('#setRef').append(new Option(`A = ${hz} Hz${hz === 440 ? ' · standard' : hz === 392 ? ' · 1 tone low' : ''}`, hz)));   // REF_PITCH
 { const refEl = $('#setRef'), rv = String(refHz()); if (![...refEl.options].some((o) => o.value === rv)) refEl.append(new Option(`A = ${rv} Hz`, rv)); refEl.value = rv; }
 $('#setRef').addEventListener('change', (e) => { setRef(+e.target.value); toast(`Tuning set to A = ${refHz()} Hz ✓`, 4000); });
@@ -4751,7 +4766,7 @@ $('#paceHowto').addEventListener('click', () => openHowto(HOWTO_FOR[store.get('p
 // Phones keep an old copy of the site (open tabs, home-screen icons). version.json is read fresh; when it names a
 // newer build than this file, a banner offers to reload (owner, 2026-11-23: "I don't see the new features").
 // Bump BUILD here and in version.json together on every release.
-const BUILD = '2026-12-23.940';
+const BUILD = '2026-12-23.942';
 const SAFE_START = true;   // off: a first screen that throws stops the start again (build 927)
 async function checkUpdate() {
   try {
@@ -4763,6 +4778,7 @@ async function checkUpdate() {
       // phone's cache (GitHub Pages lets it keep them 10 minutes), so the banner came back. Now every file this page
       // loaded (and the page itself) is fetched again with cache: 'reload', which replaces the cached copy, then reload.
       b.addEventListener('click', async () => {
+        const wait = updateWaits(upload.busy()); if (wait) { toast(wait, 5000); return; }   // UPDATE_WAITS
         b.innerHTML = 'Updating…'; b.disabled = true;
         if (await activateUpdate()) { location.reload(); return; }
         if (navigator.serviceWorker?.controller) {
@@ -4824,7 +4840,7 @@ initStudy();
 {
   const preview = !!document.documentElement.dataset.preview;
   instrumentStudy = createInstrumentStudy({ $, toast });
-  contrast = createContrast({ $, scale:SONGS.find(x=>x.id==='maqamat'), where });
+  contrast = createContrast({ $, scale:SONGS.find(x=>x.id==='maqamat'), where: whereSay });
   $('#psContrast').hidden = !astraOn('CONTRAST');   // ASTRA_FEATURES.CONTRAST (build 920)
   $('#psContrast').addEventListener('click', () => go('#/contrast'));
   $('#toCompare').hidden = !preview;
@@ -4893,7 +4909,9 @@ initStudy();
   });
 }
 startIcons();   // one icon style for buttons (js/icons.js)
-if (upload.recover()) go('#/upload', true);
+const restarted = upload.recover();
+if (!restarted) upload.recoverClosed().then((yes) => { if (yes) { if (curScreen === 'uploadView') upload.render(); else go('#/upload', true); } }).catch((e) => noteErr(e, 'upload recovery'));   // RESTART_SAID (js/safe.js)
+if (restarted) go('#/upload', true);
 else if (!SAFE_START) route();
 else { try { route(); } catch (e) { noteErr(e, 'first screen ' + location.hash); go('#/', true); } }   // SAFE_START (2026-12-22): a lesson that cannot be drawn never keeps the app from starting: Today opens instead
 startErrlog(BUILD);   // ERRLOG (review T3): from here on every uncaught error is kept (index.html's guard shows the ones before)

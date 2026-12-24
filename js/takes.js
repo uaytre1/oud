@@ -64,6 +64,7 @@ export const takes = {
       } catch { return false; }
     }
   },
+  unread: false,   // the last list could not be read: an empty answer is then not "no takes" (TAKES_UNREAD, js/safe.js)
   async list({ reportsOnly = false } = {}) {
     try {
       // Read one row at a time. Retention and phrase matching never need a
@@ -78,8 +79,9 @@ export const takes = {
           cursor.continue();
         };
       });
+      takes.unread = false;
       return all.sort((a, b) => b.at - a.at);
-    } catch { return []; }
+    } catch { takes.unread = true; return []; }
   },
   async get(id) {
     try { return unpackTake(await tx('readonly', (s) => s.get(id))); }

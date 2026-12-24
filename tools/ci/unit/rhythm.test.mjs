@@ -22,10 +22,10 @@ const built = (P, gaps, { db = [], low = [], rounds = 50 } = {}) => {
   return readRhythm2(strokes, { notes, levels, MAQSUM2: true });
 };
 test('RHYTHM_2 عربي: 29, 29, 21, 21 % of the round and a soft up stroke, whatever stroke it starts on', () => {
-  for (const [gaps, db] of [[[29, 29, 21, 21], [0, 1, -1, -5]], [[22, 20, 29, 29], [0, -4, 2, 3]], [[30, 20, 20, 30], [0, 0, -3, 2]]]) for (const P of [0.74, 0.95, 1.1]) assert.equal(built(P, gaps, { db }).name, 'arabi', gaps.join() + ' ' + P);
+  for (const [gaps, db] of [[[29, 29, 21, 21], [0, 1, -1, -5]], [[22, 20, 29, 29], [0, -4, 2, 3]], [[30, 20, 20, 30], [0, 0, -3, 2]], [[22, 20, 29, 29], [0, -4, 0, -3.7]]]) for (const P of [0.74, 0.95, 1.1]) assert.equal(built(P, gaps, { db }).name, 'arabi', gaps.join() + ' ' + P);
 });
 test('RHYTHM_2 the same round without the soft stroke (it may be جورجينا): four strokes, no name', () => {
-  for (const db of [[], [3, -1, 2, -1]]) { const r = built(0.95, [3, 2, 2, 3], { db }); assert.equal(r.name, null); assert.equal(r.risha, 'four'); }
+  for (const db of [[], [3, -1, 2, -1], [5, 0, 0, 0]]) { const r = built(0.95, [3, 2, 2, 3], { db }); assert.equal(r.name, null); assert.equal(r.risha, 'four'); }
 });
 test('RHYTHM_2 three strokes a beat, even strokes and a tremolo in the round are described, never named', () => {
   for (const [P, gaps, risha] of [[0.5, [4, 3, 3], 'three'], [0.8, [1, 1, 1, 1], 'even'], [0.95, [1, 1, 1, 1, 3, 3], 'five']]) { const r = built(P, gaps, { db: [0, -2, 0, -3] }); assert.equal(r.name, null); assert.equal(r.risha, risha); }

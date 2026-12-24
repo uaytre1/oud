@@ -73,6 +73,9 @@ Every change is tested before it is shown to the owner. Say plainly what was and
   `ear-clip-same`, `code-upload-freeze`, `design-song-upload`, `teaching-warm`, `teaching-noise`, `teaching-beat`,
   `tremolo-chips`, `tuner-calm`, `lesson-replay` and the replay `.mjs` tools, `lesson-drive`, `byear-probe` (3 min),
   the screenshot tools (`lessonui-shots`, `motion-shots`, `arabic-octave-demo`).
+- `tools/lab/ui-tests/upload-safe.cjs <origin> <clip.wav> <tremolo clip> [names] [tries]` (2026-12-24, `js/safe.js`): breaks an
+  upload on purpose in about 50 ways (closed, loaded again, frozen, offline, storage refused, worker killed, same file twice,
+  an update tapped, ...), then My takes and Write what I play; `OFF=<switch>` brings a fault back, `ENGINE=webkit` works too.
 - `tools/lab/tone_test.cjs <port> <wav> <expected,...> <seconds> <outdir>`: Clean tone check verdicts per note. 8/8
   2026-11-28 on his plucks (clean x4, muted). Buzz not proven (needs a real buzzing take).
 - `tools/lab/say_test.cjs <port> <wav> <seconds> <outdir>`: Say notes says the names in order and the line still

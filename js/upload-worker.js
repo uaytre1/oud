@@ -3,6 +3,7 @@ import { analyze, crepeWeights } from './upload-analyze.js';
 import { NOTES } from './notes.js';
 import { resampleDown } from './resample.js';
 import { RHYTHM_2, readRhythm2 } from './rhythm.js';
+import { hold } from './safe.js';
 
 // The service worker caches the same pitch model used online.
 async function loadPitchWeights(file) {
@@ -16,6 +17,7 @@ async function loadPitchWeights(file) {
 self.onmessage = async (e) => {
   let { y22, y32, y44, y16 } = e.data;
   const { neural = null } = e.data;
+  if (e.data.life && await hold(e.data.life)) self.postMessage({ type: 'alive' });   // WORKER_LIFE (js/safe.js)
   // UP_RESAMPLE_WORKER (js/my-songs.js): the page sent the one mono sound; the copies are made here, as the page made them
   if (e.data.x) { const { x, rate } = e.data; y44 = resampleDown(x, rate, 44100); y22 = resampleDown(x, rate, 22050); y32 = resampleDown(x, rate, 32000); y16 = resampleDown(x, rate, 16000); }
   let last = 0;
@@ -42,6 +44,6 @@ self.onmessage = async (e) => {
     if (e.data.earBack === true) self.postMessage({ type: 'done', result: r, y22 }, [y22.buffer]);
     else self.postMessage({ type: 'done', result: r });
   } catch (err) {
-    self.postMessage({ type: 'error', message: err.message || String(err) });
+    self.postMessage({ type: 'error', message: err.message || String(err), raw: err.name !== 'Error' });   // raw: the browser's words, not ours (PLAIN_WORDS)
   }
 };

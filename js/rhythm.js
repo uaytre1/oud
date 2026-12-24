@@ -54,8 +54,8 @@ export function readRhythm(strokes, opt = RHYTHM) {
    explains a stretch of 16 s or more far better than every other one (LEAD, natural log: 6 = 400 to 1), each of its strokes is really there in most rounds
    (FILL), and such stretches fill a third of the playing. Nothing here changes a note.
    THE LIGHT STROKE: the round of عربي is also the round of جورجينا (3-2-2-3 of ten), so the gaps alone never name it. In عربي the stroke between the two short
-   gaps is the up stroke and the softest of the four; so the name is given only when that stroke is softer than the mean of the others, and than EACH of
-   them, by the notes' own levels (LIGHT, LIGHT_GAP). Otherwise only what is true of both is said: four strokes a round, long, long, short, short.
+   gaps is the up stroke and the softest of the four; so the name is given only when that stroke is softer than the mean of the others, surely softer than
+   two of them and as soft as the third, by the notes' own levels (LIGHT, LIGHT_GAP, LIGHT_TIE); in جورجينا it is the second strong one. Otherwise only what is true of both is said: four strokes a round, long, long, short, short.
    مقسوم (MAQSUM2, off: only one real recording of it, the one the rule was built on; it needs two more that a person has named): its round of gaps (1-2-1-2-2 of eight) is the best of all rounds in every window, AND the low string falls on its two دم, the first and
    the fourth stroke, and on no other; بلدي and سعيدي have the same gaps with other low strokes and stay without a name.
    NOT NAMED ON PURPOSE, only described: three strokes a beat (شعبي and نقازي are both played so, at the same speed), four quick strokes and two slow ones (عربي with
@@ -65,7 +65,7 @@ export const RHYTHM_2 = {
   WIN: 8, HOP: 4, MIN_N: 14, SIG: 0.018, EPS: 0.15, CUT: 0.0075, STEP: 0.005,
   FIT: 0.3, SAME: 0.1, LEAD: 6, FILL: 0.5, NEAR: 0.045, WINDOWS: 3, COVER: 0.34, SHARE: 0.6,
   BEND: 0.12, STIFF: 60, REACH: 0.09,   /* the chain of rounds: how far one round may leave the speed of its moment, what that costs, how near a stroke must be to its place */
-  LIGHT: -1.5, LIGHT_N: 8, LIGHT_GAP: 1, LIGHT_SE: 3,   /* the accent: dB under the round's other strokes, in how many rounds at least; dB under each of them; and how many times its own error */
+  LIGHT: -1.5, LIGHT_N: 8, LIGHT_GAP: 1, LIGHT_TIE: 0.5, LIGHT_SE: 3,   /* the light stroke: dB under the mean of the others, in how many rounds at least; dB under two of them at least; dB over the third at most; how many times its own error */
   MAQSUM2: false, MQ_LEAD: 3, MQ_LOW: 0.4, MQ_OFF: 0.2, MQ_N: 6,   /* مقسوم: how far its round leads, the low string on its two دم at least, on each other stroke at most, rounds at least */
   EVEN_SAY: true, EVEN_FILL: 0.8,   /* even strokes: how full the row must be */
   LOW: 5,   /* a low note: half steps under the middle of the round's others */
@@ -277,7 +277,7 @@ export function readRhythm2(strokes, opt = RHYTHM_2) {
     close(id, run);
   }
   const none = (why) => ({ v: 2, name: null, words: null, risha: null, cycle: null, cover: 0, sure: false, why }), hit = struck(o.notes, o.levels);
-  const lightest = (R, gap) => { const a = against(R, 2, hit.loud); return a.every((x) => !x || (x.n >= o.LIGHT_N && x.by <= -gap && x.by + 2 * x.err < 0)); };
+  const lightest = (R) => { const a = against(R, 2, hit.loud).filter(Boolean); return a.filter((x) => x.n >= o.LIGHT_N && x.by <= -o.LIGHT_GAP && x.by + 2 * x.err < 0).length >= 2 && a.every((x) => x.by <= o.LIGHT_TIE); };
   /* even strokes: asked only when nothing else was clear, so it can never change what was found */
   const steady = (why) => {
     if (!o.EVEN_SAY) return none(why);
@@ -314,8 +314,8 @@ export function readRhythm2(strokes, opt = RHYTHM_2) {
   const said = { cycle: +cycle.toFixed(3), cover: +(count(id) / played).toFixed(2), sure: true, why: 'clear' };
   if (id !== 'arabi') return { v: 2, name: null, words: null, risha: id, ...said };
   const at = apart(mine.map((r) => roundChain(T, r.from, Math.min(r.to, T[T.length - 1] + 0.1), r.speed, ROUND_PLACES[id], o)));
-  const R = at.flatMap((c) => roundStrokes(T, c, ROUND_PLACES.arabi, o)), light = lightStroke(R, 2, hit.loud), soft = light.n >= o.LIGHT_N && light.by <= o.LIGHT && light.by + o.LIGHT_SE * light.err < 0 && lightest(R, o.LIGHT_GAP);
-  if (o.log) o.log({ soft, light });   /* tests only */
+  const R = at.flatMap((c) => roundStrokes(T, c, ROUND_PLACES.arabi, o)), light = lightStroke(R, 2, hit.loud), soft = light.n >= o.LIGHT_N && light.by <= o.LIGHT && light.by + o.LIGHT_SE * light.err < 0 && lightest(R);
+  if (o.log) o.log({ soft, light, each: against(R, 2, hit.loud) });   /* tests only */
   return soft ? { v: 2, name: 'arabi', words: WORDS.arabi, risha: null, ...said } : { v: 2, name: null, words: null, risha: 'four', ...said, why: light.n >= o.LIGHT_N ? 'the light stroke is not there' : 'the levels are not known' };
 }
 /* what the song page says of an upload's rhythm, '' when there is nothing sure to say. A name only when it is sure; else what the strokes do, in plain words.

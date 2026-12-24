@@ -3,8 +3,9 @@
 // feedback), Drone (a soft home note), Your hard notes (a drill from the notes he misses), Taqsim playground
 // (improvise in a maqam, the neck shows what is inside it), Tremolo meter (picks per second and evenness).
 // The lesson's note judging is not touched: these screens read the same Listener.
-import { maqamLabel, SHOW, homePcOf } from './notes.js';
+import { maqamLabel, SHOW, homePcOf, sfOn, sfHTML } from './notes.js';
 import { micWhy } from './audio.js';   // MIC_WHY (site review R1 F6)
+import { safeOn } from './safe.js';
 export function createCoach(d) {
   const { $, $$, el, store, listener, audioCtx, playNote, stopAll, nameOf, NOTES, SONGS, buildPass, useSong,
     neckSVG, neckX, neckY, NECK, go, toast, ctx, setSong } = d;
@@ -179,7 +180,7 @@ export function createCoach(d) {
       P.forEach((n, i) => {
         const m = this.marks[i] || '';
         const show = m === 'ok' || this.reveal;
-        box.append(el('span', `ec-bead ${m}${i === this.j && this.state === 'respond' ? ' now' : ''}`, show ? `<bdi class="ar">${n.ar}</bdi>` : '?'));
+        box.append(el('span', `ec-bead ${m}${i === this.j && this.state === 'respond' ? ' now' : ''}`, show ? `<bdi class="ar">${n.ar}</bdi>${sfHTML(n)}` : '?'));   /* SF_ALL: only with the name */
       });
       if (msg != null) { const f = $('#ecMsg'); f.textContent = msg; f.className = 'ec-msg ' + (cls || ''); }
       $('#ecState').textContent = this.state === 'call' ? 'Listen…' : this.state === 'respond' ? 'Your turn' : '';
@@ -373,7 +374,7 @@ export function createCoach(d) {
       for (const [, k, l, ins] of P) {
         if (l !== cur) { cur = l; lineEl = el('div', 'tq-line'); wrap.append(lineEl); }
         const nn = NOTES[k];
-        lineEl.append(el('span', 'wr-chip ' + (ins ? 'tq-in' : 'tq-outn'), `<bdi class="ar">${nn.ar}</bdi><small>${nn.string ? `S${nn.string}·${nn.tooLow ? 'low' : nn.finger ? 'F' + nn.finger : 'open'}` : ''}</small>`));
+        lineEl.append(el('span', 'wr-chip ' + (ins ? 'tq-in' : 'tq-outn'), `<bdi class="ar">${nn.ar}</bdi>${sfHTML(nn)}<small>${nn.string && !sfOn() ? `S${nn.string}·${nn.tooLow ? 'low' : nn.finger ? 'F' + nn.finger : 'open'}` : ''}</small>`));
       }
       $('#tqRevPlay').onclick = () => {
         const ac = audioCtx(); ac.resume(); stopAll(); const t0 = ac.currentTime + 0.1;
@@ -397,7 +398,7 @@ export function createCoach(d) {
     say(msg, cls) { const m = $('#tqMsg'); m.textContent = msg; m.className = 'ec-msg ' + (cls || ''); },
     drawTrail() {
       const box = $('#tqTrail'); box.innerHTML = '';
-      this.trail.slice(-12).forEach((t) => box.append(el('span', 'ec-bead ' + (t.in ? 'ok' : 'out'), `<bdi class="ar">${t.ar}</bdi>`)));
+      this.trail.slice(-12).forEach((t) => box.append(el('span', 'ec-bead ' + (t.in ? 'ok' : 'out'), `<bdi class="ar">${t.ar}</bdi>${sfHTML(t.key ? NOTES[t.key] : null)}`)));
       const n = this.trail.length, inn = this.trail.filter((t) => t.in).length;
       $('#tqStats').textContent = n ? `${n} notes · ${Math.round((100 * inn) / n)}% inside the maqam` : '';
     },
@@ -428,7 +429,7 @@ export function createCoach(d) {
       let hit = null;
       if (inside) { let near = null, nd = 99; for (const s of sc) if (pcDist(n.midi, s.midi) <= 0.35 && Math.abs(n.midi - s.midi) < nd) { nd = Math.abs(n.midi - s.midi); near = s; } if (near) hit = { key: near.string + ':' + near.midi, in: true }; }
       this.neck(hit);
-      this.trail.push({ ar: inside && best ? best.ar : arName(n.midi), in: inside, pc: pcOf(n.midi) });
+      this.trail.push({ ar: inside && best ? best.ar : arName(n.midi), in: inside, pc: pcOf(n.midi), key: keyFor(n.midi) });
       (this.rec ||= []).push({ t: n.t, midi: n.midi, key: keyFor(n.midi), in: inside });   // TAQSIM_REVIEW
       this.drawTrail();
       this.say(inside ? 'Inside the maqam ✓' : 'Outside the maqam', inside ? 'ok' : 'far');
@@ -511,6 +512,12 @@ export function createCoach(d) {
   // heard is written as a chip (Arabic name, string·finger, and how many cents off), the neck shows the last one. He can
   // play it back with its own rhythm, copy it as text (to share or keep a transcription), or save it as his own
   // exercise ("My phrases", practiced like any song: Slowly, In time, By ear). Notes are read by the same Listener.
+  // WRITE_DRAFT (js/safe.js): the notes on the screen, kept until they are saved or a new start; the last 400
+  const draft = {
+    keep(notes) { if (!safeOn('WRITE_DRAFT')) return; try { localStorage.setItem('oudcoach.writeDraft', JSON.stringify(notes.slice(-400).map((n) => [+n.t.toFixed(3), +n.midi.toFixed(3), n.key]))); } catch (_) { /* no room: as before */ } },
+    drop() { try { localStorage.removeItem('oudcoach.writeDraft'); } catch (_) { /* nothing kept */ } },
+    back() { if (!safeOn('WRITE_DRAFT')) return []; try { return JSON.parse(localStorage.getItem('oudcoach.writeDraft') || '[]').filter((x) => Number.isFinite(x[0]) && Number.isFinite(x[1]) && (x[2] == null || NOTES[x[2]])).map(([t, midi, key]) => ({ t, midi, key })); } catch (_) { return []; } },
+  };
   const WRITE_ONLY_OUD = true;   // Write what I play writes plucked strings only (see heard)
   const KEYS = Object.keys(NOTES);
   const keyFor = (midi) => { let best = null, bd = 9; for (const k of KEYS) { const dd = Math.abs(NOTES[k].midi - midi); if (dd < bd) { bd = dd; best = k; } } return bd <= 0.6 ? best : null; };
@@ -529,6 +536,7 @@ export function createCoach(d) {
       return out;
     },
     render() {
+      if (!this.on && !this.notes.length && !this.asked) { this.asked = true; this.notes = draft.back(); }   // WRITE_DRAFT
       $('#wrGo').textContent = this.on ? 'Stop' : this.notes.length ? 'Start again' : 'Start';
       $('#wrGo').onclick = () => (this.on ? this.stop(true) : this.start());
       $('#wrPlay').onclick = () => this.play();
@@ -540,8 +548,8 @@ export function createCoach(d) {
       const row = $('#wrRow'); row.innerHTML = '';
       this.notes.forEach((n) => {
         const nm = n.key ? NOTES[n.key] : nameOf(n.midi), c = n.key ? Math.round((n.midi - NOTES[n.key].midi) * 100) : null;
-        const where = n.key && NOTES[n.key].string ? `S${NOTES[n.key].string}·${NOTES[n.key].tooLow ? 'low' : NOTES[n.key].finger ? 'F' + NOTES[n.key].finger : 'open'}` : '';
-        row.append(el('span', 'wr-chip' + (n.key ? '' : ' wr-odd'), `<bdi class="ar">${nm.ar}</bdi><small>${where}${c != null && Math.abs(c) >= 15 ? ` · ${c > 0 ? '+' : ''}${c}¢` : ''}</small>`));
+        const where = n.key && NOTES[n.key].string && !sfOn() ? `S${NOTES[n.key].string}·${NOTES[n.key].tooLow ? 'low' : NOTES[n.key].finger ? 'F' + NOTES[n.key].finger : 'open'}` : '';
+        row.append(el('span', 'wr-chip' + (n.key ? '' : ' wr-odd'), `<bdi class="ar">${nm.ar}</bdi>${n.key ? sfHTML(NOTES[n.key]) : ''}<small>${where}${c != null && Math.abs(c) >= 15 ? `${sfOn() ? '' : ' · '}${c > 0 ? '+' : ''}${c}¢` : ''}</small>`));
       });
       row.scrollLeft = row.scrollWidth;
       const last = [...this.notes].reverse().find((n) => n.key);
@@ -557,7 +565,7 @@ export function createCoach(d) {
       listener.onFrame = null; listener.onWeak = null;
       listener.onLost = () => { this.stop(true); toast('Microphone disconnected. Tap Start to reconnect.', 4000); };   // MIC_LOST_TOOLS (site review R1 F6)
       listener.onNote = (n) => this.heard(n);
-      this.on = true; this.notes = []; this.render();
+      this.on = true; this.notes = []; this.savedAs = null; draft.drop(); this.render();
     },
     stop(byUser) {
       this.gen++;
@@ -574,7 +582,7 @@ export function createCoach(d) {
       // consonant can click and hold a pitch like a string.
       const key = keyFor(n.midi);
       if (WRITE_ONLY_OUD && (!key || (n.spread >= 0.3 && n.spread < 5))) return;
-      this.notes.push({ t: n.t, midi: n.midi, key });
+      this.notes.push({ t: n.t, midi: n.midi, key }); draft.keep(this.notes);
       this.draw();
     },
     play() {
@@ -590,9 +598,13 @@ export function createCoach(d) {
     },
     save() {
       const notes = this.phrase(); if (!notes.length) return;
+      if (this.savedAs && safeOn('WRITE_ONCE') && store.get('myPhrases', []).some((p) => p.id === this.savedAs.id)) { toast(`Already saved as ${this.savedAs.title.toLowerCase()} ✓`, 4000); return; }
       const P = store.get('myPhrases', []), id = 'p' + Date.now().toString(36);
       P.push({ id, title: `Phrase ${P.length + 1}`, at: Date.now(), notes, end: +(notes[notes.length - 1][0] + 1.4).toFixed(3) });
-      store.set('myPhrases', P); this.register();
+      const kept = store.set('myPhrases', P);
+      if (kept === false && safeOn('WRITE_TRUE')) { toast('This phone did not save the phrase. It may be out of space. The notes stay here: free some space, then tap Save again.', 7000); return; }
+      this.savedAs = P[P.length - 1]; if (kept !== false) draft.drop();
+      this.register();
       toast(`Saved as phrase ${P.length} ✓`, 4000);
       this.drawSaved();
     },
@@ -675,14 +687,14 @@ export function createCoach(d) {
       const verdict = rings < 0.25 ? 'muted' : clear < 0.62 ? 'buzzing' : wobble > 14 ? 'wobbly' : 'clean';
       const nm = nameOf(mid), key = keyFor(mid), N = key ? NOTES[key] : null;
       this.draw({ verdict, clear, wobble, rings, ar: nm.ar, N });
-      this.hist.unshift({ verdict, ar: nm.ar }); this.hist = this.hist.slice(0, 8); this.drawHist();
+      this.hist.unshift({ verdict, ar: nm.ar, N }); this.hist = this.hist.slice(0, 8); this.drawHist();
     },
     draw(r) {
       const v = $('#toVerdict'), tip = $('#toTip');
       if (!r) { v.textContent = '—'; v.className = 'to-verdict'; tip.textContent = ''; ['#toClear', '#toSteady', '#toRing'].forEach((s) => { $(s).style.width = '0%'; }); $('#toNote').textContent = ''; $('#toNeck').innerHTML = neckSVG(null); return; }
       const word = { clean: 'Clean ✓', buzzing: 'Buzzing', muted: 'Muted', wobbly: 'Wobbly' }[r.verdict];
       v.textContent = word; v.className = 'to-verdict ' + r.verdict;
-      $('#toNote').innerHTML = `<bdi class="ar">${r.ar}</bdi>${r.N && r.N.string ? ` · S${r.N.string}·${r.N.tooLow ? 'low' : r.N.finger ? 'F' + r.N.finger : 'open'}` : ''}`;
+      $('#toNote').innerHTML = `<bdi class="ar">${r.ar}</bdi>${sfHTML(r.N, 'sf-big')}${r.N && r.N.string && !sfOn() ? ` · S${r.N.string}·${r.N.tooLow ? 'low' : r.N.finger ? 'F' + r.N.finger : 'open'}` : ''}`;
       $('#toClear').style.width = `${Math.round(Math.min(1, r.clear / 0.9) * 100)}%`;
       $('#toSteady').style.width = `${Math.round(Math.max(0, 1 - Math.min(r.wobble, 40) / 40) * 100)}%`;
       $('#toRing').style.width = `${Math.round(Math.min(1, r.rings / 1.2) * 100)}%`;
@@ -698,7 +710,7 @@ export function createCoach(d) {
     },
     drawHist() {
       const box = $('#toHist'); box.innerHTML = '';
-      this.hist.forEach((h) => box.append(el('span', 'ec-bead ' + (h.verdict === 'clean' ? 'ok' : 'close'), `<bdi class="ar">${h.ar}</bdi>`)));
+      this.hist.forEach((h) => box.append(el('span', 'ec-bead ' + (h.verdict === 'clean' ? 'ok' : 'close'), `<bdi class="ar">${h.ar}</bdi>${sfHTML(h.N)}`)));
     },
   };
 
