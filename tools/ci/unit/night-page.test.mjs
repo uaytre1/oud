@@ -28,7 +28,7 @@ test('the night page', () => {
     writeFileSync(page, 'Status: ON\n- [ ] first job\n');
     hook(B, 'PostToolUse', { tool_name: 'Bash', tool_input: { command: 'cat TONIGHT.md' } }); assert.equal(held(B), false);
     hook(B, 'PostToolUse', { tool_name: 'Bash', tool_input: { command: "sed -i '' 's/READY/ON/' TONIGHT.md" } }); assert.equal(held(B), true);
-    assert.match(hook(B, 'UserPromptSubmit', { prompt: 'Night check' }), /choose its method yourself/);
+    assert.match(hook(B, 'UserPromptSubmit', { prompt: 'Night check' }), /choose its method yourself[^]*CHECK FIRST, BASELINE, its method, LOOP[^]*PARK IT/);
     write('ON', '- [x] first job\n- [ ] second job');
     hook(A, 'PreToolUse', { tool_name: 'Write', tool_input: { file_path: page } });
     // after the chat was shortened the whole page is back; another chat only hears that a night is on

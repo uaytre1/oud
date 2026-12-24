@@ -475,6 +475,7 @@ def night_line(skey, prompt=''):
     loop = re.search(r'^Loop: (.+)$', text, re.M)
     return (f'=== THE NIGHT IS ON (HANDOVER/TONIGHT.md, {len(goals)} open) ===\n' + (f'Loop now: {loop.group(1)[:300]}. Follow it strictly.\n' if loop else '') + (f'Next: {goals[0][:200]}\n' if goals else 'All goals are closed: write the morning report, set "Status: OFF".\n')
             + 'Nobody is there to pick a word: before each goal choose its method yourself (docs/memory/core/word-map.md), write "Method: <word>" behind the goal, get its steps, follow them to the end. '
+            'Every job: CHECK FIRST, BASELINE, its method, LOOP until its stop rule, FAT, PROOF OF WORK, PUBLISH or ROLLBACK, page updated and read again. 3 fails: DOOM LOOP, next job. Needs him: PARK IT. '
             'After every step update the page: what is done, what is half done (branch, commit), the next exact step. If a "Waiting:" line is over, delete it.')
 
 

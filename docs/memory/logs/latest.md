@@ -124,6 +124,10 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 
 # The last seven days (newest first)
 
+### 2026-12-25 (tenth) [claude] The way every night job goes is permanent and comes back at every wake-up (no app change, build 948)
+- Why: the owner feared the keywords given at the start of the night are forgotten by morning, and asked to have them in the project files. They stood only on one night's page.
+- `docs/memory/core/code-words.md` (NIGHT SHIFT) and `tools/guard/agent_guard.py` (each wake-up). Older test file kept in `tools/old-tests/`. Not tested: a whole real night.
+
 ### 2026-12-25 (tenth) [claude] Handoff for a new chat; build 949's fault is bigger than the release check showed (no app change, build 948)
 - Build 949 (six songs in shorter lines) is not ready: moving saved progress to the new lines keeps only 182 of 335 lines practised alone, finished ones too; `lessonEvidence` is not moved at all. Measured by moving each old line's progress alone with `phraseMove` and `moveTicks` of branch claude/release-949.
 - A fresh reader checked the handoff and found mistakes in it; they are corrected. Not tested: the proposed mend. No app file was changed.

@@ -410,6 +410,8 @@ His going to sleep is the whole order: set all of this up without asking. It als
    HANDOVER/TONIGHT.md and go on" (they also bring the work back after a usage limit).
 1. After every step, update the page: done, half done (branch, commit), next exact step. The guard shows it again after the chat was
    shortened, and does not let that chat stop while goals are open. Set `Status: OFF` when the goals are closed or he says stop.
+   Every job, from the first to the last, goes: CHECK FIRST, BASELINE, its own method, LOOP (one change, test, keep only what is better, until its stop
+   rule), FAT, PROOF OF WORK, PUBLISH or ROLLBACK, then update the page and read it again. Copy this line onto a new night page.
 2. Spend the first two hours on what is nearly ready. Then at most two new ideas, chosen by ERROR ANALYSIS.
 3. A gain counts only above 2 notes, with no song worse and no more invented notes. Check it on recordings it was not built on.
 4. After 3 failed tries: save the try on its branch, write it in the failed list, take the next task.
