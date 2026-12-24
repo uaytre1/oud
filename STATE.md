@@ -29,7 +29,14 @@ Private investigation only. No change to the published build. Upload interruptio
 - Build 949 (six songs in shorter lines) is not ready: moving saved progress to the new lines keeps only 182 of 335 lines practised alone, finished ones too; `lessonEvidence` is not moved at all. Everything is paused until the owner says go on; a full handoff for the next chat is written (private team folder).
 - Way back: tag before-words-1225.
 
-## Live now: build 2026-12-23.949 (Claude, live since 25 December 2026, 01:44)
+## Live now: build 2026-12-23.950 (Claude, live since 25 December 2026, 01:50)
+- The owner, order 260: "the moving dot isn't smooth ... when it loops again, it just goes too fast into the melody". Cause, measured: in Slowly and In time the neck was redrawn with the dot already at its new place (jumps up to 153 px in one frame); the run-up of a new round was a fixed second.
+- `DOT_GLIDE` (js/glide.js): jumps in two rounds of In time 11, now 0; never no dot, never two dots (Listen showed two in 18 frames). `RUN_UP`: last note over to first note 1.8 s, now 3.6 to 4.2 s, in whole beats.
+- The mark "no step over 12 px" is missed for quick notes on strings far apart (up to 36 px in a frame on the eased path). When a line starts again in Listen on very quick notes, the dot can be 4 to 6 px from its place at the first sound.
+- Checks: joined with 949 and measured beside it: Listen, Slowly, In time at 50, 70 and 100 %, stop and start in the middle, wrong notes, silence, Reduce Motion, phone and iPad pictures; first-note judging the same; all release checks. Not tested on a real phone.
+- Way back: the restore tag before-950, or its switch off.
+
+## Before that: build 2026-12-23.949 (Claude, live since 25 December 2026, 01:44)
 - `PHRASE_LINES`: lines end where the music rests or a turn comes back. Practice moves with the notes: a new line stays finished only when every note of it stood in a finished line; a line practised in part is shown as begun. Counted on each of the 335 old lines practised alone: all 335 keep something (before the mend 182); a line finished alone becomes "begun" on 153 of them, because its new line has notes that were never learned. All lines finished stays all lines finished.
 - The way back: `lines.kept` holds a copy from before the move; with the switch off everything untouched is exactly as before, and newer practice goes on top. By ear, the last In time takes, From memory and today's plan move too; there only a line that is the same line keeps its place.
 - `SONG_MEND`: دمعة حزن nine صول on the low open string; شكواي one name; أحبك ليه أنا مدري four strokes put in. The reading itself stays in the file, the mends stand beside it.
