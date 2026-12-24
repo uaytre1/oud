@@ -11,7 +11,7 @@ import { mySongs, createUpload, shortNames, exportUploads, renameMine, decideMom
 import { setRisha, loadPlucks, plucksReady, playPlucks, stopPlucks, ornamentNotes } from './plucks.js';
 const PLUCKS_ON = true;    // his plucks in Listen (owner, 2026-11-29: yes, put them live); docs/memory/songs-and-audio/upload-in-app.md
 import { Listener, audioCtx, playNote, stopAll, click, hzToMidi, refHz, setRefHz, micWhy } from './audio.js';
-import { DOZAN, REF_MIN, REF_MAX, REF_NEAR, shiftOf, recordingShift, recordingFits, tuningHeard, stringLow } from './ref-tuning.js';
+import { DOZAN, REF_MIN, REF_MAX, REF_NEAR, shiftOf, recordingShift, recordingFits, tuningHeard, stringLow, saysOtherwise, appOudSays } from './ref-tuning.js';
 import { analyzeTake, setScale, nearestInScale, pitchMatch, isQuarter, gradeOf, topFault, ornPitch, ornWindow } from './analyze.js';
 import { takes, Recorder, shareTake, shareAllTakes, zipBlob } from './takes.js';
 import { mediaStore, durationOf, matchVersion } from './media.js';
@@ -2489,7 +2489,7 @@ function renderSpeeds() {
 
 async function playPhrase(notes, speed, onEnd, sound = notes) {
   // DOZAN.PLAY_SET: where he answers with his own oud, a recording in another tuning would ask for one pitch and judge another
-  const mode = DOZAN.PLAY_SET && step !== 'listen' && !recordingFits(version, refHz()) ? null : playbackMode(), expected = location.hash, part = pass, selectedVersion = version;
+  const other = DOZAN.PLAY_SET && step !== 'listen' && !recordingFits(version, refHz()), mode = other ? null : playbackMode(), expected = location.hash, part = pass, selectedVersion = version;
   const isCurrent = () => location.hash === expected && pass === part && version === selectedVersion;
   if (mode && await real.load(mode)) {
     if (!isCurrent()) return;
@@ -2498,7 +2498,17 @@ async function playPhrase(notes, speed, onEnd, sound = notes) {
       if (!played && mode === 'oud' && isCurrent()) player.play(notes, speed, onEnd, sound);
       else onEnd?.(played);
     }, chart);
-  } else if (isCurrent()) player.play(notes, speed, onEnd, sound);
+  } else if (isCurrent()) {
+    if (other) sayAppOud(playbackMode());
+    player.play(notes, speed, onEnd, sound);
+  }
+}
+/* once for each version and tuning: he turned the recording on, and the app's oud answers */
+const appOudSaid = new Set();
+async function sayAppOud(wanted) {
+  const key = `${song.id}:${version.id}:${refHz()}`, line = appOudSays(version, refHz());
+  if (!wanted || appOudSaid.has(key) || (wanted === 'player' && !(await hasSavedMedia()))) return;
+  appOudSaid.add(key); toast(line, 5000);
 }
 
 // ---- step 1: listen
@@ -2996,13 +3006,17 @@ const listener = new Listener();
 // another tuning, one line asks; Yes sets it and starts the line again in it. "No" is kept until the tuning is changed or
 // the app is opened again. It never changes the tuning by itself and never touches a verdict.
 const tuneWatch = {
-  picks: [], no: null, card: null, at: null,
+  picks: [], no: null, card: null, at: null, take: 0,
+  clear() { this.picks = []; this.now = null; this.hide(); },   // the tuner was opened: what was heard before says nothing now
+  asks() { return this.card && !this.card.hidden && this.now?.hz ? this.now : null; },
   heard(midi, want, took) {
     if (!DOZAN.ASK) return;
     if (this.at !== refHz()) { this.at = refHz(); this.picks = []; }
-    this.picks.push({ midi, want, took: !!took }); if (this.picks.length > 60) this.picks.shift();
-    if (this.no === refHz() || (this.card && !this.card.hidden && this.now?.hz)) return;
-    const open = tunerStrings(), all = tuningHeard(this.picks, open, refHz());
+    const p = { midi, want, took: !!took, take: this.take }, open = tunerStrings();
+    this.picks.push(p); if (this.picks.length > 60) this.picks.shift();
+    if (this.now && this.card && !this.card.hidden && saysOtherwise(this.now, p, open)) { this.now = null; this.hide(); }
+    if (this.no === refHz() || this.asks()) return;
+    const all = tuningHeard(this.picks, open, refHz());
     if (all) this.show(all);
     else { const low = stringLow(this.picks, open); if (low && this.now?.low !== low.n) this.show({ low: low.n }); }
   },
@@ -3017,7 +3031,7 @@ const tuneWatch = {
       this.card.querySelector('.ta-yes').addEventListener('click', () => this.yes());
     }
     this.card.hidden = false;
-    this.card.querySelector('p').textContent = what.hz ? `Your oud sounds at A\u00a0=\u00a0${what.hz}. Listen in this tuning?` : `String ${what.low} sounds low. Is your oud in tune?`;
+    this.card.querySelector('p').textContent = what.hz ? `Your oud sounds at A\u00a0=\u00a0${what.hz}. Listen in this tuning?` : `If that was string ${what.low}, it sounds low. Check it?`;
     this.card.querySelector('.ta-yes').textContent = what.hz ? 'Yes' : 'Tuner';
   },
   hide() { if (this.card) this.card.hidden = true; },
@@ -3410,6 +3424,7 @@ const practice = {
 
   // ---- slowly: wait for each note
   startWait(spokeFirst = false) {
+    tuneWatch.take++;
     this.list = waitGroups();
     this.decorations = new Map();
     const written = soundNotes();
@@ -3719,7 +3734,7 @@ const practice = {
     for (const m of this.waitMistakes) { const o = byNote.get(m.expected) || { ...m, k: 0 }; o.k++; byNote.set(m.expected, o); }
     const list = [...byNote.values()].map((m) => `${m.expected}${m.k > 1 ? ` ×${m.k}` : ''}`).join(' · ');
     const first = [...byNote.values()][0];
-    const tune = TUNE_FROM_LESSON && !skipped ? openStringDrift(this.okTimes) : null;
+    const tune = TUNE_FROM_LESSON && !skipped && !rv.whole ? openStringDrift(this.okTimes) : null;
     // ONE_STORY: the ring counts the notes (or picks, when a note is picked more than once) right of those asked; a note
     // with a miss or skipped is not right. Every note right but most of them out of tune (the whole oud 45 cents flat
     // ended "No mistakes!") says tune first. FIRST_DAYS: no rhythm score in Slowly; later it is a "Next time" line.
@@ -3739,13 +3754,13 @@ const practice = {
       // pass" said clean four ways; a flat oud showed "0/10", "Almost there" and "All 10 picks found" on one card): one
       // headline and one fact; a clean take's headline is the count (the ring and "Clean take" say the rest); the pass rule
       // says how many runs are left; an untuned take has no ring (nothing was wrong: the oud was)
-      stars, head: skipped ? `${skipped} skipped` : untuned ? `Tune ${tune ? `string ${tune.string}` : 'your oud'} first`
+      stars, head: skipped ? `${skipped} skipped` : untuned ? (rv.whole ? `Your whole oud is ${rv.whole}` : `Tune ${tune ? `string ${tune.string}` : 'your oud'} first`)
         : fixN ? (ONE_WRONG ? `${fixN} note${fixN > 1 ? 's' : ''} to fix` : `${errs} wrong`) : `All ${of} ${unit} right`,
       sub: untuned ? `${of} ${unit} found · they sound ${lowOud ? 'low' : 'high'}`
         : HONEST_CARD ? (skipped || fixN ? counts : '')
           : skipped || errs ? `${right} of ${of} ${unit} right${errs ? ` · Tricky: ${list}` : ''}` : '',
       tip: skipped ? 'Play this line slowly again without skipping.' : untuned ? '' : errs ? first.fix.replace(/^✗ /, '')
-        : fixN && worstOff ? worstOff.tip : currentGuideItem() ? '' : passed ? 'Now try it in time.' : PASS_HOLDS && (runOk || passed) ? '' : 'Once more to pass.', take, review: { ...rv, skipped },
+        : fixN && worstOff ? (rv.whole ? '' : worstOff.tip) : currentGuideItem() ? '' : passed ? 'Now try it in time.' : PASS_HOLDS && (runOk || passed) ? '' : 'Once more to pass.', take, review: { ...rv, skipped },
       tune, count: untuned ? false : { right, of, unit, warn: false }, mood: untuned ? 'Out of tune' : null, drill: !FIX_FIRST,
       beads: this.list.map((g, k) => ({ ar: g.ar, st: badKs.has(k) ? 'bad' : farKs.has(k) || closeKs.has(k) ? 'close' : 'ok' })),
       rule: PASS_HOLDS && !currentGuideItem() && !untuned && (runOk || passed) ? `${PASS_TEXT.slow}${passed ? ' ✓' : ` · <span class="nw">${runs} of ${PASS.slowRuns}</span>`}` : '',
@@ -4128,7 +4143,10 @@ function buildReview(pr) {
   }
   ev.sort((a, b) => a.t - b.t);
   const count = (s) => ev.filter((e) => e.status === s).length;
-  return { ev, ok: count('ok'), off: count('off'), wrong: count('wrong') };
+  // DOZAN.ASK: "Your oud sounds at A = 425" stands above this card: then no advice for one string or finger beside it
+  const said = tuneWatch.asks(), whole = said ? (said.cents < 0 ? 'low' : 'high') : '';
+  if (whole) for (const e of ev) if (e.status === 'off') e.tip = `The whole oud sounds ${whole}, not one string`;
+  return { ev, ok: count('ok'), off: count('off'), wrong: count('wrong'), whole };
 }
 // the same check for In time, from analyzeTake's items: pitch as in Slowly, plus "a bit late/early" past 0.12 s
 function buildReviewAlong(res, pr) {
@@ -4161,7 +4179,8 @@ function threeChecks(review, tune = null) {
   let sp;
   // TUNE_FROM_LESSON + Abu Rami's order (rule out the tuning first): with a string off, spacing is not judged on the fingers
   // SHORT_LOOP (2026-12-11): each check also has a short line (6 words at most) for the hands-free loop
-  if (tune) sp = { ok: false, text: `Tune string ${tune.string} first: it’s ${tune.cents < 0 ? 'low' : 'high'}`, short: `Tune string ${tune.string}` };
+  if (review.whole && off.length) sp = { ok: false, text: `The whole oud sounds ${review.whole}, not one string`, short: `The whole oud is ${review.whole}` };
+  else if (tune) sp = { ok: false, text: `Tune string ${tune.string} first: it’s ${tune.cents < 0 ? 'low' : 'high'}`, short: `Tune string ${tune.string}` };
   else if (!fing.length && !open.length) sp = { ok: true, text: 'Fingers in the right places' };
   else if (open.length && open.length >= fing.length) sp = { ok: false, text: `Open string ${worst(open).n.string} sounds ${worst(open).cents < 0 ? 'low' : 'high'}: tune it`, short: `Tune string ${worst(open).n.string}` };
   else if (low.length >= high.length) sp = { ok: false, text: `${low.length} low, like <bdi class="ar">${worst(low).n.ar}</bdi>: fingers a little toward the body`, short: `${worst(low).n.ar} low · finger to body` };
@@ -4605,6 +4624,7 @@ const tuner = {
 let tunerReturn = null;
 window.addEventListener('hashchange', (e) => {
   if (location.hash !== '#/tuner') { tunerReturn = null; return; }
+  tuneWatch.clear();
   const old = (() => { try { return new URL(e.oldURL).hash; } catch (_) { return ''; } })(), m = /^#\/lesson\/([^/]+)/.exec(old);
   tunerReturn = m ? { hash: old, label: /^\d+$/.test(m[1]) ? `Back to line ${m[1]}` : 'Back to the lesson' } : null;
   if (tunerImpl) tunerImpl.render();

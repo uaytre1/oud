@@ -18,7 +18,10 @@ The owner: "whatever tuning you set it to, the app listens to that tuning." Meas
 of Slowly's tuning check, the oud beside a recording, and a second open window did not. Settings now has every hertz from 380 to 460.
 A lesson shows "A = 390" under its title and asks "Your oud sounds at A = 391. Listen in this tuning?" only when several open strings
 agree within 20 cents. **Rejected: changing the tuning by itself, letting fingered notes or a single string name a tuning (no frets,
-and one string is only out of tune), and a wider judging bar.** Below the set tuning one open string heard low twice offers the tuner.
+and one string is only out of tune), and a wider judging bar.** Below the set tuning one open string heard low offers the tuner: at the same pitch three times, five
+when another open string was in tune in that take, never when that string itself was right in it (a finger on the next string gives the
+same pitches). What was heard before he opened the tuner is forgotten, and a string's newest right pick replaces its older ones, so a
+freshly tuned oud is not told its old tuning. When the recording is in another tuning, one line says that the app's oud plays instead.
 
 ## 2026-12-19 · The refined فا: one pluck bank, replaced in place (Claude, release 917)
 

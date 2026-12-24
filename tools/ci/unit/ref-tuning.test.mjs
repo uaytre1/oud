@@ -1,7 +1,8 @@
 // DOZAN (js/ref-tuning.js): the set tuning reaches every place, and a lesson asks about another one only when open strings agree
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { tuningHeard, stringLow, inSet, recordingFits, recordingShift, shiftOf, REF_MIN, REF_MAX, REF_NEAR } from '../../../js/ref-tuning.js';
+import fs from 'node:fs';
+import { tuningHeard, stringLow, saysOtherwise, appOudSays, inSet, recordingFits, recordingShift, shiftOf, REF_MIN, REF_MAX, REF_NEAR } from '../../../js/ref-tuning.js';
 import { STRINGS } from '../../../js/notes.js';
 
 const S = STRINGS.slice(0, 6), open = (n) => ({ ...S.find((s) => s.n === n), string: n, finger: 0 });
@@ -30,7 +31,7 @@ test('a refused pick heard once does not vote: it can be another note', () =>
   assert.equal(tuningHeard([at(2, -200), at(3, -200)], S, 440), null));
 test('a right note against it is a veto', () => {
   const p = [at(2, -209), at(2, -209), at(3, -209), at(3, -209)], want = { midi: 58, string: 2, finger: 2 };
-  assert.equal(tuningHeard([...p, { midi: 58.02, want, took: true }], S, 440), null);
+  assert.equal(tuningHeard(p, S, 440).hz, 390); assert.equal(tuningHeard([{ midi: 58.02, want, took: true }, ...p], S, 440), null);
 });
 test('fingered notes and picks nobody asked for never start the question', () => {
   const want = { midi: 58, string: 2, finger: 2 };
@@ -42,11 +43,41 @@ test('one asked string and two others plucked beside it name it; one other does 
   assert.equal(tuningHeard([at(1, -209), at(1, -209), free(3, true)], S, 440), null);
 });
 test('nothing outside the settings', () => assert.equal(tuningHeard([at(2, -239), at(2, -239), at(3, -239), at(3, -239)], S, 400), null));
-test('stringLow: the same low pitch twice for one open string, never for a finger, a high reading or a single pick', () => {
-  assert.equal(stringLow([at(3, -120), at(3, -119)], S).n, 3);
-  assert.equal(stringLow([at(3, -120)], S), null);
-  assert.equal(stringLow([at(3, 120), at(3, 120)], S), null);
-  const w = { midi: 58, string: 2, finger: 2 }; assert.equal(stringLow([{ midi: 56.8, want: w }, { midi: 56.8, want: w }], S), null);
+test('tuned since: the first pick in tune says nothing about the old tuning', () => {
+  const old = [at(4, -30, true), at(3, -29, true), at(2, -31, true), at(1, -30, true)];
+  assert.equal(tuningHeard(old, S, 440).hz, 432);
+  for (const n of [1, 2, 3, 4]) for (const take of [undefined, 2]) assert.equal(tuningHeard([...old, { ...at(n, 0, true), take }], S, 440), null, `string ${n}`);
+  assert.equal(tuningHeard([1, 2, 3].map((n) => at(n, -50, true)).concat([1, 2, 3].map((n) => at(n, 0, true))), S, 440), null);
+});
+test('the question comes only on a pick that speaks for it: a fingered note in tune does not bring it back', () => {
+  const old = [at(3, -30, true), at(2, -30, true), at(1, -30, true)], want = { midi: 58, string: 2, finger: 2 };
+  assert.equal(tuningHeard([...old, { midi: 58, want, took: true }], S, 440), null);
+});
+test('a string right in a take outweighs refused picks beside it; a newer take speaks for itself', () => {
+  assert.equal(tuningHeard([at(1, 0, true), at(1, -200), at(1, -200), at(2, 0, true), at(2, -200), at(2, -200)], S, 440), null);
+  const t = (n, c, took, take) => ({ ...at(n, c, took), take });
+  assert.equal(tuningHeard([t(1, 0, true, 1), t(2, 0, true, 1), t(1, -209, false, 2), t(1, -209, false, 2), t(2, -209, false, 2), t(2, -209, false, 2)], S, 440).hz, 390);
+});
+test('stringLow: the same low pitch three times for one open string, never for a finger, a high reading or fewer picks', () => {
+  const low = (k, c = -120, n = 3) => Array.from({ length: k }, (_, i) => at(n, c + i % 2));
+  assert.equal(stringLow(low(3), S).n, 3);
+  assert.equal(stringLow(low(2), S), null);
+  assert.equal(stringLow(low(3, 120), S), null);
+  const w = { midi: 58, string: 2, finger: 2 }; assert.equal(stringLow(Array(3).fill({ midi: 56.8, want: w }), S), null);
+  // the wrong place on an oud in tune: never after that string was right in this take; five times when another one was
+  assert.equal(stringLow([at(3, 0, true), ...low(9, -200)], S), null);
+  assert.equal(stringLow([at(1, 5, true), ...low(4, -200)], S), null); assert.equal(stringLow([at(1, 5, true), ...low(5, -200)], S).n, 3);
+  assert.equal(stringLow([{ ...at(3, 0, true), take: 1 }, ...low(3).map((p) => ({ ...p, take: 2 }))], S).n, 3);   /* a new take: it can have slipped */
+});
+test('a line on the screen goes when an open string says otherwise', () => {
+  assert.equal(saysOtherwise({ hz: 432, cents: -30 }, at(4, 0, true), S), true); assert.equal(saysOtherwise({ hz: 432, cents: -30 }, at(4, -25, true), S), false);
+  assert.equal(saysOtherwise({ low: 1 }, at(1, 0, true), S), true); assert.equal(saysOtherwise({ low: 1 }, at(2, 0, true), S), false); assert.equal(saysOtherwise({ low: 1 }, at(1, -200), S), false);
+});
+test('the words when the app plays in place of a recording', () => assert.equal(appOudSays({ tuning: { offset: shiftOf(415) } }, 440).replace(/\u00a0/g, ' '), 'The recording sounds at A = 415. You hear the app\u2019s oud at A = 440.'));
+test('the result card: under the question about the whole oud, no advice to tune one string', () => {
+  const app = fs.readFileSync(new URL('../../../js/app.js', import.meta.url), 'utf8'), body = /function threeChecks\([^)]*\) \{([\s\S]*?)\n\}/.exec(app)[1], checks = new Function('review', 'tune', 'HONEST_CARD', body);
+  const ev = [{ status: 'off', cents: -60, k: 0, n: open(2) }, { status: 'off', cents: -60, k: 1, n: open(1) }];
+  assert.match(checks({ ev, whole: 'low' }, null, true)[0].text, /^The whole oud sounds low/); assert.match(checks({ ev, whole: '' }, null, true)[0].text, /^Open string \d sounds low: tune it$/);
 });
 test('Record my oud: a note played right on an oud at 390 is that note at 390 and two half steps low at 440', () => {
   const midi440 = 62 + shiftOf(390);
