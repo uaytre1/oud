@@ -90,6 +90,7 @@ Use the shared tool routine in `docs/memory/core/tool-routine.md` at session sta
 | Adding fast and soft notes automatically: **Three Witnesses** (few but right) | `docs/memory/songs-and-audio/witness-standard.md` |
 | Why song data goes wrong and the method to follow (read before editing a song) | `docs/memory/songs-and-audio/transcription.md` |
 | **What the owner means by simple, professional, plain, crowded, and how to build a good screen** (every agent, before any design work) | `docs/memory/teaching-and-ui/design-words.md` |
+| A logo, a brand, a post or a poster | `docs/memory/teaching-and-ui/brand-and-posts.md` |
 | How a part of the app gets its score out of 10 | `docs/memory/teaching-and-ui/critic-standard.md` |
 | What "done" means, how the app should feel, how to review the design | `docs/memory/teaching-and-ui/quality.md` |
 | Real oud sound from the owner's own plucks (plan and pass marks) | `docs/memory/songs-and-audio/oud-sound.md` |

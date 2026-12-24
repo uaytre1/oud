@@ -9,9 +9,11 @@ Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19*
 - Found, not fixed yet: the tuner says "Tighten" on a right low فا with 5 strings; "Clean!" after a wrong note; a computer voice became a song; Update the notes can lose corrections.
 - Not tested: a real night, Codex, a real iPhone.
 - Build 949 is held: 153 of 335 practised song lines would lose their progress. It is mended first.
-- Next: a new chat takes over with a full handoff; build 949 first, when the owner says go.
+- The AI now has a design guide made from good apps, the owner's videos and professional rules, and a way to give each part of the app an honest score. The screens are at about 6.5 of 10.
+- For the owner to choose: a new Practice page and a new Tuner page (pictures only, nothing changed in the app).
 
-## 2026-12-25 (Claude): live 2026-12-23.954
+## 2026-12-25 (Claude): live 2026-12-23.955
+- 955: A note you removed, kept or renamed in an upload stays that way when you update its notes, and when you move the song on the upload screen.
 - 954: Uploads with fewer than 12 sure notes: "Possible Bayati" instead of "Bayati", in the list, on the song page, on the note sheet and in the ear exercises. Songs already saved too.
 - 953: In time with Loop on: a round with a wrong note no longer says "Clean! Faster: 70%". It says "Watch ري · Faster: 70%", "لا not heard" or "دو a little low".
 - 952: Tuner, 5-string oud: when nobody has said how string 5 is tuned and it sounds low, a short question comes instead of "Tighten". The answer is kept.

@@ -137,6 +137,7 @@
  "library.js SIMPLE_XN.ON": true,
  "library.js SONG_MEND.ON": true,
  "library.js PHRASE_LINES.ON": true,
+ "library.js TICKS_FOLLOW.ON": true,
  "library.js TREM_GROUP": true,
  "library.js TREM_SHOW": true,
  "library.js LEVEL_SOFT": true,

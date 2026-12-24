@@ -65,6 +65,7 @@ The December 7 guided setup and upload playback changes are in `docs/memory/teac
 | File | Holds | Open it when |
 |---|---|---|
 | `docs/memory/teaching-and-ui/design-words.md` | **What the owner means by simple, professional, plain, crowded ...**, good against bad, movement, how to build a screen | **required before any design work, every agent** |
+| `docs/memory/teaching-and-ui/brand-and-posts.md` | A logo, brand, post, poster or brand film: rules, order, bad signs | before any of these |
 | `docs/memory/teaching-and-ui/critic-standard.md` | How every part of the app is scored out of 10 by fresh critics who only measure | before asking anyone for a score |
 | `docs/memory/teaching-and-ui/quality.md` | **What "done" means and how the app should feel** (Design D "Stage" rules, 6-string neck rules, review checklist) | **required before touching UI or releasing** |
 | `docs/memory/teaching-and-ui/oud-teaching.md` | How oud teachers teach and practise, instrument facts, sources | changing exercises or coaching |

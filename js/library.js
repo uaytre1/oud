@@ -474,6 +474,25 @@ export function phraseMove(s, vid, on = PHRASE_LINES.ON) {
   for (const [o, c] of Object.entries(share)) into[o] = +Object.keys(c).sort((x, y) => c[y] - c[x] || x - y)[0];
   return { pass: p.id, into, lines, same: Object.keys(lines).filter((n) => lines[n].length === 1 && size[lines[n][0]] === count[n]).map((n) => [+n, lines[n][0]]) };
 }
+// TICKS_FOLLOW (2026-12-25): "Update the notes" of an upload can cut its lines in other places, and the ticks stayed at the old numbers:
+// a line he never played looked learned. ON: they go with the notes (js/app.js moveByLine), found by their time in the recording. ON false: as in 955.
+export const TICKS_FOLLOW = { ON: true };
+const TICK_NEAR = 0.06;   // s: a new reading writes the same stroke at most this much earlier or later
+/** was, now: the same upload before and after (both prepared by addSong); shown: how the screen builds a pass (with or without the unsure notes). As phraseMove, or null when every line kept its number and notes. */
+export function readMove(was, now, vid, shown = (s, p) => buildPass(p, true)) {
+  if (!TICKS_FOLLOW.ON || !was || !now || was === now || !was.mine || !now.mine) return null;
+  const of = (s) => { const v = (s.versions || []).find((x) => x.id === vid), p = v && v.passes && v.passes[0]; if (!p) return null; const t0 = s.versions[0].media?.starts?.p1 ?? 0; return { p, notes: shown(s, p).notes.filter((n) => !n.grace).map((n) => ({ t: n.t + t0, key: n.key, line: n.line })) }; };
+  const A = of(was), B = of(now); if (!A || !B || !A.notes.length || !B.notes.length) return null;
+  const near = (L, n) => { let b = null, d = TICK_NEAR + 1e-9; for (const x of L) if (Math.abs(x.t - n.t) < d) { b = x; d = Math.abs(x.t - n.t); } return b; };
+  const lineIn = (L, n) => (near(L, n) || L.filter((x) => x.t <= n.t).pop() || L[0]).line;
+  const lines = {}, into = {}, share = {}, size = {}, count = {}, kept = {};
+  for (const n of A.notes) { size[n.line] = (size[n.line] || 0) + 1; const l = lineIn(B.notes, n), c = (share[n.line] ||= {}); c[l] = (c[l] || 0) + 1; }
+  for (const n of B.notes) { const o = lineIn(A.notes, n), l = (lines[n.line] ||= []); if (!l.includes(o)) l.push(o); count[n.line] = (count[n.line] || 0) + 1; if (near(A.notes, n)) kept[n.line] = (kept[n.line] || 0) + 1; }
+  for (const [o, c] of Object.entries(share)) into[o] = +Object.keys(c).sort((x, y) => c[y] - c[x] || x - y)[0];
+  const same = Object.keys(lines).filter((n) => lines[n].length === 1 && size[lines[n][0]] === count[n] && kept[n] === count[n]).map((n) => [+n, lines[n][0]]);
+  if (Object.entries(lines).every(([n, o]) => o.length === 1 && o[0] === +n) && Object.entries(into).every(([o, n]) => +o === n)) return null;
+  return { pass: B.p.id, into, lines, same };
+}
 // The saved ticks (key -> record) under their new line numbers. A new line keeps a tick only when EVERY old line it takes notes from
 // had it, and then the weakest of them; joins of two lines go (they were other joins). Keys of other songs stay as they are.
 // Nothing he practised disappears (2026-12-25: 153 of 335 lines practised alone lost everything): the new line that holds most of an old

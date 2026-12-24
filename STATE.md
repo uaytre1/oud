@@ -28,8 +28,18 @@ Private investigation only. No change to the published build. Upload interruptio
 - A question about a job gets an answer and does not start the job (01:22).
 - Build 949 (six songs in shorter lines) is not ready: moving saved progress to the new lines keeps only 182 of 335 lines practised alone, finished ones too; `lessonEvidence` is not moved at all. Everything is paused until the owner says go on; a full handoff for the next chat is written (private team folder).
 - Way back: tag before-words-1225.
+- Design guide for every agent, `docs/memory/teaching-and-ui/design-words.md`: the owner's words (simple, professional, not flat ...) as exact changes, a tool screen apart from a show page, signs of AI, movement. Scores out of 10: `docs/memory/teaching-and-ui/critic-standard.md` (SCREENS 6.4 and 6.6; seven areas untried). Keyword detection unchanged on 136 test messages.
+- Two new looks wait for the owner's choice, nothing built: Practice and Tuner (private pictures in the team folder).
 
-## Live now: build 2026-12-23.954 (Claude, live since 25 December 2026, 02:15)
+## Live now: build 2026-12-23.955 (Claude, live since 25 December 2026, 02:18)
+- Cause: each correction was looked up by the old note's exact time and name; a new reading writes both slightly differently, so the correction was still on the phone but no longer counted.
+- `READ_KEEPS` and `MOVE_KEEPS` (js/note-edit.js `carryRead`, js/my-songs.js `saveMoved`): a correction goes to the same stroke, by its time in the recording and the pitch heard. On 100 pairs of real readings: lost 698 -> 3 of 1,971; on moves 97 -> 0 of 990; none went to another note.
+- 64 of the 1,971 belong to a stroke the new reading does not have: they wait and count again if a later reading has it.
+- The question before "Update the notes" now says that the corrections stay. In the real app a removed and a renamed note stayed (before: both came back).
+- Test changed (it expected both switches off); the old one is in `tools/old-tests/`. Not tested on a real phone.
+- Way back: the restore tag before-955, or its switch off.
+
+## Before that: build 2026-12-23.954 (Claude, live since 25 December 2026, 02:15)
 - Cause: under 12 sure notes the namer (js/maqam-name.js) gives no name; the song then kept the reader's first name, and "the namer said nothing" was stored as "sure".
 - `SHOW.MAQAM_FEW` (js/notes.js `fewForMaqam`). Real app, four clips made of real plucks: 8 notes "Bayati" -> "Possible Bayati"; 9 notes "Kurd" -> "Possible Kurd"; 10 notes "Hijaz or Nahawand" the same; 24 notes "Bayati" the same.
 - No note changes. The ear exercises no longer build a scale on such a guess.

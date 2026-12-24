@@ -307,9 +307,11 @@ LOOPS = ('GAUNTLET LOOP', 'RATCHET', 'RALPH LOOP', 'EVALUATOR-OPTIMIZER')
 
 # He says "simple" or "professional"; what that is in sizes and gaps stands in one page, for Claude and Codex alike (owner, 2026-12-25).
 DESIGN_WORDS = ('REFERENCE HUNT', 'SHOTGUN UI', 'DIRECTIONAL VERBS', 'REFINE VS REDESIGN', 'UI AUDIT')
-DESIGN_TALK = re.compile(r'\b(designs?|designing|ui|minimal\w*|ugly|slop|crowded|layout|animations?|motions?|professional|looks? (more|better|nice\w*|bad|weird|off|plain|boring|simple|like an? \w+ app))\b', re.I)
-DESIGN_NOTE = ('DESIGN: before anything else read docs/memory/teaching-and-ui/design-words.md in full. Turn his word (simple, professional, plain, crowded, weird ...) into the exact changes of its part 1 '
-               'yourself, never ask what he means by it; build by its part 5; look at your own picture and mend the exact faults, at least 2 rounds, before you show it.')
+DESIGN_NOTE = ('DESIGN: before anything else read docs/memory/teaching-and-ui/design-words.md in full. Turn his word (simple, professional, plain, crowded, weird, cheap, nicer ...) into the exact changes '
+               'yourself, never ask what he means by it; build by its part 5; look at your own picture and mend the exact faults, at least 2 rounds, before you show it. '
+               'A logo, brand, post or poster: docs/memory/teaching-and-ui/brand-and-posts.md too.')
+# Comes with every message as a question, so the agent decides by meaning; lists of phrases missed 7 of 24 ("make it prettier") (owner: "I want the detection to be smart").
+DESIGN_ASK = 'Is any part of it about how something looks, feels to use or moves, in whatever words? Then that part is design. '
 
 
 def section(word):
@@ -402,8 +404,7 @@ def words_note(prompt):
             note += '\nLikely, from how he spoke before (best first, can be wrong): ' + ', '.join(likely)
         if near:
             note += '\nCheck before you take one:\n' + '\n'.join(f'- {w}: not when {doors[w][1]}' for w in dict.fromkeys(near))
-        if any(w.upper() in DESIGN_WORDS for w in near) or DESIGN_TALK.search(his):
-            note += '\nIs this about how something looks or moves? ' + DESIGN_NOTE
+        note += '\n' + DESIGN_ASK + DESIGN_NOTE
     except Exception:
         note, steps = '', code_word_steps(prompt)
     return '\n\n'.join(x for x in (note, steps) if x)[:9500]
