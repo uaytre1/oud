@@ -121,13 +121,24 @@ export { noteHTML, notesHTML, arNotes, octaveOf, isNoteName } from './note-name.
 // PLACE_TRUE: a note lower than this oud's lowest string has no place on it, and says so ("Lower than string 6"). Before it kept
 //   the place of another oud: "String 6 · open" for a دو when that string is فا, also on a five-string oud. The editor says
 //   "high up the neck" for a note past the fourth finger, as the lesson does (it said "finger 4").
-export const SHOW = { HOME_MI: true, EDIT_CLEAN: true, OWN_NECK: true, PLACE_TRUE: true };
+// MAYBE: a maqam the reading was not sure of is never written as sure. The result card said "possible maqam", but the song's page,
+//   its scale card, the list, the lesson, the note sheet and the export then named it plainly.
+export const SHOW = { HOME_MI: true, EDIT_CLEAN: true, OWN_NECK: true, PLACE_TRUE: true, MAYBE: true };
 const TONIC_AR = { 'Do♯': 'دو♯', Do: 'دو', Re: 'ري', 'Mi♭': 'مي♭', Mi: 'مي½♭', 'Fa♯': 'فا♯', Fa: 'فا', Sol: 'صول', 'La♭': 'لا♭', La: 'لا', 'Si♭': 'سي♭', Si: 'سي♮' };
 const TONIC_PC = { Do: 0, Re: 2, Mi: 4, Fa: 5, Sol: 7, La: 9, Si: 11 };
 const homeAr = (fam, n, half) => (half ? TONIC_AR[n].replace(/[♭♯♮]|½♭/g, '') + '½♭' : n === 'Mi' && !/^sikah$/i.test(fam) ? 'مي♮' : TONIC_AR[n]);
 export const maqamLabel = (s) => SHOW.HOME_MI
   ? String(s || '').replace(/(^|\S+ )(on )(Do♯|Do|Re|Mi♭|Mi|Fa♯|Fa|Sol|La♭|La|Si♭|Si)(½♭)?(?![A-Za-z])/g, (m, fam, on, n, half) => fam + on + homeAr(fam.trim(), n, half))
   : maqamLabelWas(s);
+/** true for an upload whose maqam the reading was not sure of */
+export const maybeMaqam = (song) => SHOW.MAYBE && !!song && song.maqamSure === false && !!song.maqam;
+/** a song's maqam as it is said: "Possible Bayati on ري" when unsure ("Bayati on ري or Kurd on ري" says so itself) */
+export const maqamSaid = (song) => { const s = maqamLabel(song && song.maqam); return maybeMaqam(song) && !/ or /.test(s) ? 'Possible ' + s : s; };
+/** only its family, for a list: "Bayati", "Possible Bayati", "Bayati or Kurd" */
+export function familySaid(song) {
+  const s = String((song && song.maqam) || ''); if (!maybeMaqam(song)) return s.replace(/ on .*/, '');
+  const f = [...new Set(s.split(' or ').map((x) => x.replace(/ on .*/, '')))]; return f.length > 1 ? f.join(' or ') : 'Possible ' + f[0];
+}
 /** the home note of "Bayati on Re" as a pitch class in quarter tones (مي½♭ of Sikah: 3.5), or null */
 export function homePcOf(s) {
   const m = /(?:^|(\S+) )on (Do|Re|Mi|Fa|Sol|La|Si)(½♭|[♭♯#])?(?![A-Za-z])/i.exec(s || ''); if (!m) return null;

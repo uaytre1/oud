@@ -7,7 +7,7 @@
 // SHEET_SAVE (2026-12-13, audit 15 items 1-6): built ahead (buildNoteSheet) for the preview sheet, saved by saveFiles inside
 // the Save tap; labels placed by measured ink, the line number on the right, the header fitted to the width.
 // window.__noteSheet (tests, tools/lab/ui-tests/note-sheet.cjs): every page's size, its rows and every text drawn.
-import { octaveOf, maqamLabel, arNotes, SHOW } from './notes.js';
+import { octaveOf, maqamLabel, arNotes, SHOW, maybeMaqam } from './notes.js';
 import { linesOf, groupsOf, xLabel, touchLabel } from './library.js';
 import { MAQAM_NAME, MAQAM_AR } from './learn-mode.js';
 
@@ -138,7 +138,8 @@ function header(ctx, info, T, page, pages, draw) {
     if (who) block(fitText(ctx, who, (z) => `500 ${z}px ${T.ui}`, 16, 15, maxW).lines, 16, 500, T.ui, T.muted, 'ltr', 12);
     const mq = song.id === 'maqamat' ? '' : song.maqam;   // a scale: its version is the maqam (named on the next line)
     if (mq && !/^\d/.test(mq)) {
-      const ar0 = maqamArabic(mq, song.maqamRead), ar = ar0 ? arNotes('مقام ' + ar0) : '', en = clean(mq).replace(/\bmiN\b/g, 'Mi'), dot = '   ·   ';   // a tonic's sign stays beside its name (مي♮), as in the app
+      const maybe = maybeMaqam(song) && !/ or /.test(mq);   // MAYBE (js/notes.js)
+      const ar0 = maqamArabic(mq, song.maqamRead), ar = ar0 ? arNotes((maybe ? 'ربما ' : '') + 'مقام ' + ar0) : '', en = (maybe ? 'Possible ' : '') + clean(mq).replace(/\bmiN\b/g, 'Mi'), dot = '   ·   ';   // a tonic's sign stays beside its name (مي♮), as in the app
       const fEn = { size: 17, weight: 600, family: T.ui, color: T.text, align: 'left', dir: 'ltr' };
       const fAr = { size: 18, weight: 600, family: T.ar, color: T.text, align: 'left', dir: 'rtl' };
       ctx.font = `600 17px ${T.ui}`; const wEn = ctx.measureText(en).width, wDot = ar ? ctx.measureText(dot).width : 0;

@@ -10,6 +10,7 @@
 // song's steps into hear-then-find steps. The 'ear' step is the app's own By ear mode in Slowly (the line plays first,
 // names hidden, a note shows itself after three tries).
 
+import { maybeMaqam } from './notes.js';
 // the 8 maqamat in the order beginner courses teach them (js/songs/maqamat.js); the first four are the basic ones
 export const MAQAM_ORDER = ['ajam', 'nahawand', 'rast', 'bayati', 'kurd', 'hijaz', 'saba', 'sikah'];
 export const MAQAM_NAME = { ajam: 'Ajam', nahawand: 'Nahawand', rast: 'Rast', bayati: 'Bayati', kurd: 'Kurd', hijaz: 'Hijaz', saba: 'Saba', sikah: 'Sikah' };
@@ -41,14 +42,14 @@ export function planWithMode(items, { mode, song, learned, yesterday = null }) {
   const mq = maqamOfDay({ song, learned, day: dayNumber() });
   const name = MAQAM_NAME[mq];
   const scale = { song: 'maqamat', version: mq, pass: mq };
-  const own = maqamOf(song) === mq;
+  const own = maqamOf(song) === mq, maybe = maybeMaqam(song);   // MAYBE (js/notes.js): "may be in"
   const warm = items.filter((it) => it.song === 'warmups' || it.song === 'hardnotes' || it.version === 'hard');
   const songSteps = items.filter((it) => !warm.includes(it));
   const add = (src, m, section, title, reason, minutes) => ({ ...src, mode: m, section, title, reason, minutes, learnMode: mode });
   const maqamSteps = mode === 'ear'
-    ? [add(scale, 'listen', 1, `Hear the maqam: ${name}`, own ? `${song.title} is in ${name}: every note of it comes from these.` : 'Listen to how it rises and how it feels.', 1),
+    ? [add(scale, 'listen', 1, `Hear the maqam: ${name}`, own ? (maybe ? `${song.title} may be in ${name}. Listen to how it rises and how it feels.` : `${song.title} is in ${name}: every note of it comes from these.`) : 'Listen to how it rises and how it feels.', 1),
       add(scale, 'ear', 1, `Find ${name} by ear`, 'It plays the first four notes; find them on your oud.', 2)]
-    : [add(scale, 'slow', 1, `Maqam of the day: ${name}`, own ? `${song.title} is in ${name}: learn its notes first.` : 'Its first four notes, with string and finger.', 2)];
+    : [add(scale, 'slow', 1, `Maqam of the day: ${name}`, own ? `${song.title} ${maybe ? 'may be' : 'is'} in ${name}: learn its notes first.` : 'Its first four notes, with string and finger.', 2)];
   // MAQAM_QUIZ: both paths end the maqam part with the ear quiz ("which maqam is this?")
   maqamSteps.push(add(scale, 'quiz', 1, `Know ${name} by ear`, 'Five short phrases: which maqam is it?', 2));
   // TOMORROW_MEMORY (the design: "yesterday's line comes back first, from memory"): before today's song steps, the line he
@@ -72,7 +73,8 @@ export function planWithMode(items, { mode, song, learned, yesterday = null }) {
   if (!goal) return [...warm, ...maqamSteps];
   const tail = songSteps.filter((it) => it.mode === 'time');
   return [...warm, ...maqamSteps, ...fromMemory,
-    add(goal, 'listen', line, `Hear line ${line}`, own || !maqamOf(song) ? 'The real recording. Listen two or three times; hum it if you can.' : `The real recording. It is in ${MAQAM_NAME[maqamOf(song)]}: all its notes come from that maqam.`, 1),
+    add(goal, 'listen', line, `Hear line ${line}`, own || !maqamOf(song) ? 'The real recording. Listen two or three times; hum it if you can.' 
+      : maybe ? `The real recording. It may be in ${MAQAM_NAME[maqamOf(song)]}. Listen two or three times; hum it if you can.` : `The real recording. It is in ${MAQAM_NAME[maqamOf(song)]}: all its notes come from that maqam.`, 1),
     add(goal, 'ear', line, `Find line ${line} by ear`, 'It plays the line; you find it on your oud. Help is below the notes.', 3),
     ...tail.map((it) => ({ ...it, learnMode: mode, title: it.title.replace('Play your song in time', 'Play it with the song') }))];
 }

@@ -4,7 +4,7 @@ import { createInstrumentStudy } from './instrument.js';
 import { createPhraseStudy } from './phrase-study.js';
 import { initStudy, woodPlate, doubleCourse, astraOn, ASTRA } from './study.js';
 import { songSearch, songTerms } from './song-search.js';
-import { STRINGS, STRING5_OPTIONS, STRING6_OPTIONS, TUNING_PRESETS_6, validS6Index, nameOf, NOTES, placeLow, isoWord, maqamLabel, SHOW, homePcOf, isHomePc, openMidi } from './notes.js';
+import { STRINGS, STRING5_OPTIONS, STRING6_OPTIONS, TUNING_PRESETS_6, validS6Index, nameOf, NOTES, placeLow, isoWord, maqamLabel, SHOW, homePcOf, isHomePc, openMidi, maqamSaid, familySaid, maybeMaqam } from './notes.js';
 import { SONGS, WANTED, buildPass, linesOf, groupsOf, xLabel, touchLabel, clearBuilt, useSong, addSong, removeSong, LINE_SPLIT, linesLike } from './library.js';
 import { mySongs, createUpload, shortNames, exportUploads, renameMine, decideMoment, moveChoices, moveMine, heardNames } from './my-songs.js';
 import { setRisha, loadPlucks, plucksReady, playPlucks, stopPlucks, ornamentNotes } from './plucks.js';
@@ -956,7 +956,7 @@ function renderSongs() {
     const count = s.homeSong ? `${s.versions.length} tunes` : done ? `${done}/${n}` : `${n} lines`;
     card.innerHTML = '<span class="sl-txt"><span class="sl-t"></span><span class="sl-sub"></span></span><span class="sl-side"></span><i class="sl-chev" aria-hidden="true">›</i>';
     const t = card.querySelector('.sl-t'); t.textContent = s.title; t.classList.toggle('latin', !/[؀-ۿ]/.test(s.title)); if (!t.classList.contains('latin')) t.dir = 'rtl';
-    card.querySelector('.sl-sub').textContent = [s.mine ? '' : s.titleEn, s.homeSong || s.mine ? '' : s.artist, s.maqam && !s.homeSong ? s.maqam.replace(/ on .*/, '') : '', s.mine ? `${n} lines` : ''].filter(Boolean).join(' · ');
+    card.querySelector('.sl-sub').textContent = [s.mine ? '' : s.titleEn, s.homeSong || s.mine ? '' : s.artist, s.maqam && !s.homeSong ? familySaid(s) : '', s.mine ? `${n} lines` : ''].filter(Boolean).join(' · ');
     const side = card.querySelector('.sl-side'); side.textContent = s.mine && !done ? '' : count; side.classList.toggle('on', done > 0 && !s.homeSong);
     if (done && !s.homeSong) card.querySelector('.sl-txt').append(ribs(isDone, n));
     card.setAttribute('aria-label', `${s.title}${s.titleEn ? ', ' + s.titleEn : ''}${s.homeSong ? '' : done ? `, ${done} of ${n} lines learned` : `, ${n} lines`}`);
@@ -1324,7 +1324,7 @@ function renderMaqamCard() {
   const tonicPc = SHOW.HOME_MI ? (m ? homePcOf(song.maqam) : notes.length ? (Math.round(notes[0].midi * 2) / 2) % 12 : null)
     : m ? (SOLFA[m[1].toLowerCase()] + (m[2] === '♭' ? 11 : m[2] ? 1 : 0)) % 12 : notes.length ? Math.round(notes[0].midi) % 12 : null;
   const atHome = (n) => (SHOW.HOME_MI ? isHomePc(n.midi, tonicPc) : Math.round(n.midi) % 12 === tonicPc);
-  const name = song.id === 'maqamat' ? version.name : maqamLabel(song.maqam);
+  const name = song.id === 'maqamat' ? version.name : maqamSaid(song);
   if (!notes.length || tonicPc == null || !name || /^\d|,/.test(name)) { box.hidden = true; return; }
   const seen = new Map();
   for (const n of notes) if (n.string && !n.under && !seen.has(n.string + ':' + n.midi)) seen.set(n.string + ':' + n.midi, n);
@@ -1342,7 +1342,7 @@ function renderMaqamCard() {
   const fam = (s) => (/^([A-Za-z]+)/.exec(s || '') || [])[1];
   const maq = SONGS.find((x) => x.id === 'maqamat');
   if (song.id === 'maqamat') {
-    const songs = SONGS.filter((x) => !x.exercise && fam(x.maqam) && fam(x.maqam).toLowerCase() === version.id);
+    const songs = SONGS.filter((x) => !x.exercise && !maybeMaqam(x) && fam(x.maqam) && fam(x.maqam).toLowerCase() === version.id);
     if (songs.length) {
       const row = el('div', 'mc-links', '<span>Songs in this maqam</span>');
       songs.forEach((x) => { const b = el('button', 'mc-link', `<bdi class="ar">${escH(x.title)}</bdi> ›`); b.type = 'button'; b.addEventListener('click', () => { setSong(x); go('#/song'); }); row.append(b); });
@@ -1477,7 +1477,7 @@ function renderSong() {
   $('#svHeroT').textContent = heroT; $('#svHeroT').classList.toggle('latin', !/[؀-ۿ]/.test(heroT));   // LATIN_TITLE (.164)
   $('#svHeroT').classList.toggle('long', heroT.length > 14); $('#svHeroT').classList.toggle('xlong', heroT.length > 24);   // R9
   $('#svHeroMaq').textContent = song.exercise && EX_TILE[song.id] ? [song.title, song.id === 'maqamat' ? song.artist : ''].filter(Boolean).join(' · ')
-    : [song.titleEn && song.titleEn !== song.title ? song.titleEn : '', song.artist, song.exercise ? '' : maqamLabel(song.maqam || ''), song.rhythm && song.rhythm.sure ? 'إيقاع ' + song.rhythm.words : ''].filter(Boolean).join(' · ');   // RHYTHM (step 3): an upload's rhythm when sure
+    : [song.titleEn && song.titleEn !== song.title ? song.titleEn : '', song.artist, song.exercise ? '' : maqamSaid(song), song.rhythm && song.rhythm.sure ? 'إيقاع ' + song.rhythm.words : ''].filter(Boolean).join(' · ');   // RHYTHM (step 3): an upload's rhythm when sure
   { const ln = sel === 'all' ? null : linesOf(pass.notes)[sel - 1];
     svLine = sel; { const sl = $('#svHearSlow'); sl.hidden = typeof sel !== 'number'; sl.setAttribute('aria-label', `Hear line ${sel} slower`); }   // SLOW_LINE
     const preview = $('#svNextNotes');
@@ -1495,7 +1495,7 @@ function renderSong() {
       hl.onclick = () => { drillReturn = { song, version, pass: pass.id, line: sel }; coach.hard.open(hard); };
     } else hl.hidden = true;
     if (DESIGN_1222.SONG && ln) preview.innerHTML = groupsOf(ln.filter((x) => !x.grace)).map((g) => { const z = g.notes[g.notes.length - 1]; return `<span class="ng${hard.includes(g.key) ? ' hardn' : ''}" data-t="${g.notes[0].t}" data-e="${z.t + Math.max(0.12, z.dur || 0.3)}">${g.ar}</span>`; }).join(' '); }
-  $('#svScale').hidden = $('#maqamCard').hidden; $('#svScaleName').textContent = song.id === 'maqamat' ? version.name : maqamLabel(song.maqam);
+  $('#svScale').hidden = $('#maqamCard').hidden; $('#svScaleName').textContent = song.id === 'maqamat' ? version.name : maqamSaid(song);
   // SONG_R2 ribs: one slim segment per line, like the ribs of the oud's bowl. Pearl = the line shown in the card, green =
   // learned (two tones, as a bowl's ribs alternate), a + between two learned lines = their join (JOIN_CHIPS)
   box.classList.toggle('long', n > 8);
@@ -2348,7 +2348,7 @@ function renderEar() {
   const earListen = step === 'listen' && currentGuideItem()?.learnMode === 'ear';
   $('#lesson').classList.toggle('earlisten', earListen);
   $('#earListen').hidden = !earListen;
-  if (earListen) { $('#elTitle').textContent = song.title; $('#elMaq').textContent = maqamLabel(song.maqam); $('#elMaq').hidden = !song.maqam; }
+  if (earListen) { $('#elTitle').textContent = song.title; $('#elMaq').textContent = maqamSaid(song); $('#elMaq').hidden = !song.maqam; }
   renderEarHint();
 }
 // EAR_HINT: the maqam's notes to try (tap one to hear it), the line slower, and "Show this note" (the same reveal as after
@@ -2360,7 +2360,7 @@ function renderEarHint() {
   const mv = mq && SONGS.find((s) => s.id === 'maqamat')?.versions.find((v) => v.id === mq);
   const notes = mv ? [...new Set([...mv.lines[0], ...mv.lines[1]])].map((k) => NOTES[k]).filter(Boolean)
     : [...new Map(sectionNotes().map((n) => [n.midi, n])).values()].sort((x, y) => x.midi - y.midi);
-  $('#earHintK').textContent = mq ? `From maqam ${MAQAM_NAME[mq]} ${MAQAM_AR[mq]}. Tap a note to hear it:` : 'Tap a note to hear it:';
+  $('#earHintK').textContent = mq ? `${maybeMaqam(song) ? 'Possible' : 'From'} maqam ${MAQAM_NAME[mq]} ${MAQAM_AR[mq]}. Tap a note to hear it:` : 'Tap a note to hear it:';
   const row = $('#earHintNotes'); row.replaceChildren();
   for (const n of notes) {
     const b = el('button', 'eh-note', `<bdi class="ar">${n.ar}</bdi>`); b.type = 'button';

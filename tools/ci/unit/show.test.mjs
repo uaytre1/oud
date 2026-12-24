@@ -61,3 +61,19 @@ test('PLACE_TRUE: a note this oud cannot play says so; between far strings it is
     off('PLACE_TRUE', () => { placeLow(oud(0, 0)); assert.equal(NOTES.doLL.under, undefined); });
   } finally { placeLow(STRINGS); }
 });
+
+import { maqamSaid, familySaid } from '../../../js/notes.js';
+import { planWithMode } from '../../../js/learn-mode.js';
+import { summaryLine } from '../../../js/my-songs.js';
+test('MAYBE: an unsure maqam is never written as sure', () => {
+  const s = { title: 'x', maqam: 'Kurd on Re', maqamSure: false }, two = { maqam: 'Kurd on Re or Nahawand on Sol', maqamSure: false }, sure = { maqam: 'Kurd on Re', maqamSure: true };
+  assert.equal(plain(maqamSaid(s)), 'Possible Kurd on ري'); assert.equal(familySaid(s), 'Possible Kurd');
+  assert.equal(plain(maqamSaid(two)), 'Kurd on ري or Nahawand on صول'); assert.equal(familySaid(two), 'Kurd or Nahawand');
+  assert.equal(familySaid({ maqam: 'Bayati on Re or Bayati on La', maqamSure: false }), 'Possible Bayati');
+  assert.equal(plain(maqamSaid(sure)), 'Kurd on ري'); assert.equal(plain(maqamSaid({ maqam: 'Bayati on Re' })), 'Bayati on ري'); assert.equal(familySaid({ maqam: 'Bayati on Re' }), 'Bayati');
+  const items = [{ song: 'x', version: 'upload', pass: 'p1', section: 1, mode: 'slow', title: 't' }], say = (song) => ['ear', 'notes'].flatMap((mode) => planWithMode(items, { mode, song, learned: () => false })).map((x) => x.reason).join(' ');
+  assert.ok(!/is in Kurd/.test(say(s))); assert.ok(/may be in Kurd/.test(say(s))); assert.ok(/is in Kurd/.test(say({ ...sure, title: 'x' })));
+  const rec = { song: { ...s, made: '2026-12-24', versions: [{ passes: [{ notes: [[0, 're', 1]] }] }] } };
+  assert.match(summaryLine(rec, 1), /possible Kurd on Re/);
+  off('MAYBE', () => { assert.equal(plain(maqamSaid(s)), 'Kurd on ري'); assert.equal(familySaid(two), 'Kurd'); assert.ok(/is in Kurd/.test(say(s))); });
+});

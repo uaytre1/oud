@@ -12,7 +12,7 @@ import { resumeOn, pastStep, fingerprint, loadStep, saveStep, clearSteps, peekSt
 import { mediaStore } from './media.js';
 import { movieAudio } from './upload-movie-audio.js';
 import { zipBlob, shareFile } from './takes.js';
-import { maqamLabel, NOTES as NAMES, SHOW } from './notes.js';
+import { maqamLabel, NOTES as NAMES, SHOW, maybeMaqam } from './notes.js';
 import { noteChangeOn, decideNote, moveEdits, answersIn, forgetEdits, editsKept } from './note-edit.js';
 import { resampleJS, resampleDirect } from './resample.js';
 
@@ -206,7 +206,7 @@ export function summaryLine(r, k) {
   const made = (kind) => (L && L.reading && L.reading.suggestions || []).filter((c) => c.kind === kind && c.made).length;
   const sp = p.tremolo || [];
   return [`${k}. ${s.title} (${new Date(r.at || Date.parse(s.made) || 0).toLocaleString()})`,
-    `   ${p.notes.length} notes, ${main} to practice · ${s.maqam}`,
+    `   ${p.notes.length} notes, ${main} to practice · ${maybeMaqam(s) && !/ or /.test(s.maqam) ? 'possible ' : ''}${s.maqam}`,
     L ? `   The Ear: ${made('ADD')} added, ${made('RENAME')} renamed, ${made('REMOVE')} removed (of ${(L.reading && L.reading.suggestions || []).length} suggested) · ${sp.length} tremolos, ${sp.filter((x) => x.way).length} played another way`
       : '   (made before the app kept a reading log)',
     L ? `   build ${L.build} · ${L.file.seconds ?? '?'} s of recording · read in ${L.steps['saved recording'] ?? '?'} s${L.errors.length ? ' · problems: ' + L.errors.join('; ') : ''}` : '',
