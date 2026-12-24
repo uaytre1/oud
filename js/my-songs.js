@@ -9,7 +9,7 @@ import { quietRepeats, forPractice } from './quiet-repeats.js';
 // on top. Nothing leaves the phone. Listen plays the notes with his own plucks (js/plucks.js; computer oud as fallback).
 import { uploadReceipt, interruptedMessage, readCleanedTrack } from './upload-recovery.js';
 import { resumeOn, pastStep, fingerprint, loadStep, saveStep, clearSteps, peekStep, markResumed } from './upload-resume.js';
-import { safeOn, whenGone, SAVE_REFUSED, STOPPED, NOT_LOADED } from './safe.js';
+import { safeOn, hold, ended, whenGone, SAVE_REFUSED, STOPPED, NOT_LOADED } from './safe.js';
 import { mediaStore } from './media.js';
 import { movieAudio } from './upload-movie-audio.js';
 import { zipBlob, shareFile } from './takes.js';
@@ -511,12 +511,14 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
   let job = null;          // { state: 'work' | 'done' | 'error', f, words, name, song, error, cancelWorker, saving }
   const view = () => $('#uploadView');
   let closeRegionPlayer = null;
-  const receipt = uploadReceipt(globalThis);
+  const receipt = uploadReceipt(globalThis, Date.now, safeOn('RESTART_SAID'));
   let request = 0;
-  function recover() {
-    const pending = receipt.take();
+  const recover = () => recoverFrom(receipt.take());
+  // RESTART_SAID: the page that read it was closed; asked after the first screen is drawn (the answer takes a moment)
+  const recoverClosed = async () => (safeOn('RESTART_SAID') ? recoverFrom(await receipt.takeClosed((made) => ended('oud.upload.' + made)), true) : false);
+  function recoverFrom(pending, closed = false) {
     if (!pending || job) return false;
-    const stopped = job = { state: 'error', error: interruptedMessage(pending) + (resumeOn() && !safeOn('KEPT_TRUE') && (pending.step === 'ear' || pending.step === 'trem') ? ' The notes found so far were kept, so it goes on from there.' : '') };   // UPLOAD_RESUME
+    const stopped = job = { state: 'error', error: interruptedMessage(pending, closed) + (resumeOn() && !safeOn('KEPT_TRUE') && (pending.step === 'ear' || pending.step === 'trem') ? ' The notes found so far were kept, so it goes on from there.' : '') };   // UPLOAD_RESUME
     if (resumeOn() && safeOn('KEPT_TRUE') && (pending.step === 'ear' || pending.step === 'trem')) peekStep().then((k) => {
       if (job !== stopped || !k || k.build !== build() || k.resumes >= 1) return;
       stopped.error += ' The notes found so far were kept, so it goes on from there.';
@@ -978,6 +980,7 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
     if (request !== ticket) return;
     const me = job = { state: 'work', made: new Date().toISOString(), again: !!again, f: 0, words: STEP_WORDS.open, name, startAt: Date.now(), took: {}, trace: [] };
     startStep(me, 'open');
+    const alive = safeOn('RESTART_SAID') ? hold('oud.upload.' + me.made) : null;   // RESTART_SAID: while it is held this reading lives, whatever another tab finds in storage
     // UPLOAD LOG (2026-12-03, the owner: "all upload logs can get saved and then an export all button with everything you
     // need to make this better"): saved with the song; leaves the phone only through Export all uploads (exportUploads)
     const T0 = performance.now(), log = { build: build(), made: me.made, readAgain: again ? { from: (again.log && again.log.build) || 'before upload logs', first: again.at || null } : undefined, file: { name: file.name || '', type: file.type || '', size: file.size || 0 }, steps: {}, errors: [] };
@@ -1278,6 +1281,7 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
       failed(me, e);
     } finally {
       clearInterval(me.tick);
+      alive?.then((free) => free && free());
       if (job === me) receipt.clear(me.made);
     }
   }
@@ -1300,5 +1304,5 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
     start(new File([media.blob], media.name || 'recording', { type: media.blob.type || '' }), rec);
     return true;
   }
-  return { render, start, readAgain, recover, busy: () => !!job && job.state === 'work' };
+  return { render, start, readAgain, recover, recoverClosed, busy: () => !!job && job.state === 'work' };
 }

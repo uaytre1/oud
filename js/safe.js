@@ -9,6 +9,7 @@ export const SAFE = {
   WORKER_LIFE: true,    // the reader's own process ends without a word (the phone took its memory): noticed at once through a Web Lock it holds, said, and Try again offered; before: the bar stood for ever
   PLAIN_WORDS: true,    // the reader broke or could not be loaded: said in plain words with Try again; before: "Uncaught RangeError ..." or "The analysis stopped."
   EAR_LIFE: true,       // the same for the second listening's process: what it still owed is rated on the page, by the same code; before: the bar stood for ever
+  RESTART_SAID: true,   // the app was closed (not only loaded again) while a recording was read: said at the next start, once, and never while another tab still reads it; before: nothing was said, also from a home-screen icon
 };
 export function safeOn(key) {
   let v = null;
@@ -33,5 +34,13 @@ export function whenGone(name, fn, locks = globalThis.navigator?.locks) {
   const c = new AbortController();
   try { locks.request(name, { signal: c.signal }, () => { if (!c.signal.aborted) fn(); }).catch(() => {}); } catch (_) { /* never noticed, as before */ }
   return () => c.abort();
+}
+// has the holder ended? true when the lock can be had within ms; false when it is held, or this browser has no locks (then nothing is claimed)
+export function ended(name, ms = 1500, locks = globalThis.navigator?.locks) {
+  return new Promise((res) => {
+    if (!locks) { res(false); return; }
+    const c = new AbortController(), t = setTimeout(() => { c.abort(); res(false); }, ms);
+    try { locks.request(name, { signal: c.signal }, () => { clearTimeout(t); res(true); }).catch(() => { clearTimeout(t); res(false); }); } catch (_) { clearTimeout(t); res(false); }
+  });
 }
 export const SAVE_REFUSED = 'Your song is finished but this phone did not save it. It may be out of space. Free some space without closing the app, then tap Save again.';

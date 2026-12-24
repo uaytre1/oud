@@ -4872,7 +4872,9 @@ initStudy();
   });
 }
 startIcons();   // one icon style for buttons (js/icons.js)
-if (upload.recover()) go('#/upload', true);
+const restarted = upload.recover();
+if (!restarted) upload.recoverClosed().then((yes) => { if (yes) { if (curScreen === 'uploadView') upload.render(); else go('#/upload', true); } }).catch((e) => noteErr(e, 'upload recovery'));   // RESTART_SAID (js/safe.js)
+if (restarted) go('#/upload', true);
 else if (!SAFE_START) route();
 else { try { route(); } catch (e) { noteErr(e, 'first screen ' + location.hash); go('#/', true); } }   // SAFE_START (2026-12-22): a lesson that cannot be drawn never keeps the app from starting: Today opens instead
 startErrlog(BUILD);   // ERRLOG (review T3): from here on every uncaught error is kept (index.html's guard shows the ones before)

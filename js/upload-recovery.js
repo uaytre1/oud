@@ -2,6 +2,9 @@
 // can also be recreated after a process exit and needs a durable receipt.
 // Never keep audio, a filename, the chart, or a user-entered title here.
 export const UPLOAD_RECEIPT = 'oud.upload.inFlight.v1';
+// RESTART_SAID (js/safe.js): a web page that was closed and opened again has a new, empty session storage, so a second
+// receipt lies in local storage. Another tab can see it: it is taken only when the page that wrote it has ended (its lock).
+export const UPLOAD_CLOSED = 'oud.upload.closed.v1';
 const EXPIRES = 24 * 60 * 60 * 1000;
 const steps = {
   open: 'opening the file',
@@ -11,22 +14,24 @@ const steps = {
   save: 'saving your song',
 };
 
-export function uploadReceipt(host, now = Date.now) {
+export function uploadReceipt(host, now = Date.now, closed = false) {
   const stores = [];
+  let lasting = null;
   try { stores.push(host.sessionStorage); } catch { /* private browser */ }
   try {
     if (host.Capacitor?.isNativePlatform?.() || host.location?.protocol === 'capacitor:') {
       stores.push(host.localStorage);
-    }
+    } else if (closed) lasting = host.localStorage;
   } catch { /* native storage unavailable */ }
   const remove = (store) => { try { store.removeItem(UPLOAD_RECEIPT); } catch { /* storage disabled */ } };
-  function take() {
+  const forget = (made) => { try { const raw = lasting?.getItem(UPLOAD_CLOSED); if (raw && JSON.parse(raw).made === made) lasting.removeItem(UPLOAD_CLOSED); } catch { /* no receipt */ } };
+  function take(from = stores, key = UPLOAD_RECEIPT) {
     let latest = null;
-    for (const store of stores) {
+    for (const store of from) {
       try {
-        const raw = store.getItem(UPLOAD_RECEIPT);
+        const raw = store.getItem(key);
         if (!raw) continue;
-        remove(store);
+        store.removeItem(key);
         const x = JSON.parse(raw);
         const age = now() - x.at;
         if (!Number.isSafeInteger(x.at) || age < 0 || age > EXPIRES ||
@@ -35,7 +40,16 @@ export function uploadReceipt(host, now = Date.now) {
         if (!latest || latest.at < x.at) latest = { at: x.at, step: x.step, made: x.made, again: x.again === true };
       } catch { /* ignore unavailable or malformed storage */ }
     }
+    if (latest && from === stores) forget(latest.made);
     return latest;
+  }
+  // the receipt of a page that has ended; gone(made): has it?
+  async function takeClosed(gone) {
+    let made = null;
+    try { made = JSON.parse(lasting?.getItem(UPLOAD_CLOSED) || 'null')?.made; } catch { made = null; }
+    if (typeof made !== 'string' || !await gone(made)) return null;
+    const x = take([lasting], UPLOAD_CLOSED);
+    return x && x.made === made ? x : null;
   }
   function mark(made, step, again = false) {
     if (!Object.hasOwn(steps, step)) return;
@@ -43,8 +57,10 @@ export function uploadReceipt(host, now = Date.now) {
     for (const store of stores) {
       try { store.setItem(UPLOAD_RECEIPT, data); } catch { /* the upload must still work */ }
     }
+    try { lasting?.setItem(UPLOAD_CLOSED, data); } catch { /* the upload must still work */ }
   }
   function clear(made) {
+    forget(made);
     for (const store of stores) {
       try {
         const raw = store.getItem(UPLOAD_RECEIPT);
@@ -52,13 +68,13 @@ export function uploadReceipt(host, now = Date.now) {
       } catch { /* no receipt */ }
     }
   }
-  return { mark, take, clear };
+  return { mark, take: () => take(), takeClosed, clear };
 }
 
-export function interruptedMessage(receipt) {
+export function interruptedMessage(receipt, closed = false) {
   const action = receipt.again ? 'Open your song and tap Read again.' : 'Choose the same file to try again.';
   const check = receipt.step === 'save' ? ' Check My songs first.' : '';
-  return `The app restarted while ${steps[receipt.step]}.${check} ${action}`;
+  return `The app ${closed ? 'was closed' : 'restarted'} while ${steps[receipt.step]}.${check} ${action}`;
 }
 
 // Core ML returns a mono, little-endian 16-bit track. Reject any partial

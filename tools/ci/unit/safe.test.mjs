@@ -142,3 +142,14 @@ const rated = async () => { const { rateAsync } = await import('../../../js/ear.
   assert.equal(got, undefined); letLockGo('oud.ear.'); await wait(400); return [got, rate(x, y)]; };
 test('a second listening that ends without a word: the same rating is made on the page', async () => { const [got, same] = await rated(); assert.deepEqual(got, same); });
 test('off: the rating never comes', off('EAR_LIFE', async () => { const [got] = await rated(); assert.equal(got, undefined); }));
+
+// ---- RESTART_SAID: the page is closed (its locks and its session storage go), and the app is opened again
+const closeWhile = async (dies = true) => { world.worker = 'hold'; const up = screen(); up.start(clip()); await until(() => world.workers[0]?.finish); await wait(20);
+  put('sessionStorage', memStore()); if (dies) letLockGo('oud.upload.'); const next = screen(); const boot = next.recover(), later = await next.recoverClosed(); next.render(); return { boot, later, next }; };
+test('closed while reading: the next start says so, once', async () => {
+  const r = await closeWhile(); assert.equal(r.boot, false); assert.equal(r.later, true); assert.match(text(), /The app was closed while finding the notes\. Choose the same file/);
+  assert.equal(await screen().recoverClosed(), false);
+});
+test('another tab that still reads is left alone', async () => { const r = await closeWhile(false); assert.equal(r.later, false); assert.ok(localStorage.getItem('oud.upload.closed.v1')); });
+test('a finished upload leaves nothing behind', async () => { const up = screen(); up.start(clip()); await ended(); await wait(20); assert.equal(localStorage.getItem('oud.upload.closed.v1'), null); assert.equal(held.has('oud.upload.'), false); });
+test('off: nothing is said', off('RESTART_SAID', async () => { const r = await closeWhile(); assert.equal(r.later, false); assert.doesNotMatch(text(), /closed/); }));
