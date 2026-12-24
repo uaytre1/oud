@@ -12,7 +12,8 @@ Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19*
 - The AI now has a design guide made from good apps, the owner's videos and professional rules, and a way to give each part of the app an honest score. The screens are at about 6.5 of 10.
 - For the owner to choose: a new Practice page and a new Tuner page (pictures only, nothing changed in the app).
 
-## 2026-12-25 (Claude): live 2026-12-23.958
+## 2026-12-25 (Claude): live 2026-12-23.959
+- 959: In an upload, Listen on one line with the real recording stops before the next line's first note and starts after the note before it.
 - 958: When the app moves a whole upload to the right key, the small ornament notes move with it.
 - 957: In a newly read or updated upload, the same note played again is one card with ×2, ×3 ..., and a note after another note never carries that mark.
 - 956: When an upload's notes are updated and its lines are cut in other places, the ticks go with the notes. A new line shows learned only when all of it was learned; a line learned in part shows as begun.

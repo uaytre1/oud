@@ -31,7 +31,14 @@ Private investigation only. No change to the published build. Upload interruptio
 - Design guide for every agent, `docs/memory/teaching-and-ui/design-words.md`: the owner's words (simple, professional, not flat ...) as exact changes, a tool screen apart from a show page, signs of AI, movement. Scores out of 10: `docs/memory/teaching-and-ui/critic-standard.md` (SCREENS 6.4 and 6.6; seven areas untried). Keyword detection unchanged on 136 test messages.
 - Two new looks wait for the owner's choice, nothing built: Practice and Tuner (private pictures in the team folder).
 
-## Live now: build 2026-12-23.958 (Claude, live since 25 December 2026, 02:36)
+## Live now: build 2026-12-23.959 (Claude, live since 25 December 2026, 02:38)
+- Cause: the end of the line was the next note itself, looked at once a frame, so its start was always heard; the beginning was fixed at 0.3 s before the first note.
+- `LINE_EDGE` (js/lesson-plan.js `lineEdge`, js/app.js `real.playNotes`), built on 24 December and measured again on this build with the app's own player on a made clock, 50 uploads at four speeds: next line's note heard at 21,504 of 21,504 line ends -> 0; the note before heard at 15,280 of 21,472 beginnings -> 160.
+- Price: the last note of a line rings about 0.2 s shorter (middle 0.37 -> 0.17 s), with a short fade. An iPhone page cannot fade a recording, it stops there. Not tried on a real phone.
+- On one phone off: localStorage `oudcoach.lineEdge` = `false`.
+- Way back: the restore tag before-959, or its switch off.
+
+## Before that: build 2026-12-23.958 (Claude, live since 25 December 2026, 02:36)
 - Cause: the key step renamed the notes and the tremolos, but not an ornament's neighbour, which is kept as a number and played by Listen.
 - `KEY_WITNESS.ORN_MIDI` (js/key-witness.js `moveOrnPitches`). 2 of 50 saved recordings are moved, 3 ornaments in them: all 3 were 2 half steps off, now 0.
 - Two unit tests from 24 December. Rare; not tested on a real phone.
