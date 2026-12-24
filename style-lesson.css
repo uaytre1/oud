@@ -581,6 +581,14 @@ html.capture #lesson #stage #strip .grp { flex-wrap: wrap; }
 #lesson[data-view=focus] #stage #strip :is(.chip, .grp) { flex: 0 0 auto; margin-bottom: 0; }
 #lesson[data-view=focus] #stage #strip .grp { flex-wrap: nowrap; }
 #lesson[data-view=focus] #stage #strip .br { display: none; }
+/* short phones: the name and S F one size smaller, so that the neck still ends above the bar (375 x 667: it ran up to 80 px too tall) */
+@media (max-height: 700px) {
+  #lesson[data-view=focus] #stage .big-next { display: none; }   /* the row above the neck already shows what comes next */
+  #lesson[data-view=focus] #stage .note-box { font-size: var(--t-d1); }
+  #lesson[data-view=focus] #stage .lv-pair { min-height: 64px; font-size: var(--t-d2); }
+  #lesson[data-view=focus] #stage #strip { margin-top: 0; padding-bottom: 4px; }
+}
+@media (max-height: 660px) { #lesson[data-view=focus] #stage .lv-pair { min-height: 48px; font-size: var(--t-d1); } }
 /* Moves: the list in place of the big note and the line */
 #lesson[data-view=moves] #stage :is(.note-box, #strip, .big-next) { display: none; }
 #lesson[data-view=moves] #stage .big { justify-content: flex-start; }
