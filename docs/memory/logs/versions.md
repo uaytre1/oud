@@ -9,6 +9,7 @@ forgotten and each can be taken back alone). Older ones: `STATE.md`. All switche
 
 | Version | Date | What changed | Switches | Tag of the version before it |
 |---|---|---|---|---|
+| 938 | 2026-12-23 | Right names, strings and finger places on every screen; an unsure note or maqam is never shown as sure | SHOW | restore/before-938 |
 | 937 | 2026-12-23 | uploads: a tremolo no longer swallows the single notes before it or a neighbour of another pitch; it starts where the player's strokes start. No note changes | TREM_TRIM | restore/before-937 |
 | 936 | 2026-12-23 | the tuner: a fading string stays that string. The lower strings hum an octave under it, and string 2 was called string 5 in 37 to 49 % of its ringing on the owner's oud; now 0 to 5 % | RING_UNDER | restore/before-936 |
 | 935 | 2026-12-23 | uploads: a tremolo (×N رش) is shown only when its picks are really in the sound; before, a chip could say ×17 where five were played. No note changes | TREM_TRUE | restore/before-935 |
