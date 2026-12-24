@@ -13,11 +13,17 @@ The public release did not change. The private 906 trial includes reversible end
 Private investigation only. No change to the published build. Upload interruptions can return to the file picker or the matching committed result. Memory and recognition have separate comparisons. Check the private validation report before selecting a change for release.
 
 ## Owner questions parked (overnight 2026-12-12, Claude)
-- Usage rule (owner, 2026-12-13): work until the weekly usage reaches 80% (was 70%), then release only what passes, note the state here, and end. Tests: short; medium (10 min max) only when needed; long only when he asks.
+- Usage rule (owner, 2026-12-13): work until the weekly usage reaches 90% (owner, 2026-12-19; it was 80%, before that 70%), then release only what passes, note the state here, and end. Tests: short; medium (10 min max) only when needed; long only when he asks.
 - SwiftF0 (ONNX, MIT) as a fourth pitch voter, lab only: needs a download from the internet. OK to download it?
 - Speech transcripts of the 7 ornament videos: ANSWERED YES (owner, 2026-12-12): mlx-whisper + whisper-large-v3-turbo, language Arabic; each spoken note name is checked against the measured pitch before it becomes a label.
 - More videos (2026-12-13, lead): a named mordent (Oud Soloist part two), the reversed risha slowly with down / up said, slides and vibrato without talking, and 20 down + 20 up plucks on one note would let these be labelled (research/technique-videos-2026-12-13/TECHNIQUES.md section F).
 - By ear (critic, 2026-12-12): (1) your ±0.45 "right" window accepts Bayati's مي½♭ anywhere between مي♭ and مي; tighten to ±0.30 on quarter tones? (2) Fade the higher/lower help in Blind round 3 and in Review (research says less help sticks better)? (3) Fold the new echo game into the existing "Notes by ear" practice (with the drone) instead of a third by-ear game?
+
+## 25 December 2026 (Claude): how the agents work, no app change
+- On main, app still build 948: each reply starts with what runs; the night page is shown again after a chat was shortened and holds the night's chat while goals are open; the owner's repeated wishes load at every Claude start (`docs/memory/core/standing-rules.md`).
+- Tested with unit tests and made-up nights. Not tested: a real night, Codex (it needs the owner's `/hooks` yes once).
+- Found by a fresh review, not fixed: "Tighten" on a right low فا with 5 strings; "Clean!" after a wrong note; a computer voice read as a song; Update the notes can lose corrections; under 12 confident notes 948's maqam check does not run, so a wrong "sure" is still possible there.
+- Way back: tag before-words-1225.
 
 ## Live now: build 2026-12-23.948 (Claude, live since 24 December 2026, 23:14)
 - `MAQAM_SURE` on (js/maqam-judge.js, third form). Whole written songs with mistakes, 162: sure and wrong 9, now 2; sure and right 62, now 46. Short cuts, 2,190: sure and wrong 159, now 20; sure and right 162, now 106.
