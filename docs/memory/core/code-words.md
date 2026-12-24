@@ -20,6 +20,7 @@ How strict a line in a brief is (RFC 2119): **MUST** has no exceptions. **SHOULD
 | know where we are before changing | BASELINE |
 | change something I already like, safely | MOC |
 | find the real reason | RCA |
+| why is the number stuck | ERROR ANALYSIS |
 | this breaks our standard | NCR |
 | stop and wait for my yes | HOLD POINT |
 | show me, but carry on | WITNESS POINT |
@@ -91,6 +92,18 @@ Hears: find the reason, find why, find out why, whats the cause, dont keep guess
 6. Add a check that would have caught it.
 
 PROOF: `RCA: cause ..., proven by ..., fixed in ..., also checked ..., new check ...`
+
+### ERROR ANALYSIS
+Say: error analysis
+Hears: why is it stuck, why is the score not going up
+Before any new idea for a score that stands still. From saved results: no new code, no new readings. Never from the held-out set.
+1. Check the truth first: does the answer sheet belong to this very performance? Sheet and scorer faults are their own group.
+2. Take every mistake, or a random 50 when there are more. One main cause each, marked measured, likely or unknown.
+3. Name the step of the program where it went wrong: compare the result before and after each step.
+4. Group the causes and count them, biggest first, each with the most it could give, out of which total, and what was tried before.
+5. Work on the biggest group the app can fix. Name the smallest test that decides it.
+
+PROOF: `ERROR ANALYSIS: ... mistakes, biggest group ... (...), at most ... of ..., test ...`
 
 ### NCR
 Say: NCR, non-conformance
