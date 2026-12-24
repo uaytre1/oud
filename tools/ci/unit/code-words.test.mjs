@@ -38,6 +38,11 @@ test('"until it is perfect" runs the loop that always ends', () => {
   assert.match(say('keep looping until it gets it perfect'), /- GAUNTLET LOOP/);
   assert.match(say('gauntlet loop'), /after 3 rounds in a row without a gain/);
 });
+test('everyday words are heard, also for the words of agent-protocols.md', () => {
+  for (const [said, word] of [['im gonna go to sleep now', /NIGHT SHIFT/], ['im scared it will forget', /FRESH CHAT CHECK/], ['it is still not fixed', /DOOM LOOP/],
+    ['make it better', /REFERENCE HUNT/], ['too much stuff on the page', /DIRECTIONAL VERBS/], ['are you sure', /PROOF OF WORK/]])
+    assert.match(say(said).split('HIS WORDS, TRANSLATED')[1] || '', word, said);
+});
 test('Claude gets the same words as Codex', () => {
   assert.match(say('error analysis', 'agent_guard.py'), /Group the causes and count them/);
 });

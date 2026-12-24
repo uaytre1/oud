@@ -154,6 +154,8 @@ def build_startup_brief(agy, skey):
         parts.append('=== PEER MAILBOX ===\n' + '\n\n'.join(msg_lines))
         st['seen_msgs'] = sorted(seen)[-40:]
     write_state(skey, st)
+    if not agy:
+        parts = [x for x in (night_start(skey), situations()) if x] + parts
     return '\n\n'.join(parts)
 
 
@@ -190,6 +192,7 @@ def code_word_steps(prompt):
         doc = '\n'.join(f.read_text(encoding='utf-8') for f in (core, more) if f.exists())
         plain = ' ' + re.sub(r'[^a-z0-9]+', ' ', re.sub(r"['\u2019]", '', text.lower())) + ' '
         hits, likely, seen = [], [], set()
+        also = {k.strip().lower(): v for k, v in re.findall(r'^Also (.+?): (.+)$', doc, re.M)}   # more ways he says it, for any word
         for sec in re.split(r'\n(?=##)', doc):
             say = re.search(r'^Say: (.+)$', sec, re.M)
             if not sec.startswith('### ') or not say:
@@ -206,9 +209,10 @@ def code_word_steps(prompt):
                     break
             else:
                 hears = re.search(r'^Hears: (.+)$', sec, re.M)
+                ways = ','.join(([hears.group(1)] if hears else []) + [also[n] for n in sorted(names) if n in also])
                 # "dont wait for my answer" is the opposite of "wait for my": a phrase right after a "no" word does not count
-                said = next((h.strip() for h in hears.group(1).split(',')
-                             if re.search(r'(?<! dont)(?<! not)(?<! no)(?<! never)(?<! without) ' + re.escape(h.strip()) + ' ', plain)), '') if hears else ''
+                said = next((h.strip() for h in ways.split(',')
+                             if re.search(r'(?<! dont)(?<! not)(?<! no)(?<! never)(?<! without) ' + re.escape(h.strip()) + ' ', plain)), '') if ways else ''
                 if said:
                     likely.append(f'- {sec[4:].splitlines()[0]} (he said "{said}")')
         hint = ('=== HIS WORDS, TRANSLATED (docs/memory/core/code-words.md, tools/guard/agent-protocols.md) ===\n'
@@ -238,7 +242,8 @@ def words_note(prompt):
         rows = [r for r in re.findall(r'^\| (.+?) \| (.+?) \|$', table, re.M)]
         note = ('=== WHAT RUNS (owner, 2026-12-25) ===\n'
                 'Start your reply to him with one line: "Running: <word> (<what that means, in plain words>)", or "Running: nothing special". '
-                'Name only what you really do now; if it goes on from before, say "Running: still <word>". '
+                'Lean towards naming one: he would rather see a wrong guess than a missed one (a guess alone never publishes, deletes or redesigns). '
+                'He never picks a loop or a method, you do. Name only what you really do now; if it goes on from before, say "Running: still <word>". '
                 'Choose by what he means, not by his exact words: any phrase match added under this list can be wrong. '
                 'Name at most two processes. The line comes first, before you open any file; then read the steps in docs/memory/core/code-words.md, or, '
                 'if the word is not there, in tools/guard/agent-protocols.md (our own version wins). Tell him the result in plain words, no jargon.\n'
@@ -246,6 +251,78 @@ def words_note(prompt):
     except Exception:
         note = ''
     return '\n\n'.join(x for x in (note, code_word_steps(prompt)) if x)
+
+
+def situations():
+    """The words nobody says: the agent starts them itself (the second table in code-words.md). Shown at each start and after the chat was shortened."""
+    try:
+        doc = (REPO / 'docs' / 'memory' / 'core' / 'code-words.md').read_text(encoding='utf-8')
+        return '=== START THESE YOURSELF (he never asks for them) ===\n' + doc.split('| When this happens | Do |', 1)[1].split('\n\n', 1)[0].split('\n', 2)[2]
+    except Exception:
+        return ''
+
+
+# ---- The night page (owner, 2026-12-25: "I'm scared it will ... forget the stuff"). One page on disk holds the night; the chat that
+# writes it runs it. It comes back after the chat was shortened, and that chat is not let go while goals are open. Other chats are left alone.
+NIGHT_OWNER = STATE_DIR / 'night-owner'
+
+
+def night_page():
+    return pathlib.Path(os.environ.get('OUD_TONIGHT') or REPO.parent / 'HANDOVER' / 'TONIGHT.md')
+
+
+def night():
+    """(text, open goals) while a night is on, else ('', [])."""
+    try:
+        text = night_page().read_text(encoding='utf-8')
+        if not re.search(r'^Status: ON\b', text, re.M):
+            return '', []
+        return text, re.findall(r'^- \[ \] (.+)$', text, re.M)
+    except Exception:
+        return '', []
+
+
+def is_night_chat(skey):
+    try:
+        return NIGHT_OWNER.read_text(encoding='utf-8') == skey
+    except Exception:
+        return False
+
+
+def night_start(skey):
+    text, goals = night()
+    if not text:
+        return ''
+    if is_night_chat(skey):
+        return ('=== YOU ARE RUNNING THE NIGHT (HANDOVER/TONIGHT.md, the whole page) ===\n'
+                'The chat may have been shortened: trust this page over your memory. Check that the wake-ups still exist (CronList). Go on with the first open goal.\n\n' + text[:7000])
+    return ('=== A NIGHT RUN IS ON IN ANOTHER CHAT ===\nPage: HANDOVER/TONIGHT.md. Do not edit it or touch its goals. '
+            'Only if the owner asks you to take the night over: write your start time in it, then it is yours.')
+
+
+def night_line(skey):
+    text, goals = night()
+    if not text or not is_night_chat(skey):
+        return ''
+    return (f'=== THE NIGHT IS ON (HANDOVER/TONIGHT.md, {len(goals)} open) ===\n' + (f'Next: {goals[0][:200]}\n' if goals else 'All goals are closed: write the morning report, set "Status: OFF".\n')
+            + 'After every step update the page: what is done, what is half done (branch, commit), the next exact step. If a "Waiting:" line is over, delete it.')
+
+
+def night_stop(skey):
+    """Why the night's chat may not stop yet, or ''. Lets go after 3 tries with no change to the page, so it can never circle for ever."""
+    text, goals = night()
+    if not goals or not is_night_chat(skey) or re.search(r'^Waiting: \S', text, re.M):
+        return ''
+    st = read_state(skey)
+    stamp = night_page().stat().st_mtime
+    tries = st.get('night_tries', 0) + 1 if st.get('night_stamp') == stamp else 1
+    st['night_stamp'], st['night_tries'] = stamp, tries
+    write_state(skey, st)
+    if tries > 3:
+        return ''
+    return (f'The night is not finished: {len(goals)} open. Next: {goals[0][:200]}\nGo on with it and keep HANDOVER/TONIGHT.md true. '
+            'Tick what is done [x], mark what needs him [!] with your recommendation. If only a helper, a long run or the usage limit holds you up, write '
+            '"Waiting: <what>, wake-up at <time>" on the page (and make sure that wake-up exists), then stop. If he said stop, set "Status: OFF".')
 
 
 def record_reads_from_tool(p, agy, skey):
@@ -323,6 +400,12 @@ def check_pre_tool(p, agy, skey):
     rp = rel_path(raw)
     if not rp:
         return None
+    if not agy and pathlib.Path(raw).expanduser().resolve() == night_page().resolve():   # the chat that writes the night page runs the night
+        try:
+            NIGHT_OWNER.write_text(skey, encoding='utf-8')
+        except Exception:
+            pass
+        return None
 
     # 1. Hard-protected frozen baselines
     if rp.startswith('tools/fable/original/'):
@@ -362,7 +445,7 @@ def main():
     if ev in ('PreInvocation', 'UserPromptSubmit'):
         fresh = check_new_messages(agy, skey)
         if not agy:
-            fresh = '\n\n'.join(x for x in (fresh, words_note(p.get('prompt'))) if x)
+            fresh = '\n\n'.join(x for x in (fresh, night_line(skey), words_note(p.get('prompt'))) if x)
         if agy:
             steps = [{'systemMessage': {'systemMessage': fresh}}] if fresh else []
             print(json.dumps({'injectSteps': steps}))
@@ -395,6 +478,10 @@ def main():
     if ev == 'Stop':
         if agy:
             print(json.dumps({'decision': 'allow'}))
+            return 0
+        more = night_stop(skey)
+        if more:
+            print(json.dumps({'decision': 'block', 'reason': more}))
             return 0
         # Reminder, once per session (owner, 2026-11-28: agents lose track; Fable's tidy-up step c): when code was
         # committed or changed after the last update of STATE.md / DASHBOARD.md / the log, say so before stopping.

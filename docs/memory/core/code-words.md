@@ -41,6 +41,46 @@ How strict a line in a brief is (RFC 2119): **MUST** has no exceptions. **SHOULD
 | make the papers match reality | AS-BUILT |
 | don't repeat mistakes | LESSONS LEARNED |
 
+## Words nobody says: the agent starts them itself
+
+The owner never asks for these. When the situation is there, do them and name them in the "Running:" line. Where the steps in
+`tools/guard/agent-protocols.md` ask for new files (prd.json, progress.txt, HANDOFF.md), use the files this project already has.
+
+| When this happens | Do |
+|---|---|
+| work must be repeated until good, and a number judges it (the exam, speed) | RATCHET, with our bar: more than 2 notes better, no song worse, no more invented notes |
+| ... and the eye or ear judges it (a screen, a sound) | GAUNTLET LOOP |
+| ... and it is a list of separate jobs, too long for one chat | RALPH LOOP: one job, one commit, state on disk |
+| ... and a written rule judges it (a text, a checklist) | EVALUATOR-OPTIMIZER, at most 3 rounds |
+| the same thing failed 3 times | DOOM LOOP: stop that way, write it in the failed list, take another way or the next job |
+| a number went up on the material it was built on | OVERFIT CHECK |
+| you are about to say "done" | PROOF OF WORK |
+| a screen was changed | VISUAL FEEDBACK LOOP: phone size, the busiest screen |
+| a job has more than about 5 steps | RECITATION: keep the list in the job's own Markdown file and tick it |
+| the chat is more than half full and work goes on | write the state down now: done, half done (branch, commit), next exact step |
+| the chat was shortened, the next job is different, or a night or review is next | FRESH CHAT CHECK; if yes, HANDOVER first, then one line for him to paste |
+| something big was finished | FRESH-EYES REVIEW by an agent that did not build it |
+
+## More ways he says it
+
+Extra phrases for any word, also those of `tools/guard/agent-protocols.md` (that file stays as he gave it). On the sensitive side on purpose
+(owner, 2026-12-25: "sensitive, even if it gets me wrong"). When a guess was wrong, change it here.
+
+Also gauntlet loop: keep going until, keep improving, really really good, make it really good, make it amazing, make it perfect, get it perfect, as good as it can, looping
+Also reference hunt: make it better, make it nicer, look nicer, look better, looks ugly, looks boring, look professional, more professional, no idea what i want, dont know what i want, dont know how it should look
+Also rca: still wrong, sounds wrong, wrong again, why does it keep, why does this keep, why is it doing, why is this, whats the problem, keeps happening, keep happening, fix that, didnt work, doesnt work, not working
+Also error analysis: more accurate, the accuracy, the numbers, the percentage, number up, score up, wrong notes, missed notes, missing notes, extra notes
+Also night shift: go to sleep, going to sleep, gonna sleep, gonna go to sleep, off to bed, go to bed, good night, goodnight, all night, for the night, night run, when i sleep, while im asleep, until i wake up, before i wake up
+Also fresh chat check: start a fresh chat, start a new chat, another chat, chat is full, you forgot, you keep forgetting, it will forget, forget the stuff, doesnt forget, dont forget, lose the context, run out of context, the context
+Also doom loop: again and again, over and over, still not fixed, how many times, same mistake, same problem
+Also proof of work: is it done, is it finished, did you test, did you finish, does it work, make sure it works, make it work, are you sure
+Also fresh eyes: check everything, check the whole app, check the app, review the app, review everything, anything wrong with
+Also bisect: worked yesterday, it was working, stopped working, was fine before, broke
+Also distill: too much stuff, too much on, too busy, messy, cluttered, too many
+Also moc: be careful with, dont change the, keep the rest, without changing
+Also baseline: is it better, did it improve, how good is it, compare it
+Also stop work: stop everything, stop the work
+
 ## Before the work
 
 ### TOOLBOX TALK
@@ -252,7 +292,14 @@ PROOF: `HANDOVER: file ..., said back by ..., corrections ...`
 Say: night shift, night run, AFK
 Hears: im going to sleep, going to bed, while i sleep, overnight
 Our version, in place of the one in `tools/guard/agent-protocols.md`. The `/overnight` routine and the newest standing orders lead.
-1. Write one page first: goals in order, publish yes or no, the screens to repair by name, usage stops, number of helpers.
+His going to sleep is the whole order: set all of this up without asking. It also ends an older pause, unless he says otherwise.
+0. Set up: (a) the page HANDOVER/TONIGHT.md in the team folder, written with the Edit or Write tool (the chat that writes it runs the night):
+   `Status: ON`, the goals in order as `- [ ]` lines, publish yes or no, screens to repair by name, usage stops, number of helpers, and
+   "Where I am". If a page with `Status: READY` waits there, use it. No goals given: take them from the newest handover and `TODO.md`.
+   (b) The Mac kept awake, and one line to him if it is not on the charger. (c) Two wake-ups an hour that say "Night check: read
+   HANDOVER/TONIGHT.md and go on" (they also bring the work back after a usage limit).
+1. After every step, update the page: done, half done (branch, commit), next exact step. The guard shows it again after the chat was
+   shortened, and does not let that chat stop while goals are open. Set `Status: OFF` when the goals are closed or he says stop.
 2. Spend the first two hours on what is nearly ready. Then at most two new ideas, chosen by ERROR ANALYSIS.
 3. A gain counts only above 2 notes, with no song worse and no more invented notes. Check it on recordings it was not built on.
 4. After 3 failed tries: save the try on its branch, write it in the failed list, take the next task.
