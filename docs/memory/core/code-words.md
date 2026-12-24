@@ -109,7 +109,7 @@ For a screen he does not like, or wants better, when he cannot say how. The agen
 0. Was the screen changed lately? Show it beside the one before and ask if the old one was better: going back is the cheapest mend. Did he say
    what is wrong (crowded, plain, too small)? Then DIRECTIONAL VERBS, that one thing only. Neither: go on here.
 1. Name the ONE screen and what the player does there. If he did not name it, pick the one that hurts most and say why.
-2. Find real, professional, well-known apps that do the same job. No concept pictures. Open each one and take a picture at phone size.
+2. Look in the team's private folder of saved app pictures first (in the team folder: Support, State, design-references, its README says what to borrow), then find more real, well-known apps that do the same job. No concept pictures. Save new ones there.
 3. Show him 3 side by side, each with one plain line: what we would borrow. Recommend one. Change nothing yet.
 4. Ask one question: which one do you like, or none? At night: leave the 3 for the morning and go on with other work.
 5. After his choice: change that one screen, keep what he already likes, show before and after at phone size.
@@ -123,7 +123,8 @@ Our version of the one in `tools/guard/agent-protocols.md`: it does not wait for
 1. Name what it is measured against, and take the BASELINE (number or picture) before the first change: a screen against one real app and `docs/memory/teaching-and-ui/quality.md`,
    the notes against the exam, tuner and listening by right strings and seconds to answer, the sound against a real oud. He may choose; if he is away, pick one and say why.
 2. Build one round. Run the tests.
-3. A fresh agent that did not build it compares the two without knowing which is ours, and names the one biggest gap. For notes the exam is the judge.
+3. A fresh agent that did not build it judges. For a score use `docs/memory/teaching-and-ui/critic-standard.md`: its tool writes the critic's message, the critic only measures, the tool counts. Never write that message yourself.
+   Or it compares the two without knowing which is ours, and names the one biggest gap. For notes the exam is the judge.
 4. Fix only that gap and go round again. Keep a round only if it is better and nothing else got worse.
 5. Stop when ours wins, or after 3 rounds in a row without a gain. "Perfect" is never claimed: say how far it got and what is left.
 A new look of a screen still waits for his yes before it goes live.
