@@ -599,7 +599,7 @@ export class Listener {
   }
 
   // OUD_EAR (js/oud-ear.js): a second tap on the raw sound for the ear in `this.ear`; taken off again when there is none, also while the
-  // microphone runs on from one take to the next. Without an ear the microphone works as before
+  // microphone runs on from one take to the next. Without an ear, and with a closed one, the microphone works as before
   _wear() {
     if (!this.ear) { if (this.earTap) { this.earTap.disconnect(); this.earTap = null; this.earBuf = this.earHold = this.earSaid = null; } return; }
     if (this.earTap || !this.src) return;
@@ -611,7 +611,7 @@ export class Listener {
   // OUD_EAR (without `ear` a note goes straight out): the pitches the lesson waits for now
   // (what was told before a new question has answered the old one: the same pluck never answers twice)
   // match = the lesson's own test (is this pitch the asked note?), so that the ear never doubts what the lesson would tick for another reason
-  ask(midis, match = null) { if (this.ear) { this.ear.ask(midis); this.earMatch = match; for (const q of this.earSaid || []) q.old = true; } }
+  ask(midis, match = null) { if (this.ear) { this.ear.tuned(REF); this.ear.ask(midis); this.earMatch = match; for (const q of this.earSaid || []) q.old = true; } }
   // While the ear is closed (any room that is not loud) every note goes straight out, as without it. Open: while a note is asked, a note at another
   // pitch (a mistake, if it is one) first gets a second opinion: is there an oud string of that pitch at all? In a loud room the asked note
   // gets it too. The first look is there by the time the note is known, so a clear pluck goes out at once
@@ -622,7 +622,7 @@ export class Listener {
     }
     this.onNote && this.onNote(n);
   }
-  _gone(n) { if (!this.ear.want.length || !(n.rise >= 20)) return false; this.earTap.getFloatTimeDomainData(this.earBuf); return this.ear.gone(n, this.earBuf, audioCtx().currentTime); }   // a knock on the wood
+  _gone(n) { if (!this.ear.open || !this.ear.want.length || !(n.rise >= 20)) return false; this.earTap.getFloatTimeDomainData(this.earBuf); return this.ear.gone(n, this.earBuf, audioCtx().currentTime); }   // a knock on the wood
   _hold(n, weak = false) { this.earHold.push(weak ? { ...n, held: 'weak' } : n); this.earAt = -1; this._second(); }
   // A weak note may answer too (it counts when it was plucked), so the asked one gets the same second opinion; in a loud room any other is noise
   _outWeak(n) {

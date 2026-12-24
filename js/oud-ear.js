@@ -92,7 +92,8 @@ function power(x, lo, hi, rate) {
   const y = Float32Array.from(x), C = new Float64Array(x.length + 1); for (const [high, f] of [[1, lo], [0, Math.min(hi, .45 * rate)], [1, lo], [0, Math.min(hi, .45 * rate)]]) { const w = 2 * Math.PI * f / rate, a = Math.sin(w) / 1.414, c = Math.cos(w), a0 = 1 + a, b1 = high ? -(1 + c) : 1 - c, b0 = high ? (1 + c) / 2 : (1 - c) / 2, a1 = -2 * c, a2 = 1 - a; let x1 = 0, x2 = 0, y1 = 0, y2 = 0; for (let i = 0; i < y.length; i++) { const v = y[i], o = (b0 * v + b1 * x1 + b0 * x2 - a1 * y1 - a2 * y2) / a0; x2 = x1; x1 = v; y2 = y1; y1 = o; y[i] = o; } }
   for (let i = 0; i < y.length; i++) C[i + 1] = C[i] + y[i] * y[i]; return C;
 }
-export const hz = (midi) => 440 * 2 ** ((midi - 69) / 12);
+let A4 = 440;   // the tuning that is set (js/audio.js REF): the note numbers of the lesson count from it, see OudEar.tuned
+export const hz = (midi) => A4 * 2 ** ((midi - 69) / 12);
 export const LINES = 10, BACK = 7;   // lines looked at; the look before the moment ends 0.15 s before the look after it
 export const HALF = (LOOK / 2 + 6) / 12000;   // from the moment of a pluck to the middle of the first look that holds nothing else (s)
 // how loud each line of an oud pluck is, by its height alone (one curve through 1,280 lines of 128 of his plucks; a line lies about 7 dB
@@ -237,6 +238,8 @@ export class OudEar {
   // buf, end = the newest sound and the audio clock at its end
   gone(n, buf, end) { if (!KNOCK_GONE || !(n.rise >= 20)) return false; this.E.buf = buf; this.E.end = end; return this.E.blow(n.t)[2] > 14; }
   clicked(t) { let r = 0; for (const [u, v] of this.clicks) if (Math.abs(u - t) < .06) r = Math.max(r, v); return r; }
+  // the oud's A in hertz: with 390 set, the asked دو lies 2 half steps lower, and so do its lines
+  tuned(a) { if (a === A4) return; A4 = a; this.past.clear(); this.votes.clear(); this.noise = DECOYS.map((m) => new Track(this.E, m, 0)); }
   // the pitches the lesson waits for now (midi numbers, quarter tones too); an empty list = nothing is asked
   ask(list) { this.want = [...list]; for (const m of [...this.past.keys()]) if (!this.want.includes(m)) this.past.delete(m); }
   // what the detector heard: a note (kind 2), a weak one (1, or 0.5 when it was no pluck), and the click of a pick

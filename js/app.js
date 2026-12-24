@@ -1,5 +1,5 @@
 import { createContrast } from './two-notes.js';
-import { OUD_EAR, OudEar } from './oud-ear.js';
+import { OUD_EAR, EAR_AUTO, OudEar } from './oud-ear.js';
 import { forPractice } from './quiet-repeats.js';
 import { createInstrumentStudy } from './instrument.js';
 import { hintNotes } from './by-ear-core.js';
@@ -3247,7 +3247,7 @@ const practice = {
     // gen guards against leaving the screen while the permission prompt is open (from Codex's review)
     const gen = ++this.gen; this.starting = true;
     const previousStream = listener.stream;
-    listener.ear = OUD_EAR && mode === 'wait' ? (this.ear ||= new OudEar()).button(store.get('noisyRoom', false)) : null;   // OUD_EAR: only Slowly waits for a note
+    listener.ear = OUD_EAR && mode === 'wait' && (EAR_AUTO || store.get('noisyRoom', false)) ? (this.ear ||= new OudEar()).button(store.get('noisyRoom', false)) : null;   // OUD_EAR: only Slowly waits for a note
     try { if (!(await listener.start()) || gen !== this.gen) return; }
     catch (e) {
       if (gen === this.gen) stopNoteSpeech();
