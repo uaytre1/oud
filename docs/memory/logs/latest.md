@@ -124,6 +124,15 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 
 # The last seven days (newest first)
 
+### 2026-12-25 (third) [claude] The words are learned from the owner's messages; a loop is not dropped; usage plan and oud wishes are rules (no app change, build 948)
+- Changed: `tools/guard/word_guess.py` (new: learns from judged messages; those and the model stay in the private team folder), `tools/guard/agent_guard.py`
+  (the "Running:" word is read back from the chat itself, its steps return after a chat was shortened, a loop is asked about once after each message),
+  `docs/memory/core/standing-rules.md` (points 20 to 37: usage plan, oud wishes), `docs/memory/core/code-words.md` (disliking a design starts REFERENCE HUNT).
+- Measured on messages not learned from: phrases alone 40 %, phrases plus up to 4 guesses 70 % had a right word among them. A fresh agent choosing from
+  them had the judge's word in 35 of 40 (23 of 40 before, other messages) and named something on 13 of 20 that need nothing. The shipped version learned from all 1,422.
+- Teach it when a guess was wrong: `python3 tools/guard/word_guess.py add "<message>" "WORD"`.
+- Tested: all unit tests; each message costs about 0.2 s. Not tested: a real night, Codex.
+
 ### 2026-12-25 (later) [claude] The night does not forget; what he repeats is a rule; the words are heard better (no app change, still build 948)
 - Changed: `tools/guard/agent_guard.py`: the night page (HANDOVER/TONIGHT.md in the team folder) is shown again after a chat was shortened, and the
   night's chat is not let go while goals are open (at most 3 times without a change, or when it writes what it waits for). At each start:

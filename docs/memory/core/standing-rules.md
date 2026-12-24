@@ -9,7 +9,7 @@ start of each Claude chat and again after a chat was shortened. A newer word of 
 
 ## Always
 1. Keep going until the work is finished or they say stop. A finished task, a usage limit or silence is not a stop. (about 64 messages)
-2. Watch the usage yourself, the 5-hour window and the week. Pace it; do not ask them to check. (61)
+2. Manage the usage yourself by the plan below: all of the 5-hour window used well by its end, nothing cut off half way. (61)
 3. Reply short and in plain words, for a phone. Answer every question they asked first, then go on working. (50)
 4. Say how it stands without being asked: done, in work, left, what needs them. (39)
 5. Write it down as you go: every wish, decision and finding, in the file where this project keeps it. One list, finished items out. (50)
@@ -29,5 +29,30 @@ start of each Claude chat and again after a chat was shortened. A newer word of 
 17. "I'm going to sleep" is enough. Mac awake, wake-ups set, the page HANDOVER/TONIGHT.md on, helpers busy. Do not wait for an answer. (33)
 18. After a usage limit, go on by yourself at the reset. (part of 1)
 19. In the morning: what is live, the score before and after, what failed, what needs them. (part of 4)
+
+## Usage, the 5-hour window (owner, 25 December 2026)
+Look at every wake-up and before each new job. Compare what is used with how much of the 5 hours has passed.
+20. Used less than the time that passed: work harder. Up to 3 helpers, the heavy jobs now.
+21. Used about 15 points more than the time that passed: slower. One helper, short replies, the Mac's own long tests.
+22. The last hour and more than a quarter left: use it. Start every ready job that can finish in time, if the week allows it.
+23. At 85 % used, or in the last 20 minutes: start nothing new. Commit, write done, half done and the next exact step on the night page or in the job's
+    file, start a long test that needs no usage, and set a wake-up 5 minutes after the reset. Then go on from that line.
+24. The week: stop at 90 %. What is left, shared over the days left, is the limit of a day.
+
+## The oud app: what they ask for again and again
+25. Upload: names and maqam right first, then tremolo and fast picks. No extra, missed or wrongly named note. Unsure is better than wrong, but a real soft or fast note is never deleted. (about 145)
+26. A mend of the reader must help other recordings too, not only the one they reported. The answer sheet may be wrong: check it blind. (30)
+27. Screens calm and readable at a glance with the oud in hand. One new thing goes in one place; look at the busiest screen at phone size before release. (80)
+28. Keep the look they like. Add only what was asked; a new look waits for their yes; older versions are kept. (10)
+29. String and finger always clear, small and once (S1 · F1); strings 1 to 5 are دو صول ري لا فا. (40)
+30. Motion smooth and quiet: nothing jumps, snaps or covers a note. (40)
+31. Time to get ready before a phrase starts or starts again. (11)
+32. The sound like a real oud in a person's hands: no buzz, hiss, odd pause or rushing. A note rings until its string is struck again; ringing is not a new note. (82)
+33. The tuner and live listening answer at once, never stop hearing, never ignore a string, and follow the tuning that is set. (44)
+34. Beginner first: one clear next step; playing and songs before side things. Simple mode keeps the song and drops only real decoration. (70)
+35. Songs only when checked against a second source and good to hear, in short lines of 3 to 5 cards. A high score is not proof. (20)
+36. Sound or note changes come with a sample they can play, plainly named. (30)
+37. Web first, the Xcode copy too when it is not on hold; each change with a switch and a way back. (11)
+"Weird", "off", "jumpy", "crowded", "looks made fast" are fault reports: find the cause, do not ask what they mean first.
 
 What they said most often was forgotten: the work stopped at night, a request got lost, something was built that already existed, nothing said that a build was out.

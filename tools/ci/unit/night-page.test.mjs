@@ -54,3 +54,31 @@ test('each start brings the rules he should never have to repeat, without the co
   assert.match(t, /START THESE YOURSELF/);
   assert.doesNotMatch(t, /\(61\)|part of 1/);
 });
+
+test('what runs is remembered from the chat itself: a line each message, the steps after the chat was shortened, a loop is not dropped', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'runs-')), chat = join(dir, 'chat.jsonl');
+  const says = text => writeFileSync(chat, JSON.stringify({ type: 'assistant', message: { content: [{ type: 'text', text }] } }) + '\n' + JSON.stringify({ type: 'user', message: { content: 'ok' } }) + '\n');
+  const hook = (ev, more = {}) => spawnSync('python3', ['-B', guard], { input: JSON.stringify({ hook_event_name: ev, session_id: A, transcript_path: chat, ...more }), encoding: 'utf8', env: { ...process.env, OUD_TONIGHT: '/nowhere' } }).stdout;
+  try {
+    says('Running: Gauntlet loop (going round until it is good)\n\nRound 1.');
+    assert.match(hook('UserPromptSubmit', { prompt: 'ok' }), /STILL RUNNING FROM BEFORE: GAUNTLET LOOP/);
+    assert.match(hook('SessionStart', { source: 'compact' }), /THIS CHAT WAS RUNNING[^]*after 3 rounds in a row without a gain/);
+    assert.match(hook('Stop'), /GAUNTLET LOOP is still running/);
+    assert.doesNotMatch(hook('Stop'), /still running/);   // asked once, then let go until his next message
+    for (const t of ['Running: Gauntlet loop (done)', 'Running: nothing special']) { says(t); assert.doesNotMatch(hook('UserPromptSubmit', { prompt: 'ok' }), /STILL RUNNING/); }
+  } finally { rmSync(dir, { recursive: true, force: true }); rmSync(`/tmp/oud-agent-guard/${A}.json`, { force: true }); }
+});
+test('the learned guesses: built from judged messages, taught a new one, silent without the private file', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'words-')), tool = fileURLToPath(new URL('../../guard/word_guess.py', import.meta.url));
+  const run = (file, args, input) => spawnSync('python3', ['-B', file, ...args], { input, encoding: 'utf8', env: { ...process.env, OUD_WORDS: dir, OUD_TONIGHT: '/nowhere' } });
+  const ask = prompt => run(guard, [], JSON.stringify({ hook_event_name: 'UserPromptSubmit', session_id: A, prompt })).stdout;
+  try {
+    assert.doesNotMatch(ask('the pegs are loose'), /Likely, from how he spoke/);
+    writeFileSync(join(dir, 'judged.json'), JSON.stringify({ words: { RCA: 'something is broken', 'NIGHT SHIFT': 'they go to sleep' }, messages: [{ text: 'the pegs are loose again', words: { RCA: 'pegs are loose' } }, { text: 'off to dreamland', words: { 'NIGHT SHIFT': 'off to dreamland' } }] }));
+    assert.equal(run(tool, ['build']).status, 0);
+    assert.match(ask('the pegs are loose'), /one of them is right[^:]*: RCA, NIGHT SHIFT/);
+    assert.match(run(tool, ['add', 'counting sheep now', 'NIGHT SHIFT']).stdout, /from 3 messages/);
+    assert.match(ask('counting sheep'), /: NIGHT SHIFT, RCA/);
+    assert.notEqual(run(tool, ['add', 'x', 'NO SUCH WORD']).status, 0);
+  } finally { rmSync(dir, { recursive: true, force: true }); rmSync(`/tmp/oud-agent-guard/${A}.json`, { force: true }); }
+});

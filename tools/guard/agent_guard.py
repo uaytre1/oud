@@ -125,7 +125,7 @@ def beads_summary():
         return ''
 
 
-def build_startup_brief(agy, skey):
+def build_startup_brief(agy, skey, p=None):
     st = read_state(skey)
     parts = [
         '=== SHARED MEMORY ===\n'
@@ -155,7 +155,7 @@ def build_startup_brief(agy, skey):
         st['seen_msgs'] = sorted(seen)[-40:]
     write_state(skey, st)
     if not agy:
-        parts = [x for x in (night_start(skey), standing_rules(), situations()) if x] + parts
+        parts = [x for x in (night_start(skey), running_steps(p or {}), standing_rules(), situations()) if x] + parts
     return '\n\n'.join(parts)
 
 
@@ -243,6 +243,58 @@ def code_word_steps(prompt):
         return ''
 
 
+TOLD = r'<(system-reminder|pasted_content|side-sessions-event|agent-message|cross-session-message|task-notification)\b.*?</\1[^>]*>'   # not his words
+LOOPS = ('GAUNTLET LOOP', 'RATCHET', 'RALPH LOOP', 'EVALUATOR-OPTIMIZER')
+
+
+def section(word):
+    """The steps of one word, our own version first, or ''."""
+    for f in ('docs/memory/core/code-words.md', 'tools/guard/agent-protocols.md'):
+        for sec in re.split(r'\n(?=##)', (REPO / f).read_text(encoding='utf-8')):
+            if sec.startswith('### ') and re.search(r'^Say: ', sec, re.M) and word.upper() in sec.split('\n', 1)[0].upper():
+                return sec.strip()
+    return ''
+
+
+def running_now(p):
+    """The words in the newest "Running:" line this chat wrote, [] when it said they are done. Read from the chat's own file, so it does not
+    depend on the agent remembering (owner, 2026-12-25: "it shouldn't forget that's following it")."""
+    try:
+        with open(p.get('transcript_path'), 'rb') as f:
+            f.seek(0, 2); f.seek(max(0, f.tell() - 3_000_000))
+            lines = f.read().decode('utf-8', 'replace').split('\n')
+        for l in reversed(lines):
+            if '"assistant"' not in l or 'Running:' not in l:
+                continue
+            j = json.loads(l)
+            if j.get('type') != 'assistant' or j.get('isSidechain'):
+                continue
+            for c in j['message']['content']:
+                m = re.match(r'\W*Running: (.+)', c.get('text', '')) if c.get('type') == 'text' else None
+                if m:
+                    said = m.group(1)
+                    if re.search(r'nothing special|\((all )?done\b|\bfinished\b', said, re.I):
+                        return []
+                    doc = ''.join((REPO / f).read_text(encoding='utf-8') for f in ('docs/memory/core/code-words.md', 'tools/guard/agent-protocols.md'))
+                    names = {n.strip(' `') for h in re.findall(r'^### (.+)$', doc, re.M) for n in re.sub(r'\(.*?\)', '', h).split(' / ')}
+                    return [n for n in sorted(names, key=len, reverse=True) if len(n) > 2 and re.search(r'\b' + re.escape(n) + r'\b', re.sub(r'\([^)]*\)', '', said), re.I)][:2]
+    except Exception:
+        pass
+    return []
+
+
+def running_line(p):
+    words = running_now(p)
+    return (f'=== STILL RUNNING FROM BEFORE: {", ".join(words)} ===\nUnless he now asks for something else, go on with its next step, strictly in order, and leave no step out. '
+            'When it is finished give its proof in plain words and write "Running: <word> (done)".') if words else ''
+
+
+def running_steps(p):
+    words = running_now(p)
+    return ('=== THIS CHAT WAS RUNNING: ' + ', '.join(words) + ' ===\nThe chat may have been shortened. Go on where it stood and follow every step:\n\n'
+            + '\n\n'.join(section(w)[:2500] for w in words)) if words else ''
+
+
 def words_note(prompt):
     """What goes with each message of his: how to show which word runs, the list to choose from by meaning, and the steps found.
 
@@ -250,7 +302,7 @@ def words_note(prompt):
     was picked up (owner, 2026-12-25). The list is the table in code-words.md, so there is one place to change it.
     """
     try:
-        if not re.sub(r'<(system-reminder|pasted_content|side-sessions-event|agent-message|cross-session-message|task-notification)\b.*?</\1[^>]*>', ' ', str(prompt or ''), flags=re.S).strip():
+        if not re.sub(TOLD, ' ', str(prompt or ''), flags=re.S).strip():
             return ''
         doc = (REPO / 'docs' / 'memory' / 'core' / 'code-words.md').read_text(encoding='utf-8')
         table = doc.split('| The owner wants | Say |', 1)[1].split('\n\n', 1)[0]
@@ -263,6 +315,10 @@ def words_note(prompt):
                 'Name at most two processes. The line comes first, before you open any file; then read the steps in docs/memory/core/code-words.md, or, '
                 'if the word is not there, in tools/guard/agent-protocols.md (our own version wins). Tell him the result in plain words, no jargon.\n'
                 + '; '.join(f'{w} = {want}' for want, w in rows))
+        from word_guess import guess
+        likely = guess(re.sub(TOLD, ' ', str(prompt), flags=re.S))
+        if likely:
+            note += '\nLikely, from how he spoke before (best first; about 7 in 10 times one of them is right, choose by meaning): ' + ', '.join(likely)
     except Exception:
         note = ''
     return '\n\n'.join(x for x in (note, code_word_steps(prompt)) if x)
@@ -328,7 +384,8 @@ def night_line(skey):
     text, goals = night()
     if not text or not is_night_chat(skey):
         return ''
-    return (f'=== THE NIGHT IS ON (HANDOVER/TONIGHT.md, {len(goals)} open) ===\n' + (f'Next: {goals[0][:200]}\n' if goals else 'All goals are closed: write the morning report, set "Status: OFF".\n')
+    loop = re.search(r'^Loop: (.+)$', text, re.M)
+    return (f'=== THE NIGHT IS ON (HANDOVER/TONIGHT.md, {len(goals)} open) ===\n' + (f'Loop now: {loop.group(1)[:300]}. Follow it strictly.\n' if loop else '') + (f'Next: {goals[0][:200]}\n' if goals else 'All goals are closed: write the morning report, set "Status: OFF".\n')
             + 'After every step update the page: what is done, what is half done (branch, commit), the next exact step. If a "Waiting:" line is over, delete it.')
 
 
@@ -455,7 +512,7 @@ def main():
     skey = session_key(p, agy)
 
     if ev == 'SessionStart':
-        brief = build_startup_brief(agy, skey)
+        brief = build_startup_brief(agy, skey, p)
         if agy:
             steps = [{'systemMessage': {'systemMessage': brief}}] if brief else []
             print(json.dumps({'injectSteps': steps}))
@@ -469,7 +526,10 @@ def main():
     if ev in ('PreInvocation', 'UserPromptSubmit'):
         fresh = check_new_messages(agy, skey)
         if not agy:
-            fresh = '\n\n'.join(x for x in (fresh, night_line(skey), words_note(p.get('prompt'))) if x)
+            st = read_state(skey)
+            if st.pop('loop_asked', None):
+                write_state(skey, st)
+            fresh = '\n\n'.join(x for x in (fresh, night_line(skey), running_line(p), words_note(p.get('prompt'))) if x)
         if agy:
             steps = [{'systemMessage': {'systemMessage': fresh}}] if fresh else []
             print(json.dumps({'injectSteps': steps}))
@@ -506,6 +566,13 @@ def main():
         more = night_stop(skey)
         if more:
             print(json.dumps({'decision': 'block', 'reason': more}))
+            return 0
+        st = read_state(skey)   # a loop is followed strictly: asked about once after each message of his
+        loop = [w for w in running_now(p) if w in LOOPS]
+        if loop and not st.get('loop_asked'):
+            st['loop_asked'] = True; write_state(skey, st)
+            print(json.dumps({'decision': 'block', 'reason': f'{loop[0]} is still running. Go on with its next step, in order. If its own stop rule is met, give the proof in '
+                              f'plain words and write "Running: {loop[0]} (done)". If you wait for him or a helper, say for what and stop.'}))
             return 0
         # Reminder, once per session (owner, 2026-11-28: agents lose track; Fable's tidy-up step c): when code was
         # committed or changed after the last update of STATE.md / DASHBOARD.md / the log, say so before stopping.
