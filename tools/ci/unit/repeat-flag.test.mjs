@@ -19,3 +19,9 @@ test('a real repeat gets its mark; heard-only notes and ornaments keep their fie
   assert.deepEqual(N, [[0, 're', 1], [0.2, 'fa', 1, 'g'], [0.4, 're', 1, 'r'], [0.6, 're', 1, '', orn], [0.8, 'fa', 1, '', orn]]);
   assert.deepEqual(markRepeats([]), { set: 0, cleared: 0 }); assert.deepEqual(markRepeats(null), { set: 0, cleared: 0 });
 });
+test('the first note of a line is a note of its own, as in the built-in songs', () => {
+  const N = [[0, 're', 1], [0.4, 're', 1], [0.8, 're', 2, 'r'], [1.2, 're', 2]];
+  assert.deepEqual(markRepeats(N), { set: 2, cleared: 1 });
+  assert.deepEqual(N.map((n) => n[3] || ''), ['', 'r', '', 'r']);
+});
+test('it ships on', () => assert.equal(REPEAT_FLAG.ON, true));

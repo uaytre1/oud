@@ -264,7 +264,7 @@
  "ref-tuning.js DOZAN.PLAY_SET": true,
  "ref-tuning.js DOZAN.REC_SET": true,
  "ref-tuning.js DOZAN.FOLLOW": true,
- "repeat-flag.js REPEAT_FLAG.ON": false,
+ "repeat-flag.js REPEAT_FLAG.ON": true,
  "repick.js REPICK.ON": false,
  "repick.js REPICK.AFTER_EAR": true,
  "repick.js PICKS_FIX.TIME": false,
