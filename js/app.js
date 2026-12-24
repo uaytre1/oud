@@ -4753,7 +4753,10 @@ import('./tuner.js').then(({ createTuner, setTunerRef }) => {
   // ANY_NOTE: the notes of the song he is on (main notes of the version, every pass), low to high
   const songNotes = () => { const keys = new Set(); for (const p of (version && version.passes) || []) for (const n of p.notes || []) if (n[3] !== 'g' && NOTES[n[1]]) keys.add(n[1]);
     return { label: (song && song.exercise && version && version.name) || (song && song.title) || 'the song', notes: [...keys].map((k) => NOTES[k]).sort((a, b) => a.midi - b.midi) }; };
-  tunerImpl = debug.tuner = createTuner({ audioCtx, strings: tunerStrings, onTuned: () => markDay('tune'), toast, songNotes, guide: tunerGuide, back: tunerBack, after: tunerAfter, playTone: (m, d) => { stopAll(); playNote(m, 0, d); }, refPitch: { get: refHz, set: setRef }, applyTuning: (t) => {
+  tunerImpl = debug.tuner = createTuner({ audioCtx, strings: tunerStrings, onTuned: () => markDay('tune'), toast, songNotes, guide: tunerGuide, back: tunerBack, after: tunerAfter, string5: { sure: () => store.get('s5', null) != null, set: (k) => {   // LOW5_ASK
+    store.set('s5', k); setOpenLow(); syncS6Select(); tuner.render(); renderOudLinks();
+    toast(`String 5 is ${STRING5_OPTIONS[k].ar}. Change it in Settings any time.`, 4000);
+  } }, playTone: (m, d) => { stopAll(); playNote(m, 0, d); }, refPitch: { get: refHz, set: setRef }, applyTuning: (t) => {
     store.set('s5', t.s5); store.set('s6', validS6Index(t.s5, t.s6));
     setOpenLow(); syncS6Select(); tuner.render(); renderOudLinks();
     toast(`Strings 5 and 6 set to ${t.ar}. Change it in Settings any time.`, 4000);

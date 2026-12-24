@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { analyzeFrame, frameSize, StringTracker, setTunerRef, beatClash, TUNE_HALF_CHECK, TUNE_PAIR_BEAT, SURE_STRING, lookAlikes, TUNE_THIRD_CHECK, OLD_WORD } from '../../../js/tuner.js';
+import { analyzeFrame, frameSize, StringTracker, setTunerRef, beatClash, TUNE_HALF_CHECK, TUNE_PAIR_BEAT, SURE_STRING, lookAlikes, TUNE_THIRD_CHECK, OLD_WORD, LOW5_ASK, lowFifth } from '../../../js/tuner.js';
 import { STRINGS } from '../../../js/notes.js';
 
 const SR = 44100;
@@ -228,4 +228,24 @@ test('OLD_WORD: the same string plucked again at the same pitch, or only a knock
   const views = runTracker(joined(one, one, knock));
   assert.equal(views.filter((v) => v.stale).length, 0);
   assert.ok(views[views.length - 1].prev < -50 || views[views.length - 1].settled < -50, 'the last reading stands');
+});
+
+test('LOW5_ASK: a low string 5 on a 5-string oud is asked about, never told to tighten on a guess', () => {
+  assert.equal(LOW5_ASK, true);
+  assert.equal(lowFifth(43), null);      // it is صول
+  assert.equal(lowFifth(42.6), null);    // صول, a little low: the normal word
+  assert.equal(lowFifth(42), 1);         // half way: ask
+  assert.equal(lowFifth(41), 1);         // فا
+  assert.equal(lowFifth(40), 2);         // مي
+  assert.equal(lowFifth(38), 3);         // ري
+  assert.equal(lowFifth(30), null);
+  assert.equal(lowFifth(null), null);
+});
+
+test('LOW5_ASK: a reading against another goal is not shown after the tuning was changed', () => {
+  const five = ARABIC6.slice(0, 5), tr = new StringTracker(five);
+  tr.cur = tr.strings.find((s) => s.n === 5); tr.lastSet = { n: 5, midi: 43, v: -200, t: 1 };
+  assert.equal(tr.view.prev, -200);
+  tr.cur = { ...tr.cur, midi: 41 };
+  assert.equal(tr.view.prev, null);
 });

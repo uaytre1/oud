@@ -10,7 +10,7 @@
 // therefore offers a few period candidates (YIN's pick, its double, triple and half), and the tracker
 // scores them against the strings the oud actually has, preferring the string already ringing.
 
-import { nameOf, STRING6_OPTIONS, TUNING_PRESETS_6 } from './notes.js';
+import { nameOf, STRING5_OPTIONS, STRING6_OPTIONS, TUNING_PRESETS_6 } from './notes.js';
 import { DOZAN, REF_MIN, REF_MAX } from './ref-tuning.js';
 import { micHelp } from './audio.js';   // MIC_WHY: one wording for every mic failure (review T4)
 import { note as noteErr } from './errlog.js';   // ERRLOG (review T3)
@@ -242,6 +242,13 @@ export const RING_UNDER = true, RUNG = 6, RUNG_UP = 3;
 // its attack is over, lies on the other side of the goal or in another zone: OLD_WORD_N readings, more than TICK_LOSE from the old one.
 // A knock or a sound without a pitch near the string takes nothing away. OFF (false) = build 945.
 export const OLD_WORD = true, OLD_WORD_N = 3;
+// LOW5_ASK (25 December 2026): a 5-string oud has صول, فا, مي or ري on string 5, and the app takes صول until somebody says so. A right low فا then
+// heard "Tighten, far too low", and following that can snap the string. While nobody has chosen, a string 5 more than LOW5_FROM cents low
+// (against the strings already heard, so a whole oud tuned lower is no reason) gets no command: the question sheet asks which note it is.
+// One answer, kept in Settings; it is never asked again. OFF (false) = build 951.
+export const LOW5_ASK = true, LOW5_FROM = 50;
+/** which low note a string 5 heard at pitch h may be (index in STRING5_OPTIONS), null = it is صول or nothing we know */
+export const lowFifth = (h) => (h == null || h > 43 - LOW5_FROM / 100 || h < 37 ? null : h >= 40.4 ? 1 : h >= 39.4 ? 2 : 3);
 const zone = (c) => (Math.abs(c) <= IN_TUNE_FINE ? 0 : Math.sign(c));   /* the word it gives: in tune, tighten, loosen */
 // oct: the pitch heard, when string s was only found an octave below it: then the strings just under oct fit as well.
 export const lookAlikes = (strings, s, cents, ticked = () => false, oct = null) => (cents < 0 ? strings.filter((x) => x.n !== s.n && !ticked(x.n) &&
@@ -441,7 +448,7 @@ export class StringTracker {
     // in at IN_TUNE_FINE, out again only past IN_TUNE_FINE + 1 (a string hovering at 3 cents flipped 11 times)
     this.fineIn = settled != null && Math.abs(settled) <= IN_TUNE_FINE + (this.fineIn ? 1 : 0);
     const inTune = TUNE_SETTLED ? this.fineIn : c != null && Math.abs(Math.round(c)) <= IN_TUNE;
-    const prev = settled == null && this.cur && this.lastSet && this.lastSet.n === this.cur.n ? this.lastSet.v : null;
+    const prev = settled == null && this.cur && this.lastSet && this.lastSet.n === this.cur.n && (!LOW5_ASK || this.lastSet.midi === this.cur.midi) ? this.lastSet.v : null;   /* LOW5_ASK: cents to another goal are no reading */
     const m = OLD_WORD && prev != null && this.now.length >= OLD_WORD_N ? median(this.now) : null, stale = m != null && zone(m) !== zone(prev) && Math.abs(m - prev) > TICK_LOSE;
     return { mode: this.mode, string: this.cur, oct: this.oct, late: !!this.cur && !(this.first && this.first.at === this.onsetT && this.first.n === this.cur.n), cents: c, inTune, settled, prev, stale, almost: c != null && Math.abs(settled ?? c) <= IN_TUNE,
       heard: this.heard, locked: this.locked, db: this.db, other: this.mode === 'far' ? this.other : null,
@@ -575,18 +582,18 @@ const centsWords = (c) => { const r = Math.round(Math.abs(c)); return r === 0 ? 
  * Elements (index.html #tunerView): #tuStrings #tuCard #tuLevel #tuMode #tuString #tuLatin #tuGauge #tuNote #tuWord
  * #tuCents #tuHint #tuHear #tuOct #tuSeg #tuSkip #tuStart #tuRef #tuRefSheet #tuRefB #tuRefYes #tuRefNo.
  */
-export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning = null, refPitch = null, songNotes = null, playTone = null, guide = null, back = null, after = null, onTuned = null }) {
+export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning = null, refPitch = null, songNotes = null, playTone = null, guide = null, back = null, after = null, onTuned = null, string5 = null }) {
   const $ = (s) => document.querySelector(s);
   const ui = { card: $('#tuCard'), str: $('#tuString'), note: $('#tuNote'), latin: $('#tuLatin'), word: $('#tuWord'), cents: $('#tuCents'), hint: $('#tuHint'),
     mode: $('#tuMode'), lvl: $('#tuLevel'), list: $('#tuStrings'), btn: $('#tuStart'), hear: $('#tuHear'), oct: $('#tuOct'), seg: $('#tuSeg'), skip: $('#tuSkip'),
-    ref: $('#tuRef'), sheet: $('#tuRefSheet'), sheetB: $('#tuRefB'), yes: $('#tuRefYes'), no: $('#tuRefNo') };
+    ref: $('#tuRef'), sheet: $('#tuRefSheet'), sheetB: $('#tuRefB'), yes: $('#tuRefYes'), no: $('#tuRefNo'), sheetT: $('#tuRefT') };
   let needle = buildGauge($('#tuGauge'));
   const reduce = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const tr = new StringTracker(strings()), nt = new NoteTracker();
   let active = false, want = false, gen = 0, stream = null, nodes = [], an = null, buf = null, raf = 0, lastA = 0, silentSince = null, heardAny = false, micErr = null, backAt = -9e9, backTimer = 0, pend = 0;
   let anyNote = false, ask = null, oct = null, shown = {}, act = null, suggest = null, nextN = null, needleDeg = 0, needleT = null, retTimer = 0, resumeOnShow = false;
   const tunedNow = new Set(), pairs = new Map(), settledBy = new Map();   // course midi -> { plucks: [{ onset, v }] }; string n -> last settled cents
-  let tickAt = 0, refAsk = null, refDeclined = false, startedAt = 0;
+  let tickAt = 0, refAsk = null, refDeclined = false, startedAt = 0, fifth = null;
   const log = [];
   const set = (key, elm, prop, val) => { if (shown[key] !== val) { shown[key] = val; elm[prop] = val; } };
   const byN = (n) => tr.strings.find((x) => x.n === n);
@@ -718,19 +725,30 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
     if (hz < (DOZAN.STEP ? REF_MIN : 385) || hz > (DOZAN.STEP ? REF_MAX : 452) || hz === refPitch.get()) return;
     refAsk = { hz, cents: Math.round(mean), ns: pick.map(([n]) => n).sort((a, b) => a - b) };
   }
+  // ---- LOW5_ASK: which note is string 5? (string5: { sure(): somebody chose it, set(index) })
+  const askFifth = () => LOW5_ASK && !!string5 && tr.strings.length === 5 && !string5.sure();
+  function fifthCheck(h) {
+    if (fifth || refAsk || !askFifth()) return;
+    const o = [...settledBy.entries()].filter(([n]) => n !== 5).map(([, c]) => c);
+    if (!o.length && refPitch && !refDeclined) return;   // the first string heard: "Pluck another string" (REF_ASK) comes before
+    const k = lowFifth(h - (o.length ? median(o) / 100 : 0)); if (k == null) return;
+    fifth = { list: [k, 0, 1, 2, 3].filter((x, i, a) => a.indexOf(x) === i), i: 0 }; ask = null;   // the note it sounds like, then صول, then the others settledBy.delete(5);
+  }
+  function answerFifth(k) { fifth = null; settledBy.delete(5); pairs.clear(); tr.clear(); shown = {}; string5.set(k); draw(true); }
   ui.yes.addEventListener('click', () => {
+    if (fifth) { answerFifth(fifth.list[fifth.i]); return; }
     if (!refAsk) return; const hz = refAsk.hz;
-    refPitch.set(hz); refAsk = null; settledBy.clear(); pairs.clear(); tr.clear(); shown = {};
+    refPitch.set(hz); if (LOW5_ASK) tr.lastSet = null; refAsk = null; settledBy.clear(); pairs.clear(); tr.clear(); shown = {};
     toast(`Tuning pitch A = ${hz} Hz. The tuner and the lessons follow it; 440 is in Settings.`, 4500); draw(true);
   });
-  ui.no.addEventListener('click', () => { refAsk = null; refDeclined = true; draw(true); });
+  ui.no.addEventListener('click', () => { if (fifth) { fifth.i = (fifth.i + 1) % fifth.list.length; draw(true); return; } refAsk = null; refDeclined = true; draw(true); });
 
   // ---- the next step (the one brass button)
   ui.btn.addEventListener('click', () => { if (act && act.fn) act.fn(); });
   function nextAct(v, state, fix) {
     if (state === 'tap') return { label: 'Start listening', fn: () => { audioCtx().resume().catch(() => {}); } };
     if (micErr || state === 'mic') return { label: 'Try the microphone again', fn: () => { stop(); want = true; start(); } };
-    if (refAsk) return null;
+    if (refAsk || fifth) return null;
     if (oct) return oct.done ? { label: 'Back to tuning', fn: stopOct } : { label: 'Stop the octave check', fn: stopOct, quiet: true };
     const ret = back && back();
     if (ret) return { label: ret.label, fn: ret.fn };
@@ -783,9 +801,15 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
     const g = !!(guide && guide.on()) && !allDone() && !oct;
     if (shown.skip !== g) { shown.skip = g; ui.skip.hidden = !g; }
     // the sheet
-    const rk = refAsk ? `${refAsk.hz}` : '';
+    const rk = fifth ? `5|${fifth.list[fifth.i]}` : refAsk ? `${refAsk.hz}` : '';
     if (shown.sheet !== rk) {
-      shown.sheet = rk; ui.sheet.hidden = !refAsk;
+      shown.sheet = rk; ui.sheet.hidden = !rk;
+      if (LOW5_ASK && ui.sheetT) ui.sheetT.textContent = fifth ? 'Which note is your string 5?' : 'Your oud is tuned lower, all together';
+      if (fifth) {
+        const k = fifth.list[fifth.i], o = STRING5_OPTIONS[k].ar;
+        ui.sheetB.textContent = fifth.i === 0 ? `It sounds like low ${o}. Not sure? Choose ${o}: then the string never gets too tight.` : `Choose ${o} only if you know your oud has it on string 5.`;
+        ui.yes.textContent = `My string 5 is ${o}`; ui.no.textContent = 'Another note';
+      } else
       if (refAsk) {
         const S = refAsk.ns, c = refAsk.cents;
         ui.sheetB.textContent = `String${S.length > 1 ? 's' : ''} ${S.slice(0, -1).join(', ')}${S.length > 1 ? ' and ' : ''}${S[S.length - 1]} ${S.length > 2 ? 'are all' : S.length > 1 ? 'are both' : 'is'} about ${Math.abs(c)} cents ${c < 0 ? 'under' : 'over'} A = ${refPitch.get()}. Many players tune at A = ${refAsk.hz}. Keep your oud as it is, and the tuner and the lessons follow it.`;
@@ -828,6 +852,11 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
       if (suggest && tunedNow.has(suggest)) suggest = null;
       if (tr.told && tunedNow.has(tr.locked)) tr.letGo();
     }
+    if (LOW5_ASK && active && !oct) {
+      if (s && s.n === 5 && v.mode === 'live' && v.settled != null && !v.late) fifthCheck(s.midi + v.settled / 100);
+      else if (!s && tr.lowHeard != null) { fifthCheck(tr.lowHeard); if (fifth) tr.lowHeard = null; }
+      if (fifth) return { state: 'check', str: 'String 5', note: '', latin: '', word: 'Which note is it?', cents: '', hint: '' };
+    }
     const L = tr.locked ? byN(tr.locked) : null, Sg = !L && suggest ? byN(suggest) : null;
     if (!active) {
       const T = L || Sg;
@@ -864,6 +893,14 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
         state = 'check'; word = 'Pluck another string'; cents = `String ${names} is ${centsWords(val)}`; hint = 'Is the whole oud tuned lower?';
       }
       if (refAsk) { state = 'check'; word = 'Keep it there?'; cents = `String ${names} is ${centsWords(val)}`; hint = ''; }
+      // LOW5_ASK: no command to a low string 5 before somebody said which note it is
+      if (word === '↑ Tighten' && s.n === 5 && askFifth()) {
+        const o = [...settledBy.entries()].filter(([n]) => n !== 5).map(([, c]) => c);
+        if (lowFifth(s.midi + (val - (o.length ? median(o) : 0)) / 100) != null) {
+          ask = null; const base = { held: v.mode === 'hold', val: null, str: `String ${names}`, note: s.ar, latin: latinName(s.midi), cents: '', hint: '', hear: hearOf(L || s) };
+          return o.length || !refPitch || refDeclined ? { ...base, state: 'listen', word: 'Listening…' } : { ...base, state: 'check', word: 'Pluck another string' };
+        }
+      }
       // SURE_STRING: "Tighten" only to a string that is surely this one
       const R = SURE_STRING && !tr.locked && suggest !== s.n && word === '↑ Tighten' ? lookAlikes(tr.strings, s, val, (n) => tunedNow.has(n), v.oct) : [], heardAs = (n) => (v.oct != null && tr.strings.some((x) => x.n === n && Math.abs(v.oct - x.midi) <= SHARP_MAX / 100) ? v.oct : s.midi + val / 100);
       if (R.length && v.late) { ask = null; return { state: 'listen', held: v.mode === 'hold', val: null, str: `String ${names}`, note: s.ar, latin: latinName(s.midi), word: 'Listening…', cents: '', hint: '', hear: hearOf(L || s) }; }   // not settled in this pluck yet, or the same pluck fading under a new name: no command and no question
@@ -991,11 +1028,11 @@ export function createTuner({ audioCtx, strings, toast = () => {}, applyTuning =
 
   /** The screen opened: listen at once. A session's ticks and pairs last TICK_KEEP_MIN minutes after the last tick. */
   function listen() {
-    if (Date.now() - tickAt > TICK_KEEP_MIN * 60e3) { tunedNow.clear(); pairs.clear(); settledBy.clear(); suggest = null; refAsk = null; refDeclined = false; }
+    if (Date.now() - tickAt > TICK_KEEP_MIN * 60e3) { tunedNow.clear(); pairs.clear(); settledBy.clear(); suggest = null; refAsk = null; refDeclined = false; fifth = null; }
     want = true; start();
   }
 
-  function render() { tr.setStrings(strings()); if (anyNote && songNotes) nt.setNotes(songNotes().notes); draw(true); }
+  function render() { tr.setStrings(strings()); if (fifth && !askFifth()) fifth = null; if (anyNote && songNotes) nt.setNotes(songNotes().notes); draw(true); }
 
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') { resumeOnShow = active || want || (TUNER_RETURN && resumeOnShow); if (active) { const w = resumeOnShow; stop(); resumeOnShow = w; } }
