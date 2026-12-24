@@ -19,7 +19,14 @@ Private investigation only. No change to the published build. Upload interruptio
 - More videos (2026-12-13, lead): a named mordent (Oud Soloist part two), the reversed risha slowly with down / up said, slides and vibrato without talking, and 20 down + 20 up plucks on one note would let these be labelled (research/technique-videos-2026-12-13/TECHNIQUES.md section F).
 - By ear (critic, 2026-12-12): (1) your ±0.45 "right" window accepts Bayati's مي½♭ anywhere between مي♭ and مي; tighten to ±0.30 on quarter tones? (2) Fade the higher/lower help in Blind round 3 and in Review (research says less help sticks better)? (3) Fold the new echo game into the existing "Notes by ear" practice (with the drone) instead of a third by-ear game?
 
-## Live now: build 2026-12-23.944 (Claude, live since 24 December 2026, 19:27)
+## Live now: build 2026-12-23.945 (Claude, live since 24 December 2026, 19:31)
+- `DOZAN` (`js/ref-tuning.js`, seven switches): 1 Hz steps; Record my oud, the low-string check of Slowly, the app's oud beside a recording and a second window now follow the set tuning too (the lessons already did). When several open strings agree on another tuning, Slowly asks once in one line.
+- Added by the lead: "A = 390" under the lesson's title only when the tuning is not 440.
+- Checks: independent check, five faults, four mended, one is a limit; all release checks, 498 unit tests, public files the same. All sounds were made plucks; not tested with a real oud or phone.
+- Limits: a song that starts on a fingered note never brings the question; the played لا is 16 cents high at A = 390, cause not known.
+- Way back: the restore tag before-945, or its switch off.
+
+## Before that: build 2026-12-23.944 (Claude, live since 24 December 2026, 19:27)
 - `SAFE` mends: before another file is chosen the app tries to save the unsaved song again, and asks before giving it up; Tap to update waits; the next start says it if a song was lost by closing.
 - Found by the independent check of 941, repeated 2 of 2 times, mended one commit each. All release checks pass, 477 unit tests, public files the same. Not tested on a really full phone.
 - Still open, small: after a new build the same file chosen twice makes a second equal song.
