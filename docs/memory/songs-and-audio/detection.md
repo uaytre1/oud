@@ -55,24 +55,23 @@ Numbers here were measured; each says when and on what. Change the code and this
   knock notes 18 -> 3; seed 7 (no slide notes left there) unchanged; plucks, soft, ring unchanged; Player 1, Player 2, his
   upload within the replay's noise; his 4 Slowly takes: accepted real strokes 19 = 19; Slowly 40/40, 26/26, 63/63 in three runs.
 
-## The ear for a noisy room, OUD_EAR (2026-12-24; `js/oud-ear.js`, `_out`, `_second` and `_wear` in `js/audio.js`; only Slowly)
+## The ear for a noisy room, OUD_EAR (2026-12-24, OFF; `js/oud-ear.js`, `_out`, `_second` and `_wear` in `js/audio.js`; only Slowly)
 - What it does: it looks at the thin lines of a string (0.17 s looks) against a floor of the room learned line by line over 4 s, and asks
   forty small trees whether a string was struck. Open, it finds plucks the detector misses under a noise, and a note at another pitch
   becomes a mistake only when there was a string. The detector itself is unchanged.
-- **Closed in every room that is not loud** (EAR_AUTO): the floor (120-2500 Hz) must stay over -40 for 8 s without a dip. The owner's 54
-  Slowly takes, 1,168 s: none does (the highest 8 s stretch -42; single moments reach -20, so a moment is no sign). Under a fan 12 dB
-  below his pluck, under television or a singer as loud as it, under talk 6 dB over it, the ear opens. It shuts after 6 s under -44.
-  A phone that hears 4 dB louder than his would open in 3 of the 54.
-- **"Noisy room" in Settings** (off at first) opens it at once: for softer talk, television, a second oud.
-- Measured on his single plucks (64, twice each) over eight open noises at -12 to +12 dB, 5,120 cases, one starting point (saved rows of
-  23 December, judge fitted without the noise it is tested on): right 66.6 % today, 76.5 % by itself, 80.3 % with the switch; mistakes
-  shown 5,022, 2,769, 1,217; false advances 653, 550, 551. Fan 46 to 86 %. The bars were chosen on the same plucks, so these flatter it.
-- Weak spots: a second oud is an oud (62 to 78 % right, still 206 false advances of 253); talk 12 dB over the oud loses right notes.
-- **Knocks, KNOCK_GONE:** a click rise of 20 dB or more and over 14 dB gone after 60-150 ms = a knock, never a note. Quiet room: 142
-  readings of his plucks lose 11 dB at most; knocks 16 in the middle, up to 40. On saved readings over made knocks 18 of 34 false
-  advances and 305 of 488 mistakes go, 5 of 642 readings at a pluck go too. In the 54 takes one tick goes, and that sound is a 20 ms
-  click in a silent room. Made knocks only, not the owner's own.
-- Not tried on a phone. OFF (`OUD_EAR = false`): no tap, no ear, the app before it.
+- **The form to publish: a "Noisy room" switch in Settings, off at first.** Off = no tap and no ear, the app before it.
+- Measured on his single plucks (64 places, repetitions 1 and 2) over eight open noises at -12 to +12 dB, 5,120 cases, seeds 11 and 12, the
+  judge fitted without the noise it is tested on. Today -> with the switch: right 63.6 -> 77.7 % (gain 12.4 to 16.0 points, 95 %), mistakes
+  shown 4,915 -> 1,240, false advances 608 -> 548. At +12 dB alone 34.1 -> 50.4 %. Fan 42.8 -> 83.8 %, television 52.5 -> 63.9 %.
+- Four noises nothing was fitted on (cafe, vacuum, washing machine, other knocks; 512 cases): 60.2 -> 85.5 %, mistakes 158 -> 18.
+- His 54 quiet Slowly takes with the switch ON: ticks 291 -> 306, mistakes 107 -> 87; two takes lose one tick each. So it is not for a quiet room.
+- **By itself (EAR_AUTO, off):** opens when the floor (120-2500 Hz) stays over -40 for 8 s, shuts after 6 s under -44. None of the 54 quiet
+  takes opens it (a phone that hears 4 dB louder would open 3). Right 73.2 %, but mistakes 4,915 -> 2,660 where half was asked, and a second
+  oud keeps over a third of its mistakes: it stays shut in softer talk, a phone's speaker, drums and knocks.
+- **Knocks, KNOCK_GONE** (only while the ear is open): a click rise of 20 dB or more and over 14 dB gone after 60-150 ms = a knock, never a
+  note. With the switch: false advances 14 -> 5, right 562 -> 584 of 640. Made knocks only, not his own.
+- Weak spots: a second oud is an oud (mistakes 1,981 -> 559, false advances only 230 -> 203, which chance could give).
+- Not tried on a phone.
 
 ## Quarter tones (2026-11-22)
 - Players measured from videos put مي half-flat at 51.3 (MIDI), about 20 cents under the exact quarter tone.
