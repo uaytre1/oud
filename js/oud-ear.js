@@ -4,10 +4,12 @@
 // So this ear looks at lines, not at loudness: a long look (0.17 s) after the moment against a long look before it, each line
 // against the noise beside it, and only at the pitches that matter (the note the lesson asks for and the notes around it).
 // It reads the raw microphone through a second tap in the Listener (js/audio.js); the detector is not touched. Only in Slowly.
-// OUD_EAR: the whole thing (off = the app before it: no tap, no ear). EAR_AUTO: it opens by itself, and only after 8 s of steady loud noise
-// (see _gate): in every room that is not loud each note goes out exactly as before. The "Noisy room" switch in Settings opens it at once.
-// KNOCK_GONE: a sound that came with a click and is gone after 0.1 s is a knock on the wood, never a note (see gone)
-export const OUD_EAR = false, EAR_AUTO = true, KNOCK_GONE = true;
+// OUD_EAR: the whole thing (off = the app before it: no row in Settings, no tap, no ear). On, the "Noisy room" switch in Settings is there,
+// off at first; until he turns it on there is still no tap and no ear.
+// EAR_AUTO (off: it missed two of its marks, detection.md): the ear opens by itself after 8 s of steady loud noise (see _gate); closed, every
+// note goes out exactly as before.
+// KNOCK_GONE: a sound that came with a click and is gone after 0.1 s is a knock on the wood, never a note, while the ear is open (see gone)
+export const OUD_EAR = false, EAR_AUTO = false, KNOCK_GONE = true;
 
 export const LOOK = 2048, HOP = 256;   // one look and the step between two looks, in samples of about 12000 a second (0.17 s, 0.021 s)
 const KEEP = 64, TOP = 4300, SIDE = 12;   // looks kept (1.4 s), highest line used (Hz), noise taken from this many bins on each side
