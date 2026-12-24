@@ -11,7 +11,8 @@ Last update: 2026-12-02 02:30, Claude (first builder). Release: **2026-11-30.19*
 - Build 949 is held: 153 of 335 practised song lines would lose their progress. It is mended first.
 - Next: a new chat takes over with a full handoff; build 949 first, when the owner says go.
 
-## 2026-12-24 (Claude): live 2026-12-23.948
+## 2026-12-25 (Claude): live 2026-12-23.949
+- 949: The six songs have 190 short lines instead of 123, each 3 to 12 notes; 14 notes corrected by measurement; practice progress is kept.
 - 948: Upload: far fewer maqam names are called sure and are wrong; more songs say "possible" with a second name.
 - 947: Practice, Ear and maqam: Find the قفلة, Spot the change, Finish the melody. Call and response gives the first note and a line of the tune's shape.
 - 946: Count to eight: after the way back, three ticks at the same pace, then the next round.
