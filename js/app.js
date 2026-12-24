@@ -4778,7 +4778,7 @@ async function checkUpdate() {
       // phone's cache (GitHub Pages lets it keep them 10 minutes), so the banner came back. Now every file this page
       // loaded (and the page itself) is fetched again with cache: 'reload', which replaces the cached copy, then reload.
       b.addEventListener('click', async () => {
-        const wait = updateWaits(upload.busy()); if (wait) { toast(wait, 5000); return; }   // UPDATE_WAITS
+        const wait = updateWaits(upload.busy(), upload.unsaved()); if (wait) { toast(wait, 5000); return; }   // UPDATE_WAITS, UNSAVED_WAITS
         b.innerHTML = 'Updating…'; b.disabled = true;
         if (await activateUpdate()) { location.reload(); return; }
         if (navigator.serviceWorker?.controller) {

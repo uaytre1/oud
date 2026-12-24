@@ -97,6 +97,21 @@ test('off: the browser\'s own words, and no way to save', off('SAVE_AGAIN', asyn
   assert.match(text(), /backing store/); assert.ok(!button(/Save again/));
 }));
 
+// ---- UNSAVED_KEPT: a finished song the phone refused, and then another file is chosen
+const unsavedThen = async (full, yes) => { const asked = []; put('confirm', (m) => { asked.push(m); return yes; }); const up = screen(); up.start(clip(1000, 'first one.m4a')); await until(() => world.workers.length); db.refuse = 'songs'; await ended();
+  if (!full) db.refuse = null; world.said = []; world.worker = 'done'; const p = up.start(clip(2000, 'second one.m4a')); await p; await ended(); await wait(20); const t = text(); db.refuse = null; return { asked, t, up, songs: async () => (await mySongs.all()).map((r) => r.song.title).sort() }; };
+test('an unsaved finished song is saved before another file is read, and he is told', async () => {
+  const r = await unsavedThen(false, false); assert.deepEqual(await r.songs(), ['first one', 'second one']); assert.equal(r.asked.length, 0); assert.match(world.said.join(), /“first one” is ready in Songs/); assert.match(r.t, /Your song is ready second one/);
+});
+test('still no room: he is asked, and No keeps the finished song', async () => {
+  const r = await unsavedThen(true, false); assert.equal(r.asked.length, 1); assert.match(r.asked[0], /“first one” is not saved/); assert.equal(world.workers.length, 1, 'the other file is not read'); assert.match(r.t, /did not save it/);
+  await button(/Save again/).click(); assert.deepEqual(await r.songs(), ['first one']);
+});
+test('still no room: Yes gives it up and reads the other file', async () => {
+  const r = await unsavedThen(true, true); assert.equal(r.asked.length, 1); assert.equal(world.workers.length, 2); assert.match(r.t, /did not save it/); await button(/Save again/).click(); assert.deepEqual(await r.songs(), ['second one']);
+});
+test('off: the finished song is replaced without a word', off('UNSAVED_KEPT', async () => { const r = await unsavedThen(false, false); assert.deepEqual(await r.songs(), ['second one']); assert.equal(r.asked.length + world.said.length, 0); }));
+
 // ---- ONE_READING
 const second = async (n) => { world.worker = 'hold'; const up = screen(); up.start(clip(1000, 'first one.m4a')); await until(() => world.workers[0]?.finish);
   up.start(clip(2000, 'second one.m4a')); await wait(60); await until(() => world.workers[n - 1]?.finish); world.workers.forEach((w) => w.finish()); await until(async () => (await mySongs.all()).length); await ended(); return (await mySongs.all()).map((r) => r.song.title); };
@@ -108,6 +123,25 @@ test('an update waits for a running reading, and only for that', async () => {
   world.worker = 'hold'; const up = screen(); up.start(clip()); await until(() => world.workers[0]?.finish);
   assert.match(updateWaits(up.busy()), /still being read/); world.workers[0].finish(); await ended(); assert.equal(updateWaits(up.busy()), '');
 });
+// UNSAVED_WAITS and UNSAVED_SAID: a finished song the phone refused lives only in this page
+const unsaved = async () => { const up = screen(); up.start(clip()); await until(() => world.workers.length); db.refuse = 'songs'; await ended(); await wait(20); return up; };
+const reopened = async (dies = true) => { put('sessionStorage', memStore()); if (dies) letLockGo('oud.upload.'); const next = screen(), said = await next.recoverClosed(); next.render(); return said; };
+test('an update waits for a finished song that is not saved, and goes on once it is', async () => {
+  const up = await unsaved(); assert.equal(up.busy(), false); assert.match(updateWaits(up.busy(), up.unsaved()), /not saved yet.*Save again/);
+  db.refuse = null; await button(/Save again/).click(); assert.equal(updateWaits(up.busy(), up.unsaved()), '');
+});
+test('off: the update goes and the song with it', off('UNSAVED_WAITS', async () => { const up = await unsaved(); assert.equal(updateWaits(up.busy(), up.unsaved()), ''); }));
+test('closed with a finished song that was not saved: the next start says so, once', async () => {
+  await unsaved(); db.refuse = null; assert.equal(await reopened(), true); assert.match(text(), /The app was closed while saving your song\..*Choose the same file/); assert.equal(await reopened(), false);
+});
+test('loaded again with such a song: said too', async () => { await unsaved(); db.refuse = null; const next = screen(); assert.equal(next.recover(), true); next.render(); assert.match(text(), /The app restarted while saving your song/); });
+test('another tab that still holds such a song is left alone', async () => { await unsaved(); db.refuse = null; assert.equal(await reopened(false), false); assert.ok(localStorage.getItem('oud.upload.closed.v1')); });
+test('saved after all, or given up: nothing is left behind', async () => {
+  const nothing = () => { assert.equal(localStorage.getItem('oud.upload.closed.v1'), null); assert.equal(sessionStorage.m.size, 0); assert.ok(![...held.keys()].some((k) => k.startsWith('oud.upload.'))); };
+  await unsaved(); db.refuse = null; await button(/Save again/).click(); await wait(20); nothing();
+  db.stores.clear(); world.workers = []; const up = await unsaved(); put('confirm', () => { db.refuse = null; return true; }); await up.start(clip(2000, 'second one.m4a')); await wait(20); assert.deepEqual((await mySongs.all()).map((r) => r.song.title), ['second one']); nothing();
+});
+test('off: nothing is said at the next start', off('UNSAVED_SAID', async () => { await unsaved(); db.refuse = null; assert.equal(await reopened(), false); }));
 test('off: the update goes at once', off('UPDATE_WAITS', () => assert.equal(updateWaits(true), '')));
 
 // ---- KEPT_TRUE

@@ -3,8 +3,11 @@
 // reading: no note, level, maqam or tuning changes. Each fault was made to happen on purpose in the real page first.
 export const SAFE = {
   SAVE_AGAIN: true,     // the last step (saving) was refused, as on a full phone: the finished song is kept in memory, said plainly, and saved by a tap; before: the browser's own words, and minutes of reading gone
+  UNSAVED_KEPT: true,   // another file chosen while a finished song still waits for Save again: that song is saved first; when the phone refuses it again he is asked before it is given up; before: replaced without a word
   ONE_READING: true,    // a second recording chosen while one is read (a song page's "Load the recording"): refused in words, the first goes on; before: the first was dropped, or during the save the second, without a word
   UPDATE_WAITS: true,   // "Tap to update" while a recording is read: said, and the update waits; before: the page was loaded again and the reading was gone (its kept steps belong to the old build)
+  UNSAVED_WAITS: true,  // "Tap to update" while a finished song waits for Save again: said, and the update waits; before: the page was loaded again and the song was gone
+  UNSAVED_SAID: true,   // the app was closed or loaded again with such a song: said at the next start, and never while another tab still holds it; before: nothing was said
   KEPT_TRUE: true,      // after a stop: "the notes found so far were kept" only when they are, and of this build; before: always said
   WORKER_LIFE: true,    // the reader's own process ends without a word (the phone took its memory): noticed at once through a Web Lock it holds, said, and Try again offered; before: the bar stood for ever
   PLAIN_WORDS: true,    // the reader broke or could not be loaded: said in plain words with Try again; before: "Uncaught RangeError ..." or "The analysis stopped."
@@ -26,7 +29,8 @@ export function safeOn(key) {
   return v === 'true' ? true : v === 'false' ? false : !!SAFE[key];
 }
 // what to say instead of updating now ('' = update)
-export const updateWaits = (reading) => (reading && safeOn('UPDATE_WAITS') ? 'Your recording is still being read. Tap to update when it is ready.' : '');
+export const updateWaits = (reading, unsaved = false) => (reading && safeOn('UPDATE_WAITS') ? 'Your recording is still being read. Tap to update when it is ready.'
+  : unsaved && safeOn('UNSAVED_WAITS') ? 'Your finished song is not saved yet. Open Make a song and tap Save again, then update.' : '');
 export const STOPPED = 'The reading stopped before it was finished. Close other apps and tap Try again. If it stops again, choose a shorter part of the recording.';
 export const NOT_LOADED = 'A part of the app could not load, so the recording was not read. Check the connection, then tap Try again.';
 // Life by a lock: who holds it lives; it is given back by the browser when its page or worker ends, whatever ended it.
@@ -55,3 +59,4 @@ export function ended(name, ms = 1500, locks = globalThis.navigator?.locks) {
 export const NO_STORAGE = 'This browser does not let the app keep songs, so none was made. Leave private browsing, or allow website data for this page, then choose the file again.';
 export const UNHEARD = 'Some notes could not be checked a second time, because a part of the app did not load. When you are online, choose Read the notes again in Song options.';
 export const SAVE_REFUSED = 'Your song is finished but this phone did not save it. It may be out of space. Free some space without closing the app, then tap Save again.';
+export const leaveUnsaved = (title) => `Your finished song “${title}” is not saved. This phone refused it again. Give it up and read the other recording?`;
