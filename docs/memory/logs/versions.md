@@ -9,6 +9,7 @@ forgotten and each can be taken back alone). Older ones: `STATE.md`. All switche
 
 | Version | Date | What changed | Switches | Tag of the version before it |
 |---|---|---|---|---|
+| 954 | 2026-12-23 | A short upload says Possible beside its maqam | SHOW.MAQAM_FEW | restore/before-954 |
 | 953 | 2026-12-23 | In time says Clean only when every note was right, and names the note that was not | CLEAN_TRUE | restore/before-953 |
 | 952 | 2026-12-23 | The tuner asks which note string 5 is before any command | LOW5_ASK | restore/before-952 |
 | 951 | 2026-12-23 | The tuner drops an old Tighten as soon as a new pluck lies elsewhere | OLD_WORD | restore/before-951 |

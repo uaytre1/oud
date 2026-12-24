@@ -29,7 +29,21 @@ Private investigation only. No change to the published build. Upload interruptio
 - Build 949 (six songs in shorter lines) is not ready: moving saved progress to the new lines keeps only 182 of 335 lines practised alone, finished ones too; `lessonEvidence` is not moved at all. Everything is paused until the owner says go on; a full handoff for the next chat is written (private team folder).
 - Way back: tag before-words-1225.
 
-## Live now: build 2026-12-23.952 (Claude, live since 25 December 2026, 01:58)
+## Live now: build 2026-12-23.954 (Claude, live since 25 December 2026, 02:15)
+- Cause: under 12 sure notes the namer (js/maqam-name.js) gives no name; the song then kept the reader's first name, and "the namer said nothing" was stored as "sure".
+- `SHOW.MAQAM_FEW` (js/notes.js `fewForMaqam`). Real app, four clips made of real plucks: 8 notes "Bayati" -> "Possible Bayati"; 9 notes "Kurd" -> "Possible Kurd"; 10 notes "Hijaz or Nahawand" the same; 24 notes "Bayati" the same.
+- No note changes. The ear exercises no longer build a scale on such a guess.
+- Four new unit tests. Not tested on a real phone.
+- Way back: the restore tag before-954, or its switch off.
+
+## Before that: build 2026-12-23.953 (Claude, live since 25 December 2026, 02:06)
+- Cause: the loop used one mark for two things. 80 % of the notes is the mark to go on (settled, unchanged); the word "Clean!" was tied to the same mark, so the note was never named.
+- `CLEAN_TRUE` (js/lesson-plan.js `noteToWatch`). A made player with one wrong note on a seven-note line: before "Clean! Faster: 70%", "Clean! Faster: 80%"; now "Watch ري" both times. All right: still "Clean!". Speeds, ticks and stars as before.
+- A quick repeat the microphone may have missed is not named ("Good!"), unless another note sounded in its place.
+- Tests: four new unit tests (old file in tools/old-tests), pictures at 390 px. Not tested on a real oud. A note that stays wrong round after round is still not repaired by itself: that is REPAIR_NOTE (claude/lesson-948), whose sound tests are open.
+- Way back: the restore tag before-953, or its switch off.
+
+## Before that: build 2026-12-23.952 (Claude, live since 25 December 2026, 01:58)
 - Cause: the app takes صول for string 5 until somebody says otherwise (js/notes.js STRING5_OPTIONS); a right low فا was therefore "far too low".
 - `LOW5_ASK` (js/tuner.js), real plucks moved to pitch, 160 sessions (صول فا مي ري on string 5, right or off, two pitches of A, four orders of plucking): "Tighten" to a string that is not too low 40, now 0; asked without need 0; wrong word after the answer 0. Six strings: 20,913 looks identical to 951; switched off: identical.
 - Also mended: after a tuning is changed, the old reading against the old goal is not shown any more.
