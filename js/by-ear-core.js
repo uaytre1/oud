@@ -164,7 +164,7 @@ export function partsOf(n) {
 export const partAt = (n, i) => { const P = partsOf(n); return P.find(([a, b]) => i >= a && i < b) || P[P.length - 1]; };
 
 // ---- the echo game's key (critique B2: Nahawand on Sol was played on Do): the song's tonic from "Nahawand on Sol"
-import { SHOW } from './notes.js';
+import { SHOW, maybeMaqam } from './notes.js';
 const quarter = (m) => Math.round(m * 2) / 2;   // 51.3 (مي half-flat as played) is the quarter tone 51.5
 export const LETTERS = ['Do', 'Re', 'Mi', 'Fa', 'Sol', 'La', 'Si'];
 export function tonicOf(maqamText) {
@@ -174,6 +174,11 @@ export function tonicOf(maqamText) {
   return LETTERS.includes(t) ? t + (m[2] === '#' ? '♯' : m[2]) : null;
 }
 export const letterOf = (note) => { const m = /^(Do|Re|Mi|Fa|Sol|La|Si)/.exec((note && note.name) || ''); return m ? m[1] : null; };
+/** how the game names its scale: `name` in the title, `family` in the hint "2 notes up in Bayati" (MAYBE_GAME) */
+export function gameNames(song, family, home) {
+  const maybe = SHOW.MAYBE_GAME && maybeMaqam(song);
+  return { family: maybe ? 'the scale' : family, name: `${maybe ? 'Possible ' : ''}${family} on ${home}` };
+}
 /** the maqam's notes in the song's own key (HOME_SCALE): its version on that home when there is one, else the family's scale moved there */
 export function hintNotes(song, maq, family, notes) {
   const t = tonicOf(song.maqam), exact = t && maq.versions.find((x) => x.id === `${family}-${t.toLowerCase()}`), v = exact || maq.versions.find((x) => x.id === family); if (!v) return [];

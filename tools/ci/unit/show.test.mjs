@@ -108,3 +108,18 @@ test('UNSURE_STROKE: one unsure stroke in a repeated note marks the whole chip a
   assert.deepEqual(g(['u']), [[1, true, undefined]]);
   assert.deepEqual(off('UNSURE_STROKE', () => g(['u', 'r', 'r'])), [[3, false, undefined]]);
 });
+
+import * as earCore from '../../../js/by-ear-core.js';
+import { stepWords } from '../../../js/by-ear-core.js';
+import fs from 'node:fs';
+test('MAYBE_GAME: the call-and-response game never names an unsure maqam as sure', () => {
+  const names = (song) => earCore.gameNames(song, 'Bayati', 'لا');
+  const maybe = { maqam: 'Bayati on La', maqamSure: false }, sure = { maqam: 'Bayati on La', maqamSure: true };
+  assert.equal(names(maybe).name, 'Possible Bayati on لا'); assert.equal(stepWords(2, names(maybe).family), '2 notes up in the scale');
+  assert.equal(names({ ...maybe, maqam: 'Bayati on La or Kurd on La' }).name, 'Possible Bayati on لا');
+  assert.equal(names(sure).name, 'Bayati on لا'); assert.equal(stepWords(2, names(sure).family), '2 notes up in Bayati');
+  assert.equal(names({ maqam: 'Bayati on Re' }).name, 'Bayati on لا');   // the app's own songs carry no mark
+  assert.deepEqual(off('MAYBE_GAME', () => names(maybe)), names(sure));
+  const src = fs.readFileSync(new URL('../../../js/by-ear.js', import.meta.url), 'utf8');
+  assert.match(src, /\.\.\.gameNames\(song, /);   // the game takes its names from here
+});

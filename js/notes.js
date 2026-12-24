@@ -129,7 +129,8 @@ export { noteHTML, notesHTML, arNotes, octaveOf, isNoteName } from './note-name.
 //   lesson's chips and card and on the note sheet. Before, they stood there exactly as sure ones, on the printed sheet too.
 // UNSURE_STROKE: a repeated note shown as one chip (×3) is marked when any of its strokes is unsure ("1 unsure · String 3 · open").
 //   Before, one sure stroke took the mark off the whole chip, on the note sheet too.
-export const SHOW = { HOME_MI: true, EDIT_CLEAN: true, OWN_NECK: true, PLACE_TRUE: true, MAYBE: true, HOME_SCALE: true, UNSURE_SEEN: true, UNSURE_STROKE: true };
+// MAYBE_GAME: MAYBE in the call-and-response game too: "Possible Bayati on لا"; its hint counts notes "in the scale", not "in Bayati".
+export const SHOW = { HOME_MI: true, EDIT_CLEAN: true, OWN_NECK: true, PLACE_TRUE: true, MAYBE: true, HOME_SCALE: true, UNSURE_SEEN: true, UNSURE_STROKE: true, MAYBE_GAME: true };
 const TONIC_AR = { 'Do♯': 'دو♯', Do: 'دو', Re: 'ري', 'Mi♭': 'مي♭', Mi: 'مي½♭', 'Fa♯': 'فا♯', Fa: 'فا', Sol: 'صول', 'La♭': 'لا♭', La: 'لا', 'Si♭': 'سي♭', Si: 'سي♮' };
 const TONIC_PC = { Do: 0, Re: 2, Mi: 4, Fa: 5, Sol: 7, La: 9, Si: 11 };
 const homeAr = (fam, n, half) => (half ? TONIC_AR[n].replace(/[♭♯♮]|½♭/g, '') + '½♭' : n === 'Mi' && !/^sikah$/i.test(fam) ? 'مي♮' : TONIC_AR[n]);

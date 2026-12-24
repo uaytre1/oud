@@ -19,7 +19,7 @@ import { maqamOf, MAQAM_NAME, MAQAM_AR } from './learn-mode.js';
 import {
   judgePitch, verdictWords, REVEAL_S, PEEK_MS, BLIND_ROUNDS, HINTS, REVIEW_DAYS, contourSVG, bridgeOf, nextPhase,
   learnedItem, reviewed, isDue, dueList, reviewPassed, whenWords, makePhrase, nextLevel, scaleKeys, GAME_MIN, dayKeyOf, daysBetween,
-  plural, partAt, tonicOf, transposeScale, scaleSteps, stepWords,
+  plural, partAt, tonicOf, transposeScale, scaleSteps, stepWords, gameNames,
 } from './by-ear-core.js';
 
 export function createByEar({ $, el, store, listener, neckSVG, where, setActions, go, toast, ctx, lineLabel, onLearned = () => {}, onFinish = () => false, onTab = () => {} }) {
@@ -432,7 +432,7 @@ export function createByEar({ $, el, store, listener, neckSVG, where, setActions
     const notes = (moved ? transposeScale(keys, NOTES, tonic) : keys.map((k) => ({ ...NOTES[k], key: k }))).filter((n) => n.midi != null);
     if (notes.length >= 5) {
       const home = notes[0].ar.replace(/[\u2066-\u2069]/g, '');
-      return { family: MAQAM_NAME[m] || v.name.split(' ')[0], m: vOn ? vOn.id : moved ? `${m}-${tonic.toLowerCase()}` : m, name: `${MAQAM_NAME[m] || v.name.split(' ')[0]} on ${home}`, ar: `${MAQAM_AR[m] || ''} ${home}`.trim(), notes };
+      return { ...gameNames(song, MAQAM_NAME[m] || v.name.split(' ')[0], home), m: vOn ? vOn.id : moved ? `${m}-${tonic.toLowerCase()}` : m, ar: `${MAQAM_AR[m] || ''} ${home}`.trim(), notes };
     }
     // no known maqam (an upload): the song's own notes, low to high
     const seen = new Map(); for (const n of pass.notes) if (!n.grace && !seen.has(n.key)) seen.set(n.key, n);
