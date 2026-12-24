@@ -12,7 +12,7 @@ export default {
   versions: [{
     id: 'main', name: 'Main', measured: true, phrases: true,
     about: 'The whole song as the player plays it.',
-    source: 'Read from one recording; every note checked against its sound. 181 notes.',
+    source: 'Read from one recording. 181 notes.',
     passes: [{ id: 'p1', title: 'Whole song', end: 37.597,
         notes: [
           [0.0, "re", 1], [0.221, "si", 1], [0.383, "do", 1], [0.551, "reH", 1], [0.766, "si", 1], [1.126, "sol", 1], [1.329, "si", 1], [1.515, "do", 1], [1.689, "reH", 1], [1.904, "si", 1], [2.247, "sol", 1], [2.461, "si", 1], [2.63, "do", 1], [2.804, "reH", 1],

@@ -42,3 +42,14 @@ test('SONG_MEND: a name changed, a note left out, a note put in; strengths stay 
   assert.deepEqual(out.levels, [1, 2, 4, 3, 5]);
   assert.equal(p.notes[1][1], 'mi'); assert.equal(mendPass(out), out);
 });
+
+test('the mends of the six songs are all found and leave the notes in order', () => {
+  const want = { shakwai: 285, 'ahibbak-madri': 370, 'damat-huzn': 166, wahashtini: 173, 'hob-min-tihib-2': 181, 'ya-ahl-al-ishq': 241 };
+  for (const id of six) {
+    const p = SONGS.find((x) => x.id === id).versions[0].passes[0];
+    assert.equal(p.notes.length, want[id], id); assert.equal(p.levels.length, want[id], id); assert.equal(p.mends, undefined);
+    assert.ok(p.notes.every((n, i) => !i || n[0] > p.notes[i - 1][0]), id);
+  }
+  const key = (id, t) => SONGS.find((x) => x.id === id).versions[0].passes[0].notes.find((n) => n[0] === t)?.[1];
+  assert.equal(key('shakwai', 32.473), 'si'); assert.equal(key('ahibbak-madri', 70.909), 'faS'); assert.equal(key('damat-huzn', 41.796), 'solL'); assert.equal(key('wahashtini', 40.273), 'miN');
+});
