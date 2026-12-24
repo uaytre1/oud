@@ -239,8 +239,9 @@ def words_note(prompt):
         note = ('=== WHAT RUNS (owner, 2026-12-25) ===\n'
                 'Start your reply to him with one line: "Running: <word> (<what that means, in plain words>)", or "Running: nothing special". '
                 'Name only what you really do now; if it goes on from before, say "Running: still <word>". '
-                'Choose by what he means, not by his exact words: the phrases found below can be wrong or missing. '
-                'At most 2 words. Our own words (code-words.md) come before those of agent-protocols.md. Read the steps of the word you choose before you start.\n'
+                'Choose by what he means, not by his exact words: any phrase match added under this list can be wrong. '
+                'Name at most two processes. The line comes first, before you open any file; then read the steps in docs/memory/core/code-words.md, or, '
+                'if the word is not there, in tools/guard/agent-protocols.md (our own version wins). Tell him the result in plain words, no jargon.\n'
                 + '; '.join(f'{w} = {want}' for want, w in rows))
     except Exception:
         note = ''

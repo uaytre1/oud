@@ -124,6 +124,15 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 
 # The last seven days (newest first)
 
+### 2026-12-25 [claude] He talks normally; each reply says what runs (no app change, still build 948)
+- Changed: `tools/guard/agent-protocols.md` (his file of working methods, every word kept; our own words win), `tools/guard/agent_guard.py`
+  (`words_note()`: a "Running: ..." line and a list to choose from by meaning, with every message of his), `tools/guard/codex_words.py` and
+  `.codex/hooks.json` (the same for Codex), `docs/memory/core/code-words.md` (new or our own version: NIGHT SHIFT, ERROR ANALYSIS, REFERENCE HUNT,
+  GAUNTLET LOOP), `AGENTS.md` and `tools/old-tests/` (an old test is kept before it is changed; no lock, his choice).
+- Tested: unit tests; a fresh helper chose rightly on 8 of 8 made-up messages. Not tested: a new Claude chat started from `main`, and Codex,
+  which skips the hook until he allows it once with `/hooks`.
+- Next: in the first new chat, check that the reply starts with "Running:".
+
 ### 2026-12-24 (23:14) [claude] Build 2026-12-23.948 is LIVE: an uploaded song's maqam is called sure only when two separate checks agree
 - Upload: far fewer maqam names are called sure and are wrong; more songs say "possible" with a second name. Checks and limits: `STATE.md`. Xcode copy synced.
 
