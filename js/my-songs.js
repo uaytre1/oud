@@ -90,11 +90,12 @@ import { note as noteErr } from './errlog.js';   // ERRLOG (review T3; kept besi
 export const mySongs = {
   // never block the app on storage: give up after 2 s
   // ERRLOG (review T3): a slow or failing read is noted, so "no songs" is not silently taken for "deleted"
-  async all() {
+  // late(records): called when the answer comes after all (LATE_SONGS, js/safe.js)
+  async all(late = null) {
     let done = false;
     try {
-      return await Promise.race([run('readonly', (s) => s.getAll()).then((v) => { done = true; return v; }),
-        new Promise((r) => setTimeout(() => { if (!done) noteErr('My songs: storage gave no answer in 2 s', 'mySongs.all'); r([]); }, 2000))]) || [];
+      return await Promise.race([run('readonly', (s) => s.getAll()).then((v) => { if (done === 'late') { if (late && safeOn('LATE_SONGS')) late(v || []); } else done = true; return v; }),
+        new Promise((r) => setTimeout(() => { if (!done) { noteErr('My songs: storage gave no answer in 2 s', 'mySongs.all'); done = 'late'; } r([]); }, 2000))]) || [];
     } catch (e) { done = true; noteErr(e, 'mySongs.all'); return []; }
   },
   async save(rec) { await run('readwrite', (s) => s.put(rec)); },

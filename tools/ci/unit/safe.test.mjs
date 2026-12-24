@@ -177,3 +177,32 @@ test('off: it is read first and then lost', off('STORAGE_FIRST', async () => { d
 const deaf = async () => { world.suggest = true; try { screen().start(clip()); await ended(); } finally { world.suggest = false; } return text(); };
 test('a song whose second listening did not run says so', async () => { assert.match(await deaf(), /could not be checked a second time/); assert.equal((await mySongs.all())[0].log.unheard, true); });
 test('off: nothing is said', off('UNHEARD_SAID', async () => assert.doesNotMatch(await deaf(), /could not be checked/)));
+
+// ---- LATE_SONGS (the list itself is in js/app.js; the page test is tools/lab/ui-tests/upload-safe.cjs)
+const slow = async () => { await mySongs.save({ id: 'my-a', at: 1, song: { versions: [] } }); db.late = 2300; let came = null; const first = await mySongs.all((v) => { came = v; }); assert.deepEqual(first, []); await wait(900); return came; };
+test('songs that storage gives late still come', async () => assert.equal((await slow())?.length, 1));
+test('songs given in time are not given twice', async () => { await mySongs.save({ id: 'my-a', at: 1, song: { versions: [] } }); let came = null; assert.equal((await mySongs.all((v) => { came = v; })).length, 1); await wait(30); assert.equal(came, null); });
+test('off: they are lost from sight', off('LATE_SONGS', async () => assert.equal(await slow(), null)));
+
+// ---- TAKES_UNREAD (the words are in js/app.js)
+test('takes that cannot be read are not "no takes"', async () => { const { takes } = await import('../../../js/takes.js');
+  assert.deepEqual(await takes.list(), []); assert.equal(takes.unread, false); db.refuse = 'read'; assert.deepEqual(await takes.list(), []); assert.equal(takes.unread, true); db.refuse = null; await takes.list(); assert.equal(takes.unread, false); });
+
+// ---- Write what I play: the real js/coach.js on the same made page
+const { createCoach } = await import('../../../js/coach.js');
+const els = new Map();
+async function writer({ full = false } = {}) {
+  const $ = (q) => { if (!els.has(q)) els.set(q, new El()); return els.get(q); }; els.clear();
+  const said = [], listener = { start: async () => true, stop() {} };
+  const store = { get: (k, d) => { const v = localStorage.getItem('oudcoach.' + k); return v == null ? d : JSON.parse(v); }, set: (k, v) => { if (writer.full) return false; localStorage.setItem('oudcoach.' + k, JSON.stringify(v)); return true; } };
+  writer.full = full;
+  const c = createCoach({ $, $$: () => [], el: (t) => new El(t), store, listener, audioCtx: () => ({}), playNote() {}, stopAll() {}, nameOf: () => ({ ar: '' }), NOTES, SONGS: [], buildPass: () => ({ notes: [] }), useSong: (x) => x, neckSVG: () => '', neckX: () => 0, neckY: () => 0, NECK: {}, go() {}, toast: (m) => said.push(m), setSong() {}, ctx: () => ({}), refHz: () => 440, dayNote() {} });
+  c.write.render();
+  return { w: c.write, said, phrases: () => store.get('myPhrases', []), play: async () => { await c.write.start(); [62, 64, 65, 67].forEach((midi, i) => listener.onNote({ t: i * 0.5, midi, spread: 0 })); c.write.stop(true); } };
+}
+test('Save tapped twice is one phrase; played again it is two', async () => { const x = await writer(); await x.play(); x.w.save(); x.w.save(); assert.equal(x.phrases().length, 1); assert.match(x.said.at(-1), /Already saved/); await x.play(); x.w.save(); assert.equal(x.phrases().length, 2); });
+test('off: two equal phrases', off('WRITE_ONCE', async () => { const x = await writer(); await x.play(); x.w.save(); x.w.save(); assert.equal(x.phrases().length, 2); }));
+test('a phrase the phone did not keep is never called saved, and can be saved later', async () => { const x = await writer({ full: true }); await x.play(); x.w.save(); assert.match(x.said.at(-1), /did not save the phrase/); writer.full = false; x.w.save(); assert.equal(x.phrases().length, 1); assert.match(x.said.at(-1), /Saved as phrase 1/); });
+test('off: it is called saved', off('WRITE_TRUE', async () => { const x = await writer({ full: true }); await x.play(); x.w.save(); assert.match(x.said.at(-1), /^Saved as phrase/); assert.equal(x.phrases().length, 0); }));
+test('notes not saved yet are there after the page is opened again, saved ones are not', async () => { const x = await writer(); await x.play(); const y = await writer(); assert.deepEqual(y.w.notes.map((n) => n.midi), [62, 64, 65, 67]); y.w.save(); assert.equal(y.phrases().length, 1); const z = await writer(); assert.equal(z.w.notes.length, 0); });
+test('off: they are gone', off('WRITE_DRAFT', async () => { const x = await writer(); await x.play(); assert.equal((await writer()).w.notes.length, 0); }));

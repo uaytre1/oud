@@ -14,6 +14,11 @@ export const SAFE = {
   SAME_FILE: true,      // the very same sound chosen again (same build, same options): the song it already made is shown and said; before: minutes of reading and a second, equal song
   STORAGE_FIRST: true,  // storage that cannot be opened at all (switched off, or private browsing) is said before the reading; before: after it, in the browser's words
   UNHEARD_SAID: true,   // the second listening, or its oud sound, could not be loaded: the song is saved as before and says so; before: other notes than an unbroken upload's, without a word
+  LATE_SONGS: true,     // storage that answers after the 2 s the start waits (a phone just woken): his songs are put in the list when they come; before: they were missing until the next start
+  TAKES_UNREAD: true,   // My takes when storage does not answer: said; before: "No takes yet"
+  WRITE_ONCE: true,     // Write what I play: Save tapped twice is one phrase; before: two equal ones
+  WRITE_TRUE: true,     // Write what I play: "Saved" only when the phone kept it; before: always
+  WRITE_DRAFT: true,    // Write what I play: notes not saved yet are there again after the page was closed or loaded again; before: gone
 };
 export function safeOn(key) {
   let v = null;
