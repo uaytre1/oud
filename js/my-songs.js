@@ -516,7 +516,12 @@ export function createUpload({ $, el, go, toast, awake, onSaved, onPreview, NOTE
   function recover() {
     const pending = receipt.take();
     if (!pending || job) return false;
-    const stopped = job = { state: 'error', error: interruptedMessage(pending) + (resumeOn() && (pending.step === 'ear' || pending.step === 'trem') ? ' The notes found so far were kept, so it goes on from there.' : '') };   // UPLOAD_RESUME
+    const stopped = job = { state: 'error', error: interruptedMessage(pending) + (resumeOn() && !safeOn('KEPT_TRUE') && (pending.step === 'ear' || pending.step === 'trem') ? ' The notes found so far were kept, so it goes on from there.' : '') };   // UPLOAD_RESUME
+    if (resumeOn() && safeOn('KEPT_TRUE') && (pending.step === 'ear' || pending.step === 'trem')) peekStep().then((k) => {
+      if (job !== stopped || !k || k.build !== build() || k.resumes >= 1) return;
+      stopped.error += ' The notes found so far were kept, so it goes on from there.';
+      if (!view().hidden) render();
+    }).catch(() => {});
     // If the transaction committed just before the process died, restore
     // that exact result. A re-read has the same song ID but a new log time.
     // UPLOAD_RESUME: it stopped again after going on from a kept step: the same advice a third time would not help

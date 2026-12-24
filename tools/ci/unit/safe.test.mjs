@@ -99,7 +99,7 @@ test('off: the browser\'s own words, and no way to save', off('SAVE_AGAIN', asyn
 
 // ---- ONE_READING
 const second = async () => { world.worker = 'hold'; const up = screen(); up.start(clip(1000, 'first one.m4a')); await until(() => world.workers[0]?.finish);
-  up.start(clip(2000, 'second one.m4a')); await wait(60); world.workers[0].finish(); await wait(60); if (world.workers[1]) { world.workers[1].finish(); await wait(60); } return (await mySongs.all()).map((r) => r.song.title); };
+  up.start(clip(2000, 'second one.m4a')); await wait(60); if (world.workers[1]) await until(() => world.workers[1].finish); world.workers.forEach((w) => w.finish()); await until(async () => (await mySongs.all()).length); await ended(); return (await mySongs.all()).map((r) => r.song.title); };
 test('a second recording never drops the one being read, and says so', async () => { assert.deepEqual(await second(), ['first one']); assert.match(world.said.join(), /Another recording is being read/); });
 test('off: the first is dropped without a word', off('ONE_READING', async () => { assert.deepEqual(await second(), ['second one']); assert.equal(world.said.length, 0); }));
 
@@ -109,3 +109,14 @@ test('an update waits for a running reading, and only for that', async () => {
   assert.match(updateWaits(up.busy()), /still being read/); world.workers[0].finish(); await ended(); assert.equal(updateWaits(up.busy()), '');
 });
 test('off: the update goes at once', off('UPDATE_WAITS', () => assert.equal(updateWaits(true), '')));
+
+// ---- KEPT_TRUE
+const { UPLOAD_RECEIPT } = await import('../../../js/upload-recovery.js');
+const { saveStep } = await import('../../../js/upload-resume.js');
+const stopped = async (kept, build = 'b1') => { sessionStorage.setItem(UPLOAD_RECEIPT, JSON.stringify({ made: new Date().toISOString(), at: Date.now(), step: 'ear', again: false }));
+  if (kept) await saveStep(`abc|44100|9|${kept}|300|false|false`, 'read', reading()); const up = screen({ build }); assert.equal(up.recover(), true); up.render(); await wait(150); return text(); };
+test('a stop says the notes were kept only when this build kept them', async () => {
+  assert.match(await stopped('b1'), /The app restarted.*were kept/); db.stores.clear();
+  assert.doesNotMatch(await stopped(null), /were kept/); assert.doesNotMatch(await stopped('b0'), /were kept/);
+});
+test('off: it is said although nothing was kept', off('KEPT_TRUE', async () => assert.match(await stopped(null), /were kept/)));
