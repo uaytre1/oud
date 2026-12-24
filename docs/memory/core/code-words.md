@@ -17,6 +17,7 @@ How strict a line in a brief is (RFC 2119): **MUST** has no exceptions. **SHOULD
 | The owner wants | Say |
 |---|---|
 | tell me what you understood first | TOOLBOX TALK |
+| make it better, I can't say how | REFERENCE HUNT |
 | know where we are before changing | BASELINE |
 | change something I already like, safely | MOC |
 | find the real reason | RCA |
@@ -47,6 +48,18 @@ Hears: did you get everything, what will happen, what will you do, tell me what 
 4. Start. This is information, not a question.
 
 PROOF: `TOOLBOX TALK: job ..., risk ..., odds ...%`
+
+### REFERENCE HUNT
+Say: reference hunt
+Hears: find the reference, find the references, find references, find a reference, look for references, search for references, have a reference, dont have an idea, want it to be better, make the ui better, make the design better, make it look better
+For a screen he wants better when he cannot say how. The agent finds the examples, he only says which one he likes.
+1. Name the ONE screen and what the player does there. If he did not name it, pick the one that hurts most and say why.
+2. Find real, professional, well-known apps that do the same job. No concept pictures. Open each one and take a picture at phone size.
+3. Show him 3 side by side, each with one plain line: what we would borrow. Recommend one. Change nothing yet.
+4. Ask one question: which one do you like, or none? At night: leave the 3 for the morning and go on with other work.
+5. After his choice: change that one screen, keep what he already likes, show before and after at phone size.
+
+PROOF: `REFERENCE HUNT: screen ..., shown ..., he chose ..., changed ...`
 
 ### BASELINE
 Say: baseline
