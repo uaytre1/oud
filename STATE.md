@@ -31,7 +31,35 @@ Private investigation only. No change to the published build. Upload interruptio
 - Design guide for every agent, `docs/memory/teaching-and-ui/design-words.md`: the owner's words (simple, professional, not flat ...) as exact changes, a tool screen apart from a show page, signs of AI, movement. Scores out of 10: `docs/memory/teaching-and-ui/critic-standard.md` (SCREENS 6.4 and 6.6; seven areas untried). Keyword detection unchanged on 136 test messages.
 - Two new looks wait for the owner's choice, nothing built: Practice and Tuner (private pictures in the team folder).
 
-## Live now: build 2026-12-23.955 (Claude, live since 25 December 2026, 02:18)
+## Live now: build 2026-12-23.959 (Claude, live since 25 December 2026, 02:38)
+- Cause: the end of the line was the next note itself, looked at once a frame, so its start was always heard; the beginning was fixed at 0.3 s before the first note.
+- `LINE_EDGE` (js/lesson-plan.js `lineEdge`, js/app.js `real.playNotes`), built on 24 December and measured again on this build with the app's own player on a made clock, 50 uploads at four speeds: next line's note heard at 21,504 of 21,504 line ends -> 0; the note before heard at 15,280 of 21,472 beginnings -> 160.
+- Price: the last note of a line rings about 0.2 s shorter (middle 0.37 -> 0.17 s), with a short fade. An iPhone page cannot fade a recording, it stops there. Not tried on a real phone.
+- On one phone off: localStorage `oudcoach.lineEdge` = `false`.
+- Way back: the restore tag before-959, or its switch off.
+
+## Before that: build 2026-12-23.958 (Claude, live since 25 December 2026, 02:36)
+- Cause: the key step renamed the notes and the tremolos, but not an ornament's neighbour, which is kept as a number and played by Listen.
+- `KEY_WITNESS.ORN_MIDI` (js/key-witness.js `moveOrnPitches`). 2 of 50 saved recordings are moved, 3 ornaments in them: all 3 were 2 half steps off, now 0.
+- Two unit tests from 24 December. Rare; not tested on a real phone.
+- Way back: the restore tag before-958, or its switch off.
+
+## Before that: build 2026-12-23.957 (Claude, live since 25 December 2026, 02:31)
+- Cause: the mark was set early in the reading; later steps rename, add and drop notes and left it as it was.
+- `REPEAT_FLAG` (js/repeat-flag.js): set again at the very end from the finished notes; the first note of a line never carries it, as in the built-in songs. On 50 saved readings: marks on a wrong note 555 -> 0, on the first note of a line 165 -> 0, the same note shown as two cards in a row 560 -> 21, lines 1417 -> 1311, no line over 8 cards.
+- Why it matters: practice by ear and the count of a take leave a marked note out, so 555 real notes were not asked.
+- No note is added, removed, renamed or moved. Songs already saved change only with "Update the notes". Not tested on a real phone.
+- Way back: the restore tag before-957, or its switch off.
+
+## Before that: build 2026-12-23.956 (Claude, live since 25 December 2026, 02:26)
+- Cause: ticks are saved by line number, and only the built-in songs' own change of lines moved them.
+- `TICKS_FOLLOW` (js/library.js `readMove`, js/app.js `moveByLine`, the mover of the built-in songs, now shared): old lines are found by the time in the recording. By ear, its reviews, the last In time takes and From memory go along.
+- On 36 pairs of real readings with every second line learned: ticks on lines not wholly learned 205 of 431 -> 0 (all notes shown: 243 of 470 -> 0).
+- The song page that was open now shows the new lines at once (before: the old ones until the song was opened again).
+- Five new unit tests. In the real app: two lines learned, notes updated, looked at. Not tested on a real phone.
+- Way back: the restore tag before-956, or its switch off.
+
+## Before that: build 2026-12-23.955 (Claude, live since 25 December 2026, 02:18)
 - Cause: each correction was looked up by the old note's exact time and name; a new reading writes both slightly differently, so the correction was still on the phone but no longer counted.
 - `READ_KEEPS` and `MOVE_KEEPS` (js/note-edit.js `carryRead`, js/my-songs.js `saveMoved`): a correction goes to the same stroke, by its time in the recording and the pitch heard. On 100 pairs of real readings: lost 698 -> 3 of 1,971; on moves 97 -> 0 of 990; none went to another note.
 - 64 of the 1,971 belong to a stroke the new reading does not have: they wait and count again if a later reading has it.

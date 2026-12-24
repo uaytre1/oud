@@ -2,6 +2,7 @@
 
 For everything that is not a screen of the app. First read parts 1, 2 and 3 of `docs/memory/teaching-and-ui/design-words.md`: the owner's words mean the same here.
 From the owner's references of 25 December 2026 (kept privately, sorted by job). A TikTok video also follows the owner's approved video standard in the private team folder (HANDOVER, 09 VIDEO STANDARD and 10 POSTING STANDARD); its look wins.
+The deep version for every kind (brand, website, app screen, post and poster, video and motion, judging), with working examples and a measuring tool, is the skill `design-kit` on the team's Mac, for Claude and Codex. This page is the short form for a machine without it.
 Not tried on a real job yet.
 
 ## 1. Every one of them
