@@ -21,7 +21,7 @@ const OUDS = { 'app as installed': {}, 'five strings': { courses: 5, s5: 1 }, 'Ø
       await ctx.addInitScript((o) => { for (const k of ['introSeen', 'seenIntro', 'modeAsked']) localStorage.setItem('oudcoach.' + k, 'true'); if (!localStorage.eightTest) { localStorage.eightTest = 1; for (const k in o) localStorage.setItem('oudcoach.' + k, JSON.stringify(o[k])); }
         window.micAsked = 0; if (navigator.mediaDevices) navigator.mediaDevices.getUserMedia = () => { window.micAsked++; return Promise.reject(new Error('no microphone')); }; }, oud);
       const p = await ctx.newPage(); p.on('pageerror', (e) => bad.push('page error: ' + e.message)); p.on('console', (m) => { if (m.type() === 'error') bad.push('console: ' + m.text()); });
-      await p.goto(base + hash); await p.waitForFunction('window.__oudStarted === true'); await p.waitForTimeout(300); return { ctx, p };
+      await p.goto(base + hash); await p.waitForFunction(() => window.__oudStarted === true); await p.waitForTimeout(300); return { ctx, p };
     };
     for (const wh of (process.env.SIZES || '375x667,390x844,820x1180').split(',')) {
       const [width, height] = wh.split('x').map(Number), tag = `${eng} ${wh}`;
@@ -85,8 +85,8 @@ const OUDS = { 'app as installed': {}, 'five strings': { courses: 5, s5: 1 }, 'Ø
       await p.evaluate(() => { Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }); const h = await at();
       check(`${tag}: another app in front stops it; the button says Start`, !h.playing && /Start/.test(h.go) && h.i === -1, JSON.stringify(h));
       await p.evaluate(() => { delete document.visibilityState; document.dispatchEvent(new Event('visibilitychange')); });
-      await p.reload(); await p.waitForFunction('window.__oudStarted === true'); await p.waitForTimeout(300);
-      check(`${tag}: the address opens it cold; Back goes to Practice`, await p.evaluate(() => !document.querySelector('#eightView').hidden) && (await p.click('#eightView [data-back]'), await p.waitForTimeout(400), await p.evaluate(() => location.hash)) === '#/practice');
+      await p.reload(); await p.waitForFunction(() => window.__oudStarted === true); await p.waitForTimeout(300);
+      check(`${tag}: the address opens it cold with his choice kept; Back goes to Practice`, await p.evaluate(() => !document.querySelector('#eightView').hidden && window.__coach.ladder.practice.state.size === 40 && window.__coach.ladder.practice.state.pace === 90) && (await p.click('#eightView [data-back]'), await p.waitForTimeout(400), await p.evaluate(() => location.hash)) === '#/practice');
       await ctx.close();
     }
     off = true; const { ctx, p } = await open({ width: 375, height: 667 }); off = false;

@@ -37,7 +37,7 @@
   .ei-h { margin-bottom: 2px; }
   .ei-row .chip { padding: 2px 0 4px; }
   .ei-now { min-height: 50px; } .ei-now .big-note { font-size: var(--t-large); }
-  .ei-wrap .neck { max-width: 236px; }
+  .ei-wrap .neck { max-width: 290px; }
 }
 @media (min-height: 780px) { .ei-now { min-height: 92px; } .ei-now .big-note { font-size: var(--t-d2); } }
 @media (min-width: 700px) and (min-height: 700px) {   /* a tablet on its stand: read from further away */
@@ -48,3 +48,4 @@
 }
 @media (orientation: landscape) and (max-height: 500px) { .ei-wrap .neck { max-width: 300px; } }
 @media (max-width: 359px) { .ei-row .chip .ar { font-size: var(--t-cap); } .ei-now { gap: 12px; } .ei-wrap .actions { gap: 6px; } .ei-wrap .actions .second { min-width: 46px; } }
+@media (max-height: 700px) { .ei-tile { min-height: 52px; } }

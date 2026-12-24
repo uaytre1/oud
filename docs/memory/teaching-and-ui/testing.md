@@ -37,6 +37,7 @@ Every change is tested before it is shown to the owner. Say plainly what was and
   listed, all the tab or step already open or a select's picker.
 - Ports: other sessions leave servers on 8765, 8791, 8795, 8796, 8797 (IPv6, build .17); Chromium's "localhost" can
   reach them instead of yours. Check `curl localhost:<port>/version.json` before a test that takes a port.
+- `tools/lab/ui-tests/count-eight.cjs [shots dir]` (env PWMOD, ENGINES, SIZES, PORT): count to eight, every route at 1, 2, 3, 4 and 8 strokes: what is lit, named and counted against the list, what fits, leaving and coming back, the switch off
 - `tools/lab/ui-tests/byear-probe.cjs <outdir> [reveal]` (env PWMOD, BASE): the By ear step with the virtual player as the mic
   (find with a wrong note and the Hint steps, blind x3 with a peek, the bridge, Today's review card and a review, the maqam
   echo game, 320 x 568 with no page scroll, the 30 s reveal with `reveal`). 20/20 PASS 2026-12-12 (about 3 minutes). The

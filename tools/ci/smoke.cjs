@@ -10,7 +10,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
   '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.bin': 'application/octet-stream', '.woff2': 'font/woff2', '.mp4': 'video/mp4' };
 const [W, H] = (process.env.SIZE || '390x844').split('x').map(Number);
 const SCREENS = ['#/', '#/songs', '#/song', '#/lesson/1/listen', '#/lesson/1/slow', '#/practice', '#/tuner', '#/path', '#/daily',
-  '#/settings', '#/upload', '#/pace', '#/record-oud', '#/echo', '#/quiz', '#/'];
+  '#/settings', '#/upload', '#/pace', '#/record-oud', '#/echo', '#/quiz', '#/eight', '#/'];
 
 function serve(root) {
   const server = http.createServer((req, res) => {

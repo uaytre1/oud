@@ -51,7 +51,6 @@ export function mountRishaLadder(o) {
     const two = (st.drill === 'eight' || st.scale === 'bayati' && st.drill === 'scale') && route.out.some((s) => s.finger === 2);   // he said it of Bayati and of his eight notes
     third.closest('label').hidden = !two; third.checked = !!st.third; if (two && st.third) route = thirdOut(route);
     const list = round(route, st.k); P.load(list, { loop: true, loops: Math.max(1, Math.ceil(LONG / Math.max(1, list.length))) });
-    store.set('eight', { drill: st.drill, scale: st.scale, start: st.start, k: st.k, pace: P.state.pace, third: st.third });
     options(S); press(fold.querySelector('.seg'), st.drill); press($('.ei-strokes'), st.k);
     const n = route.out.length; pick.querySelector('b').textContent = title(); pick.querySelector('small').textContent = `Count to ${n} going out, ${n} coming back`;
     tile.querySelector('small').textContent = `${title()} · ${each(st.k)}`;
@@ -94,8 +93,9 @@ export function mountRishaLadder(o) {
   }
   // Stop goes back to the first note: he always begins on it
   function stop() { turn++; if (P.state.playing) P.pause(); P.toStart(); last = ''; show(); }
-  const change = (what) => { const was = P.state.playing; stop(); what(); load(); if (was) start(); };
-  function faster(d) { const wait = P.state.playing && P.look().i < 0; if (wait) stop(); P.setPace(P.state.pace + d); st.pace = P.state.pace; store.set('eight', { ...store.get('eight', {}), pace: st.pace }); pace(); if (wait) start(); }
+  const save = () => store.set('eight', { ...st, pace: P.state.pace });   // his choice, kept for the next time
+  const change = (what) => { const was = P.state.playing; stop(); what(); load(); save(); if (was) start(); };
+  function faster(d) { const wait = P.state.playing && P.look().i < 0; if (wait) stop(); P.setPace(P.state.pace + d); save(); pace(); if (wait) start(); }
   $('[data-back]').addEventListener('click', o.back);
   pick.addEventListener('click', () => { fold.hidden = !fold.hidden; pick.setAttribute('aria-expanded', String(!fold.hidden)); });
   fold.querySelector('.seg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) change(() => { st.drill = b.dataset.v; }); });

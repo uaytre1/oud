@@ -33,6 +33,7 @@ Static site, no build step, no server. Plain ES modules loaded by `index.html`. 
 | `js/path.js` | Your path: 8 stages of steps (read, tune, pace, lesson, manual); ticks itself from app data; Daily practice opens each stage's next step. Why: `docs/memory/teaching-and-ui/path.md` |
 | `js/songs/maqamat.js` | The 8 maqamat as scale exercises (`exercise`, `home`: shown on home; `versionLabel` 'Maqam'); flats and half-flats have their own keys in `js/notes.js` (miQ, miB, faS, solB, laB, siB, siQ, siN, siLB, miHQ) |
 | `js/pace.js` | Right hand · risha in 3 steps: Watch (computer plays it slowly, boxes light up), Step by step (no metronome, waits for each stroke, checks the string), With the click (timed). Steady strokes and مقسوم, إيقاع عربي, رومبا; Bayati-scale option. Each box shows the string (S6 = قرار on low فا, S3 = ري) |
+| `js/risha-ladder.js`, `js/risha-ladder-view.js`, `style-ladder.css` | Count to eight (`#/eight`, switch `RISHA_LADDER.ON`): the shop teacher's right-hand exercise. Eight counts out with 1, 2, 3, 4 or 8 strokes on each, eight back with one; any maqam, the open strings, eight notes. Plays and shows only: no microphone, judges nothing |
 | `js/songs/warmups.js` | Left-hand warm-ups (open strings, fingers, Bayati scale), an `exercise` played through the lesson steps |
 | `tools/transcribe/transcribe.py` | Finds the notes in a recording (vote of detectors); see its README |
 | `tools/follow/follow.py` | Follows a known song in any oud video; overlay videos with the notes |
@@ -56,6 +57,7 @@ Static site, no build step, no server. Plain ES modules loaded by `index.html`. 
 - `#/tuner`.
 - `#/daily`: daily practice (tune, right hand, left hand, your song), a tick per item per day and a streak.
 - `#/pace`: right hand · risha trainer.
+- `#/eight`: count to eight (Practice, the wide tile over the hand exercises).
 - `#/path`: your path (stages and steps).
 - `#/settings`: the whole app's settings: strings (5/6, store `courses`), string 5 tuning (`s5`), repeat until right,
   main notes only, metronome click. Tuner and risha trainer show a link to it instead of their own selects.
