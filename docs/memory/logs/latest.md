@@ -124,6 +124,14 @@ Waiting for the owner's answer: the questions at the top of `STATE.md`.
 
 # The last seven days (newest first)
 
+### 2026-12-25 (eighth) [claude] A question about a job gets an answer and does not start the job (no app change, build 948)
+- Why: the owner asked "should I ask for a handoff or no?" and the whole job started. Cause: naming a word sent all its steps with "do every step", and "should I switch chat" stood in the
+  map as a reason to start HANDOVER.
+- Now `tools/guard/agent_guard.py` (`only_asked`) sees "should I ...", "do I need to ...", "what is <word>" and says: answer, start nothing, offer it. Words whose work is the answer (GO / NO-GO,
+  PULSE CHECK, PUNCH LIST ...) still run. Rule and reason: `docs/memory/core/word-map.md`.
+- Tested: new unit test, the 136 invented messages and the owner's 31 past "should I" sentences; the first form was too wide and was narrowed. Two old test lines expected the old way (old file kept in
+  `tools/old-tests/`). Not tested: a real new chat, Codex.
+
 ### 2026-12-25 (seventh) [claude] The explanations under "Running:" are at most 10 everyday words (no app change, build 948)
 - Why: "it shouldn't get too long ... very basic and simple, telling me what does it do". All 39 sentences in `docs/memory/core/word-map.md` shortened; `tools/guard/agent_guard.py` asks for no more; a test counts the words.
 - The older test file is kept in `tools/old-tests/`. Not tested: a real new chat, Codex.

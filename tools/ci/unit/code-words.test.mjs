@@ -16,7 +16,7 @@ const say = (prompt, file = 'codex_words.py') => {
 
 test('a new word loads its steps, a plain phrase names the likely word, an ordinary sentence loads no steps', () => {
   assert.match(say('ralph loop'), /One Atomic Task Per Pass/);
-  assert.match(say('should i start a new chat'), /FRESH CHAT CHECK/);
+  assert.match(say('should i start a new chat'), /HE ONLY ASKS/);
   assert.doesNotMatch(say('the song sounds good today, thank you'), /HIS WORDS, TRANSLATED|CODE WORDS IN THIS MESSAGE/);
 });
 test('a word that both files have is loaded once, in our own version', () => {
@@ -78,6 +78,19 @@ test('he is told every word that runs, each with a plain explanation', () => {
   const show = spawnSync('python3', ['-B', guard + 'word_guess.py', 'show', 'RCA'], { encoding: 'utf8' }).stdout;
   assert.match(show, /Tell him: "I find the real reason it broke"/);
 });
+test('a question about a job does not start the job', () => {
+  for (const q of ['So should I tell the worker right now to send me a handoff for a new fresh chat or no?', 'what does rollback mean?', 'do i need to publish it again?', 'should we do a hold point here or no']) {
+    const t = say(q);
+    assert.match(t, /HE ONLY ASKS/, q);
+    assert.doesNotMatch(t, /=== CODE WORDS IN THIS MESSAGE/, q);
+  }
+  for (const q of ['write me a handoff for a new chat', 'can you give me a handover please', 'should i sleep now? whatever, write me a handoff', 'put a hold point here']) {
+    const t = say(q);
+    assert.doesNotMatch(t, /HE ONLY ASKS/, q);
+    assert.match(t, /HANDOVER|HOLD POINT/, q);
+  }
+  assert.doesNotMatch(say('is it running or did it stop, what is left?'), /HE ONLY ASKS/);
+});
 test('only an ok or thanks: no list, and what runs goes on', () => {
   for (const m of ['ok thanks', 'yes', 'haha nice', 'perfect thank you so much']) assert.doesNotMatch(say(m), /RCA = |Likely/, m);
   assert.match(say('yes and push it'), /RCA = /);
@@ -89,7 +102,7 @@ test('several wishes give several words, in the order they were said', () => {
 });
 test('a word inside a door leads to the door; a "when stuck" word is never heard in normal talk', () => {
   assert.match(say('it used to work'), /- RCA, with BISECT/);
-  assert.match(say('should i start a new chat'), /- HANDOVER, with FRESH CHAT CHECK/);
+  assert.match(say('im scared it will forget'), /- HANDOVER, with FRESH CHAT CHECK/);
   for (const m of ['he gave me a warning about it', 'he should react to it', 'it says error', 'it found 3', 'he said ok']) assert.doesNotMatch(say(m), /HIS WORDS, TRANSLATED|CODE WORDS/, m);
   assert.match(say('use tree of thoughts'), /3 distinct candidate/);
 });

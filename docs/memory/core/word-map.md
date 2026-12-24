@@ -22,6 +22,10 @@ What the agent starts by itself (nobody says it) is the table "Words nobody says
 5. Two doors fit one part: take the narrower one (a place in the sound beats "something is broken"; the tuner beats "notes are wrong").
 6. A real request that fits no door: do it, and say "nothing special". Do not bend a word to fit.
 
+## A question is not an order (2026-12-25: "I just ask a simple question ... but it started")
+"Should I ..., or no?", "do I need to ...?", "what is ...?": answer, with a quick look if needed, and offer the job in one line. Start nothing. Only a word whose work is the answer runs
+(is it ready, what is left, is it running, is it right). "Can you ...?" is a polite order.
+
 ## Telling the owner (2026-12-25: "so that I can actually know these words")
 First line of the reply: `Running: Rollback + RCA`. Under it one short line for every word really used, also the ways inside: `- **Rollback**: what it does, for this job`.
 Very short: what it does, at most 10 everyday words, no reasons and no details of the job ("it shouldn't get too long, very basic and simple"). The last column has the sentence. A way inside that is
@@ -70,7 +74,7 @@ has no home, two homes, or a door has no "Not when".
 | SCOPE FREEZE | no new ideas, finish what is open | stop altogether (STOP WORK) | yes | I add nothing new and finish this |
 | STOP WORK | stop, pause, it is getting worse | one part waits, the rest goes on (HOLD POINT) | yes | I stop and save everything |
 | SIMOPS | several agents or helpers at once, who does what, no clashes | one new chat takes over (HANDOVER) | yes | I split the work so helpers do not clash |
-| HANDOVER | a new chat or another AI takes over, write it the prompt, should I switch chat | several work at the same time (SIMOPS) | yes | I write down what the next chat needs |
+| HANDOVER | a new chat or another AI takes over, write it the prompt | they only ask if they should (answer it), or several work at the same time (SIMOPS) | yes | I write down what the next chat needs |
 | NIGHT SHIFT | I am going to sleep or away, keep working alone | they are here and want it better (GAUNTLET LOOP) | yes | I work alone while you sleep |
 | MORNING REPORT | I am back, what happened while I slept or was away | during the day (PULSE CHECK, PUNCH LIST) | park | I tell you what happened in the night |
 | AS-BUILT | clean up and update the files, folders, index and logs | write down a new rule or a failure (LESSONS LEARNED) | yes | I tidy the files and notes |

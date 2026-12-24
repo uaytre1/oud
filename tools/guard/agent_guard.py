@@ -224,6 +224,20 @@ def home(name, maps):
     return (w, '') if i == 0 else (maps[1][w][0], w) if i == 1 else ('', w)
 
 
+ASKS = r'\b(should (i|we)|do (i|we) (need|have) to|is it (better|worth)|would it be better|(when|why) (do|should|would) (i|we|you) use|(what|whats|how) (is|are|does|do)?( an?| the| you| we)?(?= %s))\b'
+CHECKS = {'BASELINE', 'PROOF OF WORK', 'PULSE CHECK', 'GO / NO-GO', 'PUNCH LIST', 'CHECK THE CLAIMS', 'SONG CHECK', 'ANSWER CHECK', 'MORNING REPORT', 'TOOLBOX TALK', 'RCA', 'ERROR ANALYSIS', 'MIC CHECK'}   # here the work IS the answer
+
+
+def only_asked(text, said):
+    """True when every sentence with these words is a question about it ("should I ...?", "what is ...?"): he wants an answer, not the job."""
+    said, found = spoken(said).strip(), []
+    for one in (spoken(s) for s in re.split(r'[.?!\n]+', text)):
+        if said in one:
+            m = re.search(ASKS % re.escape(said), one)
+            found.append(bool(m) and m.start() < one.find(said) + len(said))   # the question comes before the thing it is about
+    return bool(found) and all(found)
+
+
 def code_word_steps(prompt):
     """What his words point to, or ''. Any error returns '': a prompt is never blocked here.
 
@@ -237,7 +251,7 @@ def code_word_steps(prompt):
         more = REPO / 'tools' / 'guard' / 'agent-protocols.md'   # the project's own words come first, so they win
         doc = '\n'.join(f.read_text(encoding='utf-8') for f in (core, more) if f.exists())
         plain, maps = spoken(text), layers()
-        hits, likely, seen = [], {}, set()
+        hits, likely, seen, asked = [], {}, set(), []
         also = {k.strip().lower(): v for k, v in re.findall(r'^Also (.+?): (.+)$', doc, re.M)}   # more ways he says it, for any word
         for sec in re.split(r'\n(?=##)', doc):
             say = re.search(r'^Say: (.+)$', sec, re.M)
@@ -251,7 +265,11 @@ def code_word_steps(prompt):
                 flags = 0 if alias == alias.upper() else re.I
                 m = re.search(r'(?<![\w-])' + re.escape(alias) + r'(?![\w-])', text, flags)
                 if m:
-                    hits.append((m.start(), sec.strip()))
+                    door = (home(sec[4:].splitlines()[0], maps) or ('', ''))[0]
+                    if door not in CHECKS and only_asked(text, alias):
+                        asked.append(alias)
+                    else:
+                        hits.append((m.start(), sec.strip()))
                     break
             else:
                 door, inside = home(sec[4:].splitlines()[0], maps) or ('', '')
@@ -261,12 +279,17 @@ def code_word_steps(prompt):
                 ways = ','.join(([hears.group(1)] if hears else []) + [also[n] for n in sorted(names) if n in also])
                 # "dont wait for my answer" is the opposite of "wait for my"
                 said = next((x for x in (heard(h, plain) for h in ways.split(',') if h.strip()) if x), '')
-                if said:
+                if said and door not in CHECKS and only_asked(text, said):
+                    asked.append(said)
+                elif said:
                     likely.setdefault(door, []).append((plain.find(said), said, inside))
         lines = [f'- {door}' + (f', with {w}' if (w := next((i for _, _, i in v if i), '')) else '') + f' (he said "{min(v)[1]}")'
                  for door, v in sorted(likely.items(), key=lambda x: min(x[1]))]
         hint = ('=== HIS WORDS, TRANSLATED ===\nPhrases that often mean these, in the order he said them. A phrase can be wrong: check the "Use when" and the "not".\n'
                 + '\n'.join(lines[:6])) if lines else ''
+        if asked:
+            hint = ('=== HE ONLY ASKS ===\nAbout: ' + ', '.join(dict.fromkeys(asked)) + '. It is a question: answer it first, yes or no and why, in one or two lines (a quick look first if the answer needs one). Do NOT start that job and write nothing for it, '
+                    'unless he also tells you to do it. Offer it in one line. For this part: "nothing special".' + ('\n\n' + hint if hint else ''))
         if not hits:
             return hint
         hits.sort()
@@ -354,7 +377,7 @@ def words_note(prompt):
         note = (first + tell + 'He never picks a method, you do, by what he means and not by his exact words.\n'
                 '1. Split his message into its separate wishes and questions. Each one gets done or answered, also the small one in passing. A later word replaces an earlier one, '
                 '"maybe" is an idea and not an order, a word that makes no sense is misheard (say it aloud).\n'
-                '2. Is there work in it? Thanks, a feeling, small talk or a question you can simply answer: "nothing special". Any real request: name the word, rather a wrong guess than a missed one.\n'
+                '2. Is there work in it? Thanks, a feeling, small talk or a question you can simply answer: "nothing special". "Should I ..., or no?" and "what is ...?" want an answer, not the job; naming a word is not an order either. Any real request: name the word, rather a wrong guess than a missed one.\n'
                 '3. For each part with work ask what he would be happy with at the end, and take the word that says that. Two fit: the narrower one. None fits: do it, "nothing special".\n'
                 '4. Several parts, several words: up to 3, joined with +, in the order you do them: stop or hold first, then what is broken, what is new, checking, publishing, the night or a handover last.\n'
                 'Name only what you really do now. The line comes first; then get the steps, and the ways inside to choose from: python3 tools/guard/word_guess.py show "<WORD>". '
