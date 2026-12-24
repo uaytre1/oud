@@ -69,6 +69,7 @@
  "boot.js RELOAD_NEW": false,
  "coach.js WRITE_ONLY_OUD": true,
  "doubled-strokes.js DOUBLED.ON": false,
+ "ear-exercises.js EAR_STUDY": true,
  "ear.js EAR_ROWS_FAST.ON": true,
  "ear.js OWN.gains": true,
  "ear.js OWN.keepFirst": false,

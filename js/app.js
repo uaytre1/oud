@@ -22,6 +22,7 @@ import { HOWTO, HOWTO_FOR } from './howto.js';
 import { startIcons } from './icons.js';
 import { tightSigns } from './note-signs.js';
 import { createCoach } from './coach.js';
+import { EAR_STUDY } from './ear-exercises.js';
 import { joinedAfter, notesForSection, planLesson, practiceSpeeds, slowRunOk, nextSlowRun, slowPassed, timeClean, timePassed, timeStars, PASS, PASS_TEXT, SAME_FAULT_N, faultRun } from './lesson-plan.js';
 import { registerOffline, activateUpdate } from './offline.js';
 import { loadNoteCues, noteCue } from './note-cues.js';
@@ -3067,8 +3068,9 @@ const upload = createUpload({ $, el, go, toast,
   }
 } });
 // ---- Coaching tools: the Practice tab's buttons (echo, hard notes, taqsim, tremolo, write, tone) and the lesson's drone
-const songForEar = () => { if (song.exercise) setSong(SONGS.find((x) => x.id === store.get('lastSong')) || SONGS[0]); go('#/echo'); };
+const songForEar = (ex) => { if (song.exercise) setSong(SONGS.find((x) => x.id === store.get('lastSong')) || SONGS[0]); go('#/echo' + (typeof ex === 'string' ? '/' + ex : '')); };
 $('#goEcho').addEventListener('click', songForEar);
+if (EAR_STUDY) $$('.px-tile[data-ex]').forEach((b) => { b.hidden = false; b.addEventListener('click', () => songForEar(b.dataset.ex)); });
 $('#svEcho').addEventListener('click', () => go('#/echo'));
 $('#goHard').addEventListener('click', () => { drillReturn = null; coach.hard.open(); });   // LINE_HARD: from Practice there is no line to return to
 $('#goTaqsim').addEventListener('click', () => go('#/taqsim'));

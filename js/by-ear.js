@@ -16,6 +16,7 @@ import { groupsOf, SONGS } from './library.js';
 import { notesForSection } from './lesson-plan.js';
 import { NOTES } from './notes.js';
 import { maqamOf, MAQAM_NAME, MAQAM_AR } from './learn-mode.js';
+import { EAR_STUDY } from './ear-exercises.js';
 import {
   judgePitch, verdictWords, REVEAL_S, PEEK_MS, BLIND_ROUNDS, HINTS, REVIEW_DAYS, contourSVG, bridgeOf, nextPhase,
   learnedItem, reviewed, isDue, dueList, reviewPassed, whenWords, makePhrase, nextLevel, scaleKeys, GAME_MIN, dayKeyOf, daysBetween,
@@ -83,8 +84,9 @@ export function createByEar({ $, el, store, listener, neckSVG, where, setActions
       <p class="be-hint" id="beHint"></p>
       <div class="neck be-neck" id="beNeck" hidden></div>
       <div class="be-card" id="beCard" hidden></div>
-      <button class="be-link" id="beGame" type="button">Call and response: maqam ›</button>`;
+      <button class="be-link" id="beGame" type="button">Call and response: maqam ›</button>${EAR_STUDY ? '<button class="be-link be-more" id="beMore" type="button">More ear exercises ›</button>' : ''}`;
     p.dataset.built = '1';
+    if (EAR_STUDY) $('#beMore').addEventListener('click', () => go('#/echo/ending'));
     $('#beGame').addEventListener('click', () => { if (S.view === 'game') { stop(true); S.view = 'line'; render(); } else openGame(); });
     return p;
   }

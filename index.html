@@ -130,6 +130,10 @@
           <button class="px-tile" id="goMaqam" type="button"><span class="px-ic" aria-hidden="true"><svg class="dic" viewBox="0 0 32 32" aria-hidden="true"><path class="f" d="M5 27V21h5v-5h5v-5h5V6h6v21z"/><path d="M5 27V21h5v-5h5v-5h5V6h6v21z"/><circle class="c" cx="7.5" cy="17.5" r="1.6"/><circle class="c" cx="12.5" cy="12.5" r="1.6"/><circle class="c" cx="17.5" cy="7.5" r="1.6"/></svg></span><b>The 8 maqamat</b><small>One at a time</small></button>
           <button class="px-tile" id="goQuiz" type="button"><span class="px-ic" aria-hidden="true"><svg class="dic" viewBox="0 0 32 32" aria-hidden="true"><circle class="f" cx="16" cy="16" r="12"/><circle cx="16" cy="16" r="12"/><path d="M12.2 12.6a3.9 3.9 0 1 1 5.6 3.5c-1.2.6-1.8 1.4-1.8 2.7v.7"/><circle class="c" cx="16" cy="23" r="1.3"/></svg></span><b>Know the maqam</b><small>Hear it, name it</small></button>
           <button class="px-tile" id="goEcho" type="button"><span class="px-ic" aria-hidden="true"><svg class="dic" viewBox="0 0 32 32" aria-hidden="true"><path class="f" d="M4 8.5A3.5 3.5 0 0 1 7.5 5h11A3.5 3.5 0 0 1 22 8.5v6a3.5 3.5 0 0 1-3.5 3.5H12l-5 4v-4.2A3.5 3.5 0 0 1 4 14.5z"/><path d="M4 8.5A3.5 3.5 0 0 1 7.5 5h11A3.5 3.5 0 0 1 22 8.5v6a3.5 3.5 0 0 1-3.5 3.5H12l-5 4v-4.2A3.5 3.5 0 0 1 4 14.5z"/><path class="c" d="M9 11.5h1M12.5 9.5v4M16 10.5v2"/><path d="M25.5 9.5c1.6 1.8 1.6 4.7 0 6.5M28.3 7c3 3.3 3 8.7 0 12"/></svg></span><b>Call and response</b><small>Play it back</small></button>
+          <!-- EAR_STUDY (js/ear-exercises.js): three ear exercises, also the tabs of Call and response; shown by js/app.js when the switch is on -->
+          <button class="px-tile" id="goEnding" data-ex="ending" type="button" hidden><span class="px-ic" aria-hidden="true"><svg class="dic" viewBox="0 0 32 32" aria-hidden="true"><path class="f" d="M3 25h26v3H3z"/><path d="M4 8c4-5 8-3 10 2s4 9 8 12"/><path d="M3 25h26"/><circle class="c" cx="24" cy="21.5" r="2.8"/></svg></span><b>Find the <bdi class="ar">قفلة</bdi></b><small>Which rests?</small></button>
+          <button class="px-tile" id="goChange" data-ex="change" type="button" hidden><span class="px-ic" aria-hidden="true"><svg class="dic" viewBox="0 0 32 32" aria-hidden="true"><circle class="f" cx="16" cy="10" r="4"/><path d="M3 22h7M22 22h7"/><circle cx="16" cy="22" r="3.4" stroke-dasharray="2 2.4"/><circle class="c" cx="16" cy="10" r="3.4"/></svg></span><b>Spot the change</b><small>One moves</small></button>
+          <button class="px-tile" id="goFinish" data-ex="finish" type="button" hidden><span class="px-ic" aria-hidden="true"><svg class="dic" viewBox="0 0 32 32" aria-hidden="true"><path class="f" d="M4 22l7-9 7 5v8H4z"/><path d="M4 22l7-9 7 5"/><circle cx="4.5" cy="22" r="2"/><circle cx="11" cy="13" r="2"/><circle cx="18" cy="18" r="2"/><circle class="c" cx="26" cy="9" r="3.2"/></svg></span><b>Finish the melody</b><small>Play the end</small></button>
         </div>
       </section>
       <section class="px-group" aria-label="Play freely">
@@ -872,6 +876,13 @@
     <div class="sheet-head"><b id="nsPrevTitle">Note sheet</b><button class="btn ghost" data-close type="button">Done</button></div>
     <div class="sheet-scroll ns-pics" id="nsPics"><p class="ns-wait" id="nsWait" role="status">Making the picture…</p></div>
     <button class="btn primary wide ns-save" id="nsSave" type="button" disabled>Save or share</button>
+  </div>
+</div>
+<!-- EAR_STUDY: what an ear exercise gives away before he answers; kept per exercise (js/ear-exercises.js fills it) -->
+<div id="exSheet" class="sheet" hidden>
+  <div class="sheet-box" role="dialog" aria-labelledby="exSheetTitle">
+    <div class="sheet-head"><b id="exSheetTitle">Hints</b><button class="btn ghost" data-close type="button">Done</button></div>
+    <div class="sheet-scroll"><div class="sc-rows"></div></div>
   </div>
 </div>
 <div id="settings" class="sheet" hidden>
